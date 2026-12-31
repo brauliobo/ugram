@@ -1,13 +1,12 @@
-import {NULL_PEER_ID, REPLIES_PEER_ID} from '@appManagers/constants';
 import Icon from '@components/icon';
 import IS_CALL_SUPPORTED from '@environment/callSupport';
 import {IS_SAFARI} from '@environment/userAgent';
 import {makeMediaSize} from '@helpers/mediaSize';
 import {i18n} from '@lib/langPack';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
-import rootScope from '@lib/rootScope';
 import backend from '@backend';
 import {MessageActionKind, SearchFilterKind} from '@backend/model';
+import {NULL_PEER_ID} from '@backend/constants';
 
 export const USER_REACTIONS_INLINE = false;
 export const TEST_BUBBLES_DELETION = false;
@@ -151,7 +150,7 @@ export function shouldShowBubbleSenderName({
   guestChatViaFromId,
   replyTo,
   showNameForVerificationCodes,
-  myId = rootScope.myId
+  myId = backend.session.peekMyId()
 }) {
   if(isSponsored) {
     return false;
@@ -180,7 +179,7 @@ export function shouldShowSenderNameAboveForward({
   if(!needName || !message?.fromId) {
     return false;
   }
-  if(isRegularSaved || isForwardFromChannel || chatPeerId === REPLIES_PEER_ID) {
+  if(isRegularSaved || isForwardFromChannel || chatPeerId === backend.constants.repliesPeerId) {
     return false;
   }
   return !isOut || !!iPostedAsSomeoneElse;

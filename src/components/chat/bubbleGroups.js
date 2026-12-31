@@ -1,8 +1,6 @@
-import rootScope from '@lib/rootScope';
 import indexOfAndSplice from '@helpers/array/indexOfAndSplice';
 import insertInDescendSortedArray from '@helpers/array/insertInDescendSortedArray';
 import positionElementByIndex from '@helpers/dom/positionElementByIndex';
-import { NULL_PEER_ID, REPLIES_PEER_ID, VERIFICATION_CODES_BOT_ID } from '@appManagers/constants';
 import { SERVICE_AS_REGULAR, STICKY_OFFSET } from '@components/chat/bubbles';
 import forEachReverse from '@helpers/array/forEachReverse';
 import partition from '@helpers/array/partition';
@@ -17,6 +15,7 @@ import {i18n} from '@lib/langPack';
 import {configureConversationSenderAvatar} from '@components/chat/userProfileRouting';
 import backend from '@backend';
 import {KeyboardMarkupKind, MessageKind, PeerRefKind} from '@backend/model';
+import {NULL_PEER_ID} from '@backend/constants';
 function insertSomething(to, what, sortKey, reverse, compare) {
     if (!sortKey) {
         indexOfAndSplice(to, what);
@@ -78,7 +77,7 @@ export class BubbleGroup {
             return (_a = log === null || log === void 0 ? void 0 : log.user_id) === null || _a === void 0 ? void 0 : _a.toPeerId();
         };
         const peerId = (isMessage(message) ?
-            ((fwdFrom && ( /* currentPeerId === rootScope.myId ||  */currentPeerId === REPLIES_PEER_ID || currentPeerId === VERIFICATION_CODES_BOT_ID) && !fwdFromName) || isForwardFromChannel ? fwdFromId : message.fromId) :
+            ((fwdFrom && ( /* currentPeerId === rootScope.myId ||  */currentPeerId === backend.constants.repliesPeerId || currentPeerId === backend.constants.verificationCodesPeerId) && !fwdFromName) || isForwardFromChannel ? fwdFromId : message.fromId) :
             getPeerIdForLog(message)) ||
             NULL_PEER_ID;
         return {
@@ -310,7 +309,7 @@ export function resolveBubbleSenderId(message, peerId) {
     }
     let fromId = message.fromId;
     // fix for saved messages forward to self
-    if(fromId === rootScope.myId && message.peerId === rootScope.myId && message.fwdFromId === fromId) {
+    if(fromId === backend.session.peekMyId() && message.peerId === backend.session.peekMyId() && message.fwdFromId === fromId) {
         fromId = fromId.toPeerId(true);
     }
     return fromId;
@@ -533,7 +532,7 @@ export default class BubbleGroups {
             (!this.chat.isAllMessagesForum || msgModel.threadId(item1.message, { isForum: true }) === msgModel.threadId(item2.message, { isForum: true })) &&
             (!this.chat.isBotforum || msgModel.threadId(item1.message, { isBotforum: true }) === msgModel.threadId(item2.message, { isBotforum: true })) &&
             (!this.chat.isMonoforum || msgModel.threadId(item1.message) === msgModel.threadId(item2.message)) &&
-            (!isOut1 || item1.message.fromId === rootScope.myId || this.chat.isMonoforum) && // * group anonymous sending
+            (!isOut1 || item1.message.fromId === backend.session.peekMyId() || this.chat.isMonoforum) && // * group anonymous sending
             item1.message.peerId === item2.message.peerId &&
             item1.message.post_author === item2.message.post_author;
     }

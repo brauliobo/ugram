@@ -1,4 +1,3 @@
-import {NULL_PEER_ID, SEND_WHEN_ONLINE_TIMESTAMP} from '@appManagers/constants';
 import Button from '@components/button';
 import BotforumNewTopic from '@components/chat/bubbleParts/botforumNewTopic';
 import {createUnknownUserBubble} from '@components/chat/bubbles/unknownUser';
@@ -24,13 +23,13 @@ import getObjectKeysAndSort from '@helpers/object/getObjectKeysAndSort';
 import {getRestrictionReason} from '@helpers/restrictions';
 import I18n, {i18n} from '@lib/langPack';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
-import rootScope from '@lib/rootScope';
 import {fullPeersStore, getCachedFullPeer} from '@stores/fullPeers';
 import {readStarsAmount} from '@stores/peerFlags';
 import {getPeer} from '@stores/peers';
 import {SPONSORED_MESSAGE_ID_OFFSET, TOPIC_ICON_SIZE, makeFullMid, shouldShowUnknownUserPlaceholder} from '@components/chat/bubbles/shared';
 import backend from '@backend';
 import {ContactRequirementKind} from '@backend/model';
+import {NULL_PEER_ID, SEND_WHEN_ONLINE_TIMESTAMP} from '@backend/constants';
 
 export const BubblesPlaceholdersAndLocalMixin = {
   createDateBubble(timestamp, date = new Date(timestamp * 1000)) {
@@ -395,7 +394,7 @@ export const BubblesPlaceholdersAndLocalMixin = {
           else if(this.chat.type === ChatType.Scheduled) {
               renderPromise = this.renderEmptyPlaceholder('noScheduledMessages', bubble, message, elements);
           }
-          else if(rootScope.myId === this.peerId) {
+          else if(backend.session.peekMyId() === this.peerId) {
               renderPromise = this.renderEmptyPlaceholder('saved', bubble, message, elements);
           }
           else if(this.peerId.isUser() && !isBot && (await m(this.chat.canSend())) && this.chat.type === ChatType.Chat) {

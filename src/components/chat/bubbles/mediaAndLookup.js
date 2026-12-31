@@ -1,4 +1,3 @@
-import {REPLIES_PEER_ID} from '@appManagers/constants';
 import {computeMessageForwardability} from '@components/chat/bubbleStateControllers';
 import {ChatType} from '@components/chat/chatType';
 import {clearCollapsedBubbleBar, ensureCollapsedBubbleBar} from '@components/chat/ugramHistory';
@@ -20,8 +19,6 @@ import findUpClassName from '@helpers/dom/findUpClassName';
 import {getMiddleware} from '@helpers/middleware';
 import noop from '@helpers/noop';
 import numberThousandSplitter from '@helpers/number/numberThousandSplitter';
-import apiManagerProxy from '@lib/apiManagerProxy';
-import rootScope from '@lib/rootScope';
 import {SimulatedClickSymbol, TOPIC_ICON_SIZE, getBubbleFullMid, makeFullMid, splitFullMid} from '@components/chat/bubbles/shared';
 import backend from '@backend';
 import {MessageActionKind, SearchFilterKind} from '@backend/model';
@@ -286,7 +283,7 @@ export const BubblesMediaAndLookupMixin = {
       }
   },
   async handleRepliesClick(bubbleFullMid, additionalSetPeerProps = {}) {
-      if(this.peerId === REPLIES_PEER_ID) {
+      if(this.peerId === backend.constants.repliesPeerId) {
           const message = this.chat.getMessage(bubbleFullMid);
           const peerId = backend.model.peer.peerId(message.reply_to.reply_to_peer_id);
           const threadId = message.reply_to.reply_to_top_id;
@@ -545,7 +542,7 @@ export const BubblesMediaAndLookupMixin = {
       return computeMessageForwardability({
           message,
           getFullPeer: () => this.chat.fullPeer(),
-          getPeer: peerId => apiManagerProxy.getPeer(peerId)
+          getPeer: peerId => backend.peers.peekPeer(peerId)
       });
   },
   makeFullMid(message) {
@@ -565,7 +562,7 @@ export const BubblesMediaAndLookupMixin = {
           if(entry.type === 'default')
               message = entry.message;
           else if(entry.type === 'regular')
-              return ((_a = message.user_id) === null || _a === void 0 ? void 0 : _a.toPeerId()) !== rootScope.myId;
+              return ((_a = message.user_id) === null || _a === void 0 ? void 0 : _a.toPeerId()) !== backend.session.peekMyId();
           else
               return false;
       }

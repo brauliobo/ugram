@@ -199,7 +199,7 @@ export function purgeDeletedBubblesFromOpenChats(peerId, chat) {
 
   const midsList = [...allMids];
   if(midsList.length) {
-    uiEvents.emit?.(UI_EVENTS.UGRAM_DELETIONS_CLEARED, {peerId, mids: midsList});
+    uiEvents.emit(UI_EVENTS.UGRAM_DELETIONS_CLEARED, {peerId, mids: midsList});
   }
   return midsList;
 }

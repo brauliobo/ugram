@@ -1,4 +1,3 @@
-import {NULL_PEER_ID} from '@appManagers/constants';
 import {findUpAvatar} from '@components/avatarNew';
 import showChatToast from '@components/chat/chatToast';
 import {ChatType} from '@components/chat/chatType';
@@ -38,13 +37,12 @@ import mediaSizes from '@helpers/mediaSizes';
 import noop from '@helpers/noop';
 import overlayCounter from '@helpers/overlayCounter';
 import pause from '@helpers/schedulers/pause';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import {i18n} from '@lib/langPack';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
-import rootScope from '@lib/rootScope';
 import {EMPTY_FULL_MID, getBubbleFullMid, splitFullMid} from '@components/chat/bubbles/shared';
 import backend from '@backend';
 import {MediaKind, MessageActionKind, ReactionKind, ReplyHeaderKind} from '@backend/model';
+import {NULL_PEER_ID} from '@backend/constants';
 
 export const BubblesInteractionsMixin = {
   initInteractionHandlers() {
@@ -75,7 +73,7 @@ export const BubblesInteractionsMixin = {
             if(!backend.model.message.isRegular(message) || backend.model.message.isEphemeral(message)) {
                 return;
             }
-            const canShowReaction = this.peerId !== rootScope.myId;
+            const canShowReaction = this.peerId !== backend.session.peekMyId();
             const canShowReply = this.canReplyToBubble(bubble, {requireSendPlain: true});
             if(!canShowReaction && !canShowReply) {
                 return;
@@ -116,7 +114,7 @@ export const BubblesInteractionsMixin = {
             // tdesktop parity (history_view_reactions_button.cpp): kButtonShowDelay = 300ms
             Promise.all([
                 backend.reactions.getAvailableReactionsByMessage(message, true),
-                apiManagerProxy.getAvailableReactions(),
+                backend.reactions.peekAvailableReactions(),
                 pause(300)
             ]).then(async([{reactions}, availableReactions]) => {
                 var _b;
@@ -408,7 +406,7 @@ export const BubblesInteractionsMixin = {
                 const reactionCount = reactionsElement.getReactionCount(reactionElement);
                 const {reaction} = reactionCount;
                 if(reactionsElement.getType() === ReactionLayoutType.Tag) {
-                    if(!rootScope.premium) {
+                    if(!backend.session.peekPremium()) {
                         PopupPremium.show({feature: 'saved_tags'});
                         return;
                     }
@@ -522,7 +520,7 @@ export const BubblesInteractionsMixin = {
                             }
                             const chat = this.chat.peer;
                             const linkedChat = backend.model.peer.isMonoforum(chat) && chat.linked_monoforum_id ?
-                                apiManagerProxy.getChat(chat.linked_monoforum_id) :
+                                backend.chats.peekChat(chat.linked_monoforum_id) :
                                 undefined;
                             const shouldOpenAsMonoforum = this.chat.isMonoforum && this.chat.canManageDirectMessages && peerId !== ((_b = linkedChat === null || linkedChat === void 0 ? void 0 : linkedChat.id) === null || _b === void 0 ? void 0 : _b.toPeerId());
                             this.chat.appImManager.setInnerPeer(Object.assign(Object.assign({}, additionalSetPeerProps), {peerId: shouldOpenAsMonoforum ? this.peerId : peerId, monoforumThreadId: shouldOpenAsMonoforum ? peerId : undefined}));

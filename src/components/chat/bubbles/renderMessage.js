@@ -1,4 +1,3 @@
-import {REPLIES_PEER_ID} from '@appManagers/constants';
 import addContinueLastTopicReplyMarkup from '@components/chat/bubbleParts/continueLastTopicReplyMarkup';
 import addPaidServiceMessage from '@components/chat/bubbleParts/paidServiceMessage';
 import {createInlineReplyMarkup} from '@components/chat/bubbleParts/replyMarkupLayout';
@@ -34,12 +33,10 @@ import mediaSizes from '@helpers/mediaSizes';
 import deepEqual from '@helpers/object/deepEqual';
 import {setAttachmentLayoutWidth} from '@helpers/setAttachmentSize';
 import isRTL, {endsWithRTL} from '@helpers/string/isRTL';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import I18n, {i18n} from '@lib/langPack';
 import {richMessageToPage} from '@lib/richMessage';
 import wrapRichText from '@lib/richTextProcessor/wrapRichText';
 import wrapTextWithEntities from '@lib/richTextProcessor/wrapTextWithEntities';
-import rootScope from '@lib/rootScope';
 import {BIG_EMOJI_SIZES, BIG_EMOJI_SIZES_LENGTH, SERVICE_AS_REGULAR, appendBubbleTime, makeFullMid} from '@components/chat/bubbles/shared';
 import backend from '@backend';
 import {EntityKind, KeyboardMarkupKind, MediaKind, MessageActionKind, MessageKind, ReplyHeaderKind} from '@backend/model';
@@ -63,7 +60,7 @@ export const BubblesRenderMessageMixin = {
           (messageKind === MessageKind.SERVICE && msgModel.areReactionsPossible(message)));
       const groupedId = isMessage && message.grouped_id;
       let groupedMids, reactionsMessage;
-      const groupedMessages = groupedId ? apiManagerProxy.getMessagesByGroupedId(groupedId) : undefined;
+      const groupedMessages = groupedId ? backend.messages.peekMessagesByGroupedId(groupedId) : undefined;
       const groupedMustBeRenderedFull = this.chat.type !== ChatType.Pinned;
       if(groupedId && groupedMustBeRenderedFull) { // will render only first album's message
           groupedMids = groupedMessages.map((message) => message.mid);
@@ -291,7 +288,7 @@ export const BubblesRenderMessageMixin = {
           bubble.dataset.replyToPeerId = '' + replyToPeerId;
           bubble.dataset.replyToMid = '' + message.reply_to_mid;
           if(maxMediaTimestamp === undefined) {
-              const originalMessage = apiManagerProxy.getMessageByPeer(replyToPeerId, message.reply_to_mid);
+              const originalMessage = backend.messages.peekMessageByPeer(replyToPeerId, message.reply_to_mid);
               if(originalMessage) {
                   maxMediaTimestamp = msgModel.mediaDuration(originalMessage);
               }
@@ -565,7 +562,7 @@ export const BubblesRenderMessageMixin = {
           }
           if(shouldRenderForwardButton(message, this.chat.type, this.canForward(message), {
               isGroup: this.chat.isAnyGroup,
-              isSavedMessages: this.peerId === rootScope.myId || this.chat.type === ChatType.Saved
+              isSavedMessages: this.peerId === backend.session.peekMyId() || this.chat.type === ChatType.Saved
           })) {
               const forward = document.createElement('div');
               forward.classList.add('bubble-beside-button', 'with-hover', 'forward');
@@ -636,7 +633,7 @@ export const BubblesRenderMessageMixin = {
               bubble.dataset.ignoreReactions = '1';
           }
       }
-      const canHaveCommentReplies = isMessage && (message.peerId === REPLIES_PEER_ID ||
+      const canHaveCommentReplies = isMessage && (message.peerId === backend.constants.repliesPeerId ||
           !!message.replies ||
           !!message.grouped_id);
       const messageWithReplies = canHaveCommentReplies && (await backend.messages.getMessageWithCommentReplies(message));
@@ -651,7 +648,7 @@ export const BubblesRenderMessageMixin = {
       const hasPostAuthor = isMessage && message.post_author && !this.chat.isLikeGroup;
       const canHideNameIfMedia = !isEphemeral &&
           !message.viaBotId &&
-          (message.fromId === rootScope.myId || !isFlagOut) &&
+          (message.fromId === backend.session.peekMyId() || !isFlagOut) &&
           (!hasPostAuthor || !fwdFrom) &&
           !_isForwardOfForward /*  &&
       !fwdFromId */;

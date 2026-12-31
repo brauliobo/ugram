@@ -1,4 +1,3 @@
-import rootScope from '@lib/rootScope';
 import ListenerSetter from '@helpers/listenerSetter';
 import {getMiddleware} from '@helpers/middleware';
 import compareUint8Arrays from '@helpers/bytes/compareUint8Arrays';
@@ -24,7 +23,7 @@ import {getRoundedPercentsFromResults} from './roundPercents';
 import {hasSelectedCorrectAnswers} from './utilsNative';
 import {shouldShufflePollOptions, shufflePollOptions} from './shuffle';
 import styles from './styles.module.scss';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 import {MediaKind, WebPageKind} from '@backend/model';
 
 function element(tag, ...classes) {
@@ -725,7 +724,7 @@ function showConfetti(state) {
 function syncOptions(state) {
   const current = state.poll.answers.filter((answer) => backend.model.poll.isPollAnswer(answer));
   if(!state.options.length) {
-    state.options = shouldShufflePollOptions(state.poll) ? shufflePollOptions({options: current, userId: rootScope.myId, pollId: state.poll.id}) : current.slice();
+    state.options = shouldShufflePollOptions(state.poll) ? shufflePollOptions({options: current, userId: backend.session.peekMyId(), pollId: state.poll.id}) : current.slice();
     return;
   }
   const ordered = state.options.filter((option) => current.some((value) => compareUint8Arrays(option.option, value.option)));
@@ -834,19 +833,19 @@ export function createPollMessageContent(options) {
     }, timeout);
   };
 
-  listenerSetter.add(rootScope)('poll_update', ({poll, results}) => {
+  listenerSetter.own(backend.events.on(BACKEND_EVENTS.POLL_UPDATE, ({poll, results}) => {
     if(poll.id !== state.poll.id) return;
     state.poll = poll;
     state.results = results;
     render();
     if(backend.model.poll.isQuiz(poll) && hasSelectedCorrectAnswers(poll)) showConfetti(state);
-  });
-  listenerSetter.add(rootScope)('poll_vote_restriction', ({pollId, state: restriction}) => {
+  }));
+  listenerSetter.own(backend.events.on(BACKEND_EVENTS.POLL_VOTE_RESTRICTION, ({pollId, state: restriction}) => {
     if(pollId !== state.poll.id) return;
     if(setRestriction(state, restriction)) {
       render();
     }
-  });
+  }));
   backend.polls.getPollVoteRestriction(state.poll.id).then((restriction) => {
     if(!options.middleware()) return;
     if(setRestriction(state, restriction)) {

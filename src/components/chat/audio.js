@@ -2,10 +2,10 @@ import appMediaPlaybackController from '@components/appMediaPlaybackController';
 import appSidebarRight from '../sidebarRight';
 import AppSavedMusicTab from '../sidebarRight/tabs/savedMusic';
 import {ChatType} from './chatType';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import {createChatAudioModel} from './audioModel';
 import {attachAudioPlaylist} from './audioPlaylist';
 import {mountChatAudioPlate} from './audioVue';
+import backend from '@backend';
 
 export default function createChatAudio(appImManager) {
   const model = createChatAudioModel({
@@ -32,7 +32,7 @@ export default function createChatAudio(appImManager) {
         threadId: searchContext.threadId
       });
     },
-    toggleActivity: (active) => apiManagerProxy.invokeVoid('toggleUninteruptableActivity', {
+    toggleActivity: (active) => backend.session.toggleUninteruptableActivity({
       activity: 'PlayingMedia',
       active
     })

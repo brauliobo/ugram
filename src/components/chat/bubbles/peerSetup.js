@@ -1,4 +1,3 @@
-import {BOT_START_PARAM} from '@appManagers/constants';
 import animationIntersector from '@components/animationIntersector';
 import {ChatType} from '@components/chat/chatType';
 import {attachHistorySkeleton, detachHistorySkeleton} from '@components/chat/historySkeleton';
@@ -14,11 +13,11 @@ import pause from '@helpers/schedulers/pause';
 import {SliceEnd} from '@helpers/slicedArray';
 import {getHeavyAnimationPromise} from '@hooks/useHeavyAnimationCheck';
 import noop from '@helpers/noop';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import {getDialog} from '@stores/dialogs';
 import {EMPTY_FULL_MID, PEER_CHANGED_ERROR, getBubbleFullMid, makeFullMid, nextQueueId, shouldShowUnknownUserPlaceholder, splitFullMid} from '@components/chat/bubbles/shared';
 import backend from '@backend';
 import {ParticipantsFilterKind} from '@backend/model';
+import {BOT_START_PARAM} from '@backend/constants';
 
 export const BubblesPeerSetupMixin = {
   doesUnreadFitInViewport(bubble) {
@@ -293,7 +292,7 @@ export const BubblesPeerSetupMixin = {
           this.canShowRanks = false;
           let canShowRanks = this.chat.isMegagroup, chatId = this.peerId.toChatId();
           if(this.chat.type === ChatType.Saved && !this.chat.threadId.isUser()) {
-              const chat = apiManagerProxy.getChat(chatId = this.chat.threadId.toChatId());
+              const chat = backend.chats.peekChat(chatId = this.chat.threadId.toChatId());
               canShowRanks = backend.model.peer.isChannel(chat) && !backend.model.peer.isForbidden(chat);
           }
           if(canShowRanks) {
@@ -623,7 +622,7 @@ export const BubblesPeerSetupMixin = {
               if(!message)
                   continue;
               if(backend.model.message.isRegular(message)) {
-                  message = apiManagerProxy.getGroupsFirstMessage(message);
+                  message = backend.messages.peekGroupsFirstMessage(message);
               }
               if(!message)
                   continue;

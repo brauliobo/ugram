@@ -11,7 +11,6 @@ import wrapTelegramRichText from '@lib/richTextProcessor/wrapTelegramRichText';
 import wrapRichText from '@lib/richTextProcessor/wrapRichText';
 import wrapUrl from '@lib/richTextProcessor/wrapUrl';
 import {i18n} from '@lib/langPack';
-import {NULL_PEER_ID} from '@appManagers/constants';
 import Icon from '@components/icon';
 import PeerTitle from '@components/peerTitle';
 import TelegramWebView from '@components/telegramWebView';
@@ -25,6 +24,7 @@ import {isRichMessagePart, richMessageToPage} from '@lib/richMessage';
 import {openInstantViewInAppBrowser} from '@components/browser';
 import backend from '@backend';
 import {EntityKind, RichBlockKind, RichTextKind} from '@backend/model';
+import {NULL_PEER_ID} from '@backend/constants';
 
 const FRAGMENT_HREF_RE = /^(?:[a-z]+:\/\/)?(#[^#?]+)$/i;
 const EMBED_SANDBOX = 'allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms allow-modals';

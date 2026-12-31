@@ -5,7 +5,6 @@ import { lerp } from '@helpers/lerp';
 import { doubleRaf } from '@helpers/schedulers';
 import pause from '@helpers/schedulers/pause';
 import { i18n } from '@lib/langPack';
-import rootScope from '@lib/rootScope';
 import appMediaPlaybackController from '@components/appMediaPlaybackController';
 import Icon from '@components/icon';
 import PopupPremium from '@components/popups/premium';
@@ -165,7 +164,7 @@ export function wrapRoundVideoBubble({bubble, message, globalMediaDeferred, sear
         });
     }
     async function showAudio() {
-        if (!rootScope.getPremium()) {
+        if (!backend.session.peekPremium()) {
             toastNew({
                 langPackKey: 'AudioAndVideoTranscription.PremiumAlert',
                 langPackArguments: [anchorCallback(() => {

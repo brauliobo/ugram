@@ -1,4 +1,3 @@
-import {STARS_CURRENCY} from '@appManagers/constants';
 import wrapDice from '@components/chat/bubbleParts/dice';
 import {createPollMessageContent} from '@components/chat/bubbleParts/pollMessageContent/pollMessageContentNative';
 import {createValueController} from '@components/chat/bubbleStateControllers';
@@ -23,7 +22,6 @@ import NBSP from '@helpers/string/nbsp';
 import toHHMMSS from '@helpers/string/toHHMMSS';
 import {UNSUPPORTED_LANG_PACK_KEY, i18n} from '@lib/langPack';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
-import rootScope from '@lib/rootScope';
 import backend from '@backend';
 import {ExtendedMediaKind, MediaKind} from '@backend/model';
 
@@ -105,7 +103,7 @@ export const BubblesRenderMediaExtrasMixin = {
                     });
                     mountChecklistBubble({
                         actions: {
-                            isPremium: () => rootScope.premium,
+                            isPremium: () => backend.session.peekPremium(),
                             showPremium: () => PopupPremium.show(),
                             toast: toastNew,
                             updateTodo: options => backend.messages.updateTodo(options),
@@ -143,7 +141,7 @@ export const BubblesRenderMediaExtrasMixin = {
                     }
                     const wrappedPrice = isInvoice ?
                         paymentsWrapCurrencyAmount(context.messageMedia.total_amount, context.messageMedia.currency) :
-                        paymentsWrapCurrencyAmount(context.messageMedia.stars_amount, STARS_CURRENCY);
+                        paymentsWrapCurrencyAmount(context.messageMedia.stars_amount, backend.constants.virtualCurrency);
                     let priceEl;
                     if(!extendedMedia.length || (!isInvoice && isAlreadyPaid)) {
                         priceEl = document.createElement(innerMedia ? 'span' : 'div');
@@ -433,7 +431,7 @@ export const BubblesRenderMediaExtrasMixin = {
                         else {
                             fromPeerId = message.fromId;
                         }
-                        if(fromPeerId === rootScope.myId) {
+                        if(fromPeerId === backend.session.peekMyId()) {
                             content = i18n(won ? 'Dice.WonYou' : 'Dice.LostYou', [s]);
                         }
                         else {

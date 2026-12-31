@@ -1,6 +1,5 @@
 import {numberThousandSplitterForStars} from '@helpers/number/numberThousandSplitter';
 import {i18n} from '@lib/langPack';
-import {SUGGESTED_POST_WAIT_FOR_REWARD_HOURS} from '@appManagers/constants';
 import rootScope from '@lib/rootScope';
 import confirmationPopup from '@components/confirmationPopup';
 import Icon from '@components/icon';
@@ -11,6 +10,7 @@ import {getFormattedCommission} from '@components/chat/bubbleParts/suggestedPost
 import SuggestedPostRejectPopup from '@components/chat/bubbleParts/suggestedPostRejectPopup';
 import backend from '@backend';
 import {CurrencyAmountKind} from '@backend/model';
+import {SUGGESTED_POST_WAIT_FOR_REWARD_HOURS} from '@backend/constants';
 
 export default function SuggestedPostReplyMarkupContent() {
   const element = document.createElement('div');

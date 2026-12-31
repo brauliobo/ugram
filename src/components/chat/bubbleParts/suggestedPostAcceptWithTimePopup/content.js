@@ -1,6 +1,5 @@
 import {numberThousandSplitterForStars} from '@helpers/number/numberThousandSplitter';
 import {i18n} from '@lib/langPack';
-import {SUGGESTED_POST_WAIT_FOR_REWARD_HOURS} from '@appManagers/constants';
 import rootScope from '@lib/rootScope';
 import ripple from '@components/ripple';
 import PeerTitle from '@components/peerTitle';
@@ -9,6 +8,7 @@ import {createPublishTimeField} from '@components/chat/suggestPostPopup/publishT
 import styles from '@components/chat/bubbleParts/suggestedPostAcceptWithTimePopup/styles.module.scss';
 import {formatSuggestedPostCommission, getFormattedCommission} from '@components/chat/bubbleParts/suggestedPostAcceptWithTimePopup/useFormattedCommission';
 import backend from '@backend';
+import {SUGGESTED_POST_WAIT_FOR_REWARD_HOURS} from '@backend/constants';
 
 function createPeerTitle(peerId) {
   const title = new PeerTitle();

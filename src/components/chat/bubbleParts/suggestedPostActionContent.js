@@ -2,12 +2,11 @@ import {formatFullSentTime} from '@helpers/date';
 import {numberThousandSplitterForStars} from '@helpers/number/numberThousandSplitter';
 import {i18n} from '@lib/langPack';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
-import rootScope from '@lib/rootScope';
 import PeerTitle from '@components/peerTitle';
 import styles from '@components/chat/bubbleParts/suggestedPostActionContent.module.scss';
-import {SUGGESTED_POST_WAIT_FOR_REWARD_HOURS} from '@appManagers/constants';
 import backend from '@backend';
 import {CurrencyAmountKind, MessageActionKind} from '@backend/model';
+import {SUGGESTED_POST_WAIT_FOR_REWARD_HOURS} from '@backend/constants';
 
 const LIMIT_SYMBOLS = 20;
 
@@ -39,7 +38,7 @@ export default function SuggestedPostActionContent() {
     const actionKind = action ? msgModel.actionKind(action) : undefined;
     const isApproval = actionKind === MessageActionKind.SUGGESTED_POST_APPROVAL;
     const savedPeerId = props.message.saved_peer_id && backend.model.peer.peerId(props.message.saved_peer_id);
-    const chargedPeerId = savedPeerId !== rootScope.myId ? savedPeerId : undefined;
+    const chargedPeerId = savedPeerId !== backend.session.peekMyId() ? savedPeerId : undefined;
     const wasPublished = isApproval && action.schedule_date && action.schedule_date * 1000 <= Date.now();
     const label = document.createElement('div');
     label.className = styles.Label;

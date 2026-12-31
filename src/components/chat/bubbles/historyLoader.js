@@ -13,7 +13,6 @@ import pause from '@helpers/schedulers/pause';
 import {SliceEnd} from '@helpers/slicedArray';
 import windowSize from '@helpers/windowSize';
 import {getHeavyAnimationPromise} from '@hooks/useHeavyAnimationCheck';
-import rootScope from '@lib/rootScope';
 import {appSettings} from '@stores/appSettings';
 import {getCachedScheduledMessages, scheduledMessagesStore} from '@stores/chatQueries';
 import {setPeerLanguageLoaded} from '@stores/peerLanguage';
@@ -817,7 +816,7 @@ export const BubblesHistoryLoaderMixin = {
   },
   updateUnreadByDialog() {
       const historyStorage = this.chat.getHistoryStorage();
-      const maxId = this.peerId === rootScope.myId ? historyStorage.readMaxId : historyStorage.readOutboxMaxId;
+      const maxId = this.peerId === backend.session.peekMyId() ? historyStorage.readMaxId : historyStorage.readOutboxMaxId;
       for(const mid of this.unreadOut) {
           if(mid > 0 && mid <= maxId) {
               const fullMid = makeFullMid(this.peerId, mid);

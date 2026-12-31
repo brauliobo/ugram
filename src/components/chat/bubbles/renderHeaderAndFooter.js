@@ -1,4 +1,3 @@
-import {NULL_PEER_ID, REPLIES_PEER_ID} from '@appManagers/constants';
 import {avatarNew} from '@components/avatarNew';
 import ButtonIcon from '@components/buttonIcon';
 import {wrapRoundVideoBubble} from '@components/chat/bubbleParts/roundVideoBubble';
@@ -22,13 +21,13 @@ import wrapParticipantRank from '@components/wrappers/participantRank';
 import {IS_FIREFOX} from '@environment/userAgent';
 import {attachClickEvent} from '@helpers/dom/clickEvent';
 import setInnerHTML, {setDirection} from '@helpers/dom/setInnerHTML';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import I18n, {i18n} from '@lib/langPack';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import rootScope from '@lib/rootScope';
 import {USER_REACTIONS_INLINE, appendBubbleTime, createForwardedHeader, makeFullMid, shouldShowBubbleSenderName, shouldShowSenderNameAboveForward} from '@components/chat/bubbles/shared';
 import backend from '@backend';
 import {PeerRefKind, ReplyHeaderKind} from '@backend/model';
+import {NULL_PEER_ID} from '@backend/constants';
 
 export const BubblesRenderHeaderAndFooterMixin = {
   async renderMessageHeaderAndFooter(state) {
@@ -132,7 +131,7 @@ export const BubblesRenderHeaderAndFooterMixin = {
             });
         }
         const showNameForVerificationCodes = isMessageForVerificationBot(message) && !msgModel.isClientOnly(message);
-        const iPostedAsSomeoneElse = message.fromId !== rootScope.myId && !this.chat.isMonoforum;
+        const iPostedAsSomeoneElse = message.fromId !== backend.session.peekMyId() && !this.chat.isMonoforum;
         // * a guest-chat message shows "<bot> for <visitor>" and the bot's avatar, even in a 1-on-1
         const guestChatViaFromId = getGuestChatViaFromId(message);
         const needName = shouldShowBubbleSenderName({
@@ -165,7 +164,7 @@ export const BubblesRenderHeaderAndFooterMixin = {
                 titleVia.classList.add('peer-title');
             }
             let isForward = !!(storyFromPeerId || fwdFromId || fwdFrom) && !showNameForVerificationCodes;
-            if(isForward && this.chat.type === ChatType.Saved && fwdFromId === rootScope.myId) {
+            if(isForward && this.chat.type === ChatType.Saved && fwdFromId === backend.session.peekMyId()) {
                 isForward = false;
             }
             if(isHidden && !fwdFromId) {
@@ -208,7 +207,7 @@ export const BubblesRenderHeaderAndFooterMixin = {
             }
             // this.log(title);
             if(isForward) {
-                const isRegularSaved = this.peerId === rootScope.myId && (!this.chat.threadId || !msgModel.isForwardOfForward(message) /* !isOut || this.chat.threadId === fwdFromId */);
+                const isRegularSaved = this.peerId === backend.session.peekMyId() && (!this.chat.threadId || !msgModel.isForwardOfForward(message) /* !isOut || this.chat.threadId === fwdFromId */);
                 if(!isRegularSaved && !isForwardFromChannel) {
                     bubble.classList.add('forwarded');
                 }
@@ -219,7 +218,7 @@ export const BubblesRenderHeaderAndFooterMixin = {
                 nameDiv = document.createElement('div');
                 const titlePeerId = storyFromPeerId || fwdFromId;
                 title.dataset.peerId = '' + (titlePeerId || NULL_PEER_ID);
-                const isSimpleForwardTitle = (isRegularSaved || this.peerId === REPLIES_PEER_ID || isForwardFromChannel) &&
+                const isSimpleForwardTitle = (isRegularSaved || this.peerId === backend.constants.repliesPeerId || isForwardFromChannel) &&
                     !context.isStandaloneMedia &&
                     !hasTwoTitles &&
                     !_isForwardOfForward &&
@@ -300,7 +299,7 @@ export const BubblesRenderHeaderAndFooterMixin = {
                         senderLine.classList.add('name-first-line', 'name-sender');
                         senderLine.dataset.peerId = '' + message.fromId;
                         senderLine.append(senderTitle);
-                        const senderPeer = apiManagerProxy.getPeer(message.fromId);
+                        const senderPeer = backend.peers.peekPeer(message.fromId);
                         const isSenderScam = peerModel.isScam(senderPeer);
                         if(isSenderScam || peerModel.isFake(senderPeer)) {
                             senderLine.append(generateFakeIcon(isSenderScam));
@@ -316,7 +315,7 @@ export const BubblesRenderHeaderAndFooterMixin = {
                     nameDiv.append(title);
                     senderTitleElement = title;
                     if(!noColor) {
-                        const peer = apiManagerProxy.getPeer(peerIdForColor);
+                        const peer = backend.peers.peekPeer(peerIdForColor);
                         const isPeerScam = peerModel.isScam(peer);
                         if(isPeerScam || peerModel.isFake(peer)) {
                             nameDiv.append(generateFakeIcon(isPeerScam));
@@ -457,7 +456,7 @@ export const BubblesRenderHeaderAndFooterMixin = {
             savedFrom,
             chatType: this.chat.type,
             peerId: this.peerId,
-            myId: rootScope.myId,
+            myId: backend.session.peekMyId(),
             fwdFrom,
             isGroup: this.chat.isAnyGroup
         })) {
@@ -512,8 +511,8 @@ export const BubblesRenderHeaderAndFooterMixin = {
         if(context.canHaveTail || isRound) {
             bubbleContainer.append(generateTail());
         }
-        if(!previewOnly && (context.isOutgoing || message.error || (our && (this.peerId !== rootScope.myId || isOut)))) {
-            const alwaysRead = msgModel.isOutAlwaysRead(apiManagerProxy.getPeer(this.peerId), message, rootScope.myId);
+        if(!previewOnly && (context.isOutgoing || message.error || (our && (this.peerId !== backend.session.peekMyId() || isOut)))) {
+            const alwaysRead = msgModel.isOutAlwaysRead(backend.peers.peekPeer(this.peerId), message, backend.session.peekMyId());
             const isUnread = msgModel.isUnread(message);
             if(!isEphemeral && !alwaysRead && (isUnread || context.isOutgoing))
                 this.unreadOut.add(message.mid);
@@ -545,7 +544,7 @@ export const BubblesRenderHeaderAndFooterMixin = {
                 bubble,
                 eventSource: rootScope,
                 getFullPeer: () => this.chat.fullPeer(),
-                getPeer: peerId => apiManagerProxy.getPeer(peerId),
+                getPeer: peerId => backend.peers.peekPeer(peerId),
                 message,
                 middleware,
                 registry
@@ -674,7 +673,7 @@ export const BubblesRenderHeaderAndFooterMixin = {
       return span;
   },
   createTitle(peerId, wrapOptions, isForward) {
-      const colorIndex = backend.model.peer.colorIndex(apiManagerProxy.getPeer(peerId));
+      const colorIndex = backend.model.peer.colorIndex(backend.peers.peekPeer(peerId));
       let textColorProperty;
       if(colorIndex !== -1) {
           textColorProperty = `peer-${colorIndex}-color-rgb`;
@@ -698,7 +697,7 @@ export const BubblesRenderHeaderAndFooterMixin = {
       badge.append(Icon('eyecross_outline', 'ephemeral-badge-icon'));
       if(backend.model.message.isOut(message)) {
           const receiverPeerId = message.ephemeral_receiver_id.toPeerId(false);
-          const receiver = apiManagerProxy.getPeer(receiverPeerId);
+          const receiver = backend.peers.peekPeer(receiverPeerId);
           const receiverTitle = new PeerTitle({
               peerId: receiverPeerId,
               username: !!backend.model.peer.activeUsernames(receiver)[0],

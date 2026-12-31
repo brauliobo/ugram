@@ -44,11 +44,11 @@ import {getPriceChangedActionMessageLangParams} from '@lib/lang';
 import {i18n} from '@lib/langPack';
 import {ACTION_LANG_PACK_KEYS} from '@components/wrappers/messageActionText/actionLangPackKeys';
 import wrapRichText from '@lib/richTextProcessor/wrapRichText';
-import rootScope from '@lib/rootScope';
 import {getCachedStory, requestStory} from '@stores/uiQueries';
 import {addRerenderLogBubblesCallback, IGNORE_ACTIONS, PHOTO_BUBBLE_ACTIONS, removeRerenderLogBubblesCallback, serviceMessageActionsWithReply} from '@components/chat/bubbles/shared';
 import backend from '@backend';
 import {MessageActionKind} from '@backend/model';
+import {hostEvents, HOST_EVENTS} from '@/host';
 
 export const BubblesRenderServiceMixin = {
   async renderServiceMessageBranch(state) {
@@ -88,7 +88,7 @@ export const BubblesRenderServiceMixin = {
                     const content = bubbleContainer.cloneNode(false);
                     content.classList.add('has-service-before');
                     s.append(await wrapMessageActionTextNew({message, middleware}));
-                    const isSent = message.fromId === rootScope.myId;
+                    const isSent = message.fromId === backend.session.peekMyId();
                     const isPrize = actionKind === MessageActionKind.PRIZE_STARS;
                     let subtitle;
                     if(isPrize) {
@@ -112,7 +112,7 @@ export const BubblesRenderServiceMixin = {
                                     id: action.transaction_id || (isSent ? '' : '1'),
                                     isPrize,
                                     boostPeer: action.boost_peer,
-                                    peerUserId: isSent ? message.peerId : rootScope.myId,
+                                    peerUserId: isSent ? message.peerId : backend.session.peekMyId(),
                                     stars: action.stars,
                                     giveawayMsgId: action.giveaway_msg_id
                                 })
@@ -243,7 +243,7 @@ export const BubblesRenderServiceMixin = {
                         initialText: text,
                         message: message,
                         onViewClick: () => {
-                            rootScope.dispatchEvent('open_community_forum', {communityId});
+                            hostEvents.emit(HOST_EVENTS.OPEN_COMMUNITY_FORUM, {communityId});
                         },
                         serviceContainer: s,
                         wrapOptions,
@@ -482,7 +482,7 @@ export const BubblesRenderServiceMixin = {
                 const messageMedia = message.media;
                 const storyPeerId = backend.model.peer.peerId(messageMedia.peer);
                 const storyId = messageMedia.id;
-                const isMyStory = storyPeerId === rootScope.myId;
+                const isMyStory = storyPeerId === backend.session.peekMyId();
                 const story = getCachedStory(storyPeerId, storyId);
                 if(story === undefined) {
                     s.append(i18n('Loading'));
@@ -623,7 +623,7 @@ export const BubblesRenderServiceMixin = {
           });
       }
       else if(entry.type === 'regular') {
-          const isOut = log.user_id.toPeerId() === rootScope.myId;
+          const isOut = log.user_id.toPeerId() === backend.session.peekMyId();
           bubble.classList.add('bubble', isOut ? 'is-out' : 'is-in', ...entry.bubbleClass.split(' '));
           entry.renderContent(bubble);
       }

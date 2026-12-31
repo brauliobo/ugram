@@ -2,7 +2,7 @@ import Icon from '@components/icon';
 import {formatSystemDateTime} from '@helpers/date/systemDateTime';
 import {getMediaPreviewLabel, truncatePreviewText} from '@helpers/mediaPreviewLabel';
 import backend from '@backend';
-import rootScope from '@lib/rootScope';
+import uiEvents, {UI_EVENTS} from '@/ui/uiEvents';
 
 const COLLAPSED_BAR_META = {
   error: {icon: 'sendingerror', label: 'Failed to send'},
@@ -259,7 +259,7 @@ async function handleClearDeletedBubble(bubble, clearBtn) {
   removeCollapsedBubblesFromDom(targetBubbles, affectedGroups, dateGroup);
 
   if(peerId !== undefined && mids.length) {
-    rootScope.dispatchEventSingle?.('ugram_deletions_cleared', {peerId, mids});
+    uiEvents.emit(UI_EVENTS.UGRAM_DELETIONS_CLEARED, {peerId, mids});
   }
 }
 
@@ -291,7 +291,7 @@ async function handleClearErrorBubble(bubble, clearBtn) {
   removeCollapsedBubblesFromDom(targetBubbles, affectedGroups, dateGroup);
 
   if(peerId !== undefined && mids.length) {
-    rootScope.dispatchEventSingle?.('ugram_deletions_cleared', {peerId, mids});
+    uiEvents.emit(UI_EVENTS.UGRAM_DELETIONS_CLEARED, {peerId, mids});
   }
 }
 

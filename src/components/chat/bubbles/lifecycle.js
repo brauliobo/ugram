@@ -21,11 +21,10 @@ import {fastRaf} from '@helpers/schedulers';
 import debounce from '@helpers/schedulers/debounce';
 import pause from '@helpers/schedulers/pause';
 import {getHeavyAnimationPromise, interruptHeavyAnimation} from '@hooks/useHeavyAnimationCheck';
-import rootScope from '@lib/rootScope';
 import {appSettings} from '@stores/appSettings';
 import {tryPatchMessageBubbleInPlace} from '@components/chat/bubbles/inPlaceEdit';
 import {DO_NOT_UPDATE_MESSAGE_VIEWS, GLOBAL_MIDS, ensureAdminLogResolver, getBubbleFullMid, getResolveAdminLog, makeFullMid, splitFullMid} from '@components/chat/bubbles/shared';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 
 export const BubblesLifecycleMixin = {
   constructBubbles() {
@@ -39,7 +38,7 @@ export const BubblesLifecycleMixin = {
   },
   constructPeerHelpers() {
       // will call when message is sent (only 1)
-      this.listenerSetter.add(rootScope)('history_append', async({storageKey, message}) => {
+      this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.HISTORY_APPEND, async({storageKey, message}) => {
           if(storageKey !== this.chat.messagesStorageKey || this.chat.type === ChatType.Scheduled || this.chat.type === ChatType.Static || this.chat.type === ChatType.Logs || this.chat.type === ChatType.Pinned)
               return;
           if(liteMode.isAvailable('chat_background')) {
@@ -71,14 +70,14 @@ export const BubblesLifecycleMixin = {
               this.renderNewMessage(message, true);
           }
           this.updateHasMessages();
-      });
-      this.listenerSetter.add(rootScope)('history_multiappend', (message) => {
+      }));
+      this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.HISTORY_MULTIAPPEND, (message) => {
           if(this.peerId !== message.peerId || this.chat.type === ChatType.Scheduled || this.chat.type === ChatType.Static || this.chat.type === ChatType.Logs || this.chat.type === ChatType.Pinned)
               return;
           this.renderNewMessage(message);
           this.updateHasMessages();
-      });
-      this.listenerSetter.add(rootScope)('ephemeral_history_append', ({storageKey, message}) => {
+      }));
+      this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.EPHEMERAL_HISTORY_APPEND, ({storageKey, message}) => {
           if(storageKey !== this.chat.messagesStorageKey ||
               (this.chat.type !== ChatType.Chat && this.chat.type !== ChatType.Discussion) ||
               !this.isMessageInCurrentThread(message)) {
@@ -99,8 +98,8 @@ export const BubblesLifecycleMixin = {
                   this.updateHasMessages();
               }
           });
-      });
-      this.listenerSetter.add(rootScope)('history_delete', ({peerId, msgs}) => {
+      }));
+      this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.HISTORY_DELETE, ({peerId, msgs}) => {
           if((peerId !== this.peerId && !GLOBAL_MIDS) || this.chat.type === ChatType.Scheduled || this.chat.type === ChatType.Static || this.chat.type === ChatType.Logs) {
               return;
           }
@@ -111,8 +110,8 @@ export const BubblesLifecycleMixin = {
               peerId,
               mids
           });
-      });
-      this.listenerSetter.add(rootScope)('ephemeral_history_delete', ({peerId, msgs}) => {
+      }));
+      this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.EPHEMERAL_HISTORY_DELETE, ({peerId, msgs}) => {
           if(peerId !== this.peerId ||
               (this.chat.type !== ChatType.Chat && this.chat.type !== ChatType.Discussion)) {
               return;
@@ -121,14 +120,14 @@ export const BubblesLifecycleMixin = {
           this.deleteMessagesByIds(mids.map((mid) => makeFullMid(peerId, mid)));
           this.updateMessageReply({peerId, mids});
           this.updateHasMessages();
-      });
-      this.listenerSetter.add(rootScope)('history_delete_key', ({historyKey, mid}) => {
+      }));
+      this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.HISTORY_DELETE_KEY, ({historyKey, mid}) => {
           if(this.chat.historyStorage.key !== historyKey) {
               return;
           }
           this.deleteMessagesByIds([makeFullMid(this.peerId, mid)]);
-      });
-      this.listenerSetter.add(rootScope)('dialog_unread', ({peerId}) => {
+      }));
+      this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.DIALOG_UNREAD, ({peerId}) => {
           if(peerId === this.peerId) {
               this.chat.input.setUnreadCount();
               const middleware = this.getMiddleware();
@@ -139,26 +138,26 @@ export const BubblesLifecycleMixin = {
                   this.updateUnreadByDialog();
               });
           }
-      });
-      this.listenerSetter.add(rootScope)('dialogs_multiupdate', (dialogs) => {
+      }));
+      this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.DIALOGS_MULTIUPDATE, (dialogs) => {
           if(!dialogs.has(this.peerId) || this.chat.monoforumThreadId || this.chat.type === ChatType.Scheduled || this.chat.type === ChatType.Saved) {
               return;
           }
           this.chat.input.setUnreadCount();
-      });
-      this.listenerSetter.add(rootScope)('monoforum_dialogs_update', ({dialogs}) => {
+      }));
+      this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.MONOFORUM_DIALOGS_UPDATE, ({dialogs}) => {
           if(this.chat.type === ChatType.Scheduled || this.chat.type === ChatType.Saved)
               return;
           if(!dialogs.find(dialog => dialog.parentPeerId === this.peerId && dialog.peerId === this.chat.monoforumThreadId))
               return;
           this.chat.input.setUnreadCount();
-      });
-      this.listenerSetter.add(rootScope)('dialog_notify_settings', (dialog) => {
+      }));
+      this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.DIALOG_NOTIFY_SETTINGS, (dialog) => {
           if(this.peerId !== dialog.peerId || this.chat.type === ChatType.Scheduled || this.chat.type === ChatType.Saved) {
               return;
           }
           this.chat.input.setUnreadCount();
-      });
+      }));
       const refreshInput = async() => {
           const callbacks = await Promise.all([
               this.finishPeerChange(),
@@ -166,7 +165,7 @@ export const BubblesLifecycleMixin = {
           ]);
           callbacks.forEach((callback) => callback());
       };
-      this.listenerSetter.add(rootScope)('user_full_update', async(userId) => {
+      this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.USER_FULL_UPDATE, async(userId) => {
           var _a;
           const peerId = userId.toPeerId(false);
           if(peerId !== this.peerId) {
@@ -204,8 +203,8 @@ export const BubblesLifecycleMixin = {
           if(refreshing) {
               refreshInput();
           }
-      });
-      this.listenerSetter.add(rootScope)('chat_update', async(chatId) => {
+      }));
+      this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.CHAT_UPDATE, async(chatId) => {
           const {peerId} = this;
           if(peerId !== chatId.toPeerId(true)) {
               return;
@@ -235,17 +234,17 @@ export const BubblesLifecycleMixin = {
               this.chat.peerId = 0;
               this.chat.appImManager.setPeer({peerId});
           }
-      });
-      this.listenerSetter.add(rootScope)('history_reload', async(peerId) => {
+      }));
+      this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.HISTORY_RELOAD, async(peerId) => {
           if(peerId !== this.peerId) {
               return;
           }
           this.onHistoryReload();
-      });
-      this.listenerSetter.add(rootScope)('state_cleared', () => {
+      }));
+      this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.STATE_CLEARED, () => {
           this.onHistoryReload();
-      });
-      this.listenerSetter.add(rootScope)('settings_updated', ({key}) => {
+      }));
+      this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.SETTINGS_UPDATED, ({key}) => {
           const settingPath = typeof key === 'string' ? splitDeepPath(key) : [];
           if(settingPath[0] === 'settings' && settingPath[1] === 'ugram' && settingPath[2] === 'filters') {
               const fullMids = this.getRenderedHistory('desc');
@@ -286,8 +285,8 @@ export const BubblesLifecycleMixin = {
                   });
               });
           }
-      });
-      !DO_NOT_UPDATE_MESSAGE_VIEWS && this.listenerSetter.add(rootScope)('messages_views', (arr) => {
+      }));
+      !DO_NOT_UPDATE_MESSAGE_VIEWS && this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.MESSAGES_VIEWS, (arr) => {
           if(this.chat.type === ChatType.Scheduled)
               return;
           fastRaf(() => {
@@ -316,7 +315,7 @@ export const BubblesLifecycleMixin = {
               }
               scrollSaver === null || scrollSaver === void 0 ? void 0 : scrollSaver.restore();
           });
-      });
+      }));
       this.observer = new SuperIntersectionObserver({root: this.scrollable.container});
       this.sendViewCountersDebounced = debounce(() => {
           const fullMids = [...this.viewsMids];
@@ -336,7 +335,7 @@ export const BubblesLifecycleMixin = {
       }, 1000, false, true);
       this.setupReadMetrics();
       // * pinned part start
-      this.listenerSetter.add(rootScope)('peer_pinned_messages', ({peerId, mids, pinned}) => {
+      this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.PEER_PINNED_MESSAGES, ({peerId, mids, pinned}) => {
           if(this.chat.type !== ChatType.Pinned || peerId !== this.peerId) {
               return;
           }
@@ -345,7 +344,7 @@ export const BubblesLifecycleMixin = {
                   this.deleteMessagesByIds(mids.map((mid) => makeFullMid(peerId, mid)));
               }
           }
-      });
+      }));
       // * pinned part end
       // * scheduled part start
       const onUpdate = async() => {
@@ -356,18 +355,18 @@ export const BubblesLifecycleMixin = {
           }
           this.chat.topbar.setTitle(storage.size);
       };
-      this.listenerSetter.add(rootScope)('scheduled_new', (message) => {
+      this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.SCHEDULED_NEW, (message) => {
           if(this.chat.type !== ChatType.Scheduled || message.peerId !== this.peerId)
               return;
           this.renderNewMessage(message);
           onUpdate();
-      });
-      this.listenerSetter.add(rootScope)('scheduled_delete', ({peerId, mids}) => {
+      }));
+      this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.SCHEDULED_DELETE, ({peerId, mids}) => {
           if(this.chat.type !== ChatType.Scheduled || peerId !== this.peerId)
               return;
           this.deleteMessagesByIds(mids.map((mid) => makeFullMid(peerId, mid)));
           onUpdate();
-      });
+      }));
       // * scheduled part end
   },
   async onHistoryReload() {
@@ -803,7 +802,7 @@ export const BubblesLifecycleMixin = {
           animationGroup: this.chat.animationGroup
       } : undefined;
       const promises = args.noJsx !== true ? args.promises : undefined;
-      const isOut = log.user_id.toPeerId() === rootScope.myId;
+      const isOut = log.user_id.toPeerId() === backend.session.peekMyId();
       const entry = getResolveAdminLog()({
           channelId: this.peerId.toChatId(),
           event: log,
