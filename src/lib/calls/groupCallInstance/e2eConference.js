@@ -88,13 +88,10 @@ export const e2eConferenceMethods = {
     this.encryptedMessageIds.set(key, id);
     let from = fromId;
     if(self) {
-      const selfPeerId = this.selfUserId && typeof this.selfUserId.toPeerId === 'function' ?
-        this.selfUserId.toPeerId(false) : undefined;
-      from = selfPeerId && backend.peers.resolveOutputPeer ?
-        backend.peers.resolveOutputPeer(selfPeerId) : {
-          _: 'peerUser',
-          user_id: this.selfUserId
-        };
+      from = {
+        _: 'peerUser',
+        user_id: this.selfUserId
+      };
     }
     backend.calls.saveGroupCallMessage({_: 'inputGroupCall', id: this.id}, {
       _: 'groupCallMessage',
@@ -112,8 +109,7 @@ export const e2eConferenceMethods = {
       const payload = await this.e2e.decryptGroupCallMessage(fromPeerId.toUserId(), encryptedMessage);
       const decoded = deserializeGroupCallMessage(payload);
       if(!decoded) return;
-      const from = backend.peers.resolveOutputPeer ?
-        backend.peers.resolveOutputPeer(fromPeerId) : fromId;
+      const from = await backend.peers.resolveOutputPeer(fromPeerId);
       this.saveEncryptedGroupCallMessage(decoded.randomId, decoded.message, false, from);
     } catch(error) {
       this.log.warn('decrypt group-call message failed', error);
