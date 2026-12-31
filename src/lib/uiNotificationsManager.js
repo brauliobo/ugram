@@ -14,8 +14,6 @@ import fixEmoji from '@lib/richTextProcessor/fixEmoji';
 import wrapPlainText from '@lib/richTextProcessor/wrapPlainText';
 import { appSettings } from '@stores/appSettings';
 import { matchesShadowHide } from '@/ugram/features/shadowHide';
-import getMessageThreadId from '@appManagers/utils/messages/getMessageThreadId';
-import getPeerId from '@appManagers/utils/peers/getPeerId';
 import { logger } from '@lib/logger';
 import LazyLoadQueueBase from '@helpers/lazyLoadQueueBase';
 import webPushApiManager from '@lib/webPushApiManager';
@@ -396,7 +394,7 @@ export class UiNotificationsManager {
         let wrappedMessage = false;
         const isLocked = PasscodeLockScreenController.getIsLocked();
         if (peerTypeNotifySettings.show_previews && !isLocked) {
-            if (message._ === 'message' && message.fwd_from && fwdCount > 1) {
+            if (backend.model.message.isRegular(message) && message.fwd_from && fwdCount > 1) {
                 notificationMessage = I18n.format('Notifications.Forwarded', true, [fwdCount]);
             }
             else {
@@ -427,8 +425,8 @@ export class UiNotificationsManager {
         const peerTitleOptions /* : Partial<Parameters<typeof getPeerTitle>[0]> */ = {
             plainText: true
         };
-        const threadId = isForum ? getMessageThreadId(message, { isForum }) : undefined;
-        const notificationFromPeerId = peerReaction ? getPeerId(peerReaction.peer_id) : message.fromId;
+        const threadId = isForum ? backend.model.message.threadId(message, { isForum }) : undefined;
+        const notificationFromPeerId = peerReaction ? backend.model.peer.peerId(peerReaction.peer_id) : message.fromId;
         const peerTitle = notification.title = await getPeerTitle(Object.assign(Object.assign({}, peerTitleOptions), { peerId, threadId: threadId, useManagers: true }));
         if (isForum) {
             const peerTitle = await getPeerTitle(Object.assign(Object.assign({}, peerTitleOptions), { peerId }));

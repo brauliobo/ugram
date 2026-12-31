@@ -17,7 +17,6 @@ import createNewGroupTab from '@components/sidebarLeft/tabs/createNewGroupTab';
 import {AppEditProfileTab, AppSettingsTab, getEditProfileInitArgs} from '@components/solidJsTabs';
 import showBirthdayPopup, {saveMyBirthday} from '@components/popups/birthday';
 import showLogOutPopup from '@components/popups/logOut';
-import isEphemeralMessage from '@appManagers/utils/messages/isEphemeralMessage';
 import parseChatSpecificTag from '@lib/richTextProcessor/parseChatSpecificTag';
 import searchByTag from '@lib/richTextProcessor/searchByTag';
 import {openPeerProfile} from '@components/chat/userProfileRouting';
@@ -58,7 +57,7 @@ export function registerAnchorListeners(processor) {
       const bubble = findUpClassName(element, 'bubble');
       if(bubble?.dataset.mid && bubble.dataset.peerId?.toPeerId() === chat.peerId) {
         const message = chat.getMessage(+bubble.dataset.mid);
-        if(isEphemeralMessage(message)) {
+        if(backend.model.message.isEphemeral(message)) {
           sendingParams = {
             ephemeral: true,
             peerId: chat.peerId,
@@ -85,7 +84,7 @@ export function registerAnchorListeners(processor) {
         activateSearch: (query) => appImManager.chat.initSearch({query}),
         resolveUsername: (username) => backend.users.resolveUsername(username),
         openPeer: (peer) => appImManager.setInnerPeer({
-          peerId: peer.id.toPeerId(peer._ !== 'user')
+          peerId: peer.id.toPeerId(!backend.model.peer.isUser(peer))
         }),
         isCurrent: () => version === processor.tagSearchVersion,
         onResolveError: (err) => {
