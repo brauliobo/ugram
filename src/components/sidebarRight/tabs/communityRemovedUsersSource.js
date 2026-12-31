@@ -27,9 +27,7 @@ const makeRemovedParticipant = (participantId) => ({
 });
 export default async function createCommunityRemovedUsersSource(options) {
         const { tab, communityId, middleware } = options;
-        const manager = backend.communities;
-        const participantsManager = backend.profile;
-        const canChangePermissions = await manager.hasRights(communityId, 'ban_users');
+        const canChangePermissions = await backend.communities.hasRights(communityId, 'ban_users');
         let selector;
         let working = false;
         const syncParticipant = async(participantId, participant) => {
@@ -49,7 +47,7 @@ export default async function createCommunityRemovedUsersSource(options) {
         };
         const getParticipant = async(participantId) => {
             try {
-                return await participantsManager.getChannelParticipant(communityId, participantId);
+                return await backend.profile.getChannelParticipant(communityId, participantId);
             }
             catch (_a) {
                 return;
@@ -90,7 +88,7 @@ export default async function createCommunityRemovedUsersSource(options) {
                     plainText: true,
                     onlyFirstName: true
                 });
-                await manager.toggleParticipantBanned({ communityId, participantId });
+                await backend.communities.toggleParticipantBanned({ communityId, participantId });
                 const updatedParticipant = await getParticipant(participantId);
                 await syncParticipant(participantId, isRemovedParticipant(updatedParticipant) ?
                     updatedParticipant :
@@ -103,7 +101,7 @@ export default async function createCommunityRemovedUsersSource(options) {
         };
         const unbanParticipant = (participantId) => {
             return runMutation('unban', async() => {
-                await manager.toggleParticipantBanned({
+                await backend.communities.toggleParticipantBanned({
                     communityId,
                     participantId,
                     unban: true
@@ -117,7 +115,7 @@ export default async function createCommunityRemovedUsersSource(options) {
             createSelector: (selectorOptions) => {
                 const result = createSelectorForTab(Object.assign(Object.assign({}, selectorOptions), { peerType: ['custom'], channelParticipantsUpdatePeerId: communityId.toPeerId(true), channelParticipantsUpdateFilter: isRemovedParticipant, getMoreCustom: createCommunityParticipantsLoader({
                         communityId,
-                        manager: participantsManager,
+                        manager: backend.profile,
                         filter: (q) => ({ _: 'channelParticipantsKicked', q }),
                         onParticipant: (participantId, participant) => {
                             selector.participants.set(participantId, participant);
@@ -134,7 +132,7 @@ export default async function createCommunityRemovedUsersSource(options) {
                     excludePeerIds: new Set(selector.participants.keys()),
                     getMoreCustom: createCommunityParticipantCandidatesLoader({
                         communityId,
-                        manager,
+                        manager: backend.communities,
                         limit: COMMUNITY_PARTICIPANTS_PAGE_SIZE,
                         kind: 'ban'
                     }),
@@ -150,7 +148,7 @@ export default async function createCommunityRemovedUsersSource(options) {
                     participants: currentSelector.participants,
                     middleware,
                     bannedParticipantAdapter: {
-                        hasRights: () => manager.hasRights(communityId, 'ban_users'),
+                        hasRights: () => backend.communities.hasRights(communityId, 'ban_users'),
                         unban: unbanParticipant
                     }
                 });

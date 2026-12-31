@@ -22,7 +22,6 @@ const props = defineProps({
   tab: {type: Object, required: true}
 });
 
-const businessManager = backend.business;
 
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
@@ -62,7 +61,7 @@ async function loadQuickReplies(overwrite = false) {
   loading.value = true;
   errorText.value = '';
   try {
-    const result = await businessManager?.getQuickReplies?.({overwrite});
+    const result = await backend.business.getQuickReplies({overwrite});
     if(lifecycle.disposed || generation !== loadGeneration) return;
     const normalized = normalizeQuickRepliesResult(result);
     replies.value = normalized.replies;
@@ -86,19 +85,12 @@ async function createShortcut() {
   busy.value = true;
   errorText.value = '';
   try {
-    if(businessManager?.checkQuickReplyShortcut) {
-      const available = await businessManager.checkQuickReplyShortcut(shortcut);
-      if(available === false || available?._ === 'boolFalse') {
-        errorText.value = `Shortcut /${shortcut} is already in use.`;
-        return;
-      }
+    const available = await backend.business.checkQuickReplyShortcut(shortcut);
+    if(available === false || available?._ === 'boolFalse') {
+      errorText.value = `Shortcut /${shortcut} is already in use.`;
+      return;
     }
-    if(businessManager?.createQuickReplyMessage) {
-      await businessManager.createQuickReplyMessage({shortcut, message});
-    } else if(businessManager?.editQuickReplyShortcut) {
-      const nextId = replies.value.reduce((max, item) => Math.max(max, Number(item.shortcut_id) || 0), 0) + 1;
-      await businessManager.editQuickReplyShortcut(nextId, shortcut);
-    }
+    await backend.business.createQuickReplyMessage({shortcut, message});
     newShortcut.value = '';
     newMessage.value = '';
     await loadQuickReplies(true);
@@ -126,11 +118,11 @@ function cancelEdit() {
 
 async function saveEdit(reply) {
   const nextName = normalizeShortcutName(editingShortcutName.value);
-  if(!nextName || !businessManager?.editQuickReplyShortcut || busy.value) return;
+  if(!nextName || busy.value) return;
   busy.value = true;
   errorText.value = '';
   try {
-    await businessManager.editQuickReplyShortcut(reply.shortcut_id, nextName);
+    await backend.business.editQuickReplyShortcut(reply.shortcut_id, nextName);
     replies.value = replies.value.map((item) => (
       item.shortcut_id === reply.shortcut_id ? {...item, shortcut: nextName} : item
     ));
@@ -148,11 +140,11 @@ async function saveEdit(reply) {
 }
 
 async function deleteShortcut(reply) {
-  if(!businessManager?.deleteQuickReplyShortcut || busy.value) return;
+  if(busy.value) return;
   busy.value = true;
   errorText.value = '';
   try {
-    await businessManager.deleteQuickReplyShortcut(reply.shortcut_id);
+    await backend.business.deleteQuickReplyShortcut(reply.shortcut_id);
     replies.value = replies.value.filter((item) => item.shortcut_id !== reply.shortcut_id);
     if(editingShortcutId.value === reply.shortcut_id) {
       cancelEdit();
@@ -169,13 +161,13 @@ async function deleteShortcut(reply) {
 }
 
 async function moveShortcut(index, delta) {
-  if(!businessManager?.reorderQuickReplies || busy.value) return;
+  if(busy.value) return;
   const order = reorderShortcutIds(replies.value, index, delta);
   if(!order) return;
   busy.value = true;
   errorText.value = '';
   try {
-    await businessManager.reorderQuickReplies(order);
+    await backend.business.reorderQuickReplies(order);
     const byId = new Map(replies.value.map((item) => [item.shortcut_id, item]));
     replies.value = order.map((id) => byId.get(id)).filter(Boolean);
   } catch{

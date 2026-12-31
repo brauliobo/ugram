@@ -37,9 +37,6 @@ const i18nAdapter = createI18nAdapter();
 const appStateAdapter = createAppStateAdapter();
 const settingsAdapter = createAppSettingsAdapter();
 
-const accountManager = backend.account;
-const businessManager = backend.business;
-const paymentsManager = backend.payments;
 
 const settingsOverviewController = createSettingsOverviewController({
   premium: rootScope.getPremium()
@@ -131,7 +128,7 @@ function getAuthorizations(overwrite = false) {
   if(getAuthorizationsPromise && !overwrite) {
     return getAuthorizationsPromise;
   }
-  const promise = getAuthorizationsPromise = accountManager.getAuthorizations();
+  const promise = getAuthorizationsPromise = backend.account.getAuthorizations();
   void promise.finally(() => {
     if(getAuthorizationsPromise === promise) {
       getAuthorizationsPromise = undefined;
@@ -141,7 +138,7 @@ function getAuthorizations(overwrite = false) {
 }
 
 async function updateActiveSessions(overwrite = false) {
-  const botPromise = businessManager.getConnectedBot(overwrite).then((bot) => {
+  const botPromise = backend.business.getConnectedBot(overwrite).then((bot) => {
     connectedBot.value = bot;
     return bot;
   }, () => connectedBot.value);
@@ -157,8 +154,8 @@ async function updateActiveSessions(overwrite = false) {
 
 async function loadStars(overwrite = false) {
   const [starsStatus, tonStatus] = await Promise.all([
-    paymentsManager.getStarsStatus(overwrite),
-    paymentsManager.getStarsStatusTon(overwrite)
+    backend.payments.getStarsStatus(overwrite),
+    backend.payments.getStarsStatusTon(overwrite)
   ]);
   if(lifecycle.disposed) {
     return;
@@ -173,7 +170,7 @@ async function onDevicesClick() {
     await updateActiveSessions();
   }
   try {
-    connectedBot.value = await businessManager.getConnectedBot(true);
+    connectedBot.value = await backend.business.getConnectedBot(true);
   } catch(_error) {
     // Keep the latest event-backed snapshot while the sessions tab opens.
   }

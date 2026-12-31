@@ -14,7 +14,7 @@ import Range from '@/vue/common/inputs/Range.vue';
 import {createAdapterLifecycle, createI18nAdapter, subscribeToRootScopeEvent} from '@/vue/adapters';
 import rootScope from '@lib/rootScope';
 import {calculateStarsCommissionAndWithdrawalPrice, DEFAULT_STARS_AMOUNT, getStarsRangeState, MessagesPrivacyController, MessagesPrivacyOption, totalStars, totalUnits, unitsToStars} from '@components/vueTabs/privacyMessagesModel';
-import {createMessagesPrivacyManagers} from '@components/vueTabs/privacyMessagesController';
+import backend from '@backend';
 import PopupPremium from '@components/popups/premium';
 
 const props = defineProps({

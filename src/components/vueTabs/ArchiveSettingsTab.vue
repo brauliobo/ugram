@@ -11,7 +11,6 @@ const props = defineProps({
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
 
-const privacyManager = backend.privacy;
 const globalPrivacy = ref();
 const draft = reactive(createArchiveSettingsDraft());
 const initialValues = ref(createArchiveSettingsDraft());
@@ -39,7 +38,7 @@ function setDraftValue(key, value) {
 }
 async function loadSettings() {
     try {
-        const settings = await privacyManager.getGlobalPrivacySettings();
+        const settings = await backend.privacy.getGlobalPrivacySettings();
         if(lifecycle.disposed)
             return;
         globalPrivacy.value = settings;
@@ -58,7 +57,7 @@ async function saveSettings() {
     isSaving.value = true;
     try {
         const settings = applyArchiveSettings(globalPrivacy.value, draft);
-        await privacyManager.setGlobalPrivacySettings(settings);
+        await backend.privacy.setGlobalPrivacySettings(settings);
         globalPrivacy.value = settings;
         const savedDraft = readArchiveSettings(settings);
         Object.assign(draft, savedDraft);

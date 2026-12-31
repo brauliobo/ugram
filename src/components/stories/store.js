@@ -112,7 +112,6 @@ export function createStoriesStore(props = {}) {
   const load = async(reload = false) => {
     if(loadPromise && !reload)
       return loadPromise;
-    const manager = backend.stories;
     const run = async() => {
       loading = true;
       emit();
@@ -120,8 +119,8 @@ export function createStoriesStore(props = {}) {
       try {
         if(peerId) {
           const peer = props.pinned || props.archive ?
-            await (state.albumId !== undefined ? manager.getAlbumStories(peerId, state.albumId, 30, 0) : props.pinned ? manager.getPinnedStories(peerId, 30, 0) : manager.getStoriesArchive(peerId, 30, 0)) :
-            await manager.getPeerStories(peerId);
+            await (state.albumId !== undefined ? backend.stories.getAlbumStories(peerId, state.albumId, 30, 0) : props.pinned ? backend.stories.getPinnedStories(peerId, 30, 0) : backend.stories.getStoriesArchive(peerId, 30, 0)) :
+            await backend.stories.getPeerStories(peerId);
           if(peer?.stories)
             addPeers([{...peer, peerId, index: getInitialIndex(peer)}]);
           state.ready = true;
@@ -129,7 +128,7 @@ export function createStoriesStore(props = {}) {
         }
         else {
           const previousLoadState = loadState;
-          const result = await manager.getAllStories(reload ? true : undefined, loadState, props.archive);
+          const result = await backend.stories.getAllStories(reload ? true : undefined, loadState, props.archive);
           loadState = result.state;
           addPeers(result.peer_stories || []);
           state.ready = true;

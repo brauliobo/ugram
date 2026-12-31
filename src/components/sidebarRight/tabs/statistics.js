@@ -402,27 +402,26 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
 
     let timeoutId;
     try {
-      const manager = backend.statistics;
       const dark = themeController.isNight();
       let statsMode = isPoll ? 'poll' : (storyId ? 'story' : (mid ? 'message' : 'broadcast'));
 
       const fetchPromise = (async() => {
         if(isPoll) {
-          return manager.getPollStats({peerId, mid, dark});
+          return backend.statistics.getPollStats({peerId, mid, dark});
         }
         if(storyId) {
-          return manager.getStoryStats({peerId, storyId, dark});
+          return backend.statistics.getStoryStats({peerId, storyId, dark});
         }
         if(mid) {
-          return manager.getMessageStats({peerId, mid, dark});
+          return backend.statistics.getMessageStats({peerId, mid, dark});
         }
         const isBroadcast = await backend.chats.isBroadcast(chatId);
         if(!middleware()) return;
         statsMode = isBroadcast ? 'broadcast' : 'megagroup';
         this.setTitle(isBroadcast ? 'Statistics' : 'GroupStats.Title');
         return isBroadcast ?
-          manager.getBroadcastStats({peerId, dark}) :
-          manager.getMegagroupStats({peerId, dark});
+          backend.statistics.getBroadcastStats({peerId, dark}) :
+          backend.statistics.getMegagroupStats({peerId, dark});
       })();
 
       const timeoutPromise = new Promise((_, reject) => {
@@ -510,7 +509,7 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
           title: titleText,
           percentage,
           dcId,
-          loadAsyncGraph: (token, x, graphDcId) => manager.loadAsyncGraph(token, x, graphDcId),
+          loadAsyncGraph: (token, x, graphDcId) => backend.statistics.loadAsyncGraph(token, x, graphDcId),
           isDark: themeController.isNight(),
           allLabel,
           zoomText,
@@ -584,7 +583,7 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
             }
             void asyncQueue.enqueue(async() => {
               if(!middleware()) return;
-              const resolved = await manager.loadAsyncGraph(graph.token, undefined, dcId);
+              const resolved = await backend.statistics.loadAsyncGraph(graph.token, undefined, dcId);
               if(!middleware()) return;
               if(!resolved || resolved._ === 'statsGraphError') {
                 if(isPoll) {

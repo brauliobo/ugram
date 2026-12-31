@@ -16,7 +16,6 @@ const props = defineProps({
 const settingsAdapter = createAppSettingsAdapter();
 const i18nAdapter = createI18nAdapter();
 
-const notificationsManager = backend.account;
 const lifecycle = createAdapterLifecycle();
 const settings = shallowRef(settingsAdapter.getSnapshot());
 const languageVersion = ref(0);
@@ -108,7 +107,7 @@ function handleSelectNotifySound({inputKey, sound}) {
     notifySettings.value = Object.assign(Object.assign({}, notifySettings.value), {
         [inputKey]: Object.assign(Object.assign({}, nextSettings), {_: 'peerNotifySettings'})
     });
-    void notificationsManager.updateNotifySettings(createInputNotifyPeer(inputKey), nextSettings);
+    void backend.account.updateNotifySettings(createInputNotifyPeer(inputKey), nextSettings);
 }
 function handleNotificationRowClick(event) {
     if(notificationsGranted.value)
@@ -137,14 +136,14 @@ async function requestNotificationPermission() {
 }
 async function syncNotifyDraft(inputKey, settingsValue) {
     const token = ++notifyLoadTokens[inputKey];
-    const muted = await notificationsManager.isMuted(settingsValue);
+    const muted = await backend.account.isMuted(settingsValue);
     if(lifecycle.disposed || token !== notifyLoadTokens[inputKey])
         return;
     notifyDrafts[inputKey] = createNotificationDraft(settingsValue, muted);
     notifyLoaded[inputKey] = true;
 }
 async function loadNotifySettings(inputKey) {
-    const settingsValue = await notificationsManager.getNotifySettings(createInputNotifyPeer(inputKey));
+    const settingsValue = await backend.account.getNotifySettings(createInputNotifyPeer(inputKey));
     if(lifecycle.disposed)
         return;
     if(!notifySettings.value[inputKey]) {
@@ -161,12 +160,12 @@ async function saveNotifySettings(inputKey) {
     const settingsValue = notifySettings.value[inputKey];
     if(!settingsValue || !notifyLoaded[inputKey])
         return;
-    const muted = await notificationsManager.isMuted(settingsValue);
+    const muted = await backend.account.isMuted(settingsValue);
     if(!hasNotificationDraftChanged(settingsValue, notifyDrafts[inputKey], muted))
         return;
     const nextSettings = applyNotificationDraft(settingsValue, notifyDrafts[inputKey]);
     notifySettings.value = Object.assign(Object.assign({}, notifySettings.value), {[inputKey]: Object.assign(Object.assign({}, nextSettings), {_: 'peerNotifySettings'})});
-    void notificationsManager.updateNotifySettings(createInputNotifyPeer(inputKey), nextSettings);
+    void backend.account.updateNotifySettings(createInputNotifyPeer(inputKey), nextSettings);
 }
 function syncStoriesDraft(settingsValue) {
     storiesSettings.value = settingsValue;
@@ -183,8 +182,8 @@ function saveStoriesSettings() {
         return;
     }
     storiesSettings.value = Object.assign(Object.assign({}, nextSettings), {_: 'peerNotifySettings'});
-    void notificationsManager.updateNotifySettings(createInputNotifyPeer('inputNotifyUsers'), nextSettings);
-    void notificationsManager.generateLocalNotifySettingsUpdate(createInputNotifyPeer('inputNotifyUsers'), nextSettings);
+    void backend.account.updateNotifySettings(createInputNotifyPeer('inputNotifyUsers'), nextSettings);
+    void backend.account.generateLocalNotifySettingsUpdate(createInputNotifyPeer('inputNotifyUsers'), nextSettings);
 }
 function setStoriesSetting(key, value) {
     storiesDraft[key] = value;
@@ -203,7 +202,7 @@ function saveReactionsSettings() {
         return;
     const nextSettings = applyReactionsDraft(settingsValue, reactionsMessages.value, reactionsStories.value, reactionsShowPreviews.value);
     reactionsSettings.value = nextSettings;
-    void notificationsManager.setReactionsNotifySettings(nextSettings).then((savedSettings) => {
+    void backend.account.setReactionsNotifySettings(nextSettings).then((savedSettings) => {
         if(!lifecycle.disposed)
             syncReactions(savedSettings);
     });
@@ -228,12 +227,12 @@ const reactionSourceOptions = computed(() => [
     {value: 'all', label: t('ReactionsNotifyEveryone')}
 ]);
 async function loadReactionsSettings() {
-    const settingsValue = await notificationsManager.getReactionsNotifySettings();
+    const settingsValue = await backend.account.getReactionsNotifySettings();
     if(!lifecycle.disposed)
         syncReactions(settingsValue);
 }
 async function loadContactSetting() {
-    const enabled = await notificationsManager.getContactSignUpNotification();
+    const enabled = await backend.account.getContactSignUpNotification();
     if(lifecycle.disposed)
         return;
     contactJoined.value = enabled;
@@ -242,7 +241,7 @@ async function loadContactSetting() {
 }
 function saveContactSetting() {
     if(contactLoaded.value && contactJoined.value !== initialContactJoined.value) {
-        void notificationsManager.setContactSignUpNotification(!contactJoined.value);
+        void backend.account.setContactSignUpNotification(!contactJoined.value);
     }
 }
 subscribeToRootScopeEvent('notify_settings', (update) => {

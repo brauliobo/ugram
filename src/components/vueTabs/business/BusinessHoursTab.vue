@@ -25,7 +25,6 @@ const props = defineProps({
   payload: {type: Object, required: false}
 });
 
-const businessManager = backend.business;
 
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
@@ -118,7 +117,7 @@ function applyAlwaysOpenPreset() {
 }
 
 async function saveHours() {
-  if(!businessManager?.updateBusinessWorkHours || saving.value) return;
+  if(saving.value) return;
   saving.value = true;
   savedNotice.value = false;
   try {
@@ -127,7 +126,7 @@ async function saveHours() {
       timezoneId: timezoneId.value,
       days: days.value
     });
-    await businessManager.updateBusinessWorkHours(payload);
+    await backend.business.updateBusinessWorkHours(payload);
     if(!lifecycle.disposed) {
       savedNotice.value = true;
       toastNew({langPackKey: 'Saved'});

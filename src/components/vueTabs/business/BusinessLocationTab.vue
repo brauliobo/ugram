@@ -20,7 +20,6 @@ const props = defineProps({
   payload: {type: Object, required: false}
 });
 
-const businessManager = backend.business;
 
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
@@ -40,7 +39,7 @@ function t(key, args) {
 }
 
 async function saveLocation() {
-  if(!businessManager?.updateBusinessLocation || saving.value) return;
+  if(saving.value) return;
   const check = validateAndBuildLocation({
     address: address.value,
     latitude: latitude.value,
@@ -55,7 +54,7 @@ async function saveLocation() {
   saving.value = true;
   savedNotice.value = false;
   try {
-    await businessManager.updateBusinessLocation(check.payload);
+    await backend.business.updateBusinessLocation(check.payload);
     if(!lifecycle.disposed) {
       savedNotice.value = true;
       toastNew({langPackKey: 'Saved'});
@@ -68,12 +67,12 @@ async function saveLocation() {
 }
 
 async function clearLocation() {
-  if(!businessManager?.updateBusinessLocation || saving.value) return;
+  if(saving.value) return;
   errorKey.value = '';
   saving.value = true;
   savedNotice.value = false;
   try {
-    await businessManager.updateBusinessLocation(undefined);
+    await backend.business.updateBusinessLocation(undefined);
     if(!lifecycle.disposed) {
       address.value = '';
       latitude.value = '';

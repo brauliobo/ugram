@@ -17,10 +17,9 @@ const languageVersion = ref(0);
 const period = ref(props.payload.period);
 const isSaving = ref(false);
 let saveButton;
-const privacyManager = backend.privacy || backend.privacy;
 const controller = createAutoDeleteMessagesController({
     initialPeriod: props.payload.period,
-    saveDefaultPeriod: (value) => privacyManager.setDefaultAutoDeletePeriod(value),
+    saveDefaultPeriod: (value) => backend.privacy.setDefaultAutoDeletePeriod(value),
     onSaved: props.payload.onSaved
 });
 period.value = controller.getPeriod();

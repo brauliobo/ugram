@@ -19,7 +19,6 @@ const props = defineProps({
 });
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
-const manager = backend.chats;
 const appConfig = ref(props.appConfig || {});
 const languageVersion = ref(0);
 const isReady = ref(false);
@@ -43,7 +42,7 @@ function t(key, args) {
 
 async function loadSettings() {
   const linkedChat = props.payload.chat.linked_monoforum_id ?
-    await Promise.resolve(manager.getChat(props.payload.chat.linked_monoforum_id)) :
+    await Promise.resolve(backend.chats.getChat(props.payload.chat.linked_monoforum_id)) :
     undefined;
   if(lifecycle.disposed) return;
   const draft = createDirectMessagesDraft(linkedChat);
@@ -58,7 +57,7 @@ async function saveSettings() {
   isSaving.value = true;
   try {
     const values = getDirectMessagesSaveValues({enabled: enabled.value, stars: stars.value});
-    await manager.updateChannelPaidMessagesPrice(props.payload.chat.id, values.stars, values.enabled);
+    await backend.chats.updateChannelPaidMessagesPrice(props.payload.chat.id, values.stars, values.enabled);
     initial.value = {enabled: enabled.value, stars: stars.value};
     props.tab.close();
   } finally {

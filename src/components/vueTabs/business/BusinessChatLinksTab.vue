@@ -21,7 +21,6 @@ const props = defineProps({
   tab: {type: Object, required: true}
 });
 
-const businessManager = backend.business;
 
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
@@ -47,7 +46,7 @@ async function loadLinks(overwrite = false) {
   loading.value = true;
   errorText.value = '';
   try {
-    const result = await businessManager?.getBusinessChatLinks?.(overwrite);
+    const result = await backend.business.getBusinessChatLinks(overwrite);
     if(lifecycle.disposed || generation !== loadGeneration) return;
     links.value = normalizeBusinessChatLinksResult(result);
   } catch{
@@ -86,7 +85,7 @@ async function submitLink() {
   errorText.value = '';
   try {
     if(editingSlug.value) {
-      const updated = await businessManager?.editBusinessChatLink?.(editingSlug.value, payload);
+      const updated = await backend.business.editBusinessChatLink(editingSlug.value, payload);
       if(updated) {
         const slug = editingSlug.value;
         links.value = links.value.map((item) => (
@@ -96,7 +95,7 @@ async function submitLink() {
         await loadLinks(true);
       }
     } else {
-      const created = await businessManager?.createBusinessChatLink?.(payload);
+      const created = await backend.business.createBusinessChatLink(payload);
       if(created) {
         links.value = [...links.value.filter((item) => item.link !== created.link), created];
       } else {
@@ -124,12 +123,12 @@ async function copyLink(item) {
 }
 
 async function deleteLink(item) {
-  if(!businessManager?.deleteBusinessChatLink || busy.value) return;
+  if(busy.value) return;
   const slug = extractChatLinkSlug(item.link);
   busy.value = true;
   errorText.value = '';
   try {
-    await businessManager.deleteBusinessChatLink(slug);
+    await backend.business.deleteBusinessChatLink(slug);
     links.value = links.value.filter((entry) => extractChatLinkSlug(entry.link) !== slug);
     if(editingSlug.value === slug) {
       resetForm();

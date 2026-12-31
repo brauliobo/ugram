@@ -20,9 +20,8 @@ const state = ref({
     error: undefined,
     isCreatingCall: false
 });
-const manager = backend.calls;
 const controller = props.controller || createCallsController({
-    getCallHistory: (offsetId) => manager.getCallHistory(offsetId),
+    getCallHistory: (offsetId) => backend.calls.getCallHistory(offsetId),
     pickContact: showContactPickerPopup,
     startCall: (userId) => appImManager.callUser(userId, 'voice')
 });

@@ -28,7 +28,6 @@ const props = defineProps({
   payload: {type: Object, required: false}
 });
 
-const businessManager = backend.business;
 
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
@@ -82,7 +81,7 @@ function updateAwayRecipient(field, value) {
 }
 
 async function saveGreeting() {
-  if(!businessManager?.updateBusinessGreetingMessage || savingGreeting.value) return;
+  if(savingGreeting.value) return;
   const payload = buildGreetingMessage(greetingState.value);
   if(payload === null) {
     errorText.value = 'Select a quick reply shortcut for the greeting message.';
@@ -92,7 +91,7 @@ async function saveGreeting() {
   savedNotice.value = '';
   savingGreeting.value = true;
   try {
-    await businessManager.updateBusinessGreetingMessage(payload);
+    await backend.business.updateBusinessGreetingMessage(payload);
     if(!lifecycle.disposed) {
       savedNotice.value = 'greeting';
       toastNew({langPackKey: 'Saved'});
@@ -105,7 +104,7 @@ async function saveGreeting() {
 }
 
 async function saveAway() {
-  if(!businessManager?.updateBusinessAwayMessage || savingAway.value) return;
+  if(savingAway.value) return;
   const payload = buildAwayMessage(awayState.value);
   if(payload === null) {
     errorText.value = 'Select a quick reply shortcut for the away message.';
@@ -115,7 +114,7 @@ async function saveAway() {
   savedNotice.value = '';
   savingAway.value = true;
   try {
-    await businessManager.updateBusinessAwayMessage(payload);
+    await backend.business.updateBusinessAwayMessage(payload);
     if(!lifecycle.disposed) {
       savedNotice.value = 'away';
       toastNew({langPackKey: 'Saved'});

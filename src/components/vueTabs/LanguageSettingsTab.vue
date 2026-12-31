@@ -57,11 +57,7 @@ onMounted(() => {
     // Keep synchronous local spellcheck preferences when IPC is unavailable.
   });
 
-  const manager = backend.settings;
-  if(!manager) {
-    return;
-  }
-  void manager.getLanguages().then((languages) => {
+  void backend.settings.getLanguages().then((languages) => {
     if(Array.isArray(languages)) {
       languageCatalog.value = languages;
     }

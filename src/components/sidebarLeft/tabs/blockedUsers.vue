@@ -26,7 +26,6 @@ const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
 const languageVersion = ref(0);
 
-const usersManager = backend.users;
 let list;
 let menuElement;
 let addButton;
@@ -61,7 +60,7 @@ const listAdapter = {
     }
 };
 async function updateSubtitle(dialogElement, peerId) {
-    const user = await usersManager.getUser(peerId.toUserId());
+    const user = await backend.users.getUser(peerId.toUserId());
     if(!user || lifecycle.disposed)
         return;
     const usernames = getPeerActiveUsernames(user);
@@ -75,8 +74,8 @@ async function updateSubtitle(dialogElement, peerId) {
 }
 const controller = createBlockedUsersController({
     peerIds: props.peerIds,
-    getBlocked: (offset, limit) => usersManager.getBlocked(offset, limit),
-    toggleBlock: (peerId, block) => usersManager.toggleBlock(peerId, block),
+    getBlocked: (offset, limit) => backend.users.getBlocked(offset, limit),
+    toggleBlock: (peerId, block) => backend.users.toggleBlock(peerId, block),
     list: listAdapter,
     eventSource: rootScope
 });
