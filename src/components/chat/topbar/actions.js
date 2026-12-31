@@ -110,7 +110,10 @@ export const topbarActionMethods = {
     if(backend.model.peer.isUser(peer)) {
       return backend.model.peer.canReportBot(this.peerId, peer);
     }
-    return !!peer && (backend.model.peer.isChat(peer) || backend.model.peer.isChannel(peer)) && !backend.model.peer.isCreator(peer);
+    return !!peer &&
+      (backend.model.peer.isChat(peer) || backend.model.peer.isChannel(peer)) &&
+      !backend.model.peer.isForbidden(peer) &&
+      !backend.model.peer.isCreator(peer);
   },
 
   async verifyIfCanClearHistory() {

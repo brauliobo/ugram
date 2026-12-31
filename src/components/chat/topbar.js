@@ -35,7 +35,6 @@ import {
   subscribeHistoryCounter
 } from '@components/chat/topbarShellModel';
 import {createChatTopbarNavigation} from '@components/vueTabs/chatTopbarNavigation';
-import getHistoryStorageKey, {getHistoryStorageType} from '@appManagers/utils/messages/getHistoryStorageKey';
 import {getHistoryStorageAccessor} from '@stores/historyStorages';
 import {appSettingsContract} from '@components/chat/topbar/shared';
 import {initTopbarBoundHandlers, topbarActionMethods} from '@components/chat/topbar/actions';
@@ -108,8 +107,7 @@ export default class ChatTopbar {
           if(!hasAutoDeleteButton) {
             return;
           }
-          const ackedResult = await this.chat.getAutoDeletePeriod();
-          const period = await ackedResult?.result;
+          const period = await this.chat.getAutoDeletePeriod();
           this.autoDeleteBtnMenuOptions.iconElement = createAutoDeleteIcon(period || 0);
         },
         onOpen: async() => {
@@ -714,8 +712,8 @@ export default class ChatTopbar {
       args: [1]
     });
     const historyOptions = this.chat.requestHistoryOptionsPart;
-    const storageKey = getHistoryStorageKey({
-      type: getHistoryStorageType(historyOptions),
+    const storageKey = backend.model.message.historyStorageKey({
+      type: backend.model.message.historyStorageType(historyOptions),
       ...historyOptions
     });
     subscribeHistoryCounter({

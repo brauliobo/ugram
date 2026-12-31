@@ -412,7 +412,7 @@ export function initPeerHelpersPostControls(input) {
       await input.chat.openAutoDeleteMessagesCustomTimePopup();
       return;
     }
-    const period = (await input.chat.getAutoDeletePeriod())?.result;
+    const period = await input.chat.getAutoDeletePeriod();
     if(period) {
       toastNew({
         langPackKey: 'AutoDeleteAfter',

@@ -670,7 +670,7 @@ function getMessageText(message) {
     return 'Service message';
 }
 class PopupUgramMessageHistory extends PopupElement {
-    constructor(ugramManagers, peerId, mid) {
+    constructor(peerId, mid) {
         super('popup-ugram-message-history', {
             title: 'Ugram.History.Show',
             body: true,
@@ -679,7 +679,6 @@ class PopupUgramMessageHistory extends PopupElement {
             closable: true,
             buttons: [{langKey: 'OK', isCancel: true}]
         });
-        this.ugramManagers = ugramManagers;
         this.peerId = peerId;
         this.mid = mid;
         this.render();
