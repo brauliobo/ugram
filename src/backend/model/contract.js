@@ -144,7 +144,10 @@ export const MODEL_CONTRACT = Object.freeze({
     'isUsernameDisabled',
     'supportsAttachMenuPeerType',
     'editableUsername',
-    'createChannelLocation'
+    'createChannelLocation',
+    'isAntispam',
+    'isCommunityAdminCandidate',
+    'createAbsStats'
   ]),
   message: Object.freeze([
     'kind',
@@ -241,7 +244,8 @@ export const MODEL_CONTRACT = Object.freeze({
     'createReplyMediaStub',
     'isMessagesNotModified',
     'isMessagesComplete',
-    'createRange'
+    'createRange',
+    'cloneWithClosedPoll'
   ]),
   media: Object.freeze([
     'kind',
@@ -434,7 +438,10 @@ export const MODEL_CONTRACT = Object.freeze({
     'createAdmin',
     'createMember',
     'removeChatBannedRights',
-    'rightsFlags'
+    'rightsFlags',
+    'combineBannedRights',
+    'hasRightFlag',
+    'createBanned'
   ]),
   privacy: Object.freeze([
     'ruleKind',

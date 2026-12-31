@@ -661,6 +661,13 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | `dialogFilter.pFlags.{exclude_read,exclude_muted,contacts,bots,broadcasts,groups,non_contacts}` | `backend.model.dialog.folderFlags` | `{excludeRead, excludeMuted, contacts, bots, broadcasts, groups, nonContacts}` |
 | `{_: 'dialogFilter', id}` | `backend.model.input.dialogFilter` | TL `DialogFilter` |
 | `{_: 'businessBotRecipients', pFlags, users, exclude_users}` | `backend.model.input.businessBotRecipients` | TL `BusinessBotRecipients` |
+| `chatFull.pFlags.antispam` | `backend.model.peer.isAntispam` | `boolean` |
+| `isCommunityAdminCandidate(peer)` | `backend.model.peer.isCommunityAdminCandidate` | `boolean` |
+| `{_: 'statsAbsValueAndPrev', current, previous: 0, approximate}` | `backend.model.peer.createAbsStats` | TL `StatsAbsValueAndPrev` |
+| `combineParticipantBannedRights(chat, rights)` | `backend.model.participant.combineBannedRights` | TL `ChatBannedRights` |
+| `rights.pFlags[key]` | `backend.model.participant.hasRightFlag` | `boolean` |
+| `{_: 'channelParticipantBanned', ...}` | `backend.model.participant.createBanned` | TL `ChannelParticipantBanned` |
+| clone `message` and mark embedded poll closed | `backend.model.message.cloneWithClosedPoll` | TL `Message` |
 | `channelFull.pFlags.can_delete_channel` | `backend.model.peer.canDeleteChannel` | `boolean` |
 | `username.pFlags.disabled` | `backend.model.peer.isUsernameDisabled` | `boolean` |
 | `attachMenuBot.peer_types` matching `bots`/`users`/`groups`/`channels` | `backend.model.peer.supportsAttachMenuPeerType` | `boolean` |

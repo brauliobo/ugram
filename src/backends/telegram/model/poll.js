@@ -1,4 +1,4 @@
-import {getPollVoteRestrictionPeerId} from '@appManagers/utils/polls/pollVoteRestriction';
+import {getPollVoteRestrictionPeerId, isRegularPollMessage} from '@appManagers/utils/polls/pollVoteRestriction';
 
 export default Object.freeze({
   isClosed: (poll) => !!poll?.pFlags?.closed,
@@ -13,5 +13,12 @@ export default Object.freeze({
   isSubscribersOnly: (poll) => !!poll?.pFlags?.subscribers_only,
   isPollAnswer: (entity) => entity?._ === 'pollAnswer',
   canViewResultsStats: (results) => !!results?.pFlags?.can_view_stats,
-  voteRestrictionPeerId: (msg) => (msg ? getPollVoteRestrictionPeerId(msg) : undefined)
+  voteRestrictionPeerId: (msg) => (msg ? getPollVoteRestrictionPeerId(msg) : undefined),
+  isRegularPollMessage: (msg, isRegularSurface) => !!(msg && isRegularPollMessage(msg, isRegularSurface)),
+  buildPollMedia: (media, poll, results) => ({
+    ...media,
+    _: 'messageMediaPoll',
+    poll,
+    results
+  })
 });

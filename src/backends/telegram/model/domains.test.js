@@ -185,6 +185,10 @@ describe('telegram model: poll, notification, chatInvite, wallpaper', () => {
     expect(model.poll.isQuiz({pFlags: {quiz: true}})).toBe(true);
     expect(model.poll.isClosed(undefined)).toBe(false);
     expect(model.poll.isPollAnswer({_: 'pollAnswer'})).toBe(true);
+    expect(model.poll.isRegularPollMessage({_: 'message', mid: 1, pFlags: {}}, true)).toBe(true);
+    expect(model.poll.buildPollMedia({pFlags: {}}, {id: '1'}, {total_voters: 0})._).toBe('messageMediaPoll');
+    expect(model.participant.rightsFlags({pFlags: {send_messages: true}})).toEqual({send_messages: true});
+    expect(model.participant.removeChatBannedRights(undefined, {pFlags: {}})).toEqual({pFlags: {}});
 
     expect(model.notification.soundKind({_: 'notificationSoundDefault'})).toBe(NotificationSoundKind.DEFAULT);
     expect(model.notification.soundKind({_: 'notificationSoundRingtone'})).toBe(NotificationSoundKind.RINGTONE);
