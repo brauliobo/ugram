@@ -6,6 +6,7 @@ import deferredPromise from '@helpers/cancellablePromise';
 import {doubleRaf} from '@helpers/schedulers';
 import pause from '@helpers/schedulers/pause';
 import apiManagerProxy from '@lib/apiManagerProxy';
+import DeferredIsUsingPasscode from '@lib/passcode/deferredIsUsingPasscode';
 import {takeEncryptionKeyHandoff} from '@lib/passcode/keyHandoff';
 import EncryptionKeyStore from '@lib/passcode/keyStore';
 import StaticUtilityClass from '@lib/staticUtilityClass';
@@ -27,7 +28,14 @@ class PasscodeLockScreenController extends StaticUtilityClass {
 
   static async checkLockState(isLockedCallback) {
     const hasStoredEncryptionHash = await this.tryGetStoredEncryptionHash();
-    const isLocked = hasStoredEncryptionHash ? false : await apiManagerProxy.invoke('isLocked', undefined);
+    let isLocked = false;
+    if(!hasStoredEncryptionHash) {
+      // Main thread already reads `settings.passcode.enabled` from commonStateStorage
+      // at module load. Only wait on the MTProto worker's `isLocked` RPC when passcode
+      // lock is actually enabled, avoiding a 1-2s cold-boot stall waiting on worker init.
+      const isUsingPasscode = await DeferredIsUsingPasscode.isUsingPasscode();
+      isLocked = isUsingPasscode ? await apiManagerProxy.invoke('isLocked', undefined) : false;
+    }
     this.isLocked = isLocked;
     if(isLocked) {
       await isLockedCallback();

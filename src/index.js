@@ -63,6 +63,7 @@ import { applyUgramUx } from '@/ugram/ux';
 import { applyInterfaceAppearance, applyInterfaceAppearanceFromHint, installInterfaceScaleShortcuts } from '@helpers/interfaceAppearance';
 import { installUgramE2E } from '@/ugram/e2eApi';
 import {initMultiModalShell} from '@/ugram/multimodal';
+import {isAndroidHost} from '@/ugram/platform/adapters/androidAdapter';
 import { initUgramDevChannel } from '@/ugram/devChannel';
 import { requestPersistentStorage } from '@/ugram/platform/persistStorage';
 import { toastNew } from '@components/toast';
@@ -405,7 +406,28 @@ window['showIconLibrary'] = async () => {
     applyPopoutLayoutClass();
     setUgramUxRoot();
     installElectronWindowShell();
-    initMultiModalShell();
+    let multiModalInited = false;
+    const ensureMultiModalShell = () => {
+        if(multiModalInited) {
+            return;
+        }
+        multiModalInited = true;
+        initMultiModalShell();
+    };
+    if(isAndroidHost()) {
+        // On Android the workspace bar is native; defer Vue shell mount until after
+        // Telegram paints, while keeping Automations button & Share intents instant.
+        window.__ugramToggleBridgeDrawer = (force) => {
+            ensureMultiModalShell();
+            window.__ugramToggleBridgeDrawer?.(force);
+        };
+        window.__ugramReceiveAndroidShare = (payload) => {
+            ensureMultiModalShell();
+            window.__ugramReceiveAndroidShare?.(payload);
+        };
+    } else {
+        ensureMultiModalShell();
+    }
     if (import.meta.env.DEV) {
         installUgramE2E();
         initUgramDevChannel();
@@ -414,6 +436,14 @@ window['showIconLibrary'] = async () => {
     if (IS_INSTALL_PROMPT_SUPPORTED) {
         cacheInstallPrompt();
     }
+    // Speculatively start loading/parsing the IM bundle at t=0 for signed-in users
+    // so it overlaps with passcode check, IndexedDB state load, and worker boot.
+    let bootstrapImImportPromise;
+    try {
+        if(localStorage.getItem('account1') || localStorage.getItem('user_auth')) {
+            bootstrapImImportPromise = import('./pages/bootstrapIm');
+        }
+    } catch(_err) {}
     // Make sure this is before checking if the app is locked.
     // If this value is cached, and a different tab locks/unlocks, we'll see the wrong state of the app.
     await preventCrossTabDynamicImportDeadlock();
@@ -432,32 +462,35 @@ window['showIconLibrary'] = async () => {
         // I18n.setTimeFormat(settings?.timeFormat || STATE_INIT.settings?.timeFormat);
     });
     console.time(TIME_LABEL);
-    // * (1) load states
-    // * (2) check app version
-    // * (3) send all states if updated
-    // * (4) exit if not updated
-    // * (1)
-    const allStates = await apiManagerProxy.loadAllStates();
-    const stateResult = allStates[getCurrentAccount()];
-    // Start loading the IM bundle as soon as we know the user is signed in so it
-    // parses/compiles in parallel with singleInstance, sendAllStates, and langPack.
-    const bootstrapImImportPromise = stateResult?.state?.authState?._ === 'authStateSignedIn' ?
-        import('./pages/bootstrapIm') :
-        undefined;
-    // console.log(stateResult);
-    // await pause(10000000);
-    console.timeLog(TIME_LABEL, 'allStates loaded');
-    // * (2)
+    // * (1) load active account state immediately (accounts 2..4 finish in background)
+    // * (2) check app version & apply cached langPack in parallel
+    // * (3) dispatch active account state to worker without blocking cached UI boot
+    // * (4) exit if deactivated by version
+    const {accountNumber: currentAccountNumber, stateResult} = await apiManagerProxy.loadCurrentAccountState();
+    // Ensure IM bundle pre-import is kicked off as soon as signed-in state is confirmed.
+    if(!bootstrapImImportPromise && stateResult?.state?.authState?._ === 'authStateSignedIn') {
+        bootstrapImImportPromise = import('./pages/bootstrapIm');
+    }
+    console.timeLog(TIME_LABEL, 'active state loaded');
     singleInstance.addEventListener('deactivated', onInstanceDeactivated);
-    await singleInstance.start();
-    console.timeLog(TIME_LABEL, 'singleInstance started');
-    const sendAllStatesPromise = singleInstance.deactivatedReason !== 'version' && apiManagerProxy.sendAllStates(allStates);
+    const [, langPack] = await Promise.all([
+        singleInstance.start(),
+        I18n.getCacheLangPackAndApply()
+    ]);
+    console.timeLog(TIME_LABEL, 'singleInstance + langPack ready');
     if (singleInstance.deactivatedReason) {
         onInstanceDeactivated(singleInstance.deactivatedReason);
     }
-    // * (3)
-    await sendAllStatesPromise;
-    console.timeLog(TIME_LABEL, 'sent all states (1)');
+    const canBootWorker = singleInstance.deactivatedReason !== 'version';
+    if (!canBootWorker) {
+        return;
+    }
+    // Fire active account state immediately to the worker and let accounts 2..4
+    // follow in the background — do not block first paint on worker ACK.
+    void apiManagerProxy.sendAccountState(currentAccountNumber, stateResult);
+    void apiManagerProxy.loadAllStates().then((allStates) => {
+        void apiManagerProxy.sendAllStates(allStates, currentAccountNumber);
+    }).catch(() => {});
     const setUnreadMessagesText = () => {
         const text = I18n.format('UnreadMessages', true);
         document.documentElement.style.setProperty('--unread-messages-text', `"${text}"`);
@@ -466,16 +499,10 @@ window['showIconLibrary'] = async () => {
         fillLocalizedDates();
         setUnreadMessagesText();
     };
-    const langPack = await I18n.getCacheLangPackAndApply();
-    console.timeLog(TIME_LABEL, 'await I18n.getCacheLangPack()');
     const appSettings = appSettingsSource.get();
     I18n.setTimeFormat(appSettings.timeFormat);
     onLanguageApply();
     rootScope.addEventListener('language_apply', onLanguageApply);
-    // * (4)
-    if (!sendAllStatesPromise) {
-        return;
-    }
     apiManagerProxy.onLanguageChange(I18n.getLastRequestedLangCode());
     const [, setHasFoldersSidebar] = useHasFoldersSidebar();
     setHasFoldersSidebar(!!appSettings.tabsInSidebar);
@@ -499,17 +526,6 @@ window['showIconLibrary'] = async () => {
     rootScope.addEventListener('language_change', (langCode) => {
         I18n.getLangPackAndApply(langCode);
     });
-    /**
-     * won't fire if font is loaded too fast
-     */
-    function fadeInWhenFontsReady(elem, promise) {
-        elem.style.opacity = '0';
-        promise.then(() => {
-            window.requestAnimationFrame(() => {
-                elem.style.opacity = '';
-            });
-        });
-    }
     console.log('got state, time:', performance.now() - perf);
     appChatBackground.attach();
     appChatBackground.setBackground({ transition: 'instant' });
@@ -570,7 +586,6 @@ window['showIconLibrary'] = async () => {
     else {
         console.log('Will mount IM page:', Date.now() / 1000);
         const fontsPromise = loadFonts();
-        fadeInWhenFontsReady(document.getElementById('main-columns'), fontsPromise);
         const [{ bootstrapIm }, shouldAnimate] = await Promise.all([
             bootstrapImImportPromise || import('./pages/bootstrapIm'),
             sessionStorage.get('should_animate_main')
@@ -590,6 +605,13 @@ window['showIconLibrary'] = async () => {
         }
         else {
             await bootstrapIm();
+        }
+        if(isAndroidHost() && !multiModalInited) {
+            if(typeof requestIdleCallback === 'function') {
+                requestIdleCallback(() => ensureMultiModalShell(), {timeout: 1200});
+            } else {
+                setTimeout(() => ensureMultiModalShell(), 300);
+            }
         }
         void routePopoutTarget();
     }

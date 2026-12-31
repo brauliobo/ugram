@@ -47,6 +47,8 @@ export class AppManagersManager {
             3: new AppStateManager(3),
             4: new AppStateManager(4)
         };
+        this.managersPromisesByAccount = {};
+        this.managersReadyByAccount = {};
         const managersByAccountAsArray = Object.values(this.stateManagersByAccount);
         managersByAccountAsArray.forEach((stateManager) => {
             stateManager.onSettingsUpdate = (settingsValue) => {
@@ -60,21 +62,22 @@ export class AppManagersManager {
     start() {
         const port = MTProtoMessagePort.getInstance();
         port.addEventListener('manager', ({ name, method, args, accountNumber }) => {
+            if(accountNumber !== undefined) {
+                return callbackify(this.getManagersForAccount(accountNumber), (managers) => {
+                    const manager = managers[name];
+                    // @ts-ignore
+                    return manager[method](...args);
+                });
+            }
             return callbackify(this.getManagersByAccount(), (managersByAccount) => {
-                if (accountNumber === undefined) {
-                    const results = [];
-                    for (const accountNumber in managersByAccount) {
-                        const managers = managersByAccount[+accountNumber];
-                        const manager = managers[name];
-                        // @ts-ignore
-                        results.push(manager[method](...args));
-                    }
-                    return results.some((result) => result instanceof Promise) ? Promise.all(results) : results;
+                const results = [];
+                for (const accNum in managersByAccount) {
+                    const managers = managersByAccount[+accNum];
+                    const manager = managers[name];
+                    // @ts-ignore
+                    results.push(manager[method](...args));
                 }
-                const managers = managersByAccount[accountNumber];
-                const manager = managers[name];
-                // @ts-ignore
-                return manager[method](...args);
+                return results.some((result) => result instanceof Promise) ? Promise.all(results) : results;
             });
         });
         port.addEventListener('threadedPort', (type, source, event) => {
@@ -128,27 +131,34 @@ export class AppManagersManager {
             });
         });
     }
+    async createManagersForAccount(accountNumber) {
+        const stateManager = this.stateManagersByAccount[accountNumber];
+        const appStoragesManager = new AppStoragesManager(accountNumber, stateManager.resetStoragesPromise);
+        await Promise.all([
+            appStoragesManager.loadStorages(),
+            // In Modes.noWorker the crypto worker is never spawned — the registry
+            // is imported into the main realm and cryptoMessagePort short-circuits
+            // same-realm callers via invokeCryptoNew's early-out. There's nothing
+            // to wait for and the threadedPort handshake never resolves, so skip.
+            Modes.noWorker ? Promise.resolve() : this.threadedSharedWorkers.crypto.promise
+        ]);
+        const managers = await createManagers(appStoragesManager, stateManager, accountNumber, stateManager.userId);
+        this.managersReadyByAccount[accountNumber] = managers;
+        return managers;
+    }
+    getManagersForAccount(accountNumber) {
+        const ready = this.managersReadyByAccount[accountNumber];
+        if(ready) {
+            return ready;
+        }
+        return this.managersPromisesByAccount[accountNumber] ??= this.createManagersForAccount(accountNumber);
+    }
     async createManagers() {
-        const promises = [1, 2, 3, 4].map(async(accountNumber) => {
-            const stateManager = this.stateManagersByAccount[accountNumber];
-            const appStoragesManager = new AppStoragesManager(accountNumber, stateManager.resetStoragesPromise);
-            await Promise.all([
-                // new Promise(() => {}),
-                appStoragesManager.loadStorages(),
-                // In Modes.noWorker the crypto worker is never spawned — the registry
-                // is imported into the main realm and cryptoMessagePort short-circuits
-                // same-realm callers via invokeCryptoNew's early-out. There's nothing
-                // to wait for and the threadedPort handshake never resolves, so skip.
-                Modes.noWorker ? Promise.resolve() : this.threadedSharedWorkers.crypto.promise
-            ]);
-            const managers = await createManagers(appStoragesManager, stateManager, accountNumber, stateManager.userId);
-            return [
-                accountNumber,
-                managers
-            ];
-        });
-        const accountNumberToManagersPairs = await Promise.all(promises);
-        this.managersByAccount = Object.fromEntries(accountNumberToManagersPairs);
+        const pairs = await Promise.all([1, 2, 3, 4].map(async(accountNumber) => [
+            accountNumber,
+            await this.getManagersForAccount(accountNumber)
+        ]));
+        this.managersByAccount = Object.fromEntries(pairs);
         return this.managersByAccount;
     }
     getManagersByAccount() {
@@ -173,46 +183,41 @@ export class AppManagersManager {
             this.serviceMessagePort = new ServiceMessagePort();
             this.serviceMessagePort.addMultipleEventsListeners({
                 requestFilePart: (payload) => {
-                    return callbackify(appManagersManager.getManagersByAccount(), (managersByAccount) => {
-                        const { docId, dcId, offset, limit, accountNumber } = payload;
-                        return managersByAccount[accountNumber].appDocsManager.requestDocPart(docId, dcId, offset, limit);
+                    return callbackify(appManagersManager.getManagersForAccount(payload.accountNumber), (managers) => {
+                        const { docId, dcId, offset, limit } = payload;
+                        return managers.appDocsManager.requestDocPart(docId, dcId, offset, limit);
                     });
                 },
                 cancelFilePartRequests: ({ docId, accountNumber }) => {
-                    return callbackify(appManagersManager.getManagersByAccount(), (managersByAccount) => {
-                        return managersByAccount[accountNumber].appDocsManager.cancelDocPartsRequests(docId);
+                    return callbackify(appManagersManager.getManagersForAccount(accountNumber), (managers) => {
+                        return managers.appDocsManager.cancelDocPartsRequests(docId);
                     });
                 },
                 requestRtmpState({ call, accountNumber }) {
-                    return callbackify(appManagersManager.getManagersByAccount(), (managersByAccount) => {
-                        return managersByAccount[accountNumber].appGroupCallsManager.fetchRtmpState(call);
+                    return callbackify(appManagersManager.getManagersForAccount(accountNumber), (managers) => {
+                        return managers.appGroupCallsManager.fetchRtmpState(call);
                     });
                 },
                 requestRtmpPart(payload) {
-                    return callbackify(appManagersManager.getManagersByAccount(), (managersByAccount) => {
-                        const { request, dcId, accountNumber } = payload;
-                        return managersByAccount[accountNumber].appGroupCallsManager.fetchRtmpPart(request, dcId);
+                    return callbackify(appManagersManager.getManagersForAccount(payload.accountNumber), (managers) => {
+                        const { request, dcId } = payload;
+                        return managers.appGroupCallsManager.fetchRtmpPart(request, dcId);
                     });
                 },
                 requestDoc(payload) {
-                    return callbackify(appManagersManager.getManagersByAccount(), (managersByAccount) => {
-                        const { docId, accountNumber } = payload;
-                        return managersByAccount[accountNumber].appDocsManager.getDoc(docId);
+                    return callbackify(appManagersManager.getManagersForAccount(payload.accountNumber), (managers) => {
+                        return managers.appDocsManager.getDoc(payload.docId);
                     });
                 },
                 downloadDoc(payload) {
-                    return callbackify(appManagersManager.getManagersByAccount(), (managersByAccount) => {
-                        const { docId, accountNumber } = payload;
-                        const appDocsManager = managersByAccount[accountNumber].appDocsManager;
-                        const doc = appDocsManager.getDoc(docId);
-                        return appDocsManager.downloadDoc(doc);
+                    return callbackify(appManagersManager.getManagersForAccount(payload.accountNumber), (managers) => {
+                        const doc = managers.appDocsManager.getDoc(payload.docId);
+                        return managers.appDocsManager.downloadDoc(doc);
                     });
                 },
                 requestAltDocsByDoc(payload) {
-                    return callbackify(appManagersManager.getManagersByAccount(), (managersByAccount) => {
-                        const { docId, accountNumber } = payload;
-                        const { appDocsManager } = managersByAccount[accountNumber];
-                        return appDocsManager.getAltDocsByDocument(docId);
+                    return callbackify(appManagersManager.getManagersForAccount(payload.accountNumber), (managers) => {
+                        return managers.appDocsManager.getAltDocsByDocument(payload.docId);
                     });
                 },
                 decryptPush(payload) {

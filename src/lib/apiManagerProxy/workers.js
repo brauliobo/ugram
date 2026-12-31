@@ -2,7 +2,7 @@ import rootScope from '@lib/rootScope';
 import DEBUG from '@config/debug';
 import webPushApiManager from '@lib/webPushApiManager';
 import ENVIRONMENT from '@environment/index';
-import loadStateForAllAccountsOnce from '@appManagers/utils/state/loadState';
+import loadStateForAllAccountsOnce, {loadStateForCurrentAccountOnce} from '@appManagers/utils/state/loadState';
 import cryptoMessagePort from '@lib/crypto/cryptoMessagePort';
 import IS_SHARED_WORKER_SUPPORTED from '@environment/sharedWorkerSupport';
 import {IS_SAFARI} from '@environment/userAgent';
@@ -389,15 +389,24 @@ export const workerMethods = {
     }
   },
 
-  async loadAllStates() {
-    const loadedStates = await loadStateForAllAccountsOnce();
+  applyLoadedAccountState(stateForThisAccount) {
     this.dispatchUserAuth();
-    const stateForThisAccount = loadedStates[getCurrentAccount()];
     this.newVersion = stateForThisAccount.newVersion;
     this.oldVersion = stateForThisAccount.oldVersion;
     this.mirrors['state'] = stateForThisAccount.state;
     setAppStateSilent(stateForThisAccount.state);
     hydrateAppSettingsExternal(stateForThisAccount.common.settings);
+  },
+
+  async loadCurrentAccountState() {
+    const {accountNumber, stateResult} = await loadStateForCurrentAccountOnce();
+    this.applyLoadedAccountState(stateResult);
+    return {accountNumber, stateResult};
+  },
+
+  async loadAllStates() {
+    const loadedStates = await loadStateForAllAccountsOnce();
+    this.applyLoadedAccountState(loadedStates[getCurrentAccount()]);
     return loadedStates;
   },
 
@@ -420,12 +429,21 @@ export const workerMethods = {
     return this.allTabStates.length;
   },
 
-  sendAllStates(loadedStates) {
+  sendAccountState(accountNumber, state) {
+    return this.invoke('state', Object.assign({}, state, {accountNumber}));
+  },
+
+  sendAllStates(loadedStates, skipAccountNumber) {
     const promises = [];
     for(let i = 1; i <= 4; i++) {
+      if(i === skipAccountNumber) {
+        continue;
+      }
       const state = loadedStates[i];
-      const promise = this.invoke('state', Object.assign({}, state, {accountNumber: i}));
-      promises.push(promise);
+      if(!state) {
+        continue;
+      }
+      promises.push(this.sendAccountState(i, state));
     }
     return Promise.all(promises);
   },

@@ -98,6 +98,11 @@ port.addMultipleEventsListeners({
                 await Promise.all(promises);
             }
         });
+        // Start initializing managers for this account as soon as its state arrives,
+        // without blocking it behind unused accounts 2..4.
+        if(userId || accountNumber === 1) {
+            void appManagersManager.getManagersForAccount(accountNumber);
+        }
         // haveState = true;
     },
     toggleStorages: ({ enabled, clearWrite }) => {
@@ -232,7 +237,6 @@ port.addMultipleEventsListeners({
 });
 log('MTProto start');
 appManagersManager.start();
-appManagersManager.getManagersByAccount();
 appTabsManager.start();
 let isFirst = true;
 function resetNotificationsCount() {

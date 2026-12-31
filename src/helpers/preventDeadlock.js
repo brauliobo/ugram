@@ -15,10 +15,9 @@ import { IS_PREVIEW } from '@config/debug';
   * delaying it until the user focuses the tab — and prevents this freeze.
   */
 export async function preventCrossTabDynamicImportDeadlock() {
-    // The preview always runs in a single, freshly minted tab, so the cross-tab
-    // module deadlock cannot arise. Skip the rAF wait so the dynamic imports
-    // proceed immediately instead of blocking the first paint.
-    if (IS_PREVIEW)
+    // Preview, Electron desktop, and Android WebView run in dedicated app windows
+    // (not multi-tab browser reload deadlocks), so skip the rAF stall before boot.
+    if (IS_PREVIEW || (typeof window !== 'undefined' && (window.UgramAndroid || window.electronHelpers)))
         return;
     await fastRafPromise();
 }
