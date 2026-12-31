@@ -234,7 +234,7 @@ export function getProfileMusicDetails(music) {
 }
 
 export function getProfilePinnedGifts(gifts) {
-  return (gifts || []).filter((gift) => backend.model.gift.isSavedPinnedToTop(gift?.saved) || backend.model.gift.isSavedPinnedToTop(gift));
+  return (gifts || []).filter((gift) => backend.model.gift.isSavedPinnedToTop(gift?.saved));
 }
 
 export function getProfileStoryItems(peerStories) {
@@ -335,8 +335,7 @@ export function getCurrentBusinessDayAndMinutes(timezoneId, now = new Date()) {
 }
 
 export function getProfileBusinessWorkHours(workHours, now = new Date()) {
-  const rawWeekly = workHours?.weekly_open || workHours?.weeklyOpen;
-  if(!workHours || !Array.isArray(rawWeekly) || !rawWeekly.length) {
+  if(!workHours?.weekly_open.length) {
     return undefined;
   }
   const model = workHoursToDaysModel(workHours);

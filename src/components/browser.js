@@ -7,7 +7,6 @@ import TelegramWebView from '@components/telegramWebView';
 import {avatarNew} from '@components/avatarNew';
 import {getMiddleware} from '@helpers/middleware';
 import rootScope from '@lib/rootScope';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import {InstantView, richTextToString} from '@components/instantView';
 import {copyTextToClipboard} from '@helpers/clipboard';
 import safeWindowOpen from '@helpers/dom/safeWindowOpen';
@@ -277,16 +276,16 @@ function createCataloguePage() {
     const query = rawQuery.trim().toLocaleLowerCase();
     list.replaceChildren();
     peers.filter((peerId) => {
-      const peer = apiManagerProxy.getUser?.(peerId.toUserId?.() || peerId);
-      const names = [getUserFullName(peer), ...backend.model.peer.activeUsernames(peer || {})].filter(Boolean).join(' ').toLocaleLowerCase();
+      const peer = backend.users.peekUser(peerId.toUserId?.() || peerId);
+      const names = [getUserFullName(peer), ...backend.model.peer.activeUsernames(peer)].filter(Boolean).join(' ').toLocaleLowerCase();
       return !query || names.includes(query);
     }).forEach((peerId) => {
       const button = document.createElement('button');
       button.className = 'similar-channels-channel';
-      const peer = apiManagerProxy.getUser?.(peerId.toUserId?.() || peerId);
+      const peer = backend.users.peekUser(peerId.toUserId?.() || peerId);
       button.textContent = getPeerDisplayName(peer, {fallback: String(peerId), includeUsername: false});
       button.addEventListener('click', async() => {
-        internalLinkProcessor.processWebAppLink({_: INTERNAL_LINK_TYPE.WEB_APP, appname: '', domain: backend.model.peer.activeUsernames(peer || {})[0]});
+        internalLinkProcessor.processWebAppLink({_: INTERNAL_LINK_TYPE.WEB_APP, appname: '', domain: backend.model.peer.activeUsernames(peer)[0]});
       });
       list.append(button);
     });

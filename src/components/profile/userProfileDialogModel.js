@@ -25,8 +25,7 @@ export const ProfileDialogSection = Object.freeze({
 });
 
 export function formatProfileBusinessWorkHours(workHours, now = new Date()) {
-  const rawWeekly = workHours?.weekly_open || workHours?.weeklyOpen;
-  if(!workHours || !Array.isArray(rawWeekly) || !rawWeekly.length) {
+  if(!workHours?.weekly_open.length) {
     return undefined;
   }
   const model = workHoursToDaysModel(workHours);
@@ -139,7 +138,7 @@ export function getUserProfileDialogSnapshot({
 }) {
   const deleted = !!(isDeleted || isDeletedOrEmptyPeer(user));
   const isUnavailable = !!(unavailable || deleted);
-  const usernames = backend.model.peer.activeUsernames(user || {});
+  const usernames = backend.model.peer.activeUsernames(user);
   const stories = getProfileStoryItems(fullUser?.stories);
   const music = getProfileMusicDetails(fullUser?.saved_music);
   const link = !isUnavailable && usernames[0] ? `t.me/${usernames[0]}` : undefined;

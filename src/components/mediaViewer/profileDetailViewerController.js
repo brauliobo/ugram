@@ -1,6 +1,4 @@
 import appDownloadManager from '@lib/appDownloadManager';
-import apiManagerProxy from '@lib/apiManagerProxy';
-import rootScope from '@lib/rootScope';
 import {rgbIntToHex} from '@helpers/color';
 import {formatSystemTimestamp} from '@helpers/date/systemDateTime';
 import {pinObjectURL} from '@helpers/objectUrl';
@@ -134,8 +132,9 @@ function normalizeTarget(target) {
   const item = target?.item || target;
   if(!item) return;
   if(item.photo || item.photoId || item.id) {
+    const isBarePhoto = !item.photo && !item.photoId && backend.model.media.isPhoto(item);
     return {
-      photo: item.photo || (backend.model.media.isPhoto(item) ? item : undefined),
+      photo: isBarePhoto ? item : item.photo,
       photoId: item.photoId || item.id,
       element: target?.element
     };
@@ -149,7 +148,7 @@ function giftDocument(gift) {
 }
 
 function isGiftPinnedFlag(gift) {
-  return backend.model.gift.isSavedPinnedToTop(gift?.saved) || backend.model.gift.isSavedPinnedToTop(gift);
+  return backend.model.gift.isSavedPinnedToTop(gift?.saved);
 }
 
 function giftDetails(gift) {
@@ -203,9 +202,9 @@ function initialSnapshot(options, avatarTitle) {
 
 export function createProfileDetailViewerController(options = {}, dependencies = {}) {
   const downloadManager = dependencies.downloadManager || appDownloadManager;
-  const getPeer = dependencies.getPeer || ((peerId) => apiManagerProxy.getPeer(peerId));
+  const getPeer = dependencies.getPeer || ((peerId) => backend.peers.peekPeer(peerId));
   const pinUrl = dependencies.pinObjectURL || pinObjectURL;
-  const myId = dependencies.myId !== undefined ? dependencies.myId : rootScope.myId;
+  const myId = dependencies.myId !== undefined ? dependencies.myId : backend.session.peekMyId();
   const listeners = new Set();
   let disposed = false;
   let requestVersion = 0;
