@@ -13,6 +13,7 @@ export const sessionContract = defineDomainContract({
     getConfig: query({feature: 'core'}),
     getConnectionStatus: query({feature: 'core'}),
     getLimit: query({feature: 'core'}),
+    getLimits: query({feature: 'core'}),
     getMyId: query({feature: 'core'}),
     getPeerColors: query({feature: 'core'}),
     getPremium: query({feature: 'core'}),

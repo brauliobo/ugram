@@ -17,8 +17,17 @@ import {
   PeerRefKind,
   PeerStatusKind,
   ProfileTabKind,
+  SpecialPeerKind,
   StatsKind
 } from '@backend/model/kinds.js';
+import {
+  HIDDEN_PEER_ID,
+  REPLIES_HIDDEN_CHANNEL_ID,
+  REPLIES_PEER_ID,
+  SERVICE_PEER_ID,
+  T_ME_PREFIXES,
+  VERIFICATION_CODES_BOT_ID
+} from '../constants';
 import getGroupStickerSet from '@appManagers/utils/chats/getGroupStickerSet';
 import getParticipantsCount from '@appManagers/utils/chats/getParticipantsCount';
 import hasRights from '@appManagers/utils/chats/hasRights';
@@ -104,6 +113,14 @@ const BUSINESS_SCHEDULE_MAP = Object.freeze({
   businessAwayMessageScheduleCustom: BusinessScheduleKind.CUSTOM,
   businessAwayMessageScheduleOutsideWorkHours: BusinessScheduleKind.OUTSIDE_WORK_HOURS
 });
+
+const SPECIAL_PEER_KINDS = new Map([
+  [REPLIES_PEER_ID, SpecialPeerKind.REPLIES],
+  [SERVICE_PEER_ID, SpecialPeerKind.SERVICE],
+  [VERIFICATION_CODES_BOT_ID, SpecialPeerKind.VERIFICATION_CODES],
+  [HIDDEN_PEER_ID, SpecialPeerKind.HIDDEN_AUTHOR],
+  [-REPLIES_HIDDEN_CHANNEL_ID, SpecialPeerKind.HIDDEN_REPLIES]
+]);
 
 const STATS_KIND_MAP = Object.freeze({
   'stats.broadcastStats': StatsKind.BROADCAST,
@@ -816,6 +833,8 @@ export default Object.freeze({
     pFlags: flags ? {...flags} : {}
   }),
   appConfigLimit: (appConfig, type, isPremium) => readAppConfigLimit(appConfig, type, isPremium),
+  specialKind: (peerId) => SPECIAL_PEER_KINDS.get(peerId),
+  isReservedLinkName: (name) => T_ME_PREFIXES.has(name),
   title: (peer) => {
     if(!peer) return '';
     if(peer.title !== undefined && peer.title !== null) return String(peer.title);

@@ -97,8 +97,7 @@ export const TELEGRAM_FEATURES = Object.freeze([
   'calls.group.title',
   'calls.e2e',
   'calls.livestream',
-  'localHistory',
-  'telegram.specialPeers'
+  'localHistory'
 ]);
 
 export {createTelegramAccountRef} from './accountRef';

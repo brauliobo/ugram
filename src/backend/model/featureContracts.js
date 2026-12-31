@@ -446,6 +446,9 @@ export const FEATURE_MODEL = {
     peer: {false: ['isMin']},
     input: {build: ['peerFromMessage', 'emptyPeer']}
   },
+  'telegram.specialPeers': {
+    peer: {false: ['isReservedLinkName'], undefined: ['specialKind']}
+  },
   themes: {
     peer: {false: ['isColorCollectible'], undefined: ['colors']},
     message: {false: ['isActionForBoth', 'isActionSame']},

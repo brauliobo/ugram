@@ -13,6 +13,14 @@ export const PeerRefKind = Object.freeze({
   EMPTY: 'empty'
 });
 
+export const SpecialPeerKind = Object.freeze({
+  REPLIES: 'replies',
+  SERVICE: 'service',
+  VERIFICATION_CODES: 'verificationCodes',
+  HIDDEN_AUTHOR: 'hiddenAuthor',
+  HIDDEN_REPLIES: 'hiddenReplies'
+});
+
 export const PeerFullKind = Object.freeze({
   USER: 'user',
   CHAT: 'chat',

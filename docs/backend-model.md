@@ -15,6 +15,15 @@ A provider implements every function of the features it declares and none of the
 
 A question whose true answer would be something else (an allowed permission, a size every photo needs) is core, or gets a positive wording. UI code hides entry points and screens with `backend.supports(feature)`; facts need no guard.
 
+## Limits
+
+`await backend.session.getLimits({premium})` answers every limit at once, for this account's tier unless `premium` says otherwise. The provider owns the defaults; a limit of a feature the network lacks is absent.
+
+- Messages and files: `messageLength`, `captionLength`, `albumSize`, `fileSize` (bytes), `photoMimeTypes`.
+- Chats and folders: `pinnedDialogs`, `pinnedDialogsInFolder`, `pinnedSavedDialogs`, `pinnedTopics`, `folders`, `chatsPerFolder`, `folderInviteLinks`, `joinedSharedFolders`, `joinedChannels`, `publicLinks`, `similarChannels`, `topicColors`.
+- Profile and reactions: `bioLength`, `favoriteStickers`, `savedGifs`, `reactionsPerMessage`.
+- Suggested posts: `suggestedPostRewardHours`, `suggestedPostStarsCommission` (a fraction).
+
 ## Semantics & `undefined` vs `false` notes
 
 - Every predicate (`is*`, `has*`, `can*`, `are*`, `show*`, `display*`, `needs*`, `equals`) returns a strict `boolean` (`true` or `false`), even when the underlying Telegram `pFlags.<flag>` is `undefined` or the entity is `null`/`undefined`.
@@ -149,6 +158,8 @@ A question whose true answer would be something else (an allowed permission, a s
 | `userFull.disallowed_gifts.pFlags` (all disallowed) | `backend.model.peer.areAllGiftsDisallowed` | `boolean` |
 | `peerSettings.pFlags[key]` | `backend.model.peer.hasSettingFlag` | `boolean` |
 | `readAppConfigLimit(appConfig, type, isPremium)` | `backend.model.peer.appConfigLimit` | `number \| undefined` |
+| Replies, service, verification codes, hidden author and hidden replies peer ids | `backend.model.peer.specialKind` | `SpecialPeerKind \| undefined` |
+| `t.me` subdomains that are not usernames | `backend.model.peer.isReservedLinkName` | `boolean` |
 | `message`, `messageService`, `messageEmpty` | `backend.model.message.kind` | `MessageKind` |
 | `messageEmpty` | `backend.model.message.isEmpty` | `boolean` |
 | `messageService` | `backend.model.message.isService` | `boolean` |

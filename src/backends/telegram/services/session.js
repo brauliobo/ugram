@@ -12,6 +12,7 @@ export const sessionBindings = Object.freeze({
   getConfig: ['apiManager', 'getConfig'],
   getConnectionStatus: ['rootScope', 'getConnectionStatus'],
   getLimit: ['apiManager', 'getLimit'],
+  getLimits: ['apiManager', 'getLimits'],
   getMyId: ['rootScope', 'getMyId'],
   getPeerColors: ['apiManager', 'getPeerColors'],
   getPremium: ['rootScope', 'getPremium'],
