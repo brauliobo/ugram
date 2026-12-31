@@ -338,9 +338,9 @@ describe('flicker, clear-before-await, and listener filtering fixes', () => {
       call: {_: 'groupCall', id: 'call-active', participants_count: 3, pFlags: {}, title: 'Standup'},
       peerIds: [1, 2]
     }));
+    mockBackend({calls: {getGroupCallPreview}});
     const controller = createChatGroupCallPlateController({
-      eventSource: mocks.rootScope,
-      managers: ((__m) => { mockBackend({calls: {...__m.appGroupCallsManager, ...(__m.appGroupCallsManager?.saveApiParticipant ? {saveParticipant: __m.appGroupCallsManager.saveApiParticipant} : {})}}); return __m; })({appGroupCallsManager: {getGroupCallPreview}})
+      eventSource: mocks.rootScope
     });
 
     controller.setPeerId(peerId);
@@ -373,16 +373,16 @@ describe('flicker, clear-before-await, and listener filtering fixes', () => {
     const container = document.createElement('div');
     document.body.append(host, bgHost, container);
 
+    mockBackend({
+      messages: {isDialogUnread},
+      dialogs: {getAnyDialog}
+    });
     const session = createChatPreviewSession({
       backgroundHost: bgHost,
       chatHost: host,
       controller: {
         container,
         hide: vi.fn(),
-        managers: ((__m) => { mockBackend({messages: {...__m.appMessagesManager, ...(__m.appMessagesManager?.filterMessagesByInputFilterFromStorage ? {filterCachedMessages: __m.appMessagesManager.filterMessagesByInputFilterFromStorage} : {})}, dialogs: {...__m.dialogsStorage}}); return __m; })({
-          appMessagesManager: {isDialogUnread},
-          dialogsStorage: {getAnyDialog}
-        }),
         middleware: mw.get()
       },
       options: {peerId}

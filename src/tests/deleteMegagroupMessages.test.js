@@ -97,6 +97,11 @@ describe('PopupDeleteMegagroupMessages moderation actions', () => {
         const kickFromChannel = vi.fn().mockResolvedValue(undefined);
         const editBanned = vi.fn().mockResolvedValue(undefined);
         const onConfirm = vi.fn();
+        mockBackend({
+            reactions: { deleteParticipantReactions },
+            messages: { deleteMessages, doFlushHistory, reportSpamMessages },
+            chats: { kickFromChannel, editBanned }
+        });
         const popup = {
             fields: [
                 field('deleteReactions', selectedPeerId, true),
@@ -108,11 +113,6 @@ describe('PopupDeleteMegagroupMessages moderation actions', () => {
             ],
             messages,
             restricting: false,
-            managers: ((__m) => { mockBackend({reactions: {...__m.appReactionsManager}, messages: {...__m.appMessagesManager, ...(__m.appMessagesManager?.filterMessagesByInputFilterFromStorage ? {filterCachedMessages: __m.appMessagesManager.filterMessagesByInputFilterFromStorage} : {})}, chats: {...__m.appChatsManager}}); return __m; })({
-                appReactionsManager: { deleteParticipantReactions },
-                appMessagesManager: { deleteMessages, doFlushHistory, reportSpamMessages },
-                appChatsManager: { kickFromChannel, editBanned }
-            }),
             onConfirm
         };
         const result = yield PopupDeleteMegagroupMessages.prototype.onConfirmClick.call(popup);
@@ -136,6 +136,22 @@ describe('PopupDeleteMegagroupMessages moderation actions', () => {
         const reportParticipantReaction = vi.fn().mockResolvedValue(undefined);
         const deleteMessages = vi.fn();
         const onConfirm = vi.fn();
+        mockBackend({
+            reactions: {
+                deleteParticipantReaction,
+                deleteParticipantReactions,
+                reportParticipantReaction
+            },
+            messages: {
+                deleteMessages,
+                doFlushHistory: vi.fn(),
+                reportSpamMessages: vi.fn()
+            },
+            chats: {
+                kickFromChannel: vi.fn(),
+                editBanned: vi.fn()
+            }
+        });
         const popup = {
             fields: [
                 field('deleteReactions', selectedPeerId, false),
@@ -148,22 +164,6 @@ describe('PopupDeleteMegagroupMessages moderation actions', () => {
                 knownReaction: fire
             },
             restricting: false,
-            managers: ((__m) => { mockBackend({reactions: {...__m.appReactionsManager}, messages: {...__m.appMessagesManager, ...(__m.appMessagesManager?.filterMessagesByInputFilterFromStorage ? {filterCachedMessages: __m.appMessagesManager.filterMessagesByInputFilterFromStorage} : {})}, chats: {...__m.appChatsManager}}); return __m; })({
-                appReactionsManager: {
-                    deleteParticipantReaction,
-                    deleteParticipantReactions,
-                    reportParticipantReaction
-                },
-                appMessagesManager: {
-                    deleteMessages,
-                    doFlushHistory: vi.fn(),
-                    reportSpamMessages: vi.fn()
-                },
-                appChatsManager: {
-                    kickFromChannel: vi.fn(),
-                    editBanned: vi.fn()
-                }
-            }),
             onConfirm
         };
         const result = yield PopupDeleteMegagroupMessages.prototype.onConfirmClick.call(popup);
@@ -185,6 +185,22 @@ describe('PopupDeleteMegagroupMessages moderation actions', () => {
         const deleteParticipantReactions = vi.fn().mockResolvedValue(undefined);
         const deleteMessages = vi.fn();
         const onConfirm = vi.fn();
+        mockBackend({
+            reactions: {
+                deleteParticipantReaction,
+                deleteParticipantReactions,
+                reportParticipantReaction: vi.fn()
+            },
+            messages: {
+                deleteMessages,
+                doFlushHistory: vi.fn(),
+                reportSpamMessages: vi.fn()
+            },
+            chats: {
+                kickFromChannel: vi.fn(),
+                editBanned: vi.fn()
+            }
+        });
         const popup = {
             fields: [field('deleteReactions', selectedPeerId, true)],
             messages: [],
@@ -194,22 +210,6 @@ describe('PopupDeleteMegagroupMessages moderation actions', () => {
                 knownReaction: fire
             },
             restricting: false,
-            managers: ((__m) => { mockBackend({reactions: {...__m.appReactionsManager}, messages: {...__m.appMessagesManager, ...(__m.appMessagesManager?.filterMessagesByInputFilterFromStorage ? {filterCachedMessages: __m.appMessagesManager.filterMessagesByInputFilterFromStorage} : {})}, chats: {...__m.appChatsManager}}); return __m; })({
-                appReactionsManager: {
-                    deleteParticipantReaction,
-                    deleteParticipantReactions,
-                    reportParticipantReaction: vi.fn()
-                },
-                appMessagesManager: {
-                    deleteMessages,
-                    doFlushHistory: vi.fn(),
-                    reportSpamMessages: vi.fn()
-                },
-                appChatsManager: {
-                    kickFromChannel: vi.fn(),
-                    editBanned: vi.fn()
-                }
-            }),
             onConfirm
         };
         const result = yield PopupDeleteMegagroupMessages.prototype.onConfirmClick.call(popup);
@@ -229,6 +229,22 @@ describe('PopupDeleteMegagroupMessages moderation actions', () => {
         const deleteParticipantReaction = vi.fn().mockResolvedValue(undefined);
         const reportParticipantReaction = vi.fn().mockResolvedValue(undefined);
         const reportSpamMessages = vi.fn();
+        mockBackend({
+            reactions: {
+                deleteParticipantReaction,
+                deleteParticipantReactions: vi.fn(),
+                reportParticipantReaction
+            },
+            messages: {
+                deleteMessages: vi.fn(),
+                doFlushHistory: vi.fn(),
+                reportSpamMessages
+            },
+            chats: {
+                kickFromChannel: vi.fn(),
+                editBanned: vi.fn()
+            }
+        });
         const popup = {
             fields: [field('report', selectedPeerId, true)],
             messages: [],
@@ -238,23 +254,7 @@ describe('PopupDeleteMegagroupMessages moderation actions', () => {
                 knownReaction: fire
             },
             reportReaction: true,
-            restricting: false,
-            managers: ((__m) => { mockBackend({reactions: {...__m.appReactionsManager}, messages: {...__m.appMessagesManager, ...(__m.appMessagesManager?.filterMessagesByInputFilterFromStorage ? {filterCachedMessages: __m.appMessagesManager.filterMessagesByInputFilterFromStorage} : {})}, chats: {...__m.appChatsManager}}); return __m; })({
-                appReactionsManager: {
-                    deleteParticipantReaction,
-                    deleteParticipantReactions: vi.fn(),
-                    reportParticipantReaction
-                },
-                appMessagesManager: {
-                    deleteMessages: vi.fn(),
-                    doFlushHistory: vi.fn(),
-                    reportSpamMessages
-                },
-                appChatsManager: {
-                    kickFromChannel: vi.fn(),
-                    editBanned: vi.fn()
-                }
-            })
+            restricting: false
         };
         yield PopupDeleteMegagroupMessages.prototype.onConfirmClick.call(popup);
         expect(reportParticipantReaction).toHaveBeenCalledOnce();
@@ -270,6 +270,22 @@ describe('PopupDeleteMegagroupMessages moderation actions', () => {
         const deleteParticipantReaction = vi.fn().mockResolvedValue(undefined);
         const reportParticipantReaction = vi.fn().mockResolvedValue(undefined);
         const reportSpamMessages = vi.fn().mockResolvedValue(undefined);
+        mockBackend({
+            reactions: {
+                deleteParticipantReaction,
+                deleteParticipantReactions: vi.fn(),
+                reportParticipantReaction
+            },
+            messages: {
+                deleteMessages: vi.fn(),
+                doFlushHistory: vi.fn(),
+                reportSpamMessages
+            },
+            chats: {
+                kickFromChannel: vi.fn(),
+                editBanned: vi.fn()
+            }
+        });
         const popup = {
             fields: [field('report', selectedPeerId, true)],
             messages: [],
@@ -279,23 +295,7 @@ describe('PopupDeleteMegagroupMessages moderation actions', () => {
                 knownReaction: fire
             },
             reportReaction: false,
-            restricting: false,
-            managers: ((__m) => { mockBackend({reactions: {...__m.appReactionsManager}, messages: {...__m.appMessagesManager, ...(__m.appMessagesManager?.filterMessagesByInputFilterFromStorage ? {filterCachedMessages: __m.appMessagesManager.filterMessagesByInputFilterFromStorage} : {})}, chats: {...__m.appChatsManager}}); return __m; })({
-                appReactionsManager: {
-                    deleteParticipantReaction,
-                    deleteParticipantReactions: vi.fn(),
-                    reportParticipantReaction
-                },
-                appMessagesManager: {
-                    deleteMessages: vi.fn(),
-                    doFlushHistory: vi.fn(),
-                    reportSpamMessages
-                },
-                appChatsManager: {
-                    kickFromChannel: vi.fn(),
-                    editBanned: vi.fn()
-                }
-            })
+            restricting: false
         };
         yield PopupDeleteMegagroupMessages.prototype.onConfirmClick.call(popup);
         expect(reportSpamMessages).toHaveBeenCalledOnce();
@@ -308,20 +308,16 @@ describe('PopupDeleteMegagroupMessages moderation actions', () => {
         const hasRights = vi.fn((_chatId, right) => right === 'delete_messages');
         const isPublic = vi.fn().mockResolvedValue(false);
         const getParticipant = vi.fn();
+        mockBackend({
+            chats: { getChat, hasRights, isPublic },
+            profile: { getParticipant }
+        });
         const popup = {
             reaction: {
                 message: messages[0],
                 participantPeerId: selectedPeerId,
                 knownReaction: fire
-            },
-            managers: ((__m) => { mockBackend({chats: {...__m.appChatsManager}, profile: {...__m.appProfileManager}}); return __m; })({
-                appChatsManager: {
-                    getChat,
-                    hasRights,
-                    isPublic
-                },
-                appProfileManager: { getParticipant }
-            })
+            }
         };
         const options = yield PopupDeleteMegagroupMessages.prototype.getModerateOptions.call(popup, chatPeerId);
         expect(options).toEqual({
@@ -364,20 +360,16 @@ describe('PopupDeleteMegagroupMessages moderation actions', () => {
         const getChat = vi.fn();
         const hasRights = vi.fn();
         const isPublic = vi.fn();
+        mockBackend({
+            chats: { getChat, hasRights, isPublic },
+            profile: { getChatFull }
+        });
         const popup = {
             reaction: {
                 message: messages[0],
                 participantPeerId: linkedChannelPeerId,
                 knownReaction: fire
-            },
-            managers: ((__m) => { mockBackend({chats: {...__m.appChatsManager}, profile: {...__m.appProfileManager}}); return __m; })({
-                appChatsManager: {
-                    getChat,
-                    hasRights,
-                    isPublic
-                },
-                appProfileManager: { getChatFull }
-            })
+            }
         };
         const options = yield PopupDeleteMegagroupMessages.prototype.getModerateOptions.call(popup, chatPeerId);
         expect(options).toEqual({
@@ -394,23 +386,24 @@ describe('PopupDeleteMegagroupMessages moderation actions', () => {
     }));
     it('uses reaction reporting and all moderation actions in a public megagroup owned by the moderator', () => __awaiter(void 0, void 0, void 0, function* () {
         const getParticipant = vi.fn();
+        mockBackend({
+            chats: {
+                getChat: vi.fn().mockResolvedValue({
+                    _: 'channel',
+                    pFlags: { creator: true, megagroup: true }
+                }),
+                hasRights: vi.fn().mockResolvedValue(true),
+                isPublic: vi.fn().mockResolvedValue(true)
+            },
+            profile: { getParticipant },
+            communities: { getPeerLinkedCommunityId: vi.fn().mockResolvedValue(undefined) }
+        });
         const popup = {
             reaction: {
                 message: messages[0],
                 participantPeerId: selectedPeerId,
                 knownReaction: fire
-            },
-            managers: ((__m) => { mockBackend({chats: {...__m.appChatsManager}, profile: {...__m.appProfileManager}}); return __m; })({
-                appChatsManager: {
-                    getChat: vi.fn().mockResolvedValue({
-                        _: 'channel',
-                        pFlags: { creator: true, megagroup: true }
-                    }),
-                    hasRights: vi.fn().mockResolvedValue(true),
-                    isPublic: vi.fn().mockResolvedValue(true)
-                },
-                appProfileManager: { getParticipant }
-            })
+            }
         };
         const options = yield PopupDeleteMegagroupMessages.prototype.getModerateOptions.call(popup, chatPeerId);
         expect(options).toEqual({
@@ -430,16 +423,12 @@ describe('PopupDeleteMegagroupMessages moderation actions', () => {
             _: 'communityFull',
             linked_peers: [{}, {}, {}]
         });
+        mockBackend({
+            profile: { getChatFull },
+            communities: { getPeerLinkedCommunityId, hasRights }
+        });
         const options = yield PopupDeleteMegagroupMessages.prototype
-            .getModerateOptions.call({
-            managers: ((__m) => { mockBackend({profile: {...__m.appProfileManager}, communities: {...__m.appCommunitiesManager}}); return __m; })({
-                appProfileManager: { getChatFull },
-                appCommunitiesManager: {
-                    getPeerLinkedCommunityId,
-                    hasRights
-                }
-            })
-        }, chatPeerId);
+            .getModerateOptions.call({}, chatPeerId);
         expect(options).toMatchObject({
             communityId,
             communityChatsCount: 3
@@ -454,16 +443,11 @@ describe('PopupDeleteMegagroupMessages moderation actions', () => {
             users: []
         });
         const toggleParticipantBanned = vi.fn().mockResolvedValue(undefined);
-        const popup = {
-            managers: ((__m) => { mockBackend({communities: {...__m.appCommunitiesManager}}); return __m; })({
-                appCommunitiesManager: {
-                    getParticipantJoinedChats,
-                    toggleParticipantBanned
-                }
-            })
-        };
+        mockBackend({
+            communities: { getParticipantJoinedChats, toggleParticipantBanned }
+        });
         const result = yield PopupDeleteMegagroupMessages.prototype
-            .banFromCommunity.call(popup, communityId, selectedPeerId);
+            .banFromCommunity.call({}, communityId, selectedPeerId);
         expect(result).toBe(true);
         expect(getParticipantJoinedChats).toHaveBeenCalledWith({
             communityId,

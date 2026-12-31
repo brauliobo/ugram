@@ -76,14 +76,9 @@ describe('Community leave flow', () => {
         })).toBe(false);
     });
     it('confirms with a danger action and leaves only the Community', () => __awaiter(void 0, void 0, void 0, function* () {
-        const managers = ((__m) => { mockBackend({chats: {...__m.appChatsManager}}); return __m; })({
-            appChatsManager: {
-                leave: mocks.leaveCommunity
-            }
-        });
+        mockBackend({chats: {leave: mocks.leaveCommunity}});
         yield expect(leaveCommunityWithConfirmation({
-            communityId: 123,
-            managers
+            communityId: 123
         })).resolves.toBe(true);
         expect(mocks.confirm).toHaveBeenCalledWith({
             titleLangKey: 'Community.Leave',
@@ -98,13 +93,9 @@ describe('Community leave flow', () => {
     }));
     it('does not leave after canceling the confirmation', () => __awaiter(void 0, void 0, void 0, function* () {
         mocks.confirm.mockRejectedValue(undefined);
+        mockBackend({chats: {leave: mocks.leaveCommunity}});
         yield expect(leaveCommunityWithConfirmation({
-            communityId: 123,
-            managers: ((__m) => { mockBackend({chats: {...__m.appChatsManager}}); return __m; })({
-                appChatsManager: {
-                    leave: mocks.leaveCommunity
-                }
-            })
+            communityId: 123
         })).resolves.toBe(false);
         expect(mocks.leaveCommunity).not.toHaveBeenCalled();
     }));
@@ -112,13 +103,9 @@ describe('Community leave flow', () => {
         const error = new Error('LEAVE_FAILED');
         const consoleError = vi.spyOn(console, 'error').mockImplementation(() => { });
         mocks.leaveCommunity.mockRejectedValue(error);
+        mockBackend({chats: {leave: mocks.leaveCommunity}});
         yield expect(leaveCommunityWithConfirmation({
-            communityId: 123,
-            managers: ((__m) => { mockBackend({chats: {...__m.appChatsManager}}); return __m; })({
-                appChatsManager: {
-                    leave: mocks.leaveCommunity
-                }
-            })
+            communityId: 123
         })).resolves.toBe(false);
         expect(consoleError).toHaveBeenCalledWith('leave community error', error);
         expect(mocks.toast).toHaveBeenCalledWith({

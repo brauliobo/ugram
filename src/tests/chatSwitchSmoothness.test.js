@@ -174,9 +174,10 @@ describe('Chat switching smoothness regressions', () => {
       manager.chatPositions = {};
       manager.tabId = APP_TABS.CHAT;
       manager.prevTab = undefined;
-      manager.managers = ((__m) => { mockBackend({files: {...__m.apiFileManager}, peers: {...__m.appPeersManager, ...(__m.appPeersManager?.getInputPeerById ? {resolvePeerRef: __m.appPeersManager.getInputPeerById} : {}), ...(__m.appPeersManager?.getOutputPeer ? {resolveOutputPeer: __m.appPeersManager.getOutputPeer} : {})}}); return __m; })({
-        apiFileManager: {setQueueId: vi.fn()},
-        appPeersManager: {getPeerMigratedTo: vi.fn(() => Promise.resolve(undefined))}
+      const setQueueId = vi.fn();
+      mockBackend({
+        files: {setQueueId},
+        peers: {getPeerMigratedTo: vi.fn(() => Promise.resolve(undefined))}
       });
       manager.dispatchEvent = vi.fn();
       manager.saveChatPosition = vi.fn();
@@ -213,11 +214,11 @@ describe('Chat switching smoothness regressions', () => {
         };
       };
 
-      return {manager, makeChat};
+      return {manager, makeChat, setQueueId};
     }
 
     it('restores a parked warm chat instantly without calling chat.setPeer again', () => {
-      const {manager, makeChat} = createImHarness();
+      const {manager, makeChat, setQueueId} = createImHarness();
       const chatA = makeChat(1);
       const chatB = makeChat(2);
 
@@ -234,7 +235,7 @@ describe('Chat switching smoothness regressions', () => {
       expect(chatB.container.classList.contains('active')).toBe(false);
       expect(manager.warmChats.has(manager.getWarmChatKey(chatB))).toBe(true);
       expect(chatA.publishBackground).toHaveBeenCalledWith('auto');
-      expect(manager.managers.apiFileManager.setQueueId).toHaveBeenCalledWith(1);
+      expect(setQueueId).toHaveBeenCalledWith(1);
     });
 
     it('caps total live chats (active + warm) at MAX_CACHED_CHATS and destroys evicted warm chats', () => {

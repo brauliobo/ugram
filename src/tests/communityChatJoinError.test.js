@@ -9,13 +9,11 @@ import handleCommunityChatJoinError from '@components/communities/handleCommunit
 import {mockBackend} from '@/tests/helpers/mockBackend';
 function createOptions(errorType, isBroadcast = false) {
     const getChatFull = vi.fn().mockResolvedValue(undefined);
+    mockBackend({profile: {getChatFull}});
     const options = {
         error: { type: errorType },
         isBroadcast,
-        communityId: 10,
-        managers: ((__m) => { mockBackend({profile: {...__m.appProfileManager}}); return __m; })({
-            appProfileManager: { getChatFull }
-        })
+        communityId: 10
     };
     return { getChatFull, options };
 }

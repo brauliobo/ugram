@@ -396,8 +396,7 @@ describe('collapsed errored, deleted, and scheduled bubbles', () => {
 
   test('clicking permanent Clear calls clearMessageDeletions(peerId, mids) and removes bubbles & empty groups from DOM', async() => {
     const clearMessageDeletions = vi.fn().mockResolvedValue(3);
-    const prevManagers = rootScope.managers;
-    rootScope.managers = ((__m) => { mockBackend({history: {...__m.appUgramManager}}); return __m; })({...prevManagers, appUgramManager: {clearMessageDeletions}});
+    mockBackend({history: {clearMessageDeletions}});
 
     const chatInner = document.createElement('div');
     chatInner.className = 'bubbles-inner';
@@ -446,7 +445,6 @@ describe('collapsed errored, deleted, and scheduled bubbles', () => {
       expect(chatInner.querySelectorAll('.bubbles-group')).toHaveLength(0);
       expect(chatInner.querySelectorAll('.bubbles-date-group')).toHaveLength(0);
     } finally {
-      rootScope.managers = prevManagers;
       chatInner.remove();
     }
   });

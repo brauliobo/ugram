@@ -84,33 +84,28 @@ function createFakeDialogsManager() {
         initDialog: vi.fn(() => Promise.resolve()),
         setDialogActive: vi.fn()
     };
-    const managers = ((__m) => { mockBackend({messages: {...__m.appMessagesManager, ...(__m.appMessagesManager?.filterMessagesByInputFilterFromStorage ? {filterCachedMessages: __m.appMessagesManager.filterMessagesByInputFilterFromStorage} : {})}}); return __m; })({
-        appMessagesManager: {
-            getConversationPreviews: vi.fn().mockImplementation((peerIds) => __awaiter(this, void 0, void 0, function* () { return peerIds.map((peerId) => ({ peerId })); })),
-            getDialogOnly: vi.fn().mockResolvedValue(undefined),
-            getMessageByPeer: vi.fn(),
-            loadConversationPreviews: vi.fn().mockImplementation((peerIds) => __awaiter(this, void 0, void 0, function* () { return peerIds.map((peerId) => ({ peerId })); }))
-        }
-    });
-    return { manager, managers, elements, listListeners };
+    const messages = {
+        getConversationPreviews: vi.fn().mockImplementation((peerIds) => __awaiter(this, void 0, void 0, function* () { return peerIds.map((peerId) => ({ peerId })); })),
+        getDialogOnly: vi.fn().mockResolvedValue(undefined),
+        getMessageByPeer: vi.fn(),
+        loadConversationPreviews: vi.fn().mockImplementation((peerIds) => __awaiter(this, void 0, void 0, function* () { return peerIds.map((peerId) => ({ peerId })); }))
+    };
+    mockBackend({messages});
+    return { manager, messages, elements, listListeners };
 }
 let controller;
-function setManagers(managers) {
-    controller.managers = managers;
-}
 afterEach(() => {
     controller === null || controller === void 0 ? void 0 : controller.destroy();
     controller = undefined;
 });
 describe('AutonomousCommunityDialogList', () => {
     it('mounts joined and viewable peers as ordinary dialog elements', () => {
-        const { manager, managers, elements } = createFakeDialogsManager();
+        const { manager, messages, elements } = createFakeDialogsManager();
         controller = new AutonomousCommunityDialogList({
             appDialogsManager: manager,
             communityId: 100,
             middleware: getMiddleware().get()
         });
-        setManagers(managers);
         const joined = item(1, 'joined', dialog(1, 1, 60));
         const viewable = item(2, 'viewable');
         controller.setItems([joined, viewable]);
@@ -136,13 +131,12 @@ describe('AutonomousCommunityDialogList', () => {
         expect(manager.setLastMessageN).not.toHaveBeenCalled();
     });
     it('moves one dialog element between sections without recreating it', () => {
-        const { manager, managers, elements } = createFakeDialogsManager();
+        const { manager, messages, elements } = createFakeDialogsManager();
         controller = new AutonomousCommunityDialogList({
             appDialogsManager: manager,
             communityId: 100,
             middleware: getMiddleware().get()
         });
-        setManagers(managers);
         const peerId = 1;
         controller.setItems([item(peerId, 'joined', dialog(peerId))]);
         const element = elements.get(peerId).dom.listEl;
@@ -161,13 +155,12 @@ describe('AutonomousCommunityDialogList', () => {
             .toHaveBeenLastCalledWith(120);
     });
     it('leaves the rows in place when the same items are applied again', () => {
-        const { manager, managers, elements } = createFakeDialogsManager();
+        const { manager, messages, elements } = createFakeDialogsManager();
         controller = new AutonomousCommunityDialogList({
             appDialogsManager: manager,
             communityId: 100,
             middleware: getMiddleware().get()
         });
-        setManagers(managers);
         const first = 1;
         const second = 2;
         const items = [
@@ -189,13 +182,12 @@ describe('AutonomousCommunityDialogList', () => {
         ]);
     });
     it('applies the projected mute state synchronously', () => {
-        const { manager, managers, elements } = createFakeDialogsManager();
+        const { manager, messages, elements } = createFakeDialogsManager();
         controller = new AutonomousCommunityDialogList({
             appDialogsManager: manager,
             communityId: 100,
             middleware: getMiddleware().get()
         });
-        setManagers(managers);
         const peerId = 1;
         controller.setItems([Object.assign(Object.assign({}, item(peerId, 'joined', dialog(peerId))), { muted: true })]);
         expect(elements.get(peerId).setMuted).toHaveBeenCalledWith(true, 0);
@@ -203,13 +195,12 @@ describe('AutonomousCommunityDialogList', () => {
             .toBe(true);
     });
     it('keeps eye2 before mute for explicitly hidden dialog rows', () => {
-        const { manager, managers, elements } = createFakeDialogsManager();
+        const { manager, messages, elements } = createFakeDialogsManager();
         controller = new AutonomousCommunityDialogList({
             appDialogsManager: manager,
             communityId: 100,
             middleware: getMiddleware().get()
         });
-        setManagers(managers);
         const peerId = 1;
         const hidden = item(peerId, 'joined', dialog(peerId), false);
         controller.setItems([hidden]);
@@ -232,13 +223,12 @@ describe('AutonomousCommunityDialogList', () => {
         expect(manager.addListDialog).toHaveBeenCalledOnce();
     });
     it('keeps linked membership on dialog drop and stops updates on destroy', () => {
-        const { manager, managers, elements } = createFakeDialogsManager();
+        const { manager, messages, elements } = createFakeDialogsManager();
         controller = new AutonomousCommunityDialogList({
             appDialogsManager: manager,
             communityId: 100,
             middleware: getMiddleware().get()
         });
-        setManagers(managers);
         const peerId = 1;
         const value = dialog(peerId);
         controller.setItems([item(peerId, 'viewable', value)]);
@@ -262,13 +252,12 @@ describe('AutonomousCommunityDialogList', () => {
         expect(manager.setLastMessageN).not.toHaveBeenCalled();
     });
     it('uses the standard dialog click flow without intercepting it', () => {
-        const { manager, managers, listListeners } = createFakeDialogsManager();
+        const { manager, listListeners } = createFakeDialogsManager();
         controller = new AutonomousCommunityDialogList({
             appDialogsManager: manager,
             communityId: 100,
             middleware: getMiddleware().get()
         });
-        setManagers(managers);
         const joinedListener = listListeners.find(({ list }) => {
             return list === controller.getList('joined');
         });
@@ -278,7 +267,7 @@ describe('AutonomousCommunityDialogList', () => {
         });
     });
     it('hydrates a viewable row with its latest service message', () => __awaiter(void 0, void 0, void 0, function* () {
-        const { manager, managers, elements } = createFakeDialogsManager();
+        const { manager, messages, elements } = createFakeDialogsManager();
         const peerId = 2;
         const serviceMessage = {
             _: 'messageService',
@@ -291,7 +280,7 @@ describe('AutonomousCommunityDialogList', () => {
                 community_id: 100
             }
         };
-        managers.appMessagesManager.loadConversationPreviews.mockResolvedValue([{
+        messages.loadConversationPreviews.mockResolvedValue([{
                 peerId,
                 lastMessage: serviceMessage
             }]);
@@ -300,7 +289,6 @@ describe('AutonomousCommunityDialogList', () => {
             communityId: 100,
             middleware: getMiddleware().get()
         });
-        setManagers(managers);
         controller.setItems([item(peerId, 'viewable')]);
         yield vi.waitFor(() => {
             expect(manager.setLastMessageN).toHaveBeenCalledWith({
@@ -314,11 +302,11 @@ describe('AutonomousCommunityDialogList', () => {
                 setUnread: true
             });
         });
-        expect(managers.appMessagesManager.loadConversationPreviews)
+        expect(messages.loadConversationPreviews)
             .toHaveBeenCalledWith([peerId]);
     }));
     it('renders a cached preview without waiting for the batched reload', () => __awaiter(void 0, void 0, void 0, function* () {
-        const { manager, managers, elements } = createFakeDialogsManager();
+        const { manager, messages, elements } = createFakeDialogsManager();
         const peerId = 2;
         const serviceMessage = {
             _: 'messageService',
@@ -335,18 +323,17 @@ describe('AutonomousCommunityDialogList', () => {
         const reloadGate = new Promise((resolve) => {
             resolveReload = resolve;
         });
-        managers.appMessagesManager.getConversationPreviews.mockResolvedValue([{
+        messages.getConversationPreviews.mockResolvedValue([{
                 peerId,
                 lastMessage: serviceMessage
             }]);
-        managers.appMessagesManager.loadConversationPreviews
+        messages.loadConversationPreviews
             .mockReturnValue(reloadGate);
         controller = new AutonomousCommunityDialogList({
             appDialogsManager: manager,
             communityId: 100,
             middleware: getMiddleware().get()
         });
-        setManagers(managers);
         controller.setItems([item(peerId, 'viewable')]);
         yield vi.waitFor(() => {
             expect(manager.setLastMessageN).toHaveBeenCalledWith({
@@ -364,9 +351,9 @@ describe('AutonomousCommunityDialogList', () => {
         yield reloadGate;
     }));
     it('hydrates all viewable rows through one batched manager call', () => __awaiter(void 0, void 0, void 0, function* () {
-        const { manager, managers } = createFakeDialogsManager();
+        const { manager, messages } = createFakeDialogsManager();
         const peerIds = [2, 3];
-        managers.appMessagesManager.loadConversationPreviews
+        messages.loadConversationPreviews
             .mockImplementation((ids) => __awaiter(void 0, void 0, void 0, function* () {
             return ids.map((peerId) => ({
                 peerId,
@@ -385,22 +372,21 @@ describe('AutonomousCommunityDialogList', () => {
             communityId: 100,
             middleware: getMiddleware().get()
         });
-        setManagers(managers);
         controller.setItems(peerIds.map((peerId) => item(peerId, 'viewable')));
         yield vi.waitFor(() => {
             expect(manager.setLastMessageN).toHaveBeenCalledTimes(2);
         });
-        expect(managers.appMessagesManager.loadConversationPreviews)
+        expect(messages.loadConversationPreviews)
             .toHaveBeenCalledOnce();
-        expect(managers.appMessagesManager.loadConversationPreviews)
+        expect(messages.loadConversationPreviews)
             .toHaveBeenCalledWith(peerIds);
-        expect(managers.appMessagesManager.getConversationPreviews)
+        expect(messages.getConversationPreviews)
             .toHaveBeenCalledOnce();
-        expect(managers.appMessagesManager.getConversationPreviews)
+        expect(messages.getConversationPreviews)
             .toHaveBeenCalledWith(peerIds);
     }));
     it('uses a mirrored top message without another message request', () => __awaiter(void 0, void 0, void 0, function* () {
-        const { manager, managers, elements } = createFakeDialogsManager();
+        const { manager, messages, elements } = createFakeDialogsManager();
         const peerId = 2;
         const serviceMessage = {
             _: 'messageService',
@@ -414,13 +400,12 @@ describe('AutonomousCommunityDialogList', () => {
             }
         };
         const value = dialog(peerId, serviceMessage.mid);
-        managers.appMessagesManager.getDialogOnly.mockResolvedValue(value);
+        messages.getDialogOnly.mockResolvedValue(value);
         controller = new AutonomousCommunityDialogList({
             appDialogsManager: manager,
             communityId: 100,
             middleware: getMiddleware().get()
         });
-        setManagers(managers);
         controller.setItems([Object.assign(Object.assign({}, item(peerId, 'viewable', value)), { lastMessage: serviceMessage })]);
         expect(manager.addListDialog).toHaveBeenCalledWith(expect.objectContaining({
             dialog: value,
@@ -428,16 +413,16 @@ describe('AutonomousCommunityDialogList', () => {
             peerId
         }));
         expect(manager.setLastMessageN).not.toHaveBeenCalled();
-        expect(managers.appMessagesManager.getDialogOnly).not.toHaveBeenCalled();
-        expect(managers.appMessagesManager.getMessageByPeer)
+        expect(messages.getDialogOnly).not.toHaveBeenCalled();
+        expect(messages.getMessageByPeer)
             .not.toHaveBeenCalled();
-        expect(managers.appMessagesManager.loadConversationPreviews)
+        expect(messages.loadConversationPreviews)
             .not.toHaveBeenCalled();
-        expect(managers.appMessagesManager.getConversationPreviews)
+        expect(messages.getConversationPreviews)
             .not.toHaveBeenCalled();
     }));
     it('renders a cached service action for a viewable dialog top message', () => __awaiter(void 0, void 0, void 0, function* () {
-        const { manager, managers, elements } = createFakeDialogsManager();
+        const { manager, messages, elements } = createFakeDialogsManager();
         const peerId = 2;
         const serviceMessage = {
             _: 'messageService',
@@ -450,14 +435,13 @@ describe('AutonomousCommunityDialogList', () => {
                 community_id: 100
             }
         };
-        managers.appMessagesManager.getMessageByPeer
+        messages.getMessageByPeer
             .mockResolvedValue(serviceMessage);
         controller = new AutonomousCommunityDialogList({
             appDialogsManager: manager,
             communityId: 100,
             middleware: getMiddleware().get()
         });
-        setManagers(managers);
         controller.setItems([
             item(peerId, 'viewable', dialog(peerId, serviceMessage.mid))
         ]);
@@ -472,14 +456,14 @@ describe('AutonomousCommunityDialogList', () => {
                 setUnread: true
             });
         });
-        expect(managers.appMessagesManager.loadConversationPreviews)
+        expect(messages.loadConversationPreviews)
             .not.toHaveBeenCalled();
     }));
     it('sorts viewable rows by their hydrated preview timestamps', () => __awaiter(void 0, void 0, void 0, function* () {
-        const { manager, managers } = createFakeDialogsManager();
+        const { manager, messages } = createFakeDialogsManager();
         const olderPeerId = 2;
         const newerPeerId = 3;
-        managers.appMessagesManager.getMessageByPeer.mockImplementation((peerId, mid) => __awaiter(void 0, void 0, void 0, function* () {
+        messages.getMessageByPeer.mockImplementation((peerId, mid) => __awaiter(void 0, void 0, void 0, function* () {
             return ({
                 _: 'message',
                 pFlags: {},
@@ -494,7 +478,6 @@ describe('AutonomousCommunityDialogList', () => {
             communityId: 100,
             middleware: getMiddleware().get()
         });
-        setManagers(managers);
         controller.setItems([
             item(olderPeerId, 'viewable', dialog(olderPeerId, 7)),
             item(newerPeerId, 'viewable', dialog(newerPeerId, 8))
@@ -505,14 +488,13 @@ describe('AutonomousCommunityDialogList', () => {
         });
     }));
     it('refreshes a viewable preview from history events', () => __awaiter(void 0, void 0, void 0, function* () {
-        const { manager, managers, elements } = createFakeDialogsManager();
+        const { manager, messages, elements } = createFakeDialogsManager();
         const peerId = 2;
         controller = new AutonomousCommunityDialogList({
             appDialogsManager: manager,
             communityId: 100,
             middleware: getMiddleware().get()
         });
-        setManagers(managers);
         controller.setItems([item(peerId, 'viewable')]);
         manager.setLastMessageN.mockClear();
         const serviceMessage = {
@@ -544,20 +526,19 @@ describe('AutonomousCommunityDialogList', () => {
         });
     }));
     it('renders a newer history event without waiting for the dialog worker', () => __awaiter(void 0, void 0, void 0, function* () {
-        const { manager, managers, elements } = createFakeDialogsManager();
+        const { manager, messages, elements } = createFakeDialogsManager();
         const peerId = 2;
         controller = new AutonomousCommunityDialogList({
             appDialogsManager: manager,
             communityId: 100,
             middleware: getMiddleware().get()
         });
-        setManagers(managers);
         controller.setItems([item(peerId, 'viewable')]);
         yield vi.waitFor(() => {
-            expect(managers.appMessagesManager.loadConversationPreviews)
+            expect(messages.loadConversationPreviews)
                 .toHaveBeenCalled();
         });
-        managers.appMessagesManager.getDialogOnly.mockReturnValue(new Promise(() => { }));
+        messages.getDialogOnly.mockReturnValue(new Promise(() => { }));
         const newerMessage = {
             _: 'message',
             pFlags: {},
@@ -587,11 +568,11 @@ describe('AutonomousCommunityDialogList', () => {
                 setUnread: true
             });
         });
-        expect(managers.appMessagesManager.getDialogOnly).not.toHaveBeenCalled();
+        expect(messages.getDialogOnly).not.toHaveBeenCalled();
         expect(manager.setLastMessageN).not.toHaveBeenCalledWith(expect.objectContaining({ lastMessage: olderMessage }));
     }));
     it('rehydrates a viewable preview when its top message is deleted', () => __awaiter(void 0, void 0, void 0, function* () {
-        const { manager, managers, elements } = createFakeDialogsManager();
+        const { manager, messages, elements } = createFakeDialogsManager();
         const peerId = 2;
         const deletedMessage = {
             _: 'messageService',
@@ -605,7 +586,7 @@ describe('AutonomousCommunityDialogList', () => {
             }
         };
         const replacementMessage = Object.assign(Object.assign({}, deletedMessage), { mid: 7, date: 1 });
-        managers.appMessagesManager.loadConversationPreviews
+        messages.loadConversationPreviews
             .mockResolvedValueOnce([{
                 peerId,
                 lastMessage: deletedMessage
@@ -619,7 +600,6 @@ describe('AutonomousCommunityDialogList', () => {
             communityId: 100,
             middleware: getMiddleware().get()
         });
-        setManagers(managers);
         controller.setItems([item(peerId, 'viewable')]);
         yield vi.waitFor(() => {
             expect(manager.setLastMessageN).toHaveBeenCalledWith(expect.objectContaining({ lastMessage: deletedMessage }));

@@ -83,35 +83,22 @@ const communityId = 10;
 const communityPeerId = communityId.toPeerId(true);
 const chatId = 20;
 const peerId = chatId.toPeerId(true);
-const managers = ((__m) => { mockBackend({communities: {...__m.appCommunitiesManager}, chats: {...__m.appChatsManager}, messages: {...__m.appMessagesManager, ...(__m.appMessagesManager?.filterMessagesByInputFilterFromStorage ? {filterCachedMessages: __m.appMessagesManager.filterMessagesByInputFilterFromStorage} : {})}, account: {...__m.appNotificationsManager}, peers: {...__m.appPeersManager, ...(__m.appPeersManager?.getInputPeerById ? {resolvePeerRef: __m.appPeersManager.getInputPeerById} : {}), ...(__m.appPeersManager?.getOutputPeer ? {resolveOutputPeer: __m.appPeersManager.getOutputPeer} : {})}, dialogs: {...__m.dialogsStorage, ...__m.filtersStorage}}); return __m; })({
-    appCommunitiesManager: {
-        isCommunityMuted: vi.fn(),
-        markCommunityRead: vi.fn(),
-        toggleCollapsedInDialogs: vi.fn(),
-        toggleCommunityPin: vi.fn(),
-        togglePeerLink: vi.fn()
-    },
-    appChatsManager: {
-        getChat: (id) => __awaiter(void 0, void 0, void 0, function* () { return mocks.chats.get(+id); })
-    },
-    appMessagesManager: {
-        isDialogUnread: mocks.isDialogUnread,
-        toggleDialogPin: vi.fn(() => Promise.resolve())
-    },
-    appNotificationsManager: {
-        isPeerLocalMuted: mocks.isPeerLocalMuted
-    },
-    appPeersManager: {
-        getDeleteButtonText: mocks.getDeleteButtonText
-    },
-    dialogsStorage: {
-        getAnyDialog: (id) => __awaiter(void 0, void 0, void 0, function* () { return mocks.dialogs.get(+id); }),
-        canManageTopic: vi.fn(() => __awaiter(void 0, void 0, void 0, function* () { return false; }))
-    },
-    filtersStorage: {
-        getDialogFilters: mocks.getDialogFilters
-    }
-});
+const communities = {
+    isCommunityMuted: vi.fn(),
+    markCommunityRead: vi.fn(),
+    toggleCollapsedInDialogs: vi.fn(),
+    toggleCommunityPin: vi.fn(),
+    togglePeerLink: vi.fn()
+};
+const messages = {
+    isDialogUnread: mocks.isDialogUnread,
+    toggleDialogPin: vi.fn(() => Promise.resolve())
+};
+const dialogs = {
+    getAnyDialog: (id) => __awaiter(void 0, void 0, void 0, function* () { return mocks.dialogs.get(+id); }),
+    canManageTopic: vi.fn(() => __awaiter(void 0, void 0, void 0, function* () { return false; })),
+    getDialogFilters: mocks.getDialogFilters
+};
 function makeRow(options) {
     const li = document.createElement('li');
     li.classList.add('chatlist-chat');
@@ -129,7 +116,7 @@ function makeRow(options) {
 }
 function openMenu(li) {
     return __awaiter(this, void 0, void 0, function* () {
-        const menu = new DialogsContextMenu(managers);
+        const menu = new DialogsContextMenu();
         menu.attach(document.createElement('ul'));
         yield mocks.contextMenuOptions.onOpen(undefined, li);
         const buttons = [];
@@ -145,6 +132,20 @@ const texts = (buttons) => buttons.map((button) => button.text);
 describe('DialogsContextMenu on a Community chat row', () => {
     beforeEach(() => {
         vi.clearAllMocks();
+        mockBackend({
+            communities,
+            chats: {
+                getChat: (id) => __awaiter(void 0, void 0, void 0, function* () { return mocks.chats.get(+id); })
+            },
+            messages,
+            account: {
+                isPeerLocalMuted: mocks.isPeerLocalMuted
+            },
+            peers: {
+                getDeleteButtonText: mocks.getDeleteButtonText
+            },
+            dialogs
+        });
         mocks.contextMenuOptions = undefined;
         mocks.chats = new Map([
             [+communityId, {
@@ -164,7 +165,7 @@ describe('DialogsContextMenu on a Community chat row', () => {
         ]);
         // as async as the real manager proxy — `!promise` is always false, so a missing
         // await here is exactly what hides the Mute item
-        managers.appCommunitiesManager.isCommunityMuted.mockResolvedValue(false);
+        communities.isCommunityMuted.mockResolvedValue(false);
         mocks.isDialogUnread.mockResolvedValue(true);
         mocks.isPeerLocalMuted.mockResolvedValue(true);
         mocks.getDialogFilters.mockResolvedValue([
@@ -273,7 +274,7 @@ describe('DialogsContextMenu on a Community chat row', () => {
         expect(texts(buttons)).not.toContain('Community.RemoveChat');
     }));
     it('flips that to Unmute once the whole Community is muted', () => __awaiter(void 0, void 0, void 0, function* () {
-        managers.appCommunitiesManager.isCommunityMuted.mockResolvedValue(true);
+        communities.isCommunityMuted.mockResolvedValue(true);
         const buttons = yield openMenu(makeRow({
             peerId: communityPeerId,
             communityId
@@ -297,14 +298,14 @@ describe('DialogsContextMenu on a Community chat row', () => {
         expect(texts(buttons)).toContain('Delete');
         const pinButton = buttons.find((button) => button.text === 'ChatList.Context.Pin');
         pinButton.onClick();
-        expect(managers.appMessagesManager.toggleDialogPin).toHaveBeenCalledWith({
+        expect(messages.toggleDialogPin).toHaveBeenCalledWith({
             peerId: savedPeerId,
             filterId: undefined,
             topicOrSavedId: savedPeerId
         });
     }));
     it('opens the menu for a forum topic and checks topic management rights', () => __awaiter(void 0, void 0, void 0, function* () {
-        managers.dialogsStorage.canManageTopic.mockResolvedValueOnce(true);
+        dialogs.canManageTopic.mockResolvedValueOnce(true);
         mocks.dialogs.set(+peerId, {
             _: 'forumTopic',
             id: 77,
@@ -315,7 +316,7 @@ describe('DialogsContextMenu on a Community chat row', () => {
             peerId,
             threadId: 77
         }));
-        expect(managers.dialogsStorage.canManageTopic).toHaveBeenCalledTimes(1);
+        expect(dialogs.canManageTopic).toHaveBeenCalledTimes(1);
         expect(texts(buttons)).toContain('CloseTopic');
         expect(texts(buttons)).not.toContain('RestartTopic');
     }));

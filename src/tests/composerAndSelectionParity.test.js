@@ -561,14 +561,14 @@ describe('Wave B5: Bulk Save Selected Media & Inline Copy Selected', () => {
       inputContainer: document.createElement('div')
     };
     const chat = {peerId, input, bubbles, noForwards: false};
-    const managers = ((__m) => { mockBackend({messages: {...__m.appMessagesManager, ...(__m.appMessagesManager?.filterMessagesByInputFilterFromStorage ? {filterCachedMessages: __m.appMessagesManager.filterMessagesByInputFilterFromStorage} : {})}}); return __m; })({
-      appMessagesManager: {
+    mockBackend({
+      messages: {
         cantForwardDeleteMids: vi.fn().mockResolvedValue({cantForward: false, cantDelete: false}),
         getMessageFromStorage: vi.fn(async(_key, mid) => messagesByMid.get(mid))
       }
     });
 
-    const selection = new ChatSelection(chat, bubbles, input, managers);
+    const selection = new ChatSelection(chat, bubbles, input);
     selection.attachListeners(root, new ListenerSetter());
 
     selection.toggleByElement(b10);
