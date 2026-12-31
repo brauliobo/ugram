@@ -442,6 +442,7 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | `starsTransaction.pFlags.gift` | `backend.model.payment.isTransactionGift` | `boolean` |
 | `starsTransaction.pFlags.reaction` | `backend.model.payment.isTransactionReaction` | `boolean` |
 | `dataJSON` | `backend.model.payment.isDataJson` | `boolean` |
+| synthetic `starsTransaction` for gift/prize stars bubble | `backend.model.payment.buildGiftStarsTransaction` | TL `StarsTransaction` |
 | `starsTransactionPeer*` | `backend.model.payment.transactionPeerKind` | `TransactionPeerKind` |
 | `formatStarsAmount(amount, ton)` | `backend.model.payment.formatStarsAmount` | `number \| object` |
 | `phoneCallRequested`, `phoneCallWaiting`, `phoneCallAccepted`, `phoneCall`, `phoneCallDiscarded`, `phoneCallEmpty` | `backend.model.call.kind` | `CallKind` |
@@ -461,6 +462,8 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | `groupCall.pFlags.messages_enabled` | `backend.model.call.areMessagesEnabled` | `boolean` |
 | `groupCall.pFlags.can_change_messages_enabled` | `backend.model.call.canChangeMessagesEnabled` | `boolean` |
 | `groupCall.pFlags.schedule_start_subscribed` | `backend.model.call.isScheduleStartSubscribed` | `boolean` |
+| `groupCall.pFlags.call_active` | `backend.model.call.isCallActive` | `boolean` |
+| shallow clone of `groupCall` with copied `pFlags` | `backend.model.call.cloneGroupCall` | TL `GroupCall` |
 | `groupCallParticipant.pFlags.muted` | `backend.model.call.isParticipantMuted` | `boolean` |
 | `groupCallParticipant.pFlags.muted_by_you` | `backend.model.call.isParticipantMutedByYou` | `boolean` |
 | `groupCallParticipant.pFlags.can_self_unmute` | `backend.model.call.canParticipantSelfUnmute` | `boolean` |
@@ -501,6 +504,13 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | `langPackLanguage.pFlags.official` | `backend.model.auth.isLanguageOfficial` | `boolean` |
 | `langPackLanguage.pFlags.rtl` | `backend.model.auth.isLanguageRtl` | `boolean` |
 | `help.country.pFlags.hidden` | `backend.model.auth.isCountryHidden` | `boolean` |
+| `{_: 'authState*', ...}` construction | `backend.model.auth.createState` | TL `AuthState` |
+| `{_: 'auth.sentCode', ...}` construction | `backend.model.auth.createSentCode` | TL `auth.sentCode` |
+| `sentCode.type._` (diagnostic label) | `backend.model.auth.sentCodeTypeName` | `string` |
+| `authResult._` (diagnostic label) | `backend.model.auth.resultTypeName` | `string` |
+| `attachAuthCodePhone(sentCode, phone)` | `backend.model.auth.attachAuthCodePhone` | TL `auth.sentCode` |
+| `mapAuthCodeError(error)` | `backend.model.auth.mapAuthCodeError` | `{kind, type, waitTime}` |
+| `getInputPasskeyCredential(credential)` | `backend.model.auth.createPasskeyCredential` | TL `InputPasskeyCredential` |
 | `poll.pFlags.closed` | `backend.model.poll.isClosed` | `boolean` |
 | `poll.pFlags.public_voters` | `backend.model.poll.isPublicVoters` | `boolean` |
 | `poll.pFlags.multiple_choice` | `backend.model.poll.isMultipleChoice` | `boolean` |
@@ -607,6 +617,19 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | `{_: 'account.sentEmailCode', email_pattern, length}` | `backend.model.auth.createSentEmailCode` | TL `account.sentEmailCode` |
 | `emailVerifyPurposeLoginChange` / `LoginSetup` | `backend.model.input.emailVerifyPurpose` | TL `EmailVerifyPurpose` |
 | `getInputPasskeyCredential(credential)` | `backend.model.input.passkeyCredential` | TL `InputPasskeyCredential` |
+| `rights.pFlags.<flag>` | `backend.model.peer.hasRightsFlag` | `boolean` |
+| `combineParticipantBannedRights(chat, rights)` | `backend.model.peer.combineBannedRights` | TL `ChatBannedRights` |
+| `limitBotAdminRights(chat, rights)` | `backend.model.peer.limitBotAdminRights` | TL `ChatAdminRights` |
+| `channelFull.pFlags.participants_hidden` | `backend.model.peer.areParticipantsHidden` | `boolean` |
+| build `chatAdminRights` from neutral flags | `backend.model.peer.buildAdminRights` | TL `ChatAdminRights` |
+| `channelParticipant*` check | `backend.model.participant.isChannelParticipant` | `boolean` |
+| `channelParticipantBanned` | `backend.model.participant.isBannedRecord` | `boolean` |
+| `channelParticipant` | `backend.model.participant.isRegularChannelMember` | `boolean` |
+| `channelParticipant` / `chatParticipant` | `backend.model.participant.isRegularMember` | `boolean` |
+| admin `promoted_by` / `inviter_id` | `backend.model.participant.promotedByUserId` | `UserId \| undefined` |
+| synthetic `channelParticipantAdmin` | `backend.model.participant.createAdmin` | TL `ChannelParticipantAdmin` |
+| synthetic `channelParticipant` | `backend.model.participant.createMember` | TL `ChannelParticipant` |
+| `chatAdminRights` | `backend.model.input.chatAdminRights` | TL `ChatAdminRights` |
 | `peer.pFlags.broadcast` (strict flag) | `backend.model.peer.hasBroadcastFlag` | `boolean` |
 | `getLinkedCommunityId(peer)` | `backend.model.peer.linkedCommunityId` | `ChatId \| undefined` |
 | `getCommunityLinkedPeerKind(peer, linked, dialog)` | `backend.model.peer.communityLinkedPeerKind` | `string` |
@@ -620,3 +643,9 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | `dialog` placeholder | `backend.model.input.dialogPlaceholder` | TL `Dialog` |
 | `webPage` preview | `backend.model.input.webPagePreview` | TL `WebPage` |
 | `communityRequest.pFlags.visible` | `backend.model.peer.isCommunityRequestVisible` | `boolean` |
+| `inputStarGiftEquals(item, input)` | `backend.model.gift.equalsInput` | `boolean` |
+| `updateStarGift(item, event)` | `backend.model.gift.applyUpdate` | `void` |
+| clone gift item with updated `saved.pFlags.pinned_to_top` | `backend.model.gift.withSavedPinned` | `MyStarGift` |
+| `dialogFilter.pFlags.{exclude_read,exclude_muted,contacts,bots,broadcasts,groups,non_contacts}` | `backend.model.dialog.folderFlags` | `{excludeRead, excludeMuted, contacts, bots, broadcasts, groups, nonContacts}` |
+| `{_: 'dialogFilter', id}` | `backend.model.input.dialogFilter` | TL `DialogFilter` |
+| `{_: 'businessBotRecipients', pFlags, users, exclude_users}` | `backend.model.input.businessBotRecipients` | TL `BusinessBotRecipients` |

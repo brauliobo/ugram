@@ -105,6 +105,10 @@ describe('telegram model: gift & payment', () => {
     expect(model.payment.resultKind({_: 'payments.paymentResult'})).toBe(PaymentResultKind.COMPLETED);
     expect(model.payment.isInvoiceTest({pFlags: {test: true}})).toBe(true);
     expect(model.payment.isDataJson({_: 'dataJSON'})).toBe(true);
+    const tx = model.payment.buildGiftStarsTransaction({date: 100, id: '1', isPrize: false, peerUserId: 42, stars: 50});
+    expect(tx._).toBe('starsTransaction');
+    expect(tx.pFlags.gift).toBe(true);
+    expect(tx.peer).toEqual({_: 'starsTransactionPeer', peer: {_: 'peerUser', user_id: 42}});
   });
 });
 
@@ -141,6 +145,28 @@ describe('telegram model: call, keyboard, auth', () => {
     expect(model.auth.hasPassword({pFlags: {has_password: true}})).toBe(true);
     expect(model.auth.isCountryHidden({pFlags: {hidden: true}})).toBe(true);
     expect(model.auth.isCountryHidden({pFlags: {}})).toBe(false);
+    expect(model.auth.stateKind({_: 'authStateSignedIn'})).toBe(AuthStateKind.SIGNED_IN);
+    expect(model.auth.createState(AuthStateKind.SIGNED_IN)).toEqual({_: 'authStateSignedIn'});
+    expect(model.auth.createState(AuthStateKind.SIGN_UP, {authCode: {phone_number: '+1'}})).toEqual({
+      _: 'authStateSignUp',
+      authCode: {phone_number: '+1'}
+    });
+    expect(model.auth.createSentCode({
+      typeKind: SentCodeDeliveryKind.SMS,
+      typeFields: {length: 6},
+      phoneCodeHash: 'h',
+      phoneNumber: '+1'
+    })).toEqual({
+      _: 'auth.sentCode',
+      type: {_: 'auth.sentCodeTypeSms', length: 6},
+      phone_code_hash: 'h',
+      phone_number: '+1'
+    });
+    expect(model.auth.sentCodeTypeName({_: 'auth.sentCodeTypeSms'})).toBe('auth.sentCodeTypeSms');
+    expect(model.auth.resultTypeName({_: 'auth.authorization'})).toBe('auth.authorization');
+    expect(model.auth.mapAuthCodeError({type: 'SESSION_PASSWORD_NEEDED'}).kind).toBe('passwordNeeded');
+    expect(model.call.isCallActive({pFlags: {call_active: true}})).toBe(true);
+    expect(model.call.cloneGroupCall({id: 1, pFlags: {messages_enabled: true}})).toEqual({id: 1, pFlags: {messages_enabled: true}});
     expect(model.payment.transactionPeerKind({_: 'starsTransactionPeerFragment'})).toBe(TransactionPeerKind.FRAGMENT);
     expect(model.payment.transactionPeerKind({_: 'starsTransactionPeerPremiumBot'})).toBe(TransactionPeerKind.PREMIUM_BOT);
     expect(model.payment.transactionPeerKind({_: 'starsTransactionPeerAppStore'})).toBe(TransactionPeerKind.APP_STORE);

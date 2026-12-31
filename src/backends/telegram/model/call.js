@@ -49,5 +49,7 @@ export default Object.freeze({
   isInputGroupCall: (entity) => entity?._ === 'inputGroupCall',
   inputGroupCallAccessHash: (call) => call?.access_hash,
   isJoinMuted: (call) => !!call?.pFlags?.join_muted,
-  isParticipantLeft: (participant) => !!participant?.pFlags?.left
+  isParticipantLeft: (participant) => !!participant?.pFlags?.left,
+  isCallActive: (call) => !!call?.pFlags?.call_active,
+  cloneGroupCall: (call) => call ? {...call, pFlags: {...call.pFlags}} : call
 });

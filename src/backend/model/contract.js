@@ -134,7 +134,12 @@ export const MODEL_CONTRACT = Object.freeze({
     'communityLinkedPeerKind',
     'isCommunityRequestVisible',
     'hasSettingFlag',
-    'profileTabKind'
+    'profileTabKind',
+    'hasRightsFlag',
+    'combineBannedRights',
+    'limitBotAdminRights',
+    'areParticipantsHidden',
+    'buildAdminRights'
   ]),
   message: Object.freeze([
     'kind',
@@ -321,7 +326,8 @@ export const MODEL_CONTRACT = Object.freeze({
     'getIndexKey',
     'isChatlistInviteAlready',
     'draftsAreEqual',
-    'isClosed'
+    'isClosed',
+    'folderFlags'
   ]),
   entity: Object.freeze([
     'kind',
@@ -403,7 +409,14 @@ export const MODEL_CONTRACT = Object.freeze({
     'adminLogActionKind',
     'isAdminLogEvent',
     'canEditAdmin',
-    'createMissing'
+    'createMissing',
+    'isChannelParticipant',
+    'isBannedRecord',
+    'isRegularChannelMember',
+    'isRegularMember',
+    'promotedByUserId',
+    'createAdmin',
+    'createMember'
   ]),
   privacy: Object.freeze([
     'ruleKind',
@@ -463,7 +476,10 @@ export const MODEL_CONTRACT = Object.freeze({
     'collectibleName',
     'sendPolicy',
     'isSaved',
-    'messageTextDetails'
+    'messageTextDetails',
+    'equalsInput',
+    'applyUpdate',
+    'withSavedPinned'
   ]),
   payment: Object.freeze([
     'amountKind',
@@ -483,7 +499,8 @@ export const MODEL_CONTRACT = Object.freeze({
     'isDataJson',
     'transactionPeerKind',
     'formatStarsAmount',
-    'createDataJson'
+    'createDataJson',
+    'buildGiftStarsTransaction'
   ]),
   call: Object.freeze([
     'kind',
@@ -513,7 +530,9 @@ export const MODEL_CONTRACT = Object.freeze({
     'isInputGroupCall',
     'inputGroupCallAccessHash',
     'isJoinMuted',
-    'isParticipantLeft'
+    'isParticipantLeft',
+    'isCallActive',
+    'cloneGroupCall'
   ]),
   keyboard: Object.freeze([
     'markupKind',
@@ -552,7 +571,14 @@ export const MODEL_CONTRACT = Object.freeze({
     'isLanguageRtl',
     'isCountryHidden',
     'samePasswordAlgo',
-    'createSentEmailCode'
+    'createSentEmailCode',
+    'createState',
+    'createSentCode',
+    'sentCodeTypeName',
+    'resultTypeName',
+    'attachAuthCodePhone',
+    'mapAuthCodeError',
+    'createPasskeyCredential'
   ]),
   poll: Object.freeze([
     'isClosed',

@@ -6,6 +6,8 @@ import {
   SentCodeDeliveryKind,
   SentCodeKind
 } from '@backend/model/kinds.js';
+import {attachAuthCodePhone, mapAuthCodeError} from '@appManagers/utils/authCode';
+import {getInputPasskeyCredential} from '@appManagers/utils/account/getInputPasskeyResponse';
 
 const AUTH_STATE_KIND_MAP = Object.freeze({
   authStateSignIn: AuthStateKind.SIGN_IN,
@@ -13,8 +15,13 @@ const AUTH_STATE_KIND_MAP = Object.freeze({
   authStateSignImport: AuthStateKind.SIGN_IMPORT,
   authStateAuthCode: AuthStateKind.AUTH_CODE,
   authStatePassword: AuthStateKind.PASSWORD,
-  authStateSignUp: AuthStateKind.SIGN_UP
+  authStateSignUp: AuthStateKind.SIGN_UP,
+  authStateSignedIn: AuthStateKind.SIGNED_IN
 });
+
+const KIND_TO_AUTH_STATE_TL = Object.freeze(
+  Object.fromEntries(Object.entries(AUTH_STATE_KIND_MAP).map(([tl, kind]) => [kind, tl]))
+);
 
 const AUTH_RESULT_KIND_MAP = Object.freeze({
   'auth.authorization': AuthResultKind.AUTHORIZED,
@@ -45,11 +52,36 @@ const SENT_CODE_DELIVERY_MAP = Object.freeze({
   'auth.sentCodeTypeSmsPhrase': SentCodeDeliveryKind.SMS_PHRASE
 });
 
+const KIND_TO_SENT_CODE_DELIVERY_TL = Object.freeze(
+  Object.fromEntries(Object.entries(SENT_CODE_DELIVERY_MAP).map(([tl, kind]) => [kind, tl]))
+);
+
 const RESET_PASSWORD_MAP = Object.freeze({
   'account.resetPasswordOk': ResetPasswordResultKind.OK,
   'account.resetPasswordRequestedWait': ResetPasswordResultKind.REQUESTED_WAIT,
   'account.resetPasswordFailedWait': ResetPasswordResultKind.FAILED_WAIT
 });
+
+function createState(kind, fields) {
+  const tl = KIND_TO_AUTH_STATE_TL[kind];
+  if(!tl) {
+    throw new Error(`Unknown AuthStateKind: ${kind}`);
+  }
+  return fields ? Object.assign({_: tl}, fields) : {_: tl};
+}
+
+function createSentCode({typeKind, typeFields, phoneCodeHash, phoneNumber} = {}) {
+  const typeTl = KIND_TO_SENT_CODE_DELIVERY_TL[typeKind];
+  if(!typeTl) {
+    throw new Error(`Unknown SentCodeDeliveryKind: ${typeKind}`);
+  }
+  return {
+    _: 'auth.sentCode',
+    type: typeFields ? Object.assign({_: typeTl}, typeFields) : {_: typeTl},
+    phone_code_hash: phoneCodeHash,
+    phone_number: phoneNumber
+  };
+}
 
 export default Object.freeze({
   stateKind: (state) => (state && AUTH_STATE_KIND_MAP[state._]) || AuthStateKind.UNKNOWN,
@@ -64,5 +96,18 @@ export default Object.freeze({
   isLanguageBeta: (lang) => !!lang?.pFlags?.beta,
   isLanguageOfficial: (lang) => !!lang?.pFlags?.official,
   isLanguageRtl: (lang) => !!lang?.pFlags?.rtl,
-  isCountryHidden: (country) => !!country?.pFlags?.hidden
+  isCountryHidden: (country) => !!country?.pFlags?.hidden,
+  samePasswordAlgo: (a, b) => a?.current_algo?._ === b?.current_algo?._,
+  createSentEmailCode: ({emailPattern, length = 6} = {}) => ({
+    _: 'account.sentEmailCode',
+    email_pattern: emailPattern,
+    length
+  }),
+  createState,
+  createSentCode,
+  sentCodeTypeName: (type) => type?._ || 'unknown',
+  resultTypeName: (result) => result?._ || 'unknown',
+  attachAuthCodePhone,
+  mapAuthCodeError,
+  createPasskeyCredential: getInputPasskeyCredential
 });

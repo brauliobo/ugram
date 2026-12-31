@@ -552,6 +552,7 @@ export const AuthStateKind = Object.freeze({
   AUTH_CODE: 'auth_code',
   PASSWORD: 'password',
   SIGN_UP: 'sign_up',
+  SIGNED_IN: 'signed_in',
   UNKNOWN: 'unknown'
 });
 
