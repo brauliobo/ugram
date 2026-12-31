@@ -2,6 +2,7 @@ import apiManagerProxy from '@lib/apiManagerProxy';
 import { isObjectURL } from '@helpers/objectUrlUtils';
 import { forgetLoadedURL } from '@helpers/dom/loadedUrlCache';
 import Modes from '@config/modes';
+import backend from '@backend';
 let pendingPinUpdates = [];
 let pendingTouchURLs = new Set();
 let touchFlushScheduled = false;
@@ -13,7 +14,7 @@ function queuePinUpdate(update) {
     queueMicrotask(() => {
         const updates = pendingPinUpdates;
         pendingPinUpdates = [];
-        apiManagerProxy.invokeVoid('updateObjectURLPins', updates);
+        backend.files.updateObjectURLPins(updates);
     });
 }
 export function touchSharedObjectURL(url) {
@@ -30,7 +31,7 @@ export function touchSharedObjectURL(url) {
         pendingTouchURLs = new Set();
         touchFlushScheduled = false;
         if(urls.length) {
-            apiManagerProxy.invokeVoid('touchSharedObjectURLs', urls);
+            backend.files.touchSharedObjectURLs(urls);
         }
     });
 }
@@ -92,16 +93,16 @@ export class ObjectURLScope {
     }
 }
 export function createSharedObjectURL(blob, owner) {
-    return apiManagerProxy.invoke('createSharedObjectURL', { blob, owner });
+    return backend.files.createSharedObjectURL({ blob, owner });
 }
 export function setSharedObjectURL(owner, url) {
-    apiManagerProxy.invokeVoid('setSharedObjectURL', { owner, url });
+    backend.files.setSharedObjectURL({ owner, url });
 }
 export function releaseSharedObjectURL(owner, url) {
     if (isObjectURL(url)) {
-        apiManagerProxy.invokeVoid('releaseSharedObjectURL', { owner, url });
+        backend.files.releaseSharedObjectURL({ owner, url });
     }
 }
 export function addSharedObjectURLUpdateListener(listener) {
-    return apiManagerProxy.addSharedObjectURLUpdateListener(listener);
+    return backend.files.onSharedObjectURLUpdated(listener);
 }

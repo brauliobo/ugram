@@ -1,10 +1,9 @@
 import {ConnectionStatus} from '@lib/mtproto/connectionStatus';
 import {getCurrentAccount} from '@lib/accounts/getCurrentAccount';
 import idleController from '@helpers/idleController';
-import rootScope from '@lib/rootScope';
 import userPreferences from '@lib/userPreferences';
 import useHeavyAnimationCheck, {getHeavyAnimationPromise} from '@hooks/useHeavyAnimationCheck';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 
 export const OFFLINE_SYNC_PREFS_NAMESPACE = 'offlineSync';
 export const DEFAULT_MAX_CHATS = 25;
@@ -50,7 +49,7 @@ function isNetworkFailureError(error) {
   return /NETWORK_ERROR|OFFLINE|CONNECTION_CLOSED|ERR_INTERNET_DISCONNECTED|Failed to fetch/i.test(msg);
 }
 
-export function isAppOffline(connectionStatusMap = rootScope.connectionStatus) {
+export function isAppOffline(connectionStatusMap = backend.session.peekConnectionStatus()) {
   if(typeof navigator !== 'undefined' && navigator.onLine === false) {
     return true;
   }
@@ -103,16 +102,16 @@ export function subscribeConnectivity(listener) {
     window.addEventListener('offline', onBrowserOffline);
     window.addEventListener('online', onBrowserOnline);
   }
-  rootScope.addEventListener('connection_status_change', onConnectionStatusChange);
-  rootScope.addEventListener('state_synchronized', onStateSynchronized);
+  backend.events.addEventListener(BACKEND_EVENTS.CONNECTION_STATUS_CHANGE, onConnectionStatusChange);
+  backend.events.addEventListener(BACKEND_EVENTS.STATE_SYNCHRONIZED, onStateSynchronized);
 
   return () => {
     if(typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
       window.removeEventListener('offline', onBrowserOffline);
       window.removeEventListener('online', onBrowserOnline);
     }
-    rootScope.removeEventListener('connection_status_change', onConnectionStatusChange);
-    rootScope.removeEventListener('state_synchronized', onStateSynchronized);
+    backend.events.removeEventListener(BACKEND_EVENTS.CONNECTION_STATUS_CHANGE, onConnectionStatusChange);
+    backend.events.removeEventListener(BACKEND_EVENTS.STATE_SYNCHRONIZED, onStateSynchronized);
   };
 }
 
@@ -382,8 +381,8 @@ export function createLocalHistorySyncer(options = {}) {
         clearSleep();
       }
     });
-    rootScope.addEventListener('call_update', onCallUpdate);
-    rootScope.addEventListener('group_call_update', onGroupCallUpdate);
+    backend.events.addEventListener(BACKEND_EVENTS.CALL_UPDATE, onCallUpdate);
+    backend.events.addEventListener(BACKEND_EVENTS.GROUP_CALL_UPDATE, onGroupCallUpdate);
   }
 
   function detachRuntimeListeners() {
@@ -403,8 +402,8 @@ export function createLocalHistorySyncer(options = {}) {
     unsubscribeHeavyAnim = null;
     unsubscribeConnectivity?.();
     unsubscribeConnectivity = null;
-    rootScope.removeEventListener('call_update', onCallUpdate);
-    rootScope.removeEventListener('group_call_update', onGroupCallUpdate);
+    backend.events.removeEventListener(BACKEND_EVENTS.CALL_UPDATE, onCallUpdate);
+    backend.events.removeEventListener(BACKEND_EVENTS.GROUP_CALL_UPDATE, onGroupCallUpdate);
   }
 
   async function waitUntilReady(version) {

@@ -1,4 +1,3 @@
-import { REPLIES_HIDDEN_CHANNEL_ID } from '@appManagers/constants';
 import { makeMediaSize } from '@helpers/mediaSize';
 import {getCurrentMessageTargets} from '@helpers/mediaSizes';
 import {getMessageTargets} from '@/ugram/ux/messageGeometry';
@@ -66,7 +65,7 @@ export default function setAttachmentSize({ photo, element, boxWidth, boxHeight,
                 message.factcheck ||
                 message.reply_to_mid ||
                 message.media.webpage ||
-                (backend.model.message.hasComments(message) && message.replies.channel_id.toChatId() !== REPLIES_HIDDEN_CHANNEL_ID))) { // make sure that bubble block is human-readable
+                (backend.model.message.hasComments(message) && message.replies.channel_id.toChatId() !== backend.constants.repliesHiddenChannelId))) { // make sure that bubble block is human-readable
             const captionMin = Math.min(targets.captionMin, boxWidth);
             if (boxSize.width < captionMin) {
                 boxSize = makeMediaSize(captionMin, boxSize.height);

@@ -1,10 +1,10 @@
 import Icon from '@components/icon';
 import Currencies from '@config/currencies';
 import I18n from '@lib/langPack';
-import {STARS_CURRENCY, TON_CURRENCY} from '@appManagers/constants';
 import {numberThousandSplitterForStars} from '@helpers/number/numberThousandSplitter';
 import {formatNanoton, nanotonToJsNumber, parseNanotonFromDecimal} from '@helpers/number/nanoton';
 import {MOUNT_CLASS_TO} from '@config/debug';
+import backend from '@backend';
 
 export {formatNanoton, nanotonToJsNumber, parseNanotonFromDecimal};
 // https://stackoverflow.com/a/34141813
@@ -34,7 +34,7 @@ export function formatCurrencyPlain(amount, currency, {skipSymbol = false, useNa
     return paymentsWrapCurrencyAmount(amount, currency, skipSymbol, useNative, true);
 }
 export default function paymentsWrapCurrencyAmount(amount, currency, skipSymbol, useNative, plain) {
-    if (currency === TON_CURRENCY) {
+    if (currency === backend.constants.cryptoCurrency) {
         const str = formatNanoton(amount);
         if (plain)
             return `${str} ${GRAM_CURRENCY_SYMBOL}`;
@@ -44,7 +44,7 @@ export default function paymentsWrapCurrencyAmount(amount, currency, skipSymbol,
         return out;
     }
     amount = +amount;
-    if (currency === STARS_CURRENCY) {
+    if (currency === backend.constants.virtualCurrency) {
         if (plain) {
             return I18n.format('StarsCount', true, [amount]);
         }

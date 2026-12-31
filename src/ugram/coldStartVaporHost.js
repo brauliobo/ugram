@@ -1,16 +1,15 @@
 import {reactive} from 'vue';
 import {mountVueRegion, VueRegionMode} from '@/vue';
-import {FOLDER_ID_ALL} from '@appManagers/constants';
 import {dialogsStore, getFolderDialogs} from '@stores/dialogs';
 import {getPeer, peersSource} from '@stores/peers';
 import {getCurrentAccount} from '@lib/accounts/getCurrentAccount';
-import rootScope from '@lib/rootScope';
 import {
   readColdStartSnapshot,
   setColdStartDismissHook
 } from '@/ugram/coldStartSnapshot';
 import ColdChatlistVapor from '@/ugram/ColdChatlistVapor.vue';
 import backend from '@backend';
+import {FOLDER_ID_ALL} from '@backend/constants';
 
 const MAX_VAPOR_COLD_ROWS = 20;
 
@@ -72,7 +71,7 @@ function rowsEqual(a, b) {
  */
 export function reconcileColdVaporRows(currentRows, liveDialogs, {
   resolvePeer = getPeer,
-  myPeerId = rootScope.myId,
+  myPeerId = backend.session.peekMyId(),
   maxRows = MAX_VAPOR_COLD_ROWS
 } = {}) {
   if(!Array.isArray(liveDialogs) || !liveDialogs.length) {

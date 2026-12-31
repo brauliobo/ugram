@@ -55,13 +55,13 @@
  * (viewport too narrow to fit left + chat + right + paddings side-by-side).
  */
 import mediaSizes from '@helpers/mediaSizes';
-import rootScope from '@lib/rootScope';
 import throttle from '@helpers/schedulers/throttle';
 import { getAppWindow } from '@helpers/appWindow';
 import userPreferences from '@lib/userPreferences';
 import {SHELL_GEOMETRY, clampShellListWidth, getShellScreen} from '@/ugram/ux/shellGeometry';
 import {calculateMessageGeometry, getMessageGeometryCssVariables} from '@/ugram/ux/messageGeometry';
 import {INTERFACE_SCALE_CHANGE_EVENT} from '@helpers/interfaceAppearance';
+import uiEvents, {UI_EVENTS} from '@/ui/uiEvents';
 // Default and resize range for the left & right columns.
 export const DEFAULT_COLUMN_WIDTH = SHELL_GEOMETRY.listDefaultWidth;
 export const MIN_SIDEBAR_WIDTH = SHELL_GEOMETRY.listMinWidth;
@@ -453,8 +453,8 @@ export function installColumnWidthsUpdater() {
         return;
     installed = true;
     mediaSizes.addEventListener('resize', updateColumnWidths);
-    rootScope.addEventListener('resizing_left_sidebar', updateColumnWidths);
-    rootScope.addEventListener('right_sidebar_toggle', updateColumnWidths);
+    uiEvents.addEventListener(UI_EVENTS.RESIZING_LEFT_SIDEBAR, updateColumnWidths);
+    uiEvents.addEventListener(UI_EVENTS.RIGHT_SIDEBAR_TOGGLE, updateColumnWidths);
     if(typeof window !== 'undefined') {
         window.addEventListener(INTERFACE_SCALE_CHANGE_EVENT, updateColumnWidths);
     }

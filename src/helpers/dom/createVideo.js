@@ -1,11 +1,11 @@
 import { getHeavyAnimationPromise } from '@hooks/useHeavyAnimationCheck';
 import { getCurrentAccount } from '@lib/accounts/getCurrentAccount';
 import { initVideoHls } from '@lib/hls/initVideoHls';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import clearMediaElementSource from '@helpers/dom/clearMediaElementSource';
+import backend from '@backend';
 function updateStreamInUse(url, inUse) {
     if (url.includes('stream/')) {
-        apiManagerProxy.serviceMessagePort.invokeVoid('toggleStreamInUse', { url, inUse, accountNumber: getCurrentAccount() });
+        backend.files.toggleStreamInUse({ url, inUse, accountNumber: getCurrentAccount() });
     }
 }
 // const createdVideos: Set<HTMLVideoElement> = new Set();

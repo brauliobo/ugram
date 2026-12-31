@@ -1,8 +1,8 @@
-import {FOLDER_ID_ALL, REAL_FOLDERS} from '@appManagers/constants';
 import createContextMenu from '@helpers/dom/createContextMenu';
 import findUpClassName from '@helpers/dom/findUpClassName';
 import useChatListUnreadOnly from '@stores/chatListUnreadOnly';
 import backend from '@backend';
+import {FOLDER_ID_ALL, REAL_FOLDERS} from '@backend/constants';
 export default function createFolderContextMenu({appSidebarLeft, appDialogsManager, AppChatFoldersTab: _AppChatFoldersTab, AppEditFolderTab: _AppEditFolderTab, className, listenTo}) {
     async function openSettingsForFilter(filterId) {
         if (REAL_FOLDERS.has(filterId))

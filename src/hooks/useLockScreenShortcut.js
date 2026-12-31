@@ -3,10 +3,8 @@ import ListenerSetter from '@helpers/listenerSetter';
 import {joinDeepPath} from '@helpers/object/setDeepProperty';
 import {addShortcutListener} from '@helpers/shortcutListener';
 import {getAppWindow} from '@helpers/appWindow';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import appImManager from '@lib/appImManager';
-import rootScope from '@lib/rootScope';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 
 export default function useLockScreenShortcut() {
   const listenerSetter = new ListenerSetter();
@@ -39,7 +37,7 @@ export default function useLockScreenShortcut() {
 
       event.preventDefault();
       PasscodeLockScreenController.lock(true, () => {
-        apiManagerProxy.lock();
+        backend.security.lock();
       });
     }, false);
   };
@@ -61,7 +59,7 @@ export default function useLockScreenShortcut() {
     updateShortcut();
   };
 
-  listenerSetter.add(rootScope)('settings_updated', applySettingsUpdate);
+  listenerSetter.own(backend.events.on(BACKEND_EVENTS.SETTINGS_UPDATED, applySettingsUpdate));
   void backend.settings.getState().then((state) => {
     if(disposed) {
       return;

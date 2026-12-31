@@ -1,7 +1,6 @@
 import { MAX_EDITABLE_VIDEO_SIZE } from '@components/mediaEditor/support';
 import getFileMimeType from '@helpers/files/getFileMimeType';
-import apiManagerProxy from '@lib/apiManagerProxy';
-import rootScope from '@lib/rootScope';
+import backend from '@backend';
 // remuxing is I/O-bound, so even a huge H.264 file converts in moments — the
 // cap is the user's upload limit (2GB, 4GB with premium), not the conversion.
 // An actual transcode (non-H.264 source) runs at roughly realtime though, so
@@ -12,10 +11,10 @@ const UPLOAD_PART_SIZE = 512 * 1024;
 const FALLBACK_MAX_FILEPARTS = 4000;
 function getMaxUploadSize() {
     var _a;
-    const appConfig = apiManagerProxy.getAppConfig();
+    const appConfig = backend.session.peekAppConfig();
     const parts = appConfig instanceof Promise ?
         FALLBACK_MAX_FILEPARTS :
-        (_a = (rootScope.premium ? appConfig.upload_max_fileparts_premium : appConfig.upload_max_fileparts_default)) !== null && _a !== void 0 ? _a : FALLBACK_MAX_FILEPARTS;
+        (_a = (backend.session.peekPremium() ? appConfig.upload_max_fileparts_premium : appConfig.upload_max_fileparts_default)) !== null && _a !== void 0 ? _a : FALLBACK_MAX_FILEPARTS;
     return parts * UPLOAD_PART_SIZE;
 }
 // 'in-memory' fastStart holds the media twice at finalization (the muxer's

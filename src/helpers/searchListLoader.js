@@ -1,9 +1,7 @@
-import apiManagerProxy from '@lib/apiManagerProxy';
-import rootScope from '@lib/rootScope';
 import forEachReverse from '@helpers/array/forEachReverse';
 import filterChatPhotosMessages from '@helpers/filterChatPhotosMessages';
 import ListLoader from '@helpers/listLoader';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 import {SearchFilterKind} from '@backend/model';
 
 // * the filters whose every result the media viewer shows: a document search also has files it skips
@@ -34,7 +32,7 @@ export default class SearchListLoader extends ListLoader {
           backLimit
         }).then((value) => {
           if(!value.messages) {
-            value.messages = value.history.map((mid) => apiManagerProxy.getMessageByPeer(peerId, mid));
+            value.messages = value.history.map((mid) => backend.messages.peekMessageByPeer(peerId, mid));
           }
 
           if(this.searchContext.peerId) {
@@ -137,9 +135,9 @@ export default class SearchListLoader extends ListLoader {
       this.onHistoryMultiappend(message);
     };
 
-    rootScope.addEventListener('history_delete', this.onHistoryDelete);
-    rootScope.addEventListener('history_multiappend', this.onHistoryMultiappend);
-    rootScope.addEventListener('message_sent', this.onMessageSent);
+    backend.events.addEventListener(BACKEND_EVENTS.HISTORY_DELETE, this.onHistoryDelete);
+    backend.events.addEventListener(BACKEND_EVENTS.HISTORY_MULTIAPPEND, this.onHistoryMultiappend);
+    backend.events.addEventListener(BACKEND_EVENTS.MESSAGE_SENT, this.onMessageSent);
 
     if(!options.isInner) {
       this.otherSideLoader = new SearchListLoader({...options, isInner: true});
@@ -394,9 +392,9 @@ export default class SearchListLoader extends ListLoader {
 
   cleanup() {
     this.reset();
-    rootScope.removeEventListener('history_delete', this.onHistoryDelete);
-    rootScope.removeEventListener('history_multiappend', this.onHistoryMultiappend);
-    rootScope.removeEventListener('message_sent', this.onMessageSent);
+    backend.events.removeEventListener(BACKEND_EVENTS.HISTORY_DELETE, this.onHistoryDelete);
+    backend.events.removeEventListener(BACKEND_EVENTS.HISTORY_MULTIAPPEND, this.onHistoryMultiappend);
+    backend.events.removeEventListener(BACKEND_EVENTS.MESSAGE_SENT, this.onMessageSent);
     this.onEmptied = undefined;
     if(this.otherSideLoader) {
       this.otherSideLoader.cleanup();

@@ -16,7 +16,7 @@ import { getTransition } from '@config/transitions';
 import { dispatchHeavyAnimationEvent } from '@hooks/useHeavyAnimationCheck';
 import { saveThemeHint } from '@helpers/themeHint';
 import noop from '@helpers/noop';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 import {BaseThemeKind} from '@backend/model';
 // Hard cap for the theme-switch view transition: how long heavy rendering (videos/stickers/
 // lottie) stays paused, and the deadline after which a stalled transition is force-finished so
@@ -189,7 +189,7 @@ export class ThemeController {
         // to the legacy night/day pair. Stored in `settings.lastThemeNames` for persistence; updated
         // here whenever `settings.theme` changes (radio in General Settings, switchTheme calls).
         const themeKey = joinDeepPath('settings', 'theme');
-        rootScope.addEventListener('settings_updated', ({ key, value }) => {
+        backend.events.addEventListener(BACKEND_EVENTS.SETTINGS_UPDATED, ({ key, value }) => {
             if (key !== themeKey)
                 return;
             const [, setAppSettings] = useAppSettings();
@@ -230,7 +230,7 @@ export class ThemeController {
                 // const theme = this.getTheme();
                 this.systemTheme = darkModeMediaQuery.matches ? 'night' : 'day';
                 // const newTheme = this.getTheme();
-                if (rootScope.myId) {
+                if (backend.session.peekMyId()) {
                     rootScope.dispatchEvent('theme_change');
                 }
                 else {

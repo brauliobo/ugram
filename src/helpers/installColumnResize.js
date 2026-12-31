@@ -1,9 +1,9 @@
 import SwipeHandler, { getEvent } from '@components/swipeHandler';
 import { toastNew } from '@components/toast';
 import { getOverlayRoot } from '@helpers/appWindow';
-import rootScope from '@lib/rootScope';
 import { appSettings, setAppSettings } from '@stores/appSettings';
 import { MIN_SIDEBAR_WIDTH, SIDEBAR_COLLAPSE_FACTOR, setUserPreferredLeft, setUserPreferredRight } from '@helpers/updateColumnWidths';
+import uiEvents, {UI_EVENTS} from '@/ui/uiEvents';
 /**
  * Attach a `.sidebar-resize-handle` to a column. The handle drives
  * `setUserPreferredLeft` or `setUserPreferredRight` (which own the CSS vars
@@ -54,7 +54,7 @@ export default function installColumnResize(opts) {
                 if (isShift)
                     setUserPreferredLeft(rawWidth);
             }
-            rootScope.dispatchEvent('resizing_left_sidebar');
+            uiEvents.emit(UI_EVENTS.RESIZING_LEFT_SIDEBAR);
             onSwipeTick === null || onSwipeTick === void 0 ? void 0 : onSwipeTick();
         },
         onReset: () => {

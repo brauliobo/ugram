@@ -1,6 +1,5 @@
 import createContextMenu from '@helpers/dom/createContextMenu';
 import findUpClassName from '@helpers/dom/findUpClassName';
-import rootScope from '@lib/rootScope';
 import appImManager from '@lib/appImManager';
 import { openUserPermissionsTab } from '@components/solidJsTabs/tabs';
 import { handleMissingInvitees } from '@components/addChatUsers';
@@ -49,7 +48,7 @@ export default function createParticipantContextMenu(options) {
                 onClick: () => openPermissions(true),
                 verify: () => !bannedParticipantAdapter &&
                     backend.model.participant.isAdmin(participant) &&
-                    backend.model.participant.canEditAdmin(chat, participant, rootScope.myId)
+                    backend.model.participant.canEditAdmin(chat, participant, backend.session.peekMyId())
             }, {
                 icon: 'restrict',
                 text: 'KickFromSupergroup',
@@ -74,7 +73,7 @@ export default function createParticipantContextMenu(options) {
                     }
                 },
                 verify: () => {
-                    if (!isBanned || !canChangePermissions || participantPeerId === rootScope.myId) {
+                    if (!isBanned || !canChangePermissions || participantPeerId === backend.session.peekMyId()) {
                         return false;
                     }
                     return true;
@@ -87,9 +86,9 @@ export default function createParticipantContextMenu(options) {
                 },
                 verify: () => !bannedParticipantAdapter &&
                     canChangePermissions &&
-                    participantPeerId !== rootScope.myId &&
+                    participantPeerId !== backend.session.peekMyId() &&
                     !backend.model.participant.isCreator(participant) &&
-                    (!backend.model.participant.isAdmin(participant) || backend.model.participant.canEditAdmin(chat, participant, rootScope.myId)) &&
+                    (!backend.model.participant.isAdmin(participant) || backend.model.participant.canEditAdmin(chat, participant, backend.session.peekMyId())) &&
                     (backend.model.participant.role(participant) === ParticipantRole.MEMBER || !isBanned)
             }];
     }

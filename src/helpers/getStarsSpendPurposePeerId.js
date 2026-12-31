@@ -1,4 +1,3 @@
-import apiManagerProxy from '@lib/apiManagerProxy';
 import backend from '@backend';
 /**
  * Peer the stars are about to be spent on, to be passed as `spend_purpose_peer` of `inputStorePaymentStarsTopup`.
@@ -8,7 +7,7 @@ export default function getStarsSpendPurposePeerId(peerId) {
     if (!peerId) {
         return;
     }
-    const peer = apiManagerProxy.getPeer(peerId);
+    const peer = backend.peers.peekPeer(peerId);
     if (!peer) {
         return;
     }

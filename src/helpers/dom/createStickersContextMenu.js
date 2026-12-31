@@ -1,5 +1,4 @@
 import showStickersPopup from '@components/popups/stickers';
-import rootScope from '@lib/rootScope';
 import createContextMenu from '@helpers/dom/createContextMenu';
 import findUpClassName from '@helpers/dom/findUpClassName';
 import PopupElement from '@components/popups';
@@ -60,7 +59,7 @@ export default function createStickersContextMenu({ listenTo, chatInput, isPack,
                     documentId: doc.id
                 }));
             },
-            verify: () => !!(rootScope.premium && doc)
+            verify: () => !!(backend.session.peekPremium() && doc)
         }, {
             icon: 'delete',
             text: 'DeleteFromRecent',
@@ -106,7 +105,7 @@ export default function createStickersContextMenu({ listenTo, chatInput, isPack,
                     target
                 });
             },
-            verify: () => !!(chatInput && chatInput.chat.peerId && chatInput.chat.peerId !== rootScope.myId)
+            verify: () => !!(chatInput && chatInput.chat.peerId && chatInput.chat.peerId !== backend.session.peekMyId())
         }, {
             icon: 'schedule',
             text: 'Chat.Send.ScheduledMessage',

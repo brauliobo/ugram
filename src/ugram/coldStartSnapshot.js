@@ -1,4 +1,3 @@
-import rootScope from '@lib/rootScope';
 import {appSettingsSource} from '@stores/appSettings';
 import {getCurrentAccount} from '@lib/accounts/getCurrentAccount';
 import {patchThemeHint} from '@helpers/themeHint';
@@ -9,6 +8,7 @@ import {
   readResolvedColdTheme
 } from '@/ugram/coldStartStyles';
 import {getSortedVisibleChatlistRows} from '@lib/appDialogsManager/shared';
+import backend, {BACKEND_EVENTS} from '@backend';
 
 export const COLD_SNAPSHOT_STORAGE_PREFIX = 'ugram_cold_snapshot_v3_acc';
 export const COLD_SNAPSHOT_STORAGE_KEY = `${COLD_SNAPSHOT_STORAGE_PREFIX}1`;
@@ -785,13 +785,13 @@ export function installColdStartSnapshotPersistence() {
       saveNow();
     }
   });
-  rootScope.addEventListener('logging_out', () => {
+  backend.events.addEventListener(BACKEND_EVENTS.LOGGING_OUT, () => {
     clearColdStartSnapshot();
   });
-  rootScope.addEventListener('state_cleared', () => {
+  backend.events.addEventListener(BACKEND_EVENTS.STATE_CLEARED, () => {
     clearColdStartSnapshot();
   });
-  rootScope.addEventListener('toggle_using_passcode', (enabled) => {
+  backend.events.addEventListener(BACKEND_EVENTS.TOGGLE_USING_PASSCODE, (enabled) => {
     syncPasscodeThemeHint(enabled);
   });
   appSettingsSource.subscribe(({settings}) => {

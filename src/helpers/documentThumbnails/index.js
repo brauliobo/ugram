@@ -1,4 +1,3 @@
-import apiManagerProxy from '@lib/apiManagerProxy';
 import {
   canGenerateDocumentThumbnail,
   classifyDocumentThumbnailKind,
@@ -81,7 +80,7 @@ async function readBlobBytes(blob) {
 }
 
 async function fetchDocumentBlob({doc, kind, queueId, autoDownload, getCacheContextImpl}) {
-  const getCacheContext = getCacheContextImpl || ((d) => apiManagerProxy?.getCacheContext?.(d));
+  const getCacheContext = getCacheContextImpl || ((d) => backend.files.peekCacheContext(d));
   const cacheContext = getCacheContext(doc);
 
   if(cacheContext?.url) {

@@ -1,7 +1,7 @@
-import { T_ME_PREFIXES } from '@appManagers/constants';
 import wrapUrl from '@lib/richTextProcessor/wrapUrl';
 import cancelEvent from '@helpers/dom/cancelEvent';
 import parseUriParams from '@helpers/string/parseUriParams';
+import backend from '@backend';
 export const UNSAFE_ANCHOR_LINK_TYPES = new Set([
     'showMaskedAlert',
     'execBotCommand'
@@ -17,7 +17,7 @@ export default function addAnchorListener(options) {
         let uriParams;
         const u = new URL(href);
         const match = u.host.match(/(.+?)\.t(?:elegram)?\.me/);
-        if (match && !T_ME_PREFIXES.has(match[1])) {
+        if (match && !backend.constants.webLinkPrefixes.has(match[1])) {
             u.pathname = match[1] + (u.pathname === '/' ? '' : u.pathname);
             href = u.toString();
         }
