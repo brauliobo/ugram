@@ -4,6 +4,8 @@ import {existsSync, readFileSync, writeFileSync} from 'node:fs';
 import {join, resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {listProductionFiles, loadParser, relativePosix, ROOT} from './api-registry/extractor.mjs';
+import {loadBackendSchema} from './backend-boundary/contract.mjs';
+import {analyzeBackendMembersInAst, scanVueTemplateBackendMembers} from './backend-boundary/memberChecker.mjs';
 
 export const BASELINE_PATH = join(ROOT, 'scripts', 'backend-boundary-baseline.json');
 export const COMPOSITION_ROOT = 'src/backend/composition.js';
@@ -37,8 +39,12 @@ export const RULE_GUIDANCE = Object.freeze({
   ui_tl_constructor_literal: 'Do not branch on or construct raw TL `_` constructor literals in UI code. Extend the neutral @backend domain model instead.',
   ui_tl_field_access: 'Do not read raw TL fields (.pFlags, .access_hash, .file_reference) in UI code. Extend the neutral @backend domain model instead.',
   backend_imports_ui: 'Backend code under src/backend/, src/backends/, and backend modules in src/lib/ must never import UI modules (components, vue, pages, stores, hooks). Invert the dependency via callbacks or events.',
-  backend_contract_imports_provider: `Only the single composition root (${COMPOSITION_ROOT}) may import from src/backends/*. Keep src/backend/ provider-agnostic.`
+  backend_contract_imports_provider: `Only the single composition root (${COMPOSITION_ROOT}) may import from src/backends/*. Keep src/backend/ provider-agnostic.`,
+  backend_unknown_member: 'Every backend.<domain>.<member>, backend.model.<domain>.<fn>, backend.events.*, backend.constants.*, and backend.capabilities.* access must exist in the contract, be statically checkable (no computed access), and methods must be called or passed as functions.',
+  ui_backend_domain_alias: 'Do not store a whole backend domain in a variable or object. Call backend.<domain>.<method>() directly.'
 });
+
+export const ZERO_BASELINE_RULES = new Set(['backend_unknown_member']);
 
 export const RULES = Object.freeze(Object.keys(RULE_GUIDANCE));
 
@@ -273,23 +279,19 @@ function getObjectPropKeyName(prop) {
   return null;
 }
 
-export function analyzeSource(source, file, parser = loadParser(ROOT)) {
+export function analyzeSource(source, file, parser = loadParser(ROOT), schema = loadBackendSchema(ROOT, parser)) {
   const findings = [];
   const isUi = isUiBoundaryPath(file);
   const isBackendContract = file.startsWith('src/backend/');
   const isBackendProvider = file.startsWith('src/backends/');
   const isBackendLib = isBackendLibPath(file);
+  const checkBackendMembers = !isBackendContract && !isBackendProvider;
 
-  if(!isUi && !isBackendContract && !isBackendProvider && !isBackendLib) {
+  if(!isUi && !isBackendContract && !isBackendProvider && !isBackendLib && !checkBackendMembers) {
     return findings;
   }
 
-  if(isUi && file.endsWith('.vue')) {
-    for(const template of extractTemplateBlocks(source, file)) {
-      scanVueTemplate(template, file, findings);
-    }
-  }
-
+  const topLevelBackendBindings = new Map();
   const scriptBlocks = extractScriptBlocks(source, file);
   for(const {code, lineOffset} of scriptBlocks) {
     let ast;
@@ -299,6 +301,17 @@ export function analyzeSource(source, file, parser = loadParser(ROOT)) {
       throw new Error(`Failed to parse ${file}: ${err.message}`);
     }
     if(!ast) continue;
+
+    if(checkBackendMembers) {
+      const bindings = analyzeBackendMembersInAst(ast, {file, lineOffset, isUi, schema, findings});
+      for(const [name, ref] of bindings.entries()) {
+        topLevelBackendBindings.set(name, ref);
+      }
+    }
+
+    if(!isUi && !isBackendContract && !isBackendProvider && !isBackendLib) {
+      continue;
+    }
 
     const push = (rule, node, detail) => {
       const line = (node?.loc?.start?.line || 1) + lineOffset;
@@ -434,11 +447,28 @@ export function analyzeSource(source, file, parser = loadParser(ROOT)) {
     });
   }
 
+  if(file.endsWith('.vue')) {
+    for(const template of extractTemplateBlocks(source, file)) {
+      if(isUi) {
+        scanVueTemplate(template, file, findings);
+      }
+      if(checkBackendMembers) {
+        scanVueTemplateBackendMembers(template, {
+          file,
+          schema,
+          findings,
+          topLevelBindings: topLevelBackendBindings
+        });
+      }
+    }
+  }
+
   return findings;
 }
 
 export function scanRepository(root = ROOT) {
   const parser = loadParser(root);
+  const schema = loadBackendSchema(root, parser);
   const files = listProductionFiles(join(root, 'src'));
   const findings = [];
   const counts = Object.fromEntries(RULES.map((rule) => [rule, 0]));
@@ -446,7 +476,7 @@ export function scanRepository(root = ROOT) {
   for(const abs of files) {
     const rel = relativePosix(root, abs);
     const source = readFileSync(abs, 'utf8');
-    const fileFindings = analyzeSource(source, rel, parser);
+    const fileFindings = analyzeSource(source, rel, parser, schema);
     for(const finding of fileFindings) {
       findings.push(finding);
       counts[finding.rule] = (counts[finding.rule] || 0) + 1;
@@ -462,7 +492,7 @@ export function evaluateBaseline(counts, baseline) {
 
   for(const rule of RULES) {
     const current = counts[rule] ?? 0;
-    const expected = baseline?.[rule] ?? 0;
+    const expected = ZERO_BASELINE_RULES.has(rule) ? 0 : (baseline?.[rule] ?? 0);
     if(current > expected) {
       regressions.push({
         rule,
@@ -494,8 +524,13 @@ export function run(argv = process.argv.slice(2)) {
   const {counts, findings, scannedFiles} = scanRepository(ROOT);
 
   if(updateBaseline) {
-    writeFileSync(BASELINE_PATH, `${JSON.stringify(counts, null, 2)}\n`);
-    process.stdout.write(`Updated ${relativePosix(ROOT, BASELINE_PATH)}:\n${JSON.stringify(counts, null, 2)}\n`);
+    const nextBaseline = {};
+    for(const rule of RULES) {
+      if(ZERO_BASELINE_RULES.has(rule)) continue;
+      nextBaseline[rule] = counts[rule] ?? 0;
+    }
+    writeFileSync(BASELINE_PATH, `${JSON.stringify(nextBaseline, null, 2)}\n`);
+    process.stdout.write(`Updated ${relativePosix(ROOT, BASELINE_PATH)}:\n${JSON.stringify(nextBaseline, null, 2)}\n`);
     return 0;
   }
 

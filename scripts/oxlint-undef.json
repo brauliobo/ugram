@@ -1,0 +1,48 @@
+{
+  "$schema": "../node_modules/oxlint/configuration_schema.json",
+  "categories": {
+    "correctness": "off",
+    "suspicious": "off",
+    "pedantic": "off",
+    "perf": "off",
+    "style": "off",
+    "restriction": "off",
+    "nursery": "off"
+  },
+  "env": {
+    "browser": true,
+    "worker": true,
+    "serviceworker": true,
+    "es2024": true,
+    "node": false
+  },
+  "globals": {
+    "defineProps": "readonly",
+    "defineEmits": "readonly",
+    "defineExpose": "readonly",
+    "defineModel": "readonly",
+    "defineSlots": "readonly",
+    "defineOptions": "readonly",
+    "withDefaults": "readonly",
+    "clients": "readonly",
+    "importScripts": "readonly",
+    "chrome": "readonly",
+    "DocumentTouch": "readonly",
+    "webkitAudioContext": "readonly",
+    "webkitOfflineAudioContext": "readonly",
+    "Buffer": "readonly"
+  },
+  "ignorePatterns": [
+    "**/vendor/**",
+    "**/solid/**",
+    "**/opus-recorder/**",
+    "**/tests/**",
+    "**/*.test.js",
+    "**/*.spec.js",
+    "**/src/scripts/**",
+    "**/public/**"
+  ],
+  "rules": {
+    "eslint/no-undef": "error"
+  }
+}

@@ -1,10 +1,13 @@
 import {describe, expect, it} from 'vitest';
+import backend from '@backend';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 import {
   analyzeSource,
   COMPOSITION_ROOT,
   evaluateBaseline,
   isUiBoundaryPath,
-  RULES
+  RULES,
+  ZERO_BASELINE_RULES
 } from '../../scripts/check-backend-boundary.mjs';
 
 describe('check-backend-boundary', () => {
@@ -98,8 +101,8 @@ describe('check-backend-boundary', () => {
     expect(analyzeSource(badContract, COMPOSITION_ROOT)).toEqual([]);
   });
 
-  it('fails when counts exceed baseline or when baseline is stale-high', () => {
-    const base = Object.fromEntries(RULES.map((r) => [r, 5]));
+  it('fails when counts exceed baseline or when baseline is stale-high, and enforces zero baseline for backend_unknown_member', () => {
+    const base = Object.fromEntries(RULES.map((r) => [r, ZERO_BASELINE_RULES.has(r) ? 0 : 5]));
     expect(evaluateBaseline({...base}, base).ok).toBe(true);
 
     const regressed = evaluateBaseline({...base, ui_manager_access: 6}, base);
@@ -110,5 +113,185 @@ describe('check-backend-boundary', () => {
     const stale = evaluateBaseline({...base, ui_manager_access: 4}, base);
     expect(stale.ok).toBe(false);
     expect(stale.staleHigh).toHaveLength(1);
+
+    const unknownMemberAttempt = evaluateBaseline(
+      {...base, backend_unknown_member: 1},
+      {...base, backend_unknown_member: 10}
+    );
+    expect(unknownMemberAttempt.ok).toBe(false);
+    expect(unknownMemberAttempt.regressions).toHaveLength(1);
+    expect(unknownMemberAttempt.regressions[0].rule).toBe('backend_unknown_member');
+    expect(unknownMemberAttempt.regressions[0].baseline).toBe(0);
+  });
+
+  it('detects backend_unknown_member across aliases, destructuring, objects, views, model, events, constants, computed access, and property reads', () => {
+    const badSample = `
+      import backend from '@backend';
+
+      // Real bug fixture: aliased domain calling nonexistent method
+      const passwordManager = backend.privacy;
+      passwordManager.getState();
+
+      // Destructuring unknown member
+      const {getState} = backend.privacy;
+      getState();
+
+      // Object whose values are domains
+      const services = {pm: backend.privacy};
+      services.pm.nonexistentMethod();
+
+      // Multi-account / acknowledged / all views
+      backend.forAccount(2).peers.nope();
+      backend.acknowledged.messages.notAMethod();
+      backend.all.session.bogus();
+
+      // Model, events, constants
+      backend.model.peer.notAHelper();
+      backend.model.noSuchDomain.isUser();
+      backend.events.notAnEventFn();
+      const c = backend.constants.notAConstant;
+
+      // Computed access cannot be checked
+      const key = 'getPeer';
+      backend.peers[key](123);
+
+      // Method read as property without being called or passed as a function
+      if(backend.peers.getPeer) {
+        console.log('exists');
+      }
+      if(typeof backend.history.getPeerHistoryStats === 'function') {
+        console.log('guard');
+      }
+      const uncalled = backend.peers.getPeer;
+      console.log(uncalled.id);
+    `;
+
+    const findings = analyzeSource(badSample, 'src/components/example.js');
+    const unknown = findings.filter((f) => f.rule === 'backend_unknown_member');
+    const details = unknown.map((f) => f.detail);
+
+    expect(details).toContain('unknown member "getState" on backend.privacy');
+    expect(details).toContain('unknown member "nonexistentMethod" on backend.privacy');
+    expect(details).toContain('unknown member "nope" on backend.peers');
+    expect(details).toContain('unknown member "notAMethod" on backend.messages');
+    expect(details).toContain('unknown member "bogus" on backend.session');
+    expect(details).toContain('unknown model function "notAHelper" on backend.model.peer');
+    expect(details).toContain('unknown model domain "noSuchDomain" on backend.model');
+    expect(details).toContain('unknown events method "notAnEventFn" on backend.events');
+    expect(details).toContain('unknown constant "notAConstant" on backend.constants');
+    expect(details.some((d) => d.includes('computed access backend.peers[...]'))).toBe(true);
+    expect(details.some((d) => d.includes('method "backend.peers.getPeer" read as a property'))).toBe(true);
+    expect(details.some((d) => d.includes('method "backend.history.getPeerHistoryStats" read as a property'))).toBe(true);
+    expect(details.some((d) => d.includes('bound to "uncalled" is never called'))).toBe(true);
+  });
+
+  it('allows valid contract methods, peeks, model functions, events, constants, views, and function passing', () => {
+    const goodSample = `
+      import backend from '@backend';
+
+      export async function run(accountNumber, peers) {
+        const accountBackend = backend.forAccount(accountNumber);
+        const peer = accountBackend.peers.peekPeer(123);
+        const isUser = backend.model.peer.isUser(peer);
+        const users = peers.filter(backend.model.peer.isUser);
+        const unsub = backend.events.on('peers:update', () => {});
+        const serviceId = backend.constants.servicePeerId;
+        const hasCalls = backend.capabilities.calls;
+        await backend.acknowledged.messages.getHistory({peerId: 123});
+        await backend.all.session.stopAll();
+        const bound = backend.peers.getPeer.bind(null);
+        return {isUser, users, unsub, serviceId, hasCalls, bound};
+      }
+    `;
+
+    const findings = analyzeSource(goodSample, 'src/components/goodExample.js');
+    expect(findings.filter((f) => f.rule === 'backend_unknown_member')).toEqual([]);
+    expect(findings.filter((f) => f.rule === 'ui_backend_domain_alias')).toEqual([]);
+  });
+
+  it('checks backend_unknown_member in Vue HTML and Pug templates including script-setup aliases', () => {
+    const vueHtml = `
+      <script setup>
+      import backend from '@backend';
+      const pm = backend.privacy;
+      </script>
+      <template>
+        <div v-if="backend.peers?.peerId === 1">{{ pm.getState() }} {{ backend.peers.getPeer }}</div>
+      </template>
+    `;
+    const htmlUnknown = analyzeSource(vueHtml, 'src/vue/call/GroupCallChat.vue')
+      .filter((f) => f.rule === 'backend_unknown_member')
+      .map((f) => f.detail);
+    expect(htmlUnknown).toContain('template:unknown member "peerId" on backend.peers');
+    expect(htmlUnknown).toContain('template:unknown member "getState" on backend.privacy');
+    expect(htmlUnknown.some((d) => d.includes('template:method "backend.peers.getPeer" read as a property'))).toBe(true);
+
+    const vuePug = `
+      <script setup>
+      import backend from '@backend';
+      </script>
+      <template lang="pug">
+      div(v-if="backend.model.peer.bogusPredicate(peer)")
+      </template>
+    `;
+    const pugUnknown = analyzeSource(vuePug, 'src/vue/call/PugCall.vue')
+      .filter((f) => f.rule === 'backend_unknown_member')
+      .map((f) => f.detail);
+    expect(pugUnknown).toContain('template:unknown model function "bogusPredicate" on backend.model.peer');
+  });
+
+  it('detects ui_backend_domain_alias for variables, destructuring, objects, and assignments, but allows views', () => {
+    const sample = `
+      import backend from '@backend';
+
+      const passwordManager = backend.privacy;
+      const {users} = backend;
+      const map = {history: backend.history};
+      let callsSvc;
+      callsSvc = backend.forAccount(2).calls;
+
+      const view = backend.forAccount(2);
+      view.peers.getPeer(1);
+      passwordManager.getPasswordState();
+      users.getUser(1);
+      map.history.clearLocalHistory();
+      callsSvc.fetchRtmpUrl();
+    `;
+    const aliasFindings = analyzeSource(sample, 'src/components/aliasExample.js')
+      .filter((f) => f.rule === 'ui_backend_domain_alias');
+    expect(aliasFindings).toHaveLength(4);
+    expect(aliasFindings.map((f) => f.detail)).toEqual([
+      'const passwordManager = backend.privacy',
+      'destructure backend.users',
+      'object property history: backend.history',
+      'assign backend.calls'
+    ]);
+  });
+});
+
+describe('mockBackend strictness', () => {
+  it('rejects domains and methods that are not in BACKEND_CONTRACT', () => {
+    expect(() => mockBackend({nonexistentDomain: {foo: () => {}}})).toThrow(/unknown backend domain "nonexistentDomain"/);
+    expect(() => mockBackend({privacy: {getState: () => {}}})).toThrow(/unknown method "privacy\.getState"/);
+  });
+
+  it('allows valid contract methods and fails on unmocked backend calls unless explicitly opted out', async() => {
+    const restore = mockBackend({
+      privacy: {
+        getPasswordState: async() => ({has_password: true})
+      }
+    });
+    await expect(backend.privacy.getPasswordState()).resolves.toEqual({has_password: true});
+    expect(() => backend.privacy.getGlobalPrivacySettings()).toThrow(/unmocked backend call "appPrivacyManager\.getGlobalPrivacySettings"/);
+    restore();
+
+    const optOutRestore = mockBackend({}, {allowUnmocked: ['getGlobalPrivacySettings']});
+    await expect(backend.privacy.getGlobalPrivacySettings()).resolves.toBeUndefined();
+    expect(() => backend.privacy.getPasswordState()).toThrow(/unmocked backend call "passwordManager\.getState"/);
+    optOutRestore();
+
+    const optOutAllRestore = mockBackend({}, {allowUnmocked: true});
+    await expect(backend.privacy.getPasswordState()).resolves.toBeUndefined();
+    optOutAllRestore();
   });
 });
