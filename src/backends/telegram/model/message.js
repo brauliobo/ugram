@@ -262,7 +262,7 @@ export default Object.freeze({
   isOutAlwaysRead: (peer, msg, myId) => !!(msg && isMessageOutAlwaysRead(peer, msg, myId)),
   isSensitive: (msg) => !!(msg && isMessageSensitive(msg)),
   isEmptySearchFilter: (filter) => !filter || filter._ === 'inputMessagesFilterEmpty',
-  canSaveMedia: (msg, noForwards) => !!canSaveMessageMedia(msg, noForwards),
+  canSaveMedia: (msg, noForwards) => !!canSaveMessageMedia(msg && !msg.pFlags ? {...msg, pFlags: {}} : msg, noForwards),
   senderPeerIdOrName: (msg) => (msg ? getMessageSenderPeerIdOrName(msg) : undefined),
   searchFilterKind: (filter) => (filter && REVERSE_FILTER_MAP[filter._]) || SearchFilterKind.EMPTY,
   isComposeToneCreator: (tone) => !!tone?.pFlags?.creator,
@@ -372,5 +372,14 @@ export default Object.freeze({
       sponsoredMessage: undefined,
       totalEntities: [urlEntity]
     });
-  }
+  },
+  createReplyMediaStub: (media) => ({
+    _: 'message',
+    pFlags: {},
+    id: 0,
+    date: 0,
+    message: '',
+    peer_id: undefined,
+    media
+  })
 });

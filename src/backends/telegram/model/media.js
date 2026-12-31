@@ -9,6 +9,8 @@ import {
   WebPageKind
 } from '@backend/model/kinds.js';
 import getAttachMenuBotIcon from '@appManagers/utils/attachMenuBots/getAttachMenuBotIcon';
+import getDocumentDownloadOptions from '@appManagers/utils/docs/getDocumentDownloadOptions';
+import getPhotoDownloadOptions from '@appManagers/utils/photos/getPhotoDownloadOptions';
 import {makeMessageMediaInputForSuggestedPost} from '@appManagers/utils/messages/makeMessageMediaInput';
 import getDocumentURL from '@appManagers/utils/docs/getDocumentURL';
 import getDownloadMediaDetails from '@appManagers/utils/download/getDownloadMediaDetails';
@@ -363,5 +365,11 @@ export default Object.freeze({
     file_reference: [],
     date: 0,
     dc_id: 0
-  })
+  }),
+  audioAttribute: (docOrMedia) => {
+    const doc = docOrMedia?._ === 'messageMediaDocument' ? docOrMedia.document : docOrMedia;
+    return findDocumentAttribute(doc, 'documentAttributeAudio');
+  },
+  photoDownloadOptions: (photo, size, queueId, onlyCache) => getPhotoDownloadOptions(photo, size, queueId, onlyCache),
+  documentDownloadOptions: (doc, thumb, queueId, onlyCache) => getDocumentDownloadOptions(doc, thumb, queueId, onlyCache)
 });

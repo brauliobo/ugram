@@ -2,7 +2,11 @@ import canOpenBotAdminEditor from '@appManagers/utils/bots/canOpenBotAdminEditor
 import getBotAdminRightsForChat from '@appManagers/utils/bots/getBotAdminRightsForChat';
 import getBotExistingAdminRights from '@appManagers/utils/bots/getBotExistingAdminRights';
 import hasBotAdminRights from '@appManagers/utils/bots/hasBotAdminRights';
+import limitBotAdminRightsUtil from '@appManagers/utils/bots/limitBotAdminRights';
 import mergeBotAdminRights from '@appManagers/utils/bots/mergeBotAdminRights';
+import combineParticipantBannedRights from '@appManagers/utils/chats/combineParticipantBannedRights';
+import {CHAT_LEGACY_ADMIN_RIGHTS} from '@appManagers/utils/chats/constants';
+import deepEqual from '@helpers/object/deepEqual';
 import {
   BusinessScheduleKind,
   EmojiGroupKind,
@@ -722,5 +726,33 @@ export default Object.freeze({
       default: return ProfileTabKind.UNKNOWN;
     }
   },
-  hasSettingFlag: (settings, key) => !!(settings?.pFlags && key && settings.pFlags[key])
+  hasSettingFlag: (settings, key) => !!(settings?.pFlags && key && settings.pFlags[key]),
+  hasRightsFlag: (rights, flag) => !!(rights?.pFlags && flag && rights.pFlags[flag]),
+  combineBannedRights: (chat, bannedRights) => combineParticipantBannedRights(chat, bannedRights),
+  limitBotAdminRights: (chat, rights) => limitBotAdminRightsUtil(chat, rights),
+  areParticipantsHidden: (chatFull) => !!chatFull?.pFlags?.participants_hidden,
+  buildAdminRights: ({chat, flags = [], visibleFlags, originalRights, preserveUnhandledRights = false} = {}) => {
+    let rights = {
+      _: 'chatAdminRights',
+      pFlags: preserveUnhandledRights && originalRights?.pFlags ? {...originalRights.pFlags} : {}
+    };
+    const visible = visibleFlags ? new Set(visibleFlags) : new Set();
+    for(const flag of visible) {
+      delete rights.pFlags[flag];
+    }
+    for(const flag of flags) {
+      rights.pFlags[flag] = true;
+    }
+    if(originalRights?.pFlags?.manage_linked_peers && !visible.has('manage_linked_peers')) {
+      rights.pFlags.manage_linked_peers = true;
+    }
+    if(chat?._ === 'chat' && deepEqual(rights, CHAT_LEGACY_ADMIN_RIGHTS)) {
+      rights = {
+        _: 'chatAdminRights',
+        pFlags: {...CHAT_LEGACY_ADMIN_RIGHTS.pFlags}
+      };
+    }
+    rights.pFlags.other = true;
+    return rights;
+  }
 });

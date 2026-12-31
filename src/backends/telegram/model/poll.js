@@ -1,3 +1,5 @@
+import {getPollVoteRestrictionPeerId} from '@appManagers/utils/polls/pollVoteRestriction';
+
 export default Object.freeze({
   isClosed: (poll) => !!poll?.pFlags?.closed,
   isPublicVoters: (poll) => !!poll?.pFlags?.public_voters,
@@ -10,5 +12,6 @@ export default Object.freeze({
   isHideResultsUntilClose: (poll) => !!poll?.pFlags?.hide_results_until_close,
   isSubscribersOnly: (poll) => !!poll?.pFlags?.subscribers_only,
   isPollAnswer: (entity) => entity?._ === 'pollAnswer',
-  canViewResultsStats: (results) => !!results?.pFlags?.can_view_stats
+  canViewResultsStats: (results) => !!results?.pFlags?.can_view_stats,
+  voteRestrictionPeerId: (msg) => (msg ? getPollVoteRestrictionPeerId(msg) : undefined)
 });

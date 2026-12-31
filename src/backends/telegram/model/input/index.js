@@ -4,8 +4,11 @@ import {globalPrivacySettings, privacyKey, privacyRule} from './privacy.js';
 import {media, replyTarget, todoItem} from './media.js';
 import {
   birthday,
+  businessBotRecipients,
+  chatAdminRights,
   chatBannedRights,
   collectible,
+  dialogFilter,
   dialogPlaceholder,
   document,
   draft,
@@ -71,5 +74,8 @@ export default Object.freeze({
   profileTab,
   searchCounter,
   dialogPlaceholder,
-  webPagePreview
+  webPagePreview,
+  chatAdminRights,
+  dialogFilter,
+  businessBotRecipients
 });

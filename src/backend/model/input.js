@@ -124,7 +124,8 @@ export const ParticipantsFilterKind = Object.freeze({
   KICKED: 'kicked',
   BANNED: 'banned',
   BOTS: 'bots',
-  MENTIONS: 'mentions'
+  MENTIONS: 'mentions',
+  CONTACTS: 'contacts'
 });
 
 export const INPUT_BUILDERS = Object.freeze([
@@ -166,5 +167,8 @@ export const INPUT_BUILDERS = Object.freeze([
   'profileTab',
   'searchCounter',
   'dialogPlaceholder',
-  'webPagePreview'
+  'webPagePreview',
+  'chatAdminRights',
+  'dialogFilter',
+  'businessBotRecipients'
 ]);

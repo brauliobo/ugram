@@ -45,5 +45,17 @@ export default Object.freeze({
   getIndexKey: getDialogIndexKey,
   isChatlistInviteAlready: (invite) => invite?._ === 'chatlists.chatlistInviteAlready',
   draftsAreEqual: (draft1, draft2) => !!draftsAreEqual(draft1, draft2),
-  isClosed: (dialog) => !!dialog?.pFlags?.closed
+  isClosed: (dialog) => !!dialog?.pFlags?.closed,
+  folderFlags: (filter) => {
+    const pFlags = filter?.pFlags;
+    return {
+      excludeRead: !!pFlags?.exclude_read,
+      excludeMuted: !!pFlags?.exclude_muted,
+      contacts: !!pFlags?.contacts,
+      bots: !!pFlags?.bots,
+      broadcasts: !!pFlags?.broadcasts,
+      groups: !!pFlags?.groups,
+      nonContacts: !!pFlags?.non_contacts
+    };
+  }
 });

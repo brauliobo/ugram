@@ -18,7 +18,8 @@ const PARTICIPANTS_FILTER_MAP = Object.freeze({
   [ParticipantsFilterKind.KICKED]: 'channelParticipantsKicked',
   [ParticipantsFilterKind.BANNED]: 'channelParticipantsBanned',
   [ParticipantsFilterKind.BOTS]: 'channelParticipantsBots',
-  [ParticipantsFilterKind.MENTIONS]: 'channelParticipantsMentions'
+  [ParticipantsFilterKind.MENTIONS]: 'channelParticipantsMentions',
+  [ParticipantsFilterKind.CONTACTS]: 'channelParticipantsContacts'
 });
 
 const NOTIFY_SCOPE_MAP = Object.freeze({
@@ -294,7 +295,10 @@ export function chatBannedRights({untilDate = 0, flags} = {}) {
   };
 }
 
-export function emojiStatus({documentId, until} = {}) {
+export function emojiStatus({documentId, until, empty} = {}) {
+  if(empty) {
+    return {_: 'emojiStatusEmpty'};
+  }
   const out = {
     _: 'emojiStatus',
     document_id: documentId
@@ -390,6 +394,13 @@ export function passkeyCredential(credential) {
   return getInputPasskeyCredential(credential);
 }
 
+export function chatAdminRights(flags) {
+  return {
+    _: 'chatAdminRights',
+    pFlags: flags ? {...flags} : {}
+  };
+}
+
 export function birthday({day, month, year} = {}) {
   return {
     _: 'birthday',
@@ -444,4 +455,34 @@ export function webPagePreview({url, displayUrl, description} = {}) {
     out.description = description;
   }
   return out;
+}
+
+export function dialogFilter({id} = {}) {
+  return {
+    _: 'dialogFilter',
+    id
+  };
+}
+
+export function businessBotRecipients({
+  existingChats,
+  newChats,
+  contacts,
+  nonContacts,
+  excludeSelected,
+  users,
+  excludeUsers
+} = {}) {
+  return {
+    _: 'businessBotRecipients',
+    pFlags: {
+      existing_chats: existingChats || undefined,
+      new_chats: newChats || undefined,
+      contacts: contacts || undefined,
+      non_contacts: nonContacts || undefined,
+      exclude_selected: excludeSelected || undefined
+    },
+    users: users?.length ? [...users] : undefined,
+    exclude_users: excludeUsers?.length ? excludeUsers : undefined
+  };
 }
