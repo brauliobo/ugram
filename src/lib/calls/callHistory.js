@@ -1,8 +1,11 @@
+import backend from '@backend';
+import {MessageActionKind, SearchFilterKind} from '@backend/model';
+
 export function createCallHistoryRequest(offsetId = 0, limit = 20) {
     return {
-        peer: { _: 'inputPeerEmpty' },
+        peer: backend.model.input.emptyPeer(),
         q: '',
-        filter: { _: 'inputMessagesFilterPhoneCalls', pFlags: {} },
+        filter: backend.model.input.searchFilter(SearchFilterKind.PHONE_CALLS),
         min_date: 0,
         max_date: 0,
         offset_id: offsetId,
@@ -15,7 +18,8 @@ export function createCallHistoryRequest(offsetId = 0, limit = 20) {
 }
 
 export function isCallHistoryMessage(message) {
-  return message?._ === 'messageService' && message.action?._ === 'messageActionPhoneCall';
+  return backend.model.message.isService(message) &&
+    backend.model.message.actionKind(message) === MessageActionKind.PHONE_CALL;
 }
 
 export function projectCallHistoryResult(result) {

@@ -33,6 +33,7 @@ import {useAppSettings} from '@stores/appSettings';
 import {canUploadAsWhenEditing} from '@components/chat/utils';
 import {isDataTransferFiles} from '@lib/appImManager/shared';
 import backend from '@backend';
+import {TypingActionKind} from '@backend/model';
 
 export function createConstructorHandlers(manager) {
   const onHashChange = (saveState) => {
@@ -419,12 +420,14 @@ export function createConstructorHandlers(manager) {
       });
       const {peerId, threadId} = manager.chat;
       const bubble = findUpClassName(container, 'bubble');
-      backend.messages.setTyping(peerId, {
-        _: 'sendMessageEmojiInteraction',
-        msg_id: backend.model.message.serverId(+bubble.dataset.mid),
-        emoticon: emoji,
-        interaction: backend.model.payment.createDataJson(JSON.stringify(data))
-      }, true, threadId);
+      backend.messages.setTyping(peerId, Object.assign(
+        backend.model.input.typingAction(TypingActionKind.EMOJI_INTERACTION),
+        {
+          msg_id: backend.model.message.serverId(+bubble.dataset.mid),
+          emoticon: emoji,
+          interaction: backend.model.payment.createDataJson(JSON.stringify(data))
+        }
+      ), true, threadId);
       data.a.length = 0;
     }, 1000, false));
     const o = {};

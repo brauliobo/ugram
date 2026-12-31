@@ -314,10 +314,10 @@ export class AppImManager extends EventListenerBase {
               simulateClickEvent(stickerWrapper);
             }, a.t * 1000);
           });
-          backend.messages.setTyping(peerId, {
-            _: 'sendMessageEmojiInteractionSeen',
-            emoticon: action.emoticon
-          });
+          backend.messages.setTyping(peerId, Object.assign(
+            backend.model.input.typingAction(TypingActionKind.EMOJI_INTERACTION_SEEN),
+            {emoticon: action.emoticon}
+          ));
         }
       }
     });
