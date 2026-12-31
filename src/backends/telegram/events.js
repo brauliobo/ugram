@@ -79,6 +79,7 @@ export const TELEGRAM_EVENT_MAP = Object.freeze({
   [BACKEND_EVENTS.LANGPACK_UPDATE_TOO_LONG]: 'langpack_update_too_long',
   [BACKEND_EVENTS.LOCAL_HISTORY_CLEARED]: 'ugram_history_cleared',
   [BACKEND_EVENTS.LOCAL_HISTORY_UPDATED]: 'ugram_history_updated',
+  [BACKEND_EVENTS.OUTBOX_UPDATED]: 'ugram_outbox_updated',
   [BACKEND_EVENTS.LOGGING_OUT]: 'logging_out',
   [BACKEND_EVENTS.MESSAGE_EDIT]: 'message_edit',
   [BACKEND_EVENTS.MESSAGE_ERROR]: 'message_error',

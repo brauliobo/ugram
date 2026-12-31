@@ -84,7 +84,7 @@ import {listenersAndDndMethods} from '@lib/appImManager/listenersAndDnd';
 import {openAndBackgroundMethods} from '@lib/appImManager/openAndBackground';
 import {chatSwitchingMethods} from '@lib/appImManager/chatSwitching';
 import {typingAndStatusMethods} from '@lib/appImManager/typingAndStatus';
-import uiEvents, {UI_EVENTS} from '@/ui/uiEvents';
+import {hostEvents, HOST_EVENTS} from '@/host';
 
 export {
   MAX_CACHED_CHATS,
@@ -184,7 +184,7 @@ export class AppImManager extends EventListenerBase {
     appNavigationController.onHashChange = this.onHashChange;
     this.setSettings();
     backend.events.addEventListener(BACKEND_EVENTS.SETTINGS_UPDATED, this.setSettings);
-    uiEvents.addEventListener(UI_EVENTS.JOIN_CONFERENCE, (input) => void this.joinConference(input).catch(noop));
+    hostEvents.on(HOST_EVENTS.JOIN_CONFERENCE, (input) => void this.joinConference(input).catch(noop));
     const onPremiumToggle = (isPremium) => {
       if(document.body.classList.contains('is-premium') === isPremium) {
         return;
@@ -277,7 +277,7 @@ export class AppImManager extends EventListenerBase {
         skipAnimation: true
       });
     });
-    uiEvents.addEventListener(UI_EVENTS.CHOOSING_STICKER, (choosing) => {
+    hostEvents.on(HOST_EVENTS.CHOOSING_STICKER, (choosing) => {
       this.setChoosingStickerTyping(!choosing);
     });
     backend.events.addEventListener(BACKEND_EVENTS.PEER_TITLE_EDIT, ({peerId, threadId}) => {

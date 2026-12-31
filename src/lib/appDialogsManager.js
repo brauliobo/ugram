@@ -60,7 +60,7 @@ import {consumePendingColdStartPeerId} from '@/ugram/coldStartSnapshot';
 import backend, {BACKEND_EVENTS} from '@backend';
 import {FolderKind} from '@backend/model';
 import {FOLDER_ID_ALL, FOLDER_ID_ARCHIVE, REAL_FOLDERS} from '@backend/constants';
-import uiEvents, {UI_EVENTS} from '@/ui/uiEvents';
+import {hostEvents, HOST_EVENTS} from '@/host';
 
 export {DIALOG_LIST_ELEMENT_TAG, MAX_CACHED_FOLDER_VIEWS, findDialogListElement, DialogElement};
 
@@ -166,7 +166,7 @@ export class AppDialogsManager {
       }
       return promise;
     };
-    uiEvents.addEventListener(UI_EVENTS.OPEN_COMMUNITY_FORUM, ({communityId, childPeerId}) => {
+    hostEvents.on(HOST_EVENTS.OPEN_COMMUNITY_FORUM, ({communityId, childPeerId}) => {
       if(childPeerId && this.forumTab?.peerId === childPeerId) {
         this.toggleForumTab();
         return;

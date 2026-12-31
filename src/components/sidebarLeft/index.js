@@ -68,7 +68,6 @@ import {
 import {setupHeaderWidgets} from '@components/sidebarLeft/parts/headerWidgets';
 import backend, {BACKEND_EVENTS} from '@backend';
 import {FOLDER_ID_ARCHIVE} from '@backend/constants';
-import uiEvents, {UI_EVENTS} from '@/ui/uiEvents';
 import {hostEvents, HOST_EVENTS} from '@/host';
 
 export const LEFT_COLUMN_ACTIVE_CLASSNAME = 'is-left-column-shown';
@@ -121,7 +120,7 @@ export class AppSidebarLeft extends SidebarSlider {
       appNavigationController.syncRoute?.(sidebarRoute || appNavigationController.getBaseChatRoute?.());
       if(!isCollapsed && !this.hasSomethingOpenInside()) {
         pause(300).then(() => {
-          uiEvents.emit(UI_EVENTS.RESIZING_LEFT_SIDEBAR);
+          hostEvents.emit(HOST_EVENTS.RESIZING_LEFT_SIDEBAR);
         });
         return;
       }

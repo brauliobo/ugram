@@ -5,20 +5,13 @@ import EventListenerBase from '@helpers/eventListenerBase';
  */
 export const UI_EVENTS = Object.freeze({
   BACKGROUND_CHANGE: 'ui:background_change',
-  CALL_INCOMPATIBLE: 'ui:call_incompatible',
   CHAT_BACKGROUND_SET: 'ui:chat_background_set',
-  CHOOSING_STICKER: 'ui:choosing_sticker',
-  JOIN_CONFERENCE: 'ui:join_conference',
   LANGUAGE_APPLY: 'ui:language_apply',
   LANGUAGE_CHANGE: 'ui:language_change',
-  MEDIA_PLAY: 'ui:media_play',
-  OPEN_COMMUNITY_FORUM: 'ui:open_community_forum',
-  RESIZING_LEFT_SIDEBAR: 'ui:resizing_left_sidebar',
   RIGHT_SIDEBAR_TOGGLE: 'ui:right_sidebar_toggle',
   THEME_CHANGE: 'ui:theme_change',
   THEME_CHANGED: 'ui:theme_changed',
-  UGRAM_DELETIONS_CLEARED: 'ui:ugram_deletions_cleared',
-  UGRAM_OUTBOX_UPDATED: 'ui:ugram_outbox_updated'
+  UGRAM_DELETIONS_CLEARED: 'ui:ugram_deletions_cleared'
 });
 
 export const UI_EVENT_NAMES = Object.freeze(Object.values(UI_EVENTS));

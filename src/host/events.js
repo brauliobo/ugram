@@ -1,17 +1,23 @@
 import EventListenerBase from '@helpers/eventListenerBase';
+import {getCurrentAccount} from '@lib/accounts/getCurrentAccount';
 
 /**
- * App-wide host events that reach every open tab (replacing cross-tab COMMON_EVENT_NAMES).
+ * Host events that reach every open tab; those in ACCOUNT_EVENT_SET only reach the tabs of the emitting account.
  * Single-tab UI-only events stay on src/ui/uiEvents.js.
  */
 export const HOST_EVENTS = Object.freeze({
   ACCOUNT_LOGGED_IN: 'host:account_logged_in',
   BACKGROUND_CHANGE: 'host:background_change',
+  CHOOSING_STICKER: 'host:choosing_sticker',
+  JOIN_CONFERENCE: 'host:join_conference',
   LANGUAGE_CHANGE: 'host:language_change',
   LOGGING_OUT: 'host:logging_out',
+  MEDIA_PLAY: 'host:media_play',
   NOTIFICATION_CANCEL: 'host:notification_cancel',
   NOTIFICATION_CANCEL_UP_TO: 'host:notification_cancel_up_to',
   NOTIFICATION_COUNT_UPDATE: 'host:notification_count_update',
+  OPEN_COMMUNITY_FORUM: 'host:open_community_forum',
+  RESIZING_LEFT_SIDEBAR: 'host:resizing_left_sidebar',
   SETTINGS_UPDATED: 'host:settings_updated',
   THEME_CHANGE: 'host:theme_change',
   THEME_CHANGED: 'host:theme_changed',
@@ -21,6 +27,13 @@ export const HOST_EVENTS = Object.freeze({
 export const HOST_EVENT_NAMES = Object.freeze(Object.values(HOST_EVENTS));
 
 const HOST_EVENT_SET = new Set(HOST_EVENT_NAMES);
+const ACCOUNT_EVENT_SET = new Set([
+  HOST_EVENTS.CHOOSING_STICKER,
+  HOST_EVENTS.JOIN_CONFERENCE,
+  HOST_EVENTS.MEDIA_PLAY,
+  HOST_EVENTS.OPEN_COMMUNITY_FORUM,
+  HOST_EVENTS.RESIZING_LEFT_SIDEBAR
+]);
 const DEFAULT_CHANNEL_NAME = 'ugram-host-events';
 
 function assertHostEvent(name) {
@@ -31,6 +44,7 @@ function assertHostEvent(name) {
 
 export function createHostEventsBus(options = {}) {
   const bus = new EventListenerBase();
+  const getAccountNumber = options.getAccountNumber || getCurrentAccount;
   const channelName = options.channelName || DEFAULT_CHANNEL_NAME;
   let channel = null;
 
@@ -47,6 +61,9 @@ export function createHostEventsBus(options = {}) {
   const onMessage = (event) => {
     const data = event?.data;
     if(!data || typeof data.name !== 'string' || !HOST_EVENT_SET.has(data.name)) {
+      return;
+    }
+    if(ACCOUNT_EVENT_SET.has(data.name) && data.accountNumber !== getAccountNumber()) {
       return;
     }
     const args = Array.isArray(data.args) ? data.args : [];
@@ -74,7 +91,7 @@ export function createHostEventsBus(options = {}) {
       assertHostEvent(name);
       bus.dispatchEvent(name, ...args);
       if(channel) {
-        channel.postMessage({name, args});
+        channel.postMessage({name, args, accountNumber: ACCOUNT_EVENT_SET.has(name) ? getAccountNumber() : undefined});
       }
     },
     emitLocal(name, ...args) {

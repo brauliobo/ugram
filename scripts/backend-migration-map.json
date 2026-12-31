@@ -368,8 +368,8 @@
       "kind": "peek"
     },
     "getPremium": {
-      "target": "backend.session.getPremium",
-      "kind": "method"
+      "target": "backend.session.peekPremium",
+      "kind": "peek"
     },
     "myId": {
       "target": "backend.session.peekMyId",
@@ -442,10 +442,10 @@
       "importFrom": "@backend"
     },
     "call_incompatible": {
-      "bus": "ui",
+      "bus": "backend",
       "eventKey": "CALL_INCOMPATIBLE",
-      "event": "ui:call_incompatible",
-      "importFrom": "@/ui/uiEvents"
+      "event": "calls:incompatible",
+      "importFrom": "@backend"
     },
     "call_signaling": {
       "bus": "backend",
@@ -502,10 +502,10 @@
       "importFrom": "@backend"
     },
     "choosing_sticker": {
-      "bus": "ui",
+      "bus": "host",
       "eventKey": "CHOOSING_STICKER",
-      "event": "ui:choosing_sticker",
-      "importFrom": "@/ui/uiEvents"
+      "event": "host:choosing_sticker",
+      "importFrom": "@/host"
     },
     "config": {
       "bus": "backend",
@@ -820,10 +820,10 @@
       "importFrom": "@backend"
     },
     "join_conference": {
-      "bus": "ui",
+      "bus": "host",
       "eventKey": "JOIN_CONFERENCE",
-      "event": "ui:join_conference",
-      "importFrom": "@/ui/uiEvents"
+      "event": "host:join_conference",
+      "importFrom": "@/host"
     },
     "langpack_update": {
       "bus": "backend",
@@ -856,10 +856,10 @@
       "importFrom": "@backend"
     },
     "media_play": {
-      "bus": "ui",
+      "bus": "host",
       "eventKey": "MEDIA_PLAY",
-      "event": "ui:media_play",
-      "importFrom": "@/ui/uiEvents"
+      "event": "host:media_play",
+      "importFrom": "@/host"
     },
     "message_edit": {
       "bus": "backend",
@@ -964,10 +964,10 @@
       "importFrom": "@backend"
     },
     "open_community_forum": {
-      "bus": "ui",
+      "bus": "host",
       "eventKey": "OPEN_COMMUNITY_FORUM",
-      "event": "ui:open_community_forum",
-      "importFrom": "@/ui/uiEvents"
+      "event": "host:open_community_forum",
+      "importFrom": "@/host"
     },
     "payment_sent": {
       "bus": "backend",
@@ -1096,10 +1096,10 @@
       "importFrom": "@backend"
     },
     "resizing_left_sidebar": {
-      "bus": "ui",
+      "bus": "host",
       "eventKey": "RESIZING_LEFT_SIDEBAR",
-      "event": "ui:resizing_left_sidebar",
-      "importFrom": "@/ui/uiEvents"
+      "event": "host:resizing_left_sidebar",
+      "importFrom": "@/host"
     },
     "right_sidebar_toggle": {
       "bus": "ui",
@@ -1294,10 +1294,10 @@
       "importFrom": "@backend"
     },
     "ugram_outbox_updated": {
-      "bus": "ui",
-      "eventKey": "UGRAM_OUTBOX_UPDATED",
-      "event": "ui:ugram_outbox_updated",
-      "importFrom": "@/ui/uiEvents"
+      "bus": "backend",
+      "eventKey": "OUTBOX_UPDATED",
+      "event": "messages:outbox_updated",
+      "importFrom": "@backend"
     },
     "unconfirmed_authorizations_update": {
       "bus": "backend",
