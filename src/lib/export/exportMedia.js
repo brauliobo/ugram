@@ -1,3 +1,5 @@
+import backend from '@backend';
+import {DocumentKind, MediaKind, PhotoSizeKind} from '@backend/model';
 import {MIME_TYPE_EXTENSION_MAP} from '@environment/mimeTypeMap';
 
 export const MB = 1024 * 1024;
@@ -51,14 +53,18 @@ export function clampMediaMaxSizeMb(value) {
 }
 
 export function classifyDocumentMediaType(document) {
-  const attributes = Array.isArray(document?.attributes) ? document.attributes : [];
   const mimeType = String(document?.mime_type || '');
-  for(const attr of attributes) {
-    if(attr?._ === 'documentAttributeSticker') return 'stickers';
-    if(attr?._ === 'documentAttributeAnimated') return 'gifs';
-    if(attr?._ === 'documentAttributeAudio' && attr.pFlags?.voice) return 'voiceMessages';
-    if(attr?._ === 'documentAttributeVideo' && attr.pFlags?.round_message) return 'videoMessages';
-    if(attr?._ === 'documentAttributeVideo') return 'videos';
+  switch(backend.model.media.documentKind(document)) {
+    case DocumentKind.STICKER:
+      return 'stickers';
+    case DocumentKind.ANIMATED:
+      return 'gifs';
+    case DocumentKind.VOICE:
+      return 'voiceMessages';
+    case DocumentKind.ROUND_VIDEO:
+      return 'videoMessages';
+    case DocumentKind.VIDEO:
+      return 'videos';
   }
   if(mimeType.startsWith('video/')) return 'videos';
   if(mimeType === 'image/gif') return 'gifs';
@@ -80,10 +86,16 @@ export function selectPhotoDownloadThumb(photo) {
   const sizes = Array.isArray(photo?.sizes) ? photo.sizes : [];
   if(!sizes.length) return undefined;
 
-  const downloadable = sizes.filter((s) => s && (s._ === 'photoSize' || s._ === 'photoSizeProgressive'));
+  const downloadable = sizes.filter((s) => {
+    const kind = backend.model.media.photoSizeKind(s);
+    return kind === PhotoSizeKind.SIZE || kind === PhotoSizeKind.PROGRESSIVE;
+  });
   const candidates = downloadable.length ?
     downloadable :
-    sizes.filter((s) => s && s._ !== 'photoSizeEmpty' && s._ !== 'photoStrippedSize');
+    sizes.filter((s) => {
+      const kind = backend.model.media.photoSizeKind(s);
+      return kind !== PhotoSizeKind.EMPTY && kind !== PhotoSizeKind.STRIPPED;
+    });
   const pool = candidates.length ? candidates : sizes;
 
   let best = pool[0];
@@ -101,9 +113,10 @@ export function selectPhotoDownloadThumb(photo) {
 
 export function extractMediaDescriptor(message, mediaOptions) {
   const media = message?.media;
-  if(!media || media._ === 'messageMediaEmpty') return undefined;
+  const mediaKind = backend.model.media.kind(media);
+  if(!media || mediaKind === MediaKind.EMPTY) return undefined;
 
-  if(media._ === 'messageMediaPhoto' && media.photo) {
+  if(mediaKind === MediaKind.PHOTO && media.photo) {
     if(!mediaOptions?.photos) return undefined;
     const thumb = selectPhotoDownloadThumb(media.photo);
     const size = getPhotoSizeBytes(thumb) || undefined;
@@ -121,14 +134,12 @@ export function extractMediaDescriptor(message, mediaOptions) {
     };
   }
 
-  if(media._ === 'messageMediaDocument' && media.document) {
+  if(mediaKind === MediaKind.DOCUMENT && media.document) {
     const doc = media.document;
     const category = classifyDocumentMediaType(doc);
     if(!mediaOptions?.[category]) return undefined;
-    const attributes = Array.isArray(doc.attributes) ? doc.attributes : [];
-    const fileNameAttr = attributes.find((attr) => attr?._ === 'documentAttributeFilename');
-    const mediaAttr = attributes.find((attr) => attr?._ === 'documentAttributeVideo' || attr?._ === 'documentAttributeAudio');
     const size = doc.size !== undefined ? Number(doc.size) : undefined;
+    const duration = backend.model.media.duration(doc);
     return {
       type: category,
       folder: MEDIA_FOLDER_BY_TYPE[category] || 'files',
@@ -136,10 +147,10 @@ export function extractMediaDescriptor(message, mediaOptions) {
       messageId: message?.id,
       media: doc,
       thumb: undefined,
-      fileName: fileNameAttr?.file_name || doc.file_name || undefined,
+      fileName: backend.model.media.fileName(doc) || doc.file_name || undefined,
       mimeType: doc.mime_type || undefined,
       size: Number.isFinite(size) ? size : undefined,
-      duration: mediaAttr?.duration !== undefined ? Number(mediaAttr.duration) : undefined
+      duration: duration !== undefined ? Number(duration) : undefined
     };
   }
 

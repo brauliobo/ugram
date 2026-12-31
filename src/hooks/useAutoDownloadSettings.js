@@ -1,16 +1,18 @@
+import backend from '@backend';
+
 export default function useAutoDownloadSettings(peer, appSettings) {
     let type;
     let photoSizeMax = 0, videoSizeMax = 0, fileSizeMax = 0;
-    if (!appSettings.autoDownloadNew.pFlags.disabled && peer) {
-        if (peer._ === 'user') {
-            if (peer.pFlags.contact) {
+    if (!backend.model.privacy.isAutoDownloadDisabled(appSettings.autoDownloadNew) && peer) {
+        if (backend.model.peer.isUser(peer)) {
+            if (backend.model.peer.isContact(peer)) {
                 type = 'contacts';
             }
             else {
                 type = 'private';
             }
         }
-        else if (peer.pFlags.broadcast) {
+        else if (backend.model.peer.isBroadcast(peer)) {
             type = 'channels';
         }
         else {

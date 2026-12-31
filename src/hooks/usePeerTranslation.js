@@ -1,3 +1,4 @@
+import backend from '@backend';
 import {createObservableSnapshot} from '@helpers/observableSnapshot';
 import {createPeerTranslationSources} from '@lib/peerTranslationSources';
 import {getPeerLanguage, subscribePeerLanguage} from '@stores/peerLanguage';
@@ -38,7 +39,7 @@ export function createPeerTranslationController(peerId, sources = createDefaultS
     if(manual) {
       return true;
     }
-    return sources.getPremium() || !!sources.getPeer()?.pFlags.autotranslation;
+    return sources.getPremium() || backend.model.peer.hasAutotranslation(sources.getPeer());
   };
   const computeSnapshot = () => {
     const settings = sources.getSettings();
@@ -48,7 +49,7 @@ export function createPeerTranslationController(peerId, sources = createDefaultS
     if(automaticTranslationAvailable && peerLanguage && settings.translations.enabled) {
       const fullPeer = sources.getFullPeer(peerId);
       shouldShow = !!fullPeer &&
-        !('pFlags' in fullPeer && fullPeer.pFlags.translations_disabled) &&
+        !backend.model.peer.isTranslationsDisabled(fullPeer) &&
         !settings.translations.doNotTranslate.includes(peerLanguage);
     }
     return {
