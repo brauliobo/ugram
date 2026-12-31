@@ -495,7 +495,7 @@ describe('Desktop notification regressions', () => {
       const topicHistory = makeHistoryStorage();
       const storedMessages = new Map();
 
-      const ctx = ((__m) => { mockBackend({session: {...__m.rootScope, ...__m.apiUpdatesManager, ...(__m.apiUpdatesManager?.attach ? {attachUpdates: __m.apiUpdatesManager.attach} : {}), ...(__m.apiUpdatesManager?.forceGetDifference ? {syncUpdates: __m.apiUpdatesManager.forceGetDifference} : {}), ...(__m.apiUpdatesManager?.processUpdateMessage ? {processUpdate: __m.apiUpdatesManager.processUpdateMessage} : {})}, peers: {...__m.appPeersManager, ...(__m.appPeersManager?.getInputPeerById ? {resolvePeerRef: __m.appPeersManager.getInputPeerById} : {}), ...(__m.appPeersManager?.getOutputPeer ? {resolveOutputPeer: __m.appPeersManager.getOutputPeer} : {})}, chats: {...__m.appChatsManager}, users: {...__m.appUsersManager, ...(__m.appUsersManager?.getApiUsers ? {fetchUsers: __m.appUsersManager.getApiUsers} : {}), ...(__m.appUsersManager?.getUserInput ? {resolveUserRef: __m.appUsersManager.getUserInput} : {})}, dialogs: {...__m.dialogsStorage}}); return __m; })({
+      const ctx = {
         notificationsToHandle: {},
         notificationsHandlePromise: undefined,
         reloadConversationsPeers: new Map(),
@@ -556,7 +556,7 @@ describe('Desktop notification regressions', () => {
         }),
         handleNotifications: vi.fn(),
         onUpdateNewMessage: MessagesUpdatesMixin.prototype.onUpdateNewMessage
-      });
+      };
 
       const incomingMessage = {
         _: 'message',
