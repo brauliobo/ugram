@@ -1,14 +1,8 @@
 import {NULL_PEER_ID, REPLIES_PEER_ID} from '@appManagers/constants';
-import getFwdFromName from '@appManagers/utils/messages/getFwdFromName';
-import isForwardOfForward from '@appManagers/utils/messages/isForwardOfForward';
-import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
-import {getPeerColorIndexByPeer} from '@appManagers/utils/peers/getPeerColorById';
-import getPeerId from '@appManagers/utils/peers/getPeerId';
 import {avatarNew} from '@components/avatarNew';
 import ButtonIcon from '@components/buttonIcon';
 import {wrapRoundVideoBubble} from '@components/chat/bubbleParts/roundVideoBubble';
 import {bindMessageForwardability} from '@components/chat/bubbleStateControllers';
-import isMessageOutAlwaysRead from '@appManagers/utils/messages/isMessageOutAlwaysRead';
 import {shouldRenderGotoOriginalButton} from '@components/chat/forwardButton';
 import {ChatType} from '@components/chat/chatType';
 import {finalizeMessageAttachment} from '@components/chat/messageAttachmentLayout';
@@ -34,6 +28,7 @@ import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import rootScope from '@lib/rootScope';
 import {USER_REACTIONS_INLINE, appendBubbleTime, createForwardedHeader, makeFullMid, shouldShowBubbleSenderName, shouldShowSenderNameAboveForward} from '@components/chat/bubbles/shared';
 import backend from '@backend';
+import {PeerRefKind} from '@backend/model';
 
 export const BubblesRenderHeaderAndFooterMixin = {
   async renderMessageHeaderAndFooter(state) {
@@ -98,7 +93,7 @@ export const BubblesRenderHeaderAndFooterMixin = {
             bubble.classList.add('just-media');
         }
         if(sponsoredMessage) {
-            const canReport = sponsoredMessage.pFlags.can_report;
+            const canReport = backend.model.message.canReport(sponsoredMessage);
             const buttons = document.createElement('div');
             buttons.classList.add('bubble-beside-button', 'bubble-beside-button-top');
             let hideButton;
@@ -134,7 +129,7 @@ export const BubblesRenderHeaderAndFooterMixin = {
                 color: sponsoredMessage === null || sponsoredMessage === void 0 ? void 0 : sponsoredMessage.color
             });
         }
-        const showNameForVerificationCodes = isMessageForVerificationBot(message) && !message.pFlags.local;
+        const showNameForVerificationCodes = isMessageForVerificationBot(message) && !backend.model.message.isLocal(message);
         const iPostedAsSomeoneElse = message.fromId !== rootScope.myId && !this.chat.isMonoforum;
         // * a guest-chat message shows "<bot> for <visitor>" and the bot's avatar, even in a 1-on-1
         const guestChatViaFromId = getGuestChatViaFromId(message);
@@ -155,8 +150,8 @@ export const BubblesRenderHeaderAndFooterMixin = {
             let noColor;
             let senderTitleElement;
             const peerIdForColor = message.fromId;
-            const isForwardFromChannel = ((_v = message.from_id) === null || _v === void 0 ? void 0 : _v._) === 'peerChannel' && message.fromId === fwdFromId;
-            const fwdFromName = getFwdFromName(fwdFrom);
+            const isForwardFromChannel = backend.model.peer.refKind(message.from_id) === PeerRefKind.CHANNEL && message.fromId === fwdFromId;
+            const fwdFromName = backend.model.message.fwdFromName(fwdFrom);
             const hasTwoTitles = _isForwardOfForward && !isOut && fwdFrom.from_name && fwdFrom.saved_from_name;
             let mustHaveName = shouldKeepSenderNameAcrossGroup(isEphemeral, isOut) ||
                 !!(message.viaBotId /*  || topicNameButtonContainer */) ||
@@ -211,7 +206,7 @@ export const BubblesRenderHeaderAndFooterMixin = {
             }
             // this.log(title);
             if(isForward) {
-                const isRegularSaved = this.peerId === rootScope.myId && (!this.chat.threadId || !isForwardOfForward(message) /* !isOut || this.chat.threadId === fwdFromId */);
+                const isRegularSaved = this.peerId === rootScope.myId && (!this.chat.threadId || !backend.model.message.isForwardOfForward(message) /* !isOut || this.chat.threadId === fwdFromId */);
                 if(!isRegularSaved && !isForwardFromChannel) {
                     bubble.classList.add('forwarded');
                 }
@@ -273,7 +268,7 @@ export const BubblesRenderHeaderAndFooterMixin = {
                             firstTitle.append(wrapEmojiText(fwdFromName));
                         }
                         else {
-                            const peerId = getPeerId(fwdFrom.saved_from_id);
+                            const peerId = backend.model.peer.peerId(fwdFrom.saved_from_id);
                             const {element, textColorProperty} = this.createTitle(peerId, wrapOptions, false);
                             if(textColorProperty) {
                                 element.style.color = `rgb(var(--${textColorProperty}))`;
@@ -304,9 +299,9 @@ export const BubblesRenderHeaderAndFooterMixin = {
                         senderLine.dataset.peerId = '' + message.fromId;
                         senderLine.append(senderTitle);
                         const senderPeer = apiManagerProxy.getPeer(message.fromId);
-                        const senderPFlags = senderPeer === null || senderPeer === void 0 ? void 0 : senderPeer.pFlags;
-                        if(senderPFlags && (senderPFlags.scam || senderPFlags.fake)) {
-                            senderLine.append(generateFakeIcon(senderPFlags.scam));
+                        const isSenderScam = backend.model.peer.isScam(senderPeer);
+                        if(isSenderScam || backend.model.peer.isFake(senderPeer)) {
+                            senderLine.append(generateFakeIcon(isSenderScam));
                         }
                         nameDiv.prepend(senderLine);
                         senderTitleElement = senderTitle;
@@ -320,9 +315,9 @@ export const BubblesRenderHeaderAndFooterMixin = {
                     senderTitleElement = title;
                     if(!noColor) {
                         const peer = apiManagerProxy.getPeer(peerIdForColor);
-                        const pFlags = peer === null || peer === void 0 ? void 0 : peer.pFlags;
-                        if(pFlags && (pFlags.scam || pFlags.fake)) {
-                            nameDiv.append(generateFakeIcon(pFlags.scam));
+                        const isPeerScam = backend.model.peer.isScam(peer);
+                        if(isPeerScam || backend.model.peer.isFake(peer)) {
+                            nameDiv.append(generateFakeIcon(isPeerScam));
                         }
                         if(!our) {
                             nameDiv.classList.add('colored-name');
@@ -516,8 +511,9 @@ export const BubblesRenderHeaderAndFooterMixin = {
             bubbleContainer.append(generateTail());
         }
         if(!previewOnly && (context.isOutgoing || message.error || (our && (this.peerId !== rootScope.myId || isOut)))) {
-            const alwaysRead = isMessageOutAlwaysRead(apiManagerProxy.getPeer(this.peerId), message, rootScope.myId);
-            if(!isEphemeral && !alwaysRead && (message.pFlags.unread || context.isOutgoing))
+            const alwaysRead = backend.model.message.isOutAlwaysRead(apiManagerProxy.getPeer(this.peerId), message, rootScope.myId);
+            const isUnread = backend.model.message.isUnread(message);
+            if(!isEphemeral && !alwaysRead && (isUnread || context.isOutgoing))
                 this.unreadOut.add(message.mid);
             let status;
             if(message.error)
@@ -527,12 +523,12 @@ export const BubblesRenderHeaderAndFooterMixin = {
             else if(isEphemeral)
                 status = 'sent';
             else
-                status = (!alwaysRead && message.pFlags.unread) || message.pFlags.is_scheduled ? 'sent' : 'read';
+                status = (!alwaysRead && isUnread) || backend.model.message.isScheduled(message) ? 'sent' : 'read';
             if(isOut || (status !== 'sent' && status !== 'read')) {
                 this.setBubbleSendingStatus(bubble, status, true, message);
             }
         }
-        if(!previewOnly && isMessage && message.pFlags && message.pFlags.is_scheduled) {
+        if(!previewOnly && isMessage && backend.model.message.isScheduled(message)) {
             applyScheduledBubbleCollapse(bubble, message);
         }
         const existingCollapsedBar = bubbleContainer.querySelector(':scope > .ugram-collapsed-bar');
@@ -676,7 +672,7 @@ export const BubblesRenderHeaderAndFooterMixin = {
       return span;
   },
   createTitle(peerId, wrapOptions, isForward) {
-      const colorIndex = getPeerColorIndexByPeer(apiManagerProxy.getPeer(peerId));
+      const colorIndex = backend.model.peer.colorIndex(apiManagerProxy.getPeer(peerId));
       let textColorProperty;
       if(colorIndex !== -1) {
           textColorProperty = `peer-${colorIndex}-color-rgb`;
@@ -698,12 +694,12 @@ export const BubblesRenderHeaderAndFooterMixin = {
       badge.setAttribute('role', 'note');
       badge.title = I18n.format('Ephemeral.About', true);
       badge.append(Icon('eyecross_outline', 'ephemeral-badge-icon'));
-      if(message.pFlags.out) {
+      if(backend.model.message.isOut(message)) {
           const receiverPeerId = message.ephemeral_receiver_id.toPeerId(false);
           const receiver = apiManagerProxy.getPeer(receiverPeerId);
           const receiverTitle = new PeerTitle({
               peerId: receiverPeerId,
-              username: !!getPeerActiveUsernames(receiver)[0],
+              username: !!backend.model.peer.activeUsernames(receiver)[0],
               dialog: false,
               wrapOptions
           }).element;

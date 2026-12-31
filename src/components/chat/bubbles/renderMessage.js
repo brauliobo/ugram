@@ -1,14 +1,4 @@
 import {REPLIES_PEER_ID} from '@appManagers/constants';
-import getGroupedText from '@appManagers/utils/messages/getGroupedText';
-import getMainGroupedMessage from '@appManagers/utils/messages/getMainGroupedMessage';
-import getMediaDurationFromMessage from '@appManagers/utils/messages/getMediaDurationFromMessage';
-import getMessageThreadId from '@appManagers/utils/messages/getMessageThreadId';
-import getUnreadReactions from '@appManagers/utils/messages/getUnreadReactions';
-import isEphemeralMessage from '@appManagers/utils/messages/isEphemeralMessage';
-import isMentionUnread from '@appManagers/utils/messages/isMentionUnread';
-import {isMessageSensitive} from '@appManagers/utils/messages/isMessageRestricted';
-import isUnreadByReadCursor from '@appManagers/utils/messages/isUnreadByReadCursor';
-import getPeerId from '@appManagers/utils/peers/getPeerId';
 import addContinueLastTopicReplyMarkup from '@components/chat/bubbleParts/continueLastTopicReplyMarkup';
 import addPaidServiceMessage from '@components/chat/bubbleParts/paidServiceMessage';
 import {createInlineReplyMarkup} from '@components/chat/bubbleParts/replyMarkupLayout';
@@ -45,7 +35,6 @@ import deepEqual from '@helpers/object/deepEqual';
 import {setAttachmentLayoutWidth} from '@helpers/setAttachmentSize';
 import isRTL, {endsWithRTL} from '@helpers/string/isRTL';
 import apiManagerProxy from '@lib/apiManagerProxy';
-import canSeeMessageMedia from '@lib/appManagers/utils/messages/canSeeMessageMedia';
 import I18n, {i18n} from '@lib/langPack';
 import {richMessageToPage} from '@lib/richMessage';
 import wrapRichText from '@lib/richTextProcessor/wrapRichText';
@@ -53,6 +42,7 @@ import wrapTextWithEntities from '@lib/richTextProcessor/wrapTextWithEntities';
 import rootScope from '@lib/rootScope';
 import {BIG_EMOJI_SIZES, BIG_EMOJI_SIZES_LENGTH, SERVICE_AS_REGULAR, appendBubbleTime, makeFullMid} from '@components/chat/bubbles/shared';
 import backend from '@backend';
+import {EntityKind, KeyboardMarkupKind, MediaKind, MessageActionKind, MessageKind, ReplyHeaderKind} from '@backend/model';
 
 export const BubblesRenderMessageMixin = {
   async renderMessage({message, originalMessage, colorOriginalMessagePeerId, fakeServiceContent, additionalPromises = [], reverse = false, logId, bubble, middleware, previewOnly = false}) {
@@ -65,17 +55,19 @@ export const BubblesRenderMessageMixin = {
       // }
       // await pause(1000);
       const loadPromises = [...additionalPromises];
-      const isMessage = message._ === 'message';
-      const isEphemeral = isEphemeralMessage(message);
-      const hasReactions = !isEphemeral && (message._ === 'message' ||
-          (message._ === 'messageService' && message.pFlags.reactions_are_possible));
+      const msgModel = backend.model.message;
+      const messageKind = msgModel.kind(message);
+      const isMessage = messageKind === MessageKind.REGULAR;
+      const isEphemeral = msgModel.isEphemeral(message);
+      const hasReactions = !isEphemeral && (isMessage ||
+          (messageKind === MessageKind.SERVICE && msgModel.areReactionsPossible(message)));
       const groupedId = isMessage && message.grouped_id;
       let groupedMids, reactionsMessage;
       const groupedMessages = groupedId ? apiManagerProxy.getMessagesByGroupedId(groupedId) : undefined;
       const groupedMustBeRenderedFull = this.chat.type !== ChatType.Pinned;
       if(groupedId && groupedMustBeRenderedFull) { // will render only first album's message
           groupedMids = groupedMessages.map((message) => message.mid);
-          const mainMessage = getMainGroupedMessage(groupedMessages);
+          const mainMessage = msgModel.mainGrouped(groupedMessages);
           if(message.mid !== mainMessage.mid) {
               return;
           }
@@ -87,7 +79,7 @@ export const BubblesRenderMessageMixin = {
           bubble._ugramGroupedMessages = groupedMessages.slice();
       }
       if(hasReactions) {
-          reactionsMessage = groupedId ? getMainGroupedMessage(groupedMessages) : message;
+          reactionsMessage = groupedId ? msgModel.mainGrouped(groupedMessages) : message;
       }
       // * can't use 'message.pFlags.out' here because this check will be used to define side of message (left-right)
       const our = this.chat.isOurMessage(message);
@@ -136,21 +128,22 @@ export const BubblesRenderMessageMixin = {
       });
       if(tmpPromise)
           await tmpPromise;
+      const isFlagOut = msgModel.isOut(message);
       context.isInUnread = !isEphemeral && !previewOnly && !our &&
-          !message.pFlags.out &&
-          !!message.pFlags.unread;
-      const unreadMention = isMentionUnread(message);
-      const unreadReactions = getUnreadReactions(message);
+          !isFlagOut &&
+          msgModel.isUnread(message);
+      const unreadMention = msgModel.isMentionUnread(message);
+      const unreadReactions = msgModel.unreadReactions(message);
       // A group/channel message loaded without its dialog carries no `unread` flag, so fall
       // back to the peer's inbox read cursor — only a message ABOVE it is still unread. Our
       // own messages never are: the inbox cursor tracks incoming ones and stays below them.
       if(!isEphemeral &&
           !previewOnly &&
-          !message.pFlags.out &&
+          !isFlagOut &&
           !context.isInUnread &&
           this.chat.peerId.isAnyChat()) {
           const readMaxId = await this.getRenderReadMaxId(this.chat.peerId, this.chat.threadId);
-          if(isUnreadByReadCursor(readMaxId, maxBubbleMid)) {
+          if(msgModel.isUnreadByReadCursor(readMaxId, maxBubbleMid)) {
               context.isInUnread = true;
           }
       }
@@ -166,12 +159,12 @@ export const BubblesRenderMessageMixin = {
           customEmojiSize: this.chat.appImManager.customEmojiSize,
           animationGroup: this.chat.animationGroup
       };
-      const isStoryMention = isMessage && !!((_c = (_b = message.media) === null || _b === void 0 ? void 0 : _b.pFlags) === null || _c === void 0 ? void 0 : _c.via_mention);
+      const isStoryMention = isMessage && backend.model.media.isViaMention(message.media);
       const isSelfDestructingMedia = isMessage && !!((_d = message.media) === null || _d === void 0 ? void 0 : _d.ttl_seconds);
-      const regularAsService = isStoryMention || (isSelfDestructingMedia && !canSeeMessageMedia(message));
+      const regularAsService = isStoryMention || (isSelfDestructingMedia && !msgModel.canSeeMedia(message));
       let returnService;
       if(this.chat.isBotforum &&
-          ((_e = message.action) === null || _e === void 0 ? void 0 : _e._) === 'messageActionTopicCreate' &&
+          msgModel.actionKind(message.action) === MessageActionKind.TOPIC_CREATE &&
           this.chat.threadId) {
           return;
       }
@@ -220,7 +213,7 @@ export const BubblesRenderMessageMixin = {
       if(!previewOnly && this.observer && (unreadMention || unreadReactions)) {
           this.setUnreadObserver('content', bubble, reactionsMessage.mid);
       }
-      const isSponsored = message.pFlags.sponsored;
+      const isSponsored = msgModel.isSponsored(message);
       const sponsoredMessage = message.sponsoredMessage;
       const factCheck = /* !!isSponsored === !sponsoredMessage &&  */ isMessage && message.factcheck;
       const richMessage = isMessage ? message.rich_message : undefined;
@@ -230,7 +223,7 @@ export const BubblesRenderMessageMixin = {
       let totalEntities, messageWithMessage, groupedTextMessage;
       if(isMessage) {
           if(groupedId && groupedMustBeRenderedFull) {
-              const t = groupedTextMessage = getGroupedText(groupedMessages);
+              const t = groupedTextMessage = msgModel.groupedText(groupedMessages);
               context.messageMessage = (t === null || t === void 0 ? void 0 : t.message) || '';
               // totalEntities = t.entities;
               totalEntities = (t === null || t === void 0 ? void 0 : t.totalEntities) || [];
@@ -251,16 +244,13 @@ export const BubblesRenderMessageMixin = {
                   needToSetHTML = false;
               }
           }
-          if(((_h = context.messageMedia) === null || _h === void 0 ? void 0 : _h._) === 'messageMediaPoll') {
+          if(backend.model.media.kind(context.messageMedia) === MediaKind.POLL) {
               context.messageMessage = totalEntities = undefined;
           }
       }
       else {
-          if(message.action._ === 'messageActionPhoneCall') {
-              context.messageMedia = {
-                  _: 'messageMediaCall',
-                  action: message.action
-              };
+          if(msgModel.actionKind(message.action) === MessageActionKind.PHONE_CALL) {
+              context.messageMedia = msgModel.buildCallMedia(message.action);
           }
       }
       let bigEmojis = 0, customEmojiSize;
@@ -268,11 +258,12 @@ export const BubblesRenderMessageMixin = {
           const emojiEntities = [];
           for(let i = 0, length = totalEntities.length; i < length; ++i) {
               const entity = totalEntities[i];
-              if(entity._ === 'messageEntityCustomEmoji') {
+              const entityKind = backend.model.entity.kind(entity);
+              if(entityKind === EntityKind.CUSTOM_EMOJI) {
                   ++i;
                   emojiEntities.push(entity);
               }
-              else if(entity._ === 'messageEntityEmoji') {
+              else if(entityKind === EntityKind.EMOJI) {
                   emojiEntities.push(entity);
               }
           }
@@ -289,19 +280,19 @@ export const BubblesRenderMessageMixin = {
           }
       }
       customEmojiSize !== null && customEmojiSize !== void 0 ? customEmojiSize : (customEmojiSize = this.chat.appImManager.customEmojiSize);
-      let maxMediaTimestamp = getMediaDurationFromMessage(groupedTextMessage || message);
+      let maxMediaTimestamp = msgModel.mediaDuration(groupedTextMessage || message);
       if(groupedTextMessage && needToSetHTML) {
           bubble.dataset.textMid = '' + groupedTextMessage.mid;
       }
       const replyTo = message.reply_to;
-      if((replyTo === null || replyTo === void 0 ? void 0 : replyTo._) === 'messageReplyHeader') {
-          const replyToPeerId = replyTo.reply_to_peer_id ? getPeerId(replyTo.reply_to_peer_id) : this.peerId;
+      if(msgModel.replyHeaderKind(replyTo) === ReplyHeaderKind.MESSAGE) {
+          const replyToPeerId = replyTo.reply_to_peer_id ? backend.model.peer.peerId(replyTo.reply_to_peer_id) : this.peerId;
           bubble.dataset.replyToPeerId = '' + replyToPeerId;
           bubble.dataset.replyToMid = '' + message.reply_to_mid;
           if(maxMediaTimestamp === undefined) {
               const originalMessage = apiManagerProxy.getMessageByPeer(replyToPeerId, message.reply_to_mid);
               if(originalMessage) {
-                  maxMediaTimestamp = getMediaDurationFromMessage(originalMessage);
+                  maxMediaTimestamp = msgModel.mediaDuration(originalMessage);
               }
               else {
                   // this.managers.appMessagesManager.fetchMessageReplyTo(message);
@@ -311,7 +302,7 @@ export const BubblesRenderMessageMixin = {
           }
       }
       else if(replyTo) {
-          bubble.dataset.replyToPeerId = '' + getPeerId(replyTo.peer);
+          bubble.dataset.replyToPeerId = '' + backend.model.peer.peerId(replyTo.peer);
           bubble.dataset.replyToStoryId = '' + replyTo.story_id;
       }
       const getRichTextOptions = (entities) => ({
@@ -406,14 +397,10 @@ export const BubblesRenderMessageMixin = {
       if(bigEmojis) {
           if(this.chat.appSettings.emoji.big) {
               const sticker = bigEmojis === 1 &&
-                  !totalEntities.find((entity) => entity._ === 'messageEntityCustomEmoji') &&
+                  !totalEntities.find((entity) => backend.model.entity.kind(entity) === EntityKind.CUSTOM_EMOJI) &&
                   (await backend.stickers.getAnimatedEmojiSticker(context.messageMessage));
               if(bigEmojis === 1 && !context.messageMedia && sticker) {
-                  context.messageMedia = {
-                      _: 'messageMediaDocument',
-                      document: sticker,
-                      pFlags: {}
-                  };
+                  context.messageMedia = msgModel.buildDocumentMedia(sticker);
               }
               else {
                   context.attachmentDiv = document.createElement('div');
@@ -448,9 +435,9 @@ export const BubblesRenderMessageMixin = {
               setInnerHTML(messageDiv, richText);
           }
           const canShowPreviousMessage = ((originalMessage) => {
-              if((originalMessage === null || originalMessage === void 0 ? void 0 : originalMessage._) !== 'message' || !originalMessage.message)
+              if(!msgModel.isRegular(originalMessage) || !originalMessage.message)
                   return false;
-              if((message === null || message === void 0 ? void 0 : message._) !== 'message')
+              if(!isMessage)
                   return false;
               return (message.message !== originalMessage.message ||
                   !deepEqual(message.entities, originalMessage.entities));
@@ -485,7 +472,7 @@ export const BubblesRenderMessageMixin = {
           context.mediaRequiresMessageDiv = true;
       }
       const usedId = message.mid;
-      if(isMessage && message.pFlags.currentlyTyping || this.currentlyTypingMessages[usedId]) {
+      if(isMessage && msgModel.isCurrentlyTyping(message) || this.currentlyTypingMessages[usedId]) {
           const {wrapContinuouslyTypingMessage} = await import('@components/chat/bubbleParts/continuouslyTypingMessage');
           const previous = this.currentlyTypingMessages[usedId];
           previous === null || previous === void 0 ? void 0 : previous.clean();
@@ -552,7 +539,7 @@ export const BubblesRenderMessageMixin = {
       if(isMessage && (this.chat.isAllMessagesForum || (this.chat.hashtagType === 'my' && isOut))) {
           const result = await wrapTopicNameButton({
               peerId: message.peerId,
-              threadId: getMessageThreadId(message, {isForum: this.chat.isForum}),
+              threadId: msgModel.threadId(message, {isForum: this.chat.isForum}),
               lastMsgId: message.mid,
               wrapOptions: {
                   middleware
@@ -587,7 +574,7 @@ export const BubblesRenderMessageMixin = {
               hasBesideButton = true;
           }
           if(message.views) {
-              if(!previewOnly && !message.pFlags.is_outgoing && this.observer) {
+              if(!previewOnly && !msgModel.isOutgoing(message) && this.observer) {
                   this.observer.observe(bubble, this.viewsObserverCallback);
                   // Engagement metrics only for the main channel feed (not preview/pinned/search/scheduled views).
                   if(this.chat.type === ChatType.Chat && !this.chat.isPreview) {
@@ -620,7 +607,7 @@ export const BubblesRenderMessageMixin = {
           bubble.classList.add('with-beside-button');
       }
       const replyMarkup = isMessage && message.reply_markup;
-      if((replyMarkup === null || replyMarkup === void 0 ? void 0 : replyMarkup._) === 'replyInlineMarkup') {
+      if(backend.model.keyboard.markupKind(replyMarkup) === KeyboardMarkupKind.INLINE) {
           const containerDiv = createInlineReplyMarkup({
               rows: replyMarkup.rows,
               chat: this.chat,
@@ -640,8 +627,8 @@ export const BubblesRenderMessageMixin = {
       if(isMessage) {
           addContinueLastTopicReplyMarkup({message, bubble, contentWrapper, chat: this.chat});
       }
-      context.isOutgoing = !previewOnly && message.pFlags.is_outgoing /*  && this.peerId !== rootScope.myId */;
-      const sensitive = this.chat.isSensitive || isMessageSensitive(message);
+      context.isOutgoing = !previewOnly && msgModel.isOutgoing(message) /*  && this.peerId !== rootScope.myId */;
+      const sensitive = this.chat.isSensitive || msgModel.isSensitive(message);
       if(context.isOutgoing && !message.error) {
           bubble.classList.add('is-outgoing');
           if(message.reactions) {
@@ -663,12 +650,12 @@ export const BubblesRenderMessageMixin = {
       const hasPostAuthor = isMessage && message.post_author && !this.chat.isLikeGroup;
       const canHideNameIfMedia = !isEphemeral &&
           !message.viaBotId &&
-          (message.fromId === rootScope.myId || !message.pFlags.out) &&
+          (message.fromId === rootScope.myId || !isFlagOut) &&
           (!hasPostAuthor || !fwdFrom) &&
           !_isForwardOfForward /*  &&
       !fwdFromId */;
       // (!getFwdFromName(fwdFrom) || !fwdFromId);
-      const invertMedia = isMessage && message.pFlags.invert_media;
+      const invertMedia = isMessage && msgModel.isInvertMedia(message);
       if(invertMedia) {
           bubble.classList.add('invert-media');
       }
@@ -788,7 +775,7 @@ export const BubblesRenderMessageMixin = {
       if(context.messageMedia) {
           context.attachmentDiv = document.createElement('div');
           context.attachmentDiv.classList.add('attachment');
-          if(context.messageMedia._ === 'messageMediaWebPage') {
+          if(backend.model.media.kind(context.messageMedia) === MediaKind.WEB_PAGE) {
               await this.renderWebPageMediaBranch(renderState);
           } else if(!(await this.renderCoreMediaBranch(renderState))) {
               await this.renderExtraMediaBranch(renderState);

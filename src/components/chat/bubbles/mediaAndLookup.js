@@ -193,7 +193,7 @@ export const BubblesMediaAndLookupMixin = {
               const parents = new Set();
               if(documentDiv) {
                   elements.forEach((element) => {
-                      if(skipSensitive && isMessageSensitive(message)) {
+                      if(skipSensitive && backend.model.message.isSensitive(message)) {
                           return;
                       }
                       targets.push({

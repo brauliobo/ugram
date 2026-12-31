@@ -1,4 +1,3 @@
-import getPeerId from '@appManagers/utils/peers/getPeerId';
 import {openInstantViewInAppBrowser} from '@components/browser';
 import {createUniqueStarGiftWebPageBox} from '@components/chat/bubbles/starGiftNative';
 import Icon from '@components/icon';
@@ -27,6 +26,7 @@ import wrapRichText from '@lib/richTextProcessor/wrapRichText';
 import wrapUrl from '@lib/richTextProcessor/wrapUrl';
 import {STICKER_SET_EMOJI_TEXT_COLOR, STICKER_SET_PREVIEW_BOX_SIZE, getSponsoredPhoto, webPageTypes, webPageTypesSiteNames} from '@components/chat/bubbles/shared';
 import backend from '@backend';
+import {EntityKind, SearchFilterKind, WebPageAttributeKind} from '@backend/model';
 
 export const BubblesRenderWebPageMixin = {
   async renderWebPageMediaBranch(state) {
@@ -50,12 +50,22 @@ export const BubblesRenderWebPageMixin = {
                     state.noAttachmentDivNeeded = true;
                     context.attachmentDiv = undefined;
                     const webPage = context.messageMedia.webpage;
-                    if(webPage._ !== 'webPage') {
+                    if(!backend.model.media.isWebPage(webPage)) {
                         return;
                     }
                     state.processedWebPage = true;
-                    const storyAttribute = (_k = webPage.attributes) === null || _k === void 0 ? void 0 : _k.find((attribute) => attribute._ === 'webPageAttributeStory');
-                    const storyPeerId = storyAttribute && getPeerId(storyAttribute.peer);
+                    let storyAttribute, starGiftAttribute, starGiftCollectionAttribute, stickerSetAttribute;
+                    if(webPage.attributes) {
+                        for(let i = 0; i < webPage.attributes.length; ++i) {
+                            const attr = webPage.attributes[i];
+                            const attrKind = backend.model.media.webPageAttributeKind(attr);
+                            if(!storyAttribute && attrKind === WebPageAttributeKind.STORY) storyAttribute = attr;
+                            else if(!starGiftAttribute && attrKind === WebPageAttributeKind.UNIQUE_GIFT) starGiftAttribute = attr;
+                            else if(!starGiftCollectionAttribute && attrKind === WebPageAttributeKind.GIFT_COLLECTION) starGiftCollectionAttribute = attr;
+                            else if(!stickerSetAttribute && attrKind === WebPageAttributeKind.STICKER_SET) stickerSetAttribute = attr;
+                        }
+                    }
+                    const storyPeerId = storyAttribute && backend.model.peer.peerId(storyAttribute.peer);
                     const storyId = storyAttribute === null || storyAttribute === void 0 ? void 0 : storyAttribute.id;
                     if(storyAttribute) {
                         const replyContainer = await this.getStoryReplyIfExpired(storyPeerId, storyId, true);
@@ -71,7 +81,7 @@ export const BubblesRenderWebPageMixin = {
                     const urlEntities = totalEntities ? totalEntities.map((entity) => {
                         try {
                             let entityUrl = entity.url;
-                            if(!entityUrl && entity._ === 'messageEntityUrl') {
+                            if(!entityUrl && backend.model.entity.kind(entity) === EntityKind.URL) {
                                 entityUrl = context.messageMessage.slice(entity.offset, entity.offset + entity.length);
                             }
                             if(!entityUrl) {
@@ -87,9 +97,6 @@ export const BubblesRenderWebPageMixin = {
                     if(urlEntities.length === 1) {
                         wrapped = urlEntities[0];
                     }
-                    const starGiftAttribute = (_l = webPage.attributes) === null || _l === void 0 ? void 0 : _l.find((attr) => attr._ === 'webPageAttributeUniqueStarGift');
-                    const starGiftCollectionAttribute = (_m = webPage.attributes) === null || _m === void 0 ? void 0 : _m.find((attr) => attr._ === 'webPageAttributeStarGiftCollection');
-                    const stickerSetAttribute = (_o = webPage.attributes) === null || _o === void 0 ? void 0 : _o.find((attr) => attr._ === 'webPageAttributeStickerSet');
                     const props = {};
                     const boxRefs = [];
                     const hasSafeUrl = (wrapped.onclick && !UNSAFE_ANCHOR_LINK_TYPES.has(wrapped.onclick)) || isSponsored;
@@ -137,7 +144,7 @@ export const BubblesRenderWebPageMixin = {
                         }
                         else {
                             // a custom-emoji set (webPageAttributeStickerSet.pFlags.emojis) says "VIEW EMOJI", a sticker set "VIEW STICKERS"
-                            const langPackKey = (stickerSetAttribute === null || stickerSetAttribute === void 0 ? void 0 : stickerSetAttribute.pFlags.emojis) ? 'OpenEmojiSet' : (webPageTypes[webPage.type] || 'OpenMessage');
+                            const langPackKey = backend.model.media.isStickerSetEmojis(stickerSetAttribute) ? 'OpenEmojiSet' : (webPageTypes[webPage.type] || 'OpenMessage');
                             props.footer = {
                                 content: i18n(langPackKey)
                             };
@@ -147,7 +154,7 @@ export const BubblesRenderWebPageMixin = {
                         }
                     }
                     else {
-                        const isUnsafe = !context.messageMedia.pFlags.safe;
+                        const isUnsafe = !backend.model.media.isSafe(context.messageMedia);
                         boxRefs.push((box) => {
                             setBlankToAnchor(box);
                             if(isUnsafe) {
@@ -164,8 +171,8 @@ export const BubblesRenderWebPageMixin = {
                     const sponsoredMedia = sponsoredMessage === null || sponsoredMessage === void 0 ? void 0 : sponsoredMessage.media;
                     let preview;
                     const doc = webPage.document;
-                    const hasLargeMedia = !!webPage.pFlags.has_large_media;
-                    const hasSmallMedia = !!(hasLargeMedia && context.messageMedia.pFlags.force_small_media);
+                    const hasLargeMedia = backend.model.media.hasLargeMedia(webPage);
+                    const hasSmallMedia = hasLargeMedia && backend.model.media.isForceSmallMedia(context.messageMedia);
                     const sponsoredPhoto = sponsoredMessage && getSponsoredPhoto(sponsoredMessage);
                     const photo = (sponsoredPhoto || webPage.photo);
                     // const willHaveSponsoredAvatar = sponsoredMessage && (getPeerId(sponsoredMessage.from_id) !== NULL_PEER_ID || sponsoredPhoto);
@@ -219,9 +226,7 @@ export const BubblesRenderWebPageMixin = {
                                 searchContext: {
                                     useSearch: false,
                                     peerId: this.peerId,
-                                    inputFilter: {
-                                        _: 'inputMessagesFilterEmpty'
-                                    }
+                                    inputFilter: backend.model.input.searchFilter(SearchFilterKind.EMPTY)
                                 },
                                 fontSize: this.chat.appSettings.messagesTextSize,
                                 canTranscribeVoice: true
@@ -233,7 +238,7 @@ export const BubblesRenderWebPageMixin = {
                     if(webPage.site_name || sponsoredMessage) {
                         let smth;
                         if(sponsoredMessage) {
-                            smth = i18n(sponsoredMessage.pFlags.recommended ? 'SponsoredMessageRecommended' : 'SponsoredMessage');
+                            smth = i18n(backend.model.message.isSponsoredRecommended(sponsoredMessage) ? 'SponsoredMessageRecommended' : 'SponsoredMessage');
                             smth.classList.add('text-capitalize');
                         }
                         else if(webPageTypesSiteNames[webPage.type]) {
@@ -250,7 +255,7 @@ export const BubblesRenderWebPageMixin = {
                         }
                         props.name = {
                             content: smth,
-                            tip: sponsoredMessage && sponsoredMessage.pFlags.can_report && {
+                            tip: sponsoredMessage && backend.model.message.canReport(sponsoredMessage) && {
                                 content: i18n('SponsoredMessageAdWhatIsThis'),
                                 onClick: (e) => {
                                     cancelEvent(e);
@@ -331,22 +336,7 @@ export const BubblesRenderWebPageMixin = {
                         const size = mediaSizes.active.webpage;
                         // set container dimensions before the story is loaded
                         setAttachmentSize({
-                            photo: {
-                                _: 'photo',
-                                id: 0,
-                                sizes: [{
-                                        _: 'photoSize',
-                                        w: 180,
-                                        h: 320,
-                                        type: 'q',
-                                        size: 0
-                                    }],
-                                pFlags: {},
-                                access_hash: 0,
-                                file_reference: [],
-                                date: 0,
-                                dc_id: 0
-                            },
+                            photo: backend.model.media.createPlaceholderPhoto(180, 320),
                             element: preview,
                             boxWidth: size.width,
                             boxHeight: size.height,
@@ -405,9 +395,9 @@ export const BubblesRenderWebPageMixin = {
                         preview.style.setProperty('--sticker-grid-side', '' + side);
                         props.media.photoSize = 'square';
                         isSquare = true;
-                        const isEmoji = !!stickerSetAttribute.pFlags.emojis;
+                        const isEmoji = backend.model.media.isStickerSetEmojis(stickerSetAttribute);
                         // custom-emoji sets flagged `text_color` are tinted with the message text color
-                        const textColor = isEmoji && stickerSetAttribute.pFlags.text_color ? STICKER_SET_EMOJI_TEXT_COLOR : undefined;
+                        const textColor = isEmoji && backend.model.media.isStickerTextColor(stickerSetAttribute) ? STICKER_SET_EMOJI_TEXT_COLOR : undefined;
                         for(let i = 0; i < side * side && i < stickers.length; ++i) {
                             const cell = document.createElement('div');
                             cell.classList.add('webpage-stickerset-cell');
@@ -474,16 +464,7 @@ export const BubblesRenderWebPageMixin = {
       bubble.dataset.mid = '' + message.mid;
       bubble.dataset.peerId = '' + message.peerId;
       bubble.dataset.timestamp = '' + message.date;
-      const url = media.webpage._ === 'webPage' ? media.webpage.url : '';
-      const urlEntity = {
-          _: 'messageEntityUrl',
-          offset: 0,
-          length: url.length
-      };
-      const previewMessage = Object.assign(Object.assign({}, message), {pFlags: {
-              out: message.pFlags.out,
-              is_outgoing: message.pFlags.is_outgoing
-          }, message: url, entities: [urlEntity], media, grouped_id: undefined, reply_markup: undefined, reply_to: undefined, replies: undefined, reactions: undefined, fwd_from: undefined, fwdFromId: undefined, via_bot_id: undefined, viaBotId: undefined, post_author: undefined, factcheck: undefined, suggested_post: undefined, rich_message: undefined, sponsoredMessage: undefined, totalEntities: [urlEntity]});
+      const previewMessage = backend.model.message.buildWebPagePreview(message, media);
       await this.renderMessage({
           message: previewMessage,
           bubble,

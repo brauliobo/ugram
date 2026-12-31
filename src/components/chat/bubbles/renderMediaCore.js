@@ -1,4 +1,3 @@
-import getStickerEffectThumb from '@appManagers/utils/stickers/getStickerEffectThumb';
 import {avatarNew} from '@components/avatarNew';
 import Icon from '@components/icon';
 import showStickersPopup from '@components/popups/stickers';
@@ -30,6 +29,8 @@ import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import wrapRichText from '@lib/richTextProcessor/wrapRichText';
 import {getCachedStory, requestStory} from '@stores/uiQueries';
 import {USE_MEDIA_TAILS, appendBubbleTime} from '@components/chat/bubbles/shared';
+import backend from '@backend';
+import {CallDiscardReason, MediaKind, SearchFilterKind} from '@backend/model';
 
 export const BubblesRenderMediaCoreMixin = {
   async renderCoreMediaBranch(state) {
@@ -61,9 +62,10 @@ export const BubblesRenderMediaCoreMixin = {
     } = state;
     let {_clearfix, canHavePlainMediaTail, isRound, nameContainer, noAttachmentDivNeeded, processedWebPage, searchContext} = state;
     let handled = true;
-    switch(context.messageMedia._) {
-                case 'messageMediaPhotoExternal':
-                case 'messageMediaPhoto': {
+    const mediaModel = backend.model.media;
+    switch(mediaModel.kind(context.messageMedia)) {
+                case MediaKind.PHOTO_EXTERNAL:
+                case MediaKind.PHOTO: {
                     const photo = context.messageMedia.photo;
                     canHavePlainMediaTail = canPossiblyHavePlainMediaTail;
                     bubble.classList.add('photo');
@@ -96,7 +98,7 @@ export const BubblesRenderMediaCoreMixin = {
                         loadPromises,
                         autoDownloadSize: this.chat.autoDownload.photo
                     });
-                    if(((_j = context.messageMedia.pFlags) === null || _j === void 0 ? void 0 : _j.spoiler) || sensitive) {
+                    if(mediaModel.isSpoiler(context.messageMedia) || sensitive) {
                         loadPromises.push(this.wrapMediaSpoiler({
                             media: photo,
                             promise: p,
@@ -107,17 +109,17 @@ export const BubblesRenderMediaCoreMixin = {
                     }
                     break;
                 }
-                case 'messageMediaGame': {
+                case MediaKind.GAME: {
                     noAttachmentDivNeeded = true;
                     context.attachmentDiv = undefined;
                     const game = context.messageMedia.game;
-                    if(!game || game._ !== 'game') {
+                    if(!mediaModel.isGame(game)) {
                         break;
                     }
                     processedWebPage = true;
                     context.mediaRequiresMessageDiv = true;
                     bubble.classList.add('has-webpage', 'game');
-                    const photo = ((_p = game.photo) === null || _p === void 0 ? void 0 : _p._) === 'photo' ? game.photo : undefined;
+                    const photo = mediaModel.isPhoto(game.photo) ? game.photo : undefined;
                     const doc = game.document;
                     const props = {};
                     let preview;
@@ -160,7 +162,7 @@ export const BubblesRenderMediaCoreMixin = {
                                 searchContext: {
                                     useSearch: false,
                                     peerId: this.peerId,
-                                    inputFilter: {_: 'inputMessagesFilterEmpty'}
+                                    inputFilter: backend.model.input.searchFilter(SearchFilterKind.EMPTY)
                                 },
                                 fontSize: this.chat.appSettings.messagesTextSize
                             });
@@ -221,7 +223,7 @@ export const BubblesRenderMediaCoreMixin = {
                     }));
                     break;
                 }
-                case 'messageMediaDocument': {
+                case MediaKind.DOCUMENT: {
                     const doc = context.messageMedia.document;
                     if(doc.sticker /*  && doc.size <= 1e6 */) {
                         this.wrapSticker(context, {doc, container: context.attachmentDiv});
@@ -260,6 +262,8 @@ export const BubblesRenderMediaCoreMixin = {
                             const withTail = !IS_ANDROID && !IS_APPLE && !isRound && context.canHaveTail && !withReplies && USE_MEDIA_TAILS;
                             if(withTail)
                                 bubble.classList.add('with-media-tail');
+                            const isScheduled = backend.model.message.isScheduled(message);
+                            const isSpoiler = mediaModel.isSpoiler(context.messageMedia);
                             const p = wrapVideo({
                                 doc,
                                 container: context.attachmentDiv,
@@ -275,13 +279,13 @@ export const BubblesRenderMediaCoreMixin = {
                                 autoDownload: this.chat.autoDownload,
                                 searchContext: isRound ? searchContext = {
                                     peerId: this.peerId,
-                                    inputFilter: {_: 'inputMessagesFilterRoundVoice'},
+                                    inputFilter: backend.model.input.searchFilter(SearchFilterKind.ROUND_VOICE),
                                     threadId: this.chat.threadId,
-                                    useSearch: !message.pFlags.is_scheduled,
-                                    isScheduled: message.pFlags.is_scheduled
+                                    useSearch: !isScheduled,
+                                    isScheduled: isScheduled || undefined
                                 } : undefined,
                                 noInfo: message.mid <= 0,
-                                noAutoplayAttribute: !!context.messageMedia.pFlags.spoiler,
+                                noAutoplayAttribute: isSpoiler,
                                 observer: this.observer,
                                 onLoad: this.onVideoLoad,
                                 setShowControlsOn: bubble,
@@ -289,7 +293,7 @@ export const BubblesRenderMediaCoreMixin = {
                                     globalMediaDeferred.resolve(media);
                                 }
                             });
-                            if(context.messageMedia.pFlags.spoiler) {
+                            if(isSpoiler) {
                                 loadPromises.push(this.wrapMediaSpoiler({
                                     media: doc,
                                     promise: p,
@@ -310,13 +314,16 @@ export const BubblesRenderMediaCoreMixin = {
                             loadPromises,
                             autoDownloadSize: this.chat.autoDownload.file,
                             lazyLoadQueue: this.lazyLoadQueue,
-                            searchContext: doc.type === 'voice' || doc.type === 'audio' ? {
-                                peerId: this.peerId,
-                                inputFilter: {_: doc.type === 'voice' ? 'inputMessagesFilterRoundVoice' : 'inputMessagesFilterMusic'},
-                                threadId: this.chat.threadId,
-                                useSearch: !message.pFlags.is_scheduled,
-                                isScheduled: message.pFlags.is_scheduled
-                            } : undefined,
+                            searchContext: doc.type === 'voice' || doc.type === 'audio' ? (() => {
+                                const isScheduled = backend.model.message.isScheduled(message);
+                                return {
+                                    peerId: this.peerId,
+                                    inputFilter: backend.model.input.searchFilter(doc.type === 'voice' ? SearchFilterKind.ROUND_VOICE : SearchFilterKind.MUSIC),
+                                    threadId: this.chat.threadId,
+                                    useSearch: !isScheduled,
+                                    isScheduled: isScheduled || undefined
+                                };
+                            })() : undefined,
                             sizeType: 'documentName',
                             fontSize: this.chat.appSettings.messagesTextSize,
                             richTextFragment: richText,
@@ -349,18 +356,19 @@ export const BubblesRenderMediaCoreMixin = {
                     }
                     break;
                 }
-                case 'messageMediaCall': {
+                case MediaKind.CALL: {
                     const action = context.messageMedia.action;
+                    const isVideo = backend.model.message.isActionVideo(action);
                     const div = document.createElement('div');
                     div.classList.add('bubble-call');
-                    div.append(Icon(action.pFlags.video ? 'videocamera' : 'phone', 'bubble-call-icon'));
-                    const type = action.pFlags.video ? 'video' : 'voice';
+                    div.append(Icon(isVideo ? 'videocamera' : 'phone', 'bubble-call-icon'));
+                    const type = isVideo ? 'video' : 'voice';
                     div.dataset.type = type;
                     const title = document.createElement('div');
                     title.classList.add('bubble-call-title');
                     _i18n(title, isOut ?
-                        (action.pFlags.video ? 'CallMessageVideoOutgoing' : 'CallMessageOutgoing') :
-                        (action.pFlags.video ? 'CallMessageVideoIncoming' : 'CallMessageIncoming'));
+                        (isVideo ? 'CallMessageVideoOutgoing' : 'CallMessageOutgoing') :
+                        (isVideo ? 'CallMessageVideoIncoming' : 'CallMessageIncoming'));
                     const subtitle = document.createElement('div');
                     subtitle.classList.add('bubble-call-subtitle');
                     if(action.duration !== undefined) {
@@ -368,14 +376,14 @@ export const BubblesRenderMediaCoreMixin = {
                     }
                     else {
                         let langPackKey;
-                        switch(action.reason._) {
-                            case 'phoneCallDiscardReasonBusy':
+                        switch(backend.model.call.discardReason(action.reason)) {
+                            case CallDiscardReason.BUSY:
                                 langPackKey = 'Call.StatusBusy';
                                 break;
-                            case 'phoneCallDiscardReasonMissed':
+                            case CallDiscardReason.MISSED:
                                 langPackKey = 'Chat.Service.Call.Missed';
                                 break;
-                            // case 'phoneCallDiscardReasonHangup':
+                            // case CallDiscardReason.HANGUP:
                             default:
                                 langPackKey = 'Chat.Service.Call.Cancelled';
                                 break;
@@ -392,7 +400,7 @@ export const BubblesRenderMediaCoreMixin = {
                     messageDiv.append(div);
                     break;
                 }
-                case 'messageMediaContact': {
+                case MediaKind.CONTACT: {
                     const contact = context.messageMedia;
                     const contactDiv = document.createElement('div');
                     contactDiv.classList.add('contact');
@@ -494,7 +502,7 @@ export const BubblesRenderMediaCoreMixin = {
       });
       context.bubbleContainer.style.minWidth = container.style.width;
       context.bubbleContainer.style.minHeight = container.style.height;
-      const noPremium = (_b = (_a = context.messageMedia) === null || _a === void 0 ? void 0 : _a.pFlags) === null || _b === void 0 ? void 0 : _b.nopremium;
+      const noPremium = backend.model.media.isNoPremium(context.messageMedia) || undefined;
       return callbackify(doc, (doc) => {
           if(!context.middleware()) {
               return;
@@ -529,7 +537,7 @@ export const BubblesRenderMediaCoreMixin = {
               width,
               height
           });
-          const effectThumb = getStickerEffectThumb(doc);
+          const effectThumb = backend.model.media.stickerEffectThumb(doc);
           if((effectThumb || isEmoji) && (context.isInUnread || context.isOutgoing) /*  || true */) {
               this.observer.observe(context.bubble, this.stickerEffectObserverCallback);
           }

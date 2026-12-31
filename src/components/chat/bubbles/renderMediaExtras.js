@@ -1,7 +1,4 @@
 import {STARS_CURRENCY} from '@appManagers/constants';
-import getMediaFromMessage from '@appManagers/utils/messages/getMediaFromMessage';
-import getPeerId from '@appManagers/utils/peers/getPeerId';
-import generatePhotoForExtendedMediaPreview from '@appManagers/utils/photos/generatePhotoForExtendedMediaPreview';
 import wrapDice from '@components/chat/bubbleParts/dice';
 import {createPollMessageContent} from '@components/chat/bubbleParts/pollMessageContent/pollMessageContentNative';
 import {createValueController} from '@components/chat/bubbleStateControllers';
@@ -28,6 +25,7 @@ import {UNSUPPORTED_LANG_PACK_KEY, i18n} from '@lib/langPack';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import rootScope from '@lib/rootScope';
 import backend from '@backend';
+import {ExtendedMediaKind, MediaKind} from '@backend/model';
 
 export const BubblesRenderMediaExtrasMixin = {
   async renderExtraMediaBranch(state) {
@@ -60,9 +58,11 @@ export const BubblesRenderMediaExtrasMixin = {
       storyFromPeerId,
       totalEntities
     } = state;
-    switch(context.messageMedia._) {
-                case 'messageMediaPoll': {
-                    if(message._ === 'message') {
+    const mediaModel = backend.model.media;
+    const mediaKind = mediaModel.kind(context.messageMedia);
+    switch(mediaKind) {
+                case MediaKind.POLL: {
+                    if(backend.model.message.isRegular(message)) {
                         context.mediaRequiresMessageDiv = true;
                         context.messageMessage = totalEntities = undefined;
                         const container = document.createElement('div');
@@ -94,7 +94,7 @@ export const BubblesRenderMediaExtrasMixin = {
                         break;
                     }
                 }
-                case 'messageMediaToDo': {
+                case MediaKind.TODO: {
                     context.mediaRequiresMessageDiv = true;
                     const content = document.createElement('div');
                     content.classList.add('checklist-content');
@@ -120,14 +120,14 @@ export const BubblesRenderMediaExtrasMixin = {
                     messageDiv.prepend(content);
                     break;
                 }
-                case 'messageMediaPaidMedia':
-                case 'messageMediaInvoice': {
-                    const pFlags = context.messageMedia.pFlags || {};
-                    const isTest = pFlags.test;
-                    const isInvoice = context.messageMedia._ === 'messageMediaInvoice';
+                case MediaKind.PAID_MEDIA:
+                case MediaKind.INVOICE: {
+                    const isTest = backend.model.payment.isInvoiceTest(context.messageMedia);
+                    const isInvoice = mediaKind === MediaKind.INVOICE;
                     const extendedMedia = (Array.isArray(context.messageMedia.extended_media) ? context.messageMedia.extended_media : [context.messageMedia.extended_media]).filter(Boolean);
-                    const isAlreadyPaid = ((_q = extendedMedia[0]) === null || _q === void 0 ? void 0 : _q._) === 'messageExtendedMedia';
-                    const isNotPaid = ((_r = extendedMedia[0]) === null || _r === void 0 ? void 0 : _r._) === 'messageExtendedMediaPreview';
+                    const firstExtendedKind = mediaModel.extendedMediaKind(extendedMedia[0]);
+                    const isAlreadyPaid = firstExtendedKind === ExtendedMediaKind.FULL;
+                    const isNotPaid = firstExtendedKind === ExtendedMediaKind.PREVIEW;
                     if(!isInvoice) {
                         bubble.classList.add('single-media');
                         canHavePlainMediaTail = canPossiblyHavePlainMediaTail;
@@ -138,7 +138,7 @@ export const BubblesRenderMediaExtrasMixin = {
                     }
                     else if(isAlreadyPaid) {
                         innerMedia = extendedMedia.map((media) => {
-                            return getMediaFromMessage(media);
+                            return backend.model.message.media(media);
                         });
                     }
                     const wrappedPrice = isInvoice ?
@@ -196,7 +196,7 @@ export const BubblesRenderMediaExtrasMixin = {
                     }
                     if(isNotPaid) {
                         innerMedia = extendedMedia.map((extendedMedia) => {
-                            return generatePhotoForExtendedMediaPreview(extendedMedia);
+                            return mediaModel.extendedPreviewPhoto(extendedMedia);
                         });
                     }
                     if(Array.isArray(innerMedia) && innerMedia.length === 1) {
@@ -220,7 +220,7 @@ export const BubblesRenderMediaExtrasMixin = {
                                 uploadingFileName: message.uploadingFileName
                             });
                         }
-                        else if(innerMedia._ === 'document') {
+                        else if(mediaModel.isDocument(innerMedia)) {
                             wrapVideo({
                                 doc: innerMedia,
                                 container: context.attachmentDiv,
@@ -304,9 +304,9 @@ export const BubblesRenderMediaExtrasMixin = {
                     bubble.classList.add('is-invoice');
                     break;
                 }
-                case 'messageMediaGeoLive':
-                case 'messageMediaVenue':
-                case 'messageMediaGeo': {
+                case MediaKind.GEO_LIVE:
+                case MediaKind.VENUE:
+                case MediaKind.GEO: {
                     bubble.classList.add('photo');
                     const geoMessage = message;
                     const result = wrapGeo({
@@ -352,7 +352,7 @@ export const BubblesRenderMediaExtrasMixin = {
                     context.mediaRequiresMessageDiv = (_u = result.mediaRequiresMessageDiv) !== null && _u !== void 0 ? _u : context.mediaRequiresMessageDiv;
                     break;
                 }
-                case 'messageMediaStory': {
+                case MediaKind.STORY: {
                     const storyRender = await renderMessageMediaStoryBranch({
                         messageMedia: context.messageMedia,
                         attachment: context.attachmentDiv,
@@ -383,10 +383,10 @@ export const BubblesRenderMediaExtrasMixin = {
                     attachmentLayoutWidthSet = storyRender.attachmentLayoutWidthSet;
                     break;
                 }
-                case 'messageMediaGiveawayResults':
-                case 'messageMediaGiveaway': {
+                case MediaKind.GIVEAWAY_RESULTS:
+                case MediaKind.GIVEAWAY: {
                     const giveaway = context.messageMedia;
-                    if(giveaway._ === 'messageMediaGiveawayResults') {
+                    if(mediaKind === MediaKind.GIVEAWAY_RESULTS) {
                         replyTo = undefined;
                     }
                     context.mediaRequiresMessageDiv = true;
@@ -405,7 +405,7 @@ export const BubblesRenderMediaExtrasMixin = {
                     }));
                     break;
                 }
-                case 'messageMediaDice': {
+                case MediaKind.DICE: {
                     wrapDice(context);
                     const outcome = context.messageMedia.game_outcome;
                     if(outcome) {
@@ -422,7 +422,7 @@ export const BubblesRenderMediaExtrasMixin = {
                             if(fwdFrom.post_author)
                                 fromName = fwdFrom.post_author;
                             else if(fwdFrom.from_id)
-                                fromPeerId = getPeerId(fwdFrom.from_id);
+                                fromPeerId = backend.model.peer.peerId(fwdFrom.from_id);
                             else if(fwdFrom.from_name)
                                 fromName = fwdFrom.from_name;
                         }
