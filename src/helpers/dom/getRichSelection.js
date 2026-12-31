@@ -1,6 +1,19 @@
 import cancelSelection from '@helpers/dom/cancelSelection';
 import findUpClassName from '@helpers/dom/findUpClassName';
 import getRichValueWithCaret from '@helpers/dom/getRichValueWithCaret';
+import backend from '@backend';
+import {EntityKind} from '@backend/model';
+
+const SUPPORTED_ENTITY_KINDS = new Set([
+    EntityKind.BOLD,
+    EntityKind.ITALIC,
+    EntityKind.UNDERLINE,
+    EntityKind.STRIKE,
+    EntityKind.SPOILER,
+    EntityKind.CUSTOM_EMOJI,
+    EntityKind.EMOJI,
+    EntityKind.FORMATTED_DATE
+]);
 export default function getRichSelection(target) {
     const selection = target.ownerDocument.defaultView.getSelection();
     const range = selection.getRangeAt(0);
@@ -47,23 +60,14 @@ export default function getRichSelection(target) {
     else
         endContainer.nodeValue = endValue;
     // * have to fix entities
-    const SUPPORTED_ENTITIES = new Set([
-        'messageEntityBold',
-        'messageEntityItalic',
-        'messageEntityUnderline',
-        'messageEntityStrike',
-        'messageEntitySpoiler',
-        'messageEntityCustomEmoji',
-        'messageEntityEmoji',
-        'messageEntityFormattedDate'
-    ]);
     const { value: valueAfter, entities } = getRichValueWithCaret(container, true);
     const value = valueAfter.slice(startIndex, endIndex);
+    const entityModel = backend.model.entity;
     for (let i = 0; i < entities.length; ++i) {
         const entity = entities[i];
         const startOffset = entity.offset;
         const endOffset = startOffset + entity.length;
-        if (endOffset < startIndex || startOffset >= endIndex || !SUPPORTED_ENTITIES.has(entity._)) {
+        if (endOffset < startIndex || startOffset >= endIndex || !SUPPORTED_ENTITY_KINDS.has(entityModel.kind(entity))) {
             entities.splice(i--, 1);
             continue;
         }

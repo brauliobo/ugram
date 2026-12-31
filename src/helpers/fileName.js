@@ -19,10 +19,7 @@ export function getFileNameByLocation(location, options) {
             str = ['peerPhoto', location.photo_id, backend.model.media.isLocationBig(location) ? 'big' : 'small'].join(FILENAME_JOINER);
             break;
         case FileLocationKind.STICKER_SET_THUMB: {
-            const id = location.stickerset.id ||
-                location.stickerset.short_name ||
-                location.stickerset.emoticon ||
-                location.stickerset._;
+            const id = backend.model.media.stickerSetRefKey(location.stickerset);
             str = ['stickerSetThumb', id, location.thumb_version].join(FILENAME_JOINER);
             break;
         }

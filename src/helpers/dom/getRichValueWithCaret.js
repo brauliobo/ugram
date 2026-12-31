@@ -9,7 +9,8 @@ import combineSameEntities from '@lib/richTextProcessor/combineSameEntities';
 import findConflictingEntity from '@lib/richTextProcessor/findConflictingEntity';
 import sortEntities from '@lib/richTextProcessor/sortEntities';
 import getRichElementValue, { SELECTION_SEPARATOR } from '@helpers/dom/getRichElementValue';
-import { SINGLE_ENTITIES } from '@lib/richTextProcessor';
+import { SINGLE_ENTITY_KINDS } from '@lib/richTextProcessor';
+import backend from '@backend';
 export function getCaretPos(field) {
     const sel = field.ownerDocument.defaultView.getSelection();
     let selNode;
@@ -75,10 +76,11 @@ export default function getRichValueWithCaret(field, withEntities = true, withCa
         if(length !== trimmedLength) {
           entity.length -= length - trimmedLength;
         } */
-        const singleEntities = entities.filter((entity) => SINGLE_ENTITIES.has(entity._));
+        const entityModel = backend.model.entity;
+        const singleEntities = entities.filter((entity) => SINGLE_ENTITY_KINDS.has(entityModel.kind(entity)));
         for (let i = 0; i < entities.length; ++i) { // * filter conflicting entities
             const entity = entities[i];
-            if (SINGLE_ENTITIES.has(entity._)) {
+            if (SINGLE_ENTITY_KINDS.has(entityModel.kind(entity))) {
                 continue;
             }
             const conflictingEntity = findConflictingEntity(singleEntities, entity);

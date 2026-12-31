@@ -17,6 +17,7 @@ import { dispatchHeavyAnimationEvent } from '@hooks/useHeavyAnimationCheck';
 import { saveThemeHint } from '@helpers/themeHint';
 import noop from '@helpers/noop';
 import backend from '@backend';
+import {BaseThemeKind} from '@backend/model';
 // Hard cap for the theme-switch view transition: how long heavy rendering (videos/stickers/
 // lottie) stays paused, and the deadline after which a stalled transition is force-finished so
 // the app can't stay frozen. Comfortably above the normal cost (≤500ms bg wait + ~600ms reveal).
@@ -160,6 +161,12 @@ export const colorMap = {
         'link-color': '#156AB8', // windowBackgroundWhiteBlueText
         'input-search-background-color': '#FFFFFF'
     }
+};
+const themeNameToBaseThemeKind = {
+    day: BaseThemeKind.CLASSIC,
+    night: BaseThemeKind.NIGHT,
+    light: BaseThemeKind.DAY,
+    tinted: BaseThemeKind.TINTED
 };
 const themeNameToBaseTheme = {
     day: 'baseThemeClassic',
@@ -407,6 +414,10 @@ export class ThemeController {
             return appTheme.name;
         return this.getResolvedThemeName();
     }
+    getBaseThemeKindForName(name) {
+        var _a;
+        return (_a = themeNameToBaseThemeKind[name]) !== null && _a !== void 0 ? _a : (this.isNightThemeName(name) ? BaseThemeKind.NIGHT : BaseThemeKind.CLASSIC);
+    }
     getBaseThemeForName(name) {
         var _a;
         return (_a = themeNameToBaseTheme[name]) !== null && _a !== void 0 ? _a : (this.isNightThemeName(name) ? 'baseThemeNight' : 'baseThemeClassic');
@@ -529,10 +540,12 @@ export class ThemeController {
         const currentTheme = this.getTheme();
         const themeName = currentTheme.name;
         const isNight = this.isNightThemeName(themeName);
-        const baseTheme = this.getBaseThemeForName(themeName);
+        const baseThemeKind = this.getBaseThemeKindForName(themeName);
         const [appSettings] = useAppSettings();
         const themes = appSettings.themes.slice();
-        const themeSettings = (_a = theme.settings.find((s) => s.base_theme._ === baseTheme)) !== null && _a !== void 0 ? _a : theme.settings.find((s) => s.base_theme._ === (isNight ? 'baseThemeNight' : 'baseThemeClassic'));
+        const wpModel = backend.model.wallpaper;
+        const fallbackBaseKind = isNight ? BaseThemeKind.NIGHT : BaseThemeKind.CLASSIC;
+        const themeSettings = (_a = theme.settings.find((s) => wpModel.baseThemeKind(s.base_theme) === baseThemeKind)) !== null && _a !== void 0 ? _a : theme.settings.find((s) => wpModel.baseThemeKind(s.base_theme) === fallbackBaseKind);
         // Wallpaper handling on tinted (Dark Blue):
         // - Curated sources (factory reset DEFAULT_THEME, accent-color picker presets) ship pre-dark
         //   gradients designed for the tinted palette — pass through verbatim.
@@ -555,8 +568,9 @@ export class ThemeController {
         // Only the entry matching the current base gets the (optionally tinted-blended) wallpaper.
         // The matching entry is the same object that setBackgroundDocument will mutate to fill in
         // `highlightingColor` once the wallpaper's average color is computed.
-        const newSettings = theme.settings.map((s) => (Object.assign(Object.assign({}, s), { wallpaper: s.base_theme._ === themeSettings.base_theme._ ? effectiveWallpaper : s.wallpaper, highlightingColor: '' })));
-        const targetSettings = newSettings.find((s) => s.base_theme._ === themeSettings.base_theme._);
+        const targetBaseKind = wpModel.baseThemeKind(themeSettings.base_theme);
+        const newSettings = theme.settings.map((s) => (Object.assign(Object.assign({}, s), { wallpaper: wpModel.baseThemeKind(s.base_theme) === targetBaseKind ? effectiveWallpaper : s.wallpaper, highlightingColor: '' })));
+        const targetSettings = newSettings.find((s) => wpModel.baseThemeKind(s.base_theme) === targetBaseKind);
         const newAppTheme = Object.assign(Object.assign({}, theme), { name: themeName, settings: newSettings });
         await this.AppBackgroundTab.setBackgroundDocument(effectiveWallpaper, targetSettings);
         let idx = themes.indexOf(currentTheme);
@@ -589,8 +603,10 @@ export class ThemeController {
         if (!Array.isArray(theme.settings))
             return theme.settings;
         const themeName = this.getThemeName(theme);
-        const baseTheme = this.getBaseThemeForName(themeName);
-        return (_a = theme.settings.find((s) => s.base_theme._ === baseTheme)) !== null && _a !== void 0 ? _a : theme.settings.find((s) => s.base_theme._ === ((isNight !== null && isNight !== void 0 ? isNight : this.isNightThemeName(themeName)) ? 'baseThemeNight' : 'baseThemeClassic'));
+        const baseThemeKind = this.getBaseThemeKindForName(themeName);
+        const wpModel = backend.model.wallpaper;
+        const fallbackBaseKind = (isNight !== null && isNight !== void 0 ? isNight : this.isNightThemeName(themeName)) ? BaseThemeKind.NIGHT : BaseThemeKind.CLASSIC;
+        return (_a = theme.settings.find((s) => wpModel.baseThemeKind(s.base_theme) === baseThemeKind)) !== null && _a !== void 0 ? _a : theme.settings.find((s) => wpModel.baseThemeKind(s.base_theme) === fallbackBaseKind);
     }
     // Persist a wallpaper pick (Chat Wallpaper tab grid click / upload) onto the *current*
     // AppTheme's matching base-theme settings entry. Must go through the appSettings store
@@ -612,10 +628,11 @@ export class ThemeController {
         let settings;
         if (Array.isArray(t.settings)) {
             const themeName = this.getThemeName(t);
-            const baseTheme = this.getBaseThemeForName(themeName);
-            let sIdx = t.settings.findIndex((s) => s.base_theme._ === baseTheme);
+            const baseThemeKind = this.getBaseThemeKindForName(themeName);
+            const wpModel = backend.model.wallpaper;
+            let sIdx = t.settings.findIndex((s) => wpModel.baseThemeKind(s.base_theme) === baseThemeKind);
             if (sIdx < 0)
-                sIdx = t.settings.findIndex((s) => s.base_theme._ === (this.isNightThemeName(themeName) ? 'baseThemeNight' : 'baseThemeClassic'));
+                sIdx = t.settings.findIndex((s) => wpModel.baseThemeKind(s.base_theme) === (this.isNightThemeName(themeName) ? BaseThemeKind.NIGHT : BaseThemeKind.CLASSIC));
             if (sIdx < 0)
                 sIdx = 0;
             settings = t.settings.map((s, i) => i === sIdx ? Object.assign(Object.assign({}, s), { wallpaper, highlightingColor }) : s);

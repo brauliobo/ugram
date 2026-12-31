@@ -149,7 +149,7 @@ export default class SearchListLoader extends ListLoader {
   async filterMids(mids) {
     const storageKey = `${this.searchContext.peerId}_${this.searchContext.isScheduled ? 'scheduled' : 'history'}`;
     let filtered = await backend.messages.filterCachedMessages(
-      this.searchContext.inputFilter._,
+      backend.model.message.searchFilterType(this.searchContext.inputFilter),
       mids,
       storageKey,
       mids.length
