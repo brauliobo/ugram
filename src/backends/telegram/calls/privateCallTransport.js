@@ -2,14 +2,13 @@ import {gunzipSync, gzipSync} from 'fflate';
 import bytesCmpConstTime from '@helpers/bytes/bytesCmpConstTime';
 import {emojiFromCodePoints} from '@vendor/emoji';
 import {logger} from '@lib/logger';
-import getCallProtocol from '@lib/calls/p2P/getCallProtocol';
-import P2PEncryptor from '@lib/calls/p2P/p2PEncryptor';
+import getCallProtocol from './p2P/getCallProtocol';
+import P2PEncryptor from './p2P/p2PEncryptor';
 import ByteBuf from '@lib/calls/p2P/byteBuf';
-import {isSctpPacket, SctpSignaling} from '@lib/calls/p2P/sctpSignaling';
-import apiManagerProxy from '@lib/apiManagerProxy';
+import {isSctpPacket, SctpSignaling} from './p2P/sctpSignaling';
 import {BACKEND_EVENTS} from '@/backend/contract/events';
 import {emitTelegramEvent} from '../events';
-import {addTelegramRootScopeListener, invokeTelegramManager} from '../transport';
+import {addTelegramRootScopeListener, invokeTelegramManager, requireTelegramProxy} from '../transport';
 
 const log = logger('TG-CALL-TRANSPORT');
 
@@ -297,7 +296,7 @@ export function createTelegramPrivateCallTransport(context) {
         entry.isVerifyingPeerG_a = true;
         const dh = entry.dh;
         const g_a = call.g_a_or_b;
-        const g_a_hash = await apiManagerProxy.invokeCrypto('sha256', g_a);
+        const g_a_hash = await requireTelegramProxy('calls.invokeCrypto').invokeCrypto('sha256', g_a);
         if(!bytesCmpConstTime(dh.g_a_hash, g_a_hash)) {
           log.error('Incorrect g_a_hash', dh.g_a_hash, g_a_hash);
           await end({callId: entry.localId, reason: 'disconnect'});
@@ -516,7 +515,7 @@ export function createTelegramPrivateCallTransport(context) {
     if(!entry.encryptionKey || !entry.dh?.g_a) {
       return Promise.resolve(undefined);
     }
-    return entry.getEmojisFingerprintPromise = apiManagerProxy.invokeCrypto('get-emojis-fingerprint', entry.encryptionKey, entry.dh.g_a).then((codePoints) => {
+    return entry.getEmojisFingerprintPromise = requireTelegramProxy('calls.invokeCrypto').invokeCrypto('get-emojis-fingerprint', entry.encryptionKey, entry.dh.g_a).then((codePoints) => {
       entry.getEmojisFingerprintPromise = undefined;
       return entry.emojisFingerprint = codePoints.map((codePoints) => emojiFromCodePoints(codePoints));
     });

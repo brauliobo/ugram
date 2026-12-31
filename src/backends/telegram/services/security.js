@@ -1,13 +1,15 @@
-import {createPasscodeActions} from '@lib/passcode/actions';
 import {getTelegramRootScope, requireTelegramProxy} from '../transport';
 
 export const securityBindings = Object.freeze({});
 
 export function createSecurityService() {
-  const getPasscodeActions = (operation) => createPasscodeActions({
-    apiManagerProxy: requireTelegramProxy(operation),
-    rootScope: getTelegramRootScope()
-  });
+  const getPasscodeActions = async(operation) => {
+    const {createPasscodeActions} = await import('@lib/passcode/actions');
+    return createPasscodeActions({
+      apiManagerProxy: requireTelegramProxy(operation),
+      rootScope: getTelegramRootScope()
+    });
+  };
 
   return {
     invokeCrypto(method, ...args) {
@@ -16,8 +18,9 @@ export function createSecurityService() {
     isLocked() {
       return requireTelegramProxy('security.isLocked').invoke('isLocked', undefined);
     },
-    isMyPasscode(passcode) {
-      return getPasscodeActions('security.isMyPasscode').isMyPasscode(passcode);
+    async isMyPasscode(passcode) {
+      const actions = await getPasscodeActions('security.isMyPasscode');
+      return await actions.isMyPasscode(passcode);
     },
     lock() {
       return requireTelegramProxy('security.lock').lock();
@@ -31,8 +34,9 @@ export function createSecurityService() {
     toggleStorages(enabled, clearWrite) {
       return requireTelegramProxy('security.toggleStorages').toggleStorages(enabled, clearWrite);
     },
-    unlockWithPasscode(passcode) {
-      return getPasscodeActions('security.unlockWithPasscode').unlockWithPasscode(passcode);
+    async unlockWithPasscode(passcode) {
+      const actions = await getPasscodeActions('security.unlockWithPasscode');
+      return await actions.unlockWithPasscode(passcode);
     }
   };
 }

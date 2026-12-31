@@ -1,6 +1,7 @@
 // just to include
 import '@lib/polyfill';
 import '@helpers/peerIdPolyfill';
+import '@/backends/telegram/register';
 import {getLocalCacheDb} from '@/ugram/storage/localCacheDb';
 import {setLocalCacheWorkerProvider} from '@/ugram/storage/localCacheWorkerClient';
 import {telegramRecordCodec} from '@/backends/telegram/storage/recordCodec';
@@ -8,9 +9,6 @@ for(let accountNumber = 1; accountNumber <= 4; ++accountNumber) {
   getLocalCacheDb(accountNumber, {codec: telegramRecordCodec});
   setLocalCacheWorkerProvider(accountNumber, 'telegram');
 }
-import {registerProvider} from '@backend';
-import {createTelegramProvider} from '@/backends/telegram/index';
-registerProvider(createTelegramProvider(), {activate: true});
 import cryptoWorker from '@lib/crypto/cryptoMessagePort';
 import lottieMessagePort from '@lib/lottie/lottieMessagePort';
 import App from '@config/app';
