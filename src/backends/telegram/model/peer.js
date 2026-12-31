@@ -370,8 +370,13 @@ function displayGiftsButton(fullPeer) {
   return !!fullPeer?.pFlags?.display_gifts_button;
 }
 
+function safeHasRights(peer, action, rights, isThread) {
+  if(!peer || !peer.pFlags) return false;
+  return !!hasRights(peer, action, rights, isThread);
+}
+
 function canPinMessage(peer) {
-  return peer?._ === 'user' || !!hasRights(peer, 'pin_messages');
+  return peer?._ === 'user' || safeHasRights(peer, 'pin_messages');
 }
 
 function canSend(peer, action = 'send_messages', options = {}) {
@@ -379,7 +384,7 @@ function canSend(peer, action = 'send_messages', options = {}) {
   if(options.freezeAppealPeerId && options.peerId !== options.freezeAppealPeerId) return false;
   if(peer?._ === 'user') return !!canSendToUser(peer);
   if(options.topicClosed && !options.canManageTopic) return false;
-  return !!hasRights(peer, action, undefined, options.isThread);
+  return safeHasRights(peer, action, undefined, options.isThread);
 }
 
 function canManageDirectMessages(peer, resolvePeer) {
@@ -625,7 +630,7 @@ export default Object.freeze({
   hasAdminRight,
   hasBannedRight,
   hasDefaultBannedRight,
-  hasRights: (peer, action, rights, isThread) => !!hasRights(peer, action, rights, isThread),
+  hasRights: safeHasRights,
   paidMessagesStars,
   statusKind,
   emojiStatusKind,

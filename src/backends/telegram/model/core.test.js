@@ -75,9 +75,9 @@ describe('telegram model: peer', () => {
       {_: 'channel', id: 3, pFlags: {broadcast: true, signature_profiles: true}},
       {_: 'channel', id: 4, pFlags: {megagroup: true, forum: true, gigagroup: true}},
       {_: 'channel', id: 5, pFlags: {monoforum: true}},
-      {_: 'channelForbidden', id: 6},
-      {_: 'community', id: 7},
-      {_: 'communityForbidden', id: 8}
+      {_: 'channelForbidden', id: 6, pFlags: {}},
+      {_: 'community', id: 7, pFlags: {}},
+      {_: 'communityForbidden', id: 8, pFlags: {}}
     ];
     for(const p of samples) {
       expect(model.peer.isChannel(p)).toBe(isChannelPeer(p));

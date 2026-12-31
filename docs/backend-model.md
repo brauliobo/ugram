@@ -1,0 +1,479 @@
+# Backend Model Mapping Reference
+
+Provider-neutral entity readers and write-shape builders for UI code.
+UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>(entity)`.
+
+- Contract & kind constants: `src/backend/model/` (`kinds.js`, `input.js`, `contract.js`)
+- Telegram implementation: `src/backends/telegram/model/`
+
+## Semantics & `undefined` vs `false` notes
+
+- Every predicate (`is*`, `has*`, `can*`, `are*`, `show*`, `display*`, `needs*`, `equals`) returns a strict `boolean` (`true` or `false`), even when the underlying Telegram `pFlags.<flag>` is `undefined` or the entity is `null`/`undefined`.
+- Call sites that previously distinguished `pFlags.<flag> === undefined` vs `false` (for example, `isBannedParticipant` returning `undefined` when `pFlags.left` was absent, or `pFlags` spread into drafts/inputs) now receive `false`; when building TL inputs inside `model.input.*`, `false` is normalized back to `undefined` for optional `pFlags` fields.
+- Value accessors return `undefined` when absent: `backend.model.peer.id`, `backend.model.peer.paidMessagesStars`, `backend.model.message.media`, `backend.model.message.threadId`, `backend.model.message.fwdFromName`, `backend.model.message.senderPeerId`, `backend.model.media.fileName`, `backend.model.media.duration`, `backend.model.media.dimensions`, `backend.model.participant.peerId`, `backend.model.participant.rank`.
+- `backend.model.peer.activeUsernames` returns `[]` for null/undefined peers.
+
+## TL -> Model Lookup Table
+
+| TL constructor / flag / field | Model function | Neutral kind / return |
+| --- | --- | --- |
+| `user`, `chat`, `chatForbidden`, `channel`, `channelForbidden`, `community`, `communityForbidden`, `userEmpty`, `chatEmpty` | `backend.model.peer.kind` | `PeerKind` (`user` \| `group` \| `channel` \| `community` \| `empty`) |
+| `peerUser`, `peerChat`, `peerChannel` | `backend.model.peer.refKind` | `PeerRefKind` |
+| `userFull`, `chatFull`, `channelFull`, `communityFull` | `backend.model.peer.fullKind` | `PeerFullKind` |
+| `userEmpty`, `chatEmpty`, `null`/`undefined` | `backend.model.peer.isEmpty` | `boolean` |
+| `chatForbidden`, `channelForbidden`, `communityForbidden` | `backend.model.peer.isForbidden` | `boolean` |
+| `user` | `backend.model.peer.isUser` | `boolean` |
+| `chat`, `chatForbidden` | `backend.model.peer.isChat` | `boolean` |
+| `channel`, `channelForbidden` | `backend.model.peer.isChannel` | `boolean` |
+| `community`, `communityForbidden` | `backend.model.peer.isCommunity` | `boolean` |
+| `peer.pFlags.megagroup` | `backend.model.peer.isMegagroup` | `boolean` |
+| `channel` / `channelForbidden` && `!pFlags.megagroup` | `backend.model.peer.isBroadcast` | `boolean` |
+| `peer.pFlags.gigagroup` | `backend.model.peer.isBroadcastGroup` | `boolean` |
+| `user` && `peer.pFlags.bot` | `backend.model.peer.isBot` | `boolean` |
+| `peer.pFlags.forum` | `backend.model.peer.isForum` | `boolean` |
+| `peer.pFlags.forum_tabs` | `backend.model.peer.isForumTabs` | `boolean` |
+| `channel` && `peer.pFlags.monoforum` | `backend.model.peer.isMonoforum` | `boolean` |
+| `peer.pFlags.monoforum_disabled` | `backend.model.peer.isMonoforumDisabled` | `boolean` |
+| group or megagroup (non-broadcast, non-user, non-community) | `backend.model.peer.isAnyGroup` | `boolean` |
+| `isAnyGroup` \|\| `peer.pFlags.signature_profiles` | `backend.model.peer.isLikeGroup` | `boolean` |
+| `user.pFlags.self` | `backend.model.peer.isSelf` | `boolean` |
+| `user.pFlags.contact` | `backend.model.peer.isContact` | `boolean` |
+| `user.pFlags.deleted` | `backend.model.peer.isDeleted` | `boolean` |
+| `chat.pFlags.deactivated` | `backend.model.peer.isDeactivated` | `boolean` |
+| `peer.pFlags.creator` | `backend.model.peer.isCreator` | `boolean` |
+| `peer.pFlags.left` | `backend.model.peer.isLeft` | `boolean` |
+| `peer.pFlags.kicked` | `backend.model.peer.isKicked` | `boolean` |
+| `peer.pFlags.min` | `backend.model.peer.isMin` | `boolean` |
+| `user.pFlags.premium` | `backend.model.peer.isPremium` | `boolean` |
+| `peer.pFlags.verified` | `backend.model.peer.isVerified` | `boolean` |
+| `peer.pFlags.scam` | `backend.model.peer.isScam` | `boolean` |
+| `peer.pFlags.fake` | `backend.model.peer.isFake` | `boolean` |
+| `user.pFlags.support` | `backend.model.peer.isSupport` | `boolean` |
+| `peer.pFlags.restricted` / `restriction_reason` | `backend.model.peer.isRestricted` | `boolean` |
+| `userFull.pFlags.blocked` | `backend.model.peer.isBlocked` | `boolean` |
+| `chat.pFlags.call_active` | `backend.model.peer.hasCallActive` | `boolean` |
+| `chat.pFlags.call_not_empty` | `backend.model.peer.hasCallNotEmpty` | `boolean` |
+| `channel.pFlags.join_to_send` | `backend.model.peer.isJoinToSend` | `boolean` |
+| `channel.pFlags.join_request` | `backend.model.peer.isJoinRequest` | `boolean` |
+| `channel.pFlags.slowmode_enabled` | `backend.model.peer.isSlowmodeEnabled` | `boolean` |
+| `channel.pFlags.signatures` | `backend.model.peer.hasSignatures` | `boolean` |
+| `channel.pFlags.signature_profiles` | `backend.model.peer.hasSignatureProfiles` | `boolean` |
+| `channel.pFlags.autotranslation` | `backend.model.peer.hasAutotranslation` | `boolean` |
+| `peer.pFlags.noforwards`, `userFull.pFlags.noforwards_my_enabled`, `userFull.pFlags.noforwards_peer_enabled` | `backend.model.peer.hasNoForwards` | `boolean` |
+| `peer.pFlags.contact_require_premium`, `userFull.pFlags.contact_require_premium` | `backend.model.peer.isPremiumRequired` | `boolean` |
+| `user.pFlags.bot_attach_menu` | `backend.model.peer.isBotAttachMenu` | `boolean` |
+| `user.pFlags.bot_can_edit` | `backend.model.peer.isBotCanEdit` | `boolean` |
+| `user.pFlags.bot_can_manage_emoji_status` | `backend.model.peer.isBotCanManageEmojiStatus` | `boolean` |
+| `user.pFlags.bot_forum_view` | `backend.model.peer.isBotForumView` | `boolean` |
+| `user.pFlags.bot_guard` | `backend.model.peer.isBotGuard` | `boolean` |
+| `user.pFlags.bot_guestchat` | `backend.model.peer.isBotGuestChat` | `boolean` |
+| `user.pFlags.bot_has_main_app` | `backend.model.peer.isBotHasMainApp` | `boolean` |
+| `user.pFlags.bot_nochats` | `backend.model.peer.isBotNoChats` | `boolean` |
+| `community.pFlags.collapsed_in_dialogs` | `backend.model.peer.isCollapsedInDialogs` | `boolean` |
+| `userFull.pFlags.phone_calls_available` | `backend.model.peer.hasPhoneCallsAvailable` | `boolean` |
+| `userFull.pFlags.phone_calls_private` | `backend.model.peer.hasPhoneCallsPrivate` | `boolean` |
+| `userFull.pFlags.video_calls_available` | `backend.model.peer.hasVideoCallsAvailable` | `boolean` |
+| `userFull.pFlags.call_requests_disabled` | `backend.model.peer.isCallRequestsDisabled` | `boolean` |
+| `userFull.pFlags.voice_messages_forbidden` | `backend.model.peer.isVoiceMessagesForbidden` | `boolean` |
+| `fullPeer.pFlags.translations_disabled` | `backend.model.peer.isTranslationsDisabled` | `boolean` |
+| `channelFull.pFlags.can_view_participants` | `backend.model.peer.canViewParticipants` | `boolean` |
+| `channelFull.pFlags.can_view_stats` | `backend.model.peer.canViewStats` | `boolean` |
+| `channelFull.pFlags.can_set_location` | `backend.model.peer.canSetLocation` | `boolean` |
+| `channelFull.pFlags.can_set_stickers` | `backend.model.peer.canSetStickers` | `boolean` |
+| `channelFull.pFlags.paid_media_allowed` | `backend.model.peer.isPaidMediaAllowed` | `boolean` |
+| `channelFull.pFlags.paid_reactions_available` | `backend.model.peer.isPaidReactionsAvailable` | `boolean` |
+| `channelFull.pFlags.hidden_prehistory` | `backend.model.peer.hasHiddenPrehistory` | `boolean` |
+| `fullPeer.pFlags.stories_pinned_available` | `backend.model.peer.hasStoriesPinnedAvailable` | `boolean` |
+| `userFull.pFlags.display_gifts_button` | `backend.model.peer.displayGiftsButton` | `boolean` |
+| `user` \|\| `hasRights(peer, 'pin_messages')` | `backend.model.peer.canPinMessage` | `boolean` |
+| `canSendToUser` / `hasRights` / `isPeerRestricted` | `backend.model.peer.canSend` | `boolean` |
+| `channel.admin_rights.pFlags.manage_direct_messages` (with monoforum link) | `backend.model.peer.canManageDirectMessages` | `boolean` |
+| `peer.admin_rights.pFlags.<right>` (`post_messages`, `manage_direct_messages`, `manage_linked_peers`, `manage_welcome_messages`, `anonymous`, …) | `backend.model.peer.hasAdminRight` | `boolean` |
+| `peer.banned_rights.pFlags.<right>` (`send_messages`, `view_messages`, …) | `backend.model.peer.hasBannedRight` | `boolean` |
+| `peer.default_banned_rights.pFlags.<right>` | `backend.model.peer.hasDefaultBannedRight` | `boolean` |
+| `hasRights(peer, action, rights, isThread)` | `backend.model.peer.hasRights` | `boolean` |
+| `fullPeer.send_paid_messages_stars` / `peer.send_paid_messages_stars` | `backend.model.peer.paidMessagesStars` | `number \| undefined` |
+| `userStatusOnline`, `userStatusOffline`, `userStatusRecently`, `userStatusLastWeek`, `userStatusLastMonth` | `backend.model.peer.statusKind` | `PeerStatusKind` |
+| `emojiStatus`, `emojiStatusUntil`, `emojiStatusCollectible`, `emojiStatusEmpty` | `backend.model.peer.emojiStatusKind` | `EmojiStatusKind` |
+| `emojiGroup`, `emojiGroupPremium`, `emojiGroupGreeting` | `backend.model.peer.emojiGroupKind` | `EmojiGroupKind` |
+| `businessAwayMessageScheduleAlways`, `businessAwayMessageScheduleCustom`, `businessAwayMessageScheduleOutsideWorkHours` | `backend.model.peer.businessScheduleKind` | `BusinessScheduleKind` |
+| `businessAwayMessage.pFlags.offline_only` | `backend.model.peer.isBusinessAwayOfflineOnly` | `boolean` |
+| `peerSettings.pFlags.business_bot_can_reply` | `backend.model.peer.isBusinessBotCanReply` | `boolean` |
+| `peerSettings.pFlags.business_bot_paused` | `backend.model.peer.isBusinessBotPaused` | `boolean` |
+| `businessRecipients.pFlags.contacts` | `backend.model.peer.isBusinessRecipientsContacts` | `boolean` |
+| `businessRecipients.pFlags.non_contacts` | `backend.model.peer.isBusinessRecipientsNonContacts` | `boolean` |
+| `businessRecipients.pFlags.existing_chats` | `backend.model.peer.isBusinessRecipientsExistingChats` | `boolean` |
+| `businessRecipients.pFlags.new_chats` | `backend.model.peer.isBusinessRecipientsNewChats` | `boolean` |
+| `businessRecipients.pFlags.exclude_selected` | `backend.model.peer.isBusinessRecipientsExcludeSelected` | `boolean` |
+| `username.pFlags.active` | `backend.model.peer.isUsernameActive` | `boolean` |
+| `username.pFlags.editable` | `backend.model.peer.isUsernameEditable` | `boolean` |
+| `sponsoredPeer` | `backend.model.peer.isSponsoredPeer` | `boolean` |
+| `attachMenuBot.pFlags.inactive` | `backend.model.peer.isAttachMenuBotInactive` | `boolean` |
+| `attachMenuBot.pFlags.show_in_attach_menu` | `backend.model.peer.showInAttachMenu` | `boolean` |
+| `attachMenuBot.pFlags.show_in_side_menu` | `backend.model.peer.showInSideMenu` | `boolean` |
+| `attachMenuBot.pFlags.has_settings` | `backend.model.peer.hasAttachMenuSettings` | `boolean` |
+| `attachMenuBot.pFlags.side_menu_disclaimer_needed` | `backend.model.peer.needsSideMenuDisclaimer` | `boolean` |
+| `boostsStatus.pFlags.my_boost` | `backend.model.peer.isBoostMine` | `boolean` |
+| `boost.pFlags.unclaimed` | `backend.model.peer.isBoostUnclaimed` | `boolean` |
+| `getPeerId(peerRef)` | `backend.model.peer.peerId` | `PeerId` |
+| `peer.id` | `backend.model.peer.id` | `number \| string \| undefined` |
+| `getPeerActiveUsernames(peer)` | `backend.model.peer.activeUsernames` | `string[]` |
+| `getPeerPhoto(peer)` | `backend.model.peer.hasPhoto` | `boolean` |
+| `chatPhotoEmpty`, `userProfilePhotoEmpty` | `backend.model.peer.isPhotoEmpty` | `boolean` |
+| `userProfilePhoto` | `backend.model.peer.isUserProfilePhoto` | `boolean` |
+| `userProfilePhoto.pFlags.personal` | `backend.model.peer.isPhotoPersonal` | `boolean` |
+| `userProfilePhoto.pFlags.has_video` | `backend.model.peer.hasPhotoVideo` | `boolean` |
+| `channelLocation` | `backend.model.peer.isChannelLocation` | `boolean` |
+| `stats.broadcastStats`, `stats.megagroupStats`, `statsGraph`, `statsGraphAsync`, `statsGraphError`, `statsAbsValueAndPrev`, `statsPercentValue`, `statsGroupTopAdmin`, `statsGroupTopPoster`, `postInteractionCountersMessage`, `postInteractionCountersStory` | `backend.model.peer.statsKind` | `StatsKind` |
+| `statsValue.pFlags.value_is_average` | `backend.model.peer.isStatsValueAverage` | `boolean` |
+| `sendAsPeer.pFlags.premium_required` | `backend.model.peer.isSendAsPremiumRequired` | `boolean` |
+| `message`, `messageService`, `messageEmpty` | `backend.model.message.kind` | `MessageKind` |
+| `messageEmpty` | `backend.model.message.isEmpty` | `boolean` |
+| `messageService` | `backend.model.message.isService` | `boolean` |
+| `message` | `backend.model.message.isRegular` | `boolean` |
+| `messageAction*` (all 69 service action constructors) | `backend.model.message.actionKind` | `MessageActionKind` |
+| `messageReplyHeader`, `messageReplyStoryHeader` | `backend.model.message.replyHeaderKind` | `ReplyHeaderKind` |
+| `sendMessage*Action`, `sendMessageEmojiInteraction*` | `backend.model.message.typingActionKind` | `TypingActionKind` |
+| `message.pFlags.is_outgoing` | `backend.model.message.isOutgoing` | `boolean` |
+| `message.pFlags.out` | `backend.model.message.isOut` | `boolean` |
+| `message.pFlags.is_scheduled` | `backend.model.message.isScheduled` | `boolean` |
+| `message.pFlags.pinned` | `backend.model.message.isPinned` | `boolean` |
+| `message.pFlags.post` | `backend.model.message.isPost` | `boolean` |
+| `message.pFlags.unread` | `backend.model.message.isUnread` | `boolean` |
+| `message.pFlags.media_unread` | `backend.model.message.isMediaUnread` | `boolean` |
+| `message.pFlags.noforwards` | `backend.model.message.isNoForwards` | `boolean` |
+| `message.pFlags.edit_hide` | `backend.model.message.isEditHide` | `boolean` |
+| `message.pFlags.invert_media` | `backend.model.message.isInvertMedia` | `boolean` |
+| `message.pFlags.sponsored` | `backend.model.message.isSponsored` | `boolean` |
+| `sponsoredMessage.pFlags.recommended` | `backend.model.message.isSponsoredRecommended` | `boolean` |
+| `sponsoredMessage.pFlags.show_peer_photo` | `backend.model.message.showSponsoredPeerPhoto` | `boolean` |
+| `messages.sponsoredMessages`, `messages.sponsoredMessagesEmpty` | `backend.model.message.isSponsoredMessagesEmpty` | `boolean` |
+| `searchPostsFlood.pFlags.query_is_free` | `backend.model.message.isSearchQueryFree` | `boolean` |
+| `aiComposeTone` | `backend.model.message.isComposeTone` | `boolean` |
+| `message.pFlags.local` / `isLocalMessage` | `backend.model.message.isLocal` | `boolean` |
+| `message.pFlags.ephemeral` / `isEphemeralMessage` | `backend.model.message.isEphemeral` | `boolean` |
+| `isOwnMessage(message)` | `backend.model.message.isOwn` | `boolean` |
+| `isMessageRestricted(message)` | `backend.model.message.isRestricted` | `boolean` |
+| `message.pFlags.is_single` | `backend.model.message.isSingle` | `boolean` |
+| `message.pFlags.currentlyTyping` | `backend.model.message.isCurrentlyTyping` | `boolean` |
+| `message.pFlags.fakeForSavedMusic` | `backend.model.message.isFakeForSavedMusic` | `boolean` |
+| `message.pFlags.reactions_are_possible` | `backend.model.message.areReactionsPossible` | `boolean` |
+| `message.pFlags.can_report` | `backend.model.message.canReport` | `boolean` |
+| `message.replies.pFlags.comments` | `backend.model.message.hasComments` | `boolean` |
+| `replyTo.pFlags.forum_topic` | `backend.model.message.isForumTopicReply` | `boolean` |
+| `replyTo.pFlags.quote` | `backend.model.message.isQuoteReply` | `boolean` |
+| `fwd_from.pFlags.saved_out` | `backend.model.message.isSavedOutForward` | `boolean` |
+| `suggested_post.pFlags.accepted` | `backend.model.message.isSuggestedPostAccepted` | `boolean` |
+| `suggested_post.pFlags.rejected` | `backend.model.message.isSuggestedPostRejected` | `boolean` |
+| `action.pFlags.accepted` | `backend.model.message.isActionAccepted` | `boolean` |
+| `action.pFlags.declined` | `backend.model.message.isActionDeclined` | `boolean` |
+| `action.pFlags.rejected` | `backend.model.message.isActionRejected` | `boolean` |
+| `action.pFlags.expired` | `backend.model.message.isActionExpired` | `boolean` |
+| `action.pFlags.missed` | `backend.model.message.isActionMissed` | `boolean` |
+| `action.pFlags.video` | `backend.model.message.isActionVideo` | `boolean` |
+| `action.pFlags.attach_menu` | `backend.model.message.isActionAttachMenu` | `boolean` |
+| `action.pFlags.from_request` | `backend.model.message.isActionFromRequest` | `boolean` |
+| `action.pFlags.from_offer` | `backend.model.message.isActionFromOffer` | `boolean` |
+| `action.pFlags.for_both` | `backend.model.message.isActionForBoth` | `boolean` |
+| `action.pFlags.same` | `backend.model.message.isActionSame` | `boolean` |
+| `action.pFlags.stars` | `backend.model.message.isActionStars` | `boolean` |
+| `action.pFlags.upgrade` | `backend.model.message.isActionUpgrade` | `boolean` |
+| `action.pFlags.upgraded` | `backend.model.message.isActionUpgraded` | `boolean` |
+| `action.pFlags.upgrade_separate` | `backend.model.message.isActionUpgradeSeparate` | `boolean` |
+| `action.pFlags.prepaid_upgrade` | `backend.model.message.isActionPrepaidUpgrade` | `boolean` |
+| `action.pFlags.via_giveaway` | `backend.model.message.isActionViaGiveaway` | `boolean` |
+| `action.pFlags.recurring_init` | `backend.model.message.isActionRecurringInit` | `boolean` |
+| `action.pFlags.recurring_used` | `backend.model.message.isActionRecurringUsed` | `boolean` |
+| `action.pFlags.unclaimed` | `backend.model.message.isActionUnclaimed` | `boolean` |
+| `action.pFlags.balance_too_low` | `backend.model.message.isActionBalanceTooLow` | `boolean` |
+| `reportResultReported`, `reportResultAddComment`, `reportResultChooseOption`, `channels.sponsoredMessageReportResultReported`, `channels.sponsoredMessageReportResultAdsHidden` | `backend.model.message.reportResultKind` | `ReportResultKind` |
+| `reportResult.pFlags.optional` | `backend.model.message.isReportOptionOptional` | `boolean` |
+| `urlAuthResultAccepted`, `urlAuthResultRequest`, `urlAuthResultDefault` | `backend.model.message.urlAuthResultKind` | `UrlAuthResultKind` |
+| `urlAuthResult.pFlags.request_write_access` | `backend.model.message.isUrlAuthRequestWriteAccess` | `boolean` |
+| `getMediaFromMessage(message, onlyInner, index)` | `backend.model.message.media` | `object \| undefined` |
+| `getMessageThreadId(message, isForum)` | `backend.model.message.threadId` | `number \| undefined` |
+| `getFwdFromName(fwd)` | `backend.model.message.fwdFromName` | `string \| undefined` |
+| `message.fromId` / `message.from_id` / `message.peerId` | `backend.model.message.senderPeerId` | `PeerId \| undefined` |
+| `messageMedia*` (all 21 media constructors) | `backend.model.media.kind` | `MediaKind` |
+| `messageMediaEmpty` | `backend.model.media.isEmpty` | `boolean` |
+| `messageMediaUnsupported` | `backend.model.media.isUnsupported` | `boolean` |
+| `document` + `documentAttribute*` (`Sticker`, `Animated`, `Video`, `Audio`, `CustomEmoji`) | `backend.model.media.documentKind` | `DocumentKind` |
+| `webPage`, `webPageEmpty`, `webPagePending`, `webPageNotModified` | `backend.model.media.webPageKind` | `WebPageKind` |
+| `webPageAttributeStickerSet`, `webPageAttributeStory`, `webPageAttributeStarGiftCollection`, `webPageAttributeUniqueStarGift` | `backend.model.media.webPageAttributeKind` | `WebPageAttributeKind` |
+| `photoSize`, `photoSizeProgressive`, `photoStrippedSize`, `photoPathSize`, `videoSize`, `photoSizeEmpty` | `backend.model.media.photoSizeKind` | `PhotoSizeKind` |
+| `inputDocumentFileLocation`, `inputPhotoFileLocation`, `inputPeerPhotoFileLocation`, `inputStickerSetThumb`, `inputWebFileLocation`, `inputWebFileGeoPointLocation`, `inputFileLocation` | `backend.model.media.fileLocationKind` | `FileLocationKind` |
+| `messageExtendedMediaPreview`, `messageExtendedMedia` | `backend.model.media.extendedMediaKind` | `ExtendedMediaKind` |
+| `media.pFlags.spoiler` | `backend.model.media.isSpoiler` | `boolean` |
+| `media.pFlags.safe` | `backend.model.media.isSafe` | `boolean` |
+| `media.pFlags.voice`, `documentAttributeAudio.pFlags.voice` | `backend.model.media.isVoice` | `boolean` |
+| `media.pFlags.round`, `documentAttributeVideo.pFlags.round_message` | `backend.model.media.isRound` | `boolean` |
+| `documentAttributeAnimated` | `backend.model.media.isAnimated` | `boolean` |
+| `documentAttributeSticker` | `backend.model.media.isSticker` | `boolean` |
+| `documentAttributeVideo` | `backend.model.media.isVideo` | `boolean` |
+| `documentAttributeAudio` | `backend.model.media.isAudio` | `boolean` |
+| `documentAttributeCustomEmoji` | `backend.model.media.isCustomEmoji` | `boolean` |
+| `media.pFlags.via_mention` | `backend.model.media.isViaMention` | `boolean` |
+| `media.pFlags.force_large_media` | `backend.model.media.isForceLargeMedia` | `boolean` |
+| `media.pFlags.force_small_media` | `backend.model.media.isForceSmallMedia` | `boolean` |
+| `webPage.pFlags.has_large_media` | `backend.model.media.hasLargeMedia` | `boolean` |
+| `media.pFlags.video` / `pFlags.has_video` | `backend.model.media.hasVideo` | `boolean` |
+| `geoPointEmpty` | `backend.model.media.isGeoEmpty` | `boolean` |
+| `stickerSet.pFlags.emojis` / `webPageAttributeStickerSet.pFlags.emojis` | `backend.model.media.isStickerSetEmojis` | `boolean` |
+| `documentAttributeCustomEmoji.pFlags.text_color` | `backend.model.media.isStickerTextColor` | `boolean` |
+| `document.pFlags.stickerThumbConverted` | `backend.model.media.isStickerThumbConverted` | `boolean` |
+| `todoList.pFlags.others_can_append` | `backend.model.media.isTodoOthersCanAppend` | `boolean` |
+| `todoList.pFlags.others_can_complete` | `backend.model.media.isTodoOthersCanComplete` | `boolean` |
+| `giveaway.pFlags.only_new_subscribers` | `backend.model.media.isGiveawayOnlyNewSubscribers` | `boolean` |
+| `giveawayInfo.pFlags.participating` | `backend.model.media.isGiveawayParticipating` | `boolean` |
+| `giveawayInfo.pFlags.refunded` | `backend.model.media.isGiveawayRefunded` | `boolean` |
+| `giveawayInfo.pFlags.winner` | `backend.model.media.isGiveawayWinner` | `boolean` |
+| `location.pFlags.big` | `backend.model.media.isLocationBig` | `boolean` |
+| `photo` | `backend.model.media.isPhoto` | `boolean` |
+| `document` | `backend.model.media.isDocument` | `boolean` |
+| `game` | `backend.model.media.isGame` | `boolean` |
+| `webPage` | `backend.model.media.isWebPage` | `boolean` |
+| `getMediaPreviewLabel(media, options)` | `backend.model.media.previewLabel` | `string` |
+| `documentAttributeFilename.file_name` | `backend.model.media.fileName` | `string \| undefined` |
+| `document.duration` / `documentAttribute{Video,Audio}.duration` | `backend.model.media.duration` | `number \| undefined` |
+| `document.{w,h}` / attribute `{w,h}` | `backend.model.media.dimensions` | `{w, h} \| undefined` |
+| `dialog`, `forumTopic`, `forumTopicDeleted`, `savedDialog`, `monoForumDialog` | `backend.model.dialog.kind` | `DialogKind` |
+| `dialogFilter`, `dialogFilterChatlist`, `dialogFilterDefault` | `backend.model.dialog.folderKind` | `FolderKind` |
+| `dialog` | `backend.model.dialog.isDialog` | `boolean` |
+| `forumTopic` | `backend.model.dialog.isForumTopic` | `boolean` |
+| `forumTopicDeleted` | `backend.model.dialog.isForumTopicDeleted` | `boolean` |
+| `savedDialog` | `backend.model.dialog.isSavedDialog` | `boolean` |
+| `monoForumDialog` | `backend.model.dialog.isMonoforumDialog` | `boolean` |
+| `dialog.pFlags.pinned` | `backend.model.dialog.isPinned` | `boolean` |
+| `dialog.pFlags.unread_mark` | `backend.model.dialog.isUnreadMark` | `boolean` |
+| `dialog.pFlags.hidden`, `topic.pFlags.hidden` | `backend.model.dialog.isHidden` | `boolean` |
+| `dialog.pFlags.view_forum_as_messages` | `backend.model.dialog.isViewForumAsMessages` | `boolean` |
+| `dialog.pFlags.nopaid_messages_exception` | `backend.model.dialog.hasNoPaidMessagesException` | `boolean` |
+| `draftMessage` | `backend.model.dialog.isDraft` | `boolean` |
+| `draftMessage.pFlags.no_webpage` | `backend.model.dialog.isDraftNoWebpage` | `boolean` |
+| `dialogFilter.pFlags.title_noanimate` | `backend.model.dialog.isFolderTitleNoAnimate` | `boolean` |
+| `dialogFilterChatlist.pFlags.has_my_invites` | `backend.model.dialog.hasFolderMyInvites` | `boolean` |
+| `chatlistUpdates` | `backend.model.dialog.isChatlistUpdates` | `boolean` |
+| `messageEntity*` (all 30 entity constructors) | `backend.model.entity.kind` | `EntityKind` |
+| `messageEntityFormattedDate.pFlags.relative` | `backend.model.entity.isRelativeDate` | `boolean` |
+| `messageEntityFormattedDate.pFlags.short_date` | `backend.model.entity.isShortDate` | `boolean` |
+| `messageEntityFormattedDate.pFlags.long_date` | `backend.model.entity.isLongDate` | `boolean` |
+| `messageEntityFormattedDate.pFlags.short_time` | `backend.model.entity.isShortTime` | `boolean` |
+| `messageEntityFormattedDate.pFlags.long_time` | `backend.model.entity.isLongTime` | `boolean` |
+| `messageEntityFormattedDate.pFlags.day_of_week` | `backend.model.entity.isDayOfWeek` | `boolean` |
+| `messageEntityBlockquote.pFlags.collapsed` | `backend.model.entity.isCollapsed` | `boolean` |
+| `pageBlock*` (all 38 block constructors) | `backend.model.richDocument.blockKind` | `RichBlockKind` |
+| `text*` (all 30 rich text constructors) | `backend.model.richDocument.textKind` | `RichTextKind` |
+| `pageListItemText`, `pageListItemBlocks`, `pageListOrderedItemText`, `pageListOrderedItemBlocks` | `backend.model.richDocument.listItemKind` | `RichListItemKind` |
+| `page.pFlags.rtl` | `backend.model.richDocument.isRtl` | `boolean` |
+| `block.pFlags.full_width` | `backend.model.richDocument.isFullWidth` | `boolean` |
+| `block.pFlags.allow_scrolling` | `backend.model.richDocument.isAllowScrolling` | `boolean` |
+| `block.pFlags.bordered` | `backend.model.richDocument.isBordered` | `boolean` |
+| `block.pFlags.striped` | `backend.model.richDocument.isStriped` | `boolean` |
+| `block.pFlags.open` | `backend.model.richDocument.isOpen` | `boolean` |
+| `block.pFlags.reversed` | `backend.model.richDocument.isReversed` | `boolean` |
+| `cell.pFlags.header` | `backend.model.richDocument.isCellHeader` | `boolean` |
+| `cell.pFlags.align_center` | `backend.model.richDocument.isCellAlignCenter` | `boolean` |
+| `cell.pFlags.align_right` | `backend.model.richDocument.isCellAlignRight` | `boolean` |
+| `cell.pFlags.valign_middle` | `backend.model.richDocument.isCellValignMiddle` | `boolean` |
+| `cell.pFlags.valign_bottom` | `backend.model.richDocument.isCellValignBottom` | `boolean` |
+| `listItem.pFlags.checkbox` | `backend.model.richDocument.isListItemCheckbox` | `boolean` |
+| `listItem.pFlags.checked` | `backend.model.richDocument.isListItemChecked` | `boolean` |
+| `reactionEmoji`, `reactionCustomEmoji`, `reactionPaid`, `reactionEmpty` | `backend.model.reaction.kind` | `ReactionKind` |
+| `chatReactionsAll`, `chatReactionsSome`, `chatReactionsNone` | `backend.model.reaction.chatReactionsKind` | `ChatReactionsKind` |
+| `paidReactionPrivacyDefault`, `paidReactionPrivacyAnonymous`, `paidReactionPrivacyPeer` | `backend.model.reaction.paidPrivacyKind` | `PaidReactionPrivacyKind` |
+| `reactionEmpty` | `backend.model.reaction.isEmpty` | `boolean` |
+| `reactionEmoji` | `backend.model.reaction.isEmoji` | `boolean` |
+| `reactionCustomEmoji` | `backend.model.reaction.isCustomEmoji` | `boolean` |
+| `reactionPaid` | `backend.model.reaction.isPaid` | `boolean` |
+| `availableReaction` | `backend.model.reaction.isAvailableReaction` | `boolean` |
+| `availableReaction.pFlags.inactive` | `backend.model.reaction.isInactive` | `boolean` |
+| `chatReactionsAll.pFlags.allow_custom` | `backend.model.reaction.isAllowCustom` | `boolean` |
+| `messageReactions.pFlags.can_see_list` | `backend.model.reaction.canSeeList` | `boolean` |
+| `messageReactions.pFlags.reactions_as_tags` | `backend.model.reaction.areReactionsAsTags` | `boolean` |
+| `messagePeerReaction.pFlags.my` | `backend.model.reaction.isMy` | `boolean` |
+| `messagePeerReaction.pFlags.unread` | `backend.model.reaction.isUnread` | `boolean` |
+| `messageReactor.pFlags.anonymous` | `backend.model.reaction.isAnonymous` | `boolean` |
+| `reactionsEqual(a, b)` | `backend.model.reaction.equals` | `boolean` |
+| `chatParticipant*`, `channelParticipant*` | `backend.model.participant.role` | `ParticipantRole` |
+| `chatParticipantCreator`, `channelParticipantCreator` | `backend.model.participant.isCreator` | `boolean` |
+| `chatParticipantAdmin`, `channelParticipantAdmin`, creator | `backend.model.participant.isAdmin` | `boolean` |
+| `channelParticipantBanned` && `pFlags.left` | `backend.model.participant.isBanned` | `boolean` |
+| `channelParticipantLeft` / `pFlags.left` | `backend.model.participant.isLeft` | `boolean` |
+| `channelParticipantSelf` / `pFlags.self` | `backend.model.participant.isSelf` | `boolean` |
+| `participant.pFlags.can_edit` | `backend.model.participant.canEdit` | `boolean` |
+| `chatParticipantsForbidden` | `backend.model.participant.isParticipantsForbidden` | `boolean` |
+| `!participant.banned_rights.pFlags.view_messages` | `backend.model.participant.isCanViewMessages` | `boolean` |
+| `getParticipantPeerId(participant)` | `backend.model.participant.peerId` | `PeerId \| undefined` |
+| `getParticipantRank(participant)` | `backend.model.participant.rank` | `string \| undefined` |
+| `channelAdminLogEventAction*` (all 19 action constructors) | `backend.model.participant.adminLogActionKind` | `AdminLogActionKind` |
+| `channelAdminLogEvent` | `backend.model.participant.isAdminLogEvent` | `boolean` |
+| `privacyValue*` (all 10 rule constructors) | `backend.model.privacy.ruleKind` | `PrivacyRuleKind` |
+| `requirementToContactEmpty`, `requirementToContactPremium`, `requirementToContactPaidMessages` | `backend.model.privacy.contactRequirementKind` | `ContactRequirementKind` |
+| `globalPrivacySettings.pFlags.archive_and_mute_new_noncontact_peers` | `backend.model.privacy.isArchiveAndMuteNonContacts` | `boolean` |
+| `globalPrivacySettings.pFlags.keep_archived_unmuted` | `backend.model.privacy.isKeepArchivedUnmuted` | `boolean` |
+| `globalPrivacySettings.pFlags.keep_archived_folders` | `backend.model.privacy.isKeepArchivedFolders` | `boolean` |
+| `globalPrivacySettings.pFlags.hide_read_marks` | `backend.model.privacy.isHideReadMarks` | `boolean` |
+| `globalPrivacySettings.pFlags.new_noncontact_peers_require_premium` | `backend.model.privacy.isNewNonContactsRequirePremium` | `boolean` |
+| `globalPrivacySettings.pFlags.display_gifts_button` | `backend.model.privacy.isDisplayGiftsButton` | `boolean` |
+| `contentSettings.pFlags.sensitive_enabled` | `backend.model.privacy.isSensitiveEnabled` | `boolean` |
+| `contentSettings.pFlags.sensitive_can_change` | `backend.model.privacy.canChangeSensitive` | `boolean` |
+| `autoDownloadSettings.pFlags.disabled` | `backend.model.privacy.isAutoDownloadDisabled` | `boolean` |
+| `missingInvitee.pFlags.premium_required_for_pm` | `backend.model.privacy.isPremiumRequiredForPm` | `boolean` |
+| `missingInvitee.pFlags.premium_would_allow_invite` | `backend.model.privacy.isPremiumWouldAllowInvite` | `boolean` |
+| `storyItem`, `storyItemDeleted`, `storyItemSkipped` | `backend.model.story.kind` | `StoryKind` |
+| `storyItem` | `backend.model.story.isItem` | `boolean` |
+| `storyItemDeleted` | `backend.model.story.isDeleted` | `boolean` |
+| `storyItemSkipped` | `backend.model.story.isSkipped` | `boolean` |
+| `null`/`undefined`/unknown story | `backend.model.story.isEmpty` | `boolean` |
+| `storyItem.pFlags.pinned` | `backend.model.story.isPinned` | `boolean` |
+| `storyItem.pFlags.noforwards` | `backend.model.story.isNoForwards` | `boolean` |
+| `storyItem.pFlags.out` | `backend.model.story.isOut` | `boolean` |
+| `storyItem.pFlags.public` | `backend.model.story.isPublic` | `boolean` |
+| `storyItem.pFlags.close_friends` | `backend.model.story.isCloseFriends` | `boolean` |
+| `storyItem.pFlags.contacts` | `backend.model.story.isContacts` | `boolean` |
+| `storyItem.pFlags.selected_contacts` | `backend.model.story.isSelectedContacts` | `boolean` |
+| `storyItem.pFlags.edited` | `backend.model.story.isEdited` | `boolean` |
+| `allStories.pFlags.has_more` | `backend.model.story.hasMore` | `boolean` |
+| `starGift`, `starGiftUnique` | `backend.model.gift.kind` | `GiftKind` |
+| `starGiftUnique` | `backend.model.gift.isUnique` | `boolean` |
+| `starGift` | `backend.model.gift.isRegular` | `boolean` |
+| `starGift.pFlags.auction` | `backend.model.gift.isAuction` | `boolean` |
+| `starGift.pFlags.birthday` | `backend.model.gift.isBirthday` | `boolean` |
+| `starGiftUnique.pFlags.crafted` | `backend.model.gift.isCrafted` | `boolean` |
+| `starGift.pFlags.require_premium` | `backend.model.gift.isRequirePremium` | `boolean` |
+| `starGiftUnique.pFlags.resale_ton_only` | `backend.model.gift.isResaleTonOnly` | `boolean` |
+| `starGiftValue.pFlags.last_sale_on_fragment` | `backend.model.gift.isLastSaleOnFragment` | `boolean` |
+| `savedStarGift.pFlags.unsaved` | `backend.model.gift.isSavedUnsaved` | `boolean` |
+| `savedStarGift.pFlags.name_hidden` | `backend.model.gift.isSavedNameHidden` | `boolean` |
+| `savedStarGift.pFlags.pinned_to_top` | `backend.model.gift.isSavedPinnedToTop` | `boolean` |
+| `savedStarGift.pFlags.can_upgrade` | `backend.model.gift.canUpgrade` | `boolean` |
+| `prepaidGiveaway` | `backend.model.gift.isPrepaidGiveaway` | `boolean` |
+| `prepaidStarsGiveaway` | `backend.model.gift.isPrepaidStarsGiveaway` | `boolean` |
+| `payments.checkedGiftCode` | `backend.model.gift.isCheckedGiftCode` | `boolean` |
+| `payments.giveawayInfoResults` | `backend.model.gift.isGiveawayInfoResults` | `boolean` |
+| `premiumGiftCodeOption` | `backend.model.gift.isPremiumGiftCodeOption` | `boolean` |
+| `premiumGiftOption.pFlags.extended` | `backend.model.gift.isOptionExtended` | `boolean` |
+| `starsAmount`, `starsTonAmount` | `backend.model.payment.amountKind` | `CurrencyAmountKind` |
+| `payments.paymentForm`, `payments.paymentFormStars`, `payments.paymentFormStarGift` | `backend.model.payment.formKind` | `PaymentFormKind` |
+| `payments.paymentReceipt`, `payments.paymentReceiptStars` | `backend.model.payment.receiptKind` | `PaymentReceiptKind` |
+| `payments.paymentResult`, `payments.paymentVerificationNeeded` | `backend.model.payment.resultKind` | `PaymentResultKind` |
+| `paymentForm.pFlags.can_save_credentials` | `backend.model.payment.canSaveCredentials` | `boolean` |
+| `invoice.pFlags.test` | `backend.model.payment.isInvoiceTest` | `boolean` |
+| `invoice.pFlags.recurring` | `backend.model.payment.isInvoiceRecurring` | `boolean` |
+| `invoice.pFlags.name_requested` | `backend.model.payment.isNameRequested` | `boolean` |
+| `invoice.pFlags.phone_requested` | `backend.model.payment.isPhoneRequested` | `boolean` |
+| `invoice.pFlags.email_requested` | `backend.model.payment.isEmailRequested` | `boolean` |
+| `invoice.pFlags.shipping_address_requested` | `backend.model.payment.isShippingAddressRequested` | `boolean` |
+| `starsSubscription.pFlags.canceled` | `backend.model.payment.isSubscriptionCanceled` | `boolean` |
+| `starsTransaction.pFlags.gift` | `backend.model.payment.isTransactionGift` | `boolean` |
+| `starsTransaction.pFlags.reaction` | `backend.model.payment.isTransactionReaction` | `boolean` |
+| `dataJSON` | `backend.model.payment.isDataJson` | `boolean` |
+| `phoneCallRequested`, `phoneCallWaiting`, `phoneCallAccepted`, `phoneCall`, `phoneCallDiscarded`, `phoneCallEmpty` | `backend.model.call.kind` | `CallKind` |
+| `phoneCallDiscardReasonBusy`, `phoneCallDiscardReasonHangup`, `phoneCallDiscardReasonMissed`, `phoneCallDiscardReasonDisconnect` | `backend.model.call.discardReason` | `CallDiscardReason` |
+| `groupCall`, `groupCallDiscarded` | `backend.model.call.groupCallKind` | `GroupCallKind` |
+| `phoneCall` | `backend.model.call.isPhoneCall` | `boolean` |
+| `phoneCallRequested` | `backend.model.call.isRequested` | `boolean` |
+| `phoneCallAccepted` | `backend.model.call.isAccepted` | `boolean` |
+| `phoneCallDiscarded` | `backend.model.call.isDiscarded` | `boolean` |
+| `groupCall` | `backend.model.call.isGroupCall` | `boolean` |
+| `groupCallDiscarded` | `backend.model.call.isGroupCallDiscarded` | `boolean` |
+| `groupCallMessage` | `backend.model.call.isGroupCallMessage` | `boolean` |
+| `groupCall.pFlags.rtmp_stream` | `backend.model.call.isRtmpStream` | `boolean` |
+| `phoneCall.pFlags.p2p_allowed` | `backend.model.call.isP2pAllowed` | `boolean` |
+| `phoneCall.pFlags.need_debug` | `backend.model.call.needsDebug` | `boolean` |
+| `groupCall.pFlags.record_video_active` | `backend.model.call.isRecordVideoActive` | `boolean` |
+| `groupCall.pFlags.messages_enabled` | `backend.model.call.areMessagesEnabled` | `boolean` |
+| `groupCall.pFlags.can_change_messages_enabled` | `backend.model.call.canChangeMessagesEnabled` | `boolean` |
+| `groupCall.pFlags.schedule_start_subscribed` | `backend.model.call.isScheduleStartSubscribed` | `boolean` |
+| `groupCallParticipant.pFlags.muted` | `backend.model.call.isParticipantMuted` | `boolean` |
+| `groupCallParticipant.pFlags.muted_by_you` | `backend.model.call.isParticipantMutedByYou` | `boolean` |
+| `groupCallParticipant.pFlags.can_self_unmute` | `backend.model.call.canParticipantSelfUnmute` | `boolean` |
+| `groupCallParticipant.pFlags.self` | `backend.model.call.isParticipantSelf` | `boolean` |
+| `phoneConnectionWebrtc` | `backend.model.call.isWebrtcConnection` | `boolean` |
+| `phoneConnectionWebrtc.pFlags.stun` | `backend.model.call.isConnectionStun` | `boolean` |
+| `phoneConnectionWebrtc.pFlags.turn` | `backend.model.call.isConnectionTurn` | `boolean` |
+| `replyInlineMarkup`, `replyKeyboardMarkup`, `replyKeyboardForceReply`, `replyKeyboardHide` | `backend.model.keyboard.markupKind` | `KeyboardMarkupKind` |
+| `keyboardButton*` (all 12 button constructors) | `backend.model.keyboard.buttonKind` | `KeyboardButtonKind` |
+| `requestPeerTypeUser`, `requestPeerTypeChat`, `requestPeerTypeBroadcast`, `requestPeerTypeCreateBot` | `backend.model.keyboard.requestPeerKind` | `RequestPeerKind` |
+| `botInlineResult`, `botInlineMediaResult` | `backend.model.keyboard.inlineResultKind` | `InlineResultKind` |
+| `replyMarkup.pFlags.hidden` | `backend.model.keyboard.isHidden` | `boolean` |
+| `replyMarkup.pFlags.used` | `backend.model.keyboard.isUsed` | `boolean` |
+| `keyboardButtonSwitchInline.pFlags.same_peer` | `backend.model.keyboard.isButtonSamePeer` | `boolean` |
+| `button.style.pFlags.bg_danger` | `backend.model.keyboard.isButtonDanger` | `boolean` |
+| `button.style.pFlags.bg_primary` | `backend.model.keyboard.isButtonPrimary` | `boolean` |
+| `button.style.pFlags.bg_success` | `backend.model.keyboard.isButtonSuccess` | `boolean` |
+| `callbackAnswer.pFlags.alert` | `backend.model.keyboard.isCallbackAlert` | `boolean` |
+| `botResults.pFlags.gallery` | `backend.model.keyboard.isInlineGallery` | `boolean` |
+| `inlineBotSwitchPM` | `backend.model.keyboard.isInlineSwitchPm` | `boolean` |
+| `botMenuButton` | `backend.model.keyboard.isBotMenuButton` | `boolean` |
+| `requestPeerType.pFlags.bot_participant` | `backend.model.keyboard.isRequestPeerBotParticipant` | `boolean` |
+| `webViewResultUrl` | `backend.model.keyboard.isWebViewResultUrl` | `boolean` |
+| `webViewResultUrl.pFlags.fullscreen` | `backend.model.keyboard.isWebViewFullscreen` | `boolean` |
+| `webViewResultUrl.pFlags.same_origin` | `backend.model.keyboard.isWebViewSameOrigin` | `boolean` |
+| `authStateSignIn`, `authStateSignQr`, `authStateSignImport`, `authStateAuthCode`, `authStatePassword`, `authStateSignUp` | `backend.model.auth.stateKind` | `AuthStateKind` |
+| `auth.authorization`, `auth.authorizationSignUpRequired` | `backend.model.auth.resultKind` | `AuthResultKind` |
+| `auth.loginToken`, `auth.loginTokenMigrateTo`, `auth.loginTokenSuccess` | `backend.model.auth.loginTokenKind` | `LoginTokenKind` |
+| `auth.sentCode`, `auth.sentCodeSuccess` | `backend.model.auth.sentCodeKind` | `SentCodeKind` |
+| `auth.sentCodeType*` (all 10 delivery constructors) | `backend.model.auth.sentCodeDeliveryKind` | `SentCodeDeliveryKind` |
+| `account.resetPasswordOk`, `account.resetPasswordRequestedWait`, `account.resetPasswordFailedWait` | `backend.model.auth.resetPasswordResultKind` | `ResetPasswordResultKind` |
+| `account.password.pFlags.has_password` | `backend.model.auth.hasPassword` | `boolean` |
+| `account.password.pFlags.has_recovery` | `backend.model.auth.hasRecovery` | `boolean` |
+| `authorization.pFlags.current` | `backend.model.auth.isCurrentAuthorization` | `boolean` |
+| `langPackLanguage.pFlags.beta` | `backend.model.auth.isLanguageBeta` | `boolean` |
+| `langPackLanguage.pFlags.official` | `backend.model.auth.isLanguageOfficial` | `boolean` |
+| `langPackLanguage.pFlags.rtl` | `backend.model.auth.isLanguageRtl` | `boolean` |
+| `poll.pFlags.closed` | `backend.model.poll.isClosed` | `boolean` |
+| `poll.pFlags.public_voters` | `backend.model.poll.isPublicVoters` | `boolean` |
+| `poll.pFlags.multiple_choice` | `backend.model.poll.isMultipleChoice` | `boolean` |
+| `poll.pFlags.quiz` | `backend.model.poll.isQuiz` | `boolean` |
+| `poll.pFlags.creator` | `backend.model.poll.isCreator` | `boolean` |
+| `poll.pFlags.open_answers` | `backend.model.poll.isOpenAnswers` | `boolean` |
+| `poll.pFlags.revoting_disabled` | `backend.model.poll.isRevotingDisabled` | `boolean` |
+| `poll.pFlags.shuffle_answers` | `backend.model.poll.isShuffleAnswers` | `boolean` |
+| `poll.pFlags.hide_results_until_close` | `backend.model.poll.isHideResultsUntilClose` | `boolean` |
+| `poll.pFlags.subscribers_only` | `backend.model.poll.isSubscribersOnly` | `boolean` |
+| `pollAnswer` | `backend.model.poll.isPollAnswer` | `boolean` |
+| `pollResults.pFlags.can_view_stats` | `backend.model.poll.canViewResultsStats` | `boolean` |
+| `notificationSoundDefault`, `notificationSoundNone`, `notificationSoundRingtone`, `notificationSoundLocal` | `backend.model.notification.soundKind` | `NotificationSoundKind` |
+| `peerNotifySettings` (`isMuted`) | `backend.model.notification.isMuted` | `boolean` |
+| `notifyPeer` | `backend.model.notification.isNotifyPeer` | `boolean` |
+| `account.savedRingtones` | `backend.model.notification.isSavedRingtones` | `boolean` |
+| `reactionNotificationsFromAll` | `backend.model.notification.isReactionNotificationsFromAll` | `boolean` |
+| `chatInvite`, `chatInviteAlready`, `chatInvitePeek`, `chatInviteJoinWebView` | `backend.model.chatInvite.kind` | `ChatInviteKind` |
+| `joinChatBotResultApproved`, `joinChatBotResultDeclined`, `joinChatBotResultWebView` | `backend.model.chatInvite.joinBotResultKind` | `JoinChatBotResultKind` |
+| `chatInvite.pFlags.channel` | `backend.model.chatInvite.isChannel` | `boolean` |
+| `chatInvite.pFlags.broadcast` | `backend.model.chatInvite.isBroadcast` | `boolean` |
+| `chatInvite.pFlags.public` | `backend.model.chatInvite.isPublic` | `boolean` |
+| `chatInvite.pFlags.megagroup` | `backend.model.chatInvite.isMegagroup` | `boolean` |
+| `chatInvite.pFlags.request_needed` | `backend.model.chatInvite.isRequestNeeded` | `boolean` |
+| `chatInvite.pFlags.verified` | `backend.model.chatInvite.isVerified` | `boolean` |
+| `chatInvite.pFlags.scam` | `backend.model.chatInvite.isScam` | `boolean` |
+| `chatInvite.pFlags.fake` | `backend.model.chatInvite.isFake` | `boolean` |
+| `chatInviteExported.pFlags.revoked` | `backend.model.chatInvite.isRevoked` | `boolean` |
+| `chatInvite.pFlags.can_refulfill_subscription` | `backend.model.chatInvite.canRefulfillSubscription` | `boolean` |
+| `chatInviteExported` | `backend.model.chatInvite.isExported` | `boolean` |
+| `wallPaper`, `wallPaperNoFile` | `backend.model.wallpaper.kind` | `WallpaperKind` |
+| `baseThemeClassic`, `baseThemeDay`, `baseThemeNight`, `baseThemeTinted`, `baseThemeArctic` | `backend.model.wallpaper.baseThemeKind` | `BaseThemeKind` |
+| `chatTheme`, `chatThemeUniqueGift` | `backend.model.wallpaper.chatThemeKind` | `ChatThemeKind` |
+| `wallPaper.pFlags.pattern` | `backend.model.wallpaper.isPattern` | `boolean` |
+| `wallPaperSettings.pFlags.blur` | `backend.model.wallpaper.isBlur` | `boolean` |
+| `wallPaper.pFlags.dark` | `backend.model.wallpaper.isDark` | `boolean` |
+| `theme.pFlags.default` | `backend.model.wallpaper.isDefaultTheme` | `boolean` |
+| `inputMessagesFilter*` (all 13 search filters) | `backend.model.input.searchFilter` | TL `InputMessagesFilter` |
+| `inputInvoice*` (all 10 invoice types) | `backend.model.input.invoice` | TL `InputInvoice` |
+| `inputStorePayment*` (all 5 store payment purposes) | `backend.model.input.storePayment` | TL `InputStorePaymentPurpose` |
+| `inputPaymentCredentials`, `inputPaymentCredentialsSaved` | `backend.model.input.paymentCredentials` | TL `InputPaymentCredentials` |
+| `inputPrivacyKey*` (all 14 privacy keys) | `backend.model.input.privacyKey` | TL `InputPrivacyKey` |
+| `inputPrivacyValue*` (all 10 privacy rule inputs) | `backend.model.input.privacyRule` | TL `InputPrivacyRule` |
+| `inputMediaDocument`, `inputMediaStory`, `inputMediaTodo`, `inputMediaWebPage` | `backend.model.input.media` | TL `InputMedia` |
+| `inputReplyToMessage`, `inputReplyToEphemeralMessage`, `inputReplyToStory` | `backend.model.input.replyTarget` | TL `InputReplyTo` |
+| `inputGroupCall`, `inputGroupCallInviteMessage`, `inputGroupCallSlug`, `inputGroupCallStream` | `backend.model.input.groupCallRef` | TL `InputGroupCall` / stream |
+| `inputGeoPoint` | `backend.model.input.geoPoint` | TL `InputGeoPoint` |
+| `inputCollectibleUsername`, `inputCollectiblePhone` | `backend.model.input.collectible` | TL `InputCollectible` |
+| `inputWebFileLocation`, `inputWebFileGeoPointLocation` | `backend.model.input.webFileLocation` | TL `InputWebFileLocation` |
+| `inputNotifyUsers`, `inputNotifyChats`, `inputNotifyBroadcasts` | `backend.model.input.notifyScope` | TL `InputNotifyPeer` |
+| `inputPeerNotifySettings` | `backend.model.input.notifySettings` | TL `InputPeerNotifySettings` |
+| `inputStickerSetID`, `inputStickerSetEmojiDefaultStatuses`, `inputStickerSetTonGifts` | `backend.model.input.stickerSetRef` | TL `InputStickerSet` |
+| `inputEmojiStatusCollectible` | `backend.model.input.emojiStatusCollectible` | TL `InputEmojiStatus` |
+| `inputUserFromMessage`, `inputChannelFromMessage` | `backend.model.input.peerFromMessage` | TL `InputUser` / `InputChannel` |
+| `inputPeerEmpty` | `backend.model.input.emptyPeer` | TL `InputPeer.inputPeerEmpty` |
