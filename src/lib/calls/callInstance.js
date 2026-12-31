@@ -144,6 +144,7 @@ export default class CallInstance extends CallInstanceBase {
     this.joined = true;
     if(backend.supports('calls.e2e')) {
       void this.getEmojisFingerprint();
+      this.dispatchEvent('verified');
     }
     const connections = mediaConfig.connections || [];
     const shouldStartVideo = !!mediaConfig.initialVideo;

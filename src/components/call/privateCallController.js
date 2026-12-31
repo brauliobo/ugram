@@ -76,9 +76,10 @@ export function createPrivateCallController(options) {
   function start() {
     instance.addEventListener('state', sync);
     instance.addEventListener('mediaState', sync);
+    instance.addEventListener('verified', loadFingerprint);
     durationTimer = window.setInterval(updateDuration, 1000);
     sync();
-    void loadFingerprint();
+    if(instance.joined) void loadFingerprint();
   }
 
   function dispose() {
@@ -86,6 +87,7 @@ export function createPrivateCallController(options) {
     disposed = true;
     instance.removeEventListener('state', sync);
     instance.removeEventListener('mediaState', sync);
+    instance.removeEventListener('verified', loadFingerprint);
     clearInterval(durationTimer);
   }
 

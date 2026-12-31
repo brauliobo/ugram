@@ -15,6 +15,7 @@ function createInstance(overrides = {}) {
     hangUp: vi.fn(),
     isMuted: true,
     isOutgoing: false,
+    joined: false,
     isSharingScreen: false,
     isSharingVideo: false,
     removeEventListener: vi.fn((name) => listeners.delete(name)),
@@ -43,7 +44,9 @@ describe('private call controller', () => {
     const controller = createPrivateCallController({instance, onChange});
 
     controller.start();
-    await Promise.resolve();
+    expect(instance.getEmojisFingerprint).not.toHaveBeenCalled();
+    await instance.listeners.get('verified')();
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({fingerprint: ['🔑', '🐳']}));
     controller.accept();
     controller.toggleMute();
     controller.toggleScreen();
@@ -51,8 +54,8 @@ describe('private call controller', () => {
     controller.end();
     controller.dispose();
 
-    expect(instance.addEventListener).toHaveBeenCalledTimes(2);
-    expect(instance.removeEventListener).toHaveBeenCalledTimes(2);
+    expect(instance.addEventListener).toHaveBeenCalledTimes(3);
+    expect(instance.removeEventListener).toHaveBeenCalledTimes(3);
     expect(instance.acceptCall).toHaveBeenCalledOnce();
     expect(instance.toggleMuted).toHaveBeenCalledOnce();
     expect(instance.toggleScreenSharing).toHaveBeenCalledOnce();
