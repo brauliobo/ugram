@@ -204,44 +204,27 @@ class LocalDistServer(
 
         val baseHtml = String(baseBytes, StandardCharsets.UTF_8)
         val headCloseIdx = baseHtml.indexOf("</head>")
-        val bodyOpenMatch = BODY_OPEN_REGEX.find(baseHtml)
-        if (headCloseIdx < 0 || bodyOpenMatch == null) {
+        val coldScriptIdx = baseHtml.indexOf("<script src=\"cold-snapshot.js")
+        val insertIdx = if (coldScriptIdx >= 0) coldScriptIdx else baseHtml.indexOf("<div id=\"stories-viewer\">")
+        if (headCloseIdx < 0 || insertIdx < 0) {
             return baseBytes
         }
 
-        // Convert render-blocking main stylesheets into non-blocking print->all loads
-        // while the self-contained cached cold shell paints on Frame 1.
-        var deferredStyleCount = 0
-        val headPart = ENTRY_STYLE_TAG_REGEX.replace(baseHtml.substring(0, headCloseIdx)) { m ->
-            deferredStyleCount++
-            val tag = m.value
-            if (tag.contains("media=")) tag else tag.replace(
-                "<link ",
-                "<link media=\"print\" data-ugram-deferred-css=\"1\" onload=\"this.media='all';window.__ugramOnStyleLoad&&window.__ugramOnStyleLoad(this)\" "
-            )
-        }
-        val styleTrackerScript = if (deferredStyleCount > 0) {
-            "<script>(function(){var pending=$deferredStyleCount,done=false,resolvers=[];window.__ugramMainStylesLoaded=false;" +
-                "function finish(){if(done)return;done=true;window.__ugramMainStylesLoaded=true;var links=document.querySelectorAll('link[data-ugram-deferred-css]');for(var i=0;i<links.length;i++)links[i].media='all';while(resolvers.length)resolvers.shift()();}" +
-                "window.__ugramOnStyleLoad=function(el){if(el&&el.__ugramCounted)return;if(el)el.__ugramCounted=true;if(--pending<=0)finish();};" +
-                "window.__ugramWaitForMainStyles=function(){return done?Promise.resolve():new Promise(function(r){resolvers.push(r);});};" +
-                "setTimeout(finish,2500);})();</script>"
-        } else {
-            ""
-        }
-
-        val coldStyleBlock = "<style id=\"ugram-cold-style\">${entry.css}</style>$styleTrackerScript"
-        val restAfterHead = baseHtml.substring(headCloseIdx)
-        val bodyMatchInRest = BODY_OPEN_REGEX.find(restAfterHead) ?: return baseBytes
-        val bodyInsertPos = bodyMatchInRest.range.last + 1
-        val coldShellBlock = "<div id=\"ugram-cold-shell\" data-testid=\"ugram-cold-shell\" data-ugram-ssr=\"1\">${entry.html}</div>"
+        // Keep main stylesheets render-blocking (already RAM-prewarmed in assetCache) so the
+        // real-DOM cached shell paints with 100% real styles, folders, and tgico icons on Frame 1.
+        // Inject #ugram-cold-shell AFTER #page-chats (and right before cold-snapshot.js) so
+        // document.getElementById always targets live DOM and cold-snapshot.js wires SSR immediately.
+        val coldStyleBlock = "<style id=\"ugram-cold-style\">${entry.css}</style>"
+        val isRealDom = entry.html.contains("data-ugram-real-dom=\"1\"")
+        val realDomAttr = if (isRealDom) " data-ugram-real-dom=\"1\"" else ""
+        val coldShellBlock = "<div id=\"ugram-cold-shell\" data-testid=\"ugram-cold-shell\" data-ugram-ssr=\"1\"$realDomAttr>${entry.html}</div>"
 
         val composed = buildString(baseHtml.length + coldStyleBlock.length + coldShellBlock.length + 64) {
-            append(headPart)
+            append(baseHtml, 0, headCloseIdx)
             append(coldStyleBlock)
-            append(restAfterHead, 0, bodyInsertPos)
+            append(baseHtml, headCloseIdx, insertIdx)
             append(coldShellBlock)
-            append(restAfterHead, bodyInsertPos, restAfterHead.length)
+            append(baseHtml, insertIdx, baseHtml.length)
         }
         val composedBytes = composed.toByteArray(StandardCharsets.UTF_8)
         composedIndexCache[acc] = composedBytes

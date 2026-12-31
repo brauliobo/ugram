@@ -103,7 +103,7 @@ describe('cold-start full static HTML cache & incremental Vue Vapor update', () 
     expect(html.indexOf('Saved Messages')).toBeLessThan(html.indexOf('Alpha &lt;Team&gt;'));
 
     const snap = captureChatlistSnapshot({accountNumber: 1});
-    expect(snap.v).toBe(2);
+    expect(snap.v).toBe(3);
     expect(snap.css).toContain('#ugram-cold-shell');
     expect(localStorage.getItem(COLD_SNAPSHOT_STORAGE_KEY)).toBeTruthy();
     expect(saveColdStartHtml).toHaveBeenCalledWith(1, snap.css, snap.html);
@@ -258,6 +258,109 @@ describe('cold-start full static HTML cache & incremental Vue Vapor update', () 
 
     expect(document.getElementById('ugram-cold-shell')).toBeNull();
     expect(document.getElementById('page-chats').style.display).toBe('none');
+  });
+
+  it('captures pixel-faithful real-DOM #page-chats with #folders-sidebar, tgico icons, and theme CSS without hijacking live IDs', async() => {
+    document.documentElement.className = 'night custom-scroll is-window-idle';
+    document.documentElement.style.setProperty('--left-column-width', '379px');
+    const themeStyle = document.createElement('style');
+    themeStyle.textContent = '.night {--primary-color: #29b327;}';
+    document.head.appendChild(themeStyle);
+    const folderCss = document.createElement('link');
+    folderCss.rel = 'stylesheet';
+    folderCss.href = './FolderAnimatedIcon-test.css';
+    document.head.appendChild(folderCss);
+
+    document.body.className = 'animation-level-2 has-folders-sidebar has-vertical-folders';
+    document.body.innerHTML = `
+      <div class="whole page-chats" id="page-chats" style="display: flex;">
+        <div id="main-columns" class="tabs-container ugram-shell-frame">
+          <div id="folders-sidebar" class="folders-sidebar">
+            <div class="folders-sidebar__folder-item active" data-filter-id="0">
+              <span class="folders-sidebar__folder-item-icon tgico">&#xE901;</span>
+              <span class="folders-sidebar__folder-item-name">All Chats</span>
+            </div>
+            <div class="folders-sidebar__folder-item" data-filter-id="5">
+              <span class="folders-sidebar__folder-item-icon tgico">&#xE902;</span>
+              <span class="folders-sidebar__folder-item-name">News</span>
+              <span class="folders-sidebar__folder-item-badge">12</span>
+            </div>
+          </div>
+          <div id="column-left" class="sidebar sidebar-left">
+            <div class="sidebar-slider">
+              <div class="sidebar-slider-item item-main active">
+                <div id="chatlist-container" class="active">
+                  <div class="folders-scrollable active">
+                    <li class="chatlist-chat" data-peer-id="-1001" style="top: 0px;">
+                      <avatar-element class="dialog-avatar" data-color="green"></avatar-element>
+                      <div class="dialog-title"><span class="peer-title">Channel One</span><span class="tgico verified-icon">&#xE910;</span></div>
+                      <div class="dialog-subtitle"><span class="row-subtitle">Latest post</span></div>
+                      <div class="dialog-subtitle-badge-unread">4</div>
+                    </li>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div id="column-center" class="main-column"><div class="chat-background"></div></div>
+        </div>
+      </div>
+    `;
+
+    try {
+      localStorage.setItem('account1', '{"userId":1}');
+      const snap = captureChatlistSnapshot({accountNumber: 1});
+      expect(snap).not.toBeNull();
+      expect(snap.realDom).toBe(true);
+      expect(snap.html).toContain('id="folders-sidebar"');
+      expect(snap.html).toContain('News');
+      expect(snap.html).toContain('verified-icon');
+      expect(snap.css).toContain('--primary-color: #29b327');
+      expect(snap.css).toContain('--left-column-width:379px');
+      expect(snap.htmlClass).toContain('night');
+      expect(snap.htmlClass).not.toContain('is-window-idle');
+      expect(snap.bodyClass).toContain('has-folders-sidebar');
+      expect(snap.extraCssHrefs).toContain('./FolderAnimatedIcon-test.css');
+
+      // Simulate cold boot with live #page-chats already present in index.html
+      document.documentElement.className = '';
+      document.body.className = 'has-auth-pages';
+      document.body.innerHTML = '<div id="page-chats" data-live="1" style="display: none;"><div id="column-left" data-live-left="1"></div></div>';
+      folderCss.remove();
+
+      const script = readFileSync(resolve('public/cold-snapshot.js'), 'utf8');
+      new Function(script)();
+
+      const shell = document.getElementById('ugram-cold-shell');
+      expect(shell).not.toBeNull();
+      expect(shell.getAttribute('data-ugram-real-dom')).toBe('1');
+      expect(document.body.classList.contains('has-folders-sidebar')).toBe(true);
+      expect(document.documentElement.classList.contains('night')).toBe(true);
+      // Critical: live DOM IDs still resolve to real #page-chats, NOT the cold clone
+      expect(document.getElementById('page-chats').getAttribute('data-live')).toBe('1');
+      expect(document.getElementById('column-left').getAttribute('data-live-left')).toBe('1');
+
+      // Incremental cold updater patches real-DOM row in place without replacing it with simplified UI
+      const host = mountColdStartVaporUpdater({accountNumber: 1, initialSnapshot: snap});
+      expect(host).toBeTruthy();
+      expect(shell.dataset.ugramColdStage).toBe('real-dom');
+      expect(shell.querySelector('#folders-sidebar')).not.toBeNull();
+
+      dialogsStore.reconcileDialog(-1001, {peerId: -1001, unread_count: 9, index_0: 500, pFlags: {}});
+      await new Promise((r) => setTimeout(r, 0));
+      expect(shell.querySelector('.chatlist-chat[data-peer-id="-1001"] .dialog-subtitle-badge-unread')?.textContent).toBe('9');
+
+      // Clicking folder or chat row inside real-DOM cold shell records pending selection
+      shell.querySelector('[data-filter-id="5"]').click();
+      expect(window.__ugramPendingColdFolderId).toBe(5);
+      shell.querySelector('.chatlist-chat[data-peer-id="-1001"]').click();
+      expect(consumePendingColdStartPeerId()).toBe(-1001);
+    } finally {
+      themeStyle.remove();
+      document.head.querySelectorAll('link[data-ugram-cold-css]').forEach((el) => el.remove());
+      document.documentElement.className = '';
+      document.documentElement.removeAttribute('style');
+    }
   });
 
   it('does not infinitely re-invoke a listener that removes and re-adds itself during EventListenerBase dispatch', () => {

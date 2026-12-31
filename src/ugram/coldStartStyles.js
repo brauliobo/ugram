@@ -67,6 +67,22 @@ export function readResolvedColdTheme(doc = typeof document !== 'undefined' ? do
   }
 }
 
+export function buildRealDomColdShellCss({theme, htmlVarsCss = '', themeStyleCss = ''} = {}) {
+  const base = theme?.isNight === false ? DEFAULT_LIGHT_THEME : DEFAULT_DARK_THEME;
+  const bg = sanitizeCssValue(theme?.backgroundColor, base.backgroundColor);
+  const text = sanitizeCssValue(theme?.primaryTextColor, base.primaryTextColor);
+  const rootFontSize = sanitizeCssValue(theme?.rootFontSize, base.rootFontSize);
+
+  return `html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:${bg};color:${text};font-size:${rootFontSize}}` +
+    `#ugram-cold-shell{position:fixed;inset:0;z-index:2147483000;width:100%;height:100%;overflow:hidden;background:${bg};contain:layout style paint}` +
+    `#ugram-cold-shell>#page-chats{display:flex!important;width:100%;height:100%}` +
+    `#ugram-cold-shell .chatlist-chat.is-cold-selected{background:var(--light-primary-color,rgba(135,116,225,0.14))}` +
+    `#ugram-cold-splash{position:fixed;inset:0;z-index:2147483100;display:flex;align-items:center;justify-content:center;background:${bg};opacity:1;transition:opacity 140ms ease;pointer-events:auto}` +
+    `#ugram-cold-splash.is-hiding{opacity:0;pointer-events:none}` +
+    (htmlVarsCss || '') +
+    (themeStyleCss || '');
+}
+
 export function buildColdShellCriticalCss(themeInput) {
   const base = themeInput?.isNight === false ? DEFAULT_LIGHT_THEME : DEFAULT_DARK_THEME;
   const t = {

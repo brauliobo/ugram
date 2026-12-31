@@ -3,16 +3,25 @@ import {appSettingsSource} from '@stores/appSettings';
 import {getCurrentAccount} from '@lib/accounts/getCurrentAccount';
 import {patchThemeHint} from '@helpers/themeHint';
 import {COLD_SVG} from '@/ugram/coldStartIcons';
-import {buildColdShellCriticalCss, readResolvedColdTheme} from '@/ugram/coldStartStyles';
+import {
+  buildColdShellCriticalCss,
+  buildRealDomColdShellCss,
+  readResolvedColdTheme
+} from '@/ugram/coldStartStyles';
 import {getSortedVisibleChatlistRows} from '@lib/appDialogsManager/shared';
 
-export const COLD_SNAPSHOT_STORAGE_PREFIX = 'ugram_cold_snapshot_v2_acc';
+export const COLD_SNAPSHOT_STORAGE_PREFIX = 'ugram_cold_snapshot_v3_acc';
 export const COLD_SNAPSHOT_STORAGE_KEY = `${COLD_SNAPSHOT_STORAGE_PREFIX}1`;
-const LEGACY_STORAGE_KEY = 'ugram_cold_snapshot_v1';
-const SNAPSHOT_VERSION = 2;
+const LEGACY_STORAGE_KEY_V1 = 'ugram_cold_snapshot_v1';
+const LEGACY_STORAGE_PREFIX_V2 = 'ugram_cold_snapshot_v2_acc';
+const SNAPSHOT_VERSION = 3;
 const MAX_SNAPSHOT_ROWS = 20;
+const MAX_THEME_STYLE_BYTES = 16384;
 const SAVE_DEBOUNCE_MS = 1200;
 const AVATAR_SETTLE_RESAVE_MS = 2800;
+const EXTRA_SHELL_CSS_RE = /(?:Avatar|CommunityAvatar|Icon|Button|FolderAnimatedIcon|SearchInput)[^/]*\.css$/i;
+const TRANSIENT_HTML_CLASSES = new Set(['is-window-idle']);
+const TRANSIENT_BODY_CLASSES = new Set(['has-auth-pages', 'is-right-column-shown', 'has-open-tabs', 'is-left-column-shown']);
 
 let saveTimer = 0;
 let avatarResaveTimer = 0;
@@ -132,8 +141,11 @@ export function clearColdStartSnapshot(
   accountNumber = getCurrentAccount()
 ) {
   try {
-    storage?.removeItem(getColdSnapshotStorageKey(accountNumber));
-    storage?.removeItem(LEGACY_STORAGE_KEY);
+    const n = Number(accountNumber);
+    const safe = Number.isFinite(n) && n >= 1 && n <= 4 ? Math.trunc(n) : 1;
+    storage?.removeItem(getColdSnapshotStorageKey(safe));
+    storage?.removeItem(`${LEGACY_STORAGE_PREFIX_V2}${safe}`);
+    storage?.removeItem(LEGACY_STORAGE_KEY_V1);
   } catch(_err) {}
   syncNativeColdStartCache(accountNumber, '', '');
 }
@@ -149,6 +161,243 @@ export function syncPasscodeThemeHint(enabled) {
   } catch(_err) {}
 }
 
+function filterClassList(className, excludedSet) {
+  return String(className || '')
+    .split(/\s+/)
+    .filter((token) => token && !excludedSet.has(token) && /^[a-z0-9_-]+$/i.test(token))
+    .join(' ');
+}
+
+function captureHtmlInlineVarsCss(root) {
+  const style = root?.documentElement?.style;
+  if(!style || !style.length) {
+    return '';
+  }
+  const decls = [];
+  for(let i = 0; i < style.length; i++) {
+    const prop = style[i];
+    if(!prop || (!prop.startsWith('--') && prop !== 'font-size' && prop !== 'background-color')) {
+      continue;
+    }
+    const val = style.getPropertyValue(prop).trim();
+    if(!val || val.length > 160 || /[;{}<>\\]/.test(val)) {
+      continue;
+    }
+    decls.push(`${prop}:${val}`);
+  }
+  return decls.length ? `:root{${decls.join(';')}}` : '';
+}
+
+function captureCustomThemeStyleCss(root) {
+  const head = root?.head;
+  if(!head) {
+    return '';
+  }
+  for(const styleEl of Array.from(head.querySelectorAll('style'))) {
+    if(styleEl.id) {
+      continue;
+    }
+    const text = styleEl.textContent || '';
+    if(text.includes('--primary-color') && text.length <= MAX_THEME_STYLE_BYTES && !text.includes('</style')) {
+      return text;
+    }
+  }
+  return '';
+}
+
+function captureShellExtraCssHrefs(root) {
+  const head = root?.head;
+  if(!head) {
+    return [];
+  }
+  const seen = new Set();
+  const hrefs = [];
+  const origin = typeof location !== 'undefined' ? location.origin : '';
+  for(const link of Array.from(head.querySelectorAll('link[rel="stylesheet"]'))) {
+    const rawHref = link.getAttribute('href') || '';
+    if(!rawHref) {
+      continue;
+    }
+    let cleanHref = rawHref;
+    if(origin && cleanHref.startsWith(origin + '/')) {
+      cleanHref = './' + cleanHref.slice(origin.length + 1);
+    }
+    const pathOnly = cleanHref.split('?')[0].split('#')[0];
+    if(!EXTRA_SHELL_CSS_RE.test(pathOnly)) {
+      continue;
+    }
+    const normalized = pathOnly.startsWith('./') || pathOnly.startsWith('/') ? pathOnly : `./${pathOnly}`;
+    if(!seen.has(normalized)) {
+      seen.add(normalized);
+      hrefs.push(normalized);
+    }
+  }
+  return hrefs;
+}
+
+function captureAvatarDataUrlMap(root, liveRows) {
+  const map = new Map();
+  for(const row of liveRows) {
+    const peerId = row.dataset?.peerId;
+    if(!peerId) {
+      continue;
+    }
+    const avatarEl = row.querySelector('.dialog-avatar, avatar-element');
+    const dataUrl = captureSafeAvatarThumbDataUrl(avatarEl);
+    if(dataUrl) {
+      map.set(peerId, dataUrl);
+    }
+  }
+  return map;
+}
+
+function sanitizeClonedNode(container, avatarUrlByPeerId, includeAvatarDataUrls = true) {
+  for(const bad of Array.from(container.querySelectorAll('script, iframe, object, embed, video, canvas, custom-emoji-renderer-element'))) {
+    bad.remove();
+  }
+  for(const input of Array.from(container.querySelectorAll('input, textarea, button'))) {
+    input.setAttribute('tabindex', '-1');
+  }
+  for(const el of Array.from(container.querySelectorAll('*'))) {
+    for(const attr of Array.from(el.attributes)) {
+      if(attr.name.toLowerCase().startsWith('on')) {
+        el.removeAttribute(attr.name);
+      }
+    }
+  }
+  for(const img of Array.from(container.querySelectorAll('img'))) {
+    const src = img.getAttribute('src') || '';
+    if(img.classList.contains('avatar-photo')) {
+      const peerRow = img.closest('[data-peer-id]');
+      const peerId = peerRow?.getAttribute('data-peer-id') || '';
+      const inlined = includeAvatarDataUrls && peerId ? avatarUrlByPeerId.get(peerId) : '';
+      if(inlined) {
+        img.setAttribute('src', inlined);
+        img.setAttribute('decoding', 'sync');
+        img.classList.add('ugram-cold-avatar-img');
+      } else {
+        img.remove();
+      }
+      continue;
+    }
+    if(src.startsWith('blob:')) {
+      img.remove();
+    }
+  }
+}
+
+export function buildRealDomShellSnapshot(root = typeof document !== 'undefined' ? document : null, {
+  maxRows = MAX_SNAPSHOT_ROWS,
+  includeAvatarDataUrls = true
+} = {}) {
+  if(!root) {
+    return null;
+  }
+  const pageChats = root.getElementById?.('page-chats');
+  const mainColumns = pageChats?.querySelector?.('#main-columns');
+  const columnLeft = mainColumns?.querySelector?.('#column-left');
+  const chatlistContainer = columnLeft?.querySelector?.('#chatlist-container');
+  if(!pageChats || !mainColumns || !columnLeft || !chatlistContainer) {
+    return null;
+  }
+
+  const liveRows = getSortedVisibleChatlistRows(chatlistContainer, {limit: maxRows});
+  if(!liveRows.length) {
+    return null;
+  }
+
+  const keptLiveSet = new Set(liveRows);
+  const avatarUrlByPeerId = includeAvatarDataUrls ? captureAvatarDataUrlMap(root, liveRows) : new Map();
+
+  const pageClone = root.createElement('div');
+  pageClone.className = pageChats.className || 'whole page-chats';
+  pageClone.id = 'page-chats';
+  pageClone.setAttribute('data-ugram-real-dom', '1');
+  pageClone.style.display = 'flex';
+
+  const columnsClone = root.createElement('div');
+  columnsClone.id = 'main-columns';
+  columnsClone.className = mainColumns.className || 'tabs-container ugram-shell-frame';
+
+  const foldersSidebar = mainColumns.querySelector('#folders-sidebar, .folders-sidebar');
+  if(foldersSidebar) {
+    const foldersClone = foldersSidebar.cloneNode(true);
+    sanitizeClonedNode(foldersClone, avatarUrlByPeerId, includeAvatarDataUrls);
+    columnsClone.appendChild(foldersClone);
+  }
+
+  const leftClone = columnLeft.cloneNode(true);
+  // Keep only the active main chatlist tab inside #column-left (drop hidden sub-tabs & search results)
+  const sliderItems = Array.from(leftClone.querySelectorAll('.sidebar-slider > .sidebar-slider-item'));
+  for(const item of sliderItems) {
+    if(!item.classList.contains('item-main')) {
+      item.remove();
+    } else {
+      item.classList.add('active');
+    }
+  }
+  const searchContainer = leftClone.querySelector('#search-container');
+  if(searchContainer) {
+    searchContainer.innerHTML = '';
+    searchContainer.classList.remove('active');
+  }
+  const clonedChatlistContainer = leftClone.querySelector('#chatlist-container');
+  if(clonedChatlistContainer) {
+    clonedChatlistContainer.classList.add('active');
+    const liveChatlistRows = Array.from(chatlistContainer.querySelectorAll('.folders-scrollable.active .chatlist-chat, .chatlist .chatlist-chat'));
+    const clonedChatlistRows = Array.from(clonedChatlistContainer.querySelectorAll('.folders-scrollable.active .chatlist-chat, .chatlist .chatlist-chat'));
+    if(liveChatlistRows.length === clonedChatlistRows.length) {
+      for(let i = 0; i < clonedChatlistRows.length; i++) {
+        if(!keptLiveSet.has(liveChatlistRows[i])) {
+          clonedChatlistRows[i].remove();
+        }
+      }
+    } else {
+      for(let i = maxRows; i < clonedChatlistRows.length; i++) {
+        clonedChatlistRows[i].remove();
+      }
+    }
+    // Remove non-active folder chatlist panes to keep snapshot compact
+    for(const pane of Array.from(clonedChatlistContainer.querySelectorAll('#folders-container > .tabs-tab'))) {
+      if(!pane.classList.contains('active')) {
+        pane.remove();
+      }
+    }
+  }
+  sanitizeClonedNode(leftClone, avatarUrlByPeerId, includeAvatarDataUrls);
+  columnsClone.appendChild(leftClone);
+
+  const columnCenter = mainColumns.querySelector('#column-center');
+  if(columnCenter) {
+    const centerClone = root.createElement('div');
+    centerClone.id = 'column-center';
+    centerClone.className = columnCenter.className || 'tabs-tab main-column ugram-shell-pane ugram-shell-detail-pane';
+    const chatBg = columnCenter.querySelector('.chat-background');
+    if(chatBg) {
+      const bgClone = chatBg.cloneNode(true);
+      sanitizeClonedNode(bgClone, avatarUrlByPeerId, false);
+      centerClone.appendChild(bgClone);
+    }
+    columnsClone.appendChild(centerClone);
+  }
+
+  pageClone.appendChild(columnsClone);
+
+  const theme = readResolvedColdTheme(root);
+  const htmlVarsCss = captureHtmlInlineVarsCss(root);
+  const themeStyleCss = captureCustomThemeStyleCss(root);
+  const css = buildRealDomColdShellCss({theme, htmlVarsCss, themeStyleCss});
+
+  return {
+    realDom: true,
+    html: pageClone.outerHTML,
+    css,
+    htmlClass: filterClassList(root.documentElement?.className, TRANSIENT_HTML_CLASSES),
+    bodyClass: filterClassList(root.body?.className, TRANSIENT_BODY_CLASSES),
+    extraCssHrefs: captureShellExtraCssHrefs(root)
+  };
+}
+
 export function extractChatlistSnapshotData(root = typeof document !== 'undefined' ? document : null, maxRows = MAX_SNAPSHOT_ROWS) {
   if(!root) {
     return null;
@@ -162,21 +411,31 @@ export function extractChatlistSnapshotData(root = typeof document !== 'undefine
     return null;
   }
 
-  const folderEls = Array.from(chatlistContainer.querySelectorAll('#folders-tabs .menu-horizontal-div-item'));
+  const folderEls = Array.from(
+    root.querySelectorAll?.('#folders-sidebar [data-filter-id], #folders-tabs .menu-horizontal-div-item') ||
+    chatlistContainer.querySelectorAll('#folders-tabs .menu-horizontal-div-item')
+  );
   const folders = [];
   if(folderEls.length > 1) {
-    for(const el of folderEls.slice(0, 12)) {
-      const label = extractFolderLabelWithoutBadge(el);
+    const seenIds = new Set();
+    for(const el of folderEls.slice(0, 16)) {
+      const filterIdAttr = el.dataset?.filterId;
+      const folderId = filterIdAttr !== undefined ? Number(filterIdAttr) : folders.length;
+      if(seenIds.has(folderId)) {
+        continue;
+      }
+      const nameEl = el.querySelector('.folders-sidebar__folder-item-name');
+      const label = nameEl ? stripIconFontGlyphs(nameEl.textContent || '') : extractFolderLabelWithoutBadge(el);
       if(!label) {
         continue;
       }
-      const badgeEl = el.querySelector('.badge');
+      seenIds.add(folderId);
+      const badgeEl = el.querySelector('.folders-sidebar__folder-item-badge, .badge');
       const rawBadge = badgeEl ? stripIconFontGlyphs(badgeEl.textContent || '') : '';
       const unread = rawBadge && rawBadge !== '0' ? rawBadge : '';
       const isMuted = Boolean(badgeEl?.classList?.contains('badge-gray'));
-      const filterIdAttr = el.dataset?.filterId;
       folders.push({
-        id: filterIdAttr !== undefined ? Number(filterIdAttr) : folders.length,
+        id: folderId,
         label,
         unread,
         isMuted,
@@ -346,42 +605,53 @@ export function captureChatlistSnapshot({
   if(!data) {
     return null;
   }
-  const css = buildColdShellCriticalCss(data.theme);
-  const html = renderColdShellInnerHtml(data);
+
+  const realDomShell = buildRealDomShellSnapshot(root, {maxRows, includeAvatarDataUrls: true});
+  const css = realDomShell ? realDomShell.css : buildColdShellCriticalCss(data.theme);
+  const html = realDomShell ? realDomShell.html : renderColdShellInnerHtml(data);
   if(!html) {
     return null;
   }
+
   const payload = {
     v: SNAPSHOT_VERSION,
     account: accountNumber,
     ts: Date.now(),
+    realDom: Boolean(realDomShell),
     css,
     html,
+    htmlClass: realDomShell?.htmlClass || '',
+    bodyClass: realDomShell?.bodyClass || '',
+    extraCssHrefs: realDomShell?.extraCssHrefs || [],
     data: {
       searchPlaceholder: data.searchPlaceholder,
       folders: data.folders,
       rows: data.rows
     }
   };
+  const safeAcc = Number.isFinite(Number(accountNumber)) && Number(accountNumber) >= 1 && Number(accountNumber) <= 4
+    ? Math.trunc(Number(accountNumber))
+    : 1;
   try {
-    storage.removeItem(LEGACY_STORAGE_KEY);
-    storage.setItem(getColdSnapshotStorageKey(accountNumber), JSON.stringify(payload));
+    storage.removeItem(LEGACY_STORAGE_KEY_V1);
+    storage.removeItem(`${LEGACY_STORAGE_PREFIX_V2}${safeAcc}`);
+    storage.setItem(getColdSnapshotStorageKey(safeAcc), JSON.stringify(payload));
   } catch(_err) {
     // Retry without inline avatar thumbnails if localStorage quota is tight
     try {
+      const compactRealDom = realDomShell ? buildRealDomShellSnapshot(root, {maxRows, includeAvatarDataUrls: false}) : null;
       const compactData = {
         ...data,
         rows: data.rows.map((row) => ({...row, avatarDataUrl: ''}))
       };
-      const compactHtml = renderColdShellInnerHtml(compactData);
-      payload.html = compactHtml;
+      payload.html = compactRealDom ? compactRealDom.html : renderColdShellInnerHtml(compactData);
       payload.data.rows = compactData.rows;
-      storage.setItem(getColdSnapshotStorageKey(accountNumber), JSON.stringify(payload));
+      storage.setItem(getColdSnapshotStorageKey(safeAcc), JSON.stringify(payload));
     } catch(_err2) {
       return null;
     }
   }
-  syncNativeColdStartCache(accountNumber, payload.css, payload.html);
+  syncNativeColdStartCache(safeAcc, payload.css, payload.html);
   return payload;
 }
 

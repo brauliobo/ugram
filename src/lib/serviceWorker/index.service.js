@@ -211,7 +211,7 @@ const onFetch = (event) => {
     if(import.meta.env.PROD &&
         !IS_SAFARI &&
         event.request.url.indexOf(location.origin + '/') === 0 &&
-        event.request.url.match(/\.(js|css|jpe?g|json|wasm|png|mp3|svg|tgs|ico|woff2?|ttf)(?:\?.*)?$/)) {
+        event.request.url.match(/\.(js|css|jpe?g|webp|json|wasm|png|mp3|svg|tgs|ico|woff2?|ttf)(?:\?.*)?$/)) {
         return event.respondWith(requestCache(event));
     }
     if(import.meta.env.DEV && event.request.url.match(/\.(vue|[jt]sx?|s?css)($|\?)/)) {

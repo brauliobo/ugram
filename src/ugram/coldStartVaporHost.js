@@ -181,6 +181,98 @@ export function mountColdStartVaporUpdater({
   }
 
   const snap = initialSnapshot || readColdStartSnapshot({accountNumber});
+  const isRealDomShell = Boolean(
+    shellEl.getAttribute('data-ugram-real-dom') === '1' ||
+    shellEl.querySelector?.('[data-ugram-real-dom="1"]')
+  );
+
+  // When `#ugram-cold-shell` holds a pixel-identical real-DOM snapshot, keep it intact
+  // and patch unread badges/muted state in place rather than replacing it with a simplified tree.
+  if(isRealDomShell) {
+    shellEl.dataset.ugramColdStage = 'real-dom';
+    const metrics = typeof window !== 'undefined' ?
+      (window.__ugramColdBootMetrics || (window.__ugramColdBootMetrics = {})) :
+      {};
+    metrics.vaporPatchCount = metrics.vaporPatchCount || 0;
+    metrics.vaporPatchedRows = metrics.vaporPatchedRows || 0;
+
+    let syncScheduled = false;
+    let disposed = false;
+
+    const patchRealDomRows = () => {
+      syncScheduled = false;
+      if(disposed) {
+        return;
+      }
+      const liveDialogs = getFolderDialogs(FOLDER_ID_ALL);
+      if(!liveDialogs || !liveDialogs.length) {
+        return;
+      }
+      let patched = 0;
+      for(const dialog of liveDialogs.slice(0, MAX_VAPOR_COLD_ROWS)) {
+        const peerId = dialog?.peerId;
+        if(!peerId) {
+          continue;
+        }
+        const row = shellEl.querySelector(`.chatlist-chat[data-peer-id="${String(peerId)}"]`);
+        if(!row) {
+          continue;
+        }
+        const muted = dialog.notify_settings ? isDialogMutedNow(dialog) : row.classList.contains('is-muted');
+        if(row.classList.contains('is-muted') !== muted) {
+          row.classList.toggle('is-muted', muted);
+          patched++;
+        }
+        const badgeEl = row.querySelector('.dialog-subtitle-badge-unread');
+        if(badgeEl) {
+          const unreadNum = Number(dialog.unread_count) || 0;
+          const nextText = unreadNum > 0 ? String(unreadNum) : '';
+          if(badgeEl.textContent !== nextText) {
+            badgeEl.textContent = nextText;
+            badgeEl.classList.toggle('is-badge-empty', !unreadNum && !dialog.pFlags?.unread_mark);
+            patched++;
+          }
+        }
+      }
+      if(patched > 0) {
+        metrics.vaporPatchCount = (metrics.vaporPatchCount || 0) + 1;
+        metrics.vaporPatchedRows = (metrics.vaporPatchedRows || 0) + patched;
+      }
+    };
+
+    const scheduleSync = () => {
+      if(disposed || syncScheduled) {
+        return;
+      }
+      syncScheduled = true;
+      queueMicrotask(patchRealDomRows);
+    };
+
+    const unsubDialogs = dialogsStore.source.subscribe(scheduleSync);
+    const unsubPeers = peersSource.subscribe(scheduleSync);
+    patchRealDomRows();
+
+    const dispose = () => {
+      if(disposed) {
+        return;
+      }
+      disposed = true;
+      unsubDialogs?.();
+      unsubPeers?.();
+    };
+
+    setColdStartDismissHook(() => {
+      unmountColdStartVaporUpdater();
+    });
+
+    activeHost = {
+      state: null,
+      applyIncrementalSync: patchRealDomRows,
+      dispose
+    };
+    return activeHost;
+  }
+
   const initialData = snap?.data;
   if(!initialData || !Array.isArray(initialData.rows) || !initialData.rows.length) {
     return null;
