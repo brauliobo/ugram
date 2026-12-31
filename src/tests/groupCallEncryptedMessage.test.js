@@ -65,6 +65,12 @@ describe('group-call encrypted messages', () => {
     it('shows local messages immediately and deduplicates echoed random ids', async() => {
         let payload;
         const saveGroupCallMessage = vi.fn();
+        mockBackend({
+            calls: {
+                sendGroupCallEncryptedMessage: vi.fn(async() => true),
+                saveGroupCallMessage
+            }
+        });
         const instance = Object.create(GroupCallInstance.prototype);
         Object.assign(instance, {
             id: 'call-1',
@@ -77,13 +83,6 @@ describe('group-call encrypted messages', () => {
             },
             encryptedMessageIds: new Map(),
             nextEncryptedMessageId: -1,
-            managers: ((__m) => { mockBackend({calls: {...__m.appGroupCallsManager, ...(__m.appGroupCallsManager?.saveApiParticipant ? {saveParticipant: __m.appGroupCallsManager.saveApiParticipant} : {})}, peers: {...__m.appPeersManager, ...(__m.appPeersManager?.getInputPeerById ? {resolvePeerRef: __m.appPeersManager.getInputPeerById} : {}), ...(__m.appPeersManager?.getOutputPeer ? {resolveOutputPeer: __m.appPeersManager.getOutputPeer} : {})}}); return __m; })({
-                appGroupCallsManager: {
-                    sendGroupCallEncryptedMessage: vi.fn(async() => true),
-                    saveGroupCallMessage
-                },
-                appPeersManager: {}
-            }),
             selfUserId: 1301n,
             log: {warn: vi.fn()}
         });

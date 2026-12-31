@@ -689,6 +689,7 @@ describe('Desktop notification regressions', () => {
 
       try {
         const readHistory = vi.fn();
+        mockBackend({messages: {readHistory}});
         const bubbles = {
           chat: {
             isPreview: false,
@@ -698,9 +699,6 @@ describe('Desktop notification regressions', () => {
             monoforumThreadId: undefined,
             getHistoryMaxId: () => 999
           },
-          managers: ((__m) => { mockBackend({messages: {...__m.appMessagesManager, ...(__m.appMessagesManager?.filterMessagesByInputFilterFromStorage ? {filterCachedMessages: __m.appMessagesManager.filterMessagesByInputFilterFromStorage} : {})}}); return __m; })({
-            appMessagesManager: {readHistory}
-          }),
           getMiddleware: () => () => true,
           onScrolledAllDown: BubblesPeerSetupMixin.onScrolledAllDown
         };

@@ -256,11 +256,9 @@ describe('progressive dialog paint', () => {
       getDialogKey: (dialog) => dialog.peerId,
       sortedList: {
         add: vi.fn((key) => added.push(key))
-      },
-      managers: ((__m) => { mockBackend({dialogs: {...__m.dialogsStorage}}); return __m; })({
-        dialogsStorage: {getDialogs}
-      })
+      }
     });
+    mockBackend({dialogs: {getDialogs}});
 
     const page = await list.dialogsFetcher(undefined, 20);
     expect(added).toEqual([1, 2, 3, 4]);
@@ -410,11 +408,9 @@ describe('progressive dialog paint', () => {
         }),
         itemsLength: () => items.size,
         getSortedItems: () => [...items.values()].sort((a, b) => b.index - a.index)
-      },
-      managers: ((__m) => { mockBackend({dialogs: {...__m.dialogsStorage}}); return __m; })({
-        dialogsStorage: {getDialogs}
-      })
+      }
     });
+    mockBackend({dialogs: {getDialogs}});
 
     // Seed stale preloaded chats (including old 900..914)
     for(const d of staleLocal.slice(0, 20)) {

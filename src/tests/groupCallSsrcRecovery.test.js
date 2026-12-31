@@ -3,6 +3,7 @@ import GroupCallInstance from '@lib/calls/groupCallInstance';
 import {mockBackend} from '@/tests/helpers/mockBackend';
 
 function makeInstance(checkGroupCall, onSsrcRecovery = vi.fn()) {
+    mockBackend({calls: {checkGroupCall}});
     const instance = Object.create(GroupCallInstance.prototype);
     Object.assign(instance, {
         id: 'call-1',
@@ -16,7 +17,6 @@ function makeInstance(checkGroupCall, onSsrcRecovery = vi.fn()) {
                 sources: {audio: {source: 0x80000001}}
             }
         },
-        managers: ((__m) => { mockBackend({calls: {...__m.appGroupCallsManager, ...(__m.appGroupCallsManager?.saveApiParticipant ? {saveParticipant: __m.appGroupCallsManager.saveApiParticipant} : {})}}); return __m; })({appGroupCallsManager: {checkGroupCall}}),
         ssrcRecoveryInFlight: false,
         ssrcRejoinInFlight: false,
         onSsrcRecovery,

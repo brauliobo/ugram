@@ -117,33 +117,31 @@ import '@helpers/peerIdPolyfill';
 import {mockBackend} from '@/tests/helpers/mockBackend';
 
 describe('showForwardPopup runtime mount', () => {
-  let origManagers;
   let origMyId;
   let consoleErrorSpy;
 
   beforeEach(() => {
     document.body.replaceChildren();
-    origManagers = rootScope.managers;
     origMyId = rootScope.myId;
     rootScope.myId = 1001;
-    rootScope.managers = ((__m) => { mockBackend({session: {...__m.apiManager, ...(__m.apiManager?.getBaseDcId ? {getPrimaryEndpointId: __m.apiManager.getBaseDcId} : {})}, messages: {...__m.appMessagesManager, ...(__m.appMessagesManager?.filterMessagesByInputFilterFromStorage ? {filterCachedMessages: __m.appMessagesManager.filterMessagesByInputFilterFromStorage} : {})}, peers: {...__m.appPeersManager, ...(__m.appPeersManager?.getInputPeerById ? {resolvePeerRef: __m.appPeersManager.getInputPeerById} : {}), ...(__m.appPeersManager?.getOutputPeer ? {resolveOutputPeer: __m.appPeersManager.getOutputPeer} : {})}, users: {...__m.appUsersManager, ...(__m.appUsersManager?.getApiUsers ? {fetchUsers: __m.appUsersManager.getApiUsers} : {}), ...(__m.appUsersManager?.getUserInput ? {resolveUserRef: __m.appUsersManager.getUserInput} : {})}, dialogs: {...__m.dialogsStorage}}); return __m; })({
-      apiManager: {
+    mockBackend({
+      session: {
         getConfig: vi.fn(async() => ({message_length_max: 4096}))
       },
-      appMessagesManager: {
+      messages: {
         canSendToPeer: vi.fn(async() => true),
         getMessageByPeer: vi.fn(async() => ({_: 'message', id: 10, message: 'hello', pFlags: {post: true}}))
       },
-      appPeersManager: {
+      peers: {
         getPeerUsername: vi.fn(async() => 'example'),
         canManageDirectMessages: vi.fn(async() => false),
         isMonoforum: vi.fn(async() => false)
       },
-      appUsersManager: {
+      users: {
         getContactsPeerIds: vi.fn(async() => [2002]),
         searchContacts: vi.fn(async() => ({my_results: [], results: []}))
       },
-      dialogsStorage: {
+      dialogs: {
         getDialogs: vi.fn(async({filterId}) => {
           if(filterId === 0) {
             return {
@@ -173,7 +171,6 @@ describe('showForwardPopup runtime mount', () => {
 
   afterEach(() => {
     consoleErrorSpy.mockRestore();
-    rootScope.managers = origManagers;
     rootScope.myId = origMyId;
     document.body.replaceChildren();
   });

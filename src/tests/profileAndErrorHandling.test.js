@@ -204,18 +204,18 @@ describe('UserProfileDialog resilience on deleted/unavailable peers and errors',
 
     for(const deletedPeer of deletedPeers) {
       testState.cachedPeer = deletedPeer;
-      const managers = ((__m) => { mockBackend({messages: {...__m.appMessagesManager, ...(__m.appMessagesManager?.filterMessagesByInputFilterFromStorage ? {filterCachedMessages: __m.appMessagesManager.filterMessagesByInputFilterFromStorage} : {})}, account: {...__m.appNotificationsManager}, peers: {...__m.appPeersManager, ...(__m.appPeersManager?.getInputPeerById ? {resolvePeerRef: __m.appPeersManager.getInputPeerById} : {}), ...(__m.appPeersManager?.getOutputPeer ? {resolveOutputPeer: __m.appPeersManager.getOutputPeer} : {})}, profile: {...__m.appProfileManager}}); return __m; })({
-        appMessagesManager: {getSearchCounters: vi.fn()},
-        appNotificationsManager: {isPeerLocalMuted: vi.fn()},
-        appPeersManager: {getPeer: vi.fn(), isContact: vi.fn()},
-        appProfileManager: {getProfileByPeerId: vi.fn()}
+      const getProfileByPeerId = vi.fn();
+      mockBackend({
+        messages: {getSearchCounters: vi.fn()},
+        account: {isPeerLocalMuted: vi.fn()},
+        peers: {getPeer: vi.fn(), isContact: vi.fn()},
+        profile: {getProfileByPeerId}
       });
 
       const controller = createUserProfileDialogViewController({
         actionController: {},
         load: () => loadProductionUserProfileSnapshot(peerId, {
           getCachedUser: () => deletedPeer,
-          managers,
           myId: testState.eventSource.myId,
           translate
         }),
@@ -243,7 +243,7 @@ describe('UserProfileDialog resilience on deleted/unavailable peers and errors',
       expect(snapshot.name).toBe('Deleted Account');
       expect(snapshot.capabilities.message).toBe(false);
       expect(snapshot.capabilities.call).toBe(false);
-      expect(managers.appProfileManager.getProfileByPeerId).not.toHaveBeenCalled();
+      expect(getProfileByPeerId).not.toHaveBeenCalled();
 
       expect(host.querySelector('[data-testid="profile-sections-loading"]')).toBeNull();
       expect(host.querySelector('.profile-name')?.textContent).toContain('Deleted Account');
@@ -254,21 +254,20 @@ describe('UserProfileDialog resilience on deleted/unavailable peers and errors',
 
   it('clears loading and shows Deleted/Unavailable state when getProfileByPeerId rejects with USER_ID_INVALID', async() => {
     const peerId = createPeerId(402);
-    const managers = ((__m) => { mockBackend({messages: {...__m.appMessagesManager, ...(__m.appMessagesManager?.filterMessagesByInputFilterFromStorage ? {filterCachedMessages: __m.appMessagesManager.filterMessagesByInputFilterFromStorage} : {})}, account: {...__m.appNotificationsManager}, peers: {...__m.appPeersManager, ...(__m.appPeersManager?.getInputPeerById ? {resolvePeerRef: __m.appPeersManager.getInputPeerById} : {}), ...(__m.appPeersManager?.getOutputPeer ? {resolveOutputPeer: __m.appPeersManager.getOutputPeer} : {})}, profile: {...__m.appProfileManager}}); return __m; })({
-      appMessagesManager: {getSearchCounters: vi.fn(() => Promise.reject({type: 'USER_ID_INVALID'}))},
-      appNotificationsManager: {isPeerLocalMuted: vi.fn(() => Promise.resolve(false))},
-      appPeersManager: {
+    mockBackend({
+      messages: {getSearchCounters: vi.fn(() => Promise.reject({type: 'USER_ID_INVALID'}))},
+      account: {isPeerLocalMuted: vi.fn(() => Promise.resolve(false))},
+      peers: {
         getPeer: vi.fn(() => Promise.resolve(undefined)),
         isContact: vi.fn(() => Promise.resolve(false))
       },
-      appProfileManager: {getProfileByPeerId: vi.fn(() => Promise.reject({type: 'USER_ID_INVALID'}))}
+      profile: {getProfileByPeerId: vi.fn(() => Promise.reject({type: 'USER_ID_INVALID'}))}
     });
 
     const controller = createUserProfileDialogViewController({
       actionController: {},
       load: () => loadProductionUserProfileSnapshot(peerId, {
         getCachedUser: () => undefined,
-        managers,
         myId: testState.eventSource.myId,
         translate
       }),
@@ -329,14 +328,14 @@ describe('UserProfileDialog resilience on deleted/unavailable peers and errors',
       username: 'nora'
     };
     let attempt = 0;
-    const managers = ((__m) => { mockBackend({messages: {...__m.appMessagesManager, ...(__m.appMessagesManager?.filterMessagesByInputFilterFromStorage ? {filterCachedMessages: __m.appMessagesManager.filterMessagesByInputFilterFromStorage} : {})}, account: {...__m.appNotificationsManager}, peers: {...__m.appPeersManager, ...(__m.appPeersManager?.getInputPeerById ? {resolvePeerRef: __m.appPeersManager.getInputPeerById} : {}), ...(__m.appPeersManager?.getOutputPeer ? {resolveOutputPeer: __m.appPeersManager.getOutputPeer} : {})}, profile: {...__m.appProfileManager}}); return __m; })({
-      appMessagesManager: {getSearchCounters: vi.fn(() => Promise.reject(new Error('COUNTERS_FAIL')))},
-      appNotificationsManager: {isPeerLocalMuted: vi.fn(() => Promise.resolve(false))},
-      appPeersManager: {
+    mockBackend({
+      messages: {getSearchCounters: vi.fn(() => Promise.reject(new Error('COUNTERS_FAIL')))},
+      account: {isPeerLocalMuted: vi.fn(() => Promise.resolve(false))},
+      peers: {
         getPeer: vi.fn(() => Promise.resolve(attempt > 1 ? activeUser : undefined)),
         isContact: vi.fn(() => Promise.resolve(true))
       },
-      appProfileManager: {
+      profile: {
         getProfileByPeerId: vi.fn(() => {
           attempt++;
           if(attempt === 1) {
@@ -351,7 +350,6 @@ describe('UserProfileDialog resilience on deleted/unavailable peers and errors',
       actionController: {},
       load: () => loadProductionUserProfileSnapshot(peerId, {
         getCachedUser: () => (attempt > 1 ? activeUser : undefined),
-        managers,
         myId: testState.eventSource.myId,
         translate
       }),
@@ -404,18 +402,17 @@ describe('PeerProfile controller resilience', () => {
 
   it('marks deleted/unavailable peers cleanly without stuck loading on USER_ID_INVALID', async() => {
     const peerId = createPeerId(501);
-    const managers = ((__m) => { mockBackend({payments: {...__m.appGiftsManager}, account: {...__m.appNotificationsManager}, peers: {...__m.appPeersManager, ...(__m.appPeersManager?.getInputPeerById ? {resolvePeerRef: __m.appPeersManager.getInputPeerById} : {}), ...(__m.appPeersManager?.getOutputPeer ? {resolveOutputPeer: __m.appPeersManager.getOutputPeer} : {})}, profile: {...__m.appProfileManager}, stories: {...__m.appStoriesManager, ...(__m.appStoriesManager?.report ? {reportStory: __m.appStoriesManager.report} : {}), ...(__m.appStoriesManager?.togglePinned ? {togglePinnedStory: __m.appStoriesManager.togglePinned} : {}), ...(__m.appStoriesManager?.togglePinnedToTop ? {toggleStoryPinnedToTop: __m.appStoriesManager.togglePinnedToTop} : {})}}); return __m; })({
-      appGiftsManager: {getPinnedGifts: vi.fn(() => Promise.reject(new Error('GIFTS_ERR')))},
-      appNotificationsManager: {isPeerLocalMuted: vi.fn(() => Promise.reject(new Error('MUTE_ERR')))},
-      appPeersManager: {isContact: vi.fn(() => Promise.reject(new Error('CONTACT_ERR')))},
-      appProfileManager: {getProfileByPeerId: vi.fn(() => Promise.reject({type: 'USER_ID_INVALID'}))},
-      appStoriesManager: {getPeerStories: vi.fn(() => Promise.reject(new Error('STORIES_ERR')))}
+    mockBackend({
+      payments: {getPinnedGifts: vi.fn(() => Promise.reject(new Error('GIFTS_ERR')))},
+      account: {isPeerLocalMuted: vi.fn(() => Promise.reject(new Error('MUTE_ERR')))},
+      peers: {isContact: vi.fn(() => Promise.reject(new Error('CONTACT_ERR')))},
+      profile: {getProfileByPeerId: vi.fn(() => Promise.reject({type: 'USER_ID_INVALID'}))},
+      stories: {getPeerStories: vi.fn(() => Promise.reject(new Error('STORIES_ERR')))}
     });
 
     const controller = createPeerProfileController({peerId}, {
       eventSource: testState.eventSource,
       fullPeerAccessor: Object.assign(() => undefined, {subscribe: () => () => {}}),
-      managers,
       myId: testState.eventSource.myId,
       peerAccessor: Object.assign(() => undefined, {subscribe: () => () => {}})
     });
@@ -448,19 +445,18 @@ describe('PeerProfile controller resilience', () => {
     };
     testState.cachedPeer = peer;
     testState.cachedFullPeer = fullPeer;
-    const managers = ((__m) => { mockBackend({bots: {...__m.appBotsManager}, payments: {...__m.appGiftsManager}, account: {...__m.appNotificationsManager}, peers: {...__m.appPeersManager, ...(__m.appPeersManager?.getInputPeerById ? {resolvePeerRef: __m.appPeersManager.getInputPeerById} : {}), ...(__m.appPeersManager?.getOutputPeer ? {resolveOutputPeer: __m.appPeersManager.getOutputPeer} : {})}, profile: {...__m.appProfileManager}, stories: {...__m.appStoriesManager, ...(__m.appStoriesManager?.report ? {reportStory: __m.appStoriesManager.report} : {}), ...(__m.appStoriesManager?.togglePinned ? {togglePinnedStory: __m.appStoriesManager.togglePinned} : {}), ...(__m.appStoriesManager?.togglePinnedToTop ? {toggleStoryPinnedToTop: __m.appStoriesManager.togglePinnedToTop} : {})}}); return __m; })({
-      appBotsManager: {getBotRecommendations: vi.fn(() => Promise.reject(new Error('BOT_REC_FAIL')))},
-      appGiftsManager: {getPinnedGifts: vi.fn(() => Promise.reject(new Error('GIFTS_FAIL')))},
-      appNotificationsManager: {isPeerLocalMuted: vi.fn(() => Promise.reject(new Error('MUTE_FAIL')))},
-      appPeersManager: {isContact: vi.fn(() => Promise.reject(new Error('CONTACT_FAIL')))},
-      appProfileManager: {getProfileByPeerId: vi.fn(() => Promise.resolve(fullPeer))},
-      appStoriesManager: {getPeerStories: vi.fn(() => Promise.reject(new Error('STORIES_FAIL')))}
+    mockBackend({
+      bots: {getBotRecommendations: vi.fn(() => Promise.reject(new Error('BOT_REC_FAIL')))},
+      payments: {getPinnedGifts: vi.fn(() => Promise.reject(new Error('GIFTS_FAIL')))},
+      account: {isPeerLocalMuted: vi.fn(() => Promise.reject(new Error('MUTE_FAIL')))},
+      peers: {isContact: vi.fn(() => Promise.reject(new Error('CONTACT_FAIL')))},
+      profile: {getProfileByPeerId: vi.fn(() => Promise.resolve(fullPeer))},
+      stories: {getPeerStories: vi.fn(() => Promise.reject(new Error('STORIES_FAIL')))}
     });
 
     const controller = createPeerProfileController({peerId}, {
       eventSource: testState.eventSource,
       fullPeerAccessor: Object.assign(() => fullPeer, {subscribe: () => () => {}}),
-      managers,
       myId: testState.eventSource.myId,
       peerAccessor: Object.assign(() => peer, {subscribe: () => () => {}})
     });
@@ -479,22 +475,21 @@ describe('PeerProfile controller resilience', () => {
     const peerId = createPeerId(503);
     let fail = true;
     const peer = {_: 'user', first_name: 'Lia', id: 503, pFlags: {}};
-    const managers = ((__m) => { mockBackend({account: {...__m.appNotificationsManager}, peers: {...__m.appPeersManager, ...(__m.appPeersManager?.getInputPeerById ? {resolvePeerRef: __m.appPeersManager.getInputPeerById} : {}), ...(__m.appPeersManager?.getOutputPeer ? {resolveOutputPeer: __m.appPeersManager.getOutputPeer} : {})}, profile: {...__m.appProfileManager}, stories: {...__m.appStoriesManager, ...(__m.appStoriesManager?.report ? {reportStory: __m.appStoriesManager.report} : {}), ...(__m.appStoriesManager?.togglePinned ? {togglePinnedStory: __m.appStoriesManager.togglePinned} : {}), ...(__m.appStoriesManager?.togglePinnedToTop ? {toggleStoryPinnedToTop: __m.appStoriesManager.togglePinnedToTop} : {})}}); return __m; })({
-      appNotificationsManager: {isPeerLocalMuted: vi.fn(() => Promise.resolve(false))},
-      appPeersManager: {isContact: vi.fn(() => Promise.resolve(false))},
-      appProfileManager: {
+    mockBackend({
+      account: {isPeerLocalMuted: vi.fn(() => Promise.resolve(false))},
+      peers: {isContact: vi.fn(() => Promise.resolve(false))},
+      profile: {
         getProfileByPeerId: vi.fn(() => {
           if(fail) return Promise.reject(new Error('TEMP_OFFLINE'));
           return Promise.resolve({_: 'userFull', about: 'Recovered', pFlags: {}});
         })
       },
-      appStoriesManager: {getPeerStories: vi.fn(() => Promise.resolve({stories: []}))}
+      stories: {getPeerStories: vi.fn(() => Promise.resolve({stories: []}))}
     });
 
     const controller = createPeerProfileController({peerId}, {
       eventSource: testState.eventSource,
       fullPeerAccessor: Object.assign(() => undefined, {subscribe: () => () => {}}),
-      managers,
       myId: testState.eventSource.myId,
       peerAccessor: Object.assign(() => peer, {subscribe: () => () => {}})
     });
