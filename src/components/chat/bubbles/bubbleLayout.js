@@ -6,6 +6,7 @@ import {i18n} from '@lib/langPack';
 import wrapRichText from '@lib/richTextProcessor/wrapRichText';
 import rootScope from '@lib/rootScope';
 import backend from '@backend';
+import {KeyboardButtonKind} from '@backend/model';
 
 function applyStyle(element, style) {
   for(const [property, value] of Object.entries(style || {}))
@@ -26,10 +27,10 @@ function createVia(via, isActive) {
 }
 
 function getPreviewButtonIcon(button) {
-  switch(button._) {
-    case 'keyboardButtonUrl': return 'arrow_next';
-    case 'keyboardButtonSwitchInline': return 'forward_filled';
-    case 'keyboardButtonBuy': return 'card';
+  switch(backend.model.keyboard.buttonKind(button)) {
+    case KeyboardButtonKind.URL: return 'arrow_next';
+    case KeyboardButtonKind.SWITCH_INLINE: return 'forward_filled';
+    case KeyboardButtonKind.BUY: return 'card';
   }
 }
 

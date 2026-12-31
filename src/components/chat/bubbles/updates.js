@@ -1,6 +1,3 @@
-import getMediaDurationFromMessage from '@appManagers/utils/messages/getMediaDurationFromMessage';
-import isMessageOutAlwaysRead from '@appManagers/utils/messages/isMessageOutAlwaysRead';
-import getUnreadReactions from '@appManagers/utils/messages/getUnreadReactions';
 import AudioElement from '@components/audio';
 import {canHaveSuggestedPostReplyMarkup} from '@components/chat/bubbleParts/suggestedPostReplyMarkup';
 import {ChatType} from '@components/chat/chatType';
@@ -81,7 +78,7 @@ export const BubblesUpdatesMixin = {
                         await promise;
                         let maxMediaTimestamp;
                         const timestamps = bubble.querySelectorAll('.timestamp');
-                        if(maxMediaTimestamp = getMediaDurationFromMessage(originalMessage)) {
+                        if(maxMediaTimestamp = backend.model.message.mediaDuration(originalMessage)) {
                             timestamps.forEach((timestamp) => {
                                 const value = +timestamp.dataset.timestamp;
                                 if(value < maxMediaTimestamp) {
@@ -266,7 +263,7 @@ export const BubblesUpdatesMixin = {
                     let status;
                     if(bubble.classList.contains('is-out')) {
                         const alwaysRead = this.chat.type !== ChatType.Scheduled &&
-                            isMessageOutAlwaysRead(apiManagerProxy.getPeer(this.peerId), message, rootScope.myId);
+                            backend.model.message.isOutAlwaysRead(apiManagerProxy.getPeer(this.peerId), message, rootScope.myId);
                         status = alwaysRead || !this.unreadOut.has(mid) ?
                             'read' :
                             'sent';
@@ -330,7 +327,7 @@ export const BubblesUpdatesMixin = {
                 const tempId = tempIds[idx];
                 const mid = message.mid;
                 const bubble = _bubble.querySelector(`.document-container[data-mid="${mid}"]`) || _bubble;
-                if(message._ !== 'message') {
+                if(!backend.model.message.isRegular(message)) {
                     return;
                 }
                 if(message.replies) {
@@ -438,7 +435,7 @@ export const BubblesUpdatesMixin = {
                 }
                 return {bubble, message};
             }
-            if(this.chat.isMonoforum && message._ === 'message' && !canHaveSuggestedPostReplyMarkup(message)) {
+            if(this.chat.isMonoforum && backend.model.message.isRegular(message) && !canHaveSuggestedPostReplyMarkup(message)) {
                 const group = bubble.closest('.bubbles-group');
                 const cls = 'avatar-for-suggested-reply-markup';
                 (_a = group === null || group === void 0 ? void 0 : group.querySelector(`.${cls}`)) === null || _a === void 0 ? void 0 : _a.classList.remove(cls);
@@ -663,7 +660,7 @@ export const BubblesUpdatesMixin = {
                         delete bubble.dataset.ignoreReactions;
                         changedResults = [];
                     }
-                    const unreadReactions = getUnreadReactions(message);
+                    const unreadReactions = backend.model.message.unreadReactions(message);
                     if(unreadReactions) {
                         changedResults = [];
                     }

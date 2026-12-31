@@ -1,5 +1,6 @@
-import isEphemeralMessage from '@appManagers/utils/messages/isEphemeralMessage';
 import {linkToPollOption} from '@components/chat/bubbleParts/pollMessageContent/pollToOptionLink';
+import backend from '@backend';
+import {MediaKind} from '@backend/model';
 import {ChatType} from '@components/chat/chatType';
 import Scrollable from '@components/scrollable';
 import IS_TOUCH_SUPPORTED from '@environment/touchSupport';
@@ -622,7 +623,7 @@ export const BubblesScrollAndHighlightMixin = {
       const fullMids = invisible.map(({element}) => getBubbleFullMid(element));
       if(fullMids.some((fullMid) => {
           const {peerId, mid} = splitFullMid(fullMid);
-          return isEphemeralMessage(this.chat.getMessageByPeer(peerId, mid));
+          return backend.model.message.isEphemeral(this.chat.getMessageByPeer(peerId, mid));
       })) {
           this.ephemeralHistoryLoaded = false;
           ++this.ephemeralHistoryGeneration;
@@ -658,7 +659,7 @@ export const BubblesScrollAndHighlightMixin = {
       if(!bubble || lastMsgFullMid === EMPTY_FULL_MID || !pollOption)
           return;
       const message = this.chat.getMessage(lastMsgFullMid);
-      if(!message || (message === null || message === void 0 ? void 0 : message._) !== 'message' || ((_a = message === null || message === void 0 ? void 0 : message.media) === null || _a === void 0 ? void 0 : _a._) !== 'messageMediaPoll')
+      if(!message || !backend.model.message.isRegular(message) || backend.model.media.kind(message.media) !== MediaKind.POLL)
           return;
       let option;
       if(pollOption instanceof Uint8Array) {
@@ -675,7 +676,7 @@ export const BubblesScrollAndHighlightMixin = {
       const context = this.contexts.get(bubble);
       if(!context)
           return;
-      const pollOptionIndex = message.media.poll.answers.findIndex((answer) => answer._ === 'pollAnswer' && compareUint8Arrays(answer.option, option));
+      const pollOptionIndex = message.media.poll.answers.findIndex((answer) => backend.model.poll.isPollAnswer(answer) && compareUint8Arrays(answer.option, option));
       if(pollOptionIndex === -1)
           return;
       (_c = (_b = context.pollMessageContentControls) === null || _b === void 0 ? void 0 : _b.highlightAnswerWithTimeout) === null || _c === void 0 ? void 0 : _c.call(_b, pollOptionIndex, 3000);

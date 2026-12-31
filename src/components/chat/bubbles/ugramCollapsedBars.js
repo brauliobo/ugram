@@ -586,7 +586,7 @@ export function applyScheduledBubbleCollapse(bubble, message) {
   if(!bubble) {
     return;
   }
-  if(message?.pFlags?.is_scheduled) {
+  if(backend.model.message.isScheduled(message)) {
     bubble.classList.add('is-ugram-scheduled');
     if(!bubble.classList.contains('is-error') && !bubble.classList.contains('is-ugram-deleted')) {
       ensureCollapsedBubbleBar(bubble, 'scheduled', message);

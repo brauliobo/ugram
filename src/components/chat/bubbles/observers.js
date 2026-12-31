@@ -1,5 +1,3 @@
-import getUnreadReactions from '@appManagers/utils/messages/getUnreadReactions';
-import isMentionUnread from '@appManagers/utils/messages/isMentionUnread';
 import animationIntersector from '@components/animationIntersector';
 import showTooltip from '@components/tooltip';
 import {USE_VIDEO_OBSERVER} from '@components/wrappers/video';
@@ -453,7 +451,7 @@ export const BubblesObserversMixin = {
               const readContents = [];
               for(const mid of this.unreadedContentSeen) {
                   const message = this.chat.getMessage(mid);
-                  if(isMentionUnread(message) || getUnreadReactions(message)) {
+                  if(backend.model.message.isMentionUnread(message) || backend.model.message.unreadReactions(message)) {
                       readContents.push(mid);
                   }
               }

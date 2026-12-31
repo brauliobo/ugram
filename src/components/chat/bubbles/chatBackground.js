@@ -86,15 +86,15 @@ function getWallPaperUrl(wallPaper) {
         slug,
         canDownload: true,
         appDownloadManager,
-        blur: settings && settings.pFlags.blur
+        blur: backend.model.wallpaper.isBlur(settings) || undefined
     });
     return {urlOrPromise, isColorOnly};
 }
 function buildContent(layer, resolved, url, width, height) {
-    var _a, _b, _c;
+    var _b, _c;
     const {wallPaper} = resolved;
     const colors = getColorsFromWallPaper(wallPaper);
-    const isPattern = !!((_a = wallPaper === null || wallPaper === void 0 ? void 0 : wallPaper.pFlags) === null || _a === void 0 ? void 0 : _a.pattern);
+    const isPattern = backend.model.wallpaper.isPattern(wallPaper);
     const themeName = (_b = resolved.theme) === null || _b === void 0 ? void 0 : _b.name;
     // Two compositing strategies for dark patterns:
     // - Default (mask): pattern canvas painted black with pattern-shape holes, covering most of the gradient.

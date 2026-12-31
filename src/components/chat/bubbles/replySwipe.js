@@ -1,4 +1,3 @@
-import isEphemeralMessage from '@appManagers/utils/messages/isEphemeralMessage';
 import {ChatType} from '@components/chat/chatType';
 import Icon from '@components/icon';
 import SetTransition from '@components/singleTransition';
@@ -222,7 +221,7 @@ export const BubblesReplySwipeMixin = {
           shouldReply = false;
           if(triggerReply) {
               const message = this.chat.getMessage(getBubbleFullMid(_target));
-              if(message && !(isEphemeralMessage(message) && message.pFlags.out)) {
+              if(message && !(backend.model.message.isEphemeral(message) && backend.model.message.isOut(message))) {
                   // Focus composer input synchronously inside the touchend user gesture so
                   // Android WebView / mobile browsers open the soft keyboard reliably.
                   // (`placeCaretAtEnd` guards against unfocused touch inputs, so focus directly first.)
@@ -390,10 +389,10 @@ export const BubblesReplySwipeMixin = {
       const message = this.chat.getMessage(getBubbleFullMid(bubble));
       return Boolean(
           message &&
-          message._ === 'message' &&
-          !message.pFlags?.is_outgoing &&
+          backend.model.message.isRegular(message) &&
+          !backend.model.message.isOutgoing(message) &&
           message.peerId === this.peerId &&
-          !isEphemeralMessage(message)
+          !backend.model.message.isEphemeral(message)
       );
   },
   async initReplyToMessage(message) {

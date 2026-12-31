@@ -89,7 +89,7 @@ export function createUnknownUserBubble({middleware, peerId, peerSettings, user,
   tableRight.classList.add(styles.tableRight);
 
   head.append(peerTitle);
-  if(!user.pFlags.contact) {
+  if(!backend.model.peer.isContact(user)) {
     const notAContact = i18n('UnknownUserNotAContact');
     notAContact.classList.add(styles.notAContact);
     head.append(notAContact);
@@ -127,7 +127,7 @@ export function createUnknownUserBubble({middleware, peerId, peerSettings, user,
   table.append(tableLeft, tableRight);
   bubble.append(head, table);
 
-  if(!user.pFlags.verified && !user.pFlags.support && !user.bot_verification_icon) {
+  if(!backend.model.peer.isVerified(user) && !backend.model.peer.isSupport(user) && !user.bot_verification_icon) {
     bubble.append(createFooter(Icon('info2'), i18n('UnknownUserUnofficial')));
   }
 

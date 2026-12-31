@@ -1,6 +1,4 @@
 import {BOT_START_PARAM} from '@appManagers/constants';
-import getParticipantRank from '@appManagers/utils/chats/getParticipantRank';
-import {isSavedDialog} from '@appManagers/utils/dialogs/isDialog';
 import animationIntersector from '@components/animationIntersector';
 import {ChatType} from '@components/chat/chatType';
 import {attachHistorySkeleton, detachHistorySkeleton} from '@components/chat/historySkeleton';
@@ -20,6 +18,7 @@ import apiManagerProxy from '@lib/apiManagerProxy';
 import {getDialog} from '@stores/dialogs';
 import {EMPTY_FULL_MID, PEER_CHANGED_ERROR, getBubbleFullMid, makeFullMid, nextQueueId, shouldShowUnknownUserPlaceholder, splitFullMid} from '@components/chat/bubbles/shared';
 import backend from '@backend';
+import {ParticipantsFilterKind} from '@backend/model';
 
 export const BubblesPeerSetupMixin = {
   doesUnreadFitInViewport(bubble) {
@@ -130,7 +129,7 @@ export const BubblesPeerSetupMixin = {
               }
               if( /* dialog.unread_count */readMaxId &&
                   (!samePeer || (sameSearch && !this.shouldJumpToEndInsteadOfUnread(readMaxId))) &&
-                  (!dialog || (!isSavedDialog(dialog) && dialog.unread_count !== 1))) {
+                  (!dialog || (!backend.model.dialog.isSavedDialog(dialog) && dialog.unread_count !== 1))) {
                   const foundSlice = historyStorage.history.findSliceOffset(readMaxId);
                   if(foundSlice && foundSlice.slice.isEnd(SliceEnd.Bottom)) {
                       overrideAdditionMsgId = foundSlice.slice[foundSlice.offset - 25] || foundSlice.slice[0] || readMaxId;
@@ -295,14 +294,14 @@ export const BubblesPeerSetupMixin = {
           let canShowRanks = this.chat.isMegagroup, chatId = this.peerId.toChatId();
           if(this.chat.type === ChatType.Saved && !this.chat.threadId.isUser()) {
               const chat = apiManagerProxy.getChat(chatId = this.chat.threadId.toChatId());
-              canShowRanks = (chat === null || chat === void 0 ? void 0 : chat._) === 'channel';
+              canShowRanks = backend.model.peer.isChannel(chat) && !backend.model.peer.isForbidden(chat);
           }
           if(canShowRanks) {
               this.canShowRanks = true;
               const processRanks = this.processRanks = new Set();
               const setRanksPromise = backend.profile.getParticipants({
                   id: chatId,
-                  filter: {_: 'channelParticipantsAdmins'},
+                  filter: backend.model.input.participantsFilter(ParticipantsFilterKind.ADMINS),
                   limit: 100
               }).then((channelParticipants) => {
                   if(this.processRanks !== processRanks) {
@@ -311,7 +310,7 @@ export const BubblesPeerSetupMixin = {
                   const participants = channelParticipants.participants;
                   this.ranks = new Map();
                   participants.forEach((participant) => {
-                      const rank = getParticipantRank(participant);
+                      const rank = backend.model.participant.rank(participant);
                       this.ranks.set(participant.user_id.toPeerId(), rank);
                   });
                   getHeavyAnimationPromise().then(() => {
@@ -545,7 +544,7 @@ export const BubblesPeerSetupMixin = {
               const dialog = await m(monoforumThreadId ?
                   backend.dialogs.getMonoforumDialogByParent(peerId, monoforumThreadId) :
                   backend.messages.getDialogOnly(peerId));
-              if(dialog === null || dialog === void 0 ? void 0 : dialog.pFlags.unread_mark) {
+              if(backend.model.dialog.isUnreadMark(dialog)) {
                   backend.messages.markDialogUnread({peerId, monoforumThreadId: this.chat.monoforumThreadId, read: true});
               }
           }
@@ -623,7 +622,7 @@ export const BubblesPeerSetupMixin = {
               let message = this.chat.getMessage(fullMid);
               if(!message)
                   continue;
-              if(message._ === 'message') {
+              if(backend.model.message.isRegular(message)) {
                   message = apiManagerProxy.getGroupsFirstMessage(message);
               }
               if(!message)

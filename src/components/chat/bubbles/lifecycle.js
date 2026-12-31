@@ -1,4 +1,3 @@
-import getMessageThreadId from '@appManagers/utils/messages/getMessageThreadId';
 import animationIntersector from '@components/animationIntersector';
 import BubbleGroups from '@components/chat/bubbleGroups';
 import mountChatBubbleList from '@components/chat/bubbleListVue';
@@ -46,14 +45,17 @@ export const BubblesLifecycleMixin = {
           if(liteMode.isAvailable('chat_background')) {
               this.updateGradient = true;
           }
-          if(this.chat.isBotforum && !this.chat.threadId && message._ === 'message' && message.pFlags.out && getMessageThreadId(message, {isBotforum: true})) {
-              this.chat.setPeer({
-                  peerId: this.peerId,
-                  threadId: getMessageThreadId(message, {isBotforum: true})
-              });
-              return;
+          if(this.chat.isBotforum && !this.chat.threadId && backend.model.message.isRegular(message) && backend.model.message.isOut(message)) {
+              const botforumThreadId = backend.model.message.threadId(message, {isBotforum: true});
+              if(botforumThreadId) {
+                  this.chat.setPeer({
+                      peerId: this.peerId,
+                      threadId: botforumThreadId
+                  });
+                  return;
+              }
           }
-          if(this.chat.threadId && getMessageThreadId(message, {isForum: this.chat.isForum}) !== this.chat.threadId) {
+          if(this.chat.threadId && backend.model.message.threadId(message, {isForum: this.chat.isForum}) !== this.chat.threadId) {
               return;
           }
           // * if user sent a message inside a thread, do not scroll to it in a chat below
@@ -229,7 +231,7 @@ export const BubblesLifecycleMixin = {
               this.chat.input.lastUrl = '';
               this.chat.input.onMessageInput();
           }
-          if(!!chat.pFlags.forum !== this.chat.isForum && this.chat.type === ChatType.Chat) {
+          if(backend.model.peer.isForum(chat) !== this.chat.isForum && this.chat.type === ChatType.Chat) {
               this.chat.peerId = 0;
               this.chat.appImManager.setPeer({peerId});
           }

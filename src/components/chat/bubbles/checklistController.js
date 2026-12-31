@@ -1,7 +1,9 @@
+import backend from '@backend';
+
 function createSnapshot(message, out) {
   const checklist = message.media;
   const completionsById = Object.fromEntries((checklist.completions || []).map(completion => [completion.id, completion]));
-  const isGroupChecklist = !!checklist.todo.pFlags.others_can_complete;
+  const isGroupChecklist = backend.model.media.isTodoOthersCanComplete(checklist.todo);
   return {
     checklist,
     completionsById,

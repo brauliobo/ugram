@@ -6,13 +6,14 @@ import {makeMediaSize} from '@helpers/mediaSize';
 import {i18n} from '@lib/langPack';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import rootScope from '@lib/rootScope';
+import backend from '@backend';
 
 export const USER_REACTIONS_INLINE = false;
 export const TEST_BUBBLES_DELETION = false;
 export const USE_MEDIA_TAILS = false;
 const IGNORE_ACTIONS_ARRAY = [
     ['messageActionHistoryClear', true],
-    ['messageActionChatCreate', (message) => message.pFlags.out],
+    ['messageActionChatCreate', (message) => backend.model.message.isOut(message)],
     ['messageActionChannelMigrateFrom', true],
     ['messageActionChatMigrateTo', true],
     ['messageActionContactSignUp', true]
