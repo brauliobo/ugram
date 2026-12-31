@@ -31,8 +31,10 @@ export function createStickerSetPreviewController(options) {
   const onInstalled = (set) => updateSet(set);
   const onDeleted = (set) => updateSet(set);
 
-  options.eventSource?.addEventListener(BACKEND_EVENTS.STICKERS_INSTALLED, onInstalled);
-  options.eventSource?.addEventListener(BACKEND_EVENTS.STICKERS_DELETED, onDeleted);
+  const unsubscribes = [
+    options.eventSource?.on(BACKEND_EVENTS.STICKERS_INSTALLED, onInstalled),
+    options.eventSource?.on(BACKEND_EVENTS.STICKERS_DELETED, onDeleted)
+  ];
 
   return {
     getSnapshot: () => snapshot,
@@ -96,8 +98,7 @@ export function createStickerSetPreviewController(options) {
         return;
       disposed = true;
       requestId++;
-      options.eventSource?.removeEventListener(BACKEND_EVENTS.STICKERS_INSTALLED, onInstalled);
-      options.eventSource?.removeEventListener(BACKEND_EVENTS.STICKERS_DELETED, onDeleted);
+      unsubscribes.forEach((unsubscribe) => unsubscribe?.());
       listeners.clear();
     }
   };

@@ -272,8 +272,8 @@ export class UiNotificationsManager {
         });
         this.appSettings = useAppSettings()[0];
         // * set listeners
-        backend.events.addEventListener(BACKEND_EVENTS.SETTINGS_UPDATED, this.updateLocalSettings);
-        backend.events.addEventListener(BACKEND_EVENTS.SETTINGS_UPDATED, ({key}) => {
+        backend.events.on(BACKEND_EVENTS.SETTINGS_UPDATED, this.updateLocalSettings);
+        backend.events.on(BACKEND_EVENTS.SETTINGS_UPDATED, ({key}) => {
             if(typeof key === 'string' && (key === NOTIFICATIONS_SETTINGS_PATH || key.startsWith(`${NOTIFICATIONS_SETTINGS_PATH}\x01`))) {
                 void this.onPushConditionsChange();
             }
@@ -283,13 +283,13 @@ export class UiNotificationsManager {
                 void this.toggleToggler();
             }
         });
-        backend.events.addEventListener(BACKEND_EVENTS.NOTIFICATION_RESET, (peerString) => {
+        backend.events.on(BACKEND_EVENTS.NOTIFICATION_RESET, (peerString) => {
             this.soundReset(peerString);
         });
-        backend.events.addEventListener(BACKEND_EVENTS.NOTIFICATION_CANCEL, (str) => {
+        backend.events.on(BACKEND_EVENTS.NOTIFICATION_CANCEL, (str) => {
             this.cancel(str);
         });
-        backend.events.addEventListener(BACKEND_EVENTS.NOTIFICATION_CANCEL_UP_TO, (payload) => {
+        backend.events.on(BACKEND_EVENTS.NOTIFICATION_CANCEL_UP_TO, (payload) => {
             const { accountNumber, peerId, maxId } = payload;
             const ranges = new Map([[peerId, maxId]]);
             for (const key in this.notificationsShown) {
@@ -300,13 +300,13 @@ export class UiNotificationsManager {
             this.queueNotificationCancelUpTo(payload);
         });
         if (this.setAppBadge) {
-            backend.events.addEventListener(BACKEND_EVENTS.FOLDER_UNREAD, (folder) => {
+            backend.events.on(BACKEND_EVENTS.FOLDER_UNREAD, (folder) => {
                 if (folder.id === FOLDER_ID_ALL) {
                     this.setAppBadge(folder.unreadUnmutedPeerIds.size);
                 }
             });
         }
-        backend.events.addEventListener(BACKEND_EVENTS.DIALOGS_MULTIUPDATE, () => {
+        backend.events.on(BACKEND_EVENTS.DIALOGS_MULTIUPDATE, () => {
             // unregisterTopMsgs()
             this.topMessagesDeferred.resolve();
         }, { once: true });
@@ -654,7 +654,7 @@ export class UiNotificationsManager {
     }
     constructAndStartAll() {
         this.construct();
-        backend.events.addEventListener(BACKEND_EVENTS.ACCOUNT_LOGGED_IN, ({accountNumber}) => {
+        backend.events.on(BACKEND_EVENTS.ACCOUNT_LOGGED_IN, ({accountNumber}) => {
           this.constructAndStartNotificationManagerFor(accountNumber);
           void Promise.resolve(getPlatformMultimodal()?.warmTelegramAccounts?.([accountNumber])).catch(() => {});
         });

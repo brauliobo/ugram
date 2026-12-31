@@ -223,9 +223,6 @@ export function createTelegramEvents() {
   };
 
   return {
-    // Transitional ListenerSetter compatibility; removed once the codemod converts call sites to `on()`.
-    addEventListener,
-    removeEventListener,
     on(name, listener, options) {
       addEventListener(name, listener, options);
       let active = true;

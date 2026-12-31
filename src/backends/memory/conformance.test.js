@@ -59,8 +59,8 @@ function runProviderModelConformance(providerName, createProvider, fixtures) {
         if(providerSupports(provider, feature)) expect(provider.constants).toHaveProperty(key);
       }
       expect(typeof provider.events.on).toBe('function');
-      expect(typeof provider.events.addEventListener).toBe('function');
-      expect(typeof provider.events.removeEventListener).toBe('function');
+      expect(provider.events.addEventListener).toBeUndefined();
+      expect(provider.events.removeEventListener).toBeUndefined();
     });
 
     it('implements every model function of core and of its declared features', () => {

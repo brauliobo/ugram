@@ -9,7 +9,7 @@ function bindPositions() {
   if(positionsBound)
     return;
   positionsBound = true;
-  backend.events.addEventListener(BACKEND_EVENTS.STORIES_POSITION, ({peerId, position}) => {
+  backend.events.on(BACKEND_EVENTS.STORIES_POSITION, ({peerId, position}) => {
     if(position)
       globalPositions.set(peerId, position);
     else
@@ -255,12 +255,11 @@ export function createStoriesStore(props = {}) {
     peer.stories = peer.stories.filter(story => story.id !== id);
     emit();
   };
-  backend.events.addEventListener(BACKEND_EVENTS.STORY_NEW, onUpdate);
-  backend.events.addEventListener(BACKEND_EVENTS.STORY_UPDATE, onUpdate);
-  backend.events.addEventListener(BACKEND_EVENTS.STORY_DELETED, onDelete);
-  cleanups.push(() => backend.events.removeEventListener(BACKEND_EVENTS.STORY_NEW, onUpdate));
-  cleanups.push(() => backend.events.removeEventListener(BACKEND_EVENTS.STORY_UPDATE, onUpdate));
-  cleanups.push(() => backend.events.removeEventListener(BACKEND_EVENTS.STORY_DELETED, onDelete));
+  cleanups.push(
+    backend.events.on(BACKEND_EVENTS.STORY_NEW, onUpdate),
+    backend.events.on(BACKEND_EVENTS.STORY_UPDATE, onUpdate),
+    backend.events.on(BACKEND_EVENTS.STORY_DELETED, onDelete)
+  );
   const store = {
     state,
     actions,

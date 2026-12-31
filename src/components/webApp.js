@@ -61,21 +61,21 @@ export default class WebApp {
       this.setHeaderColor();
       this.sendTheme();
     }));
-    this.listenerSetter.add(backend.events)(BACKEND_EVENTS.ATTACH_MENU_BOT, (attachMenuBot) => {
+    this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.ATTACH_MENU_BOT, (attachMenuBot) => {
       if(this.webViewOptions?.botId === attachMenuBot?.bot_id) {
         this.attachMenuBot = attachMenuBot;
       }
-    });
+    }));
     if(!this.joinChat && backend.model.keyboard.isWebViewResultUrl(this.webViewResultUrl)) {
       const queryId = this.webViewResultUrl.query_id;
-      this.listenerSetter.add(backend.events)(BACKEND_EVENTS.WEB_VIEW_RESULT_SENT, (_queryId) => {
+      this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.WEB_VIEW_RESULT_SENT, (_queryId) => {
         if(queryId === _queryId) {
           this.forceHide();
         }
-      });
+      }));
     }
     if(this.joinChat) {
-      this.listenerSetter.add(backend.events)(BACKEND_EVENTS.JOIN_CHAT_WEBVIEW_DECISION, this.onJoinChatWebViewDecision);
+      this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.JOIN_CHAT_WEBVIEW_DECISION, this.onJoinChatWebViewDecision));
     }
   }
 

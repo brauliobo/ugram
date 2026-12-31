@@ -147,7 +147,7 @@ export default class GifsTab extends EmoticonsTabC {
             preloader.remove();
         });
         const onGifsUpdatedPostponed = this.postponedEvent(onGifsUpdated);
-        backend.events.addEventListener(BACKEND_EVENTS.GIFS_UPDATED, (gifs) => {
+        backend.events.on(BACKEND_EVENTS.GIFS_UPDATED, (gifs) => {
             // a shorter list means a gif was taken out of the saved ones — the user did that and has
             // to see it go; a list of the same length is the reorder that follows using one, which
             // waits for the panel to hide

@@ -84,12 +84,12 @@ export function createChatGroupCallPlateController(options) {
   };
 
   listeners.add(groupCallsController)('instance', () => void refresh());
-  listeners.add(options.eventSource)(BACKEND_EVENTS.GROUP_CALL_UPDATE, (call) => {
+  listeners.own(options.eventSource.on(BACKEND_EVENTS.GROUP_CALL_UPDATE, (call) => {
     if(matchesCurrentCallId(call?.id)) void refresh();
-  });
-  listeners.add(options.eventSource)(BACKEND_EVENTS.GROUP_CALL_PARTICIPANT, (payload) => {
+  }));
+  listeners.own(options.eventSource.on(BACKEND_EVENTS.GROUP_CALL_PARTICIPANT, (payload) => {
     if(matchesCurrentCallId(payload?.groupCallId)) void refresh();
-  });
+  }));
 
   return {
     dispose() {

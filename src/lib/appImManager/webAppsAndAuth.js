@@ -387,8 +387,8 @@ export const webAppsAndAuthMethods = {
 
   handleAutologinDomains() {
     let appConfig, config;
-    backend.events.addEventListener(BACKEND_EVENTS.APP_CONFIG, (_appConfig) => appConfig = _appConfig);
-    backend.events.addEventListener(BACKEND_EVENTS.CONFIG, (_config) => config = _config);
+    backend.events.on(BACKEND_EVENTS.APP_CONFIG, (_appConfig) => appConfig = _appConfig);
+    backend.events.on(BACKEND_EVENTS.CONFIG, (_config) => config = _config);
     backend.session.getAppConfig().then((_appConfig) => appConfig = _appConfig);
     backend.session.getConfig().then((_config) => config = _config);
     const onAuthAnchorClick = (element) => {

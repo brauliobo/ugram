@@ -204,16 +204,14 @@ async function deleteParticipantMessages(message) {
 
 onMounted(() => {
   i18n.subscribe(() => languageVersion.value++, lifecycle);
-  backend.events.addEventListener(BACKEND_EVENTS.GROUP_CALL_MESSAGE, onMessage);
-  backend.events.addEventListener(BACKEND_EVENTS.GROUP_CALL_MESSAGES_DELETED, onDeleted);
+  lifecycle.onDispose(backend.events.on(BACKEND_EVENTS.GROUP_CALL_MESSAGE, onMessage));
+  lifecycle.onDispose(backend.events.on(BACKEND_EVENTS.GROUP_CALL_MESSAGES_DELETED, onDeleted));
   void load();
   void loadPermissions();
   void loadStars();
 });
 
 onBeforeUnmount(() => {
-  backend.events.removeEventListener(BACKEND_EVENTS.GROUP_CALL_MESSAGE, onMessage);
-  backend.events.removeEventListener(BACKEND_EVENTS.GROUP_CALL_MESSAGES_DELETED, onDeleted);
   lifecycle.dispose();
 });
 </script>

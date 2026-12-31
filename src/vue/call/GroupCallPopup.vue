@@ -124,7 +124,7 @@ function onGroupCallUpdate(call) {
 onMounted(() => {
   i18n.subscribe(() => languageVersion.value++, lifecycle);
   controller.start();
-  backend.events.addEventListener(BACKEND_EVENTS.GROUP_CALL_UPDATE, onGroupCallUpdate);
+  lifecycle.onDispose(backend.events.on(BACKEND_EVENTS.GROUP_CALL_UPDATE, onGroupCallUpdate));
   if(props.instance.chatId !== undefined) {
     void Promise.all([
       backend.chats.hasRights(props.instance.chatId, 'manage_call'),
@@ -144,7 +144,6 @@ onMounted(() => {
 onBeforeUnmount(() => {
   controller.dispose();
   lifecycle.dispose();
-  backend.events.removeEventListener(BACKEND_EVENTS.GROUP_CALL_UPDATE, onGroupCallUpdate);
 });
 </script>
 

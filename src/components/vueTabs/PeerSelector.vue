@@ -146,8 +146,7 @@ onMounted(() => {
       }
       scheduleBackgroundRefresh();
     };
-    eventSource.addEventListener(event, listener);
-    rootListeners.push([eventSource, event, listener]);
+    rootListeners.push(eventSource.on(event, listener));
   }
   props.middleware.onClean(() => controller.destroy());
   void controller.loadMore();
@@ -156,7 +155,7 @@ onBeforeUnmount(() => {
   clearLoadingTimer();
   clearRefreshTimer();
   unsubscribe?.();
-  rootListeners.forEach(([eventSource, event, listener]) => eventSource.removeEventListener(event, listener));
+  rootListeners.forEach((unsubscribe) => unsubscribe());
   rootListeners.length = 0;
   controller.destroy();
   lifecycle.dispose();

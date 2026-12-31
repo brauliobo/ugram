@@ -101,13 +101,13 @@ export default class UsernamesSection extends SettingSection {
             section.container.classList.toggle('hide', !sortedList.getAll().size);
         };
         applyUsernames(peer.usernames);
-        listenerSetter.add(backend.events)(BACKEND_EVENTS.PEER_TITLE_EDIT, async ({ peerId: _peerId }) => {
+        listenerSetter.own(backend.events.on(BACKEND_EVENTS.PEER_TITLE_EDIT, async ({ peerId: _peerId }) => {
             if (_peerId !== peerId) {
                 return;
             }
             const peer = await backend.peers.getPeer(peerId);
             applyUsernames(peer.usernames);
-        });
+        }));
         let cancelClick = false;
         attachClickEvent(list, async (e) => {
             if (cancelClick) {

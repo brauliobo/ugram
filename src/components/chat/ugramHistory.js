@@ -52,22 +52,22 @@ function ensureSummaryInvalidationListeners() {
         return;
     }
     summaryInvalidationListenersInited = true;
-    backend.events.addEventListener(BACKEND_EVENTS.HISTORY_DELETE, (payload) => {
+    backend.events.on(BACKEND_EVENTS.HISTORY_DELETE, (payload) => {
         invalidateUgramHistorySummaryCache(payload?.peerId);
     });
-    backend.events.addEventListener(BACKEND_EVENTS.HISTORY_EDIT, (payload) => {
+    backend.events.on(BACKEND_EVENTS.HISTORY_EDIT, (payload) => {
         invalidateUgramHistorySummaryCache(payload?.peerId ?? payload?.message?.peerId);
     });
-    backend.events.addEventListener(BACKEND_EVENTS.MESSAGE_EDIT, (payload) => {
+    backend.events.on(BACKEND_EVENTS.MESSAGE_EDIT, (payload) => {
         invalidateUgramHistorySummaryCache(payload?.message?.peerId ?? payload?.peerId);
     });
-    backend.events.addEventListener(BACKEND_EVENTS.LOCAL_HISTORY_UPDATED, (payload) => {
+    backend.events.on(BACKEND_EVENTS.LOCAL_HISTORY_UPDATED, (payload) => {
         invalidateUgramHistorySummaryCache(payload?.peerId);
     });
-    backend.events.addEventListener(BACKEND_EVENTS.LOCAL_HISTORY_CLEARED, () => {
+    backend.events.on(BACKEND_EVENTS.LOCAL_HISTORY_CLEARED, () => {
         invalidateUgramHistorySummaryCache();
     });
-    backend.events.addEventListener(BACKEND_EVENTS.STATE_CLEARED, () => {
+    backend.events.on(BACKEND_EVENTS.STATE_CLEARED, () => {
         invalidateUgramHistorySummaryCache();
     });
 }

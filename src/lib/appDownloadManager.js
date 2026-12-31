@@ -19,7 +19,7 @@ export class AppDownloadManager {
         this.progress = {};
     }
     construct() {
-        backend.events.addEventListener(BACKEND_EVENTS.DOWNLOAD_PROGRESS, (details) => {
+        backend.events.on(BACKEND_EVENTS.DOWNLOAD_PROGRESS, (details) => {
             // const callbacks = this.progressCallbacks[details.fileName];
             // if(callbacks) {
             //   callbacks.forEach((callback) => callback(details));

@@ -288,13 +288,13 @@ export function createSimilarChannels(options) {
     event.preventDefault();
     scrollable.scrollLeft += event.deltaY;
   };
-  backend.events.addEventListener(BACKEND_EVENTS.PREMIUM_TOGGLE, onPremiumToggle);
+  const unsubscribePremium = backend.events.on(BACKEND_EVENTS.PREMIUM_TOGGLE, onPremiumToggle);
   scrollable.addEventListener('wheel', onWheel, {passive: false});
   middleware.onClean(() => {
     ++generation;
     detachListClick?.();
     childDisposers.splice(0).forEach((dispose) => dispose());
-    backend.events.removeEventListener(BACKEND_EVENTS.PREMIUM_TOGGLE, onPremiumToggle);
+    unsubscribePremium();
     scrollable.removeEventListener('wheel', onWheel);
   });
   void render();

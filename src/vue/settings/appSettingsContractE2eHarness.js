@@ -7,19 +7,17 @@ function createEventSource() {
   const listeners = new Map();
 
   return {
-    addEventListener(name, listener) {
+    on(name, listener) {
       const namedListeners = listeners.get(name) || new Set();
       namedListeners.add(listener);
       listeners.set(name, namedListeners);
+      return () => namedListeners.delete(listener);
     },
     emit(name, payload) {
       listeners.get(name)?.forEach((listener) => listener(payload));
     },
     listenerCount(name) {
       return listeners.get(name)?.size || 0;
-    },
-    removeEventListener(name, listener) {
-      listeners.get(name)?.delete(listener);
     }
   };
 }

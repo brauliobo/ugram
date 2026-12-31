@@ -214,7 +214,7 @@ export class AppSidebarLeft extends SidebarSlider {
       }
       setBadgeContent(this.archivedCount, unreadCount ? '' + formatNumber(unreadCount, 1) : '');
     };
-    backend.events.addEventListener(BACKEND_EVENTS.FOLDER_UNREAD, (folder) => {
+    backend.events.on(BACKEND_EVENTS.FOLDER_UNREAD, (folder) => {
       if(folder.id === FOLDER_ID_ARCHIVE) {
         void updateArchivedCount().catch(noop);
       }

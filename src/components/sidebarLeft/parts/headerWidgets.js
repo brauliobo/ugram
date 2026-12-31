@@ -106,10 +106,7 @@ export function setupHeaderWidgets(sidebar, sidebarHeader) {
             oldStatusMiddlewareHelper.destroy();
           });
       };
-      backend.events.addEventListener(BACKEND_EVENTS.EMOJI_STATUS_CHANGE, onEmojiStatusChange);
-      middleware.onClean(() => {
-        backend.events.removeEventListener(BACKEND_EVENTS.EMOJI_STATUS_CHANGE, onEmojiStatusChange);
-      });
+      middleware.onClean(backend.events.on(BACKEND_EVENTS.EMOJI_STATUS_CHANGE, onEmojiStatusChange));
     } else {
       toggleRightButtons(false, passcodeEnabled);
     }

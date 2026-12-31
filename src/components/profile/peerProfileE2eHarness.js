@@ -40,14 +40,9 @@ function createAvatarController(options) {
 function createEventSource() {
   const listeners = new Map();
   return {
-    addEventListener(name, listener) {
-      const entries = listeners.get(name) || [];
-      entries.push(listener);
-      listeners.set(name, entries);
-    },
-    removeEventListener(name, listener) {
-      const entries = listeners.get(name) || [];
-      listeners.set(name, entries.filter((entry) => entry !== listener));
+    on(name, listener) {
+      listeners.set(name, [...(listeners.get(name) || []), listener]);
+      return () => listeners.set(name, listeners.get(name).filter((entry) => entry !== listener));
     }
   };
 }

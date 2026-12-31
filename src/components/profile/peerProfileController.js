@@ -585,8 +585,7 @@ export function createPeerProfileController(options, dependencies = {}) {
   }
 
   function listen(name, callback) {
-    eventSource.addEventListener(name, callback);
-    rootListeners.push([name, callback]);
+    rootListeners.push(eventSource.on(name, callback));
   }
 
   [
@@ -637,7 +636,7 @@ export function createPeerProfileController(options, dependencies = {}) {
     unsubscribePeer?.();
     unsubscribeFullPeer?.();
     unsubscribeSettings?.();
-    rootListeners.forEach(([name, callback]) => eventSource.removeEventListener(name, callback));
+    rootListeners.forEach((unsubscribe) => unsubscribe());
     rootListeners.length = 0;
     listeners.clear();
     if(options.setCollapsedOn && !hadProfileContainerClass) options.setCollapsedOn.classList.remove('profile-container');

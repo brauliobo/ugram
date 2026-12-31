@@ -41,7 +41,7 @@ export class RtmpCallsController extends EventListenerBase {
         };
     }
     construct() {
-        backend.events.addEventListener(BACKEND_EVENTS.GROUP_CALL_UPDATE, this.onGroupCallUpdate);
+        backend.events.on(BACKEND_EVENTS.GROUP_CALL_UPDATE, this.onGroupCallUpdate);
         backend.calls.onRtmpStreamTime(({ callId, time }) => {
             var _a;
             if (((_a = this.currentCall) === null || _a === void 0 ? void 0 : _a.call.id) === callId) {

@@ -112,8 +112,10 @@ export class QuickReplyHelper {
       this.messagesById.clear();
     };
 
-    this.eventSource?.addEventListener?.(BACKEND_EVENTS.QUICK_REPLIES_UPDATE, this.handleQuickRepliesUpdate);
-    this.eventSource?.addEventListener?.(BACKEND_EVENTS.QUICK_REPLIES_INVALIDATED, this.handleQuickRepliesInvalidated);
+    this.unsubscribes = [
+      this.eventSource.on(BACKEND_EVENTS.QUICK_REPLIES_UPDATE, this.handleQuickRepliesUpdate),
+      this.eventSource.on(BACKEND_EVENTS.QUICK_REPLIES_INVALIDATED, this.handleQuickRepliesInvalidated)
+    ];
   }
 
   getBusinessManager() {
@@ -249,8 +251,7 @@ export class QuickReplyHelper {
 
   destroy() {
     this.hide();
-    this.eventSource?.removeEventListener?.(BACKEND_EVENTS.QUICK_REPLIES_UPDATE, this.handleQuickRepliesUpdate);
-    this.eventSource?.removeEventListener?.(BACKEND_EVENTS.QUICK_REPLIES_INVALIDATED, this.handleQuickRepliesInvalidated);
+    this.unsubscribes.forEach((unsubscribe) => unsubscribe());
     this.container?.remove();
     this.container = null;
     this.list = null;

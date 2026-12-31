@@ -308,10 +308,14 @@ const loadStickerSet = async() => {
   }
 };
 
+const stickerSetUnsubscribes = [];
+
 onMounted(async() => {
   emoticonsDropdown.setIgnoreMouseOut('popup', true);
-  backend.events.addEventListener(BACKEND_EVENTS.STICKERS_INSTALLED, onStickerSetUpdate);
-  backend.events.addEventListener(BACKEND_EVENTS.STICKERS_DELETED, onStickerSetUpdate);
+  stickerSetUnsubscribes.push(
+    backend.events.on(BACKEND_EVENTS.STICKERS_INSTALLED, onStickerSetUpdate),
+    backend.events.on(BACKEND_EVENTS.STICKERS_DELETED, onStickerSetUpdate)
+  );
 
   await nextTick();
   titleHost.value?.replaceChildren(i18n('Loading'));
@@ -340,8 +344,7 @@ onMounted(async() => {
 onBeforeUnmount(() => {
   unsubscribeI18n();
   i18nAdapter.dispose?.();
-  backend.events.removeEventListener(BACKEND_EVENTS.STICKERS_INSTALLED, onStickerSetUpdate);
-  backend.events.removeEventListener(BACKEND_EVENTS.STICKERS_DELETED, onStickerSetUpdate);
+  stickerSetUnsubscribes.forEach((unsubscribe) => unsubscribe());
   if(containerClickTarget && onContainerClick) {
     containerClickTarget.removeEventListener('click', onContainerClick, {capture: true});
   }

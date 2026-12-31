@@ -327,10 +327,7 @@ export async function loadMembers(searchSuper, {mediaTab}) {
             }
             searchSuper.setCounter(mediaTab.type, participantsList.length);
           };
-          backend.events.addEventListener(BACKEND_EVENTS.CHAT_FULL_UPDATE, onChatFullUpdate);
-          listMiddleware.onClean(() => {
-            backend.events.removeEventListener(BACKEND_EVENTS.CHAT_FULL_UPDATE, onChatFullUpdate);
-          });
+          listMiddleware.onClean(backend.events.on(BACKEND_EVENTS.CHAT_FULL_UPDATE, onChatFullUpdate));
         } else {
           const onParticipantUpdate = (update) => {
             if(chatId !== update.channel_id) {
@@ -345,10 +342,7 @@ export async function loadMembers(searchSuper, {mediaTab}) {
               renderParticipant(update.new_participant);
             }
           };
-          backend.events.addEventListener(BACKEND_EVENTS.CHAT_PARTICIPANT, onParticipantUpdate);
-          listMiddleware.onClean(() => {
-            backend.events.removeEventListener(BACKEND_EVENTS.CHAT_PARTICIPANT, onParticipantUpdate);
-          });
+          listMiddleware.onClean(backend.events.on(BACKEND_EVENTS.CHAT_PARTICIPANT, onParticipantUpdate));
         }
       }
     }
@@ -533,10 +527,7 @@ export async function loadSimilarChannels(searchSuper, {mediaTab}) {
       mediaTab.itemsTab.append(paywall);
     }
   };
-  backend.events.addEventListener(BACKEND_EVENTS.PREMIUM_TOGGLE, onPremium);
-  searchSuper.middleware.get().onClean(() => {
-    backend.events.removeEventListener(BACKEND_EVENTS.PREMIUM_TOGGLE, onPremium);
-  });
+  searchSuper.middleware.get().onClean(backend.events.on(BACKEND_EVENTS.PREMIUM_TOGGLE, onPremium));
   return onPremium(backend.session.peekPremium());
 }
 

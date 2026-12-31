@@ -231,13 +231,11 @@ function story(id, pinned = true, pinnedIndex) {
 function createStoryEvents() {
     const listeners = new Map();
     return {
-        addEventListener(name, listener) {
+        on(name, listener) {
             const values = listeners.get(name) || new Set();
             values.add(listener);
             listeners.set(name, values);
-        },
-        removeEventListener(name, listener) {
-            listeners.get(name)?.delete(listener);
+            return () => values.delete(listener);
         },
         emit(name, payload) {
             listeners.get(name)?.forEach((listener) => listener(payload));

@@ -181,12 +181,12 @@ export function createCallTopbarController(options) {
   listeners.add(callsController)('accepting', setInstance);
   listeners.add(groupCallsController)('instance', setInstance);
   listeners.add(rtmpCallsController)('currentCallChanged', setInstance);
-  listeners.add(options.eventSource)(BACKEND_EVENTS.GROUP_CALL_UPDATE, (call) => {
+  listeners.own(options.eventSource.on(BACKEND_EVENTS.GROUP_CALL_UPDATE, (call) => {
     if(instance instanceof GroupCallInstance && String(instance.id) === String(call.id)) refresh();
-  });
-  listeners.add(options.eventSource)(BACKEND_EVENTS.GROUP_CALL_PARTICIPANT, ({groupCallId}) => {
+  }));
+  listeners.own(options.eventSource.on(BACKEND_EVENTS.GROUP_CALL_PARTICIPANT, ({groupCallId}) => {
     if(instance instanceof GroupCallInstance && String(instance.id) === String(groupCallId)) void refreshConferenceAvatars(instance);
-  });
+  }));
   durationTimer = window.setInterval(() => {
     if(instance instanceof CallInstance && instance.connectionState === CALL_STATE.CONNECTED) {
       const status = privateCallStatus(instance);

@@ -67,15 +67,13 @@ export function bindMessageForwardability(options) {
       refresh();
     }
   };
-  const dispose = () => {
-    eventSource.removeEventListener(BACKEND_EVENTS.CHAT_UPDATE, onChatUpdate);
-    eventSource.removeEventListener(BACKEND_EVENTS.USER_UPDATE, onUserUpdate);
-    eventSource.removeEventListener(BACKEND_EVENTS.PEER_FULL_UPDATE, onFullPeerUpdate);
-  };
+  const unsubscribes = [
+    eventSource.on(BACKEND_EVENTS.CHAT_UPDATE, onChatUpdate),
+    eventSource.on(BACKEND_EVENTS.USER_UPDATE, onUserUpdate),
+    eventSource.on(BACKEND_EVENTS.PEER_FULL_UPDATE, onFullPeerUpdate)
+  ];
+  const dispose = () => unsubscribes.forEach((unsubscribe) => unsubscribe());
 
-  eventSource.addEventListener(BACKEND_EVENTS.CHAT_UPDATE, onChatUpdate);
-  eventSource.addEventListener(BACKEND_EVENTS.USER_UPDATE, onUserUpdate);
-  eventSource.addEventListener(BACKEND_EVENTS.PEER_FULL_UPDATE, onFullPeerUpdate);
   middleware.onDestroy(dispose);
   refresh();
   return {dispose, refresh};

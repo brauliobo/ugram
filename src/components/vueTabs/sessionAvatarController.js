@@ -228,8 +228,7 @@ export function createSessionAvatarController(options, dependencies = {}) {
   }
 
   function listen(name, listener) {
-    eventSource.addEventListener(name, listener);
-    rootListeners.push([name, listener]);
+    rootListeners.push(eventSource.on(name, listener));
   }
 
   function scheduleLoadRetry(token) {
@@ -544,7 +543,7 @@ export function createSessionAvatarController(options, dependencies = {}) {
     generation++;
     clearRetryTimer();
     clearVideoPin();
-    rootListeners.forEach(([name, listener]) => eventSource.removeEventListener(name, listener));
+    rootListeners.forEach((unsubscribe) => unsubscribe());
     rootListeners.length = 0;
     listeners.clear();
     middlewareHelper.destroy();

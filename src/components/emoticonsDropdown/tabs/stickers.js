@@ -289,7 +289,7 @@ class StickersTab extends EmoticonsTabC {
             const recentCategory = this.categories['recent'];
             this.menuOnClickResult.setActive(favedCategory.items.length ? favedCategory : recentCategory);
             this.repositionGroupSet();
-            backend.events.addEventListener(BACKEND_EVENTS.STICKERS_INSTALLED, (set) => {
+            backend.events.on(BACKEND_EVENTS.STICKERS_INSTALLED, (set) => {
                 var _a;
                 if (!this.categories[set.id]) {
                     StickersTab.renderStickerSet(this, this.stickerRenderer, set, true);
@@ -314,21 +314,21 @@ class StickersTab extends EmoticonsTabC {
             }
         };
         const onStickerUpdatedPostponed = this.postponedEvent(onStickerUpdated);
-        backend.events.addEventListener(BACKEND_EVENTS.STICKER_UPDATED, (data) => {
+        backend.events.on(BACKEND_EVENTS.STICKER_UPDATED, (data) => {
             // using a sticker reshuffles the recent row, which must not happen under the cursor —
             // that waits for the panel to hide; faving and removing are the user's own doing right
             // there in the panel, so they land at once
             const postpone = data.type === 'recent' && data.faved;
             (postpone ? onStickerUpdatedPostponed : onStickerUpdated)(data);
         });
-        backend.events.addEventListener(BACKEND_EVENTS.STICKERS_DELETED, ({ id }) => {
+        backend.events.on(BACKEND_EVENTS.STICKERS_DELETED, ({ id }) => {
             var _a;
             const category = this.categories[id];
             this.deleteCategory(category);
             // uninstalling may turn a deduped group set into one worth showing on its own
             (_a = this.groupSetController) === null || _a === void 0 ? void 0 : _a.update();
         });
-        backend.events.addEventListener(BACKEND_EVENTS.STICKERS_TOP, this.postponedEvent((id) => {
+        backend.events.on(BACKEND_EVENTS.STICKERS_TOP, this.postponedEvent((id) => {
             const category = this.categories[id];
             if (category) {
                 this.positionCategory(category, true);
@@ -337,7 +337,7 @@ class StickersTab extends EmoticonsTabC {
                 }, { once: true });
             }
         }));
-        backend.events.addEventListener(BACKEND_EVENTS.STICKERS_ORDER, this.postponedEvent(({ type, order }) => {
+        backend.events.on(BACKEND_EVENTS.STICKERS_ORDER, this.postponedEvent(({ type, order }) => {
             if (type !== 'stickers') {
                 return;
             }
@@ -355,7 +355,7 @@ class StickersTab extends EmoticonsTabC {
             }
         };
         const onStickersUpdatedPostponed = this.postponedEvent(onStickersUpdated);
-        backend.events.addEventListener(BACKEND_EVENTS.STICKERS_UPDATED, (data) => {
+        backend.events.on(BACKEND_EVENTS.STICKERS_UPDATED, (data) => {
             const category = this.categories[data.type === 'faved' ? 'faved' : 'recent'];
             const { limit } = category || {};
             const length = limit ? Math.min(limit, data.stickers.length) : data.stickers.length;
@@ -365,7 +365,7 @@ class StickersTab extends EmoticonsTabC {
             const shrunk = category && length < category.items.length;
             (shrunk ? onStickersUpdated : onStickersUpdatedPostponed)(data);
         });
-        backend.events.addEventListener(BACKEND_EVENTS.APP_CONFIG, () => {
+        backend.events.on(BACKEND_EVENTS.APP_CONFIG, () => {
             backend.session.getLimit('favedStickers').then((limit) => {
                 this.setFavedLimit(limit);
             });

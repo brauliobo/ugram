@@ -281,7 +281,7 @@ export function createProfileGiftsStore(props) {
             return backend.chats.updateEmojiStatus(peerId.toChatId(), emojiStatus);
         }
     };
-    listenerSetter.add(backend.events)(BACKEND_EVENTS.STAR_GIFT_UPDATE, (event) => {
+    listenerSetter.own(backend.events.on(BACKEND_EVENTS.STAR_GIFT_UPDATE, (event) => {
         collectionCache.clear();
         const idx = state.items.findIndex((it) => backend.model.gift.equalsInput(it, event.input));
         if(idx !== -1) {
@@ -292,8 +292,8 @@ export function createProfileGiftsStore(props) {
             state.items = newList;
             publish();
         }
-    });
-    listenerSetter.add(backend.events)(BACKEND_EVENTS.PINNED_STARGIFTS, (event) => {
+    }));
+    listenerSetter.own(backend.events.on(BACKEND_EVENTS.PINNED_STARGIFTS, (event) => {
         if(event.peerId !== props.peerId)
             return;
         collectionCache.clear();
@@ -320,8 +320,8 @@ export function createProfileGiftsStore(props) {
         });
         state.items = items;
         publish();
-    });
-    listenerSetter.add(backend.events)(BACKEND_EVENTS.STAR_GIFT_LIST_UPDATE, ({peerId}) => {
+    }));
+    listenerSetter.own(backend.events.on(BACKEND_EVENTS.STAR_GIFT_LIST_UPDATE, ({peerId}) => {
         if(peerId !== props.peerId)
             return;
         collectionCache.clear();
@@ -333,7 +333,7 @@ export function createProfileGiftsStore(props) {
             void loadNext(true);
         }, 500);
         timers.add(timer);
-    });
+    }));
     const destroy = () => {
         if(disposed)
             return;

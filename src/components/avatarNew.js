@@ -675,10 +675,7 @@ export function AvatarNew(inputProps = {}) {
       if(eventPeerId === undefined || eventPeerId !== props.peerId) return;
       void avatar.updateStoriesSegments();
     };
-    [BACKEND_EVENTS.PEER_STORIES, BACKEND_EVENTS.STORIES_READ, BACKEND_EVENTS.STORY_DELETED, BACKEND_EVENTS.STORY_NEW].forEach((name) => {
-      backend.events.addEventListener(name, storyListener);
-      listeners.push(() => backend.events.removeEventListener(name, storyListener));
-    });
+    [BACKEND_EVENTS.PEER_STORIES, BACKEND_EVENTS.STORIES_READ, BACKEND_EVENTS.STORY_DELETED, BACKEND_EVENTS.STORY_NEW].forEach((name) => listeners.push(backend.events.on(name, storyListener)));
   }
   void render();
   return avatar;

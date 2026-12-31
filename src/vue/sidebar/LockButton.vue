@@ -23,8 +23,7 @@ let disposed = false;
 const stateAdapter = props.stateAdapter || {
   getEnabled: () => DeferredIsUsingPasscode.isUsingPasscode(),
   subscribeEnabled(listener) {
-    backend.events.addEventListener(BACKEND_EVENTS.TOGGLE_USING_PASSCODE, listener);
-    return () => backend.events.removeEventListener(BACKEND_EVENTS.TOGGLE_USING_PASSCODE, listener);
+    return backend.events.on(BACKEND_EVENTS.TOGGLE_USING_PASSCODE, listener);
   }
 };
 const controller = createLockButtonController({

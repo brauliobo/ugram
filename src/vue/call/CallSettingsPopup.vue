@@ -240,13 +240,14 @@ function endCall() {
     props.options.instance.hangUp();
     props.onClose();
 }
+let unsubscribeGroupCall;
 onMounted(() => {
     controller.start();
-    if(isGroupCall.value) backend.events.addEventListener(BACKEND_EVENTS.GROUP_CALL_UPDATE, onGroupCallUpdate);
+    if(isGroupCall.value) unsubscribeGroupCall = backend.events.on(BACKEND_EVENTS.GROUP_CALL_UPDATE, onGroupCallUpdate);
 });
 onBeforeUnmount(() => {
     controller.dispose();
-    backend.events.removeEventListener(BACKEND_EVENTS.GROUP_CALL_UPDATE, onGroupCallUpdate);
+    unsubscribeGroupCall?.();
 });
 watch(() => state.microphoneId, (deviceId) => {
     microphoneMeterOptions.deviceId = deviceId || undefined;

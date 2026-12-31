@@ -29,8 +29,7 @@ export function createChatHistoryModalController({
   let disposed = false;
   let resolvedDownloader = downloader;
   let unsubscribeDownloader;
-  let historyUpdatedHandler;
-  let historyClearedHandler;
+  let historyUnsubscribes;
   const listeners = new Set();
 
   let state = {
@@ -114,10 +113,10 @@ export function createChatHistoryModalController({
   }
 
   function bindRootScopeEvents() {
-    if(historyUpdatedHandler) {
+    if(historyUnsubscribes) {
       return;
     }
-    historyUpdatedHandler = (payload) => {
+    const onHistoryUpdated = (payload) => {
       if(disposed) {
         return;
       }
@@ -126,14 +125,16 @@ export function createChatHistoryModalController({
       }
       void refreshStats();
     };
-    historyClearedHandler = () => {
+    const onHistoryCleared = () => {
       if(disposed) {
         return;
       }
       void refreshStats();
     };
-    backend.events.addEventListener(BACKEND_EVENTS.LOCAL_HISTORY_UPDATED, historyUpdatedHandler);
-    backend.events.addEventListener(BACKEND_EVENTS.LOCAL_HISTORY_CLEARED, historyClearedHandler);
+    historyUnsubscribes = [
+      backend.events.on(BACKEND_EVENTS.LOCAL_HISTORY_UPDATED, onHistoryUpdated),
+      backend.events.on(BACKEND_EVENTS.LOCAL_HISTORY_CLEARED, onHistoryCleared)
+    ];
   }
 
   async function load() {
@@ -309,12 +310,8 @@ export function createChatHistoryModalController({
     disposed = true;
     unsubscribeDownloader?.();
     unsubscribeDownloader = undefined;
-    if(historyUpdatedHandler) {
-      backend.events.removeEventListener(BACKEND_EVENTS.LOCAL_HISTORY_UPDATED, historyUpdatedHandler);
-      backend.events.removeEventListener(BACKEND_EVENTS.LOCAL_HISTORY_CLEARED, historyClearedHandler);
-    }
-    historyUpdatedHandler = undefined;
-    historyClearedHandler = undefined;
+    historyUnsubscribes?.forEach((unsubscribe) => unsubscribe());
+    historyUnsubscribes = undefined;
     listeners.clear();
   }
 

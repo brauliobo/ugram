@@ -45,12 +45,12 @@ function createWebAuthorization(hash, botId) {
 function createEventSource() {
   const listeners = new Map();
   return {
-    addEventListener(name, listener) {
+    on(name, listener) {
       const current = listeners.get(name) || new Set();
       current.add(listener);
       listeners.set(name, current);
+      return () => current.delete(listener);
     },
-    removeEventListener: (name, listener) => listeners.get(name)?.delete(listener),
     dispatch: (name, value) => listeners.get(name)?.forEach((listener) => listener(value))
   };
 }

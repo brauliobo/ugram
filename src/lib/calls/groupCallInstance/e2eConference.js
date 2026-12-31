@@ -15,11 +15,10 @@ export const e2eConferenceMethods = {
   attachE2e(worker, selfUserId) {
     this.e2e = worker;
     this.selfUserId = selfUserId;
-    this.onEncryptedGroupCallMessage = (event) => {
+    this.unsubscribeEncryptedMessages = backend.events.on(BACKEND_EVENTS.GROUP_CALL_ENCRYPTED_MESSAGE, (event) => {
       if(String(event.groupCallId) !== String(this.id) || !this.e2e) return;
       void this.receiveEncryptedGroupCallMessage(event.fromId, event.encryptedMessage);
-    };
-    backend.events.addEventListener(BACKEND_EVENTS.GROUP_CALL_ENCRYPTED_MESSAGE, this.onEncryptedGroupCallMessage);
+    });
     worker.addEventListener('status', (ev) => {
       this.e2eStatus = ev.status;
       this.dispatchEvent('e2eStatus', ev.status);
@@ -52,7 +51,7 @@ export const e2eConferenceMethods = {
         });
       }
     });
-    backend.events.addEventListener(BACKEND_EVENTS.GROUP_CALL_CHAIN_BLOCKS, ({callId, subChainId, blocks, nextOffset}) => {
+    backend.events.on(BACKEND_EVENTS.GROUP_CALL_CHAIN_BLOCKS, ({callId, subChainId, blocks, nextOffset}) => {
       if(callId !== this.id || !this.e2e) {
         return;
       }

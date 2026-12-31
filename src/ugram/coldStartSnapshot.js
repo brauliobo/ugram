@@ -785,13 +785,13 @@ export function installColdStartSnapshotPersistence() {
       saveNow();
     }
   });
-  backend.events.addEventListener(BACKEND_EVENTS.LOGGING_OUT, () => {
+  backend.events.on(BACKEND_EVENTS.LOGGING_OUT, () => {
     clearColdStartSnapshot();
   });
-  backend.events.addEventListener(BACKEND_EVENTS.STATE_CLEARED, () => {
+  backend.events.on(BACKEND_EVENTS.STATE_CLEARED, () => {
     clearColdStartSnapshot();
   });
-  backend.events.addEventListener(BACKEND_EVENTS.TOGGLE_USING_PASSCODE, (enabled) => {
+  backend.events.on(BACKEND_EVENTS.TOGGLE_USING_PASSCODE, (enabled) => {
     syncPasscodeThemeHint(enabled);
   });
   appSettingsSource.subscribe(({settings}) => {

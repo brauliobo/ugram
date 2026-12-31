@@ -33,8 +33,10 @@ export function createStickersController(options) {
   };
   const onInstalled = (set) => setInstalled(set, true);
   const onDeleted = (set) => setInstalled(set, false);
-  options.eventSource?.addEventListener(BACKEND_EVENTS.STICKERS_INSTALLED, onInstalled);
-  options.eventSource?.addEventListener(BACKEND_EVENTS.STICKERS_DELETED, onDeleted);
+  const unsubscribes = [
+    options.eventSource?.on(BACKEND_EVENTS.STICKERS_INSTALLED, onInstalled),
+    options.eventSource?.on(BACKEND_EVENTS.STICKERS_DELETED, onDeleted)
+  ];
 
   const loadFullSets = async(sets, currentRequest) => {
     await Promise.all(sets.map(async(set) => {
@@ -135,8 +137,7 @@ export function createStickersController(options) {
         return;
       disposed = true;
       requestId++;
-      options.eventSource?.removeEventListener(BACKEND_EVENTS.STICKERS_INSTALLED, onInstalled);
-      options.eventSource?.removeEventListener(BACKEND_EVENTS.STICKERS_DELETED, onDeleted);
+      unsubscribes.forEach((unsubscribe) => unsubscribe?.());
       listeners.clear();
     }
   };

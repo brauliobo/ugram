@@ -5,11 +5,9 @@ import {patchE2eBackend} from '@/vue/settings/e2eBackendPatch';
 function createEventSource() {
   const listeners = new Map();
   return {
-    addEventListener(name, listener) {
+    on(name, listener) {
       listeners.set(name, listener);
-    },
-    removeEventListener(name) {
-      listeners.delete(name);
+      return () => listeners.delete(name);
     }
   };
 }

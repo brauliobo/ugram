@@ -45,7 +45,7 @@ export class GroupCallsController extends EventListenerBase {
         this.audioAsset = options.audioAsset || (options.getAudioAsset || getGroupCallAudioAssetPort())();
         this.createPttController = options.createPttController;
         this.log = logger('GCC');
-        backend.events.addEventListener(BACKEND_EVENTS.GROUP_CALL_UPDATE, (groupCall) => {
+        backend.events.on(BACKEND_EVENTS.GROUP_CALL_UPDATE, (groupCall) => {
             const { currentGroupCall } = this;
             if ((currentGroupCall === null || currentGroupCall === void 0 ? void 0 : currentGroupCall.id) === groupCall.id) {
                 currentGroupCall.groupCall = groupCall;
@@ -54,7 +54,7 @@ export class GroupCallsController extends EventListenerBase {
                 }
             }
         });
-        backend.events.addEventListener(BACKEND_EVENTS.GROUP_CALL_PARTICIPANT, ({ groupCallId, participant }) => {
+        backend.events.on(BACKEND_EVENTS.GROUP_CALL_PARTICIPANT, ({ groupCallId, participant }) => {
             const { currentGroupCall } = this;
             if ((currentGroupCall === null || currentGroupCall === void 0 ? void 0 : currentGroupCall.id) === groupCallId) {
                 currentGroupCall.onParticipantUpdate(participant /* , this.doNotDispatchParticipantUpdate */);

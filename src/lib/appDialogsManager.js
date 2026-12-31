@@ -303,7 +303,7 @@ export class AppDialogsManager {
     this.allChatsIntlElement = new I18n.IntlElement({
       key: 'FilterAllChatsShort'
     });
-    backend.events.addEventListener(BACKEND_EVENTS.STATE_CLEARED, () => {
+    backend.events.on(BACKEND_EVENTS.STATE_CLEARED, () => {
       this.setUnreadOnly(false);
       const clearCurrent = REAL_FOLDERS.has(this.filterId);
       this.xd.loadedDialogsAtLeastOnce = false;
@@ -484,7 +484,7 @@ export class AppDialogsManager {
         }
       }
     };
-    backend.events.addEventListener(BACKEND_EVENTS.FOLDER_UNREAD, (folder) => {
+    backend.events.on(BACKEND_EVENTS.FOLDER_UNREAD, (folder) => {
       if(folder.id < 0) {
         if(!this.xd?.getDialogElement(folder.id)) {
           return;
@@ -511,7 +511,7 @@ export class AppDialogsManager {
       clearTimeout(lazyUnlockTimer);
       lazyUnlockTimer = setTimeout(unlockLazyLoadQueue, 1500);
     });
-    backend.events.addEventListener(BACKEND_EVENTS.CONTACTS_UPDATE, (userId) => {
+    backend.events.on(BACKEND_EVENTS.CONTACTS_UPDATE, (userId) => {
       this.processContact?.(userId.toPeerId());
     });
     appImManager.addEventListener('peer_changed', ({peerId, threadId, monoforumThreadId, isForum}) => {
@@ -557,7 +557,7 @@ export class AppDialogsManager {
         lazyUnlockTimer = setTimeout(unlockLazyLoadQueue, 250);
       }
     });
-    backend.events.addEventListener(BACKEND_EVENTS.FILTER_UPDATE, async(filter) => {
+    backend.events.on(BACKEND_EVENTS.FILTER_UPDATE, async(filter) => {
       if(REAL_FOLDERS.has(filter.id)) {
         return;
       }
@@ -567,7 +567,7 @@ export class AppDialogsManager {
         this.filtersRendered[filter.id].filter = filter;
       }
     });
-    backend.events.addEventListener(BACKEND_EVENTS.FILTER_DELETE, (filter) => {
+    backend.events.on(BACKEND_EVENTS.FILTER_DELETE, (filter) => {
       const elements = this.filtersRendered[filter.id];
       if(!elements) {
         return;
@@ -577,7 +577,7 @@ export class AppDialogsManager {
       delete this.filtersRendered[filter.id];
       this.onFiltersLengthChange();
     });
-    backend.events.addEventListener(BACKEND_EVENTS.FILTER_ORDER, async(order) => {
+    backend.events.on(BACKEND_EVENTS.FILTER_ORDER, async(order) => {
       order = order.slice();
       indexOfAndSplice(order, FOLDER_ID_ARCHIVE);
       const r = await Promise.all(order.map(async(filterId) => {
@@ -598,7 +598,7 @@ export class AppDialogsManager {
       });
       this.syncFolderContainersOrder();
     });
-    backend.events.addEventListener(BACKEND_EVENTS.NOTIFY_PEER_TYPE_SETTINGS, ({key, settings} = {}) => {
+    backend.events.on(BACKEND_EVENTS.NOTIFY_PEER_TYPE_SETTINGS, ({key, settings} = {}) => {
       if(key && settings) {
         this.notifyPeerTypeSettings = {
           ...(this.notifyPeerTypeSettings || {}),

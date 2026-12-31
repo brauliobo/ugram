@@ -12,9 +12,11 @@ function connectedBot(botId = 73, device = 'Preview browser', location = 'Testla
 function createEventSource() {
   const listeners = new Map();
   return {
-    addEventListener: (name, listener) => listeners.set(name, listener),
-    removeEventListener(name, listener) {
-      if(listeners.get(name) === listener) listeners.delete(name);
+    on(name, listener) {
+      listeners.set(name, listener);
+      return () => {
+        if(listeners.get(name) === listener) listeners.delete(name);
+      };
     },
     dispatch: (name, value) => listeners.get(name)?.(value)
   };

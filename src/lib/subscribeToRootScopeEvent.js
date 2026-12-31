@@ -5,6 +5,7 @@ export default function subscribeToRootScopeEvent(name, listener, lifecycle, sou
     return () => {};
   }
 
+  const release = source.on(name, listener);
   let subscribed = true;
   let unregisterLifecycle = () => {};
   const unsubscribe = () => {
@@ -13,11 +14,10 @@ export default function subscribeToRootScopeEvent(name, listener, lifecycle, sou
     }
 
     subscribed = false;
-    source.removeEventListener(name, listener);
+    release();
     unregisterLifecycle();
   };
 
-  source.addEventListener(name, listener);
   if(lifecycle?.onDispose) {
     unregisterLifecycle = lifecycle.onDispose(unsubscribe);
   }

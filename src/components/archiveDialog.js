@@ -99,10 +99,7 @@ function createArchiveDialogModel({onHasArchiveDialogChanged}) {
   const removeDialog = (dialog) => setDialogs(dialogs.filter((item) => item.peerId !== dialog.peerId));
   const updateDialog = (dialog) => canKeepDialog(dialog) ? addDialog(dialog) : removeDialog(dialog);
 
-  const addListener = (event, listener) => {
-    backend.events.addEventListener(event, listener);
-    listenerSetter.push(() => backend.events.removeEventListener(event, listener));
-  };
+  const addListener = (event, listener) => listenerSetter.push(backend.events.on(event, listener));
   addListener(BACKEND_EVENTS.DIALOG_FLUSH, ({dialog}) => dialog && updateDialog(dialog));
   addListener(BACKEND_EVENTS.DIALOGS_MULTIUPDATE, (updates) => {
     for(const [, update] of updates) {

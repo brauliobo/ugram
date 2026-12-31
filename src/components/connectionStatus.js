@@ -40,6 +40,7 @@ export function normalizeOutboxStatus(payload) {
 
 class ConnectionStatusComponent {
   constructor() {
+    this.unsubscribes = [];
     this.hadConnect = false;
     this.connecting = false;
     this.timedOut = false;
@@ -286,10 +287,12 @@ class ConnectionStatusComponent {
       this.statusBar = bar;
     }
 
-    backend.events.addEventListener(BACKEND_EVENTS.CONNECTION_STATUS_CHANGE, this.onConnectionStatusChange);
-    backend.events.addEventListener(BACKEND_EVENTS.STATE_SYNCHRONIZING, this.onStateSynchronizing);
-    backend.events.addEventListener(BACKEND_EVENTS.STATE_SYNCHRONIZED, this.onStateSynchronized);
-    backend.events.addEventListener(BACKEND_EVENTS.OUTBOX_UPDATED, this.onOutboxUpdated);
+    this.unsubscribes = [
+      backend.events.on(BACKEND_EVENTS.CONNECTION_STATUS_CHANGE, this.onConnectionStatusChange),
+      backend.events.on(BACKEND_EVENTS.STATE_SYNCHRONIZING, this.onStateSynchronizing),
+      backend.events.on(BACKEND_EVENTS.STATE_SYNCHRONIZED, this.onStateSynchronized),
+      backend.events.on(BACKEND_EVENTS.OUTBOX_UPDATED, this.onOutboxUpdated)
+    ];
 
     if(typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
       window.addEventListener('offline', this.onBrowserOffline);
@@ -335,10 +338,7 @@ class ConnectionStatusComponent {
       window.cancelAnimationFrame(this.rAF);
       this.rAF = 0;
     }
-    backend.events.removeEventListener(BACKEND_EVENTS.CONNECTION_STATUS_CHANGE, this.onConnectionStatusChange);
-    backend.events.removeEventListener(BACKEND_EVENTS.STATE_SYNCHRONIZING, this.onStateSynchronizing);
-    backend.events.removeEventListener(BACKEND_EVENTS.STATE_SYNCHRONIZED, this.onStateSynchronized);
-    backend.events.removeEventListener(BACKEND_EVENTS.OUTBOX_UPDATED, this.onOutboxUpdated);
+    this.unsubscribes.forEach((unsubscribe) => unsubscribe());
     if(typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
       window.removeEventListener('offline', this.onBrowserOffline);
       window.removeEventListener('online', this.onBrowserOnline);

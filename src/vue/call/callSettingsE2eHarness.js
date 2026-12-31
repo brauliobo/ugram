@@ -96,11 +96,11 @@ function createEventSource() {
     const listeners = new Set();
     return {
         source: {
-            addEventListener: (name, listener) => {
+            on: (name, listener) => {
                 if (name === BACKEND_EVENTS.GROUP_CALL_UPDATE)
                     listeners.add(listener);
-            },
-            removeEventListener: (_name, listener) => listeners.delete(listener)
+                return () => listeners.delete(listener);
+            }
         },
         dispatch(call) {
             listeners.forEach((listener) => listener(call));

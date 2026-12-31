@@ -98,8 +98,7 @@ async function initialize() {
     selectionLimit.value = backend.session.peekPremium() ? nextConfig.dialog_filters_chats_limit_premium : nextConfig.dialog_filters_chats_limit_default;
     controller.value.setLimit(selectionLimit.value);
   };
-  backend.events.addEventListener(BACKEND_EVENTS.APP_CONFIG, onAppConfig);
-  lifecycle.onDispose(() => backend.events.removeEventListener(BACKEND_EVENTS.APP_CONFIG, onAppConfig));
+  lifecycle.onDispose(backend.events.on(BACKEND_EVENTS.APP_CONFIG, onAppConfig));
   isReady.value = true;
 }
 

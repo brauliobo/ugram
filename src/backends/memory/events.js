@@ -32,8 +32,6 @@ export function createMemoryEvents() {
 
   return Object.freeze({
     on,
-    addEventListener,
-    removeEventListener,
     dispatch
   });
 }

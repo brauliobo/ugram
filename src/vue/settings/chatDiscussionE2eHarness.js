@@ -37,12 +37,12 @@ function fullChat(id, linkedChatId) {
 function createEventSource() {
     const listeners = new Map();
     return {
-        addEventListener(name, listener) {
+        on(name, listener) {
             listeners.set(name, listener);
-        },
-        removeEventListener(name, listener) {
-            if (listeners.get(name) === listener)
-                listeners.delete(name);
+            return () => {
+                if (listeners.get(name) === listener)
+                    listeners.delete(name);
+            };
         },
         dispatch(name, value) {
             var _a;

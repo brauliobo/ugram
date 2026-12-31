@@ -189,7 +189,7 @@ export class ThemeController {
         // to the legacy night/day pair. Stored in `settings.lastThemeNames` for persistence; updated
         // here whenever `settings.theme` changes (radio in General Settings, switchTheme calls).
         const themeKey = joinDeepPath('settings', 'theme');
-        backend.events.addEventListener(BACKEND_EVENTS.SETTINGS_UPDATED, ({ key, value }) => {
+        backend.events.on(BACKEND_EVENTS.SETTINGS_UPDATED, ({ key, value }) => {
             if (key !== themeKey)
                 return;
             const [, setAppSettings] = useAppSettings();

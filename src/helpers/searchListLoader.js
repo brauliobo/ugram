@@ -135,9 +135,11 @@ export default class SearchListLoader extends ListLoader {
       this.onHistoryMultiappend(message);
     };
 
-    backend.events.addEventListener(BACKEND_EVENTS.HISTORY_DELETE, this.onHistoryDelete);
-    backend.events.addEventListener(BACKEND_EVENTS.HISTORY_MULTIAPPEND, this.onHistoryMultiappend);
-    backend.events.addEventListener(BACKEND_EVENTS.MESSAGE_SENT, this.onMessageSent);
+    this.unsubscribes = [
+      backend.events.on(BACKEND_EVENTS.HISTORY_DELETE, this.onHistoryDelete),
+      backend.events.on(BACKEND_EVENTS.HISTORY_MULTIAPPEND, this.onHistoryMultiappend),
+      backend.events.on(BACKEND_EVENTS.MESSAGE_SENT, this.onMessageSent)
+    ];
 
     if(!options.isInner) {
       this.otherSideLoader = new SearchListLoader({...options, isInner: true});
@@ -392,9 +394,7 @@ export default class SearchListLoader extends ListLoader {
 
   cleanup() {
     this.reset();
-    backend.events.removeEventListener(BACKEND_EVENTS.HISTORY_DELETE, this.onHistoryDelete);
-    backend.events.removeEventListener(BACKEND_EVENTS.HISTORY_MULTIAPPEND, this.onHistoryMultiappend);
-    backend.events.removeEventListener(BACKEND_EVENTS.MESSAGE_SENT, this.onMessageSent);
+    this.unsubscribes.forEach((unsubscribe) => unsubscribe());
     this.onEmptied = undefined;
     if(this.otherSideLoader) {
       this.otherSideLoader.cleanup();

@@ -112,11 +112,9 @@ export function mountEditContactE2E(options = {}) {
   });
   const listeners = new Map();
   const eventSource = {
-    addEventListener(name, listener) {
+    on(name, listener) {
       listeners.set(name, listener);
-    },
-    removeEventListener(name) {
-      listeners.delete(name);
+      return () => listeners.delete(name);
     }
   };
   const actions = {

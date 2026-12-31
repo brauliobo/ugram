@@ -71,10 +71,8 @@ export default class GroupCallInstance extends CallInstanceBase {
     }
     this.stopE2eChainPolling();
     this.stopSsrcRecovery();
-    if(this.onEncryptedGroupCallMessage) {
-      backend.events.removeEventListener(BACKEND_EVENTS.GROUP_CALL_ENCRYPTED_MESSAGE, this.onEncryptedGroupCallMessage);
-      this.onEncryptedGroupCallMessage = undefined;
-    }
+    this.unsubscribeEncryptedMessages?.();
+    this.unsubscribeEncryptedMessages = undefined;
     if(this.e2e) {
       void this.e2e.terminate().catch(() => undefined);
       this.e2e = undefined;

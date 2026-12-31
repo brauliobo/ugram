@@ -283,8 +283,7 @@ export function createMyStoriesController(options) {
   const addEvent = (name, listener) => {
     if(!events)
       return;
-    events.addEventListener(name, listener);
-    eventCleanups.push(() => events.removeEventListener(name, listener));
+    eventCleanups.push(events.on(name, listener));
   };
 
   const selectedStories = () => items.filter((story) => selected.has(story.id));

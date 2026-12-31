@@ -340,7 +340,7 @@ export class AppMediaPlaybackController extends EventListenerBase {
         }
       }
     }
-    backend.events.addEventListener(BACKEND_EVENTS.DOCUMENT_DOWNLOADED, (docId) => {
+    backend.events.on(BACKEND_EVENTS.DOCUMENT_DOWNLOADED, (docId) => {
       const set = this.waitingDocumentsForLoad[docId];
       if(set) {
         for(const media of set) {

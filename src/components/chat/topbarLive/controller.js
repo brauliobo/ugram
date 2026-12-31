@@ -70,12 +70,12 @@ export function createChatLivePlateController({eventSource}) {
     void refresh();
   }
 
-  listeners.add(eventSource)(BACKEND_EVENTS.GROUP_CALL_UPDATE, (call) => {
+  listeners.own(eventSource.on(BACKEND_EVENTS.GROUP_CALL_UPDATE, (call) => {
     const fullPeer = peerId && getFullPeerAccessor(peerId).getSnapshot();
     if(fullPeer?.call && String(fullPeer.call.id) === String(call.id)) {
       void refresh();
     }
-  });
+  }));
   listeners.add(rtmpCallsController)('currentCallChanged', () => void refresh());
   listeners.add(rtmpCallsController)('startedJoining', () => void refresh());
 

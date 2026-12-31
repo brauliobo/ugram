@@ -16,14 +16,12 @@ function reaction(value, title, inactive = false) {
 function createEventSource() {
   const listeners = new Map();
   return {
-    addEventListener(name, listener) {
+    on(name, listener) {
       listeners.set(name, listener);
+      return () => listeners.delete(name);
     },
     emit(name, value) {
       listeners.get(name)?.(value);
-    },
-    removeEventListener(name) {
-      listeners.delete(name);
     }
   };
 }

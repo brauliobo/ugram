@@ -102,16 +102,17 @@ export function subscribeConnectivity(listener) {
     window.addEventListener('offline', onBrowserOffline);
     window.addEventListener('online', onBrowserOnline);
   }
-  backend.events.addEventListener(BACKEND_EVENTS.CONNECTION_STATUS_CHANGE, onConnectionStatusChange);
-  backend.events.addEventListener(BACKEND_EVENTS.STATE_SYNCHRONIZED, onStateSynchronized);
+  const unsubscribes = [
+    backend.events.on(BACKEND_EVENTS.CONNECTION_STATUS_CHANGE, onConnectionStatusChange),
+    backend.events.on(BACKEND_EVENTS.STATE_SYNCHRONIZED, onStateSynchronized)
+  ];
 
   return () => {
     if(typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
       window.removeEventListener('offline', onBrowserOffline);
       window.removeEventListener('online', onBrowserOnline);
     }
-    backend.events.removeEventListener(BACKEND_EVENTS.CONNECTION_STATUS_CHANGE, onConnectionStatusChange);
-    backend.events.removeEventListener(BACKEND_EVENTS.STATE_SYNCHRONIZED, onStateSynchronized);
+    unsubscribes.forEach((unsubscribe) => unsubscribe());
   };
 }
 
@@ -191,6 +192,7 @@ export function createLocalHistorySyncer(options = {}) {
   let wakeSleep = null;
   let sleepTimer = null;
   let listenersAttached = false;
+  let callUnsubscribes = [];
   let unsubscribeHeavyAnim = null;
   let unsubscribeConnectivity = null;
   let enabled = options.enabled !== undefined ? Boolean(options.enabled) : getOfflineSyncEnabled(prefs);
@@ -381,8 +383,10 @@ export function createLocalHistorySyncer(options = {}) {
         clearSleep();
       }
     });
-    backend.events.addEventListener(BACKEND_EVENTS.CALL_UPDATE, onCallUpdate);
-    backend.events.addEventListener(BACKEND_EVENTS.GROUP_CALL_UPDATE, onGroupCallUpdate);
+    callUnsubscribes = [
+      backend.events.on(BACKEND_EVENTS.CALL_UPDATE, onCallUpdate),
+      backend.events.on(BACKEND_EVENTS.GROUP_CALL_UPDATE, onGroupCallUpdate)
+    ];
   }
 
   function detachRuntimeListeners() {
@@ -402,8 +406,8 @@ export function createLocalHistorySyncer(options = {}) {
     unsubscribeHeavyAnim = null;
     unsubscribeConnectivity?.();
     unsubscribeConnectivity = null;
-    backend.events.removeEventListener(BACKEND_EVENTS.CALL_UPDATE, onCallUpdate);
-    backend.events.removeEventListener(BACKEND_EVENTS.GROUP_CALL_UPDATE, onGroupCallUpdate);
+    callUnsubscribes.forEach((unsubscribe) => unsubscribe());
+    callUnsubscribes = [];
   }
 
   async function waitUntilReady(version) {

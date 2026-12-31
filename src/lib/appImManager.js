@@ -182,7 +182,7 @@ export class AppImManager extends EventListenerBase {
     this.scheduleStandbyChatPrewarm();
     appNavigationController.onHashChange = this.onHashChange;
     this.setSettings();
-    backend.events.addEventListener(BACKEND_EVENTS.SETTINGS_UPDATED, this.setSettings);
+    backend.events.on(BACKEND_EVENTS.SETTINGS_UPDATED, this.setSettings);
     hostEvents.on(HOST_EVENTS.JOIN_CONFERENCE, (input) => void this.joinConference(input).catch(noop));
     const onPremiumToggle = (isPremium) => {
       if(document.body.classList.contains('is-premium') === isPremium) {
@@ -191,8 +191,8 @@ export class AppImManager extends EventListenerBase {
       document.body.classList.toggle('is-premium', isPremium);
       this.dispatchEvent('premium_toggle', isPremium);
     };
-    backend.events.addEventListener(BACKEND_EVENTS.PREMIUM_TOGGLE, onPremiumToggle);
-    backend.events.addEventListener(BACKEND_EVENTS.JOIN_CHAT_WEBVIEW_DECISION, (update) => {
+    backend.events.on(BACKEND_EVENTS.PREMIUM_TOGGLE, onPremiumToggle);
+    backend.events.on(BACKEND_EVENTS.JOIN_CHAT_WEBVIEW_DECISION, (update) => {
       const flow = this.joinChatFlowsByQueryId.get(String(update.query_id));
       if(!flow) {
         return;
@@ -279,13 +279,13 @@ export class AppImManager extends EventListenerBase {
     hostEvents.on(HOST_EVENTS.CHOOSING_STICKER, (choosing) => {
       this.setChoosingStickerTyping(!choosing);
     });
-    backend.events.addEventListener(BACKEND_EVENTS.PEER_TITLE_EDIT, ({peerId, threadId}) => {
+    backend.events.on(BACKEND_EVENTS.PEER_TITLE_EDIT, ({peerId, threadId}) => {
       if(this.chat?.peerId === peerId && !threadId && this.tabId !== undefined) {
         this.overrideHash(peerId);
       }
     });
     this.activeTypingKeys = new Set();
-    backend.events.addEventListener(BACKEND_EVENTS.PEER_TYPINGS, ({peerId, threadId, typings}) => {
+    backend.events.on(BACKEND_EVENTS.PEER_TYPINGS, ({peerId, threadId, typings}) => {
       const typingKey = threadId ? `${peerId}_${threadId}` : `${peerId}`;
       if(typings?.length) {
         this.activeTypingKeys.add(typingKey);
@@ -320,7 +320,7 @@ export class AppImManager extends EventListenerBase {
         }
       }
     });
-    backend.events.addEventListener(BACKEND_EVENTS.MESSAGE_ERROR, ({peerId, error}) => {
+    backend.events.on(BACKEND_EVENTS.MESSAGE_ERROR, ({peerId, error}) => {
       if(error.type.includes('SLOWMODE_WAIT')) {
         const time = +error.type.split('_').pop();
         confirmationPopup({
@@ -335,7 +335,7 @@ export class AppImManager extends EventListenerBase {
         });
       }
     });
-    backend.events.addEventListener(BACKEND_EVENTS.EPHEMERAL_SEND_ERROR, ({retryId}) => {
+    backend.events.on(BACKEND_EVENTS.EPHEMERAL_SEND_ERROR, ({retryId}) => {
       const retry = anchorCallback(() => {
         hideToast();
         backend.messages.retryEphemeralMessage(retryId).catch(noop);
@@ -345,14 +345,14 @@ export class AppImManager extends EventListenerBase {
       content.append(i18n('Ephemeral.SendFailed'), ' ', retry);
       toast(content, undefined, 6000);
     });
-    backend.events.addEventListener(BACKEND_EVENTS.EPHEMERAL_SEND_BLOCKED, ({reason}) => {
+    backend.events.on(BACKEND_EVENTS.EPHEMERAL_SEND_BLOCKED, ({reason}) => {
       toastNew({
         langPackKey: reason === 'ambiguous' ?
           'Ephemeral.CommandAmbiguous' :
           'Ephemeral.SendUnavailable'
       });
     });
-    backend.events.addEventListener(BACKEND_EVENTS.FILE_SPEED_LIMITED, ({increaseTimes, isUpload}) => {
+    backend.events.on(BACKEND_EVENTS.FILE_SPEED_LIMITED, ({increaseTimes, isUpload}) => {
       const {hide} = showChatToast({
         icon: 'premium_speed',
         title: i18n(isUpload ? 'UploadSpeedLimited' : 'DownloadSpeedLimited'),
@@ -370,13 +370,13 @@ export class AppImManager extends EventListenerBase {
     this.addEventListener('chat_changing', ({to}) => {
       this.toggleChatGradientAnimation(to);
     });
-    backend.events.addEventListener(BACKEND_EVENTS.SERVICE_NOTIFICATION, (update) => {
+    backend.events.on(BACKEND_EVENTS.SERVICE_NOTIFICATION, (update) => {
       confirmationPopup({
         button: {langKey: 'OK', isCancel: true},
         description: wrapRichText(update.message)
       });
     });
-    backend.events.addEventListener(BACKEND_EVENTS.PAYMENT_SENT, async({peerId, mid, receiptMessage}) => {
+    backend.events.on(BACKEND_EVENTS.PAYMENT_SENT, async({peerId, mid, receiptMessage}) => {
       const message = await backend.messages.getMessageByPeer(peerId, mid);
       if(!message) {
         return;
@@ -524,7 +524,7 @@ export class AppImManager extends EventListenerBase {
         }
       });
     });
-    backend.events.addEventListener(BACKEND_EVENTS.STICKER_UPDATED, ({type, faved, limitReached}) => {
+    backend.events.on(BACKEND_EVENTS.STICKER_UPDATED, ({type, faved, limitReached}) => {
       if(type === 'faved') {
         if(faved && limitReached) {
           this.showLimitReplacedToast('favedStickers', 'LimitReachedFavoriteStickersSubtitle', 'LimitReachedFavoriteStickersSubtitlePremium');
@@ -539,7 +539,7 @@ export class AppImManager extends EventListenerBase {
         });
       }
     });
-    backend.events.addEventListener(BACKEND_EVENTS.GIF_UPDATED, ({saved, limitReached}) => {
+    backend.events.on(BACKEND_EVENTS.GIF_UPDATED, ({saved, limitReached}) => {
       if(saved && limitReached) {
         this.showLimitReplacedToast('gifs', 'LimitReachedFavoriteGifsSubtitle', 'LimitReachedFavoriteGifsSubtitlePremium');
         return;
@@ -608,7 +608,7 @@ export class AppImManager extends EventListenerBase {
     this.audioAssetPlayer = new AudioAssetPlayer({
       message_sent: 'message_sent.mp3'
     });
-    backend.events.addEventListener(BACKEND_EVENTS.MESSAGE_SENT, () => {
+    backend.events.on(BACKEND_EVENTS.MESSAGE_SENT, () => {
       const [appSettings] = useAppSettings();
       if(!appSettings.notifications.sentMessageSound) {
         return;

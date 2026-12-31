@@ -74,15 +74,15 @@ export function createStickersAndEmojiController(options) {
     emit();
   };
   const onQuickReaction = () => void loadQuickReaction();
-  const listen = (name, handler) => options.eventSource?.addEventListener(name, handler);
-  const unlisten = (name, handler) => options.eventSource?.removeEventListener(name, handler);
-
-  listen(BACKEND_EVENTS.STICKERS_INSTALLED, onInstalled);
-  listen(BACKEND_EVENTS.STICKERS_DELETED, onDeleted);
-  listen(BACKEND_EVENTS.STICKERS_ORDER, onOrder);
-  listen(BACKEND_EVENTS.STICKERS_TOP, onTop);
-  listen(BACKEND_EVENTS.STICKER_SET_UPDATED, onAuthoringUpdate);
-  listen(BACKEND_EVENTS.QUICK_REACTION, onQuickReaction);
+  const listen = (name, handler) => options.eventSource?.on(name, handler);
+  const unsubscribes = [
+    listen(BACKEND_EVENTS.STICKERS_INSTALLED, onInstalled),
+    listen(BACKEND_EVENTS.STICKERS_DELETED, onDeleted),
+    listen(BACKEND_EVENTS.STICKERS_ORDER, onOrder),
+    listen(BACKEND_EVENTS.STICKERS_TOP, onTop),
+    listen(BACKEND_EVENTS.STICKER_SET_UPDATED, onAuthoringUpdate),
+    listen(BACKEND_EVENTS.QUICK_REACTION, onQuickReaction)
+  ];
 
   async function loadQuickReaction() {
     const currentRequest = requestId;
@@ -182,12 +182,7 @@ export function createStickersAndEmojiController(options) {
         return;
       disposed = true;
       requestId++;
-      unlisten(BACKEND_EVENTS.STICKERS_INSTALLED, onInstalled);
-      unlisten(BACKEND_EVENTS.STICKERS_DELETED, onDeleted);
-      unlisten(BACKEND_EVENTS.STICKERS_ORDER, onOrder);
-      unlisten(BACKEND_EVENTS.STICKERS_TOP, onTop);
-      unlisten(BACKEND_EVENTS.STICKER_SET_UPDATED, onAuthoringUpdate);
-      unlisten(BACKEND_EVENTS.QUICK_REACTION, onQuickReaction);
+      unsubscribes.forEach((unsubscribe) => unsubscribe?.());
       listeners.clear();
     }
   };

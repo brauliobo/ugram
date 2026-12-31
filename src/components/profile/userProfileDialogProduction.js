@@ -299,11 +299,11 @@ async function loadProductionSnapshot(peerId) {
 function subscribeToProductionProfile(peerId, refresh) {
   const listenerSetter = new ListenerSetter();
   for(const event of [BACKEND_EVENTS.CONTACTS_UPDATE, BACKEND_EVENTS.PEER_FULL_UPDATE, BACKEND_EVENTS.USER_UPDATE]) {
-    listenerSetter.add(backend.events)(event, (payload) => {
+    listenerSetter.own(backend.events.on(event, (payload) => {
       if(matchesProfilePeerEvent(event, payload, {peerId})) {
         refresh();
       }
-    });
+    }));
   }
   const unsubscribeSettings = appSettingsSource.subscribe((update) => {
     if(isRelevantProfileSettingsUpdate(update)) {
