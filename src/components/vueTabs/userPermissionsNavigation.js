@@ -12,7 +12,6 @@ export function getUserPermissionsTitle(payload) {
 
 export const AppUserPermissionsTab = scaffoldVueTabEventable({
   title: getUserPermissionsTitle,
-  vapor: false,
   getComponentModule: () => import('../vueTabs/UserPermissionsTab.vue'),
   getComponentProps: function(payload) {
     const tab = {

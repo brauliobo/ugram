@@ -166,7 +166,6 @@ tabRegistry.AppSettingsTab = AppSettingsTab;
 
 export const AppEditBotTab = scaffoldVueTab({
   title: 'EditBot.Title',
-  vapor: false,
   getComponentModule: () => import('../vueTabs/EditBotTab.vue'),
   getComponentProps: function(peerId) {
     const tab = createTabBridge(this, {
@@ -371,7 +370,6 @@ export const AppChatFoldersTab = Object.assign(scaffoldVueTab({
 
 export const AppEditFolderTab = Object.assign(scaffoldVueTab({
   title: 'FilterHeaderEdit',
-  vapor: false,
   getComponentModule: () => import('../vueTabs/EditFolderTab.vue'),
   getComponentProps: function(payload) {
     return {
@@ -559,7 +557,6 @@ tabRegistry.AppTwoStepVerificationEmailConfirmationTab = AppTwoStepVerificationE
 
 export const AppPrivateSearchTab = scaffoldVueTab({
   title: 'Search',
-  vapor: false,
   getComponentModule: () => import('../vueTabs/PrivateSearchTab.vue'),
   getComponentProps: function(payload) {
     return {tab: this, payload};
@@ -568,7 +565,6 @@ export const AppPrivateSearchTab = scaffoldVueTab({
 
 export const AppAddMembersTab = scaffoldVueTab({
   title: 'GroupAddMembers',
-  vapor: false,
   getComponentModule: () => import('../vueTabs/AddMembersTab.vue'),
   getComponentProps: function(payload) {
     return {tab: this, payload};

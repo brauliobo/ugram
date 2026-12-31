@@ -62,7 +62,7 @@ export class VuePopupLifecycle extends EventListenerBase {
       loading: !!options.loading,
       layoutComponent: options.layoutComponent ? markRaw(options.layoutComponent) : undefined,
       layoutProps: options.layoutProps || {},
-      mode: options.mode || VueRegionMode.VAPOR_WITH_VDOM,
+      mode: options.mode || VueRegionMode.PURE_VAPOR,
       overlayClosable: options.overlayClosable !== false,
       peerId: options.peerId,
       radioOptions: options.radioOptions || [],

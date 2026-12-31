@@ -70,7 +70,6 @@ export const AppAdminRecentActionsTab = scaffoldVueTab({
 
 export const AppEditContactTab = scaffoldVueTab({
   title: 'Edit',
-  vapor: false,
   getComponentModule: () => import('../vueTabs/EditContactTab.vue'),
   getComponentProps: function(peerId) {
     const tab = {

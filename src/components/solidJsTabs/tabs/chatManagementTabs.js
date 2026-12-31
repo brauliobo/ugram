@@ -173,7 +173,6 @@ export const AppChatAdministratorsTab = scaffoldVueTabEventable({
 
 export const AppEditTopicTab = scaffoldVueTab({
   title: (p) => p.threadId ? 'ForumTopic.Title.Edit' : 'NewTopic',
-  vapor: false,
   getComponentModule: () => import('@components/vueTabs/EditTopicTab.vue'),
   getComponentProps: function(payload) {
     return {
@@ -192,7 +191,6 @@ export const AppEditTopicTab = scaffoldVueTab({
 
 export const AppChatDiscussionTab = scaffoldVueTabEventable({
   title: 'DiscussionController.Channel.Title',
-  vapor: false,
   getComponentModule: () => import('@components/vueTabs/ChatDiscussionTab.vue'),
   getComponentProps: function(payload) {
     return {
@@ -230,7 +228,6 @@ export const AppChatDiscussionTab = scaffoldVueTabEventable({
 
 export const AppChatTypeTab = scaffoldVueTabEventable({
   title: 'ChannelType',
-  vapor: false,
   getComponentModule: () => import('@components/vueTabs/ChatTypeTab.vue'),
   getComponentProps: function(payload) {
     return {
@@ -256,7 +253,6 @@ export const AppChatTypeTab = scaffoldVueTabEventable({
 
 export const AppIncludedChatsTab = scaffoldVueTab({
   title: (p) => p.type === 'included' ? 'FilterAlwaysShow' : 'FilterNeverShow',
-  vapor: false,
   getComponentModule: () => import('@components/vueTabs/IncludedChatsTab.vue'),
   getComponentProps: function(payload) {
     return {
@@ -278,7 +274,6 @@ export const AppIncludedChatsTab = scaffoldVueTab({
 
 export const AppSharedFolderTab = scaffoldVueTabEventable({
   title: 'SharedFolder.Edit.Title',
-  vapor: false,
   getComponentModule: () => import('@components/vueTabs/SharedFolderTab.vue'),
   getComponentProps: function(payload) {
     return {
@@ -307,7 +302,6 @@ export const AppGroupPermissionsTab = createAppGroupPermissionsVueTab({
 
 export const AppEditChatInviteLinkTab = scaffoldVueTabEventable({
   title: (p) => p.invite ? 'InviteLinks.Edit' : 'NewLink',
-  vapor: false,
   getComponentModule: () => import('@components/vueTabs/EditChatInviteLinkTab.vue'),
   getComponentProps: async function(payload) {
     const appConfig = await this.managers.apiManager.getAppConfig();
@@ -333,7 +327,6 @@ export const AppEditChatInviteLinkTab = scaffoldVueTabEventable({
 
 export const AppChatInviteLinkTab = scaffoldVueTabEventable({
   title: 'InviteLink',
-  vapor: false,
   getComponentModule: () => import('@components/vueTabs/ChatInviteLinkTab.vue'),
   getComponentProps: function(payload) {
     return {
@@ -392,7 +385,6 @@ function openChatInviteDetail(slider, chatId, chatInvite) {
 
 export const AppChatInviteLinksTab = Object.assign(scaffoldVueTabEventable({
   title: 'InviteLinks',
-  vapor: false,
   getComponentModule: () => import('@components/vueTabs/ChatInviteLinksTab.vue'),
   getComponentProps: function(payload) {
     return {
@@ -427,7 +419,6 @@ export const AppChatInviteLinksTab = Object.assign(scaffoldVueTabEventable({
 
 export const AppEditChatTab = scaffoldVueTab({
   title: 'Edit',
-  vapor: false,
   getComponentModule: () => import('@components/vueTabs/EditChatTab.vue'),
   getComponentProps: function(payload) {
     return {

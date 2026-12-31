@@ -16,11 +16,12 @@ import {
 } from '@/ugram/multimodal/tabOrder';
 import multimodalController from '@/ugram/multimodal/controller';
 import AccountMenu from '@/ugram/multimodal/AccountMenu.vue';
-import BridgeDrawer, {
+import BridgeDrawer from '@/ugram/multimodal/BridgeDrawer.vue';
+import {
   copyShareItem,
   deliverShareItem,
   formatRelativeTime
-} from '@/ugram/multimodal/BridgeDrawer.vue';
+} from '@/ugram/multimodal/bridgeDrawerActions';
 
 const props = defineProps({
   isShellHost: {type: Boolean, default: false},

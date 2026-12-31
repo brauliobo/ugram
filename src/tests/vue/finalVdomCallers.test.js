@@ -36,7 +36,7 @@ describe('final explicit VDOM caller cutover', () => {
     const scaffold = read('components/vueTabs/scaffoldVueTab.js');
 
     expect(bootstrap).toContain('VueRegionMode.VAPOR_WITH_VDOM');
-    expect(popupLifecycle).toContain('VueRegionMode.VAPOR_WITH_VDOM');
+    expect(popupLifecycle).toContain('VueRegionMode.PURE_VAPOR');
     expect(scaffold).toContain('VueRegionMode.VAPOR_WITH_VDOM');
   });
 });
