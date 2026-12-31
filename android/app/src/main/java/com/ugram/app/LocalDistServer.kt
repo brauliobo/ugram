@@ -255,9 +255,12 @@ class LocalDistServer(
             return null
         }
         val relativePath = sanitizePath(decoded) ?: return null
-        val resolved = resolveAsset(relativePath) ?: return null
+        val resolved = resolveAsset(relativePath)
+            ?: if (!relativePath.substringAfterLast('/').contains('.')) resolveAsset("index.html") else null
+            ?: return null
         val (assetPath, rawBytes) = resolved
-        val bytes = if (relativePath.equals("index.html", ignoreCase = true)) {
+        val isIndexEntry = assetPath.endsWith("/index.html", ignoreCase = true)
+        val bytes = if (isIndexEntry) {
             resolveIndexBytesWithColdCache(rawBytes, query)
         } else {
             rawBytes
@@ -406,6 +409,7 @@ class LocalDistServer(
                     }
 
                     val resolved = resolveAsset(relativePath)
+                        ?: if (!relativePath.substringAfterLast('/').contains('.')) resolveAsset("index.html") else null
                     if (resolved == null) {
                         writeSimpleResponse(output, 404, "Not Found", "Not found: $relativePath")
                         if (!keepAlive) return
@@ -414,7 +418,8 @@ class LocalDistServer(
 
                     val (assetPath, rawBytes) = resolved
                     val queryPart = rawTarget.substringAfter('?', "").substringBefore('#')
-                    val bytes = if (relativePath.equals("index.html", ignoreCase = true)) {
+                    val isIndexEntry = assetPath.endsWith("/index.html", ignoreCase = true)
+                    val bytes = if (isIndexEntry) {
                         resolveIndexBytesWithColdCache(rawBytes, queryPart)
                     } else {
                         rawBytes

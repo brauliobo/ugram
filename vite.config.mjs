@@ -31,9 +31,9 @@ if(isDEV) {
 const handlebarsPlugin = handlebars({
   context: {
     title: 'Ugram',
-    description: 'A Telegram Web K fork with local privacy, history, filters, and desktop/PWA polish.',
-    url: 'https://ugram.app/',
-    origin: 'https://ugram.app/'
+    description: 'Ugram — fast multi-modal Telegram web, desktop & Android client with Vue Vapor, local privacy, and Rails-style routing.',
+    url: 'https://brauliobo.github.io/ugram/',
+    origin: 'https://brauliobo.github.io/ugram/'
   }
 });
 

@@ -1,7 +1,7 @@
 {
     "name": "Ugram",
     "short_name": "Ugram",
-    "id": "/k/",
+    "id": "./",
     "start_url": "./",
     "scope": "./",
     "scope_extensions": [

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import {cp, readdir} from 'node:fs/promises';
+import {cp, readdir, writeFile} from 'node:fs/promises';
 import {createRequire} from 'node:module';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -34,10 +34,42 @@ async function copyStaticPublicAssets(publicDir, targetDir) {
   return copied;
 }
 
+const SPA_404_HTML = `<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Ugram</title>
+    <script>
+      (function() {
+        var R = /\\/(?:chats|profiles|settings|archived|contacts|calls|search|folders|auth)(?:\\/.*)?$/i;
+        var p = location.pathname || '/';
+        var m = p.match(R);
+        var base = m ? (p.slice(0, m.index) || '/') : '/';
+        if(!base.endsWith('/')) base += '/';
+        var route = m ? m[0].replace(/^\\/+/, '') : p.replace(/^\\/+/, '');
+        var params = new URLSearchParams(location.search || '');
+        if(route) params.set('__ugram_route', route);
+        var qs = params.toString();
+        location.replace(location.origin + base + (qs ? '?' + qs : '') + (location.hash || ''));
+      })();
+    </script>
+  </head>
+  <body></body>
+</html>
+`;
+
+async function writeGitHubPagesHelpers(targetDir) {
+  await Promise.all([
+    writeFile(path.join(targetDir, '404.html'), SPA_404_HTML, 'utf8'),
+    writeFile(path.join(targetDir, '.nojekyll'), '', 'utf8')
+  ]);
+}
+
 const [copiedEntries, fontCount, bundleResult] = await Promise.all([
   copyStaticPublicAssets(path.join(projectRoot, 'public'), outputDir),
   checkFontAssets(outputDir, projectRoot),
-  checkBundleMangling(outputDir)
+  checkBundleMangling(outputDir),
+  writeGitHubPagesHelpers(outputDir)
 ]);
 
 console.log(`copied ${copiedEntries} static public asset root(s) into ${path.relative(projectRoot, outputDir) || 'dist'}`);

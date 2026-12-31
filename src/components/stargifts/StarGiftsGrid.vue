@@ -306,7 +306,7 @@ onBeforeUnmount(() => {
       span.stargifts-item-from(v-if="props.view === 'profile' && item.raw?._ === 'starGift' && !props.selected")
         span(v-if="item.saved?.from_id && !item.saved?.pFlags?.name_hidden" data-stargift-avatar)
         span.stargifts-item-from-anon(v-else="")
-          img(src="/assets/img/anon_paid_reaction.png" alt="Anonymous")
+          img(:src="'assets/img/anon_paid_reaction.png'" alt="Anonymous")
       StarGiftBadge(
         v-if="limitedBadge(item)"
         :class="limitedBadge(item).class"

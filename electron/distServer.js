@@ -162,7 +162,17 @@ async function startDistServer({distPath, preferredPort = DEFAULT_DIST_PORT} = {
         return;
       }
 
-      const entry = await readCachedAsset(filePath);
+      let entry;
+      try {
+        entry = await readCachedAsset(filePath);
+      } catch(readErr) {
+        // SPA fallback for extensionless Rails-style routes (/chats/:id, /settings/:section, etc.)
+        if(readErr?.code === 'ENOENT' && !path.extname(relativePath)) {
+          entry = await readCachedAsset(path.join(rootPath, 'index.html'));
+        } else {
+          throw readErr;
+        }
+      }
       if(!entry) {
         res.writeHead(403).end('Forbidden');
         return;

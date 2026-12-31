@@ -50,7 +50,7 @@ defineExpose({getElement});
   :style="{'--size': `${size}px`}"
   aria-hidden="true"
 )
-  img.password-monkey__image(v-if="!loaded" src="/assets/img/password-monkey-closed.png" alt="")
+  img.password-monkey__image(v-if="!loaded" :src="'assets/img/password-monkey-closed.png'" alt="")
 </template>
 
 <style scoped>

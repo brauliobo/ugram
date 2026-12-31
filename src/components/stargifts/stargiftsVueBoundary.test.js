@@ -20,8 +20,8 @@ describe('star-gift Vapor ownership', () => {
     expect(source).not.toMatch(/solid-js|solidJs\/|solid-js\/web|createSignal|createEffect|\.jsx|mountVue\(/);
     expect(source).toContain('<script setup>');
     expect(source).toContain('<template lang="pug">');
-    expect(source).toContain('src="/assets/img/anon_paid_reaction.png"');
-    expect(source).not.toContain('src="assets/img/anon_paid_reaction.png"');
+    expect(source).toContain(":src=\"'assets/img/anon_paid_reaction.png'\"");
+    expect(source).not.toContain('src="/assets/img/anon_paid_reaction.png"');
     expect(existsSync(resolve('public/assets/img/anon_paid_reaction.png'))).toBe(true);
   });
 

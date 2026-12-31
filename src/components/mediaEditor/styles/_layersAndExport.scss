@@ -188,7 +188,7 @@
 
       &--vertical {
         background-size: var(--ds-space-px) var(--ds-space-2-25);
-        background-image: url('/assets/img/media-editor-border-part-vertical.svg');
+        background-image: url('../../../../public/assets/img/media-editor-border-part-vertical.svg');
         top: 0;
         width: var(--ds-space-px);
         height: 100%;
@@ -201,7 +201,7 @@
 
       &--horizontal {
         background-size: var(--ds-space-2-25) var(--ds-space-px);
-        background-image: url('/assets/img/media-editor-border-part.svg');
+        background-image: url('../../../../public/assets/img/media-editor-border-part.svg');
         left: 0;
         height: var(--ds-space-px);
         width: 100%;
