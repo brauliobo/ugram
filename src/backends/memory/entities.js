@@ -24,6 +24,7 @@ export const MEMORY_ENTITY_TYPES = Object.freeze({
   MESSAGE: 'mem:message',
   SERVICE_MESSAGE: 'mem:serviceMessage',
   EMPTY_MESSAGE: 'mem:emptyMessage',
+  MEDIA_ENVELOPE: 'mem:mediaEnvelope',
   PHOTO: 'mem:photo',
   FORMAT_RUN: 'mem:formatRun',
   RICH_TEXT_BUNDLE: 'mem:richTextBundle',
@@ -131,14 +132,30 @@ export function makeMemoryPeerRef(peerId) {
   return deepFreeze({entityType: MEMORY_ENTITY_TYPES.PEER_REF, refKind: 'chat', targetId: Math.abs(numeric)});
 }
 
-export function makeMemoryPhoto({id, width = 640, height = 480, url = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', spoiler = false}) {
+export function makeMemoryPhoto({id, width = 640, height = 480, url = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='}) {
   return deepFreeze({
     entityType: MEMORY_ENTITY_TYPES.PHOTO,
     id,
     width,
     height,
-    url,
-    flags: {spoiler: Boolean(spoiler)}
+    url
+  });
+}
+
+export function makeMemoryMediaEnvelope({
+  mediaKind = 'photo',
+  asset = null,
+  spoiler = false,
+  ttlSeconds = null
+}) {
+  return deepFreeze({
+    entityType: MEMORY_ENTITY_TYPES.MEDIA_ENVELOPE,
+    mediaKind,
+    asset,
+    ttlSeconds,
+    flags: {
+      spoiler: Boolean(spoiler)
+    }
   });
 }
 

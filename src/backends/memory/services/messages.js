@@ -1,6 +1,6 @@
 import {BACKEND_EVENTS} from '@backend/contract/events';
 import {buildService} from './helpers';
-import {MEMORY_ENTITY_TYPES, deepFreeze, makeMemoryMessage, makeMemoryPhoto} from '../entities';
+import {MEMORY_ENTITY_TYPES, deepFreeze, makeMemoryMediaEnvelope, makeMemoryMessage, makeMemoryPhoto} from '../entities';
 
 export function createMemoryMessagesService(store, events, context) {
   const getMessageByPeer = (peerId, mid) => store.getMessagesMap(peerId).get(mid);
@@ -69,9 +69,14 @@ export function createMemoryMessagesService(store, events, context) {
     },
     sendFile: ({peerId, caption = '', photo = {}} = {}) => {
       const id = store.allocateMessageId();
-      const attachment = photo.entityType === MEMORY_ENTITY_TYPES.PHOTO ?
+      const asset = photo.entityType === MEMORY_ENTITY_TYPES.PHOTO ?
         photo :
-        makeMemoryPhoto({id: photo.id || `photo-${id}`, width: photo.width, height: photo.height, url: photo.url, spoiler: photo.spoiler});
+        makeMemoryPhoto({id: photo.id || `photo-${id}`, width: photo.width, height: photo.height, url: photo.url});
+      const attachment = makeMemoryMediaEnvelope({
+        mediaKind: 'photo',
+        asset,
+        spoiler: photo.spoiler
+      });
       const msg = makeMemoryMessage({
         id,
         peerId,

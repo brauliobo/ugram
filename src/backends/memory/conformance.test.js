@@ -12,9 +12,9 @@ import {
   PeerKind,
   PeerRefKind,
   PeerStatusKind,
-  TypingActionKind,
-  resolveProviderModel
+  TypingActionKind
 } from '@backend/model';
+import {resolveProviderModel} from '@backend/model/checked';
 import {createTelegramProvider} from '@/backends/telegram';
 import {
   createMemoryProvider,
@@ -97,7 +97,7 @@ function runProviderModelConformance(providerName, createProvider, fixtures) {
       expect(model.media.isPhoto(innerMedia)).toBe(true);
       expect(model.media.dimensions(innerMedia)).toEqual({w: 640, h: 480});
 
-      const checkedModel = resolveProviderModel(createProvider(), {checked: true});
+      const checkedModel = resolveProviderModel(createProvider());
       expect(() => checkedModel.media.kind(innerMedia)).toThrow(TypeError);
       expect(() => checkedModel.media.isSpoiler(innerMedia)).toThrow(TypeError);
       expect(() => checkedModel.media.isPhoto(fixtures.photoMedia)).toThrow(TypeError);
