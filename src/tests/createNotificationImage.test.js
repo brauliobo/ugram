@@ -23,16 +23,16 @@ describe('createNotificationImage', () => {
         const photo = { _: 'userProfilePhoto' };
         const blob = new Blob(['avatar'], { type: 'image/jpeg' });
         const downloadAvatar = vi.fn().mockResolvedValue(blob);
-        const managers = ((__m) => { mockBackend({profile: {...__m.appAvatarsManager}, peers: {...__m.appPeersManager, ...(__m.appPeersManager?.getInputPeerById ? {resolvePeerRef: __m.appPeersManager.getInputPeerById} : {}), ...(__m.appPeersManager?.getOutputPeer ? {resolveOutputPeer: __m.appPeersManager.getOutputPeer} : {})}}); return __m; })({
-            appAvatarsManager: {
+        mockBackend({
+            profile: {
                 downloadAvatar
             },
-            appPeersManager: {
+            peers: {
                 getPeerPhoto: vi.fn().mockResolvedValue(photo)
             }
         });
         mocks.readBlobAsDataURL.mockResolvedValue('data:image/jpeg;base64,YXZhdGFy');
-        yield expect(createNotificationImage(managers, 123, 'Peer'))
+        yield expect(createNotificationImage(123, 'Peer'))
             .resolves.toBe('data:image/jpeg;base64,YXZhdGFy');
         expect(downloadAvatar).toHaveBeenCalledWith(123, photo, 'photo_small');
         expect(mocks.readBlobAsDataURL).toHaveBeenCalledWith(blob);

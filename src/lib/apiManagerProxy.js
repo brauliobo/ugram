@@ -181,7 +181,7 @@ export class ApiManagerProxy extends MTProtoMessagePort {
         const title = limitSymbols(rawTitle, 20, 20);
         const notification = new Notification(title, {
           body: I18n.format('Call.StatusCalling', true),
-          icon: await createNotificationImage(managers, peerId, title),
+          icon: await createNotificationImage(peerId, title),
           badge: NOTIFICATION_BADGE_PATH
         });
         notification.onclick = () => {

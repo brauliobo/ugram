@@ -607,7 +607,7 @@ export class UiNotificationsManager {
         notification.silent = true; // message.pFlags.silent || false;
         notification.isDifferentAccount = isDifferentAccount;
         if (!hideContent) {
-            notification.image = await createNotificationImage(undefined, peerId, peerTitle);
+            notification.image = await createNotificationImage(peerId, peerTitle);
         }
         if (PasscodeLockScreenController.getIsLocked()) {
             notification.title = I18n.format('PasscodeLock.NotificationTitle', true);

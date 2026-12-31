@@ -8,7 +8,7 @@ import backend from '@backend';
 let avatarCanvas;
 let avatarContext;
 let avatarGradients;
-export default async function createNotificationImage(managers, peerId, peerTitle) {
+export default async function createNotificationImage(peerId, peerTitle) {
     const peerPhoto = await backend.peers.getPeerPhoto(peerId);
     if (peerPhoto) {
         const blob = await backend.profile.downloadAvatar(peerId, peerPhoto, 'photo_small');
