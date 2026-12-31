@@ -4,6 +4,7 @@ import compositorMessagePort from '@lib/customEmoji/compositorMessagePort';
 import { CUSTOM_EMOJI_FADE_IN_DURATION, CUSTOM_EMOJI_FRAME_INTERVAL } from '@lib/customEmoji/constants';
 const renderers = new Map();
 const latestFrames = new Map(); // playerReqId -> latest frame
+const cachedPlayerFrames = new Map(); // playerReqId -> Map<frameNo, ImageBitmap>
 const decodePorts = new Map(); // lottie workerId -> port
 const stickerRenderers = new Map(); // lottie item reqId -> sticker surface(s)
 // mirrors the shared lottie worker's paintStaged(): draw the frame 1:1, then optional color tint
@@ -43,10 +44,20 @@ const isPlayerReferenced = (playerReqId) => {
 // without this, dead players' last bitmaps accumulate for the tab's lifetime
 const releasePlayerFrameIfOrphan = (playerReqId) => {
     var _a, _b;
-    if (isPlayerReferenced(playerReqId)) {
+    if(isPlayerReferenced(playerReqId)) {
         return;
     }
-    (_b = (_a = latestFrames.get(playerReqId)) === null || _a === void 0 ? void 0 : _a.close) === null || _b === void 0 ? void 0 : _b.call(_a);
+    const cache = cachedPlayerFrames.get(playerReqId);
+    const latest = latestFrames.get(playerReqId);
+    if(cache) {
+        for(const bitmap of cache.values()) {
+            bitmap?.close?.();
+        }
+        cache.clear();
+        cachedPlayerFrames.delete(playerReqId);
+    } else {
+        (_b = (_a = latest) === null || _a === void 0 ? void 0 : _a.close) === null || _b === void 0 ? void 0 : _b.call(_a);
+    }
     latestFrames.delete(playerReqId);
 };
 // the exact op sequence of the UI renderer paint (customEmoji/renderer.ts render()) minus DOM;
@@ -127,16 +138,41 @@ const scheduleFlush = () => {
     // single coalescing timer; no rAF anywhere (timer discipline matches the lottie workers)
     flushTimeout = setTimeout(flush, CUSTOM_EMOJI_FRAME_INTERVAL);
 };
-const onDecodedFrame = ({ data }) => {
-    var _a, _b, _c, _d, _e, _f;
+const onDecodedFrame = ({data}) => {
     const sticker = stickerRenderers.get(data.reqId);
-    if (sticker) {
-        (_b = (_a = sticker.latestFrame) === null || _a === void 0 ? void 0 : _a.close) === null || _b === void 0 ? void 0 : _b.call(_a);
-        sticker.latestFrame = data.frame;
+    if(sticker) {
+        const prev = sticker.latestFrame;
+        let nextFrame = data.frame;
+        if(!nextFrame && data.frameNo !== undefined) {
+            nextFrame = cachedPlayerFrames.get(data.reqId)?.get(data.frameNo);
+        }
+        if(!nextFrame) {
+            return;
+        }
+        if(data.cache && data.frameNo !== undefined) {
+            let cache = cachedPlayerFrames.get(data.reqId);
+            if(!cache) {
+                cachedPlayerFrames.set(data.reqId, cache = new Map());
+            }
+            const oldCached = cache.get(data.frameNo);
+            if(oldCached && oldCached !== nextFrame) {
+                oldCached.close?.();
+            }
+            cache.set(data.frameNo, nextFrame);
+        } else if(prev && prev !== nextFrame && !cachedPlayerFrames.has(data.reqId)) {
+            prev.close?.();
+        }
+        sticker.latestFrame = nextFrame;
         paintSticker(sticker); // dedicated worker => same-process placeholder present, no cross-process frame sink
         return;
     }
-    (_d = (_c = latestFrames.get(data.reqId)) === null || _c === void 0 ? void 0 : _c.close) === null || _d === void 0 ? void 0 : _d.call(_c);
+    let nextFrame = data.frame;
+    if(!nextFrame && data.frameNo !== undefined) {
+        nextFrame = cachedPlayerFrames.get(data.reqId)?.get(data.frameNo);
+        if(!nextFrame) {
+            return;
+        }
+    }
     let dirty = false;
     let hasActiveRenderer = false;
     forEachRendererReferencing(data.reqId, (renderer) => {
@@ -149,11 +185,29 @@ const onDecodedFrame = ({ data }) => {
         // no group references the player: either a trailing in-flight frame racing a detach
         // (the decode ports have no FIFO with the RPC port) or an early frame before attachGroup -
         // nothing would ever close the bitmap, and a live player posts the next one within ~16 ms
-        (_f = (_e = data.frame).close) === null || _f === void 0 ? void 0 : _f.call(_e);
-        latestFrames.delete(data.reqId);
+        if(data.frame) {
+            data.frame.close?.();
+        }
+        releasePlayerFrameIfOrphan(data.reqId);
         return;
     }
-    latestFrames.set(data.reqId, data.frame);
+    if(data.cache && data.frameNo !== undefined && data.frame) {
+        let cache = cachedPlayerFrames.get(data.reqId);
+        if(!cache) {
+            cachedPlayerFrames.set(data.reqId, cache = new Map());
+        }
+        const prevCached = cache.get(data.frameNo);
+        if(prevCached && prevCached !== data.frame) {
+            prevCached.close?.();
+        }
+        cache.set(data.frameNo, data.frame);
+    } else if(!cachedPlayerFrames.has(data.reqId)) {
+        const prevLatest = latestFrames.get(data.reqId);
+        if(prevLatest && prevLatest !== nextFrame) {
+            prevLatest.close?.();
+        }
+    }
+    latestFrames.set(data.reqId, nextFrame);
     if(hasActiveRenderer) {
         scheduleFlush();
     }
@@ -292,7 +346,16 @@ compositorMessagePort.addMultipleEventsListeners({
         if (!sticker) {
             return;
         }
-        (_b = (_a = sticker.latestFrame) === null || _a === void 0 ? void 0 : _a.close) === null || _b === void 0 ? void 0 : _b.call(_a);
+        const cache = cachedPlayerFrames.get(reqId);
+        if(cache) {
+            for(const bitmap of cache.values()) {
+                bitmap?.close?.();
+            }
+            cache.clear();
+            cachedPlayerFrames.delete(reqId);
+        } else {
+            (_b = (_a = sticker.latestFrame) === null || _a === void 0 ? void 0 : _a.close) === null || _b === void 0 ? void 0 : _b.call(_a);
+        }
         stickerRenderers.delete(reqId);
     },
     resizeSticker: ({ reqId, width, height }) => {

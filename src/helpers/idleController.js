@@ -5,7 +5,31 @@ import {getAppWindow, onAppWindowChange} from '@helpers/appWindow';
 import {getPlatformMultimodal} from '@/ugram/platform';
 
 const FOCUS_EVENT_NAME = IS_TOUCH_SUPPORTED ? 'touchstart' : 'mousemove';
+const WAKE_EVENTS = [FOCUS_EVENT_NAME, 'pointerdown', 'keydown', 'wheel'];
+const OPEN_WINDOW_INACTIVITY_MS = 45000;
+const ACTIVITY_RESET_THROTTLE_MS = 2000;
 const DO_NOT_IDLE = IS_PREVIEW; // the preview window is never focused — don't let it look idle
+
+export function hasActiveForegroundMediaOrCall(doc = typeof document !== 'undefined' ? document : null) {
+  if(!doc || typeof doc.querySelector !== 'function') {
+    return false;
+  }
+  if(doc.querySelector('.call-container, .group-call-container')) {
+    return true;
+  }
+  if(typeof doc.querySelectorAll === 'function') {
+    for(const media of doc.querySelectorAll('video, audio')) {
+      if(media.paused || media.ended) {
+        continue;
+      }
+      // Keep the window active while the user is watching a non-looping video or listening to unmuted audio/video.
+      if(!media.loop || !media.muted) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
 
 export function getCurrentTelegramAccountNumber(win) {
   try {
@@ -60,11 +84,17 @@ export class IdleController extends EventListenerBase {
     const {
       win = getAppWindow(),
       multimodal = getPlatformMultimodal(),
-      autoBindAppWindow = true
+      autoBindAppWindow = true,
+      inactivityTimeoutMs = OPEN_WINDOW_INACTIVITY_MS
     } = options;
     this.hostBackgrounded = false;
     this.activityListening = false;
+    this.inactivityListening = false;
+    this.inactivityTimeoutMs = inactivityTimeoutMs;
+    this.inactivityTimer = undefined;
+    this.lastActivityMark = 0;
     this.onBlur = () => {
+      this.clearInactivityTimer();
       this.isIdle = true;
     };
     this.onActive = () => {
@@ -73,19 +103,31 @@ export class IdleController extends EventListenerBase {
         return;
       }
       this.isIdle = false;
+      this.scheduleInactivityIdle();
     };
     this.onActivity = () => {
       if(!this.canBeActive()) {
         return;
       }
       this.isIdle = false;
+      this.scheduleInactivityIdle();
+    };
+    this.onForegroundInteraction = () => {
+      const now = Date.now();
+      if(now - this.lastActivityMark < ACTIVITY_RESET_THROTTLE_MS) {
+        return;
+      }
+      this.lastActivityMark = now;
+      this.scheduleInactivityIdle();
     };
     this.onVisibilityChange = () => {
       const doc = this.boundWindow?.document;
       if(doc?.hidden || doc?.visibilityState === 'hidden') {
+        this.clearInactivityTimer();
         this.isIdle = true;
       } else if(this.canBeActive()) {
         this.isIdle = false;
+        this.scheduleInactivityIdle();
       }
     };
     this._isIdle = !DO_NOT_IDLE;
@@ -158,17 +200,64 @@ export class IdleController extends EventListenerBase {
     }
   }
 
+  clearInactivityTimer() {
+    if(this.inactivityTimer !== undefined) {
+      clearTimeout(this.inactivityTimer);
+      this.inactivityTimer = undefined;
+    }
+  }
+
+  scheduleInactivityIdle() {
+    this.clearInactivityTimer();
+    if(DO_NOT_IDLE || this._isIdle || !(this.inactivityTimeoutMs > 0)) {
+      return;
+    }
+    this.inactivityTimer = setTimeout(() => {
+      this.inactivityTimer = undefined;
+      if(this._isIdle) {
+        return;
+      }
+      if(hasActiveForegroundMediaOrCall(this.boundWindow?.document)) {
+        this.scheduleInactivityIdle();
+        return;
+      }
+      this.isIdle = true;
+    }, this.inactivityTimeoutMs);
+  }
+
   syncActivityListener() {
     const win = this.boundWindow;
     if(!win) {
       return;
     }
-    if(this._isIdle && !this.activityListening) {
-      win.addEventListener(FOCUS_EVENT_NAME, this.onActivity, {passive: true});
-      this.activityListening = true;
-    } else if(!this._isIdle && this.activityListening) {
-      win.removeEventListener(FOCUS_EVENT_NAME, this.onActivity);
-      this.activityListening = false;
+    if(this._isIdle) {
+      this.clearInactivityTimer();
+      if(this.inactivityListening) {
+        for(const eventName of WAKE_EVENTS) {
+          win.removeEventListener(eventName, this.onForegroundInteraction);
+        }
+        this.inactivityListening = false;
+      }
+      if(!this.activityListening) {
+        for(const eventName of WAKE_EVENTS) {
+          win.addEventListener(eventName, this.onActivity, {passive: true});
+        }
+        this.activityListening = true;
+      }
+    } else {
+      if(this.activityListening) {
+        for(const eventName of WAKE_EVENTS) {
+          win.removeEventListener(eventName, this.onActivity);
+        }
+        this.activityListening = false;
+      }
+      if(this.inactivityTimeoutMs > 0 && !this.inactivityListening) {
+        for(const eventName of WAKE_EVENTS) {
+          win.addEventListener(eventName, this.onForegroundInteraction, {passive: true});
+        }
+        this.inactivityListening = true;
+      }
+      this.scheduleInactivityIdle();
     }
   }
 
@@ -178,10 +267,15 @@ export class IdleController extends EventListenerBase {
       prev.removeEventListener('blur', this.onBlur);
       prev.removeEventListener('pagehide', this.onBlur);
       prev.removeEventListener('focus', this.onActive);
-      prev.removeEventListener(FOCUS_EVENT_NAME, this.onActivity);
+      for(const eventName of WAKE_EVENTS) {
+        prev.removeEventListener(eventName, this.onActivity);
+        prev.removeEventListener(eventName, this.onForegroundInteraction);
+      }
       prev.document?.removeEventListener('visibilitychange', this.onVisibilityChange);
       this.activityListening = false;
+      this.inactivityListening = false;
     }
+    this.clearInactivityTimer();
     this.boundWindow = win;
     if(!win) {
       return;

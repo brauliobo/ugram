@@ -1,5 +1,5 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
-import idleController, {isMultimodalStateBackgrounded} from '@helpers/idleController';
+import idleController, {IdleController, isMultimodalStateBackgrounded} from '@helpers/idleController';
 import {
   applyIdleSuspensionState,
   canPlayVideoNow,
@@ -277,5 +277,39 @@ describe('idle CPU and focus-only video suspension', () => {
     };
     expect(isMultimodalStateBackgrounded(state, 1)).toBe(false);
     expect(isMultimodalStateBackgrounded(state, 2)).toBe(true);
+  });
+
+  it('auto-idles an open focused window after inactivity unless non-looping/unmuted media is playing, and wakes on input', () => {
+    vi.useFakeTimers();
+    const ctrl = new IdleController({
+      win: window,
+      multimodal: null,
+      autoBindAppWindow: false,
+      inactivityTimeoutMs: 5000
+    });
+    try {
+      ctrl.isIdle = false;
+      expect(ctrl.isIdle).toBe(false);
+
+      // Non-looping playing video prevents open-window auto-idle
+      const playingMovie = createMockVideo({paused: false, loop: false});
+      document.body.append(playingMovie);
+      vi.advanceTimersByTime(6000);
+      expect(ctrl.isIdle).toBe(false);
+
+      // Once movie pauses, 5s of zero input transitions open window to idle
+      playingMovie.pause();
+      vi.advanceTimersByTime(5500);
+      expect(ctrl.isIdle).toBe(true);
+
+      // First keyboard/pointer interaction wakes immediately when window is foreground
+      vi.spyOn(document, 'hasFocus').mockReturnValue(true);
+      window.dispatchEvent(new KeyboardEvent('keydown', {key: 'a'}));
+      expect(ctrl.isIdle).toBe(false);
+    } finally {
+      ctrl.dispose();
+      vi.useRealTimers();
+      vi.restoreAllMocks();
+    }
   });
 });

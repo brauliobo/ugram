@@ -114,6 +114,7 @@ export class TLottieItem {
         this.cachingDelta = offscreen.cachingDelta;
         this.color = offscreen.color;
         this.compositorDelivery = offscreen.compositorDelivery;
+        this.deliveredCachedFrames = offscreen.compositorDelivery && offscreen.cachingDelta === Infinity ? new Set() : undefined;
         this.contexts = offscreen.canvases.map((canvas) => canvas.getContext('2d'));
         if(this.cacheName) {
             let entry = framesCacheByName.get(this.cacheName);
@@ -228,12 +229,17 @@ export class TLottieItem {
         }
     }
     // transfer-vs-cache rule: a cached bitmap must NEVER be transferred (it would detach
-    // for every other item sharing the cache) - ship a copy; an uncached staged bitmap
-    // transfers directly (emoji items have no canvases, nothing presents it)
+    // for every other item sharing the cache) - ship a copy; for fully-cached small emojis
+    // (`cachingDelta === Infinity`), cache each transferred bitmap once inside the compositor
+    // so subsequent loops only send `{reqId, frameNo}` with 0 `createImageBitmap` allocations.
     async deliver(frameNo) {
         const staged = this.stagedFrame;
         const port = staged && compositorPorts.get(this.port);
         if(!port) { // skip silently when the port is missing
+            return {frameNo};
+        }
+        if(this.deliveredCachedFrames && this.stagedFrameInCache && this.deliveredCachedFrames.has(frameNo)) {
+            port.postMessage({reqId: this.reqId, frameNo});
             return {frameNo};
         }
         let frame;
@@ -244,7 +250,13 @@ export class TLottieItem {
         else {
             frame = await createImageBitmap(staged);
         }
-        port.postMessage({reqId: this.reqId, frame}, [frame]);
+        if(this.deliveredCachedFrames && this.stagedFrameInCache) {
+            this.deliveredCachedFrames.add(frameNo);
+            port.postMessage({reqId: this.reqId, frameNo, frame, cache: true}, [frame]);
+        }
+        else {
+            port.postMessage({reqId: this.reqId, frame}, [frame]);
+        }
         return {frameNo};
     }
     stage(bitmap, frameNo, inCache) {
@@ -300,6 +312,7 @@ export class TLottieItem {
         if(this.cachingDelta === Infinity) {
             return;
         }
+        this.deliveredCachedFrames?.clear();
         const entry = this.cacheEntry;
         if(!entry || entry.refs.size > 1) {
             return;
