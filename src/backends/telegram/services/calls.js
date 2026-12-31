@@ -7,7 +7,6 @@ import {getTelegramPrivateCallTransport} from '../calls/privateCallTransport';
 import {createTelegramGroupCallTransport} from '../calls/groupCallTransport';
 
 export const callsBindings = Object.freeze({
-  announceCall: ['appCallsManager', 'announceCall'],
   announceGroupCallChat: ['appChatsManager', 'announceChat'],
   announceParticipant: ['appGroupCallsManager', 'announceParticipant'],
   createEmptyConferenceCall: ['appCallsManager', 'createEmptyConferenceCall'],
@@ -56,6 +55,7 @@ export function createCallsService(context) {
   return Object.assign(service, {
     start: (options) => privateTransport.start(options),
     accept: (options) => privateTransport.accept(options),
+    announceCall: (callId) => privateTransport.announceCall(callId),
     end: (options) => privateTransport.end(options),
     sendSignal: (options) => privateTransport.sendSignal(options),
     sendDebugReport: (options) => privateTransport.sendDebugReport(options),

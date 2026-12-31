@@ -57,6 +57,7 @@ function createMinimalCallsOnlyProvider() {
   };
 
   const callsImpl = {
+    announceCall: vi.fn(async() => {}),
     getPeerSupport: vi.fn(async() => ({video: true})),
     start: vi.fn(({peerId, video}) => {
       const callId = `wa-call-${++seq}`;

@@ -406,6 +406,13 @@ export function createTelegramPrivateCallTransport(context) {
     return {callId: localId};
   }
 
+  async function announceCall(callId) {
+    const call = await invoke('appCallsManager', 'getCall', [callId]);
+    if(call) {
+      await onCallUpdate(call);
+    }
+  }
+
   async function accept({callId}) {
     const entry = resolveEntry(callId);
     if(!entry || entry.ended) {
@@ -512,6 +519,7 @@ export function createTelegramPrivateCallTransport(context) {
   return {
     getPeerSupport,
     start,
+    announceCall,
     accept,
     end,
     sendSignal,

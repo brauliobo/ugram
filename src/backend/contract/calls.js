@@ -6,6 +6,7 @@ export const callsContract = defineDomainContract({
     // Core 1:1 calls (minimal WhatsApp-compatible feature)
     start: command({feature: 'calls', description: '[page] Allocate stable local callId and begin outgoing 1:1 call'}),
     getPeerSupport: query({feature: 'calls', description: '[page] What a peer can receive; undefined when it cannot be called'}),
+    announceCall: command({feature: 'calls', description: '[page] Deliver a pending call to this tab only'}),
     accept: command({feature: 'calls', description: '[page] Accept an incoming 1:1 call'}),
     end: command({feature: 'calls', description: '[page] Decline, cancel (during start/accept), or hang up a 1:1 call'}),
     sendSignal: command({feature: 'calls', description: '[page] Send a neutral WebRTC signal (offer/answer/candidates/media_state)'}),
@@ -14,7 +15,6 @@ export const callsContract = defineDomainContract({
     sendDebugReport: command({feature: 'calls.debugReport', description: 'Upload post-call diagnostic fields; the provider names its own call'}),
     getCallHistory: query({feature: 'calls.history'}),
     getCall: query({feature: 'calls.history'}),
-    announceCall: command({feature: 'calls.history', description: 'Deliver the current state of a pending call again'}),
 
     // Optional E2E verification & frame crypto
     getVerificationEmojis: query({feature: 'calls.e2e', description: 'Derive SAS verification emojis for an active call'}),
