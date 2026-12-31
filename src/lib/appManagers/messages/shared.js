@@ -103,6 +103,12 @@ export const passHistoryStorageProperties = new Set([
   'wasFetched'
 ]);
 
+/**
+ * What a send resolves with when the server refuses it. The message shows the failure, so the
+ * send itself does not reject: most callers have nothing to add.
+ */
+export const sendRefusal = ({type, code, message}) => ({type, code, message});
+
 export const createPendingAfterRequestOptions = (pendingAfterMsgs, peerId) => {
   const sentRequestOptions = {};
   if(pendingAfterMsgs[peerId]) {

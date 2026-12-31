@@ -1,3 +1,4 @@
+import requireDelivery from '@helpers/requireDelivery';
 import {MULTIMODAL_MODES} from '@/ugram/multimodal/constants';
 import {getPlatformId, isNativeDesktop} from '@/ugram/platform';
 import multimodalController from '@/ugram/multimodal/controller';
@@ -222,7 +223,7 @@ async function sendMessageImpl(peerId, text) {
     return {ok: false, reason: 'Telegram backend unavailable'};
   }
   const cleanText = String(messageText ?? '');
-  await backend.messages.sendText({peerId: targetPeerId, text: cleanText});
+  await requireDelivery(backend.messages.sendText({peerId: targetPeerId, text: cleanText}));
   emitEventImpl('telegram:sendMessage', {peerId: targetPeerId, length: cleanText.length});
   return {ok: true, peerId: targetPeerId, text: cleanText};
 }

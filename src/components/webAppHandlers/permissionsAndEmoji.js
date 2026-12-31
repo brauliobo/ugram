@@ -1,3 +1,4 @@
+import requireDelivery from '@helpers/requireDelivery';
 import PopupPremium from '@components/popups/premium';
 import PopupWebAppEmojiStatusAccess from '@components/popups/webAppEmojiStatusAccess';
 import {PopupWebAppPhoneAccess, PopupWebAppWriteAccess} from '@components/popups/webAppPermission';
@@ -55,10 +56,10 @@ export function createPermissionsAndEmojiHandlers(webApp) {
         status = 'cancelled';
       } else {
         await backend.messages.unblockBot(botId);
-        await backend.messages.sendContact({
+        await requireDelivery(backend.messages.sendContact({
           peerId: botPeerId,
           contactPeerId: backend.session.peekMyId()
-        });
+        }));
       }
     } catch{
       status = 'cancelled';

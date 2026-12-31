@@ -1,14 +1,32 @@
 import requireDelivery from '@helpers/requireDelivery';
 import {getElectronAutomationApi} from '@/ugram/multimodal/constants';
-import backend, {BACKEND_EVENTS} from '@backend';
+import backend from '@backend';
 import {EntityKind, MediaKind} from '@backend/model';
 
 const RUNTIME_STATE_KEY = Symbol.for('ugram.telegramAutomationRuntime.state');
 const MAX_RECENT_INCOMING = 200;
 
+async function resolveGlobalOrImport(globalKey, loader) {
+  if(typeof window !== 'undefined' && window[globalKey]) {
+    return window[globalKey];
+  }
+  try {
+    const mod = await loader();
+    return mod?.default || mod || null;
+  } catch(err) {
+    return null;
+  }
+}
+
 const defaultServices = Object.freeze({
-  async getAppImManager() {
-    return window.appImManager || (await import('@lib/appImManager')).default;
+  getRootScope() {
+    return resolveGlobalOrImport('rootScope', () => import('@lib/rootScope'));
+  },
+  getApiManagerProxy() {
+    return resolveGlobalOrImport('apiManagerProxy', () => import('@lib/apiManagerProxy'));
+  },
+  getAppImManager() {
+    return resolveGlobalOrImport('appImManager', () => import('@lib/appImManager'));
   },
   getAutomationApi() {
     return getElectronAutomationApi();
@@ -128,7 +146,13 @@ export function canSendToPeer(peer, peerId, myId) {
 }
 
 export async function listCachedTelegramPeers() {
-  const myId = backend.session.peekMyId();
+  const services = getServices();
+  const [rootScope, apiManagerProxy] = await Promise.all([
+    services.getRootScope(),
+    services.getApiManagerProxy()
+  ]);
+
+  const myId = rootScope?.myId ?? null;
   let dialogs = [];
   try {
     dialogs = await backend.dialogs.getCachedDialogs(false);
@@ -139,14 +163,16 @@ export async function listCachedTelegramPeers() {
   const seen = new Set();
   const peers = [];
 
-  seen.add(String(myId));
-  peers.push({
-    peerId: myId,
-    title: 'Saved Messages',
-    kind: 'saved',
-    username: '',
-    canSend: true
-  });
+  if(myId != null) {
+    seen.add(String(myId));
+    peers.push({
+      peerId: myId,
+      title: 'Saved Messages',
+      kind: 'saved',
+      username: '',
+      canSend: true
+    });
+  }
 
   if(Array.isArray(dialogs)) {
     for(const dialog of dialogs) {
@@ -160,7 +186,14 @@ export async function listCachedTelegramPeers() {
       }
       seen.add(key);
 
-      let peer = backend.peers.peekPeer(peerId);
+      let peer = null;
+      try {
+        if(typeof apiManagerProxy?.getPeer === 'function') {
+          peer = apiManagerProxy.getPeer(peerId);
+        }
+      } catch(err) {
+        peer = null;
+      }
 
       if(!peer) {
         try {
@@ -196,6 +229,8 @@ export async function executeTelegramSend({peerId, text}) {
     throw new Error('Missing text for Telegram send');
   }
 
+  const rootScope = await getServices().getRootScope();
+
   let capturedMid = null;
   const onMessageSent = (payload) => {
     const msg = payload?.message;
@@ -207,11 +242,17 @@ export async function executeTelegramSend({peerId, text}) {
     }
   };
 
-  const unsubscribe = backend.events.on(BACKEND_EVENTS.MESSAGE_SENT, onMessageSent);
+  const canListen = typeof rootScope?.addEventListener === 'function' && typeof rootScope?.removeEventListener === 'function';
+  if(canListen) {
+    rootScope.addEventListener('message_sent', onMessageSent);
+  }
+
   try {
     await requireDelivery(backend.messages.sendText({peerId, text}));
   } finally {
-    unsubscribe();
+    if(canListen) {
+      rootScope.removeEventListener('message_sent', onMessageSent);
+    }
   }
 
   if(capturedMid === null) {
@@ -287,6 +328,8 @@ export async function executeTelegramForward({fromPeerId, targetPeerIds, mids, d
   if(targets.length === 0) {
     throw new Error('No target chats/channels for Telegram forward');
   }
+
+  await getServices().getRootScope();
 
   const results = await Promise.all(targets.map(async(targetPeerId) => {
     try {
@@ -370,7 +413,7 @@ function classifyMessageMedia(media) {
   return {hasMedia: false, mediaType: 'text'};
 }
 
-export function extractIncomingTelegramMessage(rawMsg) {
+export function extractIncomingTelegramMessage(rawMsg, apiManagerProxy = null) {
   if(!rawMsg || typeof rawMsg !== 'object') {
     return null;
   }
@@ -389,8 +432,15 @@ export function extractIncomingTelegramMessage(rawMsg) {
   const {hasMedia, mediaType} = classifyMessageMedia(rawMsg.media);
   const text = typeof rawMsg.message === 'string' ? rawMsg.message : '';
   const url = extractUrlFromRawMessage(rawMsg);
-  const peer = backend.peers.peekPeer(peerId);
-  const peerTitle = peer ? formatPeerTitle(peer, peerId, classifyPeer(peer, peerId, null)) : '';
+  let peerTitle = '';
+  try {
+    const peer = typeof apiManagerProxy?.getPeer === 'function' ? apiManagerProxy.getPeer(peerId) : null;
+    if(peer) {
+      peerTitle = formatPeerTitle(peer, peerId, classifyPeer(peer, peerId, null));
+    }
+  } catch(err) {
+    peerTitle = '';
+  }
 
   return {
     peerId,
@@ -432,11 +482,16 @@ export async function initTelegramAutomationRuntime() {
     return {active: false};
   }
 
+  const [rootScope, apiManagerProxy] = await Promise.all([
+    services.getRootScope(),
+    services.getApiManagerProxy()
+  ]);
+
   const reportMessage = (rawMsg, {isEdit = false} = {}) => {
     if(!runtimeState.shouldWatchIncoming) {
       return;
     }
-    const extracted = extractIncomingTelegramMessage(rawMsg);
+    const extracted = extractIncomingTelegramMessage(rawMsg, apiManagerProxy);
     if(!extracted) {
       return;
     }
@@ -506,11 +561,19 @@ export async function initTelegramAutomationRuntime() {
     }
   }
 
-  runtimeState.cleanups.push(
-    backend.events.on(BACKEND_EVENTS.HISTORY_APPEND, ({message} = {}) => reportMessage(message)),
-    backend.events.on(BACKEND_EVENTS.HISTORY_MULTIAPPEND, (message) => reportMessage(message)),
-    backend.events.on(BACKEND_EVENTS.MESSAGE_EDIT, (payload = {}) => reportMessage(payload.message, {isEdit: true}))
-  );
+  if(typeof rootScope?.addEventListener === 'function' && typeof rootScope?.removeEventListener === 'function') {
+    const onHistoryAppend = ({message} = {}) => reportMessage(message, {isEdit: false});
+    const onHistoryMultiAppend = (message) => reportMessage(message, {isEdit: false});
+    const onMessageEdit = (payload = {}) => reportMessage(payload?.message, {isEdit: true});
+    rootScope.addEventListener('history_append', onHistoryAppend);
+    rootScope.addEventListener('history_multiappend', onHistoryMultiAppend);
+    rootScope.addEventListener('message_edit', onMessageEdit);
+    runtimeState.cleanups.push(() => {
+      rootScope.removeEventListener('history_append', onHistoryAppend);
+      rootScope.removeEventListener('history_multiappend', onHistoryMultiAppend);
+      rootScope.removeEventListener('message_edit', onMessageEdit);
+    });
+  }
 
   runtimeState.initialized = true;
   return {active: true, destroy: destroyTelegramAutomationRuntime};

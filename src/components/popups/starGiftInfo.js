@@ -1,3 +1,4 @@
+import requireDelivery from '@helpers/requireDelivery';
 import {VueRegionMode} from '@/vue';
 import {showSharingPicker2Popup} from './pickUser';
 import PopupStarGiftValue from './starGiftValue';
@@ -110,12 +111,12 @@ export default class PopupStarGiftInfo {
     if(!backend.model.gift.isUnique(raw)) return;
     const chosen = await showSharingPicker2Popup().catch(() => undefined);
     if(!chosen) return;
-    await backend.messages.sendText({
+    await requireDelivery(backend.messages.sendText({
       peerId: chosen.peerId,
       threadId: chosen.threadId,
       replyToMonoforumPeerId: chosen.monoforumThreadId,
       text: `https://t.me/nft/${raw.slug}`
-    });
+    }));
     copyTextToClipboard(`https://t.me/nft/${raw.slug}`);
     toastNew({langPackKey: 'LinkCopied'});
   }

@@ -13,7 +13,8 @@ import {
   getGeoPoint,
   getInputGeoPoint,
   resolveSendEphemeralContext,
-  trackPendingAfterMessage
+  trackPendingAfterMessage,
+  sendRefusal
 } from '@appManagers/messages/shared';
 import {
   getOfflineSafeAppConfig,
@@ -394,8 +395,7 @@ export class MessagesSendTextAndOtherMixin {
                   wereStarsReserved: (_a = options.confirmedPaymentResult) === null || _a === void 0 ? void 0 : _a.canUndo
               });
               toggleError(error, repayRequest);
-              message.promise.reject(error);
-              throw error;
+              message.promise.resolve(sendRefusal(error));
           });
       };
       this.beforeMessageSending(message, {
@@ -411,7 +411,7 @@ export class MessagesSendTextAndOtherMixin {
           promises.push(this.sendText(Object.assign(Object.assign({}, options), {peerId, text: splitted[i], entities: (originalEntities === null || originalEntities === void 0 ? void 0 : originalEntities.length) ? sliceMessageEntities(originalEntities, partOffset, splitted[i].length) : undefined})));
           partOffset += splitted[i].length;
       }
-      return Promise.all(promises).then(noop);
+      return Promise.all(promises).then((refusals) => refusals.find(Boolean));
   }
 
   sendLocation({peerId, latitude, longitude, accuracyRadius, ...options}) {
@@ -817,8 +817,7 @@ export class MessagesSendTextAndOtherMixin {
                   wereStarsReserved: (_a = options.confirmedPaymentResult) === null || _a === void 0 ? void 0 : _a.canUndo
               });
               toggleError(error, repayRequest);
-              promise.reject(error);
-              throw error;
+              promise.resolve(sendRefusal(error));
           });
       };
       this.beforeMessageSending(message, {

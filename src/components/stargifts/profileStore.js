@@ -1,3 +1,4 @@
+import requireDelivery from '@helpers/requireDelivery';
 import ListenerSetter from '@helpers/listenerSetter';
 import { getCanManagePeerGifts } from '@components/stargifts/canManageGifts';
 import backend, {BACKEND_EVENTS} from '@backend';
@@ -265,12 +266,12 @@ export function createProfileGiftsStore(props) {
             return username ? `https://t.me/${username}/c/${collectionId}` : undefined;
         },
         sendGiftLink: async(chosen, slug) => {
-            await backend.messages.sendText({
+            await requireDelivery(backend.messages.sendText({
                 peerId: chosen.peerId,
                 threadId: chosen.threadId,
                 replyToMonoforumPeerId: chosen.monoforumThreadId,
                 text: `https://t.me/nft/${slug}`
-            });
+            }));
         },
         togglePinnedGift: (input, peerId = props.peerId) => backend.payments.togglePinnedGift(input, peerId),
         updateGiftCollection: (options) => backend.payments.updateCollection(options),

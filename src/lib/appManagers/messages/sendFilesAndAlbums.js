@@ -14,7 +14,8 @@ import {
   DO_NOT_SEND_MESSAGES,
   attachUploadedMediaThumb,
   buildUploadedInputMedia,
-  resolveSendEphemeralContext
+  resolveSendEphemeralContext,
+  sendRefusal
 } from '@appManagers/messages/shared';
 import makeError from '@helpers/makeError';
 import {sanitizeOutboxValue} from '@/ugram/storage/offlineOutbox';
@@ -314,7 +315,9 @@ export class MessagesSendFilesAndAlbumsMixin {
               });
           };
           const send = () => {
+              const messagePromise = message.promise;
               sentDeferred.then((inputMedia) => {
+                  messagePromise.resolve();
                   this.setTyping(peerId, {_: 'sendMessageCancelAction'}, undefined, options.threadId);
                   const executeSend = () => {
                       if(inputMedia._ === 'inputMediaDocument') {
@@ -337,7 +340,7 @@ export class MessagesSendFilesAndAlbumsMixin {
                       var _a;
                       if(activeEphemeralContext) {
                           toggleError(error);
-                          throw error;
+                          return;
                       }
                       if(attachType === 'photo' &&
                           (error.type === 'PHOTO_INVALID_DIMENSIONS' ||
@@ -349,7 +352,7 @@ export class MessagesSendFilesAndAlbumsMixin {
                           // with no error. Surface the error on the bubble instead.
                           error.handled = true;
                           toggleError(error);
-                          throw error;
+                          return;
                       }
                       const repayRequest = this.repayRequestHandler.tryRegisterRequest({
                           error,
@@ -364,11 +367,8 @@ export class MessagesSendFilesAndAlbumsMixin {
                           wereStarsReserved: (_a = options.confirmedPaymentResult) === null || _a === void 0 ? void 0 : _a.canUndo
                       });
                       toggleError(error, repayRequest);
-                      throw error;
                   });
-              });
-              const messagePromise = message.promise;
-              sentDeferred.then(() => messagePromise.resolve(), (err) => messagePromise.reject(err));
+              }, (error) => messagePromise.resolve(sendRefusal(error)));
           };
           if((_c = options.confirmedPaymentResult) === null || _c === void 0 ? void 0 : _c.canUndo) {
               upload();
@@ -377,7 +377,7 @@ export class MessagesSendFilesAndAlbumsMixin {
                   cancel: () => {
                       var _a;
                       this.cancelPendingMessage(message.random_id);
-                      (_a = message.promise) === null || _a === void 0 ? void 0 : _a.reject();
+                      (_a = message.promise) === null || _a === void 0 ? void 0 : _a.resolve();
                   }
               });
           }
@@ -728,7 +728,7 @@ export class MessagesSendFilesAndAlbumsMixin {
                           deferred.resolve();
                       }, (error) => {
                           results.forEach(({message}) => toggleError(message, error));
-                          deferred.reject(error);
+                          deferred.resolve(sendRefusal(error));
                       });
                   }
                   return this.enqueueSlowModeSend({
@@ -770,7 +770,7 @@ export class MessagesSendFilesAndAlbumsMixin {
                           wereStarsReserved: (_a = options.confirmedPaymentResult) === null || _a === void 0 ? void 0 : _a.canUndo
                       });
                       results.forEach(({message}) => toggleError(message, error, repayRequest));
-                      deferred.reject(error);
+                      deferred.resolve(sendRefusal(error));
                   });
               }
           });
@@ -859,7 +859,7 @@ export class MessagesSendFilesAndAlbumsMixin {
               return;
           }
           return invoke(inputs);
-      });
+      }, sendRefusal);
   }
 
   buildSendMediaParams({peerId, inputMedia, caption, randomId, sendEntities, paidStars, suggestedPost, options}) {

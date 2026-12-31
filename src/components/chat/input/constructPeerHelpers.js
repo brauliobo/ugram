@@ -1,3 +1,4 @@
+import requireDelivery from '@helpers/requireDelivery';
 import emoticonsDropdown from '@components/emoticonsDropdown';
 import PopupNewMedia, {getCurrentNewMediaPopup} from '@components/popups/newMedia';
 import {toastNew} from '@components/toast';
@@ -340,9 +341,9 @@ export function initPeerHelpersPostControls(input) {
     };
     try {
       if(live) {
-        await backend.messages.sendLiveLocation(locationOptions);
+        await requireDelivery(backend.messages.sendLiveLocation(locationOptions));
       } else {
-        await backend.messages.sendLocation(locationOptions);
+        await requireDelivery(backend.messages.sendLocation(locationOptions));
       }
     } catch(err) {
       void err;

@@ -572,9 +572,8 @@ export class ApiManager extends ApiManagerMethods {
         }
         let { afterMessageId, prepareTempMessageId } = options;
         if (prepareTempMessageId) {
-            deferred.then(() => {
-                delete this.afterMessageTempIds[prepareTempMessageId];
-            });
+            const forget = () => delete this.afterMessageTempIds[prepareTempMessageId];
+            deferred.then(forget, forget);
         }
         if (MOUNT_CLASS_TO) {
             const startTime = Date.now();
