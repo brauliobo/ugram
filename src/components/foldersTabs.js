@@ -3,10 +3,10 @@ import Tabs from '@components/tabs';
 import wrapFolderTitle from '@components/wrappers/folderTitle';
 import documentFragmentToNodes from '@helpers/dom/documentFragmentToNodes';
 import {getMiddleware} from '@helpers/middleware';
-import {FOLDER_ID_ALL} from '@lib/appManagers/constants';
 import {i18n} from '@lib/langPack';
 import {foldersSource} from '@stores/folders';
 import {getFolderTitle} from '@components/sidebarLeft/foldersSidebarContent/utils';
+import {FOLDER_ID_ALL} from '@backend/constants';
 
 function renderTab(item, middleware) {
   const title = item.id === FOLDER_ID_ALL ?

@@ -2,7 +2,6 @@ import anchorCallback from '@helpers/dom/anchorCallback';
 import createContextMenu from '@helpers/dom/createContextMenu';
 import findUpTag from '@helpers/dom/findUpTag';
 import noop from '@helpers/noop';
-import { FOLDER_ID_ARCHIVE } from '@lib/appManagers/constants';
 import { i18n } from '@lib/langPack';
 import rootScope from '@lib/rootScope';
 import {useAppSettings} from '@stores/appSettings';
@@ -13,6 +12,7 @@ import showFeatureDetailsPopup from './popups/featureDetails';
 import appSidebarLeft from './sidebarLeft';
 import { AppArchiveSettingsTab } from './solidJsTabs/tabs';
 import backend from '@backend';
+import {FOLDER_ID_ARCHIVE} from '@backend/constants';
 const showConfirmationWhenAbove = 1000;
 export const createArchiveDialogContextMenu = ({ element }) => {
     let dialogElement;

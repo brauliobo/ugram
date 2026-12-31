@@ -1,11 +1,9 @@
 import appDialogsManager, { findDialogListElement } from '@lib/appDialogsManager';
-import rootScope from '@lib/rootScope';
 import {useAppSettings} from '@stores/appSettings';
 import PopupDeleteDialog from '@components/popups/deleteDialog';
 import { i18n } from '@lib/langPack';
 import { toastNew } from '@components/toast';
 import PopupMute from '@components/popups/mute';
-import { CAN_HIDE_TOPIC, FOLDER_ID_ARCHIVE, GENERAL_TOPIC_ID, REAL_FOLDERS } from '@appManagers/constants';
 import showLimitPopup from '@components/popups/limit';
 import createContextMenu from '@helpers/dom/createContextMenu';
 import PopupElement from '@components/popups';
@@ -17,7 +15,6 @@ import appImManager from '@lib/appImManager';
 import createSubmenuTrigger from '@components/createSubmenuTrigger';
 import memoizeAsyncWithTTL from '@helpers/memoizeAsyncWithTTL';
 import { openRemoveFeePopup } from '@components/chat/removeFee';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import canRemoveCommunityPeer from '@appManagers/utils/communities/canRemovePeer';
 import leaveCommunityWithConfirmation, { canLeaveCommunity } from '@components/communities/leaveCommunity';
 import clearHistoryWithConfirmation from '@components/clearHistory';
@@ -25,6 +22,7 @@ import removeChatFromCommunityWithConfirmation from '@components/communities/rem
 import { showCommunityMutePopup, unmuteCommunity } from '@components/communities/communityMute';
 import {canOpenPopout, openChatInNewWindow} from '@lib/popoutBridge';
 import backend from '@backend';
+import {CAN_HIDE_TOPIC, FOLDER_ID_ARCHIVE, GENERAL_TOPIC_ID, REAL_FOLDERS} from '@backend/constants';
 
 function isCollapsedCommunityPeer(peer) {
     return !backend.model.peer.isForbidden(peer) &&
@@ -229,7 +227,7 @@ export default class DialogsContextMenu {
             const peerId = this.peerId;
             const threadId = this.threadId;
             const titleFromDom = this.li?.querySelector?.('.peer-title')?.textContent?.trim();
-            const peer = apiManagerProxy.getPeer?.(peerId);
+            const peer = backend.peers.peekPeer(peerId);
             const titleFromPeer = getPeerDisplayName(peer) || undefined;
             const title = titleFromDom || titleFromPeer;
             void openChatInNewWindow({peerId, threadId, title});
@@ -255,10 +253,10 @@ export default class DialogsContextMenu {
                     !this.communityChatKind &&
                     this.peerId.toChatId() === this.communityId;
                 this.communityDialog = this.isCommunityDialog ?
-                    apiManagerProxy.getCommunityDialog(this.communityId) :
+                    backend.communities.peekCommunityDialog(this.communityId) :
                     undefined;
                 this.isCommunityCollapsed = !!this.communityChatKind &&
-                    isCollapsedCommunityPeer(apiManagerProxy.getChat(this.communityId));
+                    isCollapsedCommunityPeer(backend.chats.peekChat(this.communityId));
                 this.threadId = +li.dataset.threadId || undefined;
                 this.monoforumParentPeerId = +li.dataset.monoforumParentPeerId || undefined;
                 if (li.dataset.isAllChats) {
@@ -273,7 +271,7 @@ export default class DialogsContextMenu {
                 this.canManageTopics = backend.model.dialog.isForumTopic(this.dialog) ? await backend.dialogs.canManageTopic(this.dialog) : undefined;
                 this.canDelete = await this.checkIfCanDelete();
                 this.canRemoveFromCommunity = !!this.communityId &&
-                    canRemoveCommunityPeer(apiManagerProxy.getChat(this.communityId), apiManagerProxy.getPeer(this.peerId));
+                    canRemoveCommunityPeer(backend.chats.peekChat(this.communityId), backend.peers.peekPeer(this.peerId));
             })(),
             onOpenBefore: () => (async() => {
                 var _a;
@@ -352,7 +350,7 @@ export default class DialogsContextMenu {
                     appImManager.toggleViewAsMessages(this.peerId, false);
                 },
                 // the flag outlives the forum it was set for, so ask the peer too
-                verify: () => apiManagerProxy.isForum(this.peerId) &&
+                verify: () => backend.peers.peekIsForum(this.peerId) &&
                     backend.model.dialog.isViewForumAsMessages(this.dialog)
             }, {
                 icon: 'topics',
@@ -360,14 +358,14 @@ export default class DialogsContextMenu {
                 onClick: () => {
                     appImManager.toggleViewAsMessages(this.peerId, false);
                 },
-                verify: () => this.peerId === rootScope.myId && !appSettings.savedAsForum && !this.threadId
+                verify: () => this.peerId === backend.session.peekMyId() && !appSettings.savedAsForum && !this.threadId
             }, {
                 icon: 'message',
                 text: 'SavedViewAsMessages',
                 onClick: () => {
                     appImManager.toggleViewAsMessages(this.peerId, true);
                 },
-                verify: () => this.peerId === rootScope.myId && appSettings.savedAsForum && !this.threadId
+                verify: () => this.peerId === backend.session.peekMyId() && appSettings.savedAsForum && !this.threadId
             }, {
                 icon: 'unread',
                 text: 'MarkAsUnread',
@@ -463,7 +461,7 @@ export default class DialogsContextMenu {
                     }
                     return !!this.dialog &&
                         !this.monoforumParentPeerId &&
-                        this.peerId !== rootScope.myId &&
+                        this.peerId !== backend.session.peekMyId() &&
                         !(await backend.account.isPeerLocalMuted({
                             peerId: this.peerId,
                             threadId: this.threadId
@@ -479,7 +477,7 @@ export default class DialogsContextMenu {
                     }
                     return !!this.dialog &&
                         !this.monoforumParentPeerId &&
-                        this.peerId !== rootScope.myId &&
+                        this.peerId !== backend.session.peekMyId() &&
                         backend.account.isPeerLocalMuted({
                             peerId: this.peerId,
                             threadId: this.threadId
@@ -494,7 +492,7 @@ export default class DialogsContextMenu {
                     !this.threadId &&
                     !this.monoforumParentPeerId &&
                     this.dialog.folder_id !== FOLDER_ID_ARCHIVE &&
-                    this.peerId !== rootScope.myId
+                    this.peerId !== backend.session.peekMyId()
             }, {
                 icon: 'unarchive',
                 text: 'Unarchive',
@@ -504,7 +502,7 @@ export default class DialogsContextMenu {
                     !this.threadId &&
                     !this.monoforumParentPeerId &&
                     this.dialog.folder_id === FOLDER_ID_ARCHIVE &&
-                    this.peerId !== rootScope.myId
+                    this.peerId !== backend.session.peekMyId()
             }, {
                 icon: 'group',
                 text: 'Community.ShowSeparately',
@@ -520,7 +518,7 @@ export default class DialogsContextMenu {
                 className: 'danger',
                 text: 'Community.Leave',
                 onClick: this.onLeaveCommunityClick,
-                verify: () => this.isCommunityDialog && canLeaveCommunity(apiManagerProxy.getChat(this.communityId))
+                verify: () => this.isCommunityDialog && canLeaveCommunity(backend.chats.peekChat(this.communityId))
             }, CAN_HIDE_TOPIC ? {
                 icon: 'hide',
                 text: 'Hide',
@@ -533,7 +531,7 @@ export default class DialogsContextMenu {
                 text: 'CloseTopic',
                 onClick: this.onToggleTopicClick,
                 verify: () => {
-                    return !apiManagerProxy.isBotforum(this.peerId) && this.canManageTopics && !backend.model.dialog.isClosed(this.dialog);
+                    return !backend.peers.peekIsBotforum(this.peerId) && this.canManageTopics && !backend.model.dialog.isClosed(this.dialog);
                 }
             }, {
                 icon: 'lockoff',
@@ -579,7 +577,7 @@ export default class DialogsContextMenu {
                 verify: () => !!this.dialog &&
                     !this.threadId &&
                     !this.monoforumParentPeerId &&
-                    backend.model.peer.canClearHistory(apiManagerProxy.getPeer(this.peerId))
+                    backend.model.peer.canClearHistory(backend.peers.peekPeer(this.peerId))
             }, {
                 icon: 'delete',
                 className: 'danger',

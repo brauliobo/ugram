@@ -1,9 +1,8 @@
-import apiManagerProxy from '@lib/apiManagerProxy';
 import backend from '@backend';
 
 export function isCommunityRequestPrivate(request) {
   const peerId = backend.model.peer.peerId(request.peer);
-  const peer = apiManagerProxy.getPeer(peerId);
+  const peer = backend.peers.peekPeer(peerId);
   const isChannel = backend.model.peer.isChannel(peer);
   const isForbidden = backend.model.peer.isForbidden(peer);
   const isActiveChannel = isChannel && !isForbidden;
@@ -19,7 +18,7 @@ export function isCommunityRequestPrivate(request) {
 export function getCommunityRequestOpenPeerId(request) {
   const peerId = backend.model.peer.peerId(request.peer);
   const requestedBy = request.requested_by.toPeerId(false);
-  const requester = apiManagerProxy.getPeer(requestedBy);
+  const requester = backend.peers.peekPeer(requestedBy);
   return isCommunityRequestPrivate(request) && requester ?
     requestedBy :
     peerId;

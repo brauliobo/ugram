@@ -1,6 +1,5 @@
 import appDialogsManager from '@lib/appDialogsManager';
 import appImManager from '@lib/appImManager';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import {i18n} from '@lib/langPack';
 import rootScope from '@lib/rootScope';
 import { AutonomousForumTopicList } from '@components/autonomousDialogList/forumTopics';
@@ -18,7 +17,7 @@ import {getForumTopicOrderFromRows, mergeForumTopicOrder, moveForumTopicByOffset
 import InputSearch from '@components/inputSearch';
 import Sortable from '@helpers/dom/sortable';
 import {toastNew} from '@components/toast';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 export class GroupForumTab extends ForumTab {
     constructor() {
         super(...arguments);
@@ -173,29 +172,29 @@ export class GroupForumTab extends ForumTab {
                     verify: async() => { return !!(await backend.messages.getDialogOnly(this.peerId)); }
                 }]
         });
-        this.listenerSetter.add(rootScope)('history_reload', (peerId) => {
+        this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.HISTORY_RELOAD, (peerId) => {
             if (this.peerId !== peerId) {
                 return;
             }
             this.xd.fullReset();
             this.queueTopicRowSync();
             void this.refreshTopicOrder();
-        });
-        this.listenerSetter.add(rootScope)('dialogs_multiupdate', (dialogs) => {
+        }));
+        this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.DIALOGS_MULTIUPDATE, (dialogs) => {
             const update = dialogs === null || dialogs === void 0 ? void 0 : dialogs.get(this.peerId);
             if(!(update === null || update === void 0 ? void 0 : update.topics))
                 return;
             this.queueTopicRowSync();
             void this.refreshTopicOrder();
-        });
+        }));
         this.listenerSetter.add(rootScope)('language_change', () => {
             this.queueTopicRowSync();
         });
-        this.listenerSetter.add(rootScope)('chat_update', (chatId) => {
+        this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.CHAT_UPDATE, (chatId) => {
             if (this.peerId !== chatId.toPeerId(true)) {
                 return;
             }
-            const chat = apiManagerProxy.getChat(chatId);
+            const chat = backend.chats.peekChat(chatId);
             if(!backend.model.peer.isForum(chat)) {
                 appDialogsManager.toggleForumTab(undefined, this);
             }
@@ -203,7 +202,7 @@ export class GroupForumTab extends ForumTab {
                 this.queueTopicRowSync();
                 void this.refreshTopicOrder();
             }
-        });
+        }));
         this.header.append(btnMenu);
     }
     getTopicList() {

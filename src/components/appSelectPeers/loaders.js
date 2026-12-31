@@ -1,14 +1,13 @@
 import windowSize from '@helpers/windowSize';
 import filterUnique from '@helpers/array/filterUnique';
 import filterAsync from '@helpers/array/filterAsync';
-import apiManagerProxy from '@lib/apiManagerProxy';
-import {REAL_FOLDERS} from '@lib/appManagers/constants';
 import isBackendOffline from '@helpers/isBackendOffline';
 import backend from '@backend';
 import {ParticipantsFilterKind} from '@backend/model';
+import {REAL_FOLDERS} from '@backend/constants';
 
 export async function filterPeerByRights(selector, peerId) {
-  const peer = apiManagerProxy.getPeer(peerId);
+  const peer = backend.peers.peekPeer(peerId);
   if(peerId.isUser()) {
     return selector.chatRightsActions[0] !== 'send_plain' || backend.model.peer.canSend(peer);
   }

@@ -10,9 +10,8 @@ var __rest = (this && this.__rest) || function (s, e) {
     return t;
 };
 import { getForumTopics } from '@stores/dialogs';
-import rootScope from '@lib/rootScope';
 import { AutonomousDialogListBase } from '@components/autonomousDialogList/base';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 export class AutonomousBotforumTopicList extends AutonomousDialogListBase {
     constructor(_a) {
         var { peerId } = _a, args = __rest(_a, ["peerId"]);
@@ -23,7 +22,7 @@ export class AutonomousBotforumTopicList extends AutonomousDialogListBase {
             marginVertical: 5,
             totalHeight: 64
         };
-        this.listenerSetter.add(rootScope)('peer_typings', async({ peerId, threadId, typings }) => {
+        this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.PEER_TYPINGS, async({ peerId, threadId, typings }) => {
             if (!threadId || this.peerId !== peerId) {
                 return;
             }
@@ -36,8 +35,8 @@ export class AutonomousBotforumTopicList extends AutonomousDialogListBase {
             else {
                 this.unsetTyping(dialog);
             }
-        });
-        this.listenerSetter.add(rootScope)('dialogs_multiupdate', (dialogs) => {
+        }));
+        this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.DIALOGS_MULTIUPDATE, (dialogs) => {
             for (const [peerId, { topics }] of dialogs) {
                 if (peerId !== this.peerId || !(topics === null || topics === void 0 ? void 0 : topics.size)) {
                     continue;
@@ -46,20 +45,20 @@ export class AutonomousBotforumTopicList extends AutonomousDialogListBase {
                     this.updateDialog(forumTopic);
                 });
             }
-        });
-        this.listenerSetter.add(rootScope)('dialog_unread', ({ dialog }) => {
+        }));
+        this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.DIALOG_UNREAD, ({ dialog }) => {
             if (!backend.model.dialog.isForumTopic(dialog) || dialog.peerId !== this.peerId) {
                 return;
             }
             this.appDialogsManager.setUnreadMessagesN({ dialog, dialogElement: this.getDialogElement(this.getDialogKey(dialog)) });
-        });
-        this.listenerSetter.add(rootScope)('dialog_drop', (dialog) => {
+        }));
+        this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.DIALOG_DROP, (dialog) => {
             if (!backend.model.dialog.isForumTopic(dialog) || dialog.peerId !== this.peerId) {
                 return;
             }
             this.deleteDialogByKey(this.getDialogKey(dialog));
-        });
-        this.listenerSetter.add(rootScope)('dialog_draft', ({ dialog, drop }) => {
+        }));
+        this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.DIALOG_DRAFT, ({ dialog, drop }) => {
             if (!backend.model.dialog.isForumTopic(dialog) || dialog.peerId !== this.peerId) {
                 return;
             }
@@ -69,8 +68,8 @@ export class AutonomousBotforumTopicList extends AutonomousDialogListBase {
             else {
                 this.updateDialog(dialog);
             }
-        });
-        this.listenerSetter.add(rootScope)('dialog_notify_settings', async(dialog) => {
+        }));
+        this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.DIALOG_NOTIFY_SETTINGS, async(dialog) => {
             if (dialog.peerId !== this.peerId) {
                 return;
             }
@@ -85,7 +84,7 @@ export class AutonomousBotforumTopicList extends AutonomousDialogListBase {
                 return;
             }
             this.appDialogsManager.setUnreadMessagesN({ dialog, dialogElement: this.getDialogElement(this.getDialogKey(dialog)) }); // возможно это не нужно, но нужно менять is-muted
-        });
+        }));
     }
     getDialogKey(dialog) {
         return dialog.id;

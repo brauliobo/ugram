@@ -13,8 +13,7 @@ import { MAX_SIDEBAR_WIDTH } from '@helpers/updateColumnWidths';
 import SetTransition from '@components/singleTransition';
 import { SliderSuperTabEventable } from '@components/sliderTab';
 import { Register } from '@components/forumTab/register';
-import rootScope from '@lib/rootScope';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 export class ForumTab extends SliderSuperTabEventable {
     constructor() {
         super(...arguments);
@@ -62,11 +61,11 @@ export class ForumTab extends SliderSuperTabEventable {
         });
     }
     syncInit() {
-        this.listenerSetter.add(rootScope)('dialog_drop', (dialog) => {
+        this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.DIALOG_DROP, (dialog) => {
             if(backend.model.dialog.isDialog(dialog) && this.peerId === dialog.peerId) {
                 this._close();
             }
-        });
+        }));
     }
     async asyncInit() {
         var _a;

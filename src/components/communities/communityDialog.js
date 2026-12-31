@@ -1,7 +1,6 @@
 import {DIALOG_LIST_AVATAR_SIZE} from '@components/autonomousDialogList/constants';
 import createCommunityAvatarElement from '@components/communities/communityAvatarElement';
 import mountCommunityChildBadge from '@components/communities/communityChildBadge';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import {i18n} from '@lib/langPack';
 import formatNumber from '@helpers/number/formatNumber';
 import getDialogMentionBadgeState from '@helpers/dialogMentionBadgeState';
@@ -17,7 +16,7 @@ export function createCommunityDialogListElement(manager, communityId) {
     avatarElement: avatar.element,
     controlled: true,
     dontSetActive: true,
-    fromName: apiManagerProxy.getChat(communityId)?.title || '',
+    fromName: backend.chats.peekChat(communityId)?.title || '',
     isMainList: true,
     wrapOptions: {}
   });
@@ -35,7 +34,7 @@ export function createCommunityDialogListElement(manager, communityId) {
     const value = dialog();
     const latestDialog = value?.lastDialogs[0];
     const lastMessage = latestDialog?.top_message ?
-      apiManagerProxy.getMessageByPeer(latestDialog.peerId, latestDialog.top_message) :
+      backend.messages.peekMessageByPeer(latestDialog.peerId, latestDialog.top_message) :
       undefined;
     delete dom.listEl.dataset.mid;
     if(latestDialog) {

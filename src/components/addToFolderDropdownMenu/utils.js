@@ -1,9 +1,9 @@
 import {logger, LogTypes} from '@lib/logger';
-import {FOLDER_ID_ALL, FOLDER_ID_ARCHIVE} from '@appManagers/constants';
 import rootScope from '@lib/rootScope';
 import wrapFolderTitle from '@components/wrappers/folderTitle';
 import backend from '@backend';
 import {FolderKind} from '@backend/model';
+import {FOLDER_ID_ALL, FOLDER_ID_ARCHIVE} from '@backend/constants';
 
 export const log = logger('AddToFolderDropdownMenu', LogTypes.Debug);
 

@@ -1,5 +1,4 @@
 import appDialogsManager from '@lib/appDialogsManager';
-import rootScope from '@lib/rootScope';
 import Scrollable from '@components/scrollable';
 import {FocusDirection} from '@helpers/fastSmoothScroll';
 import CheckboxField from '@components/checkboxField';
@@ -11,14 +10,12 @@ import filterAsync from '@helpers/array/filterAsync';
 import SettingSection from '@components/settingSection';
 import DialogsPlaceholder from '@helpers/dialogsPlaceholder';
 import ListenerSetter from '@helpers/listenerSetter';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import {hideToast, toastNew} from '@components/toast';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import anchorCallback from '@helpers/dom/anchorCallback';
 import SelectorSearch from '@components/selectorSearch';
 import PopupPremium from '@components/popups/premium';
 import createContextMenu from '@helpers/dom/createContextMenu';
-import {FOLDER_ID_ALL} from '@lib/appManagers/constants';
 import {
   canLoadContacts,
   filterPeerByRights,
@@ -34,7 +31,8 @@ import {
   renderSelectPeersResults,
   wrapSelectPeerSubtitle
 } from '@components/appSelectPeers/renderers';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
+import {FOLDER_ID_ALL} from '@backend/constants';
 
 const PEER_TYPE_MATCHERS = Object.freeze({
   isAnyGroup: (peerId) => backend.peers.isAnyGroup(peerId),
@@ -142,7 +140,7 @@ class AppSelectPeers {
     this.excludePeerIds ??= new Set();
     this.showSelectedChips ??= true;
     if(this.exceptSelf) {
-      this.excludePeerIds.add(rootScope.myId);
+      this.excludePeerIds.add(backend.session.peekMyId());
     }
     this.children = [];
     this.middlewareHelper = options.middleware.create();
@@ -174,12 +172,12 @@ class AppSelectPeers {
           return false;
         }
         if(options.excludeMonoforums) {
-          const chat = apiManagerProxy.getChat(peerId.toChatId());
+          const chat = backend.chats.peekChat(peerId.toChatId());
           if(backend.model.peer.isMonoforum(chat)) {
             return false;
           }
         }
-        if(options.excludeBotforums && apiManagerProxy.isBotforum(peerId)) {
+        if(options.excludeBotforums && backend.peers.peekIsBotforum(peerId)) {
           return false;
         }
         const notRendered = !this.renderedPeerIds.has(peerId);
@@ -363,16 +361,16 @@ class AppSelectPeers {
     };
 
     if(this.channelParticipantsUpdateFilter) {
-      this.listenerSetter.add(rootScope)('chat_participant', (update) => {
+      this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.CHAT_PARTICIPANT, (update) => {
         if(update.channel_id.toPeerId(true) !== (this.channelParticipantsUpdatePeerId ?? this.peerId)) {
           return;
         }
         onChatParticipant(update.new_participant, update.user_id.toPeerId(false));
-      });
+      }));
     }
 
-    if(this.channelParticipantsUpdateFilter && backend.model.peer.isChat(apiManagerProxy.getPeer(this.peerId))) {
-      this.listenerSetter.add(rootScope)('chat_full_update', async(chatId) => {
+    if(this.channelParticipantsUpdateFilter && backend.model.peer.isChat(backend.peers.peekPeer(this.peerId))) {
+      this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.CHAT_FULL_UPDATE, async(chatId) => {
         if(chatId.toPeerId(true) !== this.peerId) {
           return;
         }
@@ -393,7 +391,7 @@ class AppSelectPeers {
             onChatParticipant(participant, peerId, false);
           }
         });
-      });
+      }));
     }
 
     options.middleware.onDestroy(() => {
@@ -475,7 +473,7 @@ class AppSelectPeers {
       this.folderId === FOLDER_ID_ALL &&
       this.peerType.includes('dialogs') &&
       (!this.query || (await backend.users.testSelfSearch(this.query)))) {
-      await this.renderResultsFunc([rootScope.myId]);
+      await this.renderResultsFunc([backend.session.peekMyId()]);
     }
   }
 

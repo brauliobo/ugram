@@ -1,8 +1,7 @@
 import { getSavedDialogs } from '@stores/dialogs';
 import appDialogsManager from '@lib/appDialogsManager';
-import rootScope from '@lib/rootScope';
 import { AutonomousDialogListBase } from '@components/autonomousDialogList/base';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 export class AutonomousSavedDialogList extends AutonomousDialogListBase {
     constructor({ appDialogsManager }) {
         super({ appDialogsManager });
@@ -12,7 +11,7 @@ export class AutonomousSavedDialogList extends AutonomousDialogListBase {
         //   }
         //   this.updateDialog(dialog);
         // });
-        this.listenerSetter.add(rootScope)('dialogs_multiupdate', (dialogs) => {
+        this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.DIALOGS_MULTIUPDATE, (dialogs) => {
             var _a;
             let hasAnyUpdate = false;
             for (const [peerId, { saved }] of dialogs) {
@@ -24,21 +23,21 @@ export class AutonomousSavedDialogList extends AutonomousDialogListBase {
             if (hasAnyUpdate) {
                 (_a = this.onAnyUpdate) === null || _a === void 0 ? void 0 : _a.call(this);
             }
-        });
-        this.listenerSetter.add(rootScope)('dialog_drop', (dialog) => {
+        }));
+        this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.DIALOG_DROP, (dialog) => {
             var _a;
             if (!backend.model.dialog.isSavedDialog(dialog)) {
                 return;
             }
             this.deleteDialogByKey(this.getDialogKey(dialog));
             (_a = this.onAnyUpdate) === null || _a === void 0 ? void 0 : _a.call(this);
-        });
+        }));
     }
     getRectFromForPlaceholder() {
         return appDialogsManager.chatsContainer;
     }
     getFilterId() {
-        return rootScope.myId;
+        return backend.session.peekMyId();
     }
     getLocalDialogs() {
         return getSavedDialogs();

@@ -1,4 +1,3 @@
-import apiManagerProxy from '@lib/apiManagerProxy';
 import appImManager from '@lib/appImManager';
 import confirmationPopup from '@components/confirmationPopup';
 import { handleChannelsTooMuch } from '@components/popups/channelsTooMuch';
@@ -10,7 +9,7 @@ import handleCommunityChatJoinError from '@components/communities/handleCommunit
 import backend from '@backend';
 import {ChatInviteKind} from '@backend/model';
 export default async function openCommunityLinkedChat(options) {
-    const peer = apiManagerProxy.getPeer(options.peerId);
+    const peer = backend.peers.peekPeer(options.peerId);
     const kind = 'kind' in options ?
         options.kind :
         getCommunityLinkedChatKind(peer, options.linked, options.dialog);

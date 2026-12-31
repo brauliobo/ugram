@@ -1,5 +1,4 @@
 import appDialogsManager from '@lib/appDialogsManager';
-import rootScope from '@lib/rootScope';
 import {i18n} from '@lib/langPack';
 import cancelEvent from '@helpers/dom/cancelEvent';
 import {simulateClickEvent} from '@helpers/dom/clickEvent';
@@ -200,7 +199,7 @@ export async function wrapSelectPeerSubtitle(selector, peerId) {
   if(peerId.isAnyChat()) {
     return getChatMembersString(peerId.toChatId());
   }
-  if(peerId === rootScope.myId) {
+  if(peerId === backend.session.peekMyId()) {
     return i18n(selector.selfPresence);
   }
   return getUserStatusString(await backend.users.getUser(peerId.toUserId()));

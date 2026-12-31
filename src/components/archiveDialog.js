@@ -1,5 +1,4 @@
 import {mountVueRegion, VueRegionMode} from '@/vue';
-import {FOLDER_ID_ARCHIVE} from '@appManagers/constants';
 import rootScope from '@lib/rootScope';
 import {getFolderDialogs} from '@stores/dialogs';
 import {appSettingsSource} from '@stores/appSettings';
@@ -8,6 +7,7 @@ import {getPeers, peersSource} from '@stores/peers';
 import ArchiveDialogSurface from '@components/archiveDialog/ArchiveDialog.vue';
 import {openStoriesViewer} from '@components/stories/storyViewerMount';
 import backend from '@backend';
+import {FOLDER_ID_ARCHIVE} from '@backend/constants';
 
 const limit = 10;
 

@@ -3,13 +3,11 @@ import namedPromises from '@helpers/namedPromises';
 import asyncThrottle from '@helpers/schedulers/asyncThrottle';
 import appDialogsManager from '@lib/appDialogsManager';
 import { i18n } from '@lib/langPack';
-import apiManagerProxy from '@lib/apiManagerProxy';
-import rootScope from '@lib/rootScope';
 import { AutonomousBotforumTopicList } from '@components/autonomousDialogList/botforumTopics';
 import SortedDialogList from '@components/sortedDialogList';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import { ForumTab } from '@components/forumTab/forumTab';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 export class BotforumTab extends ForumTab {
     constructor() {
         super(...arguments);
@@ -44,22 +42,22 @@ export class BotforumTab extends ForumTab {
         this.xd = autonomousList;
         appDialogsManager.setListClickListener({ list, onFound: null, withContext: true });
         this.scrollable.append(list);
-        this.listenerSetter.add(rootScope)('history_reload', (peerId) => {
+        this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.HISTORY_RELOAD, (peerId) => {
             if (this.peerId !== peerId) {
                 return;
             }
             this.xd.fullReset();
-        });
-        this.listenerSetter.add(rootScope)('user_update', (userId) => {
+        }));
+        this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.USER_UPDATE, (userId) => {
           if(this.peerId !== userId.toPeerId()) {
             return;
           }
-          const user = apiManagerProxy.getUser(userId);
+          const user = backend.users.peekUser(userId);
           if(backend.model.peer.isUser(user) && !backend.model.peer.isBotForumView(user)) {
             appDialogsManager.toggleForumTab(undefined, this);
           }
-        });
-        this.listenerSetter.add(rootScope)('dialogs_multiupdate', (dialogs) => {
+        }));
+        this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.DIALOGS_MULTIUPDATE, (dialogs) => {
           for(const [peerId, {dialog, topics}] of dialogs) {
             if(backend.model.dialog.isDialog(dialog) && dialog.peerId === this.peerId) {
               this.updateAllChatsDialog(dialog);
@@ -68,15 +66,15 @@ export class BotforumTab extends ForumTab {
               this.updateDialogsCount();
             }
           }
-        });
-        this.listenerSetter.add(rootScope)('dialog_drop', (dialog) => {
+        }));
+        this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.DIALOG_DROP, (dialog) => {
           if(this.peerId !== dialog.peerId) return;
           this.updateDialogsCount();
-        });
-        this.listenerSetter.add(rootScope)('dialog_draft', ({dialog}) => {
+        }));
+        this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.DIALOG_DRAFT, ({dialog}) => {
           if(!backend.model.dialog.isDialog(dialog) || dialog.peerId !== this.peerId) return;
           this.updateAllChatsDialog(dialog);
-        });
+        }));
     }
     updateAllChatsDialog(dialog) {
         const dialogElement = this.xd.getDialogElement(this.peerId);

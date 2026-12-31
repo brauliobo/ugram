@@ -11,30 +11,29 @@ var __rest = (this && this.__rest) || function (s, e) {
 };
 import { readLocalDialogsPage } from '@components/autonomousDialogList/localDialogsPage';
 import { getMonoforumDialogs } from '@stores/dialogs';
-import rootScope from '@lib/rootScope';
 import { AutonomousDialogListBase } from '@components/autonomousDialogList/base';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 export class AutonomousMonoforumThreadList extends AutonomousDialogListBase {
     constructor(_a) {
         var { peerId } = _a, args = __rest(_a, ["peerId"]);
         super(args);
         this.peerId = peerId;
-        this.listenerSetter.add(rootScope)('monoforum_dialogs_update', ({ dialogs }) => {
+        this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.MONOFORUM_DIALOGS_UPDATE, ({ dialogs }) => {
             dialogs.filter(dialog => dialog.parentPeerId === this.peerId).forEach(dialog => this.updateDialog(dialog));
-        });
-        this.listenerSetter.add(rootScope)('monoforum_draft_update', ({ dialog }) => {
+        }));
+        this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.MONOFORUM_DRAFT_UPDATE, ({ dialog }) => {
             if (dialog.parentPeerId !== this.peerId)
                 return;
             this.updateDialog(dialog);
-        });
-        this.listenerSetter.add(rootScope)('monoforum_dialogs_drop', ({ parentPeerId, ids }) => {
+        }));
+        this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.MONOFORUM_DIALOGS_DROP, ({ parentPeerId, ids }) => {
             var _a;
             if (parentPeerId !== this.peerId)
                 return;
             ids.forEach(id => this.deleteDialogByKey(id));
             if (!this.sortedList.itemsLength())
                 (_a = this.onEmpty) === null || _a === void 0 ? void 0 : _a.call(this);
-        });
+        }));
     }
     getFilterId() {
         return this.peerId;

@@ -9,7 +9,6 @@ var __rest = (this && this.__rest) || function (s, e) {
         }
     return t;
 };
-import {FOLDER_ID_ALL, FOLDER_ID_ARCHIVE, REAL_FOLDERS} from '@appManagers/constants';
 import {getPinnedIndexByPosition} from '@appManagers/utils/dialogs/getDialogPinnedIndex';
 import ArchiveDialog, { createArchiveDialogState } from '@components/archiveDialog';
 import { AutonomousDialogListBase } from '@components/autonomousDialogList/base';
@@ -21,13 +20,12 @@ import SortedDialogList, { CustomPinnedDialog, CustomSortedDialog } from '@compo
 import { createCommunityDialogListElement } from '@components/communities/communityDialog';
 import IS_GROUP_CALL_SUPPORTED from '@environment/groupCallSupport';
 import noop from '@helpers/noop';
-import apiManagerProxy from '@lib/apiManagerProxy';
-import rootScope from '@lib/rootScope';
 import {communitiesStore} from '@stores/communities';
 import {getPeers, peersSource} from '@stores/peers';
 import {getChatListUnreadOnly} from '@stores/chatListUnreadOnly';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 import {PeerStatusKind} from '@backend/model';
+import {FOLDER_ID_ALL, FOLDER_ID_ARCHIVE, REAL_FOLDERS} from '@backend/constants';
 
 function isCollapsedCommunityPeer(peer) {
   return !backend.model.peer.isForbidden(peer) &&
@@ -93,7 +91,7 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
             });
         }
         this.needPlaceholderAtFirstTime = true;
-        this.listenerSetter.add(rootScope)('peer_typings', async({peerId, typings}) => {
+        this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.PEER_TYPINGS, async({peerId, typings}) => {
             if(!this.isActive || !this.sortedList.has(peerId)) {
                 return;
             }
@@ -109,8 +107,8 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
             else {
                 this.unsetTyping(dialog);
             }
-        });
-        this.listenerSetter.add(rootScope)('user_update', async(userId) => {
+        }));
+        this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.USER_UPDATE, async(userId) => {
             if(!this.isActive) {
                 return;
             }
@@ -122,7 +120,7 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
             // * the row offers its bot's main mini app only while the bot has one (setUnreadMessages)
             if(
                 dialogElement.hasBotMainApp !== undefined &&
-                dialogElement.hasBotMainApp !== backend.model.peer.isBotHasMainApp(apiManagerProxy.getUser(userId))
+                dialogElement.hasBotMainApp !== backend.model.peer.isBotHasMainApp(backend.users.peekUser(userId))
             ) {
                 backend.messages.getDialogOnly(peerId).then((dialog) => {
                     if(dialog) this.appDialogsManager.setUnreadMessagesN({dialog, dialogElement});
@@ -131,15 +129,15 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
             const status = await backend.users.getUserStatus(userId);
             const online = backend.model.peer.statusKind(status) === PeerStatusKind.ONLINE;
             this.setOnlineStatus(dialogElement.dom.avatarEl.node, online);
-        });
-        this.listenerSetter.add(rootScope)('chat_update', async(chatId) => {
+        }));
+        this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.CHAT_UPDATE, async(chatId) => {
             if(!this.isActive) {
                 return;
             }
             const peerId = chatId.toPeerId(true);
             this.processDialogForCallStatus(peerId);
-        });
-        this.listenerSetter.add(rootScope)('dialog_flush', ({ dialog }) => {
+        }));
+        this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.DIALOG_FLUSH, ({ dialog }) => {
             if (!dialog) {
                 return;
             }
@@ -148,8 +146,8 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
                 return;
             }
             this.updateDialog(dialog);
-        });
-        this.listenerSetter.add(rootScope)('dialogs_multiupdate', async(dialogs) => {
+        }));
+        this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.DIALOGS_MULTIUPDATE, async(dialogs) => {
             if(!this.isActive) {
                 if(dialogs?.size) {
                     this.needsRefreshOnActivate = true;
@@ -190,8 +188,8 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
                     processContact.call(this.appDialogsManager, contactPeerIds[i]);
                 }
             }
-        });
-        this.listenerSetter.add(rootScope)('dialog_drop', (dialog) => {
+        }));
+        this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.DIALOG_DROP, (dialog) => {
             var _a, _b;
             if (!backend.model.dialog.isDialog(dialog)) {
                 return;
@@ -210,8 +208,8 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
                 this.deleteDialogByKey(key);
             }
             (_b = (_a = this.appDialogsManager).processContact) === null || _b === void 0 ? void 0 : _b.call(_a, dialog.peerId);
-        });
-        this.listenerSetter.add(rootScope)('dialog_unread', ({ dialog }) => {
+        }));
+        this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.DIALOG_UNREAD, ({ dialog }) => {
             if (!backend.model.dialog.isDialog(dialog)) {
                 return;
             }
@@ -220,11 +218,11 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
                 return;
             }
             this.updateDialog(dialog);
-        });
+        }));
         // * a chat that turns unread joins a list of unread ones, and one that is read stays in it until
         // * the list is built again - the chat just opened does not slip away from under the pointer.
         // * The counter is updated after the dialog is, so the chat is added from here
-        this.listenerSetter.add(rootScope)('folder_unread', (folder) => {
+        this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.FOLDER_UNREAD, (folder) => {
             const kept = this.keptPeerIds;
             if(folder.id !== this.filterId || !kept) {
                 return;
@@ -244,14 +242,14 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
                     }
                 });
             }
-        });
-        this.listenerSetter.add(rootScope)('dialog_notify_settings', (dialog) => {
+        }));
+        this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.DIALOG_NOTIFY_SETTINGS, (dialog) => {
             if (!this.isActive || !backend.model.dialog.isDialog(dialog)) {
                 return;
             }
             this.updateDialog(dialog);
-        });
-        this.listenerSetter.add(rootScope)('dialog_draft', ({ dialog, drop, peerId }) => {
+        }));
+        this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.DIALOG_DRAFT, ({ dialog, drop, peerId }) => {
             var _a, _b;
             if (backend.model.dialog.isForumTopic(dialog)) {
                 return;
@@ -267,8 +265,8 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
                 this.updateDialog(dialog);
             }
             (_b = (_a = this.appDialogsManager).processContact) === null || _b === void 0 ? void 0 : _b.call(_a, peerId);
-        });
-        this.listenerSetter.add(rootScope)('filter_update', async(filter) => {
+        }));
+        this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.FILTER_UPDATE, async(filter) => {
             var _a, _b;
             if (filter.id === this.filterId && !REAL_FOLDERS.has(filter.id)) {
                 this.filterPinnedPeerIds = new Set(filter.pinnedPeerIds);
@@ -285,14 +283,14 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
                     (_b = (_a = this.appDialogsManager).fetchChatlistUpdates) === null || _b === void 0 ? void 0 : _b.call(_a);
                 }
             }
-        });
-        this.listenerSetter.add(rootScope)('auto_delete_period_update', ({ peerId, period }) => {
+        }));
+        this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.AUTO_DELETE_PERIOD_UPDATE, ({ peerId, period }) => {
             var _a, _b, _c;
             if(!this.isActive) {
                 return;
             }
             (_c = (_b = (_a = this.getDialogElement(peerId)) === null || _a === void 0 ? void 0 : _a.dom) === null || _b === void 0 ? void 0 : _b.avatarEl) === null || _c === void 0 ? void 0 : _c.setAutoDeletePeriod(period);
-        });
+        }));
     }
     get isActive() {
         return this.appDialogsManager.xd === this;
@@ -548,13 +546,13 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
         };
     }
     getCollapsedCommunityId(peerId) {
-        const communityId = backend.model.peer.linkedCommunityId(apiManagerProxy.getPeer(peerId));
+        const communityId = backend.model.peer.linkedCommunityId(backend.peers.peekPeer(peerId));
         if (!communityId) {
             return;
         }
-        const communityDialog = apiManagerProxy.getCommunityDialog(communityId);
+        const communityDialog = backend.communities.peekCommunityDialog(communityId);
         return communityDialog &&
-            isCollapsedCommunityPeer(apiManagerProxy.getChat(communityId)) ?
+            isCollapsedCommunityPeer(backend.chats.peekChat(communityId)) ?
             communityId :
             undefined;
     }
@@ -696,7 +694,7 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
             },
             destroy: () => dialogElement === null || dialogElement === void 0 ? void 0 : dialogElement.destroy(),
             getIndex: () => {
-                const dialog = apiManagerProxy.getCommunityDialog(communityId);
+                const dialog = backend.communities.peekCommunityDialog(communityId);
                 if (!dialog) {
                     return 0;
                 }
@@ -845,7 +843,7 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
             dom = this.getDialogDom(peerId);
         if (!dom)
             return;
-        const chat = apiManagerProxy.getChat(peerId.toChatId());
+        const chat = backend.chats.peekChat(peerId.toChatId());
         this.setCallStatus(dom, backend.model.peer.hasCallActive(chat) && backend.model.peer.hasCallNotEmpty(chat));
     }
     onScrolledBottom() {

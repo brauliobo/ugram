@@ -2,13 +2,12 @@ import middlewarePromise from '@helpers/middlewarePromise';
 import namedPromises from '@helpers/namedPromises';
 import appDialogsManager from '@lib/appDialogsManager';
 import { i18n } from '@lib/langPack';
-import rootScope from '@lib/rootScope';
 import {DIALOG_LIST_ROW_HEIGHT} from '@components/autonomousDialogList/constants';
 import { AutonomousMonoforumThreadList } from '@components/autonomousDialogList/monoforumThreads';
 import SortedDialogList from '@components/sortedDialogList';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import { ForumTab } from '@components/forumTab/forumTab';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 export class MonoforumTab extends ForumTab {
     syncInit() {
         super.syncInit();
@@ -29,21 +28,21 @@ export class MonoforumTab extends ForumTab {
         appDialogsManager.setListClickListener({ list, onFound: null, withContext: true });
         this.scrollable.append(list);
         autonomousList.bindScrollable();
-        this.listenerSetter.add(rootScope)('monoforum_dialogs_update', ({ dialogs }) => {
+        this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.MONOFORUM_DIALOGS_UPDATE, ({ dialogs }) => {
             if (!dialogs.find(dialog => dialog.parentPeerId === this.peerId))
                 return;
             this.updateDialogsCount();
-        });
-        this.listenerSetter.add(rootScope)('monoforum_dialogs_drop', () => {
+        }));
+        this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.MONOFORUM_DIALOGS_DROP, () => {
             this.updateDialogsCount();
-        });
-        this.listenerSetter.add(rootScope)('dialogs_multiupdate', (dialogs) => {
+        }));
+        this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.DIALOGS_MULTIUPDATE, (dialogs) => {
             for (const [, { dialog }] of dialogs) {
                 if(backend.model.dialog.isDialog(dialog) && dialog.peerId === this.peerId) {
                     this.updateAllChatsDialog(dialog);
                 }
             }
-        });
+        }));
     }
     updateAllChatsDialog(dialog) {
         const dialogElement = this.xd.getDialogElement(this.peerId);
