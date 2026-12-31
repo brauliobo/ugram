@@ -133,7 +133,8 @@ export function createChatPreviewSession({backgroundHost, chatHost, controller, 
         if(!dialog) return;
         const isUnread = await backend.messages.isDialogUnread(dialog);
         const action = getChatPreviewUnreadAction({...options, dialog, isUnread});
-        if(action) await backend.messages[action.method](action.params);
+        if(action?.method === 'markDialogUnread') await backend.messages.markDialogUnread(action.params);
+        else if(action?.method === 'readHistory') await backend.messages.readHistory(action.params);
       } catch{
         // Ignore unread toggle failure on unavailable dialogs.
       }

@@ -6,7 +6,7 @@ import {createAdapterLifecycle} from '@/vue/adapters/lifecycle';
 import {createAppSettingsContract} from '@lib/appSettingsContract';
 import rootScope from '@lib/rootScope';
 import backend from '@backend';
-import {PrivacyRuleKind} from '@backend/model';
+import {BaseThemeKind, PrivacyRuleKind} from '@backend/model';
 
 export const QR_SIZE = 220;
 export const AVATAR_SIZE = 100;
@@ -57,10 +57,19 @@ export const EXPORT_LAYOUT = Object.freeze({
   usernameY: EXPORT_CARD_Y + 50 + QR_SIZE + 20
 });
 
+const BASE_THEME_TO_KIND = {
+  baseThemeClassic: BaseThemeKind.CLASSIC,
+  baseThemeDay: BaseThemeKind.DAY,
+  baseThemeNight: BaseThemeKind.NIGHT,
+  baseThemeTinted: BaseThemeKind.TINTED,
+  baseThemeArctic: BaseThemeKind.ARCTIC
+};
+
 export function pickThemeSettingsForBase(theme, baseTheme) {
   if(!theme?.settings?.length)
     return undefined;
-  return theme.settings.find((settings) => settings.base_theme?._ === baseTheme) || theme.settings[0];
+  const targetKind = BASE_THEME_TO_KIND[baseTheme] || baseTheme;
+  return theme.settings.find((settings) => backend.model.wallpaper.baseThemeKind(settings.base_theme) === targetKind) || theme.settings[0];
 }
 
 export function darkenQrInkStops(stops) {
