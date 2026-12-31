@@ -125,9 +125,7 @@ function createFakeModel() {
 
 function createFakeEvents() {
   return {
-    addEventListener: () => {},
-    on: () => () => {},
-    removeEventListener: () => {}
+    on: () => () => {}
   };
 }
 
@@ -394,6 +392,9 @@ describe('backend contract & Telegram provider', () => {
     order.length = 0;
     rootScope.dispatchEventSingle('peer_full_update', 77);
     expect(order).toEqual(['on2:77']);
+    expect(backend.events.emit).toBeUndefined();
+    expect(backend.events.emitLocal).toBeUndefined();
+    expect(backend.events.once).toBeUndefined();
     unsub2();
   });
 

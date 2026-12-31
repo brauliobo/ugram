@@ -60,13 +60,8 @@ export function validateProvider(provider) {
   }
   validateModel(provider.model);
 
-  if(!provider.events || typeof provider.events !== 'object') {
-    throw new Error(`Backend provider "${provider.id}" must declare an events bus`);
-  }
-  for(const fnName of ['on', 'addEventListener', 'removeEventListener']) {
-    if(typeof provider.events[fnName] !== 'function') {
-      throw new Error(`Backend provider "${provider.id}" events bus is missing required method "${fnName}"`);
-    }
+  if(!provider.events || typeof provider.events !== 'object' || typeof provider.events.on !== 'function') {
+    throw new Error(`Backend provider "${provider.id}" must declare an events bus with on(name, listener)`);
   }
 
   if(!provider.constants || typeof provider.constants !== 'object') {

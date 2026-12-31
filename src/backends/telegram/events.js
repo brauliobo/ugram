@@ -1,7 +1,6 @@
 import {BACKEND_EVENTS} from '../../backend/contract/events';
 import {
   addTelegramRootScopeListener,
-  getTelegramRootScope,
   removeTelegramRootScopeListener
 } from './transport';
 
@@ -171,6 +170,7 @@ export function createTelegramEvents() {
   };
 
   return {
+    // Transitional ListenerSetter compatibility; removed once the codemod converts call sites to `on()`.
     addEventListener,
     removeEventListener,
     on(name, listener, options) {
@@ -183,25 +183,6 @@ export function createTelegramEvents() {
         active = false;
         removeEventListener(name, listener, options);
       };
-    },
-    once(name, listener) {
-      return this.on(name, listener, {once: true});
-    },
-    emit(name, ...args) {
-      const rawName = resolveTelegramEventName(name);
-      const scope = getTelegramRootScope();
-      if(!scope) {
-        throw new Error(`Telegram rootScope is not registered (emitted ${name})`);
-      }
-      scope.dispatchEvent(rawName, ...args);
-    },
-    emitLocal(name, ...args) {
-      const rawName = resolveTelegramEventName(name);
-      const scope = getTelegramRootScope();
-      if(!scope) {
-        throw new Error(`Telegram rootScope is not registered (emitted ${name})`);
-      }
-      scope.dispatchEventSingle(rawName, ...args);
     }
   };
 }
