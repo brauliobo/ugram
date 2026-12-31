@@ -18,6 +18,16 @@ function bindPositions() {
   });
 }
 
+function toPeerView(peer, prevIndex) {
+  const stories = Array.isArray(peer?.stories) ? peer.stories.slice() : [];
+  const view = {
+    ...peer,
+    stories
+  };
+  view.index = prevIndex !== undefined ? prevIndex : (peer.index ?? getInitialIndex(view));
+  return view;
+}
+
 function createState(props) {
   const state = {
     index: props.index || 0,
@@ -38,7 +48,7 @@ function createState(props) {
     pinned: props.pinned,
     archive: props.archive,
     stealthMode: {},
-    peers: props.peers ? props.peers.slice() : [],
+    peers: props.peers ? props.peers.map((peer) => toPeerView(peer)) : [],
     albumId: props.initialAlbumId,
     loaded: false,
     canEdit: false,
@@ -87,13 +97,12 @@ export function createStoriesStore(props = {}) {
   };
   const addPeers = peers => {
     for(const peer of peers) {
-      const existing = state.peers.find(item => item.peerId === peer.peerId);
-      if(existing) {
-        Object.assign(existing, peer);
+      const existingIdx = state.peers.findIndex(item => item.peerId === peer.peerId);
+      if(existingIdx !== -1) {
+        state.peers[existingIdx] = toPeerView(peer, state.peers[existingIdx].index);
         continue;
       }
-      peer.index ??= getInitialIndex(peer);
-      state.peers.push(peer);
+      state.peers.push(toPeerView(peer));
     }
     state.peers.sort((left, right) => (left.peerId > right.peerId ? 1 : -1));
   };
