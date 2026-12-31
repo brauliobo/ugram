@@ -19,9 +19,9 @@ const email = ref('');
 const error = ref();
 const loading = ref(false);
 const input = ref();
-const controller = createEmailSetupController({
-  _: 'emailVerifyPurposeLoginChange'
-});
+const controller = createEmailSetupController(
+  backend.model.input.emailVerifyPurpose('login_change')
+);
 
 function t(key) {
   languageVersion.value;

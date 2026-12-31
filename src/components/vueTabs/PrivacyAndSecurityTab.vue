@@ -44,7 +44,6 @@ const passkeysController = createPasskeysController({
 const {snapshot: passkeysSnapshot} = usePasskeys(passkeysController, {dispose: true});
 const navigationController = createPrivacyAndSecurityNavigationController({
     navigation: props.navigation,
-    passwordManager: backend.privacy,
     formatEmailPattern: wrapEmailPattern
 });
 const snapshot = shallowRef(controller.getSnapshot());
@@ -415,7 +414,7 @@ div.privacy-and-security-settings(data-testid="privacy-and-security-settings" :a
             Icon.row-icon.tgico-lock(name="lock")
             .row-title-row.row-row
               .row-title {{ t('TwoStepVerification') }}
-              .row-title.row-title-right.row-title-right-secondary {{ snapshot.passwordState ? t(snapshot.passwordState.pFlags.has_password ? 'PrivacyAndSecurity.Item.On' : 'PrivacyAndSecurity.Item.Off') : t('Loading') }}
+              .row-title.row-title-right.row-title-right-secondary {{ snapshot.passwordState ? t(backend.model.auth.hasPassword(snapshot.passwordState) ? 'PrivacyAndSecurity.Item.On' : 'PrivacyAndSecurity.Item.Off') : t('Loading') }}
 
           label.row.row-with-padding.row-with-icon.no-subtitle.row-clickable.hover-effect(
             v-if="snapshot.passwordState?.login_email_pattern"

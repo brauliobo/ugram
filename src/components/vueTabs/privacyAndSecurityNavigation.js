@@ -56,7 +56,7 @@ export function createPrivacyAndSecurityNavigationController(options) {
       open(PRIVACY_NAVIGATION_TARGETS.blockedUsers, {peerIds});
     },
     openTwoFactor(state) {
-      if(state.pFlags.has_password) {
+      if(backend.model.auth.hasPassword(state)) {
         open(PRIVACY_NAVIGATION_TARGETS.twoFactorEnter, {state});
       } else if(state.email_unconfirmed_pattern) {
         void backend.privacy.resendPasswordEmail();

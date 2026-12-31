@@ -43,9 +43,9 @@ function hasPasswordUiStateChanged(previous, next) {
         previous.has_recovery !== next.has_recovery ||
         previous.pending_reset_date !== next.pending_reset_date ||
         previous.login_email_pattern !== next.login_email_pattern ||
-        !!previous.pFlags?.has_recovery !== !!next.pFlags?.has_recovery ||
-        !!previous.pFlags?.has_password !== !!next.pFlags?.has_password ||
-        previous.current_algo?._ !== next.current_algo?._;
+        backend.model.auth.hasRecovery(previous) !== backend.model.auth.hasRecovery(next) ||
+        backend.model.auth.hasPassword(previous) !== backend.model.auth.hasPassword(next) ||
+        !backend.model.auth.samePasswordAlgo(previous, next);
 }
 async function refreshState() {
     try {

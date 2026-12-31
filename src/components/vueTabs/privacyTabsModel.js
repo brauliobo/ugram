@@ -1,4 +1,4 @@
-import PrivacyType from '@appManagers/utils/privacy/privacyType';
+import {PrivacyType} from '@components/privacySectionModel';
 const exceptionTexts = [
     'PrivacySettingsController.NeverAllow',
     'PrivacySettingsController.AlwaysAllow'

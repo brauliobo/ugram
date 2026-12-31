@@ -1,7 +1,6 @@
 <script setup>
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
-import PrivacyType from '@appManagers/utils/privacy/privacyType';
-import PrivacySectionController from '@components/privacySectionModel';
+import PrivacySectionController, {PrivacyType} from '@components/privacySectionModel';
 import {copyTextToClipboard} from '@helpers/clipboard';
 import {toastNew} from '@components/toast';
 import anchorCallback from '@helpers/dom/anchorCallback';

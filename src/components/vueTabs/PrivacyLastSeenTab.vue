@@ -1,5 +1,5 @@
 <script setup>import {computed, onBeforeUnmount, onMounted, reactive, ref} from 'vue';
-import PrivacyType from '@appManagers/utils/privacy/privacyType';
+import {PrivacyType} from '@components/privacySectionModel';
 import PrivacyGlobalSection from '@components/vueTabs/PrivacyGlobalSection.vue';
 import PopupPremium from '@components/popups/premium';
 import rootScope from '@lib/rootScope';

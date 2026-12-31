@@ -92,8 +92,10 @@ function triggerSyncNow() {
   }
 }
 function clearHistory() {
-  const manager = props.ugramManager || backend.history;
-  void manager.clearRecords().then(() => {
+  const clearPromise = props.ugramManager ?
+    props.ugramManager.clearRecords() :
+    backend.history.clearRecords();
+  void clearPromise.then(() => {
     toastNew({langPackKey: 'Ugram.History.Cleared'});
   });
 }

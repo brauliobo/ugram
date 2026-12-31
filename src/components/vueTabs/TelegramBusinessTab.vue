@@ -157,13 +157,13 @@ function openSection(id) {
 }
 
 async function saveIntro() {
-  if(!businessManager?.updateBusinessIntro || savingIntro.value) return;
+  if(savingIntro.value) return;
   savingIntro.value = true;
   try {
     const title = introTitle.value.trim();
     const description = introDescription.value.trim();
     const payload = title || description ? {title, description} : undefined;
-    await businessManager.updateBusinessIntro(payload);
+    await backend.business.updateBusinessIntro(payload);
     fullUser.value = {...fullUser.value, business_intro: payload};
     toastNew({langPackKey: 'Saved'});
   } finally {

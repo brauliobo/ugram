@@ -1,5 +1,4 @@
-import PrivacyType from '@appManagers/utils/privacy/privacyType';
-import getPrivacyRulesDetails from '@appManagers/utils/privacy/getPrivacyRulesDetails';
+import {PrivacyType} from '@components/privacySectionModel';
 import backend from '@backend';
 export const PRIVACY_AND_SECURITY_ROWS = [
     { key: 'inputPrivacyKeyPhoneNumber', title: 'PrivacyPhoneTitle', icon: 'phone' },
@@ -30,7 +29,7 @@ export function isPremiumFeaturesHidden(appConfig, premium) {
     return !!appConfig.premium_purchase_blocked && !premium;
 }
 export function describePrivacyRules(rules) {
-    const details = getPrivacyRulesDetails(rules);
+    const details = backend.model.privacy.rulesDetails(rules);
     let langKey = PRIVACY_LABELS[details.type];
     if (details.type === PrivacyType.Nobody && details.allowMiniApps) {
         langKey = 'PrivacyMiniApps';
@@ -52,7 +51,7 @@ export function describeMessagesPrivacy(globalPrivacy, premium) {
     if (premium && +globalPrivacy.noncontact_peers_paid_stars) {
         langKey = 'PrivacySettingsController.Paid';
     }
-    else if (premium && globalPrivacy.pFlags.new_noncontact_peers_require_premium) {
+    else if(premium && backend.model.privacy.isNewNonContactsRequirePremium(globalPrivacy)) {
         langKey = 'Privacy.ContactsAndPremium';
     }
     return {
@@ -159,7 +158,7 @@ export function createPrivacyAndSecurityController(options) {
             if (disposed)
                 return;
             globalPrivacy = data.globalPrivacy;
-            initialNewChatsEnabled = !!data.globalPrivacy.pFlags.archive_and_mute_new_noncontact_peers;
+            initialNewChatsEnabled = backend.model.privacy.isArchiveAndMuteNonContacts(data.globalPrivacy);
             update({
                 loading: false,
                 loaded: true,
@@ -174,9 +173,9 @@ export function createPrivacyAndSecurityController(options) {
                 privacyCaption: isPremiumFeaturesHidden(data.appConfig, premium) ? 'GroupsAndChannelsHelp' : 'Privacy.MessagesCaption',
                 newChatsVisible: premium || !!data.appConfig.autoarchive_setting_available,
                 newChatsEnabled: initialNewChatsEnabled,
-                sensitiveVisible: !!data.contentSettings.pFlags.sensitive_can_change,
-                sensitiveEnabled: !!data.contentSettings.pFlags.sensitive_enabled,
-                sensitiveCanChange: !!data.contentSettings.pFlags.sensitive_can_change,
+                sensitiveVisible: backend.model.privacy.canChangeSensitive(data.contentSettings),
+                sensitiveEnabled: backend.model.privacy.isSensitiveEnabled(data.contentSettings),
+                sensitiveCanChange: backend.model.privacy.canChangeSensitive(data.contentSettings),
                 ageVerified: data.ageVerified,
                 needAgeVerification: !!data.appConfig.need_age_video_verification
             });
@@ -223,12 +222,12 @@ export function createPrivacyAndSecurityController(options) {
         if (!globalPrivacy || snapshot.newChatsEnabled === initialNewChatsEnabled)
             return false;
         try {
-            const settings = structuredClone(globalPrivacy);
-            (_a = settings.pFlags) !== null && _a !== void 0 ? _a : (settings.pFlags = {});
-            settings.pFlags.archive_and_mute_new_noncontact_peers = snapshot.newChatsEnabled || undefined;
+            const settings = backend.model.privacy.applyGlobalSettings(globalPrivacy, {
+                archiveAndMuteNonContacts: snapshot.newChatsEnabled
+            });
             const saved = await backend.privacy.setGlobalPrivacySettings(settings);
             globalPrivacy = saved;
-            initialNewChatsEnabled = !!saved.pFlags.archive_and_mute_new_noncontact_peers;
+            initialNewChatsEnabled = backend.model.privacy.isArchiveAndMuteNonContacts(saved);
             update({ globalPrivacy: saved, newChatsEnabled: initialNewChatsEnabled });
             updateGlobalPrivacyRow();
             return true;

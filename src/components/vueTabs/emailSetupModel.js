@@ -16,17 +16,16 @@ export function createEmailSetupController(purpose) {
   return {
     async send(email) {
       await backend.account.sendVerifyEmailCode(purpose, email);
-      return {
-        _: 'account.sentEmailCode',
-        email_pattern: email,
+      return backend.model.auth.createSentEmailCode({
+        emailPattern: email,
         length: 6
-      };
+      });
     },
     verify(code) {
-      return backend.account.verifyEmail(purpose, {
-        _: 'emailVerificationCode',
-        code
-      });
+      return backend.account.verifyEmail(
+        purpose,
+        backend.model.input.emailVerificationCode(code)
+      );
     }
   };
 }

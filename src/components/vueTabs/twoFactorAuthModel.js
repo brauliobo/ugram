@@ -1,7 +1,8 @@
 import matchEmail from '@lib/richTextProcessor/matchEmail';
 import backend from '@backend';
+import {AuthResultKind, ResetPasswordResultKind} from '@backend/model';
 export function isTwoFactorPasswordNew(state, plainPassword) {
-    return !state.pFlags.has_password || !!plainPassword;
+    return !backend.model.auth.hasPassword(state) || !!plainPassword;
 }
 export function validateTwoFactorPassword(value) {
     return value.length > 0;
@@ -39,7 +40,7 @@ export function createTwoFactorPasswordController(options) {
                 if (!validateTwoFactorPassword(value))
                     return { status: 'invalid' };
                 const auth = await backend.privacy.checkPassword(value, state);
-                if ((auth === null || auth === void 0 ? void 0 : auth._) === 'auth.authorization') {
+                if(backend.model.auth.resultKind(auth) === AuthResultKind.AUTHORIZED) {
                     await options.navigation.openMain({ state, plainPassword: value });
                     await ((_b = (_a = options.navigation).removeFromHistory) === null || _b === void 0 ? void 0 : _b.call(_a, options.tab));
                     return { status: 'authorized', auth };
@@ -186,7 +187,7 @@ export function createForgotPasswordController(options) {
         if (pending)
             return false;
         const view = getState();
-        if (options.state.pFlags.has_recovery && !options.forEmail && view.mode !== 'ready') {
+        if(backend.model.auth.hasRecovery(options.state) && !options.forEmail && view.mode !== 'ready') {
             pending = true;
             try {
                 const result = await backend.privacy.requestPasswordRecovery();
@@ -211,17 +212,17 @@ export function createForgotPasswordController(options) {
         pending = true;
         try {
             const result = await backend.privacy.resetPassword();
-            switch (result._) {
-                case 'account.resetPasswordFailedWait':
+            switch(backend.model.auth.resetPasswordResultKind(result)) {
+                case ResetPasswordResultKind.FAILED_WAIT:
                     options.onToast('ResetPassword.Wait');
                     break;
-                case 'account.resetPasswordRequestedWait':
+                case ResetPasswordResultKind.REQUESTED_WAIT:
                     options.state.pending_reset_date = result.until_date;
                     notify();
                     if (options.forEmail)
                         await ((_b = (_a = options.navigation).sliceToPrivacy) === null || _b === void 0 ? void 0 : _b.call(_a, options.tab));
                     break;
-                case 'account.resetPasswordOk':
+                case ResetPasswordResultKind.OK:
                     options.onToast('ResetPassword.Success');
                     await options.navigation.sliceToSettings(options.tab);
                     options.tab.close();

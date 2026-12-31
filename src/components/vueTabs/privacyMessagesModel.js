@@ -1,8 +1,8 @@
 import deepEqual from '@helpers/object/deepEqual';
-import setBooleanFlag from '@helpers/object/setBooleanFlag';
-import { defaultPrivacyRules, MessagesPrivacyOption, privacyRulesInputKey } from '@components/sidebarLeft/tabs/privacy/messages/config';
-import { getUserId } from '@components/sidebarLeft/tabs/privacy/messages/utils';
+import {defaultPrivacyRules, MessagesPrivacyOption, privacyRulesInputKey} from '@components/sidebarLeft/tabs/privacy/messages/config';
+import {getUserId} from '@components/sidebarLeft/tabs/privacy/messages/utils';
 import backend from '@backend';
+import {PrivacyRuleInputKind, PrivacyRuleKind} from '@backend/model';
 export const DEFAULT_STARS_AMOUNT = 10;
 export const starsPerUnits = [
     [10, 1],
@@ -64,18 +64,18 @@ export function getCurrentMessagesPrivacyOption(globalPrivacy, isPremium) {
         return MessagesPrivacyOption.Everybody;
     if (globalPrivacy.noncontact_peers_paid_stars)
         return MessagesPrivacyOption.Paid;
-    if (globalPrivacy.pFlags.new_noncontact_peers_require_premium)
+    if(backend.model.privacy.isNewNonContactsRequirePremium(globalPrivacy))
         return MessagesPrivacyOption.ContactsAndPremium;
     return MessagesPrivacyOption.Everybody;
 }
 export function getAllowedMessagesPeerIds(privacyRules) {
     var _a, _b;
     const users = privacyRules
-        .filter((rule) => rule._ === 'privacyValueAllowUsers')
+        .filter((rule) => backend.model.privacy.ruleKind(rule) === PrivacyRuleKind.ALLOW_USERS)
         .flatMap((rule) => rule.users || [])
         .map((user) => user.toPeerId());
     const chats = ((_b = (_a = privacyRules
-        .find((rule) => rule._ === 'privacyValueAllowChatParticipants')) === null || _a === void 0 ? void 0 : _a.chats) === null || _b === void 0 ? void 0 : _b.map((chatId) => chatId.toPeerId(true))) || [];
+        .find((rule) => backend.model.privacy.ruleKind(rule) === PrivacyRuleKind.ALLOW_CHAT_PARTICIPANTS)) === null || _a === void 0 ? void 0 : _a.chats) === null || _b === void 0 ? void 0 : _b.map((chatId) => chatId.toPeerId(true))) || [];
     return [...users, ...chats];
 }
 export function createMessagesPrivacyDraft(globalPrivacy, privacyRules, isPremium) {
@@ -94,17 +94,17 @@ export function getChosenMessagesPeers(chosenPeers) {
 export async function createMessagesPrivacyRules(chosenPeers, getUserInput) {
         const { chats, users } = getChosenMessagesPeers(chosenPeers);
         const rules = [...defaultPrivacyRules];
-        if (chats.length) {
-            rules.push({
-                _: 'inputPrivacyValueAllowChatParticipants',
+        if(chats.length) {
+            rules.push(backend.model.input.privacyRule({
+                kind: PrivacyRuleInputKind.ALLOW_CHAT_PARTICIPANTS,
                 chats
-            });
+            }));
         }
-        if (users.length) {
-            rules.push({
-                _: 'inputPrivacyValueAllowUsers',
+        if(users.length) {
+            rules.push(backend.model.input.privacyRule({
+                kind: PrivacyRuleInputKind.ALLOW_USERS,
                 users: await Promise.all(users.map((userId) => getUserInput(userId)))
-            });
+            }));
         }
         return rules;
     }
@@ -182,10 +182,10 @@ export class MessagesPrivacyController {
             this.isSaving = true;
             this.emit();
             try {
-                const settings = structuredClone(this.globalPrivacy);
-                settings.noncontact_peers_paid_stars = this.draft.option === MessagesPrivacyOption.Paid ? this.draft.stars : 0;
-                (_a = settings.pFlags) !== null && _a !== void 0 ? _a : (settings.pFlags = {});
-                setBooleanFlag(settings.pFlags, 'new_noncontact_peers_require_premium', this.draft.option === MessagesPrivacyOption.ContactsAndPremium);
+                const settings = backend.model.privacy.applyGlobalSettings(this.globalPrivacy, {
+                    noncontactPeersPaidStars: this.draft.option === MessagesPrivacyOption.Paid ? this.draft.stars : 0,
+                    newNonContactsRequirePremium: this.draft.option === MessagesPrivacyOption.ContactsAndPremium
+                });
                 const globalPromise = Promise.resolve(backend.privacy.setGlobalPrivacySettings(settings));
                 this.onSaved(globalPromise);
                 const privacyPromise = this.draft.option === MessagesPrivacyOption.Paid ?

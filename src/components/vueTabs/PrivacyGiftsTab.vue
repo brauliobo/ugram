@@ -1,5 +1,4 @@
 <script setup>import {onBeforeUnmount, onMounted, reactive, ref} from 'vue';
-import PrivacyType from '@appManagers/utils/privacy/privacyType';
 import PrivacyGlobalSection from '@components/vueTabs/PrivacyGlobalSection.vue';
 import PopupPremium from '@components/popups/premium';
 import {hideToast, toastNew} from '@components/toast';

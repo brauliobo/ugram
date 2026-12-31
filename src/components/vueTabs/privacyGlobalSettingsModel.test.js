@@ -39,4 +39,46 @@ describe('privacy global settings model', () => {
         expect(next.pFlags.display_gifts_button).toBeUndefined();
         expect((_c = settings.disallowed_gifts) === null || _c === void 0 ? void 0 : _c.pFlags.disallow_limited_stargifts).toBeUndefined();
     });
+    it('builds deep-equal TL payloads and round-trips last-seen and gifts drafts', () => {
+        const base = {
+            _: 'globalPrivacySettings',
+            pFlags: {
+                hide_read_marks: true,
+                display_gifts_button: true
+            },
+            disallowed_gifts: {
+                _: 'disallowedGiftsSettings',
+                pFlags: {
+                    disallow_unique_stargifts: true
+                }
+            }
+        };
+        const lastSeenNext = applyLastSeenSettings(base, {hideReadTime: false}, true);
+        expect(lastSeenNext).toStrictEqual({
+            _: 'globalPrivacySettings',
+            pFlags: {
+                display_gifts_button: true
+            },
+            disallowed_gifts: {
+                _: 'disallowedGiftsSettings',
+                pFlags: {
+                    disallow_unique_stargifts: true
+                }
+            }
+        });
+        expect(createLastSeenSettingsDraft(lastSeenNext)).toEqual({hideReadTime: false});
+
+        const giftsDraft = createGiftsSettingsDraft(base);
+        giftsDraft.giftTypes.disallow_unique_stargifts = true;
+        giftsDraft.showGiftsButton = false;
+        const giftsCleared = applyGiftsSettings(base, giftsDraft);
+        expect(giftsCleared).toStrictEqual({
+            _: 'globalPrivacySettings',
+            pFlags: {
+                hide_read_marks: true
+            }
+        });
+        expect('disallowed_gifts' in giftsCleared).toBe(false);
+        expect(createGiftsSettingsDraft(giftsCleared)).toEqual(giftsDraft);
+    });
 });

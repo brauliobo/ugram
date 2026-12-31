@@ -1,6 +1,6 @@
 <script setup>
 import {computed, onBeforeUnmount, ref} from 'vue';
-import PrivacyType from '@appManagers/utils/privacy/privacyType';
+import {PrivacyType} from '@components/privacySectionModel';
 import Icon from '@/vue/common/display/Icon.vue';
 import Row from '@/vue/common/layout/Row.vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';

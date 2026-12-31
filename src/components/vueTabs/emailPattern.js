@@ -1,3 +1,5 @@
+import backend from '@backend';
+import {EntityKind} from '@backend/model';
 import wrapRichText from '@lib/richTextProcessor/wrapRichText';
 
 export function wrapEmailPattern(pattern) {
@@ -10,11 +12,10 @@ export function wrapEmailPattern(pattern) {
 
     let end = start + 1;
     while(pattern[end] === '*') end++;
-    entities.push({
-      _: 'messageEntitySpoiler',
+    entities.push(backend.model.entity.create(EntityKind.SPOILER, {
       offset: start,
       length: end - start
-    });
+    }));
     index = end;
   }
 

@@ -5,6 +5,7 @@ import {createEditChatInviteLinkController} from '@components/vueTabs/editChatIn
 import Fab from '@/vue/common/buttons/Fab.vue';
 import TextField from '@/vue/common/inputs/TextField.vue';
 import DateTimeInput from '@/vue/common/inputs/DateTimeInput.vue';
+import backend from '@backend';
 const props = defineProps({
     tab: {type: Object, required: true},
     payload: {type: Object, required: true},

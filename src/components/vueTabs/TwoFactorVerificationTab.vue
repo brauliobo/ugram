@@ -16,7 +16,8 @@ const props = defineProps({
 });
 const i18nAdapter = createI18nAdapter();
 const languageVersion = ref(0);
-const hasPassword = computed(() => props.payload.state.pFlags.has_password);
+const hasPassword = computed(() => backend.model.auth.hasPassword(props.payload.state));
+const hasRecovery = computed(() => backend.model.auth.hasRecovery(props.payload.state));
 const caption = computed(() => hasPassword.value ? 'TwoStepAuth.GenericHelp' : 'TwoStepAuth.SetPasswordHelp');
 function t(key) {
     languageVersion.value;
@@ -83,5 +84,5 @@ TwoFactorSection(:tab="props.tab" variant="two-step-verification-main" :caption=
       | {{ t('TwoStepAuth.RemovePassword') }}
     button.btn-primary.btn-transparent(type="button" data-testid="two-factor-main-email" @click="openEmail")
       Icon.button-icon(name="email" size="lg")
-      | {{ hasPassword && props.payload.state.pFlags.has_recovery ? t('TwoStepAuth.ChangeEmail') : t('TwoStepAuth.SetupEmail') }}
+      | {{ hasPassword && hasRecovery ? t('TwoStepAuth.ChangeEmail') : t('TwoStepAuth.SetupEmail') }}
 </template>

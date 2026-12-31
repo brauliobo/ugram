@@ -1,4 +1,3 @@
-import {getInputPasskeyCredential} from '@appManagers/utils/account/getInputPasskeyResponse';
 import {createObservableSnapshot} from '@helpers/observableSnapshot';
 import backend from '@backend';
 
@@ -88,7 +87,7 @@ export function createPasskeysController(options) {
       try {
         const registrationOptions = await backend.account.initPasskeyRegistration();
         const credential = await (options.createCredential || createBrowserCredential)(registrationOptions);
-        const passkey = await backend.account.registerPasskey(getInputPasskeyCredential(credential));
+        const passkey = await backend.account.registerPasskey(backend.model.input.passkeyCredential(credential));
         if(!disposed) {
           ++mutationVersion;
           update({passkeys: upsertPasskey(observable.getSnapshot().passkeys, passkey)});

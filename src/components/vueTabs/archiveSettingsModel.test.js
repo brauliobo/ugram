@@ -33,4 +33,40 @@ describe('archiveSettingsModel', () => {
         second.archiveNonContactChats = true;
         expect(archiveSettingsEqual(first, second)).toBe(false);
     });
+    it('builds deep-equal TL payload and round-trips through neutral draft', () => {
+        const base = {
+            _: 'globalPrivacySettings',
+            pFlags: {
+                hide_read_marks: true,
+                archive_and_mute_new_noncontact_peers: true
+            },
+            noncontact_peers_paid_stars: 50
+        };
+        const draft = readArchiveSettings(base);
+        expect(draft).toEqual({
+            keepArchivedUnmutedChats: false,
+            keepArchiveFromFolders: false,
+            archiveNonContactChats: true
+        });
+        const next = applyArchiveSettings(base, {
+            keepArchivedUnmutedChats: false,
+            keepArchiveFromFolders: true,
+            archiveNonContactChats: false
+        });
+        expect(next).toStrictEqual({
+            _: 'globalPrivacySettings',
+            pFlags: {
+                hide_read_marks: true,
+                keep_archived_folders: true
+            },
+            noncontact_peers_paid_stars: 50
+        });
+        expect('archive_and_mute_new_noncontact_peers' in next.pFlags).toBe(false);
+        expect('keep_archived_unmuted' in next.pFlags).toBe(false);
+        expect(readArchiveSettings(next)).toEqual({
+            keepArchivedUnmutedChats: false,
+            keepArchiveFromFolders: true,
+            archiveNonContactChats: false
+        });
+    });
 });
