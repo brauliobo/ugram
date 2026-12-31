@@ -1,4 +1,9 @@
-import {createManagerService} from '../transport';
+import {
+  createManagerService,
+  getTelegramProxy,
+  requireTelegramProxy,
+  subscribeTelegramMirror
+} from '../transport';
 
 export const settingsBindings = Object.freeze({
   getCountriesList: ['appLangPackManager', 'getCountriesList'],
@@ -15,5 +20,13 @@ export const settingsBindings = Object.freeze({
 });
 
 export function createSettingsService(context) {
-  return createManagerService(settingsBindings, context);
+  const service = createManagerService(settingsBindings, context);
+  return Object.assign(service, {
+    notifyLanguageChange: (language) =>
+      requireTelegramProxy('settings.notifyLanguageChange').onLanguageChange(language),
+    peekCommonSettings: () => getTelegramProxy()?.mirrors?.commonSettings,
+    peekState: () => getTelegramProxy()?.mirrors?.state || {},
+    subscribeCommonSettings: (listener) => subscribeTelegramMirror('commonSettings', listener),
+    subscribeState: (listener) => subscribeTelegramMirror('state', listener)
+  });
 }

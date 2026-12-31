@@ -2,6 +2,7 @@ import { NULL_PEER_ID } from '@appManagers/constants';
 import EventListenerBase from '@helpers/eventListenerBase';
 import { MOUNT_CLASS_TO } from '@config/debug';
 import MTProtoMessagePort from '@lib/mainWorker/mainMessagePort';
+import {setTelegramRootScope} from '@/backends/telegram/transport';
 export class RootScope extends EventListenerBase {
     constructor() {
         super();
@@ -50,5 +51,6 @@ export class RootScope extends EventListenerBase {
     }
 }
 const rootScope = new RootScope();
+setTelegramRootScope(rootScope);
 MOUNT_CLASS_TO.rootScope = rootScope;
 export default rootScope;

@@ -5,6 +5,8 @@ import {
 } from './registry';
 
 const MODEL_KEY = Symbol('model');
+const EVENTS_KEY = Symbol('events');
+const CONSTANTS_KEY = Symbol('constants');
 const allViews = new Set();
 let defaultProviderEnsurer = null;
 
@@ -41,6 +43,20 @@ function createBackendView({accountNumber, all = false, ack = false}) {
         serviceCache.set(MODEL_KEY, getActiveProvider().model);
       }
       return serviceCache.get(MODEL_KEY);
+    },
+    get events() {
+      if(!serviceCache.has(EVENTS_KEY)) {
+        ensureProvider();
+        serviceCache.set(EVENTS_KEY, getActiveProvider().events);
+      }
+      return serviceCache.get(EVENTS_KEY);
+    },
+    get constants() {
+      if(!serviceCache.has(CONSTANTS_KEY)) {
+        ensureProvider();
+        serviceCache.set(CONSTANTS_KEY, getActiveProvider().constants);
+      }
+      return serviceCache.get(CONSTANTS_KEY);
     }
   };
 

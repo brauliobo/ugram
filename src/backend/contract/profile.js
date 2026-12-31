@@ -30,8 +30,10 @@ export const profileContract = Object.freeze({
     'hasBussinesIntro',
     'hidePeerSettingsBar',
     'invalidateAvatar',
+    'invalidateAvatarCached',
     'isCachedUserBlocked',
     'loadAvatar',
+    'loadAvatarCached',
     'refreshFullPeer',
     'refreshPeerSettings',
     'refreshPeerSettingsIfNeeded',
@@ -46,5 +48,9 @@ export const profileContract = Object.freeze({
     'updateUserNote',
     'uploadContactProfilePhoto',
     'uploadProfilePhoto'
+  ]),
+  peeks: Object.freeze([
+    'peekFullPeer',
+    'peekIsAvatarCached'
   ])
 });

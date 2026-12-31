@@ -119,6 +119,7 @@ export const messagesContract = Object.freeze({
     'setDraft',
     'setTyping',
     'startBot',
+    'subscribeHistoryStorages',
     'subscribeRepliesThread',
     'syncDraft',
     'toggleDialogPin',
@@ -132,5 +133,18 @@ export const messagesContract = Object.freeze({
     'updatePinnedMessage',
     'updateTodo',
     'viewSponsoredMessage'
+  ]),
+  peeks: Object.freeze([
+    'peekGlobalHistoryMessagesStorageKey',
+    'peekGroupsFirstMessage',
+    'peekHistoryMessagesStorageKey',
+    'peekHistoryStorages',
+    'peekLogsMessagesStorageKey',
+    'peekMessageById',
+    'peekMessageByPeer',
+    'peekMessageFromStorage',
+    'peekMessagesByGroupedId',
+    'peekMidsByGroupedId',
+    'peekStorageMessages'
   ])
 });

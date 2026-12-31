@@ -11,7 +11,14 @@ export const settingsContract = Object.freeze({
     'getThemes',
     'getWallPaperBySlug',
     'getWallPapers',
+    'notifyLanguageChange',
     'pushToState',
-    'setByKey'
+    'setByKey',
+    'subscribeCommonSettings',
+    'subscribeState'
+  ]),
+  peeks: Object.freeze([
+    'peekCommonSettings',
+    'peekState'
   ])
 });

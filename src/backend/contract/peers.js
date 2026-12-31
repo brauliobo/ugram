@@ -27,6 +27,23 @@ export const peersContract = Object.freeze({
     'isSavedDialog',
     'noForwards',
     'resolveOutputPeer',
-    'resolvePeerRef'
+    'resolvePeerRef',
+    'subscribePeers'
+  ]),
+  peeks: Object.freeze([
+    'peekAllPeers',
+    'peekCanManageBotforumTopics',
+    'peekCanManageDirectMessages',
+    'peekIsAnonymousSending',
+    'peekIsAnyGroup',
+    'peekIsBot',
+    'peekIsBotforum',
+    'peekIsBroadcast',
+    'peekIsBroadcastGroup',
+    'peekIsChannel',
+    'peekIsForum',
+    'peekIsMegagroup',
+    'peekIsMonoforum',
+    'peekPeer'
   ])
 });

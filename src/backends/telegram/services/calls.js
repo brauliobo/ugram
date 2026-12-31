@@ -1,4 +1,8 @@
-import {createManagerService} from '../transport';
+import {
+  createManagerService,
+  getTelegramProxy,
+  subscribeTelegramServicePortEvent
+} from '../transport';
 
 export const callsBindings = Object.freeze({
   acceptCall: ['appCallsManager', 'acceptCall'],
@@ -57,5 +61,14 @@ export const callsBindings = Object.freeze({
 });
 
 export function createCallsService(context) {
-  return createManagerService(callsBindings, context);
+  const service = createManagerService(callsBindings, context);
+  return Object.assign(service, {
+    leaveRtmpCallStream: (callId, isEnd) => {
+      getTelegramProxy()?.serviceMessagePort?.invokeVoid('leaveRtmpCall', [callId, isEnd]);
+    },
+    onRtmpStreamDestroyed: (listener) =>
+      subscribeTelegramServicePortEvent('rtmpStreamDestroyed', listener),
+    onRtmpStreamTime: (listener) =>
+      subscribeTelegramServicePortEvent('rtmpStreamTime', listener)
+  });
 }

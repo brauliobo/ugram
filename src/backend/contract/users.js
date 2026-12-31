@@ -48,5 +48,8 @@ export const usersContract = Object.freeze({
     'updateEmojiStatus',
     'updateMyOnlineStatus',
     'updateUsername'
+  ]),
+  peeks: Object.freeze([
+    'peekUser'
   ])
 });

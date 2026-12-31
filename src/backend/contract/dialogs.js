@@ -43,8 +43,16 @@ export const dialogsContract = Object.freeze({
     'markFolderAsRead',
     'reloadMissingPeerIds',
     'searchFolderDialogs',
+    'subscribeDialogLists',
+    'subscribeDialogs',
     'toggleSuggestedPostApproval',
     'updateDialogFilter',
     'updateDialogFiltersOrder'
+  ]),
+  peeks: Object.freeze([
+    'peekAllDialogs',
+    'peekDialog',
+    'peekDialogLists',
+    'peekForumTopic'
   ])
 });

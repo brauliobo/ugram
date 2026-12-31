@@ -1,0 +1,1552 @@
+{
+  "version": 1,
+  "apiManagerProxyMembers": {
+    "addSharedObjectURLUpdateListener": {
+      "target": "backend.files.onSharedObjectURLUpdated",
+      "kind": "subscription"
+    },
+    "canManageBotforumTopics": {
+      "target": "backend.peers.peekCanManageBotforumTopics",
+      "kind": "peek"
+    },
+    "canManageDirectMessages": {
+      "target": "backend.peers.peekCanManageDirectMessages",
+      "kind": "peek"
+    },
+    "clearCacheStoragesByNames": {
+      "target": "backend.files.clearCacheStoragesByNames",
+      "kind": "method"
+    },
+    "clearInterval": {
+      "target": "backend.session.clearWorkerInterval",
+      "kind": "method"
+    },
+    "getAllTabStates": {
+      "target": "backend.session.peekAllTabStates",
+      "kind": "peek"
+    },
+    "getAppConfig": {
+      "target": "backend.session.peekAppConfig",
+      "kind": "peek"
+    },
+    "getAvailableReactions": {
+      "target": "backend.reactions.peekAvailableReactions",
+      "kind": "peek"
+    },
+    "getCacheContext": {
+      "target": "backend.files.peekCacheContext",
+      "kind": "peek"
+    },
+    "getCachedFullPeer": {
+      "target": "backend.profile.peekFullPeer",
+      "kind": "peek"
+    },
+    "getChat": {
+      "target": "backend.chats.peekChat",
+      "kind": "peek"
+    },
+    "getCommunityDialog": {
+      "target": "backend.communities.peekCommunityDialog",
+      "kind": "peek"
+    },
+    "getCommunityFull": {
+      "target": "backend.communities.peekCommunityFull",
+      "kind": "peek"
+    },
+    "getCommunityPeerLinkRequests": {
+      "target": "backend.communities.peekCommunityPeerLinkRequests",
+      "kind": "peek"
+    },
+    "getDialog": {
+      "target": "backend.dialogs.peekDialog",
+      "kind": "peek"
+    },
+    "getForumTopic": {
+      "target": "backend.dialogs.peekForumTopic",
+      "kind": "peek"
+    },
+    "getGlobalHistoryMessagesStorage": {
+      "target": "backend.messages.peekGlobalHistoryMessagesStorageKey",
+      "kind": "peek"
+    },
+    "getGroupsFirstMessage": {
+      "target": "backend.messages.peekGroupsFirstMessage",
+      "kind": "peek"
+    },
+    "getHistoryMessagesStorage": {
+      "target": "backend.messages.peekHistoryMessagesStorageKey",
+      "kind": "peek"
+    },
+    "getLogsMessagesStorage": {
+      "target": "backend.messages.peekLogsMessagesStorageKey",
+      "kind": "peek"
+    },
+    "getMessageById": {
+      "target": "backend.messages.peekMessageById",
+      "kind": "peek"
+    },
+    "getMessageByPeer": {
+      "target": "backend.messages.peekMessageByPeer",
+      "kind": "peek"
+    },
+    "getMessageFromStorage": {
+      "target": "backend.messages.peekMessageFromStorage",
+      "kind": "peek"
+    },
+    "getMessagesByGroupedId": {
+      "target": "backend.messages.peekMessagesByGroupedId",
+      "kind": "peek"
+    },
+    "getMidsByGroupedId": {
+      "target": "backend.messages.peekMidsByGroupedId",
+      "kind": "peek"
+    },
+    "getOpenTabsCount": {
+      "target": "backend.session.peekOpenTabsCount",
+      "kind": "peek"
+    },
+    "getPeer": {
+      "target": "backend.peers.peekPeer",
+      "kind": "peek"
+    },
+    "getReaction": {
+      "target": "backend.reactions.peekReaction",
+      "kind": "peek"
+    },
+    "getState": {
+      "target": "backend.settings.peekState",
+      "kind": "peek"
+    },
+    "getStickerCachedThumb": {
+      "target": "backend.files.peekStickerCachedThumb",
+      "kind": "peek"
+    },
+    "getTabState": {
+      "target": "backend.session.peekTabState",
+      "kind": "peek"
+    },
+    "getUser": {
+      "target": "backend.users.peekUser",
+      "kind": "peek"
+    },
+    "hasSomeonePremium": {
+      "target": "backend.session.hasSomeonePremium",
+      "kind": "method"
+    },
+    "hasTabOpenFor": {
+      "target": "backend.session.peekHasTabOpenFor",
+      "kind": "peek"
+    },
+    "invalidateAvatar": {
+      "target": "backend.profile.invalidateAvatarCached",
+      "kind": "method"
+    },
+    "invalidateThumbURL": {
+      "target": "backend.files.invalidateThumbURL",
+      "kind": "method"
+    },
+    "invokeCrypto": {
+      "target": "backend.security.invokeCrypto",
+      "kind": "method"
+    },
+    "isAnonymousSending": {
+      "target": "backend.peers.peekIsAnonymousSending",
+      "kind": "peek"
+    },
+    "isAnyGroup": {
+      "target": "backend.peers.peekIsAnyGroup",
+      "kind": "peek"
+    },
+    "isAvatarCached": {
+      "target": "backend.profile.peekIsAvatarCached",
+      "kind": "peek"
+    },
+    "isBot": {
+      "target": "backend.peers.peekIsBot",
+      "kind": "peek"
+    },
+    "isBotforum": {
+      "target": "backend.peers.peekIsBotforum",
+      "kind": "peek"
+    },
+    "isBroadcast": {
+      "target": "backend.peers.peekIsBroadcast",
+      "kind": "peek"
+    },
+    "isBroadcastGroup": {
+      "target": "backend.peers.peekIsBroadcastGroup",
+      "kind": "peek"
+    },
+    "isChannel": {
+      "target": "backend.peers.peekIsChannel",
+      "kind": "peek"
+    },
+    "isForum": {
+      "target": "backend.peers.peekIsForum",
+      "kind": "peek"
+    },
+    "isMegagroup": {
+      "target": "backend.peers.peekIsMegagroup",
+      "kind": "peek"
+    },
+    "isMonoforum": {
+      "target": "backend.peers.peekIsMonoforum",
+      "kind": "peek"
+    },
+    "isPremiumFeaturesHidden": {
+      "target": "backend.session.peekIsPremiumFeaturesHidden",
+      "kind": "peek"
+    },
+    "isPremiumPurchaseBlocked": {
+      "target": "backend.session.peekIsPremiumPurchaseBlocked",
+      "kind": "peek"
+    },
+    "isServiceWorkerOnline": {
+      "target": "backend.files.peekIsServiceWorkerOnline",
+      "kind": "peek"
+    },
+    "loadAllStates": {
+      "target": "backend.session.loadAllStates",
+      "kind": "method"
+    },
+    "loadAvatar": {
+      "target": "backend.profile.loadAvatarCached",
+      "kind": "method"
+    },
+    "loadCurrentAccountState": {
+      "target": "backend.session.loadCurrentAccountState",
+      "kind": "method"
+    },
+    "lock": {
+      "target": "backend.security.lock",
+      "kind": "method"
+    },
+    "oldVersion": {
+      "target": "backend.session.peekOldVersion",
+      "kind": "peek",
+      "propertyToCall": true
+    },
+    "onLanguageChange": {
+      "target": "backend.settings.notifyLanguageChange",
+      "kind": "method"
+    },
+    "pingServiceWorkerWithIframe": {
+      "target": "backend.files.pingServiceWorker",
+      "kind": "method"
+    },
+    "registerThreadedWorker": {
+      "target": "backend.session.registerThreadedWorker",
+      "kind": "method"
+    },
+    "sendAccountState": {
+      "target": "backend.session.sendAccountState",
+      "kind": "method"
+    },
+    "sendAllStates": {
+      "target": "backend.session.sendAllStates",
+      "kind": "method"
+    },
+    "sendEnvironment": {
+      "target": "backend.session.sendEnvironment",
+      "kind": "method"
+    },
+    "setInterval": {
+      "target": "backend.session.setWorkerInterval",
+      "kind": "method"
+    },
+    "share": {
+      "target": "backend.session.consumePendingShare",
+      "kind": "method",
+      "note": "replaces read + clear of apiManagerProxy.share"
+    },
+    "toggleStorages": {
+      "target": "backend.security.toggleStorages",
+      "kind": "method"
+    },
+    "updateTabState": {
+      "target": "backend.session.updateTabState",
+      "kind": "method"
+    }
+  },
+  "apiManagerProxyPlumbing": {
+    "addEventListener:notificationBuild": {
+      "target": "backend.session.onNotificationBuild",
+      "kind": "subscription"
+    },
+    "invoke:createSharedObjectURL": {
+      "target": "backend.files.createSharedObjectURL",
+      "kind": "method"
+    },
+    "invoke:isLocked": {
+      "target": "backend.security.isLocked",
+      "kind": "method"
+    },
+    "invoke:saveEncryptionKey": {
+      "target": "backend.security.saveEncryptionKey",
+      "kind": "method"
+    },
+    "invoke:toggleLockOthers": {
+      "target": "backend.security.toggleLockOthers",
+      "kind": "method"
+    },
+    "invoke:toggleUninteruptableActivity": {
+      "target": "backend.session.toggleUninteruptableActivity",
+      "kind": "method"
+    },
+    "invokeVoid:releaseSharedObjectURL": {
+      "target": "backend.files.releaseSharedObjectURL",
+      "kind": "method"
+    },
+    "invokeVoid:setSharedObjectURL": {
+      "target": "backend.files.setSharedObjectURL",
+      "kind": "method"
+    },
+    "invokeVoid:toggleUninteruptableActivity": {
+      "target": "backend.session.toggleUninteruptableActivity",
+      "kind": "method"
+    },
+    "invokeVoid:touchSharedObjectURLs": {
+      "target": "backend.files.touchSharedObjectURLs",
+      "kind": "method"
+    },
+    "invokeVoid:updateObjectURLPins": {
+      "target": "backend.files.updateObjectURLPins",
+      "kind": "method"
+    },
+    "mirrors.messages": {
+      "target": "backend.messages.peekStorageMessages",
+      "kind": "peek"
+    },
+    "pushSingleManager.decryptPush": {
+      "target": "backend.session.decryptPush",
+      "kind": "method"
+    },
+    "pushSingleManager.isRegistered": {
+      "target": "backend.session.isPushRegistered",
+      "kind": "method"
+    },
+    "pushSingleManager.registerDevice": {
+      "target": "backend.session.registerPushDevice",
+      "kind": "method"
+    },
+    "pushSingleManager.unregisterDevice": {
+      "target": "backend.session.unregisterPushDevice",
+      "kind": "method"
+    },
+    "serviceMessagePort.addEventListener:downloadRequestReceived": {
+      "target": "backend.files.onDownloadRequestReceived",
+      "kind": "subscription"
+    },
+    "serviceMessagePort.addEventListener:rtmpStreamDestroyed": {
+      "target": "backend.calls.onRtmpStreamDestroyed",
+      "kind": "subscription"
+    },
+    "serviceMessagePort.addEventListener:rtmpStreamTime": {
+      "target": "backend.calls.onRtmpStreamTime",
+      "kind": "subscription"
+    },
+    "serviceMessagePort.invoke:fillPushObject": {
+      "target": "backend.session.fillPushObject",
+      "kind": "method"
+    },
+    "serviceMessagePort.invokeVoid:leaveRtmpCall": {
+      "target": "backend.calls.leaveRtmpCallStream",
+      "kind": "method"
+    },
+    "serviceMessagePort.invokeVoid:toggleStreamInUse": {
+      "target": "backend.files.toggleStreamInUse",
+      "kind": "method"
+    },
+    "serviceMessagePort:boolean": {
+      "target": "backend.files.peekHasServiceWorkerDownloads",
+      "kind": "peek"
+    }
+  },
+  "rootScopeProperties": {
+    "connectionStatus": {
+      "target": "backend.session.peekConnectionStatus",
+      "kind": "peek"
+    },
+    "getPremium": {
+      "target": "backend.session.getPremium",
+      "kind": "method"
+    },
+    "myId": {
+      "target": "backend.session.peekMyId",
+      "kind": "peek"
+    },
+    "premium": {
+      "target": "backend.session.peekPremium",
+      "kind": "peek"
+    }
+  },
+  "rootScopeEvents": {
+    "account_logged_in": {
+      "bus": "backend",
+      "eventKey": "ACCOUNT_LOGGED_IN",
+      "event": "session:account_logged_in",
+      "importFrom": "@backend"
+    },
+    "app_config": {
+      "bus": "backend",
+      "eventKey": "APP_CONFIG",
+      "event": "session:app_config",
+      "importFrom": "@backend"
+    },
+    "app_state_cache_update": {
+      "bus": "backend",
+      "eventKey": "APP_STATE_CACHE_UPDATE",
+      "event": "session:app_state_cache_update",
+      "importFrom": "@backend"
+    },
+    "attach_menu_bot": {
+      "bus": "backend",
+      "eventKey": "ATTACH_MENU_BOT",
+      "event": "bots:attach_menu_bot",
+      "importFrom": "@backend"
+    },
+    "auto_delete_period_update": {
+      "bus": "backend",
+      "eventKey": "AUTO_DELETE_PERIOD_UPDATE",
+      "event": "peers:auto_delete_period_update",
+      "importFrom": "@backend"
+    },
+    "background_change": {
+      "bus": "ui",
+      "eventKey": "BACKGROUND_CHANGE",
+      "event": "ui:background_change",
+      "importFrom": "@/ui/uiEvents"
+    },
+    "bot_connection_reviews_update": {
+      "bus": "backend",
+      "eventKey": "BOT_CONNECTION_REVIEWS_UPDATE",
+      "event": "business:bot_connection_reviews_update",
+      "importFrom": "@backend"
+    },
+    "botforum_pending_topic_created": {
+      "bus": "backend",
+      "eventKey": "BOTFORUM_PENDING_TOPIC_CREATED",
+      "event": "dialogs:botforum_pending_topic_created",
+      "importFrom": "@backend"
+    },
+    "business_chat_links_update": {
+      "bus": "backend",
+      "eventKey": "BUSINESS_CHAT_LINKS_UPDATE",
+      "event": "business:chat_links_update",
+      "importFrom": "@backend"
+    },
+    "business_settings_update": {
+      "bus": "backend",
+      "eventKey": "BUSINESS_SETTINGS_UPDATE",
+      "event": "business:settings_update",
+      "importFrom": "@backend"
+    },
+    "call_incompatible": {
+      "bus": "ui",
+      "eventKey": "CALL_INCOMPATIBLE",
+      "event": "ui:call_incompatible",
+      "importFrom": "@/ui/uiEvents"
+    },
+    "call_signaling": {
+      "bus": "backend",
+      "eventKey": "CALL_SIGNALING",
+      "event": "calls:signaling",
+      "importFrom": "@backend"
+    },
+    "call_update": {
+      "bus": "backend",
+      "eventKey": "CALL_UPDATE",
+      "event": "calls:update",
+      "importFrom": "@backend"
+    },
+    "channel_update": {
+      "bus": "backend",
+      "eventKey": "CHANNEL_UPDATE",
+      "event": "chats:channel_update",
+      "importFrom": "@backend"
+    },
+    "chat_automation_update": {
+      "bus": "backend",
+      "eventKey": "CHAT_AUTOMATION_UPDATE",
+      "event": "business:chat_automation_update",
+      "importFrom": "@backend"
+    },
+    "chat_background_set": {
+      "bus": "ui",
+      "eventKey": "CHAT_BACKGROUND_SET",
+      "event": "ui:chat_background_set",
+      "importFrom": "@/ui/uiEvents"
+    },
+    "chat_full_update": {
+      "bus": "backend",
+      "eventKey": "CHAT_FULL_UPDATE",
+      "event": "chats:full_update",
+      "importFrom": "@backend"
+    },
+    "chat_participant": {
+      "bus": "backend",
+      "eventKey": "CHAT_PARTICIPANT",
+      "event": "chats:participant",
+      "importFrom": "@backend"
+    },
+    "chat_requests": {
+      "bus": "backend",
+      "eventKey": "CHAT_REQUESTS",
+      "event": "chats:requests",
+      "importFrom": "@backend"
+    },
+    "chat_update": {
+      "bus": "backend",
+      "eventKey": "CHAT_UPDATE",
+      "event": "chats:update",
+      "importFrom": "@backend"
+    },
+    "choosing_sticker": {
+      "bus": "ui",
+      "eventKey": "CHOOSING_STICKER",
+      "event": "ui:choosing_sticker",
+      "importFrom": "@/ui/uiEvents"
+    },
+    "config": {
+      "bus": "backend",
+      "eventKey": "CONFIG",
+      "event": "session:config",
+      "importFrom": "@backend"
+    },
+    "connection_status_change": {
+      "bus": "backend",
+      "eventKey": "CONNECTION_STATUS_CHANGE",
+      "event": "session:connection_status_change",
+      "importFrom": "@backend"
+    },
+    "contacts_update": {
+      "bus": "backend",
+      "eventKey": "CONTACTS_UPDATE",
+      "event": "users:contacts_update",
+      "importFrom": "@backend"
+    },
+    "dialog_draft": {
+      "bus": "backend",
+      "eventKey": "DIALOG_DRAFT",
+      "event": "dialogs:draft",
+      "importFrom": "@backend"
+    },
+    "dialog_drop": {
+      "bus": "backend",
+      "eventKey": "DIALOG_DROP",
+      "event": "dialogs:drop",
+      "importFrom": "@backend"
+    },
+    "dialog_flush": {
+      "bus": "backend",
+      "eventKey": "DIALOG_FLUSH",
+      "event": "dialogs:flush",
+      "importFrom": "@backend"
+    },
+    "dialog_migrate": {
+      "bus": "backend",
+      "eventKey": "DIALOG_MIGRATE",
+      "event": "dialogs:migrate",
+      "importFrom": "@backend"
+    },
+    "dialog_notify_settings": {
+      "bus": "backend",
+      "eventKey": "DIALOG_NOTIFY_SETTINGS",
+      "event": "dialogs:notify_settings",
+      "importFrom": "@backend"
+    },
+    "dialog_unread": {
+      "bus": "backend",
+      "eventKey": "DIALOG_UNREAD",
+      "event": "dialogs:unread",
+      "importFrom": "@backend"
+    },
+    "dialogs_multiupdate": {
+      "bus": "backend",
+      "eventKey": "DIALOGS_MULTIUPDATE",
+      "event": "dialogs:multiupdate",
+      "importFrom": "@backend"
+    },
+    "document_downloaded": {
+      "bus": "backend",
+      "eventKey": "DOCUMENT_DOWNLOADED",
+      "event": "files:document_downloaded",
+      "importFrom": "@backend"
+    },
+    "document_downloading": {
+      "bus": "backend",
+      "eventKey": "DOCUMENT_DOWNLOADING",
+      "event": "files:document_downloading",
+      "importFrom": "@backend"
+    },
+    "download_progress": {
+      "bus": "backend",
+      "eventKey": "DOWNLOAD_PROGRESS",
+      "event": "files:download_progress",
+      "importFrom": "@backend"
+    },
+    "draft_updated": {
+      "bus": "backend",
+      "eventKey": "DRAFT_UPDATED",
+      "event": "dialogs:draft_updated",
+      "importFrom": "@backend"
+    },
+    "emoji_recent": {
+      "bus": "backend",
+      "eventKey": "EMOJI_RECENT",
+      "event": "stickers:emoji_recent",
+      "importFrom": "@backend"
+    },
+    "emoji_status_change": {
+      "bus": "backend",
+      "eventKey": "EMOJI_STATUS_CHANGE",
+      "event": "users:emoji_status_change",
+      "importFrom": "@backend"
+    },
+    "emoji_variant": {
+      "bus": "backend",
+      "eventKey": "EMOJI_VARIANT",
+      "event": "stickers:emoji_variant",
+      "importFrom": "@backend"
+    },
+    "ephemeral_history_append": {
+      "bus": "backend",
+      "eventKey": "EPHEMERAL_HISTORY_APPEND",
+      "event": "messages:ephemeral_history_append",
+      "importFrom": "@backend"
+    },
+    "ephemeral_history_delete": {
+      "bus": "backend",
+      "eventKey": "EPHEMERAL_HISTORY_DELETE",
+      "event": "messages:ephemeral_history_delete",
+      "importFrom": "@backend"
+    },
+    "ephemeral_history_edit": {
+      "bus": "backend",
+      "eventKey": "EPHEMERAL_HISTORY_EDIT",
+      "event": "messages:ephemeral_history_edit",
+      "importFrom": "@backend"
+    },
+    "ephemeral_send_blocked": {
+      "bus": "backend",
+      "eventKey": "EPHEMERAL_SEND_BLOCKED",
+      "event": "messages:ephemeral_send_blocked",
+      "importFrom": "@backend"
+    },
+    "ephemeral_send_error": {
+      "bus": "backend",
+      "eventKey": "EPHEMERAL_SEND_ERROR",
+      "event": "messages:ephemeral_send_error",
+      "importFrom": "@backend"
+    },
+    "file_speed_limited": {
+      "bus": "backend",
+      "eventKey": "FILE_SPEED_LIMITED",
+      "event": "files:speed_limited",
+      "importFrom": "@backend"
+    },
+    "filter_delete": {
+      "bus": "backend",
+      "eventKey": "FILTER_DELETE",
+      "event": "dialogs:filter_delete",
+      "importFrom": "@backend"
+    },
+    "filter_joined": {
+      "bus": "backend",
+      "eventKey": "FILTER_JOINED",
+      "event": "dialogs:filter_joined",
+      "importFrom": "@backend"
+    },
+    "filter_new": {
+      "bus": "backend",
+      "eventKey": "FILTER_NEW",
+      "event": "dialogs:filter_new",
+      "importFrom": "@backend"
+    },
+    "filter_order": {
+      "bus": "backend",
+      "eventKey": "FILTER_ORDER",
+      "event": "dialogs:filter_order",
+      "importFrom": "@backend"
+    },
+    "filter_update": {
+      "bus": "backend",
+      "eventKey": "FILTER_UPDATE",
+      "event": "dialogs:filter_update",
+      "importFrom": "@backend"
+    },
+    "folder_unread": {
+      "bus": "backend",
+      "eventKey": "FOLDER_UNREAD",
+      "event": "dialogs:folder_unread",
+      "importFrom": "@backend"
+    },
+    "forum_topic_deleted": {
+      "bus": "backend",
+      "eventKey": "FORUM_TOPIC_DELETED",
+      "event": "dialogs:forum_topic_deleted",
+      "importFrom": "@backend"
+    },
+    "forum_topic_edit": {
+      "bus": "backend",
+      "eventKey": "FORUM_TOPIC_EDIT",
+      "event": "dialogs:forum_topic_edit",
+      "importFrom": "@backend"
+    },
+    "fulfill_repaid_message": {
+      "bus": "backend",
+      "eventKey": "FULFILL_REPAID_MESSAGE",
+      "event": "messages:fulfill_repaid",
+      "importFrom": "@backend"
+    },
+    "gif_updated": {
+      "bus": "backend",
+      "eventKey": "GIF_UPDATED",
+      "event": "stickers:gif_updated",
+      "importFrom": "@backend"
+    },
+    "gifs_updated": {
+      "bus": "backend",
+      "eventKey": "GIFS_UPDATED",
+      "event": "stickers:gifs_updated",
+      "importFrom": "@backend"
+    },
+    "global_privacy_update": {
+      "bus": "backend",
+      "eventKey": "GLOBAL_PRIVACY_UPDATE",
+      "event": "privacy:global_update",
+      "importFrom": "@backend"
+    },
+    "group_call_chain_blocks": {
+      "bus": "backend",
+      "eventKey": "GROUP_CALL_CHAIN_BLOCKS",
+      "event": "calls:group_chain_blocks",
+      "importFrom": "@backend"
+    },
+    "group_call_encrypted_message": {
+      "bus": "backend",
+      "eventKey": "GROUP_CALL_ENCRYPTED_MESSAGE",
+      "event": "calls:group_encrypted_message",
+      "importFrom": "@backend"
+    },
+    "group_call_message": {
+      "bus": "backend",
+      "eventKey": "GROUP_CALL_MESSAGE",
+      "event": "calls:group_message",
+      "importFrom": "@backend"
+    },
+    "group_call_messages_deleted": {
+      "bus": "backend",
+      "eventKey": "GROUP_CALL_MESSAGES_DELETED",
+      "event": "calls:group_messages_deleted",
+      "importFrom": "@backend"
+    },
+    "group_call_participant": {
+      "bus": "backend",
+      "eventKey": "GROUP_CALL_PARTICIPANT",
+      "event": "calls:group_participant",
+      "importFrom": "@backend"
+    },
+    "group_call_update": {
+      "bus": "backend",
+      "eventKey": "GROUP_CALL_UPDATE",
+      "event": "calls:group_update",
+      "importFrom": "@backend"
+    },
+    "grouped_edit": {
+      "bus": "backend",
+      "eventKey": "GROUPED_EDIT",
+      "event": "messages:grouped_edit",
+      "importFrom": "@backend"
+    },
+    "history_append": {
+      "bus": "backend",
+      "eventKey": "HISTORY_APPEND",
+      "event": "messages:history_append",
+      "importFrom": "@backend"
+    },
+    "history_delete": {
+      "bus": "backend",
+      "eventKey": "HISTORY_DELETE",
+      "event": "messages:history_delete",
+      "importFrom": "@backend"
+    },
+    "history_delete_key": {
+      "bus": "backend",
+      "eventKey": "HISTORY_DELETE_KEY",
+      "event": "messages:history_delete_key",
+      "importFrom": "@backend"
+    },
+    "history_edit": {
+      "bus": "backend",
+      "eventKey": "HISTORY_EDIT",
+      "event": "messages:history_edit",
+      "importFrom": "@backend"
+    },
+    "history_multiappend": {
+      "bus": "backend",
+      "eventKey": "HISTORY_MULTIAPPEND",
+      "event": "messages:history_multiappend",
+      "importFrom": "@backend"
+    },
+    "history_reload": {
+      "bus": "backend",
+      "eventKey": "HISTORY_RELOAD",
+      "event": "messages:history_reload",
+      "importFrom": "@backend"
+    },
+    "history_reply_markup": {
+      "bus": "backend",
+      "eventKey": "HISTORY_REPLY_MARKUP",
+      "event": "messages:history_reply_markup",
+      "importFrom": "@backend"
+    },
+    "history_update": {
+      "bus": "backend",
+      "eventKey": "HISTORY_UPDATE",
+      "event": "messages:history_update",
+      "importFrom": "@backend"
+    },
+    "insufficent_stars_for_message": {
+      "bus": "backend",
+      "eventKey": "INSUFFICIENT_STARS_FOR_MESSAGE",
+      "event": "messages:insufficient_stars",
+      "importFrom": "@backend"
+    },
+    "join_chat_webview_decision": {
+      "bus": "backend",
+      "eventKey": "JOIN_CHAT_WEBVIEW_DECISION",
+      "event": "bots:join_chat_webview_decision",
+      "importFrom": "@backend"
+    },
+    "join_conference": {
+      "bus": "ui",
+      "eventKey": "JOIN_CONFERENCE",
+      "event": "ui:join_conference",
+      "importFrom": "@/ui/uiEvents"
+    },
+    "langpack_update": {
+      "bus": "backend",
+      "eventKey": "LANGPACK_UPDATE",
+      "event": "session:langpack_update",
+      "importFrom": "@backend"
+    },
+    "langpack_update_too_long": {
+      "bus": "backend",
+      "eventKey": "LANGPACK_UPDATE_TOO_LONG",
+      "event": "session:langpack_update_too_long",
+      "importFrom": "@backend"
+    },
+    "language_apply": {
+      "bus": "ui",
+      "eventKey": "LANGUAGE_APPLY",
+      "event": "ui:language_apply",
+      "importFrom": "@/ui/uiEvents"
+    },
+    "language_change": {
+      "bus": "ui",
+      "eventKey": "LANGUAGE_CHANGE",
+      "event": "ui:language_change",
+      "importFrom": "@/ui/uiEvents"
+    },
+    "logging_out": {
+      "bus": "backend",
+      "eventKey": "LOGGING_OUT",
+      "event": "session:logging_out",
+      "importFrom": "@backend"
+    },
+    "media_play": {
+      "bus": "ui",
+      "eventKey": "MEDIA_PLAY",
+      "event": "ui:media_play",
+      "importFrom": "@/ui/uiEvents"
+    },
+    "message_edit": {
+      "bus": "backend",
+      "eventKey": "MESSAGE_EDIT",
+      "event": "messages:edit",
+      "importFrom": "@backend"
+    },
+    "message_error": {
+      "bus": "backend",
+      "eventKey": "MESSAGE_ERROR",
+      "event": "messages:error",
+      "importFrom": "@backend"
+    },
+    "message_sent": {
+      "bus": "backend",
+      "eventKey": "MESSAGE_SENT",
+      "event": "messages:sent",
+      "importFrom": "@backend"
+    },
+    "message_transcribed": {
+      "bus": "backend",
+      "eventKey": "MESSAGE_TRANSCRIBED",
+      "event": "messages:transcribed",
+      "importFrom": "@backend"
+    },
+    "messages_downloaded": {
+      "bus": "backend",
+      "eventKey": "MESSAGES_DOWNLOADED",
+      "event": "messages:downloaded",
+      "importFrom": "@backend"
+    },
+    "messages_media_read": {
+      "bus": "backend",
+      "eventKey": "MESSAGES_MEDIA_READ",
+      "event": "messages:media_read",
+      "importFrom": "@backend"
+    },
+    "messages_reactions": {
+      "bus": "backend",
+      "eventKey": "MESSAGES_REACTIONS",
+      "event": "messages:reactions",
+      "importFrom": "@backend"
+    },
+    "messages_views": {
+      "bus": "backend",
+      "eventKey": "MESSAGES_VIEWS",
+      "event": "messages:views",
+      "importFrom": "@backend"
+    },
+    "monoforum_dialogs_drop": {
+      "bus": "backend",
+      "eventKey": "MONOFORUM_DIALOGS_DROP",
+      "event": "dialogs:monoforum_drop",
+      "importFrom": "@backend"
+    },
+    "monoforum_dialogs_update": {
+      "bus": "backend",
+      "eventKey": "MONOFORUM_DIALOGS_UPDATE",
+      "event": "dialogs:monoforum_update",
+      "importFrom": "@backend"
+    },
+    "monoforum_draft_update": {
+      "bus": "backend",
+      "eventKey": "MONOFORUM_DRAFT_UPDATE",
+      "event": "dialogs:monoforum_draft_update",
+      "importFrom": "@backend"
+    },
+    "notification_cancel": {
+      "bus": "backend",
+      "eventKey": "NOTIFICATION_CANCEL",
+      "event": "notifications:cancel",
+      "importFrom": "@backend"
+    },
+    "notification_cancel_up_to": {
+      "bus": "backend",
+      "eventKey": "NOTIFICATION_CANCEL_UP_TO",
+      "event": "notifications:cancel_up_to",
+      "importFrom": "@backend"
+    },
+    "notification_count_update": {
+      "bus": "backend",
+      "eventKey": "NOTIFICATION_COUNT_UPDATE",
+      "event": "notifications:count_update",
+      "importFrom": "@backend"
+    },
+    "notification_reset": {
+      "bus": "backend",
+      "eventKey": "NOTIFICATION_RESET",
+      "event": "notifications:reset",
+      "importFrom": "@backend"
+    },
+    "notify_peer_type_settings": {
+      "bus": "backend",
+      "eventKey": "NOTIFY_PEER_TYPE_SETTINGS",
+      "event": "notifications:peer_type_settings",
+      "importFrom": "@backend"
+    },
+    "notify_settings": {
+      "bus": "backend",
+      "eventKey": "NOTIFY_SETTINGS",
+      "event": "notifications:settings",
+      "importFrom": "@backend"
+    },
+    "open_community_forum": {
+      "bus": "ui",
+      "eventKey": "OPEN_COMMUNITY_FORUM",
+      "event": "ui:open_community_forum",
+      "importFrom": "@/ui/uiEvents"
+    },
+    "payment_sent": {
+      "bus": "backend",
+      "eventKey": "PAYMENT_SENT",
+      "event": "payments:sent",
+      "importFrom": "@backend"
+    },
+    "peer_block": {
+      "bus": "backend",
+      "eventKey": "PEER_BLOCK",
+      "event": "peers:block",
+      "importFrom": "@backend"
+    },
+    "peer_cache_update": {
+      "bus": "backend",
+      "eventKey": "PEER_CACHE_UPDATE",
+      "event": "peers:cache_update",
+      "importFrom": "@backend"
+    },
+    "peer_deleted": {
+      "bus": "backend",
+      "eventKey": "PEER_DELETED",
+      "event": "peers:deleted",
+      "importFrom": "@backend"
+    },
+    "peer_full_update": {
+      "bus": "backend",
+      "eventKey": "PEER_FULL_UPDATE",
+      "event": "peers:full_update",
+      "importFrom": "@backend"
+    },
+    "peer_pinned_hidden": {
+      "bus": "backend",
+      "eventKey": "PEER_PINNED_HIDDEN",
+      "event": "peers:pinned_hidden",
+      "importFrom": "@backend"
+    },
+    "peer_pinned_messages": {
+      "bus": "backend",
+      "eventKey": "PEER_PINNED_MESSAGES",
+      "event": "peers:pinned_messages",
+      "importFrom": "@backend"
+    },
+    "peer_settings": {
+      "bus": "backend",
+      "eventKey": "PEER_SETTINGS",
+      "event": "peers:settings",
+      "importFrom": "@backend"
+    },
+    "peer_stories": {
+      "bus": "backend",
+      "eventKey": "PEER_STORIES",
+      "event": "stories:peer_stories",
+      "importFrom": "@backend"
+    },
+    "peer_title_edit": {
+      "bus": "backend",
+      "eventKey": "PEER_TITLE_EDIT",
+      "event": "peers:title_edit",
+      "importFrom": "@backend"
+    },
+    "peer_typings": {
+      "bus": "backend",
+      "eventKey": "PEER_TYPINGS",
+      "event": "peers:typings",
+      "importFrom": "@backend"
+    },
+    "pinned_stargifts": {
+      "bus": "backend",
+      "eventKey": "PINNED_STARGIFTS",
+      "event": "payments:pinned_stargifts",
+      "importFrom": "@backend"
+    },
+    "poll_update": {
+      "bus": "backend",
+      "eventKey": "POLL_UPDATE",
+      "event": "polls:update",
+      "importFrom": "@backend"
+    },
+    "poll_vote_restriction": {
+      "bus": "backend",
+      "eventKey": "POLL_VOTE_RESTRICTION",
+      "event": "polls:vote_restriction",
+      "importFrom": "@backend"
+    },
+    "premium_toggle": {
+      "bus": "backend",
+      "eventKey": "PREMIUM_TOGGLE",
+      "event": "session:premium_toggle",
+      "importFrom": "@backend"
+    },
+    "privacy_update": {
+      "bus": "backend",
+      "eventKey": "PRIVACY_UPDATE",
+      "event": "privacy:update",
+      "importFrom": "@backend"
+    },
+    "promo_data_update": {
+      "bus": "backend",
+      "eventKey": "PROMO_DATA_UPDATE",
+      "event": "session:promo_data_update",
+      "importFrom": "@backend"
+    },
+    "quick_reaction": {
+      "bus": "backend",
+      "eventKey": "QUICK_REACTION",
+      "event": "reactions:quick_reaction",
+      "importFrom": "@backend"
+    },
+    "quick_replies_update": {
+      "bus": "backend",
+      "eventKey": "QUICK_REPLIES_UPDATE",
+      "event": "business:quick_replies_update",
+      "importFrom": "@backend"
+    },
+    "replies_short_update": {
+      "bus": "backend",
+      "eventKey": "REPLIES_SHORT_UPDATE",
+      "event": "messages:replies_short_update",
+      "importFrom": "@backend"
+    },
+    "replies_updated": {
+      "bus": "backend",
+      "eventKey": "REPLIES_UPDATED",
+      "event": "messages:replies_updated",
+      "importFrom": "@backend"
+    },
+    "resizing_left_sidebar": {
+      "bus": "ui",
+      "eventKey": "RESIZING_LEFT_SIDEBAR",
+      "event": "ui:resizing_left_sidebar",
+      "importFrom": "@/ui/uiEvents"
+    },
+    "right_sidebar_toggle": {
+      "bus": "ui",
+      "eventKey": "RIGHT_SIDEBAR_TOGGLE",
+      "event": "ui:right_sidebar_toggle",
+      "importFrom": "@/ui/uiEvents"
+    },
+    "saved_ringtones_update": {
+      "bus": "backend",
+      "eventKey": "SAVED_RINGTONES_UPDATE",
+      "event": "notifications:saved_ringtones_update",
+      "importFrom": "@backend"
+    },
+    "saved_tags": {
+      "bus": "backend",
+      "eventKey": "SAVED_TAGS",
+      "event": "reactions:saved_tags",
+      "importFrom": "@backend"
+    },
+    "scheduled_delete": {
+      "bus": "backend",
+      "eventKey": "SCHEDULED_DELETE",
+      "event": "messages:scheduled_delete",
+      "importFrom": "@backend"
+    },
+    "scheduled_new": {
+      "bus": "backend",
+      "eventKey": "SCHEDULED_NEW",
+      "event": "messages:scheduled_new",
+      "importFrom": "@backend"
+    },
+    "service_notification": {
+      "bus": "backend",
+      "eventKey": "SERVICE_NOTIFICATION",
+      "event": "session:service_notification",
+      "importFrom": "@backend"
+    },
+    "settings_updated": {
+      "bus": "backend",
+      "eventKey": "SETTINGS_UPDATED",
+      "event": "session:settings_updated",
+      "importFrom": "@backend"
+    },
+    "slowmode_queue_update": {
+      "bus": "backend",
+      "eventKey": "SLOWMODE_QUEUE_UPDATE",
+      "event": "messages:slowmode_queue_update",
+      "importFrom": "@backend"
+    },
+    "star_gift_list_update": {
+      "bus": "backend",
+      "eventKey": "STAR_GIFT_LIST_UPDATE",
+      "event": "payments:star_gift_list_update",
+      "importFrom": "@backend"
+    },
+    "star_gift_update": {
+      "bus": "backend",
+      "eventKey": "STAR_GIFT_UPDATE",
+      "event": "payments:star_gift_update",
+      "importFrom": "@backend"
+    },
+    "stars_balance": {
+      "bus": "backend",
+      "eventKey": "STARS_BALANCE",
+      "event": "payments:stars_balance",
+      "importFrom": "@backend"
+    },
+    "state_cleared": {
+      "bus": "backend",
+      "eventKey": "STATE_CLEARED",
+      "event": "session:state_cleared",
+      "importFrom": "@backend"
+    },
+    "state_synchronized": {
+      "bus": "backend",
+      "eventKey": "STATE_SYNCHRONIZED",
+      "event": "session:state_synchronized",
+      "importFrom": "@backend"
+    },
+    "state_synchronizing": {
+      "bus": "backend",
+      "eventKey": "STATE_SYNCHRONIZING",
+      "event": "session:state_synchronizing",
+      "importFrom": "@backend"
+    },
+    "sticker_updated": {
+      "bus": "backend",
+      "eventKey": "STICKER_UPDATED",
+      "event": "stickers:sticker_updated",
+      "importFrom": "@backend"
+    },
+    "stickers_deleted": {
+      "bus": "backend",
+      "eventKey": "STICKERS_DELETED",
+      "event": "stickers:deleted",
+      "importFrom": "@backend"
+    },
+    "stickers_installed": {
+      "bus": "backend",
+      "eventKey": "STICKERS_INSTALLED",
+      "event": "stickers:installed",
+      "importFrom": "@backend"
+    },
+    "stickers_order": {
+      "bus": "backend",
+      "eventKey": "STICKERS_ORDER",
+      "event": "stickers:order",
+      "importFrom": "@backend"
+    },
+    "stickers_top": {
+      "bus": "backend",
+      "eventKey": "STICKERS_TOP",
+      "event": "stickers:top",
+      "importFrom": "@backend"
+    },
+    "stickers_updated": {
+      "bus": "backend",
+      "eventKey": "STICKERS_UPDATED",
+      "event": "stickers:updated",
+      "importFrom": "@backend"
+    },
+    "stories_downloaded": {
+      "bus": "backend",
+      "eventKey": "STORIES_DOWNLOADED",
+      "event": "stories:downloaded",
+      "importFrom": "@backend"
+    },
+    "stories_position": {
+      "bus": "backend",
+      "eventKey": "STORIES_POSITION",
+      "event": "stories:position",
+      "importFrom": "@backend"
+    },
+    "stories_read": {
+      "bus": "backend",
+      "eventKey": "STORIES_READ",
+      "event": "stories:read",
+      "importFrom": "@backend"
+    },
+    "story_deleted": {
+      "bus": "backend",
+      "eventKey": "STORY_DELETED",
+      "event": "stories:deleted",
+      "importFrom": "@backend"
+    },
+    "story_new": {
+      "bus": "backend",
+      "eventKey": "STORY_NEW",
+      "event": "stories:new",
+      "importFrom": "@backend"
+    },
+    "story_update": {
+      "bus": "backend",
+      "eventKey": "STORY_UPDATE",
+      "event": "stories:update",
+      "importFrom": "@backend"
+    },
+    "theme_change": {
+      "bus": "ui",
+      "eventKey": "THEME_CHANGE",
+      "event": "ui:theme_change",
+      "importFrom": "@/ui/uiEvents"
+    },
+    "theme_changed": {
+      "bus": "ui",
+      "eventKey": "THEME_CHANGED",
+      "event": "ui:theme_changed",
+      "importFrom": "@/ui/uiEvents"
+    },
+    "toggle_using_passcode": {
+      "bus": "backend",
+      "eventKey": "TOGGLE_USING_PASSCODE",
+      "event": "session:toggle_using_passcode",
+      "importFrom": "@backend"
+    },
+    "ugram_deletions_cleared": {
+      "bus": "ui",
+      "eventKey": "UGRAM_DELETIONS_CLEARED",
+      "event": "ui:ugram_deletions_cleared",
+      "importFrom": "@/ui/uiEvents"
+    },
+    "ugram_history_cleared": {
+      "bus": "backend",
+      "eventKey": "LOCAL_HISTORY_CLEARED",
+      "event": "history:local_cleared",
+      "importFrom": "@backend"
+    },
+    "ugram_history_updated": {
+      "bus": "backend",
+      "eventKey": "LOCAL_HISTORY_UPDATED",
+      "event": "history:local_updated",
+      "importFrom": "@backend"
+    },
+    "ugram_outbox_updated": {
+      "bus": "ui",
+      "eventKey": "UGRAM_OUTBOX_UPDATED",
+      "event": "ui:ugram_outbox_updated",
+      "importFrom": "@/ui/uiEvents"
+    },
+    "unconfirmed_authorizations_update": {
+      "bus": "backend",
+      "eventKey": "UNCONFIRMED_AUTHORIZATIONS_UPDATE",
+      "event": "session:unconfirmed_authorizations_update",
+      "importFrom": "@backend"
+    },
+    "user_auth": {
+      "bus": "backend",
+      "eventKey": "USER_AUTH",
+      "event": "session:user_auth",
+      "importFrom": "@backend"
+    },
+    "user_full_update": {
+      "bus": "backend",
+      "eventKey": "USER_FULL_UPDATE",
+      "event": "users:full_update",
+      "importFrom": "@backend"
+    },
+    "user_update": {
+      "bus": "backend",
+      "eventKey": "USER_UPDATE",
+      "event": "users:update",
+      "importFrom": "@backend"
+    },
+    "web_view_result_sent": {
+      "bus": "backend",
+      "eventKey": "WEB_VIEW_RESULT_SENT",
+      "event": "bots:web_view_result_sent",
+      "importFrom": "@backend"
+    }
+  },
+  "constants": {
+    "ATTACH_MENU_BOT_ICON_NAME": {
+      "kind": "neutral",
+      "importFrom": "@backend/constants",
+      "exportName": "ATTACH_MENU_BOT_ICON_NAME"
+    },
+    "BANNED_RIGHTS_UNTIL_FOREVER": {
+      "kind": "neutral",
+      "importFrom": "@backend/constants",
+      "exportName": "BANNED_RIGHTS_UNTIL_FOREVER"
+    },
+    "BOT_START_PARAM": {
+      "kind": "neutral",
+      "importFrom": "@backend/constants",
+      "exportName": "BOT_START_PARAM"
+    },
+    "CAN_HIDE_TOPIC": {
+      "kind": "neutral",
+      "importFrom": "@backend/constants",
+      "exportName": "CAN_HIDE_TOPIC"
+    },
+    "EPHEMERAL_MESSAGE_ID_LIMIT": {
+      "kind": "neutral",
+      "importFrom": "@backend/constants",
+      "exportName": "EPHEMERAL_MESSAGE_ID_LIMIT"
+    },
+    "EPHEMERAL_MESSAGE_ID_OFFSET": {
+      "kind": "neutral",
+      "importFrom": "@backend/constants",
+      "exportName": "EPHEMERAL_MESSAGE_ID_OFFSET"
+    },
+    "FOLDER_ID_ALL": {
+      "kind": "neutral",
+      "importFrom": "@backend/constants",
+      "exportName": "FOLDER_ID_ALL"
+    },
+    "FOLDER_ID_ARCHIVE": {
+      "kind": "neutral",
+      "importFrom": "@backend/constants",
+      "exportName": "FOLDER_ID_ARCHIVE"
+    },
+    "GENERAL_TOPIC_ID": {
+      "kind": "neutral",
+      "importFrom": "@backend/constants",
+      "exportName": "GENERAL_TOPIC_ID"
+    },
+    "HIDDEN_PEER_ID": {
+      "kind": "provider",
+      "target": "backend.constants.hiddenForwardPeerId",
+      "importFrom": "@backend"
+    },
+    "MAX_FILE_SAVE_SIZE": {
+      "kind": "neutral",
+      "importFrom": "@backend/constants",
+      "exportName": "MAX_FILE_SAVE_SIZE"
+    },
+    "MESSAGE_ID_OFFSET": {
+      "kind": "neutral",
+      "importFrom": "@backend/constants",
+      "exportName": "MESSAGE_ID_OFFSET"
+    },
+    "MESSAGES_ALBUM_MAX_SIZE": {
+      "kind": "neutral",
+      "importFrom": "@backend/constants",
+      "exportName": "MESSAGES_ALBUM_MAX_SIZE"
+    },
+    "MUTE_UNTIL": {
+      "kind": "neutral",
+      "importFrom": "@backend/constants",
+      "exportName": "MUTE_UNTIL"
+    },
+    "NULL_PEER_ID": {
+      "kind": "neutral",
+      "importFrom": "@backend/constants",
+      "exportName": "NULL_PEER_ID"
+    },
+    "PEER_FULL_TTL": {
+      "kind": "neutral",
+      "importFrom": "@backend/constants",
+      "exportName": "PEER_FULL_TTL"
+    },
+    "REAL_FOLDERS": {
+      "kind": "neutral",
+      "importFrom": "@backend/constants",
+      "exportName": "REAL_FOLDERS"
+    },
+    "REPLIES_HIDDEN_CHANNEL_ID": {
+      "kind": "provider",
+      "target": "backend.constants.repliesHiddenChannelId",
+      "importFrom": "@backend"
+    },
+    "REPLIES_PEER_ID": {
+      "kind": "provider",
+      "target": "backend.constants.repliesPeerId",
+      "importFrom": "@backend"
+    },
+    "SEND_PAID_REACTION_ANONYMOUS_PEER_ID": {
+      "kind": "neutral",
+      "importFrom": "@backend/constants",
+      "exportName": "SEND_PAID_REACTION_ANONYMOUS_PEER_ID"
+    },
+    "SEND_PAID_WITH_STARS_DELAY": {
+      "kind": "neutral",
+      "importFrom": "@backend/constants",
+      "exportName": "SEND_PAID_WITH_STARS_DELAY"
+    },
+    "SEND_WHEN_ONLINE_TIMESTAMP": {
+      "kind": "neutral",
+      "importFrom": "@backend/constants",
+      "exportName": "SEND_WHEN_ONLINE_TIMESTAMP"
+    },
+    "SERVER_IMAGE_MIME_TYPES": {
+      "kind": "neutral",
+      "importFrom": "@backend/constants",
+      "exportName": "SERVER_IMAGE_MIME_TYPES"
+    },
+    "SERVICE_PEER_ID": {
+      "kind": "provider",
+      "target": "backend.constants.servicePeerId",
+      "importFrom": "@backend"
+    },
+    "STARS_CURRENCY": {
+      "kind": "provider",
+      "target": "backend.constants.virtualCurrency",
+      "importFrom": "@backend"
+    },
+    "START_LOCAL_ID": {
+      "kind": "neutral",
+      "importFrom": "@backend/constants",
+      "exportName": "START_LOCAL_ID"
+    },
+    "SUGGESTED_POST_DEFAULT_STARS_COMMISSION": {
+      "kind": "neutral",
+      "importFrom": "@backend/constants",
+      "exportName": "SUGGESTED_POST_DEFAULT_STARS_COMMISSION"
+    },
+    "SUGGESTED_POST_WAIT_FOR_REWARD_HOURS": {
+      "kind": "neutral",
+      "importFrom": "@backend/constants",
+      "exportName": "SUGGESTED_POST_WAIT_FOR_REWARD_HOURS"
+    },
+    "T_ME_PREFIXES": {
+      "kind": "provider",
+      "target": "backend.constants.webLinkPrefixes",
+      "importFrom": "@backend"
+    },
+    "TEST_NO_SAVED": {
+      "kind": "neutral",
+      "importFrom": "@backend/constants",
+      "exportName": "TEST_NO_SAVED"
+    },
+    "TEST_NO_STORIES": {
+      "kind": "neutral",
+      "importFrom": "@backend/constants",
+      "exportName": "TEST_NO_STORIES"
+    },
+    "TEST_NO_STREAMING": {
+      "kind": "neutral",
+      "importFrom": "@backend/constants",
+      "exportName": "TEST_NO_STREAMING"
+    },
+    "THUMB_TYPE_FULL": {
+      "kind": "neutral",
+      "importFrom": "@backend/constants",
+      "exportName": "THUMB_TYPE_FULL"
+    },
+    "TON_CURRENCY": {
+      "kind": "provider",
+      "target": "backend.constants.cryptoCurrency",
+      "importFrom": "@backend"
+    },
+    "TOPIC_COLORS": {
+      "kind": "neutral",
+      "importFrom": "@backend/constants",
+      "exportName": "TOPIC_COLORS"
+    },
+    "VERIFICATION_CODES_BOT_ID": {
+      "kind": "provider",
+      "target": "backend.constants.verificationCodesPeerId",
+      "importFrom": "@backend"
+    }
+  },
+  "unmappable": [
+    {
+      "kind": "apiManagerProxy.mirrors",
+      "symbol": "apiManagerProxy.mirrors.peers",
+      "file": "src/components/chat/conversationUserProfileE2eHarness.js",
+      "line": 124,
+      "proposal": "E2E fixture mutates mirror directly; move to the fake in-memory backend provider in phase 5."
+    },
+    {
+      "kind": "apiManagerProxy.mirrors",
+      "symbol": "apiManagerProxy.mirrors.peers",
+      "file": "src/vue/settings/sharedFolderE2eHarness.js",
+      "line": 61,
+      "proposal": "E2E fixture mutates mirror directly; move to the fake in-memory backend provider in phase 5."
+    },
+    {
+      "kind": "rootScope.property",
+      "symbol": "rootScope.stars",
+      "file": "src/components/popups/stars.js",
+      "line": 48,
+      "proposal": "Unpopulated legacy property on rootScope; read balance from @stores/stars instead."
+    },
+    {
+      "kind": "rootScope.property",
+      "symbol": "rootScope.settings",
+      "file": "src/components/sendingStatus.js",
+      "line": 70,
+      "proposal": "Unpopulated legacy property on rootScope; read animationsEnabled from @stores/appSettings instead."
+    },
+    {
+      "kind": "rootScope.property",
+      "symbol": "rootScope.managers",
+      "file": "src/lib/appImManager/webAppsAndAuth.js",
+      "line": 1,
+      "proposal": "Remaining managers access handled by phase 1e acceptance / W6."
+    }
+  ]
+}

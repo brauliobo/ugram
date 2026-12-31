@@ -1,4 +1,5 @@
 import {BACKEND_CONTRACT, BACKEND_DOMAINS} from './contract/index';
+import {BACKEND_PROVIDER_CONSTANT_KEYS} from './constants';
 import {validateModel} from './model/contract.js';
 
 const providers = new Map();
@@ -25,6 +26,27 @@ export function validateProvider(provider) {
     throw new Error(`Backend provider "${provider.id}" must implement createService(domain, context)`);
   }
   validateModel(provider.model);
+
+  if(!provider.events || typeof provider.events !== 'object') {
+    throw new Error(`Backend provider "${provider.id}" must declare an events bus`);
+  }
+  for(const fnName of ['on', 'addEventListener', 'removeEventListener']) {
+    if(typeof provider.events[fnName] !== 'function') {
+      throw new Error(`Backend provider "${provider.id}" events bus is missing required method "${fnName}"`);
+    }
+  }
+
+  if(!provider.constants || typeof provider.constants !== 'object') {
+    throw new Error(`Backend provider "${provider.id}" must declare a constants object`);
+  }
+  const missingConstants = BACKEND_PROVIDER_CONSTANT_KEYS.filter(
+    (key) => !Object.prototype.hasOwnProperty.call(provider.constants, key)
+  );
+  if(missingConstants.length) {
+    throw new Error(
+      `Backend provider "${provider.id}" constants is missing required key(s): ${missingConstants.join(', ')}`
+    );
+  }
 
   const validationContext = Object.freeze({accountNumber: 1, all: false, ack: false});
   const errors = [];
@@ -53,6 +75,13 @@ export function validateProvider(provider) {
     for(const method of contract.methods) {
       if(typeof service[method] !== 'function') {
         missing.push(method);
+      }
+    }
+    if(contract.peeks) {
+      for(const peekMethod of contract.peeks) {
+        if(typeof service[peekMethod] !== 'function') {
+          missing.push(peekMethod);
+        }
       }
     }
 

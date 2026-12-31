@@ -1,4 +1,4 @@
-import {createManagerService} from '../transport';
+import {createManagerService, getTelegramProxy, requireTelegramProxy} from '../transport';
 
 export const profileBindings = Object.freeze({
   canGiftPremium: ['appProfileManager', 'canGiftPremium'],
@@ -48,5 +48,13 @@ export const profileBindings = Object.freeze({
 });
 
 export function createProfileService(context) {
-  return createManagerService(profileBindings, context);
+  const service = createManagerService(profileBindings, context);
+  return Object.assign(service, {
+    invalidateAvatarCached: (peerId, size, failedUrl, options) =>
+      requireTelegramProxy('profile.invalidateAvatarCached').invalidateAvatar(peerId, size, failedUrl, options),
+    loadAvatarCached: (peerId, photo, size, accountNumber) =>
+      requireTelegramProxy('profile.loadAvatarCached').loadAvatar(peerId, photo, size, accountNumber),
+    peekFullPeer: (peerId) => getTelegramProxy()?.getCachedFullPeer(peerId),
+    peekIsAvatarCached: (peerId, size) => Boolean(getTelegramProxy()?.isAvatarCached(peerId, size))
+  });
 }

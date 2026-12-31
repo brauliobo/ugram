@@ -1,4 +1,5 @@
 import {BACKEND_CONTRACT, BACKEND_DOMAINS} from './contract/index';
+import {BACKEND_EVENTS, BACKEND_EVENT_NAMES, BACKEND_EVENT_PAYLOADS} from './contract/events';
 import {
   getActiveProvider,
   getProvider,
@@ -18,6 +19,9 @@ setDefaultProviderEnsurer(ensureDefaultProvider);
 export {
   BACKEND_CONTRACT,
   BACKEND_DOMAINS,
+  BACKEND_EVENTS,
+  BACKEND_EVENT_NAMES,
+  BACKEND_EVENT_PAYLOADS,
   backend,
   getActiveProvider,
   getProvider,

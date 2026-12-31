@@ -1,4 +1,6 @@
 import telegramModel from './model/index.js';
+import {TELEGRAM_BACKEND_CONSTANTS} from './constants';
+import {createTelegramEvents} from './events';
 import {createMessagesService, messagesBindings} from './services/messages';
 import {createDialogsService, dialogsBindings} from './services/dialogs';
 import {createPeersService, peersBindings} from './services/peers';
@@ -18,6 +20,7 @@ import {createCommunitiesService, communitiesBindings} from './services/communit
 import {createPrivacyService, privacyBindings} from './services/privacy';
 import {createAccountService, accountBindings} from './services/account';
 import {createSettingsService, settingsBindings} from './services/settings';
+import {createSecurityService, securityBindings} from './services/security';
 import {createSessionService, sessionBindings} from './services/session';
 import {createStatisticsService, statisticsBindings} from './services/statistics';
 import {createTranslationsService, translationsBindings} from './services/translations';
@@ -44,6 +47,7 @@ const SERVICE_FACTORIES = Object.freeze({
   privacy: createPrivacyService,
   account: createAccountService,
   settings: createSettingsService,
+  security: createSecurityService,
   session: createSessionService,
   statistics: createStatisticsService,
   translations: createTranslationsService,
@@ -71,6 +75,7 @@ export const TELEGRAM_SERVICE_BINDINGS = Object.freeze({
   privacy: privacyBindings,
   account: accountBindings,
   settings: settingsBindings,
+  security: securityBindings,
   session: sessionBindings,
   statistics: statisticsBindings,
   translations: translationsBindings,
@@ -100,6 +105,8 @@ export function createTelegramProvider() {
     id: 'telegram',
     capabilities: TELEGRAM_CAPABILITIES,
     model: telegramModel,
+    events: createTelegramEvents(),
+    constants: TELEGRAM_BACKEND_CONSTANTS,
     createService(domain, context) {
       const factory = SERVICE_FACTORIES[domain];
       if(!factory) {

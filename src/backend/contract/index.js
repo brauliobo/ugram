@@ -17,6 +17,7 @@ import {communitiesContract} from './communities';
 import {privacyContract} from './privacy';
 import {accountContract} from './account';
 import {settingsContract} from './settings';
+import {securityContract} from './security';
 import {sessionContract} from './session';
 import {statisticsContract} from './statistics';
 import {translationsContract} from './translations';
@@ -43,6 +44,7 @@ export const BACKEND_CONTRACT = Object.freeze({
   privacy: privacyContract,
   account: accountContract,
   settings: settingsContract,
+  security: securityContract,
   session: sessionContract,
   statistics: statisticsContract,
   translations: translationsContract,

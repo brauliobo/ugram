@@ -3,7 +3,9 @@ export const filesContract = Object.freeze({
   capability: 'core',
   methods: Object.freeze([
     'cancelDownload',
+    'clearCacheStoragesByNames',
     'clearColoredStickerThumbs',
+    'createSharedObjectURL',
     'deleteCacheContext',
     'download',
     'downloadDoc',
@@ -18,12 +20,27 @@ export const filesContract = Object.freeze({
     'getStickerCachedThumb',
     'getUserPhotos',
     'invalidateMediaURL',
+    'invalidateThumbURL',
     'isDownloading',
+    'onDownloadRequestReceived',
+    'onSharedObjectURLUpdated',
+    'pingServiceWorker',
     'prepareWallPaperUpload',
+    'releaseSharedObjectURL',
     'saveStickerPreview',
     'saveWebPConvertedStrippedThumb',
     'setQueueId',
+    'setSharedObjectURL',
+    'toggleStreamInUse',
+    'touchSharedObjectURLs',
+    'updateObjectURLPins',
     'upload',
     'uploadWallPaper'
+  ]),
+  peeks: Object.freeze([
+    'peekCacheContext',
+    'peekHasServiceWorkerDownloads',
+    'peekIsServiceWorkerOnline',
+    'peekStickerCachedThumb'
   ])
 });
