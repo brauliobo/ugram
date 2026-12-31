@@ -1,0 +1,3 @@
+export const BADGE_TRANSITION_TIME = 250;
+export const DIALOG_LIST_ROW_HEIGHT = 62;
+export const DIALOG_LIST_AVATAR_SIZE = 46;

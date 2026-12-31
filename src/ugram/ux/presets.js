@@ -1,4 +1,4 @@
-import {DIALOG_LIST_AVATAR_SIZE, DIALOG_LIST_ROW_HEIGHT} from '@components/autonomousDialogList/constants';
+import {DIALOG_LIST_AVATAR_SIZE, DIALOG_LIST_ROW_HEIGHT} from '@config/dialogList';
 import {getShellCssVariables} from './shellGeometry';
 
 export const DEFAULT_UGRAM_UX_PRESET_ID = 'swift';

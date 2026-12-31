@@ -2,7 +2,7 @@ import bigInt from 'big-integer';
 import { STARS_CURRENCY } from '@appManagers/constants';
 import { AppManager } from '@appManagers/manager';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
-import { nanotonToJsNumber } from '@helpers/paymentsWrapCurrencyAmount';
+import {nanotonToJsNumber} from '@helpers/number/nanoton';
 import { inputStarGiftEquals } from '@appManagers/utils/gifts/inputStarGiftEquals';
 import { randomLong } from '@helpers/random';
 function mapPremiumOptions(premiumOptions) {
