@@ -1,8 +1,7 @@
 import {STARS_CURRENCY} from '@appManagers/constants';
-import formatStarsAmount from '@appManagers/utils/payments/formatStarsAmount';
-import getStarGiftSendPolicy from '@appManagers/utils/gifts/getStarGiftSendPolicy';
 import {formatNanoton} from '@helpers/paymentsWrapCurrencyAmount';
 import backend from '@backend';
+import {InvoiceKind, PaymentFormKind} from '@backend/model';
 
 const EMPTY_STATE = Object.freeze({
   busy: false,
@@ -56,7 +55,7 @@ function presentTransaction(transaction, ton) {
   const amount = transaction.stars?.amount ?? transaction.stars ?? transaction.amount?.amount ?? transaction.amount ?? 0;
   const peer = transaction.peer;
   return {
-    amount: ton ? formatNanoton(String(amount)) : String(formatStarsAmount(amount)),
+    amount: ton ? formatNanoton(String(amount)) : String(backend.model.payment.formatStarsAmount(amount)),
     id: transaction.id || `${transaction.date}-${amount}`,
     incoming: Number(amount) >= 0,
     title: transaction.title || peer?.title || peer?._ || 'Telegram'
@@ -125,7 +124,7 @@ export function createSettingsOverviewController(options = {}) {
     try {
       const status = await (ton ? backend.payments.getStarsStatusTon(true) : backend.payments.getStarsStatus(true));
       if(!isCurrent(version)) return;
-      publish({walletBalance: ton ? formatNanoton(String(status.balance.amount)) : String(formatStarsAmount(status.balance))});
+      publish({walletBalance: ton ? formatNanoton(String(status.balance.amount)) : String(backend.model.payment.formatStarsAmount(status.balance))});
       await loadWalletPage(version);
     }
     catch(error) {
@@ -198,9 +197,9 @@ export function createSettingsOverviewController(options = {}) {
         isUser ? backend.profile.getProfile(recipient.peerId.toUserId()).catch(() => undefined) : undefined
       ]);
       if(!isCurrent(version)) return;
-      const disallowed = profile?.disallowed_gifts?.pFlags;
-      const allowedPremium = disallowed?.disallow_premium_gifts ? [] : premiumOptions;
-      const allowedGifts = giftOptions.filter((gift) => getStarGiftSendPolicy(gift, disallowed).allowed);
+      const disallowed = profile?.disallowed_gifts;
+      const allowedPremium = backend.model.privacy.isGiftDisallowed(profile, 'disallow_premium_gifts') ? [] : premiumOptions;
+      const allowedGifts = giftOptions.filter((gift) => backend.model.gift.sendPolicy(gift, disallowed).allowed);
       publish({
         giftOptions: allowedGifts.map(presentGift),
         loading: false,
@@ -223,24 +222,23 @@ export function createSettingsOverviewController(options = {}) {
       let invoice;
       if(gift.type === 'premium') {
         if(!gift.priceStars) throw new Error('This Premium gift requires an external payment method');
-        invoice = {
-          _: 'inputInvoicePremiumGiftStars',
+        invoice = backend.model.input.invoice({
+          kind: InvoiceKind.PREMIUM_GIFT_STARS,
           message: undefined,
           months: gift.months,
-          user_id: await backend.users.resolveUserRef(recipient.peerId.toUserId())
-        };
+          user: await backend.users.resolveUserRef(recipient.peerId.toUserId())
+        });
       }
       else {
-        invoice = {
-          _: 'inputInvoiceStarGift',
-          gift_id: gift.raw.id,
+        invoice = backend.model.input.invoice({
+          kind: InvoiceKind.STAR_GIFT,
+          giftId: gift.raw.id,
           message: undefined,
-          peer: await backend.peers.resolvePeerRef(recipient.peerId),
-          pFlags: {}
-        };
+          peer: await backend.peers.resolvePeerRef(recipient.peerId)
+        });
       }
       const paymentForm = await backend.payments.getPaymentForm(invoice);
-      if(paymentForm.invoice?.currency !== STARS_CURRENCY && paymentForm._ !== 'payments.paymentFormStarGift') {
+      if(paymentForm.invoice?.currency !== STARS_CURRENCY && backend.model.payment.formKind(paymentForm) !== PaymentFormKind.STAR_GIFT) {
         throw new Error('This gift requires an external payment method');
       }
       await backend.payments.sendStarsForm(invoice, paymentForm.form_id);

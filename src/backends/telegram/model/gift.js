@@ -2,6 +2,9 @@ import {GiftKind} from '@backend/model/kinds.js';
 import {getCollectibleName} from '@appManagers/utils/gifts/getCollectibleName';
 import getStarGiftMessageTextDetails from '@appManagers/utils/gifts/getStarGiftMessageTextDetails';
 import getStarGiftSendPolicy from '@appManagers/utils/gifts/getStarGiftSendPolicy';
+import {inputStarGiftEquals} from '@appManagers/utils/gifts/inputStarGiftEquals';
+import {updateStarGift} from '@appManagers/utils/gifts/updateStarGift';
+import setBooleanFlag from '@helpers/object/setBooleanFlag';
 
 const GIFT_KIND_MAP = Object.freeze({
   starGift: GiftKind.REGULAR,
@@ -29,7 +32,14 @@ export default Object.freeze({
   isPremiumGiftCodeOption: (entity) => entity?._ === 'premiumGiftCodeOption',
   isOptionExtended: (option) => !!option?.pFlags?.extended,
   collectibleName: getCollectibleName,
-  sendPolicy: getStarGiftSendPolicy,
+  sendPolicy: (gift, disallowedGifts) => getStarGiftSendPolicy(gift, disallowedGifts?.pFlags || disallowedGifts),
   isSaved: (saved) => !!saved?.pFlags,
-  messageTextDetails: getStarGiftMessageTextDetails
+  messageTextDetails: getStarGiftMessageTextDetails,
+  equalsInput: inputStarGiftEquals,
+  applyUpdate: updateStarGift,
+  withSavedPinned: (item, pinned) => {
+    const next = {...item, saved: {...item.saved, pFlags: {...item.saved?.pFlags}}};
+    setBooleanFlag(next.saved.pFlags, 'pinned_to_top', pinned);
+    return next;
+  }
 });

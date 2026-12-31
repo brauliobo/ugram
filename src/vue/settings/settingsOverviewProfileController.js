@@ -1,4 +1,5 @@
-import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
+import backend from '@backend';
+import {PeerStatusKind} from '@backend/model';
 import {fullPeersStore} from '@stores/fullPeers';
 import {peersStore} from '@stores/peers';
 
@@ -14,20 +15,20 @@ function getName(peer) {
 }
 
 function getStatus(peer) {
-  if(peer?.pFlags?.bot) return {kind: 'bot'};
+  if(backend.model.peer.isBot(peer)) return {kind: 'bot'};
   const status = peer?.status;
   if(!status) return {kind: 'unknown'};
 
-  switch(status._) {
-    case 'userStatusOnline':
+  switch(backend.model.peer.statusKind(peer)) {
+    case PeerStatusKind.ONLINE:
       return {expires: status.expires, kind: 'online'};
-    case 'userStatusOffline':
+    case PeerStatusKind.OFFLINE:
       return {kind: 'offline', wasOnline: status.was_online};
-    case 'userStatusRecently':
+    case PeerStatusKind.RECENTLY:
       return {kind: 'recently'};
-    case 'userStatusLastWeek':
+    case PeerStatusKind.LAST_WEEK:
       return {kind: 'last-week'};
-    case 'userStatusLastMonth':
+    case PeerStatusKind.LAST_MONTH:
       return {kind: 'last-month'};
     default:
       return {kind: 'unknown'};
@@ -68,14 +69,14 @@ export function createSettingsOverviewProfileController(options) {
     const peer = peers.getPeer(peerId);
     const fullPeer = fullPeerAccessor();
     const settings = settingsSource.getSnapshot();
-    const usernames = getPeerActiveUsernames(peer);
+    const usernames = backend.model.peer.activeUsernames(peer);
     const photo = fullPeer?.profile_photo || peer?.photo;
 
     return {
       account: {
         about: fullPeer?.about || '',
         phone: peer?.phone || '',
-        premium: !!peer?.pFlags?.premium,
+        premium: backend.model.peer.isPremium(peer),
         username: usernames[0] || ''
       },
       actions: ['qr', 'edit', 'logout'].map((id) => createAction(id, peerId, settings)),

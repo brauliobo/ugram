@@ -137,8 +137,45 @@ describe('settings overview controller', () => {
       _: 'inputInvoiceStarGift',
       gift_id: 'rose'
     }));
+    expect(fixture.services.payments.getPaymentForm.mock.calls[0][0]).toStrictEqual({
+      _: 'inputInvoiceStarGift',
+      gift_id: 'rose',
+      message: undefined,
+      peer: {_: 'inputPeerUser'},
+      pFlags: {}
+    });
     expect(fixture.calls).toEqual([{formId: 'form-1', invoice: expect.objectContaining({_: 'inputInvoiceStarGift'})}]);
     expect(controller.getSnapshot().view).toBeUndefined();
+
+    await controller.openGiftRecipients();
+    await controller.selectRecipient(controller.getSnapshot().recipients[0]);
+    controller.selectGift(controller.getSnapshot().premiumOptions[0]);
+    await controller.sendGift();
+    expect(fixture.services.payments.getPaymentForm.mock.calls[1][0]).toStrictEqual({
+      _: 'inputInvoicePremiumGiftStars',
+      message: undefined,
+      months: 3,
+      user_id: {_: 'inputUser', user_id: 17}
+    });
+    controller.dispose();
+  });
+
+  it('respects disallowed_gifts settings on recipient profile when filtering gifts and premium options', async() => {
+    const fixture = createFixture();
+    fixture.services.profile.getProfile.mockResolvedValueOnce({
+      disallowed_gifts: {
+        _: 'disallowedGiftsSettings',
+        pFlags: {
+          disallow_premium_gifts: true,
+          disallow_unlimited_stargifts: true
+        }
+      }
+    });
+    const controller = createSettingsOverviewController();
+    await controller.openGiftRecipients();
+    await controller.selectRecipient(controller.getSnapshot().recipients[0]);
+    expect(controller.getSnapshot().premiumOptions).toEqual([]);
+    expect(controller.getSnapshot().giftOptions).toEqual([]);
     controller.dispose();
   });
 

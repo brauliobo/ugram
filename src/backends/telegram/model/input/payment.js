@@ -98,17 +98,18 @@ export function invoice(spec) {
         months: spec.months,
         message: spec.message
       };
-    case InvoiceKind.STAR_GIFT:
+    case InvoiceKind.STAR_GIFT: {
+      const pFlags = {};
+      if(spec.hideName) pFlags.hide_name = true;
+      if(spec.includeUpgrade) pFlags.include_upgrade = true;
       return {
         _: 'inputInvoiceStarGift',
-        pFlags: {
-          hide_name: spec.hideName || undefined,
-          include_upgrade: spec.includeUpgrade || undefined
-        },
+        pFlags,
         peer: spec.peer,
         gift_id: spec.giftId,
         message: spec.message
       };
+    }
     case InvoiceKind.STAR_GIFT_AUCTION_BID: {
       const out = {
         _: 'inputInvoiceStarGiftAuctionBid',
