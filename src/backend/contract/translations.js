@@ -1,9 +1,10 @@
-export const translationsContract = Object.freeze({
+import {defineDomainContract, command} from './declare';
+
+export const translationsContract = defineDomainContract({
   domain: 'translations',
-  capability: 'translations',
-  methods: Object.freeze([
-    'summarizeText',
-    'togglePeerTranslations',
-    'translateText'
-  ])
+  methods: {
+    summarizeText: command({feature: 'translations'}),
+    togglePeerTranslations: command({feature: 'translations'}),
+    translateText: command({feature: 'translations'})
+  }
 });

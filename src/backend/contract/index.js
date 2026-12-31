@@ -54,19 +54,10 @@ export const BACKEND_CONTRACT = Object.freeze({
 
 export const BACKEND_DOMAINS = Object.freeze(Object.keys(BACKEND_CONTRACT));
 
-export const BACKEND_CAPABILITIES = Object.freeze([
-  'core',
-  'stickers',
-  'reactions',
-  'polls',
-  'stories',
-  'calls',
-  'payments',
-  'bots',
-  'business',
-  'communities',
-  'statistics',
-  'translations',
-  'ai',
-  'localHistory'
+export const BACKEND_FEATURES = Object.freeze([
+  ...new Set(BACKEND_DOMAINS.flatMap((domain) => BACKEND_CONTRACT[domain].features))
 ]);
+
+export const BACKEND_CAPABILITIES = BACKEND_FEATURES;
+
+export {command, defineDomainContract, METHOD_KINDS, peek, query, subscribe} from './declare';

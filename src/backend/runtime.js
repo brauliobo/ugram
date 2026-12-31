@@ -71,9 +71,12 @@ function createBackendView({accountNumber, all = false, ack = false}) {
         }
         ensureProvider();
         const provider = getActiveProvider();
-        if(contract.capability !== 'core' && !provider.capabilities[contract.capability]) {
+        const hasAnySupportedFeature = contract.features.some(
+          (feature) => feature === 'core' || Boolean(provider.capabilities[feature])
+        );
+        if(!hasAnySupportedFeature) {
           throw new Error(
-            `Backend provider "${provider.id}" does not support capability "${contract.capability}" (domain "${domain}")`
+            `Backend provider "${provider.id}" does not support feature "${contract.features[0]}" (domain "${domain}")`
           );
         }
         const service = provider.createService(domain, {accountNumber, all, ack});

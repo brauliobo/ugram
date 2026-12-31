@@ -37,7 +37,7 @@ function hasContractTarget(target) {
   if(!contract) {
     return false;
   }
-  return contract.methods.includes(method) || Boolean(contract.peeks?.includes(method));
+  return contract.methodNames.includes(method);
 }
 
 describe('scripts/backend-migration-map.json completeness and validity', () => {

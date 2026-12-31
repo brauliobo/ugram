@@ -53,8 +53,11 @@ export function validateProvider(provider) {
 
   for(const domain of BACKEND_DOMAINS) {
     const contract = BACKEND_CONTRACT[domain];
-    const isRequired = contract.capability === 'core' || Boolean(provider.capabilities[contract.capability]);
-    if(!isRequired) {
+    const requiredMethods = contract.methodNames.filter((method) => {
+      const feature = contract.methods[method].feature;
+      return feature === 'core' || Boolean(provider.capabilities[feature]);
+    });
+    if(!requiredMethods.length) {
       continue;
     }
 
@@ -62,32 +65,25 @@ export function validateProvider(provider) {
     try {
       service = provider.createService(domain, validationContext);
     } catch(err) {
-      errors.push(`domain "${domain}" (capability "${contract.capability}") failed to create: ${err?.message || err}`);
+      errors.push(`domain "${domain}" failed to create: ${err?.message || err}`);
       continue;
     }
 
     if(!service || typeof service !== 'object') {
-      errors.push(`domain "${domain}" (capability "${contract.capability}") did not return a service object`);
+      errors.push(`domain "${domain}" did not return a service object`);
       continue;
     }
 
     const missing = [];
-    for(const method of contract.methods) {
+    for(const method of requiredMethods) {
       if(typeof service[method] !== 'function') {
         missing.push(method);
-      }
-    }
-    if(contract.peeks) {
-      for(const peekMethod of contract.peeks) {
-        if(typeof service[peekMethod] !== 'function') {
-          missing.push(peekMethod);
-        }
       }
     }
 
     if(missing.length) {
       errors.push(
-        `domain "${domain}" (capability "${contract.capability}") is missing required method(s): ${missing.join(', ')}`
+        `domain "${domain}" is missing required method(s): ${missing.join(', ')}`
       );
     }
   }

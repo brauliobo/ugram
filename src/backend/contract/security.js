@@ -1,14 +1,15 @@
-export const securityContract = Object.freeze({
+import {defineDomainContract, command, query} from './declare';
+
+export const securityContract = defineDomainContract({
   domain: 'security',
-  capability: 'core',
-  methods: Object.freeze([
-    'invokeCrypto',
-    'isLocked',
-    'isMyPasscode',
-    'lock',
-    'saveEncryptionKey',
-    'toggleLockOthers',
-    'toggleStorages',
-    'unlockWithPasscode'
-  ])
+  methods: {
+    invokeCrypto: command({feature: 'core'}),
+    isLocked: query({feature: 'core'}),
+    isMyPasscode: query({feature: 'core'}),
+    lock: command({feature: 'core'}),
+    saveEncryptionKey: command({feature: 'core'}),
+    toggleLockOthers: command({feature: 'core'}),
+    toggleStorages: command({feature: 'core'}),
+    unlockWithPasscode: command({feature: 'core'})
+  }
 });

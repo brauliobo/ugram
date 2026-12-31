@@ -143,13 +143,8 @@ function createFakeCoreProvider(overrides = {}) {
       }
       const contract = BACKEND_CONTRACT[domain];
       const service = {};
-      for(const method of contract.methods) {
+      for(const method of contract.methodNames) {
         service[method] = () => `${domain}.${method}`;
-      }
-      if(contract.peeks) {
-        for(const peek of contract.peeks) {
-          service[peek] = () => `${domain}.${peek}`;
-        }
       }
       return service;
     }
@@ -183,7 +178,7 @@ describe('backend contract & Telegram provider', () => {
       expect(bindings, `missing bindings for domain ${domain}`).toBeDefined();
 
       const service = provider.createService(domain, ctx);
-      for(const contractMethod of [...contract.methods, ...(contract.peeks || [])]) {
+      for(const contractMethod of contract.methodNames) {
         expect(typeof service[contractMethod], `missing method ${domain}.${contractMethod} on Telegram service`).toBe('function');
       }
 
@@ -287,7 +282,7 @@ describe('backend contract & Telegram provider', () => {
         stories: {getAllStories: () => {}} // missing the rest
       }
     });
-    expect(() => registerProvider(brokenStories)).toThrow(/domain "stories".*capability "stories".*missing required method/i);
+    expect(() => registerProvider(brokenStories)).toThrow(/domain "stories".*missing required method/i);
   });
 
   it('allows omitting domains for undeclared optional capabilities and rejects access to them', () => {
@@ -300,7 +295,7 @@ describe('backend contract & Telegram provider', () => {
     expect(backend.hasCapability('core')).toBe(true);
     expect(backend.hasCapability('stories')).toBe(false);
     expect(backend.messages.sendText()).toBe('messages.sendText');
-    expect(() => backend.stories).toThrow(/does not support capability "stories"/i);
+    expect(() => backend.stories).toThrow(/does not support feature "stories"/i);
   });
 
   it('reads entities through the active provider model and requires one', () => {
@@ -331,11 +326,12 @@ describe('backend contract & Telegram provider', () => {
       setTelegramRootScope(null);
       for(const domain of BACKEND_DOMAINS) {
         const contract = BACKEND_CONTRACT[domain];
-        if(!contract.peeks?.length) {
+        const peekNames = contract.methodNames.filter((name) => contract.methods[name].kind === 'peek');
+        if(!peekNames.length) {
           continue;
         }
         const service = backend[domain];
-        for(const peekName of contract.peeks) {
+        for(const peekName of peekNames) {
           expect(
             () => service[peekName](123, 1),
             `${domain}.${peekName} must throw when unregistered`

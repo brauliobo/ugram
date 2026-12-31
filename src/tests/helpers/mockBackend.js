@@ -10,13 +10,7 @@ function getAllowedContractMembers(domain) {
   if(!contract) {
     return null;
   }
-  const allowed = new Set(contract.methods || []);
-  if(contract.peeks) {
-    for(const peek of contract.peeks) {
-      allowed.add(peek);
-    }
-  }
-  return allowed;
+  return new Set(contract.methodNames);
 }
 
 /**
