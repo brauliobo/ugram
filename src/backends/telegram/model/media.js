@@ -349,6 +349,7 @@ export default Object.freeze({
   attachMenuBotIcon: (attachMenuBot) => (attachMenuBot ? getAttachMenuBotIcon(attachMenuBot) : undefined),
   makeMessageMediaInputForSuggestedPost: (media) => (media ? makeMessageMediaInputForSuggestedPost(media) : undefined),
   isNoPremium: (media) => !!media?.pFlags?.nopremium,
+  stickerSetRefKey: (ref) => ref?.id || ref?.short_name || ref?.emoticon || ref?._,
   extendedPreviewPhoto: (extendedMedia) => (extendedMedia ? generatePhotoForExtendedMediaPreview(extendedMedia) : undefined),
   createPlaceholderPhoto: (w, h) => ({
     _: 'photo',
@@ -372,5 +373,6 @@ export default Object.freeze({
   },
   photoDownloadOptions: (photo, size, queueId, onlyCache) => getPhotoDownloadOptions(photo, size, queueId, onlyCache),
   documentDownloadOptions: (doc, thumb, queueId, onlyCache) => getDocumentDownloadOptions(doc, thumb, queueId, onlyCache),
-  hasFileReference: (loc) => !!loc?.file_reference
+  hasFileReference: (loc) => !!loc?.file_reference,
+  isAllStickersResult: (result) => result?._ === 'messages.allStickers'
 });

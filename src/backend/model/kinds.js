@@ -125,6 +125,7 @@ export const MessageActionKind = Object.freeze({
   POLL_APPEND_ANSWER: 'poll_append_answer',
   POLL_DELETE_ANSWER: 'poll_delete_answer',
   HISTORY_CLEAR: 'history_clear',
+  DISCUSSION_STARTED: 'discussion_started',
   UNKNOWN: 'unknown'
 });
 
@@ -401,12 +402,36 @@ export const AdminLogActionKind = Object.freeze({
   CHANGE_ABOUT: 'change_about',
   CHANGE_HISTORY_TTL: 'change_history_ttl',
   CHANGE_USERNAME: 'change_username',
+  CHANGE_TITLE: 'change_title',
+  CHANGE_PHOTO: 'change_photo',
+  CHANGE_STICKER_SET: 'change_sticker_set',
+  CHANGE_LINKED_CHAT: 'change_linked_chat',
+  CHANGE_LOCATION: 'change_location',
+  CHANGE_AVAILABLE_REACTIONS: 'change_available_reactions',
+  CHANGE_USERNAMES: 'change_usernames',
+  CHANGE_PEER_COLOR: 'change_peer_color',
+  CHANGE_PROFILE_PEER_COLOR: 'change_profile_peer_color',
+  CHANGE_WALLPAPER: 'change_wallpaper',
+  CHANGE_EMOJI_STATUS: 'change_emoji_status',
+  CHANGE_EMOJI_STICKER_SET: 'change_emoji_sticker_set',
   CREATE_TOPIC: 'create_topic',
   DELETE_TOPIC: 'delete_topic',
   EDIT_TOPIC: 'edit_topic',
   PIN_TOPIC: 'pin_topic',
   DEFAULT_BANNED_RIGHTS: 'default_banned_rights',
+  DELETE_MESSAGE: 'delete_message',
   EDIT_MESSAGE: 'edit_message',
+  SEND_MESSAGE: 'send_message',
+  STOP_POLL: 'stop_poll',
+  START_GROUP_CALL: 'start_group_call',
+  DISCARD_GROUP_CALL: 'discard_group_call',
+  EXPORTED_INVITE_DELETE: 'exported_invite_delete',
+  EXPORTED_INVITE_REVOKE: 'exported_invite_revoke',
+  EXPORTED_INVITE_EDIT: 'exported_invite_edit',
+  PARTICIPANT_JOIN: 'participant_join',
+  PARTICIPANT_LEAVE: 'participant_leave',
+  PARTICIPANT_JOIN_BY_INVITE: 'participant_join_by_invite',
+  PARTICIPANT_SUB_EXTEND: 'participant_sub_extend',
   PARTICIPANT_EDIT_RANK: 'participant_edit_rank',
   PARTICIPANT_INVITE: 'participant_invite',
   PARTICIPANT_JOIN_BY_REQUEST: 'participant_join_by_request',
@@ -415,8 +440,36 @@ export const AdminLogActionKind = Object.freeze({
   PARTICIPANT_TOGGLE_ADMIN: 'participant_toggle_admin',
   PARTICIPANT_TOGGLE_BAN: 'participant_toggle_ban',
   PARTICIPANT_VOLUME: 'participant_volume',
+  TOGGLE_INVITES: 'toggle_invites',
+  TOGGLE_SIGNATURES: 'toggle_signatures',
+  TOGGLE_PRE_HISTORY_HIDDEN: 'toggle_pre_history_hidden',
+  TOGGLE_GROUP_CALL_SETTING: 'toggle_group_call_setting',
+  TOGGLE_NO_FORWARDS: 'toggle_no_forwards',
+  TOGGLE_FORUM: 'toggle_forum',
+  TOGGLE_ANTI_SPAM: 'toggle_anti_spam',
+  TOGGLE_SIGNATURE_PROFILES: 'toggle_signature_profiles',
+  TOGGLE_AUTOTRANSLATION: 'toggle_autotranslation',
   TOGGLE_SLOW_MODE: 'toggle_slow_mode',
   UPDATE_PINNED: 'update_pinned',
+  UNKNOWN: 'unknown'
+});
+
+export const AttachMenuPeerKind = Object.freeze({
+  SAME_BOT_PM: 'same_bot_pm',
+  BOT_PM: 'bot_pm',
+  PM: 'pm',
+  CHAT: 'chat',
+  BROADCAST: 'broadcast',
+  UNKNOWN: 'unknown'
+});
+
+export const InlineQueryPeerKind = Object.freeze({
+  SAME_BOT_PM: 'same_bot_pm',
+  PM: 'pm',
+  BOT_PM: 'bot_pm',
+  CHAT: 'chat',
+  MEGAGROUP: 'megagroup',
+  BROADCAST: 'broadcast',
   UNKNOWN: 'unknown'
 });
 

@@ -115,7 +115,8 @@ const ACTION_KIND_MAP = Object.freeze({
   messageActionTodoAppendTasks: MessageActionKind.TODO_APPEND_TASKS,
   messageActionPollAppendAnswer: MessageActionKind.POLL_APPEND_ANSWER,
   messageActionPollDeleteAnswer: MessageActionKind.POLL_DELETE_ANSWER,
-  messageActionHistoryClear: MessageActionKind.HISTORY_CLEAR
+  messageActionHistoryClear: MessageActionKind.HISTORY_CLEAR,
+  messageActionDiscussionStarted: MessageActionKind.DISCUSSION_STARTED
 });
 
 const REPLY_HEADER_KIND_MAP = Object.freeze({
@@ -227,9 +228,9 @@ export default Object.freeze({
   hasComments: (msgOrReplies) => !!(msgOrReplies?.replies?.pFlags?.comments || msgOrReplies?.pFlags?.comments),
   isForumTopicReply: (replyTo) => !!replyTo?.pFlags?.forum_topic,
   isQuoteReply: (replyTo) => !!replyTo?.pFlags?.quote,
-  isSavedOutForward: (fwd) => !!fwd?.pFlags?.saved_out,
-  isSuggestedPostAccepted: (post) => !!post?.pFlags?.accepted,
-  isSuggestedPostRejected: (post) => !!post?.pFlags?.rejected,
+  isSavedOutForward: (msg) => !!msg?.fwd_from?.pFlags?.saved_out,
+  isSuggestedPostAccepted: (msg) => !!msg?.suggested_post?.pFlags?.accepted,
+  isSuggestedPostRejected: (msg) => !!msg?.suggested_post?.pFlags?.rejected,
   isActionAccepted: (action) => !!action?.pFlags?.accepted,
   isActionDeclined: (action) => !!action?.pFlags?.declined,
   isActionRejected: (action) => !!action?.pFlags?.rejected,
@@ -273,6 +274,7 @@ export default Object.freeze({
   canSaveMedia: (msg, noForwards) => !!canSaveMessageMedia(msg && !msg.pFlags ? {...msg, pFlags: {}} : msg, noForwards),
   senderPeerIdOrName: (msg) => (msg ? getMessageSenderPeerIdOrName(msg) : undefined),
   searchFilterKind: (filter) => (filter && REVERSE_FILTER_MAP[filter._]) || SearchFilterKind.EMPTY,
+  searchFilterType: (filter) => filter?._ || 'inputMessagesFilterEmpty',
   isComposeToneCreator: (tone) => !!tone?.pFlags?.creator,
   buildLocal: ({
     service = false,

@@ -130,6 +130,7 @@ export const MODEL_CONTRACT = Object.freeze({
     'mergeBotAdminRights',
     'areAllGiftsDisallowed',
     'colorIndex',
+    'attachMenuPeerKind',
     'hasBroadcastFlag',
     'linkedCommunityId',
     'communityLinkedPeerKind',
@@ -234,6 +235,7 @@ export const MODEL_CONTRACT = Object.freeze({
     'canSaveMedia',
     'senderPeerIdOrName',
     'searchFilterKind',
+    'searchFilterType',
     'isComposeToneCreator',
     'buildLocal',
     'mainGrouped',
@@ -323,6 +325,7 @@ export const MODEL_CONTRACT = Object.freeze({
     'attachMenuBotIcon',
     'makeMessageMediaInputForSuggestedPost',
     'isNoPremium',
+    'stickerSetRefKey',
     'extendedPreviewPhoto',
     'createPlaceholderPhoto',
     'audioAttribute',
@@ -476,7 +479,8 @@ export const MODEL_CONTRACT = Object.freeze({
     'isGiftDisallowed',
     'rulesDetails',
     'applyGlobalSettings',
-    'setAutoDownloadDisabled'
+    'setAutoDownloadDisabled',
+    'privacyKeyInputName'
   ]),
   story: Object.freeze([
     'kind',
@@ -579,6 +583,7 @@ export const MODEL_CONTRACT = Object.freeze({
     'markupKind',
     'buttonKind',
     'requestPeerKind',
+    'inlineQueryPeerKind',
     'inlineResultKind',
     'isHidden',
     'isUsed',
@@ -655,7 +660,8 @@ export const MODEL_CONTRACT = Object.freeze({
     'createReactionNotifyFrom',
     'createReactionsNotifySettings',
     'toPeerNotifySettings',
-    'toInputNotifySettings'
+    'toInputNotifySettings',
+    'notifyPeerInputKey'
   ]),
   chatInvite: Object.freeze([
     'kind',

@@ -1,6 +1,7 @@
 import {describe, expect, it} from 'vitest';
 import {
   AdminLogActionKind,
+  AttachMenuPeerKind,
   AuthResultKind,
   AuthStateKind,
   BaseThemeKind,
@@ -14,6 +15,7 @@ import {
   EntityKind,
   GiftKind,
   GroupCallKind,
+  InlineQueryPeerKind,
   InlineResultKind,
   JoinChatBotResultKind,
   KeyboardButtonKind,
@@ -190,6 +192,17 @@ describe('telegram model: poll, notification, chatInvite, wallpaper', () => {
     expect(model.poll.buildPollMedia({pFlags: {}}, {id: '1'}, {total_voters: 0})._).toBe('messageMediaPoll');
     expect(model.participant.rightsFlags({pFlags: {send_messages: true}})).toEqual({send_messages: true});
     expect(model.participant.removeChatBannedRights(undefined, {pFlags: {}})).toEqual({pFlags: {}});
+    expect(model.participant.adminLogActionKind({_: 'channelAdminLogEventActionChangeTitle'})).toBe(AdminLogActionKind.CHANGE_TITLE);
+    expect(model.participant.adminLogActionKind({_: 'channelAdminLogEventActionToggleForum'})).toBe(AdminLogActionKind.TOGGLE_FORUM);
+    expect(model.participant.adminLogActionKind({_: 'channelAdminLogEventActionDeleteMessage'})).toBe(AdminLogActionKind.DELETE_MESSAGE);
+    expect(model.peer.attachMenuPeerKind({_: 'attachMenuPeerTypeBroadcast'})).toBe(AttachMenuPeerKind.BROADCAST);
+    expect(model.peer.attachMenuPeerKind(undefined)).toBe(AttachMenuPeerKind.UNKNOWN);
+    expect(model.keyboard.inlineQueryPeerKind({_: 'inlineQueryPeerTypeMegagroup'})).toBe(InlineQueryPeerKind.MEGAGROUP);
+    expect(model.keyboard.inlineQueryPeerKind(undefined)).toBe(InlineQueryPeerKind.UNKNOWN);
+    expect(model.message.searchFilterType({_: 'inputMessagesFilterPhotos'})).toBe('inputMessagesFilterPhotos');
+    expect(model.message.searchFilterType(undefined)).toBe('inputMessagesFilterEmpty');
+    expect(model.media.stickerSetRefKey({_: 'inputStickerSetAnimatedEmoji'})).toBe('inputStickerSetAnimatedEmoji');
+    expect(model.media.stickerSetRefKey({_: 'inputStickerSetID', id: '42'})).toBe('42');
 
     expect(model.notification.soundKind({_: 'notificationSoundDefault'})).toBe(NotificationSoundKind.DEFAULT);
     expect(model.notification.soundKind({_: 'notificationSoundRingtone'})).toBe(NotificationSoundKind.RINGTONE);

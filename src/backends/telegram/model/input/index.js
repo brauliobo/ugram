@@ -1,4 +1,4 @@
-import {searchFilter} from './search.js';
+import {searchFilter, searchFilterFromName} from './search.js';
 import {currencyAmount, invoice, paymentCredentials, paymentRequestedInfo, storePayment} from './payment.js';
 import {globalPrivacySettings, privacyKey, privacyRule} from './privacy.js';
 import {media, replyTarget, todoItem} from './media.js';
@@ -79,5 +79,6 @@ export default Object.freeze({
   chatAdminRights,
   dialogFilter,
   businessBotRecipients,
-  stickerSetBySet
+  stickerSetBySet,
+  searchFilterFromName
 });

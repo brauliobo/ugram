@@ -26,3 +26,18 @@ export function searchFilter(kind = SearchFilterKind.EMPTY, options) {
   }
   return {_};
 }
+
+const VALID_FILTER_NAMES = new Set(Object.values(FILTER_MAP));
+
+export function searchFilterFromName(name) {
+  if(!name) {
+    return {_: 'inputMessagesFilterEmpty'};
+  }
+  if(FILTER_MAP[name]) {
+    return {_: FILTER_MAP[name]};
+  }
+  if(VALID_FILTER_NAMES.has(name)) {
+    return {_: name};
+  }
+  return {_: 'inputMessagesFilterEmpty'};
+}

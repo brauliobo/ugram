@@ -28,6 +28,9 @@ describe('telegram model: input builders', () => {
       pFlags: {missed: true}
     });
     expect(() => model.input.searchFilter('bogus')).toThrow();
+    expect(model.input.searchFilterFromName(undefined)).toEqual({_: 'inputMessagesFilterEmpty'});
+    expect(model.input.searchFilterFromName('inputMessagesFilterPhotos')).toEqual({_: 'inputMessagesFilterPhotos'});
+    expect(model.input.searchFilterFromName(SearchFilterKind.PHOTOS)).toEqual({_: 'inputMessagesFilterPhotos'});
   });
 
   it('builds store payments, invoices, and payment credentials', () => {

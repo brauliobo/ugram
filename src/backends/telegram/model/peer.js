@@ -8,6 +8,7 @@ import combineParticipantBannedRights from '@appManagers/utils/chats/combinePart
 import {CHAT_LEGACY_ADMIN_RIGHTS} from '@appManagers/utils/chats/constants';
 import deepEqual from '@helpers/object/deepEqual';
 import {
+  AttachMenuPeerKind,
   BusinessScheduleKind,
   EmojiGroupKind,
   EmojiStatusKind,
@@ -38,6 +39,14 @@ import getPeerPhoto from '@appManagers/utils/peers/getPeerPhoto';
 import isCollectibleUsername from '@appManagers/utils/peers/isCollectibleUsername';
 import isPeerRestricted from '@appManagers/utils/peers/isPeerRestricted';
 import canSendToUser from '@appManagers/utils/users/canSendToUser';
+
+const ATTACH_MENU_PEER_KIND_MAP = Object.freeze({
+  attachMenuPeerTypeSameBotPM: AttachMenuPeerKind.SAME_BOT_PM,
+  attachMenuPeerTypeBotPM: AttachMenuPeerKind.BOT_PM,
+  attachMenuPeerTypePM: AttachMenuPeerKind.PM,
+  attachMenuPeerTypeChat: AttachMenuPeerKind.CHAT,
+  attachMenuPeerTypeBroadcast: AttachMenuPeerKind.BROADCAST
+});
 
 const PEER_KIND_MAP = Object.freeze({
   user: PeerKind.USER,
@@ -703,6 +712,7 @@ export default Object.freeze({
   participantsCount: (chatFull) => (chatFull ? getParticipantsCount(chatFull) : 1),
   avatarColor: (peer) => getPeerAvatarColorByPeer(peer),
   colorIndex: (peer) => getPeerColorIndexByPeer(peer),
+  attachMenuPeerKind: (peerType) => (peerType && ATTACH_MENU_PEER_KIND_MAP[peerType._]) || AttachMenuPeerKind.UNKNOWN,
   colors: (peer) => getPeerColorsByPeer(peer),
   isColorCollectible: (color) => color?._ === 'peerColorCollectible',
   adminRightsKeys: (rights) => (rights?.pFlags ? Object.keys(rights.pFlags) : []),

@@ -190,9 +190,9 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | `message.replies.pFlags.comments` | `backend.model.message.hasComments` | `boolean` |
 | `replyTo.pFlags.forum_topic` | `backend.model.message.isForumTopicReply` | `boolean` |
 | `replyTo.pFlags.quote` | `backend.model.message.isQuoteReply` | `boolean` |
-| `fwd_from.pFlags.saved_out` | `backend.model.message.isSavedOutForward` | `boolean` |
-| `suggested_post.pFlags.accepted` | `backend.model.message.isSuggestedPostAccepted` | `boolean` |
-| `suggested_post.pFlags.rejected` | `backend.model.message.isSuggestedPostRejected` | `boolean` |
+| `message.fwd_from.pFlags.saved_out` | `backend.model.message.isSavedOutForward` | `boolean` |
+| `message.suggested_post.pFlags.accepted` | `backend.model.message.isSuggestedPostAccepted` | `boolean` |
+| `message.suggested_post.pFlags.rejected` | `backend.model.message.isSuggestedPostRejected` | `boolean` |
 | `action.pFlags.accepted` | `backend.model.message.isActionAccepted` | `boolean` |
 | `action.pFlags.declined` | `backend.model.message.isActionDeclined` | `boolean` |
 | `action.pFlags.rejected` | `backend.model.message.isActionRejected` | `boolean` |
@@ -260,6 +260,7 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | `stickerSet.pFlags.emojis` / `webPageAttributeStickerSet.pFlags.emojis` | `backend.model.media.isStickerSetEmojis` | `boolean` |
 | `documentAttributeCustomEmoji.pFlags.text_color` | `backend.model.media.isStickerTextColor` | `boolean` |
 | `messageMedia.pFlags.nopremium` | `backend.model.media.isNoPremium` | `boolean` |
+| `inputStickerSet*` cache key (`id \| short_name \| emoticon \| _`) | `backend.model.media.stickerSetRefKey` | `string \| undefined` |
 | `generatePhotoForExtendedMediaPreview(extendedMedia)` | `backend.model.media.extendedPreviewPhoto` | TL `Photo` |
 | placeholder `photo` with `photoSize` `(w, h)` | `backend.model.media.createPlaceholderPhoto` | TL `Photo` |
 | `document.pFlags.stickerThumbConverted` | `backend.model.media.isStickerThumbConverted` | `boolean` |
@@ -483,6 +484,7 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | `replyInlineMarkup`, `replyKeyboardMarkup`, `replyKeyboardForceReply`, `replyKeyboardHide` | `backend.model.keyboard.markupKind` | `KeyboardMarkupKind` |
 | `keyboardButton*` (all 12 button constructors) | `backend.model.keyboard.buttonKind` | `KeyboardButtonKind` |
 | `requestPeerTypeUser`, `requestPeerTypeChat`, `requestPeerTypeBroadcast`, `requestPeerTypeCreateBot` | `backend.model.keyboard.requestPeerKind` | `RequestPeerKind` |
+| `inlineQueryPeerType*` (`SameBotPM`, `PM`, `BotPM`, `Chat`, `Megagroup`, `Broadcast`) | `backend.model.keyboard.inlineQueryPeerKind` | `InlineQueryPeerKind` |
 | `botInlineResult`, `botInlineMediaResult` | `backend.model.keyboard.inlineResultKind` | `InlineResultKind` |
 | `replyMarkup.pFlags.hidden` | `backend.model.keyboard.isHidden` | `boolean` |
 | `replyMarkup.pFlags.used` | `backend.model.keyboard.isUsed` | `boolean` |
@@ -568,6 +570,8 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | `wallPaper.pFlags.dark` | `backend.model.wallpaper.isDark` | `boolean` |
 | `theme.pFlags.default` | `backend.model.wallpaper.isDefaultTheme` | `boolean` |
 | `inputMessagesFilter*` (all 13 search filters) | `backend.model.input.searchFilter` | TL `InputMessagesFilter` |
+| `inputMessagesFilter*` by kind or filter name | `backend.model.input.searchFilterFromName` | TL `InputMessagesFilter` |
+| `inputFilter._` wire type string | `backend.model.message.searchFilterType` | `string` |
 | `inputInvoice*` (all 10 invoice types) | `backend.model.input.invoice` | TL `InputInvoice` |
 | `inputStorePayment*` (all 5 store payment purposes) | `backend.model.input.storePayment` | TL `InputStorePaymentPurpose` |
 | `inputPaymentCredentials`, `inputPaymentCredentialsSaved` | `backend.model.input.paymentCredentials` | TL `InputPaymentCredentials` |
@@ -601,6 +605,7 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | `getParticipantsCount(chatFull)` | `backend.model.peer.participantsCount` | `number` |
 | `getPeerAvatarColorByPeer(peer)` | `backend.model.peer.avatarColor` | `string \| undefined` |
 | `getPeerColorIndexByPeer(peer)` | `backend.model.peer.colorIndex` | `number` |
+| `attachMenuPeerType*` (`SameBotPM`, `BotPM`, `PM`, `Chat`, `Broadcast`) | `backend.model.peer.attachMenuPeerKind` | `AttachMenuPeerKind` |
 | `getPeerColorsByPeer(peer)` | `backend.model.peer.colors` | `string[]` |
 | `peerColorCollectible` | `backend.model.peer.isColorCollectible` | `boolean` |
 | `canEditAdmin(chat, participant, myId)` | `backend.model.participant.canEditAdmin` | `boolean` |
@@ -671,6 +676,8 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | `value._ === 'boolFalse'` | `backend.model.peer.isBoolFalse` | `boolean` |
 | `{_: 'businessBotRights', pFlags}` | `backend.model.peer.createBusinessBotRights` | TL `BusinessBotRights` |
 | `message.action._` human label | `backend.model.message.serviceActionLabel` | `string` |
+| `convertKeyToInputKey(privacyKey._)` | `backend.model.privacy.privacyKeyInputName` | `string` |
+| `convertKeyToInputKey(notifyPeer._)` | `backend.model.notification.notifyPeerInputKey` | `string` |
 | `peer.pFlags.broadcast` (strict flag) | `backend.model.peer.hasBroadcastFlag` | `boolean` |
 | `getLinkedCommunityId(peer)` | `backend.model.peer.linkedCommunityId` | `ChatId \| undefined` |
 | `getCommunityLinkedPeerKind(peer, linked, dialog)` | `backend.model.peer.communityLinkedPeerKind` | `string` |

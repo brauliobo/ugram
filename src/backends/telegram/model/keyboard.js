@@ -1,5 +1,7 @@
 import generateQId from '@appManagers/utils/inlineBots/generateQId';
+import resolveEphemeralCommand from '@appManagers/utils/bots/resolveEphemeralCommand';
 import {
+  InlineQueryPeerKind,
   InlineResultKind,
   KeyboardButtonKind,
   KeyboardMarkupKind,
@@ -40,10 +42,20 @@ const INLINE_RESULT_KIND_MAP = Object.freeze({
   botInlineMediaResult: InlineResultKind.MEDIA
 });
 
+const INLINE_QUERY_PEER_KIND_MAP = Object.freeze({
+  inlineQueryPeerTypeSameBotPM: InlineQueryPeerKind.SAME_BOT_PM,
+  inlineQueryPeerTypePM: InlineQueryPeerKind.PM,
+  inlineQueryPeerTypeBotPM: InlineQueryPeerKind.BOT_PM,
+  inlineQueryPeerTypeChat: InlineQueryPeerKind.CHAT,
+  inlineQueryPeerTypeMegagroup: InlineQueryPeerKind.MEGAGROUP,
+  inlineQueryPeerTypeBroadcast: InlineQueryPeerKind.BROADCAST
+});
+
 export default Object.freeze({
   markupKind: (markup) => (markup && MARKUP_KIND_MAP[markup._]) || KeyboardMarkupKind.NONE,
   buttonKind: (button) => (button && BUTTON_KIND_MAP[button._]) || KeyboardButtonKind.UNKNOWN,
   requestPeerKind: (peerType) => (peerType && REQUEST_PEER_KIND_MAP[peerType._]) || RequestPeerKind.UNKNOWN,
+  inlineQueryPeerKind: (peerType) => (peerType && INLINE_QUERY_PEER_KIND_MAP[peerType._]) || InlineQueryPeerKind.UNKNOWN,
   inlineResultKind: (result) => (result && INLINE_RESULT_KIND_MAP[result._]) || InlineResultKind.UNKNOWN,
   isHidden: (markup) => !!markup?.pFlags?.hidden,
   isUsed: (markup) => !!markup?.pFlags?.used,
@@ -74,5 +86,6 @@ export default Object.freeze({
       if(peer.pFlags?.megagroup) return available.has('inlineQueryPeerTypeChat');
     }
     return false;
-  }
+  },
+  resolveEphemeralCommand: (text, candidates) => resolveEphemeralCommand(text, candidates)
 });
