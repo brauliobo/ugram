@@ -90,7 +90,7 @@ export function createStickersAndEmojiController(options) {
     emit();
     try {
       const reaction = await backend.reactions.getQuickReaction();
-      const document = reaction._ === 'availableReaction' ? reaction.static_icon : await backend.stickers.getCustomEmojiDocument(reaction.document_id);
+      const document = backend.model.reaction.isAvailableReaction(reaction) ? reaction.static_icon : await backend.stickers.getCustomEmojiDocument(reaction.document_id);
       if(disposed || currentRequest !== requestId)
         return false;
       snapshot = {...snapshot, quickReactionDocument: document, quickReactionError: !document};
@@ -112,7 +112,7 @@ export function createStickersAndEmojiController(options) {
     emit();
     try {
       const allStickers = await backend.stickers.getAllStickers();
-      if(disposed || currentRequest !== requestId || allStickers._ !== 'messages.allStickers')
+      if(disposed || currentRequest !== requestId || !backend.model.media.isAllStickersResult(allStickers))
         return false;
       snapshot = {...snapshot, stickerSets: allStickers.sets};
       emit();

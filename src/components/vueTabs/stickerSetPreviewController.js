@@ -1,4 +1,3 @@
-import {getStickerSetInputByStickerSet} from '@lib/appManagers/utils/stickers/getStickerSetInput';
 import backend from '@backend';
 
 function createSnapshot(set) {
@@ -46,7 +45,7 @@ export function createStickerSetPreviewController(options) {
       snapshot = {...createSnapshot(snapshot.set)};
       emit();
       try {
-        const full = await backend.stickers.getStickerSet(getStickerSetInputByStickerSet(snapshot.set));
+        const full = await backend.stickers.getStickerSet(backend.model.input.stickerSetBySet(snapshot.set));
         if(disposed || currentRequest !== requestId)
           return false;
         if(!full) {
@@ -58,7 +57,7 @@ export function createStickerSetPreviewController(options) {
           ...snapshot,
           status: 'ready',
           set: full.set,
-          documents: full.documents.filter((document) => document?._ === 'document')
+          documents: full.documents.filter((document) => backend.model.media.isDocument(document))
         };
         emit();
         return true;

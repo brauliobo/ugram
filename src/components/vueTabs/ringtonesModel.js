@@ -1,5 +1,6 @@
 import formatBytesPure from '@helpers/formatBytesPure';
 import backend from '@backend';
+import {NotificationSoundKind} from '@backend/model';
 
 export const DEFAULT_RINGTONE_MAX_DURATION = 5;
 export const DEFAULT_RINGTONE_MAX_SIZE = 300 * 1024;
@@ -79,16 +80,13 @@ export function getRingtoneName(doc) {
   if(!doc) {
     return '';
   }
-  const attrs = Array.isArray(doc.attributes) ? doc.attributes : [];
-  const fileNameAttr = attrs.find((attr) => attr && attr._ === 'documentAttributeFilename');
-  const rawName = (typeof doc.file_name === 'string' && doc.file_name.trim()) ||
-    (typeof fileNameAttr?.file_name === 'string' && fileNameAttr.file_name.trim()) ||
-    '';
+  const fileName = backend.model.media.fileName(doc);
+  const rawName = (typeof fileName === 'string' && fileName.trim()) || '';
   if(rawName) {
     const dotIdx = rawName.lastIndexOf('.');
     return dotIdx > 0 ? rawName.slice(0, dotIdx) : rawName;
   }
-  const audioAttr = attrs.find((attr) => attr && attr._ === 'documentAttributeAudio');
+  const audioAttr = backend.model.media.audioAttribute(doc);
   if(typeof audioAttr?.title === 'string' && audioAttr.title.trim()) {
     return audioAttr.title.trim();
   }
@@ -102,8 +100,7 @@ export function getRingtoneDuration(doc) {
   if(typeof doc.duration === 'number' && Number.isFinite(doc.duration) && doc.duration > 0) {
     return doc.duration;
   }
-  const attrs = Array.isArray(doc.attributes) ? doc.attributes : [];
-  const audioAttr = attrs.find((attr) => attr && attr._ === 'documentAttributeAudio');
+  const audioAttr = backend.model.media.audioAttribute(doc);
   const duration = Number(audioAttr?.duration);
   return Number.isFinite(duration) && duration > 0 ? duration : 0;
 }
@@ -130,13 +127,14 @@ export function formatRingtoneDuration(seconds) {
 }
 
 export function soundToKey(sound) {
-  if(!sound || sound._ === 'notificationSoundDefault') {
+  const kind = backend.model.notification.soundKind(sound);
+  if(!sound || kind === NotificationSoundKind.DEFAULT) {
     return 'default';
   }
-  if(sound._ === 'notificationSoundNone') {
+  if(kind === NotificationSoundKind.NONE) {
     return 'none';
   }
-  if(sound._ === 'notificationSoundRingtone' && sound.id !== undefined && sound.id !== null) {
+  if(kind === NotificationSoundKind.RINGTONE && sound.id !== undefined && sound.id !== null) {
     return `ringtone:${String(sound.id)}`;
   }
   return 'default';
@@ -144,15 +142,15 @@ export function soundToKey(sound) {
 
 export function keyToSound(key) {
   if(key === 'none') {
-    return {_: 'notificationSoundNone'};
+    return backend.model.notification.createSound({kind: NotificationSoundKind.NONE});
   }
   if(typeof key === 'string' && key.startsWith('ringtone:')) {
     const id = key.slice('ringtone:'.length);
     if(id) {
-      return {_: 'notificationSoundRingtone', id};
+      return backend.model.notification.createSound({kind: NotificationSoundKind.RINGTONE, id});
     }
   }
-  return {_: 'notificationSoundDefault'};
+  return backend.model.notification.createSound({kind: NotificationSoundKind.DEFAULT});
 }
 
 export function mapRingtoneApiError(error, limits = getRingtoneLimits()) {
@@ -286,7 +284,7 @@ export function createRingtonesController(options) {
         if(appConfig) {
           limits = getRingtoneLimits(appConfig);
         }
-        if(result && result._ === 'account.savedRingtones' && Array.isArray(result.ringtones)) {
+        if(backend.model.notification.isSavedRingtones(result) && Array.isArray(result.ringtones)) {
           ringtones = result.ringtones.slice();
         }
         isReady = true;

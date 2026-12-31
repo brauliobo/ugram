@@ -26,6 +26,7 @@ import throttle from '@helpers/schedulers/throttle';
 import ColorPicker from '@components/colorPicker';
 import { createColorWallPaper, getWallPaperColorHex, isColorWallPaper, needBlur, subscribeToChatBackgroundSettings } from '@components/vueTabs/chatBackgroundStateModel';
 import backend from '@backend';
+import {WallpaperKind} from '@backend/model';
 export { BACKGROUND_COLORS, createColorWallPaper, getWallPaperColorHex, isColorWallPaper, needBlur } from '@components/vueTabs/chatBackgroundStateModel';
 export const getWallPaperKey = (wallPaper) => '' + wallPaper.id;
 // The thumbnail renderer is intentionally kept behind this static surface. It is shared by both
@@ -33,8 +34,8 @@ export const getWallPaperKey = (wallPaper) => '' + wallPaper.id;
 export class AppBackgroundTab {
     static addWallPaper(wallPaper, container = document.createElement('div'), forBaseTheme, size = { width: 72, height: 96 }, lazyLoadQueue) {
         const colors = getColorsFromWallPaper(wallPaper);
-        const hasFile = wallPaper._ === 'wallPaper';
-        const isPattern = hasFile && !!wallPaper.pFlags.pattern;
+        const hasFile = backend.model.wallpaper.kind(wallPaper) === WallpaperKind.FILE;
+        const isPattern = hasFile && backend.model.wallpaper.isPattern(wallPaper);
         if (hasFile && isPattern && !colors)
             return;
         container.classList.add('background-item');
@@ -212,28 +213,19 @@ export function createChatBackgroundController({tab, grid, onStateChange, settin
         onStateChange({
             loaded,
             blurChecked: needBlur(wallPaper, false),
-            blurDisabled: !wallPaper || wallPaper._ === 'wallPaperNoFile' || !!((_c = wallPaper.pFlags) === null || _c === void 0 ? void 0 : _c.pattern)
+            blurDisabled: !wallPaper || backend.model.wallpaper.kind(wallPaper) === WallpaperKind.SOLID || backend.model.wallpaper.isPattern(wallPaper)
         });
     };
-    const changeWallPaperBlur = async (wallPaper, blur) => {
+    const changeWallPaperBlur = async(wallPaper, blur) => {
         const activeSettings = getActiveThemeSettings();
-        const nextWallPaper = {
-            ...wallPaper,
-            settings: {
-                ...(wallPaper.settings || {_: 'wallPaperSettings'}),
-                pFlags: {
-                    ...wallPaper.settings?.pFlags,
-                    blur: blur || undefined
-                }
-            }
-        };
+        const nextWallPaper = backend.model.wallpaper.withBlur(wallPaper, blur);
         await theme.setWallpaperForCurrentTheme(nextWallPaper, activeSettings?.highlightingColor);
         return nextWallPaper;
     };
     const setBackgroundDocument = async(wallPaper, themeSettings) => {
         var _b;
         const state = (_b = getActiveThemeSettings()) === null || _b === void 0 ? void 0 : _b.wallpaper;
-        if (state && state._ !== 'wallPaperNoFile') {
+        if (state && backend.model.wallpaper.kind(state) !== WallpaperKind.SOLID) {
             wallPaper = await changeWallPaperBlur(wallPaper, needBlur(state, false));
         }
         return AppBackgroundTab.setBackgroundDocument(wallPaper, themeSettings);
@@ -281,7 +273,7 @@ export function createChatBackgroundController({tab, grid, onStateChange, settin
         onStateChange({
             loaded,
             blurChecked: needBlur(wallPaper, false),
-            blurDisabled: !wallPaper || wallPaper._ === 'wallPaperNoFile' || !!((_c = wallPaper.pFlags) === null || _c === void 0 ? void 0 : _c.pattern)
+            blurDisabled: !wallPaper || backend.model.wallpaper.kind(wallPaper) === WallpaperKind.SOLID || backend.model.wallpaper.isPattern(wallPaper)
         });
     };
     const onGridClick = (event) => {
@@ -291,7 +283,7 @@ export function createChatBackgroundController({tab, grid, onStateChange, settin
         const wallPaper = wallPapersByElement.get(target);
         if (!wallPaper)
             return;
-        if (wallPaper._ === 'wallPaperNoFile') {
+        if (backend.model.wallpaper.kind(wallPaper) === WallpaperKind.SOLID) {
             void setBackgroundDocument(wallPaper);
             return;
         }
@@ -379,7 +371,7 @@ export function createChatBackgroundController({tab, grid, onStateChange, settin
     const setBlur = async(blur) => {
         var _b, _c;
         const activeWallPaper = (_b = getActiveThemeSettings()) === null || _b === void 0 ? void 0 : _b.wallpaper;
-        if (!activeWallPaper || activeWallPaper._ === 'wallPaperNoFile' || ((_c = activeWallPaper.pFlags) === null || _c === void 0 ? void 0 : _c.pattern))
+        if (!activeWallPaper || backend.model.wallpaper.kind(activeWallPaper) === WallpaperKind.SOLID || backend.model.wallpaper.isPattern(activeWallPaper))
             return;
         await changeWallPaperBlur(activeWallPaper, blur);
         emitState();
@@ -390,7 +382,7 @@ export function createChatBackgroundController({tab, grid, onStateChange, settin
             if (!active)
                 return;
             const wallpaper = wallPapersByElement.get(active);
-            if (!wallpaper || wallpaper._ === 'wallPaperNoFile' || wallpaper.pFlags.pattern)
+            if (!wallpaper || backend.model.wallpaper.kind(wallpaper) === WallpaperKind.SOLID || backend.model.wallpaper.isPattern(wallpaper))
                 return;
             void setBackgroundDocument(wallpaper);
         }, 100);

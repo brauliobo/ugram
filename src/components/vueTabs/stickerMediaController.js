@@ -1,7 +1,7 @@
 import StickerType from '@config/stickerType';
 import clearMediaElementSource from '@helpers/dom/clearMediaElementSource';
-import {getStickerSetInputById} from '@lib/appManagers/utils/stickers/getStickerSetInput';
 import backend from '@backend';
+import {StickerSetRefKind} from '@backend/model';
 
 function emptySnapshot() {
   return {
@@ -179,10 +179,10 @@ export function createStickerMediaController(options) {
           commitMedia({status: 'ready', kind, url}, {key, objectURLs: nextObjectURLs});
           return true;
         }
-        const full = await backend.stickers.getStickerSet(getStickerSetInputById(set));
+        const full = await backend.stickers.getStickerSet(backend.model.input.stickerSetRef({kind: StickerSetRefKind.ID, stickerSet: set}));
         if(disposed || currentRequest !== requestId)
           return false;
-        const document = full?.documents?.find((item) => item?._ === 'document');
+        const document = full?.documents?.find((item) => backend.model.media.isDocument(item));
         if(!document) {
           commitMedia({status: 'empty'}, {key});
           return true;

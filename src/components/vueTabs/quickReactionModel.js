@@ -1,11 +1,13 @@
+import backend from '@backend';
+
 export function getActiveQuickReactions(reactions) {
-  return reactions.filter((reaction) => !reaction.pFlags?.inactive);
+  return reactions.filter((reaction) => !backend.model.reaction.isInactive(reaction));
 }
 
 export function getQuickReactionValue(reaction) {
-  if(reaction?._ === 'availableReaction')
+  if(backend.model.reaction.isAvailableReaction(reaction))
     return reaction.reaction;
-  if(reaction?._ === 'reactionEmoji')
+  if(backend.model.reaction.isEmoji(reaction))
     return reaction.emoticon;
   return undefined;
 }

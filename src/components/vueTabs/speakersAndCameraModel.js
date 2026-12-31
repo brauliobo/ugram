@@ -55,18 +55,14 @@ export function applyPttSettingsToState(state, pttSettings) {
   state.pttReleaseDelayMs = ptt.releaseDelayMs;
 }
 
-export function readAcceptCalls(pFlags) {
-  return !pFlags?.call_requests_disabled;
+import backend from '@backend';
+
+export function readAcceptCalls(authorization) {
+  return !backend.model.peer.isCallRequestsDisabled(authorization) && !authorization?.call_requests_disabled;
 }
 
 export function updateAuthorizationAcceptCalls(authorization, acceptCalls) {
-  return {
-    ...authorization,
-    pFlags: {
-      ...authorization.pFlags,
-      call_requests_disabled: acceptCalls ? undefined : true
-    }
-  };
+  return backend.model.auth.withAuthorizationCallRequestsDisabled(authorization, !acceptCalls);
 }
 
 export function getDeviceLabel(kind, deviceId, devices, defaultLabel) {

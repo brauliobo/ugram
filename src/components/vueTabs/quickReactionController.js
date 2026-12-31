@@ -2,6 +2,7 @@ import {createAdapterLifecycle} from '@/vue/adapters/lifecycle';
 import subscribeToRootScopeEvent from '@lib/subscribeToRootScopeEvent';
 import {getActiveQuickReactions, getQuickReactionValue} from '@components/vueTabs/quickReactionModel';
 import backend from '@backend';
+import {ReactionKind} from '@backend/model';
 
 function initialSnapshot() {
   return {
@@ -68,10 +69,9 @@ export function createQuickReactionController(options) {
       const reaction = queuedReaction;
       queuedReaction = undefined;
       try {
-        await backend.reactions.setDefaultReaction({
-          _: 'reactionEmoji',
-          emoticon: reaction
-        });
+        await backend.reactions.setDefaultReaction(
+          backend.model.input.reaction({kind: ReactionKind.EMOJI, emoticon: reaction})
+        );
         if(lifecycle.disposed)
           return false;
         committedReaction = reaction;

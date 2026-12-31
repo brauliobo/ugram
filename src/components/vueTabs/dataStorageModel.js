@@ -1,6 +1,7 @@
 import {SETTINGS_INIT} from '@config/state';
 import formatBytesPure from '@helpers/formatBytesPure';
 import deepEqual from '@helpers/object/deepEqual';
+import backend from '@backend';
 export const AUTO_DOWNLOAD_FOR_KEYS = {
     contacts: 'AutoDownloadContacts',
     private: 'AutoDownloadPm',
@@ -25,17 +26,10 @@ export function getAutoDownloadSummary(settings, sizeMax) {
     };
 }
 export function isAutomaticMediaDownloadEnabled(settings) {
-    return !settings.autoDownloadNew.pFlags.disabled;
+    return !backend.model.privacy.isAutoDownloadDisabled(settings.autoDownloadNew);
 }
 export function setAutomaticMediaDownloadEnabled(settings, enabled) {
-    const next = structuredClone(settings);
-    if(enabled) {
-        delete next.pFlags.disabled;
-    }
-    else {
-        next.pFlags.disabled = true;
-    }
-    return next;
+    return backend.model.privacy.setAutoDownloadDisabled(settings, !enabled);
 }
 export function hasAutoDownloadChanges(settings) {
     return !deepEqual(settings.autoDownload, SETTINGS_INIT.autoDownload) ||

@@ -1,4 +1,5 @@
 import Languages from '@lib/tinyld/languages';
+import backend from '@backend';
 function normalizeSearchValue(value) {
     return value.trim().toLocaleLowerCase().normalize('NFKD').replace(/\p{Diacritic}/gu, '');
 }
@@ -31,9 +32,9 @@ export function createLanguageOptionsFromCatalog(translate, source = []) {
             code,
             name,
             nativeName,
-            rtl: !!(language.rtl || language.pFlags?.rtl),
-            official: !!(language.official || language.pFlags?.official),
-            beta: !!(language.beta || language.pFlags?.beta),
+            rtl: !!(language.rtl || backend.model.auth.isLanguageRtl(language)),
+            official: !!(language.official || backend.model.auth.isLanguageOfficial(language)),
+            beta: !!(language.beta || backend.model.auth.isLanguageBeta(language)),
             translationsUrl: language.translations_url
         });
         return options;

@@ -100,12 +100,12 @@ function testSound() {
 function handleSelectNotifySound({inputKey, sound}) {
     if(!isNotificationInputKey(inputKey))
         return;
-    const currentSettings = notifySettings.value[inputKey] || {_: 'peerNotifySettings'};
+    const currentSettings = notifySettings.value[inputKey] || backend.model.notification.toPeerNotifySettings();
     if(isSameNotificationSound(getNotificationSound(currentSettings), sound))
         return;
     const nextSettings = applyNotificationSound(currentSettings, sound);
     notifySettings.value = Object.assign(Object.assign({}, notifySettings.value), {
-        [inputKey]: Object.assign(Object.assign({}, nextSettings), {_: 'peerNotifySettings'})
+        [inputKey]: backend.model.notification.toPeerNotifySettings(nextSettings)
     });
     void backend.account.updateNotifySettings(createInputNotifyPeer(inputKey), nextSettings);
 }
@@ -164,7 +164,7 @@ async function saveNotifySettings(inputKey) {
     if(!hasNotificationDraftChanged(settingsValue, notifyDrafts[inputKey], muted))
         return;
     const nextSettings = applyNotificationDraft(settingsValue, notifyDrafts[inputKey]);
-    notifySettings.value = Object.assign(Object.assign({}, notifySettings.value), {[inputKey]: Object.assign(Object.assign({}, nextSettings), {_: 'peerNotifySettings'})});
+    notifySettings.value = Object.assign(Object.assign({}, notifySettings.value), {[inputKey]: backend.model.notification.toPeerNotifySettings(nextSettings)});
     void backend.account.updateNotifySettings(createInputNotifyPeer(inputKey), nextSettings);
 }
 function syncStoriesDraft(settingsValue) {
@@ -181,7 +181,7 @@ function saveStoriesSettings() {
         !!nextSettings.stories_hide_sender === !!settingsValue.stories_hide_sender) {
         return;
     }
-    storiesSettings.value = Object.assign(Object.assign({}, nextSettings), {_: 'peerNotifySettings'});
+    storiesSettings.value = backend.model.notification.toPeerNotifySettings(nextSettings);
     void backend.account.updateNotifySettings(createInputNotifyPeer('inputNotifyUsers'), nextSettings);
     void backend.account.generateLocalNotifySettingsUpdate(createInputNotifyPeer('inputNotifyUsers'), nextSettings);
 }

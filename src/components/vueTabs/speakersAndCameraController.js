@@ -116,8 +116,8 @@ export function createSpeakersCameraController(options) {
     try {
       const result = await backend.account.getAuthorizations();
       if(disposed) return;
-      state.currentAuthorization = result.authorizations.find((authorization) => authorization.pFlags?.current);
-      state.acceptCalls = readAcceptCalls(state.currentAuthorization?.pFlags);
+      state.currentAuthorization = result.authorizations.find((authorization) => backend.model.auth.isCurrentAuthorization(authorization));
+      state.acceptCalls = readAcceptCalls(state.currentAuthorization);
     } catch(error) {
       if(!disposed) state.authError = errorMessage(error);
     } finally {
@@ -140,7 +140,7 @@ export function createSpeakersCameraController(options) {
     } catch(error) {
       if(disposed) return;
       state.currentAuthorization = previous;
-      state.acceptCalls = readAcceptCalls(previous.pFlags);
+      state.acceptCalls = readAcceptCalls(previous);
       state.authError = errorMessage(error);
     } finally {
       if(!disposed) state.acceptCallsSaving = false;

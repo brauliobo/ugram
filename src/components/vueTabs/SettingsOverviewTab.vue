@@ -3,7 +3,6 @@ import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import {getIconContent} from '@components/icon';
 import contextMenuController from '@helpers/contextMenuController';
 import {getMiddleware} from '@helpers/middleware';
-import formatStarsAmount from '@appManagers/utils/payments/formatStarsAmount';
 import {formatNanoton} from '@helpers/paymentsWrapCurrencyAmount';
 import lottieLoader from '@lib/lottie/lottieLoader';
 import appImManager from '@lib/appImManager';
@@ -160,7 +159,7 @@ async function loadStars(overwrite = false) {
   if(lifecycle.disposed) {
     return;
   }
-  starsBalance.value = Number(formatStarsAmount(starsStatus.balance));
+  starsBalance.value = Number(backend.model.payment.formatStarsAmount(starsStatus.balance));
   tonBalance.value = String(tonStatus.balance.amount);
   hasTonTransactions.value = hasTonTransactions.value || !!tonStatus.history?.length;
 }

@@ -1,6 +1,6 @@
-import {getStickerSetInputById} from '@lib/appManagers/utils/stickers/getStickerSetInput';
 import {filterStickerSets} from '@components/vueTabs/stickersModel';
 import backend from '@backend';
+import {StickerSetRefKind} from '@backend/model';
 
 function createSnapshot() {
   return {status: 'loading', isLoading: false, query: '', sets: [], documents: {}, installed: {}, changing: {}};
@@ -39,11 +39,11 @@ export function createStickersController(options) {
   const loadFullSets = async(sets, currentRequest) => {
     await Promise.all(sets.map(async(set) => {
       try {
-        const full = await backend.stickers.getStickerSet(getStickerSetInputById(set));
+        const full = await backend.stickers.getStickerSet(backend.model.input.stickerSetRef({kind: StickerSetRefKind.ID, stickerSet: set}));
         if(disposed || currentRequest !== requestId)
           return;
         const key = String(set.id);
-        snapshot.documents[key] = full.documents.filter((document) => document?._ === 'document');
+        snapshot.documents[key] = full.documents.filter((document) => backend.model.media.isDocument(document));
         snapshot.installed[key] = !!full.set.installed_date;
         emit();
       } catch(error) {

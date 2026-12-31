@@ -1,5 +1,7 @@
 import {MUTE_UNTIL} from '@appManagers/constants';
 import {soundToKey} from '@components/vueTabs/ringtonesModel';
+import backend from '@backend';
+import {NotificationSoundKind} from '@backend/model';
 export const NOTIFICATION_SECTIONS = [
     {
         inputKey: 'inputNotifyUsers',
@@ -34,25 +36,23 @@ export function hasNotificationDraftChanged(settings, draft, muted) {
     return (!draft.enabled) !== muted || draft.showPreviews !== !!settings.show_previews;
 }
 export function applyNotificationDraft(settings, draft) {
-    const next = structuredClone(settings);
-    next._ = 'inputPeerNotifySettings';
-    next.mute_until = draft.enabled ? 0 : MUTE_UNTIL;
-    next.show_previews = draft.showPreviews;
-    return next;
+    return backend.model.notification.toInputNotifySettings(settings, {
+        muteUntil: draft.enabled ? 0 : MUTE_UNTIL,
+        showPreviews: draft.showPreviews
+    });
 }
 export function getNotificationSound(settings) {
-    return settings?.other_sound || settings?.sound || {_: 'notificationSoundDefault'};
+    return settings?.other_sound || settings?.sound || backend.model.notification.createSound({kind: NotificationSoundKind.DEFAULT});
 }
 export function isSameNotificationSound(left, right) {
     return soundToKey(left) === soundToKey(right);
 }
 export function applyNotificationSound(settings, sound) {
-    const next = structuredClone(settings || {});
-    next._ = 'inputPeerNotifySettings';
-    const nextSound = sound || {_: 'notificationSoundDefault'};
-    next.sound = nextSound;
-    next.other_sound = nextSound;
-    return next;
+    const nextSound = sound || backend.model.notification.createSound({kind: NotificationSoundKind.DEFAULT});
+    return backend.model.notification.toInputNotifySettings(settings, {
+        sound: nextSound,
+        otherSound: nextSound
+    });
 }
 export function createStoriesDraft(settings) {
     return {
@@ -62,39 +62,29 @@ export function createStoriesDraft(settings) {
     };
 }
 export function applyStoriesDraft(settings, draft) {
-    const next = structuredClone(settings);
-    next._ = 'inputPeerNotifySettings';
     const storiesMuted = draft.enabled ? false : (draft.important ? undefined : true);
-    if (storiesMuted === undefined)
-        delete next.stories_muted;
-    else
-        next.stories_muted = storiesMuted;
-    if (draft.showSender)
-        delete next.stories_hide_sender;
-    else
-        next.stories_hide_sender = true;
-    return next;
+    return backend.model.notification.toInputNotifySettings(settings, {
+        storiesMuted,
+        storiesHideSender: !draft.showSender
+    });
 }
 export function reactionNotificationsFromValue(from) {
     if (!from)
         return 'off';
-    return from._ === 'reactionNotificationsFromAll' ? 'all' : 'contacts';
+    return backend.model.notification.isReactionNotificationsFromAll(from) ? 'all' : 'contacts';
 }
 export function reactionNotificationsFromType(value) {
-    if (value === 'all')
-        return { _: 'reactionNotificationsFromAll' };
-    return { _: 'reactionNotificationsFromContacts' };
+    return backend.model.notification.createReactionNotifyFrom(value);
 }
 export function optionalReactionNotificationsFrom(value) {
     return value === 'off' ? undefined : reactionNotificationsFromType(value);
 }
 export function applyReactionsDraft(settings, messages, stories, showPreviews) {
-    return {
-        _: 'reactionsNotifySettings',
+    return backend.model.notification.createReactionsNotifySettings({
         sound: settings.sound,
-        show_previews: showPreviews,
-        messages_notify_from: optionalReactionNotificationsFrom(messages),
-        stories_notify_from: optionalReactionNotificationsFrom(stories),
-        poll_votes_notify_from: settings.poll_votes_notify_from
-    };
+        showPreviews,
+        messagesNotifyFrom: optionalReactionNotificationsFrom(messages),
+        storiesNotifyFrom: optionalReactionNotificationsFrom(stories),
+        pollVotesNotifyFrom: settings.poll_votes_notify_from
+    });
 }

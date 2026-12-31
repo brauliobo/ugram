@@ -61,4 +61,42 @@ describe('notificationsSettingsModel', () => {
         });
         expect(isSameNotificationSound(getNotificationSound(updated), ringtone)).toBe(true);
     });
+
+    it('builds deep-equal notification and stories TL payloads with omitted optional keys and round-trips', () => {
+        const base = {
+            _: 'peerNotifySettings',
+            show_previews: true,
+            stories_muted: true,
+            stories_hide_sender: true
+        };
+        const storiesNext = applyStoriesDraft(base, {
+            enabled: false,
+            important: true,
+            showSender: true
+        });
+        expect(storiesNext).toStrictEqual({
+            _: 'inputPeerNotifySettings',
+            show_previews: true
+        });
+        expect('stories_muted' in storiesNext).toBe(false);
+        expect('stories_hide_sender' in storiesNext).toBe(false);
+        expect(createStoriesDraft(storiesNext)).toEqual({
+            enabled: false,
+            important: true,
+            showSender: true
+        });
+
+        const notifyNext = applyNotificationDraft(base, {enabled: true, showPreviews: false});
+        expect(notifyNext).toStrictEqual({
+            _: 'inputPeerNotifySettings',
+            mute_until: 0,
+            show_previews: false,
+            stories_muted: true,
+            stories_hide_sender: true
+        });
+        expect(createNotificationDraft(notifyNext, false)).toEqual({
+            enabled: true,
+            showPreviews: false
+        });
+    });
 });

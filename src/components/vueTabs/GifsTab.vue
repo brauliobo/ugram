@@ -3,6 +3,7 @@ import {NULL_PEER_ID} from '@appManagers/constants';
 import {createI18nAdapter} from '@/vue/adapters';
 import {canLoadGifsPage, createGifsSearchState, finishGifsPage, resetGifsSearchState} from '@components/vueTabs/gifsModel';
 import backend from '@backend';
+import {InlineResultKind} from '@backend/model';
 const props = defineProps({
     tab: {type: Object, required: true},
     navigation: {type: Object, required: false},
@@ -52,7 +53,7 @@ async function search(query, newSearch = true) {
             gifsDiv.replaceChildren();
         }
         results.forEach((result) => {
-            if(result._ === 'botInlineMediaResult' && result.document) {
+            if(backend.model.keyboard.inlineResultKind(result) === InlineResultKind.MEDIA && result.document) {
                 masonry.add(result.document);
             }
         });
