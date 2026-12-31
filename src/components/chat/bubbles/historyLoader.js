@@ -199,7 +199,7 @@ export const BubblesHistoryLoaderMixin = {
       };
       let isEnd;
       if(!this.scrollable.loadedAll['bottom'] || !this.scrollable.loadedAll['top']) {
-          isEnd = historyResult.isEnd;
+          isEnd = historyResult.isEnd && {...historyResult.isEnd};
           if(!isEnd) {
               const historyStorage = this.chat.getHistoryStorage();
               const firstSlice = historyStorage.history.first;
