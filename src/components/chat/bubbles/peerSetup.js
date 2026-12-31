@@ -15,6 +15,7 @@ import {fastRaf} from '@helpers/schedulers';
 import pause from '@helpers/schedulers/pause';
 import {SliceEnd} from '@helpers/slicedArray';
 import {getHeavyAnimationPromise} from '@hooks/useHeavyAnimationCheck';
+import noop from '@helpers/noop';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import {getDialog} from '@stores/dialogs';
 import {EMPTY_FULL_MID, PEER_CHANGED_ERROR, getBubbleFullMid, makeFullMid, nextQueueId, shouldShowUnknownUserPlaceholder, splitFullMid} from '@components/chat/bubbles/shared';
@@ -572,38 +573,108 @@ export const BubblesPeerSetupMixin = {
   async setFetchReactionsInterval(afterSetPromise) {
       const middleware = this.getMiddleware();
       const needReactionsInterval = this.chat.isChannel;
-      if(needReactionsInterval) {
-          const fetchReactions = () => {
-              if(!middleware())
-                  return;
-              const rendered = this.getRenderedHistory(undefined, true);
-              const map = new Map();
-              for(const fullMid of rendered) {
-                  let message = this.chat.getMessage(fullMid);
-                  if(!message)
-                      continue;
-                  if(message._ === 'message') {
-                      message = apiManagerProxy.getGroupsFirstMessage(message);
-                  }
-                  const {peerId, mid} = message;
-                  let mids = map.get(peerId);
-                  if(!mids) {
-                      map.set(peerId, mids = new Set());
-                  }
-                  mids.add(mid);
-              }
-              const promises = [...map.entries()].map(([peerId, mids]) => {
-                  return this.managers.appReactionsManager.getMessagesReactions(peerId, [...mids]);
-              });
-              const promise = Promise.all(promises);
-              promise.then(() => {
-                  setTimeout(fetchReactions, 10e3);
-              });
-          };
-          Promise.all([afterSetPromise, getHeavyAnimationPromise(), pause(500)]).then(() => {
-              fetchReactions();
-          });
+      if(!needReactionsInterval) {
+          this.refreshReactionsNow = undefined;
+          return;
       }
+      let timer = 0;
+      let inFlight = false;
+      const clearTimer = () => {
+          if(timer) {
+              clearTimeout(timer);
+              timer = 0;
+          }
+      };
+      const isChatActiveAndForeground = () => {
+          if(!middleware() || idleController.isIdle) {
+              return false;
+          }
+          const container = this.chat.container;
+          if(container && (container.classList.contains('is-warm-parked') || !container.classList.contains('active'))) {
+              return false;
+          }
+          return true;
+      };
+      const scheduleNext = (delay = 10e3) => {
+          clearTimer();
+          if(!middleware()) {
+              return;
+          }
+          timer = window.setTimeout(() => {
+              timer = 0;
+              fetchReactions();
+          }, delay);
+      };
+      const fetchReactions = () => {
+          if(!middleware()) {
+              return;
+          }
+          if(!isChatActiveAndForeground()) {
+              // Pause network polling while idle or parked; resume hook will refresh immediately.
+              return;
+          }
+          if(inFlight) {
+              return;
+          }
+          const rendered = this.getRenderedHistory(undefined, true);
+          const map = new Map();
+          for(const fullMid of rendered) {
+              let message = this.chat.getMessage(fullMid);
+              if(!message)
+                  continue;
+              if(message._ === 'message') {
+                  message = apiManagerProxy.getGroupsFirstMessage(message);
+              }
+              if(!message)
+                  continue;
+              const {peerId, mid} = message;
+              let mids = map.get(peerId);
+              if(!mids) {
+                  map.set(peerId, mids = new Set());
+              }
+              mids.add(mid);
+          }
+          const promises = [];
+          for(const [peerId, midsSet] of map.entries()) {
+              const allMids = [...midsSet];
+              for(let i = 0; i < allMids.length; i += 50) {
+                  const chunk = allMids.slice(i, i + 50);
+                  promises.push(this.managers.appReactionsManager.getMessagesReactions(peerId, chunk).catch(noop));
+              }
+          }
+          if(!promises.length) {
+              scheduleNext(10e3);
+              return;
+          }
+          inFlight = true;
+          Promise.all(promises).catch(noop).finally(() => {
+              inFlight = false;
+              scheduleNext(10e3);
+          });
+      };
+      this.refreshReactionsNow = () => {
+          if(!middleware()) {
+              return;
+          }
+          clearTimer();
+          fetchReactions();
+      };
+      const onIdleChange = (idle) => {
+          if(!idle && isChatActiveAndForeground()) {
+              this.refreshReactionsNow?.();
+          } else if(idle) {
+              clearTimer();
+          }
+      };
+      idleController.addEventListener('change', onIdleChange);
+      middleware.onClean(() => {
+          clearTimer();
+          idleController.removeEventListener('change', onIdleChange);
+          this.refreshReactionsNow = undefined;
+      });
+      Promise.all([afterSetPromise, getHeavyAnimationPromise(), pause(300)]).then(() => {
+          fetchReactions();
+      });
   },
   async setFetchHistoryInterval({afterSetPromise, savedPosition, samePeer}) {
       const peerId = this.peerId;

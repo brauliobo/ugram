@@ -419,6 +419,7 @@ export const chatSwitchingMethods = {
       }
     }
     setChatMediaSuspended(warmChat, false, animationIntersector);
+    warmChat.bubbles?.refreshReactionsNow?.();
     if(warmChat.peerId) {
       void warmChat.publishBackground('auto');
     }

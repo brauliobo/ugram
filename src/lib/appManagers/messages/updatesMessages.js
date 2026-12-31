@@ -449,7 +449,8 @@ export class MessagesUpdatesMixin {
           return;
       }
       let dispatchEditEvent = true;
-      // no sense in dispatching message_edit since only reactions have changed
+      // Avoid a redundant full bubble re-render when ONLY reactions changed; still
+      // dispatch `message_edit` when text, media, views, or replies also changed.
       if(oldMessage && !deepEqual(oldMessage.reactions, newMessage.reactions)) {
           const newReactions = newMessage.reactions;
           newMessage.reactions = oldMessage.reactions;
@@ -459,7 +460,15 @@ export class MessagesUpdatesMixin {
               msg_id: message.id,
               reactions: newReactions
           });
-          dispatchEditEvent = false;
+          const onlyReactionsChanged = oldMessage.message === newMessage.message &&
+              oldMessage.views === newMessage.views &&
+              oldMessage.forwards === newMessage.forwards &&
+              deepEqual(oldMessage.replies, newMessage.replies) &&
+              deepEqual(oldMessage.media, newMessage.media) &&
+              deepEqual(oldMessage.entities, newMessage.entities);
+          if(onlyReactionsChanged) {
+              dispatchEditEvent = false;
+          }
       }
       if(dispatchEditEvent) {
           this.flushMirroredMessages?.();

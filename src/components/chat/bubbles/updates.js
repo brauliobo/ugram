@@ -667,17 +667,19 @@ export const BubblesUpdatesMixin = {
                         changedResults = [];
                     }
                     const key = message.peerId + '_' + message.mid;
+                    const bubbleReactionsEl = bubble.querySelector('reactions-element');
                     const set = REACTIONS_ELEMENTS.get(key);
+                    const hasReactions = Boolean(message.reactions && message.reactions.results.length);
                     if(set) {
                         for(const element of set) {
                             element.update(message, changedResults, waitPromise);
-                            if(!message.reactions || !message.reactions.results.length) {
+                            if(!hasReactions) {
                                 const parentElement = element.parentElement;
                                 element.remove();
                                 const timeSpan = element.querySelector('.time');
-                                if(timeSpan) {
+                                if(timeSpan && bubble.contains(element)) {
                                     findAndSplice(bubble.timeAppenders, ({element: el}) => el === element);
-                                    bubble.timeAppenders[0].callback();
+                                    bubble.timeAppenders[0]?.callback();
                                 }
                                 if(parentElement &&
                                     parentElement.classList.contains('document-message') &&
@@ -687,11 +689,11 @@ export const BubblesUpdatesMixin = {
                             }
                         }
                     }
-                    else if(!message.reactions || !message.reactions.results.length) {
-                        return;
-                    }
-                    else {
+                    if(!bubbleReactionsEl && hasReactions) {
                         this.appendReactionsElementToBubble(bubble, message, message, changedResults);
+                    }
+                    else if(!set && !hasReactions) {
+                        return;
                     }
                     if(unreadReactions) {
                         this.setUnreadObserver('content', bubble, message.mid);

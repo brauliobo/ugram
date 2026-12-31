@@ -15,6 +15,7 @@ import getUnreadReactions from '@appManagers/utils/messages/getUnreadReactions';
 import isMentionUnread from '@appManagers/utils/messages/isMentionUnread';
 import {increment} from '@lib/storages/monoforumDialogs';
 import {isTempId} from '@appManagers/utils/messages/isTempId';
+import reactionsEqual from '@appManagers/utils/reactions/reactionsEqual';
 
 export class MessagesStatusUpdatesMixin {
   onUpdateMessageReactions(update) {
@@ -76,10 +77,26 @@ export class MessagesStatusUpdatesMixin {
               }
           }
       }
+      // tdesktop parity (MessageReactions::change): when a server reaction update carries
+      // `pFlags.min`, preserve our locally known `chosen_order` so our own reaction highlight
+      // does not disappear on channel/group reaction refreshes.
+      let mergedReactions = reactions;
+      if(reactions?.pFlags?.min && previousReactions?.results?.length && Array.isArray(reactions.results)) {
+          mergedReactions = copy(reactions);
+          for(const nextCount of mergedReactions.results) {
+              if(nextCount.chosen_order !== undefined) {
+                  continue;
+              }
+              const prevCount = previousReactions.results.find((entry) => reactionsEqual(entry.reaction, nextCount.reaction));
+              if(prevCount && prevCount.chosen_order !== undefined) {
+                  nextCount.chosen_order = prevCount.chosen_order;
+              }
+          }
+      }
       const key = message.peerId + '_' + message.mid;
       this.pushBatchUpdate('messages_reactions', this.batchUpdateReactions, key, () => copy(message.reactions));
       this.modifyMessage(message, (message) => {
-          message.reactions = reactions;
+          message.reactions = mergedReactions;
       }, undefined, update.local);
   }
 

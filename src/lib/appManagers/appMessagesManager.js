@@ -350,6 +350,7 @@ export class AppMessagesManager extends AppManager {
           }
       });
       this.batchUpdatesDebounced = debounce(() => {
+          this.flushMirroredMessages?.();
           for(const event in this.batchUpdates) {
               const details = this.batchUpdates[event];
               delete this.batchUpdates[event];
