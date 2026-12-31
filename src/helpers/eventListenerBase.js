@@ -63,7 +63,11 @@ export default class EventListenerBase {
         }
         const results = collectResults && [];
         const listeners = this.listeners[name];
-        for (const listener of listeners || []) {
+        const snapshot = listeners ? Array.from(listeners) : [];
+        for (const listener of snapshot) {
+            if (!listeners.has(listener)) {
+                continue;
+            }
             try {
                 const result = this.invokeListenerCallback(name, listener, ...args);
                 if (results) {

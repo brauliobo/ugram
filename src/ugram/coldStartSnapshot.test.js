@@ -1,6 +1,7 @@
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {afterEach, beforeEach, describe, expect, it} from 'vitest';
+import EventListenerBase from '@helpers/eventListenerBase';
 import {
   buildChatlistSnapshotHtml,
   captureChatlistSnapshot,
@@ -113,5 +114,18 @@ describe('cold-start HTML snapshot & rehydration', () => {
 
     expect(document.getElementById('ugram-cold-snapshot')).toBeNull();
     expect(document.getElementById('page-chats').style.display).toBe('none');
+  });
+
+  it('does not infinitely re-invoke a listener that removes and re-adds itself during EventListenerBase dispatch', () => {
+    const emitter = new EventListenerBase(false);
+    let calls = 0;
+    const handler = () => {
+      calls++;
+      emitter.removeEventListener('theme_changed', handler);
+      emitter.addEventListener('theme_changed', handler);
+    };
+    emitter.addEventListener('theme_changed', handler);
+    emitter.dispatchEvent('theme_changed');
+    expect(calls).toBe(1);
   });
 });

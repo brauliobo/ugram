@@ -162,6 +162,9 @@ export default class DialogsPlaceholder {
             return this.tempId === tempId;
         };
         this.renderFrame();
+        if (!middleware()) {
+            return;
+        }
         animate(() => {
             if (!middleware()) {
                 return false;
