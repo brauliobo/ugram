@@ -149,8 +149,16 @@ class LocalDistServer(
     }
 
     private fun prewarmEntryAssets() {
-        resolveAsset("index.html")
+        val htmlBytes = resolveAsset("index.html")?.second
         resolveAsset("theme-hint.js")
+        if (htmlBytes != null) {
+            val html = String(htmlBytes, StandardCharsets.UTF_8)
+            val scriptMatch = ENTRY_SCRIPT_REGEX.find(html)
+            val scriptPath = scriptMatch?.groupValues?.getOrNull(1)?.trimStart('.', '/')
+            if (!scriptPath.isNullOrEmpty()) {
+                resolveAsset(scriptPath)
+            }
+        }
     }
 
     private fun handleClient(socket: Socket) {
@@ -182,6 +190,7 @@ class LocalDistServer(
                     val httpVersion = parts.getOrNull(2).orEmpty()
 
                     var rangeHeader: String? = null
+                    var ifNoneMatchHeader: String? = null
                     var connectionHeader = ""
                     while (true) {
                         val headerLine = readLine(input) ?: break
@@ -191,6 +200,8 @@ class LocalDistServer(
                             val name = headerLine.substring(0, colon).trim()
                             if (name.equals("Range", ignoreCase = true)) {
                                 rangeHeader = headerLine.substring(colon + 1).trim()
+                            } else if (name.equals("If-None-Match", ignoreCase = true)) {
+                                ifNoneMatchHeader = headerLine.substring(colon + 1).trim()
                             } else if (name.equals("Connection", ignoreCase = true)) {
                                 connectionHeader = headerLine.substring(colon + 1).trim().lowercase(Locale.US)
                             }
@@ -238,6 +249,21 @@ class LocalDistServer(
                     } else {
                         "public, max-age=31536000, immutable"
                     }
+                    val etag = "\"ugram-${assetPath.hashCode()}-${bytes.size}\""
+
+                    if (!isHtml && !isServiceWorker && rangeHeader == null && ifNoneMatchHeader == etag) {
+                        val header = buildString {
+                            append("HTTP/1.1 304 Not Modified\r\n")
+                            append("ETag: ").append(etag).append("\r\n")
+                            append("Cache-Control: ").append(cacheControl).append("\r\n")
+                            append("Access-Control-Allow-Origin: *\r\n")
+                            append("Connection: ").append(connValue).append("\r\n\r\n")
+                        }
+                        output.write(header.toByteArray(StandardCharsets.ISO_8859_1))
+                        output.flush()
+                        if (!keepAlive) return
+                        continue
+                    }
 
                     val range = parseRange(rangeHeader, bytes.size)
                     if (range != null) {
@@ -269,6 +295,7 @@ class LocalDistServer(
                         append("Content-Length: ").append(bytes.size).append("\r\n")
                         append("Accept-Ranges: bytes\r\n")
                         append("Cache-Control: ").append(cacheControl).append("\r\n")
+                        append("ETag: ").append(etag).append("\r\n")
                         append("Access-Control-Allow-Origin: *\r\n")
                         if (isHtml) {
                             append("Content-Security-Policy: ").append(DIST_CSP).append("\r\n")
@@ -435,6 +462,7 @@ class LocalDistServer(
         private const val ASSET_CACHE_MAX_ENTRY_BYTES = 4 * 1024 * 1024
         private const val KEEP_ALIVE_TIMEOUT_MS = 5_000
         private const val MAX_KEEP_ALIVE_REQUESTS = 64
+        private val ENTRY_SCRIPT_REGEX = Regex("""<script[^>]+src=["']([^"']+\.js)["']""")
 
         fun getMimeType(path: String): String {
             val ext = path.substringAfterLast('.', "").lowercase(Locale.US)

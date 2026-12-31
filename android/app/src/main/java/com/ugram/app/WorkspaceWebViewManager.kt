@@ -341,7 +341,18 @@ class WorkspaceWebViewManager(
                 // Let Range requests (audio/video seeking) flow through LocalDistServer HTTP 206
                 val hasRange = request.requestHeaders?.keys?.any { it.equals("Range", ignoreCase = true) } == true
                 if (hasRange) return null
-                return distServer.interceptForWebView(uri.encodedPath)
+                // Let immutable JS/MJS chunks flow through LocalDistServer's HTTP/1.1 Keep-Alive
+                // stack so Chromium WebView persists V8 compiled bytecode (code_cache) on disk
+                // across cold starts. Intercepting .js via shouldInterceptRequest bypasses HTTP
+                // disk cache and forces full V8 re-parse/compile on every launch.
+                val encodedPath = uri.encodedPath.orEmpty()
+                val fileName = encodedPath.substringAfterLast('/')
+                val isImmutableScript = (fileName.endsWith(".js", ignoreCase = true) ||
+                    fileName.endsWith(".mjs", ignoreCase = true)) &&
+                    !fileName.equals("theme-hint.js", ignoreCase = true) &&
+                    !fileName.startsWith("sw", ignoreCase = true)
+                if (isImmutableScript) return null
+                return distServer.interceptForWebView(encodedPath)
             }
 
             override fun shouldOverrideUrlLoading(
