@@ -4,13 +4,8 @@ import EventListenerBase from '@helpers/eventListenerBase';
  * UI-only event names. These events never cross the backend/worker boundary.
  */
 export const UI_EVENTS = Object.freeze({
-  BACKGROUND_CHANGE: 'ui:background_change',
   CHAT_BACKGROUND_SET: 'ui:chat_background_set',
-  LANGUAGE_APPLY: 'ui:language_apply',
-  LANGUAGE_CHANGE: 'ui:language_change',
   RIGHT_SIDEBAR_TOGGLE: 'ui:right_sidebar_toggle',
-  THEME_CHANGE: 'ui:theme_change',
-  THEME_CHANGED: 'ui:theme_changed',
   UGRAM_DELETIONS_CLEARED: 'ui:ugram_deletions_cleared'
 });
 

@@ -168,7 +168,7 @@ describe('check-backend-boundary', () => {
       // Valid members
       const ok = ExtendedMediaKind.PREVIEW;
       const okEv = BACKEND_EVENTS.PEER_FULL_UPDATE;
-      const okUi = UI_EVENTS.THEME_CHANGED;
+      const okUi = UI_EVENTS.RIGHT_SIDEBAR_TOGGLE;
       console.log(isMedia, isAliased, isWebView, isNs, BOGUS_EVENT, badUi, raw, fallback, ok, okEv, okUi);
     `;
 

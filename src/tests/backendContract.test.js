@@ -433,17 +433,17 @@ describe('backend contract & Telegram provider', () => {
 
   it('supports uiEvents bus with on/emit/unsubscribe and ListenerSetter', () => {
     const seen = [];
-    const unsub = uiEvents.on(UI_EVENTS.THEME_CHANGED, (arg) => seen.push(`on:${arg}`));
+    const unsub = uiEvents.on(UI_EVENTS.RIGHT_SIDEBAR_TOGGLE, (arg) => seen.push(`on:${arg}`));
     const ls = new ListenerSetter();
-    ls.add(uiEvents)(UI_EVENTS.THEME_CHANGED, (arg) => seen.push(`ls:${arg}`));
+    ls.add(uiEvents)(UI_EVENTS.RIGHT_SIDEBAR_TOGGLE, (arg) => seen.push(`ls:${arg}`));
 
-    uiEvents.emit(UI_EVENTS.THEME_CHANGED, 'dark');
+    uiEvents.emit(UI_EVENTS.RIGHT_SIDEBAR_TOGGLE, 'dark');
     expect(seen).toEqual(['on:dark', 'ls:dark']);
 
     unsub();
     ls.removeAll();
     seen.length = 0;
-    uiEvents.emit(UI_EVENTS.THEME_CHANGED, 'light');
+    uiEvents.emit(UI_EVENTS.RIGHT_SIDEBAR_TOGGLE, 'light');
     expect(seen).toEqual([]);
   });
 

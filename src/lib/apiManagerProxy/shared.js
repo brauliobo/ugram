@@ -1,16 +1,3 @@
-export const COMMON_EVENT_NAMES = new Set([
-  'language_change',
-  'settings_updated',
-  'theme_changed',
-  'theme_change',
-  'background_change',
-  'logging_out',
-  'account_logged_in',
-  'notification_cancel',
-  'notification_cancel_up_to',
-  'toggle_using_passcode'
-]);
-
 export function parseDialogListKey(key) {
   const separator = key.indexOf(':');
   return {key: key.slice(separator + 1), kind: key.slice(0, separator)};

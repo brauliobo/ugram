@@ -1,14 +1,10 @@
-import hostEvents, {createHostEventsBus, HOST_EVENT_NAMES, HOST_EVENTS} from './events';
+import {hostEvents} from '@/host/events';
+
+export {HOST_EVENT_NAMES, HOST_EVENTS} from '@/host/eventNames';
+export {hostEvents};
 
 export const host = Object.freeze({
   events: hostEvents
 });
-
-export {
-  createHostEventsBus,
-  HOST_EVENT_NAMES,
-  HOST_EVENTS,
-  hostEvents
-};
 
 export default host;

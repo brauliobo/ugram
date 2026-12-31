@@ -35,7 +35,7 @@ import {unversionedMainBroadcastChannelName} from '@config/broadcastChannel';
 import {getPlatformMultimodal, getPlatformShell} from '@/ugram/platform';
 import {createCacheStorageThreadedControls} from '@lib/apiManagerProxyUtils';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
-import {COMMON_EVENT_NAMES} from '@lib/apiManagerProxy/shared';
+import {COMMON_EVENT_NAMES} from '@/host/eventNames';
 import {defaultMirrorHub} from '@lib/apiManagerProxy/mirrorHub';
 import {createOnMirrorTask, createProcessMirrorTaskMap, mirrorMethods} from '@lib/apiManagerProxy/mirrors';
 import {cacheAndBatchingMethods} from '@lib/apiManagerProxy/cacheAndBatching';
