@@ -23,6 +23,7 @@ vi.mock('@lib/calls/e2e/encryptWorkerHost', () => ({
 }));
 
 import GroupCallInstance from '@lib/calls/groupCallInstance';
+import {registerCallDevicePreferencesPort, registerPttControllerPort} from '@lib/calls/ports';
 import {mountVueRegion, VueRegionMode} from '@/vue';
 import SpeakersAndCameraTab from '@components/vueTabs/SpeakersAndCameraTab.vue';
 import {mockBackend} from '@/tests/helpers/mockBackend';
@@ -287,12 +288,27 @@ describe('PttController', () => {
 });
 
 describe('GroupCallInstance Push-to-Talk integration', () => {
+  let unregisterDevicePrefs;
+  let unregisterPttPort;
+  let restoreBackend;
+
   beforeEach(() => {
     vi.useFakeTimers();
     vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+    unregisterDevicePrefs = registerCallDevicePreferencesPort({
+      getPrefs: () => ({}),
+      clearStaleDevice: () => {}
+    });
+    unregisterPttPort = registerPttControllerPort(createPttController);
   });
 
   afterEach(() => {
+    restoreBackend?.();
+    restoreBackend = undefined;
+    unregisterPttPort?.();
+    unregisterPttPort = undefined;
+    unregisterDevicePrefs?.();
+    unregisterDevicePrefs = undefined;
     vi.useRealTimers();
     vi.restoreAllMocks();
     document.body.replaceChildren();
@@ -302,8 +318,8 @@ describe('GroupCallInstance Push-to-Talk integration', () => {
     const prefs = createUserPreferencesStore({storage: createMemoryStorage()});
     setPushToTalkSettings({enabled: true, shortcut: 'Space', releaseDelayMs: 100}, prefs);
 
-    const managers = ((__m) => { mockBackend({calls: {...__m.appGroupCallsManager, ...(__m.appGroupCallsManager?.saveApiParticipant ? {saveParticipant: __m.appGroupCallsManager.saveApiParticipant} : {})}}); return __m; })({
-      appGroupCallsManager: {
+    restoreBackend = mockBackend({
+      calls: {
         editParticipant: vi.fn(async() => {}),
         hangUp: vi.fn(async() => {})
       }
@@ -311,7 +327,6 @@ describe('GroupCallInstance Push-to-Talk integration', () => {
     const instance = new GroupCallInstance({
       id: '9001',
       chatId: 123,
-      managers,
       pttOptions: {userPreferences: prefs, target: window}
     });
 
@@ -371,7 +386,18 @@ describe('GroupCallInstance Push-to-Talk integration', () => {
 });
 
 describe('SpeakersAndCameraTab Push-to-Talk UI (Pure Vapor)', () => {
+  let unregisterDevicePrefs;
+
+  beforeEach(() => {
+    unregisterDevicePrefs = registerCallDevicePreferencesPort({
+      getPrefs: () => ({}),
+      clearStaleDevice: () => {}
+    });
+  });
+
   afterEach(() => {
+    unregisterDevicePrefs?.();
+    unregisterDevicePrefs = undefined;
     document.body.replaceChildren();
   });
 
