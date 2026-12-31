@@ -176,7 +176,8 @@ describe('telegram model: call, keyboard, auth', () => {
     expect(model.gift.collectibleName({title: 'Plush Pepe', num: 42})).toContain('Plush Pepe');
     expect(model.gift.isSaved({pFlags: {}})).toBe(true);
     expect(model.gift.isSaved({})).toBe(false);
-    expect(typeof model.gift.sendPolicy).toBe('function');
+    expect(model.gift.sendPolicy({raw: {_: 'starGift', pFlags: {}}}, {_: 'disallowedGiftsSettings', pFlags: {disallow_unlimited_stargifts: true}}).allowed).toBe(false);
+    expect(model.gift.sendPolicy({raw: {_: 'starGift', pFlags: {}}}, {_: 'disallowedGiftsSettings', pFlags: {}}).allowed).toBe(true);
   });
 });
 
