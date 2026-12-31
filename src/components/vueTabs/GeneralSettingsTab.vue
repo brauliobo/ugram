@@ -234,7 +234,7 @@ onMounted(() => {
   cancelTimeUpdates = eachMinute(() => {
     now.value = new Date();
   });
-  void ChatBackgroundStore.preloadWallPapers(undefined, appDownloadManager);
+  void ChatBackgroundStore.preloadWallPapers(appDownloadManager);
 });
 </script>
 

@@ -133,7 +133,7 @@ class ChatBackgroundStore extends StaticUtilityClass {
      * wallpaper. `downloadMediaVoid` fills the persistent media cache while keeping the full Blob
      * out of this tab's resolved-download cache; a shared URL is created only when a tile is used.
      */
-    static async preloadWallPapers(managers, appDownloadManager) {
+    static async preloadWallPapers(appDownloadManager) {
         let wallPapers;
         try {
             wallPapers = await backend.settings.getWallPapers();
