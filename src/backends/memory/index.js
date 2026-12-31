@@ -1,0 +1,143 @@
+import {BACKEND_EVENTS} from '@backend/contract/events';
+import {MEMORY_BACKEND_CONSTANTS} from './constants';
+import {createMemoryEvents} from './events';
+import memoryModel from './model/index';
+import {createMemoryStore} from './store';
+import {createMemorySessionService} from './services/session';
+import {createMemoryUsersService} from './services/users';
+import {createMemoryPeersService} from './services/peers';
+import {createMemoryChatsService} from './services/chats';
+import {createMemoryDialogsService} from './services/dialogs';
+import {createMemoryMessagesService} from './services/messages';
+import {createMemoryProfileService} from './services/profile';
+import {createMemorySettingsService} from './services/settings';
+import {createMemoryFilesService} from './services/files';
+import {
+  MEMORY_ENTITY_TYPES,
+  deepFreeze,
+  makeMemoryChat,
+  makeMemoryDialog,
+  makeMemoryFormatRun,
+  makeMemoryFullPeer,
+  makeMemoryMessage,
+  makeMemoryPeerRef,
+  makeMemoryPhoto,
+  makeMemoryServiceMessage,
+  makeMemoryUser
+} from './entities';
+
+export const MEMORY_FEATURES = Object.freeze(['core']);
+
+const CORE_SERVICE_FACTORIES = Object.freeze({
+  session: createMemorySessionService,
+  users: createMemoryUsersService,
+  peers: createMemoryPeersService,
+  chats: createMemoryChatsService,
+  dialogs: createMemoryDialogsService,
+  messages: createMemoryMessagesService,
+  profile: createMemoryProfileService,
+  settings: createMemorySettingsService,
+  files: createMemoryFilesService
+});
+
+export function createMemoryProvider(options = {}) {
+  const store = createMemoryStore(options);
+  const events = createMemoryEvents();
+
+  function receiveMessage(msgSpec) {
+    const msg = msgSpec.entityType ? deepFreeze(msgSpec) : makeMemoryMessage({
+      id: msgSpec.id ?? store.allocateMessageId(),
+      ...msgSpec
+    });
+    store.putMessage(msg);
+    events.dispatch(BACKEND_EVENTS.HISTORY_APPEND, {
+      storageKey: `memory:${msg.peerId}`,
+      peerId: msg.peerId,
+      mid: msg.id,
+      message: msg
+    });
+    return msg;
+  }
+
+  function receiveEdit(peerId, mid, nextBody, extra = {}) {
+    const existing = store.getMessagesMap(peerId).get(mid);
+    if(!existing) throw new Error(`Memory message ${peerId}:${mid} not found`);
+    const updated = makeMemoryMessage({
+      id: existing.id,
+      peerId: existing.peerId,
+      senderId: existing.senderId,
+      sentAt: existing.sentAt,
+      editedAt: extra.editedAt ?? Math.floor(Date.now() / 1000),
+      body: nextBody,
+      formatRuns: extra.formatRuns ?? existing.formatRuns,
+      attachment: existing.attachment,
+      flags: existing.flags
+    });
+    store.getMessagesMap(peerId).set(mid, updated);
+    events.dispatch(BACKEND_EVENTS.HISTORY_EDIT, {peerId, mid, message: updated});
+    events.dispatch(BACKEND_EVENTS.MESSAGE_EDIT, {
+      storageKey: `memory:${peerId}`,
+      peerId,
+      mid,
+      message: updated
+    });
+    return updated;
+  }
+
+  function receiveDelete(peerId, mids = []) {
+    const map = store.getMessagesMap(peerId);
+    const deleted = new Set();
+    for(const mid of mids) {
+      if(map.delete(mid)) deleted.add(mid);
+    }
+    if(deleted.size) {
+      const remaining = store.getOrderedMessages(peerId);
+      store.ensureDialog(peerId, {topMessageId: remaining[0]?.id ?? 0});
+      events.dispatch(BACKEND_EVENTS.HISTORY_DELETE, {peerId, msgs: deleted});
+    }
+    return deleted;
+  }
+
+  function receiveTyping(peerId, userId, actionKind = 'typing') {
+    const typings = deepFreeze([{userId, action: {entityType: MEMORY_ENTITY_TYPES.TYPING_ACTION, actionKind}}]);
+    store.typingsByPeer.set(peerId, typings);
+    events.dispatch(BACKEND_EVENTS.PEER_TYPINGS, {peerId, typings});
+    return typings;
+  }
+
+  return {
+    id: options.id ?? 'memory',
+    features: MEMORY_FEATURES,
+    supports: (feature) => MEMORY_FEATURES.includes(feature),
+    model: memoryModel,
+    events,
+    constants: MEMORY_BACKEND_CONSTANTS,
+    createService(domain, context) {
+      const factory = CORE_SERVICE_FACTORIES[domain];
+      if(!factory) {
+        throw new Error(`Memory provider does not support domain "${domain}"`);
+      }
+      return factory(store, events, context);
+    },
+    // Test / fixture helpers (never part of the UI backend contract)
+    store,
+    receiveMessage,
+    receiveEdit,
+    receiveDelete,
+    receiveTyping
+  };
+}
+
+export {
+  MEMORY_ENTITY_TYPES,
+  deepFreeze,
+  makeMemoryChat,
+  makeMemoryDialog,
+  makeMemoryFormatRun,
+  makeMemoryFullPeer,
+  makeMemoryMessage,
+  makeMemoryPeerRef,
+  makeMemoryPhoto,
+  makeMemoryServiceMessage,
+  makeMemoryUser
+};

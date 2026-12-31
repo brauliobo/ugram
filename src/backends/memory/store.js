@@ -1,0 +1,203 @@
+import {
+  deepFreeze,
+  makeMemoryChat,
+  makeMemoryDialog,
+  makeMemoryFullPeer,
+  makeMemoryMessage,
+  makeMemoryPhoto,
+  makeMemoryServiceMessage,
+  makeMemoryUser
+} from './entities';
+
+export function createMemoryStore(options = {}) {
+  const myId = options.myId ?? 1;
+  const users = new Map();
+  const chats = new Map();
+  const fullPeers = new Map();
+  const dialogs = new Map();
+  const messagesByPeer = new Map();
+  const typingsByPeer = new Map();
+  const files = new Map();
+  const state = new Map();
+  const stateSubscribers = new Set();
+  const commonSettingsSubscribers = new Set();
+  const peerSubscribers = new Set();
+  const dialogSubscribers = new Set();
+  const historySubscribers = new Set();
+
+  let nextMessageId = options.initialMessageId ?? 1000;
+  let commonSettings = deepFreeze({
+    theme: 'day',
+    animationsEnabled: true,
+    ...(options.commonSettings || {})
+  });
+
+  // Seed default self user so session/users/peers work out of the box
+  const selfUser = makeMemoryUser({
+    id: myId,
+    firstName: options.selfFirstName ?? 'Alex',
+    lastName: options.selfLastName ?? 'Mercer',
+    handle: options.selfHandle ?? 'alex',
+    status: 'online',
+    flags: {self: true, contact: true}
+  });
+  users.set(myId, selfUser);
+  fullPeers.set(myId, makeMemoryFullPeer({id: myId, isUser: true, bio: 'Memory self account'}));
+
+  function putUser(spec) {
+    const user = spec.entityType ? deepFreeze(spec) : makeMemoryUser(spec);
+    users.set(user.id, user);
+    if(!fullPeers.has(user.id)) {
+      fullPeers.set(user.id, makeMemoryFullPeer({id: user.id, isUser: true, bio: user.bio}));
+    }
+    notifyPeers(user.id);
+    return user;
+  }
+
+  function putChat(spec) {
+    const chat = spec.entityType ? deepFreeze(spec) : makeMemoryChat(spec);
+    const peerId = -Math.abs(chat.id);
+    chats.set(chat.id, chat);
+    if(!fullPeers.has(peerId)) {
+      fullPeers.set(peerId, makeMemoryFullPeer({
+        id: chat.id,
+        isUser: false,
+        about: chat.about,
+        memberCount: chat.memberCount,
+        flags: {canViewParticipants: true}
+      }));
+    }
+    notifyPeers(peerId);
+    return chat;
+  }
+
+  function getPeer(peerId) {
+    const numeric = Number(peerId);
+    if(!numeric) return undefined;
+    if(numeric > 0) return users.get(numeric);
+    return chats.get(Math.abs(numeric));
+  }
+
+  function putDialog(spec) {
+    const dialog = spec.entityType ? deepFreeze(spec) : makeMemoryDialog(spec);
+    dialogs.set(dialog.peerId, dialog);
+    notifyDialogs(dialog.peerId);
+    return dialog;
+  }
+
+  function ensureDialog(peerId, overrides = {}) {
+    const existing = dialogs.get(peerId);
+    if(existing) {
+      const updated = makeMemoryDialog({
+        peerId: existing.peerId,
+        folderId: existing.folderId,
+        topMessageId: existing.topMessageId,
+        unreadCount: existing.unreadCount,
+        readInboxMaxId: existing.readInboxMaxId,
+        readOutboxMaxId: existing.readOutboxMaxId,
+        notifyMuted: existing.notifyMuted,
+        draft: existing.draft,
+        flags: existing.flags,
+        ...overrides
+      });
+      dialogs.set(peerId, updated);
+      notifyDialogs(peerId);
+      return updated;
+    }
+    return putDialog({peerId, ...overrides});
+  }
+
+  function getMessagesMap(peerId) {
+    let map = messagesByPeer.get(peerId);
+    if(!map) {
+      map = new Map();
+      messagesByPeer.set(peerId, map);
+    }
+    return map;
+  }
+
+  function allocateMessageId() {
+    return ++nextMessageId;
+  }
+
+  function putMessage(msg) {
+    const frozen = deepFreeze(msg);
+    const map = getMessagesMap(frozen.peerId);
+    map.set(frozen.id, frozen);
+    const currentDialog = dialogs.get(frozen.peerId);
+    const isIncoming = !frozen.flags.outgoing;
+    ensureDialog(frozen.peerId, {
+      topMessageId: Math.max(currentDialog?.topMessageId || 0, frozen.id),
+      unreadCount: (currentDialog?.unreadCount || 0) + (isIncoming && frozen.flags.unread ? 1 : 0)
+    });
+    notifyHistory(frozen.peerId);
+    return frozen;
+  }
+
+  function getOrderedMessages(peerId) {
+    const map = messagesByPeer.get(peerId);
+    if(!map) return [];
+    return [...map.values()].sort((a, b) => b.id - a.id);
+  }
+
+  function notifyPeers(peerId) {
+    for(const listener of peerSubscribers) listener(peerId);
+  }
+
+  function notifyDialogs(peerId) {
+    for(const listener of dialogSubscribers) listener(peerId);
+  }
+
+  function notifyHistory(peerId) {
+    for(const listener of historySubscribers) listener(peerId);
+  }
+
+  function setStateKey(key, value) {
+    const frozen = deepFreeze(value);
+    state.set(key, frozen);
+    for(const listener of stateSubscribers) listener({key, value: frozen});
+    return frozen;
+  }
+
+  function setCommonSettings(next) {
+    commonSettings = deepFreeze({...commonSettings, ...next});
+    for(const listener of commonSettingsSubscribers) listener(commonSettings);
+    return commonSettings;
+  }
+
+  return {
+    myId,
+    users,
+    chats,
+    fullPeers,
+    dialogs,
+    messagesByPeer,
+    typingsByPeer,
+    files,
+    state,
+    stateSubscribers,
+    commonSettingsSubscribers,
+    peerSubscribers,
+    dialogSubscribers,
+    historySubscribers,
+    getCommonSettings: () => commonSettings,
+    setCommonSettings,
+    setStateKey,
+    putUser,
+    putChat,
+    getPeer,
+    putDialog,
+    ensureDialog,
+    getMessagesMap,
+    allocateMessageId,
+    putMessage,
+    getOrderedMessages,
+    makeMemoryUser,
+    makeMemoryChat,
+    makeMemoryFullPeer,
+    makeMemoryMessage,
+    makeMemoryPhoto,
+    makeMemoryServiceMessage,
+    makeMemoryDialog
+  };
+}

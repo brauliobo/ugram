@@ -1,0 +1,241 @@
+export function deepFreeze(value) {
+  if(value === null || typeof value !== 'object') {
+    return value;
+  }
+  if(Object.isFrozen(value)) {
+    return value;
+  }
+  Object.freeze(value);
+  for(const key of Object.keys(value)) {
+    deepFreeze(value[key]);
+  }
+  return value;
+}
+
+export const MEMORY_ENTITY_TYPES = Object.freeze({
+  USER: 'mem:user',
+  GROUP: 'mem:group',
+  CHANNEL: 'mem:channel',
+  EMPTY_PEER: 'mem:emptyPeer',
+  PEER_REF: 'mem:peerRef',
+  USER_FULL: 'mem:userFull',
+  CHAT_FULL: 'mem:chatFull',
+  DIALOG: 'mem:dialog',
+  MESSAGE: 'mem:message',
+  SERVICE_MESSAGE: 'mem:serviceMessage',
+  EMPTY_MESSAGE: 'mem:emptyMessage',
+  PHOTO: 'mem:photo',
+  FORMAT_RUN: 'mem:formatRun',
+  RICH_TEXT_BUNDLE: 'mem:richTextBundle',
+  TYPING_ACTION: 'mem:typingAction'
+});
+
+export function makeMemoryUser({
+  id,
+  firstName = '',
+  lastName = '',
+  handle = '',
+  status = 'recently',
+  avatar = null,
+  colorIndex = Math.abs(Number(id) || 0) % 7,
+  bio = '',
+  flags = {}
+}) {
+  return deepFreeze({
+    entityType: MEMORY_ENTITY_TYPES.USER,
+    id,
+    firstName,
+    lastName,
+    handle,
+    status,
+    avatar,
+    colorIndex,
+    bio,
+    flags: {
+      self: Boolean(flags.self),
+      bot: Boolean(flags.bot),
+      contact: Boolean(flags.contact),
+      deleted: Boolean(flags.deleted),
+      verified: Boolean(flags.verified),
+      premium: Boolean(flags.premium),
+      scam: Boolean(flags.scam),
+      fake: Boolean(flags.fake),
+      support: Boolean(flags.support),
+      restricted: Boolean(flags.restricted)
+    }
+  });
+}
+
+export function makeMemoryChat({
+  id,
+  title = '',
+  handle = '',
+  kind = 'group',
+  memberCount = 0,
+  avatar = null,
+  colorIndex = Math.abs(Number(id) || 0) % 7,
+  about = '',
+  flags = {}
+}) {
+  const entityType = kind === 'channel' ? MEMORY_ENTITY_TYPES.CHANNEL : MEMORY_ENTITY_TYPES.GROUP;
+  return deepFreeze({
+    entityType,
+    id,
+    title,
+    handle,
+    memberCount,
+    avatar,
+    colorIndex,
+    about,
+    flags: {
+      megagroup: Boolean(flags.megagroup),
+      broadcast: Boolean(flags.broadcast ?? (kind === 'channel' && !flags.megagroup)),
+      forum: Boolean(flags.forum),
+      creator: Boolean(flags.creator),
+      left: Boolean(flags.left),
+      kicked: Boolean(flags.kicked),
+      deactivated: Boolean(flags.deactivated),
+      verified: Boolean(flags.verified),
+      scam: Boolean(flags.scam),
+      fake: Boolean(flags.fake),
+      restricted: Boolean(flags.restricted),
+      noForwards: Boolean(flags.noForwards)
+    }
+  });
+}
+
+export function makeMemoryFullPeer({id, isUser = true, bio = '', about = '', memberCount = 0, flags = {}}) {
+  return deepFreeze({
+    entityType: isUser ? MEMORY_ENTITY_TYPES.USER_FULL : MEMORY_ENTITY_TYPES.CHAT_FULL,
+    id,
+    bio,
+    about,
+    memberCount,
+    flags: {
+      blocked: Boolean(flags.blocked),
+      canViewParticipants: Boolean(flags.canViewParticipants),
+      noForwards: Boolean(flags.noForwards),
+      translationsDisabled: Boolean(flags.translationsDisabled)
+    }
+  });
+}
+
+export function makeMemoryPeerRef(peerId) {
+  const numeric = Number(peerId);
+  if(!numeric) {
+    return deepFreeze({entityType: MEMORY_ENTITY_TYPES.PEER_REF, refKind: 'empty', targetId: 0});
+  }
+  if(numeric > 0) {
+    return deepFreeze({entityType: MEMORY_ENTITY_TYPES.PEER_REF, refKind: 'user', targetId: numeric});
+  }
+  return deepFreeze({entityType: MEMORY_ENTITY_TYPES.PEER_REF, refKind: 'chat', targetId: Math.abs(numeric)});
+}
+
+export function makeMemoryPhoto({id, width = 640, height = 480, url = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', spoiler = false}) {
+  return deepFreeze({
+    entityType: MEMORY_ENTITY_TYPES.PHOTO,
+    id,
+    width,
+    height,
+    url,
+    flags: {spoiler: Boolean(spoiler)}
+  });
+}
+
+export function makeMemoryFormatRun({runKind, start, len, extra = null}) {
+  return deepFreeze({
+    entityType: MEMORY_ENTITY_TYPES.FORMAT_RUN,
+    runKind,
+    start,
+    len,
+    extra
+  });
+}
+
+export function makeMemoryMessage({
+  id,
+  peerId,
+  senderId,
+  sentAt = Math.floor(Date.now() / 1000),
+  editedAt = null,
+  body = '',
+  formatRuns = [],
+  attachment = null,
+  flags = {}
+}) {
+  return deepFreeze({
+    entityType: MEMORY_ENTITY_TYPES.MESSAGE,
+    id,
+    peerId,
+    senderId,
+    sentAt,
+    editedAt,
+    body,
+    formatRuns,
+    attachment,
+    flags: {
+      outgoing: Boolean(flags.outgoing),
+      unread: Boolean(flags.unread),
+      pinned: Boolean(flags.pinned),
+      post: Boolean(flags.post),
+      scheduled: Boolean(flags.scheduled),
+      noForwards: Boolean(flags.noForwards),
+      local: Boolean(flags.local)
+    }
+  });
+}
+
+export function makeMemoryServiceMessage({
+  id,
+  peerId,
+  senderId,
+  sentAt = Math.floor(Date.now() / 1000),
+  actionType = 'chatCreate',
+  actionData = {},
+  flags = {}
+}) {
+  return deepFreeze({
+    entityType: MEMORY_ENTITY_TYPES.SERVICE_MESSAGE,
+    id,
+    peerId,
+    senderId,
+    sentAt,
+    serviceAction: {
+      actionType,
+      ...actionData
+    },
+    flags: {
+      outgoing: Boolean(flags.outgoing),
+      unread: Boolean(flags.unread)
+    }
+  });
+}
+
+export function makeMemoryDialog({
+  peerId,
+  folderId = 0,
+  topMessageId = 0,
+  unreadCount = 0,
+  readInboxMaxId = 0,
+  readOutboxMaxId = 0,
+  notifyMuted = false,
+  draft = null,
+  flags = {}
+}) {
+  return deepFreeze({
+    entityType: MEMORY_ENTITY_TYPES.DIALOG,
+    peerId,
+    folderId,
+    topMessageId,
+    unreadCount,
+    readInboxMaxId,
+    readOutboxMaxId,
+    notifyMuted: Boolean(notifyMuted),
+    draft,
+    flags: {
+      pinned: Boolean(flags.pinned),
+      unreadMark: Boolean(flags.unreadMark),
+      hidden: Boolean(flags.hidden)
+    }
+  });
+}
