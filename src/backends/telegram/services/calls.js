@@ -13,7 +13,6 @@ export const callsBindings = Object.freeze({
   deleteGroupCallMessages: ['appGroupCallsManager', 'deleteGroupCallMessages'],
   deleteGroupCallParticipantMessages: ['appGroupCallsManager', 'deleteGroupCallParticipantMessages'],
   editGroupCallTitle: ['appGroupCallsManager', 'editGroupCallTitle'],
-  editParticipant: ['appGroupCallsManager', 'editParticipant'],
   exportGroupCallInvite: ['appGroupCallsManager', 'exportGroupCallInvite'],
   fetchRtmpPart: ['appGroupCallsManager', 'fetchRtmpPart'],
   fetchRtmpState: ['appGroupCallsManager', 'fetchRtmpState'],

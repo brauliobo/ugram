@@ -92,7 +92,7 @@ export function createPrivateCallController(options) {
   return {
     accept: () => instance.acceptCall(),
     dispose,
-    end: () => instance.hangUp('phoneCallDiscardReasonHangup'),
+    end: () => instance.hangUp(),
     getSnapshot: () => snapshot,
     start,
     toggleMute: () => instance.toggleMuted(),

@@ -57,7 +57,7 @@ describe('private call controller', () => {
     expect(instance.toggleMuted).toHaveBeenCalledOnce();
     expect(instance.toggleScreenSharing).toHaveBeenCalledOnce();
     expect(instance.toggleVideoSharing).toHaveBeenCalledOnce();
-    expect(instance.hangUp).toHaveBeenCalledWith('phoneCallDiscardReasonHangup');
+    expect(instance.hangUp).toHaveBeenCalledExactlyOnceWith();
     expect(onChange).toHaveBeenCalled();
   });
 });
