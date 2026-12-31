@@ -125,8 +125,8 @@ describe('Design System Tokens & Validator', () => {
     expect(tokens).toContain('--ds-size-420: calc(var(--ds-unit) * 105);');
     expect(tokens).toContain('--ds-border-width-medium: calc(var(--ds-border-unit) * 2);');
     expect(tokens).toContain('--ds-radius-lg: calc(var(--ds-radius-unit) * 3);');
-    expect(tokens).toContain('--ds-text-md: calc(var(--ds-type-base) * 1.0769);');
-    expect(tokens).toContain('--ds-leading-normal: calc(var(--ds-type-base) * 1.4615);');
+    expect(tokens).toContain('--ds-text-md: var(--ds-type-base);');
+    expect(tokens).toContain('--ds-leading-normal: calc(var(--ds-type-base) * 1.3333);');
     expect(tokens).toContain('--ds-duration-md: calc(var(--ds-duration-unit) * 4);');
     expect(tokens).toContain('--ds-blur-md: calc(var(--ds-blur-unit) * 2);');
 

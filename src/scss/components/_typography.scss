@@ -9,6 +9,8 @@
 
   --type-caption-size: var(--ds-text-xs);
   --type-caption-leading: var(--ds-leading-tight);
+  --type-button-size: var(--ds-text-sm);
+  --type-button-leading: var(--ds-leading-tight);
   --type-secondary-size: var(--ds-text-base);
   --type-secondary-leading: var(--ds-leading-snug);
   --type-body-size: var(--ds-text-md);
@@ -66,19 +68,6 @@
   --font-weight: var(--type-weight-regular);
   --font-size: var(--type-body-size);
   --line-height: var(--type-body-leading);
-
-  @include respond-to(handhelds) {
-    --type-caption-size: var(--ds-text-base);
-    --type-caption-leading: var(--ds-leading-snug);
-    --type-secondary-size: var(--ds-text-md);
-    --type-secondary-leading: var(--ds-leading-normal);
-    --type-row-title-size: var(--ds-text-xl);
-    --type-row-title-leading: var(--ds-leading-heading);
-    --type-composer-size: var(--ds-text-xl);
-    --type-composer-leading: var(--ds-leading-heading);
-    --type-message-size: var(--ds-text-xl);
-    --type-message-leading: var(--ds-leading-display);
-  }
 }
 
 a {

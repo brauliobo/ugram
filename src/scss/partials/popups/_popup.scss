@@ -276,6 +276,7 @@
 
   &-button {
     --height: var(--ds-space-10);
+    font-size: var(--type-button-size);
     font-weight: var(--font-weight-bold);
     padding: 0 var(--ds-space-4);
     text-transform: uppercase;
