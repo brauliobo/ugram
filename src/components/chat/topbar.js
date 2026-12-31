@@ -26,7 +26,6 @@ import createBadge from '@helpers/createBadge';
 import {ChatType} from '@components/chat/chatType';
 import showRtmpStartStreamPopup from '@components/rtmp/adminPopup';
 import {createTopbarPlates} from '@components/chat/topbarPlates';
-import getPeerId from '@appManagers/utils/peers/getPeerId';
 import {createAutoDeleteIcon} from '@components/autoDeleteIcon';
 import {mountChatTopbarShell} from '@components/chat/topbarVue';
 import {
@@ -44,6 +43,7 @@ import {buildTopbarMenuButtons} from '@components/chat/topbar/menuButtons';
 import {topbarPinnedAndFloatingMethods} from '@components/chat/topbar/pinnedAndFloating';
 import {openPeerProfileModal} from '@components/profile/peerProfileModalMount';
 import backend from '@backend';
+import {SearchFilterKind} from '@backend/model';
 
 export default class ChatTopbar {
   constructor(chat, appSidebarRight) {
@@ -319,7 +319,7 @@ export default class ChatTopbar {
     this.listenerSetter.add(rootScope)('chat_update', (chatId) => {
       if(this.peerId === chatId.toPeerId(true)) {
         const chat = this.chat.peer;
-        if(!chat.pFlags.broadcast) {
+        if(!backend.model.peer.isBroadcast(chat)) {
           return;
         }
         this.verifyButtons();
@@ -638,7 +638,7 @@ export default class ChatTopbar {
     if(this.chat.type === ChatType.Pinned) {
       titleEl = count === undefined ? i18n('Loading') : i18n('PinnedMessagesCount', [count]);
       if(count === undefined) {
-        backend.messages.getSearchCounters(peerId, [{_: 'inputMessagesFilterPinned'}], false).then((result) => {
+        backend.messages.getSearchCounters(peerId, [backend.model.input.searchFilter(SearchFilterKind.PINNED)], false).then((result) => {
           if(isStale()) {
             return;
           }
@@ -827,7 +827,7 @@ export default class ChatTopbar {
         if(message.peerId !== this.chat.peerId) {
           return;
         }
-        if(this.chat.monoforumThreadId && getPeerId(message?.saved_peer_id) !== this.chat.monoforumThreadId) {
+        if(this.chat.monoforumThreadId && backend.model.peer.peerId(message?.saved_peer_id) !== this.chat.monoforumThreadId) {
           return;
         }
         refreshMessagesCount();

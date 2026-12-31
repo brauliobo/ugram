@@ -4,10 +4,7 @@ import showDatePickerPopup from '@components/popups/datePicker';
 import rootScope from '@lib/rootScope';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import appDialogsManager from '@lib/appDialogsManager';
-import getPeerId from '@appManagers/utils/peers/getPeerId';
-import getParticipantPeerId from '@appManagers/utils/chats/getParticipantPeerId';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
-import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
 import Row from '@components/row';
 import {avatarNew} from '@components/avatarNew';
 import Scrollable from '@components/scrollable2';
@@ -24,6 +21,7 @@ import {NULL_PEER_ID} from '@appManagers/constants';
 import {ChatType} from './chatType';
 import {isAppOffline, subscribeConnectivity} from '@/ugram/storage/localHistorySyncer';
 import backend from '@backend';
+import {ParticipantsFilterKind, SearchFilterKind} from '@backend/model';
 
 const SEARCH_TYPES = ['this', 'my', 'public'];
 const MAX_HEIGHT = 271;
@@ -51,7 +49,7 @@ async function renderHistoryResult({peerId, threadId, fromSavedDialog, messages,
       query,
       wrapOptions: {middleware},
       loadPromises,
-      threadId: fromSavedDialog ? (message.saved_peer_id ? getPeerId(message.saved_peer_id) : rootScope.myId) : undefined,
+      threadId: fromSavedDialog ? (message.saved_peer_id ? backend.model.peer.peerId(message.saved_peer_id) : rootScope.myId) : undefined,
       autonomous: true
     });
     await Promise.all(loadPromises);
@@ -80,7 +78,7 @@ export function createSearchController(props, inputSearch, results) {
     messages: [],
     senders: [],
     searchType: undefined,
-    inputFilter: {_: 'inputMessagesFilterEmpty'},
+    inputFilter: backend.model.input.searchFilter(SearchFilterKind.EMPTY),
     minDate: undefined,
     maxDate: undefined,
     localHitCount: 0,
@@ -112,7 +110,7 @@ export function createSearchController(props, inputSearch, results) {
       query: searchType && query || undefined,
       isPublicHashtag: searchType === 'public' || undefined,
       isCacheableSearch: !!searchType || undefined,
-      inputFilter: query && searchType ? {_: 'inputMessagesFilterEmpty'} : undefined,
+      inputFilter: query && searchType ? backend.model.input.searchFilter(SearchFilterKind.EMPTY) : undefined,
       type: query && searchType ? ChatType.Search : props.chatType,
       hashtagType: searchType
     });
@@ -175,7 +173,9 @@ export function createSearchController(props, inputSearch, results) {
     try {
       result = await backend.profile.getParticipants({
         id: peerId.toChatId(),
-        filter: q ? {_: 'channelParticipantsSearch', q} : {_: 'channelParticipantsRecent'},
+        filter: q ?
+          backend.model.input.participantsFilter(ParticipantsFilterKind.SEARCH, q) :
+          backend.model.input.participantsFilter(ParticipantsFilterKind.RECENT),
         limit: 30,
         offset: requestOffset,
         forMessagesSearch: true
@@ -187,7 +187,7 @@ export function createSearchController(props, inputSearch, results) {
       if(isFirstPage) requestMiddlewareHelper.destroy();
       return;
     }
-    let peerIds = (result?.participants || []).map(getParticipantPeerId).filter(Boolean);
+    let peerIds = (result?.participants || []).map((p) => backend.model.participant.peerId(p)).filter(Boolean);
     if(!peerIds.length && isFirstPage) {
       // Fallback for hidden-members groups or offline mode: derive recent senders from local DB
       const localRes = await backend.messages.searchLocalMessages({
@@ -206,7 +206,7 @@ export function createSearchController(props, inputSearch, results) {
         if(!senderId || seenPeers.has(senderId)) continue;
         const peer = apiManagerProxy.getPeer(senderId);
         if(lowerQ && peer) {
-          const hay = [peer.first_name, peer.last_name, peer.title, ...getPeerActiveUsernames(peer)].filter(Boolean).join(' ').toLowerCase();
+          const hay = [peer.first_name, peer.last_name, peer.title, ...backend.model.peer.activeUsernames(peer)].filter(Boolean).join(' ').toLowerCase();
           if(!hay.includes(lowerQ)) continue;
         }
         seenPeers.add(senderId);
@@ -217,7 +217,7 @@ export function createSearchController(props, inputSearch, results) {
     const rendered = await Promise.all(peerIds.map(async(senderPeerId) => {
       const title = await wrapPeerTitle({peerId: senderPeerId});
       const peer = apiManagerProxy.getPeer(senderPeerId);
-      const username = getPeerActiveUsernames(peer)[0];
+      const username = backend.model.peer.activeUsernames(peer)[0];
       const row = new Row({title: true, clickable: true});
       const bold = document.createElement('b');
       bold.append(title);
@@ -264,7 +264,7 @@ export function createSearchController(props, inputSearch, results) {
     const middleware = requestMiddlewareHelper.get();
     const fromSavedDialog = props.peerId === rootScope.myId && props.threadId;
     const isScopedThisChat = state.searchType === 'this' || !state.searchType;
-    const effectiveFilter = state.inputFilter || {_: 'inputMessagesFilterEmpty'};
+    const effectiveFilter = state.inputFilter || backend.model.input.searchFilter(SearchFilterKind.EMPTY);
     const requestHistoryOptions = {
       peerId: isScopedThisChat ? props.peerId : NULL_PEER_ID,
       threadId: isScopedThisChat ? props.threadId : undefined,
@@ -410,7 +410,7 @@ export function createSearchController(props, inputSearch, results) {
     const version = ++requestVersion;
     destroyPendingRequest();
     const query = state.query.trim();
-    const hasMediaFilter = Boolean(state.inputFilter && state.inputFilter._ !== 'inputMessagesFilterEmpty');
+    const hasMediaFilter = !backend.model.message.isEmptySearchFilter(state.inputFilter);
     const hasDateFilter = Boolean(state.minDate || state.maxDate);
     const hasFilter = Boolean(state.filterPeerId || state.reaction || hasMediaFilter || hasDateFilter);
     const shouldLoadParticipants = Boolean(state.selectingSender);

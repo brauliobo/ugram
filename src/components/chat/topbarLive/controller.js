@@ -38,7 +38,7 @@ export function createChatLivePlateController({eventSource}) {
     }
     const chat = getChatAccessor(currentPeerId.toChatId()).getSnapshot();
     const fullPeer = getFullPeerAccessor(currentPeerId).getSnapshot();
-    if(!chat?.pFlags?.broadcast || !chat.pFlags.call_active || !chat.pFlags.call_not_empty || !fullPeer?.call) {
+    if(!backend.model.peer.isBroadcast(chat) || !backend.model.peer.hasCallActive(chat) || !backend.model.peer.hasCallNotEmpty(chat) || !fullPeer?.call) {
       publish({hidden: true, watching: undefined});
       return;
     }
@@ -47,7 +47,7 @@ export function createChatLivePlateController({eventSource}) {
       return;
     }
     const currentCall = rtmpCallsController.currentCall;
-    const visible = fullCall?._ === 'groupCall' && fullCall.pFlags.rtmp_stream && currentCall?.peerId !== currentPeerId;
+    const visible = backend.model.call.isGroupCall(fullCall) && backend.model.call.isRtmpStream(fullCall) && currentCall?.peerId !== currentPeerId;
     publish({
       hidden: !visible,
       watching: visible ? fullCall.participants_count : undefined

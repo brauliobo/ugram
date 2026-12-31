@@ -32,10 +32,10 @@ function saveTopicsBarMode(mode) {
 
 function sortForumTopics(topics) {
   return topics
-    .filter((topic) => topic && !topic.pFlags?.hidden)
+    .filter((topic) => topic && !backend.model.dialog.isHidden(topic))
     .slice()
     .sort((a, b) => {
-      const pinDiff = (b.pFlags?.pinned ? 1 : 0) - (a.pFlags?.pinned ? 1 : 0);
+      const pinDiff = (backend.model.dialog.isPinned(b) ? 1 : 0) - (backend.model.dialog.isPinned(a) ? 1 : 0);
       if(pinDiff) return pinDiff;
       const idxA = a.index_0 ?? a.date ?? 0;
       const idxB = b.index_0 ?? b.date ?? 0;
@@ -92,10 +92,10 @@ export default class ChatTopicsBar {
     };
 
     this.listenerSetter.add(rootScope)('dialog_flush', ({dialog}) => {
-      if(dialog?._ === 'forumTopic') refreshIfMatching(dialog.peerId);
+      if(backend.model.dialog.isForumTopic(dialog)) refreshIfMatching(dialog.peerId);
     });
     this.listenerSetter.add(rootScope)('dialog_unread', ({dialog}) => {
-      if(dialog?._ === 'forumTopic') refreshIfMatching(dialog.peerId);
+      if(backend.model.dialog.isForumTopic(dialog)) refreshIfMatching(dialog.peerId);
     });
     this.listenerSetter.add(rootScope)('dialogs_multiupdate', (dialogs) => {
       if(!this.peerId || !dialogs) return;

@@ -19,7 +19,6 @@ import PopupPremium from '@components/popups/premium';
 import showNoForwardsPopup from '@components/popups/noForwards';
 import showAddBotToChat from '@components/popups/addBotToChat';
 import openBoosts from '@components/openBoosts';
-import getAddBotToChatAction from '@appManagers/utils/bots/getAddBotToChatAction';
 import {appSettingsContract} from '@components/chat/topbar/shared';
 import backend from '@backend';
 
@@ -45,7 +44,7 @@ export function buildTopbarMenuButtons(topbar) {
   });
 
   const onBoostClick = () => openBoosts({peerId: topbar.peerId, slider: topbar.appSidebarRight});
-  const getBotAddToChatAction = () => topbar.peerId.isUser() && getAddBotToChatAction(topbar.chat.peer, topbar.chat.fullPeer());
+  const getBotAddToChatAction = () => topbar.peerId.isUser() && backend.model.peer.addBotToChatAction(topbar.chat.peer, topbar.chat.fullPeer());
   const onAddBotToChat = () => showAddBotToChat({botId: topbar.peerId.toUserId()});
   const verifyAddBotToChat = (text) => () => getBotAddToChatAction()?.text === text;
   const canToggleMute = () => topbar.chat.type === ChatType.Chat && !topbar.chat.monoforumThreadId && rootScope.myId !== topbar.peerId;
@@ -133,7 +132,7 @@ export function buildTopbarMenuButtons(topbar) {
         return false;
       }
       const dialog = await backend.messages.getDialogOnly(topbar.peerId);
-      return !!(dialog && dialog.pFlags.view_forum_as_messages);
+      return backend.model.dialog.isViewForumAsMessages(dialog);
     }
   }, {
     icon: 'topics',
@@ -245,7 +244,7 @@ export function buildTopbarMenuButtons(topbar) {
     verify: async() => {
       try {
         const attachMenuBot = await backend.bots.getAttachMenuBot(topbar.peerId.toUserId());
-        return !!attachMenuBot?.pFlags?.has_settings;
+        return backend.model.peer.hasAttachMenuSettings(attachMenuBot);
       } catch(err) {
         void err;
         return false;
@@ -266,7 +265,7 @@ export function buildTopbarMenuButtons(topbar) {
         return false;
       }
       const fullPeer = await backend.profile.getCachedProfileByPeerId(topbar.peerId);
-      return fullPeer && 'pFlags' in fullPeer && !!fullPeer.pFlags.translations_disabled;
+      return backend.model.peer.isTranslationsDisabled(fullPeer);
     }
   }, {
     icon: 'lock',
@@ -279,7 +278,7 @@ export function buildTopbarMenuButtons(topbar) {
         return false;
       }
       const userFull = await backend.profile.getCachedFullUser(topbar.peerId.toUserId());
-      return topbar.peerId !== rootScope.myId && userFull && !userFull.pFlags?.blocked;
+      return topbar.peerId !== rootScope.myId && !!userFull && !backend.model.peer.isBlocked(userFull);
     }
   }, {
     icon: 'lockoff',
@@ -291,7 +290,7 @@ export function buildTopbarMenuButtons(topbar) {
     },
     verify: async() => {
       const userFull = await backend.profile.getCachedFullUser(topbar.peerId.toUserId());
-      return !!userFull?.pFlags?.blocked;
+      return backend.model.peer.isBlocked(userFull);
     }
   }, {
     icon: 'sharingoff',
@@ -313,7 +312,7 @@ export function buildTopbarMenuButtons(topbar) {
     },
     verify: async() => {
       const userFull = getSharingUserFull();
-      return !!userFull && !userFull.pFlags.noforwards_my_enabled && !userFull.pFlags.noforwards_peer_enabled;
+      return !!userFull && !backend.model.peer.hasNoForwards(userFull);
     }
   }, {
     icon: 'sharingon',
@@ -321,7 +320,7 @@ export function buildTopbarMenuButtons(topbar) {
     onClick: async() => {
       const userFull = topbar.chat.fullPeer();
       const {peerId} = topbar;
-      if(userFull.pFlags.noforwards_peer_enabled) {
+      if(backend.model.peer.isNoForwardsPeerEnabled(userFull)) {
         await confirmationPopup({
           titleLangKey: 'EnableSharing',
           descriptionLangKey: 'EnableSharingCaption',
@@ -335,7 +334,7 @@ export function buildTopbarMenuButtons(topbar) {
     },
     verify: async() => {
       const userFull = getSharingUserFull();
-      return !!(userFull?.pFlags?.noforwards_my_enabled || userFull?.pFlags?.noforwards_peer_enabled);
+      return backend.model.peer.hasNoForwards(userFull);
     }
   }, {
     icon: 'dollar_circle',

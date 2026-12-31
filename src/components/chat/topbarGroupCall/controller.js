@@ -44,7 +44,7 @@ export function createChatGroupCallPlateController(options) {
     const chat = getChatAccessor(currentPeerId.toChatId()).getSnapshot();
     const fullPeer = getFullPeerAccessor(currentPeerId).getSnapshot();
     const callId = fullPeer?.call?.id;
-    const active = !!(chat?.pFlags?.call_active && chat.pFlags.call_not_empty && callId !== undefined);
+    const active = !!(backend.model.peer.hasCallActive(chat) && backend.model.peer.hasCallNotEmpty(chat) && callId !== undefined);
     if(!active) {
       publish({hidden: true, participantPeerIds: [], participantsCount: 0, title: ''});
       return;
@@ -54,7 +54,7 @@ export function createChatGroupCallPlateController(options) {
     if(version !== requestVersion || currentPeerId !== peerId) return;
     const call = preview.call;
     const current = groupCallsController.groupCall;
-    const visible = call?._ === 'groupCall' && !call.pFlags.rtmp_stream && current?.chatId !== currentPeerId.toChatId();
+    const visible = backend.model.call.isGroupCall(call) && !backend.model.call.isRtmpStream(call) && current?.chatId !== currentPeerId.toChatId();
     publish({
       hidden: !visible,
       participantPeerIds: visible ? preview.peerIds || [] : [],

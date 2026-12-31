@@ -15,10 +15,11 @@ import Icon from '@components/icon';
 import {i18n} from '@lib/langPack';
 import {createTopbarPlate} from '@components/chat/topbarPlate';
 import backend from '@backend';
+import {MediaKind} from '@backend/model';
 
 function getSponsoredPhoto(message) {
   if(message.photo) return message.photo;
-  if(message.media?._ === 'messageMediaPhoto') return message.media.photo;
+  if(backend.model.media.kind(message.media) === MediaKind.PHOTO) return message.media.photo;
 }
 
 function createSponsoredBody({message, setHidden, chat}) {
@@ -107,7 +108,7 @@ export default function createChatSponsoredPlate(topbar, chat) {
     if(peerId === NULL_PEER_ID || !peerId.isUser() || !chat.isBot) return;
     backend.messages.getSponsoredMessage(peerId).then((result) => {
       if(version !== requestVersion || currentPeerId !== peerId || !body) return;
-      const message = result._ === 'messages.sponsoredMessages' && result.messages.length ? result.messages[0] : undefined;
+      const message = !backend.model.message.isSponsoredMessagesEmpty(result) && result?.messages?.length ? result.messages[0] : undefined;
       if(!message) return;
       render(message, plate.setHidden);
       plate.setHidden(false);

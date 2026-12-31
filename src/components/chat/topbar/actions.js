@@ -6,11 +6,9 @@ import {toastNew} from '@components/toast';
 import IS_GROUP_CALL_SUPPORTED from '@environment/groupCallSupport';
 import IS_CALL_SUPPORTED from '@environment/callSupport';
 import PopupMute from '@components/popups/mute';
-import hasRights from '@appManagers/utils/chats/hasRights';
 import groupCallsController from '@lib/calls/groupCallsController';
 import PopupElement from '@components/popups';
 import confirmationPopup from '@components/confirmationPopup';
-import canClearHistory from '@appManagers/utils/chats/canClearHistory';
 import {ChatType} from '@components/chat/chatType';
 import assumeType from '@helpers/assumeType';
 import {openRemoveFeePopup} from '@components/chat/removeFee.js';
@@ -22,11 +20,11 @@ import ButtonMenu from '@components/buttonMenu';
 import Icon from '@components/icon';
 import {getDefaultOptions} from '@components/sidebarLeft/tabs/autoDeleteMessages/options';
 import {createAutoDeleteIcon} from '@components/autoDeleteIcon';
-import canReportBot from '@appManagers/utils/bots/canReportBot';
 import {createChatHistorySubmenu} from '@components/chat/history/chatHistoryActions';
 import {handleChannelsTooMuch} from '@components/popups/channelsTooMuch';
 import handleCommunityChatJoinError from '@components/communities/handleCommunityChatJoinError';
 import backend from '@backend';
+import {ChatInviteKind} from '@backend/model';
 
 function isCurrentGroupCallChat(chatId) {
   return groupCallsController.groupCall?.chatId === chatId;
@@ -49,10 +47,10 @@ export const topbarActionMethods = {
       return false;
     }
     const chat = this.chat.peer;
-    if(!chat || chat.pFlags?.call_active) {
+    if(!chat || backend.model.peer.hasCallActive(chat)) {
       return false;
     }
-    return hasRights(chat, 'manage_call');
+    return backend.model.peer.hasRights(chat, 'manage_call');
   },
 
   async verifyVideoChatButton(type) {
@@ -73,8 +71,8 @@ export const topbarActionMethods = {
       }
     }
     const chat = this.chat.peer;
-    const isCallActive = !!chat?.pFlags?.call_active;
-    const canManageCall = hasRights(chat, 'manage_call');
+    const isCallActive = backend.model.peer.hasCallActive(chat);
+    const canManageCall = backend.model.peer.hasRights(chat, 'manage_call');
     if(type === 'nonadmin' && canManageCall && this.chat.isBroadcast) {
       return false; // * hide live stream top button
     }
@@ -87,10 +85,10 @@ export const topbarActionMethods = {
       return false;
     }
     const groupCall = await backend.calls.getGroupCallFull(fullChat.call.id);
-    if(groupCall?._ !== 'groupCall') {
+    if(!backend.model.call.isGroupCall(groupCall)) {
       return false;
     }
-    return !groupCall.pFlags.rtmp_stream;
+    return !backend.model.call.isRtmpStream(groupCall);
   },
 
   async verifyCallButton(type) {
@@ -99,7 +97,7 @@ export const topbarActionMethods = {
     }
     const userId = this.peerId.toUserId();
     const userFull = await backend.profile.getCachedFullUser(userId);
-    return !!userFull && !!(type === 'voice' ? userFull.pFlags.phone_calls_available : userFull.pFlags.video_calls_available);
+    return !!userFull && (type === 'voice' ? backend.model.peer.hasPhoneCallsAvailable(userFull) : backend.model.peer.hasVideoCallsAvailable(userFull));
   },
 
   verifyIfCanReportChat() {
@@ -109,10 +107,10 @@ export const topbarActionMethods = {
       return false;
     }
     const peer = this.chat.peer;
-    if(peer?._ === 'user') {
-      return canReportBot(this.peerId, peer);
+    if(backend.model.peer.isUser(peer)) {
+      return backend.model.peer.canReportBot(this.peerId, peer);
     }
-    return !!peer && (peer._ === 'chat' || peer._ === 'channel') && !peer.pFlags.creator;
+    return !!peer && (backend.model.peer.isChat(peer) || backend.model.peer.isChannel(peer)) && !backend.model.peer.isCreator(peer);
   },
 
   async verifyIfCanClearHistory() {
@@ -124,14 +122,14 @@ export const topbarActionMethods = {
     ) {
       return false;
     }
-    return canClearHistory(this.chat.peer) &&
+    return backend.model.peer.canClearHistory(this.chat.peer) &&
       !!(await backend.messages.getDialogOnly(this.peerId));
   },
 
   async verifyIfCanDeleteChat() {
     if(this.chat.isMonoforum) {
       const chat = this.chat.peer;
-      return chat?._ === 'channel' && !chat.pFlags?.creator && !chat.pFlags?.left;
+      return backend.model.peer.isChannel(chat) && !backend.model.peer.isForbidden(chat) && !backend.model.peer.isCreator(chat) && !backend.model.peer.isLeft(chat);
     }
     if(this.chat.type === ChatType.Saved) {
       return true;
@@ -148,10 +146,10 @@ export const topbarActionMethods = {
       chat: this.chat.peer,
       dialog: backend.dialogs.getMonoforumDialogByParent(this.peerId, this.chat.monoforumThreadId)
     });
-    if(chat?._ !== 'channel' || !chat?.send_paid_messages_stars) {
+    if(!backend.model.peer.isChannel(chat) || backend.model.peer.isForbidden(chat) || !chat?.send_paid_messages_stars) {
       return false;
     }
-    const isExempt = !!dialog?.pFlags?.nopaid_messages_exception;
+    const isExempt = backend.model.dialog.hasNoPaidMessagesException(dialog);
     return requirePayment ? isExempt : !isExempt;
   },
 
@@ -183,17 +181,17 @@ export const topbarActionMethods = {
         backend.chats.addChatUser(chatId, rootScope.myId);
     });
     promise.then((result) => {
-      if(result?._ === 'chatInviteJoinWebView') {
+      if(backend.model.chatInvite.kind(result) === ChatInviteKind.JOIN_WEB_VIEW) {
         void this.chat.appImManager.openJoinChatWebView(result);
       }
     }).catch((err) => {
       assumeType(err);
       const chat = this.chat.peer;
-      const isBroadcast = chat?._ === 'channel' && !!chat.pFlags.broadcast;
+      const isBroadcast = backend.model.peer.isChannel(chat) && !backend.model.peer.isForbidden(chat) && backend.model.peer.isBroadcast(chat);
       if(handleCommunityChatJoinError({
         error: err,
         isBroadcast,
-        communityId: chat?._ === 'channel' && chat.linked_community_id ?
+        communityId: backend.model.peer.isChannel(chat) && !backend.model.peer.isForbidden(chat) && chat.linked_community_id ?
           chat.linked_community_id.toChatId() :
           undefined
       })) {
@@ -215,7 +213,7 @@ export const topbarActionMethods = {
     this.canClickOnDirectMessagesBtn = false;
     pause(200).then(() => this.canClickOnDirectMessagesBtn = true);
     const chat = this.chat.peer;
-    if(chat._ !== 'channel') {
+    if(!backend.model.peer.isChannel(chat) || backend.model.peer.isForbidden(chat)) {
       return;
     }
     appImManager.setInnerPeer({

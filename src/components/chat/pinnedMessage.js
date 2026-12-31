@@ -14,7 +14,6 @@ import {logger} from '@lib/logger';
 import PopupElement from '@components/popups';
 import {AnimatedSuper} from '@components/animatedSuper';
 import {AnimatedCounter} from '@components/animatedCounter';
-import {isMessageSensitive} from '@appManagers/utils/messages/isMessageRestricted';
 import ButtonMenuToggle from '@components/buttonMenuToggle';
 import ButtonIcon from '@components/buttonIcon';
 import {getMiddleware} from '@helpers/middleware';
@@ -25,6 +24,7 @@ import TopbarPlate, {createTopbarPlate} from '@components/chat/topbarPlate';
 import getWebPageActionOnClick from '@components/chat/getWebPageActionOnClick';
 import {translatesMessage} from '@components/chat/chatType';
 import backend from '@backend';
+import {MediaKind, SearchFilterKind} from '@backend/model';
 function createPinnedMessagePlateBody({menu, border, mediaContainer, subtitleContainer, counterContainer, actionContainer, onFollow}) {
     const fragment = document.createDocumentFragment();
     fragment.append(menu);
@@ -274,7 +274,7 @@ export default function createChatPinnedMessage(topbar, chat) {
             const promises = [
                 backend.messages.getHistory({
                     peerId: chat.peerId,
-                    inputFilter: {_: 'inputMessagesFilterPinned'},
+                    inputFilter: backend.model.input.searchFilter(SearchFilterKind.PINNED),
                     offsetId: mid,
                     limit: LOAD_COUNT,
                     backLimit: LOAD_COUNT,
@@ -432,7 +432,7 @@ export default function createChatPinnedMessage(topbar, chat) {
                 mediaEl: writeMediaTo,
                 loadPromises,
                 animationGroup: chat.animationGroup,
-                isSensitive: chat.isSensitive || isMessageSensitive(message),
+                isSensitive: chat.isSensitive || backend.model.message.isSensitive(message),
                 textColor: 'primary-text-color',
                 canTranslate: translatesMessage(chat.type, message),
                 middleware: writeTo.middlewareHelper.get()
@@ -495,7 +495,7 @@ export default function createChatPinnedMessage(topbar, chat) {
         // (wrapUrl → internal-link dispatch), gated to that single type so no other
         // preview type produces an action here. Labelled `PinnedJoinCall`.
         const media = message?.media;
-        const webPage = media?._ === 'messageMediaWebPage' ? media.webpage : undefined;
+        const webPage = backend.model.media.kind(media) === MediaKind.WEB_PAGE ? media.webpage : undefined;
         const onCallClick = webPage && getWebPageActionOnClick(webPage, ['telegram_call']);
         const button = onCallClick ? undefined : getSingleInlineButton(message);
         let nextButtonKey;
