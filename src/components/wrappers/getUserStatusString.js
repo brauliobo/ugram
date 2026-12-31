@@ -1,7 +1,6 @@
 import { formatFullSentTimeRaw } from '@helpers/date';
 import numberThousandSplitter from '@helpers/number/numberThousandSplitter';
 import { i18n } from '@lib/langPack';
-import { REPLIES_PEER_ID, SERVICE_PEER_ID } from '@appManagers/constants';
 import backend from '@backend';
 import { PeerStatusKind } from '@backend/model';
 export default function getUserStatusString(user) {
@@ -14,10 +13,10 @@ export default function getUserStatusString(user) {
     let key;
     let args;
     switch (user.id) {
-        case REPLIES_PEER_ID.toUserId():
+        case backend.constants.repliesPeerId.toUserId():
             key = 'Peer.RepliesNotifications';
             break;
-        case SERVICE_PEER_ID.toUserId():
+        case backend.constants.servicePeerId.toUserId():
             key = 'Peer.ServiceNotifications';
             break;
         default: {

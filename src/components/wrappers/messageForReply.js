@@ -5,14 +5,12 @@ import htmlToDocumentFragment from '@helpers/dom/htmlToDocumentFragment';
 import { getRestrictionReason } from '@helpers/restrictions';
 import limitSymbols from '@helpers/string/limitSymbols';
 import I18n, { i18n, UNSUPPORTED_LANG_PACK_KEY } from '@lib/langPack';
-import { SERVICE_PEER_ID, VERIFICATION_CODES_BOT_ID } from '@appManagers/constants';
 import parseEntities from '@lib/richTextProcessor/parseEntities';
 import sortEntities from '@lib/richTextProcessor/sortEntities';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import wrapPlainText from '@lib/richTextProcessor/wrapPlainText';
 import wrapRichText from '@lib/richTextProcessor/wrapRichText';
 import wrapTextWithEntities from '@lib/richTextProcessor/wrapTextWithEntities';
-import rootScope from '@lib/rootScope';
 import Icon from '@components/icon';
 import TranslatableMessage from '@components/translatableMessage';
 import wrapMessageActionTextNew from '@components/wrappers/messageActionTextNew';
@@ -45,7 +43,7 @@ export default async function wrapMessageForReply(options) {
             }
         };
         const accountBackend = options.accountBackend || backend;
-        const getMyId = () => options.accountBackend ? options.accountBackend.session.getMyId() : (rootScope.myId ?? backend.session.getMyId());
+        const getMyId = () => options.accountBackend ? options.accountBackend.session.getMyId() : (backend.session.peekMyId() ?? backend.session.getMyId());
         const isRestricted = backend.model.message.isRestricted(message);
         const isSelfDestructingMedia = !!((_b = message.media) === null || _b === void 0 ? void 0 : _b.ttl_seconds);
         const someRichTextOptions = Object.assign(Object.assign({}, options), {
@@ -340,8 +338,8 @@ export default async function wrapMessageForReply(options) {
             else {
                 // let entities = parseEntities(text.replace(/\n/g, ' '));
                 const messagePeerId = message.peerId;
-                const shouldHideCode = [SERVICE_PEER_ID, VERIFICATION_CODES_BOT_ID].includes(messagePeerId);
-                const codeRegex = messagePeerId === SERVICE_PEER_ID ? /[\d\-]{5,7}/ : /[\d\-]{3,8}/;
+                const shouldHideCode = [backend.constants.servicePeerId, backend.constants.verificationCodesPeerId].includes(messagePeerId);
+                const codeRegex = messagePeerId === backend.constants.servicePeerId ? /[\d\-]{5,7}/ : /[\d\-]{3,8}/;
                 if (shouldHideCode &&
                     message.fromId === message.peerId) {
                     const match = options.text.match(codeRegex);

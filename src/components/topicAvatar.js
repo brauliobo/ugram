@@ -1,6 +1,6 @@
 import { hexaToHsla } from '@helpers/color';
-import { TOPIC_COLORS } from '@appManagers/constants';
 import wrapAbbreviation from '@lib/richTextProcessor/wrapAbbreviation';
+import {TOPIC_COLORS} from '@backend/constants';
 let svg, span, defs;
 const hadColors = new Map();
 export default function topicAvatar(color, content) {

@@ -1,7 +1,6 @@
 import htmlToSpan from '@helpers/dom/htmlToSpan';
 import {setDirection} from '@helpers/dom/setInnerHTML';
 import I18n, {i18n, join} from '@lib/langPack';
-import {GENERAL_TOPIC_ID} from '@appManagers/constants';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import wrapPlainText from '@lib/richTextProcessor/wrapPlainText';
 import {truncateTextWithEntities} from '@lib/richTextProcessor/truncateTextWithEntities';
@@ -12,6 +11,7 @@ import getPeerTitle from '@components/wrappers/getPeerTitle';
 import wrapMessageForReply from '@components/wrappers/messageForReply';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import backend from '@backend';
+import {GENERAL_TOPIC_ID} from '@backend/constants';
 
 export const MAX_ANSWER_TEXT_LENGTH = 20;
 

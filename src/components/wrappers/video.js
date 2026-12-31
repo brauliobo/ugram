@@ -23,7 +23,6 @@ import sequentialDom from '@helpers/sequentialDom';
 import toHHMMSS from '@helpers/string/toHHMMSS';
 import appDownloadManager from '@lib/appDownloadManager';
 import appImManager from '@lib/appImManager';
-import { NULL_PEER_ID } from '@appManagers/constants';
 import rootScope from '@lib/rootScope';
 import animationIntersector from '@components/animationIntersector';
 import appMediaPlaybackController from '@components/appMediaPlaybackController';
@@ -39,6 +38,7 @@ import VideoPlayer from '@lib/mediaPlayer';
 import debounce from '@helpers/schedulers/debounce';
 import { isFullScreen } from '@helpers/dom/fullScreen';
 import overlayCounter from '@helpers/overlayCounter';
+import {NULL_PEER_ID} from '@backend/constants';
 const MAX_VIDEO_AUTOPLAY_SIZE = 50 * 1024 * 1024; // 50 MB
 export const USE_VIDEO_OBSERVER = false;
 const roundVideoProgressRingResizers = new Set();

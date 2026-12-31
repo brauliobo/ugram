@@ -1,11 +1,11 @@
 import {i18n} from '@lib/langPack';
-import {NULL_PEER_ID} from '@appManagers/constants';
 import classNames from '@helpers/string/classNames';
 import styles from '@components/table.module.scss';
 import Button from '@components/buttonTsx';
 import showTooltip from '@components/tooltip';
 import PeerTitle from '@components/peerTitle';
 import {appendContent, setElementProps} from '@helpers/dom/appendContent';
+import {NULL_PEER_ID} from '@backend/constants';
 
 const keyCellClass = classNames(styles.cell, styles.key);
 

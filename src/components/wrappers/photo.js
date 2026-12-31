@@ -9,11 +9,11 @@ import setAttachmentSize from '@helpers/setAttachmentSize';
 import appDownloadManager from '@lib/appDownloadManager';
 import createVideo from '@helpers/dom/createVideo';
 import noop from '@helpers/noop';
-import { THUMB_TYPE_FULL } from '@appManagers/constants';
 import liteMode from '@helpers/liteMode';
 import {isObjectURL} from '@helpers/objectUrlUtils';
 import backend from '@backend';
 import {PhotoSizeKind} from '@backend/model';
+import {THUMB_TYPE_FULL} from '@backend/constants';
 export default async function wrapPhoto({ photo, message, container, boxWidth, boxHeight, withTail, isOut, lazyLoadQueue, middleware, size, withoutPreloader, loadPromises, autoDownloadSize, noBlur, noThumb, noFadeIn, blurAfter, processUrl, fadeInElement, onRender, onRenderFinish, useBlur, useRenderCache, canHaveVideoPlayer, uploadingFileName }) {
         var _b;
         const ret = {
