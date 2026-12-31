@@ -92,10 +92,10 @@ export const webAppsAndAuthMethods = {
       await this.confirmBotWebViewInner({botId, showDisclaimer: true});
       await this.pushBotIdAsConfirmed(botId);
       const haveWriteAccess = true;
-      await backend.bots.toggleBotInAttachMenu(botId, true, haveWriteAccess);
-      // installed — TODO(backend): backend.bots.toggleBotInAttachMenu should update and return
-      // the refreshed attachMenuBot so PopupWebApp does not rely on local mutation of inactive.
-      delete attachMenuBot.pFlags.inactive;
+      const updatedBot = await backend.bots.toggleBotInAttachMenu(botId, true, haveWriteAccess);
+      if(updatedBot && typeof updatedBot === 'object') {
+        attachMenuBot = updatedBot;
+      }
       toastNew({
         langPackKey: showInAttachMenu && showInSideMenu ?
           'BotAttachMenuShortcatAddedAttachAndSide' : (showInAttachMenu ?
@@ -104,9 +104,10 @@ export const webAppsAndAuthMethods = {
         langPackArguments: [wrapEmojiText(attachMenuBot.short_name)]
       });
     } else {
-      await backend.bots.toggleBotInAttachMenu(botId, false);
-      // TODO(backend): backend.bots.toggleBotInAttachMenu should return updated attachMenuBot.
-      attachMenuBot.pFlags.inactive = true;
+      const updatedBot = await backend.bots.toggleBotInAttachMenu(botId, false);
+      if(updatedBot && typeof updatedBot === 'object') {
+        attachMenuBot = updatedBot;
+      }
       toastNew({
         langPackKey: showInAttachMenu && showInSideMenu ?
           'WebApp.AttachRemove.SuccessAll' : (showInAttachMenu ?
@@ -170,7 +171,7 @@ export const webAppsAndAuthMethods = {
           needDisclaimer = backend.model.peer.isBotAttachMenu(user) && backend.model.peer.isAttachMenuBotInactive(attachMenuBot);
         }
         if(needDisclaimer) {
-          await this.toggleBotInAttachMenu(options.botId, true, attachMenuBot);
+          options.attachMenuBot = await this.toggleBotInAttachMenu(options.botId, true, attachMenuBot);
         } else {
           await this.confirmBotWebView({
             botId: options.botId

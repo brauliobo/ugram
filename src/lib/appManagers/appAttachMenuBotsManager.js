@@ -159,19 +159,48 @@ export default class AppAttachMenuBotsManager extends AppManager {
             }
         });
     }
-    toggleBotInAttachMenu(botId, enabled, writeAllowed) {
-        return this.apiManager.invokeApiSingleProcess({
-            method: 'messages.toggleBotInAttachMenu',
-            params: {
-                bot: this.appUsersManager.getUserInput(botId),
-                enabled,
-                write_allowed: writeAllowed
-            } /* ,
-            processResult: (result) => {
-              return result;
-              // this.apiUpdatesManager.processLocalUpdate({_: 'updateAttachMenuBots'});
-            } */
-        });
+    replaceCachedAttachMenuBot(botId, attachMenuBot) {
+        this.attachMenuBots.set(botId, attachMenuBot);
+        if (Array.isArray(this.attachMenuBotsArr)) {
+            const idx = this.attachMenuBotsArr.findIndex((item) => item?.bot_id === botId);
+            if (idx !== -1) {
+                this.attachMenuBotsArr = this.attachMenuBotsArr.slice();
+                this.attachMenuBotsArr[idx] = attachMenuBot;
+            }
+        }
+        this.rootScope.dispatchEvent('attach_menu_bot', attachMenuBot);
+    }
+    async toggleBotInAttachMenu(botId, enabled, writeAllowed) {
+        const previous = this.attachMenuBots.get(botId);
+        let nextBot;
+        if (previous) {
+            const nextFlags = Object.assign({}, previous.pFlags);
+            if (enabled) {
+                delete nextFlags.inactive;
+            }
+            else {
+                nextFlags.inactive = true;
+            }
+            nextBot = Object.assign({}, previous, { pFlags: nextFlags });
+            this.replaceCachedAttachMenuBot(botId, nextBot);
+        }
+        try {
+            const result = await this.apiManager.invokeApiSingleProcess({
+                method: 'messages.toggleBotInAttachMenu',
+                params: {
+                    bot: this.appUsersManager.getUserInput(botId),
+                    enabled,
+                    write_allowed: writeAllowed
+                }
+            });
+            return nextBot || result;
+        }
+        catch (err) {
+            if (previous) {
+                this.replaceCachedAttachMenuBot(botId, previous);
+            }
+            throw err;
+        }
     }
     sendWebViewData(botId, buttonText, data) {
         return this.apiManager.invokeApi('messages.sendWebViewData', {
