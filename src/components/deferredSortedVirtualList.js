@@ -33,6 +33,9 @@ export const createDeferredSortedVirtualList = (args) => {
   const itemHeight = Number.isFinite(Number(itemSize)) && Number(itemSize) > 0 ? Number(itemSize) : DIALOG_LIST_ROW_HEIGHT;
   let items = [];
   let pinnedItems = [];
+  const itemsById = new Map();
+  const pinnedById = new Map();
+  let sortedItemsCache = null;
   let totalCount = 0;
   let wasAtLeastOnceFetched = false;
   let revealIdx = Infinity;
@@ -53,11 +56,33 @@ export const createDeferredSortedVirtualList = (args) => {
     }
     return a.id > b.id ? -1 : 1;
   };
-  const sortedItems = () => items.slice().sort(compareItems);
-  const itemsMap = () => new Map([...pinnedItems, ...sortedItems()].map((item) => [item.id, item.value]));
-  const fullItems = () => {
-    const realItems = [...pinnedItems, ...sortedItems()];
-    return new Array(Math.max(totalCount + pinnedItems.length, realItems.length)).fill(null).map((_, index) => realItems[index] || null);
+  const invalidateSortedCache = () => {
+    sortedItemsCache = null;
+  };
+  const getSortedItemsInternal = () => {
+    if(!sortedItemsCache) {
+      sortedItemsCache = items.slice().sort(compareItems);
+    }
+    return sortedItemsCache;
+  };
+  const sortedItems = () => getSortedItemsInternal().slice();
+  const itemsMap = () => {
+    const map = new Map();
+    for(let i = 0; i < pinnedItems.length; ++i) {
+      map.set(pinnedItems[i].id, pinnedItems[i].value);
+    }
+    const sorted = getSortedItemsInternal();
+    for(let i = 0; i < sorted.length; ++i) {
+      map.set(sorted[i].id, sorted[i].value);
+    }
+    return map;
+  };
+  const getVirtualCount = () => Math.max(totalCount + pinnedItems.length, pinnedItems.length + items.length);
+  const getVirtualItem = (index) => {
+    if(index < pinnedItems.length) {
+      return pinnedItems[index] || null;
+    }
+    return getSortedItemsInternal()[index - pinnedItems.length] || null;
   };
   const discard = (discarded) => {
     if(!onItemDiscard) {
@@ -66,10 +91,6 @@ export const createDeferredSortedVirtualList = (args) => {
     for(const item of discarded) {
       onItemDiscard(item.value);
     }
-  };
-  const replacedBy = (previous, newItems) => {
-    const values = new Map(newItems.map((item) => [item.id, item.value]));
-    return previous.filter((item) => values.has(item.id) && values.get(item.id) !== item.value);
   };
   const setListLength = () => onListLengthChange?.();
   const requestReveal = (index) => {
@@ -112,7 +133,8 @@ export const createDeferredSortedVirtualList = (args) => {
     class: 'chatlist virtual-chatlist',
     itemHeight,
     getFirstItemHeight: getItemHeight ? (firstItem) => firstItem ? getItemHeight(firstItem.value) : undefined : undefined,
-    list: [],
+    itemCount: getVirtualCount,
+    getItem: getVirtualItem,
     forceHostHeight: !wasAtLeastOnceFetched,
     animate: true,
     scrollableHost: scrollable,
@@ -147,7 +169,6 @@ export const createDeferredSortedVirtualList = (args) => {
   const virtualList = VerticalVirtualList(virtualListProps);
   const refresh = () => {
     virtualListProps.forceHostHeight = !wasAtLeastOnceFetched;
-    virtualListProps.list = fullItems();
     virtualList.refresh?.();
   };
   list = virtualList;
@@ -155,25 +176,26 @@ export const createDeferredSortedVirtualList = (args) => {
     if(!newItems.length) {
       return;
     }
-    const byId = new Map(newItems.map((item) => [item.id, item]));
-    const replaced = replacedBy(items, newItems);
-    const updated = [];
-    const seen = new Set();
-    for(const existing of items) {
-      if(byId.has(existing.id)) {
-        updated.push(byId.get(existing.id));
-        seen.add(existing.id);
+    const replaced = [];
+    let rebuiltArray = false;
+    for(let i = 0; i < newItems.length; ++i) {
+      const next = newItems[i];
+      const existing = itemsById.get(next.id);
+      if(existing) {
+        if(existing.value !== next.value) {
+          replaced.push(existing);
+        }
+        itemsById.set(next.id, next);
+        rebuiltArray = true;
       } else {
-        updated.push(existing);
+        itemsById.set(next.id, next);
+        items.push(next);
       }
     }
-    for(const item of newItems) {
-      if(!seen.has(item.id)) {
-        updated.push(item);
-        seen.add(item.id);
-      }
+    if(rebuiltArray) {
+      items = Array.from(itemsById.values());
     }
-    items = updated;
+    invalidateSortedCache();
     discardAndRemoveRendered(replaced);
     refresh();
   };
@@ -181,41 +203,62 @@ export const createDeferredSortedVirtualList = (args) => {
     if(!newItems.length) {
       return;
     }
-    const ids = new Set(newItems.map((item) => item.id));
-    const replaced = replacedBy(pinnedItems, newItems);
-    pinnedItems = [...pinnedItems.filter((item) => !ids.has(item.id)), ...newItems];
+    const replaced = [];
+    for(let i = 0; i < newItems.length; ++i) {
+      const next = newItems[i];
+      const existing = pinnedById.get(next.id);
+      if(existing && existing.value !== next.value) {
+        replaced.push(existing);
+      }
+      pinnedById.delete(next.id);
+      pinnedById.set(next.id, next);
+    }
+    pinnedItems = Array.from(pinnedById.values());
     discardAndRemoveRendered(replaced);
     refresh();
   };
   const ensurePinnedItems = (newItems) => {
-    const ids = new Set(pinnedItems.map((item) => item.id));
-    pinnedItems = [...pinnedItems, ...newItems.filter((item) => !ids.has(item.id))];
-    refresh();
+    let added = false;
+    for(let i = 0; i < newItems.length; ++i) {
+      const next = newItems[i];
+      if(!pinnedById.has(next.id)) {
+        pinnedById.set(next.id, next);
+        pinnedItems.push(next);
+        added = true;
+      }
+    }
+    if(added) {
+      refresh();
+    }
   };
   const removePinnedItem = (id) => {
-    const discarded = pinnedItems.filter((item) => item.id === id);
-    if(!discarded.length) {
+    const existing = pinnedById.get(id);
+    if(!existing) {
       return false;
     }
+    pinnedById.delete(id);
     pinnedItems = pinnedItems.filter((item) => item.id !== id);
-    discardAndRemoveRendered(discarded);
+    discardAndRemoveRendered([existing]);
     refresh();
     return true;
   };
   const removeItem = (id) => {
-    const discarded = items.filter((item) => item.id === id);
-    if(!discarded.length) {
+    const existing = itemsById.get(id);
+    if(!existing) {
       return false;
     }
+    itemsById.delete(id);
     items = items.filter((item) => item.id !== id);
-    discardAndRemoveRendered(discarded);
+    invalidateSortedCache();
+    discardAndRemoveRendered([existing]);
     refresh();
     return true;
   };
   const updateItem = (id, index) => {
-    const item = items.find((value) => value.id === id);
-    if(item) {
+    const item = itemsById.get(id);
+    if(item && item.index !== index) {
       item.index = index;
+      invalidateSortedCache();
       refresh();
     }
   };
@@ -223,17 +266,17 @@ export const createDeferredSortedVirtualList = (args) => {
     if(!entries?.length) {
       return;
     }
-    const byId = new Map(items.map((value) => [value.id, value]));
     let changed = false;
     for(let i = 0; i < entries.length; ++i) {
       const [id, index] = entries[i];
-      const item = byId.get(id);
+      const item = itemsById.get(id);
       if(item && item.index !== index) {
         item.index = index;
         changed = true;
       }
     }
     if(changed) {
+      invalidateSortedCache();
       refresh();
     }
   };
@@ -241,6 +284,9 @@ export const createDeferredSortedVirtualList = (args) => {
     const discarded = [...pinnedItems, ...items];
     items = [];
     pinnedItems = [];
+    itemsById.clear();
+    pinnedById.clear();
+    invalidateSortedCache();
     totalCount = 0;
     wasAtLeastOnceFetched = false;
     revealIdx = Infinity;
@@ -250,14 +296,23 @@ export const createDeferredSortedVirtualList = (args) => {
   };
   const checkShrink = () => {
     shrinkTimeout = undefined;
-    const maxVisible = Math.max(0, ...Array.from(renderedItems.keys()));
+    let maxVisible = 0;
+    for(const index of renderedItems.keys()) {
+      if(index > maxVisible) {
+        maxVisible = index;
+      }
+    }
     const toKeep = maxVisible - pinnedItems.length + EXTRA_ITEMS_TO_KEEP;
     if(items.length <= toKeep) {
       return;
     }
-    const sorted = sortedItems();
+    const sorted = getSortedItemsInternal();
     const discarded = sorted.slice(toKeep);
     items = sorted.slice(0, toKeep);
+    for(let i = 0; i < discarded.length; ++i) {
+      itemsById.delete(discarded[i].id);
+    }
+    sortedItemsCache = items;
     revealIdx = Math.min(revealIdx, pinnedItems.length + toKeep);
     discardAndRemoveRendered(discarded);
     onListShrinked?.();
@@ -283,12 +338,19 @@ export const createDeferredSortedVirtualList = (args) => {
     clearTimeout(revealTimeout);
     virtualList.destroy?.();
     discardAndRemoveRendered([...pinnedItems, ...items]);
+    itemsById.clear();
+    pinnedById.clear();
+    invalidateSortedCache();
   };
   return {
     dispose,
     list,
     setTotalCount: (value) => {
-      totalCount = typeof value === 'function' ? value(totalCount) : value;
+      const nextCount = typeof value === 'function' ? value(totalCount) : value;
+      if(nextCount === totalCount) {
+        return;
+      }
+      totalCount = nextCount;
       refresh();
     },
     sortedItems,
@@ -319,8 +381,8 @@ export const createDeferredSortedVirtualList = (args) => {
       return release;
     },
     clear,
-    has: (id) => itemsMap().has(id),
-    get: (id) => itemsMap().get(id),
+    has: (id) => pinnedById.has(id) || itemsById.has(id),
+    get: (id) => (pinnedById.get(id) ?? itemsById.get(id))?.value,
     getAll: () => itemsMap()
   };
 };
