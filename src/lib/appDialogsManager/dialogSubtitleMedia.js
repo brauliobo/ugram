@@ -1,6 +1,5 @@
 import backend from '@backend';
 import {PhotoSizeKind} from '@backend/model';
-import choosePhotoSize from '@appManagers/utils/photos/choosePhotoSize';
 import Icon from '@components/icon';
 import wrapMediaSpoiler from '@components/wrappers/mediaSpoiler';
 import wrapPhoto from '@components/wrappers/photo';
@@ -231,7 +230,7 @@ export function buildDialogSubtitleMedia({
 
   const videoCover = lastMessage.media?.video_cover;
   const thumbSource = backend.model.media.isPhoto(videoCover) ? videoCover : media;
-  const size = thumbSource ? choosePhotoSize(thumbSource, 20, 20, true) : undefined;
+  const size = thumbSource ? backend.model.media.choosePhotoSize(thumbSource, 20, 20, true) : undefined;
   const mediaContainer = document.createElement('div');
   mediaContainer.classList.add('dialog-subtitle-media');
   if(kind === 'round') {

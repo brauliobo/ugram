@@ -3,7 +3,6 @@ import getFileNameForUpload from '@helpers/getFileNameForUpload';
 import rootScope from '@lib/rootScope';
 import { MOUNT_CLASS_TO } from '@config/debug';
 import noop from '@helpers/noop';
-import getDownloadMediaDetails from '@appManagers/utils/download/getDownloadMediaDetails';
 import getDownloadFileNameFromOptions from '@appManagers/utils/download/getDownloadFileNameFromOptions';
 import indexOfAndSplice from '@helpers/array/indexOfAndSplice';
 import makeError from '@helpers/makeError';
@@ -13,7 +12,6 @@ import getDocumentDownloadOptions from '@appManagers/utils/docs/getDocumentDownl
 import getPhotoDownloadOptions from '@appManagers/utils/photos/getPhotoDownloadOptions';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import { IS_MOBILE_SAFARI } from '@environment/userAgent';
-import isWebFileLocation from '@appManagers/utils/webFiles/isWebFileLocation';
 import { MIME_TYPE_EXTENSION_MAP } from '@environment/mimeTypeMap';
 import { isObjectURL } from '@helpers/objectUrlUtils';
 import downloadsRegistry from '@lib/downloadsRegistry';
@@ -157,7 +155,7 @@ export class AppDownloadManager {
     }
     downloadMedia(options, type = 'blob', promiseBefore) {
         var _a;
-        const { fileName } = getDownloadMediaDetails(options);
+        const { fileName } = backend.model.media.downloadDetails(options);
         if (type === 'url') {
             const cached = this.getDownload(fileName, type);
             const resolvedObjectURL = cached === null || cached === void 0 ? void 0 : cached.resolvedObjectURL;
@@ -241,7 +239,7 @@ export class AppDownloadManager {
     downloadToDisc(options, justAttach) {
         const media = options.media;
         const isDocument = backend.model.media.isDocument(media);
-        const isWebFile = isWebFileLocation(media);
+        const isWebFile = backend.model.media.isWebFileLocation(media);
         if (!isDocument && !isWebFile && !options.thumb) {
             options.thumb = media.sizes.slice().pop();
         }

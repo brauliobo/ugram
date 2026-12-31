@@ -27,7 +27,6 @@ import wrapStickerAnimation from '@components/wrappers/stickerAnimation';
 import onMediaLoad from '@helpers/onMediaLoad';
 import throttle from '@helpers/schedulers/throttle';
 import appDownloadManager from '@lib/appDownloadManager';
-import getServerMessageId from '@appManagers/utils/messageId/getServerMessageId';
 import safePlay from '@helpers/dom/safePlay';
 import safeWindowOpen from '@helpers/dom/safeWindowOpen';
 import {useAppSettings} from '@stores/appSettings';
@@ -422,12 +421,9 @@ export function createConstructorHandlers(manager) {
       const bubble = findUpClassName(container, 'bubble');
       backend.messages.setTyping(peerId, {
         _: 'sendMessageEmojiInteraction',
-        msg_id: getServerMessageId(+bubble.dataset.mid),
+        msg_id: backend.model.message.serverId(+bubble.dataset.mid),
         emoticon: emoji,
-        interaction: {
-          _: 'dataJSON',
-          data: JSON.stringify(data)
-        }
+        interaction: backend.model.payment.createDataJson(JSON.stringify(data))
       }, true, threadId);
       data.a.length = 0;
     }, 1000, false));

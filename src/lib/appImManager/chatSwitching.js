@@ -20,7 +20,6 @@ import apiManagerProxy from '@lib/apiManagerProxy';
 import animationIntersector from '@components/animationIntersector';
 import {setChatMediaSuspended} from '@helpers/idleSuspension';
 import liteMode from '@helpers/liteMode';
-import getServerMessageId from '@appManagers/utils/messageId/getServerMessageId';
 import {setAppState} from '@stores/appState';
 import {buildChatRouteFromPeer} from '@helpers/appRouter';
 import {splitFullMid} from '@components/chat/bubbles';
@@ -557,14 +556,14 @@ export const chatSwitchingMethods = {
       if(isMin && peerId.isUser()) {
         await backend.users.fetchUsers([backend.model.input.peerFromMessage({
           kind: PeerFromMessageKind.USER,
-          msgId: getServerMessageId(options.stack.mid),
+          msgId: backend.model.message.serverId(options.stack.mid),
           peer: await backend.peers.resolvePeerRef(options.stack.peerId),
           userId: peerId.toUserId()
         })]);
       } else if(isMin) {
         await backend.chats.resolveChannel(backend.model.input.peerFromMessage({
           kind: PeerFromMessageKind.CHANNEL,
-          msgId: getServerMessageId(options.stack.mid),
+          msgId: backend.model.message.serverId(options.stack.mid),
           peer: await backend.peers.resolvePeerRef(options.stack.peerId),
           channelId: peerId.toChatId()
         }));

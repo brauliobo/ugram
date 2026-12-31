@@ -12,8 +12,6 @@ import renderDialogSubtitleParts from '@components/wrappers/dialogSubtitle';
 import {buildDialogSubtitleMedia} from './dialogSubtitleMedia';
 import wrapMessageForReply from '@components/wrappers/messageForReply';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
-import {isMessageSensitive} from '@appManagers/utils/messages/isMessageRestricted';
-import getMessageSenderPeerIdOrName from '@appManagers/utils/messages/getMessageSenderPeerIdOrName';
 import noop from '@helpers/noop';
 import pause from '@helpers/schedulers/pause';
 import apiManagerProxy from '@lib/apiManagerProxy';
@@ -21,7 +19,6 @@ import {readForumUnreadCount} from '@components/autonomousDialogList/localDialog
 import {getDialog, getForumTopics} from '@stores/dialogs';
 import getDialogMentionBadgeState from '@helpers/dialogMentionBadgeState';
 import formatNumber from '@helpers/number/formatNumber';
-import getServerMessageId from '@appManagers/utils/messageId/getServerMessageId';
 import Icon from '@components/icon';
 import {BADGE_TRANSITION_TIME} from '@components/autonomousDialogList/constants';
 import {setDialogTyping} from '@components/autonomousDialogList/base';
@@ -245,7 +242,7 @@ export const dialogRenderingMethods = {
         this.setUnreadMessagesN({dialog, dialogElement, isBatch, setLastMessagePromise: promise});
       }
       const isRestricted = !!lastMessage && backend.model.message.isRestricted(lastMessage);
-      const isSensitive = !!lastMessage && isMessageSensitive(lastMessage);
+      const isSensitive = !!lastMessage && backend.model.message.isSensitive(lastMessage);
       const renderKey = this.getLastMessageRenderKey({
         peerId,
         isSaved,
@@ -458,7 +455,7 @@ export const dialogRenderingMethods = {
         isDialogUnread = !!unreadCount;
       }
       if(isTopic && !isDialogUnread) {
-        isDialogUnread = !getServerMessageId(dialog.read_inbox_max_id);
+        isDialogUnread = !backend.model.message.serverId(dialog.read_inbox_max_id);
       }
       if(isAllChats) {
         isDialogUnread = false;
@@ -694,7 +691,7 @@ export const dialogRenderingMethods = {
    */
   addDialogAndSetLastMessage(options) {
     const {peerId, message, query} = options;
-    const ret = this.addDialogNew(Object.assign({}, options, getMessageSenderPeerIdOrName(message), {peerId}));
+    const ret = this.addDialogNew(Object.assign({}, options, backend.model.message.senderPeerIdOrName(message), {peerId}));
     this.setLastMessageN({
       dialog: {_: 'dialog', peerId},
       lastMessage: message,

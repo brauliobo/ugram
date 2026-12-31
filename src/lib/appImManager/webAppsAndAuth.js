@@ -18,7 +18,7 @@ import {createStoriesViewerWithPeer} from '@components/stories/viewer';
 import {emojiAnimationContainer} from '@components/wrappers/stickerAnimation';
 import {findUpAvatar} from '@components/avatarNew';
 import PopupWebApp from '@components/popups/webApp';
-import {setPeerColors} from '@appManagers/utils/peers/getPeerColorById';
+import {setPeerColors} from '@helpers/dom/setPeerColors';
 import {useAppState} from '@stores/appState';
 import {openWebAppInAppBrowser, openGameInAppBrowser} from '@components/browser';
 import IS_WEB_APP_BROWSER_SUPPORTED from '@environment/webAppBrowserSupport';
@@ -139,10 +139,7 @@ export const webAppsAndAuthMethods = {
 
   async openWebApp(options) {
     options.botId ??= options.attachMenuBot?.bot_id;
-    options.themeParams ??= {
-      _: 'dataJSON',
-      data: JSON.stringify(themeController.getThemeParamsForWebView())
-    };
+    options.themeParams ??= backend.model.payment.createDataJson(JSON.stringify(themeController.getThemeParamsForWebView()));
     const onClose = options.onClose;
     const joinChat = options.joinChat;
     delete options.onClose; // to avoid passing it to the worker
