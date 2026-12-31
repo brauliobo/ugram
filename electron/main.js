@@ -25,6 +25,7 @@ const {
   WebContentsView
 } = require('electron');
 const {createAutostartManager} = require('./autostart');
+const {createAutoUpdater} = require('./autoUpdater');
 const {createDeepLinkManager, registerDeepLinkProtocols} = require('./deepLink');
 const {openExternal} = require('./serviceNavigation');
 const {configureDisplayBackend} = require('./displayBackend');
@@ -110,6 +111,7 @@ let currentAutomationEngine = null;
 let currentTray = null;
 let currentWindowState = null;
 let currentAutostart = null;
+let currentAutoUpdater = null;
 let currentNativeDownloads = null;
 let currentSpellcheck = null;
 let currentSystemLocale = null;
@@ -615,6 +617,15 @@ app.whenReady().then(async() => {
   currentVideoTranscoder?.destroy();
   currentVideoTranscoder = createVideoTranscoder({ipcMain});
 
+  currentAutoUpdater?.destroy();
+  currentAutoUpdater = createAutoUpdater({
+    ipcMain,
+    app,
+    net,
+    distPath:     getDistPath(),
+    openExternal: routeOrOpenExternal
+  });
+
   ipcMain.on('ugram-open-external', (_event, url) => {
     routeOrOpenExternal(url);
   });
@@ -665,6 +676,8 @@ app.whenReady().then(async() => {
 app.on('before-quit', () => {
   currentVideoTranscoder?.destroy();
   currentVideoTranscoder = null;
+  currentAutoUpdater?.destroy();
+  currentAutoUpdater = null;
   currentPopoutWindows?.destroy();
   currentPopoutWindows = null;
   currentNativeDownloads?.destroy();

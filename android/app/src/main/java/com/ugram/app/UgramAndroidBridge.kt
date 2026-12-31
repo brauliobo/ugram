@@ -62,6 +62,12 @@ class UgramAndroidBridge(
     }
 
     @JavascriptInterface
+    fun installUpdate(url: String?) {
+        if (url.isNullOrBlank()) return
+        runOnMain { callbacks?.onOpenExternal(url) }
+    }
+
+    @JavascriptInterface
     fun shareToSystem(title: String?, text: String?, url: String?) {
         runOnMain {
             callbacks?.onShareToSystem(title.orEmpty(), text.orEmpty(), url.orEmpty())

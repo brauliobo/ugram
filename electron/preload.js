@@ -99,6 +99,11 @@ const PROXY_CHANNELS = {
   testProxy:   'ugram-proxy-test-proxy'
 };
 
+const AUTO_UPDATE_CHANNELS = {
+  check: 'ugram-update-check',
+  apply: 'ugram-update-apply'
+};
+
 const POPOUT_CHANNELS = {
   openChat:  'ugram-popout-open-chat',
   openMedia: 'ugram-popout-open-media',
@@ -324,5 +329,9 @@ contextBridge.exposeInMainWorld('electronHelpers', {
   locale: Object.freeze({
     getSystemFormatting: () => readSystemLocaleFormattingSync(),
     refreshSystemFormatting: () => ipcRenderer.invoke(SYSTEM_LOCALE_CHANNELS.get)
+  }),
+  updater: Object.freeze({
+    check: () => ipcRenderer.invoke(AUTO_UPDATE_CHANNELS.check),
+    apply: () => ipcRenderer.invoke(AUTO_UPDATE_CHANNELS.apply)
   })
 });

@@ -18,6 +18,7 @@ import {i18n} from '@lib/langPack';
 import {IS_APPLE} from '@environment/userAgent';
 import appNavigationController from '@components/appNavigationController';
 import {routeFromSidebarTab} from '@helpers/appRouter';
+import {createUgramUpdateController} from '@/ugram/updateManager';
 import App from '@config/app';
 import {attachClickEvent, CLICK_EVENT_NAME, simulateClickEvent} from '@helpers/dom/clickEvent';
 import ButtonIcon from '@components/buttonIcon';
@@ -197,7 +198,7 @@ export class AppSidebarLeft extends SidebarSlider {
       if(this.updateBtn.classList.contains('is-hidden')) {
         return;
       }
-      appNavigationController.reload();
+      void this.updateController?.applyUpdate?.();
     });
     sidebarHeader.nextElementSibling.append(this.updateBtn);
     this.inputSearch.input.addEventListener('focus', () => this.initSearch(), {once: true});
@@ -229,23 +230,15 @@ export class AppSidebarLeft extends SidebarSlider {
     this.managers.appUsersManager.getTopPeers('correspondents');
     this.initNavigation();
 
-    {
-      const CHECK_UPDATE_INTERVAL = 1800e3;
-      const checkUpdateInterval = setInterval(() => {
-        fetch('version', {cache: 'no-cache'})
-          .then((res) => (res.status === 200 && res.ok && res.text()) || Promise.reject())
-          .then((text) => {
-            if(text !== App.versionFull) {
-              this.hasUpdate = true;
-              clearInterval(checkUpdateInterval);
-              if(!this.newBtnMenu.classList.contains('is-hidden')) {
-                this.updateBtn.classList.remove('is-hidden');
-              }
-            }
-          })
-          .catch(noop);
-      }, CHECK_UPDATE_INTERVAL);
-    }
+    this.updateController = createUgramUpdateController({
+      onUpdateAvailable: () => {
+        this.hasUpdate = true;
+        if(!this.newBtnMenu.classList.contains('is-hidden')) {
+          this.updateBtn.classList.remove('is-hidden');
+        }
+      }
+    });
+    this.updateController.start();
 
     this.onResize = () => {
       this.rect = this.tabsContainer.getBoundingClientRect();

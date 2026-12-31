@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-import {cp, readdir, writeFile} from 'node:fs/promises';
+import {execSync} from 'node:child_process';
+import {cp, readdir, readFile, writeFile} from 'node:fs/promises';
 import {createRequire} from 'node:module';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -65,11 +66,37 @@ async function writeGitHubPagesHelpers(targetDir) {
   ]);
 }
 
+async function writeVersionManifest(targetDir) {
+  let commit = 'unknown';
+  try {
+    commit = execSync('git rev-parse --short=7 HEAD', {cwd: projectRoot, stdio: ['ignore', 'pipe', 'ignore']}).toString('utf8').trim() || 'unknown';
+  } catch(_err) {}
+  let pkgVersion = '1.0.0';
+  try {
+    const pkg = JSON.parse(await readFile(path.join(projectRoot, 'package.json'), 'utf8'));
+    if(pkg?.version) pkgVersion = pkg.version;
+  } catch(_err) {}
+  let versionFull = '';
+  try {
+    versionFull = (await readFile(path.join(projectRoot, 'public', 'version'), 'utf8')).trim();
+  } catch(_err) {}
+  const manifest = {
+    version: versionFull || pkgVersion,
+    pkgVersion,
+    commit,
+    builtAt: new Date().toISOString(),
+    releaseUrl: 'https://github.com/brauliobo/ugram/releases',
+    webUrl: 'https://brauliobo.github.io/ugram/'
+  };
+  await writeFile(path.join(targetDir, 'version.json'), JSON.stringify(manifest, null, 2) + '\n', 'utf8');
+}
+
 const [copiedEntries, fontCount, bundleResult] = await Promise.all([
   copyStaticPublicAssets(path.join(projectRoot, 'public'), outputDir),
   checkFontAssets(outputDir, projectRoot),
   checkBundleMangling(outputDir),
-  writeGitHubPagesHelpers(outputDir)
+  writeGitHubPagesHelpers(outputDir),
+  writeVersionManifest(outputDir)
 ]);
 
 console.log(`copied ${copiedEntries} static public asset root(s) into ${path.relative(projectRoot, outputDir) || 'dist'}`);
