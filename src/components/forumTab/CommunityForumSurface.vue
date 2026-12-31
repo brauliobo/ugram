@@ -11,7 +11,6 @@ import {createCommunityForumModel} from '@components/forumTab/communityForumMode
 
 const props = defineProps({
   communityId: {type: Number, required: true},
-  managers: {type: Object, required: true},
   middleware: {type: [Function, Object], required: true},
   openLinkedChat: {type: Function, required: true},
   openPendingRequests: {type: Function, required: true},
@@ -30,7 +29,6 @@ const menuOpen = ref(false);
 const loadError = ref(false);
 const model = createCommunityForumModel({
   communityId: props.communityId,
-  managers: props.managers,
   lifecycle
 });
 

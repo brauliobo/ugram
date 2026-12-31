@@ -292,7 +292,7 @@ describe('native Vapor media editor canvas and playback shell', () => {
     const controller = createMediaEditorCanvasController({direction: 'rtl', onResize, pixelRatio: 2});
     const dispose = vi.spyOn(controller, 'dispose');
     const sceneController = createSceneController();
-    const target = mount(MediaEditorCanvasSurface, {controller, labels, sceneController, stickerManager: {}});
+    const target = mount(MediaEditorCanvasSurface, {controller, labels, sceneController});
     const surface = target.querySelector('[role="application"]');
     surface.getBoundingClientRect = () => bounds;
     resizeCallback();

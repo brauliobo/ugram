@@ -5,21 +5,15 @@ import {toastNew} from '@components/toast';
 import {createAdminStreamController} from './adminStreamModel';
 import RtmpData from './RtmpData.vue';
 import '@components/rtmp/adminStreamPopup.scss';
-import backend from '@backend';
 
 const props = defineProps({
-  peerId: {type: Object, required: true},
-  managers: {type: Object, required: false}
+  peerId: {type: Object, required: true}
 });
-const managers = props.managers || {
-  appGroupCallsManager: backend.calls
-};
 const i18n = createI18nAdapter();
 const languageVersion = ref(0);
 const snapshot = ref({url: '', streamKey: '', isLoading: true, error: undefined});
 const controller = createAdminStreamController({
   peerId: props.peerId,
-  managers,
   onError: () => toastNew({langPackKey: 'Error.AnError'})
 });
 let unsubscribe;

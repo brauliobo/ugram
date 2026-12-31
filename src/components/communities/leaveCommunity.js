@@ -8,7 +8,7 @@ export function canLeaveCommunity(community) {
         !community.pFlags.creator;
 }
 export default async function leaveCommunityWithConfirmation(options) {
-    const { communityId, managers } = options;
+    const { communityId } = options;
     const title = await getPeerTitle({
         peerId: communityId.toPeerId(true),
         plainText: true

@@ -1,24 +1,17 @@
 import {createAdminStreamController} from '@components/rtmp/adminStreamModel';
 import {mockBackend} from '@/tests/helpers/mockBackend';
 
-function createManagers(result = {url: 'rtmp://server/live', key: 'secret-key'}) {
-  return ((__m) => { mockBackend({calls: {...__m.appGroupCallsManager, ...(__m.appGroupCallsManager?.saveApiParticipant ? {saveParticipant: __m.appGroupCallsManager.saveApiParticipant} : {})}}); return __m; })({
-    appGroupCallsManager: {
-      fetchRtmpUrl: vi.fn(() => Promise.resolve(result))
-    }
-  });
-}
-
 describe('admin stream controller', () => {
-  it('loads stream credentials through the group-call manager', async () => {
-    const managers = createManagers();
-    const controller = createAdminStreamController({peerId: 42, managers});
+  it('loads stream credentials through the group-call service', async() => {
+    const fetchRtmpUrl = vi.fn(() => Promise.resolve({url: 'rtmp://server/live', key: 'secret-key'}));
+    mockBackend({calls: {fetchRtmpUrl}});
+    const controller = createAdminStreamController({peerId: 42});
     const snapshots = [];
     controller.subscribe((snapshot) => snapshots.push(snapshot));
 
     await controller.load();
 
-    expect(managers.appGroupCallsManager.fetchRtmpUrl).toHaveBeenCalledWith(42);
+    expect(fetchRtmpUrl).toHaveBeenCalledWith(42);
     expect(controller.getSnapshot()).toMatchObject({
       url: 'rtmp://server/live',
       streamKey: 'secret-key',
@@ -29,14 +22,14 @@ describe('admin stream controller', () => {
     controller.dispose();
   });
 
-  it('ignores late results after disposal', async () => {
+  it('ignores late results after disposal', async() => {
     let resolveRequest;
-    const managers = ((__m) => { mockBackend({calls: {...__m.appGroupCallsManager, ...(__m.appGroupCallsManager?.saveApiParticipant ? {saveParticipant: __m.appGroupCallsManager.saveApiParticipant} : {})}}); return __m; })({
-      appGroupCallsManager: {
+    mockBackend({
+      calls: {
         fetchRtmpUrl: vi.fn(() => new Promise((resolve) => { resolveRequest = resolve; }))
       }
     });
-    const controller = createAdminStreamController({peerId: 7, managers});
+    const controller = createAdminStreamController({peerId: 7});
     const listener = vi.fn();
     controller.subscribe(listener);
     const request = controller.load();
@@ -48,15 +41,15 @@ describe('admin stream controller', () => {
     expect(controller.getSnapshot().url).toBe('');
   });
 
-  it('publishes manager errors while keeping the panel usable', async () => {
+  it('publishes service errors while keeping the panel usable', async() => {
     const error = new Error('unavailable');
     const onError = vi.fn();
-    const managers = ((__m) => { mockBackend({calls: {...__m.appGroupCallsManager, ...(__m.appGroupCallsManager?.saveApiParticipant ? {saveParticipant: __m.appGroupCallsManager.saveApiParticipant} : {})}}); return __m; })({
-      appGroupCallsManager: {
+    mockBackend({
+      calls: {
         fetchRtmpUrl: vi.fn(() => Promise.reject(error))
       }
     });
-    const controller = createAdminStreamController({peerId: 8, managers, onError});
+    const controller = createAdminStreamController({peerId: 8, onError});
 
     await controller.load();
 

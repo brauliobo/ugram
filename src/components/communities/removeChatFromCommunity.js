@@ -10,7 +10,7 @@ import backend from '@backend';
  * Returns whether the chat was actually removed (false when the user backed out).
  */
 export default async function removeChatFromCommunityWithConfirmation(options) {
-    const { communityId, peerId, managers } = options;
+    const { communityId, peerId } = options;
     const title = await getPeerTitle({ peerId, plainText: true });
     try {
         await confirmationPopup({

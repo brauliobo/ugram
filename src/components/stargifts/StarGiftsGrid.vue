@@ -51,7 +51,6 @@ const gridRef = ref();
 const renderer = props.rendererFactory ? props.rendererFactory({lazyLoadQueue}) : new SuperStickerRenderer({
   regularLazyLoadQueue: lazyLoadQueue,
   group: 'none',
-  managers: undefined,
   intersectionObserverInit: {root: props.scrollParent},
   visibleRenderOptions: {
     loop: false,

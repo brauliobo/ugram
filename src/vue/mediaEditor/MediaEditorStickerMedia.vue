@@ -5,7 +5,6 @@ import {createStickerMediaController} from '@components/vueTabs/stickerMediaCont
 const props = defineProps({
   autoplay: {type: Boolean, default: true},
   document: {type: Object, default: undefined},
-  manager: {type: Object, required: true},
   set: {type: Object, default: undefined},
   size: {type: Number, default: 72}
 });
@@ -13,8 +12,7 @@ const emit = defineEmits(['source']);
 const lottieHost = useTemplateRef('lottieHost');
 const media = useTemplateRef('media');
 const controller = createStickerMediaController({
-  group: 'MEDIA-EDITOR',
-  manager: props.manager
+  group: 'MEDIA-EDITOR'
 });
 const snapshot = shallowRef(controller.getSnapshot());
 const unsubscribe = controller.subscribe(next => snapshot.value = next);

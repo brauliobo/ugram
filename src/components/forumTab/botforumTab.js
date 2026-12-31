@@ -34,7 +34,6 @@ export class BotforumTab extends ForumTab {
             noAvatar: true,
             appDialogsManager,
             scrollable: this.scrollable,
-            managers: undefined,
             requestItemForIdx: autonomousList.requestItemForIdx,
             onListShrinked: autonomousList.onListShrinked,
             indexKey: 'index_0',

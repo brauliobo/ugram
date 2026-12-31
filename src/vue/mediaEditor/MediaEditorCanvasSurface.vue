@@ -11,8 +11,7 @@ const props = defineProps({
   labels: {type: Object, required: true},
   playbackController: {type: Object, default: undefined},
   sceneController: {type: Object, required: true},
-  source: {type: [Blob, String], default: undefined},
-  stickerManager: {type: Object, required: true}
+  source: {type: [Blob, String], default: undefined}
 });
 const emit = defineEmits(['ready', 'timelineReady']);
 
@@ -97,7 +96,6 @@ onBeforeUnmount(() => {
     :controller="sceneController"
     :labels="labels"
     :state="sceneState"
-    :sticker-manager="stickerManager"
   )
   MediaEditorCropScene(:controller="sceneController" :labels="labels" :state="sceneState")
   .media-editor__preview-brush-size(

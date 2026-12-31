@@ -131,7 +131,6 @@ export function createChatThemesPickerController(options) {
                     width: size,
                     height: size,
                     emoji: theme.emoticon,
-                    managers: undefined,
                     loadPromises,
                     middleware,
                     play: false,

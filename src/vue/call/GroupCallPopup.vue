@@ -17,7 +17,6 @@ import backend from '@backend';
 const props = defineProps({
   avatarControllerFactory: {type: Function, required: false},
   instance: {type: Object, required: true},
-  managers: {type: Object, required: true},
   middleware: {type: [Function, Object], required: true},
   onClose: {type: Function, required: true},
   onLeave: {type: Function, required: true},
@@ -35,7 +34,6 @@ const messagesEnabled = ref(!!props.instance.groupCall?.pFlags?.messages_enabled
 const controller = createGroupCallController({
   eventSource: rootScope,
   instance: props.instance,
-  managers: props.managers,
   onChange(next) {
     snapshot.value = next;
     void nextTick(syncVideos);
@@ -94,7 +92,6 @@ async function removeParticipant(participant, block = false) {
   try {
     const {default: confirmationPopup} = await import('@components/confirmationPopup');
     const peerTitle = await getPeerTitle({
-      managers: props.managers,
       peerId,
       plainText: true,
       useManagers: true
@@ -130,11 +127,10 @@ onMounted(() => {
   i18n.subscribe(() => languageVersion.value++, lifecycle);
   controller.start();
   rootScope.addEventListener('group_call_update', onGroupCallUpdate);
-  const hasRights = backend.chats.hasRights;
-  if(hasRights && props.instance.chatId !== undefined) {
+  if(props.instance.chatId !== undefined) {
     void Promise.all([
-      hasRights(props.instance.chatId, 'manage_call'),
-      hasRights(props.instance.chatId, 'ban_users')
+      backend.chats.hasRights(props.instance.chatId, 'manage_call'),
+      backend.chats.hasRights(props.instance.chatId, 'ban_users')
     ])
       .then(([manage, ban]) => {
         canManage.value = !!manage;
@@ -216,7 +212,7 @@ onBeforeUnmount(() => {
           :aria-label="t('VoiceChat.BlockPeer')"
           @click="removeParticipant(participant, true)"
         )
-      GroupCallChat(v-if="instance.e2e || messagesEnabled" :instance="instance" :managers="managers")
+      GroupCallChat(v-if="instance.e2e || messagesEnabled" :instance="instance")
   footer.group-call-buttons(aria-label="Call controls")
     button.group-call-button(type="button" :class="{active: snapshot.videoSharing}" :aria-pressed="snapshot.videoSharing" :aria-label="t('Call.Camera')" @click="controller.toggleVideo")
       Icon(name="videocamera_filled")

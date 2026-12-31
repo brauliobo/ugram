@@ -7,7 +7,6 @@ import SearchInput from '@/vue/common/inputs/SearchInput.vue';
 const props = defineProps({
   controller: {type: Object, required: true},
   labels: {type: Object, required: true},
-  manager: {type: Object, required: true},
   state: {type: Object, required: true}
 });
 const stickers = computed(() => props.state.stickers || {
@@ -40,7 +39,6 @@ watch(() => stickers.value.sets, sets => sets.forEach(set => props.controller.st
         :active="stickers.activeSet === String(set.id)"
         :controller="controller.stickers"
         :label="set.title || labels.set"
-        :manager="manager"
         :set="set"
       )
   .media-editor__sticker-search
@@ -59,7 +57,6 @@ watch(() => stickers.value.sets, sets => sets.forEach(set => props.controller.st
         :key="sticker.id"
         :controller="controller.stickers"
         :label="labels.add"
-        :manager="manager"
         :sticker="sticker"
       )
   template(v-else)
@@ -70,7 +67,6 @@ watch(() => stickers.value.sets, sets => sets.forEach(set => props.controller.st
         :key="sticker.id"
         :controller="controller.stickers"
         :label="labels.add"
-        :manager="manager"
         :sticker="sticker"
       )
     template(v-for="section in stickers.sections" :key="section.id")
@@ -81,7 +77,6 @@ watch(() => stickers.value.sets, sets => sets.forEach(set => props.controller.st
           :key="sticker.id"
           :controller="controller.stickers"
           :label="labels.add"
-          :manager="manager"
           :sticker="sticker"
         )
 </template>

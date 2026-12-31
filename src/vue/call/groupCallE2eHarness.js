@@ -1,6 +1,7 @@
 import {mountVueRegion} from '@/vue';
 import GroupCallPopup from '@/vue/call/GroupCallPopup.vue';
 import GROUP_CALL_STATE from '@lib/calls/groupCallState';
+import backend from '@backend';
 
 function createEmitter() {
   const listeners = new Map();
@@ -84,11 +85,8 @@ export function mountGroupCallE2E() {
     return {source: 77, video};
   };
   instance.changeRaiseHand = () => instance.changeRaiseHandCalls += 1;
-  const managers = {
-    appPeersManager: {
-      getPeer: async(peerId) => ({_: 'user', first_name: peerId === 1 ? 'Me' : 'Aria'})
-    }
-  };
+  const originalGetPeer = backend.peers.getPeer;
+  backend.peers.getPeer = async(peerId) => ({_: 'user', first_name: peerId === 1 ? 'Me' : 'Aria'});
   const host = document.createElement('div');
   host.className = 'group-call-e2e-host';
   host.style.cssText = 'width:760px;height:680px;position:fixed;inset:0;z-index:9999';
@@ -98,7 +96,6 @@ export function mountGroupCallE2E() {
     props: {
       avatarControllerFactory,
       instance,
-      managers,
       middleware: () => true,
       onClose: () => {},
       onLeave: () => instance.leaveCalls = (instance.leaveCalls || 0) + 1,
@@ -108,6 +105,7 @@ export function mountGroupCallE2E() {
   });
   window.__groupCallVueE2E = {
     destroy() {
+      backend.peers.getPeer = originalGetPeer;
       handle.unmount();
       host.remove();
       delete window.__groupCallVueE2E;

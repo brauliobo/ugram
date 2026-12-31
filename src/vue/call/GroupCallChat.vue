@@ -13,8 +13,7 @@ import rootScope from '@lib/rootScope';
 import backend from '@backend';
 
 const props = defineProps({
-  instance: {type: Object, required: true},
-  managers: {type: Object, required: true}
+  instance: {type: Object, required: true}
 });
 const lifecycle = createAdapterLifecycle();
 const i18n = createI18nAdapter();
@@ -76,7 +75,6 @@ async function loadPeerTitle(peerId) {
   if(!peerId || peerTitles.value.has(String(peerId))) return;
   try {
     const title = await getPeerTitle({
-      managers: props.managers,
       peerId,
       plainText: true,
       useManagers: true
@@ -110,17 +108,14 @@ function onDeleted(event) {
 }
 
 async function load() {
-  const manager = backend.calls;
-  if(!manager?.getCachedGroupCallMessages) return;
-  messages.value = await manager.getCachedGroupCallMessages(props.instance.id);
+  messages.value = await backend.calls.getCachedGroupCallMessages(props.instance.id);
   messages.value.forEach(loadMessagePeerTitle);
 }
 
 async function loadPermissions() {
-  const manager = backend.chats;
-  if(!manager?.hasRights || props.instance.chatId === undefined) return;
+  if(props.instance.chatId === undefined) return;
   try {
-    canManage.value = !!await manager.hasRights(props.instance.chatId, 'manage_call');
+    canManage.value = !!await backend.chats.hasRights(props.instance.chatId, 'manage_call');
   }
   catch(error) {
     canManage.value = false;
@@ -180,8 +175,8 @@ async function send() {
 
 async function deleteMessage(message) {
   const fromId = message.from_id && getPeerId(message.from_id);
-  const selfId = backend.peers?.peerId;
-  if(!canManage.value && String(fromId) !== String(selfId)) return;
+  const selfId = await backend.session.getMyId();
+  if(!canManage.value && (!fromId || !selfId || String(fromId) !== String(selfId))) return;
   error.value = '';
   try {
     await backend.calls.deleteGroupCallMessages(props.instance.id, [message.id]);

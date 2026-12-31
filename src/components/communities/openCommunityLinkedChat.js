@@ -67,8 +67,7 @@ export default async function openCommunityLinkedChat(options) {
         if (handleCommunityChatJoinError({
             error: apiError,
             isBroadcast,
-            communityId: options.communityId,
-            managers: options.managers
+            communityId: options.communityId
         })) {
             return;
         }

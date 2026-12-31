@@ -5,8 +5,7 @@ import MediaEditorSceneLayer from '@/vue/mediaEditor/MediaEditorSceneLayer.vue';
 const props = defineProps({
   controller: {type: Object, required: true},
   labels: {type: Object, required: true},
-  state: {type: Object, required: true},
-  stickerManager: {type: Object, required: true}
+  state: {type: Object, required: true}
 });
 
 const active = computed(() => ['adjustments', 'stickers', 'text'].includes(props.state.activeTool));
@@ -39,7 +38,6 @@ function addText(event) {
       :labels="labels"
       :layer="layer"
       :selected="layer.id === state.selectedLayerId"
-      :sticker-manager="stickerManager"
     )
   .media-editor__layer-actions(v-if="state.selectedLayerId" role="toolbar" :aria-label="labels.actions")
     button.btn-icon(type="button" :aria-label="labels.duplicate" @click="controller.duplicateLayer()")

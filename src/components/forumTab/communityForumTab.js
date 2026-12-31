@@ -18,7 +18,6 @@ export class CommunityForumTab extends ForumTab {
     this.openLinkedChat = (options) => openCommunityLinkedChat({
       ...options,
       communityId: this.peerId.toChatId(),
-      managers: this.managers,
       joiningPeerIds: this.joiningPeerIds,
       openPeer: this.openChat
     });
@@ -43,7 +42,7 @@ export class CommunityForumTab extends ForumTab {
     };
     this.isMuted = () => backend.communities.isCommunityMuted(this.peerId.toChatId());
     this.openMute = () => showCommunityMutePopup(this.peerId.toChatId());
-    this.unmute = () => unmuteCommunity(this.peerId.toChatId(), this.managers);
+    this.unmute = () => unmuteCommunity(this.peerId.toChatId());
   }
 
   syncInit() {
@@ -58,7 +57,6 @@ export class CommunityForumTab extends ForumTab {
       target: host,
       props: {
         communityId: this.peerId.toChatId(),
-        managers: this.managers,
         middleware: this.middlewareHelper.get(),
         openLinkedChat: this.openLinkedChat,
         openPendingRequests: this.openPendingRequests,

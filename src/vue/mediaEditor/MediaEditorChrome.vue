@@ -7,7 +7,6 @@ import '@components/mediaEditor/mediaEditor.scss';
 const props = defineProps({
   controller: {type: Object, required: true},
   labels: {type: Object, required: true},
-  stickerManager: {type: Object, required: true},
   toolsController: {type: Object, required: true}
 });
 
@@ -31,7 +30,6 @@ onBeforeUnmount(() => {
     :controller="controller"
     :labels="labels"
     :state="state"
-    :sticker-manager="stickerManager"
     :tools-controller="toolsController"
   )
   MediaEditorFinishButton(

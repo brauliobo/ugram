@@ -4,7 +4,6 @@ import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import {createPrivateCallController} from '@components/call/privateCallController';
 import Avatar from '@/vue/common/display/Avatar.vue';
 import Icon from '@/vue/common/display/Icon.vue';
-import rootScope from '@lib/rootScope';
 import IS_SCREEN_SHARING_SUPPORTED from '@environment/screenSharingSupport';
 import backend from '@backend';
 
@@ -54,7 +53,7 @@ function syncVideos() {
 }
 
 async function loadTitle() {
-  const user = await backend.users.getUser?.(props.instance.interlocutorUserId);
+  const user = await backend.users.getUser(props.instance.interlocutorUserId);
   if(!user) {
     title.value = String(peerId);
     return;

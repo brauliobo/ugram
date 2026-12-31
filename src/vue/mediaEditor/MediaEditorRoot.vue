@@ -41,12 +41,10 @@ onBeforeUnmount(() => {
       :playback-controller="session.playbackController"
       :scene-controller="session.sceneController"
       :source="session.mediaSrc"
-      :sticker-manager="session.stickerManager"
     )
     MediaEditorChrome(
       :controller="session.chromeController"
       :labels="session.labels"
-      :sticker-manager="session.stickerManager"
       :tools-controller="session.toolController"
     )
     .media-editor__export-progress(v-if="state.progress !== undefined" role="status" aria-live="polite")

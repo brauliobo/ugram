@@ -18,7 +18,6 @@ export default class FeaturesCarousel {
         };
         this.middleware = options.middleware;
         this.header = options.header;
-        this.managers = options.managers;
         this.premiumPromo = options.premiumPromo;
         this.features = options.features;
         this.container = document.createElement('div');
@@ -100,7 +99,7 @@ export default class FeaturesCarousel {
                         const hasLimits = !!slideTopSectionContainer.querySelector('.limits-list');
                         if (!hasLimits) {
                             const limitsFeature = new LimitsFeature();
-                            const promise = limitsFeature.construct({ limits: feature.content, managers: this.managers });
+                            const promise = limitsFeature.construct({ limits: feature.content });
                             const limits = limitsFeature.limits;
                             slideTopSectionContainer.append(limits);
                             slideTopSectionContainer.classList.add('scrollable', 'scrollable-y', 'no-scrollbar', 'bottom-border', 'top-margin');
@@ -134,8 +133,7 @@ export default class FeaturesCarousel {
                         const hasStickers = !!slideTopSectionContainer.querySelector('.premium-stickers-carousel');
                         if (!hasStickers) {
                             this.premiumStickersCarousel = new PremiumStickersCarousel({
-                                topSection: slideTopSectionContainer,
-                                managers: this.managers
+                                topSection: slideTopSectionContainer
                             });
                         }
                         break;

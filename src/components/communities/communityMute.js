@@ -9,6 +9,6 @@ import backend from '@backend';
 export function showCommunityMutePopup(communityId) {
     PopupElement.createPopup(PopupMute, undefined, undefined, communityId);
 }
-export function unmuteCommunity(communityId, managers) {
+export function unmuteCommunity(communityId) {
     return backend.communities.muteCommunity(communityId, 0);
 }

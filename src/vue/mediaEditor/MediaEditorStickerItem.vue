@@ -4,8 +4,7 @@ import MediaEditorStickerMedia from '@/vue/mediaEditor/MediaEditorStickerMedia.v
 const props = defineProps({
   controller: {type: Object, required: true},
   label: {type: String, required: true},
-  sticker: {type: Object, required: true},
-  manager: {type: Object, required: true}
+  sticker: {type: Object, required: true}
 });
 </script>
 
@@ -15,5 +14,5 @@ button.media-editor__stickers-grid-item(
   :aria-label="label"
   @click="controller.add(sticker)"
 )
-  MediaEditorStickerMedia(:document="sticker" :manager="manager" :size="72")
+  MediaEditorStickerMedia(:document="sticker" :size="72")
 </template>

@@ -1,7 +1,6 @@
 import OutputDevicePopup from '@components/rtmp/OutputDevicePopup.vue';
 import {createVuePopup} from '@components/popups/vuePopupLifecycle';
 import {VueRegionMode} from '@/vue';
-import rootScope from '@lib/rootScope';
 import '@components/rtmp/outputDevicePopup.scss';
 
 export default function showOutputDevicePopup(options) {
@@ -30,7 +29,6 @@ export default function showOutputDevicePopup(options) {
     className: 'rtmp-output-popup',
     closable: true,
     containerAttrs: {'data-device-kind': options.kind},
-    managers: options.managers,
     mode: VueRegionMode.PURE_VAPOR,
     showAvatar: false,
     testId: 'rtmp-output-popup',

@@ -140,9 +140,8 @@ async function toggleRecording() {
     if(!canManage.value || actionBusy.value) return;
     actionBusy.value = true;
     try {
-        const manager = backend.calls;
-        if(isRecording.value) await manager.stopRecording(props.options.instance.id);
-        else await manager.startRecording(props.options.instance.id, {recordVideo: false});
+        if(isRecording.value) await backend.calls.stopRecording(props.options.instance.id);
+        else await backend.calls.startRecording(props.options.instance.id, {recordVideo: false});
     }
     catch(error) {
         toastNew({langPackKey: 'Error.AnError'});
@@ -194,15 +193,13 @@ async function shareInviteLink() {
     if(props.options.mode !== 'groupCall')
         return;
     const {instance} = props.options;
-    const appGroupCallsManager = backend.calls;
-const appProfileManager = backend.profile;
     let link;
     try {
-        link = await appGroupCallsManager.exportGroupCallInvite(instance.id, true);
+        link = await backend.calls.exportGroupCallInvite(instance.id, true);
     }
     catch(error) {
         try {
-            link = await appProfileManager.getChatInviteLink(instance.chatId);
+            link = await backend.profile.getChatInviteLink(instance.chatId);
         }
         catch(fallbackError) {
             console.error('share invite: both exports failed', error, fallbackError);

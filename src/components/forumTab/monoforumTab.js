@@ -19,7 +19,6 @@ export class MonoforumTab extends ForumTab {
             itemSize: DIALOG_LIST_ROW_HEIGHT,
             appDialogsManager,
             scrollable: this.scrollable,
-            managers: undefined,
             requestItemForIdx: autonomousList.requestItemForIdx,
             onListShrinked: autonomousList.onListShrinked,
             indexKey: 'index_0',

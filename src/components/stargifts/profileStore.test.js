@@ -60,7 +60,7 @@ describe('profile star-gift store', () => {
     model.destroy();
   });
 
-  it('routes collection and emoji actions through domain managers', async() => {
+  it('routes collection and emoji actions through domain services', async() => {
     const oldMyId = rootScope.myId;
     const collection = {collection_id: 7, title: 'Saved'};
     vi.spyOn(backend.payments, 'getProfileGifts').mockResolvedValue({gifts: [], collections: [], next: ''});

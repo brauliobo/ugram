@@ -76,7 +76,6 @@ export class GroupForumTab extends ForumTab {
             noAvatar: true,
             appDialogsManager,
             scrollable: this.scrollable,
-            managers: this.managers,
             log: this.log,
             requestItemForIdx: this.xd.requestItemForIdx,
             onListShrinked: this.xd.onListShrinked,

@@ -92,7 +92,6 @@ export default class PremiumStickersCarousel {
             this.superStickerRenderer = new SuperStickerRenderer({
                 regularLazyLoadQueue: this.lazyLoadQueue,
                 group: 'none',
-                managers: options.managers,
                 visibleRenderOptions: {
                     withLock: false,
                     width: 200,

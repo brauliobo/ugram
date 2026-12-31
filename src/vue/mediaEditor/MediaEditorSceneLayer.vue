@@ -6,8 +6,7 @@ const props = defineProps({
   controller: {type: Object, required: true},
   labels: {type: Object, required: true},
   layer: {type: Object, required: true},
-  selected: {type: Boolean, default: false},
-  stickerManager: {type: Object, required: true}
+  selected: {type: Boolean, default: false}
 });
 
 const editable = shallowRef();
@@ -78,7 +77,6 @@ onBeforeUnmount(() => props.layer.type === 'text' && editable.value?.blur());
     MediaEditorStickerMedia(
       :autoplay="true"
       :document="layer.sticker"
-      :manager="stickerManager"
       :size="500"
       @source="controller.setStickerSource(layer.id, $event)"
     )

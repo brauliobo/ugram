@@ -13,10 +13,10 @@ describe('showCommunityRequestError', () => {
 
   it('shows the peer limit returned by the community manager', async() => {
     const getPeersLimit = vi.fn().mockResolvedValue(12);
+    mockBackend({communities: {getPeersLimit}});
     await showCommunityRequestError({
       error: {type: 'COMMUNITY_PEERS_TOO_MUCH'},
-      peerId: 5..toPeerId(false),
-      managers: ((__m) => { mockBackend({communities: {...__m.appCommunitiesManager}}); return __m; })({appCommunitiesManager: {getPeersLimit}})
+      peerId: 5..toPeerId(false)
     });
     expect(getPeersLimit).toHaveBeenCalledWith(true);
     expect(mocks.toastNew).toHaveBeenCalledWith({
@@ -26,21 +26,21 @@ describe('showCommunityRequestError', () => {
   });
 
   it('falls through to the request error when the limit cannot be loaded', async() => {
+    mockBackend({
+      communities: {getPeersLimit: vi.fn().mockRejectedValue(new Error('unavailable'))}
+    });
     await showCommunityRequestError({
       error: {type: 'COMMUNITY_PEERS_TOO_MUCH'},
-      peerId: 5..toPeerId(true),
-      managers: ((__m) => { mockBackend({communities: {...__m.appCommunitiesManager}}); return __m; })({
-        appCommunitiesManager: {getPeersLimit: vi.fn().mockRejectedValue(new Error('unavailable'))}
-      })
+      peerId: 5..toPeerId(true)
     });
     expect(mocks.toastNew).toHaveBeenCalledWith({langPackKey: 'Community.RequestFailed'});
   });
 
   it('shows the administrator error without loading limits', async() => {
     const getPeersLimit = vi.fn();
+    mockBackend({communities: {getPeersLimit}});
     await showCommunityRequestError({
-      error: {type: 'CHAT_ADMIN_REQUIRED'},
-      managers: ((__m) => { mockBackend({communities: {...__m.appCommunitiesManager}}); return __m; })({appCommunitiesManager: {getPeersLimit}})
+      error: {type: 'CHAT_ADMIN_REQUIRED'}
     });
     expect(getPeersLimit).not.toHaveBeenCalled();
     expect(mocks.toastNew).toHaveBeenCalledWith({langPackKey: 'Community.AdminRequired'});

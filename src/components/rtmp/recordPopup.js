@@ -3,12 +3,10 @@ import {createVuePopup} from '@components/popups/vuePopupLifecycle';
 import {VueRegionMode} from '@/vue';
 import {toastNew} from '@components/toast';
 import rtmpCallsController from '@lib/calls/rtmpCallsController';
-import rootScope from '@lib/rootScope';
 import '@components/rtmp/recordPopup.css';
 import backend from '@backend';
 
-export function showRtmpRecordPopup(options = {}) {
-  const managers = options.managers;
+export function showRtmpRecordPopup() {
   const popup = createVuePopup({
     bodyComponent: RtmpRecordPopup,
     bodyProps: {
@@ -21,7 +19,6 @@ export function showRtmpRecordPopup(options = {}) {
     },
     className: 'rtmp-record-popup',
     closable: true,
-    managers,
     mode: VueRegionMode.PURE_VAPOR,
     showAvatar: false,
     testId: 'rtmp-record-popup',

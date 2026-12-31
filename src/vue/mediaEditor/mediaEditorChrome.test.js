@@ -184,7 +184,7 @@ describe('native Vapor media editor chrome', () => {
     const onDone = vi.fn(async() => {});
     const controller = createController({onCancel, onDone});
     const toolsController = createToolsController();
-    const target = mount(MediaEditorChrome, {controller, labels, stickerManager: {}, toolsController});
+    const target = mount(MediaEditorChrome, {controller, labels, toolsController});
     await nextTick();
 
     expect(target.querySelector('.media-editor__chrome').dataset.layout).toBe(window.innerWidth <= 800 ? 'phone' : 'tablet');
@@ -237,7 +237,6 @@ describe('native Vapor media editor chrome', () => {
     const target = mount(MediaEditorChrome, {
       controller,
       labels,
-      stickerManager: {},
       toolsController: createToolsController()
     });
     await nextTick();

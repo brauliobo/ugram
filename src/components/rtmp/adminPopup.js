@@ -3,12 +3,10 @@ import {createVuePopup} from '@components/popups/vuePopupLifecycle';
 import {VueRegionMode} from '@/vue';
 import {toastNew} from '@components/toast';
 import appImManager from '@lib/appImManager';
-import rootScope from '@lib/rootScope';
 import '@components/rtmp/adminPopup.css';
 import backend from '@backend';
 
 export function showRtmpStartStreamPopup(options = {}) {
-  const managers = options.managers;
   const active = Boolean(options.active);
   let data = {url: '', streamKey: '', loading: true};
   let popup;
@@ -61,7 +59,6 @@ export function showRtmpStartStreamPopup(options = {}) {
     },
     className: 'rtmp-popup',
     closable: true,
-    managers,
     mode: VueRegionMode.PURE_VAPOR,
     showAvatar: false,
     testId: 'rtmp-start-stream-popup',

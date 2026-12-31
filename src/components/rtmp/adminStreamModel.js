@@ -1,5 +1,5 @@
 import backend from '@backend';
-export function createAdminStreamController({peerId, managers, onError}) {
+export function createAdminStreamController({peerId, onError}) {
   let snapshot = {
     url: '',
     streamKey: '',

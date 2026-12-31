@@ -7,7 +7,6 @@ defineProps({
   controller: {type: Object, required: true},
   labels: {type: Object, required: true},
   state: {type: Object, required: true},
-  stickerManager: {type: Object, required: true},
   toolsController: {type: Object, required: true}
 });
 </script>
@@ -26,7 +25,6 @@ defineProps({
       MediaEditorTabContent(
         :controller="toolsController"
         :labels="labels.tools"
-        :sticker-manager="stickerManager"
         :tab="state.currentTab"
       )
 </template>
