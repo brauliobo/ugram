@@ -79,6 +79,7 @@ import installElectronWindowShell from '@helpers/electronWindowShell';
 import {applyPopoutLayoutClass, getPopoutParams} from '@lib/popoutBridge';
 import '@components/popups/instanceDeactivated.scss';
 import backend from '@backend';
+import {SearchFilterKind} from '@backend/model';
 // import commonStateStorage from '@lib/commonStateStorage';
 // import { STATE_INIT } from '@config/state';
 // if(DEBUG) {
@@ -678,7 +679,7 @@ async function routePopoutTarget() {
             new AppMediaViewer()
                 .setSearchContext({
                     peerId,
-                    inputFilter: {_: 'inputMessagesFilterPhotoVideo'},
+                    inputFilter: backend.model.input.searchFilter(SearchFilterKind.PHOTO_VIDEO),
                     useSearch: true
                 })
                 .openMedia({

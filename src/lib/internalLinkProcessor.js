@@ -25,8 +25,8 @@ export class InternalLinkProcessor {
         if(!tone) {
           throw new Error();
         }
-        const savedTones = tones.filter((t) => t._ === 'aiComposeTone').length;
-        const isSaved = !tone.pFlags.creator && tones.some((t) => t._ === 'aiComposeTone' && t.id.toString() === tone.id.toString());
+        const savedTones = tones.filter((t) => backend.model.message.isComposeTone(t)).length;
+        const isSaved = !tone.pFlags.creator && tones.some((t) => backend.model.message.isComposeTone(t) && t.id.toString() === tone.id.toString());
         showViewTonePopup({
           tone,
           isSaved,

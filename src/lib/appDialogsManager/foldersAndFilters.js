@@ -35,7 +35,7 @@ export const foldersAndFiltersMethods = {
     this.setFilterId(FOLDER_ID_ALL);
     this.addFilter({
       id: FOLDER_ID_ALL,
-      title: {_: 'textWithEntities', text: '', entities: []},
+      title: backend.model.entity.createTextWithEntities('', []),
       localId: FOLDER_ID_ALL
     });
     const {setSelectedFolderId, setOnClick} = foldersSource;

@@ -5,6 +5,7 @@ import confirmationPopup from '@components/confirmationPopup';
 import IS_GROUP_CALL_SUPPORTED from '@environment/groupCallSupport';
 import IS_CONFERENCE_CALL_SUPPORTED from '@environment/conferenceCallSupport';
 import groupCallsController from '@lib/calls/groupCallsController';
+import {isDirectGroupCallInput} from '@lib/calls/groupCallSignaling';
 import GROUP_CALL_STATE from '@lib/calls/groupCallState';
 import callsController from '@lib/calls/callsController';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
@@ -172,7 +173,7 @@ export const callMethods = {
     if(
       currentCall &&
       currentCall.state !== GROUP_CALL_STATE.CLOSED &&
-      (input._ !== 'inputGroupCall' || String(input.id) === String(currentCall.id))
+      (!isDirectGroupCallInput(input) || String(input.id) === String(currentCall.id))
     ) {
       return;
     }

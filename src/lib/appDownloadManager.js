@@ -190,7 +190,7 @@ export class AppDownloadManager {
             }
             return cb(options);
         }, type);
-        if (type !== 'disc' && type !== 'void' && !options.thumb && options.media?._ === 'document' && options.media.file_name) {
+        if (type !== 'disc' && type !== 'void' && !options.thumb && backend.model.media.isDocument(options.media) && options.media.file_name) {
             const trackId = `media:${fileName}`;
             downloadsRegistry.start({
                 id: trackId,
@@ -240,7 +240,7 @@ export class AppDownloadManager {
     // }
     downloadToDisc(options, justAttach) {
         const media = options.media;
-        const isDocument = media._ === 'document';
+        const isDocument = backend.model.media.isDocument(media);
         const isWebFile = isWebFileLocation(media);
         if (!isDocument && !isWebFile && !options.thumb) {
             options.thumb = media.sizes.slice().pop();

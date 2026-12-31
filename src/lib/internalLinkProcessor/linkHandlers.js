@@ -32,6 +32,7 @@ import getBotAddToChatScope from '@appManagers/utils/bots/getBotAddToChatScope';
 import parseBotAdminRights from '@appManagers/utils/bots/parseBotAdminRights';
 import {isBarePeerMessageLink, openPeerProfile, openPeerProfileByUsername} from '@components/chat/userProfileRouting';
 import backend from '@backend';
+import {ChatInviteKind, GroupCallRefKind, InvoiceKind} from '@backend/model';
 
 export function createLinkHandlers(processor) {
   return {
@@ -40,7 +41,7 @@ export function createLinkHandlers(processor) {
         const requestedRights = parseBotAdminRights(link.admin);
         const scope = getBotAddToChatScope(link, requestedRights);
         return backend.users.resolveUsername(link.domain).then(async(peer) => {
-          if(peer._ === 'user' && peer.pFlags.bot) {
+          if(backend.model.peer.isBot(peer)) {
             await showAddBotToChat({
               botId: peer.id,
               scope,
@@ -49,7 +50,7 @@ export function createLinkHandlers(processor) {
             });
             return;
           }
-          openPeerProfile(peer.id.toPeerId(peer._ !== 'user'));
+          openPeerProfile(peer.id.toPeerId(!backend.model.peer.isUser(peer)));
         }, (err) => {
           processor.showUsernameResolveError(err);
         });
@@ -111,17 +112,18 @@ export function createLinkHandlers(processor) {
 
     processJoinChatLink: (link) => {
       return backend.chats.checkChatInvite(link.invite).then(async(chatInvite) => {
-        if(chatInvite._ === 'chatInviteAlready' || chatInvite._ === 'chatInvitePeek') {
+        const inviteKind = backend.model.chatInvite.kind(chatInvite);
+        if(inviteKind === ChatInviteKind.ALREADY || inviteKind === ChatInviteKind.PEEK) {
           appImManager.open({
             peerId: chatInvite.chat.id.toPeerId(true)
           });
           return;
         }
-        if(chatInvite.subscription_pricing && !chatInvite.pFlags.can_refulfill_subscription) {
-          const inputInvoice = {
-            _: 'inputInvoiceChatInviteSubscription',
+        if(chatInvite.subscription_pricing && !backend.model.chatInvite.canRefulfillSubscription(chatInvite)) {
+          const inputInvoice = backend.model.input.invoice({
+            kind: InvoiceKind.CHAT_INVITE_SUBSCRIPTION,
             hash: link.invite
-          };
+          });
           const popup = await PopupPayment.create({
             inputInvoice,
             chatInvite,
@@ -165,7 +167,10 @@ export function createLinkHandlers(processor) {
     },
 
     processConferenceCallLink: (link) => {
-      return appImManager.joinConference({_: 'inputGroupCallSlug', slug: link.slug});
+      return appImManager.joinConference(backend.model.input.groupCallRef({
+        kind: GroupCallRefKind.SLUG,
+        slug: link.slug
+      }));
     },
 
     processUserPhoneNumberLink: (link) => {
@@ -209,7 +214,7 @@ export function createLinkHandlers(processor) {
       let errorLangPackKey;
       if(!user) {
         errorLangPackKey = 'Alert.UserDoesntExists';
-      } else if(!user.pFlags.bot_attach_menu) {
+      } else if(!backend.model.peer.isBotAttachMenu(user)) {
         errorLangPackKey = 'BotCantAddToAttachMenu';
       }
       if(errorLangPackKey) {
@@ -250,7 +255,7 @@ export function createLinkHandlers(processor) {
         botId
       };
       if(!link.appname) {
-        if(!user.pFlags.bot_has_main_app) {
+        if(!backend.model.peer.isBotHasMainApp(user)) {
           toastNew({langPackKey: 'Alert.BotAppDoesntExist'});
           return;
         }
@@ -272,13 +277,15 @@ export function createLinkHandlers(processor) {
         }
         throw err;
       }
-      const attachMenuBot = user.pFlags.bot_attach_menu && (await appImManager.toggleBotInAttachMenu(botId, true));
+      const isBotAttachMenu = backend.model.peer.isBotAttachMenu(user);
+      const isBotAppInactive = backend.model.peer.isAttachMenuBotInactive(messagesBotApp);
+      const attachMenuBot = isBotAttachMenu && (await appImManager.toggleBotInAttachMenu(botId, true));
       let haveWriteAccess;
-      if(!attachMenuBot && (link.masked || messagesBotApp.pFlags.inactive)) {
+      if(!attachMenuBot && (link.masked || isBotAppInactive)) {
         haveWriteAccess = await appImManager.confirmBotWebViewInner({
           botId,
-          requestWriteAccess: messagesBotApp.pFlags.request_write_access,
-          showDisclaimer: user.pFlags.bot_attach_menu && messagesBotApp.pFlags.inactive
+          requestWriteAccess: backend.model.message.isUrlAuthRequestWriteAccess(messagesBotApp),
+          showDisclaimer: isBotAttachMenu && isBotAppInactive
         });
       }
       appImManager.chat.openWebApp(Object.assign({}, commonOptions, {
@@ -286,7 +293,7 @@ export function createLinkHandlers(processor) {
         writeAllowed: haveWriteAccess,
         app: messagesBotApp.app,
         noConfirmation: !attachMenuBot,
-        hasSettings: messagesBotApp.pFlags.has_settings
+        hasSettings: backend.model.peer.hasAttachMenuSettings(messagesBotApp)
       }));
     },
 
@@ -325,7 +332,7 @@ export function createLinkHandlers(processor) {
         }
         return;
       }
-      const peerId = peer.id.toPeerId(peer._ !== 'user');
+      const peerId = peer.id.toPeerId(!backend.model.peer.isUser(peer));
       const storyItem = await backend.stories.getStoryById(peerId, +link.story);
       if(!storyItem) {
         toastNew({langPackKey: 'NoStoryFound'});
@@ -420,7 +427,7 @@ export function createLinkHandlers(processor) {
 
     processStarGiftCollectionLink: async(link) => {
       const peer = await backend.users.resolveUsername(link.domain);
-      const peerId = peer.id.toPeerId(peer._ !== 'user');
+      const peerId = peer.id.toPeerId(!backend.model.peer.isUser(peer));
       if(appImManager.chat.peerId !== peerId) {
         await appImManager.setInnerPeer({peerId});
         await pause(500);
@@ -432,7 +439,7 @@ export function createLinkHandlers(processor) {
 
     processStoryAlbumLink: async(link) => {
       const peer = await backend.users.resolveUsername(link.domain);
-      const peerId = peer.id.toPeerId(peer._ !== 'user');
+      const peerId = peer.id.toPeerId(!backend.model.peer.isUser(peer));
       const albumId = +link.id;
       if(peerId === rootScope.myId) {
         const existing = appSidebarRight.getTab(AppMyStoriesTab);
