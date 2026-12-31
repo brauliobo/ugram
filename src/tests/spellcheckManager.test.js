@@ -34,13 +34,28 @@ vi.hoisted(() => {
   });
 });
 
-vi.mock('@backend', () => ({
-  default: {
-    langPack: {
-      getLanguages: vi.fn(async() => [])
-    }
-  }
-}));
+vi.mock('@backend', async(importOriginal) => {
+  const actual = await importOriginal();
+  return {
+    ...actual,
+    default: new Proxy(actual.default, {
+      get(target, prop, receiver) {
+        if(prop === 'settings') {
+          const settings = Reflect.get(target, prop, receiver);
+          return new Proxy(settings, {
+            get(sTarget, sProp, sReceiver) {
+              if(sProp === 'getLanguages') {
+                return vi.fn(async() => []);
+              }
+              return Reflect.get(sTarget, sProp, sReceiver);
+            }
+          });
+        }
+        return Reflect.get(target, prop, receiver);
+      }
+    })
+  };
+});
 
 vi.mock('@lib/langPack', () => {
   const I18n = {
@@ -95,7 +110,6 @@ import AppSpellcheckManager, {
 } from '@appManagers/appSpellcheckManager';
 import {createUserPreferencesStore} from '@lib/userPreferences';
 import userPreferences from '@lib/userPreferences';
-import {registerUserPreferencesPort} from '@lib/userPreferencesPort';
 import {mountVueRegion, VueRegionMode} from '@/vue';
 import LanguageSettingsTab from '@components/vueTabs/LanguageSettingsTab.vue';
 
@@ -110,10 +124,9 @@ function createMemoryStorage() {
 
 describe('AppSpellcheckManager & LanguageSettingsTab spellcheck UI', () => {
   let prevElectronHelpers;
-  let unregisterPrefs;
 
   beforeEach(() => {
-    unregisterPrefs = registerUserPreferencesPort(userPreferences);
+    rendererSpellcheckManager.setPrefs(userPreferences);
     prevElectronHelpers = window.electronHelpers;
     delete window.electronHelpers;
     userPreferences.clear();
@@ -123,8 +136,7 @@ describe('AppSpellcheckManager & LanguageSettingsTab spellcheck UI', () => {
   });
 
   afterEach(() => {
-    unregisterPrefs?.();
-    unregisterPrefs = undefined;
+    rendererSpellcheckManager.setPrefs(null);
     if(prevElectronHelpers === undefined) {
       delete window.electronHelpers;
     } else {

@@ -409,8 +409,8 @@ describe('backend -> UI decoupling: call device preferences port and stale-devic
 });
 
 describe('backend -> UI decoupling: userPreferencesPort and AppManagersManager worker port injection', () => {
-  it('throws loudly when userPreferencesPort is unregistered and injects into AppSpellcheckManager when registered', () => {
-    // Clear any port registered by transitively imported stores during module load
+  it('throws loudly when userPreferencesPort is unregistered and injects preferences explicitly into AppSpellcheckManager', () => {
+    // Clear any port registered by transitively imported modules during module load
     registerUserPreferencesPort({})();
     expect(() => getUserPreferencesPort()).toThrow(/User preferences port has not been registered/);
 
@@ -421,7 +421,7 @@ describe('backend -> UI decoupling: userPreferencesPort and AppManagersManager w
     const unregister = registerUserPreferencesPort(store);
     try {
       expect(getUserPreferencesPort()).toBe(store);
-      const manager = new AppSpellcheckManager();
+      const manager = new AppSpellcheckManager({prefs: store});
       expect(manager.isEnabled()).toBe(false);
       expect(manager.getSnapshot().languages).toEqual(['en-US']);
     } finally {

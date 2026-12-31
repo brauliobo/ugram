@@ -1,6 +1,5 @@
 import {AppManager} from '@appManagers/manager';
 import rootScope from '@lib/rootScope';
-import {getOptionalUserPreferencesPort} from '@lib/userPreferencesPort';
 import LocalVault from '@/ugram/storage/localVault';
 import {getPlatformSpellcheck} from '@/ugram/platform';
 
@@ -174,12 +173,16 @@ export default class AppSpellcheckManager extends AppManager {
     applyDomSpellcheck(this._enabled, this._getDocument());
   }
 
-  _getPrefs() {
-    return this._prefs || getOptionalUserPreferencesPort();
+  setPrefs(prefs) {
+    this._prefs = prefs || null;
+    this._hydrateFromPreferences();
   }
 
   _readStoredPrefs() {
-    const stored = this._getPrefs()?.getNamespace?.(SPELLCHECK_PREFS_NAMESPACE, {fallback: null});
+    if(!this._prefs) {
+      return null;
+    }
+    const stored = this._prefs.getNamespace(SPELLCHECK_PREFS_NAMESPACE, {fallback: null});
     if(!stored || typeof stored !== 'object') {
       return null;
     }
@@ -198,10 +201,12 @@ export default class AppSpellcheckManager extends AppManager {
 
   _persistPreferences() {
     this._hasStoredPrefs = true;
-    this._getPrefs()?.setNamespace?.(SPELLCHECK_PREFS_NAMESPACE, {
-      enabled: this._enabled,
-      languages: [...this._languages]
-    });
+    if(this._prefs) {
+      this._prefs.setNamespace(SPELLCHECK_PREFS_NAMESPACE, {
+        enabled: this._enabled,
+        languages: [...this._languages]
+      });
+    }
   }
 
   _emitPreferenceChange() {

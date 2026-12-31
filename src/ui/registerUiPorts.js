@@ -1,0 +1,80 @@
+import appNavigationController from '@components/appNavigationController';
+import getCallAudioAsset from '@components/call/getAudioAsset';
+import getGroupCallAudioAsset from '@components/groupCall/getAudioAsset';
+import {createPttController} from '@components/groupCall/pttController';
+import PasscodeLockScreenController from '@components/passcodeLock/passcodeLockScreenController';
+import {rendererSpellcheckManager} from '@appManagers/appSpellcheckManager';
+import {
+  registerCallAudioAssetPort,
+  registerCallDevicePreferencesPort,
+  registerGroupCallAudioAssetPort,
+  registerPttControllerPort
+} from '@lib/calls/ports';
+import {registerLockScreenPort, registerNavigationPort} from '@lib/uiHostPort';
+import userPreferences from '@lib/userPreferences';
+import {registerUserPreferencesPort} from '@lib/userPreferencesPort';
+import {appSettings, initAppSettingsBackendSync, setAppSettings} from '@stores/appSettings';
+import {initAppStateBackendSync} from '@stores/appStateSource';
+import {initCommunitiesBackendSync} from '@stores/communities';
+import {initContentSettingsBackendSync} from '@stores/contentSettings';
+import {initDialogsBackendSync} from '@stores/dialogs';
+import {initHistoryStoragesBackendSync} from '@stores/historyStorages';
+import {initPeersBackendSync} from '@stores/peers';
+import {initPremiumBackendSync} from '@stores/premium';
+
+let registered = false;
+let unregisters = [];
+
+export function registerUiPorts() {
+  if(registered) {
+    return () => unregisterUiPorts();
+  }
+  registered = true;
+  rendererSpellcheckManager.setPrefs(userPreferences);
+  unregisters = [
+    registerNavigationPort({
+      reload: (url) => appNavigationController.reload(url),
+      navigateToUrl: (url) => appNavigationController.navigateToUrl(url)
+    }),
+    registerLockScreenPort({
+      lock: (...args) => PasscodeLockScreenController.lock(...args),
+      unlock: (...args) => PasscodeLockScreenController.unlock(...args)
+    }),
+    registerUserPreferencesPort(userPreferences),
+    registerCallDevicePreferencesPort({
+      getPrefs: () => appSettings.callDevices || {},
+      clearStaleDevice: (kind) => {
+        if(appSettings.callDevices?.[kind]) {
+          setAppSettings('callDevices', kind, '');
+        }
+      }
+    }),
+    registerCallAudioAssetPort(getCallAudioAsset),
+    registerGroupCallAudioAssetPort(getGroupCallAudioAsset),
+    registerPttControllerPort(createPttController),
+    initAppSettingsBackendSync(),
+    initAppStateBackendSync(),
+    initPeersBackendSync(),
+    initDialogsBackendSync(),
+    initCommunitiesBackendSync(),
+    initContentSettingsBackendSync(),
+    initHistoryStoragesBackendSync(),
+    initPremiumBackendSync()
+  ];
+  return () => unregisterUiPorts();
+}
+
+export function unregisterUiPorts() {
+  if(!registered) {
+    return;
+  }
+  registered = false;
+  const toRun = unregisters;
+  unregisters = [];
+  for(const unregister of toRun) {
+    unregister();
+  }
+  rendererSpellcheckManager.setPrefs(null);
+}
+
+registerUiPorts();

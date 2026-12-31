@@ -437,11 +437,11 @@ export const workerMethods = {
   },
 
   hasTabOpenFor(accountNumber) {
-    return !!this.allTabStates.find((tab) => tab.accountNumber === accountNumber);
+    return !!this.allTabStates?.find((tab) => tab.accountNumber === accountNumber);
   },
 
   getOpenTabsCount() {
-    return this.allTabStates.length;
+    return this.allTabStates?.length || 0;
   },
 
   sendAccountState(accountNumber, state) {

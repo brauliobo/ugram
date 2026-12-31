@@ -18,7 +18,3 @@ export function getUserPreferencesPort() {
   }
   return userPreferencesPort;
 }
-
-export function getOptionalUserPreferencesPort() {
-  return userPreferencesPort;
-}

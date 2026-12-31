@@ -5,7 +5,10 @@ import {REPLIES_HIDDEN_CHANNEL_ID, REPLIES_PEER_ID} from '@appManagers/constants
 import getDialogIndex from '@appManagers/utils/dialogs/getDialogIndex';
 import hasRights from '@appManagers/utils/chats/hasRights';
 import isObject from '@helpers/object/isObject';
+import LruCache from '@helpers/lruCache';
 import {clearAccountKeyedMap} from '@lib/apiManagerProxy/shared';
+
+export const FULL_PEERS_MIRROR_MAX_ENTRIES = 250;
 
 function computeUserStatusForSort(status) {
   if(status) {
@@ -138,16 +141,35 @@ export const cacheAndBatchingMethods = {
     clearAccountKeyedMap(this.pendingPeerIsContact, accountNumber, peerId);
   },
 
+  setMirroredFullPeer(peerId, value) {
+    if(!this.mirrors?.fullPeers) {
+      return;
+    }
+    this.fullPeersLru ??= new LruCache({
+      maxSize: FULL_PEERS_MIRROR_MAX_ENTRIES,
+      onEvict: (evictedKey) => {
+        if(this.mirrors?.fullPeers) {
+          delete this.mirrors.fullPeers[evictedKey];
+        }
+      }
+    });
+    const key = String(peerId);
+    this.mirrors.fullPeers[peerId] = value;
+    this.fullPeersLru.set(key, true);
+  },
+
   invalidateCachedFullPeerRpc(accountNumber, peerId) {
     this.fullPeerRpcCacheGeneration = (this.fullPeerRpcCacheGeneration || 0) + 1;
     clearAccountKeyedMap(this.fullPeerRpcCache, accountNumber, peerId);
     const isCurrentAccount = accountNumber === undefined || accountNumber === getCurrentAccount();
     if(isCurrentAccount && this.mirrors?.fullPeers) {
       if(peerId === undefined) {
+        this.fullPeersLru?.clear();
         for(const key of Object.keys(this.mirrors.fullPeers)) {
           delete this.mirrors.fullPeers[key];
         }
       } else {
+        this.fullPeersLru?.delete(String(peerId));
         delete this.mirrors.fullPeers[peerId];
       }
     }
@@ -246,7 +268,7 @@ export const cacheAndBatchingMethods = {
           expiresAt: Date.now() + 15000
         });
         if(isCurrentAccount && this.mirrors?.fullPeers) {
-          this.mirrors.fullPeers[peerId] = result;
+          this.setMirroredFullPeer(peerId, result);
         }
       }
       return result;
@@ -481,7 +503,7 @@ export const cacheAndBatchingMethods = {
           const generation = this.fullPeerRpcCacheGeneration || 0;
           return this.dedupeInFlightRpc(`profile:${accountKey}:${peerId}:${overwrite ? 1 : 0}`, payload).then((result) => {
             if(result && (this.fullPeerRpcCacheGeneration || 0) === generation && this.mirrors?.fullPeers) {
-              this.mirrors.fullPeers[peerId] = result;
+              this.setMirroredFullPeer(peerId, result);
             }
             return result;
           });

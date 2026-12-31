@@ -633,7 +633,7 @@ export const mirrorMethods = {
   },
 
   getAllTabStates() {
-    return [...this.allTabStates];
+    return [...(this.allTabStates || [])];
   },
 
   getCacheContext(media, thumbSize = THUMB_TYPE_FULL, key = getThumbKey(media)) {
@@ -698,6 +698,9 @@ export const mirrorMethods = {
       return message;
     }
     const storage = this.mirrors.groupedMessages[message.grouped_id];
+    if(!storage) {
+      return undefined;
+    }
     let minMid = Number.MAX_SAFE_INTEGER;
     for(const [, msg] of storage) {
       if(msg.mid < minMid) {
@@ -708,12 +711,19 @@ export const mirrorMethods = {
   },
 
   getMidsByGroupedId(groupedId, sort = 'asc') {
-    return getObjectKeysAndSort(this.mirrors.groupedMessages[groupedId], sort);
+    const storage = this.mirrors.groupedMessages[groupedId];
+    if(!storage) {
+      return [];
+    }
+    return getObjectKeysAndSort(storage, sort);
   },
 
   getMessagesByGroupedId(groupedId) {
-    const mids = this.getMidsByGroupedId(groupedId, 'asc');
     const storage = this.mirrors.groupedMessages[groupedId];
+    if(!storage) {
+      return [];
+    }
+    const mids = this.getMidsByGroupedId(groupedId, 'asc');
     return mids.map((mid) => storage.get(mid));
   },
 
@@ -763,7 +773,11 @@ export const mirrorMethods = {
   },
 
   getCachedFullPeer(peerId) {
-    return this.mirrors.fullPeers?.[peerId];
+    const value = this.mirrors.fullPeers?.[peerId];
+    if(value !== undefined) {
+      this.fullPeersLru?.touch(String(peerId));
+    }
+    return value;
   },
 
   getState() {
