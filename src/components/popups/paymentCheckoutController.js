@@ -101,7 +101,7 @@ export class PaymentCheckoutController {
   async load() {
     const {paymentForm, options} = this;
     const mediaInvoice = options.message?.media;
-    this.isReceipt = options.isReceipt ?? (mediaInvoice ? !!mediaInvoice.receipt_msg_id || backend.model.media.extendedMediaKind(mediaInvoice.extended_media) === ExtendedMediaKind.MEDIA : backend.model.payment.receiptKind(paymentForm) === PaymentReceiptKind.REGULAR);
+    this.isReceipt = options.isReceipt ?? (mediaInvoice ? !!mediaInvoice.receipt_msg_id || backend.model.media.extendedMediaKind(mediaInvoice.extended_media) === ExtendedMediaKind.FULL : backend.model.payment.receiptKind(paymentForm) === PaymentReceiptKind.REGULAR);
     this.isStars = backend.model.payment.formKind(paymentForm) === PaymentFormKind.STARS;
     this.invoice = paymentForm.invoice;
     this.currency = this.invoice.currency;
