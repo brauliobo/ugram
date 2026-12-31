@@ -3,9 +3,9 @@ import {CONTAINER_ID, Reader, Writer, decodeMessage, encode} from './codec';
 import {TelegramRpcError, createRpcError} from './errors';
 import {World, peerUser} from './world/world';
 import {namespaces} from './namespaces';
+import {HOME_DC} from './world/login';
 
-const PUBLIC_METHODS = /^(auth\.|langpack\.|help\.(getConfig|getNearestDc|getCountriesList|getAppConfig)$)/;
-const HOME_DC = 2;
+const PUBLIC_METHODS = /^(auth\.|langpack\.|account\.(getPassword|deleteAccount)$|help\.(getConfig|getNearestDc|getCountriesList|getAppConfig)$)/;
 
 /**
  * A Telegram server for tests. It speaks the schema on the wire: connections hand it the
@@ -194,7 +194,7 @@ export class TelegramServer {
       }
 
       const connection = [...session.connections].findLast((connection) => {
-        return connection.connectionType === 'client' && connection.dcId === HOME_DC;
+        return connection.connectionType === 'client' && connection.dcId === (this.world.users.get(userId).dcId ?? HOME_DC);
       });
       if(!connection) {
         continue;

@@ -7,6 +7,7 @@
 const UNIVERSAL_ERROR_PATTERNS = [
   {code: 420, pattern: /^FLOOD_WAIT_\d+$/},
   {code: 420, pattern: /^SLOWMODE_WAIT_\d+$/},
+  {code: 420, pattern: /^2FA_CONFIRM_WAIT_\d+$/},
   {code: 303, pattern: /^(PHONE|NETWORK|USER|STATS|FILE)_MIGRATE_\d+$/},
   {code: 401, pattern: /^AUTH_KEY_UNREGISTERED$/},
   {code: 401, pattern: /^AUTH_KEY_INVALID$/},
@@ -37,6 +38,59 @@ const METHOD_ERRORS = {
     PHONE_NUMBER_INVALID: 400,
     PHONE_NUMBER_UNOCCUPIED: 400,
     SESSION_PASSWORD_NEEDED: 401
+  },
+  'auth.resendCode': {
+    PHONE_CODE_EXPIRED: 400,
+    PHONE_NUMBER_INVALID: 400,
+    SEND_CODE_UNAVAILABLE: 406
+  },
+  'auth.cancelCode': {
+    PHONE_CODE_EXPIRED: 400,
+    PHONE_NUMBER_INVALID: 400
+  },
+  'auth.reportMissingCode': {
+    PHONE_CODE_EXPIRED: 400,
+    PHONE_NUMBER_INVALID: 400
+  },
+  'auth.resetLoginEmail': {
+    PHONE_CODE_EXPIRED: 400,
+    PHONE_NUMBER_INVALID: 400,
+    TASK_ALREADY_EXISTS: 500
+  },
+  'auth.checkPassword': {
+    PASSWORD_HASH_INVALID: 400,
+    SRP_ID_INVALID: 400,
+    SRP_PASSWORD_CHANGED: 400
+  },
+  'auth.requestPasswordRecovery': {
+    PASSWORD_EMPTY: 400,
+    PASSWORD_RECOVERY_NA: 400
+  },
+  'auth.recoverPassword': {
+    CODE_EMPTY: 400,
+    CODE_INVALID: 400,
+    PASSWORD_RECOVERY_EXPIRED: 400,
+    PASSWORD_RECOVERY_NA: 400
+  },
+  'auth.exportLoginToken': {
+    SESSION_PASSWORD_NEEDED: 401
+  },
+  'auth.importLoginToken': {
+    AUTH_TOKEN_EXPIRED: 400,
+    AUTH_TOKEN_INVALID: 400,
+    SESSION_PASSWORD_NEEDED: 401
+  },
+  'auth.importWebTokenAuthorization': {
+    AUTH_TOKEN_EXPIRED: 400,
+    AUTH_TOKEN_INVALID: 400,
+    SESSION_PASSWORD_NEEDED: 401
+  },
+  'auth.finishPasskeyLogin': {
+    PASSKEY_CREDENTIAL_NOT_FOUND: 400,
+    SESSION_PASSWORD_NEEDED: 401
+  },
+  'account.deleteAccount': {
+    '2FA_RECENT_CONFIRM': 420
   },
   'auth.signUp': {
     FIRSTNAME_INVALID: 400,

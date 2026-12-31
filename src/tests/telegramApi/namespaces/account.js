@@ -1,4 +1,24 @@
+import {passwordChallenge} from '../world/srp';
+
 export default {
+  'account.getPassword'(params, {world, me, session, error}) {
+    const user = world.users.get(me ?? session.passwordFor);
+    if(!user) {
+      throw error('AUTH_KEY_UNREGISTERED');
+    }
+    return passwordChallenge(session, user.password);
+  },
+
+  'account.deleteAccount'(params, {world, me, session, error}) {
+    const user = world.users.get(me ?? session.passwordFor);
+    if(!user) {
+      throw error('AUTH_KEY_UNREGISTERED');
+    }
+    world.users.delete(user.id);
+    session.userId = session.passwordFor = undefined;
+    return true;
+  },
+
   'account.getAuthorizations'(params, {world}) {
     return {
       _: 'account.authorizations',
