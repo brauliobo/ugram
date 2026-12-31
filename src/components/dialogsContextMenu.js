@@ -104,7 +104,7 @@ export default class DialogsContextMenu {
                 });
                 return;
             }
-            const isSaved = isSavedDialog(dialog);
+            const isSaved = backend.model.dialog.isSavedDialog(dialog);
             backend.messages.toggleDialogPin({
                 peerId,
                 filterId,
@@ -270,7 +270,7 @@ export default class DialogsContextMenu {
                         await backend.dialogs.getMonoforumDialogByParent(this.monoforumParentPeerId, this.peerId) :
                         await backend.dialogs.getAnyDialog(this.peerId, this.threadId);
                 this.filterId = this.threadId ? undefined : appDialogsManager.filterId;
-                this.canManageTopics = isForumTopic(this.dialog) ? await backend.dialogs.canManageTopic(this.dialog) : undefined;
+                this.canManageTopics = backend.model.dialog.isForumTopic(this.dialog) ? await backend.dialogs.canManageTopic(this.dialog) : undefined;
                 this.canDelete = await this.checkIfCanDelete();
                 this.canRemoveFromCommunity = !!this.communityId &&
                     canRemoveCommunityPeer(apiManagerProxy.getChat(this.communityId), apiManagerProxy.getPeer(this.peerId));
@@ -615,7 +615,7 @@ export default class DialogsContextMenu {
             if (backend.model.peer.isMonoforum(chat) && (backend.model.peer.isLeft(chat) || backend.model.peer.isCreator(chat)))
                 return false;
             if (this.threadId) {
-                if (isSavedDialog(this.dialog)) {
+                if (backend.model.dialog.isSavedDialog(this.dialog)) {
                     return true;
                 }
                 if (!this.canManageTopics) {
