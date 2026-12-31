@@ -71,7 +71,6 @@ export function createTelegramGroupCallTransport(context) {
       stopped = true;
       clearInterval(interval);
     };
-    stop.checkNow = checkOnce;
     return stop;
   }
 

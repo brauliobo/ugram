@@ -178,20 +178,6 @@ export class CallsController extends EventListenerBase {
 
   migrateToConference(instance) {
     this.log('migrateToConference', instance.id);
-    let fingerprint;
-    try {
-      fingerprint = instance.emojisFingerprint;
-    } catch{
-      fingerprint = undefined;
-    }
-    this.migratedCallSnapshot = {
-      interlocutorUserId: instance.interlocutorUserId,
-      duration: instance.duration,
-      emojisFingerprint: fingerprint,
-      wasMuted: instance.isMuted,
-      wasVideo: instance.isSharingVideo,
-      timestamp: Date.now()
-    };
     instance.overrideConnectionState(CALL_STATE.CLOSED);
     try {
       instance.stopPhoneCall?.();
@@ -199,12 +185,6 @@ export class CallsController extends EventListenerBase {
       this.log.error('migrateToConference: stopPhoneCall failed', err);
     }
     this.audioAsset?.stop();
-  }
-
-  consumeMigratedCallSnapshot() {
-    const snap = this.migratedCallSnapshot;
-    this.migratedCallSnapshot = undefined;
-    return snap;
   }
 }
 

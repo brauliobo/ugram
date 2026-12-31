@@ -62,16 +62,6 @@ export const mediaAndParticipantsMethods = {
     return [...new Set(sources)];
   },
 
-  async checkSsrcRecovery() {
-    if(this.isClosing || this.connectionState !== 'connected') {
-      return;
-    }
-    if(!this.stopLivenessWatch) {
-      this.startSsrcRecovery();
-    }
-    await this.stopLivenessWatch?.checkNow?.();
-  },
-
   pinSource(source) {
     indexOfAndSplice(this.pinnedSources, source);
     this.pinnedSources.push(source);
