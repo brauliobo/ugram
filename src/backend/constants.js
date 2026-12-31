@@ -28,15 +28,20 @@ export const TEST_NO_SAVED = false;
 export const TEST_NO_STREAMING = false;
 
 /**
- * Provider-specific constant keys exposed to UI code through `backend.constants`.
+ * Provider-specific constant keys exposed to UI code through `backend.constants`,
+ * mapped to the feature that requires each key. Core-only providers need none of them.
  */
-export const BACKEND_PROVIDER_CONSTANT_KEYS = Object.freeze([
-  'cryptoCurrency',
-  'hiddenForwardPeerId',
-  'repliesHiddenChannelId',
-  'repliesPeerId',
-  'servicePeerId',
-  'verificationCodesPeerId',
-  'virtualCurrency',
-  'webLinkPrefixes'
-]);
+export const BACKEND_PROVIDER_CONSTANT_FEATURES = Object.freeze({
+  cryptoCurrency: 'payments',
+  hiddenForwardPeerId: 'telegram.specialPeers',
+  repliesHiddenChannelId: 'telegram.specialPeers',
+  repliesPeerId: 'telegram.specialPeers',
+  servicePeerId: 'telegram.specialPeers',
+  verificationCodesPeerId: 'telegram.specialPeers',
+  virtualCurrency: 'payments',
+  webLinkPrefixes: 'telegram.specialPeers'
+});
+
+export const BACKEND_PROVIDER_CONSTANT_KEYS = Object.freeze(
+  Object.keys(BACKEND_PROVIDER_CONSTANT_FEATURES)
+);

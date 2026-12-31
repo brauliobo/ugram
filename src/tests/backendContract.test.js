@@ -16,7 +16,7 @@ import backend, {
   validateProvider
 } from '@backend';
 import {BACKEND_PROVIDER_CONSTANT_KEYS, NULL_PEER_ID} from '@backend/constants';
-import {MODEL_CONTRACT} from '@backend/model';
+import {MODEL_CONTRACT, MODEL_DOMAIN_FEATURES} from '@backend/model/contract.js';
 import {createTelegramAccountRef, createTelegramProvider, TELEGRAM_FEATURES, TELEGRAM_SERVICE_BINDINGS} from '@/backends/telegram/index';
 import {getTelegramProxy, getTelegramRootScope, setTelegramProxy, setTelegramRootScope} from '@/backends/telegram/transport';
 import {uiEvents, UI_EVENTS} from '@/ui/uiEvents';
@@ -117,10 +117,18 @@ function collectClassMembers(relPath, parser, visited = new Set()) {
   return names;
 }
 
-function createFakeModel() {
-  return Object.fromEntries(Object.entries(MODEL_CONTRACT).map(([domain, names]) => {
-    return [domain, Object.fromEntries(names.map((name) => [name, () => `${domain}.${name}`]))];
-  }));
+function createFakeModel(featureSet) {
+  return Object.fromEntries(
+    Object.entries(MODEL_CONTRACT)
+      .filter(([domain]) => {
+        if(!featureSet) return true;
+        const requiredFeature = MODEL_DOMAIN_FEATURES[domain] || 'core';
+        return requiredFeature === 'core' || featureSet.has(requiredFeature);
+      })
+      .map(([domain, names]) => {
+        return [domain, Object.fromEntries(names.map((name) => [name, () => `${domain}.${name}`]))];
+      })
+  );
 }
 
 function createFakeEvents() {
@@ -318,7 +326,32 @@ describe('backend contract & Telegram provider', () => {
     expect(() => validateProvider(missingPeek)).toThrow(/domain "peers".*peekPeer/i);
 
     expect(() => validateProvider(createFakeCoreProvider({events: undefined}))).toThrow(/events bus/i);
-    expect(() => validateProvider(createFakeCoreProvider({constants: {}}))).toThrow(/constants is missing required key/i);
+    expect(() => validateProvider(createFakeCoreProvider({features: ['core', 'payments'], constants: {}})))
+      .toThrow(/constants is missing required key/i);
+  });
+
+  it('allows a core-only provider to register with only core model domains and no Telegram constants', () => {
+    const coreOnlyFeatures = new Set(['core']);
+    const coreOnlyProvider = {
+      ...createFakeCoreProvider({
+        features: ['core'],
+        constants: {}
+      }),
+      id: 'memory-core-only',
+      model: createFakeModel(coreOnlyFeatures)
+    };
+    expect(coreOnlyProvider.model.story).toBeUndefined();
+    expect(coreOnlyProvider.model.payment).toBeUndefined();
+    expect(coreOnlyProvider.model.call).toBeUndefined();
+    expect(() => validateProvider(coreOnlyProvider)).not.toThrow();
+
+    // Declaring a feature requires its model domain and provider constants
+    const missingStoriesModel = {
+      ...coreOnlyProvider,
+      id: 'missing-stories-model',
+      features: ['core', 'stories']
+    };
+    expect(() => validateProvider(missingStoriesModel)).toThrow(/story \(missing domain for feature "stories"\)/i);
   });
 
   it('throws on every peek when proxy or rootScope is unregistered, and preserves da7f214d9 semantics when registered', () => {

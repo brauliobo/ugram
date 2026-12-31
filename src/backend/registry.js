@@ -1,5 +1,5 @@
 import {BACKEND_CONTRACT, BACKEND_DOMAINS} from './contract/index';
-import {BACKEND_PROVIDER_CONSTANT_KEYS} from './constants';
+import {BACKEND_PROVIDER_CONSTANT_FEATURES} from './constants';
 import {validateModel} from './model/contract.js';
 
 const providers = new Map();
@@ -58,22 +58,27 @@ export function validateProvider(provider) {
   if(typeof provider.createService !== 'function') {
     throw new Error(`Backend provider "${provider.id}" must implement createService(domain, context)`);
   }
-  validateModel(provider.model);
+  validateModel(provider.model, featureSet);
 
   if(!provider.events || typeof provider.events !== 'object' || typeof provider.events.on !== 'function') {
     throw new Error(`Backend provider "${provider.id}" must declare an events bus with on(name, listener)`);
   }
 
-  if(!provider.constants || typeof provider.constants !== 'object') {
-    throw new Error(`Backend provider "${provider.id}" must declare a constants object`);
-  }
-  const missingConstants = BACKEND_PROVIDER_CONSTANT_KEYS.filter(
-    (key) => !Object.prototype.hasOwnProperty.call(provider.constants, key)
-  );
-  if(missingConstants.length) {
-    throw new Error(
-      `Backend provider "${provider.id}" constants is missing required key(s): ${missingConstants.join(', ')}`
+  const requiredConstants = Object.entries(BACKEND_PROVIDER_CONSTANT_FEATURES)
+    .filter(([, feature]) => feature === 'core' || featureSet.has(feature))
+    .map(([key]) => key);
+  if(requiredConstants.length) {
+    if(!provider.constants || typeof provider.constants !== 'object') {
+      throw new Error(`Backend provider "${provider.id}" must declare a constants object`);
+    }
+    const missingConstants = requiredConstants.filter(
+      (key) => !Object.prototype.hasOwnProperty.call(provider.constants, key)
     );
+    if(missingConstants.length) {
+      throw new Error(
+        `Backend provider "${provider.id}" constants is missing required key(s): ${missingConstants.join(', ')}`
+      );
+    }
   }
 
   const validationContext = Object.freeze({accountNumber: 1, all: false, ack: false});
