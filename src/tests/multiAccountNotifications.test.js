@@ -40,6 +40,7 @@ vi.mock('@lib/accounts/accountController', () => ({
 }));
 vi.mock('@backend', () => ({
   default: {
+    settings: {getState: vi.fn(async() => ({}))},
     forAccount: vi.fn((accountNumber) => ({
       session: {attachUpdates: vi.fn()},
       peers: {
