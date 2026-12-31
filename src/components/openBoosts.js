@@ -1,6 +1,5 @@
 import PopupElement from '@components/popups';
 import PopupBoost from '@components/popups/boost';
-import rootScope from '@lib/rootScope';
 import backend from '@backend';
 /**
  * Sends an admin to the Boosts tab — level progress plus the levers to raise it (boost link,
@@ -8,7 +7,7 @@ import backend from '@backend';
  * Every entry into boosting goes through here: the chat topbar's menu item, and the level
  * gates that offer boosting as the way past them.
  */
-export default async function openBoosts(_a) {
+export default async function openBoosts({peerId, slider, reason}) {
         var _b, _c;
         if (await backend.profile.canViewStatistics(peerId)) {
             const { default: AppBoostsTab } = await import('@components/sidebarRight/tabs/boosts');
