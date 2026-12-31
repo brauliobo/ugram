@@ -138,9 +138,7 @@ export function classifyDocumentFileType(doc) {
 }
 
 export function getDocumentFromMessage(message) {
-  if(!message) return undefined;
-  if(backend.model.media.isDocument(message)) return message;
-  return message.media?.document;
+  return message?.media?.document;
 }
 
 export function matchesFileTypeFilter(message, filterId) {

@@ -81,7 +81,7 @@ async function toggleParticipantMute(participant) {
 
 async function removeParticipant(participant, block = false) {
   if(!canManage.value || participant.self || props.instance.e2e || !props.instance.chatId) return;
-  const peerId = backend.model.peer.peerId(participant.peerId);
+  const {peerId} = participant;
   if(block && (!canBan.value || !peerId.isUser?.())) return;
   const key = String(peerId);
   if(moderationBusy.value.has(key)) return;

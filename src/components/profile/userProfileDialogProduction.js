@@ -48,7 +48,7 @@ function openEditContact(peerId) {
 }
 
 function getProfileName(user) {
-  return getProfilePeerName(user) || backend.model.peer.activeUsernames(user || {})[0] || i18n('HiddenName').textContent;
+  return getProfilePeerName(user) || backend.model.peer.activeUsernames(user)[0] || i18n('HiddenName').textContent;
 }
 
 async function openProfileSection(peerId, section) {
