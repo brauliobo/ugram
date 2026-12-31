@@ -192,6 +192,47 @@ describe('localHistorySyncer', () => {
     expect(syncer.getStatus().running).toBe(false);
     syncer.destroy();
   });
+
+  it('skips already-synced dialogs on subsequent runs and honors cooldown unless forced', async() => {
+    let topMid101 = 500;
+    const getDialogs = vi.fn(async() => ({
+      dialogs: [
+        {peerId: 101, top_message: topMid101},
+        {peerId: 202, top_message: 300}
+      ]
+    }));
+    const getHistory = vi.fn(async() => ({messages: []}));
+
+    const syncer = createLocalHistorySyncer({
+      managers: {
+        dialogsStorage: {getDialogs},
+        appMessagesManager: {getHistory}
+      },
+      chatSpacingMs: 50,
+      syncCooldownMs: 60000,
+      attachDomListeners: false,
+      persistPreference: true,
+      enabled: true
+    });
+
+    // First sweep syncs both dialogs
+    expect(syncer.start({delayMs: 0})).toBe(true);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(getHistory).toHaveBeenCalledTimes(2);
+
+    // Within cooldown, non-forced start skips completely (0 RPCs)
+    expect(syncer.start({delayMs: 0})).toBe(false);
+    expect(getHistory).toHaveBeenCalledTimes(2);
+
+    // After cooldown, only peer 101 with a newer top_message is fetched; peer 202 is skipped
+    topMid101 = 505;
+    await vi.advanceTimersByTimeAsync(65000);
+    expect(syncer.start({delayMs: 0})).toBe(true);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(getHistory).toHaveBeenCalledTimes(3);
+    expect(getHistory).toHaveBeenLastCalledWith({peerId: 101, limit: 50});
+    syncer.destroy();
+  });
 });
 
 describe('ConnectionStatusComponent offline & outbox UI', () => {

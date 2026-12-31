@@ -1,17 +1,21 @@
 import {ConnectionStatus} from '@lib/mtproto/connectionStatus';
+import {getCurrentAccount} from '@lib/accounts/getCurrentAccount';
+import idleController from '@helpers/idleController';
 import rootScope from '@lib/rootScope';
 import userPreferences from '@lib/userPreferences';
 import useHeavyAnimationCheck, {getHeavyAnimationPromise} from '@hooks/useHeavyAnimationCheck';
 
 export const OFFLINE_SYNC_PREFS_NAMESPACE = 'offlineSync';
-export const DEFAULT_MAX_CHATS = 40;
-export const DEFAULT_HISTORY_LIMIT = 100;
-export const DEFAULT_CHAT_SPACING_MS = 2500;
-export const DEFAULT_BOOT_DELAY_MS = 10000;
+export const DEFAULT_MAX_CHATS = 25;
+export const DEFAULT_HISTORY_LIMIT = 50;
+export const DEFAULT_CHAT_SPACING_MS = 4000;
+export const DEFAULT_BOOT_DELAY_MS = 20000;
+export const DEFAULT_SYNC_COOLDOWN_MS = 30 * 60 * 1000;
 export const DEFAULT_USER_IDLE_COOLDOWN_MS = 3000;
 export const DEFAULT_PAUSE_RECHECK_MS = 1500;
 export const DEFAULT_FLOOD_WAIT_FALLBACK_MS = 30000;
 export const MAX_FLOOD_WAIT_MS = 300000;
+const MAX_TRACKED_SYNCED_PEERS = 200;
 
 const ACTIVITY_EVENTS = ['wheel', 'scroll', 'keydown', 'input', 'pointerdown'];
 
@@ -130,12 +134,48 @@ export function createLocalHistorySyncer(options = {}) {
   const maxChats = options.maxChats ?? DEFAULT_MAX_CHATS;
   const historyLimit = options.historyLimit ?? DEFAULT_HISTORY_LIMIT;
   const chatSpacingMs = options.chatSpacingMs ?? DEFAULT_CHAT_SPACING_MS;
+  const syncCooldownMs = options.syncCooldownMs ?? DEFAULT_SYNC_COOLDOWN_MS;
   const userIdleCooldownMs = options.userIdleCooldownMs ?? DEFAULT_USER_IDLE_COOLDOWN_MS;
   const pauseRecheckMs = options.pauseRecheckMs ?? DEFAULT_PAUSE_RECHECK_MS;
   const maxFloodRetries = options.maxFloodRetries ?? 2;
   const now = options.now || (() => Date.now());
   const prefs = options.userPreferences || userPreferences;
+  const shouldPersistState = options.persistPreference !== false;
   const getManagers = () => options.managers || boundManagers || rootScope.managers;
+
+  const getAccountKey = () => `acc_${getCurrentAccount?.() || 1}`;
+  const readPersistedAccountState = () => {
+    if(!shouldPersistState) {
+      return {lastSyncAt: 0, syncedTopMids: {}};
+    }
+    try {
+      const stored = prefs.getNamespace(OFFLINE_SYNC_PREFS_NAMESPACE, {fallback: {}});
+      const entry = stored?.[getAccountKey()];
+      return {
+        lastSyncAt: Number(entry?.lastSyncAt) || 0,
+        syncedTopMids: entry?.syncedTopMids && typeof entry.syncedTopMids === 'object' ? {...entry.syncedTopMids} : {}
+      };
+    } catch(_err) {
+      return {lastSyncAt: 0, syncedTopMids: {}};
+    }
+  };
+  const writePersistedAccountState = (nextLastSyncAt, nextTopMids) => {
+    if(!shouldPersistState) {
+      return;
+    }
+    try {
+      const keys = Object.keys(nextTopMids);
+      const trimmed = keys.length > MAX_TRACKED_SYNCED_PEERS ?
+        Object.fromEntries(keys.slice(-MAX_TRACKED_SYNCED_PEERS).map((k) => [k, nextTopMids[k]])) :
+        nextTopMids;
+      prefs.patchNamespace(OFFLINE_SYNC_PREFS_NAMESPACE, {
+        [getAccountKey()]: {
+          lastSyncAt: nextLastSyncAt,
+          syncedTopMids: trimmed
+        }
+      });
+    } catch(_err) {}
+  };
 
   let boundManagers = options.managers || null;
   let running = false;
@@ -219,6 +259,9 @@ export function createLocalHistorySyncer(options = {}) {
   function isBrowserHidden() {
     if(typeof options.isDocumentHidden === 'function') {
       return Boolean(options.isDocumentHidden());
+    }
+    if(shouldPersistState && idleController.hostBackgrounded) {
+      return true;
     }
     return typeof document !== 'undefined' && document.visibilityState === 'hidden';
   }
@@ -409,25 +452,34 @@ export function createLocalHistorySyncer(options = {}) {
       }
 
       const dialogs = Array.isArray(dialogsResult?.dialogs) ? dialogsResult.dialogs : [];
-      const peerIds = [];
+      const persisted = readPersistedAccountState();
+      const syncedTopMids = persisted.syncedTopMids;
+      const entries = [];
       const seen = new Set();
       for(const dialog of dialogs) {
         const peerId = dialog?.peerId;
         if(peerId !== undefined && peerId !== null && !seen.has(peerId)) {
           seen.add(peerId);
-          peerIds.push(peerId);
-          if(peerIds.length >= maxChats) {
+          const topMid = Number(dialog.top_message) || 0;
+          const peerKey = String(peerId);
+          const prevMid = Number(syncedTopMids[peerKey]) || 0;
+          // Skip chats that have no new messages since our last persisted offline sync.
+          if(shouldPersistState && topMid > 0 && prevMid >= topMid) {
+            continue;
+          }
+          entries.push({peerId, peerKey, topMid});
+          if(entries.length >= maxChats) {
             break;
           }
         }
       }
 
-      totalChats = peerIds.length;
+      totalChats = entries.length;
       syncedChats = 0;
       emitStatus();
 
-      for(let i = 0; i < peerIds.length; i++) {
-        const peerId = peerIds[i];
+      for(let i = 0; i < entries.length; i++) {
+        const {peerId, peerKey, topMid} = entries[i];
         let floodRetries = 0;
 
         while(running && version === runVersion) {
@@ -446,6 +498,9 @@ export function createLocalHistorySyncer(options = {}) {
             }
             floodWaitUntil = 0;
             syncedChats += 1;
+            if(topMid > 0) {
+              syncedTopMids[peerKey] = topMid;
+            }
             emitStatus();
             break;
           } catch(error) {
@@ -475,13 +530,14 @@ export function createLocalHistorySyncer(options = {}) {
           return;
         }
 
-        if(i < peerIds.length - 1 && chatSpacingMs > 0) {
+        if(i < entries.length - 1 && chatSpacingMs > 0) {
           await sleep(chatSpacingMs);
         }
       }
 
       if(running && version === runVersion) {
         lastSyncAt = now();
+        writePersistedAccountState(lastSyncAt, syncedTopMids);
         running = false;
         emitStatus();
       }
@@ -493,7 +549,7 @@ export function createLocalHistorySyncer(options = {}) {
     }
   }
 
-  function start({managers, delayMs = 0} = {}) {
+  function start({managers, delayMs = 0, force = false} = {}) {
     if(managers) {
       boundManagers = managers;
     }
@@ -502,6 +558,13 @@ export function createLocalHistorySyncer(options = {}) {
     }
     if(!enabled) {
       return false;
+    }
+    if(!force && shouldPersistState && syncCooldownMs > 0) {
+      const persisted = readPersistedAccountState();
+      if(persisted.lastSyncAt && (now() - persisted.lastSyncAt) < syncCooldownMs) {
+        lastSyncAt = persisted.lastSyncAt;
+        return false;
+      }
     }
     if(running || bootTimer) {
       return true;

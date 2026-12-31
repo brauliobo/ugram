@@ -16,6 +16,7 @@ import rootScope from '@lib/rootScope';
 import sessionStorage from '@lib/sessionStorage';
 import apiManagerProxy from '@lib/apiManagerProxy';
 const CHECK_INSTANCE_INTERVAL = 5000;
+const MULTI_TAB_BUILD_CHECK_INTERVAL = 60000;
 const DEACTIVATE_TIMEOUT = 30000;
 const MULTIPLE_TABS_THRESHOLD = 20000;
 const IS_MULTIPLE_TABS_SUPPORTED = IS_SHARED_WORKER_SUPPORTED;
@@ -39,8 +40,8 @@ export class SingleInstance extends EventListenerBase {
                 sessionStorage.delete('xt_instance');
             }
         };
-        this.checkInstance = async (idle = idleController.isIdle) => {
-            if (this.deactivated) {
+        this.checkInstance = async(idle = idleController.isIdle) => {
+            if(this.deactivated) {
                 return;
             }
             const time = Date.now();
@@ -50,19 +51,32 @@ export class SingleInstance extends EventListenerBase {
                 time,
                 accountNumber: getCurrentAccount()
             };
+            if(IS_MULTIPLE_TABS_SUPPORTED) {
+                const build = (await sessionStorage.get('k_build', false)) ?? App.build;
+                if(build > App.build) {
+                    this.masterInstance = false;
+                    rootScope.managers.all.networkerFactory.stopAll();
+                    this.deactivateInstance('version');
+                    apiManagerProxy.toggleStorages(false, false);
+                    return;
+                }
+                // Only write xt_instance on startup or idle-state transitions in SharedWorker mode,
+                // avoiding continuous 5s readwrite IndexedDB commits across all open account tabs.
+                if(this.lastReportedIdle !== idle) {
+                    this.lastReportedIdle = idle;
+                    sessionStorage.set({xt_instance: newInstance});
+                }
+                return;
+            }
             const [curInstance, build = App.build] = await Promise.all([
                 sessionStorage.get('xt_instance', false),
                 sessionStorage.get('k_build', false)
             ]);
-            if (build > App.build) {
+            if(build > App.build) {
                 this.masterInstance = false;
                 rootScope.managers.all.networkerFactory.stopAll();
                 this.deactivateInstance('version');
                 apiManagerProxy.toggleStorages(false, false);
-                return;
-            }
-            else if (IS_MULTIPLE_TABS_SUPPORTED) {
-                sessionStorage.set({ xt_instance: newInstance });
                 return;
             }
             // this.log('check instance', newInstance, curInstance)
@@ -99,7 +113,10 @@ export class SingleInstance extends EventListenerBase {
         this.listenOtherClients();
         this.reset();
         idleController.addEventListener('change', this.checkInstance);
-        apiManagerProxy.setInterval(this.checkInstance, CHECK_INSTANCE_INTERVAL);
+        apiManagerProxy.setInterval(
+            this.checkInstance,
+            IS_MULTIPLE_TABS_SUPPORTED ? MULTI_TAB_BUILD_CHECK_INTERVAL : CHECK_INSTANCE_INTERVAL
+        );
         try {
             document.documentElement.addEventListener('beforeunload', this.clearInstance);
         }
