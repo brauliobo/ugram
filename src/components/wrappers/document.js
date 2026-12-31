@@ -27,7 +27,7 @@ import wrapSentTime from '@components/wrappers/sentTime';
 import readBlobAsText from '@helpers/blob/readBlobAsText';
 import {canGenerateDocumentThumbnail, generateDocumentThumbnail} from '@helpers/documentThumbnails';
 import { openMarkdownInstantView } from '@components/markdownInstantView';
-import {getPlatformShell} from '@/ugram/platform';
+import {getPlatformDownloads, getPlatformHost, getPlatformShell, PLATFORM_IDS} from '@/ugram/platform';
 rootScope.addEventListener('document_downloading', (docId) => {
     const elements = Array.from(document.querySelectorAll(`.document[data-doc-id="${docId}"]`));
     elements.forEach((element) => {
@@ -193,7 +193,16 @@ export default async function wrapDocument({ message, middleware, withTime, font
         if (!uploadingFileName && message.pFlags.is_outgoing && !message.mid) {
             return docDiv;
         }
-        const canSaveToCache = doc.size <= MAX_FILE_SAVE_SIZE;
+        const nativeFileKey = doc?.id ? `doc_${doc.id}` : '';
+        const isAndroidNative = getPlatformHost().id === PLATFORM_IDS.ANDROID;
+        const nativeDownloads = getPlatformDownloads();
+        const isAlreadySavedOnNativeDisk = () => Boolean(
+            isAndroidNative &&
+            nativeFileKey &&
+            typeof nativeDownloads?.hasFile === 'function' &&
+            nativeDownloads.hasFile(nativeFileKey)
+        );
+        const canSaveToCache = doc.size <= MAX_FILE_SAVE_SIZE || isAndroidNative;
         let downloadDiv, preloader = null;
         const onLoad = () => {
             docDiv.classList.remove('downloading');
@@ -281,6 +290,19 @@ export default async function wrapDocument({ message, middleware, withTime, font
                 canSaveToCache) {
                 download = appDownloadManager.downloadMediaURL({ media: doc, queueId });
             }
+            else if (isAndroidNative && typeof nativeDownloads?.openFile === 'function') {
+                if (isAlreadySavedOnNativeDisk()) {
+                    docDiv.classList.add('downloaded');
+                    void nativeDownloads.openFile(nativeFileKey, doc.mime_type || '');
+                    return;
+                }
+                download = appDownloadManager.downloadToDisc({
+                    media: doc,
+                    queueId,
+                    fileKey: nativeFileKey,
+                    openAfterSave: true
+                });
+            }
             else {
                 download = appDownloadManager.downloadToDisc({ media: doc, queueId });
                 if (isIpRevealingMimeType(doc.mime_type) || isIpRevealingExtension(ext)) {
@@ -310,7 +332,7 @@ export default async function wrapDocument({ message, middleware, withTime, font
             preloader.setDownloadFunction(load);
             addByteProgress(promise);
         }
-        else if (!cacheContext.downloaded || uploadingFileName) {
+        else if ((!cacheContext.downloaded && !isAlreadySavedOnNativeDisk()) || uploadingFileName) {
             downloadDiv = docDiv.querySelector('.document-download') || icoDiv;
             preloader = new ProgressivePreloader({
                 isUpload: !!uploadingFileName
@@ -380,6 +402,9 @@ export default async function wrapDocument({ message, middleware, withTime, font
             } else {
                 void loadGeneratedThumb();
             }
+        }
+        if (isAlreadySavedOnNativeDisk() && !uploadingFileName) {
+            docDiv.classList.add('downloaded');
         }
         attachClickEvent(docDiv, (e) => {
             if (findUpClassName(e.target, 'time')) { // prevent downloading by clicking on time

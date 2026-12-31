@@ -10,6 +10,7 @@ import AppSelection from '@components/chat/selection/appSelection';
 import SearchSelection from '@components/chat/selection/searchSelection';
 import canSaveMessageMedia from '@appManagers/utils/messages/canSaveMessageMedia';
 import getMediaFromMessage from '@appManagers/utils/messages/getMediaFromMessage';
+import {canAndroidSystemShare, shareMessagesWithAndroidSystem} from '@/ugram/androidShare';
 import {
   buildForwardPeerMids,
   showDeleteMessagesPopup,
@@ -158,7 +159,8 @@ export default class ChatSelection extends AppSelection {
           cantDelete: true,
           cantSend: true,
           cantCopy: true,
-          downloadableCount: 0
+          downloadableCount: 0,
+          canNativeShare: canAndroidSystemShare()
         };
         this.selectionBarController = {
           getSnapshot: () => snapshot,
@@ -211,6 +213,9 @@ export default class ChatSelection extends AppSelection {
             },
             onDownload: () => {
               void this.downloadSelectedMedia();
+            },
+            onNativeShare: () => {
+              void this.shareSelectedNative();
             }
           }
         });
@@ -402,6 +407,26 @@ export default class ChatSelection extends AppSelection {
       this.cancelSelection();
     }
     return started;
+  }
+
+  async shareSelectedNative() {
+    if(!canAndroidSystemShare()) {
+      return false;
+    }
+    const rawMessages = await this.getSafeSelectedMessages();
+    if(!rawMessages.length || this.isSelectionNoForwards(rawMessages)) {
+      return false;
+    }
+    const sorted = rawMessages
+      .slice()
+      .sort((a, b) => (a.date || 0) - (b.date || 0) || (a.mid || 0) - (b.mid || 0));
+    const ok = await shareMessagesWithAndroidSystem(sorted, {
+      queueId: this.bubbles?.lazyLoadQueue?.queueId
+    });
+    if(ok) {
+      this.cancelSelection();
+    }
+    return ok;
   }
 
   async updateContainer(forceSelection = false) {

@@ -34,6 +34,12 @@ import { canEditMessageMediaWithEditor, getEditMediaLangKey } from '@components/
 import AlbumThumbs, { ALBUM_THUMBS_CLASSNAME, getAlbumThumbsHeight } from '@components/mediaViewer/albumThumbs';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import { createObservableSnapshot } from '@helpers/observableSnapshot';
+import {
+  canAndroidSystemShare,
+  isAndroidNativeFilesSupported,
+  openMediaWithAndroidSystem,
+  shareMediaWithAndroidSystem
+} from '@/ugram/androidShare';
 
 const isItemIndex = (index) => typeof(index) === 'number' && index >= 0;
 export const onMediaCaptionClick = (caption, e) => {
@@ -292,6 +298,36 @@ export default class AppMediaViewer extends AppMediaViewerBase {
                 icon: 'download',
                 text: 'MediaViewer.Context.Download',
                 onClick: this.onDownloadClick
+            }, this.btnMenuAndroidOpen = {
+                icon: 'newtab',
+                regularText: 'Open with...',
+                onClick: () => {
+                    const {message, index} = this.target || {};
+                    const media = getMediaFromMessage(message, true, index);
+                    if(media) {
+                        void openMediaWithAndroidSystem(media, {queueId: appImManager.chat?.bubbles?.lazyLoadQueue?.queueId});
+                    }
+                },
+                verify: () => isAndroidNativeFilesSupported() &&
+                    !this.target?.message?.pFlags?.noforwards &&
+                    Boolean(getMediaFromMessage(this.target?.message, true, this.target?.index))
+            }, this.btnMenuAndroidShare = {
+                icon: 'forward',
+                regularText: 'Share...',
+                onClick: () => {
+                    const {message, index} = this.target || {};
+                    const media = getMediaFromMessage(message, true, index);
+                    if(media) {
+                        void shareMediaWithAndroidSystem({
+                            media,
+                            text: message?.message || '',
+                            queueId: appImManager.chat?.bubbles?.lazyLoadQueue?.queueId
+                        });
+                    }
+                },
+                verify: () => canAndroidSystemShare() &&
+                    !this.target?.message?.pFlags?.noforwards &&
+                    Boolean(getMediaFromMessage(this.target?.message, true, this.target?.index))
             }, this.btnMenuDelete = {
                 icon: 'delete',
                 className: 'danger',

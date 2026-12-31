@@ -355,13 +355,21 @@ export class AppDownloadManager {
                 return;
             }
             const outFileName = displayName || getOutFileName();
+            const outMimeType = blob?.type || media?.mime_type || '';
+            const fileKey = options.fileKey || (media?.id ? `${isDocument ? 'doc' : 'media'}_${media.id}` : outFileName);
+            const platformDownloads = getPlatformDownloads();
             const saved = await getPlatformShell().saveFile?.({
                 blob,
                 fileName: outFileName,
-                mimeType: blob?.type || media?.mime_type || '',
+                mimeType: outMimeType,
+                fileKey,
+                exportPublic: options.exportPublic !== undefined ? Boolean(options.exportPublic) : !options.openAfterSave,
                 ...(options.peerId !== undefined ? {peerId: options.peerId} : {}),
                 ...(options.mid !== undefined ? {mid: options.mid} : {})
             });
+            if (options.openAfterSave && saved?.ok !== false && typeof platformDownloads?.openFile === 'function') {
+                void platformDownloads.openFile(saved?.filePath || saved?.fileKey || fileKey, outMimeType);
+            }
             if (trackId) {
                 downloadsRegistry.complete(trackId, {
                     size: blob?.size || media?.size || 0,

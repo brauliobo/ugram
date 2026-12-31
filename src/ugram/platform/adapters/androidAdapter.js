@@ -49,6 +49,52 @@ export function createAndroidAdapter(win = typeof window !== 'undefined' ? windo
   }
   const {bridge: raw, isShim} = detected;
 
+  const hasAndroidFileApi = typeof raw.openSavedFile === 'function' ||
+    typeof raw.hasSavedFile === 'function' ||
+    typeof raw.shareFileToSystem === 'function';
+
+  const saveToDownloads = async({blob, data, fileName = 'file', mimeType = '', fileKey = '', exportPublic = false} = {}) => {
+    const payload = blob instanceof Blob
+      ? blob
+      : (data ? new Blob([data], {type: mimeType || 'application/octet-stream'}) : null);
+    if(!payload) {
+      return {ok: false, error: 'NO_DATA'};
+    }
+    const key = String(fileKey || fileName || `file_${Date.now()}`);
+    const origin = win?.location?.origin || '';
+    const uploadUrl = `${origin}/__android_file?key=${encodeURIComponent(key)}&name=${encodeURIComponent(fileName)}&mime=${encodeURIComponent(mimeType)}`;
+    const res = await fetch(uploadUrl, {
+      method: 'POST',
+      body: payload
+    });
+    if(!res || !res.ok) {
+      return {ok: false, error: `HTTP_${res?.status || 0}`};
+    }
+    const saved = await res.json();
+    if(exportPublic && saved?.ok && typeof raw.saveFileToPublicStorage === 'function') {
+      raw.saveFileToPublicStorage(saved.fileKey || key, mimeType || '');
+    }
+    return saved;
+  };
+
+  const downloads = hasAndroidFileApi ? Object.freeze({
+    hasFile: (fileKey) => Boolean(typeof raw.hasSavedFile === 'function' && raw.hasSavedFile(String(fileKey || ''))),
+    getFilePath: (fileKey) => (typeof raw.getSavedFilePath === 'function' ? String(raw.getSavedFilePath(String(fileKey || '')) || '') : ''),
+    saveToDownloads,
+    openFile: (fileKeyOrPath, mimeType = '') => Promise.resolve({
+      ok: Boolean(typeof raw.openSavedFile === 'function' && raw.openSavedFile(String(fileKeyOrPath || ''), String(mimeType || '')))
+    }),
+    saveToPublicStorage: (fileKeyOrPath, mimeType = '') => Promise.resolve({
+      ok: Boolean(typeof raw.saveFileToPublicStorage === 'function' && raw.saveFileToPublicStorage(String(fileKeyOrPath || ''), String(mimeType || '')))
+    }),
+    shareFile: ({fileKeyOrPath = '', mimeType = '', text = '', title = ''} = {}) => Promise.resolve({
+      ok: Boolean(typeof raw.shareFileToSystem === 'function' && raw.shareFileToSystem(String(fileKeyOrPath), String(mimeType), String(text), String(title)))
+    }),
+    shareFiles: ({fileKeys = [], mimeType = '', text = ''} = {}) => Promise.resolve({
+      ok: Boolean(typeof raw.shareFilesToSystem === 'function' && raw.shareFilesToSystem(JSON.stringify(fileKeys), String(mimeType), String(text)))
+    })
+  }) : null;
+
   const shell = {
     openExternal: (url) => raw.openExternal(String(url || '')),
     setContentProtection: typeof raw.setContentProtection === 'function'
@@ -79,7 +125,9 @@ export function createAndroidAdapter(win = typeof window !== 'undefined' ? windo
       : null,
     saveFile: typeof raw.saveFile === 'function'
       ? (options) => raw.saveFile(options)
-      : (options) => saveFileInBrowser(options, win)
+      : (downloads
+        ? (options) => saveToDownloads(options)
+        : (options) => saveFileInBrowser(options, win))
   };
 
   const hasBridge = typeof raw.shareToWorkspace === 'function' ||
@@ -212,6 +260,7 @@ export function createAndroidAdapter(win = typeof window !== 'undefined' ? windo
     isDesktop: false,
     isMobile: true,
     shell,
+    downloads,
     bridge,
     automation,
     pip,

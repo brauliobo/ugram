@@ -35,6 +35,12 @@ import {
   createShareToSubmenuTrigger,
   createUgramSubmenuTrigger
 } from '@components/chat/contextMenu/ugramActions';
+import {
+  canAndroidSystemShare,
+  isAndroidNativeFilesSupported,
+  openMediaWithAndroidSystem,
+  shareMessageWithAndroidSystem
+} from '@/ugram/androidShare';
 
 export function buildLogButtons(ctx) {
   return [
@@ -606,6 +612,34 @@ export function buildMessageButtons(ctx) {
           !!message.fromId?.isAnyChat() &&
           await ctx.managers.appPeersManager.isChannel(message.fromId);
       }
+    },
+    {
+      icon: 'newtab',
+      regularText: 'Open with...',
+      onClick: () => {
+        const media = getMediaFromMessage(ctx.message, true);
+        if(media) {
+          void openMediaWithAndroidSystem(media, {queueId: ctx.chat.bubbles.lazyLoadQueue.queueId});
+        }
+      },
+      verify: () => isAndroidNativeFilesSupported() &&
+        !ctx.noForwards &&
+        Boolean(ctx.message && getMediaFromMessage(ctx.message, true))
+    },
+    {
+      icon: 'forward',
+      regularText: 'Share...',
+      onClick: () => {
+        const selectedText = ctx.isTextSelected ? (window.getSelection?.()?.toString?.() || '') : '';
+        const linkUrl = ctx.isAnchorTarget ? ctx.target?.href : undefined;
+        void shareMessageWithAndroidSystem({
+          message: ctx.message,
+          selectedText,
+          linkUrl,
+          queueId: ctx.chat.bubbles.lazyLoadQueue.queueId
+        });
+      },
+      verify: () => canAndroidSystemShare() && !ctx.noForwards && !!ctx.message
     },
     createShareToSubmenuTrigger(ctx),
     createUgramSubmenuTrigger(ctx),

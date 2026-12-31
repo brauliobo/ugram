@@ -13,7 +13,8 @@ const props = defineProps({
   onSendNow: {type: Function, required: true},
   onReport: {type: Function, required: true},
   onCopy: {type: Function, required: false},
-  onDownload: {type: Function, required: false}
+  onDownload: {type: Function, required: false},
+  onNativeShare: {type: Function, required: false}
 });
 
 const labelText = (key) => i18n(key)?.textContent || key;
@@ -125,6 +126,16 @@ onBeforeUnmount(() => {
         @click="onSendNow"
       )
         Icon.button-icon(name="send2")
+      button.btn-icon.selection-container-share(
+        v-if="snapshot.canNativeShare"
+        type="button"
+        data-testid="selection-native-share-btn"
+        title="Share"
+        aria-label="Share"
+        :disabled="snapshot.cantForward"
+        @click="onNativeShare && onNativeShare()"
+      )
+        Icon.button-icon(name="newtab")
       button.btn-icon.selection-container-forward(
         v-else
         type="button"
