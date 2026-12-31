@@ -10,11 +10,16 @@ export default {
   'users.getFullUser'({id}, context) {
     const {world, me} = context;
     const userId = userOf(context, id);
+    const user = world.users.get(userId);
+    const callable = userId !== me && !user.bot;
     return {
       _: 'users.userFull',
       full_user: {
         _: 'userFull',
-        pFlags: {},
+        pFlags: {
+          ...(callable && {phone_calls_available: true, video_calls_available: true}),
+          ...(user.callsPrivate && {phone_calls_private: true})
+        },
         id: userId,
         settings: {_: 'peerSettings', pFlags: {}},
         notify_settings: {_: 'peerNotifySettings', pFlags: {}},
