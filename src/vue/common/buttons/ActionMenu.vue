@@ -1,5 +1,6 @@
 <script setup>
-import {onBeforeUnmount, onMounted, ref} from 'vue';
+import {onBeforeUnmount, onMounted, ref, watch} from 'vue';
+import appNavigationController from '@components/appNavigationController';
 import Icon from '@/vue/common/display/Icon.vue';
 
 const props = defineProps({
@@ -13,6 +14,19 @@ const props = defineProps({
 const emit = defineEmits(['select', 'close']);
 
 const menuEl = ref(null);
+let unregisterEscape;
+
+function syncEscapeHandler(isOpen) {
+  unregisterEscape?.();
+  unregisterEscape = undefined;
+  if(isOpen && typeof appNavigationController?.registerEscapeHandler === 'function') {
+    unregisterEscape = appNavigationController.registerEscapeHandler(() => {
+      if(!props.open) return true;
+      emit('close');
+      return false;
+    });
+  }
+}
 
 function onOutsidePointerDown(event) {
   if(!props.open) return;
@@ -21,7 +35,7 @@ function onOutsidePointerDown(event) {
 }
 
 function onKeydown(event) {
-  if(props.open && event.key === 'Escape') {
+  if(props.open && event.key === 'Escape' && !event.defaultPrevented) {
     event.preventDefault();
     event.stopPropagation();
     emit('close');
@@ -34,12 +48,16 @@ function onSelect(item) {
   emit('close');
 }
 
+watch(() => props.open, syncEscapeHandler, {immediate: true});
+
 onMounted(() => {
   document.addEventListener('pointerdown', onOutsidePointerDown, true);
   document.addEventListener('keydown', onKeydown, true);
 });
 
 onBeforeUnmount(() => {
+  unregisterEscape?.();
+  unregisterEscape = undefined;
   document.removeEventListener('pointerdown', onOutsidePointerDown, true);
   document.removeEventListener('keydown', onKeydown, true);
 });

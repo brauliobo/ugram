@@ -1,5 +1,6 @@
 <script setup>
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue';
+import appNavigationController from '@components/appNavigationController';
 import {getModeMeta} from '@/ugram/multimodal/constants';
 import multimodalController from '@/ugram/multimodal/controller';
 
@@ -16,6 +17,7 @@ const menuRef = ref(null);
 const editingAccountId = ref(null);
 const menuLeft = ref('');
 let resizeObserver = null;
+let unregisterEscape;
 
 const isOpen = computed(() => Boolean(props.snap.accountMenuOpen));
 const activeMode = computed(() => props.snap.activeMode || 'telegram');
@@ -63,7 +65,20 @@ function syncPopoverSize() {
 }
 
 watch(isOpen, (open) => {
+  unregisterEscape?.();
+  unregisterEscape = undefined;
   if(open) {
+    if(typeof appNavigationController?.registerEscapeHandler === 'function') {
+      unregisterEscape = appNavigationController.registerEscapeHandler(() => {
+        if(!isOpen.value) return true;
+        if(editingAccountId.value) {
+          editingAccountId.value = null;
+          return false;
+        }
+        multimodalController.closeAccountMenu();
+        return false;
+      });
+    }
     updateMenuPosition();
     if(props.popoverMode) {
       void nextTick(syncPopoverSize);
@@ -71,7 +86,7 @@ watch(isOpen, (open) => {
   } else {
     editingAccountId.value = null;
   }
-});
+}, {immediate: true});
 
 watch([visibleAccounts, editingAccountId, canAddAccount], () => {
   if(props.popoverMode && isOpen.value) {
@@ -174,6 +189,8 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
+  unregisterEscape?.();
+  unregisterEscape = undefined;
   document.removeEventListener('click', onDocumentClick);
   document.removeEventListener('keydown', onDocumentKeyDown);
   if(resizeObserver) {

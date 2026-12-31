@@ -1,5 +1,6 @@
 import {mountVueRegion, VueRegionMode} from '@/vue';
 import {getOverlayRoot} from '@helpers/appWindow';
+import {registerOverlayNavigation} from '@helpers/overlayNavigation';
 import ProfileDetailViewer from './ProfileDetailViewer.vue';
 import {createProfileDetailViewerController} from './profileDetailViewerController';
 
@@ -7,6 +8,7 @@ let activeViewer;
 
 export function mountProfileDetailViewer(options) {
   let disposed = false;
+  let releaseNavigation;
   let dispose;
   const host = document.createElement('div');
   host.dataset.vueMountOwner = 'profile-detail-viewer';
@@ -22,10 +24,16 @@ export function mountProfileDetailViewer(options) {
     if(disposed) return;
     disposed = true;
     if(activeViewer?.controller === controller) activeViewer = undefined;
+    releaseNavigation?.();
+    releaseNavigation = undefined;
     mount.unmount();
     controller.dispose();
     host.remove();
   };
+  releaseNavigation = registerOverlayNavigation({
+    type: 'media',
+    onClose: dispose
+  });
   const handle = {controller, dispose, element: host};
   activeViewer = handle;
   return handle;

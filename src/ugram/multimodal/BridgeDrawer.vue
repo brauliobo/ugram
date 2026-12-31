@@ -1,5 +1,6 @@
 <script setup>
-import {computed, nextTick, ref, shallowRef, watch} from 'vue';
+import {computed, nextTick, onBeforeUnmount, ref, shallowRef, watch} from 'vue';
+import {registerOverlayNavigation} from '@helpers/overlayNavigation';
 import {
   MULTIMODAL_MODES,
   getModeMeta
@@ -51,6 +52,24 @@ const feedRendered = ref(false);
 const renderedHistory = shallowRef([]);
 const hasActiveTelegramChat = ref(false);
 let lastFeedKey = '';
+let releaseDrawerNavigation;
+
+watch(isOpen, (open) => {
+  releaseDrawerNavigation?.();
+  releaseDrawerNavigation = undefined;
+  if(open) {
+    releaseDrawerNavigation = registerOverlayNavigation({
+      type: 'popup',
+      withOverlayCounter: false,
+      onClose: () => multimodalController.closeBridge()
+    });
+  }
+}, {immediate: true});
+
+onBeforeUnmount(() => {
+  releaseDrawerNavigation?.();
+  releaseDrawerNavigation = undefined;
+});
 
 function syncDrawerWidth() {
   const measured = drawerRef.value ? Math.round(drawerRef.value.offsetWidth || 0) : 0;

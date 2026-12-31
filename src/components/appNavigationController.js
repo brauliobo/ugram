@@ -85,12 +85,12 @@ export class AppNavigationController {
             this._onPopState(window.location.hash, e.state);
         };
         this.onKeyDown = (e) => {
-            const item = this.navigations[this.navigations.length - 1];
-            if (!item)
+            if (e.key !== 'Escape' || e.defaultPrevented) {
                 return;
-            if (e.key === 'Escape' && this.canCloseOnEscape() && (item.onEscape ? item.onEscape() : true)) {
+            }
+            if (this.handleEscape()) {
                 cancelEvent(e);
-                this.back(item.type);
+                e.stopImmediatePropagation?.();
             }
         };
         this.onTouchStart = (e) => {
@@ -364,7 +364,31 @@ export class AppNavigationController {
         }
     }
     canCloseOnEscape() {
-        return this.escapeHandlers.every((fn) => fn());
+        const snapshot = this.escapeHandlers.slice();
+        for (let i = snapshot.length - 1; i >= 0; --i) {
+            if (snapshot[i]() === false) {
+                return false;
+            }
+        }
+        return true;
+    }
+    handleEscape({ allowItem } = {}) {
+        if (!this.canCloseOnEscape()) {
+            return true;
+        }
+        const index = this.navigations.length - 1;
+        const item = this.navigations[index];
+        if (!item) {
+            return false;
+        }
+        if (allowItem && !allowItem(item)) {
+            return false;
+        }
+        if (item.onEscape && !item.onEscape()) {
+            return true;
+        }
+        this.backByItem(item, index);
+        return true;
     }
     registerEscapeHandler(handler) {
         this.escapeHandlers.push(handler);

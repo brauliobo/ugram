@@ -1,6 +1,5 @@
 <script setup>
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue';
-import appNavigationController from '@components/appNavigationController';
 import {getUserProfileDialogMoreActions} from '@components/profile/userProfileDialogController';
 import {ProfileDialogSection} from '@components/profile/userProfileDialogModel';
 import {rgbIntToHex} from '@helpers/color';
@@ -26,7 +25,6 @@ const moreButton = ref();
 const menuOpen = ref(false);
 const previewUrls = ref({});
 let unsubscribe;
-let unregisterEscapeHandler;
 let previewGeneration = 0;
 const resolvedPreviewKeys = new Set();
 
@@ -260,19 +258,12 @@ watch(
 
 onMounted(() => {
   unsubscribe = props.controller.subscribe((nextSnapshot) => snapshot.value = nextSnapshot);
-  unregisterEscapeHandler = appNavigationController.registerEscapeHandler(() => {
-    if(!menuOpen.value) return true;
-    closeMenu({restoreFocus: true});
-    return false;
-  });
   void props.controller.refresh();
   refreshMediaPreviews();
 });
 
 onBeforeUnmount(() => {
   previewGeneration++;
-  unregisterEscapeHandler?.();
-  unregisterEscapeHandler = undefined;
   unsubscribe?.();
   unsubscribe = undefined;
   props.controller.dispose();

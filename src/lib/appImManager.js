@@ -720,15 +720,15 @@ export class AppImManager extends EventListenerBase {
         appSidebarLeft.openContactsTab();
       },
       onCloseActive: () => {
-        const topItem = appNavigationController.navigations[appNavigationController.navigations.length - 1];
-        if(
-          (overlayCounter.isOverlayActive || appNavigationController.findItemByType('popup')) &&
-          topItem &&
-          topItem.type !== 'global-search-focus' &&
-          appNavigationController.canCloseOnEscape() &&
-          (topItem.onEscape ? topItem.onEscape() : true)
-        ) {
-          appNavigationController.back(topItem.type);
+        const hadOverlay = Boolean(overlayCounter.isOverlayActive || appNavigationController.findItemByType('popup'));
+        if(appNavigationController.handleEscape({
+          allowItem: (topItem) => (
+            hadOverlay &&
+            topItem.type !== 'global-search-focus' &&
+            topItem.type !== 'im' &&
+            topItem.type !== 'chat'
+          )
+        })) {
           return true;
         }
         if(this.chat?.peerId) {

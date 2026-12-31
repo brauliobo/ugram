@@ -1,21 +1,21 @@
 import {mountVueRegion, VueRegionMode} from '@/vue';
-import appNavigationController from '@components/appNavigationController';
 import {getOverlayRoot} from '@helpers/appWindow';
 import {getMiddleware} from '@helpers/middleware';
-import overlayCounter from '@helpers/overlayCounter';
+import {registerOverlayNavigation} from '@helpers/overlayNavigation';
 
 let activeModalHandle;
 
 export function mountOverlayEditModal({component, owner, createProps}) {
   activeModalHandle?.close();
 
+  const restoreFocus = document.activeElement;
   const host = document.createElement('div');
   host.dataset.vueMountOwner = owner;
   (getOverlayRoot() || document.body).append(host);
 
   const middlewareHelper = getMiddleware();
   let closed = false;
-  let unregisterEscape;
+  let releaseNavigation;
   let mountHandle;
 
   const close = () => {
@@ -26,19 +26,20 @@ export function mountOverlayEditModal({component, owner, createProps}) {
     if(activeModalHandle?.close === close) {
       activeModalHandle = undefined;
     }
-    unregisterEscape?.();
-    unregisterEscape = undefined;
-    overlayCounter.isOverlayActive = false;
+    releaseNavigation?.();
+    releaseNavigation = undefined;
     mountHandle?.unmount();
     mountHandle = undefined;
     middlewareHelper.destroy();
     host.remove();
+    if(restoreFocus?.isConnected && typeof restoreFocus.focus === 'function') {
+      restoreFocus.focus();
+    }
   };
 
-  overlayCounter.isOverlayActive = true;
-  unregisterEscape = appNavigationController.registerEscapeHandler(() => {
-    close();
-    return false;
+  releaseNavigation = registerOverlayNavigation({
+    type: 'popup',
+    onClose: close
   });
 
   mountHandle = mountVueRegion({

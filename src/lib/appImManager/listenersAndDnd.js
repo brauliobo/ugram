@@ -32,11 +32,12 @@ export const listenersAndDndMethods = {
   },
 
   attachKeydownListener() {
-    const IGNORE_KEYS = new Set(['Meta', 'Control']);
+    const IGNORE_KEYS = new Set(['Meta', 'Control', 'Escape']);
     const onKeyDown = async(e) => {
       const key = e.key;
       const isSelectionCollapsed = document.getSelection().isCollapsed;
       if(
+        e.defaultPrevented ||
         overlayCounter.isOverlayActive ||
         IGNORE_KEYS.has(key) ||
         !e.isTrusted // * ignore synthetic events
