@@ -1,7 +1,6 @@
 import {appImManager} from '@lib/appImManagerInstance';
 import {scaffoldVueTab} from '@components/vueTabs/scaffoldVueTab';
 import {tabRegistry} from '@components/solidJsTabs/tabRegistry';
-import rootScope from '@lib/rootScope';
 import {createChatAutomationRecipientsPayload} from '@components/vueTabs/chatAutomationActions';
 import {getAppSidebarLeft} from '@components/sidebarLeft/getAppSidebarLeft';
 import {createTabBridge} from '@components/solidJsTabs/tabs/tabBridge';
@@ -45,7 +44,7 @@ export function getEditProfileInitArgs(overwriteConnectedBot) {
   return {
     bioMaxLength: backend.session.getLimit('bio'),
     user: backend.users.getSelf(),
-    userFull: backend.profile.getProfile(rootScope.myId.toUserId()),
+    userFull: backend.profile.getProfile(backend.session.peekMyId().toUserId()),
     connectedBot: backend.business.getConnectedBot(overwriteConnectedBot)
   };
 }

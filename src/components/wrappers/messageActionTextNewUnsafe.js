@@ -8,7 +8,6 @@ import I18n, {i18n, _i18n} from '@lib/langPack';
 import {ACTION_LANG_PACK_KEYS} from '@components/wrappers/messageActionText/actionLangPackKeys';
 import wrapPlainText from '@lib/richTextProcessor/wrapPlainText';
 import wrapRichText from '@lib/richTextProcessor/wrapRichText';
-import rootScope from '@lib/rootScope';
 import wrapJoinVoiceChatAnchor from '@components/wrappers/joinVoiceChatAnchor';
 import {
   getNameDivHTML,
@@ -69,7 +68,7 @@ export default async function wrapMessageActionTextNewUnsafe(options) {
     case MessageActionKind.INVITE_TO_GROUP_CALL: {
       const peerIds = [message.fromId, action.users[0].toPeerId()];
       let a = 'Chat.Service.VoiceChatInvitation';
-      const myId = rootScope.myId;
+      const myId = backend.session.peekMyId();
       if(peerIds[0] === myId) {
         a += 'ByYou';
       } else if(peerIds[1] === myId) {
@@ -109,7 +108,7 @@ export default async function wrapMessageActionTextNewUnsafe(options) {
       const isBroadcast = await accountBackend.peers.isBroadcast(message.peerId);
       langPackKey = isBroadcast ? 'ChatList.Service.VoiceChatScheduled.Channel' : 'ChatList.Service.VoiceChatScheduled';
       args = [];
-      const myId = rootScope.myId;
+      const myId = backend.session.peekMyId();
       if(message.fromId === myId) {
         langPackKey += 'You';
       } else if(!isBroadcast) {
@@ -138,7 +137,7 @@ export default async function wrapMessageActionTextNewUnsafe(options) {
       break;
     }
     case MessageActionKind.CHAT_CREATE: {
-      const myId = rootScope.myId;
+      const myId = backend.session.peekMyId();
       if(message.fromId === myId) {
         actionKey += 'You';
       } else {
@@ -147,7 +146,7 @@ export default async function wrapMessageActionTextNewUnsafe(options) {
       break;
     }
     case MessageActionKind.GAME_SCORE: {
-      const fromMe = message.fromId === rootScope.myId;
+      const fromMe = message.fromId === backend.session.peekMyId();
       args = [];
       if(!fromMe) {
         args.push(getNameDivHTML(message.fromId, plain, options.accountBackend));
@@ -226,7 +225,7 @@ export default async function wrapMessageActionTextNewUnsafe(options) {
       break;
     }
     case MessageActionKind.SUGGEST_PROFILE_PHOTO: {
-      const isOutgoing = message.fromId === rootScope.myId;
+      const isOutgoing = message.fromId === backend.session.peekMyId();
       langPackKey = isOutgoing ?
         'Action.YouSuggestedProfilePhoto' :
         'Action.SuggestedProfilePhoto';
@@ -314,7 +313,7 @@ export default async function wrapMessageActionTextNewUnsafe(options) {
       if(action.period) {
         if(isBroadcast) {
           langPackKey = 'ActionTTLChannelChanged';
-        } else if(message.fromId === rootScope.myId) {
+        } else if(message.fromId === backend.session.peekMyId()) {
           langPackKey = 'ActionTTLYouChanged';
         } else {
           langPackKey = 'ActionTTLChanged';
@@ -340,7 +339,7 @@ export default async function wrapMessageActionTextNewUnsafe(options) {
       } else {
         if(isBroadcast) {
           langPackKey = 'ActionTTLChannelDisabled';
-        } else if(message.fromId === rootScope.myId) {
+        } else if(message.fromId === backend.session.peekMyId()) {
           langPackKey = 'ActionTTLYouDisabled';
         } else {
           langPackKey = 'ActionTTLDisabled';

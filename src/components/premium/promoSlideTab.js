@@ -9,7 +9,6 @@ import setInnerHTML from '@helpers/dom/setInnerHTML';
 import { onMediaCaptionClick } from '@components/mediaViewer';
 import { formatMonthsDuration } from '@helpers/date';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
-import rootScope from '@lib/rootScope';
 import { InviteLink } from '@components/sidebarLeft/tabs/inviteLink';
 import anchorCallback from '@helpers/dom/anchorCallback';
 import PopupGiftLink from '@components/popups/giftLink';
@@ -90,11 +89,11 @@ export function getGiftDetails(options) {
       fromPeerId = backend.model.peer.peerId(gift.from_id) || options.peerId;
     }
     else {
-      fromPeerId = options.isOut ? rootScope.myId : options.peerId;
+      fromPeerId = options.isOut ? backend.session.peekMyId() : options.peerId;
     }
-    toPeerId = options.isOut ? options.peerId : rootScope.myId;
-    toPeerId || (toPeerId = rootScope.myId);
-    const isOutbound = toPeerId !== rootScope.myId;
+    toPeerId = options.isOut ? options.peerId : backend.session.peekMyId();
+    toPeerId || (toPeerId = backend.session.peekMyId());
+    const isOutbound = toPeerId !== backend.session.peekMyId();
     const isUnclaimed = !backend.model.gift.isCheckedGiftCode(gift) || !gift.used_date;
     return { fromPeerId, toPeerId, isOutbound, isUnclaimed, gift };
 }

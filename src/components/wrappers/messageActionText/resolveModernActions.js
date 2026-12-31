@@ -1,7 +1,6 @@
 import paymentsWrapCurrencyAmount from '@helpers/paymentsWrapCurrencyAmount';
 import {i18n} from '@lib/langPack';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
-import rootScope from '@lib/rootScope';
 import getPeerTitle from '@components/wrappers/getPeerTitle';
 import shouldDisplayGiftCodeAsGift from '@helpers/shouldDisplayGiftCodeAsGift';
 import Icon from '@components/icon';
@@ -180,7 +179,7 @@ export async function resolveModernMessageAction(options, action) {
       return {handled: true, langPackKey: 'PaidMessages.StarsRefundedShort', args: [+action.stars], icon};
     }
     case MessageActionKind.STAR_GIFT: {
-      const {direction, fromId} = backend.model.gift.messageTextDetails(message, action, rootScope.myId);
+      const {direction, fromId} = backend.model.gift.messageTextDetails(message, action, backend.session.peekMyId());
       const upgradeSeparate = backend.model.message.isActionUpgradeSeparate(action);
       if(direction === 'self') {
         langPackKey = 'StarGiftSentMessageSelf';
@@ -199,7 +198,7 @@ export async function resolveModernMessageAction(options, action) {
       if(!isOut && action.resale_amount) {
         langPackKey = backend.model.payment.amountKind(action.resale_amount) === CurrencyAmountKind.TON ? 'StarGiftSentMessageSelfTon' : 'StarGiftSentMessageSelf';
         args = [backend.model.payment.formatStarsAmount(action.resale_amount)];
-      } else if(message.peerId === rootScope.myId) {
+      } else if(message.peerId === backend.session.peekMyId()) {
         langPackKey = isUpgrade ? 'ActionGiftUpgradedSelf' : 'ActionGiftTransferredSelf';
       } else {
         if(isUpgrade) {
@@ -434,7 +433,7 @@ export async function resolveModernMessageAction(options, action) {
         (backend.model.peer.isBroadcastChannel(peer) ?
           'channel' :
           'group');
-      const authorKind = message.fromId === rootScope.myId ?
+      const authorKind = message.fromId === backend.session.peekMyId() ?
         'self' :
         (message.fromId?.isUser() ? 'user' : 'unknown');
       langPackKey = getCommunityServiceMessageKey({

@@ -1,7 +1,6 @@
 import PopupWebAppLocationAccess from '@components/popups/webAppLocationAccess';
 import appSidebarRight from '@components/sidebarRight';
 import {appImManager} from '@lib/appImManagerInstance';
-import rootScope from '@lib/rootScope';
 import {dispatchWebViewEvent, getBotId, getBotPeerId} from './helpers';
 import backend from '@backend';
 
@@ -95,7 +94,7 @@ export function createLocationHandlers(webApp) {
           isPopupOpen = true;
           const popup = new PopupWebAppLocationAccess({
             botId: botPeerId,
-            myId: rootScope.myId
+            myId: backend.session.peekMyId()
           });
           popup.addEventListener('finish', async(result) => {
             isPopupOpen = false;

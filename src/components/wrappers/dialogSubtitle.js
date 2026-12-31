@@ -1,7 +1,6 @@
 import Icon from '@components/icon';
 import defaultWrapMessageForReply from '@components/wrappers/messageForReply';
 import defaultWrapPeerTitle from '@components/wrappers/peerTitle';
-import rootScope from '@lib/rootScope';
 import { i18n } from '@lib/langPack';
 import backend from '@backend';
 import {ReplyHeaderKind} from '@backend/model';
@@ -42,7 +41,7 @@ export default async function renderDialogSubtitleParts(options) {
             backend.model.message.isRegular(lastMessage)) {
             const span = document.createElement('span');
             span.classList.add('primary-text');
-            if (lastMessage.fromId === rootScope.myId) {
+            if (lastMessage.fromId === backend.session.peekMyId()) {
                 span.append(i18n('FromYou'));
                 willPrepend.unshift(span);
             }

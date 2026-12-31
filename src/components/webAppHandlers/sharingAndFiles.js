@@ -7,7 +7,6 @@ import {toastNew} from '@components/toast';
 import safeWindowOpen from '@helpers/dom/safeWindowOpen';
 import appDownloadManager from '@lib/appDownloadManager';
 import {appImManager} from '@lib/appImManagerInstance';
-import rootScope from '@lib/rootScope';
 import {
   debouncePopupMethod,
   dispatchWebViewEvent,
@@ -203,7 +202,7 @@ export function createSharingAndFilesHandlers(webApp) {
 
     try {
       await openStoryAuthoring({
-        peerId: rootScope.myId,
+        peerId: backend.session.peekMyId(),
         caption: typeof text === 'string' ? text : undefined
       });
     } catch{

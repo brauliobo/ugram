@@ -3,7 +3,6 @@ import PopupWebAppEmojiStatusAccess from '@components/popups/webAppEmojiStatusAc
 import {PopupWebAppPhoneAccess, PopupWebAppWriteAccess} from '@components/popups/webAppPermission';
 import {toastNew} from '@components/toast';
 import tsNow from '@helpers/tsNow';
-import rootScope from '@lib/rootScope';
 import {
   debouncePopupMethod,
   dispatchWebViewEvent,
@@ -58,7 +57,7 @@ export function createPermissionsAndEmojiHandlers(webApp) {
         await backend.messages.unblockBot(botId);
         await backend.messages.sendContact({
           peerId: botPeerId,
-          contactPeerId: rootScope.myId
+          contactPeerId: backend.session.peekMyId()
         });
       }
     } catch{

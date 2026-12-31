@@ -3,7 +3,6 @@ import pickKeys from '@helpers/object/pickKeys';
 import safeAssign from '@helpers/object/safeAssign';
 import {createDeferredSortedVirtualList} from '@components/deferredSortedVirtualList';
 import {attachCommunityChildBadge} from '@components/communities/communityDialog';
-import rootScope from '@lib/rootScope';
 import {getDialog} from '@stores/dialogs';
 import backend from '@backend';
 export default class SortedDialogList {
@@ -102,7 +101,7 @@ export default class SortedDialogList {
             }
             if(key === this.monoforumParentPeerId)
                 return 0;
-            if(key === this.virtualFilterId && key !== rootScope.myId)
+            if(key === this.virtualFilterId && key !== backend.session.peekMyId())
                 return 0;
             if(this.monoforumParentPeerId) {
                 const monoforumDialog = dialog || await backend.dialogs.getMonoforumDialogByParent(this.monoforumParentPeerId, key);
@@ -134,7 +133,7 @@ export default class SortedDialogList {
             peerId: (_a = this.virtualFilterId) !== null && _a !== void 0 ? _a : key,
             loadPromises,
             isBatch: true,
-            threadId: (this.virtualFilterId && key !== this.virtualFilterId) || rootScope.myId === this.virtualFilterId ? key : undefined,
+            threadId: (this.virtualFilterId && key !== this.virtualFilterId) || backend.session.peekMyId() === this.virtualFilterId ? key : undefined,
             isMainList: this.indexKey === 'index_0',
             filterId: this.filterId,
             controlled: true,
@@ -149,7 +148,7 @@ export default class SortedDialogList {
         if(key instanceof CustomPinnedDialog ||
             key instanceof CustomSortedDialog)
             return;
-        if(this.virtualFilterId === rootScope.myId)
+        if(this.virtualFilterId === backend.session.peekMyId())
             return;
         return key === this.monoforumParentPeerId ? 'monoforum' : key === this.virtualFilterId ? 'topics' : undefined;
     }

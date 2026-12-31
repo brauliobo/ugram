@@ -7,7 +7,6 @@ import {AvatarNew} from '@components/avatarNew';
 import backend from '@backend';
 import LazyLoadQueue from '@components/lazyLoadQueue';
 import SuperStickerRenderer from '@components/emoticonsDropdown/tabs/SuperStickerRenderer';
-import rootScope from '@lib/rootScope';
 import StarGiftBackdrop from '@components/stargifts/StarGiftBackdrop.vue';
 import StarGiftBadge from '@components/stargifts/StarGiftBadge.vue';
 import {changeBrightness, getRgbColorFromTelegramColor, rgbaToHexa} from '@helpers/color';
@@ -132,7 +131,7 @@ function buildGiftMenu(item, element, key) {
     return;
   const raw = item.raw;
   const saved = item.saved;
-  const profilePeerId = props.profilePeerId ?? rootScope.myId;
+  const profilePeerId = props.profilePeerId ?? backend.session.peekMyId();
   const isUniqueGift = backend.model.gift.isUnique(raw);
   const isEditableUniqueGift = !!(isUniqueGift && props.canManageGifts && saved);
   const buttons = [

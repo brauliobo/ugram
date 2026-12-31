@@ -1,6 +1,5 @@
 import { _tgico } from '@helpers/tgico';
 import Icon from '@components/icon';
-import rootScope from '@lib/rootScope';
 import backend from '@backend';
 /* import findUpClassName from "@helpers/dom/findUpClassName";
 import rootScope from "@lib/rootScope";
@@ -17,7 +16,7 @@ function isOutgoingUnread(message) {
         return false;
     }
     const peer = message.peerId !== undefined ? backend.peers.peekPeer(message.peerId) : undefined;
-    return !backend.model.message.isOutAlwaysRead(peer, message, rootScope.myId);
+    return !backend.model.message.isOutAlwaysRead(peer, message, backend.session.peekMyId());
 }
 export function getSendingStatus(message) {
     return backend.model.message.isOutgoing(message) ?

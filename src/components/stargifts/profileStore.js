@@ -1,5 +1,4 @@
 import ListenerSetter from '@helpers/listenerSetter';
-import rootScope from '@lib/rootScope';
 import { getCanManagePeerGifts } from '@components/stargifts/canManageGifts';
 import backend, {BACKEND_EVENTS} from '@backend';
 export const ALL_COLLECTIONS_ID = -1;
@@ -37,7 +36,7 @@ export function createProfileGiftsStore(props) {
         loading: false,
         loaded: false,
         error: undefined,
-        canManageGifts: props.peerId === rootScope.myId,
+        canManageGifts: props.peerId === backend.session.peekMyId(),
         chosenCollection: ALL_COLLECTIONS_ID,
         sort: 'date',
         unlimited: true,
@@ -277,7 +276,7 @@ export function createProfileGiftsStore(props) {
         updateGiftCollection: (options) => backend.payments.updateCollection(options),
         toggleGiftHidden: (input, hidden) => backend.payments.toggleGiftHidden(input, hidden),
         setEmojiStatus: async(peerId, emojiStatus) => {
-            if(peerId === rootScope.myId)
+            if(peerId === backend.session.peekMyId())
                 return backend.users.updateEmojiStatus(emojiStatus);
             return backend.chats.updateEmojiStatus(peerId.toChatId(), emojiStatus);
         }

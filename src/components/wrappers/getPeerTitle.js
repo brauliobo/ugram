@@ -1,7 +1,6 @@
 import _limitSymbols from '@helpers/string/limitSymbols';
 import I18n from '@lib/langPack';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
-import rootScope from '@lib/rootScope';
 import backend from '@backend';
 
 async function getTitleIfMonoforum(chat, activeBackend, useAsync) {
@@ -16,7 +15,7 @@ async function getTitleIfMonoforum(chat, activeBackend, useAsync) {
 }
 
 export default async function getPeerTitle(options) {
-  const {peerId = rootScope.myId, plainText, onlyFirstName, username, limitSymbols, useManagers, threadId, accountBackend = backend} = options;
+  const {peerId = backend.session.peekMyId(), plainText, onlyFirstName, username, limitSymbols, useManagers, threadId, accountBackend = backend} = options;
   const peerModel = accountBackend.model.peer;
   const useAsync = useManagers || options.accountBackend !== undefined;
   let title = '';

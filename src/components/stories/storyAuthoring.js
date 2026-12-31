@@ -1,11 +1,10 @@
 import {getFileAndOpenEditor} from '@helpers/getFileAndOpenEditor';
-import rootScope from '@lib/rootScope';
 import backend from '@backend';
 import {PrivacyRuleInputKind} from '@backend/model';
 
 // The existing media editor owns crop/adjustments; this adapter only publishes its result as a story.
 export function openStoryAuthoring(options = {}) {
-  const peerId = options.peerId || rootScope.myId;
+  const peerId = options.peerId || backend.session.peekMyId();
   let publishing = false;
   return new Promise((resolve, reject) => {
     getFileAndOpenEditor({
