@@ -14,7 +14,8 @@ import ListenerSetter from '@helpers/listenerSetter';
 import appDialogsManager from '@lib/appDialogsManager';
 import ContactsTab from '@components/sidebarLeft/tabs/contacts.vue';
 import BlockedUsersTab from '@components/sidebarLeft/tabs/blockedUsers.vue';
-import backend, {BACKEND_EVENTS} from '@backend';
+import backend from '@backend';
+import rootScope from '@lib/rootScope';
 function createDialog(options) {
     const element = document.createElement('li');
     element.className = 'row dialog-list-item';
@@ -60,7 +61,7 @@ function patchUsersService() {
     backend.users.getUserStatusForSort = () => 1;
     backend.users.getBlocked = async() => ({count: 2, peerIds: [22]});
     backend.users.toggleBlock = async(peerId, blocked) => {
-      backend.events.emit(BACKEND_EVENTS.PEER_BLOCK, {peerId, blocked});
+      rootScope.dispatchEvent('peer_block', {peerId, blocked});
     };
     return () => {
       backend.users.getContactsPeerIds = originalGetContactsPeerIds;
@@ -123,7 +124,7 @@ export function mountContactsBlockedUsersE2E() {
     ];
     const state = {
         dispatchPeerBlock(peerId, blocked) {
-            backend.events.emit(BACKEND_EVENTS.PEER_BLOCK, { peerId, blocked });
+            rootScope.dispatchEvent('peer_block', {peerId, blocked});
         },
         destroy() {
             mounts.forEach((mount) => mount.unmount());
