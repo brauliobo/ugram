@@ -94,6 +94,7 @@ const BASIC_SSL_CONFIG = USE_SELF_SIGNED_CERTS ? {
 } : undefined;
 
 const ADDITIONAL_ALIASES = {
+  '@backend': resolve(rootDir, 'src/backend'),
   '@components': resolve(rootDir, 'src/components'),
   '@helpers': resolve(rootDir, 'src/helpers'),
   '@hooks': resolve(rootDir, 'src/hooks'),

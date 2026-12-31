@@ -1,0 +1,32 @@
+export const peersContract = Object.freeze({
+  domain: 'peers',
+  capability: 'core',
+  methods: Object.freeze([
+    'canManageDirectMessages',
+    'canPinMessage',
+    'getDeleteButtonText',
+    'getDialogType',
+    'getPeer',
+    'getPeerId',
+    'getPeerMigratedTo',
+    'getPeerPhoto',
+    'getPeerString',
+    'getPeerUsername',
+    'getStarsAmount',
+    'isAnyGroup',
+    'isBot',
+    'isBotforum',
+    'isBroadcast',
+    'isBroadcastGroup',
+    'isChannel',
+    'isContact',
+    'isForum',
+    'isMegagroup',
+    'isMonoforum',
+    'isRegularUser',
+    'isSavedDialog',
+    'noForwards',
+    'resolveOutputPeer',
+    'resolvePeerRef'
+  ])
+});

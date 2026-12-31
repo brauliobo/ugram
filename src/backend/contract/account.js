@@ -1,0 +1,31 @@
+export const accountContract = Object.freeze({
+  domain: 'account',
+  capability: 'core',
+  methods: Object.freeze([
+    'acceptUrlAuth',
+    'confirmUnconfirmedAuthorization',
+    'declineUrlAuth',
+    'dismissSuggestion',
+    'finishExportSession',
+    'getAuthorizations',
+    'getChannelDefaultEmojiStatuses',
+    'getChannelRestrictedStatusEmojis',
+    'getContactBirthdays',
+    'getExportHistory',
+    'getExportRanges',
+    'getNotifyPeerTypeSettings',
+    'getPromoData',
+    'getSavedRingtones',
+    'getUnconfirmedAuthorizations',
+    'getWebAuthorizations',
+    'isPeerLocalMuted',
+    'requestUrlAuth',
+    'resetAuthorization',
+    'saveRingtone',
+    'sendVerifyEmailCode',
+    'startExportSession',
+    'updateColor',
+    'uploadRingtone',
+    'verifyEmail'
+  ])
+});

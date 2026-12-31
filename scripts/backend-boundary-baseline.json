@@ -1,0 +1,11 @@
+{
+  "ui_manager_access": 2124,
+  "ui_api_manager_proxy_import": 132,
+  "ui_app_managers_import": 568,
+  "ui_mtproto_import": 5,
+  "ui_layer_import": 0,
+  "ui_root_scope_events": 418,
+  "ui_tl_constructor_literal": 1012,
+  "backend_imports_ui": 0,
+  "backend_contract_imports_provider": 0
+}

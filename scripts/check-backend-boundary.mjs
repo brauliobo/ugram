@@ -1,0 +1,424 @@
+#!/usr/bin/env node
+
+import {existsSync, readFileSync, writeFileSync} from 'node:fs';
+import {join, resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {listProductionFiles, loadParser, relativePosix, ROOT} from './api-registry/extractor.mjs';
+
+export const BASELINE_PATH = join(ROOT, 'scripts', 'backend-boundary-baseline.json');
+export const COMPOSITION_ROOT = 'src/backend/composition.js';
+
+export const MANAGER_NAMES = new Set([
+  'appPeersManager', 'appChatsManager', 'appCommunitiesManager', 'appDocsManager',
+  'appPhotosManager', 'appPollsManager', 'appUsersManager', 'appWebPagesManager',
+  'appDraftsManager', 'appProfileManager', 'appNotificationsManager', 'apiUpdatesManager',
+  'appAvatarsManager', 'appGroupCallsManager', 'appCallsManager', 'appReactionsManager',
+  'appMessagesManager', 'appSecretChatsManager', 'appMessagesIdsManager', 'appPrivacyManager',
+  'appInlineBotsManager', 'appStickersManager', 'appLangPackManager', 'referencesStorage',
+  'appEmojiManager', 'filtersStorage', 'dialogsStorage', 'apiManager',
+  'cryptoWorker', 'passwordManager', 'apiFileManager', 'peersStorage',
+  'thumbsStorage', 'networkerFactory', 'authorizer',
+  'dcConfigurator', 'timeManager', 'appStoragesManager', 'appStateManager',
+  'appWebDocsManager', 'appPaymentsManager', 'appAttachMenuBotsManager', 'appSeamlessLoginManager',
+  'appThemesManager', 'appUsernamesManager', 'appChatInvitesManager', 'appStoriesManager',
+  'appBotsManager', 'appExportManager', 'appSpellcheckManager', 'appBoostsManager',
+  'appStatisticsManager', 'appBusinessManager', 'appTranslationsManager', 'appGifsManager',
+  'appGiftsManager', 'appGamesManager', 'monoforumDialogsStorage', 'appPromoManager',
+  'appAccountManager', 'appPassportManager', 'aiTonesManager', 'appUgramManager'
+]);
+
+export const RULE_GUIDANCE = Object.freeze({
+  ui_manager_access: 'Extend the domain contract in src/backend/contract/<domain>.js and map it in src/backends/telegram/services/<domain>.js, then call backend.<domain>.<method>() via @backend.',
+  ui_api_manager_proxy_import: 'Do not import apiManagerProxy in UI code. Add an explicit synchronous peek* or async method to the @backend contract instead.',
+  ui_app_managers_import: 'Do not import @appManagers in UI code. Expose the needed domain operation or neutral helper through @backend instead.',
+  ui_mtproto_import: 'Do not import @lib/mtproto in UI code. Hide protocol details behind the @backend contract and provider services.',
+  ui_layer_import: 'Do not import @layer in UI code. Use neutral domain shapes from @backend instead of raw TL types.',
+  ui_root_scope_events: 'Do not subscribe to or dispatch raw rootScope events from UI code. Extend the neutral @backend event contract instead.',
+  ui_tl_constructor_literal: 'Do not branch on or construct raw TL `_` constructor literals in UI code. Extend the neutral @backend domain model instead.',
+  backend_imports_ui: 'Backend code under src/backend/ and src/backends/ must never import UI modules (components, vue, pages, stores, hooks). Invert the dependency via callbacks or events.',
+  backend_contract_imports_provider: `Only the single composition root (${COMPOSITION_ROOT}) may import from src/backends/*. Keep src/backend/ provider-agnostic.`
+});
+
+export const RULES = Object.freeze(Object.keys(RULE_GUIDANCE));
+
+const UI_DIR_PREFIXES = [
+  'src/components/',
+  'src/vue/',
+  'src/pages/',
+  'src/stores/',
+  'src/hooks/',
+  'src/helpers/'
+];
+
+const UI_LIB_PREFIXES = [
+  'src/lib/appImManager/',
+  'src/lib/appDialogsManager/',
+  'src/lib/uiNotifications/',
+  'src/lib/internalLinkProcessor/',
+  'src/lib/calls/',
+  'src/lib/richTextProcessor/',
+  'src/lib/mediaPlayer/',
+  'src/lib/lottie/',
+  'src/lib/customEmoji/',
+  'src/lib/export/'
+];
+
+const UI_EXACT_FILES = new Set([
+  'src/index.js',
+  'src/lib/appImManager.js',
+  'src/lib/appDialogsManager.js',
+  'src/lib/uiNotificationsManager.js',
+  'src/lib/internalLink.js',
+  'src/lib/internalLinkProcessor.js',
+  'src/lib/appDownloadManager.js',
+  'src/lib/chatBackgroundStore.js',
+  'src/lib/langPack.js',
+  'src/lib/singleInstance.js'
+]);
+
+export function isUiBoundaryPath(rel) {
+  if(UI_EXACT_FILES.has(rel)) return true;
+  if(rel.startsWith('src/ugram/')) {
+    return !rel.startsWith('src/ugram/appManagers/');
+  }
+  return UI_DIR_PREFIXES.some((prefix) => rel.startsWith(prefix)) ||
+    UI_LIB_PREFIXES.some((prefix) => rel.startsWith(prefix));
+}
+
+function walk(node, visit, ancestors = []) {
+  if(!node || typeof node !== 'object') return;
+  if(node.type) visit(node, ancestors);
+  const next = node.type ? [...ancestors, node] : ancestors;
+  for(const [key, value] of Object.entries(node)) {
+    if(key === 'loc' || key === 'start' || key === 'end' || key === 'tokens' || key === 'comments' || key === 'errors') {
+      continue;
+    }
+    if(Array.isArray(value)) {
+      for(const child of value) walk(child, visit, next);
+    } else if(value && typeof value === 'object') {
+      walk(value, visit, next);
+    }
+  }
+}
+
+function getMemberPropName(node) {
+  if(!node || (node.type !== 'MemberExpression' && node.type !== 'OptionalMemberExpression')) return null;
+  if(!node.computed && node.property?.type === 'Identifier') return node.property.name;
+  if(node.computed && (node.property?.type === 'StringLiteral' || node.property?.type === 'Literal')) {
+    return node.property.value;
+  }
+  return null;
+}
+
+function extractScriptCode(source, file) {
+  if(!file.endsWith('.vue')) return {code: source, lineOffset: 0};
+  const match = source.match(/<script\b[^>]*>([\s\S]*?)<\/script>/);
+  if(!match) return {code: '', lineOffset: 0};
+  const prefix = source.slice(0, match.index + match[0].indexOf('>') + 1);
+  let lineOffset = 0;
+  for(let i = 0; i < prefix.length; ++i) {
+    if(prefix.charCodeAt(i) === 10) ++lineOffset;
+  }
+  return {code: match[1], lineOffset};
+}
+
+function parseCode(code, file, parser) {
+  if(!code.trim()) return null;
+  const plugins = [
+    'jsx',
+    'importAttributes',
+    'decorators-legacy',
+    'classProperties',
+    'objectRestSpread',
+    'optionalChaining',
+    'topLevelAwait'
+  ];
+  if(/\.tsx?$/.test(file)) plugins.push('typescript');
+  return parser.parse(code, {
+    sourceType: 'unambiguous',
+    allowAwaitOutsideFunction: true,
+    allowReturnOutsideFunction: true,
+    errorRecovery: false,
+    plugins
+  });
+}
+
+function isUiImportSpecifier(spec) {
+  return spec.startsWith('@components/') ||
+    spec === '@components' ||
+    spec.startsWith('@stores/') ||
+    spec.startsWith('@hooks/') ||
+    spec.startsWith('@/vue/') ||
+    spec.startsWith('@/pages/') ||
+    /(?:^|\/)(?:components|vue|pages|stores|hooks)(?:\/|$)/.test(spec);
+}
+
+function isProviderImportSpecifier(spec) {
+  return spec.startsWith('@/backends/') ||
+    spec.startsWith('../backends/') ||
+    spec.startsWith('./backends/') ||
+    /(?:^|\/)backends\//.test(spec);
+}
+
+function isTlPredicateExpression(node) {
+  if(node.type !== 'BinaryExpression') return false;
+  if(node.operator !== '===' && node.operator !== '!==' && node.operator !== '==' && node.operator !== '!=') {
+    return false;
+  }
+  const isUnderscoreMember = (n) =>
+    (n?.type === 'MemberExpression' || n?.type === 'OptionalMemberExpression') &&
+    !n.computed &&
+    n.property?.type === 'Identifier' &&
+    n.property.name === '_';
+  const isString = (n) => n?.type === 'StringLiteral' || (n?.type === 'Literal' && typeof n.value === 'string');
+  return (isUnderscoreMember(node.left) && isString(node.right)) ||
+    (isUnderscoreMember(node.right) && isString(node.left));
+}
+
+export function analyzeSource(source, file, parser = loadParser(ROOT)) {
+  const findings = [];
+  const isUi = isUiBoundaryPath(file);
+  const isBackendContract = file.startsWith('src/backend/');
+  const isBackendProvider = file.startsWith('src/backends/');
+
+  if(!isUi && !isBackendContract && !isBackendProvider) {
+    return findings;
+  }
+
+  const {code, lineOffset} = extractScriptCode(source, file);
+  let ast;
+  try {
+    ast = parseCode(code, file, parser);
+  } catch(err) {
+    throw new Error(`Failed to parse ${file}: ${err.message}`);
+  }
+  if(!ast) return findings;
+
+  const push = (rule, node, detail) => {
+    const line = (node?.loc?.start?.line || 1) + lineOffset;
+    findings.push({rule, file, line, detail});
+  };
+
+  const checkImportSpecifier = (spec, node) => {
+    if(typeof spec !== 'string') return;
+    if(isUi) {
+      if(spec === '@lib/apiManagerProxy' || spec.startsWith('@lib/apiManagerProxy/') || /(?:^|\/)apiManagerProxy(?:\.js)?$/.test(spec)) {
+        push('ui_api_manager_proxy_import', node, spec);
+      }
+      if(spec.startsWith('@appManagers/') || spec === '@appManagers' || spec.startsWith('@lib/appManagers/') || /(?:^|\/)appManagers\//.test(spec)) {
+        push('ui_app_managers_import', node, spec);
+      }
+      if(spec.startsWith('@lib/mtproto/') || spec === '@lib/mtproto' || /(?:^|\/)mtproto\//.test(spec)) {
+        push('ui_mtproto_import', node, spec);
+      }
+      if(spec === '@layer' || /(?:^|\/)layer(?:\.d\.ts)?$/.test(spec)) {
+        push('ui_layer_import', node, spec);
+      }
+      if(spec === '@lib/getProxiedManagers' || /(?:^|\/)getProxiedManagers(?:\.js)?$/.test(spec)) {
+        push('ui_manager_access', node, `import ${spec}`);
+      }
+    }
+    if(isBackendContract || isBackendProvider) {
+      if(isUiImportSpecifier(spec)) {
+        push('backend_imports_ui', node, spec);
+      }
+    }
+    if(isBackendContract && file !== COMPOSITION_ROOT) {
+      if(isProviderImportSpecifier(spec)) {
+        push('backend_contract_imports_provider', node, spec);
+      }
+    }
+  };
+
+  walk(ast, (node, ancestors) => {
+    if(node.type === 'ImportDeclaration' || node.type === 'ExportNamedDeclaration' || node.type === 'ExportAllDeclaration') {
+      if(node.source?.value) checkImportSpecifier(node.source.value, node);
+    }
+    if(node.type === 'ImportExpression' && node.source?.type === 'StringLiteral') {
+      checkImportSpecifier(node.source.value, node);
+    }
+    if(node.type === 'CallExpression' && node.callee?.type === 'Import' && node.arguments[0]?.type === 'StringLiteral') {
+      checkImportSpecifier(node.arguments[0].value, node);
+    }
+
+    if(!isUi) return;
+
+    // 1. UI manager access
+    if(node.type === 'MemberExpression' || node.type === 'OptionalMemberExpression') {
+      const prop = getMemberPropName(node);
+      if(prop && MANAGER_NAMES.has(prop)) {
+        push('ui_manager_access', node, `.${prop}`);
+      } else if(prop === 'rootScope') {
+        const objProp = getMemberPropName(node.object);
+        const objId = node.object?.type === 'Identifier' ? node.object.name : null;
+        if(objProp === 'managers' || objId === 'managers' || objProp === 'acknowledged' || objProp === 'all') {
+          push('ui_manager_access', node, 'managers.rootScope');
+        }
+      } else if(prop === 'managers') {
+        // Direct read of rootScope.managers or this.managers when not merely a property assignment
+        const parent = ancestors[ancestors.length - 1];
+        const isDirectChildOfManagerMember = parent &&
+          (parent.type === 'MemberExpression' || parent.type === 'OptionalMemberExpression') &&
+          parent.object === node &&
+          (MANAGER_NAMES.has(getMemberPropName(parent)) || getMemberPropName(parent) === 'rootScope');
+        const isAssignmentLhs = parent?.type === 'AssignmentExpression' && parent.left === node;
+        if(!isDirectChildOfManagerMember && !isAssignmentLhs) {
+          const objId = node.object?.type === 'Identifier' ? node.object.name : null;
+          if(objId === 'rootScope') {
+            push('ui_manager_access', node, 'rootScope.managers');
+          }
+        }
+      }
+    }
+
+    if(node.type === 'VariableDeclarator' && node.id?.type === 'ObjectPattern' && node.init) {
+      for(const prop of node.id.properties) {
+        if(prop.type === 'ObjectProperty' && prop.key?.type === 'Identifier' && MANAGER_NAMES.has(prop.key.name)) {
+          push('ui_manager_access', prop, `destructure ${prop.key.name}`);
+        }
+      }
+    }
+
+    // 2. UI rootScope event use
+    if(node.type === 'CallExpression' || node.type === 'OptionalCallExpression') {
+      const callee = node.callee;
+      if(callee?.type === 'MemberExpression' || callee?.type === 'OptionalMemberExpression') {
+        const method = getMemberPropName(callee);
+        const obj = callee.object;
+        if(
+          obj?.type === 'Identifier' &&
+          obj.name === 'rootScope' &&
+          (method === 'addEventListener' || method === 'removeEventListener' || method === 'dispatchEvent' || method === 'dispatchEventSingle')
+        ) {
+          push('ui_root_scope_events', node, `rootScope.${method}`);
+        }
+        if(
+          method === 'add' &&
+          node.arguments[0]?.type === 'Identifier' &&
+          node.arguments[0].name === 'rootScope'
+        ) {
+          push('ui_root_scope_events', node, 'listenerSetter.add(rootScope)');
+        }
+      }
+    }
+
+    // 3. UI TL constructor checks (_ === '...')
+    if(isTlPredicateExpression(node)) {
+      push('ui_tl_constructor_literal', node, code.slice(node.start, node.end).slice(0, 60));
+    }
+  });
+
+  return findings;
+}
+
+export function scanRepository(root = ROOT) {
+  const parser = loadParser(root);
+  const files = listProductionFiles(join(root, 'src'));
+  const findings = [];
+  const counts = Object.fromEntries(RULES.map((rule) => [rule, 0]));
+
+  for(const abs of files) {
+    const rel = relativePosix(root, abs);
+    const source = readFileSync(abs, 'utf8');
+    const fileFindings = analyzeSource(source, rel, parser);
+    for(const finding of fileFindings) {
+      findings.push(finding);
+      counts[finding.rule] = (counts[finding.rule] || 0) + 1;
+    }
+  }
+
+  return {counts, findings, scannedFiles: files.length};
+}
+
+export function evaluateBaseline(counts, baseline) {
+  const regressions = [];
+  const staleHigh = [];
+
+  for(const rule of RULES) {
+    const current = counts[rule] ?? 0;
+    const expected = baseline?.[rule] ?? 0;
+    if(current > expected) {
+      regressions.push({
+        rule,
+        current,
+        baseline: expected,
+        delta: current - expected,
+        guidance: RULE_GUIDANCE[rule]
+      });
+    } else if(current < expected) {
+      staleHigh.push({
+        rule,
+        current,
+        baseline: expected,
+        delta: expected - current
+      });
+    }
+  }
+
+  return {
+    ok: regressions.length === 0 && staleHigh.length === 0,
+    regressions,
+    staleHigh
+  };
+}
+
+export function run(argv = process.argv.slice(2)) {
+  const updateBaseline = argv.includes('--update-baseline');
+  const json = argv.includes('--json');
+  const {counts, findings, scannedFiles} = scanRepository(ROOT);
+
+  if(updateBaseline) {
+    writeFileSync(BASELINE_PATH, `${JSON.stringify(counts, null, 2)}\n`);
+    process.stdout.write(`Updated ${relativePosix(ROOT, BASELINE_PATH)}:\n${JSON.stringify(counts, null, 2)}\n`);
+    return 0;
+  }
+
+  if(!existsSync(BASELINE_PATH)) {
+    process.stderr.write(`backend-boundary: missing baseline file ${relativePosix(ROOT, BASELINE_PATH)}\n`);
+    return 1;
+  }
+
+  const baseline = JSON.parse(readFileSync(BASELINE_PATH, 'utf8'));
+  const evaluation = evaluateBaseline(counts, baseline);
+
+  if(json) {
+    process.stdout.write(`${JSON.stringify({scannedFiles, counts, baseline, ...evaluation}, null, 2)}\n`);
+  } else {
+    process.stdout.write(`backend-boundary (${scannedFiles} files scanned):\n`);
+    for(const rule of RULES) {
+      const current = counts[rule];
+      const expected = baseline[rule] ?? 0;
+      const status = current > expected ? 'FAIL (+' + (current - expected) + ')' :
+        current < expected ? 'STALE (-' + (expected - current) + ')' : 'OK';
+      process.stdout.write(`  ${rule}: ${current} / ${expected} [${status}]\n`);
+    }
+  }
+
+  if(!evaluation.ok) {
+    for(const item of evaluation.regressions) {
+      const samples = findings
+        .filter((f) => f.rule === item.rule)
+        .slice(0, 5)
+        .map((f) => `${f.file}:${f.line} (${f.detail})`)
+        .join(', ');
+      process.stderr.write(
+        `\n[REGRESSION] ${item.rule}: ${item.current} exceeds baseline ${item.baseline} (+${item.delta}).\n` +
+        `  How to fix: ${item.guidance}\n` +
+        (samples ? `  Samples: ${samples}\n` : '')
+      );
+    }
+    for(const item of evaluation.staleHigh) {
+      process.stderr.write(
+        `\n[STALE BASELINE] ${item.rule}: current count is ${item.current} but baseline is ${item.baseline} (-${item.delta}).\n` +
+        `  Lower scripts/backend-boundary-baseline.json (run: node scripts/check-backend-boundary.mjs --update-baseline) so regressions stay blocked.\n`
+      );
+    }
+    return 1;
+  }
+
+  return 0;
+}
+
+if(process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  process.exitCode = run();
+}

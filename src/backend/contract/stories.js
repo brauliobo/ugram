@@ -1,0 +1,30 @@
+export const storiesContract = Object.freeze({
+  domain: 'stories',
+  capability: 'stories',
+  methods: Object.freeze([
+    'activateStealthMode',
+    'cantPinDeleteStories',
+    'deleteStories',
+    'editStory',
+    'getAlbumStories',
+    'getAllStories',
+    'getChatsToSend',
+    'getPeerStories',
+    'getPeerStoriesSegments',
+    'getPeersStoriesSegments',
+    'getPinnedStories',
+    'getStealthMode',
+    'getStoriesArchive',
+    'getStoriesById',
+    'getStoryById',
+    'getStoryReactionsList',
+    'getStoryViewsList',
+    'getUnreadType',
+    'hasArchive',
+    'readStories',
+    'reportStory',
+    'sendStory',
+    'togglePinnedStory',
+    'toggleStoryPinnedToTop'
+  ])
+});

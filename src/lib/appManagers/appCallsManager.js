@@ -339,4 +339,25 @@ export class AppCallsManager extends AppManager {
             limit
         });
     }
+    acceptCall(id, protocol, g_b) {
+        return this.apiManager.invokeApi('phone.acceptCall', {
+            peer: this.getCallInput(id),
+            protocol,
+            g_b
+        });
+    }
+    confirmCall(id, protocol, g_a, key_fingerprint) {
+        return this.apiManager.invokeApi('phone.confirmCall', {
+            peer: this.getCallInput(id),
+            protocol,
+            g_a,
+            key_fingerprint
+        });
+    }
+    sendSignalingData(id, data) {
+        return this.apiManager.invokeApi('phone.sendSignalingData', {
+            peer: this.getCallInput(id),
+            data
+        });
+    }
 }
