@@ -29,17 +29,6 @@ export function isOfflineError(error) {
   return type === 'OFFLINE' || type === 'REQUEST_TIMEOUT';
 }
 
-export async function isManagersOffline(managers) {
-  if(typeof navigator !== 'undefined' && navigator.onLine === false) {
-    return true;
-  }
-  try {
-    return !!(await managers?.apiManager?.isOffline?.());
-  } catch(_err) {
-    return false;
-  }
-}
-
 export function normalizeSearchText(text) {
   if(typeof text !== 'string' || !text) {
     return '';

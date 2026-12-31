@@ -19,7 +19,6 @@ export default class SortedDialogList {
         this.reinitTimeouts = new Set;
         safeAssign(this, pickKeys(options, [
             'appDialogsManager',
-            'managers',
             'log',
             'indexKey',
             'filterId',

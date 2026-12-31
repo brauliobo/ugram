@@ -95,7 +95,8 @@ const managers = ((__m) => { mockBackend({communities: {...__m.appCommunitiesMan
         getChat: (id) => __awaiter(void 0, void 0, void 0, function* () { return mocks.chats.get(+id); })
     },
     appMessagesManager: {
-        isDialogUnread: mocks.isDialogUnread
+        isDialogUnread: mocks.isDialogUnread,
+        toggleDialogPin: vi.fn(() => Promise.resolve())
     },
     appNotificationsManager: {
         isPeerLocalMuted: mocks.isPeerLocalMuted
@@ -105,7 +106,7 @@ const managers = ((__m) => { mockBackend({communities: {...__m.appCommunitiesMan
     },
     dialogsStorage: {
         getAnyDialog: (id) => __awaiter(void 0, void 0, void 0, function* () { return mocks.dialogs.get(+id); }),
-        canManageTopic: () => __awaiter(void 0, void 0, void 0, function* () { return false; })
+        canManageTopic: vi.fn(() => __awaiter(void 0, void 0, void 0, function* () { return false; }))
     },
     filtersStorage: {
         getDialogFilters: mocks.getDialogFilters
@@ -120,6 +121,9 @@ function makeRow(options) {
     }
     if (options.communityChatKind) {
         li.dataset.communityChatKind = options.communityChatKind;
+    }
+    if (options.threadId !== undefined) {
+        li.dataset.threadId = '' + options.threadId;
     }
     return li;
 }
@@ -276,5 +280,43 @@ describe('DialogsContextMenu on a Community chat row', () => {
         }));
         expect(texts(buttons)).toContain('ChatList.Context.Unmute');
         expect(texts(buttons)).not.toContain('ChatList.Context.Mute');
+    }));
+    it('opens the menu for a saved dialog and toggles pin cleanly', () => __awaiter(void 0, void 0, void 0, function* () {
+        const savedPeerId = 42..toPeerId(false);
+        mocks.dialogs.set(+savedPeerId, {
+            _: 'savedDialog',
+            peerId: savedPeerId,
+            savedPeerId,
+            pFlags: {}
+        });
+        const buttons = yield openMenu(makeRow({
+            peerId: savedPeerId,
+            threadId: savedPeerId
+        }));
+        expect(texts(buttons)).toContain('ChatList.Context.Pin');
+        expect(texts(buttons)).toContain('Delete');
+        const pinButton = buttons.find((button) => button.text === 'ChatList.Context.Pin');
+        pinButton.onClick();
+        expect(managers.appMessagesManager.toggleDialogPin).toHaveBeenCalledWith({
+            peerId: savedPeerId,
+            filterId: undefined,
+            topicOrSavedId: savedPeerId
+        });
+    }));
+    it('opens the menu for a forum topic and checks topic management rights', () => __awaiter(void 0, void 0, void 0, function* () {
+        managers.dialogsStorage.canManageTopic.mockResolvedValueOnce(true);
+        mocks.dialogs.set(+peerId, {
+            _: 'forumTopic',
+            id: 77,
+            peerId,
+            pFlags: {}
+        });
+        const buttons = yield openMenu(makeRow({
+            peerId,
+            threadId: 77
+        }));
+        expect(managers.dialogsStorage.canManageTopic).toHaveBeenCalledTimes(1);
+        expect(texts(buttons)).toContain('CloseTopic');
+        expect(texts(buttons)).not.toContain('RestartTopic');
     }));
 });
