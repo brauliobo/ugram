@@ -1,7 +1,6 @@
 <script setup>
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
-import getPeerEditableUsername from '@appManagers/utils/peers/getPeerEditableUsername';
 import EditBotAvatar from '@components/vueTabs/EditBotAvatar.vue';
 import EditBotCommunitySection from '@components/vueTabs/EditBotCommunitySection.vue';
 import EditBotUsernames from '@components/vueTabs/EditBotUsernames.vue';
@@ -79,7 +78,7 @@ const usernameInvalid = computed(() => ['invalid', 'purchasable', 'taken'].inclu
 const purchaseUrl = computed(() => `https://fragment.com/username/${username.value}`);
 
 function botFatherLink(suffix) {
-  return wrapUrl(`t.me/botfather?start=${getPeerEditableUsername(data.value.user) || ''}${suffix ? `-${suffix}` : ''}`);
+  return wrapUrl(`t.me/botfather?start=${backend.model.peer.editableUsername(data.value.user) || ''}${suffix ? `-${suffix}` : ''}`);
 }
 
 function openBotFather(event, suffix) {
@@ -121,7 +120,7 @@ async function load() {
     data.value = loaded;
     firstName.value = loaded.user.first_name;
     about.value = loaded.botInfo.about || '';
-    username.value = getPeerEditableUsername(loaded.user) || '';
+    username.value = backend.model.peer.editableUsername(loaded.user) || '';
     usernameController = createEditBotUsernameController({
       originalValue: username.value,
       checkUsername: (value) => backend.users.checkUsername(value),
@@ -232,7 +231,7 @@ onBeforeUnmount(() => {
             Icon.button-icon(:name="action.icon" size="lg")
             | {{ t(action.text) }}
     EditBotCommunitySection(
-      v-if="data.user.pFlags.bot && data.user.pFlags.bot_can_edit"
+      v-if="backend.model.peer.isBot(data.user) && backend.model.peer.isBotCanEdit(data.user)"
       :data="data"
       :actions="actions"
       :middleware="middleware"

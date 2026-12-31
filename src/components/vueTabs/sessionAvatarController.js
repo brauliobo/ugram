@@ -1,6 +1,4 @@
 import {HIDDEN_PEER_ID, REPLIES_PEER_ID} from '@appManagers/constants';
-import {getPeerAvatarColorByPeer} from '@appManagers/utils/peers/getPeerColorById';
-import getPeerPhoto from '@appManagers/utils/peers/getPeerPhoto';
 import {getMiddleware} from '@helpers/middleware';
 import {pinObjectURL} from '@helpers/objectUrl';
 import {getPeerDisplayName} from '@helpers/peerDisplayName';
@@ -87,7 +85,7 @@ function peerMatchesPeerId(peer, peerId) {
   if(numericId === undefined || numericId === null) {
     return false;
   }
-  if(peer._ === 'user') {
+  if(backend.model.peer.isUser(peer)) {
     return typeof peerId.isUser === 'function' ? peerId.isUser() && peerId.toUserId() === numericId : peerId === numericId;
   }
   return typeof peerId.isUser === 'function' ? !peerId.isUser() && peerId.toChatId() === numericId : Math.abs(Number(peerId)) === Math.abs(Number(numericId));
@@ -155,16 +153,16 @@ export function createSessionAvatarController(options, dependencies = {}) {
   {
     const initialPeer = options.peer || avatarProxy.getPeer?.(options.peerId);
     const initialDeleted = !!options.deleted ||
-      (!!options.peerId?.isUser?.() && (initialPeer?._ === 'userEmpty' || !!initialPeer?.pFlags?.deleted));
+      (!!options.peerId?.isUser?.() && (backend.model.peer.isEmpty(initialPeer) || backend.model.peer.isDeleted(initialPeer)));
     if(
       !initialDeleted &&
       !(options.savedMessages && options.peerId === myId) &&
       options.peerId !== REPLIES_PEER_ID &&
       options.peerId !== HIDDEN_PEER_ID &&
       initialPeer &&
-      !(initialPeer._ === 'channel' && initialPeer.pFlags?.monoforum && initialPeer.linked_monoforum_id)
+      !(backend.model.peer.isMonoforum(initialPeer) && initialPeer.linked_monoforum_id)
     ) {
-      const initialPhoto = getPeerPhoto(initialPeer);
+      const initialPhoto = backend.model.peer.photo(initialPeer);
       if(initialPhoto) {
         const photoSize = resolvePhotoSize(options);
         const {exactUrl, fallbackUrl} = getCachedMirroredAvatarUrl(avatarProxy, options.peerId, initialPhoto, photoSize);
@@ -174,8 +172,8 @@ export function createSessionAvatarController(options, dependencies = {}) {
           currentPhotoId = initialPhoto.photo_id;
           snapshot = {
             ...snapshot,
-            color: getPeerAvatarColorByPeer(initialPeer),
-            forum: !!initialPeer.pFlags?.forum,
+            color: backend.model.peer.avatarColor(initialPeer),
+            forum: backend.model.peer.isForum(initialPeer),
             hasPhoto: true,
             imageUrl: seededUrl,
             initials: '',
@@ -253,7 +251,7 @@ export function createSessionAvatarController(options, dependencies = {}) {
   }
 
   async function loadVideo(photo, token, middleware) {
-    if(!options.withVideo || !photo?.pFlags?.has_video)
+    if(!options.withVideo || !backend.model.peer.hasPhotoVideo(photo))
       return;
     try {
       const [url, startTs] = await Promise.all([
@@ -320,7 +318,7 @@ export function createSessionAvatarController(options, dependencies = {}) {
     const peer = resolvePeer(preferLivePeer);
     const label = getPeerDisplayName(peer, {fallback: options.deleted ? 'Deleted Account' : 'Avatar', includeUsername: false});
     const isDeletedPeer = !!options.deleted ||
-      (!!options.peerId?.isUser?.() && (peer?._ === 'userEmpty' || !!peer?.pFlags?.deleted));
+      (!!options.peerId?.isUser?.() && (backend.model.peer.isEmpty(peer) || backend.model.peer.isDeleted(peer)));
     if(isDeletedPeer) {
       clearVideoPin();
       currentPhoto = undefined;
@@ -331,7 +329,7 @@ export function createSessionAvatarController(options, dependencies = {}) {
 
     let photoPeer = peer;
     let monoforum = false;
-    if(peer?._ === 'channel' && peer.pFlags?.monoforum && peer.linked_monoforum_id) {
+    if(backend.model.peer.isMonoforum(peer) && peer.linked_monoforum_id) {
       try {
         photoPeer = await backend.chats.getChat(peer.linked_monoforum_id);
       } catch{
@@ -342,15 +340,15 @@ export function createSessionAvatarController(options, dependencies = {}) {
       monoforum = !!photoPeer;
     }
 
-    const photo = getPeerPhoto(photoPeer || peer);
+    const photo = backend.model.peer.photo(photoPeer || peer);
     currentPhoto = photo;
     currentPhotoId = photo?.photo_id;
     if(!photo) {
       clearVideoPin();
       publish({
         ...initialSnapshot(options),
-        color: getPeerAvatarColorByPeer(peer),
-        forum: !!peer?.pFlags?.forum,
+        color: backend.model.peer.avatarColor(peer),
+        forum: backend.model.peer.isForum(peer),
         hasPhoto: false,
         initials: getInitials(peer),
         label,
@@ -368,9 +366,9 @@ export function createSessionAvatarController(options, dependencies = {}) {
       (cachedExactUrl || cachedFallbackUrl);
     const hasExistingImage = Boolean(seededImageUrl);
     const metadataPatch = {
-      color: getPeerAvatarColorByPeer(peer),
+      color: backend.model.peer.avatarColor(peer),
       error: undefined,
-      forum: !!peer?.pFlags?.forum,
+      forum: backend.model.peer.isForum(peer),
       hasPhoto: true,
       icon: undefined,
       initials: '',
@@ -389,7 +387,7 @@ export function createSessionAvatarController(options, dependencies = {}) {
 
     // If the exact requested photoSize is already rendered and valid, avoid redundant reload/flash.
     if(!isRetry && cachedExactUrl && snapshot.imageUrl === cachedExactUrl && !snapshot.imageError) {
-      const shouldKeepVideo = !!(options.withVideo && photo?.pFlags?.has_video);
+      const shouldKeepVideo = !!(options.withVideo && backend.model.peer.hasPhotoVideo(photo));
       if(shouldKeepVideo) {
         void loadVideo(photo, token, middleware);
       }
@@ -412,7 +410,7 @@ export function createSessionAvatarController(options, dependencies = {}) {
           return;
         }
       }
-      const shouldKeepVideo = !!(options.withVideo && photo?.pFlags?.has_video);
+      const shouldKeepVideo = !!(options.withVideo && backend.model.peer.hasPhotoVideo(photo));
       if(!shouldKeepVideo && (snapshot.videoUrl || unpinVideo)) {
         const previousUnpin = unpinVideo;
         unpinVideo = undefined;
@@ -563,10 +561,10 @@ export function createSessionAvatarController(options, dependencies = {}) {
       return;
     }
     const peer = resolvePeer(true);
-    const photoPeer = peer?._ === 'channel' && peer.pFlags?.monoforum && peer.linked_monoforum_id ?
+    const photoPeer = backend.model.peer.isMonoforum(peer) && peer.linked_monoforum_id ?
       (avatarProxy.getPeer?.(peer.linked_monoforum_id.toPeerId?.(true)) || peer) :
       peer;
-    const nextPhoto = getPeerPhoto(photoPeer);
+    const nextPhoto = backend.model.peer.photo(photoPeer);
     const nextPhotoId = nextPhoto?.photo_id;
     const photoChanged = nextPhotoId !== currentPhotoId || (!!nextPhoto !== snapshot.hasPhoto);
     if(photoChanged) {
@@ -574,7 +572,7 @@ export function createSessionAvatarController(options, dependencies = {}) {
       return;
     }
     const isDeletedPeer = !!options.deleted ||
-      (!!options.peerId?.isUser?.() && (peer?._ === 'userEmpty' || !!peer?.pFlags?.deleted));
+      (!!options.peerId?.isUser?.() && (backend.model.peer.isEmpty(peer) || backend.model.peer.isDeleted(peer)));
     if(isDeletedPeer) {
       if(snapshot.icon !== 'deletedaccount') {
         void refresh({preferLivePeer: true});
@@ -590,8 +588,8 @@ export function createSessionAvatarController(options, dependencies = {}) {
     }
     const nextLabel = getPeerDisplayName(peer, {fallback: options.deleted ? 'Deleted Account' : 'Avatar', includeUsername: false});
     const nextInitials = nextPhoto ? '' : getInitials(peer);
-    const nextColor = getPeerAvatarColorByPeer(peer);
-    const nextForum = !!peer?.pFlags?.forum;
+    const nextColor = backend.model.peer.avatarColor(peer);
+    const nextForum = backend.model.peer.isForum(peer);
     const nextSubscribed = !!peer?.subscription_until_date;
     if(
       nextLabel !== snapshot.label ||

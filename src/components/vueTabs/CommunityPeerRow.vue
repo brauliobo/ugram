@@ -7,6 +7,7 @@ import Row from '@/vue/common/layout/Row.vue';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 import {getCommunityPeerParticipantsCount} from '@components/communities/communityPeerStatus';
 import {getPeerDisplayName} from '@helpers/peerDisplayName';
+import backend from '@backend';
 
 const props = defineProps({
   disabled: {type: Boolean, required: false},
@@ -25,10 +26,11 @@ const title = computed(() => getPeerDisplayName(value.value, {fallback: String(p
 const status = computed(() => {
   if(props.subtitle) return props.subtitle;
   const current = value.value;
-  if(current?._ === 'user' && current.pFlags?.bot) return i18n.t('Bot');
+  if(backend.model.peer.isBot(current)) return i18n.t('Bot');
   const count = getCommunityPeerParticipantsCount(current);
-  if(count !== undefined) return i18n.t(current?._ === 'channel' && !current.pFlags?.megagroup ? 'Subscribers' : 'Members', [count]);
-  return i18n.t(current?._ === 'channel' && !current.pFlags?.megagroup ? 'Channel' : 'Group');
+  const isBroadcastChannel = backend.model.peer.isChannel(current) && !backend.model.peer.isForbidden(current) && !backend.model.peer.isMegagroup(current);
+  if(count !== undefined) return i18n.t(isBroadcastChannel ? 'Subscribers' : 'Members', [count]);
+  return i18n.t(isBroadcastChannel ? 'Channel' : 'Group');
 });
 
 function activate() {

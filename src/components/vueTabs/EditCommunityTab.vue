@@ -1,7 +1,6 @@
 <script setup>
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import AvatarEdit from '@components/avatarEdit';
-import getPeerId from '@appManagers/utils/peers/getPeerId';
 import {COMMUNITY_DESCRIPTION_MAX_LENGTH, COMMUNITY_TITLE_MAX_LENGTH} from '@components/communities/communityEditState';
 import CommunityAvatar from '@components/vueTabs/CommunityAvatar.vue';
 import CommunityAvatarEditor from '@components/vueTabs/CommunityAvatarEditor.vue';
@@ -19,6 +18,7 @@ import StateBlock from '@/vue/common/layout/StateBlock.vue';
 import TextField from '@/vue/common/inputs/TextField.vue';
 import Radio from '@/vue/common/inputs/Radio.vue';
 import Textarea from '@/vue/common/inputs/Textarea.vue';
+import backend from '@backend';
 
 const props = defineProps({
   tab: {type: Object, required: true}, payload: {type: Object, required: true},
@@ -77,17 +77,17 @@ async function save() {
   finally { saving.value = false; }
 }
 async function removePeer(linkedPeer) {
-  const peerId = getPeerId(linkedPeer.peer);
+  const peerId = backend.model.peer.peerId(linkedPeer.peer);
   if(removingPeerId.value !== undefined || !props.navigation.removeLinkedChat) return;
   removingPeerId.value = peerId;
   try {
     if(await props.navigation.removeLinkedChat({communityId: props.payload.communityId, peerId}) && snapshot.value) {
-      snapshot.value = {...snapshot.value, full: {...snapshot.value.full, linked_peers: linkedPeers.value.filter((item) => getPeerId(item.peer) !== peerId)}};
+      snapshot.value = {...snapshot.value, full: {...snapshot.value.full, linked_peers: linkedPeers.value.filter((item) => backend.model.peer.peerId(item.peer) !== peerId)}};
     }
   } finally { removingPeerId.value = undefined; }
 }
 function openLinkedPeer(linkedPeer) {
-  void props.navigation.openLinkedChat?.({communityId: props.payload.communityId, peerId: getPeerId(linkedPeer.peer), linked: linkedPeer, joiningPeerIds});
+  void props.navigation.openLinkedChat?.({communityId: props.payload.communityId, peerId: backend.model.peer.peerId(linkedPeer.peer), linked: linkedPeer, joiningPeerIds});
 }
 async function confirmDelete() {
   if(props.confirmDelete) return props.confirmDelete();
@@ -237,12 +237,12 @@ Stack.community-edit-tab(
       )
       CommunityPeerRow(
         v-for="linkedPeer in linkedPeers"
-        :key="getPeerId(linkedPeer.peer)"
-        :peer-id="getPeerId(linkedPeer.peer)"
+        :key="backend.model.peer.peerId(linkedPeer.peer)"
+        :peer-id="backend.model.peer.peerId(linkedPeer.peer)"
         :middleware="tab.middleware"
         :peers-adapter="peersAdapter"
         :removable="permissions.canManageChats"
-        :disabled="removingPeerId === getPeerId(linkedPeer.peer)"
+        :disabled="removingPeerId === backend.model.peer.peerId(linkedPeer.peer)"
         :subtitle="t(linkedPeer.visible === false ? 'Community.Hidden' : 'Community.Visible')"
         :data-visibility="linkedPeer.visible === false ? 'hidden' : 'visible'"
         data-testid="community-edit-linked-peer"

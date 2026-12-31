@@ -172,7 +172,7 @@ export function createActiveSessionsController(options) {
         onError(undefined);
         return false;
       }
-      authorizations = authorizations.filter((authorization) => authorization.pFlags.current);
+      authorizations = authorizations.filter((authorization) => backend.model.auth.isCurrentAuthorization(authorization));
       emit();
       if(terminateConnectedBot && connectedBotSnapshot) {
         await backend.business.updateConnectedBot({previousBotId: connectedBotSnapshot.bot_id});

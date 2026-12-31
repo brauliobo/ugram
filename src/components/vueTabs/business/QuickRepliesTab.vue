@@ -86,7 +86,7 @@ async function createShortcut() {
   errorText.value = '';
   try {
     const available = await backend.business.checkQuickReplyShortcut(shortcut);
-    if(available === false || available?._ === 'boolFalse') {
+    if(available === false || backend.model.peer.isBoolFalse(available)) {
       errorText.value = `Shortcut /${shortcut} is already in use.`;
       return;
     }

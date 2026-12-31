@@ -1,4 +1,5 @@
 import backend from '@backend';
+import {PrivacyRuleKind} from '@backend/model';
 
 function areTextWithEntitiesEqual(left, right) {
   if(left?.text !== right?.text)
@@ -12,8 +13,8 @@ function areTextWithEntitiesEqual(left, right) {
 
 export function createContactNote(text, original) {
   if(text === (original?.text || ''))
-    return original || {_: 'textWithEntities', text: '', entities: []};
-  return {_: 'textWithEntities', text, entities: []};
+    return original || backend.model.input.textWithEntities('', []);
+  return backend.model.input.textWithEntities(text, []);
 }
 
 export function validateEditContactDraft(draft) {
@@ -33,8 +34,8 @@ export function isEditContactDirty(draft, data) {
 }
 
 function canSharePhone(phonePrivacy, userId) {
-  return phonePrivacy.some((rule) => rule._ === 'privacyValueDisallowAll') &&
-    !phonePrivacy.some((rule) => rule._ === 'privacyValueAllowUsers' && rule.users.includes(userId));
+  return phonePrivacy.some((rule) => backend.model.privacy.ruleKind(rule) === PrivacyRuleKind.DISALLOW_ALL) &&
+    !phonePrivacy.some((rule) => backend.model.privacy.ruleKind(rule) === PrivacyRuleKind.ALLOW_USERS && rule.users.includes(userId));
 }
 
 export async function loadEditContactData(peerId) {

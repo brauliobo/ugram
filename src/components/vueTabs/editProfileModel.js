@@ -98,11 +98,15 @@ export function createEditProfileUsernameController(options) {
         }
     };
 }
-export function createEditProfileUsernamesController(options) {
-    let usernames = (options.usernames || []).map((username) => ({
+function normalizeProfileUsername(username) {
+    return {
         username: username.username,
-        pFlags: Object.assign({}, username.pFlags)
-    }));
+        active: backend.model.peer.isUsernameActive(username),
+        editable: backend.model.peer.isUsernameEditable(username)
+    };
+}
+export function createEditProfileUsernamesController(options) {
+    let usernames = (options.usernames || []).map(normalizeProfileUsername);
     let busyUsername;
     let disposed = false;
     const listeners = new Set();
@@ -111,7 +115,7 @@ export function createEditProfileUsernamesController(options) {
         const snapshot = getSnapshot();
         listeners.forEach((listener) => listener(snapshot));
     };
-    const activeOrder = () => usernames.filter((username) => username.pFlags.active).map((username) => username.username);
+    const activeOrder = () => usernames.filter((username) => username.active).map((username) => username.username);
     return {
         getSnapshot,
         subscribe(listener) {
@@ -122,22 +126,22 @@ export function createEditProfileUsernamesController(options) {
         replace(nextUsernames) {
             if(disposed)
                 return;
-            usernames = (nextUsernames || []).map((username) => ({username: username.username, pFlags: Object.assign({}, username.pFlags)}));
+            usernames = (nextUsernames || []).map(normalizeProfileUsername);
             emit();
         },
         async toggle(username) {
                 const item = usernames.find((candidate) => candidate.username === username);
-                if(disposed || busyUsername || !item || item.pFlags.editable)
+                if(disposed || busyUsername || !item || item.editable)
                     return false;
                 busyUsername = username;
                 emit();
-                const active = !item.pFlags.active;
+                const active = !item.active;
                 try {
                     await options.toggleUsername({username, active});
                     if(!disposed) {
                         usernames = usernames.map((candidate) => candidate.username === username ? {
                             ...candidate,
-                            pFlags: {...candidate.pFlags, active: active || undefined}
+                            active
                         } : candidate);
                     }
                     return true;
@@ -156,14 +160,14 @@ export function createEditProfileUsernamesController(options) {
         async reorder(username, offset) {
                 if(disposed || busyUsername || !offset)
                     return false;
-                const active = usernames.filter((item) => item.pFlags.active);
+                const active = usernames.filter((item) => item.active);
                 const index = active.findIndex((item) => item.username === username);
                 const nextIndex = index + offset;
                 if(index < 0 || nextIndex < 0 || nextIndex >= active.length)
                     return false;
                 const previous = usernames.slice();
                 const activeSlots = usernames.reduce((slots, item, itemIndex) => {
-                    if(item.pFlags.active)
+                    if(item.active)
                         slots.push(itemIndex);
                     return slots;
                 }, []);

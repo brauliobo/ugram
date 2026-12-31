@@ -1,9 +1,16 @@
-import { join } from '@lib/langPack';
+import {join} from '@lib/langPack';
 import deepEqual from '@helpers/object/deepEqual';
 import isSameUserId from '@helpers/isSameUserId';
-import { normalizeBusinessBotUsername } from '@appManagers/appBusinessManager';
-import { changeChatAutomationRecipientMode, excludeChatAutomationUserIds, getChatAutomationRecipientCategoryKeys, getChatAutomationRecipientSectionKinds, makeChatAutomationRecipientsDraft, toBusinessBotRecipients } from '@components/sidebarLeft/tabs/chatAutomationRecipients';
+import {changeChatAutomationRecipientMode, excludeChatAutomationUserIds, getChatAutomationRecipientCategoryKeys, getChatAutomationRecipientSectionKinds, makeChatAutomationRecipientsDraft, toBusinessBotRecipients} from '@components/sidebarLeft/tabs/chatAutomationRecipients';
 import backend from '@backend';
+
+function normalizeBusinessBotUsername(query) {
+  return query.trim()
+    .replace(/^(?:https?:\/\/)?(?:www\.)?(?:t|telegram)\.me\//i, '')
+    .replace(/^@/, '')
+    .split(/[/?#]/)[0]
+    .match(/^[a-z\d_]+$/i)?.[0];
+}
 export const CHAT_AUTOMATION_RIGHT_KEYS = [
     'reply',
     'read_messages',
@@ -84,10 +91,9 @@ export const CHAT_AUTOMATION_RECIPIENT_CATEGORIES = [{
     }];
 function makeRights(connectedBot) {
     return Object.fromEntries(CHAT_AUTOMATION_RIGHT_KEYS.map((key) => {
-        var _a, _b;
         return [
             key,
-            connectedBot ? !!((_b = (_a = connectedBot.rights) === null || _a === void 0 ? void 0 : _a.pFlags) === null || _b === void 0 ? void 0 : _b[key]) : CHAT_AUTOMATION_DEFAULT_RIGHTS.has(key)
+            connectedBot ? backend.model.peer.hasRightsFlag(connectedBot.rights, key) : CHAT_AUTOMATION_DEFAULT_RIGHTS.has(key)
         ];
     }));
 }
@@ -113,12 +119,12 @@ function getStateSnapshot(state) {
     };
 }
 function toRights(rights) {
-    const pFlags = {};
+    const flags = {};
     CHAT_AUTOMATION_RIGHT_KEYS.forEach((key) => {
-        if (rights[key])
-            pFlags[key] = true;
+        if(rights[key])
+            flags[key] = true;
     });
-    return { _: 'businessBotRights', pFlags };
+    return backend.model.peer.createBusinessBotRights(flags);
 }
 function toUserIds(peerIds) {
     return peerIds.map((peerId) => peerId.toUserId());

@@ -3,7 +3,6 @@ import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import useCommunities from '@/vue/composables/useCommunities';
 import usePeers from '@/vue/composables/usePeers';
-import getPeerId from '@appManagers/utils/peers/getPeerId';
 import Button from '@/vue/common/buttons/Button.vue';
 import Section from '@/vue/common/layout/Section.vue';
 import SectionHeader from '@/vue/common/layout/SectionHeader.vue';
@@ -91,7 +90,7 @@ async function confirmAll(reject, count) {
 async function showError(error, request) {
   await showCommunityRequestError({
     error,
-    peerId: request ? getPeerId(request.peer) : undefined
+    peerId: request ? backend.model.peer.peerId(request.peer) : undefined
   });
 }
 
@@ -104,7 +103,7 @@ function openRequest(request) {
     props.openRequest(request);
     return;
   }
-  const peerId = getPeerId(request.peer);
+  const peerId = backend.model.peer.peerId(request.peer);
   const requestedByPeerId = request.requested_by.toPeerId(false);
   showCommunityPrivateChat({
     peerId,
@@ -193,7 +192,7 @@ Stack.community-pending-requests-tab(
     Stack(gap="none" data-testid="community-pending-rows")
       CommunityPendingRequestRow(
         v-for="request in snapshot.visibleRequests"
-        :key="getPeerId(request.peer)"
+        :key="backend.model.peer.peerId(request.peer)"
         :request="request"
         :disabled="snapshot.bulkWorking"
         :middleware="tab.middleware"

@@ -11,7 +11,6 @@ import {
   isEditProfileDirty,
   loadEditProfileData
 } from '@components/vueTabs/editProfileModel';
-import getPeerEditableUsername from '@appManagers/utils/peers/getPeerEditableUsername';
 import {isUsernameValid} from '@lib/richTextProcessor/validators';
 import rootScope from '@lib/rootScope';
 import showPickUserPopup from '@components/popups/pickUser';
@@ -176,9 +175,9 @@ async function confirmUsernameToggle(item) {
   const {default: confirmationPopup} = await import('@components/confirmationPopup');
   try {
     await confirmationPopup({
-      titleLangKey: item.pFlags.active ? 'UsernameDeactivateLink' : 'UsernameActivateLink',
-      descriptionLangKey: item.pFlags.active ? 'UsernameDeactivateLinkProfileMessage' : 'UsernameActivateLinkProfileMessage',
-      button: {langKey: item.pFlags.active ? 'Hide' : 'Show'}
+      titleLangKey: item.active ? 'UsernameDeactivateLink' : 'UsernameActivateLink',
+      descriptionLangKey: item.active ? 'UsernameDeactivateLinkProfileMessage' : 'UsernameActivateLinkProfileMessage',
+      button: {langKey: item.active ? 'Hide' : 'Show'}
     });
     return true;
   } catch{
@@ -187,7 +186,7 @@ async function confirmUsernameToggle(item) {
 }
 
 async function activateUsername(item) {
-  if(item.pFlags.editable) {
+  if(item.editable) {
     placeCaretAtEnd(usernameInput.value, true, true);
     return;
   }
@@ -206,7 +205,7 @@ function startUsernameDrag(item) {
 function dropUsername(item) {
   if(!draggedUsername || draggedUsername === item.username)
     return;
-  const active = usernamesSnapshot.value.usernames.filter((candidate) => candidate.pFlags.active);
+  const active = usernamesSnapshot.value.usernames.filter((candidate) => candidate.active);
   const from = active.findIndex((candidate) => candidate.username === draggedUsername);
   const to = active.findIndex((candidate) => candidate.username === item.username);
   draggedUsername = undefined;
@@ -288,7 +287,7 @@ function focusRequestedField() {
 
 function initializeUsernames(user) {
   usernameController = createEditProfileUsernameController({
-    original: getPeerEditableUsername(user) || '',
+    original: backend.model.peer.editableUsername(user) || '',
     checkUsername: (value) => backend.users.checkUsername(value),
     isValid: isUsernameValid,
     delay: props.actions?.usernameCheckDelay
@@ -415,13 +414,13 @@ div.edit-profile-tab(data-testid="edit-profile-tab" :data-ready="data ? 'true' :
       .sidebar-left-section
         .sidebar-left-h2.sidebar-left-section-name {{ t('UsernamesProfileHeader') }}
         .sidebar-left-section-content.edit-profile-usernames(role="list")
-          .row.row-with-padding.row-with-icon.edit-profile-username-row(v-for="(item, index) in usernamesSnapshot.usernames" :key="item.username" role="listitem" :data-active="item.pFlags.active ? 'true' : 'false'" :draggable="item.pFlags.active && !item.pFlags.editable" @dragstart="startUsernameDrag(item)" @dragover.prevent @drop="dropUsername(item)")
+          .row.row-with-padding.row-with-icon.edit-profile-username-row(v-for="(item, index) in usernamesSnapshot.usernames" :key="item.username" role="listitem" :data-active="item.active ? 'true' : 'false'" :draggable="item.active && !item.editable" @dragstart="startUsernameDrag(item)" @dragover.prevent @drop="dropUsername(item)")
             button.edit-profile-username-main.row-clickable.hover-effect(type="button" :disabled="usernamesSnapshot.busyUsername === item.username" :data-testid="`edit-profile-username-${item.username}`" @click="activateUsername(item)")
               Icon.row-icon.limit_link(name="limit_link")
               .row-title-row.row-row
                 .row-title @{{ item.username }}
-                .row-title.row-title-right.row-title-right-secondary {{ t(item.pFlags.editable ? 'UsernameLinkEditable' : item.pFlags.active ? 'UsernameLinkActive' : 'UsernameLinkInactive') }}
-            .edit-profile-username-order(v-if="item.pFlags.active && !item.pFlags.editable")
+                .row-title.row-title-right.row-title-right-secondary {{ t(item.editable ? 'UsernameLinkEditable' : item.active ? 'UsernameLinkActive' : 'UsernameLinkInactive') }}
+            .edit-profile-username-order(v-if="item.active && !item.editable")
               Button.btn-icon(variant="subtle" size="sm" :disabled="index === 0 || !!usernamesSnapshot.busyUsername" :aria-label="`↑ @${item.username}`" :test-id="`edit-profile-username-up-${item.username}`" @click="reorderUsername(item, -1)") ↑
               Button.btn-icon(variant="subtle" size="sm" :disabled="index === usernamesSnapshot.usernames.length - 1 || !!usernamesSnapshot.busyUsername" :aria-label="`↓ @${item.username}`" :test-id="`edit-profile-username-down-${item.username}`" @click="reorderUsername(item, 1)") ↓
         .sidebar-left-section-caption.sidebar-left-section-content {{ t('UsernamesProfileHelp') }}

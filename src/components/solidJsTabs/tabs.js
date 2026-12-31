@@ -11,8 +11,8 @@ import lottieLoader from '@lib/lottie/lottieLoader';
 import {deleteFolder as deleteEditFolder, getEditFolderInitArgs} from '@components/sidebarLeft/tabs/editFolderShared';
 import {createArchivedAdapter} from '@components/vueTabs/archivedAdapter';
 import {mountLegacyAnimation} from '@components/vueTabs/legacyAnimation';
-import choosePhotoSize from '@appManagers/utils/photos/choosePhotoSize';
 import appDownloadManager from '@lib/appDownloadManager';
+import backend from '@backend';
 import {openStoriesViewer} from '@components/stories/storyViewerMount';
 import {getAppSidebarLeft} from '@components/sidebarLeft/getAppSidebarLeft';
 import {createTabBridge} from '@components/solidJsTabs/tabs/tabBridge';
@@ -290,7 +290,7 @@ function createMyStoriesAdapter(tab, payload) {
     events: rootScope,
     resolvePreview: (story) => {
       const media = story.media.document || story.media.photo;
-      const thumb = choosePhotoSize(media, 200, 267);
+      const thumb = backend.model.media.choosePhotoSize(media, 200, 267);
       return appDownloadManager.downloadMediaURL({media, thumb});
     },
     loadAnimation: (container, animationPayload) => mountLegacyAnimation({
@@ -448,7 +448,7 @@ export const AppTwoStepVerificationTab = scaffoldVueTab({
 tabRegistry.AppTwoStepVerificationTab = AppTwoStepVerificationTab;
 
 export const AppTwoStepVerificationEnterPasswordTab = scaffoldVueTab({
-  title: (p) => (!p.state.pFlags.has_password || p.plainPassword) ? 'PleaseEnterFirstPassword' : 'PleaseEnterCurrentPassword',
+  title: (p) => (!backend.model.auth.hasPassword(p.state) || p.plainPassword) ? 'PleaseEnterFirstPassword' : 'PleaseEnterCurrentPassword',
   vapor: true,
   getComponentModule: () => import('../vueTabs/TwoFactorVerificationEnterPasswordTab.vue'),
   getComponentProps: function(payload) {

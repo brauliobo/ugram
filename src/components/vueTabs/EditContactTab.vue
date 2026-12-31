@@ -8,7 +8,6 @@ import Row from '@/vue/common/layout/Row.vue';
 import StateBlock from '@/vue/common/layout/StateBlock.vue';
 import Switch from '@/vue/common/inputs/Switch.vue';
 import {createAdapterLifecycle, createI18nAdapter, subscribeToRootScopeEvent} from '@/vue/adapters';
-import getPeerId from '@appManagers/utils/peers/getPeerId';
 import formatUserPhone from '@components/wrappers/formatUserPhone';
 import {getUserFullName} from '@helpers/peerDisplayName';
 import {createEditContactActions} from '@components/vueTabs/editContactActions';
@@ -224,7 +223,7 @@ watch(isDirty, (dirty) => props.tab.setConfirmationGuard(dirty), {immediate: tru
 onMounted(() => {
   props.tab.container.classList.add('edit-peer-container', 'edit-contact-container');
   subscribeToRootScopeEvent('notify_settings', async(update) => {
-    if(!data.value || update.peer?._ !== 'notifyPeer' || getPeerId(update.peer.peer) !== props.payload)
+    if(!data.value || !backend.model.notification.isNotifyPeer(update.peer) || backend.model.peer.peerId(update.peer.peer) !== props.payload)
       return;
     notificationsEnabled.value = !await backend.account.isMuted(update.notify_settings);
   }, lifecycle, props.eventSource);

@@ -1,7 +1,6 @@
-import getPeerId from '@appManagers/utils/peers/getPeerId';
-import getMessageSenderPeerIdOrName from '@appManagers/utils/messages/getMessageSenderPeerIdOrName';
 import {formatSystemDateTime} from '@helpers/date';
 import backend from '@backend';
+import {MediaKind, SearchFilterKind} from '@backend/model';
 
 export const PRIVATE_SEARCH_DEBOUNCE_MS = 220;
 export const PRIVATE_SEARCH_PAGE_SIZE = 20;
@@ -19,23 +18,23 @@ export function getPrivateSearchResultId(row) {
 }
 
 export function getPrivateSearchMessagePreview(message) {
-  if(message?._ === 'message' && message.message?.trim())
+  if(backend.model.message.isRegular(message) && message.message?.trim())
     return message.message.trim();
-  const media = message?.media?._;
-  if(media === 'messageMediaPhoto')
+  const mediaKind = message?.media ? backend.model.media.kind(message.media) : undefined;
+  if(mediaKind === MediaKind.PHOTO)
     return 'Photo';
-  if(media === 'messageMediaDocument') {
-    const filename = message.media.document?.attributes?.find((attribute) => attribute._ === 'documentAttributeFilename')?.file_name;
+  if(mediaKind === MediaKind.DOCUMENT) {
+    const filename = backend.model.media.fileName(message.media.document);
     return filename || 'File';
   }
-  if(media === 'messageMediaPoll')
+  if(mediaKind === MediaKind.POLL)
     return message.media.poll?.question?.text || 'Poll';
-  if(media === 'messageMediaContact')
+  if(mediaKind === MediaKind.CONTACT)
     return 'Contact';
-  if(media === 'messageMediaGeo' || media === 'messageMediaGeoLive' || media === 'messageMediaVenue')
+  if(mediaKind === MediaKind.GEO || mediaKind === MediaKind.GEO_LIVE || mediaKind === MediaKind.VENUE)
     return 'Location';
-  if(message?._ === 'messageService')
-    return message.action?._?.replace(/^messageAction/, '') || 'Service message';
+  if(backend.model.message.isService(message))
+    return backend.model.message.serviceActionLabel(message);
   return 'Message';
 }
 
@@ -53,8 +52,8 @@ export function formatPrivateSearchTimestamp(timestamp, now = new Date(), locale
 }
 
 function createResultRow(message, options) {
-  const sender = getMessageSenderPeerIdOrName(message);
-  const savedThreadId = message.saved_peer_id ? getPeerId(message.saved_peer_id) : undefined;
+  const sender = backend.model.message.senderPeerIdOrName(message);
+  const savedThreadId = message.saved_peer_id ? backend.model.peer.peerId(message.saved_peer_id) : undefined;
   return {
     id: `${message.peerId || options.peerId}:${message.mid}`,
     date: message.date || 0,
@@ -120,7 +119,7 @@ export function createPrivateSearchController(options) {
       const result = await backend.messages.getHistory({
         peerId: options.peerId,
         query,
-        inputFilter: {_: 'inputMessagesFilterEmpty'},
+        inputFilter: backend.model.input.searchFilter(SearchFilterKind.EMPTY),
         offsetId: append ? snapshot.results.at(-1)?.mid || 0 : 0,
         limit: options.pageSize || PRIVATE_SEARCH_PAGE_SIZE,
         threadId: options.threadId || 0

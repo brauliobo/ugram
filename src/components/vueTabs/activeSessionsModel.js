@@ -1,5 +1,7 @@
+import backend from '@backend';
+
 export function createAuthorizationRow(authorization) {
-  const current = !!authorization.pFlags.current;
+  const current = backend.model.auth.isCurrentAuthorization(authorization);
   return {
     authorization,
     current,
@@ -30,8 +32,8 @@ export function createConnectedBotRow(connectedBot) {
 }
 
 export function createActiveSessionsSnapshot(authorizations, connectedBot) {
-  const currentAuthorization = authorizations.find((authorization) => authorization.pFlags.current);
-  const otherAuthorizations = authorizations.filter((authorization) => !authorization.pFlags.current);
+  const currentAuthorization = authorizations.find((authorization) => backend.model.auth.isCurrentAuthorization(authorization));
+  const otherAuthorizations = authorizations.filter((authorization) => !backend.model.auth.isCurrentAuthorization(authorization));
   return {
     connectedBot,
     current: currentAuthorization && createAuthorizationRow(currentAuthorization),

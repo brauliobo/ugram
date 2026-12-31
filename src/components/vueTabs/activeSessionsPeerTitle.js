@@ -1,19 +1,19 @@
-import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
 import {getUserFullName} from '@helpers/peerDisplayName';
+import backend from '@backend';
 
 export function getActiveSessionPeerTitle(peer, peerId, options = {}) {
   if(options.username) {
-    const username = getPeerActiveUsernames(peer)[0];
+    const username = backend.model.peer.activeUsernames(peer)[0];
     return username ? `@${username}` : '';
   }
 
-  if(peer?._ === 'user') {
+  if(backend.model.peer.isUser(peer)) {
     if(options.onlyFirstName && peer.first_name) return peer.first_name;
     const name = getUserFullName(peer);
     if(name) return name;
-    const username = getPeerActiveUsernames(peer)[0];
+    const username = backend.model.peer.activeUsernames(peer)[0];
     if(username) return username;
-    if(peer.pFlags?.deleted && options.t) return options.t('Deleted');
+    if(backend.model.peer.isDeleted(peer) && options.t) return options.t('Deleted');
   } else if(peer?.title) {
     return peer.title;
   }

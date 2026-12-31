@@ -201,9 +201,12 @@ export function formatWorkHoursSummary(workHours) {
   return `${openDays.size}/7 days`;
 }
 
+import backend from '@backend';
+import {BusinessScheduleKind} from '@backend/model';
+
 export function parseLocationForm(location) {
   const coords = location?.coordinates || location?.geoPoint || (
-    location?.geo_point && location.geo_point._ !== 'geoPointEmpty' ? location.geo_point : undefined
+    location?.geo_point && !backend.model.media.isGeoEmpty(location.geo_point) ? location.geo_point : undefined
   );
   const lat = coords?.latitude ?? coords?.lat;
   const lng = coords?.longitude ?? coords?.long;
@@ -317,13 +320,12 @@ export function formatChatLinkUrl(rawLink) {
 }
 
 export function parseBusinessRecipients(recipients) {
-  const flags = recipients?.pFlags || {};
   return {
-    excludeSelected: !!(flags.exclude_selected ?? recipients?.excludeSelected ?? recipients?.exclude_selected ?? true),
-    existingChats: !!(flags.existing_chats ?? recipients?.existingChats ?? recipients?.existing_chats),
-    newChats: !!(flags.new_chats ?? recipients?.newChats ?? recipients?.new_chats ?? true),
-    contacts: !!(flags.contacts ?? recipients?.contacts),
-    nonContacts: !!(flags.non_contacts ?? recipients?.nonContacts ?? recipients?.non_contacts),
+    excludeSelected: !!(backend.model.peer.isBusinessRecipientsExcludeSelected(recipients) || (recipients?.excludeSelected ?? recipients?.exclude_selected ?? true)),
+    existingChats: !!(backend.model.peer.isBusinessRecipientsExistingChats(recipients) || recipients?.existingChats || recipients?.existing_chats),
+    newChats: !!(backend.model.peer.isBusinessRecipientsNewChats(recipients) || (recipients?.newChats ?? recipients?.new_chats ?? true)),
+    contacts: !!(backend.model.peer.isBusinessRecipientsContacts(recipients) || recipients?.contacts),
+    nonContacts: !!(backend.model.peer.isBusinessRecipientsNonContacts(recipients) || recipients?.nonContacts || recipients?.non_contacts),
     users: Array.isArray(recipients?.users) ? recipients.users.slice() : []
   };
 }
@@ -396,12 +398,13 @@ export function parseAwayMessage(away) {
     };
   }
   const schedule = away.schedule;
+  const scheduleKind = backend.model.peer.businessScheduleKind(schedule);
   let scheduleType = 'always';
   let startDate = unixToDateTimeLocal(defaultStart);
   let endDate = unixToDateTimeLocal(defaultEnd);
-  if(schedule?._ === 'businessAwayMessageScheduleOutsideWorkHours' || schedule?.type === 'outsideWorkingHours') {
+  if(scheduleKind === BusinessScheduleKind.OUTSIDE_WORK_HOURS || schedule?.type === 'outsideWorkingHours') {
     scheduleType = 'outsideWorkingHours';
-  } else if(schedule?._ === 'businessAwayMessageScheduleCustom' || schedule?.type === 'custom') {
+  } else if(scheduleKind === BusinessScheduleKind.CUSTOM || schedule?.type === 'custom') {
     scheduleType = 'custom';
     startDate = unixToDateTimeLocal(schedule.start_date ?? schedule.startDate ?? defaultStart);
     endDate = unixToDateTimeLocal(schedule.end_date ?? schedule.endDate ?? defaultEnd);
@@ -409,7 +412,7 @@ export function parseAwayMessage(away) {
   return {
     enabled: true,
     shortcutId: String(away.shortcut_id ?? away.shortcutId ?? ''),
-    offlineOnly: !!(away.pFlags?.offline_only ?? away.offlineOnly ?? away.offline_only),
+    offlineOnly: !!(backend.model.peer.isBusinessAwayOfflineOnly(away) || away.offlineOnly || away.offline_only),
     scheduleType,
     startDate,
     endDate,

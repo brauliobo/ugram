@@ -1,13 +1,10 @@
-import { getCommunityAddMode } from '@appManagers/utils/communities/communityAddMode';
-import hasRights from '@appManagers/utils/chats/hasRights';
-import getPeerId from '@appManagers/utils/peers/getPeerId';
-import { canSaveCommunityEdit, hasCommunityEditChanges, saveCurrentCommunityAvatar } from '@components/communities/communityEditState';
+import {canSaveCommunityEdit, hasCommunityEditChanges, saveCurrentCommunityAvatar} from '@components/communities/communityEditState';
 import backend from '@backend';
 export function getCommunityPeerKind(peer) {
-    if ((peer === null || peer === void 0 ? void 0 : peer._) === 'user' && peer.pFlags.bot) {
+    if(backend.model.peer.isBot(peer)) {
         return 'bot';
     }
-    if ((peer === null || peer === void 0 ? void 0 : peer._) === 'channel' && peer.pFlags.broadcast) {
+    if(backend.model.peer.isChannel(peer) && !backend.model.peer.isForbidden(peer) && backend.model.peer.hasBroadcastFlag(peer)) {
         return 'channel';
     }
     return 'group';
@@ -133,16 +130,16 @@ export function createAddGroupController(options) {
 }
 export function getCommunityEditPermissions(community) {
     const hasPermission = (permission) => {
-        return hasRights(community, permission);
+        return backend.model.peer.hasRights(community, permission);
     };
     return {
         canEditInfo: hasPermission('change_info'),
         canManageChats: hasPermission('manage_linked_peers'),
-        canDeleteCommunity: community._ === 'community' && !!community.pFlags.creator
+        canDeleteCommunity: backend.model.peer.isCommunity(community) && !backend.model.peer.isForbidden(community) && backend.model.peer.isCreator(community)
     };
 }
 export function getCommunityEditInitialState(community, full) {
-    const savedMode = getCommunityAddMode(community._ === 'community' ? community.default_banned_rights : undefined);
+    const savedMode = backend.model.peer.communityAddMode(community);
     return {
         savedTitle: community.title,
         title: community.title,
@@ -268,10 +265,10 @@ export function filterCommunityCandidates(chats, bots, query) {
             .some((part) => part.toLocaleLowerCase().includes(normalizedQuery));
     };
     const chatPeerIds = chats
-        .filter((chat) => chat._ === 'channel' && matches([chat.title]))
+        .filter((chat) => backend.model.peer.isChannel(chat) && !backend.model.peer.isForbidden(chat) && matches([chat.title]))
         .map((chat) => chat.id.toPeerId(true));
     const botPeerIds = bots
-        .filter((bot) => bot._ === 'user' && matches([
+        .filter((bot) => backend.model.peer.isUser(bot) && matches([
         bot.first_name,
         bot.last_name,
         bot.username
@@ -348,10 +345,9 @@ export function createCommunityCandidatesController(options) {
     };
 }
 export function getVisibleCommunityRequests(state, stagedPeerIds) {
-    return ((state === null || state === void 0 ? void 0 : state.requests) || []).filter((request) => !stagedPeerIds.has(getPeerId(request.peer)));
+    return ((state === null || state === void 0 ? void 0 : state.requests) || []).filter((request) => !stagedPeerIds.has(backend.model.peer.peerId(request.peer)));
 }
 export function createCommunityPendingRequestsController(options) {
-    var _a;
     let disposed = false;
     let activeAction;
     const commits = new Set();
@@ -359,6 +355,7 @@ export function createCommunityPendingRequestsController(options) {
     const listeners = new Set();
     let community = options.initialCommunity;
     let state = options.initialState;
+    const isOnlyAdminsCanAdd = (comm) => backend.model.peer.isCommunity(comm) && !backend.model.peer.isForbidden(comm) && backend.model.peer.hasDefaultBannedRight(comm, 'manage_linked_peers');
     let snapshot = {
         community,
         state,
@@ -368,12 +365,11 @@ export function createCommunityPendingRequestsController(options) {
         loadFailed: false,
         bulkWorking: false,
         retrying: false,
-        onlyAdminsCanAdd: !!community && community._ === 'community' && !!((_a = community.default_banned_rights) === null || _a === void 0 ? void 0 : _a.pFlags.manage_linked_peers)
+        onlyAdminsCanAdd: isOnlyAdminsCanAdd(community)
     };
     const emit = () => {
-        var _a;
         snapshot = Object.assign(Object.assign({}, snapshot), { community,
-            state, visibleRequests: getVisibleCommunityRequests(state, stagedPeerIds), onlyAdminsCanAdd: !!community && community._ === 'community' && !!((_a = community.default_banned_rights) === null || _a === void 0 ? void 0 : _a.pFlags.manage_linked_peers) });
+            state, visibleRequests: getVisibleCommunityRequests(state, stagedPeerIds), onlyAdminsCanAdd: isOnlyAdminsCanAdd(community) });
         if (!disposed)
             listeners.forEach((listener) => listener(snapshot));
     };
@@ -471,7 +467,7 @@ export function createCommunityPendingRequestsController(options) {
                 }
             },
         stage(request, reject) {
-            const peerId = getPeerId(request.peer);
+            const peerId = backend.model.peer.peerId(request.peer);
             if (disposed || stagedPeerIds.has(peerId))
                 return;
             if (activeAction)

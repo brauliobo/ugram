@@ -88,8 +88,8 @@ export function createEditBotUsernameController(options) {
 export function getEditBotUsernames(user) {
   return (user.usernames || []).map((username) => ({
     username: username.username,
-    editable: !!username.pFlags.editable,
-    active: !!username.pFlags.active
+    editable: backend.model.peer.isUsernameEditable(username),
+    active: backend.model.peer.isUsernameActive(username)
   }));
 }
 

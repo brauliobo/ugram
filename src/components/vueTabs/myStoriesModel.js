@@ -245,7 +245,7 @@ export function createMyStoriesController(options) {
     if(disposed || eventPeerId !== peerId || !story)
       return;
     const index = items.findIndex((item) => item.id === story.id);
-    const belongs = isArchive ? !story.pFlags?.pinned : !!story.pFlags?.pinned;
+    const belongs = isArchive ? !backend.model.story.isPinned(story) : backend.model.story.isPinned(story);
     let changed = index !== -1;
     if(modifiedPinned && !belongs) {
       if(index !== -1) {

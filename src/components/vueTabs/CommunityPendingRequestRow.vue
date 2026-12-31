@@ -1,6 +1,5 @@
 <script setup>
 import {computed} from 'vue';
-import getPeerId from '@appManagers/utils/peers/getPeerId';
 import formatNumber from '@helpers/number/formatNumber';
 import {createI18nAdapter} from '@/vue/adapters';
 import usePeers from '@/vue/composables/usePeers';
@@ -12,6 +11,7 @@ import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 import SessionPeerTitle from '@components/vueTabs/SessionPeerTitle.vue';
 import {getCommunityPeerParticipantsCount} from '@components/communities/communityPeerStatus';
 import {getCommunityPendingRequestSuggestionKey} from '@components/communities/communityPendingRequestPresentation';
+import backend from '@backend';
 
 const props = defineProps({
   request: {type: Object, required: true},
@@ -21,7 +21,7 @@ const props = defineProps({
 });
 const emit = defineEmits(['activate', 'apply']);
 const i18n = createI18nAdapter();
-const peerId = computed(() => getPeerId(props.request.peer));
+const peerId = computed(() => backend.model.peer.peerId(props.request.peer));
 const requestedByPeerId = computed(() => props.request.requested_by.toPeerId(false));
 const {peer} = usePeers({adapter: props.peersAdapter});
 const candidate = peer(peerId);
@@ -67,7 +67,7 @@ function apply(reject, event) {
             Icon.tgico-group_filled.community-request-pill-icon(name="group_filled" size="sm")
             span {{ formatNumber(membersCount, 1) }}
           span.ds-chip.community-request-pill(
-            v-if="!request.pFlags.visible"
+            v-if="!backend.model.peer.isCommunityRequestVisible(request)"
             :aria-label="i18n.t('Community.Hidden')"
           )
             Icon.tgico-eye2.community-request-pill-icon(name="eye2" size="sm")
