@@ -49,8 +49,11 @@ export function createStoryMediaController(props) {
     const mediaState = createObservableSnapshot();
     const readyState = createObservableSnapshot(false);
     let resolveReady;
-    const readyPromise = new Promise(resolve => {
+    let rejectReady;
+    let settled = false;
+    const readyPromise = new Promise((resolve, reject) => {
         resolveReady = resolve;
+        rejectReady = reject;
     });
     let disposed = false;
     applyContainerProps(container, props.containerProps);
@@ -62,74 +65,154 @@ export function createStoryMediaController(props) {
     cache.mounted++;
 
     const setReady = () => {
-        if(readyState.setSnapshot(true)) resolveReady(container);
+        if(settled) {
+            return;
+        }
+        settled = true;
+        readyState.setSnapshot(true);
+        resolveReady(container);
+    };
+    const setFailed = (err) => {
+        if(settled) {
+            return;
+        }
+        settled = true;
+        rejectReady(err instanceof Error ? err : new Error(String(err || 'STORY_MEDIA_FAILED')));
     };
     const setChildrenClassName = (wrapped, className) => {
-        [wrapped.images.thumb, wrapped.images.full].filter(Boolean).forEach(image => image.classList.add(className));
+        [wrapped.images.thumb, wrapped.images.full].filter(Boolean).forEach((image) => image.classList.add(className));
     };
-    const messageMedia = props.storyItem.media;
+    const messageMedia = props.storyItem?.media;
     let mediaResult;
-    if(messageMedia._ === 'messageMediaPhoto') {
+    let videoElement;
+    if(messageMedia?._ === 'messageMediaPhoto') {
         const photo = messageMedia.document || messageMedia.photo;
-        mediaResult = wrapPhoto(Object.assign(Object.assign(Object.assign(Object.assign(Object.assign({}, props), {
-            container,
-            photo,
-            middleware
-        }), props.forPreview && Object.assign(Object.assign({}, props.noAspecter && {
-            size: choosePhotoSize(photo, 150, 200)
-        }), {useRenderCache: false})), props.forViewer && {
-            size: choosePhotoSize(photo, Infinity, Infinity),
-            noFadeIn: true
-        }), {withoutPreloader: !props.withPreloader}));
-        mediaResult.then(async result => {
-            if(!middleware()) return;
-            if(props.childrenClassName) setChildrenClassName(result, props.childrenClassName);
-            await result.loadPromises.thumb;
-            if(!middleware()) return;
-            thumbState.setSnapshot(result.images.thumb);
-            setReady();
-            await result.loadPromises.full;
-            if(middleware()) mediaState.setSnapshot(result.images.full);
-        });
+        if(!photo) {
+            setFailed(new Error('STORY_MEDIA_MISSING_PHOTO'));
+        } else {
+            mediaResult = wrapPhoto(Object.assign(Object.assign(Object.assign(Object.assign(Object.assign({}, props), {
+                container,
+                photo,
+                middleware
+            }), props.forPreview && Object.assign(Object.assign({}, props.noAspecter && {
+                size: choosePhotoSize(photo, 150, 200)
+            }), {useRenderCache: false})), props.forViewer && {
+                size: choosePhotoSize(photo, Infinity, Infinity),
+                boxWidth: 420,
+                boxHeight: 746,
+                noFadeIn: true
+            }), {withoutPreloader: !props.withPreloader}));
+            Promise.resolve(mediaResult).then(async(result) => {
+                if(!middleware()) return;
+                if(props.childrenClassName && result) setChildrenClassName(result, props.childrenClassName);
+                if(result?.loadPromises?.thumb) {
+                    await result.loadPromises.thumb.catch(() => {});
+                }
+                if(!middleware()) return;
+                if(result?.images?.thumb) thumbState.setSnapshot(result.images.thumb);
+                setReady();
+                if(result?.loadPromises?.full) {
+                    await result.loadPromises.full.catch(() => {});
+                }
+                if(middleware() && result?.images?.full) {
+                    mediaState.setSnapshot(result.images.full);
+                }
+            }).catch((err) => {
+                if(middleware()) setFailed(err);
+            });
+        }
     }
-    else if(messageMedia._ === 'messageMediaDocument') {
+    else if(messageMedia?._ === 'messageMediaDocument') {
         const document = messageMedia.document;
         const altDocument = messageMedia.alt_documents?.[0];
-        mediaResult = wrapVideo(Object.assign(Object.assign(Object.assign(Object.assign(Object.assign({}, props), {
-            container,
-            doc: document,
-            altDoc: altDocument,
-            middleware
-        }), props.forViewer && {
-            noInfo: true,
-            noAutoplayAttribute: true
-        }), props.forPreview && Object.assign(Object.assign({}, props.noAspecter && {
-            photoSize: choosePhotoSize(document, 200, 200, false)
-        }), {onlyPreview: true})), {withoutPreloader: !props.withPreloader}));
-        mediaResult.then(async result => {
-            if(!middleware()) return;
-            if(props.childrenClassName) {
-                if(result?.thumb) setChildrenClassName(result.thumb, props.childrenClassName);
-                if(result?.video) result.video.classList.add(props.childrenClassName);
-            }
-            if(result?.thumb) await result.thumb.loadPromises.thumb;
-            if(!middleware()) return;
-            if(result?.thumb) thumbState.setSnapshot(result.thumb.images.full || result.thumb.images.thumb);
-            setReady();
-            const video = result?.video;
-            if(video && props.forViewer) {
-                video.loop = false;
-                video.muted = true;
-                if(IS_SAFARI) video.load();
-            }
-            await result?.loadPromise;
-            if(middleware()) mediaState.setSnapshot(video);
-        });
+        if(!document) {
+            setFailed(new Error('STORY_MEDIA_MISSING_DOCUMENT'));
+        } else {
+            mediaResult = wrapVideo(Object.assign(Object.assign(Object.assign(Object.assign(Object.assign({}, props), {
+                container,
+                doc: document,
+                altDoc: altDocument,
+                middleware
+            }), props.forViewer && {
+                boxWidth: 420,
+                boxHeight: 746,
+                noInfo: true,
+                noAutoplayAttribute: true
+            }), props.forPreview && Object.assign(Object.assign({}, props.noAspecter && {
+                photoSize: choosePhotoSize(document, 200, 200, false)
+            }), {onlyPreview: true})), {withoutPreloader: !props.withPreloader}));
+            Promise.resolve(mediaResult).then(async(result) => {
+                if(!middleware()) return;
+                if(props.childrenClassName) {
+                    if(result?.thumb) setChildrenClassName(result.thumb, props.childrenClassName);
+                    if(result?.video) result.video.classList.add(props.childrenClassName);
+                }
+                if(result?.thumb?.loadPromises?.thumb) {
+                    await result.thumb.loadPromises.thumb.catch(() => {});
+                }
+                if(!middleware()) return;
+                if(result?.thumb) thumbState.setSnapshot(result.thumb.images.full || result.thumb.images.thumb);
+                const video = videoElement = result?.video;
+                if(video && props.forViewer) {
+                    video.loop = true;
+                    video.muted = props.muted !== false;
+                    video.playsInline = true;
+                    if(IS_SAFARI) video.load();
+                    const playPromise = video.play?.();
+                    if(playPromise && typeof playPromise.catch === 'function') {
+                        playPromise.catch(() => {});
+                    }
+                }
+                setReady();
+                if(result?.loadPromise) {
+                    await result.loadPromise.catch(() => {});
+                }
+                if(middleware() && video) {
+                    mediaState.setSnapshot(video);
+                    if(props.forViewer && video.paused && !props.paused) {
+                        const playPromise = video.play?.();
+                        if(playPromise && typeof playPromise.catch === 'function') {
+                            playPromise.catch(() => {});
+                        }
+                    }
+                }
+            }).catch((err) => {
+                if(middleware()) setFailed(err);
+            });
+        }
     }
+    else {
+        setFailed(new Error(`STORY_MEDIA_UNSUPPORTED:${messageMedia?._ || 'empty'}`));
+    }
+
+    const setMuted = (muted) => {
+        if(videoElement) {
+            videoElement.muted = Boolean(muted);
+        }
+    };
+    const setPaused = (paused) => {
+        if(!videoElement) {
+            return;
+        }
+        if(paused) {
+            videoElement.pause?.();
+        } else {
+            const p = videoElement.play?.();
+            if(p && typeof p.catch === 'function') {
+                p.catch(() => {});
+            }
+        }
+    };
 
     const dispose = () => {
         if(disposed) return;
         disposed = true;
+        if(videoElement) {
+            try {
+                videoElement.pause?.();
+            } catch(_err) {}
+            videoElement = undefined;
+        }
         cache.mounted--;
         helper.destroy();
     };
@@ -138,10 +221,14 @@ export function createStoryMediaController(props) {
         container,
         div: container,
         dispose,
+        getVideo: () => videoElement,
+        isVideo: messageMedia?._ === 'messageMediaDocument',
         media: createSnapshotAccessor(mediaState),
         mediaResult,
         ready: createSnapshotAccessor(readyState),
         readyPromise,
+        setMuted,
+        setPaused,
         thumb: createSnapshotAccessor(thumbState)
     };
 }

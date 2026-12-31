@@ -39,6 +39,18 @@ function edit() {
   props.controller.edit();
 }
 
+function toggleMute() {
+  props.controller.toggleMute?.();
+}
+
+function togglePause() {
+  props.controller.togglePause?.();
+}
+
+function retry() {
+  void props.controller.retry?.();
+}
+
 onMounted(() => {
   unsubscribe = props.controller.subscribe((nextSnapshot) => snapshot.value = nextSnapshot);
   document.addEventListener('keydown', onKeydown, true);
@@ -80,13 +92,44 @@ onBeforeUnmount(() => {
         @click="previous"
       )
         Icon(name="previous" size="lg")
-      article.story-viewer-card
+      article.story-viewer-card(data-testid="story-viewer-card")
+        .story-viewer-progress(v-if="snapshot.total > 0" data-testid="story-viewer-progress")
+          span.story-viewer-progress-segment(
+            v-for="segIdx in snapshot.total"
+            :key="segIdx"
+            :class="{'is-done': segIdx - 1 < snapshot.index, 'is-active': segIdx - 1 === snapshot.index}"
+          )
+        header.story-viewer-card-header(v-if="snapshot.authorName || snapshot.isVideo")
+          .story-viewer-author
+            strong.story-viewer-author-name(v-if="snapshot.authorName" data-testid="story-viewer-author") {{ snapshot.authorName }}
+            span.story-viewer-author-time(v-if="snapshot.timeLabel") {{ snapshot.timeLabel }}
+          .story-viewer-media-controls(v-if="snapshot.isVideo")
+            button.story-viewer-media-btn(
+              type="button"
+              :aria-label="snapshot.paused ? 'Play' : 'Pause'"
+              data-testid="story-viewer-pause"
+              @click="togglePause"
+            )
+              Icon(:name="snapshot.paused ? 'play' : 'pause'" size="md")
+            button.story-viewer-media-btn(
+              type="button"
+              :aria-label="snapshot.muted ? 'Unmute' : 'Mute'"
+              data-testid="story-viewer-mute"
+              @click="toggleMute"
+            )
+              Icon(:name="snapshot.muted ? 'mute' : 'unmute'" size="md")
         .story-viewer-media-host(:aria-busy="snapshot.loading")
-          .story-viewer-media-slot(ref="mediaHost")
+          .story-viewer-media-slot(ref="mediaHost" data-testid="story-viewer-media-slot")
           .story-viewer-state-overlay(v-if="snapshot.loading || snapshot.error")
             StateBlock.story-viewer-state(v-if="snapshot.loading" kind="loading" :message="t('Loading')")
-            StateBlock.story-viewer-state(v-else-if="snapshot.error" kind="error" :message="t('Error.AnError')")
-        p.story-viewer-caption(v-if="snapshot.caption") {{ snapshot.caption }}
+            StateBlock.story-viewer-state(
+              v-else-if="snapshot.error"
+              kind="error"
+              :message="t('Error.AnError')"
+              :action-label="t('Retry')"
+              @action="retry"
+            )
+        p.story-viewer-caption(v-if="snapshot.caption" data-testid="story-viewer-caption") {{ snapshot.caption }}
         aside.story-viewer-viewers-panel(v-if="snapshot.viewersVisible" data-testid="story-viewer-viewers-panel" aria-live="polite")
           StateBlock.story-viewer-state(v-if="snapshot.viewersLoading" kind="loading" compact :message="t('Loading')")
           StateBlock.story-viewer-state(v-else-if="snapshot.viewersError" kind="error" compact :message="t('Error.AnError')")
@@ -209,57 +252,144 @@ onBeforeUnmount(() => {
 }
 
 .story-viewer-card {
-  display: grid;
-  width: min(100%, var(--ds-size-720));
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(100%, var(--ds-size-420));
+  height: min(calc(100vh - var(--ds-size-160)), var(--ds-size-720));
+  min-height: var(--ds-size-320);
   max-height: 100%;
-  min-height: 0;
   overflow: hidden;
   border-radius: var(--ds-radius-xl);
   background: var(--ds-viewer-surface);
   box-shadow: 0 var(--ds-space-5) var(--ds-space-16) var(--ds-black-32);
 }
 
+.story-viewer-progress {
+  position: absolute;
+  top: var(--ds-space-2);
+  inset-inline: var(--ds-space-3);
+  z-index: 3;
+  display: flex;
+  gap: var(--ds-space-1);
+  pointer-events: none;
+}
+
+.story-viewer-progress-segment {
+  flex: 1 1 0;
+  height: var(--ds-space-0-5);
+  border-radius: var(--ds-radius-pill);
+  background: var(--ds-viewer-surface-border);
+}
+
+.story-viewer-progress-segment.is-done,
+.story-viewer-progress-segment.is-active {
+  background: var(--ds-color-white);
+}
+
+.story-viewer-card-header {
+  position: absolute;
+  top: var(--ds-space-4);
+  inset-inline: var(--ds-space-3);
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ds-space-2);
+  pointer-events: none;
+}
+
+.story-viewer-author {
+  display: flex;
+  align-items: baseline;
+  gap: var(--ds-space-2);
+  min-width: 0;
+  text-shadow: 0 var(--ds-border-width-hairline) var(--ds-space-1) var(--ds-black-50);
+}
+
+.story-viewer-author-name {
+  font-size: var(--ds-text-md);
+  font-weight: var(--ds-weight-semibold);
+  color: var(--ds-color-white);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.story-viewer-author-time {
+  font-size: var(--ds-text-sm);
+  color: var(--ds-viewer-text-secondary);
+  white-space: nowrap;
+}
+
+.story-viewer-media-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-1-5);
+  pointer-events: auto;
+}
+
+.story-viewer-media-btn {
+  display: grid;
+  width: var(--ds-space-8);
+  height: var(--ds-space-8);
+  place-items: center;
+  border: 0;
+  border-radius: var(--ds-radius-round);
+  color: var(--ds-color-white);
+  background: var(--ds-viewer-control-bg);
+  cursor: pointer;
+}
+
 .story-viewer-media-host {
   position: relative;
-  display: grid;
-  min-width: min(0, 100%);
+  flex: 1 1 auto;
+  display: flex;
+  width: 100%;
+  min-width: 0;
   min-height: 0;
-  max-height: calc(100vh - var(--ds-size-160));
-  place-items: center;
+  align-items: center;
+  justify-content: center;
   overflow: hidden;
   background: var(--ds-viewer-bg);
 }
 
-.story-viewer-media-host :deep(.story-viewer-media) {
-  display: grid;
+.story-viewer-media-slot {
+  position: relative;
+  display: flex;
   width: 100%;
-  max-height: calc(100vh - var(--ds-size-160));
-  place-items: center;
+  height: 100%;
+  min-height: 0;
+  align-items: center;
+  justify-content: center;
+}
+
+.story-viewer-media-host :deep(.story-viewer-media) {
+  position: relative;
+  display: flex;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
 }
 
 .story-viewer-media-host :deep(img),
 .story-viewer-media-host :deep(video) {
+  position: static;
   display: block;
-  width: auto;
-  max-width: 100%;
-  height: auto;
-  max-height: calc(100vh - var(--ds-size-160));
-  object-fit: contain;
-}
-
-.story-viewer-media-slot {
-  display: grid;
   width: 100%;
-  min-height: 0;
-  place-items: center;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
 }
 
 .story-viewer-state-overlay {
   position: absolute;
   inset: 0;
+  z-index: 2;
   display: grid;
   place-items: center;
-  pointer-events: none;
 }
 
 .story-viewer-state {

@@ -9,10 +9,35 @@ function getCaption(story) {
   return caption?.text || '';
 }
 
+function normalizeStoryEntry(entry) {
+  if(typeof entry === 'number') {
+    return {_: 'storyItemSkipped', id: entry};
+  }
+  return entry;
+}
+
+function needsStoryHydration(story) {
+  if(!story) {
+    return false;
+  }
+  return story._ === 'storyItemSkipped' || !story.media;
+}
+
+function formatStoryTime(dateSec) {
+  if(!dateSec || !Number.isFinite(Number(dateSec))) {
+    return '';
+  }
+  try {
+    return new Date(Number(dateSec) * 1000).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
+  } catch(_err) {
+    return '';
+  }
+}
+
 export function createStoryViewerController(options) {
-  const stories = options.stories || [];
+  const stories = (options.stories || []).map(normalizeStoryEntry).filter(Boolean);
   const listeners = new Set();
-  let index = Math.max(0, Math.min(options.index || 0, stories.length - 1));
+  let index = Math.max(0, Math.min(options.index || 0, Math.max(0, stories.length - 1)));
   let mediaController;
   let mediaHost;
   let mediaGeneration = 0;
@@ -21,6 +46,10 @@ export function createStoryViewerController(options) {
   let disposed = false;
   let loading = false;
   let error;
+  let isVideo = false;
+  let muted = true;
+  let paused = false;
+  let authorName = '';
   let viewers = [];
   let viewersCount;
   let viewersLoading = false;
@@ -41,9 +70,14 @@ export function createStoryViewerController(options) {
     index,
     total: stories.length,
     story: stories[index],
+    authorName,
+    timeLabel: formatStoryTime(stories[index]?.date),
     caption: getCaption(stories[index]),
     loading,
     error,
+    isVideo,
+    muted,
+    paused,
     canViewers: !!stories[index]?.pFlags?.out,
     canEdit: !!stories[index]?.pFlags?.out,
     viewers,
@@ -59,6 +93,19 @@ export function createStoryViewerController(options) {
     hasPrevious: index > 0,
     hasNext: index < stories.length - 1
   });
+
+  if(options.peerId && managers?.appPeersManager?.getPeer) {
+    Promise.resolve(managers.appPeersManager.getPeer(options.peerId)).then((peer) => {
+      if(disposed || !peer) {
+        return;
+      }
+      const nextName = getPeerDisplayName(peer, {fallback: ''});
+      if(nextName && nextName !== authorName) {
+        authorName = nextName;
+        emit();
+      }
+    }).catch(() => {});
+  }
 
   const emit = () => {
     if(disposed)
@@ -202,10 +249,11 @@ export function createStoryViewerController(options) {
 
   const mountMedia = async() => {
     const generation = ++mediaGeneration;
-    const story = stories[index];
+    let story = stories[index];
     if(!story || !mediaHost) {
       disposeMedia();
       loading = false;
+      isVideo = false;
       error = undefined;
       emit();
       return;
@@ -213,13 +261,30 @@ export function createStoryViewerController(options) {
     const storyId = story.id;
     loading = true;
     error = undefined;
+    paused = false;
+    isVideo = story.media?._ === 'messageMediaDocument';
     emit();
     let nextController;
     try {
+      // Hydrate storyItemSkipped (or ID-only entries) via MTProto before rendering media.
+      if(needsStoryHydration(story) && options.peerId && typeof managers?.appStoriesManager?.getStoryById === 'function') {
+        const fetched = await managers.appStoriesManager.getStoryById(options.peerId, storyId);
+        if(disposed || generation !== mediaGeneration || stories[index]?.id !== storyId || !mediaHost) {
+          return;
+        }
+        if(!fetched || fetched._ === 'storyItemDeleted' || !fetched.media) {
+          throw new Error('STORY_EXPIRED');
+        }
+        stories[index] = story = fetched;
+        isVideo = story.media?._ === 'messageMediaDocument';
+        emit();
+      }
       nextController = createStoryMediaController({
         peerId: options.peerId,
         storyItem: story,
         forViewer: true,
+        muted,
+        paused,
         middleware: options.middleware,
         containerProps: {class: 'story-viewer-media'}
       });
@@ -231,8 +296,12 @@ export function createStoryViewerController(options) {
       const previousController = mediaController;
       mediaController = nextController;
       nextController = undefined;
+      isVideo = Boolean(mediaController.isVideo || story.media?._ === 'messageMediaDocument');
       mediaHost.replaceChildren(mediaController.container);
       previousController?.dispose();
+      if(options.peerId && storyId && !story.pFlags?.out && typeof managers?.appStoriesManager?.readStories === 'function') {
+        Promise.resolve(managers.appStoriesManager.readStories(options.peerId, storyId)).catch(() => {});
+      }
     }
     catch(nextError) {
       nextController?.dispose();
@@ -285,6 +354,25 @@ export function createStoryViewerController(options) {
         event.preventDefault();
         this.move(1);
       }
+      else if(event.key === ' ' && isVideo) {
+        event.preventDefault();
+        this.togglePause();
+      }
+    },
+    toggleMute() {
+      muted = !muted;
+      mediaController?.setMuted?.(muted);
+      emit();
+      return muted;
+    },
+    togglePause() {
+      paused = !paused;
+      mediaController?.setPaused?.(paused);
+      emit();
+      return paused;
+    },
+    retry() {
+      return mountMedia();
     },
     toggleViewers() {
       if(!stories[index]?.pFlags?.out)
