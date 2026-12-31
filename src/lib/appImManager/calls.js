@@ -81,7 +81,7 @@ export const callMethods = {
     if(currentCall) {
       await this.discardAnyCallConfirmation(currentCall.interlocutorUserId.toPeerId(false), toPeerId, 'Call', toType);
       if(!currentCall.isClosing) {
-        await currentCall.hangUp('phoneCallDiscardReasonDisconnect');
+        await currentCall.hangUp('disconnect');
       }
     }
   },

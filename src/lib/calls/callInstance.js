@@ -1,7 +1,7 @@
 /*
- * 1-on-1 phone call. CallInstance owns the call lifecycle (DH key exchange,
- * accept/confirm, signaling transport) and the tgcalls v2 (13.0.0) P2P engine:
- * RTCPeerConnection setup, ICE, SDP negotiation and media streams.
+ * 1-on-1 phone call. CallInstance owns the neutral WebRTC P2P engine
+ * (RTCPeerConnection, ICE, SDP negotiation, media streams) and delegates
+ * all signaling intents to backend.calls.*.
  */
 import ctx from '@environment/ctx';
 import safeAssign from '@helpers/object/safeAssign';
@@ -9,24 +9,19 @@ import {logger} from '@lib/logger';
 import CallInstanceBase from '@lib/calls/callInstanceBase';
 import CALL_STATE from '@lib/calls/callState';
 import {GROUP_CALL_AMPLITUDE_ANALYSE_INTERVAL_MS} from '@lib/calls/constants';
-import getCallProtocol from '@lib/calls/p2P/getCallProtocol';
 import StreamManager from '@lib/calls/streamManager';
 import {mediaDeviceMethods} from '@lib/calls/callInstance/mediaDevices';
-import {signalingMethods} from '@lib/calls/callInstance/signaling';
 import {p2pConnectionMethods} from '@lib/calls/callInstance/p2pConnection';
 import {p2pNegotiationMethods} from '@lib/calls/callInstance/p2pNegotiation';
+import backend from '@backend';
 
 export default class CallInstance extends CallInstanceBase {
   constructor(options) {
     super();
     this.log = logger('CALL');
-    if(!this.protocol) {
-      this.protocol = getCallProtocol();
-    }
     safeAssign(this, options);
     this.createdAt = Date.now();
     this.joined = false;
-    this.decryptQueue = [];
     this.dataChannelSignalingMessagePromise = Promise.resolve();
     this.videoElements = new Map();
     this.streamManager = new StreamManager(GROUP_CALL_AMPLITUDE_ANALYSE_INTERVAL_MS);
@@ -112,7 +107,7 @@ export default class CallInstance extends CallInstanceBase {
     this.clearHangUpTimeout();
     this.hangUpTimeout = ctx.setTimeout(() => {
       this.hangUpTimeout = undefined;
-      this.hangUp(reason);
+      void this.hangUp(reason);
     }, timeout);
   }
 
@@ -122,12 +117,141 @@ export default class CallInstance extends CallInstanceBase {
       this.hangUpTimeout = undefined;
     }
   }
+
+  overrideConnectionState(state) {
+    this._connectionState = state;
+    this.dispatchEvent('state', this.connectionState);
+  }
+
+  async acceptCall() {
+    const canAccept = (await Promise.all(this.dispatchResultableEvent('acceptCallOverride')))[0] ?? true;
+    if(this.isClosing || !canAccept) {
+      return;
+    }
+    this.overrideConnectionState(CALL_STATE.EXCHANGING_KEYS);
+    try {
+      await backend.calls.accept({callId: this.id});
+    } catch(err) {
+      this.log.error('accept call error', err);
+      await this.hangUp('hangup');
+    }
+  }
+
+  onCallReady(mediaConfig = {}) {
+    if(this.joined || this.isClosing) {
+      return;
+    }
+    this.log('onCallReady');
+    this.joined = true;
+    if(backend.supports('calls.e2e')) {
+      void this.getEmojisFingerprint();
+    }
+    const connections = mediaConfig.connections || [];
+    const shouldStartVideo = !!mediaConfig.initialVideo;
+    const isP2p = mediaConfig.iceTransportPolicy !== 'relay';
+    this.joinPhoneCall(connections, shouldStartVideo, isP2p).catch((err) => {
+      this.log.error('joinPhoneCall error', err);
+      void this.hangUp('disconnect');
+    });
+    // clear the EXCHANGING_KEYS override -> connectionState now follows the p2p engine
+    this.overrideConnectionState();
+  }
+
+  onCallSignal(signal) {
+    this.processSignalingMessage(signal);
+  }
+
+  async sendCallSignalingData(signal) {
+    await backend.calls.sendSignal({callId: this.id, signal});
+  }
+
+  getEmojisFingerprint() {
+    if(this.emojisFingerprint) {
+      return this.emojisFingerprint;
+    }
+    if(this.getEmojisFingerprintPromise) {
+      return this.getEmojisFingerprintPromise;
+    }
+    if(!backend.supports('calls.e2e')) {
+      return Promise.resolve(undefined);
+    }
+    return this.getEmojisFingerprintPromise = Promise.resolve(
+      backend.calls.getVerificationEmojis({callId: this.id})
+    ).then((emojis) => {
+      this.getEmojisFingerprintPromise = undefined;
+      if(emojis) {
+        this.emojisFingerprint = emojis;
+      }
+      return emojis;
+    });
+  }
+
+  toggleMuted() {
+    return this.toggleStream('audio').then(() => {
+      this.dispatchEvent('muted', this.isMuted);
+      this.dispatchEvent('mediaState', this.getMediaState('input'));
+    });
+  }
+
+  onUpdate(update) {
+    switch(update['@type']) {
+      case 'updatePhoneCallConnectionState': {
+        if(update.connectionState === 'failed') {
+          void this.hangUp('disconnect');
+          this.p2pConnectionState = update.connectionState;
+          break;
+        }
+        this.p2pConnectionState = update.connectionState;
+        if(update.connectionState === 'connected' && this.connectedAt === undefined) {
+          this.connectedAt = Date.now();
+        }
+        // a live engine state supersedes the EXCHANGING_KEYS override
+        this._connectionState = undefined;
+        this.dispatchEvent('state', this.connectionState);
+        break;
+      }
+      case 'updatePhoneCallMediaState': {
+        this.setMediaState({
+          '@type': 'MediaState',
+          type: 'output',
+          muted: update.isMuted,
+          lowBattery: update.isBatteryLow,
+          screencastState: update.screencastState === 'active' ? 'active' : 'inactive',
+          videoRotation: update.videoRotation || 0,
+          videoState: update.videoState === 'active' ? 'active' : 'inactive'
+        });
+        break;
+      }
+    }
+  }
+
+  async hangUp(discardReason = 'hangup', discardedByOtherParty = false) {
+    if(this.isClosing) {
+      return;
+    }
+    this.discardReason = discardReason;
+    this.log('hangUp', discardReason);
+    const hasVideo = this.isSharingVideo || this.isSharingScreen;
+    this.overrideConnectionState(CALL_STATE.CLOSED);
+    try {
+      this.stopPhoneCall();
+    } catch(err) {
+      this.log.error('stopPhoneCall error', err);
+    }
+    if(discardReason && !discardedByOtherParty) {
+      await backend.calls.end({
+        callId: this.id,
+        reason: discardReason,
+        duration: this.duration,
+        hadVideo: hasVideo
+      });
+    }
+  }
 }
 
 Object.assign(
   CallInstance.prototype,
   mediaDeviceMethods,
-  signalingMethods,
   p2pConnectionMethods,
   p2pNegotiationMethods
 );

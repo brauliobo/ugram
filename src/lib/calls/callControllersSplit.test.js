@@ -1,5 +1,6 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {mockBackend} from '@/tests/helpers/mockBackend';
+import {getTelegramInvoker, setTelegramInvoker, setTelegramRootScope} from '@/backends/telegram/transport';
 import rootScope from '@lib/rootScope';
 import CALL_STATE from '@lib/calls/callState';
 import GROUP_CALL_STATE from '@lib/calls/groupCallState';
@@ -33,9 +34,13 @@ vi.mock('@lib/apiManagerProxy', () => ({
 describe('lib/calls split: signaling helpers and controller state transitions', () => {
   let restoreBackend;
   let unregisterDevicePrefs;
+  let previousInvoker;
+  let controller;
 
   beforeEach(() => {
     restoreBackend = undefined;
+    previousInvoker = getTelegramInvoker();
+    setTelegramRootScope(rootScope);
     vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
     if(!window.AudioContext) {
       window.AudioContext = class FakeAudioContext {
@@ -58,8 +63,11 @@ describe('lib/calls split: signaling helpers and controller state transitions', 
   });
 
   afterEach(() => {
+    controller?.destroy?.();
+    controller = undefined;
     restoreBackend?.();
     restoreBackend = undefined;
+    setTelegramInvoker(previousInvoker);
     unregisterDevicePrefs?.();
     unregisterDevicePrefs = undefined;
     vi.restoreAllMocks();
@@ -132,30 +140,30 @@ describe('lib/calls split: signaling helpers and controller state transitions', 
   it('CallsController constructs without managers and transitions incoming requested -> discarded', async() => {
     const receivedCall = vi.fn(async() => true);
     const saveCallDebug = vi.fn(async() => true);
-    restoreBackend = mockBackend({
-      calls: {
-        receivedCall,
-        saveCallDebug,
-        discardCall: vi.fn(async() => true)
-      }
+    const discardCall = vi.fn(async() => true);
+    setTelegramInvoker((task) => {
+      if(task.name === 'appCallsManager' && task.method === 'receivedCall') return receivedCall(...task.args);
+      if(task.name === 'appCallsManager' && task.method === 'saveCallDebug') return saveCallDebug(...task.args);
+      if(task.name === 'appCallsManager' && task.method === 'discardCall') return discardCall(...task.args);
+      return Promise.resolve(undefined);
     });
+
     const audioAsset = {
       play: vi.fn(),
       playIfDifferent: vi.fn(),
       stop: vi.fn()
     };
-    const controller = new CallsController();
+    controller = new CallsController();
     controller.construct({audioAsset});
 
-    const requested = {
+    rootScope.dispatchEvent('call_update', {
       _: 'phoneCallRequested',
       id: 'call-1',
       admin_id: 777,
       pFlags: {}
-    };
-    rootScope.dispatchEvent('call_update', requested);
+    });
 
-    const instance = controller.instances.get('call-1');
+    const instance = controller.getCallByUserId(777);
     expect(instance).toBeDefined();
     expect(instance.interlocutorUserId).toBe(777);
     expect(instance.connectionState).toBe(CALL_STATE.PENDING);
@@ -171,7 +179,7 @@ describe('lib/calls split: signaling helpers and controller state transitions', 
     });
 
     expect(saveCallDebug).toHaveBeenCalledWith('call-1', 'debug-log');
-    expect(hangUpSpy).toHaveBeenCalledWith({_: 'phoneCallDiscardReasonBusy'}, true);
+    expect(hangUpSpy).toHaveBeenCalledWith('busy', true);
   });
 
   it('GroupCallInstance derives state from backend.model.call predicates', () => {
@@ -210,26 +218,26 @@ describe('lib/calls split: signaling helpers and controller state transitions', 
       cancelDelayedPlay: vi.fn(),
       createAudio: vi.fn()
     };
-    const controller = new GroupCallsController();
-    controller.construct({audioAsset, createPttController: () => ({destroy: vi.fn(), isTalking: false})});
+    const gcc = new GroupCallsController();
+    gcc.construct({audioAsset, createPttController: () => ({destroy: vi.fn(), isTalking: false})});
 
     const hangUp = vi.fn();
-    controller.currentGroupCall = {id: 'gc-42', hangUp};
+    gcc.currentGroupCall = {id: 'gc-42', hangUp};
     rootScope.dispatchEvent('group_call_update', {_: 'groupCallDiscarded', id: 'gc-42'});
     expect(hangUp).toHaveBeenCalledWith(false, false, true);
   });
 
   it('RtmpCallsController constructs without managers and clears currentCall on groupCallDiscarded', () => {
-    const controller = new RtmpCallsController();
-    controller.construct();
+    const rtmp = new RtmpCallsController();
+    rtmp.construct();
 
     const cleanup = vi.fn();
     const changed = vi.fn();
-    controller.addEventListener('currentCallChanged', changed);
-    controller._currentCall = {call: {id: 'rtmp-1'}, cleanup};
+    rtmp.addEventListener('currentCallChanged', changed);
+    rtmp._currentCall = {call: {id: 'rtmp-1'}, cleanup};
 
     rootScope.dispatchEvent('group_call_update', {_: 'groupCallDiscarded', id: 'rtmp-1'});
-    expect(controller.currentCall).toBeUndefined();
+    expect(rtmp.currentCall).toBeUndefined();
     expect(cleanup).toHaveBeenCalledOnce();
     expect(changed).toHaveBeenCalledWith(undefined);
   });

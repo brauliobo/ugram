@@ -3,6 +3,7 @@ import {
   addTelegramRootScopeListener,
   removeTelegramRootScopeListener
 } from './transport';
+import {freezeForDev} from './devFreeze';
 
 export const TELEGRAM_EVENT_MAP = Object.freeze({
   [BACKEND_EVENTS.ACCOUNT_LOGGED_IN]: 'account_logged_in',
@@ -150,23 +151,65 @@ export const TELEGRAM_EVENT_MAP = Object.freeze({
   [BACKEND_EVENTS.WEB_VIEW_RESULT_SENT]: 'web_view_result_sent'
 });
 
-function resolveTelegramEventName(neutralName) {
-  const rawName = TELEGRAM_EVENT_MAP[neutralName];
-  if(!rawName) {
-    throw new Error(`Unknown backend event "${neutralName}"`);
+const localListeners = new Map();
+const wrappedRootScopeListeners = new WeakMap();
+
+function wrapListenerForDev(listener) {
+  if(import.meta.env.PROD || typeof listener !== 'function') {
+    return listener;
   }
-  return rawName;
+  let wrapped = wrappedRootScopeListeners.get(listener);
+  if(!wrapped) {
+    wrapped = (payload) => listener(freezeForDev(payload));
+    wrappedRootScopeListeners.set(listener, wrapped);
+  }
+  return wrapped;
+}
+
+export function emitTelegramEvent(neutralName, payload) {
+  const set = localListeners.get(neutralName);
+  if(!set) {
+    return;
+  }
+  const delivered = import.meta.env.PROD ? payload : freezeForDev(payload);
+  for(const entry of [...set]) {
+    if(entry.once) {
+      set.delete(entry);
+    }
+    entry.listener(delivered);
+  }
 }
 
 export function createTelegramEvents() {
   const addEventListener = (name, listener, options) => {
-    const rawName = resolveTelegramEventName(name);
-    addTelegramRootScopeListener(rawName, listener, options);
+    const rawName = TELEGRAM_EVENT_MAP[name];
+    if(rawName) {
+      addTelegramRootScopeListener(rawName, wrapListenerForDev(listener), options);
+      return;
+    }
+    let set = localListeners.get(name);
+    if(!set) {
+      localListeners.set(name, set = new Set());
+    }
+    set.add({listener, once: Boolean(options?.once)});
   };
 
   const removeEventListener = (name, listener, options) => {
-    const rawName = resolveTelegramEventName(name);
-    removeTelegramRootScopeListener(rawName, listener, options);
+    const rawName = TELEGRAM_EVENT_MAP[name];
+    if(rawName) {
+      const target = import.meta.env.PROD ? listener : (wrappedRootScopeListeners.get(listener) || listener);
+      removeTelegramRootScopeListener(rawName, target, options);
+      return;
+    }
+    const set = localListeners.get(name);
+    if(!set) {
+      return;
+    }
+    for(const entry of set) {
+      if(entry.listener === listener) {
+        set.delete(entry);
+      }
+    }
   };
 
   return {

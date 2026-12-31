@@ -639,7 +639,7 @@ export class AppImManager extends EventListenerBase {
         popup.addEventListener('close', () => {
           const currentCall = callsController.currentCall;
           if(currentCall && currentCall !== instance && !instance.wasTryingToJoin) {
-            instance.hangUp('phoneCallDiscardReasonBusy');
+            instance.hangUp('busy');
           }
         }, {once: true});
         popup.show();

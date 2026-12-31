@@ -90,6 +90,16 @@ export const TELEGRAM_FEATURES = Object.freeze([
   'polls',
   'stories',
   'calls',
+  'calls.history',
+  'calls.debugReport',
+  'calls.group',
+  'calls.group.joinAs',
+  'calls.group.inviteLink',
+  'calls.group.recording',
+  'calls.group.messages',
+  'calls.group.title',
+  'calls.e2e',
+  'calls.livestream',
   'payments',
   'bots',
   'business',
@@ -97,7 +107,8 @@ export const TELEGRAM_FEATURES = Object.freeze([
   'statistics',
   'translations',
   'ai',
-  'localHistory'
+  'localHistory',
+  'telegram.specialPeers'
 ]);
 
 export {createTelegramAccountRef} from './accountRef';

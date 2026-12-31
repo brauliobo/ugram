@@ -1,5 +1,6 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {mockBackend} from '@/tests/helpers/mockBackend';
+import {getTelegramInvoker, setTelegramInvoker, setTelegramRootScope} from '@/backends/telegram/transport';
 import rootScope from '@lib/rootScope';
 import CALL_STATE from '@lib/calls/callState';
 import GROUP_CALL_STATE from '@lib/calls/groupCallState';
@@ -11,19 +12,6 @@ import apiManagerProxy from '@lib/apiManagerProxy';
 
 vi.mock('@environment/callSupport', () => ({default: true}));
 vi.mock('@environment/conferenceCallSupport', () => ({default: true}));
-vi.mock('@lib/apiManagerProxy', () => ({
-  default: {
-    invokeCrypto: vi.fn(async(method) => {
-      if(method === 'sha256') return new Uint8Array([10, 20, 30, 40]);
-      if(method === 'get-emojis-fingerprint') return [[0x1F600], [0x1F601], [0x1F602], [0x1F603]];
-      return new Uint8Array([1, 2, 3]);
-    }),
-    serviceMessagePort: {
-      addEventListener: vi.fn(),
-      invokeVoid: vi.fn()
-    }
-  }
-}));
 
 function makeAudioAsset() {
   return {
@@ -40,12 +28,31 @@ function flushMicrotasks() {
   return new Promise((resolve) => setTimeout(resolve, 0));
 }
 
+function installTelegramRpcStub(handlers) {
+  setTelegramInvoker((task) => {
+    const fn = handlers[`${task.name}.${task.method}`] || handlers[task.method];
+    if(fn) {
+      return Promise.resolve(fn(...(task.args || [])));
+    }
+    return Promise.resolve(undefined);
+  });
+}
+
 describe('Call signaling characterization suite (guards C1 transport extraction)', () => {
   let restoreBackend;
   let unregisterDevicePrefs;
+  let previousInvoker;
+  let controller;
 
   beforeEach(() => {
     restoreBackend = undefined;
+    previousInvoker = getTelegramInvoker();
+    setTelegramRootScope(rootScope);
+    vi.spyOn(apiManagerProxy, 'invokeCrypto').mockImplementation(async(method) => {
+      if(method === 'sha256') return new Uint8Array([10, 20, 30, 40]);
+      if(method === 'get-emojis-fingerprint') return ['1f600', '1f601', '1f602', '1f603'];
+      return new Uint8Array([1, 2, 3]);
+    });
     vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
     if(!window.AudioContext) {
       window.AudioContext = class FakeAudioContext {
@@ -68,14 +75,17 @@ describe('Call signaling characterization suite (guards C1 transport extraction)
   });
 
   afterEach(() => {
+    controller?.destroy?.();
+    controller = undefined;
     restoreBackend?.();
     restoreBackend = undefined;
+    setTelegramInvoker(previousInvoker);
     unregisterDevicePrefs?.();
     unregisterDevicePrefs = undefined;
     vi.restoreAllMocks();
   });
 
-  it('incoming 1:1 call: requested -> accept -> verified phoneCall -> joinCall', async() => {
+  it('incoming 1:1 call: requested -> accept -> verified phoneCall -> onCallReady', async() => {
     const receivedCall = vi.fn(async() => true);
     const generateDh = vi.fn(async() => ({
       a: new Uint8Array([1]),
@@ -84,24 +94,23 @@ describe('Call signaling characterization suite (guards C1 transport extraction)
       p: new Uint8Array([3])
     }));
     const acceptCall = vi.fn(async() => ({_: 'phone.phoneCall'}));
-    const saveCallState = vi.fn(async() => {});
+    const savePhonePhoneCall = vi.fn(async() => {});
     const computeKey = vi.fn(async() => ({
       key: new Uint8Array(256).fill(7),
       key_fingerprint: 'fp-123'
     }));
-    restoreBackend = mockBackend({
-      calls: {
-        receivedCall,
-        generateDh,
-        acceptCall,
-        saveCallState,
-        computeKey,
-        discardCall: vi.fn(async() => true)
-      }
+    installTelegramRpcStub({
+      receivedCall,
+      generateDh,
+      acceptCall,
+      savePhonePhoneCall,
+      computeKey,
+      discardCall: vi.fn(async() => true),
+      getCallConfig: vi.fn(async() => ({}))
     });
 
     const audioAsset = makeAudioAsset();
-    const controller = new CallsController();
+    controller = new CallsController();
     controller.construct({audioAsset});
 
     rootScope.dispatchEvent('call_update', {
@@ -112,20 +121,20 @@ describe('Call signaling characterization suite (guards C1 transport extraction)
       pFlags: {}
     });
 
-    const instance = controller.instances.get('in-1');
+    const instance = controller.getCallByUserId(501);
     expect(instance).toBeDefined();
     expect(instance.isOutgoing).toBe(false);
     expect(instance.connectionState).toBe(CALL_STATE.PENDING);
     expect(receivedCall).toHaveBeenCalledWith('in-1');
     expect(audioAsset.play).toHaveBeenCalledWith({name: 'incoming', loop: true});
 
-    const joinSpy = vi.spyOn(instance, 'joinCall').mockImplementation(() => {});
+    const joinSpy = vi.spyOn(instance, 'joinPhoneCall').mockResolvedValue(undefined);
     await instance.acceptCall();
     await flushMicrotasks();
 
     expect(instance.connectionState).toBe(CALL_STATE.EXCHANGING_KEYS);
-    expect(acceptCall).toHaveBeenCalledWith('in-1', instance.protocol, new Uint8Array([2]));
-    expect(saveCallState).toHaveBeenCalledWith({_: 'phone.phoneCall'});
+    expect(acceptCall).toHaveBeenCalledWith('in-1', expect.objectContaining({_: 'phoneCallProtocol'}), new Uint8Array([2]));
+    expect(savePhonePhoneCall).toHaveBeenCalledWith({_: 'phone.phoneCall'});
 
     // Server delivers final phoneCall with peer g_a matching g_a_hash and key_fingerprint
     rootScope.dispatchEvent('call_update', {
@@ -139,12 +148,12 @@ describe('Call signaling characterization suite (guards C1 transport extraction)
     await flushMicrotasks();
 
     expect(computeKey).toHaveBeenCalled();
-    expect(instance.dh.g_a).toEqual(new Uint8Array([55, 66]));
-    expect(instance.encryptionKey).toEqual(new Uint8Array(256).fill(7));
     expect(joinSpy).toHaveBeenCalledOnce();
+    const emojis = await instance.getEmojisFingerprint();
+    expect(emojis).toHaveLength(4);
   });
 
-  it('outgoing 1:1 call: startCallInternal -> REQUESTING -> PENDING -> phoneCallAccepted -> confirmCall -> joinCall', async() => {
+  it('outgoing 1:1 call: startCallInternal -> REQUESTING -> PENDING -> phoneCallAccepted -> confirmCall -> onCallReady', async() => {
     const getCallConfig = vi.fn(async() => ({}));
     const getProfile = vi.fn(async() => ({_: 'userFull', pFlags: {video_calls_available: true}}));
     const generateDh = vi.fn(async() => ({
@@ -163,37 +172,34 @@ describe('Call signaling characterization suite (guards C1 transport extraction)
       key: new Uint8Array(256).fill(9),
       key_fingerprint: 'fp-out'
     }));
-    const confirmCall = vi.fn(async() => ({_: 'phone.phoneCall', call: {_: 'phoneCall', id: 'out-99'}}));
-    const saveCallState = vi.fn(async() => {});
+    const confirmCall = vi.fn(async() => ({_: 'phone.phoneCall', call: {_: 'phoneCall', id: 'out-99', connections: [], pFlags: {video: true}}}));
+    const savePhonePhoneCall = vi.fn(async() => {});
 
-    restoreBackend = mockBackend({
-      profile: {getProfile},
-      calls: {
-        getCallConfig,
-        generateDh,
-        requestCall,
-        computeKey,
-        confirmCall,
-        saveCallState,
-        discardCall: vi.fn(async() => true)
-      }
+    installTelegramRpcStub({
+      getProfile,
+      getCallConfig,
+      generateDh,
+      requestCall,
+      computeKey,
+      confirmCall,
+      savePhonePhoneCall,
+      discardCall: vi.fn(async() => true)
     });
 
     const audioAsset = makeAudioAsset();
-    const controller = new CallsController();
+    controller = new CallsController();
     controller.construct({audioAsset});
 
-    await controller.startCallInternal(808, true);
+    const instance = controller.startCallInternal(808, true);
+    expect(instance.connectionState).toBe(CALL_STATE.REQUESTING);
     await flushMicrotasks();
 
-    const instance = controller.instances.get('out-99');
-    expect(instance).toBeDefined();
     expect(instance.isOutgoing).toBe(true);
     expect(instance.connectionState).toBe(CALL_STATE.PENDING);
-    expect(requestCall).toHaveBeenCalledWith(808, instance.protocol, new Uint8Array([7]), true);
+    expect(requestCall).toHaveBeenCalledWith(808, expect.objectContaining({_: 'phoneCallProtocol'}), new Uint8Array([7]), true);
     expect(audioAsset.play).toHaveBeenCalledWith({name: 'outgoing', loop: true});
 
-    const joinSpy = vi.spyOn(instance, 'joinCall').mockImplementation(() => {});
+    const joinSpy = vi.spyOn(instance, 'joinPhoneCall').mockResolvedValue(undefined);
     rootScope.dispatchEvent('call_update', {
       _: 'phoneCallAccepted',
       id: 'out-99',
@@ -203,29 +209,60 @@ describe('Call signaling characterization suite (guards C1 transport extraction)
     await flushMicrotasks();
 
     expect(computeKey).toHaveBeenCalledWith(new Uint8Array([12, 13]), new Uint8Array([5]), new Uint8Array([8]));
-    expect(confirmCall).toHaveBeenCalledWith('out-99', instance.protocol, new Uint8Array([6]), 'fp-out');
-    expect(saveCallState).toHaveBeenCalled();
+    expect(confirmCall).toHaveBeenCalledWith('out-99', expect.objectContaining({_: 'phoneCallProtocol'}), new Uint8Array([6]), 'fp-out');
+    expect(savePhonePhoneCall).toHaveBeenCalled();
     expect(joinSpy).toHaveBeenCalledOnce();
+  });
+
+  it('cancel during start(): end() while REQUESTING discards as soon as requestCall resolves', async() => {
+    let resolveRequest;
+    const discardCall = vi.fn(async() => true);
+    installTelegramRpcStub({
+      getProfile: async() => ({_: 'userFull', pFlags: {video_calls_available: false}}),
+      getCallConfig: async() => ({}),
+      generateDh: async() => ({a: new Uint8Array([1]), g_a: new Uint8Array([2]), g_a_hash: new Uint8Array([3]), p: new Uint8Array([4])}),
+      requestCall: () => new Promise((r) => { resolveRequest = r; }),
+      discardCall
+    });
+
+    controller = new CallsController();
+    controller.construct({audioAsset: makeAudioAsset()});
+
+    const call = controller.startCallInternal(909, false);
+    vi.spyOn(call, 'stopPhoneCall').mockImplementation(() => {});
+    await flushMicrotasks();
+
+    // User cancels while requestCall is still pending
+    await call.hangUp('hangup');
+    expect(call.connectionState).toBe(CALL_STATE.CLOSED);
+    expect(discardCall).not.toHaveBeenCalled();
+
+    // Server responds later -> transport immediately discards it
+    resolveRequest({_: 'phoneCallWaiting', id: 'late-909', participant_id: 909, pFlags: {}});
+    await flushMicrotasks();
+
+    expect(discardCall).toHaveBeenCalledWith('late-909', 0, {_: 'phoneCallDiscardReasonHangup'}, false);
   });
 
   it('declined 1:1 call: remote busy plays busy tone; local decline sends discardCall', async() => {
     const discardCall = vi.fn(async() => true);
-    restoreBackend = mockBackend({
-      calls: {
-        receivedCall: vi.fn(async() => true),
-        discardCall
-      }
+    installTelegramRpcStub({
+      getProfile: async() => ({_: 'userFull', pFlags: {}}),
+      getCallConfig: async() => ({}),
+      generateDh: async() => ({a: new Uint8Array([1]), g_a: new Uint8Array([2]), g_a_hash: new Uint8Array([3]), p: new Uint8Array([4])}),
+      requestCall: async() => ({_: 'phoneCallWaiting', id: 'busy-1', participant_id: 201, pFlags: {}}),
+      receivedCall: async() => true,
+      discardCall
     });
 
     const audioAsset = makeAudioAsset();
-    const controller = new CallsController();
+    controller = new CallsController();
     controller.construct({audioAsset});
 
     // Case 1: remote declines outgoing call with busy
-    const outgoing = controller.createCallInstance({isOutgoing: true, interlocutorUserId: 201});
-    outgoing.setPhoneCall({_: 'phoneCallWaiting', id: 'busy-1', pFlags: {}});
-    outgoing.overrideConnectionState(CALL_STATE.PENDING);
+    const outgoing = controller.startCallInternal(201, false);
     vi.spyOn(outgoing, 'stopPhoneCall').mockImplementation(() => {});
+    await flushMicrotasks();
 
     rootScope.dispatchEvent('call_update', {
       _: 'phoneCallDiscarded',
@@ -236,7 +273,7 @@ describe('Call signaling characterization suite (guards C1 transport extraction)
     await flushMicrotasks();
 
     expect(outgoing.connectionState).toBe(CALL_STATE.CLOSED);
-    expect(controller.instances.has('busy-1')).toBe(false);
+    expect(controller.instances.has(outgoing.id)).toBe(false);
     expect(audioAsset.play).toHaveBeenCalledWith({name: 'busy'});
     expect(discardCall).not.toHaveBeenCalled();
 
@@ -247,9 +284,9 @@ describe('Call signaling characterization suite (guards C1 transport extraction)
       admin_id: 202,
       pFlags: {}
     });
-    const incoming = controller.instances.get('decl-2');
+    const incoming = controller.getCallByUserId(202);
     vi.spyOn(incoming, 'stopPhoneCall').mockImplementation(() => {});
-    await incoming.hangUp('phoneCallDiscardReasonBusy');
+    await incoming.hangUp('busy');
 
     expect(incoming.connectionState).toBe(CALL_STATE.CLOSED);
     expect(discardCall).toHaveBeenCalledWith('decl-2', 0, {_: 'phoneCallDiscardReasonBusy'}, false);
@@ -261,22 +298,26 @@ describe('Call signaling characterization suite (guards C1 transport extraction)
       key: new Uint8Array(256).fill(1),
       key_fingerprint: 'expected-fp'
     }));
-    restoreBackend = mockBackend({
-      calls: {
-        receivedCall: vi.fn(async() => true),
-        computeKey,
-        discardCall
-      }
+    installTelegramRpcStub({
+      getProfile: async() => ({_: 'userFull', pFlags: {}}),
+      getCallConfig: async() => ({}),
+      generateDh: async() => ({a: new Uint8Array([1]), g_a: new Uint8Array([2]), g_a_hash: new Uint8Array([3]), p: new Uint8Array([4])}),
+      requestCall: async() => ({_: 'phoneCallWaiting', id: 'drop-1', participant_id: 301, pFlags: {}}),
+      receivedCall: async() => true,
+      acceptCall: async() => ({_: 'phone.phoneCall'}),
+      savePhonePhoneCall: async() => {},
+      computeKey,
+      discardCall
     });
 
     const audioAsset = makeAudioAsset();
-    const controller = new CallsController();
+    controller = new CallsController();
     controller.construct({audioAsset});
 
-    // Subcase A: ICE / P2P connection drops ('failed')
-    const dropped = controller.createCallInstance({isOutgoing: true, interlocutorUserId: 301});
-    dropped.setPhoneCall({_: 'phoneCall', id: 'drop-1', pFlags: {}});
+    // Subcase A: ICE / P2P connection drops ('failed') -> sends discardCall
+    const dropped = controller.startCallInternal(301, false);
     vi.spyOn(dropped, 'stopPhoneCall').mockImplementation(() => {});
+    await flushMicrotasks();
     dropped.onUpdate({'@type': 'updatePhoneCallConnectionState', connectionState: 'connected'});
     expect(dropped.connectionState).toBe(CALL_STATE.CONNECTED);
     expect(dropped.connectedAt).toBeDefined();
@@ -286,11 +327,18 @@ describe('Call signaling characterization suite (guards C1 transport extraction)
     expect(dropped.connectionState).toBe(CALL_STATE.CLOSED);
     expect(discardCall).toHaveBeenCalledWith('drop-1', expect.any(Number), {_: 'phoneCallDiscardReasonDisconnect'}, false);
 
-    // Subcase B: forged g_a_hash fails commitment check before touching dh.g_a
-    const forgedHash = controller.createCallInstance({isOutgoing: false, interlocutorUserId: 302});
-    forgedHash.setPhoneCall({_: 'phoneCallRequested', id: 'drop-2', pFlags: {}});
-    forgedHash.dh = {g_a_hash: new Uint8Array([1, 2, 3, 4]), b: new Uint8Array([1]), p: new Uint8Array([2])};
+    // Subcase B: forged g_a_hash fails commitment check and discards without exposing SAS
+    rootScope.dispatchEvent('call_update', {
+      _: 'phoneCallRequested',
+      id: 'drop-2',
+      admin_id: 302,
+      g_a_hash: new Uint8Array([1, 2, 3, 4]),
+      pFlags: {}
+    });
+    const forgedHash = controller.getCallByUserId(302);
     vi.spyOn(forgedHash, 'stopPhoneCall').mockImplementation(() => {});
+    await forgedHash.acceptCall();
+    await flushMicrotasks();
 
     rootScope.dispatchEvent('call_update', {
       _: 'phoneCall',
@@ -300,14 +348,21 @@ describe('Call signaling characterization suite (guards C1 transport extraction)
       pFlags: {}
     });
     await flushMicrotasks();
-    expect(forgedHash.dh.g_a).toBeUndefined();
     expect(forgedHash.connectionState).toBe(CALL_STATE.CLOSED);
+    await expect(forgedHash.getEmojisFingerprint()).resolves.toBeUndefined();
 
-    // Subcase C: matching hash but wrong key_fingerprint fails before setting dh.g_a
-    const forgedFp = controller.createCallInstance({isOutgoing: false, interlocutorUserId: 303});
-    forgedFp.setPhoneCall({_: 'phoneCallRequested', id: 'drop-3', pFlags: {}});
-    forgedFp.dh = {g_a_hash: new Uint8Array([10, 20, 30, 40]), b: new Uint8Array([1]), p: new Uint8Array([2])};
+    // Subcase C: matching hash but wrong key_fingerprint fails before exposing SAS
+    rootScope.dispatchEvent('call_update', {
+      _: 'phoneCallRequested',
+      id: 'drop-3',
+      admin_id: 303,
+      g_a_hash: new Uint8Array([10, 20, 30, 40]),
+      pFlags: {}
+    });
+    const forgedFp = controller.getCallByUserId(303);
     vi.spyOn(forgedFp, 'stopPhoneCall').mockImplementation(() => {});
+    await forgedFp.acceptCall();
+    await flushMicrotasks();
     vi.mocked(apiManagerProxy.invokeCrypto).mockResolvedValueOnce(new Uint8Array([10, 20, 30, 40]));
 
     rootScope.dispatchEvent('call_update', {
@@ -318,20 +373,26 @@ describe('Call signaling characterization suite (guards C1 transport extraction)
       pFlags: {}
     });
     await flushMicrotasks();
-    expect(forgedFp.dh.g_a).toBeUndefined();
     expect(forgedFp.connectionState).toBe(CALL_STATE.CLOSED);
+    await expect(forgedFp.getEmojisFingerprint()).resolves.toBeUndefined();
   });
 
   it('migrated to conference: closes 1:1 without discardCall and preserves one-shot snapshot', async() => {
     const discardCall = vi.fn(async() => true);
-    restoreBackend = mockBackend({calls: {discardCall}});
+    installTelegramRpcStub({
+      getProfile: async() => ({_: 'userFull', pFlags: {}}),
+      getCallConfig: async() => ({}),
+      generateDh: async() => ({a: new Uint8Array([1]), g_a: new Uint8Array([2]), g_a_hash: new Uint8Array([3]), p: new Uint8Array([4])}),
+      requestCall: async() => ({_: 'phoneCallWaiting', id: 'mig-1', participant_id: 404, pFlags: {}}),
+      discardCall
+    });
 
     const audioAsset = makeAudioAsset();
-    const controller = new CallsController();
+    controller = new CallsController();
     controller.construct({audioAsset});
 
-    const call = controller.createCallInstance({isOutgoing: true, interlocutorUserId: 404});
-    call.setPhoneCall({_: 'phoneCall', id: 'mig-1', pFlags: {}});
+    const call = controller.startCallInternal(404, false);
+    await flushMicrotasks();
     call.connectedAt = Date.now() - 12_000;
     call.emojisFingerprint = ['😀', '😁', '😂', '😃'];
     const stopSpy = vi.spyOn(call, 'stopPhoneCall').mockImplementation(() => {});
@@ -363,8 +424,8 @@ describe('Call signaling characterization suite (guards C1 transport extraction)
     restoreBackend = mockBackend({calls: {hangUp: hangUpRpc}});
 
     const audioAsset = makeAudioAsset();
-    const controller = new GroupCallsController();
-    controller.construct({audioAsset, createPttController: () => ({destroy: vi.fn(), isTalking: false})});
+    const gcc = new GroupCallsController();
+    gcc.construct({audioAsset, createPttController: () => ({destroy: vi.fn(), isTalking: false})});
 
     const instance = new GroupCallInstance({
       id: 'gc-join-1',
@@ -388,13 +449,12 @@ describe('Call signaling characterization suite (guards C1 transport extraction)
         closeConnectionAndStream
       }
     };
-    controller.setCurrentGroupCall(instance);
+    gcc.setCurrentGroupCall(instance);
 
     const setMutedSpy = vi.spyOn(instance, 'setMuted').mockImplementation(() => {});
     const states = [];
     instance.addEventListener('state', (s) => states.push(s));
 
-    // Self participant arrives muted with can_self_unmute
     rootScope.dispatchEvent('group_call_participant', {
       groupCallId: 'gc-join-1',
       participant: {
@@ -407,7 +467,6 @@ describe('Call signaling characterization suite (guards C1 transport extraction)
     expect(instance.state).toBe(GROUP_CALL_STATE.MUTED);
     expect(setMutedSpy).toHaveBeenCalledWith(true);
 
-    // Self participant unmutes
     rootScope.dispatchEvent('group_call_participant', {
       groupCallId: 'gc-join-1',
       participant: {
@@ -419,7 +478,6 @@ describe('Call signaling characterization suite (guards C1 transport extraction)
     });
     expect(instance.state).toBe(GROUP_CALL_STATE.UNMUTED);
 
-    // Local leave sends hangUp with audio SSRC
     await instance.hangUp(false);
     expect(closeConnectionAndStream).toHaveBeenCalledWith(true);
     expect(instance.state).toBe(GROUP_CALL_STATE.CLOSED);
@@ -442,17 +500,15 @@ describe('Call signaling characterization suite (guards C1 transport extraction)
       main: {
         connection: {iceConnectionState: 'connected'},
         streamManager: {stop: vi.fn()},
-        sources: {audio: {source: -100}} // signed int32 -> 4294967196 unsigned
+        sources: {audio: {source: -100}}
       }
     };
 
-    // SFU still sees our SSRC -> no recovery
     checkGroupCall.mockResolvedValueOnce([-100]);
     await instance.checkSsrcRecovery();
     expect(checkGroupCall).toHaveBeenCalledWith('gc-reconn-1', [(-100) >>> 0]);
     expect(onSsrcRecovery).not.toHaveBeenCalled();
 
-    // SFU lost our SSRC -> triggers onSsrcRecovery with missing unsigned SSRC
     checkGroupCall.mockResolvedValueOnce([]);
     await instance.checkSsrcRecovery();
     expect(onSsrcRecovery).toHaveBeenCalledWith([(-100) >>> 0]);
