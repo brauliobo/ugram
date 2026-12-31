@@ -1,5 +1,6 @@
 import {ContactRequirementKind, PrivacyRuleKind} from '@backend/model/kinds.js';
 import convertKeyToInputKey from '@helpers/string/convertKeyToInputKey';
+import autoDownload from '@helpers/localSettings/autoDownload';
 import getPrivacyRulesDetails from '@appManagers/utils/privacy/getPrivacyRulesDetails';
 
 const PRIVACY_RULE_MAP = Object.freeze({
@@ -85,7 +86,6 @@ export default Object.freeze({
   isDisplayGiftsButton: (settings) => !!settings?.pFlags?.display_gifts_button,
   isSensitiveEnabled: (contentSettings) => !!contentSettings?.pFlags?.sensitive_enabled,
   canChangeSensitive: (contentSettings) => !!contentSettings?.pFlags?.sensitive_can_change,
-  isAutoDownloadDisabled: (settings) => !!settings?.pFlags?.disabled,
   isPremiumRequiredForPm: (invitee) => !!invitee?.pFlags?.premium_required_for_pm,
   isPremiumWouldAllowInvite: (invitee) => !!invitee?.pFlags?.premium_would_allow_invite,
   toGlobalPrivacyDraft: (settings) => ({
@@ -101,15 +101,6 @@ export default Object.freeze({
   isGiftDisallowed: (settings, flag) => !!settings?.disallowed_gifts?.pFlags?.[flag],
   rulesDetails: (rules) => getPrivacyRulesDetails(rules),
   applyGlobalSettings,
-  setAutoDownloadDisabled: (settings, disabled) => {
-    const next = structuredClone(settings);
-    next.pFlags ??= {};
-    if(disabled) {
-      next.pFlags.disabled = true;
-    } else {
-      delete next.pFlags.disabled;
-    }
-    return next;
-  },
+  ...autoDownload,
   privacyKeyInputName: (key) => (key?._ ? convertKeyToInputKey(key._) : '')
 });
