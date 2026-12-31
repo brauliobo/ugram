@@ -1,5 +1,3 @@
-import apiManagerProxy from '@lib/apiManagerProxy';
-import rootScope from '@lib/rootScope';
 import I18n from '@lib/langPack';
 import {getPeerDisplayName} from '@helpers/peerDisplayName';
 import {getForumTopic} from '@stores/dialogs';
@@ -99,7 +97,7 @@ export function createForwardPickerController(options) {
     }
     return storedRecentLists.map((entry) => {
       const peerIds = [...new Set(entry.items.map((item) => item.peerId))];
-      const titles = entry.items.map((item) => getPeerDisplayName(apiManagerProxy.getPeer(item.peerId), {fallback: String(item.peerId)}));
+      const titles = entry.items.map((item) => getPeerDisplayName(backend.peers.peekPeer(item.peerId), {fallback: String(item.peerId)}));
       const label = titles.slice(0, 2).join(', ');
       return {
         id: entry.id,
@@ -147,12 +145,12 @@ export function createForwardPickerController(options) {
   }
 
   function formatRecipientRow(row) {
-    const peer = apiManagerProxy.getPeer(row.peerId);
-    const isSavedMessages = Boolean(rootScope.myId && row.peerId === rootScope.myId);
+    const peer = backend.peers.peekPeer(row.peerId);
+    const isSavedMessages = Boolean(backend.session.peekMyId() && row.peerId === backend.session.peekMyId());
     return {
       ...row,
       isForum: backend.model.peer.isForum(peer),
-      isBotforum: apiManagerProxy.isBotforum(row.peerId),
+      isBotforum: backend.peers.peekIsBotforum(row.peerId),
       isSavedMessages,
       selected: selectedForPeer(row.peerId),
       selectedTopic: resolveSelectedTopicForPeer(row.peerId),
@@ -294,8 +292,8 @@ export function createForwardPickerController(options) {
     emit();
     try {
       const isMonoforum = peerId.isAnyChat?.() &&
-        !apiManagerProxy.isForum(peerId) &&
-        !apiManagerProxy.isBotforum(peerId) &&
+        !backend.peers.peekIsForum(peerId) &&
+        !backend.peers.peekIsBotforum(peerId) &&
         await backend.peers.canManageDirectMessages(peerId) &&
         await backend.peers.isMonoforum(peerId);
       activeForumIsMonoforum = !!isMonoforum;
@@ -364,14 +362,14 @@ export function createForwardPickerController(options) {
   }
 
   async function activatePeer(peerId) {
-    const peer = apiManagerProxy.getPeer(peerId);
+    const peer = backend.peers.peekPeer(peerId);
     const isMonoforum = peerId.isAnyChat?.() &&
-      !apiManagerProxy.isForum(peerId) &&
-      !apiManagerProxy.isBotforum(peerId) &&
+      !backend.peers.peekIsForum(peerId) &&
+      !backend.peers.peekIsBotforum(peerId) &&
       await backend.peers.canManageDirectMessages(peerId) &&
       await backend.peers.isMonoforum(peerId);
     if(shouldOpenForumTopicSelector({
-      isBotforum: apiManagerProxy.isBotforum(peerId),
+      isBotforum: backend.peers.peekIsBotforum(peerId),
       isForum: backend.model.peer.isForum(peer),
       isMonoforum,
       useTopics
@@ -466,7 +464,7 @@ export function createForwardPickerController(options) {
       listeners.clear();
     },
     getPeerTitle(peerId) {
-      return getPeerDisplayName(apiManagerProxy.getPeer(peerId), {fallback: String(peerId)});
+      return getPeerDisplayName(backend.peers.peekPeer(peerId), {fallback: String(peerId)});
     },
     getSelected() {
       return selected.slice();

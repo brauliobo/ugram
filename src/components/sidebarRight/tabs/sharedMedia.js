@@ -1,5 +1,3 @@
-import rootScope from '@lib/rootScope';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import appImManager from '@lib/appImManager';
 import AppSearchSuper from '@components/appSearchSuper';
 import {getSharedMediaFilters, getSharedMediaInputFilter} from '@components/sharedMediaFilters';
@@ -37,7 +35,7 @@ import findUpClassName from '@helpers/dom/findUpClassName';
 import {toastNew} from '@components/toast';
 import {canSetMainProfileTabForMediaType, getMediaTypeForProfileTab, getProfileTabForMediaType} from '@components/sharedMediaProfileTab';
 import appSidebarRight from '@components/sidebarRight';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 
 const historiesStorage = {};
 
@@ -64,7 +62,7 @@ export default function initSharedMedia(tab) {
   const setQuery = () => {
     const {peerId, threadId} = tab;
     const historyStorage = getHistoryStorage(peerId, threadId);
-    const savedStorage = getHistoryStorage(rootScope.myId, peerId);
+    const savedStorage = getHistoryStorage(backend.session.peekMyId(), peerId);
     historyStorage.inputMessagesFilterEmpty = savedStorage.inputMessagesFilterEmpty ?? (savedStorage.inputMessagesFilterEmpty = []);
     tab.searchSuper.setQuery({
       peerId,
@@ -88,7 +86,7 @@ export default function initSharedMedia(tab) {
 
   const changeTitleKey = async() => {
     const {peerId, threadId} = tab;
-    const isSavedDialog = !!(peerId === rootScope.myId && threadId);
+    const isSavedDialog = !!(peerId === backend.session.peekMyId() && threadId);
     const usePeerId = isSavedDialog ? threadId : peerId;
     const {isForum, isBotforum, isBroadcast, isBot, peerTitle} = await namedPromises({
       isForum: backend.peers.isForum(usePeerId),
@@ -98,7 +96,7 @@ export default function initSharedMedia(tab) {
       peerTitle: wrapPeerTitle({
         peerId,
         threadId: isSavedDialog ? undefined : threadId,
-        meAsNotes: isSavedDialog && threadId === rootScope.myId,
+        meAsNotes: isSavedDialog && threadId === backend.session.peekMyId(),
         dialog: true
       })
     });
@@ -131,14 +129,14 @@ export default function initSharedMedia(tab) {
     if(useIsFrozen()) {
       show = false;
     } else if(peerId.isUser()) {
-      show = peerId !== rootScope.myId && (await backend.users.canEdit(peerId.toUserId()));
+      show = peerId !== backend.session.peekMyId() && (await backend.users.canEdit(peerId.toUserId()));
     } else {
       const chatId = peerId.toChatId();
-      const isTopic = tab.threadId && apiManagerProxy.isForum(peerId);
+      const isTopic = tab.threadId && backend.peers.peekIsForum(peerId);
       if(isTopic) {
         show = await backend.dialogs.canManageTopic(await backend.dialogs.getForumTopic(peerId, tab.threadId));
       } else {
-        const chat = apiManagerProxy.getChat(chatId);
+        const chat = backend.chats.peekChat(chatId);
         // Mirror tdesktop's EditPeerInfoBox::Available — the Edit button is shown to any
         // admin, not only those holding the change_info right, so an admin who can manage
         // members/permissions/etc. can still reach the edit screen.
@@ -544,9 +542,9 @@ export default function initSharedMedia(tab) {
       icon: 'message',
       text: 'SavedViewAsMessages',
       onClick: () => {
-        appImManager.toggleViewAsMessages(rootScope.myId, true);
+        appImManager.toggleViewAsMessages(backend.session.peekMyId(), true);
       },
-      verify: () => tab.peerId === rootScope.myId && tab.isFirst
+      verify: () => tab.peerId === backend.session.peekMyId() && tab.isFirst
     },
     {
       checkboxField: mediaFilterCheckboxFields.photos,
@@ -565,7 +563,7 @@ export default function initSharedMedia(tab) {
       slider: tab.slider,
       verify: () => lastMediaTabType === 'stories',
       canEdit: () => {
-        if(tab.peerId === rootScope.myId) return true;
+        if(tab.peerId === backend.session.peekMyId()) return true;
         if(tab.peerId.isAnyChat()) {
           return backend.chats.hasRights(tab.peerId.toChatId(), 'edit_stories');
         }
@@ -718,22 +716,22 @@ export default function initSharedMedia(tab) {
     }
   }, {listenerSetter: tab.listenerSetter});
 
-  tab.listenerSetter.add(rootScope)('contacts_update', (userId) => {
+  tab.listenerSetter.own(backend.events.on(BACKEND_EVENTS.CONTACTS_UPDATE, (userId) => {
     if(tab.peerId === userId.toPeerId(false)) {
       toggleEditBtn();
     }
-  });
-  tab.listenerSetter.add(rootScope)('chat_update', (chatId) => {
+  }));
+  tab.listenerSetter.own(backend.events.on(BACKEND_EVENTS.CHAT_UPDATE, (chatId) => {
     if(tab.peerId === chatId.toPeerId(true)) {
       toggleEditBtn();
     }
-  });
-  tab.listenerSetter.add(rootScope)('history_multiappend', (message) => {
+  }));
+  tab.listenerSetter.own(backend.events.on(BACKEND_EVENTS.HISTORY_MULTIAPPEND, (message) => {
     renderNewMessage(message);
-  });
-  tab.listenerSetter.add(rootScope)('history_delete', ({peerId, msgs}) => {
+  }));
+  tab.listenerSetter.own(backend.events.on(BACKEND_EVENTS.HISTORY_DELETE, ({peerId, msgs}) => {
     deleteDeletedMessages(peerId, msgs);
-  });
+  }));
 
   tab.searchSuper = new AppSearchSuper({
     mediaTabs: [{
@@ -844,15 +842,15 @@ export default function initSharedMedia(tab) {
     }
     let isEditableBroadcast = false;
     if(tab.peerId.isAnyChat()) {
-      const chat = apiManagerProxy.getChat(tab.peerId.toChatId());
+      const chat = backend.chats.peekChat(tab.peerId.toChatId());
       isEditableBroadcast = backend.model.peer.isChannel(chat) &&
         !backend.model.peer.isForbidden(chat) &&
         backend.model.peer.isBroadcast(chat) &&
         backend.model.peer.hasRights(chat, 'change_info');
     }
     return canSetMainProfileTabForMediaType(mediaTab.type, {
-      isSelf: tab.peerId === rootScope.myId,
-      isSavedMessages: tab.noProfile && tab.peerId === rootScope.myId,
+      isSelf: tab.peerId === backend.session.peekMyId(),
+      isSavedMessages: tab.noProfile && tab.peerId === backend.session.peekMyId(),
       isEditableBroadcast
     });
   };

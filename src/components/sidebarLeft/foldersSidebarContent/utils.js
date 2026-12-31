@@ -1,8 +1,8 @@
-import { FOLDER_ID_ALL } from '@appManagers/constants';
 import assumeType from '@helpers/assumeType';
 import extractEmojiFromFilterTitle from '@components/sidebarLeft/foldersSidebarContent/extractEmojiFromFilterTitle';
 import I18n from '@lib/langPack';
 import backend from '@backend';
+import {FOLDER_ID_ALL} from '@backend/constants';
 
 export const EMOTICON_TO_ICON = {
   '🤖': 'bot_filled',

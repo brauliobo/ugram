@@ -1,14 +1,12 @@
 <script setup>
 import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
-import {SEND_PAID_REACTION_ANONYMOUS_PEER_ID} from '@appManagers/constants';
 import ChatSendAs from '@components/chat/sendAs';
 import createIcon from '@components/icon';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import {easeOutCircApply} from '@helpers/easing/easeOutCirc';
 import {openPeerProfile} from '@components/chat/userProfileRouting';
-import rootScope from '@lib/rootScope';
 import {useAppState} from '@stores/appState';
 import useStars from '@stores/stars';
 import Button from '@/vue/common/buttons/Button.vue';
@@ -17,6 +15,7 @@ import Checkbox from '@/vue/common/inputs/Checkbox.vue';
 import Range from '@/vue/common/inputs/Range.vue';
 import backend from '@backend';
 import {PaidReactionPrivacyKind, ReactionKind} from '@backend/model';
+import {SEND_PAID_REACTION_ANONYMOUS_PEER_ID} from '@backend/constants';
 
 const props = defineProps({
   controller: {type: Object, required: true},
@@ -41,13 +40,13 @@ const defaultSendAs = computed(() => props.popupProps.defaultSendAs);
 const baseTopSenders = computed(() => message.value?.reactions?.top_reactors?.slice() ?? []);
 const myReactor = computed(() => baseTopSenders.value.find((sender) => backend.model.reaction.isMy(sender)));
 const defaultSendAsPeerId = computed(() => (
-  myReactor.value ? backend.model.peer.peerId(myReactor.value.peer_id) : rootScope.myId
+  myReactor.value ? backend.model.peer.peerId(myReactor.value.peer_id) : backend.session.peekMyId()
 ));
 
 function resolveInitialSendAsPeerId() {
   const privacy = defaultSendAs.value;
   const kind = backend.model.reaction.paidPrivacyKind(privacy);
-  if(!privacy || kind === PaidReactionPrivacyKind.DEFAULT) return rootScope.myId;
+  if(!privacy || kind === PaidReactionPrivacyKind.DEFAULT) return backend.session.peekMyId();
   if(kind === PaidReactionPrivacyKind.ANONYMOUS) return SEND_PAID_REACTION_ANONYMOUS_PEER_ID;
   return backend.model.peer.peerId(privacy.peer);
 }

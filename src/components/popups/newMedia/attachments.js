@@ -13,7 +13,6 @@ import createVideo from '@helpers/dom/createVideo';
 import {makeMediaSize} from '@helpers/mediaSize';
 import onMediaLoad from '@helpers/onMediaLoad';
 import readAudioTags from '@helpers/files/readAudioTags';
-import {THUMB_TYPE_FULL} from '@appManagers/constants';
 import wrapDocument from '@components/wrappers/document';
 import wrapVideo from '@components/wrappers/video';
 import wrapMediaSpoiler, {toggleMediaSpoiler} from '@components/wrappers/mediaSpoiler';
@@ -35,6 +34,7 @@ import {
   PHOTO_COMPRESSED_QUALITY,
   PHOTO_HEAVY_BYTES
 } from '@components/popups/newMedia/constants';
+import {THUMB_TYPE_FULL} from '@backend/constants';
 
 export async function applyMediaSpoilerItem(popup, item, noAnimation) {
   const spoilerToggle = item.itemDiv.querySelector('.spoiler-toggle');

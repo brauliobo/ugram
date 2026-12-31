@@ -1,5 +1,4 @@
 import appImManager from '@lib/appImManager';
-import rootScope from '@lib/rootScope';
 import {AppSettingsTab} from '@components/solidJsTabs';
 import {
   AppContactsTab,
@@ -17,8 +16,6 @@ import sessionStorage from '@lib/sessionStorage';
 import {CLICK_EVENT_NAME} from '@helpers/dom/clickEvent';
 import themeController from '@helpers/themeController';
 import contextMenuController from '@helpers/contextMenuController';
-import apiManagerProxy from '@lib/apiManagerProxy';
-import {FOLDER_ID_ARCHIVE, TEST_NO_STORIES} from '@appManagers/constants';
 import {doubleRaf} from '@helpers/schedulers';
 import {getInstallPrompt} from '@helpers/dom/installPrompt';
 import DOCUMENT_PICTURE_IN_PICTURE_SUPPORTED from '@environment/documentPictureInPictureSupport';
@@ -44,20 +41,21 @@ import {saveEncryptionKeyForHandoff} from '@lib/passcode/keyHandoff';
 import createSubmenuTrigger from '@components/createSubmenuTrigger';
 import isObject from '@helpers/object/isObject';
 import {useAppSettings} from '@stores/appSettings';
+import {FOLDER_ID_ARCHIVE, TEST_NO_STORIES} from '@backend/constants';
 
 export async function addAccount(e) {
   const totalAccounts = await AccountController.getTotalAccounts();
   if(totalAccounts >= MAX_ACCOUNTS) {
     return;
   }
-  const hasSomeonePremium = await apiManagerProxy.hasSomeonePremium();
+  const hasSomeonePremium = await backend.session.hasSomeonePremium();
   if(totalAccounts === MAX_ACCOUNTS_FREE && !hasSomeonePremium) {
     new AccountsLimitPopup().show();
     return;
   }
   localStorage.setItem('previous-account', getCurrentAccount() + '');
   const isUsingPasscode = await DeferredIsUsingPasscode.isUsingPasscode();
-  const openTabs = apiManagerProxy.getOpenTabsCount();
+  const openTabs = backend.session.peekOpenTabsCount();
   const hasNativeAccountSwitch = supportsNativeTelegramAccountSwitch();
   const newTab = e.ctrlKey || e.metaKey || (!hasNativeAccountSwitch && openTabs <= 1 && isUsingPasscode);
   if(!newTab) {
@@ -81,7 +79,7 @@ export async function saveEncryptionKeyBeforeSwitchingAccounts() {
   if(!isUsingPasscode) {
     return;
   }
-  const openTabs = apiManagerProxy.getOpenTabsCount();
+  const openTabs = backend.session.peekOpenTabsCount();
   openTabs <= 1 && (await saveEncryptionKeyForHandoff());
 }
 
@@ -419,7 +417,7 @@ export function createToolsMenu(sidebar, mountTo, positionPadding, direction = '
           accountButtons.push({
             avatarInfo: {
               accountNumber: getCurrentAccount(),
-              peerId: rootScope.myId.toPeerId(),
+              peerId: backend.session.peekMyId().toPeerId(),
               active: true
             },
             regularText: wrapUserName(user),

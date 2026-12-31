@@ -1,5 +1,5 @@
 import {SliderSuperTab} from '@components/slider';
-import rootScope from '@lib/rootScope';
+import backend from '@backend';
 
 export default class AppSharedMediaTab extends SliderSuperTab {
   _render() {
@@ -18,7 +18,7 @@ export default class AppSharedMediaTab extends SliderSuperTab {
     if(this.peerId === peerId && this.threadId === threadId) return false;
     this.peerId = peerId;
     this.threadId = threadId;
-    this.noProfile ??= peerId === rootScope.myId;
+    this.noProfile ??= peerId === backend.session.peekMyId();
     this.peerChanged = true;
     if(this._impl) this._impl.setQuery();
     else this._render().then(() => this._impl.setQuery());

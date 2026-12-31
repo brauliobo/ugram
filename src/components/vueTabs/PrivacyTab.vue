@@ -4,7 +4,6 @@ import PrivacySectionController, {PrivacyType} from '@components/privacySectionM
 import {copyTextToClipboard} from '@helpers/clipboard';
 import {toastNew} from '@components/toast';
 import anchorCallback from '@helpers/dom/anchorCallback';
-import rootScope from '@lib/rootScope';
 import Icon from '@/vue/common/display/Icon.vue';
 import Row from '@/vue/common/layout/Row.vue';
 import {createAdapterLifecycle, createI18nAdapter, subscribeToRootScopeEvent} from '@/vue/adapters';
@@ -27,7 +26,7 @@ const exceptionIcons = {
     allow: 'adduser'
 };
 const premiumSource = {
-    get: () => rootScope.getPremium(),
+    get: () => backend.session.getPremium(),
     subscribe: (listener) => subscribeToRootScopeEvent('premium_toggle', listener, lifecycle)
 };
 i18nAdapter.subscribe(() => {

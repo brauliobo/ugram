@@ -4,7 +4,6 @@ import showPickUserPopup from '@components/popups/pickUser';
 import { toastNew } from '@components/toast';
 import getPeerTitle from '@components/wrappers/getPeerTitle';
 import createParticipantContextMenu from '@helpers/dom/createParticipantContextMenu';
-import rootScope from '@lib/rootScope';
 import {createSelectorForTab} from './participantsSelector';
 import {isRemovedParticipant} from './removedUsersSource';
 import backend from '@backend';
@@ -12,7 +11,7 @@ import {ParticipantsFilterKind} from '@backend/model';
 
 const makeRemovedParticipant = (participantId) => backend.model.participant.createBanned({
   userId: participantId.toUserId(),
-  kickedBy: rootScope.myId.toUserId(),
+  kickedBy: backend.session.peekMyId().toUserId(),
   date: Math.floor(Date.now() / 1000)
 });
 export default async function createCommunityRemovedUsersSource(options) {

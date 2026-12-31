@@ -1,9 +1,9 @@
 <script setup>
 import {ref} from 'vue';
-import {FOLDER_ID_ALL} from '@appManagers/constants';
 import FolderTitle from '@components/sidebarLeft/foldersSidebarContent/FolderTitle.vue';
 import {createFoldersAdapter} from '@/vue/adapters/folders';
 import useFolders from '@/vue/composables/useFolders';
+import {FOLDER_ID_ALL} from '@backend/constants';
 
 const props = defineProps({
   adapter: {type: Object, required: false},

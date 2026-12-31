@@ -1,7 +1,6 @@
 import {VueRegionMode} from '@/vue';
 import safeWindowOpen from '@helpers/dom/safeWindowOpen';
 import {getPeerDisplayName} from '@helpers/peerDisplayName';
-import rootScope from '@lib/rootScope';
 import {createVuePopup} from '@components/popups/vuePopupLifecycle';
 import StarsRevenuePopup from '@components/popups/StarsRevenuePopup.vue';
 import backend from '@backend';
@@ -14,7 +13,7 @@ function titleForPeer(peerId, botId) {
 export class StarsRevenueController {
   constructor(options = {}) {
     this.options = options;
-    this.peerId = options.peerId || rootScope.myId;
+    this.peerId = options.peerId || backend.session.peekMyId();
     this.state = {
       connected: [],
       error: undefined,

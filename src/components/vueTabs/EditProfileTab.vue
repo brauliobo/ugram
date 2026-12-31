@@ -12,7 +12,6 @@ import {
   loadEditProfileData
 } from '@components/vueTabs/editProfileModel';
 import {isUsernameValid} from '@lib/richTextProcessor/validators';
-import rootScope from '@lib/rootScope';
 import showPickUserPopup from '@components/popups/pickUser';
 import showBirthdayPopup, {saveMyBirthday} from '@components/popups/birthday';
 import {toastNew} from '@components/toast';
@@ -295,8 +294,8 @@ function initializeUsernames(user) {
   unsubscribeUsername = usernameController.subscribe((snapshot) => usernameSnapshot.value = snapshot);
   usernamesController = createEditProfileUsernamesController({
     usernames: user.usernames,
-    toggleUsername: ({username, active}) => backend.users.toggleUsername({peerId: rootScope.myId, username, active}),
-    reorderUsernames: (order) => backend.users.reorderUsernames({peerId: rootScope.myId, order}),
+    toggleUsername: ({username, active}) => backend.users.toggleUsername({peerId: backend.session.peekMyId(), username, active}),
+    reorderUsernames: (order) => backend.users.reorderUsernames({peerId: backend.session.peekMyId(), order}),
     onError: (error) => void showUsernamesError(error)
   });
   unsubscribeUsernames = usernamesController.subscribe((snapshot) => usernamesSnapshot.value = snapshot);
@@ -320,7 +319,7 @@ async function initialize() {
     data: loaded,
     initialPersonalChannelId: initialPersonalChannelId.value,
     close: () => props.tab.close(),
-    onAvatarUpload: ({file, video}) => trackAvatarUpload(rootScope.myId, {file, video}),
+    onAvatarUpload: ({file, video}) => trackAvatarUpload(backend.session.peekMyId(), {file, video}),
     onError: (error) => showError('edit profile error', error)
   });
   isLoading.value = false;
@@ -345,7 +344,7 @@ onMounted(() => {
   unsubscribeConnectedBot = connectedBotController.subscribe((snapshot) => connectedBotSnapshot.value = snapshot);
   subscribeToRootScopeEvent('chat_automation_update', (bot) => connectedBotController?.update(bot), lifecycle, props.eventSource);
   subscribeToRootScopeEvent('peer_title_edit', async({peerId}) => {
-    if(peerId !== rootScope.myId || !usernamesController)
+    if(peerId !== backend.session.peekMyId() || !usernamesController)
       return;
     const user = await backend.users.getSelf();
     if(!lifecycle.disposed)
@@ -374,7 +373,7 @@ div.edit-profile-tab(data-testid="edit-profile-tab" :data-ready="data ? 'true' :
     section.sidebar-left-section-container
       .sidebar-left-section
         .sidebar-left-section-content
-          EditProfileAvatar(ref="avatar" :middleware="tab.middlewareHelper" :peer-id="rootScope.myId" :initials="actions?.avatarInitials" :select-avatar="actions?.selectAvatar" :upload-label="t('ChatAutomation.EditPhoto')" @change="setAvatar" @error="showError('edit profile avatar error', $event)")
+          EditProfileAvatar(ref="avatar" :middleware="tab.middlewareHelper" :peer-id="backend.session.peekMyId()" :initials="actions?.avatarInitials" :select-avatar="actions?.selectAvatar" :upload-label="t('ChatAutomation.EditPhoto')" @change="setAvatar" @error="showError('edit profile avatar error', $event)")
           .input-wrapper
             .input-field
               input#edit-profile-first-name.input-field-input(ref="firstNameInput" type="text" autocomplete="given-name" maxlength="70" data-testid="edit-profile-first-name" v-model="firstName")

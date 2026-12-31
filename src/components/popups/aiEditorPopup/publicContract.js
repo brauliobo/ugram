@@ -3,8 +3,8 @@ import {createAiEditorController} from '@components/popups/aiEditorPopup/control
 import {createVuePopup} from '@components/popups/vuePopupLifecycle';
 import {VueRegionMode} from '@/vue';
 import getPeerTranslation from '@hooks/usePeerTranslation';
-import rootScope from '@lib/rootScope';
 import popupStyles from '@components/popups/aiEditorPopup/aiEditorPopup.module.scss';
+import backend from '@backend';
 
 let activePopup;
 
@@ -23,7 +23,7 @@ export function openAiEditorPopup(options) {
     layoutComponent: AiEditorPopup,
     layoutProps: {
       model,
-      myId: rootScope.myId,
+      myId: backend.session.peekMyId(),
       options: popupOptions
     },
     mode: VueRegionMode.PURE_VAPOR,

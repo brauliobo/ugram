@@ -10,7 +10,6 @@ import {appSettings, appSettingsSource} from '@stores/appSettings';
 import {getCachedFullPeer, getFullPeerAccessor} from '@stores/fullPeers';
 import {getPeer, getPeerAccessor} from '@stores/peers';
 import {communitiesStore} from '@stores/communities';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import rootScope from '@lib/rootScope';
 import showMyQrCodePopup from '@components/popups/myQrCode';
 import {getUserProfileDialogMoreActions} from './userProfileDialogController';
@@ -286,7 +285,7 @@ export function createPeerProfileActions({actions = {}, peerId, threadId} = {}) 
 export function createPeerProfileController(options, dependencies = {}) {
   const peerId = options.peerId;
   const threadId = options.threadId;
-  const myId = dependencies.myId || rootScope.myId;
+  const myId = dependencies.myId || backend.session.peekMyId();
   const eventSource = dependencies.eventSource || rootScope;
   const peerSource = dependencies.peerAccessor || getPeerAccessor(peerId);
   const fullPeerSource = dependencies.fullPeerAccessor || getFullPeerAccessor(peerId);
@@ -301,7 +300,7 @@ export function createPeerProfileController(options, dependencies = {}) {
   let hasLoaded = false;
   let inFlightRefreshVersion = 0;
   let requestVersion = 0;
-  let peer = dependencies.peer || peerSource?.() || getPeer(peerId) || apiManagerProxy.getPeer(peerId);
+  let peer = dependencies.peer || peerSource?.() || getPeer(peerId) || backend.peers.peekPeer(peerId);
   let fullPeer = dependencies.fullPeer || fullPeerSource?.() || getCachedFullPeer(peerId);
   let muted = false;
   let isContact = false;
@@ -329,7 +328,7 @@ export function createPeerProfileController(options, dependencies = {}) {
     const linkedCommunityId = backend.model.peer.linkedCommunityId(peer);
     if(!linkedCommunityId) return;
     const communityPeerId = linkedCommunityId.toPeerId(true);
-    const community = getPeer(communityPeerId) || apiManagerProxy.getPeer(communityPeerId);
+    const community = getPeer(communityPeerId) || backend.peers.peekPeer(communityPeerId);
     const full = communitiesStore.getCommunityFulls()[String(linkedCommunityId)];
     return {
       count: full?.participants_count,
@@ -515,7 +514,7 @@ export function createPeerProfileController(options, dependencies = {}) {
     const showLoading = !hasLoaded;
     loadError = undefined;
     unavailable = false;
-    peer = peerSource?.() || getPeer(peerId) || apiManagerProxy.getPeer(peerId) || peer;
+    peer = peerSource?.() || getPeer(peerId) || backend.peers.peekPeer(peerId) || peer;
     fullPeer = fullPeerSource?.() || getCachedFullPeer(peerId) || fullPeer;
     if(showLoading) {
       updateSnapshot(true);
@@ -540,7 +539,7 @@ export function createPeerProfileController(options, dependencies = {}) {
       ]);
       if(disposed || version !== requestVersion) return;
 
-      peer = peerSource?.() || getPeer(peerId) || apiManagerProxy.getPeer(peerId) || peer;
+      peer = peerSource?.() || getPeer(peerId) || backend.peers.peekPeer(peerId) || peer;
       if(profileResult.status === 'fulfilled' && profileResult.value) {
         fullPeer = profileResult.value;
       } else if(profileResult.status === 'rejected') {

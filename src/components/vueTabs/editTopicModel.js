@@ -1,7 +1,7 @@
-import {GENERAL_TOPIC_ID, TOPIC_COLORS} from '@appManagers/constants';
 import {STICKERS_LOCAL_IDS} from '@appManagers/utils/stickers/constants';
 import getAbbreviation from '@lib/richTextProcessor/getAbbreviation';
 import backend from '@backend';
+import {GENERAL_TOPIC_ID, TOPIC_COLORS} from '@backend/constants';
 
 export function formatTopicColorHex(color) {
   const numeric = Number.isFinite(Number(color)) ? Number(color) : TOPIC_COLORS[0];

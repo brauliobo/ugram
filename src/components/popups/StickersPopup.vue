@@ -15,7 +15,6 @@ import {toastNew} from '@components/toast';
 import createStickersContextMenu from '@helpers/dom/createStickersContextMenu';
 import attachStickerViewerListeners from '@components/stickerViewer';
 import Row from '@components/row';
-import rootScope from '@lib/rootScope';
 import wrapCustomEmoji from '@components/wrappers/customEmoji';
 import emoticonsDropdown from '@components/emoticonsDropdown';
 import ButtonMenuToggle from '@components/buttonMenuToggle';
@@ -27,7 +26,7 @@ import appDownloadManager from '@lib/appDownloadManager';
 import pause from '@helpers/schedulers/pause';
 import toArray from '@helpers/array/toArray';
 import ListenerSetter from '@helpers/listenerSetter';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 
 const props = defineProps({
   controller: {type: Object, required: true},
@@ -311,8 +310,8 @@ const loadStickerSet = async() => {
 
 onMounted(async() => {
   emoticonsDropdown.setIgnoreMouseOut('popup', true);
-  rootScope.addEventListener('stickers_installed', onStickerSetUpdate);
-  rootScope.addEventListener('stickers_deleted', onStickerSetUpdate);
+  backend.events.addEventListener(BACKEND_EVENTS.STICKERS_INSTALLED, onStickerSetUpdate);
+  backend.events.addEventListener(BACKEND_EVENTS.STICKERS_DELETED, onStickerSetUpdate);
 
   await nextTick();
   titleHost.value?.replaceChildren(i18n('Loading'));
@@ -341,8 +340,8 @@ onMounted(async() => {
 onBeforeUnmount(() => {
   unsubscribeI18n();
   i18nAdapter.dispose?.();
-  rootScope.removeEventListener('stickers_installed', onStickerSetUpdate);
-  rootScope.removeEventListener('stickers_deleted', onStickerSetUpdate);
+  backend.events.removeEventListener(BACKEND_EVENTS.STICKERS_INSTALLED, onStickerSetUpdate);
+  backend.events.removeEventListener(BACKEND_EVENTS.STICKERS_DELETED, onStickerSetUpdate);
   if(containerClickTarget && onContainerClick) {
     containerClickTarget.removeEventListener('click', onContainerClick, {capture: true});
   }

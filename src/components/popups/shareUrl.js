@@ -1,5 +1,4 @@
 
-import rootScope from '@lib/rootScope';
 import { toastNew } from '@components/toast';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import appImManager from '@lib/appImManager';
@@ -42,7 +41,7 @@ export default function shareUrlToPeers(options) {
                 }
             }
             else if (options.toastKey || options.toastKeyForSelf) {
-                const isSelf = single.peerId === rootScope.myId;
+                const isSelf = single.peerId === backend.session.peekMyId();
                 const key = isSelf ? (options.toastKeyForSelf || options.toastKey) : options.toastKey;
                 if (key) {
                     toastNew({

@@ -1,8 +1,7 @@
 import CheckboxFields from '@components/checkboxFields';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import deepEqual from '@helpers/object/deepEqual';
-import {BANNED_RIGHTS_UNTIL_FOREVER} from '@lib/appManagers/constants';
 import backend from '@backend';
+import {BANNED_RIGHTS_UNTIL_FOREVER} from '@backend/constants';
 
 const CHAT_LEGACY_VISIBLE_ADMIN_FLAGS = {
   change_info: true,
@@ -25,8 +24,8 @@ export class ChatPermissions extends CheckboxFields {
     async construct() {
             const options = this.options;
             const peerId = options.chatId.toPeerId(true);
-            const chat = this.chat = apiManagerProxy.getChat(options.chatId);
-            const isForum = apiManagerProxy.isForum(peerId);
+            const chat = this.chat = backend.chats.peekChat(options.chatId);
+            const isForum = backend.peers.peekIsForum(peerId);
             const defaultBannedRights = this.defaultBannedRights = chat.default_banned_rights;
             const rights = this.rights = options.participant ? backend.model.participant.combineBannedRights(chat, options.participant.banned_rights) : defaultBannedRights;
             this.untilDate = rights.until_date || BANNED_RIGHTS_UNTIL_FOREVER;

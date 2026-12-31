@@ -1,4 +1,3 @@
-import apiManagerProxy from '@lib/apiManagerProxy';
 import appNavigationController from '@components/appNavigationController';
 import AppSelectPeers from '@components/appSelectPeers';
 import {avatarNew} from '@components/avatarNew';
@@ -8,7 +7,6 @@ import cancelEvent from '@helpers/dom/cancelEvent';
 import {simulateClickEvent} from '@helpers/dom/clickEvent';
 import {getMiddleware} from '@helpers/middleware';
 import {makeMediaSize} from '@helpers/mediaSize';
-import {REAL_FOLDERS} from '@lib/appManagers/constants';
 import {i18n} from '@lib/langPack';
 import Row from '@components/row';
 import {observeResize} from '@components/resizeObserver';
@@ -19,7 +17,6 @@ import PickUserPopup from '@components/popups/PickUserPopup.vue';
 import {normalizePickUserMultiSelect} from '@components/popups/pickUserModel';
 import {createVuePopup} from '@components/popups/vuePopupLifecycle';
 import deferredPromise from '@helpers/cancellablePromise';
-import rootScope from '@lib/rootScope';
 import overlayCounter from '@helpers/overlayCounter';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
@@ -29,6 +26,7 @@ import {
 } from '@components/popups/forwardShareSelection';
 import '@components/popups/forward.scss';
 import backend from '@backend';
+import {REAL_FOLDERS} from '@backend/constants';
 
 async function wrapTopicRow({peerId, threadId, middleware}) {
   const size = makeMediaSize(32, 32);
@@ -260,7 +258,7 @@ export default function showPickUserPopup(options) {
       async renderResultsFunc(threadIds, append) {
         if(firstRender) {
           firstRender = false;
-          if(apiManagerProxy.isBotforum(peerId)) threadIds.unshift(undefined);
+          if(backend.peers.peekIsBotforum(peerId)) threadIds.unshift(undefined);
         }
         const elements = await Promise.all(threadIds.map((threadId) => {
           return wrapTopicRow({peerId, threadId, middleware: forumMiddleware});
@@ -358,8 +356,8 @@ export default function showPickUserPopup(options) {
     },
     async onSelect(peerId, adding) {
       if(!options.useTopics) return;
-      const isForum = apiManagerProxy.isForum(peerId);
-      const isBotforum = apiManagerProxy.isBotforum(peerId);
+      const isForum = backend.peers.peekIsForum(peerId);
+      const isBotforum = backend.peers.peekIsBotforum(peerId);
       const nextIsMonoforum = peerId.isAnyChat() && !isForum && !isBotforum &&
         await backend.peers.canManageDirectMessages(peerId) &&
         await backend.peers.isMonoforum(peerId);
@@ -407,8 +405,8 @@ export default function showPickUserPopup(options) {
       middleware,
       className: 'popup-forward-top-peers collapsable',
       modifyPeers: (peers) => {
-        findAndSplice(peers, (peer) => peer.id === rootScope.myId);
-        peers.unshift({id: rootScope.myId, rating: 0});
+        findAndSplice(peers, (peer) => peer.id === backend.session.peekMyId());
+        peers.unshift({id: backend.session.peekMyId(), rating: 0});
         return peers;
       }
     });

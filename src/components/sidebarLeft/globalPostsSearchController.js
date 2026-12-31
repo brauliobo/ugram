@@ -1,4 +1,3 @@
-import {NULL_PEER_ID, STARS_CURRENCY} from '@appManagers/constants';
 import paymentsWrapCurrencyAmount from '@helpers/paymentsWrapCurrencyAmount';
 import {createObservableSnapshot} from '@helpers/observableSnapshot';
 import {getMiddleware} from '@helpers/middleware';
@@ -9,6 +8,7 @@ import rootScope from '@lib/rootScope';
 import usePremium from '@stores/premium';
 import backend from '@backend';
 import {SearchFilterKind} from '@backend/model';
+import {NULL_PEER_ID} from '@backend/constants';
 
 const PAGE_SIZE = 30;
 const QUERY_DEBOUNCE_MS = 300;
@@ -136,7 +136,7 @@ export function createGlobalPostsSearchController(options = {}) {
       if(allowPaid && response.flood && !backend.model.message.isSearchQueryFree(response.flood)) {
         options.notifyStarsSpent?.(paymentsWrapCurrencyAmount(
             response.flood.stars_amount,
-            STARS_CURRENCY,
+            backend.constants.virtualCurrency,
             false,
             false,
             true

@@ -8,9 +8,9 @@ import {
   AppSettingsTab
 } from '@components/solidJsTabs/tabs';
 import {appImManager} from '@lib/appImManagerInstance';
-import rootScope from '@lib/rootScope';
 import {foldersSource} from '@stores/folders';
 import QuickSwitcherPopup from './QuickSwitcherPopup.vue';
+import backend from '@backend';
 
 let activePopup = null;
 
@@ -54,7 +54,7 @@ export function openQuickSwitcherPopup(options = {}) {
     layoutComponent: QuickSwitcherPopup,
     layoutProps: {
       foldersSource: options.foldersSource || foldersSource,
-      myId: options.myId !== undefined ? options.myId : rootScope.myId,
+      myId: options.myId !== undefined ? options.myId : backend.session.peekMyId(),
       dialogs: options.dialogs,
       actions: options.actions,
       onSelectPeer: options.onSelectPeer || ((peerId) => {

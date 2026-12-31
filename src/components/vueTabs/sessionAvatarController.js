@@ -1,4 +1,3 @@
-import {HIDDEN_PEER_ID, REPLIES_PEER_ID} from '@appManagers/constants';
 import {getMiddleware} from '@helpers/middleware';
 import {pinObjectURL} from '@helpers/objectUrl';
 import {getPeerDisplayName} from '@helpers/peerDisplayName';
@@ -129,7 +128,7 @@ function createChildMiddlewareHelper(middleware) {
 export function createSessionAvatarController(options, dependencies = {}) {
   const avatarProxy = dependencies.avatarProxy || apiManagerProxy;
   const eventSource = dependencies.eventSource || rootScope;
-  const myId = dependencies.myId ?? rootScope.myId;
+  const myId = dependencies.myId ?? backend.session.peekMyId();
   const pin = dependencies.pinObjectURL || pinObjectURL;
   const retryDelayMs = dependencies.retryDelayMs ?? LOAD_RETRY_BASE_DELAY_MS;
   const middlewareHelper = createChildMiddlewareHelper(options.middleware);
@@ -157,8 +156,8 @@ export function createSessionAvatarController(options, dependencies = {}) {
     if(
       !initialDeleted &&
       !(options.savedMessages && options.peerId === myId) &&
-      options.peerId !== REPLIES_PEER_ID &&
-      options.peerId !== HIDDEN_PEER_ID &&
+      options.peerId !== backend.constants.repliesPeerId &&
+      options.peerId !== backend.constants.hiddenForwardPeerId &&
       initialPeer &&
       !(backend.model.peer.isMonoforum(initialPeer) && initialPeer.linked_monoforum_id)
     ) {
@@ -300,14 +299,14 @@ export function createSessionAvatarController(options, dependencies = {}) {
       publish({...initialSnapshot(options), icon: options.meAsNotes ? 'mynotes' : 'saved', label: 'Saved Messages', loading: false});
       return;
     }
-    if(options.peerId === REPLIES_PEER_ID) {
+    if(options.peerId === backend.constants.repliesPeerId) {
       clearVideoPin();
       currentPhoto = undefined;
       currentPhotoId = undefined;
       publish({...initialSnapshot(options), icon: 'reply_filled', label: 'Replies', loading: false});
       return;
     }
-    if(options.peerId === HIDDEN_PEER_ID) {
+    if(options.peerId === backend.constants.hiddenForwardPeerId) {
       clearVideoPin();
       currentPhoto = undefined;
       currentPhotoId = undefined;
@@ -581,8 +580,8 @@ export function createSessionAvatarController(options, dependencies = {}) {
     }
     if(
       (options.savedMessages && options.peerId === myId) ||
-      options.peerId === REPLIES_PEER_ID ||
-      options.peerId === HIDDEN_PEER_ID
+      options.peerId === backend.constants.repliesPeerId ||
+      options.peerId === backend.constants.hiddenForwardPeerId
     ) {
       return;
     }

@@ -1,17 +1,15 @@
 import appImManager from '@lib/appImManager';
-import rootScope from '@lib/rootScope';
 import {attachClickEvent} from '@helpers/dom/clickEvent';
 import ButtonIcon from '@components/buttonIcon';
 import {replaceButtonIcon} from '@components/button';
 import appDialogsManager from '@lib/appDialogsManager';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import wrapEmojiStatus from '@components/wrappers/emojiStatus';
 import {makeMediaSize} from '@helpers/mediaSize';
 import ReactionElement from '@components/chat/reaction';
 import createLockButton from '@components/sidebarLeft/lockButton';
 import {useAppSettings} from '@stores/appSettings';
 import {openEmojiStatusPicker} from '@components/sidebarLeft/emojiStatusPicker';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 import {ReactionKind} from '@backend/model';
 
 export function setupHeaderWidgets(sidebar, sidebarHeader) {
@@ -41,7 +39,7 @@ export function setupHeaderWidgets(sidebar, sidebarHeader) {
     initialEnabled: passcodeEnabled,
     onVisibilityChange: (enabled) => {
       passcodeEnabled = enabled;
-      toggleRightButtons(rootScope.premium, enabled);
+      toggleRightButtons(backend.session.peekPremium(), enabled);
     }
   });
 
@@ -55,7 +53,7 @@ export function setupHeaderWidgets(sidebar, sidebarHeader) {
   });
 
   const wrapStatus = async(middleware) => {
-    const user = apiManagerProxy.getUser(rootScope.myId.toUserId());
+    const user = backend.users.peekUser(backend.session.peekMyId().toUserId());
     const emojiStatus = user.emoji_status;
     if(!emojiStatus) {
       statusBtnIcon.replaceChildren();
@@ -108,9 +106,9 @@ export function setupHeaderWidgets(sidebar, sidebarHeader) {
             oldStatusMiddlewareHelper.destroy();
           });
       };
-      rootScope.addEventListener('emoji_status_change', onEmojiStatusChange);
+      backend.events.addEventListener(BACKEND_EVENTS.EMOJI_STATUS_CHANGE, onEmojiStatusChange);
       middleware.onClean(() => {
-        rootScope.removeEventListener('emoji_status_change', onEmojiStatusChange);
+        backend.events.removeEventListener(BACKEND_EVENTS.EMOJI_STATUS_CHANGE, onEmojiStatusChange);
       });
     } else {
       toggleRightButtons(false, passcodeEnabled);
@@ -119,5 +117,5 @@ export function setupHeaderWidgets(sidebar, sidebarHeader) {
   };
 
   appImManager.addEventListener('premium_toggle', onPremium);
-  toggleRightButtons(rootScope.premium, passcodeEnabled);
+  toggleRightButtons(backend.session.peekPremium(), passcodeEnabled);
 }

@@ -4,7 +4,6 @@ import setInnerHTML from '@helpers/dom/setInnerHTML';
 import numberThousandSplitter from '@helpers/number/numberThousandSplitter';
 import appImManager from '@lib/appImManager';
 import { i18n, _i18n } from '@lib/langPack';
-import { NULL_PEER_ID } from '@appManagers/constants';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import rootScope from '@lib/rootScope';
 import { avatarNew, wrapPhotoToAvatar } from '@components/avatarNew';
@@ -14,6 +13,7 @@ import PopupPeer from '@components/popups/peer';
 import '@components/popups/joinChatInvite.scss';
 import backend from '@backend';
 import { ChatInviteKind } from '@backend/model';
+import {NULL_PEER_ID} from '@backend/constants';
 // const FAKE_CHAT_ID = Number.MAX_SAFE_INTEGER - 0x1000;
 const getJoinLangKey = (chatInvite) => {
     if (backend.model.chatInvite.kind(chatInvite) === ChatInviteKind.PEEK) {

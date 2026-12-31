@@ -1,5 +1,4 @@
 
-import rootScope from '@lib/rootScope';
 import PopupElement, { addCancelButton } from '.';
 import PopupPeer from '@components/popups/peer';
 import { ChatType } from '@components/chat/chatType';
@@ -99,7 +98,7 @@ export default class PopupDeleteMessages {
             if (isEphemeral) {
                 canRevoke = [];
             }
-            else if (peerId === rootScope.myId || type === ChatType.Scheduled || isBot) {
+            else if (peerId === backend.session.peekMyId() || type === ChatType.Scheduled || isBot) {
             }
             else if (peerId.isUser()) {
                 canRevoke = canRevoke.filter((mid, idx) => {
@@ -133,7 +132,7 @@ export default class PopupDeleteMessages {
                 if (backend.model.peer.isChat(chat) && !backend.model.peer.isForbidden(chat)) {
                     canRevoke = _hasRights ? canRevoke : canRevoke.filter((mid, idx) => {
                         const message = messages[idx];
-                        return message.fromId === rootScope.myId;
+                        return message.fromId === backend.session.peekMyId();
                     });
                     if (canRevoke.length) {
                         if (canRevoke.length === mids.length) {

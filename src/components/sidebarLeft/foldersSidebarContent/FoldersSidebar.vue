@@ -1,7 +1,6 @@
 <script setup>
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import {getIconContent} from '@components/icon';
-import {REAL_FOLDERS} from '@appManagers/constants';
 import I18n from '@lib/langPack';
 import FolderItem from '@components/sidebarLeft/foldersSidebarContent/FolderItem.vue';
 import Sortable from '@helpers/dom/sortable';
@@ -9,6 +8,7 @@ import {getMiddleware} from '@helpers/middleware';
 import {createFolderReorderController} from '@components/folderReorderController';
 import useFoldersSidebar from '@/vue/composables/useFoldersSidebar';
 import useFolders from '@/vue/composables/useFolders';
+import {REAL_FOLDERS} from '@backend/constants';
 
 const props = defineProps({
   foldersAdapter: {type: Object, required: false}

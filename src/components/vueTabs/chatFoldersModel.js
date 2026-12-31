@@ -1,7 +1,7 @@
 import copy from '@helpers/object/copy';
-import { FOLDER_ID_ALL, FOLDER_ID_ARCHIVE, REAL_FOLDERS } from '@appManagers/constants';
 import {mergeKeyedSuborder} from '@helpers/array/keyedOrder';
 import backend from '@backend';
+import {FOLDER_ID_ALL, FOLDER_ID_ARCHIVE, REAL_FOLDERS} from '@backend/constants';
 const CATEGORY_SUMMARIES = [
     ['contacts', 'FilterAllContacts'],
     ['non_contacts', 'FilterAllNonContacts'],

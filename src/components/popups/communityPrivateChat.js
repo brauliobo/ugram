@@ -2,7 +2,6 @@ import {mountVueRegion, VueRegionMode} from '@/vue';
 import {AvatarNew} from '@components/avatarNew';
 import CommunityPrivateChat from '@components/popups/CommunityPrivateChat.vue';
 import getPeerTitle from '@components/wrappers/getPeerTitle';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import appImManager from '@lib/appImManager';
 import {i18n} from '@lib/langPack';
 import PopupElement from './index.js';
@@ -15,7 +14,7 @@ function text(key, args) {
 }
 
 function getKind(peerId) {
-  const peer = apiManagerProxy.getPeer(peerId);
+  const peer = backend.peers.peekPeer(peerId);
   if(backend.model.peer.isBot(peer)) return 'bot';
   if(backend.model.peer.isChannel(peer) && !backend.model.peer.isForbidden(peer) && backend.model.peer.isBroadcast(peer)) return 'channel';
   return 'group';

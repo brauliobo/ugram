@@ -6,7 +6,6 @@ import {getMiddleware} from '@helpers/middleware';
 import {formatNanoton} from '@helpers/paymentsWrapCurrencyAmount';
 import lottieLoader from '@lib/lottie/lottieLoader';
 import appImManager from '@lib/appImManager';
-import rootScope from '@lib/rootScope';
 import {createAdapterLifecycle, createAppSettingsAdapter, createAppStateAdapter, createI18nAdapter, subscribeToRootScopeEvent} from '@/vue/adapters';
 import {
   SETTINGS_DESKTOP_ROWS,
@@ -38,7 +37,7 @@ const settingsAdapter = createAppSettingsAdapter();
 
 
 const settingsOverviewController = createSettingsOverviewController({
-  premium: rootScope.getPremium()
+  premium: backend.session.getPremium()
 });
 const settingsOverviewActions = createSettingsOverviewActions(settingsOverviewController);
 
@@ -46,7 +45,7 @@ const settings = shallowRef(settingsAdapter.getSnapshot());
 const languageVersion = ref(0);
 const settingsSearchQuery = ref('');
 const premiumBlocked = ref(false);
-const premium = ref(rootScope.getPremium());
+const premium = ref(backend.session.getPremium());
 const authorizations = ref();
 const connectedBot = ref();
 const starsBalance = ref();
@@ -79,7 +78,7 @@ const profileController = createSettingsOverviewProfileController({
   actions: createSettingsOverviewProfileActions({openEdit: props.tab.open.editProfile}),
   appSettings: settingsAdapter,
   lifecycle,
-  peerId: rootScope.myId
+  peerId: backend.session.peekMyId()
 });
 
 function updatePremiumBlocked(snapshot) {

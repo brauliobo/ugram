@@ -10,7 +10,6 @@ import Checkbox from '@/vue/common/inputs/Checkbox.vue';
 import DateTimeInput from '@/vue/common/inputs/DateTimeInput.vue';
 import Select from '@/vue/common/inputs/Select.vue';
 import {toastNew} from '@components/toast';
-import rootScope from '@lib/rootScope';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import {
   AWAY_SCHEDULE_TYPES,
@@ -131,7 +130,7 @@ i18nAdapter.subscribe(() => {
 }, lifecycle);
 
 onMounted(async() => {
-  const myId = rootScope.myId;
+  const myId = backend.session.peekMyId();
   const userId = typeof myId?.toUserId === 'function' ? myId.toUserId() : myId;
   const [repliesRes, fullRes] = await Promise.all([
     backend.business.getQuickReplies().catch(() => []),

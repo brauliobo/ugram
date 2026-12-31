@@ -1,7 +1,6 @@
 <script setup>
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import {toastNew} from '@components/toast';
-import rootScope from '@lib/rootScope';
 import {createAdapterLifecycle, createI18nAdapter, subscribeToRootScopeEvent} from '@/vue/adapters';
 import {
   formatBusinessOverview,
@@ -100,7 +99,7 @@ const hubRows = computed(() => [
 ]);
 
 function getMyUserId() {
-  const myId = rootScope.myId;
+  const myId = backend.session.peekMyId();
   return typeof myId?.toUserId === 'function' ? myId.toUserId() : myId;
 }
 

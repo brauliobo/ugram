@@ -7,7 +7,6 @@ import PrivacyTab from '@components/vueTabs/PrivacyTab.vue';
 import {toastNew} from '@components/toast';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import {createPrivacyProfilePhotoController} from '@components/vueTabs/privacyProfilePhotoController';
-import rootScope from '@lib/rootScope';
 import backend from '@backend';
 
 const props = defineProps({
@@ -28,7 +27,7 @@ const avatarHost = ref();
 const handleError = props.onError || (() => toastNew({langPackKey: 'Error.AnError'}));
 const controller = (props.controllerFactory || createPrivacyProfilePhotoController)({
   eventSource: props.eventSource,
-  myUserId: props.myUserId ?? rootScope.myId.toUserId(),
+  myUserId: props.myUserId ?? backend.session.peekMyId().toUserId(),
   onError: handleError
 });
 const snapshot = ref(controller.getSnapshot());

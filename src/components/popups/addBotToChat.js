@@ -1,7 +1,5 @@
 
 import appImManager from '@lib/appImManager';
-import apiManagerProxy from '@lib/apiManagerProxy';
-import rootScope from '@lib/rootScope';
 import appSidebarRight from '@components/sidebarRight';
 import confirmationPopup from '@components/confirmationPopup';
 import showPickUserPopup from '@components/popups/pickUser';
@@ -11,7 +9,7 @@ import wrapPeerTitle from '@components/wrappers/peerTitle';
 import tsNow from '@helpers/tsNow';
 import backend from '@backend';
 function makeMissingParticipant(chat, botId) {
-    return backend.model.participant.createMissing(chat, botId, rootScope.myId.toUserId(), tsNow(true));
+    return backend.model.participant.createMissing(chat, botId, backend.session.peekMyId().toUserId(), tsNow(true));
 }
 async function getParticipantOrMissing(chat, botId) {
     
@@ -74,7 +72,7 @@ export default async function showAddBotToChat(options) {
             onSelect: async (chosen) => {
                 const peerId = chosen[0].peerId;
                 const chatId = peerId.toChatId();
-                const chat = apiManagerProxy.getChat(chatId);
+                const chat = backend.chats.peekChat(chatId);
                 const rights = getRights(chat);
                 const canAddAsAdmin = backend.model.peer.hasBotAdminRights(rights) && backend.model.peer.hasRights(chat, 'add_admins');
                 if (canAddAsAdmin) {

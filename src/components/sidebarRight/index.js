@@ -5,10 +5,10 @@ import mediaSizes, { ScreenSize } from '@helpers/mediaSizes';
 import AppSharedMediaTab from '@components/sidebarRight/tabs/sharedMediaTab';
 import { MOUNT_CLASS_TO } from '@config/debug';
 import appNavigationController from '@components/appNavigationController';
-import rootScope from '@lib/rootScope';
 import { installColumnWidthsUpdater } from '@helpers/updateColumnWidths';
 import installColumnResize from '@helpers/installColumnResize';
 import animationIntersector from '@components/animationIntersector';
+import uiEvents, {UI_EVENTS} from '@/ui/uiEvents';
 export const RIGHT_COLUMN_ACTIVE_CLASSNAME = 'is-right-column-shown';
 export class AppSidebarRight extends SidebarSlider {
     // public rect: DOMRect;
@@ -77,7 +77,7 @@ export class AppSidebarRight extends SidebarSlider {
         // The column is hidden with a transform (stays mounted), so pause any video
         // avatars playing inside it — the IntersectionObserver won't catch the move.
         animationIntersector.toggleVideosUnder(this.sidebarEl, true);
-        rootScope.dispatchEventSingle('right_sidebar_toggle', false);
+        uiEvents.emit(UI_EVENTS.RIGHT_SIDEBAR_TOGGLE, false);
     }
     get isShown() {
         return document.body.classList.contains(RIGHT_COLUMN_ACTIVE_CLASSNAME);
@@ -101,7 +101,7 @@ export class AppSidebarRight extends SidebarSlider {
             }
             // Resume video avatars paused by a previous hide() (see toggleVideosUnder).
             animationIntersector.toggleVideosUnder(this.sidebarEl, false);
-            rootScope.dispatchEventSingle('right_sidebar_toggle', true);
+            uiEvents.emit(UI_EVENTS.RIGHT_SIDEBAR_TOGGLE, true);
         }
         return animationPromise;
     }

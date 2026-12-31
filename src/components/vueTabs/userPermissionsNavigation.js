@@ -1,5 +1,4 @@
 import {scaffoldVueTabEventable} from '@components/vueTabs/scaffoldVueTabEventable';
-import rootScope from '@lib/rootScope';
 import backend from '@backend';
 
 export function getUserPermissionsTitle(payload) {
@@ -27,7 +26,7 @@ export const AppUserPermissionsTab = scaffoldVueTabEventable({
       middleware: this.middlewareHelper.get(),
       listenerSetter: this.listenerSetter
     };
-    return {tab, payload, myId: rootScope.myId};
+    return {tab, payload, myId: backend.session.peekMyId()};
   }
 });
 

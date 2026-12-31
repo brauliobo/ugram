@@ -9,7 +9,6 @@ import paymentsWrapCurrencyAmount from '@helpers/paymentsWrapCurrencyAmount';
 import { PREMIUM_FEATURES } from '@components/premium/featuresConfig';
 import Icon from '@components/icon';
 import appImManager from '@lib/appImManager';
-import rootScope from '@lib/rootScope';
 import safeAssign from '@helpers/object/safeAssign';
 import { attachClickEvent } from '@helpers/dom/clickEvent';
 import PopupGiftLink from '@components/popups/giftLink';
@@ -118,7 +117,7 @@ export default class PopupPremium extends PopupElement {
                 backend.session.getAppConfig()
             ]);
             const order = this.filterOrder(premiumPromo, appConfig.premium_promo_order);
-            const isPremiumActive = rootScope.premium;
+            const isPremiumActive = backend.session.peekPremium();
             this.props = {
                 order,
                 features: await this.createFeatures(premiumPromo, order),

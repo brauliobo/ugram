@@ -2,10 +2,10 @@
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import paymentsWrapCurrencyAmount from '@helpers/paymentsWrapCurrencyAmount';
-import {STARS_CURRENCY} from '@appManagers/constants';
 import Button from '@/vue/common/buttons/Button.vue';
 import Icon from '@/vue/common/display/Icon.vue';
 import StateBlock from '@/vue/common/layout/StateBlock.vue';
+import backend from '@backend';
 
 const props = defineProps({controller: {type: Object, required: true}});
 const lifecycle = createAdapterLifecycle();
@@ -33,7 +33,7 @@ const buttonMode = computed(() => {
 });
 const paidAmount = computed(() => paymentsWrapCurrencyAmount(
   state.value.flood?.stars_amount || 0,
-  STARS_CURRENCY,
+  backend.constants.virtualCurrency,
   false,
   false,
   true

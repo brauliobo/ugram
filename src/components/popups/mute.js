@@ -1,9 +1,9 @@
-import {MUTE_UNTIL} from '@appManagers/constants';
 import {createVuePopup, withCancelButton} from '@components/popups/vuePopupLifecycle';
 import tsNow from '@helpers/tsNow';
 import './peer.scss';
 import '@components/popups/mute.scss';
 import backend from '@backend';
+import {MUTE_UNTIL} from '@backend/constants';
 
 const ONE_HOUR = 3600;
 

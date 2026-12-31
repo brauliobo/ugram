@@ -4,14 +4,12 @@ import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import Button from '@/vue/common/buttons/Button.vue';
 import PopupLayout from '@/vue/common/layout/PopupLayout.vue';
 import Stack from '@/vue/common/layout/Stack.vue';
-import {STARS_CURRENCY, TON_CURRENCY} from '@appManagers/constants';
 import FloatingStarsBalance from '@components/popups/FloatingStarsBalance.vue';
 import PopupPayment from '@components/popups/payment';
 import StarGiftTransferPreview from '@components/stargifts/StarGiftTransferPreview.vue';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import numberThousandSplitter from '@helpers/number/numberThousandSplitter';
 import {formatCurrencyPlain} from '@helpers/paymentsWrapCurrencyAmount';
-import rootScope from '@lib/rootScope';
 import backend from '@backend';
 import {InvoiceKind} from '@backend/model';
 
@@ -38,8 +36,8 @@ function t(key, args) {
 
 const confirmPriceLabel = computed(() => (
   ton.value ?
-    formatCurrencyPlain(gift.value.resellPriceTon, TON_CURRENCY) :
-    formatCurrencyPlain(gift.value.resellPriceStars, STARS_CURRENCY)
+    formatCurrencyPlain(gift.value.resellPriceTon, backend.constants.cryptoCurrency) :
+    formatCurrencyPlain(gift.value.resellPriceStars, backend.constants.virtualCurrency)
 ));
 
 const bodyPriceLabel = confirmPriceLabel;
@@ -48,7 +46,7 @@ const giftDisplayTitle = computed(() => (
   `${rawGift.value.title || ''}\u00a0#${numberThousandSplitter(rawGift.value.num)}`
 ));
 
-const isOtherRecipient = computed(() => recipientId.value !== rootScope.myId);
+const isOtherRecipient = computed(() => recipientId.value !== backend.session.peekMyId());
 
 const descriptionText = computed(() => t(
   isOtherRecipient.value ? 'StarGiftResaleBuyTextWithRecipient' : 'StarGiftResaleBuyText',

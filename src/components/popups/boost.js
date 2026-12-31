@@ -6,8 +6,6 @@ import { attachClickEvent } from '@helpers/dom/clickEvent';
 import formatDuration from '@helpers/formatDuration';
 import appImManager from '@lib/appImManager';
 import { i18n } from '@lib/langPack';
-import apiManagerProxy from '@lib/apiManagerProxy';
-import rootScope from '@lib/rootScope';
 import AppSelectPeers from '@components/appSelectPeers';
 import confirmationPopup from '@components/confirmationPopup';
 import LimitLine from '@components/limit';
@@ -42,7 +40,7 @@ export default class PopupBoost extends PopupPeer {
                 backend.payments.getBoostsStatus(this.peerId).catch(() => undefined),
                 backend.payments.getMyBoosts(),
                 backend.session.getAppConfig(),
-                apiManagerProxy.isPremiumPurchaseBlocked(),
+                backend.session.peekIsPremiumPurchaseBlocked(),
                 backend.peers.isBroadcast(this.peerId)
             ]);
             if (!boostsStatus) {
@@ -215,7 +213,7 @@ export default class PopupBoost extends PopupPeer {
                     const givenBoosts = getGivenBoosts();
                     const availableBoost = myBoosts.my_boosts.find((myBoost) => !myBoost.peer);
                     let type;
-                    if (!rootScope.premium) {
+                    if (!backend.session.peekPremium()) {
                         type = 'PREMIUM_ACCOUNT_REQUIRED';
                     }
                     else if (givenBoosts.length === myBoosts.my_boosts.length) {

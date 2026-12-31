@@ -13,7 +13,6 @@ import StateBlock from '@/vue/common/layout/StateBlock.vue';
 import TogglePill from '@/vue/common/buttons/TogglePill.vue';
 import Checkbox from '@/vue/common/inputs/Checkbox.vue';
 import Textarea from '@/vue/common/inputs/Textarea.vue';
-import {STARS_CURRENCY} from '@appManagers/constants';
 import FloatingStarsBalance from '@components/popups/FloatingStarsBalance.vue';
 import StarGiftBadge from '@components/stargifts/StarGiftBadge.vue';
 import StarGiftsGrid from '@components/stargifts/StarGiftsGrid.vue';
@@ -95,7 +94,7 @@ const chosenTotalStars = computed(() => {
 const chosenPriceText = computed(() => {
   if(!chosen.value) return '';
   if(chosenIsStarsPayment.value) {
-    return formatCurrencyPlain(chosenTotalStars.value, STARS_CURRENCY);
+    return formatCurrencyPlain(chosenTotalStars.value, backend.constants.virtualCurrency);
   }
   return formatCurrencyPlain(chosen.value.price, chosen.value.currency);
 });

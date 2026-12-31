@@ -11,12 +11,12 @@ import formatDuration from '@helpers/formatDuration';
 import {getPeerDisplayName} from '@helpers/peerDisplayName';
 import {wrapFormattedDuration} from '@components/wrappers/wrapDuration';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
-import {BANNED_RIGHTS_UNTIL_FOREVER} from '@lib/appManagers/constants';
 import {passwordPopup} from '@components/popups/password';
 import {createUserPermissionsController} from '@components/vueTabs/userPermissionsModel';
 import Row from '@/vue/common/layout/Row.vue';
 import Select from '@/vue/common/inputs/Select.vue';
 import backend from '@backend';
+import {BANNED_RIGHTS_UNTIL_FOREVER} from '@backend/constants';
 const props = defineProps({
     tab: {type: Object, required: true},
     payload: {type: Object, required: true},

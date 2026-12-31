@@ -6,9 +6,8 @@ import Fab from '@/vue/common/buttons/Fab.vue';
 import Icon from '@/vue/common/display/Icon.vue';
 import Row from '@/vue/common/layout/Row.vue';
 import StateBlock from '@/vue/common/layout/StateBlock.vue';
-import rootScope from '@lib/rootScope';
 import {createChatTypeController} from '@components/vueTabs/chatTypeModel';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 
 const props = defineProps({
   tab: {type: Object, required: true},
@@ -89,7 +88,7 @@ function load() {
 
 onMounted(() => {
   props.tab.container.classList.add('edit-peer-container', 'group-type-container');
-  props.tab.listenerSetter?.add(rootScope)('chat_update', onChatUpdate);
+  props.tab.listenerSetter.own(backend.events.on(BACKEND_EVENTS.CHAT_UPDATE, onChatUpdate));
   i18nAdapter.subscribe(() => {
     languageVersion.value++;
   }, lifecycle);

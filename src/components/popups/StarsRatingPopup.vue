@@ -7,7 +7,7 @@ import PopupLayout from '@/vue/common/layout/PopupLayout.vue';
 import Row from '@/vue/common/layout/Row.vue';
 import Stack from '@/vue/common/layout/Stack.vue';
 import formatNumber from '@helpers/number/formatNumber';
-import rootScope from '@lib/rootScope';
+import backend from '@backend';
 
 const props = defineProps({controller: {type: Object, required: true}, popupProps: {type: Object, required: true}});
 const i18n = createI18nAdapter();
@@ -17,7 +17,7 @@ const userFull = computed(() => props.popupProps.userFull || {});
 const currentRating = computed(() => userFull.value.stars_rating || {stars: 0, level: 0, current_level_stars: 0});
 const futureRating = computed(() => userFull.value.stars_my_pending_rating);
 const rating = computed(() => isFuture.value && futureRating.value ? futureRating.value : currentRating.value);
-const personal = computed(() => props.popupProps.user?.id === rootScope.myId);
+const personal = computed(() => props.popupProps.user?.id === backend.session.peekMyId());
 const negative = computed(() => rating.value.level < 0);
 const progress = computed(() => {
   if(negative.value) return 50;

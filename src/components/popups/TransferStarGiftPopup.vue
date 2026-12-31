@@ -6,7 +6,6 @@ import PopupLayout from '@/vue/common/layout/PopupLayout.vue';
 import Row from '@/vue/common/layout/Row.vue';
 import Section from '@/vue/common/layout/Section.vue';
 import Stack from '@/vue/common/layout/Stack.vue';
-import {STARS_CURRENCY, TON_CURRENCY} from '@appManagers/constants';
 import backend from '@backend';
 import {CurrencyAmountKind} from '@backend/model';
 import FloatingStarsBalance from '@components/popups/FloatingStarsBalance.vue';
@@ -92,14 +91,14 @@ const submitButtonText = computed(() => {
   if(fromOffer.value) {
     const isTon = backend.model.payment.amountKind(fromOffer.value.price) === CurrencyAmountKind.TON;
     return t('StarGiftOffer.AcceptOfferButton', [
-      formatCurrencyPlain(fromOffer.value.price.amount, isTon ? TON_CURRENCY : STARS_CURRENCY)
+      formatCurrencyPlain(fromOffer.value.price.amount, isTon ? backend.constants.cryptoCurrency : backend.constants.virtualCurrency)
     ]);
   }
   if(isFreeTransfer.value) {
     return t('StarGiftTransferFull');
   }
   return t('StarGiftTransferFullFor', [
-    formatCurrencyPlain(gift.value.saved?.transfer_stars, STARS_CURRENCY)
+    formatCurrencyPlain(gift.value.saved?.transfer_stars, backend.constants.virtualCurrency)
   ]);
 });
 

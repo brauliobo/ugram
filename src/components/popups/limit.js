@@ -1,5 +1,4 @@
 
-import rootScope from '@lib/rootScope';
 import PopupPeer from '@components/popups/peer';
 import LimitLine from '@components/limit';
 import PopupPremium from '@components/popups/premium';
@@ -108,7 +107,7 @@ export default async function showLimitPopup(type, popupRef) {
         ]);
         const isLocked = appConfig.premium_purchase_blocked;
         const popup = new P({
-            isPremium: isLocked ? undefined : rootScope.premium,
+            isPremium: isLocked ? undefined : backend.session.peekPremium(),
             limit,
             limitPremium,
             // feature: featureMap[type]

@@ -15,14 +15,12 @@ import {ObjectURLScope} from '@helpers/objectUrl';
 import noop from '@helpers/noop';
 import replaceContent from '@helpers/dom/replaceContent';
 import prepareAlbum from '@components/prepareAlbum';
-import {SEND_WHEN_ONLINE_TIMESTAMP, STARS_CURRENCY} from '@appManagers/constants';
 import animationIntersector from '@components/animationIntersector';
 import {doubleRaf, fastRafPromise} from '@helpers/schedulers';
 import defineNotNumerableProperties from '@helpers/object/defineNotNumerableProperties';
 import ButtonMenuToggle from '@components/buttonMenuToggle';
 import InputFieldMessage from '@components/inputFieldMessage';
 import {IS_MOV_SUPPORTED} from '@environment/videoSupport';
-import rootScope from '@lib/rootScope';
 import AUDIO_MIME_TYPES_SUPPORTED from '@environment/audioMimeTypeSupport';
 import wrapDraft from '@components/wrappers/draft';
 import getRichValueWithCaret from '@helpers/dom/getRichValueWithCaret';
@@ -64,6 +62,7 @@ import {
 } from '@components/popups/newMedia/attachments';
 import '@components/popups/mediaAttacher.scss';
 import backend from '@backend';
+import {SEND_WHEN_ONLINE_TIMESTAMP} from '@backend/constants';
 
 let currentPopup;
 
@@ -363,7 +362,7 @@ export default class PopupNewMedia extends PopupElement {
           this.container.append(element);
         },
         onOpen: () => !this.ephemeralComposer,
-        withEffects: () => this.chat.peerId.isUser() && this.chat.peerId !== rootScope.myId,
+        withEffects: () => this.chat.peerId.isUser() && this.chat.peerId !== backend.session.peekMyId(),
         effect: this.effect,
         onEffect: this.setEffect
       });
@@ -467,7 +466,7 @@ export default class PopupNewMedia extends PopupElement {
       }
       const priceEl = document.createElement('span');
       priceEl.classList.add(className);
-      priceEl.append(i18n('PaidMedia.Unlock', [paymentsWrapCurrencyAmount(stars, STARS_CURRENCY)]));
+      priceEl.append(i18n('PaidMedia.Unlock', [paymentsWrapCurrencyAmount(stars, backend.constants.virtualCurrency)]));
       element.append(priceEl);
     });
   }

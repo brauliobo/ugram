@@ -5,7 +5,6 @@ import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 import PickUserFolderTabs from '@components/popups/PickUserFolderTabs.vue';
 import PickUserForwardFooter from '@components/popups/PickUserForwardFooter.vue';
 import {isPickUserNavigationKey, movePickUserSelection} from '@components/popups/pickUserModel';
-import rootScope from '@lib/rootScope';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import Button from '@/vue/common/buttons/Button.vue';
 import CheckCircle from '@/vue/common/display/CheckCircle.vue';
@@ -13,6 +12,7 @@ import SectionHeader from '@/vue/common/layout/SectionHeader.vue';
 import StateBlock from '@/vue/common/layout/StateBlock.vue';
 import SearchInput from '@/vue/common/inputs/SearchInput.vue';
 import '@components/popups/forward.scss';
+import backend from '@backend';
 
 const props = defineProps({
   controller: {type: Object, required: true},
@@ -332,7 +332,7 @@ onBeforeUnmount(() => {
                 :key="String(peerId)"
                 :size="22"
                 :peer-id="peerId"
-                :saved-messages="Boolean(rootScope.myId && peerId === rootScope.myId)"
+                :saved-messages="Boolean(backend.session.peekMyId() && peerId === backend.session.peekMyId())"
                 :middleware="controller.middleware"
               )
             span.popup-forward-recent-list-count {{ list.count }}

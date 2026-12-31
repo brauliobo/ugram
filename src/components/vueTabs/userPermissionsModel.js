@@ -1,8 +1,7 @@
-import {BANNED_RIGHTS_UNTIL_FOREVER} from '@lib/appManagers/constants';
 import deepEqual from '@helpers/object/deepEqual';
-import rootScope from '@lib/rootScope';
 import backend from '@backend';
 import {ParticipantRole} from '@backend/model';
+import {BANNED_RIGHTS_UNTIL_FOREVER} from '@backend/constants';
 const isChannel = (chat) => backend.model.peer.isChannel(chat) && !backend.model.peer.isForbidden(chat);
 const isChat = (chat) => backend.model.peer.isChat(chat) && !backend.model.peer.isForbidden(chat);
 function getFlagValue(rights, flag) {
@@ -360,7 +359,7 @@ function isChannelParticipant(value) {
 export function createUserPermissionsController(options) {
     const listeners = new Set();
     const actions = options.actions || {};
-    const myId = options.myId || rootScope.myId;
+    const myId = options.myId || backend.session.peekMyId();
     const kind = 'communityId' in options.payload ? 'community' : 'chat';
     const snapshot = defaultSnapshot(kind);
     let initialDraft;

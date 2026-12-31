@@ -15,7 +15,6 @@ import cancelEvent from '@helpers/dom/cancelEvent';
 import {formatFullSentTime} from '@helpers/date';
 import {getPeerDisplayName} from '@helpers/peerDisplayName';
 import positionMenu from '@helpers/positionMenu';
-import rootScope from '@lib/rootScope';
 import {openPeerProfile} from '@components/chat/userProfileRouting';
 import backend from '@backend';
 
@@ -252,7 +251,7 @@ export default class PopupReactedList extends VuePopupLifecycle {
         this.snapshot.reactedList.canDeleteReactions &&
         reaction &&
         !isMyReaction &&
-        peerId !== rootScope.myId
+        peerId !== backend.session.peekMyId()
       ),
       isMyReaction,
       key: `${peerId}:${reactedListReactionKey(reaction)}`,

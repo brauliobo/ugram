@@ -1,4 +1,3 @@
-import rootScope from '@lib/rootScope';
 import {createAiEditorModel, getAiToneLimits} from '@components/popups/aiEditorPopup/model';
 import PopupPremium from '@components/popups/premium';
 import {showSharingPickerPopup} from '@components/popups/pickUser';
@@ -6,7 +5,7 @@ import backend from '@backend';
 
 export async function getAiEditorLimits() {
   const appConfig = await backend.session.getAppConfig();
-  return getAiToneLimits(appConfig, rootScope.premium);
+  return getAiToneLimits(appConfig, backend.session.peekPremium());
 }
 
 export function createAiEditorController(options) {

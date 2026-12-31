@@ -1,7 +1,6 @@
 <script setup>
 import {onBeforeUnmount, onMounted, ref} from 'vue';
 import {toastNew} from '@components/toast';
-import rootScope from '@lib/rootScope';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import {
   parseLocationForm,
@@ -93,7 +92,7 @@ i18nAdapter.subscribe(() => {
 
 onMounted(async() => {
   if(props.payload?.location) return;
-  const myId = rootScope.myId;
+  const myId = backend.session.peekMyId();
   const userId = typeof myId?.toUserId === 'function' ? myId.toUserId() : myId;
   try {
     const full = await backend.profile.getProfile(userId);

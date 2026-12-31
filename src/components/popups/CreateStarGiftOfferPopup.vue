@@ -11,7 +11,6 @@ import StateBlock from '@/vue/common/layout/StateBlock.vue';
 import TextField from '@/vue/common/inputs/TextField.vue';
 import TogglePill from '@/vue/common/buttons/TogglePill.vue';
 import Select from '@/vue/common/inputs/Select.vue';
-import {STARS_CURRENCY, TON_CURRENCY} from '@appManagers/constants';
 import PopupElement from '@components/popups';
 import FloatingStarsBalance from '@components/popups/FloatingStarsBalance.vue';
 import {
@@ -78,8 +77,8 @@ const currencyIconName = computed(() => (ton.value ? 'ton' : 'star'));
 
 const submitLabel = computed(() => {
   const wrapped = ton.value ?
-    formatCurrencyPlain(parseNanotonFromDecimal(offerAmount.value || '0').toString(), TON_CURRENCY) :
-    formatCurrencyPlain(offerAmount.value || '0', STARS_CURRENCY);
+    formatCurrencyPlain(parseNanotonFromDecimal(offerAmount.value || '0').toString(), backend.constants.cryptoCurrency) :
+    formatCurrencyPlain(offerAmount.value || '0', backend.constants.virtualCurrency);
   return t('StarGiftOffer.CreateOfferSubmit', [wrapped]);
 });
 

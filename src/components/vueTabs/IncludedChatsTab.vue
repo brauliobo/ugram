@@ -1,14 +1,13 @@
 <script setup>
 import {onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
-import rootScope from '@lib/rootScope';
-import {REAL_FOLDERS} from '@appManagers/constants';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import CheckCircle from '@/vue/common/display/CheckCircle.vue';
 import Icon from '@/vue/common/display/Icon.vue';
 import Row from '@/vue/common/layout/Row.vue';
 import PeerSelector from '@components/vueTabs/PeerSelector.vue';
 import {createIncludedChatsController, getIncludedChatsCategories} from '@components/vueTabs/includedChatsModel';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
+import {REAL_FOLDERS} from '@backend/constants';
 
 const props = defineProps({
   filter: {type: Object, required: true},
@@ -93,14 +92,14 @@ async function initialize() {
   lifecycle.onDispose(controller.value.subscribe((nextSnapshot) => snapshot.value = nextSnapshot));
   const [, appConfig] = await Promise.all([loadFolderSubtitles(), props.getAppConfig()]);
   if(lifecycle.disposed) return;
-  selectionLimit.value = rootScope.premium ? appConfig.dialog_filters_chats_limit_premium : appConfig.dialog_filters_chats_limit_default;
+  selectionLimit.value = backend.session.peekPremium() ? appConfig.dialog_filters_chats_limit_premium : appConfig.dialog_filters_chats_limit_default;
   controller.value.setLimit(selectionLimit.value);
   const onAppConfig = (nextConfig) => {
-    selectionLimit.value = rootScope.premium ? nextConfig.dialog_filters_chats_limit_premium : nextConfig.dialog_filters_chats_limit_default;
+    selectionLimit.value = backend.session.peekPremium() ? nextConfig.dialog_filters_chats_limit_premium : nextConfig.dialog_filters_chats_limit_default;
     controller.value.setLimit(selectionLimit.value);
   };
-  rootScope.addEventListener('app_config', onAppConfig);
-  lifecycle.onDispose(() => rootScope.removeEventListener('app_config', onAppConfig));
+  backend.events.addEventListener(BACKEND_EVENTS.APP_CONFIG, onAppConfig);
+  lifecycle.onDispose(() => backend.events.removeEventListener(BACKEND_EVENTS.APP_CONFIG, onAppConfig));
   isReady.value = true;
 }
 

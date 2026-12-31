@@ -1,7 +1,6 @@
 
 import PopupElement, { addCancelButton } from '.';
 import PopupPeer from '@components/popups/peer';
-import rootScope from '@lib/rootScope';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import backend from '@backend';
 export default class PopupPinMessage {
@@ -82,7 +81,7 @@ export default class PopupPinMessage {
                 }
                 else {
                     description = 'PinMessageAlertChat';
-                    if (peerId === rootScope.myId) {
+                    if (peerId === backend.session.peekMyId()) {
                         buttons.push({
                             langKey: pinButtonText,
                             callback

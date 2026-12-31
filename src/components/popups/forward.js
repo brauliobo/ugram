@@ -1,6 +1,5 @@
 import flatten from '@helpers/array/flatten';
 import appImManager from '@lib/appImManager';
-import rootScope from '@lib/rootScope';
 import {toastNew} from '@components/toast';
 import showNativeSharingPickerPopup from '@components/popups/nativeSharePicker';
 import {copyTextToClipboard} from '@helpers/clipboard';
@@ -12,7 +11,6 @@ import wrapPeerTitle from '@components/wrappers/peerTitle';
 import SendMenu from '@components/chat/sendContextMenu';
 import showScheduleSendingPopup from '@components/popups/scheduleSendingPopup';
 import {getMiddleware} from '@helpers/middleware';
-import {SEND_WHEN_ONLINE_TIMESTAMP} from '@appManagers/constants';
 import {
   createForwardFooterController,
   getForwardSelectionPeerIds,
@@ -24,6 +22,7 @@ import {
 } from '@components/popups/recentForwardLists';
 import backend from '@backend';
 import {PeerStatusKind} from '@backend/model';
+import {SEND_WHEN_ONLINE_TIMESTAMP} from '@backend/constants';
 
 const MEDIA_TYPE_TO_RIGHT = {
   audio: 'send_audios',
@@ -155,10 +154,10 @@ export default async function showForwardPopup(peerIdMids, _onSelect, noTopics, 
   const updateSendMenuPeerParams = () => {
     if(!sendMenu) return;
     const peerIds = getForwardSelectionPeerIds(handle?.getSelected() ?? []);
-    const allSelf = peerIds.length > 0 && peerIds.every((p) => p === rootScope.myId);
+    const allSelf = peerIds.length > 0 && peerIds.every((p) => p === backend.session.peekMyId());
     const peerId = allSelf ?
-      rootScope.myId :
-      (peerIds.find((p) => p !== rootScope.myId) ?? rootScope.myId);
+      backend.session.peekMyId() :
+      (peerIds.find((p) => p !== backend.session.peekMyId()) ?? backend.session.peekMyId());
     const map = handle?.selector?.starsAmountByPeer;
     const isPaid = map ? peerIds.some((p) => (map.get(p) || 0) > 0) : false;
     sendMenu.setPeerParams({peerId, isPaid});
@@ -197,7 +196,7 @@ export default async function showForwardPopup(peerIdMids, _onSelect, noTopics, 
         const peerIds = getForwardSelectionPeerIds(handle?.getSelected() ?? []);
         if(peerIds.length !== 1) return false;
         const peerId = peerIds[0];
-        if(peerId === rootScope.myId || !peerId.isUser()) return false;
+        if(peerId === backend.session.peekMyId() || !peerId.isUser()) return false;
         if(!(await backend.users.isUserOnlineVisible(peerId.toUserId()))) {
           return false;
         }
@@ -234,7 +233,7 @@ export default async function showForwardPopup(peerIdMids, _onSelect, noTopics, 
       const sentToPeerIds = new Set();
       const succeeded = [];
       const isSavedMessagesNoText = chosen.length === 1 &&
-        chosen[0].peerId === rootScope.myId &&
+        chosen[0].peerId === backend.session.peekMyId() &&
         !footerController.getSnapshot().hasMessage;
       const openChat = chosen.length === 1 && !finalizingThroughButton && !isSavedMessagesNoText;
 
@@ -258,7 +257,7 @@ export default async function showForwardPopup(peerIdMids, _onSelect, noTopics, 
         recordRecentForwardList(succeeded);
       }
 
-      if(sentToPeerIds.size === 1 && [...sentToPeerIds.values()][0] === rootScope.myId) {
+      if(sentToPeerIds.size === 1 && [...sentToPeerIds.values()][0] === backend.session.peekMyId()) {
         toastNew({
           langPackKey: messageCount > 1 ? 'FwdMessagesToSavedMessages' : 'FwdMessageToSavedMessages'
         });

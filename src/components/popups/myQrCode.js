@@ -5,7 +5,6 @@ import {VueRegionMode} from '@/vue';
 import {copyTextToClipboard, writeClipboardItem} from '@helpers/clipboard';
 import themeController from '@helpers/themeController';
 import {toastNew} from '@components/toast';
-import rootScope from '@lib/rootScope';
 import {markRaw} from 'vue';
 import backend from '@backend';
 
@@ -68,8 +67,8 @@ export function createMyQrCodePopup(options, dependencies = {}) {
   return popup;
 }
 
-export default async function showMyQrCodePopup(peerId = rootScope.myId, options) {
-  const peer = peerId === rootScope.myId ?
+export default async function showMyQrCodePopup(peerId = backend.session.peekMyId(), options) {
+  const peer = peerId === backend.session.peekMyId() ?
     await backend.users.getSelf() :
     await backend.peers.getPeer(peerId);
   if(!peer)

@@ -1,10 +1,10 @@
 <script setup>
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
-import rootScope from '@lib/rootScope';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import Fab from '@/vue/common/buttons/Fab.vue';
 import PeerSelector from '@components/vueTabs/PeerSelector.vue';
 import {collectAddMembersSelection, getAddMembersInitialSelection} from '@components/vueTabs/addMembersModel';
+import backend from '@backend';
 
 const props = defineProps({
   payload: {type: Object, required: true},
@@ -36,7 +36,7 @@ const selectorOptions = computed(() => ({
     props.payload.peerLoader ? 'custom' : props.payload.channelParticipantsPeerId ? 'channelParticipants' : isPrivacy.value ? 'dialogs' : 'contacts',
     ...((isPrivacy.value && !props.payload.peerLoader && !props.payload.channelParticipantsPeerId) ? ['contacts'] : [])
   ],
-  selfPeerId: rootScope.myId
+  selfPeerId: backend.session.peekMyId()
 }));
 
 function attachToPromise(promise) {

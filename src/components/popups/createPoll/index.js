@@ -1,15 +1,15 @@
 import CreatePollPopup from '@components/popups/createPoll/CreatePollPopup.vue';
 import {createVuePopup} from '@components/popups/vuePopupLifecycle';
 import {VueRegionMode} from '@/vue';
-import rootScope from '@lib/rootScope';
 import {markRaw} from 'vue';
 import {CreatePollController} from './controller';
 import {hasMeaningfulChanges} from './model';
+import backend from '@backend';
 
 export function openCreatePollPopup(props) {
   const pollController = new CreatePollController({
     ...props,
-    isPremium: rootScope.premium
+    isPremium: backend.session.peekPremium()
   });
   const popup = createVuePopup({
     animateApp: props.animateApp,

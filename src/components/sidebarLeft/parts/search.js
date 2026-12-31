@@ -1,5 +1,4 @@
 import appImManager from '@lib/appImManager';
-import rootScope from '@lib/rootScope';
 import {createSearchGroup} from '@components/searchGroup';
 import Scrollable from '@components/scrollable';
 import TransitionSlider from '@components/transition';
@@ -15,8 +14,6 @@ import confirmationPopup from '@components/confirmationPopup';
 import indexOfAndSplice from '@helpers/array/indexOfAndSplice';
 import ListenerSetter from '@helpers/listenerSetter';
 import {DIALOG_LIST_ELEMENT_TAG} from '@lib/appDialogsManager';
-import apiManagerProxy from '@lib/apiManagerProxy';
-import {FOLDER_ID_ARCHIVE} from '@appManagers/constants';
 import {fastRaf} from '@helpers/schedulers';
 import AppSelectPeers from '@components/appSelectPeers';
 import wrapUrl from '@lib/richTextProcessor/wrapUrl';
@@ -32,7 +29,8 @@ import {
   getNativeDownloadsApi
 } from '@components/vueTabs/downloadsModel';
 import {attachGlobalSearchFilters} from '@components/search/attachGlobalSearchFilters';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
+import {FOLDER_ID_ARCHIVE} from '@backend/constants';
 
 const ARCHIVE_SEARCH_KEY = 'archive';
 let pickedTitleUid = 0;
@@ -263,12 +261,12 @@ export async function watchChannelsTabVisibility(sidebar, listenerSetter) {
   };
 
   void checkChannelsVisiblity();
-  listenerSetter.add(rootScope)('channel_update', () => {
+  listenerSetter.own(backend.events.on(BACKEND_EVENTS.CHANNEL_UPDATE, () => {
     scheduleCheck(false);
-  });
-  listenerSetter.add(rootScope)('peer_deleted', () => {
+  }));
+  listenerSetter.own(backend.events.on(BACKEND_EVENTS.PEER_DELETED, () => {
     scheduleCheck(true);
-  });
+  }));
 }
 
 export function initSidebarSearch(sidebar) {
@@ -580,7 +578,7 @@ export function initSidebarSearch(sidebar) {
   searchSuper.nav.parentElement.append(helper);
 
   const getCommunityByPeerId = (peerId) => {
-    const chat = peerId.isAnyChat() ? apiManagerProxy.getChat(peerId.toChatId()) : undefined;
+    const chat = peerId.isAnyChat() ? backend.chats.peekChat(peerId.toChatId()) : undefined;
     return backend.model.peer.isCommunity(chat) ? chat : undefined;
   };
 

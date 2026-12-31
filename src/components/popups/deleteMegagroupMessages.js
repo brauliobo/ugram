@@ -14,7 +14,6 @@ import {animate} from '@helpers/animation';
 import filterUnique from '@helpers/array/filterUnique';
 import flatten from '@helpers/array/flatten';
 import I18n, {i18n} from '@lib/langPack';
-import rootScope from '@lib/rootScope';
 import backend from '@backend';
 import {PeerFullKind} from '@backend/model';
 
@@ -228,7 +227,7 @@ export default class PopupDeleteMegagroupMessages extends PopupElement {
       };
     }
     const participantPeerId = this.reaction.participantPeerId;
-    if(participantPeerId === peerId || participantPeerId === rootScope.myId) {
+    if(participantPeerId === peerId || participantPeerId === backend.session.peekMyId()) {
       return getNoModerateOptions();
     }
     const chatId = peerId.toChatId();
@@ -254,7 +253,7 @@ export default class PopupDeleteMegagroupMessages extends PopupElement {
       } else {
         const participant = await backend.profile.getParticipant(chatId, participantPeerId)
           .catch(() => undefined);
-        banOrRestrict = !!participant && backend.model.participant.canEditAdmin(chat, participant, rootScope.myId);
+        banOrRestrict = !!participant && backend.model.participant.canEditAdmin(chat, participant, backend.session.peekMyId());
       }
     }
     return {
@@ -323,7 +322,7 @@ export default class PopupDeleteMegagroupMessages extends PopupElement {
     if(
       isSinglePeer &&
       fromPeerIds[0].isUser() &&
-      fromPeerIds[0] !== rootScope.myId &&
+      fromPeerIds[0] !== backend.session.peekMyId() &&
       moderateOptions.communityId
     ) {
       actions.push({

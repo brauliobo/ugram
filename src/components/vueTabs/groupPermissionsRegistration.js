@@ -1,6 +1,6 @@
-import rootScope from '@lib/rootScope';
 import {scaffoldVueTab} from '@components/vueTabs/scaffoldVueTab';
 import {createGroupPermissionsActions} from '@components/vueTabs/groupPermissionsActions';
+import backend, {BACKEND_EVENTS} from '@backend';
 
 export function createAppGroupPermissionsVueTab(options) {
   return scaffoldVueTab({
@@ -26,12 +26,12 @@ export function createAppGroupPermissionsVueTab(options) {
         actions: createGroupPermissionsActions({openPermissions}),
         events: {
           subscribeToMigration: (listener) => {
-            this.listenerSetter.add(rootScope)('dialog_migrate', ({migrateFrom, migrateTo}) => {
+            this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.DIALOG_MIGRATE, ({migrateFrom, migrateTo}) => {
               listener(migrateFrom, migrateTo);
-            });
+            }));
           },
           subscribeToParticipant: (listener) => {
-            this.listenerSetter.add(rootScope)('chat_participant', listener);
+            this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.CHAT_PARTICIPANT, listener));
           }
         }
       };

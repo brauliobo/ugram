@@ -13,9 +13,8 @@ import mediaSizes from '@helpers/mediaSizes';
 import replaceContent from '@helpers/dom/replaceContent';
 import appImManager from '@lib/appImManager';
 import {i18n} from '@lib/langPack';
-import rootScope from '@lib/rootScope';
 import {getDialog as getCachedDialog} from '@stores/dialogs';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 
 export function createChatPreviewSession({backgroundHost, chatHost, controller, options}) {
   const listenerSetter = new ListenerSetter();
@@ -121,12 +120,12 @@ export function createChatPreviewSession({backgroundHost, chatHost, controller, 
       setLabel(initialUnread ? 'MarkAsRead' : 'MarkAsUnread');
     }
     void refresh();
-    listenerSetter.add(rootScope)('dialog_unread', ({peerId}) => {
+    listenerSetter.own(backend.events.on(BACKEND_EVENTS.DIALOG_UNREAD, ({peerId}) => {
       if(peerId === options.peerId) void refresh();
-    });
-    listenerSetter.add(rootScope)('dialogs_multiupdate', (dialogs) => {
+    }));
+    listenerSetter.own(backend.events.on(BACKEND_EVENTS.DIALOGS_MULTIUPDATE, (dialogs) => {
       if(dialogs?.has?.(options.peerId)) void refresh();
-    });
+    }));
     attachClickEvent(button, async() => {
       try {
         const dialog = await getDialog();

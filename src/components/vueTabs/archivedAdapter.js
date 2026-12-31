@@ -1,6 +1,6 @@
 import appDialogsManager from '@lib/appDialogsManager';
-import {FOLDER_ID_ARCHIVE} from '@appManagers/constants';
 import backend from '@backend';
+import {FOLDER_ID_ARCHIVE} from '@backend/constants';
 
 function createDialogList(filterId) {
   if(!appDialogsManager.xds[filterId]) {

@@ -1,5 +1,4 @@
 import {VueRegionMode} from '@/vue';
-import rootScope from '@lib/rootScope';
 import {showSharingPicker2Popup} from './pickUser';
 import PopupStarGiftValue from './starGiftValue';
 import PopupStarGiftWear from './starGiftWear';
@@ -24,10 +23,10 @@ export default class PopupStarGiftInfo {
     this.options = options;
     const gift = options.gift || {};
     const raw = gift.raw || {};
-    this.isResale = gift.resellPriceStars !== undefined && gift.ownerId !== rootScope.myId;
+    this.isResale = gift.resellPriceStars !== undefined && gift.ownerId !== backend.session.peekMyId();
     this.canAuction = backend.model.gift.isRegular(raw) && (!!raw.auction_slug || backend.model.gift.isAuction(raw));
     this.canCraft = backend.model.gift.isUnique(raw) && raw.craft_chance_permille !== undefined && !backend.model.gift.isCrafted(raw);
-    this.canUpgrade = backend.model.gift.isRegular(raw) && backend.model.gift.canUpgrade(gift.saved) && (gift.ownerId === rootScope.myId || gift.saved?.prepaid_upgrade_hash !== undefined);
+    this.canUpgrade = backend.model.gift.isRegular(raw) && backend.model.gift.canUpgrade(gift.saved) && (gift.ownerId === backend.session.peekMyId() || gift.saved?.prepaid_upgrade_hash !== undefined);
     this.layoutProps = {
       ...options,
       title: backend.model.gift.isUnique(raw) ? backend.model.gift.collectibleName(raw) : raw.title,
@@ -80,7 +79,7 @@ export default class PopupStarGiftInfo {
   upgrade() {
     createStarGiftUpgradePopup({
       gift: this.options.gift,
-      descriptionForPeerId: this.options.gift.ownerId === rootScope.myId ? undefined : this.options.gift.ownerId
+      descriptionForPeerId: this.options.gift.ownerId === backend.session.peekMyId() ? undefined : this.options.gift.ownerId
     });
   }
 

@@ -1,6 +1,5 @@
 <script setup>
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
-import rootScope from '@lib/rootScope';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import {handleChannelsTooMuch} from '@components/popups/channelsTooMuch';
 import addChatUsers from '@components/addChatUsers';
@@ -83,7 +82,7 @@ function actions(row) {
     canChangePermissions: canChangePermissions.value,
     canManageAdmins: canManageAdmins.value,
     chat,
-    myId: rootScope.myId,
+    myId: backend.session.peekMyId(),
     participant: row.participant,
     peerId: row.peerId
   });

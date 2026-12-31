@@ -13,7 +13,6 @@ import themeController from '@helpers/themeController';
 import IS_GEOLOCATION_SUPPORTED from '@environment/geolocationSupport';
 import {getIconContent} from '@components/icon';
 import {SETTINGS_INIT} from '@config/state';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import rootScope from '@lib/rootScope';
 import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter, subscribeToRootScopeEvent} from '@/vue/adapters';
 import {
@@ -59,9 +58,9 @@ const PEER_NAME_COLOR_IDS = [0, 1, 2, 3, 4, 5, 6];
 let cancelTimeUpdates;
 
 function readSelfProfile() {
-  const peer = rootScope.myId ? apiManagerProxy.getUser?.(rootScope.myId) : null;
+  const peer = backend.session.peekMyId() ? backend.users.peekUser(backend.session.peekMyId()) : null;
   const name = getPeerDisplayName(peer, {fallback: 'You'});
-  const colorId = peer?.color?.color ?? (rootScope.myId ? Math.abs(Number(rootScope.myId)) % 7 : 0);
+  const colorId = peer?.color?.color ?? (backend.session.peekMyId() ? Math.abs(Number(backend.session.peekMyId())) % 7 : 0);
   return {name, colorId};
 }
 

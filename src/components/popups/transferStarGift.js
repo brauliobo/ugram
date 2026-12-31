@@ -13,8 +13,7 @@ import deferredPromise from '@helpers/cancellablePromise';
 import safeWindowOpen from '@helpers/dom/safeWindowOpen';
 import formatDuration from '@helpers/formatDuration';
 import tsNow from '@helpers/tsNow';
-import rootScope from '@lib/rootScope';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 import {InvoiceKind} from '@backend/model';
 
 export function transferStarGiftConfirmationPopup(options) {
@@ -119,9 +118,9 @@ export default function transferStarGift(gift, toPeerId) {
           popup.addEventListener('finish', (result) => {
             if(result === 'paid') {
               if(gift.ownerId !== undefined) {
-                rootScope.dispatchEvent('star_gift_list_update', {peerId: gift.ownerId});
+                backend.events.emit(BACKEND_EVENTS.STAR_GIFT_LIST_UPDATE, {peerId: gift.ownerId});
               }
-              rootScope.dispatchEvent('star_gift_list_update', {peerId});
+              backend.events.emit(BACKEND_EVENTS.STAR_GIFT_LIST_UPDATE, {peerId});
               deferred.resolve(true);
             } else {
               deferred.resolve(false);

@@ -1,9 +1,9 @@
 import ChatPreviewPopup from '@components/popups/ChatPreviewPopup.vue';
 import {createVuePopup} from '@components/popups/vuePopupLifecycle';
 import {VueRegionMode} from '@/vue';
-import {NULL_PEER_ID} from '@appManagers/constants';
 import mediaSizes from '@helpers/mediaSizes';
 import {chatPreviewAnchorFromDialogRow} from '@components/popups/chatPreviewModel';
+import {NULL_PEER_ID} from '@backend/constants';
 
 export {chatPreviewAnchorFromDialogRow};
 

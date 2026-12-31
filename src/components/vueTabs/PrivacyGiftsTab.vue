@@ -4,17 +4,17 @@ import PopupPremium from '@components/popups/premium';
 import {hideToast, toastNew} from '@components/toast';
 import anchorCallback from '@helpers/dom/anchorCallback';
 import cancelEvent from '@helpers/dom/cancelEvent';
-import rootScope from '@lib/rootScope';
 import {createAdapterLifecycle, createI18nAdapter, subscribeToRootScopeEvent} from '@/vue/adapters';
 import {GiftsPrivacyController} from '@components/vueTabs/privacyGlobalSettingsController';
 import {GIFT_TYPE_TOGGLES} from '@components/vueTabs/privacyGlobalSettingsModel';
+import backend from '@backend';
 const props = defineProps({
     tab: {type: Object, required: true},
     globalPrivacy: {type: Object, required: true}
 });
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
-const isPremium = ref(rootScope.getPremium());
+const isPremium = ref(backend.session.getPremium());
 const controller = new GiftsPrivacyController({
     globalPrivacy: props.globalPrivacy,
     premium: isPremium.value,

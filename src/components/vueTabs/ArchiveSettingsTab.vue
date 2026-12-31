@@ -1,7 +1,6 @@
 <script setup>import {computed, onBeforeUnmount, onMounted, reactive, ref, watch} from 'vue';
 import confirmationPopup from '@components/confirmationPopup';
 import Icon from '@components/icon';
-import rootScope from '@lib/rootScope';
 import {applyArchiveSettings, archiveSettingsEqual, createArchiveSettingsDraft, readArchiveSettings} from '@components/vueTabs/archiveSettingsModel';
 import {createAdapterLifecycle, createI18nAdapter, subscribeToRootScopeEvent} from '@/vue/adapters';
 import backend from '@backend';
@@ -16,7 +15,7 @@ const draft = reactive(createArchiveSettingsDraft());
 const initialValues = ref(createArchiveSettingsDraft());
 const isReady = ref(false);
 const isSaving = ref(false);
-const isPremium = ref(rootScope.getPremium());
+const isPremium = ref(backend.session.getPremium());
 const languageVersion = ref(0);
 let saveButton;
 i18nAdapter.subscribe(() => {

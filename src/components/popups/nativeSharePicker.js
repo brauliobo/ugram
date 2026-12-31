@@ -1,9 +1,9 @@
 import PickUserPopup from '@components/popups/PickUserPopup.vue';
 import {createForwardPickerController} from '@components/popups/forwardPickerController';
 import {createVuePopup} from '@components/popups/vuePopupLifecycle';
-import rootScope from '@lib/rootScope';
 import {VueRegionMode} from '@/vue';
 import '@components/popups/forward.scss';
+import backend from '@backend';
 
 export function showNativeSharingPickerPopup(options = {}) {
   const {class: containerClass, ref: containerRef, ...containerAttrs} = options.containerProps || {};
@@ -22,7 +22,7 @@ export function showNativeSharingPickerPopup(options = {}) {
     onLimitReached: options.limitCallback,
     onSelectionChange: (selected) => options.onSelectionChange?.(selected),
     peerTypes: options.peerType || ['dialogs', 'contacts'],
-    selfPeerId: rootScope.myId,
+    selfPeerId: backend.session.peekMyId(),
     showRecentLists: options.showRecentLists ?? multiSelect,
     storage: options.storage,
     useTopics: options.useTopics

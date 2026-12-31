@@ -12,7 +12,6 @@ import Section from '@/vue/common/layout/Section.vue';
 import Stack from '@/vue/common/layout/Stack.vue';
 import Range from '@/vue/common/inputs/Range.vue';
 import {createAdapterLifecycle, createI18nAdapter, subscribeToRootScopeEvent} from '@/vue/adapters';
-import rootScope from '@lib/rootScope';
 import {calculateStarsCommissionAndWithdrawalPrice, DEFAULT_STARS_AMOUNT, getStarsRangeState, MessagesPrivacyController, MessagesPrivacyOption, totalStars, totalUnits, unitsToStars} from '@components/vueTabs/privacyMessagesModel';
 import backend from '@backend';
 import PopupPremium from '@components/popups/premium';
@@ -24,7 +23,7 @@ const props = defineProps({
 });
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
-const isPremium = ref(props.premium ?? rootScope.getPremium());
+const isPremium = ref(props.premium ?? backend.session.getPremium());
 const appConfig = shallowRef(props.appConfig || {});
 const controller = new MessagesPrivacyController({
   isPremium: isPremium.value,

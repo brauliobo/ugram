@@ -1,7 +1,6 @@
 <script setup>
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import {getIconContent} from '@components/icon';
-import rootScope from '@lib/rootScope';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import SearchInput from '@/vue/common/inputs/SearchInput.vue';
 import PrivateSearchMessageRow from '@components/vueTabs/PrivateSearchMessageRow.vue';
@@ -137,7 +136,7 @@ function initialize() {
     threadId: getPrivateSearchThreadId(props.payload),
     query: getPrivateSearchQuery(props.payload),
     debounceMs: props.debounceMs,
-    fromSavedDialog: props.payload.peerId === rootScope.myId && !!getPrivateSearchThreadId(props.payload),
+    fromSavedDialog: props.payload.peerId === backend.session.peekMyId() && !!getPrivateSearchThreadId(props.payload),
     resolveMessage: (peerId, mid) => backend.messages.getMessageByPeer(peerId, mid),
     onError: (error) => console.error('private search error', error)
   });

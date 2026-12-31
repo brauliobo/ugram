@@ -1,6 +1,5 @@
 <script setup>
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
-import {SEND_WHEN_ONLINE_TIMESTAMP} from '@appManagers/constants';
 import {copyTextToClipboard} from '@helpers/clipboard';
 import prepareTextWithEntitiesForCopying from '@helpers/prepareTextWithEntitiesForCopying';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
@@ -25,6 +24,7 @@ import Section from '@/vue/common/layout/Section.vue';
 import Stack from '@/vue/common/layout/Stack.vue';
 import StateBlock from '@/vue/common/layout/StateBlock.vue';
 import backend from '@backend';
+import {SEND_WHEN_ONLINE_TIMESTAMP} from '@backend/constants';
 
 const props = defineProps({
   controller: {type: Object, required: true},

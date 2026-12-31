@@ -2,7 +2,6 @@
 import Button from '@/vue/common/buttons/Button.vue';
 import Icon from '@/vue/common/display/Icon.vue';
 import {getIconForFilter} from '@components/sidebarLeft/foldersSidebarContent/utils';
-import rootScope from '@lib/rootScope';
 import FolderTitle from '@/vue/folders/FolderTitle.vue';
 import {createChatFoldersController} from '@components/vueTabs/chatFoldersModel';
 import {mountLegacyAnimation} from '@components/vueTabs/legacyAnimation';
@@ -11,6 +10,7 @@ import Sortable from '@helpers/dom/sortable';
 import {getMiddleware} from '@helpers/middleware';
 import {createFolderReorderController} from '@components/folderReorderController';
 import FolderReorderHandle from '@components/FolderReorderHandle.vue';
+import backend from '@backend';
 const props = defineProps({
     tab: {type: Object, required: true},
     payload: {type: Object, required: true},
@@ -20,7 +20,7 @@ const props = defineProps({
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
 const languageVersion = ref(0);
-const isPremium = ref(rootScope.getPremium());
+const isPremium = ref(backend.session.getPremium());
 const visibleFolders = shallowRef([]);
 const snapshot = shallowRef({
     folders: [],

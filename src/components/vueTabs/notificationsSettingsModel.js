@@ -1,7 +1,7 @@
-import {MUTE_UNTIL} from '@appManagers/constants';
 import {soundToKey} from '@components/vueTabs/ringtonesModel';
 import backend from '@backend';
 import {NotificationSoundKind} from '@backend/model';
+import {MUTE_UNTIL} from '@backend/constants';
 export const NOTIFICATION_SECTIONS = [
     {
         inputKey: 'inputNotifyUsers',

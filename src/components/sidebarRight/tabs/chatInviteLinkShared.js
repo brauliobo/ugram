@@ -1,6 +1,5 @@
 import { i18n } from '@lib/langPack';
 import lottieLoader from '@lib/lottie/lottieLoader';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import { InviteLink } from '@components/sidebarLeft/tabs/inviteLink';
 import { isActiveInvite } from '@components/vueTabs/inviteLinkSharedModel';
 import backend from '@backend';
@@ -90,7 +89,7 @@ export function getChatInviteLinksInitArgs(chatId, adminId) {
         animationData: !adminId && lottieLoader.loadAnimationFromURLManually('UtyanLinks'),
         invites: backend.chats.getExportedChatInvites({ chatId, adminId }),
         invitesRevoked: backend.chats.getExportedChatInvites({ chatId, adminId, revoked: true }),
-        adminsInvites: !adminId && backend.model.peer.hasRights(apiManagerProxy.getChat(chatId), 'change_type') && backend.chats.getAdminsWithInvites(chatId),
+        adminsInvites: !adminId && backend.model.peer.hasRights(backend.chats.peekChat(chatId), 'change_type') && backend.chats.getAdminsWithInvites(chatId),
         chatFull: backend.profile.getChatFull(chatId)
     };
 }

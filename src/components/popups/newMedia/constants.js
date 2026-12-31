@@ -1,7 +1,7 @@
-import {SERVER_IMAGE_MIME_TYPES} from '@appManagers/constants';
 import scaleMediaElement from '@helpers/canvas/scaleMediaElement';
 import {makeMediaSize} from '@helpers/mediaSize';
 import {renderImageFromUrlPromise} from '@helpers/dom/renderImageFromUrl';
+import {SERVER_IMAGE_MIME_TYPES} from '@backend/constants';
 
 export const MAX_WIDTH = 400 - 16;
 export const PHOTO_HEAVY_BYTES = 2 * 1024 * 1024;

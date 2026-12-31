@@ -1,7 +1,6 @@
 <script setup>
 import {computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef} from 'vue';
 import {DURATION_LANG_KEYS} from '@components/wrappers/wrapDuration';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import Button from '@/vue/common/buttons/Button.vue';
 import Row from '@/vue/common/layout/Row.vue';
 import Section from '@/vue/common/layout/Section.vue';
@@ -9,6 +8,7 @@ import Stack from '@/vue/common/layout/Stack.vue';
 import {cacheTimeOptions, formatCacheSize, getCacheSizeOptions, getInitialCacheSizeIdx, getInitialCacheTimeIdx} from '@components/vueTabs/storageQuotaModel';
 import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter} from '@/vue/adapters';
 import {createStorageQuotaController} from '@/vue/settings/storageQuotaController';
+import backend from '@backend';
 
 const props = defineProps({
   controlsRef: {type: Function, required: false},
@@ -54,7 +54,7 @@ const controller = props.controller || createStorageQuotaController({
       return false;
     }
   },
-  clearCacheStoragesByNames: (names) => apiManagerProxy.clearCacheStoragesByNames(names)
+  clearCacheStoragesByNames: (names) => backend.files.clearCacheStoragesByNames(names)
 });
 const unsubscribeQuota = controller.subscribe((nextState) => {
   quotaState.value = nextState;

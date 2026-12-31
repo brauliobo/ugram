@@ -2,9 +2,9 @@
 import {PrivacyType} from '@components/privacySectionModel';
 import PrivacyGlobalSection from '@components/vueTabs/PrivacyGlobalSection.vue';
 import PopupPremium from '@components/popups/premium';
-import rootScope from '@lib/rootScope';
 import {createAdapterLifecycle, createI18nAdapter, subscribeToRootScopeEvent} from '@/vue/adapters';
 import {LastSeenPrivacyController} from '@components/vueTabs/privacyGlobalSettingsController';
+import backend from '@backend';
 const props = defineProps({
     tab: {type: Object, required: true},
     globalPrivacy: {type: Object, required: true}
@@ -13,12 +13,12 @@ const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
 const controller = new LastSeenPrivacyController({
     globalPrivacy: props.globalPrivacy,
-    premium: rootScope.getPremium(),
+    premium: backend.session.getPremium(),
     onPrivacySaved: props.tab.onPrivacySaved
 });
 const draft = reactive(controller.draft);
 const sectionState = ref(controller.section.getSnapshot());
-const isPremium = ref(rootScope.getPremium());
+const isPremium = ref(backend.session.getPremium());
 const languageVersion = ref(0);
 const exceptionTexts = [
     'PrivacySettingsController.NeverShare',

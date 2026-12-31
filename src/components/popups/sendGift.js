@@ -1,6 +1,5 @@
 import {VueRegionMode} from '@/vue';
 import PopupPayment from '@components/popups/payment';
-import rootScope from '@lib/rootScope';
 import {createVuePopup} from './vuePopupLifecycle';
 import SendGiftPopup from './SendGiftPopup.vue';
 import backend from '@backend';
@@ -42,7 +41,7 @@ export default class PopupSendGift {
         ...options,
         giftOptions: [],
         loading: true,
-        myId: rootScope.myId,
+        myId: backend.session.peekMyId(),
         onSubmit: (payload) => this.submit(payload),
         premiumOptions: []
       },
@@ -58,7 +57,7 @@ export default class PopupSendGift {
   async load() {
     try {
       const peerId = this.options.peerId;
-      const isOtherUser = !!peerId?.isUser?.() && peerId !== rootScope.myId;
+      const isOtherUser = !!peerId?.isUser?.() && peerId !== backend.session.peekMyId();
       const [premiumOptions, rawGiftOptions, peer, userFull] = await Promise.all([
         isOtherUser ? backend.payments.getPremiumGiftOptions() : [],
         backend.payments.getStarGiftOptions(),
@@ -78,7 +77,7 @@ export default class PopupSendGift {
         disallowedGifts,
         giftOptions,
         loading: false,
-        myId: rootScope.myId,
+        myId: backend.session.peekMyId(),
         onSubmit: (payload) => this.submit(payload),
         peerName: peer?.first_name || peer?.title || '',
         premiumOptions: premiumOptions || []

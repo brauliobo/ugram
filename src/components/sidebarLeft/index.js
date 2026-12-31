@@ -1,6 +1,5 @@
 import appImManager from '@lib/appImManager';
 import {setAppSidebarLeft} from '@components/sidebarLeft/getAppSidebarLeft';
-import rootScope from '@lib/rootScope';
 import InputSearch from '@components/inputSearch';
 import SidebarSlider from '@components/slider';
 import {MOUNT_CLASS_TO} from '@config/debug';
@@ -28,7 +27,6 @@ import lastItem from '@helpers/array/lastItem';
 import formatNumber from '@helpers/number/formatNumber';
 import contextMenuController from '@helpers/contextMenuController';
 import appDialogsManager from '@lib/appDialogsManager';
-import {FOLDER_ID_ARCHIVE} from '@appManagers/constants';
 import mediaSizes from '@helpers/mediaSizes';
 import updateColumnWidths, {setOpenTabsLeftSidebar} from '@helpers/updateColumnWidths';
 import installColumnResize from '@helpers/installColumnResize';
@@ -68,7 +66,9 @@ import {
   watchChannelsTabVisibility
 } from '@components/sidebarLeft/parts/search';
 import {setupHeaderWidgets} from '@components/sidebarLeft/parts/headerWidgets';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
+import {FOLDER_ID_ARCHIVE} from '@backend/constants';
+import uiEvents, {UI_EVENTS} from '@/ui/uiEvents';
 
 export const LEFT_COLUMN_ACTIVE_CLASSNAME = 'is-left-column-shown';
 
@@ -120,7 +120,7 @@ export class AppSidebarLeft extends SidebarSlider {
       appNavigationController.syncRoute?.(sidebarRoute || appNavigationController.getBaseChatRoute?.());
       if(!isCollapsed && !this.hasSomethingOpenInside()) {
         pause(300).then(() => {
-          rootScope.dispatchEvent('resizing_left_sidebar');
+          uiEvents.emit(UI_EVENTS.RESIZING_LEFT_SIDEBAR);
         });
         return;
       }
@@ -175,7 +175,7 @@ export class AppSidebarLeft extends SidebarSlider {
       this.sidebarEl.classList.add('can-menu-have-z-index');
     });
 
-    rootScope.addEventListener('notification_count_update', async() => {
+    backend.events.addEventListener(BACKEND_EVENTS.NOTIFICATION_COUNT_UPDATE, async() => {
       const notificationsCount = await uiNotificationsManager.getNotificationsCountForAllAccounts();
       const count = Object.entries(notificationsCount).reduce((prev, [accountNumber, count]) => prev +
         (+accountNumber !== getCurrentAccount() ? count || 0 : 0), 0);
@@ -214,7 +214,7 @@ export class AppSidebarLeft extends SidebarSlider {
       }
       setBadgeContent(this.archivedCount, unreadCount ? '' + formatNumber(unreadCount, 1) : '');
     };
-    rootScope.addEventListener('folder_unread', (folder) => {
+    backend.events.addEventListener(BACKEND_EVENTS.FOLDER_UNREAD, (folder) => {
       if(folder.id === FOLDER_ID_ARCHIVE) {
         void updateArchivedCount().catch(noop);
       }

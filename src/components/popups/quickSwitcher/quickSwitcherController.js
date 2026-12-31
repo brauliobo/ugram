@@ -1,4 +1,3 @@
-import apiManagerProxy from '@lib/apiManagerProxy';
 import {getProfilePeerName} from '@components/profile/profilePresentation';
 import backend from '@backend';
 
@@ -172,7 +171,7 @@ export function createQuickSwitcherController({
   dialogs,
   actions = DEFAULT_QUICK_ACTIONS,
   maxResults = 40,
-  getPeer = (peerId) => apiManagerProxy.getPeer(peerId),
+  getPeer = (peerId) => backend.peers.peekPeer(peerId),
   onSelectPeer,
   onSelectFolder,
   onRunAction,

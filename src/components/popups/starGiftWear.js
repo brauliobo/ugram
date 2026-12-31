@@ -1,5 +1,4 @@
 import {VueRegionMode} from '@/vue';
-import rootScope from '@lib/rootScope';
 import PopupPremium from '@components/popups/premium';
 import PopupBoost from './boost';
 import {createVuePopup} from './vuePopupLifecycle';
@@ -26,11 +25,11 @@ export default class PopupStarGiftWear {
   }
 
   async show() {
-    if(!rootScope.premium) {
+    if(!backend.session.peekPremium()) {
       new PopupPremium().show();
       return false;
     }
-    const peer = await backend.peers.getPeer(this.options.peerId || rootScope.myId);
+    const peer = await backend.peers.getPeer(this.options.peerId || backend.session.peekMyId());
     this.popup.setLayoutProps({
       ...this.options,
       peerName: peer?.first_name || peer?.title || '',
@@ -41,10 +40,10 @@ export default class PopupStarGiftWear {
   }
 
   async submit() {
-    const peerId = this.options.peerId || rootScope.myId;
+    const peerId = this.options.peerId || backend.session.peekMyId();
     const emojiStatus = backend.model.input.emojiStatusCollectible(this.options.gift.raw);
     try {
-      if(peerId === rootScope.myId) {
+      if(peerId === backend.session.peekMyId()) {
         await backend.users.updateEmojiStatus(emojiStatus);
       } else {
         await backend.chats.updateEmojiStatus(peerId.toChatId(), emojiStatus);

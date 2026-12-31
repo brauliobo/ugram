@@ -1,6 +1,5 @@
 <script setup>
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
-import rootScope from '@lib/rootScope';
 import lottieLoader from '@lib/lottie/lottieLoader';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import Icon from '@/vue/common/display/Icon.vue';
@@ -9,7 +8,7 @@ import FolderTitle from '@/vue/folders/FolderTitle.vue';
 import SharedFolderPeerRow from '@components/vueTabs/SharedFolderPeerRow.vue';
 import {createSharedFolderActions} from '@components/vueTabs/sharedFolderActions';
 import {createSharedFolderController, SharedFolderRejection} from '@components/vueTabs/sharedFolderModel';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 import {FolderKind} from '@backend/model';
 
 const props = defineProps({
@@ -157,9 +156,9 @@ i18n.subscribe(() => {
 onMounted(() => {
   props.tab.container.classList.add('edit-folder-container', 'shared-folder-container');
   props.tab.setConfirmationGuard(confirmUnsaved);
-  props.tab.listenerSetter.add(rootScope)('filter_update', (filter) => {
+  props.tab.listenerSetter.own(backend.events.on(BACKEND_EVENTS.FILTER_UPDATE, (filter) => {
     if(backend.model.dialog.folderKind(filter) === FolderKind.CHATLIST) void controller.updateFilter(filter);
-  });
+  }));
   void initialize();
 });
 

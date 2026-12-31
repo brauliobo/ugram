@@ -13,7 +13,6 @@ import {
   isDeletedOrEmptyPeer,
   isDeletedOrUnavailableError
 } from '@helpers/isDeletedOrUnavailableError';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import appImManager from '@lib/appImManager';
 import {i18n} from '@lib/langPack';
 import rootScope from '@lib/rootScope';
@@ -62,7 +61,7 @@ async function openProfileSection(peerId, section) {
 
 function resolveCachedUser(peerId) {
   const userId = peerId?.toUserId?.() ?? peerId;
-  return apiManagerProxy.getUser?.(userId) || apiManagerProxy.getPeer?.(peerId);
+  return backend.users.peekUser(userId) || backend.peers.peekPeer(peerId);
 }
 
 async function openSavedMusicPlayback(peerId, savedMusic) {
@@ -155,7 +154,7 @@ function createProductionActionController(peerId, close) {
           peerId,
           titleLangKey: 'BlockUser',
           descriptionLangKey: 'AreYouSureBlockContact2',
-          descriptionLangArgs: [getProfileName(apiManagerProxy.getUser(peerId.toUserId()))],
+          descriptionLangArgs: [getProfileName(backend.users.peekUser(peerId.toUserId()))],
           button: {langKey: 'BlockUser', isDanger: true}
         });
         await backend.users.toggleBlock(peerId, true);
@@ -213,10 +212,10 @@ function createProductionActionController(peerId, close) {
 }
 
 export async function loadProductionUserProfileSnapshot(peerId, {
-  myId = rootScope.myId,
+  myId = backend.session.peekMyId(),
   settings = appSettings,
   getCachedUser = () => resolveCachedUser(peerId),
-  getCachedPeer = (targetPeerId) => apiManagerProxy.getPeer?.(targetPeerId),
+  getCachedPeer = (targetPeerId) => backend.peers.peekPeer(targetPeerId),
   translate = translateUserProfileDialog
 } = {}) {
   const initialUser = getCachedUser();

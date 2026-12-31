@@ -1,8 +1,8 @@
 <script setup>import {onBeforeUnmount, onMounted, ref} from 'vue';
 import {i18n} from '@lib/langPack';
 import {getIconContent} from '@components/icon';
-import {FOLDER_ID_ARCHIVE} from '@appManagers/constants';
 import {createArchivedController} from '@components/vueTabs/archivedModel';
+import {FOLDER_ID_ARCHIVE} from '@backend/constants';
 const props = defineProps({
     tab: {type: Object, required: true},
     payload: {type: Object, required: false, default: () => ({})},

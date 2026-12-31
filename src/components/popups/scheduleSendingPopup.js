@@ -2,9 +2,9 @@ import showDatePickerPopup from '@components/popups/datePicker';
 import {hideToast, toastNew} from '@components/toast';
 import anchorCallback from '@helpers/dom/anchorCallback';
 import I18n from '@lib/langPack';
-import rootScope from '@lib/rootScope';
-import {SEND_WHEN_ONLINE_TIMESTAMP} from '@appManagers/constants';
 import PopupPremium from '@components/popups/premium';
+import backend from '@backend';
+import {SEND_WHEN_ONLINE_TIMESTAMP} from '@backend/constants';
 
 const DAY = 86400;
 const REPEAT_ITEMS = [
@@ -35,7 +35,7 @@ export default function showScheduleSendingPopup(options) {
       labelLangKey: 'Schedule.Repeat',
       onChange: (value) => repeat = value,
       onOpen: () => {
-        if(rootScope.premium) return true;
+        if(backend.session.peekPremium()) return true;
         toastNew({
           langPackArguments: [anchorCallback(() => {
             hideToast();

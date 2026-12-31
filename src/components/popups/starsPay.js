@@ -1,7 +1,6 @@
 import bigInt from 'big-integer';
 import {VueRegionMode} from '@/vue';
 import rootScope from '@lib/rootScope';
-import {TON_CURRENCY} from '@appManagers/constants';
 import makeError from '@helpers/makeError';
 import {createVuePopup} from './vuePopupLifecycle';
 import StarsPayPopup from './StarsPayPopup.vue';
@@ -58,7 +57,7 @@ export default class PopupStarsPay {
       this.hide();
       return;
     }
-    const isTon = paymentForm?.invoice?.currency === TON_CURRENCY;
+    const isTon = paymentForm?.invoice?.currency === backend.constants.cryptoCurrency;
     const itemPrice = paymentForm ? +paymentForm.invoice.prices[0].amount :
       this.chatInvite ? +this.chatInvite.subscription_pricing.amount : +this.subscription.pricing.amount;
     this.result = 'pending';

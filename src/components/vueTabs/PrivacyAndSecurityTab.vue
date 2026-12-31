@@ -11,7 +11,6 @@ import {wrapEmailPattern} from '@components/vueTabs/emailPattern';
 import IS_WEB_AUTHN_SUPPORTED from '@environment/webAuthn';
 import {findExistingOrCreateCustomOption} from '@components/sidebarLeft/tabs/autoDeleteMessages/options';
 import convertKeyToInputKey from '@helpers/string/convertKeyToInputKey';
-import rootScope from '@lib/rootScope';
 import {createPrivacyAndSecurityController, getPrivacyRowText, isPremiumFeaturesHidden, PRIVACY_AND_SECURITY_ROWS} from '@components/vueTabs/privacyAndSecurityModel';
 import {createPasskeysController} from '@components/vueTabs/passkeysController';
 import {createPrivacyAndSecurityNavigationController} from '@components/vueTabs/privacyAndSecurityNavigation';
@@ -33,7 +32,7 @@ const i18nAdapter = props.i18nAdapter || createI18nAdapter();
 const settings = shallowRef(settingsAdapter.getSnapshot());
 const draftRule = ref('');
 const languageVersion = ref(0);
-const isPremium = ref((_a = props.premium) !== null && _a !== void 0 ? _a : rootScope.getPremium());
+const isPremium = ref((_a = props.premium) !== null && _a !== void 0 ? _a : backend.session.getPremium());
 const controller = createPrivacyAndSecurityController({
     payload: props.payload,
     premium: isPremium.value

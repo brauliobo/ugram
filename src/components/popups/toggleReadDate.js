@@ -6,7 +6,6 @@ import {toastNew} from '@components/toast';
 import wrapLocalSticker from '@components/wrappers/localSticker';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import liteMode from '@helpers/liteMode';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import backend from '@backend';
 import {PrivacyRuleInputKind} from '@backend/model';
 
@@ -61,7 +60,7 @@ export default class PopupToggleReadDate extends PopupElement {
     const details = map[this.type];
     const [titles, isPremiumPurchaseBlocked, stickerContainer] = await Promise.all([
       Promise.all(new Array(2).fill(0).map(() => wrapPeerTitle({peerId: this.peerId, onlyFirstName: true}))),
-      apiManagerProxy.isPremiumPurchaseBlocked(),
+      backend.session.peekIsPremiumPurchaseBlocked(),
       wrapLocalSticker({
         width: 86,
         height: 86,

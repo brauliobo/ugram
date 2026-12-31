@@ -1,9 +1,9 @@
 <script setup>import {onBeforeUnmount, onMounted} from 'vue';
-import {NULL_PEER_ID} from '@appManagers/constants';
 import {createI18nAdapter} from '@/vue/adapters';
 import {canLoadGifsPage, createGifsSearchState, finishGifsPage, resetGifsSearchState} from '@components/vueTabs/gifsModel';
 import backend from '@backend';
 import {InlineResultKind} from '@backend/model';
+import {NULL_PEER_ID} from '@backend/constants';
 const props = defineProps({
     tab: {type: Object, required: true},
     navigation: {type: Object, required: false},
