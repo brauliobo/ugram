@@ -178,6 +178,7 @@ function createAudioMessage({id, document, peerId}) {
 
 export default Object.freeze({
   blockKind: (block) => (block && BLOCK_KIND_MAP[block._]) || RichBlockKind.UNKNOWN,
+  blockTypeName: (block) => block?._ || 'unknown',
   textKind: (text) => (text && TEXT_KIND_MAP[text._]) || RichTextKind.UNKNOWN,
   listItemKind: (item) => (item && LIST_ITEM_KIND_MAP[item._]) || RichListItemKind.UNKNOWN,
   isRtl: (page) => !!page?.pFlags?.rtl,

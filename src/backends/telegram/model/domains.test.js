@@ -210,6 +210,8 @@ describe('telegram model: entity & richDocument builders and readers', () => {
 
   it('reads and builds richDocument texts, blocks, list items, tables, pages, and audio messages', () => {
     expect(model.richDocument.blockKind({_: 'pageBlockUnsupported'})).toBe(RichBlockKind.UNSUPPORTED);
+    expect(model.richDocument.blockTypeName({_: 'pageBlockFuture'})).toBe('pageBlockFuture');
+    expect(model.richDocument.blockTypeName(undefined)).toBe('unknown');
     expect(model.richDocument.isPart({pFlags: {part: true}})).toBe(true);
     expect(model.richDocument.isPart({pFlags: {}})).toBe(false);
     expect(model.richDocument.dateFormatFlags({pFlags: {relative: true}})).toEqual({relative: true});
