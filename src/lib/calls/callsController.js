@@ -9,6 +9,7 @@ import {logger} from '@lib/logger';
 import CallInstance from '@lib/calls/callInstance';
 import CALL_STATE from '@lib/calls/callState';
 import backend, {BACKEND_EVENTS} from '@backend';
+import {CallDiscardReason} from '@backend/model';
 
 const CALL_REQUEST_TIMEOUT = 45e3;
 
@@ -78,7 +79,7 @@ export class CallsController extends EventListenerBase {
             });
           }
         }
-        if(reason === 'migrate_conference' && IS_CONFERENCE_CALL_SUPPORTED) {
+        if(reason === CallDiscardReason.MIGRATE_CONFERENCE && IS_CONFERENCE_CALL_SUPPORTED) {
           this.migrateToConference(instance);
           return;
         }

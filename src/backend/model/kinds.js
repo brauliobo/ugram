@@ -564,6 +564,7 @@ export const CallDiscardReason = Object.freeze({
   HANGUP: 'hangup',
   MISSED: 'missed',
   DISCONNECT: 'disconnect',
+  MIGRATE_CONFERENCE: 'migrate_conference',
   UNKNOWN: 'unknown'
 });
 

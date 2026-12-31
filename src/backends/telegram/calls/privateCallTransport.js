@@ -7,44 +7,34 @@ import P2PEncryptor from './p2P/p2PEncryptor';
 import ByteBuf from './p2P/byteBuf';
 import {isSctpPacket, SctpSignaling} from './p2P/sctpSignaling';
 import {BACKEND_EVENTS} from '@/backend/contract/events';
+import {CallDiscardReason} from '@/backend/model/kinds';
+import {DISCARD_REASON_MAP} from '../model/call';
 import {emitTelegramEvent} from '../events';
 import {addTelegramRootScopeListener, invokeTelegramManager, requireTelegramProxy} from '../transport';
 
 const log = logger('TG-CALL-TRANSPORT');
 
-const DISCARD_REASON_TO_TL = Object.freeze({
-  hangup: 'phoneCallDiscardReasonHangup',
-  busy: 'phoneCallDiscardReasonBusy',
-  missed: 'phoneCallDiscardReasonMissed',
-  disconnect: 'phoneCallDiscardReasonDisconnect',
-  migrate_conference: 'phoneCallDiscardReasonMigrateConferenceCall'
-});
-
-const TL_TO_DISCARD_REASON = Object.freeze({
-  phoneCallDiscardReasonHangup: 'hangup',
-  phoneCallDiscardReasonBusy: 'busy',
-  phoneCallDiscardReasonMissed: 'missed',
-  phoneCallDiscardReasonDisconnect: 'disconnect',
-  phoneCallDiscardReasonMigrateConferenceCall: 'migrate_conference'
-});
+const DISCARD_REASON_TO_TL = Object.freeze(Object.fromEntries(
+  Object.entries(DISCARD_REASON_MAP).map(([tl, reason]) => [reason, tl])
+));
 
 function toTlDiscardReason(reason) {
-  if(!reason) {
-    return {_: 'phoneCallDiscardReasonHangup'};
+  const tl = DISCARD_REASON_MAP[reason] ? reason : DISCARD_REASON_TO_TL[reason];
+  if(!tl) {
+    throw new Error(`Unknown call discard reason "${reason}"`);
   }
-  if(typeof reason === 'object' && reason._) {
-    return reason;
-  }
-  const str = String(reason);
-  if(TL_TO_DISCARD_REASON[str]) {
-    return {_: str};
-  }
-  return {_: DISCARD_REASON_TO_TL[str] || 'phoneCallDiscardReasonHangup'};
+  return {_: tl};
 }
 
 function fromTlDiscardReason(reason) {
-  const tl = typeof reason === 'string' ? reason : reason?._;
-  return TL_TO_DISCARD_REASON[tl] || 'hangup';
+  if(!reason) {
+    return CallDiscardReason.HANGUP;
+  }
+  const neutral = DISCARD_REASON_MAP[reason._];
+  if(!neutral) {
+    throw new Error(`Unknown call discard reason "${reason._}"`);
+  }
+  return neutral;
 }
 
 function getCustomParam(call, key) {

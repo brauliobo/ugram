@@ -9,11 +9,12 @@ const CALL_KIND_MAP = Object.freeze({
   phoneCallEmpty: CallKind.EMPTY
 });
 
-const DISCARD_REASON_MAP = Object.freeze({
+export const DISCARD_REASON_MAP = Object.freeze({
   phoneCallDiscardReasonBusy: CallDiscardReason.BUSY,
   phoneCallDiscardReasonHangup: CallDiscardReason.HANGUP,
   phoneCallDiscardReasonMissed: CallDiscardReason.MISSED,
-  phoneCallDiscardReasonDisconnect: CallDiscardReason.DISCONNECT
+  phoneCallDiscardReasonDisconnect: CallDiscardReason.DISCONNECT,
+  phoneCallDiscardReasonMigrateConferenceCall: CallDiscardReason.MIGRATE_CONFERENCE
 });
 
 const GROUP_CALL_KIND_MAP = Object.freeze({
