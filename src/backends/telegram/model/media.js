@@ -61,6 +61,7 @@ const WEBPAGE_ATTR_KIND_MAP = Object.freeze({
 
 const PHOTO_SIZE_KIND_MAP = Object.freeze({
   photoSize: PhotoSizeKind.SIZE,
+  photoCachedSize: PhotoSizeKind.SIZE,
   photoSizeProgressive: PhotoSizeKind.PROGRESSIVE,
   photoStrippedSize: PhotoSizeKind.STRIPPED,
   photoPathSize: PhotoSizeKind.PATH,
@@ -102,7 +103,7 @@ function findDocumentAttribute(doc, type) {
 
 function kind(media) {
   if(!media) return MediaKind.EMPTY;
-  return MEDIA_KIND_MAP[media._] || MediaKind.EMPTY;
+  return MEDIA_KIND_MAP[media._] || MediaKind.UNKNOWN;
 }
 
 function documentKind(doc) {
@@ -249,7 +250,7 @@ export default Object.freeze({
   documentKind,
   webPageKind: (webPage) => (webPage && WEBPAGE_KIND_MAP[webPage._]) || WebPageKind.EMPTY,
   webPageAttributeKind: (attr) => (attr && WEBPAGE_ATTR_KIND_MAP[attr._]) || WebPageAttributeKind.UNKNOWN,
-  photoSizeKind: (size) => (size && PHOTO_SIZE_KIND_MAP[size._]) || PhotoSizeKind.EMPTY,
+  photoSizeKind: (size) => (size ? PHOTO_SIZE_KIND_MAP[size._] || PhotoSizeKind.UNKNOWN : PhotoSizeKind.EMPTY),
   fileLocationKind: (loc) => (loc && FILE_LOCATION_KIND_MAP[loc._]) || FileLocationKind.UNKNOWN,
   extendedMediaKind: (ext) => (ext && EXTENDED_MEDIA_KIND_MAP[ext._]) || ExtendedMediaKind.NONE,
   isSpoiler: (media) => !!media?.pFlags?.spoiler,

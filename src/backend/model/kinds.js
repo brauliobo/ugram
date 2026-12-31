@@ -181,6 +181,7 @@ export const MediaKind = Object.freeze({
   TODO: 'todo',
   CALL: 'call',
   EMPTY: 'empty',
+  UNKNOWN: 'unknown',
   UNSUPPORTED: 'unsupported'
 });
 
@@ -217,7 +218,8 @@ export const PhotoSizeKind = Object.freeze({
   STRIPPED: 'stripped',
   PATH: 'path',
   VIDEO: 'video',
-  EMPTY: 'empty'
+  EMPTY: 'empty',
+  UNKNOWN: 'unknown'
 });
 
 export const FileLocationKind = Object.freeze({
