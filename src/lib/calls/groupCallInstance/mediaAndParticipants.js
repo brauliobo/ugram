@@ -7,28 +7,47 @@ import getStream from '@lib/calls/helpers/getStream';
 import getVideoConstraints from '@lib/calls/helpers/getVideoConstraints';
 import stopTrack from '@lib/calls/helpers/stopTrack';
 import StreamManager from '@lib/calls/streamManager';
-import {generateSelfVideo} from '@lib/calls/groupCallSignaling';
 import {makeSsrcFromParticipant, makeSsrcsFromParticipant} from '@lib/calls/groupCallsController';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 import {PeerRefKind} from '@backend/model';
 
 export const mediaAndParticipantsMethods = {
-  // Keep the SFU membership alive; Telegram returns signed Int32 SSRCs.
+  // Provider owns the 5 s SSRC liveness check and emits GROUP_CALL_REJOIN_NEEDED.
   startSsrcRecovery() {
-    if(this.ssrcRecoveryInterval || this.isClosing) {
+    if(this.stopLivenessWatch || this.isClosing) {
       return;
     }
-    const check = () => {
-      void this.checkSsrcRecovery();
-    };
-    check();
-    this.ssrcRecoveryInterval = setInterval(check, 5000);
+    this.unsubRejoinNeeded = backend.events.on(BACKEND_EVENTS.GROUP_CALL_REJOIN_NEEDED, ({callId, missing}) => {
+      if(callId !== this.id || this.isClosing || this.ssrcRejoinInFlight) {
+        return;
+      }
+      if(!this.onSsrcRecovery) {
+        return;
+      }
+      this.ssrcRejoinInFlight = true;
+      void Promise.resolve(this.onSsrcRecovery(missing)).catch((error) => {
+        this.log.warn('group call rejoin recovery failed', error);
+      }).finally(() => {
+        if(!this.isClosing) {
+          this.ssrcRejoinInFlight = false;
+        }
+      });
+    });
+    this.stopLivenessWatch = backend.calls.watchGroupLiveness({
+      callId: this.id,
+      getActiveSources: () => this.getActiveSsrcs(),
+      isReady: () => !this.isClosing && this.connectionState === 'connected'
+    });
   },
 
   stopSsrcRecovery() {
-    if(this.ssrcRecoveryInterval) {
-      clearInterval(this.ssrcRecoveryInterval);
-      this.ssrcRecoveryInterval = undefined;
+    if(this.stopLivenessWatch) {
+      this.stopLivenessWatch();
+      this.stopLivenessWatch = undefined;
+    }
+    if(this.unsubRejoinNeeded) {
+      this.unsubRejoinNeeded();
+      this.unsubRejoinNeeded = undefined;
     }
   },
 
@@ -44,45 +63,13 @@ export const mediaAndParticipantsMethods = {
   },
 
   async checkSsrcRecovery() {
-    if(this.isClosing || this.connectionState !== 'connected' || this.ssrcRecoveryInFlight) {
+    if(this.isClosing || this.connectionState !== 'connected') {
       return;
     }
-    const sources = this.getActiveSsrcs();
-    if(!sources.length) {
-      return;
+    if(!this.stopLivenessWatch) {
+      this.startSsrcRecovery();
     }
-    this.ssrcRecoveryInFlight = true;
-    try {
-      const seen = await backend.calls.checkGroupCall(this.id, sources);
-      if(this.isClosing) {
-        return;
-      }
-      const seenSources = new Set((seen || []).map((source) => source >>> 0));
-      const missing = sources.filter((source) => !seenSources.has(source));
-      if(!missing.length || this.ssrcRejoinInFlight) {
-        return;
-      }
-      this.ssrcRejoinInFlight = true;
-      this.log.warn('checkGroupCall: missing active sources', missing);
-      if(this.onSsrcRecovery) {
-        await this.onSsrcRecovery(missing);
-        if(!this.isClosing) {
-          this.ssrcRejoinInFlight = false;
-        }
-      } else {
-        this.ssrcRejoinInFlight = false;
-      }
-    } catch(error) {
-      this.log.warn('checkGroupCall recovery failed', error);
-      if(!this.isClosing) {
-        this.ssrcRejoinInFlight = false;
-      }
-    } finally {
-      this.ssrcRecoveryInFlight = false;
-      if(this.isClosing) {
-        this.stopSsrcRecovery();
-      }
-    }
+    await this.stopLivenessWatch?.checkNow?.();
   },
 
   pinSource(source) {
@@ -193,7 +180,10 @@ export const mediaAndParticipantsMethods = {
     delete this.connections.presentation;
     this.unpinSource('presentation');
     connectionInstance.closeConnectionAndStream(true);
-    return backend.calls.leaveGroupCallPresentation(this.id);
+    return backend.calls.leavePresentation({
+      callId: this.id,
+      participant: this.participant
+    });
   },
 
   toggleScreenSharing() {
@@ -292,11 +282,11 @@ export const mediaAndParticipantsMethods = {
       return;
     }
     const nextOptions = Object.assign({}, options);
+    let isUpdatingMeInCurrentCall = false;
     if(participant) {
-      const isCurrentCall = true;
       const isSelf = backend.model.call.isParticipantSelf(participant);
       const canSelfUnmute = backend.model.call.canParticipantSelfUnmute(participant);
-      const isUpdatingMeInCurrentCall = isCurrentCall && isSelf;
+      isUpdatingMeInCurrentCall = isSelf;
       if(isUpdatingMeInCurrentCall) {
         if(nextOptions.muted !== undefined && !this.isSharingAudio) {
           delete nextOptions.muted;
@@ -310,12 +300,18 @@ export const mediaAndParticipantsMethods = {
         if(!willBeMuted && canSelfUnmute) {
           this.setMuted(false);
         }
-        if(nextOptions.videoStopped === false) {
-          nextOptions.selfVideo = generateSelfVideo(this.connections.main.sources.video);
-        }
       }
     }
-    return backend.calls.editParticipant(this.id, participant, nextOptions);
+    const promise = backend.calls.updateParticipant({
+      callId: this.id,
+      participant,
+      options: nextOptions,
+      selfVideoSource: isUpdatingMeInCurrentCall ? this.connections.main?.sources?.video : undefined
+    });
+    if(isUpdatingMeInCurrentCall) {
+      this.dispatchEvent('state', this.state);
+    }
+    return promise;
   },
 
   onParticipantUpdate(participant, doNotDispatchParticipantUpdate) {

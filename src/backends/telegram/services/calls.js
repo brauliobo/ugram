@@ -4,9 +4,9 @@ import {
   subscribeTelegramServicePortEvent
 } from '../transport';
 import {getTelegramPrivateCallTransport} from '../calls/privateCallTransport';
+import {createTelegramGroupCallTransport} from '../calls/groupCallTransport';
 
 export const callsBindings = Object.freeze({
-  checkGroupCall: ['appGroupCallsManager', 'checkGroupCall'],
   createEmptyConferenceCall: ['appCallsManager', 'createEmptyConferenceCall'],
   createGroupCall: ['appGroupCallsManager', 'createGroupCall'],
   deleteGroupCallMessages: ['appGroupCallsManager', 'deleteGroupCallMessages'],
@@ -33,12 +33,10 @@ export const callsBindings = Object.freeze({
   inviteConferenceCallParticipant: ['appCallsManager', 'inviteConferenceCallParticipant'],
   inviteToGroupCall: ['appGroupCallsManager', 'inviteToGroupCall'],
   joinGroupCall: ['appGroupCallsManager', 'joinGroupCall'],
-  leaveGroupCallPresentation: ['appGroupCallsManager', 'leaveGroupCallPresentation'],
   refreshConferenceParticipants: ['appGroupCallsManager', 'refreshConferenceParticipants'],
   saveDefaultGroupCallJoinAs: ['appGroupCallsManager', 'saveDefaultGroupCallJoinAs'],
   saveGroupCall: ['appGroupCallsManager', 'saveGroupCall'],
   saveGroupCallMessage: ['appGroupCallsManager', 'saveGroupCallMessage'],
-  saveParticipant: ['appGroupCallsManager', 'saveApiParticipant'],
   sendConferenceCallBroadcast: ['appCallsManager', 'sendConferenceCallBroadcast'],
   sendGroupCallEncryptedMessage: ['appGroupCallsManager', 'sendGroupCallEncryptedMessage'],
   sendGroupCallMessage: ['appGroupCallsManager', 'sendGroupCallMessage'],
@@ -52,6 +50,7 @@ export const callsBindings = Object.freeze({
 export function createCallsService(context) {
   const service = createManagerService(callsBindings, context);
   const privateTransport = getTelegramPrivateCallTransport(context);
+  const groupTransport = createTelegramGroupCallTransport(context);
   return Object.assign(service, {
     start: (options) => privateTransport.start(options),
     accept: (options) => privateTransport.accept(options),
@@ -60,6 +59,9 @@ export function createCallsService(context) {
     sendDebugReport: (options) => privateTransport.sendDebugReport(options),
     getVerificationEmojis: (options) => privateTransport.getVerificationEmojis(options),
     openFrameCrypto: async() => undefined,
+    updateParticipant: (options) => groupTransport.updateParticipant(options),
+    leavePresentation: (options) => groupTransport.leavePresentation(options),
+    watchGroupLiveness: (options) => groupTransport.watchGroupLiveness(options),
     leaveRtmpCallStream: (callId, isEnd) => {
       requireTelegramProxy('calls.leaveRtmpCallStream').serviceMessagePort.invokeVoid('leaveRtmpCall', [callId, isEnd]);
     },

@@ -320,7 +320,12 @@ describe('GroupCallInstance Push-to-Talk integration', () => {
 
     restoreBackend = mockBackend({
       calls: {
-        editParticipant: vi.fn(async() => {}),
+        updateParticipant: vi.fn(async({participant, options}) => {
+          if(options?.muted !== undefined && participant?.pFlags?.self) {
+            if(options.muted) participant.pFlags.muted = true;
+            else delete participant.pFlags.muted;
+          }
+        }),
         hangUp: vi.fn(async() => {})
       }
     });

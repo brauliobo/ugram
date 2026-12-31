@@ -485,9 +485,9 @@ describe('Call signaling characterization suite (guards C1 transport extraction)
     expect(states).toContain(GROUP_CALL_STATE.CLOSED);
   });
 
-  it('group call reconnect: SSRC recovery triggers onSsrcRecovery only when SFU drops local source', async() => {
+  it('group call reconnect: provider liveness watcher emits GROUP_CALL_REJOIN_NEEDED only when SFU drops local source', async() => {
     const checkGroupCall = vi.fn();
-    restoreBackend = mockBackend({calls: {checkGroupCall}});
+    installTelegramRpcStub({checkGroupCall});
 
     const onSsrcRecovery = vi.fn(async() => {});
     const instance = new GroupCallInstance({
@@ -504,13 +504,17 @@ describe('Call signaling characterization suite (guards C1 transport extraction)
       }
     };
 
+    // Initial check triggered by startSsrcRecovery() -> SFU sees our SSRC -> no recovery
     checkGroupCall.mockResolvedValueOnce([-100]);
-    await instance.checkSsrcRecovery();
+    instance.startSsrcRecovery();
+    await flushMicrotasks();
     expect(checkGroupCall).toHaveBeenCalledWith('gc-reconn-1', [(-100) >>> 0]);
     expect(onSsrcRecovery).not.toHaveBeenCalled();
 
+    // Next check -> SFU dropped our SSRC -> emits GROUP_CALL_REJOIN_NEEDED -> triggers onSsrcRecovery
     checkGroupCall.mockResolvedValueOnce([]);
     await instance.checkSsrcRecovery();
+    await flushMicrotasks();
     expect(onSsrcRecovery).toHaveBeenCalledWith([(-100) >>> 0]);
 
     instance.cleanup();
