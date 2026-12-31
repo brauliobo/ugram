@@ -16,7 +16,6 @@ import {registerUserPreferencesPort} from '@lib/userPreferencesPort';
 import {appSettings, initAppSettingsBackendSync, setAppSettings} from '@stores/appSettings';
 import {initAppStateBackendSync} from '@stores/appStateSource';
 import {initCommunitiesBackendSync} from '@stores/communities';
-import {initContentSettingsBackendSync} from '@stores/contentSettings';
 import {initDialogsBackendSync} from '@stores/dialogs';
 import {initHistoryStoragesBackendSync} from '@stores/historyStorages';
 import {initPeersBackendSync} from '@stores/peers';
@@ -57,7 +56,6 @@ export function registerUiPorts() {
     initPeersBackendSync(),
     initDialogsBackendSync(),
     initCommunitiesBackendSync(),
-    initContentSettingsBackendSync(),
     initHistoryStoragesBackendSync(),
     initPremiumBackendSync()
   ];

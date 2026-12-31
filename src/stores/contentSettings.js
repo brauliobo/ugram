@@ -116,7 +116,7 @@ const CONTENT_SETTINGS_EVENTS = {
 
 let contentSettingsInstance = null;
 
-export function initContentSettingsBackendSync() {
+function initContentSettingsBackendSync() {
   if(contentSettingsInstance) {
     return () => disposeContentSettingsBackendSync();
   }
