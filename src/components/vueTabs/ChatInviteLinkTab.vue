@@ -12,14 +12,8 @@ import backend from '@backend';
 const props = defineProps({
     tab: {type: Object, required: true},
     payload: {type: Object, required: true},
-    managers: {type: Object, required: false},
     navigation: {type: Object, required: false}
 });
-
-const managers = props.managers || {
-    appChatsManager: backend.chats,
-    appChatInvitesManager: backend.chats
-};
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
 const languageVersion = ref(0);
@@ -32,7 +26,6 @@ function t(key, args) {
 }
 const controller = createChatInviteLinkController({
     payload: props.payload,
-    managers,
     navigation: props.navigation,
     onError: (error) => console.error('chat invite link error', error)
 });

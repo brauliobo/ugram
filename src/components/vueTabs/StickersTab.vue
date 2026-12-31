@@ -12,7 +12,6 @@ const props = defineProps({
   controllerFactory: {type: Function, required: false},
   eventSource: {type: Object, required: false},
   focusController: {type: Object, required: false},
-  managers: {type: Object, required: false},
   mediaControllerFactory: {type: Function, required: false},
   navigation: {type: Object, required: false},
   tab: {type: Object, required: true}
@@ -24,9 +23,7 @@ const languageVersion = ref(0);
 const query = ref('');
 const searchInput = shallowRef();
 const previewSet = shallowRef();
-const manager = props.managers || backend.stickers;
 const controller = (props.controllerFactory || createStickersController)({
-  manager,
   eventSource: props.eventSource || rootScope,
   onError: (error) => console.error('stickers tab error', error)
 });
@@ -130,11 +127,10 @@ div.stickers-tab(data-testid="stickers-tab" :dir="isRTL ? 'rtl' : 'ltr'" :aria-b
           :data-testid="`sticker-${setKey(set)}-${String(document.id)}`"
           @click="sendDocument(document.id, $event.currentTarget)"
         )
-          StickerMedia(:document="document" :manager="manager" :controller-factory="mediaControllerFactory" :size="68" group="STICKERS-SEARCH")
+          StickerMedia(:document="document" :controller-factory="mediaControllerFactory" :size="68" group="STICKERS-SEARCH")
   StickerSetPreview(
     v-if="previewSet"
     :set="previewSet"
-    :manager="manager"
     :event-source="eventSource || rootScope"
     :media-controller-factory="mediaControllerFactory"
     :on-send-document="sendDocument"

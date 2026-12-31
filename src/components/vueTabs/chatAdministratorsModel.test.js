@@ -42,7 +42,6 @@ function makeTab(middleware) {
         container: document.createElement('div'),
         content: document.createElement('div'),
         middleware: middleware,
-        managers: {},
         slider: {},
         close: vi.fn(() => true),
         setConfirmationGuard: vi.fn()

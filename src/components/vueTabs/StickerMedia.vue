@@ -8,7 +8,6 @@ const props = defineProps({
   document: {type: Object, required: false},
   group: {type: String, default: 'GENERAL-SETTINGS'},
   loop: {type: Boolean, default: true},
-  manager: {type: Object, required: true},
   renderer: {type: Object, required: false},
   set: {type: Object, required: false},
   size: {type: Number, default: 36},
@@ -19,7 +18,6 @@ const emit = defineEmits(['error']);
 const lottieHost = ref();
 const media = ref();
 const controller = props.renderer || (props.controllerFactory || createStickerMediaController)({
-  manager: props.manager,
   group: props.group,
   textColor: props.textColor,
   onError: (error) => emit('error', error)

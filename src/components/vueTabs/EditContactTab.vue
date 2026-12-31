@@ -26,19 +26,11 @@ const props = defineProps({
   actions: {type: Object, required: false},
   avatarControllerFactory: {type: Function, required: false},
   eventSource: {type: Object, required: false},
-  managers: {type: Object, required: false},
   payload: {type: Number, required: true},
   tab: {type: Object, required: true}
 });
 
-const managers = props.managers || {
-  usersManager: backend.users,
-  privacyManager: backend.privacy,
-  profileManager: backend.profile,
-  notificationsManager: backend.account,
-  messagesManager: backend.messages
-};
-const actions = props.actions || createEditContactActions({managers});
+const actions = props.actions || createEditContactActions();
 const lifecycle = createAdapterLifecycle();
 const i18n = createI18nAdapter();
 const data = shallowRef();
@@ -125,7 +117,7 @@ async function resetPhoto() {
     return;
   isPhotoBusy.value = true;
   try {
-    await managers.profileManager.uploadContactProfilePhoto({userId: data.value.userId, save: true});
+    await backend.profile.uploadContactProfilePhoto({userId: data.value.userId, save: true});
     await refreshProfile();
     if(!lifecycle.disposed)
       actions.notify('UserInfo.PhotoResetToast');
@@ -188,7 +180,7 @@ async function initialize() {
   isLoading.value = true;
   loadError.value = false;
   try {
-    const loaded = await loadEditContactData(props.payload, managers);
+    const loaded = await loadEditContactData(props.payload);
     if(lifecycle.disposed)
       return;
     data.value = loaded;
@@ -199,7 +191,6 @@ async function initialize() {
     sharePhone.value = true;
     notificationsEnabled.value = loaded.notificationsEnabled;
     controller = createEditContactController({
-      managers,
       data: loaded,
       close: () => props.tab.close(),
       onError: (error) => showError('edit contact action error', error)
@@ -235,7 +226,7 @@ onMounted(() => {
   subscribeToRootScopeEvent('notify_settings', async(update) => {
     if(!data.value || update.peer?._ !== 'notifyPeer' || getPeerId(update.peer.peer) !== props.payload)
       return;
-    notificationsEnabled.value = !await managers.notificationsManager.isMuted(update.notify_settings);
+    notificationsEnabled.value = !await backend.account.isMuted(update.notify_settings);
   }, lifecycle, props.eventSource);
   subscribeToRootScopeEvent('peer_title_edit', async({peerId}) => {
     if(peerId !== props.payload || !controller)

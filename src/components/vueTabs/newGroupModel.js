@@ -3,6 +3,7 @@ import {
   isCreationTextValid,
   uploadCreationAvatar
 } from '@components/vueTabs/creationFlowModel';
+import backend from '@backend';
 
 export function validateNewGroupFields(title, isGeoChat, address, latitude, longitude) {
   const titleValid = isCreationTextValid(title, 128, true);
@@ -37,7 +38,7 @@ export function createNewGroupController(options) {
         const userIds = submission.userIds;
         let result;
         if(submission.isGeoChat) {
-          const chatId = await options.handleChannelsTooMuch(() => options.managers.createChannel({
+          const chatId = await options.handleChannelsTooMuch(() => backend.chats.createChannel({
             title,
             about: '',
             geo_point: {
@@ -49,24 +50,24 @@ export function createNewGroupController(options) {
             megagroup: true
           }));
           const missingInvitees = userIds.length ?
-            await options.managers.inviteToChannel(chatId, userIds.map((userId) => userId.toPeerId(false))) :
+            await backend.chats.inviteToChannel(chatId, userIds.map((userId) => userId.toPeerId(false))) :
             [];
           result = {chatId, missingInvitees};
         } else if(submission.asChannel) {
-          const chatId = await options.handleChannelsTooMuch(() => options.managers.createChannel({
+          const chatId = await options.handleChannelsTooMuch(() => backend.chats.createChannel({
             megagroup: true,
             title,
             about: ''
           }));
           const missingInvitees = userIds.length ?
-            await options.managers.inviteToChannel(chatId, userIds.map((userId) => userId.toPeerId(false))) :
+            await backend.chats.inviteToChannel(chatId, userIds.map((userId) => userId.toPeerId(false))) :
             [];
           result = {chatId, missingInvitees};
         } else {
-          result = await options.managers.createChat(title, userIds);
+          result = await backend.chats.createChat(title, userIds);
         }
         void uploadCreationAvatar(
-          options.managers.editPhoto.bind(options.managers),
+          (chatId, inputFile) => backend.chats.editPhoto(chatId, inputFile),
           result.chatId,
           submission.uploadAvatar,
           options.onError

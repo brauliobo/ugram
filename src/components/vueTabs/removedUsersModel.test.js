@@ -31,7 +31,6 @@ describe('removedUsersModel', () => {
             container,
             content: container,
             middleware: () => true,
-            managers: {},
             slider: {},
             header: document.createElement('div'),
             close: () => true,

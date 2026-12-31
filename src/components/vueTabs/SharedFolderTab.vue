@@ -13,7 +13,6 @@ import {createSharedFolderController, SharedFolderRejection} from '@components/v
 const props = defineProps({
   tab: {type: Object, required: true},
   payload: {type: Object, required: true},
-  managers: {type: Object, required: true},
   actions: {type: Object, required: false},
   loadAnimation: {type: Function, required: false},
   onDelete: {type: Function, required: true},
@@ -45,7 +44,6 @@ let animationCleanup;
 
 const controller = createSharedFolderController({
   payload: props.payload,
-  managers: props.managers,
   onDelete: props.onDelete,
   onEdit: props.onEdit
 });

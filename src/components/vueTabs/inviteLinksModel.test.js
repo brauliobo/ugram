@@ -33,62 +33,59 @@ function full() {
     };
 }
 describe('inviteLinksModel', () => {
-    it('filters and preserves create, edit, revoke, and delete actions through managers', () => __awaiter(void 0, void 0, void 0, function* () {
+    it('filters and preserves create, edit, revoke, and delete actions through backend services', async() => {
         const first = invite('https://t.me/+first', 'First link');
         const second = invite('https://t.me/+second', 'Second link');
         const revoked = invite('https://t.me/+revoked', 'Revoked link', { pFlags: { revoked: true } });
         const calls = [];
-        const managers = ((__m) => { mockBackend({chats: {...__m.appChatsManager, ...__m.appChatInvitesManager}, profile: {...__m.appProfileManager}}); return __m; })({
-            appChatsManager: { getChat: () => __awaiter(void 0, void 0, void 0, function* () { return chat(); }) },
-            appProfileManager: { getChatFull: () => __awaiter(void 0, void 0, void 0, function* () { return full(); }) },
-            appChatInvitesManager: {
-                getExportedChatInvites: (_a) => __awaiter(void 0, [_a], void 0, function* ({ revoked: isRevoked }) {
-                    return ({
-                        _: 'messages.exportedChatInvites',
-                        count: isRevoked ? 1 : 2,
-                        invites: isRevoked ? [revoked] : [first, second],
-                        users: []
-                    });
+        mockBackend({
+            chats: {
+                getChat: async() => chat(),
+                getExportedChatInvites: async({ revoked: isRevoked }) => ({
+                    _: 'messages.exportedChatInvites',
+                    count: isRevoked ? 1 : 2,
+                    invites: isRevoked ? [revoked] : [first, second],
+                    users: []
                 }),
-                getAdminsWithInvites: () => __awaiter(void 0, void 0, void 0, function* () { return ({ _: 'messages.chatAdminsWithInvites', admins: [], users: [] }); }),
-                exportChatInvite: () => __awaiter(void 0, void 0, void 0, function* () {
+                getAdminsWithInvites: async() => ({ _: 'messages.chatAdminsWithInvites', admins: [], users: [] }),
+                exportChatInvite: async() => {
                     calls.push('create');
                     return invite('https://t.me/+created', 'Created');
-                }),
-                editExportedChatInvite: (_a) => __awaiter(void 0, [_a], void 0, function* ({ revoked: isRevoked }) {
+                },
+                editExportedChatInvite: async({ revoked: isRevoked }) => {
                     calls.push(isRevoked ? 'revoke' : 'edit');
                     return {
                         _: 'messages.exportedChatInvite',
-                        invite: isRevoked ? Object.assign(Object.assign({}, first), { pFlags: { revoked: true } }) : Object.assign(Object.assign({}, first), { title: 'Edited' }),
+                        invite: isRevoked ? { ...first, pFlags: { revoked: true } } : { ...first, title: 'Edited' },
                         users: []
                     };
-                }),
-                deleteExportedChatInvite: () => __awaiter(void 0, void 0, void 0, function* () {
+                },
+                deleteExportedChatInvite: async() => {
                     calls.push('delete');
-                }),
-                deleteRevokedExportedChatInvites: () => __awaiter(void 0, void 0, void 0, function* () {
+                },
+                deleteRevokedExportedChatInvites: async() => {
                     calls.push('delete-all');
-                })
-            }
+                }
+            },
+            profile: { getChatFull: async() => full() }
         });
         const controller = createChatInviteLinksController({
-            payload: { chatId: 77 },
-            managers
+            payload: { chatId: 77 }
         });
-        yield controller.load();
+        await controller.load();
         expect(controller.getSnapshot().active.map((row) => row.title)).toEqual(['First link', 'Second link']);
         controller.setFilter('second');
         expect(controller.getVisibleRows(controller.getSnapshot().active).map((row) => row.title)).toEqual(['Second link']);
-        yield controller.createInvite({ title: 'Created' });
-        yield controller.editInvite(first, { title: 'Edited' });
-        yield controller.revokeInvite(first);
-        yield controller.deleteInvite(revoked);
-        yield controller.deleteAllRevoked();
+        await controller.createInvite({ title: 'Created' });
+        await controller.editInvite(first, { title: 'Edited' });
+        await controller.revokeInvite(first);
+        await controller.deleteInvite(revoked);
+        await controller.deleteAllRevoked();
         expect(calls).toEqual(['create', 'edit', 'revoke', 'delete', 'delete-all']);
         expect(controller.getSnapshot().revoked).toEqual([]);
         controller.dispose();
-    }));
-    it('loads importer pages, filters them, and routes approval through the chat manager', () => __awaiter(void 0, void 0, void 0, function* () {
+    });
+    it('loads importer pages, filters them, and routes approval through the chats service', async() => {
         const importer = {
             _: 'chatInviteImporter',
             user_id: 42,
@@ -103,34 +100,30 @@ describe('inviteLinksModel', () => {
             pFlags: {}
         };
         const actions = [];
+        mockBackend({
+            chats: {
+                getChatInviteImporters: async() => ({
+                    _: 'messages.chatInviteImporters',
+                    count: 1,
+                    importers: [importer],
+                    users: [user]
+                }),
+                hideChatJoinRequest: async(_chatId, peerId, approved) => {
+                    actions.push([peerId, approved]);
+                }
+            }
+        });
         const controller = createChatInviteLinkController({
             payload: {
                 chatId: 77,
                 chatInvite: invite('https://t.me/+requests', 'Requests', { requested: 1 })
-            },
-            managers: ((__m) => { mockBackend({chats: {...__m.appChatInvitesManager, ...__m.appChatsManager}}); return __m; })({
-                appChatInvitesManager: {
-                    getChatInviteImporters: () => __awaiter(void 0, void 0, void 0, function* () {
-                        return ({
-                            _: 'messages.chatInviteImporters',
-                            count: 1,
-                            importers: [importer],
-                            users: [user]
-                        });
-                    })
-                },
-                appChatsManager: {
-                    hideChatJoinRequest: (_chatId, peerId, approved) => __awaiter(void 0, void 0, void 0, function* () {
-                        actions.push([peerId, approved]);
-                    })
-                }
-            })
+            }
         });
-        yield controller.load('ada');
+        await controller.load('ada');
         expect(controller.getSnapshot().rows[0]).toMatchObject({ title: 'Ada', username: 'ada', requested: true });
-        expect(yield controller.toggleRequest(42, true)).toBe(true);
+        expect(await controller.toggleRequest(42, true)).toBe(true);
         expect(actions).toEqual([[42, true]]);
         expect(controller.getSnapshot().rows).toEqual([]);
         controller.dispose();
-    }));
+    });
 });

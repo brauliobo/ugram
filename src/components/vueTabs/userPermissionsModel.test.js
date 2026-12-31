@@ -68,32 +68,32 @@ function makeCommunity() {
         }
     };
 }
-function makeManagers(options) {
-    return ((__m) => { mockBackend({chats: {...__m.appChatsManager}, communities: {...__m.appCommunitiesManager}, users: {...__m.appUsersManager, ...(__m.appUsersManager?.getApiUsers ? {fetchUsers: __m.appUsersManager.getApiUsers} : {}), ...(__m.appUsersManager?.getUserInput ? {resolveUserRef: __m.appUsersManager.getUserInput} : {})}, peers: {...__m.appPeersManager, ...(__m.appPeersManager?.getInputPeerById ? {resolvePeerRef: __m.appPeersManager.getInputPeerById} : {}), ...(__m.appPeersManager?.getOutputPeer ? {resolveOutputPeer: __m.appPeersManager.getOutputPeer} : {})}, profile: {...__m.appProfileManager}, messages: {...__m.appMessagesManager, ...(__m.appMessagesManager?.filterMessagesByInputFilterFromStorage ? {filterCachedMessages: __m.appMessagesManager.filterMessagesByInputFilterFromStorage} : {})}}); return __m; })({
-        appChatsManager: {
-            getChat: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return options.chat; })),
-            isChannel: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return !!options.isChannel; })),
-            editAdmin: (options.editAdmin || vi.fn(() => __awaiter(this, void 0, void 0, function* () { return options.chat.id; }))),
-            editBanned: (options.editBanned || vi.fn(() => __awaiter(this, void 0, void 0, function* () { return undefined; }))),
-            clearChannelParticipantBannedRights: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return undefined; })),
-            kickFromChat: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return undefined; })),
-            toggleJoinRequest: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return undefined; }))
+function setupServices(options) {
+    mockBackend({
+        chats: {
+            getChat: vi.fn(async() => options.chat),
+            isChannel: vi.fn(async() => !!options.isChannel),
+            editAdmin: options.editAdmin || vi.fn(async() => options.chat.id),
+            editBanned: options.editBanned || vi.fn(async() => undefined),
+            clearChannelParticipantBannedRights: vi.fn(async() => undefined),
+            kickFromChat: vi.fn(async() => undefined),
+            toggleJoinRequest: vi.fn(async() => undefined)
         },
-        appCommunitiesManager: {
-            reloadCommunity: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return undefined; }))
+        communities: {
+            reloadCommunity: vi.fn(async() => undefined)
         },
-        appUsersManager: {
-            getUser: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return makeUser(); }))
+        users: {
+            getUser: vi.fn(async() => makeUser())
         },
-        appPeersManager: {
-            isAnyGroup: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return !!options.isGroup; }))
+        peers: {
+            isAnyGroup: vi.fn(async() => !!options.isGroup)
         },
-        appProfileManager: {
-            getChannelFull: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return ({ guard_bot_id: undefined }); }))
+        profile: {
+            getChannelFull: vi.fn(async() => ({ guard_bot_id: undefined }))
         },
-        appMessagesManager: {
-            addBotToChat: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return undefined; })),
-            startBot: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return undefined; }))
+        messages: {
+            addBotToChat: vi.fn(async() => undefined),
+            startBot: vi.fn(async() => undefined)
         }
     });
 }
@@ -118,8 +118,8 @@ describe('user permissions controller', () => {
             },
             kicked_by: myId
         };
-        const editBanned = vi.fn(() => __awaiter(void 0, void 0, void 0, function* () { return undefined; }));
-        const managers = makeManagers({
+        const editBanned = vi.fn(async() => undefined);
+        setupServices({
             chat: makeChannel(),
             isChannel: true,
             editBanned
@@ -131,7 +131,6 @@ describe('user permissions controller', () => {
                 chatId: 10,
                 userId: participantId.toUserId()
             },
-            managers,
             myId
         });
         yield controller.start();
@@ -173,9 +172,9 @@ describe('user permissions controller', () => {
             admin_rights: originalRights,
             rank: 'Custom rank'
         };
-        const editAdmin = vi.fn(() => __awaiter(void 0, void 0, void 0, function* () { return participant; }));
-        const onUpdated = vi.fn(() => __awaiter(void 0, void 0, void 0, function* () { return undefined; }));
-        const managers = makeManagers({
+        const editAdmin = vi.fn(async() => participant);
+        const onUpdated = vi.fn(async() => undefined);
+        setupServices({
             chat: makeCommunity(),
             editAdmin
         });
@@ -188,7 +187,6 @@ describe('user permissions controller', () => {
                 editingAdmin: true,
                 onUpdated
             },
-            managers,
             myId
         });
         yield controller.start();
@@ -215,8 +213,8 @@ describe('user permissions controller', () => {
             user_id: participantId.toUserId(),
             admin_rights: makeCommunity().admin_rights
         };
-        const editAdmin = vi.fn(() => __awaiter(void 0, void 0, void 0, function* () { return participant; }));
-        const managers = makeManagers({ chat: makeCommunity(), editAdmin });
+        const editAdmin = vi.fn(async() => participant);
+        setupServices({ chat: makeCommunity(), editAdmin });
         const controller = createUserPermissionsController({
             tab,
             payload: {
@@ -225,7 +223,6 @@ describe('user permissions controller', () => {
                 participant,
                 editingAdmin: true
             },
-            managers,
             myId
         });
         yield controller.start();

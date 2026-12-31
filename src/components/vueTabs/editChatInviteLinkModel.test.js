@@ -46,13 +46,15 @@ describe('editChatInviteLinkModel', () => {
         const editExportedChatInvite = vi.fn(() => __awaiter(void 0, void 0, void 0, function* () { return ({ invite: Object.assign(Object.assign({}, invite()), { title: 'Updated' }) }); }));
         const finished = vi.fn();
         const close = vi.fn();
-        const managers = ((__m) => { mockBackend({chats: {...__m.appChatsManager, ...__m.appChatInvitesManager}}); return __m; })({
-            appChatsManager: { isBroadcast: () => __awaiter(void 0, void 0, void 0, function* () { return true; }) },
-            appChatInvitesManager: { exportChatInvite, editExportedChatInvite }
+        mockBackend({
+            chats: {
+                isBroadcast: async() => true,
+                exportChatInvite,
+                editExportedChatInvite
+            }
         });
         const create = createEditChatInviteLinkController({
             payload: { chatId: 77 },
-            managers,
             onFinish: finished,
             close
         });
@@ -64,7 +66,6 @@ describe('editChatInviteLinkModel', () => {
         create.dispose();
         const edit = createEditChatInviteLinkController({
             payload: { chatId: 77, invite: invite() },
-            managers,
             close
         });
         yield edit.save({ title: 'Updated', requestNeeded: true, usageLimit: 4 });

@@ -37,7 +37,7 @@ describe('active sessions Vue ownership boundary', () => {
     expect(sources).toContain('updateConnectedBot');
   });
 
-  it('registers only Vue session leaves with explicit managers and events', () => {
+  it('registers only Vue session leaves with explicit events', () => {
     const registry = readFileOrBundle('src/components/solidJsTabs/tabs.js');
     const start = registry.indexOf('export const AppConnectedBotSessionTab');
     const end = registry.indexOf('const getPrivacyAndSecurityInitArgs', start);
@@ -46,8 +46,6 @@ describe('active sessions Vue ownership boundary', () => {
     expect(sessions).toContain("import('@components/vueTabs/ActiveSessionsTab.vue')");
     expect(sessions).toContain("import('@components/vueTabs/ActiveWebSessionsTab.vue')");
     expect(sessions).toContain("import('@components/vueTabs/ConnectedBotSessionTab.vue')");
-    expect(sessions).toContain('backend.account');
-    expect(sessions).toContain('backend.business');
     expect(sessions.match(/eventSource: rootScope/g)).toHaveLength(2);
     expect(sessions).not.toMatch(/sidebarLeft\/tabs\/(activeSessions|activeWebSessions|connectedBotSession)/);
   });

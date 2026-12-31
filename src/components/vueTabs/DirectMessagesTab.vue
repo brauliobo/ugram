@@ -15,12 +15,11 @@ import backend from '@backend';
 const props = defineProps({
   tab: {type: Object, required: true},
   payload: {type: Object, required: true},
-  managers: {type: Object, required: false},
   appConfig: {type: Object, required: false}
 });
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
-const manager = backend.chats || backend.chats;
+const manager = backend.chats;
 const appConfig = ref(props.appConfig || {});
 const languageVersion = ref(0);
 const isReady = ref(false);

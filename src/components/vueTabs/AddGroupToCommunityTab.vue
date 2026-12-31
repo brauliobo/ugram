@@ -15,7 +15,6 @@ import backend from '@backend';
 const props = defineProps({
   tab: {type: Object, required: true},
   payload: {type: Object, required: true},
-  managers: {type: Object, required: true},
   navigation: {type: Object, required: true},
   peer: {type: Object, required: false},
   peersAdapter: {type: Object, required: false}
@@ -55,10 +54,7 @@ watch(joinedCommunities, (communities) => {
   if(communities) snapshot.value = {communities, isLoading: false, isReady: true};
 });
 onMounted(() => {
-  controller = createAddGroupController({
-    managers: backend.communities,
-    profileManager: backend.profile
-  });
+  controller = createAddGroupController();
   lifecycle.onDispose(controller.subscribe((next) => snapshot.value = next));
   void controller.load().catch((error) => console.error('load joined communities error', error));
 });

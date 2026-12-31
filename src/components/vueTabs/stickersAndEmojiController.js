@@ -4,6 +4,7 @@ import {
   removeStickerSet,
   upsertStickerSet
 } from '@components/vueTabs/stickersAndEmojiModel';
+import backend from '@backend';
 
 function createSnapshot() {
   return {
@@ -88,8 +89,8 @@ export function createStickersAndEmojiController(options) {
     snapshot = {...snapshot, quickReactionError: false};
     emit();
     try {
-      const reaction = await options.reactionsManager.getQuickReaction();
-      const document = reaction._ === 'availableReaction' ? reaction.static_icon : await options.emojiManager.getCustomEmojiDocument(reaction.document_id);
+      const reaction = await backend.reactions.getQuickReaction();
+      const document = reaction._ === 'availableReaction' ? reaction.static_icon : await backend.stickers.getCustomEmojiDocument(reaction.document_id);
       if(disposed || currentRequest !== requestId)
         return false;
       snapshot = {...snapshot, quickReactionDocument: document, quickReactionError: !document};
@@ -110,7 +111,7 @@ export function createStickersAndEmojiController(options) {
     snapshot = {...snapshot, stickersError: false};
     emit();
     try {
-      const allStickers = await options.stickersManager.getAllStickers();
+      const allStickers = await backend.stickers.getAllStickers();
       if(disposed || currentRequest !== requestId || allStickers._ !== 'messages.allStickers')
         return false;
       snapshot = {...snapshot, stickerSets: allStickers.sets};
@@ -126,13 +127,11 @@ export function createStickersAndEmojiController(options) {
     }
   }
   async function loadMyStickerSets() {
-    if(typeof options.stickersManager.getMyStickerSets !== 'function')
-      return true;
     const currentRequest = requestId;
     snapshot = {...snapshot, myStickersError: false};
     emit();
     try {
-      const result = await options.stickersManager.getMyStickerSets();
+      const result = await backend.stickers.getMyStickerSets();
       if(disposed || currentRequest !== requestId)
         return false;
       snapshot = {...snapshot, myStickersCount: result?.count || 0, myStickerSets: (result?.sets || []).map(({set}) => set)};
@@ -176,7 +175,7 @@ export function createStickersAndEmojiController(options) {
     reorder(order) {
       snapshot.stickerSets = applyStickerSetOrder(snapshot.stickerSets, order);
       emit();
-      return options.stickersManager.reorderStickerSets(order);
+      return backend.stickers.reorderStickerSets(order);
     },
     dispose() {
       if(disposed)

@@ -9,14 +9,12 @@ import {createEditBotCommunityController} from '@components/vueTabs/editBotModel
 const props = defineProps({
   actions: {type: Object, required: true},
   data: {type: Object, required: true},
-  managers: {type: Object, required: true},
   middleware: {type: [Function, Object], required: true}
 });
 const i18n = createI18nAdapter();
 const snapshot = ref({communities: [], loading: false, removing: false});
 const controller = createEditBotCommunityController({
   data: props.data,
-  managers: props.managers,
   confirm: props.actions.confirm,
   notify: props.actions.notify,
   onError: (error) => {

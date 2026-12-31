@@ -63,15 +63,16 @@ function createHarness(overrides = {}) {
   let onMigration;
   let onParticipant;
   const participant = createParticipant();
-  const managers = {
-    appChatsManager: {
+  const services = {
+    chats: {
       getChat: async(id) => createChannel(id),
       editChatDefaultBannedRights: async(...args) => calls.rights.push(args),
       updateChannelPaidMessagesPrice: async(_chatId, stars) => calls.paid.push(stars),
       toggleSlowMode: async(_chatId, seconds) => calls.slowMode.push(seconds),
-      setBoostsToUnblockRestrictions: async(_chatId, boosts) => calls.boosters.push(boosts)
+      setBoostsToUnblockRestrictions: async(_chatId, boosts) => calls.boosters.push(boosts),
+      ...overrides.chats
     },
-    appProfileManager: {
+    profile: {
       getChatFull: async(id) => createFull(id),
       getParticipant: async() => participant,
       getChannelParticipants: async(options) => {
@@ -86,23 +87,22 @@ function createHarness(overrides = {}) {
             {_: 'user', id: 7, first_name: 'Grace', pFlags: {}}
           ]
         };
-      }
+      },
+      ...overrides.profile
     },
-    appUsersManager: {
-      getUser: async(id) => ({_: 'user', id, first_name: `User ${id}`, pFlags: {}})
+    users: {
+      getUser: async(id) => ({_: 'user', id, first_name: `User ${id}`, pFlags: {}}),
+      ...overrides.users
     },
-    getConfig: async() => ({megagroup_size_max: 1000}),
-    getAppConfig: async() => ({stars_paid_message_commission_permille: 850})
+    session: {
+      getConfig: async() => ({megagroup_size_max: 1000}),
+      getAppConfig: async() => ({stars_paid_message_commission_permille: 850}),
+      ...overrides.session
+    }
   };
-  Object.assign(managers, overrides.managers);
-  mockBackend({
-    chats: managers.appChatsManager,
-    profile: managers.appProfileManager,
-    users: managers.appUsersManager
-  });
+  mockBackend(services);
   const controller = createGroupPermissionsController({
     chatId: 10,
-    managers,
     actions: {
       limit: (callback) => callback(),
       openPermissions: (...args) => calls.opened.push(args)
@@ -174,25 +174,19 @@ describe('groupPermissionsModel', () => {
 
   it('switches exception loading to the migrated channel and filters unrelated updates', async() => {
     const harness = createHarness({
-      managers: ((__m) => { mockBackend({chats: {...__m.appChatsManager}}); return __m; })({
-        appChatsManager: {
-          getChat: async() => ({
-            _: 'chat',
-            id: 10,
-            title: 'Basic group',
-            photo: {_: 'chatPhotoEmpty'},
-            participants_count: 3,
-            date: 1,
-            version: 1,
-            pFlags: {},
-            default_banned_rights: {_: 'chatBannedRights', until_date: 0, pFlags: {}}
-          }),
-          editChatDefaultBannedRights: async() => {},
-          updateChannelPaidMessagesPrice: async() => {},
-          toggleSlowMode: async() => {},
-          setBoostsToUnblockRestrictions: async() => {}
-        }
-      })
+      chats: {
+        getChat: async() => ({
+          _: 'chat',
+          id: 10,
+          title: 'Basic group',
+          photo: {_: 'chatPhotoEmpty'},
+          participants_count: 3,
+          date: 1,
+          version: 1,
+          pFlags: {},
+          default_banned_rights: {_: 'chatBannedRights', until_date: 0, pFlags: {}}
+        })
+      }
     });
     await harness.controller.start();
     expect(harness.calls.participantLoads).toHaveLength(0);
@@ -225,21 +219,15 @@ describe('groupPermissionsModel', () => {
     let resolveReload;
     let calls = 0;
     const harness = createHarness({
-      managers: ((__m) => { mockBackend({chats: {...__m.appChatsManager}}); return __m; })({
-        appChatsManager: {
-          getChat: async(id) => {
-            calls++;
-            if(calls === 1) return createChannel(id);
-            return new Promise((resolve) => {
-              resolveReload = () => resolve(createChannel(id));
-            });
-          },
-          editChatDefaultBannedRights: async() => {},
-          updateChannelPaidMessagesPrice: async() => {},
-          toggleSlowMode: async() => {},
-          setBoostsToUnblockRestrictions: async() => {}
+      chats: {
+        getChat: async(id) => {
+          calls++;
+          if(calls === 1) return createChannel(id);
+          return new Promise((resolve) => {
+            resolveReload = () => resolve(createChannel(id));
+          });
         }
-      })
+      }
     });
     await harness.controller.start();
     expect(harness.controller.getSnapshot()).toMatchObject({isReady: true, isLoading: false});

@@ -18,12 +18,10 @@ import {
 import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter} from '@/vue/adapters';
 import Row from '@/vue/common/layout/Row.vue';
 import StateBlock from '@/vue/common/layout/StateBlock.vue';
-import backend from '@backend';
 
 const props = defineProps({
   controllerFactory: {type: Function, required: false},
   eventSource: {type: Object, required: false},
-  managers: {type: Object, required: false},
   mediaControllerFactory: {type: Function, required: false},
   settingsAdapter: {type: Object, required: false},
   tab: {type: Object, required: true}
@@ -33,11 +31,6 @@ const lifecycle = createAdapterLifecycle();
 const settingsAdapter = props.settingsAdapter || createAppSettingsAdapter();
 const i18n = createI18nAdapter();
 
-const managers = props.managers || {
-  stickersManager: backend.stickers,
-  reactionsManager: backend.reactions,
-  emojiManager: backend.stickers
-};
 const settings = shallowRef(settingsAdapter.getSnapshot());
 const languageVersion = ref(0);
 const stickerList = ref();
@@ -46,9 +39,6 @@ const previewSet = ref();
 const contextMenuMiddleware = getMiddleware();
 const sortableMiddleware = getMiddleware();
 const controller = (props.controllerFactory || createStickersAndEmojiController)({
-  stickersManager: managers.stickersManager,
-  reactionsManager: managers.reactionsManager,
-  emojiManager: managers.emojiManager,
   eventSource: props.eventSource || rootScope,
   onError: (error) => console.error('stickers and emoji error', error)
 });
@@ -148,7 +138,7 @@ div.stickers-emoji-settings(
             .row-title-row.row-row
               .row-title {{ t('DoubleTapSetting') }}
             .row-media.row-media-small(data-testid="stickers-quick-reaction-media")
-              StickerMedia(v-if="snapshot.quickReactionDocument" :document="snapshot.quickReactionDocument" :manager="managers.stickersManager" :controller-factory="mediaControllerFactory" :size="32" group="none")
+              StickerMedia(v-if="snapshot.quickReactionDocument" :document="snapshot.quickReactionDocument" :controller-factory="mediaControllerFactory" :size="32" group="none")
             span.row-icon.tgico.stickers_face(aria-hidden="true") {{ getIconContent('stickers_face') }}
           button.row.row-with-padding.row-with-icon.no-subtitle.row-clickable.hover-effect(type="button" data-testid="stickers-suggestion" ref="suggestionRow")
             .row-title-row.row-row
@@ -240,7 +230,7 @@ div.stickers-emoji-settings(
               @click="previewSet = stickerSet"
             )
               template(#leading="")
-                StickerMedia(:set="stickerSet" :manager="managers.stickersManager" :controller-factory="mediaControllerFactory" :size="36")
+                StickerMedia(:set="stickerSet" :controller-factory="mediaControllerFactory" :size="36")
               .stickers-set-title(v-html="wrapEmojiText(stickerSet.title)")
               .stickers-set-subtitle {{ t('Stickers', [stickerSet.count]) }}
     .sidebar-left-section-caption {{ t('StickersBotInfo') }}
@@ -259,13 +249,12 @@ div.stickers-emoji-settings(
             @click="previewSet = stickerSet"
           )
             template(#leading="")
-              StickerMedia(:set="stickerSet" :manager="managers.stickersManager" :controller-factory="mediaControllerFactory" :size="36")
+              StickerMedia(:set="stickerSet" :controller-factory="mediaControllerFactory" :size="36")
             .stickers-set-title(v-html="wrapEmojiText(stickerSet.title)")
             .stickers-set-subtitle {{ t('Stickers', [stickerSet.count]) }}
   StickerSetPreview(
     v-if="previewSet"
     :set="previewSet"
-    :manager="managers.stickersManager"
     :event-source="eventSource || rootScope"
     :media-controller-factory="mediaControllerFactory"
     @close="previewSet = undefined"

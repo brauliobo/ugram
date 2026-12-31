@@ -17,12 +17,10 @@ import backend from '@backend';
 
 const props = defineProps({
   tab: {type: Object, required: true},
-  payload: {type: Object, required: false},
-  managers: {type: Object, required: false}
+  payload: {type: Object, required: false}
 });
 
-const businessManager = backend.business || backend.business;
-const profileManager = backend.profile || backend.profile;
+const businessManager = backend.business;
 
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
@@ -95,11 +93,11 @@ i18nAdapter.subscribe(() => {
 }, lifecycle);
 
 onMounted(async() => {
-  if(props.payload?.location || !profileManager?.getProfile) return;
+  if(props.payload?.location) return;
   const myId = rootScope.myId;
   const userId = typeof myId?.toUserId === 'function' ? myId.toUserId() : myId;
   try {
-    const full = await profileManager.getProfile(userId);
+    const full = await backend.profile.getProfile(userId);
     if(!lifecycle.disposed && full?.business_location) {
       const parsed = parseLocationForm(full.business_location);
       address.value = parsed.address;

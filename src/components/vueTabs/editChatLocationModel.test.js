@@ -49,18 +49,18 @@ describe('edit chat location', () => {
     it('loads and saves channel location through the chat manager', async() => {
         const full = makeFull();
         const editLocation = vi.fn().mockResolvedValue(true);
+        mockBackend({
+            chats: {
+                getChat: vi.fn().mockResolvedValue(makeChat()),
+                isBroadcast: vi.fn().mockResolvedValue(false),
+                editLocation
+            },
+            profile: {
+                getChatFull: vi.fn().mockResolvedValue(full)
+            }
+        });
         const controller = createEditChatController({
-            payload: {chatId: 77},
-            managers: ((__m) => { mockBackend({chats: {...__m.appChatsManager}, profile: {...__m.appProfileManager}}); return __m; })({
-                appChatsManager: {
-                    getChat: vi.fn().mockResolvedValue(makeChat()),
-                    isBroadcast: vi.fn().mockResolvedValue(false),
-                    editLocation
-                },
-                appProfileManager: {
-                    getChatFull: vi.fn().mockResolvedValue(full)
-                }
-            })
+            payload: {chatId: 77}
         });
 
         await controller.load();

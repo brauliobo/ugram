@@ -87,30 +87,23 @@ describe('chat topbar native navigation', () => {
 
   it('opens participant permissions and preserves the post-navigation pause', async() => {
     const participant = {_: 'channelParticipantAdmin', user_id: 7};
+    const getParticipant = vi.fn(() => Promise.resolve(participant));
+    mockBackend({profile: {getParticipant}});
     const owner = {
-      managers: ((__m) => { mockBackend({profile: {...__m.appProfileManager}}); return __m; })({
-        appProfileManager: {
-          getParticipant: vi.fn(() => Promise.resolve(participant))
-        }
-      }),
       slider: {}
     };
 
     await openParticipantPermissions(owner, 42, 7);
 
-    expect(owner.managers.appProfileManager.getParticipant).toHaveBeenCalledWith(42, 7);
+    expect(getParticipant).toHaveBeenCalledWith(42, 7);
     expect(openUserPermissionsTab).toHaveBeenCalledWith(owner.slider, 42, participant, true);
     expect(pause).toHaveBeenCalledWith(200);
     expect(toastNew).not.toHaveBeenCalled();
   });
 
   it('keeps the missing-participant toast and skips permissions navigation', async() => {
+    mockBackend({profile: {getParticipant: vi.fn(() => Promise.resolve())}});
     const owner = {
-      managers: ((__m) => { mockBackend({profile: {...__m.appProfileManager}}); return __m; })({
-        appProfileManager: {
-          getParticipant: vi.fn(() => Promise.resolve())
-        }
-      }),
       slider: {}
     };
 

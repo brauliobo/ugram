@@ -20,7 +20,6 @@ import backend from '@backend';
 const props = defineProps({
     tab: {type: Object, required: true},
     payload: {type: Object, required: true},
-    managers: {type: Object, required: true},
     navigation: {type: Object, required: true},
     actions: {type: Object, required: true},
     premium: {type: Boolean, required: false},
@@ -37,11 +36,9 @@ const languageVersion = ref(0);
 const isPremium = ref((_a = props.premium) !== null && _a !== void 0 ? _a : rootScope.getPremium());
 const controller = createPrivacyAndSecurityController({
     payload: props.payload,
-    managers: props.managers,
     premium: isPremium.value
 });
 const passkeysController = createPasskeysController({
-    accountManager: backend.account,
     getMaxPasskeys: () => Promise.resolve(props.payload.appConfig).then((config) => config.passkeys_account_passkeys_max || 0)
 });
 const {snapshot: passkeysSnapshot} = usePasskeys(passkeysController, {dispose: true});

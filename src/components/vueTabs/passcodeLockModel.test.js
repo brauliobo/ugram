@@ -31,8 +31,8 @@ describe('passcode lock view models', () => {
       lockShortcutEnabled: true,
       lockShortcut: ['Ctrl']
     }});
+    mockBackend({settings: {getState: async() => ({settings: adapter.getSnapshot()})}});
     const controller = createPasscodeLockController({
-      managers: ((__m) => { mockBackend({settings: {...__m.appStateManager}}); return __m; })({appStateManager: {getState: async () => ({settings: adapter.getSnapshot()})}}),
       settingsAdapter: adapter
     });
 
@@ -55,8 +55,8 @@ describe('passcode lock view models', () => {
 
   it('publishes a retryable error state when settings cannot be loaded', async () => {
     const adapter = settingsAdapter({passcode: {}});
+    mockBackend({settings: {getState: async() => { throw new Error('offline'); }}});
     const controller = createPasscodeLockController({
-      managers: ((__m) => { mockBackend({settings: {...__m.appStateManager}}); return __m; })({appStateManager: {getState: async () => { throw new Error('offline'); }}}),
       settingsAdapter: adapter
     });
 

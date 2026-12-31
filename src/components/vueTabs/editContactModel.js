@@ -1,3 +1,5 @@
+import backend from '@backend';
+
 function areTextWithEntitiesEqual(left, right) {
   if(left?.text !== right?.text)
     return false;
@@ -35,16 +37,16 @@ function canSharePhone(phonePrivacy, userId) {
     !phonePrivacy.some((rule) => rule._ === 'privacyValueAllowUsers' && rule.users.includes(userId));
 }
 
-export async function loadEditContactData(peerId, managers) {
+export async function loadEditContactData(peerId) {
   const userId = peerId.toUserId();
   const [isContact, phonePrivacy, user, fullUser] = await Promise.all([
-    managers.usersManager.isContact(userId),
-    managers.privacyManager.getPrivacy('inputPrivacyKeyPhoneNumber'),
-    managers.usersManager.getUser(userId),
-    managers.profileManager.getProfile(userId)
+    backend.users.isContact(userId),
+    backend.privacy.getPrivacy('inputPrivacyKeyPhoneNumber'),
+    backend.users.getUser(userId),
+    backend.profile.getProfile(userId)
   ]);
   const isNew = !isContact;
-  const notificationsEnabled = isNew ? true : !await managers.notificationsManager.isPeerLocalMuted({
+  const notificationsEnabled = isNew ? true : !await backend.account.isPeerLocalMuted({
     peerId,
     respectType: false
   });
@@ -84,7 +86,7 @@ export function createEditContactController(options) {
         return reportError({type: 'FIRST_NAME_REQUIRED'});
       saving = true;
       try {
-        await options.managers.usersManager.addContact(
+        await backend.users.addContact(
           data.userId,
           validation.firstName,
           validation.lastName,
@@ -92,7 +94,7 @@ export function createEditContactController(options) {
           shouldSharePhone(data) ? draft.sharePhone : undefined
         );
         if(draft.note !== undefined && !areTextWithEntitiesEqual(draft.note, data.fullUser?.note))
-          await options.managers.profileManager.updateUserNote(data.userId, draft.note);
+          await backend.profile.updateUserNote(data.userId, draft.note);
         if(!disposed)
           options.close();
         return true;
@@ -107,7 +109,7 @@ export function createEditContactController(options) {
         return false;
       saving = true;
       try {
-        await options.managers.usersManager.deleteContacts([options.data.userId]);
+        await backend.users.deleteContacts([options.data.userId]);
         if(!disposed)
           options.close();
         return true;
@@ -121,7 +123,7 @@ export function createEditContactController(options) {
       if(disposed)
         return false;
       try {
-        await options.managers.messagesManager.togglePeerMute({peerId: options.data.peerId});
+        await backend.messages.togglePeerMute({peerId: options.data.peerId});
         return true;
       } catch(error) {
         return reportError(error);
@@ -130,15 +132,15 @@ export function createEditContactController(options) {
     async refreshProfile() {
       if(disposed)
         return;
-      await options.managers.profileManager.refreshFullPeer(options.data.peerId);
+      await backend.profile.refreshFullPeer(options.data.peerId);
       if(disposed)
         return;
-      return options.managers.profileManager.getProfile(options.data.userId);
+      return backend.profile.getProfile(options.data.userId);
     },
     async refreshUser() {
       if(disposed)
         return;
-      return options.managers.usersManager.getUser(options.data.userId);
+      return backend.users.getUser(options.data.userId);
     },
     dispose() {
       disposed = true;

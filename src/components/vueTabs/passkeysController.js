@@ -1,5 +1,6 @@
 import {getInputPasskeyCredential} from '@appManagers/utils/account/getInputPasskeyResponse';
 import {createObservableSnapshot} from '@helpers/observableSnapshot';
+import backend from '@backend';
 
 function upsertPasskey(passkeys, passkey) {
   return [passkey, ...passkeys.filter((item) => item.id !== passkey.id)];
@@ -58,7 +59,7 @@ export function createPasskeysController(options) {
       const version = mutationVersion;
       update({loading: true, error: undefined});
       loadPromise = Promise.all([
-        options.accountManager.getPasskeys(),
+        backend.account.getPasskeys(),
         options.getMaxPasskeys ? options.getMaxPasskeys() : Number.POSITIVE_INFINITY
       ]).then(([result, maxPasskeys]) => {
         if(disposed) {
@@ -85,9 +86,9 @@ export function createPasskeysController(options) {
       ++pendingRegistrations;
       update({creating: true});
       try {
-        const registrationOptions = await options.accountManager.initPasskeyRegistration();
+        const registrationOptions = await backend.account.initPasskeyRegistration();
         const credential = await (options.createCredential || createBrowserCredential)(registrationOptions);
-        const passkey = await options.accountManager.registerPasskey(getInputPasskeyCredential(credential));
+        const passkey = await backend.account.registerPasskey(getInputPasskeyCredential(credential));
         if(!disposed) {
           ++mutationVersion;
           update({passkeys: upsertPasskey(observable.getSnapshot().passkeys, passkey)});
@@ -109,7 +110,7 @@ export function createPasskeysController(options) {
       const version = beginOperation();
       const deletingIds = new Set(observable.getSnapshot().deletingIds).add(id);
       update({deletingIds});
-      const promise = options.accountManager.deletePasskey(id).then((result) => {
+      const promise = backend.account.deletePasskey(id).then((result) => {
         if(!disposed) {
           ++mutationVersion;
           update({passkeys: observable.getSnapshot().passkeys.filter((item) => item.id !== id)});

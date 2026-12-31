@@ -1,4 +1,5 @@
 import {createWebSessionRows} from '@components/vueTabs/activeSessionsModel';
+import backend from '@backend';
 
 export function createActiveWebSessionsController(options) {
   const listeners = new Set();
@@ -13,10 +14,6 @@ export function createActiveWebSessionsController(options) {
   });
   let snapshot = getSnapshot();
   const onError = options.onError || (() => {});
-  const getManagers = () => {
-    if(!options.managers) throw new Error('Active web sessions managers are unavailable');
-    return options.managers;
-  };
   const emit = () => {
     if(disposed) return;
     snapshot = getSnapshot();
@@ -28,7 +25,7 @@ export function createActiveWebSessionsController(options) {
     isResetting = true;
     emit();
     try {
-      await getManagers().seamlessLoginManager.resetWebAuthorizations();
+      await backend.account.resetWebAuthorizations();
       if(disposed) return false;
       rows = [];
       emit();
@@ -48,7 +45,7 @@ export function createActiveWebSessionsController(options) {
     pendingRows.add(row.id);
     emit();
     try {
-      await getManagers().seamlessLoginManager.resetWebAuthorization(row.authorization.hash);
+      await backend.account.resetWebAuthorization(row.authorization.hash);
       if(disposed) return false;
       rows = rows.filter((currentRow) => currentRow.id !== row.id);
       emit();

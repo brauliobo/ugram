@@ -8,24 +8,12 @@ import Switch from '@/vue/common/inputs/Switch.vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import {canSaveEditChat, createEditChatController} from '@components/vueTabs/editChatModel';
 import {openEmojiStatusPicker} from '@components/sidebarLeft/emojiStatusPicker';
-import backend from '@backend';
-
 const props = defineProps({
   tab: {type: Object, required: true},
   payload: {type: Object, required: true},
-  managers: {type: Object, required: false},
   navigation: {type: Object, required: false},
   onDelete: {type: Function, required: false}
 });
-
-const managers = props.managers || {
-  appAccountManager: backend.account,
-  appChatInvitesManager: backend.chats,
-  appChatsManager: backend.chats,
-  appEmojiManager: backend.stickers,
-  appStickersManager: backend.stickers,
-  appProfileManager: backend.profile
-};
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
 const languageVersion = ref(0);
@@ -74,7 +62,6 @@ function t(key) {
 
 const controller = createEditChatController({
   payload: props.payload,
-  managers,
   onError: (error) => console.error('edit chat error', error)
 });
 const canSave = computed(() => canSaveEditChat(snapshot.value));
@@ -112,7 +99,6 @@ function openChannelEmojiStatusPicker(anchorElement) {
     return;
   }
   openEmojiStatusPicker({
-    managers,
     anchorElement,
     onUpdate: (emojiStatus) => controller.updateEmojiStatus(emojiStatus),
     peerId: snapshot.value.chat.id.toPeerId(true)

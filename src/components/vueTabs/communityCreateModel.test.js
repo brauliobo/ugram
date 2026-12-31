@@ -3,20 +3,20 @@ import {createCommunityCreateController, validateCommunityTitle} from '@componen
 import {mockBackend} from '@/tests/helpers/mockBackend';
 
 function createOptions(overrides = {}) {
-  const managers = ((__m) => { mockBackend({communities: {...__m.appCommunitiesManager}, chats: {...__m.appChatsManager}}); return __m; })({
-    appCommunitiesManager: {
-      createCommunity: vi.fn().mockResolvedValue(50),
-      togglePeerLink: vi.fn().mockResolvedValue({status: 'linked'}),
-      editDefaultBannedRightsMode: vi.fn().mockResolvedValue(undefined)
-    },
-    appChatsManager: {
-      editTitle: vi.fn().mockResolvedValue(undefined),
-      editPhoto: vi.fn().mockResolvedValue(undefined)
-    }
-  });
+  const communities = {
+    createCommunity: vi.fn().mockResolvedValue(50),
+    togglePeerLink: vi.fn().mockResolvedValue({status: 'linked'}),
+    editDefaultBannedRightsMode: vi.fn().mockResolvedValue(undefined)
+  };
+  const chats = {
+    editTitle: vi.fn().mockResolvedValue(undefined),
+    editPhoto: vi.fn().mockResolvedValue(undefined)
+  };
+  mockBackend({communities, chats});
   return {
     peerId: 20..toPeerId(true),
-    managers,
+    communities,
+    chats,
     isAlive: () => true,
     openEditCommunity: vi.fn().mockResolvedValue(undefined),
     notify: vi.fn(),
@@ -41,13 +41,13 @@ describe('communityCreateModel', () => {
       mode: 'admins',
       hasAvatarPreview: false
     })).resolves.toBe(true);
-    expect(options.managers.appCommunitiesManager.createCommunity).toHaveBeenCalledWith({
+    expect(options.communities.createCommunity).toHaveBeenCalledWith({
       title: 'New community',
       peerId: 20..toPeerId(true),
       hidden: false
     });
-    expect(options.managers.appChatsManager.editTitle).not.toHaveBeenCalled();
-    expect(options.managers.appCommunitiesManager.editDefaultBannedRightsMode).toHaveBeenCalledWith(50, 'admins');
+    expect(options.chats.editTitle).not.toHaveBeenCalled();
+    expect(options.communities.editDefaultBannedRightsMode).toHaveBeenCalledWith(50, 'admins');
     expect(options.openEditCommunity).toHaveBeenCalledWith(50);
     expect(options.notify).toHaveBeenCalledWith('Community.Created');
   });
@@ -55,8 +55,8 @@ describe('communityCreateModel', () => {
   it('saves an avatar and a visibility change made while creation is in flight', async() => {
     let resolveCreate;
     const options = createOptions();
-    options.managers.appCommunitiesManager.createCommunity.mockReturnValue(new Promise((resolve) => resolveCreate = resolve));
-    options.managers.appCommunitiesManager.togglePeerLink.mockResolvedValue({status: 'requested'});
+    options.communities.createCommunity.mockReturnValue(new Promise((resolve) => resolveCreate = resolve));
+    options.communities.togglePeerLink.mockResolvedValue({status: 'requested'});
     const upload = {
       file: vi.fn().mockResolvedValue({_: 'inputFile'}),
       video: vi.fn().mockResolvedValue(undefined)
@@ -72,12 +72,12 @@ describe('communityCreateModel', () => {
     draft.visibility = 'hidden';
     resolveCreate(50);
     await expect(submission).resolves.toBe(true);
-    expect(options.managers.appChatsManager.editPhoto).toHaveBeenCalledWith(50, {
+    expect(options.chats.editPhoto).toHaveBeenCalledWith(50, {
       file: {_: 'inputFile'},
       video: undefined,
       videoStartTs: undefined
     });
-    expect(options.managers.appCommunitiesManager.togglePeerLink).toHaveBeenCalledWith({
+    expect(options.communities.togglePeerLink).toHaveBeenCalledWith({
       communityId: 50,
       peerId: 20..toPeerId(true),
       action: 'hidden'
@@ -89,7 +89,7 @@ describe('communityCreateModel', () => {
     let alive = true;
     let resolveCreate;
     const options = createOptions({isAlive: () => alive});
-    options.managers.appCommunitiesManager.createCommunity.mockReturnValue(new Promise((resolve) => resolveCreate = resolve));
+    options.communities.createCommunity.mockReturnValue(new Promise((resolve) => resolveCreate = resolve));
     const controller = createCommunityCreateController(options);
     const snapshots = [];
     controller.subscribe((snapshot) => snapshots.push(snapshot));
@@ -100,7 +100,7 @@ describe('communityCreateModel', () => {
     expect(options.openEditCommunity).not.toHaveBeenCalled();
 
     alive = true;
-    options.managers.appCommunitiesManager.createCommunity.mockRejectedValue(new Error('failed'));
+    options.communities.createCommunity.mockRejectedValue(new Error('failed'));
     const failed = createCommunityCreateController(options);
     const failedSnapshots = [];
     failed.subscribe((snapshot) => failedSnapshots.push(snapshot));

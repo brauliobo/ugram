@@ -17,7 +17,6 @@ function createDirectoryTabProps(tab) {
       content: tab.content,
       title: tab.title,
       listenerSetter: tab.listenerSetter,
-      managers: tab.managers,
       middleware: tab.middlewareHelper.get(),
       scrollable: tab.scrollable
     }
@@ -62,10 +61,6 @@ export const AppChatAutomationTab = scaffoldVueTab({
         middleware: this.middlewareHelper.get()
       }),
       connectedBot: payload.connectedBot,
-      managers: {
-        appBusinessManager: backend.business,
-        appUsersManager: backend.users
-      },
       navigation: {
         openRecipientsPicker: (options, onSelected) => {
           void this.slider.createTab(tabRegistry.AppAddMembersTab).open(
@@ -93,16 +88,9 @@ export const AppEditProfileTab = scaffoldVueTab({
         content: this.content,
         listenerSetter: this.listenerSetter,
         middlewareHelper: this.middlewareHelper,
-        managers: this.managers,
         slider: this.slider
       }),
       payload,
-      managers: {
-        appUsersManager: backend.users,
-        appProfileManager: backend.profile,
-        appBusinessManager: backend.business,
-        appUsernamesManager: backend.users
-      },
       eventSource: rootScope,
       navigation: {
         openChatAutomation: (connectedBot) => {
@@ -248,11 +236,6 @@ export const AppStickersAndEmojiTab = scaffoldVueTab({
           this.slider.createTab(AppQuickReactionTab).open();
         }
       }),
-      managers: {
-        stickersManager: backend.stickers,
-        reactionsManager: backend.reactions,
-        emojiManager: backend.stickers
-      },
       eventSource: rootScope
     };
   },

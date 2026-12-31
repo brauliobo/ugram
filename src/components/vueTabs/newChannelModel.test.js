@@ -1,11 +1,14 @@
 import {createNewChannelController, validateNewChannelFields} from '@components/vueTabs/newChannelModel';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 function createOptions(overrides = {}) {
+  const chats = {
+    createChannel: vi.fn().mockResolvedValue(42),
+    editPhoto: vi.fn().mockResolvedValue(true)
+  };
+  mockBackend({chats});
   return {
-    managers: {
-      createChannel: vi.fn().mockResolvedValue(42),
-      editPhoto: vi.fn().mockResolvedValue(true)
-    },
+    chats,
     handleChannelsTooMuch: (getPromise) => getPromise(),
     openAfter: true,
     onCreate: vi.fn(),
@@ -35,8 +38,8 @@ describe('newChannelModel', () => {
       about: ' Weekly updates ',
       uploadAvatar: {file: () => Promise.resolve(inputFile)}
     })).resolves.toBe(true);
-    await vi.waitFor(() => expect(options.managers.editPhoto).toHaveBeenCalledWith(42, inputFile));
-    expect(options.managers.createChannel).toHaveBeenCalledWith({
+    await vi.waitFor(() => expect(options.chats.editPhoto).toHaveBeenCalledWith(42, inputFile));
+    expect(options.chats.createChannel).toHaveBeenCalledWith({
       title: 'Announcements',
       about: 'Weekly updates',
       broadcast: true
@@ -55,13 +58,13 @@ describe('newChannelModel', () => {
     expect(options.openChannel).not.toHaveBeenCalled();
     controller.dispose();
     await expect(controller.submit({title: 'Again', about: ''})).resolves.toBe(false);
-    expect(options.managers.createChannel).toHaveBeenCalledOnce();
+    expect(options.chats.createChannel).toHaveBeenCalledOnce();
   });
 
   it('prevents duplicate requests and exposes errors to subscribers', async() => {
     let rejectCreate;
     const options = createOptions();
-    options.managers.createChannel.mockReturnValue(new Promise((_resolve, reject) => rejectCreate = reject));
+    options.chats.createChannel.mockReturnValue(new Promise((_resolve, reject) => rejectCreate = reject));
     const controller = createNewChannelController(options);
     const snapshots = [];
     controller.subscribe((snapshot) => snapshots.push(snapshot));

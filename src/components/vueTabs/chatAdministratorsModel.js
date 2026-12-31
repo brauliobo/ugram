@@ -79,7 +79,6 @@ export function createChatAdministratorsController(options) {
             options.tab.container.classList.add('edit-peer-container', 'chat-administrators-container');
             const selectorResult = source.createSelector({
                 appendTo: options.tab.content,
-                managers: options.tab.managers,
                 middleware: options.tab.middleware,
                 getSubtitleForElement: options.getSubtitleForElement,
                 onSelect: (participantId) => {

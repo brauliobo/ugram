@@ -1,14 +1,17 @@
 import '@helpers/peerIdPolyfill';
 import {createNewGroupController, validateNewGroupFields} from '@components/vueTabs/newGroupModel';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 function createOptions(overrides = {}) {
+  const chats = {
+    createChat: vi.fn().mockResolvedValue({chatId: 42, missingInvitees: []}),
+    createChannel: vi.fn().mockResolvedValue(99),
+    inviteToChannel: vi.fn().mockResolvedValue([]),
+    editPhoto: vi.fn().mockResolvedValue(true)
+  };
+  mockBackend({chats});
   return {
-    managers: {
-      createChat: vi.fn().mockResolvedValue({chatId: 42, missingInvitees: []}),
-      createChannel: vi.fn().mockResolvedValue(99),
-      inviteToChannel: vi.fn().mockResolvedValue([]),
-      editPhoto: vi.fn().mockResolvedValue(true)
-    },
+    chats,
     handleChannelsTooMuch: (getPromise) => getPromise(),
     navigation: {openChat: vi.fn()},
     onCreate: vi.fn(),
@@ -50,8 +53,8 @@ describe('newGroupModel', () => {
       isGeoChat: false,
       asChannel: false
     })).resolves.toBe(true);
-    await vi.waitFor(() => expect(options.managers.editPhoto).toHaveBeenCalledWith(42, inputFile));
-    expect(options.managers.createChat).toHaveBeenCalledWith('Friends', [11, 12]);
+    await vi.waitFor(() => expect(options.chats.editPhoto).toHaveBeenCalledWith(42, inputFile));
+    expect(options.chats.createChat).toHaveBeenCalledWith('Friends', [11, 12]);
     expect(options.onCreate).toHaveBeenCalledWith(42);
     expect(options.close).toHaveBeenCalledOnce();
     expect(options.navigation.openChat).toHaveBeenCalledWith(42);
@@ -71,25 +74,25 @@ describe('newGroupModel', () => {
       longitude: -34.9,
       address: 'Recife'
     })).resolves.toBe(true);
-    expect(options.managers.createChannel).toHaveBeenCalledWith({
+    expect(options.chats.createChannel).toHaveBeenCalledWith({
       title: 'Nearby',
       about: '',
       geo_point: {_: 'inputGeoPoint', lat: -8.05, long: -34.9},
       address: 'Recife',
       megagroup: true
     });
-    expect(options.managers.inviteToChannel).toHaveBeenCalledWith(99, [11..toPeerId(false)]);
+    expect(options.chats.inviteToChannel).toHaveBeenCalledWith(99, [11..toPeerId(false)]);
 
-    options.managers.createChannel.mockClear();
+    options.chats.createChannel.mockClear();
     const second = createNewGroupController(options);
     await second.submit({title: 'Community', userIds: [], isGeoChat: false, asChannel: true});
-    expect(options.managers.createChannel).toHaveBeenCalledWith({megagroup: true, title: 'Community', about: ''});
+    expect(options.chats.createChannel).toHaveBeenCalledWith({megagroup: true, title: 'Community', about: ''});
   });
 
   it('prevents duplicate submissions and publishes creation errors', async() => {
     let rejectCreate;
     const options = createOptions();
-    options.managers.createChat.mockReturnValue(new Promise((_resolve, reject) => rejectCreate = reject));
+    options.chats.createChat.mockReturnValue(new Promise((_resolve, reject) => rejectCreate = reject));
     const controller = createNewGroupController(options);
     const snapshots = [];
     controller.subscribe((snapshot) => snapshots.push(snapshot));
@@ -97,7 +100,7 @@ describe('newGroupModel', () => {
     await expect(controller.submit({title: 'Again', userIds: [], isGeoChat: false})).resolves.toBe(false);
     rejectCreate(new Error('failed'));
     await expect(first).resolves.toBe(false);
-    expect(options.managers.createChat).toHaveBeenCalledOnce();
+    expect(options.chats.createChat).toHaveBeenCalledOnce();
     expect(snapshots.at(-1)).toMatchObject({submitting: false, error: expect.any(Error)});
     expect(options.onError).toHaveBeenCalledOnce();
   });

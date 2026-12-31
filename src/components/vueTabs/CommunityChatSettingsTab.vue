@@ -13,7 +13,6 @@ import backend from '@backend';
 const props = defineProps({
   tab: {type: Object, required: true},
   payload: {type: Object, required: true},
-  managers: {type: Object, required: true},
   navigation: {type: Object, required: true},
   peer: {type: Object, required: false},
   peersAdapter: {type: Object, required: false},

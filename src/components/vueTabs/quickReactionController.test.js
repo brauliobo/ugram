@@ -1,5 +1,6 @@
 import {describe, expect, it, vi} from 'vitest';
 import {createQuickReactionController} from '@components/vueTabs/quickReactionController';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 function reaction(value, inactive = false) {
   return {
@@ -24,12 +25,14 @@ function createEventSource() {
 describe('quick reaction controller', () => {
   it('loads active reactions in server order and reacts to authoritative updates', async() => {
     const eventSource = createEventSource();
-    const manager = {
-      getAvailableReactions: vi.fn(async() => [reaction('👍'), reaction('❤️', true), reaction('🔥')]),
-      getQuickReaction: vi.fn(async() => ({_: 'reactionEmoji', emoticon: '👍'})),
-      setDefaultReaction: vi.fn()
-    };
-    const controller = createQuickReactionController({eventSource, manager});
+    mockBackend({
+      reactions: {
+        getAvailableReactions: vi.fn(async() => [reaction('👍'), reaction('❤️', true), reaction('🔥')]),
+        getQuickReaction: vi.fn(async() => ({_: 'reactionEmoji', emoticon: '👍'})),
+        setDefaultReaction: vi.fn()
+      }
+    });
+    const controller = createQuickReactionController({eventSource});
 
     await expect(controller.load()).resolves.toBe(true);
     expect(controller.getSnapshot()).toMatchObject({
@@ -46,14 +49,17 @@ describe('quick reaction controller', () => {
 
   it('serializes rapid choices so the last selection wins', async() => {
     let resolveFirst;
-    const manager = {
-      getAvailableReactions: vi.fn(async() => [reaction('👍'), reaction('🔥'), reaction('🎉')]),
-      getQuickReaction: vi.fn(async() => reaction('👍')),
-      setDefaultReaction: vi.fn()
-        .mockImplementationOnce(() => new Promise((resolve) => resolveFirst = resolve))
-        .mockResolvedValueOnce(undefined)
-    };
-    const controller = createQuickReactionController({eventSource: createEventSource(), manager});
+    const setDefaultReaction = vi.fn()
+      .mockImplementationOnce(() => new Promise((resolve) => resolveFirst = resolve))
+      .mockResolvedValueOnce(undefined);
+    mockBackend({
+      reactions: {
+        getAvailableReactions: vi.fn(async() => [reaction('👍'), reaction('🔥'), reaction('🎉')]),
+        getQuickReaction: vi.fn(async() => reaction('👍')),
+        setDefaultReaction
+      }
+    });
+    const controller = createQuickReactionController({eventSource: createEventSource()});
     await controller.load();
 
     const firstSave = controller.selectReaction('🔥');
@@ -62,7 +68,7 @@ describe('quick reaction controller', () => {
     resolveFirst();
     await Promise.all([firstSave, secondSave]);
 
-    expect(manager.setDefaultReaction.mock.calls).toEqual([
+    expect(setDefaultReaction.mock.calls).toEqual([
       [{_: 'reactionEmoji', emoticon: '🔥'}],
       [{_: 'reactionEmoji', emoticon: '🎉'}]
     ]);
@@ -72,21 +78,24 @@ describe('quick reaction controller', () => {
   it('rolls back a failed save and exposes load errors without unhandled rejections', async() => {
     const saveError = new Error('save failed');
     const onError = vi.fn();
-    const manager = {
-      getAvailableReactions: vi.fn(async() => [reaction('👍'), reaction('🔥')]),
-      getQuickReaction: vi.fn(async() => reaction('👍')),
-      setDefaultReaction: vi.fn(async() => {
-        throw saveError;
-      })
-    };
-    const controller = createQuickReactionController({eventSource: createEventSource(), manager, onError});
+    const getQuickReaction = vi.fn(async() => reaction('👍'));
+    mockBackend({
+      reactions: {
+        getAvailableReactions: vi.fn(async() => [reaction('👍'), reaction('🔥')]),
+        getQuickReaction,
+        setDefaultReaction: vi.fn(async() => {
+          throw saveError;
+        })
+      }
+    });
+    const controller = createQuickReactionController({eventSource: createEventSource(), onError});
     await controller.load();
     await controller.selectReaction('🔥');
     expect(controller.getSnapshot().selectedReaction).toBe('👍');
     expect(onError).toHaveBeenCalledWith(saveError);
 
     const loadError = new Error('load failed');
-    manager.getQuickReaction.mockRejectedValueOnce(loadError);
+    getQuickReaction.mockRejectedValueOnce(loadError);
     await expect(controller.load()).resolves.toBe(false);
     expect(controller.getSnapshot()).toMatchObject({error: loadError, isLoading: false});
   });

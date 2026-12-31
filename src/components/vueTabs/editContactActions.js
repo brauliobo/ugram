@@ -1,6 +1,7 @@
 import {avatarResultPayloadToUploadPayload} from '@components/avatarPayload';
+import backend from '@backend';
 
-async function uploadContactAvatar({editorResult, managers, suggest, userId}) {
+async function uploadContactAvatar({editorResult, suggest, userId}) {
   const result = await editorResult.getResult();
   const payload = avatarResultPayloadToUploadPayload(
     editorResult,
@@ -11,7 +12,7 @@ async function uploadContactAvatar({editorResult, managers, suggest, userId}) {
   if(!payload)
     return false;
   const [file, video] = await Promise.all([payload.file(), payload.video?.()]);
-  await managers.profileManager.uploadContactProfilePhoto({
+  await backend.profile.uploadContactProfilePhoto({
     userId,
     file,
     video,
@@ -22,7 +23,7 @@ async function uploadContactAvatar({editorResult, managers, suggest, userId}) {
   return true;
 }
 
-export function createEditContactActions({managers}) {
+export function createEditContactActions() {
   return {
     async confirmDelete() {
       const {default: confirmationPopup} = await import('@components/confirmationPopup');
@@ -52,7 +53,6 @@ export function createEditContactActions({managers}) {
           options.onStart?.();
           void uploadContactAvatar({
             editorResult,
-            managers,
             suggest: options.suggest,
             userId: options.userId
           }).then((uploaded) => {

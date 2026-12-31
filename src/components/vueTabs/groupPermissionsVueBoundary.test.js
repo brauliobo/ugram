@@ -26,7 +26,7 @@ describe('Group Permissions Vue boundary', () => {
     expect(existsSync(new URL('./groupPermissionsBridges.js', import.meta.url))).toBe(false);
   });
 
-  it('keeps data and mutations behind managers and a framework-neutral controller', () => {
+  it('keeps data and mutations behind backend services and a framework-neutral controller', () => {
     const model = read('./groupPermissionsModel.js');
     const registration = read('./groupPermissionsRegistration.js');
     const registry = readFileOrBundle('src/components/solidJsTabs/tabs.js');

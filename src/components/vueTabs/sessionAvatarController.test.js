@@ -6,7 +6,6 @@ vi.mock('@lib/apiManagerProxy', () => ({default: {}}));
 vi.mock('@lib/rootScope', () => ({
   default: {
     addEventListener: vi.fn(),
-    managers: {},
     myId: 0,
     removeEventListener: vi.fn()
   }
@@ -85,13 +84,15 @@ function setup({peer = user(), withVideo = false} = {}) {
     getPeer: vi.fn(() => currentPeer),
     loadAvatar: vi.fn((peerId, peerPhoto, size) => size === 'photo_video' ? 'blob:video' : 'blob:image')
   };
+  const services = {
+    profile: {getAvatarVideoStartTs: vi.fn(async() => 1.5)},
+    chats: {getChat: vi.fn()}
+  };
+  mockBackend(services);
   const dependencies = {
     avatarProxy,
     eventSource,
-    managers: ((__m) => { mockBackend({profile: {...__m.appAvatarsManager}, chats: {...__m.appChatsManager}}); return __m; })({
-      appAvatarsManager: {getAvatarVideoStartTs: vi.fn(async() => 1.5)},
-      appChatsManager: {getChat: vi.fn()}
-    }),
+    services,
     myId: 1,
     pinObjectURL: vi.fn(() => unpin)
   };
@@ -204,7 +205,7 @@ describe('session avatar controller', () => {
       title: 'Direct Channel'
     };
     const context = setup({peer: monoforumPeer});
-    context.dependencies.managers.appChatsManager.getChat.mockResolvedValueOnce({
+    context.dependencies.services.chats.getChat.mockResolvedValueOnce({
       _: 'channel',
       id: 888,
       photo: linkedPhoto,
@@ -212,7 +213,7 @@ describe('session avatar controller', () => {
     });
     await context.controller.refresh();
 
-    expect(context.dependencies.managers.appChatsManager.getChat).toHaveBeenCalledExactlyOnceWith(888);
+    expect(context.dependencies.services.chats.getChat).toHaveBeenCalledExactlyOnceWith(888);
     expect(context.controller.getSnapshot()).toMatchObject({
       hasPhoto: true,
       imageUrl: 'blob:image',
@@ -315,7 +316,7 @@ describe('session avatar controller', () => {
       peerId: 42,
       photoSize: 'photo_big',
       size: 136
-    }, {avatarProxy, eventSource, managers: {}, myId: 999, pinObjectURL: vi.fn(() => vi.fn())});
+    }, {avatarProxy, eventSource, myId: 999, pinObjectURL: vi.fn(() => vi.fn())});
 
     // Frame 0 already renders the cached photo_small URL without a blank/initials flash
     expect(controller.getSnapshot()).toMatchObject({
@@ -358,7 +359,7 @@ describe('session avatar controller', () => {
       peerId: 42,
       photoSize: 'photo_big',
       size: 136
-    }, {avatarProxy, eventSource, managers: {}, myId: 999, pinObjectURL: vi.fn(() => vi.fn())});
+    }, {avatarProxy, eventSource, myId: 999, pinObjectURL: vi.fn(() => vi.fn())});
 
     expect(controller.getSnapshot()).toMatchObject({
       hasPhoto: true,

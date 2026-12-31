@@ -16,7 +16,6 @@ import backend from '@backend';
 const props = defineProps({
   tab: {type: Object, required: true},
   payload: {type: Object, required: true},
-  managers: {type: Object, required: false},
   navigation: {type: Object, required: false},
   handleChannelsTooMuch: {type: Function, required: false},
   handleMissingInvitees: {type: Function, required: false},
@@ -28,10 +27,6 @@ const props = defineProps({
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
 
-const managers = props.managers || {
-  chats: backend.chats,
-  users: backend.users
-};
 const peerIds = props.payload.peerIds || [];
 const isGeoChat = !!props.payload.isGeoChat;
 const asChannel = !!props.payload.asChannel;
@@ -128,7 +123,6 @@ async function openChat(chatId) {
 }
 
 const controller = createNewGroupController({
-  managers: managers.chats,
   handleChannelsTooMuch: getLimitHandler(),
   navigation: {openChat},
   onCreate: props.payload.onCreate,
@@ -155,10 +149,10 @@ async function submit() {
 
 async function loadMembers() {
   try {
-    members.value = await Promise.all(peerIds.map((peerId) => managers.users.getUser(peerId.toUserId())));
+    members.value = await Promise.all(peerIds.map((peerId) => backend.users.getUser(peerId.toUserId())));
     if(props.payload.title || !members.value.length || members.value.length >= 5)
       return;
-    const self = await managers.users.getSelf();
+    const self = await backend.users.getSelf();
     const names = members.value
       .map((user) => [user.first_name, user.last_name, user.username].find(Boolean))
       .filter(Boolean);

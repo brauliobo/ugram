@@ -25,12 +25,10 @@ import backend from '@backend';
 
 const props = defineProps({
   tab: {type: Object, required: true},
-  payload: {type: Object, required: false},
-  managers: {type: Object, required: false}
+  payload: {type: Object, required: false}
 });
 
-const businessManager = backend.business || backend.business;
-const profileManager = backend.profile || backend.profile;
+const businessManager = backend.business;
 
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
@@ -137,9 +135,9 @@ onMounted(async() => {
   const myId = rootScope.myId;
   const userId = typeof myId?.toUserId === 'function' ? myId.toUserId() : myId;
   const [repliesRes, fullRes] = await Promise.all([
-    businessManager?.getQuickReplies ? businessManager.getQuickReplies().catch(() => []) : Promise.resolve([]),
-    (!props.payload?.greeting && !props.payload?.away && profileManager?.getProfile) ?
-      profileManager.getProfile(userId).catch(() => ({})) :
+    backend.business.getQuickReplies().catch(() => []),
+    (!props.payload?.greeting && !props.payload?.away) ?
+      backend.profile.getProfile(userId).catch(() => ({})) :
       Promise.resolve(undefined)
   ]);
   if(lifecycle.disposed) return;

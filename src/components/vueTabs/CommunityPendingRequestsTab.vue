@@ -23,7 +23,6 @@ const BULK_ACTIONS_SCROLLABLE_CLASS = 'community-pending-bulk-actions-scrollable
 const props = defineProps({
   tab: {type: Object, required: true},
   payload: {type: Object, required: true},
-  managers: {type: Object, required: true},
   navigation: {type: Object, required: true},
   initialCommunity: {type: Object, required: false},
   initialState: {type: Object, required: false},
@@ -92,7 +91,6 @@ async function confirmAll(reject, count) {
 async function showError(error, request) {
   await showCommunityRequestError({
     error,
-    managers: props.tab.managers,
     peerId: request ? getPeerId(request.peer) : undefined
   });
 }
@@ -140,10 +138,6 @@ i18n.subscribe(() => languageVersion.value++, lifecycle);
 onMounted(async() => {
   const nextController = createCommunityPendingRequestsController({
     communityId: props.payload.communityId,
-    managers: {
-      ...backend.communities,
-      appChatsManager: backend.chats
-    },
     initialCommunity: props.initialCommunity || communitySource.community.value,
     initialState: props.initialState || communitySource.requests.value,
     confirmAll,

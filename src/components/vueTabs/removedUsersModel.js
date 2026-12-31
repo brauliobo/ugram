@@ -50,7 +50,6 @@ export function createRemovedUsersController(options) {
             options.tab.container.classList.add('edit-peer-container', 'removed-users-container');
             const result = source.createSelector({
                 appendTo: options.tab.content,
-                managers: options.tab.managers,
                 middleware: options.tab.middleware,
                 getSubtitleForElement: options.getSubtitleForElement
             });

@@ -28,7 +28,8 @@ describe('Edit Profile Vue boundary', () => {
         expect(model).toContain('createEditProfileUsernameController');
         expect(model).toContain('createEditProfileUsernamesController');
         expect(model).not.toMatch(/from ['"]vue['"]|solid-js/);
-        expect(registry).toMatch(/AppEditProfileTab[\s\S]*?appUsernamesManager: backend\.users/);
+        expect(model).toContain('backend.users.');
+        expect(registry).toContain('AppEditProfileTab');
     });
     it('opens Chat Automation through injected neutral navigation', () => {
         const source = read('./EditProfileTab.vue');

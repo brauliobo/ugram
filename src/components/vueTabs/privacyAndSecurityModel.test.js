@@ -37,63 +37,57 @@ const passwordState = {
     hint_email: undefined,
     login_email_pattern: undefined
 };
-function createManagers() {
+function setupServices() {
     const savedGlobalSettings = [];
     const savedContentSettings = [];
     const webAuthorizations = [];
     const rules = [{
-            _: 'privacyValueAllowContacts'
-        }, {
-            _: 'privacyValueDisallowUsers',
-            users: [11]
-        }];
-    const managers = ((__m) => { mockBackend({users: {...__m.appUsersManager, ...(__m.appUsersManager?.getApiUsers ? {fetchUsers: __m.appUsersManager.getApiUsers} : {}), ...(__m.appUsersManager?.getUserInput ? {resolveUserRef: __m.appUsersManager.getUserInput} : {})}, account: {...__m.appSeamlessLoginManager}, privacy: {...__m.passwordManager, ...(__m.passwordManager?.check ? {checkPassword: __m.passwordManager.check} : {}), ...(__m.passwordManager?.getInputCheckPassword ? {buildPasswordCheck: __m.passwordManager.getInputCheckPassword} : {}), ...(__m.passwordManager?.getState ? {getPasswordState: __m.passwordManager.getState} : {}), ...(__m.passwordManager?.requestRecovery ? {requestPasswordRecovery: __m.passwordManager.requestRecovery} : {}), ...(__m.passwordManager?.updateSettings ? {updatePasswordSettings: __m.passwordManager.updateSettings} : {}), ...__m.appPrivacyManager}, settings: {...__m.appStateManager}, payments: {...__m.appPaymentsManager, ...(__m.appPaymentsManager?.getInputInvoiceByPeerId ? {resolveInvoiceByPeer: __m.appPaymentsManager.getInputInvoiceByPeerId} : {}), ...(__m.appPaymentsManager?.getInputInvoiceBySlug ? {resolveInvoiceBySlug: __m.appPaymentsManager.getInputInvoiceBySlug} : {})}, messages: {...__m.appDraftsManager}}); return __m; })({
-        appUsersManager: {
-            getBlocked: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return ({ count: 2, peerIds: [11, 12] }); }))
+        _: 'privacyValueAllowContacts'
+    }, {
+        _: 'privacyValueDisallowUsers',
+        users: [11]
+    }];
+    mockBackend({
+        users: {
+            getBlocked: vi.fn(async() => ({ count: 2, peerIds: [11, 12] }))
         },
-        appSeamlessLoginManager: {
-            getWebAuthorizations: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return webAuthorizations; }))
+        account: {
+            getWebAuthorizations: vi.fn(async() => webAuthorizations)
         },
-        passwordManager: {
-            getState: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return passwordState; })),
-            resendPasswordEmail: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return true; }))
-        },
-        appStateManager: {
-            getState: vi.fn(() => __awaiter(this, void 0, void 0, function* () {
-                return ({
-                    settings: { passcode: { enabled: true } },
-                    ageVerification: undefined
-                });
-            }))
-        },
-        appPrivacyManager: {
-            getContentSettings: vi.fn(() => __awaiter(this, void 0, void 0, function* () {
-                return ({
-                    _: 'account.contentSettings',
-                    pFlags: {
-                        sensitive_can_change: true,
-                        sensitive_enabled: false
-                    }
-                });
+        privacy: {
+            getPasswordState: vi.fn(async() => passwordState),
+            resendPasswordEmail: vi.fn(async() => true),
+            getContentSettings: vi.fn(async() => ({
+                _: 'account.contentSettings',
+                pFlags: {
+                    sensitive_can_change: true,
+                    sensitive_enabled: false
+                }
             })),
-            getDefaultAutoDeletePeriod: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return 604800; })),
-            getPrivacy: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return rules; })),
-            setContentSettings: vi.fn((settings) => __awaiter(this, void 0, void 0, function* () {
+            getDefaultAutoDeletePeriod: vi.fn(async() => 604800),
+            getPrivacy: vi.fn(async() => rules),
+            setContentSettings: vi.fn(async(settings) => {
                 savedContentSettings.push({ sensitive_enabled: !!settings.sensitive_enabled });
-            })),
-            setGlobalPrivacySettings: vi.fn((settings) => __awaiter(this, void 0, void 0, function* () {
+            }),
+            setGlobalPrivacySettings: vi.fn(async(settings) => {
                 savedGlobalSettings.push(settings);
                 return settings;
+            })
+        },
+        settings: {
+            getState: vi.fn(async() => ({
+                settings: { passcode: { enabled: true } },
+                ageVerification: undefined
             }))
         },
-        appPaymentsManager: {
-            clearSavedInfo: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return true; }))
+        payments: {
+            clearSavedInfo: vi.fn(async() => true)
         },
-        appDraftsManager: {
-            clearAllDrafts: vi.fn(() => __awaiter(this, void 0, void 0, function* () { }))
+        messages: {
+            clearAllDrafts: vi.fn(async() => {})
         }
     });
-    return { managers, savedGlobalSettings, savedContentSettings };
+    return { savedGlobalSettings, savedContentSettings };
 }
 describe('privacy and security model', () => {
     it('describes privacy rules and global message settings without DOM dependencies', () => {
@@ -116,18 +110,17 @@ describe('privacy and security model', () => {
         expect(describeMessagesPrivacy(globalPrivacy, false).langKey).toBe('PrivacySettingsController.Everbody');
         expect(isPremiumFeaturesHidden(Object.assign(Object.assign({}, appConfig), { premium_purchase_blocked: true }), false)).toBe(true);
     });
-    it('loads manager data and saves the new-chat and sensitive-content changes through managers', () => __awaiter(void 0, void 0, void 0, function* () {
-        const { managers, savedGlobalSettings, savedContentSettings } = createManagers();
+    it('loads service data and saves the new-chat and sensitive-content changes through backend services', async() => {
+        const { savedGlobalSettings, savedContentSettings } = setupServices();
         const controller = createPrivacyAndSecurityController({
             payload: {
                 appConfig,
                 globalPrivacy,
                 webAuthorizations: []
             },
-            managers,
             premium: true
         });
-        yield controller.load();
+        await controller.load();
         expect(controller.getSnapshot()).toMatchObject({
             loaded: true,
             blockedCount: 2,
@@ -143,12 +136,12 @@ describe('privacy and security model', () => {
             allowCount: 0
         });
         controller.setNewChatsEnabled(false);
-        yield expect(controller.saveNewChats()).resolves.toBe(true);
+        await expect(controller.saveNewChats()).resolves.toBe(true);
         expect(savedGlobalSettings[0].pFlags.archive_and_mute_new_noncontact_peers).toBeUndefined();
-        yield controller.setSensitiveEnabled(true);
+        await controller.setSensitiveEnabled(true);
         expect(savedContentSettings).toEqual([{ sensitive_enabled: true }]);
         controller.setAutoDeletePeriod(172800);
         expect(controller.getSnapshot().autoDeletePeriod).toBe(172800);
         controller.dispose();
-    }));
+    });
 });

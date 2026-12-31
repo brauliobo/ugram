@@ -1,6 +1,7 @@
 import getPeerId from '@appManagers/utils/peers/getPeerId';
 import getMessageSenderPeerIdOrName from '@appManagers/utils/messages/getMessageSenderPeerIdOrName';
 import {formatSystemDateTime} from '@helpers/date';
+import backend from '@backend';
 
 export const PRIVATE_SEARCH_DEBOUNCE_MS = 220;
 export const PRIVATE_SEARCH_PAGE_SIZE = 20;
@@ -116,7 +117,7 @@ export function createPrivateSearchController(options) {
       loadingMore: append
     });
     try {
-      const result = await options.messagesManager.getHistory({
+      const result = await backend.messages.getHistory({
         peerId: options.peerId,
         query,
         inputFilter: {_: 'inputMessagesFilterEmpty'},

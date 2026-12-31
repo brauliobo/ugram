@@ -1,3 +1,5 @@
+import backend from '@backend';
+
 export function getEmailSetupError(error) {
   if(error.type === 'EMAIL_INVALID') return 'EmailSetup.InvalidEmail';
   if(error.type === 'EMAIL_NOT_ALLOWED') return 'EmailSetup.BadEmail';
@@ -10,10 +12,10 @@ export function getEmailCodeError(error) {
   return 'Error.AnError';
 }
 
-export function createEmailSetupController(accountManager, purpose) {
+export function createEmailSetupController(purpose) {
   return {
     async send(email) {
-      await accountManager.sendVerifyEmailCode(purpose, email);
+      await backend.account.sendVerifyEmailCode(purpose, email);
       return {
         _: 'account.sentEmailCode',
         email_pattern: email,
@@ -21,7 +23,7 @@ export function createEmailSetupController(accountManager, purpose) {
       };
     },
     verify(code) {
-      return accountManager.verifyEmail(purpose, {
+      return backend.account.verifyEmail(purpose, {
         _: 'emailVerificationCode',
         code
       });

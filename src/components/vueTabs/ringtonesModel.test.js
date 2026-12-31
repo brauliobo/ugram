@@ -121,8 +121,8 @@ describe('createRingtonesController', () => {
       uploadRingtone: vi.fn(async() => uploaded),
       saveRingtone: vi.fn(async() => true)
     };
+    mockBackend({account: appAccountManager});
     const controller = createRingtonesController({
-      managers: ((__m) => { mockBackend({account: {...__m.appAccountManager}}); return __m; })({appAccountManager}),
       getAppConfig: async() => ({ringtone_duration_max: 5, ringtone_size_max: 300 * 1024}),
       downloadMediaURL: async(doc) => `https://cdn.example/${doc.id}.ogg`,
       probeAudioDuration: async() => 2.5,
@@ -162,8 +162,8 @@ describe('createRingtonesController', () => {
       uploadRingtone: vi.fn(),
       saveRingtone: vi.fn()
     };
+    mockBackend({account: appAccountManager});
     const controller = createRingtonesController({
-      managers: ((__m) => { mockBackend({account: {...__m.appAccountManager}}); return __m; })({appAccountManager}),
       getAppConfig: async() => ({ringtone_duration_max: 4, ringtone_size_max: 100 * 1024}),
       probeAudioDuration: async() => 8
     });

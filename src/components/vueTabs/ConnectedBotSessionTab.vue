@@ -18,7 +18,6 @@ const props = defineProps({
   botUsername: {type: String, required: false},
   connectedBot: {type: Object, required: true},
   eventSource: {type: Object, required: false},
-  managers: {type: Object, required: false},
   navigation: {type: Object, required: true},
   onError: {type: Function, required: false},
   tab: {type: Object, required: true}
@@ -28,10 +27,6 @@ const i18n = createI18nAdapter();
 const languageVersion = ref(0);
 const dialogOpen = ref(false);
 const snapshot = ref({connectedBot: props.connectedBot, isTerminating: false});
-
-const managers = props.managers || {
-  appBusinessManager: backend.business
-};
 
 i18n.subscribe(() => languageVersion.value++, lifecycle);
 
@@ -48,7 +43,6 @@ function showError(error) {
 const controller = createConnectedBotSessionController({
   connectedBot: props.connectedBot,
   eventSource: props.eventSource,
-  managers,
   onClose: props.tab.close,
   onError: showError
 });

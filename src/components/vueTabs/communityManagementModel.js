@@ -98,7 +98,7 @@ export function createAddGroupController(options) {
                 snapshot = Object.assign(Object.assign({}, snapshot), { isLoading: true, error: undefined });
                 emit();
                 try {
-                    const communities = await options.managers.getJoinedCommunities();
+                    const communities = await backend.communities.getJoinedCommunities();
                     if (disposed)
                         return;
                     snapshot = {
@@ -108,7 +108,7 @@ export function createAddGroupController(options) {
                     };
                     emit();
                     void Promise.all(communities.map((community) => {
-                        return Promise.resolve(options.profileManager.getChatFull(community.id.toChatId()))
+                        return Promise.resolve(backend.profile.getChatFull(community.id.toChatId()))
                             .catch(() => undefined);
                     }));
                 }
@@ -305,8 +305,8 @@ export function createCommunityCandidatesController(options) {
             snapshot = Object.assign(Object.assign({}, snapshot), {isLoading: true});
             emit();
             promise = Promise.all([
-                options.managers.getChatsToAdd(),
-                options.managers.getBotsToAdd()
+                backend.communities.getChatsToAdd(),
+                backend.communities.getBotsToAdd()
             ]).then(([nextChats, nextBots]) => {
                 if (disposed)
                     return;
@@ -383,7 +383,7 @@ export function createCommunityPendingRequestsController(options) {
         action.committed = true;
         if (activeAction === action)
             activeAction = undefined;
-        const promise = options.managers.togglePeerLinkRequestApproval({
+        const promise = backend.communities.togglePeerLinkRequestApproval({
             communityId: options.communityId,
             peerId: action.peerId,
             reject: action.reject
@@ -406,7 +406,7 @@ export function createCommunityPendingRequestsController(options) {
         try {
             const [nextCommunity, result] = await Promise.all([
                 community ? Promise.resolve(community) : backend.chats.getChat(options.communityId),
-                options.managers.getPeerLinkRequests({ communityId: options.communityId })
+                backend.communities.getPeerLinkRequests({ communityId: options.communityId })
             ]);
             if (disposed)
                 return;
@@ -444,7 +444,7 @@ export function createCommunityPendingRequestsController(options) {
                 snapshot = Object.assign(Object.assign({}, snapshot), { loadingMore: true });
                 emit();
                 try {
-                    const result = await options.managers.getPeerLinkRequests({
+                    const result = await backend.communities.getPeerLinkRequests({
                         communityId: options.communityId,
                         offset: state.nextOffset
                     });
@@ -512,7 +512,7 @@ export function createCommunityPendingRequestsController(options) {
                     if (activeAction)
                         void commit(activeAction);
                     await Promise.all([...commits]);
-                    await options.managers.toggleAllPeerLinkRequestApproval(options.communityId, reject);
+                    await backend.communities.toggleAllPeerLinkRequestApproval(options.communityId, reject);
                     options.close();
                     options.notify(reject ? 'Community.RequestsDeclined' : 'Community.RequestsAdded');
                 }

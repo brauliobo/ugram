@@ -1,6 +1,5 @@
 import rootScope from '@lib/rootScope';
 import {scaffoldVueTab} from '@components/vueTabs/scaffoldVueTab';
-import backend from '@backend';
 
 export const AppGroupStickersTab = scaffoldVueTab({
   title: ({isEmoji}) => isEmoji ? 'GroupEmojiPack' : 'GroupStickers',
@@ -16,16 +15,9 @@ export const AppGroupStickersTab = scaffoldVueTab({
       container: this.container,
       title: this.title,
       middleware: this.middlewareHelper.get(),
-      slider: this.slider,
-      managers: this.managers
+      slider: this.slider
     };
-    const managers = {
-      appChatsManager: backend.chats,
-      appProfileManager: backend.profile,
-      appStickersManager: backend.stickers,
-      getAppConfig: () => backend.session.getAppConfig()
-    };
-    return {tab, payload, managers, eventSource: rootScope};
+    return {tab, payload, eventSource: rootScope};
   }
 });
 

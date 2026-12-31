@@ -7,6 +7,7 @@ import {createStickerSetPreviewController} from '@components/vueTabs/stickerSetP
 import {createStickersAndEmojiController} from '@components/vueTabs/stickersAndEmojiController';
 import {createStickerMediaController} from '@components/vueTabs/stickerMediaController';
 import StickerMedia from '@components/vueTabs/StickerMedia.vue';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 function eventSource() {
   const listeners = new Map();
@@ -37,17 +38,19 @@ const document = (id) => ({_: 'document', id, attributes: [], pFlags: {}});
 const covered = (value) => ({_: 'stickerSetCovered', set: value, pFlags: {}});
 
 describe('sticker settings controllers', () => {
-  it('ignores stale catalog searches and tracks manager installation events', async() => {
+  it('ignores stale catalog searches and tracks installation events', async() => {
     const source = eventSource();
     let resolveFirst;
     const first = new Promise((resolve) => resolveFirst = resolve);
-    const manager = {
-      getFeaturedStickers: vi.fn(() => first),
-      searchStickerSets: vi.fn(async() => [covered(set(2))]),
-      getStickerSet: vi.fn(async(input) => ({set: set(input.id), documents: [document(Number(input.id) + 100)]})),
-      toggleStickerSet: vi.fn(async() => true)
-    };
-    const controller = createStickersController({manager, eventSource: source});
+    mockBackend({
+      stickers: {
+        getFeaturedStickers: vi.fn(() => first),
+        searchStickerSets: vi.fn(async() => [covered(set(2))]),
+        getStickerSet: vi.fn(async(input) => ({set: set(input.id), documents: [document(Number(input.id) + 100)]})),
+        toggleStickerSet: vi.fn(async() => true)
+      }
+    });
+    const controller = createStickersController({eventSource: source});
     const snapshots = [];
     controller.subscribe((snapshot) => snapshots.push(snapshot));
     const initial = controller.load();
@@ -62,18 +65,20 @@ describe('sticker settings controllers', () => {
     expect(snapshots.length).toBeGreaterThan(0);
   });
 
-  it('loads, toggles, updates, and disposes the preview through manager contracts', async() => {
+  it('loads, toggles, updates, and disposes the preview through backend contracts', async() => {
     const source = eventSource();
     const previewSet = set(3);
-    const manager = {
-      getStickerSet: vi.fn(async() => ({set: previewSet, documents: [document(103)]})),
-      toggleStickerSet: vi.fn(async(value) => {
-        value.installed_date = 1;
-        source.emit('stickers_installed', value);
-        return true;
-      })
-    };
-    const controller = createStickerSetPreviewController({manager, eventSource: source, set: previewSet});
+    mockBackend({
+      stickers: {
+        getStickerSet: vi.fn(async() => ({set: previewSet, documents: [document(103)]})),
+        toggleStickerSet: vi.fn(async(value) => {
+          value.installed_date = 1;
+          source.emit('stickers_installed', value);
+          return true;
+        })
+      }
+    });
+    const controller = createStickerSetPreviewController({eventSource: source, set: previewSet});
     await controller.load();
     expect(controller.getSnapshot()).toMatchObject({status: 'ready', documents: [{id: 103}]});
     await controller.toggle();
@@ -83,34 +88,28 @@ describe('sticker settings controllers', () => {
   });
 
   it('represents empty and failed catalog and preview loads explicitly', async() => {
-    const emptyCatalog = createStickersController({
-      manager: {getFeaturedStickers: vi.fn(async() => [])}
-    });
+    mockBackend({stickers: {getFeaturedStickers: vi.fn(async() => [])}});
+    const emptyCatalog = createStickersController({});
     await emptyCatalog.load();
     expect(emptyCatalog.getSnapshot().status).toBe('empty');
     emptyCatalog.dispose();
 
     const catalogError = new Error('catalog failed');
-    const failedCatalog = createStickersController({
-      manager: {getFeaturedStickers: vi.fn(async() => { throw catalogError; })}
-    });
+    mockBackend({stickers: {getFeaturedStickers: vi.fn(async() => { throw catalogError; })}});
+    const failedCatalog = createStickersController({});
     await failedCatalog.load();
     expect(failedCatalog.getSnapshot()).toMatchObject({status: 'error'});
     failedCatalog.dispose();
 
-    const emptyPreview = createStickerSetPreviewController({
-      manager: {getStickerSet: vi.fn(async() => undefined)},
-      set: set(4)
-    });
+    mockBackend({stickers: {getStickerSet: vi.fn(async() => undefined)}});
+    const emptyPreview = createStickerSetPreviewController({set: set(4)});
     await emptyPreview.load();
     expect(emptyPreview.getSnapshot().status).toBe('empty');
     emptyPreview.dispose();
 
     const previewError = new Error('preview failed');
-    const failedPreview = createStickerSetPreviewController({
-      manager: {getStickerSet: vi.fn(async() => { throw previewError; })},
-      set: set(5)
-    });
+    mockBackend({stickers: {getStickerSet: vi.fn(async() => { throw previewError; })}});
+    const failedPreview = createStickerSetPreviewController({set: set(5)});
     await failedPreview.load();
     expect(failedPreview.getSnapshot()).toMatchObject({status: 'error', error: previewError});
     failedPreview.dispose();
@@ -118,20 +117,22 @@ describe('sticker settings controllers', () => {
 
   it('maintains installed ordering and tears down every settings subscription', async() => {
     const source = eventSource();
-    const manager = {
-      getAllStickers: vi.fn(async() => ({_: 'messages.allStickers', sets: [set(1, true), set(2, true)]})),
-      reorderStickerSets: vi.fn(async() => true)
-    };
-    const controller = createStickersAndEmojiController({
-      stickersManager: manager,
-      reactionsManager: {getQuickReaction: vi.fn(async() => ({_: 'availableReaction', static_icon: document(9)}))},
-      emojiManager: {},
-      eventSource: source
+    const reorderStickerSets = vi.fn(async() => true);
+    mockBackend({
+      stickers: {
+        getAllStickers: vi.fn(async() => ({_: 'messages.allStickers', sets: [set(1, true), set(2, true)]})),
+        getMyStickerSets: vi.fn(async() => ({count: 0, sets: []})),
+        reorderStickerSets
+      },
+      reactions: {
+        getQuickReaction: vi.fn(async() => ({_: 'availableReaction', static_icon: document(9)}))
+      }
     });
+    const controller = createStickersAndEmojiController({eventSource: source});
     await controller.load();
     await controller.reorder(['2', '1']);
     expect(controller.getSnapshot().stickerSets.map(({id}) => id)).toEqual([2, 1]);
-    expect(manager.reorderStickerSets).toHaveBeenCalledWith(['2', '1']);
+    expect(reorderStickerSets).toHaveBeenCalledWith(['2', '1']);
     source.emit('stickers_deleted', set(2));
     expect(controller.getSnapshot().stickerSets.map(({id}) => id)).toEqual([1]);
     controller.dispose();
@@ -143,7 +144,6 @@ describe('sticker settings controllers', () => {
     const setColor = vi.fn();
     const loadAnimationWorker = vi.fn(async() => ({remove, setColor}));
     const controller = createStickerMediaController({
-      manager: {},
       downloadManager: {downloadMedia: vi.fn(async() => new Blob(['animation']))},
       lottieLoader: {loadAnimationWorker},
       textColor: 'folders-sidebar-item-color'
@@ -171,7 +171,6 @@ describe('sticker settings controllers', () => {
       return player;
     });
     const controller = createStickerMediaController({
-      manager: {},
       downloadManager: {downloadMedia: vi.fn(async() => new Blob(['animation']))},
       lottieLoader: {loadAnimationWorker}
     });
@@ -209,7 +208,6 @@ describe('sticker settings controllers', () => {
     const props = reactive({
       controllerFactory,
       document: document(6),
-      manager: {},
       autoplay: true,
       loop: true,
       textColor: 'folders-sidebar-item-color'
@@ -243,7 +241,6 @@ describe('sticker settings controllers', () => {
       .mockResolvedValueOnce('blob:first')
       .mockImplementationOnce(() => new Promise((resolve) => resolveSecond = resolve));
     const controller = createStickerMediaController({
-      manager: {},
       downloadManager: {downloadMediaURL}
     });
 
@@ -269,8 +266,7 @@ describe('sticker settings controllers', () => {
     }));
     const props = reactive({
       controllerFactory,
-      document: document(20),
-      manager: {}
+      document: document(20)
     });
     const host = globalThis.document.createElement('div');
     const mount = mountVueRegion({component: StickerMedia, target: host, props});

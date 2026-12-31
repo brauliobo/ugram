@@ -19,17 +19,14 @@ import PopupPremium from '@components/popups/premium';
 
 const props = defineProps({
   tab: {type: Object, required: true},
-  managers: {type: Object, required: false, default: undefined},
   premium: {type: Boolean, required: false, default: undefined},
   appConfig: {type: Object, required: false, default: undefined}
 });
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
-const managers = props.managers || createMessagesPrivacyManagers();
 const isPremium = ref(props.premium ?? rootScope.getPremium());
 const appConfig = shallowRef(props.appConfig || {});
 const controller = new MessagesPrivacyController({
-  managers,
   isPremium: isPremium.value,
   onSaved: props.tab.onSaved,
   close: () => props.tab.close()
@@ -188,8 +185,8 @@ onMounted(() => {
   props.tab.header.append(saveButton);
   props.tab.setConfirmationGuard(confirmClose);
   updateSaveButton();
-  if(!props.appConfig && managers.getAppConfig) {
-    void Promise.resolve(managers.getAppConfig()).then((nextConfig) => {
+  if(!props.appConfig) {
+    void Promise.resolve(backend.session.getAppConfig()).then((nextConfig) => {
       if(!lifecycle.disposed) appConfig.value = nextConfig || {};
     });
   }

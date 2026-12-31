@@ -9,7 +9,6 @@ import backend from '@backend';
 const props = defineProps({
     tab: {type: Object, required: true},
     payload: {type: Object, required: true},
-    managers: {type: Object, required: true},
     navigation: {type: Object, required: true},
     confirmDisable: {type: Function, required: false},
     onToast: {type: Function, required: false},

@@ -13,7 +13,6 @@ const SessionAvatar = defineAsyncComponent(() => import('@components/vueTabs/Ses
 const props = defineProps({
     tab: {type: Object, required: true},
     payload: {type: Object, required: true},
-    managers: {type: Object, required: true},
     eventSource: {type: Object, required: false},
     navigation: {type: Object, required: false},
     createGroup: {type: Function, required: false},
@@ -27,7 +26,6 @@ const props = defineProps({
 });
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
-const managers = props.managers;
 const snapshot = shallowRef({
     status: 'loading',
     isLoading: true,
@@ -110,7 +108,6 @@ async function defaultAnimationLoader(container) {
 }
 const controller = createChatDiscussionController({
     payload: props.payload,
-    managers,
     eventSource: props.eventSource,
     handleChannelsTooMuch: props.handleChannelsTooMuch || defaultLimitHandler,
     confirmLink: props.confirmLink || defaultConfirmLink,

@@ -1,6 +1,7 @@
 import StickerType from '@config/stickerType';
 import clearMediaElementSource from '@helpers/dom/clearMediaElementSource';
 import {getStickerSetInputById} from '@lib/appManagers/utils/stickers/getStickerSetInput';
+import backend from '@backend';
 
 function emptySnapshot() {
   return {
@@ -160,7 +161,7 @@ export function createStickerMediaController(options) {
     const promise = (async() => {
       try {
         if(set.thumbs?.length) {
-          const downloadOptions = await options.manager.getStickerSetThumbDownloadOptions(set);
+          const downloadOptions = await backend.stickers.getStickerSetThumbDownloadOptions(set);
           const downloadManager = options.downloadManager || (await import('@lib/appDownloadManager')).default;
           const blob = await downloadManager.download(downloadOptions);
           if(disposed || currentRequest !== requestId)
@@ -178,7 +179,7 @@ export function createStickerMediaController(options) {
           commitMedia({status: 'ready', kind, url}, {key, objectURLs: nextObjectURLs});
           return true;
         }
-        const full = await options.manager.getStickerSet(getStickerSetInputById(set));
+        const full = await backend.stickers.getStickerSet(getStickerSetInputById(set));
         if(disposed || currentRequest !== requestId)
           return false;
         const document = full?.documents?.find((item) => item?._ === 'document');

@@ -14,10 +14,8 @@ const props = defineProps({
   confirmation: {type: Function, required: false},
   controllerFactory: {type: Function, required: false},
   eventSource: {type: Object, required: false},
-  managers: {type: Object, required: false},
   myUserId: {type: Number, required: false},
   onError: {type: Function, required: false},
-  privacyManagers: {type: Object, required: false},
   tab: {type: Object, required: true},
   uploadFallback: {type: Function, required: false}
 });
@@ -25,15 +23,13 @@ const props = defineProps({
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
 
-const profileManager = backend.profile || backend.profile;
 const languageVersion = ref(0);
 const avatarHost = ref();
 const handleError = props.onError || (() => toastNew({langPackKey: 'Error.AnError'}));
 const controller = (props.controllerFactory || createPrivacyProfilePhotoController)({
   eventSource: props.eventSource,
   myUserId: props.myUserId ?? rootScope.myId.toUserId(),
-  onError: handleError,
-  profileManager
+  onError: handleError
 });
 const snapshot = ref(controller.getSnapshot());
 const unsubscribe = controller.subscribe((nextSnapshot) => snapshot.value = nextSnapshot);
@@ -143,7 +139,6 @@ async function setFallback() {
     if(lifecycle.disposed)
       return;
     pickAvatarAndUpload({
-      managers: undefined,
       mode: 'fallback',
       ...uploadOptions
     });
@@ -211,7 +206,7 @@ div.privacy-profile-photo-tab(
   :data-error="snapshot.error ? 'true' : 'false'"
   :dir="isRTL ? 'rtl' : 'ltr'"
 )
-  PrivacyTab(:tab="props.tab" tab-id="profilePhoto" :managers="props.privacyManagers")
+  PrivacyTab(:tab="props.tab" tab-id="profilePhoto")
   .sidebar-left-section-container.privacy-public-photo(data-testid="privacy-public-photo")
     .sidebar-left
       .sidebar-left-section

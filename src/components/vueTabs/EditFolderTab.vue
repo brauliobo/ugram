@@ -176,7 +176,6 @@ onMounted(() => {
     props.tab.container.classList.add('edit-folder-container');
     controller = createEditFolderController({
         payload: props.payload,
-        managers: props.tab.managers,
         deleteFolder: props.deleteFolder
     });
     snapshot.value = controller.getSnapshot();

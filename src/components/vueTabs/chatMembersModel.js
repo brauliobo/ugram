@@ -85,7 +85,7 @@ export function createChatMembersController(options) {
                 const isBroadcast = await backend.chats.isBroadcast(options.chatId);
                 const channelFull = await Promise.resolve(backend.profile.getChannelFull(options.chatId)).catch(() => undefined);
                 const [appConfig, canChangePermissions, canManageAdmins] = await Promise.all([
-                    options.managers.getAppConfig(),
+                    backend.session.getAppConfig(),
                     backend.chats.hasRights(options.chatId, 'change_permissions'),
                     backend.chats.hasRights(options.chatId, 'add_admins')
                 ]);

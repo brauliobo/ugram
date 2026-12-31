@@ -35,12 +35,7 @@ export const AppAdminRecentActionsTab = scaffoldVueTab({
       content: this.content,
       scrollable: this.scrollable,
       slider: this.slider,
-      managers: this.managers,
       middleware: this.middlewareHelper.get()
-    };
-    const managers = {
-      appChatsManager: backend.chats,
-      appProfileManager: backend.profile
     };
     const navigation = {
       openLogMessage(intent) {
@@ -65,7 +60,7 @@ export const AppAdminRecentActionsTab = scaffoldVueTab({
         });
       }
     };
-    return {managers, navigation, payload, tab};
+    return {navigation, payload, tab};
   }
 });
 
@@ -84,17 +79,9 @@ export const AppEditContactTab = scaffoldVueTab({
       title: this.title,
       listenerSetter: this.listenerSetter,
       middlewareHelper: this.middlewareHelper,
-      managers: this.managers,
       slider: this.slider
     };
-    const managers = {
-      usersManager: backend.users,
-      privacyManager: backend.privacy,
-      profileManager: backend.profile,
-      notificationsManager: backend.account,
-      messagesManager: backend.messages
-    };
-    return {tab, payload: peerId, managers};
+    return {tab, payload: peerId};
   }
 });
 

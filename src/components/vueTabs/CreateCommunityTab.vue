@@ -16,7 +16,6 @@ import {createCommunityCreateController, validateCommunityTitle} from '@componen
 const props = defineProps({
   tab: {type: Object, required: true},
   payload: {type: Object, required: true},
-  managers: {type: Object, required: true},
   navigation: {type: Object, required: true},
   notify: {type: Function, required: false},
   peersAdapter: {type: Object, required: false},
@@ -65,7 +64,6 @@ const canSubmit = computed(() => validateCommunityTitle(title.value) && !snapsho
 
 const controller = createCommunityCreateController({
   peerId: props.payload.peerId,
-  managers: props.managers,
   isAlive: () => props.tab.middleware(),
   openEditCommunity: (communityId) => props.navigation.openEditCommunity?.(communityId),
   createEditCommunityTab: props.navigation.createEditCommunityTab,

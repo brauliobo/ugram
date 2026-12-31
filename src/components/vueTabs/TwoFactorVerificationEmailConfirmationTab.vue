@@ -10,7 +10,6 @@ import TwoFactorSection from '@components/vueTabs/TwoFactorSection.vue';
 const props = defineProps({
     tab: {type: Object, required: true},
     payload: {type: Object, required: true},
-    managers: {type: Object, required: true},
     navigation: {type: Object, required: true},
     onToast: {type: Function, required: false},
     staticVisuals: {type: Boolean, required: false}
@@ -23,7 +22,6 @@ const submitting = ref(false);
 const emailText = computed(() => props.payload.email);
 const controller = createTwoFactorEmailConfirmationController({
     tab: props.tab,
-    managers: props.managers,
     navigation: props.navigation,
     payload: props.payload
 });
@@ -124,7 +122,6 @@ TwoFactorSection(
       v-if="props.payload.forPasswordReset"
       :tab="props.tab"
       :state="props.payload.state"
-      :managers="props.managers"
       :navigation="props.navigation"
       :for-email="true"
       :allow-reset="true"

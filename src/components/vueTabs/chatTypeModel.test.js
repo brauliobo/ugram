@@ -141,6 +141,35 @@ describe('chatTypeModel', () => {
     const updateUsername = vi.fn(async() => {});
     const checkUsername = vi.fn(async() => true);
 
+    mockBackend({
+      chats: {
+        getChat: vi.fn(async() => ({
+          _: 'channel',
+          id: 42,
+          pFlags: {},
+          usernames: [
+            {_: 'username', username: 'alpha', pFlags: {editable: true, active: true}},
+            {_: 'username', username: 'frag1', pFlags: {active: false}},
+            {_: 'username', username: 'frag2', pFlags: {active: true}}
+          ]
+        })),
+        isBroadcast: vi.fn(async() => true),
+        checkUsername,
+        updateUsername,
+        makeChannelPrivate: vi.fn(),
+        migrateChat: vi.fn(),
+        toggleJoinToSend: vi.fn(),
+        toggleJoinRequest: vi.fn()
+      },
+      profile: {
+        getChatInviteLink: vi.fn(async() => 'https://t.me/+revoked'),
+        toggleNoForwards: vi.fn(async() => {})
+      },
+      users: {
+        toggleUsername,
+        reorderUsernames
+      }
+    });
     const controller = createChatTypeController({
       payload: {
         chatId: 42,
@@ -149,35 +178,6 @@ describe('chatTypeModel', () => {
           exported_invite: {_: 'chatInviteExported', link: 'https://t.me/+abc'}
         }
       },
-      managers: ((__m) => { mockBackend({chats: {...__m.appChatsManager}, profile: {...__m.appProfileManager}, users: {...__m.appUsernamesManager}}); return __m; })({
-        appChatsManager: {
-          getChat: vi.fn(async() => ({
-            _: 'channel',
-            id: 42,
-            pFlags: {},
-            usernames: [
-              {_: 'username', username: 'alpha', pFlags: {editable: true, active: true}},
-              {_: 'username', username: 'frag1', pFlags: {active: false}},
-              {_: 'username', username: 'frag2', pFlags: {active: true}}
-            ]
-          })),
-          isBroadcast: vi.fn(async() => true),
-          checkUsername,
-          updateUsername,
-          makeChannelPrivate: vi.fn(),
-          migrateChat: vi.fn(),
-          toggleJoinToSend: vi.fn(),
-          toggleJoinRequest: vi.fn()
-        },
-        appProfileManager: {
-          getChatInviteLink: vi.fn(async() => 'https://t.me/+revoked'),
-          toggleNoForwards: vi.fn(async() => {})
-        },
-        appUsernamesManager: {
-          toggleUsername,
-          reorderUsernames
-        }
-      }),
       confirm,
       close,
       onError,

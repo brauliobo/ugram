@@ -31,7 +31,6 @@ const selectorOptions = computed(() => ({
   filterPeerTypeBy: props.payload.filterPeerTypeBy ?? (isPrivacy.value ? ['isAnyGroup', 'isUser'] : undefined),
   initialSelected: selected.value,
   limit: props.payload.limit,
-  managers: props.tab.managers,
   participantFilterResult: props.payload.channelParticipantsUpdateFilter,
   peerTypes: props.payload.peerType || [
     props.payload.peerLoader ? 'custom' : props.payload.channelParticipantsPeerId ? 'channelParticipants' : isPrivacy.value ? 'dialogs' : 'contacts',

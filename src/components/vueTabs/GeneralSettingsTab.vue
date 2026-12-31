@@ -90,7 +90,7 @@ const fontFamilyOptions = computed(() => GENERAL_FONT_FAMILIES.map((option) => (
 async function selectNameColor(colorId) {
   selectedNameColorId.value = colorId;
   try {
-    await backend.account.updateColor?.({forProfile: false, color: colorId});
+    await backend.account.updateColor({forProfile: false, color: colorId});
   } catch(_error) {
     // Non-premium accounts may reject account.updateColor; keep UI responsive without throwing
   }

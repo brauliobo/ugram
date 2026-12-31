@@ -27,46 +27,45 @@ function makeData() {
   };
 }
 
-function makeManagers(overrides = {}) {
-  return ((__m) => { mockBackend({users: {...__m.appUsersManager, ...(__m.appUsersManager?.getApiUsers ? {fetchUsers: __m.appUsersManager.getApiUsers} : {}), ...(__m.appUsersManager?.getUserInput ? {resolveUserRef: __m.appUsersManager.getUserInput} : {}), ...__m.appUsernamesManager}, profile: {...__m.appProfileManager}, communities: {...__m.appCommunitiesManager}}); return __m; })({
-    appUsersManager: {
+function setupServices(overrides = {}) {
+  const services = {
+    users: {
       getUser: vi.fn(),
       checkUsername: vi.fn().mockResolvedValue(true),
       updateUsername: vi.fn().mockResolvedValue(undefined),
-      ...overrides.appUsersManager
+      toggleUsername: vi.fn().mockResolvedValue(undefined),
+      reorderUsernames: vi.fn().mockResolvedValue(undefined),
+      ...overrides.users
     },
-    appProfileManager: {
+    profile: {
       getBotInfo: vi.fn(),
       getChatFull: vi.fn().mockResolvedValue({_: 'communityFull'}),
       setBotInfo: vi.fn().mockResolvedValue(undefined),
       uploadProfilePhoto: vi.fn().mockResolvedValue(undefined),
-      ...overrides.appProfileManager
+      ...overrides.profile
     },
-    appCommunitiesManager: {
+    communities: {
       getJoinedCommunities: vi.fn().mockResolvedValue([]),
       togglePeerLink: vi.fn().mockResolvedValue(undefined),
-      ...overrides.appCommunitiesManager
-    },
-    appUsernamesManager: {
-      toggleUsername: vi.fn().mockResolvedValue(undefined),
-      reorderUsernames: vi.fn().mockResolvedValue(undefined),
-      ...overrides.appUsernamesManager
+      ...overrides.communities
     }
-  });
+  };
+  mockBackend(services);
+  return services;
 }
 
 describe('editBotModel', () => {
-  it('loads bot identity and community data only through owning managers', async() => {
+  it('loads bot identity and community data through backend services', async() => {
     const source = makeData();
-    const managers = makeManagers(((__m) => { mockBackend({users: {...__m.appUsersManager, ...(__m.appUsersManager?.getApiUsers ? {fetchUsers: __m.appUsersManager.getApiUsers} : {}), ...(__m.appUsersManager?.getUserInput ? {resolveUserRef: __m.appUsersManager.getUserInput} : {})}, profile: {...__m.appProfileManager}, communities: {...__m.appCommunitiesManager}}); return __m; })({
-      appUsersManager: {getUser: vi.fn().mockResolvedValue(source.user)},
-      appProfileManager: {getBotInfo: vi.fn().mockResolvedValue(source.botInfo)},
-      appCommunitiesManager: {getJoinedCommunities: vi.fn().mockResolvedValue(source.joinedCommunities)}
-    }));
-    const data = await loadEditBotData({peerId: source.peerId, bioMaxLength: Promise.resolve(255)}, managers);
+    const services = setupServices({
+      users: {getUser: vi.fn().mockResolvedValue(source.user)},
+      profile: {getBotInfo: vi.fn().mockResolvedValue(source.botInfo)},
+      communities: {getJoinedCommunities: vi.fn().mockResolvedValue(source.joinedCommunities)}
+    });
+    const data = await loadEditBotData({peerId: source.peerId, bioMaxLength: Promise.resolve(255)});
     expect(data).toMatchObject({botId: 10, bioMaxLength: 255, user: source.user});
-    expect(managers.appUsersManager.getUser).toHaveBeenCalledWith(10);
-    expect(managers.appProfileManager.getBotInfo).toHaveBeenCalledWith(10);
+    expect(services.users.getUser).toHaveBeenCalledWith(10);
+    expect(services.profile.getBotInfo).toHaveBeenCalledWith(10);
   });
 
   it('tracks profile, username, and avatar dirtiness independently', () => {
@@ -99,31 +98,30 @@ describe('editBotModel', () => {
 
   it('saves bot identity, avatar media, and username before closing', async() => {
     const data = makeData();
-    const managers = makeManagers();
+    const services = setupServices();
     const close = vi.fn();
     const file = {_: 'inputFile', id: 1, parts: 1, name: 'avatar.jpg', md5_checksum: ''};
-    const controller = createEditBotController({data, managers, close});
+    const controller = createEditBotController({data, close});
     await expect(controller.save({
       draft: {firstName: 'Renamed Bot', about: 'New about'},
       username: 'renamedbot',
       usernameChanged: true,
       uploadAvatar: {file: async() => file, video: async() => undefined, videoStartTs: 1}
     })).resolves.toBe(true);
-    expect(managers.appProfileManager.setBotInfo).toHaveBeenCalledWith(10, 'Renamed Bot', 'New about');
-    expect(managers.appProfileManager.uploadProfilePhoto).toHaveBeenCalledWith({
+    expect(services.profile.setBotInfo).toHaveBeenCalledWith(10, 'Renamed Bot', 'New about');
+    expect(services.profile.uploadProfilePhoto).toHaveBeenCalledWith({
       file,
       video: undefined,
       videoStartTs: 1,
       botId: 10
     });
-    expect(managers.appUsersManager.updateUsername).toHaveBeenCalledWith('renamedbot');
+    expect(services.users.updateUsername).toHaveBeenCalledWith('renamedbot');
     expect(close).toHaveBeenCalledOnce();
   });
 
-  it('routes secondary username toggle and reorder through appUsernamesManager', async() => {
-    const managers = makeManagers();
+  it('routes secondary username toggle and reorder through backend.users', async() => {
+    const services = setupServices();
     const controller = createEditBotUsernamesController({
-      managers,
       peerId: makeData().peerId,
       confirm: vi.fn().mockResolvedValue(undefined),
       onError: vi.fn()
@@ -134,12 +132,12 @@ describe('editBotModel', () => {
       {username: 'secondbot', active: false},
       {username: 'thirdbot', active: true}
     ])).resolves.toBe(true);
-    expect(managers.appUsernamesManager.toggleUsername).toHaveBeenCalledWith({
+    expect(services.users.toggleUsername).toHaveBeenCalledWith({
       peerId: makeData().peerId,
       username: 'secondbot',
       active: false
     });
-    expect(managers.appUsernamesManager.reorderUsernames).toHaveBeenCalledWith({
+    expect(services.users.reorderUsernames).toHaveBeenCalledWith({
       peerId: makeData().peerId,
       order: ['testbot', 'thirdbot']
     });
@@ -147,24 +145,23 @@ describe('editBotModel', () => {
 
   it('loads a missing linked community and removes the bot after confirmation', async() => {
     const data = {...makeData(), joinedCommunities: []};
-    const managers = makeManagers(((__m) => { mockBackend({communities: {...__m.appCommunitiesManager}}); return __m; })({
-      appCommunitiesManager: {
+    const services = setupServices({
+      communities: {
         getJoinedCommunities: vi.fn().mockResolvedValue(makeData().joinedCommunities),
         togglePeerLink: vi.fn().mockResolvedValue(undefined)
       }
-    }));
+    });
     const notify = vi.fn();
     const controller = createEditBotCommunityController({
       data,
-      managers,
       confirm: vi.fn().mockResolvedValue(undefined),
       notify,
       onError: vi.fn()
     });
     await controller.load();
-    expect(managers.appCommunitiesManager.getJoinedCommunities).toHaveBeenCalledWith(true);
+    expect(services.communities.getJoinedCommunities).toHaveBeenCalledWith(true);
     await expect(controller.remove()).resolves.toBe(true);
-    expect(managers.appCommunitiesManager.togglePeerLink).toHaveBeenCalledWith({
+    expect(services.communities.togglePeerLink).toHaveBeenCalledWith({
       communityId: 20,
       peerId: data.peerId,
       action: 'deleted'

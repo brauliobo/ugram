@@ -13,7 +13,6 @@ import backend from '@backend';
 
 const props = defineProps({
   authorizations: {type: Array, required: true},
-  managers: {type: Object, required: false},
   onError: {type: Function, required: false},
   peersAdapter: {type: Object, required: false},
   tab: {type: Object, required: true}
@@ -75,9 +74,6 @@ onMounted(() => {
   props.tab.container.classList.add('active-sessions-container');
   controller = createActiveWebSessionsController({
     authorizations: props.authorizations,
-    managers: props.managers || {
-      seamlessLoginManager: backend.account
-    },
     onClose: props.tab.close,
     onError: showError
   });

@@ -1,7 +1,6 @@
 import getParticipantPeerId from '@appManagers/utils/chats/getParticipantPeerId';
 import {scaffoldVueTabEventable} from '@components/vueTabs/scaffoldVueTabEventable';
 import rootScope from '@lib/rootScope';
-import backend from '@backend';
 
 export function getUserPermissionsTitle(payload) {
   return 'communityId' in payload ?
@@ -26,18 +25,9 @@ export const AppUserPermissionsTab = scaffoldVueTabEventable({
       title: this.title,
       slider: this.slider,
       middleware: this.middlewareHelper.get(),
-      listenerSetter: this.listenerSetter,
-      managers: this.managers
+      listenerSetter: this.listenerSetter
     };
-    const managers = {
-      appChatsManager: backend.chats,
-      appCommunitiesManager: backend.communities,
-      appUsersManager: backend.users,
-      appPeersManager: backend.peers,
-      appProfileManager: backend.profile,
-      appMessagesManager: backend.messages
-    };
-    return {tab, payload, managers, myId: rootScope.myId};
+    return {tab, payload, myId: rootScope.myId};
   }
 });
 

@@ -2,6 +2,7 @@ import deepEqual from '@helpers/object/deepEqual';
 import setBooleanFlag from '@helpers/object/setBooleanFlag';
 import { defaultPrivacyRules, MessagesPrivacyOption, privacyRulesInputKey } from '@components/sidebarLeft/tabs/privacy/messages/config';
 import { getUserId } from '@components/sidebarLeft/tabs/privacy/messages/utils';
+import backend from '@backend';
 export const DEFAULT_STARS_AMOUNT = 10;
 export const starsPerUnits = [
     [10, 1],
@@ -121,7 +122,6 @@ export class MessagesPrivacyController {
             option: MessagesPrivacyOption.Everybody,
             chosenPeers: []
         };
-        this.managers = options.managers;
         this.isPremium = options.isPremium;
         this.onSaved = options.onSaved;
         this.close = options.close;
@@ -186,7 +186,7 @@ export class MessagesPrivacyController {
                 settings.noncontact_peers_paid_stars = this.draft.option === MessagesPrivacyOption.Paid ? this.draft.stars : 0;
                 (_a = settings.pFlags) !== null && _a !== void 0 ? _a : (settings.pFlags = {});
                 setBooleanFlag(settings.pFlags, 'new_noncontact_peers_require_premium', this.draft.option === MessagesPrivacyOption.ContactsAndPremium);
-                const globalPromise = Promise.resolve(this.managers.setGlobalPrivacySettings(settings));
+                const globalPromise = Promise.resolve(backend.privacy.setGlobalPrivacySettings(settings));
                 this.onSaved(globalPromise);
                 const privacyPromise = this.draft.option === MessagesPrivacyOption.Paid ?
                     this.savePrivacyRules() :
@@ -210,8 +210,8 @@ export class MessagesPrivacyController {
     }
     async load() {
             const [privacyRules, globalPrivacy] = await Promise.all([
-                this.managers.getPrivacy(privacyRulesInputKey),
-                this.managers.getGlobalPrivacySettings()
+                backend.privacy.getPrivacy(privacyRulesInputKey),
+                backend.privacy.getGlobalPrivacySettings()
             ]);
             if (this.destroyed)
                 return;
@@ -222,8 +222,8 @@ export class MessagesPrivacyController {
             this.emit();
         }
     async savePrivacyRules() {
-            const rules = await createMessagesPrivacyRules(this.draft.chosenPeers, this.managers.getUserInput);
-            return this.managers.setPrivacy(privacyRulesInputKey, rules);
+            const rules = await createMessagesPrivacyRules(this.draft.chosenPeers, (userId) => backend.users.resolveUserRef(userId));
+            return backend.privacy.setPrivacy(privacyRulesInputKey, rules);
         }
     emit() {
         if (this.destroyed)

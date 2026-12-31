@@ -51,13 +51,8 @@ export function createPeerSelectorController(options) {
   async function canSendAllActions(peerId, actions, requestRevision) {
     for(const action of actions) {
       if(!isCurrent(requestRevision)) return false;
-      if(typeof backend.messages.canSendToPeer === 'function') {
-        const allowed = await backend.messages.canSendToPeer(peerId, undefined, action);
-        if(!allowed) return false;
-      } else if(peerId?.isAnyChat?.() && typeof backend.chats.hasRights === 'function') {
-        const allowed = await backend.chats.hasRights(peerId.toChatId(), action);
-        if(!allowed) return false;
-      }
+      const allowed = await backend.messages.canSendToPeer(peerId, undefined, action);
+      if(!allowed) return false;
     }
     return true;
   }

@@ -6,6 +6,7 @@ import {
   readAcceptCalls,
   updateAuthorizationAcceptCalls
 } from '@components/vueTabs/speakersAndCameraModel';
+import backend from '@backend';
 
 const MEDIA_KIND_BY_DEVICE = {
   camera: 'videoinput',
@@ -22,7 +23,7 @@ export function createSpeakersCameraController(options) {
   const acquire = options.acquireStream || acquireStream;
   const getConstraints = options.getVideoConstraints || getVideoConstraints;
   const applyDevice = options.applyDeviceToActiveCall || (() => {});
-  const {accountManager, settingsAdapter, state} = options;
+  const {settingsAdapter, state} = options;
   let cameraAcquisition;
   let disposed = false;
   let started = false;
@@ -113,7 +114,7 @@ export function createSpeakersCameraController(options) {
     state.authLoading = true;
     state.authError = undefined;
     try {
-      const result = await accountManager.getAuthorizations();
+      const result = await backend.account.getAuthorizations();
       if(disposed) return;
       state.currentAuthorization = result.authorizations.find((authorization) => authorization.pFlags?.current);
       state.acceptCalls = readAcceptCalls(state.currentAuthorization?.pFlags);
@@ -133,7 +134,7 @@ export function createSpeakersCameraController(options) {
     state.authError = undefined;
     state.currentAuthorization = updateAuthorizationAcceptCalls(authorization, acceptCalls);
     try {
-      await accountManager.changeAuthorizationSettings(authorization.hash, {
+      await backend.account.changeAuthorizationSettings(authorization.hash, {
         callRequestsDisabled: !acceptCalls
       });
     } catch(error) {

@@ -12,16 +12,8 @@ import backend from '@backend';
 
 const props = defineProps({
   tab: {type: Object, required: true},
-  payload: {type: Object, required: true},
-  managers: {type: Object, required: false}
+  payload: {type: Object, required: true}
 });
-
-const managers = {
-  appChatsManager: backend.chats,
-  appProfileManager: backend.profile,
-  appUsersManager: backend.users,
-  appUsernamesManager: backend.users
-};
 
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
@@ -45,7 +37,6 @@ function notifyToast(langPackKey) {
 
 const controller = createChatTypeController({
   payload: props.payload,
-  managers,
   confirm: confirmAction,
   close: () => props.tab.close(),
   onError: (error) => {

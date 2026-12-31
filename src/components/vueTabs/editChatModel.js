@@ -433,7 +433,7 @@ export function createEditChatController(options) {
         updateFlags();
 
         const extraRequests = [];
-        if(chatFull?.linked_chat_id && typeof backend.chats.getChat === 'function') {
+        if(chatFull?.linked_chat_id) {
           extraRequests.push(
             Promise.resolve(backend.chats.getChat(chatFull.linked_chat_id)).then((linkedChat) => {
               if(!disposed && linkedChat?.title) {
@@ -443,7 +443,7 @@ export function createEditChatController(options) {
           );
         }
         const monoforumId = chat?.linked_monoforum_id || chatFull?.linked_monoforum_id;
-        if(monoforumId && typeof backend.chats.getChat === 'function') {
+        if(monoforumId) {
           extraRequests.push(
             Promise.resolve(backend.chats.getChat(monoforumId)).then((monoChat) => {
               if(!disposed && monoChat) {
@@ -453,7 +453,7 @@ export function createEditChatController(options) {
           );
         }
         const linkedCommunityId = getLinkedCommunityId(chat);
-        if(linkedCommunityId && typeof backend.chats.getChat === 'function') {
+        if(linkedCommunityId) {
           extraRequests.push(
             Promise.resolve(backend.chats.getChat(linkedCommunityId)).then((community) => {
               if(!disposed && community?.title) {
@@ -462,7 +462,7 @@ export function createEditChatController(options) {
             })
           );
         }
-        if(chatFull?.guard_bot_id && typeof backend.users.getUser === 'function') {
+        if(chatFull?.guard_bot_id) {
           extraRequests.push(
             Promise.resolve(backend.users.getUser(chatFull.guard_bot_id)).then((guardBot) => {
               if(!disposed && guardBot) {
@@ -472,7 +472,7 @@ export function createEditChatController(options) {
           );
         }
         const canInviteLinks = !!chat && hasRights(chat, 'invite_links');
-        if(canInviteLinks && typeof backend.chats.getExportedChatInvites === 'function') {
+        if(canInviteLinks) {
           extraRequests.push(
             Promise.resolve(backend.chats.getExportedChatInvites({
               chatId: options.payload.chatId,
@@ -545,7 +545,7 @@ export function createEditChatController(options) {
       emit();
     },
     async uploadPhoto(inputFile) {
-      if(disposed || !backend.chats.editPhoto) {
+      if(disposed) {
         return false;
       }
       try {
@@ -565,7 +565,7 @@ export function createEditChatController(options) {
       }
     },
     async deletePhoto() {
-      if(disposed || !backend.chats.editPhoto) {
+      if(disposed) {
         return false;
       }
       try {
@@ -641,7 +641,7 @@ export function createEditChatController(options) {
         if(snapshot.locationChanged && snapshot.canChangeLocation) {
           saves.push(Promise.resolve(backend.chats.editLocation(options.payload.chatId, locationDraft.value)));
         }
-        if(pendingPhoto && backend.chats.editPhoto) {
+        if(pendingPhoto) {
           if(pendingPhoto.deleted) {
             saves.push(Promise.resolve(backend.chats.editPhoto(options.payload.chatId)));
           } else {

@@ -1,5 +1,6 @@
 import {createAdapterLifecycle} from '@/vue/adapters/lifecycle';
 import subscribeToRootScopeEvent from '@lib/subscribeToRootScopeEvent';
+import backend from '@backend';
 
 function initialSnapshot() {
   return {
@@ -36,7 +37,7 @@ export function createPrivacyProfilePhotoController(options) {
       publish({error: undefined});
     }
     try {
-      const userFull = await options.profileManager.getProfile(options.myUserId);
+      const userFull = await backend.profile.getProfile(options.myUserId);
       if(lifecycle.disposed || generation !== loadGeneration)
         return false;
       hasLoaded = true;
@@ -97,7 +98,7 @@ export function createPrivacyProfilePhotoController(options) {
       return false;
     publish({error: undefined, isRemoving: true});
     try {
-      await options.profileManager.clearFallbackProfilePhoto();
+      await backend.profile.clearFallbackProfilePhoto();
       if(lifecycle.disposed)
         return false;
       publish({fallback: undefined, isRemoving: false});

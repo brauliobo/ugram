@@ -261,8 +261,8 @@ export function createGroupPermissionsController(options) {
       const [chat, chatFull, config, appConfig] = await Promise.all([
         backend.chats.getChat(currentChatId),
         backend.profile.getChatFull(currentChatId),
-        options.managers.getConfig(),
-        options.managers.getAppConfig()
+        backend.session.getConfig(),
+        backend.session.getAppConfig()
       ]);
       if(!isAlive()) return;
       const isChannel = chat._ === 'channel';

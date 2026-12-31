@@ -43,12 +43,9 @@ export function validateEditTopicDraft(draft, original) {
   return {titleValid, changed, canSave: titleValid && changed};
 }
 
-export async function loadDefaultTopicIcons(stickersManager) {
-  if(!stickersManager?.getStickerSet) {
-    return [];
-  }
+export async function loadDefaultTopicIcons() {
   try {
-    const stickerSet = await stickersManager.getStickerSet({
+    const stickerSet = await backend.stickers.getStickerSet({
       _: STICKERS_LOCAL_IDS.DEFAULT_TOPIC_ICONS
     });
     return Array.isArray(stickerSet?.documents) ? stickerSet.documents : [];
@@ -135,12 +132,8 @@ export function createEditTopicController(options) {
     if(inDefault) {
       return inDefault;
     }
-    const emojiManager = options.managers?.emojiManager || backend.stickers;
-    if(!emojiManager?.getCustomEmojiDocument) {
-      return undefined;
-    }
     try {
-      return await emojiManager.getCustomEmojiDocument(normalized);
+      return await backend.stickers.getCustomEmojiDocument(normalized);
     } catch{
       return undefined;
     }
@@ -151,9 +144,8 @@ export function createEditTopicController(options) {
       update({iconsLoading: false, defaultIcons: []});
       return [];
     }
-    const stickersManager = options.managers?.stickersManager || backend.stickers;
     update({iconsLoading: true});
-    const docs = await loadDefaultTopicIcons(stickersManager);
+    const docs = await loadDefaultTopicIcons();
     if(disposed) {
       return [];
     }
@@ -285,7 +277,7 @@ export function createEditTopicController(options) {
       const normalizedIconId = normalizeTopicIconEmojiId(draft.iconEmojiId);
       try {
         if(options.payload.threadId) {
-          await options.managers.messagesManager.editForumTopic({
+          await backend.messages.editForumTopic({
             peerId: options.payload.peerId,
             topicId: options.payload.threadId,
             title: draft.title,
@@ -294,7 +286,7 @@ export function createEditTopicController(options) {
           });
           options.close?.();
         } else {
-          const threadId = await options.managers.messagesManager.createForumTopic({
+          const threadId = await backend.messages.createForumTopic({
             peerId: options.payload.peerId,
             iconColor: draft.iconColor,
             iconEmojiId: normalizedIconId,

@@ -51,7 +51,7 @@ describe('edit profile model', () => {
         expect(isEditProfileDirty(draft, data, false, true, false)).toBe(true);
         expect(isEditProfileDirty(draft, data, false, false, true)).toBe(true);
     });
-    it('saves all changed profile domains through manager methods and closes once', () => __awaiter(void 0, void 0, void 0, function* () {
+    it('saves all changed profile domains through backend services and closes once', async() => {
         const data = profileData();
         const file = Promise.resolve({ _: 'inputFile', id: 1 });
         const video = Promise.resolve({ _: 'inputFile', id: 2 });
@@ -60,69 +60,66 @@ describe('edit profile model', () => {
             video: () => video,
             videoStartTs: 3
         };
-        const managers = ((__m) => { mockBackend({users: {...__m.appUsersManager, ...(__m.appUsersManager?.getApiUsers ? {fetchUsers: __m.appUsersManager.getApiUsers} : {}), ...(__m.appUsersManager?.getUserInput ? {resolveUserRef: __m.appUsersManager.getUserInput} : {})}, profile: {...__m.appProfileManager}, business: {...__m.appBusinessManager}}); return __m; })({
-            appUsersManager: {
-                updateUsername: vi.fn(() => __awaiter(void 0, void 0, void 0, function* () { })),
-                checkUsername: vi.fn(() => __awaiter(void 0, void 0, void 0, function* () { return true; }))
-            },
-            appProfileManager: {
-                updateProfile: vi.fn(() => __awaiter(void 0, void 0, void 0, function* () { })),
-                uploadProfilePhoto: vi.fn(() => __awaiter(void 0, void 0, void 0, function* () { })),
-                updatePersonalChannel: vi.fn(() => __awaiter(void 0, void 0, void 0, function* () { })),
-                getProfile: vi.fn(),
-                getAdminedPersonalChannels: vi.fn()
-            },
-            appBusinessManager: { getConnectedBot: vi.fn() }
-        });
+        const users = {
+            updateUsername: vi.fn(async() => {}),
+            checkUsername: vi.fn(async() => true)
+        };
+        const profile = {
+            updateProfile: vi.fn(async() => {}),
+            uploadProfilePhoto: vi.fn(async() => {}),
+            updatePersonalChannel: vi.fn(async() => {}),
+            getProfile: vi.fn(),
+            getAdminedPersonalChannels: vi.fn()
+        };
+        mockBackend({users, profile, business: {getConnectedBot: vi.fn()}});
         const close = vi.fn();
         const onAvatarUpload = vi.fn();
         const controller = createEditProfileController({
             data,
-            managers,
             initialPersonalChannelId: 4,
             close,
             onAvatarUpload
         });
-        yield expect(controller.save({
+        await expect(controller.save({
             draft: { firstName: 'Ada', lastName: 'Byron', bio: 'Changed' },
             username: 'ada-new',
             usernameChanged: true,
             personalChannelId: 8,
             uploadAvatar
         })).resolves.toBe(true);
-        expect(managers.appProfileManager.updateProfile).toHaveBeenCalledWith('Ada', 'Byron', 'Changed');
-        expect(managers.appUsersManager.updateUsername).toHaveBeenCalledWith('ada-new');
-        expect(managers.appProfileManager.updatePersonalChannel).toHaveBeenCalledWith(8);
-        expect(managers.appProfileManager.uploadProfilePhoto).toHaveBeenCalledWith({
-            file: yield file,
-            video: yield video,
+        expect(profile.updateProfile).toHaveBeenCalledWith('Ada', 'Byron', 'Changed');
+        expect(users.updateUsername).toHaveBeenCalledWith('ada-new');
+        expect(profile.updatePersonalChannel).toHaveBeenCalledWith(8);
+        expect(profile.uploadProfilePhoto).toHaveBeenCalledWith({
+            file: await file,
+            video: await video,
             videoStartTs: 3
         });
         expect(onAvatarUpload).toHaveBeenCalledWith({ file, video });
         expect(close).toHaveBeenCalledOnce();
-    }));
-    it('does not close or save again after disposal', () => __awaiter(void 0, void 0, void 0, function* () {
+    });
+    it('does not close or save again after disposal', async() => {
         const data = profileData();
-        const updateProfile = vi.fn(() => __awaiter(void 0, void 0, void 0, function* () { }));
+        const updateProfile = vi.fn(async() => {});
         const close = vi.fn();
+        mockBackend({
+            users: { updateUsername: vi.fn(async() => {}), checkUsername: vi.fn(async() => true) },
+            profile: {
+                updateProfile,
+                uploadProfilePhoto: vi.fn(async() => {}),
+                updatePersonalChannel: vi.fn(async() => {}),
+                getProfile: vi.fn(),
+                getAdminedPersonalChannels: vi.fn()
+            },
+            business: { getConnectedBot: vi.fn() }
+        });
         const controller = createEditProfileController({
             data,
-            managers: ((__m) => { mockBackend({users: {...__m.appUsersManager, ...(__m.appUsersManager?.getApiUsers ? {fetchUsers: __m.appUsersManager.getApiUsers} : {}), ...(__m.appUsersManager?.getUserInput ? {resolveUserRef: __m.appUsersManager.getUserInput} : {})}, profile: {...__m.appProfileManager}, business: {...__m.appBusinessManager}}); return __m; })({
-                appUsersManager: { updateUsername: vi.fn(() => __awaiter(void 0, void 0, void 0, function* () { })), checkUsername: vi.fn(() => __awaiter(void 0, void 0, void 0, function* () { return true; })) },
-                appProfileManager: {
-                    updateProfile,
-                    uploadProfilePhoto: vi.fn(() => __awaiter(void 0, void 0, void 0, function* () { })),
-                    updatePersonalChannel: vi.fn(() => __awaiter(void 0, void 0, void 0, function* () { })),
-                    getProfile: vi.fn(),
-                    getAdminedPersonalChannels: vi.fn()
-                },
-                appBusinessManager: { getConnectedBot: vi.fn() }
-            }),
             initialPersonalChannelId: 0,
             close
         });
         controller.dispose();
-        yield expect(controller.save({
+        await expect(controller.save({
             draft: { firstName: 'Changed', lastName: 'Lovelace', bio: 'Initial bio' },
             username: 'ada',
             usernameChanged: false,
@@ -130,7 +127,7 @@ describe('edit profile model', () => {
         })).resolves.toBe(false);
         expect(updateProfile).not.toHaveBeenCalled();
         expect(close).not.toHaveBeenCalled();
-    }));
+    });
     it('ignores stale connected-bot loads and accepts live updates', () => __awaiter(void 0, void 0, void 0, function* () {
         let resolveFirst = () => { };
         const first = new Promise((resolve) => {

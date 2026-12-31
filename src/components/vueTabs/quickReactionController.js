@@ -1,6 +1,7 @@
 import {createAdapterLifecycle} from '@/vue/adapters/lifecycle';
 import subscribeToRootScopeEvent from '@lib/subscribeToRootScopeEvent';
 import {getActiveQuickReactions, getQuickReactionValue} from '@components/vueTabs/quickReactionModel';
+import backend from '@backend';
 
 function initialSnapshot() {
   return {
@@ -38,8 +39,8 @@ export function createQuickReactionController(options) {
     }
     try {
       const [quickReaction, availableReactions] = await Promise.all([
-        options.manager.getQuickReaction(),
-        options.manager.getAvailableReactions()
+        backend.reactions.getQuickReaction(),
+        backend.reactions.getAvailableReactions()
       ]);
       if(lifecycle.disposed || generation !== loadGeneration)
         return false;
@@ -67,7 +68,7 @@ export function createQuickReactionController(options) {
       const reaction = queuedReaction;
       queuedReaction = undefined;
       try {
-        await options.manager.setDefaultReaction({
+        await backend.reactions.setDefaultReaction({
           _: 'reactionEmoji',
           emoticon: reaction
         });

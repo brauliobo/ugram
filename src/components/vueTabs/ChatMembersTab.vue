@@ -24,11 +24,9 @@ const props = defineProps({
   chatId: {type: [String, Number], required: true},
   getAppConfig: {type: Function, required: false},
   handleChannelsTooMuch: {type: Function, required: false},
-  managers: {type: Object, required: false},
   navigation: {type: Object, required: false},
   openAddMembers: {type: Function, required: false},
   selectorControllerFactory: {type: Function, required: false},
-  selectorManagers: {type: Object, required: false},
   tab: {type: Object, required: true}
 });
 const lifecycle = createAdapterLifecycle();
@@ -51,15 +49,8 @@ const isBroadcast = ref(false);
 const isChannel = ref(false);
 const languageVersion = ref(0);
 const titleKey = ref();
-const managers = props.managers || props.tab.managers;
-const selectorManagers = props.selectorManagers || props.tab.managers;
 const controller = createChatMembersController({
-  chatId: props.chatId,
-  managers: {
-    appChatsManager: backend.chats,
-    appProfileManager: backend.profile,
-    getAppConfig: props.getAppConfig || (() => import('@lib/apiManagerProxy').then(({default: proxy}) => proxy.getAppConfig()))
-  }
+  chatId: props.chatId
 });
 let chat;
 
@@ -70,7 +61,6 @@ function t(key, args) {
 
 const selectorOptions = computed(() => ({
   channelPeerId: props.chatId.toPeerId(true),
-  managers: selectorManagers,
   participantFilterResult: (participant) => !!participant,
   peerTypes: isChannel.value ? ['channelParticipantsContacts', 'channelParticipants'] : ['channelParticipants']
 }));

@@ -47,16 +47,14 @@ describe('chatRequestsModel', () => {
             calls.push(options);
             return pages[calls.length - 1];
         }));
-        const controller = createChatRequestsController({
-            chatId: 77,
-            managers: ((__m) => { mockBackend({chats: {...__m.appChatInvitesManager, ...__m.appChatsManager}}); return __m; })({
-                appChatInvitesManager: { getChatInviteImporters },
-                appChatsManager: {
-                    isBroadcast: () => __awaiter(void 0, void 0, void 0, function* () { return false; }),
-                    hideChatJoinRequest: () => __awaiter(void 0, void 0, void 0, function* () { })
-                }
-            })
+        mockBackend({
+            chats: {
+                getChatInviteImporters,
+                isBroadcast: async() => false,
+                hideChatJoinRequest: async() => {}
+            }
         });
+        const controller = createChatRequestsController({chatId: 77});
         yield controller.load();
         yield controller.loadMore();
         expect(calls).toEqual([
@@ -86,18 +84,16 @@ describe('chatRequestsModel', () => {
             return importersResult([importer(q ? 102 : 101, 20)], [user(q ? 102 : 101, q ? 'Grace' : 'Ada', q ? 'grace' : 'ada')]);
         }));
         const navigate = vi.fn();
-        const controller = createChatRequestsController({
-            chatId: 77,
-            managers: ((__m) => { mockBackend({chats: {...__m.appChatInvitesManager, ...__m.appChatsManager}}); return __m; })({
-                appChatInvitesManager: { getChatInviteImporters },
-                appChatsManager: {
-                    isBroadcast: () => __awaiter(void 0, void 0, void 0, function* () { return true; }),
-                    hideChatJoinRequest: (_chatId, userId, approved) => __awaiter(void 0, void 0, void 0, function* () {
-                        actions.push([userId, approved]);
-                    })
+        mockBackend({
+            chats: {
+                getChatInviteImporters,
+                isBroadcast: async() => true,
+                hideChatJoinRequest: async(_chatId, userId, approved) => {
+                    actions.push([userId, approved]);
                 }
-            })
+            }
         });
+        const controller = createChatRequestsController({chatId: 77});
         yield controller.load('Grace');
         expect(controller.getSnapshot().rows[0]).toMatchObject({ title: 'Grace', username: 'grace' });
         expect(yield controller.toggleRequest(102, true)).toBe(true);
@@ -106,20 +102,18 @@ describe('chatRequestsModel', () => {
         expect(yield controller.toggleRequest(102, false)).toBe(false);
         expect(navigate).not.toHaveBeenCalled();
     }));
-    it('does not call managers after disposal', () => __awaiter(void 0, void 0, void 0, function* () {
+    it('does not call backend services after disposal', async() => {
         const getChatInviteImporters = vi.fn();
-        const controller = createChatRequestsController({
-            chatId: 77,
-            managers: ((__m) => { mockBackend({chats: {...__m.appChatInvitesManager, ...__m.appChatsManager}}); return __m; })({
-                appChatInvitesManager: { getChatInviteImporters },
-                appChatsManager: {
-                    isBroadcast: () => __awaiter(void 0, void 0, void 0, function* () { return false; }),
-                    hideChatJoinRequest: () => __awaiter(void 0, void 0, void 0, function* () { })
-                }
-            })
+        mockBackend({
+            chats: {
+                getChatInviteImporters,
+                isBroadcast: async() => false,
+                hideChatJoinRequest: async() => {}
+            }
         });
+        const controller = createChatRequestsController({chatId: 77});
         controller.dispose();
-        expect(yield controller.load()).toBe(false);
+        expect(await controller.load()).toBe(false);
         expect(getChatInviteImporters).not.toHaveBeenCalled();
-    }));
+    });
 });

@@ -18,8 +18,7 @@ const props = defineProps({
   tab: {type: Object, required: true},
   payload: {type: Object, required: true},
   navigation: {type: Object, required: true},
-  presentation: {type: Object, required: false},
-  managers: {type: Object, required: false}
+  presentation: {type: Object, required: false}
 });
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
@@ -46,13 +45,8 @@ const snapshot = ref({
 });
 const expandedFilterGroups = reactive({});
 
-const managers = props.managers || {
-  appChatsManager: backend.chats,
-  appProfileManager: backend.profile
-};
 const controller = createAdminRecentActionsController({
-  payload: props.payload,
-  managers
+  payload: props.payload
 });
 const ownsPresentation = !props.presentation;
 const presentation = props.presentation || createAdminRecentActionsPresentation();

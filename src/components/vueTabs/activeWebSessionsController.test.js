@@ -1,5 +1,6 @@
 import '@helpers/peerIdPolyfill';
 import {createActiveWebSessionsController} from '@components/vueTabs/activeWebSessionsController';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 function webAuthorization(hash, botId) {
   return {
@@ -21,9 +22,11 @@ function setup(overrides = {}) {
   const resetWebAuthorizations = overrides.resetWebAuthorizations || vi.fn(async() => undefined);
   const onClose = vi.fn();
   const onError = vi.fn();
+  mockBackend({
+    account: {resetWebAuthorization, resetWebAuthorizations}
+  });
   const controller = createActiveWebSessionsController({
     authorizations: [webAuthorization(21, 91), webAuthorization(22, 92)],
-    managers: {seamlessLoginManager: {resetWebAuthorization, resetWebAuthorizations}},
     onClose,
     onError
   });

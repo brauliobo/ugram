@@ -7,7 +7,7 @@ import anchorCallback from '@helpers/dom/anchorCallback';
 import cancelEvent from '@helpers/dom/cancelEvent';
 import rootScope from '@lib/rootScope';
 import {createAdapterLifecycle, createI18nAdapter, subscribeToRootScopeEvent} from '@/vue/adapters';
-import {createPrivacyGlobalManager, GiftsPrivacyController} from '@components/vueTabs/privacyGlobalSettingsController';
+import {GiftsPrivacyController} from '@components/vueTabs/privacyGlobalSettingsController';
 import {GIFT_TYPE_TOGGLES} from '@components/vueTabs/privacyGlobalSettingsModel';
 const props = defineProps({
     tab: {type: Object, required: true},
@@ -18,7 +18,6 @@ const i18nAdapter = createI18nAdapter();
 const isPremium = ref(rootScope.getPremium());
 const controller = new GiftsPrivacyController({
     globalPrivacy: props.globalPrivacy,
-    managers: createPrivacyGlobalManager(),
     premium: isPremium.value,
     onPrivacySaved: props.tab.onPrivacySaved
 });

@@ -146,7 +146,6 @@ onMounted(() => {
     props.tab.scrollable.container.classList.add('chat-folders');
     controller = createChatFoldersController({
         payload: props.payload,
-        managers: props.tab.managers,
         tabsInSidebar: props.settings.tabsInSidebar
     });
     snapshot.value = controller.getSnapshot();

@@ -1,4 +1,5 @@
 import {getStickerSetInputByStickerSet} from '@lib/appManagers/utils/stickers/getStickerSetInput';
+import backend from '@backend';
 
 function createSnapshot(set) {
   return {
@@ -45,7 +46,7 @@ export function createStickerSetPreviewController(options) {
       snapshot = {...createSnapshot(snapshot.set)};
       emit();
       try {
-        const full = await options.manager.getStickerSet(getStickerSetInputByStickerSet(snapshot.set));
+        const full = await backend.stickers.getStickerSet(getStickerSetInputByStickerSet(snapshot.set));
         if(disposed || currentRequest !== requestId)
           return false;
         if(!full) {
@@ -76,7 +77,7 @@ export function createStickerSetPreviewController(options) {
       snapshot = {...snapshot, changing: true};
       emit();
       try {
-        const changed = await options.manager.toggleStickerSet(snapshot.set);
+        const changed = await backend.stickers.toggleStickerSet(snapshot.set);
         if(disposed)
           return false;
         snapshot = {...snapshot, changing: false};

@@ -1,6 +1,7 @@
 import {vi} from 'vitest';
 import {createSpeakersCameraController} from '@components/vueTabs/speakersAndCameraController';
 import {createSpeakersCameraState} from '@components/vueTabs/speakersAndCameraModel';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 function createSettingsAdapter(initial) {
   let settings = structuredClone(initial);
@@ -69,13 +70,14 @@ describe('speakers and camera controller', () => {
     ]);
     const camera = createCameraAcquirer();
     const applyDevice = vi.fn();
-    const accountManager = {
-      changeAuthorizationSettings: vi.fn(async() => {}),
-      getAuthorizations: vi.fn(async() => ({authorizations: [createAuthorization()]}))
-    };
+    mockBackend({
+      account: {
+        changeAuthorizationSettings: vi.fn(async() => {}),
+        getAuthorizations: vi.fn(async() => ({authorizations: [createAuthorization()]}))
+      }
+    });
     const state = createSpeakersCameraState(settingsAdapter.getSnapshot());
     const controller = createSpeakersCameraController({
-      accountManager,
       acquireStream: camera.acquire,
       applyDeviceToActiveCall: applyDevice,
       getVideoConstraints: (deviceId) => ({deviceId}),
@@ -118,11 +120,13 @@ describe('speakers and camera controller', () => {
     ]);
     const camera = createCameraAcquirer();
     const state = createSpeakersCameraState(settingsAdapter.getSnapshot());
-    const controller = createSpeakersCameraController({
-      accountManager: {
+    mockBackend({
+      account: {
         changeAuthorizationSettings: vi.fn(),
         getAuthorizations: vi.fn(async() => ({authorizations: []}))
-      },
+      }
+    });
+    const controller = createSpeakersCameraController({
       acquireStream: camera.acquire,
       applyDeviceToActiveCall: vi.fn(),
       mediaDevices,
@@ -154,11 +158,13 @@ describe('speakers and camera controller', () => {
     });
     const mediaDevices = createMediaDevices(devices);
     const state = createSpeakersCameraState(settingsAdapter.getSnapshot());
-    const controller = createSpeakersCameraController({
-      accountManager: {
+    mockBackend({
+      account: {
         changeAuthorizationSettings: vi.fn(),
         getAuthorizations: vi.fn(async() => ({authorizations: []}))
-      },
+      }
+    });
+    const controller = createSpeakersCameraController({
       acquireStream: createCameraAcquirer().acquire,
       mediaDevices,
       settingsAdapter,
@@ -185,15 +191,16 @@ describe('speakers and camera controller', () => {
     const acquire = vi.fn()
       .mockReturnValueOnce({dispose, promise: Promise.reject(new Error('camera permission denied'))})
       .mockReturnValue({dispose: vi.fn(), promise: Promise.resolve({getVideoTracks: () => []})});
-    const accountManager = {
-      changeAuthorizationSettings: vi.fn(),
-      getAuthorizations: vi.fn()
-        .mockRejectedValueOnce(new Error('authorization unavailable'))
-        .mockResolvedValue({authorizations: [createAuthorization()]})
-    };
+    mockBackend({
+      account: {
+        changeAuthorizationSettings: vi.fn(),
+        getAuthorizations: vi.fn()
+          .mockRejectedValueOnce(new Error('authorization unavailable'))
+          .mockResolvedValue({authorizations: [createAuthorization()]})
+      }
+    });
     const state = createSpeakersCameraState(settingsAdapter.getSnapshot());
     const controller = createSpeakersCameraController({
-      accountManager,
       acquireStream: acquire,
       mediaDevices,
       settingsAdapter,
@@ -217,16 +224,18 @@ describe('speakers and camera controller', () => {
   it('rolls back an optimistic accept-calls change when persistence fails', async() => {
     const settingsAdapter = createSettingsAdapter({callDevices: {}});
     const authorization = createAuthorization();
-    const accountManager = {
-      changeAuthorizationSettings: vi.fn(async() => {
-        throw new Error('offline');
-      }),
-      getAuthorizations: vi.fn(async() => ({authorizations: [authorization]}))
-    };
+    const changeAuthorizationSettings = vi.fn(async() => {
+      throw new Error('offline');
+    });
+    mockBackend({
+      account: {
+        changeAuthorizationSettings,
+        getAuthorizations: vi.fn(async() => ({authorizations: [authorization]}))
+      }
+    });
     const camera = createCameraAcquirer();
     const state = createSpeakersCameraState(settingsAdapter.getSnapshot());
     const controller = createSpeakersCameraController({
-      accountManager,
       acquireStream: camera.acquire,
       mediaDevices: createMediaDevices([]),
       settingsAdapter,
@@ -236,7 +245,7 @@ describe('speakers and camera controller', () => {
     await controller.start();
     await controller.toggleAcceptCalls(false);
 
-    expect(accountManager.changeAuthorizationSettings).toHaveBeenCalledWith('current-session', {
+    expect(changeAuthorizationSettings).toHaveBeenCalledWith('current-session', {
       callRequestsDisabled: true
     });
     expect(state.acceptCalls).toBe(true);

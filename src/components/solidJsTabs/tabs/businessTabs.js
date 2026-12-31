@@ -2,14 +2,6 @@ import {scaffoldVueTab} from '@components/vueTabs/scaffoldVueTab';
 import {tabRegistry} from '@components/solidJsTabs/tabRegistry';
 import {createTabBridge} from '@components/solidJsTabs/tabs/tabBridge';
 import {AppChatAutomationTab} from '@components/solidJsTabs/tabs/settingsLeafTabs';
-import backend from '@backend';
-
-function createBusinessManagers(tab) {
-  return {
-    appBusinessManager: backend.business,
-    appProfileManager: backend.profile
-  };
-}
 
 export const AppBusinessHoursTab = scaffoldVueTab({
   title: 'BusinessHoursProfile',
@@ -18,8 +10,7 @@ export const AppBusinessHoursTab = scaffoldVueTab({
   getComponentProps: function(payload) {
     return {
       tab: createTabBridge(this, {container: this.container}),
-      payload,
-      managers: createBusinessManagers(this)
+      payload
     };
   }
 });
@@ -33,8 +24,7 @@ export const AppBusinessLocationTab = scaffoldVueTab({
   getComponentProps: function(payload) {
     return {
       tab: createTabBridge(this, {container: this.container}),
-      payload,
-      managers: createBusinessManagers(this)
+      payload
     };
   }
 });
@@ -47,8 +37,7 @@ export const AppQuickRepliesTab = scaffoldVueTab({
   getComponentModule: () => import('@components/vueTabs/business/QuickRepliesTab.vue'),
   getComponentProps: function() {
     return {
-      tab: createTabBridge(this, {container: this.container}),
-      managers: createBusinessManagers(this)
+      tab: createTabBridge(this, {container: this.container})
     };
   }
 });
@@ -62,8 +51,7 @@ export const AppBusinessMessagesTab = scaffoldVueTab({
   getComponentProps: function(payload) {
     return {
       tab: createTabBridge(this, {container: this.container}),
-      payload,
-      managers: createBusinessManagers(this)
+      payload
     };
   }
 });
@@ -76,8 +64,7 @@ export const AppBusinessChatLinksTab = scaffoldVueTab({
   getComponentModule: () => import('@components/vueTabs/business/BusinessChatLinksTab.vue'),
   getComponentProps: function() {
     return {
-      tab: createTabBridge(this, {container: this.container}),
-      managers: createBusinessManagers(this)
+      tab: createTabBridge(this, {container: this.container})
     };
   }
 });
@@ -91,7 +78,6 @@ export const AppTelegramBusinessTab = scaffoldVueTab({
   getComponentProps: function() {
     return {
       tab: createTabBridge(this, {container: this.container}),
-      managers: createBusinessManagers(this),
       navigation: {
         openHours: (payload) => void this.slider.createTab(AppBusinessHoursTab).open(payload),
         openLocation: (payload) => void this.slider.createTab(AppBusinessLocationTab).open(payload),

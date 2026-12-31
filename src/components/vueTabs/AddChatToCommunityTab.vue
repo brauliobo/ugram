@@ -14,7 +14,6 @@ import backend from '@backend';
 const props = defineProps({
   tab: {type: Object, required: true},
   payload: {type: Object, required: true},
-  managers: {type: Object, required: true},
   navigation: {type: Object, required: true},
   peersAdapter: {type: Object, required: false}
 });
@@ -61,9 +60,7 @@ function search(value) {
 
 i18n.subscribe(() => languageVersion.value++, lifecycle);
 onMounted(() => {
-  controller = createCommunityCandidatesController({
-    managers: backend.communities
-  });
+  controller = createCommunityCandidatesController();
   lifecycle.onDispose(controller.subscribe((next) => snapshot.value = next));
   void controller.load().catch((error) => console.error('load community candidates error', error));
 });

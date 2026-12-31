@@ -23,25 +23,25 @@ function folder(id, title, pFlags = {}) {
         excludePeerIds: []
     };
 }
-function managers(filters, suggested = []) {
-    return ((__m) => { mockBackend({dialogs: {...__m.filtersStorage, ...__m.dialogsStorage}, peers: {...__m.appPeersManager, ...(__m.appPeersManager?.getInputPeerById ? {resolvePeerRef: __m.appPeersManager.getInputPeerById} : {}), ...(__m.appPeersManager?.getOutputPeer ? {resolveOutputPeer: __m.appPeersManager.getOutputPeer} : {})}, session: {...__m.apiManager, ...(__m.apiManager?.getBaseDcId ? {getPrimaryEndpointId: __m.apiManager.getBaseDcId} : {})}}); return __m; })({
-        filtersStorage: {
-            getDialogFilters: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return filters; })),
-            getSuggestedDialogsFilters: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return suggested; })),
-            createDialogFilter: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return undefined; })),
-            updateDialogFiltersOrder: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return undefined; }))
+function setupServices(filters, suggested = []) {
+    const services = {
+        dialogs: {
+            getDialogFilters: vi.fn(async() => filters),
+            getSuggestedDialogsFilters: vi.fn(async() => suggested),
+            createDialogFilter: vi.fn(async() => undefined),
+            updateDialogFiltersOrder: vi.fn(async() => undefined),
+            getFolderDialogs: vi.fn(async() => [{ peerId: 10 }, { peerId: -20 }])
         },
-        dialogsStorage: {
-            getFolderDialogs: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return [{ peerId: 10 }, { peerId: -20 }]; }))
+        peers: {
+            isAnyGroup: vi.fn(async(peerId) => peerId === -20),
+            isBroadcast: vi.fn(async() => false)
         },
-        appPeersManager: {
-            isAnyGroup: vi.fn((peerId) => __awaiter(this, void 0, void 0, function* () { return peerId === -20; })),
-            isBroadcast: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return false; }))
-        },
-        apiManager: {
-            getLimit: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return 5; }))
+        session: {
+            getLimit: vi.fn(async() => 5)
         }
-    });
+    };
+    mockBackend(services);
+    return services;
 }
 describe('chatFoldersModel', () => {
     it('summarizes one category and counted folder dialogs', () => {
@@ -52,28 +52,28 @@ describe('chatFoldersModel', () => {
             { key: 'Groups', args: [3] }
         ]);
     });
-    it('loads folders, adds a suggestion, and applies a manager-backed order', () => __awaiter(void 0, void 0, void 0, function* () {
+    it('loads folders, adds a suggestion, and applies a service-backed order', async() => {
         const filters = [folder(0, 'All'), folder(7, 'Work')];
         const suggested = [{
-                _: 'dialogFilterSuggested',
-                filter: folder(8, 'Suggested'),
-                description: 'Recommended'
-            }];
-        const folderManagers = managers(filters, suggested);
-        const controller = createChatFoldersController({ payload: { filters }, managers: folderManagers });
-        yield controller.load();
+            _: 'dialogFilterSuggested',
+            filter: folder(8, 'Suggested'),
+            description: 'Recommended'
+        }];
+        const services = setupServices(filters, suggested);
+        const controller = createChatFoldersController({ payload: { filters } });
+        await controller.load();
         expect(controller.getSnapshot().folders.map(({ filter }) => filter.id)).toEqual([0, 7]);
-        expect(folderManagers.dialogsStorage.getFolderDialogs).toHaveBeenCalledWith(7);
+        expect(services.dialogs.getFolderDialogs).toHaveBeenCalledWith(7);
         expect(controller.getSnapshot().suggested.map(({ filter }) => filter.id)).toEqual([8]);
-        yield expect(controller.addSuggested(8)).resolves.toBe(true);
-        expect(folderManagers.filtersStorage.createDialogFilter).toHaveBeenCalledWith(expect.objectContaining({ id: 8 }), true);
+        await expect(controller.addSuggested(8)).resolves.toBe(true);
+        expect(services.dialogs.createDialogFilter).toHaveBeenCalledWith(expect.objectContaining({ id: 8 }), true);
         expect(controller.getSnapshot().suggested).toHaveLength(0);
-        yield controller.commitOrder([7, 0]);
+        await controller.commitOrder([7, 0]);
         expect(controller.getSnapshot().folders.map(({ filter }) => filter.id)).toEqual([7, 0]);
-        expect(folderManagers.filtersStorage.updateDialogFiltersOrder).toHaveBeenCalledWith([7, 0]);
-        folderManagers.filtersStorage.updateDialogFiltersOrder.mockClear();
+        expect(services.dialogs.updateDialogFiltersOrder).toHaveBeenCalledWith([7, 0]);
+        services.dialogs.updateDialogFiltersOrder.mockClear();
         controller.applyOrder([0, 7]);
-        expect(folderManagers.filtersStorage.updateDialogFiltersOrder).not.toHaveBeenCalled();
+        expect(services.dialogs.updateDialogFiltersOrder).not.toHaveBeenCalled();
         controller.dispose();
-    }));
+    });
 });

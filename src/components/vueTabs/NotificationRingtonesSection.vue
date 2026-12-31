@@ -161,10 +161,7 @@ function ringtoneMeta(doc) {
 
 onMounted(() => {
   controller = createRingtonesController({
-    managers: {
-      appAccountManager: backend.account
-    },
-    getAppConfig: () => import('@lib/apiManagerProxy').then(({default: proxy}) => proxy.getAppConfig())
+    getAppConfig: () => backend.session.getAppConfig()
   });
   snapshot.value = controller.getSnapshot();
   lifecycle.onDispose(controller.subscribe((nextSnapshot) => {

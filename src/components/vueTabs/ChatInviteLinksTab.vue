@@ -11,16 +11,9 @@ import backend from '@backend';
 const props = defineProps({
     tab: {type: Object, required: true},
     payload: {type: Object, required: true},
-    managers: {type: Object, required: false},
     navigation: {type: Object, required: false},
     actions: {type: Object, required: false}
 });
-
-const managers = props.managers || {
-    appChatsManager: backend.chats,
-    appProfileManager: backend.profile,
-    appChatInvitesManager: backend.chats
-};
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
 const languageVersion = ref(0);
@@ -39,7 +32,6 @@ function t(key, args) {
 }
 const controller = createChatInviteLinksController({
     payload: props.payload,
-    managers,
     onUpdate: async(invite) => {
         var _a, _b;
         await ((_b = (_a = props.actions) === null || _a === void 0 ? void 0 : _a.editLink) === null || _b === void 0 ? void 0 : _b.call(_a, invite));

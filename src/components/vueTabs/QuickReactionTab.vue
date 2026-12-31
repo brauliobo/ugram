@@ -10,20 +10,16 @@ import backend from '@backend';
 const props = defineProps({
   controllerFactory: {type: Function, required: false},
   eventSource: {type: Object, required: false},
-  managers: {type: Object, required: false},
   onError: {type: Function, required: false}
 });
 
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
 
-const reactionsManager = backend.reactions || backend.reactions;
-const stickersManager = backend.stickers || backend.stickers;
 const languageVersion = ref(0);
 const handleError = props.onError || (() => toastNew({langPackKey: 'Error.AnError'}));
 const controller = (props.controllerFactory || createQuickReactionController)({
   eventSource: props.eventSource,
-  manager: reactionsManager,
   onError: handleError
 });
 const snapshot = ref(controller.getSnapshot());
@@ -95,7 +91,6 @@ div.quick-reaction-settings(
                 .radio-field-main.quick-reaction-title {{ reaction.title }}
               StickerMedia.quick-reaction-sticker(
                 :document="reaction.static_icon"
-                :manager="stickersManager"
                 :size="32"
                 :autoplay="false"
                 group="none"

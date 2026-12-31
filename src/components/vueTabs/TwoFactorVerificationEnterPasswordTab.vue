@@ -9,7 +9,6 @@ import backend from '@backend';
 const props = defineProps({
     tab: {type: Object, required: true},
     payload: {type: Object, required: true},
-    managers: {type: Object, required: true},
     navigation: {type: Object, required: true},
     staticVisuals: {type: Boolean, required: false}
 });
@@ -23,7 +22,6 @@ const submitting = ref(false);
 const input = ref();
 const controller = createTwoFactorPasswordController({
     tab: props.tab,
-    managers: props.managers,
     navigation: props.navigation
 });
 const isNew = isTwoFactorPasswordNew(props.payload.state, props.payload.plainPassword);
@@ -128,7 +126,6 @@ TwoFactorSection(:tab="props.tab" variant="two-step-verification-enter-password"
       v-if="!isNew"
       :tab="props.tab"
       :state="state"
-      :managers="props.managers"
       :navigation="props.navigation"
       :for-email="false"
       :allow-reset="true"

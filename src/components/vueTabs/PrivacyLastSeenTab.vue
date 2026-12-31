@@ -4,7 +4,7 @@ import PrivacyGlobalSection from '@components/vueTabs/PrivacyGlobalSection.vue';
 import PopupPremium from '@components/popups/premium';
 import rootScope from '@lib/rootScope';
 import {createAdapterLifecycle, createI18nAdapter, subscribeToRootScopeEvent} from '@/vue/adapters';
-import {createPrivacyGlobalManager, LastSeenPrivacyController} from '@components/vueTabs/privacyGlobalSettingsController';
+import {LastSeenPrivacyController} from '@components/vueTabs/privacyGlobalSettingsController';
 const props = defineProps({
     tab: {type: Object, required: true},
     globalPrivacy: {type: Object, required: true}
@@ -13,7 +13,6 @@ const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
 const controller = new LastSeenPrivacyController({
     globalPrivacy: props.globalPrivacy,
-    managers: createPrivacyGlobalManager(),
     premium: rootScope.getPremium(),
     onPrivacySaved: props.tab.onPrivacySaved
 });

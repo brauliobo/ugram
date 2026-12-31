@@ -174,7 +174,6 @@ export const AppEditBotTab = scaffoldVueTab({
       content: this.content,
       listenerSetter: this.listenerSetter,
       slider: this.slider,
-      managers: this.managers,
       middlewareHelper: this.middlewareHelper
     });
     const payload = {
@@ -191,28 +190,16 @@ export const AppEditBotTab = scaffoldVueTab({
           true,
           false
         )
-      },
-      managers: {
-        appUsersManager: backend.users,
-        appProfileManager: backend.profile,
-        appCommunitiesManager: backend.communities
       }
     };
   }
 });
 
 function createChatFoldersTabBridge(tab) {
-  const managers = {
-    filtersStorage: backend.dialogs,
-    dialogsStorage: backend.dialogs,
-    appPeersManager: backend.peers,
-    apiManager: backend.session
-  };
   return createTabBridge(tab, {
     container: tab.container,
     middleware: tab.middlewareHelper.get(),
     listenerSetter: tab.listenerSetter,
-    managers,
     scrollable: tab.scrollable
   });
 }
@@ -243,29 +230,11 @@ async function createChatFoldersSettings(tab) {
 }
 
 function createEditFolderTabBridge(tab) {
-  const managers = {
-    filtersStorage: {
-      reloadMissingPeerIds: (filterId, type) => backend.dialogs.reloadMissingPeerIds(filterId, type),
-      getExportedInvites: (filterId) => backend.dialogs.getExportedInvites(filterId),
-      createDialogFilter: async(filter) => backend.dialogs.createDialogFilter(filter),
-      updateDialogFilter: async(filter) => backend.dialogs.updateDialogFilter(filter),
-      exportChatlistInvite: async(filter) => {
-        const exported = await backend.dialogs.exportChatlistInvite(filter);
-        return {
-          filter: exported.filter,
-          invite: exported.invite
-        };
-      },
-      deleteExportedInvite: (filterId, slug) => backend.dialogs.deleteExportedInvite(filterId, slug)
-    },
-    apiManager: backend.session
-  };
   return createTabBridge(tab, {
     container: tab.container,
     title: tab.title,
     middleware: tab.middlewareHelper.get(),
-    listenerSetter: tab.listenerSetter,
-    managers
+    listenerSetter: tab.listenerSetter
   });
 }
 
@@ -298,9 +267,8 @@ function createMyStoriesNavigation(tab) {
       Object.assign(Object.assign(Object.assign({}, getMyStoriesInitArgs()), payload), {isArchive: true})
     ),
     openStoryAuthoring: ({peerId, ...options}) => import('@components/stories/storyAuthoring')
-      .then(({openStoryAuthoring}) => openStoryAuthoring(Object.assign({managers: tab.managers, peerId}, options))),
+      .then(({openStoryAuthoring}) => openStoryAuthoring(Object.assign({peerId}, options))),
     openStory: ({peerId, stories, index, target}) => openStoriesViewer({
-      managers: tab.managers,
       peerId,
       stories,
       index,
@@ -319,7 +287,6 @@ function createMyStoriesAdapter(tab, payload) {
   const peerId = payload.chatId ? payload.chatId.toPeerId(true) : rootScope.myId;
   return {
     peerId,
-    storiesManager: backend.stories,
     events: rootScope,
     resolvePreview: (story) => {
       const media = story.media.document || story.media.photo;
@@ -425,10 +392,6 @@ function createTwoFactorTabBridge(tab) {
   return createTabBridge(tab, {container: tab.container});
 }
 
-function createTwoFactorManagers(tab) {
-  return {passwordManager: backend.privacy};
-}
-
 function createTwoFactorNavigation(tab) {
   return {
     openSet: (payload) => tab.slider.createTab(AppTwoStepVerificationSetTab).open(payload),
@@ -478,7 +441,6 @@ export const AppTwoStepVerificationTab = scaffoldVueTab({
     return {
       tab: createTwoFactorTabBridge(this),
       payload,
-      managers: createTwoFactorManagers(this),
       navigation: createTwoFactorNavigation(this)
     };
   }
@@ -493,7 +455,6 @@ export const AppTwoStepVerificationEnterPasswordTab = scaffoldVueTab({
     return {
       tab: createTwoFactorTabBridge(this),
       payload,
-      managers: createTwoFactorManagers(this),
       navigation: createTwoFactorNavigation(this)
     };
   }
@@ -508,7 +469,6 @@ export const AppTwoStepVerificationReEnterPasswordTab = scaffoldVueTab({
     return {
       tab: createTwoFactorTabBridge(this),
       payload,
-      managers: createTwoFactorManagers(this),
       navigation: createTwoFactorNavigation(this)
     };
   }
@@ -535,7 +495,6 @@ export const AppTwoStepVerificationEmailTab = scaffoldVueTab({
     return {
       tab: createTwoFactorTabBridge(this),
       payload,
-      managers: createTwoFactorManagers(this),
       navigation: createTwoFactorNavigation(this)
     };
   }
@@ -549,7 +508,6 @@ export const AppTwoStepVerificationEmailConfirmationTab = scaffoldVueTab({
     return {
       tab: createTwoFactorTabBridge(this),
       payload,
-      managers: createTwoFactorManagers(this),
       navigation: createTwoFactorNavigation(this)
     };
   }

@@ -14,7 +14,6 @@ import {CHAT_AUTOMATION_RIGHT_GROUPS, createChatAutomationController, getChatAut
 const props = defineProps({
   tab: {type: Object, required: true},
   connectedBot: {type: Object, required: false},
-  managers: {type: Object, required: true},
   navigation: {type: Object, required: true},
   confirmPermissionWarning: {type: Function, required: false},
   confirmPendingBot: {type: Function, required: false},
@@ -133,7 +132,6 @@ function openBot(userId) {
 
 const controller = createChatAutomationController({
   connectedBot: props.connectedBot,
-  managers: props.managers,
   onRecipientsEmpty: () => {
     toastNew({langPackKey: 'ChatAutomation.RecipientsEmpty'});
     openRecipientsPicker(false);

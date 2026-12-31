@@ -9,7 +9,6 @@ import backend from '@backend';
 const props = defineProps({
   tab: {type: Object, required: true},
   payload: {type: Object, required: true},
-  managers: {type: Object, required: true},
   navigation: {type: Object, required: true},
   staticVisuals: {type: Boolean, required: false}
 });
@@ -20,7 +19,7 @@ const email = ref('');
 const error = ref();
 const loading = ref(false);
 const input = ref();
-const controller = createEmailSetupController(backend.account, {
+const controller = createEmailSetupController({
   _: 'emailVerifyPurposeLoginChange'
 });
 

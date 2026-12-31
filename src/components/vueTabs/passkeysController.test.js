@@ -2,6 +2,7 @@ import {createApp, h} from 'vue';
 import {describe, expect, it, vi} from 'vitest';
 import {createPasskeysController} from '@components/vueTabs/passkeysController';
 import usePasskeys from '@/vue/composables/usePasskeys';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 const passkey = (id, name = id) => ({_: 'passkey', id, name, date: 1, last_usage_date: 0});
 const credential = {
@@ -22,30 +23,31 @@ const deferred = () => {
 };
 
 describe('passkeys controller', () => {
-  it('loads, registers, updates, and deletes in manager completion order', async () => {
+  it('loads, registers, updates, and deletes in service completion order', async() => {
     const calls = [];
-    const manager = {
-      getPasskeys: vi.fn(async () => ({passkeys: [passkey('one')]})),
-      initPasskeyRegistration: vi.fn(async () => {
-        calls.push('init');
-        return {options: {data: '{}'}};
-      }),
-      registerPasskey: vi.fn(async () => {
-        calls.push('register');
-        return passkey('two');
-      }),
-      deletePasskey: vi.fn(async (id) => {
-        calls.push(`delete:${id}`);
-        return true;
-      })
-    };
+    mockBackend({
+      account: {
+        getPasskeys: vi.fn(async() => ({passkeys: [passkey('one')]})),
+        initPasskeyRegistration: vi.fn(async() => {
+          calls.push('init');
+          return {options: {data: '{}'}};
+        }),
+        registerPasskey: vi.fn(async() => {
+          calls.push('register');
+          return passkey('two');
+        }),
+        deletePasskey: vi.fn(async(id) => {
+          calls.push(`delete:${id}`);
+          return true;
+        })
+      }
+    });
     const controller = createPasskeysController({
-      accountManager: manager,
-      createCredential: async () => {
+      createCredential: async() => {
         calls.push('credential');
         return credential;
       },
-      getMaxPasskeys: async () => 3
+      getMaxPasskeys: async() => 3
     });
     await controller.load();
     expect(controller.getSnapshot()).toMatchObject({loaded: true, maxPasskeys: 3, passkeys: [passkey('one')]});
@@ -56,18 +58,21 @@ describe('passkeys controller', () => {
     expect(controller.getSnapshot().passkeys).toEqual([passkey('two', 'updated')]);
   });
 
-  it('ignores stale loads, deduplicates deletes, and preserves the latest error', async () => {
+  it('ignores stale loads, deduplicates deletes, and preserves the latest error', async() => {
     const load = deferred();
     const deletion = deferred();
-    const manager = {
-      getPasskeys: () => load.promise,
-      initPasskeyRegistration: async () => ({options: {data: '{}'}}),
-      registerPasskey: async () => {
-        throw new Error('register failed');
-      },
-      deletePasskey: vi.fn(() => deletion.promise)
-    };
-    const controller = createPasskeysController({accountManager: manager, createCredential: async () => credential});
+    const deletePasskey = vi.fn(() => deletion.promise);
+    mockBackend({
+      account: {
+        getPasskeys: () => load.promise,
+        initPasskeyRegistration: async() => ({options: {data: '{}'}}),
+        registerPasskey: async() => {
+          throw new Error('register failed');
+        },
+        deletePasskey
+      }
+    });
+    const controller = createPasskeysController({createCredential: async() => credential});
     const loading = controller.load();
     controller.update(passkey('local'));
     load.resolve({passkeys: [passkey('stale')]});
@@ -78,18 +83,20 @@ describe('passkeys controller', () => {
     const first = controller.delete('local');
     const second = controller.delete('local');
     expect(first).toBe(second);
-    expect(manager.deletePasskey).toHaveBeenCalledTimes(1);
+    expect(deletePasskey).toHaveBeenCalledTimes(1);
     deletion.resolve(true);
     await first;
     expect(controller.getSnapshot().passkeys).toEqual([]);
   });
 
-  it('does not publish async results after disposal', async () => {
+  it('does not publish async results after disposal', async() => {
     const load = deferred();
     const listener = vi.fn();
+    mockBackend({
+      account: {getPasskeys: () => load.promise}
+    });
     const controller = createPasskeysController({
-      accountManager: {getPasskeys: () => load.promise},
-      getMaxPasskeys: async () => 5
+      getMaxPasskeys: async() => 5
     });
     controller.subscribe(listener);
     const loading = controller.load();

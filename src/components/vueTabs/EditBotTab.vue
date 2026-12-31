@@ -22,7 +22,6 @@ import backend from '@backend';
 
 const props = defineProps({
   actions: {type: Object, required: false},
-  managers: {type: Object, required: true},
   navigation: {type: Object, required: false},
   payload: {type: Object, required: true},
   tab: {type: Object, required: true}
@@ -31,10 +30,6 @@ const lifecycle = createAdapterLifecycle();
 const i18n = createI18nAdapter();
 const objectURLs = new ObjectURLScope();
 const actions = props.actions || createEditBotActions(props.navigation);
-const managers = backend.users ? props.managers : {
-  ...props.managers,
-  appUsernamesManager: backend.users
-};
 const middleware = props.tab.middleware || props.tab.middlewareHelper.get();
 const data = shallowRef();
 const firstName = ref('');
@@ -121,7 +116,7 @@ async function load() {
   isLoading.value = true;
   loadError.value = false;
   try {
-    const loaded = await loadEditBotData(props.payload, managers);
+    const loaded = await loadEditBotData(props.payload);
     if(lifecycle.disposed) return;
     data.value = loaded;
     firstName.value = loaded.user.first_name;
@@ -135,7 +130,6 @@ async function load() {
     lifecycle.onDispose(usernameController.subscribe((snapshot) => usernameSnapshot.value = snapshot));
     controller = createEditBotController({
       data: loaded,
-      managers,
       close: props.tab.close,
       onError: (error) => {
         console.error('edit bot save error', error);
@@ -240,7 +234,6 @@ onBeforeUnmount(() => {
     EditBotCommunitySection(
       v-if="data.user.pFlags.bot && data.user.pFlags.bot_can_edit"
       :data="data"
-      :managers="managers"
       :actions="actions"
       :middleware="middleware"
     )
@@ -279,7 +272,6 @@ onBeforeUnmount(() => {
       ref="usernamesSection"
       :user="data.user"
       :peer-id="data.peerId"
-      :managers="managers"
       :actions="actions"
       @focus-main="focusUsername"
     )

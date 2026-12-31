@@ -131,7 +131,6 @@ function createChildMiddlewareHelper(middleware) {
 export function createSessionAvatarController(options, dependencies = {}) {
   const avatarProxy = dependencies.avatarProxy || apiManagerProxy;
   const eventSource = dependencies.eventSource || rootScope;
-  const managers = dependencies.managers;
   const myId = dependencies.myId ?? rootScope.myId;
   const pin = dependencies.pinObjectURL || pinObjectURL;
   const retryDelayMs = dependencies.retryDelayMs ?? LOAD_RETRY_BASE_DELAY_MS;

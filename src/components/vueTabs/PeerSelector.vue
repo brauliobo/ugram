@@ -204,7 +204,6 @@ onBeforeUnmount(() => {
         :badge="badge?.(row)"
         :checkbox-side="checkboxSide"
         :middleware="middleware"
-        :managers="options.managers"
         :multi-select="multiSelect"
         :peers-adapter="peersAdapter"
         :row="row"

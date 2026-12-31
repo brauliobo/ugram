@@ -25,7 +25,6 @@ import {
 const props = defineProps({
   actions: {type: Object, required: true},
   events: {type: Object, required: true},
-  managers: {type: Object, required: true},
   payload: {type: Object, required: true},
   tab: {type: Object, required: true}
 });
@@ -56,7 +55,6 @@ const snapshot = shallowRef({
 const actions = props.actions;
 const controller = createGroupPermissionsController({
   chatId: props.payload.chatId,
-  managers: props.managers,
   actions,
   events: props.events,
   isAlive: () => props.tab.middleware(),

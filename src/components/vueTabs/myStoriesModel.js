@@ -1,3 +1,5 @@
+import backend from '@backend';
+
 const PAGE_SIZE = 30;
 
 function sortStories(stories, isArchive) {
@@ -23,7 +25,6 @@ function uniqueStories(stories) {
 
 export function createMyStoriesController(options) {
   const payload = options.payload || {};
-  const manager = options.storiesManager;
   const peerId = options.peerId;
   const events = options.events;
   const isArchive = !!payload.isArchive;
@@ -112,7 +113,7 @@ export function createMyStoriesController(options) {
       emit();
       return;
     }
-    const capabilities = await manager.cantPinDeleteStories(peerId, ids);
+    const capabilities = await backend.stories.cantPinDeleteStories(peerId, ids);
     if(disposed || generation !== selectionGeneration)
       return;
     canPin = !capabilities.cantPin;
@@ -156,8 +157,8 @@ export function createMyStoriesController(options) {
     try {
       const offsetId = append && items.length ? items[items.length - 1].id : 0;
       const result = await (isArchive ?
-        manager.getStoriesArchive(peerId, PAGE_SIZE, offsetId) :
-        manager.getPinnedStories(peerId, PAGE_SIZE, offsetId));
+        backend.stories.getStoriesArchive(peerId, PAGE_SIZE, offsetId) :
+        backend.stories.getPinnedStories(peerId, PAGE_SIZE, offsetId));
       if(disposed || generation !== requestGeneration)
         return false;
       const nextItems = append ? items.concat(result.stories) : result.stories;
@@ -183,14 +184,14 @@ export function createMyStoriesController(options) {
   };
 
   const loadAlbums = async() => {
-    if(disposed || isArchive || typeof manager.getAlbums !== 'function' || albumsLoading)
+    if(disposed || isArchive || albumsLoading)
       return false;
     const generation = ++albumsGeneration;
     albumsLoading = true;
     albumsError = undefined;
     emit();
     try {
-      albums = await manager.getAlbums(peerId);
+      albums = await backend.stories.getAlbums(peerId);
       if(disposed || generation !== albumsGeneration)
         return false;
       return true;
@@ -210,7 +211,7 @@ export function createMyStoriesController(options) {
   };
 
   const moveAlbumBefore = async(albumId, targetId) => {
-    if(disposed || isArchive || albumsReordering || typeof manager.reorderAlbums !== 'function' || albumId === targetId)
+    if(disposed || isArchive || albumsReordering || albumId === targetId)
       return false;
     const sourceIndex = albums.findIndex((album) => album.album_id === albumId);
     const targetIndex = albums.findIndex((album) => album.album_id === targetId);
@@ -224,7 +225,7 @@ export function createMyStoriesController(options) {
     albumsReordering = true;
     emit();
     try {
-      await manager.reorderAlbums(peerId, next.map((album) => album.album_id));
+      await backend.stories.reorderAlbums(peerId, next.map((album) => album.album_id));
       return true;
     }
     catch(nextError) {
@@ -290,7 +291,7 @@ export function createMyStoriesController(options) {
   const can = async (right, stories = selectedStories()) => {
     if(!stories.length)
       return false;
-    const rights = await Promise.all(stories.map((story) => manager.hasRights(peerId, story.id, right)));
+    const rights = await Promise.all(stories.map((story) => backend.stories.hasRights(peerId, story.id, right)));
     return rights.every(Boolean);
   };
   const runMutation = async (right, mutation) => {
@@ -381,16 +382,16 @@ export function createMyStoriesController(options) {
       emit();
     },
     moveSelected() {
-      return runMutation('pin', (ids) => manager.togglePinned(peerId, ids, isArchive));
+      return runMutation('pin', (ids) => backend.stories.togglePinnedStory(peerId, ids, isArchive));
     },
     pinSelected(pin = true) {
-      return runMutation('pin', (ids) => manager.togglePinnedToTop(peerId, ids, pin));
+      return runMutation('pin', (ids) => backend.stories.toggleStoryPinnedToTop(peerId, ids, pin));
     },
     async deleteSelected(confirmDelete) {
       const stories = selectedStories();
       if(!await can('delete', stories) || !await confirmDelete(stories.length))
         return false;
-      return runMutation('delete', (ids) => manager.deleteStories(peerId, ids));
+      return runMutation('delete', (ids) => backend.stories.deleteStories(peerId, ids));
     },
     openStory(id, target) {
       const index = items.findIndex((story) => story.id === id);
@@ -399,9 +400,9 @@ export function createMyStoriesController(options) {
       return options.openStory({peerId, id, stories: items.slice(), index, count, target});
     },
     async openAlbum(albumId, target) {
-      if(disposed || typeof manager.getAlbumStories !== 'function' || !options.openStory)
+      if(disposed || !options.openStory)
         return false;
-      const result = await manager.getAlbumStories(peerId, albumId, PAGE_SIZE, 0);
+      const result = await backend.stories.getAlbumStories(peerId, albumId, PAGE_SIZE, 0);
       if(disposed || !result?.stories?.length)
         return false;
       options.openStory({peerId, stories: result.stories, index: 0, count: result.count, target});

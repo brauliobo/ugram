@@ -20,7 +20,6 @@ import backend from '@backend';
 const props = defineProps({
     tab: {type: Object, required: true},
     payload: {type: Object, required: true},
-    managers: {type: Object, required: false},
     actions: {type: Object, required: false},
     myId: {type: Number, required: false},
     onError: {type: Function, required: false}
@@ -54,7 +53,6 @@ const snapshot = shallowRef({
     hasChanges: false,
     isSaving: false
 });
-const managers = props.managers || props.tab.managers;
 let saveButton;
 function t(key) {
     languageVersion.value;
@@ -199,7 +197,6 @@ async function transferOwnership({chatId, userId}) {
         button: {langKey: 'Confirm'},
         descriptionLangArgs: [peerTitle],
         descriptionLangKey: 'ChatOwnershipPasswordDescription',
-        managers,
         titleLangKey: 'ChatOwnershipPasswordTitle',
         callback: (password) => backend.chats.editChatCreator(chatId, userId, password)
     });
@@ -213,7 +210,6 @@ const actions = Object.assign(Object.assign({}, props.actions), {confirm: ((_b =
 const controller = createUserPermissionsController({
     tab: props.tab,
     payload: props.payload,
-    managers,
     actions,
     myId: props.myId
 });

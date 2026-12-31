@@ -5,33 +5,31 @@ import {mockBackend} from '@/tests/helpers/mockBackend';
 
 function createHarness() {
   const reviewsSource = createObservableSnapshot([{botId: 42, device: 'Browser', location: 'Testland'}]);
-  const managers = ((__m) => { mockBackend({business: {...__m.appBusinessManager}}); return __m; })({
-    appBusinessManager: {
-      confirmBotConnection: vi.fn().mockResolvedValue(true),
-      rejectBotConnection: vi.fn().mockResolvedValue(true)
-    }
-  });
+  const business = {
+    confirmBotConnection: vi.fn().mockResolvedValue(true),
+    rejectBotConnection: vi.fn().mockResolvedValue(true)
+  };
+  mockBackend({business});
   const onSuccess = vi.fn();
   const onError = vi.fn();
   const controller = createChatAutomationConnectionReviewController({
     reviewsSource,
-    managers,
     onSuccess,
     onError
   });
-  return {controller, managers, onError, onSuccess, reviewsSource};
+  return {controller, business, onError, onSuccess, reviewsSource};
 }
 
 describe('chat automation connection review controller', () => {
-  it('routes confirm and reject actions through the business manager', async() => {
+  it('routes confirm and reject actions through the business service', async() => {
     const harness = createHarness();
     await expect(harness.controller.perform('confirm')).resolves.toBe(true);
-    expect(harness.managers.appBusinessManager.confirmBotConnection).toHaveBeenCalledWith(42);
+    expect(harness.business.confirmBotConnection).toHaveBeenCalledWith(42);
     expect(harness.onSuccess).toHaveBeenCalledWith('confirm');
 
     harness.reviewsSource.setSnapshot([{botId: 77}]);
     await expect(harness.controller.perform('reject')).resolves.toBe(true);
-    expect(harness.managers.appBusinessManager.rejectBotConnection).toHaveBeenCalledWith(77);
+    expect(harness.business.rejectBotConnection).toHaveBeenCalledWith(77);
     expect(harness.onSuccess).toHaveBeenCalledWith('reject');
     harness.controller.dispose();
   });
@@ -40,7 +38,7 @@ describe('chat automation connection review controller', () => {
     let rejectAction;
     const pending = new Promise((_resolve, reject) => rejectAction = reject);
     const harness = createHarness();
-    harness.managers.appBusinessManager.confirmBotConnection.mockReturnValue(pending);
+    harness.business.confirmBotConnection.mockReturnValue(pending);
     const first = harness.controller.perform('confirm');
     await expect(harness.controller.perform('reject')).resolves.toBe(false);
     rejectAction(new Error('offline'));

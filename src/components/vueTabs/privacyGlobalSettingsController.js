@@ -2,17 +2,6 @@ import PrivacySectionController from '@components/privacySectionModel';
 
 import { applyGiftsSettings, applyLastSeenSettings, canHideReadTime, createGiftsSettingsDraft, createLastSeenSettingsDraft, giftsSettingsEqual, lastSeenSettingsEqual } from '@components/vueTabs/privacyGlobalSettingsModel';
 import backend from '@backend';
-export function createPrivacyGlobalManager() {
-    
-    const privacyManager = backend.privacy;
-    const usersManager = backend.users;
-    return {
-        getPrivacy: (inputKey) => privacyManager.getPrivacy(inputKey),
-        setPrivacy: (inputKey, rules) => privacyManager.setPrivacy(inputKey, rules),
-        getUserInput: (userId) => (usersManager.resolveUserRef || usersManager.getUserInput).call(usersManager, userId),
-        setGlobalPrivacySettings: (settings) => privacyManager.setGlobalPrivacySettings(settings)
-    };
-}
 function finishController(section, saveGlobal, onPrivacySaved) {
     const sectionPromise = section.destroy();
     const globalPromise = saveGlobal();
@@ -24,7 +13,6 @@ export class LastSeenPrivacyController {
     constructor(options) {
         this.globalPrivacy = options.globalPrivacy;
         this.draft = createLastSeenSettingsDraft(options.globalPrivacy);
-        this.managers = options.managers;
         this.onPrivacySaved = options.onPrivacySaved;
         this.section = new PrivacySectionController({
             title: 'LastSeenTitle',
@@ -37,8 +25,7 @@ export class LastSeenPrivacyController {
             exceptionTexts: [
                 'PrivacySettingsController.NeverShare',
                 'PrivacySettingsController.AlwaysShare'
-            ],
-            managers: options.managers
+            ]
         });
     }
     canHideReadTime() {
@@ -51,7 +38,7 @@ export class LastSeenPrivacyController {
             const hideReadTime = this.canHideReadTime();
             if (lastSeenSettingsEqual(this.globalPrivacy, this.draft, hideReadTime))
                 return;
-            return this.managers.setGlobalPrivacySettings(applyLastSeenSettings(this.globalPrivacy, this.draft, hideReadTime));
+            return backend.privacy.setGlobalPrivacySettings(applyLastSeenSettings(this.globalPrivacy, this.draft, hideReadTime));
         }, this.onPrivacySaved);
         return this.destroyPromise;
     }
@@ -60,7 +47,6 @@ export class GiftsPrivacyController {
     constructor(options) {
         this.globalPrivacy = options.globalPrivacy;
         this.draft = createGiftsSettingsDraft(options.globalPrivacy);
-        this.managers = options.managers;
         this.onPrivacySaved = options.onPrivacySaved;
         this.isPremium = options.premium;
         this.section = new PrivacySectionController({
@@ -71,8 +57,7 @@ export class GiftsPrivacyController {
                 'PrivacySettingsController.NeverAllow',
                 'PrivacySettingsController.AlwaysAllow'
             ],
-            allowMiniApps: true,
-            managers: options.managers
+            allowMiniApps: true
         });
     }
     setPremium(value) {
@@ -96,7 +81,7 @@ export class GiftsPrivacyController {
         this.destroyPromise = finishController(this.section, () => {
             if (!this.isPremium || giftsSettingsEqual(this.globalPrivacy, this.draft))
                 return;
-            return this.managers.setGlobalPrivacySettings(applyGiftsSettings(this.globalPrivacy, this.draft));
+            return backend.privacy.setGlobalPrivacySettings(applyGiftsSettings(this.globalPrivacy, this.draft));
         }, this.onPrivacySaved);
         return this.destroyPromise;
     }

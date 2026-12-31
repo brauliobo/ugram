@@ -5,7 +5,6 @@ import {canLoadGifsPage, createGifsSearchState, finishGifsPage, resetGifsSearchS
 import backend from '@backend';
 const props = defineProps({
     tab: {type: Object, required: true},
-    managers: {type: Object, required: false},
     navigation: {type: Object, required: false},
     focusController: {type: Object, required: false},
     masonryFactory: {type: Function, required: false}

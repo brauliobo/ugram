@@ -83,7 +83,7 @@ export function createGroupStickersController(options) {
             const [chatFull, chat, appConfig, allStickers] = await Promise.all([
                 backend.profile.getChatFull(options.payload.chatId),
                 backend.chats.getChat(options.payload.chatId),
-                options.managers.getAppConfig(),
+                backend.session.getAppConfig(),
                 isEmoji ?
                     backend.stickers.getEmojiStickers() :
                     backend.stickers.getAllStickers()

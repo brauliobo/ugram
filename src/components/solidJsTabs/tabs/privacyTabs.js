@@ -147,7 +147,6 @@ export const AppPasskeysTab = scaffoldVueTab({
   getComponentProps: function(payload) {
     return {
       payload,
-      managers: {accountManager: backend.account},
       maxPasskeys: backend.session.getAppConfig().then((config) => config.passkeys_account_passkeys_max || 0),
       openPasskeyDetails: (options) => {
         void import('@components/popups/passkey').then(({default: showPasskeyPopup}) => showPasskeyPopup(options));
@@ -189,9 +188,6 @@ export const AppChangeLoginEmailTab = scaffoldVueTab({
         close: () => this.close()
       },
       payload,
-      managers: {
-        appAccountManager: backend.account
-      },
       navigation: {
         openCode: (codePayload) => {
           void this.slider.createTab(AppChangeLoginEmailCodeTab).open(codePayload);
@@ -208,10 +204,7 @@ export const AppMessagesAutoDeleteTab = scaffoldVueTab({
   getComponentProps: function(payload) {
     return {
       tab: createTabBridge(this),
-      payload,
-      managers: {
-        appPrivacyManager: backend.privacy
-      }
+      payload
     };
   }
 });
@@ -229,7 +222,6 @@ export const AppBlockedUsersTab = scaffoldVueTab({
         container: this.container,
         content: this.content,
         listenerSetter: this.listenerSetter,
-        managers: this.managers,
         middleware: this.middlewareHelper.get(),
         scrollable: this.scrollable
       },
@@ -256,10 +248,7 @@ export const AppPrivacyProfilePhotoTab = scaffoldVueTab({
   getComponentModule: () => import('@components/vueTabs/PrivacyProfilePhotoTab.vue'),
   getComponentProps: function() {
     return {
-      tab: createPrivacyTabProps(this, 'profilePhoto').tab,
-      managers: {
-        appProfileManager: backend.profile
-      }
+      tab: createPrivacyTabProps(this, 'profilePhoto').tab
     };
   }
 });
@@ -294,9 +283,6 @@ export const AppConnectedBotSessionTab = scaffoldVueTabEventable({
       }),
       connectedBot: payload.connectedBot,
       eventSource: rootScope,
-      managers: {
-        appBusinessManager: backend.business
-      },
       navigation: {
         openAutomation: (connectedBot) => {
           void this.slider.createTab(tabRegistry.AppChatAutomationTab).open({connectedBot});
@@ -324,11 +310,7 @@ export const AppActiveSessionsTab = scaffoldVueTabEventable({
       }),
       authorizations: payload.authorizations,
       connectedBot: payload.connectedBot,
-      eventSource: rootScope,
-      managers: {
-        accountManager: backend.account,
-        businessManager: backend.business
-      }
+      eventSource: rootScope
     };
   }
 });
@@ -343,10 +325,7 @@ export const AppActiveWebSessionsTab = scaffoldVueTabEventable({
         container: this.container,
         middleware: this.middlewareHelper.get()
       }),
-      authorizations,
-      managers: {
-        seamlessLoginManager: backend.account
-      }
+      authorizations
     };
   }
 });
@@ -397,16 +376,6 @@ export const AppPrivacyAndSecurityTab = scaffoldVueTabEventable({
     return {
       tab: createTabBridge(this, {container: this.container, slider: this.slider}),
       payload,
-      managers: {
-        appUsersManager: backend.users,
-        appSeamlessLoginManager: backend.account,
-        appAccountManager: backend.account,
-        passwordManager: backend.privacy,
-        appStateManager: backend.settings,
-        appPrivacyManager: backend.privacy,
-        appPaymentsManager: backend.payments,
-        appDraftsManager: backend.messages
-      },
       actions: {
         openAgeVerification: () => AgeVerificationPopup.create(),
         openPasskeyDetails: (options) => {

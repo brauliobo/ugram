@@ -23,7 +23,6 @@ const props = defineProps({
   authorizationTtlDays: {type: Number, required: false},
   connectedBot: {type: Object, required: false},
   eventSource: {type: Object, required: false},
-  managers: {type: Object, required: false},
   onError: {type: Function, required: false},
   peersAdapter: {type: Object, required: false},
   tab: {type: Object, required: true}
@@ -156,10 +155,6 @@ onMounted(() => {
     authorizationTtlDays: props.authorizationTtlDays,
     connectedBot: props.connectedBot,
     eventSource: props.eventSource,
-    managers: props.managers || {
-      accountManager: backend.account,
-      businessManager: backend.business
-    },
     onError: showError
   });
   unsubscribe = controller.subscribe((nextSnapshot) => snapshot.value = nextSnapshot);

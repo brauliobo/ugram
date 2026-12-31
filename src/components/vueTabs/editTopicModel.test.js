@@ -44,29 +44,32 @@ describe('editTopicModel', () => {
     expect(validateEditTopicDraft({title: 'a'.repeat(71), iconColor: 1}, undefined).titleValid).toBe(false);
   });
 
-  it('loads official forum topic default icons from stickersManager and degrades gracefully', async() => {
+  it('loads official forum topic default icons from stickers service and degrades gracefully', async() => {
     const docs = [
       {_: 'document', id: '101', stickerEmojiRaw: '📢'},
       {_: 'document', id: '102', stickerEmojiRaw: '💡'}
     ];
     const getStickerSet = vi.fn(async() => ({_: 'messages.stickerSet', documents: docs}));
-    expect(await loadDefaultTopicIcons({getStickerSet})).toEqual(docs);
+    mockBackend({stickers: {getStickerSet}});
+    expect(await loadDefaultTopicIcons()).toEqual(docs);
     expect(getStickerSet).toHaveBeenCalledWith({_: 'inputStickerSetEmojiDefaultTopicIcons'});
 
-    expect(await loadDefaultTopicIcons(undefined)).toEqual([]);
-    expect(await loadDefaultTopicIcons({getStickerSet: vi.fn(async() => {
+    mockBackend({stickers: {getStickerSet: vi.fn(async() => undefined)}});
+    expect(await loadDefaultTopicIcons()).toEqual([]);
+    mockBackend({stickers: {getStickerSet: vi.fn(async() => {
       throw new Error('offline');
-    })})).toEqual([]);
+    })}});
+    expect(await loadDefaultTopicIcons()).toEqual([]);
   });
 
   it('sends inverted hidden flag to editForumTopic matching Show in Topics semantics', async() => {
     const editForumTopic = vi.fn(async() => {});
     const close = vi.fn();
+    mockBackend({
+      messages: {createForumTopic: vi.fn(), editForumTopic},
+      dialogs: {getForumTopic: vi.fn()}
+    });
     const controller = createEditTopicController({
-      managers: ((__m) => { mockBackend({dialogs: {...__m.dialogsStorage}}); return __m; })({
-        messagesManager: {createForumTopic: vi.fn(), editForumTopic},
-        dialogsStorage: {getForumTopic: vi.fn()}
-      }),
       payload: {peerId: -10011, threadId: GENERAL_TOPIC_ID},
       close
     });
@@ -102,23 +105,23 @@ describe('editTopicModel', () => {
     const iconDoc = {_: 'document', id: '5309984423003823246', stickerEmojiRaw: '📢'};
     const editForumTopic = vi.fn(async() => {});
     const close = vi.fn();
+    mockBackend({
+      messages: {createForumTopic: vi.fn(), editForumTopic},
+      dialogs: {
+        getForumTopic: vi.fn(async() => ({
+          _: 'forumTopic',
+          id: 7,
+          title: 'Updates',
+          icon_color: TOPIC_COLORS[2],
+          icon_emoji_id: undefined,
+          pFlags: {}
+        }))
+      },
+      stickers: {
+        getStickerSet: vi.fn(async() => ({_: 'messages.stickerSet', documents: [iconDoc]}))
+      }
+    });
     const controller = createEditTopicController({
-      managers: ((__m) => { mockBackend({dialogs: {...__m.dialogsStorage}}); return __m; })({
-        messagesManager: {createForumTopic: vi.fn(), editForumTopic},
-        dialogsStorage: {
-          getForumTopic: vi.fn(async() => ({
-            _: 'forumTopic',
-            id: 7,
-            title: 'Updates',
-            icon_color: TOPIC_COLORS[2],
-            icon_emoji_id: undefined,
-            pFlags: {}
-          }))
-        },
-        stickersManager: {
-          getStickerSet: vi.fn(async() => ({_: 'messages.stickerSet', documents: [iconDoc]}))
-        }
-      }),
       payload: {peerId: -10055, threadId: 7},
       close
     });
@@ -152,11 +155,11 @@ describe('editTopicModel', () => {
     const createForumTopic = vi.fn(async() => 19);
     const close = vi.fn();
     const openTopic = vi.fn();
+    mockBackend({
+      messages: {createForumTopic, editForumTopic: vi.fn()},
+      dialogs: {getForumTopic: vi.fn()}
+    });
     const controller = createEditTopicController({
-      managers: ((__m) => { mockBackend({dialogs: {...__m.dialogsStorage}}); return __m; })({
-        messagesManager: {createForumTopic, editForumTopic: vi.fn()},
-        dialogsStorage: {getForumTopic: vi.fn()}
-      }),
       payload: {peerId: 11},
       close,
       navigation: {openTopic}

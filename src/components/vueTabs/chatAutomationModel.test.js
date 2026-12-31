@@ -28,15 +28,22 @@ function connectedBot(recipients) {
         location: 'Testland'
     };
 }
-function managers(overrides = {}) {
-    return ((__m) => { mockBackend({business: {...__m.appBusinessManager}, users: {...__m.appUsersManager, ...(__m.appUsersManager?.getApiUsers ? {fetchUsers: __m.appUsersManager.getApiUsers} : {}), ...(__m.appUsersManager?.getUserInput ? {resolveUserRef: __m.appUsersManager.getUserInput} : {})}}); return __m; })({
-        appBusinessManager: Object.assign({ searchBusinessBots: vi.fn().mockResolvedValue({ userIds: [77] }), updateConnectedBot: vi.fn().mockResolvedValue(undefined) }, overrides.appBusinessManager),
-        appUsersManager: Object.assign({ getUser: vi.fn().mockResolvedValue({
+function setupServices(overrides = {}) {
+    mockBackend({
+        business: {
+            searchBusinessBots: vi.fn().mockResolvedValue({ userIds: [77] }),
+            updateConnectedBot: vi.fn().mockResolvedValue(undefined),
+            ...overrides.business
+        },
+        users: {
+            getUser: vi.fn().mockResolvedValue({
                 _: 'user',
                 id: 42,
                 username: 'automation_bot',
                 pFlags: {}
-            }) }, overrides.appUsersManager)
+            }),
+            ...overrides.users
+        }
     });
 }
 afterEach(() => {
@@ -45,14 +52,14 @@ afterEach(() => {
 });
 describe('chat automation controller', () => {
     it('keeps connected bot state and exposes recipient picker boundaries', () => {
+        setupServices();
         const controller = createChatAutomationController({
             connectedBot: connectedBot({
                 _: 'businessBotRecipients',
                 pFlags: { exclude_selected: true, contacts: true },
                 users: [10],
                 exclude_users: [20]
-            }),
-            managers: managers()
+            })
         });
         expect(controller.getSnapshot()).toMatchObject({
             botId: 42,
@@ -84,8 +91,8 @@ describe('chat automation controller', () => {
         var _a;
         vi.useFakeTimers();
         const searchBusinessBots = vi.fn().mockResolvedValue({ userIds: [77] });
+        setupServices({ business: { searchBusinessBots, updateConnectedBot: vi.fn() } });
         const controller = createChatAutomationController({
-            managers: managers(((__m) => { mockBackend({business: {...__m.appBusinessManager}}); return __m; })({ appBusinessManager: { searchBusinessBots, updateConnectedBot: vi.fn() } })),
             searchDelay: 25
         });
         const snapshots = [];
@@ -104,14 +111,14 @@ describe('chat automation controller', () => {
         yield vi.advanceTimersByTimeAsync(100);
         expect((_a = snapshots[snapshots.length - 1]) === null || _a === void 0 ? void 0 : _a.searchResults).toEqual([]);
     }));
-    it('confirms grouped permissions atomically and preserves fixed rights', () => __awaiter(void 0, void 0, void 0, function* () {
+    it('confirms grouped permissions atomically and preserves fixed rights', async() => {
+        setupServices();
         const controller = createChatAutomationController({
-            connectedBot: connectedBot(),
-            managers: managers()
+            connectedBot: connectedBot()
         });
         const messages = CHAT_AUTOMATION_RIGHT_GROUPS[0];
         const confirm = vi.fn().mockResolvedValue(false);
-        yield controller.toggleGroup(messages, confirm);
+        await controller.toggleGroup(messages, confirm);
         expect(confirm).not.toHaveBeenCalled();
         expect(controller.getSnapshot().rights).toMatchObject({
             reply: true,
@@ -119,69 +126,69 @@ describe('chat automation controller', () => {
             delete_sent_messages: true,
             delete_received_messages: true
         });
-        yield controller.toggleRight('delete_sent_messages', true, confirm);
+        await controller.toggleRight('delete_sent_messages', true, confirm);
         expect(confirm).not.toHaveBeenCalled();
-        yield controller.toggleRight('transfer_stars', true, confirm);
+        await controller.toggleRight('transfer_stars', true, confirm);
         expect(confirm).toHaveBeenCalledWith('ChatAutomation.StarsWarning');
         expect(controller.getSnapshot().rights.transfer_stars).toBe(false);
         confirm.mockResolvedValue(true);
-        yield controller.toggleGroup(CHAT_AUTOMATION_RIGHT_GROUPS[2], confirm);
+        await controller.toggleGroup(CHAT_AUTOMATION_RIGHT_GROUPS[2], confirm);
         expect(confirm).toHaveBeenCalledWith('ChatAutomation.GiftsAndStarsWarning');
         expect(controller.getSnapshot().rights.view_gifts).toBe(true);
         controller.dispose();
-    }));
-    it('saves through the business manager and retains dirty edits made mid-save', () => __awaiter(void 0, void 0, void 0, function* () {
+    });
+    it('saves through the business service and retains dirty edits made mid-save', async() => {
         let resolveSave;
         const firstSave = new Promise((resolve) => resolveSave = resolve);
         const updateConnectedBot = vi.fn()
             .mockImplementationOnce(() => firstSave)
             .mockResolvedValue(undefined);
+        setupServices({ business: { searchBusinessBots: vi.fn(), updateConnectedBot } });
         const controller = createChatAutomationController({
-            connectedBot: connectedBot(),
-            managers: managers(((__m) => { mockBackend({business: {...__m.appBusinessManager}}); return __m; })({ appBusinessManager: { searchBusinessBots: vi.fn(), updateConnectedBot } }))
+            connectedBot: connectedBot()
         });
-        yield controller.toggleRight('delete_sent_messages', true, vi.fn().mockResolvedValue(true));
+        await controller.toggleRight('delete_sent_messages', true, vi.fn().mockResolvedValue(true));
         const savePromise = controller.save();
-        yield Promise.resolve();
-        yield controller.toggleRight('delete_received_messages', true, vi.fn().mockResolvedValue(true));
+        await Promise.resolve();
+        await controller.toggleRight('delete_received_messages', true, vi.fn().mockResolvedValue(true));
         resolveSave();
-        yield expect(savePromise).resolves.toBe(false);
+        await expect(savePromise).resolves.toBe(false);
         expect(controller.hasChanges()).toBe(true);
-        yield expect(controller.save()).resolves.toBe(true);
+        await expect(controller.save()).resolves.toBe(true);
         expect(updateConnectedBot).toHaveBeenCalledTimes(2);
         expect(updateConnectedBot.mock.calls[1][0].rights.pFlags).toMatchObject({
             delete_sent_messages: true,
             delete_received_messages: true
         });
         controller.dispose();
-    }));
-    it('reports search and save failures without mutating the persisted draft', () => __awaiter(void 0, void 0, void 0, function* () {
+    });
+    it('reports search and save failures without mutating the persisted draft', async() => {
         vi.useFakeTimers();
         const saveError = { type: 'CONNECTED_BOT_CHANGED' };
         const onSaveError = vi.fn();
+        setupServices({
+            business: {
+                searchBusinessBots: vi.fn().mockRejectedValue(new Error('offline')),
+                updateConnectedBot: vi.fn().mockRejectedValue(saveError)
+            }
+        });
         const controller = createChatAutomationController({
             connectedBot: connectedBot(),
-            managers: managers(((__m) => { mockBackend({business: {...__m.appBusinessManager}}); return __m; })({
-                appBusinessManager: {
-                    searchBusinessBots: vi.fn().mockRejectedValue(new Error('offline')),
-                    updateConnectedBot: vi.fn().mockRejectedValue(saveError)
-                }
-            })),
             searchDelay: 1,
             onSaveError
         });
         controller.removeBot();
         controller.updateBotQuery('missing_bot');
-        yield vi.advanceTimersByTimeAsync(1);
+        await vi.advanceTimersByTimeAsync(1);
         expect(controller.getSnapshot()).toMatchObject({
             searching: false,
             searchFailed: true,
             searchFinished: true
         });
         controller.selectBot(77);
-        yield expect(controller.save()).rejects.toBe(saveError);
+        await expect(controller.save()).rejects.toBe(saveError);
         expect(onSaveError).toHaveBeenCalledWith(saveError);
         expect(controller.hasChanges()).toBe(true);
         controller.dispose();
-    }));
+    });
 });

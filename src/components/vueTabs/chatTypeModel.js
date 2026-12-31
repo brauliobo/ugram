@@ -203,7 +203,7 @@ function getExportedInviteLink(chatFull) {
 }
 
 export function createChatTypeController(options) {
-  const {payload, managers} = options;
+  const {payload} = options;
   let disposed = false;
   let original = {
     visibility: 'private',
@@ -434,7 +434,7 @@ export function createChatTypeController(options) {
   }
 
   async function moveCollectibleUsername(index, offset) {
-    if(disposed || !backend.users.reorderUsernames) {
+    if(disposed) {
       return false;
     }
     const target = index + offset;

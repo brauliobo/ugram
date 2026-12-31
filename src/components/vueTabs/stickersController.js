@@ -1,5 +1,6 @@
 import {getStickerSetInputById} from '@lib/appManagers/utils/stickers/getStickerSetInput';
 import {filterStickerSets} from '@components/vueTabs/stickersModel';
+import backend from '@backend';
 
 function createSnapshot() {
   return {status: 'loading', isLoading: false, query: '', sets: [], documents: {}, installed: {}, changing: {}};
@@ -38,7 +39,7 @@ export function createStickersController(options) {
   const loadFullSets = async(sets, currentRequest) => {
     await Promise.all(sets.map(async(set) => {
       try {
-        const full = await options.manager.getStickerSet(getStickerSetInputById(set));
+        const full = await backend.stickers.getStickerSet(getStickerSetInputById(set));
         if(disposed || currentRequest !== requestId)
           return;
         const key = String(set.id);
@@ -69,7 +70,7 @@ export function createStickersController(options) {
       };
       emit();
       try {
-        const coveredSets = query ? await options.manager.searchStickerSets(query, false) : await options.manager.getFeaturedStickers();
+        const coveredSets = query ? await backend.stickers.searchStickerSets(query, false) : await backend.stickers.getFeaturedStickers();
         if(disposed || currentRequest !== requestId)
           return false;
         const sets = filterStickerSets(coveredSets, query);
@@ -111,8 +112,8 @@ export function createStickersController(options) {
       snapshot.changing[key] = true;
       emit();
       try {
-        const full = await options.manager.getStickerSet(getStickerSetInputById(set));
-        const changed = await options.manager.toggleStickerSet(full.set);
+        const full = await backend.stickers.getStickerSet(getStickerSetInputById(set));
+        const changed = await backend.stickers.toggleStickerSet(full.set);
         if(disposed)
           return false;
         snapshot.changing[key] = false;

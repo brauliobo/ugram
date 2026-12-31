@@ -9,8 +9,7 @@ import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import backend from '@backend';
 const props = defineProps({
     tab: {type: Object, required: true},
-    payload: {type: Object, required: true},
-    managers: {type: Object, required: false}
+    payload: {type: Object, required: true}
 });
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();

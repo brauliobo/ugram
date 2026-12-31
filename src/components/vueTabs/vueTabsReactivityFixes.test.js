@@ -102,13 +102,15 @@ describe('vueTabs reactivity and non-flicker fixes', () => {
 
   it('preserves private search results and settledQuery while debouncing a non-empty query', async() => {
     vi.useFakeTimers();
-    const messagesManager = {
-      getHistory: vi.fn(async({query}) => ({
-        count: 1,
-        messages: [{_: 'message', id: 1, mid: 1, peerId: 31, fromId: 12, date: 100, message: query, pFlags: {}}]
-      }))
-    };
-    const controller = createPrivateSearchController({messagesManager, peerId: 31, query: '', debounceMs: 50});
+    mockBackend({
+      messages: {
+        getHistory: vi.fn(async({query}) => ({
+          count: 1,
+          messages: [{_: 'message', id: 1, mid: 1, peerId: 31, fromId: 12, date: 100, message: query, pFlags: {}}]
+        }))
+      }
+    });
+    const controller = createPrivateSearchController({peerId: 31, query: '', debounceMs: 50});
     controller.setQuery('alpha', {immediate: true});
     await vi.waitFor(() => expect(controller.getSnapshot().settledQuery).toBe('alpha'));
 
@@ -127,21 +129,20 @@ describe('vueTabs reactivity and non-flicker fixes', () => {
     const secondLoad = deferred();
     let calls = 0;
     const peer = {_: 'channel', id: 101, access_hash: 1, title: 'Chat', photo: {_: 'chatPhotoEmpty'}, date: 1, pFlags: {megagroup: true}, usernames: [{_: 'username', username: 'chat101', pFlags: {active: true}}]};
+    mockBackend({
+      peers: {
+        getPeer: vi.fn(() => {
+          calls++;
+          return calls === 1 ? Promise.resolve(peer) : secondLoad.promise;
+        })
+      },
+      profile: {getCachedFullChat: vi.fn(async() => undefined)}
+    });
     const controller = createSharedFolderController({
       payload: {
         filter: {_: 'dialogFilterChatlist', id: 7, title: {_: 'textWithEntities', text: 'Team', entities: []}, includePeerIds: [-101], excludePeerIds: [], pFlags: {}},
         chatlistInvite: {_: 'exportedChatlistInvite', title: 'Team', url: 'https://t.me/+t', peers: [{_: 'peerChannel', channel_id: 101}]}
-      },
-      managers: ((__m) => { mockBackend({peers: {...__m.appPeersManager, ...(__m.appPeersManager?.getInputPeerById ? {resolvePeerRef: __m.appPeersManager.getInputPeerById} : {}), ...(__m.appPeersManager?.getOutputPeer ? {resolveOutputPeer: __m.appPeersManager.getOutputPeer} : {})}, profile: {...__m.appProfileManager}, dialogs: {...__m.filtersStorage}}); return __m; })({
-        appPeersManager: {
-          getPeer: vi.fn(() => {
-            calls++;
-            return calls === 1 ? Promise.resolve(peer) : secondLoad.promise;
-          })
-        },
-        appProfileManager: {getCachedFullChat: vi.fn(async() => undefined)},
-        filtersStorage: {}
-      })
+      }
     });
 
     await controller.load();
@@ -167,8 +168,8 @@ describe('vueTabs reactivity and non-flicker fixes', () => {
       settings: {passcode: {enabled: true, autoLockTimeoutMins: 5, lockShortcutEnabled: true, lockShortcut: ['Ctrl']}, theme: 'day'}
     });
     const pendingState = deferred();
+    mockBackend({settings: {getState: vi.fn(() => pendingState.promise)}});
     const controller = createPasscodeLockController({
-      managers: ((__m) => { mockBackend({settings: {...__m.appStateManager}}); return __m; })({appStateManager: {getState: vi.fn(() => pendingState.promise)}}),
       settingsAdapter: {
         getSnapshot: () => settingsSource.getSnapshot().settings,
         subscribe(listener) {
@@ -198,17 +199,16 @@ describe('vueTabs reactivity and non-flicker fixes', () => {
   it('preserves invite link importer rows and does not drop overlapping searches', async() => {
     const first = deferred();
     const second = deferred();
+    mockBackend({
+      chats: {
+        getChatInviteImporters: vi.fn()
+          .mockResolvedValueOnce({importers: [{_: 'chatInviteImporter', user_id: 1, date: 10}], users: [{_: 'user', id: 1, first_name: 'Ada'}]})
+          .mockReturnValueOnce(first.promise)
+          .mockReturnValueOnce(second.promise)
+      }
+    });
     const controller = createChatInviteLinkController({
-      payload: {chatId: 77, chatInvite: {_: 'chatInviteExported', link: 'https://t.me/+a', requested: 1, pFlags: {}}},
-      managers: ((__m) => { mockBackend({chats: {...__m.appChatInvitesManager, ...__m.appChatsManager}}); return __m; })({
-        appChatInvitesManager: {
-          getChatInviteImporters: vi.fn()
-            .mockResolvedValueOnce({importers: [{_: 'chatInviteImporter', user_id: 1, date: 10}], users: [{_: 'user', id: 1, first_name: 'Ada'}]})
-            .mockReturnValueOnce(first.promise)
-            .mockReturnValueOnce(second.promise)
-        },
-        appChatsManager: {}
-      })
+      payload: {chatId: 77, chatInvite: {_: 'chatInviteExported', link: 'https://t.me/+a', requested: 1, pFlags: {}}}
     });
 
     await controller.load();
@@ -232,15 +232,15 @@ describe('vueTabs reactivity and non-flicker fixes', () => {
     const pendingSearch = deferred();
     const set = {_: 'stickerSet', id: 1, access_hash: 1, title: 'Cats', short_name: 'cats', count: 2, hash: 1, pFlags: {}};
     const onError = vi.fn();
-    const controller = createStickersController({
-      manager: {
+    mockBackend({
+      stickers: {
         getFeaturedStickers: vi.fn(async() => [{_: 'stickerSetCovered', set}]),
         searchStickerSets: vi.fn(() => pendingSearch.promise),
         getStickerSet: vi.fn(async() => ({set, documents: []})),
         toggleStickerSet: vi.fn().mockRejectedValueOnce(new Error('toggle failed'))
-      },
-      onError
+      }
     });
+    const controller = createStickersController({onError});
 
     await controller.load();
     expect(controller.getSnapshot().status).toBe('ready');
@@ -264,16 +264,16 @@ describe('vueTabs reactivity and non-flicker fixes', () => {
 
     // Admin recent actions
     const nextAdminLogs = deferred();
+    mockBackend({
+      chats: {
+        getAdminLogs: vi.fn()
+          .mockResolvedValueOnce({items: [{_: 'channelAdminLogEvent', id: 1, date: 1, user_id: 10, action: {_: 'channelAdminLogEventActionToggleInvites', new_value: true}}]})
+          .mockReturnValueOnce(nextAdminLogs.promise)
+      },
+      profile: {getChannelParticipants: vi.fn(async() => ({count: 0, participants: []}))}
+    });
     const adminController = createAdminRecentActionsController({
-      payload: {channelId: 100, isBroadcast: false},
-      managers: ((__m) => { mockBackend({chats: {...__m.appChatsManager}, profile: {...__m.appProfileManager}}); return __m; })({
-        appChatsManager: {
-          getAdminLogs: vi.fn()
-            .mockResolvedValueOnce({items: [{_: 'channelAdminLogEvent', id: 1, date: 1, user_id: 10, action: {_: 'channelAdminLogEventActionToggleInvites', new_value: true}}]})
-            .mockReturnValueOnce(nextAdminLogs.promise)
-        },
-        appProfileManager: {getChannelParticipants: vi.fn(async() => ({count: 0, participants: []}))}
-      })
+      payload: {channelId: 100, isBroadcast: false}
     });
     await adminController.load();
     const applying = adminController.applyFilters();
@@ -285,17 +285,14 @@ describe('vueTabs reactivity and non-flicker fixes', () => {
 
     // Chat requests
     const nextRequests = deferred();
-    const requestsController = createChatRequestsController({
-      chatId: 77,
-      managers: ((__m) => { mockBackend({chats: {...__m.appChatInvitesManager, ...__m.appChatsManager}}); return __m; })({
-        appChatInvitesManager: {
-          getChatInviteImporters: vi.fn()
-            .mockResolvedValueOnce({importers: [{_: 'chatInviteImporter', user_id: 1, date: 10}], users: [{_: 'user', id: 1, first_name: 'Ada'}]})
-            .mockReturnValueOnce(nextRequests.promise)
-        },
-        appChatsManager: {}
-      })
+    mockBackend({
+      chats: {
+        getChatInviteImporters: vi.fn()
+          .mockResolvedValueOnce({importers: [{_: 'chatInviteImporter', user_id: 1, date: 10}], users: [{_: 'user', id: 1, first_name: 'Ada'}]})
+          .mockReturnValueOnce(nextRequests.promise)
+      }
     });
+    const requestsController = createChatRequestsController({chatId: 77});
     await requestsController.load();
     const reqSearch = requestsController.load('grace');
     expect(requestsController.getSnapshot().rows).toHaveLength(1);
@@ -304,13 +301,11 @@ describe('vueTabs reactivity and non-flicker fixes', () => {
     requestsController.dispose();
 
     // Chat automation
-    const botController = createChatAutomationController({
-      managers: ((__m) => { mockBackend({business: {...__m.appBusinessManager}, users: {...__m.appUsersManager, ...(__m.appUsersManager?.getApiUsers ? {fetchUsers: __m.appUsersManager.getApiUsers} : {}), ...(__m.appUsersManager?.getUserInput ? {resolveUserRef: __m.appUsersManager.getUserInput} : {})}}); return __m; })({
-        appBusinessManager: {searchBusinessBots: vi.fn(async() => ({userIds: [77]})), updateConnectedBot: vi.fn()},
-        appUsersManager: {getUser: vi.fn(async() => undefined)}
-      }),
-      searchDelay: 25
+    mockBackend({
+      business: {searchBusinessBots: vi.fn(async() => ({userIds: [77]})), updateConnectedBot: vi.fn()},
+      users: {getUser: vi.fn(async() => undefined)}
     });
+    const botController = createChatAutomationController({searchDelay: 25});
     botController.updateBotQuery('@a');
     await vi.advanceTimersByTimeAsync(25);
     expect(botController.getSnapshot().searchResults).toEqual([77]);
@@ -320,17 +315,17 @@ describe('vueTabs reactivity and non-flicker fixes', () => {
 
     // Group stickers
     const pack = {_: 'stickerSet', id: 1, access_hash: 1, title: 'Pack', short_name: 'pack', count: 1, hash: 1, pFlags: {}};
+    mockBackend({
+      chats: {getChat: vi.fn(async() => ({_: 'channel', id: 10, pFlags: {megagroup: true}}))},
+      profile: {getChatFull: vi.fn(async() => ({_: 'channelFull', id: 10, stickerset: pack}))},
+      stickers: {
+        getAllStickers: vi.fn(async() => ({_: 'messages.allStickers', sets: [pack]})),
+        getStickerSet: vi.fn(async() => ({set: pack}))
+      },
+      session: {getAppConfig: vi.fn(async() => ({}))}
+    });
     const groupController = createGroupStickersController({
-      payload: {chatId: 10, isEmoji: false},
-      managers: ((__m) => { mockBackend({chats: {...__m.appChatsManager}, profile: {...__m.appProfileManager}, stickers: {...__m.appStickersManager}}); return __m; })({
-        appChatsManager: {getChat: vi.fn(async() => ({_: 'channel', id: 10, pFlags: {megagroup: true}}))},
-        appProfileManager: {getChatFull: vi.fn(async() => ({_: 'channelFull', id: 10, stickerset: pack}))},
-        appStickersManager: {
-          getAllStickers: vi.fn(async() => ({_: 'messages.allStickers', sets: [pack]})),
-          getStickerSet: vi.fn(async() => ({set: pack}))
-        },
-        getAppConfig: vi.fn(async() => ({}))
-      })
+      payload: {chatId: 10, isEmoji: false}
     });
     await groupController.load();
     groupController.setQuery('pack');
@@ -345,30 +340,27 @@ describe('vueTabs reactivity and non-flicker fixes', () => {
     const pendingSearch = deferred();
     const pendingPage = deferred();
     const peerId = {toString: () => '17', toUserId: () => 17};
-    const overview = createSettingsOverviewController({
-      managers: ((__m) => { mockBackend({payments: {...__m.appGiftsManager, ...__m.appPaymentsManager, ...(__m.appPaymentsManager?.getInputInvoiceByPeerId ? {resolveInvoiceByPeer: __m.appPaymentsManager.getInputInvoiceByPeerId} : {}), ...(__m.appPaymentsManager?.getInputInvoiceBySlug ? {resolveInvoiceBySlug: __m.appPaymentsManager.getInputInvoiceBySlug} : {})}, messages: {...__m.appMessagesManager, ...(__m.appMessagesManager?.filterMessagesByInputFilterFromStorage ? {filterCachedMessages: __m.appMessagesManager.filterMessagesByInputFilterFromStorage} : {})}, peers: {...__m.appPeersManager, ...(__m.appPeersManager?.getInputPeerById ? {resolvePeerRef: __m.appPeersManager.getInputPeerById} : {}), ...(__m.appPeersManager?.getOutputPeer ? {resolveOutputPeer: __m.appPeersManager.getOutputPeer} : {})}, profile: {...__m.appProfileManager}, users: {...__m.appUsersManager, ...(__m.appUsersManager?.getApiUsers ? {fetchUsers: __m.appUsersManager.getApiUsers} : {}), ...(__m.appUsersManager?.getUserInput ? {resolveUserRef: __m.appUsersManager.getUserInput} : {})}}); return __m; })({
-        appGiftsManager: {},
-        appMessagesManager: {getTopMessages: vi.fn(async() => ({dialogs: []}))},
-        appPaymentsManager: {
-          getStarsStatus: vi.fn(async() => ({balance: {amount: 10, nanos: 0}})),
-          getStarsTransactions: vi.fn()
-            .mockResolvedValueOnce({history: [{id: '1', date: 1, stars: {amount: 5, nanos: 0}}], next_offset: 'next'})
-            .mockReturnValueOnce(pendingPage.promise)
-        },
-        appPeersManager: {
-          isRegularUser: vi.fn(async() => true),
-          isBroadcast: vi.fn(async() => false),
-          getPeer: vi.fn(async() => ({first_name: 'Casey'}))
-        },
-        appProfileManager: {},
-        appUsersManager: {
-          getContactsPeerIds: vi.fn()
-            .mockResolvedValueOnce([peerId])
-            .mockReturnValueOnce(pendingSearch.promise),
-          searchContacts: vi.fn(async() => ({my_results: [], results: []}))
-        }
-      })
+    mockBackend({
+      messages: {getTopMessages: vi.fn(async() => ({dialogs: []}))},
+      payments: {
+        getStarsStatus: vi.fn(async() => ({balance: {amount: 10, nanos: 0}})),
+        getStarsTransactions: vi.fn()
+          .mockResolvedValueOnce({history: [{id: '1', date: 1, stars: {amount: 5, nanos: 0}}], next_offset: 'next'})
+          .mockReturnValueOnce(pendingPage.promise)
+      },
+      peers: {
+        isRegularUser: vi.fn(async() => true),
+        isBroadcast: vi.fn(async() => false),
+        getPeer: vi.fn(async() => ({first_name: 'Casey'}))
+      },
+      users: {
+        getContactsPeerIds: vi.fn()
+          .mockResolvedValueOnce([peerId])
+          .mockReturnValueOnce(pendingSearch.promise),
+        searchContacts: vi.fn(async() => ({my_results: [], results: []}))
+      }
     });
+    const overview = createSettingsOverviewController();
 
     await overview.openGiftRecipients();
     expect(overview.getSnapshot().recipients).toHaveLength(1);
@@ -417,14 +409,16 @@ describe('vueTabs reactivity and non-flicker fixes', () => {
 
     // Privacy profile photo
     const photoReload = deferred();
-    const photoController = createPrivacyProfilePhotoController({
-      eventSource: events,
-      myUserId: 7,
-      profileManager: {
+    mockBackend({
+      profile: {
         getProfile: vi.fn()
           .mockResolvedValueOnce({fallback_photo: {_: 'photo', id: 1}})
           .mockReturnValueOnce(photoReload.promise)
       }
+    });
+    const photoController = createPrivacyProfilePhotoController({
+      eventSource: events,
+      myUserId: 7
     });
     await photoController.refresh();
     events.emit('user_full_update', 7);
@@ -435,16 +429,16 @@ describe('vueTabs reactivity and non-flicker fixes', () => {
     // Stickers and emoji
     const set = {_: 'stickerSet', id: 10, title: 'Pack', count: 1};
     const stickersReload = deferred();
-    const emojiController = createStickersAndEmojiController({
-      eventSource: events,
-      stickersManager: {
+    mockBackend({
+      stickers: {
         getAllStickers: vi.fn()
           .mockResolvedValueOnce({_: 'messages.allStickers', sets: [set]})
-          .mockReturnValueOnce(stickersReload.promise)
+          .mockReturnValueOnce(stickersReload.promise),
+        getMyStickerSets: vi.fn(async() => ({count: 0, sets: []}))
       },
-      reactionsManager: {getQuickReaction: vi.fn(async() => ({_: 'availableReaction', static_icon: {id: 1}}))},
-      emojiManager: {}
+      reactions: {getQuickReaction: vi.fn(async() => ({_: 'availableReaction', static_icon: {id: 1}}))}
     });
+    const emojiController = createStickersAndEmojiController({eventSource: events});
     await emojiController.load();
     const emojiListener = vi.fn();
     emojiController.subscribe(emojiListener);
@@ -464,15 +458,15 @@ describe('vueTabs reactivity and non-flicker fixes', () => {
 
     // Quick reaction
     const qrReload = deferred();
-    const qrController = createQuickReactionController({
-      eventSource: events,
-      manager: {
+    mockBackend({
+      reactions: {
         getQuickReaction: vi.fn()
           .mockResolvedValueOnce({_: 'availableReaction', reaction: '❤️'})
           .mockReturnValueOnce(qrReload.promise),
         getAvailableReactions: vi.fn(async() => [{_: 'availableReaction', reaction: '❤️', pFlags: {}}])
       }
     });
+    const qrController = createQuickReactionController({eventSource: events});
     await qrController.load();
     const qrListener = vi.fn();
     qrController.subscribe(qrListener);

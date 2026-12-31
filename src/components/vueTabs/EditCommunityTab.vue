@@ -21,7 +21,7 @@ import Radio from '@/vue/common/inputs/Radio.vue';
 import Textarea from '@/vue/common/inputs/Textarea.vue';
 
 const props = defineProps({
-  tab: {type: Object, required: true}, payload: {type: Object, required: true}, managers: {type: Object, required: true},
+  tab: {type: Object, required: true}, payload: {type: Object, required: true},
   navigation: {type: Object, required: true}, initialSnapshot: {type: Object, required: false}, notify: {type: Function, required: false},
   peersAdapter: {type: Object, required: false}, avatarEditorFactory: {type: Function, required: false}, confirmDelete: {type: Function, required: false}
 });
@@ -118,7 +118,7 @@ watch([source.community, source.full], ([community, full]) => {
   else snapshot.value = {community, full};
 }, {flush: 'post'});
 onMounted(async() => {
-  controller = createCommunityEditController({communityId: props.payload.communityId, managers: props.managers, notify, close: () => props.tab.close(), onError: (error) => console.error('edit community error', error)});
+  controller = createCommunityEditController({communityId: props.payload.communityId, notify, close: () => props.tab.close(), onError: (error) => console.error('edit community error', error)});
   try { initialize(props.initialSnapshot || await controller.load()); }
   catch(error) { console.error('load community error', error); }
 });

@@ -14,13 +14,10 @@ import PopupPremium from '@components/popups/premium';
 import backend from '@backend';
 const props = defineProps({
     tab: {type: Object, required: true},
-    tabId: {type: String, required: true},
-    managers: {type: Object, required: false}
+    tabId: {type: String, required: true}
 });
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
-
-const usersManager = backend.users;
 const sections = ref([]);
 const languageVersion = ref(0);
 const isReady = ref(false);
@@ -45,22 +42,11 @@ function t(key, args) {
     languageVersion.value;
     return i18nAdapter.t(key, args);
 }
-function createManagerBridge() {
-    if(props.managers)
-        return props.managers;
-    const privacyManager = backend.privacy;
-    const usersManager = backend.users;
-    return {
-        getPrivacy: (inputKey) => privacyManager.getPrivacy(inputKey),
-        setPrivacy: (inputKey, rules) => privacyManager.setPrivacy(inputKey, rules),
-        getUserInput: (userId) => usersManager.getUserInput(userId)
-    };
-}
 async function buildSections() {
     try {
         let phoneNumber;
         if(props.tabId === 'phoneNumber') {
-            const self = await usersManager.getSelf();
+            const self = await backend.users.getSelf();
             if(lifecycle.disposed)
                 return;
             phoneNumber = self?.phone ? '+' + self.phone : '';
@@ -68,7 +54,6 @@ async function buildSections() {
         const definition = getPrivacyLeafTabDefinition(props.tabId, phoneNumber);
         appliedClass = definition.className;
         props.tab.container.classList.add(definition.className);
-        const managerBridge = createManagerBridge();
         let addedByPhoneController;
         const views = [];
         definition.sections.forEach((sectionDefinition, index) => {
@@ -80,7 +65,7 @@ async function buildSections() {
                     sections.value = [...sections.value];
                 }
             } : undefined;
-            const controller = new PrivacySectionController(Object.assign(Object.assign({}, sectionDefinition), {onRadioChange, managers: managerBridge, premium: premiumSource}));
+            const controller = new PrivacySectionController(Object.assign(Object.assign({}, sectionDefinition), {onRadioChange, premium: premiumSource}));
             if(props.tabId === 'phoneNumber' && index === 1) {
                 addedByPhoneController = controller;
             }

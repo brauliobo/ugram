@@ -47,15 +47,15 @@ describe('privacy feature flows Vue boundary', () => {
     expect(existsSync(new URL('../sidebarLeft/tabs/changeLoginEmail.jsx', import.meta.url))).toBe(false);
   });
 
-  it('keeps mutations in managers and neutral controllers', () => {
+  it('keeps mutations in backend services and neutral controllers', () => {
     const model = read('./emailSetupModel.js') + read('./passkeysController.js');
     const components = read('./ChangeLoginEmailTab.vue') +
       read('./ChangeLoginEmailCodeTab.vue') +
       read('../popups/PasskeyFeatureDetailsPopup.vue');
     expect(model).not.toMatch(/solid-js|from ['"]vue['"]|invokeApi/);
-    expect(model).toContain('accountManager.sendVerifyEmailCode');
-    expect(model).toContain('accountManager.verifyEmail');
-    expect(model).toContain('accountManager.registerPasskey');
+    expect(model).toContain('backend.account.sendVerifyEmailCode');
+    expect(model).toContain('backend.account.verifyEmail');
+    expect(model).toContain('backend.account.registerPasskey');
     expect(components).not.toContain('invokeApi');
   });
 });

@@ -10,7 +10,6 @@ import {
 
 const props = defineProps({
   actions: {type: Object, required: true},
-  managers: {type: Object, required: true},
   peerId: {type: Number, required: true},
   user: {type: Object, required: true}
 });
@@ -19,7 +18,6 @@ const i18n = createI18nAdapter();
 const usernames = shallowRef(getEditBotUsernames(props.user));
 const busyUsername = ref('');
 const controller = createEditBotUsernamesController({
-  managers: props.managers,
   peerId: props.peerId,
   confirm: props.actions.confirm,
   onError: (error) => {

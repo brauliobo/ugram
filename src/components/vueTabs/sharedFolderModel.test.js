@@ -59,20 +59,24 @@ function user(id, bot = false) {
   };
 }
 
-function createManagers(peers, overrides = {}) {
-  return ((__m) => { mockBackend({peers: {...__m.appPeersManager, ...(__m.appPeersManager?.getInputPeerById ? {resolvePeerRef: __m.appPeersManager.getInputPeerById} : {}), ...(__m.appPeersManager?.getOutputPeer ? {resolveOutputPeer: __m.appPeersManager.getOutputPeer} : {})}, profile: {...__m.appProfileManager}, dialogs: {...__m.filtersStorage}}); return __m; })({
-    appPeersManager: {
-      getPeer: vi.fn(async(peerId) => peers.get(peerId))
+function setupServices(peers, overrides = {}) {
+  const services = {
+    peers: {
+      getPeer: vi.fn(async(peerId) => peers.get(peerId)),
+      ...overrides.peers
     },
-    appProfileManager: {
-      getCachedFullChat: vi.fn(async(chatId) => ({_: 'channelFull', id: chatId, participants_count: chatId === 202 ? 222 : 111, pFlags: {}}))
+    profile: {
+      getCachedFullChat: vi.fn(async(chatId) => ({_: 'channelFull', id: chatId, participants_count: chatId === 202 ? 222 : 111, pFlags: {}})),
+      ...overrides.profile
     },
-    filtersStorage: {
+    dialogs: {
       editExportedInvite: vi.fn(),
-      deleteExportedInvite: vi.fn()
-    },
-    ...overrides
-  });
+      deleteExportedInvite: vi.fn(),
+      ...overrides.dialogs
+    }
+  };
+  mockBackend(services);
+  return services;
 }
 
 describe('sharedFolderModel', () => {
@@ -82,10 +86,9 @@ describe('sharedFolderModel', () => {
       [-202, chat(202, {eligible: true})],
       [-303, chat(303)]
     ]);
-    const managers = createManagers(peers);
+    const services = setupServices(peers);
     const controller = createSharedFolderController({
-      payload: {filter: filter(), chatlistInvite: invite([chatPeer(101)])},
-      managers
+      payload: {filter: filter(), chatlistInvite: invite([chatPeer(101)])}
     });
 
     await controller.load();
@@ -95,7 +98,7 @@ describe('sharedFolderModel', () => {
       {peerId: -202, selected: false, participantsCount: 222},
       {peerId: -303, selected: false, participantsCount: undefined}
     ]);
-    expect(managers.appProfileManager.getCachedFullChat).toHaveBeenCalledTimes(2);
+    expect(services.profile.getCachedFullChat).toHaveBeenCalledTimes(2);
   });
 
   it('enforces eligibility and the one-chat minimum while tracking selection', async() => {
@@ -105,9 +108,9 @@ describe('sharedFolderModel', () => {
       [-303, chat(303)],
       [404, user(404)]
     ]);
+    setupServices(peers);
     const controller = createSharedFolderController({
-      payload: {filter: filter([-101, -202, -303, 404]), chatlistInvite: invite([chatPeer(101)])},
-      managers: createManagers(peers)
+      payload: {filter: filter([-101, -202, -303, 404]), chatlistInvite: invite([chatPeer(101)])}
     });
     await controller.load();
 
@@ -125,9 +128,9 @@ describe('sharedFolderModel', () => {
       [-202, chat(202, {eligible: true})],
       [-404, chat(404, {eligible: true})]
     ]);
+    setupServices(peers);
     const controller = createSharedFolderController({
-      payload: {filter: filter([-101, -202]), chatlistInvite: invite([chatPeer(101)])},
-      managers: createManagers(peers)
+      payload: {filter: filter([-101, -202]), chatlistInvite: invite([chatPeer(101)])}
     });
     await controller.load();
 
@@ -136,20 +139,19 @@ describe('sharedFolderModel', () => {
     expect(controller.getSnapshot().rows.map((row) => row.peerId)).toEqual([-101, -404]);
   });
 
-  it('saves edits through filtersStorage and clears dirty state', async() => {
+  it('saves edits through dialogs service and clears dirty state', async() => {
     const onEdit = vi.fn();
     const peers = new Map([
       [-101, chat(101, {eligible: true})],
       [-202, chat(202, {eligible: true})]
     ]);
-    const managers = createManagers(peers);
-    managers.filtersStorage.editExportedInvite.mockImplementation(async(_id, _url, peerIds) => ({
+    const services = setupServices(peers);
+    services.dialogs.editExportedInvite.mockImplementation(async(_id, _url, peerIds) => ({
       ...invite(peerIds.map((peerId) => chatPeer(Math.abs(peerId)))),
       peers: peerIds.map((peerId) => chatPeer(Math.abs(peerId)))
     }));
     const controller = createSharedFolderController({
       payload: {filter: filter([-101, -202]), chatlistInvite: invite([chatPeer(101)])},
-      managers,
       onEdit
     });
     await controller.load();
@@ -157,7 +159,7 @@ describe('sharedFolderModel', () => {
 
     const result = await controller.save();
 
-    expect(managers.filtersStorage.editExportedInvite).toHaveBeenCalledWith(7, 'https://t.me/+test', [-101, -202], 'Team folder');
+    expect(services.dialogs.editExportedInvite).toHaveBeenCalledWith(7, 'https://t.me/+test', [-101, -202], 'Team folder');
     expect(onEdit).toHaveBeenCalledWith(result);
     expect(controller.getSnapshot()).toMatchObject({isDirty: false, isSaving: false, actionError: undefined});
   });
@@ -169,12 +171,11 @@ describe('sharedFolderModel', () => {
       [-101, chat(101, {eligible: true})],
       [-202, chat(202, {eligible: true})]
     ]);
-    const managers = createManagers(peers);
-    managers.filtersStorage.editExportedInvite.mockRejectedValue(failure);
-    managers.filtersStorage.deleteExportedInvite.mockRejectedValueOnce(failure).mockResolvedValueOnce(true);
+    const services = setupServices(peers);
+    services.dialogs.editExportedInvite.mockRejectedValue(failure);
+    services.dialogs.deleteExportedInvite.mockRejectedValueOnce(failure).mockResolvedValueOnce(true);
     const controller = createSharedFolderController({
       payload: {filter: filter([-101, -202]), chatlistInvite: invite([chatPeer(101)])},
-      managers,
       onDelete
     });
     await controller.load();
@@ -189,11 +190,10 @@ describe('sharedFolderModel', () => {
 
   it('records load failures and supports a deterministic retry', async() => {
     const peer = chat(101, {eligible: true});
-    const managers = createManagers(new Map([[-101, peer]]));
-    managers.appPeersManager.getPeer.mockRejectedValueOnce(new Error('offline')).mockResolvedValue(peer);
+    const services = setupServices(new Map([[-101, peer]]));
+    services.peers.getPeer.mockRejectedValueOnce(new Error('offline')).mockResolvedValue(peer);
     const controller = createSharedFolderController({
-      payload: {filter: filter([-101]), chatlistInvite: invite([chatPeer(101)])},
-      managers
+      payload: {filter: filter([-101]), chatlistInvite: invite([chatPeer(101)])}
     });
 
     await controller.load();

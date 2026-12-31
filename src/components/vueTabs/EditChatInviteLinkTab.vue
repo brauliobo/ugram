@@ -5,19 +5,12 @@ import {createEditChatInviteLinkController} from '@components/vueTabs/editChatIn
 import Fab from '@/vue/common/buttons/Fab.vue';
 import TextField from '@/vue/common/inputs/TextField.vue';
 import DateTimeInput from '@/vue/common/inputs/DateTimeInput.vue';
-import backend from '@backend';
 const props = defineProps({
     tab: {type: Object, required: true},
     payload: {type: Object, required: true},
-    managers: {type: Object, required: false},
     config: {type: Object, required: false},
     onFinish: {type: Function, required: false}
 });
-
-const managers = props.managers || {
-    appChatsManager: backend.chats,
-    appChatInvitesManager: backend.chats
-};
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
 const languageVersion = ref(0);
@@ -58,7 +51,6 @@ function currentDraft() {
 }
 const controller = createEditChatInviteLinkController({
     payload: props.payload,
-    managers,
     config: props.config,
     close: () => props.tab.close(),
     onFinish: props.onFinish,

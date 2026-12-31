@@ -1,7 +1,7 @@
 import {isUsernameValid} from '@lib/richTextProcessor/validators';
 import backend from '@backend';
 
-export async function loadEditBotData(payload, managers) {
+export async function loadEditBotData(payload) {
   const botId = payload.peerId.toUserId();
   const [bioMaxLength, user, botInfo, joinedCommunities] = await Promise.all([
     Promise.resolve(payload.bioMaxLength),

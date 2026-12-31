@@ -10,7 +10,6 @@ const props = defineProps({
   controllerFactory: {type: Function, required: false},
   eventSource: {type: Object, required: false},
   isEmoji: {type: Boolean, default: false},
-  manager: {type: Object, required: true},
   mediaControllerFactory: {type: Function, required: false},
   onSendDocument: {type: Function, required: false},
   set: {type: Object, required: true}
@@ -23,7 +22,6 @@ const languageVersion = ref(0);
 const dialog = ref();
 const closeButton = ref();
 const controller = (props.controllerFactory || createStickerSetPreviewController)({
-  manager: props.manager,
   eventSource: props.eventSource,
   set: props.set,
   onError: (error) => emit('error', error)
@@ -124,7 +122,7 @@ Teleport(to="body")
           :data-testid="`sticker-set-preview-document-${String(document.id)}`"
           @click="sendDocument(document, $event)"
         )
-          StickerMedia(:document="document" :manager="manager" :controller-factory="mediaControllerFactory" :size="72" group="STICKERS-POPUP")
+          StickerMedia(:document="document" :controller-factory="mediaControllerFactory" :size="72" group="STICKERS-POPUP")
       footer.sticker-set-preview__footer(v-if="snapshot.status === 'ready'")
         button.btn-primary.sticker-set-preview__action(
           type="button"

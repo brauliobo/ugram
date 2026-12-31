@@ -14,7 +14,6 @@ import backend from '@backend';
 const props = defineProps({
   tab: {type: Object, required: true},
   payload: {type: Object, required: true},
-  managers: {type: Object, required: false},
   navigation: {type: Object, required: false},
   handleChannelsTooMuch: {type: Function, required: false},
   avatarEditor: {type: Object, required: false},
@@ -23,7 +22,6 @@ const props = defineProps({
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
 
-const managers = props.managers || backend.chats;
 const title = ref(props.payload.title || '');
 const about = ref(props.payload.about || '');
 const languageVersion = ref(0);
@@ -71,7 +69,6 @@ async function openChannel(channelId) {
 }
 
 const controller = createNewChannelController({
-  managers,
   handleChannelsTooMuch: getLimitHandler(),
   openAfter: props.payload.openAfter ?? true,
   onCreate: props.payload.onCreate,

@@ -13,12 +13,9 @@ import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import {createGroupStickersController, isGroupStickerSetCurrent} from '@components/vueTabs/groupStickersModel';
 import {appImManager} from '@lib/appImManagerInstance';
 import anchorCallback from '@helpers/dom/anchorCallback';
-import backend from '@backend';
-
 const props = defineProps({
   tab: {type: Object, required: true},
   payload: {type: Object, required: true},
-  managers: {type: Object, required: false},
   eventSource: {type: Object, required: false},
   mediaControllerFactory: {type: Function, required: false},
   openSetAction: {type: Function, required: false},
@@ -28,13 +25,6 @@ const props = defineProps({
 });
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
-
-const managers = props.managers || {
-  appChatsManager: backend.chats,
-  appProfileManager: backend.profile,
-  appStickersManager: backend.stickers,
-  getAppConfig: () => import('@lib/apiManagerProxy').then(({default: apiManagerProxy}) => apiManagerProxy.getAppConfig())
-};
 const state = shallowRef({
   status: 'loading',
   isLoading: true,
@@ -61,7 +51,6 @@ function setKey(set) {
 
 const controller = createGroupStickersController({
   payload: props.payload,
-  managers,
   eventSource: props.eventSource,
   onError: (error) => {
     if(!disposed) console.error('group stickers error', error);
@@ -247,7 +236,7 @@ Stack.group-stickers-tab(
         )
           template(#leading="")
             .group-stickers-thumb(:data-testid="`group-stickers-thumb-${setKey(displayedSet)}`")
-              StickerMedia(:set="displayedSet" :manager="managers.appStickersManager" :controller-factory="mediaControllerFactory" :size="36")
+              StickerMedia(:set="displayedSet" :controller-factory="mediaControllerFactory" :size="36")
           .group-stickers-title(v-html="wrapEmojiText(displayedSet.title)")
           .group-stickers-subtitle {{ t(isEmoji ? 'EmojiCount' : 'Stickers', [displayedSet.count]) }}
           template(#trailing="")
@@ -296,7 +285,7 @@ Stack.group-stickers-tab(
       )
         template(#leading="")
           .group-stickers-thumb(:data-testid="`group-stickers-own-thumb-${setKey(set)}`")
-            StickerMedia(:set="set" :manager="managers.appStickersManager" :controller-factory="mediaControllerFactory" :size="36")
+            StickerMedia(:set="set" :controller-factory="mediaControllerFactory" :size="36")
         .group-stickers-title(v-html="wrapEmojiText(set.title)")
         .group-stickers-subtitle {{ t(isEmoji ? 'EmojiCount' : 'Stickers', [set.count]) }}
         template(#trailing="")
@@ -307,7 +296,6 @@ Stack.group-stickers-tab(
   StickerSetPreview(
     v-if="previewSet"
     :set="previewSet"
-    :manager="managers.appStickersManager"
     :event-source="eventSource || rootScope"
     :is-emoji="isEmoji"
     :media-controller-factory="mediaControllerFactory"

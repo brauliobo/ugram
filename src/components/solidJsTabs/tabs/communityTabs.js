@@ -9,7 +9,6 @@ import {
   AppRemovedUsersTab
 } from '@components/solidJsTabs/tabs/chatManagementTabs';
 import {createTabBridge} from '@components/solidJsTabs/tabs/tabBridge';
-import backend from '@backend';
 
 function createCommunityManagementTabBridge(tab) {
   return createTabBridge(tab, {
@@ -18,17 +17,8 @@ function createCommunityManagementTabBridge(tab) {
     title: tab.title,
     scrollable: tab.scrollable,
     middleware: tab.middlewareHelper.get(),
-    slider: tab.slider,
-    managers: tab.managers
+    slider: tab.slider
   });
-}
-
-function createCommunityManagementManagers(tab) {
-  return {
-    appCommunitiesManager: backend.communities,
-    appChatsManager: backend.chats,
-    appProfileManager: backend.profile
-  };
 }
 
 function createCommunityManagementNavigation(tab) {
@@ -58,10 +48,10 @@ function createCommunityManagementNavigation(tab) {
     openPendingRequests: (communityId) => tab.slider.createTab(AppCommunityPendingRequestsTab).open({communityId}),
     openLinkedChat: async(options) => {
       const {default: openCommunityLinkedChat} = await import('@components/communities/openCommunityLinkedChat');
-      await openCommunityLinkedChat(Object.assign(Object.assign({}, options), {managers: tab.managers}));
+      await openCommunityLinkedChat({...options});
     },
     removeLinkedChat: async(options) => {
-      return await removeChatFromCommunity(Object.assign(Object.assign({}, options), {managers: tab.managers}));
+      return await removeChatFromCommunity({...options});
     },
     sliceToEditChat: async(editCommunityTab) => {
       if(tab.slider.getTab(AppEditChatTab)) {
@@ -74,7 +64,6 @@ function createCommunityManagementNavigation(tab) {
 function createCommunityManagementProps(tab) {
   return {
     tab: createCommunityManagementTabBridge(tab),
-    managers: createCommunityManagementManagers(tab),
     navigation: createCommunityManagementNavigation(tab)
   };
 }

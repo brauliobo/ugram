@@ -60,16 +60,17 @@ describe('community management model', () => {
             12..toPeerId(false)
         ]);
     });
-    it('publishes native candidate loading and search state', () => __awaiter(void 0, void 0, void 0, function* () {
-        const controller = createCommunityCandidatesController({
-            managers: {
+    it('publishes native candidate loading and search state', async() => {
+        mockBackend({
+            communities: {
                 getChatsToAdd: vi.fn().mockResolvedValue([channel(10, 'Design Team')]),
                 getBotsToAdd: vi.fn().mockResolvedValue([bot(12, 'design_helper'), bot(13, 'billing')])
             }
         });
+        const controller = createCommunityCandidatesController();
         const snapshots = [];
         controller.subscribe((snapshot) => snapshots.push(snapshot));
-        yield controller.load();
+        await controller.load();
         controller.search('billing');
         expect(snapshots.at(-1)).toEqual({
             peerIds: [13..toPeerId(false)],
@@ -78,7 +79,7 @@ describe('community management model', () => {
             error: undefined
         });
         controller.dispose();
-    }));
+    });
     it('reports edit dirty state by permission', () => {
         expect(getCommunityEditChanges({
             title: 'Changed',
@@ -89,42 +90,44 @@ describe('community management model', () => {
             permissions: { canEditInfo: false, canManageChats: true, canDeleteCommunity: false }
         })).toEqual({ dirty: false, canSave: false });
     });
-    it('flushes a staged pending request before bulk approval', () => __awaiter(void 0, void 0, void 0, function* () {
+    it('flushes a staged pending request before bulk approval', async() => {
         const pending = request(30);
         const order = [];
-        const controller = createCommunityPendingRequestsController({
-            communityId: 40,
-            managers: ((__m) => { mockBackend({chats: {...__m.appChatsManager}}); return __m; })({
+        mockBackend({
+            communities: {
                 getPeerLinkRequests: vi.fn().mockResolvedValue({
                     requests: [pending],
                     total_count: 1,
                     next_offset: ''
                 }),
-                togglePeerLinkRequestApproval: vi.fn().mockImplementation(() => __awaiter(void 0, void 0, void 0, function* () {
+                togglePeerLinkRequestApproval: vi.fn().mockImplementation(async() => {
                     order.push('single');
-                })),
-                toggleAllPeerLinkRequestApproval: vi.fn().mockImplementation(() => __awaiter(void 0, void 0, void 0, function* () {
+                }),
+                toggleAllPeerLinkRequestApproval: vi.fn().mockImplementation(async() => {
                     order.push('all');
-                })),
-                appChatsManager: {
-                    getChat: vi.fn().mockResolvedValue({
-                        _: 'community',
-                        id: 40,
-                        title: 'Community',
-                        pFlags: {},
-                        default_banned_rights: { _: 'chatBannedRights', pFlags: {} }
-                    })
-                }
-            }),
-            confirmAll: () => __awaiter(void 0, void 0, void 0, function* () { return true; }),
+                })
+            },
+            chats: {
+                getChat: vi.fn().mockResolvedValue({
+                    _: 'community',
+                    id: 40,
+                    title: 'Community',
+                    pFlags: {},
+                    default_banned_rights: { _: 'chatBannedRights', pFlags: {} }
+                })
+            }
+        });
+        const controller = createCommunityPendingRequestsController({
+            communityId: 40,
+            confirmAll: async() => true,
             showUndo: () => { },
-            showError: () => __awaiter(void 0, void 0, void 0, function* () { }),
+            showError: async() => { },
             notify: vi.fn(),
             close: vi.fn()
         });
-        yield controller.start();
+        await controller.start();
         controller.stage(pending, false);
-        yield controller.applyAll(false);
+        await controller.applyAll(false);
         expect(order).toEqual(['single', 'all']);
-    }));
+    });
 });

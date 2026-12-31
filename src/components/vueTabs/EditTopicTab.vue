@@ -11,16 +11,8 @@ import backend from '@backend';
 const props = defineProps({
   tab: {type: Object, required: true},
   payload: {type: Object, required: true},
-  managers: {type: Object, required: false},
   navigation: {type: Object, required: false}
 });
-
-const managers = {
-  messagesManager: props.managers?.messagesManager || backend.messages,
-  dialogsStorage: backend.dialogs,
-  stickersManager: props.managers?.stickersManager || backend.stickers,
-  emojiManager: props.managers?.emojiManager || backend.stickers
-};
 
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
@@ -41,7 +33,6 @@ function notifyError(error) {
 }
 
 const controller = createEditTopicController({
-  managers,
   payload: props.payload,
   close: () => props.tab.close(),
   navigation: props.navigation,

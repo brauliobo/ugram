@@ -24,15 +24,23 @@ const chat = {
     participants_count: 250,
     pFlags: { creator: true }
 };
-function makeManagers(overrides = {}) {
-    return Object.assign(((__m) => { mockBackend({chats: {...__m.appChatsManager}, profile: {...__m.appProfileManager}}); return __m; })({ appChatsManager: {
+function makeServices() {
+    const services = {
+        chats: {
             getChat: vi.fn().mockResolvedValue(chat),
             hasRights: vi.fn().mockResolvedValue(true),
             isBroadcast: vi.fn().mockResolvedValue(false),
             toggleParticipantsHidden: vi.fn().mockResolvedValue(undefined)
-        }, appProfileManager: {
+        },
+        profile: {
             getChannelFull: vi.fn().mockResolvedValue({ pFlags: { participants_hidden: true } })
-        }, getAppConfig: vi.fn().mockResolvedValue({ hidden_members_group_size_min: 200 }) }), overrides);
+        },
+        session: {
+            getAppConfig: vi.fn().mockResolvedValue({ hidden_members_group_size_min: 200 })
+        }
+    };
+    mockBackend(services);
+    return services;
 }
 describe('chat members model', () => {
     beforeEach(() => {
@@ -64,31 +72,31 @@ describe('chat members model', () => {
         expect(keys({ _: 'channelParticipantBanned', pFlags: { left: true }, user_id: 20 })).toEqual(['message', 'promote']);
         expect(keys({ _: 'chatParticipant', user_id: 10 }, { peerId: 10 })).toEqual(['message', 'promote', 'restrict']);
     });
-    it('loads through managers and delegates the hide-members mutation', () => __awaiter(void 0, void 0, void 0, function* () {
-        const managers = makeManagers();
-        const controller = createChatMembersController({ chatId: 42, managers });
-        yield expect(controller.load()).resolves.toMatchObject({
+    it('loads through backend services and delegates the hide-members mutation', async() => {
+        const services = makeServices();
+        const controller = createChatMembersController({ chatId: 42 });
+        await expect(controller.load()).resolves.toMatchObject({
             canHideMembers: true,
             participantsHidden: true
         });
-        yield controller.toggleParticipantsHidden(false);
-        expect(managers.appChatsManager.getChat).toHaveBeenCalledWith(42);
-        expect(managers.appChatsManager.isBroadcast).toHaveBeenCalledWith(42);
-        expect(managers.appChatsManager.hasRights).toHaveBeenCalledWith(42, 'change_permissions');
-        expect(managers.appChatsManager.hasRights).toHaveBeenCalledWith(42, 'add_admins');
-        expect(managers.appProfileManager.getChannelFull).toHaveBeenCalledWith(42);
-        expect(managers.getAppConfig).toHaveBeenCalledOnce();
-        expect(managers.appChatsManager.toggleParticipantsHidden).toHaveBeenCalledWith(42, false);
-    }));
-    it('does not mutate through managers after disposal', () => __awaiter(void 0, void 0, void 0, function* () {
-        const managers = makeManagers();
-        const controller = createChatMembersController({ chatId: 42, managers });
+        await controller.toggleParticipantsHidden(false);
+        expect(services.chats.getChat).toHaveBeenCalledWith(42);
+        expect(services.chats.isBroadcast).toHaveBeenCalledWith(42);
+        expect(services.chats.hasRights).toHaveBeenCalledWith(42, 'change_permissions');
+        expect(services.chats.hasRights).toHaveBeenCalledWith(42, 'add_admins');
+        expect(services.profile.getChannelFull).toHaveBeenCalledWith(42);
+        expect(services.session.getAppConfig).toHaveBeenCalledOnce();
+        expect(services.chats.toggleParticipantsHidden).toHaveBeenCalledWith(42, false);
+    });
+    it('does not mutate through backend services after disposal', async() => {
+        const services = makeServices();
+        const controller = createChatMembersController({ chatId: 42 });
         controller.dispose();
-        yield expect(controller.load()).resolves.toBeUndefined();
-        yield controller.toggleParticipantsHidden(true);
-        expect(managers.appChatsManager.getChat).not.toHaveBeenCalled();
-        expect(managers.appChatsManager.toggleParticipantsHidden).not.toHaveBeenCalled();
-    }));
+        await expect(controller.load()).resolves.toBeUndefined();
+        await controller.toggleParticipantsHidden(true);
+        expect(services.chats.getChat).not.toHaveBeenCalled();
+        expect(services.chats.toggleParticipantsHidden).not.toHaveBeenCalled();
+    });
 
     it('formats participant join dates and admin/creator badges', () => {
         const t = (key, args) => {

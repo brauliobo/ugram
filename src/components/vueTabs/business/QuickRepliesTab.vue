@@ -19,11 +19,10 @@ import Textarea from '@/vue/common/inputs/Textarea.vue';
 import backend from '@backend';
 
 const props = defineProps({
-  tab: {type: Object, required: true},
-  managers: {type: Object, required: false}
+  tab: {type: Object, required: true}
 });
 
-const businessManager = backend.business || backend.business;
+const businessManager = backend.business;
 
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();

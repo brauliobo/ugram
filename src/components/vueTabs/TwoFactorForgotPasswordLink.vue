@@ -5,7 +5,6 @@ import {createForgotPasswordController} from '@components/vueTabs/twoFactorAuthM
 const props = defineProps({
     tab: {type: Object, required: true},
     state: {type: Object, required: true},
-    managers: {type: Object, required: true},
     navigation: {type: Object, required: true},
     forEmail: {type: Boolean, required: true},
     allowReset: {type: Boolean, required: true},
@@ -67,7 +66,6 @@ onMounted(() => {
     controller = createForgotPasswordController({
         tab: props.tab,
         state: props.state,
-        managers: props.managers,
         navigation: props.navigation,
         forEmail: props.forEmail,
         allowReset: props.allowReset,

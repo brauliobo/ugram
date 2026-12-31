@@ -32,7 +32,6 @@ const FRAGMENT_USERNAME_URL = 'https://fragment.com/username/';
 const props = defineProps({
   tab: {type: Object, required: true},
   payload: {type: Object, required: true},
-  managers: {type: Object, required: false},
   actions: {type: Object, required: false},
   navigation: {type: Object, required: true},
   confirmUnsaved: {type: Function, required: false},
@@ -40,13 +39,6 @@ const props = defineProps({
 });
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
-
-const managers = props.managers || {
-  appUsersManager: backend.users,
-  appProfileManager: backend.profile,
-  appBusinessManager: backend.business,
-  appUsernamesManager: backend.users
-};
 const data = shallowRef();
 const firstName = ref('');
 const lastName = ref('');
@@ -327,7 +319,6 @@ async function initialize() {
   initializeUsernames(loaded.user);
   controller = createEditProfileController({
     data: loaded,
-    managers,
     initialPersonalChannelId: initialPersonalChannelId.value,
     close: () => props.tab.close(),
     onAvatarUpload: ({file, video}) => trackAvatarUpload(rootScope.myId, {file, video}),

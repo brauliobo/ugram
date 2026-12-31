@@ -3,6 +3,7 @@ import {
   isCreationTextValid,
   uploadCreationAvatar
 } from '@components/vueTabs/creationFlowModel';
+import backend from '@backend';
 
 export function validateNewChannelFields(title, about) {
   const titleValid = isCreationTextValid(title, 128, true);
@@ -24,13 +25,13 @@ export function createNewChannelController(options) {
       if(state.disposed || state.submitting || !validateNewChannelFields(submission.title, submission.about).canSubmit)
         return false;
       return state.run(async() => {
-        const channelId = await options.handleChannelsTooMuch(() => options.managers.createChannel({
+        const channelId = await options.handleChannelsTooMuch(() => backend.chats.createChannel({
           title: submission.title.trim(),
           about: submission.about.trim(),
           broadcast: true
         }));
         void uploadCreationAvatar(
-          options.managers.editPhoto.bind(options.managers),
+          (chatId, inputFile) => backend.chats.editPhoto(chatId, inputFile),
           channelId,
           submission.uploadAvatar,
           options.onError

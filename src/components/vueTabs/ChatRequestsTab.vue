@@ -15,16 +15,10 @@ import backend from '@backend';
 const props = defineProps({
   tab: {type: Object, required: true},
   chatId: {type: [String, Number], required: true},
-  managers: {type: Object, required: false},
   navigation: {type: Object, required: false}
 });
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
-
-const managers = props.managers || {
-  appChatInvitesManager: backend.chats,
-  appChatsManager: backend.chats
-};
 const snapshot = ref({
   rows: [],
   isLoading: false,
@@ -68,7 +62,6 @@ function onSearchInput(value) {
 
 const controller = createChatRequestsController({
   chatId: props.chatId,
-  managers,
   onError: (error) => console.error('chat requests error', error)
 });
 

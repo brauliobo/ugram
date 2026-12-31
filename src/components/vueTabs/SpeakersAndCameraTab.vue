@@ -28,10 +28,7 @@ import {
   getDeviceSettingKey
 } from '@components/vueTabs/speakersAndCameraModel';
 import '@components/call/settingsPopup.scss';
-import backend from '@backend';
-
 const props = defineProps({
-  accountManager: {type: Object, required: false},
   acquireStream: {type: Function, required: false},
   applyDeviceToActiveCall: {type: Function, required: false},
   getVideoConstraints: {type: Function, required: false},
@@ -41,7 +38,6 @@ const props = defineProps({
   userPreferences: {type: Object, required: false}
 });
 const {adapter: settingsAdapter, settings} = useAppSettings(props.settingsAdapter);
-const accountManager = props.accountManager || backend.account;
 const i18nAdapter = props.i18nAdapter || createI18nAdapter();
 const lifecycle = createAdapterLifecycle();
 const pttPrefs = props.userPreferences;
@@ -50,7 +46,6 @@ const languageVersion = ref(0);
 const videoElement = ref();
 const microphoneMeterOptions = reactive({deviceId: state.microphoneId || undefined});
 const controller = createSpeakersCameraController({
-  accountManager,
   acquireStream: props.acquireStream,
   applyDeviceToActiveCall: props.applyDeviceToActiveCall || applyDeviceToActiveCall,
   getVideoConstraints: props.getVideoConstraints,

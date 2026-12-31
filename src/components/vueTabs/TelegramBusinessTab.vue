@@ -20,12 +20,8 @@ import backend from '@backend';
 
 const props = defineProps({
   tab: {type: Object, required: true},
-  managers: {type: Object, required: false},
   navigation: {type: Object, required: false}
 });
-
-const businessManager = backend.business || backend.business;
-const profileManager = backend.profile || backend.profile;
 
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
@@ -119,10 +115,10 @@ async function loadOverview() {
   try {
     const userId = getMyUserId();
     const [profileRes, repliesRes, linksRes, botRes] = await Promise.all([
-      profileManager?.getProfile ? profileManager.getProfile(userId).catch(() => ({})) : Promise.resolve({}),
-      businessManager?.getQuickReplies ? businessManager.getQuickReplies().catch(() => []) : Promise.resolve([]),
-      businessManager?.getBusinessChatLinks ? businessManager.getBusinessChatLinks().catch(() => []) : Promise.resolve([]),
-      businessManager?.getConnectedBot ? businessManager.getConnectedBot().catch(() => undefined) : Promise.resolve(undefined)
+      backend.profile.getProfile(userId).catch(() => ({})),
+      backend.business.getQuickReplies().catch(() => []),
+      backend.business.getBusinessChatLinks().catch(() => []),
+      backend.business.getConnectedBot().catch(() => undefined)
     ]);
     if(lifecycle.disposed) return;
     fullUser.value = profileRes || {};

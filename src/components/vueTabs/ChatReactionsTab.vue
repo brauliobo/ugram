@@ -16,15 +16,8 @@ import backend from '@backend';
 
 const props = defineProps({
   tab: {type: Object, required: true},
-  chatId: {type: [String, Number], required: true},
-  managers: {type: Object, required: false}
+  chatId: {type: [String, Number], required: true}
 });
-
-const managers = props.managers || {
-  reactionsManager: backend.reactions,
-  profileManager: backend.profile,
-  chatsManager: backend.chats
-};
 
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
@@ -127,9 +120,9 @@ async function hydrateReactionArtwork() {
 async function load() {
   loadError.value = false;
   const [reactions, chatFull, broadcast] = await Promise.all([
-    managers.reactionsManager.getActiveAvailableReactions(),
-    managers.profileManager.getChatFull(props.chatId),
-    managers.chatsManager.isBroadcast(props.chatId)
+    backend.reactions.getActiveAvailableReactions(),
+    backend.profile.getChatFull(props.chatId),
+    backend.chats.isBroadcast(props.chatId)
   ]);
   if(lifecycle.disposed) {
     return;
@@ -142,8 +135,8 @@ async function load() {
     availableReactions.value,
     broadcast,
     (next, extraOptions) => extraOptions ?
-      managers.chatsManager.setChatAvailableReactions(props.chatId, next, extraOptions) :
-      managers.chatsManager.setChatAvailableReactions(props.chatId, next),
+      backend.chats.setChatAvailableReactions(props.chatId, next, extraOptions) :
+      backend.chats.setChatAvailableReactions(props.chatId, next),
     {
       initialPaidEnabled: settings.paidEnabled,
       initialReactionsLimit: settings.reactionsLimit,

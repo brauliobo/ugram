@@ -6,7 +6,6 @@ vi.mock('@lib/apiManagerProxy', () => ({default: {}}));
 vi.mock('@lib/rootScope', () => ({
   default: {
     addEventListener: vi.fn(),
-    managers: {},
     myId: 0,
     removeEventListener: vi.fn()
   }

@@ -19,7 +19,6 @@ const props = defineProps({
   actions: {type: Object, required: false},
   avatarControllerFactory: {type: Function, required: false},
   debounceMs: {type: Number, required: false},
-  managers: {type: Object, required: false},
   peersAdapter: {type: Object, required: false},
   payload: {type: Object, required: true},
   tab: {type: Object, required: true}
@@ -27,7 +26,6 @@ const props = defineProps({
 const lifecycle = createAdapterLifecycle();
 const i18n = createI18nAdapter();
 
-const messagesManager = props.managers?.messagesManager || backend.messages;
 const actions = props.actions || createPrivateSearchActions();
 const middleware = props.tab.middleware || props.tab.middlewareHelper.get();
 const input = shallowRef();
@@ -135,13 +133,12 @@ function pickDate() {
 
 function initialize() {
   controller = createPrivateSearchController({
-    messagesManager,
     peerId: props.payload.peerId,
     threadId: getPrivateSearchThreadId(props.payload),
     query: getPrivateSearchQuery(props.payload),
     debounceMs: props.debounceMs,
     fromSavedDialog: props.payload.peerId === rootScope.myId && !!getPrivateSearchThreadId(props.payload),
-    resolveMessage: (peerId, mid) => messagesManager.getMessageByPeer(peerId, mid),
+    resolveMessage: (peerId, mid) => backend.messages.getMessageByPeer(peerId, mid),
     onError: (error) => console.error('private search error', error)
   });
   unsubscribe = controller.subscribe((nextSnapshot) => snapshot.value = nextSnapshot);

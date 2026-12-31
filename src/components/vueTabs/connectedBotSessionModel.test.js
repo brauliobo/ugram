@@ -21,10 +21,10 @@ function setup(overrides = {}) {
   const updateConnectedBot = overrides.updateConnectedBot || vi.fn(async() => undefined);
   const onClose = vi.fn();
   const onError = vi.fn();
+  mockBackend({business: {updateConnectedBot}});
   const controller = createConnectedBotSessionController({
     connectedBot: connectedBot(),
     eventSource: overrides.eventSource,
-    managers: ((__m) => { mockBackend({business: {...__m.appBusinessManager}}); return __m; })({appBusinessManager: {updateConnectedBot}}),
     onClose,
     onError
   });

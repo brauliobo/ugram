@@ -8,7 +8,6 @@ import TwoFactorSection from '@components/vueTabs/TwoFactorSection.vue';
 const props = defineProps({
     tab: {type: Object, required: true},
     payload: {type: Object, required: true},
-    managers: {type: Object, required: true},
     navigation: {type: Object, required: true},
     confirmSkipEmail: {type: Function, required: false},
     onToast: {type: Function, required: false},
@@ -23,7 +22,6 @@ const continueButton = ref();
 const skipButton = ref();
 const controller = createTwoFactorEmailController({
     tab: props.tab,
-    managers: props.managers,
     navigation: props.navigation,
     payload: props.payload
 });

@@ -1,5 +1,6 @@
 import '@helpers/peerIdPolyfill';
 import {createActiveSessionsController} from '@components/vueTabs/activeSessionsController';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 function eventSource() {
   const listeners = new Map();
@@ -38,21 +39,21 @@ function setup(overrides = {}) {
   const resetAuthorizations = overrides.resetAuthorizations || vi.fn(async() => true);
   const updateConnectedBot = overrides.updateConnectedBot || vi.fn(async() => undefined);
   const onError = vi.fn();
+  mockBackend({
+    account: {resetAuthorization, resetAuthorizations},
+    business: {updateConnectedBot}
+  });
   const controller = createActiveSessionsController({
     authorizations: [authorization(0, true), authorization(11, false)],
     connectedBot: connectedBot(),
     eventSource: overrides.eventSource,
-    managers: {
-      accountManager: {resetAuthorization, resetAuthorizations},
-      businessManager: {updateConnectedBot}
-    },
     onError
   });
   return {controller, onError, resetAuthorization, resetAuthorizations, updateConnectedBot};
 }
 
 describe('active sessions controller', () => {
-  it('routes individual and all-session mutations through managers', async() => {
+  it('routes individual and all-session mutations through backend services', async() => {
     const state = setup();
     const session = state.controller.getSnapshot().rows.find((row) => row.kind === 'authorization');
     expect(await state.controller.terminateAuthorization(session)).toBe(true);

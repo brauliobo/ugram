@@ -33,30 +33,30 @@ describe('editChatModel', () => {
         expect(canSaveEditChat(Object.assign(Object.assign({}, base), { title: 'New title' }))).toBe(true);
         expect(canSaveEditChat(Object.assign(Object.assign({}, base), { title: '  ' }))).toBe(false);
     });
-    it('loads the chat, saves title/about through managers, and toggles channel settings', () => __awaiter(void 0, void 0, void 0, function* () {
+    it('loads the chat, saves title/about through backend services, and toggles channel settings', async() => {
         const calls = [];
-        const controller = createEditChatController({
-            payload: { chatId: 77 },
-            managers: ((__m) => { mockBackend({chats: {...__m.appChatsManager}, profile: {...__m.appProfileManager}}); return __m; })({
-                appChatsManager: {
-                    getChat: () => __awaiter(void 0, void 0, void 0, function* () { return chat(); }),
-                    editTitle: (_chatId, value) => __awaiter(void 0, void 0, void 0, function* () { return calls.push(['title', _chatId, value]); }),
-                    editAbout: (_chatId, value) => __awaiter(void 0, void 0, void 0, function* () { return calls.push(['about', _chatId, value]); }),
-                    isBroadcast: () => __awaiter(void 0, void 0, void 0, function* () { return true; }),
-                    toggleForum: (_chatId, value) => __awaiter(void 0, void 0, void 0, function* () { return calls.push(['forum', _chatId, value]); }),
-                    toggleAutotranslation: (_chatId, value) => __awaiter(void 0, void 0, void 0, function* () { return calls.push(['translation', _chatId, value]); }),
-                    toggleSignatures: (_chatId, value, profiles) => __awaiter(void 0, void 0, void 0, function* () { return calls.push(['signatures', _chatId, value, profiles]); }),
-                    togglePreHistoryHidden: (_chatId, value) => __awaiter(void 0, void 0, void 0, function* () { return calls.push(['history', _chatId, value]); })
-                },
-                appProfileManager: { getChatFull: () => __awaiter(void 0, void 0, void 0, function* () { return full(); }) }
-            })
+        mockBackend({
+            chats: {
+                getChat: async() => chat(),
+                editTitle: async(_chatId, value) => calls.push(['title', _chatId, value]),
+                editAbout: async(_chatId, value) => calls.push(['about', _chatId, value]),
+                isBroadcast: async() => true,
+                toggleForum: async(_chatId, value) => calls.push(['forum', _chatId, value]),
+                toggleAutotranslation: async(_chatId, value) => calls.push(['translation', _chatId, value]),
+                toggleSignatures: async(_chatId, value, profiles) => calls.push(['signatures', _chatId, value, profiles]),
+                togglePreHistoryHidden: async(_chatId, value) => calls.push(['history', _chatId, value])
+            },
+            profile: {getChatFull: async() => full()}
         });
-        yield controller.load();
+        const controller = createEditChatController({
+            payload: {chatId: 77}
+        });
+        await controller.load();
         controller.setTitle('New title');
         controller.setAbout('New about');
-        expect(yield controller.save()).toBe(true);
-        yield controller.toggleAutotranslation(true);
-        yield controller.toggleSignatures(true, true);
+        expect(await controller.save()).toBe(true);
+        await controller.toggleAutotranslation(true);
+        await controller.toggleSignatures(true, true);
         expect(calls).toEqual([
             ['title', 77, 'New title'],
             ['about', 77, 'New about'],
@@ -64,5 +64,5 @@ describe('editChatModel', () => {
             ['signatures', 77, true, true]
         ]);
         controller.dispose();
-    }));
+    });
 });

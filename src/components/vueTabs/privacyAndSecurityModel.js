@@ -68,7 +68,7 @@ export function getPrivacyRowText(row, t) {
     ].filter(Boolean).join(', ');
     return suffix ? `${t(row.langKey)} (${suffix})` : t(row.langKey);
 }
-export async function loadPrivacyAndSecurityData(payload, managers) {
+export async function loadPrivacyAndSecurityData(payload) {
         var _a, _b;
         const [appConfig, globalPrivacy, webAuthorizations, blocked, passwordState, appState, autoDeletePeriod, contentSettings] = await Promise.all([
             Promise.resolve(payload.appConfig),
@@ -155,7 +155,7 @@ export function createPrivacyAndSecurityController(options) {
         if (loadPromise)
             return loadPromise;
         update({ loading: true });
-        loadPromise = loadPrivacyAndSecurityData(options.payload, options.managers).then(async(data) => {
+        loadPromise = loadPrivacyAndSecurityData(options.payload).then(async(data) => {
             if (disposed)
                 return;
             globalPrivacy = data.globalPrivacy;

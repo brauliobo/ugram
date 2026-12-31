@@ -1,6 +1,7 @@
 import {createActiveSessionsSnapshot} from '@components/vueTabs/activeSessionsModel';
 import {createAdapterLifecycle} from '@/vue/adapters/lifecycle';
 import {subscribeToRootScopeEvent} from '@/vue/adapters/rootScope';
+import backend from '@backend';
 
 export const AUTHORIZATION_TTL_OPTIONS = Object.freeze([
   Object.freeze({days: 7, label: '1 week'}),
@@ -60,10 +61,6 @@ export function createActiveSessionsController(options) {
     emit();
   };
   const onError = options.onError || (() => {});
-  const getManagers = () => {
-    if(!options.managers) throw new Error('Active sessions managers are unavailable');
-    return options.managers;
-  };
   const beginRowMutation = (row) => {
     if(lifecycle.disposed || isTerminatingAll || row.disabled || pendingRows.has(row.id)) return false;
     pendingRows.add(row.id);
@@ -78,14 +75,13 @@ export function createActiveSessionsController(options) {
   subscribeToRootScopeEvent('chat_automation_update', setConnectedBot, lifecycle, options.eventSource);
 
   async function loadAuthorizationTtl() {
-    const accountManager = options.managers?.accountManager;
-    if(lifecycle.disposed || typeof accountManager?.getAuthorizations !== 'function') {
+    if(lifecycle.disposed) {
       return authorizationTtlDays;
     }
     isLoadingTtl = true;
     emit();
     try {
-      const result = await accountManager.getAuthorizations();
+      const result = await backend.account.getAuthorizations();
       if(lifecycle.disposed) return authorizationTtlDays;
       const nextDays = normalizeAuthorizationTtlDays(result?.authorization_ttl_days);
       if(nextDays !== null) {
@@ -112,7 +108,7 @@ export function createActiveSessionsController(options) {
     isSavingTtl = true;
     emit();
     try {
-      const value = await getManagers().accountManager.setAuthorizationTTL(normalized);
+      const value = await backend.account.setAuthorizationTTL(normalized);
       if(lifecycle.disposed) return false;
       if(value === false) {
         authorizationTtlDays = previousDays;
@@ -133,7 +129,7 @@ export function createActiveSessionsController(options) {
   async function terminateAuthorization(row) {
     if(row.kind !== 'authorization' || !row.authorization || !beginRowMutation(row)) return false;
     try {
-      const value = await getManagers().accountManager.resetAuthorization(String(row.authorization.hash));
+      const value = await backend.account.resetAuthorization(String(row.authorization.hash));
       if(lifecycle.disposed) return false;
       if(!value) {
         onError(undefined);
@@ -152,7 +148,7 @@ export function createActiveSessionsController(options) {
   async function terminateConnectedBot(row) {
     if(row.kind !== 'connectedBot' || !row.connectedBot || !beginRowMutation(row)) return false;
     try {
-      await getManagers().businessManager.updateConnectedBot({previousBotId: row.connectedBot.bot_id});
+      await backend.business.updateConnectedBot({previousBotId: row.connectedBot.bot_id});
       if(lifecycle.disposed) return false;
       if(connectedBot === row.connectedBot) connectedBot = undefined;
       return true;
@@ -170,7 +166,7 @@ export function createActiveSessionsController(options) {
     isTerminatingAll = true;
     emit();
     try {
-      const value = await getManagers().accountManager.resetAuthorizations();
+      const value = await backend.account.resetAuthorizations();
       if(lifecycle.disposed) return false;
       if(!value) {
         onError(undefined);
@@ -179,7 +175,7 @@ export function createActiveSessionsController(options) {
       authorizations = authorizations.filter((authorization) => authorization.pFlags.current);
       emit();
       if(terminateConnectedBot && connectedBotSnapshot) {
-        await getManagers().businessManager.updateConnectedBot({previousBotId: connectedBotSnapshot.bot_id});
+        await backend.business.updateConnectedBot({previousBotId: connectedBotSnapshot.bot_id});
         if(lifecycle.disposed) return false;
         if(connectedBot === connectedBotSnapshot) connectedBot = undefined;
       }
@@ -193,7 +189,7 @@ export function createActiveSessionsController(options) {
     }
   }
 
-  if(authorizationTtlDays === null && typeof options.managers?.accountManager?.getAuthorizations === 'function') {
+  if(authorizationTtlDays === null) {
     void loadAuthorizationTtl();
   }
 

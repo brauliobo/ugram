@@ -15,7 +15,6 @@ const props = defineProps({
   actions: {type: Array, default: () => []},
   badge: {type: String, required: false},
   checkboxSide: {type: String, default: 'left'},
-  managers: {type: Object, required: false},
   middleware: {type: [Function, Object], required: true},
   multiSelect: {type: Boolean, default: true},
   peersAdapter: {type: Object, required: false},

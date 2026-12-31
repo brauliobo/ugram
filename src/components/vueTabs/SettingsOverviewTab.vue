@@ -42,14 +42,6 @@ const businessManager = backend.business;
 const paymentsManager = backend.payments;
 
 const settingsOverviewController = createSettingsOverviewController({
-  managers: {
-    appGiftsManager: backend.payments,
-    appMessagesManager: backend.messages,
-    appPaymentsManager: paymentsManager,
-    appPeersManager: backend.peers,
-    appProfileManager: backend.profile,
-    appUsersManager: backend.users
-  },
   premium: rootScope.getPremium()
 });
 const settingsOverviewActions = createSettingsOverviewActions(settingsOverviewController);

@@ -206,7 +206,6 @@ onMounted(async() => {
   controller = createMyStoriesController({
     payload: props.payload,
     peerId: props.adapter.peerId,
-    storiesManager: props.adapter.storiesManager,
     events: props.adapter.events,
     resolvePreview: props.adapter.resolvePreview,
     openStory: props.navigation.openStory
