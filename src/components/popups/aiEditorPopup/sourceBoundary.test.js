@@ -103,7 +103,7 @@ describe('AI editor native Vue boundary', () => {
   it('keeps composer ownership and its public options framework-neutral', () => {
     const composer = readFileSync(join(sourceRoot, 'components/chat/composerAiEditor.js'), 'utf8');
     expect(composer).toContain("import('@components/popups/aiEditorPopup')");
-    expect(composer).toContain("text: {_: 'textWithEntities', ...trimRichText(value, entities)}");
+    expect(composer).toContain('backend.model.input.textWithEntities(trimmed.text, trimmed.entities)');
     expect(composer).toContain('initialTones');
     expect(composer).not.toMatch(/solid-js|HotReloadGuard|solidBoundary|aiEditorPopup\.jsx/);
   });

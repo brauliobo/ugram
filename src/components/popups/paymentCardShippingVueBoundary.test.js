@@ -34,6 +34,6 @@ describe('payment card and shipping popup native boundary', () => {
     expect(card).toContain("dispatchEvent('finish'");
     expect(shipping).toContain('validateRequestedInfo');
     expect(shipping).toContain("dispatchEvent('finish'");
-    expect(readFileSync(files[4], 'utf8')).toContain("inputInvoicePremiumGiftCode");
+    expect(readFileSync(files[4], 'utf8')).toContain('InvoiceKind.PREMIUM_GIFT_CODE');
   });
 });
