@@ -37,7 +37,8 @@ class LocalDistServer(
     private val assets: AssetManager,
     private val assetRoot: String = "www",
     private val preferredPort: Int = DEFAULT_PORT,
-    private val cacheDir: File? = null
+    private val cacheDir: File? = null,
+    private val fileHelper: AndroidFileHelper? = null
 ) {
     private data class ColdStartCacheEntry(
         val css: String,
@@ -366,6 +367,7 @@ class LocalDistServer(
                     var rangeHeader: String? = null
                     var ifNoneMatchHeader: String? = null
                     var connectionHeader = ""
+                    var contentLength = -1L
                     while (true) {
                         val headerLine = readLine(input) ?: break
                         if (headerLine.isEmpty()) break
@@ -378,6 +380,8 @@ class LocalDistServer(
                                 ifNoneMatchHeader = headerLine.substring(colon + 1).trim()
                             } else if (name.equals("Connection", ignoreCase = true)) {
                                 connectionHeader = headerLine.substring(colon + 1).trim().lowercase(Locale.US)
+                            } else if (name.equals("Content-Length", ignoreCase = true)) {
+                                contentLength = headerLine.substring(colon + 1).trim().toLongOrNull() ?: -1L
                             }
                         }
                     }
@@ -387,12 +391,17 @@ class LocalDistServer(
                         (httpVersion != "HTTP/1.0" || connectionHeader.contains("keep-alive"))
                     val connValue = if (keepAlive) "keep-alive" else "close"
 
+                    val pathOnly = rawTarget.substringBefore('?').substringBefore('#')
+                    if (method == "POST" && pathOnly == "/__android_file") {
+                        handleAndroidFileUpload(rawTarget, input, output, contentLength, connValue)
+                        if (!keepAlive) return
+                        continue
+                    }
+
                     if (method != "GET" && method != "HEAD") {
                         writeSimpleResponse(output, 405, "Method Not Allowed", "Method Not Allowed")
                         return
                     }
-
-                    val pathOnly = rawTarget.substringBefore('?').substringBefore('#')
                     val decoded = try {
                         URLDecoder.decode(pathOnly, StandardCharsets.UTF_8.name())
                     } catch (_: Exception) {
@@ -554,6 +563,70 @@ class LocalDistServer(
         return start to minOf(end, totalLength - 1)
     }
 
+    private fun handleAndroidFileUpload(
+        rawTarget: String,
+        input: BufferedInputStream,
+        output: BufferedOutputStream,
+        contentLength: Long,
+        connValue: String
+    ) {
+        val helper = fileHelper
+        if (helper == null) {
+            writeSimpleResponse(output, 503, "Service Unavailable", "File helper unavailable")
+            return
+        }
+        if (contentLength <= 0L || contentLength > MAX_ANDROID_UPLOAD_BYTES) {
+            writeSimpleResponse(output, 400, "Bad Request", "Invalid Content-Length")
+            return
+        }
+        val query = rawTarget.substringAfter('?', "").substringBefore('#')
+        val params = parseQueryParams(query)
+        val fileKey = params["key"]
+        val fileName = params["name"]
+        try {
+            val saved = helper.saveStream(fileKey, fileName, input, contentLength)
+            val json = JSONObject().apply {
+                put("ok", true)
+                put("fileKey", helper.sanitizeKey(fileKey))
+                put("filePath", saved.absolutePath)
+                put("fileName", saved.name)
+                put("size", saved.length())
+            }.toString().toByteArray(StandardCharsets.UTF_8)
+            val header = buildString {
+                append("HTTP/1.1 200 OK\r\n")
+                append("Content-Type: application/json; charset=utf-8\r\n")
+                append("Content-Length: ").append(json.size).append("\r\n")
+                append("Cache-Control: no-store\r\n")
+                append("Access-Control-Allow-Origin: *\r\n")
+                append("Connection: ").append(connValue).append("\r\n\r\n")
+            }
+            output.write(header.toByteArray(StandardCharsets.ISO_8859_1))
+            output.write(json)
+            output.flush()
+        } catch (e: Exception) {
+            Log.e(TAG, "Android file upload failed: ${e.message}")
+            writeSimpleResponse(output, 500, "Internal Server Error", e.message ?: "Upload failed")
+        }
+    }
+
+    private fun parseQueryParams(query: String): Map<String, String> {
+        if (query.isEmpty()) return emptyMap()
+        val result = LinkedHashMap<String, String>()
+        for (pair in query.split('&')) {
+            if (pair.isEmpty()) continue
+            val eq = pair.indexOf('=')
+            val rawK = if (eq >= 0) pair.substring(0, eq) else pair
+            val rawV = if (eq >= 0) pair.substring(eq + 1) else ""
+            try {
+                val k = URLDecoder.decode(rawK, StandardCharsets.UTF_8.name())
+                val v = URLDecoder.decode(rawV, StandardCharsets.UTF_8.name())
+                result[k] = v
+            } catch (_: Exception) {
+            }
+        }
+        return result
+    }
+
     private fun writeSimpleResponse(
         output: BufferedOutputStream,
         status: Int,
@@ -635,6 +708,7 @@ class LocalDistServer(
 
         private const val ASSET_CACHE_MAX_BYTES = 20 * 1024 * 1024
         private const val ASSET_CACHE_MAX_ENTRY_BYTES = 6 * 1024 * 1024
+        private const val MAX_ANDROID_UPLOAD_BYTES = 2L * 1024L * 1024L * 1024L
         private const val MAX_COLD_CSS_BYTES = 32 * 1024
         private const val MAX_COLD_HTML_BYTES = 256 * 1024
         private const val COLD_CACHE_MAX_AGE_MS = 7L * 24L * 60L * 60L * 1000L

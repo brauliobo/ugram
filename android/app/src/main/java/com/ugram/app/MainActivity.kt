@@ -280,7 +280,18 @@ class MainActivity : AppCompatActivity(),
     }
 
     private fun handleIncomingIntent(intent: Intent?) {
-        if (intent == null || intent.action != Intent.ACTION_SEND) return
+        if (intent == null) return
+        if (intent.action == Intent.ACTION_VIEW) {
+            val dataUri = intent.dataString.orEmpty()
+            if (dataUri.startsWith("tg://", ignoreCase = true) ||
+                dataUri.startsWith("https://t.me/", ignoreCase = true) ||
+                dataUri.startsWith("https://telegram.me/", ignoreCase = true)
+            ) {
+                webViewManager.openDeepLink(dataUri)
+            }
+            return
+        }
+        if (intent.action != Intent.ACTION_SEND && intent.action != Intent.ACTION_SEND_MULTIPLE) return
         val subject = intent.getStringExtra(Intent.EXTRA_SUBJECT).orEmpty()
         val sharedText = intent.getStringExtra(Intent.EXTRA_TEXT).orEmpty()
         val streamUri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -492,6 +503,11 @@ class MainActivity : AppCompatActivity(),
 
     override fun onVideoPlayingChanged(playing: Boolean) {
         isVideoPlaying = playing
+        if (playing) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        } else {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
     }
 
     override fun onSetContentProtection(enabled: Boolean) {

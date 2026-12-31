@@ -187,6 +187,21 @@ class WorkspaceWebViewManager(
 
     fun currentTitle(): String = activeWebView()?.title.orEmpty()
 
+    fun openDeepLink(url: String) {
+        if (url.isBlank()) return
+        val targetView = getOrCreateWebView(Workspace.TELEGRAM)
+        if (activeWorkspace != Workspace.TELEGRAM) {
+            switchTo(Workspace.TELEGRAM)
+        }
+        val quoted = JSONObject.quote(url)
+        targetView.post {
+            targetView.evaluateJavascript(
+                "(function(){try{if(window.appImManager&&window.appImManager.openUrl){window.appImManager.openUrl($quoted);}else if(window.rootScope){window.rootScope.dispatchEvent('ugram_deep_link',$quoted);}}catch(_e){}})();",
+                null
+            )
+        }
+    }
+
     fun toggleAutomationsDrawer() {
         val targetView = getOrCreateWebView(Workspace.TELEGRAM)
         if (activeWorkspace != Workspace.TELEGRAM) {

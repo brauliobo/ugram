@@ -17,6 +17,8 @@ import java.util.concurrent.Executors
  * cold opens and Activity recreations are fast and flash-free.
  */
 class UgramApplication : Application() {
+    lateinit var fileHelper: AndroidFileHelper
+        private set
     lateinit var distServer: LocalDistServer
         private set
     lateinit var store: AutomationStore
@@ -34,12 +36,13 @@ class UgramApplication : Application() {
     override fun onCreate() {
         super.onCreate()
 
-        distServer = LocalDistServer(assets, cacheDir = filesDir)
+        fileHelper = AndroidFileHelper(applicationContext)
+        distServer = LocalDistServer(assets, cacheDir = filesDir, fileHelper = fileHelper)
         val boundPort = distServer.start()
         Log.i(TAG, "UgramApplication started LocalDistServer on port $boundPort")
 
         store = AutomationStore(this)
-        bridge = UgramAndroidBridge(applicationContext, store, distServer, null)
+        bridge = UgramAndroidBridge(applicationContext, store, distServer, fileHelper, null)
         webViewManager = WorkspaceWebViewManager(
             appContext = applicationContext,
             distServer = distServer,

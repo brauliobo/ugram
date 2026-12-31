@@ -12,6 +12,7 @@ import android.os.VibratorManager
 import android.util.Log
 import android.webkit.JavascriptInterface
 import android.widget.Toast
+import org.json.JSONArray
 import org.json.JSONObject
 
 /**
@@ -24,6 +25,7 @@ class UgramAndroidBridge(
     private val context: Context,
     private val store: AutomationStore,
     private val distServer: LocalDistServer,
+    private val fileHelper: AndroidFileHelper = AndroidFileHelper(context),
     initialCallbacks: Callbacks? = null
 ) {
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -72,6 +74,71 @@ class UgramAndroidBridge(
         runOnMain {
             callbacks?.onShareToSystem(title.orEmpty(), text.orEmpty(), url.orEmpty())
         }
+    }
+
+    @JavascriptInterface
+    fun hasSavedFile(fileKey: String?): Boolean {
+        return fileHelper.hasSavedFile(fileKey)
+    }
+
+    @JavascriptInterface
+    fun getSavedFilePath(fileKey: String?): String {
+        return fileHelper.getSavedFilePath(fileKey)
+    }
+
+    @JavascriptInterface
+    fun openSavedFile(fileKeyOrPath: String?, mimeType: String?): Boolean {
+        val file = fileHelper.findSavedFile(fileKeyOrPath) ?: return false
+        runOnMain {
+            fileHelper.openFileWithSystem(context, file, mimeType)
+        }
+        return true
+    }
+
+    @JavascriptInterface
+    fun shareFileToSystem(fileKeyOrPath: String?, mimeType: String?, text: String?, title: String?): Boolean {
+        val file = fileHelper.findSavedFile(fileKeyOrPath) ?: return false
+        runOnMain {
+            fileHelper.shareFileToSystem(context, file, mimeType, text, title)
+        }
+        return true
+    }
+
+    @JavascriptInterface
+    fun saveFileToPublicStorage(fileKeyOrPath: String?, mimeType: String?): Boolean {
+        val file = fileHelper.findSavedFile(fileKeyOrPath) ?: return false
+        val ok = fileHelper.exportToPublicMediaStore(file, mimeType)
+        if (ok) {
+            runOnMain {
+                val dest = when {
+                    fileHelper.resolveMimeType(file, mimeType).startsWith("image/") ||
+                    fileHelper.resolveMimeType(file, mimeType).startsWith("video/") -> "Gallery"
+                    else -> "Downloads"
+                }
+                Toast.makeText(context, "Saved to $dest", Toast.LENGTH_SHORT).show()
+            }
+        }
+        return ok
+    }
+
+    @JavascriptInterface
+    fun shareFilesToSystem(fileKeysJson: String?, mimeType: String?, text: String?): Boolean {
+        if (fileKeysJson.isNullOrBlank()) return false
+        val files = mutableListOf<java.io.File>()
+        try {
+            val arr = JSONArray(fileKeysJson)
+            for (i in 0 until arr.length()) {
+                val key = arr.optString(i)
+                fileHelper.findSavedFile(key)?.let { files.add(it) }
+            }
+        } catch (_: Throwable) {
+            return false
+        }
+        if (files.isEmpty()) return false
+        runOnMain {
+            fileHelper.shareFilesToSystem(context, files, mimeType, text)
+        }
+        return true
     }
 
     @JavascriptInterface
