@@ -193,8 +193,6 @@ export const mediaAndParticipantsMethods = {
     delete this.connections.presentation;
     this.unpinSource('presentation');
     connectionInstance.closeConnectionAndStream(true);
-    delete this.participant.presentation;
-    backend.calls.saveParticipant(this.id, this.participant);
     return backend.calls.leaveGroupCallPresentation(this.id);
   },
 
@@ -293,53 +291,31 @@ export const mediaAndParticipantsMethods = {
     if(!Object.keys(options).length) {
       return;
     }
+    const nextOptions = Object.assign({}, options);
     if(participant) {
       const isCurrentCall = true;
       const isSelf = backend.model.call.isParticipantSelf(participant);
       const canSelfUnmute = backend.model.call.canParticipantSelfUnmute(participant);
       const isUpdatingMeInCurrentCall = isCurrentCall && isSelf;
       if(isUpdatingMeInCurrentCall) {
-        if(options.muted !== undefined && !this.isSharingAudio) {
-          delete options.muted;
-          if(!Object.keys(options).length) {
+        if(nextOptions.muted !== undefined && !this.isSharingAudio) {
+          delete nextOptions.muted;
+          if(!Object.keys(nextOptions).length) {
             return;
           }
         }
-      }
-      const muted = options.muted;
-      if(muted !== undefined) {
-        // TODO(backend): move optimistic self-participant update into
-        // backend.calls.editParticipant (appGroupCallsManager) so UI never mutates entities.
-        if(isSelf) {
-          if(muted) {
-            participant.pFlags.muted = true;
-          } else if(canSelfUnmute) {
-            delete participant.pFlags.muted;
-          }
-        }
-      }
-      if(options.raiseHand !== undefined) {
-        if(options.raiseHand) {
-          participant.raise_hand_rating = '1';
-        } else {
-          delete participant.raise_hand_rating;
-        }
-      }
-      if(isUpdatingMeInCurrentCall) {
-        if(options.videoStopped !== undefined) {
-          if(options.videoStopped) {
-            delete participant.video;
-          } else {
-            participant.video = generateSelfVideo(this.connections.main.sources.video);
-          }
-        }
-        if(!backend.model.call.isParticipantMuted(participant) && canSelfUnmute) {
+        const willBeMuted = nextOptions.muted !== undefined ?
+          (nextOptions.muted || !canSelfUnmute) :
+          backend.model.call.isParticipantMuted(participant);
+        if(!willBeMuted && canSelfUnmute) {
           this.setMuted(false);
         }
-        this.dispatchEvent('state', this.state);
+        if(nextOptions.videoStopped === false) {
+          nextOptions.selfVideo = generateSelfVideo(this.connections.main.sources.video);
+        }
       }
     }
-    return backend.calls.editParticipant(this.id, participant, options);
+    return backend.calls.editParticipant(this.id, participant, nextOptions);
   },
 
   onParticipantUpdate(participant, doNotDispatchParticipantUpdate) {

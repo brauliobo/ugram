@@ -90,15 +90,11 @@ export class AppGroupCallsManager extends AppManager {
         }
         // * fix missing flag
         if (!participant.pFlags.muted && !participant.pFlags.can_self_unmute) {
-            participant.pFlags.can_self_unmute = true;
+            participant = Object.assign({}, participant, {
+                pFlags: Object.assign({}, participant.pFlags, { can_self_unmute: true })
+            });
         }
-        if (oldParticipant) {
-            safeReplaceObject(oldParticipant, participant);
-            participant = oldParticipant;
-        }
-        else {
-            participants.set(peerId, participant);
-        }
+        participants.set(peerId, participant);
         // if(!skipCounterUpdating) {
         const groupCall = this.getGroupCall(groupCallId);
         if ((groupCall === null || groupCall === void 0 ? void 0 : groupCall._) === 'groupCall') {
@@ -132,23 +128,56 @@ export class AppGroupCallsManager extends AppManager {
         apiParticipants.saved = true;
         apiParticipants.forEach((p) => this.saveApiParticipant(groupCallId, p, skipCounterUpdating));
     }
-    async editParticipant(groupCallId, participant, options) {
-        this.saveApiParticipant(groupCallId, participant);
-        const peerId = participant.pFlags.self ? NULL_PEER_ID : getPeerId(participant.peer);
-        const updates = await this.apiManager.invokeApiSingle('phone.editGroupCallParticipant', {
-            call: this.getGroupCallInput(groupCallId),
-            participant: peerId === NULL_PEER_ID ? this.appPeersManager.getInputPeerSelf() : this.appPeersManager.getInputPeerById(peerId),
-            muted: options.muted,
-            volume: options.volume,
-            raise_hand: options.raiseHand,
-            video_paused: options.videoPaused,
-            video_stopped: options.videoStopped,
-            presentation_paused: options.presentationPaused
-        });
-        // do not replace with peerId because it can be null
-        // if(!processUpdate) this.doNotDispatchParticipantUpdate = getPeerId(participant.peer);
-        this.apiUpdatesManager.processUpdateMessage(updates);
-        // if(!processUpdate) this.doNotDispatchParticipantUpdate = undefined;
+    async editParticipant(groupCallId, participant, options = {}) {
+        const participantPeerId = getPeerId(participant.peer);
+        const previous = this.getCachedParticipants(groupCallId).get(participantPeerId) || participant;
+        const isSelf = !!previous.pFlags?.self;
+        const canSelfUnmute = !!previous.pFlags?.can_self_unmute;
+        const nextFlags = Object.assign({}, previous.pFlags);
+        const nextParticipant = Object.assign({}, previous, { pFlags: nextFlags });
+        if (options.muted !== undefined && isSelf) {
+            if (options.muted) {
+                nextFlags.muted = true;
+            }
+            else if (canSelfUnmute) {
+                delete nextFlags.muted;
+            }
+        }
+        if (options.raiseHand !== undefined) {
+            if (options.raiseHand) {
+                nextParticipant.raise_hand_rating = '1';
+            }
+            else {
+                delete nextParticipant.raise_hand_rating;
+            }
+        }
+        if (isSelf && options.videoStopped !== undefined) {
+            if (options.videoStopped) {
+                delete nextParticipant.video;
+            }
+            else if (options.selfVideo !== undefined) {
+                nextParticipant.video = options.selfVideo;
+            }
+        }
+        this.saveApiParticipant(groupCallId, nextParticipant);
+        const peerId = isSelf ? NULL_PEER_ID : participantPeerId;
+        try {
+            const updates = await this.apiManager.invokeApiSingle('phone.editGroupCallParticipant', {
+                call: this.getGroupCallInput(groupCallId),
+                participant: peerId === NULL_PEER_ID ? this.appPeersManager.getInputPeerSelf() : this.appPeersManager.getInputPeerById(peerId),
+                muted: options.muted,
+                volume: options.volume,
+                raise_hand: options.raiseHand,
+                video_paused: options.videoPaused,
+                video_stopped: options.videoStopped,
+                presentation_paused: options.presentationPaused
+            });
+            this.apiUpdatesManager.processUpdateMessage(updates);
+        }
+        catch (err) {
+            this.saveApiParticipant(groupCallId, previous);
+            throw err;
+        }
     }
     getGroupCall(id) {
         return this.groupCalls.get(id);
@@ -733,12 +762,33 @@ export class AppGroupCallsManager extends AppManager {
         }
         return update;
     }
-    leaveGroupCallPresentation(groupCallId) {
-        return this.apiManager.invokeApi('phone.leaveGroupCallPresentation', {
-            call: this.getGroupCallInput(groupCallId)
-        }).then((updates) => {
+    async leaveGroupCallPresentation(groupCallId) {
+        const participants = this.getCachedParticipants(groupCallId);
+        let previous;
+        for (const participant of participants.values()) {
+            if (participant?.pFlags?.self) {
+                previous = participant;
+                break;
+            }
+        }
+        const hadPresentation = !!(previous && 'presentation' in previous);
+        if (hadPresentation) {
+            const nextParticipant = Object.assign({}, previous);
+            delete nextParticipant.presentation;
+            this.saveApiParticipant(groupCallId, nextParticipant);
+        }
+        try {
+            const updates = await this.apiManager.invokeApi('phone.leaveGroupCallPresentation', {
+                call: this.getGroupCallInput(groupCallId)
+            });
             this.apiUpdatesManager.processUpdateMessage(updates);
-        });
+        }
+        catch (err) {
+            if (hadPresentation) {
+                this.saveApiParticipant(groupCallId, previous);
+            }
+            throw err;
+        }
     }
     async _fetchRtmpState(call, retry = 0, dcId) {
         var _a;
