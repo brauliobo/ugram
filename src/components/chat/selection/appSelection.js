@@ -205,7 +205,7 @@ export default class AppSelection extends EventListenerBase {
     if(!textElement || !element.contains(textElement) || !textElement.textContent.trim()) {
       return;
     }
-    if(targetElement.closest('a, button, input, textarea, select, [role="button"], .attachment, .document, audio-element, .reaction, .bubble-beside-button, .bubble-hover-reaction, .time')) {
+    if(targetElement.closest('a, button, input, textarea, select, [role="button"], .attachment, .document, audio-element, .reaction, .bubble-beside-button, .bubble-hover-reaction, .bubble-hover-reply, .time')) {
       return;
     }
     return textElement;

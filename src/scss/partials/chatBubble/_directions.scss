@@ -335,6 +335,10 @@
     inset-inline: var(--offset) auto;
   }
 
+  .bubble-hover-reply {
+    inset-inline: var(--reply-offset-inline) auto;
+  }
+
   .code {
     .night & {
       --primary-color-rgb: var(--message-out-background-color-rgb);

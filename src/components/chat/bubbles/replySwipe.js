@@ -64,6 +64,7 @@ export const BubblesReplySwipeMixin = {
                   findUpClassName(e.target, 'code-header-button') ||
                   findUpClassName(e.target, 'reaction') ||
                   findUpClassName(e.target, 'bubble-beside-button') ||
+                  findUpClassName(e.target, 'bubble-hover-reply') ||
                   findUpClassName(e.target, 'poll-message-content')) {
                   return;
               }
@@ -78,13 +79,11 @@ export const BubblesReplySwipeMixin = {
                   // cancelSelection();
               }
               if(bubble && !bubble.classList.contains('bubble-first')) {
-                  const message = this.chat.getMessage(getBubbleFullMid(bubble));
-                  if(message.pFlags.is_outgoing ||
-                      message.peerId !== this.peerId ||
-                      (isEphemeralMessage(message) && message.pFlags.out)) {
+                  if(!this.canReplyToBubble(bubble, {requireSendPlain: true})) {
                       return;
                   }
-                  this.chat.input.initMessageReply(this.chat.input.getChatInputReplyToFromMessage(message));
+                  const message = this.chat.getMessage(getBubbleFullMid(bubble));
+                  void this.initReplyToMessage(message);
               }
           });
       }
@@ -224,8 +223,8 @@ export const BubblesReplySwipeMixin = {
               }
               if(shouldReply) {
                   const message = this.chat.getMessage(getBubbleFullMid(_target));
-                  if(!(isEphemeralMessage(message) && message.pFlags.out)) {
-                      this.chat.input.initMessageReply(this.chat.input.getChatInputReplyToFromMessage(message));
+                  if(message && !(isEphemeralMessage(message) && message.pFlags.out)) {
+                      void this.initReplyToMessage(message);
                   }
                   shouldReply = false;
               }
@@ -363,8 +362,37 @@ export const BubblesReplySwipeMixin = {
           idle();
       }, {passive: false, capture: true});
   },
-  canReplyToBubble(bubble) {
+  canReplyToBubble(bubble, {requireSendPlain = false} = {}) {
+      if(!bubble ||
+          bubble.classList.contains('service') ||
+          bubble.classList.contains('is-sending') ||
+          this.chat.type === ChatType.Pinned ||
+          this.chat.type === ChatType.Logs ||
+          this.chat.type === ChatType.Scheduled ||
+          this.chat.isPreview ||
+          this.chat.selection.isSelecting) {
+          return false;
+      }
+      if(requireSendPlain && !this.chat.input?.canSendPlain?.()) {
+          return false;
+      }
       const message = this.chat.getMessage(getBubbleFullMid(bubble));
-      return !!message && !(isEphemeralMessage(message) && message.pFlags.out);
+      return Boolean(
+          message &&
+          message._ === 'message' &&
+          !message.pFlags?.is_outgoing &&
+          message.peerId === this.peerId &&
+          !isEphemeralMessage(message)
+      );
+  },
+  async initReplyToMessage(message) {
+      if(!message) {
+          return;
+      }
+      const targetMessage = (await this.managers.appMessagesManager.getGroupsFirstMessage(message)) || message;
+      if(!targetMessage || targetMessage.peerId !== this.peerId) {
+          return;
+      }
+      this.chat.input.initMessageReply(this.chat.input.getChatInputReplyToFromMessage(targetMessage));
   }
 };

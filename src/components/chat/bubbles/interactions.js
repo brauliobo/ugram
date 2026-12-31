@@ -58,8 +58,7 @@ export const BubblesInteractionsMixin = {
                 content &&
                 !this.chat.selection.isSelecting &&
                 !findUpClassName(e.target, 'service') &&
-                !findUpClassName(e.target, 'bubble-beside-button') &&
-                this.peerId !== rootScope.myId)) {
+                !findUpClassName(e.target, 'bubble-beside-button'))) {
                 this.unhoverPrevious();
                 return;
             }
@@ -68,20 +67,44 @@ export const BubblesInteractionsMixin = {
                 this.unhoverPrevious();
                 return;
             }
-            let {hoverBubble, hoverReaction} = this;
+            let {hoverBubble, hoverReaction, hoverReply} = this;
             if(bubble === hoverBubble) {
                 return;
             }
             this.unhoverPrevious();
-            hoverBubble = this.hoverBubble = bubble;
-            hoverReaction = this.hoverReaction;
-            // hoverReaction = contentWrapper.querySelector('.bubble-hover-reaction');
-            if(hoverReaction) {
-                if(hoverReaction.dataset.loaded) {
-                    this.setHoverVisible(hoverReaction, true);
-                }
+            let message = this.chat.getMessage(getBubbleFullMid(bubble));
+            if((message === null || message === void 0 ? void 0 : message._) !== 'message' || isEphemeralMessage(message)) {
                 return;
             }
+            const canShowReaction = this.peerId !== rootScope.myId;
+            const canShowReply = this.canReplyToBubble(bubble, {requireSendPlain: true});
+            if(!canShowReaction && !canShowReply) {
+                return;
+            }
+            hoverBubble = this.hoverBubble = bubble;
+
+            // tdesktop parity (history_view_reply_button.cpp): kButtonShowDelay = 0ms, kToggleDuration = 120ms
+            if(canShowReply) {
+                hoverReply = this.hoverReply = document.createElement('button');
+                hoverReply.type = 'button';
+                hoverReply.className = 'bubble-hover-reply';
+                hoverReply.dataset.testid = 'bubble-hover-reply';
+                hoverReply.append(i18n('Reply'));
+                hoverReply.middlewareHelper = this.getMiddleware().create();
+                const replyMessage = message;
+                content.append(hoverReply);
+                this.setHoverVisible(hoverReply, true, {isReaction: false});
+                attachClickEvent(hoverReply, async(ev) => {
+                    cancelEvent(ev);
+                    await this.initReplyToMessage(replyMessage);
+                    this.unhoverPrevious();
+                }, {listenerSetter: this.listenerSetter});
+            }
+
+            if(!canShowReaction) {
+                return;
+            }
+
             hoverReaction = this.hoverReaction = document.createElement('div');
             hoverReaction.classList.add('bubble-hover-reaction');
             const middlewareHelper = hoverReaction.middlewareHelper = this.getMiddleware().create();
@@ -90,11 +113,6 @@ export const BubblesInteractionsMixin = {
             stickerWrapper.classList.add('bubble-hover-reaction-sticker');
             hoverReaction.append(stickerWrapper);
             content.append(hoverReaction);
-            let message = this.chat.getMessage(getBubbleFullMid(bubble));
-            if((message === null || message === void 0 ? void 0 : message._) !== 'message' || isEphemeralMessage(message)) {
-                this.unhoverPrevious();
-                return;
-            }
             message = await this.managers.appMessagesManager.getGroupsFirstMessage(message);
             // tdesktop parity (history_view_reactions_button.cpp): kButtonShowDelay = 300ms
             Promise.all([
@@ -158,11 +176,17 @@ export const BubblesInteractionsMixin = {
             });
         };
         this.unhoverPrevious = () => {
-            const {hoverBubble, hoverReaction} = this;
+            const {hoverBubble, hoverReaction, hoverReply} = this;
             if(hoverBubble) {
-                this.setHoverVisible(hoverReaction, false);
+                if(hoverReaction) {
+                    this.setHoverVisible(hoverReaction, false, {isReaction: true});
+                }
+                if(hoverReply) {
+                    this.setHoverVisible(hoverReply, false, {isReaction: false});
+                }
                 this.hoverBubble =
                     this.hoverReaction =
+                    this.hoverReply =
                         undefined;
             }
         };
@@ -707,18 +731,21 @@ export const BubblesInteractionsMixin = {
       this.listenerSetter.add(this.chat.selection)('toggle', this.unhoverPrevious);
       this.listenerSetter.add(this.container)('mousemove', this.onBubblesMouseMove);
   },
-  setHoverVisible(hoverReaction, visible) {
-      if(hoverReaction.parentElement) {
-          hoverReaction.parentElement.classList.toggle('hover-reaction-visible', visible);
+  setHoverVisible(hoverEl, visible, {isReaction = true} = {}) {
+      if(!hoverEl) {
+          return;
+      }
+      if(isReaction && hoverEl.parentElement) {
+          hoverEl.parentElement.classList.toggle('hover-reaction-visible', visible);
       }
       SetTransition({
-          element: hoverReaction,
+          element: hoverEl,
           className: 'is-visible',
           forwards: visible,
           duration: 120,
           onTransitionEnd: visible ? undefined : () => {
-              hoverReaction.remove();
-              hoverReaction.middlewareHelper.destroy();
+              hoverEl.remove();
+              hoverEl.middlewareHelper?.destroy();
           },
           useRafs: visible ? 2 : 0
       });
