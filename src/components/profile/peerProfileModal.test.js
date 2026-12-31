@@ -621,16 +621,28 @@ describe('PeerProfileModal & modal-by-default topbar behavior', () => {
   it('opens a new AppSharedMediaTab when sidebar is showing a different peer in openSharedMediaInSidebar', async() => {
     const otherPeerId = makeUserPeerId(77);
     const sidebar = createMockSidebar({peerId: makeUserPeerId(11), isShown: false});
+    const tabsContainer = document.createElement('div');
+    sidebar.tabsContainer = tabsContainer;
+    const createdContainer = document.createElement('div');
+    const origCreate = sidebar.createSharedMediaTab;
+    sidebar.createSharedMediaTab = vi.fn(() => {
+      const tab = origCreate();
+      tab.container = createdContainer;
+      tab.searchSuper.toggleContainerHidden = vi.fn();
+      return tab;
+    });
 
     await openSharedMediaInSidebar({
       sidebar,
       peerId: otherPeerId,
-      mediaTab: 'files'
+      mediaTab: 'groups'
     });
 
     expect(sidebar.createSharedMediaTab).toHaveBeenCalledOnce();
+    expect(createdContainer.parentElement).toBe(tabsContainer);
     expect(sidebar.toggleSidebar).toHaveBeenCalledWith(true);
-    expect(sidebar.sharedMediaTab.searchSuper.selectTab).toHaveBeenCalledWith(1);
+    expect(sidebar.sharedMediaTab.searchSuper.toggleContainerHidden).toHaveBeenCalledWith(false);
+    expect(sidebar.sharedMediaTab.searchSuper.selectTab).toHaveBeenCalledWith(5);
   });
 
   it('renders the topbar right-sidebar toggle button next to btnMore, syncs .is-active, and uses modal-by-default on profile click', async() => {

@@ -399,11 +399,16 @@ onBeforeUnmount(() => {
           Icon(name="story")
 
     section.profile-section.profile-section-navigation(v-if="snapshot.commonGroupsCount")
-      Button.profile-row(variant="subtle" size="md" full-width @click="runAction('openGroups')")
+      Button.profile-row.profile-row-compact(
+        variant="subtle"
+        size="md"
+        full-width
+        test-id="peer-profile-common-groups"
+        @click="runAction('openGroups')"
+      )
         Icon.profile-row-icon(name="group")
         span.profile-row-copy
           strong {{ t('CommonGroups', [snapshot.commonGroupsCount]) }}
-          small {{ snapshot.commonGroupsCount }}
         Icon.profile-row-action(name="next")
 
     section.profile-section.profile-section-gifts(v-if="snapshot.pinnedGifts.length" data-testid="peer-profile-pinned-gifts")

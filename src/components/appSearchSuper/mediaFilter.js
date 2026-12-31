@@ -312,6 +312,15 @@ export async function loadFirstTime(searchSuper) {
   if(showGiftsTab && !firstMediaTab) {
     firstMediaTab = giftsTab;
   }
+  if(canViewGroups && !firstMediaTab) {
+    firstMediaTab = groupsTab;
+  }
+  if(canViewSimilar && !firstMediaTab) {
+    firstMediaTab = similarTab;
+  }
+  if(canViewSaved && !firstMediaTab) {
+    firstMediaTab = savedTab;
+  }
   if(maybePinnedGifts) {
     searchSuper.setPinnedGifts(maybePinnedGifts);
   }

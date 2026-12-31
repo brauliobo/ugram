@@ -29,7 +29,12 @@ export async function openSharedMediaInSidebar({sidebar, peerId, threadId, media
   } else {
     tab = targetSidebar.createSharedMediaTab?.();
     if(!tab) return;
-    tab.isFirst = true;
+    if(tab.container && !tab.container.parentElement && targetSidebar.tabsContainer) {
+      targetSidebar.tabsContainer.append(tab.container);
+    }
+    const hasOtherActiveTab = Boolean(existingTab && existingTab !== tab);
+    tab.isFirst = !hasOtherActiveTab;
+    tab.destroyable = hasOtherActiveTab;
     tab.setPeer(peerId, threadId);
     const cleanup = await tab.fillProfileElements?.();
     cleanup?.();
@@ -44,6 +49,8 @@ export async function openSharedMediaInSidebar({sidebar, peerId, threadId, media
     if(searchSuper) {
       const idx = searchSuper.mediaTabs?.findIndex((entry) => entry.type === mediaTab) ?? -1;
       if(idx !== -1) {
+        searchSuper.toggleContainerHidden?.(false);
+        searchSuper.mediaTabs[idx]?.menuTab?.classList?.remove('hide');
         searchSuper.selectTab(idx);
       } else {
         tab.setSearchTab?.(mediaTab);

@@ -1,4 +1,5 @@
 import {openEditContactModal} from '@components/profile/editContactModalMount';
+import {openSharedMediaInSidebar} from '@components/profile/peerProfileModalMount';
 import confirmationPopup from '@components/confirmationPopup';
 import appSidebarRight from '@components/sidebarRight';
 import {toastNew} from '@components/toast';
@@ -50,14 +51,11 @@ function getProfileName(user) {
 }
 
 async function openProfileSection(peerId, section) {
-  const tab = appSidebarRight.createSharedMediaTab();
-  tab.isFirst = true;
-  tab.setPeer(peerId);
-  (await tab.fillProfileElements())();
-  await tab.loadSidebarMedia(true);
-  tab.setSearchTab(section);
-  await tab.open();
-  appSidebarRight.toggleSidebar(true);
+  return openSharedMediaInSidebar({
+    sidebar: appSidebarRight,
+    peerId,
+    mediaTab: section
+  });
 }
 
 function resolveCachedUser(peerId) {
