@@ -81,7 +81,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-.edit-modal-backdrop(
+.edit-modal-backdrop.peer-profile-modal-backdrop(
   data-testid="peer-profile-modal"
   role="dialog"
   aria-modal="true"
@@ -120,11 +120,17 @@ onBeforeUnmount(() => {
 @use 'responsive-breakpoints' as bp;
 @use './editPeerModal';
 
+.peer-profile-modal-backdrop {
+  align-items: flex-start;
+  padding-top: min(8vh, var(--ds-space-16));
+  padding-bottom: min(6vh, var(--ds-space-12));
+}
+
 .peer-profile-modal-card {
   position: relative;
   width: min(92vw, var(--ds-size-420));
   max-width: var(--ds-size-420);
-  max-height: min(88vh, calc(var(--ds-size-720) + var(--ds-space-10)));
+  max-height: min(86vh, calc(var(--ds-size-720) + var(--ds-space-10)));
 }
 
 .peer-profile-modal-floating-actions {
@@ -148,9 +154,15 @@ onBeforeUnmount(() => {
 .peer-profile-modal-body {
   background: var(--background-color);
   scroll-behavior: smooth;
+  scrollbar-gutter: stable both-edges;
 }
 
 @media (max-width: bp.$mobile-max) {
+  .peer-profile-modal-backdrop {
+    align-items: stretch;
+    padding: 0;
+  }
+
   .peer-profile-modal-card {
     width: 100%;
     max-width: 100%;

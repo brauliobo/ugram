@@ -228,11 +228,13 @@ export default class ChatTopbar {
     if(!usePeerId) {
       return;
     }
+    const sourceAvatarEl = this.avatar?.node || this.person?.querySelector?.('.person-avatar') || avatar;
     openPeerProfileModal({
       peerId: usePeerId,
       threadId: useThreadId,
       sidebar: this.appSidebarRight,
-      managers: this.managers
+      managers: this.managers,
+      sourceAvatarEl
     });
   }
 

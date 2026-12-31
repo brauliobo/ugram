@@ -110,13 +110,15 @@ export function createPeerProfileModalActions({
   const openQrCodePopup = deps.showMyQrCodePopup || ((targetPeerId) => import('@components/popups/myQrCode').then((m) => m.default(targetPeerId)));
   const openSharedMedia = deps.openSharedMediaInSidebar || openSharedMediaInSidebar;
 
+  const closeImmediate = () => close({immediate: true});
+
   const openEditUser = () => {
-    close();
+    closeImmediate();
     return openEditContact({peerId});
   };
 
   const openMediaSection = (mediaTab, mediaFilter) => {
-    close();
+    closeImmediate();
     return openSharedMedia({
       sidebar: getSidebar(),
       peerId,
@@ -129,18 +131,18 @@ export function createPeerProfileModalActions({
   return {
     addContact: openEditUser,
     addMembers: async() => {
-      close();
+      closeImmediate();
       const targetSidebar = getSidebar();
       if(!targetSidebar) return;
       await runAddChatUsers({peerId, slider: targetSidebar});
       targetSidebar.toggleSidebar?.(true);
     },
     birthday: () => {
-      close();
+      closeImmediate();
       return openBirthdayPopup({suggestForPeer: peerId});
     },
     call: async() => {
-      close();
+      closeImmediate();
       const appImManager = await getAppImManager();
       return appImManager.callUser(peerId.toUserId(), 'voice');
     },
@@ -152,7 +154,7 @@ export function createPeerProfileModalActions({
     edit: openEditUser,
     leaveChat: () => {
       if(!peerId?.isAnyChat?.()) return;
-      close();
+      closeImmediate();
       return openDeleteDialog(peerId);
     },
     location: (address) => {
@@ -161,7 +163,7 @@ export function createPeerProfileModalActions({
       toastNew({langPackKey: 'TextCopied'});
     },
     manage: async() => {
-      close();
+      closeImmediate();
       const targetSidebar = getSidebar();
       if(threadId && (await managers?.appPeersManager?.isForum?.(peerId))) {
         const {AppEditTopicTab} = await getSolidTabs();
@@ -187,7 +189,7 @@ export function createPeerProfileModalActions({
     },
     openAdmins: async() => {
       if(!peerId?.isAnyChat?.()) return;
-      close();
+      closeImmediate();
       const targetSidebar = getSidebar();
       if(!targetSidebar) return;
       const {AppChatAdministratorsTab} = await getChatManagementTabs();
@@ -208,14 +210,14 @@ export function createPeerProfileModalActions({
     },
     openCommunity: async(community) => {
       if(!community?.peerId) return;
-      close();
+      closeImmediate();
       const appImManager = await getAppImManager();
       return appImManager.setInnerPeer({peerId: community.peerId});
     },
     openDiscussion: async(_value, profile) => {
       const linkedChatId = profile?.fullPeer?.linked_chat_id;
       if(!linkedChatId) return;
-      close();
+      closeImmediate();
       const targetPeerId = linkedChatId.toPeerId ? linkedChatId.toPeerId(true) : -Math.abs(Number(linkedChatId));
       const appImManager = await getAppImManager();
       return appImManager.setInnerPeer({peerId: targetPeerId});
@@ -224,7 +226,7 @@ export function createPeerProfileModalActions({
     openGroups: () => openMediaSection('groups'),
     openMembers: async() => {
       if(!peerId?.isAnyChat?.()) return;
-      close();
+      closeImmediate();
       const targetSidebar = getSidebar();
       if(!targetSidebar) return;
       const {AppChatMembersTab} = await getChatManagementTabs();
@@ -233,14 +235,14 @@ export function createPeerProfileModalActions({
     },
     openPersonalChannel: async(channel) => {
       if(!channel?.peerId) return;
-      close();
+      closeImmediate();
       const appImManager = await getAppImManager();
       return appImManager.setInnerPeer({peerId: channel.peerId});
     },
     openPosts: () => openMediaSection('stories'),
     openRecommendedBot: async(recommendedBotPeerId) => {
       if(!recommendedBotPeerId) return;
-      close();
+      closeImmediate();
       const appImManager = await getAppImManager();
       return appImManager.setInnerPeer({peerId: recommendedBotPeerId});
     },
@@ -252,20 +254,20 @@ export function createPeerProfileModalActions({
     openStories: () => openMediaSection('stories'),
     openStory: () => openMediaSection('stories'),
     qr: () => {
-      close();
+      closeImmediate();
       return openQrCodePopup(peerId);
     },
     rating: (_value, profile) => {
       if(!profile?.fullPeer?.stars_rating) return;
-      close();
+      closeImmediate();
       return openStarsRatingPopup({user: profile.peer, userFull: profile.fullPeer});
     },
     report: () => {
-      close();
+      closeImmediate();
       return openPeerReport(peerId);
     },
     share: async() => {
-      close();
+      closeImmediate();
       const appImManager = await getAppImManager();
       return openShareContact({
         appImManager,
@@ -285,6 +287,7 @@ export function openPeerProfileModal({
   avatarControllerFactory,
   canEdit,
   onEdit,
+  sourceAvatarEl,
   dependencies,
   deps
 } = {}) {
@@ -292,6 +295,8 @@ export function openPeerProfileModal({
   return mountOverlayEditModal({
     component: PeerProfileModal,
     owner: 'peer-profile-modal',
+    sourceAvatarEl,
+    targetAvatarSelector: '.profile-avatar-button',
     createProps: ({close, middleware}) => {
       const modalActions = createPeerProfileModalActions({
         peerId,
