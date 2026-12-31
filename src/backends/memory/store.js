@@ -155,7 +155,7 @@ export function createMemoryStore(options = {}) {
   function setStateKey(key, value) {
     const frozen = deepFreeze(value);
     state.set(key, frozen);
-    for(const listener of stateSubscribers) listener({key, value: frozen});
+    for(const listener of stateSubscribers) listener({paths: [[key]]});
     return frozen;
   }
 

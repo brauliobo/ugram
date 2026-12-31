@@ -1,5 +1,6 @@
 import {createObservableSnapshot} from '@helpers/observableSnapshot';
 import deepEqual from '@helpers/object/deepEqual';
+import getDeepProperty from '@helpers/object/getDeepProperty';
 import backend from '@backend';
 
 function isRecord(value) {
@@ -93,19 +94,12 @@ export function createAppStateSource(options = {}) {
   return {
     getSnapshot: observable.getSnapshot,
     notifyExternal(paths, nextState) {
-      if(nextState && nextState !== state && isRecord(nextState)) {
-        for(const key of Object.keys(state)) {
-          if(!(key in nextState)) {
-            delete state[key];
-          }
-        }
-        for(const key of Object.keys(nextState)) {
-          state[key] = reconcileValue(state[key], nextState[key]);
+      if(nextState && nextState !== state) {
+        for(const path of paths) {
+          applyPath(path, getDeepProperty(nextState, path));
         }
       }
-      if(paths?.length) {
-        notify(paths);
-      }
+      notify(paths);
     },
     set,
     setSilent,
