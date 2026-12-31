@@ -99,6 +99,14 @@ describe('check-backend-boundary', () => {
       .toContain('backend_contract_imports_provider');
 
     expect(analyzeSource(badContract, COMPOSITION_ROOT)).toEqual([]);
+
+    const badMemoryImport = `import {createMemoryProvider} from '@/backends/memory';\nexport default createMemoryProvider;\n`;
+    expect(analyzeSource(badMemoryImport, 'src/components/example.js').map((f) => f.rule))
+      .toContain('backend_memory_import');
+    expect(analyzeSource(badMemoryImport, 'src/backends/telegram/index.js').map((f) => f.rule))
+      .toContain('backend_memory_import');
+    expect(analyzeSource(badMemoryImport, 'src/backends/memory/index.js').map((f) => f.rule))
+      .not.toContain('backend_memory_import');
   });
 
   it('fails when counts exceed baseline or when baseline is stale-high, and enforces zero baseline for backend_unknown_member', () => {
@@ -253,10 +261,12 @@ describe('check-backend-boundary', () => {
       const services = {pm: backend.privacy};
       services.pm.nonexistentMethod();
 
-      // Multi-account / acknowledged / all views
+      // Multi-account / acknowledged / all views / supports
       backend.forAccount(2).peers.nope();
+      backend.for(ref).peers.nope();
       backend.acknowledged.messages.notAMethod();
       backend.all.session.bogus();
+      backend.supports('notARealFeature');
 
       // Model, events, constants
       backend.model.peer.notAHelper();
@@ -286,6 +296,7 @@ describe('check-backend-boundary', () => {
     expect(details).toContain('unknown member "getState" on backend.privacy');
     expect(details).toContain('unknown member "nonexistentMethod" on backend.privacy');
     expect(details).toContain('unknown member "nope" on backend.peers');
+    expect(details).toContain('unknown feature "notARealFeature" passed to backend.supports()');
     expect(details).toContain('unknown member "notAMethod" on backend.messages');
     expect(details).toContain('unknown member "bogus" on backend.session');
     expect(details).toContain('unknown model function "notAHelper" on backend.model.peer');
@@ -304,16 +315,18 @@ describe('check-backend-boundary', () => {
 
       export async function run(accountNumber, peers) {
         const accountBackend = backend.forAccount(accountNumber);
+        const refBackend = backend.for(accountNumber);
         const peer = accountBackend.peers.peekPeer(123);
+        const peer2 = refBackend.peers.peekPeer(123);
         const isUser = backend.model.peer.isUser(peer);
         const users = peers.filter(backend.model.peer.isUser);
         const unsub = backend.events.on('peers:update', () => {});
         const serviceId = backend.constants.servicePeerId;
-        const hasCalls = backend.capabilities.calls;
+        const hasCalls = backend.supports('calls');
         await backend.acknowledged.messages.getHistory({peerId: 123});
         await backend.all.session.stopAll();
         const bound = backend.peers.getPeer.bind(null);
-        return {isUser, users, unsub, serviceId, hasCalls, bound};
+        return {isUser, peer2, users, unsub, serviceId, hasCalls, bound};
       }
     `;
 

@@ -37,7 +37,8 @@ function describeRef(ref) {
     case 'constants': return 'backend.constants';
     case 'capabilities': return 'backend.capabilities';
     case 'method': return ref.label;
-    case 'forAccount_fn': return 'backend.forAccount';
+    case 'forAccount_fn': return ref.label || 'backend.forAccount';
+    case 'supports_fn': return ref.label || 'backend.supports';
     case 'value': return ref.label;
     default: return 'backend';
   }
@@ -95,24 +96,27 @@ function resolveMemberAccess(objRef, prop, schema) {
     if(schema.domains.has(prop)) {
       return {ref: {kind: 'domain', domain: prop}, error: null};
     }
-    if(prop === 'model') return {ref: {kind: 'model'}, error: null};
-    if(prop === 'events') return {ref: {kind: 'events'}, error: null};
-    if(prop === 'constants') return {ref: {kind: 'constants'}, error: null};
-    if(prop === 'capabilities') return {ref: {kind: 'capabilities'}, error: null};
-    if(prop === 'hasCapability') {
-      return {ref: {kind: 'method', label: 'backend.hasCapability', domainKind: 'view', name: prop}, error: null};
-    }
-    if(prop === 'providerId') {
-      return {ref: {kind: 'value', label: 'backend.providerId'}, error: null};
-    }
-    if(prop === 'acknowledged' && objRef.kind !== 'ack_view') {
-      return {ref: {kind: 'ack_view'}, error: null};
-    }
-    if(prop === 'forAccount' && objRef.kind === 'root') {
-      return {ref: {kind: 'forAccount_fn'}, error: null};
-    }
-    if(prop === 'all' && objRef.kind === 'root') {
-      return {ref: {kind: 'view'}, error: null};
+    const allowedMap = objRef.kind === 'root' ? schema.runtimeMembers?.rootMembers :
+      objRef.kind === 'view' ? schema.runtimeMembers?.viewMembers :
+        schema.runtimeMembers?.ackViewMembers;
+    if(allowedMap && allowedMap.has(prop)) {
+      if(prop === 'model') return {ref: {kind: 'model'}, error: null};
+      if(prop === 'events') return {ref: {kind: 'events'}, error: null};
+      if(prop === 'constants') return {ref: {kind: 'constants'}, error: null};
+      if(prop === 'capabilities') return {ref: {kind: 'capabilities'}, error: null};
+      if(prop === 'acknowledged') return {ref: {kind: 'ack_view'}, error: null};
+      if(prop === 'all') return {ref: {kind: 'view'}, error: null};
+      if(prop === 'for' || prop === 'forAccount') {
+        return {ref: {kind: 'forAccount_fn', label: `backend.${prop}`}, error: null};
+      }
+      if(prop === 'supports') {
+        return {ref: {kind: 'supports_fn', label: 'backend.supports'}, error: null};
+      }
+      const memberKind = allowedMap.get(prop);
+      if(memberKind === 'method') {
+        return {ref: {kind: 'method', label: `backend.${prop}`, domainKind: 'view', name: prop}, error: null};
+      }
+      return {ref: {kind: 'value', label: `backend.${prop}`}, error: null};
     }
     return {ref: null, error: `unknown backend member "${describeRef(objRef)}.${prop}"`};
   }
@@ -402,10 +406,21 @@ export function analyzeBackendMembersInAst(ast, {file, lineOffset = 0, isUi = tr
       if(error && report) {
         push('backend_unknown_member', node, error);
       }
-      if(ref && report && (ref.kind === 'method' || ref.kind === 'forAccount_fn')) {
+      if(ref && report && (ref.kind === 'method' || ref.kind === 'forAccount_fn' || ref.kind === 'supports_fn')) {
         const ctx = isFunctionUseContext(node, ancestors);
         if(!ctx) {
           push('backend_unknown_member', node, `method "${describeRef(ref)}" read as a property without being called or passed as a function`);
+        }
+        if(ref.kind === 'supports_fn') {
+          const parent = ancestors[ancestors.length - 1];
+          if((parent?.type === 'CallExpression' || parent?.type === 'OptionalCallExpression') && parent.callee === node) {
+            const arg0 = parent.arguments?.[0];
+            const feat = arg0?.type === 'StringLiteral' ? arg0.value :
+              (arg0?.type === 'Literal' && typeof arg0.value === 'string' ? arg0.value : null);
+            if(feat !== null && !schema.capabilities.has(feat)) {
+              push('backend_unknown_member', arg0, `unknown feature "${feat}" passed to backend.supports()`);
+            }
+          }
         }
       }
       return ref;
@@ -682,6 +697,19 @@ export function scanVueTemplateBackendMembers(template, {file, schema, findings,
         if(token.startsWith('(')) {
           if(ref?.kind === 'forAccount_fn') {
             ref = {kind: 'view'};
+          } else if(ref?.kind === 'supports_fn') {
+            const inner = token.slice(1, -1).trim();
+            const strMatch = inner.match(/^(['"])([^'"]*)\1$/);
+            if(strMatch && !schema.capabilities.has(strMatch[2])) {
+              findings.push({
+                rule: 'backend_unknown_member',
+                file,
+                line: lineNum,
+                detail: `template:unknown feature "${strMatch[2]}" passed to backend.supports()`
+              });
+            }
+            called = true;
+            ref = null;
           } else if(ref?.kind === 'method') {
             called = true;
             ref = null;

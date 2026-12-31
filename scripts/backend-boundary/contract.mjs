@@ -336,6 +336,89 @@ function loadKindEnums(root, parser) {
   return {byFile, byName};
 }
 
+function loadRuntimeMembers(root, parser) {
+  const runtimePath = join(root, 'src', 'backend', 'runtime.js');
+  const rootMembers = new Map();
+  const viewMembers = new Map();
+  const ackViewMembers = new Map();
+  if(!existsSync(runtimePath)) {
+    return {rootMembers, viewMembers, ackViewMembers};
+  }
+
+  const ast = parseFile(runtimePath, parser);
+  const classifyProp = (prop) => {
+    const name = getPropKey(prop);
+    if(!name) return null;
+    if(prop.type === 'ObjectMethod') {
+      return {name, kind: prop.kind === 'get' ? 'getter' : 'method'};
+    }
+    if(prop.type === 'ObjectProperty' || prop.type === 'Property') {
+      const val = prop.value;
+      if(val?.type === 'FunctionExpression' || val?.type === 'ArrowFunctionExpression') {
+        return {name, kind: 'method'};
+      }
+      if(val?.type === 'Identifier' && (name === 'for' || name === 'forAccount')) {
+        return {name, kind: 'method'};
+      }
+      return {name, kind: 'value'};
+    }
+    return null;
+  };
+
+  const consts = collectExportedConstInits(ast);
+  const backendObj = unwrapFreeze(consts.get('backend'));
+  if(backendObj?.type === 'ObjectExpression') {
+    for(const prop of backendObj.properties) {
+      const info = classifyProp(prop);
+      if(info) rootMembers.set(info.name, info.kind);
+    }
+  }
+
+  // Extract view object inside buildProviderView (or createBackendView)
+  const walkNode = (node) => {
+    if(!node || typeof node !== 'object') return;
+    if(
+      node.type === 'VariableDeclarator' &&
+      node.id?.type === 'Identifier' &&
+      node.id.name === 'view' &&
+      node.init?.type === 'ObjectExpression'
+    ) {
+      for(const prop of node.init.properties) {
+        const info = classifyProp(prop);
+        if(info) {
+          viewMembers.set(info.name, info.kind);
+          ackViewMembers.set(info.name, info.kind);
+        }
+      }
+    }
+    if(
+      node.type === 'CallExpression' &&
+      node.callee?.type === 'MemberExpression' &&
+      node.callee.object?.name === 'Object' &&
+      node.callee.property?.name === 'defineProperty' &&
+      node.arguments[0]?.type === 'Identifier' &&
+      node.arguments[0].name === 'view'
+    ) {
+      const propName = getStringValue(node.arguments[1]);
+      if(propName) {
+        viewMembers.set(propName, 'getter');
+        if(propName !== 'acknowledged') ackViewMembers.set(propName, 'getter');
+      }
+    }
+    for(const [k, v] of Object.entries(node)) {
+      if(k === 'loc' || k === 'start' || k === 'end') continue;
+      if(Array.isArray(v)) {
+        for(const child of v) walkNode(child);
+      } else if(v && typeof v === 'object') {
+        walkNode(v);
+      }
+    }
+  };
+  walkNode(ast);
+
+  return {rootMembers, viewMembers, ackViewMembers};
+}
+
 export function loadBackendSchema(root = ROOT, parser = loadParser(root)) {
   const key = resolve(root);
   if(schemaCache.has(key)) {
@@ -347,6 +430,7 @@ export function loadBackendSchema(root = ROOT, parser = loadParser(root)) {
   const constants = loadConstantsKeys(key, parser);
   const eventsMethods = loadEventsMethods(key, parser);
   const kindEnums = loadKindEnums(key, parser);
+  const runtimeMembers = loadRuntimeMembers(key, parser);
 
   const schema = Object.freeze({
     domains,
@@ -354,7 +438,8 @@ export function loadBackendSchema(root = ROOT, parser = loadParser(root)) {
     modelDomains,
     constants,
     eventsMethods,
-    kindEnums
+    kindEnums,
+    runtimeMembers
   });
   schemaCache.set(key, schema);
   return schema;
