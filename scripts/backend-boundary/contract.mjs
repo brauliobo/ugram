@@ -220,6 +220,10 @@ function loadConstantsKeys(root, parser) {
   for(const key of extractStringArray(consts.get('BACKEND_PROVIDER_CONSTANT_KEYS'))) {
     keys.add(key);
   }
+  const featureObj = extractObjectKeys(consts.get('BACKEND_PROVIDER_CONSTANT_FEATURES'));
+  if(featureObj) {
+    for(const key of featureObj) keys.add(key);
+  }
   return keys;
 }
 

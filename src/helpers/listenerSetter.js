@@ -10,6 +10,23 @@ HTMLElement.prototype.addEventListener = function(this, name: string, callback: 
 export default class ListenerSetter {
     constructor() {
         this.listeners = new Set();
+        this.owned = new Set();
+    }
+    own(unsubscribe) {
+        if(typeof unsubscribe !== 'function') {
+            return unsubscribe;
+        }
+        let active = true;
+        const release = () => {
+            if(!active) {
+                return;
+            }
+            active = false;
+            this.owned.delete(release);
+            unsubscribe();
+        };
+        this.owned.add(release);
+        return release;
     }
     add(element) {
         return ((event, callback, options) => {
@@ -38,6 +55,10 @@ export default class ListenerSetter {
         this.listeners.add(listener);
     }
     remove(listener) {
+        if(typeof listener === 'function' && this.owned.has(listener)) {
+            listener();
+            return;
+        }
         if (!listener.onceFired) {
             // @ts-ignore
             listener.element.removeEventListener(listener.event, listener.callback, listener.options);
@@ -67,5 +88,8 @@ export default class ListenerSetter {
         this.listeners.forEach((listener) => {
             this.remove(listener);
         });
+        for(const release of [...this.owned]) {
+            release();
+        }
     }
 }

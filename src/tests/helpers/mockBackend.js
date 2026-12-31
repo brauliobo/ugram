@@ -1,9 +1,19 @@
 import {afterEach, beforeEach} from 'vitest';
-import backend, {BACKEND_CONTRACT} from '@backend';
+import backend, {BACKEND_CONTRACT, getActiveProvider} from '@backend';
+import {BACKEND_PROVIDER_CONSTANT_KEYS} from '@backend/constants';
 import {getTelegramInvoker, setTelegramInvoker} from '@/backends/telegram/transport';
 
 const activeRestores = [];
 let beforeEachWatermark = 0;
+const ALLOWED_EVENTS_METHODS = new Set([
+  'on',
+  'once',
+  'addEventListener',
+  'removeEventListener',
+  'emit',
+  'emitLocal'
+]);
+const ALLOWED_CONSTANT_KEYS = new Set(BACKEND_PROVIDER_CONSTANT_KEYS);
 
 function getAllowedContractMembers(domain) {
   const contract = BACKEND_CONTRACT[domain];
@@ -41,10 +51,69 @@ export function mockBackend(domainOverrides = {}, options = {}) {
     );
   });
 
+  const rollback = () => {
+    for(let i = originals.length - 1; i >= 0; --i) {
+      const [svc, key, original] = originals[i];
+      if(key === '__constantsDesc__') {
+        Object.defineProperty(svc, 'constants', original);
+      } else {
+        svc[key] = original;
+      }
+    }
+    originals.length = 0;
+    setTelegramInvoker(previousInvoker);
+  };
+
   for(const [domain, methods] of Object.entries(domainOverrides)) {
+    if(domain === 'events') {
+      if(!methods || typeof methods !== 'object') {
+        continue;
+      }
+      const eventsBus = backend.events;
+      for(const [method, impl] of Object.entries(methods)) {
+        if(!ALLOWED_EVENTS_METHODS.has(method)) {
+          rollback();
+          throw new Error(`mockBackend: unknown events method "events.${method}"`);
+        }
+        if(typeof impl === 'function') {
+          originals.push([eventsBus, method, eventsBus[method]]);
+          eventsBus[method] = impl;
+        }
+      }
+      continue;
+    }
+    if(domain === 'constants') {
+      if(!methods || typeof methods !== 'object') {
+        continue;
+      }
+      const nextConstants = {...backend.constants};
+      for(const [key, value] of Object.entries(methods)) {
+        if(!ALLOWED_CONSTANT_KEYS.has(key)) {
+          rollback();
+          throw new Error(`mockBackend: unknown provider constant "constants.${key}"`);
+        }
+        nextConstants[key] = value;
+      }
+      const provider = getActiveProvider();
+      const prevProviderConstants = provider.constants;
+      const origDesc = Object.getOwnPropertyDescriptor(backend, 'constants');
+      originals.push([provider, 'constants', prevProviderConstants]);
+      provider.constants = Object.freeze(nextConstants);
+      if(origDesc?.configurable) {
+        originals.push([backend, '__constantsDesc__', origDesc]);
+        Object.defineProperty(backend, 'constants', {
+          enumerable: true,
+          configurable: true,
+          get() {
+            return provider.constants;
+          }
+        });
+      }
+      continue;
+    }
     const allowedMembers = getAllowedContractMembers(domain);
     if(!allowedMembers) {
-      setTelegramInvoker(previousInvoker);
+      rollback();
       throw new Error(
         `mockBackend: unknown backend domain "${domain}". Valid domains: ${Object.keys(BACKEND_CONTRACT).join(', ')}`
       );
@@ -55,11 +124,7 @@ export function mockBackend(domainOverrides = {}, options = {}) {
     const service = backend[domain];
     for(const [method, impl] of Object.entries(methods)) {
       if(!allowedMembers.has(method)) {
-        for(let i = originals.length - 1; i >= 0; --i) {
-          const [svc, key, original] = originals[i];
-          svc[key] = original;
-        }
-        setTelegramInvoker(previousInvoker);
+        rollback();
         throw new Error(
           `mockBackend: unknown method "${domain}.${method}" is not in BACKEND_CONTRACT.${domain}`
         );
@@ -72,12 +137,7 @@ export function mockBackend(domainOverrides = {}, options = {}) {
   }
 
   const restore = () => {
-    for(let i = originals.length - 1; i >= 0; --i) {
-      const [service, method, original] = originals[i];
-      service[method] = original;
-    }
-    originals.length = 0;
-    setTelegramInvoker(previousInvoker);
+    rollback();
   };
   activeRestores.push(restore);
   return restore;

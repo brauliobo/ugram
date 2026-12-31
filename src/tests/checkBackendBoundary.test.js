@@ -1,5 +1,6 @@
 import {describe, expect, it} from 'vitest';
 import backend from '@backend';
+import ListenerSetter from '@helpers/listenerSetter';
 import {mockBackend} from '@/tests/helpers/mockBackend';
 import {
   analyzeSource,
@@ -419,5 +420,48 @@ describe('mockBackend strictness', () => {
     const optOutAllRestore = mockBackend({}, {allowUnmocked: true});
     await expect(backend.privacy.getPasswordState()).resolves.toBeUndefined();
     optOutAllRestore();
+  });
+
+  it('supports strict events and constants overrides and restores them', () => {
+    expect(() => mockBackend({events: {bogusEventFn: () => {}}})).toThrow(/unknown events method "events\.bogusEventFn"/);
+    expect(() => mockBackend({constants: {notAConstant: 1}})).toThrow(/unknown provider constant "constants\.notAConstant"/);
+
+    const origServiceId = backend.constants.servicePeerId;
+    const calls = [];
+    const restore = mockBackend({
+      events: {
+        on: (name, fn) => {
+          calls.push([name, fn]);
+          return () => {};
+        }
+      },
+      constants: {
+        servicePeerId: 999999
+      }
+    });
+    expect(backend.constants.servicePeerId).toBe(999999);
+    const fn = () => {};
+    backend.events.on('peers:update', fn);
+    expect(calls).toEqual([['peers:update', fn]]);
+    restore();
+    expect(backend.constants.servicePeerId).toBe(origServiceId);
+  });
+
+  it('ListenerSetter.own releases owned unsubscribes on removeAll and supports early release', () => {
+    const ls = new ListenerSetter();
+    let countA = 0;
+    let countB = 0;
+    const releaseA = ls.own(() => { countA++; });
+    ls.own(() => { countB++; });
+
+    releaseA();
+    releaseA();
+    expect(countA).toBe(1);
+    expect(countB).toBe(0);
+
+    ls.removeAll();
+    ls.removeAll();
+    expect(countA).toBe(1);
+    expect(countB).toBe(1);
   });
 });
