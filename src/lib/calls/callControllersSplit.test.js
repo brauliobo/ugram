@@ -144,7 +144,7 @@ describe('lib/calls split: signaling helpers and controller state transitions', 
     expect(instance.connectionState).toBe(CALL_STATE.PENDING);
     expect(receivedCall).toHaveBeenCalledWith('call-1');
 
-    instance.getDebugInfo = () => 'debug-log';
+    instance.getDebugInfo = () => ({connectionState: 4});
     const hangUpSpy = vi.spyOn(instance, 'hangUp').mockImplementation(() => {});
     rootScope.dispatchEvent('call_update', {
       _: 'phoneCallDiscarded',
@@ -153,7 +153,7 @@ describe('lib/calls split: signaling helpers and controller state transitions', 
       pFlags: {need_debug: true}
     });
 
-    expect(saveCallDebug).toHaveBeenCalledWith('call-1', 'debug-log');
+    expect(saveCallDebug).toHaveBeenCalledWith('call-1', {call: 'call-1', connectionState: 4});
     expect(hangUpSpy).toHaveBeenCalledWith('busy', true);
   });
 

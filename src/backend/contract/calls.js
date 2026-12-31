@@ -11,7 +11,7 @@ export const callsContract = defineDomainContract({
     sendSignal: command({feature: 'calls', description: '[page] Send a neutral WebRTC signal (offer/answer/candidates/media_state)'}),
 
     // Optional 1:1 features
-    sendDebugReport: command({feature: 'calls.debugReport', description: 'Upload post-call diagnostic report'}),
+    sendDebugReport: command({feature: 'calls.debugReport', description: 'Upload post-call diagnostic fields; the provider names its own call'}),
     getCallHistory: query({feature: 'calls.history'}),
     getCall: query({feature: 'calls.history'}),
     announceCall: command({feature: 'calls.history', description: 'Deliver the current state of a pending call again'}),

@@ -485,7 +485,8 @@ export function createTelegramPrivateCallTransport(context) {
   }
 
   async function sendDebugReport({callId, report}) {
-    await invoke('appCallsManager', 'saveCallDebug', [resolveEntry(callId).serverId, report]);
+    const {serverId} = resolveEntry(callId);
+    await invoke('appCallsManager', 'saveCallDebug', [serverId, {call: String(serverId), ...report}]);
   }
 
   function getVerificationEmojis({callId}) {

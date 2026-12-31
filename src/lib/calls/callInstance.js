@@ -50,8 +50,7 @@ export default class CallInstance extends CallInstanceBase {
 
   getDebugInfo() {
     const connection = this.p2p?.connection;
-    return JSON.stringify({
-      call: String(this.id),
+    return {
       connectionState: this.connectionState,
       p2pConnectionState: this.p2pConnectionState,
       iceConnectionState: connection?.iceConnectionState,
@@ -61,7 +60,7 @@ export default class CallInstance extends CallInstanceBase {
       video: this.isSharingVideo,
       screen: this.isSharingScreen,
       muted: this.isMuted
-    });
+    };
   }
 
   get sortIndex() {
