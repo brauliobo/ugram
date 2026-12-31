@@ -1,3 +1,5 @@
+import getServerMessageId from '@appManagers/utils/messageId/getServerMessageId';
+import isEphemeralMessageId from '@appManagers/utils/messageId/isEphemeralMessageId';
 import {SearchFilterKind} from '@backend/model/input.js';
 import {
   MessageActionKind,
@@ -10,10 +12,16 @@ import {
 import {FILTER_MAP} from './input/search.js';
 import canSaveMessageMedia from '@appManagers/utils/messages/canSaveMessageMedia';
 import getFwdFromName from '@appManagers/utils/messages/getFwdFromName';
+import canSeeMessageMedia from '@appManagers/utils/messages/canSeeMessageMedia';
+import isForwardOfForward from '@appManagers/utils/messages/isForwardOfForward';
+import isUnreadByReadCursor from '@appManagers/utils/messages/isUnreadByReadCursor';
+import getGroupedText from '@appManagers/utils/messages/getGroupedText';
+import getMainGroupedMessage from '@appManagers/utils/messages/getMainGroupedMessage';
 import getMediaDurationFromMessage from '@appManagers/utils/messages/getMediaDurationFromMessage';
 import getMediaFromMessage from '@appManagers/utils/messages/getMediaFromMessage';
 import getMessageSenderPeerIdOrName from '@appManagers/utils/messages/getMessageSenderPeerIdOrName';
 import getMessageThreadId from '@appManagers/utils/messages/getMessageThreadId';
+import getUniqueCustomEmojisFromMessage from '@appManagers/utils/messages/getUniqueCustomEmojisFromMessage';
 import getUnreadReactions from '@appManagers/utils/messages/getUnreadReactions';
 import isEphemeralMessage from '@appManagers/utils/messages/isEphemeralMessage';
 import isLocalMessage from '@appManagers/utils/messages/isLocalMessage';
@@ -21,6 +29,7 @@ import isMentionUnread from '@appManagers/utils/messages/isMentionUnread';
 import isMessageOutAlwaysRead from '@appManagers/utils/messages/isMessageOutAlwaysRead';
 import isMessageRestricted, {isMessageSensitive} from '@appManagers/utils/messages/isMessageRestricted';
 import isOwnMessage from '@appManagers/utils/messages/isOwnMessage';
+import createHistoryStorage from '@appManagers/utils/messages/createHistoryStorage';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
 
 const REVERSE_FILTER_MAP = Object.freeze(
@@ -200,7 +209,7 @@ export default Object.freeze({
   isComposeTone: (entity) => entity?._ === 'aiComposeTone',
   isLocal: (msg) => !!isLocalMessage(msg),
   isEphemeral: (msg) => !!isEphemeralMessage(msg),
-  isOwn: (msg) => !!isOwnMessage(msg),
+  isOwn: (msg, myId) => !!isOwnMessage(msg, myId),
   isRestricted: (msg) => !!isMessageRestricted(msg),
   isSingle: (msg) => !!msg?.pFlags?.is_single,
   isCurrentlyTyping: (msg) => !!msg?.pFlags?.currentlyTyping,
@@ -256,5 +265,112 @@ export default Object.freeze({
   canSaveMedia: (msg, noForwards) => !!canSaveMessageMedia(msg, noForwards),
   senderPeerIdOrName: (msg) => (msg ? getMessageSenderPeerIdOrName(msg) : undefined),
   searchFilterKind: (filter) => (filter && REVERSE_FILTER_MAP[filter._]) || SearchFilterKind.EMPTY,
-  isComposeToneCreator: (tone) => !!tone?.pFlags?.creator
+  isComposeToneCreator: (tone) => !!tone?.pFlags?.creator,
+  buildLocal: ({
+    service = false,
+    id,
+    mid,
+    peer,
+    date = 0,
+    text,
+    sponsored = false,
+    sponsoredMessage,
+    fromUserId,
+    mediaDocument,
+    mediaPhoto
+  }) => {
+    const message = {
+      _: service ? 'messageService' : 'message',
+      date,
+      id,
+      mid,
+      peer_id: peer,
+      pFlags: {
+        local: true
+      }
+    };
+    if(!service) {
+      message.message = text !== undefined ? text : '';
+    }
+    if(sponsored) {
+      message.from_id = {_: 'peerUser', user_id: fromUserId};
+      message.pFlags.sponsored = true;
+      message.pFlags.invert_media = true;
+      message.sponsoredMessage = sponsoredMessage;
+      const sponsoredMedia = sponsoredMessage?.media;
+      const localWebPage = {
+        _: 'webPage',
+        id: mid,
+        pFlags: {
+          has_large_media: !!sponsoredMedia || undefined
+        },
+        url: '',
+        display_url: '',
+        hash: 0,
+        description: sponsoredMessage?.message,
+        entities: sponsoredMessage?.entities,
+        document: sponsoredMedia?.document,
+        photo: sponsoredMedia?.photo
+      };
+      message.media = {
+        _: 'messageMediaWebPage',
+        pFlags: {
+          force_large_media: !!sponsoredMedia || undefined
+        },
+        webpage: localWebPage
+      };
+    } else {
+      if(mediaDocument) {
+        message.media = {_: 'messageMediaDocument', document: mediaDocument, pFlags: {}};
+      }
+      if(mediaPhoto) {
+        message.media = {_: 'messageMediaPhoto', photo: mediaPhoto, pFlags: {}};
+      }
+    }
+    return message;
+  },
+  createHistoryStorage,
+  mainGrouped: (messages) => (messages?.length ? getMainGroupedMessage(messages) : undefined),
+  groupedText: (messages) => (messages?.length ? getGroupedText(messages) : undefined),
+  uniqueCustomEmojis: (msg) => (msg ? getUniqueCustomEmojisFromMessage(msg) : []),
+  serverId: getServerMessageId,
+  isEphemeralId: isEphemeralMessageId,
+  isEphemeralReplyTarget: (replyTo) => replyTo?._ === 'inputReplyToEphemeralMessage',
+  isForwardOfForward: (msg) => !!(msg && isForwardOfForward(msg)),
+  isUnreadByReadCursor: (readMaxId, mid) => !!isUnreadByReadCursor(readMaxId, mid),
+  canSeeMedia: (msg) => !!(msg && canSeeMessageMedia(msg)),
+  buildCallMedia: (action) => ({_: 'messageMediaCall', action}),
+  buildDocumentMedia: (document) => ({_: 'messageMediaDocument', document, pFlags: {}}),
+  buildWebPagePreview: (message, media) => {
+    const url = media?.webpage?._ === 'webPage' ? media.webpage.url : '';
+    const urlEntity = {
+      _: 'messageEntityUrl',
+      offset: 0,
+      length: url.length
+    };
+    return Object.assign({}, message, {
+      pFlags: {
+        out: message?.pFlags?.out,
+        is_outgoing: message?.pFlags?.is_outgoing
+      },
+      message: url,
+      entities: [urlEntity],
+      media,
+      grouped_id: undefined,
+      reply_markup: undefined,
+      reply_to: undefined,
+      replies: undefined,
+      reactions: undefined,
+      fwd_from: undefined,
+      fwdFromId: undefined,
+      via_bot_id: undefined,
+      viaBotId: undefined,
+      post_author: undefined,
+      factcheck: undefined,
+      suggested_post: undefined,
+      rich_message: undefined,
+      sponsoredMessage: undefined,
+      totalEntities: [urlEntity]
+    });
+  }
 });

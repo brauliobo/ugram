@@ -8,10 +8,13 @@ import {
   WebPageAttributeKind,
   WebPageKind
 } from '@backend/model/kinds.js';
+import getAttachMenuBotIcon from '@appManagers/utils/attachMenuBots/getAttachMenuBotIcon';
+import {makeMessageMediaInputForSuggestedPost} from '@appManagers/utils/messages/makeMessageMediaInput';
 import getDocumentURL from '@appManagers/utils/docs/getDocumentURL';
 import getDownloadMediaDetails from '@appManagers/utils/download/getDownloadMediaDetails';
 import choosePhotoSize from '@appManagers/utils/photos/choosePhotoSize';
 import chooseProfileVideoSize from '@appManagers/utils/photos/chooseProfileVideoSize';
+import generatePhotoForExtendedMediaPreview from '@appManagers/utils/photos/generatePhotoForExtendedMediaPreview';
 import getStickerEffectThumb from '@appManagers/utils/stickers/getStickerEffectThumb';
 import isWebDocument from '@appManagers/utils/webDocs/isWebDocument';
 import isWebFileLocation from '@appManagers/utils/webFiles/isWebFileLocation';
@@ -293,5 +296,72 @@ export default Object.freeze({
   },
   createPhotoSize: ({w, h, size, type}) => ({_: 'photoSize', w, h, size, type}),
   createPlaceholderDocument: (id) => ({_: 'document', id, attributes: []}),
-  canVideoBeAnimated
+  canVideoBeAnimated,
+  createStrippedPhoto: (bytes) => ({
+    _: 'photo',
+    sizes: [{_: 'photoStrippedSize', bytes, type: 'i'}],
+    id: 0,
+    access_hash: 0,
+    date: 0,
+    dc_id: 0,
+    file_reference: [],
+    pFlags: {}
+  }),
+  createPreviewDocumentMessage: ({file, isAudio, isPhoto, duration, title, performer}) => {
+    const attributes = [];
+    if(isAudio && (duration !== undefined || title || performer)) {
+      attributes.push({
+        _: 'documentAttributeAudio',
+        duration: duration ?? 0,
+        title,
+        performer,
+        pFlags: {}
+      });
+    }
+    return {
+      _: 'message',
+      pFlags: {is_outgoing: true},
+      mid: 0,
+      peerId: 0,
+      media: {
+        _: 'messageMediaDocument',
+        document: {
+          _: 'document',
+          file,
+          file_name: file.name || '',
+          size: file.size,
+          type: isAudio ? 'audio' : (isPhoto ? 'photo' : undefined),
+          access_hash: 0,
+          attributes,
+          date: 0,
+          dc_id: 0,
+          file_reference: [],
+          id: 0,
+          pFlags: {},
+          duration
+        }
+      }
+    };
+  },
+  isInputWebPage: (media) => media?._ === 'inputMediaWebPage',
+  attachMenuBotIcon: (attachMenuBot) => (attachMenuBot ? getAttachMenuBotIcon(attachMenuBot) : undefined),
+  makeMessageMediaInputForSuggestedPost: (media) => (media ? makeMessageMediaInputForSuggestedPost(media) : undefined),
+  isNoPremium: (media) => !!media?.pFlags?.nopremium,
+  extendedPreviewPhoto: (extendedMedia) => (extendedMedia ? generatePhotoForExtendedMediaPreview(extendedMedia) : undefined),
+  createPlaceholderPhoto: (w, h) => ({
+    _: 'photo',
+    id: 0,
+    sizes: [{
+      _: 'photoSize',
+      w,
+      h,
+      type: 'q',
+      size: 0
+    }],
+    pFlags: {},
+    access_hash: 0,
+    file_reference: [],
+    date: 0,
+    dc_id: 0
+  })
 });

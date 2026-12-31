@@ -137,6 +137,7 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | `canClearHistory(peer)` | `backend.model.peer.canClearHistory` | `boolean` |
 | `canReportBot(peerId, peer)` | `backend.model.peer.canReportBot` | `boolean` |
 | `getAddBotToChatAction(peer, fullPeer)` | `backend.model.peer.addBotToChatAction` | `object \| undefined` |
+| `userFull.disallowed_gifts.pFlags` (all disallowed) | `backend.model.peer.areAllGiftsDisallowed` | `boolean` |
 | `message`, `messageService`, `messageEmpty` | `backend.model.message.kind` | `MessageKind` |
 | `messageEmpty` | `backend.model.message.isEmpty` | `boolean` |
 | `messageService` | `backend.model.message.isService` | `boolean` |
@@ -161,6 +162,9 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | `searchPostsFlood.pFlags.query_is_free` | `backend.model.message.isSearchQueryFree` | `boolean` |
 | `aiComposeTone` | `backend.model.message.isComposeTone` | `boolean` |
 | `aiComposeTone.pFlags.creator` | `backend.model.message.isComposeToneCreator` | `boolean` |
+| `getServerMessageId(mid)` | `backend.model.message.serverId` | `number` |
+| `isEphemeralMessageId(mid)` | `backend.model.message.isEphemeralId` | `boolean` |
+| `inputReplyToEphemeralMessage` | `backend.model.message.isEphemeralReplyTarget` | `boolean` |
 | `message.pFlags.local` / `isLocalMessage` | `backend.model.message.isLocal` | `boolean` |
 | `message.pFlags.ephemeral` / `isEphemeralMessage` | `backend.model.message.isEphemeral` | `boolean` |
 | `isOwnMessage(message)` | `backend.model.message.isOwn` | `boolean` |
@@ -215,6 +219,12 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | `getMediaDurationFromMessage(message)` | `backend.model.message.mediaDuration` | `number \| undefined` |
 | `isMessageOutAlwaysRead(peer, message, myId)` | `backend.model.message.isOutAlwaysRead` | `boolean` |
 | synthetic local `message` / `messageService` (sponsored, bot description, placeholder) | `backend.model.message.buildLocal` | TL `Message` / `MessageService` |
+| `isForwardOfForward(message)` | `backend.model.message.isForwardOfForward` | `boolean` |
+| `isUnreadByReadCursor(readMaxId, mid)` | `backend.model.message.isUnreadByReadCursor` | `boolean` |
+| `canSeeMessageMedia(message)` | `backend.model.message.canSeeMedia` | `boolean` |
+| `{_: 'messageMediaCall', action}` | `backend.model.message.buildCallMedia` | TL `MessageMedia.messageMediaCall` |
+| `{_: 'messageMediaDocument', document, pFlags: {}}` | `backend.model.message.buildDocumentMedia` | TL `MessageMedia.messageMediaDocument` |
+| synthetic webpage preview `message` with `messageEntityUrl` | `backend.model.message.buildWebPagePreview` | TL `Message` |
 | `messageMedia*` (all 21 media constructors) | `backend.model.media.kind` | `MediaKind` |
 | `messageMediaEmpty` | `backend.model.media.isEmpty` | `boolean` |
 | `messageMediaUnsupported` | `backend.model.media.isUnsupported` | `boolean` |
@@ -241,6 +251,9 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | `geoPointEmpty` | `backend.model.media.isGeoEmpty` | `boolean` |
 | `stickerSet.pFlags.emojis` / `webPageAttributeStickerSet.pFlags.emojis` | `backend.model.media.isStickerSetEmojis` | `boolean` |
 | `documentAttributeCustomEmoji.pFlags.text_color` | `backend.model.media.isStickerTextColor` | `boolean` |
+| `messageMedia.pFlags.nopremium` | `backend.model.media.isNoPremium` | `boolean` |
+| `generatePhotoForExtendedMediaPreview(extendedMedia)` | `backend.model.media.extendedPreviewPhoto` | TL `Photo` |
+| placeholder `photo` with `photoSize` `(w, h)` | `backend.model.media.createPlaceholderPhoto` | TL `Photo` |
 | `document.pFlags.stickerThumbConverted` | `backend.model.media.isStickerThumbConverted` | `boolean` |
 | `todoList.pFlags.others_can_append` | `backend.model.media.isTodoOthersCanAppend` | `boolean` |
 | `todoList.pFlags.others_can_complete` | `backend.model.media.isTodoOthersCanComplete` | `boolean` |
@@ -258,7 +271,12 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | `document.duration` / `documentAttribute{Video,Audio}.duration` | `backend.model.media.duration` | `number \| undefined` |
 | `document.{w,h}` / attribute `{w,h}` | `backend.model.media.dimensions` | `{w, h} \| undefined` |
 | `canVideoBeAnimated(options)` | `backend.model.media.canVideoBeAnimated` | `boolean` |
+| synthetic stripped `photo` for spoiler preview | `backend.model.media.createStrippedPhoto` | TL `Photo` |
+| synthetic outgoing `message` + `document` for attachment preview | `backend.model.media.createPreviewDocumentMessage` | TL `Message` |
 | `inputStickerSetID` | `backend.model.media.isStickerSetIdRef` | `boolean` |
+| `inputMediaWebPage` | `backend.model.media.isInputWebPage` | `boolean` |
+| `getAttachMenuBotIcon(bot)` | `backend.model.media.attachMenuBotIcon` | `object \| undefined` |
+| `makeMessageMediaInputForSuggestedPost(media)` | `backend.model.media.makeMessageMediaInputForSuggestedPost` | `object \| undefined` |
 | `dialog`, `forumTopic`, `forumTopicDeleted`, `savedDialog`, `monoForumDialog` | `backend.model.dialog.kind` | `DialogKind` |
 | `dialogFilter`, `dialogFilterChatlist`, `dialogFilterDefault` | `backend.model.dialog.folderKind` | `FolderKind` |
 | `dialog` | `backend.model.dialog.isDialog` | `boolean` |
@@ -273,9 +291,11 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | `dialog.pFlags.nopaid_messages_exception` | `backend.model.dialog.hasNoPaidMessagesException` | `boolean` |
 | `draftMessage` | `backend.model.dialog.isDraft` | `boolean` |
 | `draftMessage.pFlags.no_webpage` | `backend.model.dialog.isDraftNoWebpage` | `boolean` |
+| `draftsAreEqual(draft1, draft2)` | `backend.model.dialog.draftsAreEqual` | `boolean` |
 | `dialogFilter.pFlags.title_noanimate` | `backend.model.dialog.isFolderTitleNoAnimate` | `boolean` |
 | `dialogFilterChatlist.pFlags.has_my_invites` | `backend.model.dialog.hasFolderMyInvites` | `boolean` |
 | `chatlistUpdates` | `backend.model.dialog.isChatlistUpdates` | `boolean` |
+| `chatlists.chatlistInviteAlready` | `backend.model.dialog.isChatlistInviteAlready` | `boolean` |
 | `getDialogIndex(dialog, indexKey)` | `backend.model.dialog.getIndex` | `number \| undefined` |
 | `getDialogIndexKey(filterId)` | `backend.model.dialog.getIndexKey` | `string` |
 | `createHistoryStorage(key)` | `backend.model.message.createHistoryStorage` | `HistoryStorage` |
@@ -539,9 +559,12 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | `todoItem` | `backend.model.input.todoItem` | TL `TodoItem` |
 | `reactionPaid`, `reactionCustomEmoji`, `reactionEmoji`, `reactionEmpty` | `backend.model.input.reaction` | TL `Reaction` |
 | `reactionCount` | `backend.model.input.reactionCount` | TL `ReactionCount` |
+| `sendMessage*Action` | `backend.model.input.typingAction` | TL `SendMessageAction` |
+| `draftMessage` | `backend.model.input.draft` | TL `DraftMessage` |
 | `getGroupStickerSet(chatFull, isEmoji)` | `backend.model.peer.groupStickerSet` | `StickerSet \| undefined` |
 | `getParticipantsCount(chatFull)` | `backend.model.peer.participantsCount` | `number` |
 | `getPeerAvatarColorByPeer(peer)` | `backend.model.peer.avatarColor` | `string \| undefined` |
+| `getPeerColorIndexByPeer(peer)` | `backend.model.peer.colorIndex` | `number` |
 | `getPeerColorsByPeer(peer)` | `backend.model.peer.colors` | `string[]` |
 | `peerColorCollectible` | `backend.model.peer.isColorCollectible` | `boolean` |
 | `canEditAdmin(chat, participant, myId)` | `backend.model.participant.canEditAdmin` | `boolean` |

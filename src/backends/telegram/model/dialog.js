@@ -5,6 +5,9 @@ import {
   isMonoforumDialog,
   isSavedDialog
 } from '@appManagers/utils/dialogs/isDialog';
+import getDialogIndex from '@appManagers/utils/dialogs/getDialogIndex';
+import getDialogIndexKey from '@appManagers/utils/dialogs/getDialogIndexKey';
+import draftsAreEqual from '@appManagers/utils/drafts/draftsAreEqual';
 
 const DIALOG_KIND_MAP = Object.freeze({
   dialog: DialogKind.DIALOG,
@@ -37,5 +40,9 @@ export default Object.freeze({
   isDraftNoWebpage: (draft) => !!draft?.pFlags?.no_webpage,
   isFolderTitleNoAnimate: (filter) => !!filter?.pFlags?.title_noanimate,
   hasFolderMyInvites: (filter) => !!filter?.pFlags?.has_my_invites,
-  isChatlistUpdates: (entity) => entity?._ === 'chatlistUpdates'
+  isChatlistUpdates: (entity) => entity?._ === 'chatlistUpdates',
+  getIndex: getDialogIndex,
+  getIndexKey: getDialogIndexKey,
+  isChatlistInviteAlready: (invite) => invite?._ === 'chatlists.chatlistInviteAlready',
+  draftsAreEqual: (draft1, draft2) => !!draftsAreEqual(draft1, draft2)
 });

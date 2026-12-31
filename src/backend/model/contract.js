@@ -126,7 +126,9 @@ export const MODEL_CONTRACT = Object.freeze({
     'botAdminRightsForChat',
     'botExistingAdminRights',
     'hasBotAdminRights',
-    'mergeBotAdminRights'
+    'mergeBotAdminRights',
+    'areAllGiftsDisallowed',
+    'colorIndex'
   ]),
   message: Object.freeze([
     'kind',
@@ -210,7 +212,16 @@ export const MODEL_CONTRACT = Object.freeze({
     'mainGrouped',
     'groupedText',
     'uniqueCustomEmojis',
-    'createHistoryStorage'
+    'createHistoryStorage',
+    'serverId',
+    'isEphemeralId',
+    'isEphemeralReplyTarget',
+    'isForwardOfForward',
+    'isUnreadByReadCursor',
+    'canSeeMedia',
+    'buildCallMedia',
+    'buildDocumentMedia',
+    'buildWebPagePreview'
   ]),
   media: Object.freeze([
     'kind',
@@ -268,7 +279,15 @@ export const MODEL_CONTRACT = Object.freeze({
     'musicAttribute',
     'createPhotoSize',
     'createPlaceholderDocument',
-    'canVideoBeAnimated'
+    'canVideoBeAnimated',
+    'createStrippedPhoto',
+    'createPreviewDocumentMessage',
+    'isInputWebPage',
+    'attachMenuBotIcon',
+    'makeMessageMediaInputForSuggestedPost',
+    'isNoPremium',
+    'extendedPreviewPhoto',
+    'createPlaceholderPhoto'
   ]),
   dialog: Object.freeze([
     'kind',
@@ -289,7 +308,9 @@ export const MODEL_CONTRACT = Object.freeze({
     'hasFolderMyInvites',
     'isChatlistUpdates',
     'getIndex',
-    'getIndexKey'
+    'getIndexKey',
+    'isChatlistInviteAlready',
+    'draftsAreEqual'
   ]),
   entity: Object.freeze([
     'kind',
