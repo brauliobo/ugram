@@ -197,10 +197,7 @@ export class ThemeController {
         });
     }
     setWorkerThemeParams() {
-        backend.session.setThemeParams({
-            _: 'dataJSON',
-            data: JSON.stringify(this.getThemeParamsForWebView())
-        });
+        backend.session.setThemeParams(backend.model.payment.createDataJson(JSON.stringify(this.getThemeParamsForWebView())));
     }
     get themeColorElem() {
         if (this._themeColorElem !== undefined) {
@@ -511,15 +508,10 @@ export class ThemeController {
         if (!settings.wallpaper) {
             settings.wallpaper = (_a = this.getThemeSettings(currentTheme)) === null || _a === void 0 ? void 0 : _a.wallpaper;
         }
-        const synthetic = {
-            _: 'theme',
+        const synthetic = backend.model.wallpaper.createSyntheticTheme({
             id: presetThemeId(preset),
-            access_hash: '',
-            slug: '',
-            title: '',
-            pFlags: {},
             settings: [settings]
-        };
+        });
         return this.applyNewTheme(synthetic);
     }
     // Reset the active AppTheme to its factory defaults (the entry from SETTINGS_INIT).

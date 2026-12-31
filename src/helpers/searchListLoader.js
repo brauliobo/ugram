@@ -1,16 +1,16 @@
-import {isMessageSensitive} from '@appManagers/utils/messages/isMessageRestricted';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import rootScope from '@lib/rootScope';
 import forEachReverse from '@helpers/array/forEachReverse';
 import filterChatPhotosMessages from '@helpers/filterChatPhotosMessages';
 import ListLoader from '@helpers/listLoader';
 import backend from '@backend';
+import {SearchFilterKind} from '@backend/model';
 
 // * the filters whose every result the media viewer shows: a document search also has files it skips
 const POSITIONED_FILTERS = new Set([
-  'inputMessagesFilterPhotoVideo',
-  'inputMessagesFilterPhotos',
-  'inputMessagesFilterVideo'
+  SearchFilterKind.PHOTO_VIDEO,
+  SearchFilterKind.PHOTOS,
+  SearchFilterKind.VIDEO
 ]);
 const GIVEN_RANGE_PAGE = 100;
 const GIVEN_RANGE_PAGES = 20;
@@ -41,7 +41,7 @@ export default class SearchListLoader extends ListLoader {
             value.messages.forEach((message) => message && this.searchMids.add(message.mid));
           }
 
-          if(this.searchContext.inputFilter._ === 'inputMessagesFilterChatPhotos') {
+          if(backend.model.message.searchFilterKind(this.searchContext.inputFilter) === SearchFilterKind.CHAT_PHOTOS) {
             filterChatPhotosMessages(value);
           }
 
@@ -156,7 +156,7 @@ export default class SearchListLoader extends ListLoader {
     );
 
     if(this.searchContext.skipSensitive) {
-      filtered = filtered.filter((message) => !isMessageSensitive(message));
+      filtered = filtered.filter((message) => !backend.model.message.isSensitive(message));
     }
 
     return filtered;
@@ -171,7 +171,7 @@ export default class SearchListLoader extends ListLoader {
       }
     }
 
-    if(this.searchContext.inputFilter._ === 'inputMessagesFilterChatPhotos') {
+    if(backend.model.message.searchFilterKind(this.searchContext.inputFilter) === SearchFilterKind.CHAT_PHOTOS) {
       this.loadedAllUp = true;
     }
 
@@ -212,7 +212,7 @@ export default class SearchListLoader extends ListLoader {
       !searchContext?.peerId ||
       searchContext.useSearch === false ||
       searchContext.isScheduled ||
-      !POSITIONED_FILTERS.has(searchContext.inputFilter._)
+      !POSITIONED_FILTERS.has(backend.model.message.searchFilterKind(searchContext.inputFilter))
     ) {
       return Promise.resolve(undefined);
     }

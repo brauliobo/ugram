@@ -1,3 +1,5 @@
+import backend from '@backend';
+
 const DELETED_OR_UNAVAILABLE_ERROR_TYPES = new Set([
   'USER_ID_INVALID',
   'PEER_ID_INVALID',
@@ -24,14 +26,12 @@ export function isDeletedOrUnavailableError(error) {
 
 export function isDeletedOrEmptyPeer(peer) {
   if(!peer) return false;
-  return peer._ === 'userEmpty' ||
-    peer._ === 'chatEmpty' ||
-    peer._ === 'chatForbidden' ||
-    peer._ === 'channelForbidden' ||
-    !!peer.pFlags?.deleted;
+  return backend.model.peer.isEmpty(peer) ||
+    backend.model.peer.isForbidden(peer) ||
+    backend.model.peer.isDeleted(peer);
 }
 
 export function isDeletedUserPeer(peer) {
   if(!peer) return false;
-  return peer._ === 'userEmpty' || !!peer.pFlags?.deleted;
+  return backend.model.peer.isEmpty(peer) || backend.model.peer.isDeleted(peer);
 }

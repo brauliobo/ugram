@@ -1,21 +1,24 @@
+import backend from '@backend';
+import {FileLocationKind} from '@backend/model';
+
 const FILENAME_JOINER = '_';
 export function getFileNameByLocation(location, options) {
     const fileName = ''; // (options?.fileName || '').split('.');
     const ext = fileName[fileName.length - 1] || '';
     let str;
-    switch (location._) {
-        case 'inputPhotoFileLocation': {
+    switch (backend.model.media.fileLocationKind(location)) {
+        case FileLocationKind.PHOTO: {
             str = ['photo', fileName[0], location.id, location.thumb_size].filter(Boolean).join(FILENAME_JOINER);
             break;
         }
-        case 'inputDocumentFileLocation': {
+        case FileLocationKind.DOCUMENT: {
             str = ['document', fileName[0], location.id, location.thumb_size].filter(Boolean).join(FILENAME_JOINER);
             break;
         }
-        case 'inputPeerPhotoFileLocation':
-            str = ['peerPhoto', location.photo_id, location.pFlags.big ? 'big' : 'small'].join(FILENAME_JOINER);
+        case FileLocationKind.PEER_PHOTO:
+            str = ['peerPhoto', location.photo_id, backend.model.media.isLocationBig(location) ? 'big' : 'small'].join(FILENAME_JOINER);
             break;
-        case 'inputStickerSetThumb': {
+        case FileLocationKind.STICKER_SET_THUMB: {
             const id = location.stickerset.id ||
                 location.stickerset.short_name ||
                 location.stickerset.emoticon ||
@@ -23,15 +26,15 @@ export function getFileNameByLocation(location, options) {
             str = ['stickerSetThumb', id, location.thumb_version].join(FILENAME_JOINER);
             break;
         }
-        case 'inputFileLocation': {
+        case FileLocationKind.GENERIC: {
             str = [location.volume_id, location.local_id].join(FILENAME_JOINER);
             break;
         }
-        case 'inputWebFileLocation': {
+        case FileLocationKind.WEB_FILE: {
             str = ['webFile', location.url].join(FILENAME_JOINER);
             break;
         }
-        case 'inputWebFileGeoPointLocation': {
+        case FileLocationKind.WEB_GEO_POINT: {
             const geoPoint = location.geo_point;
             str = ['geoPoint', geoPoint.lat, geoPoint.long, location.w, location.h, location.zoom, location.scale].join(FILENAME_JOINER);
             break;

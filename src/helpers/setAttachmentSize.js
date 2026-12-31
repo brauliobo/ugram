@@ -1,9 +1,8 @@
 import { REPLIES_HIDDEN_CHANNEL_ID } from '@appManagers/constants';
-import choosePhotoSize from '@appManagers/utils/photos/choosePhotoSize';
 import { makeMediaSize } from '@helpers/mediaSize';
 import {getCurrentMessageTargets} from '@helpers/mediaSizes';
-import isWebDocument from '@appManagers/utils/webDocs/isWebDocument';
 import {getMessageTargets} from '@/ugram/ux/messageGeometry';
+import backend from '@backend';
 export function getStoryAttachmentSize(storySize, withReplies = false) {
     if (!withReplies) {
         return storySize;
@@ -36,15 +35,15 @@ export function setAttachmentLayoutWidth(parent, attachment) {
     }
 }
 export default function setAttachmentSize({ photo, element, boxWidth, boxHeight, noZoom = true, message, pushDocumentSize, photoSize, size, canHaveVideoPlayer, noMinSize }) {
-    const _isWebDocument = isWebDocument(photo);
+    const _isWebDocument = backend.model.media.isWebDocument(photo);
     // if(_isWebDocument && pushDocumentSize === undefined) {
     //   pushDocumentSize = true;
     // }
     if (!photoSize && !size) {
-        photoSize = choosePhotoSize(photo, boxWidth, boxHeight, undefined, pushDocumentSize);
+        photoSize = backend.model.media.choosePhotoSize(photo, boxWidth, boxHeight, undefined, pushDocumentSize);
     }
     // console.log('setAttachmentSize', photo, photo.sizes[0].bytes, div);
-    const isDocument = (photo === null || photo === void 0 ? void 0 : photo._) === 'document';
+    const isDocument = backend.model.media.isDocument(photo);
     if (size) {
     }
     else if (isDocument || _isWebDocument) {
@@ -67,7 +66,7 @@ export default function setAttachmentSize({ photo, element, boxWidth, boxHeight,
                 message.factcheck ||
                 message.reply_to_mid ||
                 message.media.webpage ||
-                (message.replies && message.replies.pFlags.comments && message.replies.channel_id.toChatId() !== REPLIES_HIDDEN_CHANNEL_ID))) { // make sure that bubble block is human-readable
+                (backend.model.message.hasComments(message) && message.replies.channel_id.toChatId() !== REPLIES_HIDDEN_CHANNEL_ID))) { // make sure that bubble block is human-readable
             const captionMin = Math.min(targets.captionMin, boxWidth);
             if (boxSize.width < captionMin) {
                 boxSize = makeMediaSize(captionMin, boxSize.height);

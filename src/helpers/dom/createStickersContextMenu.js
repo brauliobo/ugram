@@ -28,11 +28,10 @@ export default function createStickersContextMenu({ listenTo, chatInput, isPack,
         });
     };
     const updateEmojiStatusUntil = async (duration) => {
-        updateEmojiStatus({
-            _: 'emojiStatus',
-            document_id: doc.id,
+        updateEmojiStatus(backend.model.input.emojiStatus({
+            documentId: doc.id,
             until: tsNow(true) + duration
-        });
+        }));
     };
     let buttons = isEmojis ? [{
             icon: 'copy',
@@ -49,8 +48,7 @@ export default function createStickersContextMenu({ listenTo, chatInput, isPack,
             icon: 'stickers_face',
             text: 'ViewPackPreview',
             onClick: () => {
-                const attribute = doc.attributes.find((attr) => attr._ === 'documentAttributeCustomEmoji');
-                const inputStickerSet = attribute.stickerset;
+                const inputStickerSet = backend.model.media.customEmojiStickerSet(doc);
                 showStickersPopup(inputStickerSet, true, chatInput);
             },
             verify: () => !!(canViewPack && doc)
@@ -58,10 +56,9 @@ export default function createStickersContextMenu({ listenTo, chatInput, isPack,
             icon: 'smile',
             text: 'SetAsEmojiStatus',
             onClick: () => {
-                updateEmojiStatus({
-                    _: 'emojiStatus',
-                    document_id: doc.id
-                });
+                updateEmojiStatus(backend.model.input.emojiStatus({
+                    documentId: doc.id
+                }));
             },
             verify: () => !!(rootScope.premium && doc)
         }, {

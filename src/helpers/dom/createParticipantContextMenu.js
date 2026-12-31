@@ -2,11 +2,10 @@ import createContextMenu from '@helpers/dom/createContextMenu';
 import findUpClassName from '@helpers/dom/findUpClassName';
 import rootScope from '@lib/rootScope';
 import appImManager from '@lib/appImManager';
-import canEditAdmin from '@appManagers/utils/chats/canEditAdmin';
 import { openUserPermissionsTab } from '@components/solidJsTabs/tabs';
 import { handleMissingInvitees } from '@components/addChatUsers';
-import { isParticipantAdmin, isParticipantCreator } from '@lib/appManagers/utils/chats/isParticipantAdmin';
 import backend from '@backend';
+import {ParticipantRole} from '@backend/model';
 export default function createParticipantContextMenu(options) {
     const { listenTo, appendTo, onOpen, onClose, slider, chatId, participants, middleware, bannedParticipantAdapter } = options;
     let target, participant, participantPeerId, chat, isBroadcast, isBanned, canChangePermissions, canManageAdmins;
@@ -43,22 +42,26 @@ export default function createParticipantContextMenu(options) {
                 onClick: () => openPermissions(true),
                 verify: () => !bannedParticipantAdapter &&
                     canManageAdmins &&
-                    !isParticipantAdmin(participant)
+                    !backend.model.participant.isAdmin(participant)
             }, {
                 icon: 'admin',
                 text: 'EditAdminRights',
                 onClick: () => openPermissions(true),
                 verify: () => !bannedParticipantAdapter &&
-                    isParticipantAdmin(participant) &&
-                    canEditAdmin(chat, participant, rootScope.myId)
+                    backend.model.participant.isAdmin(participant) &&
+                    backend.model.participant.canEditAdmin(chat, participant, rootScope.myId)
             }, {
                 icon: 'restrict',
                 text: 'KickFromSupergroup',
                 onClick: () => openPermissions(false),
-                verify: () => !bannedParticipantAdapter &&
-                    canChangePermissions && (participant._ === 'channelParticipant' ||
-                    participant._ === 'chatParticipant' ||
-                    (participant._ === 'channelParticipantBanned' && !participant.pFlags.left))
+                verify: () => {
+                    if (bannedParticipantAdapter || !canChangePermissions) {
+                        return false;
+                    }
+                    const role = backend.model.participant.role(participant);
+                    return (role === ParticipantRole.MEMBER && !backend.model.participant.isSelf(participant)) ||
+                        (role === ParticipantRole.BANNED && !backend.model.participant.isLeft(participant));
+                }
             }, {
                 icon: 'delete',
                 text: 'Delete',
@@ -67,11 +70,7 @@ export default function createParticipantContextMenu(options) {
                         if (bannedParticipantAdapter) {
                             return bannedParticipantAdapter.unban(participantPeerId, participant);
                         }
-                        backend.chats.editBanned(chatId, participant, {
-                            _: 'chatBannedRights',
-                            pFlags: {},
-                            until_date: 0
-                        });
+                        backend.chats.editBanned(chatId, participant, backend.model.input.chatBannedRights());
                     }
                 },
                 verify: () => {
@@ -89,9 +88,9 @@ export default function createParticipantContextMenu(options) {
                 verify: () => !bannedParticipantAdapter &&
                     canChangePermissions &&
                     participantPeerId !== rootScope.myId &&
-                    !isParticipantCreator(participant) &&
-                    (!isParticipantAdmin(participant) || canEditAdmin(chat, participant, rootScope.myId)) &&
-                    (participant._ === 'channelParticipant' || !isBanned)
+                    !backend.model.participant.isCreator(participant) &&
+                    (!backend.model.participant.isAdmin(participant) || backend.model.participant.canEditAdmin(chat, participant, rootScope.myId)) &&
+                    (backend.model.participant.role(participant) === ParticipantRole.MEMBER || !isBanned)
             }];
     }
     const buttons = [];
@@ -117,7 +116,7 @@ export default function createParticipantContextMenu(options) {
                 ]);
             }
             target.classList.add('menu-open');
-            isBanned = canChangePermissions && participant._ === 'channelParticipantBanned' && participant.pFlags.left;
+            isBanned = canChangePermissions && backend.model.participant.isBanned(participant);
             buttons.splice(0, Infinity, ...getButtons());
             return onOpen === null || onOpen === void 0 ? void 0 : onOpen();
         },

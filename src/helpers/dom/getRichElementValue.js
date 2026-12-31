@@ -7,6 +7,8 @@
 import matchUrlProtocol from '@lib/richTextProcessor/matchUrlProtocol';
 import { BOM_REG_EXP } from '@helpers/string/bom';
 import { ENTITY_ELEMENT_MAP } from '@lib/richTextProcessor/wrapRichText';
+import backend from '@backend';
+import {EntityKind} from '@backend/model';
 function join(...arr) {
     return arr.join(', ');
 }
@@ -96,8 +98,7 @@ export const SELECTION_SEPARATOR = '\x01';
 export function getFormattedDateEntityByElement(element, offset, length) {
     const dateStr = element.dataset.date;
     const date = dateStr ? +dateStr : undefined;
-    return Object.assign(Object.assign(Object.assign({ _: 'messageEntityFormattedDate', pFlags: {}, date: 0 }, (ENTITY_ELEMENT_MAP.get(element) || {})), (date ? { date } : {})), { offset,
-        length });
+    return backend.model.entity.create(EntityKind.FORMATTED_DATE, Object.assign(Object.assign({ pFlags: {}, date: 0 }, (ENTITY_ELEMENT_MAP.get(element) || {})), (date ? { date } : {}), { offset, length }));
 }
 function pushEntity(entities, entity) {
     entities.push(entity);
@@ -120,12 +121,11 @@ function checkElementForEntity(element, value, entities, offset, line, currentEn
         }
         let codeElement;
         if (tag.entityName === 'messageEntityCode' && (codeElement = element.closest('[data-language]'))) {
-            (currentEntities[_a = tag.entityName] || (currentEntities[_a] = pushEntity(entities, {
-                _: 'messageEntityPre',
+            (currentEntities[_a = tag.entityName] || (currentEntities[_a] = pushEntity(entities, backend.model.entity.create(EntityKind.PRE, {
                 language: codeElement.dataset.language || '',
                 offset: offset.offset,
                 length: 0
-            }))).length += value.length;
+            })))).length += value.length;
         }
         else if (tag.entityName === 'messageEntityTextUrl') {
             if (!value) {
@@ -283,12 +283,11 @@ export default function getRichElementValue(node, lines, line, selNode, selOffse
             checkElementForEntity(node, alt, entities, offset, line, currentEntities);
         }
         if (stickerEmoji && entities) {
-            entities.push({
-                _: 'messageEntityCustomEmoji',
+            entities.push(backend.model.entity.create(EntityKind.CUSTOM_EMOJI, {
                 document_id: node.dataset.docId,
                 offset: offset.offset,
                 length: alt.length
-            });
+            }));
         }
         if (alt) {
             line.push(alt);

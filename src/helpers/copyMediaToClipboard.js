@@ -1,13 +1,13 @@
-import choosePhotoSize from '@appManagers/utils/photos/choosePhotoSize';
 import IMAGE_MIME_TYPES_SUPPORTED from '@environment/imageMimeTypesSupport';
 import { getAppWindow } from '@helpers/appWindow';
 import canvasToBlob from '@helpers/canvas/canvasToBlob';
 import { canWriteClipboardItem, writeClipboardItem } from '@helpers/clipboard';
 import appDownloadManager from '@lib/appDownloadManager';
+import backend from '@backend';
 const CLIPBOARD_MIME_TYPE = 'image/png';
 export function canCopyMediaToClipboard(media) {
-    if (!media || (media._ !== 'photo' &&
-        (media._ !== 'document' || !IMAGE_MIME_TYPES_SUPPORTED.has(media.mime_type)))) {
+    if (!media || (!backend.model.media.isPhoto(media) &&
+        (!backend.model.media.isDocument(media) || !IMAGE_MIME_TYPES_SUPPORTED.has(media.mime_type)))) {
         return false;
     }
     return canWriteClipboardItem(CLIPBOARD_MIME_TYPE);
@@ -15,7 +15,7 @@ export function canCopyMediaToClipboard(media) {
 function downloadFullSizeMedia(media) {
     return appDownloadManager.downloadMedia({
         media,
-        thumb: media._ === 'photo' ? choosePhotoSize(media, Infinity, Infinity) : undefined
+        thumb: backend.model.media.isPhoto(media) ? backend.model.media.choosePhotoSize(media, Infinity, Infinity) : undefined
     });
 }
 async function convertToPng(blob) {

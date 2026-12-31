@@ -1,5 +1,5 @@
-import getDocumentInput from '@appManagers/utils/docs/getDocumentInput';
 import ListenerSetter from './listenerSetter';
+import backend from '@backend';
 /**
  * Tracks how much of a music track the user actually listened to and reports it via
  * `messages.reportMusicListen`. The listened duration is the total of the UNIQUE track positions
@@ -26,7 +26,7 @@ export default class MusicListenTracker {
             this.finish();
             return;
         }
-        const inputDoc = getDocumentInput(details.doc);
+        const inputDoc = backend.model.input.document(details.doc);
         const session = this.session;
         if (session && session.inputDoc.id === inputDoc.id && session.media === details.media) {
             // Same track still playing (e.g. resume) — the media-level listeners handle it.
