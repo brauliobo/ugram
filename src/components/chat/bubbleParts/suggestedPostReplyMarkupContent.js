@@ -10,13 +10,14 @@ import SuggestedPostAcceptWithTimePopup from '@components/chat/bubbleParts/sugge
 import {getFormattedCommission} from '@components/chat/bubbleParts/suggestedPostAcceptWithTimePopup/useFormattedCommission';
 import SuggestedPostRejectPopup from '@components/chat/bubbleParts/suggestedPostRejectPopup';
 import backend from '@backend';
+import {CurrencyAmountKind} from '@backend/model';
 
 export default function SuggestedPostReplyMarkupContent() {
   const element = document.createElement('div');
   let props = {};
   const onAcceptClick = async() => {
     const canManageDirectMessages = await backend.peers.canManageDirectMessages(props.message.peerId);
-    const stars = props.message.suggested_post?.price?._ === 'starsAmount' && +props.message.suggested_post.price.amount || undefined;
+    const stars = backend.model.payment.amountKind(props.message.suggested_post?.price) === CurrencyAmountKind.STARS && +props.message.suggested_post.price.amount || undefined;
     let scheduleDate = props.message.suggested_post?.schedule_date || undefined;
     if(scheduleDate * 1000 < Date.now())
       scheduleDate = undefined;

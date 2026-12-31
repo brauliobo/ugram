@@ -1,19 +1,20 @@
 import apiManagerProxy from '@lib/apiManagerProxy';
 import rootScope from '@lib/rootScope';
 import PeerTitle from '@components/peerTitle';
+import backend from '@backend';
 export function checkIfNotMePosted({ peerId, message, canManageDirectMessages }) {
-    var _a, _b, _c, _d;
+    var _c, _d;
     if (!canManageDirectMessages)
         return message.fromId !== rootScope.myId;
-    if (message._ === 'message')
-        return !((_a = message.pFlags) === null || _a === void 0 ? void 0 : _a.out);
+    if (backend.model.message.isRegular(message))
+        return !backend.model.message.isOut(message);
     const chat = apiManagerProxy.getChat(peerId);
-    const linkedChat = (chat === null || chat === void 0 ? void 0 : chat._) === 'channel' && ((_b = chat === null || chat === void 0 ? void 0 : chat.pFlags) === null || _b === void 0 ? void 0 : _b.monoforum) && (chat === null || chat === void 0 ? void 0 : chat.linked_monoforum_id) ?
+    const linkedChat = backend.model.peer.isMonoforum(chat) && chat.linked_monoforum_id ?
         apiManagerProxy.getChat(chat.linked_monoforum_id) : undefined;
     return message.fromId !== ((_d = (_c = linkedChat === null || linkedChat === void 0 ? void 0 : linkedChat.id) === null || _c === void 0 ? void 0 : _c.toPeerId) === null || _d === void 0 ? void 0 : _d.call(_c, true));
 }
 export default function addSuggestedPostServiceMessage({ bubble, message, peerId, canManageDirectMessages, loadPromises }) {
-    const suggestedPost = message._ === 'message' && message.suggested_post;
+    const suggestedPost = backend.model.message.isRegular(message) && message.suggested_post;
     if (!suggestedPost)
         return;
     return (async () => {

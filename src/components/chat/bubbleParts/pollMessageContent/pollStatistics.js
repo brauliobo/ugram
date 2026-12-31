@@ -1,9 +1,10 @@
-import { isRegularPollMessage } from '@appManagers/utils/polls/pollVoteRestriction';
+import backend from '@backend';
+import {MediaKind} from '@backend/model';
+
 export function canViewPollStatistics(message, isRegularSurface = true) {
-    var _a;
-    return (message === null || message === void 0 ? void 0 : message._) === 'message' &&
-        ((_a = message.media) === null || _a === void 0 ? void 0 : _a._) === 'messageMediaPoll' &&
-        !!message.media.results.pFlags.can_view_stats &&
-        !message.pFlags.is_outgoing &&
-        isRegularPollMessage(message, isRegularSurface);
+    return backend.model.message.isRegular(message) &&
+        backend.model.media.kind(message.media) === MediaKind.POLL &&
+        backend.model.poll.canViewResultsStats(message.media.results) &&
+        !backend.model.message.isOutgoing(message) &&
+        backend.model.poll.isRegularPollMessage(message, isRegularSurface);
 }

@@ -1,5 +1,5 @@
-import getMessageThreadId from '@appManagers/utils/messages/getMessageThreadId';
 import {i18n} from '@lib/langPack';
+import backend from '@backend';
 import Icon from '@components/icon';
 import classNames from '@helpers/string/classNames';
 import ReplyMarkupLayout from '@components/chat/bubbleParts/replyMarkupLayout';
@@ -9,7 +9,7 @@ export default function ContinueLastTopicReplyMarkupContent() {
   const element = document.createElement('div');
   let props = {};
   const onClick = () => {
-    const messageThreadId = getMessageThreadId(props.message, {isBotforum: props.chat.isBotforum});
+    const messageThreadId = backend.model.message.threadId(props.message, {isBotforum: props.chat.isBotforum});
     if(messageThreadId) {
       props.chat.appImManager.setPeer({
         peerId: props.chat.peerId,

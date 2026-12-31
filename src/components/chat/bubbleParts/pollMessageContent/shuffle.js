@@ -1,5 +1,6 @@
 import crc32 from '@helpers/number/crc32';
-export const shouldShufflePollOptions = (poll) => !poll.pFlags.creator && !!poll.pFlags.shuffle_answers;
+import backend from '@backend';
+export const shouldShufflePollOptions = (poll) => !backend.model.poll.isCreator(poll) && backend.model.poll.isShuffleAnswers(poll);
 /**
  * Port of tdesktop's `HashPollShuffleValue`:
  *

@@ -1,5 +1,7 @@
+import backend from '@backend';
+
 export function canHaveSuggestedPostReplyMarkup(message) {
-    return !message.reply_markup && !!message.suggested_post && !message.suggested_post.pFlags.accepted && !message.suggested_post.pFlags.rejected;
+    return !message.reply_markup && !!message.suggested_post && !backend.model.message.isSuggestedPostAccepted(message.suggested_post) && !backend.model.message.isSuggestedPostRejected(message.suggested_post);
 }
 export default async function addSuggestedPostReplyMarkup({ chat, message, bubble, contentWrapper }) {
     if (!canHaveSuggestedPostReplyMarkup(message))

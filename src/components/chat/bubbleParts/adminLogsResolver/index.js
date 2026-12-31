@@ -1,9 +1,9 @@
 import {makeDateFromTimestamp} from '@helpers/date/makeDateFromTimestamp';
 import {getDirection} from '@helpers/dom/setInnerHTML';
 import formatDuration from '@helpers/formatDuration';
-import getParticipantPeerId from '@appManagers/utils/chats/getParticipantPeerId';
-import getPeerId from '@appManagers/utils/peers/getPeerId';
 import I18n, {i18n} from '@lib/langPack';
+import backend from '@backend';
+import {AdminLogActionKind} from '@backend/model';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import wrapRichText from '@lib/richTextProcessor/wrapRichText';
 import wrapTelegramUrlToAnchor from '@lib/richTextProcessor/wrapTelegramUrlToAnchor';
@@ -124,7 +124,7 @@ function makeDefaultMessageEntry(key, message, peerId, event, makePeerTitle) {
 }
 
 function makeTopicName(topic, middleware) {
-    if(topic._ === 'forumTopicDeleted') return '';
+    if(backend.model.dialog.isForumTopicDeleted(topic)) return '';
     const element = document.createElement('span');
     element.classList.add('topic-name');
     element.append(topic.title);
@@ -136,7 +136,7 @@ function makeTopicServiceEntry(key, topic, peerId, event, makePeerTitle, middlew
     return {
         type: 'service',
         renderContent: renderNode(i18n(key, [makePeerTitle(peerId), makeTopicName(topic, middleware)])),
-        getCopyText: () => createSimpleServiceCopyText(event.date, peerId, peerTitle => I18n.format(key, true, [peerTitle, topic._ === 'forumTopicDeleted' ? '' : topic.title]))
+        getCopyText: () => createSimpleServiceCopyText(event.date, peerId, peerTitle => I18n.format(key, true, [peerTitle, backend.model.dialog.isForumTopicDeleted(topic) ? '' : topic.title]))
     };
 }
 
@@ -235,8 +235,8 @@ const defaultMessageActions = {
 };
 
 function resolveRegular(args) {
-    const {action, event, peerId, makePeerTitle, makeMessagePeerTitle, isOut, middleware} = args;
-    if(action._ === 'channelAdminLogEventActionChangeAbout') {
+    const {action, actionKind, event, peerId, makePeerTitle, makeMessagePeerTitle, isOut, middleware} = args;
+    if(actionKind === AdminLogActionKind.CHANGE_ABOUT) {
         const key = args.isBroadcast ? 'AdminLog.ChangeAboutChannel' : 'AdminLog.ChangeAboutGroup';
         const children = [wrapRichText(action.new_value), makeSpace(), makeReply({colorPeerId: peerId, title: i18n('AdminRecentActions.PreviousDescription'), text: action.prev_value, middleware})];
         return {
@@ -245,7 +245,7 @@ function resolveRegular(args) {
             nativeContent: [makeServiceText(key, [makePeerTitle(peerId)]), makeMinimalContent({date: makeDateFromTimestamp(event.date), name: isOut ? null : makeMessagePeerTitle(peerId), children})]
         };
     }
-    if(action._ === 'channelAdminLogEventActionChangeUsername') {
+    if(actionKind === AdminLogActionKind.CHANGE_USERNAME) {
         const key = action.new_value ? (args.isBroadcast ? 'AdminLog.ChangeLinkChannel' : 'AdminLog.ChangeLinkGroup') : (args.isBroadcast ? 'AdminLog.RemovedLinkChannel' : 'AdminLog.RemovedLinkGroup');
         const children = [];
         if(action.new_value) {
@@ -266,7 +266,7 @@ function resolveRegular(args) {
             })
         };
     }
-    if(action._ === 'channelAdminLogEventActionParticipantToggleBan') {
+    if(actionKind === AdminLogActionKind.PARTICIPANT_TOGGLE_BAN) {
         const changes = extractBanChanges(action, args.channelId, apiManagerProxy);
         const key = changes.username ? (changes.isBanned ? 'AdminLog.ParticipantBannedUsername' : 'AdminLog.ParticipantPermissionsToggledUsername') : (changes.isBanned ? 'AdminLog.ParticipantBanned' : 'AdminLog.ParticipantPermissionsToggled');
         const heading = i18n(key, [linkColor(makePeerTitle(changes.participantPeerId)), changes.username ? linkColor(`@${changes.username}`) : '']);
@@ -281,7 +281,7 @@ function resolveRegular(args) {
             }
         };
     }
-    if(action._ === 'channelAdminLogEventActionParticipantToggleAdmin') {
+    if(actionKind === AdminLogActionKind.PARTICIPANT_TOGGLE_ADMIN) {
         const changes = extractAdminChanges(action, apiManagerProxy, args.isBroadcast);
         const key = changes.username ? 'AdminLog.AdminPermissionsChangedUsername' : 'AdminLog.AdminPermissionsChanged';
         const heading = i18n(key, [linkColor(makePeerTitle(changes.participantPeerId)), changes.username ? linkColor(`@${changes.username}`) : '']);
@@ -291,7 +291,7 @@ function resolveRegular(args) {
             getCopyText: () => createMultiLineCopyText(event.date, peerId, (title, date) => [`${title} [${date}]`, I18n.format('AdminLog.AdminPermissionsChanged', true, [changes.participantUser]), ...changes.added.map(value => `+ ${value}`), ...changes.removed.map(value => `- ${value}`)])
         };
     }
-    if(action._ === 'channelAdminLogEventActionDefaultBannedRights') {
+    if(actionKind === AdminLogActionKind.DEFAULT_BANNED_RIGHTS) {
         const changes = extractDefaultRightsChanges(action);
         const heading = i18n('AdminLog.DefaultBannedRightsChanged');
         return {
@@ -304,7 +304,8 @@ function resolveRegular(args) {
 
 export function resolveAdminLog(args) {
     const action = args.event.action;
-    const common = {...args, action};
+    const actionKind = backend.model.participant.adminLogActionKind(action);
+    const common = {...args, action, actionKind};
     if(serviceActions[action._]) {
         const [key, extraArgs = []] = serviceActions[action._](common);
         return makeSimpleServiceEntry(key, args.peerId, args.event, args.makePeerTitle, extraArgs);
@@ -317,11 +318,11 @@ export function resolveAdminLog(args) {
         const [property, key] = defaultMessageActions[action._];
         return isMessage(action[property]) ? makeDefaultMessageEntry(key, action[property], args.peerId, args.event, args.makePeerTitle) : null;
     }
-    if(action._ === 'channelAdminLogEventActionUpdatePinned') {
+    if(actionKind === AdminLogActionKind.UPDATE_PINNED) {
         if(!isMessage(action.message)) return null;
-        return makeDefaultMessageEntry(action.message._ === 'message' && action.message.pFlags.pinned ? 'AdminLog.PinnedMessage' : 'AdminLog.UnpinnedMessage', action.message, args.peerId, args.event, args.makePeerTitle);
+        return makeDefaultMessageEntry(backend.model.message.isRegular(action.message) && backend.model.message.isPinned(action.message) ? 'AdminLog.PinnedMessage' : 'AdminLog.UnpinnedMessage', action.message, args.peerId, args.event, args.makePeerTitle);
     }
-    if(action._ === 'channelAdminLogEventActionEditMessage') {
+    if(actionKind === AdminLogActionKind.EDIT_MESSAGE) {
         if(!isMessage(action.new_message)) return null;
         return {
             type: 'default', message: action.new_message, colorPeerId: args.peerId,
@@ -330,19 +331,19 @@ export function resolveAdminLog(args) {
             getCopyText: () => createMessageWithPreviousCopyText(args.event.date, args.peerId, action.new_message, action.prev_message, title => I18n.format('AdminLog.EditedMessage', true, [title]), () => I18n.format('AdminRecentActions.PreviousMessage', true))
         };
     }
-    if(action._ === 'channelAdminLogEventActionParticipantInvite') return makeTwoPeerServiceEntry('AdminLog.ParticipantInvited', args.peerId, getParticipantPeerId(action.participant), args.event, args.makePeerTitle);
-    if(action._ === 'channelAdminLogEventActionParticipantMute') return makeTwoPeerServiceEntry('AdminLog.ParticipantMuted', getPeerId(action.participant?.peer), args.peerId, args.event, args.makePeerTitle);
-    if(action._ === 'channelAdminLogEventActionParticipantUnmute') return makeTwoPeerServiceEntry('AdminLog.ParticipantUnmuted', getPeerId(action.participant?.peer), args.peerId, args.event, args.makePeerTitle);
-    if(action._ === 'channelAdminLogEventActionParticipantVolume') return makeTwoPeerServiceEntry('AdminLog.ParticipantVolumeChanged', getPeerId(action.participant?.peer), args.peerId, args.event, args.makePeerTitle);
-    if(action._ === 'channelAdminLogEventActionParticipantJoinByRequest') return makeTwoPeerServiceEntry('AdminLog.ParticipantJoinedByRequest', args.peerId, action.approved_by.toPeerId(), args.event, args.makePeerTitle);
-    if(action._ === 'channelAdminLogEventActionToggleSlowMode') return makeDurationToggleServiceEntry('AdminLog.ToggleSlowModeSet', 'AdminLog.ToggleSlowModeDisabled', action.new_value, args.peerId, args.event, args.makePeerTitle);
-    if(action._ === 'channelAdminLogEventActionChangeHistoryTTL') return makeDurationToggleServiceEntry('AdminLog.ChangeHistoryTTLEnabled', 'AdminLog.ChangeHistoryTTLDisabled', action.new_value, args.peerId, args.event, args.makePeerTitle);
-    if(['channelAdminLogEventActionCreateTopic', 'channelAdminLogEventActionEditTopic', 'channelAdminLogEventActionDeleteTopic', 'channelAdminLogEventActionPinTopic'].includes(action._)) {
+    if(actionKind === AdminLogActionKind.PARTICIPANT_INVITE) return makeTwoPeerServiceEntry('AdminLog.ParticipantInvited', args.peerId, backend.model.participant.peerId(action.participant), args.event, args.makePeerTitle);
+    if(actionKind === AdminLogActionKind.PARTICIPANT_MUTE) return makeTwoPeerServiceEntry('AdminLog.ParticipantMuted', backend.model.peer.peerId(action.participant?.peer), args.peerId, args.event, args.makePeerTitle);
+    if(actionKind === AdminLogActionKind.PARTICIPANT_UNMUTE) return makeTwoPeerServiceEntry('AdminLog.ParticipantUnmuted', backend.model.peer.peerId(action.participant?.peer), args.peerId, args.event, args.makePeerTitle);
+    if(actionKind === AdminLogActionKind.PARTICIPANT_VOLUME) return makeTwoPeerServiceEntry('AdminLog.ParticipantVolumeChanged', backend.model.peer.peerId(action.participant?.peer), args.peerId, args.event, args.makePeerTitle);
+    if(actionKind === AdminLogActionKind.PARTICIPANT_JOIN_BY_REQUEST) return makeTwoPeerServiceEntry('AdminLog.ParticipantJoinedByRequest', args.peerId, action.approved_by.toPeerId(), args.event, args.makePeerTitle);
+    if(actionKind === AdminLogActionKind.TOGGLE_SLOW_MODE) return makeDurationToggleServiceEntry('AdminLog.ToggleSlowModeSet', 'AdminLog.ToggleSlowModeDisabled', action.new_value, args.peerId, args.event, args.makePeerTitle);
+    if(actionKind === AdminLogActionKind.CHANGE_HISTORY_TTL) return makeDurationToggleServiceEntry('AdminLog.ChangeHistoryTTLEnabled', 'AdminLog.ChangeHistoryTTLDisabled', action.new_value, args.peerId, args.event, args.makePeerTitle);
+    if(actionKind === AdminLogActionKind.CREATE_TOPIC || actionKind === AdminLogActionKind.EDIT_TOPIC || actionKind === AdminLogActionKind.DELETE_TOPIC || actionKind === AdminLogActionKind.PIN_TOPIC) {
         const topic = action.new_topic || action.topic || action.prev_topic;
-        const key = action._ === 'channelAdminLogEventActionCreateTopic' ? 'AdminLog.TopicCreated' : action._ === 'channelAdminLogEventActionEditTopic' ? 'AdminLog.TopicEdited' : action._ === 'channelAdminLogEventActionDeleteTopic' ? 'AdminLog.TopicDeleted' : action.new_topic ? 'AdminLog.TopicPinned' : 'AdminLog.TopicUnpinned';
+        const key = actionKind === AdminLogActionKind.CREATE_TOPIC ? 'AdminLog.TopicCreated' : actionKind === AdminLogActionKind.EDIT_TOPIC ? 'AdminLog.TopicEdited' : actionKind === AdminLogActionKind.DELETE_TOPIC ? 'AdminLog.TopicDeleted' : action.new_topic ? 'AdminLog.TopicPinned' : 'AdminLog.TopicUnpinned';
         return makeTopicServiceEntry(key, topic, args.peerId, args.event, args.makePeerTitle, args.middleware);
     }
-    if(action._ === 'channelAdminLogEventActionParticipantEditRank') return makeRankServiceEntry(action, args.event, args.makePeerTitle);
+    if(actionKind === AdminLogActionKind.PARTICIPANT_EDIT_RANK) return makeRankServiceEntry(action, args.event, args.makePeerTitle);
     const regular = resolveRegular(common);
     if(regular?.nativeContent) regular.renderContent = container => container.append(...regular.nativeContent);
     return regular || null;

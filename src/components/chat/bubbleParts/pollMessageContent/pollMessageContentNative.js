@@ -18,13 +18,11 @@ import wrapGeo from '@components/wrappers/geo';
 import wrapPhoto from '@components/wrappers/photo';
 import wrapSticker from '@components/wrappers/sticker';
 import wrapVideo from '@components/wrappers/video';
-import getPeerId from '@lib/appManagers/utils/peers/getPeerId';
 import openPollResults from '@components/chat/bubbleParts/pollResultsLauncher';
 import {
   getActivePollVoteRestriction,
   isExpiringPollVoteRestriction,
   isPollVoteRestrictionActive,
-  isRegularPollMessage,
   parsePollVoteRestrictionError,
   POLL_VOTE_RESTRICTION_EXPIRY
 } from '@appManagers/utils/polls/pollVoteRestriction';
@@ -34,6 +32,7 @@ import {hasSelectedCorrectAnswers} from './utilsNative';
 import {shouldShufflePollOptions, shufflePollOptions} from './shuffle';
 import styles from './styles.module.scss';
 import backend from '@backend';
+import {MediaKind, WebPageKind} from '@backend/model';
 
 function element(tag, ...classes) {
   const node = document.createElement(tag);
@@ -51,11 +50,11 @@ function optionKey(option) {
 }
 
 function getPhoto(media) {
-  return media?._ === 'messageMediaPhoto' && media.photo?._ === 'photo' ? media.photo : undefined;
+  return backend.model.media.kind(media) === MediaKind.PHOTO && backend.model.media.isPhoto(media.photo) ? media.photo : undefined;
 }
 
 function getDocument(media) {
-  return media?._ === 'messageMediaDocument' && media.document?._ === 'document' ? media.document : undefined;
+  return backend.model.media.kind(media) === MediaKind.DOCUMENT && backend.model.media.isDocument(media.document) ? media.document : undefined;
 }
 
 function getVideo(media) {
@@ -69,66 +68,68 @@ function getSticker(media) {
 }
 
 function getGeo(media) {
-  return ['messageMediaGeo', 'messageMediaVenue'].includes(media?._) ? media : undefined;
+  const k = backend.model.media.kind(media);
+  return k === MediaKind.GEO || k === MediaKind.VENUE ? media : undefined;
 }
 
 function getWebPage(media) {
-  if(media?._ !== 'messageMediaWebPage' || !media.webpage || media.webpage._ === 'webPageNotModified') return;
+  const mediaModel = backend.model.media;
+  if(mediaModel.kind(media) !== MediaKind.WEB_PAGE || !media.webpage) return;
+  const wpKind = mediaModel.webPageKind(media.webpage);
+  if(wpKind === WebPageKind.NOT_MODIFIED) return;
   const webpage = media.webpage;
-  if(!webpage.url && webpage._ !== 'webPagePending') return;
+  if(!webpage.url && wpKind !== WebPageKind.PENDING) return;
   return {
     media,
-    photo: webpage._ === 'webPage' && webpage.photo?._ === 'photo' ? webpage.photo : undefined,
+    photo: wpKind === WebPageKind.LOADED && mediaModel.isPhoto(webpage.photo) ? webpage.photo : undefined,
     url: webpage.url,
     webpage
   };
 }
 
 function pollType(poll) {
-  if(poll.pFlags.closed) return 'Chat.Poll.Type.Closed';
-  if(poll.pFlags.quiz) return poll.pFlags.public_voters ? 'Chat.Poll.Type.Quiz' : 'Chat.Poll.Type.AnonymousQuiz';
-  return poll.pFlags.public_voters ? 'Chat.Poll.Type.Public' : 'Chat.Poll.Type.Anonymous';
+  const pollModel = backend.model.poll;
+  if(pollModel.isClosed(poll)) return 'Chat.Poll.Type.Closed';
+  if(pollModel.isQuiz(poll)) return pollModel.isPublicVoters(poll) ? 'Chat.Poll.Type.Quiz' : 'Chat.Poll.Type.AnonymousQuiz';
+  return pollModel.isPublicVoters(poll) ? 'Chat.Poll.Type.Public' : 'Chat.Poll.Type.Anonymous';
 }
 
 function pollVotes(results, poll) {
   const count = results?.total_voters || 0;
-  const key = count ? (poll.pFlags.quiz ? 'Chat.Quiz.MembersAnswered' : 'Chat.Poll.MembersVoted') :
-    (poll.pFlags.closed ? 'Chat.Poll.TotalVotesResultEmpty' : 'Chat.Poll.TotalVotesEmpty');
+  const key = count ? (backend.model.poll.isQuiz(poll) ? 'Chat.Quiz.MembersAnswered' : 'Chat.Poll.MembersVoted') :
+    (backend.model.poll.isClosed(poll) ? 'Chat.Poll.TotalVotesResultEmpty' : 'Chat.Poll.TotalVotesEmpty');
   return i18n(key, count ? [formatNumber(count, 1)] : undefined);
 }
 
 function makeMessage(state) {
   return {
     ...state.message,
-    media: {
-      ...state.media,
-      _: 'messageMediaPoll',
-      poll: state.poll,
-      results: state.results
-    }
+    media: backend.model.poll.buildPollMedia(state.media, state.poll, state.results)
   };
 }
 
 function initialIndex(state, option) {
-  return state.poll.answers.findIndex((value) => value._ === 'pollAnswer' && compareUint8Arrays(value.option, option.option));
+  return state.poll.answers.findIndex((value) => backend.model.poll.isPollAnswer(value) && compareUint8Arrays(value.option, option.option));
 }
 
 function showingResults(state) {
-  return !!state.poll.chosenIndexes?.length || !!state.poll.pFlags.closed ||
+  return !!state.poll.chosenIndexes?.length || backend.model.poll.isClosed(state.poll) ||
     getPollVoteRestrictionDisplayState(activeRestriction(state), hideResults(state)).forceResults;
 }
 
 function hideResults(state) {
-  return !!state.poll.pFlags.hide_results_until_close && !state.poll.pFlags.closed && !state.poll.pFlags.creator;
+  const pollModel = backend.model.poll;
+  return pollModel.isHideResultsUntilClose(state.poll) && !pollModel.isClosed(state.poll) && !pollModel.isCreator(state.poll);
 }
 
 function activeRestriction(state) {
+  const pollModel = backend.model.poll;
   return getActivePollVoteRestriction({
     restriction: state.serverRestriction?.restriction,
     hasVoted: !!state.poll.chosenIndexes?.length,
-    closed: !!state.poll.pFlags.closed,
-    creator: !!state.poll.pFlags.creator,
-    isRegularMessage: isRegularPollMessage(state.message, state.isRegularSurface)
+    closed: pollModel.isClosed(state.poll),
+    creator: pollModel.isCreator(state.poll),
+    isRegularMessage: pollModel.isRegularPollMessage(state.message, state.isRegularSurface)
   });
 }
 
@@ -266,7 +267,7 @@ function syncHeader(state) {
     dom.pollTypeKey = nextTypeKey;
   }
   const voterPeerIds = state.results?.recent_voters?.length ?
-    state.results.recent_voters.slice(0, 3).map(getPeerId).filter(Boolean) :
+    state.results.recent_voters.slice(0, 3).map((peer) => backend.model.peer.peerId(peer)).filter(Boolean) :
     [];
   const votersKey = voterPeerIds.join(',');
   if(voterPeerIds.length) {
@@ -417,7 +418,7 @@ function patchOptionRow(state, rowState, option, shuffledIndex, percents) {
     }
   } else {
     const checked = result ? result.chosen : state.chosen.has(shuffledIndex);
-    const round = !state.poll.pFlags.multiple_choice;
+    const round = !backend.model.poll.isMultipleChoice(state.poll);
     if(!rowState.checkInput) {
       rowState.percentEl?.remove();
       rowState.percentEl = undefined;
@@ -448,7 +449,7 @@ function patchOptionRow(state, rowState, option, shuffledIndex, percents) {
       rowState.label.append(rowState.progressEl);
     }
     rowState.progressEl.classList.toggle(styles.correct, !!result.correct);
-    rowState.progressEl.classList.toggle(styles.wrong, !!(state.poll.pFlags.quiz && !result.correct));
+    rowState.progressEl.classList.toggle(styles.wrong, !!(backend.model.poll.isQuiz(state.poll) && !result.correct));
     const progressValue = String(result.percent / 100);
     if(rowState.progressValue !== progressValue) {
       rowState.fillEl.style.setProperty('--progress', progressValue);
@@ -541,7 +542,7 @@ async function toggleOption(state, index) {
     return;
   }
   if(showingResults(state) || state.pending) return;
-  if(!state.poll.pFlags.multiple_choice) {
+  if(!backend.model.poll.isMultipleChoice(state.poll)) {
     await sendVote(state, [index]);
     return;
   }
@@ -574,7 +575,7 @@ async function sendVote(state, shuffledIndexes) {
 
 function syncAddOption(state) {
   const {dom} = state;
-  const shouldShow = !!(state.poll.pFlags.open_answers && !showingResults(state) && !activeRestriction(state) && state.options.length < 12);
+  const shouldShow = !!(backend.model.poll.isOpenAnswers(state.poll) && !showingResults(state) && !activeRestriction(state) && state.options.length < 12);
   if(!shouldShow) {
     if(dom.addOptionRow) {
       dom.addOptionRow.remove();
@@ -617,7 +618,7 @@ async function addOption(state) {
   state.pending = true;
   state.render();
   try {
-    await backend.polls.addPollAnswer(makeMessage(state), {_: 'textWithEntities', text, entities: []});
+    await backend.polls.addPollAnswer(makeMessage(state), backend.model.entity.createTextWithEntities(text, []));
     state.newOption = '';
   } catch(error) {
     const restriction = parsePollVoteRestrictionError(error?.type);
@@ -634,12 +635,12 @@ function syncFooter(state) {
   const {dom} = state;
   const restriction = activeRestriction(state);
   const resultsShown = showingResults(state);
-  const canView = !restriction && !!state.poll.pFlags.public_voters && resultsShown && !!state.results?.results?.some((result) => result.voters);
+  const canView = !restriction && backend.model.poll.isPublicVoters(state.poll) && resultsShown && !!state.results?.results?.some((result) => result.voters);
   const totalVoters = state.results?.total_voters || 0;
   let modeKey;
   if(canView) modeKey = `view:${totalVoters}`;
   else if(state.chosen.size) modeKey = 'submit';
-  else if(resultsShown || restriction) modeKey = `votes:${totalVoters}:${state.poll.pFlags.quiz ? 1 : 0}:${state.poll.pFlags.closed ? 1 : 0}`;
+  else if(resultsShown || restriction) modeKey = `votes:${totalVoters}:${backend.model.poll.isQuiz(state.poll) ? 1 : 0}:${backend.model.poll.isClosed(state.poll) ? 1 : 0}`;
   else modeKey = 'select';
 
   if(dom.footerModeKey !== modeKey) {
@@ -659,7 +660,7 @@ function syncFooter(state) {
 
 function syncCloseTimer(state) {
   const {dom} = state;
-  if(state.poll.pFlags.closed || !state.poll.close_date) {
+  if(backend.model.poll.isClosed(state.poll) || !state.poll.close_date) {
     self.clearTimeout(state.timerTimeout);
     state.timerTimeout = undefined;
     if(dom.timer) {
@@ -728,7 +729,7 @@ function showConfetti(state) {
 }
 
 function syncOptions(state) {
-  const current = state.poll.answers.filter((answer) => answer._ === 'pollAnswer');
+  const current = state.poll.answers.filter((answer) => backend.model.poll.isPollAnswer(answer));
   if(!state.options.length) {
     state.options = shouldShufflePollOptions(state.poll) ? shufflePollOptions({options: current, userId: rootScope.myId, pollId: state.poll.id}) : current.slice();
     return;
@@ -844,7 +845,7 @@ export function createPollMessageContent(options) {
     state.poll = poll;
     state.results = results;
     render();
-    if(poll.pFlags.quiz && hasSelectedCorrectAnswers(poll)) showConfetti(state);
+    if(backend.model.poll.isQuiz(poll) && hasSelectedCorrectAnswers(poll)) showConfetti(state);
   });
   listenerSetter.add(rootScope)('poll_vote_restriction', ({pollId, state: restriction}) => {
     if(pollId !== state.poll.id) return;
@@ -862,7 +863,7 @@ export function createPollMessageContent(options) {
     if(!options.middleware()) return;
     if(state.serverTimeOffset === offset) return;
     state.serverTimeOffset = offset;
-    if(!state.poll.close_date || state.poll.pFlags.closed) return;
+    if(!state.poll.close_date || backend.model.poll.isClosed(state.poll)) return;
     syncCloseTimer(state);
   });
 
@@ -892,7 +893,7 @@ export function createPollMessageContent(options) {
   render();
   return {
     update(message) {
-      if(message.media?._ !== 'messageMediaPoll') return;
+      if(backend.model.media.kind(message.media) !== MediaKind.POLL) return;
       state.message = message;
       state.media = message.media;
       state.poll = message.media.poll;

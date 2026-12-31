@@ -9,17 +9,23 @@ const {confettiCreate, getPollVoteRestriction, listeners, openMedia, sendVote, w
   wrapPhotoMock: vi.fn(async({container}) => container.append(document.createElement('img')))
 }));
 
-vi.mock('@backend', () => ({
-  default: {
-    polls: {
-      addPollAnswer: vi.fn(async() => {}),
-      getPollVoteRestriction,
-      sendVote,
-      setPollVoteRestriction: vi.fn()
-    },
-    session: {getServerTimeOffset: vi.fn(async() => 0)}
-  }
-}));
+vi.mock('@backend', async(importOriginal) => {
+  const actual = await importOriginal();
+  return {
+    default: {
+      get model() {
+        return actual.default.model;
+      },
+      polls: {
+        addPollAnswer: vi.fn(async() => {}),
+        getPollVoteRestriction,
+        sendVote,
+        setPollVoteRestriction: vi.fn()
+      },
+      session: {getServerTimeOffset: vi.fn(async() => 0)}
+    }
+  };
+});
 
 vi.mock('@lib/rootScope', () => ({
   default: {

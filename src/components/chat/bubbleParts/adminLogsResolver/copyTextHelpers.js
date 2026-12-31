@@ -2,15 +2,13 @@ import { formatDate } from '@helpers/date';
 import { makeDateFromTimestamp } from '@helpers/date/makeDateFromTimestamp';
 import formatDuration from '@helpers/formatDuration';
 import prepareTextWithEntitiesForCopying from '@helpers/prepareTextWithEntitiesForCopying';
-import getParticipantPeerId from '@appManagers/utils/chats/getParticipantPeerId';
-import { isBannedParticipant } from '@appManagers/utils/chats/isBannedParticipant';
-import removeChatBannedRightsFromParticipant from '@appManagers/utils/chats/removeChatBannedRightsFromParticipant';
 import I18n from '@lib/langPack';
 import getPeerTitle from '@components/wrappers/getPeerTitle';
 import { resolveAdminRightFlagI18n } from '@components/sidebarRight/tabs/adminRecentActions/adminRightsI18nResolver';
 import { participantRightsMap } from '@components/sidebarRight/tabs/adminRecentActions/participantRightsMap';
 import { diffFlags } from '@components/sidebarRight/tabs/adminRecentActions/logEntryPrimitives';
 import { wrapFormattedDuration } from '@components/wrappers/wrapDuration';
+import backend from '@backend';
 export function getDateTextForCopy(timestamp) {
     const date = makeDateFromTimestamp(timestamp);
     const dateElement = formatDate(date, { withTime: true });
@@ -20,28 +18,30 @@ export function formatDurationAsText(seconds) {
     return wrapFormattedDuration(formatDuration(seconds), true);
 }
 export function extractBanChanges(action, channelId, apiManagerProxy) {
-    var _a, _b, _c, _d;
-    const isBanned = isBannedParticipant(action.new_participant);
-    const prevBannedParticipant = ((_a = action.prev_participant) === null || _a === void 0 ? void 0 : _a._) === 'channelParticipantBanned' ? action.prev_participant : undefined;
-    const newBannedParticipant = ((_b = action.new_participant) === null || _b === void 0 ? void 0 : _b._) === 'channelParticipantBanned' ? action.new_participant : undefined;
+    const partModel = backend.model.participant;
+    const isBanned = partModel.isBanned(action.new_participant);
+    const prevBannedParticipant = partModel.isBannedRecord(action.prev_participant) ? action.prev_participant : undefined;
+    const newBannedParticipant = partModel.isBannedRecord(action.new_participant) ? action.new_participant : undefined;
     const channel = apiManagerProxy.getChat(channelId);
-    const removeDefaultRights = (rights) => (channel === null || channel === void 0 ? void 0 : channel._) === 'channel' && rights ?
-        removeChatBannedRightsFromParticipant(channel, rights) :
+    const isRealChannel = backend.model.peer.isChannel(channel) && !backend.model.peer.isForbidden(channel);
+    const removeDefaultRights = (rights) => isRealChannel && rights ?
+        partModel.removeChatBannedRights(channel, rights) :
         rights;
-    const participantPeerId = getParticipantPeerId(action.prev_participant || action.new_participant);
+    const participantPeerId = partModel.peerId(action.prev_participant || action.new_participant);
     const participantUser = apiManagerProxy.getUser(participantPeerId.toUserId());
     const username = (participantUser === null || participantUser === void 0 ? void 0 : participantUser.username) || '';
-    const diff = diffFlags((_c = removeDefaultRights(prevBannedParticipant === null || prevBannedParticipant === void 0 ? void 0 : prevBannedParticipant.banned_rights)) === null || _c === void 0 ? void 0 : _c.pFlags, (_d = removeDefaultRights(newBannedParticipant === null || newBannedParticipant === void 0 ? void 0 : newBannedParticipant.banned_rights)) === null || _d === void 0 ? void 0 : _d.pFlags);
+    const diff = diffFlags(partModel.rightsFlags(removeDefaultRights(prevBannedParticipant?.banned_rights)), partModel.rightsFlags(removeDefaultRights(newBannedParticipant?.banned_rights)));
     // yes, they need to be inversed here
     const removed = diff.new.map(key => participantRightsMap[key]).filter(Boolean).map(key => I18n.format(key, true));
     const added = diff.old.map(key => participantRightsMap[key]).filter(Boolean).map(key => I18n.format(key, true));
     return { isBanned, participantPeerId, participantUser, username, added, removed };
 }
 export function extractAdminChanges(action, apiManagerProxy, isBroadcast) {
+    const partModel = backend.model.participant;
     const prevParticipantRights = 'admin_rights' in action.prev_participant ? action.prev_participant.admin_rights : null;
     const newParticipantRights = 'admin_rights' in action.new_participant ? action.new_participant.admin_rights : null;
-    const diff = diffFlags(prevParticipantRights === null || prevParticipantRights === void 0 ? void 0 : prevParticipantRights.pFlags, newParticipantRights === null || newParticipantRights === void 0 ? void 0 : newParticipantRights.pFlags);
-    const participantPeerId = getParticipantPeerId(action.prev_participant || action.new_participant);
+    const diff = diffFlags(partModel.rightsFlags(prevParticipantRights), partModel.rightsFlags(newParticipantRights));
+    const participantPeerId = partModel.peerId(action.prev_participant || action.new_participant);
     const participantUser = apiManagerProxy.getUser(participantPeerId.toUserId());
     const username = (participantUser === null || participantUser === void 0 ? void 0 : participantUser.username) || '';
     const added = diff.new.map(key => I18n.format(resolveAdminRightFlagI18n(key, { isBroadcast }), true));
@@ -49,14 +49,14 @@ export function extractAdminChanges(action, apiManagerProxy, isBroadcast) {
     return { participantPeerId, participantUser, username, added, removed };
 }
 export function extractDefaultRightsChanges(action) {
-    var _a, _b;
-    const diff = diffFlags((_a = action.prev_banned_rights) === null || _a === void 0 ? void 0 : _a.pFlags, (_b = action.new_banned_rights) === null || _b === void 0 ? void 0 : _b.pFlags);
+    const partModel = backend.model.participant;
+    const diff = diffFlags(partModel.rightsFlags(action.prev_banned_rights), partModel.rightsFlags(action.new_banned_rights));
     const added = diff.old.map(key => participantRightsMap[key]).filter(Boolean).map(key => I18n.format(key, true));
     const removed = diff.new.map(key => participantRightsMap[key]).filter(Boolean).map(key => I18n.format(key, true));
     return { added, removed };
 }
 export function getMessageTextForCopy(message) {
-    if (message._ !== 'message') {
+    if (!backend.model.message.isRegular(message)) {
         return { text: '', html: '' };
     }
     return prepareTextWithEntitiesForCopying({

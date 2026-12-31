@@ -1,12 +1,13 @@
 import {formatFullSentTime} from '@helpers/date';
 import {numberThousandSplitterForStars} from '@helpers/number/numberThousandSplitter';
 import {i18n} from '@lib/langPack';
-import getPeerId from '@appManagers/utils/peers/getPeerId';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import rootScope from '@lib/rootScope';
 import PeerTitle from '@components/peerTitle';
 import styles from '@components/chat/bubbleParts/suggestedPostActionContent.module.scss';
 import {SUGGESTED_POST_WAIT_FOR_REWARD_HOURS} from '@appManagers/constants';
+import backend from '@backend';
+import {CurrencyAmountKind, MessageActionKind} from '@backend/model';
 
 const LIMIT_SYMBOLS = 20;
 
@@ -32,11 +33,14 @@ export default function SuggestedPostActionContent() {
   const element = document.createElement('div');
   element.className = styles.Container;
   element.feedProps = (props) => {
-    const suggestedPost = props.message._ === 'message' ? props.message.suggested_post : undefined;
+    const msgModel = backend.model.message;
+    const suggestedPost = msgModel.isRegular(props.message) ? props.message.suggested_post : undefined;
     const action = props.action;
-    const savedPeerId = props.message.saved_peer_id && getPeerId(props.message.saved_peer_id);
+    const actionKind = action ? msgModel.actionKind(action) : undefined;
+    const isApproval = actionKind === MessageActionKind.SUGGESTED_POST_APPROVAL;
+    const savedPeerId = props.message.saved_peer_id && backend.model.peer.peerId(props.message.saved_peer_id);
     const chargedPeerId = savedPeerId !== rootScope.myId ? savedPeerId : undefined;
-    const wasPublished = action?._ === 'messageActionSuggestedPostApproval' && action.schedule_date && action.schedule_date * 1000 <= Date.now();
+    const wasPublished = isApproval && action.schedule_date && action.schedule_date * 1000 <= Date.now();
     const label = document.createElement('div');
     label.className = styles.Label;
     if(suggestedPost && props.message.reply_to) {
@@ -45,19 +49,19 @@ export default function SuggestedPostActionContent() {
     else if(suggestedPost) {
       label.append(i18n(props.fromPeerTitle ? 'SuggestedPosts.SuggestedAPost' : 'SuggestedPosts.YouSuggestedAPost', props.fromPeerTitle ? [props.fromPeerTitle] : undefined));
     }
-    else if(action?._ === 'messageActionSuggestedPostRefund') {
+    else if(actionKind === MessageActionKind.SUGGESTED_POST_REFUND) {
       label.append(i18n('SuggestedPosts.Refund', [createPeerTitle(savedPeerId, true)]));
     }
-    else if(action?._ === 'messageActionSuggestedPostApproval' && action.pFlags?.balance_too_low) {
+    else if(isApproval && msgModel.isActionBalanceTooLow(action)) {
       label.append(i18n('SuggestedPosts.BalanceTooLow', [wrapEmojiText('❌')]));
     }
-    else if(action?._ === 'messageActionSuggestedPostApproval' && action.pFlags?.rejected) {
+    else if(isApproval && msgModel.isActionRejected(action)) {
       label.append(i18n(props.fromPeerTitle ? 'SuggestedPosts.RejectedAPost' : 'SuggestedPosts.YouRejectedAPost', props.fromPeerTitle ? [wrapEmojiText('❌'), props.fromPeerTitle] : [wrapEmojiText('❌')]));
     }
-    else if(action?._ === 'messageActionSuggestedPostApproval') {
+    else if(isApproval) {
       label.append(i18n('SuggestedPosts.AgreementReached', [createEmoji('🤝')]));
     }
-    else if(action?._ === 'messageActionSuggestedPostSuccess') {
+    else if(actionKind === MessageActionKind.SUGGESTED_POST_SUCCESS) {
       label.append(i18n('SuggestedPosts.PostSuccess', [
         createEmoji('✅'),
         i18n('Stars', [numberThousandSplitterForStars(action.price.amount)])
@@ -74,7 +78,7 @@ export default function SuggestedPostActionContent() {
         priceLabel.className = styles.GridLabel;
         priceValue.className = styles.GridValue;
         priceLabel.append(i18n('SuggestedPosts.Price'));
-        priceValue.append(i18n(suggestedPost.price._ === 'starsTonAmount' ? 'SuggestedPosts.TONAmount' : 'Stars', [numberThousandSplitterForStars(suggestedPost.price.amount)]));
+        priceValue.append(i18n(backend.model.payment.amountKind(suggestedPost.price) === CurrencyAmountKind.TON ? 'SuggestedPosts.TONAmount' : 'Stars', [numberThousandSplitterForStars(suggestedPost.price.amount)]));
         grid.append(priceLabel, priceValue);
       }
       if(suggestedPost.schedule_date) {
@@ -89,19 +93,19 @@ export default function SuggestedPostActionContent() {
       element.append(grid);
     }
 
-    if(action?._ === 'messageActionSuggestedPostApproval' && action.reject_comment) {
+    if(isApproval && action.reject_comment) {
       const comment = document.createElement('div');
       comment.className = `${styles.Subtitle} ${styles.center}`;
       comment.textContent = `"${action.reject_comment}"`;
       element.append(comment);
     }
 
-    if(action?._ !== 'messageActionSuggestedPostApproval' || action.pFlags?.balance_too_low || action.pFlags?.rejected)
+    if(!isApproval || msgModel.isActionBalanceTooLow(action) || msgModel.isActionRejected(action))
       return;
     appendSubtitle(element, wasPublished ? 'SuggestedPosts.AgreementReached.Published' : 'SuggestedPosts.AgreementReached.ToBePublished', [createEmoji('📅'), formatFullSentTime(action.schedule_date)]);
     if(!action.price)
       return;
-    const chargedPrice = i18n(action.price._ === 'starsTonAmount' ? 'SuggestedPosts.TONAmount' : 'Stars', [numberThousandSplitterForStars(action.price.amount)]);
+    const chargedPrice = i18n(backend.model.payment.amountKind(action.price) === CurrencyAmountKind.TON ? 'SuggestedPosts.TONAmount' : 'Stars', [numberThousandSplitterForStars(action.price.amount)]);
     appendSubtitle(element, chargedPeerId ? 'SuggestedPosts.AgreementReached.HasBeenCharged' : 'SuggestedPosts.AgreementReached.YouHaveBeenCharged', chargedPeerId ?
       [createEmoji('💰'), createPeerTitle(chargedPeerId, true), chargedPrice] :
       [createEmoji('💰'), chargedPrice]);
