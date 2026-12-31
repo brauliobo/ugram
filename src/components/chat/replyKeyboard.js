@@ -10,6 +10,10 @@ import wrapKeyboardButton from '@components/wrappers/keyboardButton';
 import classNames from '@helpers/string/classNames';
 import deepEqual from '@helpers/object/deepEqual';
 import ReplyMarkupLayout from '@components/chat/bubbleParts/replyMarkupLayout';
+import backend from '@backend';
+import {KeyboardMarkupKind} from '@backend/model';
+
+const usedForceReplyMarkups = new WeakSet();
 
 class ReplyKeyboard extends DropdownHover {
   constructor(options) {
@@ -56,15 +60,20 @@ class ReplyKeyboard extends DropdownHover {
   async checkForceReply() {
     const peerId = this.peerId;
     const replyMarkup = await this.getReplyMarkup();
-    if(this.peerId !== peerId || this.ephemeralMode) return;
-    if(replyMarkup._ === 'replyKeyboardForceReply' && !replyMarkup.pFlags.hidden && !replyMarkup.pFlags.used) {
-      replyMarkup.pFlags.used = true;
+    if(this.peerId !== peerId || this.ephemeralMode || !replyMarkup) return;
+    if(
+      backend.model.keyboard.markupKind(replyMarkup) === KeyboardMarkupKind.FORCE_REPLY &&
+      !backend.model.keyboard.isHidden(replyMarkup) &&
+      !backend.model.keyboard.isUsed(replyMarkup) &&
+      !usedForceReplyMarkups.has(replyMarkup)
+    ) {
+      usedForceReplyMarkups.add(replyMarkup);
       this.chatInput.initMessageReply({replyToMsgId: replyMarkup.mid});
     }
   }
 
   async getReplyMarkup() {
-    return this.chatInput.chat.historyStorageNoThreadId.replyMarkup ?? {_: 'replyKeyboardHide', pFlags: {}};
+    return this.chatInput.chat.historyStorageNoThreadId.replyMarkup ?? null;
   }
 
   async render(replyMarkup) {
@@ -75,7 +84,7 @@ class ReplyKeyboard extends DropdownHover {
     this.lastRenderedReplyMarkup = replyMarkup;
     this.scrollable.replaceChildren();
     this.middlewareHelper.clean();
-    if(!replyMarkup.rows?.length) return;
+    if(!replyMarkup?.rows?.length) return;
     const middleware = this.middlewareHelper.get();
     const rows = replyMarkup.rows.map((row) => ReplyMarkupLayout.Row({
       class: `${ReplyKeyboard.BASE_CLASS}-row`,
@@ -95,7 +104,7 @@ class ReplyKeyboard extends DropdownHover {
     const peerId = this.peerId;
     if(replyMarkup === undefined) replyMarkup = await this.getReplyMarkup();
     if(this.peerId !== peerId) return false;
-    const hide = this.ephemeralMode || replyMarkup._ === 'replyKeyboardHide' || !replyMarkup.rows?.length;
+    const hide = this.ephemeralMode || !replyMarkup || backend.model.keyboard.markupKind(replyMarkup) === KeyboardMarkupKind.HIDE || !replyMarkup.rows?.length;
     this.btnHover.classList.toggle('hide', hide);
     if(hide) this.toggle(false);
     return !hide;

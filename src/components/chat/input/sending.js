@@ -1,4 +1,3 @@
-import getDocumentInput from '@appManagers/utils/docs/getDocumentInput';
 import IS_TOUCH_SUPPORTED from '@environment/touchSupport';
 import showForwardPopup from '@components/popups/forward';
 import {saveTargetActionPrefs} from '@helpers/perTargetActionPrefs';
@@ -15,7 +14,6 @@ import PopupElement from '@components/popups';
 import mergeEntities from '@lib/richTextProcessor/mergeEntities';
 import parseEntities from '@lib/richTextProcessor/parseEntities';
 import {emojiFromCodePoints} from '@vendor/emoji';
-import getStickerEffectThumb from '@appManagers/utils/stickers/getStickerEffectThumb';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import {ChatType} from '@components/chat/chatType';
 import Icon from '@components/icon';
@@ -28,6 +26,7 @@ import PaidMessagesInterceptor, {PAYMENT_REJECTED} from '@components/chat/paidMe
 import {recordRecentHashtags} from '@components/chat/hashtagsStore';
 import {PEER_EXCEPTIONS, POSTING_NOT_ALLOWED_MAP, resetWebPageState} from '@components/chat/input/shared';
 import backend from '@backend';
+import {EntityKind, InputMediaKind} from '@backend/model';
 
 export async function showSlowModeTooltipIfNeededImpl({peerId, element, container, sendingFew, textOverflow, emoticonsDropdown: _emoticonsDropdown}) {
   if(!peerId || peerId.isUser()) {
@@ -35,7 +34,7 @@ export async function showSlowModeTooltipIfNeededImpl({peerId, element, containe
   }
   const chatId = peerId.toChatId();
   const chat = await backend.chats.getChat(chatId);
-  if(!chat || !chat.pFlags || !chat.pFlags.slowmode_enabled) {
+  if(!backend.model.peer.isSlowmodeEnabled(chat)) {
     return false;
   }
   // Keep chatFull warm so appMessagesManager.slowModeQueue has accurate slow-mode timing,
@@ -118,11 +117,11 @@ export async function sendMessageWithForwardImpl(ChatInputClass, {
     const mids = forwarding[fromPeerId];
     if(mids.length === 1) {
       const msg = await backend.messages.getMessageByPeer(fromPeerId.toPeerId(), mids[0]);
-      if(msg?.pFlags?.fakeForSavedMusic) {
+      if(backend.model.message.isFakeForSavedMusic(msg)) {
         const doc = msg.media.document;
         backend.messages.sendOther({
           ...sendingParams,
-          inputMedia: {_: 'inputMediaDocument', id: getDocumentInput(doc), pFlags: {}}
+          inputMedia: backend.model.input.media({kind: InputMediaKind.DOCUMENT, document: doc})
         });
         backend.messages.deleteMessageFromHistoryStorage(fromPeerId.toPeerId(), mids[0]);
         continue;
@@ -315,14 +314,15 @@ export const sendingMethods = {
     const {totalEntities} = this.getValueAndEntities(this.messageInput);
     let nextOffset = 0;
     const emojiEntities = totalEntities.filter((entity) => {
-      if(entity._ === 'messageEntityEmoji' || entity._ === 'messageEntityCustomEmoji') {
+      const k = backend.model.entity.kind(entity);
+      if(k === EntityKind.EMOJI || k === EntityKind.CUSTOM_EMOJI) {
         const endOffset = entity.offset + entity.length;
         return endOffset <= nextOffset ? false : (nextOffset = endOffset, true);
       }
       return false;
     });
     emojiEntities.forEach((entity) => {
-      const emoji = entity._ === 'messageEntityEmoji' ? {emoji: emojiFromCodePoints(entity.unicode)} : {docId: entity.document_id, emoji: ''};
+      const emoji = backend.model.entity.kind(entity) === EntityKind.EMOJI ? {emoji: emojiFromCodePoints(entity.unicode)} : {docId: entity.document_id, emoji: ''};
       backend.stickers.pushRecentEmoji(emoji);
     });
     if(clearInput) {
@@ -413,7 +413,7 @@ export const sendingMethods = {
         noWebPage,
         webPage: this.getWebPagePromise ? undefined : this.willSendWebPage,
         webPageOptions: this.webPageOptions,
-        invertMedia: this.willSendWebPage ? this.invertMedia : this.editMessage?.pFlags?.invert_media
+        invertMedia: this.willSendWebPage ? this.invertMedia : (backend.model.message.isInvertMedia(this.editMessage) || undefined)
       });
       this.onMessageSent();
     } else {
@@ -448,7 +448,7 @@ export const sendingMethods = {
       this.scheduleSending(() => this.sendMessageWithDocument({document, force: true, clearDraft, silent, target}));
       return false;
     }
-    if(document.sticker && getStickerEffectThumb(document) && !rootScope.premium && !ignoreNoPremium) {
+    if(document.sticker && backend.model.media.stickerEffectThumb(document) && !rootScope.premium && !ignoreNoPremium) {
       PopupPremium.show({feature: 'premium_stickers'});
       return false;
     }

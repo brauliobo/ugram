@@ -4,6 +4,7 @@ import trimRichText from '@lib/richTextProcessor/trimRichText';
 import {ChatType} from './chatType';
 import {canSendFromAiEditor, sendAiEditorResult} from './composerAiEditorModel';
 import {aiTonesStore, getCachedAiTones} from '@stores/uiQueries';
+import backend from '@backend';
 
 export default async function openComposerAiEditor({instance, inputField, onApply, canSend}) {
   const {value, entities} = getRichValueWithCaret(inputField.input, true, false);
@@ -19,9 +20,10 @@ export default async function openComposerAiEditor({instance, inputField, onAppl
     wasEphemeral
   });
 
+  const trimmed = trimRichText(value, entities);
   openAiEditorPopup({
     peerId: instance.chat.peerId,
-    text: {_: 'textWithEntities', ...trimRichText(value, entities)},
+    text: backend.model.input.textWithEntities(trimmed.text, trimmed.entities),
     onApply,
     canSendWhenOnline: instance.canSendWhenOnline,
     isScheduled: instance.chat.type === ChatType.Scheduled,

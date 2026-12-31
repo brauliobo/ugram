@@ -1,5 +1,4 @@
 import AutocompletePeerHelper from '@components/chat/autocompletePeerHelper';
-import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
 import rootScope from '@lib/rootScope';
 import backend from '@backend';
 export default class MentionsHelper extends AutocompletePeerHelper {
@@ -21,7 +20,7 @@ export default class MentionsHelper extends AutocompletePeerHelper {
             // const username = trimmed.slice(1).toLowerCase();
             const p = peerIds.map(async(peerId) => {
                 const user = await backend.users.getUser(peerId);
-                const usernames = getPeerActiveUsernames(user);
+                const usernames = backend.model.peer.activeUsernames(user);
                 // if(usernames.length && usernames.some((_username) => _username.toLowerCase() === username)) { // hide full matched suggestion
                 //   return;
                 // }

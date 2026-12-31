@@ -23,7 +23,6 @@ import InlineHelper from '@components/chat/inlineHelper';
 import debounce from '@helpers/schedulers/debounce';
 import {BOT_START_PARAM, SEND_WHEN_ONLINE_TIMESTAMP} from '@appManagers/constants';
 import PopupElement from '@components/popups';
-import getAttachMenuBotIcon from '@appManagers/utils/attachMenuBots/getAttachMenuBotIcon';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import {ChatType} from '@components/chat/chatType';
 import createBadge from '@helpers/createBadge';
@@ -362,9 +361,9 @@ export function initPeerHelpersPostControls(input) {
       const attachMenuBots = (input.chat.isMonoforum || input.editMsgId) ? [] : await backend.bots.getAttachMenuBots();
       const buttons = attachMenuButtons.slice();
       const attachMenuBotsButtons = attachMenuBots.filter((attachMenuBot) => {
-        return attachMenuBot.pFlags.show_in_attach_menu;
+        return backend.model.peer.showInAttachMenu(attachMenuBot);
       }).map((attachMenuBot) => {
-        const icon = getAttachMenuBotIcon(attachMenuBot);
+        const icon = backend.model.media.attachMenuBotIcon(attachMenuBot);
         return {
           regularText: wrapEmojiText(attachMenuBot.short_name),
           onClick: () => {

@@ -22,7 +22,6 @@ import getServerMessageId from '@appManagers/utils/messageId/getServerMessageId'
 import InputFieldAnimated from '@components/inputFieldAnimated';
 import RichInputHandler from '@helpers/dom/richInputHandler';
 import {insertRichTextAsHTML} from '@components/inputField';
-import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
 import {ChatType} from '@components/chat/chatType';
 import {createMarkdownCache, handleMarkdownShortcut} from '@helpers/dom/markdown';
 import apiManagerProxy from '@lib/apiManagerProxy';
@@ -40,6 +39,7 @@ import {
   resetWebPageState
 } from '@components/chat/input/shared';
 import backend from '@backend';
+import {EntityKind, TypingActionKind, WebPageKind} from '@backend/model';
 
 export const composerAndAutocompleteMethods = {
   notifyChatInputHeight() {
@@ -212,8 +212,8 @@ export const composerAndAutocompleteMethods = {
       candidates.push({
         botId: botInfo.user_id,
         commands: botInfo.commands,
-        username: bot?._ === 'user' ? getPeerActiveUsernames(bot)[0] : undefined,
-        available: bot?._ === 'user'
+        username: backend.model.peer.isUser(bot) ? backend.model.peer.activeUsernames(bot)[0] : undefined,
+        available: backend.model.peer.isUser(bot)
       });
     }
     return resolveEphemeralCommand(value, candidates);
@@ -291,7 +291,7 @@ export const composerAndAutocompleteMethods = {
     }
     if(ephemeralComposer && this.lastTimeType) {
       this.lastTimeType = 0;
-      backend.messages.setTyping(this.chat.peerId, {_: 'sendMessageCancelAction'}, undefined, this.chat.threadId);
+      backend.messages.setTyping(this.chat.peerId, backend.model.input.typingAction(TypingActionKind.CANCEL), undefined, this.chat.threadId);
     }
     if(ephemeralComposer && this.inlineHelper) {
       this.inlineHelper.toggle(true, true);
@@ -301,12 +301,15 @@ export const composerAndAutocompleteMethods = {
 
   processWebPage(richValue, entities, message = this.processingDraftMessage || this.editMessage) {
     const messageMedia = message?.media;
-    const invertMedia = message?.pFlags?.invert_media;
-    const webPageUrl = messageMedia?._ === 'inputMediaWebPage' ?
+    const invertMedia = backend.model.message.isInvertMedia(message);
+    const webPageUrl = backend.model.media.isInputWebPage(messageMedia) ?
       messageMedia.url :
       messageMedia?.webpage?.url;
     const urlEntities = (!messageMedia || webPageUrl) &&
-      entities.filter((e) => e._ === 'messageEntityUrl' || e._ === 'messageEntityTextUrl');
+      entities.filter((e) => {
+        const k = backend.model.entity.kind(e);
+        return k === EntityKind.URL || k === EntityKind.TEXT_URL;
+      });
     if(!urlEntities?.length) {
       if(this.lastUrl) {
         resetWebPageState(this);
@@ -322,7 +325,7 @@ export const composerAndAutocompleteMethods = {
     if(!foundUrl) {
       for(const entity of urlEntities) {
         let url;
-        if(entity._ === 'messageEntityTextUrl') {
+        if(backend.model.entity.kind(entity) === EntityKind.TEXT_URL) {
           url = entity.url;
         } else {
           url = richValue.slice(entity.offset, entity.offset + entity.length);
@@ -355,7 +358,7 @@ export const composerAndAutocompleteMethods = {
       if(this.lastUrl !== foundUrl) {
         return;
       }
-      if(webPage?._ === 'webPage' && canEmbedLinks) {
+      if(backend.model.media.webPageKind(webPage) === WebPageKind.LOADED && canEmbedLinks) {
         const newReply = this.setTopInfo({
           type: 'webpage',
           callerFunc: () => {},
@@ -368,16 +371,16 @@ export const composerAndAutocompleteMethods = {
         if(this.webPageElements) {
           const positionElement = oldWebPage && invertMedia ? this.webPageElements.above : this.webPageElements.below;
           positionElement.checkboxField.checked = true;
-          const sizeElement = oldWebPage && messageMedia.pFlags.force_small_media ? this.webPageElements.smaller : this.webPageElements.larger;
+          const sizeElement = oldWebPage && backend.model.media.isForceSmallMedia(messageMedia) ? this.webPageElements.smaller : this.webPageElements.larger;
           sizeElement.checkboxField.checked = true;
           const sizeGroupContainer = sizeElement.element.parentElement;
-          sizeGroupContainer.classList.toggle('hide', !webPage.pFlags.has_large_media);
+          sizeGroupContainer.classList.toggle('hide', !backend.model.media.hasLargeMedia(webPage));
         }
         this.webPageOptions = {
           optional: true,
           ...(oldWebPage ? {
-            smallMedia: (oldWebPage && messageMedia.pFlags.force_small_media) || undefined,
-            largeMedia: (oldWebPage && messageMedia.pFlags.force_large_media) || undefined
+            smallMedia: (oldWebPage && backend.model.media.isForceSmallMedia(messageMedia)) || undefined,
+            largeMedia: (oldWebPage && backend.model.media.isForceLargeMedia(messageMedia)) || undefined
           } : {})
         };
       } else if(this.willSendWebPage) {
@@ -416,12 +419,12 @@ export const composerAndAutocompleteMethods = {
   },
 
   getCustomEmojiSuggestionEmoticon(value, entities) {
-    const emojiEntity = entities.find((entity) => entity._ === 'messageEntityEmoji' &&
+    const emojiEntity = entities.find((entity) => backend.model.entity.kind(entity) === EntityKind.EMOJI &&
       (entity.offset + entity.length) === value.length);
     if(!emojiEntity) {
       return undefined;
     }
-    const overlappingCustom = entities.some((entity) => entity._ === 'messageEntityCustomEmoji' &&
+    const overlappingCustom = entities.some((entity) => backend.model.entity.kind(entity) === EntityKind.CUSTOM_EMOJI &&
       entity.offset === emojiEntity.offset &&
       entity.length === emojiEntity.length);
     if(overlappingCustom) {
@@ -465,7 +468,7 @@ export const composerAndAutocompleteMethods = {
       if(this.stickersHelper &&
         this.chat.appSettings.stickers.suggest !== 'none' &&
         (await this.chat.canSend('send_stickers')) &&
-        (entity?._ === 'messageEntityEmoji' || entity?._ === 'messageEntityCustomEmoji') &&
+        (backend.model.entity.kind(entity) === EntityKind.EMOJI || backend.model.entity.kind(entity) === EntityKind.CUSTOM_EMOJI) &&
         entity.length === value.length &&
         !entity.offset) {
         foundHelpers.add(this.stickersHelper);
@@ -508,8 +511,11 @@ export const composerAndAutocompleteMethods = {
         }
       } else if(!foundHelpers.size && this.chat.appSettings.emoji.suggest) {
         query = query.replace(/^\s*/, '');
-        const hasEmojiEntityAtEnd = entities.some((e) => (e._ === 'messageEntityEmoji' || e._ === 'messageEntityCustomEmoji') &&
-          (e.offset + e.length) === value.length);
+        const hasEmojiEntityAtEnd = entities.some((e) => {
+          const k = backend.model.entity.kind(e);
+          return (k === EntityKind.EMOJI || k === EntityKind.CUSTOM_EMOJI) &&
+            (e.offset + e.length) === value.length;
+        });
         if(!hasEmojiEntityAtEnd && !value.match(/^\s*:(.+):\s*$/) && !value.match(/:[;!@#$%^&*()\-=|]/) && isPlausibleEmojiQuery(query, firstChar)) {
           foundHelpers.add(this.emojiHelper);
           this.emojiHelper.checkQuery(query, firstChar);

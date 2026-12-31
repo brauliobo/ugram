@@ -6,7 +6,6 @@ import { fullPeersStore, getCachedFullPeer } from '@stores/fullPeers';
 import { getPeer } from '@stores/peers';
 import { isChannelPeer, isMonoforumPeer } from '@stores/peerFlags';
 import safeAssign from '@helpers/object/safeAssign';
-import getPeerId from '@appManagers/utils/peers/getPeerId';
 import { i18n } from '@lib/langPack';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import rootScope from '@lib/rootScope';
@@ -101,7 +100,7 @@ export default class ChatSendAs {
             if(sendAsPeerId.isUser()) {
                 subtitle.append(i18n('Chat.SendAs.PersonalAccount'));
             }
-            else if(sendAsPeerId === this.peerId && apiManagerProxy.getPeer(this.peerId).pFlags.megagroup) {
+            else if(sendAsPeerId === this.peerId && backend.model.peer.isMegagroup(apiManagerProxy.getPeer(this.peerId))) {
                 subtitle.append(i18n('VoiceChat.DiscussionGroup'));
             }
             else {
@@ -279,12 +278,12 @@ export default class ChatSendAs {
                 if (!middleware())
                     return;
                 if (isPremiumFeaturesHidden) {
-                    sendAsPeers = sendAsPeers.filter((sendAsPeer) => !sendAsPeer.pFlags.premium_required);
+                    sendAsPeers = sendAsPeers.filter((sendAsPeer) => !backend.model.peer.isSendAsPremiumRequired(sendAsPeer));
                 }
                 const peers = sendAsPeers.map((sendAsPeer) => {
                     return {
-                        peerId: getPeerId(sendAsPeer.peer),
-                        needPremium: sendAsPeer.pFlags.premium_required
+                        peerId: backend.model.peer.peerId(sendAsPeer.peer),
+                        needPremium: backend.model.peer.isSendAsPremiumRequired(sendAsPeer)
                     };
                 });
                 const idx = peers.findIndex((peer) => peer.peerId === sendAsPeerId);

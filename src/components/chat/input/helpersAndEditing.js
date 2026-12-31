@@ -21,20 +21,16 @@ import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import {ObjectURLScope} from '@helpers/objectUrl';
 import Icon from '@components/icon';
 import deepEqual from '@helpers/object/deepEqual';
-import getPeerId from '@appManagers/utils/peers/getPeerId';
-import getFwdFromName from '@appManagers/utils/messages/getFwdFromName';
 import {numberThousandSplitterForStars} from '@helpers/number/numberThousandSplitter';
 import {formatFullSentTime} from '@helpers/date';
-import {makeMessageMediaInputForSuggestedPost} from '@appManagers/utils/messages/makeMessageMediaInput';
 import {setPeerColorToElement} from '@components/peerColors';
-import getMainGroupedMessage from '@lib/appManagers/utils/messages/getMainGroupedMessage';
 import appDownloadManager from '@lib/appDownloadManager';
 import {getOpenMediaPayload, getSourceSize} from '@components/chat/editMessageMedia';
 import pause from '@helpers/schedulers/pause';
 import compareUint8Arrays from '@helpers/bytes/compareUint8Arrays';
-import isEphemeralMessage from '@appManagers/utils/messages/isEphemeralMessage';
 import {appSettingsContract, resetWebPageState} from '@components/chat/input/shared';
 import backend from '@backend';
+import {CurrencyAmountKind, MediaKind} from '@backend/model';
 
 export const helperAndEditingMethods = {
   initMessageEditing(mid) {
@@ -93,18 +89,18 @@ export const helperAndEditingMethods = {
     if(!message) {
       return;
     }
-    const monoforumThreadId = getPeerId(message.saved_peer_id);
+    const monoforumThreadId = backend.model.peer.peerId(message.saved_peer_id);
     if(!monoforumThreadId) {
       return;
     }
     const input = wrapDraftText(message.message, {entities: message.totalEntities, wrappingForPeerId: this.chat.peerId});
     const payload = {
-      stars: message.suggested_post?.price?._ === 'starsAmount' ? +message.suggested_post.price.amount : undefined,
+      stars: backend.model.payment.amountKind(message.suggested_post?.price) === CurrencyAmountKind.STARS ? +message.suggested_post.price.amount : undefined,
       timestamp: message.suggested_post?.schedule_date && message.suggested_post.schedule_date * 1000 > Date.now() ?
         message.suggested_post.schedule_date :
         undefined,
       changeMid: message.mid,
-      hasMedia: !!makeMessageMediaInputForSuggestedPost(message.media),
+      hasMedia: !!backend.model.media.makeMessageMediaInputForSuggestedPost(message.media),
       monoforumThreadId
     };
     this.setTopInfo({
@@ -117,8 +113,8 @@ export const helperAndEditingMethods = {
     });
     this.suggestedPost = payload;
     const isSuggestingUneditablePostChange = !!(
-      message.media?._ === 'messageMediaDocument' &&
-      message.media.document?._ === 'document' &&
+      backend.model.media.kind(message.media) === MediaKind.DOCUMENT &&
+      backend.model.media.isDocument(message.media.document) &&
       message.media.document.sticker
     );
     this.inputState.set({isSuggestingUneditablePostChange});
@@ -236,10 +232,10 @@ export const helperAndEditingMethods = {
     if(quote) {
       result.replyToQuote = quote;
     }
-    if(message?._ === 'message' &&
+    if(backend.model.message.isRegular(message) &&
       message?.saved_peer_id &&
       this.chat.isMonoforum) {
-      result.replyToMonoforumPeerId = getPeerId(message.saved_peer_id);
+      result.replyToMonoforumPeerId = backend.model.peer.peerId(message.saved_peer_id);
     }
     return result;
   },
@@ -253,10 +249,10 @@ export const helperAndEditingMethods = {
     let message = await (replyToPeerId ?
       backend.messages.getMessageByPeer(replyToPeerId, replyToMsgId) :
       this.chat.getMessage(replyToMsgId));
-    if(isEphemeralMessage(message) && message.pFlags.out) {
+    if(backend.model.message.isEphemeral(message) && backend.model.message.isOut(message)) {
       return;
     }
-    this.replyIsEphemeral = isEphemeralMessage(message);
+    this.replyIsEphemeral = backend.model.message.isEphemeral(message);
     this.setSavedReplyToPollOption(replyToMsgId, replyToPollOption, message);
     const f = () => {
       let title, subtitle;
@@ -270,11 +266,11 @@ export const helperAndEditingMethods = {
           if(!message) {
             this.clearHelper('reply');
           } else {
-            if(isEphemeralMessage(message) && message.pFlags.out) {
+            if(backend.model.message.isEphemeral(message) && backend.model.message.isOut(message)) {
               this.clearHelper('reply');
               return;
             }
-            this.replyIsEphemeral = isEphemeralMessage(message);
+            this.replyIsEphemeral = backend.model.message.isEphemeral(message);
             this.setSavedReplyToPollOption(replyToMsgId, replyToPollOption, message);
             f();
           }
@@ -286,7 +282,7 @@ export const helperAndEditingMethods = {
         title = new PeerTitle({
           peerId: message.fromId,
           dialog: false,
-          fromName: !peerId ? getFwdFromName(message.fwd_from) : undefined
+          fromName: !peerId ? backend.model.message.fwdFromName(message.fwd_from) : undefined
         }).element;
         title = i18n(replyToQuote ? 'ReplyToQuote' : 'ReplyTo', [title]);
       }
@@ -319,11 +315,11 @@ export const helperAndEditingMethods = {
   },
 
   async setSavedReplyToPollOption(msgId, option, message) {
-    if(!msgId || !option || message?._ !== 'message' || message?.media?._ !== 'messageMediaPoll') {
+    if(!msgId || !option || !backend.model.message.isRegular(message) || backend.model.media.kind(message?.media) !== MediaKind.POLL) {
       this.savedReplyToPollOption = undefined;
       return;
     }
-    const pollOption = message.media.poll.answers.find((answer) => answer._ === 'pollAnswer' && compareUint8Arrays(option, answer.option));
+    const pollOption = message.media.poll.answers.find((answer) => backend.model.poll.isPollAnswer(answer) && compareUint8Arrays(option, answer.option));
     if(!pollOption) {
       this.savedReplyToPollOption = undefined;
       return;
@@ -577,7 +573,7 @@ export const helperAndEditingMethods = {
   async tryGetEditMediaElementFromChat() {
     const groupedId = this.editMessage?.grouped_id;
     const groupedMessages = groupedId ? await backend.messages.getMessagesByGroupedId(groupedId) : undefined;
-    const mainMessage = groupedId ? getMainGroupedMessage(groupedMessages) : this.editMessage;
+    const mainMessage = groupedId ? backend.model.message.mainGrouped(groupedMessages) : this.editMessage;
     const mainMessageMid = mainMessage?.mid;
     if(!mainMessage) {
       return;

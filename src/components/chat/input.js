@@ -40,6 +40,7 @@ import {
   showSlowModeTooltipIfNeededImpl
 } from '@components/chat/input/sending';
 import {helperAndEditingMethods} from '@components/chat/input/helpersAndEditing';
+import backend from '@backend';
 
 export {POSTING_NOT_ALLOWED_MAP};
 
@@ -274,8 +275,8 @@ class ChatInput {
         const channel = this.chat.peer;
         const cantPost = (isBroadcast || isBroadcastGroup) && !canSend &&
           this.chat.type === ChatType.Chat && !peerId.isUser() && !this.chat.isMonoforum;
-        const showJoin = !!type || (cantPost && !!channel?.pFlags?.left);
-        const showMute = (cantPost && !channel?.pFlags?.left) || this.isRepliesChat(peerId);
+        const showJoin = !!type || (cantPost && backend.model.peer.isLeft(channel));
+        const showMute = (cantPost && !backend.model.peer.isLeft(channel)) || this.isRepliesChat(peerId);
         const good = !haveSomethingInControl && (showJoin || showMute);
         haveSomethingInControl ||= good;
         this.joinBtn.classList.toggle('hide', !(good && showJoin));
@@ -315,7 +316,7 @@ class ChatInput {
         if(good && isInitialApply) {
           const savedPeerId = this.chat.threadId;
           const peer = apiManagerProxy.getPeer(savedPeerId);
-          const key = peer.pFlags.broadcast ? 'OpenChannel2' : (savedPeerId.isUser() ? (peer.pFlags.bot ? 'BotWebViewOpenBot' : 'OpenChat') : 'OpenGroup2');
+          const key = backend.model.peer.isBroadcast(peer) ? 'OpenChannel2' : (savedPeerId.isUser() ? (backend.model.peer.isBot(peer) ? 'BotWebViewOpenBot' : 'OpenChat') : 'OpenGroup2');
           const span = i18n(key);
           this.openChatBtn.querySelector('.i18n').replaceWith(span);
         }

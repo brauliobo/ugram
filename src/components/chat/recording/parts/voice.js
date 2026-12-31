@@ -273,7 +273,7 @@ export const voiceRecordingMethods = {
     let restricted = false;
     if(!isAnyChat) {
       const userFull = await backend.profile.getProfile(this.input.chat.peerId.toUserId());
-      if(userFull?.pFlags.voice_messages_forbidden) {
+      if(backend.model.peer.isVoiceMessagesForbidden(userFull)) {
         toastNew({
           langPackKey: 'Chat.SendVoice.PrivacyError',
           langPackArguments: [await wrapPeerTitle({peerId: this.input.chat.peerId})]

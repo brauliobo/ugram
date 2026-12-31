@@ -14,7 +14,6 @@ import getEmojiEntityFromEmoji from '@lib/richTextProcessor/getEmojiEntityFromEm
 import mergeEntities from '@lib/richTextProcessor/mergeEntities';
 import parseEntities from '@lib/richTextProcessor/parseEntities';
 import parseMarkdown from '@lib/richTextProcessor/parseMarkdown';
-import draftsAreEqual from '@appManagers/utils/drafts/draftsAreEqual';
 import forEachReverse from '@helpers/array/forEachReverse';
 import {MARKDOWN_ENTITIES} from '@lib/richTextProcessor';
 import IMAGE_MIME_TYPES_SUPPORTED from '@environment/imageMimeTypesSupport';
@@ -28,6 +27,15 @@ import MarkupTooltip from '@components/chat/markupTooltip';
 import splitStringByLength from '@helpers/string/splitStringByLength';
 import asyncThrottle from '@helpers/schedulers/asyncThrottle';
 import backend from '@backend';
+import {
+  EntityKind,
+  InputMediaKind,
+  MediaKind,
+  PeerStatusKind,
+  ReplyHeaderKind,
+  ReplyTargetKind,
+  TypingActionKind
+} from '@backend/model';
 
 export const inputHandlerMethods = {
   async onAttachClick(documents, photos, videos) {
@@ -131,7 +139,7 @@ export const inputHandlerMethods = {
       return false;
     }
     const user = this.chat.peer;
-    return user.status?._ !== 'userStatusOnline';
+    return backend.model.peer.statusKind(user.status) !== PeerStatusKind.ONLINE;
   },
 
   async scheduleSending(callback = this.sendMessage.bind(this, true), initDate, initRepeatPeriod) {
@@ -185,7 +193,7 @@ export const inputHandlerMethods = {
     const isEmpty = !richValue.trim();
     if(isEmpty) {
       if(this.lastTimeType) {
-        backend.messages.setTyping(this.chat.peerId, {_: 'sendMessageCancelAction'}, undefined, this.chat.threadId);
+        backend.messages.setTyping(this.chat.peerId, backend.model.input.typingAction(TypingActionKind.CANCEL), undefined, this.chat.threadId);
       }
       MarkupTooltip.getInstance().hide();
       if(document.activeElement === this.messageInput && !IS_MOBILE) {
@@ -201,7 +209,7 @@ export const inputHandlerMethods = {
       const time = Date.now();
       if(!this.ephemeralComposer && (time - this.lastTimeType) >= 6000 && e?.isTrusted) {
         this.lastTimeType = time;
-        backend.messages.setTyping(this.chat.peerId, {_: 'sendMessageTypingAction'}, undefined, this.chat.threadId);
+        backend.messages.setTyping(this.chat.peerId, backend.model.input.typingAction(TypingActionKind.TYPING), undefined, this.chat.threadId);
       }
       this.botCommands?.toggle(true);
     }
@@ -217,12 +225,11 @@ export const inputHandlerMethods = {
   },
 
   onEmojiSelected(emoji, autocomplete, replaceText) {
-    const entity = emoji.docId ? {
-      _: 'messageEntityCustomEmoji',
+    const entity = emoji.docId ? backend.model.entity.create(EntityKind.CUSTOM_EMOJI, {
       document_id: emoji.docId,
       length: emoji.emoji.length,
       offset: 0
-    } : getEmojiEntityFromEmoji(emoji.emoji);
+    }) : getEmojiEntityFromEmoji(emoji.emoji);
     // * inserting a custom emoji can leave the rich text identical (same character, different
     // * entity type) — clear previousQuery so checkAutocomplete re-evaluates the new entities
     this.previousQuery = undefined;
@@ -276,38 +283,29 @@ export const inputHandlerMethods = {
     }
     if(this.helperType === 'edit' && !force) {
       const message = this.editMessage;
-      const draft = this.getCurrentInputAsDraft(true);
-      if(draft) {
-        delete draft.pFlags.no_webpage;
-      }
-      const replyTo = message.reply_to?._ === 'messageReplyHeader' ? message.reply_to : undefined;
-      const messageMedia = message?.media?._ === 'messageMediaWebPage' ? message.media : undefined;
-      const hasLargeMedia = messageMedia?.webpage?.pFlags?.has_large_media;
-      const originalDraft = {
-        _: 'draftMessage',
+      const draft = this.getCurrentInputAsDraft(true, {ignoreNoWebpage: true});
+      const replyTo = backend.model.message.replyHeaderKind(message.reply_to) === ReplyHeaderKind.MESSAGE ? message.reply_to : undefined;
+      const messageMedia = backend.model.media.kind(message?.media) === MediaKind.WEB_PAGE ? message.media : undefined;
+      const hasLargeMedia = backend.model.media.hasLargeMedia(messageMedia);
+      const originalDraft = backend.model.input.draft({
         date: draft?.date,
         message: message.message,
         entities: message.entities,
-        pFlags: {
-          invert_media: message.pFlags.invert_media
-        },
-        media: messageMedia && {
-          _: 'inputMediaWebPage',
-          pFlags: {
-            force_large_media: hasLargeMedia && messageMedia.pFlags.force_large_media || undefined,
-            force_small_media: hasLargeMedia && messageMedia.pFlags.force_small_media || undefined,
-            optional: true
-          },
+        invertMedia: backend.model.message.isInvertMedia(message) || undefined,
+        media: messageMedia && backend.model.input.media({
+          kind: InputMediaKind.WEB_PAGE,
+          forceLargeMedia: hasLargeMedia && backend.model.media.isForceLargeMedia(messageMedia) || undefined,
+          forceSmallMedia: hasLargeMedia && backend.model.media.isForceSmallMedia(messageMedia) || undefined,
+          optional: true,
           url: messageMedia.webpage.url
-        },
-        reply_to: replyTo && {
-          _: 'inputReplyToMessage',
-          reply_to_msg_id: replyTo.reply_to_msg_id
-        }
-      };
+        }),
+        replyTo: replyTo && backend.model.input.replyTarget({
+          kind: ReplyTargetKind.MESSAGE,
+          replyToMsgId: replyTo.reply_to_msg_id
+        })
+      });
       if(originalDraft.entities?.length || draft?.entities?.length) {
         const canPassEntitiesTypes = new Set(Object.values(MARKDOWN_ENTITIES));
-        canPassEntitiesTypes.add('messageEntityCustomEmoji');
         if(originalDraft?.entities) {
           originalDraft.entities = originalDraft.entities.slice();
         }
@@ -316,7 +314,7 @@ export const inputHandlerMethods = {
             return;
           }
           forEachReverse(draftItem.entities, (entity, idx, arr) => {
-            if(!canPassEntitiesTypes.has(entity._)) {
+            if(!canPassEntitiesTypes.has(entity._) && backend.model.entity.kind(entity) !== EntityKind.CUSTOM_EMOJI) {
               arr.splice(idx, 1);
             }
           });
@@ -325,7 +323,7 @@ export const inputHandlerMethods = {
           }
         });
       }
-      if(!draftsAreEqual(draft, originalDraft)) {
+      if(!backend.model.dialog.draftsAreEqual(draft, originalDraft)) {
         PopupElement.createPopup(PopupPeer, 'discard-editing', {
           buttons: [{
             langKey: 'Alert.Confirm.Discard',

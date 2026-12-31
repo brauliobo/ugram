@@ -14,9 +14,7 @@ import {getDialog} from '@stores/dialogs';
 import ChatSendAs from '@components/chat/sendAs';
 import filterAsync from '@helpers/array/filterAsync';
 import {hideStickersPopups} from '@components/popups/stickers';
-import draftsAreEqual from '@appManagers/utils/drafts/draftsAreEqual';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
-import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
 import replaceContent from '@helpers/dom/replaceContent';
 import getTextWidth from '@helpers/canvas/getTextWidth';
 import {FontFull} from '@config/font';
@@ -24,12 +22,11 @@ import {ChatType} from '@components/chat/chatType';
 import Icon from '@components/icon';
 import setBadgeContent from '@helpers/setBadgeContent';
 import deepEqual from '@helpers/object/deepEqual';
-import getPeerId from '@appManagers/utils/peers/getPeerId';
-import {isSavedDialog} from '@appManagers/utils/dialogs/isDialog';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import assumeType from '@helpers/assumeType';
 import {PEER_EXCEPTIONS, REPLY_IN_TOPIC} from '@components/chat/input/shared';
 import backend from '@backend';
+import {EntityKind, InputMediaKind, ReplyTargetKind} from '@backend/model';
 
 function updateUnreadCornerButton(badge, btn, isChatType, count) {
   if(!badge || !isChatType) {
@@ -122,13 +119,13 @@ export const draftAndStateMethods = {
       return;
     }
     const chat = this.chat.peer;
-    if(!chat || !chat.pFlags.left || chat.pFlags.broadcast) {
+    if(!chat || !backend.model.peer.isLeft(chat) || backend.model.peer.isBroadcast(chat)) {
       return;
     }
-    if(chat.pFlags.join_request) {
+    if(backend.model.peer.isJoinRequest(chat)) {
       return 'request';
     }
-    if(chat.pFlags.join_to_send || !threadId) {
+    if(backend.model.peer.isJoinToSend(chat) || !threadId) {
       return 'join';
     }
   },
@@ -137,7 +134,7 @@ export const draftAndStateMethods = {
     if(!this.joinBtn || this.chat.type !== ChatType.Chat || this.chat.peerId.isUser() || this.chat.isMonoforum) {
       return false;
     }
-    if(!this.chat.peer?.pFlags?.broadcast) {
+    if(!backend.model.peer.isBroadcast(this.chat.peer)) {
       return false;
     }
     return !(await this.chat.canSend('send_messages'));
@@ -216,7 +213,7 @@ export const draftAndStateMethods = {
       await backend.dialogs.getMonoforumDialogByParent(this.chat.peerId, this.chat.monoforumThreadId) :
       (!threadId && getDialog(this.chat.peerId)) ||
       await backend.dialogs.getAnyDialog(this.chat.peerId, threadId);
-    if(isSavedDialog(dialog)) {
+    if(backend.model.dialog.isSavedDialog(dialog)) {
       return;
     }
     assumeType(dialog);
@@ -249,48 +246,39 @@ export const draftAndStateMethods = {
     );
   },
 
-  getCurrentInputAsDraft(ignoreEmptyValue) {
+  getCurrentInputAsDraft(ignoreEmptyValue, {ignoreNoWebpage = false} = {}) {
     const {value, entities} = getRichValueWithCaret(this.messageInputField.input, true, false);
     let draft;
     if((value.length || ignoreEmptyValue) || this.replyToMsgId || this.willSendWebPage) {
       const webPage = this.willSendWebPage;
       const webPageOptions = this.webPageOptions;
-      const hasLargeMedia = !!webPage?.pFlags?.has_large_media;
+      const hasLargeMedia = backend.model.media.hasLargeMedia(webPage);
       const replyTo = this.getReplyTo();
       const isBotforumAllChats = this.chat.isBotforum && !this.chat.threadId;
-      draft = {
-        _: 'draftMessage',
+      draft = backend.model.input.draft({
         date: tsNow(true),
         message: value.trim(),
         entities: entities.length ? entities : undefined,
-        pFlags: {
-          no_webpage: this.noWebPage,
-          invert_media: this.invertMedia || undefined
-        },
-        reply_to: !isBotforumAllChats && replyTo ? {
-          _: 'inputReplyToMessage',
-          reply_to_msg_id: replyTo.replyToMsgId,
-          top_msg_id: this.chat.threadId,
-          reply_to_peer_id: replyTo.replyToPeerId,
-          monoforum_peer_id: replyTo.replyToMonoforumPeerId,
-          poll_option: replyTo.replyToPollOption,
-          ...(replyTo.replyToQuote && {
-            quote_text: replyTo.replyToQuote.text,
-            quote_entities: replyTo.replyToQuote.entities,
-            quote_offset: replyTo.replyToQuote.offset
-          })
-        } : undefined,
-        media: webPage ? {
-          _: 'inputMediaWebPage',
-          pFlags: {
-            force_large_media: hasLargeMedia && webPageOptions?.largeMedia || undefined,
-            force_small_media: hasLargeMedia && webPageOptions?.smallMedia || undefined,
-            optional: true
-          },
+        noWebpage: ignoreNoWebpage ? undefined : this.noWebPage,
+        invertMedia: this.invertMedia || undefined,
+        replyTo: !isBotforumAllChats && replyTo ? backend.model.input.replyTarget({
+          kind: ReplyTargetKind.MESSAGE,
+          replyToMsgId: replyTo.replyToMsgId,
+          topMsgId: this.chat.threadId,
+          replyToPeer: replyTo.replyToPeerId,
+          monoforumPeer: replyTo.replyToMonoforumPeerId,
+          pollOption: replyTo.replyToPollOption,
+          quote: replyTo.replyToQuote
+        }) : undefined,
+        media: webPage ? backend.model.input.media({
+          kind: InputMediaKind.WEB_PAGE,
+          forceLargeMedia: hasLargeMedia && webPageOptions?.largeMedia || undefined,
+          forceSmallMedia: hasLargeMedia && webPageOptions?.smallMedia || undefined,
+          optional: true,
           url: webPage.url
-        } : undefined,
+        }) : undefined,
         effect: this.effect()
-      };
+      });
     }
     return draft;
   },
@@ -315,10 +303,10 @@ export const draftAndStateMethods = {
   mentionUser(peerId, isHelper) {
     Promise.resolve(backend.peers.getPeer(peerId)).then((peer) => {
       let str = '', entity;
-      const usernames = getPeerActiveUsernames(peer);
+      const usernames = backend.model.peer.activeUsernames(peer);
       if(usernames[0]) {
         str = '@' + usernames[0];
-        if(peer.pFlags?.bot_guestchat) {
+        if(backend.model.peer.isBotGuestChat(peer)) {
           this.knownGuestBots.add(usernames[0].toLowerCase());
         }
       } else {
@@ -327,12 +315,11 @@ export const draftAndStateMethods = {
         } else {
           str = peer.title;
         }
-        entity = {
-          _: 'messageEntityMentionName',
+        entity = backend.model.entity.create(EntityKind.MENTION_NAME, {
           length: str.length,
           offset: 0,
           user_id: peer.id
-        };
+        });
       }
       str += ' ';
       this.insertAtCaret(str, entity, isHelper);
@@ -417,24 +404,24 @@ export const draftAndStateMethods = {
     const currentDraft = this.getCurrentInputAsDraft();
     const replyTo = draft.reply_to;
     const draftReplyToMsgId = replyTo?.reply_to_msg_id;
-    if(draftsAreEqual(draft, currentDraft)) {
+    if(backend.model.dialog.draftsAreEqual(draft, currentDraft)) {
       return false;
     }
     if(fromUpdate) {
       this.clearHelper();
     }
-    this.noWebPage = draft.pFlags.no_webpage;
+    this.noWebPage = backend.model.dialog.isDraftNoWebpage(draft) || undefined;
     if(draftReplyToMsgId) {
       this.initMessageReply({
         replyToMsgId: draftReplyToMsgId,
-        replyToPeerId: replyTo.reply_to_peer_id && getPeerId(replyTo.reply_to_peer_id),
+        replyToPeerId: replyTo.reply_to_peer_id && backend.model.peer.peerId(replyTo.reply_to_peer_id),
         replyToQuote: replyTo.quote_text && {
           text: replyTo.quote_text,
           entities: replyTo.quote_entities,
           offset: replyTo.quote_offset
         },
         replyToPollOption: replyTo.poll_option,
-        replyToMonoforumPeerId: replyTo.monoforum_peer_id && getPeerId(replyTo.monoforum_peer_id)
+        replyToMonoforumPeerId: replyTo.monoforum_peer_id && backend.model.peer.peerId(replyTo.monoforum_peer_id)
       });
     }
     this.setInputValue(wrappedDraft, fromUpdate, fromUpdate, draft);
@@ -506,21 +493,11 @@ export const draftAndStateMethods = {
   },
 
   shouldShowGiftButton(userFull, globalPrivacy) {
-    if(!userFull) {
+    if(!userFull || backend.model.peer.areAllGiftsDisallowed(userFull)) {
       return false;
     }
-    const disallowed = userFull.disallowed_gifts?.pFlags;
-    const allDisallowed = !!disallowed &&
-      !!disallowed.disallow_unlimited_stargifts &&
-      !!disallowed.disallow_limited_stargifts &&
-      !!disallowed.disallow_unique_stargifts &&
-      !!disallowed.disallow_premium_gifts &&
-      !!disallowed.disallow_stargifts_from_channels;
-    if(allDisallowed) {
-      return false;
-    }
-    const ownDisplay = !!globalPrivacy?.pFlags.display_gifts_button;
-    const peerDisplay = !!userFull.pFlags.display_gifts_button;
+    const ownDisplay = backend.model.privacy.isDisplayGiftsButton(globalPrivacy);
+    const peerDisplay = backend.model.peer.displayGiftsButton(userFull);
     return ownDisplay || peerDisplay;
   },
 
@@ -548,7 +525,7 @@ export const draftAndStateMethods = {
     const botInfo = userFull?.bot_info;
     const menuButton = botInfo?.menu_button;
     this.hasBotCommands = !!botInfo?.commands?.length;
-    this.botMenuButton = menuButton?._ === 'botMenuButton' ? menuButton : undefined;
+    this.botMenuButton = backend.model.keyboard.isBotMenuButton(menuButton) ? menuButton : undefined;
     replaceContent(this.botCommandsView, this.botMenuButton ? wrapEmojiText(this.botMenuButton.text) : '');
     this.botCommandsIcon.classList.toggle('hide', !!this.botMenuButton);
     this.botCommandsView.classList.toggle('hide', !this.botMenuButton);

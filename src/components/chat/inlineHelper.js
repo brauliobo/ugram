@@ -20,6 +20,7 @@ import { i18n } from '@lib/langPack';
 import { POSTING_NOT_ALLOWED_MAP } from '@components/chat/input';
 import liteMode from '@helpers/liteMode';
 import backend from '@backend';
+import {InlineResultKind, WebFileKind} from '@backend/model';
 const ANIMATION_GROUP = 'INLINE-HELPER';
 // const GRID_ITEMS = 5;
 export default class InlineHelper extends AutocompleteHelper {
@@ -51,12 +52,12 @@ export default class InlineHelper extends AutocompleteHelper {
             if(!isCurrent()) {
                 throw 'PEER_CHANGED';
             }
-            if(peer._ !== 'user' || !peer.pFlags.bot) {
+            if(!backend.model.peer.isUser(peer) || !backend.model.peer.isBot(peer)) {
                 throw 'NOT_A_BOT';
             }
             // * a guest bot (bot_guestchat) is not an inline bot — a leading @guestbot is a plain, sendable
             // * guest-chat message, so hide the inline panel and let the composer send the text as-is
-            if(allowGuestChat && peer.pFlags.bot_guestchat) {
+            if(allowGuestChat && backend.model.peer.isBotGuestChat(peer)) {
                 this.toggle(false);
                 return {user: peer, renderPromise: Promise.resolve(), guestChat: true};
             }
@@ -101,7 +102,7 @@ export default class InlineHelper extends AutocompleteHelper {
                     gifsMasonry.clear();
                 });
                 const loadPromises = [];
-                const isGallery = !!botResults.pFlags.gallery;
+                const isGallery = backend.model.keyboard.isInlineGallery(botResults);
                 // botResults.results.length = 3;
                 for(const item of botResults.results) {
                     const container = document.createElement('div');
@@ -133,7 +134,7 @@ export default class InlineHelper extends AutocompleteHelper {
                     else {
                         container.classList.add('grid-item');
                     }
-                    if(item._ === 'botInlineResult') {
+                    if(backend.model.keyboard.inlineResultKind(item) === InlineResultKind.ARTICLE) {
                         // (preview || container).style.backgroundColor = '#ff00ff';
                         if(item.thumb && item.thumb.mime_type.indexOf('image/') === 0) {
                             let mediaContainer;
@@ -154,11 +155,10 @@ export default class InlineHelper extends AutocompleteHelper {
                                     }
                                     return appDownloadManager.download({
                                         dcId: 4,
-                                        location: {
-                                            _: 'inputWebFileLocation',
-                                            access_hash: item.thumb.access_hash,
-                                            url: item.thumb.url
-                                        },
+                                        location: backend.model.input.webFileLocation({
+                                            kind: WebFileKind.URL,
+                                            webDocument: item.thumb
+                                        }),
                                         size: item.thumb.size,
                                         mimeType: item.thumb.mime_type
                                     }).then((blob) => {
@@ -228,7 +228,7 @@ export default class InlineHelper extends AutocompleteHelper {
                         const btnSwitchTo = Button('btn-primary btn-secondary btn-primary-transparent primary');
                         setInnerHTML(btnSwitchTo, wrapEmojiText(switchTo.text));
                         attachClickEvent(btnSwitchTo, async(e) => {
-                            if(switchTo._ === 'inlineBotSwitchPM') {
+                            if(backend.model.keyboard.isInlineSwitchPm(switchTo)) {
                                 await this.chat.appImManager.setInnerPeer({peerId});
                                 backend.bots.switchToPM(peerId, botId, switchTo.start_param);
                             }
