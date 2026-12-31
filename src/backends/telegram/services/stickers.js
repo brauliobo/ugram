@@ -16,6 +16,7 @@ export const stickersBindings = Object.freeze({
   getEmojiStickers: ['appStickersManager', 'getEmojiStickers'],
   getEmojiVariants: ['appEmojiManager', 'getEmojiVariants'],
   getFavedStickersStickers: ['appStickersManager', 'getFavedStickersStickers'],
+  getFeaturedStickers: ['appStickersManager', 'getFeaturedStickers'],
   getGifs: ['appGifsManager', 'getGifs'],
   getGreetingSticker: ['appStickersManager', 'getGreetingSticker'],
   getLocalStickerSet: ['appStickersManager', 'getLocalStickerSet'],
@@ -39,6 +40,7 @@ export const stickersBindings = Object.freeze({
   saveRecentSticker: ['appStickersManager', 'saveRecentSticker'],
   searchCustomEmoji: ['appEmojiManager', 'searchCustomEmoji'],
   searchGifs: ['appGifsManager', 'searchGifs'],
+  searchStickerSets: ['appStickersManager', 'searchStickerSets'],
   searchStickers: ['appStickersManager', 'searchStickers'],
   toggleStickerSet: ['appStickersManager', 'toggleStickerSet'],
   toggleStickerSets: ['appStickersManager', 'toggleStickerSets']

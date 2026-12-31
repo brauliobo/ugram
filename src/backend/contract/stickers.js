@@ -17,6 +17,7 @@ export const stickersContract = Object.freeze({
     'getEmojiStickers',
     'getEmojiVariants',
     'getFavedStickersStickers',
+    'getFeaturedStickers',
     'getGifs',
     'getGreetingSticker',
     'getLocalStickerSet',
@@ -40,6 +41,7 @@ export const stickersContract = Object.freeze({
     'saveRecentSticker',
     'searchCustomEmoji',
     'searchGifs',
+    'searchStickerSets',
     'searchStickers',
     'toggleStickerSet',
     'toggleStickerSets'

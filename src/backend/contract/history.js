@@ -6,6 +6,7 @@ export const historyContract = Object.freeze({
     'clearMessageDeletions',
     'clearMessageEdits',
     'clearPeerCachedMessages',
+    'clearRecords',
     'getMessageHistory',
     'getMessageHistorySummary',
     'getPeerHistoryStats',

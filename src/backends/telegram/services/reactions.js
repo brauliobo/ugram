@@ -1,4 +1,4 @@
-import {createManagerService} from '../transport';
+import {createManagerService, getTelegramProxy} from '../transport';
 
 export const reactionsBindings = Object.freeze({
   canDeleteParticipantReactions: ['appReactionsManager', 'canDeleteParticipantReactions'],
@@ -23,10 +23,15 @@ export const reactionsBindings = Object.freeze({
   resetAvailableReactions: ['appReactionsManager', 'resetAvailableReactions'],
   searchAvailableEffects: ['appReactionsManager', 'searchAvailableEffects'],
   sendReaction: ['appReactionsManager', 'sendReaction'],
+  setDefaultReaction: ['appReactionsManager', 'setDefaultReaction'],
   togglePaidReactionPrivacy: ['appReactionsManager', 'togglePaidReactionPrivacy'],
   updateSavedReactionTag: ['appReactionsManager', 'updateSavedReactionTag']
 });
 
 export function createReactionsService(context) {
-  return createManagerService(reactionsBindings, context);
+  const service = createManagerService(reactionsBindings, context);
+  return Object.assign(service, {
+    peekAvailableReactions: () => getTelegramProxy()?.getAvailableReactions(),
+    peekReaction: (reaction) => getTelegramProxy()?.getReaction(reaction)
+  });
 }

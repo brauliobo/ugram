@@ -6,8 +6,11 @@ export const communitiesContract = Object.freeze({
     'canManageLinkedPeers',
     'createCommunity',
     'editDefaultBannedRightsMode',
+    'getBotsToAdd',
+    'getChatsToAdd',
     'getJoinedCommunities',
     'getParticipantJoinedChats',
+    'getPeerLinkRequests',
     'getPeerLinkedCommunityId',
     'getPeersLimit',
     'hasRights',
@@ -15,9 +18,22 @@ export const communitiesContract = Object.freeze({
     'markCommunityRead',
     'muteCommunity',
     'reloadCommunity',
+    'subscribeCommunityDialogs',
+    'subscribeCommunityFull',
+    'subscribeCommunityPeerLinkRequests',
+    'toggleAllPeerLinkRequestApproval',
     'toggleCollapsedInDialogs',
     'toggleCommunityPin',
     'toggleParticipantBanned',
-    'togglePeerLink'
+    'togglePeerLink',
+    'togglePeerLinkRequestApproval'
+  ]),
+  peeks: Object.freeze([
+    'peekAllCommunityDialogs',
+    'peekAllCommunityFull',
+    'peekAllCommunityPeerLinkRequests',
+    'peekCommunityDialog',
+    'peekCommunityFull',
+    'peekCommunityPeerLinkRequests'
   ])
 });

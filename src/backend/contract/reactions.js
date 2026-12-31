@@ -24,7 +24,12 @@ export const reactionsContract = Object.freeze({
     'resetAvailableReactions',
     'searchAvailableEffects',
     'sendReaction',
+    'setDefaultReaction',
     'togglePaidReactionPrivacy',
     'updateSavedReactionTag'
+  ]),
+  peeks: Object.freeze([
+    'peekAvailableReactions',
+    'peekReaction'
   ])
 });

@@ -10,6 +10,8 @@ export const chatsContract = Object.freeze({
     'checkUsername',
     'clearChannelParticipantBannedRights',
     'convertToGigagroup',
+    'createChannel',
+    'createChat',
     'delete',
     'deleteExportedChatInvite',
     'deleteRevokedExportedChatInvites',
@@ -73,5 +75,8 @@ export const chatsContract = Object.freeze({
     'updateColor',
     'updateEmojiStatus',
     'updateUsername'
+  ]),
+  peeks: Object.freeze([
+    'peekChat'
   ])
 });

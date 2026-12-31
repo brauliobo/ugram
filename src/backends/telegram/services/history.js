@@ -5,6 +5,7 @@ export const historyBindings = Object.freeze({
   clearMessageDeletions: ['appUgramManager', 'clearMessageDeletions'],
   clearMessageEdits: ['appUgramManager', 'clearMessageEdits'],
   clearPeerCachedMessages: ['appUgramManager', 'clearPeerCachedMessages'],
+  clearRecords: ['appUgramManager', 'clearRecords'],
   getMessageHistory: ['appUgramManager', 'getMessageHistory'],
   getMessageHistorySummary: ['appUgramManager', 'getMessageHistorySummary'],
   getPeerHistoryStats: ['appUgramManager', 'getPeerHistoryStats'],
