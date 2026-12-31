@@ -151,7 +151,7 @@ export function createForwardPickerController(options) {
     const isSavedMessages = Boolean(rootScope.myId && row.peerId === rootScope.myId);
     return {
       ...row,
-      isForum: !!peer?.pFlags?.forum,
+      isForum: backend.model.peer.isForum(peer),
       isBotforum: apiManagerProxy.isBotforum(row.peerId),
       isSavedMessages,
       selected: selectedForPeer(row.peerId),
@@ -372,7 +372,7 @@ export function createForwardPickerController(options) {
       await backend.peers.isMonoforum(peerId);
     if(shouldOpenForumTopicSelector({
       isBotforum: apiManagerProxy.isBotforum(peerId),
-      isForum: !!peer?.pFlags?.forum,
+      isForum: backend.model.peer.isForum(peer),
       isMonoforum,
       useTopics
     })) {

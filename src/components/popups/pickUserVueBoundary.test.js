@@ -63,7 +63,7 @@ describe('pick user Vue boundary', () => {
     const selector = readFileOrBundle('src/components/appSelectPeers.js');
     const selectorSearch = read('../selectorSearch.js');
     expect(owner).toContain('new AppSelectPeers');
-    expect(owner).toContain('getDialogIndex');
+    expect(owner).toContain('backend.model.dialog.getIndex');
     expect(owner).toContain('shouldOpenForumTopicSelector');
     expect(selectorSearch).toContain('debounceTime: 200');
     expect(selector).toContain('getTempId');

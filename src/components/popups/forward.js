@@ -3,8 +3,6 @@ import appImManager from '@lib/appImManager';
 import rootScope from '@lib/rootScope';
 import {toastNew} from '@components/toast';
 import showNativeSharingPickerPopup from '@components/popups/nativeSharePicker';
-import getMediaFromMessage from '@appManagers/utils/messages/getMediaFromMessage';
-import getServerMessageId from '@appManagers/utils/messageId/getServerMessageId';
 import {copyTextToClipboard} from '@helpers/clipboard';
 import {i18n, join} from '@lib/langPack';
 import {useAppConfig, useIsFrozen} from '@stores/appState';
@@ -25,6 +23,7 @@ import {
   recordRecentForwardTargets
 } from '@components/popups/recentForwardLists';
 import backend from '@backend';
+import {PeerStatusKind} from '@backend/model';
 
 const MEDIA_TYPE_TO_RIGHT = {
   audio: 'send_audios',
@@ -47,15 +46,15 @@ async function resolveChatRightsActions(peerIdMids) {
 
   for(const message of messages) {
     if(!message) continue;
-    const media = getMediaFromMessage(message);
+    const media = backend.model.message.media(message);
     let action;
     if(!media) {
       action = message.viaBotId ? 'send_inline' : 'send_plain';
-    } else if(media._ === 'webPage') {
+    } else if(backend.model.media.isWebPage(media)) {
       action = 'embed_links';
-    } else if(media._ === 'photo') {
+    } else if(backend.model.media.isPhoto(media)) {
       action = 'send_photos';
-    } else if(media._ === 'game') {
+    } else if(backend.model.media.isGame(media)) {
       action = 'send_games';
     } else {
       action = MEDIA_TYPE_TO_RIGHT[media.type] || 'send_docs';
@@ -90,7 +89,7 @@ export default async function showForwardPopup(peerIdMids, _onSelect, noTopics, 
     const fromPeerId = fromPeerIdStr.toPeerId();
     const mid = peerIdMids[fromPeerIdStr][0];
     const firstMessage = await backend.messages.getMessageByPeer(fromPeerId, mid);
-    canCopyLink = !!firstMessage?.pFlags?.post;
+    canCopyLink = backend.model.message.isPost(firstMessage);
   }
   const defaultForwardMode = appSettings.ugram?.messageTools?.forwardMode || 'default';
   const initialDropCaptions = defaultForwardMode === 'dropCaptions';
@@ -113,7 +112,7 @@ export default async function showForwardPopup(peerIdMids, _onSelect, noTopics, 
     const fromPeerId = fromPeerIdStr.toPeerId();
     const mid = peerIdMids[fromPeerIdStr][0];
     const username = await backend.peers.getPeerUsername(fromPeerId);
-    const msgId = getServerMessageId(mid);
+    const msgId = backend.model.message.serverId(mid);
     const url = username ?
       `https://t.me/${username}/${msgId}` :
       `https://t.me/c/${fromPeerId.toChatId()}/${msgId}`;
@@ -203,8 +202,8 @@ export default async function showForwardPopup(peerIdMids, _onSelect, noTopics, 
           return false;
         }
         const user = await backend.users.getUser(peerId.toUserId());
-        if(user?.pFlags?.bot) return false;
-        return user?.status?._ !== 'userStatusOnline';
+        if(backend.model.peer.isBot(user)) return false;
+        return backend.model.peer.statusKind(user?.status) !== PeerStatusKind.ONLINE;
       },
       middleware: sendMenuMiddleware.get(),
       openSide: 'top-left',
@@ -314,7 +313,7 @@ export default async function showForwardPopup(peerIdMids, _onSelect, noTopics, 
         appConfig.freeze_appeal_url.split('/').pop()
       );
       return {
-        result: [peer.id.toPeerId(peer._ !== 'user')],
+        result: [peer.id.toPeerId(!backend.model.peer.isUser(peer))],
         isEnd: true
       };
     },

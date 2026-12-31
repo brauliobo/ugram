@@ -27,8 +27,8 @@ import handleVideoLeak from '@helpers/dom/handleVideoLeak';
 import pause from '@helpers/schedulers/pause';
 import Icon from '@components/icon';
 import {IS_MOBILE} from '@environment/userAgent';
-import canVideoBeAnimated from '@appManagers/utils/docs/canVideoBeAnimated';
 import MarkupTooltip from '@components/chat/markupTooltip';
+import backend from '@backend';
 import {MAX_EDITABLE_VIDEO_SIZE, supportsVideoEncoding} from '@components/mediaEditor/support';
 import {
   MAX_WIDTH,
@@ -63,22 +63,8 @@ export async function applyMediaSpoilerItem(popup, item, noAnimation) {
     quality: 0.2
   });
   const strippedBytes = getPreviewBytesFromURL(url);
-  const photoSize = {
-    _: 'photoStrippedSize',
-    bytes: strippedBytes,
-    type: 'i'
-  };
   item.strippedBytes = strippedBytes;
-  const photo = {
-    _: 'photo',
-    sizes: [photoSize],
-    id: 0,
-    access_hash: 0,
-    date: 0,
-    dc_id: 0,
-    file_reference: [],
-    pFlags: {}
-  };
+  const photo = backend.model.media.createStrippedPhoto(strippedBytes);
   const mediaSpoiler = await wrapMediaSpoiler({
     middleware,
     width,
@@ -388,7 +374,7 @@ export async function attachMediaItem(popup, params) {
       params.width = editResult.width;
       params.height = editResult.height;
       params.duration = video.duration;
-      params.isAnimated = canVideoBeAnimated({
+      params.isAnimated = backend.model.media.canVideoBeAnimated({
         noSound: !result.hasSound,
         size: result.blob.size,
         isEditingMediaFromAlbum: popup.isEditingMediaFromAlbum()
@@ -454,7 +440,7 @@ export async function attachMediaItem(popup, params) {
     }
     const audioDecodedByteCount = video.webkitAudioDecodedByteCount;
     if(audioDecodedByteCount !== undefined && !params.isAnimated) {
-      params.isAnimated = canVideoBeAnimated({
+      params.isAnimated = backend.model.media.canVideoBeAnimated({
         noSound: !audioDecodedByteCount,
         size: file.size,
         isEditingMediaFromAlbum: popup.isEditingMediaFromAlbum()
@@ -537,31 +523,7 @@ export async function attachDocumentItem(popup, params) {
       params.thumb = cover;
       coverUrl = params.objectURLs.create(cover.blob);
     }
-    if(duration !== undefined || title || performer) {
-      attributes.push({
-        _: 'documentAttributeAudio',
-        duration: duration ?? 0,
-        title,
-        performer,
-        pFlags: {}
-      });
-    }
   }
-  const doc = {
-    _: 'document',
-    file,
-    file_name: file.name || '',
-    size: file.size,
-    type: isAudio ? 'audio' : (isPhoto ? 'photo' : undefined),
-    access_hash: 0,
-    attributes,
-    date: 0,
-    dc_id: 0,
-    file_reference: [],
-    id: 0,
-    pFlags: {},
-    duration: params.duration
-  };
   let cacheContext;
   if(params.objectURL) {
     cacheContext = {
@@ -571,16 +533,14 @@ export async function attachDocumentItem(popup, params) {
     };
   }
   const docDiv = await wrapDocument({
-    message: {
-      _: 'message',
-      pFlags: {is_outgoing: true},
-      mid: 0,
-      peerId: 0,
-      media: {
-        _: 'messageMediaDocument',
-        document: doc
-      }
-    },
+    message: backend.model.media.createPreviewDocumentMessage({
+      file,
+      isAudio,
+      isPhoto,
+      duration: params.duration,
+      title: params.audioTitle,
+      performer: params.audioPerformer
+    }),
     middleware: params.middlewareHelper.get(),
     cacheContext,
     cover: coverUrl

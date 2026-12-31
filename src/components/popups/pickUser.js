@@ -8,7 +8,6 @@ import cancelEvent from '@helpers/dom/cancelEvent';
 import {simulateClickEvent} from '@helpers/dom/clickEvent';
 import {getMiddleware} from '@helpers/middleware';
 import {makeMediaSize} from '@helpers/mediaSize';
-import getDialogIndex from '@appManagers/utils/dialogs/getDialogIndex';
 import {REAL_FOLDERS} from '@lib/appManagers/constants';
 import {i18n} from '@lib/langPack';
 import Row from '@components/row';
@@ -250,7 +249,7 @@ export default function showPickUserPopup(options) {
             offsetIndex
           });
         if(!requestMiddleware()) return;
-        offsetIndex = getDialogIndex(result.dialogs[result.dialogs.length - 1]);
+        offsetIndex = backend.model.dialog.getIndex(result.dialogs[result.dialogs.length - 1]);
         return {
           result: nextIsMonoforum ?
             result.dialogs.map((dialog) => dialog.peerId) :

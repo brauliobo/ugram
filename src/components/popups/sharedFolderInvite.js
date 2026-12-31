@@ -5,7 +5,6 @@ import { attachClickEvent } from '@helpers/dom/clickEvent';
 import shake from '@helpers/dom/shake';
 import toggleDisability from '@helpers/dom/toggleDisability';
 import safeAssign from '@helpers/object/safeAssign';
-import getPeerId from '@appManagers/utils/peers/getPeerId';
 import I18n, { i18n, _i18n } from '@lib/langPack';
 import AppSelectPeers from '@components/appSelectPeers';
 import wrapFolderTitle from '@components/wrappers/folderTitle';
@@ -35,14 +34,14 @@ export default class PopupSharedFolderInvite extends PopupElement {
             const nav = document.createElement('nav');
             nav.classList.add('menu-horizontal-div');
             const { chatlistInvite, deleting, updating } = this;
-            const isAlready = (chatlistInvite === null || chatlistInvite === void 0 ? void 0 : chatlistInvite._) === 'chatlists.chatlistInviteAlready';
+            const isAlready = backend.model.dialog.isChatlistInviteAlready(chatlistInvite);
             const isJoining = isAlready && !!chatlistInvite.missing_peers.length;
             const filter = (_a = this.filter) !== null && _a !== void 0 ? _a : (this.filter = isAlready ? await backend.dialogs.getFilter(chatlistInvite.filter_id) : undefined);
             this.title.append(i18n(deleting ? 'SharedFolder.Link.TitleRemove' : (isJoining ? 'SharedFolder.Link.TitleAdd' : 'SharedFolder.Link.Title')));
             let leaveSuggestionsPeerIds;
             if (deleting) {
                 const peers = await backend.dialogs.getLeaveChatlistSuggestions(this.filter.id);
-                leaveSuggestionsPeerIds = peers.map((peer) => getPeerId(peer));
+                leaveSuggestionsPeerIds = peers.map((peer) => backend.model.peer.peerId(peer));
             }
             const makeItem = () => {
                 const item = document.createElement('div');
@@ -150,14 +149,14 @@ export default class PopupSharedFolderInvite extends PopupElement {
             let peerIds;
             if (chatlistInvite) {
                 const peers = isJoining ? chatlistInvite.missing_peers : (isAlready ? chatlistInvite.already_peers : chatlistInvite.peers);
-                peerIds = peers.map((peer) => getPeerId(peer));
+                peerIds = peers.map((peer) => backend.model.peer.peerId(peer));
             }
             else {
                 peerIds = filter.includePeerIds;
             }
             let alreadyPeerIds;
             if (isAlready) {
-                alreadyPeerIds = chatlistInvite.already_peers.map((peer) => getPeerId(peer));
+                alreadyPeerIds = chatlistInvite.already_peers.map((peer) => backend.model.peer.peerId(peer));
             }
             if (alreadyPeerIds) {
                 const _remove = this.selector.remove.bind(this.selector);

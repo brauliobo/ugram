@@ -1,4 +1,5 @@
 import {VueRegionMode} from '@/vue';
+import backend from '@backend';
 import rootScope from '@lib/rootScope';
 import {createStoriesProfileController} from '@components/stories/storiesProfileModel';
 import {StoriesSelection} from '@components/stories/selection';
@@ -22,7 +23,7 @@ export default class PopupChooseStory {
     this.selection.toggleSelection(false, true);
     this.unsubscribeStories = this.storyController.subscribe((snapshot) => {
       for(const story of snapshot.items) {
-        if(story._ === 'storyItem' && story.albums?.includes(options.albumId) && !this.originalIds.has(story.id)) {
+        if(backend.model.story.isItem(story) && story.albums?.includes(options.albumId) && !this.originalIds.has(story.id)) {
           this.originalIds.add(story.id);
           if(!this.selection.isMidSelected(options.peerId, story.id))
             this.selection.toggleMid(options.peerId, story.id);

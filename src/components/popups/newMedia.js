@@ -33,7 +33,6 @@ import paymentsWrapCurrencyAmount from '@helpers/paymentsWrapCurrencyAmount';
 import {mountMediaEditorProgress} from '@components/mediaEditor/renderProgress';
 import {delay} from '@components/mediaEditor/utils';
 import ListenerSetter from '@helpers/listenerSetter';
-import isEphemeralMessageId from '@appManagers/utils/messageId/isEphemeralMessageId';
 import {MAX_EDITABLE_VIDEO_SIZE} from '@components/mediaEditor/support';
 import {animateValue} from '@helpers/animateValue';
 import {lerp} from '@helpers/lerp';
@@ -171,8 +170,8 @@ export default class PopupNewMedia extends PopupElement {
     };
 
     const sendingParams = pinnedEphemeralSendingParams || this.chat.getMessageSendingParams();
-    const hasEphemeralReply = sendingParams.replyTo?._ === 'inputReplyToEphemeralMessage' ||
-      (!!sendingParams.replyToMsgId && isEphemeralMessageId(sendingParams.replyToMsgId));
+    const hasEphemeralReply = backend.model.message.isEphemeralReplyTarget(sendingParams.replyTo) ||
+      (!!sendingParams.replyToMsgId && backend.model.message.isEphemeralId(sendingParams.replyToMsgId));
     if(sendingParams.ephemeral && hasEphemeralReply) {
       this.pinnedEphemeralSendingParams = {
         ephemeral: true,
@@ -286,7 +285,7 @@ export default class PopupNewMedia extends PopupElement {
     this.updateEphemeralComposer();
     this.listenerSetter.add(this.scrollable.container)('scroll', this.onScroll);
     if(this.chat.input.editMessage) {
-      this.willAttach.invertMedia = this.chat.input.editMessage.pFlags?.invert_media;
+      this.willAttach.invertMedia = backend.model.message.isInvertMedia(this.chat.input.editMessage) || undefined;
     }
     this.attachFiles();
     this.addEventListener('close', () => {
@@ -442,7 +441,7 @@ export default class PopupNewMedia extends PopupElement {
       return false;
     }
     return (await backend.peers.isBroadcast(this.chat.peerId)) &&
-      !!(await backend.profile.getChannelFull(this.chat.peerId.toChatId())).pFlags.paid_media_allowed;
+      backend.model.peer.isPaidMediaAllowed(await backend.profile.getChannelFull(this.chat.peerId.toChatId()));
   }
 
   willSendPaidMedia() {

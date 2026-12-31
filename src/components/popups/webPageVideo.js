@@ -1,3 +1,4 @@
+import backend from '@backend';
 import Button from '@components/button';
 import Icon from '@components/icon';
 import PopupElement from '@components/popups';
@@ -145,7 +146,7 @@ function resolveAspectRatio(webPage, ytInfo) {
  * embeddable video webpages when the webpage renders a photo thumbnail without a document.
  */
 export function resolveWebPageVideo(webPage) {
-  if(!webPage || webPage._ !== 'webPage') {
+  if(!backend.model.media.isWebPage(webPage)) {
     return null;
   }
   if(webPage.document || !webPage.photo) {

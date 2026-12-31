@@ -118,7 +118,7 @@ const createStickerSetElements = (set) => {
   if(set) {
     headerRow = new Row({
       title: wrapRichText(set.title),
-      subtitle: i18n(set.pFlags.emojis ? 'EmojiCount' : 'Stickers', [set.count]),
+      subtitle: i18n(backend.model.media.isStickerSetEmojis(set) ? 'EmojiCount' : 'Stickers', [set.count]),
       buttonRight: true
     });
     setUpdateAdded = (added) => {
@@ -189,7 +189,7 @@ const loadStickerSet = async() => {
 
     sets = rawSets.map((set) => set.set);
     rawSetsRef = rawSets;
-    isEmojis ??= !!firstSet.set.pFlags.emojis;
+    isEmojis ??= backend.model.media.isStickerSetEmojis(firstSet.set);
 
     const scrollableEl = scrollableHost.value;
     attachClickEvent(scrollableEl, onStickersClick, {listenerSetter});
@@ -215,7 +215,7 @@ const loadStickerSet = async() => {
       }
       updateAddedMap[set.set.id] = setUpdateAdded;
       let divs;
-      const docs = set.documents.filter((doc) => doc?._ === 'document');
+      const docs = set.documents.filter((doc) => backend.model.media.isDocument(doc));
       if(isEmojis) {
         const fragment = wrapCustomEmoji({
           docIds: docs.map((doc) => doc.id),
