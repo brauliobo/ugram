@@ -591,3 +591,7 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | `inputDocument` | `backend.model.input.document` | TL `InputDocument` |
 | `chatBannedRights` | `backend.model.input.chatBannedRights` | TL `ChatBannedRights` |
 | `emojiStatus` | `backend.model.input.emojiStatus` | TL `EmojiStatus` |
+| `peer.pFlags.broadcast` (strict flag) | `backend.model.peer.hasBroadcastFlag` | `boolean` |
+| `getLinkedCommunityId(peer)` | `backend.model.peer.linkedCommunityId` | `ChatId \| undefined` |
+| `getCommunityLinkedPeerKind(peer, linked, dialog)` | `backend.model.peer.communityLinkedPeerKind` | `string` |
+| `communityRequest.pFlags.visible` | `backend.model.peer.isCommunityRequestVisible` | `boolean` |

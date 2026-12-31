@@ -147,6 +147,39 @@ describe('telegram model: message', () => {
     expect(model.message.unreadReactions({_: 'message'})).toBeUndefined();
     expect(model.message.mediaDuration({_: 'message', media: {_: 'messageMediaDocument', document: {_: 'document', type: 'video', duration: 15}}})).toBe(15);
     expect(model.message.isOutAlwaysRead({_: 'user', pFlags: {bot: true}}, {_: 'message', pFlags: {out: true}}, 1)).toBe(true);
+    expect(model.message.isSensitive({_: 'message', restriction_reason: [{reason: 'sensitive', platform: 'all', text: 'x'}]})).toBe(true);
+    expect(model.message.isSensitive({_: 'message'})).toBe(false);
+
+    const localSvc = model.message.buildLocal({service: true, id: 0, mid: 0, peer: {_: 'peerUser', user_id: 1}});
+    expect(localSvc).toEqual({_: 'messageService', date: 0, id: 0, mid: 0, peer_id: {_: 'peerUser', user_id: 1}, pFlags: {local: true}});
+
+    const sponsored = model.message.buildLocal({
+      id: -10,
+      mid: -10,
+      peer: {_: 'peerChannel', channel_id: 9},
+      sponsored: true,
+      fromUserId: 0,
+      sponsoredMessage: {message: 'Ad', entities: [], media: {photo: {_: 'photo', id: '1'}}}
+    });
+    expect(sponsored._).toBe('message');
+    expect(sponsored.pFlags).toEqual({local: true, sponsored: true, invert_media: true});
+    expect(sponsored.from_id).toEqual({_: 'peerUser', user_id: 0});
+    expect(sponsored.media._).toBe('messageMediaWebPage');
+    expect(sponsored.media.pFlags.force_large_media).toBe(true);
+    expect(sponsored.media.webpage._).toBe('webPage');
+    expect(sponsored.media.webpage.photo).toEqual({_: 'photo', id: '1'});
+
+    expect(model.message.isForwardOfForward({_: 'message', fwd_from: {saved_from_id: {_: 'peerUser', user_id: 1}, from_id: {_: 'peerUser', user_id: 2}}})).toBe(true);
+    expect(model.message.isUnreadByReadCursor(10, 15)).toBe(true);
+    expect(model.message.canSeeMedia({_: 'message', media: {_: 'messageMediaPhoto', photo: {_: 'photo'}}})).toBe(true);
+    expect(model.message.buildCallMedia({_: 'messageActionPhoneCall'})).toEqual({_: 'messageMediaCall', action: {_: 'messageActionPhoneCall'}});
+    expect(model.message.buildDocumentMedia({_: 'document', id: '1'})).toEqual({_: 'messageMediaDocument', document: {_: 'document', id: '1'}, pFlags: {}});
+    const preview = model.message.buildWebPagePreview({_: 'message', pFlags: {out: true}}, {_: 'messageMediaWebPage', webpage: {_: 'webPage', url: 'https://t.me'}});
+    expect(preview.message).toBe('https://t.me');
+    expect(preview.entities).toEqual([{_: 'messageEntityUrl', offset: 0, length: 12}]);
+    expect(model.media.isNoPremium({pFlags: {nopremium: true}})).toBe(true);
+    expect(model.media.createPlaceholderPhoto(180, 320).sizes[0]).toMatchObject({_: 'photoSize', w: 180, h: 320});
+    expect(typeof model.peer.colorIndex({_: 'user', id: 1})).toBe('number');
   });
 });
 
@@ -219,5 +252,24 @@ describe('telegram model: dialog, entity, richDocument', () => {
     expect(model.richDocument.listItemKind({_: 'pageListItemBlocks'})).toBe(RichListItemKind.BLOCKS);
     expect(model.richDocument.isListItemCheckbox({pFlags: {checkbox: true}})).toBe(true);
     expect(model.richDocument.isListItemChecked({pFlags: {checked: true}})).toBe(true);
+  });
+
+  it('maps peer noforwards-peer, clear/report/addBot helpers, and message sensitive/filter checks', () => {
+    expect(model.peer.isNoForwardsPeerEnabled({pFlags: {noforwards_peer_enabled: true}})).toBe(true);
+    expect(model.peer.isNoForwardsPeerEnabled({pFlags: {noforwards_my_enabled: true}})).toBe(false);
+    expect(model.peer.canClearHistory({_: 'user', id: 1})).toBe(true);
+    expect(model.peer.canClearHistory(undefined)).toBe(false);
+    expect(model.peer.canReportBot(1, {_: 'user', id: 1, pFlags: {bot: true}})).toBe(true);
+    expect(model.peer.canReportBot(1, {_: 'user', id: 1, pFlags: {}})).toBe(false);
+    expect(model.peer.addBotToChatAction(undefined)).toBeUndefined();
+    expect(model.message.isSensitive({_: 'message', restriction_reason: [{reason: 'sensitive', text: 'x'}]})).toBe(true);
+    expect(model.message.isSensitive({_: 'message'})).toBe(false);
+    expect(model.message.isEmptySearchFilter({_: 'inputMessagesFilterEmpty'})).toBe(true);
+    expect(model.message.isEmptySearchFilter(undefined)).toBe(true);
+    expect(model.message.isEmptySearchFilter({_: 'inputMessagesFilterPhotos'})).toBe(false);
+    expect(model.message.isOwn({_: 'message', fromId: 42}, 42)).toBe(true);
+    expect(model.message.createHistoryStorage('123_history').key).toBe('123_history');
+    expect(model.dialog.getIndexKey(0)).toBe('index_0');
+    expect(model.dialog.getIndex({index_0: 123}, 'index_0')).toBe(123);
   });
 });

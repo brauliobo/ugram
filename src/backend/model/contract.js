@@ -128,7 +128,11 @@ export const MODEL_CONTRACT = Object.freeze({
     'hasBotAdminRights',
     'mergeBotAdminRights',
     'areAllGiftsDisallowed',
-    'colorIndex'
+    'colorIndex',
+    'hasBroadcastFlag',
+    'linkedCommunityId',
+    'communityLinkedPeerKind',
+    'isCommunityRequestVisible'
   ]),
   message: Object.freeze([
     'kind',

@@ -20,8 +20,10 @@ import canClearHistoryUtil from '@appManagers/utils/chats/canClearHistory';
 import canReportBotUtil from '@appManagers/utils/bots/canReportBot';
 import getAddBotToChatAction from '@appManagers/utils/bots/getAddBotToChatAction';
 import isCommunityUtil from '@appManagers/utils/communities/isCommunity';
+import getLinkedCommunityId from '@appManagers/utils/communities/getLinkedCommunityId';
+import getCommunityLinkedPeerKind from '@appManagers/utils/communities/getCommunityLinkedPeerKind';
 import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
-import {getPeerAvatarColorByPeer, getPeerColorsByPeer} from '@appManagers/utils/peers/getPeerColorById';
+import {getPeerAvatarColorByPeer, getPeerColorIndexByPeer, getPeerColorsByPeer} from '@appManagers/utils/peers/getPeerColorById';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
 import getPeerPhoto from '@appManagers/utils/peers/getPeerPhoto';
 import isPeerRestricted from '@appManagers/utils/peers/isPeerRestricted';
@@ -684,6 +686,7 @@ export default Object.freeze({
   groupStickerSet: (chatFull, isEmoji) => getGroupStickerSet(chatFull, isEmoji),
   participantsCount: (chatFull) => (chatFull ? getParticipantsCount(chatFull) : 1),
   avatarColor: (peer) => getPeerAvatarColorByPeer(peer),
+  colorIndex: (peer) => getPeerColorIndexByPeer(peer),
   colors: (peer) => getPeerColorsByPeer(peer),
   isColorCollectible: (color) => color?._ === 'peerColorCollectible',
   adminRightsKeys: (rights) => (rights?.pFlags ? Object.keys(rights.pFlags) : []),
@@ -691,5 +694,18 @@ export default Object.freeze({
   botAdminRightsForChat: getBotAdminRightsForChat,
   botExistingAdminRights: getBotExistingAdminRights,
   hasBotAdminRights,
-  mergeBotAdminRights
+  mergeBotAdminRights,
+  areAllGiftsDisallowed: (userFull) => {
+    const disallowed = userFull?.disallowed_gifts?.pFlags;
+    return !!disallowed &&
+      !!disallowed.disallow_unlimited_stargifts &&
+      !!disallowed.disallow_limited_stargifts &&
+      !!disallowed.disallow_unique_stargifts &&
+      !!disallowed.disallow_premium_gifts &&
+      !!disallowed.disallow_stargifts_from_channels;
+  },
+  hasBroadcastFlag: (peer) => !!peer?.pFlags?.broadcast,
+  linkedCommunityId: (peer) => getLinkedCommunityId(peer),
+  communityLinkedPeerKind: (peer, linked, dialog) => getCommunityLinkedPeerKind(peer, linked, dialog),
+  isCommunityRequestVisible: (request) => !!request?.pFlags?.visible
 });
