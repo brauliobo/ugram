@@ -1,12 +1,14 @@
+import backend from '@backend';
+import {EntityKind} from '@backend/model';
 import getEmojiEntityFromEmoji from '@lib/richTextProcessor/getEmojiEntityFromEmoji';
-export function getMessageEntityForEmojiWithDocId({ docId, emoji }) {
-    var _a;
-    if (!docId)
-        return getEmojiEntityFromEmoji(emoji);
-    return {
-        _: 'messageEntityCustomEmoji',
-        document_id: docId,
-        length: (_a = emoji === null || emoji === void 0 ? void 0 : emoji.length) !== null && _a !== void 0 ? _a : 0,
-        offset: 0
-    };
+
+export function getMessageEntityForEmojiWithDocId({docId, emoji}) {
+  if(!docId) {
+    return getEmojiEntityFromEmoji(emoji);
+  }
+  return backend.model.entity.create(EntityKind.CUSTOM_EMOJI, {
+    document_id: docId,
+    length: emoji?.length ?? 0,
+    offset: 0
+  });
 }

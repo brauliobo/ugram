@@ -1,3 +1,5 @@
+import backend from '@backend';
+import {EntityKind} from '@backend/model';
 import { SITE_HASHTAGS } from '.';
 import { EmojiVersions } from '@config/emoji';
 import IS_EMOJI_SUPPORTED from '@environment/emojiSupport';
@@ -121,13 +123,15 @@ export default function wrapRichText(text, options = {}) {
     const contextExternal = contextSite !== 'Telegram';
     const textLength = nasty.text.length;
     const length = entities.length;
+    const entityModel = backend.model.entity;
     let lastElement;
     for (; nasty.i < length; ++nasty.i) {
         let entity = entities[nasty.i];
+        const entityKind = entityModel.kind(entity);
         // * check whether text was sliced
         // TODO: consider about moving it to other function
         if (entity.offset >= textLength) {
-            if (entity._ !== 'messageEntityCaret') { // * can set caret to the end
+            if (entityKind !== EntityKind.CARET) { // * can set caret to the end
                 continue;
             }
         }
@@ -154,8 +158,8 @@ export default function wrapRichText(text, options = {}) {
         }
         nasty.usedLength = endPartOffset;
         let element, property, usedText = false, processingBlockElement = false;
-        switch (entity._) {
-            case 'messageEntityBold': {
+        switch (entityKind) {
+            case EntityKind.BOLD: {
                 if (!options.noTextFormat) {
                     if (options.wrappingDraft) {
                         element = createMarkupFormatting('bold');
@@ -166,7 +170,7 @@ export default function wrapRichText(text, options = {}) {
                 }
                 break;
             }
-            case 'messageEntityItalic': {
+            case EntityKind.ITALIC: {
                 if (!options.noTextFormat) {
                     if (options.wrappingDraft) {
                         element = createMarkupFormatting('italic');
@@ -177,7 +181,7 @@ export default function wrapRichText(text, options = {}) {
                 }
                 break;
             }
-            case 'messageEntityStrike': {
+            case EntityKind.STRIKE: {
                 if (options.wrappingDraft) {
                     element = createMarkupFormatting('strikethrough');
                     // element = document.createElement('span');
@@ -190,7 +194,7 @@ export default function wrapRichText(text, options = {}) {
                 }
                 break;
             }
-            case 'messageEntityUnderline': {
+            case EntityKind.UNDERLINE: {
                 if (options.wrappingDraft) {
                     element = createMarkupFormatting('underline');
                     // element = document.createElement('span');
@@ -203,19 +207,16 @@ export default function wrapRichText(text, options = {}) {
                 }
                 break;
             }
-            case 'messageEntityPre':
-            case 'messageEntityCode': {
+            case EntityKind.PRE:
+            case EntityKind.CODE: {
                 const entityLanguage = entity.language;
                 if (options.wrappingDraft) {
                     element = createMarkupFormatting('monospace');
                     if (entityLanguage) {
                         element.dataset.language = entityLanguage;
                     }
-                    // element = document.createElement('span');
-                    // element.style.fontFamily = 'var(--font-monospace)';
-                    // element.style.fontFamily = 'markup-monospace';
                 }
-                else if(entity._ === 'messageEntityPre' && !options.noTextFormat && !options.noLinebreaks) {
+                else if(entityKind === EntityKind.PRE && !options.noTextFormat && !options.noLinebreaks) {
                     const container = document.createElement('pre');
                     const content = document.createElement('div');
                     content.classList.add('code-content');
@@ -275,35 +276,34 @@ export default function wrapRichText(text, options = {}) {
             //   }
             //   break;
             // }
-            case 'messageEntityHighlight': {
+            case EntityKind.HIGHLIGHT: {
                 element = document.createElement('i');
                 element.className = 'text-highlight';
                 break;
             }
-            case 'messageEntitySubscript': {
+            case EntityKind.SUBSCRIPT: {
                 element = document.createElement('sub');
                 break;
             }
-            case 'messageEntitySuperscript': {
+            case EntityKind.SUPERSCRIPT: {
                 element = document.createElement('sup');
                 break;
             }
-            case 'messageEntityAnchor': {
+            case EntityKind.ANCHOR: {
                 element = document.createElement('span');
                 element.id = entity.name;
                 break;
             }
-            case 'messageEntityPhone': {
-                if (!(options.noLinks && !passEntities[entity._])) {
+            case EntityKind.PHONE: {
+                if (!(options.noLinks && !entityModel.isInPassMap(passEntities, entity, entityKind))) {
                     element = document.createElement('a');
                     element.classList.add('phone-url');
                     element.href = encodeEntities('tel:' + fullEntityText);
                 }
                 break;
             }
-            case 'messageEntityBotCommand': {
-                // if(!(options.noLinks || options.noCommands || contextExternal)/*  && !entity.unsafe */) {
-                if (!options.noLinks && passEntities[entity._]) {
+            case EntityKind.BOT_COMMAND: {
+                if (!options.noLinks && entityModel.isInPassMap(passEntities, entity, entityKind)) {
                     let command = fullEntityText.slice(1);
                     let bot;
                     let atPos;
@@ -322,11 +322,11 @@ export default function wrapRichText(text, options = {}) {
                 }
                 break;
             }
-            case 'messageEntityCustomEmoji': {
+            case EntityKind.CUSTOM_EMOJI: {
                 if (!IS_CUSTOM_EMOJI_SUPPORTED) {
                     break;
                 }
-                while ((nextEntity === null || nextEntity === void 0 ? void 0 : nextEntity._) === 'messageEntityEmoji' && nextEntity.offset < endOffset) {
+                while (nextEntity && entityModel.kind(nextEntity) === EntityKind.EMOJI && nextEntity.offset < endOffset) {
                     ++nasty.i;
                     nasty.lastEntity = nextEntity;
                     nasty.usedLength += nextEntity.length;
@@ -378,7 +378,7 @@ export default function wrapRichText(text, options = {}) {
                 property = 'alt';
                 break;
             }
-            case 'messageEntityEmoji': {
+            case EntityKind.EMOJI: {
                 const isSupported = IS_EMOJI_SUPPORTED &&
                     (!UNSUPPORTED_EMOJI_UNICODES.size || !UNSUPPORTED_EMOJI_UNICODES.has(entity.unicode));
                 // if(!(options.wrappingDraft && isSupported)) { // * fix safari emoji
@@ -414,14 +414,14 @@ export default function wrapRichText(text, options = {}) {
                 } */
                 break;
             }
-            case 'messageEntityCaret': {
+            case EntityKind.CARET: {
                 element = document.createElement('span');
                 element.className = 'composer-sel';
                 break;
             }
-            case 'messageEntityLinebreak': {
+            case EntityKind.LINEBREAK: {
                 // slice linebreaks before and after quote
-                if (options.ignoreNextIndex === nasty.i || (options.wrappingDraft && (nextEntity === null || nextEntity === void 0 ? void 0 : nextEntity._) === 'messageEntityBlockquote' && nextEntity.offset === endOffset)) {
+                if (options.ignoreNextIndex === nasty.i || (options.wrappingDraft && nextEntity && entityModel.kind(nextEntity) === EntityKind.BLOCKQUOTE && nextEntity.offset === endOffset)) {
                     usedText = true;
                 }
                 else if (options.wrappingDraft && IS_FIREFOX) {
@@ -440,9 +440,9 @@ export default function wrapRichText(text, options = {}) {
                 // }
                 break;
             }
-            case 'messageEntityUrl':
-            case 'messageEntityTextUrl': {
-                if (!(options.noLinks && !passEntities[entity._])) {
+            case EntityKind.URL:
+            case EntityKind.TEXT_URL: {
+                if (!(options.noLinks && !entityModel.isInPassMap(passEntities, entity, entityKind))) {
                     // let inner: string;
                     let url = entity.url || fullEntityText;
                     let masked = false;
@@ -461,8 +461,8 @@ export default function wrapRichText(text, options = {}) {
                             break;
                         }
                     }
-                    if (entity._ === 'messageEntityTextUrl') {
-                        if ((nextEntity === null || nextEntity === void 0 ? void 0 : nextEntity._) === 'messageEntityUrl' &&
+                    if (entityKind === EntityKind.TEXT_URL) {
+                        if (nextEntity && entityModel.kind(nextEntity) === EntityKind.URL &&
                             nextEntity.length === entity.length &&
                             nextEntity.offset === entity.offset) {
                             nasty.lastEntity = nextEntity;
@@ -500,20 +500,20 @@ export default function wrapRichText(text, options = {}) {
                 }
                 break;
             }
-            case 'messageEntityEmail': {
-                if (!options.noLinks && !passEntities[entity._]) {
+            case EntityKind.EMAIL: {
+                if (!options.noLinks && !entityModel.isInPassMap(passEntities, entity, entityKind)) {
                     element = document.createElement('a');
                     element.href = encodeEntities('mailto:' + fullEntityText);
                     setBlankToAnchor(element);
                 }
                 break;
             }
-            case 'messageEntityCashtag':
-            case 'messageEntityHashtag': {
+            case EntityKind.CASHTAG:
+            case EntityKind.HASHTAG: {
                 const contextUrl = !options.noLinks && SITE_HASHTAGS[contextSite];
                 if(contextUrl) {
                     const tag = fullEntityText.slice(1);
-                    const linkTag = entity._ === 'messageEntityCashtag' ? '$' + tag : tag;
+                    const linkTag = entityKind === EntityKind.CASHTAG ? '$' + tag : tag;
                     element = document.createElement('a');
                     element.className = 'anchor-hashtag';
                     element.href = contextUrl.replace('{1}', encodeURIComponent(linkTag));
@@ -526,8 +526,8 @@ export default function wrapRichText(text, options = {}) {
                 }
                 break;
             }
-            case 'messageEntityMentionName': {
-                if (!(options.noLinks && !passEntities[entity._])) {
+            case EntityKind.MENTION_NAME: {
+                if (!(options.noLinks && !entityModel.isInPassMap(passEntities, entity, entityKind))) {
                     element = document.createElement('a');
                     element.href = buildURLHash('' + entity.user_id);
                     element.className = 'follow';
@@ -535,7 +535,7 @@ export default function wrapRichText(text, options = {}) {
                 }
                 break;
             }
-            case 'messageEntityMention': {
+            case EntityKind.MENTION: {
                 // const contextUrl = !options.noLinks && siteMentions[contextSite];
                 if (!options.noLinks) {
                     const username = fullEntityText.slice(1);
@@ -545,7 +545,7 @@ export default function wrapRichText(text, options = {}) {
                 }
                 break;
             }
-            case 'messageEntitySpoiler': {
+            case EntityKind.SPOILER: {
                 if (options.noTextFormat) {
                     const encoded = encodeSpoiler(nasty.text, entity);
                     nasty.text = encoded.text;
@@ -596,7 +596,7 @@ export default function wrapRichText(text, options = {}) {
                 }
                 break;
             }
-            case 'messageEntityTimestamp': {
+            case EntityKind.TIMESTAMP: {
                 if (!options.maxMediaTimestamp || entity.time > options.maxMediaTimestamp) {
                     break;
                 }
@@ -610,7 +610,7 @@ export default function wrapRichText(text, options = {}) {
                 }
                 break;
             }
-            case 'messageEntityFormattedDate': {
+            case EntityKind.FORMATTED_DATE: {
                 if (options.noTextFormat) {
                     break;
                 }
@@ -624,14 +624,14 @@ export default function wrapRichText(text, options = {}) {
                     element.setAttribute('onclick', 'onFormattedDateClick(this, event)');
                 }
                 ENTITY_ELEMENT_MAP.set(element, entity);
-                if (Object.keys(entity.pFlags).length && !options.wrappingDraft) {
+                if (entityModel.hasDateFormat(entity) && !options.wrappingDraft) {
                     usedText = true;
                     element.dataset.originalText = fullEntityText;
                     const updateText = (text) => {
                         element.dataset.fakeText = text;
                         element.textContent = text;
                     };
-                    if (entity.pFlags.relative) {
+                    if (entityModel.isRelativeDate(entity)) {
                         if (options.middleware) {
                             let timerId;
                             const update = () => {
@@ -649,12 +649,12 @@ export default function wrapRichText(text, options = {}) {
                     }
                     else {
                         // Static formatted date/time
-                        updateText(formatFormattedDate(entity.date, entity.pFlags));
+                        updateText(formatFormattedDate(entity.date, entityModel.dateFormatFlags(entity)));
                     }
                 }
                 break;
             }
-            case 'messageEntityBlockquote': {
+            case EntityKind.BLOCKQUOTE: {
                 if(options.noTextFormat) {
                     break;
                 }
@@ -665,16 +665,14 @@ export default function wrapRichText(text, options = {}) {
                 }
                 if (options.wrappingDraft) {
                     element = createMarkupFormatting('quote');
-                    // * ? because of layer migration
-                    if ((_h = entity.pFlags) === null || _h === void 0 ? void 0 : _h.collapsed) {
+                    if (entityModel.isCollapsed(entity)) {
                         element.dataset.collapsed = '1';
                     }
                 }
                 else {
                     element = document.createElement('blockquote');
                     element.classList.add('quote', 'quote-block');
-                    // * ? because of layer migration
-                    if ((_j = entity.pFlags) === null || _j === void 0 ? void 0 : _j.collapsed /*  || true */) {
+                    if (entityModel.isCollapsed(entity)) {
                         const dispose = makeQuoteCollapsable(element);
                         options.middleware.onClean(dispose);
                     }
@@ -684,15 +682,15 @@ export default function wrapRichText(text, options = {}) {
                 processingBlockElement = true;
                 break;
             }
-            case 'messageEntityDiffInsert':
+            case EntityKind.DIFF_INSERT:
                 element = document.createElement('span');
                 element.classList.add('markup-diff-insert');
                 break;
-            case 'messageEntityDiffDelete':
+            case EntityKind.DIFF_DELETE:
                 element = document.createElement('span');
                 element.classList.add('markup-diff-delete');
                 break;
-            case 'messageEntityDiffReplace': {
+            case EntityKind.DIFF_REPLACE: {
                 const container = document.createElement('span');
                 fragment.appendChild(container);
                 const deleted = document.createElement('span');
@@ -709,7 +707,7 @@ export default function wrapRichText(text, options = {}) {
             let foundNextLinebreakIndex = -1;
             for (let i = nasty.i; i < length; ++i) {
                 const n = entities[i];
-                if (n._ === 'messageEntityLinebreak' && n.offset >= endOffset) {
+                if (entityModel.kind(n) === EntityKind.LINEBREAK && n.offset >= endOffset) {
                     foundNextLinebreakIndex = i;
                     break;
                 }
@@ -731,7 +729,7 @@ export default function wrapRichText(text, options = {}) {
                         if (n.offset >= endOffset) {
                             break;
                         }
-                        if (n._ === 'messageEntityLinebreak') {
+                        if (entityModel.kind(n) === EntityKind.LINEBREAK) {
                             lastInnerLinebreakIndex = i;
                         }
                     }

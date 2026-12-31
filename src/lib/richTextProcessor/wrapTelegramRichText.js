@@ -1,259 +1,132 @@
+import backend from '@backend';
+import {EntityKind, RichTextKind} from '@backend/model';
 import wrapTextWithEntities from '@lib/richTextProcessor/wrapTextWithEntities';
-import { encodeInlineMath } from '@helpers/math/mathMarker';
+import {encodeInlineMath} from '@helpers/math/mathMarker';
+
 export default function wrapTelegramRichText(richText, options) {
-    const textWithEntities = wrapTextWithEntities(processRichText(richText, options));
-    // if(!options) {
-    //   return textWithEntities;
-    // }
-    // * convert textUrl to textAnchor
-    // textWithEntities.entities.forEach((entity) => {
-    //   if(entity._ === 'messageEntityTextUrl') {
-    //     try {
-    //       let url = new URL(entity.url);
-    //       if(url.protocol !== 'tg:' || url.host !== 'iv') {
-    //         return;
-    //       }
-    //       url = new URL(decodeURIComponent(url.searchParams.get('url')));
-    //       const hash = url.hash;
-    //       url.hash = '';
-    //       if(url.toString() === options.url) {
-    //         debugger;
-    //       }
-    //     } catch(err) {}
-    //   }
-    // });
-    return textWithEntities;
+  return wrapTextWithEntities(processRichText(richText, options));
 }
+
 function processRichText(richText, options) {
-    switch (richText._) {
-        case 'textEmpty':
-            return {
-                _: 'textWithEntities',
-                text: '',
-                entities: []
-            };
-        case 'textPlain':
-            return {
-                _: 'textWithEntities',
-                text: richText.text,
-                entities: []
-            };
-        case 'textConcat': {
-            let text = '';
-            const entities = [];
-            for (const part of richText.texts) {
-                const partResult = processRichText(part, options);
-                for (const entity of partResult.entities) {
-                    entities.push(Object.assign(Object.assign({}, entity), { offset: entity.offset + text.length }));
-                }
-                text += partResult.text;
-            }
-            return {
-                _: 'textWithEntities',
-                text,
-                entities
-            };
+  const entityModel = backend.model.entity;
+  const richDocModel = backend.model.richDocument;
+  switch(richDocModel.textKind(richText)) {
+    case RichTextKind.EMPTY:
+      return entityModel.createTextWithEntities('', []);
+    case RichTextKind.PLAIN:
+      return entityModel.createTextWithEntities(richText.text, []);
+    case RichTextKind.CONCAT: {
+      let text = '';
+      const entities = [];
+      for(const part of richText.texts) {
+        const partResult = processRichText(part, options);
+        for(const entity of partResult.entities) {
+          entities.push(Object.assign({}, entity, {offset: entity.offset + text.length}));
         }
-        case 'textBold':
-            return wrapEntity(richText.text, (offset, length) => ({
-                _: 'messageEntityBold',
-                offset,
-                length
-            }), options);
-        case 'textItalic':
-            return wrapEntity(richText.text, (offset, length) => ({
-                _: 'messageEntityItalic',
-                offset,
-                length
-            }), options);
-        case 'textUnderline':
-            return wrapEntity(richText.text, (offset, length) => ({
-                _: 'messageEntityUnderline',
-                offset,
-                length
-            }), options);
-        case 'textStrike':
-            return wrapEntity(richText.text, (offset, length) => ({
-                _: 'messageEntityStrike',
-                offset,
-                length
-            }), options);
-        case 'textFixed':
-            return wrapEntity(richText.text, (offset, length) => ({
-                _: 'messageEntityCode',
-                offset,
-                length
-            }), options);
-        case 'textUrl': {
-            // fetchLong only returns a number for longs inside the safe-integer range — a bare truthy
-            // check would take a stringified '0' for a real webpage
-            const hasWebPage = !!richText.webpage_id && richText.webpage_id !== '0';
-            return wrapEntity(richText.text, (offset, length) => ({
-                _: 'messageEntityTextUrl',
-                offset,
-                length,
-                url: hasWebPage ?
-                    'tg://iv?url=' + encodeURIComponent(richText.url) :
-                    richText.url,
-                safe: hasWebPage
-            }), options);
-        }
-        case 'textEmail':
-            return wrapEntity(richText.text, (offset, length) => ({
-                _: 'messageEntityEmail',
-                offset,
-                length
-            }), options);
-        case 'textMarked':
-            return wrapEntity(richText.text, (offset, length) => ({
-                _: 'messageEntityHighlight',
-                offset,
-                length
-            }), options);
-        case 'textPhone':
-            return wrapEntity(richText.text, (offset, length) => ({
-                _: 'messageEntityPhone',
-                offset,
-                length
-            }), options);
-        case 'textMath':
-            // Carry inline math as a base64 marker (like master's markdown path) so the IV's
-            // RichTextRenderer -> hydrateInlineMath() renders it with Temml. Consumers that want plain
-            // text (e.g. reply/search summaries) decode the marker back to the raw LaTeX source.
-            return {
-                _: 'textWithEntities',
-                text: encodeInlineMath(richText.source),
-                entities: []
-            };
-        case 'textImage':
-            return wrapEntity({ _: 'textPlain', text: '\x01' }, (offset, length) => ({
-                _: 'messageEntityCustomEmoji',
-                document_id: richText.document_id,
-                offset,
-                length,
-                w: richText.w,
-                h: richText.h
-            }), options);
-        case 'textCustomEmoji':
-            return wrapEntity({ _: 'textPlain', text: richText.alt || '\x01' }, (offset, length) => ({
-                _: 'messageEntityCustomEmoji',
-                document_id: richText.document_id,
-                offset,
-                length
-            }), options);
-        case 'textSpoiler':
-            return wrapEntity(richText.text, (offset, length) => ({
-                _: 'messageEntitySpoiler',
-                offset,
-                length
-            }), options);
-        case 'textMention':
-            return wrapEntity(richText.text, (offset, length) => ({
-                _: 'messageEntityMention',
-                offset,
-                length
-            }), options);
-        case 'textHashtag':
-            return wrapEntity(richText.text, (offset, length) => ({
-                _: 'messageEntityHashtag',
-                offset,
-                length
-            }), options);
-        case 'textBotCommand':
-            return wrapEntity(richText.text, (offset, length) => ({
-                _: 'messageEntityBotCommand',
-                offset,
-                length
-            }), options);
-        case 'textCashtag':
-            return wrapEntity(richText.text, (offset, length) => ({
-                _: 'messageEntityCashtag',
-                offset,
-                length
-            }), options);
-        case 'textAutoUrl':
-            return wrapEntity(richText.text, (offset, length) => ({
-                _: 'messageEntityUrl',
-                offset,
-                length
-            }), options);
-        case 'textAutoEmail':
-            return wrapEntity(richText.text, (offset, length) => ({
-                _: 'messageEntityEmail',
-                offset,
-                length
-            }), options);
-        case 'textAutoPhone':
-            return wrapEntity(richText.text, (offset, length) => ({
-                _: 'messageEntityPhone',
-                offset,
-                length
-            }), options);
-        case 'textBankCard':
-            return wrapEntity(richText.text, (offset, length) => ({
-                _: 'messageEntityBankCard',
-                offset,
-                length
-            }), options);
-        case 'textMentionName':
-            return wrapEntity(richText.text, (offset, length) => ({
-                _: 'messageEntityMentionName',
-                offset,
-                length,
-                user_id: richText.user_id
-            }), options);
-        case 'textDate':
-            return wrapEntity(richText.text, (offset, length) => ({
-                _: 'messageEntityFormattedDate',
-                pFlags: richText.pFlags,
-                offset,
-                length,
-                date: richText.date
-            }), options);
-        case 'textSubscript':
-            return wrapEntity(richText.text, (offset, length) => ({
-                _: 'messageEntitySubscript',
-                offset,
-                length
-            }), options);
-        case 'textSuperscript':
-            return wrapEntity(richText.text, (offset, length) => ({
-                _: 'messageEntitySuperscript',
-                offset,
-                length
-            }), options);
-        case 'textAnchor': {
-            // const url = options?.url && new URL(options.url);
-            // if(url) url.hash = richText.name;
-            return wrapEntity(richText.text, (offset, length) => ({
-                _: 'messageEntityAnchor',
-                offset,
-                length,
-                name: ((options === null || options === void 0 ? void 0 : options.randomId) || '') + richText.name
-                // url: 'tg://iv?' + (url ?
-                //   'url=' + encodeURIComponent(url.toString()) :
-                //   'anchor=' + encodeURIComponent('#' + richText.name)
-                // )
-            }), options);
-        }
-        case 'textDiff':
-            // Normal rendering resolves a diff to its updated text. A dedicated diff
-            // viewer can render old_text separately when that UI is implemented.
-            return processRichText(richText.text, options);
-        default:
-            return {
-                _: 'textWithEntities',
-                text: '',
-                entities: []
-            };
+        text += partResult.text;
+      }
+      return entityModel.createTextWithEntities(text, entities);
     }
+    case RichTextKind.BOLD:
+      return wrapEntity(richText.text, (offset, length) => entityModel.create(EntityKind.BOLD, {offset, length}), options);
+    case RichTextKind.ITALIC:
+      return wrapEntity(richText.text, (offset, length) => entityModel.create(EntityKind.ITALIC, {offset, length}), options);
+    case RichTextKind.UNDERLINE:
+      return wrapEntity(richText.text, (offset, length) => entityModel.create(EntityKind.UNDERLINE, {offset, length}), options);
+    case RichTextKind.STRIKE:
+      return wrapEntity(richText.text, (offset, length) => entityModel.create(EntityKind.STRIKE, {offset, length}), options);
+    case RichTextKind.FIXED:
+      return wrapEntity(richText.text, (offset, length) => entityModel.create(EntityKind.CODE, {offset, length}), options);
+    case RichTextKind.URL: {
+      // fetchLong only returns a number for longs inside the safe-integer range — a bare truthy
+      // check would take a stringified '0' for a real webpage
+      const hasWebPage = !!richText.webpage_id && richText.webpage_id !== '0';
+      return wrapEntity(richText.text, (offset, length) => entityModel.create(EntityKind.TEXT_URL, {
+        offset,
+        length,
+        url: hasWebPage ?
+          'tg://iv?url=' + encodeURIComponent(richText.url) :
+          richText.url,
+        safe: hasWebPage
+      }), options);
+    }
+    case RichTextKind.EMAIL:
+      return wrapEntity(richText.text, (offset, length) => entityModel.create(EntityKind.EMAIL, {offset, length}), options);
+    case RichTextKind.MARKED:
+      return wrapEntity(richText.text, (offset, length) => entityModel.create(EntityKind.HIGHLIGHT, {offset, length}), options);
+    case RichTextKind.PHONE:
+      return wrapEntity(richText.text, (offset, length) => entityModel.create(EntityKind.PHONE, {offset, length}), options);
+    case RichTextKind.MATH:
+      // Carry inline math as a base64 marker (like master's markdown path) so the IV's
+      // RichTextRenderer -> hydrateInlineMath() renders it with Temml. Consumers that want plain
+      // text (e.g. reply/search summaries) decode the marker back to the raw LaTeX source.
+      return entityModel.createTextWithEntities(encodeInlineMath(richText.source), []);
+    case RichTextKind.IMAGE:
+      return wrapEntity(richDocModel.createText(RichTextKind.PLAIN, {text: '\x01'}), (offset, length) => entityModel.create(EntityKind.CUSTOM_EMOJI, {
+        document_id: richText.document_id,
+        offset,
+        length,
+        w: richText.w,
+        h: richText.h
+      }), options);
+    case RichTextKind.CUSTOM_EMOJI:
+      return wrapEntity(richDocModel.createText(RichTextKind.PLAIN, {text: richText.alt || '\x01'}), (offset, length) => entityModel.create(EntityKind.CUSTOM_EMOJI, {
+        document_id: richText.document_id,
+        offset,
+        length
+      }), options);
+    case RichTextKind.SPOILER:
+      return wrapEntity(richText.text, (offset, length) => entityModel.create(EntityKind.SPOILER, {offset, length}), options);
+    case RichTextKind.MENTION:
+      return wrapEntity(richText.text, (offset, length) => entityModel.create(EntityKind.MENTION, {offset, length}), options);
+    case RichTextKind.HASHTAG:
+      return wrapEntity(richText.text, (offset, length) => entityModel.create(EntityKind.HASHTAG, {offset, length}), options);
+    case RichTextKind.BOT_COMMAND:
+      return wrapEntity(richText.text, (offset, length) => entityModel.create(EntityKind.BOT_COMMAND, {offset, length}), options);
+    case RichTextKind.CASHTAG:
+      return wrapEntity(richText.text, (offset, length) => entityModel.create(EntityKind.CASHTAG, {offset, length}), options);
+    case RichTextKind.AUTO_URL:
+      return wrapEntity(richText.text, (offset, length) => entityModel.create(EntityKind.URL, {offset, length}), options);
+    case RichTextKind.AUTO_EMAIL:
+      return wrapEntity(richText.text, (offset, length) => entityModel.create(EntityKind.EMAIL, {offset, length}), options);
+    case RichTextKind.AUTO_PHONE:
+      return wrapEntity(richText.text, (offset, length) => entityModel.create(EntityKind.PHONE, {offset, length}), options);
+    case RichTextKind.BANK_CARD:
+      return wrapEntity(richText.text, (offset, length) => entityModel.create(EntityKind.BANK_CARD, {offset, length}), options);
+    case RichTextKind.MENTION_NAME:
+      return wrapEntity(richText.text, (offset, length) => entityModel.create(EntityKind.MENTION_NAME, {
+        offset,
+        length,
+        user_id: richText.user_id
+      }), options);
+    case RichTextKind.DATE:
+      return wrapEntity(richText.text, (offset, length) => entityModel.create(EntityKind.FORMATTED_DATE, {
+        pFlags: richDocModel.dateFormatFlags(richText),
+        offset,
+        length,
+        date: richText.date
+      }), options);
+    case RichTextKind.SUBSCRIPT:
+      return wrapEntity(richText.text, (offset, length) => entityModel.create(EntityKind.SUBSCRIPT, {offset, length}), options);
+    case RichTextKind.SUPERSCRIPT:
+      return wrapEntity(richText.text, (offset, length) => entityModel.create(EntityKind.SUPERSCRIPT, {offset, length}), options);
+    case RichTextKind.ANCHOR:
+      return wrapEntity(richText.text, (offset, length) => entityModel.create(EntityKind.ANCHOR, {
+        offset,
+        length,
+        name: (options?.randomId || '') + richText.name
+      }), options);
+    case RichTextKind.DIFF:
+      // Normal rendering resolves a diff to its updated text. A dedicated diff
+      // viewer can render old_text separately when that UI is implemented.
+      return processRichText(richText.text, options);
+    default:
+      return entityModel.createTextWithEntities('', []);
+  }
 }
+
 function wrapEntity(innerRichText, createEntity, options) {
-    const innerResult = processRichText(innerRichText, options);
-    const entity = createEntity(0, innerResult.text.length);
-    return {
-        _: 'textWithEntities',
-        text: innerResult.text,
-        entities: [entity, ...innerResult.entities]
-    };
+  const innerResult = processRichText(innerRichText, options);
+  const entity = createEntity(0, innerResult.text.length);
+  return backend.model.entity.createTextWithEntities(innerResult.text, [entity, ...innerResult.entities]);
 }

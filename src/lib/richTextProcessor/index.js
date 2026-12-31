@@ -5,6 +5,7 @@
  * https://github.com/zhukov/webogram/blob/master/LICENSE
  */
 import emojiRegExp from '@vendor/emoji/regex';
+import {EntityKind} from '@backend/model';
 export const ALPHA_CHARS_REG_EXP = 'a-z' +
     '\\u00c0-\\u00d6\\u00d8-\\u00f6\\u00f8-\\u00ff' + // Latin-1
     '\\u0100-\\u024f' + // Latin Extended A and B
@@ -105,3 +106,30 @@ export const LOCAL_ENTITIES = new Set([
     'messageEntityBotCommand',
     'messageEntityTimestamp'
 ]);
+export const MARKDOWN_ENTITY_KINDS = {
+    '`': EntityKind.CODE,
+    '``': EntityKind.PRE,
+    '**': EntityKind.BOLD,
+    '__': EntityKind.ITALIC,
+    '~~': EntityKind.STRIKE,
+    '_-_': EntityKind.UNDERLINE,
+    '||': EntityKind.SPOILER
+};
+export const SINGLE_ENTITY_KINDS = new Set([
+    EntityKind.PRE,
+    EntityKind.CODE,
+    EntityKind.FORMATTED_DATE
+]);
+export const PASS_CONFLICTING_ENTITY_KINDS = new Set([
+    EntityKind.EMOJI,
+    EntityKind.LINEBREAK,
+    EntityKind.CARET
+]);
+export const PASS_SINGLE_CONFLICTING_ENTITY_KINDS = new Set(PASS_CONFLICTING_ENTITY_KINDS);
+export const PASS_SINGLE_CONFLICTING_ENTITY_KINDS_WITH_QUOTE = new Set([
+    EntityKind.CODE,
+    EntityKind.FORMATTED_DATE
+]);
+for(const i in MARKDOWN_ENTITY_KINDS) {
+    PASS_CONFLICTING_ENTITY_KINDS.add(MARKDOWN_ENTITY_KINDS[i]);
+}

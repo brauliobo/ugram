@@ -1,22 +1,16 @@
+import backend from '@backend';
+import {EntityKind} from '@backend/model';
 import encodeSpoiler from '@lib/richTextProcessor/encodeSpoiler';
+
 /**
  * ! This function is still unsafe to use with .innerHTML
  */
 export default function wrapPlainText(text, entities = []) {
-    entities.forEach((entity) => {
-        if (entity._ === 'messageEntitySpoiler') {
-            text = encodeSpoiler(text, entity).text;
-        }
-    });
-    return text;
-    // if(entities?.length) {
-    //   entities = entities.filter((entity) => entity._ === 'messageEntitySpoiler');
-    // }
-    // return wrapRichText(text, {
-    //   entities,
-    //   noEncoding: true,
-    //   noTextFormat: true,
-    //   noLinebreaks: true,
-    //   noLinks: true
-    // }).textContent;
+  const entityModel = backend.model.entity;
+  entities.forEach((entity) => {
+    if(entityModel.kind(entity) === EntityKind.SPOILER) {
+      text = encodeSpoiler(text, entity).text;
+    }
+  });
+  return text;
 }
