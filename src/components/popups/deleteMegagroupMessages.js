@@ -1,5 +1,4 @@
 import {mountVueRegion} from '@/vue';
-import canEditAdmin from '@appManagers/utils/chats/canEditAdmin';
 import {avatarNew} from '@components/avatarNew';
 import CheckboxFields from '@components/checkboxFields';
 import confirmationPopup from '@components/confirmationPopup';
@@ -17,6 +16,7 @@ import flatten from '@helpers/array/flatten';
 import I18n, {i18n} from '@lib/langPack';
 import rootScope from '@lib/rootScope';
 import backend from '@backend';
+import {PeerFullKind} from '@backend/model';
 
 const className = 'popup-delete-megagroup-messages';
 
@@ -44,7 +44,7 @@ async function getCommunityModerateOptions(peerId) {
   ).catch(() => undefined);
   return {
     communityId,
-    communityChatsCount: communityFull?._ === 'communityFull' ?
+    communityChatsCount: backend.model.peer.fullKind(communityFull) === PeerFullKind.COMMUNITY ?
       communityFull.linked_peers.length :
       undefined
   };
@@ -245,16 +245,16 @@ export default class PopupDeleteMegagroupMessages extends PopupElement {
       backend.chats.hasRights(chatId, 'ban_users'),
       backend.chats.isPublic(chatId)
     ]);
-    const isChannel = chat?._ === 'channel';
-    const isMegagroup = isChannel && !!chat.pFlags.megagroup;
+    const isChannel = backend.model.peer.isChannel(chat) && !backend.model.peer.isForbidden(chat);
+    const isMegagroup = isChannel && backend.model.peer.isMegagroup(chat);
     let banOrRestrict = false;
     if(isChannel && canBanUsers) {
-      if(chat.pFlags.creator) {
+      if(backend.model.peer.isCreator(chat)) {
         banOrRestrict = true;
       } else {
         const participant = await backend.profile.getParticipant(chatId, participantPeerId)
           .catch(() => undefined);
-        banOrRestrict = !!participant && canEditAdmin(chat, participant, rootScope.myId);
+        banOrRestrict = !!participant && backend.model.participant.canEditAdmin(chat, participant, rootScope.myId);
       }
     }
     return {

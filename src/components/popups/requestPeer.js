@@ -1,6 +1,4 @@
 
-import hasRights from '@appManagers/utils/chats/hasRights';
-import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
 import { i18n, join } from '@lib/langPack';
 import rootScope from '@lib/rootScope';
 import confirmationPopup from '@components/confirmationPopup';
@@ -8,6 +6,7 @@ import { showPickUser2Popup } from '@components/popups/pickUser';
 import { toastNew } from '@components/toast';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import backend from '@backend';
+import { RequestPeerKind } from '@backend/model';
 // Shows the peer picker described by a `keyboardButtonRequestPeer`, applies the
 // button's peer-type constraints and (for chats/channels) a confirmation step.
 // Resolves with the chosen peer ids; rejects if the user cancels the picker or
@@ -16,23 +15,24 @@ import backend from '@backend';
 export default async function selectRequestPeers({ button, requestingPeerId }) {
     
         const peerType = button.peer_type;
-        if (peerType._ === 'requestPeerTypeCreateBot') {
+        const peerTypeKind = backend.model.keyboard.requestPeerKind(peerType);
+        if (peerTypeKind === RequestPeerKind.CREATE_BOT) {
             throw new Error('REQUEST_PEER_CREATE_BOT_UNSUPPORTED');
         }
-        const isRequestingUser = peerType._ === 'requestPeerTypeUser';
-        const isRequestingChannel = peerType._ === 'requestPeerTypeBroadcast';
-        const isRequestingGroup = peerType._ === 'requestPeerTypeChat';
+        const isRequestingUser = peerTypeKind === RequestPeerKind.USER;
+        const isRequestingChannel = peerTypeKind === RequestPeerKind.BROADCAST;
+        const isRequestingGroup = peerTypeKind === RequestPeerKind.GROUP;
         let filterPeerTypeBy;
         const _peerType = ['dialogs'];
         if (isRequestingUser) {
             filterPeerTypeBy = (peer) => {
-                if (peer._ !== 'user') {
+                if (!backend.model.peer.isUser(peer)) {
                     return false;
                 }
-                if (peerType.bot !== undefined && peerType.bot !== !!peer.pFlags.bot) {
+                if (peerType.bot !== undefined && peerType.bot !== backend.model.peer.isBot(peer)) {
                     return false;
                 }
-                if (peerType.premium !== undefined && peerType.premium !== !!peer.pFlags.premium) {
+                if (peerType.premium !== undefined && peerType.premium !== backend.model.peer.isPremium(peer)) {
                     return false;
                 }
                 return true;
@@ -46,31 +46,31 @@ export default async function selectRequestPeers({ button, requestingPeerId }) {
                 commonChatIds = messagesChats.chats.map((chat) => chat.id);
             }
             filterPeerTypeBy = (peer) => {
-                if (peer._ !== 'channel' && (isRequestingChannel ? true : peer._ !== 'chat')) {
+                if (backend.model.peer.isForbidden(peer) || (!backend.model.peer.isChannel(peer) && (isRequestingChannel ? true : !backend.model.peer.isChat(peer)))) {
                     return false;
                 }
-                if (!!peer.pFlags.broadcast !== isRequestingChannel) {
+                if (backend.model.peer.isBroadcast(peer) !== isRequestingChannel) {
                     return false;
                 }
-                if (peerType.pFlags.creator && !peer.pFlags.creator) {
+                if (backend.model.peer.isCreator(peerType) && !backend.model.peer.isCreator(peer)) {
                     return false;
                 }
-                if (peerType.has_username !== undefined && !!getPeerActiveUsernames(peer)[0] !== !!peerType.has_username) {
+                if (peerType.has_username !== undefined && !!backend.model.peer.activeUsernames(peer)[0] !== !!peerType.has_username) {
                     return false;
                 }
                 if (peerType.forum !== undefined &&
-                    peerType.forum !== !!peer.pFlags.forum) {
+                    peerType.forum !== backend.model.peer.isForum(peer)) {
                     return false;
                 }
                 if (peerType.user_admin_rights) {
-                    for (const action in peerType.user_admin_rights.pFlags) {
-                        if (!hasRights(peer, action)) {
+                    for (const action of backend.model.peer.adminRightsKeys(peerType.user_admin_rights)) {
+                        if (!backend.model.peer.hasRights(peer, action)) {
                             return false;
                         }
                     }
                 }
-                if (peerType.pFlags.bot_participant) {
-                    if (!commonChatIds.includes(peer.id) && !hasRights(peer, 'invite_users')) {
+                if (backend.model.keyboard.isRequestPeerBotParticipant(peerType)) {
+                    if (!commonChatIds.includes(peer.id) && !backend.model.peer.hasRights(peer, 'invite_users')) {
                         return false;
                     }
                 }

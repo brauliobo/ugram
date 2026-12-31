@@ -1,6 +1,4 @@
 
-import hasRights from '@appManagers/utils/chats/hasRights';
-import { isParticipantAdmin } from '@appManagers/utils/chats/isParticipantAdmin';
 import appImManager from '@lib/appImManager';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import rootScope from '@lib/rootScope';
@@ -10,29 +8,10 @@ import showPickUserPopup from '@components/popups/pickUser';
 import { openUserPermissionsTab } from '@components/solidJsTabs/tabs';
 import { toastNew } from '@components/toast';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
-import canOpenBotAdminEditor from '@appManagers/utils/bots/canOpenBotAdminEditor';
-import getAddBotToChatAction from '@appManagers/utils/bots/getAddBotToChatAction';
-import getBotAdminRightsForChat from '@appManagers/utils/bots/getBotAdminRightsForChat';
-import getBotExistingAdminRights from '@appManagers/utils/bots/getBotExistingAdminRights';
-import hasBotAdminRights from '@appManagers/utils/bots/hasBotAdminRights';
-import mergeBotAdminRights from '@appManagers/utils/bots/mergeBotAdminRights';
 import tsNow from '@helpers/tsNow';
 import backend from '@backend';
 function makeMissingParticipant(chat, botId) {
-    const date = tsNow(true);
-    if (chat._ === 'channel') {
-        return {
-            _: 'channelParticipant',
-            user_id: botId,
-            date
-        };
-    }
-    return {
-        _: 'chatParticipant',
-        user_id: botId,
-        inviter_id: rootScope.myId.toUserId(),
-        date
-    };
+    return backend.model.participant.createMissing(chat, botId, rootScope.myId.toUserId(), tsNow(true));
 }
 async function getParticipantOrMissing(chat, botId) {
     
@@ -61,11 +40,11 @@ export default async function showAddBotToChat(options) {
             backend.users.getUser(options.botId),
             backend.profile.getProfile(options.botId)
         ]);
-        const action = getAddBotToChatAction(user, userFull);
+        const action = backend.model.peer.addBotToChatAction(user, userFull);
         if (scope === 'all' && !action) {
             return;
         }
-        const getRights = (chat) => getBotAdminRightsForChat({
+        const getRights = (chat) => backend.model.peer.botAdminRightsForChat({
             chat,
             userFull,
             scope,
@@ -76,11 +55,11 @@ export default async function showAddBotToChat(options) {
             placeholder: 'SelectChat',
             peerType: ['dialogs'],
             filterPeerTypeBy: (peer) => {
-                if (peer._ !== 'chat' && peer._ !== 'channel') {
+                if (backend.model.peer.isForbidden(peer) || (!backend.model.peer.isChat(peer) && !backend.model.peer.isChannel(peer))) {
                     return false;
                 }
-                const isBroadcast = peer._ === 'channel' && !!peer.pFlags.broadcast;
-                const canAddAsAdmin = hasBotAdminRights(getRights(peer)) && hasRights(peer, 'add_admins');
+                const isBroadcast = backend.model.peer.isChannel(peer) && backend.model.peer.isBroadcast(peer);
+                const canAddAsAdmin = backend.model.peer.hasBotAdminRights(getRights(peer)) && backend.model.peer.hasRights(peer, 'add_admins');
                 if (scope === 'groupAdmin') {
                     return !isBroadcast && canAddAsAdmin;
                 }
@@ -90,30 +69,29 @@ export default async function showAddBotToChat(options) {
                 if (isBroadcast) {
                     return canAddAsAdmin;
                 }
-                return canAddAsAdmin || (!user.pFlags.bot_nochats && hasRights(peer, 'invite_users'));
+                return canAddAsAdmin || (!backend.model.peer.isBotNoChats(user) && backend.model.peer.hasRights(peer, 'invite_users'));
             },
             onSelect: async (chosen) => {
                 const peerId = chosen[0].peerId;
                 const chatId = peerId.toChatId();
                 const chat = apiManagerProxy.getChat(chatId);
-                const isBroadcast = chat._ === 'channel' && !!chat.pFlags.broadcast;
                 const rights = getRights(chat);
-                const canAddAsAdmin = hasBotAdminRights(rights) && hasRights(chat, 'add_admins');
+                const canAddAsAdmin = backend.model.peer.hasBotAdminRights(rights) && backend.model.peer.hasRights(chat, 'add_admins');
                 if (canAddAsAdmin) {
                     const { participant, missing } = await getParticipantOrMissing(chat, options.botId);
-                    if (!canOpenBotAdminEditor(chat, missing)) {
+                    if (!backend.model.peer.canOpenBotAdminEditor(chat, missing)) {
                         toastNew({ langPackKey: 'Error.RequestPeer.NoRights.Group' });
                         return;
                     }
-                    const existingAdminRights = getBotExistingAdminRights(chat, participant);
-                    const initialAdminRights = mergeBotAdminRights(rights, existingAdminRights);
+                    const existingAdminRights = backend.model.peer.botExistingAdminRights(chat, participant);
+                    const initialAdminRights = backend.model.peer.mergeBotAdminRights(rights, existingAdminRights);
                     openUserPermissionsTab(appSidebarRight, chatId, participant, true, {
                         initialAdminRights,
                         existingAdminRights,
                         addingBot: {
                             startParam: options.startParam,
                             sendStartAfterAdmin: scope === 'groupAdmin',
-                            existingAdmin: isParticipantAdmin(participant)
+                            existingAdmin: backend.model.participant.isAdmin(participant)
                         }
                     });
                     appSidebarRight.toggleSidebar(true);

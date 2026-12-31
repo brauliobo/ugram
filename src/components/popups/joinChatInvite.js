@@ -13,16 +13,17 @@ import { toastNew } from '@components/toast';
 import PopupPeer from '@components/popups/peer';
 import '@components/popups/joinChatInvite.scss';
 import backend from '@backend';
+import { ChatInviteKind } from '@backend/model';
 // const FAKE_CHAT_ID = Number.MAX_SAFE_INTEGER - 0x1000;
 const getJoinLangKey = (chatInvite) => {
-    if (chatInvite._ === 'chatInvitePeek') {
+    if (backend.model.chatInvite.kind(chatInvite) === ChatInviteKind.PEEK) {
         const chat = chatInvite.chat;
-        return chat.pFlags.broadcast ? 'JoinByPeekChannelTitle' : 'JoinByPeekGroupTitle';
+        return backend.model.peer.isBroadcast(chat) ? 'JoinByPeekChannelTitle' : 'JoinByPeekGroupTitle';
     }
-    if (chatInvite.pFlags.request_needed) {
+    if (backend.model.chatInvite.isRequestNeeded(chatInvite)) {
         return 'RequestJoin.Button';
     }
-    if (chatInvite.pFlags.broadcast) {
+    if (backend.model.chatInvite.isBroadcast(chatInvite)) {
         return 'JoinByPeekChannelTitle';
     }
     return 'JoinByPeekGroupTitle';
@@ -36,18 +37,7 @@ export async function wrapChatInviteTitle(chatInvite, middleware) {
             noVerifiedIcon: false,
             noFakeIcon: false,
             noPremiumIcon: false,
-            peer: {
-                _: 'channel',
-                pFlags: {
-                    verified: chatInvite.pFlags.verified,
-                    scam: chatInvite.pFlags.scam,
-                    fake: chatInvite.pFlags.fake
-                },
-                date: 0,
-                id: 0,
-                photo: undefined,
-                title: ''
-            },
+            peer: backend.model.chatInvite.toTitlePeer(chatInvite),
             wrapOptions: {
                 middleware
             }
@@ -77,7 +67,7 @@ export async function wrapChatInviteAvatar(chatInvite, middleware, size) {
             isDialog: false,
             isSubscribed: !!chatInvite.subscription_pricing || undefined
         });
-        if (((_a = chatInvite.photo) === null || _a === void 0 ? void 0 : _a._) === 'photo') {
+        if (backend.model.media.isPhoto(chatInvite.photo)) {
             await wrapPhotoToAvatar(avatarElem, chatInvite.photo);
             if (chatInvite.subscription_pricing) {
                 avatarElem.setIsSubscribed(true);
@@ -134,12 +124,13 @@ export default class PopupJoinChatInvite extends PopupPeer {
     }
     static async open(hash, chatInvite) {
         
-            if (chatInvite._ === 'chatInviteAlready') {
+            const inviteKind = backend.model.chatInvite.kind(chatInvite);
+            if (inviteKind === ChatInviteKind.ALREADY) {
                 // load missing chat
                 await backend.chats.checkChatInvite(hash);
                 this.openChat(chatInvite.chat.id);
             }
-            else if (chatInvite._ === 'chatInvitePeek') {
+            else if (inviteKind === ChatInviteKind.PEEK) {
                 this.openChat(chatInvite.chat.id);
             }
             else {
@@ -173,11 +164,11 @@ export default class PopupJoinChatInvite extends PopupPeer {
                 this.description.remove();
                 this.description = undefined;
             }
-            const isBroadcast = chatInvite.pFlags.broadcast;
+            const isBroadcast = backend.model.chatInvite.isBroadcast(chatInvite);
             const peopleCount = i18n(isBroadcast ? 'Subscribers' : 'Members', [numberThousandSplitter(chatInvite.participants_count)]);
             peopleCount.classList.add('chat-participants-count');
             this.body.append(...[avatarElem.node, title, peopleCount, this.description].filter(Boolean));
-            if (chatInvite.pFlags.request_needed) {
+            if (backend.model.chatInvite.isRequestNeeded(chatInvite)) {
                 const caption = document.createElement('div');
                 _i18n(caption, isBroadcast ? 'RequestToJoinChannelDescription' : 'RequestToJoinGroupDescription');
                 caption.classList.add('chat-participants-count', 'request-caption');

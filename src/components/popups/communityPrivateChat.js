@@ -7,6 +7,7 @@ import appImManager from '@lib/appImManager';
 import {i18n} from '@lib/langPack';
 import PopupElement from './index.js';
 import styles from '@components/popups/communityPrivateChat.module.scss';
+import backend from '@backend';
 
 function text(key, args) {
   const value = i18n(key, args);
@@ -15,8 +16,8 @@ function text(key, args) {
 
 function getKind(peerId) {
   const peer = apiManagerProxy.getPeer(peerId);
-  if(peer?._ === 'user' && peer.pFlags?.bot) return 'bot';
-  if(peer?._ === 'channel' && peer.pFlags?.broadcast) return 'channel';
+  if(backend.model.peer.isBot(peer)) return 'bot';
+  if(backend.model.peer.isChannel(peer) && !backend.model.peer.isForbidden(peer) && backend.model.peer.isBroadcast(peer)) return 'channel';
   return 'group';
 }
 

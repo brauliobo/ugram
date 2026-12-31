@@ -5,12 +5,13 @@ import wrapPeerTitle from '@components/wrappers/peerTitle';
 import makeError from '@helpers/makeError';
 import rootScope from '@lib/rootScope';
 import backend from '@backend';
+import {ParticipantsFilterKind} from '@backend/model';
 
 function pickOwner(chatId, futureOwner) {
   return new Promise((resolve, reject) => {
     let selected = false;
     showPickUserPopup({
-      channelParticipantsFilter: (q) => ({_: 'channelParticipantsSearch', q}),
+      channelParticipantsFilter: (q) => backend.model.input.participantsFilter(ParticipantsFilterKind.SEARCH, q),
       prependPeerIds: futureOwner ? [futureOwner.id.toPeerId(false)] : undefined,
       peerId: chatId.toPeerId(true),
       channelParticipantsUpdateFilter: () => true,

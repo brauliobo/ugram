@@ -1,7 +1,6 @@
 import {VueRegionMode} from '@/vue';
 import {showPickUser2Popup} from './pickUser';
 import appImManager from '@lib/appImManager';
-import generateQId from '@appManagers/utils/inlineBots/generateQId';
 import rootScope from '@lib/rootScope';
 import {createVuePopup} from './vuePopupLifecycle';
 import WebAppPreparedMessagePopup from './WebAppPreparedMessagePopup.vue';
@@ -32,27 +31,14 @@ export default class PopupWebAppPreparedMessage {
 
   async share() {
     const {message, botId} = this.options;
-    const availableTypes = new Set(message.peer_types.map((item) => item._));
     const chosenPeerId = await showPickUser2Popup({
       peerType: ['dialogs', 'contacts'],
-      filterPeerTypeBy: (peer) => {
-        if(peer._ === 'user') {
-          if(peer.id === botId && availableTypes.has('inlineQueryPeerTypeSameBotPM')) return true;
-          if(peer.pFlags?.bot && availableTypes.has('inlineQueryPeerTypeBotPM')) return true;
-          return availableTypes.has('inlineQueryPeerTypePM');
-        }
-        if(peer._ === 'chat') return availableTypes.has('inlineQueryPeerTypeChat');
-        if(peer._ === 'channel') {
-          if(peer.pFlags?.broadcast) return availableTypes.has('inlineQueryPeerTypeBroadcast');
-          if(peer.pFlags?.megagroup) return availableTypes.has('inlineQueryPeerTypeChat');
-        }
-        return false;
-      },
+      filterPeerTypeBy: (peer) => backend.model.keyboard.matchesInlinePeerTypes(peer, message.peer_types, botId),
       chatRightsActions: ['send_inline']
     }).catch(() => undefined);
     if(!chosenPeerId) return;
     await appImManager.setInnerPeer({peerId: chosenPeerId});
-    const queryAndResultIds = generateQId(message.query_id, message.result.id);
+    const queryAndResultIds = backend.model.keyboard.inlineQueryId(message.query_id, message.result.id);
     const sent = await backend.bots.sendInlineResult(
       chosenPeerId,
       botId,

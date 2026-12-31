@@ -4,15 +4,13 @@ import PopupElement, { addCancelButton } from '.';
 import PopupPeer from '@components/popups/peer';
 import { ChatType } from '@components/chat/chatType';
 import { i18n } from '@lib/langPack';
-import hasRights from '@appManagers/utils/chats/hasRights';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import { formatFullSentTime } from '@helpers/date';
 import tsNow from '@helpers/tsNow';
 import PopupDeleteMegagroupMessages from '@components/popups/deleteMegagroupMessages';
-import getParticipantPeerId from '@appManagers/utils/chats/getParticipantPeerId';
 import namedPromises from '@helpers/namedPromises';
-import isEphemeralMessage from '@appManagers/utils/messages/isEphemeralMessage';
 import backend from '@backend';
+import { MediaKind, ParticipantsFilterKind } from '@backend/model';
 export default class PopupDeleteMessages {
     constructor(peerId, mids, type, onConfirm, threadId) {
         this.peerId = peerId;
@@ -35,16 +33,16 @@ export default class PopupDeleteMessages {
                     backend.messages.getScheduledMessageByPeer(peerId, mid) :
                     backend.messages.getMessageByPeer(peerId, mid)))
             });
-            const isEphemeral = !!messages.length && messages.every(isEphemeralMessage);
+            const isEphemeral = !!messages.length && messages.every((message) => backend.model.message.isEphemeral(message));
             const isMegagroup = await backend.peers.isMegagroup(peerId);
-            if (!isEphemeral && isMegagroup && !messages.some((message) => message.pFlags.out)) {
+            if (!isEphemeral && isMegagroup && !messages.some((message) => backend.model.message.isOut(message))) {
                 const participants = await backend.profile.getParticipants({
                     id: peerId.toChatId(),
-                    filter: { _: 'channelParticipantsAdmins' },
+                    filter: backend.model.input.participantsFilter(ParticipantsFilterKind.ADMINS),
                     limit: 100
                 });
                 const foundAdmin = messages.some((message) => {
-                    return participants.participants.some((participant) => getParticipantPeerId(participant) === message.fromId);
+                    return participants.participants.some((participant) => backend.model.participant.peerId(participant) === message.fromId);
                 });
                 if (!foundAdmin) {
                     PopupElement.createPopup(PopupDeleteMegagroupMessages, {
@@ -107,7 +105,7 @@ export default class PopupDeleteMessages {
                 canRevoke = canRevoke.filter((mid, idx) => {
                     const message = messages[idx];
                     const media = message.media;
-                    if ((media === null || media === void 0 ? void 0 : media._) === 'messageMediaDice') {
+                    if (backend.model.media.kind(media) === MediaKind.DICE) {
                         return false;
                     }
                     return true;
@@ -131,8 +129,8 @@ export default class PopupDeleteMessages {
             }
             else {
                 const chat = await backend.chats.getChat(peerId.toChatId());
-                const _hasRights = hasRights(chat, 'delete_messages');
-                if (chat._ === 'chat') {
+                const _hasRights = backend.model.peer.hasRights(chat, 'delete_messages');
+                if (backend.model.peer.isChat(chat) && !backend.model.peer.isForbidden(chat)) {
                     canRevoke = _hasRights ? canRevoke : canRevoke.filter((mid, idx) => {
                         const message = messages[idx];
                         return message.fromId === rootScope.myId;
@@ -155,9 +153,8 @@ export default class PopupDeleteMessages {
                 else {
                     let foundGiveaway;
                     messages.find((message) => {
-                        var _a;
                         return message &&
-                            ((_a = message.media) === null || _a === void 0 ? void 0 : _a._) === 'messageMediaGiveaway' &&
+                            backend.model.media.kind(message.media) === MediaKind.GIVEAWAY &&
                             !message.fwdFromId &&
                             (foundGiveaway = message.media);
                     });
