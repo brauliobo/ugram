@@ -1,4 +1,5 @@
 import {NotificationSoundKind} from '@backend/model/kinds.js';
+import convertKeyToInputKey from '@helpers/string/convertKeyToInputKey';
 import isMutedUtil from '@appManagers/utils/notify/isMuted';
 
 const SOUND_KIND_MAP = Object.freeze({
@@ -13,5 +14,42 @@ export default Object.freeze({
   isMuted: (settings) => !!isMutedUtil(settings),
   isNotifyPeer: (entity) => entity?._ === 'notifyPeer',
   isSavedRingtones: (entity) => entity?._ === 'account.savedRingtones',
-  isReactionNotificationsFromAll: (entity) => entity?._ === 'reactionNotificationsFromAll'
+  isReactionNotificationsFromAll: (entity) => entity?._ === 'reactionNotificationsFromAll',
+  createSound: ({kind = NotificationSoundKind.DEFAULT, id} = {}) => {
+    if(kind === NotificationSoundKind.NONE) return {_: 'notificationSoundNone'};
+    if(kind === NotificationSoundKind.RINGTONE && id !== undefined && id !== null && id !== '') {
+      return {_: 'notificationSoundRingtone', id};
+    }
+    return {_: 'notificationSoundDefault'};
+  },
+  createReactionNotifyFrom: (value) => (value === 'all' ?
+    {_: 'reactionNotificationsFromAll'} :
+    {_: 'reactionNotificationsFromContacts'}),
+  createReactionsNotifySettings: ({sound, showPreviews, messagesNotifyFrom, storiesNotifyFrom, pollVotesNotifyFrom} = {}) => ({
+    _: 'reactionsNotifySettings',
+    sound,
+    show_previews: showPreviews,
+    messages_notify_from: messagesNotifyFrom,
+    stories_notify_from: storiesNotifyFrom,
+    poll_votes_notify_from: pollVotesNotifyFrom
+  }),
+  toPeerNotifySettings: (settings) => (settings ? {...settings, _: 'peerNotifySettings'} : {_: 'peerNotifySettings'}),
+  toInputNotifySettings: (settings, patch = {}) => {
+    const next = structuredClone(settings || {});
+    next._ = 'inputPeerNotifySettings';
+    if(patch.muteUntil !== undefined) next.mute_until = patch.muteUntil;
+    if(patch.showPreviews !== undefined) next.show_previews = patch.showPreviews;
+    if(patch.sound !== undefined) next.sound = patch.sound;
+    if(patch.otherSound !== undefined) next.other_sound = patch.otherSound;
+    if('storiesMuted' in patch) {
+      if(patch.storiesMuted === undefined) delete next.stories_muted;
+      else next.stories_muted = patch.storiesMuted;
+    }
+    if('storiesHideSender' in patch) {
+      if(!patch.storiesHideSender) delete next.stories_hide_sender;
+      else next.stories_hide_sender = true;
+    }
+    return next;
+  },
+  notifyPeerInputKey: (peer) => (peer?._ ? convertKeyToInputKey(peer._) : '')
 });

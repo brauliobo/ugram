@@ -41,5 +41,22 @@ export default Object.freeze({
   isUnread: (reactor) => !!reactor?.pFlags?.unread,
   isAnonymous: (reactor) => !!reactor?.pFlags?.anonymous,
   equals: (a, b) => !!reactionsEqual(a, b),
-  isEffectPremiumRequired: (effect) => !!effect?.pFlags?.premium_required
+  isEffectPremiumRequired: (effect) => !!effect?.pFlags?.premium_required,
+  createChatReactions: ({kind, allowCustom = false, reactions = []} = {}) => {
+    switch(kind) {
+      case ChatReactionsKind.ALL:
+        return {
+          _: 'chatReactionsAll',
+          pFlags: allowCustom ? {allow_custom: true} : {}
+        };
+      case ChatReactionsKind.SOME:
+        return {
+          _: 'chatReactionsSome',
+          reactions
+        };
+      case ChatReactionsKind.NONE:
+      default:
+        return {_: 'chatReactionsNone'};
+    }
+  }
 });

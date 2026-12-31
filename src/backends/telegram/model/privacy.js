@@ -1,4 +1,5 @@
 import {ContactRequirementKind, PrivacyRuleKind} from '@backend/model/kinds.js';
+import convertKeyToInputKey from '@helpers/string/convertKeyToInputKey';
 import getPrivacyRulesDetails from '@appManagers/utils/privacy/getPrivacyRulesDetails';
 
 const PRIVACY_RULE_MAP = Object.freeze({
@@ -99,5 +100,16 @@ export default Object.freeze({
   }),
   isGiftDisallowed: (settings, flag) => !!settings?.disallowed_gifts?.pFlags?.[flag],
   rulesDetails: (rules) => getPrivacyRulesDetails(rules),
-  applyGlobalSettings
+  applyGlobalSettings,
+  setAutoDownloadDisabled: (settings, disabled) => {
+    const next = structuredClone(settings);
+    next.pFlags ??= {};
+    if(disabled) {
+      next.pFlags.disabled = true;
+    } else {
+      delete next.pFlags.disabled;
+    }
+    return next;
+  },
+  privacyKeyInputName: (key) => (key?._ ? convertKeyToInputKey(key._) : '')
 });

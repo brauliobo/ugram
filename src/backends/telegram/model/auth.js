@@ -109,5 +109,12 @@ export default Object.freeze({
   resultTypeName: (result) => result?._ || 'unknown',
   attachAuthCodePhone,
   mapAuthCodeError,
-  createPasskeyCredential: getInputPasskeyCredential
+  createPasskeyCredential: getInputPasskeyCredential,
+  withAuthorizationCallRequestsDisabled: (authorization, disabled) => ({
+    ...authorization,
+    pFlags: {
+      ...authorization.pFlags,
+      call_requests_disabled: disabled ? true : undefined
+    }
+  })
 });

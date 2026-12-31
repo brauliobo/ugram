@@ -34,5 +34,25 @@ export default Object.freeze({
     title: '',
     pFlags: {},
     settings
+  }),
+  createColorWallPaper: (hex) => ({
+    _: 'wallPaperNoFile',
+    id: 0,
+    pFlags: {},
+    settings: {
+      _: 'wallPaperSettings',
+      background_color: parseInt(hex.slice(1), 16),
+      pFlags: {}
+    }
+  }),
+  withBlur: (wallPaper, blur) => ({
+    ...wallPaper,
+    settings: {
+      ...(wallPaper.settings || {_: 'wallPaperSettings'}),
+      pFlags: {
+        ...wallPaper.settings?.pFlags,
+        blur: blur || undefined
+      }
+    }
   })
 });
