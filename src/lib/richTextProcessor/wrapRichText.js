@@ -825,7 +825,7 @@ export default function wrapRichText(text, options = {}) {
         const loadPromise = renderer.add({
             addCustomEmojis: customEmojis,
             lazyLoadQueue: options.lazyLoadQueue,
-            onlyThumb: options.wrappingDraft
+            onlyThumb: Boolean(options.onlyThumb || options.wrappingDraft)
         });
         (_k = options.loadPromises) === null || _k === void 0 ? void 0 : _k.push(loadPromise);
         // recordPromise(loadPromise, 'render emojis: ' + docIds.length);

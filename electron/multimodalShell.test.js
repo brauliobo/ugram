@@ -1385,4 +1385,37 @@ describe('Electron multi-modal shell', () => {
 
     shell.destroy();
   });
+
+  it('force-injects background animation pause stylesheet on dom-ready and did-finish-load for hidden external views', async() => {
+    const {shell, createdViews} = createHarness({
+      telegramUrl: 'http://localhost:18181/index.html',
+      shellUrl:    'http://localhost:18181/shell.html'
+    });
+
+    // Ensure hidden X and WhatsApp views while Telegram remains active
+    const xView = shell.ensureView('x');
+    const waView = shell.ensureView('whatsapp');
+    expect(createdViews.length).toBeGreaterThanOrEqual(3);
+
+    // Clear initial about:blank executeJavaScript calls made before page load
+    xView.webContents.executeJavaScript.mockClear();
+    waView.webContents.executeJavaScript.mockClear();
+
+    // When real pages fire dom-ready / did-finish-load while still hidden, pause CSS must be injected
+    xView.webContents.emit('dom-ready');
+    waView.webContents.emit('did-finish-load');
+
+    const xScripts = xView.webContents.executeJavaScript.mock.calls.map(([script]) => String(script));
+    const waScripts = waView.webContents.executeJavaScript.mock.calls.map(([script]) => String(script));
+    expect(xScripts.some((s) => s.includes('ugram-bg-pause') && s.includes('animation-play-state:paused'))).toBe(true);
+    expect(waScripts.some((s) => s.includes('ugram-bg-pause') && s.includes('animation-play-state:paused'))).toBe(true);
+
+    // Switching to WhatsApp removes the pause stylesheet
+    waView.webContents.executeJavaScript.mockClear();
+    await shell.switchMode('whatsapp');
+    const resumeScripts = waView.webContents.executeJavaScript.mock.calls.map(([script]) => String(script));
+    expect(resumeScripts.some((s) => s.includes("getElementById('ugram-bg-pause')?.remove()"))).toBe(true);
+
+    shell.destroy();
+  });
 });

@@ -543,6 +543,12 @@ describe('LocalCacheDb & LocalCacheHydrator', () => {
     expect(flushRes.fullPeers).toBe(1);
     expect(flushRes.forumTopics).toBe(2);
 
+    // Re-persisting identical fullPeer & forumTopics should be deduplicated (0 IDB writes)
+    await persistFullPeer(101, {_: 'userFull', id: 101, about: 'Batched bio'}, {db});
+    await persistForumTopics(-10050, [{_: 'forumTopic', id: 1, title: 'General', peerId: -10050}], {db});
+    const dedupFlush = await flushPendingSnapshots(1, db);
+    expect(dedupFlush.flushed).toBe(false);
+
     // Seed 60 dialogs + 60 peers and verify cold start hydrates top 50 immediately via by_index_key cursor
     const dialogs = [];
     const peers = [];

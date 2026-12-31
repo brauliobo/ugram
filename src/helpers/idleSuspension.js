@@ -226,9 +226,10 @@ export function installIdleSuspension() {
   }
   installed = true;
 
-  // Enforce "videos only play on window/chat focus, if visible" for any video
-  // that tries to autoplay while unfocused, hidden, or inside a parked chat.
-  document.addEventListener('play', (event) => {
+  // Enforce "videos only play on window/chat focus, if visible" (and never inside passive
+  // chatlist rows / topic icons) for any video that tries to autoplay — listen on both
+  // `play` and `playing` so videos created with `autoplay` before DOM insertion are also caught.
+  const onVideoPlayAttempt = (event) => {
     const target = event.target;
     if(!(target instanceof HTMLVideoElement)) {
       return;
@@ -236,7 +237,9 @@ export function installIdleSuspension() {
     if(!canPlayVideoNow(target)) {
       deferVideoPlayback(target);
     }
-  }, true);
+  };
+  document.addEventListener('play', onVideoPlayAttempt, true);
+  document.addEventListener('playing', onVideoPlayAttempt, true);
 
   idleController.addEventListener('change', (idle) => {
     applyIdleSuspensionState(idle);

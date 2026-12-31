@@ -724,5 +724,38 @@ describe('Desktop notification regressions', () => {
         idleController.focusResolve = origResolve;
       }
     });
+
+    it('skips 1s title-blink interval when idle has zero pending notifications or on desktop multimodal', async() => {
+      const {UiNotificationsManager} = await import('@lib/uiNotificationsManager');
+      const apiManagerProxy = (await import('@lib/apiManagerProxy')).default;
+      const setIntervalSpy = vi.spyOn(apiManagerProxy, 'setInterval').mockResolvedValue(42);
+      const clearIntervalSpy = vi.spyOn(apiManagerProxy, 'clearInterval').mockResolvedValue(undefined);
+      const prevMultimodal = window.electronHelpers?.multimodal;
+      const manager = new UiNotificationsManager();
+      manager.construct();
+      try {
+        // Zero pending notifications while idle -> zero 1s SharedWorker interval
+        manager.getNotificationsCountForAllAccountsForTitle = vi.fn().mockResolvedValue(0);
+        await manager.toggleToggler(true);
+        expect(setIntervalSpy).not.toHaveBeenCalled();
+
+        // Desktop multimodal with pending notifications -> updates title once with zero 1s interval
+        window.electronHelpers = {
+          ...(window.electronHelpers || {}),
+          multimodal: {focusWorkspace: vi.fn()}
+        };
+        manager.getNotificationsCountForAllAccountsForTitle = vi.fn().mockResolvedValue(3);
+        await manager.toggleToggler(true);
+        expect(setIntervalSpy).not.toHaveBeenCalled();
+        expect(manager.titleChanged).toBe(true);
+      } finally {
+        manager.titleMiddlewareHelper.clean();
+        setIntervalSpy.mockRestore();
+        clearIntervalSpy.mockRestore();
+        if(window.electronHelpers) {
+          window.electronHelpers.multimodal = prevMultimodal;
+        }
+      }
+    });
   });
 });

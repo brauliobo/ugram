@@ -3,6 +3,7 @@ import idleController, {IdleController, isMultimodalStateBackgrounded} from '@he
 import {
   applyIdleSuspensionState,
   canPlayVideoNow,
+  installIdleSuspension,
   pauseVideosInContainer,
   resumeVideosInContainer
 } from '@helpers/idleSuspension';
@@ -338,5 +339,25 @@ describe('idle CPU and focus-only video suspension', () => {
     expect(canPlayVideoNow(topicVideo)).toBe(false);
     safePlay(topicVideo);
     expect(topicVideo.play).not.toHaveBeenCalled();
+
+    // Even if an autoplay video starts playing before DOM attachment, `playing` capture pauses it
+    installIdleSuspension();
+    const autoplayTopicVideo = createMockVideo({paused: false, inViewport: true});
+    topic.append(autoplayTopicVideo);
+    autoplayTopicVideo.dispatchEvent(new Event('playing'));
+    expect(autoplayTopicVideo.pause).toHaveBeenCalledTimes(1);
+  });
+
+  it('forwards onlyThumb from wrapCustomEmoji into CustomEmojiRenderer.add', async() => {
+    const {default: wrapCustomEmoji} = await import('@components/wrappers/customEmoji');
+    const {CustomEmojiRendererElement} = await import('@lib/customEmoji/renderer');
+    const addSpy = vi.spyOn(CustomEmojiRendererElement.prototype, 'add').mockReturnValue(Promise.resolve());
+    try {
+      wrapCustomEmoji({docIds: ['5373001317042101552'], onlyThumb: true});
+      expect(addSpy).toHaveBeenCalledTimes(1);
+      expect(addSpy.mock.calls[0][0].onlyThumb).toBe(true);
+    } finally {
+      addSpy.mockRestore();
+    }
   });
 });

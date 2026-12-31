@@ -1,5 +1,5 @@
 import wrapRichText from '@lib/richTextProcessor/wrapRichText';
-export default function wrapCustomEmoji({ docIds, loadPromises, middleware, lazyLoadQueue, customEmojiSize, animationGroup, textColor }) {
+export default function wrapCustomEmoji({docIds, loadPromises, middleware, lazyLoadQueue, customEmojiSize, animationGroup, textColor, onlyThumb}) {
     const text = ' '.repeat(docIds.length);
     const entities = [];
     docIds.forEach((docId, idx) => {
@@ -17,7 +17,8 @@ export default function wrapCustomEmoji({ docIds, loadPromises, middleware, lazy
         customEmojiSize,
         middleware,
         lazyLoadQueue,
-        textColor
+        textColor,
+        onlyThumb
     });
     return wrapped;
 }

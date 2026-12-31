@@ -1,6 +1,5 @@
 import getPeerTitle from '@components/wrappers/getPeerTitle';
 import wrapMessageForReply from '@components/wrappers/messageForReply';
-import { FontFamily } from '@config/font';
 import { APP_TITLE, sanitizeAppTitle } from '@config/app';
 import {MOUNT_CLASS_TO} from '@config/debug';
 import { NOTIFICATION_BADGE_PATH, NOTIFICATION_ICON_PATH } from '@config/notifications';
@@ -28,7 +27,6 @@ import apiManagerProxy from '@lib/apiManagerProxy';
 import commonStateStorage from '@lib/commonStateStorage';
 import { createProxiedManagersForAccount } from '@lib/getProxiedManagers';
 import AccountController from '@lib/accounts/accountController';
-import { createAppURLForAccount } from '@lib/accounts/createAppURLForAccount';
 import createNotificationImage from '@helpers/createNotificationImage';
 import { getMiddleware } from '@helpers/middleware';
 import { joinDeepPath } from '@helpers/object/setDeepProperty';
@@ -37,9 +35,16 @@ import PasscodeLockScreenController from '@components/passcodeLock/passcodeLockS
 import { useAppSettings } from '@stores/appSettings';
 import AudioAssetPlayer from '@helpers/audioAssetPlayer';
 import appNavigationController from '@components/appNavigationController';
-import {getPlatformMultimodal, getPlatformShell} from '@/ugram/platform';
+import {getPlatformMultimodal} from '@/ugram/platform';
+import {
+  drawNotificationFaviconDataUrl,
+  focusTelegramWorkspace,
+  hasDesktopTelegramMultimodal,
+  NOTIFICATION_OPEN_CHANNEL_NAME,
+  openDifferentAccountNotification
+} from '@lib/uiNotifications/helpers';
+export {NOTIFICATION_OPEN_CHANNEL_NAME};
 const SHOW_NOTIFICATIONS_FOR_OTHER_ACCOUNT = true;
-export const NOTIFICATION_OPEN_CHANNEL_NAME = 'ugram_notification_open';
 // * push loc_key prefix of a reaction to our own story ('REACT_STORY', 'REACT_STORY_HIDDEN')
 const STORY_REACTION_LOC_KEY = 'REACT_STORY';
 // * cancels are fired per message, so batch them into a single storage write
@@ -63,47 +68,6 @@ function wrapUserName(user) {
         name += ' ' + user.last_name;
     name = limitSymbols(name, 12, 15);
     return wrapPlainText(name);
-}
-function focusTelegramWorkspace(accountNumber) {
-  const multimodal = getPlatformMultimodal();
-  const accountId = accountNumber !== undefined && accountNumber !== null ? String(accountNumber) : undefined;
-  if(typeof multimodal?.focusWorkspace === 'function') {
-    return Promise.resolve(
-      accountId !== undefined ?
-        multimodal.focusWorkspace('telegram', accountId) :
-        multimodal.focusWorkspace('telegram')
-    ).catch(() => {});
-  }
-  if(accountId !== undefined && typeof multimodal?.switchTelegramAccount === 'function') {
-    return Promise.resolve(multimodal.switchTelegramAccount(accountNumber, {switchMode: true, focus: true})).catch(() => {});
-  }
-  if(typeof multimodal?.switchMode === 'function') {
-    return Promise.resolve(multimodal.switchMode('telegram')).catch(() => {});
-  }
-}
-function hasDesktopTelegramMultimodal() {
-  const multimodal = getPlatformMultimodal();
-  return typeof multimodal?.focusWorkspace === 'function' ||
-    typeof multimodal?.switchTelegramAccount === 'function';
-}
-function broadcastNotificationOpen(payload) {
-  if(typeof BroadcastChannel !== 'function') {
-    return;
-  }
-  try {
-    const channel = new BroadcastChannel(NOTIFICATION_OPEN_CHANNEL_NAME);
-    channel.postMessage(payload);
-    channel.close();
-  } catch(_err) {}
-}
-function openDifferentAccountNotification(accountNumber, target, fallbackParams) {
-  if(hasDesktopTelegramMultimodal()) {
-    void focusTelegramWorkspace(accountNumber);
-    broadcastNotificationOpen({accountNumber, ...target});
-    return;
-  }
-  const url = createAppURLForAccount(accountNumber, fallbackParams);
-  getPlatformShell().openExternal?.(url);
 }
 export class UiNotificationsManager {
     constructor() {
@@ -152,38 +116,16 @@ export class UiNotificationsManager {
             if (titleChanged) {
                 this.resetTitle(true);
             }
-            if (!count || titleChanged) {
+            if(!count) {
+                this.titleMiddlewareHelper.clean();
+                return;
+            }
+            if(titleChanged) {
                 return;
             }
             this.titleChanged = true;
             document.title = I18n.format('Notifications.Count', true, [count]);
-            const canvas = document.createElement('canvas');
-            canvas.width = 32 * window.devicePixelRatio;
-            canvas.height = canvas.width;
-            const ctx = canvas.getContext('2d');
-            ctx.beginPath();
-            ctx.arc(canvas.width / 2, canvas.height / 2, canvas.width / 2, 0, 2 * Math.PI, false);
-            ctx.fillStyle = '#3390ec';
-            ctx.fill();
-            let fontSize = 24;
-            let str = '' + count;
-            if (count < 10) {
-                fontSize = 22;
-            }
-            else if (count < 100) {
-                fontSize = 20;
-            }
-            else {
-                str = '99+';
-                fontSize = 16;
-            }
-            fontSize *= window.devicePixelRatio;
-            ctx.font = `700 ${fontSize}px ${FontFamily}`;
-            ctx.textBaseline = 'middle';
-            ctx.textAlign = 'center';
-            ctx.fillStyle = 'white';
-            ctx.fillText(str, canvas.width / 2, canvas.height * .5625);
-            this.setFavicon(canvas.toDataURL());
+            this.setFavicon(drawNotificationFaviconDataUrl(count));
         };
         this.updateLocalSettings = async() => {
             webPushApiManager.setSettings(this.settings);
@@ -337,6 +279,11 @@ export class UiNotificationsManager {
         rootScope.addEventListener('settings_updated', ({key}) => {
             if(typeof key === 'string' && (key === NOTIFICATIONS_SETTINGS_PATH || key.startsWith(`${NOTIFICATIONS_SETTINGS_PATH}\x01`))) {
                 void this.onPushConditionsChange();
+            }
+        });
+        rootScope.addEventListener('notification_count_update', () => {
+            if(!this.stopped && idleController.isIdle) {
+                void this.toggleToggler();
             }
         });
         rootScope.addEventListener('notification_reset', (peerString) => {
@@ -793,19 +740,34 @@ export class UiNotificationsManager {
         this.setFavicon();
     }
     async toggleToggler(enable = idleController.isIdle) {
-        if (IS_MOBILE)
+        if(IS_MOBILE)
             return;
         this.titleMiddlewareHelper.clean();
         const middleware = this.titleMiddlewareHelper.get();
-        if (!enable) {
+        if(!enable) {
             this.resetTitle();
+            return;
         }
-        else {
-            const titleInterval = await apiManagerProxy.setInterval(this.onTitleInterval, 1000);
-            middleware.onClean(() => {
-                apiManagerProxy.clearInterval(titleInterval);
-            });
+        const count = await this.getNotificationsCountForAllAccountsForTitle();
+        if(!middleware()) {
+            return;
         }
+        if(!count) {
+            this.resetTitle();
+            return;
+        }
+        // In Electron desktop, avoid blinking the webview title/favicon every 1s (which
+        // otherwise runs a SharedWorker interval, reads IndexedDB, encodes a canvas PNG,
+        // and broadcasts multimodal IPC every second). Update the title once per count change.
+        if(hasDesktopTelegramMultimodal()) {
+            this.titleChanged = true;
+            document.title = I18n.format('Notifications.Count', true, [count]);
+            return;
+        }
+        const titleInterval = await apiManagerProxy.setInterval(this.onTitleInterval, 1000);
+        middleware.onClean(() => {
+            apiManagerProxy.clearInterval(titleInterval);
+        });
     }
     setFavicon(href) {
         if (this.prevFavicon === href) {

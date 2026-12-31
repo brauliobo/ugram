@@ -6,6 +6,7 @@ import {getPlatformMultimodal} from '@/ugram/platform';
 
 const FOCUS_EVENT_NAME = IS_TOUCH_SUPPORTED ? 'touchstart' : 'mousemove';
 const WAKE_EVENTS = [FOCUS_EVENT_NAME, 'pointerdown', 'keydown', 'wheel'];
+const INACTIVITY_EVENTS = ['pointermove', 'pointerdown', 'keydown', 'wheel'];
 const OPEN_WINDOW_INACTIVITY_MS = 30000;
 const ACTIVITY_RESET_THROTTLE_MS = 2000;
 const DO_NOT_IDLE = IS_PREVIEW; // the preview window is never focused — don't let it look idle
@@ -243,7 +244,7 @@ export class IdleController extends EventListenerBase {
     if(this._isIdle) {
       this.clearInactivityTimer();
       if(this.inactivityListening) {
-        for(const eventName of WAKE_EVENTS) {
+        for(const eventName of INACTIVITY_EVENTS) {
           win.removeEventListener(eventName, this.onForegroundInteraction);
         }
         this.inactivityListening = false;
@@ -262,7 +263,7 @@ export class IdleController extends EventListenerBase {
         this.activityListening = false;
       }
       if(this.inactivityTimeoutMs > 0 && !this.inactivityListening) {
-        for(const eventName of WAKE_EVENTS) {
+        for(const eventName of INACTIVITY_EVENTS) {
           win.addEventListener(eventName, this.onForegroundInteraction, {passive: true});
         }
         this.inactivityListening = true;
@@ -279,6 +280,8 @@ export class IdleController extends EventListenerBase {
       prev.removeEventListener('focus', this.onActive);
       for(const eventName of WAKE_EVENTS) {
         prev.removeEventListener(eventName, this.onActivity);
+      }
+      for(const eventName of INACTIVITY_EVENTS) {
         prev.removeEventListener(eventName, this.onForegroundInteraction);
       }
       prev.document?.removeEventListener('visibilitychange', this.onVisibilityChange);

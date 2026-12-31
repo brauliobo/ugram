@@ -16,7 +16,7 @@ export const LOCAL_CACHE_HYDRATOR_DEFAULTS = {
   coalesceDebounceMs: 3000,
   maxCoalesceWaitMs: 10000,
   idleTimeoutMs: 1500,
-  pruneMinIntervalMs: 30000,
+  pruneMinIntervalMs: 300000,
   pruneWriteThreshold: 100,
   workerRpcTimeoutMs: 15000,
   coldStartInitialDialogs: 24,
@@ -77,6 +77,14 @@ function computeMessageSignature(msg) {
   return `${msg.date ?? 0}|${msg.edit_date ?? 0}|${msg.message?.length ?? 0}|${msg.reactions?.results?.length ?? 0}|${msg.media?._ ?? ''}`;
 }
 
+function computeFullPeerSignature(fullPeer) {
+  return `${fullPeer._ ?? ''}|${fullPeer.about ?? ''}|${fullPeer.pinned_msg_id ?? 0}|${fullPeer.participants_count ?? 0}|${fullPeer.admins_count ?? 0}|${fullPeer.kicked_count ?? 0}|${fullPeer.banned_count ?? 0}|${fullPeer.folder_id ?? 0}|${fullPeer.chat_photo?.id ?? fullPeer.profile_photo?.id ?? ''}|${fullPeer.notify_settings?.mute_until ?? 0}|${fullPeer.notify_settings?.silent ? 1 : 0}|${fullPeer.read_inbox_max_id ?? 0}|${fullPeer.read_outbox_max_id ?? 0}|${fullPeer.unread_count ?? 0}`;
+}
+
+function computeForumTopicSignature(topic) {
+  return `${topic.id ?? ''}|${topic.title ?? ''}|${topic.icon_emoji_id ?? ''}|${topic.icon_color ?? ''}|${topic.top_message ?? 0}|${topic.unread_count ?? 0}|${topic.read_inbox_max_id ?? 0}|${topic.read_outbox_max_id ?? 0}|${topic.unread_mentions_count ?? 0}|${topic.unread_reactions_count ?? 0}|${topic.date ?? 0}|${topic.pFlags?.pinned ? 1 : 0}|${topic.pFlags?.closed ? 1 : 0}`;
+}
+
 function getOrCreateQueue(accountNumber, customDb) {
   const key = customDb ? customDb : `account:${accountNumber}`;
   let queue = pendingQueues.get(key);
@@ -93,6 +101,8 @@ function getOrCreateQueue(accountNumber, customDb) {
       lastDialogSignatures: new Map(),
       lastPeerSignatures: new Map(),
       lastMessageSignatures: new Map(),
+      lastFullPeerSignatures: new Map(),
+      lastForumTopicSignatures: new Map(),
       debounceTimer: null,
       maxWaitTimer: null,
       cancelIdle: null,
@@ -740,6 +750,11 @@ export async function persistFullPeer(peerIdOrOptions, fullPeerArg, options = {}
   }
   const queue = getOrCreateQueue(accountNumber, customDb);
   const peerKey = String(peerId);
+  const signature = computeFullPeerSignature(fullPeer);
+  if(queue.lastFullPeerSignatures.get(peerKey) === signature) {
+    return true;
+  }
+  queue.lastFullPeerSignatures.set(peerKey, signature);
   queue.fullPeers.set(peerKey, {peer_id: peerKey, updated_at: Date.now(), payload: fullPeer});
   if(immediate) {
     return !(await flushQueue(queue)).error;
@@ -777,6 +792,11 @@ export async function persistForumTopics(peerIdOrOptions, topicsArg, options = {
     if(!topic || topic.id === undefined) continue;
     const numericTopicId = Number(topic.id);
     const key = `${peerKey}:${topic.id}`;
+    const signature = computeForumTopicSignature(topic);
+    if(queue.lastForumTopicSignatures.get(key) === signature) {
+      continue;
+    }
+    queue.lastForumTopicSignatures.set(key, signature);
     queue.forumTopics.set(key, {
       key,
       peer_id: peerKey,
@@ -939,6 +959,8 @@ export async function clearAccountLocalCache(accountNumber = 1, customDb) {
     queue.lastDialogSignatures.clear();
     queue.lastPeerSignatures.clear();
     queue.lastMessageSignatures.clear();
+    queue.lastFullPeerSignatures.clear();
+    queue.lastForumTopicSignatures.clear();
     queue.writesSincePrune = 0;
   }
   try {

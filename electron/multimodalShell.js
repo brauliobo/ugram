@@ -341,7 +341,7 @@ function createMultimodalShell({
     emitStateChange
   });
 
-  const syncThrottling = () => syncExternalViewThrottling({destroyed, mainWindow, activeMode, overlayVisible, getActiveAccountId, views});
+  const syncThrottling = (opts) => syncExternalViewThrottling({destroyed, mainWindow, activeMode, overlayVisible, getActiveAccountId, views, ...opts});
 
   function syncViewLayout() {
     if(destroyed || !isWindowUsable(mainWindow)) {
@@ -647,8 +647,9 @@ function createMultimodalShell({
 
     wc.on?.('dom-ready', () => {
       wc.executeJavaScript?.(SERVICE_NOTIFICATION_HOOK_SCRIPT, true)?.catch?.(() => {});
-      syncThrottling();
+      syncThrottling({force: true, targetWc: wc});
     });
+    wc.on?.('did-finish-load', () => syncThrottling({force: true, targetWc: wc}));
 
     attachMetaListeners(wc, ensureAccountMeta(mode, resolvedAccountId));
 

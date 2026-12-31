@@ -11,6 +11,12 @@ const lastAppliedVisibility = new WeakMap();
 
 const SUSPEND_EXTERNAL_ANIMATIONS_SCRIPT = `(() => {
   try {
+    if(!document.getElementById('ugram-bg-pause')) {
+      const st = document.createElement('style');
+      st.id = 'ugram-bg-pause';
+      st.textContent = '*{animation-play-state:paused!important;transition-duration:0s!important}';
+      (document.head || document.documentElement)?.appendChild(st);
+    }
     for(const v of document.querySelectorAll('video')) { if(!v.paused) v.pause(); }
     if(typeof document.getAnimations === 'function') {
       const s = window.__ugramPausedAnims || (window.__ugramPausedAnims = new Set());
@@ -23,6 +29,7 @@ const SUSPEND_EXTERNAL_ANIMATIONS_SCRIPT = `(() => {
 
 const RESUME_EXTERNAL_ANIMATIONS_SCRIPT = `(() => {
   try {
+    document.getElementById('ugram-bg-pause')?.remove();
     const s = window.__ugramPausedAnims;
     if(!s) return;
     for(const a of Array.from(s)) {
@@ -44,7 +51,9 @@ function syncExternalViewThrottling({
   activeMode,
   overlayVisible,
   getActiveAccountId,
-  views
+  views,
+  force = false,
+  targetWc = null
 }) {
   if(destroyed || !isWindowUsable(mainWindow)) {
     return;
@@ -57,7 +66,7 @@ function syncExternalViewThrottling({
 
   for(const [viewKey, view] of views.entries()) {
     const wc = getUsableWebContents(view);
-    if(!wc) {
+    if(!wc || (targetWc && wc !== targetWc)) {
       continue;
     }
     const mode = String(viewKey).split(':')[0];
@@ -69,7 +78,7 @@ function syncExternalViewThrottling({
       wc.setBackgroundThrottling(!isActiveAndVisible);
     }
     const prevVisible = lastAppliedVisibility.get(wc);
-    if(prevVisible !== isActiveAndVisible) {
+    if(force || prevVisible !== isActiveAndVisible) {
       lastAppliedVisibility.set(wc, isActiveAndVisible);
       if(typeof wc.executeJavaScript === 'function') {
         const script = isActiveAndVisible ? RESUME_EXTERNAL_ANIMATIONS_SCRIPT : SUSPEND_EXTERNAL_ANIMATIONS_SCRIPT;
