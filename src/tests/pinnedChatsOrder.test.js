@@ -22,6 +22,8 @@ import {
 } from '@appManagers/utils/dialogs/getDialogPinnedIndex';
 import {createDialogsStore, reconcileDialogs} from '@stores/dialogs';
 import {createPeersStore} from '@stores/peers';
+import {createMirrorHub} from '@lib/apiManagerProxy/mirrorHub';
+import {getTelegramProxy, setTelegramProxy} from '@/backends/telegram/transport';
 import {
   LocalCacheDb,
   hydrateColdStart,
@@ -697,8 +699,19 @@ describe('pinned chats order — end-to-end consolidation', () => {
       setLastMessageN: vi.fn()
     };
 
-    // Seed stale cold-start order in @stores/dialogs mirror
-    const peerIds = [91118049, 6566736341, -4410093454, -956680470];
+    const previousProxy = getTelegramProxy();
+    const mirrorHub = createMirrorHub();
+    setTelegramProxy({
+      mirrorHub,
+      mirrors: mirrorHub.mirrors,
+      subscribeMirror: (name, listener) => mirrorHub.subscribe(name, listener),
+      getDialog: (peerId) => mirrorHub.mirrors.dialogs[peerId],
+      getForumTopic: (peerId, id) => mirrorHub.mirrors.dialogLists.topics[`${peerId}_${id}`]
+    });
+
+    try {
+      // Seed stale cold-start order in @stores/dialogs mirror
+      const peerIds = [91118049, 6566736341, -4410093454, -956680470];
     reconcileDialogs({
       91118049: {_: 'dialog', peerId: 91118049, folder_id: 0, pFlags: {pinned: true}, index_0: getPinnedIndexByPosition(0)},
       6566736341: {_: 'dialog', peerId: 6566736341, folder_id: 0, pFlags: {pinned: true}, index_0: getPinnedIndexByPosition(1)},
@@ -755,5 +768,8 @@ describe('pinned chats order — end-to-end consolidation', () => {
     expect(sortedList.getSortedItems()[0].id).toBe(6566736341);
 
     sortedList.destroy();
+    } finally {
+      setTelegramProxy(previousProxy);
+    }
   });
 });
