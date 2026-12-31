@@ -17,7 +17,7 @@ import MTProtoMessagePort from '@lib/mainWorker/mainMessagePort';
 import {ProfileParticipantsMixin} from '@appManagers/profile/participants';
 import {ProfileActionsAndSettingsMixin} from '@appManagers/profile/actionsAndSettings';
 import {persistFullPeer, readFullPeer} from '@/ugram/storage/localCacheHydrator';
-import {isOfflineError} from '@/ugram/storage/offlineSearch';
+import {isOfflineError} from '@lib/mtproto/offlineError';
 
 function synthesizeMinimalFullPeer(manager, peerId) {
   const peer = manager.appPeersManager?.getPeer?.(peerId);

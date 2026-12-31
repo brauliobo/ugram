@@ -13,7 +13,7 @@ import getDialogKey from '@appManagers/utils/dialogs/getDialogKey';
 import getDialogThreadId from '@appManagers/utils/dialogs/getDialogThreadId';
 import {extractPinnedOrderFromDialogs} from '@appManagers/utils/dialogs/getDialogPinnedIndex';
 import {FilterType, GLOBAL_FOLDER_ID} from '@lib/storages/dialogs/shared';
-import {isOfflineError} from '@/ugram/storage/offlineSearch';
+import {isOfflineError} from '@lib/mtproto/offlineError';
 
 export const crudAndQueryMethods = {
   indexMyDialog() {

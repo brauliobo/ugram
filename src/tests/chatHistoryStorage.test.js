@@ -31,7 +31,10 @@ import {
   setProtectedHistoryPeers,
   unregisterLocalCacheDriver
 } from '@/ugram/storage';
-import {selectMessageKeysToPrune} from '@/ugram/storage/offlineSearch';
+import {selectMessageKeysToPrune} from '@/ugram/storage/localSearch';
+import {registerLocalCacheCodec} from '@/ugram/storage/recordCodec';
+import {telegramRecordCodec} from '@/backends/telegram/storage/recordCodec';
+registerLocalCacheCodec(telegramRecordCodec);
 import {handleLocalCacheWorkerMessage} from '@/ugram/storage/localCache.worker';
 import {mockBackend} from '@/tests/helpers/mockBackend';
 

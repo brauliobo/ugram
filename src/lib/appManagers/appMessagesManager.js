@@ -39,6 +39,7 @@ import {
   isTransportOffline,
   MESSAGE_SEND_KINDS
 } from '@/ugram/storage/offlineOutbox';
+import {telegramRecordCodec} from '@/backends/telegram/storage/recordCodec';
 
 export {SUGGESTED_POST_MIN_THRESHOLD_SECONDS, HistoryType} from '@appManagers/messages/shared';
 
@@ -397,7 +398,8 @@ export class AppMessagesManager extends AppManager {
   getOfflineOutbox() {
       if(!this.offlineOutbox) {
           this.offlineOutbox = getOfflineOutbox(this.getAccountNumber?.() || 1, {
-              rootScope: this.rootScope
+              rootScope: this.rootScope,
+              codec: telegramRecordCodec
           });
       }
       else if(this.rootScope) {

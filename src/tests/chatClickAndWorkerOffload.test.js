@@ -67,6 +67,9 @@ import {
   setLocalCacheWorkerFactory
 } from '@/ugram/storage/localCacheHydrator';
 import {handleLocalCacheWorkerMessage} from '@/ugram/storage/localCache.worker';
+import {registerLocalCacheCodec} from '@/ugram/storage/recordCodec';
+import {telegramRecordCodec} from '@/backends/telegram/storage/recordCodec';
+registerLocalCacheCodec(telegramRecordCodec);
 import {mockBackend} from '@/tests/helpers/mockBackend';
 
 function createTrackedMemoryDriver() {

@@ -1,6 +1,9 @@
 // just to include
 import '@lib/polyfill';
 import '@helpers/peerIdPolyfill';
+import {registerLocalCacheCodec} from '@/ugram/storage/recordCodec';
+import {telegramRecordCodec} from '@/backends/telegram/storage/recordCodec';
+registerLocalCacheCodec(telegramRecordCodec);
 import {registerProvider} from '@backend';
 import {createTelegramProvider} from '@/backends/telegram/index';
 registerProvider(createTelegramProvider(), {activate: true});

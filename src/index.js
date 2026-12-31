@@ -21,6 +21,9 @@ import IS_TOUCH_SUPPORTED from '@environment/touchSupport';
 import I18n, { checkLangPackForUpdates, i18n } from '@lib/langPack';
 import '@helpers/peerIdPolyfill';
 import '@lib/polyfill';
+import {registerLocalCacheCodec} from '@/ugram/storage/recordCodec';
+import {telegramRecordCodec} from '@/backends/telegram/storage/recordCodec';
+registerLocalCacheCodec(telegramRecordCodec);
 import '@lib/debug/mountLogExport'; // main-thread-only: wires window.downloadLogs / collectLogs
 import '@lib/debug/memoryReport'; // main-thread-only: wires window.memoryReport
 import apiManagerProxy from '@lib/apiManagerProxy';

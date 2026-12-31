@@ -14,12 +14,13 @@ import {HistoryType, GLOBAL_HISTORY_PEER_ID, processLocalPtsUpdate} from '@appMa
 import {getLocalCacheDb} from '@/ugram/storage/localCacheDb';
 import {readCachedMessagesPage} from '@/ugram/storage/localCacheHydrator';
 import {
-  buildLocalCalendarResult,
   computeSearchCountersFromMessages,
   executeLocalCacheMessageSearch,
-  isOfflineError,
   matchesLocalSearch
-} from '@/ugram/storage/offlineSearch';
+} from '@/ugram/storage/localSearch';
+import {isOfflineError} from '@lib/mtproto/offlineError';
+import {buildLocalCalendarResult} from '@/backends/telegram/storage/messageSearch';
+import {telegramRecordCodec} from '@/backends/telegram/storage/recordCodec';
 
 function invokeScheduledMessagesAction(manager, method, peerId, mids) {
   mids = (mids || []).filter((mid) => mid !== undefined && mid !== null);
@@ -144,12 +145,12 @@ export class MessagesSearchAndFetchingMixin {
           const msgPeerId = msg.peerId ?? peerId;
           const key = `${msgPeerId}_${mid}`;
           if(byKey.has(key)) return;
-          if(matchesLocalSearch(msg, matchOptions)) {
+          if(matchesLocalSearch(msg, matchOptions, telegramRecordCodec)) {
               byKey.set(key, msg);
           }
       };
 
-      const db = getLocalCacheDb(accountNumber);
+      const db = getLocalCacheDb(accountNumber, {codec: telegramRecordCodec});
       const [idbResult, preservedMessages] = await Promise.all([
           executeLocalCacheMessageSearch(db, {
               peerId,
@@ -246,7 +247,7 @@ export class MessagesSearchAndFetchingMixin {
       const messages = await this.collectLocalPeerMessages(peerId, threadId);
       const isForum = !!this.appPeersManager?.isForum?.(peerId);
       const isBotforum = !!this.appPeersManager?.isBotforum?.(peerId);
-      return computeSearchCountersFromMessages(messages, filters, {threadId, isForum, isBotforum});
+      return computeSearchCountersFromMessages(messages, filters, {threadId, isForum, isBotforum}, telegramRecordCodec);
   }
 
   async computeLocalSearchCalendar({peerId, filter, offsetDate = 0, threadId, savedPeerId}) {
@@ -260,7 +261,7 @@ export class MessagesSearchAndFetchingMixin {
           inputFilter: filter,
           isForum,
           isBotforum
-      }));
+      }, telegramRecordCodec));
       return buildLocalCalendarResult(matched, {offsetDate});
   }
 
@@ -474,7 +475,7 @@ export class MessagesSearchAndFetchingMixin {
           if(!overwrite || isOffline) {
               try {
                   const accountNumber = typeof this.getAccountNumber === 'function' ? this.getAccountNumber() : 1;
-                  const db = getLocalCacheDb(accountNumber);
+                  const db = getLocalCacheDb(accountNumber, {codec: telegramRecordCodec});
                   await db.ensureSchemaVersion();
                   const cachedRow = (await db.get('messages', `${originalPeerId}:${mid}`)) ||
                       (peerId !== originalPeerId ? await db.get('messages', `${peerId}:${mid}`) : undefined);

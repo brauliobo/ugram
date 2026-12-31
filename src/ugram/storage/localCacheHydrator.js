@@ -9,15 +9,7 @@ import {
   runWorkerOrDirectRpc,
   setLocalCacheWorkerFactory
 } from '@/ugram/storage/localCacheWorkerClient';
-import {
-  computeDialogSignature,
-  computeForumTopicSignature,
-  computeFullPeerSignature,
-  computeMessageSignature,
-  computePeerSignature,
-  createEmptySearchCounter,
-  extractDialogIndexKey
-} from '@/ugram/storage/telegramRecordCodec';
+import {getLocalCacheCodec} from '@/ugram/storage/recordCodec';
 
 export {resetLocalCacheWorker, setLocalCacheWorkerFactory};
 
@@ -460,8 +452,9 @@ export function persistDialogSnapshot({
         continue;
       }
       const peerId = String(dialog.peerId);
-      const indexKey = extractDialogIndexKey(dialog);
-      const signature = computeDialogSignature(dialog, indexKey);
+      const codec = queue.db?.codec || getLocalCacheCodec();
+      const indexKey = codec.extractDialogIndexKey(dialog);
+      const signature = codec.computeDialogSignature(dialog, indexKey);
       if(!queue.deletedDialogs.has(peerId) && queue.lastDialogSignatures.get(peerId) === signature) {
         continue;
       }
@@ -486,7 +479,7 @@ export function persistDialogSnapshot({
         const payload = entry.payload ?? entry;
         if(peerId === undefined || peerId === null) continue;
         const key = String(peerId);
-        const signature = computePeerSignature(payload);
+        const signature = (queue.db?.codec || getLocalCacheCodec()).computePeerSignature(payload);
         if(queue.lastPeerSignatures.get(key) === signature) {
           continue;
         }
@@ -502,7 +495,7 @@ export function persistDialogSnapshot({
       for(const [peerId, peer] of Object.entries(peers)) {
         if(!peer) continue;
         const key = String(peerId);
-        const signature = computePeerSignature(peer);
+        const signature = (queue.db?.codec || getLocalCacheCodec()).computePeerSignature(peer);
         if(queue.lastPeerSignatures.get(key) === signature) {
           continue;
         }
@@ -559,7 +552,7 @@ export function persistMessagesSnapshot({
   for(const msg of sorted) {
     const mid = msg.mid ?? msg.id;
     const key = `${peerKey}:${mid}`;
-    const signature = computeMessageSignature(msg);
+    const signature = (queue.db?.codec || getLocalCacheCodec()).computeMessageSignature(msg);
     if(queue.lastMessageSignatures.get(key) === signature) {
       continue;
     }
@@ -684,7 +677,7 @@ export async function getCachedSearchCounters({
     params,
     customDb,
     (db) => db.getCachedSearchCounters(params),
-    filters.map((filter) => createEmptySearchCounter(filter))
+    filters.map((filter) => (customDb?.codec || getLocalCacheCodec()).createEmptySearchCounter(filter))
   );
 }
 
@@ -708,7 +701,7 @@ export async function persistFullPeer(peerIdOrOptions, fullPeerArg, options = {}
   }
   const queue = getOrCreateQueue(accountNumber, customDb);
   const peerKey = String(peerId);
-  const signature = computeFullPeerSignature(fullPeer);
+  const signature = (queue.db?.codec || getLocalCacheCodec()).computeFullPeerSignature(fullPeer);
   if(queue.lastFullPeerSignatures.get(peerKey) === signature) {
     return true;
   }
@@ -750,7 +743,7 @@ export async function persistForumTopics(peerIdOrOptions, topicsArg, options = {
     if(!topic || topic.id === undefined) continue;
     const numericTopicId = Number(topic.id);
     const key = `${peerKey}:${topic.id}`;
-    const signature = computeForumTopicSignature(topic);
+    const signature = (queue.db?.codec || getLocalCacheCodec()).computeForumTopicSignature(topic);
     if(queue.lastForumTopicSignatures.get(key) === signature) {
       continue;
     }

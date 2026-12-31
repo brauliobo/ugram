@@ -31,6 +31,9 @@ import {
   resetLocalCacheWorker,
   setLocalCacheWorkerFactory
 } from '@/ugram/storage/localCacheHydrator';
+import {registerLocalCacheCodec} from '@/ugram/storage/recordCodec';
+import {telegramRecordCodec} from '@/backends/telegram/storage/recordCodec';
+registerLocalCacheCodec(telegramRecordCodec);
 
 let testDbCounter = 0;
 function nextDbName(prefix = 'perf-test') {

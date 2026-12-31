@@ -8,7 +8,7 @@ import SearchIndex from '@lib/searchIndex';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
 import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
 import callbackify from '@helpers/callbackify';
-import {isOfflineError} from '@/ugram/storage/offlineSearch';
+import {isOfflineError} from '@lib/mtproto/offlineError';
 
 const SEARCH_OPTIONS = {
   clearBadChars: true,

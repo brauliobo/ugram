@@ -18,10 +18,12 @@ import {
   searchCachedMessages
 } from '@/ugram/storage/localCacheHydrator';
 import {
-  classifyMessageMediaKind,
   extractSearchTokens,
   matchesLocalSearch
-} from '@/ugram/storage/offlineSearch';
+} from '@/ugram/storage/localSearch';
+import {registerLocalCacheCodec} from '@/ugram/storage/recordCodec';
+import {classifyMessageMediaKind, telegramRecordCodec} from '@/backends/telegram/storage/recordCodec';
+registerLocalCacheCodec(telegramRecordCodec);
 import {ApiManager} from '@appManagers/apiManager';
 import {ConnectionStatus} from '@lib/mtproto/connectionStatus';
 import {MessagesHistoryMixin} from '@appManagers/messages/history';

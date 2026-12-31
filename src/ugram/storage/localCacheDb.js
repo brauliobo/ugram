@@ -1,12 +1,11 @@
 import {
-  classifyMessageMediaKind,
   computeSearchCountersFromMessages,
   executeLocalCacheMessageSearch,
   executeLocalCacheMessagesPage,
-  extractMessageThreadId,
   extractSearchTokens,
   selectMessageKeysToPrune
-} from '@/ugram/storage/offlineSearch';
+} from '@/ugram/storage/localSearch';
+import {getLocalCacheCodec, validateRecordCodec} from '@/ugram/storage/recordCodec';
 import {createIdbLocalCacheDriver as createIdbDriverImpl} from '@/ugram/storage/localCacheIdbDriver';
 
 export const LOCAL_CACHE_SCHEMA_VERSION = 2;
@@ -156,7 +155,7 @@ export function sanitizeForStructuredClone(value, seen = new WeakMap()) {
   return out;
 }
 
-export function normalizeCacheRecord(table, record, now = Date.now()) {
+export function normalizeCacheRecord(table, record, now = Date.now(), codec) {
   assertValidTable(table);
   if(!record || typeof record !== 'object') {
     throw new Error(`[LocalCacheDb] Invalid record for table "${table}"`);
@@ -197,13 +196,18 @@ export function normalizeCacheRecord(table, record, now = Date.now()) {
     }
     const peerKey = String(peerId);
     const numericMid = Number(mid);
-    const threadId = record.thread_id !== undefined ? record.thread_id : extractMessageThreadId(record.payload);
+    const activeCodec = (
+      record.thread_id === undefined ||
+      record.media_kind === undefined ||
+      !Array.isArray(record.search_tokens)
+    ) ? (codec || getLocalCacheCodec()) : null;
+    const threadId = record.thread_id !== undefined ? record.thread_id : activeCodec.extractMessageThreadId(record.payload);
     const mediaKind = record.media_kind !== undefined ?
       (record.media_kind || '') :
-      (classifyMessageMediaKind(record.payload) || '');
+      (activeCodec.classifyMessageMediaKind(record.payload) || '');
     const searchTokens = Array.isArray(record.search_tokens) ?
       record.search_tokens :
-      extractSearchTokens(record.payload);
+      extractSearchTokens(record.payload, undefined, activeCodec);
     return {
       key: record.key || `${peerKey}:${mid}`,
       peer_id: peerKey,
@@ -353,6 +357,7 @@ export class LocalCacheDb {
     this.schemaVersion = options.schemaVersion ?? LOCAL_CACHE_SCHEMA_VERSION;
     this.limits = Object.assign({}, DEFAULT_LOCAL_CACHE_LIMITS, options.limits);
     this.dbName = options.dbName || `${LOCAL_CACHE_DB_PREFIX}-account-${this.accountNumber}`;
+    this.codec = options.codec ? validateRecordCodec(options.codec) : getLocalCacheCodec();
     this._schemaChecked = false;
     this.protectedPeerIds = new Set();
 
@@ -391,7 +396,7 @@ export class LocalCacheDb {
       const toBackfill = [];
       for(const row of existingMessages) {
         if(row && (!Array.isArray(row.search_tokens) || row.media_kind === undefined || row.thread_id === undefined)) {
-          toBackfill.push(normalizeCacheRecord('messages', row, row.updated_at));
+          toBackfill.push(normalizeCacheRecord('messages', row, row.updated_at, this.codec));
         }
       }
       if(toBackfill.length) {
@@ -429,7 +434,7 @@ export class LocalCacheDb {
   }
 
   async put(table, record) {
-    const normalized = normalizeCacheRecord(table, record);
+    const normalized = normalizeCacheRecord(table, record, undefined, this.codec);
     return this.driver.put(table, normalized);
   }
 
@@ -438,7 +443,7 @@ export class LocalCacheDb {
       return;
     }
     const now = Date.now();
-    const normalized = records.map((record) => normalizeCacheRecord(table, record, now));
+    const normalized = records.map((record) => normalizeCacheRecord(table, record, now, this.codec));
     return this.driver.putMany(table, normalized);
   }
 
@@ -468,7 +473,7 @@ export class LocalCacheDb {
       const puts = {};
       for(const [table, records] of entries) {
         if(records && records.length) {
-          puts[table] = records.map((record) => normalizeCacheRecord(table, record, now));
+          puts[table] = records.map((record) => normalizeCacheRecord(table, record, now, this.codec));
         }
       }
       const deletes = hasDeletes ? {dialogs: deletedDialogs} : {};
@@ -600,12 +605,12 @@ export class LocalCacheDb {
 
   async getCachedSearchCounters({peerId, threadId, filters = []} = {}) {
     if(peerId === undefined || peerId === null) {
-      return computeSearchCountersFromMessages([], filters);
+      return computeSearchCountersFromMessages([], filters, undefined, this.codec);
     }
     await this.ensureSchemaVersion();
     const rows = await this.query('messages', {where: {peer_id: String(peerId)}});
     const messages = rows.map((row) => row.payload).filter(Boolean);
-    return computeSearchCountersFromMessages(messages, filters, {threadId});
+    return computeSearchCountersFromMessages(messages, filters, {threadId}, this.codec);
   }
 
   async persistFullPeer(peerId, fullPeer) {

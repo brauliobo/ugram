@@ -1,13 +1,15 @@
 import {getLocalCacheDb} from '@/ugram/storage/localCacheDb';
+import {registerLocalCacheCodec} from '@/ugram/storage/recordCodec';
+import {telegramRecordCodec} from '@/backends/telegram/storage/recordCodec';
 
 /**
  * Handles a single request sent to the dedicated local-cache worker.
  * Exported so unit tests can exercise the exact worker protocol directly.
  */
-export async function handleLocalCacheWorkerMessage(message) {
+export async function handleLocalCacheWorkerMessage(message, {codec = telegramRecordCodec} = {}) {
   const {id, type, accountNumber = 1, payload = {}} = message || {};
   try {
-    const db = getLocalCacheDb(accountNumber);
+    const db = getLocalCacheDb(accountNumber, {codec});
 
     if(type === 'flush') {
       await db.ensureSchemaVersion();
@@ -141,6 +143,7 @@ if(
   typeof self.addEventListener === 'function' &&
   typeof window === 'undefined'
 ) {
+  registerLocalCacheCodec(telegramRecordCodec);
   self.addEventListener('message', async(event) => {
     const response = await handleLocalCacheWorkerMessage(event.data);
     self.postMessage(response);

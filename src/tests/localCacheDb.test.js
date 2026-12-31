@@ -25,7 +25,10 @@ import {
   readForumTopics,
   readFullPeer
 } from '@/ugram/storage/localCacheHydrator';
-import {extractSearchTokens} from '@/ugram/storage/offlineSearch';
+import {extractSearchTokens} from '@/ugram/storage/localSearch';
+import {registerLocalCacheCodec} from '@/ugram/storage/recordCodec';
+import {telegramRecordCodec} from '@/backends/telegram/storage/recordCodec';
+registerLocalCacheCodec(telegramRecordCodec);
 
 let testDbCounter = 0;
 

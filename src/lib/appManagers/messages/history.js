@@ -17,7 +17,8 @@ import isObject from '@helpers/object/isObject';
 import {mergePreservedHistory} from '@/ugram/features/messageHistory';
 import {passHistoryStorageProperties, HistoryType, FETCH_TARGETED_MESSAGE} from '@appManagers/messages/shared';
 import {readCachedMessagesPage, searchCachedMessages} from '@/ugram/storage/localCacheHydrator';
-import {isOfflineError, runOfflineMessageSearch} from '@/ugram/storage/offlineSearch';
+import {isOfflineError} from '@lib/mtproto/offlineError';
+import {runOfflineMessageSearch} from '@/backends/telegram/storage/messageSearch';
 
 function createEmptyHistoryResult(historyStorage) {
   const first = historyStorage.history.first;

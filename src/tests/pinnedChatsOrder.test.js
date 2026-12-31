@@ -26,8 +26,11 @@ import {
   LocalCacheDb,
   hydrateColdStart,
   persistDialogSnapshot,
+  registerLocalCacheCodec,
   resetLocalCacheDbInstances
 } from '@/ugram/storage';
+import {telegramRecordCodec} from '@/backends/telegram/storage/recordCodec';
+registerLocalCacheCodec(telegramRecordCodec);
 import SortedDialogList from '@components/sortedDialogList';
 import {AutonomousDialogListBase} from '@components/autonomousDialogList/base';
 

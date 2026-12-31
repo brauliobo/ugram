@@ -10,6 +10,9 @@ import {
   isTransportOffline,
   resetOfflineOutboxInstances
 } from '@/ugram/storage/offlineOutbox';
+import {registerLocalCacheCodec} from '@/ugram/storage/recordCodec';
+import {telegramRecordCodec} from '@/backends/telegram/storage/recordCodec';
+registerLocalCacheCodec(telegramRecordCodec);
 import {AppMessagesManager} from '@appManagers/appMessagesManager';
 import {AppNotificationsManager} from '@appManagers/appNotificationsManager';
 import {AppReactionsManager} from '@appManagers/appReactionsManager';
