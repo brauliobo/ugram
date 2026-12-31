@@ -63,5 +63,6 @@ export default Object.freeze({
   isCurrentAuthorization: (auth) => !!auth?.pFlags?.current,
   isLanguageBeta: (lang) => !!lang?.pFlags?.beta,
   isLanguageOfficial: (lang) => !!lang?.pFlags?.official,
-  isLanguageRtl: (lang) => !!lang?.pFlags?.rtl
+  isLanguageRtl: (lang) => !!lang?.pFlags?.rtl,
+  isCountryHidden: (country) => !!country?.pFlags?.hidden
 });

@@ -2,8 +2,10 @@ import {
   CurrencyAmountKind,
   PaymentFormKind,
   PaymentReceiptKind,
-  PaymentResultKind
+  PaymentResultKind,
+  TransactionPeerKind
 } from '@backend/model/kinds.js';
+import formatStarsAmount from '@appManagers/utils/payments/formatStarsAmount';
 
 const AMOUNT_KIND_MAP = Object.freeze({
   starsAmount: CurrencyAmountKind.STARS,
@@ -26,6 +28,16 @@ const RESULT_KIND_MAP = Object.freeze({
   'payments.paymentVerificationNeeded': PaymentResultKind.VERIFICATION_NEEDED
 });
 
+const TRANSACTION_PEER_KIND_MAP = Object.freeze({
+  starsTransactionPeerFragment: TransactionPeerKind.FRAGMENT,
+  starsTransactionPeerPremiumBot: TransactionPeerKind.PREMIUM_BOT,
+  starsTransactionPeerAppStore: TransactionPeerKind.APP_STORE,
+  starsTransactionPeerPlayMarket: TransactionPeerKind.PLAY_MARKET,
+  starsTransactionPeer: TransactionPeerKind.PEER,
+  starsTransactionPeerAds: TransactionPeerKind.ADS,
+  starsTransactionPeerAPI: TransactionPeerKind.API
+});
+
 export default Object.freeze({
   amountKind: (amount) => (amount && AMOUNT_KIND_MAP[amount._]) || CurrencyAmountKind.UNKNOWN,
   formKind: (form) => (form && FORM_KIND_MAP[form._]) || PaymentFormKind.UNKNOWN,
@@ -41,5 +53,7 @@ export default Object.freeze({
   isSubscriptionCanceled: (sub) => !!sub?.pFlags?.canceled,
   isTransactionGift: (tx) => !!tx?.pFlags?.gift,
   isTransactionReaction: (tx) => !!tx?.pFlags?.reaction,
-  isDataJson: (entity) => entity?._ === 'dataJSON'
+  isDataJson: (entity) => entity?._ === 'dataJSON',
+  transactionPeerKind: (peer) => (peer && TRANSACTION_PEER_KIND_MAP[peer._]) || TransactionPeerKind.UNKNOWN,
+  formatStarsAmount
 });

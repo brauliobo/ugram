@@ -3,6 +3,7 @@ import {
   PaymentCredentialsKind,
   StorePaymentKind
 } from '@backend/model/input.js';
+import {CurrencyAmountKind} from '@backend/model/kinds.js';
 
 export function storePayment(spec) {
   if(!spec || !spec.kind) {
@@ -181,5 +182,45 @@ export function paymentCredentials(spec) {
       };
     default:
       throw new Error(`Unknown paymentCredentials kind: ${spec.kind}`);
+  }
+}
+
+export function paymentRequestedInfo(spec = {}) {
+  const addr = spec.shippingAddress;
+  return {
+    _: 'paymentRequestedInfo',
+    shipping_address: addr ? {
+      _: 'postAddress',
+      street_line1: addr.streetLine1,
+      street_line2: addr.streetLine2,
+      city: addr.city,
+      state: addr.state,
+      country_iso2: addr.countryIso2,
+      post_code: addr.postCode
+    } : undefined,
+    name: spec.name,
+    email: spec.email,
+    phone: spec.phone
+  };
+}
+
+export function currencyAmount(spec) {
+  if(!spec || !spec.kind) {
+    throw new Error('currencyAmount requires a neutral spec with kind');
+  }
+  switch(spec.kind) {
+    case CurrencyAmountKind.TON:
+      return {
+        _: 'starsTonAmount',
+        amount: spec.amount
+      };
+    case CurrencyAmountKind.STARS:
+      return {
+        _: 'starsAmount',
+        amount: spec.amount,
+        nanos: spec.nanos ?? 0
+      };
+    default:
+      throw new Error(`Unknown currencyAmount kind: ${spec.kind}`);
   }
 }

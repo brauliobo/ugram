@@ -31,6 +31,7 @@ import {
   SentCodeDeliveryKind,
   SentCodeKind,
   StoryKind,
+  TransactionPeerKind,
   WallpaperKind
 } from '@backend/model/kinds.js';
 import model from './index.js';
@@ -134,6 +135,14 @@ describe('telegram model: call, keyboard, auth', () => {
     expect(model.auth.sentCodeDeliveryKind({_: 'auth.sentCodeTypeSms'})).toBe(SentCodeDeliveryKind.SMS);
     expect(model.auth.resetPasswordResultKind({_: 'account.resetPasswordOk'})).toBe(ResetPasswordResultKind.OK);
     expect(model.auth.hasPassword({pFlags: {has_password: true}})).toBe(true);
+    expect(model.auth.isCountryHidden({pFlags: {hidden: true}})).toBe(true);
+    expect(model.auth.isCountryHidden({pFlags: {}})).toBe(false);
+    expect(model.payment.transactionPeerKind({_: 'starsTransactionPeerFragment'})).toBe(TransactionPeerKind.FRAGMENT);
+    expect(model.payment.transactionPeerKind({_: 'starsTransactionPeerPremiumBot'})).toBe(TransactionPeerKind.PREMIUM_BOT);
+    expect(model.payment.transactionPeerKind({_: 'starsTransactionPeerAppStore'})).toBe(TransactionPeerKind.APP_STORE);
+    expect(model.payment.transactionPeerKind({_: 'starsTransactionPeerPlayMarket'})).toBe(TransactionPeerKind.PLAY_MARKET);
+    expect(model.payment.transactionPeerKind(undefined)).toBe(TransactionPeerKind.UNKNOWN);
+    expect(model.payment.formatStarsAmount({_: 'starsAmount', amount: 10, nanos: 5e8})).toBe(10.5);
   });
 });
 
@@ -157,5 +166,9 @@ describe('telegram model: poll, notification, chatInvite, wallpaper', () => {
     expect(model.wallpaper.baseThemeKind({_: 'baseThemeNight'})).toBe(BaseThemeKind.NIGHT);
     expect(model.wallpaper.chatThemeKind({_: 'chatThemeUniqueGift'})).toBe(ChatThemeKind.UNIQUE_GIFT);
     expect(model.wallpaper.isBlur({settings: {pFlags: {blur: true}}})).toBe(true);
+    expect(model.reaction.isEffectPremiumRequired({pFlags: {premium_required: true}})).toBe(true);
+    expect(model.reaction.isEffectPremiumRequired({})).toBe(false);
+    expect(model.media.isStickerSetIdRef({_: 'inputStickerSetID', id: '1'})).toBe(true);
+    expect(model.media.isStickerSetIdRef({_: 'inputStickerSetEmpty'})).toBe(false);
   });
 });
