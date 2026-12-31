@@ -21,11 +21,9 @@ import animationIntersector from '@components/animationIntersector';
 import {setChatMediaSuspended} from '@helpers/idleSuspension';
 import liteMode from '@helpers/liteMode';
 import getServerMessageId from '@appManagers/utils/messageId/getServerMessageId';
-import getPeerId from '@appManagers/utils/peers/getPeerId';
 import {setAppState} from '@stores/appState';
 import {buildChatRouteFromPeer} from '@helpers/appRouter';
 import {splitFullMid} from '@components/chat/bubbles';
-import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
 import noop from '@helpers/noop';
 import {
   APP_TABS,
@@ -35,6 +33,7 @@ import {
   isInaccessibleChatError
 } from '@lib/appImManager/shared';
 import backend from '@backend';
+import {PeerFromMessageKind} from '@backend/model';
 
 export const chatSwitchingMethods = {
   saveChatPosition(chat) {
@@ -114,7 +113,7 @@ export const chatSwitchingMethods = {
   },
 
   overrideHash(peerId) {
-    const username = peerId ? getPeerActiveUsernames(getPeer(peerId))[0] : undefined;
+    const username = peerId ? backend.model.peer.activeUsernames(getPeer(peerId))[0] : undefined;
     const route = buildChatRouteFromPeer({
       peerId,
       username,
@@ -529,8 +528,8 @@ export const chatSwitchingMethods = {
     // Fast synchronous lookup from main-thread peer mirror / store.
     const cachedChat = getCachedChatPeer(peerId) || getPeer(peerId);
     if(cachedChat) {
-      if(cachedChat.migrated_to && cachedChat.pFlags?.deactivated) {
-        return getPeerId(cachedChat.migrated_to) || peerId;
+      if(cachedChat.migrated_to && backend.model.peer.isDeactivated(cachedChat)) {
+        return backend.model.peer.peerId(cachedChat.migrated_to) || peerId;
       }
       return peerId;
     }
@@ -554,21 +553,21 @@ export const chatSwitchingMethods = {
     // * replenish `min` peer
     if(peerId && options.stack) {
       const peer = apiManagerProxy.getPeer(peerId);
-      const isMin = peer && peer.pFlags.min;
+      const isMin = backend.model.peer.isMin(peer);
       if(isMin && peerId.isUser()) {
-        await backend.users.fetchUsers([{
-          _: 'inputUserFromMessage',
-          msg_id: getServerMessageId(options.stack.mid),
+        await backend.users.fetchUsers([backend.model.input.peerFromMessage({
+          kind: PeerFromMessageKind.USER,
+          msgId: getServerMessageId(options.stack.mid),
           peer: await backend.peers.resolvePeerRef(options.stack.peerId),
-          user_id: peerId.toUserId()
-        }]);
+          userId: peerId.toUserId()
+        })]);
       } else if(isMin) {
-        await backend.chats.resolveChannel({
-          _: 'inputChannelFromMessage',
-          msg_id: getServerMessageId(options.stack.mid),
+        await backend.chats.resolveChannel(backend.model.input.peerFromMessage({
+          kind: PeerFromMessageKind.CHANNEL,
+          msgId: getServerMessageId(options.stack.mid),
           peer: await backend.peers.resolvePeerRef(options.stack.peerId),
-          channel_id: peerId.toChatId()
-        });
+          channelId: peerId.toChatId()
+        }));
       }
     }
     let chat = this.chat;

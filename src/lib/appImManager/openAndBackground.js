@@ -14,7 +14,6 @@ import themeController from '@helpers/themeController';
 import appDialogsManager from '@lib/appDialogsManager';
 import getFileMimeType from '@helpers/files/getFileMimeType';
 import apiManagerProxy from '@lib/apiManagerProxy';
-import getMessageThreadId from '@appManagers/utils/messages/getMessageThreadId';
 import showForwardPopup from '@components/popups/forward';
 import PopupGiftPremium from '@components/popups/giftPremium';
 import appDownloadManager from '@lib/appDownloadManager';
@@ -81,12 +80,12 @@ export const openAndBackgroundMethods = {
     if(!options.peer) {
       return;
     }
-    if(options.peer._ === 'community') {
+    if(backend.model.peer.isCommunity(options.peer) && !backend.model.peer.isForbidden(options.peer)) {
       const {CommunityForumTab} = await import('@components/forumTab/communityForumTab');
       return appDialogsManager.toggleForumTabByPeerId(options.peer.id.toPeerId(true), true, false, CommunityForumTab);
     }
-    const isUser = options.peer._ === 'user';
-    const isChannel = options.peer._ === 'channel';
+    const isUser = backend.model.peer.isUser(options.peer);
+    const isChannel = backend.model.peer.isChannel(options.peer) && !backend.model.peer.isForbidden(options.peer);
     let peerId = options.peer.id.toPeerId(!isUser);
     const keys = [
       'commentId',
@@ -94,8 +93,8 @@ export const openAndBackgroundMethods = {
       'threadId'
     ];
     const channelId = isChannel ? options.peer.id : undefined;
-    const isForum = !!options.peer.pFlags.forum;
-    const isBotforum = !!(isUser && options.peer.pFlags.bot_forum_view);
+    const isForum = backend.model.peer.isForum(options.peer);
+    const isBotforum = isUser && backend.model.peer.isBotForumView(options.peer);
     await Promise.all(keys.map(async(key) => {
       options[key] && (options[key] = await backend.messages.generateMessageId(options[key], channelId));
     }));
@@ -119,7 +118,7 @@ export const openAndBackgroundMethods = {
       if(isForum) {
         const message = await backend.messages.reloadMessage(peerId, lastMsgId);
         if(message) {
-          threadId = options.threadId = getMessageThreadId(message, {isForum});
+          threadId = options.threadId = backend.model.message.threadId(message, {isForum});
         } else {
           threadId = options.threadId = lastMsgId;
           lastMsgId = options.lastMsgId = undefined;

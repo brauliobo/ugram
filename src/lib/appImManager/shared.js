@@ -1,3 +1,4 @@
+import backend from '@backend';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import {ChatType} from '@components/chat/chatType';
 
@@ -52,13 +53,13 @@ export function isInaccessibleChatError(err, includeMsgIdInvalid = false) {
 
 export function isPeerForbidden(peerId) {
   const chat = getCachedChatPeer(peerId);
-  return chat?._ === 'channelForbidden' || chat?._ === 'chatForbidden';
+  return backend.model.peer.isForbidden(chat) && !backend.model.peer.isCommunity(chat);
 }
 
 export function getInaccessibleChatLangKey(peerId, isDiscussion = false) {
   if(!isDiscussion && peerId) {
     const chat = getCachedChatPeer(peerId);
-    if(chat?._ === 'channel' && chat.pFlags?.broadcast) {
+    if(backend.model.peer.isBroadcast(chat) && !backend.model.peer.isForbidden(chat)) {
       return 'Community.ChannelNotAccessible';
     }
   }

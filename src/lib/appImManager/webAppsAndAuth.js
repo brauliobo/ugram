@@ -24,6 +24,7 @@ import {openWebAppInAppBrowser, openGameInAppBrowser} from '@components/browser'
 import IS_WEB_APP_BROWSER_SUPPORTED from '@environment/webAppBrowserSupport';
 import safeWindowOpen from '@helpers/dom/safeWindowOpen';
 import backend from '@backend';
+import {UrlAuthResultKind} from '@backend/model';
 
 export const webAppsAndAuthMethods = {
   async confirmBotWebViewInner({botId, requestWriteAccess, showDisclaimer}) {
@@ -81,29 +82,34 @@ export const webAppsAndAuthMethods = {
 
   async toggleBotInAttachMenu(botId, enable, attachMenuBot) {
     attachMenuBot ?? (attachMenuBot = await backend.bots.getAttachMenuBot(botId));
-    if(!!attachMenuBot.pFlags.inactive === !enable) {
+    const isInactive = backend.model.peer.isAttachMenuBotInactive(attachMenuBot);
+    if(isInactive === !enable) {
       return attachMenuBot;
     }
-    if(attachMenuBot.pFlags.inactive) {
+    const showInAttachMenu = backend.model.peer.showInAttachMenu(attachMenuBot);
+    const showInSideMenu = backend.model.peer.showInSideMenu(attachMenuBot);
+    if(isInactive) {
       await this.confirmBotWebViewInner({botId, showDisclaimer: true});
       await this.pushBotIdAsConfirmed(botId);
       const haveWriteAccess = true;
       await backend.bots.toggleBotInAttachMenu(botId, true, haveWriteAccess);
-      // installed
+      // installed — TODO(backend): backend.bots.toggleBotInAttachMenu should update and return
+      // the refreshed attachMenuBot so PopupWebApp does not rely on local mutation of inactive.
       delete attachMenuBot.pFlags.inactive;
       toastNew({
-        langPackKey: attachMenuBot.pFlags.show_in_attach_menu && attachMenuBot.pFlags.show_in_side_menu ?
-          'BotAttachMenuShortcatAddedAttachAndSide' : (attachMenuBot.pFlags.show_in_attach_menu ?
+        langPackKey: showInAttachMenu && showInSideMenu ?
+          'BotAttachMenuShortcatAddedAttachAndSide' : (showInAttachMenu ?
             'BotAttachMenuShortcatAddedAttach' :
             'BotAttachMenuShortcatAddedSide'),
         langPackArguments: [wrapEmojiText(attachMenuBot.short_name)]
       });
     } else {
       await backend.bots.toggleBotInAttachMenu(botId, false);
+      // TODO(backend): backend.bots.toggleBotInAttachMenu should return updated attachMenuBot.
       attachMenuBot.pFlags.inactive = true;
       toastNew({
-        langPackKey: attachMenuBot.pFlags.show_in_attach_menu && attachMenuBot.pFlags.show_in_side_menu ?
-          'WebApp.AttachRemove.SuccessAll' : (attachMenuBot.pFlags.show_in_attach_menu ?
+        langPackKey: showInAttachMenu && showInSideMenu ?
+          'WebApp.AttachRemove.SuccessAll' : (showInAttachMenu ?
             'WebApp.AttachRemove.Success' :
             'WebApp.AttachRemove.SuccessSide'),
         langPackArguments: [wrapEmojiText(attachMenuBot.short_name)]
@@ -157,14 +163,14 @@ export const webAppsAndAuthMethods = {
         const attachMenuBot = options.attachMenuBot;
         let needDisclaimer;
         if(options.fromSideMenu) {
-          if(attachMenuBot?.pFlags?.side_menu_disclaimer_needed) {
+          if(backend.model.peer.needsSideMenuDisclaimer(attachMenuBot)) {
             needDisclaimer = true;
           } else {
             await this.pushBotIdAsConfirmed(options.botId);
           }
         } else {
           const user = apiManagerProxy.getUser(options.botId);
-          needDisclaimer = user.pFlags.bot_attach_menu && attachMenuBot?.pFlags?.inactive;
+          needDisclaimer = backend.model.peer.isBotAttachMenu(user) && backend.model.peer.isAttachMenuBotInactive(attachMenuBot);
         }
         if(needDisclaimer) {
           await this.toggleBotInAttachMenu(options.botId, true, attachMenuBot);
@@ -300,7 +306,7 @@ export const webAppsAndAuthMethods = {
   async playGame(message) {
     const media = message.media;
     const game = media?.game;
-    if(game?._ !== 'game') {
+    if(!backend.model.media.isGame(game)) {
       return;
     }
     try {
@@ -325,7 +331,8 @@ export const webAppsAndAuthMethods = {
       openWindow(urlAuthResult.url);
     };
     const onUrlAuthResult = async(urlAuthResult) => {
-      if(urlAuthResult._ === 'urlAuthResultRequest') {
+      const resultKind = backend.model.message.urlAuthResultKind(urlAuthResult);
+      if(resultKind === UrlAuthResultKind.REQUEST) {
         const b = document.createElement('b');
         b.append(urlAuthResult.domain);
         const peerTitle = await wrapPeerTitle({peerId: rootScope.myId});
@@ -335,7 +342,7 @@ export const webAppsAndAuthMethods = {
           textArgs: [b.cloneNode(true), peerTitle],
           checked: true
         };
-        const allowMessagesCheckbox = urlAuthResult.pFlags.request_write_access ? {
+        const allowMessagesCheckbox = backend.model.message.isUrlAuthRequestWriteAccess(urlAuthResult) ? {
           text: 'OpenUrlOption2',
           textArgs: [botPeerTitle],
           checked: true
@@ -370,7 +377,7 @@ export const webAppsAndAuthMethods = {
         }
         const result = await backend.account.acceptUrlAuth(url, peerId, mid, buttonId, allowMessagesChecked);
         return onUrlAuthResult(result);
-      } else if(urlAuthResult._ === 'urlAuthResultAccepted') {
+      } else if(resultKind === UrlAuthResultKind.ACCEPTED) {
         onUrlAuthResultAccepted(urlAuthResult);
       } else {
         openWindow(url);
@@ -497,7 +504,7 @@ export const webAppsAndAuthMethods = {
       peerId,
       mid,
       message: message,
-      isOut: message ? !!message.pFlags.out : undefined
+      isOut: message ? backend.model.message.isOut(message) : undefined
     };
   },
 

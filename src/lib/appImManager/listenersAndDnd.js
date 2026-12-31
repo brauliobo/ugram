@@ -177,7 +177,7 @@ export const listenersAndDndMethods = {
           langPackKey = 'CopyRestricted.User';
         } else {
           const chat = apiManagerProxy.getChat(peerId.toChatId());
-          langPackKey = chat.pFlags.broadcast ?
+          langPackKey = backend.model.peer.isBroadcast(chat) ?
             'CopyRestricted.Channel' :
             'CopyRestricted.Group';
         }

@@ -11,6 +11,7 @@ import wrapPeerTitle from '@components/wrappers/peerTitle';
 import rtmpCallsController from '@lib/calls/rtmpCallsController';
 import {AppMediaViewerRtmp} from '@components/mediaViewer/rtmp';
 import backend from '@backend';
+import {PeerFullKind} from '@backend/model';
 
 export const callMethods = {
   async callUser(userId, type) {
@@ -19,7 +20,7 @@ export const callMethods = {
       return;
     }
     const userFull = await backend.profile.getProfile(userId);
-    if(userFull.pFlags.phone_calls_private) {
+    if(backend.model.peer.hasPhoneCallsPrivate(userFull)) {
       wrapPeerTitle({peerId: userId.toPeerId()}).then((element) => {
         return confirmationPopup({
           descriptionLangKey: 'Call.PrivacyErrorMessage',
@@ -99,7 +100,7 @@ export const callMethods = {
     const hasRights = await backend.chats.hasRights(chatId, 'manage_call');
     const next = async() => {
       const chatFull = await backend.profile.getChatFull(chatId);
-      if(chatFull._ === 'communityFull') {
+      if(backend.model.peer.fullKind(chatFull) === PeerFullKind.COMMUNITY) {
         return;
       }
       let call;
@@ -137,7 +138,7 @@ export const callMethods = {
     };
     if(groupCallId) {
       const groupCall = await backend.calls.getGroupCallFull(groupCallId);
-      if(groupCall._ === 'groupCallDiscarded') {
+      if(backend.model.call.isGroupCallDiscarded(groupCall)) {
         if(!hasRights) {
           toastNew({
             langPackKey: 'VoiceChat.Chat.Ended'

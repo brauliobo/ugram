@@ -42,19 +42,18 @@ import apiManagerProxy from '@lib/apiManagerProxy';
 import paymentsWrapCurrencyAmount from '@helpers/paymentsWrapCurrencyAmount';
 import findUpClassName from '@helpers/dom/findUpClassName';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
-import getMessageThreadId from '@appManagers/utils/messages/getMessageThreadId';
 import {AppBackgroundTab} from '@components/vueTabs/chatBackgroundModel';
 import liteMode from '@helpers/liteMode';
 import LottiePlayer from '@lib/lottie/lottiePlayer';
 import internalLinkProcessor from '@lib/internalLinkProcessor';
 import lottieLoader from '@lib/lottie/lottieLoader';
 import {emojiAnimationContainer} from '@components/wrappers/stickerAnimation';
-import getPeerId from '@appManagers/utils/peers/getPeerId';
 import {savedReactionTags} from '@components/chat/reactions';
 import {wrapSlowModeLeftDuration} from '@components/wrappers/wrapDuration';
 import showChatToast from '@components/chat/chatToast';
 import anchorCallback from '@helpers/dom/anchorCallback';
 import backend from '@backend';
+import {JoinChatBotResultKind, TypingActionKind} from '@backend/model';
 import PopupPremium from '@components/popups/premium';
 import {getCurrentAccount} from '@lib/accounts/getCurrentAccount';
 import ChatBackgroundStore from '@lib/chatBackgroundStore';
@@ -199,7 +198,8 @@ export class AppImManager extends EventListenerBase {
       if(!flow) {
         return;
       }
-      if(update.result._ === 'joinChatBotResultWebView') {
+      const resultKind = backend.model.chatInvite.joinBotResultKind(update.result);
+      if(resultKind === JoinChatBotResultKind.WEB_VIEW) {
         if(!flow.isWebAppOpen) {
           flow.pendingWebViewUrl = update.result.url;
         }
@@ -207,16 +207,16 @@ export class AppImManager extends EventListenerBase {
       }
       const hadOpenWebApp = flow.isWebAppOpen;
       this.closeJoinChatFlow(flow);
-      const peerId = getPeerId(update.peer);
+      const peerId = backend.model.peer.peerId(update.peer);
       const peer = apiManagerProxy.getPeer(peerId);
-      const isBroadcast = peer?._ === 'channel' && !!peer.pFlags.broadcast;
-      const langPackKey = update.result._ === 'joinChatBotResultApproved' ?
+      const isBroadcast = backend.model.peer.isBroadcast(peer) && !backend.model.peer.isForbidden(peer);
+      const langPackKey = resultKind === JoinChatBotResultKind.APPROVED ?
         (isBroadcast ? 'GroupRequestApprovedChannel' : 'GroupRequestApproved') :
-        update.result._ === 'joinChatBotResultDeclined' ?
+        resultKind === JoinChatBotResultKind.DECLINED ?
           (isBroadcast ? 'GroupRequestDeclinedChannel' : 'GroupRequestDeclined') :
           (isBroadcast ? 'GroupRequestSentChannel' : 'GroupRequestSent');
       toastNew({langPackKey});
-      if(hadOpenWebApp && update.result._ === 'joinChatBotResultApproved' && peer) {
+      if(hadOpenWebApp && resultKind === JoinChatBotResultKind.APPROVED && peer) {
         // `open` (not `setInnerPeer`) so a forum lands on its topics tab, like PopupJoinChatInvite
         void this.open({peerId});
       }
@@ -302,8 +302,8 @@ export class AppImManager extends EventListenerBase {
       ) {
         return;
       }
-      const typing = typings.find((typing) => typing.action._ === 'sendMessageEmojiInteraction');
-      if(typing?.action?._ === 'sendMessageEmojiInteraction') {
+      const typing = typings.find((typing) => backend.model.message.typingActionKind(typing.action) === TypingActionKind.EMOJI_INTERACTION);
+      if(typing && backend.model.message.typingActionKind(typing.action) === TypingActionKind.EMOJI_INTERACTION) {
         const action = typing.action;
         const bubble = chat.bubbles.getBubble(peerId, typing.action.msg_id);
         if(bubble && bubble.classList.contains('emoji-big') && getVisibleRect(bubble, chat.bubbles.scrollable.container)) {
@@ -551,7 +551,7 @@ export class AppImManager extends EventListenerBase {
       if('message' in options) {
         const {accountNumber} = options;
         const isForum = await backend.forAccount(accountNumber).peers.isForum(options.message.peerId);
-        const threadId = getMessageThreadId(options.message, {isForum});
+        const threadId = backend.model.message.threadId(options.message, {isForum});
         const isCurrentAccount = !accountNumber || accountNumber === getCurrentAccount();
         const isForeground = !idleController.isIdle &&
           !document.hidden &&
