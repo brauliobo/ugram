@@ -333,7 +333,13 @@ export default class AppPaymentsManager extends AppManager {
         return this.apiManager.invokeApi('payments.sendStarsForm', {
             form_id: formId,
             invoice
-        }).then(this.processPaymentResult);
+        }).then((result) => {
+            this.processPaymentResult(result);
+            if (invoice._ === 'inputInvoiceStarGiftTransfer') {
+                this.appGiftsManager.onPaidStarGiftTransfer(invoice);
+            }
+            return result;
+        });
     }
     getStarsTransactionsByID(transactionId) {
         if (!transactionId)

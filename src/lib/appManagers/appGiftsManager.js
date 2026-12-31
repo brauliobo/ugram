@@ -554,11 +554,20 @@ export default class AppGiftsManager extends AppManager {
             to_id: this.appPeersManager.getInputPeerById(toId)
         }).then((updates) => {
             this.apiUpdatesManager.processUpdateMessage(updates);
-            if (fromId !== undefined) {
-                this.rootScope.dispatchEvent('star_gift_list_update', { peerId: fromId });
-            }
-            this.rootScope.dispatchEvent('star_gift_list_update', { peerId: toId });
+            this.onStarGiftTransferred(fromId, toId);
         });
+    }
+    onPaidStarGiftTransfer({stargift, to_id}) {
+        const fromId = stargift._ === 'inputSavedStarGiftChat' ?
+            this.appPeersManager.getPeerId(stargift.peer) :
+            this.rootScope.myId;
+        this.onStarGiftTransferred(fromId, this.appPeersManager.getPeerId(to_id));
+    }
+    onStarGiftTransferred(fromId, toId) {
+        if (fromId !== undefined) {
+            this.rootScope.dispatchEvent('star_gift_list_update', { peerId: fromId });
+        }
+        this.rootScope.dispatchEvent('star_gift_list_update', { peerId: toId });
     }
     async getResaleOptions(params) {
         const res = await this.apiManager.invokeApi('payments.getResaleStarGifts', {
