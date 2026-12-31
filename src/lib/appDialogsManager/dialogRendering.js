@@ -110,14 +110,14 @@ export const dialogRenderingMethods = {
       options.recentTopicsKey,
       draftMessage?.date,
       draftMessage?.message,
-      lastMessage?._,
+      lastMessage && backend.model.message.kind(lastMessage),
       lastMessage?.peerId,
       lastMessage?.mid,
       lastMessage?.date,
       message?.edit_date,
       message?.fromId,
       message?.fwdFromId,
-      message?.reply_to?._,
+      message?.reply_to && backend.model.message.replyHeaderKind(message.reply_to),
       media?.id,
       media?.type,
       media?.thumbs?.length,
@@ -397,7 +397,7 @@ export const dialogRenderingMethods = {
       } else if(!isTopic && notifySettings) {
         if(notifySettings.mute_until !== undefined || notifySettings.silent !== undefined) {
           localMuted = backend.model.notification.isMuted(notifySettings);
-        } else if(this.notifyPeerTypeSettings && !backend.peers.peekPeer(peerId)?.linked_community_id) {
+        } else if(this.notifyPeerTypeSettings && !backend.model.peer.linkedCommunityId(backend.peers.peekPeer(peerId))) {
           const peerTypeKey = peerId.isUser() ? 'notifyUsers' : (backend.peers.peekIsBroadcast(peerId) ? 'notifyBroadcasts' : 'notifyChats');
           const peerTypeSettings = normalizeNotifyPeerTypeSettings(this.notifyPeerTypeSettings);
           const typeSettings = peerTypeSettings?.[peerTypeKey];

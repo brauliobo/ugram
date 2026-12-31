@@ -2,6 +2,7 @@
 import {onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import wrapFolderTitle from '@components/wrappers/folderTitle';
 import {getMiddleware} from '@helpers/middleware';
+import backend from '@backend';
 
 const props = defineProps({
   title: {type: Object, required: true},
@@ -20,7 +21,7 @@ function getTitleSignature(title, textColor) {
   const text = title?.text || '';
   const entities = Array.isArray(title?.entities) ? title.entities : [];
   const entitySignature = entities.map((entity) => (
-    `${entity._ || ''}:${entity.offset ?? ''}:${entity.length ?? ''}:${entity.document_id ?? ''}:${entity.url ?? ''}`
+    `${backend.model.entity.kind(entity)}:${entity.offset ?? ''}:${entity.length ?? ''}:${entity.document_id ?? ''}:${entity.url ?? ''}`
   )).join(',');
   return `${textColor}\0${text}\0${entitySignature}`;
 }
