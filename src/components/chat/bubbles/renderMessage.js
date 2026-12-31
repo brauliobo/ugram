@@ -168,7 +168,7 @@ export const BubblesRenderMessageMixin = {
           this.chat.threadId) {
           return;
       }
-      if(regularAsService || (!isMessage && (!message.action || !SERVICE_AS_REGULAR.has(message.action._)))) {
+      if(regularAsService || (!isMessage && (!message.action || !SERVICE_AS_REGULAR.has(msgModel.actionKind(message.action))))) {
           const serviceResult = await this.renderServiceMessageBranch({
               bubble,
               bubbleContainer,

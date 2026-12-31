@@ -5,7 +5,6 @@ import {Sparkles} from '@components/sparkles';
 import {createStarGiftBackdrop} from '@components/stargifts/stargiftBackdropNative';
 import wrapSticker from '@components/wrappers/sticker';
 import {createSessionAvatarElement} from '@components/chat/bubbles/sessionAvatarElement';
-import {getCollectibleName} from '@appManagers/utils/gifts/getCollectibleName';
 import {rgbIntToHex} from '@helpers/color';
 import {simulateClickEvent} from '@helpers/dom/clickEvent';
 import formatNumber from '@helpers/number/formatNumber';
@@ -15,6 +14,7 @@ import wrapRichText from '@lib/richTextProcessor/wrapRichText';
 import styles from '@components/chat/bubbles/starGift.module.scss';
 import stylesCommon from '@components/chat/bubbles/service.module.scss';
 import badgeStyles from '@components/stargifts/stargiftBadge.module.scss';
+import backend from '@backend';
 
 function createCompactAvatar(peerId, middleware) {
   const avatar = createSessionAvatarElement({middleware, peerId, size: 16});
@@ -24,14 +24,14 @@ function createCompactAvatar(peerId, middleware) {
 
 function createGiftMessage(options) {
   const {gift} = options;
-  if(gift.raw._ === 'starGiftUnique') {
+  if(backend.model.gift.isUnique(gift.raw)) {
     const info = document.createElement('div');
     const title = document.createElement('div');
     const properties = document.createElement('div');
     info.className = styles.uniqueGiftInfo;
     title.className = styles.uniqueGiftTitle;
     properties.className = styles.uniqueGiftProps;
-    title.textContent = getCollectibleName(gift.raw);
+    title.textContent = backend.model.gift.collectibleName(gift.raw);
     const values = [
       ['StarGiftModel', gift.collectibleAttributes.model.name],
       ['StarGiftBackdrop', gift.collectibleAttributes.backdrop.name],
@@ -75,7 +75,7 @@ function createBadge(gift) {
 
 function renderStarGiftBubble(container, options) {
   const {gift, middleware} = options;
-  container.className = classNames(styles.bubble, gift.raw._ === 'starGiftUnique' && styles.bubbleIsUnique, stylesCommon.addon);
+  container.className = classNames(styles.bubble, backend.model.gift.isUnique(gift.raw) && styles.bubbleIsUnique, stylesCommon.addon);
   container.replaceChildren();
   if(gift.raw.availability_total) container.append(createBadge(gift));
   if(gift.collectibleAttributes) {

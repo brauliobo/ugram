@@ -7,33 +7,32 @@ import {i18n} from '@lib/langPack';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import rootScope from '@lib/rootScope';
 import backend from '@backend';
+import {MessageActionKind, SearchFilterKind} from '@backend/model';
 
 export const USER_REACTIONS_INLINE = false;
 export const TEST_BUBBLES_DELETION = false;
 export const USE_MEDIA_TAILS = false;
 const IGNORE_ACTIONS_ARRAY = [
-    ['messageActionHistoryClear', true],
-    ['messageActionChatCreate', (message) => backend.model.message.isOut(message)],
-    ['messageActionChannelMigrateFrom', true],
-    ['messageActionChatMigrateTo', true],
-    ['messageActionContactSignUp', true]
+    [MessageActionKind.HISTORY_CLEAR, true],
+    [MessageActionKind.CHAT_CREATE, (message) => backend.model.message.isOut(message)],
+    [MessageActionKind.CHANNEL_MIGRATE_FROM, true],
+    [MessageActionKind.CHAT_MIGRATE_TO, true],
+    [MessageActionKind.CONTACT_SIGN_UP, true]
 ];
 export const IGNORE_ACTIONS = new Map(IGNORE_ACTIONS_ARRAY);
 export const SERVICE_AS_REGULAR = new Set();
 if(IS_CALL_SUPPORTED) {
-    SERVICE_AS_REGULAR.add('messageActionPhoneCall');
+    SERVICE_AS_REGULAR.add(MessageActionKind.PHONE_CALL);
 }
 // Service actions whose inline photo (suggested profile photo, or a group/channel
 // avatar change) is shown via wrapServiceMediaBubble. `filter`/`useSearch` drive
 // the media-viewer opened on click; `suggest` adds the receiving-side accept flow.
-// (Keys include the tweb pseudo-types saveMessages renames messageActionChatEditPhoto
-// into for broadcast / video variants — hence Set<string>/string keys.)
 export const PHOTO_BUBBLE_ACTIONS = {
-    messageActionSuggestProfilePhoto: {filter: 'inputMessagesFilterPhotoVideo', useSearch: false, suggest: true},
-    messageActionChatEditPhoto: {filter: 'inputMessagesFilterChatPhotos'},
-    messageActionChannelEditPhoto: {filter: 'inputMessagesFilterChatPhotos'},
-    messageActionChatEditVideo: {filter: 'inputMessagesFilterChatPhotos'},
-    messageActionChannelEditVideo: {filter: 'inputMessagesFilterChatPhotos'}
+    [MessageActionKind.SUGGEST_PROFILE_PHOTO]: {filter: SearchFilterKind.PHOTO_VIDEO, useSearch: false, suggest: true},
+    [MessageActionKind.CHAT_EDIT_PHOTO]: {filter: SearchFilterKind.CHAT_PHOTOS},
+    [MessageActionKind.CHANNEL_EDIT_PHOTO]: {filter: SearchFilterKind.CHAT_PHOTOS},
+    [MessageActionKind.CHAT_EDIT_VIDEO]: {filter: SearchFilterKind.CHAT_PHOTOS},
+    [MessageActionKind.CHANNEL_EDIT_VIDEO]: {filter: SearchFilterKind.CHAT_PHOTOS}
 };
 // const TEST_SCROLL_TIMES: number = undefined;
 // let TEST_SCROLL = TEST_SCROLL_TIMES;
@@ -94,10 +93,10 @@ export const STICKER_SET_PREVIEW_BOX_SIZE = 56;
 // `text_color`-flagged custom-emoji sets are tinted with the message text color (= EMOJI_TEXT_COLOR)
 export const STICKER_SET_EMOJI_TEXT_COLOR = 'primary-text-color';
 export const serviceMessageActionsWithReply = [
-    'messageActionTodoAppendTasks',
-    'messageActionTodoCompletions',
-    'messageActionPollAppendAnswer',
-    'messageActionPollDeleteAnswer'
+    MessageActionKind.TODO_APPEND_TASKS,
+    MessageActionKind.TODO_COMPLETIONS,
+    MessageActionKind.POLL_APPEND_ANSWER,
+    MessageActionKind.POLL_DELETE_ANSWER
 ];
 export const webPageTypesSiteNames = {
     telegram_livestream: 'PeerInfo.Action.LiveStream'

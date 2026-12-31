@@ -20,8 +20,8 @@ function wrapExpiresIn(duration) {
 }
 
 function getStatus(action, now) {
-  if(action.pFlags.accepted) return {key: 'StarGiftOffer.Accepted'};
-  if(action.pFlags.declined) return {key: 'StarGiftOffer.Rejected'};
+  if(backend.model.message.isActionAccepted(action)) return {key: 'StarGiftOffer.Accepted'};
+  if(backend.model.message.isActionDeclined(action)) return {key: 'StarGiftOffer.Rejected'};
   if(action.expires_at > now) {
     return {args: [wrapExpiresIn(action.expires_at - now)], key: 'StarGiftOffer.ExpiresIn'};
   }
@@ -85,7 +85,7 @@ export function createStarGiftOfferBubble({action, gift, middleware, modifyBubbl
 }
 
 export function showStarGiftOfferButtons(action) {
-  return !action.pFlags.accepted && !action.pFlags.declined && action.expires_at > tsNow(true);
+  return !backend.model.message.isActionAccepted(action) && !backend.model.message.isActionDeclined(action) && action.expires_at > tsNow(true);
 }
 
 function createReplyButton({icon, middleware, onClick, position, text}) {

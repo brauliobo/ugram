@@ -1,5 +1,3 @@
-import formatStarsAmount from '@appManagers/utils/payments/formatStarsAmount';
-import getPeerId from '@appManagers/utils/peers/getPeerId';
 import {avatarNew} from '@components/avatarNew';
 import Button from '@components/button';
 import wrapServiceMediaBubble from '@components/chat/bubbleParts/serviceMediaBubble';
@@ -49,6 +47,7 @@ import rootScope from '@lib/rootScope';
 import {getCachedStory, requestStory} from '@stores/uiQueries';
 import {addRerenderLogBubblesCallback, IGNORE_ACTIONS, PHOTO_BUBBLE_ACTIONS, removeRerenderLogBubblesCallback, serviceMessageActionsWithReply} from '@components/chat/bubbles/shared';
 import backend from '@backend';
+import {MessageActionKind} from '@backend/model';
 
 export const BubblesRenderServiceMixin = {
   async renderServiceMessageBranch(state) {
@@ -67,10 +66,12 @@ export const BubblesRenderServiceMixin = {
       our,
       wrapOptions
     } = state;
+            const msgModel = backend.model.message;
             const action = message.action;
+            const actionKind = action ? msgModel.actionKind(action) : undefined;
             if(action) {
                 const _ = action._;
-                const ignoreAction = IGNORE_ACTIONS.get(_);
+                const ignoreAction = IGNORE_ACTIONS.get(actionKind);
                 if(ignoreAction && (ignoreAction === true || ignoreAction(message))) {
                     return 'skip';
                 }
@@ -81,17 +82,17 @@ export const BubblesRenderServiceMixin = {
             bubble.className = 'bubble service';
             const s = bubbleShell.showService();
             if(action) {
-                const isGiftCode = action._ === 'messageActionGiftCode';
+                const isGiftCode = actionKind === MessageActionKind.GIFT_CODE;
                 let promise;
-                if(action._ === 'messageActionGiftStars' || action._ === 'messageActionPrizeStars') {
+                if(actionKind === MessageActionKind.GIFT_STARS || actionKind === MessageActionKind.PRIZE_STARS) {
                     const content = bubbleContainer.cloneNode(false);
                     content.classList.add('has-service-before');
                     s.append(await wrapMessageActionTextNew({message, middleware}));
                     const isSent = message.fromId === rootScope.myId;
-                    const isPrize = action._ === 'messageActionPrizeStars';
+                    const isPrize = actionKind === MessageActionKind.PRIZE_STARS;
                     let subtitle;
                     if(isPrize) {
-                        subtitle = i18n('Action.StarGiveawayPrize', [+action.stars, await wrapPeerTitle({peerId: getPeerId(action.boost_peer)})]);
+                        subtitle = i18n('Action.StarGiveawayPrize', [+action.stars, await wrapPeerTitle({peerId: backend.model.peer.peerId(action.boost_peer)})]);
                     }
                     else {
                         subtitle = i18n(isSent ? 'ActionGiftStarsSubtitle' : 'ActionGiftStarsSubtitleYou', [await wrapPeerTitle({peerId: message.peerId})]);
@@ -106,34 +107,26 @@ export const BubblesRenderServiceMixin = {
                             PopupPayment.create({
                                 message: message,
                                 noPaymentForm: true,
-                                transaction: {
-                                    _: 'starsTransaction',
+                                transaction: backend.model.payment.buildGiftStarsTransaction({
                                     date: message.date,
                                     id: action.transaction_id || (isSent ? '' : '1'),
-                                    peer: {
-                                        _: 'starsTransactionPeer',
-                                        peer: isPrize ? action.boost_peer : {
-                                            _: 'peerUser',
-                                            user_id: isSent ? message.peerId : rootScope.myId
-                                        }
-                                    },
-                                    pFlags: {
-                                        gift: isPrize ? undefined : true
-                                    },
-                                    amount: formatStarsAmount(action.stars),
-                                    giveaway_post_id: isPrize ? action.giveaway_msg_id : undefined
-                                }
+                                    isPrize,
+                                    boostPeer: action.boost_peer,
+                                    peerUserId: isSent ? message.peerId : rootScope.myId,
+                                    stars: action.stars,
+                                    giveawayMsgId: action.giveaway_msg_id
+                                })
                             });
                         }
                     }));
                     bubbleContainer.after(content);
                 }
                 else if(isGiftCode && !shouldDisplayGiftCodeAsGift(action)) {
-                    const isUnclaimed = action.pFlags.unclaimed;
-                    const isGiveaway = action.pFlags.via_giveaway;
+                    const isUnclaimed = msgModel.isActionUnclaimed(action);
+                    const isGiveaway = msgModel.isActionViaGiveaway(action);
                     const title = i18n(isUnclaimed ? 'BoostingUnclaimedPrize' : 'BoostingCongratulations');
                     const subtitle = document.createElement('span');
-                    subtitle.append(i18n(isUnclaimed ? 'BoostingYouHaveUnclaimedPrize' : (isGiveaway ? 'BoostingReceivedPrizeFrom' : (action.boost_peer ? 'BoostingReceivedGiftFrom' : 'BoostingReceivedGiftNoName')), action.boost_peer ? [await wrapPeerTitle({peerId: getPeerId(action.boost_peer)})] : undefined), document.createElement('br'), document.createElement('br'), i18n(isUnclaimed ? 'BoostingUnclaimedPrizeDuration' : (isGiveaway ? 'BoostingReceivedPrizeDuration' : 'BoostingReceivedGiftDuration'), [formatDaysDuration(action.days, true)]));
+                    subtitle.append(i18n(isUnclaimed ? 'BoostingYouHaveUnclaimedPrize' : (isGiveaway ? 'BoostingReceivedPrizeFrom' : (action.boost_peer ? 'BoostingReceivedGiftFrom' : 'BoostingReceivedGiftNoName')), action.boost_peer ? [await wrapPeerTitle({peerId: backend.model.peer.peerId(action.boost_peer)})] : undefined), document.createElement('br'), document.createElement('br'), i18n(isUnclaimed ? 'BoostingUnclaimedPrizeDuration' : (isGiveaway ? 'BoostingReceivedPrizeDuration' : 'BoostingReceivedGiftDuration'), [formatDaysDuration(action.days, true)]));
                     const assetName = getGiftAssetName(action.days);
                     bubbleContainer.append(createPremiumGiftBubble({
                         middleware,
@@ -146,17 +139,17 @@ export const BubblesRenderServiceMixin = {
                         }
                     }));
                 }
-                else if(action._ === 'messageActionChannelMigrateFrom') {
+                else if(actionKind === MessageActionKind.CHANNEL_MIGRATE_FROM) {
                     const peerTitle = new PeerTitle();
                     promise = peerTitle.update({peerId: action.chat_id.toPeerId(true), wrapOptions});
                     s.append(i18n('ChatMigration.From', [peerTitle.element]));
                 }
-                else if(action._ === 'messageActionChatMigrateTo') {
+                else if(actionKind === MessageActionKind.CHAT_MIGRATE_TO) {
                     const peerTitle = new PeerTitle();
                     promise = peerTitle.update({peerId: action.channel_id.toPeerId(true), wrapOptions});
                     s.append(i18n('ChatMigration.To', [peerTitle.element]));
                 }
-                else if(action._ === 'messageActionPaidMessagesPrice') {
+                else if(actionKind === MessageActionKind.PAID_MESSAGES_PRICE) {
                     const result = getPriceChangedActionMessageLangParams(action, this.chat.isBroadcast, () => {
                         const peerTitle = new PeerTitle();
                         promise = peerTitle.update({peerId: message.peerId.toPeerId(true), wrapOptions});
@@ -164,17 +157,17 @@ export const BubblesRenderServiceMixin = {
                     });
                     s.append(i18n(result.langPackKey, result.args));
                 }
-                else if(action._ === 'messageActionPaidMessagesRefunded') {
+                else if(actionKind === MessageActionKind.PAID_MESSAGES_REFUNDED) {
                     const peerTitle = new PeerTitle();
-                    const savedPeerId = this.chat.canManageDirectMessages && getPeerId(message.saved_peer_id);
+                    const savedPeerId = this.chat.canManageDirectMessages && backend.model.peer.peerId(message.saved_peer_id);
                     promise = peerTitle.update({peerId: savedPeerId || this.peerId, onlyFirstName: true, wrapOptions});
                     s.append(i18n(our ? 'PaidMessages.StarsRefundedByYou' : 'PaidMessages.StarsRefundedToYou', [+action.stars, peerTitle.element]));
                 }
-                else if(action._ === 'messageActionSuggestedPostApproval' || action._ === 'messageActionSuggestedPostRefund' || action._ === 'messageActionSuggestedPostSuccess') {
+                else if(actionKind === MessageActionKind.SUGGESTED_POST_APPROVAL || actionKind === MessageActionKind.SUGGESTED_POST_REFUND || actionKind === MessageActionKind.SUGGESTED_POST_SUCCESS) {
                     const {default: SuggestedPostActionContent} = await import('@components/chat/bubbleParts/suggestedPostActionContent');
                     const content = new SuggestedPostActionContent;
                     let peerTitle;
-                    if(action._ === 'messageActionSuggestedPostApproval' && checkIfNotMePosted({peerId: this.peerId, canManageDirectMessages: this.chat.canManageDirectMessages, message})) {
+                    if(actionKind === MessageActionKind.SUGGESTED_POST_APPROVAL && checkIfNotMePosted({peerId: this.peerId, canManageDirectMessages: this.chat.canManageDirectMessages, message})) {
                         peerTitle = new PeerTitle();
                         promise = peerTitle.update({peerId: this.peerId, onlyFirstName: this.chat.canManageDirectMessages, limitSymbols: 20, wrapOptions});
                     }
@@ -186,17 +179,17 @@ export const BubblesRenderServiceMixin = {
                     });
                     s.append(content);
                 }
-                else if(action._ === 'messageActionSuggestBirthday') {
+                else if(actionKind === MessageActionKind.SUGGEST_BIRTHDAY) {
                     const title = await wrapMessageActionTextNew({message, middleware});
                     const container = createSuggestBirthdayBubble({
                         birthday: action.birthday,
-                        outgoing: message.pFlags.out,
+                        outgoing: msgModel.isOut(message),
                         title,
                         middleware
                     });
                     s.append(container);
                 }
-                else if(action._ === 'messageActionStarGiftPurchaseOffer') {
+                else if(actionKind === MessageActionKind.STAR_GIFT_PURCHASE_OFFER) {
                     const [title, gift] = await Promise.all([
                         wrapMessageActionTextNew({message, middleware}),
                         backend.payments.wrapGift(action.gift)
@@ -210,7 +203,7 @@ export const BubblesRenderServiceMixin = {
                         onOpen: (gift) => PopupStarGiftInfo.open(gift)
                     });
                     s.append(container);
-                    if(!message.pFlags.out && showStarGiftOfferButtons(action)) {
+                    if(!msgModel.isOut(message) && showStarGiftOfferButtons(action)) {
                         bubble.classList.add('with-reply-markup');
                         const buttons = createStarGiftOfferReplyMarkup({
                             gift,
@@ -220,13 +213,14 @@ export const BubblesRenderServiceMixin = {
                         contentWrapper.append(buttons);
                     }
                 }
-                else if(action._ === 'messageActionNoForwardsRequest' && !action.pFlags.expired) {
-                    const peerTitle = message.pFlags.out ? undefined : await wrapPeerTitle({peerId: message.fromId});
+                else if(actionKind === MessageActionKind.NO_FORWARDS_REQUEST && !msgModel.isActionExpired(action)) {
+                    const isOutMsg = msgModel.isOut(message);
+                    const peerTitle = isOutMsg ? undefined : await wrapPeerTitle({peerId: message.fromId});
                     s.append(createNoForwardsRequestContent(peerTitle));
                     s.style.maxWidth = '20rem';
                     bubble.classList.add('has-service-description');
                     const isExpired = tsNow(true) >= message.date + this.chat.appConfig.no_forwards_request_expire_period;
-                    if(!message.pFlags.out && !isExpired) {
+                    if(!isOutMsg && !isExpired) {
                         bubble.classList.add('with-reply-markup');
                         const buttons = createNoForwardsRequestReplyMarkup({
                             message: message,
@@ -236,7 +230,7 @@ export const BubblesRenderServiceMixin = {
                         contentWrapper.append(buttons);
                     }
                 }
-                else if(action._ === 'messageActionChangeCommunity' &&
+                else if(actionKind === MessageActionKind.CHANGE_COMMUNITY &&
                     action.community_id !== undefined &&
                     action.community_id !== 0 &&
                     action.community_id !== '0') {
@@ -245,8 +239,7 @@ export const BubblesRenderServiceMixin = {
                     const text = await wrapMessageActionTextNew(Object.assign(Object.assign({message}, wrapOptions), {noLinks: !!(community === null || community === void 0 ? void 0 : community.title)}));
                     createCommunityChangedServiceBubble({
                         communityId,
-                        initialCommunity: (community === null || community === void 0 ? void 0 : community._) === 'community' ||
-                            (community === null || community === void 0 ? void 0 : community._) === 'communityForbidden' ? community : undefined,
+                        initialCommunity: backend.model.peer.isCommunity(community) ? community : undefined,
                         initialText: text,
                         message: message,
                         onViewClick: () => {
@@ -257,19 +250,19 @@ export const BubblesRenderServiceMixin = {
                         middleware
                     });
                 }
-                else if(PHOTO_BUBBLE_ACTIONS[action._] &&
-                    ((_f = action.photo) === null || _f === void 0 ? void 0 : _f._) === 'photo') {
+                else if(PHOTO_BUBBLE_ACTIONS[actionKind] &&
+                    backend.model.media.isPhoto(action.photo)) {
                     // Suggested profile photo, or a group/channel avatar change — show the
                     // photo inline (animated avatars play their looping video). Clicking
                     // opens the media viewer; for an incoming suggestion it opens the editor
                     // to set it as our own profile photo + toast.
-                    const cfg = PHOTO_BUBBLE_ACTIONS[action._];
+                    const cfg = PHOTO_BUBBLE_ACTIONS[actionKind];
                     const photo = action.photo;
-                    const isOutgoing = !!message.pFlags.out;
+                    const isOutgoing = msgModel.isOut(message);
                     const openViewer = () => {
                         const mediaEl = s.querySelector('.bubble-service-media-avatar-container img, .bubble-service-media-avatar-container canvas, .bubble-service-media-avatar-container video');
                         new AppMediaViewer()
-                            .setSearchContext({peerId: message.peerId, inputFilter: {_: cfg.filter}, useSearch: cfg.useSearch})
+                            .setSearchContext({peerId: message.peerId, inputFilter: backend.model.input.searchFilter(cfg.filter), useSearch: cfg.useSearch})
                             .openMedia({message: message, target: mediaEl || undefined});
                     };
                     // Receiving side of a suggestion: open it in the editor, set the result
@@ -301,7 +294,7 @@ export const BubblesRenderServiceMixin = {
                 else {
                     promise = wrapMessageActionTextNew(Object.assign({message}, wrapOptions)).then((el) => s.append(el));
                 }
-                if(action._ === 'messageActionGiftPremium' || (isGiftCode && shouldDisplayGiftCodeAsGift(action))) {
+                if(actionKind === MessageActionKind.GIFT_PREMIUM || (isGiftCode && shouldDisplayGiftCodeAsGift(action))) {
                     const content = bubbleContainer.cloneNode(false);
                     content.classList.add('has-service-before');
                     const assetName = getGiftAssetName(action.days);
@@ -328,13 +321,13 @@ export const BubblesRenderServiceMixin = {
                             PopupPremium.show({
                                 gift: action,
                                 peerId: this.peerId,
-                                isOut: !!message.pFlags.out
+                                isOut: msgModel.isOut(message)
                             });
                         }
                     }));
                     bubbleContainer.after(content);
                 }
-                else if(action._ === 'messageActionGiftTon') {
+                else if(actionKind === MessageActionKind.GIFT_TON) {
                     const content = bubbleContainer.cloneNode(false);
                     content.classList.add('has-service-before');
                     const stickers = await backend.stickers.getLocalStickerSet('inputStickerSetTonGifts');
@@ -358,7 +351,7 @@ export const BubblesRenderServiceMixin = {
                     }));
                     bubbleContainer.after(content);
                 }
-                else if(action._ === 'messageActionChannelJoined') {
+                else if(actionKind === MessageActionKind.CHANNEL_JOINED) {
                     bubble.classList.add('is-similar-channels');
                     const c = document.createElement('div');
                     c.classList.add('bubble-similar-channels');
@@ -440,18 +433,19 @@ export const BubblesRenderServiceMixin = {
                     }));
                     loadPromises.push(deferred);
                 }
-                else if(action._ === 'messageActionStarGift' || action._ === 'messageActionStarGiftUnique') {
+                else if(actionKind === MessageActionKind.STAR_GIFT || actionKind === MessageActionKind.STAR_GIFT_UNIQUE) {
+                    const isRegularStarGift = actionKind === MessageActionKind.STAR_GIFT;
                     const container = document.createElement('div');
                     container.classList.add('bubble-star-gift-container');
                     bubbleContainer.after(container);
                     const gift = await backend.payments.wrapGiftFromMessage(message);
                     container.append(createStarGiftBubble({
                         gift,
-                        fromId: getPeerId(gift.saved.from_id),
+                        fromId: backend.model.peer.peerId(gift.saved.from_id),
                         asUpgrade: gift.isIncoming &&
-                            !(action._ === 'messageActionStarGift' && action.pFlags.upgraded) &&
-                            (gift.isUpgradedBySender || action.pFlags.prepaid_upgrade),
-                        asPrepaidUpgrade: action._ === 'messageActionStarGift' && action.pFlags.upgrade_separate,
+                            !(isRegularStarGift && msgModel.isActionUpgraded(action)) &&
+                            (gift.isUpgradedBySender || msgModel.isActionPrepaidUpgrade(action)),
+                        asPrepaidUpgrade: isRegularStarGift && msgModel.isActionUpgradeSeparate(action),
                         ownerId: gift.isIncoming ? undefined : message.peerId,
                         wrapStickerOptions: {
                             middleware,
@@ -463,7 +457,7 @@ export const BubblesRenderServiceMixin = {
                             loop: false
                         },
                         onViewClick: async() => {
-                            if(action._ === 'messageActionStarGift' && action.upgrade_msg_id) {
+                            if(isRegularStarGift && action.upgrade_msg_id) {
                                 const upgradeMsg = await backend.messages.getMessageById(action.upgrade_msg_id);
                                 if(!upgradeMsg) {
                                     toastNew({langPackKey: 'MessageNotFound'});
@@ -479,14 +473,14 @@ export const BubblesRenderServiceMixin = {
                         middleware
                     }));
                 }
-                else if(serviceMessageActionsWithReply.includes(action._)) {
+                else if(serviceMessageActionsWithReply.includes(actionKind)) {
                     bubble.classList.add('is-reply');
                 }
                 loadPromises.push(promise);
             }
             else if(isStoryMention) {
                 const messageMedia = message.media;
-                const storyPeerId = getPeerId(messageMedia.peer);
+                const storyPeerId = backend.model.peer.peerId(messageMedia.peer);
                 const storyId = messageMedia.id;
                 const isMyStory = storyPeerId === rootScope.myId;
                 const story = getCachedStory(storyPeerId, storyId);
@@ -529,7 +523,7 @@ export const BubblesRenderServiceMixin = {
                     const deferred = deferredPromise();
                     loadPromises.push(deferred);
                     callbackify(story, (storyItem) => {
-                        if(!middleware() || !storyItem || storyItem.pFlags.noforwards) {
+                        if(!middleware() || !storyItem || backend.model.story.isNoForwards(storyItem)) {
                             deferred.resolve();
                             return;
                         }
@@ -572,7 +566,7 @@ export const BubblesRenderServiceMixin = {
                 loadPromises.push(promise);
             }
             bubbleContainer.append(s);
-            if(message.pFlags.is_single) { // * Ignore 'Discussion started'
+            if(msgModel.isSingle(message)) { // * Ignore 'Discussion started'
                 bubble.classList.add('is-group-last');
             }
             return 'service';
