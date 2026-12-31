@@ -4,7 +4,8 @@ import htmlToSpan from '@helpers/dom/htmlToSpan';
 import setInnerHTML, {setDirection} from '@helpers/dom/setInnerHTML';
 import {wrapCallDuration} from '@components/wrappers/wrapDuration';
 import paymentsWrapCurrencyAmount from '@helpers/paymentsWrapCurrencyAmount';
-import I18n, {i18n, langPack, _i18n} from '@lib/langPack';
+import I18n, {i18n, _i18n} from '@lib/langPack';
+import {ACTION_LANG_PACK_KEYS} from '@components/wrappers/messageActionText/actionLangPackKeys';
 import wrapPlainText from '@lib/richTextProcessor/wrapPlainText';
 import wrapRichText from '@lib/richTextProcessor/wrapRichText';
 import rootScope from '@lib/rootScope';
@@ -39,21 +40,21 @@ export default async function wrapMessageActionTextNewUnsafe(options) {
     return element;
   }
 
-  let _ = action._;
+  let actionKey = actionKind;
   let langPackKey;
   let icon;
   let args;
 
   switch(actionKind) {
     case MessageActionKind.PHONE_CALL: {
-      _ += '.' + action.type;
+      actionKey += '.' + action.type;
       args = [wrapCallDuration(action.duration, plain)];
       break;
     }
     case MessageActionKind.GROUP_CALL: {
-      _ += '.' + action.type;
+      actionKey += '.' + action.type;
       args = [];
-      if(!_.endsWith('You') && !backend.model.message.isPost(message)) {
+      if(!actionKey.endsWith('You') && !backend.model.message.isPost(message)) {
         args.push(getNameDivHTML(message.fromId, plain, options.accountBackend));
       }
       if(action.duration !== undefined) {
@@ -139,7 +140,7 @@ export default async function wrapMessageActionTextNewUnsafe(options) {
     case MessageActionKind.CHAT_CREATE: {
       const myId = rootScope.myId;
       if(message.fromId === myId) {
-        _ += 'You';
+        actionKey += 'You';
       } else {
         args = [getNameDivHTML(message.fromId, plain, options.accountBackend)];
       }
@@ -355,16 +356,16 @@ export default async function wrapMessageActionTextNewUnsafe(options) {
         args = modern.args;
         icon = modern.icon;
       } else {
-        langPackKey = langPack[_] || `[${action._}]`;
+        langPackKey = ACTION_LANG_PACK_KEYS[actionKey] || `[${actionKey}]`;
       }
       break;
     }
   }
 
   if(!langPackKey) {
-    langPackKey = langPack[_];
+    langPackKey = ACTION_LANG_PACK_KEYS[actionKey];
     if(langPackKey === undefined) {
-      langPackKey = '[' + _ + ']';
+      langPackKey = '[' + actionKey + ']';
     }
   }
 

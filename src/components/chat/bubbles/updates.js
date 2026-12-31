@@ -386,7 +386,7 @@ export const BubblesUpdatesMixin = {
                         }
                     }
                 }
-                else if((webPage === null || webPage === void 0 ? void 0 : webPage._) === 'webPage' && !bubble.querySelector('.web')) {
+                else if(backend.model.media.isWebPage(webPage) && !bubble.querySelector('.web')) {
                     const isLast = this.getLastBubble() === bubble;
                     const middleware = this.getMiddleware();
                     onMessageEdit(message, true).then(async(result) => {

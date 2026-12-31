@@ -38,6 +38,7 @@ import formatDuration from '@helpers/formatDuration';
 import openComposerAiEditor from '@components/chat/composerAiEditor';
 import {PEER_EXCEPTIONS, POSTING_NOT_ALLOWED_MAP, REPLY_IN_TOPIC} from '@components/chat/input/shared';
 import backend from '@backend';
+import {AttachMenuPeerKind} from '@backend/model';
 
 function buildAttachMenuButtons(input) {
   return [{
@@ -373,14 +374,16 @@ export function initPeerHelpersPostControls(input) {
           verify: async() => {
             let found = false;
             const verifyMap = {
-              attachMenuPeerTypeSameBotPM: () => input.chat.peerId.toUserId() === attachMenuBot.bot_id,
-              attachMenuPeerTypeBotPM: () => input.chat.isBot,
-              attachMenuPeerTypePM: () => input.chat.peerId.isUser(),
-              attachMenuPeerTypeChat: () => input.chat.isAnyGroup,
-              attachMenuPeerTypeBroadcast: () => input.chat.isBroadcast
+              [AttachMenuPeerKind.SAME_BOT_PM]: () => input.chat.peerId.toUserId() === attachMenuBot.bot_id,
+              [AttachMenuPeerKind.BOT_PM]: () => input.chat.isBot,
+              [AttachMenuPeerKind.PM]: () => input.chat.peerId.isUser(),
+              [AttachMenuPeerKind.CHAT]: () => input.chat.isAnyGroup,
+              [AttachMenuPeerKind.BROADCAST]: () => input.chat.isBroadcast
             };
+            const peerModel = backend.model.peer;
             for(const peerType of attachMenuBot.peer_types) {
-              const verify = verifyMap[peerType._];
+              const verify = verifyMap[peerModel.attachMenuPeerKind(peerType)];
+              if(!verify) continue;
               found = await verify();
               if(found) {
                 break;

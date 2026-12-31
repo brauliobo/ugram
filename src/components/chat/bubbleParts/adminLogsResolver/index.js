@@ -193,45 +193,45 @@ function makeChangesContent({event, peerId, makeMessagePeerTitle, isOut, heading
 }
 
 const serviceActions = {
-    channelAdminLogEventActionChangeTitle: ({isBroadcast, action}) => [isBroadcast ? 'AdminLog.ChangeTitleChannel' : 'AdminLog.ChangeTitleGroup', [action.new_value]],
-    channelAdminLogEventActionChangePhoto: ({isBroadcast}) => [isBroadcast ? 'AdminLog.ChangePhotoChannel' : 'AdminLog.ChangePhotoGroup'],
-    channelAdminLogEventActionParticipantJoin: ({isBroadcast}) => [isBroadcast ? 'AdminLog.ParticipantJoinedChannel' : 'AdminLog.ParticipantJoinedGroup'],
-    channelAdminLogEventActionParticipantLeave: ({isBroadcast}) => [isBroadcast ? 'AdminLog.ParticipantLeftChannel' : 'AdminLog.ParticipantLeftGroup'],
-    channelAdminLogEventActionChangeStickerSet: () => ['AdminLog.ChangeStickerSet'],
-    channelAdminLogEventActionChangeLinkedChat: () => ['AdminLog.ChangeLinkedChat'],
-    channelAdminLogEventActionChangeLocation: ({isBroadcast}) => [isBroadcast ? 'AdminLog.ChangeLocationChannel' : 'AdminLog.ChangeLocationGroup'],
-    channelAdminLogEventActionStartGroupCall: () => ['AdminLog.StartGroupCall'],
-    channelAdminLogEventActionDiscardGroupCall: () => ['AdminLog.DiscardGroupCall'],
-    channelAdminLogEventActionParticipantJoinByInvite: () => ['AdminLog.ParticipantJoinedByInvite'],
-    channelAdminLogEventActionExportedInviteDelete: () => ['AdminLog.ExportedInviteDeleted'],
-    channelAdminLogEventActionExportedInviteRevoke: () => ['AdminLog.ExportedInviteRevoked'],
-    channelAdminLogEventActionExportedInviteEdit: () => ['AdminLog.ExportedInviteEdit'],
-    channelAdminLogEventActionChangeAvailableReactions: () => ['AdminLog.ChangeAvailableReactions'],
-    channelAdminLogEventActionChangeUsernames: () => ['AdminLog.ChangeUsernames'],
-    channelAdminLogEventActionChangePeerColor: () => ['AdminLog.ChangePeerColor'],
-    channelAdminLogEventActionChangeProfilePeerColor: () => ['AdminLog.ChangeProfilePeerColor'],
-    channelAdminLogEventActionChangeWallpaper: () => ['AdminLog.ChangeWallpaper'],
-    channelAdminLogEventActionChangeEmojiStatus: () => ['AdminLog.ChangeEmojiStatus'],
-    channelAdminLogEventActionChangeEmojiStickerSet: () => ['AdminLog.ChangeEmojiStickerSet'],
-    channelAdminLogEventActionParticipantSubExtend: () => ['AdminLog.ParticipantSubscriptionExtended']
+    [AdminLogActionKind.CHANGE_TITLE]: ({isBroadcast, action}) => [isBroadcast ? 'AdminLog.ChangeTitleChannel' : 'AdminLog.ChangeTitleGroup', [action.new_value]],
+    [AdminLogActionKind.CHANGE_PHOTO]: ({isBroadcast}) => [isBroadcast ? 'AdminLog.ChangePhotoChannel' : 'AdminLog.ChangePhotoGroup'],
+    [AdminLogActionKind.PARTICIPANT_JOIN]: ({isBroadcast}) => [isBroadcast ? 'AdminLog.ParticipantJoinedChannel' : 'AdminLog.ParticipantJoinedGroup'],
+    [AdminLogActionKind.PARTICIPANT_LEAVE]: ({isBroadcast}) => [isBroadcast ? 'AdminLog.ParticipantLeftChannel' : 'AdminLog.ParticipantLeftGroup'],
+    [AdminLogActionKind.CHANGE_STICKER_SET]: () => ['AdminLog.ChangeStickerSet'],
+    [AdminLogActionKind.CHANGE_LINKED_CHAT]: () => ['AdminLog.ChangeLinkedChat'],
+    [AdminLogActionKind.CHANGE_LOCATION]: ({isBroadcast}) => [isBroadcast ? 'AdminLog.ChangeLocationChannel' : 'AdminLog.ChangeLocationGroup'],
+    [AdminLogActionKind.START_GROUP_CALL]: () => ['AdminLog.StartGroupCall'],
+    [AdminLogActionKind.DISCARD_GROUP_CALL]: () => ['AdminLog.DiscardGroupCall'],
+    [AdminLogActionKind.PARTICIPANT_JOIN_BY_INVITE]: () => ['AdminLog.ParticipantJoinedByInvite'],
+    [AdminLogActionKind.EXPORTED_INVITE_DELETE]: () => ['AdminLog.ExportedInviteDeleted'],
+    [AdminLogActionKind.EXPORTED_INVITE_REVOKE]: () => ['AdminLog.ExportedInviteRevoked'],
+    [AdminLogActionKind.EXPORTED_INVITE_EDIT]: () => ['AdminLog.ExportedInviteEdit'],
+    [AdminLogActionKind.CHANGE_AVAILABLE_REACTIONS]: () => ['AdminLog.ChangeAvailableReactions'],
+    [AdminLogActionKind.CHANGE_USERNAMES]: () => ['AdminLog.ChangeUsernames'],
+    [AdminLogActionKind.CHANGE_PEER_COLOR]: () => ['AdminLog.ChangePeerColor'],
+    [AdminLogActionKind.CHANGE_PROFILE_PEER_COLOR]: () => ['AdminLog.ChangeProfilePeerColor'],
+    [AdminLogActionKind.CHANGE_WALLPAPER]: () => ['AdminLog.ChangeWallpaper'],
+    [AdminLogActionKind.CHANGE_EMOJI_STATUS]: () => ['AdminLog.ChangeEmojiStatus'],
+    [AdminLogActionKind.CHANGE_EMOJI_STICKER_SET]: () => ['AdminLog.ChangeEmojiStickerSet'],
+    [AdminLogActionKind.PARTICIPANT_SUB_EXTEND]: () => ['AdminLog.ParticipantSubscriptionExtended']
 };
 
 const toggleActions = {
-    channelAdminLogEventActionToggleInvites: ['new_value', 'AdminLog.ToggleInvitesEnabled', 'AdminLog.ToggleInvitesDisabled'],
-    channelAdminLogEventActionToggleSignatures: ['new_value', 'AdminLog.ToggleSignaturesEnabled', 'AdminLog.ToggleSignaturesDisabled'],
-    channelAdminLogEventActionTogglePreHistoryHidden: ['new_value', 'AdminLog.TogglePreHistoryHiddenEnabled', 'AdminLog.TogglePreHistoryHiddenDisabled'],
-    channelAdminLogEventActionToggleGroupCallSetting: ['join_muted', 'AdminLog.ToggleGroupCallSettingEnabled', 'AdminLog.ToggleGroupCallSettingDisabled'],
-    channelAdminLogEventActionToggleNoForwards: ['new_value', 'AdminLog.ToggleNoForwardsEnabled', 'AdminLog.ToggleNoForwardsDisabled'],
-    channelAdminLogEventActionToggleForum: ['new_value', 'AdminLog.ToggleForumEnabled', 'AdminLog.ToggleForumDisabled'],
-    channelAdminLogEventActionToggleAntiSpam: ['new_value', 'AdminLog.ToggleAntiSpamEnabled', 'AdminLog.ToggleAntiSpamDisabled'],
-    channelAdminLogEventActionToggleSignatureProfiles: ['new_value', 'AdminLog.ToggleSignatureProfilesEnabled', 'AdminLog.ToggleSignatureProfilesDisabled'],
-    channelAdminLogEventActionToggleAutotranslation: ['new_value', 'AdminLog.ToggleAutoTranslationEnabled', 'AdminLog.ToggleAutoTranslationDisabled']
+    [AdminLogActionKind.TOGGLE_INVITES]: ['new_value', 'AdminLog.ToggleInvitesEnabled', 'AdminLog.ToggleInvitesDisabled'],
+    [AdminLogActionKind.TOGGLE_SIGNATURES]: ['new_value', 'AdminLog.ToggleSignaturesEnabled', 'AdminLog.ToggleSignaturesDisabled'],
+    [AdminLogActionKind.TOGGLE_PRE_HISTORY_HIDDEN]: ['new_value', 'AdminLog.TogglePreHistoryHiddenEnabled', 'AdminLog.TogglePreHistoryHiddenDisabled'],
+    [AdminLogActionKind.TOGGLE_GROUP_CALL_SETTING]: ['join_muted', 'AdminLog.ToggleGroupCallSettingEnabled', 'AdminLog.ToggleGroupCallSettingDisabled'],
+    [AdminLogActionKind.TOGGLE_NO_FORWARDS]: ['new_value', 'AdminLog.ToggleNoForwardsEnabled', 'AdminLog.ToggleNoForwardsDisabled'],
+    [AdminLogActionKind.TOGGLE_FORUM]: ['new_value', 'AdminLog.ToggleForumEnabled', 'AdminLog.ToggleForumDisabled'],
+    [AdminLogActionKind.TOGGLE_ANTI_SPAM]: ['new_value', 'AdminLog.ToggleAntiSpamEnabled', 'AdminLog.ToggleAntiSpamDisabled'],
+    [AdminLogActionKind.TOGGLE_SIGNATURE_PROFILES]: ['new_value', 'AdminLog.ToggleSignatureProfilesEnabled', 'AdminLog.ToggleSignatureProfilesDisabled'],
+    [AdminLogActionKind.TOGGLE_AUTOTRANSLATION]: ['new_value', 'AdminLog.ToggleAutoTranslationEnabled', 'AdminLog.ToggleAutoTranslationDisabled']
 };
 
 const defaultMessageActions = {
-    channelAdminLogEventActionDeleteMessage: ['message', 'AdminLog.DeletedMessage'],
-    channelAdminLogEventActionStopPoll: ['message', 'AdminLog.PollStopped'],
-    channelAdminLogEventActionSendMessage: ['message', 'AdminLog.MessageSent']
+    [AdminLogActionKind.DELETE_MESSAGE]: ['message', 'AdminLog.DeletedMessage'],
+    [AdminLogActionKind.STOP_POLL]: ['message', 'AdminLog.PollStopped'],
+    [AdminLogActionKind.SEND_MESSAGE]: ['message', 'AdminLog.MessageSent']
 };
 
 function resolveRegular(args) {
@@ -306,16 +306,16 @@ export function resolveAdminLog(args) {
     const action = args.event.action;
     const actionKind = backend.model.participant.adminLogActionKind(action);
     const common = {...args, action, actionKind};
-    if(serviceActions[action._]) {
-        const [key, extraArgs = []] = serviceActions[action._](common);
+    if(serviceActions[actionKind]) {
+        const [key, extraArgs = []] = serviceActions[actionKind](common);
         return makeSimpleServiceEntry(key, args.peerId, args.event, args.makePeerTitle, extraArgs);
     }
-    if(toggleActions[action._]) {
-        const [property, enabled, disabled] = toggleActions[action._];
+    if(toggleActions[actionKind]) {
+        const [property, enabled, disabled] = toggleActions[actionKind];
         return makeToggleServiceEntry(action[property], enabled, disabled, args.peerId, args.event, args.makePeerTitle);
     }
-    if(defaultMessageActions[action._]) {
-        const [property, key] = defaultMessageActions[action._];
+    if(defaultMessageActions[actionKind]) {
+        const [property, key] = defaultMessageActions[actionKind];
         return isMessage(action[property]) ? makeDefaultMessageEntry(key, action[property], args.peerId, args.event, args.makePeerTitle) : null;
     }
     if(actionKind === AdminLogActionKind.UPDATE_PINNED) {

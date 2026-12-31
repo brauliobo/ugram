@@ -1,6 +1,7 @@
+import backend from '@backend';
+
 export function getCommunityServiceTitle(community) {
-    if ((community === null || community === void 0 ? void 0 : community._) !== 'community' &&
-        (community === null || community === void 0 ? void 0 : community._) !== 'communityForbidden') {
+    if (!backend.model.peer.isCommunity(community)) {
         return;
     }
     return community.title || undefined;

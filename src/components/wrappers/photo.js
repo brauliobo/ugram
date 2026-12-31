@@ -14,6 +14,7 @@ import liteMode from '@helpers/liteMode';
 import {isObjectURL} from '@helpers/objectUrlUtils';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import backend from '@backend';
+import {PhotoSizeKind} from '@backend/model';
 export default async function wrapPhoto({ photo, message, container, boxWidth, boxHeight, withTail, isOut, lazyLoadQueue, middleware, size, withoutPreloader, loadPromises, autoDownloadSize, noBlur, noThumb, noFadeIn, blurAfter, processUrl, fadeInElement, onRender, onRenderFinish, useBlur, useRenderCache, canHaveVideoPlayer, uploadingFileName }) {
         var _b;
         const ret = {
@@ -159,11 +160,12 @@ export default async function wrapPhoto({ photo, message, container, boxWidth, b
         }
         // }
         ret.aspecter = aspecter;
-        if (((size === null || size === void 0 ? void 0 : size._) === 'photoSizeEmpty' && isDocument) || (size === null || size === void 0 ? void 0 : size.bytes)) {
+        const sizeKind = backend.model.media.photoSizeKind(size);
+        if ((sizeKind === PhotoSizeKind.EMPTY && isDocument) || (size === null || size === void 0 ? void 0 : size.bytes)) {
             return ret;
         }
         let media;
-        if ((size === null || size === void 0 ? void 0 : size._) === 'videoSize') {
+        if (sizeKind === PhotoSizeKind.VIDEO) {
             media = ret.images.full = createVideo({ middleware });
             media.autoplay = true;
             media.loop = true;

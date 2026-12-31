@@ -15,7 +15,7 @@ import mergeEntities from '@lib/richTextProcessor/mergeEntities';
 import parseEntities from '@lib/richTextProcessor/parseEntities';
 import parseMarkdown from '@lib/richTextProcessor/parseMarkdown';
 import forEachReverse from '@helpers/array/forEachReverse';
-import {MARKDOWN_ENTITIES} from '@lib/richTextProcessor';
+import {MARKDOWN_ENTITY_KINDS} from '@lib/richTextProcessor';
 import IMAGE_MIME_TYPES_SUPPORTED from '@environment/imageMimeTypesSupport';
 import VIDEO_MIME_TYPES_SUPPORTED from '@environment/videoMimeTypesSupport';
 import {ChatType} from '@components/chat/chatType';
@@ -305,7 +305,8 @@ export const inputHandlerMethods = {
         })
       });
       if(originalDraft.entities?.length || draft?.entities?.length) {
-        const canPassEntitiesTypes = new Set(Object.values(MARKDOWN_ENTITIES));
+        const canPassEntityKinds = new Set(Object.values(MARKDOWN_ENTITY_KINDS));
+        const entityModel = backend.model.entity;
         if(originalDraft?.entities) {
           originalDraft.entities = originalDraft.entities.slice();
         }
@@ -314,7 +315,8 @@ export const inputHandlerMethods = {
             return;
           }
           forEachReverse(draftItem.entities, (entity, idx, arr) => {
-            if(!canPassEntitiesTypes.has(entity._) && backend.model.entity.kind(entity) !== EntityKind.CUSTOM_EMOJI) {
+            const entityKind = entityModel.kind(entity);
+            if(!canPassEntityKinds.has(entityKind) && entityKind !== EntityKind.CUSTOM_EMOJI) {
               arr.splice(idx, 1);
             }
           });

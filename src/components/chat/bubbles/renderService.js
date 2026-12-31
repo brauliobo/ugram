@@ -41,7 +41,8 @@ import {getHeavyAnimationPromise} from '@hooks/useHeavyAnimationCheck';
 import {INTERNAL_LINK_TYPE} from '@lib/internalLink';
 import internalLinkProcessor from '@lib/internalLinkProcessor';
 import {getPriceChangedActionMessageLangParams} from '@lib/lang';
-import {i18n, langPack} from '@lib/langPack';
+import {i18n} from '@lib/langPack';
+import {ACTION_LANG_PACK_KEYS} from '@components/wrappers/messageActionText/actionLangPackKeys';
 import wrapRichText from '@lib/richTextProcessor/wrapRichText';
 import rootScope from '@lib/rootScope';
 import {getCachedStory, requestStory} from '@stores/uiQueries';
@@ -70,12 +71,11 @@ export const BubblesRenderServiceMixin = {
             const action = message.action;
             const actionKind = action ? msgModel.actionKind(action) : undefined;
             if(action) {
-                const _ = action._;
                 const ignoreAction = IGNORE_ACTIONS.get(actionKind);
                 if(ignoreAction && (ignoreAction === true || ignoreAction(message))) {
                     return 'skip';
                 }
-                if(langPack.hasOwnProperty(_) && !langPack[_]) {
+                if(Object.prototype.hasOwnProperty.call(ACTION_LANG_PACK_KEYS, actionKind) && !ACTION_LANG_PACK_KEYS[actionKind]) {
                     return 'skip';
                 }
             }

@@ -24,7 +24,7 @@ import TopbarPlate, {createTopbarPlate} from '@components/chat/topbarPlate';
 import getWebPageActionOnClick from '@components/chat/getWebPageActionOnClick';
 import {translatesMessage} from '@components/chat/chatType';
 import backend from '@backend';
-import {MediaKind, SearchFilterKind} from '@backend/model';
+import {KeyboardMarkupKind, MediaKind, SearchFilterKind} from '@backend/model';
 function createPinnedMessagePlateBody({menu, border, mediaContainer, subtitleContainer, counterContainer, actionContainer, onFollow}) {
     const fragment = document.createDocumentFragment();
     fragment.append(menu);
@@ -480,7 +480,7 @@ export default function createChatPinnedMessage(topbar, chat) {
     }
     function getSingleInlineButton(message) {
         const replyMarkup = message === null || message === void 0 ? void 0 : message.reply_markup;
-        if((replyMarkup === null || replyMarkup === void 0 ? void 0 : replyMarkup._) !== 'replyInlineMarkup')
+        if(backend.model.keyboard.markupKind(replyMarkup) !== KeyboardMarkupKind.INLINE)
             return;
         const rows = replyMarkup.rows;
         if(rows.length !== 1 || rows[0].buttons.length !== 1)
@@ -502,7 +502,7 @@ export default function createChatPinnedMessage(topbar, chat) {
         if(onCallClick) {
             nextButtonKey = `${message.mid}:call:${webPage.url || webPage.id || ''}:${I18n.format('PinnedJoinCall', true)}`;
         } else if(button) {
-            nextButtonKey = `${message.mid}:inline:${button._ || ''}:${button.text}`;
+            nextButtonKey = `${message.mid}:inline:${backend.model.keyboard.buttonKind(button)}:${button.text}`;
         }
         if(nextButtonKey && oldBtn && currentActionButtonKey === nextButtonKey) {
             return;

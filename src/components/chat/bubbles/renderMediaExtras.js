@@ -455,7 +455,7 @@ export const BubblesRenderMediaExtrasMixin = {
                         context.attachmentDiv = undefined;
                         context.mediaRequiresMessageDiv = true;
                         noAttachmentDivNeeded = true;
-                        this.log.warn('unrecognized media type with rich_message:', context.messageMedia._, message);
+                        this.log.warn('unrecognized media type with rich_message:', mediaKind, message);
                         break;
                     }
                     context.attachmentDiv = undefined;
@@ -463,7 +463,7 @@ export const BubblesRenderMediaExtrasMixin = {
                     noAttachmentDivNeeded = true;
                     messageDiv.replaceChildren(i18n(UNSUPPORTED_LANG_PACK_KEY));
                     bubble.timeAppenders[0].callback();
-                    this.log.warn('unrecognized media type:', context.messageMedia._, message);
+                    this.log.warn('unrecognized media type:', mediaKind, message);
                     break;
     }
     state.attachmentInserted = attachmentInserted;

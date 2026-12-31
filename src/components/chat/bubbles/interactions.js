@@ -362,7 +362,7 @@ export const BubblesInteractionsMixin = {
                     return;
                 }
                 const media = message.media;
-                const paidMedia = (media === null || media === void 0 ? void 0 : media._) === 'messageMediaPaidMedia' ? media : undefined;
+                const paidMedia = backend.model.media.kind(media) === MediaKind.PAID_MEDIA ? media : undefined;
                 const inputInvoice = await backend.payments.resolveInvoiceByPeer(message.peerId, message.mid);
                 const popup = await PopupPayment.create({
                     message: message,
@@ -497,7 +497,7 @@ export const BubblesInteractionsMixin = {
                         }
                         else if(target.classList.contains('is-game-link')) {
                             const gameMessage = await backend.messages.getMessageByPeer(peerId.toPeerId(), +mid);
-                            if((gameMessage === null || gameMessage === void 0 ? void 0 : gameMessage._) === 'message') {
+                            if(backend.model.message.isRegular(gameMessage)) {
                                 this.chat.appImManager.playGame(gameMessage);
                             }
                         }
