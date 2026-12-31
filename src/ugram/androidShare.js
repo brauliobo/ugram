@@ -1,7 +1,7 @@
-import getMediaFromMessage from '@appManagers/utils/messages/getMediaFromMessage';
 import {MIME_TYPE_EXTENSION_MAP} from '@environment/mimeTypeMap';
 import {toastNew} from '@components/toast';
 import {getPlatformDownloads, getPlatformHost, getPlatformShell, PLATFORM_IDS} from '@/ugram/platform';
+import backend from '@backend';
 
 export function isAndroidNativeHost() {
   return getPlatformHost().id === PLATFORM_IDS.ANDROID;
@@ -28,7 +28,7 @@ export function getAndroidMediaFileKey(media) {
   if(!media) {
     return '';
   }
-  const prefix = media._ === 'document' ? 'doc' : 'media';
+  const prefix = backend.model.media.isDocument(media) ? 'doc' : 'media';
   return media.id ? `${prefix}_${media.id}` : '';
 }
 
@@ -39,13 +39,15 @@ export function resolveAndroidMediaFileName(media) {
   if(media.file_name) {
     return media.file_name;
   }
-  const mime = media.mime_type || (media._ === 'photo' ? 'image/jpeg' : '');
-  const ext = MIME_TYPE_EXTENSION_MAP[mime] || (media._ === 'photo' ? 'jpg' : 'bin');
-  return `${media._ || 'media'}_${media.id || Date.now()}.${ext}`;
+  const isPhoto = backend.model.media.isPhoto(media);
+  const mime = media.mime_type || (isPhoto ? 'image/jpeg' : '');
+  const ext = MIME_TYPE_EXTENSION_MAP[mime] || (isPhoto ? 'jpg' : 'bin');
+  const kindPrefix = isPhoto ? 'photo' : (backend.model.media.isDocument(media) ? 'document' : 'media');
+  return `${kindPrefix}_${media.id || Date.now()}.${ext}`;
 }
 
 export function resolveAndroidMediaMimeType(media, blob) {
-  return blob?.type || media?.mime_type || (media?._ === 'photo' ? 'image/jpeg' : 'application/octet-stream');
+  return blob?.type || media?.mime_type || (backend.model.media.isPhoto(media) ? 'image/jpeg' : 'application/octet-stream');
 }
 
 export async function ensureMediaSavedOnAndroid(media, {queueId, exportPublic = false} = {}) {
@@ -68,7 +70,7 @@ export async function ensureMediaSavedOnAndroid(media, {queueId, exportPublic = 
   if(queueId !== undefined) {
     downloadOptions.queueId = queueId;
   }
-  if(media._ === 'photo' && Array.isArray(media.sizes) && media.sizes.length) {
+  if(backend.model.media.isPhoto(media) && Array.isArray(media.sizes) && media.sizes.length) {
     downloadOptions.thumb = media.sizes[media.sizes.length - 1];
   }
   const {default: appDownloadManager} = await import('@lib/appDownloadManager');
@@ -140,7 +142,7 @@ export async function shareMessageWithAndroidSystem({message, selectedText = '',
   if(!canAndroidSystemShare()) {
     return false;
   }
-  const media = message ? getMediaFromMessage(message, true) : null;
+  const media = message ? backend.model.message.media(message, true) : null;
   if(media && !selectedText && isAndroidNativeFilesSupported()) {
     return shareMediaWithAndroidSystem({
       media,
@@ -174,7 +176,7 @@ export async function shareMessagesWithAndroidSystem(messages, {queueId} = {}) {
     if(msg.message) {
       textParts.push(msg.message);
     }
-    const media = getMediaFromMessage(msg, true);
+    const media = backend.model.message.media(msg, true);
     if(media) {
       mediaItems.push(media);
     }

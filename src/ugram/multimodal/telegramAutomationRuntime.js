@@ -1,5 +1,6 @@
 import {getElectronAutomationApi} from '@/ugram/multimodal/constants';
 import backend from '@backend';
+import {EntityKind, MediaKind} from '@backend/model';
 
 const RUNTIME_STATE_KEY = Symbol.for('ugram.telegramAutomationRuntime.state');
 const MAX_RECENT_INCOMING = 200;
@@ -74,13 +75,13 @@ function classifyPeer(peer, peerId, myId) {
   if(!peer || typeof peer !== 'object') {
     return Number(peerId) < 0 ? 'group' : 'user';
   }
-  if(peer._ === 'user') {
-    return peer.pFlags?.bot ? 'bot' : 'user';
+  if(backend.model.peer.isUser(peer)) {
+    return backend.model.peer.isBot(peer) ? 'bot' : 'user';
   }
-  if(peer._ === 'channel' || peer._ === 'channelForbidden') {
-    return peer.pFlags?.megagroup ? 'group' : 'channel';
+  if(backend.model.peer.isChannel(peer)) {
+    return backend.model.peer.isMegagroup(peer) ? 'group' : 'channel';
   }
-  if(peer._ === 'chat' || peer._ === 'chatForbidden') {
+  if(backend.model.peer.isChat(peer)) {
     return 'group';
   }
   return Number(peerId) < 0 ? 'group' : 'user';
@@ -117,21 +118,25 @@ export function canSendToPeer(peer, peerId, myId) {
   if(!peer) {
     return true;
   }
-  if(peer._ === 'channelForbidden' || peer._ === 'chatForbidden' || peer._ === 'chatEmpty') {
+  if(backend.model.peer.isForbidden(peer) || backend.model.peer.isEmpty(peer)) {
     return false;
   }
-  const flags = peer.pFlags || {};
-  if(flags.left || flags.deactivated || flags.kicked || flags.deleted) {
+  if(
+    backend.model.peer.isLeft(peer) ||
+    backend.model.peer.isDeactivated(peer) ||
+    backend.model.peer.isKicked(peer) ||
+    backend.model.peer.isDeleted(peer)
+  ) {
     return false;
   }
-  if(peer._ === 'channel' && flags.broadcast && !flags.megagroup) {
-    return Boolean(flags.creator || peer.admin_rights?.pFlags?.post_messages);
+  if(backend.model.peer.isBroadcast(peer)) {
+    return Boolean(backend.model.peer.isCreator(peer) || backend.model.peer.hasAdminRight(peer, 'post_messages'));
   }
-  if(peer._ === 'chat' || flags.megagroup) {
-    if(flags.creator || peer.admin_rights) {
+  if(backend.model.peer.isAnyGroup(peer)) {
+    if(backend.model.peer.isCreator(peer) || peer.admin_rights) {
       return true;
     }
-    if(peer.banned_rights?.pFlags?.send_messages || peer.default_banned_rights?.pFlags?.send_messages) {
+    if(backend.model.peer.hasBannedRight(peer, 'send_messages') || backend.model.peer.hasDefaultBannedRight(peer, 'send_messages')) {
       return false;
     }
     return true;
@@ -363,10 +368,11 @@ function extractUrlFromRawMessage(msg) {
   const text = typeof msg?.message === 'string' ? msg.message : '';
   const entities = Array.isArray(msg?.entities) ? msg.entities : [];
   for(const entity of entities) {
-    if(entity?._ === 'messageEntityTextUrl' && typeof entity.url === 'string' && entity.url.trim()) {
+    const entityKind = backend.model.entity.kind(entity);
+    if(entityKind === EntityKind.TEXT_URL && typeof entity.url === 'string' && entity.url.trim()) {
       return entity.url.trim();
     }
-    if(entity?._ === 'messageEntityUrl' && text && typeof entity.offset === 'number' && typeof entity.length === 'number') {
+    if(entityKind === EntityKind.URL && text && typeof entity.offset === 'number' && typeof entity.length === 'number') {
       const candidate = text.slice(entity.offset, entity.offset + entity.length).trim();
       if(candidate) {
         return /^https?:\/\//i.test(candidate) ? candidate : `https://${candidate}`;
@@ -381,10 +387,11 @@ function classifyMessageMedia(media) {
   if(!media || typeof media !== 'object') {
     return {hasMedia: false, mediaType: 'text'};
   }
-  if(media._ === 'messageMediaPhoto') {
+  const mediaKind = backend.model.media.kind(media);
+  if(mediaKind === MediaKind.PHOTO) {
     return {hasMedia: true, mediaType: 'photo'};
   }
-  if(media._ === 'messageMediaDocument' && media.document) {
+  if(mediaKind === MediaKind.DOCUMENT && media.document) {
     const doc = media.document;
     const docType = typeof doc.type === 'string' ? doc.type.toLowerCase() : '';
     const mime = typeof doc.mime_type === 'string' ? doc.mime_type.toLowerCase() : '';
@@ -399,7 +406,7 @@ function classifyMessageMedia(media) {
     }
     return {hasMedia: true, mediaType: 'document'};
   }
-  if(media._ === 'messageMediaWebPage') {
+  if(mediaKind === MediaKind.WEB_PAGE) {
     return {hasMedia: false, mediaType: 'link'};
   }
   return {hasMedia: false, mediaType: 'text'};
@@ -409,10 +416,10 @@ export function extractIncomingTelegramMessage(rawMsg, apiManagerProxy = null) {
   if(!rawMsg || typeof rawMsg !== 'object') {
     return null;
   }
-  if(rawMsg._ === 'messageService' || rawMsg._ === 'messageEmpty') {
+  if(backend.model.message.isService(rawMsg) || backend.model.message.isEmpty(rawMsg)) {
     return null;
   }
-  if(rawMsg.pFlags?.out || rawMsg.pFlags?.is_outgoing) {
+  if(backend.model.message.isOut(rawMsg) || backend.model.message.isOutgoing(rawMsg)) {
     return null;
   }
   const peerId = rawMsg.peerId;

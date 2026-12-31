@@ -10,6 +10,7 @@ import {
   setColdStartDismissHook
 } from '@/ugram/coldStartSnapshot';
 import ColdChatlistVapor from '@/ugram/ColdChatlistVapor.vue';
+import backend from '@backend';
 
 const MAX_VAPOR_COLD_ROWS = 20;
 
@@ -111,10 +112,10 @@ export function reconcileColdVaporRows(currentRows, liveDialogs, {
       continue;
     }
     const unreadNum = Number(dialog.unread_count) || 0;
-    const unread = unreadNum > 0 ? String(unreadNum) : (dialog.pFlags?.unread_mark ? ' ' : '');
+    const unread = unreadNum > 0 ? String(unreadNum) : (backend.model.dialog.isUnreadMark(dialog) ? ' ' : '');
     const isMuted = dialog.notify_settings ? isDialogMutedNow(dialog) : Boolean(prev?.isMuted);
-    const isPinned = Boolean(dialog.pFlags?.pinned);
-    const isForum = Boolean(peer?.pFlags?.forum ?? prev?.isForum);
+    const isPinned = backend.model.dialog.isPinned(dialog);
+    const isForum = Boolean(backend.model.peer.isForum(peer) || prev?.isForum);
     const candidate = {
       peerId: key,
       isArchive: false,
@@ -229,7 +230,7 @@ export function mountColdStartVaporUpdater({
           const nextText = unreadNum > 0 ? String(unreadNum) : '';
           if(badgeEl.textContent !== nextText) {
             badgeEl.textContent = nextText;
-            badgeEl.classList.toggle('is-badge-empty', !unreadNum && !dialog.pFlags?.unread_mark);
+            badgeEl.classList.toggle('is-badge-empty', !unreadNum && !backend.model.dialog.isUnreadMark(dialog));
             patched++;
           }
         }

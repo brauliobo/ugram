@@ -2,6 +2,7 @@ import {getPeerDisplayName} from '@helpers/peerDisplayName';
 import {composeShareText, inferShareKind, isValidMode} from '@/ugram/multimodal/constants';
 import multimodalController from '@/ugram/multimodal/controller';
 import backend from '@backend';
+import {EntityKind, MediaKind} from '@backend/model';
 export {
   destroyTelegramAutomationRuntime,
   executeTelegramForward,
@@ -52,8 +53,8 @@ const defaultServices = Object.freeze({
     return resolveGlobalOrImport('appDownloadManager', () => import('@lib/appDownloadManager'));
   },
   async getChoosePhotoSize() {
-    const mod = await import('@appManagers/utils/photos/choosePhotoSize');
-    return mod.default;
+    return (photo, boxWidth, boxHeight, useBytes, pushDocumentSize) =>
+      backend.model.media.choosePhotoSize(photo, boxWidth, boxHeight, useBytes, pushDocumentSize);
   },
   getRootScope() {
     return resolveGlobalOrImport('rootScope', () => import('@lib/rootScope'));
@@ -162,10 +163,11 @@ function extractUrlFromMessage(message, explicitLinkUrl) {
   const rawText = typeof message?.message === 'string' ? message.message : '';
   for(const entity of entities) {
     if(!entity) continue;
-    if(entity._ === 'messageEntityTextUrl' && typeof entity.url === 'string' && entity.url.trim()) {
+    const entityKind = backend.model.entity.kind(entity);
+    if(entityKind === EntityKind.TEXT_URL && typeof entity.url === 'string' && entity.url.trim()) {
       return entity.url.trim();
     }
-    if(entity._ === 'messageEntityUrl' && rawText && typeof entity.offset === 'number' && typeof entity.length === 'number') {
+    if(entityKind === EntityKind.URL && rawText && typeof entity.offset === 'number' && typeof entity.length === 'number') {
       const candidate = rawText.slice(entity.offset, entity.offset + entity.length).trim();
       if(candidate) {
         return /^https?:\/\//i.test(candidate) ? candidate : `https://${candidate}`;
@@ -211,7 +213,8 @@ async function tryExtractMessageMedia(message) {
   let fallbackName = 'telegram-media';
   let fallbackMime = 'application/octet-stream';
 
-  if(media._ === 'messageMediaPhoto' && media.photo) {
+  const mediaKind = backend.model.media.kind(media);
+  if(mediaKind === MediaKind.PHOTO && media.photo) {
     targetMedia = media.photo;
     fallbackName = `photo-${media.photo.id || Date.now()}.jpg`;
     fallbackMime = 'image/jpeg';
@@ -221,17 +224,14 @@ async function tryExtractMessageMedia(message) {
     } catch(err) {
       thumb = Array.isArray(media.photo.sizes) ? media.photo.sizes[media.photo.sizes.length - 1] : undefined;
     }
-  } else if(media._ === 'messageMediaDocument' && media.document) {
+  } else if(mediaKind === MediaKind.DOCUMENT && media.document) {
     const doc = media.document;
     const size = Number(doc.size) || 0;
     const mime = doc.mime_type || '';
     if(size > 0 && size <= MAX_MEDIA_BYTES && (mime.startsWith('image/') || mime.startsWith('video/') || mime.startsWith('audio/'))) {
       targetMedia = doc;
       fallbackMime = mime || 'application/octet-stream';
-      const fileNameAttr = Array.isArray(doc.attributes) ?
-        doc.attributes.find((attr) => attr?._ === 'documentAttributeFilename') :
-        null;
-      fallbackName = fileNameAttr?.file_name || `media-${doc.id || Date.now()}`;
+      fallbackName = backend.model.media.fileName(doc) || `media-${doc.id || Date.now()}`;
     }
   }
 
