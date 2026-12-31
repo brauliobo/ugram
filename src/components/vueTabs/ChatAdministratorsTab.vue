@@ -4,6 +4,8 @@ import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import {createChatAdministratorsController} from '@components/vueTabs/chatAdministratorsModel';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import {i18n} from '@lib/langPack';
+import backend from '@backend';
+import {ParticipantRole} from '@backend/model';
 const props = defineProps({
     tab: {type: Object, required: true},
     payload: {type: Object, required: true},
@@ -28,18 +30,11 @@ const controller = createChatAdministratorsController({
         const participant = controller.getParticipant(peerId);
         if(!participant)
             return;
-        if(participant._ === 'channelParticipantCreator' ||
-            participant._ === 'chatParticipantCreator') {
+        if(backend.model.participant.role(participant) === ParticipantRole.CREATOR) {
             return i18n('ChannelCreator');
         }
-        let promotedBy;
-        if(participant._ === 'channelParticipantAdmin') {
-            promotedBy = participant.promoted_by;
-        }
-        else if(participant._ === 'chatParticipantAdmin') {
-            promotedBy = participant.inviter_id;
-        }
-        else {
+        const promotedBy = backend.model.participant.promotedByUserId(participant);
+        if(!promotedBy) {
             return;
         }
         return i18n('EditAdminPromotedBy', [

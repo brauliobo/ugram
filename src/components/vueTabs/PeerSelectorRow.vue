@@ -10,6 +10,8 @@ import numberThousandSplitter from '@helpers/number/numberThousandSplitter';
 import {getPeerDisplayName} from '@helpers/peerDisplayName';
 import getUserStatusString from '@components/wrappers/getUserStatusString';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
+import backend from '@backend';
+import {ParticipantRole} from '@backend/model';
 
 const props = defineProps({
   actions: {type: Array, default: () => []},
@@ -37,15 +39,16 @@ const role = computed(() => {
   if(props.subtitle) return props.subtitle;
   const participant = props.row.participant;
   if(!props.badge) {
-    if(participant?._ === 'channelParticipantCreator' || participant?._ === 'chatParticipantCreator') return i18n.t('Creator');
-    if(participant?._ === 'channelParticipantAdmin' || participant?._ === 'chatParticipantAdmin') return participant.rank || i18n.t('Admin');
+    const participantRole = backend.model.participant.role(participant);
+    if(participantRole === ParticipantRole.CREATOR) return i18n.t('Creator');
+    if(participantRole === ParticipantRole.ADMIN) return participant.rank || i18n.t('Admin');
   }
   const current = value.value;
-  if(current?._ === 'user') return getUserStatusString(current).textContent;
-  if(current?._ === 'channel' || current?._ === 'chat' || current?._ === 'chatForbidden') {
-    if(current._ === 'chatForbidden') return i18n.t('YouWereKicked');
+  if(backend.model.peer.isUser(current)) return getUserStatusString(current).textContent;
+  if((backend.model.peer.isChannel(current) && !backend.model.peer.isForbidden(current)) || backend.model.peer.isChat(current)) {
+    if(backend.model.peer.isForbidden(current)) return i18n.t('YouWereKicked');
     const count = current.participants_count || current.participants?.participants.length || 1;
-    return i18n.t(current.pFlags?.broadcast ? 'Peer.Status.Subscribers' : 'Peer.Status.Member', [numberThousandSplitter(count)]);
+    return i18n.t(backend.model.peer.hasBroadcastFlag(current) ? 'Peer.Status.Subscribers' : 'Peer.Status.Member', [numberThousandSplitter(count)]);
   }
   return '';
 });

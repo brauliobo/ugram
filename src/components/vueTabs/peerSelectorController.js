@@ -1,7 +1,6 @@
-import getParticipantPeerId from '@appManagers/utils/chats/getParticipantPeerId';
-import getDialogIndex from '@appManagers/utils/dialogs/getDialogIndex';
 import filterUnique from '@helpers/array/filterUnique';
 import backend from '@backend';
+import {ParticipantsFilterKind} from '@backend/model';
 
 const PAGE_SIZE = 50;
 const SEARCH_DEBOUNCE = 200;
@@ -140,7 +139,7 @@ export function createPeerSelectorController(options) {
     });
     if(!isCurrent(requestRevision)) return;
     const dialogs = result.dialogs || [];
-    targetState.dialogsOffset = dialogs.length ? (getDialogIndex(dialogs[dialogs.length - 1]) || targetState.dialogsOffset + dialogs.length) : targetState.dialogsOffset;
+    targetState.dialogsOffset = dialogs.length ? (backend.model.dialog.getIndex(dialogs[dialogs.length - 1]) || targetState.dialogsOffset + dialogs.length) : targetState.dialogsOffset;
     const peerIds = await filterPeerIds(dialogs.map((dialog) => dialog.peerId), requestRevision);
     const folderExhausted = !!result.isEnd || !dialogs.length;
     const willAdvanceToArchive = folderExhausted && currentFolder === 0 && includeArchived;
@@ -158,7 +157,7 @@ export function createPeerSelectorController(options) {
     if(!options.channelPeerId) return {isEnd: true, rows: []};
     try {
       const result = await backend.profile.getParticipants({
-        filter: {_: 'channelParticipantsContacts', q: query},
+        filter: backend.model.input.participantsFilter(ParticipantsFilterKind.CONTACTS, query),
         id: options.channelPeerId.toChatId(),
         limit: PAGE_SIZE,
         offset: targetState.contactsParticipantsOffset
@@ -171,7 +170,7 @@ export function createPeerSelectorController(options) {
         isEnd: targetState.contactsParticipantsOffset >= (result?.count ?? targetState.contactsParticipantsOffset) || raw.length < PAGE_SIZE,
         rows: participants.map((participant) => ({
           participant,
-          peerId: getParticipantPeerId(participant),
+          peerId: backend.model.participant.peerId(participant),
           section: 'contacts'
         }))
       };
@@ -182,8 +181,8 @@ export function createPeerSelectorController(options) {
 
   async function loadParticipants(requestRevision, targetState = state) {
     const defaultFilter = query ?
-      {_: 'channelParticipantsSearch', q: query} :
-      {_: 'channelParticipantsRecent'};
+      backend.model.input.participantsFilter(ParticipantsFilterKind.SEARCH, query) :
+      backend.model.input.participantsFilter(ParticipantsFilterKind.RECENT);
     const result = await backend.profile.getParticipants({
       filter: options.participantFilter?.(query) || defaultFilter,
       id: options.channelPeerId.toChatId(),
@@ -199,7 +198,7 @@ export function createPeerSelectorController(options) {
       isEnd: targetState.participantOffset >= (result.count ?? targetState.participantOffset) || raw.length < PAGE_SIZE,
       rows: participants.map((participant) => ({
         participant,
-        peerId: getParticipantPeerId(participant),
+        peerId: backend.model.participant.peerId(participant),
         ...(hasContactsSection ? {section: 'members'} : {})
       }))
     };

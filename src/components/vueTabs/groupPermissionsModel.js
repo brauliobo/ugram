@@ -1,4 +1,3 @@
-import getPeerId from '@appManagers/utils/peers/getPeerId';
 import deepEqual from '@helpers/object/deepEqual';
 import {getPeerDisplayName} from '@helpers/peerDisplayName';
 import {
@@ -6,6 +5,7 @@ import {
   takeOutBannedRights
 } from '@components/vueTabs/userPermissionsModel';
 import backend from '@backend';
+import {ParticipantsFilterKind} from '@backend/model';
 
 const SLOW_MODE_VALUES = [0, 5, 10, 30, 60, 300, 900, 3600];
 const BOOSTER_VALUES = [1, 2, 3, 4, 5];
@@ -63,7 +63,7 @@ function cloneSnapshot(snapshot) {
 }
 
 function isExceptionParticipant(participant) {
-  return participant?._ === 'channelParticipantBanned' && !participant.banned_rights.pFlags.view_messages;
+  return backend.model.participant.isBannedRecord(participant) && backend.model.participant.isCanViewMessages(participant);
 }
 
 function setPermissionField(fields, key, checked) {
@@ -166,11 +166,11 @@ export function createGroupPermissionsController(options) {
   };
   const restrictionKeys = (participant) => snapshot.fields.flatMap((field) => {
     const flag = field.flags[0];
-    return flag && field.exceptionText && participant.banned_rights.pFlags[flag] &&
-      !originalRights?.pFlags[flag] ? [field.exceptionText] : [];
+    return flag && field.exceptionText && backend.model.peer.hasRightsFlag(participant.banned_rights, flag) &&
+      !backend.model.peer.hasRightsFlag(originalRights, flag) ? [field.exceptionText] : [];
   });
   const buildException = async(participant, users = new Map()) => {
-    const peerId = getPeerId(participant.peer);
+    const peerId = backend.model.peer.peerId(participant.peer);
     const restrictedByPeerId = participant.kicked_by?.toPeerId(false);
     const userId = peerId.toUserId();
     const restrictedById = restrictedByPeerId?.toUserId();
@@ -192,14 +192,14 @@ export function createGroupPermissionsController(options) {
     update({exceptionsLoading: true, exceptionsError: undefined});
     loadingPromise = Promise.resolve(backend.profile.getChannelParticipants({
       id: currentChatId,
-      filter: {_: 'channelParticipantsBanned', q: ''},
+      filter: backend.model.input.participantsFilter(ParticipantsFilterKind.BANNED, ''),
       limit: EXCEPTIONS_PAGE_SIZE,
       offset: exceptionsOffset
     })).then(async(result) => {
       if(!isAlive()) return false;
       const users = new Map(result.users.map((user) => [user.id, user]));
       const loaded = result.participants.filter(isExceptionParticipant);
-      loaded.forEach((participant) => participants.set(getPeerId(participant.peer), participant));
+      loaded.forEach((participant) => participants.set(backend.model.peer.peerId(participant.peer), participant));
       const rows = await Promise.all(loaded.map((participant) => buildException(participant, users)));
       if(!isAlive()) return false;
       exceptionsOffset += result.participants.length;
@@ -265,7 +265,7 @@ export function createGroupPermissionsController(options) {
         backend.session.getAppConfig()
       ]);
       if(!isAlive()) return;
-      const isChannel = chat._ === 'channel';
+      const isChannel = backend.model.peer.isChannel(chat) && !backend.model.peer.isForbidden(chat);
       const slowModeSeconds = isChannel ? chatFull.slowmode_seconds || 0 : 0;
       const paidMessageStars = isChannel ? +chat.send_paid_messages_stars || 0 : 0;
       const boostersUnrestrict = isChannel ? chatFull.boosts_unrestrict : undefined;
@@ -281,8 +281,8 @@ export function createGroupPermissionsController(options) {
         paidMessageStars,
         boostersUnrestrict,
         showBoosters: isChannel && !!slowModeSeconds,
-        showConversion: isChannel && !!chat.pFlags.creator && !!chat.pFlags.megagroup &&
-          !chat.pFlags.gigagroup && participantsCount >= (+config.megagroup_size_max || 0) - 1000,
+        showConversion: isChannel && backend.model.peer.isCreator(chat) && backend.model.peer.isMegagroup(chat) &&
+          !backend.model.peer.isBroadcastGroup(chat) && participantsCount >= (+config.megagroup_size_max || 0) - 1000,
         appConfig
       };
       initial = currentDraft();

@@ -64,7 +64,7 @@ const userName = computed(() => {
 });
 const isBroadcast = computed(() => {
     const chat = snapshot.value.chat;
-    return (chat === null || chat === void 0 ? void 0 : chat._) === 'channel' && !!chat.pFlags.broadcast;
+    return backend.model.peer.isChannel(chat) && !backend.model.peer.isForbidden(chat) && backend.model.peer.hasBroadcastFlag(chat);
 });
 const adminCaptionKey = computed(() => {
     if(!snapshot.value.canEdit)

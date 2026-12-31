@@ -1,27 +1,19 @@
-import combineParticipantBannedRights from '@appManagers/utils/chats/combineParticipantBannedRights';
-import canEditAdmin from '@appManagers/utils/chats/canEditAdmin';
-import getParticipantPeerId from '@appManagers/utils/chats/getParticipantPeerId';
-import hasRights from '@appManagers/utils/chats/hasRights';
-import { isParticipantAdmin, isParticipantCreator } from '@lib/appManagers/utils/chats/isParticipantAdmin';
-import { CHAT_LEGACY_ADMIN_RIGHTS } from '@lib/appManagers/utils/chats/constants';
-import { BANNED_RIGHTS_UNTIL_FOREVER } from '@lib/appManagers/constants';
+import {BANNED_RIGHTS_UNTIL_FOREVER} from '@lib/appManagers/constants';
 import deepEqual from '@helpers/object/deepEqual';
-import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
-import limitBotAdminRights from '@appManagers/utils/bots/limitBotAdminRights';
 import rootScope from '@lib/rootScope';
 import backend from '@backend';
-const isChannel = (chat) => chat._ === 'channel';
-const isChat = (chat) => chat._ === 'chat';
+import {ParticipantRole} from '@backend/model';
+const isChannel = (chat) => backend.model.peer.isChannel(chat) && !backend.model.peer.isForbidden(chat);
+const isChat = (chat) => backend.model.peer.isChat(chat) && !backend.model.peer.isForbidden(chat);
 function getFlagValue(rights, flag) {
-    var _a;
-    return !!((_a = rights === null || rights === void 0 ? void 0 : rights.pFlags) === null || _a === void 0 ? void 0 : _a[flag]);
+    return backend.model.peer.hasRightsFlag(rights, flag);
 }
 function getPermissionField(definition, options) {
     var _a;
     const mainFlag = definition.flags[0];
     const checked = (_a = definition.checked) !== null && _a !== void 0 ? _a : (definition.isParent ? false : options.canGrant ?
         getFlagValue(options.rights, mainFlag) :
-        hasRights(options.chat, mainFlag, options.rights));
+        backend.model.peer.hasRights(options.chat, mainFlag, options.rights));
     let restrictionText = definition.restrictionText;
     if (!restrictionText) {
         if (!options.canEdit) {
@@ -29,8 +21,8 @@ function getPermissionField(definition, options) {
         }
         else if (options.applyPermissionRules !== false && (options.canGrant ?
             !options.canGrant(mainFlag) :
-            ((isParticipantCreator(options.participant) && mainFlag !== 'anonymous') ||
-                !hasRights(options.chat, mainFlag, options.rights)))) {
+            ((backend.model.participant.isCreator(options.participant) && mainFlag !== 'anonymous') ||
+                !backend.model.peer.hasRights(options.chat, mainFlag, options.rights)))) {
             restrictionText = 'EditCantEditPermissions';
         }
     }
@@ -46,8 +38,8 @@ function getPermissionField(definition, options) {
     };
 }
 function getAdminPermissionDefinitions(chat) {
-    const broadcast = isChannel(chat) && !!chat.pFlags.broadcast;
-    const forum = isChannel(chat) && !!chat.pFlags.forum;
+    const broadcast = isChannel(chat) && backend.model.peer.hasBroadcastFlag(chat);
+    const forum = isChannel(chat) && backend.model.peer.isForum(chat);
     const definitions = [{
             key: 'change_info',
             flags: ['change_info'],
@@ -163,7 +155,7 @@ export function createAdminPermissionFields(options) {
         }
         const addAdmins = fields.find((field) => field.key === 'add_admins');
         if (addAdmins && !options.rights) {
-            addAdmins.checked = isParticipantCreator(options.participant);
+            addAdmins.checked = backend.model.participant.isCreator(options.participant);
         }
     }
     fields.forEach((field) => {
@@ -178,8 +170,8 @@ export function createAdminPermissionFields(options) {
     return fields;
 }
 export function getChatRestrictionRights(chat, participant) {
-    const participantRights = (participant === null || participant === void 0 ? void 0 : participant._) === 'channelParticipantBanned' ?
-        combineParticipantBannedRights(chat, participant.banned_rights) :
+    const participantRights = backend.model.participant.isBannedRecord(participant) ?
+        backend.model.peer.combineBannedRights(chat, participant.banned_rights) :
         undefined;
     return participantRights || chat.default_banned_rights;
 }
@@ -248,7 +240,7 @@ export function createRestrictionPermissionFields(options) {
             flags: ['pin_messages'],
             text: 'UserRestrictionsPinMessages'
         }];
-    if (isChannel(options.chat) && options.chat.pFlags.forum) {
+    if (isChannel(options.chat) && backend.model.peer.isForum(options.chat)) {
         definitions.push({
             key: 'manage_topics',
             flags: ['manage_topics'],
@@ -260,10 +252,9 @@ export function createRestrictionPermissionFields(options) {
         flags: ['change_info'],
         text: 'UserRestrictionsChangeInfo'
     });
-    const hasPublicUsername = isChannel(options.chat) && !!getPeerActiveUsernames(options.chat)[0];
+    const hasPublicUsername = isChannel(options.chat) && !!backend.model.peer.activeUsernames(options.chat)[0];
     const fields = definitions.map((definition) => {
-        var _a;
-        const field = getPermissionField(Object.assign(Object.assign({}, definition), { checked: definition.isParent ? false : hasRights(options.chat, definition.flags[0], options.rights) }), {
+        const field = getPermissionField(Object.assign(Object.assign({}, definition), { checked: definition.isParent ? false : backend.model.peer.hasRights(options.chat, definition.flags[0], options.rights) }), {
             chat: options.chat,
             participant: options.participant,
             rights: options.rights,
@@ -272,7 +263,7 @@ export function createRestrictionPermissionFields(options) {
         });
         const mainFlag = definition.flags[0];
         if (!options.forChat &&
-            !!((_a = options.chat.default_banned_rights) === null || _a === void 0 ? void 0 : _a.pFlags[mainFlag])) {
+            backend.model.peer.hasDefaultBannedRight(options.chat, mainFlag)) {
             field.restrictionText = 'UserRestrictionsDisabled';
             field.disabled = true;
         }
@@ -294,62 +285,48 @@ export function createRestrictionPermissionFields(options) {
     });
     return fields;
 }
-function cloneFlags(rights) {
-    return rights ? Object.assign({}, rights.pFlags) : {};
-}
 export function takeOutAdminRights(fields, options) {
-    var _a;
-    let rights = {
-        _: 'chatAdminRights',
-        pFlags: options.preserveUnhandledRights ? cloneFlags(options.originalRights) : {}
-    };
-    const visibleFlags = new Set();
+    const visibleFlags = [];
+    const enabledFlags = [];
     fields.forEach((field) => {
         field.flags.forEach((flag) => {
-            visibleFlags.add(flag);
-            delete rights.pFlags[flag];
+            visibleFlags.push(flag);
         });
-        if (field.isParent || !field.checked)
+        if(field.isParent || !field.checked)
             return;
         field.flags.forEach((flag) => {
-            rights.pFlags[flag] = true;
+            enabledFlags.push(flag);
         });
     });
-    if (((_a = options.originalRights) === null || _a === void 0 ? void 0 : _a.pFlags.manage_linked_peers) &&
-        !visibleFlags.has('manage_linked_peers')) {
-        rights.pFlags.manage_linked_peers = true;
-    }
-    if (isChat(options.chat) && deepEqual(rights, CHAT_LEGACY_ADMIN_RIGHTS)) {
-        rights = {
-            _: 'chatAdminRights',
-            pFlags: Object.assign({}, CHAT_LEGACY_ADMIN_RIGHTS.pFlags)
-        };
-    }
-    rights.pFlags.other = true;
-    return rights;
+    return backend.model.peer.buildAdminRights({
+        chat: options.chat,
+        flags: enabledFlags,
+        visibleFlags,
+        originalRights: options.originalRights,
+        preserveUnhandledRights: options.preserveUnhandledRights
+    });
 }
 export function takeOutBannedRights(fields, untilDate, originalRights) {
-    const rights = {
-        _: 'chatBannedRights',
-        until_date: untilDate,
-        pFlags: {}
-    };
+    const bannedFlags = {};
     const ignoredFlags = new Set(['send_media']);
     const visibleFlags = new Set();
     fields.forEach((field) => {
         field.flags.forEach((flag) => visibleFlags.add(flag));
-        if (field.isParent || field.checked)
+        if(field.isParent || field.checked)
             return;
         field.flags.forEach((flag) => {
-            if (ignoredFlags.has(flag))
+            if(ignoredFlags.has(flag))
                 return;
-            rights.pFlags[flag] = true;
+            bannedFlags[flag] = true;
         });
     });
-    if ((originalRights === null || originalRights === void 0 ? void 0 : originalRights.pFlags.manage_linked_peers) && !visibleFlags.has('manage_linked_peers')) {
-        rights.pFlags.manage_linked_peers = true;
+    if(backend.model.peer.hasRightsFlag(originalRights, 'manage_linked_peers') && !visibleFlags.has('manage_linked_peers')) {
+        bannedFlags.manage_linked_peers = true;
     }
-    return rights;
+    return backend.model.input.chatBannedRights({
+        untilDate,
+        flags: bannedFlags
+    });
 }
 const defaultSnapshot = (kind) => ({
     kind,
@@ -378,8 +355,7 @@ const defaultSnapshot = (kind) => ({
     isSaving: false
 });
 function isChannelParticipant(value) {
-    return !!value && typeof value === 'object' &&
-        String(value._).startsWith('channelParticipant');
+    return backend.model.participant.isChannelParticipant(value);
 }
 export function createUserPermissionsController(options) {
     const listeners = new Set();
@@ -456,7 +432,7 @@ export function createUserPermissionsController(options) {
                 await backend.chats.toggleJoinRequest(payload.chatId, true, { guardBotId: payload.userId });
             }
             else {
-                await backend.chats.toggleJoinRequest(payload.chatId, !!chat.pFlags.join_request, { clearGuardBot: true });
+                await backend.chats.toggleJoinRequest(payload.chatId, backend.model.peer.isJoinRequest(chat), { clearGuardBot: true });
             }
         }
         catch (error) {
@@ -470,7 +446,7 @@ export function createUserPermissionsController(options) {
             const payload = options.payload;
             if (!snapshot.canEdit)
                 return;
-            if (!participant || participant._ !== 'channelParticipantAdmin') {
+            if (!participant || backend.model.participant.role(participant) !== ParticipantRole.ADMIN) {
                 await ((_a = actions.confirm) === null || _a === void 0 ? void 0 : _a.call(actions, 'community-promote'));
             }
             const rights = takeOutAdminRights(snapshot.fields, {
@@ -478,15 +454,14 @@ export function createUserPermissionsController(options) {
                 originalRights,
                 preserveUnhandledRights: true
             });
-            const result = await backend.chats.editAdmin(payload.communityId, participant || payload.participantId, rights, (participant === null || participant === void 0 ? void 0 : participant._) === 'channelParticipantAdmin' ? participant.rank || '' : '', true);
-            const updatedParticipant = isChannelParticipant(result) ? result : isChannelParticipant(participant) ? participant : {
-                _: 'channelParticipantAdmin',
-                pFlags: { can_edit: true },
-                user_id: payload.participantId.toUserId(),
-                promoted_by: myId.toUserId(),
+            const result = await backend.chats.editAdmin(payload.communityId, participant || payload.participantId, rights, backend.model.participant.role(participant) === ParticipantRole.ADMIN ? participant.rank || '' : '', true);
+            const updatedParticipant = isChannelParticipant(result) ? result : isChannelParticipant(participant) ? participant : backend.model.participant.createAdmin({
+                canEdit: true,
+                userId: payload.participantId.toUserId(),
+                promotedBy: myId.toUserId(),
                 date: Math.floor(Date.now() / 1000),
-                admin_rights: rights
-            };
+                rights
+            });
             await ((_b = payload.onUpdated) === null || _b === void 0 ? void 0 : _b.call(payload, updatedParticipant));
             return;
         }
@@ -505,7 +480,7 @@ export function createUserPermissionsController(options) {
             return;
         }
         if (payload.addingBot) {
-            rights = limitBotAdminRights(chat, rights);
+            rights = backend.model.peer.limitBotAdminRights(chat, rights);
             if (!payload.addingBot.existingAdmin) {
                 await ((_d = actions.confirm) === null || _d === void 0 ? void 0 : _d.call(actions, 'add-bot'));
             }
@@ -566,14 +541,14 @@ export function createUserPermissionsController(options) {
         snapshot.user = user;
         snapshot.chat = chat;
         snapshot.isAdminMode = !!payload.editingAdmin;
-        snapshot.canEdit = snapshot.isAdminMode ? canEditAdmin(chat, participant, myId) : true;
-        snapshot.isCreator = isParticipantCreator(participant);
-        snapshot.isAdmin = isParticipantAdmin(participant);
-        snapshot.canTransferOwnership = kind === 'chat' && !!chat.pFlags.creator &&
+        snapshot.canEdit = snapshot.isAdminMode ? backend.model.participant.canEditAdmin(chat, participant, myId) : true;
+        snapshot.isCreator = backend.model.participant.isCreator(participant);
+        snapshot.isAdmin = backend.model.participant.isAdmin(participant);
+        snapshot.canTransferOwnership = kind === 'chat' && backend.model.peer.isCreator(chat) &&
             !snapshot.isCreator &&
             snapshot.canEdit &&
             !!user &&
-            !user.pFlags.bot;
+            !backend.model.peer.isBot(user);
         newAdmin = snapshot.isAdminMode && !snapshot.isAdmin;
         if (!snapshot.isAdminMode) {
             originalBannedRights = getChatRestrictionRights(chat, participant);
@@ -584,13 +559,13 @@ export function createUserPermissionsController(options) {
                 forChat: false
             });
             snapshot.duration = (originalBannedRights === null || originalBannedRights === void 0 ? void 0 : originalBannedRights.until_date) || BANNED_RIGHTS_UNTIL_FOREVER;
-            const bannedParticipant = (participant === null || participant === void 0 ? void 0 : participant._) === 'channelParticipantBanned' ? participant : undefined;
+            const bannedParticipant = backend.model.participant.isBannedRecord(participant) ? participant : undefined;
             snapshot.canClearException = !!bannedParticipant;
-            const targetIsSelf = getParticipantPeerId(participant) === myId;
+            const targetIsSelf = backend.model.participant.peerId(participant) === myId;
             snapshot.memberRankEnabled = isGroup &&
                 !!participant &&
                 !snapshot.isAdmin &&
-                (targetIsSelf ? hasRights(chat, 'edit_rank') : hasRights(chat, 'manage_ranks'));
+                (targetIsSelf ? backend.model.peer.hasRights(chat, 'edit_rank') : backend.model.peer.hasRights(chat, 'manage_ranks'));
             snapshot.memberRank = (participant === null || participant === void 0 ? void 0 : participant.rank) || '';
             if (bannedParticipant === null || bannedParticipant === void 0 ? void 0 : bannedParticipant.kicked_by) {
                 snapshot.restrictedBy = {
@@ -601,7 +576,7 @@ export function createUserPermissionsController(options) {
             initialDraft = currentDraft();
         }
         else {
-            originalRights = payload.initialAdminRights || ((participant === null || participant === void 0 ? void 0 : participant._) === 'channelParticipantAdmin' || (participant === null || participant === void 0 ? void 0 : participant._) === 'channelParticipantCreator' ?
+            originalRights = payload.initialAdminRights || (backend.model.participant.isChannelParticipant(participant) && backend.model.participant.isAdmin(participant) ?
                 participant.admin_rights : undefined);
             snapshot.fields = createAdminPermissionFields({
                 chat,
@@ -610,7 +585,7 @@ export function createUserPermissionsController(options) {
                 canEdit: snapshot.canEdit
             });
             snapshot.canDismiss = !snapshot.isCreator && snapshot.canEdit && snapshot.isAdmin &&
-                getParticipantPeerId(participant) !== myId;
+                backend.model.participant.peerId(participant) !== myId;
             snapshot.rankEnabled = isGroup && snapshot.canEdit;
             snapshot.rankLabel = snapshot.isCreator ? 'Chat.OwnerBadge' : 'ChatAdmin';
             snapshot.rank = (participant === null || participant === void 0 ? void 0 : participant.rank) || '';
@@ -620,7 +595,7 @@ export function createUserPermissionsController(options) {
             snapshot.addAsAdmin = true;
             initialDraft = snapshot.isAdmin ? currentDraft() : undefined;
             if (isChannelValue &&
-                user.pFlags.bot_guard &&
+                backend.model.peer.isBotGuard(user) &&
                 snapshot.canEdit &&
                 payload.userId !== myId) {
                 const guardBotId = await getCurrentGuardBotId();
@@ -640,13 +615,13 @@ export function createUserPermissionsController(options) {
         let loadedCommunity = await backend.chats.getChat(payload.communityId);
         if (disposed)
             return;
-        if ((loadedCommunity === null || loadedCommunity === void 0 ? void 0 : loadedCommunity._) !== 'community') {
+        if (!backend.model.peer.isCommunity(loadedCommunity) || backend.model.peer.isForbidden(loadedCommunity)) {
             await backend.communities.reloadCommunity(payload.communityId);
             loadedCommunity = await backend.chats.getChat(payload.communityId);
         }
         if (disposed)
             return;
-        if ((loadedCommunity === null || loadedCommunity === void 0 ? void 0 : loadedCommunity._) !== 'community' || !payload.participantId.isUser()) {
+        if (!backend.model.peer.isCommunity(loadedCommunity) || backend.model.peer.isForbidden(loadedCommunity) || !payload.participantId.isUser()) {
             options.tab.close();
             return;
         }
@@ -657,24 +632,22 @@ export function createUserPermissionsController(options) {
             return;
         chat = community;
         participant = payload.participant;
-        originalRights = ((participant === null || participant === void 0 ? void 0 : participant._) === 'channelParticipantAdmin' ||
-            (participant === null || participant === void 0 ? void 0 : participant._) === 'channelParticipantCreator') ? participant.admin_rights : undefined;
-        const existingAdmin = (participant === null || participant === void 0 ? void 0 : participant._) === 'channelParticipantAdmin' ? participant : undefined;
-        const isSelf = ((participant === null || participant === void 0 ? void 0 : participant._) === 'channelParticipantAdmin' &&
-            !!participant.pFlags.self) || payload.participantId === myId;
-        const currentUserCanAct = !community.pFlags.left;
-        const currentUserIsCreator = currentUserCanAct && !!community.pFlags.creator;
+        originalRights = backend.model.participant.isChannelParticipant(participant) && backend.model.participant.isAdmin(participant) ? participant.admin_rights : undefined;
+        const existingAdmin = backend.model.participant.isChannelParticipant(participant) && backend.model.participant.role(participant) === ParticipantRole.ADMIN ? participant : undefined;
+        const isSelf = (!!existingAdmin && backend.model.participant.isSelf(existingAdmin)) || payload.participantId === myId;
+        const currentUserCanAct = !backend.model.peer.isLeft(community);
+        const currentUserIsCreator = currentUserCanAct && backend.model.peer.isCreator(community);
         const currentRights = currentUserCanAct ? community.admin_rights : undefined;
         const canGrant = (permission) => {
-            return currentUserIsCreator || !!(currentRights === null || currentRights === void 0 ? void 0 : currentRights.pFlags)[permission];
+            return currentUserIsCreator || backend.model.peer.hasRightsFlag(currentRights, permission);
         };
-        const canEditParticipant = !isParticipantCreator(participant) &&
+        const canEditParticipant = !backend.model.participant.isCreator(participant) &&
             !isSelf &&
             canGrant('add_admins') &&
             (!participant ||
                 !existingAdmin ||
                 currentUserIsCreator ||
-                !!existingAdmin.pFlags.can_edit ||
+                backend.model.participant.canEdit(existingAdmin) ||
                 existingAdmin.promoted_by.toPeerId(false) === myId);
         const communityFields = [{
                 key: 'change_info',
@@ -703,8 +676,8 @@ export function createUserPermissionsController(options) {
         snapshot.community = community;
         snapshot.canEdit = canEditParticipant;
         snapshot.canDismiss = !!existingAdmin && canEditParticipant;
-        snapshot.isAdmin = !!participant && isParticipantAdmin(participant);
-        snapshot.isCreator = isParticipantCreator(participant);
+        snapshot.isAdmin = !!participant && backend.model.participant.isAdmin(participant);
+        snapshot.isCreator = backend.model.participant.isCreator(participant);
         snapshot.fields = createAdminPermissionFields({
             chat: community,
             participant,
@@ -810,7 +783,7 @@ export function createUserPermissionsController(options) {
             await ((_a = actions.confirm) === null || _a === void 0 ? void 0 : _a.call(actions, 'transfer-owner'));
             await (actions.transferOwnership === null || actions.transferOwnership === void 0 ? void 0 : actions.transferOwnership({
                 chatId: options.payload.chatId,
-                userId: getParticipantPeerId(participant)
+                userId: backend.model.participant.peerId(participant)
             }));
         }, true),
         dismiss: () => runSave(async() => {
@@ -820,20 +793,19 @@ export function createUserPermissionsController(options) {
             if (kind === 'community') {
                 const payload = options.payload;
                 await ((_a = actions.confirm) === null || _a === void 0 ? void 0 : _a.call(actions, 'community-dismiss'));
-                const result = await backend.chats.editAdmin(payload.communityId, participant || payload.participantId, { _: 'chatAdminRights', pFlags: {} }, '', true);
-                await ((_b = payload.onUpdated) === null || _b === void 0 ? void 0 : _b.call(payload, isChannelParticipant(result) ? result : {
-                    _: 'channelParticipant',
-                    user_id: payload.participantId.toUserId(),
+                const result = await backend.chats.editAdmin(payload.communityId, participant || payload.participantId, backend.model.input.chatAdminRights(), '', true);
+                await ((_b = payload.onUpdated) === null || _b === void 0 ? void 0 : _b.call(payload, isChannelParticipant(result) ? result : backend.model.participant.createMember({
+                    userId: payload.participantId.toUserId(),
                     date: Math.floor(Date.now() / 1000)
-                }));
+                })));
             }
             else {
                 const payload = options.payload;
-                await backend.chats.editAdmin(payload.chatId, participant, { _: 'chatAdminRights', pFlags: {} }, '');
+                await backend.chats.editAdmin(payload.chatId, participant, backend.model.input.chatAdminRights(), '');
             }
         }, true),
         clearException: () => runSave(async() => {
-            if (kind !== 'chat' || !(participant === null || participant === void 0 ? void 0 : participant._) || participant._ !== 'channelParticipantBanned')
+            if (kind !== 'chat' || !backend.model.participant.isBannedRecord(participant))
                 return;
             const payload = options.payload;
             await backend.chats.clearChannelParticipantBannedRights(payload.chatId, participant);

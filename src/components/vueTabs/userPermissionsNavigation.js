@@ -1,6 +1,6 @@
-import getParticipantPeerId from '@appManagers/utils/chats/getParticipantPeerId';
 import {scaffoldVueTabEventable} from '@components/vueTabs/scaffoldVueTabEventable';
 import rootScope from '@lib/rootScope';
+import backend from '@backend';
 
 export function getUserPermissionsTitle(payload) {
   return 'communityId' in payload ?
@@ -35,7 +35,7 @@ export function openUserPermissionsTab(slider, chatId, participant, isAdmin, opt
   slider.createTab(AppUserPermissionsTab).open({
     participant,
     chatId,
-    userId: getParticipantPeerId(participant).toUserId(),
+    userId: backend.model.participant.peerId(participant).toUserId(),
     editingAdmin: isAdmin,
     ...options
   });

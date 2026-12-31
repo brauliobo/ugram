@@ -5,6 +5,7 @@ import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import {i18n} from '@lib/langPack';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import {createRemovedUsersController} from '@components/vueTabs/removedUsersModel';
+import backend from '@backend';
 const props = defineProps({
     tab: {type: Object, required: true},
     payload: {type: Object, required: true},
@@ -26,7 +27,7 @@ const controller = createRemovedUsersController({
     getSubtitleForElement: async(peerId) => {
         var _a;
         const participant = (_a = snapshot.value.selector) === null || _a === void 0 ? void 0 : _a.participants.get(peerId);
-        if(!participant || participant._ !== 'channelParticipantBanned' || !participant.pFlags.left)
+        if(!backend.model.participant.isBanned(participant))
             return;
         return i18n('UserRemovedBy', [
             await wrapPeerTitle({peerId: participant.kicked_by.toPeerId(false)})

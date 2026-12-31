@@ -1,4 +1,3 @@
-import {isParticipantAdmin} from '@appManagers/utils/chats/isParticipantAdmin';
 import {ChatType} from '@components/chat/chatType';
 import {toastNew} from '@components/toast';
 import {scaffoldVueTab} from '@components/vueTabs/scaffoldVueTab';
@@ -14,7 +13,7 @@ const appSettingsContract = createAppSettingsContract();
 export function openParticipantPermissions(owner, channelId, peerId) {
   return backend.profile.getParticipant(channelId, peerId).then((participant) => {
     if(!participant) throw new Error('Participant is no longer available');
-    openUserPermissionsTab(owner.slider, channelId, participant, isParticipantAdmin(participant));
+    openUserPermissionsTab(owner.slider, channelId, participant, backend.model.participant.isAdmin(participant));
     return pause(200);
   }).catch(() => toastNew({langPackKey: 'AdminRecentActions.UserNotMemberAnymore'}));
 }

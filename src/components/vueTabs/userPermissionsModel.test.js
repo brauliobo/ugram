@@ -230,4 +230,83 @@ describe('user permissions controller', () => {
         yield expect(controller.save()).resolves.toBe(false);
         expect(editAdmin).not.toHaveBeenCalled();
     }));
+    it('builds deep-equal admin and banned rights TL payloads and round-trips through neutral fields', async() => {
+        const {
+            createAdminPermissionFields,
+            createRestrictionPermissionFields,
+            takeOutAdminRights,
+            takeOutBannedRights
+        } = await import('@components/vueTabs/userPermissionsModel');
+        const channel = {
+            _: 'channel',
+            id: 55,
+            pFlags: {creator: true, megagroup: true},
+            default_banned_rights: {
+                _: 'chatBannedRights',
+                until_date: 0,
+                pFlags: {send_polls: true}
+            }
+        };
+        const originalAdminRights = {
+            _: 'chatAdminRights',
+            pFlags: {
+                change_info: true,
+                delete_messages: true,
+                manage_linked_peers: true,
+                other: true
+            }
+        };
+        const adminFields = createAdminPermissionFields({
+            chat: channel,
+            participant: {_: 'channelParticipantAdmin', pFlags: {}, user_id: 7, admin_rights: originalAdminRights},
+            rights: originalAdminRights,
+            canEdit: true
+        });
+        const rebuiltAdmin = takeOutAdminRights(adminFields, {
+            chat: channel,
+            originalRights: originalAdminRights,
+            preserveUnhandledRights: false
+        });
+        expect(rebuiltAdmin).toStrictEqual({
+            _: 'chatAdminRights',
+            pFlags: {
+                change_info: true,
+                delete_messages: true,
+                manage_linked_peers: true,
+                other: true
+            }
+        });
+        expect('ban_users' in rebuiltAdmin.pFlags).toBe(false);
+
+        const restrictionFields = createRestrictionPermissionFields({
+            chat: channel,
+            rights: channel.default_banned_rights,
+            forChat: true
+        });
+        const sendPlain = restrictionFields.find((f) => f.key === 'send_plain');
+        sendPlain.checked = false;
+        const rebuiltBanned = takeOutBannedRights(restrictionFields, 1700000000, {
+            _: 'chatBannedRights',
+            until_date: 0,
+            pFlags: {manage_linked_peers: true}
+        });
+        expect(rebuiltBanned).toStrictEqual({
+            _: 'chatBannedRights',
+            until_date: 1700000000,
+            pFlags: {
+                send_plain: true,
+                send_polls: true,
+                manage_linked_peers: true
+            }
+        });
+        expect('send_media' in rebuiltBanned.pFlags).toBe(false);
+        const roundTripped = createRestrictionPermissionFields({
+            chat: channel,
+            rights: rebuiltBanned,
+            forChat: true
+        });
+        expect(roundTripped.find((f) => f.key === 'send_plain').checked).toBe(false);
+        expect(roundTripped.find((f) => f.key === 'send_polls').checked).toBe(false);
+        expect(roundTripped.find((f) => f.key === 'send_photos').checked).toBe(true);
+    });
 });

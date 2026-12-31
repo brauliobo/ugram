@@ -1,7 +1,6 @@
 import createChatAdministratorsSource from '@components/sidebarRight/tabs/chatAdministratorsSource';
 import createCommunityAdministratorsSource from '@components/sidebarRight/tabs/communityAdministratorsSource';
-import getParticipantPeerId from '@appManagers/utils/chats/getParticipantPeerId';
-import { isParticipantAdmin } from '@lib/appManagers/utils/chats/isParticipantAdmin';
+import backend from '@backend';
 const defaultSourceFactories = {
     chat: (options) => createChatAdministratorsSource(Object.assign(Object.assign({}, options), { tab: options.tab })),
     community: (options) => createCommunityAdministratorsSource(Object.assign(Object.assign({}, options), { tab: options.tab }))
@@ -31,12 +30,12 @@ export function createChatAdministratorsController(options) {
     const syncParticipant = async(participantId, updatedParticipant) => {
         if (!isAlive() || !selector)
             return;
-        if (!updatedParticipant || !isParticipantAdmin(updatedParticipant)) {
+        if (!updatedParticipant || !backend.model.participant.isAdmin(updatedParticipant)) {
             selector.participants.delete(participantId);
             selector.deletePeerId(participantId);
             return;
         }
-        const updatedParticipantId = getParticipantPeerId(updatedParticipant);
+        const updatedParticipantId = backend.model.participant.peerId(updatedParticipant);
         selector.participants.set(updatedParticipantId, updatedParticipant);
         if (!selector.getElementByKey(updatedParticipantId)) {
             await selector.renderResultsFunc([updatedParticipantId], false);
@@ -49,7 +48,7 @@ export function createChatAdministratorsController(options) {
             participantOrPeerId :
             selector === null || selector === void 0 ? void 0 : selector.participants.get(participantOrPeerId);
         const participantId = participant ?
-            getParticipantPeerId(participant) :
+            backend.model.participant.peerId(participant) :
             participantOrPeerId;
         source.openPermissions({
             participantId,

@@ -1,5 +1,6 @@
 import { getFilterGroupsConfig } from '@components/sidebarRight/tabs/adminRecentActions/filters/config';
 import backend from '@backend';
+import {ParticipantsFilterKind} from '@backend/model';
 const fetchLimit = 30;
 const adminsFetchLimit = 40;
 function peerIdKey(peerId) {
@@ -143,7 +144,7 @@ export function createAdminRecentActionsController(options) {
         try {
             const result = await backend.profile.getChannelParticipants({
                 id: options.payload.channelId,
-                filter: { _: 'channelParticipantsAdmins' },
+                filter: backend.model.input.participantsFilter(ParticipantsFilterKind.ADMINS),
                 offset: 0,
                 limit: adminsFetchLimit
             });

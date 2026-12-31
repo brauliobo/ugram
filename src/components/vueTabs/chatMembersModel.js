@@ -1,15 +1,14 @@
-import hasRights from '@appManagers/utils/chats/hasRights';
-import canEditAdmin from '@appManagers/utils/chats/canEditAdmin';
 import {formatDate} from '@helpers/date';
-import {isParticipantAdmin, isParticipantCreator} from '@lib/appManagers/utils/chats/isParticipantAdmin';
 import backend from '@backend';
+import {ParticipantRole} from '@backend/model';
 
 export function getChatMemberRoleBadge(participant, t) {
     if(!participant) return '';
-    if(participant._ === 'channelParticipantCreator' || participant._ === 'chatParticipantCreator') {
+    const role = backend.model.participant.role(participant);
+    if(role === ParticipantRole.CREATOR) {
         return participant.rank || t('Creator');
     }
-    if(participant._ === 'channelParticipantAdmin' || participant._ === 'chatParticipantAdmin') {
+    if(role === ParticipantRole.ADMIN) {
         return participant.rank || t('Admin');
     }
     return '';
@@ -32,37 +31,35 @@ export function formatChatMemberSubtitle(participant, t) {
 export function getChatMemberActions(options) {
     const { canChangePermissions, canManageAdmins, chat, myId, participant, peerId } = options;
     const actions = [{ key: 'message', label: 'SendMessage' }];
-    if (canManageAdmins && !isParticipantAdmin(participant)) {
+    if (canManageAdmins && !backend.model.participant.isAdmin(participant)) {
         actions.push({ key: 'promote', label: 'SetAsAdmin' });
     }
-    if (isParticipantAdmin(participant) && canEditAdmin(chat, participant, myId)) {
+    if (backend.model.participant.isAdmin(participant) && backend.model.participant.canEditAdmin(chat, participant, myId)) {
         actions.push({ key: 'promote', label: 'EditAdminRights' });
     }
-    const isBanned = participant._ === 'channelParticipantBanned' && participant.pFlags.left;
-    if (canChangePermissions && (participant._ === 'channelParticipant' ||
-        participant._ === 'chatParticipant' ||
-        (participant._ === 'channelParticipantBanned' && !participant.pFlags.left))) {
+    const isBanned = backend.model.participant.isBanned(participant);
+    if (canChangePermissions && (backend.model.participant.isRegularMember(participant) ||
+        (backend.model.participant.isBannedRecord(participant) && !backend.model.participant.isLeft(participant)))) {
         actions.push({ key: 'restrict', label: 'KickFromSupergroup' });
     }
     if (canChangePermissions &&
         peerId !== myId &&
-        !isParticipantCreator(participant) &&
-        (!isParticipantAdmin(participant) || canEditAdmin(chat, participant, myId)) &&
-        (participant._ === 'channelParticipant' || !isBanned)) {
+        !backend.model.participant.isCreator(participant) &&
+        (!backend.model.participant.isAdmin(participant) || backend.model.participant.canEditAdmin(chat, participant, myId)) &&
+        (backend.model.participant.isRegularChannelMember(participant) || !isBanned)) {
         actions.push({ danger: true, key: 'remove', label: 'KickFromGroup' });
     }
     return actions;
 }
 export function getChatMembersState(chat, isBroadcast, channelFull, hiddenMembersGroupSizeMin, rights = {}) {
-    var _a;
     const participantsCount = chat.participants_count;
     return {
         titleKey: isBroadcast ? 'PeerInfo.Subscribers' : 'GroupMembers',
-        canAddMembers: hasRights(chat, 'invite_users'),
+        canAddMembers: backend.model.peer.hasRights(chat, 'invite_users'),
         canHideMembers: !isBroadcast &&
             participantsCount >= hiddenMembersGroupSizeMin &&
-            hasRights(chat, 'just_admin'),
-        participantsHidden: !!((_a = channelFull === null || channelFull === void 0 ? void 0 : channelFull.pFlags) === null || _a === void 0 ? void 0 : _a.participants_hidden),
+            backend.model.peer.hasRights(chat, 'just_admin'),
+        participantsHidden: backend.model.peer.areParticipantsHidden(channelFull),
         canChangePermissions: !!rights.canChangePermissions,
         canManageAdmins: !!rights.canManageAdmins,
         isBroadcast: !!isBroadcast,
@@ -70,10 +67,7 @@ export function getChatMembersState(chat, isBroadcast, channelFull, hiddenMember
     };
 }
 function isChatMembersChat(chat) {
-    if (chat._ !== 'chat' && chat._ !== 'channel') {
-        return false;
-    }
-    return true;
+    return (backend.model.peer.isChat(chat) || backend.model.peer.isChannel(chat)) && !backend.model.peer.isForbidden(chat);
 }
 export function createChatMembersController(options) {
     let disposed = false;

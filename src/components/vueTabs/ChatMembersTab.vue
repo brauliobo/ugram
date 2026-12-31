@@ -161,7 +161,7 @@ async function initialize() {
     if(!state || lifecycle.disposed) return;
     chat = state.chat;
     isBroadcast.value = !!state.isBroadcast;
-    isChannel.value = chat?._ === 'channel';
+    isChannel.value = backend.model.peer.isChannel(chat) && !backend.model.peer.isForbidden(chat);
     canAddMembers.value = state.canAddMembers;
     canHideMembers.value = state.canHideMembers;
     canChangePermissions.value = state.canChangePermissions;
