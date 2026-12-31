@@ -1,8 +1,5 @@
 import ListenerSetter from '@helpers/listenerSetter';
 import rootScope from '@lib/rootScope';
-import { updateStarGift } from '@appManagers/utils/gifts/updateStarGift';
-import { inputStarGiftEquals } from '@appManagers/utils/gifts/inputStarGiftEquals';
-import setBooleanFlag from '@helpers/object/setBooleanFlag';
 import { getCanManagePeerGifts } from '@components/stargifts/canManageGifts';
 import backend from '@backend';
 export const ALL_COLLECTIONS_ID = -1;
@@ -287,12 +284,12 @@ export function createProfileGiftsStore(props) {
     };
     listenerSetter.add(rootScope)('star_gift_update', (event) => {
         collectionCache.clear();
-        const idx = state.items.findIndex((it) => inputStarGiftEquals(it, event.input));
+        const idx = state.items.findIndex((it) => backend.model.gift.equalsInput(it, event.input));
         if(idx !== -1) {
             const newList = state.items.slice();
             const newItem = {...newList[idx]};
             newList[idx] = newItem;
-            updateStarGift(newItem, event);
+            backend.model.gift.applyUpdate(newItem, event);
             state.items = newList;
             publish();
         }
@@ -304,21 +301,20 @@ export function createProfileGiftsStore(props) {
         const items = state.items.slice();
         for(let i = 0; i < items.length; i++) {
             const item = items[i];
-            const shouldBePinned = event.gifts.some((it) => inputStarGiftEquals(item, it));
-            const wasPinned = !!item.saved?.pFlags?.pinned_to_top;
+            const shouldBePinned = event.gifts.some((it) => backend.model.gift.equalsInput(item, it));
+            const wasPinned = backend.model.gift.isSavedPinnedToTop(item.saved);
             if(shouldBePinned !== wasPinned) {
-                items[i] = {...item, saved: {...item.saved, pFlags: {...item.saved?.pFlags}}};
-                setBooleanFlag(items[i].saved.pFlags, 'pinned_to_top', shouldBePinned);
+                items[i] = backend.model.gift.withSavedPinned(item, shouldBePinned);
             }
         }
         items.sort((a, b) => {
-            const pinnedA = !!a.saved?.pFlags?.pinned_to_top;
-            const pinnedB = !!b.saved?.pFlags?.pinned_to_top;
+            const pinnedA = backend.model.gift.isSavedPinnedToTop(a.saved);
+            const pinnedB = backend.model.gift.isSavedPinnedToTop(b.saved);
             if(pinnedA !== pinnedB)
                 return pinnedA ? -1 : 1;
             if(pinnedA && pinnedB) {
-                const idxA = event.gifts.findIndex((it) => inputStarGiftEquals(a, it));
-                const idxB = event.gifts.findIndex((it) => inputStarGiftEquals(b, it));
+                const idxA = event.gifts.findIndex((it) => backend.model.gift.equalsInput(a, it));
+                const idxB = event.gifts.findIndex((it) => backend.model.gift.equalsInput(b, it));
                 return idxA - idxB;
             }
             return (b.saved?.date || 0) - (a.saved?.date || 0);

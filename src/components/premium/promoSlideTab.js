@@ -9,7 +9,6 @@ import setInnerHTML from '@helpers/dom/setInnerHTML';
 import { onMediaCaptionClick } from '@components/mediaViewer';
 import { formatMonthsDuration } from '@helpers/date';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
-import getPeerId from '@appManagers/utils/peers/getPeerId';
 import rootScope from '@lib/rootScope';
 import { InviteLink } from '@components/sidebarLeft/tabs/inviteLink';
 import anchorCallback from '@helpers/dom/anchorCallback';
@@ -20,8 +19,9 @@ import wrapSticker from '@components/wrappers/sticker';
 import showStickersPopup from '@components/popups/stickers';
 import '@components/popups/giftPremium.scss';
 import backend from '@backend';
+import {MessageActionKind} from '@backend/model';
 export function premiumOptionsForm({ periodOptions, onOption, checked = 0, users = 1, discountInTitle }) {
-    const isGiftCode = periodOptions[0]._ === 'premiumGiftCodeOption';
+    const isGiftCode = backend.model.gift.isPremiumGiftCodeOption(periodOptions[0]);
     const shortestOption = periodOptions.slice().sort((a, b) => a.months - b.months)[0];
     const wrapCurrency = (amount) => paymentsWrapCurrencyAmount(amount, shortestOption.currency, false, true, true);
     const keys = isGiftCode ? undefined : {
@@ -86,16 +86,16 @@ export function getGiftDetails(options) {
         return;
     }
     let fromPeerId, toPeerId;
-    if (gift._ === 'payments.checkedGiftCode') {
-        fromPeerId = getPeerId(gift.from_id) || options.peerId;
+    if(backend.model.gift.isCheckedGiftCode(gift)) {
+      fromPeerId = backend.model.peer.peerId(gift.from_id) || options.peerId;
     }
     else {
-        fromPeerId = options.isOut ? rootScope.myId : options.peerId;
+      fromPeerId = options.isOut ? rootScope.myId : options.peerId;
     }
     toPeerId = options.isOut ? options.peerId : rootScope.myId;
     toPeerId || (toPeerId = rootScope.myId);
     const isOutbound = toPeerId !== rootScope.myId;
-    const isUnclaimed = gift._ !== 'payments.checkedGiftCode' || !gift.used_date;
+    const isUnclaimed = !backend.model.gift.isCheckedGiftCode(gift) || !gift.used_date;
     return { fromPeerId, toPeerId, isOutbound, isUnclaimed, gift };
 }
 export default class PromoSlideTab {
@@ -155,7 +155,7 @@ export default class PromoSlideTab {
                     description = i18n('TelegramPremiumUserGiftedPremiumOutboundDialogSubtitle', [await wrapPeerTitle(Object.assign(Object.assign({}, wrapTitleOptions), { peerId: toPeerId }))]);
                 }
                 else {
-                    if (gift._ === 'messageActionGiftPremium') {
+                    if(backend.model.message.actionKind(gift) === MessageActionKind.GIFT_PREMIUM) {
                         description = i18n('TelegramPremiumUserGiftedPremiumDialogSubtitle');
                     }
                     else {

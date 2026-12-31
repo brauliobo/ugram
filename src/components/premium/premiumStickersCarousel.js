@@ -2,7 +2,6 @@ import LazyLoadQueue from '@components/lazyLoadQueue';
 import SuperStickerRenderer from '@components/emoticonsDropdown/tabs/SuperStickerRenderer';
 import { getMiddleware } from '@helpers/middleware';
 import wrapStickerAnimation from '@components/wrappers/stickerAnimation';
-import getStickerEffectThumb from '@appManagers/utils/stickers/getStickerEffectThumb';
 import { STICKER_EFFECT_MULTIPLIER } from '@components/wrappers/sticker';
 import backend from '@backend';
 export default class PremiumStickersCarousel {
@@ -25,7 +24,7 @@ export default class PremiumStickersCarousel {
             size: 200 * STICKER_EFFECT_MULTIPLIER,
             target: this.container.children[this.activeStickerIndex],
             play: true,
-            fullThumb: getStickerEffectThumb(this.stickers[this.activeStickerIndex]),
+            fullThumb: backend.model.media.stickerEffectThumb(this.stickers[this.activeStickerIndex]),
             relativeEffect: true,
             loopEffect: false,
             onUnmount: () => {

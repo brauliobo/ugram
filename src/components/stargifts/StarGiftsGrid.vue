@@ -4,7 +4,7 @@ import {createI18nAdapter} from '@/vue/adapters';
 import Grid from '@/vue/common/layout/Grid.vue';
 import Icon from '@/vue/common/display/Icon.vue';
 import {AvatarNew} from '@components/avatarNew';
-import getPeerId from '@appManagers/utils/peers/getPeerId';
+import backend from '@backend';
 import LazyLoadQueue from '@components/lazyLoadQueue';
 import SuperStickerRenderer from '@components/emoticonsDropdown/tabs/SuperStickerRenderer';
 import rootScope from '@lib/rootScope';
@@ -80,15 +80,27 @@ function isSelected(item) {
 }
 
 function isPinned(item) {
-  return !!item.saved?.pFlags?.pinned_to_top;
+  return backend.model.gift.isSavedPinnedToTop(item.saved);
+}
+
+function isUnsaved(item) {
+  return backend.model.gift.isSavedUnsaved(item.saved);
+}
+
+function isNameHidden(item) {
+  return backend.model.gift.isSavedNameHidden(item.saved);
+}
+
+function isRegularGift(item) {
+  return backend.model.gift.isRegular(item.raw);
 }
 
 function isPremium(item) {
-  return props.view === 'list' && item.raw?._ === 'starGift' && item.raw.pFlags?.require_premium && item.raw.availability_remains > 0;
+  return props.view === 'list' && backend.model.gift.isRegular(item.raw) && backend.model.gift.isRequirePremium(item.raw) && item.raw.availability_remains > 0;
 }
 
 function isLocked(item) {
-  return props.view === 'list' && item.raw?._ === 'starGift' && item.raw.locked_until_date > tsNow(true);
+  return props.view === 'list' && backend.model.gift.isRegular(item.raw) && item.raw.locked_until_date > tsNow(true);
 }
 
 function itemStyle(item) {
@@ -100,7 +112,7 @@ function limitedBadge(item) {
   const gift = item.raw;
   if(!gift)
     return;
-  if(gift?._ !== 'starGift') {
+  if(!backend.model.gift.isRegular(gift)) {
     if(props.view === 'profile' && item.resellPriceStars)
       return {key: 'StarGiftResaleBadgeProfile', class: 'stargifts-badge--resale'};
     return {text: isPinned(item) || props.view === 'resale' ? `#${gift.num}` : t('StarGiftLimitedBadgeNum', [gift.availability_total]), class: 'stargifts-badge--unique', backdropAttr: item.collectibleAttributes?.backdrop};
@@ -121,12 +133,13 @@ function buildGiftMenu(item, element, key) {
   const raw = item.raw;
   const saved = item.saved;
   const profilePeerId = props.profilePeerId ?? rootScope.myId;
-  const isEditableUniqueGift = !!(raw?._ === 'starGiftUnique' && props.canManageGifts && saved);
+  const isUniqueGift = backend.model.gift.isUnique(raw);
+  const isEditableUniqueGift = !!(isUniqueGift && props.canManageGifts && saved);
   const buttons = [
     {
       icon: 'forward',
       text: 'ShareFile',
-      verify: () => raw?._ === 'starGiftUnique',
+      verify: () => isUniqueGift,
       onClick: async() => {
         const chosen = await showSharingPicker2Popup();
         if(!chosen)
@@ -136,15 +149,15 @@ function buildGiftMenu(item, element, key) {
       }
     },
     {
-      icon: saved?.pFlags?.pinned_to_top ? 'unpin' : 'pin',
-      text: saved?.pFlags?.pinned_to_top ? 'StarGiftUnpin' : 'StarGiftPin',
+      icon: backend.model.gift.isSavedPinnedToTop(saved) ? 'unpin' : 'pin',
+      text: backend.model.gift.isSavedPinnedToTop(saved) ? 'StarGiftUnpin' : 'StarGiftPin',
       verify: () => isEditableUniqueGift,
       onClick: () => props.giftActions?.togglePinnedGift(item.input, profilePeerId)
     },
     {
       icon: 'link',
       text: 'CopyLink',
-      verify: () => raw?._ === 'starGiftUnique',
+      verify: () => isUniqueGift,
       onClick: () => {
         copyTextToClipboard(`https://t.me/nft/${raw.slug}`);
         toastNew({langPackKey: 'LinkCopied'});
@@ -197,17 +210,17 @@ function buildGiftMenu(item, element, key) {
       verify: () => isEditableUniqueGift,
       onClick: async() => {
         if(item.isWearing) {
-          await props.giftActions?.setEmojiStatus(profilePeerId, {_: 'emojiStatusEmpty'});
+          await props.giftActions?.setEmojiStatus(profilePeerId, backend.model.input.emojiStatus({empty: true}));
         } else {
           PopupStarGiftWear.open(item, profilePeerId);
         }
       }
     },
     {
-      icon: saved?.pFlags?.unsaved ? 'eye' : 'eyecross_outline',
-      text: saved?.pFlags?.unsaved ? 'Show' : 'Hide',
+      icon: backend.model.gift.isSavedUnsaved(saved) ? 'eye' : 'eyecross_outline',
+      text: backend.model.gift.isSavedUnsaved(saved) ? 'Show' : 'Hide',
       verify: () => !!item.isIncoming || isEditableUniqueGift,
-      onClick: () => props.giftActions?.toggleGiftHidden(item.input, !saved?.pFlags?.unsaved)
+      onClick: () => props.giftActions?.toggleGiftHidden(item.input, !backend.model.gift.isSavedUnsaved(saved))
     }
   ];
   const menu = createContextMenu({
@@ -236,7 +249,7 @@ function hydrateItems() {
     }
     const avatarMount = element.querySelector('[data-stargift-avatar]');
     if(avatarMount && !avatars.has(key)) {
-      const peerId = item.saved?.from_id ? getPeerId(item.saved.from_id) : undefined;
+      const peerId = item.saved?.from_id ? backend.model.peer.peerId(item.saved.from_id) : undefined;
       if(peerId !== undefined) {
         const avatar = createAvatar({peerId, size: 20, middleware: middlewareHelper.get()});
         avatarMount.append(avatar.element);
@@ -293,17 +306,17 @@ onBeforeUnmount(() => {
       Icon.stargifts-item-pin(v-if="isPinned(item) && !item.resellOnlyTon" name="pin2")
       Icon.stargifts-item-lock(v-if="isLocked(item)" name="time_lock" danger)
       Icon.stargifts-item-ton(v-if="item.resellOnlyTon && props.view !== 'transfer'" name="ton")
-      Icon.stargifts-item-unsaved(v-if="props.view === 'profile' && item.saved?.pFlags?.unsaved" name="hide")
+      Icon.stargifts-item-unsaved(v-if="props.view === 'profile' && isUnsaved(item)" name="hide")
       span.stargifts-item-sticker(data-stargift-sticker)
-      .stargifts-item-price(v-if="props.view === 'list' && item.raw?._ === 'starGift'")
+      .stargifts-item-price(v-if="props.view === 'list' && isRegularGift(item)")
         Icon(name="star" size="xs")
         span {{ item.isResale && item.raw.resell_min_stars ? `${numberThousandSplitterForStars(item.raw.resell_min_stars)}+` : numberThousandSplitterForStars(item.raw.stars) }}
       .stargifts-item-price(v-if="item.resellPriceStars && props.view !== 'transfer'")
         Icon(name="star" size="xs")
         span {{ numberThousandSplitterForStars(item.resellPriceStars) }}
       .stargifts-item-price(v-if="props.view === 'transfer'") {{ t('StarGiftTransferFull') }}
-      span.stargifts-item-from(v-if="props.view === 'profile' && item.raw?._ === 'starGift' && !props.selected")
-        span(v-if="item.saved?.from_id && !item.saved?.pFlags?.name_hidden" data-stargift-avatar)
+      span.stargifts-item-from(v-if="props.view === 'profile' && isRegularGift(item) && !props.selected")
+        span(v-if="item.saved?.from_id && !isNameHidden(item)" data-stargift-avatar)
         span.stargifts-item-from-anon(v-else="")
           img(:src="'assets/img/anon_paid_reaction.png'" alt="Anonymous")
       StarGiftBadge(
