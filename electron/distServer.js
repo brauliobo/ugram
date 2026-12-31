@@ -11,6 +11,7 @@ const ASSET_CACHE_MAX_BYTES = 20 * 1024 * 1024;
 const ASSET_CACHE_MAX_ENTRY_BYTES = 6 * 1024 * 1024;
 const ENTRY_SCRIPT_RE = /<script[^>]+src=["']([^"']+\.js)["']/g;
 const ENTRY_STYLE_RE = /<link[^>]+rel=["']stylesheet["'][^>]+href=["']([^"']+\.css)["']/g;
+const NESTED_ROUTE_ASSET_RE = /^(?:chats|profiles|settings|archived|contacts|calls|search|folders|auth)\/(?:[^/]+\/)*?(assets\/.+|(?:theme-hint|cold-snapshot)\.js)$/i;
 const DIST_CSP = [
   'default-src \'self\' blob: data: https: wss:',
   'script-src \'self\' \'wasm-unsafe-eval\' blob:',
@@ -166,10 +167,20 @@ async function startDistServer({distPath, preferredPort = DEFAULT_DIST_PORT} = {
       try {
         entry = await readCachedAsset(filePath);
       } catch(readErr) {
-        // SPA fallback for extensionless Rails-style routes (/chats/:id, /settings/:section, etc.)
-        if(readErr?.code === 'ENOENT' && !path.extname(relativePath)) {
-          entry = await readCachedAsset(path.join(rootPath, 'index.html'));
-        } else {
+        // Fallback for nested Rails-style routes (/chats/:id, /settings/:section, etc.):
+        // resolve static assets mistakenly requested relative to a route prefix, or serve index.html.
+        if(readErr?.code === 'ENOENT') {
+          const nestedAssetMatch = relativePath.match(NESTED_ROUTE_ASSET_RE);
+          if(nestedAssetMatch) {
+            const fallbackAssetPath = path.resolve(rootPath, nestedAssetMatch[1]);
+            if(isPathInside(fallbackAssetPath, rootPath)) {
+              entry = await readCachedAsset(fallbackAssetPath);
+            }
+          } else if(!path.extname(relativePath)) {
+            entry = await readCachedAsset(path.join(rootPath, 'index.html'));
+          }
+        }
+        if(!entry) {
           throw readErr;
         }
       }

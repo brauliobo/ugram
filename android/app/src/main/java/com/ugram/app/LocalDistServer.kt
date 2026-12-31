@@ -255,9 +255,7 @@ class LocalDistServer(
             return null
         }
         val relativePath = sanitizePath(decoded) ?: return null
-        val resolved = resolveAsset(relativePath)
-            ?: (if (!relativePath.substringAfterLast('/').contains('.')) resolveAsset("index.html") else null)
-            ?: return null
+        val resolved = resolveAssetWithSpaFallback(relativePath) ?: return null
         val (assetPath, rawBytes) = resolved
         val isIndexEntry = assetPath.endsWith("/index.html", ignoreCase = true)
         val bytes = if (isIndexEntry) {
@@ -285,6 +283,21 @@ class LocalDistServer(
             headers,
             ByteArrayInputStream(bytes)
         )
+    }
+
+    private fun resolveAssetWithSpaFallback(relativePath: String): Pair<String, ByteArray>? {
+        resolveAsset(relativePath)?.let { return it }
+        val nestedMatch = NESTED_ROUTE_ASSET_REGEX.matchEntire(relativePath)
+        if (nestedMatch != null) {
+            val stripped = nestedMatch.groupValues.getOrNull(1)
+            if (!stripped.isNullOrEmpty()) {
+                resolveAsset(stripped)?.let { return it }
+            }
+        }
+        if (!relativePath.substringAfterLast('/').contains('.')) {
+            return resolveAsset("index.html")
+        }
+        return null
     }
 
     private fun cacheControlFor(assetPath: String): Pair<Boolean, String> {
@@ -408,8 +421,7 @@ class LocalDistServer(
                         return
                     }
 
-                    val resolved = resolveAsset(relativePath)
-                        ?: if (!relativePath.substringAfterLast('/').contains('.')) resolveAsset("index.html") else null
+                    val resolved = resolveAssetWithSpaFallback(relativePath)
                     if (resolved == null) {
                         writeSimpleResponse(output, 404, "Not Found", "Not found: $relativePath")
                         if (!keepAlive) return
@@ -649,6 +661,10 @@ class LocalDistServer(
         private val ENTRY_STYLE_REGEX = Regex("""<link[^>]+rel=["']stylesheet["'][^>]+href=["']([^"']+\.css)["']""")
         private val ENTRY_STYLE_TAG_REGEX = Regex("""<link\b[^>]+rel=["']stylesheet["'][^>]+href=["'][^"']+\.css["'][^>]*>""")
         private val DIRECT_JS_IMPORT_REGEX = Regex("""(?:from|import)\s*["']\.\/([^"']+\.js)["']""")
+        private val NESTED_ROUTE_ASSET_REGEX = Regex(
+            """^(?:chats|profiles|settings|archived|contacts|calls|search|folders|auth)/(?:[^/]+/)*?(assets/.+|(?:theme-hint|cold-snapshot)\.js)$""",
+            RegexOption.IGNORE_CASE
+        )
 
         fun getMimeType(path: String): String {
             val ext = path.substringAfterLast('.', "").lowercase(Locale.US)

@@ -4,6 +4,8 @@ import {
   buildAppUrl,
   buildChatRouteFromPeer,
   detectAppBasePath,
+  ensureDocumentBaseElement,
+  getAppBasePath,
   parseAppRoute,
   resetAppBasePathCache,
   routeFromSidebarTab
@@ -13,6 +15,7 @@ describe('Rails-style appRouter & arbitrary base-path support', () => {
   afterEach(() => {
     delete window.__ugramBasePath;
     resetAppBasePathCache();
+    document.querySelectorAll('base').forEach((el) => el.remove());
   });
 
   it('detects base path cleanly across /, /ugram, /ugram/, /ugram/index.html, and deep Rails routes', () => {
@@ -92,5 +95,17 @@ describe('Rails-style appRouter & arbitrary base-path support', () => {
     expect(routeFromSidebarTab(new AppPrivacyAndSecurityTab())).toEqual({resource: 'settings', section: 'privacy'});
     expect(buildAppRoutePath(buildChatRouteFromPeer({peerId: -42, username: 'ugram'}))).toBe('chats/@ugram');
     expect(buildAppRoutePath(buildChatRouteFromPeer({peerId: -42}))).toBe('chats/-42');
+  });
+
+  it('ensures a <base href> element so relative emoji/assets resolve under nested Rails routes', () => {
+    window.__ugramBasePath = '/ugram/';
+    expect(getAppBasePath()).toBe('/ugram/');
+    const baseEl = document.querySelector('base');
+    expect(baseEl).not.toBeNull();
+    expect(baseEl.getAttribute('href')).toBe('/ugram/');
+
+    ensureDocumentBaseElement('/');
+    expect(document.querySelectorAll('base')).toHaveLength(1);
+    expect(document.querySelector('base').getAttribute('href')).toBe('/');
   });
 });

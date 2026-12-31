@@ -52,9 +52,27 @@ export function detectAppBasePath(pathname = typeof location !== 'undefined' ? l
 
 let cachedBasePath;
 
+export function ensureDocumentBaseElement(basePath = cachedBasePath || detectAppBasePath()) {
+  if(typeof document === 'undefined' || !document.head) {
+    return;
+  }
+  const normalized = normalizeBasePath(basePath);
+  const existing = document.querySelector('base');
+  if(existing) {
+    if(existing.getAttribute('href') !== normalized) {
+      existing.setAttribute('href', normalized);
+    }
+    return;
+  }
+  const baseEl = document.createElement('base');
+  baseEl.href = normalized;
+  document.head.insertBefore(baseEl, document.head.firstChild);
+}
+
 export function getAppBasePath() {
   if(!cachedBasePath) {
     cachedBasePath = detectAppBasePath();
+    ensureDocumentBaseElement(cachedBasePath);
   }
   return cachedBasePath;
 }
