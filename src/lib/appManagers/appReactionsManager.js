@@ -480,17 +480,18 @@ export class AppReactionsManager extends AppManager {
         const canSeeList = ((_d = (_c = message.reactions) === null || _c === void 0 ? void 0 : _c.pFlags) === null || _d === void 0 ? void 0 : _d.can_see_list) ||
             !this.appPeersManager.isBroadcast(message.peerId) ||
             message.peerId.isUser();
-        if (!message.reactions) {
-            message.reactions = {
-                _: 'messageReactions',
-                results: [],
-                recent_reactions: canSeeList ? [] : undefined,
-                pFlags: {
-                    can_see_list: canSeeList || undefined
-                }
-            };
+        const baseReactions = message.reactions || {
+            _: 'messageReactions',
+            results: [],
+            recent_reactions: canSeeList ? [] : undefined,
+            pFlags: {
+                can_see_list: canSeeList || undefined
+            }
+        };
+        if (!message.reactions && !onlyReturn) {
+            message.reactions = baseReactions;
         }
-        let reactions = /* onlyLocal ? message.reactions :  */ copy(message.reactions);
+        let reactions = /* onlyLocal ? message.reactions :  */ copy(baseReactions);
         const chosenReactions = reactions.results.filter((reactionCount) => reactionCount.chosen_order !== undefined && reactionCount.chosen_order >= 0);
         chosenReactions.sort((a, b) => b.chosen_order - a.chosen_order);
         const unsetReactions = [];
@@ -679,14 +680,20 @@ export class AppReactionsManager extends AppManager {
             const randomPart = Math.floor(Math.random() * Math.pow(2, 32));
             const uniqueId = bigInt(currentTime).shiftLeft(32).or(randomPart);
             const randomId = uniqueId.toString();
-            this.apiManager.invokeApi('messages.sendPaidReaction', {
+            const key = `${peerId}_${mid}`;
+            return this.apiManager.invokeApi('messages.sendPaidReaction', {
                 count,
                 msg_id: msgId,
                 peer: this.appPeersManager.getInputPeerById(peerId),
                 random_id: randomId,
                 private: this.peerIdToPaidReactionPrivacy(sendAsPeerId)
-            }).then(onUpdates);
-            return;
+            }).then((updates) => {
+                this.localReactionsBackups?.delete(key);
+                return onUpdates(updates);
+            }).catch((err) => {
+                this.revertLocalReactions(peerId, mid);
+                throw err;
+            });
         }
         const promiseKey = [peerId, mid].join('-');
         const promise = this.apiManager.invokeApi('messages.sendReaction', {
@@ -709,6 +716,51 @@ export class AppReactionsManager extends AppManager {
             }
         });
         this.sendReactionPromises.set(promiseKey, promise);
+    }
+    async applyLocalReactions(options) {
+        const storedMessage = this.appMessagesManager.getMessageByPeer(options.message.peerId, options.message.mid);
+        const target = storedMessage || options.message;
+        const key = `${target.peerId}_${target.mid}`;
+        this.localReactionsBackups ??= new Map();
+        if (!this.localReactionsBackups.has(key)) {
+            this.localReactionsBackups.set(key, target.reactions);
+        }
+        const messageReactions = await this.sendReaction(Object.assign({}, options, {
+            count: 0,
+            onlyReturn: true
+        }));
+        target.reactions = messageReactions;
+        this.rootScope.dispatchEvent('messages_reactions', [{
+            message: target,
+            changedResults: messageReactions?.results?.[0] ? [messageReactions.results[0]] : [],
+            removedResults: []
+        }]);
+        return messageReactions;
+    }
+    revertLocalReactions(peerId, mid, {keepCurrent = false, keepBackup = false} = {}) {
+        const storedMessage = this.appMessagesManager.getMessageByPeer(peerId, mid);
+        const key = `${peerId}_${mid}`;
+        if (this.localReactionsBackups?.has(key)) {
+            const previousReactions = this.localReactionsBackups.get(key);
+            if (!keepBackup) {
+                this.localReactionsBackups.delete(key);
+            }
+            if (!keepCurrent && storedMessage) {
+                if (previousReactions === undefined) {
+                    delete storedMessage.reactions;
+                }
+                else {
+                    storedMessage.reactions = previousReactions;
+                }
+            }
+        }
+        if (storedMessage) {
+            this.rootScope.dispatchEvent('messages_reactions', [{
+                message: storedMessage,
+                changedResults: [],
+                removedResults: []
+            }]);
+        }
     }
     processSendReactionUpdates({peerId, msgId, updates, isPaidReaction, count}) {
         if(!updates) {
