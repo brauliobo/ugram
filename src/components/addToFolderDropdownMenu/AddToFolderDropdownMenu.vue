@@ -20,6 +20,7 @@ import CheckCircle from '@/vue/common/display/CheckCircle.vue';
 import Icon from '@/vue/common/display/Icon.vue';
 import Row from '@/vue/common/layout/Row.vue';
 import StateBlock from '@/vue/common/layout/StateBlock.vue';
+import backend from '@backend';
 
 const MAX_VISIBLE_SCROLL_ITEMS = 6;
 const HAVE_SCROLL_WHEN_ABOVE = 8;
@@ -67,7 +68,7 @@ const folderEntries = computed(() => {
       docId: extracted.docId,
       emoji: extracted.emoji,
       fallbackIcon: getIconForFilter(filter),
-      dontAnimate: !!filter.pFlags?.title_noanimate,
+      dontAnimate: backend.model.dialog.isFolderTitleNoAnimate(filter),
       textContent: span.textContent || '',
       span,
       charSpansGroups

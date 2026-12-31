@@ -10,8 +10,7 @@ import Row, { RadioFormFromRows } from '@components/row';
 import SettingSection from '@components/settingSection';
 import { AppAddMembersTab } from '@components/solidJsTabs';
 import { hideToast, toastNew } from '@components/toast';
-import PrivacyType from '@appManagers/utils/privacy/privacyType';
-import PrivacySectionController from '@components/privacySectionModel';
+import PrivacySectionController, { PrivacyType } from '@components/privacySectionModel';
 const premiumSource = {
     get: () => rootScope.getPremium(),
     subscribe(listener) {

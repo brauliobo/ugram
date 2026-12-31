@@ -1,6 +1,5 @@
 import contextMenuController from '@helpers/contextMenuController';
 import noop from '@helpers/noop';
-import {isDialog} from '@appManagers/utils/dialogs/isDialog';
 import {i18n} from '@lib/langPack';
 import rootScope from '@lib/rootScope';
 import showTooltip from '@components/tooltip';
@@ -63,7 +62,7 @@ export function useToggleDialogInFilter({dialog, onNewDialog, isInFilter}) {
         removeFromFilter(filter, currentDialog.peerId) :
         addToFilter(filter, currentDialog.peerId));
       const newDialog = await backend.dialogs.getAnyDialog(currentDialog.peerId);
-      if(!isDialog(newDialog)) {
+      if(!backend.model.dialog.isDialog(newDialog)) {
         return;
       }
       onNewDialog(newDialog);

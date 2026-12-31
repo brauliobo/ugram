@@ -1,6 +1,49 @@
-import getPrivacyRulesDetails from '@appManagers/utils/privacy/getPrivacyRulesDetails';
-import PrivacyType from '@appManagers/utils/privacy/privacyType';
 import backend from '@backend';
+import {PrivacyRuleInputKind, PrivacyRuleKind} from '@backend/model';
+export const PrivacyType = Object.freeze({
+    Everybody: 2,
+    Contacts: 1,
+    Nobody: 0
+});
+function parsePrivacyRules(rules) {
+    const types = [];
+    const allowPeers = { users: [], chats: [] };
+    const disallowPeers = { users: [], chats: [] };
+    let allowMiniApps = false;
+    let disallowMiniApps = false;
+    rules.forEach((rule) => {
+        switch (backend.model.privacy.ruleKind(rule)) {
+            case PrivacyRuleKind.ALLOW_ALL:
+                types.push(PrivacyType.Everybody);
+                break;
+            case PrivacyRuleKind.DISALLOW_ALL:
+                types.push(PrivacyType.Nobody);
+                break;
+            case PrivacyRuleKind.ALLOW_CONTACTS:
+                types.push(PrivacyType.Contacts);
+                break;
+            case PrivacyRuleKind.ALLOW_CHAT_PARTICIPANTS:
+                allowPeers.chats.push(...rule.chats);
+                break;
+            case PrivacyRuleKind.ALLOW_USERS:
+                allowPeers.users.push(...rule.users);
+                break;
+            case PrivacyRuleKind.DISALLOW_CHAT_PARTICIPANTS:
+                disallowPeers.chats.push(...rule.chats);
+                break;
+            case PrivacyRuleKind.DISALLOW_USERS:
+                disallowPeers.users.push(...rule.users);
+                break;
+            case PrivacyRuleKind.ALLOW_BOTS:
+                allowMiniApps = true;
+                break;
+            case PrivacyRuleKind.DISALLOW_BOTS:
+                disallowMiniApps = true;
+                break;
+        }
+    });
+    return { type: types[0], disallowPeers, allowPeers, allowMiniApps, disallowMiniApps };
+}
 const DEFAULT_EXCEPTION_TEXTS = [
     'PrivacySettingsController.NeverAllow',
     'PrivacySettingsController.AlwaysAllow'
@@ -148,7 +191,7 @@ export default class PrivacySectionController {
             if (this.destroyed) {
                 return;
             }
-            const details = rules ? getPrivacyRulesDetails(rules) : undefined;
+            const details = rules ? parsePrivacyRules(rules) : undefined;
             this.originalType.value = (_b = (_a = this.options.privacyType) !== null && _a !== void 0 ? _a : details === null || details === void 0 ? void 0 : details.type) !== null && _b !== void 0 ? _b : PrivacyType.Everybody;
             if (!this.options.noExceptions) {
                 ['allow', 'disallow'].forEach((key) => {
@@ -189,36 +232,36 @@ export default class PrivacySectionController {
             const rules = [];
             switch (this.type) {
                 case PrivacyType.Everybody:
-                    rules.push({ _: 'inputPrivacyValueAllowAll' });
+                    rules.push(backend.model.input.privacyRule(PrivacyRuleInputKind.ALLOW_ALL));
                     break;
                 case PrivacyType.Contacts:
-                    rules.push({ _: 'inputPrivacyValueAllowContacts' });
+                    rules.push(backend.model.input.privacyRule(PrivacyRuleInputKind.ALLOW_CONTACTS));
                     break;
                 case PrivacyType.Nobody:
-                    rules.push({ _: 'inputPrivacyValueDisallowAll' });
+                    rules.push(backend.model.input.privacyRule(PrivacyRuleInputKind.DISALLOW_ALL));
                     break;
             }
             if (!this.options.noExceptions) {
                 const exceptionRules = [
-                    ['allow', 'inputPrivacyValueAllowChatParticipants', 'inputPrivacyValueAllowUsers', 'inputPrivacyValueAllowBots'],
-                    ['disallow', 'inputPrivacyValueDisallowChatParticipants', 'inputPrivacyValueDisallowUsers', 'inputPrivacyValueDisallowBots']
+                    ['allow', PrivacyRuleInputKind.ALLOW_CHAT_PARTICIPANTS, PrivacyRuleInputKind.ALLOW_USERS, PrivacyRuleInputKind.ALLOW_BOTS],
+                    ['disallow', PrivacyRuleInputKind.DISALLOW_CHAT_PARTICIPANTS, PrivacyRuleInputKind.DISALLOW_USERS, PrivacyRuleInputKind.DISALLOW_BOTS]
                 ];
-                for (const [key, chatRule, userRule, botsRule] of exceptionRules) {
+                for (const [key, chatRuleKind, userRuleKind, botsRuleKind] of exceptionRules) {
                     const visible = key === 'allow' ? this.type !== PrivacyType.Everybody : this.type !== PrivacyType.Nobody;
                     if (!visible)
                         continue;
                     const peers = this.splitPeersByType(this.peerIds[key]);
                     if (peers.chats.length) {
-                        rules.push({ _: chatRule, chats: peers.chats });
+                        rules.push(backend.model.input.privacyRule({ kind: chatRuleKind, chats: peers.chats }));
                     }
                     if (peers.users.length) {
-                        rules.push({
-                            _: userRule,
+                        rules.push(backend.model.input.privacyRule({
+                            kind: userRuleKind,
                             users: await Promise.all(peers.users.map((userId) => backend.users.resolveUserRef(userId)))
-                        });
+                        }));
                     }
                     if (this.options.allowMiniApps && this.extras[key].has('miniapps')) {
-                        rules.push({ _: botsRule });
+                        rules.push(backend.model.input.privacyRule(botsRuleKind));
                     }
                 }
             }

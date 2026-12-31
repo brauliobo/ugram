@@ -117,4 +117,60 @@ describe('PrivacySectionController', () => {
         premium.set(true);
         expect(controller.getSnapshot().type).toBe(PrivacyType.Everybody);
     }));
+    it('builds deep-equal privacy payloads for Everybody, Contacts, and Nobody with exceptions', () => __awaiter(void 0, void 0, void 0, function* () {
+        const userRefA = { _: 'inputUser', user_id: 10, access_hash: '100' };
+        const userRefB = { _: 'inputUser', user_id: 11, access_hash: '110' };
+        const resolvedById = new Map([[10, userRefA], [11, userRefB]]);
+        const getUserInput = vi.fn((peerId) => __awaiter(this, void 0, void 0, function* () {
+            return resolvedById.get(peerId.toChatId()) || {};
+        }));
+        const setPrivacy = vi.fn(() => __awaiter(this, void 0, void 0, function* () { return undefined; }));
+        mockBackend({
+            privacy: {
+                getPrivacy: vi.fn(() => __awaiter(this, void 0, void 0, function* () {
+                    return [
+                        { _: 'privacyValueDisallowAll' },
+                        { _: 'privacyValueAllowUsers', users: [10] },
+                        { _: 'privacyValueAllowChatParticipants', chats: [20] },
+                        { _: 'privacyValueAllowBots' }
+                    ];
+                })),
+                setPrivacy
+            },
+            users: { resolveUserRef: getUserInput }
+        });
+        const controller = new PrivacySectionController({
+            title: 'Privacy.Bio',
+            inputKey: 'inputPrivacyKeyAbout',
+            allowMiniApps: true
+        });
+        yield controller.ready;
+        expect(controller.type).toBe(PrivacyType.Nobody);
+        expect(controller.getExceptionSelection('allow').extras.has('miniapps')).toBe(true);
+        controller.setExceptionSelection('allow', [createPeerId(false, 10), createPeerId(true, 20)], new Set(['miniapps']));
+        controller.setExceptionSelection('disallow', [createPeerId(false, 11), createPeerId(true, 21)], new Set(['miniapps']));
+        yield controller.destroy();
+        expect(setPrivacy).toHaveBeenCalledWith('inputPrivacyKeyAbout', [
+            { _: 'inputPrivacyValueDisallowAll' },
+            { _: 'inputPrivacyValueAllowChatParticipants', chats: [20] },
+            { _: 'inputPrivacyValueAllowUsers', users: [userRefA] },
+            { _: 'inputPrivacyValueAllowBots' }
+        ]);
+        setPrivacy.mockClear();
+        const everybodyController = new PrivacySectionController({
+            title: 'Privacy.Bio',
+            inputKey: 'inputPrivacyKeyAbout',
+            allowMiniApps: true
+        });
+        yield everybodyController.ready;
+        everybodyController.setType(PrivacyType.Everybody);
+        everybodyController.setExceptionSelection('disallow', [createPeerId(false, 11), createPeerId(true, 21)], new Set(['miniapps']));
+        yield everybodyController.destroy();
+        expect(setPrivacy).toHaveBeenCalledWith('inputPrivacyKeyAbout', [
+            { _: 'inputPrivacyValueAllowAll' },
+            { _: 'inputPrivacyValueDisallowChatParticipants', chats: [21] },
+            { _: 'inputPrivacyValueDisallowUsers', users: [userRefB] },
+            { _: 'inputPrivacyValueDisallowBots' }
+        ]);
+    }));
 });

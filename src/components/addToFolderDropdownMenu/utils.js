@@ -1,9 +1,9 @@
-import getPeerId from '@appManagers/utils/peers/getPeerId';
 import {logger, LogTypes} from '@lib/logger';
 import {FOLDER_ID_ALL, FOLDER_ID_ARCHIVE} from '@appManagers/constants';
 import rootScope from '@lib/rootScope';
 import wrapFolderTitle from '@components/wrappers/folderTitle';
 import backend from '@backend';
+import {FolderKind} from '@backend/model';
 
 export const log = logger('AddToFolderDropdownMenu', LogTypes.Debug);
 
@@ -24,14 +24,14 @@ const p = (id) => Math.abs(id);
 export async function addToFilter(filter, peerId) {
   log.debug('addToFilter before', filter);
   filter = Object.assign({}, filter);
-  if(filter._ === 'dialogFilter') {
+  if(backend.model.dialog.folderKind(filter) === FolderKind.REGULAR) {
     filter.excludePeerIds = filter.excludePeerIds?.filter((excludedPeerId) => p(excludedPeerId) !== p(peerId));
-    filter.exclude_peers = filter.exclude_peers?.filter((inputPeer) => p(getPeerId(inputPeer)) !== p(peerId));
+    filter.exclude_peers = filter.exclude_peers?.filter((inputPeer) => p(backend.model.peer.peerId(inputPeer)) !== p(peerId));
   }
   const hasPinned = filter.pinnedPeerIds.find((pinnedPeerId) => p(pinnedPeerId) === p(peerId));
   if(!hasPinned) {
     filter.includePeerIds = [...(filter.includePeerIds || []).filter((includedPeerId) => p(includedPeerId) !== p(peerId)), peerId];
-    filter.include_peers = [...(filter.include_peers || []).filter((inputPeer) => p(getPeerId(inputPeer)) !== p(peerId)), await backend.peers.resolvePeerRef(peerId)];
+    filter.include_peers = [...(filter.include_peers || []).filter((inputPeer) => p(backend.model.peer.peerId(inputPeer)) !== p(peerId)), await backend.peers.resolvePeerRef(peerId)];
   }
   log.debug('addToFilter after', filter);
   await backend.dialogs.updateDialogFilter(filter);
@@ -41,12 +41,12 @@ export async function removeFromFilter(filter, peerId) {
   log.debug('removeFromFilter before', filter);
   filter = Object.assign({}, filter);
   filter.includePeerIds = filter.includePeerIds?.filter((includedPeerId) => p(peerId) !== p(includedPeerId));
-  filter.include_peers = filter.include_peers?.filter((inputPeer) => p(getPeerId(inputPeer)) !== p(peerId));
+  filter.include_peers = filter.include_peers?.filter((inputPeer) => p(backend.model.peer.peerId(inputPeer)) !== p(peerId));
   filter.pinnedPeerIds = filter.pinnedPeerIds?.filter((pinnedPeerId) => p(peerId) !== p(pinnedPeerId));
-  filter.pinned_peers = filter.pinned_peers?.filter((inputPeer) => p(getPeerId(inputPeer)) !== p(peerId));
-  if(filter._ === 'dialogFilter') {
+  filter.pinned_peers = filter.pinned_peers?.filter((inputPeer) => p(backend.model.peer.peerId(inputPeer)) !== p(peerId));
+  if(backend.model.dialog.folderKind(filter) === FolderKind.REGULAR) {
     filter.excludePeerIds = [...(filter.excludePeerIds || []).filter((excludedPeerId) => p(excludedPeerId) !== p(peerId)), peerId];
-    filter.exclude_peers = [...(filter.exclude_peers || []).filter((inputPeer) => p(getPeerId(inputPeer)) !== p(peerId)), await backend.peers.resolvePeerRef(peerId)];
+    filter.exclude_peers = [...(filter.exclude_peers || []).filter((inputPeer) => p(backend.model.peer.peerId(inputPeer)) !== p(peerId)), await backend.peers.resolvePeerRef(peerId)];
   }
   log.debug('removeFromFilter after', filter);
   await backend.dialogs.updateDialogFilter(filter);
