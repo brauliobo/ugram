@@ -140,14 +140,19 @@ export default class ChatRecording {
       onTrimChange: (range) => this.onTrimRangeChange(range)
     });
     this.input.newMessageWrapper.insertBefore(this.voiceRecordingPanel.element, this.input.btnSendContainer);
-    if(this.videoRecorder) {
-      this.videoRecordingPanel = createVideoRecordingPanel({
-        onSeek: (progress) => this.onVideoPlaybackSeek(progress),
-        onTrimChange: (range) => this.onTrimRangeChange(range)
-      });
-      getOverlayRoot().append(this.videoRecordingPanel.element);
-    }
     this.setupRecordingModeMenu();
+  }
+
+  ensureVideoRecordingPanel() {
+    if(this.videoRecordingPanel || !this.videoRecorder) {
+      return this.videoRecordingPanel;
+    }
+    this.videoRecordingPanel = createVideoRecordingPanel({
+      onSeek: (progress) => this.onVideoPlaybackSeek(progress),
+      onTrimChange: (range) => this.onTrimRangeChange(range)
+    });
+    getOverlayRoot().append(this.videoRecordingPanel.element);
+    return this.videoRecordingPanel;
   }
 
   getPlaybackUrlScope() {

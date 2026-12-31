@@ -129,7 +129,11 @@ export default class AppStoriesManager extends AppManager {
                 this.getAllStories(false, undefined, true);
             }, 2e3);
         });
-        setInterval(() => this.checkExpired(), 5e3);
+        setInterval(() => {
+            if(this.expiring.length) {
+                this.checkExpired();
+            }
+        }, 30e3);
     }
     onSubscriptionUpdate(peerId) {
         const peer = this.getPeer(peerId);

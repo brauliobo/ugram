@@ -9,7 +9,9 @@ import {
 import safePlay from '@helpers/dom/safePlay';
 import {
   clearRenderInterval,
+  emojiRenderers,
   offscreenRenderers,
+  renderEmojis,
   setCustomEmojiIdleSuspended,
   setRenderInterval,
   syncedPlayers
@@ -20,12 +22,16 @@ function createMockVideo({
   loop = true,
   autoplay = true,
   inViewport = true,
+  src = 'blob:https://example.test/sticker-1',
   className = 'media-sticker'
 } = {}) {
   const video = document.createElement('video');
   video.className = className;
   video.loop = loop;
   video.autoplay = autoplay;
+  if(src) {
+    video.src = src;
+  }
   let isPaused = paused;
   Object.defineProperty(video, 'paused', {
     configurable: true,
@@ -59,6 +65,7 @@ describe('idle CPU and focus-only video suspension', () => {
     setCustomEmojiIdleSuspended(false);
     clearRenderInterval();
     offscreenRenderers.clear();
+    emojiRenderers.clear();
     syncedPlayers.clear();
     idleController.isIdle = false;
   });
@@ -153,6 +160,30 @@ describe('idle CPU and focus-only video suspension', () => {
     expect(resumeVideosInContainer(chat)).toBe(1);
     expect(video.paused).toBe(false);
     expect(video.currentTime).toBe(0);
+  });
+
+  it('blocks hidden or sourceless video-recording-preview elements and skips 60Hz interval when only offscreen emoji renderers exist', () => {
+    const stage = document.createElement('div');
+    stage.style.visibility = 'hidden';
+    const previewVideo = createMockVideo({paused: true, src: '', className: 'video-recording-preview'});
+    stage.append(previewVideo);
+    document.body.append(stage);
+
+    expect(canPlayVideoNow(previewVideo)).toBe(false);
+    safePlay(previewVideo);
+    expect(previewVideo.play).not.toHaveBeenCalled();
+    expect(previewVideo.dataset.ugramIdlePaused).toBeUndefined();
+
+    // Offscreen-only emoji renderers should not start a 60Hz setInterval(renderEmojis) loop
+    emojiRenderers.add({isConnected: true, offscreen: true, checkForAnyFrame: () => false});
+    const setIntervalSpy = vi.spyOn(window, 'setInterval');
+    try {
+      setRenderInterval();
+      const emojiTimerCalls = setIntervalSpy.mock.calls.filter(([fn]) => fn === renderEmojis);
+      expect(emojiTimerCalls).toHaveLength(0);
+    } finally {
+      setIntervalSpy.mockRestore();
+    }
   });
 
   it('suspends CustomEmojiRenderer 60Hz interval and offscreen renderers when idle', () => {

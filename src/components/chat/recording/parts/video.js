@@ -328,6 +328,7 @@ export const videoRecordingMethods = {
     this.setRecording(true);
     this.voiceRecordingPanel?.setMode('recording');
     this.voiceRecordingPanel?.clearPeaks();
+    this.ensureVideoRecordingPanel?.();
     this.videoRecordingPanel?.setProgress(0);
     this.videoRecordingPanel?.startLivePreview(this.videoRecorder.stream);
     this.setupVideoWaveform();

@@ -24,8 +24,31 @@ export function isElementInInactiveChat(element) {
   return false;
 }
 
+  const isElementVisuallyVisible = (element) => {
+    if(!element || !element.isConnected || typeof window === 'undefined' || typeof window.getComputedStyle !== 'function') {
+      return Boolean(element?.isConnected);
+    }
+    try {
+      const style = window.getComputedStyle(element);
+      if(style.display === 'none' || style.visibility === 'hidden' || style.visibility === 'collapse') {
+        return false;
+      }
+      if(style.opacity !== '' && parseFloat(style.opacity) === 0) {
+        return false;
+      }
+    } catch(_err) {}
+    return true;
+  };
+
+export function hasPlayableMediaSource(video) {
+  if(!video) {
+    return false;
+  }
+  return Boolean(video.currentSrc || video.src || video.srcObject || video.querySelector?.('source[src]'));
+}
+
 export function isElementInViewport(element) {
-  if(!element || !element.isConnected || typeof element.getBoundingClientRect !== 'function') {
+  if(!isElementVisuallyVisible(element) || typeof element.getBoundingClientRect !== 'function') {
     return false;
   }
   const rect = element.getBoundingClientRect();
@@ -42,7 +65,7 @@ export function isElementInViewport(element) {
 
 /**
  * Videos may only play when the window & chat are focused and the element is
- * connected inside an active chat (or actively popped into Picture-in-Picture).
+ * visually visible inside an active chat (or actively popped into Picture-in-Picture).
  */
 export function canPlayVideoNow(video, {checkViewport = false} = {}) {
   if(!video) {
@@ -51,7 +74,7 @@ export function canPlayVideoNow(video, {checkViewport = false} = {}) {
   if(isVideoInActivePip(video)) {
     return true;
   }
-  if(!video.isConnected || idleController.isIdle || isElementInInactiveChat(video)) {
+  if(!video.isConnected || idleController.isIdle || isElementInInactiveChat(video) || !isElementVisuallyVisible(video)) {
     return false;
   }
   if(checkViewport && !isElementInViewport(video)) {
@@ -61,6 +84,9 @@ export function canPlayVideoNow(video, {checkViewport = false} = {}) {
 }
 
 function shouldAutoResumeVideo(video) {
+  if(!hasPlayableMediaSource(video) || video.classList?.contains('video-recording-preview')) {
+    return false;
+  }
   return Boolean(
     video.autoplay ||
     video.loop ||
@@ -144,10 +170,16 @@ export function setChatMediaSuspended(chat, suspended, intersector) {
   if(!chat) {
     return;
   }
+  const container = chat.container;
   if(suspended) {
     // Switching away from a chat pauses and restarts videos from 0 so returning
     // starts fresh, whereas scrolling or window blur preserves currentTime to resume.
-    pauseVideosInContainer(chat.container, {resetTime: true});
+    pauseVideosInContainer(container, {resetTime: true});
+    if(container && typeof container.querySelectorAll === 'function') {
+      for(const renderer of container.querySelectorAll('custom-emoji-renderer-element')) {
+        renderer.setSuspended?.(true);
+      }
+    }
     if(chat.animationGroup && intersector) {
       intersector.toggleIntersectionGroup(chat.animationGroup, true);
       intersector.checkAnimations(true, chat.animationGroup);
@@ -157,7 +189,13 @@ export function setChatMediaSuspended(chat, suspended, intersector) {
   if(chat.animationGroup && intersector) {
     intersector.toggleIntersectionGroup(chat.animationGroup, false);
   }
-  resumeVideosInContainer(chat.container);
+  if(container && typeof container.querySelectorAll === 'function') {
+    for(const renderer of container.querySelectorAll('custom-emoji-renderer-element')) {
+      renderer.updateSuspended?.();
+      renderer.markOffsetsDirty?.();
+    }
+  }
+  resumeVideosInContainer(container);
 }
 
 export function applyIdleSuspensionState(idle) {

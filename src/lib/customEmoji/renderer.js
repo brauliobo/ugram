@@ -26,6 +26,7 @@ import {
   isAnyElementVisible,
   offscreenRenderers,
   renderEmojis,
+  scheduleEmojiRender,
   syncedPlayers,
   syncedPlayersFrames
 } from '@lib/customEmoji/renderer/state';
@@ -39,10 +40,10 @@ export class CustomEmojiRendererElement extends HTMLElement {
     this.offsetsDirty = true;
     this.scrollListenElement = undefined;
     this.onOverflowScroll = () => {
-      this.offsetsDirty = true;
+      this.markOffsetsDirty();
     };
     this.onResizeEntry = (entry) => {
-      this.offsetsDirty = true;
+      this.markOffsetsDirty();
       this.setDimensionsFromRect(entry.contentRect);
     };
     this.onElementCleanup = (element, syncedPlayer, middleware) => {
@@ -103,6 +104,7 @@ export class CustomEmojiRendererElement extends HTMLElement {
 
   markOffsetsDirty() {
     this.offsetsDirty = true;
+    scheduleEmojiRender();
   }
 
   attachScrollListener(overflowElement) {

@@ -75,7 +75,6 @@ export function createVideoRecordingPanel(opts = {}) {
   element.classList.add('video-recording-stage--has-trim');
   const previewVideo = element.querySelector('.video-recording-preview');
   previewVideo.muted = true;
-  previewVideo.autoplay = true;
   previewVideo.playsInline = true;
 
   let minSpanRatio = DEFAULT_MIN_TRIM_SPAN_RATIO;

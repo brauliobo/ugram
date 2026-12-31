@@ -25,6 +25,7 @@ export const hasRasterThumbPlaceholder = (elements) => {
 };
 
 let emojiRenderInterval;
+let emojiRenderRaf = 0;
 let idleSuspended = false;
 export const emojiRenderers = new Set();
 export const syncedPlayers = new Map();
@@ -62,23 +63,53 @@ rootScope.addEventListener('theme_changed', () => {
   }
 });
 
-// Window resize can shift emoji layout relative to scrollports; re-read offsets once.
+// Window resize & ancestor scroll can shift emoji layout; mark dirty & schedule 1 frame.
 if(typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
   window.addEventListener('resize', () => {
+    let anyDirty = false;
     for(const renderer of emojiRenderers) {
       renderer.offsetsDirty = true;
+      anyDirty = true;
+    }
+    if(anyDirty) {
+      scheduleEmojiRender();
     }
   }, {passive: true});
+}
+if(typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+  document.addEventListener('scroll', (event) => {
+    if(idleSuspended || !emojiRenderers.size) {
+      return;
+    }
+    const target = event.target;
+    let anyDirty = false;
+    for(const renderer of emojiRenderers) {
+      if(!renderer.offscreen || renderer.scrollListenElement) {
+        continue;
+      }
+      if(!target || target === document || (target instanceof Element && target.contains(renderer))) {
+        renderer.offsetsDirty = true;
+        anyDirty = true;
+      }
+    }
+    if(anyDirty) {
+      scheduleEmojiRender();
+    }
+  }, {passive: true, capture: true});
 }
 
 export const renderEmojis = (renderers = emojiRenderers) => {
   const r = Array.from(renderers);
   const t = r.filter((r) => r.isConnected && r.checkForAnyFrame() && !r.ignoreSettingDimensions);
   if(!t.length) {
+    if(renderers === emojiRenderers && emojiRenderInterval) {
+      clearRenderInterval();
+    }
     return false;
   }
   const legacy = [];
   const batch = [];
+  let hasActiveLegacyRenderer = false;
   for(const renderer of t) {
     if(renderer.offscreen) {
       renderer.updateSuspended();
@@ -87,14 +118,17 @@ export const renderEmojis = (renderers = emojiRenderers) => {
     if(renderer.playersSynced.size === paused) {
       continue; // all paused: no offsets sent, no arrivals, pixels frozen - matches today
     }
+    if(!renderer.offscreen) {
+      hasActiveLegacyRenderer = true;
+    }
     if(renderer.offscreen && renderer.offsetsDirty === false) {
       continue; // compositor worker drives animation; steady non-scroll state needs zero layout reads
     }
     const offsets = renderer.getOffsets(); // the layout reads stay UI-side
     if(renderer.offscreen) {
-      if(renderer.scrollListenElement) {
-        renderer.offsetsDirty = false;
-      }
+      // Clear dirty unconditionally — scroll/resize/play/pause hooks re-dirty on change
+      // so steady non-scrolling chatlists perform 0 forced layout reflows/sec.
+      renderer.offsetsDirty = false;
       const groups = renderer.diffOffsets(offsets); // also restores placeholders for non-visible groups
       if(groups.length) {
         batch.push({rendererId: renderer.rendererId, groups});
@@ -116,16 +150,49 @@ export const renderEmojis = (renderers = emojiRenderers) => {
   for(const [renderer, offsets] of legacy) {
     renderer.render(offsets);
   }
-  // ! must stay `return true` whenever t.length > 0 - today's body returns true
-  // unconditionally past the t-filter, even when every renderer is paused or
-  // offset-less; returning `legacy.length > 0 || batch.length > 0` would make
-  // forceRender() clearCanvas() an all-paused LEGACY renderer that today keeps
-  // its pixels - a fallback-path behavior change.
+  // When every active renderer is OffscreenCanvas-backed, the DedicatedWorker owns frame
+  // timing — drop the 60Hz main-thread setInterval completely until a legacy renderer appears.
+  if(renderers === emojiRenderers && !hasActiveLegacyRenderer && emojiRenderInterval) {
+    clearRenderInterval();
+  }
   return true;
 };
 
+export const scheduleEmojiRender = () => {
+  if(idleSuspended || emojiRenderInterval || emojiRenderRaf) {
+    return;
+  }
+  if(typeof requestAnimationFrame === 'function') {
+    emojiRenderRaf = requestAnimationFrame(() => {
+      emojiRenderRaf = 0;
+      if(!idleSuspended) {
+        renderEmojis();
+      }
+    });
+  } else {
+    renderEmojis();
+  }
+};
+
+function hasAnyLegacyRenderer() {
+  for(const renderer of emojiRenderers) {
+    if(renderer.isConnected && !renderer.offscreen) {
+      return true;
+    }
+  }
+  return false;
+}
+
 export const setRenderInterval = () => {
-  if(emojiRenderInterval || idleSuspended) {
+  if(idleSuspended) {
+    return;
+  }
+  // Offscreen renderers only need a single coalesced offset sync, not a 60Hz timer!
+  if(emojiRenderers.size > 0 && !hasAnyLegacyRenderer()) {
+    scheduleEmojiRender();
+    return;
+  }
+  if(emojiRenderInterval) {
     return;
   }
   emojiRenderInterval = window.setInterval(renderEmojis, CUSTOM_EMOJI_FRAME_INTERVAL);
@@ -133,6 +200,10 @@ export const setRenderInterval = () => {
 };
 
 export const clearRenderInterval = () => {
+  if(emojiRenderRaf && typeof cancelAnimationFrame === 'function') {
+    cancelAnimationFrame(emojiRenderRaf);
+    emojiRenderRaf = 0;
+  }
   if(!emojiRenderInterval) {
     return;
   }

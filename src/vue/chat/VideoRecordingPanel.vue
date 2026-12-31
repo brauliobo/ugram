@@ -18,7 +18,7 @@ const ringStyle = computed(() => ({
 <template lang="pug">
 div.video-recording-stage(:class="{'video-recording-stage--recording': state.mode === 'recording', 'video-recording-stage--paused': state.mode === 'paused', 'video-recording-stage--playing': state.playing}")
   div.video-recording-circle(:style="{width: STAGE_SIZE + 'px', height: STAGE_SIZE + 'px'}")
-    video.video-recording-preview(muted autoplay playsinline)
+    video.video-recording-preview(muted playsinline)
     svg.progress-ring.video-recording-progress-ring(
       :width="STAGE_SIZE"
       :height="STAGE_SIZE"
