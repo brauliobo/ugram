@@ -3,8 +3,42 @@ import {BACKEND_PROVIDER_CONSTANT_KEYS} from './constants';
 import {validateModel} from './model/contract.js';
 
 const providers = new Map();
+const providerFeatureSets = new WeakMap();
 const changeListeners = new Set();
 let activeProviderId = null;
+
+export function normalizeProviderFeatures(features, providerId = 'unknown') {
+  if(!features || typeof features !== 'object') {
+    throw new Error(`Backend provider "${providerId}" must declare a features list or map`);
+  }
+  const set = new Set();
+  if(Array.isArray(features) || features instanceof Set) {
+    for(const item of features) {
+      if(typeof item === 'string' && item.trim()) {
+        set.add(item);
+      }
+    }
+  } else {
+    for(const [key, enabled] of Object.entries(features)) {
+      if(enabled) {
+        set.add(key);
+      }
+    }
+  }
+  if(!set.has('core')) {
+    throw new Error(`Backend provider "${providerId}" must declare the "core" feature`);
+  }
+  return set;
+}
+
+export function getProviderFeatureSet(provider) {
+  let set = providerFeatureSets.get(provider);
+  if(!set) {
+    set = normalizeProviderFeatures(provider.features, provider.id);
+    providerFeatureSets.set(provider, set);
+  }
+  return set;
+}
 
 function notifyProviderChange() {
   for(const listener of changeListeners) {
@@ -19,9 +53,8 @@ export function validateProvider(provider) {
   if(typeof provider.id !== 'string' || !provider.id.trim()) {
     throw new Error('Backend provider must declare a non-empty string id');
   }
-  if(!provider.capabilities || typeof provider.capabilities !== 'object') {
-    throw new Error(`Backend provider "${provider.id}" must declare a capabilities object`);
-  }
+  const featureSet = normalizeProviderFeatures(provider.features, provider.id);
+  providerFeatureSets.set(provider, featureSet);
   if(typeof provider.createService !== 'function') {
     throw new Error(`Backend provider "${provider.id}" must implement createService(domain, context)`);
   }
@@ -55,7 +88,7 @@ export function validateProvider(provider) {
     const contract = BACKEND_CONTRACT[domain];
     const requiredMethods = contract.methodNames.filter((method) => {
       const feature = contract.methods[method].feature;
-      return feature === 'core' || Boolean(provider.capabilities[feature]);
+      return feature === 'core' || featureSet.has(feature);
     });
     if(!requiredMethods.length) {
       continue;
@@ -77,7 +110,8 @@ export function validateProvider(provider) {
     const missing = [];
     for(const method of requiredMethods) {
       if(typeof service[method] !== 'function') {
-        missing.push(method);
+        const feature = contract.methods[method].feature;
+        missing.push(`${method} (feature "${feature}")`);
       }
     }
 

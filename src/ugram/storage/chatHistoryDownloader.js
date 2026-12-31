@@ -179,7 +179,7 @@ export function createChatHistoryDownloader(options = {}) {
     const pageSpacingMs = startOptions.pageSpacingMs ?? defaultPageSpacingMs;
     const db = startOptions.db;
 
-    if(backend.hasCapability('localHistory')) {
+    if(backend.supports('localHistory')) {
       try {
         await backend.history.setKeepFullChatHistory(peerId, true);
       } catch(_err) {

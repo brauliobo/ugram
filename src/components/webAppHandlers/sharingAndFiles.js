@@ -196,7 +196,7 @@ export function createSharingAndFilesHandlers(webApp) {
 
   const shareToStory = async(payload = {}) => {
     const {media_url, text} = payload;
-    if(!isValidHttpUrl(media_url) || !backend.hasCapability('stories')) {
+    if(!isValidHttpUrl(media_url) || !backend.supports('stories')) {
       toastNew({langPackKey: 'BotStorySharingNotSupported'});
       return;
     }

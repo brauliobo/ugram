@@ -12,7 +12,7 @@ import backend, {
 } from '@backend';
 import {BACKEND_PROVIDER_CONSTANT_KEYS, NULL_PEER_ID} from '@backend/constants';
 import {MODEL_CONTRACT} from '@backend/model';
-import {createTelegramProvider, TELEGRAM_CAPABILITIES, TELEGRAM_SERVICE_BINDINGS} from '@/backends/telegram/index';
+import {createTelegramProvider, TELEGRAM_FEATURES, TELEGRAM_SERVICE_BINDINGS} from '@/backends/telegram/index';
 import {getTelegramProxy, getTelegramRootScope, setTelegramProxy, setTelegramRootScope} from '@/backends/telegram/transport';
 import {uiEvents, UI_EVENTS} from '@/ui/uiEvents';
 import ListenerSetter from '@helpers/listenerSetter';
@@ -133,7 +133,7 @@ function createFakeConstants() {
 function createFakeCoreProvider(overrides = {}) {
   return {
     id: 'fake-provider',
-    capabilities: {core: true, ...overrides.capabilities},
+    features: overrides.features || ['core'],
     constants: 'constants' in overrides ? overrides.constants : createFakeConstants(),
     events: 'events' in overrides ? overrides.events : createFakeEvents(),
     model: createFakeModel(),
@@ -245,7 +245,7 @@ describe('backend contract & Telegram provider', () => {
 
   it('instantiates services lazily per domain and caches them per view', () => {
     const created = [];
-    const base = createFakeCoreProvider({capabilities: TELEGRAM_CAPABILITIES});
+    const base = createFakeCoreProvider({features: TELEGRAM_FEATURES});
     const spyProvider = {
       ...base,
       id: 'lazy-spy',
@@ -277,7 +277,7 @@ describe('backend contract & Telegram provider', () => {
     expect(() => validateProvider(brokenCore)).toThrow(/domain "messages".*missing required method/i);
 
     const brokenStories = createFakeCoreProvider({
-      capabilities: {stories: true},
+      features: ['core', 'stories'],
       services: {
         stories: {getAllStories: () => {}} // missing the rest
       }
@@ -285,17 +285,17 @@ describe('backend contract & Telegram provider', () => {
     expect(() => registerProvider(brokenStories)).toThrow(/domain "stories".*missing required method/i);
   });
 
-  it('allows omitting domains for undeclared optional capabilities and rejects access to them', () => {
+  it('allows omitting domains for undeclared optional features and throws with method and feature name on call', () => {
     const minimal = createFakeCoreProvider({
-      capabilities: {stories: false}
+      features: ['core']
     });
     registerProvider(minimal, {activate: true});
     setActiveProvider('fake-provider');
 
-    expect(backend.hasCapability('core')).toBe(true);
-    expect(backend.hasCapability('stories')).toBe(false);
+    expect(backend.supports('core')).toBe(true);
+    expect(backend.supports('stories')).toBe(false);
     expect(backend.messages.sendText()).toBe('messages.sendText');
-    expect(() => backend.stories).toThrow(/does not support feature "stories"/i);
+    expect(() => backend.stories.getAllStories()).toThrow(/does not support feature "stories".*stories\.getAllStories/i);
   });
 
   it('reads entities through the active provider model and requires one', () => {

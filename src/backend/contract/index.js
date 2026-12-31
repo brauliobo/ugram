@@ -58,6 +58,4 @@ export const BACKEND_FEATURES = Object.freeze([
   ...new Set(BACKEND_DOMAINS.flatMap((domain) => BACKEND_CONTRACT[domain].features))
 ]);
 
-export const BACKEND_CAPABILITIES = BACKEND_FEATURES;
-
 export {command, defineDomainContract, METHOD_KINDS, peek, query, subscribe} from './declare';

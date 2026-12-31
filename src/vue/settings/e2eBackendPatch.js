@@ -16,7 +16,7 @@ export function patchE2eBackend(domainOverrides = {}) {
   const id = `e2e-override-${++nextProviderId}`;
   const provider = {
     id,
-    capabilities: baseProvider.capabilities,
+    features: baseProvider.features,
     createService(domain, context) {
       const baseService = baseProvider.createService(domain, context);
       const overrides = domainOverrides[domain];

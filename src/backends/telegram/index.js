@@ -83,27 +83,27 @@ export const TELEGRAM_SERVICE_BINDINGS = Object.freeze({
   history: historyBindings
 });
 
-export const TELEGRAM_CAPABILITIES = Object.freeze({
-  core: true,
-  stickers: true,
-  reactions: true,
-  polls: true,
-  stories: true,
-  calls: true,
-  payments: true,
-  bots: true,
-  business: true,
-  communities: true,
-  statistics: true,
-  translations: true,
-  ai: true,
-  localHistory: true
-});
+export const TELEGRAM_FEATURES = Object.freeze([
+  'core',
+  'stickers',
+  'reactions',
+  'polls',
+  'stories',
+  'calls',
+  'payments',
+  'bots',
+  'business',
+  'communities',
+  'statistics',
+  'translations',
+  'ai',
+  'localHistory'
+]);
 
 export function createTelegramProvider() {
   return {
     id: 'telegram',
-    capabilities: TELEGRAM_CAPABILITIES,
+    features: TELEGRAM_FEATURES,
     model: telegramModel,
     events: createTelegramEvents(),
     constants: TELEGRAM_BACKEND_CONSTANTS,

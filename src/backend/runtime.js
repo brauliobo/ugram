@@ -1,6 +1,7 @@
 import {BACKEND_CONTRACT, BACKEND_DOMAINS} from './contract/index';
 import {
   getActiveProvider,
+  getProviderFeatureSet,
   onProviderChange
 } from './registry';
 
@@ -25,13 +26,9 @@ function createBackendView({accountNumber, all = false, ack = false}) {
   let ackView = null;
 
   const view = {
-    get capabilities() {
+    supports(feature) {
       ensureProvider();
-      return getActiveProvider().capabilities;
-    },
-    hasCapability(capability) {
-      ensureProvider();
-      return Boolean(getActiveProvider().capabilities[capability]);
+      return getProviderFeatureSet(getActiveProvider()).has(feature);
     },
     get providerId() {
       ensureProvider();
@@ -71,15 +68,26 @@ function createBackendView({accountNumber, all = false, ack = false}) {
         }
         ensureProvider();
         const provider = getActiveProvider();
+        const featureSet = getProviderFeatureSet(provider);
         const hasAnySupportedFeature = contract.features.some(
-          (feature) => feature === 'core' || Boolean(provider.capabilities[feature])
+          (feature) => feature === 'core' || featureSet.has(feature)
         );
-        if(!hasAnySupportedFeature) {
-          throw new Error(
-            `Backend provider "${provider.id}" does not support feature "${contract.features[0]}" (domain "${domain}")`
-          );
+        const rawService = hasAnySupportedFeature
+          ? provider.createService(domain, {accountNumber, all, ack})
+          : null;
+        const service = {};
+        for(const method of contract.methodNames) {
+          const feature = contract.methods[method].feature;
+          if(feature === 'core' || featureSet.has(feature)) {
+            service[method] = rawService[method];
+          } else {
+            service[method] = () => {
+              throw new Error(
+                `Backend provider "${provider.id}" does not support feature "${feature}" (called ${domain}.${method})`
+              );
+            };
+          }
         }
-        const service = provider.createService(domain, {accountNumber, all, ack});
         serviceCache.set(domain, service);
         return service;
       }

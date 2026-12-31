@@ -237,7 +237,7 @@ function attachHistoryHoverHandlers(badge, context, summary, isDeleted) {
         const currentContext = badge._ugramHistoryContext;
         const isDeletedMode = Boolean(badge._ugramHistoryIsDeleted);
         let details = [];
-        if(backend.hasCapability('localHistory') && currentContext?.message) {
+        if(backend.supports('localHistory') && currentContext?.message) {
             try {
                 const records = await backend.history.getMessageHistory(currentContext.message.peerId, currentContext.message.mid);
                 details = formatHistoryDetailsSummary(records, isDeletedMode);

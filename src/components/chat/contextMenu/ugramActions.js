@@ -22,7 +22,7 @@ export function canShareToBridge(ctx) {
 }
 
 export async function hasUgramMessageHistory(ctx) {
-  if(!ctx.message || !backend.hasCapability('localHistory')) {
+  if(!ctx.message || !backend.supports('localHistory')) {
     return false;
   }
   const mid = ctx.isTargetAGroupedItem ? ctx.mid : ctx.message.mid;
