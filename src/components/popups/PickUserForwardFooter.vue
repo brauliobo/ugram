@@ -50,10 +50,16 @@ function toggleHideCaption() {
 }
 
 onMounted(async() => {
+  unsubscribe = props.controller.subscribe((value) => snapshot.value = value);
+  snapshot.value = props.controller.getSnapshot();
   configureInput();
   await nextTick();
-  props.controller.setSendButton(sendButton.value?.$el || sendButton.value);
-  unsubscribe = props.controller.subscribe((value) => snapshot.value = value);
+  const sendEl = sendButton.value?.el ||
+    sendButton.value?.$el ||
+    inputs.value?.closest?.('.simple-message-input-container')?.querySelector?.('.simple-message-input-confirm');
+  if(sendEl instanceof HTMLElement) {
+    props.controller.setSendButton(sendEl);
+  }
 });
 onBeforeUnmount(() => {
   unsubscribe?.();
