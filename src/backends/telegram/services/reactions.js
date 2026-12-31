@@ -1,6 +1,7 @@
 import {createManagerService, requireTelegramProxy} from '../transport';
 
 export const reactionsBindings = Object.freeze({
+  applyLocalReactions: ['appReactionsManager', 'applyLocalReactions'],
   canDeleteParticipantReactions: ['appReactionsManager', 'canDeleteParticipantReactions'],
   deleteParticipantReaction: ['appReactionsManager', 'deleteParticipantReaction'],
   deleteParticipantReactions: ['appReactionsManager', 'deleteParticipantReactions'],
@@ -21,6 +22,7 @@ export const reactionsBindings = Object.freeze({
   isPaidReactionAvailable: ['appReactionsManager', 'isPaidReactionAvailable'],
   reportParticipantReaction: ['appReactionsManager', 'reportParticipantReaction'],
   resetAvailableReactions: ['appReactionsManager', 'resetAvailableReactions'],
+  revertLocalReactions: ['appReactionsManager', 'revertLocalReactions'],
   searchAvailableEffects: ['appReactionsManager', 'searchAvailableEffects'],
   sendReaction: ['appReactionsManager', 'sendReaction'],
   setDefaultReaction: ['appReactionsManager', 'setDefaultReaction'],
