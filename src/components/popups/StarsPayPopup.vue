@@ -1,12 +1,12 @@
 <script setup>
 import {computed, onBeforeUnmount, ref} from 'vue';
+import backend from '@backend';
 import {createI18nAdapter} from '@/vue/adapters';
 import Button from '@/vue/common/buttons/Button.vue';
 import PopupLayout from '@/vue/common/layout/PopupLayout.vue';
 import Row from '@/vue/common/layout/Row.vue';
 import Section from '@/vue/common/layout/Section.vue';
 import Stack from '@/vue/common/layout/Stack.vue';
-import formatStarsAmount from '@appManagers/utils/payments/formatStarsAmount';
 import {numberThousandSplitterForStars} from '@helpers/number/numberThousandSplitter';
 
 const props = defineProps({controller: {type: Object, required: true}, popupProps: {type: Object, required: true}});
@@ -21,22 +21,22 @@ const amount = computed(() => {
   if(paymentForm.value) return paymentForm.value.invoice?.prices?.[0]?.amount || 0;
   if(chatInvite.value) return chatInvite.value.subscription_pricing?.amount || 0;
   if(subscription.value) return subscription.value.pricing?.amount || 0;
-  return transaction.value ? formatStarsAmount(transaction.value.amount) : 0;
+  return transaction.value ? backend.model.payment.formatStarsAmount(transaction.value.amount) : 0;
 });
 const isReceipt = computed(() => props.popupProps.isReceipt);
-const isCancelSubscription = computed(() => !!(subscription.value && !subscription.value.pFlags?.canceled));
+const isCancelSubscription = computed(() => !!(subscription.value && !backend.model.payment.isSubscriptionCanceled(subscription.value)));
 const titleKey = computed(() => {
   if(subscription.value) return 'Stars.Subscription';
   if(chatInvite.value) return 'Stars.Subscribe.Title';
-  if(transaction.value?.pFlags?.gift) return props.popupProps.isOutGift ? 'StarsGiftSent' : 'StarsGiftReceived';
-  if(transaction.value?.pFlags?.reaction) return 'StarsReactionTitle';
+  if(backend.model.payment.isTransactionGift(transaction.value)) return props.popupProps.isOutGift ? 'StarsGiftSent' : 'StarsGiftReceived';
+  if(backend.model.payment.isTransactionReaction(transaction.value)) return 'StarsReactionTitle';
   if(isReceipt.value) return 'Stars';
   return 'StarsConfirmPurchaseTitle';
 });
 const confirmKey = computed(() => {
   if(isReceipt.value) return 'OK';
   if(chatInvite.value) return 'Stars.Subscribe.Button';
-  if(subscription.value) return subscription.value.pFlags?.canceled ? 'Stars.Subscription.Renew' : 'Stars.Subscription.Cancel';
+  if(subscription.value) return backend.model.payment.isSubscriptionCanceled(subscription.value) ? 'Stars.Subscription.Renew' : 'Stars.Subscription.Cancel';
   return 'Stars.ConfirmPurchaseButton';
 });
 

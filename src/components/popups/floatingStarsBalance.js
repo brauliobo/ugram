@@ -1,4 +1,6 @@
 import bigInt from 'big-integer';
+import backend from '@backend';
+import {CurrencyAmountKind} from '@backend/model';
 import {mountVueRegion, VueRegionMode} from '@/vue';
 import FloatingStarsBalanceComponent from '@components/popups/FloatingStarsBalance.vue';
 import paymentsWrapCurrencyAmount, {
@@ -74,16 +76,16 @@ export function validateStarGiftPrice(valueStr, ton, limits) {
 
 export function buildStarsOrTonAmount(valueStr, ton) {
   if(ton) {
-    return {
-      _: 'starsTonAmount',
+    return backend.model.input.currencyAmount({
+      kind: CurrencyAmountKind.TON,
       amount: parseNanotonFromDecimal(valueStr).toString()
-    };
+    });
   }
-  return {
-    _: 'starsAmount',
+  return backend.model.input.currencyAmount({
+    kind: CurrencyAmountKind.STARS,
     amount: +valueStr,
     nanos: 0
-  };
+  });
 }
 
 export function computeAfterCommission(rawAmount, ton, appConfig) {

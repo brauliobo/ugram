@@ -7,6 +7,7 @@ import {createVuePopup} from './vuePopupLifecycle';
 import StarsPayPopup from './StarsPayPopup.vue';
 import './stars.scss';
 import backend from '@backend';
+import {PaymentReceiptKind} from '@backend/model';
 
 export default class PopupStarsPay {
   constructor(options = {}) {
@@ -35,7 +36,7 @@ export default class PopupStarsPay {
 
   setPaymentForm(paymentForm) {
     this.paymentForm = paymentForm;
-    this.isReceipt = !!this.transaction || paymentForm?._ === 'payments.paymentReceiptStars';
+    this.isReceipt = !!this.transaction || backend.model.payment.receiptKind(paymentForm) === PaymentReceiptKind.STARS;
     this.isOutGift = !!this.transaction && !this.transaction.id;
     this.popup.setLayoutProps({
       ...this.options,
@@ -63,7 +64,7 @@ export default class PopupStarsPay {
     this.result = 'pending';
     try {
       if(this.subscription) {
-        await backend.payments.changeStarsSubscription(this.subscription.id, !this.subscription.pFlags.canceled);
+        await backend.payments.changeStarsSubscription(this.subscription.id, !backend.model.payment.isSubscriptionCanceled(this.subscription));
       } else {
         const balance = await (isTon ? backend.payments.getStarsStatusTon() : backend.payments.getStarsStatus());
         if(bigInt(balance.balance.amount).lt(itemPrice)) throw makeError('BALANCE_TOO_LOW');

@@ -1,5 +1,6 @@
 <script setup>
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
+import backend from '@backend';
 import {createI18nAdapter} from '@/vue/adapters';
 import I18n from '@lib/langPack';
 import matchEmail from '@lib/richTextProcessor/matchEmail';
@@ -19,7 +20,7 @@ const i18n = createI18nAdapter();
 const languageVersion = ref(0);
 const invoice = computed(() => props.popupProps.paymentForm?.invoice || {});
 const saved = computed(() => props.popupProps.paymentForm?.saved_info || {});
-const countries = computed(() => (I18n.countriesList || []).filter((item) => !item.pFlags?.hidden));
+const countries = computed(() => (I18n.countriesList || []).filter((item) => !backend.model.auth.isCountryHidden(item)));
 const countryOptions = computed(() => countries.value.map((item) => ({
   value: item.iso2,
   label: item.name || item.default_name
@@ -40,10 +41,10 @@ const nameInput = ref();
 const emailInput = ref();
 const phoneInput = ref();
 
-const asksAddress = computed(() => !!invoice.value.pFlags?.shipping_address_requested);
-const asksName = computed(() => !!invoice.value.pFlags?.name_requested);
-const asksEmail = computed(() => !!invoice.value.pFlags?.email_requested);
-const asksPhone = computed(() => !!invoice.value.pFlags?.phone_requested);
+const asksAddress = computed(() => backend.model.payment.isShippingAddressRequested(invoice.value));
+const asksName = computed(() => backend.model.payment.isNameRequested(invoice.value));
+const asksEmail = computed(() => backend.model.payment.isEmailRequested(invoice.value));
+const asksPhone = computed(() => backend.model.payment.isPhoneRequested(invoice.value));
 const validEmail = computed(() => {
   const match = matchEmail(email.value);
   return !!match && match[0] === email.value;
@@ -58,19 +59,19 @@ function t(key, args) {
 
 function data() {
   return {
-    _: 'paymentRequestedInfo',
-    shipping_address: asksAddress.value ? {
-      _: 'postAddress',
-      street_line1: street1.value,
-      street_line2: street2.value,
-      city: city.value,
-      state: state.value,
-      country_iso2: country.value,
-      post_code: postcode.value
-    } : undefined,
-    name: asksName.value ? name.value : undefined,
-    email: asksEmail.value ? email.value : undefined,
-    phone: asksPhone.value ? phone.value : undefined,
+    ...backend.model.input.paymentRequestedInfo({
+      shippingAddress: asksAddress.value ? {
+        streetLine1: street1.value,
+        streetLine2: street2.value,
+        city: city.value,
+        state: state.value,
+        countryIso2: country.value,
+        postCode: postcode.value
+      } : undefined,
+      name: asksName.value ? name.value : undefined,
+      email: asksEmail.value ? email.value : undefined,
+      phone: asksPhone.value ? phone.value : undefined
+    }),
     save: save.value
   };
 }

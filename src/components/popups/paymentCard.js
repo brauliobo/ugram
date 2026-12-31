@@ -1,4 +1,5 @@
 import {VueRegionMode} from '@/vue';
+import backend from '@backend';
 import confirmationPopup from '@components/confirmationPopup';
 import {createVuePopup} from './vuePopupLifecycle';
 import PaymentCardPopup from './PaymentCardPopup.vue';
@@ -78,7 +79,7 @@ export default class PopupPaymentCard {
 
   async submitIframe(data) {
     const result = this.finish({token: data.credentials, card: {title: data.title, save: false}});
-    if(!this.method && this.paymentForm.pFlags.can_save_credentials) {
+    if(!this.method && backend.model.payment.canSaveCredentials(this.paymentForm)) {
       confirmationPopup({
         titleLangKey: 'PaymentCardSavePaymentInformation',
         descriptionLangKey: 'PaymentCardSavePaymentInformationInfoLine1',

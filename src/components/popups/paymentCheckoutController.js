@@ -11,6 +11,13 @@ import PaymentCheckoutPopup from './PaymentCheckoutPopup.vue';
 import {createVuePopup} from './vuePopupLifecycle';
 import './payment.scss';
 import backend from '@backend';
+import {
+  ExtendedMediaKind,
+  PaymentCredentialsKind,
+  PaymentFormKind,
+  PaymentReceiptKind,
+  PaymentResultKind
+} from '@backend/model';
 
 const USE_NATIVE_SYMBOL = true;
 
@@ -29,7 +36,7 @@ function createRows(controller) {
     title: controller.providerTitle,
     subtitle: controller.t('PaymentCheckoutProvider')
   }];
-  if(invoice.pFlags.shipping_address_requested) {
+  if(backend.model.payment.isShippingAddressRequested(invoice)) {
     rows.push({
       action: controller.isReceipt ? undefined : 'shipping-address',
       icon: 'location',
@@ -44,9 +51,9 @@ function createRows(controller) {
       subtitle: controller.shippingOption ? '' : controller.t('PaymentCheckoutShippingMethod')
     });
   }
-  if(invoice.pFlags.name_requested) rows.push({action: controller.isReceipt ? undefined : 'name', icon: 'person', key: 'PaymentCheckoutName', title: controller.savedInfo?.name || controller.t('PaymentCheckoutName'), subtitle: controller.savedInfo?.name ? controller.t('PaymentCheckoutName') : ''});
-  if(invoice.pFlags.email_requested) rows.push({action: controller.isReceipt ? undefined : 'email', icon: 'mention', key: 'PaymentShippingEmailPlaceholder', title: controller.savedInfo?.email || controller.t('PaymentShippingEmailPlaceholder'), subtitle: controller.savedInfo?.email ? controller.t('PaymentShippingEmailPlaceholder') : ''});
-  if(invoice.pFlags.phone_requested) rows.push({action: controller.isReceipt ? undefined : 'phone', icon: 'phone', key: 'PaymentCheckoutPhoneNumber', title: controller.savedInfo?.phone ? `+${formatPhoneNumber(controller.savedInfo.phone).formatted}` : controller.t('PaymentCheckoutPhoneNumber'), subtitle: controller.savedInfo?.phone ? controller.t('PaymentCheckoutPhoneNumber') : ''});
+  if(backend.model.payment.isNameRequested(invoice)) rows.push({action: controller.isReceipt ? undefined : 'name', icon: 'person', key: 'PaymentCheckoutName', title: controller.savedInfo?.name || controller.t('PaymentCheckoutName'), subtitle: controller.savedInfo?.name ? controller.t('PaymentCheckoutName') : ''});
+  if(backend.model.payment.isEmailRequested(invoice)) rows.push({action: controller.isReceipt ? undefined : 'email', icon: 'mention', key: 'PaymentShippingEmailPlaceholder', title: controller.savedInfo?.email || controller.t('PaymentShippingEmailPlaceholder'), subtitle: controller.savedInfo?.email ? controller.t('PaymentShippingEmailPlaceholder') : ''});
+  if(backend.model.payment.isPhoneRequested(invoice)) rows.push({action: controller.isReceipt ? undefined : 'phone', icon: 'phone', key: 'PaymentCheckoutPhoneNumber', title: controller.savedInfo?.phone ? `+${formatPhoneNumber(controller.savedInfo.phone).formatted}` : controller.t('PaymentCheckoutPhoneNumber'), subtitle: controller.savedInfo?.phone ? controller.t('PaymentCheckoutPhoneNumber') : ''});
   return rows;
 }
 
@@ -94,8 +101,8 @@ export class PaymentCheckoutController {
   async load() {
     const {paymentForm, options} = this;
     const mediaInvoice = options.message?.media;
-    this.isReceipt = options.isReceipt ?? (mediaInvoice ? !!mediaInvoice.receipt_msg_id || mediaInvoice.extended_media?._ === 'messageExtendedMedia' : paymentForm._ === 'payments.paymentReceipt');
-    this.isStars = paymentForm._ === 'payments.paymentFormStars';
+    this.isReceipt = options.isReceipt ?? (mediaInvoice ? !!mediaInvoice.receipt_msg_id || backend.model.media.extendedMediaKind(mediaInvoice.extended_media) === ExtendedMediaKind.MEDIA : backend.model.payment.receiptKind(paymentForm) === PaymentReceiptKind.REGULAR);
+    this.isStars = backend.model.payment.formKind(paymentForm) === PaymentFormKind.STARS;
     this.invoice = paymentForm.invoice;
     this.currency = this.invoice.currency;
     this.savedInfo = paymentForm.saved_info || paymentForm.info;
@@ -126,7 +133,7 @@ export class PaymentCheckoutController {
       title: this.title,
       description: this.description,
       receipt: this.isReceipt,
-      test: this.invoice.pFlags.test,
+      test: backend.model.payment.isInvoiceTest(this.invoice),
       providerTitle: this.providerTitle,
       prices: this.invoice.prices.map((price) => ({label: price.label, amount: this.wrapAmount(price.amount)})),
       tips,
@@ -134,7 +141,7 @@ export class PaymentCheckoutController {
       total: this.wrapAmount(total),
       payLabel: this.isReceipt ? this.t('Done') : this.t('PaymentCheckoutPay', [this.wrapAmount(total)]),
       rows: createRows(this),
-      terms: !this.isReceipt && (this.invoice.pFlags.recurring || this.invoice.terms_url),
+      terms: !this.isReceipt && (backend.model.payment.isInvoiceRecurring(this.invoice) || this.invoice.terms_url),
       termsAccepted: false
     });
   }
@@ -196,9 +203,9 @@ export class PaymentCheckoutController {
     if(this.snapshot.loading) return false;
     if(this.isReceipt) return this.close('paid');
     if(this.snapshot.terms && !this.snapshot.termsAccepted) return false;
-    if(this.invoice.pFlags.shipping_address_requested && !this.lastRequestedInfo) return this.chooseShipping();
-    if(this.invoice.pFlags.shipping_address_requested && !this.shippingOption && this.lastRequestedInfo?.shipping_options) return this.chooseShippingMethod();
-    const missing = this.invoice.pFlags.name_requested && !this.savedInfo?.name ? 'name' : this.invoice.pFlags.email_requested && !this.savedInfo?.email ? 'email' : this.invoice.pFlags.phone_requested && !this.savedInfo?.phone ? 'phone' : undefined;
+    if(backend.model.payment.isShippingAddressRequested(this.invoice) && !this.lastRequestedInfo) return this.chooseShipping();
+    if(backend.model.payment.isShippingAddressRequested(this.invoice) && !this.shippingOption && this.lastRequestedInfo?.shipping_options) return this.chooseShippingMethod();
+    const missing = backend.model.payment.isNameRequested(this.invoice) && !this.savedInfo?.name ? 'name' : backend.model.payment.isEmailRequested(this.invoice) && !this.savedInfo?.email ? 'email' : backend.model.payment.isPhoneRequested(this.invoice) && !this.savedInfo?.phone ? 'phone' : undefined;
     if(missing) return this.chooseShipping(missing);
     if(!this.previousCardDetails && !this.lastTmpPassword) {
       if(!this.savedCredentials) return this.chooseMethod();
@@ -215,11 +222,21 @@ export class PaymentCheckoutController {
       return false;
     }
     this.update({loading: true, error: undefined});
-    const credentials = this.lastTmpPassword ? {_: 'inputPaymentCredentialsSaved', id: this.savedCredentials.id, tmp_password: this.lastTmpPassword.tmp_password} : {_: 'inputPaymentCredentials', data: {_: 'dataJSON', data: JSON.stringify(this.previousToken.token ? this.previousToken : {type: this.previousToken.type, id: this.previousToken.id})}, pFlags: {save: this.previousCardDetails.save || undefined}};
+    const credentials = this.lastTmpPassword ?
+      backend.model.input.paymentCredentials({
+        kind: PaymentCredentialsKind.SAVED,
+        id: this.savedCredentials.id,
+        tmpPassword: this.lastTmpPassword.tmp_password
+      }) :
+      backend.model.input.paymentCredentials({
+        kind: PaymentCredentialsKind.NEW,
+        data: this.previousToken.token ? this.previousToken : {type: this.previousToken.type, id: this.previousToken.id},
+        save: this.previousCardDetails.save
+      });
     try {
       this.result = 'pending';
       const paymentResult = await backend.payments.sendPaymentForm(this.inputInvoice, this.paymentForm.form_id, this.lastRequestedInfo?.id, this.shippingOption?.id, credentials, this.tipAmount);
-      if(paymentResult._ === 'payments.paymentResult') return this.close('paid');
+      if(backend.model.payment.resultKind(paymentResult) === PaymentResultKind.COMPLETED) return this.close('paid');
       await this.verify(paymentResult.url, !this.options.message?.media?.extended_media);
       return true;
     } catch(error) {

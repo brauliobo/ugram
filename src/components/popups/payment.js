@@ -2,6 +2,7 @@ import PopupStarsPay from './starsPay';
 import PopupPaymentLegacy from './paymentLegacy';
 import rootScope from '@lib/rootScope';
 import backend from '@backend';
+import {PaymentFormKind, PaymentReceiptKind} from '@backend/model';
 
 export default class PopupPayment {
   static async create(options = {}) {
@@ -12,9 +13,9 @@ export default class PopupPayment {
         await backend.payments.getPaymentForm(options.inputInvoice);
     }
     const Constructor = options.noPaymentForm || options.transaction || options.giftAction ||
-      paymentForm?._ === 'payments.paymentFormStars' ||
-      paymentForm?._ === 'payments.paymentReceiptStars' ||
-      paymentForm?._ === 'payments.paymentFormStarGift' ? PopupStarsPay : PopupPaymentLegacy;
+      backend.model.payment.formKind(paymentForm) === PaymentFormKind.STARS ||
+      backend.model.payment.receiptKind(paymentForm) === PaymentReceiptKind.STARS ||
+      backend.model.payment.formKind(paymentForm) === PaymentFormKind.STAR_GIFT ? PopupStarsPay : PopupPaymentLegacy;
     const popup = new Constructor(options);
     popup.setPaymentForm(paymentForm);
     return popup;

@@ -5,12 +5,12 @@ import Icon from '@components/icon';
 import appImManager from '@lib/appImManager';
 import {i18n} from '@lib/langPack';
 import rootScope from '@lib/rootScope';
-import formatStarsAmount from '@appManagers/utils/payments/formatStarsAmount';
 import paymentsWrapCurrencyAmount from '@helpers/paymentsWrapCurrencyAmount';
 import {createVuePopup} from './vuePopupLifecycle';
 import StarsPopup from './StarsPopup.vue';
 import './stars.scss';
 import backend from '@backend';
+import {InvoiceKind, StorePaymentKind, TransactionPeerKind} from '@backend/model';
 
 function createStarElement() {
   return Icon('star', 'stars-star-icon');
@@ -67,14 +67,14 @@ export function StarsChange({stars, ton, isRefund, noSign} = {}) {
 
 export function getStarsTransactionTitle(transaction) {
   if(transaction?.subscription_period) return i18n('Stars.Subscription.Title');
-  if(transaction?.pFlags?.gift) return i18n('StarsGiftReceived');
+  if(backend.model.payment.isTransactionGift(transaction)) return i18n('StarsGiftReceived');
   const map = {
-    starsTransactionPeerFragment: 'Stars.Via.Fragment',
-    starsTransactionPeerPremiumBot: 'Stars.Via.Bot',
-    starsTransactionPeerAppStore: 'Stars.Via.App',
-    starsTransactionPeerPlayMarket: 'Stars.Via.App'
+    [TransactionPeerKind.FRAGMENT]: 'Stars.Via.Fragment',
+    [TransactionPeerKind.PREMIUM_BOT]: 'Stars.Via.Bot',
+    [TransactionPeerKind.APP_STORE]: 'Stars.Via.App',
+    [TransactionPeerKind.PLAY_MARKET]: 'Stars.Via.App'
   };
-  const key = map[transaction?.peer?._] || 'Stars.Via.Unsupported';
+  const key = map[backend.model.payment.transactionPeerKind(transaction?.peer)] || 'Stars.Via.Unsupported';
   return i18n(key);
 }
 
@@ -158,19 +158,19 @@ export default class PopupStars {
 
   async topUp(option) {
     const userId = this.giftPeerId?.toUserId();
-    const purpose = userId ? {
-      _: 'inputStorePaymentStarsGift',
+    const purpose = userId ? backend.model.input.storePayment({
+      kind: StorePaymentKind.STARS_GIFT,
       amount: option.amount,
       currency: option.currency,
       stars: option.stars,
-      user_id: await backend.users.resolveUserRef(userId)
-    } : {
-      _: 'inputStorePaymentStarsTopup',
+      user: await backend.users.resolveUserRef(userId)
+    }) : backend.model.input.storePayment({
+      kind: StorePaymentKind.STARS_TOPUP,
       amount: option.amount,
       currency: option.currency,
       stars: option.stars
-    };
-    const inputInvoice = {_: 'inputInvoiceStars', purpose};
+    });
+    const inputInvoice = backend.model.input.invoice({kind: InvoiceKind.STARS, purpose});
     const paymentForm = await backend.payments.getPaymentForm(inputInvoice);
     const popup = await PopupPayment.create({inputInvoice, paymentForm});
     popup.addEventListener('finish', (result) => {

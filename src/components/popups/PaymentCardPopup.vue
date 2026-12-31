@@ -1,5 +1,6 @@
 <script setup>
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
+import backend from '@backend';
 import {createI18nAdapter} from '@/vue/adapters';
 import {createVerificationIframe} from './paymentVerification';
 import cardFormattingPatterns from '@helpers/cards/cardFormattingPatterns';
@@ -25,13 +26,14 @@ const cvc = ref(props.popupProps.savedCard?.cvc || '');
 const cardholderName = ref(props.popupProps.savedCard?.cardholderName || '');
 const country = ref(props.popupProps.savedCard?.country || '');
 const zip = ref(props.popupProps.savedCard?.zip || '');
-const save = ref(props.popupProps.paymentForm?.pFlags?.can_save_credentials ? !!props.popupProps.savedCard : false);
+const save = ref(backend.model.payment.canSaveCredentials(props.popupProps.paymentForm) ? !!props.popupProps.savedCard : false);
 const submitting = ref(false);
 const error = ref();
 const iframeHost = ref();
 let webView;
 
 const form = computed(() => props.popupProps.paymentForm || {});
+const canSaveCredentials = computed(() => backend.model.payment.canSaveCredentials(form.value));
 const native = computed(() => ['stripe', 'smartglocal'].includes(form.value.native_provider) && !props.popupProps.method);
 const nativeParams = computed(() => {
   try {
@@ -40,7 +42,7 @@ const nativeParams = computed(() => {
     return {};
   }
 });
-const countries = computed(() => (I18n.countriesList || []).filter((item) => !item.pFlags?.hidden));
+const countries = computed(() => (I18n.countriesList || []).filter((item) => !backend.model.auth.isCountryHidden(item)));
 const countryOptions = computed(() => countries.value.map((item) => ({
   value: item.iso2,
   label: item.name || item.default_name
@@ -187,7 +189,7 @@ PopupLayout.payment-card-popup(gap="md" data-testid="payment-card-popup-content"
     )
     Checkbox(
       v-model="save"
-      :disabled="!form.pFlags?.can_save_credentials"
+      :disabled="!canSaveCredentials"
       :label="t('PaymentCardSavePaymentInformation')"
     )
     StateBlock(v-if="error" kind="error" compact :message="t(error)")

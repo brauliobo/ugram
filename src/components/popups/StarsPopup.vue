@@ -1,5 +1,6 @@
 <script setup>
 import {computed, onBeforeUnmount, ref} from 'vue';
+import backend from '@backend';
 import {createI18nAdapter} from '@/vue/adapters';
 import Button from '@/vue/common/buttons/Button.vue';
 import Grid from '@/vue/common/layout/Grid.vue';
@@ -16,7 +17,7 @@ const i18n = createI18nAdapter();
 const languageVersion = ref(0);
 const expanded = ref(false);
 const options = computed(() => props.popupProps.options || []);
-const visibleOptions = computed(() => expanded.value ? options.value : options.value.filter((option) => !option.pFlags?.extended).slice(0, 6));
+const visibleOptions = computed(() => expanded.value ? options.value : options.value.filter((option) => !backend.model.gift.isOptionExtended(option)).slice(0, 6));
 const balance = computed(() => props.popupProps.balance || 0);
 const needed = computed(() => props.popupProps.itemPrice ? Math.max(0, Number(props.popupProps.itemPrice) - Number(balance.value)) : 0);
 const titleKey = computed(() => props.popupProps.giftPeerId ? 'GiftStarsTitle' : needed.value ? 'StarsNeededTitle' : props.popupProps.ton ? 'GramBalance' : 'TelegramStars');
