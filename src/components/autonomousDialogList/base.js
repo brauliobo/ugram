@@ -15,7 +15,19 @@ import {readLocalDialogsPage} from '@components/autonomousDialogList/localDialog
 import {getColdStartHydrationPromise} from '@appManagers/utils/state/loadState';
 import {getFolderDialogs, isFolderLoaded} from '@stores/dialogs';
 export const DIALOG_LOAD_COUNT = 20;
+const INCREMENTAL_DIALOG_CHUNK_SIZE = 6;
 const NOT_IMPLEMENTED_ERROR = new Error('not implemented');
+
+function nextAnimationFrame() {
+    if(typeof requestAnimationFrame === 'function') {
+        return new Promise((resolve) => requestAnimationFrame(resolve));
+    }
+    return new Promise((resolve) => setTimeout(resolve, 0));
+}
+
+function getDialogReconcileSignature(dialog) {
+    return `${dialog.top_message || 0}:${dialog.unread_count || 0}:${dialog.unread_mentions_count || 0}:${dialog.unread_reactions_count || 0}:${dialog.read_inbox_max_id || 0}:${dialog.read_outbox_max_id || 0}:${dialog.pFlags?.unread_mark ? 1 : 0}:${dialog.draft?.date || 0}:${dialog.draft?.message || ''}`;
+}
 /**
  * Shows the peer's ongoing activity in place of the last message. Applied both
  * from the `peer_typings` event and when a dialog element is (re)built, since a
@@ -168,6 +180,64 @@ export class AutonomousDialogListBase {
         // Make sure we have some scroll even when the screen is very huge
         return Math.max(windowSize.height / DIALOG_LIST_ROW_HEIGHT * 1.25 | 0, DIALOG_LOAD_COUNT);
     }
+    getImmediateRenderCount() {
+        const viewportHeight = windowSize.height || 720;
+        return Math.max(8, Math.ceil(viewportHeight / DIALOG_LIST_ROW_HEIGHT) + 2);
+    }
+    async commitDialogsBatch(dialogs, {canFinish = () => true, commit, totalCount} = {}) {
+        if(!dialogs?.length || !canFinish()) {
+            return;
+        }
+        let pendingItems = [];
+        let flushScheduled = false;
+        const flushPending = () => {
+            flushScheduled = false;
+            if(!pendingItems.length || !canFinish()) {
+                pendingItems = [];
+                return;
+            }
+            const batch = pendingItems;
+            pendingItems = [];
+            commit(batch, totalCount);
+        };
+        await Promise.all(dialogs.map(async(dialog) => {
+            const key = this.getDialogKey(dialog);
+            const item = await this.sortedList.createItemForKey(key, dialog);
+            if(!canFinish()) {
+                return;
+            }
+            pendingItems.push(item);
+            if(!flushScheduled) {
+                flushScheduled = true;
+                queueMicrotask(flushPending);
+            }
+        }));
+        flushPending();
+    }
+    async addDialogsIncrementally(dialogs, {
+        canFinish = () => true,
+        commit,
+        totalCount,
+        immediateCount = this.getImmediateRenderCount(),
+        chunkSize = INCREMENTAL_DIALOG_CHUNK_SIZE
+    } = {}) {
+        if(!dialogs?.length || !canFinish()) {
+            return;
+        }
+        const firstSlice = dialogs.slice(0, immediateCount);
+        await this.commitDialogsBatch(firstSlice, {canFinish, commit, totalCount});
+        if(dialogs.length <= immediateCount || !canFinish()) {
+            return;
+        }
+        for(let offset = immediateCount; offset < dialogs.length; offset += chunkSize) {
+            await nextAnimationFrame();
+            if(!canFinish()) {
+                return;
+            }
+            const slice = dialogs.slice(offset, offset + chunkSize);
+            await this.commitDialogsBatch(slice, {canFinish, commit, totalCount});
+        }
+    }
     preloadDialogs() {
         const limit = this.guessLoadCount();
         const hydrateNow = () => {
@@ -180,10 +250,22 @@ export class AutonomousDialogListBase {
             }
             this.loadedDialogsAtLeastOnce = true;
             this.needsRefreshOnActivate = true;
-            for(const dialog of dialogs) {
-                void this.sortedList.add(this.getDialogKey(dialog), undefined, dialog);
+            const generation = (this.preloadGeneration = (this.preloadGeneration || 0) + 1);
+            const canFinish = () => generation === this.preloadGeneration && !!this.sortedList;
+            if(typeof this.sortedList.createItemForKey === 'function' && typeof this.sortedList.addItems === 'function') {
+                void this.addDialogsIncrementally(dialogs, {
+                    canFinish,
+                    commit: (batch) => {
+                        this.sortedList.addItems(batch);
+                        this.placeholder?.detach(this.sortedList.itemsLength());
+                    }
+                }).catch(() => {});
+            } else {
+                for(const dialog of dialogs) {
+                    void this.sortedList.add(this.getDialogKey(dialog), undefined, dialog);
+                }
+                this.placeholder?.detach(dialogs.length);
             }
-            this.placeholder?.detach(dialogs.length);
             void this.refreshFromStorage().catch(() => {});
             return true;
         };
@@ -204,7 +286,7 @@ export class AutonomousDialogListBase {
             return;
         }
         const indexUpdates = [];
-        const addPromises = [];
+        const dialogsToAdd = [];
         const existingIndexById = new Map(
             this.sortedList.getSortedItems().map((item) => [item.id, item.index])
         );
@@ -216,26 +298,38 @@ export class AutonomousDialogListBase {
             const key = this.getDialogKey(dialog);
             const nextIndex = getDialogIndex(dialog, this.indexKey);
             if(this.sortedList.has(key)) {
-                if(nextIndex !== undefined && existingIndexById.get(key) !== nextIndex) {
+                const indexChanged = nextIndex !== undefined && existingIndexById.get(key) !== nextIndex;
+                if(indexChanged) {
                     indexUpdates.push([key, nextIndex]);
                 }
                 const dialogElement = this.getDialogElement(key);
                 if(dialogElement) {
-                    this.appDialogsManager.setLastMessageN({
-                        dialog,
-                        dialogElement,
-                        setUnread: true
-                    });
+                    const nextSig = getDialogReconcileSignature(dialog);
+                    if(indexChanged || dialogElement.reconcileSig !== nextSig || !dialogElement.dom?.lastMessageRenderKey) {
+                        dialogElement.reconcileSig = nextSig;
+                        this.appDialogsManager.setLastMessageN({
+                            dialog,
+                            dialogElement,
+                            setUnread: true
+                        });
+                    }
                 }
             } else if(this.canAddFetchedDialog(dialog)) {
-                addPromises.push(this.sortedList.add(key, undefined, dialog));
+                dialogsToAdd.push(dialog);
             }
-        }
-        if(addPromises.length) {
-            await Promise.all(addPromises);
         }
         if(indexUpdates.length) {
             this.sortedList.updateItems(indexUpdates);
+        }
+        if(dialogsToAdd.length) {
+            if(typeof this.sortedList.createItemForKey === 'function' && typeof this.sortedList.addItems === 'function') {
+                await this.addDialogsIncrementally(dialogsToAdd, {
+                    canFinish: () => !!this.sortedList,
+                    commit: (batch) => this.sortedList.addItems(batch)
+                });
+            } else {
+                await Promise.all(dialogsToAdd.map((dialog) => this.sortedList.add(this.getDialogKey(dialog), undefined, dialog)));
+            }
         }
         if(typeof count === 'number' && count >= 0) {
             this.sortedList.totalCount = count;
@@ -243,10 +337,10 @@ export class AutonomousDialogListBase {
         }
         const sortedItems = this.sortedList.getSortedItems();
         const last = sortedItems[sortedItems.length - 1];
-        this.cursorFetcher.setFetchedItemsCount(sortedItems.length);
-        this.cursorFetcher.setNeededCount(Math.max(sortedItems.length, this.guessLoadCount()));
+        this.cursorFetcher?.setFetchedItemsCount(sortedItems.length);
+        this.cursorFetcher?.setNeededCount(Math.max(sortedItems.length, this.guessLoadCount()));
         if(last) {
-            this.cursorFetcher.setCursor(last.index);
+            this.cursorFetcher?.setCursor(last.index);
         }
     }
     async refreshFromStorage() {
@@ -362,39 +456,21 @@ export class AutonomousDialogListBase {
                 totalCount: this.sortedList.itemsLength()
             };
         }
-        let pendingItems = [];
-        let flushScheduled = false;
         let committedAny = false;
-        const flushPending = () => {
-            flushScheduled = false;
-            if(!pendingItems.length || !canFinish()) {
-                pendingItems = [];
-                return;
-            }
-            const batch = pendingItems;
-            pendingItems = [];
-            this.loadedDialogsAtLeastOnce = true;
-            this.sortedList.addDeferredItems(batch, totalCount);
-            if(!committedAny) {
-                committedAny = true;
-                if(removePlaceholder) {
-                    this.placeholder?.detach(this.sortedList.itemsLength());
+        await this.addDialogsIncrementally(result.dialogs, {
+            canFinish,
+            totalCount,
+            commit: (batch) => {
+                this.loadedDialogsAtLeastOnce = true;
+                this.sortedList.addDeferredItems(batch, totalCount);
+                if(!committedAny) {
+                    committedAny = true;
+                    if(removePlaceholder) {
+                        this.placeholder?.detach(this.sortedList.itemsLength());
+                    }
                 }
             }
-        };
-        await Promise.all(result.dialogs.map(async(dialog) => {
-            const key = this.getDialogKey(dialog);
-            const item = await this.sortedList.createItemForKey(key, dialog);
-            if(!canFinish()) {
-                return;
-            }
-            pendingItems.push(item);
-            if(!flushScheduled) {
-                flushScheduled = true;
-                queueMicrotask(flushPending);
-            }
-        }));
-        flushPending();
+        });
         if(!canFinish()) {
             throw new Error();
         }

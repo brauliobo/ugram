@@ -652,11 +652,20 @@ export const dialogRenderingMethods = {
         promises.push(this.xd.processDialogForCallStatus(peerId, dialogElement.dom));
       }
       if(peerId !== rootScope.myId && isUser) {
-        promises.push(this.managers.appUsersManager.getUserStatus(peerId.toUserId()).then((status) => {
-          if(status?._ === 'userStatusOnline') {
+        const userId = peerId.toUserId();
+        const cachedUser = apiManagerProxy.getUser(userId);
+        if(cachedUser) {
+          const isRegular = !cachedUser.pFlags?.bot && !cachedUser.pFlags?.support && !cachedUser.pFlags?.deleted && !cachedUser.pFlags?.self;
+          if(isRegular && cachedUser.status?._ === 'userStatusOnline') {
             this.xd.setOnlineStatus(dialogElement.dom.avatarEl.node, true);
           }
-        }));
+        } else {
+          promises.push(this.managers.appUsersManager.getUserStatus(userId).then((status) => {
+            if(status?._ === 'userStatusOnline') {
+              this.xd.setOnlineStatus(dialogElement.dom.avatarEl.node, true);
+            }
+          }));
+        }
       }
       promises.push(this.setLastMessageN({
         dialog,

@@ -146,25 +146,44 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
             this.updateDialog(dialog);
         });
         this.listenerSetter.add(rootScope)('dialogs_multiupdate', async(dialogs) => {
-            var _a, _b, _c, _d;
-            if (!this.isActive) {
-                if (dialogs?.size) {
+            if(!this.isActive) {
+                if(dialogs?.size) {
                     this.needsRefreshOnActivate = true;
                 }
                 return;
             }
-            for (const [peerId, { dialog, topics }] of dialogs) {
-                if (isDialog(dialog)) {
-                    this.updateDialog(dialog);
-                    (_b = (_a = this.appDialogsManager).processContact) === null || _b === void 0 ? void 0 : _b.call(_a, peerId.toPeerId());
+            const resolvedDialogs = [];
+            const contactPeerIds = [];
+            const topicParentPromises = [];
+            for(const [peerId, {dialog, topics}] of dialogs) {
+                if(isDialog(dialog)) {
+                    resolvedDialogs.push(dialog);
+                    contactPeerIds.push(peerId.toPeerId());
                     continue;
                 }
-                if (topics === null || topics === void 0 ? void 0 : topics.size) {
-                    const parentDialog = await this.managers.dialogsStorage.getDialogOnly(peerId);
-                    if (parentDialog) {
-                        this.updateDialog(parentDialog);
-                        (_d = (_c = this.appDialogsManager).processContact) === null || _d === void 0 ? void 0 : _d.call(_c, peerId.toPeerId());
-                    }
+                if(topics?.size) {
+                    topicParentPromises.push(
+                        this.managers.dialogsStorage.getDialogOnly(peerId).then((parentDialog) => {
+                            if(parentDialog) {
+                                resolvedDialogs.push(parentDialog);
+                                contactPeerIds.push(peerId.toPeerId());
+                            }
+                        })
+                    );
+                }
+            }
+            if(topicParentPromises.length) {
+                await Promise.all(topicParentPromises);
+            }
+            if(!this.isActive) {
+                this.needsRefreshOnActivate = true;
+                return;
+            }
+            await this.applyDialogsMultiUpdate(resolvedDialogs);
+            const processContact = this.appDialogsManager.processContact;
+            if(processContact) {
+                for(let i = 0; i < contactPeerIds.length; ++i) {
+                    processContact.call(this.appDialogsManager, contactPeerIds[i]);
                 }
             }
         });
@@ -257,10 +276,7 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
             if (this.isActive && filter.id === this.filterId && !REAL_FOLDERS.has(filter.id)) {
                 const dialogs = await this.managers.dialogsStorage.getCachedDialogs(true);
                 await this.validateListForFilter();
-                for (let i = 0, length = dialogs.length; i < length; ++i) {
-                    const dialog = dialogs[i];
-                    this.updateDialog(dialog);
-                }
+                await this.applyDialogsMultiUpdate(dialogs);
                 if (this.appDialogsManager.filterId === this.filterId) {
                     (_b = (_a = this.appDialogsManager).fetchChatlistUpdates) === null || _b === void 0 ? void 0 : _b.call(_a);
                 }
@@ -698,59 +714,79 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
         return (_a = this.communityProjectionRows
             .get(peerId.toChatId())) === null || _a === void 0 ? void 0 : _a.getElement();
     }
-    async reconcileFetchedDialogs(dialogs, count) {
-        if(!this.sortedList || !Array.isArray(dialogs) || !dialogs.length) {
+    async applyDialogsMultiUpdate(dialogs) {
+        if(!dialogs?.length || !this.sortedList) {
+            return;
+        }
+        if(dialogs.length === 1) {
+            this.updateDialog(dialogs[0]);
             return;
         }
         const indexUpdates = [];
-        const addPromises = [];
-        const existingIndexById = new Map(
-            this.sortedList.getSortedItems().map((item) => [item.id, item.index])
-        );
+        const dialogsToAdd = [];
+        const sortedItems = this.sortedList.getSortedItems();
+        const bottomIndex = sortedItems.length ? sortedItems[sortedItems.length - 1].index : undefined;
         for(let i = 0; i < dialogs.length; ++i) {
             const dialog = dialogs[i];
             if(!dialog) {
                 continue;
             }
-            const key = this.getDialogKey(dialog);
-            const nextIndex = getDialogIndex(dialog, this.indexKey);
-            if(this.sortedList.has(key)) {
-                const indexChanged = nextIndex !== undefined && existingIndexById.get(key) !== nextIndex;
-                if(indexChanged) {
-                    indexUpdates.push([key, nextIndex]);
+            const collapsedCommunityId = this.getCollapsedCommunityId(dialog.peerId);
+            if(collapsedCommunityId &&
+                (REAL_FOLDERS.has(this.filterId) || !this.filterPinnedPeerIds.has(dialog.peerId))) {
+                if(REAL_FOLDERS.has(this.filterId) && this.sortedList.has(dialog.peerId)) {
+                    this.sortedList.delete(dialog.peerId, false);
+                } else if(this.getDialogElement(dialog.peerId)) {
+                    this.deleteDialog(dialog);
                 }
-                const dialogElement = this.getDialogElement(key);
-                if(dialogElement) {
-                    const nextSig = `${dialog.top_message || 0}:${dialog.unread_count || 0}:${dialog.unread_mentions_count || 0}:${dialog.unread_reactions_count || 0}:${dialog.read_inbox_max_id || 0}:${dialog.read_outbox_max_id || 0}:${dialog.pFlags?.unread_mark ? 1 : 0}:${dialog.draft?.date || 0}:${dialog.draft?.message || ''}`;
-                    if(indexChanged || dialogElement.reconcileSig !== nextSig || !dialogElement.dom?.lastMessageRenderKey) {
-                        dialogElement.reconcileSig = nextSig;
-                        this.appDialogsManager.setLastMessageN({
-                            dialog,
-                            dialogElement,
-                            setUnread: true
-                        });
-                    }
-                }
-            } else if(this.canAddFetchedDialog(dialog)) {
-                addPromises.push(this.sortedList.add(key, undefined, dialog));
+                continue;
             }
-        }
-        if(addPromises.length) {
-            await Promise.all(addPromises);
+            if(!this.testDialogForFilter(dialog)) {
+                if(this.getDialogElement(dialog.peerId)) {
+                    this.deleteDialog(dialog);
+                }
+                continue;
+            }
+            const key = this.getDialogKey(dialog);
+            const dialogIndex = getDialogIndex(dialog, this.indexKey);
+            const canInclude = dialog.migratedTo === undefined &&
+                (bottomIndex === undefined || dialogIndex >= bottomIndex || this.hasReachedTheEnd);
+            if(!canInclude) {
+                if(this.sortedList.has(key)) {
+                    this.deleteDialog(dialog);
+                }
+                continue;
+            }
+            if(!this.sortedList.has(key)) {
+                dialogsToAdd.push(dialog);
+                continue;
+            }
+            const dialogElement = this.getDialogElement(key);
+            if(dialogElement) {
+                this.appDialogsManager.setLastMessageN({
+                    dialog,
+                    dialogElement,
+                    setUnread: true
+                });
+            }
+            if(dialogIndex !== undefined) {
+                indexUpdates.push([key, dialogIndex]);
+            }
         }
         if(indexUpdates.length) {
             this.sortedList.updateItems(indexUpdates);
         }
-        if(typeof count === 'number' && count >= 0) {
-            this.sortedList.totalCount = count;
-            this.sortedList.updateTotalCount();
-        }
-        const sortedItems = this.sortedList.getSortedItems();
-        const last = sortedItems[sortedItems.length - 1];
-        this.cursorFetcher.setFetchedItemsCount(sortedItems.length);
-        this.cursorFetcher.setNeededCount(Math.max(sortedItems.length, this.guessLoadCount()));
-        if(last) {
-            this.cursorFetcher.setCursor(last.index);
+        if(dialogsToAdd.length) {
+            if(typeof this.sortedList.createItemForKey === 'function' && typeof this.sortedList.addItems === 'function') {
+                await this.addDialogsIncrementally(dialogsToAdd, {
+                    canFinish: () => !!this.sortedList && this.isActive,
+                    commit: (batch) => this.sortedList.addItems(batch)
+                });
+            } else {
+                for(const dialog of dialogsToAdd) {
+                    void this.sortedList.add(this.getDialogKey(dialog), undefined, dialog);
+                }
+            }
         }
     }
     /**

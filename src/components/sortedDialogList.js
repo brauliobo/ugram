@@ -197,6 +197,12 @@ export default class SortedDialogList {
         this.virtualList.addItems(items);
         this.updateTotalCount();
     }
+    addItems(items) {
+        if(!items?.length) {
+            return;
+        }
+        this.virtualList.addItems(items);
+    }
     async add(key, canFinish = () => true, dialog) {
             const item = await this.createItemForKey(key, dialog);
             if(!canFinish()) {
