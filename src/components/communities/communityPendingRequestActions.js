@@ -1,5 +1,5 @@
 import {getCurrentScope, onScopeDispose, ref} from 'vue';
-import getPeerId from '@appManagers/utils/peers/getPeerId';
+import backend from '@backend';
 import {i18n} from '@lib/langPack';
 import {hideToast, toast} from '@components/toast';
 
@@ -74,7 +74,7 @@ export default function createCommunityPendingRequestActions(options) {
   };
 
   const stage = (request, reject) => {
-    const peerId = getPeerId(request.peer);
+    const peerId = backend.model.peer.peerId(request.peer);
     if(stagedPeerIdsRef.value.has(peerId)) {
       return;
     }

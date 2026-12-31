@@ -7,6 +7,7 @@ import formatNumber from '@helpers/number/formatNumber';
 import getDialogMentionBadgeState from '@helpers/dialogMentionBadgeState';
 import {communitiesStore} from '@stores/communities';
 import styles from '@components/communities/communityDialog.module.scss';
+import backend from '@backend';
 
 export function createCommunityDialogListElement(manager, communityId) {
   const peerId = communityId.toPeerId(true);
@@ -65,7 +66,7 @@ export function createCommunityDialogListElement(manager, communityId) {
         unreadMention ? '@' : formatNumber(unreadCount, 1);
     dialogElement.setBadgeState({
       muted: unread && !value?.unreadUnmutedCount,
-      pinned: !!value?.pFlags.pinned,
+      pinned: backend.model.dialog.isPinned(value),
       unread,
       unreadText,
       unreadMention,

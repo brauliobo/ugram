@@ -1,7 +1,6 @@
 import middlewarePromise from '@helpers/middlewarePromise';
 import namedPromises from '@helpers/namedPromises';
 import appDialogsManager from '@lib/appDialogsManager';
-import { isDialog } from '@appManagers/utils/dialogs/isDialog';
 import { i18n } from '@lib/langPack';
 import rootScope from '@lib/rootScope';
 import {DIALOG_LIST_ROW_HEIGHT} from '@components/autonomousDialogList/constants';
@@ -40,7 +39,7 @@ export class MonoforumTab extends ForumTab {
         });
         this.listenerSetter.add(rootScope)('dialogs_multiupdate', (dialogs) => {
             for (const [, { dialog }] of dialogs) {
-                if (isDialog(dialog) && dialog.peerId === this.peerId) {
+                if(backend.model.dialog.isDialog(dialog) && dialog.peerId === this.peerId) {
                     this.updateAllChatsDialog(dialog);
                 }
             }

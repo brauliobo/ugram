@@ -1,5 +1,4 @@
 import {createCommunitiesAdapter} from '@/vue/adapters/communities';
-import getPeerId from '@appManagers/utils/peers/getPeerId';
 import {getPeerDisplayName} from '@helpers/peerDisplayName';
 import {
   getCommunityChatSections,
@@ -22,7 +21,7 @@ export function createCommunityForumModel(options) {
     const full = adapter.getCommunityFull(options.communityId);
     const requests = adapter.getCommunityPeerLinkRequests(options.communityId);
     const linked = (full?.linked_peers || []).map((entry, order) => {
-      const peerId = getPeerId(entry.peer);
+      const peerId = backend.model.peer.peerId(entry.peer);
       const peer = entry.peer;
       const kind = getCommunityLinkedChatKind(peer, entry, undefined);
       return {
@@ -36,7 +35,7 @@ export function createCommunityForumModel(options) {
         action: getCommunityLinkedChatOpenAction({
           kind,
           visible: entry.visible,
-          peerType: peer?._ === 'user' ? 'user' : 'chat'
+          peerType: backend.model.peer.isUser(peer) ? 'user' : 'chat'
         })
       };
     });
@@ -48,7 +47,7 @@ export function createCommunityForumModel(options) {
       full,
       sections,
       pendingCount: requests?.totalCount || 0,
-      collapsed: !!community?.pFlags?.collapsed_in_dialogs,
+      collapsed: backend.model.peer.isCollapsedInDialogs(community),
       loaded,
       closing: loaded && joinedCommunities.length > 0 && shouldCloseCommunityForum({
         communityId: options.communityId,

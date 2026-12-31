@@ -14,7 +14,7 @@ import SetTransition from '@components/singleTransition';
 import { SliderSuperTabEventable } from '@components/sliderTab';
 import { Register } from '@components/forumTab/register';
 import rootScope from '@lib/rootScope';
-import { isDialog } from '@lib/appManagers/utils/dialogs/isDialog';
+import backend from '@backend';
 export class ForumTab extends SliderSuperTabEventable {
     constructor() {
         super(...arguments);
@@ -63,7 +63,7 @@ export class ForumTab extends SliderSuperTabEventable {
     }
     syncInit() {
         this.listenerSetter.add(rootScope)('dialog_drop', (dialog) => {
-            if (isDialog(dialog) && this.peerId === dialog.peerId) {
+            if(backend.model.dialog.isDialog(dialog) && this.peerId === dialog.peerId) {
                 this._close();
             }
         });

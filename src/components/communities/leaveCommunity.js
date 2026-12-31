@@ -3,9 +3,10 @@ import { toastNew } from '@components/toast';
 import getPeerTitle from '@components/wrappers/getPeerTitle';
 import backend from '@backend';
 export function canLeaveCommunity(community) {
-    return (community === null || community === void 0 ? void 0 : community._) === 'community' &&
-        !community.pFlags.left &&
-        !community.pFlags.creator;
+  return backend.model.peer.isCommunity(community) &&
+    !backend.model.peer.isForbidden(community) &&
+    !backend.model.peer.isLeft(community) &&
+    !backend.model.peer.isCreator(community);
 }
 export default async function leaveCommunityWithConfirmation(options) {
     const { communityId } = options;

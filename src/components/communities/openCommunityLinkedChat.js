@@ -8,6 +8,7 @@ import getPeerTitle from '@components/wrappers/getPeerTitle';
 import { getCommunityLinkedChatKind, getCommunityLinkedChatOpenAction } from '@components/forumTab/communityChatsModel';
 import handleCommunityChatJoinError from '@components/communities/handleCommunityChatJoinError';
 import backend from '@backend';
+import {ChatInviteKind} from '@backend/model';
 export default async function openCommunityLinkedChat(options) {
     const peer = apiManagerProxy.getPeer(options.peerId);
     const kind = 'kind' in options ?
@@ -17,29 +18,28 @@ export default async function openCommunityLinkedChat(options) {
         options.visible :
         options.linked.visible;
     const action = getCommunityLinkedChatOpenAction({
-        kind,
-        peerType: peer === null || peer === void 0 ? void 0 : peer._,
-        visible
+      kind,
+      peerType: backend.model.peer.kind(peer),
+      visible
     });
     if (action === 'open') {
         return options.openPeer ?
             options.openPeer(options.peerId) :
             appImManager.setInnerPeer({ peerId: options.peerId });
     }
-    if (action === 'hidden') {
-        toast(i18n((peer === null || peer === void 0 ? void 0 : peer._) === 'user' && peer.pFlags.bot ?
-            'Community.HiddenBotInfo' :
-            ((peer === null || peer === void 0 ? void 0 : peer._) === 'channel' && peer.pFlags.broadcast ?
-                'Community.HiddenChannelInfo' :
-                'Community.HiddenChatInfo')));
-        return;
+    if(action === 'hidden') {
+      toast(i18n(backend.model.peer.isBot(peer) ?
+        'Community.HiddenBotInfo' :
+        (backend.model.peer.isChannel(peer) && !backend.model.peer.isForbidden(peer) && backend.model.peer.hasBroadcastFlag(peer) ?
+          'Community.HiddenChannelInfo' :
+          'Community.HiddenChatInfo')));
+      return;
     }
     if (options.joiningPeerIds.has(options.peerId)) {
         return;
     }
     options.joiningPeerIds.add(options.peerId);
-    const isBroadcast = ((peer === null || peer === void 0 ? void 0 : peer._) === 'channel' ||
-        (peer === null || peer === void 0 ? void 0 : peer._) === 'channelForbidden') && !!peer.pFlags.broadcast;
+    const isBroadcast = backend.model.peer.isChannel(peer) && backend.model.peer.hasBroadcastFlag(peer);
     try {
         try {
             await confirmationPopup({
@@ -58,7 +58,7 @@ export default async function openCommunityLinkedChat(options) {
         const result = await handleChannelsTooMuch(() => {
             return backend.chats.joinChannel(options.peerId.toChatId());
         });
-        if ((result === null || result === void 0 ? void 0 : result._) === 'chatInviteJoinWebView') {
+        if(backend.model.chatInvite.kind(result) === ChatInviteKind.WEB_VIEW) {
             void appImManager.openJoinChatWebView(result);
         }
     }

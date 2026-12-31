@@ -196,7 +196,7 @@ export class GroupForumTab extends ForumTab {
                 return;
             }
             const chat = apiManagerProxy.getChat(chatId);
-            if (!chat.pFlags.forum) {
+            if(!backend.model.peer.isForum(chat)) {
                 appDialogsManager.toggleForumTab(undefined, this);
             }
             else {

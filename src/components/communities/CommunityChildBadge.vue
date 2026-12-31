@@ -1,6 +1,6 @@
 <script setup>
 import {computed} from 'vue';
-import getLinkedCommunityId from '@appManagers/utils/communities/getLinkedCommunityId';
+import backend from '@backend';
 import {createI18nAdapter} from '@/vue/adapters';
 import usePeers from '@/vue/composables/usePeers';
 import rootScope from '@lib/rootScope';
@@ -13,7 +13,7 @@ const props = defineProps({
 const i18n = createI18nAdapter();
 const {peer} = usePeers({adapter: props.peersAdapter});
 const peerAccessor = peer(() => props.peerId);
-const communityId = computed(() => getLinkedCommunityId(peerAccessor.value));
+const communityId = computed(() => backend.model.peer.linkedCommunityId(peerAccessor.value));
 const label = computed(() => i18n.t('Community.Chats'));
 
 function openCommunity(event) {

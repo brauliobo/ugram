@@ -1,9 +1,10 @@
 import {communitiesStore, useCommunity, useJoinedCommunities} from '@stores/communities';
+import backend from '@backend';
 
 export function shouldCloseCommunityTab(options) {
   const {community} = options;
-  if(community?._ === 'communityForbidden' ||
-    (community?._ === 'community' && community.pFlags.left)) {
+  if(backend.model.peer.isCommunity(community) &&
+    (backend.model.peer.isForbidden(community) || backend.model.peer.isLeft(community))) {
     return true;
   }
   return options.joinedCommunities !== null &&

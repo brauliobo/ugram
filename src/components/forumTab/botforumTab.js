@@ -2,7 +2,6 @@ import middlewarePromise from '@helpers/middlewarePromise';
 import namedPromises from '@helpers/namedPromises';
 import asyncThrottle from '@helpers/schedulers/asyncThrottle';
 import appDialogsManager from '@lib/appDialogsManager';
-import { isDialog } from '@appManagers/utils/dialogs/isDialog';
 import { i18n } from '@lib/langPack';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import rootScope from '@lib/rootScope';
@@ -52,34 +51,31 @@ export class BotforumTab extends ForumTab {
             this.xd.fullReset();
         });
         this.listenerSetter.add(rootScope)('user_update', (userId) => {
-            var _a;
-            if (this.peerId !== userId.toPeerId()) {
-                return;
-            }
-            const user = apiManagerProxy.getUser(userId);
-            if ((user === null || user === void 0 ? void 0 : user._) === 'user' && !((_a = user === null || user === void 0 ? void 0 : user.pFlags) === null || _a === void 0 ? void 0 : _a.bot_forum_view)) {
-                appDialogsManager.toggleForumTab(undefined, this);
-            }
+          if(this.peerId !== userId.toPeerId()) {
+            return;
+          }
+          const user = apiManagerProxy.getUser(userId);
+          if(backend.model.peer.isUser(user) && !backend.model.peer.isBotForumView(user)) {
+            appDialogsManager.toggleForumTab(undefined, this);
+          }
         });
         this.listenerSetter.add(rootScope)('dialogs_multiupdate', (dialogs) => {
-            for (const [peerId, { dialog, topics }] of dialogs) {
-                if (isDialog(dialog) && dialog.peerId === this.peerId) {
-                    this.updateAllChatsDialog(dialog);
-                }
-                if (peerId === this.peerId && (topics === null || topics === void 0 ? void 0 : topics.size)) {
-                    this.updateDialogsCount();
-                }
+          for(const [peerId, {dialog, topics}] of dialogs) {
+            if(backend.model.dialog.isDialog(dialog) && dialog.peerId === this.peerId) {
+              this.updateAllChatsDialog(dialog);
             }
+            if(peerId === this.peerId && topics?.size) {
+              this.updateDialogsCount();
+            }
+          }
         });
         this.listenerSetter.add(rootScope)('dialog_drop', (dialog) => {
-            if (this.peerId !== dialog.peerId)
-                return;
-            this.updateDialogsCount();
+          if(this.peerId !== dialog.peerId) return;
+          this.updateDialogsCount();
         });
-        this.listenerSetter.add(rootScope)('dialog_draft', ({ dialog }) => {
-            if (!isDialog(dialog) || dialog.peerId !== this.peerId)
-                return;
-            this.updateAllChatsDialog(dialog);
+        this.listenerSetter.add(rootScope)('dialog_draft', ({dialog}) => {
+          if(!backend.model.dialog.isDialog(dialog) || dialog.peerId !== this.peerId) return;
+          this.updateAllChatsDialog(dialog);
         });
     }
     updateAllChatsDialog(dialog) {

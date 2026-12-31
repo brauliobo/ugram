@@ -1,5 +1,9 @@
+import backend from '@backend';
+
 export function getCommunityPendingRequestSuggestionKey(peer) {
-  if(peer?._ === 'user' && peer.pFlags.bot) return 'Community.SuggestedBot';
-  if(peer?._ === 'channel' && peer.pFlags.broadcast) return 'Community.SuggestedChannel';
+  if(backend.model.peer.isBot(peer)) return 'Community.SuggestedBot';
+  if(backend.model.peer.isChannel(peer) && !backend.model.peer.isForbidden(peer) && backend.model.peer.hasBroadcastFlag(peer)) {
+    return 'Community.SuggestedChannel';
+  }
   return 'Community.SuggestedGroup';
 }

@@ -1,10 +1,11 @@
-import getCommunityLinkedPeerKind from '@appManagers/utils/communities/getCommunityLinkedPeerKind';
+import backend from '@backend';
+
 export function shouldCloseCommunityForum(options) {
-    const { community } = options;
-    if ((community === null || community === void 0 ? void 0 : community._) === 'communityForbidden' ||
-        ((community === null || community === void 0 ? void 0 : community._) === 'community' && community.pFlags.left)) {
-        return true;
-    }
+  const {community} = options;
+  if(backend.model.peer.isCommunity(community) &&
+    (backend.model.peer.isForbidden(community) || backend.model.peer.isLeft(community))) {
+    return true;
+  }
     if (options.joinedCommunities !== null &&
         !options.joinedCommunities.some((community) => {
             return community.id.toChatId() === options.communityId;
@@ -17,7 +18,7 @@ function hasKind(kind) {
     return (item) => item.kind === kind;
 }
 export function getCommunityLinkedChatKind(peer, linked, dialog) {
-    return getCommunityLinkedPeerKind(peer, linked, dialog);
+  return backend.model.peer.communityLinkedPeerKind(peer, linked, dialog);
 }
 export function getCommunityLinkedChatOpenAction(options) {
     if (options.kind === 'hidden' ||

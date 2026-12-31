@@ -1,4 +1,4 @@
-import getParticipantPeerId from '@appManagers/utils/chats/getParticipantPeerId';
+import backend from '@backend';
 export const COMMUNITY_PARTICIPANTS_PAGE_SIZE = 50;
 export default function createCommunityParticipantsLoader(options) {
     var _a;
@@ -20,7 +20,7 @@ export default function createCommunityParticipantsLoader(options) {
             return;
         }
         const participantIds = result.participants.map((participant) => {
-            const participantId = getParticipantPeerId(participant);
+            const participantId = backend.model.participant.peerId(participant);
             options.onParticipant(participantId, participant);
             return participantId;
         });
