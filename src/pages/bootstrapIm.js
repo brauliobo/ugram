@@ -8,11 +8,13 @@ import {disposeActiveAuthFlow} from '@/pages/mountAuthFlow';
 import appDialogsManager from '@lib/appDialogsManager';
 import backend from '@backend';
 import {AuthStateKind} from '@backend/model';
+import {registerImListeners} from '@/ui/registerImListeners';
 
 const defaultServices = Object.freeze({
   async persistSignedInState() {
     await backend.settings.pushToState('authState', backend.model.auth.createState(AuthStateKind.SIGNED_IN));
   },
+  registerListeners: registerImListeners,
   loadDialogsManager: () => Promise.resolve(appDialogsManager),
   loadFonts,
   loadRecorder: () => isNativeVoiceRecorderSupported() ?
@@ -61,6 +63,7 @@ export async function bootstrapIm() {
     })
     .catch(() => {});
 
+  bootstrapState.services.registerListeners();
   const loadedDialogsManager = await bootstrapState.services.loadDialogsManager();
   const dialogsManager = loadedDialogsManager.default || loadedDialogsManager;
   dialogsManager.start();

@@ -10,10 +10,7 @@ import noop from '@helpers/noop';
 import appDownloadManager from '@lib/appDownloadManager';
 import appImManager from '@lib/appImManager';
 import { joinElementsWith } from '@lib/langPack';
-import { MAX_FILE_SAVE_SIZE } from '@appManagers/constants';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import wrapPlainText from '@lib/richTextProcessor/wrapPlainText';
-import rootScope from '@lib/rootScope';
 import AudioElement from '@components/audio';
 import { emptyMediaListLoaderFactory } from '@components/emptyMediaListLoader';
 import confirmationPopup from '@components/confirmationPopup';
@@ -26,15 +23,20 @@ import readBlobAsText from '@helpers/blob/readBlobAsText';
 import {canGenerateDocumentThumbnail, generateDocumentThumbnail} from '@helpers/documentThumbnails';
 import { openMarkdownInstantView } from '@components/markdownInstantView';
 import {getPlatformDownloads, getPlatformHost, getPlatformShell, PLATFORM_IDS} from '@/ugram/platform';
-import backend from '@backend';
-rootScope.addEventListener('document_downloading', (docId) => {
-    const elements = Array.from(document.querySelectorAll(`.document[data-doc-id="${docId}"]`));
-    elements.forEach((element) => {
-        if (element.querySelector('.preloader-container.manual')) {
-            simulateClickEvent(element);
-        }
+import backend, {BACKEND_EVENTS} from '@backend';
+import {MAX_FILE_SAVE_SIZE} from '@backend/constants';
+
+export function initDocumentDownloadsSync() {
+    backend.events.on(BACKEND_EVENTS.DOCUMENT_DOWNLOADING, (docId) => {
+        const elements = Array.from(document.querySelectorAll(`.document[data-doc-id="${docId}"]`));
+        elements.forEach((element) => {
+            if (element.querySelector('.preloader-container.manual')) {
+                simulateClickEvent(element);
+            }
+        });
     });
-});
+}
+
 export default async function wrapDocument({ message, middleware, withTime, fontWeight, voiceAsMusic, showSender, searchContext, loadPromises, autoDownloadSize, lazyLoadQueue, sizeType, cacheContext, fontSize, getSize, canTranscribeVoice, isOut, uploadingFileName, shouldWrapAsVoice, customAudioToTextButton, globalMedia, doc: docOverride, slot, cover }) {
         var _b, _c;
         fontWeight !== null && fontWeight !== void 0 ? fontWeight : (fontWeight = 500);
@@ -100,7 +102,7 @@ export default async function wrapDocument({ message, middleware, withTime, font
         let icoTextEl;
         const hadContext = !!cacheContext;
         const getCacheContext = () => {
-            return hadContext ? cacheContext : apiManagerProxy.getCacheContext(doc);
+            return hadContext ? cacheContext : backend.files.peekCacheContext(doc);
         };
         cacheContext = getCacheContext();
         let hasThumb = false;

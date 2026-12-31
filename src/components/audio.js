@@ -2,7 +2,6 @@ import ProgressivePreloader from '@components/preloader';
 import appMediaPlaybackController from '@components/appMediaPlaybackController';
 import mediaSizes, { getAudioWaveformWidth } from '@helpers/mediaSizes';
 import { IS_SAFARI } from '@environment/userAgent';
-import rootScope from '@lib/rootScope';
 import cancelEvent from '@helpers/dom/cancelEvent';
 import { attachClickEvent } from '@helpers/dom/clickEvent';
 import deferredPromise from '@helpers/cancellablePromise';
@@ -33,18 +32,22 @@ import makeError from '@helpers/makeError';
 import { hideToast, toastNew } from '@components/toast';
 import anchorCallback from '@helpers/dom/anchorCallback';
 import PopupPremium from '@components/popups/premium';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 import {SearchFilterKind} from '@backend/model';
 import {NULL_PEER_ID} from '@backend/constants';
 const UNMOUNT_PRELOADER = true;
-rootScope.addEventListener('messages_media_read', ({ mids, peerId }) => {
-    mids.forEach((mid) => {
-        const attr = `[data-mid="${mid}"][data-peer-id="${peerId}"]`;
-        Array.from(document.querySelectorAll(`audio-element.is-unread${attr}, .media-round.is-unread${attr}`)).forEach((elem) => {
-            elem.classList.remove('is-unread');
+
+export function initAudioReadStateSync() {
+    backend.events.on(BACKEND_EVENTS.MESSAGES_MEDIA_READ, ({ mids, peerId }) => {
+        mids.forEach((mid) => {
+            const attr = `[data-mid="${mid}"][data-peer-id="${peerId}"]`;
+            Array.from(document.querySelectorAll(`audio-element.is-unread${attr}, .media-round.is-unread${attr}`)).forEach((elem) => {
+                elem.classList.remove('is-unread');
+            });
         });
     });
-});
+}
+
 // https://github.com/LonamiWebs/Telethon/blob/4393ec0b83d511b6a20d8a20334138730f084375/telethon/utils.py#L1285
 export function decodeWaveform(waveform) {
     if (!(waveform instanceof Uint8Array)) {

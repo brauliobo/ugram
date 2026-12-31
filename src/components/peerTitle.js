@@ -1,7 +1,5 @@
-import rootScope from '@lib/rootScope';
 import { i18n } from '@lib/langPack';
 import replaceContent from '@helpers/dom/replaceContent';
-import { HIDDEN_PEER_ID, NULL_PEER_ID } from '@appManagers/constants';
 import limitSymbols from '@helpers/string/limitSymbols';
 import setInnerHTML, { setDirection } from '@helpers/dom/setInnerHTML';
 import safeAssign from '@helpers/object/safeAssign';
@@ -10,9 +8,9 @@ import getPeerTitle from '@components/wrappers/getPeerTitle';
 import generateTitleIcons from '@components/generateTitleIcons';
 import { wrapTopicIcon } from '@components/wrappers/messageActionTextNewUnsafe';
 import lottieLoader from '@lib/lottie/lottieLoader';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import { scheduleNextFrame } from '@helpers/schedulers';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
+import {NULL_PEER_ID} from '@backend/constants';
 const weakMap = new WeakMap();
 const pendingPeerTitles = new Set();
 let cancelPendingPeerTitles = null;
@@ -30,50 +28,52 @@ function flushPendingPeerTitles(updatedPeerId) {
         if(!targetPeerId || (updatedPeerId !== undefined && targetPeerId !== updatedPeerId)) {
             continue;
         }
-        if(apiManagerProxy.getPeer(targetPeerId)) {
+        if(backend.peers.peekPeer(targetPeerId)) {
             pendingPeerTitles.delete(peerTitle);
             void peerTitle.update();
         }
     }
 }
 
-rootScope.addEventListener('peer_cache_update', (peerId) => {
-    if(!pendingPeerTitles.size) {
-        return;
-    }
-    if(peerId !== undefined) {
-        flushPendingPeerTitles(peerId);
-        return;
-    }
-    if(cancelPendingPeerTitles) {
-        return;
-    }
-    cancelPendingPeerTitles = scheduleNextFrame(() => {
-        cancelPendingPeerTitles = null;
-        flushPendingPeerTitles();
-    }, 32);
-});
-rootScope.addEventListener('peer_title_edit', ({ peerId, threadId }) => {
-    let query = `.peer-title[data-peer-id="${peerId}"]`;
-    if (threadId) {
-        query += `[data-thread-id="${threadId}"]`;
-    }
-    const elements = Array.from(document.querySelectorAll(query));
-    elements.forEach((element) => {
-        const peerTitle = weakMap.get(element);
-        peerTitle === null || peerTitle === void 0 ? void 0 : peerTitle.update();
+export function initPeerTitlesSync() {
+    backend.events.on(BACKEND_EVENTS.PEER_CACHE_UPDATE, (peerId) => {
+        if(!pendingPeerTitles.size) {
+            return;
+        }
+        if(peerId !== undefined) {
+            flushPendingPeerTitles(peerId);
+            return;
+        }
+        if(cancelPendingPeerTitles) {
+            return;
+        }
+        cancelPendingPeerTitles = scheduleNextFrame(() => {
+            cancelPendingPeerTitles = null;
+            flushPendingPeerTitles();
+        }, 32);
     });
-});
-rootScope.addEventListener('botforum_pending_topic_created', ({ peerId, tempId, newId }) => {
-    if (!newId)
-        return;
-    const query = `.peer-title[data-peer-id="${peerId}"][data-thread-id="${tempId}"]`;
-    const elements = Array.from(document.querySelectorAll(query));
-    elements.forEach((element) => {
-        const peerTitle = weakMap.get(element);
-        peerTitle === null || peerTitle === void 0 ? void 0 : peerTitle.update(Object.assign(Object.assign({}, peerTitle.options), { threadId: newId }));
+    backend.events.on(BACKEND_EVENTS.PEER_TITLE_EDIT, ({ peerId, threadId }) => {
+        let query = `.peer-title[data-peer-id="${peerId}"]`;
+        if (threadId) {
+            query += `[data-thread-id="${threadId}"]`;
+        }
+        const elements = Array.from(document.querySelectorAll(query));
+        elements.forEach((element) => {
+            const peerTitle = weakMap.get(element);
+            peerTitle === null || peerTitle === void 0 ? void 0 : peerTitle.update();
+        });
     });
-});
+    backend.events.on(BACKEND_EVENTS.BOTFORUM_PENDING_TOPIC_CREATED, ({ peerId, tempId, newId }) => {
+        if (!newId)
+            return;
+        const query = `.peer-title[data-peer-id="${peerId}"][data-thread-id="${tempId}"]`;
+        const elements = Array.from(document.querySelectorAll(query));
+        elements.forEach((element) => {
+            const peerTitle = weakMap.get(element);
+            peerTitle === null || peerTitle === void 0 ? void 0 : peerTitle.update(Object.assign(Object.assign({}, peerTitle.options), { threadId: newId }));
+        });
+    });
+}
 export default class PeerTitle {
     constructor(options) {
         this.element = document.createElement('span');
@@ -137,7 +137,7 @@ export default class PeerTitle {
                 const element = i18n('AllChats');
                 replaceContent(this.element, element);
             }
-            else if (peerId === rootScope.myId && this.options.dialog) {
+            else if (peerId === backend.session.peekMyId() && this.options.dialog) {
                 let element;
                 if (this.options.meAsNotes) {
                     element = i18n(this.options.onlyFirstName ? 'MyNotesShort' : 'MyNotes');
@@ -147,7 +147,7 @@ export default class PeerTitle {
                 }
                 replaceContent(this.element, element);
             }
-            else if (peerId === HIDDEN_PEER_ID) {
+            else if (peerId === backend.constants.hiddenForwardPeerId) {
                 replaceContent(this.element, i18n(this.options.onlyFirstName ? 'AuthorHiddenShort' : 'AuthorHidden'));
             }
             else {
@@ -185,7 +185,7 @@ export default class PeerTitle {
                 const getTopicIconPromise = threadId && this.options.withIcons ?
                     backend.dialogs.getForumTopic(peerId, threadId).then((topic) => { var _a; return wrapTopicIcon(Object.assign(Object.assign({}, ((_a = this.options.wrapOptions) !== null && _a !== void 0 ? _a : {})), { topic })); }) :
                     undefined;
-                if(!threadId && peerId && !apiManagerProxy.getPeer(peerId)) {
+                if(!threadId && peerId && !backend.peers.peekPeer(peerId)) {
                     pendingPeerTitles.add(this);
                 } else {
                     pendingPeerTitles.delete(this);

@@ -1,4 +1,3 @@
-import rootScope from '@lib/rootScope';
 import ripple from '@components/ripple';
 import I18n from '@lib/langPack';
 import replaceContent from '@helpers/dom/replaceContent';
@@ -6,14 +5,18 @@ import StackedAvatars from '@components/stackedAvatars';
 import formatNumber from '@helpers/number/formatNumber';
 import { _tgico } from '@helpers/tgico';
 import Icon from '@components/icon';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 const TAG_NAME = 'replies-element';
-rootScope.addEventListener('replies_updated', (message) => {
-    Array.from(document.querySelectorAll(TAG_NAME + `[data-post-key="${message.peerId}_${message.mid}"]`)).forEach((element) => {
-        element.message = message;
-        element.render();
+
+export function initRepliesSync() {
+    backend.events.on(BACKEND_EVENTS.REPLIES_UPDATED, (message) => {
+        Array.from(document.querySelectorAll(TAG_NAME + `[data-post-key="${message.peerId}_${message.mid}"]`)).forEach((element) => {
+            element.message = message;
+            element.render();
+        });
     });
-});
+}
+
 export default class RepliesElement extends HTMLElement {
     constructor() {
         super();

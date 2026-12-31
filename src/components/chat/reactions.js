@@ -4,12 +4,11 @@ import positionElementByIndex from '@helpers/dom/positionElementByIndex';
 import { makeMediaSize } from '@helpers/mediaSize';
 import appImManager from '@lib/appImManager';
 import { CustomEmojiRendererElement } from '@lib/customEmoji/renderer';
-import rootScope from '@lib/rootScope';
 import {getCachedFullPeer} from '@stores/fullPeers';
 import ReactionElement, { ReactionLayoutType, REACTIONS_DISPLAY_COUNTER_AT, REACTIONS_SIZE } from '@components/chat/reaction';
 import { getHeavyAnimationPromise } from '@hooks/useHeavyAnimationCheck';
 import pause from '@helpers/schedulers/pause';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 import {ReactionKind} from '@backend/model';
 const CLASS_NAME = 'reactions';
 const TAG_NAME = CLASS_NAME + '-element';
@@ -42,24 +41,28 @@ function getPaidReactionAvailable(peerId) {
     }
     return value;
 }
-rootScope.addEventListener('chat_full_update', (chatId) => {
-    PAID_REACTION_AVAILABLE.delete(chatId.toPeerId(true));
-});
 export const savedReactionTags = [];
-rootScope.addEventListener('saved_tags', ({ savedPeerId, tags }) => {
-    if (savedPeerId) {
-        return;
-    }
-    savedReactionTags.splice(0, savedReactionTags.length, ...tags);
-    REACTIONS_ELEMENTS.forEach((set) => {
-        set.forEach((reactionsElement) => {
-            const context = reactionsElement.getContext();
-            if (context.peerId === backend.session.peekMyId() && reactionsElement.getType() === ReactionLayoutType.Tag) {
-                reactionsElement.render();
-            }
+
+export function initReactionsSync() {
+    backend.events.on(BACKEND_EVENTS.CHAT_FULL_UPDATE, (chatId) => {
+        PAID_REACTION_AVAILABLE.delete(chatId.toPeerId(true));
+    });
+    backend.events.on(BACKEND_EVENTS.SAVED_TAGS, ({ savedPeerId, tags }) => {
+        if (savedPeerId) {
+            return;
+        }
+        savedReactionTags.splice(0, savedReactionTags.length, ...tags);
+        REACTIONS_ELEMENTS.forEach((set) => {
+            set.forEach((reactionsElement) => {
+                const context = reactionsElement.getContext();
+                if (context.peerId === backend.session.peekMyId() && reactionsElement.getType() === ReactionLayoutType.Tag) {
+                    reactionsElement.render();
+                }
+            });
         });
     });
-});
+}
+
 export default class ReactionsElement extends HTMLElement {
     constructor() {
         super();

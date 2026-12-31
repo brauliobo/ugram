@@ -1,7 +1,6 @@
 import callbackify from '@helpers/callbackify';
 import formatNumber from '@helpers/number/formatNumber';
 import getImageFromStrippedThumb from '@helpers/getImageFromStrippedThumb';
-import rootScope from '@lib/rootScope';
 import SetTransition from '@components/singleTransition';
 import StackedAvatars from '@components/stackedAvatars';
 import wrapSticker from '@components/wrappers/sticker';
@@ -78,9 +77,9 @@ export {
   warmUpGenericEffectAssets
 };
 
-rootScope.addEventListener('user_auth', () => {
+export function scheduleReactionEffectsWarmUp() {
   setTimeout(() => warmUpGenericEffectAssets(), 5e3);
-});
+}
 
 export default class ReactionElement extends HTMLElement {
   constructor() {
