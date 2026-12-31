@@ -149,9 +149,7 @@ export async function listCachedTelegramPeers() {
   const myId = rootScope?.myId ?? null;
   let dialogs = [];
   try {
-    if(typeof backend.dialogs.getCachedDialogs === 'function') {
-      dialogs = await backend.dialogs.getCachedDialogs(false);
-    }
+    dialogs = await backend.dialogs.getCachedDialogs(false);
   } catch(err) {
     dialogs = [];
   }
@@ -191,7 +189,7 @@ export async function listCachedTelegramPeers() {
         peer = null;
       }
 
-      if(!peer && typeof backend.peers.getPeer === 'function') {
+      if(!peer) {
         try {
           peer = await backend.peers.getPeer(peerId);
         } catch(err) {
@@ -226,10 +224,6 @@ export async function executeTelegramSend({peerId, text}) {
   }
 
   const rootScope = await getServices().getRootScope();
-  const sendText = backend.messages.sendText;
-  if(typeof sendText !== 'function') {
-    throw new Error('Telegram messages manager is not ready');
-  }
 
   let capturedMid = null;
   const onMessageSent = (payload) => {
@@ -248,14 +242,14 @@ export async function executeTelegramSend({peerId, text}) {
   }
 
   try {
-    await sendText({peerId, text});
+    await backend.messages.sendText({peerId, text});
   } finally {
     if(canListen) {
       rootScope.removeEventListener('message_sent', onMessageSent);
     }
   }
 
-  if(capturedMid === null && typeof backend.dialogs.getDialogOnly === 'function') {
+  if(capturedMid === null) {
     try {
       const dialog = await backend.dialogs.getDialogOnly(peerId);
       if(dialog?.top_message) {
@@ -329,15 +323,11 @@ export async function executeTelegramForward({fromPeerId, targetPeerIds, mids, d
     throw new Error('No target chats/channels for Telegram forward');
   }
 
-  const rootScope = await getServices().getRootScope();
-  const forwardMessages = backend.messages.forwardMessages;
-  if(typeof forwardMessages !== 'function') {
-    throw new Error('Telegram messages manager is not ready');
-  }
+  await getServices().getRootScope();
 
   const results = await Promise.all(targets.map(async(targetPeerId) => {
     try {
-      await forwardMessages({
+      await backend.messages.forwardMessages({
         peerId: targetPeerId,
         fromPeerId,
         mids: normalizedMids,

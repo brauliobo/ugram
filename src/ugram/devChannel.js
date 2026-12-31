@@ -152,9 +152,8 @@ async function listDialogsImpl(limit = 20) {
 
   try {
     const rootScope = typeof window !== 'undefined' ? window.rootScope : null;
-    const getDialogs = rootScope ? backend.messages.getDialogs : null;
-    if(typeof getDialogs === 'function') {
-      const response = await getDialogs({limit: max});
+    if(rootScope) {
+      const response = await backend.messages.getDialogs({limit: max});
       const dialogs = Array.isArray(response?.dialogs) ? response.dialogs : (Array.isArray(response) ? response : []);
       if(dialogs.length) {
         return dialogs.slice(0, max).map((dialog) => ({
@@ -219,12 +218,11 @@ async function sendMessageImpl(peerId, text) {
   if(!targetPeerId) {
     return {ok: false, reason: 'No target peerId'};
   }
-  const sendText = typeof window !== 'undefined' && window.rootScope ? backend.messages.sendText : null;
-  if(typeof sendText !== 'function') {
-    return {ok: false, reason: 'appMessagesManager.sendText unavailable'};
+  if(typeof window === 'undefined' || !window.rootScope) {
+    return {ok: false, reason: 'Telegram backend unavailable'};
   }
   const cleanText = String(messageText ?? '');
-  await sendText({peerId: targetPeerId, text: cleanText});
+  await backend.messages.sendText({peerId: targetPeerId, text: cleanText});
   emitEventImpl('telegram:sendMessage', {peerId: targetPeerId, length: cleanText.length});
   return {ok: true, peerId: targetPeerId, text: cleanText};
 }

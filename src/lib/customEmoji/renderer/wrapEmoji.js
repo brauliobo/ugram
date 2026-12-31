@@ -84,7 +84,6 @@ export const wrapEmojiMethods = {
       height: size.height,
       loop: true,
       play: willHaveSyncedPlayer ? false : CUSTOM_EMOJI_INSTANT_PLAY,
-      managers,
       isCustomEmoji: true,
       group: 'none',
       loadPromises: _loadPromises,

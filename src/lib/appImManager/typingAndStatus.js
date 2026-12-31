@@ -222,10 +222,10 @@ export const typingAndStatusMethods = {
     if(!peer && !chatFull) {
       return {
         cached: false,
-        result: fullPeersStore.request(peerId).then((full) => getChatMembersString(chatId, undefined, undefined, false, full))
+        result: fullPeersStore.request(peerId).then((full) => getChatMembersString(chatId, undefined, false, full))
       };
     }
-    const subtitle = getChatMembersString(chatId, undefined, peer, !chatFull, chatFull);
+    const subtitle = getChatMembersString(chatId, peer, !chatFull, chatFull);
     const onlines = chatFull?.online_count;
     const withOnlines = onlines > 1 ? (() => {
       const span = document.createElement('span');

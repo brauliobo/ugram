@@ -184,7 +184,7 @@ async function resolvePeerLabel(message, peerId) {
   }
   try {
     const rootScope = await bridgeState.services.getRootScope();
-    const peer = await backend.peers.getPeer?.(peerId);
+    const peer = await backend.peers.getPeer(peerId);
     if(!peer) {
       return '';
     }

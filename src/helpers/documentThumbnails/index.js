@@ -80,7 +80,7 @@ async function readBlobBytes(blob) {
   });
 }
 
-async function fetchDocumentBlob({doc, kind, managers, queueId, autoDownload, getCacheContextImpl}) {
+async function fetchDocumentBlob({doc, kind, queueId, autoDownload, getCacheContextImpl}) {
   const getCacheContext = getCacheContextImpl || ((d) => apiManagerProxy?.getCacheContext?.(d));
   const cacheContext = getCacheContext(doc);
 
@@ -235,7 +235,6 @@ async function generateFromPayload({doc, kind, payload, size}) {
 
 export function generateDocumentThumbnail({
   doc,
-  managers,
   middleware,
   size = 108,
   queueId,
@@ -276,11 +275,10 @@ export function generateDocumentThumbnail({
           return null;
         }
         const payload = _deps?.fetchPayload
-          ? await _deps.fetchPayload({doc, kind, managers, queueId, autoDownload})
+          ? await _deps.fetchPayload({doc, kind, queueId, autoDownload})
           : await fetchDocumentBlob({
             doc,
             kind,
-            managers,
             queueId,
             autoDownload,
             getCacheContextImpl: _deps?.getCacheContext

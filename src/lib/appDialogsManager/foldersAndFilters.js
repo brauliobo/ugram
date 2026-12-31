@@ -102,7 +102,6 @@ export const foldersAndFiltersMethods = {
       appDialogsManager: this,
       AppChatFoldersTab,
       AppEditFolderTab,
-      managers: this.managers,
       className: 'menu-horizontal-div-item',
       listenTo: this.folders.menu
     });

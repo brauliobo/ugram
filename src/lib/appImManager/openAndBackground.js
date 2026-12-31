@@ -244,7 +244,6 @@ export const openAndBackgroundMethods = {
       const defaultTheme = SETTINGS_INIT.themes.find((t) => t.name === theme.name);
       return Promise.resolve(ChatBackgroundStore.getBackground({
         slug,
-        managers: this.managers,
         appDownloadManager
       })).then(() => {
         return this.setBackground(broadcastEvent, skipAnimation);

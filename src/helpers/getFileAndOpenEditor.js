@@ -4,7 +4,7 @@ import { createImageAndURLFromBlob } from '@helpers/createImageAndURLFromBlob';
 import { getAppWindow } from '@helpers/appWindow';
 import { createObjectURL, revokeObjectURL } from '@helpers/objectUrl';
 import rootScope from '@lib/rootScope';
-export async function getFileAndOpenEditor({ onFinish, onClose, dontCreatePreview, isEditingForAvatar, isEditingForumAvatar, canImageResultInGIF = false, acceptMediaTypes = ['photo'], shouldOpenEditor, onSkipEditor, managers }) {
+export async function getFileAndOpenEditor({ onFinish, onClose, dontCreatePreview, isEditingForAvatar, isEditingForumAvatar, canImageResultInGIF = false, acceptMediaTypes = ['photo'], shouldOpenEditor, onSkipEditor }) {
     const input = createHiddenFileInput(acceptMediaTypes);
     document.body.append(input);
     const file = await getFileFromInput(input).finally(() => {
@@ -41,7 +41,6 @@ export async function getFileAndOpenEditor({ onFinish, onClose, dontCreatePrevie
         canFinishWithoutChanges: true,
         canImageResultInGIF,
         getMediaBlob: async () => { return file; },
-        managers,
         mediaSrc,
         mediaType: isVideo ? 'video' : 'image',
         // Editing an avatar with a video → avatar-video mode (≤10s trim, forced mute,

@@ -48,7 +48,7 @@ export function normalizeContactEntry(contact, fallbackDate = '') {
   };
 }
 
-async function resolveContactRecord(item, managers) {
+async function resolveContactRecord(item) {
   if(item && typeof item === 'object' && (item.first_name !== undefined || item.phone !== undefined || item.phone_number !== undefined || item.username !== undefined || item.id !== undefined)) {
     return item;
   }
@@ -56,14 +56,12 @@ async function resolveContactRecord(item, managers) {
   if(userId === undefined || userId === null) return undefined;
 
   let user;
-  if(typeof backend.users.getUser === 'function') {
-    try {
-      user = await backend.users.getUser(userId);
-    } catch{
-      user = undefined;
-    }
+  try {
+    user = await backend.users.getUser(userId);
+  } catch{
+    user = undefined;
   }
-  if(!user && typeof backend.peers.getPeer === 'function') {
+  if(!user) {
     try {
       user = await backend.peers.getPeer(userId);
     } catch{
@@ -78,7 +76,7 @@ async function resolveContactRecord(item, managers) {
   return {id: userId};
 }
 
-export async function fetchExportContacts(managers, {exportDate} = {}) {
+export async function fetchExportContacts({exportDate} = {}) {
   const fallbackDate = exportDate instanceof Date ? exportDate.toISOString() : '';
 
   let rawResult;
@@ -103,7 +101,7 @@ export async function fetchExportContacts(managers, {exportDate} = {}) {
   const seen = new Set();
   const list = [];
   for(const item of rawItems) {
-    const resolved = await resolveContactRecord(item, managers);
+    const resolved = await resolveContactRecord(item);
     const normalized = normalizeContactEntry(resolved, fallbackDate);
     if(!normalized) continue;
     const dedupKey = normalized.id !== undefined ?

@@ -24,8 +24,7 @@ export class AppDownloadManager {
         // private downloadsToDisc: {[fileName: string]: Download} = {};
         this.progress = {};
     }
-    construct(managers) {
-        this.managers = managers;
+    construct() {
         rootScope.addEventListener('download_progress', (details) => {
             // const callbacks = this.progressCallbacks[details.fileName];
             // if(callbacks) {

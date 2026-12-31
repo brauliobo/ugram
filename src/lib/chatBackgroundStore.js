@@ -37,7 +37,7 @@ class ChatBackgroundStore extends StaticUtilityClass {
     static getBackgroundObjectUrlOwner(storageUrl) {
         return makeObjectUrlOwner('background', getCurrentAccount(), storageUrl);
     }
-    static getBackground({ slug, canDownload, blur, managers, appDownloadManager }) {
+    static getBackground({ slug, canDownload, blur, appDownloadManager }) {
         this.ensureObjectURLUpdates();
         const storageUrl = this.getWallPaperStorageUrl(slug, blur);
         const owner = this.getBackgroundObjectUrlOwner(storageUrl);
@@ -45,7 +45,7 @@ class ChatBackgroundStore extends StaticUtilityClass {
         if (existing) {
             return existing;
         }
-        const canReallyDownload = canDownload && !!managers && !!appDownloadManager;
+        const canReallyDownload = canDownload && !!appDownloadManager;
         const promise = this.cacheStorage.getFile(storageUrl).then(async(blob) => {
             const url = await createSharedObjectURL(blob, owner);
             const current = this.backgroundPromises[owner];

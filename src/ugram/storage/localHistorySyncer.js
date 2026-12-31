@@ -142,7 +142,6 @@ export function createLocalHistorySyncer(options = {}) {
   const now = options.now || (() => Date.now());
   const prefs = options.userPreferences || userPreferences;
   const shouldPersistState = options.persistPreference !== false;
-  const getManagers = () => options.managers || boundManagers || null;
 
   const getAccountKey = () => `acc_${getCurrentAccount?.() || 1}`;
   const readPersistedAccountState = () => {
@@ -178,7 +177,6 @@ export function createLocalHistorySyncer(options = {}) {
     } catch(_err) {}
   };
 
-  let boundManagers = options.managers || null;
   let running = false;
   let manualPaused = false;
   let explicitOnline = options.initialOnline ?? true;
@@ -431,13 +429,6 @@ export function createLocalHistorySyncer(options = {}) {
   }
 
   async function runSyncLoop(version) {
-    const managers = getManagers();
-    if(!backend.dialogs.getDialogs || !backend.messages.getHistory) {
-      running = false;
-      emitStatus();
-      return;
-    }
-
     try {
       const readyForDialogs = await waitUntilReady(version);
       if(!readyForDialogs || version !== runVersion) {
@@ -553,10 +544,7 @@ export function createLocalHistorySyncer(options = {}) {
     }
   }
 
-  function start({managers, delayMs = 0, force = false} = {}) {
-    if(managers) {
-      boundManagers = managers;
-    }
+  function start({delayMs = 0, force = false} = {}) {
     if(options.enabled === undefined) {
       enabled = getOfflineSyncEnabled(prefs);
     }
@@ -619,16 +607,13 @@ export function createLocalHistorySyncer(options = {}) {
     }
   }
 
-  function syncNow({managers} = {}) {
-    if(managers) {
-      boundManagers = managers;
-    }
+  function syncNow() {
     if(!enabled) {
       return false;
     }
     stop();
     manualPaused = false;
-    return start({managers: boundManagers, delayMs: 0});
+    return start({delayMs: 0});
   }
 
   function setOnline(online) {

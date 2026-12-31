@@ -123,7 +123,6 @@ export const forumAndClickMethods = {
       }
       return;
     }
-    const {managers} = this;
     const chat = !peerId.isUser() ?
       apiManagerProxy.getChat(peerId.toChatId()) :
       undefined;
@@ -185,7 +184,7 @@ export const forumAndClickMethods = {
       }
       forumTab = appSidebarLeft.createTab(ForumTabConstructor);
       appSidebarLeft.closeSearch();
-      const openPromise = forumTab.open({peerId, managers});
+      const openPromise = forumTab.open({peerId});
       if(isCommunity && mediaSizes.isLessThanFloatingLeftSidebar) {
         appImManager.selectTab(APP_TABS.CHATLIST);
       }
@@ -204,10 +203,9 @@ export const forumAndClickMethods = {
     }
     if(show && !forumTab) {
       forumTab = new ForumTabConstructor(undefined);
-      forumTab.init({peerId, managers});
+      forumTab.init({peerId});
       this.forumsTabs.set(peerId, forumTab);
       this.forumsSlider.append(forumTab.container);
-      forumTab.managers = this.managers;
       forumTab.eventListener.addEventListener('destroy', () => {
         this.forumsTabs.delete(peerId);
       });

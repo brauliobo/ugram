@@ -350,7 +350,7 @@ export function createConstructorHandlers(manager) {
     PopupElement.createPopup(PopupNewMedia, manager.chat, files, chatInput.willAttachType, undefined, undefined, ephemeralSnapshot);
   };
 
-  const onEmojiStickerClick = async({event, container, managers, peerId, middleware}) => {
+  const onEmojiStickerClick = async({event, container, peerId, middleware}) => {
     cancelEvent(event);
     const bubble = findUpClassName(container, 'bubble');
     const emoji = container.dataset.stickerEmoji;

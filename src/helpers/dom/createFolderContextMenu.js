@@ -3,7 +3,7 @@ import createContextMenu from '@helpers/dom/createContextMenu';
 import findUpClassName from '@helpers/dom/findUpClassName';
 import useChatListUnreadOnly from '@stores/chatListUnreadOnly';
 import backend from '@backend';
-export default function createFolderContextMenu({appSidebarLeft, appDialogsManager, AppChatFoldersTab: _AppChatFoldersTab, AppEditFolderTab: _AppEditFolderTab, managers, className, listenTo}) {
+export default function createFolderContextMenu({appSidebarLeft, appDialogsManager, AppChatFoldersTab: _AppChatFoldersTab, AppEditFolderTab: _AppEditFolderTab, className, listenTo}) {
     async function openSettingsForFilter(filterId) {
         if (REAL_FOLDERS.has(filterId))
             return;

@@ -243,7 +243,7 @@ export const chatSwitchingMethods = {
       }
       // Then keep one blank, pre-initialized standby Chat ready for the next cold top-level switch.
       if(!this.standbyChat) {
-        const standby = new Chat(this, this.managers, true);
+        const standby = new Chat(this, true);
         standby.container.classList.add('is-warm-parked');
         this.chatsContainer.append(standby.container);
         try {
@@ -263,7 +263,7 @@ export const chatSwitchingMethods = {
       this.scheduleStandbyChatPrewarm();
       return standby;
     }
-    const fresh = new Chat(this, this.managers, true);
+    const fresh = new Chat(this, true);
     this.chatsContainer.append(fresh.container);
     this.scheduleStandbyChatPrewarm();
     return fresh;
@@ -450,7 +450,7 @@ export const chatSwitchingMethods = {
   },
 
   createNewChat() {
-    const chat = this.chats.length > 0 ? this.takeStandbyChat() : new Chat(this, this.managers, true);
+    const chat = this.chats.length > 0 ? this.takeStandbyChat() : new Chat(this, true);
     if(!chat.container.parentElement) {
       this.chatsContainer.append(chat.container);
     }
@@ -536,13 +536,9 @@ export const chatSwitchingMethods = {
     }
     // Uncached group/channel: query worker with a short timeout so a slow/congested
     // worker never hangs chat opening.
-    const getMigrated = backend.peers.getPeerMigratedTo;
-    if(typeof getMigrated !== 'function') {
-      return peerId;
-    }
     try {
       const migrated = await Promise.race([
-        Promise.resolve(getMigrated(peerId)).catch(() => undefined),
+        Promise.resolve(backend.peers.getPeerMigratedTo(peerId)).catch(() => undefined),
         pause(150).then(() => undefined)
       ]);
       return migrated || peerId;

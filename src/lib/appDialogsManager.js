@@ -214,7 +214,6 @@ export class AppDialogsManager {
           },
           autonomous: false,
           onListLengthChange,
-          managers: this.managers,
           middleware: undefined
         });
         this.loadContacts = () => {
@@ -261,8 +260,7 @@ export class AppDialogsManager {
   }
 
   start() {
-    const managers = this.managers = getProxiedManagers();
-    this.contextMenu = new DialogsContextMenu(managers);
+    this.contextMenu = new DialogsContextMenu();
     this.stateMiddlewareHelper = getMiddleware();
     this.lazyLoadQueue = new LazyLoadQueue(1, true);
     this.onListLengthChange = () => void this._onListLengthChange();
@@ -368,18 +366,17 @@ export class AppDialogsManager {
     setTimeout(() => {
       lottieLoader.loadLottieWorkers();
     }, 200);
-    PopupElement.MANAGERS = rootScope.managers = managers;
-    appDownloadManager.construct(managers);
+    appDownloadManager.construct();
     appDownloadManager.showPollCancelConfirmation = (randomId) => this.showPollCancelConfirmation(randomId);
-    appSidebarLeft.construct(managers);
-    appSidebarRight.construct(managers);
-    groupCallsController.construct(managers);
-    callsController.construct(managers);
-    appImManager.construct(managers);
+    appSidebarLeft.construct();
+    appSidebarRight.construct();
+    groupCallsController.construct();
+    callsController.construct();
+    appImManager.construct();
     if(IS_LIVE_STREAM_SUPPORTED) {
-      rtmpCallsController.construct(managers);
+      rtmpCallsController.construct();
     }
-    new ConnectionStatusComponent().construct(managers, this.chatsContainer, appSidebarLeft.inputSearch);
+    new ConnectionStatusComponent().construct(this.chatsContainer, appSidebarLeft.inputSearch);
     // start
     this.xd = this.xds[this.filterId];
     appSidebarLeft.onCollapsedChange();
@@ -406,12 +403,12 @@ export class AppDialogsManager {
       const unreadOffsetId = dialog && dialog.unread_count > 1 && dialog.read_inbox_max_id ?
         dialog.read_inbox_max_id :
         0;
-      void backend.messages.getHistory?.({
+      void backend.messages.getHistory({
         peerId,
         offsetId: unreadOffsetId,
         limit: unreadOffsetId ? 12 : 16,
         backLimit: unreadOffsetId ? 12 : 0
-      })?.catch?.(noop);
+      }).catch(noop);
     };
 
     if(!IS_TOUCH_SUPPORTED) {

@@ -43,7 +43,6 @@ export function createChatHistoryDownloader(options = {}) {
   const defaultPageSpacingMs = options.pageSpacingMs ?? DEFAULT_HISTORY_DOWNLOAD_PAGE_SPACING_MS;
   const maxFloodRetries = options.maxFloodRetries ?? DEFAULT_HISTORY_DOWNLOAD_MAX_FLOOD_RETRIES;
   const now = options.now || (() => Date.now());
-  const defaultManagers = options.managers || null;
 
   const jobs = new Map();
   const peerListeners = new Map();
@@ -150,24 +149,17 @@ export function createChatHistoryDownloader(options = {}) {
         considerMid(mid);
       }
     } else if(Array.isArray(result.history) && result.history.length) {
-      const getMessageByPeer = backend.messages.getMessageByPeer;
-      if(getMessageByPeer) {
-        const resolved = await Promise.all(result.history.map(async(mid) => {
-          considerMid(mid);
-          try {
-            return await getMessageByPeer(peerId, mid);
-          } catch(_err) {
-            return undefined;
-          }
-        }));
-        messages = resolved.filter((msg) => msg && msg._ !== 'messageEmpty' && (msg.mid !== undefined || msg.id !== undefined));
-        for(const msg of messages) {
-          considerMid(msg);
+      const resolved = await Promise.all(result.history.map(async(mid) => {
+        considerMid(mid);
+        try {
+          return await backend.messages.getMessageByPeer(peerId, mid);
+        } catch(_err) {
+          return undefined;
         }
-      } else {
-        for(const mid of result.history) {
-          considerMid(mid);
-        }
+      }));
+      messages = resolved.filter((msg) => msg && msg._ !== 'messageEmpty' && (msg.mid !== undefined || msg.id !== undefined));
+      for(const msg of messages) {
+        considerMid(msg);
       }
     }
 
@@ -187,18 +179,12 @@ export function createChatHistoryDownloader(options = {}) {
     const pageSpacingMs = startOptions.pageSpacingMs ?? defaultPageSpacingMs;
     const db = startOptions.db;
 
-    if(!backend.messages.getHistory) {
-      status.running = false;
-      status.error = 'appMessagesManager.getHistory is unavailable';
-      status.finishedAt = now();
-      emitStatus(peerKey);
-      return Object.assign({}, status);
-    }
-
-    try {
-      await backend.history.setKeepFullChatHistory?.(peerId, true);
-    } catch(_err) {
-      // Non-fatal if appUgramManager is unavailable
+    if(backend.hasCapability('localHistory')) {
+      try {
+        await backend.history.setKeepFullChatHistory(peerId, true);
+      } catch(_err) {
+        // Non-fatal if local history storage is unavailable
+      }
     }
 
     if(job.cancelled) {

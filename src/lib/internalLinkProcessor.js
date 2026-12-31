@@ -42,8 +42,7 @@ export class InternalLinkProcessor {
     };
   }
 
-  construct(managers) {
-    this.managers = managers;
+  construct() {
     registerAnchorListeners(this);
   }
 
