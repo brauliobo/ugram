@@ -855,7 +855,8 @@ export const BubblesHistoryLoaderMixin = {
           if(!missing.length) {
               return;
           }
-          return this.performHistoryResult({history: missing}, false).then(() => {
+          missing.sort((a, b) => (b.mid || 0) - (a.mid || 0));
+          return this.performHistoryResult({history: missing}, true).then(() => {
               if(middleware()) {
                   this.updateHasMessages();
               }

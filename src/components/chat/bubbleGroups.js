@@ -225,10 +225,11 @@ export class BubbleGroup {
         this.onItemMount(skipUpdateGroupsClassNames);
     }
     mountItem(item, idx = this.items.indexOf(item), offset = this.offset) {
-        if (item.mounted) {
+        const targetPos = offset + idx;
+        if(item.mounted && this.container.children[targetPos] === item.bubble) {
             return;
         }
-        positionElementByIndex(item.bubble, this.container, offset + idx);
+        positionElementByIndex(item.bubble, this.container, targetPos);
         item.mounted = true;
     }
     unmountItem(item) {
@@ -241,10 +242,7 @@ export class BubbleGroup {
     }
     onItemMount(skipUpdateGroupsClassNames) {
         var _a;
-        if(this.mounted) {
-            return;
-        }
-        const dateContainer = this.dateContainer = this.chat.bubbles.getDateContainerByTimestamp(this.dateTimestamp / 1000);
+        const dateContainer = this.dateContainer || (this.dateContainer = this.chat.bubbles.getDateContainerByTimestamp(this.dateTimestamp / 1000));
         const allGroups = this.groups.groups;
         let seenSelf = false;
         let mountedAfterCount = 0;
@@ -257,7 +255,14 @@ export class BubbleGroup {
                 ++mountedAfterCount;
             }
         }
-        positionElementByIndex(this.container, dateContainer.container, STICKY_OFFSET + mountedAfterCount);
+        const targetPos = STICKY_OFFSET + mountedAfterCount;
+        if(this.mounted) {
+            if(dateContainer.container.children[targetPos] !== this.container) {
+                positionElementByIndex(this.container, dateContainer.container, targetPos);
+            }
+            return;
+        }
+        positionElementByIndex(this.container, dateContainer.container, targetPos);
         ++dateContainer.groupsLength;
         this.mounted = true;
         if(!skipUpdateGroupsClassNames) {
