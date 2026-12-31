@@ -1,0 +1,166 @@
+export const peerUser = (id) => ({_: 'peerUser', user_id: id});
+export const peerChat = (id) => ({_: 'peerChat', chat_id: id});
+export const peerChannel = (id) => ({_: 'peerChannel', channel_id: id});
+export const peerId = (peer) => peer.user_id ?? peer.chat_id ?? peer.channel_id;
+export const peerKey = (peer) => `${peer._}:${peerId(peer)}`;
+
+export class Entities {
+  users = new Map();
+  chats = new Map();
+  nextUserId = 100001;
+  nextChatId = 300001;
+  nextChannelId = 500001;
+
+  addUser({firstName, lastName, username, phone, bot} = {}) {
+    const id = this.nextUserId++;
+    const user = {
+      id,
+      firstName: firstName ?? `User ${id}`,
+      lastName,
+      username,
+      phone: phone ?? `9996620${id % 10000}`,
+      bot,
+      contacts: new Set()
+    };
+    this.users.set(id, user);
+    return user;
+  }
+
+  addContact(owner, user) {
+    this.users.get(owner.id).contacts.add(user.id);
+  }
+
+  addChat(kind, {title, creator, members = [], forum, username}) {
+    const id = kind === 'group' ? this.nextChatId++ : this.nextChannelId++;
+    const chat = {
+      id,
+      kind,
+      title: title ?? `Chat ${id}`,
+      username,
+      forum,
+      creatorId: creator.id,
+      members: new Set([creator, ...members].map((user) => user.id)),
+      date: this.now,
+      topics: new Map(),
+      messages: [],
+      nextMessageId: 1,
+      pts: 1,
+      log: [],
+      peer: kind === 'group' ? peerChat(id) : peerChannel(id)
+    };
+    this.chats.set(id, chat);
+    return chat;
+  }
+
+  /** As on Telegram, an access hash is only valid for the account it was given to. */
+  accessHash(viewerId, id) {
+    return (BigInt(viewerId) * 1000003n + BigInt(id) * 7919n).toString();
+  }
+
+  userView(viewerId, id) {
+    const user = this.users.get(id);
+    const viewer = this.users.get(viewerId);
+    const self = id === viewerId;
+    const contact = viewer?.contacts.has(id);
+    return {
+      _: 'user',
+      pFlags: {
+        ...(self && {self: true}),
+        ...(contact && {contact: true}),
+        ...(contact && user.contacts.has(viewerId) && {mutual_contact: true}),
+        ...(user.bot && {bot: true})
+      },
+      id,
+      access_hash: this.accessHash(viewerId, id),
+      first_name: user.firstName,
+      ...(user.lastName && {last_name: user.lastName}),
+      ...(user.username && {username: user.username}),
+      ...((self || contact) && {phone: user.phone}),
+      ...(user.bot ? {bot_info_version: 1} : {status: {_: 'userStatusRecently', pFlags: {}}})
+    };
+  }
+
+  chatView(viewerId, id) {
+    const chat = this.chats.get(id);
+    const creator = chat.creatorId === viewerId;
+    const left = !chat.members.has(viewerId);
+    const photo = {_: 'chatPhotoEmpty'};
+    if(chat.kind === 'group') {
+      return {
+        _: 'chat',
+        pFlags: {...(creator && {creator: true}), ...(left && {left: true})},
+        id,
+        title: chat.title,
+        photo,
+        participants_count: chat.members.size,
+        date: chat.date,
+        version: 1
+      };
+    }
+
+    return {
+      _: 'channel',
+      pFlags: {
+        ...(creator && {creator: true}),
+        ...(left && {left: true}),
+        ...(chat.kind === 'channel' ? {broadcast: true} : {megagroup: true}),
+        ...(chat.forum && {forum: true})
+      },
+      id,
+      access_hash: this.accessHash(viewerId, id),
+      title: chat.title,
+      ...(chat.username && {username: chat.username}),
+      photo,
+      date: chat.date,
+      participants_count: chat.members.size
+    };
+  }
+
+  /** `users` and `chats` vectors for every peer the given TL values mention. */
+  peersIn(viewerId, ...values) {
+    const users = new Set();
+    const chats = new Set();
+    const visit = (value) => {
+      if(!value || typeof(value) !== 'object' || ArrayBuffer.isView(value)) {
+        return;
+      }
+      if(value._ === 'peerUser') users.add(value.user_id);
+      else if(value._ === 'peerChat') chats.add(value.chat_id);
+      else if(value._ === 'peerChannel') chats.add(value.channel_id);
+      else Object.values(value).forEach(visit);
+    };
+    values.forEach(visit);
+    return {
+      users: [...users].map((id) => this.userView(viewerId, id)),
+      chats: [...chats].map((id) => this.chatView(viewerId, id))
+    };
+  }
+
+  peerFromInput(viewerId, input, error) {
+    const hashed = (id, known, type) => {
+      if(!known || String(input.access_hash) !== this.accessHash(viewerId, id)) {
+        throw error(type);
+      }
+    };
+    switch(input?._) {
+      case 'inputPeerSelf':
+      case 'inputUserSelf':
+        return peerUser(viewerId);
+      case 'inputPeerUser':
+      case 'inputUser':
+        hashed(input.user_id, this.users.has(input.user_id), 'PEER_ID_INVALID');
+        return peerUser(input.user_id);
+      case 'inputPeerChat':
+        if(!this.chats.get(input.chat_id)?.members.has(viewerId)) {
+          throw error('PEER_ID_INVALID');
+        }
+        return peerChat(input.chat_id);
+      case 'inputPeerChannel':
+      case 'inputChannel':
+        hashed(input.channel_id, this.chats.has(input.channel_id), 'CHANNEL_INVALID');
+        return peerChannel(input.channel_id);
+      default:
+        throw error('PEER_ID_INVALID');
+    }
+  }
+}

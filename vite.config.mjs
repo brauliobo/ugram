@@ -150,7 +150,9 @@ export default defineConfig({
       // Playwright browser specs live here and must not be run by vitest (jsdom)
       '**/e2e/**',
       // Electron Playwright specs have their own runner and desktop fixture
-      '**/e2e-electron/**'
+      '**/e2e-electron/**',
+      // Integration tests boot the whole app and run with vitest.integration.config.mjs
+      '**/tests/integration/**'
     ],
     environment: 'jsdom',
     // otherwise, solid would be loaded twice:

@@ -1,0 +1,161 @@
+/**
+ * Documented Telegram API RPC errors by method (core.telegram.org/api/errors).
+ * Any error raised by a mock handler or injected via `failNext` is checked
+ * against this table so tests never invent non-existent Telegram errors.
+ */
+
+const UNIVERSAL_ERROR_PATTERNS = [
+  {code: 420, pattern: /^FLOOD_WAIT_\d+$/},
+  {code: 420, pattern: /^SLOWMODE_WAIT_\d+$/},
+  {code: 303, pattern: /^(PHONE|NETWORK|USER|STATS|FILE)_MIGRATE_\d+$/},
+  {code: 401, pattern: /^AUTH_KEY_UNREGISTERED$/},
+  {code: 401, pattern: /^AUTH_KEY_INVALID$/},
+  {code: 401, pattern: /^SESSION_REVOKED$/},
+  {code: 401, pattern: /^SESSION_EXPIRED$/},
+  {code: 401, pattern: /^USER_DEACTIVATED$/},
+  {code: 401, pattern: /^USER_DEACTIVATED_BAN$/},
+  {code: 400, pattern: /^FILE_REFERENCE_EXPIRED$/},
+  {code: 400, pattern: /^FILE_REFERENCE_INVALID$/},
+  {code: 400, pattern: /^INPUT_USER_DEACTIVATED$/},
+  {code: 500, pattern: /^RPC_CALL_FAIL$/},
+  {code: 503, pattern: /^TIMEOUT$/}
+];
+
+const METHOD_ERRORS = {
+  'auth.sendCode': {
+    PHONE_NUMBER_INVALID: 400,
+    PHONE_NUMBER_BANNED: 400,
+    PHONE_NUMBER_FLOOD: 400,
+    PHONE_NUMBER_APP_SIGNUP_FORBIDDEN: 400,
+    API_ID_INVALID: 400,
+    API_ID_PUBLISHED_FLOOD: 400
+  },
+  'auth.signIn': {
+    PHONE_CODE_EMPTY: 400,
+    PHONE_CODE_EXPIRED: 400,
+    PHONE_CODE_INVALID: 400,
+    PHONE_NUMBER_INVALID: 400,
+    PHONE_NUMBER_UNOCCUPIED: 400,
+    SESSION_PASSWORD_NEEDED: 401
+  },
+  'auth.signUp': {
+    FIRSTNAME_INVALID: 400,
+    LASTNAME_INVALID: 400,
+    PHONE_CODE_EXPIRED: 400,
+    PHONE_CODE_INVALID: 400,
+    PHONE_NUMBER_OCCUPIED: 400,
+    PHONE_NUMBER_FLOOD: 400
+  },
+  'messages.getHistory': {
+    CHANNEL_INVALID: 400,
+    CHANNEL_PRIVATE: 400,
+    CHAT_ID_INVALID: 400,
+    PEER_ID_INVALID: 400,
+    USER_ID_INVALID: 400,
+    MSG_ID_INVALID: 400
+  },
+  'messages.getDialogs': {
+    FOLDER_ID_INVALID: 400,
+    OFFSET_PEER_ID_INVALID: 400
+  },
+  'messages.sendMessage': {
+    PEER_ID_INVALID: 400,
+    USER_ID_INVALID: 400,
+    CHANNEL_INVALID: 400,
+    CHANNEL_PRIVATE: 400,
+    CHAT_WRITE_FORBIDDEN: 403,
+    CHAT_SEND_PLAIN_FORBIDDEN: 403,
+    MESSAGE_EMPTY: 400,
+    MESSAGE_TOO_LONG: 400,
+    REPLY_MESSAGE_ID_INVALID: 400,
+    SCHEDULE_DATE_TOO_LATE: 400,
+    SCHEDULE_TOO_MUCH: 400,
+    USER_IS_BLOCKED: 403
+  },
+  'messages.editMessage': {
+    MESSAGE_ID_INVALID: 400,
+    MESSAGE_NOT_MODIFIED: 400,
+    MESSAGE_EDIT_TIME_EXPIRED: 400,
+    MESSAGE_AUTHOR_REQUIRED: 403,
+    MESSAGE_EMPTY: 400,
+    MESSAGE_TOO_LONG: 400,
+    PEER_ID_INVALID: 400,
+    CHAT_ADMIN_REQUIRED: 400
+  },
+  'messages.deleteMessages': {
+    MESSAGE_DELETE_FORBIDDEN: 403,
+    MESSAGE_ID_INVALID: 400
+  },
+  'channels.deleteMessages': {
+    CHANNEL_INVALID: 400,
+    CHANNEL_PRIVATE: 400,
+    MESSAGE_DELETE_FORBIDDEN: 403,
+    CHAT_ADMIN_REQUIRED: 400
+  },
+  'messages.deleteHistory': {
+    PEER_ID_INVALID: 400,
+    CHANNEL_PRIVATE: 400,
+    CHAT_ADMIN_REQUIRED: 400
+  },
+  'messages.readHistory': {
+    PEER_ID_INVALID: 400,
+    CHANNEL_INVALID: 400,
+    CHANNEL_PRIVATE: 400
+  },
+  'channels.readHistory': {
+    CHANNEL_INVALID: 400,
+    CHANNEL_PRIVATE: 400
+  },
+  'messages.search': {
+    PEER_ID_INVALID: 400,
+    CHANNEL_INVALID: 400,
+    CHANNEL_PRIVATE: 400,
+    SEARCH_QUERY_EMPTY: 400
+  },
+  'users.getUsers': {
+    USER_ID_INVALID: 400
+  },
+  'users.getFullUser': {
+    USER_ID_INVALID: 400
+  },
+  'channels.getChannels': {
+    CHANNEL_INVALID: 400,
+    CHANNEL_PRIVATE: 400
+  },
+  'channels.getFullChannel': {
+    CHANNEL_INVALID: 400,
+    CHANNEL_PRIVATE: 400
+  },
+  'messages.getStickerSet': {
+    STICKERSET_INVALID: 400
+  },
+  'upload.getFile': {
+    LOCATION_INVALID: 400,
+    OFFSET_INVALID: 400,
+    LIMIT_INVALID: 400,
+    FILE_ID_INVALID: 400
+  }
+};
+
+export class TelegramRpcError extends Error {
+  constructor(code, type) {
+    super(`Telegram RPC error ${code}: ${type}`);
+    this.code = code;
+    this.type = type;
+  }
+}
+
+export function createRpcError(method, type) {
+  for(const u of UNIVERSAL_ERROR_PATTERNS) {
+    if(u.pattern.test(type)) {
+      return new TelegramRpcError(u.code, type);
+    }
+  }
+  const methodTable = METHOD_ERRORS[method];
+  if(methodTable && type in methodTable) {
+    return new TelegramRpcError(methodTable[type], type);
+  }
+  throw new Error(
+    `Undocumented Telegram error "${type}" for method "${method}". Add it to src/tests/telegramApi/errors.js only if documented on core.telegram.org/api/errors.`
+  );
+}

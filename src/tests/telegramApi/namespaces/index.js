@@ -1,0 +1,16 @@
+import account from './account';
+import auth from './auth';
+import channels from './channels';
+import communities from './communities';
+import contacts from './contacts';
+import help from './help';
+import langpack from './langpack';
+import messages from './messages';
+import payments from './payments';
+import reactions from './reactions';
+import stickers from './stickers';
+import stories from './stories';
+import updates from './updates';
+import users from './users';
+
+export const namespaces = [account, auth, channels, communities, contacts, help, langpack, messages, payments, reactions, stickers, stories, updates, users];

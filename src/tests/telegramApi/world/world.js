@@ -1,0 +1,340 @@
+import {Entities, peerChannel, peerChat, peerId, peerKey, peerUser} from './entities';
+
+/**
+ * The account state of the whole network: entities, per-account message boxes for private
+ * chats and basic groups, shared boxes for channels, and the pts of each. Commands change
+ * it and publish the updates the affected accounts would receive.
+ */
+export class World extends Entities {
+  now = Math.floor(Date.now() / 1000) - 3600;
+  accounts = new Map();
+  nextUid = 1;
+  publish = () => {};
+
+  account(userId) {
+    let account = this.accounts.get(userId);
+    if(!account) {
+      account = {pts: 1, nextMessageId: 1, messages: [], log: [], dialogs: new Map()};
+      this.accounts.set(userId, account);
+    }
+    return account;
+  }
+
+  addUser(options) {
+    const user = super.addUser(options);
+    this.account(user.id);
+    return user;
+  }
+
+  addGroup(options) {
+    const chat = this.addChat('group', options);
+    this.send(options.creator.id, chat.peer, {action: {_: 'messageActionChatCreate', title: chat.title, users: [...chat.members]}});
+    return chat;
+  }
+
+  addChannel(options) {
+    return this.createChannel('channel', options);
+  }
+
+  addSupergroup(options) {
+    return this.createChannel('supergroup', options);
+  }
+
+  createChannel(kind, options) {
+    const chat = this.addChat(kind, options);
+    this.send(options.creator.id, chat.peer, {action: {_: 'messageActionChannelCreate', title: chat.title}});
+    return chat;
+  }
+
+  isChannel(peer) {
+    return peer._ === 'peerChannel';
+  }
+
+  dialogState(userId, peer) {
+    const {dialogs} = this.account(userId);
+    let state = dialogs.get(peerKey(peer));
+    if(!state) {
+      state = {peer, readInbox: 0, readOutbox: 0, pinned: false, unreadMark: false, folderId: 0};
+      dialogs.set(peerKey(peer), state);
+    }
+    return state;
+  }
+
+  /** Newest first, as `userId` sees the peer. */
+  history(userId, peer) {
+    const messages = this.isChannel(peer) ?
+      this.chats.get(peer.channel_id).messages :
+      this.account(userId).messages.filter((message) => peerKey(message.peer) === peerKey(peer));
+    return messages.slice().sort((a, b) => b.id - a.id);
+  }
+
+  message(userId, peer, id) {
+    return this.history(userId, peer).find((message) => message.id === id);
+  }
+
+  unread(userId, peer) {
+    const {readInbox} = this.dialogState(userId, peer);
+    return this.history(userId, peer).filter((message) => message.id > readInbox && message.fromId !== userId && !message.action);
+  }
+
+  /** The account that receives a copy of a private or basic group message, with its peer for it. */
+  recipients(fromId, peer) {
+    if(peer._ === 'peerChat') {
+      return [...this.chats.get(peer.chat_id).members].map((userId) => [userId, peer]);
+    }
+
+    const to = peer.user_id;
+    return to === fromId ? [[fromId, peer]] : [[fromId, peer], [to, peerUser(fromId)]];
+  }
+
+  replyHeader(userId, peer, replyToId) {
+    const replied = this.message(userId, peer, replyToId);
+    return replied && {uid: replied.uid, id: replied.id};
+  }
+
+  /** Returns the sender's copy and the pts its box or channel reached. */
+  send(fromId, peer, {text = '', entities, media, replyTo, groupedId, action} = {}) {
+    const content = {
+      uid: this.nextUid++,
+      fromId,
+      date: ++this.now,
+      message: text,
+      ...(entities?.length && {entities}),
+      ...(media && {media}),
+      ...(groupedId && {groupedId}),
+      ...(action && {action})
+    };
+    const reply = replyTo && this.replyHeader(fromId, peer, replyTo);
+
+    if(this.isChannel(peer)) {
+      const chat = this.chats.get(peer.channel_id);
+      const message = {...content, id: chat.nextMessageId++, peer, post: chat.kind === 'channel', replyTo: reply?.id};
+      chat.messages.push(message);
+      this.dialogState(fromId, peer).readInbox = message.id;
+      this.publishToChannel(chat, {_: 'updateNewChannelMessage', message, pts: ++chat.pts, pts_count: 1});
+      return {message, pts: chat.pts};
+    }
+
+    let sent;
+    for(const [userId, boxPeer] of this.recipients(fromId, peer)) {
+      const account = this.account(userId);
+      const replied = reply && account.messages.find((message) => message.uid === reply.uid);
+      const message = {...content, id: account.nextMessageId++, peer: boxPeer, replyTo: replied?.id};
+      account.messages.push(message);
+      this.dialogState(userId, boxPeer).hidden = false;
+      const update = this.log(userId, {_: 'updateNewMessage', message, pts: ++account.pts, pts_count: 1});
+      if(userId === fromId) {
+        sent = {message, pts: account.pts};
+        this.dialogState(userId, boxPeer).readInbox = message.id;
+      }
+
+      this.publish(userId, update);
+    }
+
+    return sent;
+  }
+
+  log(userId, update) {
+    this.account(userId).log.push(update);
+    return update;
+  }
+
+  publishToChannel(chat, update) {
+    chat.log.push(update);
+    chat.members.forEach((userId) => this.publish(userId, update));
+  }
+
+  edit(userId, peer, id, {text, entities}) {
+    const original = this.message(userId, peer, id);
+    const changes = {message: text, entities: entities?.length ? entities : undefined, editDate: ++this.now};
+
+    if(this.isChannel(peer)) {
+      const chat = this.chats.get(peer.channel_id);
+      Object.assign(original, changes);
+      this.publishToChannel(chat, {_: 'updateEditChannelMessage', message: original, pts: ++chat.pts, pts_count: 1});
+      return {message: original, pts: chat.pts};
+    }
+
+    let edited;
+    for(const [accountId, account] of this.accounts) {
+      for(const message of account.messages.filter((message) => message.uid === original.uid)) {
+        Object.assign(message, changes);
+        const update = this.log(accountId, {_: 'updateEditMessage', message, pts: ++account.pts, pts_count: 1});
+        if(accountId === userId) edited = {message, pts: account.pts};
+        this.publish(accountId, update);
+      }
+    }
+
+    return edited;
+  }
+
+  /** Private and basic group messages; `revoke` also removes the other accounts' copies. */
+  delete(userId, ids, revoke) {
+    const uids = new Set(this.account(userId).messages.filter((message) => ids.includes(message.id)).map((message) => message.uid));
+    const result = {pts: this.account(userId).pts, ptsCount: 0};
+    for(const [accountId, account] of this.accounts) {
+      if(accountId !== userId && !revoke) {
+        continue;
+      }
+
+      const removed = account.messages.filter((message) => uids.has(message.uid)).map((message) => message.id);
+      if(!removed.length) {
+        continue;
+      }
+
+      account.messages = account.messages.filter((message) => !uids.has(message.uid));
+      account.pts += removed.length;
+      const update = this.log(accountId, {_: 'updateDeleteMessages', messages: removed, pts: account.pts, pts_count: removed.length});
+      if(accountId === userId) Object.assign(result, {pts: account.pts, ptsCount: removed.length});
+      this.publish(accountId, update);
+    }
+
+    return result;
+  }
+
+  deleteFromChannel(channelId, ids) {
+    const chat = this.chats.get(channelId);
+    const removed = chat.messages.filter((message) => ids.includes(message.id)).map((message) => message.id);
+    if(removed.length) {
+      chat.messages = chat.messages.filter((message) => !ids.includes(message.id));
+      chat.pts += removed.length;
+      this.publishToChannel(chat, {_: 'updateDeleteChannelMessages', channel_id: channelId, messages: removed, pts: chat.pts, pts_count: removed.length});
+    }
+
+    return {pts: chat.pts, ptsCount: removed.length};
+  }
+
+  read(userId, peer, maxId) {
+    const state = this.dialogState(userId, peer);
+    const top = this.history(userId, peer)[0]?.id ?? 0;
+    const upTo = Math.min(maxId || top, top);
+    const read = this.unread(userId, peer).filter((message) => message.id <= upTo);
+    state.readInbox = Math.max(state.readInbox, upTo);
+    state.unreadMark = false;
+    const stillUnread = this.unread(userId, peer).length;
+
+    if(this.isChannel(peer)) {
+      read.length && this.publish(userId, {
+        _: 'updateReadChannelInbox',
+        channel_id: peer.channel_id,
+        max_id: state.readInbox,
+        still_unread_count: stillUnread,
+        pts: this.chats.get(peer.channel_id).pts
+      });
+      return;
+    }
+
+    const account = this.account(userId);
+    if(!read.length) {
+      return {pts: account.pts, ptsCount: 0};
+    }
+
+    const inbox = this.log(userId, {
+      _: 'updateReadHistoryInbox',
+      peer,
+      max_id: state.readInbox,
+      still_unread_count: stillUnread,
+      pts: ++account.pts,
+      pts_count: 1
+    });
+    const result = {pts: account.pts, ptsCount: 1};
+    this.publish(userId, inbox);
+    this.markOutboxRead(userId, peer, read);
+    return result;
+  }
+
+  markOutboxRead(readerId, peer, read) {
+    const uids = new Set(read.map((message) => message.uid));
+    for(const authorId of new Set(read.map((message) => message.fromId))) {
+      const account = this.account(authorId);
+      const authorPeer = peer._ === 'peerUser' ? peerUser(readerId) : peer;
+      const maxId = Math.max(0, ...account.messages.filter((message) => uids.has(message.uid)).map((message) => message.id));
+      if(!maxId) {
+        continue;
+      }
+
+      this.dialogState(authorId, authorPeer).readOutbox = maxId;
+      this.publish(authorId, this.log(authorId, {_: 'updateReadHistoryOutbox', peer: authorPeer, max_id: maxId, pts: ++account.pts, pts_count: 1}));
+    }
+  }
+
+  deleteHistory(userId, peer, {revoke, justClear}) {
+    const result = this.delete(userId, this.history(userId, peer).map((message) => message.id), revoke);
+    const state = this.dialogState(userId, peer);
+    if(justClear) {
+      const account = this.account(userId);
+      const message = {
+        uid: this.nextUid++,
+        id: account.nextMessageId++,
+        peer,
+        fromId: userId,
+        date: ++this.now,
+        message: '',
+        action: {_: 'messageActionHistoryClear'}
+      };
+      account.messages.push(message);
+      state.readInbox = message.id;
+    } else {
+      state.hidden = true;
+    }
+
+    return result;
+  }
+
+  dialogPeers(userId) {
+    const peers = new Map();
+    this.account(userId).messages.forEach(({peer}) => peers.set(peerKey(peer), peer));
+    this.chats.forEach((chat) => {
+      chat.kind !== 'group' && chat.members.has(userId) && peers.set(peerKey(chat.peer), chat.peer);
+    });
+    return [...peers.values()].filter((peer) => !this.dialogState(userId, peer).hidden && this.history(userId, peer).length);
+  }
+
+  dialogView(userId, peer) {
+    const state = this.dialogState(userId, peer);
+    return {
+      _: 'dialog',
+      pFlags: {...(state.pinned && {pinned: true}), ...(state.unreadMark && {unread_mark: true})},
+      peer,
+      top_message: this.history(userId, peer)[0]?.id ?? 0,
+      read_inbox_max_id: state.readInbox,
+      read_outbox_max_id: state.readOutbox,
+      unread_count: this.unread(userId, peer).length,
+      unread_mentions_count: 0,
+      unread_reactions_count: 0,
+      unread_poll_votes_count: 0,
+      notify_settings: {_: 'peerNotifySettings', pFlags: {}},
+      ...(this.isChannel(peer) && {pts: this.chats.get(peerId(peer)).pts}),
+      ...(state.folderId && {folder_id: state.folderId})
+    };
+  }
+
+  messageView(viewerId, message) {
+    const {id, peer, fromId, date, post, action, replyTo, media, entities, editDate, groupedId} = message;
+    const out = fromId === viewerId && !post;
+    const base = {
+      pFlags: {...(out && {out: true}), ...(post && {post: true})},
+      id,
+      ...(!post && (out || peer._ !== 'peerUser') && {from_id: peerUser(fromId)}),
+      peer_id: peer,
+      date,
+      ...(replyTo && {reply_to: {_: 'messageReplyHeader', pFlags: {}, reply_to_msg_id: replyTo}})
+    };
+    if(action) {
+      return {_: 'messageService', ...base, action};
+    }
+
+    return {
+      _: 'message',
+      ...base,
+      message: message.message,
+      ...(entities && {entities}),
+      ...(media && {media}),
+      ...(editDate && {edit_date: editDate}),
+      ...(groupedId && {grouped_id: groupedId}),
+      ...(post && {views: 1, forwards: 0})
+    };
+  }
+}
+
+export {peerChannel, peerChat, peerKey, peerUser};

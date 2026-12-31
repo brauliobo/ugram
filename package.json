@@ -21,6 +21,7 @@
     "api-registry:diff": "node scripts/api-registry.mjs --diff",
     "api-registry:check": "node scripts/api-registry.mjs --check",
     "test": "vitest",
+    "test:int": "vitest run -c vitest.integration.config.mjs",
     "test:ephemeral-bot": "node ./src/tests/fixtures/ephemeralBot/bot.mjs",
     "test:lottie": "playwright test",
     "test:e2e": "playwright test",

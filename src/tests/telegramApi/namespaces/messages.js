@@ -1,0 +1,178 @@
+import {dialogsPage, messagesResult, orderedDialogPeers, samePeer, window} from './pages';
+
+const MAX_LENGTH = 4096;
+
+function peerOf({world, me, error}, input) {
+  return world.peerFromInput(me, input, error);
+}
+
+function textOf({error}, message) {
+  if(!message.trim()) {
+    throw error('MESSAGE_EMPTY');
+  }
+  if(message.length > MAX_LENGTH) {
+    throw error('MESSAGE_TOO_LONG');
+  }
+
+  return message;
+}
+
+function affected({pts, ptsCount}) {
+  return {_: 'messages.affectedMessages', pts, pts_count: ptsCount};
+}
+
+export default {
+  'messages.getAllDrafts'(params, {world}) {
+    return {_: 'updates', updates: [], users: [], chats: [], date: world.now, seq: 0};
+  },
+
+  'messages.receivedMessages'() {
+    return [];
+  },
+
+  'messages.getDialogs'(params, context) {
+    const {world, me, error} = context;
+    const {folder_id = 0, offset_date, offset_peer, limit, pFlags} = params;
+    let peers = orderedDialogPeers(world, me, folder_id)
+    .filter((peer) => !pFlags?.exclude_pinned || !world.dialogState(me, peer).pinned);
+    const count = peers.length;
+    if(offset_peer._ !== 'inputPeerEmpty') {
+      const offset = world.peerFromInput(me, offset_peer, error);
+      peers = peers.slice(peers.findIndex((peer) => samePeer(peer, offset)) + 1);
+    } else if(offset_date) {
+      peers = peers.filter((peer) => world.history(me, peer)[0].date < offset_date);
+    }
+
+    const page = dialogsPage(context, peers.slice(0, limit));
+    return peers.length === count && count <= limit ?
+      {_: 'messages.dialogs', ...page} :
+      {_: 'messages.dialogsSlice', count, ...page};
+  },
+
+  'messages.getPinnedDialogs'({folder_id}, context) {
+    const {world, me} = context;
+    const peers = orderedDialogPeers(world, me, folder_id).filter((peer) => world.dialogState(me, peer).pinned);
+    return {_: 'messages.peerDialogs', ...dialogsPage(context, peers), state: context.server.handlers['updates.getState']({}, context)};
+  },
+
+  'messages.getPeerDialogs'({peers}, context) {
+    const requested = peers
+    .map((input) => peerOf(context, input.peer))
+    .filter((peer) => context.world.history(context.me, peer).length);
+    return {_: 'messages.peerDialogs', ...dialogsPage(context, requested), state: context.server.handlers['updates.getState']({}, context)};
+  },
+
+  'messages.getScheduledHistory'({peer}, context) {
+    return messagesResult(context, peerOf(context, peer), [], 0);
+  },
+
+  'messages.getPeerSettings'({peer}, context) {
+    const target = peerOf(context, peer);
+    return {_: 'messages.peerSettings', settings: {_: 'peerSettings', pFlags: {}}, ...context.world.peersIn(context.me, target)};
+  },
+
+  'messages.setTyping'(params, context) {
+    peerOf(context, params.peer);
+    return true;
+  },
+
+  'messages.getDialogFilters'() {
+    return {_: 'messages.dialogFilters', pFlags: {}, filters: [{_: 'dialogFilterDefault'}]};
+  },
+
+  'messages.getHistory'(params, context) {
+    const peer = peerOf(context, params.peer);
+    const history = context.world.history(context.me, peer);
+    return messagesResult(context, peer, window(history, params), history.length);
+  },
+
+  'messages.search'(params, context) {
+    const {world, me} = context;
+    const peer = peerOf(context, params.peer);
+    const filter = params.filter._;
+    const found = world.history(me, peer).filter((message) => {
+      if(message.action || !message.message.toLowerCase().includes(params.q.toLowerCase())) {
+        return false;
+      }
+
+      switch(filter) {
+        case 'inputMessagesFilterEmpty': return true;
+        case 'inputMessagesFilterPinned': return !!message.pinned;
+        case 'inputMessagesFilterPhotos': return message.media?._ === 'messageMediaPhoto';
+        case 'inputMessagesFilterDocument': return message.media?._ === 'messageMediaDocument';
+        case 'inputMessagesFilterUrl': return /https?:\/\//.test(message.message);
+        default: return false;
+      }
+    });
+    return messagesResult(context, peer, window(found, params), found.length);
+  },
+
+  'messages.getMessages'({id}, {world, me}) {
+    const messages = world.account(me).messages
+    .filter((message) => id.some((input) => input.id === message.id))
+    .map((message) => world.messageView(me, message));
+    return {_: 'messages.messages', messages, topics: [], ...world.peersIn(me, messages)};
+  },
+
+  'messages.sendMessage'(params, context) {
+    const {world, me, server} = context;
+    const peer = peerOf(context, params.peer);
+    const sent = world.send(me, peer, {
+      text: textOf(context, params.message),
+      entities: params.entities,
+      replyTo: params.reply_to?.reply_to_msg_id
+    });
+    const message = world.messageView(me, sent.message);
+    if(world.isChannel(peer)) {
+      const update = {_: 'updateNewChannelMessage', message: sent.message, pts: sent.pts, pts_count: 1};
+      return server.updates(me, [{_: 'updateMessageID', id: message.id, random_id: params.random_id}, update]);
+    }
+
+    return {
+      _: 'updateShortSentMessage',
+      pFlags: {out: true},
+      id: message.id,
+      pts: sent.pts,
+      pts_count: 1,
+      date: message.date,
+      ...(message.entities && {entities: message.entities})
+    };
+  },
+
+  'messages.editMessage'(params, context) {
+    const {world, me, server, error} = context;
+    const peer = peerOf(context, params.peer);
+    const message = world.message(me, peer, params.id);
+    if(!message) {
+      throw error('MESSAGE_ID_INVALID');
+    }
+    if(message.fromId !== me) {
+      throw error('MESSAGE_AUTHOR_REQUIRED');
+    }
+
+    const text = textOf(context, params.message ?? message.message);
+    if(text === message.message && JSON.stringify(params.entities) === JSON.stringify(message.entities)) {
+      throw error('MESSAGE_NOT_MODIFIED');
+    }
+
+    const edited = world.edit(me, peer, params.id, {text, entities: params.entities});
+    const type = world.isChannel(peer) ? 'updateEditChannelMessage' : 'updateEditMessage';
+    return server.updates(me, [{_: type, message: edited.message, pts: edited.pts, pts_count: 1}]);
+  },
+
+  'messages.deleteMessages'({id, pFlags}, {world, me}) {
+    return affected(world.delete(me, id, !!pFlags?.revoke));
+  },
+
+  'messages.deleteHistory'({peer, pFlags}, context) {
+    const result = context.world.deleteHistory(context.me, peerOf(context, peer), {
+      revoke: !!pFlags?.revoke,
+      justClear: !!pFlags?.just_clear
+    });
+    return {_: 'messages.affectedHistory', pts: result.pts, pts_count: result.ptsCount, offset: 0};
+  },
+
+  'messages.readHistory'({peer, max_id}, context) {
+    return affected(context.world.read(context.me, peerOf(context, peer), max_id));
+  }
+};
