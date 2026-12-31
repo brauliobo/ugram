@@ -9,39 +9,12 @@ const {confettiCreate, getPollVoteRestriction, listeners, openMedia, sendVote, w
   wrapPhotoMock: vi.fn(async({container}) => container.append(document.createElement('img')))
 }));
 
-vi.mock('@backend', async(importOriginal) => {
-  const actual = await importOriginal();
-  return {
-    default: {
-      get model() {
-        return actual.default.model;
-      },
-      polls: {
-        addPollAnswer: vi.fn(async() => {}),
-        getPollVoteRestriction,
-        sendVote,
-        setPollVoteRestriction: vi.fn()
-      },
-      session: {getServerTimeOffset: vi.fn(async() => 0)}
-    }
-  };
-});
-
 vi.mock('@lib/rootScope', () => ({
   default: {
     addEventListener(type, listener) {
       const values = listeners.get(type) || new Set();
       values.add(listener);
       listeners.set(type, values);
-    },
-    managers: {
-      appPollsManager: {
-        addPollAnswer: vi.fn(async() => {}),
-        getPollVoteRestriction,
-        sendVote,
-        setPollVoteRestriction: vi.fn()
-      },
-      timeManager: {getServerTimeOffset: vi.fn(async() => 0)}
     },
     myId: 7,
     removeEventListener(type, listener) {
@@ -83,6 +56,7 @@ vi.mock('@lib/langPack', () => ({
 }));
 vi.mock('@lib/richTextProcessor/wrapRichText', () => ({default: text => document.createTextNode(text)}));
 
+import {mockBackend} from '@/tests/helpers/mockBackend';
 import {createPollMessageContent} from './pollMessageContentNative';
 
 function createParentMiddleware() {
@@ -132,6 +106,15 @@ describe('native poll message content', () => {
     getPollVoteRestriction.mockClear();
     openMedia.mockClear();
     wrapPhotoMock.mockClear();
+    mockBackend({
+      polls: {
+        addPollAnswer: vi.fn(async() => {}),
+        getPollVoteRestriction,
+        sendVote,
+        setPollVoteRestriction: vi.fn()
+      },
+      session: {getServerTimeOffset: vi.fn(async() => 0)}
+    });
   });
 
   it('keeps multiple-choice selection local until the footer submits it', async() => {

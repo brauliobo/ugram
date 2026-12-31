@@ -39,13 +39,8 @@ vi.mock('@lib/langPack', () => ({
     return element;
   }
 }));
-vi.mock('@backend', () => ({
-  default: {payments: {resolveGiftOffer: mocks.resolveOffer}}
-}));
-vi.mock('@lib/rootScope', () => ({
-  default: {managers: {appGiftsManager: {resolveGiftOffer: mocks.resolveOffer}}}
-}));
 
+import {mockBackend} from '@/tests/helpers/mockBackend';
 import {
   createStarGiftOfferBubble,
   createStarGiftOfferReplyMarkup,
@@ -74,6 +69,7 @@ describe('native star-gift offer bubble', () => {
   beforeEach(() => {
     mocks.now = 100;
     vi.clearAllMocks();
+    mockBackend({payments: {resolveGiftOffer: mocks.resolveOffer}});
   });
 
   it('renders pending status and opens gift details without a framework root', () => {

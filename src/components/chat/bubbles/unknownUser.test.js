@@ -1,4 +1,4 @@
-import {describe, expect, it, vi} from 'vitest';
+import {beforeEach, describe, expect, it, vi} from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   commonChats: vi.fn(),
@@ -70,16 +70,9 @@ vi.mock('@lib/richTextProcessor/wrapEmojiText', () => ({
 vi.mock('@lib/richTextProcessor/wrapRichText', () => ({
   default: value => document.createTextNode(value)
 }));
-vi.mock('@backend', () => ({
-  default: {users: {getCommonChats: mocks.commonChats}}
-}));
-vi.mock('@lib/rootScope', () => ({
-  default: {
-    managers: {appUsersManager: {getCommonChats: mocks.commonChats}}
-  }
-}));
 vi.mock('@vendor/emoji', () => ({getCountryEmoji: () => '🇺🇸'}));
 
+import {mockBackend} from '@/tests/helpers/mockBackend';
 import {
   createUnknownUserBubble,
   formatUnknownUserRegistrationDate,
@@ -97,6 +90,10 @@ function createMiddleware() {
 }
 
 describe('native unknown-user bubble', () => {
+  beforeEach(() => {
+    mockBackend({users: {getCommonChats: mocks.commonChats}});
+  });
+
   it('formats registration dates and country names from shared localization data', () => {
     expect(formatUnknownUserRegistrationDate('02.2024')).toMatch(/2024$/);
     expect(formatUnknownUserRegistrationDate('recently')).toBe('recently');
