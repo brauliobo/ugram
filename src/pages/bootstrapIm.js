@@ -42,19 +42,24 @@ export async function bootstrapIm() {
   if(bootstrapState.bootstrapped) return;
   bootstrapState.bootstrapped = true;
 
-  await bootstrapState.services.persistSignedInState();
+  // Persist signed-in state without blocking `#page-chats` reveal or cached
+  // chatlist paint behind MTProto worker + full IndexedDB storage initialization.
+  void Promise.resolve(bootstrapState.services.persistSignedInState()).catch(() => {});
   const pageChatsEl = document.getElementById('page-chats');
   if(pageChatsEl) pageChatsEl.style.display = '';
   blurActiveElement();
 
-  const [loadedDialogsManager, recorder] = await Promise.all([
-    bootstrapState.services.loadDialogsManager(),
-    bootstrapState.services.loadRecorder(),
-    bootstrapState.services.loadFonts(),
-    bootstrapState.services.loadVideoFrameCallback()
-  ]);
+  // Warm fonts, recorder, and rVFC polyfill in the background instead of stalling
+  // the initial cached chatlist paint.
+  void Promise.resolve(bootstrapState.services.loadFonts()).catch(() => {});
+  void Promise.resolve(bootstrapState.services.loadVideoFrameCallback()).catch(() => {});
+  void Promise.resolve(bootstrapState.services.loadRecorder())
+    .then((recorder) => {
+      if(recorder) window.Recorder = recorder.default;
+    })
+    .catch(() => {});
 
-  if(recorder) window.Recorder = recorder.default;
+  const loadedDialogsManager = await bootstrapState.services.loadDialogsManager();
   const dialogsManager = loadedDialogsManager.default || loadedDialogsManager;
   dialogsManager.start();
 

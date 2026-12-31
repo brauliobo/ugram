@@ -250,6 +250,7 @@ export class AutonomousDialogListBase {
             }
             this.loadedDialogsAtLeastOnce = true;
             this.needsRefreshOnActivate = true;
+            this.isPreloading = true;
             const generation = (this.preloadGeneration = (this.preloadGeneration || 0) + 1);
             const canFinish = () => generation === this.preloadGeneration && !!this.sortedList;
             if(typeof this.sortedList.createItemForKey === 'function' && typeof this.sortedList.addItems === 'function') {
@@ -259,12 +260,17 @@ export class AutonomousDialogListBase {
                         this.sortedList.addItems(batch);
                         this.placeholder?.detach(this.sortedList.itemsLength());
                     }
-                }).catch(() => {});
+                }).catch(() => {}).finally(() => {
+                    if(generation === this.preloadGeneration) {
+                        this.isPreloading = false;
+                    }
+                });
             } else {
                 for(const dialog of dialogs) {
                     void this.sortedList.add(this.getDialogKey(dialog), undefined, dialog);
                 }
                 this.placeholder?.detach(dialogs.length);
+                this.isPreloading = false;
             }
             void this.refreshFromStorage().catch(() => {});
             return true;
@@ -273,10 +279,15 @@ export class AutonomousDialogListBase {
         if(hydrateNow()) {
             return;
         }
+        this.isPreloading = true;
         this.checkForDialogsPlaceholder();
         void getColdStartHydrationPromise().then(() => {
-            hydrateNow();
-        }).catch(() => {});
+            if(!hydrateNow()) {
+                this.isPreloading = false;
+            }
+        }).catch(() => {
+            this.isPreloading = false;
+        });
     }
     canAddFetchedDialog(dialog) {
         return !!dialog;

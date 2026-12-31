@@ -97,7 +97,7 @@ export class AppDialogsManager {
       this.xd = this.ensureFolderView(filterId) || this.xds[filterId];
       this.pinnedTransitionFolderId = undefined;
       this.evictFolderViews();
-      const isAlreadyLoaded = !!this.xd.loadedDialogsAtLeastOnce && this.xd.sortedList.itemsLength() > 0;
+      const isAlreadyLoaded = !!(this.xd.loadedDialogsAtLeastOnce && (this.xd.sortedList.itemsLength() > 0 || this.xd.isPreloading));
       if(!isAlreadyLoaded) {
         this.xd.reset();
       }
@@ -589,30 +589,26 @@ export class AppDialogsManager {
     this.disposeStories = this.resizeStoriesList = undefined;
     const {onClick} = foldersSource.getSnapshot();
     const {hydrateFilters} = foldersSource;
-    const addFilters = async(filters) => {
+    const addFilters = (filters) => {
       for(const filter of filters) {
         this.addFilter(filter);
       }
-      await hydrateFilters(filters);
+      return hydrateFilters(filters);
     };
-    let addFiltersPromise;
-    if(haveFilters) {
-      await addFilters(filtersArr);
-    } else {
-      addFiltersPromise = this.managers.filtersStorage.getDialogFilters().then(addFilters);
-    }
-    this.doNotRenderChatList = true;
+
+    // Paint cached dialogs on frame 0 BEFORE any worker RPCs (filter counts,
+    // stories, suggestions, notify settings) so cold start never stalls on worker boot.
     this.isFirstDialogsLoad = true;
-    const wrapPromiseWithMiddleware = middlewarePromise(middleware);
     try {
       this.xd.preloadDialogs();
     } catch{}
-    // show the placeholder before the filters, and then will reset to the default tab again
-    if(!haveFilters) {
-      onClick(0, false);
+
+    let addFiltersPromise;
+    if(haveFilters) {
+      addFiltersPromise = addFilters(filtersArr);
+    } else {
+      addFiltersPromise = this.managers.filtersStorage.getDialogFilters().then(addFilters);
     }
-    addFiltersPromise && (await wrapPromiseWithMiddleware(addFiltersPromise));
-    this.renderStories();
     this.doNotRenderChatList = undefined;
     this.filterId = -1;
     onClick(0, false);
@@ -620,21 +616,40 @@ export class AppDialogsManager {
       this.initListeners();
       this.initedListeners = true;
     }
-    haveFilters && this.showFiltersPromise && (await wrapPromiseWithMiddleware(this.showFiltersPromise));
+
+    const scheduleSecondaryChrome = () => {
+      if(!middleware()) {
+        return;
+      }
+      this.renderStories();
+      if(!this.suggestionContainer) {
+        this.suggestionContainer = document.createElement('div');
+        this.foldersOverlay.prepend(this.suggestionContainer);
+        renderPendingSuggestion(this.suggestionContainer);
+      }
+      if(!this.authorizationContainer) {
+        this.authorizationContainer = document.createElement('div');
+        this.foldersOverlay.prepend(this.authorizationContainer);
+        renderNewAuthorization(this.authorizationContainer);
+      }
+    };
+    if(typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(scheduleSecondaryChrome);
+    } else {
+      scheduleSecondaryChrome();
+    }
+
+    const wrapPromiseWithMiddleware = middlewarePromise(middleware);
+    if(addFiltersPromise) {
+      void wrapPromiseWithMiddleware(addFiltersPromise).catch(noop);
+    }
+    if(haveFilters && this.showFiltersPromise) {
+      void wrapPromiseWithMiddleware(this.showFiltersPromise).catch(noop);
+    }
     this.managers.appNotificationsManager.getNotifyPeerTypeSettings().then((settings) => {
       this.notifyPeerTypeSettings = normalizeNotifyPeerTypeSettings(settings, this.notifyPeerTypeSettings);
     }, noop);
     this.managers.appMessagesManager.fillConversations();
-    if(!this.suggestionContainer) {
-      this.suggestionContainer = document.createElement('div');
-      this.foldersOverlay.prepend(this.suggestionContainer);
-      renderPendingSuggestion(this.suggestionContainer);
-    }
-    if(!this.authorizationContainer) {
-      this.authorizationContainer = document.createElement('div');
-      this.foldersOverlay.prepend(this.authorizationContainer);
-      renderNewAuthorization(this.authorizationContainer);
-    }
   }
 }
 
