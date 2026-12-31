@@ -2,6 +2,7 @@ import isCollapsedCommunity from '@appManagers/utils/communities/isCollapsedComm
 import deepEqual from '@helpers/object/deepEqual';
 import {createObservableSnapshot, createSnapshotAccessor} from '@helpers/observableSnapshot';
 import reconcileValue from '@helpers/object/reconcileValue';
+import {defaultMirrorHub} from '@lib/apiManagerProxy/mirrorHub';
 import rootScope from '@lib/rootScope';
 import {appState} from '@stores/appState';
 import {getPeers} from '@stores/peers';
@@ -22,7 +23,12 @@ export function collectCollapsedCommunityDialogsKey(peers, dialogs, joinedCommun
 }
 
 export function createCommunitiesStore(options) {
-  const observable = createObservableSnapshot({dialogs: {}, fulls: {}, requests: {}, revision: 0});
+  const observable = createObservableSnapshot({
+    dialogs: options.dialogs || {},
+    fulls: options.fulls || {},
+    requests: options.requests || {},
+    revision: 0
+  });
   const cleanups = [];
   const knownCommunityPeerIds = new Set();
   let cachedJoinedCommunities;
@@ -141,6 +147,7 @@ export function createCommunitiesStore(options) {
     reconcileCommunityDialogs: (value) => reconcileMap('dialogs', value),
     reconcileCommunityPeerLinkRequestsState: (id, value) => reconcileEntry('requests', id, value),
     reconcileCommunityPeerLinkRequests: (value) => reconcileMap('requests', value),
+    notifyExternal: () => publish(),
     dispose() {
       cleanups.splice(0).forEach((cleanup) => cleanup());
     }
@@ -157,6 +164,9 @@ const subscribeRootScope = (event, listener) => {
   return () => rootScope.removeEventListener(event, listener);
 };
 export const communitiesStore = createCommunitiesStore({
+  dialogs: defaultMirrorHub.mirrors.communityDialogs,
+  fulls: defaultMirrorHub.mirrors.communityFull,
+  requests: defaultMirrorHub.mirrors.communityPeerLinkRequests,
   getPeers,
   getJoinedCommunityIds: () => appState.joinedCommunityIds,
   subscribeDerived: [
@@ -173,6 +183,9 @@ export const communitiesStore = createCommunitiesStore({
     }
   ]
 });
+defaultMirrorHub.subscribe('communityFull', () => communitiesStore.notifyExternal());
+defaultMirrorHub.subscribe('communityDialogs', () => communitiesStore.notifyExternal());
+defaultMirrorHub.subscribe('communityPeerLinkRequests', () => communitiesStore.notifyExternal());
 
 export const useCommunityDialogs = () => communitiesStore.getCommunityDialogs();
 export const useCollapsedCommunityDialogsKey = () => communitiesStore.useCollapsedCommunityDialogsKey();

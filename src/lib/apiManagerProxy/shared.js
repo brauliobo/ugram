@@ -12,6 +12,11 @@ export const COMMON_EVENT_NAMES = new Set([
   'toggle_using_passcode'
 ]);
 
+export function parseDialogListKey(key) {
+  const separator = key.indexOf(':');
+  return {key: key.slice(separator + 1), kind: key.slice(0, separator)};
+}
+
 export function clearAccountKeyedMap(map, accountNumber, peerId, topicId) {
   if(!map || !map.size) {
     return;

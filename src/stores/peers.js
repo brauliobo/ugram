@@ -1,10 +1,11 @@
+import {defaultMirrorHub} from '@lib/apiManagerProxy/mirrorHub';
 import {createObservableSnapshot, createSnapshotAccessor} from '@helpers/observableSnapshot';
 import {reconcileValueWithStatus} from '@helpers/object/reconcileValue';
 
 const read = (value) => typeof value === 'function' ? value() : value;
 
-export function createPeersStore() {
-  const peers = {};
+export function createPeersStore(options = {}) {
+  const peers = options.peers || {};
   const source = createObservableSnapshot({change: undefined, revision: 0, value: peers});
   const publish = (change) => source.setSnapshot((snapshot) => ({
     change,
@@ -49,6 +50,9 @@ export function createPeersStore() {
     getPeersAccessor: () => accessor((snapshot) => snapshot),
     getUser: (userId) => peers[read(userId)?.toPeerId(false)],
     getUserAccessor: (userId) => peerAccessor(() => read(userId)?.toPeerId(false)),
+    notifyExternal(change) {
+      publish(change);
+    },
     reconcilePeer(peerId, peer) {
       if(!applyPeer(peerId, peer)) return false;
       publish({peerId});
@@ -67,7 +71,10 @@ export function createPeersStore() {
   };
 }
 
-export const peersStore = createPeersStore();
+export const peersStore = createPeersStore({peers: defaultMirrorHub.mirrors.peers});
+defaultMirrorHub.subscribe('peers', (change) => {
+  peersStore.notifyExternal(change);
+});
 export const peersSource = peersStore.source;
 export const getChat = (chatId) => peersStore.getChat(chatId);
 export const getChatAccessor = (chatId) => peersStore.getChatAccessor(chatId);

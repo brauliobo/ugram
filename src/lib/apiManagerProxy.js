@@ -10,7 +10,6 @@ import opusDecodeController from '@lib/opusDecodeController';
 import MTProtoMessagePort from '@lib/mainWorker/mainMessagePort';
 import toggleStorages from '@helpers/toggleStorages';
 import idleController from '@helpers/idleController';
-import {splitDeepPath} from '@helpers/object/setDeepProperty';
 import callbackify from '@helpers/callbackify';
 import {forgetLoadedURL} from '@helpers/dom/loadedUrlCache';
 import {getCurrentAccount} from '@lib/accounts/getCurrentAccount';
@@ -18,26 +17,24 @@ import getProxiedManagers, {createProxiedManagersForAccount} from '@lib/getProxi
 import {setTelegramInvoker} from '@/backends/telegram/transport';
 import noop from '@helpers/noop';
 import AccountController from '@lib/accounts/accountController';
-import getPeerTitle from '@components/wrappers/getPeerTitle';
+import {getPeerDisplayName} from '@helpers/peerDisplayName';
+import limitSymbols from '@helpers/string/limitSymbols';
 import I18n from '@lib/langPack';
 import {NOTIFICATION_BADGE_PATH} from '@config/notifications';
 import {createAppURLForAccount} from '@lib/accounts/createAppURLForAccount';
-import {applyAppSettingsExternalUpdate} from '@stores/appSettings';
 import createNotificationImage from '@helpers/createNotificationImage';
-import PasscodeLockScreenController from '@components/passcodeLock/passcodeLockScreenController';
 import EncryptionKeyStore from '@lib/passcode/keyStore';
 import DeferredIsUsingPasscode from '@lib/passcode/deferredIsUsingPasscode';
 import CacheStorageController from '@lib/files/cacheStorage';
-import getDeepProperty from '@helpers/object/getDeepProperty';
-import {_iterateHistoryStorages} from '@stores/historyStorages';
 import tabId from '@config/tabId';
-import appNavigationController from '@components/appNavigationController';
+import {getLockScreenPort, getNavigationPort} from '@lib/uiHostPort';
 import {createBroadcastChannelWrapper} from '@lib/broadcastChannelWrapper';
 import {unversionedMainBroadcastChannelName} from '@config/broadcastChannel';
 import {getPlatformMultimodal, getPlatformShell} from '@/ugram/platform';
 import {createCacheStorageThreadedControls} from '@lib/apiManagerProxyUtils';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
 import {COMMON_EVENT_NAMES} from '@lib/apiManagerProxy/shared';
+import {defaultMirrorHub} from '@lib/apiManagerProxy/mirrorHub';
 import {createOnMirrorTask, createProcessMirrorTaskMap, mirrorMethods} from '@lib/apiManagerProxy/mirrors';
 import {cacheAndBatchingMethods} from '@lib/apiManagerProxy/cacheAndBatching';
 import {workerMethods} from '@lib/apiManagerProxy/workers';
@@ -49,6 +46,7 @@ export class ApiManagerProxy extends MTProtoMessagePort {
       rootScope.managers = getProxiedManagers();
     }
     this.closeMTProtoWorker = noop;
+    this.mirrorHub = defaultMirrorHub;
     this.sharedObjectURLUpdateListeners = new Set();
     this.folderUnreadCountCache = new Map();
     this.folderUnreadCacheGeneration = 0;
@@ -67,21 +65,7 @@ export class ApiManagerProxy extends MTProtoMessagePort {
       rootScope.managers.appAttachMenuBotsManager.onLanguageChange();
     };
     this.onMirrorTask = createOnMirrorTask(this);
-    this.mirrors = {
-      state: undefined,
-      thumbs: {},
-      stickerThumbs: {},
-      availableReactions: undefined,
-      messages: {},
-      groupedMessages: {},
-      peers: {},
-      communityFull: {},
-      communityDialogs: {},
-      communityPeerLinkRequests: {},
-      avatars: {},
-      historyStorage: undefined,
-      dialogs: {}
-    };
+    this.mirrors = this.mirrorHub.mirrors;
     this.pushSingleManager = this.createSingleManagerProxy('pushSingleManager');
     this.processMirrorTaskMap = createProcessMirrorTaskMap(this);
     this.tabState = {
@@ -191,7 +175,10 @@ export class ApiManagerProxy extends MTProtoMessagePort {
         const managers = createProxiedManagersForAccount(accountNumber);
         const peerId = payload.callerId.toPeerId();
         const peer = await managers.appPeersManager.getPeer(peerId);
-        const title = await getPeerTitle({peerId: peerId, managers, plainText: true, limitSymbols: 20, useManagers: true});
+        const rawTitle = getPeerDisplayName(peer, {
+          fallback: I18n.format('HiddenName', true)
+        });
+        const title = limitSymbols(rawTitle, 20, 20);
         const notification = new Notification(title, {
           body: I18n.format('Call.StatusCalling', true),
           icon: await createNotificationImage(managers, peerId, title),
@@ -230,10 +217,11 @@ export class ApiManagerProxy extends MTProtoMessagePort {
         EncryptionKeyStore.save(payload);
       },
       toggleLock: (isLocked) => {
+        const lockScreen = getLockScreenPort();
         if(isLocked) {
-          PasscodeLockScreenController.lock();
+          lockScreen.lock();
         } else {
-          PasscodeLockScreenController.unlock();
+          lockScreen.unlock();
         }
       },
       toggleCacheStorage: (enabled) => {
@@ -246,7 +234,7 @@ export class ApiManagerProxy extends MTProtoMessagePort {
     });
     this.mainBroadcastChannel = createBroadcastChannelWrapper(unversionedMainBroadcastChannelName);
     this.mainBroadcastChannel.on('reload', () => {
-      appNavigationController.reload();
+      getNavigationPort().reload();
     });
     this.cacheStorageThreadedControls = createCacheStorageThreadedControls({apiManagerProxy: this});
     rootScope.addEventListener('language_change', this.onLanguageChange);
@@ -258,9 +246,7 @@ export class ApiManagerProxy extends MTProtoMessagePort {
       this.invalidatePeerIsContactCache();
       this.invalidateCachedFullPeerRpc();
       this.customEmojiDocCache?.clear();
-      _iterateHistoryStorages((key, value) => {
-        this.clearHistoryStorage(key, value, false);
-      });
+      this.clearAllHistoryStorages();
     });
     window.addEventListener('online', () => {
       rootScope.managers.networkerFactory.forceReconnectTimeout();
@@ -278,10 +264,6 @@ export class ApiManagerProxy extends MTProtoMessagePort {
       ]).finally(() => {
         this.onLoggedOut(accountNumber, migrateTo);
       });
-    });
-    rootScope.addEventListener('settings_updated', ({key, settings}) => {
-      const path = splitDeepPath(key).slice(1);
-      applyAppSettingsExternalUpdate(path, path.length ? getDeepProperty(settings, path) : settings);
     });
     rootScope.addEventListener('toggle_using_passcode', (value) => {
       DeferredIsUsingPasscode.resolveDeferred(value);
@@ -406,7 +388,7 @@ export class ApiManagerProxy extends MTProtoMessagePort {
   lock() {
     this.invokeVoid('terminate', undefined);
     this.mainBroadcastChannel.emitVoid('reload');
-    appNavigationController.reload();
+    getNavigationPort().reload();
   }
 
   async clearCacheStoragesByNames(names) {

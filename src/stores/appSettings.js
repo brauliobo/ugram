@@ -2,7 +2,10 @@ import {SETTINGS_INIT} from '@config/state';
 import {joinDeepPath, splitDeepPath} from '@helpers/object/setDeepProperty';
 import getDeepProperty from '@helpers/object/getDeepProperty';
 import rootScope from '@lib/rootScope';
+import {defaultMirrorHub} from '@lib/apiManagerProxy/mirrorHub';
 import {registerAppSettingsSource} from '@lib/appSettingsContract';
+import {registerCallDevicePreferencesPort} from '@lib/calls/ports';
+import {registerUserPreferencesPort} from '@lib/userPreferencesPort';
 import userPreferences, {arePreferenceValuesEqual} from '@lib/userPreferences';
 import {MOUNT_CLASS_TO} from '@config/debug';
 import backend from '@backend';
@@ -217,4 +220,23 @@ export function persistStateByKey(stateKey, value) {
 }
 
 registerAppSettingsSource(appSettingsSource);
+registerUserPreferencesPort(userPreferences);
+registerCallDevicePreferencesPort({
+  getPrefs: () => appSettings.callDevices || {},
+  clearStaleDevice: (kind) => {
+    if(appSettings.callDevices?.[kind]) {
+      setAppSettings('callDevices', kind, '');
+    }
+  }
+});
+if(defaultMirrorHub.mirrors.commonSettings) {
+  hydrateAppSettingsExternal(defaultMirrorHub.mirrors.commonSettings);
+}
+defaultMirrorHub.subscribe('commonSettings', ({value}) => {
+  hydrateAppSettingsExternal(value);
+});
+rootScope.addEventListener('settings_updated', ({key, settings}) => {
+  const path = splitDeepPath(key).slice(1);
+  applyAppSettingsExternalUpdate(path, path.length ? getDeepProperty(settings, path) : settings);
+});
 MOUNT_CLASS_TO && (MOUNT_CLASS_TO.useAppSettings = useAppSettings);

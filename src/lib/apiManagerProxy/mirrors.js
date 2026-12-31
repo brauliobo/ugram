@@ -10,39 +10,80 @@ import isEphemeralMessage from '@appManagers/utils/messages/isEphemeralMessage';
 import {forgetLoadedURL} from '@helpers/dom/loadedUrlCache';
 import {touchSharedObjectURL} from '@helpers/objectUrl';
 import {isObjectURL} from '@helpers/objectUrlUtils';
-import {setAppStateSilent} from '@stores/appState';
 import getObjectKeysAndSort from '@helpers/object/getObjectKeysAndSort';
-import {getPeer as getStoredPeer, reconcilePeer, reconcilePeers} from '@stores/peers';
+import deepEqual from '@helpers/object/deepEqual';
+import reconcileValue, {reconcileValueWithStatus} from '@helpers/object/reconcileValue';
 import {getCurrentAccount} from '@lib/accounts/getCurrentAccount';
 import {createProxiedManagersForAccount} from '@lib/getProxiedManagers';
-import {
-  _changeHistoryStorageKey,
-  _deleteHistoryStorage,
-  _useHistoryStorage
-} from '@stores/historyStorages';
-import {
-  reconcileCommunityDialog,
-  reconcileCommunityDialogs,
-  reconcileCommunityFull,
-  reconcileCommunityFulls,
-  reconcileCommunityPeerLinkRequests,
-  reconcileCommunityPeerLinkRequestsState
-} from '@stores/communities';
-import {
-  getDialog as getStoredDialog,
-  parseDialogListKey,
-  reconcileDialog,
-  reconcileDialogList,
-  reconcileDialogLists,
-  reconcileDialogs
-} from '@stores/dialogs';
+import {parseDialogListKey} from '@lib/apiManagerProxy/shared';
 import SlicedArray from '@helpers/slicedArray';
-import {createHistoryStorageSearchSlicedArray} from '@appManagers/utils/messages/createHistoryStorage';
+import createHistoryStorage, {createHistoryStorageSearchSlicedArray} from '@appManagers/utils/messages/createHistoryStorage';
 import {
   deleteObjectURLMirrorValue,
   reconcileObjectURLMirrorSnapshot,
   reconcileObjectURLMirrorValue
 } from '@lib/apiManagerProxyUtils';
+
+const DIALOG_LIST_KINDS = ['topics', 'saved', 'monoforum'];
+
+function isPlainRecord(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function applyReconciledRecord(bucket, key, value) {
+  const current = bucket[key];
+  if(value === undefined) {
+    if(current === undefined) return false;
+    delete bucket[key];
+    return true;
+  }
+  const {changed, value: reconciled} = reconcileValueWithStatus(current, value);
+  if(!changed) return false;
+  bucket[key] = reconciled;
+  return true;
+}
+
+function applyStateValue(current, next) {
+  if(Array.isArray(current) && Array.isArray(next)) {
+    current.splice(0, current.length, ...next);
+    return current;
+  }
+  if(isPlainRecord(current) && isPlainRecord(next)) {
+    Object.keys(current).forEach((key) => {
+      if(!(key in next)) {
+        delete current[key];
+      }
+    });
+    Object.entries(next).forEach(([key, value]) => {
+      current[key] = applyStateValue(current[key], value);
+    });
+    return current;
+  }
+  return next;
+}
+
+function applyCommunityEntry(map, key, value) {
+  if(value === undefined) {
+    if(!(key in map)) return false;
+    delete map[key];
+    return true;
+  }
+  if(deepEqual(map[key], value)) return false;
+  map[key] = reconcileValue(map[key], value);
+  return true;
+}
+
+function applyCommunityMap(map, value) {
+  const next = value || {};
+  if(deepEqual(map, next)) return false;
+  for(const key of Object.keys(map)) {
+    if(!(key in next)) delete map[key];
+  }
+  for(const [key, item] of Object.entries(next)) {
+    map[key] = reconcileValue(map[key], item);
+  }
+  return true;
+}
 
 export function createOnMirrorTask(proxy) {
   return (payload) => {
@@ -206,21 +247,23 @@ export function createProcessMirrorTaskMap(proxy) {
     },
     state: (payload) => {
       if(payload.key) {
-        setAppStateSilent(payload.key, payload.value);
+        proxy.applyStateKey(payload.key, payload.value);
         rootScope.dispatchEventSingle('app_state_cache_update', payload.key);
       } else {
         console.error(payload);
       }
+      return false;
     },
     peers: (payload) => {
       if(payload.key) {
         const peerId = payload.key.toPeerId();
-        reconcilePeer(peerId, payload.value);
+        proxy.reconcilePeer(peerId, payload.value);
         rootScope.dispatchEventSingle('peer_cache_update', peerId);
       } else {
-        reconcilePeers(payload.value);
+        proxy.reconcilePeers(payload.value || {});
         rootScope.dispatchEventSingle('peer_cache_update');
       }
+      return false;
     },
     dialogs: (payload) => {
       const notifySettingsChanged = (prev, next) => {
@@ -237,17 +280,18 @@ export function createProcessMirrorTaskMap(proxy) {
             proxy.invalidatePeerLocalMutedCache(payload.accountNumber, batchKey.toPeerId());
           }
         }
-        reconcileDialogs(batchValue);
+        proxy.reconcileDialogs(batchValue);
       } else if(payload.key) {
         const prev = proxy.mirrors.dialogs[payload.key];
         if(notifySettingsChanged(prev, payload.value)) {
           proxy.invalidatePeerLocalMutedCache(payload.accountNumber, payload.key.toPeerId());
         }
-        reconcileDialog(payload.key.toPeerId(), payload.value);
+        proxy.reconcileDialog(payload.key.toPeerId(), payload.value);
       } else {
         proxy.invalidatePeerLocalMutedCache(payload.accountNumber);
-        reconcileDialogs(payload.value || {});
+        proxy.reconcileDialogs(payload.value || {});
       }
+      return false;
     },
     dialogLists: (payload) => {
       if(payload.batch) {
@@ -257,68 +301,85 @@ export function createProcessMirrorTaskMap(proxy) {
           if(kind === 'topics') {
             proxy.invalidateForumTopicCacheByTopicKey(payload.accountNumber, key);
           }
-          reconcileDialogList(kind, key, batchValue[fullKey]);
+          proxy.reconcileDialogList(kind, key, batchValue[fullKey]);
         }
       } else if(payload.key) {
         const {kind, key} = parseDialogListKey(payload.key);
         if(kind === 'topics') {
           proxy.invalidateForumTopicCacheByTopicKey(payload.accountNumber, key);
         }
-        reconcileDialogList(kind, key, payload.value);
+        proxy.reconcileDialogList(kind, key, payload.value);
       } else {
         proxy.invalidateForumTopicCache(payload.accountNumber);
-        reconcileDialogLists(payload.value || {});
+        proxy.reconcileDialogLists(payload.value || {});
       }
+      return false;
     },
     communityFull: (payload) => {
       proxy.invalidateFolderUnreadCountCache(payload.accountNumber);
       proxy.invalidatePeerLocalMutedCache(payload.accountNumber);
-      if(payload.key) {
-        reconcileCommunityFull(payload.key.toChatId(), payload.value);
-      } else {
-        reconcileCommunityFulls(payload.value);
+      const map = proxy.mirrors.communityFull;
+      const changed = payload.key ?
+        applyCommunityEntry(map, payload.key.toChatId(), payload.value) :
+        applyCommunityMap(map, payload.value);
+      if(changed) {
+        proxy.emitMirror('communityFull', {key: payload.key});
       }
+      return false;
     },
     communityDialogs: (payload) => {
       proxy.invalidateFolderUnreadCountCache(payload.accountNumber);
       proxy.invalidatePeerLocalMutedCache(payload.accountNumber);
-      if(payload.key) {
-        reconcileCommunityDialog(payload.key.toChatId(), payload.value);
-      } else {
-        reconcileCommunityDialogs(payload.value);
+      const map = proxy.mirrors.communityDialogs;
+      const changed = payload.key ?
+        applyCommunityEntry(map, payload.key.toChatId(), payload.value) :
+        applyCommunityMap(map, payload.value);
+      if(changed) {
+        proxy.emitMirror('communityDialogs', {key: payload.key});
       }
+      return false;
     },
     communityPeerLinkRequests: (payload) => {
-      if(payload.key) {
-        reconcileCommunityPeerLinkRequestsState(payload.key.toChatId(), payload.value);
-      } else {
-        reconcileCommunityPeerLinkRequests(payload.value);
+      const map = proxy.mirrors.communityPeerLinkRequests;
+      const changed = payload.key ?
+        applyCommunityEntry(map, payload.key.toChatId(), payload.value) :
+        applyCommunityMap(map, payload.value);
+      if(changed) {
+        proxy.emitMirror('communityPeerLinkRequests', {key: payload.key});
       }
+      return false;
     },
     historyStorage: (payload) => {
       if(!payload.key) { // * mirroring all history storages at once
         for(const key in payload.value) {
-          const historyStorage = payload.value[key];
-          const [, setHistoryStorage] = _useHistoryStorage(key);
-          if(historyStorage.searchHistorySerialized) {
-            setHistoryStorage('searchHistory', SlicedArray.fromJSON(historyStorage.searchHistorySerialized));
-            delete historyStorage.searchHistorySerialized;
-          } else {
-            setHistoryStorage('history', SlicedArray.fromJSON(historyStorage.historySerialized));
-            delete historyStorage.historySerialized;
+          const incoming = payload.value[key];
+          const historyStorage = proxy.getOrCreateHistoryStorage(key);
+          if(incoming.searchHistorySerialized) {
+            historyStorage.searchHistory = SlicedArray.fromJSON(incoming.searchHistorySerialized);
+            delete incoming.searchHistorySerialized;
+          } else if(incoming.historySerialized) {
+            historyStorage.history = SlicedArray.fromJSON(incoming.historySerialized);
+            delete incoming.historySerialized;
           }
-          setHistoryStorage(historyStorage);
+          for(const [prop, val] of Object.entries(incoming)) {
+            if(val === undefined) delete historyStorage[prop];
+            else historyStorage[prop] = val;
+          }
+          proxy.emitMirror('historyStorage', {type: 'patch', key, patch: incoming});
         }
         return false;
       }
       const splittedKey = splitDeepPath(payload.key);
       const [historyStorageKey, property, smth1, smth2] = splittedKey;
-      const [historyStorage, setHistoryStorage] = _useHistoryStorage(historyStorageKey);
+      const historyStorage = proxy.getOrCreateHistoryStorage(historyStorageKey);
       if(property === 'delete') {
-        proxy.clearHistoryStorage(historyStorageKey, [historyStorage, setHistoryStorage], true);
+        proxy.clearHistoryStorage(historyStorageKey, true);
       } else if(property === 'key') {
-        _changeHistoryStorageKey(historyStorageKey, payload.value);
-        setHistoryStorage('key', payload.value);
+        const nextKey = payload.value;
+        proxy.mirrors.historyStorages[nextKey] = historyStorage;
+        delete proxy.mirrors.historyStorages[historyStorageKey];
+        historyStorage.key = nextKey;
+        proxy.emitMirror('historyStorage', {type: 'rename', key: historyStorageKey, newKey: nextKey});
       } else if(property === 'slices') {
         // @ts-ignore
         (historyStorage.searchHistory || historyStorage.history).slices[+smth1][smth2](...payload.value);
@@ -326,12 +387,15 @@ export function createProcessMirrorTaskMap(proxy) {
         let slicedArray = historyStorage.searchHistory || historyStorage.history;
         if(!slicedArray) {
           slicedArray = property === 'searchHistory' ? createHistoryStorageSearchSlicedArray() : new SlicedArray();
-          setHistoryStorage(property, slicedArray);
+          historyStorage[property] = slicedArray;
+          proxy.emitMirror('historyStorage', {type: 'set', key: historyStorageKey, path: [property], value: slicedArray});
         }
         // @ts-ignore
         slicedArray[smth1](...payload.value);
       } else {
-        setHistoryStorage(property, payload.value);
+        if(payload.value === undefined) delete historyStorage[property];
+        else historyStorage[property] = payload.value;
+        proxy.emitMirror('historyStorage', {type: 'set', key: historyStorageKey, path: [property], value: payload.value});
       }
       return false;
     }
@@ -339,14 +403,196 @@ export function createProcessMirrorTaskMap(proxy) {
 }
 
 export const mirrorMethods = {
-  clearHistoryStorage(historyStorageKey, value, shouldDelete) {
-    const [historyStorage, setHistoryStorage] = value;
+  subscribeMirror(name, listener) {
+    if(this.mirrorHub) {
+      return this.mirrorHub.subscribe(name, listener);
+    }
+    this.mirrorListeners ??= new Map();
+    let set = this.mirrorListeners.get(name);
+    if(!set) {
+      set = new Set();
+      this.mirrorListeners.set(name, set);
+    }
+    set.add(listener);
+    return () => {
+      set.delete(listener);
+    };
+  },
+
+  emitMirror(name, event) {
+    if(this.mirrorHub) {
+      this.mirrorHub.emit(name, event);
+      return;
+    }
+    const set = this.mirrorListeners?.get(name);
+    if(!set || !set.size) {
+      return;
+    }
+    for(const listener of set) {
+      listener(event);
+    }
+  },
+
+  applyStateKey(key, value) {
+    const state = this.mirrors.state ?? (this.mirrors.state = {});
+    const path = splitDeepPath(key);
+    let target = state;
+    let createdIntermediate = false;
+    for(const segment of path.slice(0, -1)) {
+      if(!isPlainRecord(target[segment]) && !Array.isArray(target[segment])) {
+        target[segment] = {};
+        createdIntermediate = true;
+      }
+      target = target[segment];
+    }
+    const lastKey = path.at(-1);
+    const hadKey = !createdIntermediate && Object.prototype.hasOwnProperty.call(target, lastKey);
+    if(hadKey && deepEqual(target[lastKey], value)) {
+      return false;
+    }
+    target[lastKey] = applyStateValue(target[lastKey], value);
+    this.emitMirror('state', {paths: [path]});
+    return true;
+  },
+
+  applyStateSnapshot(snapshot) {
+    const state = this.mirrors.state ?? (this.mirrors.state = {});
+    if(!isPlainRecord(snapshot)) {
+      return false;
+    }
+    const changedPaths = [];
+    for(const key of Object.keys(snapshot)) {
+      const hadKey = Object.prototype.hasOwnProperty.call(state, key);
+      if(hadKey && deepEqual(state[key], snapshot[key])) {
+        continue;
+      }
+      state[key] = applyStateValue(state[key], snapshot[key]);
+      changedPaths.push([key]);
+    }
+    if(changedPaths.length) {
+      this.emitMirror('state', {paths: changedPaths});
+      return true;
+    }
+    return false;
+  },
+
+  reconcilePeer(peerId, peer) {
+    this.mirrors.peers ??= {};
+    if(!applyReconciledRecord(this.mirrors.peers, peerId, peer)) {
+      return false;
+    }
+    this.emitMirror('peers', {peerId});
+    return true;
+  },
+
+  reconcilePeers(nextPeers) {
+    if(!nextPeers) {
+      return false;
+    }
+    this.mirrors.peers ??= {};
+    const peerIds = [];
+    for(const [peerId, peer] of Object.entries(nextPeers)) {
+      if(applyReconciledRecord(this.mirrors.peers, peerId, peer)) {
+        peerIds.push(peerId);
+      }
+    }
+    if(!peerIds.length) {
+      return false;
+    }
+    this.emitMirror('peers', {peerIds, peerIdsSet: new Set(peerIds)});
+    return true;
+  },
+
+  reconcileDialog(peerId, dialog) {
+    this.mirrors.dialogs ??= {};
+    if(!applyReconciledRecord(this.mirrors.dialogs, peerId, dialog)) {
+      return false;
+    }
+    this.emitMirror('dialogs', {peerId});
+    return true;
+  },
+
+  reconcileDialogs(nextDialogs) {
+    if(!nextDialogs) {
+      return false;
+    }
+    this.mirrors.dialogs ??= {};
+    const peerIds = [];
+    for(const [peerId, dialog] of Object.entries(nextDialogs)) {
+      if(applyReconciledRecord(this.mirrors.dialogs, peerId, dialog)) {
+        peerIds.push(peerId);
+      }
+    }
+    if(!peerIds.length) {
+      return false;
+    }
+    this.emitMirror('dialogs', {peerIds, peerIdsSet: new Set(peerIds)});
+    return true;
+  },
+
+  reconcileDialogList(kind, key, dialog) {
+    this.mirrors.dialogLists ??= {monoforum: {}, saved: {}, topics: {}};
+    const bucket = this.mirrors.dialogLists[kind];
+    if(!bucket) {
+      return false;
+    }
+    const prev = bucket[key];
+    const prevOwner = kind === 'topics' ? prev?.peerId : (kind === 'monoforum' ? prev?.parentPeerId : undefined);
+    if(!applyReconciledRecord(bucket, key, dialog)) {
+      return false;
+    }
+    this.emitMirror('dialogLists', {key, kind, prevOwner, nextItem: bucket[key]});
+    return true;
+  },
+
+  reconcileDialogLists(next) {
+    this.mirrors.dialogLists ??= {monoforum: {}, saved: {}, topics: {}};
+    let changed = false;
+    const updates = [];
+    for(const kind of DIALOG_LIST_KINDS) {
+      const bucket = next?.[kind];
+      if(!bucket) continue;
+      const current = this.mirrors.dialogLists[kind];
+      for(const key of new Set([...Object.keys(current), ...Object.keys(bucket)])) {
+        const prev = current[key];
+        const prevOwner = kind === 'topics' ? prev?.peerId : (kind === 'monoforum' ? prev?.parentPeerId : undefined);
+        if(applyReconciledRecord(current, key, bucket[key])) {
+          changed = true;
+          updates.push({key, kind, prevOwner, nextItem: current[key]});
+        }
+      }
+    }
+    if(!changed) {
+      return false;
+    }
+    this.emitMirror('dialogLists', {
+      kinds: DIALOG_LIST_KINDS.filter((kind) => next?.[kind]),
+      updates
+    });
+    return true;
+  },
+
+  getOrCreateHistoryStorage(historyStorageKey) {
+    this.mirrors.historyStorages ??= {};
+    return this.mirrors.historyStorages[historyStorageKey] ||
+      (this.mirrors.historyStorages[historyStorageKey] = createHistoryStorage(historyStorageKey));
+  },
+
+  clearHistoryStorage(historyStorageKey, shouldDelete) {
+    const historyStorage = this.mirrors.historyStorages?.[historyStorageKey];
+    if(!historyStorage) {
+      return;
+    }
     const slicedArray = historyStorage.searchHistory || historyStorage.history;
-    slicedArray.slices.splice(0, Infinity);
-    const slice = slicedArray.constructSlice();
-    slicedArray.slices.unshift(slice);
-    shouldDelete && _deleteHistoryStorage(historyStorageKey);
-    setHistoryStorage({
+    if(slicedArray) {
+      slicedArray.slices.splice(0, Infinity);
+      const slice = slicedArray.constructSlice();
+      slicedArray.slices.unshift(slice);
+    }
+    if(shouldDelete) {
+      delete this.mirrors.historyStorages[historyStorageKey];
+    }
+    const resetPatch = {
       count: null,
       _maxId: undefined,
       maxOutId: undefined,
@@ -354,7 +600,26 @@ export const mirrorMethods = {
       readMaxId: undefined,
       readOutboxMaxId: undefined,
       triedToReadMaxId: undefined
+    };
+    for(const [k, v] of Object.entries(resetPatch)) {
+      if(v === undefined) delete historyStorage[k];
+      else historyStorage[k] = v;
+    }
+    this.emitMirror('historyStorage', {
+      type: 'clear',
+      key: historyStorageKey,
+      shouldDelete: !!shouldDelete,
+      patch: resetPatch
     });
+  },
+
+  clearAllHistoryStorages() {
+    if(!this.mirrors.historyStorages) {
+      return;
+    }
+    for(const key of Object.keys(this.mirrors.historyStorages)) {
+      this.clearHistoryStorage(key, false);
+    }
   },
 
   async getMirror(name) {
@@ -486,11 +751,19 @@ export const mirrorMethods = {
   },
 
   getPeer(peerId) {
-    return this.mirrors.peers[peerId] ?? getStoredPeer(peerId);
+    return this.mirrors.peers[peerId];
   },
 
   getDialog(peerId) {
-    return this.mirrors.dialogs[peerId] ?? getStoredDialog(peerId);
+    return this.mirrors.dialogs[peerId];
+  },
+
+  getForumTopic(peerId, id) {
+    return this.mirrors.dialogLists?.topics?.[`${peerId}_${id}`];
+  },
+
+  getCachedFullPeer(peerId) {
+    return this.mirrors.fullPeers?.[peerId];
   },
 
   getState() {

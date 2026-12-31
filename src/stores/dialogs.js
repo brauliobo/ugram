@@ -1,3 +1,5 @@
+import {defaultMirrorHub} from '@lib/apiManagerProxy/mirrorHub';
+import {parseDialogListKey} from '@lib/apiManagerProxy/shared';
 import getDialogIndex from '@appManagers/utils/dialogs/getDialogIndex';
 import getDialogIndexKey from '@appManagers/utils/dialogs/getDialogIndexKey';
 import {FOLDER_ID_ALL, REAL_FOLDERS} from '@appManagers/constants';
@@ -47,14 +49,11 @@ function indexBucketDelete(indexMap, ownerKey, itemKey) {
   }
 }
 
-export function parseDialogListKey(key) {
-  const separator = key.indexOf(':');
-  return {key: key.slice(separator + 1), kind: key.slice(0, separator)};
-}
+export {parseDialogListKey};
 
-export function createDialogsStore() {
-  const dialogs = {};
-  const extras = createListBuckets();
+export function createDialogsStore(options = {}) {
+  const dialogs = options.dialogs || {};
+  const extras = options.extras || createListBuckets();
   const foldersLoaded = {};
   const folderDialogsCache = new Map();
   const topicsByPeer = new Map();
@@ -112,6 +111,12 @@ export function createDialogsStore() {
       sortedSavedCache = undefined;
     }
   };
+  for(const [key, topic] of Object.entries(extras.topics || {})) {
+    updateListIndex('topics', key, undefined, topic);
+  }
+  for(const [key, dialog] of Object.entries(extras.monoforum || {})) {
+    updateListIndex('monoforum', key, undefined, dialog);
+  }
   const applyList = (kind, key, dialog) => {
     const bucket = extras[kind];
     if(!bucket) return false;
@@ -205,6 +210,23 @@ export function createDialogsStore() {
       return limit ? items.slice(0, limit) : items;
     },
     isFolderLoaded: (filterId = FOLDER_ID_ALL) => !!foldersLoaded[filterId ?? FOLDER_ID_ALL],
+    notifyDialogsChange(change) {
+      dialogsVersion++;
+      publish(change);
+    },
+    notifyDialogListsChange(change) {
+      if(Array.isArray(change?.updates)) {
+        for(const update of change.updates) {
+          updateListIndex(update.kind, update.key, update.prevOwner, update.nextItem);
+        }
+        publish({kinds: change.kinds});
+        return;
+      }
+      if(change?.kind) {
+        updateListIndex(change.kind, change.key, change.prevOwner, change.nextItem);
+        publish({key: change.key, kind: change.kind});
+      }
+    },
     reconcileDialog(peerId, dialog) {
       if(!applyDialog(peerId, dialog)) return false;
       publish({peerId});
@@ -249,7 +271,16 @@ export function createDialogsStore() {
   };
 }
 
-export const dialogsStore = createDialogsStore();
+export const dialogsStore = createDialogsStore({
+  dialogs: defaultMirrorHub.mirrors.dialogs,
+  extras: defaultMirrorHub.mirrors.dialogLists
+});
+defaultMirrorHub.subscribe('dialogs', (change) => {
+  dialogsStore.notifyDialogsChange(change);
+});
+defaultMirrorHub.subscribe('dialogLists', (change) => {
+  dialogsStore.notifyDialogListsChange(change);
+});
 export const getDialog = (peerId) => dialogsStore.getDialog(peerId);
 export const getDialogAccessor = (peerId) => dialogsStore.getDialogAccessor(peerId);
 export const getDialogs = () => dialogsStore.getDialogs();

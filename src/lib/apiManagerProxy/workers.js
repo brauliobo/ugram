@@ -13,14 +13,12 @@ import {makeWorkerURL} from '@helpers/setWorkerProxy';
 import ServiceWorkerURL from '../../../sw?worker&url';
 import MainWorkerURL from '../mainWorker/index.worker.js?worker&url';
 import {TEST_NO_STREAMING} from '@appManagers/constants';
-import {setAppStateSilent} from '@stores/appState';
 import {getCurrentAccount} from '@lib/accounts/getCurrentAccount';
 import AccountController from '@lib/accounts/accountController';
 import {createAppURLForAccount} from '@lib/accounts/createAppURLForAccount';
-import {hydrateAppSettingsExternal} from '@stores/appSettings';
 import DeferredIsUsingPasscode from '@lib/passcode/deferredIsUsingPasscode';
 import Modes from '@config/modes';
-import appNavigationController from '@components/appNavigationController';
+import {getNavigationPort} from '@lib/uiHostPort';
 import {
   THREADED_WORKER_PROTOCOL_QUERY_PARAM,
   THREADED_WORKER_PROTOCOL_VERSION
@@ -49,7 +47,7 @@ export const workerMethods = {
     }
     // Make sure managers don't have any obsolete data
     this.closeMTProtoWorker();
-    appNavigationController.reload(url);
+    getNavigationPort().reload(url);
   },
 
   sendEnvironment() {
@@ -135,7 +133,7 @@ export const workerMethods = {
         // ! doubtful fix for hard refresh
         return registration.unregister().then(() => {
           url.searchParams.set(FIX_KEY, '' + (swfix + 1));
-          appNavigationController.navigateToUrl(url.toString());
+          getNavigationPort().navigateToUrl(url.toString());
         });
       }
       if(swfix) {
@@ -393,19 +391,36 @@ export const workerMethods = {
     this.dispatchUserAuth();
     this.newVersion = stateForThisAccount.newVersion;
     this.oldVersion = stateForThisAccount.oldVersion;
-    this.mirrors['state'] = stateForThisAccount.state;
-    setAppStateSilent(stateForThisAccount.state);
-    hydrateAppSettingsExternal(stateForThisAccount.common.settings);
+    this.applyStateSnapshot(stateForThisAccount.state);
+    this.mirrors.commonSettings = stateForThisAccount.common.settings;
+    this.emitMirror('commonSettings', {value: stateForThisAccount.common.settings});
+  },
+
+  getColdStartTargets() {
+    return {
+      peersStore: {
+        getPeer: (peerId) => this.getPeer(peerId),
+        reconcilePeers: (peers) => this.reconcilePeers(peers)
+      },
+      dialogsStore: {
+        getDialog: (peerId) => this.getDialog(peerId),
+        reconcileDialogs: (dialogs) => this.reconcileDialogs(dialogs)
+      }
+    };
   },
 
   async loadCurrentAccountState() {
-    const {accountNumber, stateResult} = await loadStateForCurrentAccountOnce();
+    const {accountNumber, stateResult} = await loadStateForCurrentAccountOnce({
+      coldStartTargets: this.getColdStartTargets()
+    });
     this.applyLoadedAccountState(stateResult);
     return {accountNumber, stateResult};
   },
 
   async loadAllStates() {
-    const loadedStates = await loadStateForAllAccountsOnce();
+    const loadedStates = await loadStateForAllAccountsOnce({
+      coldStartTargets: this.getColdStartTargets()
+    });
     this.applyLoadedAccountState(loadedStates[getCurrentAccount()]);
     return loadedStates;
   },

@@ -1,3 +1,4 @@
+import {defaultMirrorHub} from '@lib/apiManagerProxy/mirrorHub';
 import createHistoryStorage from '@appManagers/utils/messages/createHistoryStorage';
 import {MOUNT_CLASS_TO} from '@config/debug';
 import {createObservableSnapshot} from '@helpers/observableSnapshot';
@@ -25,20 +26,27 @@ function applyUpdate(historyStorage, args) {
 
 export function createHistoryStoragesStore(options = {}) {
   const cache = {};
+  const backingMap = options.backingMap || null;
   const createStorage = options.createHistoryStorage || createHistoryStorage;
 
   const createEntry = (key) => {
-    const historyStorage = createStorage(key);
+    const historyStorage = backingMap ?
+      (backingMap[key] || (backingMap[key] = createStorage(key))) :
+      createStorage(key);
     const source = createObservableSnapshot({change: undefined, revision: 0, value: historyStorage});
     const accessor = () => historyStorage;
     accessor.getSnapshot = accessor;
     accessor.subscribe = (listener) => source.subscribe(({change, value}) => listener(value, change));
-    const setHistoryStorage = (...args) => {
-      const change = applyUpdate(historyStorage, args);
+    const notifyExternal = (change) => {
       const snapshot = source.getSnapshot();
       source.setSnapshot({change, revision: snapshot.revision + 1, value: historyStorage});
     };
+    const setHistoryStorage = (...args) => {
+      const change = applyUpdate(historyStorage, args);
+      notifyExternal(change);
+    };
     setHistoryStorage.accessor = accessor;
+    setHistoryStorage.notifyExternal = notifyExternal;
     return [historyStorage, setHistoryStorage];
   };
 
@@ -61,6 +69,34 @@ export function createHistoryStoragesStore(options = {}) {
       if(!key) return;
       return use(key)[1].accessor;
     },
+    handleExternal(event) {
+      if(!event) return;
+      if(event.type === 'rename') {
+        if(cache[event.key]) {
+          cache[event.newKey] = cache[event.key];
+          delete cache[event.key];
+          cache[event.newKey][1].notifyExternal({path: ['key'], value: event.newKey});
+        }
+        return;
+      }
+      if(event.type === 'clear') {
+        const entry = cache[event.key];
+        if(event.shouldDelete) {
+          delete cache[event.key];
+        }
+        entry?.[1].notifyExternal({path: [], value: event.patch});
+        return;
+      }
+      if(event.type === 'patch') {
+        const entry = cache[event.key];
+        entry?.[1].notifyExternal({path: [], value: event.patch});
+        return;
+      }
+      if(event.type === 'set') {
+        const entry = cache[event.key];
+        entry?.[1].notifyExternal({path: event.path, value: event.value});
+      }
+    },
     iterate(callback) {
       for(const key in cache) callback(key, cache[key]);
     },
@@ -68,7 +104,12 @@ export function createHistoryStoragesStore(options = {}) {
   };
 }
 
-export const historyStoragesStore = createHistoryStoragesStore();
+export const historyStoragesStore = createHistoryStoragesStore({
+  backingMap: defaultMirrorHub.mirrors.historyStorages
+});
+defaultMirrorHub.subscribe('historyStorage', (event) => {
+  historyStoragesStore.handleExternal(event);
+});
 
 export default function useHistoryStorage(key) {
   return historyStoragesStore.get(key);

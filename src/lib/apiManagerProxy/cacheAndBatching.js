@@ -1,8 +1,6 @@
 import MTProtoMessagePort from '@lib/mainWorker/mainMessagePort';
 import {getCurrentAccount} from '@lib/accounts/getCurrentAccount';
 import noop from '@helpers/noop';
-import {getDialog as getMirroredDialog, getForumTopic as getMirroredForumTopic} from '@stores/dialogs';
-import {getCachedFullPeer} from '@stores/fullPeers';
 import {REPLIES_HIDDEN_CHANNEL_ID, REPLIES_PEER_ID} from '@appManagers/constants';
 import getDialogIndex from '@appManagers/utils/dialogs/getDialogIndex';
 import hasRights from '@appManagers/utils/chats/hasRights';
@@ -143,6 +141,16 @@ export const cacheAndBatchingMethods = {
   invalidateCachedFullPeerRpc(accountNumber, peerId) {
     this.fullPeerRpcCacheGeneration = (this.fullPeerRpcCacheGeneration || 0) + 1;
     clearAccountKeyedMap(this.fullPeerRpcCache, accountNumber, peerId);
+    const isCurrentAccount = accountNumber === undefined || accountNumber === getCurrentAccount();
+    if(isCurrentAccount && this.mirrors?.fullPeers) {
+      if(peerId === undefined) {
+        for(const key of Object.keys(this.mirrors.fullPeers)) {
+          delete this.mirrors.fullPeers[key];
+        }
+      } else {
+        delete this.mirrors.fullPeers[peerId];
+      }
+    }
   },
 
   dedupeInFlightRpc(cacheKey, payload) {
@@ -217,7 +225,7 @@ export const cacheAndBatchingMethods = {
   },
 
   getCachedFullPeerRpc(payload, peerId) {
-    const mirroredFull = getCachedFullPeer(peerId);
+    const mirroredFull = this.getCachedFullPeer?.(peerId);
     if(mirroredFull) {
       return Promise.resolve(mirroredFull);
     }
@@ -230,12 +238,16 @@ export const cacheAndBatchingMethods = {
       return Promise.resolve(cached.value);
     }
     const generation = this.fullPeerRpcCacheGeneration || 0;
+    const isCurrentAccount = !payload.accountNumber || payload.accountNumber === getCurrentAccount();
     return this.dedupeInFlightRpc(`cachedFull:${cacheKey}`, payload).then((result) => {
       if(result && (this.fullPeerRpcCacheGeneration || 0) === generation) {
         this.fullPeerRpcCache.set(cacheKey, {
           value: result,
           expiresAt: Date.now() + 15000
         });
+        if(isCurrentAccount && this.mirrors?.fullPeers) {
+          this.mirrors.fullPeers[peerId] = result;
+        }
       }
       return result;
     });
@@ -466,7 +478,13 @@ export const cacheAndBatchingMethods = {
       if(method === 'getProfileByPeerId') {
         const [peerId, overwrite] = args || [];
         if(peerId !== undefined && peerId !== null) {
-          return this.dedupeInFlightRpc(`profile:${accountKey}:${peerId}:${overwrite ? 1 : 0}`, payload);
+          const generation = this.fullPeerRpcCacheGeneration || 0;
+          return this.dedupeInFlightRpc(`profile:${accountKey}:${peerId}:${overwrite ? 1 : 0}`, payload).then((result) => {
+            if(result && (this.fullPeerRpcCacheGeneration || 0) === generation && this.mirrors?.fullPeers) {
+              this.mirrors.fullPeers[peerId] = result;
+            }
+            return result;
+          });
         }
         return undefined;
       }
@@ -497,13 +515,13 @@ export const cacheAndBatchingMethods = {
           return undefined;
         }
         if(threadId !== undefined && threadId !== null && threadId !== false && threadId !== 0) {
-          const topic = getMirroredForumTopic(peerId, threadId);
+          const topic = this.getForumTopic?.(peerId, threadId);
           if(topic) {
             return Promise.resolve(topic);
           }
           return undefined;
         }
-        const dialog = this.getDialog?.(peerId) || getMirroredDialog(peerId);
+        const dialog = this.getDialog?.(peerId);
         if(dialog) {
           return Promise.resolve(dialog);
         }
@@ -515,13 +533,13 @@ export const cacheAndBatchingMethods = {
           return Promise.resolve(getDialogIndex(peerOrDialog, indexKey));
         }
         if(topicOrSavedId !== undefined) {
-          const topic = getMirroredForumTopic(peerOrDialog, topicOrSavedId);
+          const topic = this.getForumTopic?.(peerOrDialog, topicOrSavedId);
           if(topic) {
             return Promise.resolve(getDialogIndex(topic, indexKey));
           }
           return undefined;
         }
-        const dialog = this.getDialog?.(peerOrDialog) || getMirroredDialog(peerOrDialog);
+        const dialog = this.getDialog?.(peerOrDialog);
         if(dialog) {
           return Promise.resolve(getDialogIndex(dialog, indexKey));
         }
@@ -665,7 +683,7 @@ export const cacheAndBatchingMethods = {
     }
     const isCurrentAccount = !payload.accountNumber || payload.accountNumber === getCurrentAccount();
     if(isCurrentAccount) {
-      const mirrored = getMirroredForumTopic(peerId, topicId);
+      const mirrored = this.getForumTopic?.(peerId, topicId);
       if(mirrored) {
         return Promise.resolve(mirrored);
       }

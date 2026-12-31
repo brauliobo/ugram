@@ -1,4 +1,4 @@
-import rootScope from '@lib/rootScope';
+import {defaultMirrorHub} from '@lib/apiManagerProxy/mirrorHub';
 import {createObservableSnapshot} from '@helpers/observableSnapshot';
 import deepEqual from '@helpers/object/deepEqual';
 import backend from '@backend';
@@ -29,7 +29,7 @@ function reconcileValue(current, next) {
 }
 
 export function createAppStateSource(options = {}) {
-  const state = {};
+  const state = options.state || {};
   const observable = createObservableSnapshot(state, {equals: () => false});
   const persist = options.persist || ((key, value) => backend.settings.setByKey(key, value));
   let latestChange;
@@ -93,6 +93,11 @@ export function createAppStateSource(options = {}) {
 
   return {
     getSnapshot: observable.getSnapshot,
+    notifyExternal(paths) {
+      if(paths?.length) {
+        notify(paths);
+      }
+    },
     set,
     setSilent,
     subscribe(listener) {
@@ -101,7 +106,10 @@ export function createAppStateSource(options = {}) {
   };
 }
 
-export const appStateSource = createAppStateSource();
+export const appStateSource = createAppStateSource({state: defaultMirrorHub.mirrors.state});
+defaultMirrorHub.subscribe('state', ({paths}) => {
+  appStateSource.notifyExternal(paths);
+});
 export const getAppState = appStateSource.getSnapshot;
 export const setAppState = appStateSource.set;
 export const setAppStateSilent = appStateSource.setSilent;
