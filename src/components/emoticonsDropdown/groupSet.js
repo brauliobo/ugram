@@ -1,6 +1,4 @@
 import rootScope from '@lib/rootScope';
-import getGroupStickerSet from '@appManagers/utils/chats/getGroupStickerSet';
-import hasRights from '@appManagers/utils/chats/hasRights';
 import backend from '@backend';
 /**
  * The category the group's own set is filed under. It is deliberately not the set's id:
@@ -48,12 +46,11 @@ export default class GroupSetController {
         this.setState(state);
     }
     async resolve(chatId) {
-        var _a, _b;
         const [chatFull, chat] = await Promise.all([
             backend.profile.getChatFull(chatId),
             backend.chats.getChat(chatId)
         ]);
-        const set = getGroupStickerSet(chatFull, this.options.isEmoji);
+        const set = backend.model.peer.groupStickerSet(chatFull, this.options.isEmoji);
         // a sticker set is the server's call (it reports when the group is big enough), an emoji
         // pack follows from being able to edit the group — the same split tdesktop makes.
         // `change_info` on its own reads a plain member's default rights, so it answers true for
@@ -61,10 +58,10 @@ export default class GroupSetController {
         // what tdesktop's canEditEmoji() = amCreator() || (adminRights & ChangeInfo) amounts to.
         // Only a supergroup can carry a pack at all, so an admin elsewhere has nothing to set
         const canEdit = this.options.isEmoji ?
-            !!((_a = chat.pFlags) === null || _a === void 0 ? void 0 : _a.megagroup) &&
-                hasRights(chat, 'just_admin') &&
-                hasRights(chat, 'change_info') :
-            !!((_b = chatFull === null || chatFull === void 0 ? void 0 : chatFull.pFlags) === null || _b === void 0 ? void 0 : _b.can_set_stickers);
+            backend.model.peer.isMegagroup(chat) &&
+                backend.model.peer.hasRights(chat, 'just_admin') &&
+                backend.model.peer.hasRights(chat, 'change_info') :
+            backend.model.peer.canSetStickers(chatFull);
         // nothing offered and nothing to offer it with
         if (!set) {
             return canEdit ? { canEdit, hidden: false } : undefined;

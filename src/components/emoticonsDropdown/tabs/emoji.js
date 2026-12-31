@@ -35,7 +35,6 @@ import flatten from '@helpers/array/flatten';
 import StickersTab from '@components/emoticonsDropdown/tabs/stickers';
 import {GROUP_SET_CATEGORY_ID} from '@components/emoticonsDropdown/groupSet';
 import {PAID_REACTION_EMOJI_DOCID} from '@lib/customEmoji/constants';
-import {getStickerSetInputById} from '@lib/appManagers/utils/stickers/getStickerSetInput';
 import {getEmojiSkinTone, getEmojiSkinToneVariants} from '@helpers/emojiSkinTone';
 import showEmojiTonePicker from '@components/emoticonsDropdown/emojiTonePicker';
 import {
@@ -58,6 +57,7 @@ import {
   scrollToEmojiGroupSet
 } from '@components/emoticonsDropdown/tabs/emoji/groupSet';
 import backend from '@backend';
+import {EmojiGroupKind, StickerSetRefKind} from '@backend/model';
 
 export {appendEmoji, getEmojiFromElement, EMOJI_ELEMENT_SIZE};
 
@@ -84,7 +84,7 @@ export default class EmojiTab extends EmoticonsTabC {
         };
       },
       groupFetcher: options.noSearchGroups ? undefined : options.groupFetcher ? options.groupFetcher : async(group) => {
-        if(group?._ !== 'emojiGroup') {
+        if(backend.model.peer.emojiGroupKind(group) !== EmojiGroupKind.REGULAR) {
           return {emojis: []};
         }
         if(options.groupFetcher) {
@@ -204,7 +204,7 @@ export default class EmojiTab extends EmoticonsTabC {
         if(category.local) {
           return;
         }
-        showStickersPopup(getStickerSetInputById(category.set), true, this.emoticonsDropdown.chatInput);
+        showStickersPopup(backend.model.input.stickerSetRef({kind: StickerSetRefKind.ID, stickerSet: category.set}), true, this.emoticonsDropdown.chatInput);
         return;
       }
       const emoji = getEmojiFromElement(target);
@@ -551,7 +551,7 @@ export default class EmojiTab extends EmoticonsTabC {
     });
     this.initGroupSet();
     this.listenerSetter.add(rootScope)('stickers_installed', (set) => {
-      if(!this.categories[set.id] && set.pFlags.emojis) {
+      if(!this.categories[set.id] && backend.model.media.isStickerSetEmojis(set)) {
         this.renderEmojiSet(set, true);
         this.repositionGroupSet();
         this.groupSetController?.update();
@@ -689,7 +689,7 @@ export default class EmojiTab extends EmoticonsTabC {
     this.createEmojiRendererForCategory(category);
     category.setCategoryItemsHeight(set.count);
     container.classList.remove('hide');
-    const promise = backend.stickers.getStickerSet(getStickerSetInputById(set));
+    const promise = backend.stickers.getStickerSet(backend.model.input.stickerSetRef({kind: StickerSetRefKind.ID, stickerSet: set}));
     promise.then(({documents}) => {
       if(isGroupSet) {
         documents.forEach((doc) => this.freeCustomEmoji.add(doc.id));

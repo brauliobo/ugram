@@ -7,6 +7,7 @@ import placeCaretAtEnd from '@helpers/dom/placeCaretAtEnd';
 import rootScope from '@lib/rootScope';
 import EmoticonsSearchGroup from '@components/emoticonsDropdown/EmoticonsSearchGroup.vue';
 import backend from '@backend';
+import {EmojiGroupKind} from '@backend/model';
 
 const props = defineProps({
   animatedItemGroup: {type: String, default: undefined},
@@ -103,7 +104,7 @@ onMounted(async() => {
       props.type === 'stickers' ? 'stickers' : 'esg'
     );
     if(mounted) emojiGroups.value = groups.filter((group) =>
-      props.type === 'stickers' || group._ !== 'emojiGroupPremium'
+      props.type === 'stickers' || backend.model.peer.emojiGroupKind(group) !== EmojiGroupKind.PREMIUM
     );
   }
 });

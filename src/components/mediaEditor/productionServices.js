@@ -1,6 +1,6 @@
 import backend from '@backend';
+import {EmojiGroupKind, StickerSetRefKind} from '@backend/model';
 import appNavigationController from '@components/appNavigationController';
-import {getStickerSetInputById} from '@lib/appManagers/utils/stickers/getStickerSetInput';
 import {i18n} from '@lib/langPack';
 import overlayCounter from '@helpers/overlayCounter';
 
@@ -161,11 +161,11 @@ export function createMediaEditorProductionServices() {
       }
     },
     stickers: {
-      loadGroup: group => group?._ === 'emojiGroupPremium' ?
+      loadGroup: group => backend.model.peer.emojiGroupKind(group) === EmojiGroupKind.PREMIUM ?
         stickerManager.getPremiumStickers() :
         stickerManager.getStickersByEmoticon({emoticon: group?.emoticons || [], includeServerStickers: true}),
       loadRecent: () => stickerManager.getRecentStickersStickers(),
-      loadSet: set => stickerManager.getStickerSet(getStickerSetInputById(set)),
+      loadSet: set => stickerManager.getStickerSet(backend.model.input.stickerSetRef({kind: StickerSetRefKind.ID, stickerSet: set})),
       loadSets: () => stickerManager.getAllStickers(),
       manager: stickerManager,
       search: query => stickerManager.searchStickers(query)

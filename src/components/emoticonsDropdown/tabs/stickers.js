@@ -15,15 +15,14 @@ import VisibilityIntersector from '@components/visibilityIntersector';
 import findUpAsChild from '@helpers/dom/findUpAsChild';
 import forEachReverse from '@helpers/array/forEachReverse';
 import apiManagerProxy from '@lib/apiManagerProxy';
-import getStickerEffectThumb from '@appManagers/utils/stickers/getStickerEffectThumb';
 import { EmoticonsTabStyles } from '@components/emoticonsDropdown/category';
 import EmoticonsTabC from '@components/emoticonsDropdown/tab';
 import { i18n } from '@lib/langPack';
 import GroupSetController, { GROUP_SET_CATEGORY_ID } from '@components/emoticonsDropdown/groupSet';
 import { createGroupSetHeaderButton, getGroupSetTitle, isGroupSetHidden, openGroupSetTab, setGroupSetHidden } from '@components/emoticonsDropdown/groupSetSection';
 import Icon from '@components/icon';
-import { getStickerSetInputById } from '@lib/appManagers/utils/stickers/getStickerSetInput';
 import backend from '@backend';
+import {EmojiGroupKind, StickerSetRefKind} from '@backend/model';
 class StickersTab extends EmoticonsTabC {
     constructor() {
         super({
@@ -35,7 +34,7 @@ class StickersTab extends EmoticonsTabC {
             groupFetcher: async(group) => {
                 if (!group)
                     return [];
-                if (group._ === 'emojiGroupPremium') {
+                if (backend.model.peer.emojiGroupKind(group) === EmojiGroupKind.PREMIUM) {
                     return backend.stickers.getPremiumStickers();
                 }
                 return backend.stickers.getStickersByEmoticon({ emoticon: group.emoticons, includeServerStickers: true });
@@ -154,7 +153,7 @@ class StickersTab extends EmoticonsTabC {
         // hidden sections sink below the user's own sets, exactly like tdesktop's Hidden place
         this.positionCategory(category, !hidden);
         if (set) {
-            StickersTab.categoryAppendStickers(this, this.stickerRenderer, set.count, category, backend.stickers.getStickerSet(getStickerSetInputById(set))
+            StickersTab.categoryAppendStickers(this, this.stickerRenderer, set.count, category, backend.stickers.getStickerSet(backend.model.input.stickerSetRef({kind: StickerSetRefKind.ID, stickerSet: set}))
                 .then((stickerSet) => stickerSet.documents));
             this.renderStickerSetThumb({
                 set,
@@ -210,7 +209,7 @@ class StickersTab extends EmoticonsTabC {
                 if (category.local) {
                     return;
                 }
-                showStickersPopup(getStickerSetInputById(category.set), false, this.emoticonsDropdown.chatInput);
+                showStickersPopup(backend.model.input.stickerSetRef({kind: StickerSetRefKind.ID, stickerSet: category.set}), false, this.emoticonsDropdown.chatInput);
                 return;
             }
             this.emoticonsDropdown.onMediaClick(e);
@@ -449,7 +448,7 @@ class StickersTab extends EmoticonsTabC {
         ]).then(([documents, isPremiumFeaturesHidden]) => {
             const isVisible = tab.isCategoryVisible(category);
             const elements = documents.map((document) => {
-                if (isPremiumFeaturesHidden && getStickerEffectThumb(document)) {
+                if (isPremiumFeaturesHidden && backend.model.media.stickerEffectThumb(document)) {
                     return;
                 }
                 const element = stickerRenderer.renderSticker(document, undefined, undefined, category.middlewareHelper.get());
@@ -468,7 +467,7 @@ class StickersTab extends EmoticonsTabC {
             styles: EmoticonsTabStyles.Stickers
         });
         const { menuTabPadding } = category.elements;
-        const promise = backend.stickers.getStickerSet(getStickerSetInputById(set));
+        const promise = backend.stickers.getStickerSet(backend.model.input.stickerSetRef({kind: StickerSetRefKind.ID, stickerSet: set}));
         this.categoryAppendStickers(tab, stickerRenderer, set.count, category, promise.then((stickerSet) => stickerSet.documents));
         if (prepend !== undefined) {
             tab.positionCategory(category, prepend);
