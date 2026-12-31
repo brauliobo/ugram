@@ -39,8 +39,9 @@ function createMockWebContents(initialUrl = '') {
     getTitle:             vi.fn(() => currentTitle),
     isLoading:            vi.fn(() => false),
     isDestroyed:          vi.fn(() => destroyed),
-    setUserAgent:         vi.fn(),
-    setAudioMuted:        vi.fn((muted) => {
+    setUserAgent:            vi.fn(),
+    setBackgroundThrottling: vi.fn(),
+    setAudioMuted:           vi.fn((muted) => {
       audioMuted = !!muted;
     }),
     isAudioMuted:         () => audioMuted,
@@ -1171,6 +1172,8 @@ describe('Electron multi-modal shell', () => {
     expect(tg2View.webContents.loadURL).toHaveBeenCalledWith('http://localhost:18181/index.html?account=2');
     expect(tg1View.visible).toBe(false);
     expect(tg2View.visible).toBe(true);
+    expect(tg1View.webContents.setBackgroundThrottling).toHaveBeenLastCalledWith(true);
+    expect(tg2View.webContents.setBackgroundThrottling).toHaveBeenLastCalledWith(false);
     expect(childViews).toEqual([tg2View]);
     expect(tg2View.webContents.focus).toHaveBeenCalledOnce();
     expect(switch2State.activeAccountId).toBe('2');
@@ -1193,6 +1196,8 @@ describe('Electron multi-modal shell', () => {
     expect(tg2View.webContents.reload).not.toHaveBeenCalled();
     expect(tg1View.visible).toBe(true);
     expect(tg2View.visible).toBe(false);
+    expect(tg1View.webContents.setBackgroundThrottling).toHaveBeenLastCalledWith(false);
+    expect(tg2View.webContents.setBackgroundThrottling).toHaveBeenLastCalledWith(true);
     expect(childViews).toEqual([tg1View]);
     expect(tg1View.webContents.focus).toHaveBeenCalledOnce();
     expect(switch1State.views.telegram.activeAccountId).toBe('1');

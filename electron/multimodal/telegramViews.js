@@ -142,6 +142,7 @@ function createTelegramViewsManager({
 
     views.set(viewKey, view);
     view.setVisible?.(false);
+    wc.setBackgroundThrottling?.(slot !== activeAccountNumber);
 
     if(typeof wc.loadURL === 'function') {
       Promise.resolve(wc.loadURL(targetUrl)).catch((error) => {
@@ -265,13 +266,18 @@ function createTelegramViewsManager({
           mountedKeys.delete(viewKey);
         }
         view.setVisible?.(false);
+        if(viewKey !== activeKey) {
+          getUsableWebContents(view)?.setBackgroundThrottling?.(true);
+        }
       }
     }
 
     let workspaceJustMounted = false;
     if(shouldMount) {
       const activeView = ensureView(activeAccountNumber);
-      if(getUsableWebContents(activeView)) {
+      const activeWc = getUsableWebContents(activeView);
+      if(activeWc) {
+        activeWc.setBackgroundThrottling?.(false);
         if(!mountedKeys.has(activeKey)) {
           contentView?.addChildView?.(activeView);
           mountedKeys.add(activeKey);

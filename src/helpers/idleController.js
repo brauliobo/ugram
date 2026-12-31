@@ -7,7 +7,18 @@ import {getPlatformMultimodal} from '@/ugram/platform';
 const FOCUS_EVENT_NAME = IS_TOUCH_SUPPORTED ? 'touchstart' : 'mousemove';
 const DO_NOT_IDLE = IS_PREVIEW; // the preview window is never focused — don't let it look idle
 
-export function isMultimodalStateBackgrounded(state) {
+export function getCurrentTelegramAccountNumber(win) {
+  try {
+    const search = win?.location?.search || '';
+    const raw = new URLSearchParams(search).get('account');
+    const parsed = raw ? Number(raw) : 1;
+    return Number.isInteger(parsed) && parsed >= 1 && parsed <= 4 ? parsed : 1;
+  } catch(_err) {
+    return 1;
+  }
+}
+
+export function isMultimodalStateBackgrounded(state, currentAccountNumber) {
   if(!state || typeof state !== 'object') {
     return false;
   }
@@ -16,6 +27,15 @@ export function isMultimodalStateBackgrounded(state) {
   }
   if(state.isolatedShell && (state.activeMode !== 'telegram' || state.overlayVisible)) {
     return true;
+  }
+  if(state.isolatedShell && currentAccountNumber !== undefined && currentAccountNumber !== null) {
+    const rawActive = state.accounts?.telegram?.activeAccountNumber ?? state.accounts?.telegram?.activeAccountId;
+    if(rawActive !== undefined && rawActive !== null && rawActive !== '') {
+      const activeNumber = Number(rawActive);
+      if(Number.isFinite(activeNumber) && activeNumber !== Number(currentAccountNumber)) {
+        return true;
+      }
+    }
   }
   return false;
 }
@@ -108,7 +128,7 @@ export class IdleController extends EventListenerBase {
   }
 
   applyHostState(state) {
-    const nextBackgrounded = isMultimodalStateBackgrounded(state);
+    const nextBackgrounded = isMultimodalStateBackgrounded(state, getCurrentTelegramAccountNumber(this.boundWindow));
     this.hostBackgrounded = nextBackgrounded;
     if(nextBackgrounded) {
       this.isIdle = true;
