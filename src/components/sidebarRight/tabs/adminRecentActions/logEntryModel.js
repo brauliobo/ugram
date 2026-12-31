@@ -203,7 +203,7 @@ function collectDescriptors(value, targets, navigationIntents) {
 }
 
 export function resolveAdminLogEntryModel({channelId, event, isBroadcast = false, isForum = false, channel}) {
-  const actionType = event?.action?._;
+  const actionType = backend.model.participant.adminLogActionType(event);
   const simple = simpleActions[actionType];
   const resolved = simple ? [simple[0], simple[1]] : resolvers[actionType]?.({
     action: event.action,

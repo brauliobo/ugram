@@ -224,7 +224,8 @@ export function getOrderedGraphEntries(stats, mode) {
   const pushKey = (key) => {
     if(seen.has(key)) return;
     const graph = stats[key];
-    if(!graph || typeof graph !== 'object' || !graph._?.includes('statsGraph')) return;
+    const kind = backend.model.peer.statsKind(graph);
+    if(kind !== StatsKind.GRAPH && kind !== StatsKind.GRAPH_ASYNC && kind !== StatsKind.GRAPH_ERROR) return;
     seen.add(key);
     entries.push({
       key,

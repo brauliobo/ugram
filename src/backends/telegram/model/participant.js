@@ -152,5 +152,9 @@ export default Object.freeze({
       pFlags: {view_messages: true},
       until_date: 0
     }
-  })
+  }),
+  adminLogActionType: (actionOrEvent) => {
+    const action = actionOrEvent?.action || actionOrEvent;
+    return action?._;
+  }
 });

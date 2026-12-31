@@ -122,5 +122,7 @@ describe('telegram model W5b additions', () => {
       _: 'userProfilePhoto',
       dc_id: 2
     });
+    expect(telegramModel.participant.adminLogActionType({action: {_: 'channelAdminLogEventActionChangeTitle'}})).toBe('channelAdminLogEventActionChangeTitle');
+    expect(telegramModel.participant.adminLogActionType(null)).toBeUndefined();
   });
 });

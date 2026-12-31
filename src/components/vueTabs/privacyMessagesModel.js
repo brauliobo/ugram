@@ -1,5 +1,5 @@
 import deepEqual from '@helpers/object/deepEqual';
-import {defaultPrivacyRules, MessagesPrivacyOption, privacyRulesInputKey} from '@components/sidebarLeft/tabs/privacy/messages/config';
+import {getDefaultPrivacyRules, MessagesPrivacyOption, privacyRulesInputKey} from '@components/sidebarLeft/tabs/privacy/messages/config';
 import {getUserId} from '@components/sidebarLeft/tabs/privacy/messages/utils';
 import backend from '@backend';
 import {PrivacyRuleInputKind, PrivacyRuleKind} from '@backend/model';
@@ -93,7 +93,7 @@ export function getChosenMessagesPeers(chosenPeers) {
 }
 export async function createMessagesPrivacyRules(chosenPeers, getUserInput) {
         const { chats, users } = getChosenMessagesPeers(chosenPeers);
-        const rules = [...defaultPrivacyRules];
+        const rules = getDefaultPrivacyRules();
         if(chats.length) {
             rules.push(backend.model.input.privacyRule({
                 kind: PrivacyRuleInputKind.ALLOW_CHAT_PARTICIPANTS,

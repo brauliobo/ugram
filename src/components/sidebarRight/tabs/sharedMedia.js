@@ -408,7 +408,8 @@ export default function initSharedMedia(tab) {
         return;
       }
       notFound.forEach((mediaTab) => {
-        const counter = counters.find((c) => c.filter._ === mediaTab.inputFilter);
+        const expectedKind = backend.model.message.searchFilterKind({_: mediaTab.inputFilter});
+        const counter = counters.find((c) => backend.model.message.searchFilterKind(c.filter) === expectedKind);
         if(counter) {
           tab.searchSuper.setCounter(mediaTab.type, counter.count);
         }

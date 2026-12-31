@@ -22,6 +22,16 @@ import styles from './chatSearchTab.module.scss';
 import backend from '@backend';
 import {SearchFilterKind} from '@backend/model';
 
+const FILTER_KIND_TO_MEDIA_INDEX = {
+  [SearchFilterKind.EMPTY]: 0,
+  [SearchFilterKind.PHOTOS]: 1,
+  [SearchFilterKind.VIDEO]: 2,
+  [SearchFilterKind.DOCUMENT]: 3,
+  [SearchFilterKind.URL]: 4,
+  [SearchFilterKind.MUSIC]: 5,
+  [SearchFilterKind.ROUND_VOICE]: 6
+};
+
 const SEARCH_TYPES = [
   {id: 'this', langKey: 'Search.Types.ThisChat'},
   {id: 'my', langKey: 'Search.Types.MyMessages'},
@@ -351,7 +361,8 @@ export default class AppChatSearchTab extends SliderSuperTab {
 
     if(st.inputFilter && !backend.model.message.isEmptySearchFilter(st.inputFilter)) {
       hasChips = true;
-      const media = SEARCH_MEDIA_FILTERS.find((m) => m.id === st.inputFilter._);
+      const filterKind = backend.model.message.searchFilterKind(st.inputFilter);
+      const media = SEARCH_MEDIA_FILTERS[FILTER_KIND_TO_MEDIA_INDEX[filterKind]];
       if(media) {
         this.topLineMain.append(createSearchFilterChip({
           labelNode: media.label,
@@ -379,8 +390,10 @@ export default class AppChatSearchTab extends SliderSuperTab {
   updateFilterUI() {
     const st = this.controller.state;
     const active = this.hasActiveFilters();
+    const activeKind = backend.model.message.searchFilterKind(st.inputFilter);
+    const activeMedia = SEARCH_MEDIA_FILTERS[FILTER_KIND_TO_MEDIA_INDEX[activeKind] ?? 0].id;
     this.filtersPanel.sync({
-      activeMedia: st.inputFilter?._ || 'inputMessagesFilterEmpty',
+      activeMedia,
       datePreset: this.datePreset,
       customDateLabel: this.customDateLabel,
       hasActiveFilters: active
