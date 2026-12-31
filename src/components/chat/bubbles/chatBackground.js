@@ -84,7 +84,7 @@ function getWallPaperUrl(wallPaper) {
     const settings = wallPaper.settings;
     const urlOrPromise = ChatBackgroundStore.getBackground({
         slug,
-        canDownload: true,
+        canDownload: !!rootScope.myId,
         appDownloadManager,
         blur: backend.model.wallpaper.isBlur(settings) || undefined
     });
@@ -339,7 +339,7 @@ export function createChatBackground(initialProps = {}) {
             return;
         }
         // Load the wallpaper file (may be cached or kick off a download).
-        const {urlOrPromise} = getWallPaperUrl(resolved.wallPaper, mgrs);
+        const {urlOrPromise} = getWallPaperUrl(resolved.wallPaper);
         let url;
         let cached = true;
         if(urlOrPromise !== undefined) {
