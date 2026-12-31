@@ -318,7 +318,7 @@ export const mediaAndParticipantsMethods = {
     const connectionInstance = this.connections.main;
     const {connection, description} = connectionInstance;
     const peerId = backend.model.peer.peerId(participant.peer);
-    const hasLeft = backend.model.participant.isLeft(participant);
+    const hasLeft = backend.model.call.isParticipantLeft(participant);
     const isSelf = backend.model.call.isParticipantSelf(participant);
     const oldSsrcs = this.participantsSsrcs.get(peerId) || [];
     if(participant.presentation && !hasLeft) {
