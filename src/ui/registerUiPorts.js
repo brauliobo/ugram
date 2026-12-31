@@ -27,7 +27,7 @@ let unregisters = [];
 
 export function registerUiPorts() {
   if(registered) {
-    return () => unregisterUiPorts();
+    throw new Error('UI ports are already registered');
   }
   registered = true;
   rendererSpellcheckManager.setPrefs(userPreferences);
@@ -76,5 +76,3 @@ export function unregisterUiPorts() {
   }
   rendererSpellcheckManager.setPrefs(null);
 }
-
-registerUiPorts();

@@ -80,6 +80,9 @@ import {applyPopoutLayoutClass, getPopoutParams} from '@lib/popoutBridge';
 import '@components/popups/instanceDeactivated.scss';
 import backend from '@backend';
 import {AuthStateKind, SearchFilterKind} from '@backend/model';
+import {registerUiPorts} from '@/ui/registerUiPorts';
+
+registerUiPorts();
 // import commonStateStorage from '@lib/commonStateStorage';
 // import { STATE_INIT } from '@config/state';
 // if(DEBUG) {
