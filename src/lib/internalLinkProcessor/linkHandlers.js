@@ -106,7 +106,7 @@ export function createLinkHandlers(processor) {
     },
 
     processStickerSetLink: (link) => {
-      return showStickersPopup(getStickerSetInputByShortName(link.set), link._ === INTERNAL_LINK_TYPE.EMOJI_SET);
+      return showStickersPopup(getStickerSetInputByShortName(link.set), link.type === INTERNAL_LINK_TYPE.EMOJI_SET);
     },
 
     processJoinChatLink: (link) => {

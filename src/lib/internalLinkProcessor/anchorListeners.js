@@ -119,7 +119,7 @@ export function registerAnchorListeners(processor) {
           return;
         }
         const link = {
-          _: type,
+          type,
           set: pathnameParams[1]
         };
         return processor.processInternalLink(link);
@@ -140,7 +140,7 @@ export function registerAnchorListeners(processor) {
     name: 'invoice',
     callback: ({pathnameParams}) => {
       const link = {
-        _: INTERNAL_LINK_TYPE.INVOICE,
+        type: INTERNAL_LINK_TYPE.INVOICE,
         slug: pathnameParams.length > 1 ? pathnameParams[1] : pathnameParams[0].slice(1)
       };
       return processor.processInternalLink(link);
@@ -151,7 +151,7 @@ export function registerAnchorListeners(processor) {
     name: 'addlist',
     callback: ({pathnameParams}) => {
       const link = {
-        _: INTERNAL_LINK_TYPE.ADD_LIST,
+        type: INTERNAL_LINK_TYPE.ADD_LIST,
         slug: pathnameParams[1]
       };
       return processor.processInternalLink(link);
@@ -162,7 +162,7 @@ export function registerAnchorListeners(processor) {
     name: 'joinchat',
     callback: ({pathnameParams}) => {
       const link = {
-        _: INTERNAL_LINK_TYPE.JOIN_CHAT,
+        type: INTERNAL_LINK_TYPE.JOIN_CHAT,
         invite: pathnameParams[1] || decodeURIComponent(pathnameParams[0]).slice(1)
       };
       return processor.processInternalLink(link);
@@ -185,7 +185,7 @@ export function registerAnchorListeners(processor) {
           return;
         }
         const link = {
-          _: INTERNAL_LINK_TYPE.CONFERENCE_CALL,
+          type: INTERNAL_LINK_TYPE.CONFERENCE_CALL,
           slug: pathnameParams[1]
         };
         return processor.processInternalLink(link);
@@ -210,35 +210,35 @@ export function registerAnchorListeners(processor) {
       let link;
       if('voicechat' in uriParams || 'videochat' in uriParams || 'livestream' in uriParams) {
         assumeType(uriParams);
-        link = Object.assign({_: INTERNAL_LINK_TYPE.VOICE_CHAT, domain: pathnameParams[0]}, uriParams);
+        link = processor.makeLink(INTERNAL_LINK_TYPE.VOICE_CHAT, {domain: pathnameParams[0], ...uriParams});
       } else if('boost' in uriParams || pathnameParams?.[0] === 'boost') {
         const channel = pathnameParams?.[0] === 'c' ? pathnameParams[1] : uriParams.c;
         link = {
-          _: INTERNAL_LINK_TYPE.BOOST,
+          type: INTERNAL_LINK_TYPE.BOOST,
           domain: channel ? undefined : ('boost' in uriParams ? pathnameParams[0] : pathnameParams[1]),
           channel
         };
       } else if(pathnameParams?.[1] === 's') {
         link = {
-          _: INTERNAL_LINK_TYPE.STORY,
+          type: INTERNAL_LINK_TYPE.STORY,
           domain: pathnameParams[0],
           story: pathnameParams[2]
         };
       } else if(pathnameParams?.[1] === 'c') {
         link = {
-          _: INTERNAL_LINK_TYPE.STAR_GIFT_COLLECTION,
+          type: INTERNAL_LINK_TYPE.STAR_GIFT_COLLECTION,
           domain: pathnameParams[0],
           id: pathnameParams[2]
         };
       } else if(pathnameParams?.[1] === 'a') {
         link = {
-          _: INTERNAL_LINK_TYPE.STORY_ALBUM,
+          type: INTERNAL_LINK_TYPE.STORY_ALBUM,
           domain: pathnameParams[0],
           id: pathnameParams[2]
         };
       } else if(PHONE_NUMBER_REG_EXP.test(pathnameParams[0])) {
         link = {
-          _: INTERNAL_LINK_TYPE.USER_PHONE_NUMBER,
+          type: INTERNAL_LINK_TYPE.USER_PHONE_NUMBER,
           phone: pathnameParams[0],
           text: uriParams.text
         };
@@ -247,7 +247,7 @@ export function registerAnchorListeners(processor) {
         pathnameParams.shift();
         const thread = 'thread' in uriParams ? uriParams.thread : pathnameParams[2] && pathnameParams[1];
         link = {
-          _: INTERNAL_LINK_TYPE.PRIVATE_POST,
+          type: INTERNAL_LINK_TYPE.PRIVATE_POST,
           channel: pathnameParams[0],
           post: pathnameParams[2] || pathnameParams[1],
           thread,
@@ -259,7 +259,7 @@ export function registerAnchorListeners(processor) {
       } else if(pathnameParams[1] ? isWebAppNameValid(pathnameParams[1]) : uriParams.startapp !== undefined) {
         assumeType(uriParams);
         link = {
-          _: INTERNAL_LINK_TYPE.WEB_APP,
+          type: INTERNAL_LINK_TYPE.WEB_APP,
           domain: pathnameParams[0],
           appname: pathnameParams[1],
           startapp: uriParams.startapp,
@@ -270,7 +270,7 @@ export function registerAnchorListeners(processor) {
         assumeType(uriParams);
         const thread = 'thread' in uriParams ? uriParams.thread : pathnameParams[2] && pathnameParams[1];
         link = {
-          _: INTERNAL_LINK_TYPE.MESSAGE,
+          type: INTERNAL_LINK_TYPE.MESSAGE,
           domain: pathnameParams[0],
           post: pathnameParams[2] || pathnameParams[1],
           thread,
@@ -287,7 +287,7 @@ export function registerAnchorListeners(processor) {
       }
       if('startattach' in uriParams || 'attach' in uriParams) {
         assumeType(uriParams);
-        link = Object.assign({_: INTERNAL_LINK_TYPE.ATTACH_MENU_BOT, nestedLink: link}, uriParams);
+        link = processor.makeLink(INTERNAL_LINK_TYPE.ATTACH_MENU_BOT, {nestedLink: link, ...uriParams});
       }
       return processor.processInternalLink(link);
     }
@@ -344,7 +344,7 @@ export function registerAnchorListeners(processor) {
     name: 'boost',
     callback: ({pathnameParams}) => {
       const link = {
-        _: INTERNAL_LINK_TYPE.BOOST,
+        type: INTERNAL_LINK_TYPE.BOOST,
         domain: pathnameParams[1]
       };
       return processor.processInternalLink(link);
@@ -355,7 +355,7 @@ export function registerAnchorListeners(processor) {
     name: 'giftcode',
     callback: ({pathnameParams, element}) => {
       const link = {
-        _: INTERNAL_LINK_TYPE.GIFT_CODE,
+        type: INTERNAL_LINK_TYPE.GIFT_CODE,
         slug: pathnameParams[1],
         stack: appImManager.getStackFromElement(element)
       };
@@ -377,7 +377,7 @@ export function registerAnchorListeners(processor) {
     name: 'm',
     callback: ({pathnameParams}) => {
       const link = {
-        _: INTERNAL_LINK_TYPE.BUSINESS_CHAT,
+        type: INTERNAL_LINK_TYPE.BUSINESS_CHAT,
         slug: pathnameParams[1]
       };
       return processor.processInternalLink(link);
@@ -386,7 +386,7 @@ export function registerAnchorListeners(processor) {
   // t.me/share/url?url=...&text=... and tg://msg_url?url=...&text=...
   const processShareUriParams = ({uriParams}) => {
     const link = {
-      _: INTERNAL_LINK_TYPE.SHARE,
+      type: INTERNAL_LINK_TYPE.SHARE,
       url: uriParams.url,
       text: uriParams.text
     };
@@ -406,7 +406,7 @@ export function registerAnchorListeners(processor) {
     name: 'nft',
     callback: ({pathnameParams}) => {
       const link = {
-        _: INTERNAL_LINK_TYPE.UNIQUE_STAR_GIFT,
+        type: INTERNAL_LINK_TYPE.UNIQUE_STAR_GIFT,
         slug: pathnameParams.slice(1).join('/') // support unescaped slash
       };
       return processor.processInternalLink(link);
@@ -512,7 +512,7 @@ export function registerAnchorListeners(processor) {
         return;
       }
       const link = {
-        _: INTERNAL_LINK_TYPE.ADD_AI_STYLE,
+        type: INTERNAL_LINK_TYPE.ADD_AI_STYLE,
         slug: pathnameParams[1]
       };
       return processor.processInternalLink(link);

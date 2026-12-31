@@ -55,7 +55,7 @@ export class InternalLinkProcessor {
   }
 
   makeLink(type, uriParams) {
-    return Object.assign({_: type}, uriParams);
+    return Object.assign({}, uriParams, {type});
   }
 
   processInternalLink(link) {
@@ -85,7 +85,7 @@ export class InternalLinkProcessor {
       [INTERNAL_LINK_TYPE.CONFERENCE_CALL]: this.processConferenceCallLink,
       [INTERNAL_LINK_TYPE.ADD_AI_STYLE]: this.processAddAiStyleLink
     };
-    const processor = map[link._];
+    const processor = map[link.type];
     if(!processor) {
       console.warn('Not supported internal link:', link);
       return;

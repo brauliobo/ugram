@@ -311,7 +311,7 @@ export const BubblesRenderServiceMixin = {
                         buttonCallback: () => {
                             if(isGiftCode) {
                                 const link = {
-                                    _: INTERNAL_LINK_TYPE.GIFT_CODE,
+                                    type: INTERNAL_LINK_TYPE.GIFT_CODE,
                                     slug: action.slug,
                                     stack: this.chat.appImManager.getStackFromElement(bubble)
                                 };

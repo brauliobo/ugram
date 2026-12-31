@@ -285,7 +285,7 @@ function createCataloguePage() {
       const peer = backend.users.peekUser(peerId.toUserId?.() || peerId);
       button.textContent = getPeerDisplayName(peer, {fallback: String(peerId), includeUsername: false});
       button.addEventListener('click', async() => {
-        internalLinkProcessor.processWebAppLink({_: INTERNAL_LINK_TYPE.WEB_APP, appname: '', domain: backend.model.peer.activeUsernames(peer)[0]});
+        internalLinkProcessor.processWebAppLink({type: INTERNAL_LINK_TYPE.WEB_APP, appname: '', domain: backend.model.peer.activeUsernames(peer)[0]});
       });
       list.append(button);
     });
