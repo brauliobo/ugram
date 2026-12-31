@@ -396,7 +396,13 @@ function installTitleObserver() {
   }
 
   window.addEventListener('load', report, {once: true});
-  setInterval(report, 3000);
+  // MutationObserver handles live title changes immediately; keep a low-frequency
+  // fallback only when visible so backgrounded tabs stay near 0% CPU.
+  setInterval(() => {
+    if(!document.hidden) {
+      report();
+    }
+  }, 30000);
 }
 
 function installShareShortcut() {

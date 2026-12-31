@@ -1,5 +1,6 @@
 const path = require('node:path');
 const {bindServiceNavigation, createOfflineReloadManager} = require('./serviceNavigation');
+const {syncExternalViewThrottling} = require('./multimodalThrottling');
 const {
   APP_TITLE,
   formatWindowTitle,
@@ -340,6 +341,8 @@ function createMultimodalShell({
     emitStateChange
   });
 
+  const syncThrottling = () => syncExternalViewThrottling({destroyed, mainWindow, activeMode, overlayVisible, getActiveAccountId, views});
+
   function syncViewLayout() {
     if(destroyed || !isWindowUsable(mainWindow)) {
       return;
@@ -386,6 +389,7 @@ function createMultimodalShell({
     }
 
     accountPopover.syncLayout(contentView, {overlayVisible, workspaceJustMounted});
+    syncThrottling();
   }
 
   function attachMetaListeners(wc, meta, {isTelegram = false} = {}) {
@@ -835,6 +839,7 @@ function createMultimodalShell({
   const windowStateHandlers = ['blur', 'focus', 'hide', 'show', 'minimize', 'restore'].map((eventName) => {
     const handler = () => {
       if(eventName === 'blur' && accountPopover.isOpen()) accountPopover.close();
+      if(eventName === 'hide' || eventName === 'show' || eventName === 'minimize' || eventName === 'restore') syncThrottling();
       emitStateChange();
     };
     mainWindow?.on?.(eventName, handler);
