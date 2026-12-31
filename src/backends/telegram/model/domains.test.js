@@ -147,6 +147,10 @@ describe('telegram model: call, keyboard, auth', () => {
     expect(model.payment.transactionPeerKind({_: 'starsTransactionPeerPlayMarket'})).toBe(TransactionPeerKind.PLAY_MARKET);
     expect(model.payment.transactionPeerKind(undefined)).toBe(TransactionPeerKind.UNKNOWN);
     expect(model.payment.formatStarsAmount({_: 'starsAmount', amount: 10, nanos: 5e8})).toBe(10.5);
+    expect(model.gift.collectibleName({title: 'Plush Pepe', num: 42})).toContain('Plush Pepe');
+    expect(model.gift.isSaved({pFlags: {}})).toBe(true);
+    expect(model.gift.isSaved({})).toBe(false);
+    expect(typeof model.gift.sendPolicy).toBe('function');
   });
 });
 
@@ -244,5 +248,63 @@ describe('telegram model: entity & richDocument builders and readers', () => {
     expect(audioMsg.media._).toBe('messageMediaDocument');
     expect(audioMsg.media.document).toBe(doc);
     expect(audioMsg.mid).toBe(42);
+  });
+
+  it('covers W3 media, peer, message, call, gift, payment and wallpaper helpers', () => {
+    expect(model.peer.groupStickerSet({stickerset: {id: '1'}, emojiset: {id: '2'}}, false)).toEqual({id: '1'});
+    expect(model.peer.groupStickerSet({stickerset: {id: '1'}, emojiset: {id: '2'}}, true)).toEqual({id: '2'});
+    expect(model.peer.participantsCount({participants_count: 15})).toBe(15);
+    expect(model.peer.isColorCollectible({_: 'peerColorCollectible'})).toBe(true);
+    expect(model.peer.isColorCollectible({_: 'peerColor'})).toBe(false);
+    expect(model.peer.avatarColor({id: 1})).toBeTypeOf('string');
+    expect(Array.isArray(model.peer.colors({id: 1}))).toBe(true);
+
+    expect(model.participant.canEditAdmin({pFlags: {creator: true}}, {_: 'channelParticipantAdmin'}, 1)).toBe(true);
+
+    const customEmojiDoc = {
+      _: 'document',
+      id: '7',
+      attributes: [{_: 'documentAttributeCustomEmoji', stickerset: {_: 'inputStickerSetID', id: '9'}, pFlags: {text_color: true}}]
+    };
+    expect(model.media.customEmojiStickerSet(customEmojiDoc)).toEqual({_: 'inputStickerSetID', id: '9'});
+    expect(model.media.isCustomEmojiTextColor(customEmojiDoc)).toBe(true);
+    expect(model.media.isWebDocument({_: 'webDocument'})).toBe(true);
+    expect(model.media.isWebFileLocation({_: 'inputWebFileGeoPointLocation'})).toBe(true);
+    expect(model.media.musicAttribute({
+      _: 'document',
+      attributes: [{_: 'documentAttributeAudio', title: 'Track', performer: 'Artist', pFlags: {}}]
+    })?.title).toBe('Track');
+    expect(model.media.createPhotoSize({w: 10, h: 20, size: 30, type: 'y'})).toEqual({
+      _: 'photoSize',
+      w: 10,
+      h: 20,
+      size: 30,
+      type: 'y'
+    });
+    expect(model.media.createPlaceholderDocument('99')).toEqual({_: 'document', id: '99', attributes: []});
+    expect(model.media.stickerEffectThumb({video_thumbs: [{type: 'f'}]})).toEqual({type: 'f'});
+
+    expect(model.message.searchFilterKind({_: 'inputMessagesFilterChatPhotos'})).toBe('chat_photos');
+    expect(model.message.searchFilterKind({_: 'inputMessagesFilterDocument'})).toBe('document');
+    expect(model.message.canSaveMedia({pFlags: {}}, false)).toBe(true);
+    expect(model.message.senderPeerIdOrName({fromId: 42})).toEqual({peerId: 42});
+
+    expect(model.call.isInputGroupCall({_: 'inputGroupCall', access_hash: 'abc'})).toBe(true);
+    expect(model.call.inputGroupCallAccessHash({_: 'inputGroupCall', access_hash: 'abc'})).toBe('abc');
+
+    expect(model.gift.messageTextDetails({peerId: 1, fromId: 1, pFlags: {out: true}}, {pFlags: {}}, 1)).toEqual({
+      direction: 'self',
+      fromId: 1
+    });
+    expect(model.payment.createDataJson('{"a":1}')).toEqual({_: 'dataJSON', data: '{"a":1}'});
+    expect(model.wallpaper.createSyntheticTheme({id: '1', settings: []})).toEqual({
+      _: 'theme',
+      id: '1',
+      access_hash: '',
+      slug: '',
+      title: '',
+      pFlags: {},
+      settings: []
+    });
   });
 });

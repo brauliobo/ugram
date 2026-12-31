@@ -111,7 +111,16 @@ export const MODEL_CONTRACT = Object.freeze({
     'isChannelLocation',
     'statsKind',
     'isStatsValueAverage',
-    'isSendAsPremiumRequired'
+    'isSendAsPremiumRequired',
+    'isNoForwardsPeerEnabled',
+    'canClearHistory',
+    'canReportBot',
+    'addBotToChatAction',
+    'groupStickerSet',
+    'participantsCount',
+    'avatarColor',
+    'colors',
+    'isColorCollectible'
   ]),
   message: Object.freeze([
     'kind',
@@ -184,7 +193,12 @@ export const MODEL_CONTRACT = Object.freeze({
     'unreadReactions',
     'isMentionUnread',
     'mediaDuration',
-    'isOutAlwaysRead'
+    'isOutAlwaysRead',
+    'isSensitive',
+    'isEmptySearchFilter',
+    'canSaveMedia',
+    'senderPeerIdOrName',
+    'searchFilterKind'
   ]),
   media: Object.freeze([
     'kind',
@@ -229,7 +243,19 @@ export const MODEL_CONTRACT = Object.freeze({
     'fileName',
     'duration',
     'dimensions',
-    'isStickerSetIdRef'
+    'isStickerSetIdRef',
+    'choosePhotoSize',
+    'chooseProfileVideoSize',
+    'stickerEffectThumb',
+    'documentUrl',
+    'downloadDetails',
+    'isWebDocument',
+    'isWebFileLocation',
+    'customEmojiStickerSet',
+    'isCustomEmojiTextColor',
+    'musicAttribute',
+    'createPhotoSize',
+    'createPlaceholderDocument'
   ]),
   dialog: Object.freeze([
     'kind',
@@ -326,7 +352,8 @@ export const MODEL_CONTRACT = Object.freeze({
     'peerId',
     'rank',
     'adminLogActionKind',
-    'isAdminLogEvent'
+    'isAdminLogEvent',
+    'canEditAdmin'
   ]),
   privacy: Object.freeze([
     'ruleKind',
@@ -381,7 +408,8 @@ export const MODEL_CONTRACT = Object.freeze({
     'isOptionExtended',
     'collectibleName',
     'sendPolicy',
-    'isSaved'
+    'isSaved',
+    'messageTextDetails'
   ]),
   payment: Object.freeze([
     'amountKind',
@@ -400,7 +428,8 @@ export const MODEL_CONTRACT = Object.freeze({
     'isTransactionReaction',
     'isDataJson',
     'transactionPeerKind',
-    'formatStarsAmount'
+    'formatStarsAmount',
+    'createDataJson'
   ]),
   call: Object.freeze([
     'kind',
@@ -426,7 +455,9 @@ export const MODEL_CONTRACT = Object.freeze({
     'isParticipantSelf',
     'isWebrtcConnection',
     'isConnectionStun',
-    'isConnectionTurn'
+    'isConnectionTurn',
+    'isInputGroupCall',
+    'inputGroupCallAccessHash'
   ]),
   keyboard: Object.freeze([
     'markupKind',
@@ -506,7 +537,8 @@ export const MODEL_CONTRACT = Object.freeze({
     'isPattern',
     'isBlur',
     'isDark',
-    'isDefaultTheme'
+    'isDefaultTheme',
+    'createSyntheticTheme'
   ]),
   input: INPUT_BUILDERS
 });

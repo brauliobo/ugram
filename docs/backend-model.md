@@ -127,6 +127,10 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | `stats.broadcastStats`, `stats.megagroupStats`, `statsGraph`, `statsGraphAsync`, `statsGraphError`, `statsAbsValueAndPrev`, `statsPercentValue`, `statsGroupTopAdmin`, `statsGroupTopPoster`, `postInteractionCountersMessage`, `postInteractionCountersStory` | `backend.model.peer.statsKind` | `StatsKind` |
 | `statsValue.pFlags.value_is_average` | `backend.model.peer.isStatsValueAverage` | `boolean` |
 | `sendAsPeer.pFlags.premium_required` | `backend.model.peer.isSendAsPremiumRequired` | `boolean` |
+| `userFull.pFlags.noforwards_peer_enabled` | `backend.model.peer.isNoForwardsPeerEnabled` | `boolean` |
+| `canClearHistory(peer)` | `backend.model.peer.canClearHistory` | `boolean` |
+| `canReportBot(peerId, peer)` | `backend.model.peer.canReportBot` | `boolean` |
+| `getAddBotToChatAction(peer, fullPeer)` | `backend.model.peer.addBotToChatAction` | `object \| undefined` |
 | `message`, `messageService`, `messageEmpty` | `backend.model.message.kind` | `MessageKind` |
 | `messageEmpty` | `backend.model.message.isEmpty` | `boolean` |
 | `messageService` | `backend.model.message.isService` | `boolean` |
@@ -154,6 +158,8 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | `message.pFlags.ephemeral` / `isEphemeralMessage` | `backend.model.message.isEphemeral` | `boolean` |
 | `isOwnMessage(message)` | `backend.model.message.isOwn` | `boolean` |
 | `isMessageRestricted(message)` | `backend.model.message.isRestricted` | `boolean` |
+| `isMessageSensitive(message)` | `backend.model.message.isSensitive` | `boolean` |
+| `inputMessagesFilterEmpty` / absent | `backend.model.message.isEmptySearchFilter` | `boolean` |
 | `message.pFlags.is_single` | `backend.model.message.isSingle` | `boolean` |
 | `message.pFlags.currentlyTyping` | `backend.model.message.isCurrentlyTyping` | `boolean` |
 | `message.pFlags.fakeForSavedMusic` | `backend.model.message.isFakeForSavedMusic` | `boolean` |
@@ -198,6 +204,8 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | `isMentionUnread(message)` | `backend.model.message.isMentionUnread` | `boolean` |
 | `getMediaDurationFromMessage(message)` | `backend.model.message.mediaDuration` | `number \| undefined` |
 | `isMessageOutAlwaysRead(peer, message, myId)` | `backend.model.message.isOutAlwaysRead` | `boolean` |
+| `isMessageSensitive(message)` | `backend.model.message.isSensitive` | `boolean` |
+| synthetic local `message` / `messageService` (sponsored, bot description, placeholder) | `backend.model.message.buildLocal` | TL `Message` / `MessageService` |
 | `messageMedia*` (all 21 media constructors) | `backend.model.media.kind` | `MediaKind` |
 | `messageMediaEmpty` | `backend.model.media.isEmpty` | `boolean` |
 | `messageMediaUnsupported` | `backend.model.media.isUnsupported` | `boolean` |
@@ -510,3 +518,32 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | `textWithEntities` | `backend.model.input.textWithEntities` | TL `TextWithEntities` |
 | `reactionPaid`, `reactionCustomEmoji`, `reactionEmoji`, `reactionEmpty` | `backend.model.input.reaction` | TL `Reaction` |
 | `reactionCount` | `backend.model.input.reactionCount` | TL `ReactionCount` |
+| `getGroupStickerSet(chatFull, isEmoji)` | `backend.model.peer.groupStickerSet` | `StickerSet \| undefined` |
+| `getParticipantsCount(chatFull)` | `backend.model.peer.participantsCount` | `number` |
+| `getPeerAvatarColorByPeer(peer)` | `backend.model.peer.avatarColor` | `string \| undefined` |
+| `getPeerColorsByPeer(peer)` | `backend.model.peer.colors` | `string[]` |
+| `peerColorCollectible` | `backend.model.peer.isColorCollectible` | `boolean` |
+| `canEditAdmin(chat, participant, myId)` | `backend.model.participant.canEditAdmin` | `boolean` |
+| `choosePhotoSize(photo, w, h, useBytes, pushDocSize)` | `backend.model.media.choosePhotoSize` | `PhotoSize` |
+| `chooseProfileVideoSize(photo, want)` | `backend.model.media.chooseProfileVideoSize` | `VideoSize \| undefined` |
+| `getStickerEffectThumb(doc)` | `backend.model.media.stickerEffectThumb` | `VideoSize \| undefined` |
+| `getDocumentURL(doc, options)` | `backend.model.media.documentUrl` | `string` |
+| `getDownloadMediaDetails(options)` | `backend.model.media.downloadDetails` | `{fileName, downloadOptions}` |
+| `isWebDocument(entity)` | `backend.model.media.isWebDocument` | `boolean` |
+| `isWebFileLocation(entity)` | `backend.model.media.isWebFileLocation` | `boolean` |
+| `documentAttributeCustomEmoji.stickerset` | `backend.model.media.customEmojiStickerSet` | `InputStickerSet \| undefined` |
+| `documentAttributeCustomEmoji.pFlags.text_color` (on doc) | `backend.model.media.isCustomEmojiTextColor` | `boolean` |
+| `documentAttributeAudio` (non-voice) | `backend.model.media.musicAttribute` | `DocumentAttribute \| undefined` |
+| `{_: 'photoSize', w, h, size, type}` | `backend.model.media.createPhotoSize` | TL `PhotoSize` |
+| `{_: 'document', id, attributes: []}` | `backend.model.media.createPlaceholderDocument` | TL `Document` |
+| `canSaveMessageMedia(message, noForwards)` | `backend.model.message.canSaveMedia` | `boolean` |
+| `getMessageSenderPeerIdOrName(message)` | `backend.model.message.senderPeerIdOrName` | `{peerId} \| {fromName} \| undefined` |
+| `inputMessagesFilter*` -> `SearchFilterKind` | `backend.model.message.searchFilterKind` | `SearchFilterKind` |
+| `inputGroupCall` | `backend.model.call.isInputGroupCall` | `boolean` |
+| `inputGroupCall.access_hash` | `backend.model.call.inputGroupCallAccessHash` | `string \| undefined` |
+| `getStarGiftMessageTextDetails(message, action, myId)` | `backend.model.gift.messageTextDetails` | `{direction, fromId}` |
+| `{_: 'dataJSON', data}` | `backend.model.payment.createDataJson` | TL `DataJSON` |
+| `{_: 'theme', id, settings, ...}` | `backend.model.wallpaper.createSyntheticTheme` | TL `Theme` |
+| `inputDocument` | `backend.model.input.document` | TL `InputDocument` |
+| `chatBannedRights` | `backend.model.input.chatBannedRights` | TL `ChatBannedRights` |
+| `emojiStatus` | `backend.model.input.emojiStatus` | TL `EmojiStatus` |

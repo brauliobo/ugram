@@ -10,15 +10,17 @@ export function storePayment(spec) {
     throw new Error('storePayment requires a neutral spec with kind');
   }
   switch(spec.kind) {
-    case StorePaymentKind.PREMIUM_GIFT_CODE:
-      return {
+    case StorePaymentKind.PREMIUM_GIFT_CODE: {
+      const out = {
         _: 'inputStorePaymentPremiumGiftCode',
         users: spec.users,
-        boost_peer: spec.boostPeer,
         currency: spec.currency,
-        amount: spec.amount,
-        message: spec.message
+        amount: spec.amount
       };
+      if(spec.boostPeer !== undefined) out.boost_peer = spec.boostPeer;
+      if('message' in spec) out.message = spec.message;
+      return out;
+    }
     case StorePaymentKind.PREMIUM_GIVEAWAY:
       return {
         _: 'inputStorePaymentPremiumGiveaway',
@@ -107,18 +109,20 @@ export function invoice(spec) {
         gift_id: spec.giftId,
         message: spec.message
       };
-    case InvoiceKind.STAR_GIFT_AUCTION_BID:
-      return {
+    case InvoiceKind.STAR_GIFT_AUCTION_BID: {
+      const out = {
         _: 'inputInvoiceStarGiftAuctionBid',
         pFlags: {
           hide_name: spec.hideName || undefined,
           update_bid: spec.updateBid || undefined
         },
-        peer: spec.peer,
         gift_id: spec.giftId,
-        bid_amount: String(spec.bidAmount),
-        message: spec.message
+        bid_amount: String(spec.bidAmount)
       };
+      if(spec.peer !== undefined) out.peer = spec.peer;
+      if('message' in spec) out.message = spec.message;
+      return out;
+    }
     case InvoiceKind.STAR_GIFT_PREPAID_UPGRADE:
       return {
         _: 'inputInvoiceStarGiftPrepaidUpgrade',

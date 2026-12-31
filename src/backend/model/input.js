@@ -150,5 +150,9 @@ export const INPUT_BUILDERS = Object.freeze([
   'currencyAmount',
   'participantsFilter',
   'reaction',
-  'reactionCount'
+  'reactionCount',
+  'textWithEntities',
+  'document',
+  'chatBannedRights',
+  'emojiStatus'
 ]);

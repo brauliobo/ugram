@@ -7,6 +7,7 @@ import {
   StickerSetRefKind,
   WebFileKind
 } from '@backend/model/input.js';
+import getDocumentInput from '@appManagers/utils/docs/getDocumentInput';
 import {ReactionKind} from '@backend/model/kinds.js';
 
 const PARTICIPANTS_FILTER_MAP = Object.freeze({
@@ -226,6 +227,14 @@ export function emptyPeer() {
   return {_: 'inputPeerEmpty'};
 }
 
+export function textWithEntities(text, entities = []) {
+  return {
+    _: 'textWithEntities',
+    text,
+    entities
+  };
+}
+
 export function participantsFilter(kind, q) {
   const _ = PARTICIPANTS_FILTER_MAP[kind];
   if(!_) {
@@ -261,4 +270,30 @@ export function reactionCount(spec) {
     reaction: spec.reaction,
     count: spec.count ?? 0
   };
+}
+
+export function document(doc) {
+  if(!doc) {
+    throw new Error('document input requires a resolved document entity');
+  }
+  return getDocumentInput(doc);
+}
+
+export function chatBannedRights({untilDate = 0, flags} = {}) {
+  return {
+    _: 'chatBannedRights',
+    pFlags: flags ? {...flags} : {},
+    until_date: untilDate
+  };
+}
+
+export function emojiStatus({documentId, until} = {}) {
+  const out = {
+    _: 'emojiStatus',
+    document_id: documentId
+  };
+  if(until !== undefined) {
+    out.until = until;
+  }
+  return out;
 }

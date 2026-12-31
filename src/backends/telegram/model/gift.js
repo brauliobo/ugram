@@ -1,4 +1,7 @@
 import {GiftKind} from '@backend/model/kinds.js';
+import {getCollectibleName} from '@appManagers/utils/gifts/getCollectibleName';
+import getStarGiftMessageTextDetails from '@appManagers/utils/gifts/getStarGiftMessageTextDetails';
+import getStarGiftSendPolicy from '@appManagers/utils/gifts/getStarGiftSendPolicy';
 
 const GIFT_KIND_MAP = Object.freeze({
   starGift: GiftKind.REGULAR,
@@ -24,5 +27,9 @@ export default Object.freeze({
   isCheckedGiftCode: (entity) => entity?._ === 'payments.checkedGiftCode',
   isGiveawayInfoResults: (entity) => entity?._ === 'payments.giveawayInfoResults',
   isPremiumGiftCodeOption: (entity) => entity?._ === 'premiumGiftCodeOption',
-  isOptionExtended: (option) => !!option?.pFlags?.extended
+  isOptionExtended: (option) => !!option?.pFlags?.extended,
+  collectibleName: getCollectibleName,
+  sendPolicy: getStarGiftSendPolicy,
+  isSaved: (saved) => !!saved?.pFlags,
+  messageTextDetails: getStarGiftMessageTextDetails
 });

@@ -3,7 +3,10 @@ import {currencyAmount, invoice, paymentCredentials, paymentRequestedInfo, store
 import {privacyKey, privacyRule} from './privacy.js';
 import {media, replyTarget} from './media.js';
 import {
+  chatBannedRights,
   collectible,
+  document,
+  emojiStatus,
   emojiStatusCollectible,
   emptyPeer,
   geoPoint,
@@ -15,6 +18,7 @@ import {
   reaction,
   reactionCount,
   stickerSetRef,
+  textWithEntities,
   webFileLocation
 } from './misc.js';
 
@@ -41,5 +45,9 @@ export default Object.freeze({
   currencyAmount,
   participantsFilter,
   reaction,
-  reactionCount
+  reactionCount,
+  textWithEntities,
+  document,
+  chatBannedRights,
+  emojiStatus
 });
