@@ -195,8 +195,7 @@ export function createMockRootScopeManagers(overrides = {}) {
         boosts_per_sent_gift: 3,
         freeze_appeal_url: 'https://t.me/spambot'
       })),
-      getLimit: vi.fn(async() => 10),
-      invokeApi: vi.fn(async() => ({}))
+      getLimit: vi.fn(async() => 10)
     },
     dialogsStorage: {
       getDialogs: vi.fn(async({filterId, query} = {}) => {
@@ -275,15 +274,15 @@ export function createMockRootScopeManagers(overrides = {}) {
     appEmojiManager: {
       getEmojiGroups: vi.fn(async() => []),
       getRecentEmojis: vi.fn(async() => []),
-      searchEmojis: vi.fn(async() => [])
+      prepareAndSearchEmojis: vi.fn(async() => [])
     },
     appStickersManager: {
       getStickerSet: vi.fn(async() => undefined),
-      getRecentStickers: vi.fn(async() => []),
+      getRecentStickersStickers: vi.fn(async() => []),
       getAllStickers: vi.fn(async() => ({sets: []}))
     },
     appThemesManager: {
-      getTheme: vi.fn(async() => undefined)
+      getThemes: vi.fn(async() => [])
     },
     appProfileManager: {
       getProfile: vi.fn(async() => ({_: 'userFull', about: 'Bio text', pFlags: {}})),
