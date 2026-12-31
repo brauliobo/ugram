@@ -1,6 +1,7 @@
 import animationIntersector from '@components/animationIntersector';
 import {MOUNT_CLASS_TO} from '@config/debug';
 import {bindActiveWindowListener, getAppWindow} from '@helpers/appWindow';
+import idleController from '@helpers/idleController';
 import pause from '@helpers/schedulers/pause';
 import noop from '@helpers/noop';
 import {logger, LogTypes} from '@lib/logger';
@@ -20,6 +21,7 @@ export class LottieLoader {
         this.loaded = false;
         this.players = {};
         this.playersByCacheName = {};
+        this.lastWorkerSuspended = undefined;
         this.log = logger('LOTTIE', LogTypes.Error);
         rootScope.addEventListener('theme_changed', () => {
             for(const reqId in this.players) {
@@ -80,12 +82,25 @@ export class LottieLoader {
             superMessagePort: lottieMessagePort
         });
         if(SHOULD_RENDER_OFFSCREEN) {
-            // hidden-tab belt: SharedWorker timers are NOT tab-throttled - fully pause free-run clocks while
-            // hidden. Follow the active window: while popped out into a Document PiP window the PiP stays
-            // visible, so the players must keep running even though the tab we left is hidden.
-            bindActiveWindowListener((w) => w.document, 'visibilitychange', () => {
-                lottieMessagePort.suspendAllTabPlayers(getAppWindow().document.hidden);
-            });
+            // SharedWorker timers are NOT tab-throttled - pause free-run clocks whenever
+            // the active window is hidden OR unfocused/idle (unless an overrideIdleGroup is active).
+            // Follow the active window so Document PiP stays running while the main tab is hidden.
+            const syncWorkerSuspension = () => {
+                const win = getAppWindow();
+                const isHidden = Boolean(win?.document?.hidden);
+                const shouldSuspend = isHidden || (
+                    Boolean(idleController.isIdle) &&
+                    !animationIntersector.overrideIdleGroups?.size
+                );
+                if(this.lastWorkerSuspended === shouldSuspend) {
+                    return;
+                }
+                this.lastWorkerSuspended = shouldSuspend;
+                lottieMessagePort.suspendAllTabPlayers(shouldSuspend);
+            };
+            bindActiveWindowListener((w) => w.document, 'visibilitychange', syncWorkerSuspension);
+            idleController.addEventListener('change', syncWorkerSuspension);
+            syncWorkerSuspension();
         }
     }
     makeAssetUrl(name) {

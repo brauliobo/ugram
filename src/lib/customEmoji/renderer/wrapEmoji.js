@@ -14,6 +14,7 @@ import {
   globalLazyLoadQueue,
   hasRasterThumbPlaceholder,
   setRenderInterval,
+  syncSyncedPlayerPlayback,
   syncedPlayers,
   syncedPlayersFrames
 } from '@lib/customEmoji/renderer/state';
@@ -30,7 +31,7 @@ export const wrapEmojiMethods = {
       width: size.width,
       height: size.height,
       loop: true,
-      autoplay: CUSTOM_EMOJI_INSTANT_PLAY,
+      autoplay: false,
       sync: true
     }, 'StarReaction');
     return {
@@ -82,7 +83,7 @@ export const wrapEmojiMethods = {
       width: size.width,
       height: size.height,
       loop: true,
-      play: CUSTOM_EMOJI_INSTANT_PLAY,
+      play: willHaveSyncedPlayer ? false : CUSTOM_EMOJI_INSTANT_PLAY,
       managers,
       isCustomEmoji: true,
       group: 'none',
@@ -152,10 +153,12 @@ export const wrapEmojiMethods = {
           element.player = player;
           if(syncedPlayer) {
             element.syncedPlayer = syncedPlayer;
-            if(element.paused) {
-              element.syncedPlayer.pausedElements.add(element);
-            } else if(player.paused) {
-              player.play();
+            if(!element.paused && element.isConnected) {
+              syncedPlayer.pausedElements.delete(element);
+              syncedPlayer.playingElements.add(element);
+            } else {
+              syncedPlayer.playingElements.delete(element);
+              syncedPlayer.pausedElements.add(element);
             }
           }
           if(element.isConnected || middleware()) {
@@ -171,6 +174,7 @@ export const wrapEmojiMethods = {
         if(player instanceof LottiePlayer || (player instanceof HTMLVideoElement && this.isSelectable)) {
           syncedPlayer.player = player;
           renderer.playersSynced.set(customEmojis, player);
+          syncSyncedPlayerPlayback(syncedPlayer);
         }
         if(player instanceof LottiePlayer) {
           player.group = renderer.animationGroup;
@@ -221,6 +225,7 @@ export const wrapEmojiMethods = {
           player: undefined,
           middlewares: new Set(),
           pausedElements: new Set(),
+          playingElements: new Set(),
           key
         };
         syncedPlayers.set(key, syncedPlayer);

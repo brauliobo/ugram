@@ -1,8 +1,9 @@
 import animationIntersector from '@components/animationIntersector';
 import safePlay from '@helpers/dom/safePlay';
 import {canPlayVideoNow, deferVideoPlayback} from '@helpers/idleSuspension';
-import { createCustomFiller } from '@lib/richTextProcessor/wrapRichText';
-import { CustomEmojiRendererElement } from '@lib/customEmoji/renderer';
+import {createCustomFiller} from '@lib/richTextProcessor/wrapRichText';
+import {CustomEmojiRendererElement} from '@lib/customEmoji/renderer';
+import {syncSyncedPlayerPlayback} from '@lib/customEmoji/renderer/state';
 export default class CustomEmojiElement extends HTMLElement {
     constructor() {
         super();
@@ -43,10 +44,20 @@ export default class CustomEmojiElement extends HTMLElement {
     }
     disconnectedCallback() {
         var _a;
-        if (this.isConnected || !((_a = this.renderer) === null || _a === void 0 ? void 0 : _a.isSelectable)) { // prepend on sibling can invoke disconnectedCallback
+        if (this.isConnected) { // prepend on sibling can invoke disconnectedCallback
             return;
         }
-        this.clear();
+        if ((_a = this.renderer) === null || _a === void 0 ? void 0 : _a.isSelectable) {
+            this.clear();
+            return;
+        }
+        if (!this.paused && !this.clean) {
+            queueMicrotask(() => {
+                if (!this.isConnected && !this.clean) {
+                    this.pause();
+                }
+            });
+        }
     }
     destroy() {
         this.clear();
@@ -64,6 +75,8 @@ export default class CustomEmojiElement extends HTMLElement {
         const { syncedPlayer } = this;
         if (syncedPlayer) {
             syncedPlayer.pausedElements.delete(this);
+            syncedPlayer.playingElements?.delete(this);
+            syncSyncedPlayerPlayback(syncedPlayer);
         }
         (_a = this.middlewareHelper) === null || _a === void 0 ? void 0 : _a.clean();
         (_b = this.readyPromise) === null || _b === void 0 ? void 0 : _b.reject();
@@ -102,6 +115,11 @@ export default class CustomEmojiElement extends HTMLElement {
                 this.renderer && (this.renderer.lastPausedVideo = videoPlayer);
                 videoPlayer.pause();
             }
+            if (this.syncedPlayer) {
+                this.syncedPlayer.playingElements?.delete(this);
+                this.syncedPlayer.pausedElements.add(this);
+                syncSyncedPlayerPlayback(this.syncedPlayer);
+            }
             return;
         }
         this.paused = true;
@@ -110,11 +128,10 @@ export default class CustomEmojiElement extends HTMLElement {
             this.renderer.lastPausedVideo = videoPlayer;
             videoPlayer.pause();
         }
-        if (this.syncedPlayer && !this.syncedPlayer.pausedElements.has(this)) {
+        if (this.syncedPlayer) {
+            this.syncedPlayer.playingElements?.delete(this);
             this.syncedPlayer.pausedElements.add(this);
-            if (this.syncedPlayer.player && this.syncedPlayer.pausedElements.size === this.syncedPlayer.middlewares.size) {
-                this.syncedPlayer.player.pause();
-            }
+            syncSyncedPlayerPlayback(this.syncedPlayer);
         }
     }
     play() {
@@ -132,11 +149,10 @@ export default class CustomEmojiElement extends HTMLElement {
             this.player.currentTime = (_b = (_a = this.renderer.lastPausedVideo) === null || _a === void 0 ? void 0 : _a.currentTime) !== null && _b !== void 0 ? _b : this.player.currentTime;
             safePlay(this.player);
         }
-        if (this.syncedPlayer && this.syncedPlayer.pausedElements.has(this)) {
+        if (this.syncedPlayer) {
             this.syncedPlayer.pausedElements.delete(this);
-            if (this.syncedPlayer.pausedElements.size !== this.syncedPlayer.middlewares.size) {
-                this.player.play();
-            }
+            this.syncedPlayer.playingElements?.add(this);
+            syncSyncedPlayerPlayback(this.syncedPlayer);
         }
     }
     remove() {

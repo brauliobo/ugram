@@ -241,7 +241,7 @@ export class AnimationIntersector {
             if (!player.controlled) {
                 this.removeAnimation(player);
             }
-            else if (player.type === 'video' && animation && !animation.paused) {
+            else if (animation && !animation.paused) {
                 animation.pause();
             }
             return;

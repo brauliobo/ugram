@@ -138,10 +138,14 @@ const onDecodedFrame = ({ data }) => {
     }
     (_d = (_c = latestFrames.get(data.reqId)) === null || _c === void 0 ? void 0 : _c.close) === null || _d === void 0 ? void 0 : _d.call(_c);
     let dirty = false;
+    let hasActiveRenderer = false;
     forEachRendererReferencing(data.reqId, (renderer) => {
         renderer.dirty = dirty = true;
+        if(!renderer.suspended) {
+            hasActiveRenderer = true;
+        }
     });
-    if (!dirty) {
+    if(!dirty) {
         // no group references the player: either a trailing in-flight frame racing a detach
         // (the decode ports have no FIFO with the RPC port) or an early frame before attachGroup -
         // nothing would ever close the bitmap, and a live player posts the next one within ~16 ms
@@ -150,7 +154,9 @@ const onDecodedFrame = ({ data }) => {
         return;
     }
     latestFrames.set(data.reqId, data.frame);
-    scheduleFlush();
+    if(hasActiveRenderer) {
+        scheduleFlush();
+    }
 };
 compositorMessagePort.addMultipleEventsListeners({
     attachRenderer: ({ rendererId, canvas, dpr, fadeEnabled }) => {

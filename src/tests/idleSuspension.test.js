@@ -1,5 +1,5 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
-import idleController from '@helpers/idleController';
+import idleController, {isMultimodalStateBackgrounded} from '@helpers/idleController';
 import {
   applyIdleSuspensionState,
   canPlayVideoNow,
@@ -14,6 +14,7 @@ import {
   renderEmojis,
   setCustomEmojiIdleSuspended,
   setRenderInterval,
+  syncSyncedPlayerPlayback,
   syncedPlayers
 } from '@lib/customEmoji/renderer/state';
 
@@ -215,5 +216,66 @@ describe('idle CPU and focus-only video suspension', () => {
       setIntervalSpy.mockRestore();
       clearIntervalSpy.mockRestore();
     }
+  });
+
+  it('pauses synced custom-emoji players when no connected element is playing or when idle', () => {
+    const mockPlayer = {
+      paused: false,
+      play: vi.fn(function() {
+        this.paused = false;
+      }),
+      pause: vi.fn(function() {
+        this.paused = true;
+      })
+    };
+    const connectedEl = document.createElement('span');
+    connectedEl.paused = false;
+    document.body.append(connectedEl);
+
+    const detachedEl = document.createElement('span');
+    detachedEl.paused = false;
+
+    const syncedPlayer = {
+      player: mockPlayer,
+      middlewares: new Set([{}, {}, {}]),
+      pausedElements: new Set(),
+      playingElements: new Set([detachedEl])
+    };
+    syncedPlayers.set('doc-1', syncedPlayer);
+
+    // Only a detached element is in playingElements -> pruned and player paused
+    syncSyncedPlayerPlayback(syncedPlayer);
+    expect(mockPlayer.pause).toHaveBeenCalledTimes(1);
+    expect(mockPlayer.paused).toBe(true);
+    expect(syncedPlayer.playingElements.size).toBe(0);
+
+    // Adding a connected playing element starts playback when focused
+    syncedPlayer.playingElements.add(connectedEl);
+    syncSyncedPlayerPlayback(syncedPlayer);
+    expect(mockPlayer.play).toHaveBeenCalledTimes(1);
+    expect(mockPlayer.paused).toBe(false);
+
+    // Going idle suspends the synced player immediately
+    setCustomEmojiIdleSuspended(true);
+    expect(mockPlayer.paused).toBe(true);
+
+    // Leaving idle resumes only if connected playing element still exists
+    setCustomEmojiIdleSuspended(false);
+    expect(mockPlayer.paused).toBe(false);
+  });
+
+  it('marks inactive Telegram account views as backgrounded in multimodal state', () => {
+    const state = {
+      isolatedShell: true,
+      windowVisible: true,
+      windowFocused: true,
+      activeMode: 'telegram',
+      overlayVisible: false,
+      accounts: {
+        telegram: {activeAccountNumber: 1, activeAccountId: '1'}
+      }
+    };
+    expect(isMultimodalStateBackgrounded(state, 1)).toBe(false);
+    expect(isMultimodalStateBackgrounded(state, 2)).toBe(true);
   });
 });

@@ -1,6 +1,7 @@
 import animationIntersector from '@components/animationIntersector';
 import LazyLoadQueue from '@components/lazyLoadQueue';
 import customProperties from '@helpers/dom/customProperties';
+import idleController from '@helpers/idleController';
 import compositorMessagePort from '@lib/customEmoji/compositorMessagePort';
 import rootScope from '@lib/rootScope';
 import {CUSTOM_EMOJI_FRAME_INTERVAL} from '@lib/customEmoji/constants';
@@ -211,6 +212,35 @@ export const clearRenderInterval = () => {
   emojiRenderInterval = undefined;
 };
 
+export function syncSyncedPlayerPlayback(syncedPlayer) {
+  if(!syncedPlayer) {
+    return;
+  }
+  const playing = syncedPlayer.playingElements;
+  if(playing?.size) {
+    for(const element of Array.from(playing)) {
+      if(element.clean || element.paused || !element.isConnected) {
+        playing.delete(element);
+        if(!element.clean) {
+          syncedPlayer.pausedElements?.add(element);
+        }
+      }
+    }
+  }
+  const player = syncedPlayer.player;
+  if(!player) {
+    return;
+  }
+  const shouldPlay = !idleSuspended && !idleController.isIdle && Boolean(playing?.size);
+  if(shouldPlay) {
+    if(player.paused) {
+      player.play();
+    }
+  } else if(!player.paused) {
+    player.pause();
+  }
+}
+
 export const setCustomEmojiIdleSuspended = (suspended) => {
   const next = Boolean(suspended);
   if(idleSuspended === next) {
@@ -222,10 +252,19 @@ export const setCustomEmojiIdleSuspended = (suspended) => {
     for(const renderer of offscreenRenderers.values()) {
       renderer.setSuspended?.(true);
     }
+    for(const syncedPlayer of syncedPlayers.values()) {
+      const player = syncedPlayer?.player;
+      if(player && !player.paused) {
+        player.pause();
+      }
+    }
     return;
   }
   for(const renderer of offscreenRenderers.values()) {
     renderer.updateSuspended?.();
+  }
+  for(const syncedPlayer of syncedPlayers.values()) {
+    syncSyncedPlayerPlayback(syncedPlayer);
   }
   if(syncedPlayers.size > 0) {
     setRenderInterval();
