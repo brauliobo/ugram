@@ -341,6 +341,23 @@ pnpm test src/tests/foo    # specific test file
 
 Vitest config: `threads: false`, `globals: true`, jsdom environment, setup in `src/tests/setup.ts`.
 
+### Integration tests
+
+New tests are high-level integration tests of the real app against a mock Telegram server.
+How to add a method or a scenario, and run it on the old code:
+[src/tests/telegramApi/README.md](src/tests/telegramApi/README.md).
+
+- **One mock: the Telegram API**, replaced only at the transport below `ApiManager`. No
+  `vi.mock` of app modules, fake managers, mock backend or hand-made entities.
+- **The mock follows the spec**: `src/scripts/out/schema.json` for every request, answer and
+  update; only documented errors; no default answers. It keeps state as a server does.
+- **Test what a user does and sees, and what the server received** — never single functions,
+  internal calls, source text or file structure. No timers or sleeps.
+- Browser APIs get one shared fake each, following their spec (`src/tests/fakes/`).
+- Delete an old unit, mock or source-text test in the commit that adds the scenario covering
+  it, naming the replaced tests in that commit.
+- The memory provider proves the interface is generic; it is not a Telegram mock.
+
 ## Agents & shared tooling
 
 Skills and commands live **in the repo** as the single source; per-agent
