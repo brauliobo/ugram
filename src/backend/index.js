@@ -11,10 +11,7 @@ import {
   unregisterProvider,
   validateProvider
 } from './registry';
-import {ensureDefaultProvider} from './composition';
-import backend, {setDefaultProviderEnsurer} from './runtime';
-
-setDefaultProviderEnsurer(ensureDefaultProvider);
+import backend from './runtime';
 
 export {
   BACKEND_CONTRACT,

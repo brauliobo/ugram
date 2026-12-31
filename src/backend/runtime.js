@@ -9,17 +9,6 @@ const MODEL_KEY = Symbol('model');
 const EVENTS_KEY = Symbol('events');
 const CONSTANTS_KEY = Symbol('constants');
 const allViews = new Set();
-let defaultProviderEnsurer = null;
-
-export function setDefaultProviderEnsurer(fn) {
-  defaultProviderEnsurer = fn;
-}
-
-function ensureProvider() {
-  if(defaultProviderEnsurer) {
-    defaultProviderEnsurer();
-  }
-}
 
 function createBackendView({accountNumber, all = false, ack = false}) {
   const serviceCache = new Map();
@@ -27,30 +16,25 @@ function createBackendView({accountNumber, all = false, ack = false}) {
 
   const view = {
     supports(feature) {
-      ensureProvider();
       return getProviderFeatureSet(getActiveProvider()).has(feature);
     },
     get providerId() {
-      ensureProvider();
       return getActiveProvider().id;
     },
     get model() {
       if(!serviceCache.has(MODEL_KEY)) {
-        ensureProvider();
         serviceCache.set(MODEL_KEY, getActiveProvider().model);
       }
       return serviceCache.get(MODEL_KEY);
     },
     get events() {
       if(!serviceCache.has(EVENTS_KEY)) {
-        ensureProvider();
         serviceCache.set(EVENTS_KEY, getActiveProvider().events);
       }
       return serviceCache.get(EVENTS_KEY);
     },
     get constants() {
       if(!serviceCache.has(CONSTANTS_KEY)) {
-        ensureProvider();
         serviceCache.set(CONSTANTS_KEY, getActiveProvider().constants);
       }
       return serviceCache.get(CONSTANTS_KEY);
@@ -66,7 +50,6 @@ function createBackendView({accountNumber, all = false, ack = false}) {
         if(serviceCache.has(domain)) {
           return serviceCache.get(domain);
         }
-        ensureProvider();
         const provider = getActiveProvider();
         const featureSet = getProviderFeatureSet(provider);
         const hasAnySupportedFeature = contract.features.some(

@@ -78,10 +78,12 @@ import {installIdleSuspension} from '@helpers/idleSuspension';
 import installElectronWindowShell from '@helpers/electronWindowShell';
 import {applyPopoutLayoutClass, getPopoutParams} from '@lib/popoutBridge';
 import '@components/popups/instanceDeactivated.scss';
-import backend from '@backend';
+import backend, {registerProvider} from '@backend';
+import {createTelegramProvider} from '@/backends/telegram/index';
 import {AuthStateKind, SearchFilterKind} from '@backend/model';
 import {registerUiPorts} from '@/ui/registerUiPorts';
 
+registerProvider(createTelegramProvider(), {activate: true});
 registerUiPorts();
 // import commonStateStorage from '@lib/commonStateStorage';
 // import { STATE_INIT } from '@config/state';

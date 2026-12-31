@@ -5,9 +5,12 @@ import backend, {
   BACKEND_CONTRACT,
   BACKEND_DOMAINS,
   BACKEND_EVENTS,
+  getActiveProvider,
+  hasActiveProvider,
   registerProvider,
   resetProviders,
   setActiveProvider,
+  unregisterProvider,
   validateProvider
 } from '@backend';
 import {BACKEND_PROVIDER_CONSTANT_KEYS, NULL_PEER_ID} from '@backend/constants';
@@ -417,5 +420,23 @@ describe('backend contract & Telegram provider', () => {
     expect(backend.profile.peekFullPeer(1)).toBeUndefined();
     expect(backend.profile.peekFullPeer(FULL_PEERS_MIRROR_MAX_ENTRIES + 5)).toEqual({id: FULL_PEERS_MIRROR_MAX_ENTRIES + 5});
     apiManagerProxy.invalidateCachedFullPeerRpc(undefined, undefined);
+  });
+
+  it('requires explicit activation on registerProvider and never silently activates another provider on unregister', () => {
+    resetProviders();
+    expect(hasActiveProvider()).toBe(false);
+    expect(() => getActiveProvider()).toThrow(/No active backend provider/i);
+
+    const p1 = {...createFakeCoreProvider(), id: 'provider-one'};
+    const p2 = {...createFakeCoreProvider(), id: 'provider-two'};
+    registerProvider(p1);
+    expect(hasActiveProvider()).toBe(false);
+
+    registerProvider(p2, {activate: true});
+    expect(getActiveProvider().id).toBe('provider-two');
+
+    unregisterProvider('provider-two');
+    expect(hasActiveProvider()).toBe(false);
+    expect(() => getActiveProvider()).toThrow(/No active backend provider/i);
   });
 });

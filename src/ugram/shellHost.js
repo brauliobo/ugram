@@ -2,7 +2,11 @@ import '@/scss/components/_tokens.scss';
 import '@/scss/components/_primitives.scss';
 import '@/ugram/scss/multimodal.scss';
 import {mountVueRegion} from '@/vue';
+import {registerProvider} from '@backend';
+import {createTelegramProvider} from '@/backends/telegram/index';
 import {applyThemeHint, THEME_HINT_KEY} from '@helpers/themeHint';
+
+registerProvider(createTelegramProvider(), {activate: true});
 import {getPlatformWindow} from '@/ugram/platform';
 import multimodalController from '@/ugram/multimodal/controller';
 import {initMultiModalShell} from '@/ugram/multimodal/shellBar';

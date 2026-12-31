@@ -132,7 +132,7 @@ export function validateProvider(provider) {
 export function registerProvider(provider, {activate = false} = {}) {
   validateProvider(provider);
   providers.set(provider.id, provider);
-  if(activate || activeProviderId === null) {
+  if(activate) {
     activeProviderId = provider.id;
     notifyProviderChange();
   }
@@ -172,8 +172,7 @@ export function listProviders() {
 export function unregisterProvider(id) {
   const removed = providers.delete(id);
   if(activeProviderId === id) {
-    const next = providers.keys().next();
-    activeProviderId = next.done ? null : next.value;
+    activeProviderId = null;
     notifyProviderChange();
   }
   return removed;

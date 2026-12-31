@@ -1,6 +1,9 @@
 // just to include
 import '@lib/polyfill';
 import '@helpers/peerIdPolyfill';
+import {registerProvider} from '@backend';
+import {createTelegramProvider} from '@/backends/telegram/index';
+registerProvider(createTelegramProvider(), {activate: true});
 import cryptoWorker from '@lib/crypto/cryptoMessagePort';
 import lottieMessagePort from '@lib/lottie/lottieMessagePort';
 import App from '@config/app';
