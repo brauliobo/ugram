@@ -1,4 +1,7 @@
 import getDialogIndexKey from '@appManagers/utils/dialogs/getDialogIndexKey';
+import canVideoBeAnimated from '@appManagers/utils/docs/canVideoBeAnimated';
+import isUnreadByReadCursor from '@appManagers/utils/messages/isUnreadByReadCursor';
+import deepEqual from '@helpers/object/deepEqual';
 import createHistoryStorage from '@appManagers/utils/messages/createHistoryStorage';
 import getHistoryStorageKey, {getHistoryStorageType} from '@appManagers/utils/messages/getHistoryStorageKey';
 import {
@@ -6,21 +9,28 @@ import {
   DialogKind,
   DocumentKind,
   EntityKind,
+  FileLocationKind,
   MediaKind,
   MessageActionKind,
   MessageKind,
+  ParticipantRole,
   PeerFullKind,
   PeerKind,
   PeerRefKind,
+  PhotoSizeKind,
+  ReplyHeaderKind,
   TypingActionKind
 } from '@backend/model/kinds.js';
+import {ReplyTargetKind, SearchFilterKind} from '@backend/model/input.js';
 import {
   MEMORY_ENTITY_TYPES,
   deepFreeze,
   makeMemoryDialog,
+  makeMemoryDocument,
   makeMemoryFormatRun,
   makeMemoryMediaEnvelope,
   makeMemoryMessage,
+  makeMemoryPhoto,
   makeMemoryServiceMessage,
   memoryDialogIndex
 } from '../entities';
@@ -57,6 +67,7 @@ const DOCUMENT_LABELS = Object.freeze({
 });
 
 const peerKind = (peer) => PEER_KINDS[peer?.entityType] || PeerKind.EMPTY;
+const entity = (entityType, fields) => Object.freeze({entityType, ...fields});
 
 function resolvePeerId(refOrId) {
   if(typeof refOrId === 'number') return refOrId;
@@ -77,6 +88,9 @@ function resolvePeerId(refOrId) {
 const isDeleted = (peer) => Boolean(peer?.flags?.deleted);
 const isForbidden = (peer) => Boolean(peer?.flags?.kicked);
 const isChannel = (peer) => peer?.entityType === MEMORY_ENTITY_TYPES.CHANNEL;
+const isAnyGroup = (peer) => peer?.entityType === MEMORY_ENTITY_TYPES.GROUP || Boolean(peer?.flags?.megagroup);
+const canSend = (peer) =>
+  Boolean(peer && !isDeleted(peer) && !isForbidden(peer) && !peer.flags.left && !peer.flags.deactivated);
 
 export const memoryPeerModel = Object.freeze({
   kind: peerKind,
@@ -89,13 +103,20 @@ export const memoryPeerModel = Object.freeze({
   isChat: (peer) => peer?.entityType === MEMORY_ENTITY_TYPES.GROUP,
   isChannel,
   isBroadcast: (peer) => isChannel(peer) && !peer.flags.megagroup,
-  isAnyGroup: (peer) => peer?.entityType === MEMORY_ENTITY_TYPES.GROUP || Boolean(peer?.flags?.megagroup),
+  isAnyGroup,
+  isLikeGroup: isAnyGroup,
+  isLeft: (peer) => Boolean(peer?.flags?.left),
+  isKicked: isForbidden,
   isSelf: (peer) => Boolean(peer?.flags?.self),
   isDeleted,
   isForbidden,
   isUnavailable: (peer) => Boolean(peer) &&
     (peer.entityType === MEMORY_ENTITY_TYPES.EMPTY_PEER || isDeleted(peer) || isForbidden(peer)),
-  canSend: (peer) => Boolean(peer && !isDeleted(peer) && !isForbidden(peer) && !peer.flags.left && !peer.flags.deactivated),
+  canSend,
+  hasRights: (peer, action = 'send_messages') => action.startsWith('send_') && canSend(peer),
+  canViewParticipants: (full) => Boolean(full?.flags?.canViewParticipants),
+  canClearHistory: (peer) => Boolean(peer && !isForbidden(peer)),
+  hasSettingFlag: (settings, key) => Boolean(settings?.flags?.[key]),
   title: (peer) => {
     if(!peer) return '';
     if(peer.entityType !== MEMORY_ENTITY_TYPES.USER) return peer.title;
@@ -107,6 +128,8 @@ export const memoryPeerModel = Object.freeze({
   hasPhoto: (peer) => Boolean(peer?.avatar),
   photo: (peer) => peer?.avatar || undefined,
   avatarColor: (peer) => peer && AVATAR_COLOR_NAMES[Math.abs(peer.colorIndex) % AVATAR_COLOR_NAMES.length],
+  colorIndex: (peer) => (peer ? peer.colorIndex : -1),
+  defaultColorIndex: (peer) => Math.abs(peer.id) % AVATAR_COLOR_NAMES.length,
   participantsCount: (full) => full?.memberCount
 });
 
@@ -149,7 +172,20 @@ export const memoryMessageModel = Object.freeze({
   buildLocal,
   createHistoryStorage,
   historyStorageKey: getHistoryStorageKey,
-  historyStorageType: getHistoryStorageType
+  historyStorageType: getHistoryStorageType,
+  replyHeaderKind: (header) => header?.headerKind || ReplyHeaderKind.NONE,
+  serviceActionLabel: (msg) => msg?.serviceAction?.actionType || 'Service message',
+  canSaveMedia: (msg, noForwards) => Boolean(msg?.attachment) && !noForwards && !msg.flags.noForwards,
+  canSeeMedia: (msg) => Boolean(msg?.attachment) && !msg.attachment.ttlSeconds,
+  serverId: (messageId) => messageId,
+  clearId: (messageId) => messageId,
+  isTempId: () => false,
+  isUnreadByReadCursor,
+  isOutAlwaysRead: (peer, msg, myId) => Boolean(msg) && (msg.peerId === myId || (isChannel(peer) && !peer.flags.megagroup)),
+  isMentionUnread: () => false,
+  isEmptySearchFilter: (filter) => !filter || filter.filterKind === SearchFilterKind.EMPTY,
+  searchFilterKind: (filter) => filter?.filterKind || SearchFilterKind.UNKNOWN,
+  searchFilterType: (filter) => filter?.filterKind || SearchFilterKind.EMPTY
 });
 
 const MEDIA_KINDS = Object.freeze({photo: MediaKind.PHOTO, document: MediaKind.DOCUMENT, empty: MediaKind.EMPTY});
@@ -187,14 +223,46 @@ export const memoryMediaModel = Object.freeze({
   duration: (doc) => doc?.duration,
   fileName: (asset) => asset?.fileName,
   isSpoiler: (media) => Boolean(media?.flags?.spoiler),
-  previewLabel
+  previewLabel,
+  isAnimated: (doc) => documentKind(doc) === DocumentKind.ANIMATED,
+  isSticker: (doc) => documentKind(doc) === DocumentKind.STICKER,
+  isCustomEmoji: (doc) => documentKind(doc) === DocumentKind.CUSTOM_EMOJI,
+  choosePhotoSize: ({width: w, height: h}) =>
+    entity(MEMORY_ENTITY_TYPES.PHOTO_SIZE, {sizeKind: w ? PhotoSizeKind.SIZE : PhotoSizeKind.EMPTY, w, h}),
+  photoSizeKind: (size) => size?.sizeKind || PhotoSizeKind.EMPTY,
+  createPhotoSize: (fields) => entity(MEMORY_ENTITY_TYPES.PHOTO_SIZE, {sizeKind: PhotoSizeKind.SIZE, ...fields}),
+  createStrippedPhoto: (bytes) => entity(MEMORY_ENTITY_TYPES.PHOTO, {id: 0, bytes}),
+  createPreviewDocumentMessage: ({file, isAudio, isPhoto, duration}) => {
+    const asset = isPhoto ? makeMemoryPhoto({id: 0}) : makeMemoryDocument({
+      id: 0,
+      fileName: file.name,
+      documentKind: isAudio ? DocumentKind.AUDIO : DocumentKind.FILE,
+      duration
+    });
+    const attachment = makeMemoryMediaEnvelope({mediaKind: isPhoto ? 'photo' : 'document', asset});
+    return makeMemoryMessage({id: 0, peerId: 0, senderId: 0, attachment, flags: {outgoing: true, pending: true}});
+  },
+  canVideoBeAnimated,
+  documentUrl: (doc) => doc.url,
+  downloadDetails: ({media, location}) => {
+    const source = media || location;
+    return {fileName: source.fileName || String(source.id), url: source.url};
+  },
+  photoDownloadOptions: ({id, url}) =>
+    ({location: entity(MEMORY_ENTITY_TYPES.FILE_LOCATION, {locationKind: FileLocationKind.PHOTO, id, url})}),
+  documentDownloadOptions: ({id, url, fileName}) =>
+    ({location: entity(MEMORY_ENTITY_TYPES.FILE_LOCATION, {locationKind: FileLocationKind.DOCUMENT, id, url, fileName})}),
+  fileLocationKind: (location) => location?.locationKind || FileLocationKind.UNKNOWN,
+  isLocationBig: (location) => Boolean(location?.big)
 });
 
 export const memoryDialogModel = Object.freeze({
   kind: (dialog) => (dialog?.entityType === MEMORY_ENTITY_TYPES.DIALOG ? DialogKind.DIALOG : DialogKind.EMPTY),
   isDialog: (dialog) => dialog?.entityType === MEMORY_ENTITY_TYPES.DIALOG,
   getIndex: (dialog) => dialog && memoryDialogIndex(dialog),
-  getIndexKey: getDialogIndexKey
+  getIndexKey: getDialogIndexKey,
+  key: (dialog) => dialog?.peerId,
+  draftsAreEqual: (draft1, draft2) => deepEqual(draft1, draft2, ['date'])
 });
 
 const createTextWithEntities = (text = '', entities = []) => deepFreeze({
@@ -208,7 +276,16 @@ export const memoryEntityModel = Object.freeze({
   create: (kind, {offset = 0, length = 0, ...extra} = {}) =>
     makeMemoryFormatRun({runKind: kind, start: offset, len: length, extra: Object.keys(extra).length ? extra : null}),
   createTextWithEntities,
-  isInPassMap: (passEntities, _entity, kind) => Boolean(passEntities?.[kind])
+  isInPassMap: (passEntities, _entity, kind) => Boolean(passEntities?.[kind]),
+  expandBlockquotes: (entities = []) => entities
+});
+
+export const memoryParticipantModel = Object.freeze({
+  peerId: (participant) => participant?.peerId,
+  role: (participant) => participant?.role || ParticipantRole.EMPTY,
+  isSelf: (participant) => Boolean(participant?.flags?.self),
+  isRegularMember: (participant) => participant?.role === ParticipantRole.MEMBER,
+  isRegularChannelMember: (participant) => participant?.role === ParticipantRole.MEMBER
 });
 
 export const memoryAuthModel = Object.freeze({
@@ -217,11 +294,24 @@ export const memoryAuthModel = Object.freeze({
 });
 
 export const memoryNotificationModel = Object.freeze({
-  isMuted: (settingsOrDialog) => Boolean(settingsOrDialog?.notifyMuted)
+  isMuted: (settingsOrDialog) => Boolean(settingsOrDialog?.notifyMuted),
+  isNotifyPeer: (target) => target?.scope === 'peer',
+  notifyPeerInputKey: (target) => target?.scope || '',
+  toPeerNotifySettings: (settings) => entity(MEMORY_ENTITY_TYPES.NOTIFY_SETTINGS, settings),
+  toInputNotifySettings: (settings, patch) => entity(MEMORY_ENTITY_TYPES.NOTIFY_SETTINGS, {...settings, ...patch})
 });
 
 export const memoryInputModel = Object.freeze({
   textWithEntities: createTextWithEntities,
   typingAction: (actionKind) => deepFreeze({entityType: MEMORY_ENTITY_TYPES.TYPING_ACTION, actionKind}),
-  dialogPlaceholder: (peerId, extra) => makeMemoryDialog({peerId, ...extra})
+  dialogPlaceholder: (peerId, extra) => makeMemoryDialog({peerId, ...extra}),
+  searchFilter: (filterKind = SearchFilterKind.EMPTY, options) =>
+    entity(MEMORY_ENTITY_TYPES.SEARCH_FILTER, {filterKind, ...options}),
+  replyTarget: (spec) => entity(MEMORY_ENTITY_TYPES.REPLY_HEADER, {
+    ...spec,
+    headerKind: spec.kind === ReplyTargetKind.STORY ? ReplyHeaderKind.STORY : ReplyHeaderKind.MESSAGE
+  }),
+  draft: (fields) => entity(MEMORY_ENTITY_TYPES.DRAFT, fields),
+  media: (spec) => entity(MEMORY_ENTITY_TYPES.INPUT_MEDIA, spec),
+  participantsFilter: (filterKind, query) => entity(MEMORY_ENTITY_TYPES.PARTICIPANTS_FILTER, {filterKind, query})
 });

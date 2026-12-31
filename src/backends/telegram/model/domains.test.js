@@ -45,7 +45,7 @@ import model from './index.js';
 describe('telegram model: reaction & participant', () => {
   it('maps reactions and equality', () => {
     expect(model.reaction.kind(undefined)).toBe(ReactionKind.EMPTY);
-    expect(model.reaction.isEmpty({_: 'reactionEmpty'})).toBe(true);
+    expect(model.reaction.isSet({_: 'reactionEmpty'})).toBe(false);
     expect(model.reaction.kind({_: 'reactionEmoji', emoticon: '👍'})).toBe(ReactionKind.EMOJI);
     expect(model.reaction.kind({_: 'reactionCustomEmoji', document_id: '1'})).toBe(ReactionKind.CUSTOM_EMOJI);
     expect(model.reaction.kind({_: 'reactionPaid'})).toBe(ReactionKind.PAID);

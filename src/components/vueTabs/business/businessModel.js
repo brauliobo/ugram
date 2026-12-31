@@ -200,7 +200,7 @@ import {BusinessScheduleKind} from '@backend/model';
 
 export function parseLocationForm(location) {
   const point = location?.geo_point;
-  const coords = point && !backend.model.media.isGeoEmpty(point) ? point : undefined;
+  const coords = backend.model.media.hasGeoPoint(point) ? point : undefined;
   return {
     address: location?.address || '',
     latitude: coords ? String(coords.lat) : '',

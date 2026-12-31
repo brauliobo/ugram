@@ -145,7 +145,7 @@ function createFakeCoreProvider(overrides = {}) {
     features: overrides.features || ['core'],
     constants: 'constants' in overrides ? overrides.constants : createFakeConstants(),
     events: 'events' in overrides ? overrides.events : createFakeEvents(),
-    model: createFakeModel(),
+    model: createFakeModel(new Set(overrides.features || ['core'])),
     createService(domain) {
       if(overrides.services && domain in overrides.services) {
         return overrides.services[domain];

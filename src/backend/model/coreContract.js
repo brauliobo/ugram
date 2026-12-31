@@ -1,22 +1,38 @@
-/** What every chat network needs for its chat list, conversations, profiles and attachments. */
+/** What every chat network needs for its chat list, conversations, profiles, members and attachments. */
 export const CORE_MODEL = {
   peer: [
     'kind', 'refKind', 'fullKind', 'id', 'peerId', 'isEmpty', 'isUser', 'isChat', 'isChannel', 'isBroadcast',
-    'isAnyGroup', 'isSelf', 'isDeleted', 'isForbidden', 'isUnavailable', 'canSend', 'title', 'firstName', 'lastName',
-    'activeUsernames', 'hasPhoto', 'photo', 'avatarColor', 'participantsCount'
+    'isAnyGroup', 'isSelf', 'isDeleted', 'isForbidden', 'isUnavailable', 'canSend', 'title', 'firstName',
+    'lastName', 'activeUsernames', 'hasPhoto', 'photo', 'avatarColor', 'participantsCount', 'hasRights',
+    'canViewParticipants', 'canClearHistory', 'isLikeGroup', 'isLeft', 'isKicked', 'hasSettingFlag', 'colorIndex',
+    'defaultColorIndex'
   ],
   message: [
-    'kind', 'isEmpty', 'isService', 'isRegular', 'actionKind', 'typingActionKind', 'isOut', 'isOutgoing', 'isPending',
-    'isClientOnly', 'isUnread', 'isOwn', 'media', 'mediaDuration', 'senderPeerId', 'senderPeerIdOrName', 'buildLocal',
-    'createHistoryStorage', 'historyStorageKey', 'historyStorageType'
+    'kind', 'isEmpty', 'isService', 'isRegular', 'actionKind', 'typingActionKind', 'isOut', 'isOutgoing',
+    'isPending', 'isClientOnly', 'isUnread', 'isOwn', 'media', 'mediaDuration', 'senderPeerId',
+    'senderPeerIdOrName', 'buildLocal', 'createHistoryStorage', 'historyStorageKey', 'historyStorageType',
+    'canSeeMedia', 'canSaveMedia', 'isOutAlwaysRead', 'isUnreadByReadCursor', 'isMentionUnread', 'searchFilterKind',
+    'searchFilterType', 'isEmptySearchFilter', 'serviceActionLabel', 'replyHeaderKind', 'serverId', 'clearId',
+    'isTempId'
   ],
   media: [
     'kind', 'isEmpty', 'isUnsupported', 'isPhoto', 'isDocument', 'documentKind', 'isVideo', 'isAudio', 'isVoice',
-    'isRound', 'hasVideo', 'dimensions', 'duration', 'fileName', 'isSpoiler', 'previewLabel'
+    'isRound', 'hasVideo', 'dimensions', 'duration', 'fileName', 'isSpoiler', 'previewLabel', 'choosePhotoSize',
+    'photoSizeKind', 'createPhotoSize', 'createStrippedPhoto', 'canVideoBeAnimated', 'createPreviewDocumentMessage',
+    'documentUrl', 'downloadDetails', 'photoDownloadOptions', 'documentDownloadOptions', 'fileLocationKind',
+    'isAnimated', 'isLocationBig', 'isSticker', 'isCustomEmoji'
   ],
-  dialog: ['kind', 'isDialog', 'getIndex', 'getIndexKey'],
-  entity: ['kind', 'create', 'createTextWithEntities', 'isInPassMap'],
+  dialog: ['kind', 'isDialog', 'getIndex', 'getIndexKey', 'key', 'draftsAreEqual'],
+  entity: ['kind', 'create', 'createTextWithEntities', 'isInPassMap', 'expandBlockquotes'],
   auth: ['stateKind', 'createState'],
-  notification: ['isMuted'],
-  input: ['textWithEntities', 'typingAction', 'dialogPlaceholder']
+  notification: ['isMuted', 'isNotifyPeer', 'toPeerNotifySettings', 'toInputNotifySettings', 'notifyPeerInputKey'],
+  input: [
+    'textWithEntities', 'typingAction', 'dialogPlaceholder', 'participantsFilter', 'draft', 'media', 'searchFilter',
+    'replyTarget'
+  ],
+  participant: ['role', 'isSelf', 'peerId', 'isRegularChannelMember', 'isRegularMember'],
+  privacy: ['isAutoDownloadDisabled', 'setAutoDownloadDisabled'],
+  wallpaper: [
+    'kind', 'baseThemeKind', 'isPattern', 'isBlur', 'createSyntheticTheme', 'createColorWallPaper', 'withBlur'
+  ]
 };

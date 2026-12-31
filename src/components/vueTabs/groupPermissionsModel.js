@@ -63,7 +63,7 @@ function cloneSnapshot(snapshot) {
 }
 
 function isExceptionParticipant(participant) {
-  return backend.model.participant.isBannedRecord(participant) && backend.model.participant.isCanViewMessages(participant);
+  return backend.model.participant.isBannedRecord(participant) && !backend.model.participant.isViewMessagesBanned(participant);
 }
 
 function setPermissionField(fields, key, checked) {

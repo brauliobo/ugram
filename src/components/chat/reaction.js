@@ -418,7 +418,7 @@ export default class ReactionElement extends HTMLElement {
     }
     
     const reaction = options.reaction;
-    if(backend.model.reaction.isEmpty(reaction)) {
+    if(!backend.model.reaction.isSet(reaction)) {
       return;
     }
     const onAvailableReaction = ({availableReaction, genericEffect, sticker, onlyAround, assetName, staticSticker, prepared}) => {

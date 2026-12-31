@@ -273,7 +273,7 @@ export default Object.freeze({
   isForceSmallMedia: (media) => !!media?.pFlags?.force_small_media,
   hasLargeMedia: (webPage) => !!webPage?.pFlags?.has_large_media,
   hasVideo: (media) => !!media?.pFlags?.video || !!media?.pFlags?.has_video,
-  isGeoEmpty: (geo) => !geo || geo._ === 'geoPointEmpty',
+  hasGeoPoint: (geo) => !!geo && geo._ !== 'geoPointEmpty',
   isStickerSetEmojis: (setOrAttr) => !!setOrAttr?.pFlags?.emojis,
   isStickerTextColor: (attr) => !!attr?.pFlags?.text_color,
   isStickerThumbConverted: (doc) => !!doc?.pFlags?.stickerThumbConverted,

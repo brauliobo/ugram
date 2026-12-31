@@ -185,18 +185,17 @@ function loadModelContracts(root, parser) {
     const node = unwrapFreeze(collectExportedConstInits(parseFile(path, parser)).get(name));
     return node?.type === 'ObjectExpression' ? node.properties : [];
   };
-  const add = (domains) => {
-    for(const prop of domains) {
-      const domainName = getPropKey(prop);
-      if(!modelDomains.has(domainName)) modelDomains.set(domainName, new Set());
-      for(const fn of extractStringArray(prop.value)) modelDomains.get(domainName).add(fn);
-    }
+  const add = (domainName, names) => {
+    if(!modelDomains.has(domainName)) modelDomains.set(domainName, new Set());
+    for(const fn of extractStringArray(names)) modelDomains.get(domainName).add(fn);
   };
 
-  add(load('coreContract.js', 'CORE_MODEL'));
-  for(const prop of load('featureContracts.js', 'FEATURE_MODEL')) {
-    features.add(getPropKey(prop));
-    add(prop.value.properties);
+  for(const domain of load('coreContract.js', 'CORE_MODEL')) add(getPropKey(domain), domain.value);
+  for(const feature of load('featureContracts.js', 'FEATURE_MODEL')) {
+    features.add(getPropKey(feature));
+    for(const domain of feature.value.properties) {
+      for(const answer of domain.value.properties) add(getPropKey(domain), answer.value);
+    }
   }
 
   return {modelDomains, features};

@@ -513,7 +513,7 @@ export const BubblesPlaceholdersAndLocalMixin = {
       const middleware = this.getMiddleware(() => this.getSponsoredMessagePromise === promise);
       const promise = this.getSponsoredMessagePromise = backend.messages.getSponsoredMessage(this.peerId)
           .then((sponsoredMessages) => {
-          if(!middleware() || backend.model.message.isSponsoredMessagesEmpty(sponsoredMessages)) {
+          if(!middleware() || !backend.model.message.hasSponsoredMessages(sponsoredMessages)) {
               return;
           }
           log('sponsored messages:', sponsoredMessages);

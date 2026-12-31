@@ -247,7 +247,7 @@ export function createEditChatController(options) {
       !isMonoforum &&
       isCreator;
     const canEditStickers = !!channel && backend.model.peer.canSetStickers(chatFull);
-    const hasServerPhoto = !photoRemoved && !!(currentChat?.photo && !backend.model.peer.isPhotoEmpty(currentChat.photo));
+    const hasServerPhoto = !photoRemoved && backend.model.peer.isPhotoSet(currentChat?.photo);
     const hasPhoto = pendingPhoto ? !pendingPhoto.deleted : hasServerPhoto;
     const fallbackColorIndex = currentChat ? backend.model.peer.defaultColorIndex(currentChat) : 0;
     const effectiveColorIndex = channelColor !== undefined ?

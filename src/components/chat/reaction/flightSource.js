@@ -224,7 +224,7 @@ let stashedFlightSource;
 export function stashFlightSource(reaction, container) {
   if(!liteMode.isAvailable('effects_reactions') ||
     !reaction ||
-    backend.model.reaction.isEmpty(reaction) ||
+    !backend.model.reaction.isSet(reaction) ||
     backend.model.reaction.isPaid(reaction)) {
     return;
   }

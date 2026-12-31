@@ -564,12 +564,8 @@ function hasPhoto(peer) {
   return !!getPeerPhoto(peer);
 }
 
-function isPhotoEmpty(photo) {
-  return !photo || photo._ === 'chatPhotoEmpty' || photo._ === 'userProfilePhotoEmpty';
-}
-
-function isUserProfilePhoto(photo) {
-  return photo?._ === 'userProfilePhoto';
+function isPhotoSet(photo) {
+  return !!photo && photo._ !== 'chatPhotoEmpty' && photo._ !== 'userProfilePhotoEmpty';
 }
 
 function isPhotoPersonal(photo) {
@@ -701,8 +697,7 @@ export default Object.freeze({
   id,
   activeUsernames,
   hasPhoto,
-  isPhotoEmpty,
-  isUserProfilePhoto,
+  isPhotoSet,
   isPhotoPersonal,
   hasPhotoVideo,
   isChannelLocation,

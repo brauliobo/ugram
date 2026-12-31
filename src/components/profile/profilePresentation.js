@@ -101,7 +101,7 @@ export function getTelegramDcLocation(dcId) {
 
 export function resolveProfileDcId(peer, fullPeer) {
   const photo = backend.model.peer.photo(peer);
-  if(backend.model.peer.isUserProfilePhoto(photo) && backend.model.peer.isPhotoPersonal(photo)) {
+  if(backend.model.peer.isPhotoPersonal(photo)) {
     return fullPeer?.profile_photo?.dc_id || fullPeer?.fallback_photo?.dc_id;
   }
   return photo?.dc_id ||

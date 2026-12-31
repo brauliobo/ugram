@@ -108,7 +108,7 @@ export default function createChatSponsoredPlate(topbar, chat) {
     if(peerId === NULL_PEER_ID || !peerId.isUser() || !chat.isBot) return;
     backend.messages.getSponsoredMessage(peerId).then((result) => {
       if(version !== requestVersion || currentPeerId !== peerId || !body) return;
-      const message = !backend.model.message.isSponsoredMessagesEmpty(result) && result?.messages?.length ? result.messages[0] : undefined;
+      const message = backend.model.message.hasSponsoredMessages(result) && result?.messages?.length ? result.messages[0] : undefined;
       if(!message) return;
       render(message, plate.setHidden);
       plate.setHidden(false);

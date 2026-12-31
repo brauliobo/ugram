@@ -1,4 +1,6 @@
 import {PeerStatusKind} from '@backend/model/kinds.js';
+import autoDownload from '@helpers/localSettings/autoDownload';
+import localWallPaper from '@helpers/localSettings/wallPaper';
 import {
   memoryAuthModel,
   memoryDialogModel,
@@ -7,6 +9,7 @@ import {
   memoryMediaModel,
   memoryMessageModel,
   memoryNotificationModel,
+  memoryParticipantModel,
   memoryPeerModel
 } from './core';
 
@@ -34,7 +37,10 @@ const memoryModel = Object.freeze({
   entity: memoryEntityModel,
   auth: memoryAuthModel,
   notification: memoryNotificationModel,
-  input: memoryInputModel
+  input: memoryInputModel,
+  participant: memoryParticipantModel,
+  privacy: autoDownload,
+  wallpaper: localWallPaper
 });
 
 export default memoryModel;

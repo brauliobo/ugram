@@ -11,7 +11,6 @@ export default Object.freeze({
   isItem: (story) => story?._ === 'storyItem',
   isDeleted: (story) => story?._ === 'storyItemDeleted',
   isSkipped: (story) => story?._ === 'storyItemSkipped',
-  isEmpty: (story) => !story || !STORY_KIND_MAP[story._],
   isPinned: (story) => !!story?.pFlags?.pinned,
   isNoForwards: (story) => !!story?.pFlags?.noforwards,
   isOut: (story) => !!story?.pFlags?.out,

@@ -1,5 +1,7 @@
 import {BACKEND_CONTRACT, BACKEND_DOMAINS} from './contract/index';
 import {resolveProviderModel} from './model/checked.js';
+import {MODEL_CONTRACT} from './model/contract.js';
+import {FEATURE_MODEL} from './model/featureContracts.js';
 import {createAccountRef, readAccountRef} from './accountRef';
 import {
   getActiveProvider,
@@ -11,19 +13,45 @@ import {
 const providerViews = new WeakMap();
 const activeAccountRefs = new Map();
 
+const EMPTY_LIST = Object.freeze([]);
+
+const FACT_ANSWERS = Object.freeze({
+  false: () => false,
+  undefined: () => undefined,
+  emptyList: () => EMPTY_LIST
+});
+
+function unsupported(providerId, feature, called) {
+  return () => {
+    throw new Error(`Backend provider "${providerId}" does not support feature "${feature}" (called ${called})`);
+  };
+}
+
+/** The provider's model, answering for the features it does not declare: facts as declared, builders by throwing. */
+export function buildModel(providerId, model, featureSet) {
+  const undeclared = Object.entries(FEATURE_MODEL).filter(([feature]) => !featureSet.has(feature));
+  if(!undeclared.length) return model;
+  const domains = Object.fromEntries(Object.keys(MODEL_CONTRACT).map((domain) => [domain, {...model[domain]}]));
+  for(const [feature, functions] of undeclared) {
+    for(const [domain, {build = [], ...facts}] of Object.entries(functions)) {
+      for(const [answer, names] of Object.entries(facts)) {
+        for(const name of names) domains[domain][name] = FACT_ANSWERS[answer];
+      }
+      for(const name of build) domains[domain][name] = unsupported(providerId, feature, `model.${domain}.${name}`);
+    }
+  }
+  return Object.freeze(Object.fromEntries(
+    Object.entries(domains).map(([domain, functions]) => [domain, Object.freeze(functions)])
+  ));
+}
+
 function buildDomainService(providerId, domain, contract, featureSet, rawService) {
   const service = {};
   for(const method of contract.methodNames) {
     const feature = contract.methods[method].feature;
-    if(feature === 'core' || featureSet.has(feature)) {
-      service[method] = rawService[method];
-    } else {
-      service[method] = () => {
-        throw new Error(
-          `Backend provider "${providerId}" does not support feature "${feature}" (called ${domain}.${method})`
-        );
-      };
-    }
+    service[method] = feature === 'core' || featureSet.has(feature) ?
+      rawService[method] :
+      unsupported(providerId, feature, `${domain}.${method}`);
   }
   return service;
 }
@@ -37,7 +65,7 @@ function buildProviderView(provider, {accountNumber, all, ack}) {
 
   const view = {
     providerId: provider.id,
-    model: import.meta.env.PROD ? provider.model : resolveProviderModel(provider),
+    model: buildModel(provider.id, import.meta.env.PROD ? provider.model : resolveProviderModel(provider), featureSet),
     constants: provider.constants,
     events,
     supports(feature) {

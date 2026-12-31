@@ -18,6 +18,7 @@ const peer = makeEntityCheck([
 const photo = makeEntityCheck([MEMORY_ENTITY_TYPES.PHOTO]);
 const document = makeEntityCheck([MEMORY_ENTITY_TYPES.DOCUMENT]);
 const dialog = makeEntityCheck([MEMORY_ENTITY_TYPES.DIALOG]);
+const messageEntity = makeEntityCheck([MEMORY_ENTITY_TYPES.FORMAT_RUN]);
 
 export const MEMORY_ENTITY_TYPE_CHECKS = Object.freeze({
   peer,
@@ -36,7 +37,20 @@ export const MEMORY_ENTITY_TYPE_CHECKS = Object.freeze({
   document,
   mediaAsset: (value) => photo(value) || document(value),
   dialog,
-  messageEntity: makeEntityCheck([MEMORY_ENTITY_TYPES.FORMAT_RUN]),
+  messageEntity,
+  messageEntityList: (value) => Array.isArray(value) && value.every(messageEntity),
   authState: makeEntityCheck([MEMORY_ENTITY_TYPES.AUTH_STATE]),
-  notifySettings: (value) => dialog(value) || isAnyObject(value)
+  notifySettings: (value) => dialog(value) || isAnyObject(value),
+  notifyPeer: makeEntityCheck([MEMORY_ENTITY_TYPES.NOTIFY_TARGET]),
+  participant: makeEntityCheck([MEMORY_ENTITY_TYPES.PARTICIPANT]),
+  peerSettings: makeEntityCheck([MEMORY_ENTITY_TYPES.PEER_SETTINGS]),
+  photoSize: makeEntityCheck([MEMORY_ENTITY_TYPES.PHOTO_SIZE]),
+  fileLocation: makeEntityCheck([MEMORY_ENTITY_TYPES.FILE_LOCATION]),
+  replyHeader: makeEntityCheck([MEMORY_ENTITY_TYPES.REPLY_HEADER]),
+  searchFilter: makeEntityCheck([MEMORY_ENTITY_TYPES.SEARCH_FILTER]),
+  draft: makeEntityCheck([MEMORY_ENTITY_TYPES.DRAFT]),
+  chatRights: isNever,
+  autoDownloadSettings: isAnyObject,
+  wallPaper: isAnyObject,
+  baseTheme: isAnyObject
 });

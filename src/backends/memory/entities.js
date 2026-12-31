@@ -1,4 +1,4 @@
-import {DocumentKind} from '@backend/model/kinds.js';
+import {DocumentKind, ParticipantRole} from '@backend/model/kinds.js';
 
 export function deepFreeze(value) {
   if(value === null || typeof value !== 'object') {
@@ -32,7 +32,18 @@ export const MEMORY_ENTITY_TYPES = Object.freeze({
   AUTH_STATE: 'mem:authState',
   FORMAT_RUN: 'mem:formatRun',
   RICH_TEXT_BUNDLE: 'mem:richTextBundle',
-  TYPING_ACTION: 'mem:typingAction'
+  TYPING_ACTION: 'mem:typingAction',
+  PARTICIPANT: 'mem:participant',
+  PEER_SETTINGS: 'mem:peerSettings',
+  PHOTO_SIZE: 'mem:photoSize',
+  FILE_LOCATION: 'mem:fileLocation',
+  REPLY_HEADER: 'mem:replyHeader',
+  SEARCH_FILTER: 'mem:searchFilter',
+  PARTICIPANTS_FILTER: 'mem:participantsFilter',
+  INPUT_MEDIA: 'mem:inputMedia',
+  DRAFT: 'mem:draft',
+  NOTIFY_TARGET: 'mem:notifyTarget',
+  NOTIFY_SETTINGS: 'mem:notifySettings'
 });
 
 export function makeMemoryUser({
@@ -123,6 +134,18 @@ export function makeMemoryFullPeer({id, isUser = true, bio = '', about = '', mem
       translationsDisabled: Boolean(flags.translationsDisabled)
     }
   });
+}
+
+export function makeMemoryParticipant({peerId, role = ParticipantRole.MEMBER, flags = {}}) {
+  return deepFreeze({entityType: MEMORY_ENTITY_TYPES.PARTICIPANT, peerId, role, flags: {self: Boolean(flags.self)}});
+}
+
+export function makeMemoryPeerSettings(flags = {}) {
+  return deepFreeze({entityType: MEMORY_ENTITY_TYPES.PEER_SETTINGS, flags: {...flags}});
+}
+
+export function makeMemoryNotifyTarget({scope = 'peer', peer}) {
+  return deepFreeze({entityType: MEMORY_ENTITY_TYPES.NOTIFY_TARGET, scope, peer});
 }
 
 export function makeMemoryPeerRef(peerId) {

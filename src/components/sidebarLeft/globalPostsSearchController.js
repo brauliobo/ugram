@@ -133,7 +133,7 @@ export function createGlobalPostsSearchController(options = {}) {
       });
       if(disposed || version !== requestVersion || query !== observable.getSnapshot().query) return;
 
-      if(allowPaid && response.flood && !backend.model.message.isSearchQueryFree(response.flood)) {
+      if(allowPaid && response.flood && backend.model.message.isSearchQueryPaid(response.flood)) {
         options.notifyStarsSpent?.(paymentsWrapCurrencyAmount(
             response.flood.stars_amount,
             backend.constants.virtualCurrency,
@@ -234,7 +234,7 @@ export function createGlobalPostsSearchController(options = {}) {
     try {
       const flood = await backend.messages.checkSearchPostsFlood(query);
       if(disposed || version !== requestVersion || query !== observable.getSnapshot().query) return;
-      if(backend.model.message.isSearchQueryFree(flood)) {
+      if(!backend.model.message.isSearchQueryPaid(flood)) {
         update({canShowButtonAfterEmpty: true, flood});
         updateResetLabel();
         syncResetInterval();

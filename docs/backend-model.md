@@ -6,6 +6,15 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 - Contract & kind constants: `src/backend/model/` (`kinds.js`, `input.js`, `coreContract.js`, `featureContracts.js`)
 - Telegram implementation: `src/backends/telegram/model/`
 
+## Networks without a feature
+
+A provider implements every function of the features it declares and none of the others; registration refuses both gaps and extras. `featureContracts.js` says what the rest mean on such a network:
+
+- Facts (`false`, `undefined`, `emptyList`): no entity has the trait, so the runtime answers `false`, `undefined` or a shared frozen empty list.
+- Builders (`build`): they create provider input, so the runtime throws with the method and feature name.
+
+A question whose true answer would be something else (an allowed permission, a size every photo needs) is core, or gets a positive wording. UI code hides entry points and screens with `backend.supports(feature)`; facts need no guard.
+
 ## Semantics & `undefined` vs `false` notes
 
 - Every predicate (`is*`, `has*`, `can*`, `are*`, `show*`, `display*`, `needs*`, `equals`) returns a strict `boolean` (`true` or `false`), even when the underlying Telegram `pFlags.<flag>` is `undefined` or the entity is `null`/`undefined`.
@@ -120,8 +129,7 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | `peer.id` | `backend.model.peer.id` | `number \| string \| undefined` |
 | `getPeerActiveUsernames(peer)` | `backend.model.peer.activeUsernames` | `string[]` |
 | `getPeerPhoto(peer)` | `backend.model.peer.hasPhoto` | `boolean` |
-| `chatPhotoEmpty`, `userProfilePhotoEmpty` | `backend.model.peer.isPhotoEmpty` | `boolean` |
-| `userProfilePhoto` | `backend.model.peer.isUserProfilePhoto` | `boolean` |
+| not `chatPhotoEmpty` / `userProfilePhotoEmpty` | `backend.model.peer.isPhotoSet` | `boolean` |
 | `userProfilePhoto.pFlags.personal` | `backend.model.peer.isPhotoPersonal` | `boolean` |
 | `userProfilePhoto.pFlags.has_video` | `backend.model.peer.hasPhotoVideo` | `boolean` |
 | `channelLocation` | `backend.model.peer.isChannelLocation` | `boolean` |
@@ -161,8 +169,8 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | `message.pFlags.sponsored` | `backend.model.message.isSponsored` | `boolean` |
 | `sponsoredMessage.pFlags.recommended` | `backend.model.message.isSponsoredRecommended` | `boolean` |
 | `sponsoredMessage.pFlags.show_peer_photo` | `backend.model.message.showSponsoredPeerPhoto` | `boolean` |
-| `messages.sponsoredMessages`, `messages.sponsoredMessagesEmpty` | `backend.model.message.isSponsoredMessagesEmpty` | `boolean` |
-| `searchPostsFlood.pFlags.query_is_free` | `backend.model.message.isSearchQueryFree` | `boolean` |
+| `messages.sponsoredMessages` | `backend.model.message.hasSponsoredMessages` | `boolean` |
+| not `searchPostsFlood.pFlags.query_is_free` | `backend.model.message.isSearchQueryPaid` | `boolean` |
 | `aiComposeTone` | `backend.model.message.isComposeTone` | `boolean` |
 | `aiComposeTone.pFlags.creator` | `backend.model.message.isComposeToneCreator` | `boolean` |
 | `getServerMessageId(mid)` | `backend.model.message.serverId` | `number` |
@@ -257,7 +265,7 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | `media.pFlags.force_small_media` | `backend.model.media.isForceSmallMedia` | `boolean` |
 | `webPage.pFlags.has_large_media` | `backend.model.media.hasLargeMedia` | `boolean` |
 | `media.pFlags.video` / `pFlags.has_video` | `backend.model.media.hasVideo` | `boolean` |
-| `geoPointEmpty` | `backend.model.media.isGeoEmpty` | `boolean` |
+| not `geoPointEmpty` | `backend.model.media.hasGeoPoint` | `boolean` |
 | `stickerSet.pFlags.emojis` / `webPageAttributeStickerSet.pFlags.emojis` | `backend.model.media.isStickerSetEmojis` | `boolean` |
 | `documentAttributeCustomEmoji.pFlags.text_color` | `backend.model.media.isStickerTextColor` | `boolean` |
 | `messageMedia.pFlags.nopremium` | `backend.model.media.isNoPremium` | `boolean` |
@@ -358,7 +366,7 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | `reactionEmoji`, `reactionCustomEmoji`, `reactionPaid`, `reactionEmpty` | `backend.model.reaction.kind` | `ReactionKind` |
 | `chatReactionsAll`, `chatReactionsSome`, `chatReactionsNone` | `backend.model.reaction.chatReactionsKind` | `ChatReactionsKind` |
 | `paidReactionPrivacyDefault`, `paidReactionPrivacyAnonymous`, `paidReactionPrivacyPeer` | `backend.model.reaction.paidPrivacyKind` | `PaidReactionPrivacyKind` |
-| `reactionEmpty` | `backend.model.reaction.isEmpty` | `boolean` |
+| not `reactionEmpty` | `backend.model.reaction.isSet` | `boolean` |
 | `reactionEmoji` | `backend.model.reaction.isEmoji` | `boolean` |
 | `reactionCustomEmoji` | `backend.model.reaction.isCustomEmoji` | `boolean` |
 | `reactionPaid` | `backend.model.reaction.isPaid` | `boolean` |
@@ -380,7 +388,7 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | `channelParticipantSelf` / `pFlags.self` | `backend.model.participant.isSelf` | `boolean` |
 | `participant.pFlags.can_edit` | `backend.model.participant.canEdit` | `boolean` |
 | `chatParticipantsForbidden` | `backend.model.participant.isParticipantsForbidden` | `boolean` |
-| `!participant.banned_rights.pFlags.view_messages` | `backend.model.participant.isCanViewMessages` | `boolean` |
+| `participant.banned_rights.pFlags.view_messages` | `backend.model.participant.isViewMessagesBanned` | `boolean` |
 | `getParticipantPeerId(participant)` | `backend.model.participant.peerId` | `PeerId \| undefined` |
 | `getParticipantRank(participant)` | `backend.model.participant.rank` | `string \| undefined` |
 | `channelAdminLogEventAction*` (all 19 action constructors) | `backend.model.participant.adminLogActionKind` | `AdminLogActionKind` |
@@ -406,7 +414,6 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | `storyItem` | `backend.model.story.isItem` | `boolean` |
 | `storyItemDeleted` | `backend.model.story.isDeleted` | `boolean` |
 | `storyItemSkipped` | `backend.model.story.isSkipped` | `boolean` |
-| `null`/`undefined`/unknown story | `backend.model.story.isEmpty` | `boolean` |
 | `storyItem.pFlags.pinned` | `backend.model.story.isPinned` | `boolean` |
 | `storyItem.pFlags.noforwards` | `backend.model.story.isNoForwards` | `boolean` |
 | `storyItem.pFlags.out` | `backend.model.story.isOut` | `boolean` |

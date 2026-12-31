@@ -23,7 +23,10 @@ import {
   makeMemoryFullPeer,
   makeMemoryMediaEnvelope,
   makeMemoryMessage,
+  makeMemoryNotifyTarget,
+  makeMemoryParticipant,
   makeMemoryPeerRef,
+  makeMemoryPeerSettings,
   makeMemoryPhoto,
   makeMemoryServiceMessage,
   makeMemoryUser
@@ -146,7 +149,10 @@ export {
   makeMemoryFullPeer,
   makeMemoryMediaEnvelope,
   makeMemoryMessage,
+  makeMemoryNotifyTarget,
+  makeMemoryParticipant,
   makeMemoryPeerRef,
+  makeMemoryPeerSettings,
   makeMemoryPhoto,
   makeMemoryServiceMessage,
   makeMemoryUser

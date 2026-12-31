@@ -10,14 +10,20 @@ import {
   MediaKind,
   MessageActionKind,
   MessageKind,
+  ParticipantRole,
   PeerFullKind,
   PeerKind,
   PeerRefKind,
   PeerStatusKind,
+  ReplyHeaderKind,
+  ReplyTargetKind,
+  SearchFilterKind,
   TypingActionKind
 } from '@backend/model';
 import {resolveProviderModel} from '@backend/model/checked';
-import {MODEL_FEATURES, validateModel} from '@backend/model/contract';
+import {MODEL_CONTRACT, validateModel} from '@backend/model/contract';
+import {FEATURE_MODEL} from '@backend/model/featureContracts';
+import {buildModel} from '@backend/runtime';
 import {createTelegramProvider} from '@/backends/telegram';
 import {
   createMemoryProvider,
@@ -28,6 +34,7 @@ import {
   makeMemoryFullPeer,
   makeMemoryMediaEnvelope,
   makeMemoryMessage,
+  makeMemoryParticipant,
   makeMemoryPeerRef,
   makeMemoryPhoto,
   makeMemoryServiceMessage,
@@ -263,6 +270,80 @@ runProviderModelConformance('telegram', () => createTelegramProvider(), {
       {_: 'documentAttributeVideo', duration: 7, w: 320, h: 240, pFlags: {}}
     ]
   }
+});
+
+describe('model of a network without a feature', () => {
+  const provider = createMemoryProvider();
+  const declared = new Set(provider.features);
+  const model = buildModel(provider.id, resolveProviderModel(provider), declared);
+  const undeclared = Object.entries(FEATURE_MODEL).filter(([feature]) => !declared.has(feature));
+
+  it('answers every fact as the contract declares it', () => {
+    const answers = {false: false, undefined: undefined, emptyList: []};
+    for(const [, domains] of undeclared) {
+      for(const [domain, {build, ...facts}] of Object.entries(domains)) {
+        for(const [answer, names] of Object.entries(facts)) {
+          for(const name of names) expect(model[domain][name](), `${domain}.${name}`).toEqual(answers[answer]);
+        }
+      }
+    }
+    expect(model.peer.adminRightsKeys()).toBe(model.message.uniqueCustomEmojis());
+    expect(Object.isFrozen(model.peer.adminRightsKeys())).toBe(true);
+  });
+
+  it('refuses every builder with the error services give', () => {
+    for(const [feature, domains] of undeclared) {
+      for(const [domain, {build = []}] of Object.entries(domains)) {
+        for(const name of build) {
+          expect(() => model[domain][name]()).toThrow(
+            `Backend provider "memory" does not support feature "${feature}" (called model.${domain}.${name})`
+          );
+        }
+      }
+    }
+  });
+
+  it('has every function of the contract and no others', () => {
+    for(const [domain, names] of Object.entries(MODEL_CONTRACT)) {
+      expect(Object.keys(model[domain]).sort(), domain).toEqual([...names].sort());
+    }
+    expect(() => model.peer.isNoSuchThing()).toThrow(TypeError);
+  });
+
+  it('keeps the provider functions, and hands a provider with every feature its own model', () => {
+    const view = buildModel(provider.id, provider.model, declared);
+    expect(view.peer.title).toBe(provider.model.peer.title);
+    expect(view.dialog.isPinned).toBe(provider.model.dialog.isPinned);
+    const telegram = createTelegramProvider();
+    expect(buildModel(telegram.id, telegram.model, new Set(telegram.features))).toBe(telegram.model);
+  });
+
+  it('refuses a provider that implements a feature it does not declare', () => {
+    const telegram = createTelegramProvider();
+    const features = telegram.features.filter((feature) => feature !== 'forums');
+    expect(() => validateProvider({...telegram, features})).toThrow(/functions of undeclared features:[\s\S]*peer\.isForum \(feature "forums"\)/);
+  });
+
+  it('answers the questions every network has', () => {
+    const group = makeMemoryChat({id: 201, title: 'Design Crew', flags: {left: true}});
+    const member = makeMemoryParticipant({peerId: 101});
+    expect(model.peer.isLeft(group)).toBe(true);
+    expect(model.peer.isLikeGroup(group)).toBe(true);
+    expect(model.peer.hasRights(makeMemoryChat({id: 202}), 'send_messages')).toBe(true);
+    expect(model.participant.peerId(member)).toBe(101);
+    expect(model.participant.role(member)).toBe(ParticipantRole.MEMBER);
+    expect(model.participant.isAdmin(member)).toBe(false);
+    const replyTo = model.input.replyTarget({kind: ReplyTargetKind.MESSAGE, replyToMsgId: 5});
+    expect(model.message.replyHeaderKind(replyTo)).toBe(ReplyHeaderKind.MESSAGE);
+    expect(model.message.isEmptySearchFilter(model.input.searchFilter(SearchFilterKind.EMPTY))).toBe(true);
+    expect(model.message.isEmptySearchFilter(model.input.searchFilter(SearchFilterKind.PINNED))).toBe(false);
+    expect(model.message.serverId(7)).toBe(7);
+    const photo = makeMemoryPhoto({id: 'ph-1'});
+    expect(model.media.choosePhotoSize(photo)).toMatchObject({w: 640, h: 480});
+    const {location} = model.media.photoDownloadOptions(photo);
+    expect(model.media.fileLocationKind(location)).toBe('photo');
+    expect(model.media.downloadDetails({location}).url).toBe(photo.url);
+  });
 });
 
 describe('memory provider vertical slice & non-TL invariants', () => {

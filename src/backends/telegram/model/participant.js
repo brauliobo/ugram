@@ -93,7 +93,7 @@ export default Object.freeze({
   isSelf: (participant) => participant?._ === 'channelParticipantSelf' || !!participant?.pFlags?.self,
   canEdit: (participant) => !!participant?.pFlags?.can_edit,
   isParticipantsForbidden: (participants) => participants?._ === 'chatParticipantsForbidden',
-  isCanViewMessages: (participant) => !participant?.banned_rights?.pFlags?.view_messages,
+  isViewMessagesBanned: (participant) => !!participant?.banned_rights?.pFlags?.view_messages,
   peerId: (participant) => (participant ? getParticipantPeerId(participant) : undefined),
   rank: (participant) => (participant ? getParticipantRank(participant) : undefined),
   adminLogActionKind: (actionOrEvent) => {
