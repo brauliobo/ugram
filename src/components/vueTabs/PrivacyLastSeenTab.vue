@@ -13,12 +13,12 @@ const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
 const controller = new LastSeenPrivacyController({
     globalPrivacy: props.globalPrivacy,
-    premium: backend.session.getPremium(),
+    premium: backend.session.peekPremium(),
     onPrivacySaved: props.tab.onPrivacySaved
 });
 const draft = reactive(controller.draft);
 const sectionState = ref(controller.section.getSnapshot());
-const isPremium = ref(backend.session.getPremium());
+const isPremium = ref(backend.session.peekPremium());
 const languageVersion = ref(0);
 const exceptionTexts = [
     'PrivacySettingsController.NeverShare',

@@ -37,7 +37,7 @@ const settingsAdapter = createAppSettingsAdapter();
 
 
 const settingsOverviewController = createSettingsOverviewController({
-  premium: backend.session.getPremium()
+  premium: backend.session.peekPremium()
 });
 const settingsOverviewActions = createSettingsOverviewActions(settingsOverviewController);
 
@@ -45,7 +45,7 @@ const settings = shallowRef(settingsAdapter.getSnapshot());
 const languageVersion = ref(0);
 const settingsSearchQuery = ref('');
 const premiumBlocked = ref(false);
-const premium = ref(backend.session.getPremium());
+const premium = ref(backend.session.peekPremium());
 const authorizations = ref();
 const connectedBot = ref();
 const starsBalance = ref();

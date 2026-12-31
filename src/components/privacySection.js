@@ -3,7 +3,7 @@ import cancelEvent from '@helpers/dom/cancelEvent';
 import { attachClickEvent } from '@helpers/dom/clickEvent';
 import { randomLong } from '@helpers/random';
 import { i18n, join, _i18n } from '@lib/langPack';
-import rootScope from '@lib/rootScope';
+import backend, {BACKEND_EVENTS} from '@backend';
 import PopupPremium from '@components/popups/premium';
 import RadioField from '@components/radioField';
 import Row, { RadioFormFromRows } from '@components/row';
@@ -12,12 +12,8 @@ import { AppAddMembersTab } from '@components/solidJsTabs';
 import { hideToast, toastNew } from '@components/toast';
 import PrivacySectionController, { PrivacyType } from '@components/privacySectionModel';
 const premiumSource = {
-    get: () => rootScope.getPremium(),
-    subscribe(listener) {
-        const onPremium = (premium) => listener(premium);
-        rootScope.addEventListener('premium_toggle', onPremium);
-        return () => rootScope.removeEventListener('premium_toggle', onPremium);
-    }
+    get: () => backend.session.peekPremium(),
+    subscribe: (listener) => backend.events.on(BACKEND_EVENTS.PREMIUM_TOGGLE, listener)
 };
 export default class PrivacySection {
     constructor(options) {

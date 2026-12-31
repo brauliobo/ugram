@@ -32,7 +32,7 @@ const i18nAdapter = props.i18nAdapter || createI18nAdapter();
 const settings = shallowRef(settingsAdapter.getSnapshot());
 const draftRule = ref('');
 const languageVersion = ref(0);
-const isPremium = ref((_a = props.premium) !== null && _a !== void 0 ? _a : backend.session.getPremium());
+const isPremium = ref((_a = props.premium) !== null && _a !== void 0 ? _a : backend.session.peekPremium());
 const controller = createPrivacyAndSecurityController({
     payload: props.payload,
     premium: isPremium.value

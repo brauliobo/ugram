@@ -15,7 +15,7 @@ const draft = reactive(createArchiveSettingsDraft());
 const initialValues = ref(createArchiveSettingsDraft());
 const isReady = ref(false);
 const isSaving = ref(false);
-const isPremium = ref(backend.session.getPremium());
+const isPremium = ref(backend.session.peekPremium());
 const languageVersion = ref(0);
 let saveButton;
 i18nAdapter.subscribe(() => {

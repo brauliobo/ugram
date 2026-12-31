@@ -23,7 +23,7 @@ const props = defineProps({
 });
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
-const isPremium = ref(props.premium ?? backend.session.getPremium());
+const isPremium = ref(props.premium ?? backend.session.peekPremium());
 const appConfig = shallowRef(props.appConfig || {});
 const controller = new MessagesPrivacyController({
   isPremium: isPremium.value,

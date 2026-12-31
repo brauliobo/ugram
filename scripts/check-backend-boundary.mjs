@@ -43,12 +43,13 @@ export const RULE_GUIDANCE = Object.freeze({
   backend_imports_ui: 'Backend code under src/backend/, src/backends/, and backend modules in src/lib/ must never import UI modules (components, vue, pages, stores, hooks). Invert the dependency via callbacks or events.',
   backend_contract_imports_provider: `Only the single composition root (${COMPOSITION_ROOT}) may import from src/backends/*. Keep src/backend/ provider-agnostic.`,
   backend_unknown_member: 'Every backend.<domain>.<member>, backend.model.<domain>.<fn>, backend.events.*, backend.constants.*, and backend.supports() feature must exist in the contract/runtime, be statically checkable (no computed access), and methods must be called or passed as functions.',
+  backend_unawaited_query: 'A backend query returns a promise. Await it, or read the value synchronously through a peek* method of the contract.',
   backend_unknown_kind: 'Every member read on an enum exported from src/backend/model/{kinds,input}.js, src/backend/constants.js, BACKEND_EVENTS, or UI_EVENTS must exist; computed access requires checking the lookup result.',
   backend_memory_import: 'Non-test production files outside src/backends/memory/ must never import from src/backends/memory/. The memory provider is for tests only.',
   ui_backend_domain_alias: 'Do not store a whole backend domain in a variable or object. Call backend.<domain>.<method>() directly.'
 });
 
-export const ZERO_BASELINE_RULES = new Set(['backend_unknown_member', 'backend_unknown_kind', 'backend_memory_import']);
+export const ZERO_BASELINE_RULES = new Set(['backend_unknown_member', 'backend_unawaited_query', 'backend_unknown_kind', 'backend_memory_import']);
 
 export const RULES = Object.freeze(Object.keys(RULE_GUIDANCE));
 

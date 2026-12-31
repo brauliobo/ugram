@@ -26,7 +26,7 @@ const exceptionIcons = {
     allow: 'adduser'
 };
 const premiumSource = {
-    get: () => backend.session.getPremium(),
+    get: () => backend.session.peekPremium(),
     subscribe: (listener) => subscribeToRootScopeEvent('premium_toggle', listener, lifecycle)
 };
 i18nAdapter.subscribe(() => {

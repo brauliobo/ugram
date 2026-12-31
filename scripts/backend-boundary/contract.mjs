@@ -125,6 +125,7 @@ function loadDomainContracts(root, parser) {
       const domainObj = unwrapContractCall(domainConsts.get(imp.importedName));
       const methods = new Set();
       const peeks = new Set();
+      const queries = new Set();
 
       if(domainObj?.type === 'ObjectExpression') {
         for(const dProp of domainObj.properties) {
@@ -139,6 +140,7 @@ function loadDomainContracts(root, parser) {
                 if(!mName) continue;
                 const call = mProp.value;
                 const kindFn = call?.type === 'CallExpression' && call.callee?.type === 'Identifier' ? call.callee.name : null;
+                if(kindFn === 'query') queries.add(mName);
                 if(kindFn === 'peek') peeks.add(mName);
                 else methods.add(mName);
                 // Collect feature name into capabilities
@@ -165,6 +167,7 @@ function loadDomainContracts(root, parser) {
       domains.set(domainName, {
         methods,
         peeks,
+        queries,
         allMembers: new Set([...methods, ...peeks])
       });
     }

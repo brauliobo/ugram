@@ -285,6 +285,22 @@ function collectPatternNames(pattern, out = []) {
   return out;
 }
 
+// The result of a query is a promise: testing it or wrapping it in a ref reads the promise itself.
+function isUsedAsValue(call, ancestors) {
+  const parent = ancestors[ancestors.length - 1];
+  if(!parent) return false;
+  if(parent.type === 'LogicalExpression' && parent.right === call) return isUsedAsValue(parent, ancestors.slice(0, -1));
+  if(parent.type === 'UnaryExpression') return parent.operator === '!';
+  if(parent.type === 'IfStatement' || parent.type === 'ConditionalExpression' || parent.type === 'WhileStatement') {
+    return parent.test === call;
+  }
+  if(parent.type === 'LogicalExpression') return parent.left === call;
+  if(parent.type === 'CallExpression') {
+    return (parent.callee.name === 'ref' || parent.callee.name === 'shallowRef') && parent.arguments.includes(call);
+  }
+  return false;
+}
+
 export function analyzeBackendMembersInAst(ast, {file, lineOffset = 0, isUi = true, schema, findings}) {
   const rootScope = new Scope(null);
   const thisProps = new Map();
@@ -410,6 +426,11 @@ export function analyzeBackendMembersInAst(ast, {file, lineOffset = 0, isUi = tr
         const ctx = isFunctionUseContext(node, ancestors);
         if(!ctx) {
           push('backend_unknown_member', node, `method "${describeRef(ref)}" read as a property without being called or passed as a function`);
+        }
+        const call = ancestors[ancestors.length - 1];
+        if(ref.domainKind === 'domain' && schema.domains.get(ref.domain).queries.has(ref.name) &&
+            call?.callee === node && isUsedAsValue(call, ancestors.slice(0, -1))) {
+          push('backend_unawaited_query', node, `${ref.label}() is a query used as a value`);
         }
         if(ref.kind === 'supports_fn') {
           const parent = ancestors[ancestors.length - 1];

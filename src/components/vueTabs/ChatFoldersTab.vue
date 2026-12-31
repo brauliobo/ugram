@@ -20,7 +20,7 @@ const props = defineProps({
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
 const languageVersion = ref(0);
-const isPremium = ref(backend.session.getPremium());
+const isPremium = ref(backend.session.peekPremium());
 const visibleFolders = shallowRef([]);
 const snapshot = shallowRef({
     folders: [],

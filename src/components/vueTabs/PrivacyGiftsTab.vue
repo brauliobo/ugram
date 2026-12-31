@@ -14,7 +14,7 @@ const props = defineProps({
 });
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
-const isPremium = ref(backend.session.getPremium());
+const isPremium = ref(backend.session.peekPremium());
 const controller = new GiftsPrivacyController({
     globalPrivacy: props.globalPrivacy,
     premium: isPremium.value,
