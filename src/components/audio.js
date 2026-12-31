@@ -13,7 +13,6 @@ import { joinElementsWith } from '@lib/langPack';
 import { MiddleEllipsisElement } from '@components/middleEllipsis';
 import { formatFullSentTime } from '@helpers/date';
 import throttleWithRaf from '@helpers/schedulers/throttleWithRaf';
-import { NULL_PEER_ID } from '@appManagers/constants';
 import formatBytes from '@helpers/formatBytes';
 import { animateSingle } from '@helpers/animation';
 import toHHMMSS from '@helpers/string/toHHMMSS';
@@ -36,6 +35,7 @@ import anchorCallback from '@helpers/dom/anchorCallback';
 import PopupPremium from '@components/popups/premium';
 import backend from '@backend';
 import {SearchFilterKind} from '@backend/model';
+import {NULL_PEER_ID} from '@backend/constants';
 const UNMOUNT_PRELOADER = true;
 rootScope.addEventListener('messages_media_read', ({ mids, peerId }) => {
     mids.forEach((mid) => {
@@ -174,7 +174,7 @@ async function wrapVoiceMessage(audioEl) {
                         if (backend.model.message.isOutgoing(message)) {
                             return;
                         }
-                        if (!rootScope.getPremium()) {
+                        if (!backend.session.peekPremium()) {
                             toastNew({
                                 langPackKey: 'AudioAndVideoTranscription.PremiumAlert',
                                 langPackArguments: [anchorCallback(() => {

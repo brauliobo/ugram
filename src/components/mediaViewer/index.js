@@ -18,7 +18,6 @@ import AppSharedMediaTab from '@components/sidebarRight/tabs/sharedMediaTab';
 import PopupElement from '@components/popups';
 import { ChatType } from '@components/chat/chatType';
 import TranslatableMessage from '@components/translatableMessage';
-import { MAX_FILE_SAVE_SIZE } from '@appManagers/constants';
 import I18n, { i18n } from '@lib/langPack';
 import wrapEmojiText from '@richTextProcessor/wrapEmojiText';
 import wrapWebPageDescription from '@components/wrappers/webPageDescription';
@@ -29,7 +28,6 @@ import { setButtonLoader } from '@components/putPreloader';
 import copyMessageMediaWithFeedback from '@components/copyMessageMediaWithFeedback';
 import { canEditMessageMediaWithEditor, getEditMediaLangKey } from '@components/chat/editMessageMedia';
 import AlbumThumbs, { ALBUM_THUMBS_CLASSNAME, getAlbumThumbsHeight } from '@components/mediaViewer/albumThumbs';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import { createObservableSnapshot } from '@helpers/observableSnapshot';
 import {
   canAndroidSystemShare,
@@ -39,6 +37,7 @@ import {
 } from '@/ugram/androidShare';
 import backend from '@backend';
 import {MessageActionKind, SearchFilterKind} from '@backend/model';
+import {MAX_FILE_SAVE_SIZE} from '@backend/constants';
 
 const isItemIndex = (index) => typeof(index) === 'number' && index >= 0;
 export const onMediaCaptionClick = (caption, e) => {
@@ -450,8 +449,8 @@ export default class AppMediaViewer extends AppMediaViewerBase {
             return target.message;
         }
         return this.searchContext?.isScheduled ?
-            apiManagerProxy.getMessageFromStorage(`${target.peerId}_scheduled`, target.mid) :
-            apiManagerProxy.getMessageByPeer(target.peerId, target.mid);
+            backend.messages.peekMessageFromStorage(`${target.peerId}_scheduled`, target.mid) :
+            backend.messages.peekMessageByPeer(target.peerId, target.mid);
     }
     getAlbumKey(target) {
         const groupedId = this.getTargetMessage(target)?.grouped_id;

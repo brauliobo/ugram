@@ -1,4 +1,3 @@
-import rootScope from '@lib/rootScope';
 import deferredPromise from '@helpers/cancellablePromise';
 import {MOUNT_CLASS_TO} from '@config/debug';
 import {getAppWindow} from '@helpers/appWindow';
@@ -39,7 +38,8 @@ import {
   resolvePlaylistTracks,
   syncShuffleCycle
 } from '@components/chat/audioPlaylist';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
+import {hostEvents, HOST_EVENTS} from '@/host';
 
 const SEEK_OFFSET = 10;
 const PLAYBACK_ORDER_NAMESPACE = 'audioPlaybackOrder';
@@ -131,7 +131,7 @@ export class AppMediaPlaybackController extends EventListenerBase {
       if(doc.type === 'audio' && doc.supportsStreaming && SHOULD_USE_SAFARI_FIX) {
         this.handleSafariStreamable(media);
       }
-      const cacheContext = apiManagerProxy.getCacheContext(doc);
+      const cacheContext = backend.files.peekCacheContext(doc);
       details.unpin?.();
       details.unpin = pinObjectURL(cacheContext.url);
       media.src = cacheContext.url;
@@ -341,7 +341,7 @@ export class AppMediaPlaybackController extends EventListenerBase {
         }
       }
     }
-    rootScope.addEventListener('document_downloaded', (docId) => {
+    backend.events.addEventListener(BACKEND_EVENTS.DOCUMENT_DOWNLOADED, (docId) => {
       const set = this.waitingDocumentsForLoad[docId];
       if(set) {
         for(const media of set) {
@@ -349,7 +349,7 @@ export class AppMediaPlaybackController extends EventListenerBase {
         }
       }
     });
-    rootScope.addEventListener('media_play', () => {
+    hostEvents.on(HOST_EVENTS.MEDIA_PLAY, () => {
       if(this.skipMediaPlayEvent) {
         this.skipMediaPlayEvent = false;
         return;
@@ -580,7 +580,7 @@ export class AppMediaPlaybackController extends EventListenerBase {
     media.addEventListener('play', this.onPlay);
     media.addEventListener('pause', this.onPause);
     media.addEventListener('ended', this.onEnded);
-    if(doc.type !== 'audio' && backend.model.message.isMediaUnread(message) && message.fromId !== rootScope.myId) {
+    if(doc.type !== 'audio' && backend.model.message.isMediaUnread(message) && message.fromId !== backend.session.peekMyId()) {
       media.addEventListener('timeupdate', () => {
         backend.messages.readMessages(peerId, [mid]);
       }, {once: true});
@@ -597,7 +597,7 @@ export class AppMediaPlaybackController extends EventListenerBase {
       waitingStorage.set(storageKey, deferred);
     }
     deferred.then(() => {
-      if(doc.supportsStreaming || apiManagerProxy.getCacheContext(doc).url) {
+      if(doc.supportsStreaming || backend.files.peekCacheContext(doc).url) {
         this.onMediaDocumentLoad(media);
       } else {
         let set = this.waitingDocumentsForLoad[doc.id];
@@ -753,7 +753,7 @@ export class AppMediaPlaybackController extends EventListenerBase {
 
   pauseMediaInOtherTabs() {
     this.skipMediaPlayEvent = true;
-    rootScope.dispatchEvent('media_play');
+    hostEvents.emit(HOST_EVENTS.MEDIA_PLAY);
   }
 
   toggle(play, media = this.playingMedia) {

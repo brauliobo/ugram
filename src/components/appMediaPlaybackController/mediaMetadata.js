@@ -3,7 +3,6 @@ import IS_TOUCH_SUPPORTED from '@environment/touchSupport';
 import I18n from '@lib/langPack';
 import getPeerTitle from '@components/wrappers/getPeerTitle';
 import appDownloadManager from '@lib/appDownloadManager';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import setCurrentTime from '@helpers/dom/setCurrentTime';
 import backend from '@backend';
 
@@ -43,7 +42,7 @@ export async function resolveMediaMetadataFields(controller, message, playingMed
   if(doc.thumbs?.length) {
     const size = doc.thumbs[doc.thumbs.length - 1];
     if(!size.bytes) {
-      const cacheContext = apiManagerProxy.getCacheContext(doc, size.type);
+      const cacheContext = backend.files.peekCacheContext(doc, size.type);
       if(cacheContext.url) {
         artwork.push({
           src: cacheContext.url,

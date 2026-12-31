@@ -2,7 +2,6 @@ import { attachClickEvent } from '@helpers/dom/clickEvent';
 import AvatarListLoader from '@helpers/avatarListLoader';
 import appDownloadManager from '@lib/appDownloadManager';
 import appImManager from '@lib/appImManager';
-import rootScope from '@lib/rootScope';
 import AppMediaViewerBase from '@components/mediaViewer/base';
 import confirmationPopup from '@components/confirmationPopup';
 import { i18n } from '@lib/langPack';
@@ -86,7 +85,7 @@ export default class AppMediaViewerAvatar extends AppMediaViewerBase {
         return (_a = this.canDeletePromise) !== null && _a !== void 0 ? _a : (this.canDeletePromise = this.computeCanDelete());
     }
     async computeCanDelete() {
-            if (this.peerId === rootScope.myId)
+            if (this.peerId === backend.session.peekMyId())
                 return true;
             if (this.peerId.isAnyChat()) {
                 return backend.chats.hasRights(this.peerId.toChatId(), 'change_info');

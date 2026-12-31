@@ -8,7 +8,6 @@ import renderImageFromUrl, {renderImageFromUrlPromise} from '@helpers/dom/render
 import {getOverlayRoot} from '@helpers/appWindow';
 import cancelEvent from '@helpers/dom/cancelEvent';
 import {fastRaf} from '@helpers/schedulers';
-import {THUMB_TYPE_FULL} from '@appManagers/constants';
 import createVideo from '@helpers/dom/createVideo';
 import getMediaThumbIfNeeded from '@helpers/getStrippedThumbIfNeeded';
 import setAttachmentSize from '@helpers/setAttachmentSize';
@@ -28,12 +27,12 @@ import formatBytes from '@helpers/formatBytes';
 import getMediaViewerDocumentSize from '@components/mediaViewer/documentSize';
 import {pinObjectURL} from '@helpers/objectUrl';
 import clearMediaElementSource from '@helpers/dom/clearMediaElementSource';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import {
   prepareStoryboard,
   VIDEO_MIN_WIDTH
 } from '@components/mediaViewer/base/constants';
 import backend from '@backend';
+import {THUMB_TYPE_FULL} from '@backend/constants';
 
 export async function loadQualityLevelsDownloadOptions(viewer, doc, tempId = viewer.tempId) {
   viewer.removeQualityOptions();
@@ -258,7 +257,7 @@ export async function openMediaBase(viewer, {
     if(isLiveStream) {
       return {url: getRtmpStreamUrl(media)};
     }
-    if(isHlsStream && apiManagerProxy.isServiceWorkerOnline()) {
+    if(isHlsStream && backend.files.peekIsServiceWorkerOnline()) {
       return {url: backend.model.media.documentUrl(media, {supportsHlsStreaming: true})};
     }
     return backend.files.getCacheContext(media, type);

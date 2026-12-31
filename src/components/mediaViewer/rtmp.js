@@ -15,7 +15,6 @@ import PopupElement from '@components/popups';
 import SetTransition from '@components/singleTransition';
 import { toastNew } from '@components/toast';
 import safePlay from '@helpers/dom/safePlay';
-import { NULL_PEER_ID } from '@appManagers/constants';
 import {mountVueRegion, VueRegionMode} from '@/vue';
 import AdminStreamPopup from '@components/rtmp/AdminStreamPopup.vue';
 import ProgressivePreloader from '@components/preloader';
@@ -24,6 +23,7 @@ import rootScope from '@lib/rootScope';
 import shareUrlToPeers from '@components/popups/shareUrl';
 import backend from '@backend';
 import {PeerFullKind} from '@backend/model';
+import {NULL_PEER_ID} from '@backend/constants';
 const REJOIN_INTERVAL = 15000;
 export class AppMediaViewerRtmp extends AppMediaViewerBase {
     constructor(shareUrl) {
@@ -105,7 +105,7 @@ export class AppMediaViewerRtmp extends AppMediaViewerBase {
             }
             AppMediaViewerRtmp.activeInstance = this;
             this.peerId = params.peerId;
-            const chat = apiManagerProxy.getChat(chatId);
+            const chat = backend.chats.peekChat(chatId);
             if (!backend.model.peer.activeUsernames(chat)[0]) {
                 const chatFull = await backend.profile.getChatFull(chatId);
                 this.shareUrl = backend.model.peer.fullKind(chatFull) === PeerFullKind.COMMUNITY ?
@@ -298,7 +298,7 @@ export class AppMediaViewerRtmp extends AppMediaViewerBase {
                         }
                         if (IS_SAFARI) {
                             // если не сделать этого то сафари продолжит пытаться достучаться
-                            apiManagerProxy.serviceMessagePort.invokeVoid('leaveRtmpCall', [rtmpCallsController.currentCall.call.id, false]);
+                            backend.calls.leaveRtmpCallStream(rtmpCallsController.currentCall.call.id, false);
                         }
                     }
                     isFirst = false;
@@ -381,7 +381,7 @@ export class AppMediaViewerRtmp extends AppMediaViewerBase {
     }
     static async getShareUrl(chatId) {
             var _a;
-            const chat = apiManagerProxy.getChat(chatId);
+            const chat = backend.chats.peekChat(chatId);
             if (!backend.model.peer.activeUsernames(chat)[0]) {
                 const chatFull = await backend.profile.getChatFull(chatId);
                 return backend.model.peer.fullKind(chatFull) === PeerFullKind.COMMUNITY ?

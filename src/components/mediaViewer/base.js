@@ -16,7 +16,6 @@ import cancelEvent from '@helpers/dom/cancelEvent';
 import replaceContent from '@helpers/dom/replaceContent';
 import windowSize from '@helpers/windowSize';
 import EventListenerBase from '@helpers/eventListenerBase';
-import {NULL_PEER_ID} from '@appManagers/constants';
 import {attachClickEvent, hasMouseMovedSinceDown} from '@helpers/dom/clickEvent';
 import wrapEmojiText from '@richTextProcessor/wrapEmojiText';
 import LazyLoadQueueBase from '@helpers/lazyLoadQueueBase';
@@ -81,6 +80,7 @@ import {
   loadQualityLevelsDownloadOptions,
   openMediaBase
 } from '@components/mediaViewer/base/openMedia';
+import {NULL_PEER_ID} from '@backend/constants';
 
 export {MEDIA_VIEWER_CLASSNAME};
 
