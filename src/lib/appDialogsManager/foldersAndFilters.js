@@ -300,7 +300,7 @@ export const foldersAndFiltersMethods = {
       subtitle: true,
       clickable: async() => {
         const data = filterRendered.topNotificationData;
-        if(data._ === 'chatlistUpdates') {
+        if(data?.kind === 'chatlistUpdates') {
           PopupElement.createPopup(PopupSharedFolderInvite, {
             chatlistInvite: Object.assign({}, data.chatlistUpdates, {
               already_peers: [],
@@ -322,7 +322,7 @@ export const foldersAndFiltersMethods = {
               }
             });
           },
-          verify: () => filterRendered.topNotificationData?._ === 'chatlistUpdates'
+          verify: () => filterRendered.topNotificationData?.kind === 'chatlistUpdates'
         }]
       },
       icon: 'next'

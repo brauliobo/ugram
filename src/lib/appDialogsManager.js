@@ -61,6 +61,7 @@ import {forumAndClickMethods} from '@lib/appDialogsManager/forumAndClick';
 import {dialogRenderingMethods} from '@lib/appDialogsManager/dialogRendering';
 import {consumePendingColdStartPeerId} from '@/ugram/coldStartSnapshot';
 import backend from '@backend';
+import {FolderKind} from '@backend/model';
 
 export {DIALOG_LIST_ELEMENT_TAG, MAX_CACHED_FOLDER_VIEWS, findDialogListElement, DialogElement};
 
@@ -117,7 +118,7 @@ export class AppDialogsManager {
           backend.dialogs.getFilter(filterId),
           backend.session.getAppConfig()
         ]).then(([filter, appConfig]) => {
-          if(TEST_TOP_NOTIFICATION ? false : filter?._ !== 'dialogFilterChatlist' || this.filterId !== filterId) {
+          if(TEST_TOP_NOTIFICATION ? false : backend.model.dialog.folderKind(filter) !== FolderKind.CHATLIST || this.filterId !== filterId) {
             return;
           }
           const updatePeriod = (appConfig.chatlist_update_period ?? 3600) * 1000;
@@ -143,7 +144,7 @@ export class AppDialogsManager {
               if(length) {
                 this.createTopNotification(filterRendered);
                 filterRendered.topNotificationData = {
-                  _: 'chatlistUpdates',
+                  kind: 'chatlistUpdates',
                   chatlistUpdates
                 };
                 const topNotification = filterRendered.topNotification;

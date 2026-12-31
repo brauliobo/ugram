@@ -1,5 +1,4 @@
 import {formatDateAccordingToTodayNew} from '@helpers/date';
-import isNotifyMuted from '@appManagers/utils/notify/isMuted';
 import rootScope from '@lib/rootScope';
 import appImManager from '@lib/appImManager';
 import {i18n} from '@lib/langPack';
@@ -13,8 +12,7 @@ import renderDialogSubtitleParts from '@components/wrappers/dialogSubtitle';
 import {buildDialogSubtitleMedia} from './dialogSubtitleMedia';
 import wrapMessageForReply from '@components/wrappers/messageForReply';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
-import isMessageRestricted, {isMessageSensitive} from '@appManagers/utils/messages/isMessageRestricted';
-import getMediaFromMessage from '@appManagers/utils/messages/getMediaFromMessage';
+import {isMessageSensitive} from '@appManagers/utils/messages/isMessageRestricted';
 import getMessageSenderPeerIdOrName from '@appManagers/utils/messages/getMessageSenderPeerIdOrName';
 import noop from '@helpers/noop';
 import pause from '@helpers/schedulers/pause';
@@ -22,11 +20,9 @@ import apiManagerProxy from '@lib/apiManagerProxy';
 import {readForumUnreadCount} from '@components/autonomousDialogList/localDialogsPage';
 import {getDialog, getForumTopics} from '@stores/dialogs';
 import getDialogMentionBadgeState from '@helpers/dialogMentionBadgeState';
-import getMessageThreadId from '@appManagers/utils/messages/getMessageThreadId';
 import formatNumber from '@helpers/number/formatNumber';
 import getServerMessageId from '@appManagers/utils/messageId/getServerMessageId';
 import Icon from '@components/icon';
-import {isDialog, isForumTopic, isMonoforumDialog, isSavedDialog} from '@appManagers/utils/dialogs/isDialog';
 import {BADGE_TRANSITION_TIME} from '@components/autonomousDialogList/constants';
 import {setDialogTyping} from '@components/autonomousDialogList/base';
 import {getCommunityPeerSubtitle} from '@components/communities/communityPeerStatus';
@@ -46,6 +42,7 @@ import {
   setPromiseMiddleware
 } from '@lib/appDialogsManager/shared';
 import backend from '@backend';
+import {MessageActionKind, PeerStatusKind} from '@backend/model';
 
 export const dialogRenderingMethods = {
   setLastMessageN(options) {
@@ -67,7 +64,7 @@ export const dialogRenderingMethods = {
     }
     // a community bot has no history until its chat is started
     const peer = apiManagerProxy.getPeer(peerId);
-    return peer?._ === 'user' && peer.pFlags.bot ?
+    return backend.model.peer.isBot(peer) ?
       getCommunityPeerSubtitle(peer) :
       undefined;
   },
@@ -76,19 +73,19 @@ export const dialogRenderingMethods = {
     let draftMessage;
     const {peerId, draft} = dialog;
     const peer = apiManagerProxy.getPeer(peerId);
-    const isMonoforumParent = peer?._ === 'channel' && peer.pFlags?.monoforum;
+    const isMonoforumParent = backend.model.peer.isMonoforum(peer);
     if(!lastMessage) {
       if(
-        draft?._ === 'draftMessage' &&
+        backend.model.dialog.isDraft(draft) &&
         !isMonoforumParent &&
-        (!peerId.isAnyChat() || isForumTopic(dialog) || !apiManagerProxy.isForum(peerId))
+        (!peerId.isAnyChat() || backend.model.dialog.isForumTopic(dialog) || !apiManagerProxy.isForum(peerId))
       ) {
         draftMessage = draft;
       }
       lastMessage = dialog.topMessage;
       if(lastMessage?.mid !== dialog.top_message) {
         const trueLastMessage = apiManagerProxy.getMessageByPeer(dialog?.parentPeerId || peerId, dialog.top_message);
-        if(trueLastMessage && trueLastMessage.action?._ !== 'messageActionChannelJoined') {
+        if(trueLastMessage && backend.model.message.actionKind(trueLastMessage) !== MessageActionKind.CHANNEL_JOINED) {
           lastMessage = trueLastMessage;
         }
       }
@@ -105,7 +102,7 @@ export const dialogRenderingMethods = {
   getLastMessageRenderKey(options) {
     const {lastMessage, draftMessage} = options;
     const message = lastMessage;
-    const media = lastMessage && getMediaFromMessage(lastMessage, true);
+    const media = lastMessage && backend.model.message.media(lastMessage, true);
     const messageMedia = message?.media;
     return [
       options.peerId,
@@ -130,7 +127,7 @@ export const dialogRenderingMethods = {
       media?.type,
       media?.thumbs?.length,
       messageMedia?.video_cover?.id,
-      messageMedia?.pFlags?.spoiler,
+      backend.model.media.isSpoiler(messageMedia),
       messageMedia?.ttl_seconds,
       message?.message
     ].join('\x01');
@@ -145,7 +142,7 @@ export const dialogRenderingMethods = {
       return;
     }
     const dialogs = await backend.dialogs.getFolderDialogs(peerId, true);
-    const topics = dialogs.filter(isForumTopic);
+    const topics = dialogs.filter((d) => backend.model.dialog.isForumTopic(d));
     return projectRecentForumTopics(topics, (topic) => {
       return apiManagerProxy.getMessageByPeer(peerId, topic.top_message)?.date || topic.date;
     });
@@ -229,7 +226,7 @@ export const dialogRenderingMethods = {
     }
     const {dom} = dialogElement;
     const {peerId} = dialog;
-    const isSaved = isSavedDialog(dialog);
+    const isSaved = backend.model.dialog.isSavedDialog(dialog);
     const {deferred: promise, middleware} = setPromiseMiddleware(dom, 'setLastMessagePromise');
     try {
       const {draftMessage, lastMessage} = this.getLastMessageForDialog(dialog, _lastMessage);
@@ -247,7 +244,7 @@ export const dialogRenderingMethods = {
       if(!isSearch) {
         this.setUnreadMessagesN({dialog, dialogElement, isBatch, setLastMessagePromise: promise});
       }
-      const isRestricted = !!lastMessage && isMessageRestricted(lastMessage);
+      const isRestricted = !!lastMessage && backend.model.message.isRestricted(lastMessage);
       const isSensitive = !!lastMessage && isMessageSensitive(lastMessage);
       const renderKey = this.getLastMessageRenderKey({
         peerId,
@@ -292,8 +289,8 @@ export const dialogRenderingMethods = {
       if(isSearch && setMessageId && lastMessage) {
         dom.listEl.dataset.mid = '' + lastMessage.mid;
         const replyTo = lastMessage.reply_to;
-        if(replyTo?.pFlags?.forum_topic) {
-          dom.listEl.dataset.threadId = '' + getMessageThreadId(lastMessage);
+        if(backend.model.message.isForumTopicReply(replyTo)) {
+          dom.listEl.dataset.threadId = '' + backend.model.message.threadId(lastMessage);
         }
       }
       // * the click on the row carries the query on to the chat, so the found text
@@ -390,27 +387,27 @@ export const dialogRenderingMethods = {
     if(!dom) {
       return;
     }
-    const isTopic = isForumTopic(dialog);
-    const isSaved = isSavedDialog(dialog);
-    const isMonoforumThread = isMonoforumDialog(dialog);
+    const isTopic = backend.model.dialog.isForumTopic(dialog);
+    const isSaved = backend.model.dialog.isSavedDialog(dialog);
+    const isMonoforumThread = backend.model.dialog.isMonoforumDialog(dialog);
     const isAllChats = !!dialogElement?.dom?.listEl?.dataset?.isAllChats;
     const {deferred, middleware} = setPromiseMiddleware(dom, 'setUnreadMessagePromise');
     try {
       const {peerId} = dialog;
-      const shouldCheckForumUnread = peerId.isAnyChat() && !isTopic && apiManagerProxy.isForum(peerId) && !dialog.pFlags?.view_forum_as_messages;
+      const shouldCheckForumUnread = peerId.isAnyChat() && !isTopic && apiManagerProxy.isForum(peerId) && !backend.model.dialog.isViewForumAsMessages(dialog);
       const notifySettings = dialog.notify_settings;
       let localMuted;
       if(peerId === rootScope.myId) {
         localMuted = false;
       } else if(!isTopic && notifySettings) {
         if(notifySettings.mute_until !== undefined || notifySettings.silent !== undefined) {
-          localMuted = isNotifyMuted(notifySettings);
+          localMuted = backend.model.notification.isMuted(notifySettings);
         } else if(this.notifyPeerTypeSettings && !apiManagerProxy.getPeer(peerId)?.linked_community_id) {
           const peerTypeKey = peerId.isUser() ? 'notifyUsers' : (apiManagerProxy.isBroadcast(peerId) ? 'notifyBroadcasts' : 'notifyChats');
           const peerTypeSettings = normalizeNotifyPeerTypeSettings(this.notifyPeerTypeSettings);
           const typeSettings = peerTypeSettings?.[peerTypeKey];
           if(typeSettings) {
-            localMuted = isNotifyMuted(typeSettings);
+            localMuted = backend.model.notification.isMuted(typeSettings);
           }
         }
       }
@@ -420,13 +417,13 @@ export const dialogRenderingMethods = {
       const renderedPinnedPeerIds = this.filtersRendered?.[activeFilterId]?.filter?.pinnedPeerIds;
       const listPinnedPeerIds = this.xds?.[activeFilterId]?.filterPinnedPeerIds;
       const localPinned = isTopic || isSaved || REAL_FOLDERS.has(activeFilterId) ?
-        !!dialog.pFlags?.pinned :
+        backend.model.dialog.isPinned(dialog) :
         (renderedPinnedPeerIds ?
           renderedPinnedPeerIds.includes(peerId) :
           (listPinnedPeerIds instanceof Set && listPinnedPeerIds.size ?
             listPinnedPeerIds.has(peerId) :
             undefined));
-      const localUnread = !isSaved && Boolean(dialog.unread_count || dialog.pFlags?.unread_mark);
+      const localUnread = !isSaved && Boolean(dialog.unread_count || backend.model.dialog.isUnreadMark(dialog));
       const promises = Promise.all([
         localMuted !== undefined ?
           localMuted :
@@ -453,7 +450,7 @@ export const dialogRenderingMethods = {
       const {count: unreadTopicsCount, hasUnmuted: hasUnmutedTopic} = forumUnreadCount || {};
       const {draftMessage, lastMessage} = m || {};
       let setStatusMessage;
-      if(!draftMessage && lastMessage && lastMessage.pFlags.out && lastMessage.peerId !== rootScope.myId) {
+      if(!draftMessage && lastMessage && backend.model.message.isOut(lastMessage) && lastMessage.peerId !== rootScope.myId) {
         setStatusMessage = lastMessage;
       }
       const unreadCount = unreadTopicsCount ?? (isSaved ? 0 : dialog.unread_count);
@@ -500,7 +497,7 @@ export const dialogRenderingMethods = {
       const hasPollVotesBadge = isSaved || isMonoforumThread ? false : !!dialog.unread_poll_votes_count;
       // * a bot's main mini app opens right from its row in the chat list, as in the official apps -
       // * where the row has nothing unread to show in its place
-      dialogElement.hasBotMainApp = peerId.isUser() && !!apiManagerProxy.getUser(peerId.toUserId())?.pFlags?.bot_has_main_app;
+      dialogElement.hasBotMainApp = peerId.isUser() && backend.model.peer.isBotHasMainApp(apiManagerProxy.getUser(peerId.toUserId()));
       const hasBotAppButton = !!dialogElement.isMainList &&
         dialogElement.hasBotMainApp &&
         !hasUnreadBadge &&
@@ -649,20 +646,23 @@ export const dialogRenderingMethods = {
     const promise = getDialogPromise.then((dialog) => {
       const promises = [];
       const isUser = peerId.isUser();
-      if(!isUser && isDialog(dialog)) {
+      if(!isUser && backend.model.dialog.isDialog(dialog)) {
         promises.push(this.xd.processDialogForCallStatus(peerId, dialogElement.dom));
       }
       if(peerId !== rootScope.myId && isUser) {
         const userId = peerId.toUserId();
         const cachedUser = apiManagerProxy.getUser(userId);
         if(cachedUser) {
-          const isRegular = !cachedUser.pFlags?.bot && !cachedUser.pFlags?.support && !cachedUser.pFlags?.deleted && !cachedUser.pFlags?.self;
-          if(isRegular && cachedUser.status?._ === 'userStatusOnline') {
+          const isRegular = !backend.model.peer.isBot(cachedUser) &&
+            !backend.model.peer.isSupport(cachedUser) &&
+            !backend.model.peer.isDeleted(cachedUser) &&
+            !backend.model.peer.isSelf(cachedUser);
+          if(isRegular && backend.model.peer.statusKind(cachedUser.status) === PeerStatusKind.ONLINE) {
             this.xd.setOnlineStatus(dialogElement.dom.avatarEl.node, true);
           }
         } else {
           promises.push(backend.users.getUserStatus(userId).then((status) => {
-            if(status?._ === 'userStatusOnline') {
+            if(backend.model.peer.statusKind(status) === PeerStatusKind.ONLINE) {
               this.xd.setOnlineStatus(dialogElement.dom.avatarEl.node, true);
             }
           }));
@@ -682,7 +682,7 @@ export const dialogRenderingMethods = {
       allPromise.then(() => setDialogTyping({
         dom: dialogElement.dom,
         peerId,
-        threadId: isForumTopic(dialog) ? dialog.id : undefined
+        threadId: backend.model.dialog.isForumTopic(dialog) ? dialog.id : undefined
       })).catch(noop);
       return allPromise;
     });

@@ -1,3 +1,4 @@
+import backend from '@backend';
 import rootScope from '@lib/rootScope';
 import appImManager from '@lib/appImManager';
 import Button from '@components/button';
@@ -153,7 +154,7 @@ export class DialogElement extends Row {
     ) {
       const initialPeer = apiManagerProxy.getPeer(usePeerId);
       const initialTitle = initialPeer && (
-        initialPeer._ === 'user' ?
+        backend.model.peer.isUser(initialPeer) ?
           (onlyFirstName ? initialPeer.first_name : [initialPeer.first_name, initialPeer.last_name].filter(Boolean).join(' ')) :
           initialPeer.title
       );

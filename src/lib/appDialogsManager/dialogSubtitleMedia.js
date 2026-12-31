@@ -1,4 +1,5 @@
-import getMediaFromMessage from '@appManagers/utils/messages/getMediaFromMessage';
+import backend from '@backend';
+import {PhotoSizeKind} from '@backend/model';
 import choosePhotoSize from '@appManagers/utils/photos/choosePhotoSize';
 import Icon from '@components/icon';
 import wrapMediaSpoiler from '@components/wrappers/mediaSpoiler';
@@ -181,23 +182,23 @@ export function classifyDialogSubtitleMediaKind(message, media) {
   if(!media || typeof media !== 'object') {
     return null;
   }
-  if(media._ === 'photo') {
+  if(backend.model.media.isPhoto(media)) {
     return 'photo';
   }
-  if(media._ !== 'document') {
+  if(!backend.model.media.isDocument(media)) {
     return null;
   }
   const type = media.type;
-  if(type === 'round' || message?.media?.pFlags?.round) {
+  if(type === 'round' || backend.model.media.isRound(message?.media)) {
     return 'round';
   }
   if(type === 'gif') {
     return 'gif';
   }
-  if(type === 'video' || message?.media?.pFlags?.video || media.mime_type?.startsWith('video/')) {
+  if(type === 'video' || backend.model.media.hasVideo(message?.media) || media.mime_type?.startsWith('video/')) {
     return 'video';
   }
-  if(type === 'voice' || message?.media?.pFlags?.voice) {
+  if(type === 'voice' || backend.model.media.isVoice(message?.media)) {
     return 'voice';
   }
   if(type === 'audio' || media.mime_type?.startsWith('audio/')) {
@@ -222,15 +223,15 @@ export function buildDialogSubtitleMedia({
     return {mediaContainer: null, mediaParts: [], withoutMediaType: false};
   }
 
-  const media = getMediaFromMessage(lastMessage, true);
+  const media = backend.model.message.media(lastMessage, true);
   const kind = classifyDialogSubtitleMediaKind(lastMessage, media);
   if(!kind) {
     return {mediaContainer: null, mediaParts: [], withoutMediaType: false};
   }
 
   const videoCover = lastMessage.media?.video_cover;
-  const thumbSource = videoCover?._ === 'photo' ? videoCover : media;
-  const size = thumbSource ? choosePhotoSize(thumbSource, 20, 20, true) : {_: 'photoSizeEmpty'};
+  const thumbSource = backend.model.media.isPhoto(videoCover) ? videoCover : media;
+  const size = thumbSource ? choosePhotoSize(thumbSource, 20, 20, true) : undefined;
   const mediaContainer = document.createElement('div');
   mediaContainer.classList.add('dialog-subtitle-media');
   if(kind === 'round') {
@@ -238,8 +239,8 @@ export function buildDialogSubtitleMedia({
   }
 
   const mediaParts = [];
-  if(size && size._ !== 'photoSizeEmpty') {
-    const spoiler = Boolean(lastMessage.media?.pFlags?.spoiler);
+  if(size && backend.model.media.photoSizeKind(size) !== PhotoSizeKind.EMPTY) {
+    const spoiler = backend.model.media.isSpoiler(lastMessage.media);
     mediaParts.push(wrapPhotoImpl({
       photo: thumbSource,
       message: lastMessage,
@@ -274,7 +275,7 @@ export function buildDialogSubtitleMedia({
       mediaContainer.classList.add('is-fallback', `is-${kind}`);
       const fallbackIcon = FALLBACK_ICON_BY_KIND[kind] || 'document';
       mediaContainer.append(iconImpl(fallbackIcon, 'dialog-subtitle-media-icon'));
-      if(VIDEO_TYPES.has(kind) && media?._ === 'document' && !lastMessage.media?.pFlags?.spoiler && !isSensitive) {
+      if(VIDEO_TYPES.has(kind) && backend.model.media.isDocument(media) && !backend.model.media.isSpoiler(lastMessage.media) && !isSensitive) {
         void Promise.resolve(extractVideoFrameImpl(media)).then((dataUrl) => {
           if(!dataUrl || (typeof middleware === 'function' && !middleware())) {
             return;

@@ -20,7 +20,6 @@ import {ChatType} from '@components/chat/chatType';
 import {ForumTab} from '@components/forumTab/forumTab';
 import findForumTabByPeerId from '@components/forumTab/findForumTabByPeerId';
 import shouldOpenForumAsNavigationTab from '@components/forumTab/communityOpenMode';
-import isCommunityChat from '@appManagers/utils/communities/isCommunity';
 import ArchiveDialog, {archiveDialogTagName} from '@components/archiveDialog';
 import {createArchiveDialogContextMenu} from '@components/archiveDialogContextMenu';
 import {coordinateForumNavigation, getClickedRecentForumTopicId} from '@components/wrappers/recentForumTopics';
@@ -126,10 +125,12 @@ export const forumAndClickMethods = {
     const chat = !peerId.isUser() ?
       apiManagerProxy.getChat(peerId.toChatId()) :
       undefined;
-    const community = isCommunityChat(chat) ? chat : undefined;
+    const community = backend.model.peer.isCommunity(chat) ? chat : undefined;
     const isCommunity = !!community;
-    const canOpenCommunity = community?._ === 'communityForbidden' ||
-      (community?._ === 'community' && !community.pFlags.left);
+    const canOpenCommunity = !!community && (
+      backend.model.peer.isForbidden(community) ||
+      !backend.model.peer.isLeft(community)
+    );
     let ForumTabConstructor = ForumTabConstructorOverride;
     if(!ForumTabConstructor) {
       if(canOpenCommunity) {
@@ -142,7 +143,7 @@ export const forumAndClickMethods = {
       return;
     }
     const dialog = await backend.dialogs.getDialogOnly(peerId);
-    const viewAsMessages = dialog && !!dialog.pFlags.view_forum_as_messages;
+    const viewAsMessages = backend.model.dialog.isViewForumAsMessages(dialog);
     if(viewAsMessages) {
       const isSamePeer = appImManager.chat?.peerId === peerId;
       appImManager[isSamePeer || !asInnerIfAsMessages ? 'setPeer' : 'setInnerPeer']({
@@ -310,7 +311,12 @@ export const forumAndClickMethods = {
       const community = !peerId.isUser() ?
         apiManagerProxy.getChat(peerId.toChatId()) :
         undefined;
-      if(community?._ === 'community' && !community.pFlags.left && !threadId) {
+      if(
+        backend.model.peer.isCommunity(community) &&
+        !backend.model.peer.isForbidden(community) &&
+        !backend.model.peer.isLeft(community) &&
+        !threadId
+      ) {
         if(e.ctrlKey || e.metaKey) {
           this.openDialogInNewTab(elem);
           cancelEvent(e);
@@ -334,12 +340,12 @@ export const forumAndClickMethods = {
         return;
       }
       const peer = apiManagerProxy.getPeer(peerId);
-      const linkedChat = peer?._ === 'channel' && peer.pFlags?.monoforum && peer.linked_monoforum_id ?
+      const linkedChat = backend.model.peer.isMonoforum(peer) && peer.linked_monoforum_id ?
         apiManagerProxy.getChat(peer.linked_monoforum_id) :
         undefined;
       if(
-        linkedChat?._ === 'channel' &&
-        linkedChat.admin_rights?.pFlags?.manage_direct_messages &&
+        backend.model.peer.isChannel(linkedChat) &&
+        backend.model.peer.hasAdminRight(linkedChat, 'manage_direct_messages') &&
         !elem.dataset.isAllChats &&
         !lastMsgId &&
         !e.shiftKey
@@ -351,7 +357,7 @@ export const forumAndClickMethods = {
         });
         return;
       }
-      if(peer?._ === 'user' && peer.pFlags?.bot_forum_view && !lastMsgId && !threadId && !elem.dataset.isAllChats && !e.shiftKey) {
+      if(backend.model.peer.isUser(peer) && backend.model.peer.isBotForumView(peer) && !lastMsgId && !threadId && !elem.dataset.isAllChats && !e.shiftKey) {
         this.toggleForumTabByPeerId(peerId).then(() => {
           if(appImManager.chat?.peerId?.toUserId() !== peer.id && !mediaSizes.isLessThanFloatingLeftSidebar) {
             openChat();
@@ -362,7 +368,7 @@ export const forumAndClickMethods = {
       const isForum = !!elem.querySelector('.is-forum');
       if(isForum && !threadId && !e.shiftKey && !lastMsgId) {
         const explicitTopicId = getClickedRecentForumTopicId(e.target, elem);
-        const usesForumTabs = Boolean(peer?._ === 'channel' && peer.pFlags?.forum_tabs);
+        const usesForumTabs = backend.model.peer.isChannel(peer) && backend.model.peer.isForumTabs(peer);
         if(usesForumTabs) {
           this.toggleForumTab();
           void appImManager.setInnerPeer({peerId, threadId: explicitTopicId});
