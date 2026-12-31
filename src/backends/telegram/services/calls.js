@@ -3,7 +3,6 @@ import {
   requireTelegramProxy,
   subscribeTelegramServicePortEvent
 } from '../transport';
-import {getTelegramPrivateCallTransport} from '../calls/privateCallTransport';
 import {createTelegramGroupCallTransport} from '../calls/groupCallTransport';
 
 export const callsBindings = Object.freeze({
@@ -48,9 +47,8 @@ export const callsBindings = Object.freeze({
   toggleGroupCallStartSubscription: ['appGroupCallsManager', 'toggleGroupCallStartSubscription']
 });
 
-export function createCallsService(context) {
+export function createCallsService(context, privateTransport) {
   const service = createManagerService(callsBindings, context);
-  const privateTransport = getTelegramPrivateCallTransport(context);
   const groupTransport = createTelegramGroupCallTransport(context);
   return Object.assign(service, {
     start: (options) => privateTransport.start(options),

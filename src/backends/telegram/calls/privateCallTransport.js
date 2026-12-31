@@ -69,19 +69,17 @@ function buildMediaConfig(call) {
   };
 }
 
-let sharedTransport = null;
-
 /**
  * Page-side Telegram 1:1 call signaling transport.
  * Owns DH key exchange, commitment & fingerprint verification, P2PEncryptor,
  * SCTP/gzip framing, localCallId <-> serverCallId mapping, and cancel-during-start/accept.
  */
-export function createTelegramPrivateCallTransport(context) {
+export function createTelegramPrivateCallTransport() {
   const byLocalId = new Map();
   const serverToLocal = new Map();
   let nextLocalSeq = 0;
 
-  const invoke = (manager, method, args = []) => invokeTelegramManager(manager, method, args, context);
+  const invoke = (manager, method, args = []) => invokeTelegramManager(manager, method, args, {});
 
   function resolveEntry(callId) {
     return byLocalId.get(callId) || byLocalId.get(serverToLocal.get(callId));
@@ -516,9 +514,4 @@ export function createTelegramPrivateCallTransport(context) {
     sendDebugReport,
     getVerificationEmojis
   };
-}
-
-// One per tab, routed to the current account: no service context may bind it.
-export function getTelegramPrivateCallTransport() {
-  return sharedTransport ||= createTelegramPrivateCallTransport({});
 }

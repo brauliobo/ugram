@@ -16,6 +16,7 @@ import {createReactionsService, reactionsBindings} from './services/reactions';
 import {createPollsService, pollsBindings} from './services/polls';
 import {createStoriesService, storiesBindings} from './services/stories';
 import {createCallsService, callsBindings} from './services/calls';
+import {createTelegramPrivateCallTransport} from './calls/privateCallTransport';
 import {createPaymentsService, paymentsBindings} from './services/payments';
 import {createBotsService, botsBindings} from './services/bots';
 import {createBusinessService, businessBindings} from './services/business';
@@ -42,7 +43,6 @@ const SERVICE_FACTORIES = Object.freeze({
   reactions: createReactionsService,
   polls: createPollsService,
   stories: createStoriesService,
-  calls: createCallsService,
   payments: createPaymentsService,
   bots: createBotsService,
   business: createBusinessService,
@@ -105,6 +105,7 @@ export {createTelegramAccountRef} from './accountRef';
 
 export function createTelegramProvider() {
   const authMachines = new Map();
+  const privateCalls = createTelegramPrivateCallTransport();
   return {
     id: 'telegram',
     features: TELEGRAM_FEATURES,
@@ -118,6 +119,9 @@ export function createTelegramProvider() {
     createService(domain, context) {
       if(domain === 'auth') {
         return createAuthService(context, authMachines);
+      }
+      if(domain === 'calls') {
+        return createCallsService(context, privateCalls);
       }
       const factory = SERVICE_FACTORIES[domain];
       if(!factory) {
