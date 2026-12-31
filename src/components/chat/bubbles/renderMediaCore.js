@@ -304,6 +304,8 @@ export const BubblesRenderMediaCoreMixin = {
                         }
                     }
                     else {
+                        const isAudioOrVoice = doc.type === 'voice' || doc.type === 'audio';
+                        const isScheduledDoc = isAudioOrVoice && backend.model.message.isScheduled(message);
                         const newNameContainer = await wrapGroupedDocuments({
                             albumMustBeRenderedFull: groupedMustBeRenderedFull,
                             middleware,
@@ -314,16 +316,13 @@ export const BubblesRenderMediaCoreMixin = {
                             loadPromises,
                             autoDownloadSize: this.chat.autoDownload.file,
                             lazyLoadQueue: this.lazyLoadQueue,
-                            searchContext: doc.type === 'voice' || doc.type === 'audio' ? (() => {
-                                const isScheduled = backend.model.message.isScheduled(message);
-                                return {
-                                    peerId: this.peerId,
-                                    inputFilter: backend.model.input.searchFilter(doc.type === 'voice' ? SearchFilterKind.ROUND_VOICE : SearchFilterKind.MUSIC),
-                                    threadId: this.chat.threadId,
-                                    useSearch: !isScheduled,
-                                    isScheduled: isScheduled || undefined
-                                };
-                            })() : undefined,
+                            searchContext: isAudioOrVoice ? {
+                                peerId: this.peerId,
+                                inputFilter: backend.model.input.searchFilter(doc.type === 'voice' ? SearchFilterKind.ROUND_VOICE : SearchFilterKind.MUSIC),
+                                threadId: this.chat.threadId,
+                                useSearch: !isScheduledDoc,
+                                isScheduled: isScheduledDoc || undefined
+                            } : undefined,
                             sizeType: 'documentName',
                             fontSize: this.chat.appSettings.messagesTextSize,
                             richTextFragment: richText,

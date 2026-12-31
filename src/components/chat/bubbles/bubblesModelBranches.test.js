@@ -8,6 +8,7 @@ import {NULL_PEER_ID, REPLIES_PEER_ID} from '@appManagers/constants';
 import {MessageActionKind, SearchFilterKind} from '@backend/model';
 import backend from '@backend';
 import {BubbleGroup} from '@components/chat/bubbleGroups';
+import {BubblesHistoryLoaderMixin} from '@components/chat/bubbles/historyLoader';
 import {BubblesPlaceholdersAndLocalMixin} from '@components/chat/bubbles/placeholdersAndLocal';
 import {BubblesRenderServiceMixin} from '@components/chat/bubbles/renderService';
 import {IGNORE_ACTIONS, PHOTO_BUBBLE_ACTIONS, SERVICE_AS_REGULAR, serviceMessageActionsWithReply} from '@components/chat/bubbles/shared';
@@ -160,6 +161,49 @@ describe('W2a backend.model branch coverage', () => {
         peerId: -555,
         peerTitle: undefined
       });
+    });
+  });
+
+  describe('historyLoader routing for client-only vs pending vs normal messages', () => {
+    it('routes sponsored and bot description to processLocalMessageRender, and outgoing/streaming/normal to safeRenderMessage', async() => {
+      const localCalls = [];
+      const regularCalls = [];
+      const ctx = {
+        log: {bindPrefix: () => () => {}},
+        chatInner: document.createElement('div'),
+        scrollable: {loadedAll: {top: true, bottom: true}, container: document.createElement('div')},
+        chat: {type: 'chat', getMessage: (id) => id},
+        getMiddleware: () => () => true,
+        processLocalMessageRender: (msg) => {
+          localCalls.push(msg);
+          return Promise.resolve();
+        },
+        safeRenderMessage: ({message}) => {
+          regularCalls.push(message);
+          return Promise.resolve();
+        },
+        renderMessagesQueue: () => {},
+        onPerformHistoryResultEnd: () => {}
+      };
+
+      const sponsored = backend.model.message.buildLocal({
+        id: -1, mid: -1, peer: {_: 'peerChannel', channel_id: 1}, sponsored: true, fromUserId: NULL_PEER_ID,
+        sponsoredMessage: {message: 'Ad', entities: []}
+      });
+      const botBio = backend.model.message.buildLocal({
+        id: 0, mid: 0, peer: {_: 'peerUser', user_id: 2}, text: 'Bot description'
+      });
+      const outgoingSending = {_: 'message', id: 10, mid: 10.1, message: 'sending...', pFlags: {out: true, is_outgoing: true}};
+      const streamingBot = {_: 'message', id: 11, mid: 11, message: 'streaming...', pFlags: {currentlyTyping: true}};
+      const normalMsg = {_: 'message', id: 12, mid: 12, message: 'hello', pFlags: {}};
+
+      await BubblesHistoryLoaderMixin.performHistoryResult.call(ctx, {
+        history: [sponsored, botBio, outgoingSending, streamingBot, normalMsg],
+        isEnd: {top: false, bottom: false}
+      }, false);
+
+      expect(localCalls).toEqual([sponsored, botBio]);
+      expect(regularCalls).toEqual([outgoingSending, streamingBot, normalMsg]);
     });
   });
 });

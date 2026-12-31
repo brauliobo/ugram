@@ -707,6 +707,7 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | `isCollectibleUsername(peer, username)` | `backend.model.peer.isCollectibleUsername` | `boolean` |
 | `getPeerPhoto(peer)` | `backend.model.peer.photo` | `ChatPhoto \| UserProfilePhoto \| undefined` |
 | `peer.pFlags.hidden` | `backend.model.peer.isHidden` | `boolean` |
+| `adminLogEvent.action._` (action type name) | `backend.model.participant.adminLogActionType` | `string \| undefined` |
 | `channelFull.pFlags.can_delete_channel` | `backend.model.peer.canDeleteChannel` | `boolean` |
 | `username.pFlags.disabled` | `backend.model.peer.isUsernameDisabled` | `boolean` |
 | `attachMenuBot.peer_types` matching `bots`/`users`/`groups`/`channels` | `backend.model.peer.supportsAttachMenuPeerType` | `boolean` |

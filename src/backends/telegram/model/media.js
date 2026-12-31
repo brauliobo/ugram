@@ -110,19 +110,26 @@ function documentKind(docOrMedia) {
   if(!doc || doc._ !== 'document') return DocumentKind.EMPTY;
   const attrs = doc.attributes;
   if(attrs) {
+    let hasSticker = false;
+    let hasAnimated = false;
+    let videoKind = null;
+    let audioKind = null;
     for(let i = 0; i < attrs.length; ++i) {
       const attr = attrs[i];
       if(!attr) continue;
       if(attr._ === 'documentAttributeCustomEmoji') return DocumentKind.CUSTOM_EMOJI;
-      if(attr._ === 'documentAttributeSticker') return DocumentKind.STICKER;
-      if(attr._ === 'documentAttributeAnimated') return DocumentKind.ANIMATED;
-      if(attr._ === 'documentAttributeVideo') {
-        return attr.pFlags?.round_message ? DocumentKind.ROUND_VIDEO : DocumentKind.VIDEO;
-      }
-      if(attr._ === 'documentAttributeAudio') {
-        return attr.pFlags?.voice ? DocumentKind.VOICE : DocumentKind.AUDIO;
+      if(attr._ === 'documentAttributeSticker') hasSticker = true;
+      else if(attr._ === 'documentAttributeAnimated') hasAnimated = true;
+      else if(attr._ === 'documentAttributeVideo') {
+        videoKind = attr.pFlags?.round_message ? DocumentKind.ROUND_VIDEO : DocumentKind.VIDEO;
+      } else if(attr._ === 'documentAttributeAudio') {
+        audioKind = attr.pFlags?.voice ? DocumentKind.VOICE : DocumentKind.AUDIO;
       }
     }
+    if(hasSticker) return DocumentKind.STICKER;
+    if(hasAnimated) return DocumentKind.ANIMATED;
+    if(videoKind) return videoKind;
+    if(audioKind) return audioKind;
   }
   return DocumentKind.FILE;
 }

@@ -49,8 +49,9 @@ export const BubblesRenderWebPageMixin = {
     } = state;
                     state.noAttachmentDivNeeded = true;
                     context.attachmentDiv = undefined;
+                    const mediaModel = backend.model.media;
                     const webPage = context.messageMedia.webpage;
-                    if(!backend.model.media.isWebPage(webPage)) {
+                    if(!mediaModel.isWebPage(webPage)) {
                         return;
                     }
                     state.processedWebPage = true;
@@ -58,7 +59,7 @@ export const BubblesRenderWebPageMixin = {
                     if(webPage.attributes) {
                         for(let i = 0; i < webPage.attributes.length; ++i) {
                             const attr = webPage.attributes[i];
-                            const attrKind = backend.model.media.webPageAttributeKind(attr);
+                            const attrKind = mediaModel.webPageAttributeKind(attr);
                             if(!storyAttribute && attrKind === WebPageAttributeKind.STORY) storyAttribute = attr;
                             else if(!starGiftAttribute && attrKind === WebPageAttributeKind.UNIQUE_GIFT) starGiftAttribute = attr;
                             else if(!starGiftCollectionAttribute && attrKind === WebPageAttributeKind.GIFT_COLLECTION) starGiftCollectionAttribute = attr;
@@ -78,10 +79,11 @@ export const BubblesRenderWebPageMixin = {
                     }
                     let wrapped = wrapUrl(webPage.url);
                     // * find entity with anchor
+                    const entityModel = backend.model.entity;
                     const urlEntities = totalEntities ? totalEntities.map((entity) => {
                         try {
                             let entityUrl = entity.url;
-                            if(!entityUrl && backend.model.entity.kind(entity) === EntityKind.URL) {
+                            if(!entityUrl && entityModel.kind(entity) === EntityKind.URL) {
                                 entityUrl = context.messageMessage.slice(entity.offset, entity.offset + entity.length);
                             }
                             if(!entityUrl) {

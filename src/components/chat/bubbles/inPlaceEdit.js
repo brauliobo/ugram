@@ -21,10 +21,11 @@ function isEmojiOnlyMessage(message) {
   if(!Array.isArray(entities) || !entities.length) {
     return false;
   }
+  const entityModel = backend.model.entity;
   const emojiEntities = [];
   for(let i = 0, length = entities.length; i < length; ++i) {
     const entity = entities[i];
-    const entityKind = backend.model.entity.kind(entity);
+    const entityKind = entityModel.kind(entity);
     if(entityKind === EntityKind.CUSTOM_EMOJI) {
       ++i;
       emojiEntities.push(entity);

@@ -166,6 +166,11 @@ describe('telegram model: message', () => {
     expect(model.message.isSponsored(msg)).toBe(true);
     expect(model.message.isNoForwards(msg)).toBe(true);
     expect(model.message.isScheduled(msg)).toBe(false);
+    expect(model.message.isClientOnly({_: 'message', pFlags: {local: true}})).toBe(true);
+    expect(model.message.isClientOnly({_: 'message', pFlags: {is_outgoing: true}})).toBe(false);
+    expect(model.message.isPending({_: 'message', pFlags: {is_outgoing: true}})).toBe(true);
+    expect(model.message.isPending({_: 'message', pFlags: {currentlyTyping: true}})).toBe(true);
+    expect(model.message.isPending({_: 'message', pFlags: {local: true}})).toBe(false);
 
     expect(model.message.actionKind({_: 'messageActionHistoryClear'})).toBe(MessageActionKind.HISTORY_CLEAR);
     expect(model.message.isMentionUnread({_: 'message', pFlags: {mentioned: true, media_unread: true}})).toBe(true);
@@ -226,6 +231,20 @@ describe('telegram model: media', () => {
     expect(model.media.documentKind(roundDoc)).toBe(DocumentKind.ROUND_VIDEO);
     expect(model.media.isRound(roundDoc)).toBe(true);
     expect(model.media.dimensions(roundDoc)).toEqual({w: 240, h: 240});
+
+    // Attribute-order independence: GIF / video sticker / custom emoji with video attribute first
+    expect(model.media.documentKind({
+      _: 'document',
+      attributes: [{_: 'documentAttributeVideo', w: 320, h: 240}, {_: 'documentAttributeAnimated'}]
+    })).toBe(DocumentKind.ANIMATED);
+    expect(model.media.documentKind({
+      _: 'document',
+      attributes: [{_: 'documentAttributeVideo', w: 512, h: 512}, {_: 'documentAttributeSticker'}]
+    })).toBe(DocumentKind.STICKER);
+    expect(model.media.documentKind({
+      _: 'document',
+      attributes: [{_: 'documentAttributeVideo', w: 100, h: 100}, {_: 'documentAttributeCustomEmoji'}]
+    })).toBe(DocumentKind.CUSTOM_EMOJI);
 
     expect(model.media.webPageKind({_: 'webPage'})).toBe(WebPageKind.LOADED);
     expect(model.media.photoSizeKind({_: 'photoSizeProgressive'})).toBe(PhotoSizeKind.PROGRESSIVE);

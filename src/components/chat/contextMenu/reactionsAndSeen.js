@@ -226,7 +226,7 @@ export async function initReactionsMenu(ctx) {
     ctx.chat.selection.isSelecting ||
     backend.model.message.isOutgoing(ctx.message) ||
     (backend.model.message.isRegular(ctx.message) && backend.model.message.isScheduled(ctx.message)) ||
-    backend.model.message.isLocal(ctx.message) ||
+    backend.model.message.isClientOnly(ctx.message) ||
     backend.model.message.isEphemeral(ctx.message) ||
     ctx.reactionElement
   ) {

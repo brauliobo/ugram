@@ -28,7 +28,7 @@ import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import rootScope from '@lib/rootScope';
 import {USER_REACTIONS_INLINE, appendBubbleTime, createForwardedHeader, makeFullMid, shouldShowBubbleSenderName, shouldShowSenderNameAboveForward} from '@components/chat/bubbles/shared';
 import backend from '@backend';
-import {PeerRefKind} from '@backend/model';
+import {PeerRefKind, ReplyHeaderKind} from '@backend/model';
 
 export const BubblesRenderHeaderAndFooterMixin = {
   async renderMessageHeaderAndFooter(state) {
@@ -72,6 +72,8 @@ export const BubblesRenderHeaderAndFooterMixin = {
       withReplies,
       wrapOptions
     } = state;
+    const msgModel = backend.model.message;
+    const peerModel = backend.model.peer;
     let {nameContainer} = state;
         const isFloatingTime = timeSpan && ((isMessageEmpty && !context.mediaRequiresMessageDiv) || (invertMedia && !processedWebPage));
         if(isMessageEmpty && !context.mediaRequiresMessageDiv) {
@@ -93,7 +95,7 @@ export const BubblesRenderHeaderAndFooterMixin = {
             bubble.classList.add('just-media');
         }
         if(sponsoredMessage) {
-            const canReport = backend.model.message.canReport(sponsoredMessage);
+            const canReport = msgModel.canReport(sponsoredMessage);
             const buttons = document.createElement('div');
             buttons.classList.add('bubble-beside-button', 'bubble-beside-button-top');
             let hideButton;
@@ -129,7 +131,7 @@ export const BubblesRenderHeaderAndFooterMixin = {
                 color: sponsoredMessage === null || sponsoredMessage === void 0 ? void 0 : sponsoredMessage.color
             });
         }
-        const showNameForVerificationCodes = isMessageForVerificationBot(message) && !backend.model.message.isLocal(message);
+        const showNameForVerificationCodes = isMessageForVerificationBot(message) && !msgModel.isClientOnly(message);
         const iPostedAsSomeoneElse = message.fromId !== rootScope.myId && !this.chat.isMonoforum;
         // * a guest-chat message shows "<bot> for <visitor>" and the bot's avatar, even in a 1-on-1
         const guestChatViaFromId = getGuestChatViaFromId(message);
@@ -150,8 +152,8 @@ export const BubblesRenderHeaderAndFooterMixin = {
             let noColor;
             let senderTitleElement;
             const peerIdForColor = message.fromId;
-            const isForwardFromChannel = backend.model.peer.refKind(message.from_id) === PeerRefKind.CHANNEL && message.fromId === fwdFromId;
-            const fwdFromName = backend.model.message.fwdFromName(fwdFrom);
+            const isForwardFromChannel = peerModel.refKind(message.from_id) === PeerRefKind.CHANNEL && message.fromId === fwdFromId;
+            const fwdFromName = msgModel.fwdFromName(fwdFrom);
             const hasTwoTitles = _isForwardOfForward && !isOut && fwdFrom.from_name && fwdFrom.saved_from_name;
             let mustHaveName = shouldKeepSenderNameAcrossGroup(isEphemeral, isOut) ||
                 !!(message.viaBotId /*  || topicNameButtonContainer */) ||
@@ -178,7 +180,7 @@ export const BubblesRenderHeaderAndFooterMixin = {
             }
             let replyContainer;
             if(isMessage &&
-                ((replyTo === null || replyTo === void 0 ? void 0 : replyTo._) === 'messageReplyStoryHeader' || (message.reply_to_mid &&
+                (msgModel.replyHeaderKind(replyTo) === ReplyHeaderKind.STORY || (message.reply_to_mid &&
                     message.reply_to_mid !== this.chat.threadId &&
                     message.reply_to_mid !== (replyTo === null || replyTo === void 0 ? void 0 : replyTo.reply_to_top_id)) || (replyTo === null || replyTo === void 0 ? void 0 : replyTo.reply_from)) &&
                 (!this.chat.isAllMessagesForum && !this.chat.isBotforum || this.chat.type === ChatType.Logs || replyTo.reply_to_top_id)) {
@@ -206,7 +208,7 @@ export const BubblesRenderHeaderAndFooterMixin = {
             }
             // this.log(title);
             if(isForward) {
-                const isRegularSaved = this.peerId === rootScope.myId && (!this.chat.threadId || !backend.model.message.isForwardOfForward(message) /* !isOut || this.chat.threadId === fwdFromId */);
+                const isRegularSaved = this.peerId === rootScope.myId && (!this.chat.threadId || !msgModel.isForwardOfForward(message) /* !isOut || this.chat.threadId === fwdFromId */);
                 if(!isRegularSaved && !isForwardFromChannel) {
                     bubble.classList.add('forwarded');
                 }
@@ -268,7 +270,7 @@ export const BubblesRenderHeaderAndFooterMixin = {
                             firstTitle.append(wrapEmojiText(fwdFromName));
                         }
                         else {
-                            const peerId = backend.model.peer.peerId(fwdFrom.saved_from_id);
+                            const peerId = peerModel.peerId(fwdFrom.saved_from_id);
                             const {element, textColorProperty} = this.createTitle(peerId, wrapOptions, false);
                             if(textColorProperty) {
                                 element.style.color = `rgb(var(--${textColorProperty}))`;
@@ -299,8 +301,8 @@ export const BubblesRenderHeaderAndFooterMixin = {
                         senderLine.dataset.peerId = '' + message.fromId;
                         senderLine.append(senderTitle);
                         const senderPeer = apiManagerProxy.getPeer(message.fromId);
-                        const isSenderScam = backend.model.peer.isScam(senderPeer);
-                        if(isSenderScam || backend.model.peer.isFake(senderPeer)) {
+                        const isSenderScam = peerModel.isScam(senderPeer);
+                        if(isSenderScam || peerModel.isFake(senderPeer)) {
                             senderLine.append(generateFakeIcon(isSenderScam));
                         }
                         nameDiv.prepend(senderLine);
@@ -315,8 +317,8 @@ export const BubblesRenderHeaderAndFooterMixin = {
                     senderTitleElement = title;
                     if(!noColor) {
                         const peer = apiManagerProxy.getPeer(peerIdForColor);
-                        const isPeerScam = backend.model.peer.isScam(peer);
-                        if(isPeerScam || backend.model.peer.isFake(peer)) {
+                        const isPeerScam = peerModel.isScam(peer);
+                        if(isPeerScam || peerModel.isFake(peer)) {
                             nameDiv.append(generateFakeIcon(isPeerScam));
                         }
                         if(!our) {
@@ -511,8 +513,8 @@ export const BubblesRenderHeaderAndFooterMixin = {
             bubbleContainer.append(generateTail());
         }
         if(!previewOnly && (context.isOutgoing || message.error || (our && (this.peerId !== rootScope.myId || isOut)))) {
-            const alwaysRead = backend.model.message.isOutAlwaysRead(apiManagerProxy.getPeer(this.peerId), message, rootScope.myId);
-            const isUnread = backend.model.message.isUnread(message);
+            const alwaysRead = msgModel.isOutAlwaysRead(apiManagerProxy.getPeer(this.peerId), message, rootScope.myId);
+            const isUnread = msgModel.isUnread(message);
             if(!isEphemeral && !alwaysRead && (isUnread || context.isOutgoing))
                 this.unreadOut.add(message.mid);
             let status;
@@ -523,12 +525,12 @@ export const BubblesRenderHeaderAndFooterMixin = {
             else if(isEphemeral)
                 status = 'sent';
             else
-                status = (!alwaysRead && isUnread) || backend.model.message.isScheduled(message) ? 'sent' : 'read';
+                status = (!alwaysRead && isUnread) || msgModel.isScheduled(message) ? 'sent' : 'read';
             if(isOut || (status !== 'sent' && status !== 'read')) {
                 this.setBubbleSendingStatus(bubble, status, true, message);
             }
         }
-        if(!previewOnly && isMessage && backend.model.message.isScheduled(message)) {
+        if(!previewOnly && isMessage && msgModel.isScheduled(message)) {
             applyScheduledBubbleCollapse(bubble, message);
         }
         const existingCollapsedBar = bubbleContainer.querySelector(':scope > .ugram-collapsed-bar');

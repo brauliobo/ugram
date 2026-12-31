@@ -83,7 +83,7 @@ export function TranslatableMessageTsx(props) {
         if(
             (!summarizing && ((!translation.enabled() && !props.enabled))) ||
             // * a message on its way has no id on the server yet: its temporary one names the message before it
-            (currentMessage && backend.model.message.isLocal(currentMessage))
+            (currentMessage && backend.model.message.isPending(currentMessage))
         ) {
             setOriginalText(false, revision);
             return;

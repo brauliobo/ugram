@@ -143,9 +143,10 @@ export const BubblesHistoryLoaderMixin = {
                     this.chat.selection.toggleElementCheckbox(bubble, true);
                 });
             }
+            const msgModel = backend.model.message;
             loadQueue.forEach(({message, bubble, updatePosition}) => {
-                if(isMessage(message) && backend.model.message.isLocal(message) && updatePosition) {
-                    this.chatInner[backend.model.message.isSponsored(message) ? 'append' : 'prepend'](bubble);
+                if(isMessage(message) && msgModel.isClientOnly(message) && updatePosition) {
+                    this.chatInner[msgModel.isSponsored(message) ? 'append' : 'prepend'](bubble);
                     return;
                 }
             });
@@ -186,7 +187,7 @@ export const BubblesHistoryLoaderMixin = {
           if(!message) {
               return;
           }
-          else if(isMessage(message) && backend.model.message.isLocal(message)) {
+          else if(isMessage(message) && backend.model.message.isClientOnly(message)) {
               return this.processLocalMessageRender(message);
           }
           else {
@@ -263,14 +264,16 @@ export const BubblesHistoryLoaderMixin = {
               return;
           }
           let prevGroupedId;
+          const partModel = backend.model.participant;
+          const msgModel = backend.model.message;
           for(const mid_ of history) {
-              if(typeof mid_ === 'object' && backend.model.participant.isAdminLogEvent(mid_))
+              if(typeof mid_ === 'object' && partModel.isAdminLogEvent(mid_))
                   continue;
               const mid = typeof (mid_) === 'number' ? mid_ : mid_.mid;
               if(mid <= readMaxId)
                   continue;
               const msg = typeof mid_ === 'number' ? this.chat.getMessage(mid) : mid_;
-              const msgKind = backend.model.message.kind(msg);
+              const msgKind = msgModel.kind(msg);
               const groupedId = msgKind === MessageKind.REGULAR ? msg.grouped_id : undefined;
               if(groupedId && prevGroupedId === groupedId)
                   continue;

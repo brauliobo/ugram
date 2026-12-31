@@ -255,10 +255,11 @@ export const BubblesRenderMessageMixin = {
       }
       let bigEmojis = 0, customEmojiSize;
       if(totalEntities && !context.messageMedia && !factCheck) {
+          const entityModel = backend.model.entity;
           const emojiEntities = [];
           for(let i = 0, length = totalEntities.length; i < length; ++i) {
               const entity = totalEntities[i];
-              const entityKind = backend.model.entity.kind(entity);
+              const entityKind = entityModel.kind(entity);
               if(entityKind === EntityKind.CUSTOM_EMOJI) {
                   ++i;
                   emojiEntities.push(entity);

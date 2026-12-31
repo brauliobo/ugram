@@ -399,13 +399,16 @@ export default class BubbleGroups {
         if (!canHaveSeparators)
             return;
         let prevKey;
+        const partModel = backend.model.participant;
+        const peerModel = backend.model.peer;
+        const msgModel = backend.model.message;
         forEachReverse(this.itemsArr, (item, i) => {
             var _a;
             const message = item.message;
-            if (backend.model.participant.isAdminLogEvent(message))
+            if (partModel.isAdminLogEvent(message))
                 return;
-            const savedPeerId = isMonoforum ? backend.model.peer.peerId(message === null || message === void 0 ? void 0 : message.saved_peer_id) : undefined;
-            const threadId = isBotforum ? backend.model.message.threadId(message, { isBotforum: true }) : undefined;
+            const savedPeerId = isMonoforum ? peerModel.peerId(message === null || message === void 0 ? void 0 : message.saved_peer_id) : undefined;
+            const threadId = isBotforum ? msgModel.threadId(message, { isBotforum: true }) : undefined;
             const key = savedPeerId || threadId;
             if (!key)
                 return;
@@ -442,14 +445,15 @@ export default class BubbleGroups {
         if (!this.chat.isBotforum)
             return;
         let visible = true;
+        const msgModel = backend.model.message;
         this.itemsArr.forEach((item) => {
             var _a;
             const bubbleAddons = item.bubble;
-            if (!backend.model.message.isRegular(item.message))
+            if (!msgModel.isRegular(item.message))
                 return;
             if (!bubbleAddons.continueLastTopicReplyMarkup)
                 return;
-            if (!backend.model.message.threadId(item.message, { isBotforum: this.chat.isBotforum }))
+            if (!msgModel.threadId(item.message, { isBotforum: this.chat.isBotforum }))
                 return;
             bubbleAddons.continueLastTopicReplyMarkup.feedProps({
                 visible: visible && !((_a = item.message.reply_markup) === null || _a === void 0 ? void 0 : _a.rows)
@@ -503,16 +507,18 @@ export default class BubbleGroups {
         this.changeItemBubble(item, to);
     }
     canItemsBeGrouped(item1, item2) {
-        if (backend.model.participant.isAdminLogEvent(item1.message) || backend.model.participant.isAdminLogEvent(item2.message))
+        const partModel = backend.model.participant;
+        const msgModel = backend.model.message;
+        if (partModel.isAdminLogEvent(item1.message) || partModel.isAdminLogEvent(item2.message))
             return false;
         if (isMessageForVerificationBot(item1.message))
             return false;
-        if (backend.model.message.isEphemeral(item1.message) !== backend.model.message.isEphemeral(item2.message))
+        if (msgModel.isEphemeral(item1.message) !== msgModel.isEphemeral(item2.message))
             return false;
-        if ((backend.model.message.isRegular(item1.message) && item1.message.suggested_post) ||
-            (backend.model.message.isRegular(item2.message) && item2.message.suggested_post))
+        if ((msgModel.isRegular(item1.message) && item1.message.suggested_post) ||
+            (msgModel.isRegular(item2.message) && item2.message.suggested_post))
             return false;
-        if(backend.model.message.isPost(item1.message) || backend.model.message.isPost(item2.message)) {
+        if(msgModel.isPost(item1.message) || msgModel.isPost(item2.message)) {
             return false;
         }
         const isOut1 = this.chat.isOutMessage(item1.message);
@@ -524,9 +530,9 @@ export default class BubbleGroups {
             !item1.single &&
             !item2.single &&
             isOut1 === this.chat.isOutMessage(item2.message) &&
-            (!this.chat.isAllMessagesForum || backend.model.message.threadId(item1.message, { isForum: true }) === backend.model.message.threadId(item2.message, { isForum: true })) &&
-            (!this.chat.isBotforum || backend.model.message.threadId(item1.message, { isBotforum: true }) === backend.model.message.threadId(item2.message, { isBotforum: true })) &&
-            (!this.chat.isMonoforum || backend.model.message.threadId(item1.message) === backend.model.message.threadId(item2.message)) &&
+            (!this.chat.isAllMessagesForum || msgModel.threadId(item1.message, { isForum: true }) === msgModel.threadId(item2.message, { isForum: true })) &&
+            (!this.chat.isBotforum || msgModel.threadId(item1.message, { isBotforum: true }) === msgModel.threadId(item2.message, { isBotforum: true })) &&
+            (!this.chat.isMonoforum || msgModel.threadId(item1.message) === msgModel.threadId(item2.message)) &&
             (!isOut1 || item1.message.fromId === rootScope.myId || this.chat.isMonoforum) && // * group anonymous sending
             item1.message.peerId === item2.message.peerId &&
             item1.message.post_author === item2.message.post_author;

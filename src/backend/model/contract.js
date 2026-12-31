@@ -459,7 +459,8 @@ export const MODEL_CONTRACT = Object.freeze({
     'rightsFlags',
     'combineBannedRights',
     'hasRightFlag',
-    'createBanned'
+    'createBanned',
+    'adminLogActionType'
   ]),
   privacy: Object.freeze([
     'ruleKind',
@@ -694,15 +695,44 @@ export const MODEL_CONTRACT = Object.freeze({
   input: INPUT_BUILDERS
 });
 
-export function validateModel(model) {
+export const MODEL_DOMAIN_FEATURES = Object.freeze({
+  peer: 'core',
+  message: 'core',
+  media: 'core',
+  dialog: 'core',
+  entity: 'core',
+  richDocument: 'core',
+  reaction: 'reactions',
+  sticker: 'stickers',
+  participant: 'core',
+  privacy: 'core',
+  story: 'stories',
+  business: 'business',
+  gift: 'payments',
+  payment: 'payments',
+  call: 'calls',
+  keyboard: 'bots',
+  auth: 'core',
+  poll: 'polls',
+  notification: 'core',
+  chatInvite: 'core',
+  wallpaper: 'core',
+  input: 'core'
+});
+
+export function validateModel(model, featureSet) {
   if(!model || typeof model !== 'object') {
     throw new Error('Backend model must be a non-null object');
   }
   const missing = [];
   for(const domain of Object.keys(MODEL_CONTRACT)) {
+    const requiredFeature = MODEL_DOMAIN_FEATURES[domain] || 'core';
+    if(featureSet && requiredFeature !== 'core' && !featureSet.has(requiredFeature)) {
+      continue;
+    }
     const impl = model[domain];
     if(!impl || typeof impl !== 'object') {
-      missing.push(`${domain} (missing domain)`);
+      missing.push(`${domain} (missing domain for feature "${requiredFeature}")`);
       continue;
     }
     for(const fnName of MODEL_CONTRACT[domain]) {

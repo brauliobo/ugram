@@ -261,7 +261,7 @@ function syncHeader(state) {
     dom.pollTypeKey = nextTypeKey;
   }
   const voterPeerIds = state.results?.recent_voters?.length ?
-    state.results.recent_voters.slice(0, 3).map((peer) => backend.model.peer.peerId(peer)).filter(Boolean) :
+    state.results.recent_voters.slice(0, 3).map(backend.model.peer.peerId).filter(Boolean) :
     [];
   const votersKey = voterPeerIds.join(',');
   if(voterPeerIds.length) {

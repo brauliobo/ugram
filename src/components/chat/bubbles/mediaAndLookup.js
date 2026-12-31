@@ -24,6 +24,7 @@ import apiManagerProxy from '@lib/apiManagerProxy';
 import rootScope from '@lib/rootScope';
 import {SimulatedClickSymbol, TOPIC_ICON_SIZE, getBubbleFullMid, makeFullMid, splitFullMid} from '@components/chat/bubbles/shared';
 import backend from '@backend';
+import {MessageActionKind, SearchFilterKind} from '@backend/model';
 
 export const BubblesMediaAndLookupMixin = {
   openEmojiPackByTarget(stickerEmojiEl) {
@@ -143,12 +144,14 @@ export const BubblesMediaAndLookupMixin = {
           }
           const SINGLE_MEDIA_CLASSNAME = 'single-media';
           const isSingleMedia = bubble.classList.contains(SINGLE_MEDIA_CLASSNAME) || isDeletedPreserved;
+          const mediaModel = backend.model.media;
+          const msgModel = backend.model.message;
           const f = documentDiv ? (media) => {
               return AppMediaViewer.isMediaCompatibleForDocumentViewer(media);
           } : (media) => {
-              return backend.model.media.isPhoto(media) || ['video', 'gif'].includes(media.type);
+              return mediaModel.isPhoto(media) || ['video', 'gif'].includes(media.type);
           };
-          const skipSensitive = !this.chat.isSensitive && !backend.model.message.isSensitive(message);
+          const skipSensitive = !this.chat.isSensitive && !msgModel.isSensitive(message);
           const targets = [];
           const fullMids = isSingleMedia ? [fullMessageId] : this.getRenderedHistory('asc').map((fullMid) => {
               const bubble = this.getBubble(fullMid);
@@ -156,8 +159,8 @@ export const BubblesMediaAndLookupMixin = {
                   return;
               }
               const message = this.resolveBubbleMessage(bubble, fullMid);
-              const media = backend.model.message.media(message);
-              if(skipSensitive && backend.model.message.isSensitive(message)) {
+              const media = msgModel.media(message);
+              if(skipSensitive && msgModel.isSensitive(message)) {
                   return;
               }
               return media && f(media) && fullMid;
@@ -193,7 +196,7 @@ export const BubblesMediaAndLookupMixin = {
               const parents = new Set();
               if(documentDiv) {
                   elements.forEach((element) => {
-                      if(skipSensitive && backend.model.message.isSensitive(message)) {
+                      if(skipSensitive && msgModel.isSensitive(message)) {
                           return;
                       }
                       targets.push({
@@ -264,7 +267,7 @@ export const BubblesMediaAndLookupMixin = {
               threadId: this.chat.threadId,
               peerId: this.peerId,
               monoforumThreadId: this.chat.monoforumThreadId,
-              inputFilter: {_: documentDiv ? 'inputMessagesFilterDocument' : 'inputMessagesFilterPhotoVideo'},
+              inputFilter: backend.model.input.searchFilter(documentDiv ? SearchFilterKind.DOCUMENT : SearchFilterKind.PHOTO_VIDEO),
               useSearch: this.chat.type !== ChatType.Scheduled && !isSingleMedia && !isDeletedPreserved,
               skipSensitive,
               isScheduled: this.chat.type === ChatType.Scheduled
@@ -751,7 +754,7 @@ export const BubblesMediaAndLookupMixin = {
       const middlewareHelper = getMiddleware();
       const middleware = middlewareHelper.get();
       const realMiddleware = this.getMiddleware();
-      if(this.chat.isBotforum && this.chat.threadId && (message === null || message === void 0 ? void 0 : message._) === 'messageService' && ((_b = message === null || message === void 0 ? void 0 : message.action) === null || _b === void 0 ? void 0 : _b._) === 'messageActionTopicEdit' && this.placeholderTopicIconContainer)
+      if(this.chat.isBotforum && this.chat.threadId && backend.model.message.isService(message) && backend.model.message.actionKind(message.action) === MessageActionKind.TOPIC_EDIT && this.placeholderTopicIconContainer)
           (async() => {
               const topic = await backend.dialogs.getForumTopic(this.peerId, this.chat.threadId);
               if(!realMiddleware())
