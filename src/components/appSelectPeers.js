@@ -36,6 +36,23 @@ import {
 } from '@components/appSelectPeers/renderers';
 import backend from '@backend';
 
+const PEER_TYPE_MATCHERS = Object.freeze({
+  isAnyGroup: (peerId) => backend.peers.isAnyGroup(peerId),
+  isBot: (peerId) => backend.peers.isBot(peerId),
+  isBotforum: (peerId) => backend.peers.isBotforum(peerId),
+  isBroadcast: (peerId) => backend.peers.isBroadcast(peerId),
+  isBroadcastGroup: (peerId) => backend.peers.isBroadcastGroup(peerId),
+  isChannel: (peerId) => backend.peers.isChannel(peerId),
+  isContact: (peerId) => backend.peers.isContact(peerId),
+  isForum: (peerId) => backend.peers.isForum(peerId),
+  isMegagroup: (peerId) => backend.peers.isMegagroup(peerId),
+  isMonoforum: (peerId) => backend.peers.isMonoforum(peerId),
+  isRegularUser: (peerId) => backend.peers.isRegularUser(peerId),
+  isSavedDialog: (peerId) => backend.peers.isSavedDialog(peerId),
+  isUser: (peerId) => peerId.isUser(),
+  isAnyChat: (peerId) => peerId.isAnyChat()
+});
+
 class AppSelectPeers {
   constructor(options) {
     this.container = document.createElement('div');
@@ -180,7 +197,11 @@ class AppSelectPeers {
               return this.filterPeerTypeBy(peer);
             }
             for(const method of this.filterPeerTypeBy) {
-              if(await backend.peers[method](peerId)) {
+              const matcher = PEER_TYPE_MATCHERS[method];
+              if(!matcher) {
+                throw new Error(`Unknown filterPeerTypeBy method: ${method}`);
+              }
+              if(await matcher(peerId)) {
                 return true;
               }
             }
