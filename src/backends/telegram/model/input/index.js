@@ -6,6 +6,7 @@ import {
   birthday,
   chatBannedRights,
   collectible,
+  dialogPlaceholder,
   document,
   draft,
   emailVerificationCode,
@@ -20,12 +21,15 @@ import {
   participantsFilter,
   passkeyCredential,
   peerFromMessage,
+  profileTab,
   reaction,
   reactionCount,
+  searchCounter,
   stickerSetRef,
   textWithEntities,
   typingAction,
-  webFileLocation
+  webFileLocation,
+  webPagePreview
 } from './misc.js';
 
 export default Object.freeze({
@@ -63,5 +67,9 @@ export default Object.freeze({
   emailVerificationCode,
   passkeyCredential,
   globalPrivacySettings,
-  birthday
+  birthday,
+  profileTab,
+  searchCounter,
+  dialogPlaceholder,
+  webPagePreview
 });

@@ -132,7 +132,9 @@ export const MODEL_CONTRACT = Object.freeze({
     'hasBroadcastFlag',
     'linkedCommunityId',
     'communityLinkedPeerKind',
-    'isCommunityRequestVisible'
+    'isCommunityRequestVisible',
+    'hasSettingFlag',
+    'profileTabKind'
   ]),
   message: Object.freeze([
     'kind',
@@ -225,7 +227,8 @@ export const MODEL_CONTRACT = Object.freeze({
     'canSeeMedia',
     'buildCallMedia',
     'buildDocumentMedia',
-    'buildWebPagePreview'
+    'buildWebPagePreview',
+    'createReplyMediaStub'
   ]),
   media: Object.freeze([
     'kind',
@@ -291,7 +294,10 @@ export const MODEL_CONTRACT = Object.freeze({
     'makeMessageMediaInputForSuggestedPost',
     'isNoPremium',
     'extendedPreviewPhoto',
-    'createPlaceholderPhoto'
+    'createPlaceholderPhoto',
+    'audioAttribute',
+    'photoDownloadOptions',
+    'documentDownloadOptions'
   ]),
   dialog: Object.freeze([
     'kind',
@@ -314,7 +320,8 @@ export const MODEL_CONTRACT = Object.freeze({
     'getIndex',
     'getIndexKey',
     'isChatlistInviteAlready',
-    'draftsAreEqual'
+    'draftsAreEqual',
+    'isClosed'
   ]),
   entity: Object.freeze([
     'kind',
@@ -504,7 +511,9 @@ export const MODEL_CONTRACT = Object.freeze({
     'isConnectionStun',
     'isConnectionTurn',
     'isInputGroupCall',
-    'inputGroupCallAccessHash'
+    'inputGroupCallAccessHash',
+    'isJoinMuted',
+    'isParticipantLeft'
   ]),
   keyboard: Object.freeze([
     'markupKind',

@@ -162,5 +162,9 @@ export const INPUT_BUILDERS = Object.freeze([
   'birthday',
   'emailVerificationCode',
   'emailVerifyPurpose',
-  'passkeyCredential'
+  'passkeyCredential',
+  'profileTab',
+  'searchCounter',
+  'dialogPlaceholder',
+  'webPagePreview'
 ]);

@@ -44,5 +44,6 @@ export default Object.freeze({
   getIndex: getDialogIndex,
   getIndexKey: getDialogIndexKey,
   isChatlistInviteAlready: (invite) => invite?._ === 'chatlists.chatlistInviteAlready',
-  draftsAreEqual: (draft1, draft2) => !!draftsAreEqual(draft1, draft2)
+  draftsAreEqual: (draft1, draft2) => !!draftsAreEqual(draft1, draft2),
+  isClosed: (dialog) => !!dialog?.pFlags?.closed
 });

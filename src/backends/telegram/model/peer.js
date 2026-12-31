@@ -11,6 +11,7 @@ import {
   PeerKind,
   PeerRefKind,
   PeerStatusKind,
+  ProfileTabKind,
   StatsKind
 } from '@backend/model/kinds.js';
 import getGroupStickerSet from '@appManagers/utils/chats/getGroupStickerSet';
@@ -707,5 +708,19 @@ export default Object.freeze({
   hasBroadcastFlag: (peer) => !!peer?.pFlags?.broadcast,
   linkedCommunityId: (peer) => getLinkedCommunityId(peer),
   communityLinkedPeerKind: (peer, linked, dialog) => getCommunityLinkedPeerKind(peer, linked, dialog),
-  isCommunityRequestVisible: (request) => !!request?.pFlags?.visible
+  isCommunityRequestVisible: (request) => !!request?.pFlags?.visible,
+  profileTabKind: (tab) => {
+    switch(tab?._) {
+      case 'profileTabPosts': return ProfileTabKind.POSTS;
+      case 'profileTabGifts': return ProfileTabKind.GIFTS;
+      case 'profileTabMedia': return ProfileTabKind.MEDIA;
+      case 'profileTabFiles': return ProfileTabKind.FILES;
+      case 'profileTabMusic': return ProfileTabKind.MUSIC;
+      case 'profileTabVoice': return ProfileTabKind.VOICE;
+      case 'profileTabLinks': return ProfileTabKind.LINKS;
+      case 'profileTabGifs': return ProfileTabKind.GIFS;
+      default: return ProfileTabKind.UNKNOWN;
+    }
+  },
+  hasSettingFlag: (settings, key) => !!(settings?.pFlags && key && settings.pFlags[key])
 });

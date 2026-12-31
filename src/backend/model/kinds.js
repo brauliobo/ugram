@@ -668,3 +668,15 @@ export const UrlAuthResultKind = Object.freeze({
   DEFAULT: 'default',
   UNKNOWN: 'unknown'
 });
+
+export const ProfileTabKind = Object.freeze({
+  POSTS: 'posts',
+  GIFTS: 'gifts',
+  MEDIA: 'media',
+  FILES: 'files',
+  MUSIC: 'music',
+  VOICE: 'voice',
+  LINKS: 'links',
+  GIFS: 'gifs',
+  UNKNOWN: 'unknown'
+});

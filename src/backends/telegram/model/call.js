@@ -47,5 +47,7 @@ export default Object.freeze({
   isConnectionStun: (conn) => !!conn?.pFlags?.stun,
   isConnectionTurn: (conn) => !!conn?.pFlags?.turn,
   isInputGroupCall: (entity) => entity?._ === 'inputGroupCall',
-  inputGroupCallAccessHash: (call) => call?.access_hash
+  inputGroupCallAccessHash: (call) => call?.access_hash,
+  isJoinMuted: (call) => !!call?.pFlags?.join_muted,
+  isParticipantLeft: (participant) => !!participant?.pFlags?.left
 });

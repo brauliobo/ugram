@@ -9,7 +9,7 @@ import {
 } from '@backend/model/input.js';
 import getDocumentInput from '@appManagers/utils/docs/getDocumentInput';
 import {getInputPasskeyCredential} from '@appManagers/utils/account/getInputPasskeyResponse';
-import {ReactionKind, TypingActionKind} from '@backend/model/kinds.js';
+import {ProfileTabKind, ReactionKind, TypingActionKind} from '@backend/model/kinds.js';
 
 const PARTICIPANTS_FILTER_MAP = Object.freeze({
   [ParticipantsFilterKind.ADMINS]: 'channelParticipantsAdmins',
@@ -111,15 +111,21 @@ export function webFileLocation(spec) {
   }
   switch(spec.kind) {
     case WebFileKind.URL: {
-      const doc = spec.webDocument;
-      if(!doc) {
-        throw new Error('webFileLocation(url) requires a resolved webDocument entity');
+      if(spec.webDocument) {
+        return {
+          _: 'inputWebFileLocation',
+          url: spec.webDocument.url,
+          access_hash: spec.webDocument.access_hash
+        };
       }
-      return {
-        _: 'inputWebFileLocation',
-        url: doc.url,
-        access_hash: doc.access_hash
-      };
+      if(typeof spec.url === 'string') {
+        return {
+          _: 'inputWebFileLocation',
+          url: spec.url,
+          access_hash: spec.accessHash ?? ''
+        };
+      }
+      throw new Error('webFileLocation(url) requires a resolved webDocument entity or url');
     }
     case WebFileKind.GEO_POINT: {
       const geo = spec.geo;
@@ -391,4 +397,51 @@ export function birthday({day, month, year} = {}) {
     month,
     year
   };
+}
+
+const PROFILE_TAB_TL_MAP = Object.freeze({
+  [ProfileTabKind.POSTS]: 'profileTabPosts',
+  [ProfileTabKind.GIFTS]: 'profileTabGifts',
+  [ProfileTabKind.MEDIA]: 'profileTabMedia',
+  [ProfileTabKind.FILES]: 'profileTabFiles',
+  [ProfileTabKind.MUSIC]: 'profileTabMusic',
+  [ProfileTabKind.VOICE]: 'profileTabVoice',
+  [ProfileTabKind.LINKS]: 'profileTabLinks',
+  [ProfileTabKind.GIFS]: 'profileTabGifs'
+});
+
+export function profileTab(kind) {
+  const _ = PROFILE_TAB_TL_MAP[kind];
+  if(!_) {
+    throw new Error(`Unknown profileTab kind: ${kind}`);
+  }
+  return {_};
+}
+
+export function searchCounter(filter, count = 0) {
+  return {
+    _: 'messages.searchCounter',
+    pFlags: {},
+    filter,
+    count
+  };
+}
+
+export function dialogPlaceholder(peerId, extra) {
+  return extra ? {_: 'dialog', peerId, ...extra} : {_: 'dialog', peerId};
+}
+
+export function webPagePreview({url, displayUrl, description} = {}) {
+  const out = {
+    _: 'webPage',
+    pFlags: {},
+    url,
+    display_url: displayUrl,
+    id: '',
+    hash: 0
+  };
+  if(description !== undefined) {
+    out.description = description;
+  }
+  return out;
 }

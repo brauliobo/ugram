@@ -138,6 +138,7 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | `canReportBot(peerId, peer)` | `backend.model.peer.canReportBot` | `boolean` |
 | `getAddBotToChatAction(peer, fullPeer)` | `backend.model.peer.addBotToChatAction` | `object \| undefined` |
 | `userFull.disallowed_gifts.pFlags` (all disallowed) | `backend.model.peer.areAllGiftsDisallowed` | `boolean` |
+| `peerSettings.pFlags[key]` | `backend.model.peer.hasSettingFlag` | `boolean` |
 | `message`, `messageService`, `messageEmpty` | `backend.model.message.kind` | `MessageKind` |
 | `messageEmpty` | `backend.model.message.isEmpty` | `boolean` |
 | `messageService` | `backend.model.message.isService` | `boolean` |
@@ -174,6 +175,7 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | `getMainGroupedMessage(messages)` | `backend.model.message.mainGrouped` | `object \| undefined` |
 | `getGroupedText(messages)` | `backend.model.message.groupedText` | `object \| undefined` |
 | `getUniqueCustomEmojisFromMessage(message)` | `backend.model.message.uniqueCustomEmojis` | `DocId[]` |
+| `message` stub for cross-peer reply media | `backend.model.message.createReplyMediaStub` | TL `Message.message` |
 | `message.pFlags.is_single` | `backend.model.message.isSingle` | `boolean` |
 | `message.pFlags.currentlyTyping` | `backend.model.message.isCurrentlyTyping` | `boolean` |
 | `message.pFlags.fakeForSavedMusic` | `backend.model.message.isFakeForSavedMusic` | `boolean` |
@@ -277,6 +279,9 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | `inputMediaWebPage` | `backend.model.media.isInputWebPage` | `boolean` |
 | `getAttachMenuBotIcon(bot)` | `backend.model.media.attachMenuBotIcon` | `object \| undefined` |
 | `makeMessageMediaInputForSuggestedPost(media)` | `backend.model.media.makeMessageMediaInputForSuggestedPost` | `object \| undefined` |
+| `documentAttributeAudio` | `backend.model.media.audioAttribute` | `object \| undefined` |
+| `getPhotoDownloadOptions(photo, size, ...)` | `backend.model.media.photoDownloadOptions` | `object` |
+| `getDocumentDownloadOptions(doc, thumb, ...)` | `backend.model.media.documentDownloadOptions` | `object` |
 | `dialog`, `forumTopic`, `forumTopicDeleted`, `savedDialog`, `monoForumDialog` | `backend.model.dialog.kind` | `DialogKind` |
 | `dialogFilter`, `dialogFilterChatlist`, `dialogFilterDefault` | `backend.model.dialog.folderKind` | `FolderKind` |
 | `dialog` | `backend.model.dialog.isDialog` | `boolean` |
@@ -595,7 +600,23 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | `inputDocument` | `backend.model.input.document` | TL `InputDocument` |
 | `chatBannedRights` | `backend.model.input.chatBannedRights` | TL `ChatBannedRights` |
 | `emojiStatus` | `backend.model.input.emojiStatus` | TL `EmojiStatus` |
+| `globalPrivacySettings.disallowed_gifts.pFlags.<flag>` | `backend.model.privacy.isGiftDisallowed` | `boolean` |
+| `getPrivacyRulesDetails(rules)` | `backend.model.privacy.rulesDetails` | `PrivacyRulesDetails` |
+| clone + update `globalPrivacySettings` | `backend.model.privacy.applyGlobalSettings` | TL `GlobalPrivacySettings` |
+| `passwordState.current_algo._` comparison | `backend.model.auth.samePasswordAlgo` | `boolean` |
+| `{_: 'account.sentEmailCode', email_pattern, length}` | `backend.model.auth.createSentEmailCode` | TL `account.sentEmailCode` |
+| `emailVerifyPurposeLoginChange` / `LoginSetup` | `backend.model.input.emailVerifyPurpose` | TL `EmailVerifyPurpose` |
+| `getInputPasskeyCredential(credential)` | `backend.model.input.passkeyCredential` | TL `InputPasskeyCredential` |
 | `peer.pFlags.broadcast` (strict flag) | `backend.model.peer.hasBroadcastFlag` | `boolean` |
 | `getLinkedCommunityId(peer)` | `backend.model.peer.linkedCommunityId` | `ChatId \| undefined` |
 | `getCommunityLinkedPeerKind(peer, linked, dialog)` | `backend.model.peer.communityLinkedPeerKind` | `string` |
+| `profileTab*` (posts, gifts, media, files, music, voice, links, gifs) | `backend.model.peer.profileTabKind` | `ProfileTabKind` |
+| `forumTopic.pFlags.closed` | `backend.model.dialog.isClosed` | `boolean` |
+| `groupCall.pFlags.join_muted` | `backend.model.call.isJoinMuted` | `boolean` |
+| `groupCallParticipant.pFlags.left` | `backend.model.call.isParticipantLeft` | `boolean` |
+| `documentAttributeAudio` (music or voice) | `backend.model.media.audioAttribute` | `DocumentAttribute \| undefined` |
+| `profileTab*` | `backend.model.input.profileTab` | TL `ProfileTab` |
+| `messages.searchCounter` | `backend.model.input.searchCounter` | TL `messages.searchCounter` |
+| `dialog` placeholder | `backend.model.input.dialogPlaceholder` | TL `Dialog` |
+| `webPage` preview | `backend.model.input.webPagePreview` | TL `WebPage` |
 | `communityRequest.pFlags.visible` | `backend.model.peer.isCommunityRequestVisible` | `boolean` |
