@@ -29,6 +29,7 @@ import {pollOptionToLink} from '@components/chat/bubbleParts/pollMessageContent/
 import {canViewPollStatistics as canViewPollStatisticsForMessage} from '@components/chat/bubbleParts/pollMessageContent/pollStatistics';
 import copyMessageMediaWithFeedback from '@components/copyMessageMediaWithFeedback';
 import backend from '@backend';
+import {InputMediaKind, MediaKind} from '@backend/model';
 
 export async function createChecklistItemSubmenu(ctx, {middleware}) {
   const {item, completion} = ctx.checklistItem;
@@ -45,7 +46,7 @@ export async function createChecklistItemSubmenu(ctx, {middleware}) {
     {
       icon: completion ? 'checklist_undone' : 'checklist_done',
       text: completion ? 'ChecklistUncheck' : 'ChecklistCheck',
-      verify: () => message.media.todo.pFlags.others_can_complete || message.fromId === rootScope.myId,
+      verify: () => backend.model.media.isTodoOthersCanComplete(message.media.todo) || message.fromId === rootScope.myId,
       onClick: () => {
         backend.messages.updateTodo({
           peerId: message.peerId,
@@ -79,14 +80,20 @@ export async function createChecklistItemSubmenu(ctx, {middleware}) {
       separator: true,
       danger: true,
       onClick: async() => {
+        const todo = message.media.todo;
         await backend.messages.editMessage(message, message.message, {
-          newMedia: {
-            _: 'inputMediaTodo',
-            todo: {
-              ...message.media.todo,
-              list: message.media.todo.list.filter((v) => v.id !== item.id)
-            }
-          }
+          newMedia: backend.model.input.media({
+            kind: InputMediaKind.TODO,
+            othersCanAppend: backend.model.media.isTodoOthersCanAppend(todo),
+            othersCanComplete: backend.model.media.isTodoOthersCanComplete(todo),
+            title: todo.title?.text || '',
+            titleEntities: todo.title?.entities || [],
+            tasks: todo.list.filter((v) => v.id !== item.id).map((v) => ({
+              id: v.id,
+              text: v.title?.text || '',
+              entities: v.title?.entities || []
+            }))
+          })
         });
       }
     }
@@ -104,7 +111,7 @@ export async function createPollAnswerSubmenu(ctx, {middleware}) {
   const pollAnswer = ctx.pollAnswer?.value;
   const message = ctx.message;
   const canReply = !ctx.isLegacy &&
-    !message.pFlags.is_outgoing &&
+    !backend.model.message.isOutgoing(message) &&
     !!ctx.chat.input.messageInput &&
     ctx.chat.type !== ChatType.Scheduled &&
     (ctx.chat.bubbles.canForward(message) || (await ctx.chat.canSend()));
@@ -217,14 +224,14 @@ export function onFaveStickerClick(ctx, unfave) {
 
 export function onEditClick(ctx) {
   const message = ctx.getMessageWithText();
-  if(message._ === 'message' && message.media?._ === 'messageMediaToDo') {
+  if(backend.model.message.isRegular(message) && backend.model.media.kind(message.media) === MediaKind.TODO) {
     showChecklistPopup({
       chat: ctx.chat,
       editMessage: message
     });
     return;
   }
-  if(message?._ === 'message' && message.suggested_post) {
+  if(backend.model.message.isRegular(message) && message.suggested_post) {
     ctx.chat.input.initSuggestPostChange(message.mid);
     return;
   }
@@ -269,7 +276,7 @@ export async function onEditFactCheckClick(ctx) {
     return;
   }
   const {value: text, entities} = getRichValueWithCaret(inputField.input, true, false);
-  const newTextWithEntities = text ? {_: 'textWithEntities', text, entities} : undefined;
+  const newTextWithEntities = text ? backend.model.input.textWithEntities(text, entities) : undefined;
   if(factCheck && deepEqual(factCheck.text, newTextWithEntities)) {
     return;
   }
@@ -429,7 +436,7 @@ export function onStatisticsClick(ctx) {
 export async function canViewMessageStatistics(ctx) {
   return (await backend.peers.isBroadcast(ctx.messagePeerId)) &&
     (await backend.profile.canViewStatistics(ctx.messagePeerId)) &&
-    !ctx.message.pFlags.is_outgoing;
+    !backend.model.message.isOutgoing(ctx.message);
 }
 
 export function canViewPollStatistics(ctx) {

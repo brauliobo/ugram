@@ -13,15 +13,12 @@ import {getAppWindow, getOverlayRoot} from '@helpers/appWindow';
 import contextMenuController from '@helpers/contextMenuController';
 import {attachContextMenuListener} from '@helpers/dom/attachContextMenuListener';
 import filterAsync from '@helpers/array/filterAsync';
-import getGroupedText from '@appManagers/utils/messages/getGroupedText';
 import PopupElement from '@components/popups';
 import PopupPremium from '@components/popups/premium';
 import {ChatType} from '@components/chat/chatType';
 import rootScope from '@lib/rootScope';
-import getMainGroupedMessage from '@appManagers/utils/messages/getMainGroupedMessage';
 import getRichSelection from '@helpers/dom/getRichSelection';
 import PopupStarReaction from '@components/popups/starReaction';
-import getUniqueCustomEmojisFromMessage from '@appManagers/utils/messages/getUniqueCustomEmojisFromMessage';
 import '@components/chat/contextMenu/contextMenu.scss';
 import {
   canCopyMessageMedia,
@@ -91,6 +88,7 @@ import {
   openReactionContextMenu
 } from '@components/chat/contextMenu/reactionsAndSeen';
 import backend from '@backend';
+import {MediaKind} from '@backend/model';
 
 export {getSponsoredMessageButtons};
 
@@ -146,8 +144,8 @@ export default class ChatContextMenu {
         if(reactionsElement?.getContext) {
           const context = reactionsElement.getContext();
           const reaction = reactionElement.reactionCount.reaction;
-          const canOpenReactionMenu = reaction._ === 'reactionCustomEmoji' ||
-            !!context.reactions?.pFlags.can_see_list ||
+          const canOpenReactionMenu = backend.model.reaction.isCustomEmoji(reaction) ||
+            backend.model.reaction.canSeeList(context.reactions) ||
             context.peerId.isUser();
           if(canOpenReactionMenu) {
             void this.openReactionContextMenu(reactionElement, reactionsElement);
@@ -221,9 +219,9 @@ export default class ChatContextMenu {
           (await backend.messages.getMessagesByGroupedId(this.message.grouped_id)) || bubble._ugramGroupedMessages :
           undefined;
         if(!groupedItem && this.groupedMessages?.length) {
-          this.message = getMainGroupedMessage(this.groupedMessages);
+          this.message = backend.model.message.mainGrouped(this.groupedMessages);
         }
-        this.mainMessage = this.groupedMessages?.length ? getMainGroupedMessage(this.groupedMessages) : this.message;
+        this.mainMessage = this.groupedMessages?.length ? backend.model.message.mainGrouped(this.groupedMessages) : this.message;
         this.selectedMessages = this.chat.selection.isSelecting && !avatar ?
           await this.chat.selection.getSelectedMessages() :
           undefined;
@@ -250,7 +248,7 @@ export default class ChatContextMenu {
         if(pollOptionIdx !== undefined) {
           const media = this.message.media;
           const answer = media?.poll?.answers?.[pollOptionIdx];
-          this.pollAnswer = answer?._ === 'pollAnswer' ? {idx: pollOptionIdx, value: answer} : undefined;
+          this.pollAnswer = backend.model.poll.isPollAnswer(answer) ? {idx: pollOptionIdx, value: answer} : undefined;
         } else {
           this.pollAnswer = undefined;
         }
@@ -358,9 +356,9 @@ export default class ChatContextMenu {
       let textWithEntities;
       if(isTextSelected) {
         const {text, entities} = this.getQuotedText();
-        textWithEntities = {_: 'textWithEntities', text, entities};
+        textWithEntities = backend.model.input.textWithEntities(text, entities);
       }
-      if(message?._ === 'message' && message.media?._ === 'messageMediaPoll') {
+      if(backend.model.message.isRegular(message) && backend.model.media.kind(message.media) === MediaKind.POLL) {
         textWithEntities = await this.getPollTextWithEntities(message);
       }
       const {openTranslatePopup} = await import('@components/popups/translate');
@@ -562,11 +560,11 @@ export default class ChatContextMenu {
   }
 
   getMessageWithText() {
-    return (this.groupedMessages && getGroupedText(this.groupedMessages)) || this.message;
+    return (this.groupedMessages && backend.model.message.groupedText(this.groupedMessages)) || this.message;
   }
 
   getUniqueCustomEmojisFromMessage() {
-    return getUniqueCustomEmojisFromMessage(this.getMessageWithText());
+    return backend.model.message.uniqueCustomEmojis(this.getMessageWithText());
   }
 
   async init() {

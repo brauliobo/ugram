@@ -5,7 +5,6 @@ import ListenerSetter from '@helpers/listenerSetter';
 import PeerTitle from '@components/peerTitle';
 import StackedAvatars from '@components/stackedAvatars';
 import {ChatReactionsMenu, REACTION_CONTAINER_SIZE} from '@components/chat/reactionsMenu';
-import getPeerId from '@appManagers/utils/peers/getPeerId';
 import {positionFloatingMenu} from '@helpers/positionMenu';
 import {getAppWindow, getOverlayRoot} from '@helpers/appWindow';
 import contextMenuController from '@helpers/contextMenuController';
@@ -21,7 +20,6 @@ import {formatFullSentTime} from '@helpers/date';
 import rootScope from '@lib/rootScope';
 import createReactionContextMenu from '@components/chat/reactionContextMenu';
 import PopupStarReaction from '@components/popups/starReaction';
-import isEphemeralMessage from '@appManagers/utils/messages/isEphemeralMessage';
 import backend from '@backend';
 
 export function getReactionsMenuPadding(position) {
@@ -213,7 +211,7 @@ export async function hydrateViewsButton(ctx, viewsButton) {
     }
     if(combinedReactions.length) {
       const avatars = new StackedAvatars({avatarSize: AVATAR_SIZE, middleware});
-      avatars.render(recentReactions ? recentReactions.map((r) => getPeerId(r.peer_id)) : combinedReactions.map((reaction) => reaction.peerId));
+      avatars.render(recentReactions ? recentReactions.map((r) => backend.model.peer.peerId(r.peer_id)) : combinedReactions.map((reaction) => reaction.peerId));
       viewsButton.element.append(avatars.container);
       ctx.canOpenReactedList = true;
     }
@@ -224,19 +222,19 @@ export async function initReactionsMenu(ctx) {
   if(
     ctx.chat.type === ChatType.Logs ||
     !ctx.message ||
-    !(ctx.message._ === 'message' || (ctx.message._ === 'messageService' && ctx.message.pFlags.reactions_are_possible)) ||
+    !(backend.model.message.isRegular(ctx.message) || (backend.model.message.isService(ctx.message) && backend.model.message.areReactionsPossible(ctx.message))) ||
     ctx.chat.selection.isSelecting ||
-    ctx.message.pFlags.is_outgoing ||
-    (ctx.message._ === 'message' && ctx.message.pFlags.is_scheduled) ||
-    ctx.message.pFlags.local ||
-    isEphemeralMessage(ctx.message) ||
+    backend.model.message.isOutgoing(ctx.message) ||
+    (backend.model.message.isRegular(ctx.message) && backend.model.message.isScheduled(ctx.message)) ||
+    backend.model.message.isLocal(ctx.message) ||
+    backend.model.message.isEphemeral(ctx.message) ||
     ctx.reactionElement
   ) {
     return {};
   }
   const reactions = ctx.message.reactions;
-  const tags = ctx.message.peerId === rootScope.myId && (!reactions || reactions.pFlags.reactions_as_tags);
-  const reactionsMessage = ctx.message._ === 'message' ?
+  const tags = ctx.message.peerId === rootScope.myId && (!reactions || backend.model.reaction.areReactionsAsTags(reactions));
+  const reactionsMessage = backend.model.message.isRegular(ctx.message) ?
     await backend.messages.getGroupsFirstMessage(ctx.message) :
     ctx.message;
   const reactionsMenuPosition = (IS_APPLE || IS_TOUCH_SUPPORTED || true) ? 'horizontal' : 'vertical';
@@ -249,7 +247,7 @@ export async function initReactionsMenu(ctx) {
       if(!reaction) {
         return;
       }
-      if(reaction._ === 'reactionPaid') {
+      if(backend.model.reaction.isPaid(reaction)) {
         PopupElement.createPopup(PopupStarReaction, reactionsMessage.peerId, reactionsMessage.mid, ctx.chat);
         return;
       }

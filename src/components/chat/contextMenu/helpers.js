@@ -7,8 +7,6 @@ import PopupSponsored from '@components/popups/sponsored';
 import getServerMessageId from '@appManagers/utils/messageId/getServerMessageId';
 import appDownloadManager from '@lib/appDownloadManager';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
-import getMediaFromMessage from '@appManagers/utils/messages/getMediaFromMessage';
-import canSaveMessageMedia from '@appManagers/utils/messages/canSaveMessageMedia';
 import PopupElement from '@components/popups';
 import PopupPremium from '@components/popups/premium';
 import {ChatType} from '@components/chat/chatType';
@@ -23,10 +21,10 @@ import prepareTextWithEntitiesForCopying from '@helpers/prepareTextWithEntitiesF
 import parseEntities from '@lib/richTextProcessor/parseEntities';
 import {concatTextsWithEntities} from '@lib/richTextProcessor/concatTextsWithEntities';
 import {shouldShufflePollOptions, shufflePollOptions} from '@components/chat/bubbleParts/pollMessageContent/shuffle';
-import {getPollVoteRestrictionPeerId} from '@appManagers/utils/polls/pollVoteRestriction';
 import {getPollVoteRestrictionText} from '@components/chat/bubbleParts/pollMessageContent/pollVoteRestriction';
 import {canCopyMediaToClipboard} from '@helpers/copyMediaToClipboard';
 import backend from '@backend';
+import {MediaKind} from '@backend/model';
 
 export function isTranscribableAudioMessage(message) {
   const doc = message?.media?.document;
@@ -36,10 +34,7 @@ export function isTranscribableAudioMessage(message) {
   if(doc.type === 'voice' || doc.type === 'round') {
     return true;
   }
-  return Array.isArray(doc.attributes) && doc.attributes.some((attr) => (
-    (attr?._ === 'documentAttributeAudio' && attr.pFlags?.voice) ||
-    (attr?._ === 'documentAttributeVideo' && attr.pFlags?.round_message)
-  ));
+  return backend.model.media.isVoice(doc) || backend.model.media.isRound(doc);
 }
 
 export function getSponsoredMessageButtons(options) {
@@ -47,7 +42,7 @@ export function getSponsoredMessageButtons(options) {
   if(!message) {
     return [];
   }
-  const canReport = message._ === 'sponsoredPeer' ? true : message.pFlags.can_report;
+  const canReport = backend.model.peer.isSponsoredPeer(message) ? true : backend.model.message.canReport(message);
   return [
     {
       icon: 'info',
@@ -122,7 +117,7 @@ export function canDownloadMessage(message, withTarget, noForwards, container) {
   if(Array.isArray(message)) {
     return message.some((item) => canDownloadMessage(item, withTarget, noForwards, container));
   }
-  if(!canSaveMessageMedia(message, noForwards)) {
+  if(!backend.model.message.canSaveMedia(message, noForwards)) {
     return false;
   }
   const photo = message.media?.photo;
@@ -157,7 +152,7 @@ export function canDownloadMessage(message, withTarget, noForwards, container) {
 
 export function canCopyMessageMedia(message, withTarget, noForwards, container) {
   return canDownloadMessage(message, withTarget, noForwards, container) &&
-    canCopyMediaToClipboard(getMediaFromMessage(message, true));
+    canCopyMediaToClipboard(backend.model.message.media(message, true));
 }
 
 export function downloadMessageMedia(messages, noForwards, container) {
@@ -167,7 +162,7 @@ export function downloadMessageMedia(messages, noForwards, container) {
   if(!canDownloadMessage(messages, undefined, noForwards, container)) {
     return;
   }
-  return appDownloadManager.downloadToDisc({media: getMediaFromMessage(messages, true)});
+  return appDownloadManager.downloadToDisc({media: backend.model.message.media(messages, true)});
 }
 
 export async function getUrlToMessage(ctx) {
@@ -255,8 +250,8 @@ export async function getSelectedMessagesText(ctx) {
 }
 
 export async function getPollVoteRestrictionsText(ctx) {
-  const media = ctx.message?._ === 'message' && ctx.message.media;
-  if(!media || media._ !== 'messageMediaPoll' || media.poll.pFlags.closed) {
+  const media = backend.model.message.isRegular(ctx.message) && ctx.message.media;
+  if(!media || backend.model.media.kind(media) !== MediaKind.POLL || backend.model.poll.isClosed(media.poll)) {
     return;
   }
   const poll = media.poll;
@@ -267,8 +262,8 @@ export async function getPollVoteRestrictionsText(ctx) {
     }
     result.append(i18n(restriction.langPackKey, restriction.langPackArguments));
   };
-  if(poll.pFlags.subscribers_only) {
-    const sourcePeerId = getPollVoteRestrictionPeerId(ctx.message);
+  if(backend.model.poll.isSubscribersOnly(poll)) {
+    const sourcePeerId = backend.model.poll.voteRestrictionPeerId(ctx.message);
     const isBroadcast = sourcePeerId.isAnyChat() && (await backend.peers.isBroadcast(sourcePeerId));
     const peerName = isBroadcast ? await getPeerTitle({
       peerId: sourcePeerId,
@@ -284,20 +279,20 @@ export async function getPollVoteRestrictionsText(ctx) {
 }
 
 export async function getPollTextWithEntities(ctx, message) {
-  if(message?._ !== 'message' || message.media?._ !== 'messageMediaPoll') {
+  if(!backend.model.message.isRegular(message) || backend.model.media.kind(message.media) !== MediaKind.POLL) {
     return;
   }
   const listDotText = '🔘 ';
   const listDotEntities = parseEntities(listDotText);
-  const listDot = {_: 'textWithEntities', text: listDotText, entities: listDotEntities};
+  const listDot = backend.model.input.textWithEntities(listDotText, listDotEntities);
   const lineBreakText = '\n';
   const lineBreakEntities = parseEntities(lineBreakText);
-  const lineBreak = {_: 'textWithEntities', text: lineBreakText, entities: lineBreakEntities};
+  const lineBreak = backend.model.input.textWithEntities(lineBreakText, lineBreakEntities);
   const {poll, results} = await backend.polls.getPoll(message.media.poll.id);
   if(!poll) {
     return;
   }
-  let answers = poll.answers.filter((answer) => answer._ === 'pollAnswer');
+  let answers = poll.answers.filter((answer) => backend.model.poll.isPollAnswer(answer));
   if(shouldShufflePollOptions(poll)) {
     answers = shufflePollOptions({
       options: answers,
@@ -306,25 +301,17 @@ export async function getPollTextWithEntities(ctx, message) {
     });
   }
   const parts = [
-    {
-      _: 'textWithEntities',
-      text: message.message,
-      entities: message.entities
-    },
+    backend.model.input.textWithEntities(message.message, message.entities),
     lineBreak,
     poll.question,
     lineBreak,
-    ...answers.filter((answer) => answer._ === 'pollAnswer').map((answer) => concatTextsWithEntities([
+    ...answers.filter((answer) => backend.model.poll.isPollAnswer(answer)).map((answer) => concatTextsWithEntities([
       listDot,
       answer.text,
       lineBreak
     ])),
     ...(results?.solution ? [
-      {
-        _: 'textWithEntities',
-        text: results.solution,
-        entities: results.solution_entities ?? []
-      }
+      backend.model.input.textWithEntities(results.solution, results.solution_entities ?? [])
     ] : [])
   ];
   return concatTextsWithEntities(parts);
@@ -334,7 +321,7 @@ export async function getMessageLanguage(ctx) {
   if(ctx.chat.appConfig.freeze_since_date || ctx.selectedMessages || !ctx.message) {
     return;
   }
-  if(ctx.message._ === 'message' && ctx.message.media?._ === 'messageMediaPoll') {
+  if(backend.model.message.isRegular(ctx.message) && backend.model.media.kind(ctx.message.media) === MediaKind.POLL) {
     const text = (await getPollTextWithEntities(ctx, ctx.message))?.text;
     if(!text) {
       return;

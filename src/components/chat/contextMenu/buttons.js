@@ -7,7 +7,6 @@ import appDownloadManager from '@lib/appDownloadManager';
 import {SERVICE_PEER_ID} from '@appManagers/constants';
 import {wrapEmojiTextWithEntities} from '@lib/richTextProcessor/wrapEmojiText';
 import showStickersPopup from '@components/popups/stickers';
-import getMediaFromMessage from '@appManagers/utils/messages/getMediaFromMessage';
 import PopupElement from '@components/popups';
 import confirmationPopup from '@components/confirmationPopup';
 import {makeFullMid} from '@components/chat/bubbles';
@@ -23,7 +22,6 @@ import {ContextMenuDeleteOptionText} from '@components/chat/contextMenuDeleteOpt
 import getMarkupInSelection from '@helpers/dom/getMarkupInSelection';
 import isNodeFullyInsideRange from '@helpers/dom/isNodeFullyInsideRange';
 import {truncateTextWithEntities} from '@lib/richTextProcessor/truncateTextWithEntities';
-import isEphemeralMessage from '@appManagers/utils/messages/isEphemeralMessage';
 import {
   canCopyMessageMedia,
   canDownloadMessage,
@@ -42,6 +40,7 @@ import {
   shareMessageWithAndroidSystem
 } from '@/ugram/androidShare';
 import backend from '@backend';
+import {MediaKind} from '@backend/model';
 
 export function buildLogButtons(ctx) {
   return [
@@ -55,13 +54,13 @@ export function buildLogButtons(ctx) {
       icon: 'download',
       text: 'DownloadMedia',
       onClick: () => {
-        const media = getMediaFromMessage(ctx.messageFromLog, true);
+        const media = backend.model.message.media(ctx.messageFromLog, true);
         if(!media) {
           return;
         }
         appDownloadManager.downloadToDisc({media, queueId: ctx.chat.bubbles.lazyLoadQueue.queueId});
       },
-      verify: () => ctx.messageFromLog && !!getMediaFromMessage(ctx.messageFromLog)
+      verify: () => ctx.messageFromLog && !!backend.model.message.media(ctx.messageFromLog)
     }
   ];
 }
@@ -116,7 +115,7 @@ export function buildTagButtons(ctx) {
           showStickersPopup(inputs, true, ctx.chat.input);
         });
       },
-      verify: () => reactionCount.reaction._ === 'reactionCustomEmoji',
+      verify: () => backend.model.reaction.isCustomEmoji(reactionCount.reaction),
       localName: 'emojis'
     }
   ];
@@ -239,7 +238,7 @@ export function buildMessageButtons(ctx) {
             return undefined;
           }
           const truncated = truncateTextWithEntities(ctx.pollAnswer.value.text.text, ctx.pollAnswer.value.text.entities, 24);
-          return wrapEmojiTextWithEntities({_: 'textWithEntities', ...truncated});
+          return wrapEmojiTextWithEntities(backend.model.input.textWithEntities(truncated.text, truncated.entities));
         },
         verify: () => ctx.pollAnswer !== undefined,
         separatorDown: true
@@ -250,7 +249,7 @@ export function buildMessageButtons(ctx) {
       icon: 'send2',
       text: 'MessageScheduleSend',
       onClick: ctx.onSendScheduledClick,
-      verify: () => ctx.chat.type === ChatType.Scheduled && !ctx.message.pFlags.is_outgoing
+      verify: () => ctx.chat.type === ChatType.Scheduled && !backend.model.message.isOutgoing(ctx.message)
     },
     {
       icon: 'send2',
@@ -283,13 +282,13 @@ export function buildMessageButtons(ctx) {
       text: 'Quote',
       onClick: ctx.onQuoteClick,
       verify: async() => {
-        return !isEphemeralMessage(ctx.message) &&
-          !ctx.message.pFlags.is_outgoing &&
+        return !backend.model.message.isEphemeral(ctx.message) &&
+          !backend.model.message.isOutgoing(ctx.message) &&
           !!ctx.chat.input.messageInput &&
           !!ctx.message.message &&
           ctx.isTextSelected &&
           !ctx.isTextFromMultipleMessagesSelected &&
-          (!ctx.chat.peerTranslation.enabled() || ctx.message.pFlags.out) &&
+          (!ctx.chat.peerTranslation.enabled() || backend.model.message.isOut(ctx.message)) &&
           (ctx.chat.bubbles.canForward(ctx.message) || ctx.chat.canSend()) &&
           (() => {
             const {date} = getMarkupInSelection(['date'], true);
@@ -303,8 +302,8 @@ export function buildMessageButtons(ctx) {
       onClick: ctx.onReplyClick,
       verify: async() => {
         return !ctx.isLegacy &&
-          !(isEphemeralMessage(ctx.message) && ctx.message.pFlags.out) &&
-          !ctx.message.pFlags.is_outgoing &&
+          !(backend.model.message.isEphemeral(ctx.message) && backend.model.message.isOut(ctx.message)) &&
+          !backend.model.message.isOutgoing(ctx.message) &&
           !!ctx.chat.input.messageInput &&
           ctx.chat.type !== ChatType.Scheduled &&
           (ctx.chat.bubbles.canForward(ctx.message) || ctx.chat.canSend());
@@ -326,7 +325,7 @@ export function buildMessageButtons(ctx) {
           return false;
         }
         const replies = ctx.message?.replies;
-        return !!(replies && !replies.pFlags.comments && replies.replies);
+        return !!(replies && !backend.model.message.hasComments(ctx.message) && replies.replies);
       }
     },
     {
@@ -355,7 +354,7 @@ export function buildMessageButtons(ctx) {
       verify: async() => {
         return (await backend.messages.canEditMessage(ctx.message, 'text')) &&
           !!ctx.chat.input.messageInput ||
-          (ctx.message._ === 'message' && ctx.message.pFlags?.out && ctx.message.suggested_post && !ctx.message.suggested_post.pFlags?.accepted && !ctx.message.suggested_post.pFlags?.rejected);
+          (backend.model.message.isRegular(ctx.message) && backend.model.message.isOut(ctx.message) && !!ctx.message.suggested_post && !backend.model.message.isSuggestedPostAccepted(ctx.message) && !backend.model.message.isSuggestedPostRejected(ctx.message));
       }
     },
     {
@@ -371,13 +370,13 @@ export function buildMessageButtons(ctx) {
       text: 'ChecklistAddTasks',
       onClick: ctx.onAddTaskClick,
       verify: async() => {
-        if(ctx.message._ !== 'message' || ctx.message.media?._ !== 'messageMediaToDo') {
+        if(!backend.model.message.isRegular(ctx.message) || backend.model.media.kind(ctx.message.media) !== MediaKind.TODO) {
           return false;
         }
-        if(ctx.message.pFlags.is_outgoing) {
+        if(backend.model.message.isOutgoing(ctx.message)) {
           return false;
         }
-        return ctx.message.pFlags.out || ctx.message.media.todo.pFlags.others_can_append;
+        return backend.model.message.isOut(ctx.message) || backend.model.media.isTodoOthersCanAppend(ctx.message.media.todo);
       }
     },
     {
@@ -391,12 +390,12 @@ export function buildMessageButtons(ctx) {
       text: 'Message.Context.Pin',
       onClick: ctx.onPinClick,
       verify: async() => {
-        return !isEphemeralMessage(ctx.message) &&
+        return !backend.model.message.isEphemeral(ctx.message) &&
           !ctx.isLegacy &&
           !ctx.chat.isMonoforum &&
-          !ctx.message.pFlags.is_outgoing &&
-          ctx.message._ !== 'messageService' &&
-          !ctx.message.pFlags.pinned &&
+          !backend.model.message.isOutgoing(ctx.message) &&
+          !backend.model.message.isService(ctx.message) &&
+          !backend.model.message.isPinned(ctx.message) &&
           (await backend.peers.canPinMessage(ctx.message.peerId)) &&
           ctx.chat.type !== ChatType.Scheduled &&
           !useIsFrozen();
@@ -407,8 +406,8 @@ export function buildMessageButtons(ctx) {
       text: 'Message.Context.Unpin',
       onClick: ctx.onUnpinClick,
       verify: async() => {
-        return !isEphemeralMessage(ctx.message) &&
-          ctx.message.pFlags.pinned &&
+        return !backend.model.message.isEphemeral(ctx.message) &&
+          backend.model.message.isPinned(ctx.message) &&
           (await backend.peers.canPinMessage(ctx.message.peerId)) &&
           !useIsFrozen();
       }
@@ -417,7 +416,7 @@ export function buildMessageButtons(ctx) {
       icon: 'copy',
       text: 'Copy',
       onClick: ctx.onCopyClick,
-      verify: () => (isEphemeralMessage(ctx.message) || !ctx.noForwards) &&
+      verify: () => (backend.model.message.isEphemeral(ctx.message) || !ctx.noForwards) &&
         !!ctx.message.message &&
         !ctx.isTextSelected &&
         (!ctx.isAnchorTarget || ctx.message.message !== ctx.target.innerText)
@@ -503,11 +502,11 @@ export function buildMessageButtons(ctx) {
       icon: 'forward',
       text: 'Forward',
       onClick: ctx.onForwardClick,
-      verify: () => !isEphemeralMessage(ctx.message) &&
+      verify: () => !backend.model.message.isEphemeral(ctx.message) &&
         !ctx.noForwards &&
         ctx.chat.type !== ChatType.Scheduled &&
-        (!ctx.message.pFlags.is_outgoing || ctx.message.fromId === SERVICE_PEER_ID) &&
-        ctx.message._ !== 'messageService'
+        (!backend.model.message.isOutgoing(ctx.message) || ctx.message.fromId === SERVICE_PEER_ID) &&
+        !backend.model.message.isService(ctx.message)
     },
     {
       icon: 'forward',
@@ -545,24 +544,24 @@ export function buildMessageButtons(ctx) {
       text: 'MessageContext.CopyMessageLink1',
       onClick: ctx.onCopyLinkClick,
       verify: async() => {
-        return !isEphemeralMessage(ctx.message) &&
+        return !backend.model.message.isEphemeral(ctx.message) &&
           !ctx.isLegacy &&
           (await backend.peers.isChannel(ctx.peerId)) &&
           !ctx.chat.isMonoforum &&
-          !ctx.message.pFlags.is_outgoing;
+          !backend.model.message.isOutgoing(ctx.message);
       }
     },
     {
       icon: 'download',
       text: 'MediaViewer.Context.Download',
-      onClick: () => downloadMessageMedia(ctx.message, isEphemeralMessage(ctx.message) ? false : ctx.noForwards, ctx.chat.container),
-      verify: () => canDownloadMessage(ctx.message, ctx.target, isEphemeralMessage(ctx.message) ? false : ctx.noForwards, ctx.chat.container)
+      onClick: () => downloadMessageMedia(ctx.message, backend.model.message.isEphemeral(ctx.message) ? false : ctx.noForwards, ctx.chat.container),
+      verify: () => canDownloadMessage(ctx.message, ctx.target, backend.model.message.isEphemeral(ctx.message) ? false : ctx.noForwards, ctx.chat.container)
     },
     {
       icon: 'download',
       text: 'Message.Context.Selection.Download',
-      onClick: () => downloadMessageMedia(ctx.selectedMessages, ctx.selectedMessages?.every(isEphemeralMessage) ? false : ctx.noForwards, ctx.chat.container),
-      verify: () => ctx.selectedMessages && canDownloadMessage(ctx.selectedMessages, undefined, ctx.selectedMessages.every(isEphemeralMessage) ? false : ctx.noForwards, ctx.chat.container),
+      onClick: () => downloadMessageMedia(ctx.selectedMessages, ctx.selectedMessages?.every((m) => backend.model.message.isEphemeral(m)) ? false : ctx.noForwards, ctx.chat.container),
+      verify: () => ctx.selectedMessages && canDownloadMessage(ctx.selectedMessages, undefined, ctx.selectedMessages.every((m) => backend.model.message.isEphemeral(m)) ? false : ctx.noForwards, ctx.chat.container),
       withSelection: true
     },
     {
@@ -571,10 +570,10 @@ export function buildMessageButtons(ctx) {
       onClick: ctx.onRetractVote,
       verify: () => {
         const poll = ctx.message.media?.poll;
-        if(poll?.pFlags.closed || !poll?.chosenIndexes?.length) {
+        if(backend.model.poll.isClosed(poll) || !poll?.chosenIndexes?.length) {
           return false;
         }
-        return !poll.pFlags.revoting_disabled;
+        return !backend.model.poll.isRevotingDisabled(poll);
       }
     },
     {
@@ -585,8 +584,8 @@ export function buildMessageButtons(ctx) {
         const poll = ctx.message.media?.poll;
         return (await backend.messages.canEditMessage(ctx.message, 'poll')) &&
           poll &&
-          !poll.pFlags.closed &&
-          !ctx.message.pFlags.is_outgoing;
+          !backend.model.poll.isClosed(poll) &&
+          !backend.model.message.isOutgoing(ctx.message);
       }
     },
     {
@@ -609,7 +608,7 @@ export function buildMessageButtons(ctx) {
         const message = ctx.message;
         return !!ctx.chat.isMonoforum &&
           !!ctx.chat.canManageDirectMessages &&
-          message?._ === 'message' &&
+          backend.model.message.isRegular(message) &&
           !!message.fromId?.isAnyChat() &&
           await backend.peers.isChannel(message.fromId);
       }
@@ -618,14 +617,14 @@ export function buildMessageButtons(ctx) {
       icon: 'newtab',
       regularText: 'Open with...',
       onClick: () => {
-        const media = getMediaFromMessage(ctx.message, true);
+        const media = backend.model.message.media(ctx.message, true);
         if(media) {
           void openMediaWithAndroidSystem(media, {queueId: ctx.chat.bubbles.lazyLoadQueue.queueId});
         }
       },
       verify: () => isAndroidNativeFilesSupported() &&
         !ctx.noForwards &&
-        Boolean(ctx.message && getMediaFromMessage(ctx.message, true))
+        Boolean(ctx.message && backend.model.message.media(ctx.message, true))
     },
     {
       icon: 'forward',
@@ -672,17 +671,17 @@ export function buildMessageButtons(ctx) {
           selectedMids?.size ? () => selection.cancelSelection() : undefined
         );
       },
-      verify: () => !ctx.message.pFlags.out &&
-        ctx.message._ === 'message' &&
-        !ctx.message.pFlags.is_outgoing &&
-        (isEphemeralMessage(ctx.message) ? !ctx.chat.selection.isSelecting : backend.peers.isChannel(ctx.messagePeerId)),
+      verify: () => !backend.model.message.isOut(ctx.message) &&
+        backend.model.message.isRegular(ctx.message) &&
+        !backend.model.message.isOutgoing(ctx.message) &&
+        (backend.model.message.isEphemeral(ctx.message) ? !ctx.chat.selection.isSelecting : backend.peers.isChannel(ctx.messagePeerId)),
       notDirect: () => true,
       withSelection: true
     },
     {
       onClick: ctx.onViewsClick,
       verify: () => !ctx.peerId.isUser() &&
-        !isEphemeralMessage(ctx.message) &&
+        !backend.model.message.isEphemeral(ctx.message) &&
         (!!ctx.message.reactions?.recent_reactions?.length || backend.messages.canViewMessageReadParticipants(ctx.message)),
       notDirect: () => true,
       localName: 'views'
