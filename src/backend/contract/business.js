@@ -19,6 +19,8 @@ export const businessContract = Object.freeze({
     'reorderQuickReplies',
     'resolveBusinessChatLink',
     'searchBusinessBots',
+    'sendQuickReplyMessages',
+    'sendQuickReplyShortcut',
     'toggleConnectedBotPaused',
     'updateBusinessAwayMessage',
     'updateBusinessGreetingMessage',

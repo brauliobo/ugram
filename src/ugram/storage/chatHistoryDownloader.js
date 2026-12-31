@@ -122,7 +122,7 @@ export function createChatHistoryDownloader(options = {}) {
     });
   }
 
-  async function collectPageMessages(managers, peerId, result) {
+  async function collectPageMessages(peerId, result) {
     if(!result) {
       return {messages: [], lowestMid: Infinity};
     }
@@ -255,7 +255,7 @@ export function createChatHistoryDownloader(options = {}) {
         status.totalCount = Math.max(status.totalCount, pageResult.count);
       }
 
-      const {messages, lowestMid} = await collectPageMessages(managers, peerId, pageResult);
+      const {messages, lowestMid} = await collectPageMessages(peerId, pageResult);
       if(job.cancelled) {
         return Object.assign({}, status);
       }

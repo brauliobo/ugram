@@ -6,6 +6,7 @@ export const usersContract = Object.freeze({
     'canEdit',
     'checkUsername',
     'clearRecentSearch',
+    'deleteContacts',
     'exportContactToken',
     'fetchUsers',
     'getBlocked',

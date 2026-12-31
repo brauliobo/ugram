@@ -17,6 +17,7 @@ export const messagesContract = Object.freeze({
     'clearAllDrafts',
     'clickSponsoredMessage',
     'confirmRepayRequest',
+    'createForumTopic',
     'deleteMessageFromHistoryStorage',
     'deleteMessages',
     'deleteScheduledMessages',

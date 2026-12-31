@@ -78,7 +78,7 @@ async function resolveContactRecord(item, managers) {
   return {id: userId};
 }
 
-export async function fetchExportContacts(_managers, {exportDate} = {}) {
+export async function fetchExportContacts(managers, {exportDate} = {}) {
   const fallbackDate = exportDate instanceof Date ? exportDate.toISOString() : '';
 
   let rawResult;

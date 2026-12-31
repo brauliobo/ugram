@@ -152,7 +152,7 @@ async function listDialogsImpl(limit = 20) {
 
   try {
     const rootScope = typeof window !== 'undefined' ? window.rootScope : null;
-    const getDialogs = backend.messages.getDialogs;
+    const getDialogs = rootScope ? backend.messages.getDialogs : null;
     if(typeof getDialogs === 'function') {
       const response = await getDialogs({limit: max});
       const dialogs = Array.isArray(response?.dialogs) ? response.dialogs : (Array.isArray(response) ? response : []);
@@ -219,7 +219,7 @@ async function sendMessageImpl(peerId, text) {
   if(!targetPeerId) {
     return {ok: false, reason: 'No target peerId'};
   }
-  const sendText = typeof window !== 'undefined' ? backend.messages.sendText : null;
+  const sendText = typeof window !== 'undefined' && window.rootScope ? backend.messages.sendText : null;
   if(typeof sendText !== 'function') {
     return {ok: false, reason: 'appMessagesManager.sendText unavailable'};
   }

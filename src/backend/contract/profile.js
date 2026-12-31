@@ -4,6 +4,7 @@ export const profileContract = Object.freeze({
   methods: Object.freeze([
     'canGiftPremium',
     'canViewStatistics',
+    'clearFallbackProfilePhoto',
     'deletePhotos',
     'downloadAvatar',
     'getAdminedPersonalChannels',
@@ -31,6 +32,7 @@ export const profileContract = Object.freeze({
     'invalidateAvatar',
     'isCachedUserBlocked',
     'loadAvatar',
+    'refreshFullPeer',
     'refreshPeerSettings',
     'refreshPeerSettingsIfNeeded',
     'setBotInfo',
@@ -41,6 +43,7 @@ export const profileContract = Object.freeze({
     'updatePersonalChannel',
     'updateProfile',
     'updateProfilePhoto',
+    'updateUserNote',
     'uploadContactProfilePhoto',
     'uploadProfilePhoto'
   ])

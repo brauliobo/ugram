@@ -16,6 +16,7 @@ export const messagesBindings = Object.freeze({
   clearAllDrafts: ['appDraftsManager', 'clearAllDrafts'],
   clickSponsoredMessage: ['appMessagesManager', 'clickSponsoredMessage'],
   confirmRepayRequest: ['appMessagesManager', 'confirmRepayRequest'],
+  createForumTopic: ['appMessagesManager', 'createForumTopic'],
   deleteMessageFromHistoryStorage: ['appMessagesManager', 'deleteMessageFromHistoryStorage'],
   deleteMessages: ['appMessagesManager', 'deleteMessages'],
   deleteScheduledMessages: ['appMessagesManager', 'deleteScheduledMessages'],

@@ -5,6 +5,7 @@ export const usersBindings = Object.freeze({
   canEdit: ['appUsersManager', 'canEdit'],
   checkUsername: ['appUsersManager', 'checkUsername'],
   clearRecentSearch: ['appUsersManager', 'clearRecentSearch'],
+  deleteContacts: ['appUsersManager', 'deleteContacts'],
   exportContactToken: ['appUsersManager', 'exportContactToken'],
   fetchUsers: ['appUsersManager', 'getApiUsers'],
   getBlocked: ['appUsersManager', 'getBlocked'],

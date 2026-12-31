@@ -18,6 +18,8 @@ export const businessBindings = Object.freeze({
   reorderQuickReplies: ['appBusinessManager', 'reorderQuickReplies'],
   resolveBusinessChatLink: ['appBusinessManager', 'resolveBusinessChatLink'],
   searchBusinessBots: ['appBusinessManager', 'searchBusinessBots'],
+  sendQuickReplyMessages: ['appBusinessManager', 'sendQuickReplyMessages'],
+  sendQuickReplyShortcut: ['appBusinessManager', 'sendQuickReplyShortcut'],
   toggleConnectedBotPaused: ['appBusinessManager', 'toggleConnectedBotPaused'],
   updateBusinessAwayMessage: ['appBusinessManager', 'updateBusinessAwayMessage'],
   updateBusinessGreetingMessage: ['appBusinessManager', 'updateBusinessGreetingMessage'],

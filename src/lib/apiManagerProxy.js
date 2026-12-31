@@ -15,6 +15,7 @@ import callbackify from '@helpers/callbackify';
 import {forgetLoadedURL} from '@helpers/dom/loadedUrlCache';
 import {getCurrentAccount} from '@lib/accounts/getCurrentAccount';
 import getProxiedManagers, {createProxiedManagersForAccount} from '@lib/getProxiedManagers';
+import {setTelegramInvoker} from '@/backends/telegram/transport';
 import noop from '@helpers/noop';
 import AccountController from '@lib/accounts/accountController';
 import getPeerTitle from '@components/wrappers/getPeerTitle';
@@ -421,5 +422,6 @@ Object.assign(
 );
 
 const apiManagerProxy = new ApiManagerProxy();
+setTelegramInvoker((payload, ack) => apiManagerProxy.invoke('manager', payload, ack));
 MOUNT_CLASS_TO.apiManagerProxy = apiManagerProxy;
 export default apiManagerProxy;

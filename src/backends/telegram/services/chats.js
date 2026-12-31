@@ -54,6 +54,7 @@ export const chatsBindings = Object.freeze({
   requestChatJoinWebView: ['appChatInvitesManager', 'requestChatJoinWebView'],
   resolveChannel: ['appChatsManager', 'resolveChannel'],
   setBoostsToUnblockRestrictions: ['appChatsManager', 'setBoostsToUnblockRestrictions'],
+  setChatAvailableReactions: ['appChatsManager', 'setChatAvailableReactions'],
   setDiscussionGroup: ['appChatsManager', 'setDiscussionGroup'],
   setGroupStickerSet: ['appChatsManager', 'setGroupStickerSet'],
   toggleAntiSpam: ['appChatsManager', 'toggleAntiSpam'],

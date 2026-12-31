@@ -55,6 +55,7 @@ export const chatsContract = Object.freeze({
     'requestChatJoinWebView',
     'resolveChannel',
     'setBoostsToUnblockRestrictions',
+    'setChatAvailableReactions',
     'setDiscussionGroup',
     'setGroupStickerSet',
     'toggleAntiSpam',

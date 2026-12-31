@@ -3,6 +3,7 @@ import {createManagerService} from '../transport';
 export const profileBindings = Object.freeze({
   canGiftPremium: ['appProfileManager', 'canGiftPremium'],
   canViewStatistics: ['appProfileManager', 'canViewStatistics'],
+  clearFallbackProfilePhoto: ['appProfileManager', 'clearFallbackProfilePhoto'],
   deletePhotos: ['appProfileManager', 'deletePhotos'],
   downloadAvatar: ['appAvatarsManager', 'downloadAvatar'],
   getAdminedPersonalChannels: ['appProfileManager', 'getAdminedPersonalChannels'],
@@ -30,6 +31,7 @@ export const profileBindings = Object.freeze({
   invalidateAvatar: ['appAvatarsManager', 'invalidateAvatar'],
   isCachedUserBlocked: ['appProfileManager', 'isCachedUserBlocked'],
   loadAvatar: ['appAvatarsManager', 'loadAvatar'],
+  refreshFullPeer: ['appProfileManager', 'refreshFullPeer'],
   refreshPeerSettings: ['appProfileManager', 'refreshPeerSettings'],
   refreshPeerSettingsIfNeeded: ['appProfileManager', 'refreshPeerSettingsIfNeeded'],
   setBotInfo: ['appProfileManager', 'setBotInfo'],
@@ -40,6 +42,7 @@ export const profileBindings = Object.freeze({
   updatePersonalChannel: ['appProfileManager', 'updatePersonalChannel'],
   updateProfile: ['appProfileManager', 'updateProfile'],
   updateProfilePhoto: ['appProfileManager', 'updateProfilePhoto'],
+  updateUserNote: ['appProfileManager', 'updateUserNote'],
   uploadContactProfilePhoto: ['appProfileManager', 'uploadContactProfilePhoto'],
   uploadProfilePhoto: ['appProfileManager', 'uploadProfilePhoto']
 });
