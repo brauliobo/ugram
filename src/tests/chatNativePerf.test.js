@@ -80,6 +80,7 @@ function createProxyHarness(mirrors = {}) {
     state: {},
     peers: {},
     dialogs: {},
+    dialogLists: {monoforum: {}, saved: {}, topics: {}},
     ...mirrors
   };
   proxy.folderUnreadCountCache = new Map();
@@ -335,9 +336,9 @@ describe('Chat native open & RPC storm elimination', () => {
       const accountNumber = getCurrentAccount();
       const proxy = createProxyHarness();
 
-      // 1. Mirrored topic in @stores/dialogs -> 0 RPCs
+      // 1. Mirrored topic in proxy.mirrors.dialogLists.topics -> 0 RPCs
       const mirroredTopic = {_: 'forumTopic', id: 42, peerId: -500, title: 'General'};
-      reconcileDialogList('topics', '-500_42', mirroredTopic);
+      proxy.mirrors.dialogLists.topics['-500_42'] = mirroredTopic;
       const fromMirror = await proxy.invoke('manager', {
         name: 'dialogsStorage',
         method: 'getForumTopic',
@@ -371,7 +372,7 @@ describe('Chat native open & RPC storm elimination', () => {
       expect(superInvokeSpy).toHaveBeenCalledTimes(1);
 
       // Cleanup mirrored entry
-      reconcileDialogList('topics', '-500_42', undefined);
+      delete proxy.mirrors.dialogLists.topics['-500_42'];
     });
 
     it('short-circuits cached peer flags, stars, anonymous sending, dialog index, and pinned orders with 0 worker RPCs', async() => {
