@@ -175,6 +175,21 @@ export default function VerticalVirtualList(props = {}) {
     }
     reconcile();
   };
+  let lastObservedHostHeight = scrollableHost?.clientHeight || 0;
+  let resizeObserver;
+  if(scrollableHost && typeof ResizeObserver === 'function') {
+    resizeObserver = new ResizeObserver(() => {
+      if(disposed) {
+        return;
+      }
+      const nextHostHeight = scrollableHost.clientHeight || 0;
+      if(nextHostHeight !== lastObservedHostHeight) {
+        lastObservedHostHeight = nextHostHeight;
+        reconcile();
+      }
+    });
+    resizeObserver.observe(scrollableHost);
+  }
   scrollableHost?.addEventListener('scroll', onScroll, {passive: true});
   if(typeof window !== 'undefined') {
     window.addEventListener(INTERFACE_SCALE_CHANGE_EVENT, onScaleChange);
@@ -190,6 +205,8 @@ export default function VerticalVirtualList(props = {}) {
       cancelAnimationFrame(scrollRaf);
       scrollRaf = 0;
     }
+    resizeObserver?.disconnect();
+    resizeObserver = undefined;
     scrollableHost?.removeEventListener('scroll', onScroll);
     if(typeof window !== 'undefined') {
       window.removeEventListener(INTERFACE_SCALE_CHANGE_EVENT, onScaleChange);

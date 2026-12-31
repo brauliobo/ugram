@@ -603,6 +603,10 @@ export class AppDialogsManager {
 
     // Paint cached dialogs on frame 0 BEFORE any worker RPCs (filter counts,
     // stories, suggestions, notify settings) so cold start never stalls on worker boot.
+    // Ensure All Chats tab container is visibly active immediately so the virtual list
+    // measures real viewport height on frame 0 before async folder tab hydration completes.
+    this.filtersRendered[FOLDER_ID_ALL]?.container?.classList.add('active');
+    this.xds[FOLDER_ID_ALL]?.scrollable?.container?.classList.add('active');
     this.isFirstDialogsLoad = true;
     try {
       this.xd.preloadDialogs();
@@ -646,7 +650,13 @@ export class AppDialogsManager {
 
     const wrapPromiseWithMiddleware = middlewarePromise(middleware);
     if(addFiltersPromise) {
-      void wrapPromiseWithMiddleware(addFiltersPromise).catch(noop);
+      void wrapPromiseWithMiddleware(addFiltersPromise).then(() => {
+        if(this.filterId === -1 || this.filterId === FOLDER_ID_ALL) {
+          this.filtersRendered[FOLDER_ID_ALL]?.container?.classList.add('active');
+          this.xds[FOLDER_ID_ALL]?.scrollable?.container?.classList.add('active');
+          onClick(0, false);
+        }
+      }).catch(noop);
     }
     if(haveFilters && this.showFiltersPromise) {
       void wrapPromiseWithMiddleware(this.showFiltersPromise).catch(noop);
