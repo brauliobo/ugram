@@ -1,0 +1,30 @@
+import {boot} from './app';
+import {TelegramServer} from '../telegramApi/server';
+
+export const peerUser = (user) => ({_: 'peerUser', user_id: user.id});
+
+/** Alice, already logged in, with one unread message from Bob. `history` adds to it before the app starts. */
+export async function chatWithBob(history = () => {}) {
+  const server = new TelegramServer();
+  const alice = server.world.addUser({firstName: 'Alice', phone: '15550100001'});
+  const bob = server.world.addUser({firstName: 'Bob', phone: '15550100002'});
+  server.world.send(bob.id, peerUser(alice), {text: 'Hello Alice'});
+  history(server.world, alice, bob);
+  const {user} = await boot({server, accounts: [alice]});
+  return {server, user, alice, bob};
+}
+
+export async function openChat(user, name) {
+  await user.click('.chatlist-chat', name);
+  await user.see('.bubble .translatable-message');
+}
+
+export async function send(user, text) {
+  await user.type('.input-message-input[data-peer-id]', text);
+  await user.click('.btn-send');
+}
+
+export async function chooseInMessageMenu(user, text, item) {
+  await user.contextMenu('.bubble .translatable-message', text);
+  await user.click('.chat-contextmenu.active .btn-menu-item', item);
+}
