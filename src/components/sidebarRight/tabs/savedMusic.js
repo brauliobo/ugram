@@ -11,17 +11,16 @@ import styles from '@components/sidebarRight/tabs/savedMusic.module.scss';
 import backend from '@backend';
 
 function createFakeMessage(doc, peerId, mid) {
-  return backend.peers.resolveOutputPeer(peerId).then(peer => ({
-    _: 'message',
+  return backend.peers.resolveOutputPeer(peerId).then((peer) => backend.model.message.buildLocal({
     id: mid,
     mid,
-    peer_id: peer,
+    peer,
     peerId,
     fromId: peerId,
     date: doc.date,
-    message: '',
-    pFlags: {local: true, fakeForSavedMusic: true},
-    media: {_: 'messageMediaDocument', document: doc, pFlags: {}}
+    text: '',
+    fakeForSavedMusic: true,
+    mediaDocument: doc
   }));
 }
 

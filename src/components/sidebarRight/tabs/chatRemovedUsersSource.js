@@ -1,9 +1,9 @@
 import createParticipantContextMenu from '@helpers/dom/createParticipantContextMenu';
 import showPickUserPopup from '@components/popups/pickUser';
-import hasRights from '@appManagers/utils/chats/hasRights';
 import { createSelectorForParticipants } from './participantsSelector';
 import { isRemovedParticipant } from './removedUsersSource';
 import backend from '@backend';
+import {ParticipantsFilterKind} from '@backend/model';
 export default async function createChatRemovedUsersSource(options) {
         const { tab, chatId, middleware } = options;
         const peerId = chatId.toPeerId(true);
@@ -13,13 +13,10 @@ export default async function createChatRemovedUsersSource(options) {
         ]);
         let selector;
         return {
-            canChangePermissions: hasRights(chat, 'change_permissions'),
+            canChangePermissions: backend.model.peer.hasRights(chat, 'change_permissions'),
             caption: isBroadcast ? 'NoBlockedChannel2' : 'NoBlockedGroup2',
             createSelector: (selectorOptions) => {
-                const result = createSelectorForParticipants(Object.assign(Object.assign({}, selectorOptions), { peerId, channelParticipantsFilter: (q) => ({
-                        _: 'channelParticipantsKicked',
-                        q
-                    }), channelParticipantsUpdatePeerId: peerId, channelParticipantsUpdateFilter: isRemovedParticipant }));
+                const result = createSelectorForParticipants(Object.assign(Object.assign({}, selectorOptions), { peerId, channelParticipantsFilter: (q) => backend.model.input.participantsFilter(ParticipantsFilterKind.KICKED, q), channelParticipantsUpdatePeerId: peerId, channelParticipantsUpdateFilter: isRemovedParticipant }));
                 selector = result.selector;
                 return result;
             },

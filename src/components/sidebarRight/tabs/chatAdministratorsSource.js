@@ -2,10 +2,9 @@ import createParticipantContextMenu from '@helpers/dom/createParticipantContextM
 import { handleChannelsTooMuch } from '@components/popups/channelsTooMuch';
 import showPickUserPopup from '@components/popups/pickUser';
 import { openUserPermissionsTab } from '@components/solidJsTabs/tabs';
-import hasRights from '@appManagers/utils/chats/hasRights';
-import { isParticipantAdmin } from '@appManagers/utils/chats/isParticipantAdmin';
 import { createSelectorForParticipants } from './participantsSelector';
 import backend from '@backend';
+import {ParticipantsFilterKind} from '@backend/model';
 export default async function createChatAdministratorsSource(options) {
         var _a;
         const { tab, chatId, middleware } = options;
@@ -19,18 +18,18 @@ export default async function createChatAdministratorsSource(options) {
         const canSeeAntiSpam = !isBroadcast &&
             chat.participants_count >= appConfig.telegram_antispam_group_size_min;
         return {
-            canAddAdmins: hasRights(chat, 'add_admins'),
+            canAddAdmins: backend.model.peer.hasRights(chat, 'add_admins'),
             antiSpam: canSeeAntiSpam ? {
-                checked: !!((_a = chatFull === null || chatFull === void 0 ? void 0 : chatFull.pFlags) === null || _a === void 0 ? void 0 : _a.antispam),
-                disabled: !hasRights(chat, 'delete_messages'),
+                checked: backend.model.peer.isAntispam(chatFull),
+                disabled: !backend.model.peer.hasRights(chat, 'delete_messages'),
                 toggle: (checked) => handleChannelsTooMuch(() => {
                     return backend.chats.toggleAntiSpam(chatId, checked);
                 })
             } : undefined,
             createSelector: (selectorOptions) => {
                 return createSelectorForParticipants(Object.assign(Object.assign({}, selectorOptions), { peerId, channelParticipantsFilter: (q) => {
-                        return { _: 'channelParticipantsAdmins', q };
-                    }, channelParticipantsUpdateFilter: isParticipantAdmin }));
+                        return backend.model.input.participantsFilter(ParticipantsFilterKind.ADMINS, q);
+                    }, channelParticipantsUpdateFilter: (participant) => backend.model.participant.isAdmin(participant) }));
             },
             openAddAdmin: (openPermissions) => {
                 const popup = showPickUserPopup({

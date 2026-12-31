@@ -2,6 +2,8 @@ import {FontFamily} from '@config/font';
 import {hexToRgb, mixColors} from '@helpers/color';
 import {formatSystemDateTime, formatSystemDateTimestamp, formatSystemTime} from '@helpers/date';
 import formatNumber from '@helpers/number/formatNumber';
+import backend from '@backend';
+import {StatsKind} from '@backend/model';
 import {DAY_COLORS, NIGHT_COLORS} from '@lib/tchart/chart/constants';
 
 export const GRAPH_TITLE_KEYS = {
@@ -331,7 +333,7 @@ export function parseGraphData(statsGraph, {title, percentage = false, formatter
 }
 
 export function formatStatDelta(value) {
-  if(!value || value._ !== 'statsAbsValueAndPrev') return null;
+  if(!value || backend.model.peer.statsKind(value) !== StatsKind.ABS_VALUE) return null;
   const current = value.current || 0;
   const previous = value.previous || 0;
   const diff = current - previous;
@@ -348,7 +350,7 @@ export function formatStatDelta(value) {
 }
 
 export function formatPercentMetric(value) {
-  if(!value || value._ !== 'statsPercentValue') return null;
+  if(!value || backend.model.peer.statsKind(value) !== StatsKind.PERCENT_VALUE) return null;
   const part = value.part || 0;
   const total = value.total || 0;
   const pct = total ? Math.round((part / total) * 1000) / 10 : 0;
@@ -367,7 +369,8 @@ export function formatPeriod(period) {
 export function formatOverviewMetric(key, titleKey, value) {
   if(value === undefined || value === null) return null;
 
-  if(value._ === 'statsPercentValue') {
+  const valueKind = backend.model.peer.statsKind(value);
+  if(valueKind === StatsKind.PERCENT_VALUE) {
     const formatted = formatPercentMetric(value);
     return {
       key,
@@ -378,7 +381,7 @@ export function formatOverviewMetric(key, titleKey, value) {
     };
   }
 
-  if(value._ === 'statsAbsValueAndPrev') {
+  if(valueKind === StatsKind.ABS_VALUE) {
     const current = value.current || 0;
     const previous = value.previous || 0;
     if(OPTIONAL_ZERO_METRICS.has(key) && current <= 0 && previous <= 0) {
@@ -412,7 +415,8 @@ export function buildOverviewMetrics(stats, {isPoll = false} = {}) {
   }
 
   let specs;
-  if(stats._ === 'stats.broadcastStats' || stats.followers || stats.views_per_post || stats.enabled_notifications) {
+  const statsKind = backend.model.peer.statsKind(stats);
+  if(statsKind === StatsKind.BROADCAST || stats.followers || stats.views_per_post || stats.enabled_notifications) {
     specs = [
       ['followers', 'FollowersChartTitle'],
       ['enabled_notifications', 'EnabledNotifications'],
@@ -423,7 +427,7 @@ export function buildOverviewMetrics(stats, {isPoll = false} = {}) {
       ['shares_per_story', 'SharesPerStory'],
       ['reactions_per_story', 'ReactionsPerStory']
     ];
-  } else if(stats._ === 'stats.megagroupStats' || stats.members || stats.messages || stats.viewers || stats.posters) {
+  } else if(statsKind === StatsKind.SUPERGROUP || stats.members || stats.messages || stats.viewers || stats.posters) {
     specs = [
       ['members', 'MembersOverviewTitle'],
       ['messages', 'MessagesOverview'],
@@ -559,7 +563,7 @@ export async function mountStatisticsChart({
   const zoomToken = statsGraph?.zoom_token;
   const xOnZoom = zoomToken && typeof loadAsyncGraph === 'function' ? async(x) => {
     const zoomedGraph = await loadAsyncGraph(zoomToken, x, dcId);
-    if(!zoomedGraph || zoomedGraph._ !== 'statsGraph') {
+    if(!zoomedGraph || backend.model.peer.statsKind(zoomedGraph) !== StatsKind.GRAPH) {
       return undefined;
     }
     return parseGraphData(zoomedGraph, {

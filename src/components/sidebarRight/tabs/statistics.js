@@ -13,7 +13,6 @@ import wrapMessageForReply from '@components/wrappers/messageForReply';
 import {formatFullSentTime} from '@helpers/date';
 import Icon from '@components/icon';
 import Row from '@components/row';
-import getServerMessageId from '@appManagers/utils/messageId/getServerMessageId';
 import {createStoriesViewerWithPeer} from '@components/stories/viewer';
 import {
   buildOverviewMetrics,
@@ -26,17 +25,13 @@ import {
   mountStatisticsChart
 } from '@components/sidebarRight/tabs/statisticsCharts';
 import backend from '@backend';
+import {StatsKind} from '@backend/model';
 
 const STATS_TIMEOUT_MS = 45000;
 const INITIAL_EAGER_ASYNC_GRAPHS = 2;
 const INITIAL_TOP_PEERS_LIMIT = 10;
 
-export const makeAbsStats = (current, approximate) => ({
-  _: 'statsAbsValueAndPrev',
-  current,
-  previous: 0,
-  approximate
-});
+export const makeAbsStats = (current, approximate) => backend.model.peer.createAbsStats(current, approximate);
 
 export const createLoadableList = (props = {}) => {
   const state = {rendered: [], values: [], left: 0, count: 0, ...props};
@@ -194,10 +189,11 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
     section.body.append(list);
 
     for(const item of items) {
-      if(item._ !== 'postInteractionCountersMessage' && item._ !== 'postInteractionCountersStory') {
+      const itemKind = backend.model.peer.statsKind(item);
+      if(itemKind !== StatsKind.INTERACTION_MESSAGE && itemKind !== StatsKind.INTERACTION_STORY) {
         continue;
       }
-      const isStory = item._ === 'postInteractionCountersStory';
+      const isStory = itemKind === StatsKind.INTERACTION_STORY;
       const row = new Row({
         title: true,
         titleRight: i18n('Views', [numberThousandSplitter(item.views || 0)]),
@@ -230,7 +226,7 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
           row.subtitle.replaceChildren(formatFullSentTime(storyItem.date));
         }).catch(() => undefined);
       } else {
-        const serverId = getServerMessageId(item.msg_id);
+        const serverId = backend.model.message.serverId(item.msg_id);
         row.title.textContent = `Post #${serverId}`;
         row.container.onclick = () => {
           appImManager.setInnerPeer({
@@ -321,12 +317,13 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
     }
 
     let parts;
-    if(item._ === 'statsGroupTopPoster') {
+    const itemKind = backend.model.peer.statsKind(item);
+    if(itemKind === StatsKind.TOP_POSTER) {
       parts = [
         item.messages && i18n('messages', [item.messages]),
         item.avg_chars && i18n('CharactersPerMessage', [i18n('Characters', [item.avg_chars])])
       ];
-    } else if(item._ === 'statsGroupTopAdmin') {
+    } else if(itemKind === StatsKind.TOP_ADMIN) {
       parts = [
         item.deleted && i18n('Deletions', [item.deleted]),
         item.banned && i18n('Bans', [item.banned]),
@@ -434,9 +431,10 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
 
       const stats = result?.stats || result || {};
       const dcId = result?.dcId;
-      if(stats._ === 'stats.megagroupStats') {
+      const statsKind = backend.model.peer.statsKind(stats);
+      if(statsKind === StatsKind.SUPERGROUP) {
         statsMode = 'megagroup';
-      } else if(stats._ === 'stats.broadcastStats') {
+      } else if(statsKind === StatsKind.BROADCAST) {
         statsMode = 'broadcast';
       }
       const nextContent = document.createDocumentFragment();
@@ -539,7 +537,8 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
       let asyncIndex = 0;
 
       for(const {key, graph, titleKey, percentage} of graphEntries) {
-        if(graph._ === 'statsGraphError') {
+        const graphKind = backend.model.peer.statsKind(graph);
+        if(graphKind === StatsKind.GRAPH_ERROR) {
           if(isPoll) {
             const titleText = i18n(titleKey).textContent;
             const graphSection = createSection(titleText);
@@ -563,7 +562,7 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
         graphSection.body.append(chartHost);
         nextContent.append(graphSection.container);
 
-        if(graph._ === 'statsGraph') {
+        if(graphKind === StatsKind.GRAPH) {
           chartHost.append(createChartPlaceholder());
           void mountChartInto({
             chartHost,
@@ -575,7 +574,7 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
             if(!middleware()) return;
             graphSection.container.remove();
           });
-        } else if(graph._ === 'statsGraphAsync') {
+        } else if(graphKind === StatsKind.GRAPH_ASYNC) {
           chartHost.append(createChartPlaceholder());
           const loadThisAsyncGraph = (priority = false) => {
             if(!chartHost.firstElementChild || chartHost.querySelector('.statistics-chart-error')) {
@@ -585,7 +584,8 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
               if(!middleware()) return;
               const resolved = await backend.statistics.loadAsyncGraph(graph.token, undefined, dcId);
               if(!middleware()) return;
-              if(!resolved || resolved._ === 'statsGraphError') {
+              const isResolvedError = backend.model.peer.statsKind(resolved) === StatsKind.GRAPH_ERROR;
+              if(!resolved || isResolvedError) {
                 if(isPoll) {
                   chartHost.replaceChildren();
                   const msg = document.createElement('div');
@@ -594,7 +594,7 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
                     i18n('PollStats.NoVotes').textContent :
                     errorText(resolved);
                   chartHost.append(msg);
-                } else if(isEmptyGraphError(resolved) || resolved?._ === 'statsGraphError') {
+                } else if(isEmptyGraphError(resolved) || isResolvedError) {
                   graphSection.container.remove();
                 }
                 return;

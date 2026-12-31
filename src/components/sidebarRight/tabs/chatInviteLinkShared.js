@@ -1,6 +1,5 @@
 import { i18n } from '@lib/langPack';
 import lottieLoader from '@lib/lottie/lottieLoader';
-import hasRights from '@lib/appManagers/utils/chats/hasRights';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import { InviteLink } from '@components/sidebarLeft/tabs/inviteLink';
 import { isActiveInvite } from '@components/vueTabs/inviteLinkSharedModel';
@@ -28,7 +27,7 @@ export class ChatInviteLink extends InviteLink {
         }
         let hasSomething;
         if (!isUsername) {
-            if (chatInvite.pFlags.revoked) {
+            if (backend.model.chatInvite.isRevoked(chatInvite)) {
                 this.onButtonClick = () => this.options.actions.deleteLink();
                 hasSomething = 'DeleteLink';
             }
@@ -91,7 +90,7 @@ export function getChatInviteLinksInitArgs(chatId, adminId) {
         animationData: !adminId && lottieLoader.loadAnimationFromURLManually('UtyanLinks'),
         invites: backend.chats.getExportedChatInvites({ chatId, adminId }),
         invitesRevoked: backend.chats.getExportedChatInvites({ chatId, adminId, revoked: true }),
-        adminsInvites: !adminId && hasRights(apiManagerProxy.getChat(chatId), 'change_type') && backend.chats.getAdminsWithInvites(chatId),
+        adminsInvites: !adminId && backend.model.peer.hasRights(apiManagerProxy.getChat(chatId), 'change_type') && backend.chats.getAdminsWithInvites(chatId),
         chatFull: backend.profile.getChatFull(chatId)
     };
 }

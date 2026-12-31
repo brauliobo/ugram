@@ -45,7 +45,7 @@ function appendRow(list, boost, middleware) {
       if(middleware()) title.append(element);
     });
   else
-    title.textContent = boost.stars ? i18n('Stars', [boost.stars]).textContent : i18n(boost.pFlags?.unclaimed ? 'BoostingUnclaimed' : 'BoostingToBeDistributed').textContent;
+    title.textContent = boost.stars ? i18n('Stars', [boost.stars]).textContent : i18n(backend.model.peer.isBoostUnclaimed(boost) ? 'BoostingUnclaimed' : 'BoostingToBeDistributed').textContent;
   subtitle.textContent = i18n('BoostsExpiration', [boost.multiplier || 1, formatSystemDateTimestamp(boost.expires)]).textContent;
   content.append(title, subtitle);
   row.append(media, content);

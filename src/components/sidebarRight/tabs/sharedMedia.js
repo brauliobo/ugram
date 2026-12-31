@@ -22,10 +22,8 @@ import {createPeerProfileMount} from '@components/profile/peerProfileMount';
 import showShareContactPicker from '@components/profile/shareContact';
 import {showPeerReport} from '@components/popups/reportAd';
 import showBirthdayPopup from '@components/popups/birthday';
-import getMessageThreadId from '@appManagers/utils/messages/getMessageThreadId';
 import liteMode from '@helpers/liteMode';
 import addChatUsers from '@components/addChatUsers';
-import getPeerId from '@appManagers/utils/peers/getPeerId';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import ButtonMenuToggle, {createButtonMenuVisibility} from '@components/buttonMenuToggle';
 import {useIsFrozen} from '@stores/appState';
@@ -33,7 +31,6 @@ import {profileStarGiftsButtonMenu} from '@components/stargifts/profileList';
 import {profileStoriesButtonMenu} from '@components/stories/profileList';
 import {openAvatarPhotoViewer, openPinnedGiftViewer} from '@components/mediaViewer/profileDetailViewerMount';
 import namedPromises from '@helpers/namedPromises';
-import hasRights from '@lib/appManagers/utils/chats/hasRights';
 import createButtonMenuCheckboxFilters from '@components/buttonMenuCheckboxFilters';
 import createContextMenu from '@helpers/dom/createContextMenu';
 import findUpClassName from '@helpers/dom/findUpClassName';
@@ -145,10 +142,10 @@ export default function initSharedMedia(tab) {
         // Mirror tdesktop's EditPeerInfoBox::Available — the Edit button is shown to any
         // admin, not only those holding the change_info right, so an admin who can manage
         // members/permissions/etc. can still reach the edit screen.
-        if(chat._ === 'channel') {
-          show = !chat.pFlags.monoforum && (hasRights(chat, 'just_admin') || hasRights(chat, 'change_info'));
+        if(backend.model.peer.isChannel(chat) && !backend.model.peer.isForbidden(chat)) {
+          show = !backend.model.peer.isMonoforum(chat) && (backend.model.peer.hasRights(chat, 'just_admin') || backend.model.peer.hasRights(chat, 'change_info'));
         } else {
-          show = hasRights(chat, 'change_info') || hasRights(chat, 'change_permissions');
+          show = backend.model.peer.hasRights(chat, 'change_info') || backend.model.peer.hasRights(chat, 'change_permissions');
         }
       }
     }
@@ -327,7 +324,7 @@ export default function initSharedMedia(tab) {
         filtered = [message].filter((message) => {
           const savedPeerId = message.saved_peer_id;
           return savedPeerId &&
-            getPeerId(savedPeerId) === tab.searchSuper.searchContext.peerId &&
+            backend.model.peer.peerId(savedPeerId) === tab.searchSuper.searchContext.peerId &&
             !history.some((m) => m.mid === message.mid);
         });
       } else {
@@ -357,7 +354,7 @@ export default function initSharedMedia(tab) {
       return;
     }
     const isForum = await backend.peers.isForum(peerId);
-    const threadId = getMessageThreadId(message, {isForum});
+    const threadId = backend.model.message.threadId(message, {isForum});
     if(tab.peerId === peerId && tab.threadId === threadId) {
       tab.searchSuper.updateMediaCountersByMessage(message, 1);
     }
@@ -847,9 +844,10 @@ export default function initSharedMedia(tab) {
     let isEditableBroadcast = false;
     if(tab.peerId.isAnyChat()) {
       const chat = apiManagerProxy.getChat(tab.peerId.toChatId());
-      isEditableBroadcast = chat?._ === 'channel' &&
-        !!chat.pFlags.broadcast &&
-        hasRights(chat, 'change_info');
+      isEditableBroadcast = backend.model.peer.isChannel(chat) &&
+        !backend.model.peer.isForbidden(chat) &&
+        backend.model.peer.hasBroadcastFlag(chat) &&
+        backend.model.peer.hasRights(chat, 'change_info');
     }
     return canSetMainProfileTabForMediaType(mediaTab.type, {
       isSelf: tab.peerId === rootScope.myId,

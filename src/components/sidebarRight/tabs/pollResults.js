@@ -3,7 +3,6 @@ import appSidebarRight from '..';
 import appDialogsManager from '@lib/appDialogsManager';
 import {i18n} from '@lib/langPack';
 import setInnerHTML from '@helpers/dom/setInnerHTML';
-import getPeerId from '@appManagers/utils/peers/getPeerId';
 import wrapRichText from '@lib/richTextProcessor/wrapRichText';
 import wrapTextWithEntities from '@lib/richTextProcessor/wrapTextWithEntities';
 import {formatFullSentTimeRaw} from '@helpers/date';
@@ -33,7 +32,7 @@ export default class AppPollResultsTab extends SliderSuperTab {
     const poll = await backend.polls.getPoll(message.media.poll.id);
     if(!middleware())
       return;
-    this.setTitle(poll.poll.pFlags.quiz ? 'PollResults.Title.Quiz' : 'PollResults.Title.Poll');
+    this.setTitle(backend.model.poll.isQuiz(poll.poll) ? 'PollResults.Title.Quiz' : 'PollResults.Title.Poll');
     const header = document.createElement('div');
     header.className = 'sidebar-header__rows';
     const title = document.createElement('div');
@@ -66,7 +65,7 @@ export default class AppPollResultsTab extends SliderSuperTab {
       let offset;
       let moreButton;
       const load = async() => {
-        if(answer._ !== 'pollAnswer' || !middleware())
+        if(!backend.model.poll.isPollAnswer(answer) || !middleware())
           return;
         if(moreButton) {
           moreButton.disabled = true;
@@ -77,7 +76,7 @@ export default class AppPollResultsTab extends SliderSuperTab {
             return;
           offset = votes.next_offset;
           const elements = votes.votes.map((vote) => {
-            const {dom} = appDialogsManager.addDialogNew({peerId: getPeerId(vote.peer), container: false, rippleEnabled: false, meAsSaved: false, avatarSize: 'small', withStories: false, wrapOptions: {middleware}, dontSetActive: true});
+            const {dom} = appDialogsManager.addDialogNew({peerId: backend.model.peer.peerId(vote.peer), container: false, rippleEnabled: false, meAsSaved: false, avatarSize: 'small', withStories: false, wrapOptions: {middleware}, dontSetActive: true});
             dom.lastMessageSpan?.parentElement?.remove();
             const {dateEl, timeEl} = formatFullSentTimeRaw(vote.date);
             const time = document.createElement('span');

@@ -4,26 +4,16 @@ import showPickUserPopup from '@components/popups/pickUser';
 import { toastNew } from '@components/toast';
 import getPeerTitle from '@components/wrappers/getPeerTitle';
 import createParticipantContextMenu from '@helpers/dom/createParticipantContextMenu';
-import getParticipantPeerId from '@appManagers/utils/chats/getParticipantPeerId';
-import { isParticipantAdmin, isParticipantCreator } from '@appManagers/utils/chats/isParticipantAdmin';
 import rootScope from '@lib/rootScope';
-import { createSelectorForTab } from './participantsSelector';
-import { isRemovedParticipant } from './removedUsersSource';
+import {createSelectorForTab} from './participantsSelector';
+import {isRemovedParticipant} from './removedUsersSource';
 import backend from '@backend';
-const makeRemovedParticipant = (participantId) => ({
-    _: 'channelParticipantBanned',
-    pFlags: { left: true },
-    peer: {
-        _: 'peerUser',
-        user_id: participantId.toUserId()
-    },
-    kicked_by: rootScope.myId.toUserId(),
-    date: Math.floor(Date.now() / 1000),
-    banned_rights: {
-        _: 'chatBannedRights',
-        pFlags: { view_messages: true },
-        until_date: 0
-    }
+import {ParticipantsFilterKind} from '@backend/model';
+
+const makeRemovedParticipant = (participantId) => backend.model.participant.createBanned({
+  userId: participantId.toUserId(),
+  kickedBy: rootScope.myId.toUserId(),
+  date: Math.floor(Date.now() / 1000)
 });
 export default async function createCommunityRemovedUsersSource(options) {
         const { tab, communityId, middleware } = options;
@@ -39,7 +29,7 @@ export default async function createCommunityRemovedUsersSource(options) {
                 selector.deletePeerId(participantId);
                 return;
             }
-            const updatedParticipantId = getParticipantPeerId(participant);
+            const updatedParticipantId = backend.model.participant.peerId(participant);
             selector.participants.set(updatedParticipantId, participant);
             if (!selector.getElementByKey(updatedParticipantId)) {
                 await selector.renderResultsFunc([updatedParticipantId], false);
@@ -76,10 +66,9 @@ export default async function createCommunityRemovedUsersSource(options) {
                     await syncParticipant(participantId, participant);
                     return;
                 }
-                if (isParticipantCreator(participant) ||
-                    (isParticipantAdmin(participant) &&
-                        !participant
-                            .pFlags.can_edit)) {
+                if(backend.model.participant.isCreator(participant) ||
+                    (backend.model.participant.isAdmin(participant) &&
+                        !backend.model.participant.canEdit(participant))) {
                     toastNew({ langPackKey: 'AddBannedErrorAdmin' });
                     return;
                 }
@@ -115,8 +104,7 @@ export default async function createCommunityRemovedUsersSource(options) {
             createSelector: (selectorOptions) => {
                 const result = createSelectorForTab(Object.assign(Object.assign({}, selectorOptions), { peerType: ['custom'], channelParticipantsUpdatePeerId: communityId.toPeerId(true), channelParticipantsUpdateFilter: isRemovedParticipant, getMoreCustom: createCommunityParticipantsLoader({
                         communityId,
-                        manager: backend.profile,
-                        filter: (q) => ({ _: 'channelParticipantsKicked', q }),
+                        filter: (q) => backend.model.input.participantsFilter(ParticipantsFilterKind.KICKED, q),
                         onParticipant: (participantId, participant) => {
                             selector.participants.set(participantId, participant);
                         },
@@ -132,7 +120,6 @@ export default async function createCommunityRemovedUsersSource(options) {
                     excludePeerIds: new Set(selector.participants.keys()),
                     getMoreCustom: createCommunityParticipantCandidatesLoader({
                         communityId,
-                        manager: backend.communities,
                         limit: COMMUNITY_PARTICIPANTS_PAGE_SIZE,
                         kind: 'ban'
                     }),

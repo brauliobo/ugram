@@ -1,3 +1,5 @@
+import backend from '@backend';
+
 export default function createCommunityParticipantCandidatesLoader(options) {
     let query;
     let offset = {
@@ -12,7 +14,7 @@ export default function createCommunityParticipantCandidatesLoader(options) {
                 recent: 0
             };
         }
-        const result = await options.manager.getParticipantCandidates(Object.assign({ communityId: options.communityId, query,
+        const result = await backend.communities.getParticipantCandidates(Object.assign({ communityId: options.communityId, query,
             offset, limit: options.limit }, (options.kind ? { kind: options.kind } : {})));
         if (!middleware()) {
             return;

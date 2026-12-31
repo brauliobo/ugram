@@ -1,5 +1,10 @@
+import backend from '@backend';
+import {MediaKind} from '@backend/model';
+
 export function getPhoto(message) {
-  return message?._ === 'message' && message.media?._ === 'messageMediaPhoto' && message.media.photo?._ === 'photo' ?
+  return backend.model.message.isRegular(message) &&
+    backend.model.media.kind(message.media) === MediaKind.PHOTO &&
+    backend.model.media.isPhoto(message.media.photo) ?
     message.media.photo :
     undefined;
 }
