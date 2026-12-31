@@ -846,7 +846,7 @@ export default function initSharedMedia(tab) {
       const chat = apiManagerProxy.getChat(tab.peerId.toChatId());
       isEditableBroadcast = backend.model.peer.isChannel(chat) &&
         !backend.model.peer.isForbidden(chat) &&
-        backend.model.peer.hasBroadcastFlag(chat) &&
+        backend.model.peer.isBroadcast(chat) &&
         backend.model.peer.hasRights(chat, 'change_info');
     }
     return canSetMainProfileTabForMediaType(mediaTab.type, {

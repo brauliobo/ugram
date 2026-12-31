@@ -28,7 +28,7 @@ const subtitle = computed(() => {
   const {canSelect, participantsCount, peer} = props.row;
   if(backend.model.peer.isUser(peer)) return t(backend.model.peer.isBot(peer) ? 'SharedFolder.Cant.ShareBots' : 'SharedFolder.Cant.ShareUsers');
   if(!canSelect) return t('SharedFolder.Cant.Share');
-  return t(backend.model.peer.hasBroadcastFlag(peer) ? 'Peer.Status.Subscribers' : 'Peer.Status.Member', [numberThousandSplitter(participantsCount)]);
+  return t(backend.model.peer.isBroadcast(peer) ? 'Peer.Status.Subscribers' : 'Peer.Status.Member', [numberThousandSplitter(participantsCount)]);
 });
 
 let rejectTimer;

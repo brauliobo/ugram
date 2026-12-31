@@ -51,7 +51,7 @@ export function canSelectSharedFolderPeer(peer, hasInvite) {
 export function getSharedFolderPeerRejection(peer) {
   if(!peer) return SharedFolderRejection.unavailable;
   if(backend.model.peer.isUser(peer)) return backend.model.peer.isBot(peer) ? SharedFolderRejection.bot : SharedFolderRejection.private;
-  return backend.model.peer.hasBroadcastFlag(peer) ? SharedFolderRejection.channel : SharedFolderRejection.group;
+  return backend.model.peer.isBroadcast(peer) ? SharedFolderRejection.channel : SharedFolderRejection.group;
 }
 
 export function createSharedFolderController(options) {

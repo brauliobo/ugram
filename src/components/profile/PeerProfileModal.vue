@@ -33,7 +33,7 @@ const modalTitleKey = computed(() => {
   const current = snapshot.value;
   if(current.isTopic) return 'Profile.Info.Topic';
   if(current.bot) return 'Profile.Info.Bot';
-  if(current.chatManagement?.isBroadcast || (backend.model.peer.isChannel(current.peer) && !backend.model.peer.isForbidden(current.peer) && backend.model.peer.hasBroadcastFlag(current.peer))) {
+  if(current.chatManagement?.isBroadcast || (backend.model.peer.isChannel(current.peer) && !backend.model.peer.isForbidden(current.peer) && backend.model.peer.isBroadcast(current.peer))) {
     return 'Profile.Info.Channel';
   }
   if(backend.model.peer.isUser(current.peer) || current.peerId?.isUser?.()) {

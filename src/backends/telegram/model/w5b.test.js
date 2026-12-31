@@ -2,18 +2,18 @@ import {describe, expect, it} from 'vitest';
 import telegramModel from './index.js';
 
 describe('telegram model W5b additions', () => {
-  it('checks strict broadcast flag separately from isBroadcast', () => {
+  it('checks strict broadcast flag separately from isBroadcastChannel', () => {
     const channelNoFlags = {_: 'channel', pFlags: {}};
     const channelBroadcast = {_: 'channel', pFlags: {broadcast: true}};
     const channelForbiddenBroadcast = {_: 'channelForbidden', pFlags: {broadcast: true}};
     const channelForbiddenNoFlags = {_: 'channelForbidden', pFlags: {}};
 
-    expect(telegramModel.peer.hasBroadcastFlag(channelNoFlags)).toBe(false);
+    expect(telegramModel.peer.isBroadcast(channelNoFlags)).toBe(false);
     expect(telegramModel.peer.isBroadcastChannel(channelNoFlags)).toBe(true);
-    expect(telegramModel.peer.hasBroadcastFlag(channelBroadcast)).toBe(true);
-    expect(telegramModel.peer.hasBroadcastFlag(channelForbiddenBroadcast)).toBe(true);
-    expect(telegramModel.peer.hasBroadcastFlag(channelForbiddenNoFlags)).toBe(false);
-    expect(telegramModel.peer.hasBroadcastFlag(null)).toBe(false);
+    expect(telegramModel.peer.isBroadcast(channelBroadcast)).toBe(true);
+    expect(telegramModel.peer.isBroadcast(channelForbiddenBroadcast)).toBe(true);
+    expect(telegramModel.peer.isBroadcast(channelForbiddenNoFlags)).toBe(false);
+    expect(telegramModel.peer.isBroadcast(null)).toBe(false);
   });
 
   it('reads community link metadata and request visibility', () => {

@@ -129,7 +129,7 @@ export class ChatAdministratorRights extends CheckboxFields {
         var _a, _b;
         const options = this.options;
         const chat = options.chat;
-        const isBroadcast = backend.model.peer.hasBroadcastFlag(chat);
+        const isBroadcast = backend.model.peer.isBroadcast(chat);
         const isForum = backend.model.peer.isForum(chat);
         const rights = this.rights = (_a = options.rights) !== null && _a !== void 0 ? _a : (options.participant ? options.participant.admin_rights : undefined);
         const manageMessagesNested = isBroadcast && [

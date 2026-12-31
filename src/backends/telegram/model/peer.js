@@ -730,7 +730,6 @@ export default Object.freeze({
       !!disallowed.disallow_premium_gifts &&
       !!disallowed.disallow_stargifts_from_channels;
   },
-  hasBroadcastFlag: (peer) => !!peer?.pFlags?.broadcast,
   linkedCommunityId: (peer) => getLinkedCommunityId(peer),
   communityLinkedPeerKind: (peer, linked, dialog) => getCommunityLinkedPeerKind(peer, linked, dialog),
   isCommunityRequestVisible: (request) => !!request?.pFlags?.visible,

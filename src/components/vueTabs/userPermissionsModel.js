@@ -38,7 +38,7 @@ function getPermissionField(definition, options) {
     };
 }
 function getAdminPermissionDefinitions(chat) {
-    const broadcast = isChannel(chat) && backend.model.peer.hasBroadcastFlag(chat);
+    const broadcast = isChannel(chat) && backend.model.peer.isBroadcast(chat);
     const forum = isChannel(chat) && backend.model.peer.isForum(chat);
     const definitions = [{
             key: 'change_info',

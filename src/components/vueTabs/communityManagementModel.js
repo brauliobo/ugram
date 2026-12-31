@@ -5,7 +5,7 @@ export function getCommunityPeerKind(peer) {
     if(backend.model.peer.isBot(peer)) {
         return 'bot';
     }
-    if(backend.model.peer.isChannel(peer) && !backend.model.peer.isForbidden(peer) && backend.model.peer.hasBroadcastFlag(peer)) {
+    if(backend.model.peer.isChannel(peer) && !backend.model.peer.isForbidden(peer) && backend.model.peer.isBroadcast(peer)) {
         return 'channel';
     }
     return 'group';

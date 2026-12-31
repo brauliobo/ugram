@@ -168,7 +168,8 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | `getServerMessageId(mid)` | `backend.model.message.serverId` | `number` |
 | `isEphemeralMessageId(mid)` | `backend.model.message.isEphemeralId` | `boolean` |
 | `inputReplyToEphemeralMessage` | `backend.model.message.isEphemeralReplyTarget` | `boolean` |
-| `message.pFlags.local` / `isLocalMessage` | `backend.model.message.isLocal` | `boolean` |
+| `message.pFlags.local` (client-only placeholder / sponsored / bot bio) | `backend.model.message.isClientOnly` | `boolean` |
+| `isLocalMessage` (`is_outgoing \|\| currentlyTyping`, not yet on server) | `backend.model.message.isPending` | `boolean` |
 | `message.pFlags.ephemeral` / `isEphemeralMessage` | `backend.model.message.isEphemeral` | `boolean` |
 | `isOwnMessage(message)` | `backend.model.message.isOwn` | `boolean` |
 | `isMessageRestricted(message)` | `backend.model.message.isRestricted` | `boolean` |
@@ -678,7 +679,6 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | `message.action._` human label | `backend.model.message.serviceActionLabel` | `string` |
 | `convertKeyToInputKey(privacyKey._)` | `backend.model.privacy.privacyKeyInputName` | `string` |
 | `convertKeyToInputKey(notifyPeer._)` | `backend.model.notification.notifyPeerInputKey` | `string` |
-| `peer.pFlags.broadcast` (strict flag) | `backend.model.peer.hasBroadcastFlag` | `boolean` |
 | `getLinkedCommunityId(peer)` | `backend.model.peer.linkedCommunityId` | `ChatId \| undefined` |
 | `getCommunityLinkedPeerKind(peer, linked, dialog)` | `backend.model.peer.communityLinkedPeerKind` | `string` |
 | `profileTab*` (posts, gifts, media, files, music, voice, links, gifs) | `backend.model.peer.profileTabKind` | `ProfileTabKind` |

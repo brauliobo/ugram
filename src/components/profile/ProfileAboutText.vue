@@ -39,7 +39,7 @@ function getAboutWatchSignature() {
   const peer = props.peer;
   const isChat = backend.model.peer.isChat(peer) && !backend.model.peer.isForbidden(peer);
   const isChannel = backend.model.peer.isChannel(peer) && !backend.model.peer.isForbidden(peer);
-  const isBroadcast = isChannel && backend.model.peer.hasBroadcastFlag(peer);
+  const isBroadcast = isChannel && backend.model.peer.isBroadcast(peer);
   const isAnyGroup = isChat || (isChannel && backend.model.peer.isMegagroup(peer));
   const isBot = backend.model.peer.isBot(peer);
   const isPremium = backend.model.peer.isUser(peer) && backend.model.peer.isPremium(peer);

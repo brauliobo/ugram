@@ -30,7 +30,7 @@ export default async function openCommunityLinkedChat(options) {
     if(action === 'hidden') {
       toast(i18n(backend.model.peer.isBot(peer) ?
         'Community.HiddenBotInfo' :
-        (backend.model.peer.isChannel(peer) && !backend.model.peer.isForbidden(peer) && backend.model.peer.hasBroadcastFlag(peer) ?
+        (backend.model.peer.isChannel(peer) && !backend.model.peer.isForbidden(peer) && backend.model.peer.isBroadcast(peer) ?
           'Community.HiddenChannelInfo' :
           'Community.HiddenChatInfo')));
       return;
@@ -39,7 +39,7 @@ export default async function openCommunityLinkedChat(options) {
         return;
     }
     options.joiningPeerIds.add(options.peerId);
-    const isBroadcast = backend.model.peer.isChannel(peer) && backend.model.peer.hasBroadcastFlag(peer);
+    const isBroadcast = backend.model.peer.isChannel(peer) && backend.model.peer.isBroadcast(peer);
     try {
         try {
             await confirmationPopup({

@@ -165,7 +165,7 @@ export function getProfileStatus(peer, fullPeer) {
     const count = Number(fullPeer?.participants_count ?? peer.participants_count ?? 0);
     if(!count || count <= 0) return '';
     const formattedCount = new Intl.NumberFormat().format(count);
-    const isBroadcast = isActiveChannel && backend.model.peer.hasBroadcastFlag(peer);
+    const isBroadcast = isActiveChannel && backend.model.peer.isBroadcast(peer);
     if(isBroadcast) {
       return `${formattedCount} ${count === 1 ? 'subscriber' : 'subscribers'}`;
     }
@@ -273,7 +273,7 @@ export function buildChatManagementSummary(peer, fullPeer) {
   const isActiveChannel = backend.model.peer.isChannel(peer) && !backend.model.peer.isForbidden(peer);
   const isActiveChat = backend.model.peer.isChat(peer) && !backend.model.peer.isForbidden(peer);
   if(!peer || (!isActiveChannel && !isActiveChat)) return;
-  const isBroadcast = isActiveChannel && backend.model.peer.hasBroadcastFlag(peer);
+  const isBroadcast = isActiveChannel && backend.model.peer.isBroadcast(peer);
   const isLeft = backend.model.peer.isLeft(peer);
   const isKicked = backend.model.peer.isKicked(peer);
   const isDeactivated = backend.model.peer.isDeactivated(peer);
@@ -383,7 +383,7 @@ export function buildProfileHeaderActions(snapshot) {
   const hasMore = Boolean(snapshot.moreItems?.length);
   const isActiveChannel = backend.model.peer.isChannel(peer) && !backend.model.peer.isForbidden(peer);
   const isActiveChat = backend.model.peer.isChat(peer) && !backend.model.peer.isForbidden(peer);
-  const isBroadcast = Boolean(chatManagement?.isBroadcast ?? (isActiveChannel && backend.model.peer.hasBroadcastFlag(peer)));
+  const isBroadcast = Boolean(chatManagement?.isBroadcast ?? (isActiveChannel && backend.model.peer.isBroadcast(peer)));
   const isGroup = !isBroadcast && Boolean(chatManagement || isActiveChat || isActiveChannel);
 
   const muteAction = {
