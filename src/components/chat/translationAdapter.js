@@ -5,7 +5,7 @@ import usePremium from '@stores/premium';
 import PopupPremium from '@components/popups/premium';
 import { toastNew } from '@components/toast';
 import backend from '@backend';
-export function createChatTranslationAdapter(chat, managers) {
+export function createChatTranslationAdapter(chat) {
     const settingsAdapter = createAppSettingsAdapter();
     const i18nAdapter = createI18nAdapter();
     const translationManager = backend.translations;

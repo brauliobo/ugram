@@ -446,7 +446,6 @@ export const draftAndStateMethods = {
     if(this.chat && (this.chat.type === ChatType.Chat || this.chat.type === ChatType.Discussion)) {
       let firstChange = true;
       this.sendAs = new ChatSendAs({
-        managers: this.managers,
         onReady: (container, skipAnimation) => {
           let useRafs = 0;
           if(!container.parentElement) {
@@ -641,7 +640,7 @@ export const draftAndStateMethods = {
   },
 
   updateMessageInputPlaceholder(params) {
-    if(!params) {
+    if(!params || !this.messageInputField) {
       return;
     }
     const {key, args = [], inputStarsCountEl} = params;

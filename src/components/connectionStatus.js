@@ -110,7 +110,7 @@ class ConnectionStatusComponent {
           : status?.status;
         const online = !this.browserOffline && Boolean(status) && effectiveStatus === ConnectionStatus.Connected;
         if(this.connecting && online) {
-          backend.session.syncUpdates?.();
+          backend.session.syncUpdates();
         }
         if(online && !this.hadConnect) {
           this.hadConnect = true;
@@ -209,13 +209,12 @@ class ConnectionStatusComponent {
   }
 
   scheduleBootHistorySync() {
-    if(this.bootSyncScheduled || this.isOffline() || !this.managers) {
+    if(this.bootSyncScheduled || this.isOffline()) {
       return;
     }
     this.bootSyncScheduled = true;
     this.syncer?.setOnline?.(true);
     this.syncer?.start?.({
-      managers: this.managers,
       delayMs: DEFAULT_BOOT_DELAY_MS
     });
   }
@@ -268,8 +267,7 @@ class ConnectionStatusComponent {
     this.statusBar.replaceChildren(...pills);
   }
 
-  construct(managers, chatsContainer, inputSearch, options = {}) {
-    this.managers = managers;
+  construct(chatsContainer, inputSearch, options = {}) {
     this.chatsContainer = chatsContainer;
     this.inputSearch = inputSearch;
     if(options.syncer) {

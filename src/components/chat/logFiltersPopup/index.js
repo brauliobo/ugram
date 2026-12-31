@@ -25,7 +25,7 @@ export default class LogFiltersPopup extends PopupElement {
             component: LogFiltersPopupContent,
             mode: VueRegionMode.PURE_VAPOR,
             target: this.body,
-            props: Object.assign(Object.assign({}, rest), { managers: this.managers, onFinish: (payload) => {
+            props: Object.assign(Object.assign({}, rest), { onFinish: (payload) => {
                 onFinish(payload);
                 this.hide();
             } })

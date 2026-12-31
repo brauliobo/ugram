@@ -38,7 +38,7 @@ const FADE_TRANSITION_CLASSES = [
     styles.SlotCrossfadeBackwards
 ];
 const log = logger('CHAT-BG', LogTypes.Log | LogTypes.Warn | LogTypes.Error);
-async function resolveFromPeer(peerId, managers) {
+async function resolveFromPeer(peerId) {
     if(!peerId.isUser())
         return {};
     const full = await backend.profile.getCachedFullUser(peerId.toUserId());
@@ -69,7 +69,7 @@ function resolveBackgroundSync(options, themeController) {
             wallPaper
     };
 }
-function getWallPaperUrl(wallPaper, managers) {
+function getWallPaperUrl(wallPaper) {
     var _a;
     const colors = getColorsFromWallPaper(wallPaper);
     const slug = wallPaper === null || wallPaper === void 0 ? void 0 : wallPaper.slug;
@@ -77,15 +77,14 @@ function getWallPaperUrl(wallPaper, managers) {
     if(isColorOnly || !slug) {
         return {urlOrPromise: undefined, isColorOnly};
     }
-    // Built-in default pattern is bundled — used on auth screens before managers exist.
+    // Built-in default pattern is bundled — used on auth screens before login.
     if(slug === DEFAULT_BACKGROUND_SLUG) {
         return {urlOrPromise: 'assets/img/pattern.svg', isColorOnly};
     }
     const settings = wallPaper.settings;
     const urlOrPromise = ChatBackgroundStore.getBackground({
         slug,
-        canDownload: !!managers,
-        managers,
+        canDownload: true,
         appDownloadManager,
         blur: settings && settings.pFlags.blur
     });
@@ -319,12 +318,11 @@ export function createChatBackground(initialProps = {}) {
         const {theme: propTheme, wallPaper: propWallPaper, peerId: propPeerId} = renderProps;
         const myTempId = ++tempId;
         const ctl = renderProps.themeController ?? themeControllerSingleton;
-        const mgrs = renderProps.managers;
         // Resolve theme/wallPaper from peer profile if caller passed only peerId.
         let theme = propTheme;
         let wallPaper = propWallPaper;
-        if(propPeerId && !theme && !wallPaper && mgrs) {
-            const fromPeer = await resolveFromPeer(propPeerId, mgrs);
+        if(propPeerId && !theme && !wallPaper) {
+            const fromPeer = await resolveFromPeer(propPeerId);
             if(myTempId !== tempId)
                 return;
             theme = fromPeer.theme;

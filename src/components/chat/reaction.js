@@ -213,7 +213,6 @@ export default class ReactionElement extends HTMLElement {
       width: size,
       height: size,
       static: true,
-      managers: this.managers,
       middleware: this.middleware,
       needFadeIn: false
     }).then(({render}) => render).finally(() => {
@@ -406,7 +405,6 @@ export default class ReactionElement extends HTMLElement {
       middleware: this.middleware,
       reaction: this.reactionCount?.reaction,
       stickerContainer: this.stickerContainer,
-      managers: this.managers,
       sizes: {
         genericEffect: GENERIC_EFFECT_STICKER_SIZE,
         genericEffectSize: GENERIC_EFFECT_SIZE,
@@ -440,7 +438,6 @@ export default class ReactionElement extends HTMLElement {
         side: 'center',
         skipRatio: 1,
         play: false,
-        managers: options.managers,
         middleware: options.middleware,
         scrollable: options.scrollable
       };
@@ -471,7 +468,6 @@ export default class ReactionElement extends HTMLElement {
         skipRatio: 1,
         group: 'none',
         needFadeIn: false,
-        managers: options.managers,
         middleware: options.middleware,
         textColor,
         loop: false,
@@ -736,7 +732,7 @@ export default class ReactionElement extends HTMLElement {
         if(prepared) {
           return onAvailableReaction({genericEffect: prepared.doc, sticker, staticSticker, prepared});
         }
-        return callbackify(getGenericEffect(options.managers), (genericEffect) => {
+        return callbackify(getGenericEffect(), (genericEffect) => {
           if(!genericEffect) {
             return availableReaction && onAvailableReaction({availableReaction, onlyAround});
           }

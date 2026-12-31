@@ -8,14 +8,14 @@ import TopbarGroupCall from '@/vue/call/TopbarGroupCall.vue';
 import {createChatGroupCallPlateController} from './controller';
 import './topbarGroupCall.scss';
 
-export default function createChatGroupCallPlate(topbar, chat, managers) {
+export default function createChatGroupCallPlate(topbar, chat) {
   const middlewareHelper = getMiddleware();
   const container = document.createElement('div');
   container.className = 'pinned-container pinned-group-call hide';
   const host = document.createElement('div');
   host.dataset.vueMountOwner = 'chat-group-call-plate';
   container.append(host);
-  const controller = createChatGroupCallPlateController({eventSource: rootScope, managers});
+  const controller = createChatGroupCallPlateController({eventSource: rootScope});
   let hidden = true;
   const unsubscribe = controller.subscribe((snapshot) => {
     if(hidden === snapshot.hidden) return;

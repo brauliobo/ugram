@@ -21,7 +21,7 @@ class SortedUserList extends SortedList {
             },
             onUpdate: options.onUpdate || (async (element) => {
                 if (element.id.isAnyChat()) {
-                    const status = await getChatMembersString(element.id.toChatId(), this.managers);
+                    const status = await getChatMembersString(element.id.toChatId());
                     replaceContent(element.dom.lastMessageSpan, status);
                 }
                 else {

@@ -246,7 +246,7 @@ function attachHistoryHoverHandlers(badge, context, summary, isDeleted) {
         const currentContext = badge._ugramHistoryContext;
         const isDeletedMode = Boolean(badge._ugramHistoryIsDeleted);
         let details = [];
-        if(backend.history.getMessageHistory && currentContext?.message) {
+        if(backend.hasCapability('localHistory') && currentContext?.message) {
             try {
                 const records = await backend.history.getMessageHistory(currentContext.message.peerId, currentContext.message.mid);
                 details = formatHistoryDetailsSummary(records, isDeletedMode);
@@ -272,7 +272,6 @@ function attachHistoryHoverHandlers(badge, context, summary, isDeleted) {
         event.stopPropagation();
         hideHistoryTooltip();
         showUgramMessageHistoryPopup({
-            managers: currentContext.managers,
             peerId: currentContext.message.peerId,
             mid: currentContext.message.mid
         });
@@ -381,8 +380,7 @@ export function applyUgramHistoryBadge(bubble, timeSpan, summary, context) {
     const mergedContext = context || bubble._ugramContext ? {
         ...(bubble._ugramContext || {}),
         ...(context || {}),
-        message: context?.message || bubble._ugramContext?.message,
-        managers: context?.managers || bubble._ugramContext?.managers
+        message: context?.message || bubble._ugramContext?.message
     } : undefined;
     if(mergedContext) {
         bubble._ugramContext = mergedContext;
@@ -621,7 +619,7 @@ export function applySlowModeQueueBadge(bubble, timeSpan, info) {
 }
 
 export function decorateUgramHistoryBadge(options) {
-    const {managers, bubble, message, timeSpan, middleware} = options;
+    const {bubble, message, timeSpan, middleware} = options;
     if(bubble && message) {
         setBubbleUgramSenderId(bubble, message);
     }
@@ -641,7 +639,7 @@ export function decorateUgramHistoryBadge(options) {
         if(normalized.deletions && !normalized.edits && message?.edit_date && !message?.pFlags?.edit_hide) {
             normalized.edits = 1;
         }
-        applyUgramHistoryBadge(bubble, timeSpan, normalized, {managers, message});
+        applyUgramHistoryBadge(bubble, timeSpan, normalized, {message});
     };
     // Paint any already-known history badge synchronously before async worker reconciliation
     // so rebuilt timeSpans on edits/re-renders never flash without the edit/delete icon.
@@ -740,5 +738,5 @@ class PopupUgramMessageHistory extends PopupElement {
     }
 }
 export function showUgramMessageHistoryPopup(options) {
-    PopupElement.createPopup(PopupUgramMessageHistory, options.managers, options.peerId, options.mid).show();
+    PopupElement.createPopup(PopupUgramMessageHistory, options.peerId, options.mid).show();
 }

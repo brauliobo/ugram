@@ -12,9 +12,8 @@ import AppSelection from '@components/chat/selection/appSelection';
 import {buildForwardPeerMids, showDeleteMessagesPopup, showForwardMessagesPopup} from '@components/chat/selection/shared';
 
 export default class SearchSelection extends AppSelection {
-  constructor(searchSuper, managers, listenerSetter) {
+  constructor(searchSuper, listenerSetter) {
     super({
-      managers,
       verifyTarget: (e, target) => !!target && this.isSelecting,
       getElementFromTarget: (target) => findUpClassName(target, 'search-super-item'),
       targetLookupClassName: 'search-super-item',

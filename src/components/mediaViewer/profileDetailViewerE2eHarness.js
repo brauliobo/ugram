@@ -1,4 +1,5 @@
 import '@helpers/peerIdPolyfill';
+import backend from '@backend';
 import {mountProfileDetailViewer} from './profileDetailViewerMount';
 
 const peerId = 424242..toPeerId(false);
@@ -8,16 +9,16 @@ let current;
 
 function dependencies() {
   const photos = new Map([['photo-1', photoOne], ['photo-2', photoTwo]]);
+  Object.assign(backend.files, {
+    getPhoto: (id) => photos.get(id),
+    getUserPhotos: async() => ({photos: ['photo-1', 'photo-2']})
+  });
+  Object.assign(backend.profile, {
+    getFullPhoto: async() => photoOne
+  });
   return {
     downloadManager: {downloadMediaURL: async({media}) => `data:image/svg+xml,${media.id}`},
-    getPeer: () => ({first_name: 'Selma', last_name: 'Santos'}),
-    managers: {
-      appPhotosManager: {
-        getPhoto: (id) => photos.get(id),
-        getUserPhotos: async() => ({photos: ['photo-1', 'photo-2']})
-      },
-      appProfileManager: {getFullPhoto: async() => photoOne}
-    }
+    getPeer: () => ({first_name: 'Selma', last_name: 'Santos'})
   };
 }
 

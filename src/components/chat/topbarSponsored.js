@@ -79,7 +79,7 @@ function createSponsoredBody({message, setHidden, chat}) {
   return {fragment, middleware};
 }
 
-export default function createChatSponsoredPlate(topbar, chat, managers) {
+export default function createChatSponsoredPlate(topbar, chat) {
   let currentPeerId = NULL_PEER_ID;
   let body;
   let requestVersion = 0;

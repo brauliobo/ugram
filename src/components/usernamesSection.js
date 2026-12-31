@@ -45,7 +45,6 @@ export default class UsernamesSection extends SettingSection {
             caption: options.peer.pFlags.bot ? 'UsernamesBotHelp' : (!options.peerId.isUser() ? 'UsernamesChannelHelp' : 'UsernamesProfileHelp')
         });
         const { peerId, peer, usernameInputField, listenerSetter, middleware } = options;
-        const managers = undefined;
         const channelId = peerId.isUser() ? undefined : peerId.toChatId();
         const botId = options.peer.pFlags.bot ? peerId.toUserId() : undefined;
         if (botId) {

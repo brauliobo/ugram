@@ -3,9 +3,8 @@ import InputField, { InputState } from '@components/inputField';
 import { isUsernameValid } from '@lib/richTextProcessor/validators';
 import backend from '@backend';
 export class UsernameInputField extends InputField {
-    constructor(options, managers) {
+    constructor(options) {
         super(options);
-        this.managers = managers;
         this.checkUsernameDebounced = debounce(this.checkUsername.bind(this), 150, false, true);
         options.listenerSetter.add(this.input)('input', () => {
             var _a, _b, _c, _d;

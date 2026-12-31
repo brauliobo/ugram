@@ -6,8 +6,8 @@ import {createChatLivePlateController} from './controller';
 import TopbarLive from './TopbarLive.vue';
 import './topbarLive.scss';
 
-export default function createChatLivePlate(topbar, chat, managers) {
-  const controller = createChatLivePlateController({eventSource: rootScope, managers});
+export default function createChatLivePlate(topbar, chat) {
+  const controller = createChatLivePlateController({eventSource: rootScope});
   const host = document.createElement('div');
   host.dataset.vueMountOwner = 'chat-live-plate';
   const plate = createTopbarPlate({

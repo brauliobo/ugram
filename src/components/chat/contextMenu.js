@@ -95,9 +95,8 @@ import backend from '@backend';
 export {getSponsoredMessageButtons};
 
 export default class ChatContextMenu {
-  constructor(chat, managers) {
+  constructor(chat) {
     this.chat = chat;
-    this.managers = managers;
     this.onContextMenu = (e) => {
       if(this.chat.type === ChatType.Static) {
         return;

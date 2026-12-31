@@ -316,8 +316,7 @@ export class AppMediaPlaybackController extends EventListenerBase {
     };
   }
 
-  construct(managers) {
-    this.managers = managers;
+  construct() {
     this.musicListenTracker = new MusicListenTracker((inputDoc, listenedDuration) => {
       backend.messages.reportMusicListen(inputDoc, listenedDuration).catch(() => {});
     });

@@ -27,7 +27,7 @@ const emptySnapshot = () => ({
   visible: false
 });
 
-async function loadPeerTitle(managers, peerId) {
+async function loadPeerTitle(peerId) {
   const isUser = peerId.isUser();
   const peer = isUser ?
     await backend.users.getUser(peerId.toUserId()) :
@@ -82,10 +82,10 @@ export function createCallTopbarController(options) {
     const version = ++titleVersion;
     let title = '';
     if(kind === 'group') {
-      title = value.groupCall?.title || (!value.chatId ? 'Encrypted call' : await loadPeerTitle(options.managers, value.chatId.toPeerId(true)));
+      title = value.groupCall?.title || (!value.chatId ? 'Encrypted call' : await loadPeerTitle(value.chatId.toPeerId(true)));
     }
-    else if(kind === 'private') title = await loadPeerTitle(options.managers, value.interlocutorUserId.toPeerId());
-    else if(kind === 'rtmp') title = await loadPeerTitle(options.managers, value.peerId);
+    else if(kind === 'private') title = await loadPeerTitle(value.interlocutorUserId.toPeerId());
+    else if(kind === 'rtmp') title = await loadPeerTitle(value.peerId);
     if(version === titleVersion && value === instance) publish({title});
   };
 

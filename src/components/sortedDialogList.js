@@ -99,7 +99,6 @@ export default class SortedDialogList {
                 return 0;
             if(key instanceof CustomSortedDialog) {
                 return key.getIndex({
-                    managers: this.managers,
                     indexKey: this.indexKey
                 });
             }

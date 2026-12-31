@@ -16,15 +16,15 @@ import createChatGroupCallPlate from '@components/chat/topbarGroupCall/container
 import createChatTranslationPlate from '@components/chat/translationVue';
 import createChatSponsoredPlate from '@components/chat/topbarSponsored';
 import createChatAutomationPlate from '@components/chat/chatAutomation';
-export function createTopbarPlates(topbar, chat, managers) {
-    const requests = createChatRequestsPlate(topbar, chat, managers);
-    const automation = createChatAutomationPlate(topbar, chat, managers);
-    const actions = createChatActionsPlate(topbar, chat, managers, automation);
-    const live = IS_LIVE_STREAM_SUPPORTED ? createChatLivePlate(topbar, chat, managers) : undefined;
-    const groupCall = IS_GROUP_CALL_SUPPORTED ? createChatGroupCallPlate(topbar, chat, managers) : undefined;
-    const translation = createChatTranslationPlate(topbar, chat, managers);
-    const removeFee = createChatRemoveFeePlate(topbar, chat, managers);
-    const sponsored = createChatSponsoredPlate(topbar, chat, managers);
+export function createTopbarPlates(topbar, chat) {
+    const requests = createChatRequestsPlate(topbar, chat);
+    const automation = createChatAutomationPlate(topbar, chat);
+    const actions = createChatActionsPlate(topbar, chat, automation);
+    const live = IS_LIVE_STREAM_SUPPORTED ? createChatLivePlate(topbar, chat) : undefined;
+    const groupCall = IS_GROUP_CALL_SUPPORTED ? createChatGroupCallPlate(topbar, chat) : undefined;
+    const translation = createChatTranslationPlate(topbar, chat);
+    const removeFee = createChatRemoveFeePlate(topbar, chat);
+    const sponsored = createChatSponsoredPlate(topbar, chat);
     // Order matches the visual stack inside `floatingPlatesWrapper`.
     const all = [requests, actions, automation, live, groupCall, translation, removeFee, sponsored].filter(Boolean);
     return {

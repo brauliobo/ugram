@@ -9,7 +9,7 @@ import { i18n } from '@lib/langPack';
 import backend from '@backend';
 export default class AppMediaViewerAvatar extends AppMediaViewerBase {
     constructor(peerId, fallbackPhotoId) {
-        super(new AvatarListLoader({ peerId, managers: undefined, fallbackPhotoId }), ['delete']);
+        super(new AvatarListLoader({ peerId, fallbackPhotoId }), ['delete']);
         this.onPrevClick = (target) => {
             this.openMedia({
                 photoId: target.photoId,

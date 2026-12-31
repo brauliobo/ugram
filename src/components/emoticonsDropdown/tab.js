@@ -349,7 +349,6 @@ export default class EmoticonsTabC {
         const superStickerRenderer = new SuperStickerRenderer({
             regularLazyLoadQueue: this.emoticonsDropdown.lazyLoadQueue,
             group: this.animationGroup,
-            managers: this.managers,
             intersectionObserverInit: this.emoticonsDropdown.intersectionOptions
         });
         const rendererLazyLoadQueue = superStickerRenderer.lazyLoadQueue;

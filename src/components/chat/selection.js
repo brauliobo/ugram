@@ -38,9 +38,8 @@ export default class ChatSelection extends AppSelection {
     return !!this.reportSelectionData;
   }
 
-  constructor(chat, bubbles, input, managers) {
+  constructor(chat, bubbles, input) {
     super({
-      managers,
       getElementFromTarget: (target) => findUpClassName(target, 'grouped-item') || findUpClassName(target, 'bubble'),
       verifyTarget: (e, target) => {
         // LEFT BUTTON
@@ -297,9 +296,6 @@ export default class ChatSelection extends AppSelection {
   }
 
   async getSafeSelectedMessages() {
-    if(typeof backend.messages.getMessageFromStorage !== 'function') {
-      return [];
-    }
     const messages = await this.getSelectedMessages();
     return messages.filter(Boolean);
   }

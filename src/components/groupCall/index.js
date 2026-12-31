@@ -42,7 +42,6 @@ export default class PopupGroupCall extends PopupElement {
       component: GroupCallPopup,
       props: {
         instance: this.instance,
-        managers: this.managers,
         middleware: this.middlewareHelper.get(),
         onClose: () => this.hide(),
         onLeave: () => this.leave(),

@@ -63,7 +63,6 @@ export default class SearchContextMenu {
       }
     };
 
-    this.managers = searchSuper.managers;
 
     const onContextMenu = (e) => {
       if(this.init) {

@@ -677,7 +677,6 @@ export const helperAndEditingMethods = {
     });
     let finished = false;
     openEditor({
-      managers: this.managers,
       mediaSrc: mediaUrl,
       mediaType: payload.mediaType,
       getMediaBlob: () => Promise.resolve(mediaBlob),

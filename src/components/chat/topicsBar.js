@@ -44,9 +44,8 @@ function sortForumTopics(topics) {
 }
 
 export default class ChatTopicsBar {
-  constructor(chat, managers) {
+  constructor(chat) {
     this.chat = chat;
-    this.managers = managers;
     this.peerId = undefined;
     this.threadId = undefined;
     this.mode = readTopicsBarMode();

@@ -65,7 +65,6 @@ export default class EmojiTab extends EmoticonsTabC {
   constructor(options) {
     let instance;
     super({
-      managers: options.managers,
       noMenu: options.noPacks,
       additionalStickerViewerClass: options.additionalStickerViewerClass,
       searchFetcher: options.noSearch ? undefined : async(value) => {

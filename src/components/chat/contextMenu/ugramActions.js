@@ -22,7 +22,7 @@ export function canShareToBridge(ctx) {
 }
 
 export async function hasUgramMessageHistory(ctx) {
-  if(!ctx.message || !backend.history.hasMessageHistory) {
+  if(!ctx.message || !backend.hasCapability('localHistory')) {
     return false;
   }
   const mid = ctx.isTargetAGroupedItem ? ctx.mid : ctx.message.mid;
@@ -31,7 +31,6 @@ export async function hasUgramMessageHistory(ctx) {
 
 export function onUgramHistoryClick(ctx) {
   showUgramMessageHistoryPopup({
-    managers: ctx.managers,
     peerId: ctx.messagePeerId,
     mid: ctx.isTargetAGroupedItem ? ctx.mid : ctx.message.mid
   });

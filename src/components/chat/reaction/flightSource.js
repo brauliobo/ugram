@@ -23,7 +23,7 @@ function getMediaDimensions(media) {
   return {width: media.width, height: media.height};
 }
 
-function getReactionStickerDoc(reaction, managers) {
+function getReactionStickerDoc(reaction) {
   if(reaction._ === 'reactionEmoji') {
     return callbackify(apiManagerProxy.getReaction(reaction.emoticon), (availableReaction) => {
       if(!availableReaction) {
@@ -151,9 +151,9 @@ function captureClickedSnapshot(container) {
   }
 }
 
-function renderReactionFirstFrame(reaction, managers) {
+function renderReactionFirstFrame(reaction) {
   const middlewareHelper = getMiddleware();
-  return Promise.resolve(getReactionStickerDoc(reaction, managers)).then((doc) => {
+  return Promise.resolve(getReactionStickerDoc(reaction)).then((doc) => {
     if(!doc) {
       throw new Error('no sticker document for the reaction');
     }
@@ -168,7 +168,6 @@ function renderReactionFirstFrame(reaction, managers) {
       withThumb: false,
       needFadeIn: false,
       group: 'none',
-      managers,
       middleware: middlewareHelper.get(),
       noOffscreen: true
     }).then(({render}) => render).then((result) => new Promise((resolve, reject) => {
@@ -223,7 +222,7 @@ function renderReactionFirstFrame(reaction, managers) {
 
 let stashedFlightSource;
 
-export function stashFlightSource(reaction, container, managers) {
+export function stashFlightSource(reaction, container) {
   if(!liteMode.isAvailable('effects_reactions') ||
     !reaction ||
     reaction._ === 'reactionEmpty' ||
@@ -231,7 +230,7 @@ export function stashFlightSource(reaction, container, managers) {
     return;
   }
   const snapshot = captureClickedSnapshot(container);
-  const firstFrame = renderReactionFirstFrame(reaction, managers);
+  const firstFrame = renderReactionFirstFrame(reaction);
   firstFrame.catch(noop);
   stashedFlightSource = {reaction, snapshot, firstFrame, time: Date.now()};
 }

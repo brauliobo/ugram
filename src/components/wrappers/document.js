@@ -37,7 +37,7 @@ rootScope.addEventListener('document_downloading', (docId) => {
         }
     });
 });
-export default async function wrapDocument({ message, middleware, withTime, fontWeight, voiceAsMusic, showSender, searchContext, loadPromises, autoDownloadSize, lazyLoadQueue, sizeType, managers, cacheContext, fontSize, getSize, canTranscribeVoice, isOut, uploadingFileName, shouldWrapAsVoice, customAudioToTextButton, globalMedia, doc: docOverride, slot, cover }) {
+export default async function wrapDocument({ message, middleware, withTime, fontWeight, voiceAsMusic, showSender, searchContext, loadPromises, autoDownloadSize, lazyLoadQueue, sizeType, cacheContext, fontSize, getSize, canTranscribeVoice, isOut, uploadingFileName, shouldWrapAsVoice, customAudioToTextButton, globalMedia, doc: docOverride, slot, cover }) {
         var _b, _c;
         fontWeight !== null && fontWeight !== void 0 ? fontWeight : (fontWeight = 500);
         sizeType !== null && sizeType !== void 0 ? sizeType : (sizeType = '');
@@ -127,7 +127,6 @@ export default async function wrapDocument({ message, middleware, withTime, font
                     withoutPreloader: true,
                     lazyLoadQueue,
                     size: choosePhotoSize(doc, 54, 54, true),
-                    managers,
                     middleware
                 });
                 // console.log('was wrapping photo', performance.now() - perf);
@@ -363,7 +362,6 @@ export default async function wrapDocument({ message, middleware, withTime, font
                 thumbRequested = true;
                 return generateDocumentThumbnail({
                     doc,
-                    managers,
                     middleware,
                     size: 108,
                     queueId: lazyLoadQueue?.queueId,

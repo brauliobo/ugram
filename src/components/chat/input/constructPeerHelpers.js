@@ -440,25 +440,24 @@ export function initPeerHelpersPostControls(input) {
     input.rowsWrapper.append(input.replyElements.container);
   }
   input.autocompleteHelperController = new AutocompleteHelperController();
-  input.stickersHelper = new StickersHelper(input.rowsWrapper, input.autocompleteHelperController, input.chat, input.managers);
-  input.emojiHelper = new EmojiHelper(input.rowsWrapper, input.autocompleteHelperController, input, input.managers);
+  input.stickersHelper = new StickersHelper(input.rowsWrapper, input.autocompleteHelperController, input.chat);
+  input.emojiHelper = new EmojiHelper(input.rowsWrapper, input.autocompleteHelperController, input);
   input.emojiHelper.addSibling(input.stickersHelper);
   input.emojiHelper.attachStickersHelper(input.stickersHelper);
   if(!input.excludeParts.commandsHelper) {
-    input.commandsHelper = new CommandsHelper(input.rowsWrapper, input.autocompleteHelperController, input, input.managers);
+    input.commandsHelper = new CommandsHelper(input.rowsWrapper, input.autocompleteHelperController, input);
     input.quickReplyHelper = new QuickReplyHelper({
       appendTo: input.rowsWrapper,
       controller: input.autocompleteHelperController,
       chatInput: input,
-      managers: input.managers,
       onSent: () => {
         void input.clearInput();
       }
     });
   }
-  input.mentionsHelper = new MentionsHelper(input.rowsWrapper, input.autocompleteHelperController, input, input.managers);
+  input.mentionsHelper = new MentionsHelper(input.rowsWrapper, input.autocompleteHelperController, input);
   input.hashtagsHelper = new HashtagsHelper(input.rowsWrapper, input.autocompleteHelperController, input);
-  input.inlineHelper = new InlineHelper(input.rowsWrapper, input.autocompleteHelperController, input.chat, input.managers);
+  input.inlineHelper = new InlineHelper(input.rowsWrapper, input.autocompleteHelperController, input.chat);
   input.rowsWrapper.append(input.composerControls.host);
   input.btnCancelRecord = input.createButtonIcon('binfilled btn-circle btn-record-cancel chat-input-secondary-button chat-secondary-button');
   input.addStarsBadge();

@@ -333,7 +333,6 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
         const indexKey = getDialogIndexKey(filter.localId);
         const sortedDialogList = new SortedDialogList({
             appDialogsManager: this.appDialogsManager,
-            managers: undefined,
             log: this.log,
             scrollable: scrollable,
             indexKey,

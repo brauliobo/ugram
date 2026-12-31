@@ -10,7 +10,7 @@ import { getStickerSetInputById } from '@lib/appManagers/utils/stickers/getStick
 import { createObjectURL, revokeObjectURL } from '@helpers/objectUrl';
 import clearMediaElementSource from '@helpers/dom/clearMediaElementSource';
 import backend from '@backend';
-export default async function wrapStickerSetThumb({ set, lazyLoadQueue, container, group, autoplay, width, height, managers, middleware, textColor }) {
+export default async function wrapStickerSetThumb({ set, lazyLoadQueue, container, group, autoplay, width, height, middleware, textColor }) {
         var _b, _c;
         if ((_b = set.thumbs) === null || _b === void 0 ? void 0 : _b.length) {
             container.classList.add('media-sticker-wrapper');
@@ -98,7 +98,6 @@ export default async function wrapStickerSetThumb({ set, lazyLoadQueue, containe
             div: container,
             group: group,
             lazyLoadQueue,
-            managers,
             width,
             height,
             middleware,

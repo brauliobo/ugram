@@ -44,7 +44,7 @@ export function openMediaEditor(props) {
   const host = document.createElement('div');
   host.dataset.vueMountOwner = 'media-editor';
   getOverlayRoot().append(host);
-  const services = createMediaEditorProductionServices(props.managers);
+  const services = createMediaEditorProductionServices();
   let mountHandle;
   const session = createMediaEditorProductionSession({
     ...props,

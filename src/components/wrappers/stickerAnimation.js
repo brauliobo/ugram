@@ -9,7 +9,7 @@ import wrapSticker from '@components/wrappers/sticker';
 export const emojiAnimationContainer = document.createElement('div');
 emojiAnimationContainer.classList.add('emoji-animation-container');
 const NO_UNMOUNT = false;
-export default function wrapStickerAnimation({ size, stickerSize, doc, middleware, target, side, skipRatio, play, managers, fullThumb, withRandomOffset, relativeEffect, loopEffect, onUnmount, scrollable, textColor, animation: preparedAnimation, noOffscreen, addOffsetX: _addOffsetX = 0, addOffsetY: _addOffsetY = 0 }) {
+export default function wrapStickerAnimation({ size, stickerSize, doc, middleware, target, side, skipRatio, play, fullThumb, withRandomOffset, relativeEffect, loopEffect, onUnmount, scrollable, textColor, animation: preparedAnimation, noOffscreen, addOffsetX: _addOffsetX = 0, addOffsetY: _addOffsetY = 0 }) {
     var _a;
     const animationDiv = document.createElement('div');
     animationDiv.classList.add('emoji-animation');
@@ -51,7 +51,6 @@ export default function wrapStickerAnimation({ size, stickerSize, doc, middlewar
         play,
         group: 'none',
         skipRatio,
-        managers,
         fullThumb,
         isEffect: true,
         textColor,

@@ -162,7 +162,7 @@ export const topbarActionMethods = {
       return;
     }
     try {
-      await openRemoveFeePopup({peerId, parentPeerId, requirePayment, managers: this.managers});
+      await openRemoveFeePopup({peerId, parentPeerId, requirePayment});
     } catch(err) {
       void err;
     }
@@ -195,8 +195,7 @@ export const topbarActionMethods = {
         isBroadcast,
         communityId: chat?._ === 'channel' && chat.linked_community_id ?
           chat.linked_community_id.toChatId() :
-          undefined,
-        managers: this.managers
+          undefined
       })) {
         return;
       }
@@ -293,8 +292,7 @@ export const topbarActionMethods = {
     return createChatHistorySubmenu({
       peerId: this.peerId,
       threadId: this.chat.threadId,
-      chat: this.chat,
-      managers: this.managers
+      chat: this.chat
     }, context);
   }
 };

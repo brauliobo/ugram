@@ -1,5 +1,5 @@
 import wrapSticker from '@components/wrappers/sticker';
-export default function wrapStickerToRow({ doc, row, size, managers }) {
+export default function wrapStickerToRow({ doc, row, size }) {
     const previousMedia = row.media;
     const media = row.createMedia('small');
     if (previousMedia) {
@@ -12,8 +12,7 @@ export default function wrapStickerToRow({ doc, row, size, managers }) {
         doc: doc,
         width: _size,
         height: _size,
-        loadPromises,
-        managers
+        loadPromises
     }).then(({ render }) => render);
     loadPromises && Promise.all(loadPromises).then(() => {
         media.classList.remove('hide');

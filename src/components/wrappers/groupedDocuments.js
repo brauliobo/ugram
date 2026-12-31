@@ -3,7 +3,7 @@ import getMediaDurationFromMessage from '@appManagers/utils/messages/getMediaDur
 import wrapRichText from '@lib/richTextProcessor/wrapRichText';
 import TranslatableMessage from '@components/translatableMessage';
 import wrapDocument from '@components/wrappers/document';
-export default async function wrapGroupedDocuments({ albumMustBeRenderedFull, middleware, message, bubble, messageDiv, chat, loadPromises, autoDownloadSize, lazyLoadQueue, searchContext, useSearch, sizeType, managers, fontWeight, fontSize, richTextFragment, richTextOptions, canTranscribeVoice, translatableParams, factCheckBox, isOut }) {
+export default async function wrapGroupedDocuments({ albumMustBeRenderedFull, middleware, message, bubble, messageDiv, chat, loadPromises, autoDownloadSize, lazyLoadQueue, searchContext, useSearch, sizeType, fontWeight, fontSize, richTextFragment, richTextOptions, canTranscribeVoice, translatableParams, factCheckBox, isOut }) {
         let nameContainer;
         const { peerId } = message;
         const mids = albumMustBeRenderedFull ? await chat.getMidsByMid(message.peerId, message.mid) : [message.mid];
@@ -20,7 +20,6 @@ export default async function wrapGroupedDocuments({ albumMustBeRenderedFull, mi
                 lazyLoadQueue,
                 searchContext,
                 sizeType,
-                managers,
                 fontWeight,
                 fontSize,
                 canTranscribeVoice,

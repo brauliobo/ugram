@@ -48,7 +48,7 @@ mediaSizes.addEventListener('changeScreen', (from, to) => {
 });
 // let onAnotherSingleMedia: () => void;
 let turnedObserverOn = false;
-export default async function wrapVideo({ doc, altDoc, container, message, boxWidth, boxHeight, withTail, isOut, middleware, lazyLoadQueue, noInfo, group, onlyPreview, noPreview, withoutPreloader, loadPromises, noPlayButton, photoSize, videoSize, searchContext, autoDownload, managers, noAutoplayAttribute, ignoreStreaming, canAutoplay, useBlur, observer, setShowControlsOn, uploadingFileName, onGlobalMedia, onLoad, withPreview }) {
+export default async function wrapVideo({ doc, altDoc, container, message, boxWidth, boxHeight, withTail, isOut, middleware, lazyLoadQueue, noInfo, group, onlyPreview, noPreview, withoutPreloader, loadPromises, noPlayButton, photoSize, videoSize, searchContext, autoDownload, noAutoplayAttribute, ignoreStreaming, canAutoplay, useBlur, observer, setShowControlsOn, uploadingFileName, onGlobalMedia, onLoad, withPreview }) {
         var _b, _c;
         const supportsStreaming = doc.supportsStreaming && !ignoreStreaming;
         if (!supportsStreaming && altDoc && !onlyPreview && !IS_H265_SUPPORTED) {
@@ -118,7 +118,6 @@ export default async function wrapVideo({ doc, altDoc, container, message, boxWi
                 loadPromises,
                 autoDownloadSize,
                 size: photoSize,
-                managers,
                 useBlur,
                 uploadingFileName
             });
@@ -330,7 +329,6 @@ export default async function wrapVideo({ doc, altDoc, container, message, boxWi
                 loadPromises,
                 autoDownloadSize: autoDownload === null || autoDownload === void 0 ? void 0 : autoDownload.photo,
                 size: photoSize,
-                managers,
                 useBlur,
                 canHaveVideoPlayer: willObserveSound,
                 uploadingFileName

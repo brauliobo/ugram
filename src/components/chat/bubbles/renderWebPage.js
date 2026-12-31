@@ -374,7 +374,6 @@ export const BubblesRenderWebPageMixin = {
                             wrapStickerOptions: {
                                 play: true,
                                 loop: false,
-                                managers: this.managers,
                                 middleware,
                                 lazyLoadQueue,
                                 group: this.chat.animationGroup

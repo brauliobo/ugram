@@ -23,7 +23,7 @@ import backend from '@backend';
 const ANIMATION_GROUP = 'INLINE-HELPER';
 // const GRID_ITEMS = 5;
 export default class InlineHelper extends AutocompleteHelper {
-    constructor(appendTo, controller, chat, managers) {
+    constructor(appendTo, controller, chat) {
         super({
             appendTo,
             controller,
@@ -43,7 +43,6 @@ export default class InlineHelper extends AutocompleteHelper {
             }
         });
         this.chat = chat;
-        this.managers = managers;
         this._checkQuery = async(peerId, username, query, canSendInline, allowGuestChat) => {
             const controllerMiddleware = this.controller.getMiddleware();
             const middleware = this.getMiddleware();
@@ -89,8 +88,7 @@ export default class InlineHelper extends AutocompleteHelper {
                 const lazyLoadQueue = new LazyLoadQueue();
                 const superStickerRenderer = new SuperStickerRenderer({
                     regularLazyLoadQueue: lazyLoadQueue,
-                    group: ANIMATION_GROUP,
-                    managers: this.managers
+                    group: ANIMATION_GROUP
                 });
                 const gifsMasonry = new GifsMasonry(null, ANIMATION_GROUP, this.scrollable, false);
                 middleware.onClean(() => {

@@ -22,7 +22,7 @@ export {mediaEditorResultToAvatarPayload} from '@components/avatarPayload';
 // kind of photo (own / fallback / contact / suggested).
 async function handleAvatarEditorResult(opts) {
         var _a, _b, _c, _d, _e, _f;
-        const { result, managers, mode } = opts;
+        const { result, mode } = opts;
         // Drop the full-screen preview right away; the encode + upload run in the
         // background and the target avatar (if any) shows the upload progress.
         (_a = result.animatedPreview) === null || _a === void 0 ? void 0 : _a.remove();
@@ -85,7 +85,6 @@ export function pickAvatarAndUpload(opts) {
         acceptMediaTypes: ['photo', 'video'],
         onFinish: ({ editorResult }) => handleAvatarEditorResult({
             result: editorResult,
-            managers: opts.managers,
             mode: opts.mode,
             onUploadStart: opts.onUploadStart,
             onUploaded: opts.onUploaded
@@ -114,7 +113,6 @@ export async function editAndSetOwnAvatar(opts) {
             isForum: opts.isForum,
             onFinish: (editorResult) => handleAvatarEditorResult({
                 result: editorResult,
-                managers: opts.managers,
                 mode: 'self',
                 onUploadStart: opts.onUploadStart,
                 onUploaded: opts.onUploaded
@@ -143,7 +141,6 @@ export async function openAvatarEditorWithFile(file, { isForum, onFinish, dontCr
             canFinishWithoutChanges: true,
             canImageResultInGIF: false,
             getMediaBlob: async() => { return file; },
-            managers: undefined,
             mediaSrc,
             mediaType: isVideo ? 'video' : 'image',
             initialTab: isVideo ? 'adjustments' : 'crop',

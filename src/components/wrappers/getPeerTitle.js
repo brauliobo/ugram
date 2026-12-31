@@ -5,17 +5,17 @@ import apiManagerProxy from '@lib/apiManagerProxy';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import rootScope from '@lib/rootScope';
 import backend from '@backend';
-async function getTitleIfMonoforum(chat, managers) {
+async function getTitleIfMonoforum(chat, useBackend) {
         var _a;
         if ((chat === null || chat === void 0 ? void 0 : chat._) !== 'channel' || !((_a = chat === null || chat === void 0 ? void 0 : chat.pFlags) === null || _a === void 0 ? void 0 : _a.monoforum) || !chat.linked_monoforum_id)
             return;
         const peerId = chat.linked_monoforum_id.toPeerId();
-        const linkedChannel = (managers ? await backend.chats.getChat(peerId.toChatId()) : apiManagerProxy.getChat(peerId.toChatId()));
+        const linkedChannel = (useBackend ? await backend.chats.getChat(peerId.toChatId()) : apiManagerProxy.getChat(peerId.toChatId()));
         return linkedChannel === null || linkedChannel === void 0 ? void 0 : linkedChannel.title;
     }
 export default async function getPeerTitle(options) {
         var _a;
-        const { peerId = rootScope.myId, plainText, onlyFirstName, username, limitSymbols, managers, useManagers, threadId } = options;
+        const { peerId = rootScope.myId, plainText, onlyFirstName, username, limitSymbols, useManagers, threadId } = options;
         let title = '';
         if (peerId.isUser()) {
             const user = useManagers ? await backend.users.getUser(peerId.toUserId()) : apiManagerProxy.getUser(peerId.toUserId());
@@ -54,7 +54,7 @@ export default async function getPeerTitle(options) {
                         title = '@' + username;
                 }
                 else {
-                    const monoforumTitle = !plainText ? await getTitleIfMonoforum(chat, useManagers ? managers : undefined) : undefined;
+                    const monoforumTitle = !plainText ? await getTitleIfMonoforum(chat, useManagers) : undefined;
                     title = monoforumTitle || (chat === null || chat === void 0 ? void 0 : chat.title) || '';
                 }
             }

@@ -11,7 +11,6 @@ const props = defineProps({
   channelId: {type: [String, Number], required: true},
   isBroadcast: {type: Boolean, default: false},
   committedFilters: {type: Object, required: false},
-  managers: {type: Object, required: false},
   onFinish: {type: Function, required: true}
 });
 const i18n = createI18nAdapter();
@@ -24,8 +23,7 @@ const snapshot = ref({
 });
 const expanded = ref({});
 const controller = createAdminRecentActionsController({
-  payload: {channelId: props.channelId, isBroadcast: props.isBroadcast},
-  managers: props.managers
+  payload: {channelId: props.channelId, isBroadcast: props.isBroadcast}
 });
 let unsubscribe;
 

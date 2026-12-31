@@ -4,7 +4,7 @@ import processPeerFullForCommands from '@components/chat/processPeerFullForComma
 import backend from '@backend';
 const CLASS_NAME = 'bot-commands';
 export default class ChatBotCommands extends AutocompletePeerHelper {
-    constructor(appendTo, chatInput, managers) {
+    constructor(appendTo, chatInput) {
         super(appendTo, undefined, CLASS_NAME, (target) => {
             const innerHTML = target.querySelector(`.${AutocompletePeerHelper.BASE_CLASS_LIST_ELEMENT}-name`).innerHTML;
             return chatInput.getReadyToSend(() => {
@@ -13,7 +13,6 @@ export default class ChatBotCommands extends AutocompletePeerHelper {
                 this.toggle(true);
             });
         });
-        this.managers = managers;
     }
     setUserId(userId, middleware) {
         var _a;

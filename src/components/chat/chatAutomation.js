@@ -3,10 +3,9 @@ import {getMiddleware} from '@helpers/middleware';
 import ChatAutomationPlate from '@/vue/chat/ChatAutomationPlate.vue';
 import {createChatAutomationPlateController} from '@components/chat/chatAutomationPlateModel';
 
-export default function createChatAutomationPlate(topbar, chat, managers) {
+export default function createChatAutomationPlate(topbar, chat) {
   const middlewareHelper = getMiddleware();
   const controller = createChatAutomationPlateController({
-    managers,
     navigation: {
       openUrl: (url) => chat.appImManager.openUrl(url, true)
     },

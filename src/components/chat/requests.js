@@ -11,7 +11,7 @@ import {createTopbarPlate} from '@components/chat/topbarPlate';
 
 const AVATAR_SIZE = 40;
 
-export default function createChatRequestsPlate(topbar, chat, managers) {
+export default function createChatRequestsPlate(topbar, chat) {
   let currentPeerId;
   let currentData;
   let pendingAvatarsMiddleware;

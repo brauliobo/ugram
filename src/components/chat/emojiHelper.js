@@ -9,7 +9,7 @@ import ListenerSetter from '@helpers/listenerSetter';
 import rootScope from '@lib/rootScope';
 import backend from '@backend';
 export default class EmojiHelper extends AutocompleteHelper {
-    constructor(appendTo, controller, chatInput, managers) {
+    constructor(appendTo, controller, chatInput) {
         super({
             appendTo,
             controller,
@@ -20,7 +20,6 @@ export default class EmojiHelper extends AutocompleteHelper {
             getNavigationList: () => this.innerList
         });
         this.chatInput = chatInput;
-        this.managers = managers;
         this.onStickersScroll = () => {
             // * fromController=true so the cascade in toggle() doesn't also hide the stickers panel
             if (!this.hidden) {

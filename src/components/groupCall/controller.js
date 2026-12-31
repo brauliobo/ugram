@@ -11,7 +11,7 @@ import {
 import backend from '@backend';
 
 export function createGroupCallController(options) {
-  const {instance, managers, eventSource, onChange} = options;
+  const {instance, eventSource, onChange} = options;
   const participants = new Map();
   let disposed = false;
   let snapshot = {

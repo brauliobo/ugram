@@ -1,6 +1,6 @@
 import {avatarNew} from '@components/avatarNew';
 import {openDialogUserProfile} from '@components/autonomousDialogList/userProfilePopup';
-import PopupElement from '@components/popups';
+import backend from '@backend';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import rootScope from '@lib/rootScope';
 import {reconcilePeer} from '@stores/peers';
@@ -16,61 +16,57 @@ import {createUserProfileDialogController} from '@components/profile/userProfile
 
 const USER_ID = 424242;
 
-function createDeterministicManagers(fullUser, state) {
-    return {
-        apiManager: {
-            getAccountNumber: () => Promise.resolve(1),
-            getAppConfig: () => Promise.resolve({}),
-            getTimezonesList: () => Promise.resolve({timezones: []})
-        },
-        appNotificationsManager: {
-            isPeerLocalMuted: () => Promise.resolve(state.muted)
-        },
-        appPeersManager: {
-            getPeerPhoto: () => Promise.resolve(),
-            isContact: () => state.isContact
-        },
-        appPhotosManager: {
-            getUserPhotos: () => Promise.resolve({count: 0, photos: []})
-        },
-        appProfileManager: {
-            getProfileByPeerId: () => Promise.resolve({
-                ...fullUser,
-                pFlags: {...fullUser.pFlags, blocked: state.blocked}
-            })
-        },
-        appMessagesManager: {
-            getSearchCounters: () => Promise.resolve([
-                {count: 3},
-                {count: 2},
-                {count: 1},
-                {count: 1}
-            ]),
-            togglePeerMute: ({mute}) => {
-                state.muted = mute;
-                state.muteToggles++;
-                return Promise.resolve();
-            }
-        },
-        appStoriesManager: {
-            getStealthMode: () => Promise.resolve({_: 'storiesStealthMode'}),
-            getPeerStories: (peerId) => Promise.resolve({
-                _: 'peerStories',
-                peer: peerId,
-                stories: []
-            })
-        },
-        appUsersManager: {
-            getApiUsers: () => Promise.resolve([]),
-            toggleBlock: (peerId, blocked) => {
-                state.blockToggles.push({peerId, blocked});
-                return Promise.resolve();
-            }
-        },
-        rootScope: {
-            getPremium: () => Promise.resolve(false)
+function stubDeterministicBackend(fullUser, state) {
+    Object.assign(backend.session, {
+        getAccountNumber: () => Promise.resolve(1),
+        getAppConfig: () => Promise.resolve({}),
+        getTimezonesList: () => Promise.resolve({timezones: []}),
+        getPremium: () => Promise.resolve(false)
+    });
+    Object.assign(backend.account, {
+        isPeerLocalMuted: () => Promise.resolve(state.muted)
+    });
+    Object.assign(backend.peers, {
+        getPeerPhoto: () => Promise.resolve(),
+        isContact: () => state.isContact
+    });
+    Object.assign(backend.files, {
+        getUserPhotos: () => Promise.resolve({count: 0, photos: []})
+    });
+    Object.assign(backend.profile, {
+        getProfileByPeerId: () => Promise.resolve({
+            ...fullUser,
+            pFlags: {...fullUser.pFlags, blocked: state.blocked}
+        })
+    });
+    Object.assign(backend.messages, {
+        getSearchCounters: () => Promise.resolve([
+            {count: 3},
+            {count: 2},
+            {count: 1},
+            {count: 1}
+        ]),
+        togglePeerMute: ({mute}) => {
+            state.muted = mute;
+            state.muteToggles++;
+            return Promise.resolve();
         }
-    };
+    });
+    Object.assign(backend.stories, {
+        getStealthMode: () => Promise.resolve({_: 'storiesStealthMode'}),
+        getPeerStories: (peerId) => Promise.resolve({
+            _: 'peerStories',
+            peer: peerId,
+            stories: []
+        })
+    });
+    Object.assign(backend.users, {
+        fetchUsers: () => Promise.resolve([]),
+        toggleBlock: (peerId, blocked) => {
+            state.blockToggles.push({peerId, blocked});
+            return Promise.resolve();
+        }
+    });
 }
 
 export function mountConversationUserProfileE2E() {
@@ -125,11 +121,9 @@ export function mountConversationUserProfileE2E() {
         muted: false,
         muteToggles: 0
     };
-    const previousPopupManagers = PopupElement.MANAGERS;
     const previousPeer = apiManagerProxy.mirrors.peers[peerId];
     const previousMyId = rootScope.myId;
-    const managers = createDeterministicManagers(fullUser, state);
-    PopupElement.MANAGERS = managers;
+    stubDeterministicBackend(fullUser, state);
     rootScope.myId = (777777).toPeerId();
     apiManagerProxy.mirrors.peers[peerId] = user;
     reconcilePeer(peerId, user);
@@ -239,7 +233,6 @@ export function mountConversationUserProfileE2E() {
                 apiManagerProxy.mirrors.peers[peerId] = previousPeer;
             }
             rootScope.myId = previousMyId;
-            PopupElement.MANAGERS = previousPopupManagers;
             delete window.__conversationUserProfileE2E;
         }
     };

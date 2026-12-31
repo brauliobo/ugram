@@ -6,7 +6,7 @@ import confirmationPopup from '@components/confirmationPopup';
 import {createTopbarPlate} from '@components/chat/topbarPlate';
 import backend from '@backend';
 
-export default function createChatActionsPlate(topbar, chat, managers, peerSettingsConsumer) {
+export default function createChatActionsPlate(topbar, chat, peerSettingsConsumer) {
   let currentPeerId;
   let activeActions = [];
   let currentButtons = [];

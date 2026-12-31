@@ -195,14 +195,13 @@ export function createSharingAndFilesHandlers(webApp) {
 
   const shareToStory = async(payload = {}) => {
     const {media_url, text} = payload;
-    if(!isValidHttpUrl(media_url) || !backend.stories.sendStory) {
+    if(!isValidHttpUrl(media_url) || !backend.hasCapability('stories')) {
       toastNew({langPackKey: 'BotStorySharingNotSupported'});
       return;
     }
 
     try {
       await openStoryAuthoring({
-        managers: webApp.managers,
         peerId: rootScope.myId,
         caption: typeof text === 'string' ? text : undefined
       });

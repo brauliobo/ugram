@@ -29,7 +29,7 @@ import {recordRecentHashtags} from '@components/chat/hashtagsStore';
 import {PEER_EXCEPTIONS, POSTING_NOT_ALLOWED_MAP, resetWebPageState} from '@components/chat/input/shared';
 import backend from '@backend';
 
-export async function showSlowModeTooltipIfNeededImpl({peerId, managers, element, container, sendingFew, textOverflow, emoticonsDropdown: _emoticonsDropdown}) {
+export async function showSlowModeTooltipIfNeededImpl({peerId, element, container, sendingFew, textOverflow, emoticonsDropdown: _emoticonsDropdown}) {
   if(!peerId || peerId.isUser()) {
     return false;
   }
@@ -149,8 +149,7 @@ export const sendingMethods = {
   getDefaultParamsForSlowModeTooltip() {
     return {
       element: this.btnSendContainer,
-      peerId: this.chat.peerId,
-      managers: this.managers
+      peerId: this.chat.peerId
     };
   },
 
@@ -455,7 +454,6 @@ export const sendingMethods = {
     }
     if(!isEphemeral && (await this.showSlowModeTooltipIfNeeded({
       peerId: this.chat.peerId,
-      managers: this.managers,
       element: target,
       container: this.btnSendContainer.parentElement
     }))) {

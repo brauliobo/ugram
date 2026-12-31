@@ -25,9 +25,8 @@ import Icon from '@components/icon';
 import { getStickerSetInputById } from '@lib/appManagers/utils/stickers/getStickerSetInput';
 import backend from '@backend';
 class StickersTab extends EmoticonsTabC {
-    constructor(managers) {
+    constructor() {
         super({
-            managers,
             searchFetcher: async(value) => {
                 if (!value)
                     return [];
@@ -92,7 +91,6 @@ class StickersTab extends EmoticonsTabC {
     }
     initGroupSet() {
         this.groupSetController = new GroupSetController({
-            managers: this.managers,
             listenerSetter: this.listenerSetter,
             getPeerId: () => { var _a, _b; return this.emoticonsDropdown ? (_b = (_a = this.emoticonsDropdown.chatInput) === null || _a === void 0 ? void 0 : _a.chat) === null || _b === void 0 ? void 0 : _b.peerId : undefined; },
             isHidden: (chatId, set) => isGroupSetHidden(chatId, set),

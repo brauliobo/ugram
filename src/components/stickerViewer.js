@@ -40,7 +40,6 @@ export default function attachStickerViewerListeners({ listenTo, listenerSetter,
         }
         return el && (!checkForParent || findUpAsChild(el, listenTo)) ? el : undefined;
     };
-    const managers = undefined;
     listenerSetter.add(listenTo)('mousedown', (e) => {
         if (hasViewer || e.buttons > 1 || e.button !== 0)
             return;
@@ -138,7 +137,6 @@ export default function attachStickerViewerListeners({ listenTo, listenerSetter,
                 play: false,
                 loop: true,
                 middleware,
-                managers,
                 needFadeIn: false,
                 isOut,
                 emoji: attribute ? undefined : viewerEmoji,

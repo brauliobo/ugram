@@ -7,7 +7,7 @@ import {createChatAudioModel} from './audioModel';
 import {attachAudioPlaylist} from './audioPlaylist';
 import {mountChatAudioPlate} from './audioVue';
 
-export default function createChatAudio(appImManager, managers) {
+export default function createChatAudio(appImManager) {
   const model = createChatAudioModel({
     playbackController: appMediaPlaybackController,
     openSource: ({peerId, mid, savedMusicDocId}) => {
@@ -37,7 +37,6 @@ export default function createChatAudio(appImManager, managers) {
       active
     })
   });
-  void managers;
   const plate = mountChatAudioPlate(model);
   const playlist = attachAudioPlaylist({
     host: plate.container,

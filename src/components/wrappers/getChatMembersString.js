@@ -19,7 +19,7 @@ function _getChatMembersString(chat, chatFull) {
     const key = isBroadcast ? 'Peer.Status.Subscribers' : 'Peer.Status.Member';
     return i18n(key, [numberThousandSplitter(count)]);
 }
-export default function getChatMembersString(chatId, managers, chat, onlySync, chatFull) {
+export default function getChatMembersString(chatId, chat, onlySync, chatFull) {
     chat !== null && chat !== void 0 ? chat : (chat = apiManagerProxy.getChat(chatId));
     if (chat._ === 'chatForbidden') {
         return i18n('YouWereKicked');

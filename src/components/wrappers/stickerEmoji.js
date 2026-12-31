@@ -2,7 +2,7 @@ import rootScope from '@lib/rootScope';
 import wrapSticker from '@components/wrappers/sticker';
 import backend from '@backend';
 export default async function wrapStickerEmoji(options) {
-        const { emoji, div, managers } = options;
+        const { emoji, div } = options;
         const doc = await backend.stickers.getAnimatedEmojiSticker(emoji);
         if (!doc) {
             div.classList.add('media-sticker-wrapper');

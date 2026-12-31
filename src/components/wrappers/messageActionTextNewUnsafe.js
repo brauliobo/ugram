@@ -41,7 +41,6 @@ export default async function wrapMessageActionTextNewUnsafe(options) {
   let langPackKey;
   let icon;
   let args;
-  const managers = undefined;
 
   switch(action._) {
     case 'messageActionPhoneCall': {
@@ -349,7 +348,7 @@ export default async function wrapMessageActionTextNewUnsafe(options) {
       break;
     }
     default: {
-      const modern = await resolveModernMessageAction(options, action, managers);
+      const modern = await resolveModernMessageAction(options, action);
       if(modern.handled) {
         langPackKey = modern.langPackKey;
         args = modern.args;

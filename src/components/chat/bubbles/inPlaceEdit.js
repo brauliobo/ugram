@@ -264,7 +264,6 @@ function patchBubbleTimeSpan(bubbles, bubble, prevMessage, message, context) {
       }
     }
     decorateUgramHistoryBadge({
-      managers: bubbles.managers,
       bubble,
       message,
       timeSpan: prevTimeSpan,
@@ -296,7 +295,6 @@ function patchBubbleTimeSpan(bubbles, bubble, prevMessage, message, context) {
     nextTimeSpan.querySelector(':scope > .time-inner')
   );
   decorateUgramHistoryBadge({
-    managers: bubbles.managers,
     bubble,
     message,
     timeSpan: nextTimeSpan,

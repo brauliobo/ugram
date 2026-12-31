@@ -21,8 +21,7 @@ export function wrapAdaptiveCustomEmoji(options) {
             static: !(wrapOptions === null || wrapOptions === void 0 ? void 0 : wrapOptions.textColor),
             middleware: wrapOptions === null || wrapOptions === void 0 ? void 0 : wrapOptions.middleware,
             textColor: wrapOptions === null || wrapOptions === void 0 ? void 0 : wrapOptions.textColor,
-            lazyLoadQueue: (wrapOptions === null || wrapOptions === void 0 ? void 0 : wrapOptions.lazyLoadQueue) === false ? undefined : wrapOptions === null || wrapOptions === void 0 ? void 0 : wrapOptions.lazyLoadQueue,
-            managers: wrapOptions === null || wrapOptions === void 0 ? void 0 : wrapOptions.managers
+            lazyLoadQueue: (wrapOptions === null || wrapOptions === void 0 ? void 0 : wrapOptions.lazyLoadQueue) === false ? undefined : wrapOptions === null || wrapOptions === void 0 ? void 0 : wrapOptions.lazyLoadQueue
         }).then(res => res.render);
     })();
     return { container, loadPromise };

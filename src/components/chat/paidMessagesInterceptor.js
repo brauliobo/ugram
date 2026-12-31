@@ -24,9 +24,8 @@ var UserConfirmationResult;
 ;
 export const PAYMENT_REJECTED = Symbol('Payment rejected');
 class PaidMessagesInterceptor {
-    constructor(chat, managers) {
+    constructor(chat) {
         this.chat = chat;
-        this.managers = managers;
         this.pendingUndoableMessage = createPendingUndoableMessage();
     }
     dispose() {

@@ -70,9 +70,8 @@ export function createPermissionsAndEmojiHandlers(webApp) {
   const requestEmojiStatusAccess = debouncePopupMethod(webApp, async() => {
     const botId = getBotId(webApp);
     const botPeerId = getBotPeerId(webApp);
-    const {managers} = webApp;
-    let peer = await backend.profile.getCachedFullUser?.(botId);
-    if(!peer && backend.profile.getProfile) {
+    let peer = await backend.profile.getCachedFullUser(botId);
+    if(!peer) {
       peer = await backend.profile.getProfile(botId).catch(() => undefined);
     }
     if(peer?.pFlags?.bot_can_manage_emoji_status) {
@@ -80,8 +79,8 @@ export function createPermissionsAndEmojiHandlers(webApp) {
       return;
     }
 
-    const defaultEmojis = await backend.stickers.getLocalStickerSet?.('inputStickerSetEmojiDefaultStatuses')
-      ?.catch(() => undefined);
+    const defaultEmojis = await backend.stickers.getLocalStickerSet('inputStickerSetEmojiDefaultStatuses')
+      .catch(() => undefined);
     const popup = new PopupWebAppEmojiStatusAccess({
       botId: botPeerId,
       defaultStatusEmojis: defaultEmojis?.documents
@@ -110,7 +109,6 @@ export function createPermissionsAndEmojiHandlers(webApp) {
   const setEmojiStatus = debouncePopupMethod(webApp, async(payload = {}) => {
     const {custom_emoji_id, duration} = payload;
     const botPeerId = getBotPeerId(webApp);
-    const {managers} = webApp;
 
     if(duration !== undefined && (typeof duration !== 'number' || !Number.isFinite(duration) || duration < 0)) {
       dispatchWebViewEvent(webApp, 'emoji_status_failed', {error: 'DURATION_INVALID'});

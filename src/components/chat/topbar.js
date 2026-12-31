@@ -46,10 +46,9 @@ import {openPeerProfileModal} from '@components/profile/peerProfileModalMount';
 import backend from '@backend';
 
 export default class ChatTopbar {
-  constructor(chat, appSidebarRight, managers) {
+  constructor(chat, appSidebarRight) {
     this.chat = chat;
     this.appSidebarRight = appSidebarRight;
-    this.managers = managers;
     this.canClickOnDirectMessagesBtn = true;
     this.pendingPinnedSetup = null;
     this.onResize = () => {
@@ -97,7 +96,7 @@ export default class ChatTopbar {
       this.btnBackBadge.classList.add('back-unread-badge');
       this.btnBack.append(this.btnBackBadge);
     }
-    this.plates = createTopbarPlates(this, this.chat, this.managers);
+    this.plates = createTopbarPlates(this, this.chat);
     if(this.menuButtons.length) {
       this.btnMore = ButtonMenuToggle({
         listenerSetter: this.listenerSetter,
@@ -234,7 +233,6 @@ export default class ChatTopbar {
       peerId: usePeerId,
       threadId: useThreadId,
       sidebar: this.appSidebarRight,
-      managers: this.managers,
       sourceAvatarEl
     });
   }
@@ -289,7 +287,7 @@ export default class ChatTopbar {
   constructPeerHelpers() {
     this.subtitle = document.createElement('div');
     this.subtitle.classList.add('info');
-    this.pinnedMessage = createChatPinnedMessage(this, this.chat, this.managers);
+    this.pinnedMessage = createChatPinnedMessage(this, this.chat);
     this.btnCall = ButtonIcon('phone');
     this.btnGroupCall = ButtonIcon('videochat');
     this.btnGroupCallMenu = ButtonMenuToggle({
@@ -303,7 +301,7 @@ export default class ChatTopbar {
         icon: 'link',
         text: 'Rtmp.Topbar.StreamWith',
         onClick: () => {
-          showRtmpStartStreamPopup({peerId: this.peerId, managers: this.managers});
+          showRtmpStartStreamPopup({peerId: this.peerId});
         },
         verify: () => IS_LIVE_STREAM_SUPPORTED
       }],

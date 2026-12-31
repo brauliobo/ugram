@@ -434,7 +434,6 @@ export const BubblesInteractionsMixin = {
                 this.chat.appImManager.onEmojiStickerClick({
                     event: e,
                     container: stickerEmojiEl,
-                    managers: this.managers,
                     middleware: this.getMiddleware(),
                     peerId: this.peerId
                 }).then((firedAnimation) => {

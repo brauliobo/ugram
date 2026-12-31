@@ -241,7 +241,6 @@ export async function initReactionsMenu(ctx) {
     ctx.message;
   const reactionsMenuPosition = (IS_APPLE || IS_TOUCH_SUPPORTED || true) ? 'horizontal' : 'vertical';
   const reactionsMenu = ctx.reactionsMenu = new ChatReactionsMenu({
-    managers: ctx.managers,
     type: reactionsMenuPosition,
     middleware: ctx.middleware.get(),
     onFinish: async(reaction) => {
@@ -359,7 +358,6 @@ export async function openReactionContextMenu(ctx, reactionElement, reactionsEle
   try {
     result = await createReactionContextMenu({
       chat: ctx.chat,
-      managers: ctx.managers,
       reactionElement,
       reactionsElement,
       middleware,

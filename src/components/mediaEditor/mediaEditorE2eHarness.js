@@ -1,3 +1,4 @@
+import backend from '@backend';
 import {openMediaEditorFromMediaRaw} from '@components/mediaEditor';
 
 function createSource() {
@@ -18,14 +19,12 @@ export function mountMediaEditorE2E() {
   let direction = document.documentElement.dir;
   const calls = [];
   const mediaSrc = createSource();
-  const managers = {
-    appStickersManager: {
-      getAllStickers: async() => ({sets: []}),
-      getRecentStickersStickers: async() => [],
-      getStickerSet: async() => ({documents: []}),
-      searchStickers: async() => []
-    }
-  };
+  Object.assign(backend.stickers, {
+    getAllStickers: async() => ({sets: []}),
+    getRecentStickersStickers: async() => [],
+    getStickerSet: async() => ({documents: []}),
+    searchStickers: async() => []
+  });
 
   function open({resultKind = 'image', rtl = false} = {}) {
     active?.unmount();
@@ -35,7 +34,6 @@ export function mountMediaEditorE2E() {
       canImageResultInGIF: resultKind === 'gif',
       createFinalResult: async() => ({isVideo: resultKind !== 'image'}),
       getMediaBlob: async() => fetch(mediaSrc).then(response => response.blob()),
-      managers,
       mediaSrc,
       mediaType: 'image',
       onClose: hasVideo => calls.push(`close:${hasVideo}`),

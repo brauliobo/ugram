@@ -43,7 +43,7 @@ function createPinnedMessagePlateBody({menu, border, mediaContainer, subtitleCon
 }
 const LOAD_COUNT = 50;
 const LOAD_OFFSET = 5;
-export default function createChatPinnedMessage(topbar, chat, managers) {
+export default function createChatPinnedMessage(topbar, chat) {
     const log = logger('PM');
     const debug = true;
     // Imperative animation pieces — kept as-is per refactor scope; only refs are

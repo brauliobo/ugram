@@ -10,7 +10,6 @@ import backend from '@backend';
 export default class GifsTab extends EmoticonsTabC {
     constructor(options) {
         super({
-            managers: options.managers,
             noMenu: true,
             searchFetcher: (value) => {
                 var _a;

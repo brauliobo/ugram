@@ -273,7 +273,6 @@ export async function getPollVoteRestrictionsText(ctx) {
     const peerName = isBroadcast ? await getPeerTitle({
       peerId: sourcePeerId,
       plainText: true,
-      managers: ctx.managers,
       useManagers: true
     }) : undefined;
     appendRestriction(getPollVoteRestrictionText(poll, peerName ? 'subscribersOnly' : 'subscribersJoinedTooRecently', peerName));

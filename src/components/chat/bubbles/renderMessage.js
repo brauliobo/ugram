@@ -474,7 +474,6 @@ export const BubblesRenderMessageMixin = {
               animationGroup: this.chat.animationGroup,
               lazyLoadQueue: this.lazyLoadQueue,
               loadPromises,
-              managers: this.managers,
               message,
               middleware,
               page: richMessagePage,
@@ -521,7 +520,6 @@ export const BubblesRenderMessageMixin = {
               loadPromises
           });
           decorateUgramHistoryBadge({
-              managers: this.managers,
               bubble,
               message,
               timeSpan,

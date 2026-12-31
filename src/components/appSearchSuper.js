@@ -113,7 +113,7 @@ export default class AppSearchSuper {
     this.container.classList.add('search-super');
     this.listenerSetter = new ListenerSetter();
     this.searchContextMenu = new SearchContextMenu(this.container, this, this.listenerSetter);
-    this.selection = new SearchSelection(this, this.managers, this.listenerSetter);
+    this.selection = new SearchSelection(this, this.listenerSetter);
 
     const navScrollableContainer = this.navScrollableContainer = document.createElement('div');
     navScrollableContainer.classList.add('search-super-tabs-scrollable', 'menu-horizontal-scrollable', 'sticky');

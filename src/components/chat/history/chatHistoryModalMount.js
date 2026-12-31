@@ -7,7 +7,6 @@ export function openChatHistoryModal({
   peerId,
   threadId,
   chat,
-  managers,
   downloader,
   deps
 } = {}) {
@@ -19,7 +18,6 @@ export function openChatHistoryModal({
         peerId,
         threadId,
         chat,
-        managers,
         downloader,
         deps
       });

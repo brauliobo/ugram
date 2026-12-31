@@ -4,7 +4,7 @@ import {getChatAccessor} from '@stores/peers';
 import rtmpCallsController from '@lib/calls/rtmpCallsController';
 import backend from '@backend';
 
-export function createChatLivePlateController({eventSource, managers}) {
+export function createChatLivePlateController({eventSource}) {
   const listeners = new ListenerSetter();
   const subscribers = new Set();
   let peerId;

@@ -44,10 +44,9 @@ export {
 } from '@components/chat/bubbles/shared';
 
 export default class ChatBubbles {
-    constructor(chat, managers) {
+    constructor(chat) {
         var _a, _b;
         this.chat = chat;
-        this.managers = managers;
         // public messagesCount: number = -1;
         this.unreadOut = new Set();
         this.needUpdate = []; // if need wrapSingleMessage

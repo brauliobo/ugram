@@ -320,7 +320,6 @@ export const constructElementMethods = {
     this.replyKeyboard = new ReplyKeyboard({
       appendTo: this.rowsWrapper,
       listenerSetter: this.listenerSetter,
-      managers: this.managers,
       btnHover: this.btnToggleReplyMarkup,
       chatInput: this,
       middleware: this.middlewareHelper.get()
@@ -330,7 +329,7 @@ export const constructElementMethods = {
   },
 
   constructBotCommands() {
-    this.botCommands = new ChatBotCommands(this.rowsWrapper, this, this.managers);
+    this.botCommands = new ChatBotCommands(this.rowsWrapper, this);
     this.botCommandsToggle = document.createElement('div');
     this.botCommandsToggle.classList.add('new-message-bot-commands');
     this.botCommandsToggle.append(Icon('webview', 'new-message-bot-commands-view-icon'));

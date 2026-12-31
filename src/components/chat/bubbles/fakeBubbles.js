@@ -8,7 +8,6 @@ export function createFakeBubbles({className, contentClass, peerId} = {}) {
   const element = document.createElement('div');
   const content = document.createElement('div');
   const background = createChatBackground({
-    managers: undefined,
     onHighlightColor: (hsla) => themeController.applyHighlightingColor({element, hsla}),
     peerId,
     themeController

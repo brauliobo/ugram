@@ -29,8 +29,7 @@ import { showCommunityMutePopup, unmuteCommunity } from '@components/communities
 import {canOpenPopout, openChatInNewWindow} from '@lib/popoutBridge';
 import backend from '@backend';
 export default class DialogsContextMenu {
-    constructor(managers) {
-        this.managers = managers;
+    constructor() {
         this.isCommunityDialog = false;
         this.isCommunityCollapsed = false;
         this.createAddToFolderSubmenu = (_a) => (async({ middleware }) => {
@@ -127,7 +126,7 @@ export default class DialogsContextMenu {
         };
         this.onUnmuteClick = () => {
             if (this.isCommunityDialog) {
-                unmuteCommunity(this.communityId, this.managers);
+                unmuteCommunity(this.communityId);
                 return;
             }
             backend.messages.togglePeerMute({ peerId: this.peerId, mute: false, threadId: this.threadId });
@@ -190,7 +189,7 @@ export default class DialogsContextMenu {
             if (!peerId || !parentPeerId)
                 return;
             try {
-                await openRemoveFeePopup({ peerId, parentPeerId, requirePayment, managers: this.managers });
+                await openRemoveFeePopup({ peerId, parentPeerId, requirePayment });
             }
             catch (_a) { }
         })();
@@ -202,28 +201,24 @@ export default class DialogsContextMenu {
             }
             void removeChatFromCommunityWithConfirmation({
                 communityId,
-                peerId,
-                managers: this.managers
+                peerId
             });
         };
         this.onLeaveCommunityClick = () => {
             void leaveCommunityWithConfirmation({
-                communityId: this.communityId,
-                managers: this.managers
+                communityId: this.communityId
             });
         };
         this.createHistorySubmenu = async(context) => {
             const {createChatHistorySubmenu} = await import('@components/chat/history/chatHistoryActions');
             return createChatHistorySubmenu({
                 peerId: this.peerId,
-                threadId: this.threadId,
-                managers: this.managers
+                threadId: this.threadId
             }, context);
         };
         this.onClearHistoryClick = () => {
             void clearHistoryWithConfirmation({
-                peerId: this.peerId,
-                managers: this.managers
+                peerId: this.peerId
             });
         };
         this.onOpenInNewWindowClick = (e) => {

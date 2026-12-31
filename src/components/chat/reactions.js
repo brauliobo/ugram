@@ -26,7 +26,7 @@ export function getPendingPaidReactionKey(message) {
 // worker round-trip per bubble. Resolves to a boolean once known; cleared when the
 // peer's full info changes (an admin may toggle paid reactions on/off).
 const PAID_REACTION_AVAILABLE = new Map();
-function getPaidReactionAvailable(managers, peerId) {
+function getPaidReactionAvailable(peerId) {
     let value = PAID_REACTION_AVAILABLE.get(peerId);
     if(value === undefined) {
         const cachedFull = apiManagerProxy.getCachedFullPeer?.(peerId) ?? getCachedFullPeer(peerId);
@@ -160,7 +160,7 @@ export default class ReactionsElement extends HTMLElement {
             counts.some((reactionCount) => reactionCount.reaction._ === 'reactionPaid')) {
             return false;
         }
-        const available = getPaidReactionAvailable(this.managers, this.context.peerId);
+        const available = getPaidReactionAvailable(this.context.peerId);
         if (available instanceof Promise) {
             // Availability isn't known yet — re-render once it resolves (if still mounted).
             // Swallow rejections (e.g. CHANNEL_PRIVATE): a failed lookup just means no button.

@@ -27,7 +27,7 @@ import {
 } from '@components/wrappers/messageActionText/helpers';
 import backend from '@backend';
 
-export async function resolveModernMessageAction(options, action, managers) {
+export async function resolveModernMessageAction(options, action) {
   const {plain, message, noLinks} = options;
   let langPackKey;
   let icon;

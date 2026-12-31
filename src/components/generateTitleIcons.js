@@ -38,7 +38,6 @@ export default async function generateTitleIcons({ peerId, noVerifiedIcon, noBot
                         e.stopPropagation();
                         if (peerId === rootScope.myId) {
                             openEmojiStatusPicker({
-                                managers: undefined,
                                 anchorElement: container
                             });
                         }

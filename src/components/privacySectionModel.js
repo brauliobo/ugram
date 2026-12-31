@@ -1,5 +1,6 @@
 import getPrivacyRulesDetails from '@appManagers/utils/privacy/getPrivacyRulesDetails';
 import PrivacyType from '@appManagers/utils/privacy/privacyType';
+import backend from '@backend';
 const DEFAULT_EXCEPTION_TEXTS = [
     'PrivacySettingsController.NeverAllow',
     'PrivacySettingsController.AlwaysAllow'
@@ -143,7 +144,7 @@ export default class PrivacySectionController {
     async load() {
 
             var _a, _b;
-            const rules = this.options.inputKey ? await this.options.managers.getPrivacy(this.options.inputKey) : undefined;
+            const rules = this.options.inputKey ? await backend.privacy.getPrivacy(this.options.inputKey) : undefined;
             if (this.destroyed) {
                 return;
             }
@@ -213,7 +214,7 @@ export default class PrivacySectionController {
                     if (peers.users.length) {
                         rules.push({
                             _: userRule,
-                            users: await Promise.all(peers.users.map((userId) => this.options.managers.getUserInput(userId)))
+                            users: await Promise.all(peers.users.map((userId) => backend.users.resolveUserRef(userId)))
                         });
                     }
                     if (this.options.allowMiniApps && this.extras[key].has('miniapps')) {
@@ -221,7 +222,7 @@ export default class PrivacySectionController {
                     }
                 }
             }
-            await this.options.managers.setPrivacy(this.options.inputKey, rules);
+            await backend.privacy.setPrivacy(this.options.inputKey, rules);
 
     }
     splitPeersByType(peerIds) {

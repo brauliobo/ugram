@@ -256,7 +256,6 @@ export async function loadMembers(searchSuper, {mediaTab}) {
       membersList = searchSuper.membersList = new SortedUserList({
         lazyLoadQueue: searchSuper.lazyLoadQueue,
         rippleEnabled: false,
-        managers: searchSuper.managers,
         middleware
       });
       attachClickEvent(membersList.list, (e) => {
@@ -490,7 +489,7 @@ export async function loadSimilarChannels(searchSuper, {mediaTab}) {
         wrapOptions: {middleware},
         loadPromises
       });
-      dom.lastMessageSpan.append(await getChatMembersString(chat.id, searchSuper.managers, chat));
+      dom.lastMessageSpan.append(await getChatMembersString(chat.id, chat));
       return Promise.all(loadPromises);
     });
     appDialogsManager.setListClickListener({list: chatlist, autonomous: true});
@@ -553,7 +552,6 @@ export async function loadSavedDialogs(searchSuper, {mediaTab, middleware, side}
   xd.scrollable = searchSuper.scrollable;
   xd.sortedList = new SortedDialogList({
     appDialogsManager,
-    managers: searchSuper.managers,
     log: searchSuper.log,
     requestItemForIdx: xd.requestItemForIdx,
     onListShrinked: xd.onListShrinked,

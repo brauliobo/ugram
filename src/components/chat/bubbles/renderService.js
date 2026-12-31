@@ -276,7 +276,6 @@ export const BubblesRenderServiceMixin = {
                     // as our own profile photo + toast. Otherwise just view it.
                     const acceptSuggestion = () => {
                         import('@components/avatarEdit').then(({editAndSetOwnAvatar}) => editAndSetOwnAvatar({
-                            managers: this.managers,
                             photo,
                             onUploaded: () => toastNew({langPackKey: 'UserInfo.SuggestedPhotoApplied'})
                         }));

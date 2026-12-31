@@ -9,7 +9,7 @@ import attachStickerViewerListeners from '@components/stickerViewer';
 import AutocompleteHelper from '@components/chat/autocompleteHelper';
 import backend from '@backend';
 export default class StickersHelper extends AutocompleteHelper {
-    constructor(appendTo, controller, chat, managers) {
+    constructor(appendTo, controller, chat) {
         super({
             appendTo,
             controller,
@@ -20,7 +20,6 @@ export default class StickersHelper extends AutocompleteHelper {
             waitForKey: ['ArrowUp', 'ArrowDown']
         });
         this.chat = chat;
-        this.managers = managers;
         this.container.classList.add('stickers-helper');
         this.addEventListener('visible', () => {
             setTimeout(() => {
@@ -61,8 +60,7 @@ export default class StickersHelper extends AutocompleteHelper {
             const lazyLoadQueue = new LazyLoadQueue();
             const superStickerRenderer = new SuperStickerRenderer({
                 regularLazyLoadQueue: lazyLoadQueue,
-                group: this.chat.animationGroup,
-                managers: this.managers
+                group: this.chat.animationGroup
             });
             const ready = new Promise((resolve) => {
                 const promises = [];

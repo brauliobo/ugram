@@ -2,7 +2,7 @@ import lottieLoader from '@lib/lottie/lottieLoader';
 import rootScope from '@lib/rootScope';
 import wrapSticker from '@components/wrappers/sticker';
 import backend from '@backend';
-export default async function wrapLocalSticker({ container, emoji, width, height, assetName, middleware, managers, loop = false, autoplay = true }) {
+export default async function wrapLocalSticker({ container, emoji, width, height, assetName, middleware, loop = false, autoplay = true }) {
         container || (container = document.createElement('div'));
         container.classList.add('media-sticker-wrapper');
         let playerPromise;
@@ -30,7 +30,6 @@ export default async function wrapLocalSticker({ container, emoji, width, height
                     width,
                     height,
                     emoji,
-                    managers,
                     middleware
                 }).then((result) => {
                     return result.render;

@@ -57,7 +57,6 @@ async function loadTitles() {
     const id = peerId(peer);
     try {
       const title = await getPeerTitle({
-        managers: props.controller.managers,
         peerId: id,
         plainText: true,
         useManagers: true

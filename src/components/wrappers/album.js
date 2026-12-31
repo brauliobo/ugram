@@ -6,7 +6,7 @@ import prepareAlbum from '@components/prepareAlbum';
 import wrapMediaSpoiler from '@components/wrappers/mediaSpoiler';
 import wrapPhoto from '@components/wrappers/photo';
 import wrapVideo from '@components/wrappers/video';
-export default function wrapAlbum({ messages, media, attachmentDiv, middleware, uploading, lazyLoadQueue, isOut, chat, loadPromises, autoDownload, managers, animationGroup, spoilered, videoTimes, uploadingFileName, sensitive }) {
+export default function wrapAlbum({ messages, media, attachmentDiv, middleware, uploading, lazyLoadQueue, isOut, chat, loadPromises, autoDownload, animationGroup, spoilered, videoTimes, uploadingFileName, sensitive }) {
     const items = [];
     // !lowest msgID will be the FIRST in album
     for (const message of media || messages) {
@@ -62,7 +62,6 @@ export default function wrapAlbum({ messages, media, attachmentDiv, middleware, 
                 size,
                 loadPromises,
                 autoDownloadSize: autoDownload.photo,
-                managers,
                 uploadingFileName: uploadingFileName === null || uploadingFileName === void 0 ? void 0 : uploadingFileName[idx]
             });
         }
@@ -79,7 +78,6 @@ export default function wrapAlbum({ messages, media, attachmentDiv, middleware, 
                 middleware,
                 loadPromises,
                 autoDownload,
-                managers,
                 noAutoplayAttribute: true,
                 uploadingFileName: uploadingFileName === null || uploadingFileName === void 0 ? void 0 : uploadingFileName[idx]
             });

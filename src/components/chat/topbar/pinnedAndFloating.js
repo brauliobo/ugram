@@ -65,7 +65,7 @@ export const topbarPinnedAndFloatingMethods = {
       }
       return;
     }
-    const newPlate = createChatPinnedMessage(this, this.chat, this.managers);
+    const newPlate = createChatPinnedMessage(this, this.chat);
     let prepareInitialPromise;
     if(this.chat.type === ChatType.Discussion) {
       newPlate.setStaticMessage(this.chat.threadId);

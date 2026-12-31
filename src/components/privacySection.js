@@ -12,7 +12,6 @@ import { AppAddMembersTab } from '@components/solidJsTabs';
 import { hideToast, toastNew } from '@components/toast';
 import PrivacyType from '@appManagers/utils/privacy/privacyType';
 import PrivacySectionController from '@components/privacySectionModel';
-import backend from '@backend';
 const premiumSource = {
     get: () => rootScope.getPremium(),
     subscribe(listener) {
@@ -26,11 +25,7 @@ export default class PrivacySection {
         var _a, _b;
         this.options = options;
         this.onTabDestroy = () => this.controller.destroy();
-        this.controller = new PrivacySectionController(Object.assign(Object.assign({}, options), { premium: options.premium || premiumSource, managers: {
-                getPrivacy: (inputKey) => backend.privacy.getPrivacy(inputKey),
-                setPrivacy: (inputKey, rules) => backend.privacy.setPrivacy(inputKey, rules),
-                getUserInput: (userId) => backend.users.resolveUserRef(userId)
-            } }));
+        this.controller = new PrivacySectionController(Object.assign(Object.assign({}, options), { premium: options.premium || premiumSource }));
         this.peerIds = this.controller.peerIds;
         this.extras = this.controller.extras;
         this.radioSection = new SettingSection({ name: options.title, caption: true });

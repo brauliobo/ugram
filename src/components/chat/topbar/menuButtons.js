@@ -202,7 +202,6 @@ export function buildTopbarMenuButtons(topbar) {
     onClick: () => {
       showShareContactPicker({
         contactPeerId: topbar.peerId,
-        managers: topbar.managers,
         appImManager: topbar.chat.appImManager
       });
     },
@@ -366,7 +365,7 @@ export function buildTopbarMenuButtons(topbar) {
     icon: 'message_crossed',
     text: 'ClearHistory',
     onClick: () => {
-      clearHistoryWithConfirmation({peerId: topbar.peerId, managers: topbar.managers});
+      clearHistoryWithConfirmation({peerId: topbar.peerId});
     },
     verify: topbar.verifyIfCanClearHistory
   }, {

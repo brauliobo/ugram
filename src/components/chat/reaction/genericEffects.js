@@ -181,7 +181,7 @@ export function warmUpReactionEffect(availableReaction) {
 // * round-trip off the critical path of an effect activation
 let cachedGenericEffect;
 
-export function getGenericEffect(managers) {
+export function getGenericEffect() {
   const cached = cachedGenericEffect;
   const promise = Promise.resolve(backend.reactions.getRandomGenericAnimation()).then((doc) => {
     return cachedGenericEffect = doc || cached;
@@ -195,12 +195,12 @@ export function getGenericEffect(managers) {
 let preparedGenericEffect;
 let preparingGenericEffect = false;
 
-function prepareGenericEffect(managers) {
+function prepareGenericEffect() {
   if(preparingGenericEffect || preparedGenericEffect || !liteMode.isAvailable('effects_reactions')) {
     return;
   }
   preparingGenericEffect = true;
-  Promise.resolve(getGenericEffect(managers)).then(async(doc) => {
+  Promise.resolve(getGenericEffect()).then(async(doc) => {
     if(!doc) {
       return;
     }
@@ -263,10 +263,10 @@ export function takePreparedGenericEffect(sizes) {
   return prepared;
 }
 
-export function warmUpGenericEffectAssets(managers) {
+export function warmUpGenericEffectAssets() {
   if(!liteMode.isAvailable('effects_reactions')) {
     return;
   }
   loadReactionGeneric().catch(noop);
-  prepareGenericEffect(managers);
+  prepareGenericEffect();
 }

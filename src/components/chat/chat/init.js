@@ -33,16 +33,15 @@ function evictIfInactiveWarmChat(chat) {
 
 export const initMethods = {
   init() {
-    this.topbar = new ChatTopbar(this, appSidebarRight, this.managers);
-    this.topicsBar = !this.isPreview ? new ChatTopicsBar(this, this.managers) : undefined;
-    this.bubbles = new ChatBubbles(this, this.managers);
-    this.input = new ChatInput(this, this.appImManager, this.managers, 'chat-input-main');
-    this.contextMenu = new ChatContextMenu(this, this.managers);
-    this.selection = new ChatSelection(this, this.bubbles, this.input, this.managers);
+    this.topbar = new ChatTopbar(this, appSidebarRight);
+    this.topicsBar = !this.isPreview ? new ChatTopicsBar(this) : undefined;
+    this.bubbles = new ChatBubbles(this);
+    this.input = new ChatInput(this, this.appImManager, 'chat-input-main');
+    this.contextMenu = new ChatContextMenu(this);
+    this.selection = new ChatSelection(this, this.bubbles, this.input);
     this.priceChangedInterceptor = new PriceChangedInterceptor({
       chat: this,
-      listenerSetter: this.bubbles.listenerSetter,
-      managers: this.managers
+      listenerSetter: this.bubbles.listenerSetter
     });
     this.topbar.constructUtils();
     this.topbar.constructPeerHelpers();

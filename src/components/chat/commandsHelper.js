@@ -5,7 +5,7 @@ import apiManagerProxy from '@lib/apiManagerProxy';
 import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
 import backend from '@backend';
 export default class CommandsHelper extends AutocompletePeerHelper {
-    constructor(appendTo, controller, chatInput, managers) {
+    constructor(appendTo, controller, chatInput) {
         super(appendTo, controller, 'commands-helper', (target) => {
             const targetElement = target;
             const botPeerId = targetElement.dataset.peerId.toPeerId();
@@ -26,7 +26,6 @@ export default class CommandsHelper extends AutocompletePeerHelper {
                 chatInput.sendMessage(true, ephemeralReceiverId);
             });
         });
-        this.managers = managers;
     }
     async checkQuery(query, peerId) {
         const [isBot, isGroup] = await Promise.all([

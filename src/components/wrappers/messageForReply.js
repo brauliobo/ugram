@@ -45,7 +45,7 @@ export default async function wrapMessageForReply(options) {
                 parts.push(el);
             }
         };
-        const getMyId = () => options.managers ? backend.session.getMyId() : rootScope.myId;
+        const getMyId = () => rootScope.myId ?? backend.session.getMyId();
         const isRestricted = isMessageRestricted(message);
         const isSelfDestructingMedia = !!((_b = message.media) === null || _b === void 0 ? void 0 : _b.ttl_seconds);
         const someRichTextOptions = Object.assign(Object.assign({}, options), {

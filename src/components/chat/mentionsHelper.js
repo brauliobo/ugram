@@ -3,12 +3,11 @@ import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUserna
 import rootScope from '@lib/rootScope';
 import backend from '@backend';
 export default class MentionsHelper extends AutocompletePeerHelper {
-    constructor(appendTo, controller, chatInput, managers) {
+    constructor(appendTo, controller, chatInput) {
         super(appendTo, controller, 'mentions-helper', (target) => {
             const peerId = target.dataset.peerId.toPeerId();
             chatInput.mentionUser(peerId, true);
         });
-        this.managers = managers;
     }
     checkQuery(query, peerId, topMsgId, global, includeGuestBots) {
         const trimmed = query.trim(); // check that there is no whitespace

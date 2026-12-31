@@ -54,10 +54,9 @@ if(import.meta.hot) {
 }
 
 class ChatInput {
-  constructor(chat, appImManager, managers, className) {
+  constructor(chat, appImManager, className) {
     this.chat = chat;
     this.appImManager = appImManager;
-    this.managers = managers;
     this.className = className;
     this.Class = ChatInput;
     this.inputHeightDelta = 0;
@@ -116,7 +115,7 @@ class ChatInput {
     const c = this.controlContainer = document.createElement('div');
     c.classList.add('chat-input-control', 'chat-input-wrapper');
     this.inputContainer.append(c);
-    this.paidMessageInterceptor = new PaidMessagesInterceptor(this.chat, this.managers);
+    this.paidMessageInterceptor = new PaidMessagesInterceptor(this.chat);
     this.getMiddleware().onDestroy(() => {
       this.paidMessageInterceptor.dispose();
     });
@@ -501,8 +500,8 @@ class ChatInput {
     return this.setDraftImpl(draft, fromUpdate, force);
   }
 
-  static async showSlowModeTooltipIfNeeded({ peerId, managers, element, container, sendingFew, textOverflow, emoticonsDropdown: _emoticonsDropdown }) {
-    return showSlowModeTooltipIfNeededImpl({peerId, managers, element, container, sendingFew, textOverflow, emoticonsDropdown: _emoticonsDropdown});
+  static async showSlowModeTooltipIfNeeded({ peerId, element, container, sendingFew, textOverflow, emoticonsDropdown: _emoticonsDropdown }) {
+    return showSlowModeTooltipIfNeededImpl({peerId, element, container, sendingFew, textOverflow, emoticonsDropdown: _emoticonsDropdown});
   }
 
   async clearInput(canSetDraft = true, fireEvent = true, clearValue = '') {

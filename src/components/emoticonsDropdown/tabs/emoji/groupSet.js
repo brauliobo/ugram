@@ -12,7 +12,6 @@ import {
 
 export function initEmojiGroupSet(tab) {
   tab.groupSetController = new GroupSetController({
-    managers: tab.managers,
     listenerSetter: tab.listenerSetter,
     isEmoji: true,
     getPeerId: () => tab.emoticonsDropdown?.chatInput?.chat?.peerId,

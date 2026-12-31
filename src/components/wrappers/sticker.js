@@ -48,7 +48,7 @@ const getThumbFromContainer = (container) => {
     }
     return element;
 };
-export default async function wrapSticker({ doc, div, middleware, loadStickerMiddleware, lazyLoadQueue, exportLoad, group, play, onlyThumb, emoji, width, height, withThumb, loop, loadPromises, needFadeIn, needUpscale, skipRatio, static: asStatic, managers, fullThumb, isOut, noPremium, withLock, relativeEffect, loopEffect, isCustomEmoji, syncedVideo, liteModeKey, isEffect, textColor, scrollable, showPremiumInfo, useCache, initFrame, keepThumb, noOffscreen, compositorDelivery }) {
+export default async function wrapSticker({ doc, div, middleware, loadStickerMiddleware, lazyLoadQueue, exportLoad, group, play, onlyThumb, emoji, width, height, withThumb, loop, loadPromises, needFadeIn, needUpscale, skipRatio, static: asStatic, fullThumb, isOut, noPremium, withLock, relativeEffect, loopEffect, isCustomEmoji, syncedVideo, liteModeKey, isEffect, textColor, scrollable, showPremiumInfo, useCache, initFrame, keepThumb, noOffscreen, compositorDelivery }) {
         var _b, _c, _d, _e;
         const options = arguments[0];
         div = toArray(div);
@@ -604,7 +604,6 @@ export default async function wrapSticker({ doc, div, middleware, loadStickerMid
             attachStickerEffectHandler({
                 container: div[0],
                 doc,
-                managers,
                 middleware,
                 isOut,
                 width,
@@ -618,7 +617,7 @@ export default async function wrapSticker({ doc, div, middleware, loadStickerMid
         ret.render = loadPromise;
         return ret;
     }
-export async function fireStickerEffect({ e, container, doc, managers, middleware, isOut, width, loadPromise, relativeEffect, loopEffect, scrollable, showPremiumInfo }) {
+export async function fireStickerEffect({ e, container, doc, middleware, isOut, width, loadPromise, relativeEffect, loopEffect, scrollable, showPremiumInfo }) {
         const isAvailable = liteMode.isAvailable('effects_premiumstickers') || relativeEffect;
         cancelEvent(e);
         if (!e.isTrusted && !isAvailable) {

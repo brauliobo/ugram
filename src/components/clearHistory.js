@@ -15,7 +15,7 @@ import backend from '@backend';
  * delete its messages is offered the item in the first place.
  */
 export default async function clearHistoryWithConfirmation(options) {
-  const {peerId, managers} = options;
+  const {peerId} = options;
   const peer = apiManagerProxy.getPeer(peerId);
   if(!canClearHistory(peer)) {
     return false;

@@ -12,7 +12,7 @@ import backend from '@backend';
 
 const className = 'remove-fee';
 
-export default function createChatRemoveFeePlate(topbar, chat, managers) {
+export default function createChatRemoveFeePlate(topbar, chat) {
   let args;
   let snapshot = {args: undefined};
   const subscribers = new Set();
@@ -40,8 +40,7 @@ export default function createChatRemoveFeePlate(topbar, chat, managers) {
     if(!args) return;
     await openRemoveFeePopup({
       parentPeerId: args.monoforumThreadId ? args.peerId : undefined,
-      peerId: args.monoforumThreadId || args.peerId,
-      managers: chat.managers
+      peerId: args.monoforumThreadId || args.peerId
     });
     hide();
   };
@@ -108,7 +107,7 @@ export default function createChatRemoveFeePlate(topbar, chat, managers) {
   };
 }
 
-export async function openRemoveFeePopup({peerId, parentPeerId, managers, requirePayment}) {
+export async function openRemoveFeePopup({peerId, parentPeerId, requirePayment}) {
   const userId = peerId.toUserId();
   const revenue = !requirePayment ? await backend.users.getPaidMessagesRevenue({userId, parentPeerId}) : undefined;
   const shouldRefund = await confirmationPopup({

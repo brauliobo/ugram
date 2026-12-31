@@ -140,7 +140,7 @@ export class AppMediaViewerRtmp extends AppMediaViewerBase {
                                 icon: 'radioon',
                                 text: 'Rtmp.MediaViewer.Menu.StartRecording',
                                 verify: () => { var _a; return ((_a = getCall()) === null || _a === void 0 ? void 0 : _a.admin) && !getCall().call.pFlags.record_video_active; },
-                                onClick: () => showRtmpRecordPopup({managers: this.managers})
+                                onClick: () => showRtmpRecordPopup({})
                             }, {
                                 icon: 'radiooff',
                                 text: 'Rtmp.MediaViewer.Menu.StopRecording',
@@ -160,7 +160,6 @@ export class AppMediaViewerRtmp extends AppMediaViewerBase {
                                     showRtmpStartStreamPopup({
                                         peerId: this.peerId,
                                         active: true,
-                                        managers: this.managers,
                                         onEndStream: () => this.close(undefined, true)
                                     });
                                 }
@@ -209,8 +208,7 @@ export class AppMediaViewerRtmp extends AppMediaViewerBase {
                         target: this.adminPanel,
                         mode: VueRegionMode.PURE_VAPOR,
                         props: {
-                            peerId: params.peerId,
-                            managers: this.managers
+                            peerId: params.peerId
                         }
                     });
                 },

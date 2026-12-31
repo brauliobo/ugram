@@ -55,15 +55,14 @@ export function filterQuickReplies(replies, prefix = '') {
   });
 }
 
-function normalizeOptions(firstArg, controller, chatInput, managers) {
+function normalizeOptions(firstArg, controller, chatInput) {
   if(firstArg && typeof firstArg === 'object' && !(firstArg instanceof Element)) {
     return firstArg;
   }
   return {
     appendTo: firstArg,
     controller,
-    chatInput,
-    managers
+    chatInput
   };
 }
 
@@ -74,12 +73,11 @@ function normalizeOptions(firstArg, controller, chatInput, managers) {
  *   await quickReplyHelper.checkQuery(text, peerId);
  */
 export class QuickReplyHelper {
-  constructor(firstArg, controller, chatInput, managers) {
-    const options = normalizeOptions(firstArg, controller, chatInput, managers);
+  constructor(firstArg, controller, chatInput) {
+    const options = normalizeOptions(firstArg, controller, chatInput);
     this.appendTo = options.appendTo || null;
     this.controller = options.controller || null;
     this.chatInput = options.chatInput || null;
-    this.managers = options.managers;
     this.onSelect = options.onSelect || null;
     this.onSent = options.onSent || null;
     this.eventSource = options.eventSource || rootScope;

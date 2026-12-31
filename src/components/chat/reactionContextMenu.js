@@ -20,7 +20,7 @@ import replaceContent from '@helpers/dom/replaceContent';
 import rootScope from '@lib/rootScope';
 import backend from '@backend';
 const MAX_VISIBLE_REACTORS = 6;
-async function getReactionPack(managers, reaction) {
+async function getReactionPack(reaction) {
     if (reaction._ !== 'reactionCustomEmoji') {
         return;
     }
@@ -50,7 +50,7 @@ function createPeerText(peerId, date) {
     container.append(title, subtitle);
     return container;
 }
-export default async function createReactionContextMenu({ chat, managers, reactionElement, reactionsElement, middleware, listenerSetter }) {
+export default async function createReactionContextMenu({ chat, reactionElement, reactionsElement, middleware, listenerSetter }) {
     var _b, _c, _d;
     const context = reactionsElement.getContext();
     const reaction = reactionElement.reactionCount.reaction;
@@ -59,7 +59,7 @@ export default async function createReactionContextMenu({ chat, managers, reacti
         return;
     }
     const canViewList = !!((_b = message.reactions) === null || _b === void 0 ? void 0 : _b.pFlags.can_see_list) || message.peerId.isUser();
-    const reactionPackPromise = getReactionPack(managers, reaction).catch(() => undefined);
+    const reactionPackPromise = getReactionPack(reaction).catch(() => undefined);
     const [reactionsList, canDelete] = await Promise.all([
         canViewList ? backend.reactions.getMessageReactionsList(message.peerId, message.mid, 50, reaction).catch(() => undefined) : undefined,
         canViewList ? backend.reactions.canDeleteParticipantReactions(message.peerId) : false
@@ -193,8 +193,7 @@ export default async function createReactionContextMenu({ chat, managers, reacti
                 message,
                 participantPeerId: peerId,
                 knownReaction: peerReaction.reaction,
-                isMyReaction,
-                managers
+                isMyReaction
             });
             // Keep the current menu alive until attachContextMenuListener installs
             // its touchend guard, then close it behind the confirmation popup.

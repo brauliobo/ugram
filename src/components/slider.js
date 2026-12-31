@@ -273,7 +273,6 @@ export default class SidebarSlider {
             return this.historyTabIds[this.historyTabIds.length - 1];
         }
         const tab = new ctor(doNotAppend ? undefined : this, destroyable);
-        tab.managers = this.managers;
         return tab;
     }
     hasTabsInNavigation() {

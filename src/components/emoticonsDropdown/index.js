@@ -265,9 +265,9 @@ export class EmoticonsDropdown extends DropdownHover {
         
         if (!this.tabsToRender.length) {
             this.tabsToRender = [
-                new EmojiTab({ managers: this.managers, preloaderDelay: 200 }),
-                new StickersTab(this.managers),
-                new GifsTab({ managers: this.managers })
+                new EmojiTab({ preloaderDelay: 200 }),
+                new StickersTab(),
+                new GifsTab({  })
             ];
         }
         this.tabs = {};

@@ -78,7 +78,6 @@ export default class SendMenu {
                 let reactionsMenu;
                 if ((_b = (_a = this.options).withEffects) === null || _b === void 0 ? void 0 : _b.call(_a)) {
                     reactionsMenu = new ChatReactionsMenu({
-                        managers: undefined,
                         type: reactionsMenuPosition,
                         middleware,
                         onFinish: async(reaction) => {

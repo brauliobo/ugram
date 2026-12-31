@@ -123,7 +123,6 @@ export class ChatReactionsMenu {
                 noRegularEmoji: true,
                 noPacks: this.noPacks,
                 noSearch: this.noSearch,
-                managers: this.managers,
                 mainSets: this.isTags ? this.loadTags : (this.isEffects ? this.loadEffects : this.loadReactions),
                 additionalLocalStickerSet: this.isEffects ? async() => {
                     const availableEffects = await backend.reactions.getAvailableEffects();
@@ -298,7 +297,6 @@ export class ChatReactionsMenu {
         this.onMouseLeave = () => {
             this.setHoveredReaction(undefined);
         };
-        this.managers = options.managers;
         this.middlewareHelper = options.middleware ? options.middleware.create() : getMiddleware();
         this.onFinish = options.onFinish;
         this.listenerSetter = new ListenerSetter();
@@ -385,7 +383,7 @@ export class ChatReactionsMenu {
     async prepareReactions(message) {
         // * most reactions resolve to the generic effect - have its assets ready
         // * by the time the user picks one
-        warmUpGenericEffectAssets(this.managers);
+        warmUpGenericEffectAssets();
         const middleware = this.middlewareHelper.get();
         const availableReactionsResult = apiManagerProxy.getAvailableReactions();
         const peerAvailableReactionsResult = readSwrThenFetch(availableReactionsByMessageStore, message);

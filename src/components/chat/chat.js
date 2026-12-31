@@ -48,10 +48,9 @@ import backend from '@backend';
 export {CHAT_SEARCH_KEYS};
 
 export default class Chat extends EventListenerBase {
-  constructor(appImManager, managers, isMainChat, excludeParts = {}) {
+  constructor(appImManager, isMainChat, excludeParts = {}) {
     super();
     this.appImManager = appImManager;
-    this.managers = managers;
     this.isMainChat = isMainChat;
     this.excludeParts = excludeParts;
     /**
