@@ -1,13 +1,12 @@
 import appDownloadManager from '@lib/appDownloadManager';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import rootScope from '@lib/rootScope';
-import choosePhotoSize from '@appManagers/utils/photos/choosePhotoSize';
-import chooseProfileVideoSize from '@appManagers/utils/photos/chooseProfileVideoSize';
 import {rgbIntToHex} from '@helpers/color';
 import {formatSystemTimestamp} from '@helpers/date/systemDateTime';
 import {pinObjectURL} from '@helpers/objectUrl';
 import {getPlatformShell} from '@/ugram/platform';
 import backend from '@backend';
+import {PhotoSizeKind, SearchFilterKind} from '@backend/model';
 
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 4;
@@ -87,7 +86,7 @@ function extractChatPhotoTargets(messages) {
   const seenIds = new Set();
   for(const message of messages || []) {
     const photo = message?.action?.photo;
-    if(photo?._ !== 'photo' || !photo.id) continue;
+    if(!backend.model.media.isPhoto(photo) || !photo.id) continue;
     const key = String(photo.id);
     if(seenIds.has(key)) continue;
     seenIds.add(key);
@@ -105,18 +104,17 @@ function photoSizeWeight(size) {
 }
 
 function pickAvatarThumb(photo) {
-  if(!photo || photo._ !== 'photo') return undefined;
+  if(!backend.model.media.isPhoto(photo)) return undefined;
   const width = typeof window !== 'undefined' && window.innerWidth ? window.innerWidth : 1280;
   const height = typeof window !== 'undefined' && window.innerHeight ? window.innerHeight : 1280;
-  const chosen = choosePhotoSize(photo, width, height);
-  if(chosen && chosen._ !== 'photoSizeEmpty') return chosen;
-  const sizes = (photo.sizes || photo.thumbs || []).filter((size) => (
-    size &&
-    size._ !== 'photoSizeEmpty' &&
-    (size._ === 'photoSize' || size._ === 'photoSizeProgressive' || size._ === 'photoStrippedSize')
-  ));
+  const chosen = backend.model.media.choosePhotoSize(photo, width, height);
+  if(chosen && backend.model.media.photoSizeKind(chosen) !== PhotoSizeKind.EMPTY) return chosen;
+  const sizes = (photo.sizes || photo.thumbs || []).filter((size) => {
+    const kind = backend.model.media.photoSizeKind(size);
+    return kind === PhotoSizeKind.SIZE || kind === PhotoSizeKind.PROGRESSIVE || kind === PhotoSizeKind.STRIPPED;
+  });
   if(!sizes.length) return undefined;
-  const fullSizes = sizes.filter((size) => size._ !== 'photoStrippedSize');
+  const fullSizes = sizes.filter((size) => backend.model.media.photoSizeKind(size) !== PhotoSizeKind.STRIPPED);
   const candidates = fullSizes.length ? fullSizes : sizes;
   return candidates.reduce((best, size) => (
     photoSizeWeight(size) > photoSizeWeight(best) ? size : best
@@ -124,10 +122,10 @@ function pickAvatarThumb(photo) {
 }
 
 function pickAvatarVideoSize(photo) {
-  if(!photo || photo._ !== 'photo') return undefined;
-  const preferred = chooseProfileVideoSize(photo, 'full');
+  if(!backend.model.media.isPhoto(photo)) return undefined;
+  const preferred = backend.model.media.chooseProfileVideoSize(photo, 'full');
   if(preferred?.type === 'u') return preferred;
-  const sizes = photo.video_sizes?.filter((size) => size?._ === 'videoSize');
+  const sizes = photo.video_sizes?.filter((size) => backend.model.media.photoSizeKind(size) === PhotoSizeKind.VIDEO);
   if(!sizes?.length) return undefined;
   return sizes.find((size) => size.type === 'p') || preferred || sizes[0];
 }
@@ -137,7 +135,7 @@ function normalizeTarget(target) {
   if(!item) return;
   if(item.photo || item.photoId || item.id) {
     return {
-      photo: item.photo || (item._ === 'photo' ? item : undefined),
+      photo: item.photo || (backend.model.media.isPhoto(item) ? item : undefined),
       photoId: item.photoId || item.id,
       element: target?.element
     };
@@ -151,7 +149,7 @@ function giftDocument(gift) {
 }
 
 function isGiftPinnedFlag(gift) {
-  return Boolean(gift?.saved?.pFlags?.pinned_to_top || gift?.pFlags?.pinned_to_top);
+  return backend.model.gift.isSavedPinnedToTop(gift?.saved) || backend.model.gift.isSavedPinnedToTop(gift);
 }
 
 function giftDetails(gift) {
@@ -282,7 +280,7 @@ export function createProfileDetailViewerController(options = {}, dependencies =
   }
 
   async function resolvePhoto(item) {
-    if(item?.photo?._ === 'photo') return item.photo;
+    if(backend.model.media.isPhoto(item?.photo)) return item.photo;
     if(item?.photoId) {
       const photo = await backend.files.getPhoto(item.photoId);
       if(photo) return photo;
@@ -435,7 +433,7 @@ export function createProfileDetailViewerController(options = {}, dependencies =
       try {
         const result = await backend.messages.getHistory({
           peerId: options.peerId,
-          inputFilter: {_: 'inputMessagesFilterChatPhotos'},
+          inputFilter: backend.model.input.searchFilter(SearchFilterKind.CHAT_PHOTOS),
           limit: 20
         });
         if(disposed || version !== requestVersion) return;

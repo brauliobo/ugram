@@ -26,8 +26,6 @@ import {snapQualityHeight} from '@lib/hls/snapQualityHeight';
 import {ButtonMenuItemWithAuxiliaryText} from '@lib/mediaPlayer/qualityText';
 import formatBytes from '@helpers/formatBytes';
 import getMediaViewerDocumentSize from '@components/mediaViewer/documentSize';
-import getDocumentURL from '@appManagers/utils/docs/getDocumentURL';
-import choosePhotoSize from '@appManagers/utils/photos/choosePhotoSize';
 import {pinObjectURL} from '@helpers/objectUrl';
 import clearMediaElementSource from '@helpers/dom/clearMediaElementSource';
 import apiManagerProxy from '@lib/apiManagerProxy';
@@ -100,8 +98,8 @@ export async function openMediaBase(viewer, {
   if(viewer.setMoverPromise) {
     return viewer.setMoverPromise;
   }
-  const isLiveStream = media._ === 'inputGroupCall';
-  const isDocument = media._ === 'document';
+  const isLiveStream = backend.model.call.isInputGroupCall(media);
+  const isDocument = backend.model.media.isDocument(media);
   const isVideo = isDocument && media.mime_type && (['video', 'gif'].includes(media.type) || media.mime_type.indexOf('video/') === 0);
   let isHlsStream;
   viewer.log('openMedia', media, fromId, prevTargets, nextTargets, isLiveStream, isDocument, isVideo);
@@ -129,7 +127,7 @@ export async function openMediaBase(viewer, {
     container.replaceChildren();
   }
 
-  let changeQualityOptionsPromise = media._ === 'document' ?
+  let changeQualityOptionsPromise = isDocument ?
     viewer.loadQualityLevelsDownloadOptions(media, tempId) :
     Promise.resolve(viewer.removeQualityOptions());
   changeQualityOptionsPromise = changeQualityOptionsPromise.catch((error) => {
@@ -176,7 +174,7 @@ export async function openMediaBase(viewer, {
   const mediaBoxSize = viewer.mediaBoxSize;
   const mediaSize = isLiveStream ? new MediaSize(1080, 608) : undefined;
   const documentSize = isDocument ? getMediaViewerDocumentSize(media) : undefined;
-  const documentPhotoSize = documentSize ? choosePhotoSize(media, mediaBoxSize.width, mediaBoxSize.height, false, true) : undefined;
+  const documentPhotoSize = documentSize ? backend.model.media.choosePhotoSize(media, mediaBoxSize.width, mediaBoxSize.height, false, true) : undefined;
   let thumbPromise = Promise.resolve();
   const size = setAttachmentSize(isLiveStream ? {
     boxWidth: mediaBoxSize.width,
@@ -261,7 +259,7 @@ export async function openMediaBase(viewer, {
       return {url: getRtmpStreamUrl(media)};
     }
     if(isHlsStream && apiManagerProxy.isServiceWorkerOnline()) {
-      return {url: getDocumentURL(media, {supportsHlsStreaming: true})};
+      return {url: backend.model.media.documentUrl(media, {supportsHlsStreaming: true})};
     }
     return backend.files.getCacheContext(media, type);
   };
@@ -292,7 +290,7 @@ export async function openMediaBase(viewer, {
       }
       video.setAttribute('playsinline', 'true');
       video.autoplay = true;
-      if(media._ === 'inputGroupCall') {
+      if(isLiveStream) {
         video.autoplay = true;
       } else if(media.type === 'gif') {
         video.muted = true;

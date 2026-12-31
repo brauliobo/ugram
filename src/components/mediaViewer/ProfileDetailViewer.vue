@@ -5,6 +5,7 @@ import Button from '@/vue/common/buttons/Button.vue';
 import StateBlock from '@/vue/common/layout/StateBlock.vue';
 import wrapSticker from '@components/wrappers/sticker';
 import {getMiddleware} from '@helpers/middleware';
+import backend from '@backend';
 
 const props = defineProps({
   controller: {type: Object, required: true}
@@ -91,7 +92,7 @@ function giftBackdropStyle() {
 }
 
 function isRenderableStickerDocument(doc) {
-  return Boolean(doc && Array.isArray(doc.attributes) && (doc._ === 'document' || doc.sticker || doc.mime_type));
+  return Boolean(doc && Array.isArray(doc.attributes) && (backend.model.media.isDocument(doc) || doc.sticker || doc.mime_type));
 }
 
 function disposePendingSticker() {

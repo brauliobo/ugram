@@ -28,6 +28,7 @@ import Icon from '@components/icon';
 import {MediaSize} from '@helpers/mediaSize';
 import {i18n} from '@lib/langPack';
 import overlayAvatarVideoOnMover from '@components/mediaViewer/avatarVideo';
+import backend from '@backend';
 import contextMenuController from '@helpers/contextMenuController';
 import {
   computeEffectiveCornerRadii,
@@ -507,7 +508,7 @@ class AppMediaViewerBase extends EventListenerBase {
 
   attachVideoAvatarOverlay(photo, openPromise, isStillCurrent) {
     this.clearVideoAvatarOverlay();
-    if(photo?._ === 'photo' && photo.video_sizes?.length) {
+    if(backend.model.media.isPhoto(photo) && photo.video_sizes?.length) {
       Promise.resolve(openPromise).then(() => {
         if(!isStillCurrent() || !this.content.mover) {
           return;

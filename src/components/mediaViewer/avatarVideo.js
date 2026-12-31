@@ -1,5 +1,5 @@
 import appDownloadManager from '@lib/appDownloadManager';
-import chooseProfileVideoSize from '@appManagers/utils/photos/chooseProfileVideoSize';
+import backend from '@backend';
 import createLoopingMutedVideo from '@helpers/dom/createLoopingMutedVideo';
 import clearMediaElementSource from '@helpers/dom/clearMediaElementSource';
 // Overlays a looping muted video (animated avatar) on top of the media-viewer
@@ -10,7 +10,7 @@ import clearMediaElementSource from '@helpers/dom/clearMediaElementSource';
 export default function overlayAvatarVideoOnMover(mover, photo) {
     let video;
     let cancelled = false;
-    const videoSize = chooseProfileVideoSize(photo, 'full');
+    const videoSize = backend.model.media.chooseProfileVideoSize(photo, 'full');
     if (videoSize) {
         Promise.resolve(appDownloadManager.downloadMediaURL({ media: photo, thumb: videoSize })).then((url) => {
             if (cancelled || !url || !mover.isConnected)

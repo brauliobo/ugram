@@ -9,8 +9,6 @@ import SearchListLoader from '@helpers/searchListLoader';
 import confirmationPopup from '@components/confirmationPopup';
 import appDownloadManager from '@lib/appDownloadManager';
 import appImManager from '@lib/appImManager';
-import canSaveMessageMedia from '@appManagers/utils/messages/canSaveMessageMedia';
-import getMediaFromMessage from '@appManagers/utils/messages/getMediaFromMessage';
 import AppMediaViewerBase, { MEDIA_VIEWER_CLASSNAME } from '@components/mediaViewer/base';
 import PopupDeleteMessages from '@components/popups/deleteMessages';
 import showForwardPopup from '@components/popups/forward';
@@ -19,7 +17,6 @@ import appSidebarRight from '@components/sidebarRight';
 import AppSharedMediaTab from '@components/sidebarRight/tabs/sharedMediaTab';
 import PopupElement from '@components/popups';
 import { ChatType } from '@components/chat/chatType';
-import getFwdFromName from '@appManagers/utils/messages/getFwdFromName';
 import TranslatableMessage from '@components/translatableMessage';
 import { MAX_FILE_SAVE_SIZE } from '@appManagers/constants';
 import I18n, { i18n } from '@lib/langPack';
@@ -41,6 +38,7 @@ import {
   shareMediaWithAndroidSystem
 } from '@/ugram/androidShare';
 import backend from '@backend';
+import {MessageActionKind, SearchFilterKind} from '@backend/model';
 
 const isItemIndex = (index) => typeof(index) === 'number' && index >= 0;
 export const onMediaCaptionClick = (caption, e) => {
@@ -74,9 +72,9 @@ export default class AppMediaViewer extends AppMediaViewerBase {
     constructor(local, sponsored) {
         super(new SearchListLoader({
             processItem: (item) => {
-                const isForDocument = this.searchContext.inputFilter._ === 'inputMessagesFilterDocument';
+                const isForDocument = backend.model.message.searchFilterKind(this.searchContext.inputFilter) === SearchFilterKind.DOCUMENT;
                 const { mid, peerId } = item;
-                const media = getMediaFromMessage(item, true);
+                const media = backend.model.message.media(item, true);
                 if (!media)
                     return;
                 if (isForDocument && !AppMediaViewer.isMediaCompatibleForDocumentViewer(media)) {
@@ -212,7 +210,7 @@ export default class AppMediaViewer extends AppMediaViewerBase {
                 return;
             }
             const { message, index } = this.target;
-            const media = getMediaFromMessage(message, true, index);
+            const media = backend.model.message.media(message, true, index);
             if (!media)
                 return;
             appDownloadManager.downloadToDisc({ media, queueId: appImManager.chat.bubbles.lazyLoadQueue.queueId });
@@ -304,20 +302,20 @@ export default class AppMediaViewer extends AppMediaViewerBase {
                 regularText: 'Open with...',
                 onClick: () => {
                     const {message, index} = this.target || {};
-                    const media = getMediaFromMessage(message, true, index);
+                    const media = backend.model.message.media(message, true, index);
                     if(media) {
                         void openMediaWithAndroidSystem(media, {queueId: appImManager.chat?.bubbles?.lazyLoadQueue?.queueId});
                     }
                 },
                 verify: () => isAndroidNativeFilesSupported() &&
-                    !this.target?.message?.pFlags?.noforwards &&
-                    Boolean(getMediaFromMessage(this.target?.message, true, this.target?.index))
+                    !backend.model.message.isNoForwards(this.target?.message) &&
+                    Boolean(backend.model.message.media(this.target?.message, true, this.target?.index))
             }, this.btnMenuAndroidShare = {
                 icon: 'forward',
                 regularText: 'Share...',
                 onClick: () => {
                     const {message, index} = this.target || {};
-                    const media = getMediaFromMessage(message, true, index);
+                    const media = backend.model.message.media(message, true, index);
                     if(media) {
                         void shareMediaWithAndroidSystem({
                             media,
@@ -327,8 +325,8 @@ export default class AppMediaViewer extends AppMediaViewerBase {
                     }
                 },
                 verify: () => canAndroidSystemShare() &&
-                    !this.target?.message?.pFlags?.noforwards &&
-                    Boolean(getMediaFromMessage(this.target?.message, true, this.target?.index))
+                    !backend.model.message.isNoForwards(this.target?.message) &&
+                    Boolean(backend.model.message.media(this.target?.message, true, this.target?.index))
             }, this.btnMenuDelete = {
                 icon: 'delete',
                 className: 'danger',
@@ -370,11 +368,11 @@ export default class AppMediaViewer extends AppMediaViewerBase {
         return this.searchContext.isScheduled ? backend.messages.getScheduledMessageByPeer(peerId, mid) : backend.messages.getMessageByPeer(peerId, mid);
     }
     setCaption(message) {
-        const isSponsored = !!message.pFlags.sponsored;
+        const isSponsored = backend.model.message.isSponsored(message);
         if (isSponsored) {
             this.author.nameEl.append(i18n('SponsoredMessageAd'));
         }
-        const media = getMediaFromMessage(message, true);
+        const media = backend.model.message.media(message, true);
         const loadPromises = [];
         const richTextOptions = {
             maxMediaTimestamp: ((media === null || media === void 0 ? void 0 : media.type) === 'video' && media.duration) || undefined,
@@ -486,7 +484,7 @@ export default class AppMediaViewer extends AppMediaViewerBase {
             let item = cache.get(thumbKey);
             if(!item) {
                 const targetMessage = this.getTargetMessage(target);
-                const media = targetMessage && getMediaFromMessage(targetMessage, true, target.index);
+                const media = targetMessage && backend.model.message.media(targetMessage, true, target.index);
                 if(!media) {
                     break;
                 }
@@ -556,14 +554,14 @@ export default class AppMediaViewer extends AppMediaViewerBase {
         if (this.setMoverPromise)
             return this.setMoverPromise;
         const mid = message.mid;
-        const fromId = message.fwd_from && !message.fromId ? getFwdFromName(message.fwd_from) : message.fromId;
-        const media = getMediaFromMessage(message, true, index);
-        const isSponsored = !!message.pFlags.sponsored || !message.fromId;
+        const fromId = message.fwd_from && !message.fromId ? backend.model.message.fwdFromName(message.fwd_from) : message.fromId;
+        const media = backend.model.message.media(message, true, index);
+        const isSponsored = backend.model.message.isSponsored(message) || !message.fromId;
         const noAuthor = isSponsored;
-        const isServiceMessage = message._ === 'messageService';
+        const isServiceMessage = backend.model.message.isService(message);
         const action = isServiceMessage ? message.action : undefined;
-        const isChatPhotoEdit = !!action &&
-            (action._ === 'messageActionChannelEditPhoto' || action._ === 'messageActionChatEditPhoto') &&
+        const actionKind = action ? backend.model.message.actionKind(action) : undefined;
+        const isChatPhotoEdit = (actionKind === MessageActionKind.CHANNEL_EDIT_PHOTO || actionKind === MessageActionKind.CHAT_EDIT_PHOTO) &&
             message.peerId.isAnyChat();
         const canOpenEditor = !this.local &&
             !isSponsored &&
@@ -617,7 +615,7 @@ export default class AppMediaViewer extends AppMediaViewerBase {
             if (((_a = this.target) === null || _a === void 0 ? void 0 : _a.message) !== message)
                 return;
             const cantForward = this.local || !canForward;
-            const cantDownload = (isServiceMessage || this.local ? noForwards : cantForward && !isSponsored) || !canSaveMessageMedia(message, noForwards);
+            const cantDownload = (isServiceMessage || this.local ? noForwards : cantForward && !isSponsored) || !backend.model.message.canSaveMedia(message, noForwards);
             const cantCopy = cantDownload || !canCopyMediaToClipboard(media);
             const cantDelete = this.local || !canDelete;
             this.deleteAsChatPhoto = isChatPhotoEdit && !cantDelete;
@@ -639,6 +637,6 @@ export default class AppMediaViewer extends AppMediaViewerBase {
         return promise;
     }
     static isMediaCompatibleForDocumentViewer(media) {
-        return (media._ === 'photo' || MEDIA_MIME_TYPES_SUPPORTED.has(media.mime_type) && media.size <= MAX_FILE_SAVE_SIZE);
+        return (backend.model.media.isPhoto(media) || MEDIA_MIME_TYPES_SUPPORTED.has(media.mime_type) && media.size <= MAX_FILE_SAVE_SIZE);
     }
 }

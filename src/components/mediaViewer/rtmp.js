@@ -20,10 +20,10 @@ import {mountVueRegion, VueRegionMode} from '@/vue';
 import AdminStreamPopup from '@components/rtmp/AdminStreamPopup.vue';
 import ProgressivePreloader from '@components/preloader';
 import RTMP_STATE from '@lib/calls/rtmpState';
-import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
 import rootScope from '@lib/rootScope';
 import shareUrlToPeers from '@components/popups/shareUrl';
 import backend from '@backend';
+import {PeerFullKind} from '@backend/model';
 const REJOIN_INTERVAL = 15000;
 export class AppMediaViewerRtmp extends AppMediaViewerBase {
     constructor(shareUrl) {
@@ -106,9 +106,9 @@ export class AppMediaViewerRtmp extends AppMediaViewerBase {
             AppMediaViewerRtmp.activeInstance = this;
             this.peerId = params.peerId;
             const chat = apiManagerProxy.getChat(chatId);
-            if (!getPeerActiveUsernames(chat)[0]) {
+            if (!backend.model.peer.activeUsernames(chat)[0]) {
                 const chatFull = await backend.profile.getChatFull(chatId);
-                this.shareUrl = chatFull._ === 'communityFull' ?
+                this.shareUrl = backend.model.peer.fullKind(chatFull) === PeerFullKind.COMMUNITY ?
                     undefined :
                     (_a = chatFull.exported_invite) === null || _a === void 0 ? void 0 : _a.link;
             }
@@ -139,12 +139,12 @@ export class AppMediaViewerRtmp extends AppMediaViewerBase {
                             }, {
                                 icon: 'radioon',
                                 text: 'Rtmp.MediaViewer.Menu.StartRecording',
-                                verify: () => { var _a; return ((_a = getCall()) === null || _a === void 0 ? void 0 : _a.admin) && !getCall().call.pFlags.record_video_active; },
+                                verify: () => { var _a; return ((_a = getCall()) === null || _a === void 0 ? void 0 : _a.admin) && !backend.model.call.isRecordVideoActive(getCall().call); },
                                 onClick: () => showRtmpRecordPopup({})
                             }, {
                                 icon: 'radiooff',
                                 text: 'Rtmp.MediaViewer.Menu.StopRecording',
-                                verify: () => { var _a; return ((_a = getCall()) === null || _a === void 0 ? void 0 : _a.admin) && getCall().call.pFlags.record_video_active; },
+                                verify: () => { var _a; return ((_a = getCall()) === null || _a === void 0 ? void 0 : _a.admin) && backend.model.call.isRecordVideoActive(getCall().call); },
                                 onClick: () => {
                                     backend.calls.stopRecording(getCall().inputCall).catch(() => {
                                         toastNew({
@@ -382,9 +382,9 @@ export class AppMediaViewerRtmp extends AppMediaViewerBase {
     static async getShareUrl(chatId) {
             var _a;
             const chat = apiManagerProxy.getChat(chatId);
-            if (!getPeerActiveUsernames(chat)[0]) {
+            if (!backend.model.peer.activeUsernames(chat)[0]) {
                 const chatFull = await backend.profile.getChatFull(chatId);
-                return chatFull._ === 'communityFull' ?
+                return backend.model.peer.fullKind(chatFull) === PeerFullKind.COMMUNITY ?
                     undefined :
                     (_a = chatFull.exported_invite) === null || _a === void 0 ? void 0 : _a.link;
             }

@@ -1,6 +1,6 @@
 <script setup>
 import {computed, onBeforeUnmount, ref} from 'vue';
-import choosePhotoSize from '@appManagers/utils/photos/choosePhotoSize';
+import backend from '@backend';
 import wrapPhoto from '@components/wrappers/photo';
 import wrapVideo from '@components/wrappers/video';
 import {getMiddleware} from '@helpers/middleware';
@@ -25,14 +25,14 @@ mediaSizes.addEventListener('changeScreen', onScreenChange);
 const sizes = computed(() => (isMobile.value ? props.mobileSizes : props.desktopSizes));
 
 function getMediaAspect(media, size) {
-  const {w, h} = media._ === 'document' && media.w && media.h ? media : (size || {});
+  const {w, h} = backend.model.media.isDocument(media) && media.w && media.h ? media : (size || {});
   return w && h ? w / h : 1;
 }
 
 const thumbs = computed(() => {
   const {height, maxWidth} = sizes.value;
   return props.state.items.map((item) => {
-    const size = choosePhotoSize(item.media, maxWidth, height);
+    const size = backend.model.media.choosePhotoSize(item.media, maxWidth, height);
     return {
       size,
       // * how wide the thumb is when it is current: its own shape, kept within the bounds
@@ -64,7 +64,7 @@ const visibleEntries = computed(() => {
 
     const item = items[index];
     // * an image sent as a file is drawn as a photo
-    const isVideo = item.media._ === 'document' && (
+    const isVideo = backend.model.media.isDocument(item.media) && (
       ['video', 'gif'].includes(item.media.type) ||
       !!item.media.mime_type?.startsWith('video/')
     );

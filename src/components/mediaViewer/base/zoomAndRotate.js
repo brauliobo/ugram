@@ -16,12 +16,12 @@ import copyMediaToClipboard, {canCopyMediaToClipboard} from '@helpers/copyMediaT
 import {canWriteClipboardItem, writeClipboardItem} from '@helpers/clipboard';
 import canvasToBlob from '@helpers/canvas/canvasToBlob';
 import {toastNew} from '@components/toast';
-import getMediaFromMessage from '@appManagers/utils/messages/getMediaFromMessage';
-import choosePhotoSize from '@appManagers/utils/photos/choosePhotoSize';
 import appDownloadManager from '@lib/appDownloadManager';
 import downloadsRegistry from '@lib/downloadsRegistry';
 import {MIME_TYPE_EXTENSION_MAP} from '@environment/mimeTypeMap';
 import {getPlatformDownloads} from '@/ugram/platform';
+import backend from '@backend';
+import {PhotoSizeKind} from '@backend/model';
 import {
   normalizeRotation,
   ZOOM_INITIAL_VALUE,
@@ -435,7 +435,7 @@ function resolveTargetMedia(viewer) {
     return target.photo;
   }
   if(target.message) {
-    return getMediaFromMessage(target.message, true, target.index);
+    return backend.model.message.media(target.message, true, target.index);
   }
   return undefined;
 }
@@ -444,11 +444,9 @@ function resolveExplicitMediaFileName(media) {
   if(typeof media?.file_name === 'string' && media.file_name.trim()) {
     return media.file_name.trim();
   }
-  if(Array.isArray(media?.attributes)) {
-    const attr = media.attributes.find((item) => item?._ === 'documentAttributeFilename' && typeof item.file_name === 'string' && item.file_name.trim());
-    if(attr) {
-      return attr.file_name.trim();
-    }
+  const attrName = backend.model.media.fileName(media);
+  if(typeof attrName === 'string' && attrName.trim()) {
+    return attrName.trim();
   }
   return '';
 }
@@ -487,18 +485,18 @@ function resolveDirectAbsolutePath(target) {
 }
 
 function resolvePhotoThumb(media) {
-  if(media?._ !== 'photo') {
+  if(!backend.model.media.isPhoto(media)) {
     return undefined;
   }
-  const chosen = choosePhotoSize(media, 2560, 2560);
-  if(chosen && chosen._ !== 'photoSizeEmpty') {
+  const chosen = backend.model.media.choosePhotoSize(media, 2560, 2560);
+  if(chosen && backend.model.media.photoSizeKind(chosen) !== PhotoSizeKind.EMPTY) {
     return chosen;
   }
   const sizes = media.sizes || media.thumbs;
   if(Array.isArray(sizes)) {
     for(let i = sizes.length - 1; i >= 0; --i) {
       const size = sizes[i];
-      if(size && size._ !== 'photoSizeEmpty') {
+      if(size && backend.model.media.photoSizeKind(size) !== PhotoSizeKind.EMPTY) {
         return size;
       }
     }
@@ -521,7 +519,7 @@ function resolveMediaMimeType(viewer, media, blob) {
   if(typeof media?.mime_type === 'string' && media.mime_type.trim()) {
     return media.mime_type.trim();
   }
-  if(media?._ === 'photo') {
+  if(backend.model.media.isPhoto(media)) {
     return 'image/jpeg';
   }
   const rendered = viewer.content?.mover?.querySelector('video, img, canvas');
@@ -543,7 +541,7 @@ function buildMediaFileName(media, mimeType) {
   const mediaId = media?.id !== undefined && media?.id !== null && String(media.id).trim()
     ? String(media.id).trim()
     : '';
-  if(media?._ === 'photo') {
+  if(backend.model.media.isPhoto(media)) {
     return `photo_${mediaId || Date.now()}.${ext || 'jpg'}`;
   }
   if(mimeType.startsWith('video/')) {
@@ -683,7 +681,7 @@ function findMatchingEntryFilePath(entries, target, media) {
   if(explicitName) {
     candidateNames.add(explicitName);
   }
-  if(media?._ === 'photo' && media.id !== undefined && media.id !== null) {
+  if(backend.model.media.isPhoto(media) && media.id !== undefined && media.id !== null) {
     candidateNames.add(`photo_${String(media.id).trim()}.jpg`);
   }
   if(!candidateNames.size) {
