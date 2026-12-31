@@ -147,6 +147,7 @@ export const TypingActionKind = Object.freeze({
   CHOOSE_STICKER: 'choose_sticker',
   EMOJI_INTERACTION: 'emoji_interaction',
   EMOJI_INTERACTION_SEEN: 'emoji_interaction_seen',
+  GAME_PLAY: 'game_play',
   CANCEL: 'cancel',
   UNKNOWN: 'unknown'
 });

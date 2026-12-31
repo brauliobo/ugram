@@ -28,6 +28,7 @@ import isCommunityUtil from '@appManagers/utils/communities/isCommunity';
 import getLinkedCommunityId from '@appManagers/utils/communities/getLinkedCommunityId';
 import getCommunityLinkedPeerKind from '@appManagers/utils/communities/getCommunityLinkedPeerKind';
 import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
+import getPeerEditableUsername from '@appManagers/utils/peers/getPeerEditableUsername';
 import {getPeerAvatarColorByPeer, getPeerColorIndexByPeer, getPeerColorsByPeer} from '@appManagers/utils/peers/getPeerColorById';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
 import getPeerPhoto from '@appManagers/utils/peers/getPeerPhoto';
@@ -754,5 +755,27 @@ export default Object.freeze({
     }
     rights.pFlags.other = true;
     return rights;
-  }
+  },
+  canDeleteChannel: (fullPeer) => !!fullPeer?.pFlags?.can_delete_channel,
+  isUsernameDisabled: (username) => !!username?.pFlags?.disabled,
+  supportsAttachMenuPeerType: (bot, type) => {
+    const map = {
+      bots: 'attachMenuPeerTypeBotPM',
+      users: 'attachMenuPeerTypePM',
+      groups: 'attachMenuPeerTypeChat',
+      channels: 'attachMenuPeerTypeBroadcast'
+    };
+    const predicate = map[type];
+    return !!predicate && !!bot?.peer_types?.some((pt) => pt?._ === predicate);
+  },
+  editableUsername: (peer) => (peer ? getPeerEditableUsername(peer) : undefined),
+  createChannelLocation: ({latitude, longitude, address} = {}) => ({
+    _: 'channelLocation',
+    geo_point: {
+      _: 'geoPoint',
+      lat: latitude,
+      long: longitude
+    },
+    address
+  })
 });

@@ -1,4 +1,5 @@
 import {DialogKind, FolderKind} from '@backend/model/kinds.js';
+import copy from '@helpers/object/copy';
 import {
   isDialog,
   isForumTopic,
@@ -57,5 +58,47 @@ export default Object.freeze({
       groups: !!pFlags?.groups,
       nonContacts: !!pFlags?.non_contacts
     };
-  }
+  },
+  createChatlistInviteAlready: (chatlistUpdates, filterId) => Object.assign({}, chatlistUpdates, {
+    already_peers: [],
+    _: 'chatlists.chatlistInviteAlready',
+    filter_id: filterId
+  }),
+  hasFolderFlag: (filter, key) => !!(filter?.pFlags && key && filter.pFlags[key]),
+  createEmptyFolder: () => ({
+    _: 'dialogFilter',
+    id: 0,
+    title: {_: 'textWithEntities', text: '', entities: []},
+    pFlags: {},
+    pinned_peers: [],
+    include_peers: [],
+    exclude_peers: [],
+    pinnedPeerIds: [],
+    includePeerIds: [],
+    excludePeerIds: []
+  }),
+  toggleFolderFlag: (filter, key) => {
+    const next = copy(filter);
+    const pFlags = next.pFlags || (next.pFlags = {});
+    if(pFlags[key]) delete pFlags[key];
+    else pFlags[key] = true;
+    return next;
+  },
+  applyFolderCategoryFlags: (filter, {isExcluded = false, categoryKeys = []} = {}) => {
+    const next = copy(filter);
+    const pFlags = next.pFlags || (next.pFlags = {});
+    for(const key of Object.keys(pFlags)) {
+      const shouldDelete = isExcluded ? key.startsWith('exclude_') : !key.startsWith('exclude_');
+      if(shouldDelete) delete pFlags[key];
+    }
+    for(const key of categoryKeys) {
+      pFlags[key] = true;
+    }
+    return next;
+  },
+  toChatlistFilter: (filter) => ({
+    ...filter,
+    _: 'dialogFilterChatlist',
+    pFlags: filter?._ === 'dialogFilter' ? {has_my_invites: true} : filter?.pFlags
+  })
 });

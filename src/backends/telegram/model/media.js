@@ -371,5 +371,6 @@ export default Object.freeze({
     return findDocumentAttribute(doc, 'documentAttributeAudio');
   },
   photoDownloadOptions: (photo, size, queueId, onlyCache) => getPhotoDownloadOptions(photo, size, queueId, onlyCache),
-  documentDownloadOptions: (doc, thumb, queueId, onlyCache) => getDocumentDownloadOptions(doc, thumb, queueId, onlyCache)
+  documentDownloadOptions: (doc, thumb, queueId, onlyCache) => getDocumentDownloadOptions(doc, thumb, queueId, onlyCache),
+  hasFileReference: (loc) => !!loc?.file_reference
 });

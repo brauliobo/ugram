@@ -139,7 +139,12 @@ export const MODEL_CONTRACT = Object.freeze({
     'combineBannedRights',
     'limitBotAdminRights',
     'areParticipantsHidden',
-    'buildAdminRights'
+    'buildAdminRights',
+    'canDeleteChannel',
+    'isUsernameDisabled',
+    'supportsAttachMenuPeerType',
+    'editableUsername',
+    'createChannelLocation'
   ]),
   message: Object.freeze([
     'kind',
@@ -233,7 +238,10 @@ export const MODEL_CONTRACT = Object.freeze({
     'buildCallMedia',
     'buildDocumentMedia',
     'buildWebPagePreview',
-    'createReplyMediaStub'
+    'createReplyMediaStub',
+    'isMessagesNotModified',
+    'isMessagesComplete',
+    'createRange'
   ]),
   media: Object.freeze([
     'kind',
@@ -302,7 +310,8 @@ export const MODEL_CONTRACT = Object.freeze({
     'createPlaceholderPhoto',
     'audioAttribute',
     'photoDownloadOptions',
-    'documentDownloadOptions'
+    'documentDownloadOptions',
+    'hasFileReference'
   ]),
   dialog: Object.freeze([
     'kind',
@@ -327,7 +336,13 @@ export const MODEL_CONTRACT = Object.freeze({
     'isChatlistInviteAlready',
     'draftsAreEqual',
     'isClosed',
-    'folderFlags'
+    'folderFlags',
+    'createChatlistInviteAlready',
+    'hasFolderFlag',
+    'createEmptyFolder',
+    'toggleFolderFlag',
+    'applyFolderCategoryFlags',
+    'toChatlistFilter'
   ]),
   entity: Object.freeze([
     'kind',
@@ -392,7 +407,8 @@ export const MODEL_CONTRACT = Object.freeze({
     'isUnread',
     'isAnonymous',
     'equals',
-    'isEffectPremiumRequired'
+    'isEffectPremiumRequired',
+    'createChatReactions'
   ]),
   participant: Object.freeze([
     'role',
@@ -416,7 +432,9 @@ export const MODEL_CONTRACT = Object.freeze({
     'isRegularMember',
     'promotedByUserId',
     'createAdmin',
-    'createMember'
+    'createMember',
+    'removeChatBannedRights',
+    'rightsFlags'
   ]),
   privacy: Object.freeze([
     'ruleKind',
@@ -593,7 +611,9 @@ export const MODEL_CONTRACT = Object.freeze({
     'isSubscribersOnly',
     'isPollAnswer',
     'canViewResultsStats',
-    'voteRestrictionPeerId'
+    'voteRestrictionPeerId',
+    'isRegularPollMessage',
+    'buildPollMedia'
   ]),
   notification: Object.freeze([
     'soundKind',

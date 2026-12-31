@@ -376,6 +376,8 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | `getParticipantRank(participant)` | `backend.model.participant.rank` | `string \| undefined` |
 | `channelAdminLogEventAction*` (all 19 action constructors) | `backend.model.participant.adminLogActionKind` | `AdminLogActionKind` |
 | `channelAdminLogEvent` | `backend.model.participant.isAdminLogEvent` | `boolean` |
+| `removeChatBannedRightsFromParticipant(channel, rights)` | `backend.model.participant.removeChatBannedRights` | TL `ChatBannedRights` |
+| `rights.pFlags` | `backend.model.participant.rightsFlags` | `Record<string, boolean> \| undefined` |
 | synthetic `channelParticipant` / `chatParticipant` | `backend.model.participant.createMissing` | TL `ChannelParticipant \| ChatParticipant` |
 | `privacyValue*` (all 10 rule constructors) | `backend.model.privacy.ruleKind` | `PrivacyRuleKind` |
 | `requirementToContactEmpty`, `requirementToContactPremium`, `requirementToContactPaidMessages` | `backend.model.privacy.contactRequirementKind` | `ContactRequirementKind` |
@@ -523,6 +525,8 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | `poll.pFlags.subscribers_only` | `backend.model.poll.isSubscribersOnly` | `boolean` |
 | `pollAnswer` | `backend.model.poll.isPollAnswer` | `boolean` |
 | `pollResults.pFlags.can_view_stats` | `backend.model.poll.canViewResultsStats` | `boolean` |
+| `isRegularPollMessage(message, isRegularSurface)` | `backend.model.poll.isRegularPollMessage` | `boolean` |
+| `{...media, _: 'messageMediaPoll', poll, results}` | `backend.model.poll.buildPollMedia` | TL `MessageMedia.messageMediaPoll` |
 | `getPollVoteRestrictionPeerId(message)` | `backend.model.poll.voteRestrictionPeerId` | `PeerId \| undefined` |
 | `notificationSoundDefault`, `notificationSoundNone`, `notificationSoundRingtone`, `notificationSoundLocal` | `backend.model.notification.soundKind` | `NotificationSoundKind` |
 | `peerNotifySettings` (`isMuted`) | `backend.model.notification.isMuted` | `boolean` |
@@ -630,6 +634,14 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | synthetic `channelParticipantAdmin` | `backend.model.participant.createAdmin` | TL `ChannelParticipantAdmin` |
 | synthetic `channelParticipant` | `backend.model.participant.createMember` | TL `ChannelParticipant` |
 | `chatAdminRights` | `backend.model.input.chatAdminRights` | TL `ChatAdminRights` |
+| `getPeerEditableUsername(peer)` | `backend.model.peer.editableUsername` | `string \| undefined` |
+| `{_: 'channelLocation', geo_point, address}` | `backend.model.peer.createChannelLocation` | TL `ChannelLocation` |
+| `dialogFilter.pFlags.<key>` | `backend.model.dialog.hasFolderFlag` | `boolean` |
+| empty `dialogFilter` draft | `backend.model.dialog.createEmptyFolder` | TL `DialogFilter` |
+| toggle `dialogFilter.pFlags.<key>` | `backend.model.dialog.toggleFolderFlag` | TL `DialogFilter` |
+| apply include/exclude category flags on `dialogFilter` | `backend.model.dialog.applyFolderCategoryFlags` | TL `DialogFilter` |
+| promote `dialogFilter` to `dialogFilterChatlist` | `backend.model.dialog.toChatlistFilter` | TL `DialogFilterChatlist` |
+| `chatReactionsAll` / `Some` / `None` | `backend.model.reaction.createChatReactions` | TL `ChatReactions` |
 | `peer.pFlags.broadcast` (strict flag) | `backend.model.peer.hasBroadcastFlag` | `boolean` |
 | `getLinkedCommunityId(peer)` | `backend.model.peer.linkedCommunityId` | `ChatId \| undefined` |
 | `getCommunityLinkedPeerKind(peer, linked, dialog)` | `backend.model.peer.communityLinkedPeerKind` | `string` |
@@ -649,3 +661,11 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | `dialogFilter.pFlags.{exclude_read,exclude_muted,contacts,bots,broadcasts,groups,non_contacts}` | `backend.model.dialog.folderFlags` | `{excludeRead, excludeMuted, contacts, bots, broadcasts, groups, nonContacts}` |
 | `{_: 'dialogFilter', id}` | `backend.model.input.dialogFilter` | TL `DialogFilter` |
 | `{_: 'businessBotRecipients', pFlags, users, exclude_users}` | `backend.model.input.businessBotRecipients` | TL `BusinessBotRecipients` |
+| `channelFull.pFlags.can_delete_channel` | `backend.model.peer.canDeleteChannel` | `boolean` |
+| `username.pFlags.disabled` | `backend.model.peer.isUsernameDisabled` | `boolean` |
+| `attachMenuBot.peer_types` matching `bots`/`users`/`groups`/`channels` | `backend.model.peer.supportsAttachMenuPeerType` | `boolean` |
+| `messages.messagesNotModified` | `backend.model.message.isMessagesNotModified` | `boolean` |
+| `messages.messages` | `backend.model.message.isMessagesComplete` | `boolean` |
+| `{_: 'messageRange', min_id, max_id}` | `backend.model.message.createRange` | TL `MessageRange` |
+| `location.file_reference` | `backend.model.media.hasFileReference` | `boolean` |
+| `{_: 'chatlists.chatlistInviteAlready', ...}` | `backend.model.dialog.createChatlistInviteAlready` | TL `chatlists.ChatlistInviteAlready` |

@@ -133,6 +133,7 @@ const TYPING_ACTION_KIND_MAP = Object.freeze({
   sendMessageChooseStickerAction: TypingActionKind.CHOOSE_STICKER,
   sendMessageEmojiInteraction: TypingActionKind.EMOJI_INTERACTION,
   sendMessageEmojiInteractionSeen: TypingActionKind.EMOJI_INTERACTION_SEEN,
+  sendMessageGamePlayAction: TypingActionKind.GAME_PLAY,
   sendMessageCancelAction: TypingActionKind.CANCEL
 });
 
@@ -381,5 +382,8 @@ export default Object.freeze({
     message: '',
     peer_id: undefined,
     media
-  })
+  }),
+  isMessagesNotModified: (result) => result?._ === 'messages.messagesNotModified',
+  isMessagesComplete: (result) => result?._ === 'messages.messages',
+  createRange: (minId, maxId) => ({_: 'messageRange', min_id: minId, max_id: maxId})
 });
