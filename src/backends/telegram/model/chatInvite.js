@@ -26,5 +26,17 @@ export default Object.freeze({
   isFake: (invite) => !!invite?.pFlags?.fake,
   isRevoked: (invite) => !!invite?.pFlags?.revoked,
   canRefulfillSubscription: (invite) => !!invite?.pFlags?.can_refulfill_subscription,
-  isExported: (invite) => invite?._ === 'chatInviteExported'
+  isExported: (invite) => invite?._ === 'chatInviteExported',
+  toTitlePeer: (chatInvite) => ({
+    _: 'channel',
+    pFlags: {
+      verified: chatInvite?.pFlags?.verified,
+      scam: chatInvite?.pFlags?.scam,
+      fake: chatInvite?.pFlags?.fake
+    },
+    date: 0,
+    id: 0,
+    photo: undefined,
+    title: ''
+  })
 });

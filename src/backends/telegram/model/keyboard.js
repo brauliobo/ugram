@@ -1,3 +1,4 @@
+import generateQId from '@appManagers/utils/inlineBots/generateQId';
 import {
   InlineResultKind,
   KeyboardButtonKind,
@@ -57,5 +58,21 @@ export default Object.freeze({
   isRequestPeerBotParticipant: (peerType) => !!peerType?.pFlags?.bot_participant,
   isWebViewResultUrl: (entity) => entity?._ === 'webViewResultUrl',
   isWebViewFullscreen: (result) => !!result?.pFlags?.fullscreen,
-  isWebViewSameOrigin: (result) => !!result?.pFlags?.same_origin
+  isWebViewSameOrigin: (result) => !!result?.pFlags?.same_origin,
+  inlineQueryId: generateQId,
+  matchesInlinePeerTypes: (peer, peerTypes, botId) => {
+    if(!peer || !peerTypes?.length) return false;
+    const available = new Set(peerTypes.map((item) => item?._));
+    if(peer._ === 'user') {
+      if(peer.id === botId && available.has('inlineQueryPeerTypeSameBotPM')) return true;
+      if(peer.pFlags?.bot && available.has('inlineQueryPeerTypeBotPM')) return true;
+      return available.has('inlineQueryPeerTypePM');
+    }
+    if(peer._ === 'chat') return available.has('inlineQueryPeerTypeChat');
+    if(peer._ === 'channel') {
+      if(peer.pFlags?.broadcast) return available.has('inlineQueryPeerTypeBroadcast');
+      if(peer.pFlags?.megagroup) return available.has('inlineQueryPeerTypeChat');
+    }
+    return false;
+  }
 });

@@ -66,5 +66,15 @@ export default Object.freeze({
     return (action && ADMIN_LOG_ACTION_MAP[action._]) || AdminLogActionKind.UNKNOWN;
   },
   isAdminLogEvent: (event) => event?._ === 'channelAdminLogEvent',
-  canEditAdmin: (chat, participant, myId) => !!(chat && canEditAdmin(chat, participant, myId))
+  canEditAdmin: (chat, participant, myId) => !!(chat && canEditAdmin(chat, participant, myId)),
+  createMissing: (chat, userId, inviterId, date) => (chat?._ === 'channel' ? {
+    _: 'channelParticipant',
+    user_id: userId,
+    date
+  } : {
+    _: 'chatParticipant',
+    user_id: userId,
+    inviter_id: inviterId,
+    date
+  })
 });

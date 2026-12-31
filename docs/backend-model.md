@@ -127,6 +127,12 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | `stats.broadcastStats`, `stats.megagroupStats`, `statsGraph`, `statsGraphAsync`, `statsGraphError`, `statsAbsValueAndPrev`, `statsPercentValue`, `statsGroupTopAdmin`, `statsGroupTopPoster`, `postInteractionCountersMessage`, `postInteractionCountersStory` | `backend.model.peer.statsKind` | `StatsKind` |
 | `statsValue.pFlags.value_is_average` | `backend.model.peer.isStatsValueAverage` | `boolean` |
 | `sendAsPeer.pFlags.premium_required` | `backend.model.peer.isSendAsPremiumRequired` | `boolean` |
+| `Object.keys(rights.pFlags)` | `backend.model.peer.adminRightsKeys` | `string[]` |
+| `canOpenBotAdminEditor(chat, missing)` | `backend.model.peer.canOpenBotAdminEditor` | `boolean` |
+| `getBotAdminRightsForChat(options)` | `backend.model.peer.botAdminRightsForChat` | `ChatAdminRights \| undefined` |
+| `getBotExistingAdminRights(chat, participant)` | `backend.model.peer.botExistingAdminRights` | `ChatAdminRights \| undefined` |
+| `hasBotAdminRights(rights)` | `backend.model.peer.hasBotAdminRights` | `boolean` |
+| `mergeBotAdminRights(rights, existing)` | `backend.model.peer.mergeBotAdminRights` | `ChatAdminRights` |
 | `userFull.pFlags.noforwards_peer_enabled` | `backend.model.peer.isNoForwardsPeerEnabled` | `boolean` |
 | `canClearHistory(peer)` | `backend.model.peer.canClearHistory` | `boolean` |
 | `canReportBot(peerId, peer)` | `backend.model.peer.canReportBot` | `boolean` |
@@ -208,7 +214,6 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | `isMentionUnread(message)` | `backend.model.message.isMentionUnread` | `boolean` |
 | `getMediaDurationFromMessage(message)` | `backend.model.message.mediaDuration` | `number \| undefined` |
 | `isMessageOutAlwaysRead(peer, message, myId)` | `backend.model.message.isOutAlwaysRead` | `boolean` |
-| `isMessageSensitive(message)` | `backend.model.message.isSensitive` | `boolean` |
 | synthetic local `message` / `messageService` (sponsored, bot description, placeholder) | `backend.model.message.buildLocal` | TL `Message` / `MessageService` |
 | `messageMedia*` (all 21 media constructors) | `backend.model.media.kind` | `MediaKind` |
 | `messageMediaEmpty` | `backend.model.media.isEmpty` | `boolean` |
@@ -271,6 +276,9 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | `dialogFilter.pFlags.title_noanimate` | `backend.model.dialog.isFolderTitleNoAnimate` | `boolean` |
 | `dialogFilterChatlist.pFlags.has_my_invites` | `backend.model.dialog.hasFolderMyInvites` | `boolean` |
 | `chatlistUpdates` | `backend.model.dialog.isChatlistUpdates` | `boolean` |
+| `getDialogIndex(dialog, indexKey)` | `backend.model.dialog.getIndex` | `number \| undefined` |
+| `getDialogIndexKey(filterId)` | `backend.model.dialog.getIndexKey` | `string` |
+| `createHistoryStorage(key)` | `backend.model.message.createHistoryStorage` | `HistoryStorage` |
 | `messageEntity*` (all 32 entity constructors + `inputMessageEntityMentionName`) | `backend.model.entity.kind` | `EntityKind` |
 | `messageEntityFormattedDate.pFlags.relative` | `backend.model.entity.isRelativeDate` | `boolean` |
 | `messageEntityFormattedDate.pFlags.short_date` | `backend.model.entity.isShortDate` | `boolean` |
@@ -287,6 +295,7 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | `{_: 'messageEntity*', ...}` construction | `backend.model.entity.create` | TL `MessageEntity` |
 | `{_: 'textWithEntities', text, entities}` construction | `backend.model.entity.createTextWithEntities` | TL `TextWithEntities` |
 | `pageBlock*` (all 38 block constructors) | `backend.model.richDocument.blockKind` | `RichBlockKind` |
+| `block._` (diagnostic label for unknown blocks) | `backend.model.richDocument.blockTypeName` | `string` |
 | `text*` (all 30 rich text constructors) | `backend.model.richDocument.textKind` | `RichTextKind` |
 | `pageListItemText`, `pageListItemBlocks`, `pageListOrderedItemText`, `pageListOrderedItemBlocks` | `backend.model.richDocument.listItemKind` | `RichListItemKind` |
 | `page.pFlags.rtl` | `backend.model.richDocument.isRtl` | `boolean` |
@@ -342,6 +351,7 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | `getParticipantRank(participant)` | `backend.model.participant.rank` | `string \| undefined` |
 | `channelAdminLogEventAction*` (all 19 action constructors) | `backend.model.participant.adminLogActionKind` | `AdminLogActionKind` |
 | `channelAdminLogEvent` | `backend.model.participant.isAdminLogEvent` | `boolean` |
+| synthetic `channelParticipant` / `chatParticipant` | `backend.model.participant.createMissing` | TL `ChannelParticipant \| ChatParticipant` |
 | `privacyValue*` (all 10 rule constructors) | `backend.model.privacy.ruleKind` | `PrivacyRuleKind` |
 | `requirementToContactEmpty`, `requirementToContactPremium`, `requirementToContactPaidMessages` | `backend.model.privacy.contactRequirementKind` | `ContactRequirementKind` |
 | `globalPrivacySettings.pFlags.archive_and_mute_new_noncontact_peers` | `backend.model.privacy.isArchiveAndMuteNonContacts` | `boolean` |
@@ -450,6 +460,8 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | `webViewResultUrl` | `backend.model.keyboard.isWebViewResultUrl` | `boolean` |
 | `webViewResultUrl.pFlags.fullscreen` | `backend.model.keyboard.isWebViewFullscreen` | `boolean` |
 | `webViewResultUrl.pFlags.same_origin` | `backend.model.keyboard.isWebViewSameOrigin` | `boolean` |
+| `generateQId(queryId, resultId)` | `backend.model.keyboard.inlineQueryId` | `string` |
+| `inlineQueryPeerType*` matching | `backend.model.keyboard.matchesInlinePeerTypes` | `boolean` |
 | `authStateSignIn`, `authStateSignQr`, `authStateSignImport`, `authStateAuthCode`, `authStatePassword`, `authStateSignUp` | `backend.model.auth.stateKind` | `AuthStateKind` |
 | `auth.authorization`, `auth.authorizationSignUpRequired` | `backend.model.auth.resultKind` | `AuthResultKind` |
 | `auth.loginToken`, `auth.loginTokenMigrateTo`, `auth.loginTokenSuccess` | `backend.model.auth.loginTokenKind` | `LoginTokenKind` |
@@ -494,6 +506,7 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | `chatInviteExported.pFlags.revoked` | `backend.model.chatInvite.isRevoked` | `boolean` |
 | `chatInvite.pFlags.can_refulfill_subscription` | `backend.model.chatInvite.canRefulfillSubscription` | `boolean` |
 | `chatInviteExported` | `backend.model.chatInvite.isExported` | `boolean` |
+| synthetic `channel` peer for invite title icons | `backend.model.chatInvite.toTitlePeer` | TL `Chat.channel` |
 | `wallPaper`, `wallPaperNoFile` | `backend.model.wallpaper.kind` | `WallpaperKind` |
 | `baseThemeClassic`, `baseThemeDay`, `baseThemeNight`, `baseThemeTinted`, `baseThemeArctic` | `backend.model.wallpaper.baseThemeKind` | `BaseThemeKind` |
 | `chatTheme`, `chatThemeUniqueGift` | `backend.model.wallpaper.chatThemeKind` | `ChatThemeKind` |

@@ -1,3 +1,8 @@
+import canOpenBotAdminEditor from '@appManagers/utils/bots/canOpenBotAdminEditor';
+import getBotAdminRightsForChat from '@appManagers/utils/bots/getBotAdminRightsForChat';
+import getBotExistingAdminRights from '@appManagers/utils/bots/getBotExistingAdminRights';
+import hasBotAdminRights from '@appManagers/utils/bots/hasBotAdminRights';
+import mergeBotAdminRights from '@appManagers/utils/bots/mergeBotAdminRights';
 import {
   BusinessScheduleKind,
   EmojiGroupKind,
@@ -680,5 +685,11 @@ export default Object.freeze({
   participantsCount: (chatFull) => (chatFull ? getParticipantsCount(chatFull) : 1),
   avatarColor: (peer) => getPeerAvatarColorByPeer(peer),
   colors: (peer) => getPeerColorsByPeer(peer),
-  isColorCollectible: (color) => color?._ === 'peerColorCollectible'
+  isColorCollectible: (color) => color?._ === 'peerColorCollectible',
+  adminRightsKeys: (rights) => (rights?.pFlags ? Object.keys(rights.pFlags) : []),
+  canOpenBotAdminEditor,
+  botAdminRightsForChat: getBotAdminRightsForChat,
+  botExistingAdminRights: getBotExistingAdminRights,
+  hasBotAdminRights,
+  mergeBotAdminRights
 });

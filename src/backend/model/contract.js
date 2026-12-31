@@ -120,7 +120,13 @@ export const MODEL_CONTRACT = Object.freeze({
     'participantsCount',
     'avatarColor',
     'colors',
-    'isColorCollectible'
+    'isColorCollectible',
+    'adminRightsKeys',
+    'canOpenBotAdminEditor',
+    'botAdminRightsForChat',
+    'botExistingAdminRights',
+    'hasBotAdminRights',
+    'mergeBotAdminRights'
   ]),
   message: Object.freeze([
     'kind',
@@ -199,7 +205,12 @@ export const MODEL_CONTRACT = Object.freeze({
     'canSaveMedia',
     'senderPeerIdOrName',
     'searchFilterKind',
-    'isComposeToneCreator'
+    'isComposeToneCreator',
+    'buildLocal',
+    'mainGrouped',
+    'groupedText',
+    'uniqueCustomEmojis',
+    'createHistoryStorage'
   ]),
   media: Object.freeze([
     'kind',
@@ -276,7 +287,9 @@ export const MODEL_CONTRACT = Object.freeze({
     'isDraftNoWebpage',
     'isFolderTitleNoAnimate',
     'hasFolderMyInvites',
-    'isChatlistUpdates'
+    'isChatlistUpdates',
+    'getIndex',
+    'getIndexKey'
   ]),
   entity: Object.freeze([
     'kind',
@@ -297,6 +310,7 @@ export const MODEL_CONTRACT = Object.freeze({
   ]),
   richDocument: Object.freeze([
     'blockKind',
+    'blockTypeName',
     'textKind',
     'listItemKind',
     'isRtl',
@@ -356,7 +370,8 @@ export const MODEL_CONTRACT = Object.freeze({
     'rank',
     'adminLogActionKind',
     'isAdminLogEvent',
-    'canEditAdmin'
+    'canEditAdmin',
+    'createMissing'
   ]),
   privacy: Object.freeze([
     'ruleKind',
@@ -480,7 +495,9 @@ export const MODEL_CONTRACT = Object.freeze({
     'isRequestPeerBotParticipant',
     'isWebViewResultUrl',
     'isWebViewFullscreen',
-    'isWebViewSameOrigin'
+    'isWebViewSameOrigin',
+    'inlineQueryId',
+    'matchesInlinePeerTypes'
   ]),
   auth: Object.freeze([
     'stateKind',
@@ -509,7 +526,8 @@ export const MODEL_CONTRACT = Object.freeze({
     'isHideResultsUntilClose',
     'isSubscribersOnly',
     'isPollAnswer',
-    'canViewResultsStats'
+    'canViewResultsStats',
+    'voteRestrictionPeerId'
   ]),
   notification: Object.freeze([
     'soundKind',
@@ -531,7 +549,8 @@ export const MODEL_CONTRACT = Object.freeze({
     'isFake',
     'isRevoked',
     'canRefulfillSubscription',
-    'isExported'
+    'isExported',
+    'toTitlePeer'
   ]),
   wallpaper: Object.freeze([
     'kind',
