@@ -1,6 +1,7 @@
 import { getRgbColorFromTelegramColor, rgbIntToHex } from '@helpers/color';
 import themeController from '@helpers/themeController';
-import { getPeerColorsByPeer, makeColorsGradient, getPeerColorIndexByPeer } from '@appManagers/utils/peers/getPeerColorById';
+import {getPeerColorsByPeer, getPeerColorIndexByPeer} from '@appManagers/utils/peers/getPeerColorById';
+import {makeColorsGradient} from '@helpers/dom/setPeerColors';
 import apiManagerProxy from '@lib/apiManagerProxy';
 export function setPeerColorToElement({ peerId, element, messageHighlighting, colorAsOut, color }) {
     var _a;
