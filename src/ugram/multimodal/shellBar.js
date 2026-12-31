@@ -3,6 +3,7 @@ import {
   getElectronMultimodalApi,
   getElectronWindowControls
 } from '@/ugram/multimodal/constants';
+import {isAndroidHost} from '@/ugram/platform/adapters/androidAdapter';
 import multimodalController from '@/ugram/multimodal/controller';
 import {receiveShareInTelegram} from '@/ugram/multimodal/telegramBridge';
 import ShellBar from '@/ugram/multimodal/ShellBar.vue';
@@ -132,7 +133,13 @@ export function initMultiModalShell(options = {}) {
     return {embedded: true, destroy: destroyMultiModalShell};
   }
 
-  docEl.classList.add('is-ugram-multimodal');
+  const isAndroid = isAndroidHost();
+  if(!isAndroid) {
+    docEl.classList.add('is-ugram-multimodal');
+  } else {
+    docEl.classList.remove('is-ugram-multimodal');
+    docEl.classList.add('is-ugram-android-host');
+  }
   docEl.classList.toggle('is-ugram-multimodal-darwin', getElectronWindowControls()?.platform === 'darwin');
 
   const hostEl = document.createElement('div');
@@ -191,7 +198,21 @@ export function initMultiModalShell(options = {}) {
   const toast = document.getElementById('ugram-multimodal-toast');
   const windowControlsSlot = document.getElementById('ugram-multimodal-window-controls-slot');
 
-  if(bar) document.body.prepend(bar);
+  if(bar) {
+    if(isAndroid) {
+      bar.hidden = true;
+    } else {
+      document.body.prepend(bar);
+    }
+  }
+  if(typeof window !== 'undefined') {
+    window.__ugramToggleBridgeDrawer = (force) => {
+      multimodalController.toggleBridgeDrawer(force);
+    };
+    shellState.cleanups.push(() => {
+      delete window.__ugramToggleBridgeDrawer;
+    });
+  }
   const pageChats = document.getElementById('page-chats');
   if(viewport && pageChats && pageChats.parentElement === document.body) {
     pageChats.insertAdjacentElement('afterend', viewport);

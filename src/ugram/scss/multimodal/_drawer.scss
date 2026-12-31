@@ -20,6 +20,14 @@
   &[hidden] {
     display: none;
   }
+
+  html.is-ugram-android-host & {
+    top: var(--ds-space-0);
+    height: 100%;
+    width: 100%;
+    max-width: 100%;
+    border-left: 0;
+  }
 }
 
 .ugram-bridge-drawer__header {
@@ -351,5 +359,13 @@
 
   &[hidden] {
     display: none;
+  }
+
+  html.is-ugram-android-host & {
+    top: var(--ds-space-0);
+    height: 100%;
+    width: 100%;
+    max-width: 100%;
+    border-left: 0;
   }
 }

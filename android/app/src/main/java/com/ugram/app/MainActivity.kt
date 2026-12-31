@@ -256,21 +256,7 @@ class MainActivity : AppCompatActivity(),
     }
 
     private fun openBridgeDialog() {
-        BridgeSheetDialog(
-            context = this,
-            store = store,
-            activeWorkspace = webViewManager.activeWorkspace,
-            currentTitle = webViewManager.currentTitle(),
-            currentUrl = webViewManager.currentUrl(),
-            localOrigin = distServer.origin,
-            onShareToWorkspace = { target, item ->
-                webViewManager.deliverShare(target, item, switchToTarget = true)
-            },
-            onShareToSystem = { title, text, url ->
-                onShareToSystem(title, text, url)
-            },
-            onEnterPip = { onEnterPipMode() }
-        ).show()
+        webViewManager.toggleAutomationsDrawer()
     }
 
     private fun handleIncomingIntent(intent: Intent?) {

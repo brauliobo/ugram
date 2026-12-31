@@ -109,6 +109,19 @@ class WorkspaceWebViewManager(
 
     fun currentTitle(): String = activeWebView()?.title.orEmpty()
 
+    fun toggleAutomationsDrawer() {
+        val targetView = getOrCreateWebView(Workspace.TELEGRAM)
+        if (activeWorkspace != Workspace.TELEGRAM) {
+            switchTo(Workspace.TELEGRAM)
+        }
+        targetView.post {
+            targetView.evaluateJavascript(
+                "window.__ugramToggleBridgeDrawer && window.__ugramToggleBridgeDrawer();",
+                null
+            )
+        }
+    }
+
     fun deliverShare(workspace: Workspace, item: ShareBridgeItem, switchToTarget: Boolean) {
         val targetView = getOrCreateWebView(workspace)
         if (switchToTarget) {
