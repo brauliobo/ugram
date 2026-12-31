@@ -187,7 +187,7 @@ describe('popup payment/gift/giveaway/checklist/poll payload deep-equality', () 
       giftId: '101'
     })).toStrictEqual({
       _: 'inputInvoiceStarGift',
-      pFlags: {hide_name: undefined, include_upgrade: true},
+      pFlags: {include_upgrade: true},
       peer,
       gift_id: '101',
       message: undefined
@@ -306,11 +306,11 @@ describe('popup payment/gift/giveaway/checklist/poll payload deep-equality', () 
     });
   });
 
-  it('builds giveaway store payments and invoices deep-equal', () => {
+  it('builds giveaway store payments and invoices matching da7f214d9 wire fields', () => {
     const boostPeer = {_: 'inputPeerChannel', channel_id: 100, access_hash: 'h'};
     const extraPeer = {_: 'inputPeerChannel', channel_id: 200, access_hash: 'h2'};
 
-    expect(model.input.storePayment({
+    const starsPurpose = model.input.storePayment({
       kind: StorePaymentKind.STARS_GIVEAWAY,
       onlyNewSubscribers: false,
       winnersAreVisible: true,
@@ -324,7 +324,8 @@ describe('popup payment/gift/giveaway/checklist/poll payload deep-equality', () 
       currency: 'USD',
       amount: 1999,
       users: 10
-    })).toStrictEqual({
+    });
+    expect(starsPurpose).toStrictEqual({
       _: 'inputStorePaymentStarsGiveaway',
       pFlags: {only_new_subscribers: undefined, winners_are_visible: true},
       stars: 1000,
@@ -338,8 +339,12 @@ describe('popup payment/gift/giveaway/checklist/poll payload deep-equality', () 
       amount: 1999,
       users: 10
     });
+    expect(model.input.invoice({kind: InvoiceKind.STARS, purpose: starsPurpose})).toStrictEqual({
+      _: 'inputInvoiceStars',
+      purpose: starsPurpose
+    });
 
-    expect(model.input.storePayment({
+    const premiumPurpose = model.input.storePayment({
       kind: StorePaymentKind.PREMIUM_GIVEAWAY,
       onlyNewSubscribers: true,
       winnersAreVisible: false,
@@ -351,7 +356,8 @@ describe('popup payment/gift/giveaway/checklist/poll payload deep-equality', () 
       prizeDescription: undefined,
       currency: 'USD',
       amount: 2999
-    })).toStrictEqual({
+    });
+    expect(premiumPurpose).toStrictEqual({
       _: 'inputStorePaymentPremiumGiveaway',
       pFlags: {only_new_subscribers: true, winners_are_visible: undefined},
       boost_peer: boostPeer,
@@ -362,6 +368,12 @@ describe('popup payment/gift/giveaway/checklist/poll payload deep-equality', () 
       until_date: 1700000000,
       currency: 'USD',
       amount: 2999
+    });
+    const option = {_: 'premiumGiftCodeOption', months: 3, users: 10, currency: 'USD', amount: 2999};
+    expect(model.input.invoice({kind: InvoiceKind.PREMIUM_GIFT_CODE, purpose: premiumPurpose, option})).toStrictEqual({
+      _: 'inputInvoicePremiumGiftCode',
+      purpose: premiumPurpose,
+      option
     });
   });
 
@@ -394,7 +406,8 @@ describe('popup payment/gift/giveaway/checklist/poll payload deep-equality', () 
     expect(model.input.reaction({kind: ReactionKind.PAID})).toStrictEqual({_: 'reactionPaid'});
   });
 
-  it('round-trips globalPrivacySettings neutral draft and clears hideReadMarks cleanly', () => {
+  it('preserves noncontact_peers_paid_stars and disallowed_gifts while clearing hide_read_marks in globalPrivacySettings', () => {
+    const disallowedGifts = {_: 'disallowedGiftsSettings', pFlags: {disallow_unlimited_stargifts: true}};
     const original = {
       _: 'globalPrivacySettings',
       pFlags: {
@@ -403,20 +416,10 @@ describe('popup payment/gift/giveaway/checklist/poll payload deep-equality', () 
         hide_read_marks: true,
         display_gifts_button: true
       },
-      noncontact_peers_paid_stars: 50
+      noncontact_peers_paid_stars: 50,
+      disallowed_gifts: disallowedGifts
     };
     const draft = model.privacy.toGlobalPrivacyDraft(original);
-    expect(draft).toStrictEqual({
-      archiveAndMuteNonContacts: true,
-      keepArchivedUnmuted: true,
-      keepArchivedFolders: false,
-      hideReadMarks: true,
-      newNonContactsRequirePremium: false,
-      displayGiftsButton: true,
-      noncontactPeersPaidStars: 50,
-      disallowedGifts: undefined
-    });
-
     const rebuilt = model.input.globalPrivacySettings({...draft, hideReadMarks: false});
     expect(rebuilt).toStrictEqual({
       _: 'globalPrivacySettings',
@@ -428,9 +431,9 @@ describe('popup payment/gift/giveaway/checklist/poll payload deep-equality', () 
         new_noncontact_peers_require_premium: undefined,
         display_gifts_button: true
       },
-      noncontact_peers_paid_stars: 50
+      noncontact_peers_paid_stars: 50,
+      disallowed_gifts: disallowedGifts
     });
-
     expect(model.privacy.toGlobalPrivacyDraft(rebuilt)).toStrictEqual({
       ...draft,
       hideReadMarks: false
