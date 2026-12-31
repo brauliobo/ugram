@@ -20,17 +20,19 @@ import {
 } from '@components/popups/exportData/exportDataController';
 import {mockBackend} from '@/tests/helpers/mockBackend';
 
-function createMockExportManager(pagesByPeer = {}) {
-  return {
-    initTakeoutSession: vi.fn(async() => ({_: 'account.takeout', id: '999'})),
-    finishTakeoutSession: vi.fn(async() => true),
-    getSplitRanges: vi.fn(async() => [{min_id: 1, max_id: 100}]),
-    getTakeoutHistory: vi.fn(async({peerId, offsetId = 0}) => {
+function createMockExportAccount(pagesByPeer = {}) {
+  const account = {
+    startExportSession: vi.fn(async() => ({_: 'account.takeout', id: '999'})),
+    finishExportSession: vi.fn(async() => true),
+    getExportRanges: vi.fn(async() => [{min_id: 1, max_id: 100}]),
+    getExportHistory: vi.fn(async({peerId, offsetId = 0}) => {
       const pages = pagesByPeer[String(peerId)] || [];
       const page = pages.find((entry) => (entry.offsetId || 0) === offsetId);
       return {messages: page ? page.messages : []};
     })
   };
+  mockBackend({account});
+  return account;
 }
 
 function createMockObjectUrlScope() {
@@ -47,7 +49,7 @@ afterEach(() => {
 
 describe('exportDataController', () => {
   it('exports a single chat to JSON with date range filtering, media metadata, and ObjectURLScope download', async() => {
-    const appExportManager = createMockExportManager({
+    const account = createMockExportAccount({
       '42': [
         {
           offsetId: 0,
@@ -96,7 +98,6 @@ describe('exportDataController', () => {
     const objectUrlScope = createMockObjectUrlScope();
     const controller = createExportDataController({
       state,
-      managers: ((__m) => { mockBackend({account: {...__m.appExportManager, ...(__m.appExportManager?.finishTakeoutSession ? {finishExportSession: __m.appExportManager.finishTakeoutSession} : {}), ...(__m.appExportManager?.getSplitRanges ? {getExportRanges: __m.appExportManager.getSplitRanges} : {}), ...(__m.appExportManager?.getTakeoutHistory ? {getExportHistory: __m.appExportManager.getTakeoutHistory} : {}), ...(__m.appExportManager?.initTakeoutSession ? {startExportSession: __m.appExportManager.initTakeoutSession} : {})}}); return __m; })({appExportManager}),
       objectUrlScope,
       now: () => new Date('2026-06-01T12:00:00.000Z'),
       triggerDownload: (args) => downloads.push(args)
@@ -109,9 +110,9 @@ describe('exportDataController', () => {
     expect(state.exportedMessagesCount).toBe(2);
     expect(state.fileName).toBe('telegram-chat-42-2026-06-01.json');
 
-    expect(appExportManager.initTakeoutSession).toHaveBeenCalledOnce();
-    expect(appExportManager.getSplitRanges).toHaveBeenCalledOnce();
-    expect(appExportManager.finishTakeoutSession).toHaveBeenCalledWith(true);
+    expect(account.startExportSession).toHaveBeenCalledOnce();
+    expect(account.getExportRanges).toHaveBeenCalledOnce();
+    expect(account.finishExportSession).toHaveBeenCalledWith(true);
 
     expect(downloads).toHaveLength(1);
     expect(downloads[0].mimeType).toBe('application/json;charset=utf-8');
@@ -127,7 +128,7 @@ describe('exportDataController', () => {
   });
 
   it('filters forum topic messages and serializes standalone HTML', async() => {
-    const appExportManager = createMockExportManager({
+    const account = createMockExportAccount({
       '-1001': [
         {
           offsetId: 0,
@@ -150,7 +151,6 @@ describe('exportDataController', () => {
     const downloads = [];
     const controller = createExportDataController({
       state,
-      managers: ((__m) => { mockBackend({account: {...__m.appExportManager, ...(__m.appExportManager?.finishTakeoutSession ? {finishExportSession: __m.appExportManager.finishTakeoutSession} : {}), ...(__m.appExportManager?.getSplitRanges ? {getExportRanges: __m.appExportManager.getSplitRanges} : {}), ...(__m.appExportManager?.getTakeoutHistory ? {getExportHistory: __m.appExportManager.getTakeoutHistory} : {}), ...(__m.appExportManager?.initTakeoutSession ? {startExportSession: __m.appExportManager.initTakeoutSession} : {})}}); return __m; })({appExportManager}),
       now: () => new Date('2026-06-01T12:00:00.000Z'),
       triggerDownload: (args) => downloads.push(args)
     });
@@ -168,25 +168,25 @@ describe('exportDataController', () => {
 
   it('cancels an in-flight export cleanly and calls finishTakeoutSession(false)', async() => {
     let resolveHistory;
-    const appExportManager = {
-      initTakeoutSession: vi.fn(async() => ({_: 'account.takeout', id: '777'})),
-      finishTakeoutSession: vi.fn(async() => true),
-      getSplitRanges: vi.fn(async() => []),
-      getTakeoutHistory: vi.fn(() => new Promise((resolve) => {
+    const account = {
+      startExportSession: vi.fn(async() => ({_: 'account.takeout', id: '777'})),
+      finishExportSession: vi.fn(async() => true),
+      getExportRanges: vi.fn(async() => []),
+      getExportHistory: vi.fn(() => new Promise((resolve) => {
         resolveHistory = resolve;
       }))
     };
+    mockBackend({account});
 
     const state = createExportDataState({peerId: 10, format: 'json'});
     const downloads = [];
     const controller = createExportDataController({
       state,
-      managers: ((__m) => { mockBackend({account: {...__m.appExportManager, ...(__m.appExportManager?.finishTakeoutSession ? {finishExportSession: __m.appExportManager.finishTakeoutSession} : {}), ...(__m.appExportManager?.getSplitRanges ? {getExportRanges: __m.appExportManager.getSplitRanges} : {}), ...(__m.appExportManager?.getTakeoutHistory ? {getExportHistory: __m.appExportManager.getTakeoutHistory} : {}), ...(__m.appExportManager?.initTakeoutSession ? {startExportSession: __m.appExportManager.initTakeoutSession} : {})}}); return __m; })({appExportManager}),
       triggerDownload: (args) => downloads.push(args)
     });
 
     const exportPromise = controller.startExport();
-    await vi.waitFor(() => expect(appExportManager.getTakeoutHistory).toHaveBeenCalledOnce());
+    await vi.waitFor(() => expect(account.getExportHistory).toHaveBeenCalledOnce());
 
     await controller.cancelExport();
     resolveHistory({messages: [{id: 1, date: 1700000000, message: 'Late'}]});
@@ -195,26 +195,25 @@ describe('exportDataController', () => {
     expect(ok).toBe(false);
     expect(state.status).toBe('cancelled');
     expect(downloads).toHaveLength(0);
-    expect(appExportManager.finishTakeoutSession).toHaveBeenCalledWith(false);
+    expect(account.finishExportSession).toHaveBeenCalledWith(false);
   });
 
   it('rejects invalid date ranges without starting a takeout session', async() => {
-    const appExportManager = createMockExportManager();
+    const account = createMockExportAccount();
     const state = createExportDataState({
       peerId: 10,
       fromDate: '2026-06-10',
       toDate: '2026-06-01'
     });
     const controller = createExportDataController({
-      state,
-      managers: ((__m) => { mockBackend({account: {...__m.appExportManager, ...(__m.appExportManager?.finishTakeoutSession ? {finishExportSession: __m.appExportManager.finishTakeoutSession} : {}), ...(__m.appExportManager?.getSplitRanges ? {getExportRanges: __m.appExportManager.getSplitRanges} : {}), ...(__m.appExportManager?.getTakeoutHistory ? {getExportHistory: __m.appExportManager.getTakeoutHistory} : {}), ...(__m.appExportManager?.initTakeoutSession ? {startExportSession: __m.appExportManager.initTakeoutSession} : {})}}); return __m; })({appExportManager})
+      state
     });
 
     const ok = await controller.startExport();
     expect(ok).toBe(false);
     expect(state.status).toBe('error');
     expect(state.error).toContain('Start date');
-    expect(appExportManager.initTakeoutSession).not.toHaveBeenCalled();
+    expect(account.startExportSession).not.toHaveBeenCalled();
   });
 
   it('provides pure helpers for date filtering, thread filtering, media extraction, and serialization', () => {

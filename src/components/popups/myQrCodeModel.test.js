@@ -69,13 +69,13 @@ describe('my QR code model', () => {
     const day = {_: 'themeSettings', base_theme: {_: 'baseThemeClassic'}, wallpaper: {_: 'wallPaperNoFile', settings: {background_color: 0xffffff}}};
     const night = {_: 'themeSettings', base_theme: {_: 'baseThemeNight'}, wallpaper: {_: 'wallPaperNoFile', settings: {background_color: 0x111111}}};
     const theme = {_: 'theme', id: 9, settings: [day, night]};
+    mockBackend({
+      privacy: {getPrivacy: vi.fn(async() => [{_: 'privacyValueDisallowAll'}])},
+      settings: {getThemes: vi.fn(async() => [theme])},
+      users: {exportContactToken: vi.fn(async() => ({url: 'https://t.me/contact/token'}))}
+    });
     const model = createMyQrCodeModel({peer: {first_name: 'Ada', phone: '1555'}, peerId: id}, {
       eventSource: events,
-      managers: ((__m) => { mockBackend({privacy: {...__m.appPrivacyManager}, settings: {...__m.appThemesManager}, users: {...__m.appUsersManager, ...(__m.appUsersManager?.getApiUsers ? {fetchUsers: __m.appUsersManager.getApiUsers} : {}), ...(__m.appUsersManager?.getUserInput ? {resolveUserRef: __m.appUsersManager.getUserInput} : {})}}); return __m; })({
-        appPrivacyManager: {getPrivacy: vi.fn(async() => [{_: 'privacyValueDisallowAll'}])},
-        appThemesManager: {getThemes: vi.fn(async() => [theme])},
-        appUsersManager: {exportContactToken: vi.fn(async() => ({url: 'https://t.me/contact/token'}))}
-      }),
       myId: id,
       settingsAdapter: settings,
       themeController: {isNight: () => false}

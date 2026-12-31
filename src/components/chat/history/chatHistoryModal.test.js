@@ -144,7 +144,7 @@ function createMockDownloader(initial = {}) {
   };
 }
 
-function createMockManagers(initialStats = {}) {
+function createMockHistory(initialStats = {}) {
   const stats = {
     savedMessages: 42,
     deletedMessages: 3,
@@ -152,43 +152,42 @@ function createMockManagers(initialStats = {}) {
     keepFullHistory: false,
     ...initialStats
   };
-  return ((__m) => { mockBackend({history: {...__m.appUgramManager}}); return __m; })({
-    stats,
-    appUgramManager: {
-      getPeerHistoryStats: vi.fn(async() => ({...stats})),
-      isKeepFullChatHistory: vi.fn(async() => stats.keepFullHistory),
-      setKeepFullChatHistory: vi.fn(async(_peerId, enabled) => {
-        stats.keepFullHistory = Boolean(enabled);
-        return stats.keepFullHistory;
-      }),
-      clearMessageDeletions: vi.fn(async() => {
-        const count = stats.deletedMessages;
-        stats.deletedMessages = 0;
-        return count;
-      }),
-      clearMessageEdits: vi.fn(async() => {
-        const count = stats.editedMessages;
-        stats.editedMessages = 0;
-        return count;
-      }),
-      clearPeerCachedMessages: vi.fn(async() => {
-        const count = stats.savedMessages;
-        stats.savedMessages = 0;
-        return count;
-      }),
-      clearAllPeerSavedHistory: vi.fn(async() => {
-        const prev = {
-          deletedMessages: stats.deletedMessages,
-          editedMessages: stats.editedMessages,
-          savedMessages: stats.savedMessages
-        };
-        stats.deletedMessages = 0;
-        stats.editedMessages = 0;
-        stats.savedMessages = 0;
-        return prev;
-      })
-    }
-  });
+  const history = {
+    getPeerHistoryStats: vi.fn(async() => ({...stats})),
+    isKeepFullChatHistory: vi.fn(async() => stats.keepFullHistory),
+    setKeepFullChatHistory: vi.fn(async(_peerId, enabled) => {
+      stats.keepFullHistory = Boolean(enabled);
+      return stats.keepFullHistory;
+    }),
+    clearMessageDeletions: vi.fn(async() => {
+      const count = stats.deletedMessages;
+      stats.deletedMessages = 0;
+      return count;
+    }),
+    clearMessageEdits: vi.fn(async() => {
+      const count = stats.editedMessages;
+      stats.editedMessages = 0;
+      return count;
+    }),
+    clearPeerCachedMessages: vi.fn(async() => {
+      const count = stats.savedMessages;
+      stats.savedMessages = 0;
+      return count;
+    }),
+    clearAllPeerSavedHistory: vi.fn(async() => {
+      const prev = {
+        deletedMessages: stats.deletedMessages,
+        editedMessages: stats.editedMessages,
+        savedMessages: stats.savedMessages
+      };
+      stats.deletedMessages = 0;
+      stats.editedMessages = 0;
+      stats.savedMessages = 0;
+      return prev;
+    })
+  };
+  mockBackend({history});
+  return {stats, history};
 }
 
 const mounted = [];
@@ -284,7 +283,7 @@ describe('ChatHistoryModal SFC architecture & user-facing copy', () => {
 
 describe('chatHistoryActions submenu & live bubble cleanup', () => {
   it('builds dynamic submenu items reflecting download state, keepFullHistory, and non-zero cleanup counts', async() => {
-    const managers = createMockManagers({
+    createMockHistory({
       savedMessages: 12,
       deletedMessages: 4,
       editedMessages: 0,
@@ -295,7 +294,6 @@ describe('chatHistoryActions submenu & live bubble cleanup', () => {
 
     const submenuEl = await createChatHistorySubmenu({
       peerId: 1001,
-      managers,
       downloader,
       openModal
     }, {middleware: () => true});
@@ -315,11 +313,11 @@ describe('chatHistoryActions submenu & live bubble cleanup', () => {
     expect(submenuEl._buttons[3].danger).toBe(true);
 
     submenuEl._buttons[submenuEl._buttons.length - 1].onClick();
-    expect(openModal).toHaveBeenCalledWith(expect.objectContaining({peerId: 1001, managers, downloader}));
+    expect(openModal).toHaveBeenCalledWith(expect.objectContaining({peerId: 1001, downloader}));
   });
 
   it('hides empty cleanup actions when all counts are zero', async() => {
-    const managers = createMockManagers({
+    createMockHistory({
       savedMessages: 0,
       deletedMessages: 0,
       editedMessages: 0,
@@ -329,7 +327,6 @@ describe('chatHistoryActions submenu & live bubble cleanup', () => {
 
     const submenuEl = await createChatHistorySubmenu({
       peerId: 1001,
-      managers,
       downloader
     }, {middleware: () => true});
 
@@ -343,7 +340,7 @@ describe('chatHistoryActions submenu & live bubble cleanup', () => {
 
   it('confirms, clears deletions, purges open deleted bubbles, and toasts friendly confirmation', async() => {
     const peerId = 1001;
-    const managers = createMockManagers({deletedMessages: 2});
+    const {history} = createMockHistory({deletedMessages: 2});
 
     const bubble1 = document.createElement('div');
     bubble1.className = 'bubble is-ugram-deleted';
@@ -369,8 +366,7 @@ describe('chatHistoryActions submenu & live bubble cleanup', () => {
     const result = await removeDeletedMessagesWithConfirmation({
       peerId,
       count: 2,
-      chat,
-      managers
+      chat
     });
 
     expect(result).toEqual({confirmed: true, removed: 2});
@@ -379,7 +375,7 @@ describe('chatHistoryActions submenu & live bubble cleanup', () => {
       descriptionLangKey: 'ChatHistory.RemoveDeletedConfirm',
       descriptionLangArgs: [2]
     }));
-    expect(managers.appUgramManager.clearMessageDeletions).toHaveBeenCalledWith(peerId);
+    expect(history.clearMessageDeletions).toHaveBeenCalledWith(peerId);
     expect(deleteMessagesByIds).toHaveBeenCalledWith(['1001_55', '1001_56'], false);
     expect(mocks.rootDispatchSingle).toHaveBeenCalledWith('ugram_deletions_cleared', {
       peerId,
@@ -393,35 +389,34 @@ describe('chatHistoryActions submenu & live bubble cleanup', () => {
   });
 
   it('does not delete when user cancels confirmation', async() => {
-    const managers = createMockManagers({deletedMessages: 2});
+    const {history} = createMockHistory({deletedMessages: 2});
     mocks.confirmationPopup.mockRejectedValueOnce(undefined);
 
     const result = await removeDeletedMessagesWithConfirmation({
       peerId: 1001,
-      count: 2,
-      managers
+      count: 2
     });
 
     expect(result).toEqual({confirmed: false, removed: 0});
-    expect(managers.appUgramManager.clearMessageDeletions).not.toHaveBeenCalled();
+    expect(history.clearMessageDeletions).not.toHaveBeenCalled();
     expect(mocks.toastNew).not.toHaveBeenCalled();
   });
 
   it('toggles keepFullHistory and start/stop full history download with friendly toasts', async() => {
-    const managers = createMockManagers({keepFullHistory: false});
+    const {history} = createMockHistory({keepFullHistory: false});
     const downloader = createMockDownloader({running: false, savedCount: 0});
 
-    const enabled = await toggleKeepFullHistory({peerId: 1001, managers});
+    const enabled = await toggleKeepFullHistory({peerId: 1001});
     expect(enabled).toBe(true);
-    expect(managers.appUgramManager.setKeepFullChatHistory).toHaveBeenCalledWith(1001, true);
+    expect(history.setKeepFullChatHistory).toHaveBeenCalledWith(1001, true);
     expect(mocks.toastNew).toHaveBeenCalledWith({langPackKey: 'ChatHistory.KeepFullEnabled'});
 
-    await toggleDownloadFullHistory({peerId: 1001, managers, downloader});
-    expect(downloader.start).toHaveBeenCalledWith(1001, {managers});
+    await toggleDownloadFullHistory({peerId: 1001, downloader});
+    expect(downloader.start).toHaveBeenCalledWith(1001, {});
     expect(mocks.toastNew).toHaveBeenCalledWith({langPackKey: 'ChatHistory.DownloadStarted'});
 
     downloader.emit({running: true, savedCount: 25});
-    await toggleDownloadFullHistory({peerId: 1001, managers, downloader});
+    await toggleDownloadFullHistory({peerId: 1001, downloader});
     expect(downloader.stop).toHaveBeenCalledWith(1001);
     expect(mocks.toastNew).toHaveBeenCalledWith({
       langPackKey: 'ChatHistory.DownloadStopped',
@@ -430,11 +425,10 @@ describe('chatHistoryActions submenu & live bubble cleanup', () => {
   });
 
   it('opens export popup with topic scope when threadId is set', async() => {
-    const managers = createMockManagers();
+    createMockHistory();
     const buttons = await buildChatHistorySubmenuButtons({
       peerId: 1001,
       threadId: 99,
-      managers,
       downloader: createMockDownloader()
     });
     const exportBtn = buttons.find((b) => b.text === 'ChatHistory.Export');
@@ -442,15 +436,14 @@ describe('chatHistoryActions submenu & live bubble cleanup', () => {
     expect(mocks.showExportDataPopup).toHaveBeenCalledWith({
       peerId: 1001,
       threadId: 99,
-      scope: 'topic',
-      managers
+      scope: 'topic'
     });
   });
 });
 
 describe('ChatHistoryModal Vapor runtime & controller', () => {
   it('renders stats, toggles keep full history, displays live download banner, and runs cleanup actions', async() => {
-    const managers = createMockManagers({
+    const {history} = createMockHistory({
       savedMessages: 120,
       deletedMessages: 5,
       editedMessages: 3,
@@ -461,7 +454,6 @@ describe('ChatHistoryModal Vapor runtime & controller', () => {
 
     const controller = createChatHistoryModalController({
       peerId: 1001,
-      managers,
       downloader,
       deps: {
         getPeerTitle: async() => 'Design Team'
@@ -491,7 +483,7 @@ describe('ChatHistoryModal Vapor runtime & controller', () => {
     await vi.waitFor(() => {
       expect(host.querySelector('[data-testid="chat-history-keep-full-switch"]').getAttribute('aria-checked')).toBe('true');
     });
-    expect(managers.appUgramManager.setKeepFullChatHistory).toHaveBeenCalledWith(1001, true);
+    expect(history.setKeepFullChatHistory).toHaveBeenCalledWith(1001, true);
 
     // Live download banner appears on downloader updates
     downloader.emit({running: true, savedCount: 47, totalCount: 200});
@@ -511,21 +503,21 @@ describe('ChatHistoryModal Vapor runtime & controller', () => {
     expect(removeDeletedBtn.disabled).toBe(false);
     removeDeletedBtn.click();
     await vi.waitFor(() => {
-      expect(managers.appUgramManager.clearMessageDeletions).toHaveBeenCalledWith(1001);
+      expect(history.clearMessageDeletions).toHaveBeenCalledWith(1001);
       expect(host.querySelector('[data-testid="chat-history-remove-deleted-row"]').disabled).toBe(true);
     });
 
     // Clear edit history
     host.querySelector('[data-testid="chat-history-clear-edits-row"]').click();
     await vi.waitFor(() => {
-      expect(managers.appUgramManager.clearMessageEdits).toHaveBeenCalledWith(1001);
+      expect(history.clearMessageEdits).toHaveBeenCalledWith(1001);
       expect(host.querySelector('[data-testid="chat-history-clear-edits-row"]').disabled).toBe(true);
     });
 
     // Remove offline copy
     host.querySelector('[data-testid="chat-history-clear-offline-row"]').click();
     await vi.waitFor(() => {
-      expect(managers.appUgramManager.clearPeerCachedMessages).toHaveBeenCalledWith(1001);
+      expect(history.clearPeerCachedMessages).toHaveBeenCalledWith(1001);
       expect(host.querySelector('[data-testid="chat-history-clear-offline-row"]').disabled).toBe(true);
       expect(host.querySelector('[data-testid="chat-history-clear-all-row"]').disabled).toBe(true);
     });

@@ -72,9 +72,10 @@ describe('native service bubbles', () => {
 
   it('keeps no-forwards accept and reject actions explicit', () => {
     const toggleNoForwards = vi.fn();
+    mockBackend({profile: {toggleNoForwards}});
     const {clean, middleware} = createMiddleware();
     const markup = createNoForwardsRequestReplyMarkup({
-      chat: {managers: ((__m) => { mockBackend({profile: {...__m.appProfileManager}}); return __m; })({appProfileManager: {toggleNoForwards}})},
+      chat: {},
       message: {mid: 42, peerId: 7},
       middleware
     });

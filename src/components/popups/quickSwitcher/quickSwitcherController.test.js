@@ -24,8 +24,13 @@ describe('quickSwitcherController', () => {
         ]
       })
     };
-    const managers = ((__m) => { mockBackend({dialogs: {...__m.dialogsStorage}, peers: {...__m.appPeersManager, ...(__m.appPeersManager?.getInputPeerById ? {resolvePeerRef: __m.appPeersManager.getInputPeerById} : {}), ...(__m.appPeersManager?.getOutputPeer ? {resolveOutputPeer: __m.appPeersManager.getOutputPeer} : {})}}); return __m; })({
-      dialogsStorage: {
+    const getPeer = vi.fn(async(peerId) => (
+      peerId === 101 ?
+        {_: 'user', first_name: 'Alice', last_name: 'Cooper', username: 'alice'} :
+        {_: 'channel', title: 'Design Guild', username: 'designguild'}
+    ));
+    mockBackend({
+      dialogs: {
         getDialogs: vi.fn().mockResolvedValue({
           dialogs: [
             {peerId: 101, unread_count: 2, pFlags: {pinned: true}},
@@ -33,18 +38,13 @@ describe('quickSwitcherController', () => {
           ]
         })
       },
-      appPeersManager: {
-        getPeer: vi.fn(async(peerId) => (
-          peerId === 101 ?
-            {_: 'user', first_name: 'Alice', last_name: 'Cooper', username: 'alice'} :
-            {_: 'channel', title: 'Design Guild', username: 'designguild'}
-        )),
+      peers: {
+        getPeer,
         getPeerUsername: vi.fn(async(peerId) => (peerId === 101 ? 'alice' : 'designguild'))
       }
     });
 
     const controller = createQuickSwitcherController({
-      managers,
       foldersSource,
       myId: 999
     });
@@ -57,8 +57,8 @@ describe('quickSwitcherController', () => {
     expect(initial.items.some((item) => item.peerId === 202 && item.title === 'Design Guild')).toBe(true);
     expect(initial.items.some((item) => item.kind === QUICK_SWITCHER_KINDS.FOLDER && item.title === 'Engineering')).toBe(true);
     expect(initial.items.some((item) => item.actionId === 'downloads')).toBe(true);
-    expect(managers.appPeersManager.getPeer).toHaveBeenCalledWith(101);
-    expect(managers.appPeersManager.getPeer).toHaveBeenCalledWith(202);
+    expect(getPeer).toHaveBeenCalledWith(101);
+    expect(getPeer).toHaveBeenCalledWith(202);
 
     controller.setQuery('eng');
     expect(controller.getSnapshot().items[0]).toMatchObject({
@@ -84,21 +84,22 @@ describe('quickSwitcherController', () => {
 
   it('prefers synchronous getPeer cache before falling back to appPeersManager.getPeer', async() => {
     const getPeer = vi.fn((peerId) => (peerId === 303 ? {_: 'channel', title: 'Cached Channel', username: 'cached'} : undefined));
-    const managers = ((__m) => { mockBackend({dialogs: {...__m.dialogsStorage}, peers: {...__m.appPeersManager, ...(__m.appPeersManager?.getInputPeerById ? {resolvePeerRef: __m.appPeersManager.getInputPeerById} : {}), ...(__m.appPeersManager?.getOutputPeer ? {resolveOutputPeer: __m.appPeersManager.getOutputPeer} : {})}}); return __m; })({
-      dialogsStorage: {
+    const backendGetPeer = vi.fn();
+    mockBackend({
+      dialogs: {
         getDialogs: vi.fn().mockResolvedValue({
           dialogs: [{peerId: 303, unread_count: 0, pFlags: {}}]
         })
       },
-      appPeersManager: {
-        getPeer: vi.fn(),
+      peers: {
+        getPeer: backendGetPeer,
         getPeerUsername: vi.fn(() => 'cached')
       }
     });
-    const controller = createQuickSwitcherController({managers, getPeer});
+    const controller = createQuickSwitcherController({getPeer});
     await controller.load();
     expect(getPeer).toHaveBeenCalledWith(303);
-    expect(managers.appPeersManager.getPeer).not.toHaveBeenCalled();
+    expect(backendGetPeer).not.toHaveBeenCalled();
     expect(controller.getSnapshot().items[0]).toMatchObject({
       peerId: 303,
       title: 'Cached Channel',

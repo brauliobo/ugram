@@ -47,23 +47,23 @@ vi.mock('@lib/richTextProcessor/wrapRichText', () => ({
 const {createRichMessageBubble} = await import('./richMessage');
 
 function makeOptions(overrides = {}) {
+  const getRichMessage = vi.fn();
+  mockBackend({messages: {getRichMessage}});
   return {
-    managers: ((__m) => { mockBackend({messages: {...__m.appMessagesManager, ...(__m.appMessagesManager?.filterMessagesByInputFilterFromStorage ? {filterCachedMessages: __m.appMessagesManager.filterMessagesByInputFilterFromStorage} : {})}}); return __m; })({
-      appMessagesManager: {
-        getRichMessage: vi.fn()
-      }
-    }),
-    message: {mid: 7, peerId: 'peer'},
-    middleware: {onDestroy: vi.fn()},
-    page: {
-      blocks: [],
-      documents: [],
-      pFlags: {},
-      photos: [],
-      url: ''
-    },
-    richMessage: {pFlags: {}},
-    ...overrides
+    getRichMessage,
+    options: {
+      message: {mid: 7, peerId: 'peer'},
+      middleware: {onDestroy: vi.fn()},
+      page: {
+        blocks: [],
+        documents: [],
+        pFlags: {},
+        photos: [],
+        url: ''
+      },
+      richMessage: {pFlags: {}},
+      ...overrides
+    }
   };
 }
 
@@ -73,7 +73,7 @@ describe('native rich-message bubble', () => {
   });
 
   it('renders semantic blocks and expands nested details', () => {
-    const options = makeOptions();
+    const {options} = makeOptions();
     options.page.blocks = [{
       _: 'pageBlockTitle',
       text: {_: 'textPlain', text: 'Release notes'}
@@ -100,7 +100,7 @@ describe('native rich-message bubble', () => {
   it('renders photo and video blocks through native media wrappers', () => {
     const photo = {id: 10, sizes: [{w: 640, h: 480}]};
     const video = {id: 20, w: 1280, h: 720};
-    const options = makeOptions();
+    const {options} = makeOptions();
     options.page.photos = [photo];
     options.page.documents = [video];
     options.page.blocks = [{_: 'pageBlockPhoto', photo_id: 10}, {_: 'pageBlockVideo', video_id: 20}];
@@ -113,8 +113,8 @@ describe('native rich-message bubble', () => {
 
   it('retries a failed full-message load and opens the successful page', async() => {
     const full = {_: 'richMessage', blocks: [], documents: [], photos: [], pFlags: {}};
-    const options = makeOptions({richMessage: {pFlags: {part: true}}});
-    options.managers.appMessagesManager.getRichMessage
+    const {options, getRichMessage} = makeOptions({richMessage: {pFlags: {part: true}}});
+    getRichMessage
       .mockRejectedValueOnce(new Error('network'))
       .mockResolvedValueOnce(full);
 
@@ -125,7 +125,7 @@ describe('native rich-message bubble', () => {
     more.click();
     await vi.waitFor(() => expect(openInstantViewInAppBrowser).toHaveBeenCalledOnce());
 
-    expect(options.managers.appMessagesManager.getRichMessage).toHaveBeenCalledTimes(2);
+    expect(getRichMessage).toHaveBeenCalledTimes(2);
     expect(openInstantViewInAppBrowser).toHaveBeenCalledWith(expect.objectContaining({
       cachedPage: expect.objectContaining({blocks: []}),
       webPageId: 7

@@ -31,13 +31,13 @@ function createHarness() {
       return tab;
     }
   };
-  const passwordManager = {resendPasswordEmail: vi.fn(() => Promise.resolve())};
-  const controller = createPrivacyAndSecurityNavigationController(((__m) => { mockBackend({privacy: {...__m.passwordManager, ...(__m.passwordManager?.check ? {checkPassword: __m.passwordManager.check} : {}), ...(__m.passwordManager?.getInputCheckPassword ? {buildPasswordCheck: __m.passwordManager.getInputCheckPassword} : {}), ...(__m.passwordManager?.getState ? {getPasswordState: __m.passwordManager.getState} : {}), ...(__m.passwordManager?.requestRecovery ? {requestPasswordRecovery: __m.passwordManager.requestRecovery} : {}), ...(__m.passwordManager?.updateSettings ? {updatePasswordSettings: __m.passwordManager.updateSettings} : {})}}); return __m; })({
+  const resendPasswordEmail = vi.fn(() => Promise.resolve());
+  mockBackend({privacy: {resendPasswordEmail}});
+  const controller = createPrivacyAndSecurityNavigationController({
     navigation,
-    passwordManager,
     formatEmailPattern: (pattern) => `wrapped:${pattern}`
-  }));
-  return ((__m) => { mockBackend({privacy: {...__m.passwordManager, ...(__m.passwordManager?.check ? {checkPassword: __m.passwordManager.check} : {}), ...(__m.passwordManager?.getInputCheckPassword ? {buildPasswordCheck: __m.passwordManager.getInputCheckPassword} : {}), ...(__m.passwordManager?.getState ? {getPasswordState: __m.passwordManager.getState} : {}), ...(__m.passwordManager?.requestRecovery ? {requestPasswordRecovery: __m.passwordManager.requestRecovery} : {}), ...(__m.passwordManager?.updateSettings ? {updatePasswordSettings: __m.passwordManager.updateSettings} : {})}}); return __m; })({calls, tabs, controller, passwordManager});
+  });
+  return {calls, tabs, controller, resendPasswordEmail};
 }
 
 describe('privacy and security navigation controller', () => {
@@ -63,14 +63,14 @@ describe('privacy and security navigation controller', () => {
   });
 
   it('routes password states and validates passcodes without blocking navigation', async () => {
-    const {calls, controller, passwordManager} = createHarness();
+    const {calls, controller, resendPasswordEmail} = createHarness();
     const protectedState = {pFlags: {has_password: true}};
     controller.openTwoFactor(protectedState);
     controller.openTwoFactor({pFlags: {has_password: false}, email_unconfirmed_pattern: 'a***@b.c'});
     controller.openPasscode(true);
     expect(calls[0].target).toBe(PRIVACY_NAVIGATION_TARGETS.twoFactorEnter);
     expect(calls[1].payload).toMatchObject({email: 'wrapped:a***@b.c', length: 6, isFirst: true});
-    expect(passwordManager.resendPasswordEmail).toHaveBeenCalledOnce();
+    expect(resendPasswordEmail).toHaveBeenCalledOnce();
     const verify = vi.fn(() => Promise.resolve(true));
     await calls[2].payload.onSubmit('1234', undefined, {isMyPasscode: verify});
     expect(calls.at(-1).target).toBe(PRIVACY_NAVIGATION_TARGETS.passcodeLock);
