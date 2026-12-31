@@ -1,11 +1,15 @@
 import {searchFilter} from './search.js';
 import {currencyAmount, invoice, paymentCredentials, paymentRequestedInfo, storePayment} from './payment.js';
-import {privacyKey, privacyRule} from './privacy.js';
+import {globalPrivacySettings, privacyKey, privacyRule} from './privacy.js';
 import {media, replyTarget, todoItem} from './media.js';
 import {
+  birthday,
   chatBannedRights,
   collectible,
   document,
+  draft,
+  emailVerificationCode,
+  emailVerifyPurpose,
   emojiStatus,
   emojiStatusCollectible,
   emptyPeer,
@@ -14,11 +18,13 @@ import {
   notifyScope,
   notifySettings,
   participantsFilter,
+  passkeyCredential,
   peerFromMessage,
   reaction,
   reactionCount,
   stickerSetRef,
   textWithEntities,
+  typingAction,
   webFileLocation
 } from './misc.js';
 
@@ -50,5 +56,12 @@ export default Object.freeze({
   document,
   chatBannedRights,
   emojiStatus,
-  todoItem
+  todoItem,
+  typingAction,
+  draft,
+  emailVerifyPurpose,
+  emailVerificationCode,
+  passkeyCredential,
+  globalPrivacySettings,
+  birthday
 });

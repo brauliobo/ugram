@@ -1,4 +1,5 @@
 import {ContactRequirementKind, PrivacyRuleKind} from '@backend/model/kinds.js';
+import getPrivacyRulesDetails from '@appManagers/utils/privacy/getPrivacyRulesDetails';
 
 const PRIVACY_RULE_MAP = Object.freeze({
   privacyValueAllowAll: PrivacyRuleKind.ALLOW_ALL,
@@ -19,6 +20,59 @@ const CONTACT_REQ_MAP = Object.freeze({
   requirementToContactPaidMessages: ContactRequirementKind.PAID_MESSAGES
 });
 
+function setOptionalFlag(pFlags, key, value) {
+  if(value) {
+    pFlags[key] = true;
+  } else {
+    delete pFlags[key];
+  }
+}
+
+function applyGlobalSettings(base, patch = {}) {
+  const next = structuredClone(base);
+  next.pFlags ??= {};
+  if(patch.keepArchivedUnmuted !== undefined) {
+    setOptionalFlag(next.pFlags, 'keep_archived_unmuted', patch.keepArchivedUnmuted);
+  }
+  if(patch.keepArchivedFolders !== undefined) {
+    setOptionalFlag(next.pFlags, 'keep_archived_folders', patch.keepArchivedFolders);
+  }
+  if(patch.archiveAndMuteNonContacts !== undefined) {
+    setOptionalFlag(next.pFlags, 'archive_and_mute_new_noncontact_peers', patch.archiveAndMuteNonContacts);
+  }
+  if(patch.hideReadMarks !== undefined) {
+    setOptionalFlag(next.pFlags, 'hide_read_marks', patch.hideReadMarks);
+  }
+  if(patch.displayGiftsButton !== undefined) {
+    setOptionalFlag(next.pFlags, 'display_gifts_button', patch.displayGiftsButton);
+  }
+  if(patch.newNonContactsRequirePremium !== undefined) {
+    setOptionalFlag(next.pFlags, 'new_noncontact_peers_require_premium', patch.newNonContactsRequirePremium);
+  }
+  if(patch.noncontactPeersPaidStars !== undefined) {
+    next.noncontact_peers_paid_stars = patch.noncontactPeersPaidStars;
+  }
+  if(patch.disallowedGifts !== undefined) {
+    const disallowedPFlags = {};
+    let hasAnyDisallow = false;
+    for(const [flag, disallowed] of Object.entries(patch.disallowedGifts)) {
+      if(disallowed) {
+        disallowedPFlags[flag] = true;
+        hasAnyDisallow = true;
+      }
+    }
+    if(hasAnyDisallow) {
+      next.disallowed_gifts = {
+        _: 'disallowedGiftsSettings',
+        pFlags: disallowedPFlags
+      };
+    } else {
+      delete next.disallowed_gifts;
+    }
+  }
+  return next;
+}
+
 export default Object.freeze({
   ruleKind: (rule) => (rule && PRIVACY_RULE_MAP[rule._]) || PrivacyRuleKind.UNKNOWN,
   contactRequirementKind: (req) => (req && CONTACT_REQ_MAP[req._]) || ContactRequirementKind.NONE,
@@ -32,5 +86,18 @@ export default Object.freeze({
   canChangeSensitive: (contentSettings) => !!contentSettings?.pFlags?.sensitive_can_change,
   isAutoDownloadDisabled: (settings) => !!settings?.pFlags?.disabled,
   isPremiumRequiredForPm: (invitee) => !!invitee?.pFlags?.premium_required_for_pm,
-  isPremiumWouldAllowInvite: (invitee) => !!invitee?.pFlags?.premium_would_allow_invite
+  isPremiumWouldAllowInvite: (invitee) => !!invitee?.pFlags?.premium_would_allow_invite,
+  toGlobalPrivacyDraft: (settings) => ({
+    archiveAndMuteNonContacts: !!settings?.pFlags?.archive_and_mute_new_noncontact_peers,
+    keepArchivedUnmuted: !!settings?.pFlags?.keep_archived_unmuted,
+    keepArchivedFolders: !!settings?.pFlags?.keep_archived_folders,
+    hideReadMarks: !!settings?.pFlags?.hide_read_marks,
+    newNonContactsRequirePremium: !!settings?.pFlags?.new_noncontact_peers_require_premium,
+    displayGiftsButton: !!settings?.pFlags?.display_gifts_button,
+    noncontactPeersPaidStars: settings?.noncontact_peers_paid_stars,
+    disallowedGifts: settings?.disallowed_gifts
+  }),
+  isGiftDisallowed: (settings, flag) => !!settings?.disallowed_gifts?.pFlags?.[flag],
+  rulesDetails: (rules) => getPrivacyRulesDetails(rules),
+  applyGlobalSettings
 });

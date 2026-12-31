@@ -155,5 +155,12 @@ export const INPUT_BUILDERS = Object.freeze([
   'document',
   'chatBannedRights',
   'emojiStatus',
-  'todoItem'
+  'todoItem',
+  'typingAction',
+  'draft',
+  'globalPrivacySettings',
+  'birthday',
+  'emailVerificationCode',
+  'emailVerifyPurpose',
+  'passkeyCredential'
 ]);

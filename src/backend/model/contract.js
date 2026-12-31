@@ -411,7 +411,11 @@ export const MODEL_CONTRACT = Object.freeze({
     'canChangeSensitive',
     'isAutoDownloadDisabled',
     'isPremiumRequiredForPm',
-    'isPremiumWouldAllowInvite'
+    'isPremiumWouldAllowInvite',
+    'toGlobalPrivacyDraft',
+    'isGiftDisallowed',
+    'rulesDetails',
+    'applyGlobalSettings'
   ]),
   story: Object.freeze([
     'kind',
@@ -537,7 +541,9 @@ export const MODEL_CONTRACT = Object.freeze({
     'isLanguageBeta',
     'isLanguageOfficial',
     'isLanguageRtl',
-    'isCountryHidden'
+    'isCountryHidden',
+    'samePasswordAlgo',
+    'createSentEmailCode'
   ]),
   poll: Object.freeze([
     'isClosed',

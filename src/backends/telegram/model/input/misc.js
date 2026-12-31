@@ -8,7 +8,8 @@ import {
   WebFileKind
 } from '@backend/model/input.js';
 import getDocumentInput from '@appManagers/utils/docs/getDocumentInput';
-import {ReactionKind} from '@backend/model/kinds.js';
+import {getInputPasskeyCredential} from '@appManagers/utils/account/getInputPasskeyResponse';
+import {ReactionKind, TypingActionKind} from '@backend/model/kinds.js';
 
 const PARTICIPANTS_FILTER_MAP = Object.freeze({
   [ParticipantsFilterKind.ADMINS]: 'channelParticipantsAdmins',
@@ -296,4 +297,98 @@ export function emojiStatus({documentId, until} = {}) {
     out.until = until;
   }
   return out;
+}
+
+const TYPING_ACTION_TL_MAP = Object.freeze({
+  [TypingActionKind.TYPING]: 'sendMessageTypingAction',
+  [TypingActionKind.CANCEL]: 'sendMessageCancelAction',
+  [TypingActionKind.RECORD_VIDEO]: 'sendMessageRecordVideoAction',
+  [TypingActionKind.UPLOAD_VIDEO]: 'sendMessageUploadVideoAction',
+  [TypingActionKind.RECORD_AUDIO]: 'sendMessageRecordAudioAction',
+  [TypingActionKind.UPLOAD_AUDIO]: 'sendMessageUploadAudioAction',
+  [TypingActionKind.UPLOAD_PHOTO]: 'sendMessageUploadPhotoAction',
+  [TypingActionKind.UPLOAD_DOCUMENT]: 'sendMessageUploadDocumentAction',
+  [TypingActionKind.GEO]: 'sendMessageGeoLocationAction',
+  [TypingActionKind.CHOOSE_CONTACT]: 'sendMessageChooseContactAction',
+  [TypingActionKind.GAME_PLAY]: 'sendMessageGamePlayAction',
+  [TypingActionKind.RECORD_ROUND]: 'sendMessageRecordRoundAction',
+  [TypingActionKind.UPLOAD_ROUND]: 'sendMessageUploadRoundAction',
+  [TypingActionKind.SPEAKING]: 'speakingInGroupCallAction',
+  [TypingActionKind.HISTORY_IMPORT]: 'sendMessageHistoryImportAction',
+  [TypingActionKind.CHOOSE_STICKER]: 'sendMessageChooseStickerAction',
+  [TypingActionKind.EMOJI_INTERACTION]: 'sendMessageEmojiInteraction',
+  [TypingActionKind.EMOJI_INTERACTION_SEEN]: 'sendMessageEmojiInteractionSeen'
+});
+
+export function typingAction(kind) {
+  const _ = TYPING_ACTION_TL_MAP[kind];
+  if(!_) {
+    throw new Error(`Unknown typingAction kind: ${kind}`);
+  }
+  return {_};
+}
+
+export function draft({
+  date,
+  message = '',
+  entities,
+  noWebpage,
+  invertMedia,
+  replyTo,
+  media,
+  effect
+} = {}) {
+  const pFlags = {};
+  if(noWebpage !== undefined) {
+    pFlags.no_webpage = noWebpage;
+  }
+  if(invertMedia !== undefined) {
+    pFlags.invert_media = invertMedia;
+  }
+  const out = {
+    _: 'draftMessage',
+    date,
+    message,
+    entities,
+    pFlags,
+    reply_to: replyTo,
+    media
+  };
+  if(effect !== undefined) {
+    out.effect = effect;
+  }
+  return out;
+}
+
+const EMAIL_VERIFY_PURPOSE_MAP = Object.freeze({
+  login_change: 'emailVerifyPurposeLoginChange',
+  login_setup: 'emailVerifyPurposeLoginSetup'
+});
+
+export function emailVerifyPurpose(kind) {
+  const _ = EMAIL_VERIFY_PURPOSE_MAP[kind];
+  if(!_) {
+    throw new Error(`Unknown emailVerifyPurpose kind: ${kind}`);
+  }
+  return {_};
+}
+
+export function emailVerificationCode(code) {
+  return {
+    _: 'emailVerificationCode',
+    code
+  };
+}
+
+export function passkeyCredential(credential) {
+  return getInputPasskeyCredential(credential);
+}
+
+export function birthday({day, month, year} = {}) {
+  return {
+    _: 'birthday',
+    day,
+    month,
+    year
+  };
 }

@@ -52,3 +52,24 @@ export function privacyRule(spec) {
   }
   return {_};
 }
+
+export function globalPrivacySettings(draft = {}) {
+  const out = {
+    _: 'globalPrivacySettings',
+    pFlags: {
+      archive_and_mute_new_noncontact_peers: draft.archiveAndMuteNonContacts || undefined,
+      keep_archived_unmuted: draft.keepArchivedUnmuted || undefined,
+      keep_archived_folders: draft.keepArchivedFolders || undefined,
+      hide_read_marks: draft.hideReadMarks || undefined,
+      new_noncontact_peers_require_premium: draft.newNonContactsRequirePremium || undefined,
+      display_gifts_button: draft.displayGiftsButton || undefined
+    }
+  };
+  if(draft.noncontactPeersPaidStars !== undefined) {
+    out.noncontact_peers_paid_stars = draft.noncontactPeersPaidStars;
+  }
+  if(draft.disallowedGifts !== undefined) {
+    out.disallowed_gifts = draft.disallowedGifts;
+  }
+  return out;
+}

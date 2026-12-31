@@ -385,6 +385,7 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | `autoDownloadSettings.pFlags.disabled` | `backend.model.privacy.isAutoDownloadDisabled` | `boolean` |
 | `missingInvitee.pFlags.premium_required_for_pm` | `backend.model.privacy.isPremiumRequiredForPm` | `boolean` |
 | `missingInvitee.pFlags.premium_would_allow_invite` | `backend.model.privacy.isPremiumWouldAllowInvite` | `boolean` |
+| `globalPrivacySettings` -> neutral draft | `backend.model.privacy.toGlobalPrivacyDraft` | neutral draft object |
 | `storyItem`, `storyItemDeleted`, `storyItemSkipped` | `backend.model.story.kind` | `StoryKind` |
 | `storyItem` | `backend.model.story.isItem` | `boolean` |
 | `storyItemDeleted` | `backend.model.story.isDeleted` | `boolean` |
@@ -557,6 +558,9 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | `starsAmount`, `starsTonAmount` | `backend.model.input.currencyAmount` | TL `StarsAmount` |
 | `textWithEntities` | `backend.model.input.textWithEntities` | TL `TextWithEntities` |
 | `todoItem` | `backend.model.input.todoItem` | TL `TodoItem` |
+| `globalPrivacySettings` | `backend.model.input.globalPrivacySettings` | TL `GlobalPrivacySettings` |
+| `birthday` | `backend.model.input.birthday` | TL `Birthday` |
+| `emailVerificationCode` | `backend.model.input.emailVerificationCode` | TL `EmailVerification` |
 | `reactionPaid`, `reactionCustomEmoji`, `reactionEmoji`, `reactionEmpty` | `backend.model.input.reaction` | TL `Reaction` |
 | `reactionCount` | `backend.model.input.reactionCount` | TL `ReactionCount` |
 | `sendMessage*Action` | `backend.model.input.typingAction` | TL `SendMessageAction` |
