@@ -237,7 +237,7 @@ function endCall() {
         }
         return;
     }
-    props.options.instance.hangUp('phoneCallDiscardReasonHangup');
+    props.options.instance.hangUp();
     props.onClose();
 }
 onMounted(() => {

@@ -208,8 +208,7 @@ export function createCallTopbarController(options) {
     },
     end() {
       if(instance instanceof RtmpCallInstance) rtmpCallsController.leaveCall();
-      else if(instance instanceof GroupCallInstance) instance.hangUp();
-      else instance?.hangUp('phoneCallDiscardReasonHangup');
+      else instance?.hangUp();
     },
     getInstance: () => instance,
     getSnapshot: () => snapshot,
