@@ -4,7 +4,6 @@ import positionElementByIndex from '@helpers/dom/positionElementByIndex';
 import { makeMediaSize } from '@helpers/mediaSize';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import appImManager from '@lib/appImManager';
-import reactionsEqual from '@appManagers/utils/reactions/reactionsEqual';
 import { CustomEmojiRendererElement } from '@lib/customEmoji/renderer';
 import rootScope from '@lib/rootScope';
 import {getCachedFullPeer} from '@stores/fullPeers';
@@ -12,6 +11,7 @@ import ReactionElement, { ReactionLayoutType, REACTIONS_DISPLAY_COUNTER_AT, REAC
 import { getHeavyAnimationPromise } from '@hooks/useHeavyAnimationCheck';
 import pause from '@helpers/schedulers/pause';
 import backend from '@backend';
+import {ReactionKind} from '@backend/model';
 const CLASS_NAME = 'reactions';
 const TAG_NAME = CLASS_NAME + '-element';
 const REACTIONS_ELEMENTS = new Map();
@@ -31,7 +31,7 @@ function getPaidReactionAvailable(peerId) {
     if(value === undefined) {
         const cachedFull = apiManagerProxy.getCachedFullPeer?.(peerId) ?? getCachedFullPeer(peerId);
         if(cachedFull) {
-            value = Boolean(cachedFull.pFlags?.paid_reactions_available);
+            value = backend.model.peer.isPaidReactionsAvailable(cachedFull);
             PAID_REACTION_AVAILABLE.set(peerId, value);
             return value;
         }
@@ -104,7 +104,7 @@ export default class ReactionsElement extends HTMLElement {
             return false;
         }
         const reactions = context.reactions;
-        if (!reactions || reactions.pFlags.reactions_as_tags) {
+        if (!reactions || backend.model.reaction.areReactionsAsTags(reactions)) {
             return true;
         }
         return !reactions.results.length;
@@ -157,7 +157,7 @@ export default class ReactionsElement extends HTMLElement {
         if (this.type !== ReactionLayoutType.Block ||
             this.context.peerId.isUser() ||
             !counts.length ||
-            counts.some((reactionCount) => reactionCount.reaction._ === 'reactionPaid')) {
+            counts.some((reactionCount) => backend.model.reaction.isPaid(reactionCount.reaction))) {
             return false;
         }
         const available = getPaidReactionAvailable(this.context.peerId);
@@ -193,7 +193,7 @@ export default class ReactionsElement extends HTMLElement {
         // but no paid one, prepend an empty (count 0) paid star reaction button so users
         // can send stars. A fresh array — never mutate the message's own results.
         if (this.shouldAddEmptyPaidReaction(counts)) {
-            counts = [{ _: 'reactionCount', reaction: { _: 'reactionPaid' }, count: 0 }, ...counts];
+            counts = [backend.model.input.reactionCount({reaction: backend.model.input.reaction({kind: ReactionKind.PAID}), count: 0}), ...counts];
         }
         // counts = counts.filter((count) => count.reaction._ !== 'reactionPaid');
         // if(this.context.peerId.isUser()) {
@@ -203,7 +203,7 @@ export default class ReactionsElement extends HTMLElement {
         // }
         forEachReverse(this.sorted, (reactionElement, idx, arr) => {
             const reaction = reactionElement.reactionCount.reaction;
-            const found = counts.some((reactionCount) => reactionsEqual(reactionCount.reaction, reaction));
+            const found = counts.some((reactionCount) => backend.model.reaction.equals(reactionCount.reaction, reaction));
             if (!found) {
                 const middlewareHelper = this.middlewareHelpers.get(reactionElement);
                 middlewareHelper.destroy();
@@ -215,13 +215,13 @@ export default class ReactionsElement extends HTMLElement {
         let animationShouldHaveDelay = false;
         const totalReactions = counts.reduce((acc, c) => acc + c.count, 0);
         const canRenderAvatars = reactions &&
-            (!!reactions.pFlags.can_see_list || this.context.peerId.isUser()) &&
+            (backend.model.reaction.canSeeList(reactions) || this.context.peerId.isUser()) &&
             totalReactions < REACTIONS_DISPLAY_COUNTER_AT[this.type];
         const customEmojiElements = new Array(counts.length);
         let paidReactionElement, pendingPaidReaction;
         this.sorted = counts.map((reactionCount, idx, arr) => {
             var _a, _b, _c;
-            let reactionElement = this.sorted.find((reactionElement) => reactionsEqual(reactionElement.reactionCount.reaction, reactionCount.reaction));
+            let reactionElement = this.sorted.find((reactionElement) => backend.model.reaction.equals(reactionElement.reactionCount.reaction, reactionCount.reaction));
             if (!reactionElement) {
                 const middlewareHelper = this.middleware.create();
                 reactionElement = new ReactionElement();
@@ -229,17 +229,17 @@ export default class ReactionsElement extends HTMLElement {
                 this.middlewareHelpers.set(reactionElement, middlewareHelper);
             }
             reactionElement.classList.toggle('is-last', idx === (arr.length - 1));
-            const isPaidReaction = reactionCount.reaction._ === 'reactionPaid';
+            const isPaidReaction = backend.model.reaction.isPaid(reactionCount.reaction);
             const pending = isPaidReaction && PENDING_PAID_REACTIONS.get(getPendingPaidReactionKey(this.context));
             if (pending) {
                 paidReactionElement = reactionElement;
                 pendingPaidReaction = pending;
             }
             const recentReactions = reactions.recent_reactions ?
-                reactions.recent_reactions.filter((reaction) => reactionsEqual(reaction.reaction, reactionCount.reaction)) :
+                reactions.recent_reactions.filter((reaction) => backend.model.reaction.equals(reaction.reaction, reactionCount.reaction)) :
                 [];
             const wasUnread = reactionElement.isUnread;
-            const isUnread = recentReactions.some((reaction) => reaction.pFlags.unread);
+            const isUnread = recentReactions.some((reaction) => backend.model.reaction.isUnread(reaction));
             reactionElement.reactionCount = Object.assign(Object.assign({}, reactionCount), { count: reactionCount.count + ((_b = (_a = pending === null || pending === void 0 ? void 0 : pending.count) === null || _a === void 0 ? void 0 : _a.call(pending)) !== null && _b !== void 0 ? _b : 0) });
             reactionElement.setCanRenderAvatars(canRenderAvatars);
             const customEmojiElement = reactionElement.render(this.isPlaceholder);
@@ -247,7 +247,7 @@ export default class ReactionsElement extends HTMLElement {
             reactionElement.renderAvatars(recentReactions);
             reactionElement.isUnread = isUnread;
             reactionElement.setIsChosen(isPaidReaction ?
-                !!pending || !!((_c = reactions.top_reactors) === null || _c === void 0 ? void 0 : _c.some((reactor) => reactor.pFlags.my && reactor.count)) :
+                !!pending || !!((_c = reactions.top_reactors) === null || _c === void 0 ? void 0 : _c.some((reactor) => backend.model.reaction.isMy(reactor) && reactor.count)) :
                 undefined);
             if (wasUnread && !isUnread && !(changedResults === null || changedResults === void 0 ? void 0 : changedResults.includes(reactionCount))) {
                 (changedResults !== null && changedResults !== void 0 ? changedResults : (changedResults = [])).push(reactionCount);

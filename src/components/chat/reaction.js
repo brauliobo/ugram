@@ -1,7 +1,6 @@
 import callbackify from '@helpers/callbackify';
 import formatNumber from '@helpers/number/formatNumber';
 import getImageFromStrippedThumb from '@helpers/getImageFromStrippedThumb';
-import getPeerId from '@appManagers/utils/peers/getPeerId';
 import rootScope from '@lib/rootScope';
 import SetTransition from '@components/singleTransition';
 import StackedAvatars from '@components/stackedAvatars';
@@ -22,7 +21,6 @@ import noop from '@helpers/noop';
 import lottieLoader from '@lib/lottie/lottieLoader';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import {savedReactionTags} from '@components/chat/reactions';
-import reactionsEqual from '@appManagers/utils/reactions/reactionsEqual';
 import {StarsStar} from '@components/popups/stars';
 import {Sparkles} from '@components/sparkles';
 import {AnimatedCounter} from '@components/animatedCounter';
@@ -61,6 +59,7 @@ import {
   stashFlightSource
 } from '@components/chat/reaction/flightSource';
 import backend from '@backend';
+import {PhotoSizeKind} from '@backend/model';
 
 export {
   ReactionLayoutType,
@@ -142,7 +141,7 @@ export default class ReactionElement extends HTMLElement {
     }
     this.stickerRendered = true;
     const reaction = reactionCount.reaction;
-    if(reaction._ === 'reactionEmoji') {
+    if(backend.model.reaction.isEmoji(reaction)) {
       const availableReaction = apiManagerProxy.getReaction(reaction.emoticon);
       return callbackify(availableReaction, (availableReaction) => {
         if(!availableReaction.center_icon) {
@@ -150,13 +149,13 @@ export default class ReactionElement extends HTMLElement {
         } else {
           this.stickerContainer.classList.add('is-regular');
         }
-        if(availableReaction.pFlags.inactive) {
+        if(backend.model.reaction.isInactive(availableReaction)) {
           this.classList.add('is-inactive');
         }
         const doc = availableReaction.center_icon ?? availableReaction.static_icon;
         this.renderDoc(doc);
       });
-    } else if(reaction._ === 'reactionCustomEmoji') {
+    } else if(backend.model.reaction.isCustomEmoji(reaction)) {
       this.stickerContainer.classList.add('is-custom');
       if(!this.customEmojiElement) {
         this.customEmojiElement = CustomEmojiElement.create();
@@ -171,7 +170,7 @@ export default class ReactionElement extends HTMLElement {
       }
       this.customEmojiElement.docId = reaction.document_id;
       return this.customEmojiElement;
-    } else if(reaction._ === 'reactionPaid') {
+    } else if(backend.model.reaction.isPaid(reaction)) {
       this.classList.add('is-paid');
       if(!IS_MOBILE) {
         this.append(Sparkles({mode: 'button', isDiv: true}));
@@ -295,7 +294,7 @@ export default class ReactionElement extends HTMLElement {
   findTitle() {
     let title;
     if(this.type === ReactionLayoutType.Tag) {
-      const tag = savedReactionTags.find((tag) => reactionsEqual(tag.reaction, this.reactionCount.reaction));
+      const tag = savedReactionTags.find((tag) => backend.model.reaction.equals(tag.reaction, this.reactionCount.reaction));
       title = tag?.title;
     }
     return title;
@@ -308,7 +307,7 @@ export default class ReactionElement extends HTMLElement {
     }
     const reactionCount = this.reactionCount;
     // Empty paid (star) reaction button — show just the star, never a "0" count.
-    if(reactionCount.reaction._ === 'reactionPaid' && !reactionCount.count) {
+    if(backend.model.reaction.isPaid(reactionCount.reaction) && !reactionCount.count) {
       if(this.counter?.parentElement) {
         this.counter.remove();
         this.counter = undefined;
@@ -374,7 +373,7 @@ export default class ReactionElement extends HTMLElement {
       });
       this.append(this.stackedAvatars.container);
     }
-    this.stackedAvatars.render(recentReactions.map((reaction) => getPeerId(reaction.peer_id)));
+    this.stackedAvatars.render(recentReactions.map((reaction) => backend.model.peer.peerId(reaction.peer_id)));
   }
 
   setIsChosen(isChosen = this.reactionCount.chosen_order !== undefined) {
@@ -421,7 +420,7 @@ export default class ReactionElement extends HTMLElement {
     }
     
     const reaction = options.reaction;
-    if(reaction._ === 'reactionEmpty') {
+    if(backend.model.reaction.isEmpty(reaction)) {
       return;
     }
     const onAvailableReaction = ({availableReaction, genericEffect, sticker, onlyAround, assetName, staticSticker, prepared}) => {
@@ -587,7 +586,7 @@ export default class ReactionElement extends HTMLElement {
             }, {once: true});
           }
           if(!maskedMedia) {
-            const strippedThumb = sticker.thumbs?.find((thumb) => thumb._ === 'photoStrippedSize');
+            const strippedThumb = sticker.thumbs?.find((thumb) => backend.model.media.photoSizeKind(thumb) === PhotoSizeKind.STRIPPED);
             if(strippedThumb?.bytes?.length) {
               const {image, loadPromise} = getImageFromStrippedThumb(sticker, strippedThumb, true);
               loadPromise.then(() => setMaskedMedia(image, 1)).catch(noop);
@@ -741,9 +740,9 @@ export default class ReactionElement extends HTMLElement {
       });
     };
     let promise;
-    if(reaction._ === 'reactionEmoji') {
+    if(backend.model.reaction.isEmoji(reaction)) {
       promise = Promise.resolve(onEmoticon(undefined, reaction.emoticon));
-    } else if(reaction._ === 'reactionPaid') {
+    } else if(backend.model.reaction.isPaid(reaction)) {
       promise = Promise.resolve();
       onAvailableReaction({
         onlyAround: true,

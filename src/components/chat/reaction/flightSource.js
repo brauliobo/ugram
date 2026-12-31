@@ -24,7 +24,7 @@ function getMediaDimensions(media) {
 }
 
 function getReactionStickerDoc(reaction) {
-  if(reaction._ === 'reactionEmoji') {
+  if(backend.model.reaction.isEmoji(reaction)) {
     return callbackify(apiManagerProxy.getReaction(reaction.emoticon), (availableReaction) => {
       if(!availableReaction) {
         return;
@@ -38,7 +38,7 @@ function getReactionStickerDoc(reaction) {
       const cached = candidates.find(isDocCached);
       return cached || candidates[0];
     });
-  } else if(reaction._ === 'reactionCustomEmoji') {
+  } else if(backend.model.reaction.isCustomEmoji(reaction)) {
     return backend.stickers.getCustomEmojiDocument(reaction.document_id);
   }
 }
@@ -225,8 +225,8 @@ let stashedFlightSource;
 export function stashFlightSource(reaction, container) {
   if(!liteMode.isAvailable('effects_reactions') ||
     !reaction ||
-    reaction._ === 'reactionEmpty' ||
-    reaction._ === 'reactionPaid') {
+    backend.model.reaction.isEmpty(reaction) ||
+    backend.model.reaction.isPaid(reaction)) {
     return;
   }
   const snapshot = captureClickedSnapshot(container);
@@ -246,9 +246,7 @@ export function peekStashedFlightSource(reaction) {
     stashedFlightSource = undefined;
     return;
   }
-  const [a, b] = [stashed.reaction, reaction];
-  const same = a._ === b._ && ((a._ === 'reactionEmoji' && a.emoticon === b.emoticon) ||
-    (a._ === 'reactionCustomEmoji' && '' + a.document_id === '' + b.document_id));
+  const same = backend.model.reaction.equals(stashed.reaction, reaction);
   if(!same) {
     return;
   }

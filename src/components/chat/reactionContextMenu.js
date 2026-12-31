@@ -4,8 +4,6 @@ import PeerTitle from '@components/peerTitle';
 import PopupElement from '@components/popups';
 import PopupReactedList from '@components/popups/reactedList';
 import { formatFullSentTime } from '@helpers/date';
-import getPeerId from '@appManagers/utils/peers/getPeerId';
-import reactionsEqual from '@appManagers/utils/reactions/reactionsEqual';
 import { i18n } from '@lib/langPack';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import showStickersPopup from '@components/popups/stickers';
@@ -21,13 +19,13 @@ import rootScope from '@lib/rootScope';
 import backend from '@backend';
 const MAX_VISIBLE_REACTORS = 6;
 async function getReactionPack(reaction) {
-    if (reaction._ !== 'reactionCustomEmoji') {
+    if (!backend.model.reaction.isCustomEmoji(reaction)) {
         return;
     }
     const [cachedDocument] = await backend.stickers.getCachedCustomEmojiDocuments([reaction.document_id]);
     const document = cachedDocument !== null && cachedDocument !== void 0 ? cachedDocument : (await backend.stickers.getCustomEmojiDocuments([reaction.document_id]))[0];
     const input = document === null || document === void 0 ? void 0 : document.stickerSetInput;
-    if (!input || input._ !== 'inputStickerSetID') {
+    if (!backend.model.media.isStickerSetIdRef(input)) {
         return;
     }
     const stickerSet = await backend.stickers.getStickerSet(input);
@@ -58,7 +56,7 @@ export default async function createReactionContextMenu({ chat, reactionElement,
     if (!middleware() || !message) {
         return;
     }
-    const canViewList = !!((_b = message.reactions) === null || _b === void 0 ? void 0 : _b.pFlags.can_see_list) || message.peerId.isUser();
+    const canViewList = backend.model.reaction.canSeeList(message.reactions) || message.peerId.isUser();
     const reactionPackPromise = getReactionPack(reaction).catch(() => undefined);
     const [reactionsList, canDelete] = await Promise.all([
         canViewList ? backend.reactions.getMessageReactionsList(message.peerId, message.mid, 50, reaction).catch(() => undefined) : undefined,
@@ -72,9 +70,9 @@ export default async function createReactionContextMenu({ chat, reactionElement,
         reactionsList.reactions :
         (canViewList ? (_d = (_c = message.reactions) === null || _c === void 0 ? void 0 : _c.recent_reactions) !== null && _d !== void 0 ? _d : [] : []);
     const peerReactions = sourceReactions.filter((peerReaction) => {
-        const peerId = getPeerId(peerReaction.peer_id);
+        const peerId = backend.model.peer.peerId(peerReaction.peer_id);
         if (seenPeerIds.has(peerId) ||
-            !reactionsEqual(peerReaction.reaction, reaction)) {
+            !backend.model.reaction.equals(peerReaction.reaction, reaction)) {
             return false;
         }
         seenPeerIds.add(peerId);
@@ -84,7 +82,7 @@ export default async function createReactionContextMenu({ chat, reactionElement,
     const buttons = [];
     const participantButtons = [];
     visiblePeerReactions.forEach((peerReaction) => {
-        const peerId = getPeerId(peerReaction.peer_id);
+        const peerId = backend.model.peer.peerId(peerReaction.peer_id);
         const button = {
             avatarInfo: { peerId },
             className: 'reaction-context-menu-participant with-subtitle',
@@ -106,7 +104,7 @@ export default async function createReactionContextMenu({ chat, reactionElement,
     }
     let reactionPackButton;
     let resolveReactionPackButton = false;
-    if (reaction._ === 'reactionCustomEmoji') {
+    if (backend.model.reaction.isCustomEmoji(reaction)) {
         if (buttons.length) {
             resolveReactionPackButton = true;
             reactionPackButton = {
@@ -139,7 +137,7 @@ export default async function createReactionContextMenu({ chat, reactionElement,
         }
         buttons.push(reactionPackButton);
     }
-    const hasDeletableParticipant = canDelete && participantButtons.some(({ peerReaction, peerId }) => !peerReaction.pFlags.my && peerId !== rootScope.myId);
+    const hasDeletableParticipant = canDelete && participantButtons.some(({ peerReaction, peerId }) => !backend.model.reaction.isMy(peerReaction) && peerId !== rootScope.myId);
     if (IS_TOUCH_SUPPORTED && hasDeletableParticipant) {
         const hint = document.createElement('div');
         hint.classList.add('reaction-context-menu-hint');
@@ -183,7 +181,7 @@ export default async function createReactionContextMenu({ chat, reactionElement,
                 openPeer(e);
             }
         });
-        const isMyReaction = !!peerReaction.pFlags.my;
+        const isMyReaction = backend.model.reaction.isMy(peerReaction);
         if (!canDelete || isMyReaction || peerId === rootScope.myId) {
             return;
         }

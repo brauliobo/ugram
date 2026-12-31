@@ -34,6 +34,7 @@ import { PAID_REACTION_EMOJI_DOCID } from '@lib/customEmoji/constants';
 import { StarsStar } from '@components/popups/stars';
 import { cleanEmoji } from '@lib/richTextProcessor/fixEmoji';
 import backend from '@backend';
+import {ReactionKind} from '@backend/model';
 const REACTIONS_CLASS_NAME = 'btn-menu-reactions';
 const REACTION_CLASS_NAME = REACTIONS_CLASS_NAME + '-reaction';
 const REACTIONS_MAX_LENGTH = 7;
@@ -71,7 +72,7 @@ export class ChatReactionsMenu {
         //   });
         // };
         this.reactionToDocId = (reaction) => {
-            if (reaction._ === 'reactionPaid')
+            if (backend.model.reaction.isPaid(reaction))
                 return PAID_REACTION_EMOJI_DOCID;
             let docId = reaction.document_id;
             if (!docId) {
@@ -139,19 +140,19 @@ export class ChatReactionsMenu {
                     }
                     let reaction;
                     if (emoji.docId === PAID_REACTION_EMOJI_DOCID) {
-                        reaction = { _: 'reactionPaid' };
+                        reaction = backend.model.input.reaction({kind: ReactionKind.PAID});
                     }
                     else if (emoji.docId) {
-                        reaction = {
-                            _: 'reactionCustomEmoji',
-                            document_id: emoji.docId
-                        };
+                        reaction = backend.model.input.reaction({
+                            kind: ReactionKind.CUSTOM_EMOJI,
+                            documentId: emoji.docId
+                        });
                     }
                     else {
-                        reaction = {
-                            _: 'reactionEmoji',
+                        reaction = backend.model.input.reaction({
+                            kind: ReactionKind.EMOJI,
                             emoticon: cleanEmoji(emoji.emoji) // * heart can be different, like '❤' and '❤️'
-                        };
+                        });
                     }
                     // * snapshot the clicked element (instant flight source) + kick off the
                     // * clean first-frame render that upgrades it
@@ -369,14 +370,14 @@ export class ChatReactionsMenu {
                 .concat(reactions.map((reaction) => this.reactionToDocId(reaction))));
         }
         const renderPromises = reactions.slice(0, REACTIONS_MAX_LENGTH).map((reaction) => {
-            const availableReaction = reaction._ === 'reactionEmoji' ? availableReactions.find((_reaction) => _reaction.reaction === reaction.emoticon) : undefined;
+            const availableReaction = backend.model.reaction.isEmoji(reaction) ? availableReactions.find((_reaction) => _reaction.reaction === reaction.emoticon) : undefined;
             return this.renderReaction(reaction, availableReaction);
         });
         return this.render(renderPromises, reactions.length > REACTIONS_MAX_LENGTH);
     }
     renderEffects(availableEffects) {
         const renderPromises = availableEffects.slice(0, REACTIONS_MAX_LENGTH).map((availableEffect) => {
-            return this.renderReaction({ _: 'reactionCustomEmoji', document_id: availableEffect.effect_sticker_id });
+            return this.renderReaction(backend.model.input.reaction({kind: ReactionKind.CUSTOM_EMOJI, documentId: availableEffect.effect_sticker_id}));
         });
         return this.render(renderPromises, availableEffects.length > REACTIONS_MAX_LENGTH);
     }
@@ -416,7 +417,7 @@ export class ChatReactionsMenu {
                 return;
             }
             this.freeCustomEmoji = new Set(availableEffects
-                .filter((availableEffect) => !availableEffect.pFlags.premium_required)
+                .filter((availableEffect) => !backend.model.reaction.isEffectPremiumRequired(availableEffect))
                 .map((availableEffect) => availableEffect.effect_sticker_id));
             this.noPacks = true;
             return this.renderEffects(availableEffects);
@@ -534,7 +535,7 @@ export class ChatReactionsMenu {
             }, {once: true});
         };
         const canUseAnimations = this.canUseAnimations();
-        const isPaidReaction = reaction._ === 'reactionPaid';
+        const isPaidReaction = backend.model.reaction.isPaid(reaction);
         this.container.append(reactionDiv);
         if (isPaidReaction && !canUseAnimations) {
             appearWrapper.append(StarsStar());
@@ -568,7 +569,7 @@ export class ChatReactionsMenu {
                 const result = fromLocalThenFetch(getCachedCustomEmoji(reaction.document_id), () => customEmojiStore.request(reaction.document_id));
                 // * a custom emoji reaction fires the effect of its base emoji - warm
                 // * it up so the click plays it instead of the generic fallback
-                if (!this.isEffects && reaction._ === 'reactionCustomEmoji') {
+                if (!this.isEffects && backend.model.reaction.isCustomEmoji(reaction)) {
                     Promise.resolve(result.result).then((doc) => {
                         return (doc === null || doc === void 0 ? void 0 : doc.stickerEmojiRaw) && Promise.resolve(apiManagerProxy.getReaction(doc.stickerEmojiRaw)).then((availableReaction) => {
                             availableReaction && warmUpReactionEffect(availableReaction);
