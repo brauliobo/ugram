@@ -100,7 +100,6 @@ export function createBirthdaySuggestionsController(options = {}) {
   const promoDataLoaded = options.promoDataLoaded || usePromoDataLoaded();
   const stateSource = options.appStateSource || appStateSource;
   const sidebarSource = options.foldersSidebarSource || foldersSidebarSource;
-  const managers = options.managers;
   const actions = options.actions || {};
   const resolvePeerTitle = options.getPeerTitle;
   const initialAppState = stateSource.getSnapshot();

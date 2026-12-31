@@ -1,22 +1,8 @@
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import {canSaveEditChat, createEditChatController} from '@components/vueTabs/editChatModel';
 import {communitiesStore as defaultCommunitiesStore} from '@stores/communities';
-import backend from '@backend';
 
 const MAX_TITLE_LENGTH = 255;
-
-function createDefaultManagers() {
-  
-  return {
-    appAccountManager: backend.account,
-    appChatInvitesManager: backend.chats,
-    appChatsManager: backend.chats,
-    appEmojiManager: backend.stickers,
-    appStickersManager: backend.stickers,
-    appProfileManager: backend.profile,
-    appUsersManager: backend.users
-  };
-}
 
 function defaultNotify(langPackKey, langPackArguments) {
   void import('@components/toast').then(({toastNew}) => toastNew({langPackKey, langPackArguments}));
@@ -340,7 +326,6 @@ function buildCommunityRow(raw, t, communitiesStore) {
 }
 
 export function createEditPeerModalController(options) {
-  const managers = options.managers || createDefaultManagers();
   const i18nAdapter = options.i18nAdapter || createI18nAdapter();
   const communitiesStore = options.communitiesStore === undefined ? defaultCommunitiesStore : options.communitiesStore;
   const notify = options.notify || defaultNotify;
@@ -385,7 +370,6 @@ export function createEditPeerModalController(options) {
 
   const editChatController = createEditChatController({
     payload: {chatId: options.chatId},
-    managers,
     onError: handleError
   });
   rawSnapshot = editChatController.getSnapshot();
@@ -609,7 +593,6 @@ export function createEditPeerModalController(options) {
         return;
       }
       const emojiTab = new EmojiTab({
-        managers,
         noPacks: true,
         noSearchGroups: true,
         onClick: (emoji) => {
@@ -703,7 +686,6 @@ export function createEditPeerModalController(options) {
         return;
       }
       openEmojiStatusPicker({
-        managers,
         anchorElement,
         onUpdate: (emojiStatus) => editChatController.updateEmojiStatus(emojiStatus),
         peerId: snapshot.peerId

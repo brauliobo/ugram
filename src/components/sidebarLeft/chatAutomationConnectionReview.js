@@ -3,17 +3,12 @@ import BotConnectionReviewSuggestion from '@components/vueTabs/BotConnectionRevi
 import {createChatAutomationConnectionReviewController} from '@components/vueTabs/chatAutomationConnectionReviewModel';
 import {botConnectionReviewsSource} from '@stores/chatAutomation';
 import {useIsSidebarCollapsed} from '@stores/foldersSidebar';
-import rootScope from '@lib/rootScope';
 import {toastNew} from '@components/toast';
-import backend from '@backend';
 
 export function mountChatAutomationConnectionReview(target) {
   const [collapsed, setCollapsed] = useIsSidebarCollapsed();
   const controller = createChatAutomationConnectionReviewController({
     reviewsSource: botConnectionReviewsSource,
-    managers: {
-      appBusinessManager: backend.business
-    },
     onSuccess: (action) => toastNew({
       langPackKey: action === 'confirm' ?
         'ChatAutomation.ConnectionReview.Confirmed' :

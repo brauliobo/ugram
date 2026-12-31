@@ -156,8 +156,7 @@ export class AppSidebarLeft extends SidebarSlider {
     this.addAccount = (e) => addAccount(e);
   }
 
-  construct(managers) {
-    this.managers = managers;
+  construct() {
     this.chatListContainer = document.getElementById('chatlist-container');
     this.inputSearch = new InputSearch({oldStyle: true});
     this.inputSearch.input.placeholder = ' ';
@@ -514,7 +513,7 @@ export class AppSidebarLeft extends SidebarSlider {
       !this.isSwiftDesktopPresentation() &&
       !mediaSizes.isLessThanFloatingLeftSidebar &&
       ctorsToOpenInPopup.includes(ctor)) {
-      const popup = new SettingsSliderPopup(this.managers);
+      const popup = new SettingsSliderPopup();
       popup.show();
       return popup.slider.createTab(ctor, destroyable, doNotAppend);
     }

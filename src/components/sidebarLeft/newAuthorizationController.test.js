@@ -53,16 +53,18 @@ describe('new authorization controller', () => {
     controller.dispose();
   });
 
-  it('confirms and denies through the account manager with lifecycle-safe callbacks', async() => {
+  it('confirms and denies through the account service with lifecycle-safe callbacks', async() => {
     vi.useFakeTimers();
     const authorizationsSource = createSource([authorization]);
     const confirmed = vi.fn();
     const prevented = vi.fn();
     const onError = vi.fn();
-    const managers = ((__m) => { mockBackend({account: {...__m.appAccountManager}}); return __m; })({
-      appAccountManager: {
-        confirmUnconfirmedAuthorization: vi.fn(async() => true),
-        resetAuthorization: vi.fn(async() => true)
+    const confirmUnconfirmedAuthorization = vi.fn(async() => true);
+    const resetAuthorization = vi.fn(async() => true);
+    mockBackend({
+      account: {
+        confirmUnconfirmedAuthorization,
+        resetAuthorization
       }
     });
     const controller = createNewAuthorizationController({
@@ -72,36 +74,35 @@ describe('new authorization controller', () => {
         showAuthorizationPrevented: prevented
       },
       authorizationsSource,
-      foldersSidebarSource: createSource({isSidebarCollapsed: false}),
-      managers
+      foldersSidebarSource: createSource({isSidebarCollapsed: false})
     });
 
     expect(await controller.perform('confirm')).toBe(true);
-    expect(managers.appAccountManager.confirmUnconfirmedAuthorization).toHaveBeenCalledWith(42);
+    expect(confirmUnconfirmedAuthorization).toHaveBeenCalledWith(42);
     expect(confirmed).toHaveBeenCalledOnce();
 
     expect(await controller.perform('deny')).toBe(true);
-    expect(managers.appAccountManager.resetAuthorization).toHaveBeenCalledWith(42);
+    expect(resetAuthorization).toHaveBeenCalledWith(42);
     vi.runOnlyPendingTimers();
     expect(prevented).toHaveBeenCalledWith(authorization);
     expect(onError).not.toHaveBeenCalled();
     controller.dispose();
   });
 
-  it('reports manager failures without leaving the processing state active', async() => {
+  it('reports service failures without leaving the processing state active', async() => {
     const error = {type: 'FRESH_RESET_AUTHORISATION_FORBIDDEN'};
     const onError = vi.fn();
+    mockBackend({
+      account: {
+        confirmUnconfirmedAuthorization: vi.fn(async() => {
+          throw error;
+        })
+      }
+    });
     const controller = createNewAuthorizationController({
       actions: {onError},
       authorizationsSource: createSource([authorization]),
-      foldersSidebarSource: createSource({isSidebarCollapsed: false}),
-      managers: ((__m) => { mockBackend({account: {...__m.appAccountManager}}); return __m; })({
-        appAccountManager: {
-          confirmUnconfirmedAuthorization: vi.fn(async() => {
-            throw error;
-          })
-        }
-      })
+      foldersSidebarSource: createSource({isSidebarCollapsed: false})
     });
 
     expect(await controller.perform('confirm')).toBe(false);

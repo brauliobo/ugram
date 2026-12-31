@@ -1,5 +1,4 @@
 import {VueRegionMode} from '@/vue';
-import rootScope from '@lib/rootScope';
 import {createVuePopup} from '@components/popups/vuePopupLifecycle';
 import StoryEditorPopup from '@components/stories/StoryEditorPopup.vue';
 import {getStoryPrivacyRules, getStoryPrivacyType} from '@components/stories/storyPrivacy';
@@ -10,7 +9,6 @@ function getCaption(story) {
 }
 
 export function openStoryEditor(options = {}) {
-  const managers = options.managers;
   const story = options.story || {};
   let settled = false;
   let popup;
@@ -42,7 +40,6 @@ export function openStoryEditor(options = {}) {
       onSave: save,
       privacyType: getStoryPrivacyType(story)
     },
-    managers,
     mode: VueRegionMode.PURE_VAPOR,
     overlayClosable: true,
     showAvatar: false,

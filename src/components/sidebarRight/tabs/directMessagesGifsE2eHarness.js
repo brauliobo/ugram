@@ -11,6 +11,7 @@ import { mountVue } from '@/vue';
 import DirectMessagesTab from '@components/vueTabs/DirectMessagesTab.vue';
 import GifsTab from '@components/vueTabs/GifsTab.vue';
 import { createSearchFocusController } from '@components/sidebarRight/tabs/emoticonsSearchRoutes';
+import { patchE2eBackend } from '@/vue/settings/e2eBackendPatch';
 function createScrollable() {
     const container = document.createElement('div');
     document.body.append(container);
@@ -67,31 +68,27 @@ export function mountDirectMessagesGifsE2E() {
     let sidebarCloseCalls = 0;
     let destroyed = false;
     const linkedChat = createChannel(200, undefined, 25);
-    const directManagers = {
-        appChatsManager: {
+    const restoreBackend = patchE2eBackend({
+        chats: {
             getChat: () => linkedChat,
             updateChannelPaidMessagesPrice: (chatId, stars, enabled) => {
                 directSaveCalls.push({ chatId, stars, enabled });
             }
-        }
-    };
-    const gifsManagers = {
-        appUsersManager: {
-            resolveUsername: () => __awaiter(this, void 0, void 0, function* () { return ({ _: 'user', id: 42 }); })
         },
-        appInlineBotsManager: {
-            getInlineResults: (_peerId, _botId, _query, nextOffset) => __awaiter(this, void 0, void 0, function* () {
-                return ({
-                    results: [{
-                            _: 'botInlineMediaResult',
-                            id: nextOffset ? 'gif-2' : 'gif-1',
-                            document: createGifDocument(nextOffset ? 502 : 501)
-                        }],
-                    next_offset: nextOffset ? '' : 'page-2'
-                });
+        users: {
+            resolveUsername: async() => ({ _: 'user', id: 42 })
+        },
+        bots: {
+            getInlineResults: async(_peerId, _botId, _query, nextOffset) => ({
+                results: [{
+                    _: 'botInlineMediaResult',
+                    id: nextOffset ? 'gif-2' : 'gif-1',
+                    document: createGifDocument(nextOffset ? 502 : 501)
+                }],
+                next_offset: nextOffset ? '' : 'page-2'
             })
         }
-    };
+    });
     const masonryFactory = (element) => ({
         add(doc) {
             const gif = window.document.createElement('div');
@@ -119,7 +116,6 @@ export function mountDirectMessagesGifsE2E() {
                 scrollable: directScrollable
             },
             payload: { chat: createChannel(100, 200) },
-            managers: directManagers,
             appConfig: {}
         }
     });
@@ -133,7 +129,6 @@ export function mountDirectMessagesGifsE2E() {
                 listenerSetter: {},
                 scrollable: gifsScrollable
             },
-            managers: gifsManagers,
             navigation: {
                 ensureSidebarOpen: () => {
                     sidebarOpenCalls++;
@@ -169,6 +164,7 @@ export function mountDirectMessagesGifsE2E() {
             if (destroyed)
                 return;
             destroyed = true;
+            restoreBackend();
             directMount === null || directMount === void 0 ? void 0 : directMount.unmount();
             gifsMount === null || gifsMount === void 0 ? void 0 : gifsMount.unmount();
             directScrollable.container.remove();

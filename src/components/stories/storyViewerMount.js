@@ -14,7 +14,6 @@ export function openStoriesViewer(options) {
     ...options,
     onEdit: (story) => import('@components/stories/storyEditor').then(({openStoryEditor}) => new Promise((resolve) => {
       const popup = openStoryEditor({
-        managers: options.managers,
         peerId: options.peerId,
         story,
         onSaved: resolve

@@ -49,7 +49,6 @@ function areAuthorizationSnapshotsEqual(prev, next) {
 export function createNewAuthorizationController(options = {}) {
   const authorizationsSource = options.authorizationsSource || unconfirmedAuthorizationsSource;
   const sidebarSource = options.foldersSidebarSource || foldersSidebarSource;
-  const managers = options.managers;
   const actions = options.actions || {};
   const popups = new Set();
   let disposed = false;

@@ -36,7 +36,6 @@ export function createPendingSuggestionController(options = {}) {
   const settingsSource = options.appSettingsSource || appSettingsSource;
   const sidebarSource = options.foldersSidebarSource || foldersSidebarSource;
   const reviewsSource = options.botConnectionReviewsSource || botConnectionReviewsSource;
-  const managers = options.managers;
   const actions = options.actions || {};
   const updateSettings = options.setAppSettings || setAppSettings;
   const notificationSupported = options.notificationSupported ?? IS_NOTIFICATION_SUPPORTED;
@@ -161,11 +160,11 @@ export function createPendingSuggestionController(options = {}) {
   cleanups.push(reviewsSource.subscribe(update));
   cleanups.push(birthdaySuggestions.subscribe(update));
   if(options.createEmailSetupSuggestion) {
-    cleanups.push(options.createEmailSetupSuggestion({pendingSuggestions, managers}));
+    cleanups.push(options.createEmailSetupSuggestion({pendingSuggestions}));
   }
   else {
     void import('@components/sidebarLeft/emailSetupSuggestion').then(({default: createEmailSetupSuggestion}) => {
-      if(!disposed) cleanups.push(createEmailSetupSuggestion({pendingSuggestions, managers}));
+      if(!disposed) cleanups.push(createEmailSetupSuggestion({pendingSuggestions}));
     }).catch(() => {});
   }
   update();

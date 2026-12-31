@@ -15,6 +15,7 @@ import rootScope from '@lib/rootScope';
 import appDialogsManager from '@lib/appDialogsManager';
 import ContactsTab from '@components/sidebarLeft/tabs/contacts.vue';
 import BlockedUsersTab from '@components/sidebarLeft/tabs/blockedUsers.vue';
+import backend from '@backend';
 function createDialog(options) {
     const element = document.createElement('li');
     element.className = 'row dialog-list-item';
@@ -36,7 +37,7 @@ function createDialog(options) {
     element.dialogElement = dialogElement;
     return dialogElement;
 }
-function createManagers() {
+function patchUsersService() {
     const users = new Map([
         [11, { id: 11, pFlags: {}, username: 'ada' }],
         [12, { id: 12, pFlags: {}, username: 'linus' }],
@@ -44,23 +45,32 @@ function createManagers() {
         [21, { id: 21, pFlags: {}, username: 'blocked-one' }],
         [22, { id: 22, pFlags: {}, username: 'blocked-two' }]
     ]);
-    const appUsersManager = {
-        getContactsPeerIds: (query) => __awaiter(this, void 0, void 0, function* () {
+    const overrides = {
+        getContactsPeerIds: async(query) => {
             if (query)
                 return [11];
             return [11, 12, 13];
-        }),
-        isContact: (userId) => __awaiter(this, void 0, void 0, function* () { return userId === 11 || userId === 12 || userId === 13; }),
-        getUser: (userId) => __awaiter(this, void 0, void 0, function* () { return users.get(Number(userId)); }),
+        },
+        isContact: async(userId) => userId === 11 || userId === 12 || userId === 13,
+        getUser: async(userId) => users.get(Number(userId)),
         getUserStatusForSort: () => 1,
-        getBlocked: () => __awaiter(this, void 0, void 0, function* () { return ({ count: 2, peerIds: [22] }); }),
-        toggleBlock: (peerId, blocked) => __awaiter(this, void 0, void 0, function* () {
+        getBlocked: async() => ({ count: 2, peerIds: [22] }),
+        toggleBlock: async(peerId, blocked) => {
             rootScope.dispatchEvent('peer_block', { peerId, blocked });
-        })
+        }
     };
-    return { appUsersManager };
+    const originals = [];
+    for (const [method, impl] of Object.entries(overrides)) {
+        originals.push([method, backend.users[method]]);
+        backend.users[method] = impl;
+    }
+    return () => {
+        for (const [method, original] of originals) {
+            backend.users[method] = original;
+        }
+    };
 }
-function createTab(managers, middleware) {
+function createTab(middleware) {
     const container = document.createElement('div');
     const header = document.createElement('div');
     const title = document.createElement('div');
@@ -79,7 +89,6 @@ function createTab(managers, middleware) {
         title,
         content,
         listenerSetter,
-        managers,
         middleware,
         container,
         scrollable,
@@ -104,9 +113,9 @@ export function mountContactsBlockedUsersE2E() {
     appDialogsManager.addDialogNew = createDialog;
     appDialogsManager.setListClickListener = () => { };
     const middlewareHelper = getMiddleware();
-    const managers = createManagers();
-    const contactsTab = createTab(managers, middlewareHelper.get());
-    const blockedTab = createTab(managers, middlewareHelper.get());
+    const restoreUsers = patchUsersService();
+    const contactsTab = createTab(middlewareHelper.get());
+    const blockedTab = createTab(middlewareHelper.get());
     const mounts = [
         mountVueRegion({component: ContactsTab, target: contactsHost, mode: VueRegionMode.PURE_VAPOR, props: {tab: contactsTab}}),
         mountVueRegion({component: BlockedUsersTab, target: blockedHost, mode: VueRegionMode.PURE_VAPOR, props: {tab: blockedTab, peerIds: [21]}})
@@ -120,6 +129,7 @@ export function mountContactsBlockedUsersE2E() {
             contactsTab.listenerSetter.removeAll();
             blockedTab.listenerSetter.removeAll();
             middlewareHelper.destroy();
+            restoreUsers();
             contactsTab.container.remove();
             blockedTab.container.remove();
             contactsHost.remove();

@@ -3,7 +3,6 @@ import StoriesProfileGrid from '@components/stories/StoriesProfileGrid.vue';
 import {createStoriesProfileController} from '@components/stories/storiesProfileModel';
 import {StoriesSelection} from '@components/stories/selection';
 import {AppMyStoriesTab} from '@components/solidJsTabs/tabs';
-import rootScope from '@lib/rootScope';
 
 export function profileStoriesButtonMenu(props) {
   return [{
@@ -22,7 +21,6 @@ export function StoriesProfileList(props) {
   });
   const selection = props.withSelection ? new StoriesSelection({
     container: props.scrollable.container,
-    managers: undefined,
     listenerSetter: props.listenerSetter,
     isArchive: props.archive,
     forPicker: props.forPicker

@@ -103,7 +103,6 @@ function mountCallsSurface(controller, state = {}) {
     title: document.createElement('div'),
     listenerSetter: undefined,
     middleware: middleware.get(),
-    managers: {appCallsManager: {getCallHistory: async () => ({messages: [], isEnd: true})}},
     scrollable: {onScrolledBottom: undefined}
   };
   mount = mountVueRegion({

@@ -12,7 +12,6 @@ import Switch from '@/vue/common/inputs/Switch.vue';
 const props = defineProps({
   peerId: {type: Number, required: true},
   controller: {type: Object, required: false},
-  managers: {type: Object, required: false},
   actions: {type: Object, required: false},
   avatarControllerFactory: {type: Function, required: false},
   eventSource: {type: Object, required: false},
@@ -23,7 +22,6 @@ const props = defineProps({
 const ownsController = !props.controller;
 const controller = props.controller || createEditContactModalController({
   peerId: props.peerId,
-  managers: props.managers,
   actions: props.actions,
   eventSource: props.eventSource,
   onClose: props.onClose

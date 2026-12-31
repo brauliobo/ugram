@@ -13,7 +13,6 @@ import Switch from '@/vue/common/inputs/Switch.vue';
 const props = defineProps({
   chatId: {type: Number, required: true},
   controller: {type: Object, required: false},
-  managers: {type: Object, required: false},
   middleware: {type: [Function, Object], required: true},
   avatarControllerFactory: {type: Function, required: false},
   navigation: {type: Object, required: false},
@@ -28,7 +27,6 @@ const props = defineProps({
 const ownsController = !props.controller;
 const controller = props.controller || createEditPeerModalController({
   chatId: props.chatId,
-  managers: props.managers,
   navigation: props.navigation,
   pickPhoto: props.pickPhoto,
   openEmojiStatus: props.openEmojiStatus,

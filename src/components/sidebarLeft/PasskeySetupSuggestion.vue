@@ -3,14 +3,12 @@ import {computed, onBeforeUnmount, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import SidebarSuggestionBanner from '@/vue/sidebar/SidebarSuggestionBanner.vue';
 import showPasskeyPopup from '@components/popups/passkey';
-import rootScope from '@lib/rootScope';
 import {foldersSidebarSource as defaultFoldersSidebarSource} from '@stores/foldersSidebar';
 import backend from '@backend';
 
 const props = defineProps({
   collapsed: {type: Boolean, default: undefined},
   foldersSidebarSource: {type: Object, default: undefined},
-  managers: {type: Object, default: undefined},
   onOpenPasskey: {type: Function, default: undefined}
 });
 
@@ -37,7 +35,6 @@ const closeLabel = computed(() => {
 });
 
 function onDismissed() {
-  const managers = props.managers;
   void backend.account.dismissSuggestion(PASSKEY_SETUP_KEY);
 }
 

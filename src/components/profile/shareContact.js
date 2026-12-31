@@ -5,7 +5,7 @@ import PopupPeer from '@components/popups/peer';
 import {showSharingPickerPopup} from '@components/popups/pickUser';
 import backend from '@backend';
 
-export default function showShareContactPicker({contactPeerId, managers, appImManager}) {
+export default function showShareContactPicker({contactPeerId, appImManager}) {
   showSharingPickerPopup({
     onSelect: async(chosen) => {
       const {peerId, monoforumThreadId} = chosen[0];

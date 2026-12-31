@@ -13,20 +13,8 @@ import {
 import {createAdapterLifecycle, createI18nAdapter, subscribeToRootScopeEvent} from '@/vue/adapters';
 import backend from '@backend';
 
-function createDefaultManagers() {
-  
-  return {
-    usersManager: backend.users,
-    privacyManager: backend.privacy,
-    profileManager: backend.profile,
-    notificationsManager: backend.account,
-    messagesManager: backend.messages
-  };
-}
-
 export function createEditContactModalController(options) {
-  const managers = options.managers || createDefaultManagers();
-  const actions = options.actions || createEditContactActions({managers});
+  const actions = options.actions || createEditContactActions();
   const i18n = options.i18nAdapter || createI18nAdapter();
   const lifecycle = createAdapterLifecycle();
   const listeners = new Set();
@@ -137,7 +125,7 @@ export function createEditContactModalController(options) {
     loadError = false;
     emit();
     try {
-      const loaded = await loadEditContactData(options.peerId, managers);
+      const loaded = await loadEditContactData(options.peerId);
       if(lifecycle.disposed) {
         return false;
       }
@@ -150,7 +138,6 @@ export function createEditContactModalController(options) {
       notificationsEnabled = loaded.notificationsEnabled;
       editContactController?.dispose();
       editContactController = createEditContactController({
-        managers,
         data: loaded,
         close,
         onError: (error) => showError('edit contact action error', error)
@@ -190,7 +177,7 @@ export function createEditContactModalController(options) {
           if(!data || update.peer?._ !== 'notifyPeer' || getPeerId(update.peer.peer) !== options.peerId) {
             return;
           }
-          const muted = await managers.notificationsManager.isMuted(update.notify_settings);
+          const muted = await backend.account.isMuted(update.notify_settings);
           if(!lifecycle.disposed) {
             notificationsEnabled = !muted;
             emit();
@@ -273,7 +260,7 @@ export function createEditContactModalController(options) {
       isPhotoBusy = true;
       emit();
       try {
-        await managers.profileManager.uploadContactProfilePhoto({userId: data.userId, save: true});
+        await backend.profile.uploadContactProfilePhoto({userId: data.userId, save: true});
         await refreshProfile();
         if(!lifecycle.disposed) {
           actions.notify('UserInfo.PhotoResetToast');

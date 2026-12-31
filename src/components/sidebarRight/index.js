@@ -20,8 +20,7 @@ export class AppSidebarRight extends SidebarSlider {
         });
         this.sidebarEl.inert = !document.body.classList.contains(RIGHT_COLUMN_ACTIVE_CLASSNAME);
     }
-    construct(managers) {
-        this.managers = managers;
+    construct() {
         mediaSizes.addEventListener('changeScreen', (from, to) => {
             if (to === ScreenSize.medium && from !== ScreenSize.mobile) {
                 this.toggleSidebar(false);

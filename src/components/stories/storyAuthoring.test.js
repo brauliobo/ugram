@@ -7,9 +7,9 @@ const getFileAndOpenEditor = vi.hoisted(() => vi.fn());
 vi.mock('@helpers/getFileAndOpenEditor', () => ({getFileAndOpenEditor}));
 
 describe('story authoring adapter', () => {
-  it('publishes the media editor result through the stories manager', async() => {
+  it('publishes the media editor result through the stories service', async() => {
     const sendStory = vi.fn().mockResolvedValue({_: 'updates'});
-    const managers = ((__m) => { mockBackend({stories: {...__m.appStoriesManager, ...(__m.appStoriesManager?.report ? {reportStory: __m.appStoriesManager.report} : {}), ...(__m.appStoriesManager?.togglePinned ? {togglePinnedStory: __m.appStoriesManager.togglePinned} : {}), ...(__m.appStoriesManager?.togglePinnedToTop ? {toggleStoryPinnedToTop: __m.appStoriesManager.togglePinnedToTop} : {})}}); return __m; })({appStoriesManager: {sendStory}});
+    mockBackend({stories: {sendStory}});
     const file = new File(['source'], 'story.jpg', {type: 'image/jpeg'});
     const blob = new Blob(['edited'], {type: 'image/jpeg'});
     getFileAndOpenEditor.mockImplementationOnce(async(options) => {
@@ -20,7 +20,7 @@ describe('story authoring adapter', () => {
       return {close: vi.fn()};
     });
 
-    await expect(openStoryAuthoring({managers, peerId: 10})).resolves.toEqual({_: 'updates'});
+    await expect(openStoryAuthoring({peerId: 10})).resolves.toEqual({_: 'updates'});
     expect(sendStory).toHaveBeenCalledWith(expect.objectContaining({
       attachType: 'photo',
       file: expect.any(File),
@@ -31,15 +31,17 @@ describe('story authoring adapter', () => {
   });
 
   it('settles when the picker is cancelled', async() => {
+    mockBackend({stories: {sendStory: vi.fn()}});
     getFileAndOpenEditor.mockResolvedValueOnce(undefined);
-    await expect(openStoryAuthoring({managers: ((__m) => { mockBackend({stories: {...__m.appStoriesManager, ...(__m.appStoriesManager?.report ? {reportStory: __m.appStoriesManager.report} : {}), ...(__m.appStoriesManager?.togglePinned ? {togglePinnedStory: __m.appStoriesManager.togglePinned} : {}), ...(__m.appStoriesManager?.togglePinnedToTop ? {toggleStoryPinnedToTop: __m.appStoriesManager.togglePinnedToTop} : {})}}); return __m; })({appStoriesManager: {sendStory: vi.fn()}})})).resolves.toBeUndefined();
+    await expect(openStoryAuthoring()).resolves.toBeUndefined();
   });
 
   it('settles when the editor is cancelled', async() => {
+    mockBackend({stories: {sendStory: vi.fn()}});
     getFileAndOpenEditor.mockImplementationOnce(async(options) => {
       options.onClose();
       return {close: vi.fn()};
     });
-    await expect(openStoryAuthoring({managers: ((__m) => { mockBackend({stories: {...__m.appStoriesManager, ...(__m.appStoriesManager?.report ? {reportStory: __m.appStoriesManager.report} : {}), ...(__m.appStoriesManager?.togglePinned ? {togglePinnedStory: __m.appStoriesManager.togglePinned} : {}), ...(__m.appStoriesManager?.togglePinnedToTop ? {toggleStoryPinnedToTop: __m.appStoriesManager.togglePinnedToTop} : {})}}); return __m; })({appStoriesManager: {sendStory: vi.fn()}})})).resolves.toBeUndefined();
+    await expect(openStoryAuthoring()).resolves.toBeUndefined();
   });
 });

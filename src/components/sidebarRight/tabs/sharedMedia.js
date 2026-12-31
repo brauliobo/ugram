@@ -247,8 +247,7 @@ export default function initSharedMedia(tab) {
               report: () => showPeerReport(tab.peerId),
               share: () => showShareContactPicker({
                 appImManager,
-                contactPeerId: tab.peerId,
-                managers: tab.managers
+                contactPeerId: tab.peerId
               })
             },
             deferSharedMediaCounters: true,
@@ -792,7 +791,6 @@ export default function initSharedMedia(tab) {
       }, timeout);
       updateButtonMenuVisibility();
     },
-    managers: tab.managers,
     onLengthChange: (type, length) => {
       if(['files', 'music', 'links', 'voice'].includes(type)) {
         activeProfileMount?.controller?.setSharedMediaCounters({[type]: length});

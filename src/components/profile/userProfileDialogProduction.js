@@ -66,7 +66,7 @@ function resolveCachedUser(peerId) {
 
 async function openSavedMusicPlayback(peerId, savedMusic) {
   const doc = savedMusic ||
-    (await backend.profile.getProfileByPeerId?.(peerId).catch(() => undefined))?.saved_music;
+    (await backend.profile.getProfileByPeerId(peerId).catch(() => undefined))?.saved_music;
   if(doc?._ === 'document' && doc?.id) {
     try {
       const [{default: appMediaPlaybackController}, peer] = await Promise.all([
@@ -198,7 +198,6 @@ function createProductionActionController(peerId, close) {
       report: () => showPeerReport(peerId),
       share: () => showShareContactPicker({
         contactPeerId: peerId,
-        managers: undefined,
         appImManager
       }),
       toggleMute: (_peerId, mute) => backend.messages.togglePeerMute({
@@ -214,7 +213,6 @@ function createProductionActionController(peerId, close) {
 }
 
 export async function loadProductionUserProfileSnapshot(peerId, {
-  managers,
   myId = rootScope.myId,
   settings = appSettings,
   getCachedUser = () => resolveCachedUser(peerId),
@@ -225,11 +223,11 @@ export async function loadProductionUserProfileSnapshot(peerId, {
   const initiallyDeleted = isDeletedOrEmptyPeer(initialUser);
 
   const [peerResult, fullUserResult, countersResult, isContactResult, mutedResult] = await Promise.allSettled([
-    initialUser ? Promise.resolve(initialUser) : Promise.resolve(backend.peers.getPeer?.(peerId)),
-    initiallyDeleted ? Promise.resolve(undefined) : Promise.resolve(backend.profile.getProfileByPeerId?.(peerId)),
-    initiallyDeleted ? Promise.resolve(undefined) : Promise.resolve(backend.messages.getSearchCounters?.(peerId, MEDIA_COUNTER_FILTERS)),
-    initiallyDeleted ? Promise.resolve(false) : Promise.resolve(backend.peers.isContact?.(peerId)),
-    initiallyDeleted ? Promise.resolve(false) : Promise.resolve(backend.account.isPeerLocalMuted?.({
+    initialUser ? Promise.resolve(initialUser) : Promise.resolve(backend.peers.getPeer(peerId)),
+    initiallyDeleted ? Promise.resolve(undefined) : Promise.resolve(backend.profile.getProfileByPeerId(peerId)),
+    initiallyDeleted ? Promise.resolve(undefined) : Promise.resolve(backend.messages.getSearchCounters(peerId, MEDIA_COUNTER_FILTERS)),
+    initiallyDeleted ? Promise.resolve(false) : Promise.resolve(backend.peers.isContact(peerId)),
+    initiallyDeleted ? Promise.resolve(false) : Promise.resolve(backend.account.isPeerLocalMuted({
       peerId,
       respectType: false
     }))
@@ -248,7 +246,7 @@ export async function loadProductionUserProfileSnapshot(peerId, {
   const unavailable = isDeleted;
 
   let pinnedGifts;
-  if(!unavailable && fullUser?.stargifts_count > 0 && typeof backend.payments.getPinnedGifts === 'function') {
+  if(!unavailable && fullUser?.stargifts_count > 0) {
     try {
       pinnedGifts = await backend.payments.getPinnedGifts(peerId);
     } catch{

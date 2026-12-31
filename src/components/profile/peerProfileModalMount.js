@@ -2,7 +2,6 @@ import {copyTextToClipboard} from '@helpers/clipboard';
 import safeWindowOpen from '@helpers/dom/safeWindowOpen';
 import {getAppSidebarRight} from '@components/sidebarRight/getAppSidebarRight';
 import {toastNew} from '@components/toast';
-import rootScope from '@lib/rootScope';
 import PeerProfileModal from './PeerProfileModal.vue';
 import {mountOverlayEditModal} from './editModalOverlay';
 import {createPeerProfileController} from './peerProfileController';
@@ -92,7 +91,6 @@ export function createPeerProfileModalActions({
   threadId,
   close = () => {},
   sidebar,
-  managers,
   deps = {}
 } = {}) {
   const getSidebar = () => sidebar || getAppSidebarRight();
@@ -173,7 +171,7 @@ export function createPeerProfileModalActions({
     manage: async() => {
       closeImmediate();
       const targetSidebar = getSidebar();
-      if(threadId && (await backend.peers.isForum?.(peerId))) {
+      if(threadId && (await backend.peers.isForum(peerId))) {
         const {AppEditTopicTab} = await getSolidTabs();
         await targetSidebar?.createTab?.(AppEditTopicTab)?.open?.({peerId, threadId});
         targetSidebar?.toggleSidebar?.(true);
@@ -182,7 +180,7 @@ export function createPeerProfileModalActions({
       if(peerId?.isAnyChat?.()) {
         return openEditPeer({chatId: peerId.toChatId(), slider: targetSidebar});
       }
-      if(await backend.users.isBot?.(peerId)) {
+      if(await backend.users.isBot(peerId)) {
         const {AppEditBotTab} = await getSolidTabs();
         await targetSidebar?.createTab?.(AppEditBotTab)?.open?.(peerId);
         targetSidebar?.toggleSidebar?.(true);
@@ -279,8 +277,7 @@ export function createPeerProfileModalActions({
       const appImManager = await getAppImManager();
       return openShareContact({
         appImManager,
-        contactPeerId: peerId,
-        managers
+        contactPeerId: peerId
       });
     }
   };
@@ -290,7 +287,6 @@ export function openPeerProfileModal({
   peerId,
   threadId,
   sidebar,
-  managers,
   actions,
   avatarControllerFactory,
   canEdit,
@@ -312,7 +308,6 @@ export function openPeerProfileModal({
         threadId,
         close,
         sidebar: targetSidebar,
-        managers,
         deps
       });
       const controller = createPeerProfileController({
@@ -321,7 +316,6 @@ export function openPeerProfileModal({
         peerId,
         threadId
       }, {
-        managers,
         ...(dependencies || {})
       });
       return {

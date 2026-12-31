@@ -9,12 +9,10 @@ const props = defineProps({
   color:             {type: String, required: true},
   size:              {type: Number, required: true},
   dontAnimate:       {type: Boolean, required: false},
-  manager:           {type: Object, required: false},
   controllerFactory: {type: Function, required: false}
 });
 
 const emit = defineEmits(['fail']);
-const emojiManager = props.manager || backend.stickers;
 const customEmojiDocument = shallowRef();
 const loadedDocId = shallowRef();
 let requestId = 0;
@@ -29,7 +27,7 @@ async function loadDocument() {
 
   const targetDocId = props.docId;
   try {
-    const document = await emojiManager.getCustomEmojiDocument(targetDocId);
+    const document = await backend.stickers.getCustomEmojiDocument(targetDocId);
     if(currentRequest !== requestId)
       return;
     if(!document) {
@@ -68,7 +66,6 @@ onBeforeUnmount(() => requestId++);
     :controller-factory="controllerFactory"
     :document="customEmojiDocument"
     :loop="!dontAnimate"
-    :manager="emojiManager"
     :size="size"
     :text-color="color"
     group="FOLDERS-SIDEBAR"

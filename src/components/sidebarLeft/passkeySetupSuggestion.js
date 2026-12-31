@@ -13,7 +13,6 @@ export default function createPasskeySetupSuggestion(options = {}) {
     component: () => mountSidebarVaporComponent(PasskeySetupSuggestion, {
       collapsed: options.collapsed,
       foldersSidebarSource: options.foldersSidebarSource,
-      managers: options.managers,
       onOpenPasskey: options.onOpenPasskey
     })
   };

@@ -28,7 +28,6 @@ function createInitialState(query, isPremium) {
 }
 
 export function createGlobalPostsSearchController(options = {}) {
-  const managers = options.managers;
   const premium = options.premium || usePremium();
   const renderResults = options.renderResults;
   const bindResultList = options.bindResultList;

@@ -69,7 +69,6 @@ function createController(options = {}) {
   const foldersSidebarSource = options.foldersSidebarSource || createSource({isSidebarCollapsed: false});
   const botConnectionReviewsSource = options.botConnectionReviewsSource || createSource([]);
   const birthdaySuggestions = options.birthdaySuggestions || createBirthdaySuggestions();
-  const managers = options.managers || {appPromoManager: {dismissSuggestion: vi.fn(async() => {})}};
   return {
     controller: createPendingSuggestionController({
       appSettingsSource,
@@ -78,7 +77,6 @@ function createController(options = {}) {
       birthdaySuggestions,
       botConnectionReviewsSource,
       foldersSidebarSource,
-      managers,
       notificationSupported: options.notificationSupported ?? false,
       pendingSuggestions,
       setAppSettings: options.setAppSettings || vi.fn(async() => {}),

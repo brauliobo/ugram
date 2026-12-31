@@ -7,7 +7,6 @@ const props = defineProps({
   color:             {type: String, required: true},
   controllerFactory: {type: Function, required: false},
   dontAnimate:       {type: Boolean, required: false},
-  manager:           {type: Object, required: false},
   title:             {type: Object, required: true}
 });
 
@@ -31,7 +30,6 @@ template(v-for="segment in segments" :key="segment.key")
     :controller-factory="controllerFactory"
     :size="14"
     :dont-animate="dontAnimate"
-    :manager="manager"
     @fail="failIcon(segment.key)"
   )
 </template>

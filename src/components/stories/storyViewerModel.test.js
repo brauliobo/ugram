@@ -1,4 +1,6 @@
+import {beforeEach} from 'vitest';
 import {createStoryViewerController} from '@components/stories/storyViewerModel';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 vi.mock('@components/stories/storyMediaController', () => ({
   createStoryMediaController: vi.fn(({containerProps}) => {
@@ -21,6 +23,12 @@ function story(id, caption = '') {
 }
 
 describe('storyViewerModel', () => {
+  beforeEach(() => {
+    mockBackend({
+      peers: {getPeer: vi.fn(async() => undefined)},
+      stories: {readStories: vi.fn(async() => undefined)}
+    });
+  });
   it('starts at the clicked story and moves through neighboring stories', () => {
     const controller = createStoryViewerController({
       peerId: 10,

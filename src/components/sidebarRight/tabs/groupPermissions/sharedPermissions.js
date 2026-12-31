@@ -8,14 +8,13 @@ import { isParticipantCreator } from '@lib/appManagers/utils/chats/isParticipant
 import { CHAT_LEGACY_ADMIN_RIGHTS } from '@lib/appManagers/utils/chats/constants';
 import { BANNED_RIGHTS_UNTIL_FOREVER } from '@lib/appManagers/constants';
 export class ChatPermissions extends CheckboxFields {
-    constructor(options, managers) {
+    constructor(options) {
         super({
             listenerSetter: options.listenerSetter,
             fields: [],
             asRestrictions: true
         });
         this.options = options;
-        this.managers = managers;
         this.construct();
     }
     async construct() {

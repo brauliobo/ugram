@@ -1,6 +1,7 @@
 import '@helpers/peerIdPolyfill';
 import {getMiddleware} from '@helpers/middleware';
 import {createPeerProfileMount} from './peerProfileMount';
+import backend from '@backend';
 
 function createAvatarController(options) {
   const snapshot = {
@@ -80,14 +81,14 @@ function createFixture() {
     actionCounts[action] = 0;
     actions[action] = () => actionCounts[action]++;
   }
-  const managers = {
-    appGiftsManager: {getPinnedGifts: async() => [{id: 41, saved: {pFlags: {pinned_to_top: true}}}]},
-    appMessagesManager: {togglePeerMute: () => {}},
-    appNotificationsManager: {isPeerLocalMuted: async() => false},
-    appPeersManager: {isContact: async() => true},
-    appProfileManager: {getProfileByPeerId: async() => fullPeer},
-    appStoriesManager: {getPeerStories: async() => ({max_read_id: 0, stories: [{id: 8, media: {}}]})},
-    appUsersManager: {toggleBlock: () => {}}
+  const backendOverrides = {
+    payments: {getPinnedGifts: async() => [{id: 41, saved: {pFlags: {pinned_to_top: true}}}]},
+    messages: {togglePeerMute: () => {}, getSearchCounters: async() => []},
+    account: {isPeerLocalMuted: async() => false},
+    peers: {isContact: async() => true},
+    profile: {getProfileByPeerId: async() => fullPeer},
+    stories: {getPeerStories: async() => ({max_read_id: 0, stories: [{id: 8, media: {}}]})},
+    users: {toggleBlock: () => {}}
   };
   const peerAccessor = Object.assign(() => peer, {subscribe: (listener) => {
     listener(peer);
@@ -97,11 +98,30 @@ function createFixture() {
     listener(fullPeer);
     return () => {};
   }});
-  return {actions, actionCounts, events, fullPeer, fullPeerAccessor, managers, peer, peerAccessor, peerId};
+  return {actions, actionCounts, backendOverrides, events, fullPeer, fullPeerAccessor, peer, peerAccessor, peerId};
+}
+
+function patchBackend(overrides) {
+  const originals = [];
+  for(const [domain, methods] of Object.entries(overrides)) {
+    const service = backend[domain];
+    if(!service) continue;
+    for(const [method, impl] of Object.entries(methods)) {
+      originals.push([service, method, service[method]]);
+      service[method] = impl;
+    }
+  }
+  return () => {
+    for(let i = originals.length - 1; i >= 0; --i) {
+      const [service, method, original] = originals[i];
+      service[method] = original;
+    }
+  };
 }
 
 export function mountPeerProfileE2E() {
   const fixture = createFixture();
+  const restoreBackend = patchBackend(fixture.backendOverrides);
   let mount;
   let middlewareHelper;
   const createMount = () => {
@@ -112,7 +132,6 @@ export function mountPeerProfileE2E() {
       eventSource: fixture.events,
       fullPeer: fixture.fullPeer,
       fullPeerAccessor: fixture.fullPeerAccessor,
-      managers: fixture.managers,
       middlewareHelper,
       myId: 99..toPeerId(false),
       peer: fixture.peer,
@@ -131,7 +150,10 @@ export function mountPeerProfileE2E() {
   createMount();
   window.__peerProfileE2E = {
     actionCounts: fixture.actionCounts,
-    destroy,
+    destroy() {
+      destroy();
+      restoreBackend();
+    },
     mountAgain() {
       destroy();
       createMount();

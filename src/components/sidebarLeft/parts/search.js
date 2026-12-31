@@ -366,7 +366,6 @@ export function initSidebarSearch(sidebar) {
     asChatList: true,
     hideEmptyTabs: false,
     showSender: true,
-    managers: sidebar.managers,
     scrollOffset: 16
   });
 

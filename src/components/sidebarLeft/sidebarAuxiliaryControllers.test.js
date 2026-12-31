@@ -60,9 +60,10 @@ describe('sidebar auxiliary controllers', () => {
       tomorrow: [{peerId: 13}],
       yesterday: []
     };
-    const managers = ((__m) => { mockBackend({payments: {...__m.appGiftsManager}, account: {...__m.appPromoManager}}); return __m; })({
-      appGiftsManager: {getStarGiftOptions: vi.fn(async() => [])},
-      appPromoManager: {
+    const getStarGiftOptions = vi.fn(async() => []);
+    mockBackend({
+      payments: {getStarGiftOptions},
+      account: {
         dismissSuggestion: vi.fn(async() => {}),
         getContactBirthdays: vi.fn(async() => birthdays),
         getPromoData: vi.fn(async() => ({pendingSuggestions: [], dismissedSuggestions: []}))
@@ -73,7 +74,6 @@ describe('sidebar auxiliary controllers', () => {
       dismissedSuggestions: dismissed,
       foldersSidebarSource: sidebar,
       getPeerTitle: vi.fn(async() => 'Birthday friend'),
-      managers,
       pendingSuggestions: pending,
       promoDataLoaded: promoLoaded
     });
@@ -82,7 +82,7 @@ describe('sidebar auxiliary controllers', () => {
     expect(controller.contactAvailable()).toBe(true);
     expect(controller.setupAvailable()).toBe(true);
     expect(controller.getSnapshot().contactBirthdays).toEqual(birthdays);
-    expect(managers.appGiftsManager.getStarGiftOptions).toHaveBeenCalledOnce();
+    expect(getStarGiftOptions).toHaveBeenCalledOnce();
 
     sidebar.set({isSidebarCollapsed: true});
     expect(controller.getSnapshot().collapsed).toBe(true);
@@ -101,21 +101,21 @@ describe('sidebar auxiliary controllers', () => {
       Array.from({length: 30}, (_, index) => ({mid: index + 1, peerId: index + 101})),
       [{mid: 31, peerId: 201}, {mid: 32, peerId: 202}]
     ];
+    mockBackend({
+      messages: {
+        checkSearchPostsFlood: vi.fn(async() => ({
+          pFlags: {query_is_free: true},
+          remains: 4,
+          total_daily: 5
+        })),
+        getHistory: vi.fn(async(options) => {
+          requests.push(options);
+          return {messages: pages.shift() || [], nextRate: requests.length};
+        })
+      }
+    });
     const controller = createGlobalPostsSearchController({
       bindResultList: vi.fn(),
-      managers: ((__m) => { mockBackend({messages: {...__m.appMessagesManager, ...(__m.appMessagesManager?.filterMessagesByInputFilterFromStorage ? {filterCachedMessages: __m.appMessagesManager.filterMessagesByInputFilterFromStorage} : {})}}); return __m; })({
-        appMessagesManager: {
-          checkSearchPostsFlood: vi.fn(async() => ({
-            pFlags: {query_is_free: true},
-            remains: 4,
-            total_daily: 5
-          })),
-          getHistory: vi.fn(async(options) => {
-            requests.push(options);
-            return {messages: pages.shift() || [], nextRate: requests.length};
-          })
-        }
-      }),
       premium,
       renderResults: async({messages, query}) => messages.map((message) => {
         const element = document.createElement('button');

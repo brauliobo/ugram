@@ -157,29 +157,27 @@ describe('editChatModel tdesktop parity', () => {
 
     const editPhoto = vi.fn(async() => undefined);
     const updateColor = vi.fn(async() => undefined);
+    mockBackend({
+      chats: {
+        getChat: vi.fn(async(id) => {
+          if(id === 303) return discussionGroup;
+          if(id === 202) return monoforum;
+          if(id === 808) return community;
+          return channel;
+        }),
+        isBroadcast: vi.fn(async() => true),
+        editPhoto,
+        updateColor,
+        editTitle: vi.fn(async() => undefined),
+        editAbout: vi.fn(async() => undefined),
+        getExportedChatInvites: vi.fn(async() => ({count: 5, invites: []}))
+      },
+      profile: {
+        getChatFull: vi.fn(async() => channelFull)
+      }
+    });
     const controller = createEditChatController({
-      payload: {chatId: 101},
-      managers: ((__m) => { mockBackend({chats: {...__m.appChatsManager, ...__m.appChatInvitesManager}, profile: {...__m.appProfileManager}}); return __m; })({
-        appChatsManager: {
-          getChat: vi.fn(async(id) => {
-            if(id === 303) return discussionGroup;
-            if(id === 202) return monoforum;
-            if(id === 808) return community;
-            return channel;
-          }),
-          isBroadcast: vi.fn(async() => true),
-          editPhoto,
-          updateColor,
-          editTitle: vi.fn(async() => undefined),
-          editAbout: vi.fn(async() => undefined)
-        },
-        appProfileManager: {
-          getChatFull: vi.fn(async() => channelFull)
-        },
-        appChatInvitesManager: {
-          getExportedChatInvites: vi.fn(async() => ({count: 5, invites: []}))
-        }
-      })
+      payload: {chatId: 101}
     });
 
     await controller.load();
@@ -262,21 +260,21 @@ describe('editChatModel tdesktop parity', () => {
 
     const editPhoto = vi.fn(async() => undefined);
     const toggleForum = vi.fn(async() => undefined);
+    mockBackend({
+      chats: {
+        getChat: vi.fn(async() => group),
+        isBroadcast: vi.fn(async() => false),
+        editPhoto,
+        toggleForum,
+        editTitle: vi.fn(async() => undefined),
+        editAbout: vi.fn(async() => undefined)
+      },
+      profile: {
+        getChatFull: vi.fn(async() => groupFull)
+      }
+    });
     const controller = createEditChatController({
-      payload: {chatId: 404},
-      managers: ((__m) => { mockBackend({chats: {...__m.appChatsManager}, profile: {...__m.appProfileManager}}); return __m; })({
-        appChatsManager: {
-          getChat: vi.fn(async() => group),
-          isBroadcast: vi.fn(async() => false),
-          editPhoto,
-          toggleForum,
-          editTitle: vi.fn(async() => undefined),
-          editAbout: vi.fn(async() => undefined)
-        },
-        appProfileManager: {
-          getChatFull: vi.fn(async() => groupFull)
-        }
-      })
+      payload: {chatId: 404}
     });
 
     await controller.load();
@@ -331,15 +329,15 @@ describe('editChatModel tdesktop parity', () => {
         ...scenario.chat
       };
       const full = {_: 'channelFull', id: 505, about: '', pFlags: {}, ...scenario.full};
+      mockBackend({
+        chats: {
+          getChat: vi.fn(async() => chat),
+          isBroadcast: vi.fn(async() => false)
+        },
+        profile: {getChatFull: vi.fn(async() => full)}
+      });
       const controller = createEditChatController({
-        payload: {chatId: 505},
-        managers: ((__m) => { mockBackend({chats: {...__m.appChatsManager}, profile: {...__m.appProfileManager}}); return __m; })({
-          appChatsManager: {
-            getChat: vi.fn(async() => chat),
-            isBroadcast: vi.fn(async() => false)
-          },
-          appProfileManager: {getChatFull: vi.fn(async() => full)}
-        })
+        payload: {chatId: 505}
       });
       await controller.load();
       expect(controller.getSnapshot().showHistoryRow).toBe(false);
@@ -380,22 +378,22 @@ describe('extracted modal controllers', () => {
     const notify = vi.fn();
     const revoke = vi.fn();
 
+    mockBackend({
+      chats: {
+        getChat: vi.fn(async() => channel),
+        isBroadcast: vi.fn(async() => true),
+        editTitle: vi.fn(async() => undefined),
+        editAbout: vi.fn(async() => undefined),
+        editPhoto: vi.fn(async() => undefined)
+      },
+      profile: {getChatFull: vi.fn(async() => channelFull)},
+      users: {
+        getUser: vi.fn(async() => ({_: 'user', id: 999, username: 'welcome_guard_bot'}))
+      }
+    });
     const controller = createEditPeerModalController({
       chatId: 88,
       communitiesStore: null,
-      managers: ((__m) => { mockBackend({chats: {...__m.appChatsManager}, profile: {...__m.appProfileManager}, users: {...__m.appUsersManager, ...(__m.appUsersManager?.getApiUsers ? {fetchUsers: __m.appUsersManager.getApiUsers} : {}), ...(__m.appUsersManager?.getUserInput ? {resolveUserRef: __m.appUsersManager.getUserInput} : {})}}); return __m; })({
-        appChatsManager: {
-          getChat: vi.fn(async() => channel),
-          isBroadcast: vi.fn(async() => true),
-          editTitle: vi.fn(async() => undefined),
-          editAbout: vi.fn(async() => undefined),
-          editPhoto: vi.fn(async() => undefined)
-        },
-        appProfileManager: {getChatFull: vi.fn(async() => channelFull)},
-        appUsersManager: {
-          getUser: vi.fn(async() => ({_: 'user', id: 999, username: 'welcome_guard_bot'}))
-        }
-      }),
       navigation,
       pickPhoto: ({onSelected}) => onSelected({
         upload: async() => ({_: 'inputFile', id: 1}),
@@ -470,36 +468,36 @@ describe('extracted modal controllers', () => {
     const onClose = vi.fn();
     let userFirstName = 'Bob';
 
+    mockBackend({
+      users: {
+        isContact: vi.fn(async() => true),
+        getUser: vi.fn(async() => ({
+          _: 'user',
+          id: 55,
+          first_name: userFirstName,
+          last_name: 'Lee',
+          phone: '15550001111',
+          pFlags: {contact: true}
+        })),
+        addContact: vi.fn(async() => undefined),
+        deleteContacts: vi.fn(async() => undefined)
+      },
+      privacy: {getPrivacy: vi.fn(async() => [])},
+      profile: {
+        getProfile: vi.fn(async() => ({_: 'userFull', id: 55, pFlags: {}})),
+        refreshFullPeer: vi.fn(async() => undefined),
+        updateUserNote: vi.fn(async() => undefined),
+        uploadContactProfilePhoto: vi.fn(async() => undefined)
+      },
+      account: {
+        isPeerLocalMuted: vi.fn(async() => false),
+        isMuted: vi.fn(async(settings) => !!settings.muted)
+      },
+      messages: {togglePeerMute}
+    });
     const controller = createEditContactModalController({
       peerId,
       eventSource,
-      managers: {
-        usersManager: {
-          isContact: vi.fn(async() => true),
-          getUser: vi.fn(async() => ({
-            _: 'user',
-            id: 55,
-            first_name: userFirstName,
-            last_name: 'Lee',
-            phone: '15550001111',
-            pFlags: {contact: true}
-          })),
-          addContact: vi.fn(async() => undefined),
-          deleteContacts: vi.fn(async() => undefined)
-        },
-        privacyManager: {getPrivacy: vi.fn(async() => [])},
-        profileManager: {
-          getProfile: vi.fn(async() => ({_: 'userFull', id: 55, pFlags: {}})),
-          refreshFullPeer: vi.fn(async() => undefined),
-          updateUserNote: vi.fn(async() => undefined),
-          uploadContactProfilePhoto: vi.fn(async() => undefined)
-        },
-        notificationsManager: {
-          isPeerLocalMuted: vi.fn(async() => false),
-          isMuted: vi.fn(async(settings) => !!settings.muted)
-        },
-        messagesManager: {togglePeerMute}
-      },
       actions: {
         confirmDelete: vi.fn(async() => true),
         confirmResetPhoto: vi.fn(async() => true),
@@ -596,6 +594,21 @@ describe('EditPeerModal, PeerAppearancePicker, and EditContactModal SFCs', () =>
     const openAddToCommunity = vi.fn();
     const onClose = vi.fn();
 
+    mockBackend({
+      chats: {
+        getChat: vi.fn(async() => channel),
+        isBroadcast: vi.fn(async() => true),
+        updateColor,
+        editTitle,
+        editAbout: vi.fn(async() => undefined),
+        toggleAutotranslation: vi.fn(async() => undefined),
+        toggleSignatures: vi.fn(async() => undefined),
+        getExportedChatInvites: vi.fn(async() => ({count: 4, invites: []}))
+      },
+      profile: {
+        getChatFull: vi.fn(async() => channelFull)
+      }
+    });
     const host = createHost();
     const handle = mountVueRegion({
       component: EditPeerModal,
@@ -605,23 +618,6 @@ describe('EditPeerModal, PeerAppearancePicker, and EditContactModal SFCs', () =>
         chatId: 77,
         middleware: () => true,
         avatarControllerFactory: createFakeAvatarController,
-        managers: ((__m) => { mockBackend({chats: {...__m.appChatsManager, ...__m.appChatInvitesManager}, profile: {...__m.appProfileManager}}); return __m; })({
-          appChatsManager: {
-            getChat: vi.fn(async() => channel),
-            isBroadcast: vi.fn(async() => true),
-            updateColor,
-            editTitle,
-            editAbout: vi.fn(async() => undefined),
-            toggleAutotranslation: vi.fn(async() => undefined),
-            toggleSignatures: vi.fn(async() => undefined)
-          },
-          appProfileManager: {
-            getChatFull: vi.fn(async() => channelFull)
-          },
-          appChatInvitesManager: {
-            getExportedChatInvites: vi.fn(async() => ({count: 4, invites: []}))
-          }
-        }),
         openTitleEmoji: ({onSelect}) => onSelect('🔥'),
         navigation: {
           openChatType,
@@ -713,6 +709,15 @@ describe('EditPeerModal, PeerAppearancePicker, and EditContactModal SFCs', () =>
     const openEditCommunity = vi.fn();
     const onClose = vi.fn();
 
+    mockBackend({
+      chats: {
+        getChat: vi.fn(async(id) => id === 700 ? community : group),
+        isBroadcast: vi.fn(async() => false)
+      },
+      profile: {
+        getChatFull: vi.fn(async() => ({_: 'channelFull', id: 91, about: '', pFlags: {}}))
+      }
+    });
     const host = createHost();
     const handle = mountVueRegion({
       component: EditPeerModal,
@@ -722,15 +727,6 @@ describe('EditPeerModal, PeerAppearancePicker, and EditContactModal SFCs', () =>
         chatId: 91,
         middleware: () => true,
         avatarControllerFactory: createFakeAvatarController,
-        managers: ((__m) => { mockBackend({chats: {...__m.appChatsManager}, profile: {...__m.appProfileManager}}); return __m; })({
-          appChatsManager: {
-            getChat: vi.fn(async(id) => id === 700 ? community : group),
-            isBroadcast: vi.fn(async() => false)
-          },
-          appProfileManager: {
-            getChatFull: vi.fn(async() => ({_: 'channelFull', id: 91, about: '', pFlags: {}}))
-          }
-        }),
         navigation: {openEditCommunity},
         onClose
       }
@@ -756,6 +752,40 @@ describe('EditPeerModal, PeerAppearancePicker, and EditContactModal SFCs', () =>
     const togglePeerMute = vi.fn(async() => undefined);
     const onClose = vi.fn();
 
+    mockBackend({
+      users: {
+        isContact: vi.fn(async() => true),
+        getUser: vi.fn(async() => ({
+          _: 'user',
+          id: 42,
+          first_name: 'Alice',
+          last_name: 'Smith',
+          phone: '15551234567',
+          pFlags: {contact: true}
+        })),
+        addContact,
+        deleteContacts: vi.fn(async() => undefined)
+      },
+      privacy: {getPrivacy: vi.fn(async() => [])},
+      profile: {
+        getProfile: vi.fn(async() => ({
+          _: 'userFull',
+          id: 42,
+          about: '',
+          settings: {_: 'peerSettings'},
+          pFlags: {},
+          note: {_: 'textWithEntities', text: 'Met at conf', entities: []}
+        })),
+        refreshFullPeer: vi.fn(async() => undefined),
+        updateUserNote,
+        uploadContactProfilePhoto: vi.fn(async() => undefined)
+      },
+      account: {
+        isPeerLocalMuted: vi.fn(async() => false),
+        isMuted: vi.fn(async() => false)
+      },
+      messages: {togglePeerMute}
+    });
     const host = createHost();
     const handle = mountVueRegion({
       component: EditContactModal,
@@ -766,40 +796,6 @@ describe('EditPeerModal, PeerAppearancePicker, and EditContactModal SFCs', () =>
         middleware: () => true,
         avatarControllerFactory: createFakeAvatarController,
         eventSource: createEventBus(),
-        managers: {
-          usersManager: {
-            isContact: vi.fn(async() => true),
-            getUser: vi.fn(async() => ({
-              _: 'user',
-              id: 42,
-              first_name: 'Alice',
-              last_name: 'Smith',
-              phone: '15551234567',
-              pFlags: {contact: true}
-            })),
-            addContact,
-            deleteContacts: vi.fn(async() => undefined)
-          },
-          privacyManager: {getPrivacy: vi.fn(async() => [])},
-          profileManager: {
-            getProfile: vi.fn(async() => ({
-              _: 'userFull',
-              id: 42,
-              about: '',
-              settings: {_: 'peerSettings'},
-              pFlags: {},
-              note: {_: 'textWithEntities', text: 'Met at conf', entities: []}
-            })),
-            refreshFullPeer: vi.fn(async() => undefined),
-            updateUserNote,
-            uploadContactProfilePhoto: vi.fn(async() => undefined)
-          },
-          notificationsManager: {
-            isPeerLocalMuted: vi.fn(async() => false),
-            isMuted: vi.fn(async() => false)
-          },
-          messagesManager: {togglePeerMute}
-        },
         actions: {
           confirmDelete: vi.fn(async() => true),
           confirmResetPhoto: vi.fn(async() => true),

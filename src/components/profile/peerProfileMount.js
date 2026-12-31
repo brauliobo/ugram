@@ -12,7 +12,6 @@ export function createPeerProfileMount(options) {
   const controller = createPeerProfileController(options, {
     eventSource: options.eventSource,
     fullPeerAccessor: options.fullPeerAccessor,
-    managers: options.managers,
     myId: options.myId,
     peerAccessor: options.peerAccessor,
     peer: options.peer,

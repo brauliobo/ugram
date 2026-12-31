@@ -225,12 +225,10 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
             id: item.story_id
           });
         };
-        if(backend.stories.getStoryById) {
-          void backend.stories.getStoryById(peerId, item.story_id).then((storyItem) => {
-            if(!middleware() || !storyItem?.date) return;
-            row.subtitle.replaceChildren(formatFullSentTime(storyItem.date));
-          }).catch(() => undefined);
-        }
+        void backend.stories.getStoryById(peerId, item.story_id).then((storyItem) => {
+          if(!middleware() || !storyItem?.date) return;
+          row.subtitle.replaceChildren(formatFullSentTime(storyItem.date));
+        }).catch(() => undefined);
       } else {
         const serverId = getServerMessageId(item.msg_id);
         row.title.textContent = `Post #${serverId}`;
@@ -271,8 +269,7 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
         const summary = await wrapMessageForReply({
           message,
           plain: true,
-          middleware,
-          managers: this.managers
+          middleware
         });
         summaryText = typeof summary === 'string' ? summary.trim() : '';
       } catch{}

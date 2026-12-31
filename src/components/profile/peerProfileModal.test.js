@@ -37,12 +37,13 @@ const state = vi.hoisted(() => {
     },
     getPremium: () => false,
     premium: false,
-    managers: undefined,
     myId: {toString: () => 'u99'}
   };
-  const managers = {
-    appGiftsManager: {getPinnedGifts: vi.fn(async() => [])},
-    appMessagesManager: {
+  const services = {
+    bots: {getBotRecommendations: vi.fn(async() => ({count: 0, users: []}))},
+    chats: {leave: vi.fn(async() => undefined)},
+    payments: {getPinnedGifts: vi.fn(async() => [])},
+    messages: {
       togglePeerMute: vi.fn(),
       getSearchCounters: vi.fn(async() => [
         {filter: {_: 'inputMessagesFilterPhotos'}, count: 7},
@@ -54,30 +55,29 @@ const state = vi.hoisted(() => {
         {filter: {_: 'inputMessagesFilterGif'}, count: 9}
       ])
     },
-    appNotificationsManager: {isPeerLocalMuted: vi.fn(async() => false)},
-    appPeersManager: {
+    account: {isPeerLocalMuted: vi.fn(async() => false)},
+    peers: {
       isContact: vi.fn(async(peerId) => peerId?.toUserId?.() === 102 || peerId?.toUserId?.() === 7),
       isForum: vi.fn(async() => false)
     },
-    appPrivacyManager: {
+    privacy: {
       getContentSettings: vi.fn(async() => ({pFlags: {}}))
     },
-    appProfileManager: {getProfileByPeerId: vi.fn(async() => undefined)},
-    appStoriesManager: {getPeerStories: vi.fn(async() => ({max_read_id: 0, stories: []}))},
-    appTranslationsManager: {togglePeerTranslations: vi.fn()},
-    appUsersManager: {
+    profile: {getProfileByPeerId: vi.fn(async() => undefined)},
+    stories: {getPeerStories: vi.fn(async() => ({max_read_id: 0, stories: []}))},
+    translations: {togglePeerTranslations: vi.fn()},
+    users: {
       addContact: vi.fn(),
       isBot: vi.fn(async() => false),
       toggleBlock: vi.fn()
     },
-    rootScope: {
+    session: {
       getPremium: vi.fn(async() => false)
     }
   };
-  eventSource.managers = managers;
   return {
     eventSource,
-    managers,
+    services,
     overlayRoot: undefined,
     escapeHandlers: []
   };
@@ -97,19 +97,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('@backend', () => ({
-  default: {
-    bots: {},
-    session: {getPremium: vi.fn(async() => false)},
-    privacy: {getContentSettings: vi.fn(async() => ({pFlags: {}}))},
-    payments: state.managers.appGiftsManager,
-    messages: state.managers.appMessagesManager,
-    account: state.managers.appNotificationsManager,
-    peers: state.managers.appPeersManager,
-    profile: state.managers.appProfileManager,
-    stories: state.managers.appStoriesManager,
-    users: state.managers.appUsersManager,
-    chats: state.managers.appChatsManager || {}
-  }
+  default: state.services
 }));
 vi.mock('@lib/rootScope', () => ({default: state.eventSource}));
 vi.mock('@lib/apiManagerProxy', () => ({default: {getPeer: () => undefined}}));
@@ -415,7 +403,6 @@ describe('PeerProfileModal & modal-by-default topbar behavior', () => {
         eventSource: state.eventSource,
         fullPeer: item.fullPeer,
         fullPeerAccessor: Object.assign(() => item.fullPeer, {subscribe: () => () => {}}),
-        managers: state.managers,
         myId: state.eventSource.myId,
         peer: item.peer,
         peerAccessor: Object.assign(() => item.peer, {subscribe: () => () => {}})
@@ -490,13 +477,11 @@ describe('PeerProfileModal & modal-by-default topbar behavior', () => {
       const handle = openPeerProfileModal({
         peerId: channelPeerId,
         sidebar,
-        managers: state.managers,
         avatarControllerFactory: () => createFakeAvatarController(channelPeerId),
         dependencies: {
           eventSource: state.eventSource,
           fullPeer: channelFull,
           fullPeerAccessor: Object.assign(() => channelFull, {subscribe: () => () => {}}),
-          managers: state.managers,
           myId: state.eventSource.myId,
           peer: channelPeer,
           peerAccessor: Object.assign(() => channelPeer, {subscribe: () => () => {}})
@@ -593,7 +578,6 @@ describe('PeerProfileModal & modal-by-default topbar behavior', () => {
       peerId: userPeerId,
       close,
       sidebar,
-      managers: state.managers,
       deps: {
         getAppImManager: async() => ({
           setInnerPeer: mocks.setInnerPeer,
@@ -626,7 +610,6 @@ describe('PeerProfileModal & modal-by-default topbar behavior', () => {
       peerId: chatPeerId,
       close,
       sidebar,
-      managers: state.managers,
       deps: {openDeleteDialog: mocks.openDeleteDialog}
     });
     await chatActions.leaveChat();
@@ -678,7 +661,7 @@ describe('PeerProfileModal & modal-by-default topbar behavior', () => {
       selection: {isSelecting: false}
     };
 
-    const topbar = new ChatTopbar(chat, sidebar, state.managers);
+    const topbar = new ChatTopbar(chat, sidebar);
     topbar.constructUtils();
     topbar.construct();
     document.body.append(topbar.container);

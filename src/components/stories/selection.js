@@ -3,7 +3,7 @@ import {toastNew} from '@components/toast';
 import confirmationPopup from '@components/confirmationPopup';
 import backend from '@backend';
 
-export function toastStoryPinnedToProfile(managers, peerId, pin) {
+export function toastStoryPinnedToProfile(peerId, pin) {
   if(peerId.isUser())
     return toastNew({langPackKey: pin ? 'StoryPinnedToProfile' : 'StoryArchivedFromProfile'});
   return backend.chats.isBroadcast(peerId.toChatId()).then(isBroadcast => toastNew({
@@ -13,7 +13,6 @@ export function toastStoryPinnedToProfile(managers, peerId, pin) {
 
 export class StoriesSelection {
   constructor(options) {
-    this.managers = options.managers;
     this.mainContainer = options.container;
     this.isStoriesArchive = options.isArchive;
     this.forPicker = options.forPicker;
@@ -98,7 +97,7 @@ export class StoriesSelection {
     ids ||= this.getSelectedStoryIds(peerId);
     const result = backend.stories.togglePinnedStory(peerId, ids, pin);
     this.cancelSelection();
-    return result.then(() => ids.length === 1 ? toastStoryPinnedToProfile(this.managers, peerId, pin) : undefined);
+    return result.then(() => ids.length === 1 ? toastStoryPinnedToProfile(peerId, pin) : undefined);
   }
 
   onPinStoriesToTopClick(ids, pin = true, peerId) {

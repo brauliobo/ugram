@@ -1,13 +1,11 @@
 import {showEmailSetupPopup} from '@components/popups/emailSetup';
 import {toastNew} from '@components/toast';
-import rootScope from '@lib/rootScope';
 import {usePendingSuggestions} from '@stores/promo';
 import backend from '@backend';
 const EMAIL_SETUP_KEY = 'SETUP_LOGIN_EMAIL';
 const EMAIL_SETUP_KEY_NOSKIP = 'SETUP_LOGIN_EMAIL_NOSKIP';
 export default function createEmailSetupSuggestion(options = {}) {
   const pendingSuggestions = options.pendingSuggestions || usePendingSuggestions();
-  const managers = options.managers;
   let disposed = false;
   let request = 0;
 

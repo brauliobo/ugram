@@ -20,7 +20,7 @@ const state = vi.hoisted(() => {
     listenerCount() {
       return [...listeners.values()].reduce((count, entries) => count + entries.length, 0);
     },
-    managers: undefined,
+    getPremium: () => false,
     myId: {toString: () => 'u99'}
   };
   const peerId = {
@@ -45,32 +45,26 @@ const state = vi.hoisted(() => {
     pFlags: {phone_calls_available: true},
     stargifts_count: 1
   };
-  const managers = {
-    appGiftsManager: {getPinnedGifts: vi.fn(async() => [{id: 41, saved: {pFlags: {pinned_to_top: true}}}])},
-    appMessagesManager: {togglePeerMute: vi.fn()},
-    appNotificationsManager: {isPeerLocalMuted: vi.fn(async() => false)},
-    appPeersManager: {isContact: vi.fn(async() => false)},
-    appProfileManager: {getProfileByPeerId: vi.fn(async() => fullPeer)},
-    appStoriesManager: {getPeerStories: vi.fn(async() => ({max_read_id: 0, stories: [{id: 3, media: {}}]}))},
-    appUsersManager: {addContact: vi.fn(), toggleBlock: vi.fn()}
+  const services = {
+    bots: {getBotRecommendations: vi.fn(async() => ({count: 0, users: []}))},
+    chats: {leave: vi.fn(async() => undefined)},
+    privacy: {getContentSettings: vi.fn(async() => ({pFlags: {}}))},
+    payments: {getPinnedGifts: vi.fn(async() => [{id: 41, saved: {pFlags: {pinned_to_top: true}}}])},
+    messages: {
+      togglePeerMute: vi.fn(),
+      getSearchCounters: vi.fn(async() => [])
+    },
+    account: {isPeerLocalMuted: vi.fn(async() => false)},
+    peers: {isContact: vi.fn(async() => false)},
+    profile: {getProfileByPeerId: vi.fn(async() => fullPeer)},
+    stories: {getPeerStories: vi.fn(async() => ({max_read_id: 0, stories: [{id: 3, media: {}}]}))},
+    users: {addContact: vi.fn(), toggleBlock: vi.fn()}
   };
-  eventSource.managers = managers;
-  return {eventSource, fullPeer, managers, peer, peerId};
+  return {eventSource, fullPeer, services, peer, peerId};
 });
 
 vi.mock('@backend', () => ({
-  default: {
-    bots: {},
-    chats: {},
-    privacy: {getContentSettings: vi.fn(async() => ({pFlags: {}}))},
-    payments: state.managers.appGiftsManager,
-    messages: state.managers.appMessagesManager,
-    account: state.managers.appNotificationsManager,
-    peers: state.managers.appPeersManager,
-    profile: state.managers.appProfileManager,
-    stories: state.managers.appStoriesManager,
-    users: state.managers.appUsersManager
-  }
+  default: state.services
 }));
 
 const mockOpenEditPeerModal = vi.hoisted(() => vi.fn());
@@ -177,7 +171,7 @@ describe('peer profile controller', () => {
     }
   });
 
-  it('loads profile details, pinned gifts, stories, and actions through neutral managers', async() => {
+  it('loads profile details, pinned gifts, stories, and actions through neutral services', async() => {
     const host = createHost();
     const actions = {call: vi.fn(), message: vi.fn(), openSavedMusic: vi.fn()};
     const pinnedGifts = vi.fn();
@@ -189,7 +183,6 @@ describe('peer profile controller', () => {
     }, {
       eventSource: state.eventSource,
       fullPeerAccessor: Object.assign(() => state.fullPeer, {subscribe: () => () => {}}),
-      managers: state.managers,
       myId: state.eventSource.myId,
       peerAccessor: Object.assign(() => state.peer, {subscribe: () => () => {}})
     });
@@ -214,7 +207,7 @@ describe('peer profile controller', () => {
     expect(actions.message).toHaveBeenCalledOnce();
     expect(actions.call).toHaveBeenCalledOnce();
     expect(actions.openSavedMusic).toHaveBeenCalledOnce();
-    expect(state.managers.appUsersManager.addContact).toHaveBeenCalledWith(7, 'Aline', '', state.peer.phone, false);
+    expect(state.services.users.addContact).toHaveBeenCalledWith(7, 'Aline', '', state.peer.phone, false);
     controller.dispose();
   });
 
@@ -222,14 +215,10 @@ describe('peer profile controller', () => {
     const host = createHost();
     const initialListenerCount = state.eventSource.listenerCount();
     let resolveProfile;
-    const managers = ((__m) => { mockBackend({profile: {...__m.appProfileManager}}); return __m; })({
-      ...state.managers,
-      appProfileManager: {getProfileByPeerId: vi.fn(() => new Promise((resolve) => resolveProfile = resolve))}
-    });
+    const spy = vi.spyOn(state.services.profile, 'getProfileByPeerId').mockImplementation(() => new Promise((resolve) => resolveProfile = resolve));
     const controller = createPeerProfileController({peerId: state.peerId, setCollapsedOn: host}, {
       eventSource: state.eventSource,
       fullPeerAccessor: Object.assign(() => undefined, {subscribe: () => () => {}}),
-      managers,
       myId: state.eventSource.myId,
       peerAccessor: Object.assign(() => state.peer, {subscribe: () => () => {}})
     });
@@ -245,56 +234,48 @@ describe('peer profile controller', () => {
     expect(host.hasClass('profile-container')).toBe(false);
     expect(state.eventSource.listenerCount()).toBe(initialListenerCount);
     unsubscribe();
+    spy.mockRestore();
   });
 
   it('loads recommended bots lazily for bot profiles', async() => {
     const botPeer = {...state.peer, pFlags: {bot: true}};
     const recommended = [{_: 'user', first_name: 'Helper', id: 31, pFlags: {bot: true}, username: 'helper'}];
-    const managers = ((__m) => { mockBackend({bots: {...__m.appBotsManager}}); return __m; })({
-      ...state.managers,
-      appBotsManager: {getBotRecommendations: vi.fn(async() => ({count: 1, users: recommended}))}
-    });
+    const spy = vi.spyOn(state.services.bots, 'getBotRecommendations').mockResolvedValue({count: 1, users: recommended});
     const controller = createPeerProfileController({peerId: state.peerId}, {
       eventSource: state.eventSource,
       fullPeer: {...state.fullPeer, stargifts_count: 0},
       fullPeerAccessor: Object.assign(() => ({...state.fullPeer, stargifts_count: 0}), {subscribe: () => () => {}}),
-      managers,
       myId: state.eventSource.myId,
       peer: botPeer,
       peerAccessor: Object.assign(() => botPeer, {subscribe: () => () => {}})
     });
     await controller.refresh();
 
-    expect(managers.appBotsManager.getBotRecommendations).toHaveBeenCalledWith(state.peerId);
+    expect(spy).toHaveBeenCalledWith(state.peerId);
     expect(controller.getSnapshot().recommendedBots).toEqual(recommended);
     expect(controller.getSnapshot().recommendedBotsCount).toBe(1);
     controller.dispose();
+    spy.mockRestore();
   });
 
   it('populates shared media counter rows via getSearchCounters and setSharedMediaCounters', async() => {
-    const managers = ((__m) => { mockBackend({messages: {...__m.appMessagesManager, ...(__m.appMessagesManager?.filterMessagesByInputFilterFromStorage ? {filterCachedMessages: __m.appMessagesManager.filterMessagesByInputFilterFromStorage} : {})}}); return __m; })({
-      ...state.managers,
-      appMessagesManager: {
-        ...state.managers.appMessagesManager,
-        getSearchCounters: vi.fn(async() => [
-          {filter: {_: 'inputMessagesFilterPhotos'}, count: 14},
-          {filter: {_: 'inputMessagesFilterVideo'}, count: 3},
-          {filter: {_: 'inputMessagesFilterDocument'}, count: 0},
-          {filter: {_: 'inputMessagesFilterUrl'}, count: 5},
-          {filter: {_: 'inputMessagesFilterGif'}, count: 2}
-        ])
-      }
-    });
+    const spy = vi.spyOn(state.services.messages, 'getSearchCounters').mockResolvedValue([
+      {filter: {_: 'inputMessagesFilterPhotos'}, count: 14},
+      {filter: {_: 'inputMessagesFilterVideo'}, count: 3},
+      {filter: {_: 'inputMessagesFilterDocument'}, count: 0},
+      {filter: {_: 'inputMessagesFilterUrl'}, count: 5},
+      {filter: {_: 'inputMessagesFilterGif'}, count: 2}
+    ]);
     const controller = createPeerProfileController({peerId: state.peerId}, {
       eventSource: state.eventSource,
       fullPeerAccessor: Object.assign(() => state.fullPeer, {subscribe: () => () => {}}),
-      managers,
       myId: state.eventSource.myId,
       peerAccessor: Object.assign(() => state.peer, {subscribe: () => () => {}}),
       peer: state.peer,
       fullPeer: state.fullPeer
     });
     await controller.refresh();
+    spy.mockRestore();
 
     expect(controller.getSnapshot().sharedMediaRows.map((r) => [r.id, r.count, r.mediaFilter])).toEqual([
       ['photos', 14, 'inputMessagesFilterPhotos'],
@@ -491,7 +472,6 @@ describe('peer profile controller', () => {
       eventSource: state.eventSource,
       fullPeer: channelFull,
       fullPeerAccessor: Object.assign(() => channelFull, {subscribe: () => () => {}}),
-      managers: state.managers,
       myId: state.eventSource.myId,
       peer: channelPeer,
       peerAccessor: Object.assign(() => channelPeer, {subscribe: () => () => {}})
@@ -535,7 +515,6 @@ describe('peer profile controller', () => {
       eventSource: state.eventSource,
       fullPeer: businessFull,
       fullPeerAccessor: Object.assign(() => businessFull, {subscribe: () => () => {}}),
-      managers: state.managers,
       myId: state.eventSource.myId,
       peer: businessUser,
       peerAccessor: Object.assign(() => businessUser, {subscribe: () => () => {}})
@@ -625,7 +604,6 @@ describe('peer profile controller', () => {
       eventSource: state.eventSource,
       fullPeer: channelFull,
       fullPeerAccessor: Object.assign(() => channelFull, {subscribe: () => () => {}}),
-      managers: state.managers,
       myId: state.eventSource.myId,
       peer: channelPeer,
       peerAccessor: Object.assign(() => channelPeer, {subscribe: () => () => {}})
@@ -669,23 +647,16 @@ describe('peer profile controller', () => {
   });
 
   it('filters rootScope events by peerId and avoids pulsing loading on background refreshes', async() => {
-    const managers = ((__m) => { mockBackend({account: {...__m.appNotificationsManager}, peers: {...__m.appPeersManager, ...(__m.appPeersManager?.getInputPeerById ? {resolvePeerRef: __m.appPeersManager.getInputPeerById} : {}), ...(__m.appPeersManager?.getOutputPeer ? {resolveOutputPeer: __m.appPeersManager.getOutputPeer} : {})}, profile: {...__m.appProfileManager}}); return __m; })({
-      ...state.managers,
-      appNotificationsManager: {isPeerLocalMuted: vi.fn(async() => false)},
-      appPeersManager: {isContact: vi.fn(async() => false)},
-      appProfileManager: {getProfileByPeerId: vi.fn(async() => state.fullPeer)}
-    });
     const controller = createPeerProfileController({peerId: state.peerId}, {
       eventSource: state.eventSource,
       fullPeer: state.fullPeer,
       fullPeerAccessor: Object.assign(() => state.fullPeer, {subscribe: () => () => {}}),
-      managers,
       myId: state.eventSource.myId,
       peer: state.peer,
       peerAccessor: Object.assign(() => state.peer, {subscribe: () => () => {}})
     });
     await controller.refresh();
-    managers.appNotificationsManager.isPeerLocalMuted.mockClear();
+    state.services.account.isPeerLocalMuted.mockClear();
 
     const loadingStates = [];
     const unsubscribe = controller.subscribe((snap) => loadingStates.push(snap.loading));
@@ -702,12 +673,12 @@ describe('peer profile controller', () => {
     state.eventSource.emit('privacy_update', {rules: [{users: [999]}]});
     await Promise.resolve();
     await Promise.resolve();
-    expect(managers.appNotificationsManager.isPeerLocalMuted).not.toHaveBeenCalled();
+    expect(state.services.account.isPeerLocalMuted).not.toHaveBeenCalled();
 
     // Matching event refreshes without setting loading: true
     state.eventSource.emit('user_update', 7);
     await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(managers.appNotificationsManager.isPeerLocalMuted).toHaveBeenCalledTimes(1);
+    expect(state.services.account.isPeerLocalMuted).toHaveBeenCalledTimes(1);
     expect(loadingStates).not.toContain(true);
 
     unsubscribe();

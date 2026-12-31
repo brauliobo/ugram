@@ -45,7 +45,6 @@ export function setupHeaderWidgets(sidebar, sidebarHeader) {
 
   attachClickEvent(statusBtnIcon, () => {
     openEmojiStatusPicker({
-      managers: sidebar.managers,
       anchorElement: statusBtnIcon,
       onChosen: () => {
         fireOnNew = true;

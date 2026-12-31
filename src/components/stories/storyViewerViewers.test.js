@@ -12,19 +12,19 @@ vi.mock('@components/stories/storyMediaController', () => ({
 }));
 
 describe('story viewer viewers entrypoint', () => {
-  it('loads the owner viewer list lazily through the stories manager', async() => {
+  it('loads the owner viewer list lazily through the stories service', async() => {
     const getStoryViewsList = vi.fn().mockResolvedValue({
       count: 1,
       views: [{_: 'storyView', user_id: 20, date: 1}],
       nextOffset: undefined
     });
+    mockBackend({
+      stories: {getStoryViewsList},
+      peers: {getPeer: vi.fn().mockResolvedValue({_: 'user', first_name: 'Viewer'})}
+    });
     const controller = createStoryViewerController({
       peerId: (10).toPeerId(false),
-      stories: [{id: 7, pFlags: {out: true}, media: {photo: {sizes: []}}}],
-      managers: ((__m) => { mockBackend({stories: {...__m.appStoriesManager, ...(__m.appStoriesManager?.report ? {reportStory: __m.appStoriesManager.report} : {}), ...(__m.appStoriesManager?.togglePinned ? {togglePinnedStory: __m.appStoriesManager.togglePinned} : {}), ...(__m.appStoriesManager?.togglePinnedToTop ? {toggleStoryPinnedToTop: __m.appStoriesManager.togglePinnedToTop} : {})}, peers: {...__m.appPeersManager, ...(__m.appPeersManager?.getInputPeerById ? {resolvePeerRef: __m.appPeersManager.getInputPeerById} : {}), ...(__m.appPeersManager?.getOutputPeer ? {resolveOutputPeer: __m.appPeersManager.getOutputPeer} : {})}}); return __m; })({
-        appStoriesManager: {getStoryViewsList},
-        appPeersManager: {getPeer: vi.fn().mockResolvedValue({_: 'user', first_name: 'Viewer'})}
-      })
+      stories: [{id: 7, pFlags: {out: true}, media: {photo: {sizes: []}}}]
     });
 
     expect(controller.getSnapshot().canViewers).toBe(true);
@@ -35,19 +35,19 @@ describe('story viewer viewers entrypoint', () => {
     controller.dispose();
   });
 
-  it('loads reactions lazily through the stories manager', async() => {
+  it('loads reactions lazily through the stories service', async() => {
     const getStoryReactionsList = vi.fn().mockResolvedValue({
       count: 1,
       reactions: [{user_id: 20, reaction: {emoticon: '❤️'}, date: 1}],
       nextOffset: undefined
     });
+    mockBackend({
+      stories: {getStoryReactionsList},
+      peers: {getPeer: vi.fn().mockResolvedValue({_: 'user', first_name: 'Reactor'})}
+    });
     const controller = createStoryViewerController({
       peerId: (10).toPeerId(false),
-      stories: [{id: 7, pFlags: {out: true}, media: {photo: {sizes: []}}}],
-      managers: ((__m) => { mockBackend({stories: {...__m.appStoriesManager, ...(__m.appStoriesManager?.report ? {reportStory: __m.appStoriesManager.report} : {}), ...(__m.appStoriesManager?.togglePinned ? {togglePinnedStory: __m.appStoriesManager.togglePinned} : {}), ...(__m.appStoriesManager?.togglePinnedToTop ? {toggleStoryPinnedToTop: __m.appStoriesManager.togglePinnedToTop} : {})}, peers: {...__m.appPeersManager, ...(__m.appPeersManager?.getInputPeerById ? {resolvePeerRef: __m.appPeersManager.getInputPeerById} : {}), ...(__m.appPeersManager?.getOutputPeer ? {resolveOutputPeer: __m.appPeersManager.getOutputPeer} : {})}}); return __m; })({
-        appStoriesManager: {getStoryReactionsList},
-        appPeersManager: {getPeer: vi.fn().mockResolvedValue({_: 'user', first_name: 'Reactor'})}
-      })
+      stories: [{id: 7, pFlags: {out: true}, media: {photo: {sizes: []}}}]
     });
 
     expect(controller.toggleReactions()).toBe(true);

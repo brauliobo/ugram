@@ -1,6 +1,5 @@
 import { i18n } from '@lib/langPack';
 import lottieLoader from '@lib/lottie/lottieLoader';
-import rootScope from '@lib/rootScope';
 import hasRights from '@lib/appManagers/utils/chats/hasRights';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import { InviteLink } from '@components/sidebarLeft/tabs/inviteLink';
@@ -45,7 +44,7 @@ export class ChatInviteLink extends InviteLink {
         this.buttonText.replaceChildren(i18n(hasSomething));
     }
 }
-export function getImportersLoader({ chatId, managers, link, requested }) {
+export function getImportersLoader({ chatId, link, requested }) {
     const importers = [];
     const importersMap = new Map();
     let lastQuery = '';

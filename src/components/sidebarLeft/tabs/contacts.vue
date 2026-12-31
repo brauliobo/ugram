@@ -20,7 +20,6 @@ const listHost = ref();
 const state = ref({isLoading: false, hasLoaded: false, isEmpty: false, error: undefined, query: undefined});
 const middlewareHelper = getMiddleware();
 
-const usersManager = backend.users;
 let inputSearch;
 let addButton;
 let sortedUserList;
@@ -33,7 +32,6 @@ const list = {
     create() {
         var _a;
         sortedUserList = new SortedUserList({
-            managers: props.tab.managers,
             middleware: props.tab.middleware
         });
         sortedUserList.list.id = 'contacts';
@@ -53,8 +51,8 @@ const list = {
     }
 };
 const controller = createContactsController({
-    getContactsPeerIds: (query, includeSaved, sortBy) => usersManager.getContactsPeerIds(query, includeSaved, sortBy),
-    isContact: (userId) => usersManager.isContact(userId),
+    getContactsPeerIds: (query, includeSaved, sortBy) => backend.users.getContactsPeerIds(query, includeSaved, sortBy),
+    isContact: (userId) => backend.users.isContact(userId),
     list,
     getPageSize: () => windowSize.height / 56 * 1.25 | 0,
     eventSource: rootScope

@@ -4,6 +4,7 @@ import NewAuthorization from '@components/sidebarLeft/NewAuthorization.vue';
 import {createNewAuthorizationController} from '@components/sidebarLeft/newAuthorizationController';
 import {createPendingSuggestionController} from '@components/sidebarLeft/pendingSuggestionController';
 import {createObservableSnapshot} from '@helpers/observableSnapshot';
+import backend from '@backend';
 
 function createSource(initial) {
   const observable = createObservableSnapshot(initial, {equals: () => false});
@@ -77,19 +78,17 @@ export function mountSidebarCompatibilityE2E() {
     hash: 42,
     location: 'Dubai, UAE'
   }]);
+  const originalConfirm = backend.account.confirmUnconfirmedAuthorization;
+  const originalReset = backend.account.resetAuthorization;
+  backend.account.confirmUnconfirmedAuthorization = async() => true;
+  backend.account.resetAuthorization = async() => true;
   const authorizationController = createNewAuthorizationController({
     actions: {
       showAuthorizationConfirmed: () => state.authConfirmed++,
       showAuthorizationPrevented: () => state.authDenied++
     },
     authorizationsSource,
-    foldersSidebarSource,
-    managers: {
-      appAccountManager: {
-        confirmUnconfirmedAuthorization: async() => true,
-        resetAuthorization: async() => true
-      }
-    }
+    foldersSidebarSource
   });
   const authorizationMount = mountVueRegion({
     component: NewAuthorization,
@@ -102,6 +101,8 @@ export function mountSidebarCompatibilityE2E() {
     destroy() {
       if(state.destroyed) return;
       state.destroyed = true;
+      backend.account.confirmUnconfirmedAuthorization = originalConfirm;
+      backend.account.resetAuthorization = originalReset;
       pendingController.dispose();
       authorizationController.dispose();
       pendingMount.unmount();

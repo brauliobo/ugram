@@ -10,7 +10,7 @@ import backend from '@backend';
 const openPickers = new WeakMap();
 
 export function openEmojiStatusPicker(options) {
-  const {managers, anchorElement, peerId} = options;
+  const {anchorElement, peerId} = options;
   const openPicker = openPickers.get(anchorElement);
   if(openPicker) {
     openPicker.toggle(false);
@@ -19,7 +19,6 @@ export function openEmojiStatusPicker(options) {
 
   const emojiTab = new EmojiTab({
     noRegularEmoji: true,
-    managers,
     mainSets: () => {
       const defaultStatuses = backend.stickers.getLocalStickerSet('inputStickerSetEmojiDefaultStatuses')
         .then((stickerSet) => stickerSet.documents.map((doc) => doc.id));

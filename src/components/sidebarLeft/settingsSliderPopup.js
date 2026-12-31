@@ -4,11 +4,10 @@ import SidebarSlider from '@components/slider';
 class SettingsSlider extends SidebarSlider {
     constructor(options) {
         super(options);
-        this.managers = options.managers;
     }
 }
 export default class SettingsSliderPopup extends PopupElement {
-    constructor(managers) {
+    constructor() {
         super('settings-slider-popup', {
             overlayClosable: true,
             body: true,
@@ -27,8 +26,7 @@ export default class SettingsSliderPopup extends PopupElement {
         element.append(sliderEl);
         this.slider = new SettingsSlider({
             navigationType: 'settings-popup',
-            sidebarEl: element,
-            managers
+            sidebarEl: element
         });
         this.slider.onTabsCountChange = () => {
             if (this.slider.hasTabsInNavigation())

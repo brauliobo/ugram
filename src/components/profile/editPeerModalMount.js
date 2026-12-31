@@ -19,8 +19,6 @@ import {
 } from '@components/solidJsTabs/tabs/chatManagementTabs';
 import {AppAdminRecentActionsTab} from '@components/vueTabs/chatTopbarNavigation';
 import {openGroupStickersTab} from '@components/vueTabs/groupStickersNavigation';
-import rootScope from '@lib/rootScope';
-import backend from '@backend';
 
 function createPeerNavigation(slider) {
   const getSidebar = () => slider || appSidebarRight;
@@ -111,8 +109,7 @@ function createPeerNavigation(slider) {
     async openAffiliates(chatId) {
       const {showStarsRevenuePopup} = await import('@components/popups/stars');
       const controller = await showStarsRevenuePopup({
-        peerId: chatId.toPeerId(true),
-        managers: undefined
+        peerId: chatId.toPeerId(true)
       });
       controller?.loadTab?.('affiliates');
       return controller;
@@ -136,24 +133,13 @@ function createPeerNavigation(slider) {
   };
 }
 
-export function openEditPeerModal({chatId, slider, managers} = {}) {
-  const resolvedManagers = managers || {
-    appAccountManager: backend.account,
-    appChatInvitesManager: backend.chats,
-    appChatsManager: backend.chats,
-    appEmojiManager: backend.stickers,
-    appStickersManager: backend.stickers,
-    appProfileManager: backend.profile,
-    appUsersManager: backend.users
-  };
-
+export function openEditPeerModal({chatId, slider} = {}) {
   return mountOverlayEditModal({
     component: EditPeerModal,
     owner: 'edit-peer-modal',
     route: chatId ? {resource: 'profiles', id: String(chatId.toPeerId ? chatId.toPeerId(true) : -Math.abs(Number(chatId))), action: 'edit'} : undefined,
     createProps: ({close, middleware}) => ({
       chatId,
-      managers: resolvedManagers,
       middleware,
       navigation: createPeerNavigation(slider),
       pickPhoto: pickPeerPhoto,

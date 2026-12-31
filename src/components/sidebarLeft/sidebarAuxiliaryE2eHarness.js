@@ -3,6 +3,7 @@ import BirthdaySuggestion from '@components/sidebarLeft/BirthdaySuggestion.vue';
 import GlobalPostsSearch from '@components/sidebarLeft/GlobalPostsSearch.vue';
 import {createGlobalPostsSearchController} from '@components/sidebarLeft/globalPostsSearchController';
 import {createObservableSnapshot, createSnapshotAccessor} from '@helpers/observableSnapshot';
+import backend from '@backend';
 
 function createAccessor(initial) {
   const source = createObservableSnapshot(initial);
@@ -50,6 +51,22 @@ export function mountSidebarAuxiliaryE2E() {
     Array.from({length: 30}, (_, index) => ({mid: index + 1, peerId: index + 101})),
     [{mid: 31, peerId: 201}, {mid: 32, peerId: 202}]
   ];
+  const originalCheckSearchPostsFlood = backend.messages.checkSearchPostsFlood;
+  const originalGetHistory = backend.messages.getHistory;
+  backend.messages.checkSearchPostsFlood = async() => ({
+    pFlags: {query_is_free: true},
+    remains: 3,
+    total_daily: 5
+  });
+  backend.messages.getHistory = async(options) => {
+    state.requests.push({
+      nextRate: options.nextRate,
+      offsetId: options.offsetId,
+      offsetPeerId: options.offsetPeerId,
+      query: options.query
+    });
+    return {messages: pages.shift() || [], nextRate: state.requests.length};
+  };
   const searchController = createGlobalPostsSearchController({
     bindResultList(list) {
       state.listBindings++;
@@ -57,22 +74,6 @@ export function mountSidebarAuxiliaryE2E() {
         const result = event.target.closest('[data-result-mid]');
         if(result) state.openedResults.push(Number(result.dataset.resultMid));
       });
-    },
-    managers: {
-      appMessagesManager: {
-        async checkSearchPostsFlood() {
-          return {pFlags: {query_is_free: true}, remains: 3, total_daily: 5};
-        },
-        async getHistory(options) {
-          state.requests.push({
-            nextRate: options.nextRate,
-            offsetId: options.offsetId,
-            offsetPeerId: options.offsetPeerId,
-            query: options.query
-          });
-          return {messages: pages.shift() || [], nextRate: state.requests.length};
-        }
-      }
     },
     premium,
     renderResults: async({messages, query}) => messages.map((message) => {
@@ -102,6 +103,8 @@ export function mountSidebarAuxiliaryE2E() {
     destroy() {
       if(state.destroyed) return;
       state.destroyed = true;
+      backend.messages.checkSearchPostsFlood = originalCheckSearchPostsFlood;
+      backend.messages.getHistory = originalGetHistory;
       searchController.dispose();
       searchMount.unmount();
       birthdayMount.unmount();
