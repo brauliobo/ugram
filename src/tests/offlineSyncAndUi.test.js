@@ -278,7 +278,7 @@ describe('ConnectionStatusComponent offline & outbox UI', () => {
       start: vi.fn(),
       setOnline: vi.fn()
     };
-    const managers = ((__m) => { mockBackend({session: {...__m.apiManager, ...(__m.apiManager?.getBaseDcId ? {getPrimaryEndpointId: __m.apiManager.getBaseDcId} : {}), ...__m.rootScope, ...__m.apiUpdatesManager, ...(__m.apiUpdatesManager?.attach ? {attachUpdates: __m.apiUpdatesManager.attach} : {}), ...(__m.apiUpdatesManager?.forceGetDifference ? {syncUpdates: __m.apiUpdatesManager.forceGetDifference} : {}), ...(__m.apiUpdatesManager?.processUpdateMessage ? {processUpdate: __m.apiUpdatesManager.processUpdateMessage} : {}), ...__m.networkerFactory, ...(__m.networkerFactory?.forceReconnectTimeout ? {forceReconnect: __m.networkerFactory.forceReconnectTimeout} : {})}}); return __m; })({
+    const managers = ((__m) => { mockBackend({session: {...(__m.apiManager?.getBaseDcId ? {getPrimaryEndpointId: __m.apiManager.getBaseDcId} : {}), ...__m.rootScope, ...(__m.apiUpdatesManager?.attach ? {attachUpdates: __m.apiUpdatesManager.attach} : {}), ...(__m.apiUpdatesManager?.forceGetDifference ? {syncUpdates: __m.apiUpdatesManager.forceGetDifference} : {}), ...(__m.apiUpdatesManager?.processUpdateMessage ? {processUpdate: __m.apiUpdatesManager.processUpdateMessage} : {}), ...(__m.networkerFactory?.forceReconnectTimeout ? {forceReconnect: __m.networkerFactory.forceReconnectTimeout} : {})}}); return __m; })({
       apiManager: {getBaseDcId: vi.fn(async() => 2)},
       rootScope: {
         getConnectionStatus: vi.fn(async() => ({
@@ -296,7 +296,7 @@ describe('ConnectionStatusComponent offline & outbox UI', () => {
     };
 
     component = new ConnectionStatusComponent();
-    component.construct(managers, chatsContainer, inputSearch, {syncer: syncerStub});
+    component.construct(chatsContainer, inputSearch, {syncer: syncerStub});
 
     const bar = chatsContainer.querySelector('[data-testid="ugram-offline-status-bar"]');
     expect(bar).toBeTruthy();
@@ -329,7 +329,6 @@ describe('ConnectionStatusComponent offline & outbox UI', () => {
     expect(bar.querySelector('[data-testid="ugram-offline-banner"]')).toBeNull();
     expect(bar.hidden).toBe(false);
     expect(syncerStub.start).toHaveBeenCalledWith({
-      managers,
       delayMs: DEFAULT_BOOT_DELAY_MS
     });
 
