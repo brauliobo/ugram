@@ -128,6 +128,7 @@ export const MODEL_SIGNATURES = {
     mergeBotAdminRights: ['chatRights?', 'chatRights?'],
     areAllGiftsDisallowed: ['fullPeer?'],
     colorIndex: ['peer?'],
+    defaultColorIndex: ['peer?'],
     attachMenuPeerKind: ['attachMenuPeerType?'],
     linkedCommunityId: ['peer?'],
     communityLinkedPeerKind: ['peer?', null, 'dialog?'],

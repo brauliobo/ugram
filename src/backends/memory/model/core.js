@@ -198,6 +198,7 @@ export const memoryPeerModel = freezeDomain({
     const idx = Math.abs(Number(peer.colorIndex ?? peer.id) || 0) % AVATAR_COLOR_NAMES.length;
     return AVATAR_COLOR_NAMES[idx];
   },
+  defaultColorIndex: (peer) => Math.abs(Number(peer.id) || 0) % AVATAR_COLOR_NAMES.length,
   colors: (peer) => {
     if(!peer) return [];
     const idx = Math.abs(Number(peer.colorIndex ?? peer.id) || 0) % AVATAR_COLOR_HEX.length;

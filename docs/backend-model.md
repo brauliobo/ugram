@@ -607,6 +607,7 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | `getParticipantsCount(chatFull)` | `backend.model.peer.participantsCount` | `number` |
 | `getPeerAvatarColorByPeer(peer)` | `backend.model.peer.avatarColor` | `string \| undefined` |
 | `getPeerColorIndexByPeer(peer)` | `backend.model.peer.colorIndex` | `number` |
+| `getPeerColorIndexById(peer.id)` | `backend.model.peer.defaultColorIndex` | `number` |
 | `attachMenuPeerType*` (`SameBotPM`, `BotPM`, `PM`, `Chat`, `Broadcast`) | `backend.model.peer.attachMenuPeerKind` | `AttachMenuPeerKind` |
 | `getPeerColorsByPeer(peer)` | `backend.model.peer.colors` | `string[]` |
 | `peerColorCollectible` | `backend.model.peer.isColorCollectible` | `boolean` |

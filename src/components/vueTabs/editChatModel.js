@@ -249,7 +249,7 @@ export function createEditChatController(options) {
     const canEditStickers = !!channel && backend.model.peer.canSetStickers(chatFull);
     const hasServerPhoto = !photoRemoved && !!(currentChat?.photo && !backend.model.peer.isPhotoEmpty(currentChat.photo));
     const hasPhoto = pendingPhoto ? !pendingPhoto.deleted : hasServerPhoto;
-    const fallbackColorIndex = currentChat ? backend.model.peer.colorIndex(currentChat) : 0;
+    const fallbackColorIndex = currentChat ? backend.model.peer.defaultColorIndex(currentChat) : 0;
     const effectiveColorIndex = channelColor !== undefined ?
       channelColor :
       fallbackColorIndex;

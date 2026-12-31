@@ -130,6 +130,7 @@ export const MODEL_CONTRACT = Object.freeze({
     'mergeBotAdminRights',
     'areAllGiftsDisallowed',
     'colorIndex',
+    'defaultColorIndex',
     'attachMenuPeerKind',
     'linkedCommunityId',
     'communityLinkedPeerKind',

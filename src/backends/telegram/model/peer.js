@@ -33,7 +33,12 @@ import getCommunityLinkedPeerKind from '@appManagers/utils/communities/getCommun
 import isCommunityAdminCandidate from '@appManagers/utils/communities/isAdminCandidate';
 import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
 import getPeerEditableUsername from '@appManagers/utils/peers/getPeerEditableUsername';
-import {getPeerAvatarColorByPeer, getPeerColorIndexByPeer, getPeerColorsByPeer} from '@appManagers/utils/peers/getPeerColorById';
+import {
+  getPeerAvatarColorByPeer,
+  getPeerColorIndexById,
+  getPeerColorIndexByPeer,
+  getPeerColorsByPeer
+} from '@appManagers/utils/peers/getPeerColorById';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
 import getPeerPhoto from '@appManagers/utils/peers/getPeerPhoto';
 import isCollectibleUsername from '@appManagers/utils/peers/isCollectibleUsername';
@@ -712,6 +717,7 @@ export default Object.freeze({
   participantsCount: (chatFull) => (chatFull ? getParticipantsCount(chatFull) : 1),
   avatarColor: (peer) => getPeerAvatarColorByPeer(peer),
   colorIndex: (peer) => getPeerColorIndexByPeer(peer),
+  defaultColorIndex: (peer) => getPeerColorIndexById(peer.id),
   attachMenuPeerKind: (peerType) => (peerType && ATTACH_MENU_PEER_KIND_MAP[peerType._]) || AttachMenuPeerKind.UNKNOWN,
   colors: (peer) => getPeerColorsByPeer(peer),
   isColorCollectible: (color) => color?._ === 'peerColorCollectible',
