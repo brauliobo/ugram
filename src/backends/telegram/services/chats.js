@@ -1,4 +1,4 @@
-import {createManagerService, getTelegramProxy} from '../transport';
+import {createManagerService, requireTelegramProxy} from '../transport';
 
 export const chatsBindings = Object.freeze({
   addChatUser: ['appChatsManager', 'addChatUser'],
@@ -78,6 +78,6 @@ export const chatsBindings = Object.freeze({
 
 export function createChatsService(context) {
   const service = createManagerService(chatsBindings, context);
-  service.peekChat = (chatId) => getTelegramProxy()?.getChat(chatId);
+  service.peekChat = (chatId) => requireTelegramProxy('chats.peekChat').getChat(chatId);
   return service;
 }

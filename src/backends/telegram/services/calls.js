@@ -1,6 +1,6 @@
 import {
   createManagerService,
-  getTelegramProxy,
+  requireTelegramProxy,
   subscribeTelegramServicePortEvent
 } from '../transport';
 
@@ -64,7 +64,7 @@ export function createCallsService(context) {
   const service = createManagerService(callsBindings, context);
   return Object.assign(service, {
     leaveRtmpCallStream: (callId, isEnd) => {
-      getTelegramProxy()?.serviceMessagePort?.invokeVoid('leaveRtmpCall', [callId, isEnd]);
+      requireTelegramProxy('calls.leaveRtmpCallStream').serviceMessagePort.invokeVoid('leaveRtmpCall', [callId, isEnd]);
     },
     onRtmpStreamDestroyed: (listener) =>
       subscribeTelegramServicePortEvent('rtmpStreamDestroyed', listener),

@@ -7,7 +7,7 @@ const read = (value) => typeof value === 'function' ? value() : value;
 export function createPeersStore(options = {}) {
   const localPeers = options.peers || {};
   const getPeersMap = options.getPeers || (() => localPeers);
-  const source = createObservableSnapshot({change: undefined, revision: 0, value: getPeersMap()});
+  const source = createObservableSnapshot({change: undefined, revision: 0, value: localPeers});
   const publish = (change) => source.setSnapshot((snapshot) => ({
     change,
     revision: snapshot.revision + 1,
@@ -81,6 +81,7 @@ export function initPeersBackendSync() {
   if(peersBackendUnsubscribe) {
     return () => disposePeersBackendSync();
   }
+  peersStore.notifyExternal(undefined);
   peersBackendUnsubscribe = backend.peers.subscribePeers((change) => {
     peersStore.notifyExternal(change);
   });

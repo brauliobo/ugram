@@ -1,6 +1,5 @@
 import {
   createManagerService,
-  getTelegramProxy,
   requireTelegramProxy,
   subscribeTelegramMirror
 } from '../transport';
@@ -24,8 +23,8 @@ export function createSettingsService(context) {
   return Object.assign(service, {
     notifyLanguageChange: (language) =>
       requireTelegramProxy('settings.notifyLanguageChange').onLanguageChange(language),
-    peekCommonSettings: () => getTelegramProxy()?.mirrors?.commonSettings,
-    peekState: () => getTelegramProxy()?.mirrors?.state || {},
+    peekCommonSettings: () => requireTelegramProxy('settings.peekCommonSettings').mirrors.commonSettings,
+    peekState: () => requireTelegramProxy('settings.peekState').mirrors.state,
     subscribeCommonSettings: (listener) => subscribeTelegramMirror('commonSettings', listener),
     subscribeState: (listener) => subscribeTelegramMirror('state', listener)
   });

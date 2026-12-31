@@ -65,7 +65,7 @@ export function createDialogsStore(options = {}) {
   let sortedSavedCache;
   let dialogsVersion = 0;
   let folderDialogsCacheVersion = -1;
-  const source = createObservableSnapshot({change: undefined, extras: getExtrasMap(), foldersLoaded, revision: 0, value: getDialogsMap()});
+  const source = createObservableSnapshot({change: undefined, extras: localExtras, foldersLoaded, revision: 0, value: localDialogs});
   const publish = (change) => source.setSnapshot((snapshot) => ({
     change,
     extras: getExtrasMap(),
@@ -113,11 +113,10 @@ export function createDialogsStore(options = {}) {
       sortedSavedCache = undefined;
     }
   };
-  const initialExtras = getExtrasMap();
-  for(const [key, topic] of Object.entries(initialExtras.topics || {})) {
+  for(const [key, topic] of Object.entries(localExtras.topics || {})) {
     updateListIndex('topics', key, undefined, topic);
   }
-  for(const [key, dialog] of Object.entries(initialExtras.monoforum || {})) {
+  for(const [key, dialog] of Object.entries(localExtras.monoforum || {})) {
     updateListIndex('monoforum', key, undefined, dialog);
   }
   const applyList = (kind, key, dialog) => {
@@ -286,6 +285,7 @@ export function initDialogsBackendSync() {
   if(dialogsBackendUnsubscribes) {
     return () => disposeDialogsBackendSync();
   }
+  dialogsStore.notifyDialogsChange(undefined);
   dialogsBackendUnsubscribes = [
     backend.dialogs.subscribeDialogs((change) => {
       dialogsStore.notifyDialogsChange(change);

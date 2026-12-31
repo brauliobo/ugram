@@ -13,7 +13,7 @@ import backend, {
 import {BACKEND_PROVIDER_CONSTANT_KEYS, NULL_PEER_ID} from '@backend/constants';
 import {MODEL_CONTRACT} from '@backend/model';
 import {createTelegramProvider, TELEGRAM_CAPABILITIES, TELEGRAM_SERVICE_BINDINGS} from '@/backends/telegram/index';
-import {getTelegramProxy, setTelegramProxy} from '@/backends/telegram/transport';
+import {getTelegramProxy, getTelegramRootScope, setTelegramProxy, setTelegramRootScope} from '@/backends/telegram/transport';
 import {uiEvents, UI_EVENTS} from '@/ui/uiEvents';
 import ListenerSetter from '@helpers/listenerSetter';
 import apiManagerProxy from '@lib/apiManagerProxy';
@@ -323,36 +323,43 @@ describe('backend contract & Telegram provider', () => {
     expect(() => validateProvider(createFakeCoreProvider({constants: {}}))).toThrow(/constants is missing required key/i);
   });
 
-  it('returns safe synchronous defaults for peeks before the first mirror arrives and when proxy is unregistered', () => {
+  it('throws on every peek when proxy or rootScope is unregistered, and preserves da7f214d9 semantics when registered', () => {
     const prevProxy = getTelegramProxy();
+    const prevRootScope = getTelegramRootScope();
     try {
       setTelegramProxy(null);
-      expect(backend.peers.peekPeer(123)).toBeUndefined();
-      expect(backend.peers.peekIsChannel(123)).toBe(false);
-      expect(backend.users.peekUser(123)).toBeUndefined();
-      expect(backend.chats.peekChat(123)).toBeUndefined();
-      expect(backend.dialogs.peekDialog(123)).toBeUndefined();
-      expect(backend.dialogs.peekForumTopic(123, 1)).toBeUndefined();
-      expect(backend.profile.peekFullPeer(123)).toBeUndefined();
-      expect(backend.messages.peekMessageByPeer(123, 1)).toBeUndefined();
-      expect(backend.messages.peekGroupsFirstMessage({mid: 1, grouped_id: 'g1'})).toBeUndefined();
-      expect(backend.messages.peekMessagesByGroupedId('g1')).toEqual([]);
-      expect(backend.messages.peekMidsByGroupedId('g1')).toEqual([]);
-      expect(backend.session.peekAllTabStates()).toEqual([]);
-      expect(backend.session.peekOpenTabsCount()).toBe(0);
-      expect(backend.session.peekHasTabOpenFor(1)).toBe(false);
-      expect(backend.files.peekCacheContext({}, '')).toEqual({downloaded: 0, url: '', type: ''});
-      expect(backend.files.peekIsServiceWorkerOnline()).toBe(false);
-      expect(backend.session.peekMyId()).toBe(NULL_PEER_ID);
+      setTelegramRootScope(null);
+      for(const domain of BACKEND_DOMAINS) {
+        const contract = BACKEND_CONTRACT[domain];
+        if(!contract.peeks?.length) {
+          continue;
+        }
+        const service = backend[domain];
+        for(const peekName of contract.peeks) {
+          expect(
+            () => service[peekName](123, 1),
+            `${domain}.${peekName} must throw when unregistered`
+          ).toThrow(/is not registered/i);
+        }
+      }
 
       setTelegramProxy(prevProxy);
+      setTelegramRootScope(prevRootScope);
       expect(backend.peers.peekPeer(999999999)).toBeUndefined();
-      expect(backend.messages.peekGroupsFirstMessage({mid: 1, grouped_id: 'missing-group'})).toBeUndefined();
-      expect(backend.messages.peekMessagesByGroupedId('missing-group')).toEqual([]);
+      expect(backend.users.peekUser(999999999)).toBeUndefined();
+      expect(backend.chats.peekChat(999999999)).toBeUndefined();
+      expect(backend.dialogs.peekDialog(999999999)).toBeUndefined();
+      expect(backend.profile.peekFullPeer(999999999)).toBeUndefined();
+      expect(backend.messages.peekMessageByPeer(999999999, 1)).toBeUndefined();
+      expect(() => backend.messages.peekGroupsFirstMessage({mid: 1, grouped_id: 'missing-group'})).toThrow();
       expect(backend.session.peekAllTabStates()).toEqual([]);
       expect(backend.session.peekOpenTabsCount()).toBe(0);
+      expect(backend.session.peekMyId()).toBe(NULL_PEER_ID);
+      expect(backend.session.peekPremium()).toBe(false);
+      expect(backend.session.peekConnectionStatus()).toEqual({});
     } finally {
       setTelegramProxy(prevProxy);
+      setTelegramRootScope(prevRootScope);
     }
   });
 

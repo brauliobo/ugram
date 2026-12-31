@@ -1,4 +1,4 @@
-import {createManagerService, getTelegramProxy} from '../transport';
+import {createManagerService, requireTelegramProxy} from '../transport';
 
 export const usersBindings = Object.freeze({
   addContact: ['appUsersManager', 'addContact'],
@@ -51,6 +51,6 @@ export const usersBindings = Object.freeze({
 
 export function createUsersService(context) {
   const service = createManagerService(usersBindings, context);
-  service.peekUser = (userId) => getTelegramProxy()?.getUser(userId);
+  service.peekUser = (userId) => requireTelegramProxy('users.peekUser').getUser(userId);
   return service;
 }

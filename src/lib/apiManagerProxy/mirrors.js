@@ -178,8 +178,8 @@ export function createProcessMirrorTaskMap(proxy) {
       }
     },
     messages: (payload) => {
-      const messagesMirror = proxy.mirrors.messages ?? (proxy.mirrors.messages = {});
-      const groupedMessages = proxy.mirrors.groupedMessages ?? (proxy.mirrors.groupedMessages = {});
+      const messagesMirror = proxy.mirrors.messages;
+      const groupedMessages = proxy.mirrors.groupedMessages;
       const globalStorageKey = typeof proxy.getGlobalHistoryMessagesStorage === 'function' ?
         proxy.getGlobalHistoryMessagesStorage() :
         `${NULL_PEER_ID}_history`;
@@ -407,7 +407,6 @@ export const mirrorMethods = {
     if(this.mirrorHub) {
       return this.mirrorHub.subscribe(name, listener);
     }
-    this.mirrorListeners ??= new Map();
     let set = this.mirrorListeners.get(name);
     if(!set) {
       set = new Set();
@@ -424,7 +423,7 @@ export const mirrorMethods = {
       this.mirrorHub.emit(name, event);
       return;
     }
-    const set = this.mirrorListeners?.get(name);
+    const set = this.mirrorListeners.get(name);
     if(!set || !set.size) {
       return;
     }
@@ -434,7 +433,7 @@ export const mirrorMethods = {
   },
 
   applyStateKey(key, value) {
-    const state = this.mirrors.state ?? (this.mirrors.state = {});
+    const state = this.mirrors.state;
     const path = splitDeepPath(key);
     let target = state;
     let createdIntermediate = false;
@@ -456,7 +455,7 @@ export const mirrorMethods = {
   },
 
   applyStateSnapshot(snapshot) {
-    const state = this.mirrors.state ?? (this.mirrors.state = {});
+    const state = this.mirrors.state;
     if(!isPlainRecord(snapshot)) {
       return false;
     }
@@ -477,7 +476,6 @@ export const mirrorMethods = {
   },
 
   reconcilePeer(peerId, peer) {
-    this.mirrors.peers ??= {};
     if(!applyReconciledRecord(this.mirrors.peers, peerId, peer)) {
       return false;
     }
@@ -489,7 +487,6 @@ export const mirrorMethods = {
     if(!nextPeers) {
       return false;
     }
-    this.mirrors.peers ??= {};
     const peerIds = [];
     for(const [peerId, peer] of Object.entries(nextPeers)) {
       if(applyReconciledRecord(this.mirrors.peers, peerId, peer)) {
@@ -504,7 +501,6 @@ export const mirrorMethods = {
   },
 
   reconcileDialog(peerId, dialog) {
-    this.mirrors.dialogs ??= {};
     if(!applyReconciledRecord(this.mirrors.dialogs, peerId, dialog)) {
       return false;
     }
@@ -516,7 +512,6 @@ export const mirrorMethods = {
     if(!nextDialogs) {
       return false;
     }
-    this.mirrors.dialogs ??= {};
     const peerIds = [];
     for(const [peerId, dialog] of Object.entries(nextDialogs)) {
       if(applyReconciledRecord(this.mirrors.dialogs, peerId, dialog)) {
@@ -531,7 +526,6 @@ export const mirrorMethods = {
   },
 
   reconcileDialogList(kind, key, dialog) {
-    this.mirrors.dialogLists ??= {monoforum: {}, saved: {}, topics: {}};
     const bucket = this.mirrors.dialogLists[kind];
     if(!bucket) {
       return false;
@@ -546,7 +540,6 @@ export const mirrorMethods = {
   },
 
   reconcileDialogLists(next) {
-    this.mirrors.dialogLists ??= {monoforum: {}, saved: {}, topics: {}};
     let changed = false;
     const updates = [];
     for(const kind of DIALOG_LIST_KINDS) {
@@ -573,7 +566,6 @@ export const mirrorMethods = {
   },
 
   getOrCreateHistoryStorage(historyStorageKey) {
-    this.mirrors.historyStorages ??= {};
     return this.mirrors.historyStorages[historyStorageKey] ||
       (this.mirrors.historyStorages[historyStorageKey] = createHistoryStorage(historyStorageKey));
   },
@@ -633,7 +625,7 @@ export const mirrorMethods = {
   },
 
   getAllTabStates() {
-    return [...(this.allTabStates || [])];
+    return [...this.allTabStates];
   },
 
   getCacheContext(media, thumbSize = THUMB_TYPE_FULL, key = getThumbKey(media)) {
@@ -698,9 +690,6 @@ export const mirrorMethods = {
       return message;
     }
     const storage = this.mirrors.groupedMessages[message.grouped_id];
-    if(!storage) {
-      return undefined;
-    }
     let minMid = Number.MAX_SAFE_INTEGER;
     for(const [, msg] of storage) {
       if(msg.mid < minMid) {
@@ -711,19 +700,12 @@ export const mirrorMethods = {
   },
 
   getMidsByGroupedId(groupedId, sort = 'asc') {
-    const storage = this.mirrors.groupedMessages[groupedId];
-    if(!storage) {
-      return [];
-    }
-    return getObjectKeysAndSort(storage, sort);
+    return getObjectKeysAndSort(this.mirrors.groupedMessages[groupedId], sort);
   },
 
   getMessagesByGroupedId(groupedId) {
-    const storage = this.mirrors.groupedMessages[groupedId];
-    if(!storage) {
-      return [];
-    }
     const mids = this.getMidsByGroupedId(groupedId, 'asc');
+    const storage = this.mirrors.groupedMessages[groupedId];
     return mids.map((mid) => storage.get(mid));
   },
 

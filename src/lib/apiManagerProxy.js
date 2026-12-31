@@ -48,6 +48,8 @@ export class ApiManagerProxy extends MTProtoMessagePort {
     }
     this.closeMTProtoWorker = noop;
     this.mirrorHub = defaultMirrorHub;
+    this.mirrorListeners = new Map();
+    this.allTabStates = [];
     this.sharedObjectURLUpdateListeners = new Set();
     this.folderUnreadCountCache = new Map();
     this.folderUnreadCacheGeneration = 0;

@@ -1,4 +1,4 @@
-import {createManagerService, getTelegramProxy, subscribeTelegramMirror} from '../transport';
+import {createManagerService, requireTelegramProxy, subscribeTelegramMirror} from '../transport';
 
 export const communitiesBindings = Object.freeze({
   canEditCommunity: ['appCommunitiesManager', 'canEditCommunity'],
@@ -28,12 +28,14 @@ export const communitiesBindings = Object.freeze({
 export function createCommunitiesService(context) {
   const service = createManagerService(communitiesBindings, context);
   return Object.assign(service, {
-    peekAllCommunityDialogs: () => getTelegramProxy()?.mirrors?.communityDialogs || {},
-    peekAllCommunityFull: () => getTelegramProxy()?.mirrors?.communityFull || {},
-    peekAllCommunityPeerLinkRequests: () => getTelegramProxy()?.mirrors?.communityPeerLinkRequests || {},
-    peekCommunityDialog: (communityId) => getTelegramProxy()?.getCommunityDialog(communityId),
-    peekCommunityFull: (communityId) => getTelegramProxy()?.getCommunityFull(communityId),
-    peekCommunityPeerLinkRequests: (communityId) => getTelegramProxy()?.getCommunityPeerLinkRequests(communityId),
+    peekAllCommunityDialogs: () => requireTelegramProxy('communities.peekAllCommunityDialogs').mirrors.communityDialogs,
+    peekAllCommunityFull: () => requireTelegramProxy('communities.peekAllCommunityFull').mirrors.communityFull,
+    peekAllCommunityPeerLinkRequests: () =>
+      requireTelegramProxy('communities.peekAllCommunityPeerLinkRequests').mirrors.communityPeerLinkRequests,
+    peekCommunityDialog: (communityId) => requireTelegramProxy('communities.peekCommunityDialog').getCommunityDialog(communityId),
+    peekCommunityFull: (communityId) => requireTelegramProxy('communities.peekCommunityFull').getCommunityFull(communityId),
+    peekCommunityPeerLinkRequests: (communityId) =>
+      requireTelegramProxy('communities.peekCommunityPeerLinkRequests').getCommunityPeerLinkRequests(communityId),
     subscribeCommunityDialogs: (listener) => subscribeTelegramMirror('communityDialogs', listener),
     subscribeCommunityFull: (listener) => subscribeTelegramMirror('communityFull', listener),
     subscribeCommunityPeerLinkRequests: (listener) => subscribeTelegramMirror('communityPeerLinkRequests', listener)

@@ -31,6 +31,7 @@ function createSources() {
     getBrowserLanguage: () => 'en',
     getLanguageSnapshot: () => language,
     getMessage: (_peerId, mid) => messages.get(mid),
+    getMyId: () => 0,
     getSettings: () => settings,
     messages,
     setLanguage(next) {

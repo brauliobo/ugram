@@ -86,6 +86,13 @@ export function getTelegramRootScope() {
   return telegramRootScope;
 }
 
+export function requireTelegramRootScope(operation) {
+  if(!telegramRootScope) {
+    throw new Error(`Telegram rootScope is not registered (called ${operation})`);
+  }
+  return telegramRootScope;
+}
+
 export function subscribeTelegramMirror(name, listener) {
   if(telegramProxy?.mirrorHub) {
     return telegramProxy.mirrorHub.subscribe(name, listener);

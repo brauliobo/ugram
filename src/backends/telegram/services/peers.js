@@ -1,4 +1,4 @@
-import {createManagerService, getTelegramProxy, subscribeTelegramMirror} from '../transport';
+import {createManagerService, requireTelegramProxy, subscribeTelegramMirror} from '../transport';
 
 export const peersBindings = Object.freeze({
   canManageDirectMessages: ['appPeersManager', 'canManageDirectMessages'],
@@ -32,30 +32,20 @@ export const peersBindings = Object.freeze({
 export function createPeersService(context) {
   const service = createManagerService(peersBindings, context);
   return Object.assign(service, {
-    peekAllPeers: () => getTelegramProxy()?.mirrors?.peers || {},
-    peekCanManageBotforumTopics: (peerId) => Boolean(getTelegramProxy()?.canManageBotforumTopics(peerId)),
-    peekCanManageDirectMessages: (peerId) => {
-      const proxy = getTelegramProxy();
-      return proxy ? proxy.canManageDirectMessages(peerId) : false;
-    },
-    peekIsAnonymousSending: (peerId) => {
-      const proxy = getTelegramProxy();
-      if(proxy) {
-        return proxy.isAnonymousSending(peerId);
-      }
-      const isUserPeer = typeof peerId?.isUser === 'function' ? peerId.isUser() : peerId > 0;
-      return isUserPeer ? false : undefined;
-    },
-    peekIsAnyGroup: (peerId) => Boolean(getTelegramProxy()?.isAnyGroup(peerId)),
-    peekIsBot: (peerId) => Boolean(getTelegramProxy()?.isBot(peerId)),
-    peekIsBotforum: (peerId) => Boolean(getTelegramProxy()?.isBotforum(peerId)),
-    peekIsBroadcast: (peerId) => Boolean(getTelegramProxy()?.isBroadcast(peerId)),
-    peekIsBroadcastGroup: (peerId) => Boolean(getTelegramProxy()?.isBroadcastGroup(peerId)),
-    peekIsChannel: (peerId) => Boolean(getTelegramProxy()?.isChannel(peerId)),
-    peekIsForum: (peerId) => Boolean(getTelegramProxy()?.isForum(peerId)),
-    peekIsMegagroup: (peerId) => Boolean(getTelegramProxy()?.isMegagroup(peerId)),
-    peekIsMonoforum: (peerId) => Boolean(getTelegramProxy()?.isMonoforum(peerId)),
-    peekPeer: (peerId) => getTelegramProxy()?.getPeer(peerId),
+    peekAllPeers: () => requireTelegramProxy('peers.peekAllPeers').mirrors.peers,
+    peekCanManageBotforumTopics: (peerId) => requireTelegramProxy('peers.peekCanManageBotforumTopics').canManageBotforumTopics(peerId),
+    peekCanManageDirectMessages: (peerId) => requireTelegramProxy('peers.peekCanManageDirectMessages').canManageDirectMessages(peerId),
+    peekIsAnonymousSending: (peerId) => requireTelegramProxy('peers.peekIsAnonymousSending').isAnonymousSending(peerId),
+    peekIsAnyGroup: (peerId) => requireTelegramProxy('peers.peekIsAnyGroup').isAnyGroup(peerId),
+    peekIsBot: (peerId) => requireTelegramProxy('peers.peekIsBot').isBot(peerId),
+    peekIsBotforum: (peerId) => requireTelegramProxy('peers.peekIsBotforum').isBotforum(peerId),
+    peekIsBroadcast: (peerId) => requireTelegramProxy('peers.peekIsBroadcast').isBroadcast(peerId),
+    peekIsBroadcastGroup: (peerId) => requireTelegramProxy('peers.peekIsBroadcastGroup').isBroadcastGroup(peerId),
+    peekIsChannel: (peerId) => requireTelegramProxy('peers.peekIsChannel').isChannel(peerId),
+    peekIsForum: (peerId) => requireTelegramProxy('peers.peekIsForum').isForum(peerId),
+    peekIsMegagroup: (peerId) => requireTelegramProxy('peers.peekIsMegagroup').isMegagroup(peerId),
+    peekIsMonoforum: (peerId) => requireTelegramProxy('peers.peekIsMonoforum').isMonoforum(peerId),
+    peekPeer: (peerId) => requireTelegramProxy('peers.peekPeer').getPeer(peerId),
     subscribePeers: (listener) => subscribeTelegramMirror('peers', listener)
   });
 }

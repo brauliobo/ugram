@@ -1,4 +1,4 @@
-import {createManagerService, getTelegramProxy, subscribeTelegramMirror} from '../transport';
+import {createManagerService, requireTelegramProxy, subscribeTelegramMirror} from '../transport';
 
 export const dialogsBindings = Object.freeze({
   canManageTopic: ['dialogsStorage', 'canManageTopic'],
@@ -47,15 +47,13 @@ export const dialogsBindings = Object.freeze({
   updateDialogFiltersOrder: ['filtersStorage', 'updateDialogFiltersOrder']
 });
 
-const EMPTY_DIALOG_LISTS = Object.freeze({monoforum: Object.freeze({}), saved: Object.freeze({}), topics: Object.freeze({})});
-
 export function createDialogsService(context) {
   const service = createManagerService(dialogsBindings, context);
   return Object.assign(service, {
-    peekAllDialogs: () => getTelegramProxy()?.mirrors?.dialogs || {},
-    peekDialog: (peerId) => getTelegramProxy()?.getDialog(peerId),
-    peekDialogLists: () => getTelegramProxy()?.mirrors?.dialogLists || EMPTY_DIALOG_LISTS,
-    peekForumTopic: (peerId, id) => getTelegramProxy()?.getForumTopic(peerId, id),
+    peekAllDialogs: () => requireTelegramProxy('dialogs.peekAllDialogs').mirrors.dialogs,
+    peekDialog: (peerId) => requireTelegramProxy('dialogs.peekDialog').getDialog(peerId),
+    peekDialogLists: () => requireTelegramProxy('dialogs.peekDialogLists').mirrors.dialogLists,
+    peekForumTopic: (peerId, id) => requireTelegramProxy('dialogs.peekForumTopic').getForumTopic(peerId, id),
     subscribeDialogLists: (listener) => subscribeTelegramMirror('dialogLists', listener),
     subscribeDialogs: (listener) => subscribeTelegramMirror('dialogs', listener)
   });

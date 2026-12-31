@@ -1,8 +1,7 @@
 import {
   createManagerService,
-  getTelegramProxy,
-  getTelegramRootScope,
   requireTelegramProxy,
+  requireTelegramRootScope,
   subscribeTelegramProxyEvent
 } from '../transport';
 
@@ -36,10 +35,7 @@ export function createSessionService(context) {
     clearWorkerInterval: (intervalId) =>
       requireTelegramProxy('session.clearWorkerInterval').clearInterval(intervalId),
     consumePendingShare: () => {
-      const proxy = getTelegramProxy();
-      if(!proxy) {
-        return undefined;
-      }
+      const proxy = requireTelegramProxy('session.consumePendingShare');
       const share = proxy.share;
       proxy.share = undefined;
       return share;
@@ -58,23 +54,19 @@ export function createSessionService(context) {
       requireTelegramProxy('session.loadCurrentAccountState').loadCurrentAccountState(),
     onNotificationBuild: (listener) =>
       subscribeTelegramProxyEvent('notificationBuild', listener),
-    peekAllTabStates: () => getTelegramProxy()?.getAllTabStates() || [],
-    peekAppConfig: (overwrite) => getTelegramProxy()?.getAppConfig(overwrite),
-    peekConnectionStatus: () => getTelegramRootScope()?.connectionStatus || {},
-    peekHasTabOpenFor: (accountNumber) => Boolean(getTelegramProxy()?.hasTabOpenFor(accountNumber)),
-    peekIsPremiumFeaturesHidden: () => {
-      const proxy = getTelegramProxy();
-      return proxy ? proxy.isPremiumFeaturesHidden() : false;
-    },
-    peekIsPremiumPurchaseBlocked: () => {
-      const proxy = getTelegramProxy();
-      return proxy ? proxy.isPremiumPurchaseBlocked() : false;
-    },
-    peekMyId: () => getTelegramRootScope()?.myId ?? 0,
-    peekOldVersion: () => getTelegramProxy()?.oldVersion,
-    peekOpenTabsCount: () => getTelegramProxy()?.getOpenTabsCount() || 0,
-    peekPremium: () => Boolean(getTelegramRootScope()?.premium),
-    peekTabState: () => getTelegramProxy()?.getTabState() || {},
+    peekAllTabStates: () => requireTelegramProxy('session.peekAllTabStates').getAllTabStates(),
+    peekAppConfig: (overwrite) => requireTelegramProxy('session.peekAppConfig').getAppConfig(overwrite),
+    peekConnectionStatus: () => requireTelegramRootScope('session.peekConnectionStatus').connectionStatus,
+    peekHasTabOpenFor: (accountNumber) => requireTelegramProxy('session.peekHasTabOpenFor').hasTabOpenFor(accountNumber),
+    peekIsPremiumFeaturesHidden: () =>
+      requireTelegramProxy('session.peekIsPremiumFeaturesHidden').isPremiumFeaturesHidden(),
+    peekIsPremiumPurchaseBlocked: () =>
+      requireTelegramProxy('session.peekIsPremiumPurchaseBlocked').isPremiumPurchaseBlocked(),
+    peekMyId: () => requireTelegramRootScope('session.peekMyId').myId,
+    peekOldVersion: () => requireTelegramProxy('session.peekOldVersion').oldVersion,
+    peekOpenTabsCount: () => requireTelegramProxy('session.peekOpenTabsCount').getOpenTabsCount(),
+    peekPremium: () => requireTelegramRootScope('session.peekPremium').premium,
+    peekTabState: () => requireTelegramProxy('session.peekTabState').getTabState(),
     registerPushDevice: (tokenData) =>
       requireTelegramProxy('session.registerPushDevice').pushSingleManager.registerDevice(tokenData),
     registerThreadedWorker: (options) =>
@@ -88,15 +80,7 @@ export function createSessionService(context) {
     setWorkerInterval: (callback, ms) =>
       requireTelegramProxy('session.setWorkerInterval').setInterval(callback, ms),
     toggleUninteruptableActivity: (payload) => {
-      const proxy = getTelegramProxy();
-      if(!proxy) {
-        return;
-      }
-      if(typeof proxy.invokeVoid === 'function') {
-        proxy.invokeVoid('toggleUninteruptableActivity', payload);
-      } else {
-        proxy.invoke('toggleUninteruptableActivity', payload);
-      }
+      requireTelegramProxy('session.toggleUninteruptableActivity').invokeVoid('toggleUninteruptableActivity', payload);
     },
     unregisterPushDevice: (tokenData) =>
       requireTelegramProxy('session.unregisterPushDevice').pushSingleManager.unregisterDevice(tokenData),

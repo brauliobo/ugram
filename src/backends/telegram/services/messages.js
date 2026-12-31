@@ -1,4 +1,4 @@
-import {createManagerService, getTelegramProxy, subscribeTelegramMirror} from '../transport';
+import {createManagerService, requireTelegramProxy, subscribeTelegramMirror} from '../transport';
 
 export const messagesBindings = Object.freeze({
   addBotToChat: ['appMessagesManager', 'addBotToChat'],
@@ -136,32 +136,30 @@ export const messagesBindings = Object.freeze({
 export function createMessagesService(context) {
   const service = createManagerService(messagesBindings, context);
   return Object.assign(service, {
-    peekGlobalHistoryMessagesStorageKey: () => {
-      const proxy = getTelegramProxy();
-      return proxy ? proxy.getGlobalHistoryMessagesStorage() : '0_history';
+    peekGlobalHistoryMessagesStorageKey: () =>
+      requireTelegramProxy('messages.peekGlobalHistoryMessagesStorageKey').getGlobalHistoryMessagesStorage(),
+    peekGroupsFirstMessage: (message) =>
+      requireTelegramProxy('messages.peekGroupsFirstMessage').getGroupsFirstMessage(message),
+    peekHistoryMessagesStorageKey: (peerId) =>
+      requireTelegramProxy('messages.peekHistoryMessagesStorageKey').getHistoryMessagesStorage(peerId),
+    peekHistoryStorages: () =>
+      requireTelegramProxy('messages.peekHistoryStorages').mirrors.historyStorages,
+    peekLogsMessagesStorageKey: (peerId) =>
+      requireTelegramProxy('messages.peekLogsMessagesStorageKey').getLogsMessagesStorage(peerId),
+    peekMessageById: (messageId) =>
+      requireTelegramProxy('messages.peekMessageById').getMessageById(messageId),
+    peekMessageByPeer: (peerId, messageId) =>
+      requireTelegramProxy('messages.peekMessageByPeer').getMessageByPeer(peerId, messageId),
+    peekMessageFromStorage: (storageKey, messageId) =>
+      requireTelegramProxy('messages.peekMessageFromStorage').getMessageFromStorage(storageKey, messageId),
+    peekMessagesByGroupedId: (groupedId) =>
+      requireTelegramProxy('messages.peekMessagesByGroupedId').getMessagesByGroupedId(groupedId),
+    peekMidsByGroupedId: (groupedId, sort = 'asc') =>
+      requireTelegramProxy('messages.peekMidsByGroupedId').getMidsByGroupedId(groupedId, sort),
+    peekStorageMessages: (storageKey) => {
+      const proxy = requireTelegramProxy('messages.peekStorageMessages');
+      return storageKey ? proxy.mirrors.messages[storageKey] : undefined;
     },
-    peekGroupsFirstMessage: (message) => {
-      const proxy = getTelegramProxy();
-      if(proxy) {
-        return proxy.getGroupsFirstMessage(message);
-      }
-      return message?.grouped_id ? undefined : message;
-    },
-    peekHistoryMessagesStorageKey: (peerId) => {
-      const proxy = getTelegramProxy();
-      return proxy ? proxy.getHistoryMessagesStorage(peerId) : `${peerId}_history`;
-    },
-    peekHistoryStorages: () => getTelegramProxy()?.mirrors?.historyStorages || {},
-    peekLogsMessagesStorageKey: (peerId) => {
-      const proxy = getTelegramProxy();
-      return proxy ? proxy.getLogsMessagesStorage(peerId) : `${peerId}_logs`;
-    },
-    peekMessageById: (messageId) => getTelegramProxy()?.getMessageById(messageId),
-    peekMessageByPeer: (peerId, messageId) => getTelegramProxy()?.getMessageByPeer(peerId, messageId),
-    peekMessageFromStorage: (storageKey, messageId) => getTelegramProxy()?.getMessageFromStorage(storageKey, messageId),
-    peekMessagesByGroupedId: (groupedId) => getTelegramProxy()?.getMessagesByGroupedId(groupedId) || [],
-    peekMidsByGroupedId: (groupedId, sort = 'asc') => getTelegramProxy()?.getMidsByGroupedId(groupedId, sort) || [],
-    peekStorageMessages: (storageKey) => (storageKey ? getTelegramProxy()?.mirrors?.messages?.[storageKey] : undefined),
     subscribeHistoryStorages: (listener) => subscribeTelegramMirror('historyStorage', listener)
   });
 }

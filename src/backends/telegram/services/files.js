@@ -1,6 +1,5 @@
 import {
   createManagerService,
-  getTelegramProxy,
   requireTelegramProxy,
   subscribeTelegramServicePortEvent,
   subscribeTelegramSharedObjectURLUpdate
@@ -45,29 +44,30 @@ export function createFilesService(context) {
       subscribeTelegramServicePortEvent('downloadRequestReceived', listener),
     onSharedObjectURLUpdated: (listener) =>
       subscribeTelegramSharedObjectURLUpdate(listener),
-    peekCacheContext: (media, thumbSize, key) => {
-      const proxy = getTelegramProxy();
-      return proxy ? proxy.getCacheContext(media, thumbSize, key) : {downloaded: 0, url: '', type: thumbSize ?? ''};
-    },
-    peekHasServiceWorkerDownloads: () => Boolean(getTelegramProxy()?.serviceMessagePort),
-    peekIsServiceWorkerOnline: () => Boolean(getTelegramProxy()?.isServiceWorkerOnline()),
-    peekStickerCachedThumb: (docId, toneIndex) => getTelegramProxy()?.getStickerCachedThumb(docId, toneIndex),
+    peekCacheContext: (media, thumbSize, key) =>
+      requireTelegramProxy('files.peekCacheContext').getCacheContext(media, thumbSize, key),
+    peekHasServiceWorkerDownloads: () =>
+      Boolean(requireTelegramProxy('files.peekHasServiceWorkerDownloads').serviceMessagePort),
+    peekIsServiceWorkerOnline: () =>
+      requireTelegramProxy('files.peekIsServiceWorkerOnline').isServiceWorkerOnline(),
+    peekStickerCachedThumb: (docId, toneIndex) =>
+      requireTelegramProxy('files.peekStickerCachedThumb').getStickerCachedThumb(docId, toneIndex),
     pingServiceWorker: () =>
       requireTelegramProxy('files.pingServiceWorker').pingServiceWorkerWithIframe(),
     releaseSharedObjectURL: (payload) => {
-      getTelegramProxy()?.invokeVoid?.('releaseSharedObjectURL', payload);
+      requireTelegramProxy('files.releaseSharedObjectURL').invokeVoid('releaseSharedObjectURL', payload);
     },
     setSharedObjectURL: (payload) => {
-      getTelegramProxy()?.invokeVoid?.('setSharedObjectURL', payload);
+      requireTelegramProxy('files.setSharedObjectURL').invokeVoid('setSharedObjectURL', payload);
     },
     toggleStreamInUse: (payload) => {
-      getTelegramProxy()?.serviceMessagePort?.invokeVoid('toggleStreamInUse', payload);
+      requireTelegramProxy('files.toggleStreamInUse').serviceMessagePort.invokeVoid('toggleStreamInUse', payload);
     },
     touchSharedObjectURLs: (urls) => {
-      getTelegramProxy()?.invokeVoid?.('touchSharedObjectURLs', urls);
+      requireTelegramProxy('files.touchSharedObjectURLs').invokeVoid('touchSharedObjectURLs', urls);
     },
     updateObjectURLPins: (updates) => {
-      getTelegramProxy()?.invokeVoid?.('updateObjectURLPins', updates);
+      requireTelegramProxy('files.updateObjectURLPins').invokeVoid('updateObjectURLPins', updates);
     }
   });
 }

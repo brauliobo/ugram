@@ -28,9 +28,9 @@ export function createCommunitiesStore(options) {
   const getFullsMap = options.getFulls || (() => localFulls);
   const getRequestsMap = options.getRequests || (() => localRequests);
   const observable = createObservableSnapshot({
-    dialogs: getDialogsMap(),
-    fulls: getFullsMap(),
-    requests: getRequestsMap(),
+    dialogs: localDialogs,
+    fulls: localFulls,
+    requests: localRequests,
     revision: 0
   });
   const cleanups = [];
@@ -183,6 +183,7 @@ export function initCommunitiesBackendSync() {
     return () => disposeCommunitiesBackendSync();
   }
   let prevJoinedIds = appState.joinedCommunityIds;
+  communitiesStore.notifyExternal();
   communitiesBackendUnsubscribes = [
     backend.events.on(BACKEND_EVENTS.PEER_CACHE_UPDATE, () => communitiesStore.notifyExternal()),
     backend.events.on(BACKEND_EVENTS.APP_STATE_CACHE_UPDATE, (key) => {
