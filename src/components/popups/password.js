@@ -9,7 +9,6 @@ import '@components/popups/confirmation.scss';
 import backend from '@backend';
 
 export async function passwordPopup(options) {
-  const managers = options.managers;
   let state = await backend.privacy.getPasswordState();
   let password = '';
   let resolved = false;
@@ -59,7 +58,6 @@ export async function passwordPopup(options) {
     descriptionArgs: options.descriptionLangArgs,
     descriptionLangKey: options.descriptionLangKey,
     keepBodyWhileLoading: true,
-    managers: options.managers,
     mode: VueRegionMode.PURE_VAPOR,
     navigation: options.navigation,
     animateApp: options.animateApp,

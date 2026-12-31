@@ -20,13 +20,11 @@ export class AgeVerificationPopup {
       },
       className: 'age-verification-popup',
       closable: true,
-      managers: options.managers,
       mode: VueRegionMode.PURE_VAPOR,
       showAvatar: false,
       testId: options.testId || 'age-verification-popup',
       titleLangKey: 'AgeVerification.Title'
     });
-    this.managers = this.popup.managers;
     void this.load();
   }
 

@@ -19,7 +19,6 @@ const props = defineProps({
   peerTitle: {type: String, default: ''},
   threadId: {type: [Number, String], default: undefined},
   topicTitle: {type: String, default: ''},
-  managers: {type: Object, default: undefined},
   onClose: {type: Function, default: undefined}
 });
 
@@ -32,8 +31,7 @@ const state = reactive(createExportDataState({
 }));
 
 const controller = createExportDataController({
-  state,
-  managers: props.managers
+  state
 });
 
 const MEDIA_ITEMS = [

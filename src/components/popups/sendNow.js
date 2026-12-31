@@ -16,14 +16,12 @@ export default class PopupSendNow {
       }]),
       className: 'popup-delete-chat popup-send-now',
       description: count > 1 ? `Send ${count} messages now?` : 'Send message now?',
-      managers: options.managers,
       navigation: options.navigation,
       showAvatar: false,
       testId: options.testId || 'send-now-popup',
       title: `Send Message${count > 1 ? 's' : ''} Now`
     });
     this.popup.show();
-    this.managers = this.popup.managers;
   }
 
   addEventListener(...args) {

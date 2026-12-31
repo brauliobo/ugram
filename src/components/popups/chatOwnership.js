@@ -6,7 +6,7 @@ import makeError from '@helpers/makeError';
 import rootScope from '@lib/rootScope';
 import backend from '@backend';
 
-function pickOwner(chatId, managers, futureOwner) {
+function pickOwner(chatId, futureOwner) {
   return new Promise((resolve, reject) => {
     let selected = false;
     showPickUserPopup({
@@ -15,7 +15,6 @@ function pickOwner(chatId, managers, futureOwner) {
       peerId: chatId.toPeerId(true),
       channelParticipantsUpdateFilter: () => true,
       exceptSelf: true,
-      managers,
       multiSelect: false,
       onClose: () => {
         if(!selected) reject();
@@ -33,7 +32,7 @@ function pickOwner(chatId, managers, futureOwner) {
   });
 }
 
-export async function transferChatOwnership({chatId, userId, managers, leave = false}) {
+export async function transferChatOwnership({chatId, userId, leave = false}) {
   if(!await backend.chats.canTransferOwnership(chatId)) {
     throw makeError('CHAT_CREATOR_REQUIRED');
   }
@@ -46,7 +45,7 @@ export async function transferChatOwnership({chatId, userId, managers, leave = f
       if(leave) return backend.chats.leave(chatId);
       throw error;
     }
-    userId = await pickOwner(chatId, managers, futureOwner);
+    userId = await pickOwner(chatId, futureOwner);
   }
   if(!userId) return false;
   const peerTitle = await wrapPeerTitle({peerId: chatId.toPeerId(true)});
@@ -61,7 +60,6 @@ export async function transferChatOwnership({chatId, userId, managers, leave = f
     button: {langKey: 'Confirm'},
     descriptionLangArgs: [peerTitle],
     descriptionLangKey: 'ChatOwnershipPasswordDescription',
-    managers,
     titleLangKey: 'ChatOwnershipPasswordTitle',
     callback: (password) => leave ?
       backend.chats.transferChatOwnershipAndLeave(chatId, userId, password) :

@@ -18,9 +18,8 @@ import {getDialog as getCachedDialog} from '@stores/dialogs';
 import backend from '@backend';
 
 export function createChatPreviewSession({backgroundHost, chatHost, controller, options}) {
-  const managers = controller.managers;
   const listenerSetter = new ListenerSetter();
-  const chat = new Chat(appImManager, managers, false, {sharedMedia: true});
+  const chat = new Chat(appImManager, false, {sharedMedia: true});
   let backgroundDispose;
   let resizeDispose;
   let windowChangeDispose;

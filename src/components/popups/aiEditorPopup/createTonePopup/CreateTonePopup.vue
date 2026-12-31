@@ -53,7 +53,6 @@ async function attachEmojiPicker() {
   const emojiButtonEl = emojiButton.value?.$el || emojiButton.value;
   if(!emojiButtonEl) return;
   const emojiTab = new EmojiTab({
-    managers: props.controller.managers,
     noPacks: false,
     noSearchGroups: false,
     noRegularEmoji: true,

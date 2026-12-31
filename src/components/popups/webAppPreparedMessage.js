@@ -20,7 +20,6 @@ export default class PopupWebAppPreparedMessage {
         onShare: () => this.share(),
         onCancel: () => this.cancel()
       },
-      managers: undefined,
       mode: VueRegionMode.PURE_VAPOR,
       overlayClosable: true,
       showAvatar: false,

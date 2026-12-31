@@ -1,3 +1,4 @@
+import backend from '@backend';
 import ChatPreviewPopup from '@components/popups/ChatPreviewPopup.vue';
 import {applyChatPreviewGeometry, getChatPreviewGeometry} from '@components/popups/chatPreviewModel';
 import {createVuePopup} from '@components/popups/vuePopupLifecycle';
@@ -10,11 +11,9 @@ export function mountChatPreviewE2E() {
   document.body.append(launcher);
   let activePopup;
 
-  const managers = {
-    appChatsManager: {getChat: async() => undefined},
-    appUsersManager: {getUser: async() => ({first_name: 'Ada', last_name: 'Lovelace', pFlags: {}})},
-    dialogsStorage: {getForumTopic: async() => undefined}
-  };
+  Object.assign(backend.chats, {getChat: async() => undefined});
+  Object.assign(backend.users, {getUser: async() => ({first_name: 'Ada', last_name: 'Lovelace', pFlags: {}})});
+  Object.assign(backend.dialogs, {getForumTopic: async() => undefined});
 
   function sessionFactory({backgroundHost, chatHost, controller, options}) {
     if(options.error) throw new Error('Preview unavailable');
@@ -70,7 +69,6 @@ export function mountChatPreviewE2E() {
         },
         sessionFactory
       },
-      managers,
       navigation: false,
       rtl,
       testId: 'fixture-chat-preview',

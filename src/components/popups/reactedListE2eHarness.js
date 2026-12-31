@@ -1,3 +1,4 @@
+import backend from '@backend';
 import PopupReactedList from '@components/popups/reactedList';
 import '@helpers/peerIdPolyfill';
 
@@ -47,48 +48,45 @@ export function mountReactedListE2E() {
     peerId: peerId.toPeerId(false),
     reaction
   });
-  const managers = {
-    appEmojiManager: {
-      getCustomEmojiDocuments: async() => {
-        calls.push('document:custom:42');
-        return [heartDocument];
+  Object.assign(backend.stickers, {
+    getCustomEmojiDocuments: async() => {
+      calls.push('document:custom:42');
+      return [heartDocument];
+    }
+  });
+  Object.assign(backend.messages, {
+    canViewMessageReadParticipants: async() => !emptyMode,
+    getGroupsFirstMessage: async(message) => {
+      if(failInit) {
+        failInit = false;
+        throw new Error('fixture init failure');
       }
+      return message;
     },
-    appMessagesManager: {
-      canViewMessageReadParticipants: async() => !emptyMode,
-      getGroupsFirstMessage: async(message) => {
-        if(failInit) {
-          failInit = false;
-          throw new Error('fixture init failure');
-        }
-        return message;
-      },
-      getMessageReadParticipants: async() => [{date: 1_700_000_014, user_id: 14}],
-      getMessageReactionsListAndReadParticipants: async(message, limit, reaction, offset, skipRead, skipReactions) => {
-        calls.push(`load:${reaction?._ === 'reactionEmoji' ? reaction.emoticon : reaction?._ === 'reactionCustomEmoji' ? 'custom' : skipReactions ? 'read' : 'all'}:${offset || 'first'}`);
-        if(failList) {
-          failList = false;
-          throw new Error('fixture list failure');
-        }
-        if(skipReactions) return {combined: [row(14)], nextOffset: undefined};
-        if(reaction?._ === 'reactionCustomEmoji') return {combined: [row(12, heart)], nextOffset: undefined};
-        if(reaction?._ === 'reactionEmoji') return {combined: [row(11, fire), row(13, fire)], nextOffset: undefined};
-        if(!offset) return {combined: [row(11, fire), row(12, heart)], nextOffset: 'page-2'};
-        return {combined: [row(12, heart), row(13, fire)], nextOffset: 'page-2'};
+    getMessageReadParticipants: async() => [{date: 1_700_000_014, user_id: 14}],
+    getMessageReactionsListAndReadParticipants: async(message, limit, reaction, offset, skipRead, skipReactions) => {
+      calls.push(`load:${reaction?._ === 'reactionEmoji' ? reaction.emoticon : reaction?._ === 'reactionCustomEmoji' ? 'custom' : skipReactions ? 'read' : 'all'}:${offset || 'first'}`);
+      if(failList) {
+        failList = false;
+        throw new Error('fixture list failure');
       }
-    },
-    appPeersManager: {
-      getPeer: async(peerId) => peers.get(Number(peerId))
-    },
-    appReactionsManager: {
-      canDeleteParticipantReactions: async() => true,
-      getReaction: async() => {
-        calls.push('document:emoji:🔥');
-        return {static_icon: fireDocument};
-      }
-    },
-    appStickersManager: {}
-  };
+      if(skipReactions) return {combined: [row(14)], nextOffset: undefined};
+      if(reaction?._ === 'reactionCustomEmoji') return {combined: [row(12, heart)], nextOffset: undefined};
+      if(reaction?._ === 'reactionEmoji') return {combined: [row(11, fire), row(13, fire)], nextOffset: undefined};
+      if(!offset) return {combined: [row(11, fire), row(12, heart)], nextOffset: 'page-2'};
+      return {combined: [row(12, heart), row(13, fire)], nextOffset: 'page-2'};
+    }
+  });
+  Object.assign(backend.peers, {
+    getPeer: async(peerId) => peers.get(Number(peerId))
+  });
+  Object.assign(backend.reactions, {
+    canDeleteParticipantReactions: async() => true,
+    getReaction: async() => {
+      calls.push('document:emoji:🔥');
+      return {static_icon: fireDocument};
+    }
+  });
   const navigation = {
     setInnerPeer: async({peerId}) => calls.push(`peer:${peerId}`)
   };
@@ -162,7 +160,6 @@ export function mountReactedListE2E() {
         animateApp: false,
         appImManager: navigation,
         avatarControllerFactory,
-        managers,
         navigation: false,
         rtl,
         stickerControllerFactory,

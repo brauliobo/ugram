@@ -23,7 +23,6 @@ export default class PopupChooseGift {
         onConfirm: () => this.finish(),
         onCancel: () => this.cancel()
       },
-      managers: undefined,
       mode: VueRegionMode.PURE_VAPOR,
       overlayClosable: true,
       showAvatar: false,

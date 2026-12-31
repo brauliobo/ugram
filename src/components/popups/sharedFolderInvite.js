@@ -120,7 +120,6 @@ export default class PopupSharedFolderInvite extends PopupElement {
                 noSearch: true,
                 sectionNameLangPackKey: counterI18n.element,
                 avatarSize: 'abitbigger',
-                managers: this.managers,
                 peerType: [],
                 getSubtitleForElement: async (peerId) => {
                     if (alreadyPeerIds === null || alreadyPeerIds === void 0 ? void 0 : alreadyPeerIds.includes(peerId)) {

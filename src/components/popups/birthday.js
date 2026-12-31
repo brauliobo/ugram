@@ -44,7 +44,6 @@ export default async function showBirthdayPopup(props) {
         appSidebarLeft.openPrivacyBirthday();
       }
     },
-    managers: undefined,
     mode: VueRegionMode.PURE_VAPOR,
     overlayClosable: true,
     showAvatar: false,

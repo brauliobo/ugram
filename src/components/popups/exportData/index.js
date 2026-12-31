@@ -19,12 +19,10 @@ export function showExportDataPopup(options = {}) {
       peerTitle: options.peerTitle,
       threadId: options.threadId,
       topicTitle: options.topicTitle,
-      managers: options.managers,
       onClose: () => popup.hide()
     },
     className: 'export-data-popup-shell',
     closable: true,
-    managers: options.managers,
     showAvatar: false,
     testId: options.testId || 'export-data-popup-shell',
     title

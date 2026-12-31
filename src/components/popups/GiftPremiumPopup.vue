@@ -40,7 +40,7 @@ async function gift() {
   if(selectedOption.value) await props.popupProps.onGift?.(selectedOption.value);
 }
 
-getPeerTitle({managers: props.controller.managers, peerId: props.popupProps.peerId, plainText: true, useManagers: true}).then((title) => {
+getPeerTitle({peerId: props.popupProps.peerId, plainText: true, useManagers: true}).then((title) => {
   peerTitle.value = title;
 });
 

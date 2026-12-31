@@ -1,13 +1,12 @@
+import backend from '@backend';
 import {CreateBotController} from '@components/popups/createBot/createBotController';
 import createLimitLine from '@components/limitLine';
 
 export function mountCreateBotPopupE2E() {
+  Object.assign(backend.bots, {
+    checkUsername: async() => 'available'
+  });
   const controller = new CreateBotController({
-    managers: {
-      appBotsManager: {
-        checkUsername: async() => 'available'
-      }
-    },
     suggestedBotName: 'Example bot',
     suggestedUsername: 'example_bot',
     onCreate: async() => true

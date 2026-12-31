@@ -192,7 +192,6 @@ onBeforeUnmount(() => {
         CreatePollMediaAttachment(
           v-if="poll.supportedFor('description').length"
           :attachment="state.descriptionAttachment"
-          :managers="poll.managers"
           :on-attach="(attachment) => setAttachment('description', attachment)"
           :select-media="popupProps.selectMedia"
           :supported-media-types="poll.supportedFor('description')"
@@ -237,7 +236,6 @@ onBeforeUnmount(() => {
         CreatePollMediaAttachment(
           v-if="(option.text || option.attachment) && poll.supportedFor('option').length"
           :attachment="option.attachment"
-          :managers="poll.managers"
           :on-attach="(attachment) => setAttachment('option', attachment, index)"
           :select-media="popupProps.selectMedia"
           :supported-media-types="poll.supportedFor('option')"
@@ -374,7 +372,6 @@ onBeforeUnmount(() => {
           CreatePollMediaAttachment(
             v-if="poll.supportedFor('explanation').length"
             :attachment="state.explanationAttachment"
-            :managers="poll.managers"
             :on-attach="(attachment) => setAttachment('explanation', attachment)"
             :select-media="popupProps.selectMedia"
             :supported-media-types="poll.supportedFor('explanation')"

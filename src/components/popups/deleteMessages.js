@@ -26,7 +26,6 @@ export default class PopupDeleteMessages {
         
             let { peerId, mids, type, onConfirm, threadId } = this;
             mids = mids.slice();
-            const managers = PopupElement.MANAGERS;
             const { peerTitleElement, isBot, messages } = await namedPromises({
                 peerTitleElement: wrapPeerTitle({ peerId, threadId, onlyFirstName: true }),
                 isBot: backend.peers.isBot(peerId),

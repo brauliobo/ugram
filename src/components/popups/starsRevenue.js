@@ -6,7 +6,7 @@ import {createVuePopup} from '@components/popups/vuePopupLifecycle';
 import StarsRevenuePopup from '@components/popups/StarsRevenuePopup.vue';
 import backend from '@backend';
 
-function titleForPeer(managers, peerId, botId) {
+function titleForPeer(peerId, botId) {
   const id = botId?.toPeerId ? botId.toPeerId(false) : undefined;
   return id ? Promise.resolve(backend.peers.getPeer(id)).then((peer) => getPeerDisplayName(peer, {includeUsername: false})) : Promise.resolve(undefined);
 }
@@ -14,7 +14,6 @@ function titleForPeer(managers, peerId, botId) {
 export class StarsRevenueController {
   constructor(options = {}) {
     this.options = options;
-    this.managers = options.managers;
     this.peerId = options.peerId || rootScope.myId;
     this.state = {
       connected: [],
@@ -38,7 +37,6 @@ export class StarsRevenueController {
       closable: true,
       layoutComponent: StarsRevenuePopup,
       layoutProps: this.layoutProps(),
-      managers: this.managers,
       mode: VueRegionMode.PURE_VAPOR,
       overlayClosable: true,
       showAvatar: false,
@@ -131,12 +129,12 @@ export class StarsRevenueController {
       if(version !== this.affiliatesVersion) return;
       const connected = await Promise.all((connectedResult?.connected_bots || []).map(async(item) => ({
         ...item,
-        title: await titleForPeer(this.managers, this.peerId, item.bot_id)
+        title: await titleForPeer(this.peerId, item.bot_id)
       })));
       if(version !== this.affiliatesVersion) return;
       const suggested = await Promise.all((suggestedResult?.suggested_bots || []).map(async(item) => ({
         ...item,
-        title: await titleForPeer(this.managers, this.peerId, item.bot_id)
+        title: await titleForPeer(this.peerId, item.bot_id)
       })));
       if(version !== this.affiliatesVersion) return;
       this.update({connected, loadingAffiliates: false, suggested});

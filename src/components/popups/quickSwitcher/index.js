@@ -53,7 +53,6 @@ export function openQuickSwitcherPopup(options = {}) {
     closable: true,
     layoutComponent: QuickSwitcherPopup,
     layoutProps: {
-      managers: options.managers,
       foldersSource: options.foldersSource || foldersSource,
       myId: options.myId !== undefined ? options.myId : rootScope.myId,
       dialogs: options.dialogs,

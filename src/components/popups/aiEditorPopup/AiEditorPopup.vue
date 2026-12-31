@@ -125,7 +125,6 @@ async function chooseLanguage() {
 async function createTone() {
   const {default: showCreateTonePopup} = await import('@components/popups/aiEditorPopup/createTonePopup');
   showCreateTonePopup({
-    managers: props.controller.managers,
     onSubmit: async(payload) => {
       const tone = await backend.ai.createTone(payload);
       model.addTone(tone);
@@ -200,7 +199,7 @@ function onToneMenuSelect(tone, item) {
 onMounted(async() => {
   unsubscribe = model.subscribe((value) => snapshot.value = value);
   i18n.subscribe(() => languageVersion.value++, lifecycle);
-  limits.value = await getAiEditorLimits(props.controller.managers);
+  limits.value = await getAiEditorLimits();
   await nextTick();
   const sendButtonEl = sendButton.value?.$el || sendButton.value;
   if(options.onSend && !options.isScheduled && sendButtonEl) {

@@ -13,7 +13,6 @@ export default class PopupStarGiftValue {
       closable: true,
       layoutComponent: StarGiftValuePopup,
       layoutProps: options,
-      managers: undefined,
       mode: VueRegionMode.PURE_VAPOR,
       overlayClosable: true,
       showAvatar: false,
@@ -21,9 +20,6 @@ export default class PopupStarGiftValue {
     });
   }
 
-  get managers() {
-    return this.popup.managers;
-  }
 
   addEventListener(...args) {
     return this.popup.addEventListener(...args);

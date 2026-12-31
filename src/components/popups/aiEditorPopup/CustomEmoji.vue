@@ -35,7 +35,6 @@ async function render() {
     docId: props.docId,
     size: props.size,
     wrapOptions: {
-      managers: props.controller.managers,
       middleware: props.controller.middleware,
       textColor: 'primary-text-color'
     }

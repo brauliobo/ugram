@@ -159,7 +159,6 @@ onBeforeUnmount(() => {
             v-else-if="reactionDocument(tab.reaction)"
             :controller-factory="popupProps.stickerControllerFactory"
             :document="reactionDocument(tab.reaction)"
-            :manager="controller.managers.appStickersManager"
             :size="24"
             group="REACTIONS-LIST"
           )
@@ -207,7 +206,6 @@ onBeforeUnmount(() => {
                 v-if="reactionDocument(row.reaction)"
                 :controller-factory="popupProps.stickerControllerFactory"
                 :document="reactionDocument(row.reaction)"
-                :manager="controller.managers.appStickersManager"
                 :size="24"
                 group="REACTIONS-LIST"
               )

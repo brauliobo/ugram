@@ -20,7 +20,6 @@ export default function showChatPreviewPopup(options) {
     className: `popup-chat-preview${mediaSizes.isMobile ? '' : ' no-overlay'}`,
     layoutComponent: ChatPreviewPopup,
     layoutProps: {options},
-    managers: options.managers,
     mode: VueRegionMode.PURE_VAPOR,
     overlayClosable: true,
     testId: options.testId || 'chat-preview-popup',

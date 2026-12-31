@@ -12,7 +12,6 @@ export class CreatePollController {
   constructor(options) {
     this.options = options;
     this.model = new CreatePollModel(options);
-    this.managers = options.managers;
     this.canEncodeVideo = false;
     this.disposed = false;
   }

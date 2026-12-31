@@ -23,7 +23,6 @@ export default class PopupPaymentVerification {
       closable: true,
       layoutComponent: PaymentVerificationPopup,
       layoutProps: {url, openPathAfter, onComplete: (path) => this.complete(path)},
-      managers: undefined,
       mode: VueRegionMode.PURE_VAPOR,
       overlayClosable: true,
       showAvatar: false,
@@ -32,9 +31,6 @@ export default class PopupPaymentVerification {
     this.popup.show();
   }
 
-  get managers() {
-    return this.popup.managers;
-  }
 
   complete(path) {
     this.dispatchEvent('finish');

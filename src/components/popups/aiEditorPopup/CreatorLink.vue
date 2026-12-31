@@ -14,7 +14,6 @@ const title = ref('');
 async function refreshTitle() {
   const {default: getPeerTitle} = await import('@components/wrappers/getPeerTitle');
   const nextTitle = await getPeerTitle({
-    managers: props.controller.managers,
     peerId: props.peerId,
     plainText: true,
     useManagers: true

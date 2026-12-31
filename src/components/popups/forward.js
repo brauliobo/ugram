@@ -147,8 +147,7 @@ export default async function showForwardPopup(peerIdMids, _onSelect, noTopics, 
       forwardParams: footerController.getForwardParams(),
       slowModeParams: {
         peerId,
-        element: btnRef,
-        managers: undefined
+        element: btnRef
       }
     });
     return !!result;

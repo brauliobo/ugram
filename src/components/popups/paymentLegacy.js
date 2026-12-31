@@ -4,7 +4,7 @@ import {getCardDetailsInfo, getPaymentBrandIconPath} from './paymentCheckoutMode
 
 export default class PopupPayment {
   constructor(options = {}) {
-    this.controller = new PaymentCheckoutController({...options, managers: options.managers});
+    this.controller = new PaymentCheckoutController({...options});
   }
 
   setPaymentForm(paymentForm) {

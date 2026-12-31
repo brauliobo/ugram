@@ -28,9 +28,6 @@ export default class PopupStarsPay {
     });
   }
 
-  get managers() {
-    return this.popup.managers;
-  }
 
   get form() {
     return this.paymentForm || this.transaction;

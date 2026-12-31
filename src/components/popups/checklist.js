@@ -30,7 +30,6 @@ export default function showChecklistPopup(options) {
       onSubmit: (payload) => submit({popup, chat, editMessage, appending, payload}),
       onCancel: () => popup.hide()
     },
-    managers: undefined,
     mode: VueRegionMode.PURE_VAPOR,
     overlayClosable: true,
     showAvatar: false,

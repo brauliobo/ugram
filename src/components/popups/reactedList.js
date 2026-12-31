@@ -95,7 +95,6 @@ export default class PopupReactedList extends VuePopupLifecycle {
         avatarControllerFactory: options.avatarControllerFactory,
         stickerControllerFactory: options.stickerControllerFactory
       },
-      managers: options.managers,
       mode: VueRegionMode.PURE_VAPOR,
       navigation: options.navigation,
       overlayClosable: true,
@@ -321,7 +320,6 @@ export default class PopupReactedList extends VuePopupLifecycle {
       participantPeerId: row.peerId,
       knownReaction: row.reaction,
       isMyReaction: row.isMyReaction,
-      managers: this.managers,
       onConfirm: () => this.hide()
     });
   }

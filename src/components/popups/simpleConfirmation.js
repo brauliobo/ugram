@@ -9,11 +9,9 @@ export class SimpleConfirmationPopup {
       className: 'popup-peer popup-confirmation',
       descriptionArgs: options.descriptionArgs,
       descriptionLangKey: options.descriptionLangKey,
-      managers: options.managers,
       testId: options.testId || 'simple-confirmation-popup',
       titleLangKey: options.titleLangKey
     });
-    this.managers = this.popup.managers;
   }
 
   addEventListener(...args) {
@@ -53,7 +51,6 @@ export class SimpleConfirmationPopup {
         buttons,
         descriptionArgs: options.descriptionArgs,
         descriptionLangKey: options.descriptionLangKey,
-        managers: options.managers,
         testId: options.testId || 'simple-confirmation-popup',
         titleLangKey: options.titleLangKey
       });

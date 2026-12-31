@@ -109,7 +109,6 @@ function resolveActiveTheme(themes, selectedThemeId, baseTheme) {
 
 export function createMyQrCodeModel(options, dependencies = {}) {
   const lifecycle = createAdapterLifecycle();
-  const managers = dependencies.managers;
   const eventSource = dependencies.eventSource || rootScope;
   const settingsAdapter = dependencies.settingsAdapter || createAppSettingsContract();
   const theme = dependencies.themeController || themeController;

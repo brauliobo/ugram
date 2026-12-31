@@ -19,7 +19,6 @@ export default class PopupStarGiftUpgrade {
         onSubmit: () => this.upgrade(),
         onPriceDetails: () => this.openPriceDetails()
       },
-      managers: undefined,
       mode: VueRegionMode.PURE_VAPOR,
       overlayClosable: true,
       showAvatar: false,

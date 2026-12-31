@@ -46,7 +46,6 @@ function mapTopicDialog(topic, peerId, isMonoforum) {
 
 export function createForwardPickerController(options) {
   const listeners = new Set();
-  const managers = options.managers;
   const useTopics = options.useTopics !== false;
   const showRecentLists = options.showRecentLists !== false && options.multiSelect !== false;
   const recentListsStorage = options.storage;
@@ -85,7 +84,6 @@ export function createForwardPickerController(options) {
     filterPeerTypeBy: options.filterPeerTypeBy,
     folderId: options.folderId,
     includeArchived: options.includeArchived,
-    managers,
     peerTypes: options.peerTypes,
     selfPeerId: options.selfPeerId,
     onLimitReached: options.onLimitReached
@@ -338,7 +336,7 @@ export function createForwardPickerController(options) {
     searchedTopics = null;
     emit();
     const peerId = activeForumPeerId;
-    if(peerId === undefined || activeForumIsMonoforum || !backend.dialogs.getDialogs) {
+    if(peerId === undefined || activeForumIsMonoforum) {
       return;
     }
     topicSearchTimer = setTimeout(async() => {

@@ -25,45 +25,43 @@ export function mountAiEditorE2E() {
     slug: 'friendly',
     title: 'Friendly'
   };
-  const managers = {
-    aiTonesManager: {
-      composeMessageWithAi: async(args) => {
-        calls.push(`compose:${args.proofRead ? 'fix' : args.translateTo ? 'translate' : 'style'}`);
-        if(failCompose) {
-          failCompose = false;
-          return {ok: false};
+  Object.assign(backend.ai, {
+    composeMessageWithAi: async(args) => {
+      calls.push(`compose:${args.proofRead ? 'fix' : args.translateTo ? 'translate' : 'style'}`);
+      if(failCompose) {
+        failCompose = false;
+        return {ok: false};
+      }
+      return {
+        ok: true,
+        data: {
+          resultText: {_: 'textWithEntities', text: 'Corrected result', entities: []},
+          diffText: {_: 'textWithEntities', text: 'Corrected diff', entities: []}
         }
-        return {
-          ok: true,
-          data: {
-            resultText: {_: 'textWithEntities', text: 'Corrected result', entities: []},
-            diffText: {_: 'textWithEntities', text: 'Corrected diff', entities: []}
-          }
-        };
-      },
-      createTone: async(payload) => {
-        calls.push(`create:${payload.title}`);
-        return {...createdTone, ...payload};
-      },
-      deleteTone: async() => calls.push('delete-tone'),
-      editTone: async(payload) => ({...createdTone, ...payload}),
-      fetchExample: async(_tone, number) => ({
-        from: {_: 'textWithEntities', text: `Before ${number}`, entities: []},
-        to: {_: 'textWithEntities', text: `After ${number}`, entities: []}
-      }),
-      getTones: async() => [],
-      removeSavedTone: async() => calls.push('unsave-tone'),
-      saveTone: async(_tone, unsave) => calls.push(unsave ? 'unsave-tone' : 'save-tone')
+      };
     },
-    apiManager: {
-      getAppConfig: async() => ({
-        aicompose_tone_examples_num: 2,
-        aicompose_tone_prompt_length_max: 32,
-        aicompose_tone_saved_limit_default: 1,
-        aicompose_tone_title_length_max: 12
-      })
-    }
-  };
+    createTone: async(payload) => {
+      calls.push(`create:${payload.title}`);
+      return {...createdTone, ...payload};
+    },
+    deleteTone: async() => calls.push('delete-tone'),
+    editTone: async(payload) => ({...createdTone, ...payload}),
+    fetchExample: async(_tone, number) => ({
+      from: {_: 'textWithEntities', text: `Before ${number}`, entities: []},
+      to: {_: 'textWithEntities', text: `After ${number}`, entities: []}
+    }),
+    getTones: async() => [],
+    removeSavedTone: async() => calls.push('unsave-tone'),
+    saveTone: async(_tone, unsave) => calls.push(unsave ? 'unsave-tone' : 'save-tone')
+  });
+  Object.assign(backend.session, {
+    getAppConfig: async() => ({
+      aicompose_tone_examples_num: 2,
+      aicompose_tone_prompt_length_max: 32,
+      aicompose_tone_saved_limit_default: 1,
+      aicompose_tone_title_length_max: 12
+    })
+  });
 
   function show({error = false, rtl = false} = {}) {
     activePopup?.forceHide();
@@ -87,7 +85,6 @@ export function mountAiEditorE2E() {
       className: `${popupStyles.popup} ai-editor-popup`,
       layoutComponent: AiEditorPopup,
       layoutProps: {model, myId: 1..toPeerId(), options},
-      managers,
       navigation: false,
       rtl,
       testId: 'fixture-ai-editor'
@@ -101,7 +98,6 @@ export function mountAiEditorE2E() {
     return showCreateTonePopup({
       disableEmojiPicker: true,
       initialValues: {emojiId: 77},
-      managers,
       onSubmit: backend.ai.createTone,
       renderEmoji: (host) => host.append('★'),
       rtl,
@@ -113,7 +109,6 @@ export function mountAiEditorE2E() {
     const {default: showViewTonePopup} = await import('@components/popups/aiEditorPopup/viewTonePopup');
     return showViewTonePopup({
       isSaved,
-      managers,
       rtl,
       savedTones: limit ? 1 : 0,
       testId: 'fixture-view-tone',
@@ -131,7 +126,6 @@ export function mountAiEditorE2E() {
   const state = {
     calls,
     launcher,
-    managers,
     getActiveModelSnapshot: () => activeModel?.getSnapshot(),
     show,
     showCreate,

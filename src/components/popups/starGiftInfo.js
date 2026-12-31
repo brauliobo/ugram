@@ -49,7 +49,6 @@ export default class PopupStarGiftInfo {
       closable: true,
       layoutComponent: StarGiftInfoPopup,
       layoutProps: this.layoutProps,
-      managers: undefined,
       mode: VueRegionMode.PURE_VAPOR,
       overlayClosable: true,
       showAvatar: false,

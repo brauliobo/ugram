@@ -29,12 +29,10 @@ async function copyQrCode(blob, profileUrl) {
 }
 
 export function createMyQrCodePopup(options, dependencies = {}) {
-  const managers = dependencies.managers;
   const theme = dependencies.themeController || themeController;
   const testId = dependencies.testId || 'my-qr-popup';
   const model = createMyQrCodeModel(options, {
     eventSource: dependencies.eventSource,
-    managers,
     mode: dependencies.mode || VueRegionMode.PURE_VAPOR,
     myId: dependencies.myId,
     settingsAdapter: dependencies.settingsAdapter,
@@ -51,7 +49,6 @@ export function createMyQrCodePopup(options, dependencies = {}) {
       createWallpaperSource: dependencies.createWallpaperSource,
       avatarComponent: dependencies.avatarComponent ? markRaw(dependencies.avatarComponent) : undefined,
       loadQrConstructor: dependencies.loadQrConstructor || (() => import('qr-code-styling').then((module) => module.default)),
-      managers,
       model,
       onRenderError: dependencies.onRenderError,
       paintQrCode: dependencies.paintQrCode,
@@ -59,7 +56,6 @@ export function createMyQrCodePopup(options, dependencies = {}) {
       themePickerComponent: dependencies.themePickerComponent ? markRaw(dependencies.themePickerComponent) : undefined,
       themeController: theme
     },
-    managers,
     mode: dependencies.mode || VueRegionMode.PURE_VAPOR,
     navigation: dependencies.navigation,
     overlayClosable: true,
@@ -73,7 +69,6 @@ export function createMyQrCodePopup(options, dependencies = {}) {
 }
 
 export default async function showMyQrCodePopup(peerId = rootScope.myId, options) {
-  const managers = undefined;
   const peer = peerId === rootScope.myId ?
     await backend.users.getSelf() :
     await backend.peers.getPeer(peerId);

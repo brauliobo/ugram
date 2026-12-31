@@ -237,7 +237,6 @@ function attachMediaHoverActions(popup, params, file, isVideo) {
           mediaType: isVideo ? 'video' : 'image',
           mediaSrc,
           getMediaBlob: async() => file,
-          managers: popup.managers,
           imageType: 'image/jpeg',
           imageQuality: file.size > PHOTO_HEAVY_BYTES ? PHOTO_COMPRESSED_QUALITY : undefined,
           onEditFinish: (result) => {

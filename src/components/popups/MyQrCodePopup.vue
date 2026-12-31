@@ -84,7 +84,6 @@ async function rebuildWallpaper() {
     const created = await (props.popupProps.createWallpaperSource || createQrWallpaperSource)({
       element: root.value,
       height: EXPORT_LAYOUT.canvasH,
-      managers: props.popupProps.managers,
       theme: active.theme,
       wallPaper: active.wallPaper,
       width: EXPORT_LAYOUT.canvasW

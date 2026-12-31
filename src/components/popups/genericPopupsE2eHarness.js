@@ -1,3 +1,4 @@
+import backend from '@backend';
 import {createVuePopup, withCancelButton} from '@components/popups/vuePopupLifecycle';
 import PopupMute from '@components/popups/mute';
 import PopupSendNow from '@components/popups/sendNow';
@@ -10,15 +11,13 @@ export function mountGenericPopupsE2E() {
   launcher.textContent = 'Open popup';
   launcher.dataset.testid = 'popup-launcher';
   document.body.append(launcher);
-  const managers = {
-    appMessagesManager: {
-      mutePeer: async({muteUntil}) => {
-        calls.push(`mute:${muteUntil}`);
-        if(failMute) throw new Error('Mute failed');
-      },
-      sendScheduledMessages: () => new Promise((resolve) => resolveSend = resolve)
-    }
-  };
+  Object.assign(backend.messages, {
+    mutePeer: async({muteUntil}) => {
+      calls.push(`mute:${muteUntil}`);
+      if(failMute) throw new Error('Mute failed');
+    },
+    sendScheduledMessages: () => new Promise((resolve) => resolveSend = resolve)
+  });
 
   function showConfirmation(options = {}) {
     const popup = createVuePopup({
@@ -49,7 +48,6 @@ export function mountGenericPopupsE2E() {
     showMute() {
       new PopupMute(42, undefined, undefined, {
         animateApp: false,
-        managers,
         navigation: false,
         showAvatar: false,
         testId: 'mute-popup'
@@ -58,7 +56,6 @@ export function mountGenericPopupsE2E() {
     showSendNow() {
       new PopupSendNow(42, [7, 8], () => calls.push('send:confirm'), {
         animateApp: false,
-        managers,
         navigation: false,
         testId: 'send-now-popup'
       });

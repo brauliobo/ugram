@@ -1,6 +1,5 @@
 import {ObjectURLScope} from '@helpers/objectUrl';
 import {getPlatformShell} from '@/ugram/platform';
-import appDownloadManager from '@lib/appDownloadManager';
 import {createZipArchive} from '@lib/export/exportArchive';
 import {
   fetchExportContacts,
@@ -294,36 +293,29 @@ function errorMessage(error) {
   return String(error || 'Export failed');
 }
 
-function resolveDownloadManager(options, managers) {
+function resolveDownloadManager(options) {
   if(options.downloadManager) return options.downloadManager;
-  if(managers?.appDownloadManager) return managers.appDownloadManager;
-  if(typeof backend.files.downloadMedia === 'function') {
-    return {
-      downloadMedia: (downloadOptions) => backend.files.downloadMedia(downloadOptions)
-    };
-  }
-  return appDownloadManager;
+  return {
+    downloadMedia: (downloadOptions) => backend.files.downloadMedia(downloadOptions)
+  };
 }
 
-async function resolveAccountPeerTargets(managers, state, explicitPeerIds) {
+async function resolveAccountPeerTargets(state, explicitPeerIds) {
   if(Array.isArray(explicitPeerIds) && explicitPeerIds.length) {
     return explicitPeerIds.map((peerId) => ({peerId, title: String(peerId)}));
   }
-  const dialogsGetter = backend.messages.getDialogs || backend.dialogs.getDialogs;
-  if(typeof dialogsGetter === 'function') {
-    try {
-      const result = await dialogsGetter({limit: 100});
-      const dialogs = Array.isArray(result) ? result : (result?.dialogs || []);
-      const targets = [];
-      for(const dialog of dialogs) {
-        const peerId = dialog?.peerId ?? dialog?.peer?.user_id ?? dialog?.peer?.chat_id ?? dialog?.peer?.channel_id;
-        if(peerId === undefined || peerId === null) continue;
-        targets.push({peerId, title: dialog?.title || String(peerId)});
-      }
-      if(targets.length) return targets;
-    } catch{
-      // Fall back to peerId if provided.
+  try {
+    const result = await backend.messages.getDialogs({limit: 100});
+    const dialogs = Array.isArray(result) ? result : (result?.dialogs || []);
+    const targets = [];
+    for(const dialog of dialogs) {
+      const peerId = dialog?.peerId ?? dialog?.peer?.user_id ?? dialog?.peer?.chat_id ?? dialog?.peer?.channel_id;
+      if(peerId === undefined || peerId === null) continue;
+      targets.push({peerId, title: dialog?.title || String(peerId)});
     }
+    if(targets.length) return targets;
+  } catch{
+    // Fall back to peerId if provided.
   }
   if(state.peerId) {
     return [{peerId: state.peerId, title: state.peerTitle || String(state.peerId)}];
@@ -334,7 +326,6 @@ async function resolveAccountPeerTargets(managers, state, explicitPeerIds) {
 export function createExportDataController(options) {
   const {
     state,
-    managers,
     peerIds,
     pageLimit = 100,
     maxPagesPerPeer = 200,
@@ -343,7 +334,7 @@ export function createExportDataController(options) {
   } = options;
   const objectUrlScope = options.objectUrlScope || new ObjectURLScope();
   const downloadImpl = options.triggerDownload || triggerBrowserDownload;
-  const downloadManager = resolveDownloadManager(options, managers);
+  const downloadManager = resolveDownloadManager(options);
   let cancelled = false;
   let disposed = false;
   let takeoutActive = false;
@@ -519,14 +510,14 @@ export function createExportDataController(options) {
       let contactsPayload;
       if(state.scope === 'account' && state.accountSections.contacts) {
         setProgress(5, 100, 'contacts');
-        contactsPayload = await fetchExportContacts(managers, {exportDate});
+        contactsPayload = await fetchExportContacts({exportDate});
         if(cancelled || disposed) return false;
         state.exportedContactsCount = contactsPayload.list.length;
         notify();
       }
 
       const targets = state.scope === 'account' ?
-        await resolveAccountPeerTargets(managers, state, peerIds) :
+        await resolveAccountPeerTargets(state, peerIds) :
         [{peerId: state.peerId, title: state.peerTitle || String(state.peerId || '')}];
 
       const exportedChats = [];

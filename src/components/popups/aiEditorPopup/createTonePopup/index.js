@@ -8,8 +8,7 @@ import {getAiEditorLimits} from '@components/popups/aiEditorPopup/controller';
 import shellStyles from '@/scss/modulePartials/tonePopupShell.module.scss';
 
 export default async function showCreateTonePopup(options) {
-  const managers = options.managers;
-  const limits = await getAiEditorLimits(managers);
+  const limits = await getAiEditorLimits();
   const model = createToneFormModel({...options, limits});
   const popup = createVuePopup({
     className: `${shellStyles.popup} ai-tone-popup`,
@@ -24,7 +23,6 @@ export default async function showCreateTonePopup(options) {
       submitLangKey: options.submitLangKey || 'Create',
       titleLangKey: options.titleLangKey || 'AiEditor.NewStyle.Title'
     },
-    managers,
     mode: VueRegionMode.PURE_VAPOR,
     rtl: options.rtl,
     testId: options.testId || 'create-tone-popup'

@@ -12,7 +12,7 @@ function getSource(options) {
   return {text: options.textWithEntities};
 }
 
-export function createTranslatePopupModel(options, managers) {
+export function createTranslatePopupModel(options) {
   const i18n = createI18nAdapter();
   const listeners = new Set();
   const source = getSource(options);

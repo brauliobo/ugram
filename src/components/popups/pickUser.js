@@ -76,7 +76,6 @@ export default function showPickUserPopup(options) {
   tabsContainer.classList.add('tabs-container');
   const selectorMiddlewareHelper = getMiddleware();
   const middleware = selectorMiddlewareHelper.get();
-  const managers = options.managers;
   const night = overlayCounter.isDarkOverlayActive;
   let selector;
   let forumSelector;
@@ -222,7 +221,6 @@ export default function showPickUserPopup(options) {
     const fs = forumSelector = new AppSelectPeers({
       middleware: forumMiddleware,
       appendTo: tabsContainer,
-      managers,
       rippleEnabled: false,
       night,
       multiSelect,
@@ -394,7 +392,6 @@ export default function showPickUserPopup(options) {
     noPlaceholder: true,
     rippleEnabled: false,
     avatarSize: 'abitbigger',
-    managers,
     night,
     noInstantLoad: true,
     noSearch: options.noSearch

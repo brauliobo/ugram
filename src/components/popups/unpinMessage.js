@@ -17,7 +17,6 @@ export default class PopupPinMessage {
             const { peerId, mid, unpin, onConfirm } = this;
             let title, description, descriptionArgs;
             const buttons = [], checkboxes = [];
-            const managers = PopupElement.MANAGERS;
             const canUnpin = await backend.peers.canPinMessage(peerId);
             const callback = (e, checked, oneSide, silent) => {
                 setTimeout(() => {

@@ -12,7 +12,6 @@ export {getBotNameError, getBotUsernameStatusKey, getFullBotUsername, MAX_BOT_NA
 export class CreateBotController {
   constructor(options = {}) {
     this.options = options;
-    this.managers = options.managers;
     this.usernameTimer = undefined;
     this.subscribers = new Set();
     this.snapshot = {
@@ -27,7 +26,6 @@ export class CreateBotController {
       className: 'popup-create-bot',
       layoutComponent: CreateBotPopup,
       layoutProps: {model: this},
-      managers: this.managers,
       mode: VueRegionMode.PURE_VAPOR,
       overlayClosable: true,
       showAvatar: false,
@@ -58,7 +56,7 @@ export class CreateBotController {
   requestClose() { return this.popup.requestClose(); }
   async loadPeerTitle() {
     if(!this.options.requestingPeerId) return;
-    const peerTitle = await getPeerTitle({peerId: this.options.requestingPeerId, plainText: true, managers: this.managers});
+    const peerTitle = await getPeerTitle({peerId: this.options.requestingPeerId, plainText: true});
     if(!this.popup.destroyed) this.update({peerTitle});
   }
   setBotName(value) { this.update({botName: String(value).slice(0, MAX_BOT_NAME_LENGTH)}); }

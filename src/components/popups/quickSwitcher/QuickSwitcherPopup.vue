@@ -11,7 +11,6 @@ const props = defineProps({
 });
 
 const switcher = createQuickSwitcherController({
-  managers: props.popupProps.managers || props.controller.managers,
   foldersSource: props.popupProps.foldersSource,
   myId: props.popupProps.myId,
   dialogs: props.popupProps.dialogs,

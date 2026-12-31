@@ -25,7 +25,6 @@ export default class PopupDeleteDialog {
   async construct() {
     const {peerId, onSelect, threadId, monoforumParentPeerId} = this;
     let {peerType} = this;
-    const managers = undefined;
     const isSavedDialog = await backend.peers.isSavedDialog(peerId, threadId);
     const peerTitleElement = await wrapPeerTitle({
       peerId: isSavedDialog ? threadId : peerId,
@@ -52,7 +51,7 @@ export default class PopupDeleteDialog {
         const chatId = peerId.toChatId();
         const isCreator = await backend.chats.canTransferOwnership(chatId);
         if(isCreator) {
-          await transferChatOwnershipAndLeave({chatId, managers});
+          await transferChatOwnershipAndLeave({chatId});
         } else {
           await backend.chats.leave(chatId);
         }

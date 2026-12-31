@@ -62,7 +62,7 @@ onMounted(() => {
   i18n.subscribe(() => {
     languageVersion.value++;
   }, lifecycle);
-  backend.session.getAppConfig?.().then((config) => {
+  backend.session.getAppConfig().then((config) => {
     tonUsdRate.value = config?.latest?.ton_usd_rate ?? config?.ton_usd_rate;
   }).catch(() => {});
 });

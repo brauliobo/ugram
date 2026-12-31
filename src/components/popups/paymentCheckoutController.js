@@ -53,7 +53,6 @@ function createRows(controller) {
 export class PaymentCheckoutController {
   constructor(options = {}) {
     this.options = options;
-    this.managers = options.managers;
     this.subscribers = new Set();
     this.result = 'cancelled';
     this.snapshot = {loading: true, error: undefined, rows: [], prices: [], tips: [], total: '', payLabel: '', title: '', description: '', providerTitle: ''};
@@ -62,7 +61,6 @@ export class PaymentCheckoutController {
       closable: true,
       layoutComponent: PaymentCheckoutPopup,
       layoutProps: {model: this},
-      managers: this.managers,
       mode: VueRegionMode.PURE_VAPOR,
       overlayClosable: true,
       showAvatar: false,

@@ -1,4 +1,5 @@
 import {defineVaporComponent} from 'vue';
+import backend from '@backend';
 import {createMyQrCodePopup} from '@components/popups/myQrCode';
 
 const AvatarFixture = defineVaporComponent({
@@ -118,9 +119,9 @@ export function mountMyQrCodeE2E() {
           }
         }),
         eventSource: createEventSource(),
-        loadQrConstructor: async() => function QRFixture() {},
-        managers: {
-          appThemesManager: {getThemes: async() => [theme]}
+        loadQrConstructor: async() => {
+          Object.assign(backend.settings, {getThemes: async() => [theme]});
+          return function QRFixture() {};
         },
         myId: 42,
         navigation: false,

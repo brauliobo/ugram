@@ -4,12 +4,12 @@ import PopupPremium from '@components/popups/premium';
 import {showSharingPickerPopup} from '@components/popups/pickUser';
 import backend from '@backend';
 
-export async function getAiEditorLimits(managers) {
+export async function getAiEditorLimits() {
   const appConfig = await backend.session.getAppConfig();
   return getAiToneLimits(appConfig, rootScope.premium);
 }
 
-export function createAiEditorController(options, managers) {
+export function createAiEditorController(options) {
   return createAiEditorModel(options, {
     compose: (args) => backend.ai.composeMessageWithAi(args),
     getTones: (force) => backend.ai.getTones(force),
@@ -36,7 +36,7 @@ export async function showPremiumFlood() {
   PopupPremium.show();
 }
 
-export async function shareTone(tone, managers) {
+export async function shareTone(tone) {
   const paymentModule = await import('@components/chat/paidMessagesInterceptor');
   const {default: PaidMessagesInterceptor, PAYMENT_REJECTED} = paymentModule;
   showSharingPickerPopup({

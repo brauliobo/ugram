@@ -22,7 +22,6 @@ export default class PopupBuyResaleGift {
           this.popup.dispatchEvent('finish', result);
         }
       },
-      managers: undefined,
       mode: VueRegionMode.PURE_VAPOR,
       overlayClosable: true,
       showAvatar: false,

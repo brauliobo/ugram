@@ -23,7 +23,6 @@ export default class PopupStarReaction {
         mid,
         chat
       },
-      managers: undefined,
       mode: VueRegionMode.PURE_VAPOR,
       overlayClosable: true,
       showAvatar: false,

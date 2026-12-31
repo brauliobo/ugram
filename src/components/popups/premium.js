@@ -28,7 +28,7 @@ export default class PopupPremium extends PopupElement {
             const [titleLangArgs, subtitleLangArgs] = await Promise.all([
                 obj._titleLangArgs,
                 obj._subtitleLangArgs
-            ].map((c) => c && c(this.managers)));
+            ].map((c) => c && c()));
             return { titleLangArgs, subtitleLangArgs };
         };
         this.selectFeature = async (feature) => {
@@ -123,7 +123,6 @@ export default class PopupPremium extends PopupElement {
                 order,
                 features: await this.createFeatures(premiumPromo, order),
                 premiumPromo,
-                managers: this.managers,
                 middleware: this.middlewareHelper.get(),
                 appConfig,
                 isPremiumActive,

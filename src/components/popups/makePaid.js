@@ -44,7 +44,6 @@ export default class PopupMakePaid {
         max: undefined,
         onSave
       },
-      managers: undefined,
       mode: VueRegionMode.PURE_VAPOR,
       overlayClosable: true,
       showAvatar: false,

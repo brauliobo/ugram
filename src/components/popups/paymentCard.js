@@ -24,7 +24,6 @@ export default class PopupPaymentCard {
         onSubmit: (data) => this.submit(data),
         onIframeSubmit: (data) => this.submitIframe(data)
       },
-      managers: undefined,
       mode: VueRegionMode.PURE_VAPOR,
       overlayClosable: true,
       showAvatar: false,

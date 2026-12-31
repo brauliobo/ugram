@@ -16,7 +16,6 @@ export default class PopupChooseStory {
       archive: true
     });
     this.selection = new StoriesSelection({
-      managers: undefined,
       isArchive: true,
       forPicker: true
     });
@@ -36,7 +35,6 @@ export default class PopupChooseStory {
       closable: true,
       layoutComponent: ChooseStoryPopup,
       layoutProps: this.getLayoutProps(),
-      managers: undefined,
       mode: VueRegionMode.PURE_VAPOR,
       overlayClosable: true,
       showAvatar: false,

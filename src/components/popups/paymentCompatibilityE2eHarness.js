@@ -1,3 +1,4 @@
+import backend from '@backend';
 import {PaymentCheckoutController} from './paymentCheckoutController';
 
 function createInvoice(options = {}) {
@@ -21,19 +22,16 @@ export async function mountPaymentCompatibilityE2E(options = {}) {
     invoice: createInvoice(options.invoice),
     ...options.paymentForm
   };
-  const managers = {
-    appPaymentsManager: {
-      validateRequestedInfo: async(inputInvoice, info) => ({...info, id: 'requested-info'}),
-      sendPaymentForm: async() => ({_: 'payments.paymentResult'})
-    },
-    passwordManager: {
-      getState: async() => ({})
-    }
-  };
+  Object.assign(backend.payments, {
+    validateRequestedInfo: async(inputInvoice, info) => ({...info, id: 'requested-info'}),
+    sendPaymentForm: async() => ({_: 'payments.paymentResult'})
+  });
+  Object.assign(backend.privacy, {
+    getPasswordState: async() => ({})
+  });
   const model = new PaymentCheckoutController({
     inputInvoice: {_: 'inputInvoiceMessage', msg_id: 42},
     isReceipt: options.receipt,
-    managers,
     message: options.message
   });
   await model.setPaymentForm(paymentForm);

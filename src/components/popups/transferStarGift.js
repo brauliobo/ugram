@@ -37,7 +37,6 @@ export function transferStarGiftConfirmationPopup(options) {
         options.handleCancel?.();
       }
     },
-    managers: undefined,
     mode: VueRegionMode.PURE_VAPOR,
     overlayClosable: true,
     showAvatar: false,

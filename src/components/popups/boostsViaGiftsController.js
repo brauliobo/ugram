@@ -40,11 +40,10 @@ export function BoostsConfirmButton({button, langKey, langArgs, boosts}) {
 }
 
 export class BoostsViaGiftsController {
-  constructor(peerId, prepaidGiveaway, onCreated, managers) {
+  constructor(peerId, prepaidGiveaway, onCreated) {
     this.peerId = peerId;
     this.prepaidGiveaway = prepaidGiveaway;
     this.onCreated = onCreated;
-    this.managers = managers;
     this.subscribers = new Set();
     this.snapshot = {
       loading: true,
@@ -72,7 +71,6 @@ export class BoostsViaGiftsController {
       closable: true,
       layoutComponent: BoostsViaGiftsPopup,
       layoutProps: {model: this},
-      managers: this.managers,
       mode: VueRegionMode.PURE_VAPOR,
       overlayClosable: true,
       showAvatar: false,

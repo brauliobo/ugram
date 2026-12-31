@@ -9,8 +9,7 @@ import {hasMeaningfulChanges} from './model';
 export function openCreatePollPopup(props) {
   const pollController = new CreatePollController({
     ...props,
-    isPremium: rootScope.premium,
-    managers: props.managers
+    isPremium: rootScope.premium
   });
   const popup = createVuePopup({
     animateApp: props.animateApp,
@@ -18,7 +17,6 @@ export function openCreatePollPopup(props) {
     closable: true,
     layoutComponent: CreatePollPopup,
     layoutProps: {pollController: markRaw(pollController), selectMedia: props.selectMedia},
-    managers: pollController.managers,
     mode: VueRegionMode.PURE_VAPOR,
     navigation: props.navigation,
     rtl: props.rtl,

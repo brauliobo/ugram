@@ -28,12 +28,12 @@ const getNoModerateOptions = () => ({
   banOrRestrict: false
 });
 
-function getCommunityId(managers, peerId) {
+function getCommunityId(peerId) {
   return backend.communities.getPeerLinkedCommunityId(peerId);
 }
 
-async function getCommunityModerateOptions(managers, peerId) {
-  const communityId = await getCommunityId(managers, peerId);
+async function getCommunityModerateOptions(peerId) {
+  const communityId = await getCommunityId(peerId);
   const canBanFromCommunity = !!communityId &&
     (await backend.communities.hasRights(communityId, 'ban_users').catch(() => false));
   if(!canBanFromCommunity) {
@@ -106,11 +106,11 @@ export default class PopupDeleteMegagroupMessages extends PopupElement {
     const peerId = this.reaction?.message.peerId ?? this.messages[0].peerId;
     const deleteOriginReactions = !!this.reaction &&
       byPeers.get(this.reaction.participantPeerId)?.has('deleteReactions');
-    const {restricting, managers} = this;
+    const {restricting} = this;
 
     for(const [fromId, actions] of byPeers) {
       if(actions.has('communityBan')) {
-        const communityId = await getCommunityId(managers, peerId);
+        const communityId = await getCommunityId(peerId);
         if(!communityId || !(await this.banFromCommunity(communityId, fromId))) {
           return false;
         }
@@ -224,7 +224,7 @@ export default class PopupDeleteMegagroupMessages extends PopupElement {
         deleteAllMessages: true,
         deleteAllReactions: true,
         banOrRestrict: true,
-        ...(await getCommunityModerateOptions(this.managers, peerId))
+        ...(await getCommunityModerateOptions(peerId))
       };
     }
     const participantPeerId = this.reaction.participantPeerId;
@@ -263,7 +263,7 @@ export default class PopupDeleteMegagroupMessages extends PopupElement {
       deleteAllMessages: isChannel && canDeleteMessages,
       deleteAllReactions: canDeleteMessages,
       banOrRestrict,
-      ...(isChannel ? await getCommunityModerateOptions(this.managers, peerId) : {})
+      ...(isChannel ? await getCommunityModerateOptions(peerId) : {})
     };
   }
 
@@ -459,7 +459,7 @@ export default class PopupDeleteMegagroupMessages extends PopupElement {
         appendTo: chatPermissionsContainer,
         chatId: peerId.toChatId(),
         listenerSetter: this.listenerSetter
-      }, this.managers);
+      });
     }
 
     const host = document.createElement('div');

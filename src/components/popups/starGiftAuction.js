@@ -14,7 +14,6 @@ export default class PopupStarGiftAuction {
       closable: true,
       layoutComponent: StarGiftAuctionPopup,
       layoutProps: this.layoutProps(),
-      managers: undefined,
       mode: VueRegionMode.PURE_VAPOR,
       overlayClosable: true,
       showAvatar: false,

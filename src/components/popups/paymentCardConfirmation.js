@@ -16,7 +16,6 @@ export default class PopupPaymentCardConfirmation {
         passwordState,
         onSubmit: (password) => this.submit(password)
       },
-      managers: undefined,
       mode: VueRegionMode.PURE_VAPOR,
       overlayClosable: true,
       showAvatar: false,

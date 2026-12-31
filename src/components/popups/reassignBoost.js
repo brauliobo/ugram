@@ -21,7 +21,6 @@ export default class PopupReassignBoost {
         myBoosts,
         appConfig
       },
-      managers: undefined,
       mode: VueRegionMode.PURE_VAPOR,
       overlayClosable: true,
       showAvatar: false,

@@ -48,7 +48,6 @@ export default function showCreateContactPopup(options = {}) {
     className: 'popup-create-contact popup-create-contact-native',
     closable: true,
     keepBodyWhileLoading: true,
-    managers: options.managers,
     mode: VueRegionMode.PURE_VAPOR,
     navigation: options.navigation,
     overlayClosable: false,

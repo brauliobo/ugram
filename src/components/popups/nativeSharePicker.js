@@ -6,7 +6,6 @@ import {VueRegionMode} from '@/vue';
 import '@components/popups/forward.scss';
 
 export function showNativeSharingPickerPopup(options = {}) {
-  const managers = options.managers;
   const {class: containerClass, ref: containerRef, ...containerAttrs} = options.containerProps || {};
   let popup;
   let busy = false;
@@ -19,7 +18,6 @@ export function showNativeSharingPickerPopup(options = {}) {
     filterPeerTypeBy: options.filterPeerTypeBy,
     folderId: options.folderId,
     includeArchived: options.includeArchived,
-    managers,
     multiSelect,
     onLimitReached: options.limitCallback,
     onSelectionChange: (selected) => options.onSelectionChange?.(selected),

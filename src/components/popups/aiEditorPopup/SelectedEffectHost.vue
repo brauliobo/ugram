@@ -51,7 +51,7 @@ watch(
     let element;
     try {
       const renderer = await getRenderer();
-      element = await renderer(effect, middleware, props.controller.managers);
+      element = await renderer(effect, middleware);
     } catch(error) {
       if(pendingMiddlewareHelper === middlewareHelper) {
         pendingMiddlewareHelper = undefined;

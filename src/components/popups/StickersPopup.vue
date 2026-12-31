@@ -167,7 +167,6 @@ const onFooterClick = async() => {
 
 const loadStickerSet = async() => {
   const middleware = controller.middleware;
-  const managers = controller.managers;
   try {
     const inputs = toArray(popupProps.stickerSetInput);
     const setsPromises = inputs.map((input) => backend.stickers.getStickerSet(input));

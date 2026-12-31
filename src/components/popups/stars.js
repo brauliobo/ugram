@@ -129,7 +129,6 @@ export default class PopupStars {
         loading: true,
         onTopUp: (option) => this.topUp(option)
       },
-      managers: undefined,
       mode: VueRegionMode.PURE_VAPOR,
       overlayClosable: true,
       showAvatar: false,

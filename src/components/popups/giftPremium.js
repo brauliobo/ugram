@@ -19,7 +19,6 @@ export default class PopupGiftPremium {
         peerId,
         onGift: (option) => this.gift(option)
       },
-      managers: undefined,
       mode: VueRegionMode.PURE_VAPOR,
       overlayClosable: true,
       showAvatar: false,

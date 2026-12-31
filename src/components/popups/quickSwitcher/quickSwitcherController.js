@@ -167,7 +167,6 @@ function rankItem(item, query) {
 }
 
 export function createQuickSwitcherController({
-  managers,
   foldersSource,
   myId,
   dialogs,
@@ -283,10 +282,6 @@ export function createQuickSwitcherController({
     if(foldersSource?.getSnapshot) {
       folderItems = buildFolderItems(foldersSource.getSnapshot().folderItems || []);
     }
-    if(!backend.dialogs.getDialogs) {
-      emit();
-      return;
-    }
     loading = true;
     emit();
     try {
@@ -305,15 +300,11 @@ export function createQuickSwitcherController({
         let username = '';
         try {
           let peer = getPeer?.(peerId);
-          if(!peer && backend.peers.getPeer) {
+          if(!peer) {
             peer = await backend.peers.getPeer(peerId);
           }
           title = getProfilePeerName(peer);
-          if(backend.peers.getPeerUsername) {
-            username = await backend.peers.getPeerUsername(peerId);
-          } else if(peer?.username) {
-            username = peer.username;
-          }
+          username = (await backend.peers.getPeerUsername(peerId)) || peer?.username || '';
         } catch{
           // Fall back to peerId label if peer metadata is not loaded yet.
         }

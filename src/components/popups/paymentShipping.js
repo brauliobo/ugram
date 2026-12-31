@@ -18,7 +18,6 @@ export default class PopupPaymentShipping {
         paymentForm,
         onSubmit: (data) => this.submit(data)
       },
-      managers: undefined,
       mode: VueRegionMode.PURE_VAPOR,
       overlayClosable: true,
       showAvatar: false,

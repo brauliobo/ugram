@@ -1,3 +1,4 @@
+import backend from '@backend';
 import I18n from '@lib/langPack';
 import showCreateContactPopup from '@components/popups/createContact';
 import showDatePickerPopup from '@components/popups/datePicker';
@@ -20,22 +21,20 @@ export function mountPopupBatch2E2E() {
   launcher.dataset.testid = 'popup-batch2-launcher';
   launcher.textContent = 'Open';
   document.body.append(launcher);
-  const managers = {
-    appMessagesManager: {getSearchResultsCalendar: async() => ({messages: []})},
-    appUsersManager: {
-      getSelf: async() => ({phone: '15551234567'}),
-      importContact: async(firstName, lastName, phone) => {
-        calls.push(`contact:${firstName}:${lastName}:${phone}`);
-        if(failContact) throw Object.assign(new Error('NO_USER'), {type: 'NO_USER'});
-        return 7;
-      }
-    },
-    passwordManager: {
-      getInputCheckPassword: async(value) => ({_: 'inputCheckPasswordSRP', value}),
-      getState: async() => ({hint: 'favorite color', pFlags: {has_recovery: true}})
+  Object.assign(backend.messages, {getSearchResultsCalendar: async() => ({messages: []})});
+  Object.assign(backend.users, {
+    getSelf: async() => ({phone: '15551234567'}),
+    importContact: async(firstName, lastName, phone) => {
+      calls.push(`contact:${firstName}:${lastName}:${phone}`);
+      if(failContact) throw Object.assign(new Error('NO_USER'), {type: 'NO_USER'});
+      return 7;
     }
-  };
-  const common = {animateApp: false, managers, navigation: false};
+  });
+  Object.assign(backend.privacy, {
+    buildPasswordCheck: async(value) => ({_: 'inputCheckPasswordSRP', value}),
+    getPasswordState: async() => ({hint: 'favorite color', pFlags: {has_recovery: true}})
+  });
+  const common = {animateApp: false, navigation: false};
   const state = {
     calls,
     launcher,

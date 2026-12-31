@@ -8,8 +8,7 @@ import shellStyles from '@/scss/modulePartials/tonePopupShell.module.scss';
 import backend from '@backend';
 
 export default async function showViewTonePopup(options) {
-  const managers = options.managers;
-  const limits = await getAiEditorLimits(managers);
+  const limits = await getAiEditorLimits();
   const model = createViewToneModel({
     ...options,
     limits,
@@ -21,7 +20,6 @@ export default async function showViewTonePopup(options) {
     className: `${shellStyles.popup} ai-tone-popup`,
     layoutComponent: ViewTonePopup,
     layoutProps: {...options, limits, model},
-    managers,
     mode: VueRegionMode.PURE_VAPOR,
     rtl: options.rtl,
     testId: options.testId || 'view-tone-popup'

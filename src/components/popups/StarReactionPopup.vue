@@ -165,7 +165,6 @@ onMounted(() => {
 
   if(sendAsContainerRef.value && message.value?.peerId) {
     sendAs = new ChatSendAs({
-      managers: props.controller.managers,
       menuContainer: sendAsContainerRef.value,
       onReady: (el) => {
         sendAsContainerRef.value?.replaceChildren(el, createIcon('down'));

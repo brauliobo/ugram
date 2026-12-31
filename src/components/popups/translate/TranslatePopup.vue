@@ -12,7 +12,7 @@ import {createTranslatePopupModel} from './translatePopupController';
 
 const props = defineProps({controller: {type: Object, required: true}, popupProps: {type: Object, required: true}});
 const i18n = createI18nAdapter();
-const model = createTranslatePopupModel(props.popupProps, props.controller.managers);
+const model = createTranslatePopupModel(props.popupProps);
 const snapshot = ref(model.getSnapshot());
 const originalContent = ref();
 const translationContent = ref();

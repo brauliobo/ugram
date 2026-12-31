@@ -13,7 +13,6 @@ export default class PopupStarGiftCraft {
       closable: true,
       layoutComponent: StarGiftCraftPopup,
       layoutProps: this.layoutProps(),
-      managers: undefined,
       mode: VueRegionMode.PURE_VAPOR,
       overlayClosable: true,
       showAvatar: false,

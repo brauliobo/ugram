@@ -46,7 +46,6 @@ export default class PopupSendGift {
         onSubmit: (payload) => this.submit(payload),
         premiumOptions: []
       },
-      managers: undefined,
       mode: VueRegionMode.PURE_VAPOR,
       overlayClosable: true,
       showAvatar: false,
@@ -64,7 +63,7 @@ export default class PopupSendGift {
         isOtherUser ? backend.payments.getPremiumGiftOptions() : [],
         backend.payments.getStarGiftOptions(),
         backend.peers.getPeer(peerId),
-        isOtherUser ? backend.profile.getProfile?.(peerId.toUserId())?.catch(() => undefined) : undefined
+        isOtherUser ? backend.profile.getProfile(peerId.toUserId()).catch(() => undefined) : undefined
       ]);
       const disallowedGifts = userFull?.disallowed_gifts;
       const filteredGifts = disallowedGifts ?

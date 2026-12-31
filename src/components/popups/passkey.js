@@ -26,7 +26,6 @@ class PasskeyPopup {
         onCreation: options.onCreation,
         onError: options.onError
       },
-      managers: undefined,
       mode: VueRegionMode.PURE_VAPOR,
       overlayClosable: true,
       showAvatar: false,

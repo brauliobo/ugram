@@ -9,7 +9,6 @@ export default function showFeatureDetailsPopup(props) {
     closable: true,
     layoutComponent: FeatureDetailsPopup,
     layoutProps: props,
-    managers: undefined,
     mode: VueRegionMode.PURE_VAPOR,
     overlayClosable: true,
     showAvatar: false,

@@ -13,7 +13,7 @@ const AVATAR_RING = 4;
 const AVATAR_RADIUS = AVATAR_SIZE / 2;
 const USERNAME_MIN_FONT = 12;
 
-function getWallpaperUrl(wallPaper, managers) {
+function getWallpaperUrl(wallPaper) {
   const colors = getColorsFromWallPaper(wallPaper);
   const slug = wallPaper?.slug;
   const colorOnly = !!colors && !slug && !wallPaper?.settings?.intensity;
@@ -25,7 +25,6 @@ function getWallpaperUrl(wallPaper, managers) {
     appDownloadManager,
     blur: !!wallPaper.settings?.pFlags?.blur,
     canDownload: true,
-    managers,
     slug
   });
 }
@@ -61,7 +60,7 @@ export async function createQrWallpaperSource(options) {
   let pattern;
   let patternCanvas;
   let image;
-  const url = await getWallpaperUrl(wallPaper, options.managers);
+  const url = await getWallpaperUrl(wallPaper);
   if(url && isPattern) {
     pattern = ChatBackgroundPatternRenderer.getInstance({
       element: options.element,

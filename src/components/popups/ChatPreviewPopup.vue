@@ -39,7 +39,6 @@ onMounted(async() => {
     });
     props.controller.addEventListener('close', () => session?.beforeDestroy?.(), {once: true});
     peerTitle.value = await getPeerTitle({
-      managers: props.controller.managers,
       peerId: options.peerId,
       plainText: true,
       threadId: options.threadId || options.monoforumThreadId,

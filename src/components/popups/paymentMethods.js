@@ -20,7 +20,6 @@ export default class PopupPaymentMethods {
         savedCard,
         onSelect: (method) => this.select(method)
       },
-      managers: undefined,
       mode: VueRegionMode.PURE_VAPOR,
       overlayClosable: true,
       showAvatar: false,

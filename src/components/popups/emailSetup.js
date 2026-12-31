@@ -19,14 +19,12 @@ export function showEmailSetupPopup(options = {}) {
     layoutProps: {
       ...options,
       isInitialSetup: options.isInitialSetup !== false,
-      managers: undefined,
       onPageChange: (page) => popup.update({closable: page || !options.noskip}),
       onSuccess: () => {
         success = true;
         options.onSuccess?.();
       }
     },
-    managers: undefined,
     mode: VueRegionMode.PURE_VAPOR,
     overlayClosable: !options.noskip,
     showAvatar: false,

@@ -21,7 +21,6 @@ export default class PopupGiftLink {
       closable: true,
       layoutComponent: GiftLinkPopup,
       layoutProps: this.getProps({loading: true}),
-      managers: undefined,
       mode: VueRegionMode.PURE_VAPOR,
       overlayClosable: true,
       showAvatar: false,
@@ -32,9 +31,6 @@ export default class PopupGiftLink {
     void this.construct();
   }
 
-  get managers() {
-    return this.popup.managers;
-  }
 
   getProps(patch = {}) {
     return {

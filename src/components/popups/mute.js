@@ -35,7 +35,6 @@ export default class PopupMute {
       communityId,
       communityPeerId: communityId?.toPeerId(true),
       communityTitle: options.communityTitle || '',
-      managers: options.managers,
       navigation: options.navigation,
       peerId: communityId ? undefined : peerId,
       radioOptions: MUTE_OPTIONS,
@@ -46,7 +45,6 @@ export default class PopupMute {
       titleLangKey: 'Notifications'
     });
     this.popup.show();
-    this.managers = this.popup.managers;
   }
 
   addEventListener(...args) {

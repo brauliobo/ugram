@@ -66,7 +66,6 @@ class PopupElement extends EventListenerBase {
         this.middlewareHelper = getMiddleware();
         this.lateMiddlewareHelper = getMiddleware();
         this.listenerSetter = new ListenerSetter();
-        this.managers = PopupElement.MANAGERS;
         this.confirmShortcutIsSendShortcut = options.confirmShortcutIsSendShortcut;
         if (options.closable) {
             this.btnClose = ButtonIcon('', { noRipple: true });

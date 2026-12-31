@@ -18,7 +18,6 @@ export default class PopupStarGiftWear {
         peerName: '',
         onSubmit: () => this.submit()
       },
-      managers: undefined,
       mode: VueRegionMode.PURE_VAPOR,
       overlayClosable: true,
       showAvatar: false,

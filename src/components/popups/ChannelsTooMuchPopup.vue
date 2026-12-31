@@ -36,7 +36,6 @@ onMounted(() => {
     noSearch: true,
     sectionNameLangPackKey: 'LeastActiveCommunities',
     avatarSize: 'abitbigger',
-    managers: undefined,
     peerType: [],
     getSubtitleForElement: async(peerId) => {
       const date = datesMap.get(peerId);

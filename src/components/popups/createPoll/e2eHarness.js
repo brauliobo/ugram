@@ -1,3 +1,4 @@
+import backend from '@backend';
 import {openCreatePollPopup} from './index';
 
 export function mountCreatePollE2E() {
@@ -6,24 +7,22 @@ export function mountCreatePollE2E() {
   launcher.dataset.testid = 'create-poll-launcher';
   launcher.textContent = 'Open poll';
   document.body.append(launcher);
-  const managers = {
-    apiManager: {
-      getAppConfig: async() => ({
-        caption_length_limit_default: 1024,
-        caption_length_limit_premium: 4096,
-        poll_answers_max: 12,
-        poll_close_period_max: 2628000,
-        poll_countries_max: 12
-      })
-    },
-    appWebPagesManager: {
-      getWebPagePreview: async(url) => ({
-        _: 'messageMediaWebPage',
-        pFlags: {},
-        webpage: {_: 'webPageEmpty', id: 0, url}
-      })
-    }
-  };
+  Object.assign(backend.session, {
+    getAppConfig: async() => ({
+      caption_length_limit_default: 1024,
+      caption_length_limit_premium: 4096,
+      poll_answers_max: 12,
+      poll_close_period_max: 2628000,
+      poll_countries_max: 12
+    })
+  });
+  Object.assign(backend.messages, {
+    getWebPagePreview: async(url) => ({
+      _: 'messageMediaWebPage',
+      pFlags: {},
+      webpage: {_: 'webPageEmpty', id: 0, url}
+    })
+  });
   let activePopup;
   const state = {
     calls,
@@ -31,7 +30,6 @@ export function mountCreatePollE2E() {
     show(options = {}) {
       activePopup = openCreatePollPopup({
         animateApp: false,
-        managers,
         navigation: false,
         onSubmit: (payload) => calls.push(payload),
         selectMedia: async() => ({
