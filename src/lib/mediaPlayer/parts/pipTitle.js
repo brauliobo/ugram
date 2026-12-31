@@ -1,5 +1,6 @@
 import {APP_TITLE, sanitizeAppTitle} from '@config/app';
 import {getPlatformHost} from '@/ugram/platform';
+import backend from '@backend';
 
 const PIP_TITLE_MAX_LENGTH = 120;
 
@@ -35,11 +36,9 @@ function getMediaFileName(media) {
   if(typeof media.file_name === 'string' && media.file_name.trim()) {
     return media.file_name;
   }
-  if(Array.isArray(media.attributes)) {
-    const filenameAttr = media.attributes.find((attr) => attr?._ === 'documentAttributeFilename' && typeof attr.file_name === 'string' && attr.file_name.trim());
-    if(filenameAttr) {
-      return filenameAttr.file_name;
-    }
+  const attrName = backend.model.media.fileName(media);
+  if(typeof attrName === 'string' && attrName.trim()) {
+    return attrName;
   }
   return '';
 }

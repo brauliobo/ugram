@@ -56,8 +56,7 @@ export const wrapEmojiMethods = {
     const isLottie = stickerType === StickerType.Lottie;
     const isStatic = newElementsArray[0].static || (doc.mime_type === 'video/webm' && !IS_WEBM_SUPPORTED);
     const willHaveSyncedPlayer = (isLottie || (stickerType === StickerType.WebM && this.isSelectable)) && !onlyThumb && !isStatic;
-    const attribute = doc.attributes.find((attribute) => attribute._ === 'documentAttributeCustomEmoji');
-    if(attribute && attribute.pFlags.text_color) {
+    if(backend.model.media.isCustomEmojiTextColor(doc)) {
       renderer.textColored.add(customEmojis);
     }
     // If the doc is already cached locally with a URL, the media will appear
@@ -290,11 +289,7 @@ export const wrapEmojiMethods = {
           const docId = docIds[idx];
           if(docId === PAID_REACTION_EMOJI_DOCID) {
             return this.wrap(Object.assign({}, wrapOptions, {
-              doc: {
-                _: 'document',
-                id: docId,
-                attributes: []
-              },
+              doc: backend.model.media.createPlaceholderDocument(docId),
               isPaidReactionEmoji: true,
               loadPromises
             }));
