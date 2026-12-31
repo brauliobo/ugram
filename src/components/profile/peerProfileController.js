@@ -42,7 +42,7 @@ function isUser(peer, peerId) {
 function getPeerIdIsUser(targetPeerId, currentPeer) {
   if(typeof targetPeerId?.isUser === 'function') return targetPeerId.isUser();
   if(typeof targetPeerId === 'number') return targetPeerId > 0;
-  if(currentPeer && !backend.model.peer.isEmpty(currentPeer)) return backend.model.peer.isUser(currentPeer);
+  if(currentPeer) return backend.model.peer.isUser(currentPeer);
   return undefined;
 }
 

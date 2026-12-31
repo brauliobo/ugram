@@ -33,7 +33,8 @@ export const PeerStatusKind = Object.freeze({
 export const EmojiStatusKind = Object.freeze({
   REGULAR: 'regular',
   COLLECTIBLE: 'collectible',
-  EMPTY: 'empty'
+  EMPTY: 'empty',
+  UNKNOWN: 'unknown'
 });
 
 export const EmojiGroupKind = Object.freeze({
@@ -242,7 +243,8 @@ export const DialogKind = Object.freeze({
   FORUM_TOPIC_DELETED: 'forum_topic_deleted',
   SAVED_DIALOG: 'saved_dialog',
   MONOFORUM_DIALOG: 'monoforum_dialog',
-  EMPTY: 'empty'
+  EMPTY: 'empty',
+  UNKNOWN: 'unknown'
 });
 
 export const FolderKind = Object.freeze({

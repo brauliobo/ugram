@@ -26,7 +26,7 @@ const FOLDER_KIND_MAP = Object.freeze({
 });
 
 export default Object.freeze({
-  kind: (dialog) => (dialog && DIALOG_KIND_MAP[dialog._]) || DialogKind.EMPTY,
+  kind: (dialog) => (dialog ? DIALOG_KIND_MAP[dialog._] || DialogKind.UNKNOWN : DialogKind.EMPTY),
   folderKind: (filter) => (filter && FOLDER_KIND_MAP[filter._]) || FolderKind.EMPTY,
   isDialog: (dialog) => isDialog(dialog),
   isForumTopic: (dialog) => isForumTopic(dialog),

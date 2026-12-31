@@ -458,7 +458,7 @@ function statusKind(peerOrStatus) {
 
 function emojiStatusKind(status) {
   if(!status) return EmojiStatusKind.EMPTY;
-  return EMOJI_STATUS_KIND_MAP[status._] || EmojiStatusKind.EMPTY;
+  return EMOJI_STATUS_KIND_MAP[status._] || EmojiStatusKind.UNKNOWN;
 }
 
 function emojiGroupKind(group) {
