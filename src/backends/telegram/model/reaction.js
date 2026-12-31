@@ -26,8 +26,8 @@ const PAID_PRIVACY_KIND_MAP = Object.freeze({
 
 export default Object.freeze({
   kind: (reaction) => (reaction && REACTION_KIND_MAP[reaction._]) || ReactionKind.EMPTY,
-  chatReactionsKind: (reactions) => (reactions && CHAT_REACTIONS_KIND_MAP[reactions._]) || ChatReactionsKind.NONE,
-  paidPrivacyKind: (privacy) => (privacy && PAID_PRIVACY_KIND_MAP[privacy._]) || PaidReactionPrivacyKind.DEFAULT,
+  chatReactionsKind: (reactions) => (reactions && CHAT_REACTIONS_KIND_MAP[reactions._]) || ChatReactionsKind.UNKNOWN,
+  paidPrivacyKind: (privacy) => (privacy && PAID_PRIVACY_KIND_MAP[privacy._]) || PaidReactionPrivacyKind.UNKNOWN,
   isEmpty: (reaction) => !reaction || reaction._ === 'reactionEmpty',
   isEmoji: (reaction) => reaction?._ === 'reactionEmoji',
   isCustomEmoji: (reaction) => reaction?._ === 'reactionCustomEmoji',

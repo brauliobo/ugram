@@ -39,13 +39,15 @@ export const EmojiStatusKind = Object.freeze({
 export const EmojiGroupKind = Object.freeze({
   REGULAR: 'regular',
   PREMIUM: 'premium',
-  GREETING: 'greeting'
+  GREETING: 'greeting',
+  UNKNOWN: 'unknown'
 });
 
 export const BusinessScheduleKind = Object.freeze({
   ALWAYS: 'always',
   CUSTOM: 'custom',
-  OUTSIDE_WORK_HOURS: 'outside_work_hours'
+  OUTSIDE_WORK_HOURS: 'outside_work_hours',
+  UNKNOWN: 'unknown'
 });
 
 export const MessageKind = Object.freeze({
@@ -380,13 +382,15 @@ export const ReactionKind = Object.freeze({
 export const ChatReactionsKind = Object.freeze({
   ALL: 'all',
   SOME: 'some',
-  NONE: 'none'
+  NONE: 'none',
+  UNKNOWN: 'unknown'
 });
 
 export const PaidReactionPrivacyKind = Object.freeze({
   DEFAULT: 'default',
   ANONYMOUS: 'anonymous',
-  PEER: 'peer'
+  PEER: 'peer',
+  UNKNOWN: 'unknown'
 });
 
 export const ParticipantRole = Object.freeze({

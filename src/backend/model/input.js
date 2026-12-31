@@ -11,7 +11,8 @@ export const SearchFilterKind = Object.freeze({
   CHAT_PHOTOS: 'chat_photos',
   PHONE_CALLS: 'phone_calls',
   ROUND_VOICE: 'round_voice',
-  PINNED: 'pinned'
+  PINNED: 'pinned',
+  UNKNOWN: 'unknown'
 });
 
 export const InvoiceKind = Object.freeze({

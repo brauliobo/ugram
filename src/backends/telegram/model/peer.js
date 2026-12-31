@@ -462,13 +462,13 @@ function emojiStatusKind(status) {
 }
 
 function emojiGroupKind(group) {
-  if(!group) return EmojiGroupKind.REGULAR;
-  return EMOJI_GROUP_KIND_MAP[group._] || EmojiGroupKind.REGULAR;
+  if(!group) return EmojiGroupKind.UNKNOWN;
+  return EMOJI_GROUP_KIND_MAP[group._] || EmojiGroupKind.UNKNOWN;
 }
 
 function businessScheduleKind(schedule) {
-  if(!schedule) return BusinessScheduleKind.ALWAYS;
-  return BUSINESS_SCHEDULE_MAP[schedule._] || BusinessScheduleKind.ALWAYS;
+  if(!schedule) return BusinessScheduleKind.UNKNOWN;
+  return BUSINESS_SCHEDULE_MAP[schedule._] || BusinessScheduleKind.UNKNOWN;
 }
 
 function isBusinessAwayOfflineOnly(away) {
@@ -731,7 +731,7 @@ export default Object.freeze({
       !!disallowed.disallow_stargifts_from_channels;
   },
   linkedCommunityId: (peer) => getLinkedCommunityId(peer),
-  communityLinkedPeerKind: (peer, linked, dialog) => getCommunityLinkedPeerKind(peer, linked, dialog),
+  communityLinkedPeerKind: (peer, linked, dialog) => (linked ? getCommunityLinkedPeerKind(peer, linked, dialog) : undefined),
   isCommunityRequestVisible: (request) => !!request?.pFlags?.visible,
   profileTabKind: (tab) => {
     switch(tab?._) {
@@ -814,5 +814,12 @@ export default Object.freeze({
     _: 'businessBotRights',
     pFlags: flags ? {...flags} : {}
   }),
-  appConfigLimit: (appConfig, type, isPremium) => readAppConfigLimit(appConfig, type, isPremium)
+  appConfigLimit: (appConfig, type, isPremium) => readAppConfigLimit(appConfig, type, isPremium),
+  title: (peer) => {
+    if(!peer) return '';
+    if(peer.title !== undefined && peer.title !== null) return String(peer.title);
+    return [peer.first_name, peer.last_name].filter(Boolean).join(' ').trim();
+  },
+  firstName: (peer) => peer?.first_name || '',
+  lastName: (peer) => peer?.last_name || ''
 });
