@@ -259,5 +259,6 @@ export default Object.freeze({
   previewLabel,
   fileName,
   duration,
-  dimensions
+  dimensions,
+  isStickerSetIdRef: (ref) => ref?._ === 'inputStickerSetID'
 });

@@ -40,5 +40,6 @@ export default Object.freeze({
   isMy: (reactor) => !!reactor?.pFlags?.my,
   isUnread: (reactor) => !!reactor?.pFlags?.unread,
   isAnonymous: (reactor) => !!reactor?.pFlags?.anonymous,
-  equals: (a, b) => !!reactionsEqual(a, b)
+  equals: (a, b) => !!reactionsEqual(a, b),
+  isEffectPremiumRequired: (effect) => !!effect?.pFlags?.premium_required
 });
