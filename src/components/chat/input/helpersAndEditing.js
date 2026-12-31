@@ -132,13 +132,14 @@ export const helperAndEditingMethods = {
         const mids = fromPeerIdsMids[fromPeerId];
         const promises = mids.map(async(mid) => {
           const message = await backend.messages.getMessageByPeer(fromPeerId, mid);
-          if(getFwdFromName(message.fwd_from) && !message.fromId && !message.fwdFromId) {
-            smth.add('N' + getFwdFromName(message.fwd_from));
+          const fwdFromName = backend.model.message.fwdFromName(message.fwd_from);
+          if(fwdFromName && !message.fromId && !message.fwdFromId) {
+            smth.add('N' + fwdFromName);
           } else {
             smth.add('P' + message.fromId);
           }
           if(message.media &&
-            !['messageMediaWebPage'].includes(message.media._) &&
+            backend.model.media.kind(message.media) !== MediaKind.WEB_PAGE &&
             message.message) {
             ++messagesWithCaptionsLength;
           }

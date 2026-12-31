@@ -425,7 +425,7 @@ export function buildMessageButtons(ctx) {
       icon: 'copy',
       text: 'Chat.CopySelectedText',
       onClick: ctx.onCopyClick,
-      verify: () => (isEphemeralMessage(ctx.message) || !ctx.noForwards) &&
+      verify: () => (backend.model.message.isEphemeral(ctx.message) || !ctx.noForwards) &&
         !!ctx.message.message &&
         ctx.isTextSelected
     },
@@ -435,7 +435,7 @@ export function buildMessageButtons(ctx) {
       text: 'Message.Context.Selection.Copy',
       onClick: ctx.onCopyClick,
       verify: async() => {
-        if(!ctx.isSelected || (ctx.noForwards && !ctx.selectedMessages?.every(isEphemeralMessage))) {
+        if(!ctx.isSelected || (ctx.noForwards && !ctx.selectedMessages?.every((m) => backend.model.message.isEphemeral(m)))) {
           return false;
         }
         for(const [peerId, mids] of ctx.chat.selection.selectedMids) {
@@ -717,7 +717,7 @@ export function buildMessageButtons(ctx) {
       separator: true,
       secondary: true,
       onClick: noop,
-      verify: () => isEphemeralMessage(ctx.message)
+      verify: () => backend.model.message.isEphemeral(ctx.message)
     },
     {
       icon: 'delete',

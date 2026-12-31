@@ -1,4 +1,5 @@
 import {avatarNew} from '@components/avatarNew';
+import PopupElement from '@components/popups';
 import {openDialogUserProfile} from '@components/autonomousDialogList/userProfilePopup';
 import backend from '@backend';
 import apiManagerProxy from '@lib/apiManagerProxy';

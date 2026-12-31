@@ -81,22 +81,19 @@ export async function loadChatHistoryDownloader(injectedDownloader) {
 }
 
 export async function getPeerHistoryStatsSafe(peerId) {
-  const appUgramManager = backend.history;
-  if(!appUgramManager || peerId === undefined || peerId === null) {
+  if(peerId === undefined || peerId === null) {
     return {...EMPTY_STATS};
   }
   let rawStats;
   try {
-    if(typeof appUgramManager.getPeerHistoryStats === 'function') {
-      rawStats = await appUgramManager.getPeerHistoryStats(peerId);
-    }
+    rawStats = await backend.history.getPeerHistoryStats(peerId);
   } catch(_err) {
     rawStats = undefined;
   }
   const normalized = normalizePeerHistoryStats(rawStats);
-  if((!rawStats || typeof rawStats.keepFullHistory !== 'boolean') && typeof appUgramManager.isKeepFullChatHistory === 'function') {
+  if(!rawStats || typeof rawStats.keepFullHistory !== 'boolean') {
     try {
-      normalized.keepFullHistory = Boolean(await appUgramManager.isKeepFullChatHistory(peerId));
+      normalized.keepFullHistory = Boolean(await backend.history.isKeepFullChatHistory(peerId));
     } catch(_err) {
       // keep default false
     }
@@ -270,20 +267,15 @@ export async function toggleKeepFullHistory({
   enabled,
   notify = toastNew
 } = {}) {
-  const appUgramManager = backend.history;
   let nextValue = enabled;
   if(typeof nextValue !== 'boolean') {
-    const current = typeof appUgramManager?.isKeepFullChatHistory === 'function' ?
-      Boolean(await appUgramManager.isKeepFullChatHistory(peerId)) :
-      (await getPeerHistoryStatsSafe(peerId)).keepFullHistory;
+    const current = Boolean(await backend.history.isKeepFullChatHistory(peerId));
     nextValue = !current;
   }
   let effective = nextValue;
-  if(typeof appUgramManager?.setKeepFullChatHistory === 'function') {
-    const result = await appUgramManager.setKeepFullChatHistory(peerId, nextValue);
-    if(typeof result === 'boolean') {
-      effective = result;
-    }
+  const result = await backend.history.setKeepFullChatHistory(peerId, nextValue);
+  if(typeof result === 'boolean') {
+    effective = result;
   }
   rootScope.dispatchEvent?.('ugram_history_updated', {peerId});
   notify({

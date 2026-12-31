@@ -107,7 +107,7 @@ describe('chat automation peer settings refresh', () => {
       users: []
     }));
     const manager = new AppProfileManager();
-    Object.assign(manager, ((__m) => { mockBackend({session: {...__m.apiManager, ...(__m.apiManager?.getBaseDcId ? {getPrimaryEndpointId: __m.apiManager.getBaseDcId} : {}), ...__m.apiUpdatesManager, ...(__m.apiUpdatesManager?.attach ? {attachUpdates: __m.apiUpdatesManager.attach} : {}), ...(__m.apiUpdatesManager?.forceGetDifference ? {syncUpdates: __m.apiUpdatesManager.forceGetDifference} : {}), ...(__m.apiUpdatesManager?.processUpdateMessage ? {processUpdate: __m.apiUpdatesManager.processUpdateMessage} : {}), ...__m.rootScope}, chats: {...__m.appChatsManager}, peers: {...__m.appPeersManager, ...(__m.appPeersManager?.getInputPeerById ? {resolvePeerRef: __m.appPeersManager.getInputPeerById} : {}), ...(__m.appPeersManager?.getOutputPeer ? {resolveOutputPeer: __m.appPeersManager.getOutputPeer} : {})}, settings: {...__m.appStateManager}, users: {...__m.appUsersManager, ...(__m.appUsersManager?.getApiUsers ? {fetchUsers: __m.appUsersManager.getApiUsers} : {}), ...(__m.appUsersManager?.getUserInput ? {resolveUserRef: __m.appUsersManager.getUserInput} : {})}}); return __m; })({
+    Object.assign(manager, {
       apiManager: {invokeApiSingleProcess},
       apiUpdatesManager: {
         addMultipleEventsListeners: (listeners) => updateListeners = listeners,
@@ -123,7 +123,7 @@ describe('chat automation peer settings refresh', () => {
       appStateManager: {getState: vi.fn().mockResolvedValue({botCommands: {}})},
       appUsersManager: {saveApiUsers: vi.fn()},
       rootScope: {addEventListener: vi.fn(), dispatchEvent}
-    }));
+    });
     await manager.after();
     await manager.refreshPeerSettings(peerId);
     expect(invokeApiSingleProcess).toHaveBeenCalledWith(expect.objectContaining({

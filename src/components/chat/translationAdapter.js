@@ -8,7 +8,6 @@ import backend from '@backend';
 export function createChatTranslationAdapter(chat) {
     const settingsAdapter = createAppSettingsAdapter();
     const i18nAdapter = createI18nAdapter();
-    const translationManager = backend.translations;
     return {
         getDefaultLanguage: () => i18nAdapter.getSnapshot().normalizedLanguageCode,
         createPeerTranslation(peerId, onChange) {
@@ -47,11 +46,11 @@ export function createChatTranslationAdapter(chat) {
         async hidePeer(peerId) {
             const peer = chat.peer;
             toastNew({
-                langPackKey: (peer === null || peer === void 0 ? void 0 : peer._) === 'channel' && peer.pFlags.broadcast ?
+                langPackKey: backend.model.peer.isChannel(peer) && !backend.model.peer.isForbidden(peer) && backend.model.peer.isBroadcast(peer) ?
                     'TranslationBarHiddenChannel' :
                     'TranslationBarHidden'
             });
-            await translationManager.togglePeerTranslations(peerId, true);
+            await backend.translations.togglePeerTranslations(peerId, true);
         },
         showPremium: () => PopupPremium.show({ feature: 'translations' })
     };

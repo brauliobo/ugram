@@ -330,7 +330,7 @@ export default class ReactionsElement extends HTMLElement {
         }
         changedResults.forEach((reactionCount) => {
             const reactionElement = this.sorted.find((reactionElement) => {
-                return reactionsEqual(reactionElement.reactionCount.reaction, reactionCount.reaction);
+                return backend.model.reaction.equals(reactionElement.reactionCount.reaction, reactionCount.reaction);
             });
             reactionElement === null || reactionElement === void 0 ? void 0 : reactionElement.fireAroundAnimation(waitPromise);
         });

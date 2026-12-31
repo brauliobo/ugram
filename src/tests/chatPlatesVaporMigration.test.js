@@ -156,6 +156,9 @@ describe('Wave 1B Vue Vapor + Pug boundary', () => {
   });
 
   it('mounts, updates, handles actions, and destroys ChatRequestsPlate', async() => {
+    mockBackend({
+      peers: {isBroadcast: vi.fn(async() => false)}
+    });
     const topbar = {setFloating: vi.fn()};
     const chat = {
       peerId: (-100).toPeerId(true),
