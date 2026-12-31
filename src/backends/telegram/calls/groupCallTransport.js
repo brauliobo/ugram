@@ -57,17 +57,16 @@ export function createTelegramGroupCallTransport(context) {
    */
   function watchGroupLiveness({callId, getActiveSources, isReady}) {
     let stopped = false;
-    let inFlight = false;
+    let pending;
 
-    const checkOnce = async() => {
-      if(stopped || inFlight || (isReady && !isReady())) {
+    const check = async() => {
+      if(stopped || (isReady && !isReady())) {
         return;
       }
       const sources = getActiveSources ? getActiveSources() : [];
       if(!sources.length) {
         return;
       }
-      inFlight = true;
       try {
         const seen = await invoke('appGroupCallsManager', 'checkGroupCall', [callId, sources]);
         if(stopped) {
@@ -81,10 +80,11 @@ export function createTelegramGroupCallTransport(context) {
         }
       } catch(error) {
         log.warn('checkGroupCall liveness check failed', error);
-      } finally {
-        inFlight = false;
       }
     };
+    const checkOnce = () => pending ||= check().finally(() => {
+      pending = undefined;
+    });
 
     void checkOnce();
     const interval = setInterval(() => {

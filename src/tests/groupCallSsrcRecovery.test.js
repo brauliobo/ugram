@@ -1,9 +1,17 @@
-import {describe, expect, it, vi} from 'vitest';
+import {afterEach, describe, expect, it, vi} from 'vitest';
 import GroupCallInstance from '@lib/calls/groupCallInstance';
-import {mockBackend} from '@/tests/helpers/mockBackend';
+import {getTelegramInvoker, setTelegramInvoker} from '@/backends/telegram/transport';
+
+const previousInvoker = getTelegramInvoker();
+const instances = [];
+
+afterEach(() => {
+    instances.splice(0).forEach((instance) => instance.stopSsrcRecovery());
+    setTelegramInvoker(previousInvoker);
+});
 
 function makeInstance(checkGroupCall, onSsrcRecovery = vi.fn()) {
-    mockBackend({calls: {checkGroupCall}});
+    setTelegramInvoker((task) => Promise.resolve(checkGroupCall(...task.args)));
     const instance = Object.create(GroupCallInstance.prototype);
     Object.assign(instance, {
         id: 'call-1',
@@ -22,6 +30,7 @@ function makeInstance(checkGroupCall, onSsrcRecovery = vi.fn()) {
         onSsrcRecovery,
         log: {warn: vi.fn()}
     });
+    instances.push(instance);
     return {instance, onSsrcRecovery};
 }
 
