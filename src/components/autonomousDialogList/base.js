@@ -21,7 +21,19 @@ const NOT_IMPLEMENTED_ERROR = new Error('not implemented');
 
 function nextAnimationFrame() {
     if(typeof requestAnimationFrame === 'function') {
-        return new Promise((resolve) => requestAnimationFrame(resolve));
+        return new Promise((resolve) => {
+            let done = false;
+            const finish = () => {
+                if(done) {
+                    return;
+                }
+                done = true;
+                clearTimeout(timer);
+                resolve();
+            };
+            const timer = setTimeout(finish, 32);
+            requestAnimationFrame(finish);
+        });
     }
     return new Promise((resolve) => setTimeout(resolve, 0));
 }
@@ -297,14 +309,16 @@ export class AutonomousDialogListBase {
     canAddFetchedDialog(dialog) {
         return !!dialog;
     }
-    async reconcileFetchedDialogs(dialogs, count) {
+    async reconcileFetchedDialogs(dialogs, count, {pruneStale = false} = {}) {
         if(!this.sortedList || !Array.isArray(dialogs) || !dialogs.length) {
             return;
         }
         const indexUpdates = [];
         const dialogsToAdd = [];
+        const freshKeys = pruneStale ? new Set() : null;
+        const currentSortedItems = this.sortedList.getSortedItems();
         const existingIndexById = new Map(
-            this.sortedList.getSortedItems().map((item) => [item.id, item.index])
+            currentSortedItems.map((item) => [item.id, item.index])
         );
         for(let i = 0; i < dialogs.length; ++i) {
             const dialog = dialogs[i];
@@ -312,6 +326,7 @@ export class AutonomousDialogListBase {
                 continue;
             }
             const key = this.getDialogKey(dialog);
+            freshKeys?.add(key);
             const nextIndex = getDialogIndex(dialog, this.indexKey);
             if(this.sortedList.has(key)) {
                 const indexChanged = nextIndex !== undefined && existingIndexById.get(key) !== nextIndex;
@@ -334,6 +349,14 @@ export class AutonomousDialogListBase {
                 dialogsToAdd.push(dialog);
             }
         }
+        if(pruneStale && freshKeys && typeof this.sortedList.delete === 'function') {
+            for(let i = 0; i < currentSortedItems.length; ++i) {
+                const id = currentSortedItems[i].id;
+                if(typeof id === 'number' && !freshKeys.has(id)) {
+                    this.sortedList.delete(id, false);
+                }
+            }
+        }
         if(indexUpdates.length) {
             this.sortedList.updateItems(indexUpdates);
         }
@@ -348,6 +371,7 @@ export class AutonomousDialogListBase {
             }
         }
         if(typeof count === 'number' && count >= 0) {
+            this.sortedList.virtualList?.setWasAtLeastOnceFetched?.(true);
             this.sortedList.totalCount = count;
             this.sortedList.updateTotalCount();
         }
@@ -376,7 +400,7 @@ export class AutonomousDialogListBase {
             if(!result?.dialogs) {
                 return;
             }
-            await this.reconcileFetchedDialogs(result.dialogs, result.count);
+            await this.reconcileFetchedDialogs(result.dialogs, result.count, {pruneStale: true});
             this.hasReachedTheEnd = !!result.isEnd;
             if(!this.hasReachedTheEnd && this.sortedList.itemsLength() < this.guessLoadCount()) {
                 this.cursorFetcher.tryToFetchMore();
@@ -405,7 +429,11 @@ export class AutonomousDialogListBase {
     async dialogsFetcher(offsetIndex, limit) {
         const local = readLocalDialogsPage(this.getLocalDialogs(), {indexKey: this.indexKey, limit, offsetIndex});
         const folderLoaded = isFolderLoaded(this.getFilterId());
-        if(local?.dialogs.length && (folderLoaded || local.dialogs.length >= limit)) {
+        // Only serve a local page directly when the folder is genuinely fully loaded in
+        // dialogsStorage. Sparse localCacheDb snapshots can hold old visited chats with
+        // missing newer chats in between — returning them as a pagination page skips
+        // every newer chat and advances cursorFetcher past the gap.
+        if(folderLoaded && local?.dialogs.length) {
             void this.managers.dialogsStorage.getDialogs(this.getDialogsOptions(offsetIndex, limit))
                 .then((fresh) => {
                     if(fresh?.dialogs?.length && this.isActive !== false) {
@@ -415,12 +443,13 @@ export class AutonomousDialogListBase {
                 .catch(() => {});
             return {
                 ...local,
-                isEnd: folderLoaded ? local.isEnd : false
+                isEnd: local.isEnd
             };
         }
-        // Partial local snapshot (e.g. only pinned dialogs hydrated so far): paint them
-        // immediately while awaiting the full page from dialogsStorage without any 500ms stall.
-        if(local?.dialogs.length && !offsetIndex) {
+        // On initial uncached load (offsetIndex === undefined), paint whatever local
+        // snapshot rows exist immediately as a temporary preview while awaiting the
+        // authoritative contiguous first page from dialogsStorage.
+        if(local?.dialogs.length && !offsetIndex && !this.loadedDialogsAtLeastOnce) {
             this.loadedDialogsAtLeastOnce = true;
             for(const dialog of local.dialogs) {
                 void this.sortedList.add(this.getDialogKey(dialog), undefined, dialog);

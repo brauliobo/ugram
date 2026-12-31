@@ -358,4 +358,78 @@ describe('progressive dialog paint', () => {
     expect(addItems.mock.calls[0][0].map((item) => item.id)).toEqual([3, 4]);
     expect(setLastMessageN).toHaveBeenCalledTimes(2);
   });
+
+  it('never serves sparse unverified local cache pages for scroll pagination and prunes stale old preloaded chats on authoritative top refresh', async() => {
+    // Sparse local cache has 25 chats, including very old 2017/2019/2021 chats with gaps
+    const staleLocal = [
+      ...Array.from({length: 5}, (_, idx) => ({peerId: 100 + idx, index_0: 9000 - idx})),
+      ...Array.from({length: 20}, (_, idx) => ({peerId: 900 + idx, index_0: 1000 - idx})) // very old sparse chats
+    ];
+    // Authoritative server pages contain contiguous recent chats (8995..8960)
+    const serverPage1 = Array.from({length: 20}, (_, idx) => ({peerId: 200 + idx, index_0: 8995 - idx}));
+    const serverPage2 = Array.from({length: 20}, (_, idx) => ({peerId: 300 + idx, index_0: 8975 - idx}));
+
+    const items = new Map();
+    const deleted = [];
+    let lastCursor;
+    const getDialogs = vi.fn(async({offsetIndex}) => (
+      offsetIndex === undefined ?
+        {dialogs: serverPage1, count: 1550, isEnd: false} :
+        {dialogs: serverPage2, count: 1550, isEnd: false}
+    ));
+
+    const list = Object.create(AutonomousDialogListBase.prototype);
+    Object.assign(list, {
+      indexKey: 'index_0',
+      skipMigrated: true,
+      loadedDialogsAtLeastOnce: false,
+      getFilterId: () => 0,
+      getLocalDialogs: () => staleLocal,
+      getDialogKey: (dialog) => dialog.peerId,
+      getDialogElement: () => null,
+      guessLoadCount: () => 20,
+      appDialogsManager: {setLastMessageN: vi.fn()},
+      cursorFetcher: {
+        setFetchedItemsCount: vi.fn(),
+        setNeededCount: vi.fn(),
+        setCursor: vi.fn((c) => { lastCursor = c; }),
+        tryToFetchMore: vi.fn()
+      },
+      sortedList: {
+        totalCount: 0,
+        updateTotalCount: vi.fn(),
+        updateItems: vi.fn(),
+        has: (key) => items.has(key),
+        add: vi.fn(async(key, _cb, dialog) => {
+          items.set(key, {id: key, index: dialog.index_0});
+        }),
+        delete: vi.fn((key) => {
+          deleted.push(key);
+          items.delete(key);
+        }),
+        itemsLength: () => items.size,
+        getSortedItems: () => [...items.values()].sort((a, b) => b.index - a.index)
+      },
+      managers: {
+        dialogsStorage: {getDialogs}
+      }
+    });
+
+    // Seed stale preloaded chats (including old 900..914)
+    for(const d of staleLocal.slice(0, 20)) {
+      items.set(d.peerId, {id: d.peerId, index: d.index_0});
+    }
+    list.loadedDialogsAtLeastOnce = true;
+
+    // 1. Authoritative top refresh MUST prune stale 900..914 chats and anchor cursor to serverPage1's bottom
+    await list.refreshFromStorage();
+    expect(deleted.length).toBe(20);
+    expect(list.sortedList.getSortedItems().map((it) => it.id)).toEqual(serverPage1.map((d) => d.peerId));
+    expect(lastCursor).toBe(serverPage1[serverPage1.length - 1].index_0);
+
+    // 2. Paginated scroll fetch (offsetIndex !== undefined) MUST await authoritative server page 2,
+    //    NEVER returning sparse old local chats even when local has >= 20 rows
+    const page2 = await list.dialogsFetcher(lastCursor, 20);
+    expect(page2.dialogs.map((d) => d.peerId)).toEqual(serverPage2.map((d) => d.peerId));
+  });
 });

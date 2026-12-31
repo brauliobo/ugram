@@ -5,6 +5,7 @@ export class SequentialCursorFetcher {
         this.neededCount = 0;
         this.isFetching = false;
         this.needToFetchMore = false;
+        this.generation = 0;
     }
     fetchUntil(neededCount, currentCount) {
         this.neededCount = Math.max(this.neededCount, neededCount);
@@ -26,22 +27,29 @@ export class SequentialCursorFetcher {
         this.cursor = cursor;
     }
     reset() {
+        this.generation++;
         this.fetchedItemsCount = 0;
         this.neededCount = 0;
         this.isFetching = false;
+        this.needToFetchMore = false;
         this.cursor = undefined;
     }
     triggerFetching() {
         if (this.isFetching)
             return;
+        const generation = this.generation;
         this.isFetching = true;
-        this.fetchUntilNeededCount().catch(() => { }).finally(() => {
-            this.isFetching = false;
+        this.fetchUntilNeededCount(generation).catch(() => { }).finally(() => {
+            if (this.generation === generation) {
+                this.isFetching = false;
+            }
         });
     }
-    async fetchUntilNeededCount() {
-        while (this.fetchedItemsCount < this.neededCount || this.needToFetchMore) {
+    async fetchUntilNeededCount(generation) {
+        while (this.generation === generation && (this.fetchedItemsCount < this.neededCount || this.needToFetchMore)) {
             const { cursor, count, totalCount } = await this.fetcher(this.cursor);
+            if (this.generation !== generation)
+                return;
             this.needToFetchMore = false;
             if (count === 0)
                 break;
