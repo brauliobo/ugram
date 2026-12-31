@@ -180,10 +180,7 @@ export const mediaAndParticipantsMethods = {
     delete this.connections.presentation;
     this.unpinSource('presentation');
     connectionInstance.closeConnectionAndStream(true);
-    return backend.calls.leavePresentation({
-      callId: this.id,
-      participant: this.participant
-    });
+    return backend.calls.leavePresentation({callId: this.id});
   },
 
   toggleScreenSharing() {

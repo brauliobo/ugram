@@ -10,46 +10,19 @@ const LIVENESS_CHECK_INTERVAL_MS = 5000;
 export function createTelegramGroupCallTransport(context) {
   const invoke = (manager, method, args = []) => invokeTelegramManager(manager, method, args, context);
 
+  // The manager applies both changes optimistically, rolls them back on failure and announces them.
   async function updateParticipant({callId, participant, options = {}, selfVideoSource}) {
     if(!Object.keys(options).length) {
       return;
     }
-    if(participant) {
-      const isSelf = !!participant.pFlags?.self;
-      const canSelfUnmute = !!participant.pFlags?.can_self_unmute;
-      const muted = options.muted;
-      if(muted !== undefined && isSelf) {
-        if(muted) {
-          participant.pFlags.muted = true;
-        } else if(canSelfUnmute) {
-          delete participant.pFlags.muted;
-        }
-      }
-      if(options.raiseHand !== undefined) {
-        if(options.raiseHand) {
-          participant.raise_hand_rating = '1';
-        } else {
-          delete participant.raise_hand_rating;
-        }
-      }
-      if(isSelf && options.videoStopped !== undefined) {
-        if(options.videoStopped) {
-          delete participant.video;
-        } else if(selfVideoSource) {
-          participant.video = generateSelfVideo(selfVideoSource);
-        }
-      }
-    }
-    return invoke('appGroupCallsManager', 'editParticipant', [callId, participant, options]);
+    return invoke('appGroupCallsManager', 'editParticipant', [
+      callId,
+      participant,
+      {...options, selfVideo: generateSelfVideo(selfVideoSource)}
+    ]);
   }
 
-  async function leavePresentation({callId, participant}) {
-    if(participant) {
-      delete participant.presentation;
-      void invoke('appGroupCallsManager', 'saveApiParticipant', [callId, participant]);
-    }
-    return invoke('appGroupCallsManager', 'leaveGroupCallPresentation', [callId]);
-  }
+  const leavePresentation = ({callId}) => invoke('appGroupCallsManager', 'leaveGroupCallPresentation', [callId]);
 
   /**
    * Monitors active local WebRTC sources on the existing 5 s cadence and emits
