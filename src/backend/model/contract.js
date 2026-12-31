@@ -158,7 +158,10 @@ export const MODEL_CONTRACT = Object.freeze({
     'appConfigLimit',
     'title',
     'firstName',
-    'lastName'
+    'lastName',
+    'isEmptyUser',
+    'isEmptyChat',
+    'isForbiddenChat'
   ]),
   message: Object.freeze([
     'kind',

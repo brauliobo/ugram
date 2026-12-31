@@ -24,14 +24,16 @@ export function isDeletedOrUnavailableError(error) {
   return !!type && DELETED_OR_UNAVAILABLE_ERROR_TYPES.has(type);
 }
 
-export function isDeletedOrEmptyPeer(peer) {
+export function isDeletedOrEmptyPeer(peer, accountBackend = backend) {
   if(!peer) return false;
-  return backend.model.peer.isEmpty(peer) ||
-    backend.model.peer.isForbidden(peer) ||
-    backend.model.peer.isDeleted(peer);
+  return accountBackend.model.peer.isEmptyUser(peer) ||
+    accountBackend.model.peer.isEmptyChat(peer) ||
+    accountBackend.model.peer.isForbiddenChat(peer) ||
+    accountBackend.model.peer.isDeleted(peer);
 }
 
-export function isDeletedUserPeer(peer) {
+export function isDeletedUserPeer(peer, accountBackend = backend) {
   if(!peer) return false;
-  return backend.model.peer.isEmpty(peer) || backend.model.peer.isDeleted(peer);
+  return accountBackend.model.peer.isEmptyUser(peer) ||
+    accountBackend.model.peer.isDeleted(peer);
 }

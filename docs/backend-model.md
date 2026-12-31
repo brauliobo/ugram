@@ -679,6 +679,9 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | `message.action._` human label | `backend.model.message.serviceActionLabel` | `string` |
 | `convertKeyToInputKey(privacyKey._)` | `backend.model.privacy.privacyKeyInputName` | `string` |
 | `convertKeyToInputKey(notifyPeer._)` | `backend.model.notification.notifyPeerInputKey` | `string` |
+| `userEmpty` | `backend.model.peer.isEmptyUser` | `boolean` |
+| `chatEmpty` | `backend.model.peer.isEmptyChat` | `boolean` |
+| `chatForbidden`, `channelForbidden` | `backend.model.peer.isForbiddenChat` | `boolean` |
 | `getLinkedCommunityId(peer)` | `backend.model.peer.linkedCommunityId` | `ChatId \| undefined` |
 | `getCommunityLinkedPeerKind(peer, linked, dialog)` | `backend.model.peer.communityLinkedPeerKind` | `string` |
 | `profileTab*` (posts, gifts, media, files, music, voice, links, gifs) | `backend.model.peer.profileTabKind` | `ProfileTabKind` |

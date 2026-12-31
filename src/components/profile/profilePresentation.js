@@ -64,12 +64,7 @@ export function isProfileSelf(peerId, myId) {
 }
 
 export function getProfilePeerName(peer, accountBackend = backend) {
-  if(!peer) return '';
-  if(accountBackend === backend ? isDeletedOrEmptyPeer(peer) : (
-    accountBackend.model.peer.isEmpty(peer) ||
-    accountBackend.model.peer.isForbidden(peer) ||
-    accountBackend.model.peer.isDeleted(peer)
-  )) {
+  if(!peer || isDeletedOrEmptyPeer(peer, accountBackend)) {
     return '';
   }
   return accountBackend.model.peer.title(peer);

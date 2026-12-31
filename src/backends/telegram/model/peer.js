@@ -821,5 +821,8 @@ export default Object.freeze({
     return [peer.first_name, peer.last_name].filter(Boolean).join(' ').trim();
   },
   firstName: (peer) => peer?.first_name || '',
-  lastName: (peer) => peer?.last_name || ''
+  lastName: (peer) => peer?.last_name || '',
+  isEmptyUser: (peer) => peer?._ === 'userEmpty',
+  isEmptyChat: (peer) => peer?._ === 'chatEmpty',
+  isForbiddenChat: (peer) => peer?._ === 'chatForbidden' || peer?._ === 'channelForbidden'
 });
