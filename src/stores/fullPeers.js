@@ -1,7 +1,6 @@
-import {PEER_FULL_TTL} from '@appManagers/constants';
-import rootScope from '@lib/rootScope';
+import {PEER_FULL_TTL} from '@backend/constants';
 import {createSwrStore, defineSwrQuery} from '@stores/swr';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 
 export function createFullPeersStore(options) {
   return createSwrStore({
@@ -21,7 +20,7 @@ export const fullPeersStore = defineSwrQuery({
   get: (peerId, {fresh}) => backend.profile.getProfileByPeerId(peerId, fresh),
   key: (peerId) => peerId,
   name: 'fullPeer',
-  subscribe: (listener) => rootScope.addEventListener('peer_full_update', listener),
+  subscribe: (listener) => backend.events.on(BACKEND_EVENTS.PEER_FULL_UPDATE, listener),
   ttl: PEER_FULL_TTL
 });
 

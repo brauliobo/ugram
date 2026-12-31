@@ -1,8 +1,7 @@
 import {createObservableSnapshot, createSnapshotAccessor} from '@helpers/observableSnapshot';
 import {ignoreRestrictionReasons as applyRestrictionReasons} from '@helpers/restrictions';
-import rootScope from '@lib/rootScope';
 import {appState} from '@stores/appState';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 
 const EMPTY_RESTRICTION_REASONS = [];
 
@@ -27,8 +26,8 @@ export function createContentSettingsStore(options) {
   let receivedAppConfig = false;
   let receivedContentSettings = false;
 
-  const sensitiveEnabledSource = createObservableSnapshot(!!contentSettings?.pFlags.sensitive_enabled);
-  const sensitiveCanChangeSource = createObservableSnapshot(!!contentSettings?.pFlags.sensitive_can_change);
+  const sensitiveEnabledSource = createObservableSnapshot(backend.model.privacy.isSensitiveEnabled(contentSettings));
+  const sensitiveCanChangeSource = createObservableSnapshot(backend.model.privacy.canChangeSensitive(contentSettings));
   const needAgeVerificationSource = createObservableSnapshot(!!appConfig.need_age_video_verification);
   const ageVerifiedSource = createObservableSnapshot(!!state.ageVerification);
   const restrictionReasonsSource = createObservableSnapshot(
@@ -60,8 +59,8 @@ export function createContentSettingsStore(options) {
       contentSettings = getContentSettingsValue(nextState) || contentSettings;
     }
 
-    sensitiveEnabledSource.setSnapshot(!!contentSettings?.pFlags.sensitive_enabled);
-    sensitiveCanChangeSource.setSnapshot(!!contentSettings?.pFlags.sensitive_can_change);
+    sensitiveEnabledSource.setSnapshot(backend.model.privacy.isSensitiveEnabled(contentSettings));
+    sensitiveCanChangeSource.setSnapshot(backend.model.privacy.canChangeSensitive(contentSettings));
     needAgeVerificationSource.setSnapshot(!!appConfig.need_age_video_verification);
     ageVerifiedSource.setSnapshot(!!nextState.ageVerification);
     restrictionReasonsSource.setSnapshot(
@@ -110,20 +109,37 @@ export function createContentSettingsStore(options) {
   };
 }
 
-const contentSettings = createContentSettingsStore({
-  getState: () => appState,
-  getContentSettings: () => backend.privacy.getContentSettings(),
-  subscribeToEvent: (event, listener) => {
-    rootScope.addEventListener(event, listener);
-    return () => rootScope.removeEventListener(event, listener);
-  },
-  applyRestrictionReasons
-});
+const CONTENT_SETTINGS_EVENTS = {
+  app_config: BACKEND_EVENTS.APP_CONFIG,
+  user_auth: BACKEND_EVENTS.USER_AUTH
+};
 
-if(rootScope.myId) {
-  void contentSettings.refresh();
+let contentSettingsInstance = null;
+
+export function initContentSettingsBackendSync() {
+  if(contentSettingsInstance) {
+    return () => disposeContentSettingsBackendSync();
+  }
+  contentSettingsInstance = createContentSettingsStore({
+    getState: () => appState,
+    getContentSettings: () => backend.privacy.getContentSettings(),
+    subscribeToEvent: (event, listener) => backend.events.on(CONTENT_SETTINGS_EVENTS[event] || event, listener),
+    applyRestrictionReasons
+  });
+  if(backend.session.peekMyId()) {
+    void contentSettingsInstance.refresh();
+  }
+  return () => disposeContentSettingsBackendSync();
+}
+
+export function disposeContentSettingsBackendSync() {
+  contentSettingsInstance?.dispose();
+  contentSettingsInstance = null;
 }
 
 export default function useContentSettings() {
-  return contentSettings;
+  if(!contentSettingsInstance) {
+    initContentSettingsBackendSync();
+  }
+  return contentSettingsInstance;
 }

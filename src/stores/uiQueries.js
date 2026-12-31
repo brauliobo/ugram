@@ -1,14 +1,13 @@
 import {defineSwrQuery} from '@stores/swr';
-import rootScope from '@lib/rootScope';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 
 function storyKey({id, peerId}) {
   return `${peerId}_${id}`;
 }
 
-function listen(names, handler) {
-  names.forEach((name) => rootScope.addEventListener(name, handler));
-  return () => names.forEach((name) => rootScope.removeEventListener(name, handler));
+function listen(events, handler) {
+  const unsubscribes = events.map((event) => backend.events.on(event, handler));
+  return () => unsubscribes.forEach((unsubscribe) => unsubscribe());
 }
 
 export const storyStore = defineSwrQuery({
@@ -19,7 +18,12 @@ export const storyStore = defineSwrQuery({
   },
   key: storyKey,
   name: 'story',
-  subscribe: (invalidate) => listen(['peer_stories', 'story_deleted', 'story_new', 'story_update'], (payload) => {
+  subscribe: (invalidate) => listen([
+    BACKEND_EVENTS.PEER_STORIES,
+    BACKEND_EVENTS.STORY_DELETED,
+    BACKEND_EVENTS.STORY_NEW,
+    BACKEND_EVENTS.STORY_UPDATE
+  ], (payload) => {
     const peerId = payload?.peerId ?? payload;
     const id = payload?.id ?? payload?.story?.id;
     if(peerId != null && id != null) invalidate({id, peerId});
@@ -48,7 +52,12 @@ export const peerStoriesSegmentsStore = defineSwrQuery({
   get: (peerId) => backend.stories.getPeerStoriesSegments(peerId),
   key: (peerId) => peerId,
   name: 'peerStoriesSegments',
-  subscribe: (invalidate) => listen(['peer_stories', 'stories_read', 'story_deleted', 'story_new'], (payload) => {
+  subscribe: (invalidate) => listen([
+    BACKEND_EVENTS.PEER_STORIES,
+    BACKEND_EVENTS.STORIES_READ,
+    BACKEND_EVENTS.STORY_DELETED,
+    BACKEND_EVENTS.STORY_NEW
+  ], (payload) => {
     invalidate(payload?.peerId ?? payload);
   })
 });

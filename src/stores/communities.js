@@ -1,20 +1,18 @@
-import isCollapsedCommunity from '@appManagers/utils/communities/isCollapsedCommunity';
+import backend, {BACKEND_EVENTS} from '@backend';
 import deepEqual from '@helpers/object/deepEqual';
 import {createObservableSnapshot, createSnapshotAccessor} from '@helpers/observableSnapshot';
 import reconcileValue from '@helpers/object/reconcileValue';
-import {defaultMirrorHub} from '@lib/apiManagerProxy/mirrorHub';
-import rootScope from '@lib/rootScope';
 import {appState} from '@stores/appState';
 import {getPeers} from '@stores/peers';
 
 const read = (value) => typeof value === 'function' ? value() : value;
-const isCommunity = (peer) => peer?._ === 'community' || peer?._ === 'communityForbidden';
+const isCommunity = (peer) => backend.model.peer.isCommunity(peer);
 
 export function collectCollapsedCommunityDialogsKey(peers, dialogs, joinedCommunityIds) {
   const communityIds = new Set(joinedCommunityIds || []);
   for(const communityId of Object.keys(dialogs)) communityIds.add(communityId.toChatId());
   return [...communityIds]
-    .filter((communityId) => isCollapsedCommunity(peers[communityId.toPeerId(true)]))
+    .filter((communityId) => backend.model.peer.isCollapsedInDialogs(peers[communityId.toPeerId(true)]))
     .sort((a, b) => +a - +b)
     .map((communityId) => {
       const peerIds = dialogs[communityId]?.dialogs.map(({peerId}) => peerId).sort((a, b) => a - b) || [];
@@ -23,16 +21,27 @@ export function collectCollapsedCommunityDialogsKey(peers, dialogs, joinedCommun
 }
 
 export function createCommunitiesStore(options) {
+  const localDialogs = options.dialogs || {};
+  const localFulls = options.fulls || {};
+  const localRequests = options.requests || {};
+  const getDialogsMap = options.getDialogs || (() => localDialogs);
+  const getFullsMap = options.getFulls || (() => localFulls);
+  const getRequestsMap = options.getRequests || (() => localRequests);
   const observable = createObservableSnapshot({
-    dialogs: options.dialogs || {},
-    fulls: options.fulls || {},
-    requests: options.requests || {},
+    dialogs: getDialogsMap(),
+    fulls: getFullsMap(),
+    requests: getRequestsMap(),
     revision: 0
   });
   const cleanups = [];
   const knownCommunityPeerIds = new Set();
   let cachedJoinedCommunities;
-  const publish = () => observable.setSnapshot((snapshot) => ({...snapshot, revision: snapshot.revision + 1}));
+  const publish = () => observable.setSnapshot((snapshot) => ({
+    dialogs: getDialogsMap(),
+    fulls: getFullsMap(),
+    requests: getRequestsMap(),
+    revision: snapshot.revision + 1
+  }));
   const isRelevantPeerUpdate = (peerId) => {
     if(peerId === undefined) return true;
     const peers = options.getPeers();
@@ -159,33 +168,47 @@ export function createCommunitiesStore(options) {
   return store;
 }
 
-const subscribeRootScope = (event, listener) => {
-  rootScope.addEventListener(event, listener);
-  return () => rootScope.removeEventListener(event, listener);
-};
 export const communitiesStore = createCommunitiesStore({
-  dialogs: defaultMirrorHub.mirrors.communityDialogs,
-  fulls: defaultMirrorHub.mirrors.communityFull,
-  requests: defaultMirrorHub.mirrors.communityPeerLinkRequests,
+  getDialogs: () => backend.communities.peekAllCommunityDialogs(),
+  getFulls: () => backend.communities.peekAllCommunityFull(),
+  getRequests: () => backend.communities.peekAllCommunityPeerLinkRequests(),
   getPeers,
-  getJoinedCommunityIds: () => appState.joinedCommunityIds,
-  subscribeDerived: [
-    (listener) => subscribeRootScope('peer_cache_update', (peerId) => listener(peerId)),
-    (listener) => {
-      let prevJoinedIds = appState.joinedCommunityIds;
-      return subscribeRootScope('app_state_cache_update', (key) => {
-        if(key !== 'joinedCommunityIds') return;
-        const nextJoinedIds = appState.joinedCommunityIds;
-        if(deepEqual(prevJoinedIds, nextJoinedIds)) return;
-        prevJoinedIds = Array.isArray(nextJoinedIds) ? nextJoinedIds.slice() : nextJoinedIds;
-        listener();
-      });
-    }
-  ]
+  getJoinedCommunityIds: () => appState.joinedCommunityIds
 });
-defaultMirrorHub.subscribe('communityFull', () => communitiesStore.notifyExternal());
-defaultMirrorHub.subscribe('communityDialogs', () => communitiesStore.notifyExternal());
-defaultMirrorHub.subscribe('communityPeerLinkRequests', () => communitiesStore.notifyExternal());
+
+let communitiesBackendUnsubscribes = null;
+
+export function initCommunitiesBackendSync() {
+  if(communitiesBackendUnsubscribes) {
+    return () => disposeCommunitiesBackendSync();
+  }
+  let prevJoinedIds = appState.joinedCommunityIds;
+  communitiesBackendUnsubscribes = [
+    backend.events.on(BACKEND_EVENTS.PEER_CACHE_UPDATE, () => communitiesStore.notifyExternal()),
+    backend.events.on(BACKEND_EVENTS.APP_STATE_CACHE_UPDATE, (key) => {
+      if(key !== 'joinedCommunityIds') return;
+      const nextJoinedIds = appState.joinedCommunityIds;
+      if(deepEqual(prevJoinedIds, nextJoinedIds)) return;
+      prevJoinedIds = Array.isArray(nextJoinedIds) ? nextJoinedIds.slice() : nextJoinedIds;
+      communitiesStore.notifyExternal();
+    }),
+    backend.communities.subscribeCommunityFull(() => communitiesStore.notifyExternal()),
+    backend.communities.subscribeCommunityDialogs(() => communitiesStore.notifyExternal()),
+    backend.communities.subscribeCommunityPeerLinkRequests(() => communitiesStore.notifyExternal())
+  ];
+  return () => disposeCommunitiesBackendSync();
+}
+
+export function disposeCommunitiesBackendSync() {
+  if(!communitiesBackendUnsubscribes) {
+    return;
+  }
+  const toRun = communitiesBackendUnsubscribes;
+  communitiesBackendUnsubscribes = null;
+  for(const unsubscribe of toRun) {
+    unsubscribe();
+  }
+}
 
 export const useCommunityDialogs = () => communitiesStore.getCommunityDialogs();
 export const useCollapsedCommunityDialogsKey = () => communitiesStore.useCollapsedCommunityDialogsKey();

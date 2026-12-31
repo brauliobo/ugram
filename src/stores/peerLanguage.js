@@ -1,9 +1,7 @@
-import apiManagerProxy from '@lib/apiManagerProxy';
+import backend, {BACKEND_EVENTS} from '@backend';
 import detectLanguage from '@lib/tinyld/detect';
 import I18n from '@lib/langPack';
-import rootScope from '@lib/rootScope';
 import {createAppSettingsContract} from '@lib/appSettingsContract';
-import isOwnMessage from '@appManagers/utils/messages/isOwnMessage';
 
 // https://core.telegram.org/api/translation
 export const MIN_TOTAL_PROCESSED_MESSAGES = 8;
@@ -44,8 +42,8 @@ function createDefaultSources() {
     detectLanguage,
     getBrowserLanguage: () => navigator.language.split('-')[0],
     getLanguageSnapshot: I18n.getSnapshot,
-    getMessage: (peerId, mid) => apiManagerProxy.getMessageByPeer(peerId, mid),
-    getMyId: () => rootScope.myId,
+    getMessage: (peerId, mid) => backend.messages.peekMessageByPeer(peerId, mid),
+    getMyId: () => backend.session.peekMyId(),
     getSettings: appSettings.getSnapshot,
     subscribeLanguage: (listener) => I18n.subscribe(({snapshot}) => listener(snapshot)),
     subscribeSettings(listener) {
@@ -61,8 +59,7 @@ function createDefaultSources() {
         lastDoNotTranslate = Array.isArray(nextDoNotTranslate) ? nextDoNotTranslate.slice() : nextDoNotTranslate;
         listener(settings);
       };
-      rootScope.addEventListener('settings_updated', onSettings);
-      return () => rootScope.removeEventListener('settings_updated', onSettings);
+      return backend.events.on(BACKEND_EVENTS.SETTINGS_UPDATED, onSettings);
     }
   };
 }
@@ -152,8 +149,8 @@ export function createPeerLanguageController(sources = createDefaultSources()) {
       }
       // * a chat is in the language the others write in: one's own messages, translated as theirs are, say nothing of it
       // * (a channel's posts are the channel's, whoever wrote them)
-      const myId = sources.getMyId ? sources.getMyId() : rootScope.myId;
-      if(isOwnMessage(targetMessage, myId) && !targetMessage.pFlags?.post) {
+      const myId = sources.getMyId ? sources.getMyId() : backend.session.peekMyId();
+      if(backend.model.message.isOwn(targetMessage, myId) && !backend.model.message.isPost(targetMessage)) {
         return;
       }
       const text = targetMessage.message;

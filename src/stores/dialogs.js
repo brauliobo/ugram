@@ -1,14 +1,16 @@
-import {defaultMirrorHub} from '@lib/apiManagerProxy/mirrorHub';
-import {parseDialogListKey} from '@lib/apiManagerProxy/shared';
-import getDialogIndex from '@appManagers/utils/dialogs/getDialogIndex';
-import getDialogIndexKey from '@appManagers/utils/dialogs/getDialogIndexKey';
-import {FOLDER_ID_ALL, REAL_FOLDERS} from '@appManagers/constants';
+import backend from '@backend';
+import {FOLDER_ID_ALL, REAL_FOLDERS} from '@backend/constants';
 import {createObservableSnapshot, createSnapshotAccessor} from '@helpers/observableSnapshot';
 import {reconcileValueWithStatus} from '@helpers/object/reconcileValue';
 
 const LIST_KINDS = ['topics', 'saved', 'monoforum'];
 const EMPTY_LIST = [];
 const read = (value) => typeof value === 'function' ? value() : value;
+
+export function parseDialogListKey(key) {
+  const separator = key.indexOf(':');
+  return {key: key.slice(separator + 1), kind: key.slice(0, separator)};
+}
 
 function createListBuckets() {
   return {monoforum: {}, saved: {}, topics: {}};
@@ -28,7 +30,7 @@ function applyRecord(bucket, key, value) {
 }
 
 function sortByDialogIndexDesc(items, indexKey) {
-  return items.sort((left, right) => (getDialogIndex(right, indexKey) || 0) - (getDialogIndex(left, indexKey) || 0));
+  return items.sort((left, right) => (backend.model.dialog.getIndex(right, indexKey) || 0) - (backend.model.dialog.getIndex(left, indexKey) || 0));
 }
 
 function indexBucketAdd(indexMap, ownerKey, itemKey, item) {
@@ -49,11 +51,11 @@ function indexBucketDelete(indexMap, ownerKey, itemKey) {
   }
 }
 
-export {parseDialogListKey};
-
 export function createDialogsStore(options = {}) {
-  const dialogs = options.dialogs || {};
-  const extras = options.extras || createListBuckets();
+  const localDialogs = options.dialogs || {};
+  const localExtras = options.extras || createListBuckets();
+  const getDialogsMap = options.getDialogs || (() => localDialogs);
+  const getExtrasMap = options.getExtras || (() => localExtras);
   const foldersLoaded = {};
   const folderDialogsCache = new Map();
   const topicsByPeer = new Map();
@@ -63,16 +65,16 @@ export function createDialogsStore(options = {}) {
   let sortedSavedCache;
   let dialogsVersion = 0;
   let folderDialogsCacheVersion = -1;
-  const source = createObservableSnapshot({change: undefined, extras, foldersLoaded, revision: 0, value: dialogs});
+  const source = createObservableSnapshot({change: undefined, extras: getExtrasMap(), foldersLoaded, revision: 0, value: getDialogsMap()});
   const publish = (change) => source.setSnapshot((snapshot) => ({
     change,
-    extras,
+    extras: getExtrasMap(),
     foldersLoaded,
     revision: snapshot.revision + 1,
-    value: dialogs
+    value: getDialogsMap()
   }));
   const applyDialog = (peerId, dialog) => {
-    if(!applyRecord(dialogs, peerId, dialog)) return false;
+    if(!applyRecord(getDialogsMap(), peerId, dialog)) return false;
     dialogsVersion++;
     return true;
   };
@@ -111,14 +113,15 @@ export function createDialogsStore(options = {}) {
       sortedSavedCache = undefined;
     }
   };
-  for(const [key, topic] of Object.entries(extras.topics || {})) {
+  const initialExtras = getExtrasMap();
+  for(const [key, topic] of Object.entries(initialExtras.topics || {})) {
     updateListIndex('topics', key, undefined, topic);
   }
-  for(const [key, dialog] of Object.entries(extras.monoforum || {})) {
+  for(const [key, dialog] of Object.entries(initialExtras.monoforum || {})) {
     updateListIndex('monoforum', key, undefined, dialog);
   }
   const applyList = (kind, key, dialog) => {
-    const bucket = extras[kind];
+    const bucket = getExtrasMap()[kind];
     if(!bucket) return false;
     const prev = bucket[key];
     const prevOwner = kind === 'topics' ? prev?.peerId : (kind === 'monoforum' ? prev?.parentPeerId : undefined);
@@ -144,13 +147,13 @@ export function createDialogsStore(options = {}) {
   );
 
   return {
-    getDialog: (peerId) => dialogs[read(peerId)],
+    getDialog: (peerId) => getDialogsMap()[read(peerId)],
     getDialogAccessor: (peerId) => dialogAccessor(peerId),
-    getDialogs: () => dialogs,
+    getDialogs: () => getDialogsMap(),
     getDialogsAccessor: () => accessor((snapshot) => snapshot),
     getFolderDialogs(filterId = FOLDER_ID_ALL, limit, indexKeyOverride) {
       const folderId = filterId ?? FOLDER_ID_ALL;
-      const indexKey = indexKeyOverride || getDialogIndexKey(folderId);
+      const indexKey = indexKeyOverride || backend.model.dialog.getIndexKey(folderId);
       if(folderDialogsCacheVersion !== dialogsVersion) {
         folderDialogsCache.clear();
         folderDialogsCacheVersion = dialogsVersion;
@@ -158,13 +161,14 @@ export function createDialogsStore(options = {}) {
       const cacheKey = `${folderId}:${indexKey}`;
       let items = folderDialogsCache.get(cacheKey);
       if(!items) {
+        const dialogs = getDialogsMap();
         const isRealFolder = REAL_FOLDERS.has(folderId);
         items = [];
         for(const peerId in dialogs) {
           const dialog = dialogs[peerId];
           if(isRealFolder ?
             (dialog.folder_id ?? FOLDER_ID_ALL) === folderId :
-            getDialogIndex(dialog, indexKey) !== undefined) {
+            backend.model.dialog.getIndex(dialog, indexKey) !== undefined) {
             items.push(dialog);
           }
         }
@@ -173,7 +177,7 @@ export function createDialogsStore(options = {}) {
       }
       return limit ? items.slice(0, limit) : items;
     },
-    getForumTopic: (peerId, id) => extras.topics[`${peerId}_${id}`],
+    getForumTopic: (peerId, id) => getExtrasMap().topics[`${peerId}_${id}`],
     getForumTopics(peerId, limit) {
       let items = sortedTopicsCache.get(peerId);
       if(!items) {
@@ -183,7 +187,7 @@ export function createDialogsStore(options = {}) {
         } else {
           items = [];
           for(const topic of bucket.values()) {
-            if(!topic.pFlags?.hidden) {
+            if(!backend.model.dialog.isHidden(topic)) {
               items.push(topic);
             }
           }
@@ -195,11 +199,11 @@ export function createDialogsStore(options = {}) {
     },
     getSavedDialogs(limit) {
       if(!sortedSavedCache) {
-        sortedSavedCache = sortByDialogIndexDesc(Object.values(extras.saved));
+        sortedSavedCache = sortByDialogIndexDesc(Object.values(getExtrasMap().saved));
       }
       return limit ? sortedSavedCache.slice(0, limit) : sortedSavedCache;
     },
-    getMonoforumDialog: (parentPeerId, peerId) => extras.monoforum[`${parentPeerId}_${peerId}`],
+    getMonoforumDialog: (parentPeerId, peerId) => getExtrasMap().monoforum[`${parentPeerId}_${peerId}`],
     getMonoforumDialogs(parentPeerId, limit) {
       let items = sortedMonoforumCache.get(parentPeerId);
       if(!items) {
@@ -251,7 +255,7 @@ export function createDialogsStore(options = {}) {
       for(const kind of LIST_KINDS) {
         const bucket = next?.[kind];
         if(!bucket) continue;
-        const current = extras[kind];
+        const current = getExtrasMap()[kind];
         for(const key of new Set([...Object.keys(current), ...Object.keys(bucket)])) {
           if(applyList(kind, key, bucket[key])) changed = true;
         }
@@ -272,15 +276,38 @@ export function createDialogsStore(options = {}) {
 }
 
 export const dialogsStore = createDialogsStore({
-  dialogs: defaultMirrorHub.mirrors.dialogs,
-  extras: defaultMirrorHub.mirrors.dialogLists
+  getDialogs: () => backend.dialogs.peekAllDialogs(),
+  getExtras: () => backend.dialogs.peekDialogLists()
 });
-defaultMirrorHub.subscribe('dialogs', (change) => {
-  dialogsStore.notifyDialogsChange(change);
-});
-defaultMirrorHub.subscribe('dialogLists', (change) => {
-  dialogsStore.notifyDialogListsChange(change);
-});
+
+let dialogsBackendUnsubscribes = null;
+
+export function initDialogsBackendSync() {
+  if(dialogsBackendUnsubscribes) {
+    return () => disposeDialogsBackendSync();
+  }
+  dialogsBackendUnsubscribes = [
+    backend.dialogs.subscribeDialogs((change) => {
+      dialogsStore.notifyDialogsChange(change);
+    }),
+    backend.dialogs.subscribeDialogLists((change) => {
+      dialogsStore.notifyDialogListsChange(change);
+    })
+  ];
+  return () => disposeDialogsBackendSync();
+}
+
+export function disposeDialogsBackendSync() {
+  if(!dialogsBackendUnsubscribes) {
+    return;
+  }
+  const toRun = dialogsBackendUnsubscribes;
+  dialogsBackendUnsubscribes = null;
+  for(const unsubscribe of toRun) {
+    unsubscribe();
+  }
+}
+
 export const getDialog = (peerId) => dialogsStore.getDialog(peerId);
 export const getDialogAccessor = (peerId) => dialogsStore.getDialogAccessor(peerId);
 export const getDialogs = () => dialogsStore.getDialogs();

@@ -1,8 +1,6 @@
 import bigInt from 'big-integer';
-import formatStarsAmount from '@appManagers/utils/payments/formatStarsAmount';
 import {createObservableSnapshot, createSnapshotAccessor} from '@helpers/observableSnapshot';
-import rootScope from '@lib/rootScope';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 
 const createBalanceAccessor = (source, ton) => createSnapshotAccessor(source, ({balance, reserved}) => {
   if(balance === undefined) {
@@ -138,13 +136,10 @@ export function createStarsStore(options) {
 }
 
 const starsStore = createStarsStore({
-  formatStarsAmount,
+  formatStarsAmount: (amount, ton) => backend.model.payment.formatStarsAmount(amount, ton),
   getStarsStatus: () => backend.payments.getStarsStatus(true),
   getStarsStatusTon: () => backend.payments.getStarsStatusTon(true),
-  subscribe(listener) {
-    rootScope.addEventListener('stars_balance', listener);
-    return () => rootScope.removeEventListener('stars_balance', listener);
-  }
+  subscribe: (listener) => backend.events.on(BACKEND_EVENTS.STARS_BALANCE, listener)
 });
 
 export const hasTonTransactions = starsStore.hasTonTransactions;

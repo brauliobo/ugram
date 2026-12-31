@@ -4,7 +4,6 @@ import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import {getAppWindow} from '@helpers/appWindow';
 import pause from '@helpers/schedulers/pause';
 import AccountController from '@lib/accounts/accountController';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import commonStateStorage from '@lib/commonStateStorage';
 import {i18n} from '@lib/langPack';
 import {MAX_PASSCODE_LENGTH} from '@lib/passcode/constants';
@@ -20,7 +19,6 @@ import StateBlock from '@/vue/common/layout/StateBlock.vue';
 
 const props = defineProps({
   actions: {type: Object, required: false},
-  apiManager: {type: Object, default: () => apiManagerProxy},
   backgroundThemeSource: {type: Object, required: false},
   fromLockIcon: {type: null, required: false},
   getTotalAccounts: {type: Function, default: () => AccountController.getUnencryptedTotalAccounts()},
@@ -38,7 +36,7 @@ const monkey = shallowRef();
 const monkeyHidden = ref(!!props.fromLockIcon);
 const passwordVisible = ref(false);
 const state = shallowRef();
-const actions = props.actions || createPasscodeLockScreenActions({apiManagerProxy: props.apiManager});
+const actions = props.actions || createPasscodeLockScreenActions();
 const controller = createPasscodeLockScreenController({
   actions,
   getTotalAccounts: props.getTotalAccounts,

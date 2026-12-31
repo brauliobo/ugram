@@ -1,18 +1,20 @@
-import {defaultMirrorHub} from '@lib/apiManagerProxy/mirrorHub';
+import backend from '@backend';
 import {createObservableSnapshot, createSnapshotAccessor} from '@helpers/observableSnapshot';
 import {reconcileValueWithStatus} from '@helpers/object/reconcileValue';
 
 const read = (value) => typeof value === 'function' ? value() : value;
 
 export function createPeersStore(options = {}) {
-  const peers = options.peers || {};
-  const source = createObservableSnapshot({change: undefined, revision: 0, value: peers});
+  const localPeers = options.peers || {};
+  const getPeersMap = options.getPeers || (() => localPeers);
+  const source = createObservableSnapshot({change: undefined, revision: 0, value: getPeersMap()});
   const publish = (change) => source.setSnapshot((snapshot) => ({
     change,
     revision: snapshot.revision + 1,
-    value: peers
+    value: getPeersMap()
   }));
   const applyPeer = (peerId, peer) => {
+    const peers = getPeersMap();
     const current = peers[peerId];
     if(peer === undefined) {
       if(current === undefined) return false;
@@ -42,13 +44,13 @@ export function createPeersStore(options = {}) {
   );
 
   return {
-    getChat: (chatId) => peers[read(chatId)?.toPeerId(true)],
+    getChat: (chatId) => getPeersMap()[read(chatId)?.toPeerId(true)],
     getChatAccessor: (chatId) => peerAccessor(() => read(chatId)?.toPeerId(true)),
-    getPeer: (peerId) => peers[read(peerId)],
+    getPeer: (peerId) => getPeersMap()[read(peerId)],
     getPeerAccessor: (peerId) => peerAccessor(() => read(peerId)),
-    getPeers: () => peers,
+    getPeers: () => getPeersMap(),
     getPeersAccessor: () => accessor((snapshot) => snapshot),
-    getUser: (userId) => peers[read(userId)?.toPeerId(false)],
+    getUser: (userId) => getPeersMap()[read(userId)?.toPeerId(false)],
     getUserAccessor: (userId) => peerAccessor(() => read(userId)?.toPeerId(false)),
     notifyExternal(change) {
       publish(change);
@@ -71,10 +73,25 @@ export function createPeersStore(options = {}) {
   };
 }
 
-export const peersStore = createPeersStore({peers: defaultMirrorHub.mirrors.peers});
-defaultMirrorHub.subscribe('peers', (change) => {
-  peersStore.notifyExternal(change);
-});
+export const peersStore = createPeersStore({getPeers: () => backend.peers.peekAllPeers()});
+
+let peersBackendUnsubscribe = null;
+
+export function initPeersBackendSync() {
+  if(peersBackendUnsubscribe) {
+    return () => disposePeersBackendSync();
+  }
+  peersBackendUnsubscribe = backend.peers.subscribePeers((change) => {
+    peersStore.notifyExternal(change);
+  });
+  return () => disposePeersBackendSync();
+}
+
+export function disposePeersBackendSync() {
+  peersBackendUnsubscribe?.();
+  peersBackendUnsubscribe = null;
+}
+
 export const peersSource = peersStore.source;
 export const getChat = (chatId) => peersStore.getChat(chatId);
 export const getChatAccessor = (chatId) => peersStore.getChatAccessor(chatId);

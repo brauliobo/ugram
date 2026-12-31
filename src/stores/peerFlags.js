@@ -1,70 +1,56 @@
-import hasRights from '@appManagers/utils/chats/hasRights';
-import isPeerRestricted from '@appManagers/utils/peers/isPeerRestricted';
-import canSendToUser from '@appManagers/utils/users/canSendToUser';
+import backend from '@backend';
 import {getPeer} from '@stores/peers';
 
 export function isChannelPeer(peer) {
-  return peer?._ === 'channel' || peer?._ === 'channelForbidden';
+  return backend.model.peer.isChannel(peer);
 }
 
 export function isMegagroupPeer(peer) {
-  return !!peer?.pFlags?.megagroup;
+  return backend.model.peer.isMegagroup(peer);
 }
 
 export function isBroadcastPeer(peer) {
-  return isChannelPeer(peer) && !isMegagroupPeer(peer);
+  return backend.model.peer.isBroadcast(peer);
 }
 
 export function isBroadcastGroupPeer(peer) {
-  return !!peer?.pFlags?.gigagroup;
+  return backend.model.peer.isBroadcastGroup(peer);
 }
 
 export function isBotPeer(peer) {
-  return peer?._ === 'user' && !!peer?.pFlags?.bot;
+  return backend.model.peer.isBot(peer);
 }
 
 export function isForumPeer(peer) {
-  return !!peer?.pFlags?.forum;
+  return backend.model.peer.isForum(peer);
 }
 
 export function isMonoforumPeer(peer) {
-  return peer?._ === 'channel' && !!peer?.pFlags?.monoforum;
+  return backend.model.peer.isMonoforum(peer);
 }
 
 export function isAnyGroupPeer(peer) {
-  return !!peer && !isBroadcastPeer(peer) && peer._ !== 'user' && peer._ !== 'community' && peer._ !== 'communityForbidden';
+  return backend.model.peer.isAnyGroup(peer);
 }
 
 export function isLikeGroupPeer(peer) {
-  return isAnyGroupPeer(peer) || !!peer?.pFlags?.signature_profiles;
+  return backend.model.peer.isLikeGroup(peer);
 }
 
 export function canPinMessagePeer(peer) {
-  return peer?._ === 'user' || hasRights(peer, 'pin_messages');
+  return backend.model.peer.canPinMessage(peer);
 }
 
 export function canSendFromPeer(peer, action = 'send_messages', options = {}) {
-  if(isPeerRestricted(peer, options.canChangeSensitive)) return false;
-  if(options.freezeAppealPeerId && options.peerId !== options.freezeAppealPeerId) return false;
-  if(peer?._ === 'user') return canSendToUser(peer);
-  if(options.topicClosed && !options.canManageTopic) return false;
-  return hasRights(peer, action, undefined, options.isThread);
+  return backend.model.peer.canSend(peer, action, options);
 }
 
 export function canManageDirectMessagesFromPeer(peer, getPeerValue = getPeer) {
-  if(peer?._ !== 'channel') return false;
-  let chat = peer;
-  if(chat.pFlags?.monoforum && chat.linked_monoforum_id) {
-    chat = getPeerValue(chat.linked_monoforum_id.toPeerId(true)) || chat;
-  }
-  return !!chat.admin_rights?.pFlags?.manage_direct_messages;
+  return backend.model.peer.canManageDirectMessages(peer, getPeerValue);
 }
 
 export function readNoForwards(peer, fullPeer) {
-  if(peer?._ === 'user') {
-    return !!(fullPeer?.pFlags?.noforwards_my_enabled || fullPeer?.pFlags?.noforwards_peer_enabled);
-  }
-  return !!peer?.pFlags?.noforwards;
+  return backend.model.peer.hasNoForwards(peer, fullPeer);
 }
 
 export function readStarsAmount(peer, fullPeer) {
@@ -73,8 +59,7 @@ export function readStarsAmount(peer, fullPeer) {
 }
 
 export function isPremiumRequiredFromPeer(peer, fullPeer, premium) {
-  if(peer?._ !== 'user') return false;
-  return !premium && !!(fullPeer?.pFlags?.contact_require_premium || peer.pFlags?.contact_require_premium);
+  return backend.model.peer.isPremiumRequired(peer, fullPeer, premium);
 }
 
 export function readPeerFlags(peer) {
@@ -89,7 +74,7 @@ export function readPeerFlags(peer) {
     isLikeGroup: isLikeGroupPeer(peer),
     isMegagroup: isMegagroupPeer(peer),
     isMonoforum: isMonoforumPeer(peer),
-    isRestricted: isPeerRestricted(peer)
+    isRestricted: backend.model.peer.isRestricted(peer)
   };
 }
 

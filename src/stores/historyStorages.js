@@ -1,5 +1,4 @@
-import {defaultMirrorHub} from '@lib/apiManagerProxy/mirrorHub';
-import createHistoryStorage from '@appManagers/utils/messages/createHistoryStorage';
+import backend from '@backend';
 import {MOUNT_CLASS_TO} from '@config/debug';
 import {createObservableSnapshot} from '@helpers/observableSnapshot';
 
@@ -26,10 +25,11 @@ function applyUpdate(historyStorage, args) {
 
 export function createHistoryStoragesStore(options = {}) {
   const cache = {};
-  const backingMap = options.backingMap || null;
-  const createStorage = options.createHistoryStorage || createHistoryStorage;
+  const getBackingMap = options.getBackingMap || (options.backingMap ? () => options.backingMap : null);
+  const createStorage = options.createHistoryStorage || ((key) => backend.model.message.createHistoryStorage(key));
 
   const createEntry = (key) => {
+    const backingMap = getBackingMap ? getBackingMap() : null;
     const historyStorage = backingMap ?
       (backingMap[key] || (backingMap[key] = createStorage(key))) :
       createStorage(key);
@@ -105,11 +105,25 @@ export function createHistoryStoragesStore(options = {}) {
 }
 
 export const historyStoragesStore = createHistoryStoragesStore({
-  backingMap: defaultMirrorHub.mirrors.historyStorages
+  getBackingMap: () => backend.messages.peekHistoryStorages()
 });
-defaultMirrorHub.subscribe('historyStorage', (event) => {
-  historyStoragesStore.handleExternal(event);
-});
+
+let historyStoragesBackendUnsubscribe = null;
+
+export function initHistoryStoragesBackendSync() {
+  if(historyStoragesBackendUnsubscribe) {
+    return () => disposeHistoryStoragesBackendSync();
+  }
+  historyStoragesBackendUnsubscribe = backend.messages.subscribeHistoryStorages((event) => {
+    historyStoragesStore.handleExternal(event);
+  });
+  return () => disposeHistoryStoragesBackendSync();
+}
+
+export function disposeHistoryStoragesBackendSync() {
+  historyStoragesBackendUnsubscribe?.();
+  historyStoragesBackendUnsubscribe = null;
+}
 
 export default function useHistoryStorage(key) {
   return historyStoragesStore.get(key);

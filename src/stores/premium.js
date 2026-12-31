@@ -1,21 +1,41 @@
 import {createObservableSnapshot, createSnapshotAccessor} from '@helpers/observableSnapshot';
-import rootScope from '@lib/rootScope';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 
-const premiumSnapshot = createObservableSnapshot(rootScope.premium);
+const premiumSnapshot = createObservableSnapshot(false);
 const premium = createSnapshotAccessor(premiumSnapshot);
 const setPremium = premiumSnapshot.setSnapshot;
 
-const onAuth = () => {
-  backend.session.getPremium().then(setPremium);
-};
+let premiumBackendUnsubscribes = null;
 
-rootScope.addEventListener('premium_toggle', setPremium);
-if(rootScope.myId) {
-  onAuth();
+export function initPremiumBackendSync() {
+  if(premiumBackendUnsubscribes) {
+    return () => disposePremiumBackendSync();
+  }
+  setPremium(backend.session.peekPremium());
+  const onAuth = () => {
+    backend.session.getPremium().then(setPremium);
+  };
+  const unsubscribes = [
+    backend.events.on(BACKEND_EVENTS.PREMIUM_TOGGLE, setPremium)
+  ];
+  if(backend.session.peekMyId()) {
+    onAuth();
+  } else {
+    unsubscribes.push(backend.events.on(BACKEND_EVENTS.USER_AUTH, onAuth));
+  }
+  premiumBackendUnsubscribes = unsubscribes;
+  return () => disposePremiumBackendSync();
 }
-else {
-  rootScope.addEventListener('user_auth', onAuth);
+
+export function disposePremiumBackendSync() {
+  if(!premiumBackendUnsubscribes) {
+    return;
+  }
+  const toRun = premiumBackendUnsubscribes;
+  premiumBackendUnsubscribes = null;
+  for(const unsubscribe of toRun) {
+    unsubscribe();
+  }
 }
 
 export default function usePremium() {

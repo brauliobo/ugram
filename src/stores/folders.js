@@ -1,12 +1,11 @@
-import {FOLDER_ID_ALL, FOLDER_ID_ARCHIVE, REAL_FOLDERS} from '@appManagers/constants';
+import {FOLDER_ID_ALL, FOLDER_ID_ARCHIVE, REAL_FOLDERS} from '@backend/constants';
 import {toastNew} from '@components/toast';
 import {normalizeKeyedOrder} from '@helpers/array/keyedOrder';
 import {createObservableSnapshot} from '@helpers/observableSnapshot';
 import deepEqual from '@helpers/object/deepEqual';
-import rootScope from '@lib/rootScope';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 
-async function getNotificationCountForFilter(filterId, managers) {
+async function getNotificationCountForFilter(filterId) {
   const {unreadUnmutedCount, unreadCount, unreadMentionsCount} = await backend.dialogs.getFolderUnreadCount(filterId);
   return {
     count: filterId === FOLDER_ID_ALL ? unreadUnmutedCount : unreadCount,
@@ -14,7 +13,7 @@ async function getNotificationCountForFilter(filterId, managers) {
   };
 }
 
-async function getFolderItemsInOrder(folderItems, managers) {
+async function getFolderItemsInOrder(folderItems) {
   const filters = new Map();
   const filtersPromises = folderItems
   .filter((item) => item.id)
@@ -67,10 +66,18 @@ function reuseUnchangedFolderItem(previous, next) {
   return filter === next.filter ? next : {...next, filter};
 }
 
-export function createFoldersSource(scope = rootScope, showToast = toastNew) {
+export function createFoldersSource(scope, showToast = toastNew) {
+  const getIsPremium = () => (scope ? scope.getPremium() : backend.session.peekPremium());
+  const subscribeEvent = (backendEvent, legacyEvent, listener) => {
+    if(scope) {
+      scope.addEventListener(legacyEvent, listener);
+      return;
+    }
+    backend.events.on(backendEvent, listener);
+  };
   const observable = createObservableSnapshot({
     folderItems: [],
-    isPremium: scope.getPremium(),
+    isPremium: scope ? scope.getPremium() : false,
     onClick: undefined,
     selectedFolderId: FOLDER_ID_ALL,
     selectedFolderIndex: -1
@@ -133,7 +140,7 @@ export function createFoldersSource(scope = rootScope, showToast = toastNew) {
 
     updateFolderItem(folderId, {
       ...item,
-      notifications: await getNotificationCountForFilter(folderId, scope.managers)
+      notifications: await getNotificationCountForFilter(folderId)
     });
   }
 
@@ -170,7 +177,7 @@ export function createFoldersSource(scope = rootScope, showToast = toastNew) {
 
   async function makeFolderItemPayload(filter) {
     const [notifications, folder] = await Promise.all([
-      getNotificationCountForFilter(filter.id, scope.managers),
+      getNotificationCountForFilter(filter.id),
       backend.dialogs.getFolder(filter.id)
     ]);
     return {
@@ -190,7 +197,7 @@ export function createFoldersSource(scope = rootScope, showToast = toastNew) {
       return;
     }
 
-    setFolderItems(await getFolderItemsInOrder(snapshot.folderItems.concat(payload), scope.managers));
+    setFolderItems(await getFolderItemsInOrder(snapshot.folderItems.concat(payload)));
   }
 
   function deleteFolder(filterId) {
@@ -212,7 +219,7 @@ export function createFoldersSource(scope = rootScope, showToast = toastNew) {
     const currentOrder = snapshot.folderItems.map(({id}) => id);
     const normalizedOrder = normalizeKeyedOrder(currentOrder, order, {
       excludedIds: [FOLDER_ID_ARCHIVE],
-      lockedIds: scope.getPremium() ? [] : [FOLDER_ID_ALL]
+      lockedIds: getIsPremium() ? [] : [FOLDER_ID_ALL]
     });
     if(haveSameArrayItems(currentOrder, normalizedOrder)) {
       return;
@@ -239,12 +246,12 @@ export function createFoldersSource(scope = rootScope, showToast = toastNew) {
   }
 
   function initListeners() {
-    scope.addEventListener('dialog_flush', ({dialog}) => {
+    subscribeEvent(BACKEND_EVENTS.DIALOG_FLUSH, 'dialog_flush', ({dialog}) => {
       if(dialog) {
         updateAllFolderNotifications();
       }
     });
-    scope.addEventListener('folder_unread', (filter) => {
+    subscribeEvent(BACKEND_EVENTS.FOLDER_UNREAD, 'folder_unread', (filter) => {
       if(filter.id >= 0) {
         scheduleFolderNotifications(filter.id);
       }
@@ -254,15 +261,15 @@ export function createFoldersSource(scope = rootScope, showToast = toastNew) {
         return updateOrAddFolder(filter);
       }
     };
-    scope.addEventListener('filter_update', onFilterUpsert);
-    scope.addEventListener('filter_new', onFilterUpsert);
-    scope.addEventListener('filter_delete', (filter) => deleteFolder(filter.id));
-    scope.addEventListener('filter_order', (order) => {
+    subscribeEvent(BACKEND_EVENTS.FILTER_UPDATE, 'filter_update', onFilterUpsert);
+    subscribeEvent(BACKEND_EVENTS.FILTER_NEW, 'filter_new', onFilterUpsert);
+    subscribeEvent(BACKEND_EVENTS.FILTER_DELETE, 'filter_delete', (filter) => deleteFolder(filter.id));
+    subscribeEvent(BACKEND_EVENTS.FILTER_ORDER, 'filter_order', (order) => {
       orderRequestRevision++;
       updateItemsOrder(order);
     });
-    scope.addEventListener('filter_joined', (filter) => setSelectedFolderId(filter.id));
-    scope.addEventListener('premium_toggle', async(isPremium) => {
+    subscribeEvent(BACKEND_EVENTS.FILTER_JOINED, 'filter_joined', (filter) => setSelectedFolderId(filter.id));
+    subscribeEvent(BACKEND_EVENTS.PREMIUM_TOGGLE, 'premium_toggle', async(isPremium) => {
       setSnapshot((snapshot) => (snapshot.isPremium === isPremium ? snapshot : {...snapshot, isPremium}));
       if(isPremium) {
         return;
@@ -280,7 +287,7 @@ export function createFoldersSource(scope = rootScope, showToast = toastNew) {
     const hydrationId = ++lastHydrationId;
     const folderFilters = filters.filter((filter) => filter.id !== FOLDER_ID_ARCHIVE);
     const items = await Promise.all(folderFilters.map(makeFolderItemPayload));
-    const orderedItems = await getFolderItemsInOrder(items, scope.managers);
+    const orderedItems = await getFolderItemsInOrder(items);
     if(hydrationId !== lastHydrationId) {
       return;
     }
@@ -289,6 +296,8 @@ export function createFoldersSource(scope = rootScope, showToast = toastNew) {
     setFolderItems(orderedItems.map((item) => reuseUnchangedFolderItem(currentItems.get(item.id), item)));
     if(!listenersInited) {
       listenersInited = true;
+      const isPremium = getIsPremium();
+      setSnapshot((snapshot) => (snapshot.isPremium === isPremium ? snapshot : {...snapshot, isPremium}));
       initListeners();
     }
   }

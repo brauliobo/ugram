@@ -1,14 +1,10 @@
 import {SETTINGS_INIT} from '@config/state';
 import {joinDeepPath, splitDeepPath} from '@helpers/object/setDeepProperty';
 import getDeepProperty from '@helpers/object/getDeepProperty';
-import rootScope from '@lib/rootScope';
-import {defaultMirrorHub} from '@lib/apiManagerProxy/mirrorHub';
 import {registerAppSettingsSource} from '@lib/appSettingsContract';
-import {registerCallDevicePreferencesPort} from '@lib/calls/ports';
-import {registerUserPreferencesPort} from '@lib/userPreferencesPort';
 import userPreferences, {arePreferenceValuesEqual} from '@lib/userPreferences';
 import {MOUNT_CLASS_TO} from '@config/debug';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 
 function isPlainObject(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -219,24 +215,38 @@ export function persistStateByKey(stateKey, value) {
   return backend.settings.setByKey(stateKey, value);
 }
 
-registerAppSettingsSource(appSettingsSource);
-registerUserPreferencesPort(userPreferences);
-registerCallDevicePreferencesPort({
-  getPrefs: () => appSettings.callDevices || {},
-  clearStaleDevice: (kind) => {
-    if(appSettings.callDevices?.[kind]) {
-      setAppSettings('callDevices', kind, '');
-    }
+let appSettingsBackendUnsubscribes = null;
+
+export function initAppSettingsBackendSync() {
+  if(appSettingsBackendUnsubscribes) {
+    return () => disposeAppSettingsBackendSync();
   }
-});
-if(defaultMirrorHub.mirrors.commonSettings) {
-  hydrateAppSettingsExternal(defaultMirrorHub.mirrors.commonSettings);
+  const initialCommonSettings = backend.settings.peekCommonSettings();
+  if(initialCommonSettings) {
+    hydrateAppSettingsExternal(initialCommonSettings);
+  }
+  appSettingsBackendUnsubscribes = [
+    backend.settings.subscribeCommonSettings(({value}) => {
+      hydrateAppSettingsExternal(value);
+    }),
+    backend.events.on(BACKEND_EVENTS.SETTINGS_UPDATED, ({key, settings}) => {
+      const path = splitDeepPath(key).slice(1);
+      applyAppSettingsExternalUpdate(path, path.length ? getDeepProperty(settings, path) : settings);
+    })
+  ];
+  return () => disposeAppSettingsBackendSync();
 }
-defaultMirrorHub.subscribe('commonSettings', ({value}) => {
-  hydrateAppSettingsExternal(value);
-});
-rootScope.addEventListener('settings_updated', ({key, settings}) => {
-  const path = splitDeepPath(key).slice(1);
-  applyAppSettingsExternalUpdate(path, path.length ? getDeepProperty(settings, path) : settings);
-});
+
+export function disposeAppSettingsBackendSync() {
+  if(!appSettingsBackendUnsubscribes) {
+    return;
+  }
+  const toRun = appSettingsBackendUnsubscribes;
+  appSettingsBackendUnsubscribes = null;
+  for(const unsubscribe of toRun) {
+    unsubscribe();
+  }
+}
+
+registerAppSettingsSource(appSettingsSource);
 MOUNT_CLASS_TO && (MOUNT_CLASS_TO.useAppSettings = useAppSettings);

@@ -5,12 +5,11 @@ import {getOverlayRoot} from '@helpers/appWindow';
 import deferredPromise from '@helpers/cancellablePromise';
 import {doubleRaf} from '@helpers/schedulers';
 import pause from '@helpers/schedulers/pause';
-import apiManagerProxy from '@lib/apiManagerProxy';
+import backend from '@backend';
 import DeferredIsUsingPasscode from '@lib/passcode/deferredIsUsingPasscode';
 import {takeEncryptionKeyHandoff} from '@lib/passcode/keyHandoff';
 import EncryptionKeyStore from '@lib/passcode/keyStore';
 import StaticUtilityClass from '@lib/staticUtilityClass';
-import {registerLockScreenPort} from '@lib/uiHostPort';
 
 class PasscodeLockScreenController extends StaticUtilityClass {
   static getIsLocked() {
@@ -22,7 +21,7 @@ class PasscodeLockScreenController extends StaticUtilityClass {
     if(!storedBase64Key || typeof storedBase64Key !== 'string') return false;
     const keyAsBuffer = new Uint8Array(atob(storedBase64Key).split('').map((character) => character.charCodeAt(0)));
     const importedKey = await crypto.subtle.importKey('raw', keyAsBuffer, {name: 'AES-GCM'}, true, ['encrypt', 'decrypt']);
-    await apiManagerProxy.invoke('saveEncryptionKey', importedKey);
+    await backend.security.saveEncryptionKey(importedKey);
     EncryptionKeyStore.save(importedKey);
     return true;
   }
@@ -35,7 +34,7 @@ class PasscodeLockScreenController extends StaticUtilityClass {
       // at module load. Only wait on the MTProto worker's `isLocked` RPC when passcode
       // lock is actually enabled, avoiding a 1-2s cold-boot stall waiting on worker init.
       const isUsingPasscode = await DeferredIsUsingPasscode.isUsingPasscode();
-      isLocked = isUsingPasscode ? await apiManagerProxy.invoke('isLocked', undefined) : false;
+      isLocked = isUsingPasscode ? await backend.security.isLocked() : false;
     }
     this.isLocked = isLocked;
     if(isLocked) {
@@ -54,7 +53,7 @@ class PasscodeLockScreenController extends StaticUtilityClass {
   }
 
   static async lockOtherTabs() {
-    await apiManagerProxy.invoke('toggleLockOthers', true);
+    await backend.security.toggleLockOthers(true);
   }
 
   static async lock(fromLockIcon, onAnimationEnd) {
@@ -139,8 +138,4 @@ PasscodeLockScreenController.appStartupDeferred = deferredPromise();
 PasscodeLockScreenController.savedHash = '';
 
 export default PasscodeLockScreenController;
-registerLockScreenPort({
-  lock: (...args) => PasscodeLockScreenController.lock(...args),
-  unlock: (...args) => PasscodeLockScreenController.unlock(...args)
-});
 MOUNT_CLASS_TO.PasscodeLockScreenControler = PasscodeLockScreenController;

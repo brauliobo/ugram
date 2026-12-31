@@ -1,12 +1,11 @@
 import {defineSwrQuery} from '@stores/swr';
-import rootScope from '@lib/rootScope';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 
 export const globalPrivacyStore = defineSwrQuery({
   get: () => backend.privacy.getGlobalPrivacySettings(),
   key: () => 'global',
   name: 'globalPrivacy',
-  subscribe: (invalidate) => rootScope.addEventListener('global_privacy_update', () => invalidate('global'))
+  subscribe: (invalidate) => backend.events.on(BACKEND_EVENTS.GLOBAL_PRIVACY_UPDATE, () => invalidate('global'))
 });
 
 export const scheduledMessagesStore = defineSwrQuery({
@@ -15,11 +14,11 @@ export const scheduledMessagesStore = defineSwrQuery({
   name: 'scheduledMessages',
   subscribe: (invalidate) => {
     const listener = (payload) => invalidate(payload.peerId ?? payload);
-    rootScope.addEventListener('scheduled_new', listener);
-    rootScope.addEventListener('scheduled_delete', listener);
+    const unsubNew = backend.events.on(BACKEND_EVENTS.SCHEDULED_NEW, listener);
+    const unsubDelete = backend.events.on(BACKEND_EVENTS.SCHEDULED_DELETE, listener);
     return () => {
-      rootScope.removeEventListener('scheduled_new', listener);
-      rootScope.removeEventListener('scheduled_delete', listener);
+      unsubNew();
+      unsubDelete();
     };
   }
 });
@@ -28,11 +27,7 @@ export const peerSettingsStore = defineSwrQuery({
   get: (peerId) => backend.profile.getPeerSettings(peerId),
   key: (peerId) => peerId,
   name: 'peerSettings',
-  subscribe: (invalidate) => {
-    const listener = ({peerId}) => invalidate(peerId);
-    rootScope.addEventListener('peer_settings', listener);
-    return () => rootScope.removeEventListener('peer_settings', listener);
-  }
+  subscribe: (invalidate) => backend.events.on(BACKEND_EVENTS.PEER_SETTINGS, ({peerId}) => invalidate(peerId))
 });
 
 export const getGlobalPrivacyAccessor = () => globalPrivacyStore.getAccessor('global');

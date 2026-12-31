@@ -1,4 +1,3 @@
-import {defaultMirrorHub} from '@lib/apiManagerProxy/mirrorHub';
 import {createObservableSnapshot} from '@helpers/observableSnapshot';
 import deepEqual from '@helpers/object/deepEqual';
 import backend from '@backend';
@@ -93,7 +92,17 @@ export function createAppStateSource(options = {}) {
 
   return {
     getSnapshot: observable.getSnapshot,
-    notifyExternal(paths) {
+    notifyExternal(paths, nextState) {
+      if(nextState && nextState !== state && isRecord(nextState)) {
+        for(const key of Object.keys(state)) {
+          if(!(key in nextState)) {
+            delete state[key];
+          }
+        }
+        for(const key of Object.keys(nextState)) {
+          state[key] = reconcileValue(state[key], nextState[key]);
+        }
+      }
       if(paths?.length) {
         notify(paths);
       }
@@ -106,10 +115,29 @@ export function createAppStateSource(options = {}) {
   };
 }
 
-export const appStateSource = createAppStateSource({state: defaultMirrorHub.mirrors.state});
-defaultMirrorHub.subscribe('state', ({paths}) => {
-  appStateSource.notifyExternal(paths);
-});
+export const appStateSource = createAppStateSource({});
+
+let appStateBackendUnsubscribe = null;
+
+export function initAppStateBackendSync() {
+  if(appStateBackendUnsubscribe) {
+    return () => disposeAppStateBackendSync();
+  }
+  const initialState = backend.settings.peekState();
+  if(initialState && Object.keys(initialState).length) {
+    appStateSource.notifyExternal(Object.keys(initialState).map((key) => [key]), initialState);
+  }
+  appStateBackendUnsubscribe = backend.settings.subscribeState(({paths}) => {
+    appStateSource.notifyExternal(paths, backend.settings.peekState());
+  });
+  return () => disposeAppStateBackendSync();
+}
+
+export function disposeAppStateBackendSync() {
+  appStateBackendUnsubscribe?.();
+  appStateBackendUnsubscribe = null;
+}
+
 export const getAppState = appStateSource.getSnapshot;
 export const setAppState = appStateSource.set;
 export const setAppStateSilent = appStateSource.setSilent;
