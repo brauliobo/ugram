@@ -121,7 +121,82 @@ describe('check-backend-boundary', () => {
     expect(unknownMemberAttempt.ok).toBe(false);
     expect(unknownMemberAttempt.regressions).toHaveLength(1);
     expect(unknownMemberAttempt.regressions[0].rule).toBe('backend_unknown_member');
-    expect(unknownMemberAttempt.regressions[0].baseline).toBe(0);
+    const unknownKindAttempt = evaluateBaseline(
+      {...base, backend_unknown_kind: 1},
+      {...base, backend_unknown_kind: 5}
+    );
+    expect(unknownKindAttempt.ok).toBe(false);
+    expect(unknownKindAttempt.regressions).toHaveLength(1);
+    expect(unknownKindAttempt.regressions[0].rule).toBe('backend_unknown_kind');
+    expect(unknownKindAttempt.regressions[0].baseline).toBe(0);
+  });
+
+  it('detects backend_unknown_kind across imports, aliases, namespaces, destructuring, events, computed lookups, and Vue templates', () => {
+    const sample = `
+      import {ExtendedMediaKind, ExtendedMediaKind as EMK, ChatInviteKind} from '@backend/model';
+      import * as kinds from '@backend/model/kinds.js';
+      import {BACKEND_EVENTS} from '@backend';
+      import {UI_EVENTS} from '@/ui/uiEvents';
+
+      // Real bug fixtures
+      const isMedia = k === ExtendedMediaKind.MEDIA;
+      const isAliased = k === EMK.MEDIA;
+      const isWebView = kind === ChatInviteKind.JOIN_WEB_VIEW;
+      const isNs = k === kinds.TypingActionKind.SPEAKING;
+
+      // Destructuring unknown member
+      const {BOGUS_EVENT} = BACKEND_EVENTS;
+      const badUi = UI_EVENTS.NO_SUCH_UI_EVENT;
+
+      // Unchecked computed access vs checked map lookup
+      const raw = ExtendedMediaKind[dynamicKey];
+      const fallback = ExtendedMediaKind[dynamicKey] ?? ExtendedMediaKind.INVOICE;
+      const guarded = ExtendedMediaKind[dynamicKey];
+      if(guarded) {
+        console.log(guarded);
+      }
+
+      // Valid members
+      const ok = ExtendedMediaKind.PREVIEW;
+      const okEv = BACKEND_EVENTS.PEER_FULL_UPDATE;
+      const okUi = UI_EVENTS.THEME_CHANGED;
+      console.log(isMedia, isAliased, isWebView, isNs, BOGUS_EVENT, badUi, raw, fallback, ok, okEv, okUi);
+    `;
+
+    const findings = analyzeSource(sample, 'src/components/popups/paymentCheckoutController.js')
+      .filter((f) => f.rule === 'backend_unknown_kind');
+    const details = findings.map((f) => f.detail);
+
+    expect(details).toContain('unknown member "MEDIA" on ExtendedMediaKind');
+    expect(details.filter((d) => d === 'unknown member "MEDIA" on ExtendedMediaKind')).toHaveLength(2);
+    expect(details).toContain('unknown member "JOIN_WEB_VIEW" on ChatInviteKind');
+    expect(details).toContain('unknown member "SPEAKING" on TypingActionKind');
+    expect(details).toContain('unknown destructured member "BOGUS_EVENT" on BACKEND_EVENTS');
+    expect(details).toContain('unknown member "NO_SUCH_UI_EVENT" on UI_EVENTS');
+    expect(details.some((d) => d.includes('unchecked computed access ExtendedMediaKind[...] bound to "raw"'))).toBe(true);
+    expect(details.some((d) => d.includes('fallback') || d.includes('guarded'))).toBe(false);
+
+    // Vue HTML & Pug templates using resolved script-setup imports
+    const vueSample = `
+      <script setup>
+      import {ExtendedMediaKind as EMK} from '@backend/model';
+      </script>
+      <template lang="pug">
+      div(v-if="kind === EMK.MEDIA || kind === EMK.PREVIEW")
+      </template>
+    `;
+    const vueFindings = analyzeSource(vueSample, 'src/components/popups/Checkout.vue')
+      .filter((f) => f.rule === 'backend_unknown_kind');
+    expect(vueFindings).toHaveLength(1);
+    expect(vueFindings[0].detail).toBe('template:unknown member "MEDIA" on ExtendedMediaKind');
+
+    // Works in src/backends/* and tests (kindOnly) too
+    const backendFindings = analyzeSource(
+      `import {TypingActionKind} from '@backend/model/kinds.js';\nexport const x = TypingActionKind.GEO;\n`,
+      'src/backends/telegram/model/input/misc.js'
+    ).filter((f) => f.rule === 'backend_unknown_kind');
+    expect(backendFindings).toHaveLength(1);
+    expect(backendFindings[0].detail).toBe('unknown member "GEO" on TypingActionKind');
   });
 
   it('detects backend_unknown_member across aliases, destructuring, objects, views, model, events, constants, computed access, and property reads', () => {

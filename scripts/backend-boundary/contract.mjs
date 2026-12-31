@@ -252,6 +252,52 @@ function loadEventsMethods(root, parser) {
   return methods;
 }
 
+function extractObjectKeys(node) {
+  const target = unwrapFreeze(node);
+  if(target?.type !== 'ObjectExpression') return null;
+  const keys = new Set();
+  for(const prop of target.properties) {
+    const key = getPropKey(prop);
+    if(key !== null) keys.add(key);
+  }
+  return keys;
+}
+
+function loadExportedEnumsFromFile(absPath, parser, allowedNames = null) {
+  const enums = new Map();
+  if(!existsSync(absPath)) return enums;
+  const ast = parseFile(absPath, parser);
+  const consts = collectExportedConstInits(ast);
+  for(const [name, init] of consts.entries()) {
+    if(allowedNames && !allowedNames.has(name)) continue;
+    const keys = extractObjectKeys(init);
+    if(keys && keys.size > 0) {
+      enums.set(name, keys);
+    }
+  }
+  return enums;
+}
+
+function loadKindEnums(root, parser) {
+  const sources = [
+    {file: join(root, 'src', 'backend', 'model', 'kinds.js'), allowed: null},
+    {file: join(root, 'src', 'backend', 'model', 'input.js'), allowed: null},
+    {file: join(root, 'src', 'backend', 'constants.js'), allowed: null},
+    {file: join(root, 'src', 'backend', 'contract', 'events.js'), allowed: new Set(['BACKEND_EVENTS'])},
+    {file: join(root, 'src', 'ui', 'uiEvents.js'), allowed: new Set(['UI_EVENTS'])}
+  ];
+  const byFile = new Map();
+  const byName = new Map();
+  for(const {file, allowed} of sources) {
+    const enums = loadExportedEnumsFromFile(file, parser, allowed);
+    byFile.set(file, enums);
+    for(const [name, keys] of enums.entries()) {
+      byName.set(name, {keys, sourceFile: file});
+    }
+  }
+  return {byFile, byName};
+}
+
 export function loadBackendSchema(root = ROOT, parser = loadParser(root)) {
   const key = resolve(root);
   if(schemaCache.has(key)) {
@@ -262,13 +308,15 @@ export function loadBackendSchema(root = ROOT, parser = loadParser(root)) {
   const modelDomains = loadModelContracts(key, parser);
   const constants = loadConstantsKeys(key, parser);
   const eventsMethods = loadEventsMethods(key, parser);
+  const kindEnums = loadKindEnums(key, parser);
 
   const schema = Object.freeze({
     domains,
     capabilities,
     modelDomains,
     constants,
-    eventsMethods
+    eventsMethods,
+    kindEnums
   });
   schemaCache.set(key, schema);
   return schema;

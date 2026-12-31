@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 
-import {existsSync, readFileSync, writeFileSync} from 'node:fs';
-import {join, resolve} from 'node:path';
+import {existsSync, readdirSync, readFileSync, writeFileSync} from 'node:fs';
+import {extname, join, resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {listProductionFiles, loadParser, relativePosix, ROOT} from './api-registry/extractor.mjs';
 import {loadBackendSchema} from './backend-boundary/contract.mjs';
 import {analyzeBackendMembersInAst, scanVueTemplateBackendMembers} from './backend-boundary/memberChecker.mjs';
+import {analyzeKindEnumsInAst, scanVueTemplateKindEnums} from './backend-boundary/kindChecker.mjs';
 
 export const BASELINE_PATH = join(ROOT, 'scripts', 'backend-boundary-baseline.json');
 export const COMPOSITION_ROOT = 'src/backend/composition.js';
@@ -41,10 +42,11 @@ export const RULE_GUIDANCE = Object.freeze({
   backend_imports_ui: 'Backend code under src/backend/, src/backends/, and backend modules in src/lib/ must never import UI modules (components, vue, pages, stores, hooks). Invert the dependency via callbacks or events.',
   backend_contract_imports_provider: `Only the single composition root (${COMPOSITION_ROOT}) may import from src/backends/*. Keep src/backend/ provider-agnostic.`,
   backend_unknown_member: 'Every backend.<domain>.<member>, backend.model.<domain>.<fn>, backend.events.*, backend.constants.*, and backend.capabilities.* access must exist in the contract, be statically checkable (no computed access), and methods must be called or passed as functions.',
+  backend_unknown_kind: 'Every member read on an enum exported from src/backend/model/{kinds,input}.js, src/backend/constants.js, BACKEND_EVENTS, or UI_EVENTS must exist; computed access requires checking the lookup result.',
   ui_backend_domain_alias: 'Do not store a whole backend domain in a variable or object. Call backend.<domain>.<method>() directly.'
 });
 
-export const ZERO_BASELINE_RULES = new Set(['backend_unknown_member']);
+export const ZERO_BASELINE_RULES = new Set(['backend_unknown_member', 'backend_unknown_kind']);
 
 export const RULES = Object.freeze(Object.keys(RULE_GUIDANCE));
 
@@ -279,19 +281,17 @@ function getObjectPropKeyName(prop) {
   return null;
 }
 
-export function analyzeSource(source, file, parser = loadParser(ROOT), schema = loadBackendSchema(ROOT, parser)) {
+export function analyzeSource(source, file, parser = loadParser(ROOT), schema = loadBackendSchema(ROOT, parser), options = {}) {
+  const {root = ROOT, kindOnly = false} = options;
   const findings = [];
-  const isUi = isUiBoundaryPath(file);
-  const isBackendContract = file.startsWith('src/backend/');
-  const isBackendProvider = file.startsWith('src/backends/');
-  const isBackendLib = isBackendLibPath(file);
-  const checkBackendMembers = !isBackendContract && !isBackendProvider;
-
-  if(!isUi && !isBackendContract && !isBackendProvider && !isBackendLib && !checkBackendMembers) {
-    return findings;
-  }
+  const isUi = !kindOnly && isUiBoundaryPath(file);
+  const isBackendContract = !kindOnly && file.startsWith('src/backend/');
+  const isBackendProvider = !kindOnly && file.startsWith('src/backends/');
+  const isBackendLib = !kindOnly && isBackendLibPath(file);
+  const checkBackendMembers = !kindOnly && !isBackendContract && !isBackendProvider;
 
   const topLevelBackendBindings = new Map();
+  const topLevelKindBindings = new Map();
   const scriptBlocks = extractScriptBlocks(source, file);
   for(const {code, lineOffset} of scriptBlocks) {
     let ast;
@@ -301,6 +301,13 @@ export function analyzeSource(source, file, parser = loadParser(ROOT), schema = 
       throw new Error(`Failed to parse ${file}: ${err.message}`);
     }
     if(!ast) continue;
+
+    const kindBindings = analyzeKindEnumsInAst(ast, {file, lineOffset, root, schema, findings});
+    for(const [name, ref] of kindBindings.entries()) {
+      topLevelKindBindings.set(name, ref);
+    }
+
+    if(kindOnly) continue;
 
     if(checkBackendMembers) {
       const bindings = analyzeBackendMembersInAst(ast, {file, lineOffset, isUi, schema, findings});
@@ -460,30 +467,73 @@ export function analyzeSource(source, file, parser = loadParser(ROOT), schema = 
           topLevelBindings: topLevelBackendBindings
         });
       }
+      if(topLevelKindBindings.size > 0) {
+        scanVueTemplateKindEnums(template, {
+          file,
+          findings,
+          topLevelKindBindings
+        });
+      }
     }
   }
 
   return findings;
 }
 
+const TEST_SOURCE_EXTS = new Set(['.js', '.jsx', '.mjs', '.cjs', '.ts', '.tsx', '.vue']);
+
+function listTestFiles(srcDir, root) {
+  const out = [];
+  const visit = (dir) => {
+    for(const entry of readdirSync(dir, {withFileTypes: true})) {
+      const abs = join(dir, entry.name);
+      if(entry.isDirectory()) {
+        if(entry.name === 'node_modules' || entry.name === 'vendor' || entry.name === 'solid' || entry.name === 'opus-recorder' || entry.name.startsWith('.')) {
+          continue;
+        }
+        visit(abs);
+      } else {
+        const rel = relativePosix(root, abs);
+        if(!TEST_SOURCE_EXTS.has(extname(abs).toLowerCase()) || abs.endsWith('.d.ts')) continue;
+        if(rel.startsWith('src/tests/') || /(?:^|\/)[^/]+\.(?:test|spec)\.[^.]+$/.test(rel)) {
+          out.push(abs);
+        }
+      }
+    }
+  };
+  visit(srcDir);
+  return out.sort();
+}
+
 export function scanRepository(root = ROOT) {
   const parser = loadParser(root);
   const schema = loadBackendSchema(root, parser);
-  const files = listProductionFiles(join(root, 'src'));
+  const prodFiles = listProductionFiles(join(root, 'src'));
+  const testFiles = listTestFiles(join(root, 'src'), root);
   const findings = [];
   const counts = Object.fromEntries(RULES.map((rule) => [rule, 0]));
 
-  for(const abs of files) {
+  for(const abs of prodFiles) {
     const rel = relativePosix(root, abs);
     const source = readFileSync(abs, 'utf8');
-    const fileFindings = analyzeSource(source, rel, parser, schema);
+    const fileFindings = analyzeSource(source, rel, parser, schema, {root});
     for(const finding of fileFindings) {
       findings.push(finding);
       counts[finding.rule] = (counts[finding.rule] || 0) + 1;
     }
   }
 
-  return {counts, findings, scannedFiles: files.length};
+  for(const abs of testFiles) {
+    const rel = relativePosix(root, abs);
+    const source = readFileSync(abs, 'utf8');
+    const fileFindings = analyzeSource(source, rel, parser, schema, {root, kindOnly: true});
+    for(const finding of fileFindings) {
+      findings.push(finding);
+      counts[finding.rule] = (counts[finding.rule] || 0) + 1;
+    }
+  }
+
+  return {counts, findings, scannedFiles: prodFiles.length + testFiles.length};
 }
 
 export function evaluateBaseline(counts, baseline) {
