@@ -194,29 +194,23 @@ export default defineConfig({
       output: {
         sourcemapIgnoreList: serverOptions.sourcemapIgnoreList,
         codeSplitting: {
-          minSize: 40000,
           groups: [
             {
               name: 'vendor-vue',
               test: /node_modules[\\/]@?vue/,
+              priority: 40
+            },
+            {
+              name: 'shared-helpers',
+              test: /[\\/]src[\\/](?:helpers|environment|config)[\\/]/,
+              minShareCount: 2,
               priority: 30
             },
             {
-              name: 'shared-common',
-              test: (id) => (
-                !id.includes('pdfjs-dist') &&
-                !id.includes('hls.js') &&
-                !id.includes('prism') &&
-                !id.includes('temml') &&
-                !id.includes('mediaEditor') &&
-                !id.includes('lib/tchart') &&
-                !id.includes('components/call/') &&
-                !id.includes('components/groupCall/') &&
-                !id.includes('vue/call/')
-              ),
+              name: 'shared-ui',
+              test: /[\\/]src[\\/]vue[\\/]common[\\/]/,
               minShareCount: 2,
-              maxSize: 1500000,
-              priority: 10
+              priority: 25
             }
           ]
         }

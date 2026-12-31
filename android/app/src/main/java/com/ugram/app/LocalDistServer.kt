@@ -466,8 +466,8 @@ class LocalDistServer(
             "xml" to "application/xml; charset=utf-8"
         )
 
-        private const val ASSET_CACHE_MAX_BYTES = 16 * 1024 * 1024
-        private const val ASSET_CACHE_MAX_ENTRY_BYTES = 4 * 1024 * 1024
+        private const val ASSET_CACHE_MAX_BYTES = 20 * 1024 * 1024
+        private const val ASSET_CACHE_MAX_ENTRY_BYTES = 6 * 1024 * 1024
         private const val KEEP_ALIVE_TIMEOUT_MS = 5_000
         private const val MAX_KEEP_ALIVE_REQUESTS = 64
         private val ENTRY_SCRIPT_REGEX = Regex("""<script[^>]+src=["']([^"']+\.js)["']""")

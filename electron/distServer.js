@@ -7,8 +7,8 @@ const DIST_HOST = '127.0.0.1';
 const DEFAULT_DIST_PORT = Number(process.env.UGRAM_DIST_PORT || 18181);
 const PORT_BIND_RETRIES = 6;
 const PORT_BIND_RETRY_DELAY_MS = 150;
-const ASSET_CACHE_MAX_BYTES = 16 * 1024 * 1024;
-const ASSET_CACHE_MAX_ENTRY_BYTES = 4 * 1024 * 1024;
+const ASSET_CACHE_MAX_BYTES = 20 * 1024 * 1024;
+const ASSET_CACHE_MAX_ENTRY_BYTES = 6 * 1024 * 1024;
 const ENTRY_SCRIPT_RE = /<script[^>]+src=["']([^"']+\.js)["']/g;
 const ENTRY_STYLE_RE = /<link[^>]+rel=["']stylesheet["'][^>]+href=["']([^"']+\.css)["']/g;
 const DIST_CSP = [
