@@ -15,6 +15,7 @@ import Button from '@/vue/common/buttons/Button.vue';
 import Select from '@/vue/common/inputs/Select.vue';
 import TextField from '@/vue/common/inputs/TextField.vue';
 import backend from '@backend';
+import {SearchFilterKind} from '@backend/model';
 
 const props = defineProps({
   controller: {type: Object, required: true},
@@ -249,14 +250,14 @@ async function fetchMonthMedia(month) {
   lastDay.setHours(23, 59, 59, 999);
   try {
     const result = await backend.messages.getSearchResultsCalendar({
-      filter: {_: options.mediaFilter || 'inputMessagesFilterPhotoVideo'},
+      filter: backend.model.input.searchFilter(options.mediaFilter || SearchFilterKind.PHOTO_VIDEO),
       offsetDate: Math.floor(lastDay.getTime() / 1000),
       peerId: options.peerId,
       threadId: options.threadId
     });
     const next = new Map(mediaByDay.value);
     for(const message of result.messages || []) {
-      if(message._ === 'message' && message.media && !next.has(dateKey(new Date(message.date * 1000)))) {
+      if(backend.model.message.isRegular(message) && message.media && !next.has(dateKey(new Date(message.date * 1000)))) {
         next.set(dateKey(new Date(message.date * 1000)), message);
       }
     }

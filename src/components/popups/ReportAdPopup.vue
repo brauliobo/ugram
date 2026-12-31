@@ -1,5 +1,7 @@
 <script setup>
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue';
+import backend from '@backend';
+import {ReportResultKind} from '@backend/model';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import wrapStickerEmoji from '@components/wrappers/stickerEmoji';
 import {getMiddleware} from '@helpers/middleware';
@@ -36,11 +38,11 @@ function t(key) {
 
 const currentSection = computed(() => sections.value[sections.value.length - 1]);
 const canGoBack = computed(() => sections.value.length > 1);
-const isComment = computed(() => currentSection.value?.result?._ === 'reportResultAddComment');
+const isComment = computed(() => backend.model.message.reportResultKind(currentSection.value?.result) === ReportResultKind.ADD_COMMENT);
 const title = computed(() => t(props.type === 'ad' ? 'ReportAd' : 'ReportChat'));
 const sendLabel = computed(() => t('Report2Send'));
 const commentPlaceholder = computed(() => {
-  const isOptional = !!currentSection.value?.result?.pFlags?.optional;
+  const isOptional = backend.model.message.isReportOptionOptional(currentSection.value?.result);
   return t(isOptional ? 'Report2CommentOptional' : 'Report2Comment');
 });
 const captionText = computed(() => {
@@ -50,7 +52,7 @@ const captionText = computed(() => {
 });
 const isSendDisabled = computed(() => {
   if(submitting.value) return true;
-  const isOptional = !!currentSection.value?.result?.pFlags?.optional;
+  const isOptional = backend.model.message.isReportOptionOptional(currentSection.value?.result);
   return !isOptional && !commentText.value.trim();
 });
 

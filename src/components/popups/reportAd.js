@@ -7,12 +7,14 @@ import preloadAnimatedEmojiSticker from '@helpers/preloadAnimatedEmojiSticker';
 import {appImManager} from '@lib/appImManagerInstance';
 import rootScope from '@lib/rootScope';
 import backend from '@backend';
+import {ReportResultKind} from '@backend/model';
 
 const STICKER_EMOJI = '👮‍♀️';
 
 const getTerminalState = (result) => {
-  const hasReported = result._ === 'channels.sponsoredMessageReportResultReported' || result._ === 'reportResultReported';
-  const hasHidden = result._ === 'channels.sponsoredMessageReportResultAdsHidden';
+  const kind = backend.model.message.reportResultKind(result);
+  const hasReported = kind === ReportResultKind.REPORTED;
+  const hasHidden = kind === ReportResultKind.ADS_HIDDEN;
   return hasReported || hasHidden ? {hasReported} : undefined;
 };
 

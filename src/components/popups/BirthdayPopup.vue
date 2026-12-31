@@ -1,5 +1,6 @@
 <script setup>
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
+import backend from '@backend';
 import {getDaysPerMonthForYear, getMonths, numberOfDaysEachMonth} from '@helpers/date';
 import {createI18nAdapter} from '@/vue/adapters';
 import Button from '@/vue/common/buttons/Button.vue';
@@ -71,7 +72,7 @@ async function save(remove = false) {
   if(!remove && !canSave.value) return;
   saving.value = true;
   try {
-    const result = remove ? null : {_: 'birthday', day: Number(day.value), month: Number(month.value), year: Number(year.value) || undefined};
+    const result = remove ? null : backend.model.input.birthday({day: Number(day.value), month: Number(month.value), year: Number(year.value) || undefined});
     const accepted = await props.popupProps.onSave?.(result);
     if(accepted !== false) props.controller.hide();
   } finally {

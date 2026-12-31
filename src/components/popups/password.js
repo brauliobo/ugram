@@ -17,7 +17,7 @@ export async function passwordPopup(options) {
     bodyComponent: PasswordPopupContent,
     bodyProps: {
       hint: state.hint || '',
-      recoveryAvailable: !!state.pFlags?.has_recovery,
+      recoveryAvailable: backend.model.auth.hasRecovery(state),
       onInput: (value) => {
         password = value;
         popup.setError();
@@ -42,7 +42,7 @@ export async function passwordPopup(options) {
           state = await backend.privacy.getPasswordState();
           popup.setBodyProps({
             hint: state.hint || '',
-            recoveryAvailable: !!state.pFlags?.has_recovery,
+            recoveryAvailable: backend.model.auth.hasRecovery(state),
             onInput: (value) => {
               password = value;
               popup.setError();

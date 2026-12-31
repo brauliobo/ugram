@@ -59,10 +59,10 @@ async function submitCode() {
   error.value = undefined;
   loading.value = true;
   try {
-    await backend.account.verifyEmail(toRaw(props.popupProps.purpose), {
-      _: 'emailVerificationCode',
-      code: code.value
-    });
+    await backend.account.verifyEmail(
+      toRaw(props.popupProps.purpose),
+      backend.model.input.emailVerificationCode(code.value)
+    );
     props.popupProps.onSuccess?.();
     props.controller.hide();
   } catch(err) {

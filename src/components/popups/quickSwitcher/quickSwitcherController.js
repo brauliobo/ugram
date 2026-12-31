@@ -313,7 +313,7 @@ export function createQuickSwitcherController({
           title: title || String(peerId),
           username,
           unreadCount: dialog.unread_count || 0,
-          pinned: !!dialog.pFlags?.pinned
+          pinned: backend.model.dialog.isPinned(dialog)
         }, index);
       }));
       if(disposed) {

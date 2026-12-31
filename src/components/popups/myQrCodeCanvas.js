@@ -1,4 +1,5 @@
 import {DEFAULT_BACKGROUND_SLUG} from '@config/app';
+import backend from '@backend';
 import {FontFamily, FontWeightBold} from '@config/font';
 import ChatBackgroundGradientRenderer from '@components/chat/gradientRenderer';
 import ChatBackgroundPatternRenderer from '@components/chat/patternRenderer';
@@ -23,7 +24,7 @@ function getWallpaperUrl(wallPaper) {
     return 'assets/img/pattern.svg';
   return ChatBackgroundStore.getBackground({
     appDownloadManager,
-    blur: !!wallPaper.settings?.pFlags?.blur,
+    blur: backend.model.wallpaper.isBlur(wallPaper),
     canDownload: true,
     slug
   });
@@ -54,7 +55,7 @@ export async function createQrWallpaperSource(options) {
   const wallPaper = options.wallPaper;
   const colors = getColorsFromWallPaper(wallPaper);
   const intensity = wallPaper?.settings?.intensity ? wallPaper.settings.intensity / 100 : 0;
-  const isPattern = !!wallPaper?.pFlags?.pattern;
+  const isPattern = backend.model.wallpaper.isPattern(wallPaper);
   const isDarkPattern = isPattern && intensity < 0;
   const gradient = colors ? ChatBackgroundGradientRenderer.create(colors) : undefined;
   let pattern;

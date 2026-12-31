@@ -5,7 +5,9 @@ import {
   CurrencyAmountKind,
   InputMediaKind,
   InvoiceKind,
+  ParticipantsFilterKind,
   PaymentCredentialsKind,
+  PrivacyRuleInputKind,
   ReactionKind,
   StorePaymentKind
 } from '@backend/model';
@@ -390,5 +392,77 @@ describe('popup payment/gift/giveaway/checklist/poll payload deep-equality', () 
     });
 
     expect(model.input.reaction({kind: ReactionKind.PAID})).toStrictEqual({_: 'reactionPaid'});
+  });
+
+  it('round-trips globalPrivacySettings neutral draft and clears hideReadMarks cleanly', () => {
+    const original = {
+      _: 'globalPrivacySettings',
+      pFlags: {
+        archive_and_mute_new_noncontact_peers: true,
+        keep_archived_unmuted: true,
+        hide_read_marks: true,
+        display_gifts_button: true
+      },
+      noncontact_peers_paid_stars: 50
+    };
+    const draft = model.privacy.toGlobalPrivacyDraft(original);
+    expect(draft).toStrictEqual({
+      archiveAndMuteNonContacts: true,
+      keepArchivedUnmuted: true,
+      keepArchivedFolders: false,
+      hideReadMarks: true,
+      newNonContactsRequirePremium: false,
+      displayGiftsButton: true,
+      noncontactPeersPaidStars: 50,
+      disallowedGifts: undefined
+    });
+
+    const rebuilt = model.input.globalPrivacySettings({...draft, hideReadMarks: false});
+    expect(rebuilt).toStrictEqual({
+      _: 'globalPrivacySettings',
+      pFlags: {
+        archive_and_mute_new_noncontact_peers: true,
+        keep_archived_unmuted: true,
+        keep_archived_folders: undefined,
+        hide_read_marks: undefined,
+        new_noncontact_peers_require_premium: undefined,
+        display_gifts_button: true
+      },
+      noncontact_peers_paid_stars: 50
+    });
+
+    expect(model.privacy.toGlobalPrivacyDraft(rebuilt)).toStrictEqual({
+      ...draft,
+      hideReadMarks: false
+    });
+  });
+
+  it('builds birthday, emailVerificationCode, privacyRule, and participantsFilter payloads deep-equal', () => {
+    expect(model.input.birthday({day: 15, month: 6, year: undefined})).toStrictEqual({
+      _: 'birthday',
+      day: 15,
+      month: 6,
+      year: undefined
+    });
+    expect(model.input.birthday({day: 15, month: 6, year: 1995})).toStrictEqual({
+      _: 'birthday',
+      day: 15,
+      month: 6,
+      year: 1995
+    });
+    expect(model.input.emailVerificationCode('123456')).toStrictEqual({
+      _: 'emailVerificationCode',
+      code: '123456'
+    });
+    expect(model.input.privacyRule(PrivacyRuleInputKind.ALLOW_ALL)).toStrictEqual({
+      _: 'inputPrivacyValueAllowAll'
+    });
+    expect(model.input.participantsFilter(ParticipantsFilterKind.SEARCH, 'alice')).toStrictEqual({
+      _: 'channelParticipantsSearch',
+      q: 'alice'
+    });
+    expect(model.input.participantsFilter(ParticipantsFilterKind.ADMINS)).toStrictEqual({
+      _: 'channelParticipantsAdmins'
+    });
   });
 });

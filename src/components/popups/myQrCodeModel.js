@@ -1,5 +1,4 @@
 import {DEFAULT_THEME} from '@config/state';
-import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
 import {darkenToMaxLuminance, getWallPaperColors} from '@helpers/color';
 import {buildTelegramUserQrUrl} from '@helpers/qrCode/paintQrCode';
 import themeController from '@helpers/themeController';
@@ -7,6 +6,7 @@ import {createAdapterLifecycle} from '@/vue/adapters/lifecycle';
 import {createAppSettingsContract} from '@lib/appSettingsContract';
 import rootScope from '@lib/rootScope';
 import backend from '@backend';
+import {PrivacyRuleKind} from '@backend/model';
 
 export const QR_SIZE = 220;
 export const AVATAR_SIZE = 100;
@@ -113,7 +113,7 @@ export function createMyQrCodeModel(options, dependencies = {}) {
   const settingsAdapter = dependencies.settingsAdapter || createAppSettingsContract();
   const theme = dependencies.themeController || themeController;
   const myId = dependencies.myId ?? rootScope.myId;
-  const username = getPeerActiveUsernames(options.peer)[0];
+  const username = backend.model.peer.activeUsernames(options.peer)[0];
   const savedSettings = initialSettings(settingsAdapter, theme);
   const listeners = new Set();
   let disposed = false;
@@ -157,7 +157,7 @@ export function createMyQrCodeModel(options, dependencies = {}) {
       return;
     try {
       const rules = await backend.privacy.getPrivacy('inputPrivacyKeyAddedByPhone');
-      if(rules.some((rule) => rule._ === 'privacyValueAllowAll'))
+      if(rules.some((rule) => backend.model.privacy.ruleKind(rule) === PrivacyRuleKind.ALLOW_ALL))
         return;
       const token = await backend.users.exportContactToken();
       if(!disposed && token?.url) {

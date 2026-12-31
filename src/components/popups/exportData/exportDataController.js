@@ -114,7 +114,7 @@ export function filterMessagesByThread(messages, threadId) {
     const replyTo = message.reply_to;
     if(!replyTo) return false;
     if(Number(replyTo.reply_to_top_id) === normalizedThreadId) return true;
-    if(replyTo.pFlags?.forum_topic && Number(replyTo.reply_to_msg_id) === normalizedThreadId) return true;
+    if(backend.model.message.isForumTopicReply(replyTo) && Number(replyTo.reply_to_msg_id) === normalizedThreadId) return true;
     return false;
   });
 }
