@@ -6,7 +6,7 @@ export function isUgramLocalFilter(filter) {
     return isUgramLocalFilterId(filter.id);
 }
 export function markUgramLocalFilter(filter) {
-    return Object.assign(filter, { ugramLocal: true });
+    return Object.assign({}, filter, { ugramLocal: true });
 }
 export function getNextUgramLocalFilterId(filters) {
     return Math.max(UGRAM_LOCAL_FILTER_ID_START - 1, ...filters.map((filter) => filter.id)) + 1;

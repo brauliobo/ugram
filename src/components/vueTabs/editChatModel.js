@@ -63,13 +63,6 @@ function locationsEqual(first, second) {
     first.address === second.address;
 }
 
-function toChannelLocation(location) {
-  if(!location) {
-    return;
-  }
-  return backend.model.peer.createChannelLocation(location);
-}
-
 function computeReactionsLabel(chatFull) {
   const available = chatFull?.available_reactions;
   const paidAvailable = backend.model.peer.isPaidReactionsAvailable(chatFull);
@@ -181,6 +174,7 @@ export function createEditChatController(options) {
   let locationAddress = '';
   let locationLatitude = '';
   let locationLongitude = '';
+  let savedLocation;
   let channelColor;
   let profileColor;
   let emojiStatus;
@@ -209,7 +203,7 @@ export function createEditChatController(options) {
       backend.model.peer.hasRights(currentChat, 'toggle_forum') &&
       !isBroadcastValue &&
       (isForum || ((channel?.participants_count || 0) > 0));
-    const storedLocation = getChannelLocation(chatFull);
+    const storedLocation = savedLocation;
     const locationDraft = getLocationDraft(locationAddress, locationLatitude, locationLongitude);
     const activeUsernames = currentChat ? backend.model.peer.activeUsernames(currentChat) : [];
     const isPublic = activeUsernames.length > 0;
@@ -417,6 +411,7 @@ export function createEditChatController(options) {
         inviteLinksCount = undefined;
 
         const location = getChannelLocation(chatFull);
+        savedLocation = location;
         locationAddress = location ? location.address : '';
         locationLatitude = location ? String(location.latitude) : '';
         locationLongitude = location ? String(location.longitude) : '';
@@ -641,11 +636,7 @@ export function createEditChatController(options) {
         }
         await Promise.all(saves);
         if(snapshot.locationChanged && snapshot.canChangeLocation) {
-          if(locationDraft.value) {
-            chatFull.location = toChannelLocation(locationDraft.value);
-          } else {
-            delete chatFull.location;
-          }
+          savedLocation = locationDraft.value;
         }
         if(pendingPhoto) {
           photoRemoved = !!pendingPhoto.deleted;
