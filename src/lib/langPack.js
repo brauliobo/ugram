@@ -238,10 +238,7 @@ var I18n;
             strings = strings.concat(...[langPack1.strings, langPack2.strings].filter(Boolean));
             if (TEST_LOCAL)
                 pushLocal();
-            langPack1.strings = strings;
-            langPack1.countries = countries;
-            langPack1.localVersion = App.langPackLocalVersion;
-            return saveLangPack(langPack1, true);
+            return saveLangPack({...langPack1, strings, countries, localVersion: App.langPackLocalVersion}, true);
         });
     }
     I18n.getLangPackAndApply = getLangPackAndApply;
