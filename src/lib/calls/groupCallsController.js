@@ -1,4 +1,4 @@
-import getGroupCallAudioAsset from '@components/groupCall/getAudioAsset';
+import {getGroupCallAudioAssetPort} from '@lib/calls/ports';
 import { MOUNT_CLASS_TO } from '@config/debug';
 import EventListenerBase from '@helpers/eventListenerBase';
 import { logger } from '@lib/logger';
@@ -43,9 +43,11 @@ export function generateSelfVideo(source, audioSource) {
     };
 }
 export class GroupCallsController extends EventListenerBase {
-    construct(managers) {
+    construct(managers, options = {}) {
         this.managers = managers;
-        this.audioAsset = getGroupCallAudioAsset();
+        const getAudioAsset = options.getAudioAsset || getGroupCallAudioAssetPort();
+        this.audioAsset = options.audioAsset || getAudioAsset();
+        this.createPttController = options.createPttController;
         this.log = logger('GCC');
         rootScope.addEventListener('group_call_update', (groupCall) => {
             const { currentGroupCall } = this;
@@ -133,6 +135,7 @@ export class GroupCallsController extends EventListenerBase {
                 id: groupCallId,
                 managers: this.managers,
                 joinAsPeerId,
+                createPttController: this.createPttController,
                 onSsrcRecovery: (missing) => this.rejoinGroupCall(currentGroupCall, missing)
             });
             currentGroupCall.fixSafariAudio();
@@ -460,6 +463,7 @@ export class GroupCallsController extends EventListenerBase {
             id: placeholderId,
             managers: this.managers,
             joinAsPeerId,
+            createPttController: this.createPttController,
             onSsrcRecovery: (missing) => this.rejoinGroupCall(instance, missing)
         });
         instance.conferenceInput = opts.input;

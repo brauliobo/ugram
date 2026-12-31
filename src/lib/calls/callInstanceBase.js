@@ -8,7 +8,7 @@ import getVideoConstraints from '@lib/calls/helpers/getVideoConstraints';
 import stopTrack from '@lib/calls/helpers/stopTrack';
 import StreamManager from '@lib/calls/streamManager';
 import shouldMirrorVideoTrack from '@lib/calls/helpers/shouldMirrorVideoTrack';
-import { appSettings } from '@stores/appSettings';
+import {getCallDevicePreferencesPort} from '@lib/calls/ports';
 export default class CallInstanceBase extends EventListenerBase {
     constructor() {
         var _a;
@@ -30,7 +30,7 @@ export default class CallInstanceBase extends EventListenerBase {
         // tryAddTrack reads this every time it spawns a new media element, so
         // setting it pre-emptively in the constructor is enough — no need to
         // back-fill existing elements (there are none yet at this point).
-        this.outputDeviceId = ((_a = appSettings.callDevices) === null || _a === void 0 ? void 0 : _a.speakerId) || '';
+        this.outputDeviceId = getCallDevicePreferencesPort().getPrefs()?.speakerId || '';
     }
     get isSharingAudio() {
         return !!this.streamManager.hasInputTrackKind('audio');

@@ -1,4 +1,4 @@
-import { appSettings } from '@stores/appSettings';
+import {getCallDevicePreferencesPort} from '@lib/calls/ports';
 // `deviceId` mirrors getAudioConstraints — when the user has picked a camera
 // in the Speakers-and-Camera settings tab, propagate it here so
 // `getUserMedia({video})` picks up the chosen device. Falls back to OS default.
@@ -16,7 +16,7 @@ export default function getVideoConstraints(deviceId) {
         height: { ideal: 720, max: 1080 },
         frameRate: { ideal: 30, max: 30 }
     };
-    const id = deviceId !== null && deviceId !== void 0 ? deviceId : (_a = appSettings.callDevices) === null || _a === void 0 ? void 0 : _a.cameraId;
+    const id = deviceId !== null && deviceId !== void 0 ? deviceId : getCallDevicePreferencesPort().getPrefs()?.cameraId;
     if (id) {
         constraints.deviceId = { exact: id };
     }

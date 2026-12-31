@@ -1,4 +1,4 @@
-import getCallAudioAsset from '@components/call/getAudioAsset';
+import {getCallAudioAssetPort} from '@lib/calls/ports';
 import { MOUNT_CLASS_TO } from '@config/debug';
 import IS_CALL_SUPPORTED from '@environment/callSupport';
 import indexOfAndSplice from '@helpers/array/indexOfAndSplice';
@@ -16,13 +16,14 @@ import IS_CONFERENCE_CALL_SUPPORTED from '@environment/conferenceCallSupport';
 import backend from '@backend';
 const CALL_REQUEST_TIMEOUT = 45e3;
 export class CallsController extends EventListenerBase {
-    construct(managers) {
+    construct(managers, options = {}) {
         this.managers = managers;
         this.log = logger('CC');
         if (!IS_CALL_SUPPORTED) {
             return;
         }
-        this.audioAsset = getCallAudioAsset();
+        const getAudioAsset = options.getAudioAsset || getCallAudioAssetPort();
+        this.audioAsset = options.audioAsset || getAudioAsset();
         this.tempId = 0;
         this.instances = new Map();
         this.sortedInstances = [];

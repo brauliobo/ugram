@@ -5,7 +5,7 @@ import {logger} from '@lib/logger';
 import rootScope from '@lib/rootScope';
 import CallInstanceBase from '@lib/calls/callInstanceBase';
 import GROUP_CALL_STATE from '@lib/calls/groupCallState';
-import {createPttController} from '@components/groupCall/pttController';
+import {getPttControllerPort} from '@lib/calls/ports';
 import {e2eConferenceMethods} from '@lib/calls/groupCallInstance/e2eConference';
 import {mediaAndParticipantsMethods} from '@lib/calls/groupCallInstance/mediaAndParticipants';
 import backend from '@backend';
@@ -50,7 +50,8 @@ export default class GroupCallInstance extends CallInstanceBase {
         this.cleanup();
       }
     });
-    this.pttController = createPttController({
+    const createPtt = options?.createPttController || getPttControllerPort();
+    this.pttController = createPtt({
       groupCall: this,
       ...(options?.pttOptions || {}),
       onTalkingChange: (isTalking) => {

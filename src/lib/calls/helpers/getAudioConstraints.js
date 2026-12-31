@@ -1,5 +1,5 @@
 import constraintSupported from '@environment/constraintSupport';
-import { appSettings } from '@stores/appSettings';
+import {getCallDevicePreferencesPort} from '@lib/calls/ports';
 // `deviceId` opt-in: callers pass the persisted choice from
 // `appSettings.callDevices.microphoneId`; the helper falls back to the store
 // directly so older call sites that built the constraints without explicit
@@ -24,13 +24,14 @@ export default function getAudioConstraints(deviceId) {
             constraints[constraint] = true;
         }
     });
+    const prefs = getCallDevicePreferencesPort().getPrefs();
     // `noiseSuppression` defaults to true (legacy behavior) — opt-out via the
     // call settings toggle when the user wants to capture ambient sound.
     if (constraintSupported('noiseSuppression')) {
-        const enabled = (_b = (_a = appSettings.callDevices) === null || _a === void 0 ? void 0 : _a.noiseSuppression) !== null && _b !== void 0 ? _b : true;
+        const enabled = prefs?.noiseSuppression ?? true;
         constraints.noiseSuppression = enabled;
     }
-    const id = deviceId !== null && deviceId !== void 0 ? deviceId : (_c = appSettings.callDevices) === null || _c === void 0 ? void 0 : _c.microphoneId;
+    const id = deviceId !== null && deviceId !== void 0 ? deviceId : prefs?.microphoneId;
     if (id) {
         constraints.deviceId = { exact: id };
     }

@@ -5,7 +5,7 @@
  * callInstance.ts.
  */
 var _a, _b;
-import { appSettings } from '@stores/appSettings';
+import {getCallDevicePreferencesPort} from '@lib/calls/ports';
 import getStream from '@lib/calls/helpers/getStream';
 import { findSdpLineValue as findLineValue, getSdpDirection, getSdpPort, parseExtmaps, parseFingerprints, parsePayloadTypes, parseSdpSections, parseSsrcGroups, parseSsrcs, summarizeSdp, parseBundleMids } from '@lib/calls/p2P/sdpCommon';
 export const IS_ECHO_CANCELLATION_SUPPORTED = (_a = navigator === null || navigator === void 0 ? void 0 : navigator.mediaDevices) === null || _a === void 0 ? void 0 : _a.getSupportedConstraints().echoCancellation;
@@ -37,11 +37,12 @@ export function getUserStream(streamType, facing = 'user') {
     // user picked. Group calls already route their constraints through the
     // shared get*Constraints helpers — do the same for P2P so the two paths
     // stay in sync.
-    const audioId = (_a = appSettings.callDevices) === null || _a === void 0 ? void 0 : _a.microphoneId;
+    const callDevices = getCallDevicePreferencesPort().getPrefs();
+    const audioId = callDevices?.microphoneId;
     const audio = streamType === 'audio' ? {
         echoCancellation: IS_ECHO_CANCELLATION_SUPPORTED ? true : undefined,
         noiseSuppression: IS_NOISE_SUPPRESSION_SUPPORTED ?
-            ((_c = (_b = appSettings.callDevices) === null || _b === void 0 ? void 0 : _b.noiseSuppression) !== null && _c !== void 0 ? _c : true) :
+            (callDevices?.noiseSuppression ?? true) :
             undefined,
         deviceId: audioId ? { exact: audioId } : undefined
     } : false;
@@ -49,7 +50,7 @@ export function getUserStream(streamType, facing = 'user') {
     // an explicit `deviceId: {exact: ...}` it can produce OverconstrainedError
     // on desktop where the chosen camera doesn't advertise a facingMode. Pick
     // ONE: prefer the explicit deviceId, fall back to facingMode.
-    const videoId = (_d = appSettings.callDevices) === null || _d === void 0 ? void 0 : _d.cameraId;
+    const videoId = callDevices?.cameraId;
     const video = streamType === 'video' ? (videoId ?
         { deviceId: { exact: videoId } } :
         { facingMode: facing }) : false;

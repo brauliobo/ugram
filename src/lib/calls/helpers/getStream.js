@@ -9,7 +9,7 @@ var __rest = (this && this.__rest) || function (s, e) {
         }
     return t;
 };
-import { appSettings, setAppSettings } from '@stores/appSettings';
+import {getCallDevicePreferencesPort} from '@lib/calls/ports';
 import { logger } from '@lib/logger';
 const log = logger('getStream');
 // The single chokepoint for call-related `getUserMedia` calls. Every call
@@ -81,9 +81,7 @@ export default async function getStream(constraints, muted) {
                     audio: constraints.audio,
                     video: video.value
                 });
-                if ((_a = appSettings.callDevices) === null || _a === void 0 ? void 0 : _a.cameraId) {
-                    setAppSettings('callDevices', 'cameraId', '');
-                }
+                getCallDevicePreferencesPort().clearStaleDevice('cameraId');
                 log('camera device was stale; kept microphone, cleared cameraId');
                 return applyMuted(stream, muted);
             }
@@ -93,11 +91,11 @@ export default async function getStream(constraints, muted) {
                 // audio.deviceId was also bad — fall through to the dual-clear path.
             }
         }
-        if (audio.stripped && ((_b = appSettings.callDevices) === null || _b === void 0 ? void 0 : _b.microphoneId)) {
-            setAppSettings('callDevices', 'microphoneId', '');
+        if (audio.stripped) {
+            getCallDevicePreferencesPort().clearStaleDevice('microphoneId');
         }
-        if (video.stripped && ((_c = appSettings.callDevices) === null || _c === void 0 ? void 0 : _c.cameraId)) {
-            setAppSettings('callDevices', 'cameraId', '');
+        if (video.stripped) {
+            getCallDevicePreferencesPort().clearStaleDevice('cameraId');
         }
         log.warn('clearing stale device id(s), retrying on OS defaults', { clearedMicrophone: audio.stripped, clearedCamera: video.stripped });
         return applyMuted(await navigator.mediaDevices.getUserMedia({
