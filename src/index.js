@@ -17,7 +17,6 @@ import '@/scss/style.scss';
 import pause from '@helpers/schedulers/pause';
 import setWorkerProxy from '@helpers/setWorkerProxy';
 import toggleAttributePolyfill from '@helpers/dom/toggleAttributePolyfill';
-import rootScope from '@lib/rootScope';
 import {hostEvents, HOST_EVENTS} from '@/host';
 import IS_TOUCH_SUPPORTED from '@environment/touchSupport';
 import I18n, { checkLangPackForUpdates, i18n } from '@lib/langPack';
@@ -548,9 +547,6 @@ window['showIconLibrary'] = async () => {
     backend.settings.notifyLanguageChange(I18n.getLastRequestedLangCode());
     const [, setHasFoldersSidebar] = useHasFoldersSidebar();
     setHasFoldersSidebar(!!appSettings.tabsInSidebar);
-    backend.session.getPremium().then((isPremium) => {
-        rootScope.premium = isPremium;
-    });
     themeController.setThemeListener();
     requestPersistentStorage().then((result) => {
         if (result.newlyGranted) {

@@ -445,7 +445,16 @@ export const workerMethods = {
   },
 
   sendAccountState(accountNumber, state) {
-    return this.invoke('state', Object.assign({}, state, {accountNumber}));
+    const sent = this.invoke('state', Object.assign({}, state, {accountNumber}));
+    if(accountNumber === getCurrentAccount()) void this.syncPremium();
+    return sent;
+  },
+
+  async syncPremium() {
+    const isPremium = await rootScope.managers.rootScope.getPremium();
+    if(isPremium !== rootScope.premium) {
+      rootScope.dispatchEventSingle('premium_toggle_private', {isNew: false, isPremium});
+    }
   },
 
   sendAllStates(loadedStates, skipAccountNumber) {
