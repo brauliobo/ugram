@@ -3,6 +3,7 @@ import DialogsPlaceholder from '@helpers/dialogsPlaceholder';
 import replaceContent from '@helpers/dom/replaceContent';
 import ListenerSetter from '@helpers/listenerSetter';
 import throttle from '@helpers/schedulers/throttle';
+import { nextFramePromise } from '@helpers/schedulers';
 import { SequentialCursorFetcher } from '@helpers/sequentialCursorFetcher';
 import windowSize from '@helpers/windowSize';
 import appImManager from '@lib/appImManager';
@@ -18,25 +19,6 @@ import {dismissColdStartSnapshot, scheduleColdStartSnapshotSave} from '@/ugram/c
 export const DIALOG_LOAD_COUNT = 20;
 const INCREMENTAL_DIALOG_CHUNK_SIZE = 6;
 const NOT_IMPLEMENTED_ERROR = new Error('not implemented');
-
-function nextAnimationFrame() {
-    if(typeof requestAnimationFrame === 'function') {
-        return new Promise((resolve) => {
-            let done = false;
-            const finish = () => {
-                if(done) {
-                    return;
-                }
-                done = true;
-                clearTimeout(timer);
-                resolve();
-            };
-            const timer = setTimeout(finish, 32);
-            requestAnimationFrame(finish);
-        });
-    }
-    return new Promise((resolve) => setTimeout(resolve, 0));
-}
 
 function getDialogReconcileSignature(dialog) {
     return `${dialog.top_message || 0}:${dialog.unread_count || 0}:${dialog.unread_mentions_count || 0}:${dialog.unread_reactions_count || 0}:${dialog.read_inbox_max_id || 0}:${dialog.read_outbox_max_id || 0}:${dialog.pFlags?.unread_mark ? 1 : 0}:${dialog.draft?.date || 0}:${dialog.draft?.message || ''}`;
@@ -243,13 +225,30 @@ export class AutonomousDialogListBase {
             return;
         }
         for(let offset = immediateCount; offset < dialogs.length; offset += chunkSize) {
-            await nextAnimationFrame();
+            await nextFramePromise(32);
             if(!canFinish()) {
                 return;
             }
             const slice = dialogs.slice(offset, offset + chunkSize);
             await this.commitDialogsBatch(slice, {canFinish, commit, totalCount});
         }
+    }
+    async addDialogsToSortedList(dialogs, {canFinish = () => true, onBatchCommit} = {}) {
+        if(!dialogs?.length || !this.sortedList) {
+            return;
+        }
+        if(typeof this.sortedList.createItemForKey === 'function' && typeof this.sortedList.addItems === 'function') {
+            await this.addDialogsIncrementally(dialogs, {
+                canFinish,
+                commit: (batch) => {
+                    this.sortedList.addItems(batch);
+                    onBatchCommit?.(batch);
+                }
+            });
+            return;
+        }
+        await Promise.all(dialogs.map((dialog) => this.sortedList.add(this.getDialogKey(dialog), undefined, dialog)));
+        onBatchCommit?.(dialogs);
     }
     preloadDialogs() {
         const limit = this.guessLoadCount();
@@ -266,29 +265,18 @@ export class AutonomousDialogListBase {
             this.isPreloading = true;
             const generation = (this.preloadGeneration = (this.preloadGeneration || 0) + 1);
             const canFinish = () => generation === this.preloadGeneration && !!this.sortedList;
-            if(typeof this.sortedList.createItemForKey === 'function' && typeof this.sortedList.addItems === 'function') {
-                void this.addDialogsIncrementally(dialogs, {
-                    canFinish,
-                    commit: (batch) => {
-                        this.sortedList.addItems(batch);
-                        this.placeholder?.detach(this.sortedList.itemsLength());
-                        dismissColdStartSnapshot();
-                        scheduleColdStartSnapshotSave();
-                    }
-                }).catch(() => {}).finally(() => {
-                    if(generation === this.preloadGeneration) {
-                        this.isPreloading = false;
-                    }
-                });
-            } else {
-                for(const dialog of dialogs) {
-                    void this.sortedList.add(this.getDialogKey(dialog), undefined, dialog);
+            void this.addDialogsToSortedList(dialogs, {
+                canFinish,
+                onBatchCommit: () => {
+                    this.placeholder?.detach(this.sortedList.itemsLength());
+                    dismissColdStartSnapshot();
+                    scheduleColdStartSnapshotSave();
                 }
-                this.placeholder?.detach(dialogs.length);
-                this.isPreloading = false;
-                dismissColdStartSnapshot();
-                scheduleColdStartSnapshotSave();
-            }
+            }).catch(() => {}).finally(() => {
+                if(generation === this.preloadGeneration) {
+                    this.isPreloading = false;
+                }
+            });
             void this.refreshFromStorage().catch(() => {});
             return true;
         };
@@ -361,14 +349,9 @@ export class AutonomousDialogListBase {
             this.sortedList.updateItems(indexUpdates);
         }
         if(dialogsToAdd.length) {
-            if(typeof this.sortedList.createItemForKey === 'function' && typeof this.sortedList.addItems === 'function') {
-                await this.addDialogsIncrementally(dialogsToAdd, {
-                    canFinish: () => !!this.sortedList,
-                    commit: (batch) => this.sortedList.addItems(batch)
-                });
-            } else {
-                await Promise.all(dialogsToAdd.map((dialog) => this.sortedList.add(this.getDialogKey(dialog), undefined, dialog)));
-            }
+            await this.addDialogsToSortedList(dialogsToAdd, {
+                canFinish: () => !!this.sortedList
+            });
         }
         if(typeof count === 'number' && count >= 0) {
             this.sortedList.virtualList?.setWasAtLeastOnceFetched?.(true);

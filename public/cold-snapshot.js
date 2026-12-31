@@ -3,8 +3,11 @@
     var search = window.location && window.location.search ? window.location.search : '';
     var match = search.match(/[?&]account=([1-4])(?:&|$)/);
     var accountNumber = match ? Number(match[1]) : 1;
-    var hintRaw = localStorage.getItem('ugram_theme_hint');
-    var hint = hintRaw ? JSON.parse(hintRaw) : null;
+    var hint = window.__ugramThemeHint;
+    if(hint === undefined) {
+      var hintRaw = localStorage.getItem('ugram_theme_hint');
+      hint = hintRaw ? JSON.parse(hintRaw) : null;
+    }
     if(hint && hint.passcodeEnabled) {
       return;
     }

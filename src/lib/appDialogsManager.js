@@ -46,6 +46,7 @@ import FoldersTabs from '@components/foldersTabs';
 import clamp from '@helpers/number/clamp';
 import {foldersSource} from '@stores/folders';
 import LruCache from '@helpers/lruCache';
+import {scheduleNextFrame} from '@helpers/schedulers';
 import {
   DIALOG_LIST_ELEMENT_TAG,
   MAX_CACHED_FOLDER_VIEWS,
@@ -585,6 +586,11 @@ export class AppDialogsManager {
     }
   }
 
+  ensureAllChatsContainerActive() {
+    this.filtersRendered[FOLDER_ID_ALL]?.container?.classList.add('active');
+    this.xds[FOLDER_ID_ALL]?.scrollable?.container?.classList.add('active');
+  }
+
   async onStateLoaded(state) {
     this.stateMiddlewareHelper.clean();
     const middleware = this.stateMiddlewareHelper.get();
@@ -605,8 +611,7 @@ export class AppDialogsManager {
     // stories, suggestions, notify settings) so cold start never stalls on worker boot.
     // Ensure All Chats tab container is visibly active immediately so the virtual list
     // measures real viewport height on frame 0 before async folder tab hydration completes.
-    this.filtersRendered[FOLDER_ID_ALL]?.container?.classList.add('active');
-    this.xds[FOLDER_ID_ALL]?.scrollable?.container?.classList.add('active');
+    this.ensureAllChatsContainerActive();
     this.isFirstDialogsLoad = true;
     try {
       this.xd.preloadDialogs();
@@ -626,7 +631,7 @@ export class AppDialogsManager {
       this.initedListeners = true;
     }
 
-    const scheduleSecondaryChrome = () => {
+    scheduleNextFrame(() => {
       if(!middleware()) {
         return;
       }
@@ -641,19 +646,13 @@ export class AppDialogsManager {
         this.foldersOverlay.prepend(this.authorizationContainer);
         renderNewAuthorization(this.authorizationContainer);
       }
-    };
-    if(typeof requestAnimationFrame === 'function') {
-      requestAnimationFrame(scheduleSecondaryChrome);
-    } else {
-      scheduleSecondaryChrome();
-    }
+    }, 32);
 
     const wrapPromiseWithMiddleware = middlewarePromise(middleware);
     if(addFiltersPromise) {
       void wrapPromiseWithMiddleware(addFiltersPromise).then(() => {
         if(this.filterId === -1 || this.filterId === FOLDER_ID_ALL) {
-          this.filtersRendered[FOLDER_ID_ALL]?.container?.classList.add('active');
-          this.xds[FOLDER_ID_ALL]?.scrollable?.container?.classList.add('active');
+          this.ensureAllChatsContainerActive();
           onClick(0, false);
         }
       }).catch(noop);

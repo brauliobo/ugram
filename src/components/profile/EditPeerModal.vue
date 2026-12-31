@@ -2,6 +2,7 @@
 import {nextTick, onBeforeUnmount, onMounted, shallowRef} from 'vue';
 import PeerProfileAvatar from '@components/profile/PeerProfileAvatar.vue';
 import PeerAppearancePicker from '@components/profile/PeerAppearancePicker.vue';
+import EditModalCloseButton from '@components/profile/EditModalCloseButton.vue';
 import {createEditPeerModalController} from '@components/profile/editPeerModalController';
 import Button from '@/vue/common/buttons/Button.vue';
 import Icon from '@/vue/common/display/Icon.vue';
@@ -79,9 +80,7 @@ onBeforeUnmount(() => {
   .edit-modal-card(:data-ready="snapshot.status === 'ready' ? 'true' : 'false'")
     header.edit-modal-header
       h2.edit-modal-title(data-testid="edit-peer-modal-title") {{ snapshot.modalTitle }}
-      Button.edit-modal-close(variant="subtle" size="sm" icon-only :aria-label="t('Close')" test-id="edit-peer-modal-close" @click="controller.close()")
-        Icon.edit-modal-close-icon-desktop(name="close" size="lg")
-        Icon.edit-modal-close-icon-mobile(name="left" size="lg")
+      EditModalCloseButton(:label="t('Close')" test-id="edit-peer-modal-close" @click="controller.close()")
 
     .edit-modal-body
       .edit-modal-status(v-if="snapshot.isLoading" data-testid="edit-peer-loading") {{ t('Loading') }}

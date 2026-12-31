@@ -120,14 +120,7 @@ class LocalDistServer(
         val resolved = resolveAsset(relativePath) ?: return null
         val (assetPath, bytes) = resolved
         val mimeType = getMimeType(assetPath)
-        val fileName = assetPath.substringAfterLast('/')
-        val isHtml = assetPath.endsWith(".html", ignoreCase = true)
-        val isServiceWorker = fileName.startsWith("sw", ignoreCase = true)
-        val cacheControl = if (isHtml || isServiceWorker) {
-            "no-cache"
-        } else {
-            "public, max-age=31536000, immutable"
-        }
+        val (isHtml, cacheControl) = cacheControlFor(assetPath)
         val headers = LinkedHashMap<String, String>(4).apply {
             put("Cache-Control", cacheControl)
             put("Access-Control-Allow-Origin", "*")
@@ -146,6 +139,18 @@ class LocalDistServer(
             headers,
             ByteArrayInputStream(bytes)
         )
+    }
+
+    private fun cacheControlFor(assetPath: String): Pair<Boolean, String> {
+        val fileName = assetPath.substringAfterLast('/')
+        val isHtml = assetPath.endsWith(".html", ignoreCase = true)
+        val isServiceWorker = fileName.startsWith("sw", ignoreCase = true)
+        val cacheControl = if (isHtml || isServiceWorker) {
+            "no-cache"
+        } else {
+            "public, max-age=31536000, immutable"
+        }
+        return isHtml to cacheControl
     }
 
     private fun prewarmEntryAssets() {
@@ -249,17 +254,11 @@ class LocalDistServer(
 
                     val (assetPath, bytes) = resolved
                     val mimeType = getMimeType(assetPath)
-                    val fileName = assetPath.substringAfterLast('/')
-                    val isHtml = assetPath.endsWith(".html", ignoreCase = true)
-                    val isServiceWorker = fileName.startsWith("sw", ignoreCase = true)
-                    val cacheControl = if (isHtml || isServiceWorker) {
-                        "no-cache"
-                    } else {
-                        "public, max-age=31536000, immutable"
-                    }
+                    val (isHtml, cacheControl) = cacheControlFor(assetPath)
+                    val isVolatile = cacheControl == "no-cache"
                     val etag = "\"ugram-${assetPath.hashCode()}-${bytes.size}\""
 
-                    if (!isHtml && !isServiceWorker && rangeHeader == null && ifNoneMatchHeader == etag) {
+                    if (!isVolatile && rangeHeader == null && ifNoneMatchHeader == etag) {
                         val header = buildString {
                             append("HTTP/1.1 304 Not Modified\r\n")
                             append("ETag: ").append(etag).append("\r\n")

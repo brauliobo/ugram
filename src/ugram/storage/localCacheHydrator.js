@@ -1,3 +1,4 @@
+import {scheduleIdle} from '@helpers/schedulers';
 import {
   DEFAULT_LOCAL_CACHE_LIMITS,
   getLocalCacheDb
@@ -27,12 +28,7 @@ const protectedPeersByAccount = new Map();
 
 function scheduleAfterIdle(callback) {
   if(typeof requestIdleCallback === 'function') {
-    const id = requestIdleCallback(() => callback(), {timeout: LOCAL_CACHE_HYDRATOR_DEFAULTS.idleTimeoutMs});
-    return () => {
-      if(typeof cancelIdleCallback === 'function') {
-        cancelIdleCallback(id);
-      }
-    };
+    return scheduleIdle(callback, LOCAL_CACHE_HYDRATOR_DEFAULTS.idleTimeoutMs);
   }
   callback();
   return null;
@@ -362,48 +358,35 @@ function extractReferencedPeerIds(dialogRows) {
   return Array.from(ids);
 }
 
-function reconcileMissingPeers(peersStore, peerRows) {
-  if(!peersStore || typeof peersStore.reconcilePeers !== 'function' || !peerRows.length) {
+function reconcileMissingRows(store, rows, getExistingMethod, applyMethod) {
+  if(!store || typeof store[applyMethod] !== 'function' || !rows.length) {
     return 0;
   }
-  const nextPeers = {};
+  const batch = {};
   let count = 0;
-  for(const row of peerRows) {
+  const hasGetter = typeof store[getExistingMethod] === 'function';
+  for(const row of rows) {
     if(!row || row.payload === undefined) {
       continue;
     }
-    const existing = typeof peersStore.getPeer === 'function' ? peersStore.getPeer(row.peer_id) : undefined;
+    const existing = hasGetter ? store[getExistingMethod](row.peer_id) : undefined;
     if(existing === undefined) {
-      nextPeers[row.peer_id] = row.payload;
+      batch[row.peer_id] = row.payload;
       ++count;
     }
   }
   if(count > 0) {
-    peersStore.reconcilePeers(nextPeers);
+    store[applyMethod](batch);
   }
   return count;
 }
 
+function reconcileMissingPeers(peersStore, peerRows) {
+  return reconcileMissingRows(peersStore, peerRows, 'getPeer', 'reconcilePeers');
+}
+
 function reconcileMissingDialogs(dialogsStore, dialogRows) {
-  if(!dialogsStore || typeof dialogsStore.reconcileDialogs !== 'function' || !dialogRows.length) {
-    return 0;
-  }
-  const nextDialogs = {};
-  let count = 0;
-  for(const row of dialogRows) {
-    if(!row || row.payload === undefined) {
-      continue;
-    }
-    const existing = typeof dialogsStore.getDialog === 'function' ? dialogsStore.getDialog(row.peer_id) : undefined;
-    if(existing === undefined) {
-      nextDialogs[row.peer_id] = row.payload;
-      ++count;
-    }
-  }
-  if(count > 0) {
-    dialogsStore.reconcileDialogs(nextDialogs);
-  }
-  return count;
+  return reconcileMissingRows(dialogsStore, dialogRows, 'getDialog', 'reconcileDialogs');
 }
 
 /**
@@ -474,15 +457,9 @@ export async function hydrateColdStart({
           // Ignore errors if DB was closed before idle hydration ran
         }
       };
-      if(typeof requestIdleCallback === 'function') {
-        requestIdleCallback(() => {
-          void loadRemainder();
-        }, {timeout: LOCAL_CACHE_HYDRATOR_DEFAULTS.idleTimeoutMs});
-      } else {
-        setTimeout(() => {
-          void loadRemainder();
-        }, 0);
-      }
+      scheduleIdle(() => {
+        void loadRemainder();
+      }, LOCAL_CACHE_HYDRATOR_DEFAULTS.idleTimeoutMs);
     }
 
     return {

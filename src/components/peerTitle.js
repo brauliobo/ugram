@@ -11,9 +11,10 @@ import generateTitleIcons from '@components/generateTitleIcons';
 import { wrapTopicIcon } from '@components/wrappers/messageActionTextNewUnsafe';
 import lottieLoader from '@lib/lottie/lottieLoader';
 import apiManagerProxy from '@lib/apiManagerProxy';
+import { scheduleNextFrame } from '@helpers/schedulers';
 const weakMap = new WeakMap();
 const pendingPeerTitles = new Set();
-let pendingPeerTitlesRaf = 0;
+let cancelPendingPeerTitles = null;
 
 function flushPendingPeerTitles(updatedPeerId) {
     if(!pendingPeerTitles.size) {
@@ -43,18 +44,13 @@ rootScope.addEventListener('peer_cache_update', (peerId) => {
         flushPendingPeerTitles(peerId);
         return;
     }
-    if(pendingPeerTitlesRaf) {
+    if(cancelPendingPeerTitles) {
         return;
     }
-    pendingPeerTitlesRaf = typeof requestAnimationFrame === 'function' ?
-        requestAnimationFrame(() => {
-            pendingPeerTitlesRaf = 0;
-            flushPendingPeerTitles();
-        }) :
-        setTimeout(() => {
-            pendingPeerTitlesRaf = 0;
-            flushPendingPeerTitles();
-        }, 0);
+    cancelPendingPeerTitles = scheduleNextFrame(() => {
+        cancelPendingPeerTitles = null;
+        flushPendingPeerTitles();
+    }, 32);
 });
 rootScope.addEventListener('peer_title_edit', ({ peerId, threadId }) => {
     let query = `.peer-title[data-peer-id="${peerId}"]`;

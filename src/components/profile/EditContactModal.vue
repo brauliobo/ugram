@@ -1,6 +1,7 @@
 <script setup>
 import {nextTick, onBeforeUnmount, onMounted, shallowRef} from 'vue';
 import PeerProfileAvatar from '@components/profile/PeerProfileAvatar.vue';
+import EditModalCloseButton from '@components/profile/EditModalCloseButton.vue';
 import {createEditContactModalController} from '@components/profile/editContactModalController';
 import Button from '@/vue/common/buttons/Button.vue';
 import Icon from '@/vue/common/display/Icon.vue';
@@ -81,16 +82,11 @@ onBeforeUnmount(() => {
   .edit-modal-card(:data-ready="snapshot.ready ? 'true' : 'false'" :aria-busy="snapshot.ariaBusy")
     header.edit-modal-header
       h2.edit-modal-title(data-testid="edit-contact-modal-title") {{ snapshot.modalTitle }}
-      Button.edit-modal-close(
-        variant="subtle"
-        size="sm"
-        icon-only
-        :aria-label="t('Close')"
+      EditModalCloseButton(
+        :label="t('Close')"
         test-id="edit-contact-modal-close"
         @click="controller.close()"
       )
-        Icon.edit-modal-close-icon-desktop(name="close" size="lg")
-        Icon.edit-modal-close-icon-mobile(name="left" size="lg")
 
     .edit-modal-body
       .edit-modal-status(v-if="snapshot.isLoading" role="status" data-testid="edit-contact-loading") {{ t('Loading') }}

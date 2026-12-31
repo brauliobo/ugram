@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import path from 'node:path';
+import {createRequire} from 'node:module';
 import {isMainModule, MULTIMODAL_MODES, VIEW_TARGETS} from './lib/electronControlClient.mjs';
 import {runBrowserCommand, runEvalCommand} from './ugram-cli/browser.mjs';
 import {formatTable, parseArgs, parsePositiveInt, writeOutput} from './ugram-cli/format.mjs';
@@ -7,19 +8,15 @@ import {ensureRunning, resolveLaunchSpec, runForegroundUgram} from './ugram-cli/
 import {runAutoCommand, runBridgeCommand, runRedditCommand, runWhatsAppCommand, runXCommand} from './ugram-cli/services.mjs';
 import {runTelegramCommand} from './ugram-cli/telegram.mjs';
 
+const require = createRequire(import.meta.url);
+const {isViewportFlag} = require('../electron/windowShell.js');
+
 const CLI_VERSION = '1.0.0';
 
 const FOREGROUND_PASSTHROUGH_FLAGS = new Set([
   '--dev-control',
   '--ugram-dev-control',
-  '--foreground',
-  '--phone',
-  '--mobile',
-  '--android',
-  '--phone-lg',
-  '--tablet',
-  '--tablet-landscape',
-  '--desktop'
+  '--foreground'
 ]);
 
 const TELEGRAM_TOP_LEVEL_ALIASES = new Map([
@@ -104,7 +101,7 @@ export function shouldRunForeground(argv = []) {
     return false;
   }
   const first = argv[0];
-  if(FOREGROUND_PASSTHROUGH_FLAGS.has(first) || first === '--viewport' || first.startsWith('--viewport=')) {
+  if(FOREGROUND_PASSTHROUGH_FLAGS.has(first) || isViewportFlag(first)) {
     return true;
   }
   return argv.includes('--foreground');

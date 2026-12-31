@@ -2,7 +2,7 @@
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import Button from '@/vue/common/buttons/Button.vue';
-import Icon from '@/vue/common/display/Icon.vue';
+import EditModalCloseButton from './EditModalCloseButton.vue';
 import PeerProfile from './PeerProfile.vue';
 
 const props = defineProps({
@@ -104,16 +104,11 @@ onBeforeUnmount(() => {
           test-id="peer-profile-modal-edit"
           @click="onEditClick()"
         )
-        Button.edit-modal-close(
-          variant="subtle"
-          size="sm"
-          icon-only
-          :aria-label="t('Close')"
+        EditModalCloseButton(
+          :label="t('Close')"
           test-id="peer-profile-modal-close"
           @click="onClose()"
         )
-          Icon.edit-modal-close-icon-desktop(name="close" size="lg")
-          Icon.edit-modal-close-icon-mobile(name="left" size="lg")
     .edit-modal-body.peer-profile-modal-body(data-testid="peer-profile-modal-body")
       PeerProfile(
         :avatar-controller-factory="avatarControllerFactory"

@@ -49,17 +49,35 @@ function parseViewportSpec(raw) {
   return null;
 }
 
+const VIEWPORT_FLAG_PRESETS = Object.freeze({
+  '--phone':            VIEWPORT_PRESETS.phone,
+  '--mobile':           VIEWPORT_PRESETS.mobile,
+  '--android':          VIEWPORT_PRESETS.android,
+  '--phone-lg':         VIEWPORT_PRESETS['phone-lg'],
+  '--tablet':           VIEWPORT_PRESETS.tablet,
+  '--tablet-landscape': VIEWPORT_PRESETS['tablet-landscape'],
+  '--desktop':          VIEWPORT_PRESETS.desktop
+});
+
+function isViewportFlag(arg) {
+  if(typeof arg !== 'string') {
+    return false;
+  }
+  const value = arg.trim();
+  return Object.prototype.hasOwnProperty.call(VIEWPORT_FLAG_PRESETS, value) ||
+    value === '--viewport' ||
+    value.startsWith('--viewport=');
+}
+
 function parseViewportArg(argv = []) {
   if(!Array.isArray(argv)) {
     return null;
   }
   for(let i = 0; i < argv.length; ++i) {
     const arg = String(argv[i] || '').trim();
-    if(arg === '--phone' || arg === '--mobile') return VIEWPORT_PRESETS.phone;
-    if(arg === '--android' || arg === '--phone-lg') return VIEWPORT_PRESETS.android;
-    if(arg === '--tablet') return VIEWPORT_PRESETS.tablet;
-    if(arg === '--tablet-landscape') return VIEWPORT_PRESETS['tablet-landscape'];
-    if(arg === '--desktop') return VIEWPORT_PRESETS.desktop;
+    if(Object.prototype.hasOwnProperty.call(VIEWPORT_FLAG_PRESETS, arg)) {
+      return VIEWPORT_FLAG_PRESETS[arg];
+    }
     if(arg.startsWith('--viewport=')) {
       const parsed = parseViewportSpec(arg.slice('--viewport='.length));
       if(parsed) return parsed;
@@ -198,9 +216,11 @@ module.exports = {
   getMainWindowOptions,
   getWindowShellState,
   isMacOS,
+  isViewportFlag,
   parseViewportArg,
   parseViewportSpec,
   registerWindowShellIpc,
+  VIEWPORT_FLAG_PRESETS,
   VIEWPORT_PRESETS,
   WINDOW_SHELL_CHANNELS
 };

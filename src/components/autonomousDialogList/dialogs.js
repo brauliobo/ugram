@@ -714,6 +714,25 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
         return (_a = this.communityProjectionRows
             .get(peerId.toChatId())) === null || _a === void 0 ? void 0 : _a.getElement();
     }
+    shouldKeepDialogOrRemove(dialog) {
+        const collapsedCommunityId = this.getCollapsedCommunityId(dialog.peerId);
+        if(collapsedCommunityId &&
+            (REAL_FOLDERS.has(this.filterId) || !this.filterPinnedPeerIds.has(dialog.peerId))) {
+            if(REAL_FOLDERS.has(this.filterId) && this.sortedList.has(dialog.peerId)) {
+                this.sortedList.delete(dialog.peerId, false);
+            } else if(this.getDialogElement(dialog.peerId)) {
+                this.deleteDialog(dialog);
+            }
+            return false;
+        }
+        if(!this.testDialogForFilter(dialog)) {
+            if(this.getDialogElement(dialog.peerId)) {
+                this.deleteDialog(dialog);
+            }
+            return false;
+        }
+        return true;
+    }
     async applyDialogsMultiUpdate(dialogs) {
         if(!dialogs?.length || !this.sortedList) {
             return;
@@ -728,23 +747,7 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
         const bottomIndex = sortedItems.length ? sortedItems[sortedItems.length - 1].index : undefined;
         for(let i = 0; i < dialogs.length; ++i) {
             const dialog = dialogs[i];
-            if(!dialog) {
-                continue;
-            }
-            const collapsedCommunityId = this.getCollapsedCommunityId(dialog.peerId);
-            if(collapsedCommunityId &&
-                (REAL_FOLDERS.has(this.filterId) || !this.filterPinnedPeerIds.has(dialog.peerId))) {
-                if(REAL_FOLDERS.has(this.filterId) && this.sortedList.has(dialog.peerId)) {
-                    this.sortedList.delete(dialog.peerId, false);
-                } else if(this.getDialogElement(dialog.peerId)) {
-                    this.deleteDialog(dialog);
-                }
-                continue;
-            }
-            if(!this.testDialogForFilter(dialog)) {
-                if(this.getDialogElement(dialog.peerId)) {
-                    this.deleteDialog(dialog);
-                }
+            if(!dialog || !this.shouldKeepDialogOrRemove(dialog)) {
                 continue;
             }
             const key = this.getDialogKey(dialog);
@@ -777,16 +780,9 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
             this.sortedList.updateItems(indexUpdates);
         }
         if(dialogsToAdd.length) {
-            if(typeof this.sortedList.createItemForKey === 'function' && typeof this.sortedList.addItems === 'function') {
-                await this.addDialogsIncrementally(dialogsToAdd, {
-                    canFinish: () => !!this.sortedList && this.isActive,
-                    commit: (batch) => this.sortedList.addItems(batch)
-                });
-            } else {
-                for(const dialog of dialogsToAdd) {
-                    void this.sortedList.add(this.getDialogKey(dialog), undefined, dialog);
-                }
-            }
+            await this.addDialogsToSortedList(dialogsToAdd, {
+                canFinish: () => !!this.sortedList && this.isActive
+            });
         }
     }
     /**
@@ -809,23 +805,7 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
         }));
     }
     updateDialog(dialog) {
-        const collapsedCommunityId = this.getCollapsedCommunityId(dialog.peerId);
-        if (collapsedCommunityId &&
-            (REAL_FOLDERS.has(this.filterId) ||
-                !this.filterPinnedPeerIds.has(dialog.peerId))) {
-            if (REAL_FOLDERS.has(this.filterId) &&
-                this.sortedList.has(dialog.peerId)) {
-                this.sortedList.delete(dialog.peerId, false);
-            }
-            else if (this.getDialogElement(dialog.peerId)) {
-                this.deleteDialog(dialog);
-            }
-            return;
-        }
-        if (!this.testDialogForFilter(dialog)) {
-            if (this.getDialogElement(dialog.peerId)) {
-                this.deleteDialog(dialog);
-            }
+        if(!this.shouldKeepDialogOrRemove(dialog)) {
             return;
         }
         return super.updateDialog(dialog);

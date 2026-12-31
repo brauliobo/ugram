@@ -2,6 +2,7 @@
   try {
     var raw = localStorage.getItem('ugram_theme_hint');
     var hint = raw ? JSON.parse(raw) : null;
+    window.__ugramThemeHint = hint;
     var isNight = hint && typeof hint.isNight === 'boolean'
       ? hint.isNight
       : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);

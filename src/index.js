@@ -39,7 +39,7 @@ import { nextRandomUint } from '@helpers/random';
 import { IS_OVERLAY_SCROLL_SUPPORTED, USE_CUSTOM_SCROLL, USE_NATIVE_SCROLL, subscribeOverlayScrollSupport } from '@environment/overlayScrollSupport';
 import IMAGE_MIME_TYPES_SUPPORTED, { IMAGE_MIME_TYPES_SUPPORTED_PROMISE } from '@environment/imageMimeTypesSupport';
 import MEDIA_MIME_TYPES_SUPPORTED from '@environment/mediaMimeTypesSupport';
-import { doubleRaf } from '@helpers/schedulers';
+import { doubleRaf, scheduleIdle } from '@helpers/schedulers';
 import { getCurrentAccount } from '@lib/accounts/getCurrentAccount';
 import AccountController from '@lib/accounts/accountController';
 import { changeAccount } from '@lib/accounts/changeAccount';
@@ -618,11 +618,7 @@ window['showIconLibrary'] = async () => {
             await bootstrapIm();
         }
         if(isAndroidHost() && !multiModalInited) {
-            if(typeof requestIdleCallback === 'function') {
-                requestIdleCallback(() => ensureMultiModalShell(), {timeout: 1200});
-            } else {
-                setTimeout(() => ensureMultiModalShell(), 300);
-            }
+            scheduleIdle(() => ensureMultiModalShell(), 1200);
         }
         void routePopoutTarget();
     }
