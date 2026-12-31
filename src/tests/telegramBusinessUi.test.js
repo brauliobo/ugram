@@ -85,72 +85,72 @@ function setCheckbox(el, checked) {
   el.dispatchEvent(new Event('change', {bubbles: true}));
 }
 
-function createBusinessManagersMock(overrides = {}) {
-  return ((__m) => { mockBackend({business: {...__m.appBusinessManager}, profile: {...__m.appProfileManager}}); return __m; })({
-    appBusinessManager: {
-      getQuickReplies: vi.fn(async() => ({
-        quick_replies: [
-          {shortcut_id: 1, shortcut: 'hello', top_message: 101, count: 1},
-          {shortcut_id: 2, shortcut: 'pricing', top_message: 102, count: 2}
-        ],
-        messages: [
-          {id: 101, message: 'Hello! How can I help?'},
-          {id: 102, message: 'Our plans start at $9/mo.'}
-        ]
-      })),
-      checkQuickReplyShortcut: vi.fn(async() => true),
-      createQuickReplyMessage: vi.fn(async() => ({_: 'updates'})),
-      editQuickReplyShortcut: vi.fn(async() => ({_: 'boolTrue'})),
-      deleteQuickReplyShortcut: vi.fn(async() => ({_: 'boolTrue'})),
-      reorderQuickReplies: vi.fn(async() => ({_: 'boolTrue'})),
-      sendQuickReplyShortcut: vi.fn(async() => ({_: 'updates'})),
-      getBusinessChatLinks: vi.fn(async() => ({
-        links: [
-          {_: 'businessChatLink', link: 'https://t.me/m/abc123', title: 'Support', message: 'Hi support!', views: 42}
-        ]
-      })),
-      createBusinessChatLink: vi.fn(async({title, message}) => ({
-        _: 'businessChatLink',
-        link: 'https://t.me/m/newlink',
-        title,
-        message,
-        views: 0
-      })),
-      editBusinessChatLink: vi.fn(async(slug, {title, message}) => ({
-        _: 'businessChatLink',
-        link: `https://t.me/m/${slug}`,
-        title,
-        message,
-        views: 42
-      })),
-      deleteBusinessChatLink: vi.fn(async() => ({_: 'boolTrue'})),
-      updateBusinessWorkHours: vi.fn(async() => ({_: 'boolTrue'})),
-      updateBusinessLocation: vi.fn(async() => ({_: 'boolTrue'})),
-      updateBusinessIntro: vi.fn(async() => ({_: 'boolTrue'})),
-      updateBusinessGreetingMessage: vi.fn(async() => ({_: 'boolTrue'})),
-      updateBusinessAwayMessage: vi.fn(async() => ({_: 'boolTrue'})),
-      getConnectedBot: vi.fn(async() => ({_: 'connectedBot', bot_id: 777})),
-      ...(overrides.appBusinessManager || {})
-    },
-    appProfileManager: {
-      getProfile: vi.fn(async() => ({
-        _: 'userFull',
-        business_work_hours: {
-          timezone_id: 'Europe/Lisbon',
-          weekly_open: [{start_minute: 540, end_minute: 1020}]
-        },
-        business_location: {
-          address: 'Rua Augusta 100',
-          geo_point: {_: 'geoPoint', lat: 38.71, long: -9.13}
-        },
-        business_intro: {
-          title: 'Welcome!',
-          description: 'Ask us anything.'
-        }
-      })),
-      ...(overrides.appProfileManager || {})
-    }
-  });
+function createBusinessBackendMock(overrides = {}) {
+  const business = {
+    getQuickReplies: vi.fn(async() => ({
+      quick_replies: [
+        {shortcut_id: 1, shortcut: 'hello', top_message: 101, count: 1},
+        {shortcut_id: 2, shortcut: 'pricing', top_message: 102, count: 2}
+      ],
+      messages: [
+        {id: 101, message: 'Hello! How can I help?'},
+        {id: 102, message: 'Our plans start at $9/mo.'}
+      ]
+    })),
+    checkQuickReplyShortcut: vi.fn(async() => true),
+    createQuickReplyMessage: vi.fn(async() => ({_: 'updates'})),
+    editQuickReplyShortcut: vi.fn(async() => ({_: 'boolTrue'})),
+    deleteQuickReplyShortcut: vi.fn(async() => ({_: 'boolTrue'})),
+    reorderQuickReplies: vi.fn(async() => ({_: 'boolTrue'})),
+    sendQuickReplyShortcut: vi.fn(async() => ({_: 'updates'})),
+    getBusinessChatLinks: vi.fn(async() => ({
+      links: [
+        {_: 'businessChatLink', link: 'https://t.me/m/abc123', title: 'Support', message: 'Hi support!', views: 42}
+      ]
+    })),
+    createBusinessChatLink: vi.fn(async({title, message}) => ({
+      _: 'businessChatLink',
+      link: 'https://t.me/m/newlink',
+      title,
+      message,
+      views: 0
+    })),
+    editBusinessChatLink: vi.fn(async(slug, {title, message}) => ({
+      _: 'businessChatLink',
+      link: `https://t.me/m/${slug}`,
+      title,
+      message,
+      views: 42
+    })),
+    deleteBusinessChatLink: vi.fn(async() => ({_: 'boolTrue'})),
+    updateBusinessWorkHours: vi.fn(async() => ({_: 'boolTrue'})),
+    updateBusinessLocation: vi.fn(async() => ({_: 'boolTrue'})),
+    updateBusinessIntro: vi.fn(async() => ({_: 'boolTrue'})),
+    updateBusinessGreetingMessage: vi.fn(async() => ({_: 'boolTrue'})),
+    updateBusinessAwayMessage: vi.fn(async() => ({_: 'boolTrue'})),
+    getConnectedBot: vi.fn(async() => ({_: 'connectedBot', bot_id: 777})),
+    ...(overrides.business || {})
+  };
+  const profile = {
+    getProfile: vi.fn(async() => ({
+      _: 'userFull',
+      business_work_hours: {
+        timezone_id: 'Europe/Lisbon',
+        weekly_open: [{start_minute: 540, end_minute: 1020}]
+      },
+      business_location: {
+        address: 'Rua Augusta 100',
+        geo_point: {_: 'geoPoint', lat: 38.71, long: -9.13}
+      },
+      business_intro: {
+        title: 'Welcome!',
+        description: 'Ask us anything.'
+      }
+    })),
+    ...(overrides.profile || {})
+  };
+  mockBackend({business, profile, ...(overrides.users ? {users: overrides.users} : {})});
+  return {business, profile};
 }
 
 describe('Telegram Business UI & Quick Replies (Wave A3)', () => {
@@ -183,7 +183,7 @@ describe('Telegram Business UI & Quick Replies (Wave A3)', () => {
   });
 
   it('mounts TelegramBusinessTab hub, displays live summaries, navigates to all 6 sections, and saves intro', async() => {
-    const managers = createBusinessManagersMock();
+    const {business} = createBusinessBackendMock();
     const navigation = {
       openHours: vi.fn(),
       openLocation: vi.fn(),
@@ -201,7 +201,7 @@ describe('Telegram Business UI & Quick Replies (Wave A3)', () => {
       component: TelegramBusinessTab,
       target: host,
       mode: VueRegionMode.PURE_VAPOR,
-      props: {tab: {container}, managers, navigation}
+      props: {tab: {container}, navigation}
     });
 
     await flushUi();
@@ -233,7 +233,7 @@ describe('Telegram Business UI & Quick Replies (Wave A3)', () => {
     host.querySelector('[data-testid="business-intro-save"]').click();
     await flushUi();
 
-    expect(managers.appBusinessManager.updateBusinessIntro).toHaveBeenCalledWith({
+    expect(business.updateBusinessIntro).toHaveBeenCalledWith({
       title: 'Hello Store',
       description: 'Open daily'
     });
@@ -243,7 +243,7 @@ describe('Telegram Business UI & Quick Replies (Wave A3)', () => {
   });
 
   it('supports QuickRepliesTab CRUD: list, create, edit shortcut, reorder, and delete', async() => {
-    const managers = createBusinessManagersMock();
+    const {business} = createBusinessBackendMock();
     const host = document.createElement('div');
     document.body.append(host);
 
@@ -251,7 +251,7 @@ describe('Telegram Business UI & Quick Replies (Wave A3)', () => {
       component: QuickRepliesTab,
       target: host,
       mode: VueRegionMode.PURE_VAPOR,
-      props: {tab: {container: document.createElement('div')}, managers}
+      props: {tab: {container: document.createElement('div')}}
     });
 
     await flushUi();
@@ -266,8 +266,8 @@ describe('Telegram Business UI & Quick Replies (Wave A3)', () => {
     host.querySelector('[data-testid="quick-reply-create-btn"]').click();
     await flushUi();
 
-    expect(managers.appBusinessManager.checkQuickReplyShortcut).toHaveBeenCalledWith('thanks');
-    expect(managers.appBusinessManager.createQuickReplyMessage).toHaveBeenCalledWith({
+    expect(business.checkQuickReplyShortcut).toHaveBeenCalledWith('thanks');
+    expect(business.createQuickReplyMessage).toHaveBeenCalledWith({
       shortcut: 'thanks',
       message: 'Thank you!'
     });
@@ -280,17 +280,17 @@ describe('Telegram Business UI & Quick Replies (Wave A3)', () => {
     host.querySelector('[data-testid="quick-reply-edit-save-1"]').click();
     await flushUi();
 
-    expect(managers.appBusinessManager.editQuickReplyShortcut).toHaveBeenCalledWith(1, 'welcome');
+    expect(business.editQuickReplyShortcut).toHaveBeenCalledWith(1, 'welcome');
 
     // Reorder: move item #2 up
     host.querySelector('[data-testid="quick-reply-move-up-2"]').click();
     await flushUi();
-    expect(managers.appBusinessManager.reorderQuickReplies).toHaveBeenCalledWith([2, 1]);
+    expect(business.reorderQuickReplies).toHaveBeenCalledWith([2, 1]);
 
     // Delete item #2
     host.querySelector('[data-testid="quick-reply-delete-2"]').click();
     await flushUi();
-    expect(managers.appBusinessManager.deleteQuickReplyShortcut).toHaveBeenCalledWith(2);
+    expect(business.deleteQuickReplyShortcut).toHaveBeenCalledWith(2);
     expect(host.querySelector('[data-testid="quick-reply-item-2"]')).toBeNull();
 
     handle.unmount();
@@ -298,7 +298,7 @@ describe('Telegram Business UI & Quick Replies (Wave A3)', () => {
   });
 
   it('saves and clears BusinessHoursTab timezone and per-day intervals', async() => {
-    const managers = createBusinessManagersMock();
+    const {business} = createBusinessBackendMock();
     const host = document.createElement('div');
     document.body.append(host);
 
@@ -308,7 +308,6 @@ describe('Telegram Business UI & Quick Replies (Wave A3)', () => {
       mode: VueRegionMode.PURE_VAPOR,
       props: {
         tab: {container: document.createElement('div')},
-        managers,
         payload: {
           workHours: {
             timezone_id: 'Europe/Lisbon',
@@ -328,21 +327,21 @@ describe('Telegram Business UI & Quick Replies (Wave A3)', () => {
     host.querySelector('[data-testid="business-hours-save"]').click();
     await flushUi();
 
-    expect(managers.appBusinessManager.updateBusinessWorkHours).toHaveBeenCalledWith({
+    expect(business.updateBusinessWorkHours).toHaveBeenCalledWith({
       timezoneId: 'UTC',
       weeklyOpen: [{startMinute: 510, endMinute: 1080}]
     });
 
     host.querySelector('[data-testid="business-hours-clear"]').click();
     await flushUi();
-    expect(managers.appBusinessManager.updateBusinessWorkHours).toHaveBeenLastCalledWith(undefined);
+    expect(business.updateBusinessWorkHours).toHaveBeenLastCalledWith(undefined);
 
     handle.unmount();
     guard.assertClean('BusinessHoursTab');
   });
 
   it('validates coordinates, saves, and clears BusinessLocationTab', async() => {
-    const managers = createBusinessManagersMock();
+    const {business} = createBusinessBackendMock();
     const host = document.createElement('div');
     document.body.append(host);
 
@@ -350,7 +349,7 @@ describe('Telegram Business UI & Quick Replies (Wave A3)', () => {
       component: BusinessLocationTab,
       target: host,
       mode: VueRegionMode.PURE_VAPOR,
-      props: {tab: {container: document.createElement('div')}, managers, payload: {}}
+      props: {tab: {container: document.createElement('div')}, payload: {}}
     });
 
     await flushUi();
@@ -364,7 +363,7 @@ describe('Telegram Business UI & Quick Replies (Wave A3)', () => {
     await flushUi();
 
     expect(host.querySelector('[data-testid="business-location-error"]')).not.toBeNull();
-    expect(managers.appBusinessManager.updateBusinessLocation).not.toHaveBeenCalled();
+    expect(business.updateBusinessLocation).not.toHaveBeenCalled();
 
     // Valid address + coordinates
     setInputValue(host.querySelector('[data-testid="business-location-lat"]'), '-23.56');
@@ -372,7 +371,7 @@ describe('Telegram Business UI & Quick Replies (Wave A3)', () => {
     host.querySelector('[data-testid="business-location-save"]').click();
     await flushUi();
 
-    expect(managers.appBusinessManager.updateBusinessLocation).toHaveBeenCalledWith({
+    expect(business.updateBusinessLocation).toHaveBeenCalledWith({
       address: 'Av. Paulista 1000',
       coordinates: {latitude: -23.56, longitude: -46.65}
     });
@@ -380,14 +379,14 @@ describe('Telegram Business UI & Quick Replies (Wave A3)', () => {
     // Clear location
     host.querySelector('[data-testid="business-location-clear"]').click();
     await flushUi();
-    expect(managers.appBusinessManager.updateBusinessLocation).toHaveBeenLastCalledWith(undefined);
+    expect(business.updateBusinessLocation).toHaveBeenLastCalledWith(undefined);
 
     handle.unmount();
     guard.assertClean('BusinessLocationTab');
   });
 
   it('saves greeting and away auto-reply rules in BusinessMessagesTab', async() => {
-    const managers = createBusinessManagersMock();
+    const {business} = createBusinessBackendMock();
     const host = document.createElement('div');
     document.body.append(host);
 
@@ -395,7 +394,7 @@ describe('Telegram Business UI & Quick Replies (Wave A3)', () => {
       component: BusinessMessagesTab,
       target: host,
       mode: VueRegionMode.PURE_VAPOR,
-      props: {tab: {container: document.createElement('div')}, managers, payload: {}}
+      props: {tab: {container: document.createElement('div')}, payload: {}}
     });
 
     await flushUi();
@@ -407,7 +406,7 @@ describe('Telegram Business UI & Quick Replies (Wave A3)', () => {
     host.querySelector('[data-testid="business-greeting-save"]').click();
     await flushUi();
 
-    expect(managers.appBusinessManager.updateBusinessGreetingMessage).toHaveBeenCalledWith(expect.objectContaining({
+    expect(business.updateBusinessGreetingMessage).toHaveBeenCalledWith(expect.objectContaining({
       shortcutId: 1,
       noActivityDays: 14
     }));
@@ -423,7 +422,7 @@ describe('Telegram Business UI & Quick Replies (Wave A3)', () => {
     host.querySelector('[data-testid="business-away-save"]').click();
     await flushUi();
 
-    expect(managers.appBusinessManager.updateBusinessAwayMessage).toHaveBeenCalledWith(expect.objectContaining({
+    expect(business.updateBusinessAwayMessage).toHaveBeenCalledWith(expect.objectContaining({
       shortcutId: 1,
       offlineOnly: true,
       schedule: {type: 'outsideWorkingHours'}
@@ -434,7 +433,7 @@ describe('Telegram Business UI & Quick Replies (Wave A3)', () => {
   });
 
   it('lists, copies, creates, edits, and deletes BusinessChatLinksTab items with click stats', async() => {
-    const managers = createBusinessManagersMock();
+    const {business} = createBusinessBackendMock();
     const host = document.createElement('div');
     document.body.append(host);
 
@@ -442,7 +441,7 @@ describe('Telegram Business UI & Quick Replies (Wave A3)', () => {
       component: BusinessChatLinksTab,
       target: host,
       mode: VueRegionMode.PURE_VAPOR,
-      props: {tab: {container: document.createElement('div')}, managers}
+      props: {tab: {container: document.createElement('div')}}
     });
 
     await flushUi();
@@ -462,7 +461,7 @@ describe('Telegram Business UI & Quick Replies (Wave A3)', () => {
     host.querySelector('[data-testid="business-chat-link-submit"]').click();
     await flushUi();
 
-    expect(managers.appBusinessManager.createBusinessChatLink).toHaveBeenCalledWith({
+    expect(business.createBusinessChatLink).toHaveBeenCalledWith({
       title: 'Sales',
       message: 'Tell me about pricing'
     });
@@ -475,7 +474,7 @@ describe('Telegram Business UI & Quick Replies (Wave A3)', () => {
     await nextTick();
     host.querySelector('[data-testid="business-chat-link-submit"]').click();
     await flushUi();
-    expect(managers.appBusinessManager.editBusinessChatLink).toHaveBeenCalledWith('abc123', {
+    expect(business.editBusinessChatLink).toHaveBeenCalledWith('abc123', {
       title: 'Priority Support',
       message: 'Hi support!'
     });
@@ -483,7 +482,7 @@ describe('Telegram Business UI & Quick Replies (Wave A3)', () => {
     // Delete link
     host.querySelector('[data-testid="business-chat-link-delete-abc123"]').click();
     await flushUi();
-    expect(managers.appBusinessManager.deleteBusinessChatLink).toHaveBeenCalledWith('abc123');
+    expect(business.deleteBusinessChatLink).toHaveBeenCalledWith('abc123');
     expect(host.querySelector('[data-testid="business-chat-link-item-abc123"]')).toBeNull();
 
     handle.unmount();
@@ -502,16 +501,15 @@ describe('Telegram Business UI & Quick Replies (Wave A3)', () => {
       {shortcut_id: 2, shortcut: 'pricing'}
     ], 'PR')).toEqual([{shortcut_id: 2, shortcut: 'pricing'}]);
 
-    const managers = ((__m) => { mockBackend({users: {...__m.appUsersManager, ...(__m.appUsersManager?.getApiUsers ? {fetchUsers: __m.appUsersManager.getApiUsers} : {}), ...(__m.appUsersManager?.getUserInput ? {resolveUserRef: __m.appUsersManager.getUserInput} : {})}}); return __m; })({
-      ...createBusinessManagersMock(),
-      appUsersManager: {
+    const {business} = createBusinessBackendMock({
+      users: {
         isBot: vi.fn(async(peerId) => peerId === 9999)
       }
     });
     const appendTo = document.createElement('div');
     document.body.append(appendTo);
     const onSent = vi.fn();
-    const helper = new QuickReplyHelper({appendTo, managers, onSent});
+    const helper = new QuickReplyHelper({appendTo, onSent});
 
     // Group/channel negative peerId is ignored
     expect(await helper.checkQuery('/hel', -5005)).toBe(false);
@@ -530,13 +528,13 @@ describe('Telegram Business UI & Quick Replies (Wave A3)', () => {
     suggestionBtn.click();
     await flushUi();
 
-    expect(managers.appBusinessManager.sendQuickReplyShortcut).toHaveBeenCalledWith(2002, 2);
+    expect(business.sendQuickReplyShortcut).toHaveBeenCalledWith(2002, 2);
     expect(onSent).toHaveBeenCalledWith(expect.objectContaining({peerId: 2002, shortcutId: 2}));
     expect(helper.hidden).toBe(true);
 
     // Verify cached replies are reused without duplicate API call
     await helper.checkQuery('/hel', 2002);
-    expect(managers.appBusinessManager.getQuickReplies).toHaveBeenCalledTimes(1);
+    expect(business.getQuickReplies).toHaveBeenCalledTimes(1);
 
     helper.destroy();
     guard.assertClean('QuickReplyHelper');
@@ -550,7 +548,7 @@ describe('Telegram Business UI & Quick Replies (Wave A3)', () => {
       }
       return Promise.resolve({_: 'updates'}).then((res) => req.processResult(res));
     });
-    Object.assign(manager, ((__m) => { mockBackend({session: {...__m.apiManager, ...(__m.apiManager?.getBaseDcId ? {getPrimaryEndpointId: __m.apiManager.getBaseDcId} : {}), ...__m.apiUpdatesManager, ...(__m.apiUpdatesManager?.attach ? {attachUpdates: __m.apiUpdatesManager.attach} : {}), ...(__m.apiUpdatesManager?.forceGetDifference ? {syncUpdates: __m.apiUpdatesManager.forceGetDifference} : {}), ...(__m.apiUpdatesManager?.processUpdateMessage ? {processUpdate: __m.apiUpdatesManager.processUpdateMessage} : {}), ...__m.rootScope}, peers: {...__m.appPeersManager, ...(__m.appPeersManager?.getInputPeerById ? {resolvePeerRef: __m.appPeersManager.getInputPeerById} : {}), ...(__m.appPeersManager?.getOutputPeer ? {resolveOutputPeer: __m.appPeersManager.getOutputPeer} : {})}, messages: {...__m.appMessagesManager, ...(__m.appMessagesManager?.filterMessagesByInputFilterFromStorage ? {filterCachedMessages: __m.appMessagesManager.filterMessagesByInputFilterFromStorage} : {})}}); return __m; })({
+    Object.assign(manager, {
       apiManager: {invokeApiSingleProcess},
       appPeersManager: {
         getInputPeerById: vi.fn(() => ({_: 'inputPeerUser', user_id: 2002, access_hash: 'h'})),
@@ -559,7 +557,7 @@ describe('Telegram Business UI & Quick Replies (Wave A3)', () => {
       appMessagesManager: {saveMessages: vi.fn()},
       apiUpdatesManager: {processUpdateMessage: vi.fn()},
       rootScope: {dispatchEvent: vi.fn()}
-    }));
+    });
 
     await manager.sendQuickReplyShortcut(2002, 7);
 
@@ -578,8 +576,8 @@ describe('Telegram Business UI & Quick Replies (Wave A3)', () => {
     let quickCalls = 0;
     let resolveLinksReload;
     let linkCalls = 0;
-    const managers = createBusinessManagersMock(((__m) => { mockBackend({business: {...__m.appBusinessManager}}); return __m; })({
-      appBusinessManager: {
+    createBusinessBackendMock({
+      business: {
         getQuickReplies: vi.fn(() => {
           quickCalls++;
           if(quickCalls === 1) {
@@ -616,7 +614,7 @@ describe('Telegram Business UI & Quick Replies (Wave A3)', () => {
         }),
         createBusinessChatLink: vi.fn(async() => undefined)
       }
-    }));
+    });
 
     const quickHost = document.createElement('div');
     document.body.append(quickHost);
@@ -624,7 +622,7 @@ describe('Telegram Business UI & Quick Replies (Wave A3)', () => {
       component: QuickRepliesTab,
       target: quickHost,
       mode: VueRegionMode.PURE_VAPOR,
-      props: {tab: {container: document.createElement('div')}, managers}
+      props: {tab: {container: document.createElement('div')}}
     });
     await flushUi();
     expect(quickHost.querySelector('[data-testid="quick-reply-item-1"]')).not.toBeNull();
@@ -647,7 +645,7 @@ describe('Telegram Business UI & Quick Replies (Wave A3)', () => {
       component: BusinessChatLinksTab,
       target: linksHost,
       mode: VueRegionMode.PURE_VAPOR,
-      props: {tab: {container: document.createElement('div')}, managers}
+      props: {tab: {container: document.createElement('div')}}
     });
     await flushUi();
     expect(linksHost.querySelector('[data-testid="business-chat-link-item-abc123"]')).not.toBeNull();
@@ -667,7 +665,7 @@ describe('Telegram Business UI & Quick Replies (Wave A3)', () => {
   });
 
   it('uses stable interval keys in BusinessHoursTab when adding and removing intervals', async() => {
-    const managers = createBusinessManagersMock();
+    const {business} = createBusinessBackendMock();
     const host = document.createElement('div');
     document.body.append(host);
     const handle = mountVueRegion({
@@ -676,7 +674,6 @@ describe('Telegram Business UI & Quick Replies (Wave A3)', () => {
       mode: VueRegionMode.PURE_VAPOR,
       props: {
         tab: {container: document.createElement('div')},
-        managers,
         payload: {
           workHours: {
             timezone_id: 'UTC',

@@ -252,9 +252,9 @@ describe('Sidebar Left suggestions & accounts limit Pure Vapor migration', () =>
     const onOpenPasskey = vi.fn((cb) => cb());
     const pendingSuggestions = () => new Set(['SETUP_PASSKEY']);
 
+    mockBackend({account: {dismissSuggestion}});
     const suggestion = createPasskeySetupSuggestion({
       foldersSidebarSource,
-      managers: ((__m) => { mockBackend({account: {...__m.appPromoManager}}); return __m; })({appPromoManager: {dismissSuggestion}}),
       onOpenPasskey,
       pendingSuggestions,
       webAuthnSupported: true

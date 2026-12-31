@@ -269,53 +269,53 @@ describe('recentForwardLists storage & selection helpers', () => {
 });
 
 describe('PickUserPopup runtime with 50 recipients and recent lists', () => {
-  let origManagers;
   let origMyId;
   let consoleErrorSpy;
+  let baseGetDialogs;
 
   beforeEach(() => {
     document.body.replaceChildren();
-    origManagers = rootScope.managers;
     origMyId = rootScope.myId;
     rootScope.myId = 1001;
     const fiftyDialogs = Array.from({length: 50}, (_, index) => ({
       peerId: -5000 - index,
       index_0: 1000 - index
     }));
-    rootScope.managers = ((__m) => { mockBackend({peers: {...__m.appPeersManager, ...(__m.appPeersManager?.getInputPeerById ? {resolvePeerRef: __m.appPeersManager.getInputPeerById} : {}), ...(__m.appPeersManager?.getOutputPeer ? {resolveOutputPeer: __m.appPeersManager.getOutputPeer} : {})}, users: {...__m.appUsersManager, ...(__m.appUsersManager?.getApiUsers ? {fetchUsers: __m.appUsersManager.getApiUsers} : {}), ...(__m.appUsersManager?.getUserInput ? {resolveUserRef: __m.appUsersManager.getUserInput} : {})}, dialogs: {...__m.dialogsStorage}}); return __m; })({
-      appPeersManager: {
+    baseGetDialogs = vi.fn(async({filterId, query} = {}) => {
+      if(filterId === -5010) {
+        return {
+          dialogs: [
+            {id: 1, title: 'General'},
+            {id: 7, title: 'Design'},
+            {id: 42, title: 'Releases'},
+            {id: 99, title: 'Random'}
+          ],
+          isEnd: true
+        };
+      }
+      if(filterId === 0) {
+        if(query) {
+          const needle = String(query).toLowerCase();
+          return {
+            dialogs: fiftyDialogs.filter((d) => `group ${Math.abs(d.peerId)}`.includes(needle)),
+            isEnd: true
+          };
+        }
+        return {dialogs: fiftyDialogs, isEnd: true};
+      }
+      return {dialogs: [], isEnd: true};
+    });
+    mockBackend({
+      peers: {
         canManageDirectMessages: vi.fn(async() => false),
         isMonoforum: vi.fn(async() => false)
       },
-      appUsersManager: {
+      users: {
         getContactsPeerIds: vi.fn(async() => []),
         searchContacts: vi.fn(async() => ({my_results: [], results: []}))
       },
-      dialogsStorage: {
-        getDialogs: vi.fn(async({filterId, query} = {}) => {
-          if(filterId === -5010) {
-            return {
-              dialogs: [
-                {id: 1, title: 'General'},
-                {id: 7, title: 'Design'},
-                {id: 42, title: 'Releases'},
-                {id: 99, title: 'Random'}
-              ],
-              isEnd: true
-            };
-          }
-          if(filterId === 0) {
-            if(query) {
-              const needle = String(query).toLowerCase();
-              return {
-                dialogs: fiftyDialogs.filter((d) => `group ${Math.abs(d.peerId)}`.includes(needle)),
-                isEnd: true
-              };
-            }
-            return {dialogs: fiftyDialogs, isEnd: true};
-          }
-          return {dialogs: [], isEnd: true};
-        })
+      dialogs: {
+        getDialogs: baseGetDialogs
       }
     });
     consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -323,7 +323,6 @@ describe('PickUserPopup runtime with 50 recipients and recent lists', () => {
 
   afterEach(() => {
     consoleErrorSpy.mockRestore();
-    rootScope.managers = origManagers;
     rootScope.myId = origMyId;
     document.body.replaceChildren();
   });
@@ -602,7 +601,6 @@ describe('PickUserPopup runtime with 50 recipients and recent lists', () => {
 
   it('matches Unicode mathematical bold/italic and accented topic titles via NFKD normalization', async() => {
     const storage = createMemoryStorage();
-    const origGetDialogs = rootScope.managers.dialogsStorage.getDialogs;
     mockBackend({
       dialogs: {
         getDialogs: vi.fn(async(opts = {}) => {
@@ -616,42 +614,38 @@ describe('PickUserPopup runtime with 50 recipients and recent lists', () => {
               isEnd: true
             };
           }
-          return origGetDialogs(opts);
+          return baseGetDialogs(opts);
         })
       }
     });
 
-    try {
-      const popup = showNativeSharingPickerPopup({
-        multiSelect: 'enabled',
-        peerType: ['dialogs'],
-        storage
-      });
-      await new Promise((resolveTimer) => setTimeout(resolveTimer, 30));
-      await nextTick();
+    const popup = showNativeSharingPickerPopup({
+      multiSelect: 'enabled',
+      peerType: ['dialogs'],
+      storage
+    });
+    await new Promise((resolveTimer) => setTimeout(resolveTimer, 30));
+    await nextTick();
 
-      const popupEl = document.querySelector('[data-testid="forward-share-popup"]');
-      popupEl.querySelector('[data-testid="forward-recipient--5010"]').click();
-      await new Promise((resolveTimer) => setTimeout(resolveTimer, 30));
-      await nextTick();
+    const popupEl = document.querySelector('[data-testid="forward-share-popup"]');
+    popupEl.querySelector('[data-testid="forward-recipient--5010"]').click();
+    await new Promise((resolveTimer) => setTimeout(resolveTimer, 30));
+    await nextTick();
 
-      const topicSearch = popupEl.querySelector('[data-testid="forward-topic-search"]');
-      topicSearch.value = 'medici';
-      topicSearch.dispatchEvent(new Event('input', {bubbles: true}));
-      await nextTick();
+    const topicSearch = popupEl.querySelector('[data-testid="forward-topic-search"]');
+    topicSearch.value = 'medici';
+    topicSearch.dispatchEvent(new Event('input', {bubbles: true}));
+    await nextTick();
 
-      const topicList = popupEl.querySelector('[data-testid="forward-topic-list"]');
-      const separator = topicList.querySelector('[data-testid="forward-topic-search-recent-separator"]');
-      expect(separator).not.toBeNull();
-      const children = [...topicList.children];
-      const sepIdx = children.indexOf(separator);
-      const matchedIds = children.slice(0, sepIdx).map((el) => el.getAttribute('data-testid'));
-      expect(matchedIds).toEqual(['forward-topic-102']);
+    const topicList = popupEl.querySelector('[data-testid="forward-topic-list"]');
+    const separator = topicList.querySelector('[data-testid="forward-topic-search-recent-separator"]');
+    expect(separator).not.toBeNull();
+    const children = [...topicList.children];
+    const sepIdx = children.indexOf(separator);
+    const matchedIds = children.slice(0, sepIdx).map((el) => el.getAttribute('data-testid'));
+    expect(matchedIds).toEqual(['forward-topic-102']);
 
-      popup.hide();
-    } finally {
-      rootScope.managers.dialogsStorage.getDialogs = origGetDialogs;
-    }
+    popup.hide();
   });
 });
 

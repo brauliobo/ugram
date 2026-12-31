@@ -130,6 +130,15 @@ function createMenuHarness(message, getMessageReactionsList) {
     reactionElement.reactionCount = { reaction: fire, count: 1 };
     document.body.append(reactionElement);
     const canDeleteParticipantReactions = vi.fn().mockResolvedValue(true);
+    mockBackend({
+        messages: {
+            getMessageByPeer: vi.fn().mockResolvedValue(message)
+        },
+        reactions: {
+            getMessageReactionsList,
+            canDeleteParticipantReactions
+        }
+    });
     return {
         reactionElement,
         canDeleteParticipantReactions,
@@ -141,15 +150,6 @@ function createMenuHarness(message, getMessageReactionsList) {
                     getStackFromElement: vi.fn()
                 }
             },
-            managers: ((__m) => { mockBackend({messages: {...__m.appMessagesManager, ...(__m.appMessagesManager?.filterMessagesByInputFilterFromStorage ? {filterCachedMessages: __m.appMessagesManager.filterMessagesByInputFilterFromStorage} : {})}, reactions: {...__m.appReactionsManager}}); return __m; })({
-                appMessagesManager: {
-                    getMessageByPeer: vi.fn().mockResolvedValue(message)
-                },
-                appReactionsManager: {
-                    getMessageReactionsList,
-                    canDeleteParticipantReactions
-                }
-            }),
             reactionElement,
             reactionsElement: {
                 getContext: () => ({ peerId: message.peerId, mid: message.mid, reactions: message.reactions })
@@ -212,16 +212,12 @@ describe('deleteParticipantReaction moderation popup launcher', () => {
     });
     it('does not open moderation for a pFlags.my reaction', () => __awaiter(void 0, void 0, void 0, function* () {
         const canDeleteParticipantReactions = vi.fn().mockResolvedValue(true);
+        mockBackend({reactions: {canDeleteParticipantReactions}});
         const result = yield deleteParticipantReaction({
             message: createMessage([]),
             participantPeerId: otherPeerId,
             knownReaction: fire,
-            isMyReaction: true,
-            managers: ((__m) => { mockBackend({reactions: {...__m.appReactionsManager}}); return __m; })({
-                appReactionsManager: {
-                    canDeleteParticipantReactions
-                }
-            })
+            isMyReaction: true
         });
         expect(result).toBeUndefined();
         expect(canDeleteParticipantReactions).not.toHaveBeenCalled();
@@ -229,16 +225,12 @@ describe('deleteParticipantReaction moderation popup launcher', () => {
     }));
     it('opens singular deletion for a reaction sent as the group itself', () => __awaiter(void 0, void 0, void 0, function* () {
         const canDeleteParticipantReactions = vi.fn().mockResolvedValue(true);
+        mockBackend({reactions: {canDeleteParticipantReactions}});
         const message = createMessage([]);
         const result = yield deleteParticipantReaction({
             message,
             participantPeerId: chatPeerId,
-            knownReaction: fire,
-            managers: ((__m) => { mockBackend({reactions: {...__m.appReactionsManager}}); return __m; })({
-                appReactionsManager: {
-                    canDeleteParticipantReactions
-                }
-            })
+            knownReaction: fire
         });
         expect(result).toBe(true);
         expect(canDeleteParticipantReactions).toHaveBeenCalledWith(chatPeerId);
@@ -253,17 +245,13 @@ describe('deleteParticipantReaction moderation popup launcher', () => {
     }));
     it('opens PopupDeleteMegagroupMessages with the selected reaction', () => __awaiter(void 0, void 0, void 0, function* () {
         const canDeleteParticipantReactions = vi.fn().mockResolvedValue(true);
+        mockBackend({reactions: {canDeleteParticipantReactions}});
         const message = createMessage([]);
         const onConfirm = vi.fn();
         const result = yield deleteParticipantReaction({
             message,
             participantPeerId: otherPeerId,
             knownReaction: fire,
-            managers: ((__m) => { mockBackend({reactions: {...__m.appReactionsManager}}); return __m; })({
-                appReactionsManager: {
-                    canDeleteParticipantReactions
-                }
-            }),
             onConfirm
         });
         expect(result).toBe(true);

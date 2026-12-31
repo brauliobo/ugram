@@ -79,6 +79,7 @@ describe('reaction update reliability', () => {
       return mids.length;
     });
 
+    mockBackend({reactions: {getMessagesReactions}});
     const bubbles = {
       getMiddleware: () => mw.get(),
       chat: {
@@ -87,9 +88,6 @@ describe('reaction update reliability', () => {
         getMessage: (fm) => messagesByFullMid.get(fm)
       },
       getRenderedHistory: () => rendered,
-      managers: ((__m) => { mockBackend({reactions: {...__m.appReactionsManager}}); return __m; })({
-        appReactionsManager: {getMessagesReactions}
-      }),
       setFetchReactionsInterval: BubblesPeerSetupMixin.setFetchReactionsInterval
     };
 
