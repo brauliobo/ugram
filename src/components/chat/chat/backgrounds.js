@@ -1,4 +1,4 @@
-import rootScope from '@lib/rootScope';
+import {hostEvents, HOST_EVENTS} from '@/host';
 import themeController from '@helpers/themeController';
 import noop from '@helpers/noop';
 import deferredPromise from '@helpers/cancellablePromise';
@@ -155,8 +155,7 @@ export const backgroundMethods = {
         themeController.applyHighlightingColor({hsla: rootHsla, element: this.container});
       }
     };
-    rootScope.addEventListener('theme_changed', onThemeChanged);
-    this.middlewareHelper.get().onClean(() => rootScope.removeEventListener('theme_changed', onThemeChanged));
+    this.middlewareHelper.get().onClean(hostEvents.on(HOST_EVENTS.THEME_CHANGED, onThemeChanged));
     return deferred;
   },
 

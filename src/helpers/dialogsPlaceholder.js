@@ -1,5 +1,6 @@
 import {DIALOG_LIST_AVATAR_SIZE} from '@components/autonomousDialogList/constants';
-import rootScope from '@lib/rootScope';
+import {hostEvents, HOST_EVENTS} from '@/host';
+import noop from '@helpers/noop';
 import { animate } from '@helpers/animation';
 import { drawCircleFromStart } from '@helpers/canvas/drawCircle';
 import roundRect from '@helpers/canvas/roundRect';
@@ -25,6 +26,7 @@ export default class DialogsPlaceholder {
             this.stopAnimation();
             this.startAnimation();
         };
+        this.unsubscribeThemeChanged = noop;
         this.shimmer = new Shimmer();
         this.shimmer.night = this.night = sizes.night;
         this.tempId = 0;
@@ -176,12 +178,12 @@ export default class DialogsPlaceholder {
             // ! tempId can be changed during renderFrame
             return middleware();
         });
-        rootScope.addEventListener('theme_changed', this.onThemeChange);
+        this.unsubscribeThemeChanged = hostEvents.on(HOST_EVENTS.THEME_CHANGED, this.onThemeChange);
         mediaSizes.addEventListener('resize', this.onResize);
     }
     stopAnimation() {
         ++this.tempId;
-        rootScope.removeEventListener('theme_changed', this.onThemeChange);
+        this.unsubscribeThemeChanged();
         mediaSizes.removeEventListener('resize', this.onResize);
     }
     createPattern() {

@@ -1,7 +1,7 @@
 import {createChatBackground} from '@components/chat/bubbles/chatBackground';
 import {resolveChatPreviewBackground} from '@components/popups/chatPreviewModel';
 import themeController from '@helpers/themeController';
-import rootScope from '@lib/rootScope';
+import {hostEvents, HOST_EVENTS} from '@/host';
 import {appStateSource, getAppState} from '@stores/appStateSource';
 import {getFullPeerAccessor} from '@stores/fullPeers';
 
@@ -37,13 +37,13 @@ export default function mountChatPreviewBackground({chat, element, peerId}) {
     if(change?.keys.includes('accountThemes')) refresh();
   });
   const refreshTheme = () => refresh(true);
-  rootScope.addEventListener('theme_changed', refreshTheme);
+  const unsubscribeTheme = hostEvents.on(HOST_EVENTS.THEME_CHANGED, refreshTheme);
   refresh();
 
   return () => {
     unsubscribePeer();
     unsubscribeState();
-    rootScope.removeEventListener('theme_changed', refreshTheme);
+    unsubscribeTheme();
     background.destroy();
   };
 }

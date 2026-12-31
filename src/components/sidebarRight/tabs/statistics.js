@@ -3,7 +3,7 @@ import I18n, {i18n, join} from '@lib/langPack';
 import formatNumber from '@helpers/number/formatNumber';
 import numberThousandSplitter from '@helpers/number/numberThousandSplitter';
 import themeController from '@helpers/themeController';
-import rootScope from '@lib/rootScope';
+import {hostEvents, HOST_EVENTS} from '@/host';
 import appImManager from '@lib/appImManager';
 import {openPeerProfile} from '@components/chat/userProfileRouting';
 import {avatarNew} from '@components/avatarNew';
@@ -465,9 +465,9 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
           instance.updateTheme(nextIsDark, currentColors);
         }
       };
-      rootScope.addEventListener('theme_changed', onThemeChanged);
+      const unsubscribeTheme = hostEvents.on(HOST_EVENTS.THEME_CHANGED, onThemeChanged);
       this._cleanupCallbacks.push(() => {
-        rootScope.removeEventListener('theme_changed', onThemeChanged);
+        unsubscribeTheme();
         for(const instance of mountedCharts) {
           instance.destroy();
         }

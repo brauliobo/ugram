@@ -1,13 +1,13 @@
 import customProperties from '@helpers/dom/customProperties';
 import textToSvgURL from '@helpers/textToSvgURL';
-import rootScope from '@lib/rootScope';
+import {hostEvents, HOST_EVENTS} from '@/host';
 import wrapPhoto from '@components/wrappers/photo';
 let addedThemeListener = false;
 export default function wrapAttachBotIcon({ doc, element: iconElement, size, textColor, strokeWidth }) {
     iconElement.classList.add('is-external');
     if (!addedThemeListener) {
         addedThemeListener = true;
-        rootScope.addEventListener('theme_changed', () => {
+        hostEvents.on(HOST_EVENTS.THEME_CHANGED, () => {
             const elements = document.querySelectorAll('.is-external');
             elements.forEach((element) => {
                 const set = element.set;

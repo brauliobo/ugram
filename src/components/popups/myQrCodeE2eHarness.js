@@ -54,18 +54,6 @@ function createSettingsAdapter() {
   };
 }
 
-function createEventSource() {
-  const listeners = new Map();
-  return {
-    addEventListener(name, listener) {
-      listeners.set(name, listener);
-    },
-    removeEventListener(name) {
-      listeners.delete(name);
-    }
-  };
-}
-
 function themeSettings(baseTheme, color) {
   return {
     _: 'themeSettings',
@@ -118,7 +106,6 @@ export function mountMyQrCodeE2E() {
             context.fillRect(0, 0, width, height);
           }
         }),
-        eventSource: createEventSource(),
         loadQrConstructor: async() => {
           Object.assign(backend.settings, {getThemes: async() => [theme]});
           return function QRFixture() {};

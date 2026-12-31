@@ -10,7 +10,7 @@ import getUnsafeRandomInt from '@helpers/number/getUnsafeRandomInt';
 import {doubleRaf} from '@helpers/schedulers';
 import withTimeout from '@helpers/schedulers/withTimeout';
 import {applyColorOnContext} from '@lib/lottie/lottiePlayer';
-import rootScope from '@lib/rootScope';
+import {hostEvents, HOST_EVENTS} from '@/host';
 import animationIntersector from '@components/animationIntersector';
 import BluffSpoilerController from '@components/bluffSpoilerController';
 import DotRendererCore, {buildDotRendererConfig, drawClippingCircle, getDefaultParticlesCount} from '@components/dotRendererCore';
@@ -722,7 +722,7 @@ export default class DotRenderer {
     const callback = typeof(canvas) === 'function' ? canvas : update;
     const unobserve = observeResize(targetElement, () => callback());
     if(wasEmpty) {
-      rootScope.addEventListener('theme_changed', this.onInlineAppearanceUpdate);
+      this.unsubscribeThemeChanged = hostEvents.on(HOST_EVENTS.THEME_CHANGED, this.onInlineAppearanceUpdate);
       uiEvents.addEventListener(UI_EVENTS.CHAT_BACKGROUND_SET, this.onInlineAppearanceUpdate);
     }
 
@@ -730,7 +730,7 @@ export default class DotRenderer {
       unobserve();
       this.inlineSpoilerUpdates.delete(element);
       if(!this.inlineSpoilerUpdates.size) {
-        rootScope.removeEventListener('theme_changed', this.onInlineAppearanceUpdate);
+        this.unsubscribeThemeChanged();
         uiEvents.removeEventListener(UI_EVENTS.CHAT_BACKGROUND_SET, this.onInlineAppearanceUpdate);
       }
     };

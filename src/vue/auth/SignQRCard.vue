@@ -11,6 +11,7 @@ import {createI18nAdapter} from '@/vue/adapters/i18n';
 import {createAdapterLifecycle} from '@/vue/adapters/lifecycle';
 
 import {subscribeToRootScopeEvent} from '@/vue/adapters/rootScope';
+import {hostEvents, HOST_EVENTS} from '@/host';
 import {getCurrentAccount} from '@lib/accounts/getCurrentAccount';
 import AuthLanguageButton from '@/vue/auth/AuthLanguageButton.vue';
 import AuthPasskeyButton from '@/vue/auth/AuthPasskeyButton.vue';
@@ -141,10 +142,10 @@ onMounted(async() => {
     }
 });
 subscribeToRootScopeEvent('user_auth', stop, lifecycle);
-subscribeToRootScopeEvent('theme_changed', () => {
+lifecycle.onDispose(hostEvents.on(HOST_EVENTS.THEME_CHANGED, () => {
     if(!stopped.value && lastDrawnToken)
         void paintQR(lastDrawnToken);
-}, lifecycle);
+}));
 onUnmounted(() => {
     disposed = true;
     stop();

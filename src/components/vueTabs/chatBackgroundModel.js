@@ -2,7 +2,7 @@ var _a;
 import { blendWallpaperForTinted } from '@config/themePresets';
 import appDownloadManager from '@lib/appDownloadManager';
 import appImManager from '@lib/appImManager';
-import rootScope from '@lib/rootScope';
+import {hostEvents, HOST_EVENTS} from '@/host';
 import ChatBackgroundGradientRenderer from '@components/chat/gradientRenderer';
 import deferredPromise from '@helpers/cancellablePromise';
 import { averageColor, averageColorFromCanvas } from '@helpers/averageColor';
@@ -393,7 +393,7 @@ export function createChatBackgroundController({tab, grid, onStateChange, settin
         mounted = true;
         tab.container.classList.add('background-container', 'background-image-container');
         listenerSetter.add(grid)('click', onGridClick);
-        listenerSetter.add(rootScope)('background_change', setActive);
+        listenerSetter.own(hostEvents.on(HOST_EVENTS.BACKGROUND_CHANGE, setActive));
         emitState();
         if (ChatBackgroundStore.cachedWallPapers)
             buildGrid(ChatBackgroundStore.cachedWallPapers);
@@ -478,7 +478,7 @@ export function createBackgroundColorController({ tab, colorPickerHost, grid, on
         colorPicker.setColor(color || '#cccccc');
         if (!isColorWallPaper(wallPaper))
             colorPicker.onChange = onColorChange;
-        listenerSetter.add(rootScope)('background_change', setActive);
+        listenerSetter.own(hostEvents.on(HOST_EVENTS.BACKGROUND_CHANGE, setActive));
         setActive();
     };
     const selectColor = (color) => {

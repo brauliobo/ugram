@@ -7,6 +7,7 @@ import themeController from '@helpers/themeController';
 import I18n from '@lib/langPack';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import rootScope from '@lib/rootScope';
+import {hostEvents, HOST_EVENTS} from '@/host';
 import {appImManager} from '@lib/appImManagerInstance';
 import TelegramWebView from '@components/telegramWebView';
 import wrapAttachBotIcon from '@components/wrappers/attachBotIcon';
@@ -57,10 +58,10 @@ export default class WebApp {
       this.forceHide();
     }, {listenerSetter: this.listenerSetter});
     this.footerCleanup = this._constructFooter();
-    this.listenerSetter.add(rootScope)('theme_changed', () => {
+    this.listenerSetter.own(hostEvents.on(HOST_EVENTS.THEME_CHANGED, () => {
       this.setHeaderColor();
       this.sendTheme();
-    });
+    }));
     this.listenerSetter.add(rootScope)('attach_menu_bot', (attachMenuBot) => {
       if(this.webViewOptions?.botId === attachMenuBot?.bot_id) {
         this.attachMenuBot = attachMenuBot;

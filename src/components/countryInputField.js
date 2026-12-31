@@ -7,7 +7,7 @@ import fastSmoothScroll from '@helpers/fastSmoothScroll';
 import { randomLong } from '@helpers/random';
 import I18n, { i18n } from '@lib/langPack';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
-import rootScope from '@lib/rootScope';
+import {hostEvents, HOST_EVENTS} from '@/host';
 import { getCountryEmoji } from '@vendor/emoji';
 import InputField from '@components/inputField';
 import Scrollable from '@components/scrollable';
@@ -21,7 +21,7 @@ const setCountries = () => {
 let init = () => {
     init = undefined;
     setCountries();
-    rootScope.addEventListener('language_apply', () => {
+    hostEvents.on(HOST_EVENTS.LANGUAGE_APPLY, () => {
         setCountries();
     });
 };

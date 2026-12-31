@@ -20,7 +20,7 @@ import appDownloadManager from '@lib/appDownloadManager';
 import renderImageFromUrl from '@helpers/dom/renderImageFromUrl';
 import {averageColorFromCanvas, averageColorFromImage} from '@helpers/averageColor';
 import highlightingColor from '@helpers/highlightingColor';
-import rootScope from '@lib/rootScope';
+import {hostEvents, HOST_EVENTS} from '@/host';
 import windowSize from '@helpers/windowSize';
 import {logger, LogTypes} from '@lib/logger';
 import {MOUNT_CLASS_TO} from '@config/debug';
@@ -610,7 +610,7 @@ const appChatBackground = (() => {
     // circular color reveal). It awaits this re-render (themeController.getReadyPromise) before
     // snapshotting the new state, so the wallpaper must be fully on-screen — not mid-fade — when
     // captured. A self-fade here would both desync from the reveal and be caught half-done.
-    rootScope.addEventListener('theme_changed', () => {
+    hostEvents.on(HOST_EVENTS.THEME_CHANGED, () => {
         if(!hasSettled)
             return;
         // When a per-chat-themed chat owns the background, re-publish *its* theme/wallpaper rather than

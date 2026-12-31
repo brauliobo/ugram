@@ -4,7 +4,7 @@ import {buildTelegramUserQrUrl} from '@helpers/qrCode/paintQrCode';
 import themeController from '@helpers/themeController';
 import {createAdapterLifecycle} from '@/vue/adapters/lifecycle';
 import {createAppSettingsContract} from '@lib/appSettingsContract';
-import rootScope from '@lib/rootScope';
+import {hostEvents, HOST_EVENTS} from '@/host';
 import backend from '@backend';
 import {BaseThemeKind, PrivacyRuleKind} from '@backend/model';
 
@@ -118,7 +118,6 @@ function resolveActiveTheme(themes, selectedThemeId, baseTheme) {
 
 export function createMyQrCodeModel(options, dependencies = {}) {
   const lifecycle = createAdapterLifecycle();
-  const eventSource = dependencies.eventSource || rootScope;
   const settingsAdapter = dependencies.settingsAdapter || createAppSettingsContract();
   const theme = dependencies.themeController || themeController;
   const myId = dependencies.myId ?? backend.session.peekMyId();
@@ -203,8 +202,7 @@ export function createMyQrCodeModel(options, dependencies = {}) {
       publish();
     }
   };
-  eventSource.addEventListener('theme_changed', onThemeChanged);
-  lifecycle.onDispose(() => eventSource.removeEventListener('theme_changed', onThemeChanged));
+  lifecycle.onDispose(hostEvents.on(HOST_EVENTS.THEME_CHANGED, onThemeChanged));
 
   return {
     dispose() {

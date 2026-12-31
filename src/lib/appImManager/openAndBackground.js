@@ -1,4 +1,4 @@
-import rootScope from '@lib/rootScope';
+import {hostEvents, HOST_EVENTS} from '@/host';
 import {ChatType} from '@components/chat/chatType';
 import PopupNewMedia from '@components/popups/newMedia';
 import PopupElement from '@components/popups';
@@ -258,7 +258,7 @@ export const openAndBackgroundMethods = {
       transition: skipAnimation ? 'instant' : 'fade'
     }).then(() => {
       if(broadcastEvent) {
-        rootScope.dispatchEvent('background_change');
+        hostEvents.emit(HOST_EVENTS.BACKGROUND_CHANGE);
       }
     });
   },

@@ -31,7 +31,6 @@ export function createMyQrCodePopup(options, dependencies = {}) {
   const theme = dependencies.themeController || themeController;
   const testId = dependencies.testId || 'my-qr-popup';
   const model = createMyQrCodeModel(options, {
-    eventSource: dependencies.eventSource,
     mode: dependencies.mode || VueRegionMode.PURE_VAPOR,
     myId: dependencies.myId,
     settingsAdapter: dependencies.settingsAdapter,

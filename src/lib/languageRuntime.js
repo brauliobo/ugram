@@ -1,3 +1,5 @@
+import {HOST_EVENTS} from '@/host/eventNames';
+
 const noop = () => {};
 
 export function createLanguageRuntime(options) {
@@ -18,10 +20,10 @@ export function createLanguageRuntime(options) {
   };
 
   const start = () => {
-    const unsubscribeLanguageChange = options.subscribeEvent('language_change', (languageCode) => {
+    const unsubscribeLanguageChange = options.subscribeEvent(HOST_EVENTS.LANGUAGE_CHANGE, (languageCode) => {
       notify({reason: 'language_change', languageCode});
     });
-    const unsubscribeLanguageApply = options.subscribeEvent('language_apply', () => {
+    const unsubscribeLanguageApply = options.subscribeEvent(HOST_EVENTS.LANGUAGE_APPLY, () => {
       notify({reason: 'language_apply'});
     });
     unsubscribeEvents = () => {

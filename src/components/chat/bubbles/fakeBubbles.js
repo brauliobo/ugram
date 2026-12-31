@@ -1,5 +1,5 @@
 import {createChatBackground} from '@components/chat/bubbles/chatBackground';
-import rootScope from '@lib/rootScope';
+import {hostEvents, HOST_EVENTS} from '@/host';
 import themeController from '@helpers/themeController';
 import classNames from '@helpers/string/classNames';
 import styles from '@components/chat/bubbles/fakeBubbles.module.scss';
@@ -18,13 +18,13 @@ export function createFakeBubbles({className, contentClass, peerId} = {}) {
   content.className = classNames(styles.content, contentClass);
   element.append(background.element, content);
   applyTheme();
-  rootScope.addEventListener('theme_changed', applyTheme);
+  const unsubscribeTheme = hostEvents.on(HOST_EVENTS.THEME_CHANGED, applyTheme);
   void background.update();
 
   return {
     content,
     destroy() {
-      rootScope.removeEventListener('theme_changed', applyTheme);
+      unsubscribeTheme();
       background.destroy();
       element.remove();
     },

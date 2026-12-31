@@ -241,7 +241,7 @@ export class ApiManagerProxy extends MTProtoMessagePort {
       getNavigationPort().reload();
     });
     this.cacheStorageThreadedControls = createCacheStorageThreadedControls({apiManagerProxy: this});
-    rootScope.addEventListener('language_change', this.onLanguageChange);
+    hostEvents.on(HOST_EVENTS.LANGUAGE_CHANGE, this.onLanguageChange);
     rootScope.addEventListener('state_cleared', () => {
       this.invalidateFolderUnreadCountCache();
       this.invalidatePeerLocalMutedCache();

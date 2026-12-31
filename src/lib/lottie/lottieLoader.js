@@ -9,7 +9,7 @@ import LottiePlayer, {isLottieTeardownError} from '@lib/lottie/lottiePlayer';
 import blobConstruct from '@helpers/blob/blobConstruct';
 import IS_WEB_ASSEMBLY_SIMD_SUPPORTED from '@environment/webAssemblySimdSupport';
 import makeError from '@helpers/makeError';
-import rootScope from '@lib/rootScope';
+import {hostEvents, HOST_EVENTS} from '@/host';
 import toArray from '@helpers/array/toArray';
 import lottieMessagePort from '@lib/lottie/lottieMessagePort';
 import SHOULD_RENDER_OFFSCREEN from '@lib/lottie/shouldRenderOffscreen';
@@ -23,7 +23,7 @@ export class LottieLoader {
         this.playersByCacheName = {};
         this.lastWorkerSuspended = undefined;
         this.log = logger('LOTTIE', LogTypes.Error);
-        rootScope.addEventListener('theme_changed', () => {
+        hostEvents.on(HOST_EVENTS.THEME_CHANGED, () => {
             for(const reqId in this.players) {
                 this.players[reqId].applyColorForAllContexts();
             }

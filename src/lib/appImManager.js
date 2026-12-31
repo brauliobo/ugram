@@ -3,7 +3,6 @@ import appSidebarLeft from '@components/sidebarLeft';
 import mediaSizes, {ScreenSize} from '@helpers/mediaSizes';
 import {bindActiveWindowListener, getAppWindow, getOverlayRoot} from '@helpers/appWindow';
 import {logger, LogTypes} from '@lib/logger';
-import rootScope from '@lib/rootScope';
 import SetTransition from '@components/singleTransition';
 import useHeavyAnimationCheck from '@hooks/useHeavyAnimationCheck';
 import {MOUNT_CLASS_TO} from '@config/debug';
@@ -265,7 +264,7 @@ export class AppImManager extends EventListenerBase {
     this.addEventListener('peer_changed', () => {
       backend.reactions.getPaidReactionPrivacy();
     }, {once: true});
-    rootScope.addEventListener('theme_changed', () => {
+    hostEvents.on(HOST_EVENTS.THEME_CHANGED, () => {
       // When the active chat pins its own per-chat theme/wallpaper it re-publishes its own
       // day/night variant via Chat._handleBackgrounds.
       if(this.chat?.currentTheme || this.chat?.currentWallPaper) {
