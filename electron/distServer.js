@@ -11,7 +11,9 @@ const ASSET_CACHE_MAX_BYTES = 20 * 1024 * 1024;
 const ASSET_CACHE_MAX_ENTRY_BYTES = 6 * 1024 * 1024;
 const ENTRY_SCRIPT_RE = /<script[^>]+src=["']([^"']+\.js)["']/g;
 const ENTRY_STYLE_RE = /<link[^>]+rel=["']stylesheet["'][^>]+href=["']([^"']+\.css)["']/g;
-const NESTED_ROUTE_ASSET_RE = /^(?:chats|profiles|settings|archived|contacts|calls|search|folders|auth)\/(?:[^/]+\/)*?(assets\/.+|(?:theme-hint|cold-snapshot)\.js)$/i;
+const NESTED_ROUTE_ASSET_RE = /^(?:chats|profiles|settings|archived|contacts|calls|search|folders|auth)\/(?:[^/]+\/)*?(assets\/.+|[^/]+\.(?:js|mjs|css|wasm|png|jpe?g|webp|svg|ico|woff2?|ttf|json|mp3|tgs|webmanifest)|version)$/i;
+const HEAD_OPEN_RE = /<head\b[^>]*>/i;
+const NON_SPA_PATHS = new Set(['version', 'version.json']);
 const DIST_CSP = [
   'default-src \'self\' blob: data: https: wss:',
   'script-src \'self\' \'wasm-unsafe-eval\' blob:',
@@ -94,13 +96,21 @@ async function startDistServer({distPath, preferredPort = DEFAULT_DIST_PORT} = {
     if(existingResolved) {
       return existingResolved;
     }
-    const body = await fs.readFile(resolvedPath);
+    let body = await fs.readFile(resolvedPath);
     const ext = path.extname(resolvedPath).toLowerCase();
     const baseName = path.basename(resolvedPath).toLowerCase();
+    if(baseName === 'index.html') {
+      const html = body.toString('utf8');
+      if(!/<base\b/i.test(html) && HEAD_OPEN_RE.test(html)) {
+        body = Buffer.from(html.replace(HEAD_OPEN_RE, '$&<base href="/">'), 'utf8');
+      }
+    }
     const isVolatile = ext === '.html' ||
       baseName.startsWith('sw') ||
       baseName === 'theme-hint.js' ||
-      baseName === 'cold-snapshot.js';
+      baseName === 'cold-snapshot.js' ||
+      baseName === 'version' ||
+      baseName === 'version.json';
     const entry = {
       resolvedPath,
       ext,
@@ -176,7 +186,7 @@ async function startDistServer({distPath, preferredPort = DEFAULT_DIST_PORT} = {
             if(isPathInside(fallbackAssetPath, rootPath)) {
               entry = await readCachedAsset(fallbackAssetPath);
             }
-          } else if(!path.extname(relativePath)) {
+          } else if(!path.extname(relativePath) && !NON_SPA_PATHS.has(relativePath.toLowerCase())) {
             entry = await readCachedAsset(path.join(rootPath, 'index.html'));
           }
         }

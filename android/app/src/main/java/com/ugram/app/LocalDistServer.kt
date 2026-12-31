@@ -277,7 +277,7 @@ class LocalDistServer(
                 resolveAsset(stripped)?.let { return it }
             }
         }
-        if (!relativePath.substringAfterLast('/').contains('.')) {
+        if (!relativePath.substringAfterLast('/').contains('.') && !relativePath.equals("version", ignoreCase = true)) {
             return resolveAsset("index.html")
         }
         return null
@@ -288,7 +288,9 @@ class LocalDistServer(
         val isHtml = assetPath.endsWith(".html", ignoreCase = true)
         val isServiceWorker = fileName.startsWith("sw", ignoreCase = true)
         val isUnhashedBootScript = fileName.equals("theme-hint.js", ignoreCase = true) ||
-            fileName.equals("cold-snapshot.js", ignoreCase = true)
+            fileName.equals("cold-snapshot.js", ignoreCase = true) ||
+            fileName.equals("version", ignoreCase = true) ||
+            fileName.equals("version.json", ignoreCase = true)
         val cacheControl = if (isHtml || isServiceWorker || isUnhashedBootScript) {
             "no-cache"
         } else {
@@ -645,7 +647,7 @@ class LocalDistServer(
         private val ENTRY_STYLE_TAG_REGEX = Regex("""<link\b[^>]+rel=["']stylesheet["'][^>]+href=["'][^"']+\.css["'][^>]*>""")
         private val DIRECT_JS_IMPORT_REGEX = Regex("""(?:from|import)\s*["']\.\/([^"']+\.js)["']""")
         private val NESTED_ROUTE_ASSET_REGEX = Regex(
-            """^(?:chats|profiles|settings|archived|contacts|calls|search|folders|auth)/(?:[^/]+/)*?(assets/.+|(?:theme-hint|cold-snapshot)\.js)$""",
+            """^(?:chats|profiles|settings|archived|contacts|calls|search|folders|auth)/(?:[^/]+/)*?(assets/.+|[^/]+\.(?:js|mjs|css|wasm|png|jpe?g|webp|svg|ico|woff2?|ttf|json|mp3|tgs|webmanifest)|version)$""",
             RegexOption.IGNORE_CASE
         )
 
