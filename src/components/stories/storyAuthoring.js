@@ -1,8 +1,7 @@
 import {getFileAndOpenEditor} from '@helpers/getFileAndOpenEditor';
 import rootScope from '@lib/rootScope';
 import backend from '@backend';
-
-const DEFAULT_PRIVACY_RULES = [{_: 'inputPrivacyValueAllowAll'}];
+import {PrivacyRuleInputKind} from '@backend/model';
 
 // The existing media editor owns crop/adjustments; this adapter only publishes its result as a story.
 export function openStoryAuthoring(options = {}) {
@@ -34,7 +33,7 @@ export function openStoryAuthoring(options = {}) {
             period: options.period,
             peerId,
             pinned: options.pinned === undefined ? true : options.pinned,
-            privacyRules: options.privacyRules || DEFAULT_PRIVACY_RULES,
+            privacyRules: options.privacyRules || [backend.model.input.privacyRule(PrivacyRuleInputKind.ALLOW_ALL)],
             thumb: result?.thumb,
             width: editorResult.width
           });

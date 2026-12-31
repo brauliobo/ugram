@@ -36,9 +36,9 @@ export function openStoryEditor(options = {}) {
     closable: true,
     layoutComponent: StoryEditorPopup,
     layoutProps: {
-      caption: getCaption(story),
+      caption: options.initialCaption !== undefined ? options.initialCaption : getCaption(story),
       onSave: save,
-      privacyType: getStoryPrivacyType(story)
+      privacyType: options.initialPrivacyType !== undefined ? options.initialPrivacyType : getStoryPrivacyType(story)
     },
     mode: VueRegionMode.PURE_VAPOR,
     overlayClosable: true,

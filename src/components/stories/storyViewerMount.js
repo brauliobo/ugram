@@ -12,10 +12,12 @@ export function openStoriesViewer(options) {
   let handle;
   const controller = createStoryViewerController({
     ...options,
-    onEdit: (story) => import('@components/stories/storyEditor').then(({openStoryEditor}) => new Promise((resolve) => {
+    onEdit: (story, override) => import('@components/stories/storyEditor').then(({openStoryEditor}) => new Promise((resolve) => {
       const popup = openStoryEditor({
         peerId: options.peerId,
         story,
+        initialCaption: override?.caption,
+        initialPrivacyType: override?.privacyType,
         onSaved: resolve
       });
       popup.addEventListener('close', () => resolve(undefined), {once: true});

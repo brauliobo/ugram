@@ -1,12 +1,12 @@
 
 import rootScope from '@lib/rootScope';
-import choosePhotoSize from '@appManagers/utils/photos/choosePhotoSize';
 import wrapPhoto from '@components/wrappers/photo';
 import wrapVideo from '@components/wrappers/video';
 import {IS_SAFARI} from '@environment/userAgent';
 import {getMiddleware} from '@helpers/middleware';
 import {createObservableSnapshot, createSnapshotAccessor} from '@helpers/observableSnapshot';
 import backend from '@backend';
+import {MediaKind} from '@backend/model';
 
 let processing = false;
 const wrappedStories = new Map();
@@ -84,9 +84,10 @@ export function createStoryMediaController(props) {
         [wrapped.images.thumb, wrapped.images.full].filter(Boolean).forEach((image) => image.classList.add(className));
     };
     const messageMedia = props.storyItem?.media;
+    const mediaKind = backend.model.media.kind(messageMedia);
     let mediaResult;
     let videoElement;
-    if(messageMedia?._ === 'messageMediaPhoto') {
+    if(mediaKind === MediaKind.PHOTO) {
         const photo = messageMedia.document || messageMedia.photo;
         if(!photo) {
             setFailed(new Error('STORY_MEDIA_MISSING_PHOTO'));
@@ -96,9 +97,9 @@ export function createStoryMediaController(props) {
                 photo,
                 middleware
             }), props.forPreview && Object.assign(Object.assign({}, props.noAspecter && {
-                size: choosePhotoSize(photo, 150, 200)
+                size: backend.model.media.choosePhotoSize(photo, 150, 200)
             }), {useRenderCache: false})), props.forViewer && {
-                size: choosePhotoSize(photo, Infinity, Infinity),
+                size: backend.model.media.choosePhotoSize(photo, Infinity, Infinity),
                 boxWidth: 420,
                 boxHeight: 746,
                 noFadeIn: true
@@ -123,7 +124,7 @@ export function createStoryMediaController(props) {
             });
         }
     }
-    else if(messageMedia?._ === 'messageMediaDocument') {
+    else if(mediaKind === MediaKind.DOCUMENT) {
         const document = messageMedia.document;
         const altDocument = messageMedia.alt_documents?.[0];
         if(!document) {
@@ -140,7 +141,7 @@ export function createStoryMediaController(props) {
                 noInfo: true,
                 noAutoplayAttribute: true
             }), props.forPreview && Object.assign(Object.assign({}, props.noAspecter && {
-                photoSize: choosePhotoSize(document, 200, 200, false)
+                photoSize: backend.model.media.choosePhotoSize(document, 200, 200, false)
             }), {onlyPreview: true})), {withoutPreloader: !props.withPreloader}));
             Promise.resolve(mediaResult).then(async(result) => {
                 if(!middleware()) return;
@@ -183,7 +184,7 @@ export function createStoryMediaController(props) {
         }
     }
     else {
-        setFailed(new Error(`STORY_MEDIA_UNSUPPORTED:${messageMedia?._ || 'empty'}`));
+        setFailed(new Error(`STORY_MEDIA_UNSUPPORTED:${mediaKind || 'empty'}`));
     }
 
     const setMuted = (muted) => {
@@ -223,7 +224,7 @@ export function createStoryMediaController(props) {
         div: container,
         dispose,
         getVideo: () => videoElement,
-        isVideo: messageMedia?._ === 'messageMediaDocument',
+        isVideo: mediaKind === MediaKind.DOCUMENT,
         media: createSnapshotAccessor(mediaState),
         mediaResult,
         ready: createSnapshotAccessor(readyState),

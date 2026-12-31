@@ -3,6 +3,7 @@ import rootScope from '../../lib/rootScope';
 import PaidMessagesInterceptor, { PAYMENT_REJECTED } from '../chat/paidMessagesInterceptor';
 import { showSharingPickerPopup } from '../popups/pickUser';
 import backend from '@backend';
+import {InputMediaKind} from '@backend/model';
 export function handleShareStory(options) {
     showSharingPickerPopup({
         onSelect: async (chosen) => {
@@ -15,11 +16,11 @@ export function handleShareStory(options) {
             const inputPeer = await backend.peers.resolvePeerRef(storyPeerId);
             backend.messages.sendOther({
                 peerId,
-                inputMedia: {
-                    _: 'inputMediaStory',
-                    id: options.story.id,
-                    peer: inputPeer
-                },
+                inputMedia: backend.model.input.media({
+                  kind: InputMediaKind.STORY,
+                  id: options.story.id,
+                  peer: inputPeer
+                }),
                 confirmedPaymentResult: preparedPaymentResult,
                 replyToMonoforumPeerId: monoforumThreadId
             });

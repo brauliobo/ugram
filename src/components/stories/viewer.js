@@ -9,7 +9,7 @@ function isUsableStoryEntry(item) {
   if(typeof item === 'number') {
     return Number.isFinite(item) && item > 0;
   }
-  return Boolean(item && item._ !== 'storyItemDeleted' && item.id !== undefined);
+  return Boolean(item && !backend.model.story.isDeleted(item) && item.id !== undefined);
 }
 
 function getStoryEntryId(item) {
@@ -72,7 +72,7 @@ export async function createStoriesViewerWithPeer(props) {
 
   if(props.id) {
     const storyItem = await Promise.resolve(backend.stories.getStoryById(props.peerId, props.id)).catch(() => undefined);
-    if(!storyItem || storyItem._ === 'storyItemDeleted') {
+    if(!storyItem || backend.model.story.isDeleted(storyItem)) {
       toastNew({langPackKey: 'Story.ExpiredToast'});
       return;
     }

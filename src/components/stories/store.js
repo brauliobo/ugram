@@ -37,7 +37,7 @@ function createState(props) {
     height: 0,
     pinned: props.pinned,
     archive: props.archive,
-    stealthMode: {_: 'storiesStealthMode'},
+    stealthMode: {},
     peers: props.peers ? props.peers.slice() : [],
     albumId: props.initialAlbumId,
     loaded: false,
@@ -132,7 +132,7 @@ export function createStoriesStore(props = {}) {
           loadState = result.state;
           addPeers(result.peer_stories || []);
           state.ready = true;
-          state.loaded = !result.pFlags?.has_more || loadState === previousLoadState;
+          state.loaded = !backend.model.story.hasMore(result) || loadState === previousLoadState;
         }
         props.onLoad?.(state.loaded);
         return state.loaded;

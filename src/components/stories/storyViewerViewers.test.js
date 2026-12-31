@@ -70,4 +70,27 @@ describe('story viewer viewers entrypoint', () => {
     expect(controller.getSnapshot().caption).toBe('updated');
     controller.dispose();
   });
+
+  it('stores edited caption and privacy as UI-owned state without mutating frozen stories', async() => {
+    const onEdit = vi.fn().mockResolvedValue({caption: 'updated', privacyType: 'contacts', privacyRules: []});
+    const rawStory = Object.freeze({
+      id: 7,
+      pFlags: Object.freeze({out: true, public: true}),
+      caption: 'before',
+      media: {photo: {sizes: []}}
+    });
+    const controller = createStoryViewerController({
+      stories: [rawStory],
+      onEdit
+    });
+
+    expect(controller.edit()).toBe(true);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(controller.getSnapshot().caption).toBe('updated');
+    expect(rawStory.caption).toBe('before');
+    expect(controller.edit()).toBe(true);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(onEdit).toHaveBeenLastCalledWith(rawStory, {caption: 'updated', privacyType: 'contacts'});
+    controller.dispose();
+  });
 });

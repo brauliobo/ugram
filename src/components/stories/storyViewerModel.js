@@ -1,9 +1,11 @@
 import {createStoryMediaController} from '@components/stories/storyMediaController';
 import {getPeerDisplayName} from '@helpers/peerDisplayName';
 import backend from '@backend';
+import {MediaKind} from '@backend/model';
 
-function getCaption(story) {
-  const caption = story?.caption;
+function getCaption(story, editedOverrides) {
+  const override = story?.id !== undefined ? editedOverrides?.get(story.id) : undefined;
+  const caption = override && override.caption !== undefined ? override.caption : story?.caption;
   if(typeof caption === 'string')
     return caption;
   return caption?.text || '';
@@ -11,7 +13,7 @@ function getCaption(story) {
 
 function normalizeStoryEntry(entry) {
   if(typeof entry === 'number') {
-    return {_: 'storyItemSkipped', id: entry};
+    return {id: entry};
   }
   return entry;
 }
@@ -20,7 +22,7 @@ function needsStoryHydration(story) {
   if(!story) {
     return false;
   }
-  return story._ === 'storyItemSkipped' || !story.media;
+  return backend.model.story.isSkipped(story) || !story.media;
 }
 
 function formatStoryTime(dateSec) {
@@ -36,6 +38,7 @@ function formatStoryTime(dateSec) {
 
 export function createStoryViewerController(options) {
   const stories = (options.stories || []).map(normalizeStoryEntry).filter(Boolean);
+  const editedOverrides = new Map();
   const listeners = new Set();
   let index = Math.max(0, Math.min(options.index || 0, Math.max(0, stories.length - 1)));
   let mediaController;
@@ -71,14 +74,14 @@ export function createStoryViewerController(options) {
     story: stories[index],
     authorName,
     timeLabel: formatStoryTime(stories[index]?.date),
-    caption: getCaption(stories[index]),
+    caption: getCaption(stories[index], editedOverrides),
     loading,
     error,
     isVideo,
     muted,
     paused,
-    canViewers: !!stories[index]?.pFlags?.out,
-    canEdit: !!stories[index]?.pFlags?.out,
+    canViewers: backend.model.story.isOut(stories[index]),
+    canEdit: backend.model.story.isOut(stories[index]),
     viewers,
     viewersCount,
     viewersLoading,
@@ -261,7 +264,7 @@ export function createStoryViewerController(options) {
     loading = true;
     error = undefined;
     paused = false;
-    isVideo = story.media?._ === 'messageMediaDocument';
+    isVideo = backend.model.media.kind(story.media) === MediaKind.DOCUMENT;
     emit();
     let nextController;
     try {
@@ -271,11 +274,11 @@ export function createStoryViewerController(options) {
         if(disposed || generation !== mediaGeneration || stories[index]?.id !== storyId || !mediaHost) {
           return;
         }
-        if(!fetched || fetched._ === 'storyItemDeleted' || !fetched.media) {
+        if(!fetched || backend.model.story.isDeleted(fetched) || !fetched.media) {
           throw new Error('STORY_EXPIRED');
         }
         stories[index] = story = fetched;
-        isVideo = story.media?._ === 'messageMediaDocument';
+        isVideo = backend.model.media.kind(story.media) === MediaKind.DOCUMENT;
         emit();
       }
       nextController = createStoryMediaController({
@@ -295,10 +298,10 @@ export function createStoryViewerController(options) {
       const previousController = mediaController;
       mediaController = nextController;
       nextController = undefined;
-      isVideo = Boolean(mediaController.isVideo || story.media?._ === 'messageMediaDocument');
+      isVideo = Boolean(mediaController.isVideo || backend.model.media.kind(story.media) === MediaKind.DOCUMENT);
       mediaHost.replaceChildren(mediaController.container);
       previousController?.dispose();
-      if(options.peerId && storyId && !story.pFlags?.out) {
+      if(options.peerId && storyId && !backend.model.story.isOut(story)) {
         Promise.resolve(backend.stories.readStories(options.peerId, storyId)).catch(() => {});
       }
     }
@@ -374,7 +377,7 @@ export function createStoryViewerController(options) {
       return mountMedia();
     },
     toggleViewers() {
-      if(!stories[index]?.pFlags?.out)
+      if(!backend.model.story.isOut(stories[index]))
         return false;
       viewersVisible = !viewersVisible;
       if(viewersVisible)
@@ -389,7 +392,7 @@ export function createStoryViewerController(options) {
       return true;
     },
     toggleReactions() {
-      if(!stories[index]?.pFlags?.out)
+      if(!backend.model.story.isOut(stories[index]))
         return false;
       reactionsVisible = !reactionsVisible;
       if(reactionsVisible)
@@ -405,20 +408,19 @@ export function createStoryViewerController(options) {
     },
     edit() {
       const story = stories[index];
-      if(!story || !story.pFlags?.out || !options.onEdit)
+      if(!story || !backend.model.story.isOut(story) || !options.onEdit)
         return false;
-      Promise.resolve(options.onEdit(story)).then((result) => {
+      const override = story.id !== undefined ? editedOverrides.get(story.id) : undefined;
+      const editPromise = override ? options.onEdit(story, override) : options.onEdit(story);
+      Promise.resolve(editPromise).then((result) => {
         if(disposed || !result)
           return;
-        story.caption = result.caption;
-        story.privacy = result.privacyRules;
-        story.pFlags = {
-          ...story.pFlags,
-          public: result.privacyType === 'everyone' || undefined,
-          contacts: result.privacyType === 'contacts' || undefined,
-          close_friends: result.privacyType === 'close_friends' || undefined,
-          selected_contacts: undefined
-        };
+        if(story.id !== undefined) {
+          editedOverrides.set(story.id, {
+            caption: result.caption,
+            privacyType: result.privacyType
+          });
+        }
         emit();
       }).catch(() => {});
       return true;
