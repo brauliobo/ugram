@@ -10,6 +10,7 @@ const MAX_CALL_DEBUG_LENGTH = 16 * 1024;
 export class AppCallsManager extends AppManager {
     after() {
         this.calls = new Map();
+        this.callInputs = new Map();
         this.callConfig = undefined;
         this.callConfigPromise = undefined;
         this.callConfigUpdatedAt = 0;
@@ -57,6 +58,9 @@ export class AppCallsManager extends AppManager {
         var _a;
         const isDiscarded = call._ === 'phoneCallDiscarded';
         this.log('saveCall', call.id, call._, isDiscarded ? (_a = call.reason) === null || _a === void 0 ? void 0 : _a._ : undefined);
+        if (call.access_hash !== undefined) {
+            this.callInputs.set(call.id, { _: 'inputPhoneCall', id: call.id, access_hash: call.access_hash });
+        }
         const oldCall = this.calls.get(call.id);
         if (oldCall) {
             // if(shouldUpdate) {
@@ -98,12 +102,7 @@ export class AppCallsManager extends AppManager {
         this.rootScope.dispatchEvent('call_update', this.getCall(callId));
     }
     getCallInput(id) {
-        const call = this.getCall(id);
-        return {
-            _: 'inputPhoneCall',
-            id: call.id,
-            access_hash: call.access_hash
-        };
+        return this.callInputs.get(id);
     }
     // Keep the server VoIP configuration warm like the official clients.
     getCallConfig({force = false} = {}) {

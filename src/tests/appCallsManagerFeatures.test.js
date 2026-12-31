@@ -15,6 +15,7 @@ function createManager(responses = {}) {
     const call = {id: '17', access_hash: '29'};
     Object.assign(manager, {
         calls: new Map([['17', call]]),
+        callInputs: new Map([['17', {_: 'inputPhoneCall', ...call}]]),
         apiManager: {invokeApi, invokeApiSingle},
         apiFileManager: {upload: vi.fn().mockResolvedValue({_: 'inputFile', id: '5'})},
         apiUpdatesManager: {
