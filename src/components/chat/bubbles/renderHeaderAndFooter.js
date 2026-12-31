@@ -23,7 +23,6 @@ import {attachClickEvent} from '@helpers/dom/clickEvent';
 import setInnerHTML, {setDirection} from '@helpers/dom/setInnerHTML';
 import I18n, {i18n} from '@lib/langPack';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
-import rootScope from '@lib/rootScope';
 import {USER_REACTIONS_INLINE, appendBubbleTime, createForwardedHeader, makeFullMid, shouldShowBubbleSenderName, shouldShowSenderNameAboveForward} from '@components/chat/bubbles/shared';
 import backend from '@backend';
 import {PeerRefKind, ReplyHeaderKind} from '@backend/model';
@@ -542,7 +541,7 @@ export const BubblesRenderHeaderAndFooterMixin = {
                 undefined;
             bindMessageForwardability({
                 bubble,
-                eventSource: rootScope,
+                eventSource: backend.events,
                 getFullPeer: () => this.chat.fullPeer(),
                 getPeer: peerId => backend.peers.peekPeer(peerId),
                 message,

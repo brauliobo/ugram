@@ -2,6 +2,7 @@ import {readFileSync, readdirSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {createAdapterLifecycle} from '@/vue/adapters/lifecycle';
 import {createAppSettingsContract, createAppSettingsSnapshot} from '@lib/appSettingsContract';
+import {BACKEND_EVENTS} from '@backend';
 
 function createEventSource() {
   const listeners = new Map();
@@ -57,8 +58,8 @@ describe('framework-neutral app settings contract', () => {
     const contract = createAppSettingsContract({get: () => settings, set: vi.fn()}, eventSource.source);
     const unsubscribe = contract.subscribe(listener, lifecycle);
 
-    expect(eventSource.listenerCount('settings_updated')).toBe(1);
-    eventSource.emit('settings_updated', {key: 'settings.theme', settings, value: 'night'});
+    expect(eventSource.listenerCount(BACKEND_EVENTS.SETTINGS_UPDATED)).toBe(1);
+    eventSource.emit(BACKEND_EVENTS.SETTINGS_UPDATED, {key: 'settings.theme', settings, value: 'night'});
     expect(listener).toHaveBeenCalledWith({
       key: 'settings.theme',
       settings: {theme: 'day'},
@@ -67,7 +68,7 @@ describe('framework-neutral app settings contract', () => {
     expect(listener.mock.calls[0][0].settings).not.toBe(settings);
     unsubscribe();
     lifecycle.dispose();
-    expect(eventSource.listenerCount('settings_updated')).toBe(0);
+    expect(eventSource.listenerCount(BACKEND_EVENTS.SETTINGS_UPDATED)).toBe(0);
     expect(listener).toHaveBeenCalledOnce();
   });
 

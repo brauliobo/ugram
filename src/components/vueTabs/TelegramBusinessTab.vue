@@ -15,7 +15,7 @@ import Stack from '@/vue/common/layout/Stack.vue';
 import StateBlock from '@/vue/common/layout/StateBlock.vue';
 import TextField from '@/vue/common/inputs/TextField.vue';
 import Textarea from '@/vue/common/inputs/Textarea.vue';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 
 const props = defineProps({
   tab: {type: Object, required: true},
@@ -176,7 +176,7 @@ i18nAdapter.subscribe(() => {
   languageVersion.value += 1;
 }, lifecycle);
 
-subscribeToRootScopeEvent('business_settings_update', ({field, value}) => {
+subscribeToRootScopeEvent(BACKEND_EVENTS.BUSINESS_SETTINGS_UPDATE, ({field, value}) => {
   if(!field) return;
   fullUser.value = {...fullUser.value, [field]: value};
   if(field === 'business_intro') {
@@ -184,15 +184,15 @@ subscribeToRootScopeEvent('business_settings_update', ({field, value}) => {
   }
 }, lifecycle);
 
-subscribeToRootScopeEvent('quick_replies_update', (replies) => {
+subscribeToRootScopeEvent(BACKEND_EVENTS.QUICK_REPLIES_UPDATE, (replies) => {
   quickReplies.value = normalizeQuickRepliesResult(replies).replies;
 }, lifecycle);
 
-subscribeToRootScopeEvent('business_chat_links_update', (links) => {
+subscribeToRootScopeEvent(BACKEND_EVENTS.BUSINESS_CHAT_LINKS_UPDATE, (links) => {
   chatLinks.value = normalizeBusinessChatLinksResult(links);
 }, lifecycle);
 
-subscribeToRootScopeEvent('chat_automation_update', (bot) => {
+subscribeToRootScopeEvent(BACKEND_EVENTS.CHAT_AUTOMATION_UPDATE, (bot) => {
   connectedBot.value = bot;
 }, lifecycle);
 

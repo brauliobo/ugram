@@ -1,6 +1,7 @@
 import {describe, expect, it, vi} from 'vitest';
 import {createPrivacyProfilePhotoController} from '@components/vueTabs/privacyProfilePhotoController';
 import {mockBackend} from '@/tests/helpers/mockBackend';
+import {BACKEND_EVENTS} from '@backend';
 
 function createEventSource() {
   const listeners = new Map();
@@ -35,13 +36,13 @@ describe('privacy profile photo controller', () => {
 
     await expect(controller.refresh()).resolves.toBe(true);
     expect(controller.getSnapshot()).toMatchObject({fallback, isLoading: false});
-    eventSource.emit('user_full_update', 8);
+    eventSource.emit(BACKEND_EVENTS.USER_FULL_UPDATE, 8);
     expect(getProfile).toHaveBeenCalledTimes(1);
-    eventSource.emit('user_full_update', 7);
+    eventSource.emit(BACKEND_EVENTS.USER_FULL_UPDATE, 7);
     await vi.waitFor(() => expect(getProfile).toHaveBeenCalledTimes(2));
 
     controller.dispose();
-    expect(eventSource.removeEventListener).toHaveBeenCalledWith('user_full_update', expect.any(Function));
+    expect(eventSource.removeEventListener).toHaveBeenCalledWith(BACKEND_EVENTS.USER_FULL_UPDATE, expect.any(Function));
   });
 
   it('owns upload cancellation and ignores profile refreshes while uploading', async() => {
@@ -59,7 +60,7 @@ describe('privacy profile photo controller', () => {
 
     expect(controller.beginUpload(progress)).toBe(true);
     expect(controller.getSnapshot()).toMatchObject({isUploading: true, uploadProgress: progress});
-    eventSource.emit('user_full_update', 7);
+    eventSource.emit(BACKEND_EVENTS.USER_FULL_UPDATE, 7);
     expect(getProfile).toHaveBeenCalledTimes(1);
     expect(controller.cancelUpload()).toBe(true);
     expect(progress.cancel).toHaveBeenCalledOnce();

@@ -10,7 +10,7 @@ import Sortable from '@helpers/dom/sortable';
 import {getMiddleware} from '@helpers/middleware';
 import {createFolderReorderController} from '@components/folderReorderController';
 import FolderReorderHandle from '@components/FolderReorderHandle.vue';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 const props = defineProps({
     tab: {type: Object, required: true},
     payload: {type: Object, required: true},
@@ -156,17 +156,17 @@ onMounted(() => {
     i18nAdapter.subscribe(() => {
         languageVersion.value++;
     }, lifecycle);
-    subscribeToRootScopeEvent('premium_toggle', (value) => {
+    subscribeToRootScopeEvent(BACKEND_EVENTS.PREMIUM_TOGGLE, (value) => {
         isPremium.value = value;
         visibleFolders.value = getVisibleFolders(snapshot.value.folders, value);
     }, lifecycle);
-    subscribeToRootScopeEvent('filter_update', (filter) => {
+    subscribeToRootScopeEvent(BACKEND_EVENTS.FILTER_UPDATE, (filter) => {
         void controller.updateFilter(filter);
     }, lifecycle);
-    subscribeToRootScopeEvent('filter_delete', (filter) => {
+    subscribeToRootScopeEvent(BACKEND_EVENTS.FILTER_DELETE, (filter) => {
         controller.deleteFilter(filter.id);
     }, lifecycle);
-    subscribeToRootScopeEvent('filter_order', (order) => {
+    subscribeToRootScopeEvent(BACKEND_EVENTS.FILTER_ORDER, (order) => {
         controller.applyOrder(order);
     }, lifecycle);
     void loadAnimation();

@@ -1,5 +1,5 @@
-import rootScope from '@lib/rootScope';
 import subscribeToRootScopeEvent from '@lib/subscribeToRootScopeEvent';
+import backend, {BACKEND_EVENTS} from '@backend';
 
 let registeredSource;
 
@@ -24,7 +24,7 @@ export function registerAppSettingsSource(source) {
   registeredSource = source;
 }
 
-export function createAppSettingsContract(source, eventSource = rootScope) {
+export function createAppSettingsContract(source, eventSource = backend.events) {
   const getSource = () => requireSource(source);
   const set = source ? source.set : (...args) => getSource().set(...args);
 
@@ -35,7 +35,7 @@ export function createAppSettingsContract(source, eventSource = rootScope) {
       return getSource().set(...path, value);
     },
     subscribe(listener, lifecycle) {
-      return subscribeToRootScopeEvent('settings_updated', ({key, value, settings}) => listener({
+      return subscribeToRootScopeEvent(BACKEND_EVENTS.SETTINGS_UPDATED, ({key, value, settings}) => listener({
         key,
         value,
         settings: createAppSettingsSnapshot(settings)

@@ -1,12 +1,11 @@
 import {mountVueRegion, VueRegionMode} from '@/vue';
-import rootScope from '@lib/rootScope';
 import {getFolderDialogs} from '@stores/dialogs';
 import {appSettingsSource} from '@stores/appSettings';
 import {communitiesStore} from '@stores/communities';
 import {getPeers, peersSource} from '@stores/peers';
 import ArchiveDialogSurface from '@components/archiveDialog/ArchiveDialog.vue';
 import {openStoriesViewer} from '@components/stories/storyViewerMount';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 import {FOLDER_ID_ARCHIVE} from '@backend/constants';
 
 const limit = 10;
@@ -101,18 +100,18 @@ function createArchiveDialogModel({onHasArchiveDialogChanged}) {
   const updateDialog = (dialog) => canKeepDialog(dialog) ? addDialog(dialog) : removeDialog(dialog);
 
   const addListener = (event, listener) => {
-    rootScope.addEventListener(event, listener);
-    listenerSetter.push(() => rootScope.removeEventListener(event, listener));
+    backend.events.addEventListener(event, listener);
+    listenerSetter.push(() => backend.events.removeEventListener(event, listener));
   };
-  addListener('dialog_flush', ({dialog}) => dialog && updateDialog(dialog));
-  addListener('dialogs_multiupdate', (updates) => {
+  addListener(BACKEND_EVENTS.DIALOG_FLUSH, ({dialog}) => dialog && updateDialog(dialog));
+  addListener(BACKEND_EVENTS.DIALOGS_MULTIUPDATE, (updates) => {
     for(const [, update] of updates) {
       if(backend.model.dialog.isDialog(update.dialog)) updateDialog(update.dialog);
     }
   });
-  addListener('dialog_drop', (dialog) => backend.model.dialog.isDialog(dialog) && removeDialog(dialog));
-  addListener('dialog_unread', ({dialog}) => backend.model.dialog.isDialog(dialog) && updateDialog(dialog));
-  addListener('dialog_draft', ({dialog, drop}) => {
+  addListener(BACKEND_EVENTS.DIALOG_DROP, (dialog) => backend.model.dialog.isDialog(dialog) && removeDialog(dialog));
+  addListener(BACKEND_EVENTS.DIALOG_UNREAD, ({dialog}) => backend.model.dialog.isDialog(dialog) && updateDialog(dialog));
+  addListener(BACKEND_EVENTS.DIALOG_DRAFT, ({dialog, drop}) => {
     if(!backend.model.dialog.isDialog(dialog)) return;
     drop ? removeDialog(dialog) : updateDialog(dialog);
   });
@@ -125,12 +124,12 @@ function createArchiveDialogModel({onHasArchiveDialogChanged}) {
     if(!matchesArchived) return;
     void refreshStoriesSegments();
   };
-  addListener('folder_unread', ({id}) => id === FOLDER_ID_ARCHIVE && refreshUnreadCount());
-  addListener('peer_stories', onStoryEvent);
-  addListener('stories_read', onStoryEvent);
-  addListener('story_deleted', onStoryEvent);
-  addListener('story_new', onStoryEvent);
-  addListener('story_update', onStoryEvent);
+  addListener(BACKEND_EVENTS.FOLDER_UNREAD, ({id}) => id === FOLDER_ID_ARCHIVE && refreshUnreadCount());
+  addListener(BACKEND_EVENTS.PEER_STORIES, onStoryEvent);
+  addListener(BACKEND_EVENTS.STORIES_READ, onStoryEvent);
+  addListener(BACKEND_EVENTS.STORY_DELETED, onStoryEvent);
+  addListener(BACKEND_EVENTS.STORY_NEW, onStoryEvent);
+  addListener(BACKEND_EVENTS.STORY_UPDATE, onStoryEvent);
   const unsubscribePeers = peersSource.subscribe((peerSnapshot) => {
     if(disposed || !dialogs.length) return;
     const changedKeys = getChangedPeerKeys(peerSnapshot?.change);

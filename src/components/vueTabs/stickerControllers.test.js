@@ -8,6 +8,7 @@ import {createStickersAndEmojiController} from '@components/vueTabs/stickersAndE
 import {createStickerMediaController} from '@components/vueTabs/stickerMediaController';
 import StickerMedia from '@components/vueTabs/StickerMedia.vue';
 import {mockBackend} from '@/tests/helpers/mockBackend';
+import {BACKEND_EVENTS} from '@backend';
 
 function eventSource() {
   const listeners = new Map();
@@ -58,7 +59,7 @@ describe('sticker settings controllers', () => {
     resolveFirst([covered(set(1))]);
     await initial;
     expect(controller.getSnapshot().sets.map(({id}) => id)).toEqual([2]);
-    source.emit('stickers_installed', set(2, true));
+    source.emit(BACKEND_EVENTS.STICKERS_INSTALLED, set(2, true));
     expect(controller.getSnapshot().installed['2']).toBe(true);
     controller.dispose();
     expect(source.removeEventListener).toHaveBeenCalledTimes(2);
@@ -73,7 +74,7 @@ describe('sticker settings controllers', () => {
         getStickerSet: vi.fn(async() => ({set: previewSet, documents: [document(103)]})),
         toggleStickerSet: vi.fn(async(value) => {
           value.installed_date = 1;
-          source.emit('stickers_installed', value);
+          source.emit(BACKEND_EVENTS.STICKERS_INSTALLED, value);
           return true;
         })
       }
@@ -133,7 +134,7 @@ describe('sticker settings controllers', () => {
     await controller.reorder(['2', '1']);
     expect(controller.getSnapshot().stickerSets.map(({id}) => id)).toEqual([2, 1]);
     expect(reorderStickerSets).toHaveBeenCalledWith(['2', '1']);
-    source.emit('stickers_deleted', set(2));
+    source.emit(BACKEND_EVENTS.STICKERS_DELETED, set(2));
     expect(controller.getSnapshot().stickerSets.map(({id}) => id)).toEqual([1]);
     controller.dispose();
     expect(source.removeEventListener).toHaveBeenCalledTimes(6);

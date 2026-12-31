@@ -9,7 +9,6 @@ import {getMiddleware} from '@helpers/middleware';
 import {IS_MOBILE} from '@environment/userAgent';
 import {canFocus} from '@helpers/dom/canFocus';
 import windowSize from '@helpers/windowSize';
-import rootScope from '@lib/rootScope';
 
 import {createContactsController} from '@components/sidebarLeft/tabs/contactsController';
 import backend from '@backend';
@@ -55,7 +54,7 @@ const controller = createContactsController({
     isContact: (userId) => backend.users.isContact(userId),
     list,
     getPageSize: () => windowSize.height / 56 * 1.25 | 0,
-    eventSource: rootScope
+    eventSource: backend.events
 });
 const unsubscribe = controller.subscribe((snapshot) => {
     state.value = snapshot;

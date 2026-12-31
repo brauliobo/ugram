@@ -1,4 +1,4 @@
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 const SEARCH_DEBOUNCE = 300;
 export function extractStickerSetShortName(value) {
     const trimmed = value.trim();
@@ -65,8 +65,8 @@ export function createGroupStickersController(options) {
             return;
         void updateChat().catch((error) => reportError(error));
     };
-    eventSource === null || eventSource === void 0 ? void 0 : eventSource.addEventListener('chat_full_update', onChatFullUpdate);
-    eventSource === null || eventSource === void 0 ? void 0 : eventSource.addEventListener('chat_update', onChatUpdate);
+    eventSource === null || eventSource === void 0 ? void 0 : eventSource.addEventListener(BACKEND_EVENTS.CHAT_FULL_UPDATE, onChatFullUpdate);
+    eventSource === null || eventSource === void 0 ? void 0 : eventSource.addEventListener(BACKEND_EVENTS.CHAT_UPDATE, onChatUpdate);
     const load = async() => {
         var _a;
         if(disposed)
@@ -192,8 +192,8 @@ export function createGroupStickersController(options) {
             searchRequestId++;
             if (searchTimer)
                 clearTimeout(searchTimer);
-            eventSource === null || eventSource === void 0 ? void 0 : eventSource.removeEventListener('chat_full_update', onChatFullUpdate);
-            eventSource === null || eventSource === void 0 ? void 0 : eventSource.removeEventListener('chat_update', onChatUpdate);
+            eventSource === null || eventSource === void 0 ? void 0 : eventSource.removeEventListener(BACKEND_EVENTS.CHAT_FULL_UPDATE, onChatFullUpdate);
+            eventSource === null || eventSource === void 0 ? void 0 : eventSource.removeEventListener(BACKEND_EVENTS.CHAT_UPDATE, onChatUpdate);
             listeners.clear();
         }
     };

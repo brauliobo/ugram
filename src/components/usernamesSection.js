@@ -6,12 +6,11 @@ import Sortable from '@helpers/dom/sortable';
 import noop from '@helpers/noop';
 import SortedList from '@helpers/sortedList';
 import { i18n } from '@lib/langPack';
-import rootScope from '@lib/rootScope';
 import confirmationPopup from '@components/confirmationPopup';
 import Icon from '@components/icon';
 import Row from '@components/row';
 import SettingSection from '@components/settingSection';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 const CLASS_NAME = 'usernames';
 export class UsernameRow extends Row {
     constructor(isLink, icon = 'limit_link', color, titleRight, subtitleRight) {
@@ -102,7 +101,7 @@ export default class UsernamesSection extends SettingSection {
             section.container.classList.toggle('hide', !sortedList.getAll().size);
         };
         applyUsernames(peer.usernames);
-        listenerSetter.add(rootScope)('peer_title_edit', async ({ peerId: _peerId }) => {
+        listenerSetter.add(backend.events)(BACKEND_EVENTS.PEER_TITLE_EDIT, async ({ peerId: _peerId }) => {
             if (_peerId !== peerId) {
                 return;
             }

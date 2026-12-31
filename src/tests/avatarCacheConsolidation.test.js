@@ -141,6 +141,7 @@ import {createSessionAvatarController} from '@components/vueTabs/sessionAvatarCo
 import {AppAvatarsManager} from '@appManagers/appAvatarsManager';
 import ThumbsStorage from '@lib/storages/thumbs';
 import CacheStorageController from '@lib/files/cacheStorage';
+import {BACKEND_EVENTS} from '@backend';
 
 const flush = async() => {
   await Promise.resolve();
@@ -389,25 +390,25 @@ describe('Avatar & icon cache consolidation and recovery', () => {
 
     // Unrelated peer_cache_update does NOT churn a healthy loaded avatar
     loadAvatar.mockClear();
-    eventSource.dispatch('peer_cache_update', 105);
+    eventSource.dispatch(BACKEND_EVENTS.PEER_CACHE_UPDATE, 105);
     await flush();
     expect(loadAvatar).not.toHaveBeenCalled();
 
     // New photo_id on peer_cache_update refreshes immediately
     currentPeer = makePeer(105, 'Margaret', 'photo-105-v2');
     loadAvatar.mockResolvedValueOnce('blob:new-photo-v2');
-    eventSource.dispatch('peer_cache_update', 105);
+    eventSource.dispatch(BACKEND_EVENTS.PEER_CACHE_UPDATE, 105);
     await flush();
     expect(controller.getSnapshot().imageUrl).toBe('blob:new-photo-v2');
 
     // Connection recovery retries failed avatar immediately
     currentPeer = makePeer(105, 'Margaret', 'photo-105-v3');
     loadAvatar.mockRejectedValueOnce(new Error('OFFLINE')).mockResolvedValueOnce('blob:reconnected-v3');
-    eventSource.dispatch('peer_cache_update', 105);
+    eventSource.dispatch(BACKEND_EVENTS.PEER_CACHE_UPDATE, 105);
     await flush();
     expect(controller.getSnapshot().error).toBeInstanceOf(Error);
 
-    eventSource.dispatch('connection_status_change', {status: ConnectionStatus.Connected});
+    eventSource.dispatch(BACKEND_EVENTS.CONNECTION_STATUS_CHANGE, {status: ConnectionStatus.Connected});
     await flush();
     expect(controller.getSnapshot().imageUrl).toBe('blob:reconnected-v3');
 

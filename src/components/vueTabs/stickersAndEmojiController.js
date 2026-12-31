@@ -4,7 +4,7 @@ import {
   removeStickerSet,
   upsertStickerSet
 } from '@components/vueTabs/stickersAndEmojiModel';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 
 function createSnapshot() {
   return {
@@ -77,12 +77,12 @@ export function createStickersAndEmojiController(options) {
   const listen = (name, handler) => options.eventSource?.addEventListener(name, handler);
   const unlisten = (name, handler) => options.eventSource?.removeEventListener(name, handler);
 
-  listen('stickers_installed', onInstalled);
-  listen('stickers_deleted', onDeleted);
-  listen('stickers_order', onOrder);
-  listen('stickers_top', onTop);
-  listen('sticker_set_updated', onAuthoringUpdate);
-  listen('quick_reaction', onQuickReaction);
+  listen(BACKEND_EVENTS.STICKERS_INSTALLED, onInstalled);
+  listen(BACKEND_EVENTS.STICKERS_DELETED, onDeleted);
+  listen(BACKEND_EVENTS.STICKERS_ORDER, onOrder);
+  listen(BACKEND_EVENTS.STICKERS_TOP, onTop);
+  listen(BACKEND_EVENTS.STICKER_SET_UPDATED, onAuthoringUpdate);
+  listen(BACKEND_EVENTS.QUICK_REACTION, onQuickReaction);
 
   async function loadQuickReaction() {
     const currentRequest = requestId;
@@ -182,12 +182,12 @@ export function createStickersAndEmojiController(options) {
         return;
       disposed = true;
       requestId++;
-      unlisten('stickers_installed', onInstalled);
-      unlisten('stickers_deleted', onDeleted);
-      unlisten('stickers_order', onOrder);
-      unlisten('stickers_top', onTop);
-      unlisten('sticker_set_updated', onAuthoringUpdate);
-      unlisten('quick_reaction', onQuickReaction);
+      unlisten(BACKEND_EVENTS.STICKERS_INSTALLED, onInstalled);
+      unlisten(BACKEND_EVENTS.STICKERS_DELETED, onDeleted);
+      unlisten(BACKEND_EVENTS.STICKERS_ORDER, onOrder);
+      unlisten(BACKEND_EVENTS.STICKERS_TOP, onTop);
+      unlisten(BACKEND_EVENTS.STICKER_SET_UPDATED, onAuthoringUpdate);
+      unlisten(BACKEND_EVENTS.QUICK_REACTION, onQuickReaction);
       listeners.clear();
     }
   };

@@ -1,5 +1,4 @@
-import backend from '@backend';
-import rootScope from '@lib/rootScope';
+import backend, {BACKEND_EVENTS} from '@backend';
 import {
   getQuickReplyPreviewText,
   normalizeQuickRepliesResult
@@ -80,7 +79,7 @@ export class QuickReplyHelper {
     this.chatInput = options.chatInput || null;
     this.onSelect = options.onSelect || null;
     this.onSent = options.onSent || null;
-    this.eventSource = options.eventSource || rootScope;
+    this.eventSource = options.eventSource || backend.events;
 
     this.cachedReplies = null;
     this.messagesById = new Map();
@@ -113,8 +112,8 @@ export class QuickReplyHelper {
       this.messagesById.clear();
     };
 
-    this.eventSource?.addEventListener?.('quick_replies_update', this.handleQuickRepliesUpdate);
-    this.eventSource?.addEventListener?.('quick_replies_invalidated', this.handleQuickRepliesInvalidated);
+    this.eventSource?.addEventListener?.(BACKEND_EVENTS.QUICK_REPLIES_UPDATE, this.handleQuickRepliesUpdate);
+    this.eventSource?.addEventListener?.(BACKEND_EVENTS.QUICK_REPLIES_INVALIDATED, this.handleQuickRepliesInvalidated);
   }
 
   getBusinessManager() {
@@ -250,8 +249,8 @@ export class QuickReplyHelper {
 
   destroy() {
     this.hide();
-    this.eventSource?.removeEventListener?.('quick_replies_update', this.handleQuickRepliesUpdate);
-    this.eventSource?.removeEventListener?.('quick_replies_invalidated', this.handleQuickRepliesInvalidated);
+    this.eventSource?.removeEventListener?.(BACKEND_EVENTS.QUICK_REPLIES_UPDATE, this.handleQuickRepliesUpdate);
+    this.eventSource?.removeEventListener?.(BACKEND_EVENTS.QUICK_REPLIES_INVALIDATED, this.handleQuickRepliesInvalidated);
     this.container?.remove();
     this.container = null;
     this.list = null;

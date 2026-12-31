@@ -1,7 +1,7 @@
 import isSameUserId from '@helpers/isSameUserId';
 import {createAdapterLifecycle} from '@/vue/adapters/lifecycle';
 import {subscribeToRootScopeEvent} from '@/vue/adapters/rootScope';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 
 export function getConnectedBotPeerId(connectedBot) {
   return connectedBot.bot_id.toPeerId(false);
@@ -40,7 +40,7 @@ export function createConnectedBotSessionController(options) {
   };
   const onError = options.onError || (() => {});
 
-  subscribeToRootScopeEvent('chat_automation_update', handleConnectedBotUpdate, lifecycle, options.eventSource);
+  subscribeToRootScopeEvent(BACKEND_EVENTS.CHAT_AUTOMATION_UPDATE, handleConnectedBotUpdate, lifecycle, options.eventSource);
 
   async function terminate() {
     if(lifecycle.disposed || isClosed || isTerminating) return false;

@@ -1,7 +1,6 @@
 <script setup>
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
-import rootScope from '@lib/rootScope';
 import Button from '@/vue/common/buttons/Button.vue';
 import Row from '@/vue/common/layout/Row.vue';
 import Section from '@/vue/common/layout/Section.vue';
@@ -13,6 +12,7 @@ import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import {createGroupStickersController, isGroupStickerSetCurrent} from '@components/vueTabs/groupStickersModel';
 import {appImManager} from '@lib/appImManagerInstance';
 import anchorCallback from '@helpers/dom/anchorCallback';
+import backend from '@backend';
 const props = defineProps({
   tab: {type: Object, required: true},
   payload: {type: Object, required: true},
@@ -296,7 +296,7 @@ Stack.group-stickers-tab(
   StickerSetPreview(
     v-if="previewSet"
     :set="previewSet"
-    :event-source="eventSource || rootScope"
+    :event-source="eventSource || backend.events"
     :is-emoji="isEmoji"
     :media-controller-factory="mediaControllerFactory"
     @close="previewSet = undefined"

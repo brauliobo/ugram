@@ -13,7 +13,7 @@ import Stack from '@/vue/common/layout/Stack.vue';
 import Range from '@/vue/common/inputs/Range.vue';
 import {createAdapterLifecycle, createI18nAdapter, subscribeToRootScopeEvent} from '@/vue/adapters';
 import {calculateStarsCommissionAndWithdrawalPrice, DEFAULT_STARS_AMOUNT, getStarsRangeState, MessagesPrivacyController, MessagesPrivacyOption, totalStars, totalUnits, unitsToStars} from '@components/vueTabs/privacyMessagesModel';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 import PopupPremium from '@components/popups/premium';
 
 const props = defineProps({
@@ -158,7 +158,7 @@ i18nAdapter.subscribe(() => {
   languageVersion.value++;
   void nextTick(renderOptionCaption);
 }, lifecycle);
-subscribeToRootScopeEvent('premium_toggle', (value) => {
+subscribeToRootScopeEvent(BACKEND_EVENTS.PREMIUM_TOGGLE, (value) => {
   isPremium.value = value;
   controller.setPremium(value);
 }, lifecycle);

@@ -9,7 +9,7 @@ import Row from '@/vue/common/layout/Row.vue';
 import SectionHeader from '@/vue/common/layout/SectionHeader.vue';
 import SearchInput from '@/vue/common/inputs/SearchInput.vue';
 import {createLanguageOptions, createLanguageOptionsFromCatalog, filterLanguageOptions, getDoNotTranslateLanguages, isLanguageCodeSelected} from '@components/vueTabs/languageSettingsModel';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 
 const settingsAdapter = createAppSettingsAdapter();
 const i18nAdapter = createI18nAdapter();
@@ -32,7 +32,7 @@ settingsAdapter.subscribe(({settings: nextSettings}) => {
 i18nAdapter.subscribe(() => {
   languageVersion.value += 1;
 }, lifecycle);
-subscribeToRootScopeEvent('premium_toggle', (value) => {
+subscribeToRootScopeEvent(BACKEND_EVENTS.PREMIUM_TOGGLE, (value) => {
   premium.value = value;
 }, lifecycle);
 

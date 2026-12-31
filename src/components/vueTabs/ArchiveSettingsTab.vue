@@ -3,7 +3,7 @@ import confirmationPopup from '@components/confirmationPopup';
 import Icon from '@components/icon';
 import {applyArchiveSettings, archiveSettingsEqual, createArchiveSettingsDraft, readArchiveSettings} from '@components/vueTabs/archiveSettingsModel';
 import {createAdapterLifecycle, createI18nAdapter, subscribeToRootScopeEvent} from '@/vue/adapters';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 const props = defineProps({
     tab: {type: Object, required: true}
 });
@@ -21,7 +21,7 @@ let saveButton;
 i18nAdapter.subscribe(() => {
     languageVersion.value += 1;
 }, lifecycle);
-subscribeToRootScopeEvent('premium_toggle', (value) => {
+subscribeToRootScopeEvent(BACKEND_EVENTS.PREMIUM_TOGGLE, (value) => {
     isPremium.value = value;
 }, lifecycle);
 const hasChanges = computed(() => !archiveSettingsEqual(draft, initialValues.value));

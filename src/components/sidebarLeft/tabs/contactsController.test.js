@@ -10,6 +10,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 import '@helpers/peerIdPolyfill';
 import { describe, expect, it, vi } from 'vitest';
 import { createContactsController } from '@components/sidebarLeft/tabs/contactsController';
+import {BACKEND_EVENTS} from '@backend';
 function createEventSource() {
     const listeners = new Map();
     const source = {
@@ -88,11 +89,11 @@ describe('contacts controller', () => {
             eventSource: events.source
         });
         yield controller.open();
-        events.dispatch('contacts_update', 2);
+        events.dispatch(BACKEND_EVENTS.CONTACTS_UPDATE, 2);
         yield Promise.resolve();
         expect(peerIds).toEqual([1, 2..toPeerId()]);
         controller.dispose();
-        events.dispatch('contacts_update', 1);
+        events.dispatch(BACKEND_EVENTS.CONTACTS_UPDATE, 1);
         yield Promise.resolve();
         expect(peerIds).toEqual([1, 2..toPeerId()]);
     }));
@@ -127,7 +128,7 @@ describe('contacts controller', () => {
             eventSource: events.source
         });
         yield controller.open('Ada');
-        events.dispatch('contacts_update', 2);
+        events.dispatch(BACKEND_EVENTS.CONTACTS_UPDATE, 2);
         yield Promise.resolve();
         yield Promise.resolve();
         expect(getContactsPeerIds).toHaveBeenCalledTimes(2);

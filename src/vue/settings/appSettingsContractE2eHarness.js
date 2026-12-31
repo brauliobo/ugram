@@ -1,6 +1,7 @@
 import {mountVue} from '@/vue';
 import {createAppSettingsAdapter} from '@/vue/adapters';
 import AppSettingsContractHarness from '@/vue/settings/AppSettingsContractHarness.vue';
+import {BACKEND_EVENTS} from '@backend';
 
 function createEventSource() {
   const listeners = new Map();
@@ -60,13 +61,13 @@ export function mountAppSettingsContractE2eHarness() {
     },
     emitTheme(theme) {
       settings = {...settings, theme};
-      eventSource.emit('settings_updated', {
+      eventSource.emit(BACKEND_EVENTS.SETTINGS_UPDATED, {
         key: 'settings.theme',
         settings,
         value: theme
       });
     },
-    getListenerCount: () => eventSource.listenerCount('settings_updated')
+    getListenerCount: () => eventSource.listenerCount(BACKEND_EVENTS.SETTINGS_UPDATED)
   };
 
   window.__appSettingsContractE2E = api;

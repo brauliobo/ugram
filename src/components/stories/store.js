@@ -1,5 +1,4 @@
-import rootScope from '@lib/rootScope';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 
 export const STORY_DURATION = 5000;
 
@@ -10,7 +9,7 @@ function bindPositions() {
   if(positionsBound)
     return;
   positionsBound = true;
-  rootScope.addEventListener('stories_position', ({peerId, position}) => {
+  backend.events.addEventListener(BACKEND_EVENTS.STORIES_POSITION, ({peerId, position}) => {
     if(position)
       globalPositions.set(peerId, position);
     else
@@ -256,12 +255,12 @@ export function createStoriesStore(props = {}) {
     peer.stories = peer.stories.filter(story => story.id !== id);
     emit();
   };
-  rootScope.addEventListener('story_new', onUpdate);
-  rootScope.addEventListener('story_update', onUpdate);
-  rootScope.addEventListener('story_deleted', onDelete);
-  cleanups.push(() => rootScope.removeEventListener('story_new', onUpdate));
-  cleanups.push(() => rootScope.removeEventListener('story_update', onUpdate));
-  cleanups.push(() => rootScope.removeEventListener('story_deleted', onDelete));
+  backend.events.addEventListener(BACKEND_EVENTS.STORY_NEW, onUpdate);
+  backend.events.addEventListener(BACKEND_EVENTS.STORY_UPDATE, onUpdate);
+  backend.events.addEventListener(BACKEND_EVENTS.STORY_DELETED, onDelete);
+  cleanups.push(() => backend.events.removeEventListener(BACKEND_EVENTS.STORY_NEW, onUpdate));
+  cleanups.push(() => backend.events.removeEventListener(BACKEND_EVENTS.STORY_UPDATE, onUpdate));
+  cleanups.push(() => backend.events.removeEventListener(BACKEND_EVENTS.STORY_DELETED, onDelete));
   const store = {
     state,
     actions,

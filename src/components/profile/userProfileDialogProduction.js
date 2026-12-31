@@ -15,7 +15,6 @@ import {
 } from '@helpers/isDeletedOrUnavailableError';
 import appImManager from '@lib/appImManager';
 import {i18n} from '@lib/langPack';
-import rootScope from '@lib/rootScope';
 import {appSettings, appSettingsSource} from '@stores/appSettings';
 import {openAvatarPhotoViewer, openPinnedGiftViewer} from '@components/mediaViewer/profileDetailViewerMount';
 import {isRelevantProfileSettingsUpdate, matchesProfilePeerEvent} from './peerProfileController';
@@ -27,7 +26,7 @@ import {
   createUserProfileDialogViewController
 } from './userProfileDialogController';
 import {getUserProfileDialogSnapshot, ProfileDialogSection} from './userProfileDialogModel';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 import {SearchFilterKind} from '@backend/model';
 
 function getMediaCounterFilters() {
@@ -299,8 +298,8 @@ async function loadProductionSnapshot(peerId) {
 
 function subscribeToProductionProfile(peerId, refresh) {
   const listenerSetter = new ListenerSetter();
-  for(const event of ['contacts_update', 'peer_full_update', 'user_update']) {
-    listenerSetter.add(rootScope)(event, (payload) => {
+  for(const event of [BACKEND_EVENTS.CONTACTS_UPDATE, BACKEND_EVENTS.PEER_FULL_UPDATE, BACKEND_EVENTS.USER_UPDATE]) {
+    listenerSetter.add(backend.events)(event, (payload) => {
       if(matchesProfilePeerEvent(event, payload, {peerId})) {
         refresh();
       }

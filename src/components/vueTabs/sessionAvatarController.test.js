@@ -13,6 +13,7 @@ vi.mock('@lib/rootScope', () => ({
 
 import {createSessionAvatarController} from '@components/vueTabs/sessionAvatarController';
 import {mockBackend} from '@/tests/helpers/mockBackend';
+import {BACKEND_EVENTS} from '@backend';
 
 function createEventSource() {
   const listeners = new Map();
@@ -150,7 +151,7 @@ describe('session avatar controller', () => {
     expect(context.dependencies.pinObjectURL).toHaveBeenCalledExactlyOnceWith('blob:video');
 
     context.setPeer(user());
-    context.eventSource.dispatch('avatar_update', {peerId: 42});
+    context.eventSource.dispatch(BACKEND_EVENTS.AVATAR_UPDATE, {peerId: 42});
     await flush();
     expect(context.unpin).toHaveBeenCalledOnce();
     expect(context.controller.getSnapshot()).toMatchObject({hasPhoto: false, initials: 'AE'});
@@ -160,12 +161,12 @@ describe('session avatar controller', () => {
     expect(context.middleware.helper.destroy).toHaveBeenCalledOnce();
   });
 
-  it.each(['peer_title_edit', 'peer_full_update'])('reacts to matching %s events', async(eventName) => {
+  it.each([BACKEND_EVENTS.PEER_TITLE_EDIT, BACKEND_EVENTS.PEER_FULL_UPDATE])('reacts to matching %s events', async(eventName) => {
     const context = setup();
     await context.controller.refresh();
     context.setPeer({...user(), first_name: 'Beatrice', last_name: 'Updated'});
 
-    context.eventSource.dispatch(eventName, eventName === 'peer_full_update' ? 42 : {peerId: 42});
+    context.eventSource.dispatch(eventName, eventName === BACKEND_EVENTS.PEER_FULL_UPDATE ? 42 : {peerId: 42});
     await flush();
 
     expect(context.controller.getSnapshot()).toMatchObject({initials: 'BU', label: 'Beatrice Updated'});
@@ -276,7 +277,7 @@ describe('session avatar controller', () => {
     context.controller.dispose();
   });
 
-  it.each(['peer_title_edit', 'peer_full_update'])('skips full refresh on %s when photo_id is unchanged and patches metadata in place', async(eventName) => {
+  it.each([BACKEND_EVENTS.PEER_TITLE_EDIT, BACKEND_EVENTS.PEER_FULL_UPDATE])('skips full refresh on %s when photo_id is unchanged and patches metadata in place', async(eventName) => {
     const context = setup({peer: user(photo('same-photo', true)), withVideo: true});
     await context.controller.refresh();
     await flush();
@@ -284,7 +285,7 @@ describe('session avatar controller', () => {
     context.avatarProxy.loadAvatar.mockClear();
     context.setPeer({...user(photo('same-photo', true)), first_name: 'Clara', last_name: 'Renamed'});
 
-    context.eventSource.dispatch(eventName, eventName === 'peer_full_update' ? 42 : {peerId: 42});
+    context.eventSource.dispatch(eventName, eventName === BACKEND_EVENTS.PEER_FULL_UPDATE ? 42 : {peerId: 42});
     await flush();
 
     expect(context.avatarProxy.loadAvatar).not.toHaveBeenCalled();

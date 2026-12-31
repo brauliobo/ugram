@@ -1,4 +1,4 @@
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 
 function createSnapshot(set) {
   return {
@@ -31,8 +31,8 @@ export function createStickerSetPreviewController(options) {
   const onInstalled = (set) => updateSet(set);
   const onDeleted = (set) => updateSet(set);
 
-  options.eventSource?.addEventListener('stickers_installed', onInstalled);
-  options.eventSource?.addEventListener('stickers_deleted', onDeleted);
+  options.eventSource?.addEventListener(BACKEND_EVENTS.STICKERS_INSTALLED, onInstalled);
+  options.eventSource?.addEventListener(BACKEND_EVENTS.STICKERS_DELETED, onDeleted);
 
   return {
     getSnapshot: () => snapshot,
@@ -96,8 +96,8 @@ export function createStickerSetPreviewController(options) {
         return;
       disposed = true;
       requestId++;
-      options.eventSource?.removeEventListener('stickers_installed', onInstalled);
-      options.eventSource?.removeEventListener('stickers_deleted', onDeleted);
+      options.eventSource?.removeEventListener(BACKEND_EVENTS.STICKERS_INSTALLED, onInstalled);
+      options.eventSource?.removeEventListener(BACKEND_EVENTS.STICKERS_DELETED, onDeleted);
       listeners.clear();
     }
   };

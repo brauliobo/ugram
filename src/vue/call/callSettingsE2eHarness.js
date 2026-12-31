@@ -9,6 +9,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 };
 import { mountVueRegion } from '@/vue';
 import CallSettingsPopup from '@/vue/call/CallSettingsPopup.vue';
+import {BACKEND_EVENTS} from '@backend';
 function createSettingsAdapter() {
     let settings = {
         callDevices: {
@@ -96,7 +97,7 @@ function createEventSource() {
     return {
         source: {
             addEventListener: (name, listener) => {
-                if (name === 'group_call_update')
+                if (name === BACKEND_EVENTS.GROUP_CALL_UPDATE)
                     listeners.add(listener);
             },
             removeEventListener: (_name, listener) => listeners.delete(listener)

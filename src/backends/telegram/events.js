@@ -115,6 +115,11 @@ export const TELEGRAM_EVENT_MAP = Object.freeze({
   [BACKEND_EVENTS.PROMO_DATA_UPDATE]: 'promo_data_update',
   [BACKEND_EVENTS.QUICK_REACTION]: 'quick_reaction',
   [BACKEND_EVENTS.QUICK_REPLIES_UPDATE]: 'quick_replies_update',
+  [BACKEND_EVENTS.QUICK_REPLIES_INVALIDATED]: 'quick_replies_invalidated',
+  [BACKEND_EVENTS.AVATAR_UPDATE]: 'avatar_update',
+  [BACKEND_EVENTS.BOT_RECOMMENDATIONS_UPDATE]: 'bot_recommendations_update',
+  [BACKEND_EVENTS.STICKER_SET_UPDATED]: 'sticker_set_updated',
+  [BACKEND_EVENTS.STORY_ALBUMS_REORDERED]: 'story_albums_reordered',
   [BACKEND_EVENTS.REPLIES_SHORT_UPDATE]: 'replies_short_update',
   [BACKEND_EVENTS.REPLIES_UPDATED]: 'replies_updated',
   [BACKEND_EVENTS.SAVED_RINGTONES_UPDATE]: 'saved_ringtones_update',
@@ -151,6 +156,7 @@ export const TELEGRAM_EVENT_MAP = Object.freeze({
   [BACKEND_EVENTS.WEB_VIEW_RESULT_SENT]: 'web_view_result_sent'
 });
 
+const EVENT_NAMES = new Set(Object.values(BACKEND_EVENTS));
 const localListeners = new Map();
 const wrappedRootScopeListeners = new WeakMap();
 
@@ -182,6 +188,10 @@ export function emitTelegramEvent(neutralName, payload) {
 
 export function createTelegramEvents() {
   const addEventListener = (name, listener, options) => {
+    if(!EVENT_NAMES.has(name)) {
+      throw new Error(`Unknown backend event: ${name}`);
+    }
+
     const rawName = TELEGRAM_EVENT_MAP[name];
     if(rawName) {
       addTelegramRootScopeListener(rawName, wrapListenerForDev(listener), options);

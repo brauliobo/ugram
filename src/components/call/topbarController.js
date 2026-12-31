@@ -10,7 +10,7 @@ import callsController from '@lib/calls/callsController';
 import groupCallsController from '@lib/calls/groupCallsController';
 import rtmpCallsController, {RtmpCallInstance} from '@lib/calls/rtmpCallsController';
 import {callPlateState, privateCallStatus} from './topbarModel';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 
 const emptySnapshot = () => ({
   avatarPeers: [],
@@ -181,10 +181,10 @@ export function createCallTopbarController(options) {
   listeners.add(callsController)('accepting', setInstance);
   listeners.add(groupCallsController)('instance', setInstance);
   listeners.add(rtmpCallsController)('currentCallChanged', setInstance);
-  listeners.add(options.eventSource)('group_call_update', (call) => {
+  listeners.add(options.eventSource)(BACKEND_EVENTS.GROUP_CALL_UPDATE, (call) => {
     if(instance instanceof GroupCallInstance && String(instance.id) === String(call.id)) refresh();
   });
-  listeners.add(options.eventSource)('group_call_participant', ({groupCallId}) => {
+  listeners.add(options.eventSource)(BACKEND_EVENTS.GROUP_CALL_PARTICIPANT, ({groupCallId}) => {
     if(instance instanceof GroupCallInstance && String(instance.id) === String(groupCallId)) void refreshConferenceAvatars(instance);
   });
   durationTimer = window.setInterval(() => {

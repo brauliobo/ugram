@@ -18,7 +18,7 @@ import {
   keyToSound,
   soundToKey
 } from '@components/vueTabs/ringtonesModel';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 
 const props = defineProps({
   notifySettings: {type: Object, default: () => ({})},
@@ -167,7 +167,7 @@ onMounted(() => {
   lifecycle.onDispose(controller.subscribe((nextSnapshot) => {
     snapshot.value = nextSnapshot;
   }));
-  subscribeToRootScopeEvent('saved_ringtones_update', () => {
+  subscribeToRootScopeEvent(BACKEND_EVENTS.SAVED_RINGTONES_UPDATE, () => {
     void controller?.load(true);
   }, lifecycle);
   void controller.load();

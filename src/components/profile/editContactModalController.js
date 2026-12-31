@@ -10,7 +10,7 @@ import {
   validateEditContactDraft
 } from '@components/vueTabs/editContactModel';
 import {createAdapterLifecycle, createI18nAdapter, subscribeToRootScopeEvent} from '@/vue/adapters';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 
 export function createEditContactModalController(options) {
   const actions = options.actions || createEditContactActions();
@@ -172,7 +172,7 @@ export function createEditContactModalController(options) {
           languageVersion++;
           emit();
         }, lifecycle);
-        subscribeToRootScopeEvent('notify_settings', async(update) => {
+        subscribeToRootScopeEvent(BACKEND_EVENTS.NOTIFY_SETTINGS, async(update) => {
           if(!data || !backend.model.notification.isNotifyPeer(update.peer) || backend.model.peer.peerId(update.peer.peer) !== options.peerId) {
             return;
           }
@@ -182,7 +182,7 @@ export function createEditContactModalController(options) {
             emit();
           }
         }, lifecycle, options.eventSource);
-        subscribeToRootScopeEvent('peer_title_edit', async({peerId: updatedPeerId}) => {
+        subscribeToRootScopeEvent(BACKEND_EVENTS.PEER_TITLE_EDIT, async({peerId: updatedPeerId}) => {
           if(updatedPeerId !== options.peerId || !editContactController) {
             return;
           }

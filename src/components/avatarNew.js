@@ -1,7 +1,6 @@
 import {getMiddleware} from '@helpers/middleware';
 import deferredPromise from '@helpers/cancellablePromise';
 import deepEqual from '@helpers/object/deepEqual';
-import rootScope from '@lib/rootScope';
 import {readSwrThenFetch} from '@helpers/fromLocalThenFetch';
 import {peerStoriesSegmentsStore} from '@stores/uiQueries';
 import getPeerInitials from '@components/wrappers/getPeerInitials';
@@ -20,7 +19,7 @@ import wrapPhoto from '@components/wrappers/photo';
 import {createAutoDeleteIcon} from '@components/autoDeleteIcon';
 import {createSessionAvatarController} from '@components/vueTabs/sessionAvatarController';
 import {appendContent} from '@components/sharedMedia/dom';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 
 const FADE_IN_DURATION = 200;
 
@@ -676,9 +675,9 @@ export function AvatarNew(inputProps = {}) {
       if(eventPeerId === undefined || eventPeerId !== props.peerId) return;
       void avatar.updateStoriesSegments();
     };
-    ['peer_stories', 'stories_read', 'story_deleted', 'story_new'].forEach((name) => {
-      rootScope.addEventListener(name, storyListener);
-      listeners.push(() => rootScope.removeEventListener?.(name, storyListener));
+    [BACKEND_EVENTS.PEER_STORIES, BACKEND_EVENTS.STORIES_READ, BACKEND_EVENTS.STORY_DELETED, BACKEND_EVENTS.STORY_NEW].forEach((name) => {
+      backend.events.addEventListener(name, storyListener);
+      listeners.push(() => backend.events.removeEventListener(name, storyListener));
     });
   }
   void render();

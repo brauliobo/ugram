@@ -3,6 +3,7 @@ import {getMiddleware} from '@helpers/middleware';
 import {mountVue} from '@/vue';
 import ConnectedBotSessionTab from '@components/vueTabs/ConnectedBotSessionTab.vue';
 import {patchE2eBackend} from '@/vue/settings/e2eBackendPatch';
+import {BACKEND_EVENTS} from '@backend';
 
 function connectedBot(botId = 73, device = 'Preview browser', location = 'Testland') {
   return {_: 'connectedBot', bot_id: botId, date: 1700000000, device, location};
@@ -47,7 +48,7 @@ export function mountConnectedBotSessionE2E() {
       host.remove();
       delete window.__connectedBotSessionVueE2E;
     },
-    dispatchUpdate: (nextConnectedBot) => eventSource.dispatch('chat_automation_update', nextConnectedBot),
+    dispatchUpdate: (nextConnectedBot) => eventSource.dispatch(BACKEND_EVENTS.CHAT_AUTOMATION_UPDATE, nextConnectedBot),
     getSnapshot: () => ({automationCalls, closeCalls}),
     releaseUpdate: () => deferredRelease?.(),
     setDeferUpdate: (value) => deferUpdate = value,

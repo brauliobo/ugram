@@ -3,9 +3,8 @@ import {pinObjectURL} from '@helpers/objectUrl';
 import {getPeerDisplayName} from '@helpers/peerDisplayName';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import {ConnectionStatus} from '@lib/mtproto/connectionStatus';
-import rootScope from '@lib/rootScope';
 import getAbbreviation from '@lib/richTextProcessor/getAbbreviation';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 
 const MAX_IMAGE_RECOVERY_ATTEMPTS = 2;
 const MAX_VIDEO_RECOVERY_ATTEMPTS = 1;
@@ -127,7 +126,7 @@ function createChildMiddlewareHelper(middleware) {
 
 export function createSessionAvatarController(options, dependencies = {}) {
   const avatarProxy = dependencies.avatarProxy || apiManagerProxy;
-  const eventSource = dependencies.eventSource || rootScope;
+  const eventSource = dependencies.eventSource || backend.events;
   const myId = dependencies.myId ?? backend.session.peekMyId();
   const pin = dependencies.pinObjectURL || pinObjectURL;
   const retryDelayMs = dependencies.retryDelayMs ?? LOAD_RETRY_BASE_DELAY_MS;
@@ -628,11 +627,11 @@ export function createSessionAvatarController(options, dependencies = {}) {
     }
   };
 
-  listen('avatar_update', refreshMatchingPeer);
-  listen('peer_title_edit', onPeerMetadataUpdate);
-  listen('peer_full_update', onPeerMetadataUpdate);
-  listen('peer_cache_update', onPeerCacheUpdate);
-  listen('connection_status_change', onConnectionStatusChange);
+  listen(BACKEND_EVENTS.AVATAR_UPDATE, refreshMatchingPeer);
+  listen(BACKEND_EVENTS.PEER_TITLE_EDIT, onPeerMetadataUpdate);
+  listen(BACKEND_EVENTS.PEER_FULL_UPDATE, onPeerMetadataUpdate);
+  listen(BACKEND_EVENTS.PEER_CACHE_UPDATE, onPeerCacheUpdate);
+  listen(BACKEND_EVENTS.CONNECTION_STATUS_CHANGE, onConnectionStatusChange);
 
   return {
     dispose,

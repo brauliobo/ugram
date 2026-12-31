@@ -1,7 +1,7 @@
 import { createAdapterLifecycle } from '@/vue/adapters/lifecycle';
 import { subscribeToRootScopeEvent } from '@/vue/adapters/rootScope';
 import { getDeviceLabel, getDeviceSettingKey } from '@components/vueTabs/speakersAndCameraModel';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 export function normalizeCallOutputVolume(volume) {
     const numeric = Number(volume);
     if(!Number.isFinite(numeric)) return 1;
@@ -60,7 +60,7 @@ export function createCallSettingsController(controllerOptions) {
         applyCallOutputVolume(options.instance, state.speakerVolume);
     };
     if (options.mode === 'groupCall' && eventSource) {
-        subscribeToRootScopeEvent('group_call_update', (call) => {
+        subscribeToRootScopeEvent(BACKEND_EVENTS.GROUP_CALL_UPDATE, (call) => {
             var _a;
             if (disposed || call.id !== options.instance.id)
                 return;

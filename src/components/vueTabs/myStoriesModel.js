@@ -1,4 +1,4 @@
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 
 const PAGE_SIZE = 30;
 
@@ -328,10 +328,10 @@ export function createMyStoriesController(options) {
       if(started)
         return;
       started = true;
-      addEvent('story_update', reconcileStory);
-      addEvent('story_new', reconcileStory);
-      addEvent('story_deleted', deleteStory);
-      addEvent('story_albums_reordered', ({peerId: eventPeerId, order}) => {
+      addEvent(BACKEND_EVENTS.STORY_UPDATE, reconcileStory);
+      addEvent(BACKEND_EVENTS.STORY_NEW, reconcileStory);
+      addEvent(BACKEND_EVENTS.STORY_DELETED, deleteStory);
+      addEvent(BACKEND_EVENTS.STORY_ALBUMS_REORDERED, ({peerId: eventPeerId, order}) => {
         if(eventPeerId !== peerId || !Array.isArray(order))
           return;
         const byId = new Map(albums.map((album) => [album.album_id, album]));

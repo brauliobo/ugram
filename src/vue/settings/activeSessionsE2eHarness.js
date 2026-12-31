@@ -4,6 +4,7 @@ import {getMiddleware} from '@helpers/middleware';
 import ActiveSessionsTab from '@components/vueTabs/ActiveSessionsTab.vue';
 import ActiveWebSessionsTab from '@components/vueTabs/ActiveWebSessionsTab.vue';
 import {patchE2eBackend} from '@/vue/settings/e2eBackendPatch';
+import {BACKEND_EVENTS} from '@backend';
 
 function createAuthorization(hash, current) {
   return {
@@ -97,7 +98,7 @@ export function mountActiveSessionsE2E() {
       webSessionHost.remove();
       delete window.__activeSessionsVueE2E;
     },
-    dispatchBot: (bot) => eventSource.dispatch('chat_automation_update', bot),
+    dispatchBot: (bot) => eventSource.dispatch(BACKEND_EVENTS.CHAT_AUTOMATION_UPDATE, bot),
     getSnapshot: () => ({destroyed, openedConnectedBotId, webCloseCalls}),
     releaseActiveAll: () => activeAllRelease?.(true),
     setActiveFailure: (error) => activeFailure = error,

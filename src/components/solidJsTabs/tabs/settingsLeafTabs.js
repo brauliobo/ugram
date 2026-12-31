@@ -91,7 +91,7 @@ export const AppEditProfileTab = scaffoldVueTab({
         slider: this.slider
       }),
       payload,
-      eventSource: rootScope,
+      eventSource: backend.events,
       navigation: {
         openChatAutomation: (connectedBot) => {
           void this.slider.createTab(AppChatAutomationTab).open({connectedBot});
@@ -236,7 +236,7 @@ export const AppStickersAndEmojiTab = scaffoldVueTab({
           this.slider.createTab(AppQuickReactionTab).open();
         }
       }),
-      eventSource: rootScope
+      eventSource: backend.events
     };
   },
   onOpenAfterTimeout: function() {

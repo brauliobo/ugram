@@ -1,5 +1,4 @@
 import getPeerTitle from '@components/wrappers/getPeerTitle';
-import rootScope from '@lib/rootScope';
 import {
   clearAllSavedHistoryWithConfirmation,
   clearEditHistoryWithConfirmation,
@@ -13,6 +12,7 @@ import {
   toggleDownloadFullHistory,
   toggleKeepFullHistory
 } from '@components/chat/history/chatHistoryActions';
+import backend, {BACKEND_EVENTS} from '@backend';
 
 export function createChatHistoryModalController({
   peerId,
@@ -25,7 +25,6 @@ export function createChatHistoryModalController({
   const confirm = deps.confirm;
   const notify = deps.notify;
   const openExport = deps.openExport;
-  const eventsTarget = deps.rootScope || rootScope;
 
   let disposed = false;
   let resolvedDownloader = downloader;
@@ -115,7 +114,7 @@ export function createChatHistoryModalController({
   }
 
   function bindRootScopeEvents() {
-    if(!eventsTarget?.addEventListener || historyUpdatedHandler) {
+    if(historyUpdatedHandler) {
       return;
     }
     historyUpdatedHandler = (payload) => {
@@ -133,8 +132,8 @@ export function createChatHistoryModalController({
       }
       void refreshStats();
     };
-    eventsTarget.addEventListener('ugram_history_updated', historyUpdatedHandler);
-    eventsTarget.addEventListener('ugram_history_cleared', historyClearedHandler);
+    backend.events.addEventListener(BACKEND_EVENTS.LOCAL_HISTORY_UPDATED, historyUpdatedHandler);
+    backend.events.addEventListener(BACKEND_EVENTS.LOCAL_HISTORY_CLEARED, historyClearedHandler);
   }
 
   async function load() {
@@ -310,13 +309,9 @@ export function createChatHistoryModalController({
     disposed = true;
     unsubscribeDownloader?.();
     unsubscribeDownloader = undefined;
-    if(eventsTarget?.removeEventListener) {
-      if(historyUpdatedHandler) {
-        eventsTarget.removeEventListener('ugram_history_updated', historyUpdatedHandler);
-      }
-      if(historyClearedHandler) {
-        eventsTarget.removeEventListener('ugram_history_cleared', historyClearedHandler);
-      }
+    if(historyUpdatedHandler) {
+      backend.events.removeEventListener(BACKEND_EVENTS.LOCAL_HISTORY_UPDATED, historyUpdatedHandler);
+      backend.events.removeEventListener(BACKEND_EVENTS.LOCAL_HISTORY_CLEARED, historyClearedHandler);
     }
     historyUpdatedHandler = undefined;
     historyClearedHandler = undefined;

@@ -1,7 +1,7 @@
 import ListenerSetter from '@helpers/listenerSetter';
 import rootScope from '@lib/rootScope';
 import { getCanManagePeerGifts } from '@components/stargifts/canManageGifts';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 export const ALL_COLLECTIONS_ID = -1;
 
 const FILTER_KEYS = ['sort', 'unlimited', 'limited', 'upgradable', 'unique', 'displayed', 'hidden', 'chosenCollection'];
@@ -282,7 +282,7 @@ export function createProfileGiftsStore(props) {
             return backend.chats.updateEmojiStatus(peerId.toChatId(), emojiStatus);
         }
     };
-    listenerSetter.add(rootScope)('star_gift_update', (event) => {
+    listenerSetter.add(backend.events)(BACKEND_EVENTS.STAR_GIFT_UPDATE, (event) => {
         collectionCache.clear();
         const idx = state.items.findIndex((it) => backend.model.gift.equalsInput(it, event.input));
         if(idx !== -1) {
@@ -294,7 +294,7 @@ export function createProfileGiftsStore(props) {
             publish();
         }
     });
-    listenerSetter.add(rootScope)('pinned_stargifts', (event) => {
+    listenerSetter.add(backend.events)(BACKEND_EVENTS.PINNED_STARGIFTS, (event) => {
         if(event.peerId !== props.peerId)
             return;
         collectionCache.clear();
@@ -322,7 +322,7 @@ export function createProfileGiftsStore(props) {
         state.items = items;
         publish();
     });
-    listenerSetter.add(rootScope)('star_gift_list_update', ({peerId}) => {
+    listenerSetter.add(backend.events)(BACKEND_EVENTS.STAR_GIFT_LIST_UPDATE, ({peerId}) => {
         if(peerId !== props.peerId)
             return;
         collectionCache.clear();

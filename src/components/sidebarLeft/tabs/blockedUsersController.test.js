@@ -10,6 +10,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 import '@helpers/peerIdPolyfill';
 import { describe, expect, it, vi } from 'vitest';
 import { createBlockedUsersController } from '@components/sidebarLeft/tabs/blockedUsersController';
+import {BACKEND_EVENTS} from '@backend';
 function createEventSource() {
     const listeners = new Map();
     const source = {
@@ -83,12 +84,12 @@ describe('blocked users controller', () => {
         controller.unblock(7);
         expect(toggleBlock).toHaveBeenNthCalledWith(1, 7, true);
         expect(toggleBlock).toHaveBeenNthCalledWith(2, 7, false);
-        events.dispatch('peer_block', { peerId: 7, blocked: true });
+        events.dispatch(BACKEND_EVENTS.PEER_BLOCK, { peerId: 7, blocked: true });
         expect(peerIds).toEqual([7]);
-        events.dispatch('peer_block', { peerId: 7, blocked: false });
+        events.dispatch(BACKEND_EVENTS.PEER_BLOCK, { peerId: 7, blocked: false });
         expect(peerIds).toEqual([]);
         controller.dispose();
-        events.dispatch('peer_block', { peerId: 8, blocked: true });
+        events.dispatch(BACKEND_EVENTS.PEER_BLOCK, { peerId: 8, blocked: true });
         expect(peerIds).toEqual([]);
     }));
 });

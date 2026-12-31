@@ -2,6 +2,7 @@ import {mountVue} from '@/vue';
 import StickersAndEmojiTab from '@components/vueTabs/StickersAndEmojiTab.vue';
 import {patchE2eBackend} from '@/vue/settings/e2eBackendPatch';
 import createStickerMediaE2eController from './stickerMediaE2eController';
+import {BACKEND_EVENTS} from '@backend';
 
 function stickerSet(id) {
   return {
@@ -80,10 +81,10 @@ export function mountStickersAndEmojiE2E() {
       async toggleStickerSet(set) {
         if(set.installed_date) {
           delete set.installed_date;
-          eventSource.emit('stickers_deleted', set);
+          eventSource.emit(BACKEND_EVENTS.STICKERS_DELETED, set);
         } else {
           set.installed_date = 1;
-          eventSource.emit('stickers_installed', set);
+          eventSource.emit(BACKEND_EVENTS.STICKERS_INSTALLED, set);
         }
         return true;
       },
@@ -105,10 +106,10 @@ export function mountStickersAndEmojiE2E() {
     },
     installFirst() {
       sets[0].installed_date = 1;
-      eventSource.emit('stickers_installed', sets[0]);
+      eventSource.emit(BACKEND_EVENTS.STICKERS_INSTALLED, sets[0]);
     },
     reverseOrder() {
-      eventSource.emit('stickers_order', {type: 'stickers', order: ['12', '11']});
+      eventSource.emit(BACKEND_EVENTS.STICKERS_ORDER, {type: 'stickers', order: ['12', '11']});
     },
     destroy() {
       restoreBackend();

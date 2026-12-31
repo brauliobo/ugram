@@ -7,10 +7,10 @@ import {AppMediaViewerRtmp} from '@components/mediaViewer/rtmp';
 import CallInstance from '@lib/calls/callInstance';
 import GroupCallInstance from '@lib/calls/groupCallInstance';
 import {RtmpCallInstance} from '@lib/calls/rtmpCallsController';
-import rootScope from '@lib/rootScope';
 import {getMiddleware} from '@helpers/middleware';
 import TopbarCallBanner from '@/vue/call/TopbarCallBanner.vue';
 import {createCallTopbarController} from '@components/call/topbarController';
+import backend from '@backend';
 
 const CALL_STATES = ['unmuted', 'muted', 'muted-by-admin', 'connecting'];
 const CALL_KINDS = ['private', 'group', 'rtmp'];
@@ -22,7 +22,7 @@ export default function createTopbarCall() {
   const host = document.createElement('div');
   host.dataset.vueMountOwner = 'topbar-call';
   container.append(host);
-  const controller = createCallTopbarController({eventSource: rootScope});
+  const controller = createCallTopbarController({eventSource: backend.events});
   let visible = false;
 
   const open = () => {

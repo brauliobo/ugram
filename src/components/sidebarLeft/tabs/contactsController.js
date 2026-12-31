@@ -1,5 +1,6 @@
 import { createAdapterLifecycle } from '@/vue/adapters/lifecycle';
 import { subscribeToRootScopeEvent } from '@/vue/adapters/rootScope';
+import backend, {BACKEND_EVENTS} from '@backend';
 export function createContactsController(options) {
     const lifecycle = createAdapterLifecycle();
     let generation = 0;
@@ -36,7 +37,7 @@ export function createContactsController(options) {
         else
             options.list.delete(peerId);
     };
-    subscribeToRootScopeEvent('contacts_update', onContactsUpdate, lifecycle, options.eventSource);
+    subscribeToRootScopeEvent(BACKEND_EVENTS.CONTACTS_UPDATE, onContactsUpdate, lifecycle, options.eventSource);
     const open = async(query) => {
         const currentGeneration = ++generation;
         currentQuery = query || undefined;

@@ -1,6 +1,6 @@
-import rootScope from '@lib/rootScope';
+import backend from '@backend';
 
-export default function subscribeToRootScopeEvent(name, listener, lifecycle, source = rootScope) {
+export default function subscribeToRootScopeEvent(name, listener, lifecycle, source = backend.events) {
   if(lifecycle?.disposed) {
     return () => {};
   }

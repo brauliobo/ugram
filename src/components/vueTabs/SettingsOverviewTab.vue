@@ -24,7 +24,7 @@ import {createSettingsOverviewProfileActions} from '@/vue/settings/settingsOverv
 import {createSettingsOverviewProfileController} from '@/vue/settings/settingsOverviewProfileController';
 import SectionHeader from '@/vue/common/layout/SectionHeader.vue';
 import SearchInput from '@/vue/common/inputs/SearchInput.vue';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 
 const props = defineProps({
   tab: {type: Object, required: true}
@@ -189,14 +189,14 @@ i18nAdapter.subscribe(() => {
 }, lifecycle);
 updatePremiumBlocked(appStateAdapter.getSnapshot());
 appStateAdapter.subscribe(updatePremiumBlocked, lifecycle);
-subscribeToRootScopeEvent('premium_toggle', (value) => {
+subscribeToRootScopeEvent(BACKEND_EVENTS.PREMIUM_TOGGLE, (value) => {
   premium.value = value;
   settingsOverviewController.setPremium(value);
 }, lifecycle);
-subscribeToRootScopeEvent('chat_automation_update', (bot) => {
+subscribeToRootScopeEvent(BACKEND_EVENTS.CHAT_AUTOMATION_UPDATE, (bot) => {
   connectedBot.value = bot;
 }, lifecycle);
-subscribeToRootScopeEvent('stars_balance', () => {
+subscribeToRootScopeEvent(BACKEND_EVENTS.STARS_BALANCE, () => {
   void loadStars();
 }, lifecycle);
 

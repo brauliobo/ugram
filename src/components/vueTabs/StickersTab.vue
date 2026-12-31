@@ -1,6 +1,5 @@
 <script setup>
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
-import rootScope from '@lib/rootScope';
 import StickerMedia from '@components/vueTabs/StickerMedia.vue';
 import StickerSetPreview from '@components/vueTabs/StickerSetPreview.vue';
 import {createStickersController} from '@components/vueTabs/stickersController';
@@ -24,7 +23,7 @@ const query = ref('');
 const searchInput = shallowRef();
 const previewSet = shallowRef();
 const controller = (props.controllerFactory || createStickersController)({
-  eventSource: props.eventSource || rootScope,
+  eventSource: props.eventSource || backend.events,
   onError: (error) => console.error('stickers tab error', error)
 });
 const snapshot = shallowRef(controller.getSnapshot());
@@ -131,7 +130,7 @@ div.stickers-tab(data-testid="stickers-tab" :dir="isRTL ? 'rtl' : 'ltr'" :aria-b
   StickerSetPreview(
     v-if="previewSet"
     :set="previewSet"
-    :event-source="eventSource || rootScope"
+    :event-source="eventSource || backend.events"
     :media-controller-factory="mediaControllerFactory"
     :on-send-document="sendDocument"
     :close-after-send="navigation?.closeAfterSend || false"

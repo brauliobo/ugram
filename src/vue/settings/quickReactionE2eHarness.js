@@ -1,6 +1,7 @@
 import {mountVue} from '@/vue';
 import QuickReactionTab from '@components/vueTabs/QuickReactionTab.vue';
 import {patchE2eBackend} from '@/vue/settings/e2eBackendPatch';
+import {BACKEND_EVENTS} from '@backend';
 
 function reaction(value, title, inactive = false) {
   return {
@@ -48,7 +49,7 @@ export function mountQuickReactionE2E() {
       failNext = true;
     },
     setAuthoritative(value) {
-      eventSource.emit('quick_reaction', {_: 'reactionEmoji', emoticon: value});
+      eventSource.emit(BACKEND_EVENTS.QUICK_REACTION, {_: 'reactionEmoji', emoticon: value});
     }
   };
   const restoreBackend = patchE2eBackend({

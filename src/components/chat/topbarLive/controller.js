@@ -2,7 +2,7 @@ import ListenerSetter from '@helpers/listenerSetter';
 import {getFullPeerAccessor} from '@stores/fullPeers';
 import {getChatAccessor} from '@stores/peers';
 import rtmpCallsController from '@lib/calls/rtmpCallsController';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 
 export function createChatLivePlateController({eventSource}) {
   const listeners = new ListenerSetter();
@@ -70,7 +70,7 @@ export function createChatLivePlateController({eventSource}) {
     void refresh();
   }
 
-  listeners.add(eventSource)('group_call_update', (call) => {
+  listeners.add(eventSource)(BACKEND_EVENTS.GROUP_CALL_UPDATE, (call) => {
     const fullPeer = peerId && getFullPeerAccessor(peerId).getSnapshot();
     if(fullPeer?.call && String(fullPeer.call.id) === String(call.id)) {
       void refresh();

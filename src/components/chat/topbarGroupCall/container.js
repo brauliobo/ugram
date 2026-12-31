@@ -1,12 +1,12 @@
 import {mountVueRegion} from '@/vue';
 import {ChatType} from '@components/chat/chatType';
 import {getMiddleware} from '@helpers/middleware';
-import rootScope from '@lib/rootScope';
 import appImManager from '@lib/appImManager';
 import TopbarGroupCall from '@/vue/call/TopbarGroupCall.vue';
 import {createChatGroupCallPlateController} from './controller';
 import './topbarGroupCall.scss';
 import {NULL_PEER_ID} from '@backend/constants';
+import backend from '@backend';
 
 export default function createChatGroupCallPlate(topbar, chat) {
   const middlewareHelper = getMiddleware();
@@ -15,7 +15,7 @@ export default function createChatGroupCallPlate(topbar, chat) {
   const host = document.createElement('div');
   host.dataset.vueMountOwner = 'chat-group-call-plate';
   container.append(host);
-  const controller = createChatGroupCallPlateController({eventSource: rootScope});
+  const controller = createChatGroupCallPlateController({eventSource: backend.events});
   let hidden = true;
   const unsubscribe = controller.subscribe((snapshot) => {
     if(hidden === snapshot.hidden) return;

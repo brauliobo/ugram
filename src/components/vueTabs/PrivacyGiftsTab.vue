@@ -7,7 +7,7 @@ import cancelEvent from '@helpers/dom/cancelEvent';
 import {createAdapterLifecycle, createI18nAdapter, subscribeToRootScopeEvent} from '@/vue/adapters';
 import {GiftsPrivacyController} from '@components/vueTabs/privacyGlobalSettingsController';
 import {GIFT_TYPE_TOGGLES} from '@components/vueTabs/privacyGlobalSettingsModel';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 const props = defineProps({
     tab: {type: Object, required: true},
     globalPrivacy: {type: Object, required: true}
@@ -33,7 +33,7 @@ const unsubscribeSection = controller.section.subscribe((state) => {
 i18nAdapter.subscribe(() => {
     languageVersion.value++;
 }, lifecycle);
-subscribeToRootScopeEvent('premium_toggle', (value) => {
+subscribeToRootScopeEvent(BACKEND_EVENTS.PREMIUM_TOGGLE, (value) => {
     isPremium.value = value;
     controller.setPremium(value);
 }, lifecycle);

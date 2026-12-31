@@ -11,6 +11,7 @@ import {createEditContactModalController} from '@components/profile/editContactM
 import EditPeerModal from '@components/profile/EditPeerModal.vue';
 import EditContactModal from '@components/profile/EditContactModal.vue';
 import {mockBackend} from '@/tests/helpers/mockBackend';
+import {BACKEND_EVENTS} from '@backend';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 
@@ -524,12 +525,12 @@ describe('extracted modal controllers', () => {
     expect(notify).toHaveBeenCalledWith('Error.AnError');
 
     // External notify_settings + peer_title_edit events keep snapshot synced
-    eventSource.emit('notify_settings', {
+    eventSource.emit(BACKEND_EVENTS.NOTIFY_SETTINGS, {
       peer: {_: 'notifyPeer', peer: {_: 'peerUser', user_id: 55}},
       notify_settings: {muted: true}
     });
     userFirstName = 'Robert';
-    eventSource.emit('peer_title_edit', {peerId});
+    eventSource.emit(BACKEND_EVENTS.PEER_TITLE_EDIT, {peerId});
     await flush();
     expect(controller.getSnapshot().notificationsEnabled).toBe(false);
     expect(controller.getSnapshot().profileName).toBe('Robert Lee');

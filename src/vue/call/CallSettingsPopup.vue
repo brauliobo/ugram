@@ -4,7 +4,6 @@ import useAppSettings from '@/vue/composables/useAppSettings';
 import {getIconContent} from '@components/icon';
 import {formatSystemTimestamp} from '@helpers/date';
 import {toastNew} from '@components/toast';
-import rootScope from '@lib/rootScope';
 import {IS_NOISE_SUPPRESSION_SUPPORTED} from '@lib/calls/p2P/utils';
 import CallCameraSection from '@/vue/call/CallCameraSection.vue';
 import MicrophoneLevelMeter from '@/vue/call/MicrophoneLevelMeter.vue';
@@ -35,7 +34,7 @@ const controller = createCallSettingsController({
     options: props.options,
     state,
     settingsAdapter,
-    eventSource: props.eventSource || rootScope,
+    eventSource: props.eventSource || backend.events,
     mediaDevices: props.mediaDevices,
     lifecycle,
     toggleGroupCallSettings: props.toggleGroupCallSettings || ((id, settings) => backend.calls.toggleGroupCallSettings(id, settings))

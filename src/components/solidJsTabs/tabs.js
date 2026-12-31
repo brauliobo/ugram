@@ -4,7 +4,6 @@ import appDialogsManager from '@lib/appDialogsManager';
 import {appImManager} from '@lib/appImManagerInstance';
 import {scaffoldVueTab} from '@components/vueTabs/scaffoldVueTab';
 import {tabRegistry} from '@components/solidJsTabs/tabRegistry';
-import rootScope from '@lib/rootScope';
 import {setAppSettings} from '@stores/appSettings';
 import useHasFoldersSidebar from '@stores/foldersSidebar';
 import lottieLoader from '@lib/lottie/lottieLoader';
@@ -283,10 +282,10 @@ function createMyStoriesNavigation(tab) {
 }
 
 function createMyStoriesAdapter(tab, payload) {
-  const peerId = payload.chatId ? payload.chatId.toPeerId(true) : rootScope.myId;
+  const peerId = payload.chatId ? payload.chatId.toPeerId(true) : backend.session.peekMyId();
   return {
     peerId,
-    events: rootScope,
+    events: backend.events,
     resolvePreview: (story) => {
       const media = story.media.document || story.media.photo;
       const thumb = backend.model.media.choosePhotoSize(media, 200, 267);

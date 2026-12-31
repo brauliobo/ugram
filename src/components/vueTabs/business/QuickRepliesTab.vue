@@ -16,7 +16,7 @@ import StateBlock from '@/vue/common/layout/StateBlock.vue';
 import TextField from '@/vue/common/inputs/TextField.vue';
 import SearchInput from '@/vue/common/inputs/SearchInput.vue';
 import Textarea from '@/vue/common/inputs/Textarea.vue';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 
 const props = defineProps({
   tab: {type: Object, required: true}
@@ -189,7 +189,7 @@ i18nAdapter.subscribe(() => {
   languageVersion.value += 1;
 }, lifecycle);
 
-subscribeToRootScopeEvent('quick_replies_update', (nextReplies) => {
+subscribeToRootScopeEvent(BACKEND_EVENTS.QUICK_REPLIES_UPDATE, (nextReplies) => {
   const normalized = normalizeQuickRepliesResult(nextReplies);
   replies.value = normalized.replies;
 }, lifecycle);

@@ -5,6 +5,7 @@ import subscribeToRootScopeEvent from '@lib/subscribeToRootScopeEvent';
 import {createAppSettingsContract} from '@lib/appSettingsContract';
 import {createAdapterLifecycle} from '@/vue/adapters/lifecycle';
 import {createSettingsOverviewProfileController} from '@/vue/settings/settingsOverviewProfileController';
+import {BACKEND_EVENTS} from '@backend';
 
 function createEventSource() {
   const listeners = new Map();
@@ -33,16 +34,16 @@ describe('settings & sidebar bottom bar regressions', () => {
     const eventSource = createEventSource();
     const listener = vi.fn();
 
-    const unsubscribe = subscribeToRootScopeEvent('settings_updated', listener, undefined, eventSource.source);
-    expect(eventSource.listenerCount('settings_updated')).toBe(1);
+    const unsubscribe = subscribeToRootScopeEvent(BACKEND_EVENTS.SETTINGS_UPDATED, listener, undefined, eventSource.source);
+    expect(eventSource.listenerCount(BACKEND_EVENTS.SETTINGS_UPDATED)).toBe(1);
 
-    eventSource.emit('settings_updated', {key: 'settings.theme', value: 'night'});
+    eventSource.emit(BACKEND_EVENTS.SETTINGS_UPDATED, {key: 'settings.theme', value: 'night'});
     expect(listener).toHaveBeenCalledOnce();
 
     unsubscribe();
-    expect(eventSource.listenerCount('settings_updated')).toBe(0);
+    expect(eventSource.listenerCount(BACKEND_EVENTS.SETTINGS_UPDATED)).toBe(0);
 
-    eventSource.emit('settings_updated', {key: 'settings.theme', value: 'day'});
+    eventSource.emit(BACKEND_EVENTS.SETTINGS_UPDATED, {key: 'settings.theme', value: 'day'});
     expect(listener).toHaveBeenCalledOnce();
   });
 
@@ -56,22 +57,22 @@ describe('settings & sidebar bottom bar regressions', () => {
 
     const listenerWithoutLifecycle = vi.fn();
     const unsubscribeManual = contract.subscribe(listenerWithoutLifecycle);
-    expect(eventSource.listenerCount('settings_updated')).toBe(1);
+    expect(eventSource.listenerCount(BACKEND_EVENTS.SETTINGS_UPDATED)).toBe(1);
 
     settings = {qrCode: {selectedThemeId: 'night'}};
-    eventSource.emit('settings_updated', {key: 'settings.qrCode.selectedThemeId', settings, value: 'night'});
+    eventSource.emit(BACKEND_EVENTS.SETTINGS_UPDATED, {key: 'settings.qrCode.selectedThemeId', settings, value: 'night'});
     expect(listenerWithoutLifecycle).toHaveBeenCalledOnce();
 
     unsubscribeManual();
-    expect(eventSource.listenerCount('settings_updated')).toBe(0);
+    expect(eventSource.listenerCount(BACKEND_EVENTS.SETTINGS_UPDATED)).toBe(0);
 
     const lifecycle = createAdapterLifecycle();
     const listenerWithLifecycle = vi.fn();
     contract.subscribe(listenerWithLifecycle, lifecycle);
-    expect(eventSource.listenerCount('settings_updated')).toBe(1);
+    expect(eventSource.listenerCount(BACKEND_EVENTS.SETTINGS_UPDATED)).toBe(1);
 
     lifecycle.dispose();
-    expect(eventSource.listenerCount('settings_updated')).toBe(0);
+    expect(eventSource.listenerCount(BACKEND_EVENTS.SETTINGS_UPDATED)).toBe(0);
   });
 
   it('mounts createSettingsOverviewProfileController with real createAppSettingsContract without crashing', () => {
@@ -104,21 +105,21 @@ describe('settings & sidebar bottom bar regressions', () => {
     const controllerNoLifecycle = createController(undefined);
     const snapshots = [];
     controllerNoLifecycle.subscribe((snapshot) => snapshots.push(snapshot));
-    expect(eventSource.listenerCount('settings_updated')).toBe(1);
+    expect(eventSource.listenerCount(BACKEND_EVENTS.SETTINGS_UPDATED)).toBe(1);
 
     settings = {qrCode: {selectedThemeId: 'night'}};
-    eventSource.emit('settings_updated', {key: 'settings.qrCode.selectedThemeId', settings, value: 'night'});
+    eventSource.emit(BACKEND_EVENTS.SETTINGS_UPDATED, {key: 'settings.qrCode.selectedThemeId', settings, value: 'night'});
     expect(snapshots.at(-1).actions[0]).toMatchObject({id: 'qr', intent: {themeId: 'night'}});
 
     controllerNoLifecycle.dispose();
-    expect(eventSource.listenerCount('settings_updated')).toBe(0);
+    expect(eventSource.listenerCount(BACKEND_EVENTS.SETTINGS_UPDATED)).toBe(0);
 
     // With lifecycle: disposes automatically when lifecycle disposes
     const lifecycle = createAdapterLifecycle();
     const controllerWithLifecycle = createController(lifecycle);
-    expect(eventSource.listenerCount('settings_updated')).toBe(1);
+    expect(eventSource.listenerCount(BACKEND_EVENTS.SETTINGS_UPDATED)).toBe(1);
     lifecycle.dispose();
-    expect(eventSource.listenerCount('settings_updated')).toBe(0);
+    expect(eventSource.listenerCount(BACKEND_EVENTS.SETTINGS_UPDATED)).toBe(0);
     controllerWithLifecycle.dispose();
   });
 

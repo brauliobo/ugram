@@ -1,6 +1,7 @@
 import {describe, expect, it, vi} from 'vitest';
 import {createQuickReactionController} from '@components/vueTabs/quickReactionController';
 import {mockBackend} from '@/tests/helpers/mockBackend';
+import {BACKEND_EVENTS} from '@backend';
 
 function reaction(value, inactive = false) {
   return {
@@ -40,11 +41,11 @@ describe('quick reaction controller', () => {
       reactions: [{reaction: '👍'}, {reaction: '🔥'}],
       selectedReaction: '👍'
     });
-    eventSource.emit('quick_reaction', {_: 'reactionEmoji', emoticon: '🔥'});
+    eventSource.emit(BACKEND_EVENTS.QUICK_REACTION, {_: 'reactionEmoji', emoticon: '🔥'});
     expect(controller.getSnapshot().selectedReaction).toBe('🔥');
 
     controller.dispose();
-    expect(eventSource.removeEventListener).toHaveBeenCalledWith('quick_reaction', expect.any(Function));
+    expect(eventSource.removeEventListener).toHaveBeenCalledWith(BACKEND_EVENTS.QUICK_REACTION, expect.any(Function));
   });
 
   it('serializes rapid choices so the last selection wins', async() => {

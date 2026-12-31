@@ -9,7 +9,7 @@ import Row from '@/vue/common/layout/Row.vue';
 import {createAdapterLifecycle, createI18nAdapter, subscribeToRootScopeEvent} from '@/vue/adapters';
 import {getPrivacyLeafTabDefinition} from '@components/vueTabs/privacyTabsModel';
 import PopupPremium from '@components/popups/premium';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 const props = defineProps({
     tab: {type: Object, required: true},
     tabId: {type: String, required: true}
@@ -27,7 +27,7 @@ const exceptionIcons = {
 };
 const premiumSource = {
     get: () => backend.session.peekPremium(),
-    subscribe: (listener) => subscribeToRootScopeEvent('premium_toggle', listener, lifecycle)
+    subscribe: (listener) => subscribeToRootScopeEvent(BACKEND_EVENTS.PREMIUM_TOGGLE, listener, lifecycle)
 };
 i18nAdapter.subscribe(() => {
     languageVersion.value++;

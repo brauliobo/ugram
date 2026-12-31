@@ -1,4 +1,5 @@
 import {describe, expect, it, vi} from 'vitest';
+import {BACKEND_EVENTS} from '@backend';
 import {
   bindMessageForwardability,
   computeMessageForwardability,
@@ -76,12 +77,12 @@ describe('neutral bubble state controllers', () => {
     });
 
     restricted = true;
-    eventSource.dispatch('chat_update', 42);
+    eventSource.dispatch(BACKEND_EVENTS.CHAT_UPDATE, 42);
     expect(bubble.classList.contains('no-forwards')).toBe(true);
 
     destroyCallbacks.forEach(callback => callback());
     restricted = false;
-    eventSource.dispatch('chat_update', 42);
+    eventSource.dispatch(BACKEND_EVENTS.CHAT_UPDATE, 42);
     expect(bubble.classList.contains('no-forwards')).toBe(true);
   });
 

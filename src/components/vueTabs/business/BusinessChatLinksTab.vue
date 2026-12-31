@@ -15,7 +15,7 @@ import Stack from '@/vue/common/layout/Stack.vue';
 import StateBlock from '@/vue/common/layout/StateBlock.vue';
 import TextField from '@/vue/common/inputs/TextField.vue';
 import Textarea from '@/vue/common/inputs/Textarea.vue';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 
 const props = defineProps({
   tab: {type: Object, required: true}
@@ -156,7 +156,7 @@ i18nAdapter.subscribe(() => {
   languageVersion.value += 1;
 }, lifecycle);
 
-subscribeToRootScopeEvent('business_chat_links_update', (nextLinks) => {
+subscribeToRootScopeEvent(BACKEND_EVENTS.BUSINESS_CHAT_LINKS_UPDATE, (nextLinks) => {
   links.value = normalizeBusinessChatLinksResult(nextLinks);
 }, lifecycle);
 

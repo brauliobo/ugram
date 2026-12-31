@@ -99,6 +99,7 @@ import {
   getTelegramDcLocation
 } from './profilePresentation';
 import {mockBackend} from '@/tests/helpers/mockBackend';
+import {BACKEND_EVENTS} from '@backend';
 
 function createHost() {
   const classes = new Set();
@@ -660,21 +661,21 @@ describe('peer profile controller', () => {
     const unsubscribe = controller.subscribe((snap) => loadingStates.push(snap.loading));
 
     // Unrelated events must not trigger refresh
-    state.eventSource.emit('user_update', 999);
-    state.eventSource.emit('contacts_update', 999);
-    state.eventSource.emit('chat_update', 7);
-    state.eventSource.emit('peer_full_update', 999);
-    state.eventSource.emit('avatar_update', {peerId: 999});
-    state.eventSource.emit('peer_stories', {peerId: 999});
-    state.eventSource.emit('stories_read', {peerId: 999});
-    state.eventSource.emit('dialog_notify_settings', {peerId: 999});
-    state.eventSource.emit('privacy_update', {rules: [{users: [999]}]});
+    state.eventSource.emit(BACKEND_EVENTS.USER_UPDATE, 999);
+    state.eventSource.emit(BACKEND_EVENTS.CONTACTS_UPDATE, 999);
+    state.eventSource.emit(BACKEND_EVENTS.CHAT_UPDATE, 7);
+    state.eventSource.emit(BACKEND_EVENTS.PEER_FULL_UPDATE, 999);
+    state.eventSource.emit(BACKEND_EVENTS.AVATAR_UPDATE, {peerId: 999});
+    state.eventSource.emit(BACKEND_EVENTS.PEER_STORIES, {peerId: 999});
+    state.eventSource.emit(BACKEND_EVENTS.STORIES_READ, {peerId: 999});
+    state.eventSource.emit(BACKEND_EVENTS.DIALOG_NOTIFY_SETTINGS, {peerId: 999});
+    state.eventSource.emit(BACKEND_EVENTS.PRIVACY_UPDATE, {rules: [{users: [999]}]});
     await Promise.resolve();
     await Promise.resolve();
     expect(state.services.account.isPeerLocalMuted).not.toHaveBeenCalled();
 
     // Matching event refreshes without setting loading: true
-    state.eventSource.emit('user_update', 7);
+    state.eventSource.emit(BACKEND_EVENTS.USER_UPDATE, 7);
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(state.services.account.isPeerLocalMuted).toHaveBeenCalledTimes(1);
     expect(loadingStates).not.toContain(true);

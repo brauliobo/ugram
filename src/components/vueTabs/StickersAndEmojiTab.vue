@@ -5,7 +5,6 @@ import createContextMenu from '@helpers/dom/createContextMenu';
 import Sortable from '@helpers/dom/sortable';
 import {getMiddleware} from '@helpers/middleware';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
-import rootScope from '@lib/rootScope';
 import StickerMedia from '@components/vueTabs/StickerMedia.vue';
 import StickerSetPreview from '@components/vueTabs/StickerSetPreview.vue';
 import {createStickersAndEmojiController} from '@components/vueTabs/stickersAndEmojiController';
@@ -18,6 +17,7 @@ import {
 import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter} from '@/vue/adapters';
 import Row from '@/vue/common/layout/Row.vue';
 import StateBlock from '@/vue/common/layout/StateBlock.vue';
+import backend from '@backend';
 
 const props = defineProps({
   controllerFactory: {type: Function, required: false},
@@ -39,7 +39,7 @@ const previewSet = ref();
 const contextMenuMiddleware = getMiddleware();
 const sortableMiddleware = getMiddleware();
 const controller = (props.controllerFactory || createStickersAndEmojiController)({
-  eventSource: props.eventSource || rootScope,
+  eventSource: props.eventSource || backend.events,
   onError: (error) => console.error('stickers and emoji error', error)
 });
 const snapshot = ref(controller.getSnapshot());
@@ -255,7 +255,7 @@ div.stickers-emoji-settings(
   StickerSetPreview(
     v-if="previewSet"
     :set="previewSet"
-    :event-source="eventSource || rootScope"
+    :event-source="eventSource || backend.events"
     :media-controller-factory="mediaControllerFactory"
     @close="previewSet = undefined"
     @error="(error) => console.error('sticker preview error', error)"

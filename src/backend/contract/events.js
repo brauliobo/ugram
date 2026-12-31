@@ -182,6 +182,11 @@ export const BACKEND_EVENTS = Object.freeze({
   CHAT_AUTOMATION_UPDATE: 'business:chat_automation_update',
   JOIN_CHAT_WEBVIEW_DECISION: 'bots:join_chat_webview_decision',
   QUICK_REPLIES_UPDATE: 'business:quick_replies_update',
+  QUICK_REPLIES_INVALIDATED: 'business:quick_replies_invalidated',
+  AVATAR_UPDATE: 'peers:avatar_update',
+  BOT_RECOMMENDATIONS_UPDATE: 'bots:recommendations_update',
+  STICKER_SET_UPDATED: 'stickers:set_updated',
+  STORY_ALBUMS_REORDERED: 'stories:albums_reordered',
   WEB_VIEW_RESULT_SENT: 'bots:web_view_result_sent'
 });
 
@@ -313,6 +318,11 @@ export const BACKEND_EVENT_PAYLOADS = Object.freeze({
   [BACKEND_EVENTS.PROMO_DATA_UPDATE]: 'promoData entity',
   [BACKEND_EVENTS.QUICK_REACTION]: 'availableReaction entity',
   [BACKEND_EVENTS.QUICK_REPLIES_UPDATE]: 'quick replies update payload',
+  [BACKEND_EVENTS.QUICK_REPLIES_INVALIDATED]: 'void',
+  [BACKEND_EVENTS.AVATAR_UPDATE]: '{peerId: PeerId, threadId?: number}',
+  [BACKEND_EVENTS.BOT_RECOMMENDATIONS_UPDATE]: '{botId: BotId}',
+  [BACKEND_EVENTS.STICKER_SET_UPDATED]: 'stickerSet entity',
+  [BACKEND_EVENTS.STORY_ALBUMS_REORDERED]: '{peerId: PeerId, order: number[]}',
   [BACKEND_EVENTS.REPLIES_SHORT_UPDATE]: '{peerId: PeerId, mid: number, replies: MessageReplies}',
   [BACKEND_EVENTS.REPLIES_UPDATED]: '{peerId: PeerId, mid: number}',
   [BACKEND_EVENTS.SAVED_RINGTONES_UPDATE]: 'void',

@@ -1,6 +1,6 @@
-import rootScope from '@lib/rootScope';
 import {appImManager} from '@lib/appImManagerInstance';
 import {scaffoldVueTab} from '@components/vueTabs/scaffoldVueTab';
+import backend from '@backend';
 
 export const EMOTICONS_SEARCH_ROUTE = {
   gifs:     'gifs',
@@ -71,7 +71,7 @@ export const AppStickersSearchTab = addFocusContract(scaffoldVueTab({
   getComponentProps: function() {
     return {
       ...getTabProps(this),
-      eventSource: rootScope
+      eventSource: backend.events
     };
   }
 }));

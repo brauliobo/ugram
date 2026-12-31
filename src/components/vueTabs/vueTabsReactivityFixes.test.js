@@ -24,6 +24,7 @@ vi.mock('@components/wrappers/sticker', () => ({
 
 import {createStagedStickerSlot} from '@components/vueTabs/stagedStickerRenderer';
 import {mockBackend} from '@/tests/helpers/mockBackend';
+import {BACKEND_EVENTS} from '@backend';
 
 function deferred() {
   let resolve;
@@ -421,7 +422,7 @@ describe('vueTabs reactivity and non-flicker fixes', () => {
       myUserId: 7
     });
     await photoController.refresh();
-    events.emit('user_full_update', 7);
+    events.emit(BACKEND_EVENTS.USER_FULL_UPDATE, 7);
     expect(photoController.getSnapshot().isLoading).toBe(false);
     photoReload.resolve({fallback_photo: {_: 'photo', id: 2}});
     photoController.dispose();
@@ -444,8 +445,8 @@ describe('vueTabs reactivity and non-flicker fixes', () => {
     emojiController.subscribe(emojiListener);
 
     // No-op delete & top do not emit
-    events.emit('stickers_deleted', {id: 999});
-    events.emit('stickers_top', 10);
+    events.emit(BACKEND_EVENTS.STICKERS_DELETED, {id: 999});
+    events.emit(BACKEND_EVENTS.STICKERS_TOP, 10);
     expect(emojiListener).not.toHaveBeenCalled();
 
     // Reload preserves existing sets and status: 'ready'
@@ -470,7 +471,7 @@ describe('vueTabs reactivity and non-flicker fixes', () => {
     await qrController.load();
     const qrListener = vi.fn();
     qrController.subscribe(qrListener);
-    events.emit('quick_reaction', {_: 'availableReaction', reaction: '❤️'});
+    events.emit(BACKEND_EVENTS.QUICK_REACTION, {_: 'availableReaction', reaction: '❤️'});
     expect(qrListener).not.toHaveBeenCalled();
     const qrLoading = qrController.load();
     expect(qrController.getSnapshot().isLoading).toBe(false);

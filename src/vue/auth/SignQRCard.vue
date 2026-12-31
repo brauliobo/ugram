@@ -17,7 +17,7 @@ import AuthLanguageButton from '@/vue/auth/AuthLanguageButton.vue';
 import AuthPasskeyButton from '@/vue/auth/AuthPasskeyButton.vue';
 import authStyles from '@/pages/authFlow.module.scss';
 import mediaStyles from '@components/mediaHeader.module.scss';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 import {AuthResultKind, AuthStateKind, LoginTokenKind} from '@backend/model';
 const QR_SIZE = 240;
 const FETCH_INTERVAL = 3;
@@ -141,7 +141,7 @@ onMounted(async() => {
       if(await iterate(true)) break;
     }
 });
-subscribeToRootScopeEvent('user_auth', stop, lifecycle);
+subscribeToRootScopeEvent(BACKEND_EVENTS.USER_AUTH, stop, lifecycle);
 lifecycle.onDispose(hostEvents.on(HOST_EVENTS.THEME_CHANGED, () => {
     if(!stopped.value && lastDrawnToken)
         void paintQR(lastDrawnToken);

@@ -7,7 +7,7 @@ import {
   getGroupCallParticipantMutedState,
   getGroupCallParticipantStatusKey
 } from '@components/groupCall/model';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 
 export function createGroupCallController(options) {
   const {instance, eventSource, onChange} = options;
@@ -143,8 +143,8 @@ export function createGroupCallController(options) {
     instance.addEventListener('state', sync);
     instance.addEventListener('pinned', sync);
     if(instance.e2e) instance.addEventListener('e2eStatus', onE2eStatus);
-    eventSource.addEventListener('group_call_participant', onParticipant);
-    eventSource.addEventListener('group_call_update', onGroupCallUpdate);
+    eventSource.addEventListener(BACKEND_EVENTS.GROUP_CALL_PARTICIPANT, onParticipant);
+    eventSource.addEventListener(BACKEND_EVENTS.GROUP_CALL_UPDATE, onGroupCallUpdate);
     onE2eStatus(instance.e2eStatus || {});
     sync();
     void loadTitle();
@@ -157,8 +157,8 @@ export function createGroupCallController(options) {
     instance.removeEventListener('state', sync);
     instance.removeEventListener('pinned', sync);
     if(instance.e2e) instance.removeEventListener('e2eStatus', onE2eStatus);
-    eventSource.removeEventListener('group_call_participant', onParticipant);
-    eventSource.removeEventListener('group_call_update', onGroupCallUpdate);
+    eventSource.removeEventListener(BACKEND_EVENTS.GROUP_CALL_PARTICIPANT, onParticipant);
+    eventSource.removeEventListener(BACKEND_EVENTS.GROUP_CALL_UPDATE, onGroupCallUpdate);
     for(const row of participants.values()) {
       for(const media of row.videos) media.video.srcObject = null;
     }

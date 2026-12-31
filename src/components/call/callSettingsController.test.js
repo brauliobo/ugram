@@ -9,6 +9,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 };
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createCallSettingsController, createCallSettingsState, normalizeCallOutputVolume } from '@components/call/callSettingsController';
+import {BACKEND_EVENTS} from '@backend';
 function createSettingsAdapter(initial) {
     let settings = structuredClone(initial);
     const listeners = new Set();
@@ -43,7 +44,7 @@ function createEventSource() {
     let groupCallUpdate;
     const eventSource = {
         addEventListener: vi.fn((name, listener) => {
-            if (name === 'group_call_update')
+            if (name === BACKEND_EVENTS.GROUP_CALL_UPDATE)
                 groupCallUpdate = listener;
         }),
         removeEventListener: vi.fn(() => {

@@ -1,7 +1,7 @@
 import {createActiveSessionsSnapshot} from '@components/vueTabs/activeSessionsModel';
 import {createAdapterLifecycle} from '@/vue/adapters/lifecycle';
 import {subscribeToRootScopeEvent} from '@/vue/adapters/rootScope';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 
 export const AUTHORIZATION_TTL_OPTIONS = Object.freeze([
   Object.freeze({days: 7, label: '1 week'}),
@@ -72,7 +72,7 @@ export function createActiveSessionsController(options) {
     emit();
   };
 
-  subscribeToRootScopeEvent('chat_automation_update', setConnectedBot, lifecycle, options.eventSource);
+  subscribeToRootScopeEvent(BACKEND_EVENTS.CHAT_AUTOMATION_UPDATE, setConnectedBot, lifecycle, options.eventSource);
 
   async function loadAuthorizationTtl() {
     if(lifecycle.disposed) {

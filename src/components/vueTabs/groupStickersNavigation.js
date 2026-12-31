@@ -1,5 +1,5 @@
-import rootScope from '@lib/rootScope';
 import {scaffoldVueTab} from '@components/vueTabs/scaffoldVueTab';
+import backend from '@backend';
 
 export const AppGroupStickersTab = scaffoldVueTab({
   title: ({isEmoji}) => isEmoji ? 'GroupEmojiPack' : 'GroupStickers',
@@ -17,7 +17,7 @@ export const AppGroupStickersTab = scaffoldVueTab({
       middleware: this.middlewareHelper.get(),
       slider: this.slider
     };
-    return {tab, payload, eventSource: rootScope};
+    return {tab, payload, eventSource: backend.events};
   }
 });
 

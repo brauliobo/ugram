@@ -1,6 +1,7 @@
 import '@helpers/peerIdPolyfill';
 import {createActiveSessionsController} from '@components/vueTabs/activeSessionsController';
 import {mockBackend} from '@/tests/helpers/mockBackend';
+import {BACKEND_EVENTS} from '@backend';
 
 function eventSource() {
   const listeners = new Map();
@@ -89,10 +90,10 @@ describe('active sessions controller', () => {
     const source = eventSource();
     const state = setup({eventSource: source});
     const nextBot = connectedBot(88);
-    source.dispatch('chat_automation_update', nextBot);
+    source.dispatch(BACKEND_EVENTS.CHAT_AUTOMATION_UPDATE, nextBot);
     expect(state.controller.getSnapshot().connectedBot).toBe(nextBot);
     state.controller.dispose();
-    source.dispatch('chat_automation_update', undefined);
+    source.dispatch(BACKEND_EVENTS.CHAT_AUTOMATION_UPDATE, undefined);
     expect(state.controller.getSnapshot().connectedBot).toBe(nextBot);
   });
 });

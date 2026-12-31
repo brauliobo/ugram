@@ -1,6 +1,7 @@
 import {describe, expect, it, vi} from 'vitest';
 import GROUP_CALL_STATE from '@lib/calls/groupCallState';
 import {createGroupCallController} from '@components/groupCall/controller';
+import {BACKEND_EVENTS} from '@backend';
 
 function createEventSource() {
   const listeners = new Map();
@@ -57,7 +58,7 @@ describe('group call controller', () => {
     expect(controller.getSnapshot()).toMatchObject({participantCount: 1, title: 'Design room'});
     expect(controller.getSnapshot().participants).toHaveLength(1);
 
-    eventSource.listeners.get('group_call_participant')({
+    eventSource.listeners.get(BACKEND_EVENTS.GROUP_CALL_PARTICIPANT)({
       groupCallId: '42',
       participant: {_: 'groupCallParticipant', date: 4, peer: {_: 'peerUser', user_id: {toPeerId: () => 2}}, pFlags: {}}
     });

@@ -10,7 +10,6 @@ import contextMenuController from '@helpers/contextMenuController';
 import {attachContextMenuListener} from '@helpers/dom/attachContextMenuListener';
 import formatUserPhone from '@components/wrappers/formatUserPhone';
 import getUserStatusString from '@components/wrappers/getUserStatusString';
-import rootScope from '@lib/rootScope';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import {createBlockedUsersController} from '@components/sidebarLeft/tabs/blockedUsersController';
 import showPickUserPopup from '@components/popups/pickUser';
@@ -76,7 +75,7 @@ const controller = createBlockedUsersController({
     getBlocked: (offset, limit) => backend.users.getBlocked(offset, limit),
     toggleBlock: (peerId, block) => backend.users.toggleBlock(peerId, block),
     list: listAdapter,
-    eventSource: rootScope
+    eventSource: backend.events
 });
 onMounted(() => {
     props.tab.container.classList.add('blocked-users-container');

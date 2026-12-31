@@ -10,7 +10,6 @@ import {appSettings, appSettingsSource} from '@stores/appSettings';
 import {getCachedFullPeer, getFullPeerAccessor} from '@stores/fullPeers';
 import {getPeer, getPeerAccessor} from '@stores/peers';
 import {communitiesStore} from '@stores/communities';
-import rootScope from '@lib/rootScope';
 import showMyQrCodePopup from '@components/popups/myQrCode';
 import {getUserProfileDialogMoreActions} from './userProfileDialogController';
 import {
@@ -33,7 +32,7 @@ import {
   isAnonymousPhoneNumber,
   isProfileSelf
 } from './profilePresentation';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 
 function isUser(peer, peerId) {
   return backend.model.peer.isUser(peer) || peerId?.isUser?.();
@@ -89,30 +88,30 @@ export function isRelevantProfileSettingsUpdate(update) {
 }
 
 export function matchesProfilePeerEvent(eventName, payload, {currentPeer, myId, peerId}) {
-  if(eventName === 'chat_update') {
+  if(eventName === BACKEND_EVENTS.CHAT_UPDATE) {
     if(getPeerIdIsUser(peerId, currentPeer) !== false) return false;
     const chatId = payload?.chatId ?? payload;
     const targetChatId = getTargetChatId(peerId);
     return chatId !== undefined && targetChatId !== undefined && String(chatId) === String(targetChatId);
   }
-  if(eventName === 'user_update' || eventName === 'contacts_update') {
+  if(eventName === BACKEND_EVENTS.USER_UPDATE || eventName === BACKEND_EVENTS.CONTACTS_UPDATE) {
     if(getPeerIdIsUser(peerId, currentPeer) === false) return false;
     const userId = payload?.userId ?? payload;
     const targetUserId = getTargetUserId(peerId);
     return userId !== undefined && targetUserId !== undefined && String(userId) === String(targetUserId);
   }
-  if(eventName === 'dialog_notify_settings') {
+  if(eventName === BACKEND_EVENTS.DIALOG_NOTIFY_SETTINGS) {
     return matchesProfilePeerId(peerId, payload?.peerId, currentPeer);
   }
   if(
-    eventName === 'avatar_update' ||
-    eventName === 'peer_full_update' ||
-    eventName === 'peer_stories' ||
-    eventName === 'stories_read'
+    eventName === BACKEND_EVENTS.AVATAR_UPDATE ||
+    eventName === BACKEND_EVENTS.PEER_FULL_UPDATE ||
+    eventName === BACKEND_EVENTS.PEER_STORIES ||
+    eventName === BACKEND_EVENTS.STORIES_READ
   ) {
     return matchesProfilePeerId(peerId, payload?.peerId ?? payload, currentPeer);
   }
-  if(eventName === 'privacy_update') {
+  if(eventName === BACKEND_EVENTS.PRIVACY_UPDATE) {
     if(payload?.peerId !== undefined) {
       return matchesProfilePeerId(peerId, payload.peerId, currentPeer);
     }
@@ -286,7 +285,7 @@ export function createPeerProfileController(options, dependencies = {}) {
   const peerId = options.peerId;
   const threadId = options.threadId;
   const myId = dependencies.myId || backend.session.peekMyId();
-  const eventSource = dependencies.eventSource || rootScope;
+  const eventSource = dependencies.eventSource || backend.events;
   const peerSource = dependencies.peerAccessor || getPeerAccessor(peerId);
   const fullPeerSource = dependencies.fullPeerAccessor || getFullPeerAccessor(peerId);
   const actions = createPeerProfileActions({
@@ -591,21 +590,21 @@ export function createPeerProfileController(options, dependencies = {}) {
   }
 
   [
-    'avatar_update',
-    'chat_update',
-    'contacts_update',
-    'dialog_notify_settings',
-    'peer_full_update',
-    'peer_stories',
-    'privacy_update',
-    'stories_read',
-    'user_update'
+    BACKEND_EVENTS.AVATAR_UPDATE,
+    BACKEND_EVENTS.CHAT_UPDATE,
+    BACKEND_EVENTS.CONTACTS_UPDATE,
+    BACKEND_EVENTS.DIALOG_NOTIFY_SETTINGS,
+    BACKEND_EVENTS.PEER_FULL_UPDATE,
+    BACKEND_EVENTS.PEER_STORIES,
+    BACKEND_EVENTS.PRIVACY_UPDATE,
+    BACKEND_EVENTS.STORIES_READ,
+    BACKEND_EVENTS.USER_UPDATE
   ].forEach((name) => listen(name, (payload) => {
     if(matchesProfilePeerEvent(name, payload, {currentPeer: peer, myId, peerId})) {
       void refresh();
     }
   }));
-  listen('bot_recommendations_update', (update) => {
+  listen(BACKEND_EVENTS.BOT_RECOMMENDATIONS_UPDATE, (update) => {
     const botUserId = peerId?.toUserId?.() || peerId;
     if(String(update?.botId) !== String(botUserId)) return;
     publish({

@@ -9,7 +9,7 @@ import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter, sub
 import NotificationRingtonesSection from '@components/vueTabs/NotificationRingtonesSection.vue';
 import Select from '@/vue/common/inputs/Select.vue';
 import {applyNotificationDraft, applyNotificationSound, applyReactionsDraft, applyStoriesDraft, createInputNotifyPeer, createNotificationDraft, createStoriesDraft, getNotificationSound, hasNotificationDraftChanged, isNotificationInputKey, isSameNotificationSound, NOTIFICATION_INPUT_KEYS, NOTIFICATION_SECTIONS, reactionNotificationsFromValue} from '@components/vueTabs/notificationsSettingsModel';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 const props = defineProps({
     tab: {type: Object, required: true}
 });
@@ -244,7 +244,7 @@ function saveContactSetting() {
         void backend.account.setContactSignUpNotification(!contactJoined.value);
     }
 }
-subscribeToRootScopeEvent('notify_settings', (update) => {
+subscribeToRootScopeEvent(BACKEND_EVENTS.NOTIFY_SETTINGS, (update) => {
     const inputKey = backend.model.notification.notifyPeerInputKey(update.peer);
     if(!isNotificationInputKey(inputKey))
         return;

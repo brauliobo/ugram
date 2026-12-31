@@ -4,7 +4,7 @@ import PrivacyGlobalSection from '@components/vueTabs/PrivacyGlobalSection.vue';
 import PopupPremium from '@components/popups/premium';
 import {createAdapterLifecycle, createI18nAdapter, subscribeToRootScopeEvent} from '@/vue/adapters';
 import {LastSeenPrivacyController} from '@components/vueTabs/privacyGlobalSettingsController';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 const props = defineProps({
     tab: {type: Object, required: true},
     globalPrivacy: {type: Object, required: true}
@@ -30,7 +30,7 @@ const unsubscribeSection = controller.section.subscribe((state) => {
 i18nAdapter.subscribe(() => {
     languageVersion.value++;
 }, lifecycle);
-subscribeToRootScopeEvent('premium_toggle', (value) => {
+subscribeToRootScopeEvent(BACKEND_EVENTS.PREMIUM_TOGGLE, (value) => {
     isPremium.value = value;
 }, lifecycle);
 const canHideReadTime = computed(() => {

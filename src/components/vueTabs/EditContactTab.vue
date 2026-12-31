@@ -19,7 +19,7 @@ import {
   shouldSharePhone,
   validateEditContactDraft
 } from '@components/vueTabs/editContactModel';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 
 const props = defineProps({
   actions: {type: Object, required: false},
@@ -222,12 +222,12 @@ i18n.subscribe(() => {
 watch(isDirty, (dirty) => props.tab.setConfirmationGuard(dirty), {immediate: true});
 onMounted(() => {
   props.tab.container.classList.add('edit-peer-container', 'edit-contact-container');
-  subscribeToRootScopeEvent('notify_settings', async(update) => {
+  subscribeToRootScopeEvent(BACKEND_EVENTS.NOTIFY_SETTINGS, async(update) => {
     if(!data.value || !backend.model.notification.isNotifyPeer(update.peer) || backend.model.peer.peerId(update.peer.peer) !== props.payload)
       return;
     notificationsEnabled.value = !await backend.account.isMuted(update.notify_settings);
   }, lifecycle, props.eventSource);
-  subscribeToRootScopeEvent('peer_title_edit', async({peerId}) => {
+  subscribeToRootScopeEvent(BACKEND_EVENTS.PEER_TITLE_EDIT, async({peerId}) => {
     if(peerId !== props.payload || !controller)
       return;
     const user = await controller.refreshUser();

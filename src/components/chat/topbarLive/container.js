@@ -1,13 +1,13 @@
 import {mountVueRegion, VueRegionMode} from '@/vue';
 import {createTopbarPlate} from '@components/chat/topbarPlate';
 import appImManager from '@lib/appImManager';
-import rootScope from '@lib/rootScope';
 import {createChatLivePlateController} from './controller';
 import TopbarLive from './TopbarLive.vue';
+import backend from '@backend';
 import './topbarLive.scss';
 
 export default function createChatLivePlate(topbar, chat) {
-  const controller = createChatLivePlateController({eventSource: rootScope});
+  const controller = createChatLivePlateController({eventSource: backend.events});
   const host = document.createElement('div');
   host.dataset.vueMountOwner = 'chat-live-plate';
   const plate = createTopbarPlate({

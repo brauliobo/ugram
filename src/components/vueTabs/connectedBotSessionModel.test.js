@@ -1,6 +1,7 @@
 import '@helpers/peerIdPolyfill';
 import {createConnectedBotSessionController} from '@components/vueTabs/connectedBotSessionModel';
 import {mockBackend} from '@/tests/helpers/mockBackend';
+import {BACKEND_EVENTS} from '@backend';
 
 function eventSource() {
   const listeners = new Map();
@@ -36,10 +37,10 @@ describe('connected bot session controller', () => {
     const source = eventSource();
     const state = setup({eventSource: source});
     const updated = connectedBot(77, 'Updated browser');
-    source.dispatch('chat_automation_update', updated);
+    source.dispatch(BACKEND_EVENTS.CHAT_AUTOMATION_UPDATE, updated);
     expect(state.controller.getSnapshot().connectedBot).toBe(updated);
-    source.dispatch('chat_automation_update', connectedBot(78));
-    source.dispatch('chat_automation_update', connectedBot(79));
+    source.dispatch(BACKEND_EVENTS.CHAT_AUTOMATION_UPDATE, connectedBot(78));
+    source.dispatch(BACKEND_EVENTS.CHAT_AUTOMATION_UPDATE, connectedBot(79));
     expect(state.onClose).toHaveBeenCalledOnce();
   });
 
@@ -61,7 +62,7 @@ describe('connected bot session controller', () => {
     const source = eventSource();
     const state = setup({eventSource: source});
     state.controller.dispose();
-    source.dispatch('chat_automation_update', undefined);
+    source.dispatch(BACKEND_EVENTS.CHAT_AUTOMATION_UPDATE, undefined);
     expect(state.onClose).not.toHaveBeenCalled();
   });
 });

@@ -282,7 +282,7 @@ export const AppConnectedBotSessionTab = scaffoldVueTabEventable({
         middleware: this.middlewareHelper.get()
       }),
       connectedBot: payload.connectedBot,
-      eventSource: rootScope,
+      eventSource: backend.events,
       navigation: {
         openAutomation: (connectedBot) => {
           void this.slider.createTab(tabRegistry.AppChatAutomationTab).open({connectedBot});
@@ -310,7 +310,7 @@ export const AppActiveSessionsTab = scaffoldVueTabEventable({
       }),
       authorizations: payload.authorizations,
       connectedBot: payload.connectedBot,
-      eventSource: rootScope
+      eventSource: backend.events
     };
   }
 });
@@ -386,7 +386,7 @@ export const AppPrivacyAndSecurityTab = scaffoldVueTabEventable({
         }
       },
       navigation: createPrivacyAndSecurityNavigation(this),
-      eventSource: rootScope
+      eventSource: backend.events
     };
   }
 });

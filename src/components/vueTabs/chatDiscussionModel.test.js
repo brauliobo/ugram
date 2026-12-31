@@ -2,6 +2,7 @@ import '@helpers/peerIdPolyfill';
 import {beforeEach, describe, expect, it, vi} from 'vitest';
 import {createChatDiscussionController} from '@components/vueTabs/chatDiscussionModel';
 import {mockBackend} from '@/tests/helpers/mockBackend';
+import {BACKEND_EVENTS} from '@backend';
 
 function channel(id, title, options = {}) {
   return {
@@ -145,10 +146,10 @@ describe('chatDiscussionModel', () => {
     expect(await controller.unlink()).toBe(true);
     expect(setDiscussionGroup).toHaveBeenCalledWith(100, undefined);
     expect(controller.getSnapshot().linkedChatId).toBeUndefined();
-    sourceEvents.dispatch('chat_full_update', 100);
+    sourceEvents.dispatch(BACKEND_EVENTS.CHAT_FULL_UPDATE, 100);
     await vi.waitFor(() => expect(controller.getSnapshot().linkedChatId).toBe(203));
     controller.dispose();
-    sourceEvents.dispatch('chat_full_update', 100);
+    sourceEvents.dispatch(BACKEND_EVENTS.CHAT_FULL_UPDATE, 100);
     expect(profile.getChannelFull).toHaveBeenCalledOnce();
   });
 

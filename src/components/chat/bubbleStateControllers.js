@@ -1,5 +1,5 @@
 import {createObservableSnapshot, createSnapshotAccessor} from '@helpers/observableSnapshot';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 
 export function createValueController(initialValue) {
   const source = createObservableSnapshot(initialValue);
@@ -68,14 +68,14 @@ export function bindMessageForwardability(options) {
     }
   };
   const dispose = () => {
-    eventSource.removeEventListener('chat_update', onChatUpdate);
-    eventSource.removeEventListener('user_update', onUserUpdate);
-    eventSource.removeEventListener('peer_full_update', onFullPeerUpdate);
+    eventSource.removeEventListener(BACKEND_EVENTS.CHAT_UPDATE, onChatUpdate);
+    eventSource.removeEventListener(BACKEND_EVENTS.USER_UPDATE, onUserUpdate);
+    eventSource.removeEventListener(BACKEND_EVENTS.PEER_FULL_UPDATE, onFullPeerUpdate);
   };
 
-  eventSource.addEventListener('chat_update', onChatUpdate);
-  eventSource.addEventListener('user_update', onUserUpdate);
-  eventSource.addEventListener('peer_full_update', onFullPeerUpdate);
+  eventSource.addEventListener(BACKEND_EVENTS.CHAT_UPDATE, onChatUpdate);
+  eventSource.addEventListener(BACKEND_EVENTS.USER_UPDATE, onUserUpdate);
+  eventSource.addEventListener(BACKEND_EVENTS.PEER_FULL_UPDATE, onFullPeerUpdate);
   middleware.onDestroy(dispose);
   refresh();
   return {dispose, refresh};

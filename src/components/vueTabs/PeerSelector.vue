@@ -1,6 +1,5 @@
 <script setup>
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
-import rootScope from '@lib/rootScope';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import CheckCircle from '@/vue/common/display/CheckCircle.vue';
 import Icon from '@/vue/common/display/Icon.vue';
@@ -11,6 +10,7 @@ import StateBlock from '@/vue/common/layout/StateBlock.vue';
 import SearchInput from '@/vue/common/inputs/SearchInput.vue';
 import PeerSelectorRow from '@components/vueTabs/PeerSelectorRow.vue';
 import {createPeerSelectorController} from '@components/vueTabs/peerSelectorController';
+import backend, {BACKEND_EVENTS} from '@backend';
 
 const props = defineProps({
   actions: {type: Function, required: false},
@@ -85,13 +85,13 @@ function updateLoadingIndicator(isLoading) {
 function getSubscribedEvents(peerTypes = ['contacts']) {
   const events = [];
   if(peerTypes.includes('channelParticipants') || peerTypes.includes('channelParticipantsContacts')) {
-    events.push('chat_participant');
+    events.push(BACKEND_EVENTS.CHAT_PARTICIPANT);
   }
   if(peerTypes.includes('contacts') || peerTypes.includes('channelParticipantsContacts')) {
-    events.push('contacts_update');
+    events.push(BACKEND_EVENTS.CONTACTS_UPDATE);
   }
   if(peerTypes.includes('dialogs')) {
-    events.push('dialogs_multiupdate');
+    events.push(BACKEND_EVENTS.DIALOGS_MULTIUPDATE);
   }
   return events;
 }
@@ -132,12 +132,12 @@ onMounted(() => {
     snapshot.value = nextSnapshot;
     updateLoadingIndicator(nextSnapshot.loading);
   });
-  const eventSource = props.options.eventSource || rootScope;
+  const eventSource = props.options.eventSource || backend.events;
   const peerTypes = props.options.peerTypes?.length ? props.options.peerTypes : ['contacts'];
   const channelChatId = props.options.channelPeerId?.toChatId?.();
   for(const event of getSubscribedEvents(peerTypes)) {
     const listener = (payload) => {
-      if(event === 'chat_participant') {
+      if(event === BACKEND_EVENTS.CHAT_PARTICIPANT) {
         if(channelChatId !== undefined && payload?.channel_id !== undefined && String(payload.channel_id) !== String(channelChatId)) {
           return;
         }

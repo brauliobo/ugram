@@ -1,6 +1,6 @@
 import {createAdapterLifecycle} from '@/vue/adapters/lifecycle';
 import subscribeToRootScopeEvent from '@lib/subscribeToRootScopeEvent';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 
 function initialSnapshot() {
   return {
@@ -113,7 +113,7 @@ export function createPrivacyProfilePhotoController(options) {
     }
   }
 
-  subscribeToRootScopeEvent('user_full_update', (userId) => {
+  subscribeToRootScopeEvent(BACKEND_EVENTS.USER_FULL_UPDATE, (userId) => {
     if(userId === options.myUserId)
       void refresh();
   }, lifecycle, options.eventSource);

@@ -24,7 +24,7 @@ import Fab from '@/vue/common/buttons/Fab.vue';
 import Icon from '@/vue/common/display/Icon.vue';
 import StateBlock from '@/vue/common/layout/StateBlock.vue';
 import Textarea from '@/vue/common/inputs/Textarea.vue';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 
 const FRAGMENT_USERNAME_URL = 'https://fragment.com/username/';
 const props = defineProps({
@@ -342,8 +342,8 @@ onMounted(() => {
   props.tab.container.classList.add('edit-profile-container');
   connectedBotController = createEditProfileConnectedBotController(props.payload.connectedBot);
   unsubscribeConnectedBot = connectedBotController.subscribe((snapshot) => connectedBotSnapshot.value = snapshot);
-  subscribeToRootScopeEvent('chat_automation_update', (bot) => connectedBotController?.update(bot), lifecycle, props.eventSource);
-  subscribeToRootScopeEvent('peer_title_edit', async({peerId}) => {
+  subscribeToRootScopeEvent(BACKEND_EVENTS.CHAT_AUTOMATION_UPDATE, (bot) => connectedBotController?.update(bot), lifecycle, props.eventSource);
+  subscribeToRootScopeEvent(BACKEND_EVENTS.PEER_TITLE_EDIT, async({peerId}) => {
     if(peerId !== backend.session.peekMyId() || !usernamesController)
       return;
     const user = await backend.users.getSelf();

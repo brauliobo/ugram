@@ -1,5 +1,6 @@
 import {createGroupStickersController, extractStickerSetShortName} from '@components/vueTabs/groupStickersModel';
 import {mockBackend} from '@/tests/helpers/mockBackend';
+import {BACKEND_EVENTS} from '@backend';
 
 function eventSource() {
   const listeners = new Map();
@@ -147,8 +148,8 @@ describe('groupStickersModel', () => {
     expect(applied).not.toHaveBeenCalled();
     currentChat = channel(6);
     currentFull = chatFull(nextSet);
-    source.dispatch('chat_update', 10);
-    source.dispatch('chat_full_update', 10);
+    source.dispatch(BACKEND_EVENTS.CHAT_UPDATE, 10);
+    source.dispatch(BACKEND_EVENTS.CHAT_FULL_UPDATE, 10);
     await Promise.resolve();
     await Promise.resolve();
     expect(controller.getSnapshot().chat).toBe(currentChat);
@@ -156,7 +157,7 @@ describe('groupStickersModel', () => {
     expect(await controller.applySet(undefined)).toBe('applied');
     expect(applied).toHaveBeenCalledWith(10, undefined, true);
     controller.dispose();
-    source.dispatch('chat_update', 10);
+    source.dispatch(BACKEND_EVENTS.CHAT_UPDATE, 10);
     expect(controller.getSnapshot().chat).toBe(currentChat);
   });
 

@@ -9,7 +9,6 @@ import CallAvatar from '@/vue/call/CallAvatar.vue';
 import GroupCallChat from '@/vue/call/GroupCallChat.vue';
 import {createGroupCallController} from '@components/groupCall/controller';
 import {GROUP_CALL_MICROPHONE_BUTTON_STATE} from '@components/groupCall/model';
-import rootScope from '@lib/rootScope';
 import IS_SCREEN_SHARING_SUPPORTED from '@environment/screenSharingSupport';
 import backend, {BACKEND_EVENTS} from '@backend';
 
@@ -31,7 +30,7 @@ const canBan = ref(false);
 const moderationBusy = ref(new Set());
 const messagesEnabled = ref(backend.model.call.areMessagesEnabled(props.instance.groupCall));
 const controller = createGroupCallController({
-  eventSource: rootScope,
+  eventSource: backend.events,
   instance: props.instance,
   onChange(next) {
     snapshot.value = next;

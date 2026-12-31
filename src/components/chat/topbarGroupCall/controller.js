@@ -3,7 +3,7 @@ import {getFullPeerAccessor} from '@stores/fullPeers';
 import {getChatAccessor} from '@stores/peers';
 import groupCallsController from '@lib/calls/groupCallsController';
 import GROUP_CALL_STATE from '@lib/calls/groupCallState';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 
 const PREVIEW_AVATARS_COUNT = 3;
 
@@ -84,10 +84,10 @@ export function createChatGroupCallPlateController(options) {
   };
 
   listeners.add(groupCallsController)('instance', () => void refresh());
-  listeners.add(options.eventSource)('group_call_update', (call) => {
+  listeners.add(options.eventSource)(BACKEND_EVENTS.GROUP_CALL_UPDATE, (call) => {
     if(matchesCurrentCallId(call?.id)) void refresh();
   });
-  listeners.add(options.eventSource)('group_call_participant', (payload) => {
+  listeners.add(options.eventSource)(BACKEND_EVENTS.GROUP_CALL_PARTICIPANT, (payload) => {
     if(matchesCurrentCallId(payload?.groupCallId)) void refresh();
   });
 

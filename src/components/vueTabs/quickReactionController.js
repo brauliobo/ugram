@@ -1,7 +1,7 @@
 import {createAdapterLifecycle} from '@/vue/adapters/lifecycle';
 import subscribeToRootScopeEvent from '@lib/subscribeToRootScopeEvent';
 import {getActiveQuickReactions, getQuickReactionValue} from '@components/vueTabs/quickReactionModel';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 import {ReactionKind} from '@backend/model';
 
 function initialSnapshot() {
@@ -102,7 +102,7 @@ export function createQuickReactionController(options) {
     return savePromise;
   }
 
-  subscribeToRootScopeEvent('quick_reaction', (reaction) => {
+  subscribeToRootScopeEvent(BACKEND_EVENTS.QUICK_REACTION, (reaction) => {
     const value = getQuickReactionValue(reaction);
     if(value === undefined)
       return;

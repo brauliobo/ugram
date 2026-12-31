@@ -2,6 +2,7 @@
 import {onBeforeUnmount, onMounted, ref} from 'vue';
 import {createAdapterLifecycle, subscribeToRootScopeEvent} from '@/vue/adapters';
 import {openPeerProfile} from '@components/chat/userProfileRouting';
+import backend, {BACKEND_EVENTS} from '@backend';
 
 const props = defineProps({
   controller: {type: Object, required: true},
@@ -22,7 +23,7 @@ async function refreshTitle() {
 }
 
 onMounted(() => {
-  subscribeToRootScopeEvent('peer_title_edit', ({peerId}) => {
+  subscribeToRootScopeEvent(BACKEND_EVENTS.PEER_TITLE_EDIT, ({peerId}) => {
     if(peerId === props.peerId) void refreshTitle();
   }, lifecycle);
   void refreshTitle();

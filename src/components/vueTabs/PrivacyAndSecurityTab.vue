@@ -15,7 +15,7 @@ import {createPrivacyAndSecurityController, getPrivacyRowText, isPremiumFeatures
 import {createPasskeysController} from '@components/vueTabs/passkeysController';
 import {createPrivacyAndSecurityNavigationController} from '@components/vueTabs/privacyAndSecurityNavigation';
 import usePasskeys from '@/vue/composables/usePasskeys';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 const props = defineProps({
     tab: {type: Object, required: true},
     payload: {type: Object, required: true},
@@ -308,18 +308,18 @@ onMounted(() => {
     controller.subscribe((nextSnapshot) => {
         snapshot.value = nextSnapshot;
     });
-    subscribeToRootScopeEvent('premium_toggle', (value) => {
+    subscribeToRootScopeEvent(BACKEND_EVENTS.PREMIUM_TOGGLE, (value) => {
         isPremium.value = value;
         controller.setPremium(value);
     }, lifecycle, props.eventSource);
-    subscribeToRootScopeEvent('peer_block', () => {
+    subscribeToRootScopeEvent(BACKEND_EVENTS.PEER_BLOCK, () => {
         void controller.refreshBlocked();
     }, lifecycle, props.eventSource);
-    subscribeToRootScopeEvent('privacy_update', (update) => {
+    subscribeToRootScopeEvent(BACKEND_EVENTS.PRIVACY_UPDATE, (update) => {
         const key = backend.model.privacy.privacyKeyInputName(update.key);
         void controller.refreshPrivacyRow(key);
     }, lifecycle, props.eventSource);
-    subscribeToRootScopeEvent('settings_updated', ({key, value}) => {
+    subscribeToRootScopeEvent(BACKEND_EVENTS.SETTINGS_UPDATED, ({key, value}) => {
         if(key === 'settings.passcode.enabled')
             controller.setPasscodeEnabled(!!value);
     }, lifecycle, props.eventSource);

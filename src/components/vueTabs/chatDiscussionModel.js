@@ -1,6 +1,6 @@
 import {createAdapterLifecycle} from '@/vue/adapters/lifecycle';
 import {subscribeToRootScopeEvent} from '@/vue/adapters/rootScope';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 import {PeerFullKind} from '@backend/model';
 function peerKey(peerId) {
     return String(peerId);
@@ -104,8 +104,8 @@ export function createChatDiscussionController(options) {
             reportError(error);
         }
     };
-    subscribeToRootScopeEvent('dialog_migrate', onDialogMigrate, lifecycle, options.eventSource);
-    subscribeToRootScopeEvent('chat_full_update', onChatFullUpdate, lifecycle, options.eventSource);
+    subscribeToRootScopeEvent(BACKEND_EVENTS.DIALOG_MIGRATE, onDialogMigrate, lifecycle, options.eventSource);
+    subscribeToRootScopeEvent(BACKEND_EVENTS.CHAT_FULL_UPDATE, onChatFullUpdate, lifecycle, options.eventSource);
     const load = async() => {
         if(disposed)
             return false;

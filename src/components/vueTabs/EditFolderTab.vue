@@ -9,7 +9,7 @@ import FolderIconPicker from '@components/vueTabs/FolderIconPicker.vue';
 import {createEditFolderController} from '@components/vueTabs/editFolderModel';
 import {mountLegacyAnimation} from '@components/vueTabs/legacyAnimation';
 import {createAdapterLifecycle, createI18nAdapter, subscribeToRootScopeEvent} from '@/vue/adapters';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 const props = defineProps({
     tab: {type: Object, required: true},
     payload: {type: Object, required: true},
@@ -171,7 +171,7 @@ onMounted(() => {
     lifecycle.onDispose(controller.subscribe((nextSnapshot) => {
         snapshot.value = nextSnapshot;
     }));
-    subscribeToRootScopeEvent('filter_update', (filter) => {
+    subscribeToRootScopeEvent(BACKEND_EVENTS.FILTER_UPDATE, (filter) => {
         if(controller.getSnapshot().filter.id !== filter.id)
             return;
         controller.setFilter(filter);

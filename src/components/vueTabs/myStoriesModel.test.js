@@ -1,5 +1,6 @@
 import {createMyStoriesController} from '@components/vueTabs/myStoriesModel';
 import {mockBackend} from '@/tests/helpers/mockBackend';
+import {BACKEND_EVENTS} from '@backend';
 
 function story(id, pinned = true, pinnedIndex) {
   return {_: 'storyItem', id, date: id, pFlags: {pinned}, pinnedIndex, media: {photo: {}}};
@@ -78,18 +79,18 @@ describe('myStoriesModel', () => {
   it('reconciles live adds, updates, profile/archive transitions, pin order, and deletion', async () => {
     const {controller, events} = setup();
     await controller.start();
-    events.emit('story_new', {peerId: 99, story: story(4)});
+    events.emit(BACKEND_EVENTS.STORY_NEW, {peerId: 99, story: story(4)});
     expect(controller.getSnapshot().items.map(({id}) => id)).toEqual([4, 2, 1]);
-    events.emit('story_update', {peerId: 99, story: story(1, true, 0), modifiedPinnedToTop: true});
+    events.emit(BACKEND_EVENTS.STORY_UPDATE, {peerId: 99, story: story(1, true, 0), modifiedPinnedToTop: true});
     expect(controller.getSnapshot().items.map(({id}) => id)).toEqual([1, 4, 2]);
-    events.emit('story_update', {peerId: 99, story: story(2, false), modifiedPinned: true});
+    events.emit(BACKEND_EVENTS.STORY_UPDATE, {peerId: 99, story: story(2, false), modifiedPinned: true});
     expect(controller.getSnapshot().items.map(({id}) => id)).toEqual([1, 4]);
-    events.emit('story_deleted', {peerId: 99, id: 4});
+    events.emit(BACKEND_EVENTS.STORY_DELETED, {peerId: 99, id: 4});
     expect(controller.getSnapshot().items.map(({id}) => id)).toEqual([1]);
 
     const archive = setup({payload: {isArchive: true}, events});
     await archive.controller.start();
-    events.emit('story_update', {peerId: 99, story: story(3, true), modifiedPinned: true});
+    events.emit(BACKEND_EVENTS.STORY_UPDATE, {peerId: 99, story: story(3, true), modifiedPinned: true});
     expect(archive.controller.getSnapshot().items).toEqual([]);
   });
 
@@ -192,7 +193,7 @@ describe('myStoriesModel', () => {
     controller.dispose();
     resolvePreview('blob:preview');
     await Promise.resolve();
-    events.emit('story_deleted', {peerId: 99, id: 2});
+    events.emit(BACKEND_EVENTS.STORY_DELETED, {peerId: 99, id: 2});
     expect(events.count()).toBe(0);
     expect(listener).toHaveBeenCalledTimes(callsBeforeDispose);
   });
