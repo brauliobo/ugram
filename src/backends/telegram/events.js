@@ -93,7 +93,6 @@ export const TELEGRAM_EVENT_MAP = Object.freeze({
   [BACKEND_EVENTS.MONOFORUM_DRAFT_UPDATE]: 'monoforum_draft_update',
   [BACKEND_EVENTS.NOTIFICATION_CANCEL]: 'notification_cancel',
   [BACKEND_EVENTS.NOTIFICATION_CANCEL_UP_TO]: 'notification_cancel_up_to',
-  [BACKEND_EVENTS.NOTIFICATION_COUNT_UPDATE]: 'notification_count_update',
   [BACKEND_EVENTS.NOTIFICATION_RESET]: 'notification_reset',
   [BACKEND_EVENTS.NOTIFY_PEER_TYPE_SETTINGS]: 'notify_peer_type_settings',
   [BACKEND_EVENTS.NOTIFY_SETTINGS]: 'notify_settings',

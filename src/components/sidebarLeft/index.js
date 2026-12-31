@@ -69,6 +69,7 @@ import {setupHeaderWidgets} from '@components/sidebarLeft/parts/headerWidgets';
 import backend, {BACKEND_EVENTS} from '@backend';
 import {FOLDER_ID_ARCHIVE} from '@backend/constants';
 import uiEvents, {UI_EVENTS} from '@/ui/uiEvents';
+import {hostEvents, HOST_EVENTS} from '@/host';
 
 export const LEFT_COLUMN_ACTIVE_CLASSNAME = 'is-left-column-shown';
 
@@ -175,7 +176,7 @@ export class AppSidebarLeft extends SidebarSlider {
       this.sidebarEl.classList.add('can-menu-have-z-index');
     });
 
-    backend.events.addEventListener(BACKEND_EVENTS.NOTIFICATION_COUNT_UPDATE, async() => {
+    hostEvents.on(HOST_EVENTS.NOTIFICATION_COUNT_UPDATE, async() => {
       const notificationsCount = await uiNotificationsManager.getNotificationsCountForAllAccounts();
       const count = Object.entries(notificationsCount).reduce((prev, [accountNumber, count]) => prev +
         (+accountNumber !== getCurrentAccount() ? count || 0 : 0), 0);

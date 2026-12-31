@@ -109,7 +109,6 @@ export const BACKEND_EVENTS = Object.freeze({
   // Notifications
   NOTIFICATION_CANCEL: 'notifications:cancel',
   NOTIFICATION_CANCEL_UP_TO: 'notifications:cancel_up_to',
-  NOTIFICATION_COUNT_UPDATE: 'notifications:count_update',
   NOTIFICATION_RESET: 'notifications:reset',
   NOTIFY_PEER_TYPE_SETTINGS: 'notifications:peer_type_settings',
   NOTIFY_SETTINGS: 'notifications:settings',
@@ -291,7 +290,6 @@ export const BACKEND_EVENT_PAYLOADS = Object.freeze({
   [BACKEND_EVENTS.MONOFORUM_DRAFT_UPDATE]: '{parentPeerId: PeerId, peerId: PeerId, draft?: DraftMessage}',
   [BACKEND_EVENTS.NOTIFICATION_CANCEL]: 'tag: string',
   [BACKEND_EVENTS.NOTIFICATION_CANCEL_UP_TO]: '{peerId: PeerId, maxId: number}',
-  [BACKEND_EVENTS.NOTIFICATION_COUNT_UPDATE]: 'void',
   [BACKEND_EVENTS.NOTIFICATION_RESET]: 'peerString: string',
   [BACKEND_EVENTS.NOTIFY_PEER_TYPE_SETTINGS]: '{key: string, settings: PeerNotifySettings}',
   [BACKEND_EVENTS.NOTIFY_SETTINGS]: 'updateNotifySettings entity',

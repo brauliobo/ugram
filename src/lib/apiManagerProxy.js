@@ -24,6 +24,7 @@ import {NOTIFICATION_BADGE_PATH} from '@config/notifications';
 import {createAppURLForAccount} from '@lib/accounts/createAppURLForAccount';
 import createNotificationImage from '@helpers/createNotificationImage';
 import backend from '@backend';
+import {hostEvents, HOST_EVENTS} from '@/host';
 import EncryptionKeyStore from '@lib/passcode/keyStore';
 import DeferredIsUsingPasscode from '@lib/passcode/deferredIsUsingPasscode';
 import CacheStorageController from '@lib/files/cacheStorage';
@@ -171,7 +172,7 @@ export class ApiManagerProxy extends MTProtoMessagePort {
       },
       tabsUpdated: (payload) => {
         this.allTabStates = payload;
-        rootScope.dispatchEvent('notification_count_update');
+        hostEvents.emit(HOST_EVENTS.NOTIFICATION_COUNT_UPDATE);
       },
       callNotification: async(payload) => {
         const {accountNumber} = payload;

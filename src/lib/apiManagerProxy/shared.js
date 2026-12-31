@@ -5,7 +5,6 @@ export const COMMON_EVENT_NAMES = new Set([
   'theme_change',
   'background_change',
   'logging_out',
-  'notification_count_update',
   'account_logged_in',
   'notification_cancel',
   'notification_cancel_up_to',

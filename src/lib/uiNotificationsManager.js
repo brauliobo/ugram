@@ -39,6 +39,7 @@ import {
   openDifferentAccountNotification
 } from '@lib/uiNotifications/helpers';
 import {FOLDER_ID_ALL} from '@backend/constants';
+import {hostEvents, HOST_EVENTS} from '@/host';
 export {NOTIFICATION_OPEN_CHANNEL_NAME};
 const SHOW_NOTIFICATIONS_FOR_OTHER_ACCOUNT = true;
 // * push loc_key prefix of a reaction to our own story ('REACT_STORY', 'REACT_STORY_HIDDEN')
@@ -207,7 +208,7 @@ export class UiNotificationsManager {
             await commonStateStorage.set({
                 pendingNotifications: Object.assign(Object.assign({}, pending), { [accountNumber]: newKeys })
             });
-            backend.events.emit(BACKEND_EVENTS.NOTIFICATION_COUNT_UPDATE);
+            hostEvents.emit(HOST_EVENTS.NOTIFICATION_COUNT_UPDATE);
         });
     }
     addPendingNotification(key, accountNumber) {
@@ -277,7 +278,7 @@ export class UiNotificationsManager {
                 void this.onPushConditionsChange();
             }
         });
-        backend.events.addEventListener(BACKEND_EVENTS.NOTIFICATION_COUNT_UPDATE, () => {
+        hostEvents.on(HOST_EVENTS.NOTIFICATION_COUNT_UPDATE, () => {
             if(!this.stopped && idleController.isIdle) {
                 void this.toggleToggler();
             }
