@@ -127,25 +127,24 @@ class MainActivity : AppCompatActivity(),
         bindViews()
         applyWindowInsets()
 
-        distServer = LocalDistServer(assets)
-        val boundPort = distServer.start()
-        Log.i(TAG, "Ugram started with LocalDistServer on port $boundPort")
+        val ugramApp = application as UgramApplication
+        distServer = ugramApp.distServer
+        store = ugramApp.store
+        bridge = ugramApp.bridge
+        webViewManager = ugramApp.webViewManager
 
-        store = AutomationStore(this)
-        bridge = UgramAndroidBridge(this, store, this)
-        webViewManager = WorkspaceWebViewManager(
-            context = this,
-            container = workspaceContainer,
-            fullscreenContainer = fullscreenContainer,
-            distServer = distServer,
-            bridge = bridge,
-            hostCallbacks = this
+        bridge.attachCallbacks(this)
+        webViewManager.attachHost(
+            activity = this,
+            workspaceContainer = workspaceContainer,
+            fsContainer = fullscreenContainer,
+            callbacks = this
         )
 
         setupToolbarActions()
         setupBackNavigation()
 
-        webViewManager.switchTo(Workspace.TELEGRAM)
+        webViewManager.switchTo(store.getLastWorkspace())
         handleIncomingIntent(intent)
     }
 
@@ -170,8 +169,12 @@ class MainActivity : AppCompatActivity(),
         pendingFileCallback = null
         pendingPermissionRequest?.deny()
         pendingPermissionRequest = null
-        webViewManager.destroyAll()
-        distServer.stop()
+        if (::bridge.isInitialized) {
+            bridge.attachCallbacks(null)
+        }
+        if (::webViewManager.isInitialized) {
+            webViewManager.detachHost(this)
+        }
         super.onDestroy()
     }
 

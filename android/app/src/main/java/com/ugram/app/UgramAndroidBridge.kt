@@ -4,6 +4,8 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
@@ -21,8 +23,25 @@ import org.json.JSONObject
 class UgramAndroidBridge(
     private val context: Context,
     private val store: AutomationStore,
-    private val callbacks: Callbacks
+    initialCallbacks: Callbacks? = null
 ) {
+    private val mainHandler = Handler(Looper.getMainLooper())
+
+    @Volatile
+    private var callbacks: Callbacks? = initialCallbacks
+
+    fun attachCallbacks(next: Callbacks?) {
+        callbacks = next
+    }
+
+    private fun runOnMain(block: () -> Unit) {
+        val cb = callbacks
+        if (cb != null) {
+            cb.runOnMain(block)
+        } else {
+            mainHandler.post(block)
+        }
+    }
     interface Callbacks {
         fun onOpenExternal(url: String)
         fun onShareToSystem(title: String, text: String, url: String)
@@ -37,13 +56,13 @@ class UgramAndroidBridge(
     @JavascriptInterface
     fun openExternal(url: String?) {
         if (url.isNullOrBlank()) return
-        callbacks.runOnMain { callbacks.onOpenExternal(url) }
+        runOnMain { callbacks?.onOpenExternal(url) }
     }
 
     @JavascriptInterface
     fun shareToSystem(title: String?, text: String?, url: String?) {
-        callbacks.runOnMain {
-            callbacks.onShareToSystem(title.orEmpty(), text.orEmpty(), url.orEmpty())
+        runOnMain {
+            callbacks?.onShareToSystem(title.orEmpty(), text.orEmpty(), url.orEmpty())
         }
     }
 
@@ -65,8 +84,8 @@ class UgramAndroidBridge(
             url = url.orEmpty()
         )
         store.addBridgeItem(item)
-        callbacks.runOnMain {
-            callbacks.onDeliverShareToWorkspace(targetWorkspace, item, switchToTarget = true)
+        runOnMain {
+            callbacks?.onDeliverShareToWorkspace(targetWorkspace, item, switchToTarget = true)
         }
     }
 
@@ -133,8 +152,8 @@ class UgramAndroidBridge(
                 )
 
                 val targetWorkspace = Workspace.fromId(rule.targetWorkspace)
-                callbacks.runOnMain {
-                    callbacks.onDeliverShareToWorkspace(targetWorkspace, item, switchToTarget = false)
+                runOnMain {
+                    callbacks?.onDeliverShareToWorkspace(targetWorkspace, item, switchToTarget = false)
                     Toast.makeText(
                         context,
                         "Ugram Automation: ${rule.name}",
@@ -165,7 +184,7 @@ class UgramAndroidBridge(
     @JavascriptInterface
     fun copyToClipboard(text: String?) {
         val value = text ?: return
-        callbacks.runOnMain {
+        runOnMain {
             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
             clipboard?.setPrimaryClip(ClipData.newPlainText("Ugram", value))
         }
@@ -186,7 +205,7 @@ class UgramAndroidBridge(
             "medium" -> 25L
             else -> 12L
         }
-        callbacks.runOnMain {
+        runOnMain {
             try {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                     val vm = context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
@@ -208,30 +227,30 @@ class UgramAndroidBridge(
     @JavascriptInterface
     fun showToast(message: String?) {
         if (message.isNullOrBlank()) return
-        callbacks.runOnMain {
+        runOnMain {
             Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
         }
     }
 
     @JavascriptInterface
     fun enterPipMode() {
-        callbacks.runOnMain { callbacks.onEnterPipMode() }
+        runOnMain { callbacks?.onEnterPipMode() }
     }
 
     @JavascriptInterface
     fun setVideoPlaying(playing: Boolean) {
-        callbacks.runOnMain { callbacks.onVideoPlayingChanged(playing) }
+        runOnMain { callbacks?.onVideoPlayingChanged(playing) }
     }
 
     @JavascriptInterface
     fun setContentProtection(enabled: Boolean) {
-        callbacks.runOnMain { callbacks.onSetContentProtection(enabled) }
+        runOnMain { callbacks?.onSetContentProtection(enabled) }
     }
 
     @JavascriptInterface
     fun reportUnreadBadge(workspaceId: String?, count: Int) {
         val ws = Workspace.fromId(workspaceId)
-        callbacks.runOnMain { callbacks.onUnreadBadgeUpdated(ws, count.coerceAtLeast(0)) }
+        runOnMain { callbacks?.onUnreadBadgeUpdated(ws, count.coerceAtLeast(0)) }
     }
 
     @JavascriptInterface

@@ -14,6 +14,14 @@ class AutomationStore(context: Context) {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
     @Synchronized
+    fun getLastWorkspace(): Workspace = Workspace.fromId(prefs.getString(KEY_LAST_WORKSPACE, Workspace.TELEGRAM.id))
+
+    @Synchronized
+    fun setLastWorkspace(workspace: Workspace) {
+        prefs.edit().putString(KEY_LAST_WORKSPACE, workspace.id).apply()
+    }
+
+    @Synchronized
     fun isMasterEnabled(): Boolean = prefs.getBoolean(KEY_MASTER_ENABLED, true)
 
     @Synchronized
@@ -169,6 +177,7 @@ class AutomationStore(context: Context) {
 
     companion object {
         private const val PREFS_NAME = "ugram_android_automation_store"
+        private const val KEY_LAST_WORKSPACE = "last_workspace"
         private const val KEY_MASTER_ENABLED = "master_enabled"
         private const val KEY_RULES = "rules_json"
         private const val KEY_RUNS = "runs_json"

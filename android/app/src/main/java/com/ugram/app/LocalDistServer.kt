@@ -2,8 +2,11 @@ package com.ugram.app
 
 import android.content.res.AssetManager
 import android.util.Log
+import android.util.LruCache
+import android.webkit.WebResourceResponse
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
+import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.FileNotFoundException
 import java.io.IOException
@@ -11,6 +14,7 @@ import java.net.BindException
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
+import java.net.SocketTimeoutException
 import java.net.URLDecoder
 import java.nio.charset.StandardCharsets
 import java.util.Locale
@@ -35,6 +39,9 @@ class LocalDistServer(
     private var serverSocket: ServerSocket? = null
     private var acceptThread: Thread? = null
     private var workerPool: ExecutorService? = null
+    private val assetCache = object : LruCache<String, ByteArray>(ASSET_CACHE_MAX_BYTES) {
+        override fun sizeOf(key: String, value: ByteArray): Int = value.size
+    }
 
     @Volatile
     var port: Int = -1
@@ -67,6 +74,8 @@ class LocalDistServer(
             Thread(runnable, "UgramDistWorker").apply { isDaemon = true }
         }
         workerPool = pool
+
+        pool.execute { prewarmEntryAssets() }
 
         acceptThread = Thread({
             Log.i(TAG, "LocalDistServer listening at $origin")
@@ -101,112 +110,178 @@ class LocalDistServer(
         Log.i(TAG, "LocalDistServer stopped")
     }
 
+    fun interceptForWebView(rawPath: String?): WebResourceResponse? {
+        val decoded = try {
+            URLDecoder.decode(rawPath.orEmpty().substringBefore('?').substringBefore('#'), StandardCharsets.UTF_8.name())
+        } catch (_: Exception) {
+            return null
+        }
+        val relativePath = sanitizePath(decoded) ?: return null
+        val resolved = resolveAsset(relativePath) ?: return null
+        val (assetPath, bytes) = resolved
+        val mimeType = getMimeType(assetPath)
+        val fileName = assetPath.substringAfterLast('/')
+        val isHtml = assetPath.endsWith(".html", ignoreCase = true)
+        val isServiceWorker = fileName.startsWith("sw", ignoreCase = true)
+        val cacheControl = if (isHtml || isServiceWorker) {
+            "no-cache"
+        } else {
+            "public, max-age=31536000, immutable"
+        }
+        val headers = LinkedHashMap<String, String>(4).apply {
+            put("Cache-Control", cacheControl)
+            put("Access-Control-Allow-Origin", "*")
+            put("Accept-Ranges", "bytes")
+            if (isHtml) {
+                put("Content-Security-Policy", DIST_CSP)
+            }
+        }
+        val encoding = if (mimeType.contains("charset=utf-8")) "utf-8" else null
+        val baseMime = mimeType.substringBefore(';').trim()
+        return WebResourceResponse(
+            baseMime,
+            encoding,
+            200,
+            "OK",
+            headers,
+            ByteArrayInputStream(bytes)
+        )
+    }
+
+    private fun prewarmEntryAssets() {
+        resolveAsset("index.html")
+        resolveAsset("theme-hint.js")
+    }
+
     private fun handleClient(socket: Socket) {
         socket.use { client ->
             try {
-                client.soTimeout = 10_000
-                val input = BufferedInputStream(client.getInputStream())
-                val output = BufferedOutputStream(client.getOutputStream())
+                client.tcpNoDelay = true
+                client.soTimeout = KEEP_ALIVE_TIMEOUT_MS
+                val input = BufferedInputStream(client.getInputStream(), 16 * 1024)
+                val output = BufferedOutputStream(client.getOutputStream(), 32 * 1024)
 
-                val requestLine = readLine(input) ?: return
-                val parts = requestLine.split(' ')
-                if (parts.size < 2) {
-                    writeSimpleResponse(output, 400, "Bad Request", "Bad Request")
-                    return
-                }
+                var served = 0
+                while (running.get() && served < MAX_KEEP_ALIVE_REQUESTS) {
+                    val requestLine = try {
+                        readLine(input)
+                    } catch (_: SocketTimeoutException) {
+                        break
+                    } ?: break
+                    if (requestLine.isEmpty()) continue
+                    served++
 
-                val method = parts[0].uppercase(Locale.US)
-                val rawTarget = parts[1]
+                    val parts = requestLine.split(' ')
+                    if (parts.size < 2) {
+                        writeSimpleResponse(output, 400, "Bad Request", "Bad Request")
+                        return
+                    }
 
-                var rangeHeader: String? = null
-                while (true) {
-                    val headerLine = readLine(input) ?: break
-                    if (headerLine.isEmpty()) break
-                    val colon = headerLine.indexOf(':')
-                    if (colon > 0) {
-                        val name = headerLine.substring(0, colon).trim()
-                        if (name.equals("Range", ignoreCase = true)) {
-                            rangeHeader = headerLine.substring(colon + 1).trim()
+                    val method = parts[0].uppercase(Locale.US)
+                    val rawTarget = parts[1]
+                    val httpVersion = parts.getOrNull(2).orEmpty()
+
+                    var rangeHeader: String? = null
+                    var connectionHeader = ""
+                    while (true) {
+                        val headerLine = readLine(input) ?: break
+                        if (headerLine.isEmpty()) break
+                        val colon = headerLine.indexOf(':')
+                        if (colon > 0) {
+                            val name = headerLine.substring(0, colon).trim()
+                            if (name.equals("Range", ignoreCase = true)) {
+                                rangeHeader = headerLine.substring(colon + 1).trim()
+                            } else if (name.equals("Connection", ignoreCase = true)) {
+                                connectionHeader = headerLine.substring(colon + 1).trim().lowercase(Locale.US)
+                            }
                         }
                     }
-                }
 
-                if (method != "GET" && method != "HEAD") {
-                    writeSimpleResponse(output, 405, "Method Not Allowed", "Method Not Allowed")
-                    return
-                }
+                    val keepAlive = served < MAX_KEEP_ALIVE_REQUESTS &&
+                        !connectionHeader.contains("close") &&
+                        (httpVersion != "HTTP/1.0" || connectionHeader.contains("keep-alive"))
+                    val connValue = if (keepAlive) "keep-alive" else "close"
 
-                val pathOnly = rawTarget.substringBefore('?').substringBefore('#')
-                val decoded = try {
-                    URLDecoder.decode(pathOnly, StandardCharsets.UTF_8.name())
-                } catch (_: Exception) {
-                    writeSimpleResponse(output, 400, "Bad Request", "Invalid URL")
-                    return
-                }
+                    if (method != "GET" && method != "HEAD") {
+                        writeSimpleResponse(output, 405, "Method Not Allowed", "Method Not Allowed")
+                        return
+                    }
 
-                val relativePath = sanitizePath(decoded)
-                if (relativePath == null) {
-                    writeSimpleResponse(output, 403, "Forbidden", "Forbidden")
-                    return
-                }
+                    val pathOnly = rawTarget.substringBefore('?').substringBefore('#')
+                    val decoded = try {
+                        URLDecoder.decode(pathOnly, StandardCharsets.UTF_8.name())
+                    } catch (_: Exception) {
+                        writeSimpleResponse(output, 400, "Bad Request", "Invalid URL")
+                        return
+                    }
 
-                val resolved = resolveAsset(relativePath)
-                if (resolved == null) {
-                    writeSimpleResponse(output, 404, "Not Found", "Not found: $relativePath")
-                    return
-                }
+                    val relativePath = sanitizePath(decoded)
+                    if (relativePath == null) {
+                        writeSimpleResponse(output, 403, "Forbidden", "Forbidden")
+                        return
+                    }
 
-                val (assetPath, bytes) = resolved
-                val mimeType = getMimeType(assetPath)
-                val fileName = assetPath.substringAfterLast('/')
-                val isHtml = assetPath.endsWith(".html", ignoreCase = true)
-                val isServiceWorker = fileName.startsWith("sw", ignoreCase = true)
-                val cacheControl = if (isHtml || isServiceWorker) {
-                    "no-cache"
-                } else {
-                    "public, max-age=31536000, immutable"
-                }
+                    val resolved = resolveAsset(relativePath)
+                    if (resolved == null) {
+                        writeSimpleResponse(output, 404, "Not Found", "Not found: $relativePath")
+                        if (!keepAlive) return
+                        continue
+                    }
 
-                val range = parseRange(rangeHeader, bytes.size)
-                if (range != null) {
-                    val (start, end) = range
-                    val length = end - start + 1
+                    val (assetPath, bytes) = resolved
+                    val mimeType = getMimeType(assetPath)
+                    val fileName = assetPath.substringAfterLast('/')
+                    val isHtml = assetPath.endsWith(".html", ignoreCase = true)
+                    val isServiceWorker = fileName.startsWith("sw", ignoreCase = true)
+                    val cacheControl = if (isHtml || isServiceWorker) {
+                        "no-cache"
+                    } else {
+                        "public, max-age=31536000, immutable"
+                    }
+
+                    val range = parseRange(rangeHeader, bytes.size)
+                    if (range != null) {
+                        val (start, end) = range
+                        val length = end - start + 1
+                        val header = buildString {
+                            append("HTTP/1.1 206 Partial Content\r\n")
+                            append("Content-Type: ").append(mimeType).append("\r\n")
+                            append("Content-Length: ").append(length).append("\r\n")
+                            append("Content-Range: bytes ").append(start).append('-').append(end)
+                                .append('/').append(bytes.size).append("\r\n")
+                            append("Accept-Ranges: bytes\r\n")
+                            append("Cache-Control: ").append(cacheControl).append("\r\n")
+                            append("Access-Control-Allow-Origin: *\r\n")
+                            append("Connection: ").append(connValue).append("\r\n\r\n")
+                        }
+                        output.write(header.toByteArray(StandardCharsets.ISO_8859_1))
+                        if (method != "HEAD") {
+                            output.write(bytes, start, length)
+                        }
+                        output.flush()
+                        if (!keepAlive) return
+                        continue
+                    }
+
                     val header = buildString {
-                        append("HTTP/1.1 206 Partial Content\r\n")
+                        append("HTTP/1.1 200 OK\r\n")
                         append("Content-Type: ").append(mimeType).append("\r\n")
-                        append("Content-Length: ").append(length).append("\r\n")
-                        append("Content-Range: bytes ").append(start).append('-').append(end)
-                            .append('/').append(bytes.size).append("\r\n")
+                        append("Content-Length: ").append(bytes.size).append("\r\n")
                         append("Accept-Ranges: bytes\r\n")
                         append("Cache-Control: ").append(cacheControl).append("\r\n")
                         append("Access-Control-Allow-Origin: *\r\n")
-                        append("Connection: close\r\n\r\n")
+                        if (isHtml) {
+                            append("Content-Security-Policy: ").append(DIST_CSP).append("\r\n")
+                        }
+                        append("Connection: ").append(connValue).append("\r\n\r\n")
                     }
                     output.write(header.toByteArray(StandardCharsets.ISO_8859_1))
                     if (method != "HEAD") {
-                        output.write(bytes, start, length)
+                        output.write(bytes)
                     }
                     output.flush()
-                    return
+                    if (!keepAlive) return
                 }
-
-                val header = buildString {
-                    append("HTTP/1.1 200 OK\r\n")
-                    append("Content-Type: ").append(mimeType).append("\r\n")
-                    append("Content-Length: ").append(bytes.size).append("\r\n")
-                    append("Accept-Ranges: bytes\r\n")
-                    append("Cache-Control: ").append(cacheControl).append("\r\n")
-                    append("Access-Control-Allow-Origin: *\r\n")
-                    if (isHtml) {
-                        append("Content-Security-Policy: ").append(DIST_CSP).append("\r\n")
-                    }
-                    append("Connection: close\r\n\r\n")
-                }
-                output.write(header.toByteArray(StandardCharsets.ISO_8859_1))
-                if (method != "HEAD") {
-                    output.write(bytes)
-                }
-                output.flush()
             } catch (e: IOException) {
                 Log.d(TAG, "Client closed/error: ${e.message}")
             }
@@ -229,13 +304,18 @@ class LocalDistServer(
     }
 
     private fun readAssetBytes(assetPath: String): ByteArray? {
-        return try {
+        assetCache.get(assetPath)?.let { return it }
+        val loaded = try {
             assets.open(assetPath).use { it.readBytes() }
         } catch (_: FileNotFoundException) {
             null
         } catch (_: IOException) {
             null
+        } ?: return null
+        if (loaded.size <= ASSET_CACHE_MAX_ENTRY_BYTES) {
+            assetCache.put(assetPath, loaded)
         }
+        return loaded
     }
 
     private fun sanitizePath(decodedPath: String): String? {
@@ -350,6 +430,11 @@ class LocalDistServer(
             "woff2" to "font/woff2",
             "xml" to "application/xml; charset=utf-8"
         )
+
+        private const val ASSET_CACHE_MAX_BYTES = 12 * 1024 * 1024
+        private const val ASSET_CACHE_MAX_ENTRY_BYTES = 2 * 1024 * 1024
+        private const val KEEP_ALIVE_TIMEOUT_MS = 5_000
+        private const val MAX_KEEP_ALIVE_REQUESTS = 64
 
         fun getMimeType(path: String): String {
             val ext = path.substringAfterLast('.', "").lowercase(Locale.US)
