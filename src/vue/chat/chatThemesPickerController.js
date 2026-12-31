@@ -101,7 +101,7 @@ export function createChatThemesPickerController(options) {
     const buildThemes = async(themes) => {
         if(!scrollable || disposed)
             return;
-        const defaultThemes = themes.filter((theme) => theme.pFlags.default);
+        const defaultThemes = themes.filter((theme) => backend.model.wallpaper.isDefaultTheme(theme));
         defaultThemes.unshift(DEFAULT_THEME);
         const containers = await Promise.all(defaultThemes.map(async(theme) => {
             var _a;

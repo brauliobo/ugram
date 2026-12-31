@@ -57,10 +57,10 @@ const titleDraft = ref(groupCall.value?.title || '');
 const actionBusy = ref(false);
 const invitedCount = ref(0);
 const isRecording = computed(() => !!groupCall.value?.record_start_date);
-const isScheduled = computed(() => !!groupCall.value?.schedule_date && !groupCall.value?.pFlags?.call_active);
-const isScheduleSubscribed = computed(() => !!groupCall.value?.pFlags?.schedule_start_subscribed);
-const canChangeMessagesEnabled = computed(() => !!groupCall.value?.pFlags?.can_change_messages_enabled);
-const messagesEnabled = computed(() => !!groupCall.value?.pFlags?.messages_enabled);
+const isScheduled = computed(() => !!groupCall.value?.schedule_date && !backend.model.call.isCallActive(groupCall.value));
+const isScheduleSubscribed = computed(() => backend.model.call.isScheduleStartSubscribed(groupCall.value));
+const canChangeMessagesEnabled = computed(() => backend.model.call.canChangeMessagesEnabled(groupCall.value));
+const messagesEnabled = computed(() => backend.model.call.areMessagesEnabled(groupCall.value));
 const scheduleLabel = computed(() => {
     const date = Number(groupCall.value?.schedule_date || 0);
     if(!date) return '';
@@ -88,7 +88,7 @@ function openMicrophonePicker() {
 }
 function onGroupCallUpdate(call) {
     if(!isGroupCall.value || String(call.id) !== String(props.options.instance.id)) return;
-    groupCall.value = {...call, pFlags: {...call.pFlags}};
+    groupCall.value = backend.model.call.cloneGroupCall(call);
     if(document.activeElement?.dataset?.callTitle !== 'true') titleDraft.value = call.title || '';
 }
 async function inviteMembers() {

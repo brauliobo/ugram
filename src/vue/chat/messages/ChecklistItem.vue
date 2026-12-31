@@ -1,6 +1,6 @@
 <script setup>
 import {computed} from 'vue';
-import getPeerId from '@appManagers/utils/peers/getPeerId';
+import backend from '@backend';
 import cancelEvent from '@helpers/dom/cancelEvent';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 import SessionPeerTitle from '@components/vueTabs/SessionPeerTitle.vue';
@@ -17,7 +17,7 @@ const props = defineProps({
   readonly: Boolean
 });
 const emit = defineEmits(['toggle']);
-const completedById = computed(() => props.completion ? getPeerId(props.completion.completed_by) : 0);
+const completedById = computed(() => props.completion ? backend.model.peer.peerId(props.completion.completed_by) : 0);
 
 function activate(event) {
   cancelEvent(event);

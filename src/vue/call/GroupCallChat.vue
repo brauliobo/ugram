@@ -3,7 +3,6 @@ import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import Icon from '@/vue/common/display/Icon.vue';
 import StateBlock from '@/vue/common/layout/StateBlock.vue';
-import getPeerId from '@appManagers/utils/peers/getPeerId';
 import getPeerTitle from '@components/wrappers/getPeerTitle';
 import mergeEntities from '@lib/richTextProcessor/mergeEntities';
 import parseEntities from '@lib/richTextProcessor/parseEntities';
@@ -66,7 +65,7 @@ function renderMessage(target, message) {
 }
 
 function senderTitle(message) {
-  const id = message.from_id && getPeerId(message.from_id);
+  const id = message.from_id && backend.model.peer.peerId(message.from_id);
   if(!id) return t('VoiceChat.Status.You');
   return peerTitles.value.get(String(id)) || String(id);
 }
@@ -89,7 +88,7 @@ async function loadPeerTitle(peerId) {
 }
 
 function loadMessagePeerTitle(message) {
-  const fromId = message.from_id && getPeerId(message.from_id);
+  const fromId = message.from_id && backend.model.peer.peerId(message.from_id);
   if(fromId) void loadPeerTitle(fromId);
 }
 
@@ -142,7 +141,7 @@ function starsTotal() {
 function donorEntries() {
   return (stars.value?.top_donors || stars.value?.topDonors || []).slice(0, 5).map((donor, index) => ({
     key: `${donor.peer_id || donor.peer || 'anonymous'}-${index}`,
-    peerId: donor.peer_id ? getPeerId(donor.peer_id) : donor.peer ? getPeerId(donor.peer) : undefined,
+    peerId: donor.peer_id ? backend.model.peer.peerId(donor.peer_id) : donor.peer ? backend.model.peer.peerId(donor.peer) : undefined,
     amount: Number(donor.stars || donor.amount || 0)
   }));
 }
@@ -156,7 +155,7 @@ async function send() {
     const [message, markdownEntities] = parseMarkdown(text, [], false);
     const entities = mergeEntities(markdownEntities, parseEntities(message));
     const amount = canSendStars.value ? Math.max(0, Number(starsAmount.value) || 0) : 0;
-    const textWithEntities = {_: 'textWithEntities', text: message, entities};
+    const textWithEntities = backend.model.entity.createTextWithEntities(message, entities);
     if(isEncrypted.value) await props.instance.sendGroupCallMessage(textWithEntities);
     else await backend.calls.sendGroupCallMessage(props.instance.id, {
       allowPaidStars: amount || undefined,
@@ -174,7 +173,7 @@ async function send() {
 }
 
 async function deleteMessage(message) {
-  const fromId = message.from_id && getPeerId(message.from_id);
+  const fromId = message.from_id && backend.model.peer.peerId(message.from_id);
   const selfId = await backend.session.getMyId();
   if(!canManage.value && (!fromId || !selfId || String(fromId) !== String(selfId))) return;
   error.value = '';
@@ -196,7 +195,7 @@ async function deleteParticipantMessages(message) {
       descriptionLangKey: 'VoiceChat.Chat.DeleteAllConfirm',
       button: {langKey: 'Delete', isDanger: true}
     });
-    await backend.calls.deleteGroupCallParticipantMessages(props.instance.id, getPeerId(message.from_id));
+    await backend.calls.deleteGroupCallParticipantMessages(props.instance.id, backend.model.peer.peerId(message.from_id));
   }
   catch(err) {
     if(!err) return;

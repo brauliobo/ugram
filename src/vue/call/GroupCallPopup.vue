@@ -3,7 +3,6 @@ import {computed, nextTick, onBeforeUnmount, onMounted, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import Button from '@/vue/common/buttons/Button.vue';
 import Icon from '@/vue/common/display/Icon.vue';
-import getPeerId from '@appManagers/utils/peers/getPeerId';
 import {toastNew} from '@components/toast';
 import getPeerTitle from '@components/wrappers/getPeerTitle';
 import CallAvatar from '@/vue/call/CallAvatar.vue';
@@ -30,7 +29,7 @@ const snapshot = ref();
 const canManage = ref(false);
 const canBan = ref(false);
 const moderationBusy = ref(new Set());
-const messagesEnabled = ref(!!props.instance.groupCall?.pFlags?.messages_enabled);
+const messagesEnabled = ref(backend.model.call.areMessagesEnabled(props.instance.groupCall));
 const controller = createGroupCallController({
   eventSource: rootScope,
   instance: props.instance,
@@ -82,7 +81,7 @@ async function toggleParticipantMute(participant) {
 
 async function removeParticipant(participant, block = false) {
   if(!canManage.value || participant.self || props.instance.e2e || !props.instance.chatId) return;
-  const peerId = getPeerId(participant.peerId);
+  const peerId = backend.model.peer.peerId(participant.peerId);
   if(block && (!canBan.value || !peerId.isUser?.())) return;
   const key = String(peerId);
   if(moderationBusy.value.has(key)) return;
@@ -120,7 +119,7 @@ async function removeParticipant(participant, block = false) {
 
 function onGroupCallUpdate(call) {
   if(String(call.id) !== String(props.instance.id)) return;
-  messagesEnabled.value = !!call.pFlags?.messages_enabled;
+  messagesEnabled.value = backend.model.call.areMessagesEnabled(call);
 }
 
 onMounted(() => {
