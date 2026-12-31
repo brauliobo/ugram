@@ -8,6 +8,7 @@
   "ui_tl_constructor_literal": 2043,
   "ui_tl_discriminator_read": 148,
   "ui_tl_field_access": 1146,
+  "ui_tl_field_name": 2246,
   "backend_imports_ui": 0,
   "backend_contract_imports_provider": 0,
   "ui_backend_domain_alias": 14
