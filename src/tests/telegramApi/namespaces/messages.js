@@ -2,6 +2,19 @@ import {dialogsPage, messagesResult, orderedDialogPeers, samePeer, window} from 
 
 const MAX_LENGTH = 4096;
 
+const SEARCH_FILTERS = {
+  inputMessagesFilterEmpty: () => true,
+  inputMessagesFilterPinned: (message) => !!message.pinned,
+  inputMessagesFilterPhotos: (message) => message.media?._ === 'messageMediaPhoto',
+  inputMessagesFilterDocument: (message) => message.media?._ === 'messageMediaDocument',
+  inputMessagesFilterUrl: (message) => /https?:\/\//.test(message.message)
+};
+
+/** Messages of the history a `MessagesFilter` selects; this server stores none of the other kinds. */
+function filtered(history, filter) {
+  return history.filter((message) => !message.action && SEARCH_FILTERS[filter._]?.(message));
+}
+
 function peerOf({world, me, error}, input) {
   return world.peerFromInput(me, input, error);
 }
@@ -22,8 +35,15 @@ function affected({pts, ptsCount}) {
 }
 
 export default {
-  'messages.getAllDrafts'(params, {world}) {
-    return {_: 'updates', updates: [], users: [], chats: [], date: world.now, seq: 0};
+  'messages.getAllDrafts'(params, {world, me}) {
+    const drafts = [...world.account(me).dialogs.values()].filter((dialog) => dialog.draft);
+    const updates = drafts.map(({peer, draft}) => ({_: 'updateDraftMessage', peer, draft}));
+    return {_: 'updates', updates, ...world.peersIn(me, updates), date: world.now, seq: 0};
+  },
+
+  'messages.saveDraft'(params, context) {
+    context.world.saveDraft(context.me, peerOf(context, params.peer), params);
+    return true;
   },
 
   'messages.receivedMessages'() {
@@ -89,22 +109,14 @@ export default {
   'messages.search'(params, context) {
     const {world, me} = context;
     const peer = peerOf(context, params.peer);
-    const filter = params.filter._;
-    const found = world.history(me, peer).filter((message) => {
-      if(message.action || !message.message.toLowerCase().includes(params.q.toLowerCase())) {
-        return false;
-      }
-
-      switch(filter) {
-        case 'inputMessagesFilterEmpty': return true;
-        case 'inputMessagesFilterPinned': return !!message.pinned;
-        case 'inputMessagesFilterPhotos': return message.media?._ === 'messageMediaPhoto';
-        case 'inputMessagesFilterDocument': return message.media?._ === 'messageMediaDocument';
-        case 'inputMessagesFilterUrl': return /https?:\/\//.test(message.message);
-        default: return false;
-      }
-    });
+    const found = filtered(world.history(me, peer), params.filter)
+    .filter((message) => message.message.toLowerCase().includes(params.q.toLowerCase()));
     return messagesResult(context, peer, window(found, params), found.length);
+  },
+
+  'messages.getSearchCounters'({peer, filters}, context) {
+    const history = context.world.history(context.me, peerOf(context, peer));
+    return filters.map((filter) => ({_: 'messages.searchCounter', pFlags: {}, filter, count: filtered(history, filter).length}));
   },
 
   'messages.getMessages'({id}, {world, me}) {
@@ -122,6 +134,7 @@ export default {
       entities: params.entities,
       replyTo: params.reply_to?.reply_to_msg_id
     });
+    params.pFlags?.clear_draft && world.saveDraft(me, peer, {});
     const message = world.messageView(me, sent.message);
     if(world.isChannel(peer)) {
       const update = {_: 'updateNewChannelMessage', message: sent.message, pts: sent.pts, pts_count: 1};

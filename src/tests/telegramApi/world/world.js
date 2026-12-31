@@ -1,4 +1,5 @@
 import {Entities, peerChannel, peerChat, peerId, peerKey, peerUser} from './entities';
+import {Files} from './files';
 
 /**
  * The account state of the whole network: entities, per-account message boxes for private
@@ -10,6 +11,9 @@ export class World extends Entities {
   accounts = new Map();
   nextUid = 1;
   publish = () => {};
+  files = new Files(this);
+  /** What Telegram offers to greet someone with in a new chat. */
+  greetingStickers = [this.files.sticker('👋')];
 
   account(userId) {
     let account = this.accounts.get(userId);
@@ -281,6 +285,17 @@ export class World extends Entities {
     return result;
   }
 
+  saveDraft(userId, peer, {message, entities}) {
+    const state = this.dialogState(userId, peer);
+    const draft = message ? {_: 'draftMessage', pFlags: {}, message, date: ++this.now, ...(entities && {entities})} : undefined;
+    if(!draft && !state.draft) {
+      return;
+    }
+
+    state.draft = draft;
+    this.publish(userId, {_: 'updateDraftMessage', peer, draft: draft ?? {_: 'draftMessageEmpty'}});
+  }
+
   dialogPeers(userId) {
     const peers = new Map();
     this.account(userId).messages.forEach(({peer}) => peers.set(peerKey(peer), peer));
@@ -305,6 +320,7 @@ export class World extends Entities {
       unread_poll_votes_count: 0,
       notify_settings: {_: 'peerNotifySettings', pFlags: {}},
       ...(this.isChannel(peer) && {pts: this.chats.get(peerId(peer)).pts}),
+      ...(state.draft && {draft: state.draft}),
       ...(state.folderId && {folder_id: state.folderId})
     };
   }

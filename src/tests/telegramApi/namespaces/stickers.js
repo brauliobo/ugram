@@ -25,8 +25,16 @@ export default {
     };
   },
 
-  'messages.getStickers'() {
-    return {_: 'messages.stickers', hash: 0, stickers: []};
+  'messages.getStickers'({emoticon}, {world}) {
+    return {_: 'messages.stickers', hash: 0, stickers: emoticon.startsWith('👋') ? world.greetingStickers : []};
+  },
+
+  'messages.getEmojiStickers'() {
+    return {_: 'messages.allStickers', hash: 0, sets: []};
+  },
+
+  'messages.getEmojiKeywords'({lang_code}) {
+    return {_: 'emojiKeywordsDifference', lang_code, from_version: 0, version: 1, keywords: []};
   },
 
   'messages.getFavedStickers'() {

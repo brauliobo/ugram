@@ -6,8 +6,12 @@ import {installWorkers} from '../fakes/workers';
 import {randomBytes} from 'node:crypto';
 import {user, waiting} from './user';
 
-/** What the app stored for an account that logged in earlier. */
-function seedAccount(server, account, number) {
+/** What the app stored for an account that logged in earlier: its key and its own user. */
+async function seedAccount(server, account, number) {
+  // `AppStorage` waits for the app's passcode check, so this writes the store beneath it.
+  const {default: IDBStorage} = await import('@lib/files/idb');
+  const {getDatabaseState} = await import('@config/databases/state');
+  await new IDBStorage(getDatabaseState(number), 'users').save(account.id, server.world.userView(account.id, account.id));
   const authKey = randomBytes(256).toString('hex');
   server.authorize(authKey, account);
   localStorage.setItem(`account${number}`, JSON.stringify({
@@ -47,7 +51,7 @@ async function startWorker() {
 export async function boot({server = new TelegramServer(), accounts = []} = {}) {
   blockNetwork((error) => server.fail(error));
   installTransport(localLink(server));
-  accounts.forEach((account, i) => seedAccount(server, account, i + 1));
+  await Promise.all(accounts.map((account, i) => seedAccount(server, account, i + 1)));
   await startWorker();
   await import('@/index.js');
   document.dispatchEvent(new Event('DOMContentLoaded'));
@@ -56,6 +60,9 @@ export async function boot({server = new TelegramServer(), accounts = []} = {}) 
     const asked = server.requests.map((request) => request.method + (request.error ? `!${request.error.type}` : ''));
     console.error(`Still waiting for: ${[...waiting].join(' | ') || 'a request'}\nRequests: ${asked.join(' ')}`);
   });
-  onTestFinished(() => server.assertClean());
+  onTestFinished(() => {
+    IntersectionObserver.closePage();
+    server.assertClean();
+  });
   return {server, user: user(server)};
 }

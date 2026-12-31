@@ -2,15 +2,16 @@ import 'fake-indexeddb/auto';
 import {Blob, File} from 'node:buffer';
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
-import {IntersectionObserverMock} from '../mocks/intersectionObserver';
+import {IntersectionObserver} from '../fakes/intersectionObserver';
 import {ResizeObserverMock} from '../mocks/resizeObserver';
 import {matchMedia} from '../fakes/matchMedia';
 import {CacheStorage} from '../fakes/cacheStorage';
 import {installCanvas} from '../fakes/canvas';
+import {installContentEditable} from '../fakes/contentEditable';
 import {installImages} from '../fakes/images';
 import {LockManager} from '../fakes/locks';
 
-vi.stubGlobal('IntersectionObserver', IntersectionObserverMock);
+vi.stubGlobal('IntersectionObserver', IntersectionObserver);
 vi.stubGlobal('ResizeObserver', ResizeObserverMock);
 vi.stubGlobal('matchMedia', matchMedia);
 vi.stubGlobal('caches', new CacheStorage());
@@ -18,6 +19,7 @@ vi.stubGlobal('caches', new CacheStorage());
 vi.stubGlobal('Blob', Blob);
 vi.stubGlobal('File', File);
 installCanvas();
+installContentEditable();
 installImages();
 Object.defineProperty(navigator, 'locks', {configurable: true, value: new LockManager()});
 
@@ -33,4 +35,15 @@ for(const name of ['localStorage', 'sessionStorage']) {
 for(const name of ['setTimeout', 'setInterval']) {
   const schedule = globalThis[name];
   globalThis[name] = (...args) => Number(schedule(...args));
+}
+
+// The page is the focused tab of the user; jsdom reports no focus.
+document.hasFocus = () => true;
+
+// A desktop browser has no touch handlers; jsdom declares them, and the app would treat it as a phone.
+for(let target = window; target; target = Object.getPrototypeOf(target)) {
+  delete target.ontouchstart;
+}
+if('ontouchstart' in window) {
+  throw new Error('jsdom still declares touch support');
 }
