@@ -5,6 +5,11 @@ function authorization(world, userId) {
 }
 
 export default {
+  'auth.initPasskeyLogin'(params, {world}) {
+    const publicKey = {challenge: btoa(`challenge-${++world.now}`).replace(/=+$/, ''), rpId: 'example.com'};
+    return {_: 'auth.passkeyLoginOptions', options: {_: 'dataJSON', data: JSON.stringify({publicKey})}};
+  },
+
   'auth.sendCode'({phone_number}, {server, world, error}) {
     const phone = digits(phone_number);
     if(phone.length < 5) {

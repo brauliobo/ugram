@@ -1,27 +1,12 @@
 import {TelegramServer} from '../telegramApi/server';
 import {installTransport} from '../telegramApi/transport';
 import {localLink} from '../telegramApi/localLink';
+import {loggedInSession} from '../telegramApi/sessions';
+import {seedAccount} from '../telegramApi/seed';
 import {blockNetwork} from '../fakes/network';
+import {staticFile} from '../fakes/publicFiles';
 import {installWorkers} from '../fakes/workers';
-import {randomBytes} from 'node:crypto';
 import {user, waiting} from './user';
-
-/** What the app stored for an account that logged in earlier: its key and its own user. */
-async function seedAccount(server, account, number) {
-  // `AppStorage` waits for the app's passcode check, so this writes the store beneath it.
-  const {default: IDBStorage} = await import('@lib/files/idb');
-  const {getDatabaseState} = await import('@config/databases/state');
-  await new IDBStorage(getDatabaseState(number), 'users').save(account.id, server.world.userView(account.id, account.id));
-  const authKey = randomBytes(256).toString('hex');
-  server.authorize(authKey, account);
-  localStorage.setItem(`account${number}`, JSON.stringify({
-    userId: account.id,
-    dcId: 2,
-    date: server.world.now,
-    dc2_auth_key: authKey,
-    dc2_server_salt: randomBytes(8).toString('hex')
-  }));
-}
 
 /**
  * Loads the worker's code into its own module graph, so the UI and the managers share no
@@ -49,9 +34,9 @@ async function startWorker() {
  * already logged in on this device; without them the app starts logged out.
  */
 export async function boot({server = new TelegramServer(), accounts = []} = {}) {
-  blockNetwork((error) => server.fail(error));
+  blockNetwork((error) => server.fail(error), staticFile);
   installTransport(localLink(server));
-  await Promise.all(accounts.map((account, i) => seedAccount(server, account, i + 1)));
+  await Promise.all(accounts.map((account, i) => seedAccount(loggedInSession(server, account, i + 1))));
   await startWorker();
   await import('@/index.js');
   document.dispatchEvent(new Event('DOMContentLoaded'));
@@ -60,7 +45,9 @@ export async function boot({server = new TelegramServer(), accounts = []} = {}) 
     const asked = server.requests.map((request) => request.method + (request.error ? `!${request.error.type}` : ''));
     console.error(`Still waiting for: ${[...waiting].join(' | ') || 'a request'}\nRequests: ${asked.join(' ')}`);
   });
-  onTestFinished(() => {
+  onTestFinished(async() => {
+    // The app imports parts of itself while it runs; the environment must outlive those loads.
+    await vi.dynamicImportSettled();
     IntersectionObserver.closePage();
     server.assertClean();
   });

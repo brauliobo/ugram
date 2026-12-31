@@ -29,7 +29,8 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      testIgnore: '**/authenticated*.spec.js',
+      // `integration/` has its own runner: playwright.integration.config.mjs
+      testIgnore: ['**/authenticated*.spec.js', '**/integration/**'],
       use: {...devices['Desktop Chrome']}
     },
     {
