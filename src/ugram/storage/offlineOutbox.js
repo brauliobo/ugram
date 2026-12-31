@@ -1,5 +1,6 @@
 import CacheStorageController from '@lib/files/cacheStorage';
 import {ConnectionStatus} from '@lib/mtproto/connectionStatus';
+import {patchOutboxMessageSnapshot} from '@/ugram/storage/telegramRecordCodec';
 
 export const OFFLINE_OUTBOX_DB_PREFIX = 'ugram-offline-outbox-v1';
 export const OFFLINE_OUTBOX_SCHEMA_VERSION = 1;
@@ -648,27 +649,7 @@ export class OfflineOutbox {
     const cleanPatch = sanitizeOutboxValue(patch || {});
     const nextPayload = Object.assign({}, item.payload, cleanPatch);
     if(nextPayload.messageSnapshot && typeof nextPayload.messageSnapshot === 'object') {
-      const snapshot = Object.assign({}, nextPayload.messageSnapshot);
-      if(cleanPatch.text !== undefined) {
-        snapshot.message = cleanPatch.text;
-      } else if(cleanPatch.caption !== undefined) {
-        snapshot.message = cleanPatch.caption;
-      }
-      if(cleanPatch.entities !== undefined) {
-        snapshot.entities = cleanPatch.entities;
-      }
-      if(cleanPatch.invertMedia !== undefined) {
-        snapshot.pFlags = Object.assign({}, snapshot.pFlags);
-        if(cleanPatch.invertMedia) {
-          snapshot.pFlags.invert_media = true;
-        } else {
-          delete snapshot.pFlags.invert_media;
-        }
-      }
-      if(cleanPatch.noWebPage && snapshot.media?._ === 'messageMediaWebPage') {
-        delete snapshot.media;
-      }
-      nextPayload.messageSnapshot = snapshot;
+      nextPayload.messageSnapshot = patchOutboxMessageSnapshot(nextPayload.messageSnapshot, cleanPatch);
     }
     item.payload = nextPayload;
     item.updatedAt = Date.now();

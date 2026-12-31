@@ -138,7 +138,7 @@ export function createChatHistoryDownloader(options = {}) {
 
     if(Array.isArray(result.messages) && result.messages.length) {
       for(const msg of result.messages) {
-        if(!msg || msg._ === 'messageEmpty') {
+        if(!msg || backend.model.message.isEmpty(msg)) {
           continue;
         }
         const mid = msg.mid ?? msg.id;
@@ -157,7 +157,7 @@ export function createChatHistoryDownloader(options = {}) {
           return undefined;
         }
       }));
-      messages = resolved.filter((msg) => msg && msg._ !== 'messageEmpty' && (msg.mid !== undefined || msg.id !== undefined));
+      messages = resolved.filter((msg) => msg && !backend.model.message.isEmpty(msg) && (msg.mid !== undefined || msg.id !== undefined));
       for(const msg of messages) {
         considerMid(msg);
       }

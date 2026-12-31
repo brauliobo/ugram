@@ -334,7 +334,7 @@ export function createLocalHistorySyncer(options = {}) {
       return;
     }
     const prev = activeCall;
-    activeCall = call._ !== 'phoneCallDiscarded';
+    activeCall = !backend.model.call.isDiscarded(call);
     if(prev && !activeCall) {
       clearSleep();
     }
@@ -345,7 +345,7 @@ export function createLocalHistorySyncer(options = {}) {
       return;
     }
     const prev = activeCall;
-    activeCall = groupCall._ !== 'groupCallDiscarded';
+    activeCall = !backend.model.call.isGroupCallDiscarded(groupCall);
     if(prev && !activeCall) {
       clearSleep();
     }
