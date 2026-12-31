@@ -1,133 +1,161 @@
 import {BACKEND_CONTRACT, BACKEND_DOMAINS} from './contract/index';
+import {createAccountRef, readAccountRef} from './accountRef';
 import {
   getActiveProvider,
+  getProvider,
   getProviderFeatureSet,
   onProviderChange
 } from './registry';
 
-const MODEL_KEY = Symbol('model');
-const EVENTS_KEY = Symbol('events');
-const CONSTANTS_KEY = Symbol('constants');
-const allViews = new Set();
+const providerViews = new WeakMap();
+const activeAccountRefs = new Map();
 
-function createBackendView({accountNumber, all = false, ack = false}) {
-  const serviceCache = new Map();
-  let ackView = null;
+function buildDomainService(providerId, domain, contract, featureSet, rawService) {
+  const service = {};
+  for(const method of contract.methodNames) {
+    const feature = contract.methods[method].feature;
+    if(feature === 'core' || featureSet.has(feature)) {
+      service[method] = rawService[method];
+    } else {
+      service[method] = () => {
+        throw new Error(
+          `Backend provider "${providerId}" does not support feature "${feature}" (called ${domain}.${method})`
+        );
+      };
+    }
+  }
+  return service;
+}
+
+function buildProviderView(provider, {accountNumber, all, ack}) {
+  const featureSet = getProviderFeatureSet(provider);
+  const context = Object.freeze({accountNumber, all, ack});
+  const events = typeof provider.createEvents === 'function'
+    ? provider.createEvents(context)
+    : provider.events;
 
   const view = {
+    providerId: provider.id,
+    model: provider.model,
+    constants: provider.constants,
+    events,
     supports(feature) {
-      return getProviderFeatureSet(getActiveProvider()).has(feature);
-    },
-    get providerId() {
-      return getActiveProvider().id;
-    },
-    get model() {
-      if(!serviceCache.has(MODEL_KEY)) {
-        serviceCache.set(MODEL_KEY, getActiveProvider().model);
-      }
-      return serviceCache.get(MODEL_KEY);
-    },
-    get events() {
-      if(!serviceCache.has(EVENTS_KEY)) {
-        serviceCache.set(EVENTS_KEY, getActiveProvider().events);
-      }
-      return serviceCache.get(EVENTS_KEY);
-    },
-    get constants() {
-      if(!serviceCache.has(CONSTANTS_KEY)) {
-        serviceCache.set(CONSTANTS_KEY, getActiveProvider().constants);
-      }
-      return serviceCache.get(CONSTANTS_KEY);
+      return featureSet.has(feature);
     }
   };
 
   for(const domain of BACKEND_DOMAINS) {
     const contract = BACKEND_CONTRACT[domain];
+    const hasAny = contract.features.some((f) => f === 'core' || featureSet.has(f));
+    let cachedService = null;
     Object.defineProperty(view, domain, {
       enumerable: true,
-      configurable: true,
       get() {
-        if(serviceCache.has(domain)) {
-          return serviceCache.get(domain);
+        if(!cachedService) {
+          const raw = hasAny ? provider.createService(domain, context) : null;
+          cachedService = buildDomainService(provider.id, domain, contract, featureSet, raw);
         }
-        const provider = getActiveProvider();
-        const featureSet = getProviderFeatureSet(provider);
-        const hasAnySupportedFeature = contract.features.some(
-          (feature) => feature === 'core' || featureSet.has(feature)
-        );
-        const rawService = hasAnySupportedFeature
-          ? provider.createService(domain, {accountNumber, all, ack})
-          : null;
-        const service = {};
-        for(const method of contract.methodNames) {
-          const feature = contract.methods[method].feature;
-          if(feature === 'core' || featureSet.has(feature)) {
-            service[method] = rawService[method];
-          } else {
-            service[method] = () => {
-              throw new Error(
-                `Backend provider "${provider.id}" does not support feature "${feature}" (called ${domain}.${method})`
-              );
-            };
-          }
-        }
-        serviceCache.set(domain, service);
-        return service;
+        return cachedService;
       }
     });
   }
 
   if(!ack) {
+    let cachedAck = null;
     Object.defineProperty(view, 'acknowledged', {
       enumerable: true,
-      configurable: true,
       get() {
-        if(!ackView) {
-          ackView = createBackendView({accountNumber, all, ack: true});
+        if(!cachedAck) {
+          cachedAck = getProviderView(provider, {accountNumber, all, ack: true});
         }
-        return ackView;
+        return cachedAck;
       }
     });
   }
 
-  allViews.add(serviceCache);
   return view;
 }
 
-const accountViews = new Map();
-let allAccountsView = null;
-
-export const backend = createBackendView({accountNumber: undefined, all: false, ack: false});
-
-Object.defineProperty(backend, 'forAccount', {
-  enumerable: true,
-  configurable: true,
-  value(accountNumber) {
-    if(accountNumber === undefined) {
-      return backend.all;
-    }
-    if(!accountViews.has(accountNumber)) {
-      accountViews.set(accountNumber, createBackendView({accountNumber, all: false, ack: false}));
-    }
-    return accountViews.get(accountNumber);
+function getProviderView(provider, {accountNumber, all = false, ack = false}) {
+  let byKey = providerViews.get(provider);
+  if(!byKey) {
+    byKey = new Map();
+    providerViews.set(provider, byKey);
   }
-});
-
-Object.defineProperty(backend, 'all', {
-  enumerable: true,
-  configurable: true,
-  get() {
-    if(!allAccountsView) {
-      allAccountsView = createBackendView({accountNumber: undefined, all: true, ack: false});
-    }
-    return allAccountsView;
+  const key = `${all ? 'all' : (accountNumber === undefined ? 'default' : accountNumber)}:${ack ? 1 : 0}`;
+  let view = byKey.get(key);
+  if(!view) {
+    view = buildProviderView(provider, {accountNumber, all, ack});
+    byKey.set(key, view);
   }
-});
+  return view;
+}
+
+function getActiveView(ack = false) {
+  return getProviderView(getActiveProvider(), {accountNumber: undefined, all: false, ack});
+}
+
+function forRef(ref) {
+  const {providerId, accountId, all} = readAccountRef(ref);
+  const provider = getProvider(providerId);
+  if(!provider) {
+    throw new Error(`Backend provider "${providerId}" is not registered`);
+  }
+  return getProviderView(provider, {accountNumber: accountId, all, ack: false});
+}
+
+function forAccount(accountNumber) {
+  const providerId = getActiveProvider().id;
+  const cacheKey = `${providerId}:${accountNumber === undefined ? 'all' : accountNumber}`;
+  let ref = activeAccountRefs.get(cacheKey);
+  if(!ref) {
+    ref = createAccountRef({
+      providerId,
+      accountId: accountNumber,
+      all: accountNumber === undefined
+    });
+    activeAccountRefs.set(cacheKey, ref);
+  }
+  return forRef(ref);
+}
+
+export const backend = {
+  for: forRef,
+  forAccount,
+  supports(feature) {
+    return getActiveView().supports(feature);
+  },
+  get providerId() {
+    return getActiveView().providerId;
+  },
+  get model() {
+    return getActiveView().model;
+  },
+  get events() {
+    return getActiveView().events;
+  },
+  get constants() {
+    return getActiveView().constants;
+  },
+  get acknowledged() {
+    return getActiveView(true);
+  },
+  get all() {
+    return forAccount(undefined);
+  }
+};
+
+for(const domain of BACKEND_DOMAINS) {
+  Object.defineProperty(backend, domain, {
+    enumerable: true,
+    get() {
+      return getActiveView()[domain];
+    }
+  });
+}
 
 onProviderChange(() => {
-  for(const cache of allViews) {
-    cache.clear();
-  }
+  activeAccountRefs.clear();
 });
 
 export default backend;

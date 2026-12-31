@@ -5,8 +5,10 @@ import backend, {
   BACKEND_CONTRACT,
   BACKEND_DOMAINS,
   BACKEND_EVENTS,
+  createAccountRef,
   getActiveProvider,
   hasActiveProvider,
+  isAccountRef,
   registerProvider,
   resetProviders,
   setActiveProvider,
@@ -15,7 +17,7 @@ import backend, {
 } from '@backend';
 import {BACKEND_PROVIDER_CONSTANT_KEYS, NULL_PEER_ID} from '@backend/constants';
 import {MODEL_CONTRACT} from '@backend/model';
-import {createTelegramProvider, TELEGRAM_FEATURES, TELEGRAM_SERVICE_BINDINGS} from '@/backends/telegram/index';
+import {createTelegramAccountRef, createTelegramProvider, TELEGRAM_FEATURES, TELEGRAM_SERVICE_BINDINGS} from '@/backends/telegram/index';
 import {getTelegramProxy, getTelegramRootScope, setTelegramProxy, setTelegramRootScope} from '@/backends/telegram/transport';
 import {uiEvents, UI_EVENTS} from '@/ui/uiEvents';
 import ListenerSetter from '@helpers/listenerSetter';
@@ -438,5 +440,98 @@ describe('backend contract & Telegram provider', () => {
     unregisterProvider('provider-two');
     expect(hasActiveProvider()).toBe(false);
     expect(() => getActiveProvider()).toThrow(/No active backend provider/i);
+  });
+
+  it('supports two registered providers at once via opaque accountRef with isolated data, features, and events', async() => {
+    const alphaListeners = new Map();
+    const betaListeners = new Map();
+    const makeBus = (store) => ({
+      on(name, listener) {
+        let set = store.get(name);
+        if(!set) {
+          set = new Set();
+          store.set(name, set);
+        }
+        set.add(listener);
+        return () => set.delete(listener);
+      },
+      addEventListener(name, listener) {
+        this.on(name, listener);
+      },
+      removeEventListener(name, listener) {
+        store.get(name)?.delete(listener);
+      }
+    });
+    const emitTo = (store, name, payload) => {
+      for(const fn of store.get(name) || []) {
+        fn(payload);
+      }
+    };
+
+    const alpha = {
+      ...createFakeCoreProvider({features: ['core', 'stories']}),
+      id: 'alpha',
+      createEvents: ({accountNumber}) => makeBus(alphaListeners.get(accountNumber) || (alphaListeners.set(accountNumber, new Map()), alphaListeners.get(accountNumber))),
+      createService(domain, ctx) {
+        const base = createFakeCoreProvider({features: ['core', 'stories']}).createService(domain, ctx);
+        return {
+          ...base,
+          sendText: () => `alpha:${ctx.accountNumber}`
+        };
+      }
+    };
+    const beta = {
+      ...createFakeCoreProvider({features: ['core']}),
+      id: 'beta',
+      createEvents: ({accountNumber}) => makeBus(betaListeners.get(accountNumber) || (betaListeners.set(accountNumber, new Map()), betaListeners.get(accountNumber))),
+      createService(domain, ctx) {
+        const base = createFakeCoreProvider({features: ['core']}).createService(domain, ctx);
+        return {
+          ...base,
+          sendText: () => `beta:${ctx.accountNumber}`
+        };
+      }
+    };
+
+    registerProvider(alpha, {activate: true});
+    registerProvider(beta);
+
+    const refAlpha1 = createAccountRef({providerId: 'alpha', accountId: 1});
+    const refBeta2 = createAccountRef({providerId: 'beta', accountId: 2});
+    expect(isAccountRef(refAlpha1)).toBe(true);
+    expect(isAccountRef({providerId: 'alpha', accountId: 1})).toBe(false);
+    expect(() => backend.for({providerId: 'alpha', accountId: 1})).toThrow(/Invalid accountRef/i);
+
+    const viewAlpha = backend.for(refAlpha1);
+    const viewBeta = backend.for(refBeta2);
+    expect(backend.for(refAlpha1)).toBe(viewAlpha); // cached plain view, no per-call allocation
+    expect(viewAlpha.messages.sendText()).toBe('alpha:1');
+    expect(viewBeta.messages.sendText()).toBe('beta:2');
+    expect(viewAlpha.supports('stories')).toBe(true);
+    expect(viewBeta.supports('stories')).toBe(false);
+    expect(() => viewBeta.stories.getAllStories()).toThrow(/does not support feature "stories".*stories\.getAllStories/i);
+
+    const alphaSeen = [];
+    const betaSeen = [];
+    const offAlpha = viewAlpha.events.on(BACKEND_EVENTS.MESSAGE_SENT, (p) => alphaSeen.push(p));
+    const offBeta = viewBeta.events.on(BACKEND_EVENTS.MESSAGE_SENT, (p) => betaSeen.push(p));
+    emitTo(alphaListeners.get(1), BACKEND_EVENTS.MESSAGE_SENT, 'a1');
+    emitTo(betaListeners.get(2), BACKEND_EVENTS.MESSAGE_SENT, 'b2');
+    expect(alphaSeen).toEqual(['a1']);
+    expect(betaSeen).toEqual(['b2']);
+    offAlpha();
+    offBeta();
+
+    // Telegram account numbers route through the same backend.for(ref) path
+    const invokeSpy = vi.spyOn(apiManagerProxy, 'invoke').mockResolvedValue('ok');
+    registerProvider(createTelegramProvider(), {activate: true});
+    const tgRef = createTelegramAccountRef(3);
+    await backend.for(tgRef).peers.getPeer(789);
+    expect(invokeSpy).toHaveBeenLastCalledWith('manager', {
+      name: 'appPeersManager',
+      method: 'getPeer',
+      args: [789],
+      accountNumber: 3
+    }, false);
   });
 });

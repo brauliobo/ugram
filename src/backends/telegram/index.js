@@ -100,12 +100,17 @@ export const TELEGRAM_FEATURES = Object.freeze([
   'localHistory'
 ]);
 
+export {createTelegramAccountRef} from './accountRef';
+
 export function createTelegramProvider() {
   return {
     id: 'telegram',
     features: TELEGRAM_FEATURES,
     model: telegramModel,
     events: createTelegramEvents(),
+    createEvents(context) {
+      return createTelegramEvents(context);
+    },
     constants: TELEGRAM_BACKEND_CONSTANTS,
     createService(domain, context) {
       const factory = SERVICE_FACTORIES[domain];
