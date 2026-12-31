@@ -122,6 +122,12 @@ export class AppGroupCallsManager extends AppManager {
             });
         }
     }
+    announceParticipant(groupCallId, peerId) {
+        const participant = this.getCachedParticipants(groupCallId).get(peerId);
+        if (participant) {
+            this.rootScope.dispatchEvent('group_call_participant', { groupCallId, participant });
+        }
+    }
     saveApiParticipants(groupCallId, apiParticipants, skipCounterUpdating) {
         if (apiParticipants.saved)
             return;

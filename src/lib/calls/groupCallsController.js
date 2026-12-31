@@ -139,7 +139,7 @@ export class GroupCallsController extends EventListenerBase {
                     this.setCurrentGroupCall(null);
                     this.stopConnectingSound();
                     this.audioAsset.play({ name: 'end' });
-                    backend.events.emit(BACKEND_EVENTS.CHAT_UPDATE, currentGroupCall.chatId);
+                    void backend.calls.announceGroupCallChat(currentGroupCall.chatId);
                 }
             });
             currentGroupCall.groupCall = await backend.calls.getGroupCallFull(groupCallId);

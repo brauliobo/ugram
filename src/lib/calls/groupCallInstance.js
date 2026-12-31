@@ -148,12 +148,7 @@ export default class GroupCallInstance extends CallInstanceBase {
     const {description} = this;
     const source = super.tryAddTrack(options);
     if(options.type === 'output') {
-      const entry = description.getEntryBySource(+source);
-      this.getParticipantByPeerId(entry.peerId).then((participant) => {
-        if(participant) {
-          backend.events.emit(BACKEND_EVENTS.GROUP_CALL_PARTICIPANT, {groupCallId: this.id, participant});
-        }
-      });
+      void backend.calls.announceParticipant(this.id, description.getEntryBySource(+source).peerId);
     }
     return source;
   }

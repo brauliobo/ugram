@@ -24,6 +24,8 @@ export const callsContract = defineDomainContract({
     createGroupCall: command({feature: 'calls.group'}),
     updateParticipant: command({feature: 'calls.group', description: 'Edit participant state; the change is announced before the server confirms it'}),
     leavePresentation: command({feature: 'calls.group', description: 'Leave the presentation channel and clear own presentation state'}),
+    announceParticipant: command({feature: 'calls.group', description: 'Deliver the current state of a participant again'}),
+    announceGroupCallChat: command({feature: 'calls.group', description: 'Deliver the chat of a group call again'}),
     watchGroupLiveness: subscribe({feature: 'calls.group', description: '[page] Monitor active local sources on 5s cadence and emit GROUP_CALL_REJOIN_NEEDED'}),
     getCachedParticipants: query({feature: 'calls.group'}),
     getGroupCall: query({feature: 'calls.group'}),

@@ -8,6 +8,8 @@ import {createTelegramGroupCallTransport} from '../calls/groupCallTransport';
 
 export const callsBindings = Object.freeze({
   announceCall: ['appCallsManager', 'announceCall'],
+  announceGroupCallChat: ['appChatsManager', 'announceChat'],
+  announceParticipant: ['appGroupCallsManager', 'announceParticipant'],
   createEmptyConferenceCall: ['appCallsManager', 'createEmptyConferenceCall'],
   createGroupCall: ['appGroupCallsManager', 'createGroupCall'],
   deleteGroupCallMessages: ['appGroupCallsManager', 'deleteGroupCallMessages'],
