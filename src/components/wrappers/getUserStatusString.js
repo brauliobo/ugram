@@ -2,12 +2,13 @@ import { formatFullSentTimeRaw } from '@helpers/date';
 import numberThousandSplitter from '@helpers/number/numberThousandSplitter';
 import { i18n } from '@lib/langPack';
 import { REPLIES_PEER_ID, SERVICE_PEER_ID } from '@appManagers/constants';
+import backend from '@backend';
+import { PeerStatusKind } from '@backend/model';
 export default function getUserStatusString(user) {
-    var _a;
     if (!user) {
         return document.createElement('span');
     }
-    if (user._ === 'userEmpty' || user.pFlags?.deleted) {
+    if (backend.model.peer.isEmpty(user) || backend.model.peer.isDeleted(user)) {
         return i18n('ALongTimeAgo');
     }
     let key;
@@ -20,7 +21,7 @@ export default function getUserStatusString(user) {
             key = 'Peer.ServiceNotifications';
             break;
         default: {
-            if (user.pFlags?.bot) {
+            if (backend.model.peer.isBot(user)) {
                 if (user.bot_active_users === undefined) {
                     key = 'Bot';
                     break;
@@ -29,24 +30,24 @@ export default function getUserStatusString(user) {
                 args = [numberThousandSplitter(user.bot_active_users)];
                 break;
             }
-            if (user.pFlags?.support) {
+            if (backend.model.peer.isSupport(user)) {
                 key = 'SupportStatus';
                 break;
             }
-            switch ((_a = user.status) === null || _a === void 0 ? void 0 : _a._) {
-                case 'userStatusRecently': {
+            switch (backend.model.peer.statusKind(user.status)) {
+                case PeerStatusKind.RECENTLY: {
                     key = 'Lately';
                     break;
                 }
-                case 'userStatusLastWeek': {
+                case PeerStatusKind.LAST_WEEK: {
                     key = 'WithinAWeek';
                     break;
                 }
-                case 'userStatusLastMonth': {
+                case PeerStatusKind.LAST_MONTH: {
                     key = 'WithinAMonth';
                     break;
                 }
-                case 'userStatusOffline': {
+                case PeerStatusKind.OFFLINE: {
                     const date = user.status.was_online;
                     const today = new Date();
                     const now = today.getTime() / 1000 | 0;
@@ -71,7 +72,7 @@ export default function getUserStatusString(user) {
                     }
                     break;
                 }
-                case 'userStatusOnline': {
+                case PeerStatusKind.ONLINE: {
                     key = 'Online';
                     break;
                 }

@@ -6,6 +6,8 @@ import fromLocalThenFetch from '@helpers/fromLocalThenFetch';
 import {customEmojiStore, getCachedCustomEmoji} from '@stores/uiQueries';
 import { Sparkles } from '@components/sparkles';
 import wrapSticker from '@components/wrappers/sticker';
+import backend from '@backend';
+import {EmojiStatusKind} from '@backend/model';
 const RENDER_SPARKLES = false; // performance issues
 export default async function wrapEmojiStatus({ wrapOptions, emojiStatus, size = mediaSizes.active.emojiStatus }) {
         const { middleware, animationGroup, textColor } = wrapOptions;
@@ -16,8 +18,7 @@ export default async function wrapEmojiStatus({ wrapOptions, emojiStatus, size =
             if (!middleware())
                 return;
             const loadPromises = [];
-            const attribute = doc.attributes.find((attr) => attr._ === 'documentAttributeCustomEmoji');
-            if (attribute && attribute.pFlags.text_color) {
+            if (backend.model.media.isCustomEmojiTextColor(doc)) {
                 container.classList.add('emoji-status-text-color');
             }
             await wrapSticker({
@@ -38,7 +39,7 @@ export default async function wrapEmojiStatus({ wrapOptions, emojiStatus, size =
                 return;
             await Promise.all(loadPromises);
         };
-        if (emojiStatus._ === 'emojiStatusCollectible' && RENDER_SPARKLES) {
+        if (backend.model.peer.emojiStatusKind(emojiStatus) === EmojiStatusKind.COLLECTIBLE && RENDER_SPARKLES) {
             container.appendChild(Sparkles({
                 mode: 'button',
                 isDiv: true,

@@ -1,5 +1,4 @@
 import assumeType from '@helpers/assumeType';
-import getWebFileLocation from '@helpers/getWebFileLocation';
 import liteMode from '@helpers/liteMode';
 import makeGoogleMapsUrl from '@helpers/makeGoogleMapsUrl';
 import mediaSizes from '@helpers/mediaSizes';
@@ -10,11 +9,14 @@ import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import { avatarNew } from '@components/avatarNew';
 import GeoPin from '@components/geoPin';
 import wrapPhoto from '@components/wrappers/photo';
+import backend from '@backend';
+import {MediaKind, WebFileKind} from '@backend/model';
 export default function wrapGeo({ messageMedia, attachmentDiv, wrapOptions, peerId, date, editDate, middleware, loadPromises, onLiveExpire }) {
     const container = document.createElement('a');
     container.classList.add('geo-container', 'shimmer-bright');
-    const isVenue = messageMedia._ === 'messageMediaVenue';
-    const isLive = messageMedia._ === 'messageMediaGeoLive';
+    const mediaKind = backend.model.media.kind(messageMedia);
+    const isVenue = mediaKind === MediaKind.VENUE;
+    const isLive = mediaKind === MediaKind.GEO_LIVE;
     const { geo } = messageMedia;
     assumeType(geo);
     const svgWidth = 277;
@@ -84,7 +86,9 @@ export default function wrapGeo({ messageMedia, attachmentDiv, wrapOptions, peer
         else {
             imageContainer.append(GeoPin());
         }
-        wrapPhoto(Object.assign({ photo: getWebFileLocation(geo, width, width / (svgWidth / svgHeight), zoom), container: imageContainer, fadeInElement: imageContainer, onRender: () => {
+        const dpr = window.devicePixelRatio;
+        const scale = dpr >= 2 ? 2 : 1;
+        wrapPhoto(Object.assign({ photo: backend.model.input.webFileLocation({ kind: WebFileKind.GEO_POINT, geo, width: Math.round(width), height: Math.round(width / (svgWidth / svgHeight)), zoom, scale }), container: imageContainer, fadeInElement: imageContainer, onRender: () => {
                 if (_wrapTempId !== wrapTempId)
                     return;
                 container.append(imageContainer);

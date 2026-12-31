@@ -1,11 +1,12 @@
 import { wrapTopicIcon } from '@components/wrappers/messageActionTextNewUnsafe';
+import backend from '@backend';
 export function getRecentForumTopicsOwner(dialog) {
-    return dialog._ === 'forumTopic' ? undefined : dialog.peerId;
+    return backend.model.dialog.isForumTopic(dialog) ? undefined : dialog.peerId;
 }
 const RECENT_TOPIC_LIMIT = 8;
 export function projectRecentForumTopics(topics, getActivityDate = topic => topic.date) {
     const sorted = topics
-        .filter((topic) => !topic.pFlags.hidden)
+        .filter((topic) => !backend.model.dialog.isHidden(topic))
         .map((topic) => ({
         id: topic.id,
         title: topic.title,
@@ -13,7 +14,7 @@ export function projectRecentForumTopics(topics, getActivityDate = topic => topi
         icon_emoji_id: topic.icon_emoji_id,
         unread: !!topic.unread_count,
         activityDate: getActivityDate(topic),
-        pinned: !!topic.pFlags.pinned
+        pinned: backend.model.dialog.isPinned(topic)
     }))
         .sort((a, b) => b.activityDate - a.activityDate || b.id - a.id);
     const selected = sorted.slice(0, RECENT_TOPIC_LIMIT);

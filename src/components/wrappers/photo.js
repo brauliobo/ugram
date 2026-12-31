@@ -6,16 +6,14 @@ import ProgressivePreloader from '@components/preloader';
 import blur from '@helpers/blur';
 import getMediaThumbIfNeeded from '@helpers/getStrippedThumbIfNeeded';
 import setAttachmentSize from '@helpers/setAttachmentSize';
-import choosePhotoSize from '@appManagers/utils/photos/choosePhotoSize';
 import appDownloadManager from '@lib/appDownloadManager';
-import isWebDocument from '@appManagers/utils/webDocs/isWebDocument';
 import createVideo from '@helpers/dom/createVideo';
 import noop from '@helpers/noop';
 import { THUMB_TYPE_FULL } from '@appManagers/constants';
 import liteMode from '@helpers/liteMode';
-import isWebFileLocation from '@appManagers/utils/webFiles/isWebFileLocation';
 import {isObjectURL} from '@helpers/objectUrlUtils';
 import apiManagerProxy from '@lib/apiManagerProxy';
+import backend from '@backend';
 export default async function wrapPhoto({ photo, message, container, boxWidth, boxHeight, withTail, isOut, lazyLoadQueue, middleware, size, withoutPreloader, loadPromises, autoDownloadSize, noBlur, noThumb, noFadeIn, blurAfter, processUrl, fadeInElement, onRender, onRenderFinish, useBlur, useRenderCache, canHaveVideoPlayer, uploadingFileName }) {
         var _b;
         const ret = {
@@ -34,10 +32,10 @@ export default async function wrapPhoto({ photo, message, container, boxWidth, b
             withoutPreloader = true;
             lazyLoadQueue = undefined;
         }
-        const isWebFile = isWebFileLocation(photo);
-        const isDocument = photo._ === 'document';
+        const isWebFile = backend.model.media.isWebFileLocation(photo);
+        const isDocument = backend.model.media.isDocument(photo);
         const isImageFromDocument = isDocument && photo.mime_type.startsWith('image/') && !size;
-        const isWebDoc = isWebDocument(photo);
+        const isWebDoc = backend.model.media.isWebDocument(photo);
         if (!(photo.sizes || photo.thumbs) &&
             !isWebDoc &&
             !isImageFromDocument &&
@@ -79,13 +77,12 @@ export default async function wrapPhoto({ photo, message, container, boxWidth, b
                 boxWidth,
                 boxHeight,
                 message: message,
-                photoSize: isImageFromDocument ? {
-                    _: 'photoSize',
+                photoSize: isImageFromDocument ? backend.model.media.createPhotoSize({
                     w: photo.w,
                     h: photo.h,
                     size: photo.size,
                     type: THUMB_TYPE_FULL
-                } : undefined,
+                }) : undefined,
                 canHaveVideoPlayer
             });
             size = set.photoSize;
@@ -142,7 +139,7 @@ export default async function wrapPhoto({ photo, message, container, boxWidth, b
         }
         else {
             if (!size && !isWebFile) {
-                size = choosePhotoSize(photo, boxWidth, boxHeight, true);
+                size = backend.model.media.choosePhotoSize(photo, boxWidth, boxHeight, true);
             }
             cacheContext = apiManagerProxy.getCacheContext(photo, size === null || size === void 0 ? void 0 : size.type);
         }

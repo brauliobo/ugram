@@ -12,6 +12,7 @@ import {AgeVerificationPopup} from '@components/popups/ageVerification';
 import SetTransition from '@components/singleTransition';
 import {toastNew} from '@components/toast';
 import backend from '@backend';
+import {PhotoSizeKind} from '@backend/model';
 
 const SPOILER_READY_TIMEOUT = 2000;
 const sensitiveSpoilers = new Set();
@@ -172,7 +173,7 @@ export function hasSensitiveSpoiler(container) {
 export default async function wrapMediaSpoiler(options) {
   const {media, sensitive} = options;
   const sizes = media.sizes || media.thumbs;
-  const thumb = sizes.find((size) => size._ === 'photoStrippedSize');
+  const thumb = sizes.find((size) => backend.model.media.photoSizeKind(size) === PhotoSizeKind.STRIPPED);
   if(!thumb) {
     return;
   }

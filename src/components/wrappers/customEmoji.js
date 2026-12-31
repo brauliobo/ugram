@@ -1,14 +1,15 @@
 import wrapRichText from '@lib/richTextProcessor/wrapRichText';
+import backend from '@backend';
+import {EntityKind} from '@backend/model';
 export default function wrapCustomEmoji({docIds, loadPromises, middleware, lazyLoadQueue, customEmojiSize, animationGroup, textColor, onlyThumb}) {
     const text = ' '.repeat(docIds.length);
     const entities = [];
     docIds.forEach((docId, idx) => {
-        entities.push({
-            _: 'messageEntityCustomEmoji',
+        entities.push(backend.model.entity.create(EntityKind.CUSTOM_EMOJI, {
             offset: idx,
             length: 1,
             document_id: docId
-        });
+        }));
     });
     const wrapped = wrapRichText(text, {
         entities,

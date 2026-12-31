@@ -33,6 +33,8 @@ import Button from '@components/button';
 import Icon from '@components/icon';
 import { createProgressRing, getProgressRingCircumference } from '@components/progressRing';
 import ProgressivePreloader from '@components/preloader';
+import backend from '@backend';
+import {SearchFilterKind} from '@backend/model';
 import wrapPhoto from '@components/wrappers/photo';
 import VideoPlayer from '@lib/mediaPlayer';
 import debounce from '@helpers/schedulers/debounce';
@@ -165,7 +167,7 @@ export default async function wrapVideo({ doc, altDoc, container, message, boxWi
                 ring.destroy();
             });
             divRound.append(ring.element);
-            const isUnread = message.pFlags.media_unread;
+            const isUnread = backend.model.message.isMediaUnread(message);
             if (isUnread) {
                 divRound.classList.add('is-unread');
             }
@@ -275,7 +277,7 @@ export default async function wrapVideo({ doc, altDoc, container, message, boxWi
                         const hadSearchContext = !!searchContext;
                         if (appMediaPlaybackController.setSearchContext(searchContext || {
                             peerId: NULL_PEER_ID,
-                            inputFilter: { _: 'inputMessagesFilterEmpty' },
+                            inputFilter: backend.model.input.searchFilter(SearchFilterKind.EMPTY),
                             useSearch: false
                         })) {
                             const [prev, next] = !hadSearchContext ? [] : findMediaTargets(divRound, message.mid /* , searchContext.useSearch */);
@@ -301,7 +303,7 @@ export default async function wrapVideo({ doc, altDoc, container, message, boxWi
                     onPlay();
                 }
             };
-            if (message.pFlags.is_outgoing) {
+            if (backend.model.message.isOutgoing(message)) {
                 // ! WARNING ! just to type-check
                 divRound.onLoad = onLoad;
                 divRound.dataset.isOutgoing = '1';
@@ -507,7 +509,7 @@ export default async function wrapVideo({ doc, altDoc, container, message, boxWi
                     return;
                 }
                 if (doc.type === 'round') {
-                    appMediaPlaybackController.resolveWaitingForLoadMedia(message.peerId, message.mid, message.pFlags.is_scheduled);
+                    appMediaPlaybackController.resolveWaitingForLoadMedia(message.peerId, message.mid, backend.model.message.isScheduled(message));
                 }
                 getCacheContext();
                 const onError = (err) => {

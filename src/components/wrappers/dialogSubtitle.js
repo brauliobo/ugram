@@ -3,6 +3,8 @@ import defaultWrapMessageForReply from '@components/wrappers/messageForReply';
 import defaultWrapPeerTitle from '@components/wrappers/peerTitle';
 import rootScope from '@lib/rootScope';
 import { i18n } from '@lib/langPack';
+import backend from '@backend';
+import {ReplyHeaderKind} from '@backend/model';
 export default async function renderDialogSubtitleParts(options) {
         var _a, _b;
         const { peerId, isSaved, lastMessage, draftMessage, noForwardIcon, middleware, textColor } = options;
@@ -12,14 +14,14 @@ export default async function renderDialogSubtitleParts(options) {
         let icon;
         if (draftMessage) {
         }
-        else if ((lastMessage === null || lastMessage === void 0 ? void 0 : lastMessage._) === 'message' &&
+        else if (backend.model.message.isRegular(lastMessage) &&
             lastMessage.fwdFromId &&
             !isSaved &&
             !noForwardIcon) {
             icon = 'forward_filled';
         }
-        else if ((lastMessage === null || lastMessage === void 0 ? void 0 : lastMessage._) === 'message' &&
-            ((_a = lastMessage.reply_to) === null || _a === void 0 ? void 0 : _a._) === 'messageReplyStoryHeader') {
+        else if (backend.model.message.isRegular(lastMessage) &&
+            backend.model.message.replyHeaderKind(lastMessage.reply_to) === ReplyHeaderKind.STORY) {
             icon = 'storyreply';
         }
         if (icon) {
@@ -37,7 +39,7 @@ export default async function renderDialogSubtitleParts(options) {
         else if (lastMessage &&
             peerId.isAnyChat() &&
             peerId !== lastMessage.fromId &&
-            lastMessage._ === 'message') {
+            backend.model.message.isRegular(lastMessage)) {
             const span = document.createElement('span');
             span.classList.add('primary-text');
             if (lastMessage.fromId === rootScope.myId) {

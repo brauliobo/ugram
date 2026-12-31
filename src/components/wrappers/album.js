@@ -1,19 +1,18 @@
 import mediaSizes from '@helpers/mediaSizes';
-import getMediaFromMessage from '@appManagers/utils/messages/getMediaFromMessage';
-import choosePhotoSize from '@appManagers/utils/photos/choosePhotoSize';
 import rootScope from '@lib/rootScope';
 import prepareAlbum from '@components/prepareAlbum';
 import wrapMediaSpoiler from '@components/wrappers/mediaSpoiler';
 import wrapPhoto from '@components/wrappers/photo';
 import wrapVideo from '@components/wrappers/video';
+import backend from '@backend';
 export default function wrapAlbum({ messages, media, attachmentDiv, middleware, uploading, lazyLoadQueue, isOut, chat, loadPromises, autoDownload, animationGroup, spoilered, videoTimes, uploadingFileName, sensitive }) {
     const items = [];
     // !lowest msgID will be the FIRST in album
     for (const message of media || messages) {
         const isMessage = !!messages;
-        const media = isMessage ? getMediaFromMessage(message, true) : message;
-        const size = media._ === 'photo' ?
-            choosePhotoSize(media, 480, 480) :
+        const media = isMessage ? backend.model.message.media(message, true) : message;
+        const size = backend.model.media.isPhoto(media) ?
+            backend.model.media.choosePhotoSize(media, 480, 480) :
             { w: media.w, h: media.h };
         items.push({ size, media: media, message: isMessage ? message : undefined });
     }
@@ -34,10 +33,9 @@ export default function wrapAlbum({ messages, media, attachmentDiv, middleware, 
     const containerWidth = parseInt(width);
     const containerHeight = parseInt(height);
     items.forEach((item, idx) => {
-        var _a;
         const { size, media, message } = item;
         const messageMedia = message === null || message === void 0 ? void 0 : message.media;
-        const hasSpoiler = spoilered || sensitive || !!((_a = messageMedia === null || messageMedia === void 0 ? void 0 : messageMedia.pFlags) === null || _a === void 0 ? void 0 : _a.spoiler);
+        const hasSpoiler = spoilered || sensitive || backend.model.media.isSpoiler(messageMedia);
         const div = attachmentDiv.children[idx];
         if (message) {
             div.dataset.mid = '' + message.mid;
@@ -47,7 +45,7 @@ export default function wrapAlbum({ messages, media, attachmentDiv, middleware, 
             div.dataset.index = '' + idx;
         }
         const mediaDiv = div.firstElementChild;
-        const isPhoto = media._ === 'photo';
+        const isPhoto = backend.model.media.isPhoto(media);
         let thumbPromise;
         if (isPhoto) {
             thumbPromise = wrapPhoto({

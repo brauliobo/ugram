@@ -6,10 +6,10 @@ import rootScope from '@lib/rootScope';
 import animationIntersector from '@components/animationIntersector';
 import wrapSticker from '@components/wrappers/sticker';
 import { EMOJI_TEXT_COLOR } from '@components/emoticonsDropdown';
-import { getStickerSetInputById } from '@lib/appManagers/utils/stickers/getStickerSetInput';
 import { createObjectURL, revokeObjectURL } from '@helpers/objectUrl';
 import clearMediaElementSource from '@helpers/dom/clearMediaElementSource';
 import backend from '@backend';
+import { StickerSetRefKind } from '@backend/model';
 export default async function wrapStickerSetThumb({ set, lazyLoadQueue, container, group, autoplay, width, height, middleware, textColor }) {
         var _b, _c;
         if ((_b = set.thumbs) === null || _b === void 0 ? void 0 : _b.length) {
@@ -85,13 +85,12 @@ export default async function wrapStickerSetThumb({ set, lazyLoadQueue, containe
             getDocPromise = backend.stickers.getCustomEmojiDocument(set.thumb_document_id);
         }
         else {
-            getDocPromise = backend.stickers.getStickerSet(getStickerSetInputById(set)).then((stickerSet) => stickerSet.documents[0]);
+            getDocPromise = backend.stickers.getStickerSet(backend.model.input.stickerSetRef({ kind: StickerSetRefKind.ID, stickerSet: set })).then((stickerSet) => stickerSet.documents[0]);
         }
         const doc = await getDocPromise;
         if (!doc) {
             return;
         }
-        const attribute = doc.attributes.find((a) => a._ === 'documentAttributeCustomEmoji');
         // as thumb will be used first sticker
         wrapSticker({
             doc,
@@ -101,6 +100,6 @@ export default async function wrapStickerSetThumb({ set, lazyLoadQueue, containe
             width,
             height,
             middleware,
-            textColor: ((_c = attribute === null || attribute === void 0 ? void 0 : attribute.pFlags) === null || _c === void 0 ? void 0 : _c.text_color) ? textColor || EMOJI_TEXT_COLOR : undefined
+            textColor: backend.model.media.isCustomEmojiTextColor(doc) ? textColor || EMOJI_TEXT_COLOR : undefined
         }); // kostil
     }

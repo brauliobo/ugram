@@ -2,6 +2,8 @@ import wrapUrl from '@lib/richTextProcessor/wrapUrl';
 import { attachClickEvent } from '@helpers/dom/clickEvent';
 import getServerMessageId from '@appManagers/utils/messageId/getServerMessageId';
 import rootScope from '@lib/rootScope';
+import backend from '@backend';
+import {GroupCallRefKind} from '@backend/model';
 export default function wrapJoinVoiceChatAnchor(message) {
     const action = message.action;
     // 1-on-1 chats with a User peer mean this is a TdE2E conference invite —
@@ -12,10 +14,10 @@ export default function wrapJoinVoiceChatAnchor(message) {
     // form for joining from a service message (see tdesktop
     // window_session_controller.cpp:993 and calls_group_call.cpp:4254).
     if (message.peerId.isUser()) {
-        const inviteInput = {
-            _: 'inputGroupCallInviteMessage',
-            msg_id: getServerMessageId(message.mid)
-        };
+        const inviteInput = backend.model.input.groupCallRef({
+            kind: GroupCallRefKind.INVITE_MESSAGE,
+            msgId: getServerMessageId(message.mid)
+        });
         const a = document.createElement('a');
         a.classList.add('anchor-join-conference');
         // Keep this render-path module independent from appImManager's import graph.
@@ -31,10 +33,10 @@ export default function wrapJoinVoiceChatAnchor(message) {
     // an InputGroupCall on their `call` field; messageActionConferenceCall
     // does not (and never appears for a chat peer in current servers).
     const call = action.call;
-    if (!call || call._ !== 'inputGroupCall') {
+    if (!backend.model.call.isInputGroupCall(call)) {
         return document.createElement('span');
     }
-    const { onclick, url } = wrapUrl(`tg://voicechat?chat_id=${message.peerId.toChatId()}&id=${call.id}&access_hash=${call.access_hash}`);
+    const { onclick, url } = wrapUrl(`tg://voicechat?chat_id=${message.peerId.toChatId()}&id=${call.id}&access_hash=${backend.model.call.inputGroupCallAccessHash(call)}`);
     if (!onclick) {
         return document.createElement('span');
     }

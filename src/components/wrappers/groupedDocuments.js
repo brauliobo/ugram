@@ -1,8 +1,8 @@
 import setInnerHTML from '@helpers/dom/setInnerHTML';
-import getMediaDurationFromMessage from '@appManagers/utils/messages/getMediaDurationFromMessage';
 import wrapRichText from '@lib/richTextProcessor/wrapRichText';
 import TranslatableMessage from '@components/translatableMessage';
 import wrapDocument from '@components/wrappers/document';
+import backend from '@backend';
 export default async function wrapGroupedDocuments({ albumMustBeRenderedFull, middleware, message, bubble, messageDiv, chat, loadPromises, autoDownloadSize, lazyLoadQueue, searchContext, useSearch, sizeType, fontWeight, fontSize, richTextFragment, richTextOptions, canTranscribeVoice, translatableParams, factCheckBox, isOut }) {
         let nameContainer;
         const { peerId } = message;
@@ -47,10 +47,10 @@ export default async function wrapGroupedDocuments({ albumMustBeRenderedFull, mi
                 let fragment = richTextFragment;
                 if (!fragment) {
                     if (translatableParams) {
-                        fragment = TranslatableMessage(Object.assign(Object.assign({}, translatableParams), { message, richTextOptions: Object.assign(Object.assign({}, translatableParams.richTextOptions), { maxMediaTimestamp: getMediaDurationFromMessage(message) }) }));
+                        fragment = TranslatableMessage(Object.assign(Object.assign({}, translatableParams), { message, richTextOptions: Object.assign(Object.assign({}, translatableParams.richTextOptions), { maxMediaTimestamp: backend.model.message.mediaDuration(message) }) }));
                     }
                     else {
-                        fragment = wrapRichText(message.message, Object.assign(Object.assign({}, richTextOptions), { entities: message.totalEntities, maxMediaTimestamp: getMediaDurationFromMessage(message) }));
+                        fragment = wrapRichText(message.message, Object.assign(Object.assign({}, richTextOptions), { entities: message.totalEntities, maxMediaTimestamp: backend.model.message.mediaDuration(message) }));
                     }
                 }
                 setInnerHTML(messageDiv, fragment);

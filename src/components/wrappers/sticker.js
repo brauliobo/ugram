@@ -14,8 +14,6 @@ import mediaSizes from '@helpers/mediaSizes';
 import { isSavingLottiePreview, saveLottiePreview, saveLottiePreviewFromPlayer } from '@helpers/saveLottiePreview';
 import sequentialDom from '@helpers/sequentialDom';
 import appDownloadManager from '@lib/appDownloadManager';
-import choosePhotoSize from '@appManagers/utils/photos/choosePhotoSize';
-import getStickerEffectThumb from '@appManagers/utils/stickers/getStickerEffectThumb';
 import lottieLoader from '@lib/lottie/lottieLoader';
 import rootScope from '@lib/rootScope';
 import webpWorkerController from '@lib/webp/webpWorkerController';
@@ -23,6 +21,8 @@ import { getEmojiToneIndex } from '@vendor/emoji';
 import animationIntersector from '@components/animationIntersector';
 import wrapStickerAnimation from '@components/wrappers/stickerAnimation';
 import createStickerAppearance, { onAnimationEnd } from '@components/wrappers/stickerAppearance';
+import { isStickerThumbConverted, markStickerThumbConverted, resolveStickerThumbForPreview } from '@components/wrappers/stickerThumbState';
+import { PhotoSizeKind } from '@backend/model';
 import framesCache from '@helpers/framesCache';
 import liteMode from '@helpers/liteMode';
 import apiManagerProxy from '@lib/apiManagerProxy';
@@ -117,7 +117,7 @@ export default async function wrapSticker({ doc, div, middleware, loadStickerMid
             return cacheContext = apiManagerProxy.getCacheContext(doc, type);
         };
         const isAnimated = !asStatic && (stickerType === StickerType.Lottie || stickerType === StickerType.WebM);
-        const effectThumb = getStickerEffectThumb(doc);
+        const effectThumb = backend.model.media.stickerEffectThumb(doc);
         if (isOut !== undefined && effectThumb && !isOut) {
             div.forEach((div) => div.classList.add('reflect-x'));
         }
@@ -131,14 +131,13 @@ export default async function wrapSticker({ doc, div, middleware, loadStickerMid
             });
         }
         if (asStatic && stickerType !== StickerType.Static) {
-            const thumb = choosePhotoSize(doc, width, height, false);
+            const thumb = backend.model.media.choosePhotoSize(doc, width, height, false);
             getCacheContext(thumb.type);
         }
         else {
             getCacheContext(fullThumb === null || fullThumb === void 0 ? void 0 : fullThumb.type);
         }
-        const customEmojiAttribute = doc.attributes.find((attribute) => attribute._ === 'documentAttributeCustomEmoji');
-        if (!customEmojiAttribute || !customEmojiAttribute.pFlags.text_color) {
+        if (!backend.model.media.isCustomEmojiTextColor(doc)) {
             textColor = undefined;
         }
         else if (!textColor) {
@@ -182,7 +181,7 @@ export default async function wrapSticker({ doc, div, middleware, loadStickerMid
                 // the cached preview IMAGE loads asynchronously and can lose the race against a
                 // warm render - the cell would stay empty until the first frame pops in from
                 // nothing. Show the instant vector silhouette meanwhile; the image upgrades it.
-                const pathThumb = (_e = doc.thumbs) === null || _e === void 0 ? void 0 : _e.find((t) => { var _a; return t._ === 'photoPathSize' && ((_a = t.bytes) === null || _a === void 0 ? void 0 : _a.length); });
+                const pathThumb = (_e = doc.thumbs) === null || _e === void 0 ? void 0 : _e.find((t) => { var _a; return backend.model.media.photoSizeKind(t) === PhotoSizeKind.PATH && ((_a = t.bytes) === null || _a === void 0 ? void 0 : _a.length); });
                 div.forEach((div, idx) => {
                     if (pathThumb && appearances[idx].canBuildSilhouette()) {
                         const { svg } = createSvgFromBytes(pathThumb.bytes, doc.w, doc.h);
@@ -196,7 +195,7 @@ export default async function wrapSticker({ doc, div, middleware, loadStickerMid
                 }
             }
             else if ('bytes' in thumb) {
-                if (thumb._ === 'photoPathSize') {
+                if (backend.model.media.photoSizeKind(thumb) === PhotoSizeKind.PATH) {
                     if (!thumb.bytes.length) {
                         thumb = doc.thumbs.find((t) => { var _a; return (_a = t.bytes) === null || _a === void 0 ? void 0 : _a.length; }) || thumb;
                     }
@@ -241,13 +240,14 @@ export default async function wrapSticker({ doc, div, middleware, loadStickerMid
                 }
                 else if (toneIndex <= 0) {
                     const r = () => {
+                        const previewThumb = resolveStickerThumbForPreview(doc, thumb);
                         div.forEach((div, idx) => {
                             const thumbImage = new Image();
-                            const url = getPreviewURLFromThumb(doc, thumb, true);
+                            const url = getPreviewURLFromThumb(doc, previewThumb, true);
                             renderImageFromUrl(thumbImage, url, () => appearances[idx].upgradeToImage(thumbImage, () => loadThumbPromise.resolve()), useCache);
                         });
                     };
-                    if ((IS_WEBP_SUPPORTED || doc.pFlags.stickerThumbConverted || cacheContext.url) /*  && false */) {
+                    if ((IS_WEBP_SUPPORTED || isStickerThumbConverted(doc) || cacheContext.url) /*  && false */) {
                         haveThumbCached = true;
                         r();
                     }
@@ -255,8 +255,7 @@ export default async function wrapSticker({ doc, div, middleware, loadStickerMid
                         haveThumbCached = true;
                         webpWorkerController.convert('main-' + doc.id, thumb.bytes).then((bytes) => {
                             backend.files.saveWebPConvertedStrippedThumb(doc.id, bytes);
-                            thumb.bytes = bytes;
-                            doc.pFlags.stickerThumbConverted = true;
+                            markStickerThumbConverted(doc.id, bytes);
                             if ((middleware && !middleware()) || !appearances[0].canBuildImage()) {
                                 loadThumbPromise.resolve();
                                 return;
@@ -568,7 +567,7 @@ export default async function wrapSticker({ doc, div, middleware, loadStickerMid
                     else {
                         let promise;
                         if (stickerType !== StickerType.Static && asStatic) {
-                            const thumb = choosePhotoSize(doc, width, height, false);
+                            const thumb = backend.model.media.choosePhotoSize(doc, width, height, false);
                             // promise = managers.appDocsManager.getThumbURL(doc, thumb).promise
                             promise = appDownloadManager.downloadMediaURL({ media: doc, thumb, queueId: lazyLoadQueue === null || lazyLoadQueue === void 0 ? void 0 : lazyLoadQueue.queueId });
                         }
@@ -636,7 +635,7 @@ export async function fireStickerEffect({ e, container, doc, middleware, isOut, 
             size: width * STICKER_EFFECT_MULTIPLIER,
             target: container,
             play: true,
-            fullThumb: getStickerEffectThumb(doc),
+            fullThumb: backend.model.media.stickerEffectThumb(doc),
             relativeEffect,
             loopEffect,
             scrollable

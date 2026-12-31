@@ -1,6 +1,5 @@
 import themeController from '@helpers/themeController';
 import pickPatternEmojiColor from '@helpers/pickPatternEmojiColor';
-import { getPeerColorsByPeer } from '@appManagers/utils/peers/getPeerColorById';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import rootScope from '@lib/rootScope';
 import wrapEmojiPattern from '@components/wrappers/emojiPattern';
@@ -39,7 +38,7 @@ export default function wrapPeerColorPattern(options) {
     const color = peer === null || peer === void 0 ? void 0 : peer.color;
     const docId = color === null || color === void 0 ? void 0 : color.background_emoji_id;
     if (docId) {
-        const emojiColor = pickPatternEmojiColor(color, themeController.isNight(), getPeerColorsByPeer(peer));
+        const emojiColor = pickPatternEmojiColor(color, themeController.isNight(), backend.model.peer.colors(peer));
         wrapEmojiPattern({
             docId,
             container,
@@ -58,7 +57,7 @@ export default function wrapPeerColorPattern(options) {
                 canvas.classList.add(options.canvasClassName);
         });
     }
-    if (options.withCollectible && (color === null || color === void 0 ? void 0 : color._) === 'peerColorCollectible') {
+    if (options.withCollectible && backend.model.peer.isColorCollectible(color)) {
         const div = document.createElement('div');
         div.classList.add('reply-collectible');
         container.classList.add('has-collectible');

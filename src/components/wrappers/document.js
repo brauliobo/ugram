@@ -9,8 +9,6 @@ import liteMode from '@helpers/liteMode';
 import noop from '@helpers/noop';
 import appDownloadManager from '@lib/appDownloadManager';
 import appImManager from '@lib/appImManager';
-import getDownloadMediaDetails from '@appManagers/utils/download/getDownloadMediaDetails';
-import choosePhotoSize from '@appManagers/utils/photos/choosePhotoSize';
 import { joinElementsWith } from '@lib/langPack';
 import { MAX_FILE_SAVE_SIZE } from '@appManagers/constants';
 import apiManagerProxy from '@lib/apiManagerProxy';
@@ -106,12 +104,12 @@ export default async function wrapDocument({ message, middleware, withTime, font
         };
         cacheContext = getCacheContext();
         let hasThumb = false;
-        if ((((_c = doc.thumbs) === null || _c === void 0 ? void 0 : _c.length) || (message.pFlags.is_outgoing && cacheContext.url && doc.type === 'photo')) /*  && doc.mime_type !== 'image/gif' */) {
+        if ((((_c = doc.thumbs) === null || _c === void 0 ? void 0 : _c.length) || (backend.model.message.isOutgoing(message) && cacheContext.url && doc.type === 'photo')) /*  && doc.mime_type !== 'image/gif' */) {
             docDiv.classList.add('document-with-thumb');
             hasThumb = true;
             const imgs = [];
             // ! WARNING, use thumbs for check when thumb will be generated for media
-            if (message.pFlags.is_outgoing && ['photo', 'video'].includes(doc.type) && cacheContext.url) {
+            if (backend.model.message.isOutgoing(message) && ['photo', 'video'].includes(doc.type) && cacheContext.url) {
                 icoDiv.innerHTML = `<img src="${cacheContext.url}">`;
                 imgs.push(icoDiv.firstElementChild);
             }
@@ -126,7 +124,7 @@ export default async function wrapDocument({ message, middleware, withTime, font
                     loadPromises,
                     withoutPreloader: true,
                     lazyLoadQueue,
-                    size: choosePhotoSize(doc, 54, 54, true),
+                    size: backend.model.media.choosePhotoSize(doc, 54, 54, true),
                     middleware
                 });
                 // console.log('was wrapping photo', performance.now() - perf);
@@ -190,7 +188,7 @@ export default async function wrapDocument({ message, middleware, withTime, font
         bytesContainer.append(...joinElementsWith(descriptionParts, ' · '));
         sizeDiv.append(bytesContainer);
         docDiv.prepend(icoDiv);
-        if (!uploadingFileName && message.pFlags.is_outgoing && !message.mid) {
+        if (!uploadingFileName && backend.model.message.isOutgoing(message) && !message.mid) {
             return docDiv;
         }
         const nativeFileKey = doc?.id ? `doc_${doc.id}` : '';
@@ -323,7 +321,7 @@ export default async function wrapDocument({ message, middleware, withTime, font
                 addByteProgress(download);
             }
         };
-        const { fileName: downloadFileName } = getDownloadMediaDetails({ media: doc, downloadId: '1' });
+        const { fileName: downloadFileName } = backend.model.media.downloadDetails({ media: doc, downloadId: '1' });
         if (await backend.files.isDownloading(downloadFileName)) {
             downloadDiv = docDiv.querySelector('.document-download') || icoDiv;
             const promise = appDownloadManager.downloadToDisc({ media: doc }, true);
