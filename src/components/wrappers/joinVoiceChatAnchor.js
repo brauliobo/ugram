@@ -23,7 +23,7 @@ export default function wrapJoinVoiceChatAnchor(message) {
         // Keep this render-path module independent from appImManager's import graph.
         // The manager owns the intent through rootScope and handles all join errors.
         attachClickEvent(a, () => {
-            hostEvents.emit(HOST_EVENTS.JOIN_CONFERENCE, inviteInput);
+            hostEvents.emitLocal(HOST_EVENTS.JOIN_CONFERENCE, inviteInput);
         });
         return a;
     }
