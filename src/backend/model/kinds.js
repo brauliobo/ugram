@@ -275,6 +275,8 @@ export const EntityKind = Object.freeze({
   DIFF_INSERT: 'diff_insert',
   DIFF_DELETE: 'diff_delete',
   DIFF_REPLACE: 'diff_replace',
+  BANK_CARD: 'bank_card',
+  IMAGE: 'image',
   UNKNOWN: 'unknown'
 });
 
@@ -316,6 +318,7 @@ export const RichBlockKind = Object.freeze({
   DETAILS: 'details',
   MATH: 'math',
   THINKING: 'thinking',
+  UNSUPPORTED: 'unsupported',
   UNKNOWN: 'unknown'
 });
 

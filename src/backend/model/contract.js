@@ -258,13 +258,20 @@ export const MODEL_CONTRACT = Object.freeze({
     'isShortTime',
     'isLongTime',
     'isDayOfWeek',
-    'isCollapsed'
+    'isCollapsed',
+    'hasDateFormat',
+    'dateFormatFlags',
+    'sameDateFormat',
+    'isInPassMap',
+    'create',
+    'createTextWithEntities'
   ]),
   richDocument: Object.freeze([
     'blockKind',
     'textKind',
     'listItemKind',
     'isRtl',
+    'isPart',
     'isFullWidth',
     'isAllowScrolling',
     'isBordered',
@@ -277,7 +284,15 @@ export const MODEL_CONTRACT = Object.freeze({
     'isCellValignMiddle',
     'isCellValignBottom',
     'isListItemCheckbox',
-    'isListItemChecked'
+    'isListItemChecked',
+    'dateFormatFlags',
+    'createText',
+    'createBlock',
+    'createListItem',
+    'createTableRow',
+    'createTableCell',
+    'createPage',
+    'createAudioMessage'
   ]),
   reaction: Object.freeze([
     'kind',
@@ -363,7 +378,10 @@ export const MODEL_CONTRACT = Object.freeze({
     'isCheckedGiftCode',
     'isGiveawayInfoResults',
     'isPremiumGiftCodeOption',
-    'isOptionExtended'
+    'isOptionExtended',
+    'collectibleName',
+    'sendPolicy',
+    'isSaved'
   ]),
   payment: Object.freeze([
     'amountKind',

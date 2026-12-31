@@ -258,7 +258,7 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | `dialogFilter.pFlags.title_noanimate` | `backend.model.dialog.isFolderTitleNoAnimate` | `boolean` |
 | `dialogFilterChatlist.pFlags.has_my_invites` | `backend.model.dialog.hasFolderMyInvites` | `boolean` |
 | `chatlistUpdates` | `backend.model.dialog.isChatlistUpdates` | `boolean` |
-| `messageEntity*` (all 30 entity constructors) | `backend.model.entity.kind` | `EntityKind` |
+| `messageEntity*` (all 32 entity constructors + `inputMessageEntityMentionName`) | `backend.model.entity.kind` | `EntityKind` |
 | `messageEntityFormattedDate.pFlags.relative` | `backend.model.entity.isRelativeDate` | `boolean` |
 | `messageEntityFormattedDate.pFlags.short_date` | `backend.model.entity.isShortDate` | `boolean` |
 | `messageEntityFormattedDate.pFlags.long_date` | `backend.model.entity.isLongDate` | `boolean` |
@@ -266,10 +266,17 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | `messageEntityFormattedDate.pFlags.long_time` | `backend.model.entity.isLongTime` | `boolean` |
 | `messageEntityFormattedDate.pFlags.day_of_week` | `backend.model.entity.isDayOfWeek` | `boolean` |
 | `messageEntityBlockquote.pFlags.collapsed` | `backend.model.entity.isCollapsed` | `boolean` |
+| `Object.keys(entity.pFlags).length > 0` (formatted date) | `backend.model.entity.hasDateFormat` | `boolean` |
+| `entity.pFlags` (formatted date options) | `backend.model.entity.dateFormatFlags` | `object` |
+| `deepEqual(entity1.pFlags, entity2.pFlags)` (formatted date) | `backend.model.entity.sameDateFormat` | `boolean` |
+| `passEntities[kind] \|\| passEntities[entity._]` | `backend.model.entity.isInPassMap` | `boolean` |
+| `{_: 'messageEntity*', ...}` construction | `backend.model.entity.create` | TL `MessageEntity` |
+| `{_: 'textWithEntities', text, entities}` construction | `backend.model.entity.createTextWithEntities` | TL `TextWithEntities` |
 | `pageBlock*` (all 38 block constructors) | `backend.model.richDocument.blockKind` | `RichBlockKind` |
 | `text*` (all 30 rich text constructors) | `backend.model.richDocument.textKind` | `RichTextKind` |
 | `pageListItemText`, `pageListItemBlocks`, `pageListOrderedItemText`, `pageListOrderedItemBlocks` | `backend.model.richDocument.listItemKind` | `RichListItemKind` |
 | `page.pFlags.rtl` | `backend.model.richDocument.isRtl` | `boolean` |
+| `richMessage.pFlags.part` / `page.pFlags.part` | `backend.model.richDocument.isPart` | `boolean` |
 | `block.pFlags.full_width` | `backend.model.richDocument.isFullWidth` | `boolean` |
 | `block.pFlags.allow_scrolling` | `backend.model.richDocument.isAllowScrolling` | `boolean` |
 | `block.pFlags.bordered` | `backend.model.richDocument.isBordered` | `boolean` |
@@ -283,6 +290,14 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | `cell.pFlags.valign_bottom` | `backend.model.richDocument.isCellValignBottom` | `boolean` |
 | `listItem.pFlags.checkbox` | `backend.model.richDocument.isListItemCheckbox` | `boolean` |
 | `listItem.pFlags.checked` | `backend.model.richDocument.isListItemChecked` | `boolean` |
+| `textDate.pFlags` | `backend.model.richDocument.dateFormatFlags` | `object \| undefined` |
+| `{_: 'text*', ...}` construction | `backend.model.richDocument.createText` | TL `RichText` |
+| `{_: 'pageBlock*', ...}` construction | `backend.model.richDocument.createBlock` | TL `PageBlock` |
+| `{_: 'pageList*', ...}` construction | `backend.model.richDocument.createListItem` | TL `PageListItem` |
+| `{_: 'pageTableRow', cells}` construction | `backend.model.richDocument.createTableRow` | TL `PageTableRow` |
+| `{_: 'pageTableCell', ...}` construction | `backend.model.richDocument.createTableCell` | TL `PageTableCell` |
+| `{_: 'page', ...}` construction | `backend.model.richDocument.createPage` | TL `Page` |
+| synthetic audio `message` for `pageBlockAudio` | `backend.model.richDocument.createAudioMessage` | TL `Message` |
 | `reactionEmoji`, `reactionCustomEmoji`, `reactionPaid`, `reactionEmpty` | `backend.model.reaction.kind` | `ReactionKind` |
 | `chatReactionsAll`, `chatReactionsSome`, `chatReactionsNone` | `backend.model.reaction.chatReactionsKind` | `ChatReactionsKind` |
 | `paidReactionPrivacyDefault`, `paidReactionPrivacyAnonymous`, `paidReactionPrivacyPeer` | `backend.model.reaction.paidPrivacyKind` | `PaidReactionPrivacyKind` |
@@ -359,6 +374,9 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | `payments.giveawayInfoResults` | `backend.model.gift.isGiveawayInfoResults` | `boolean` |
 | `premiumGiftCodeOption` | `backend.model.gift.isPremiumGiftCodeOption` | `boolean` |
 | `premiumGiftOption.pFlags.extended` | `backend.model.gift.isOptionExtended` | `boolean` |
+| `getCollectibleName(gift)` | `backend.model.gift.collectibleName` | `string` |
+| `getStarGiftSendPolicy(gift, disallowedGifts)` | `backend.model.gift.sendPolicy` | `{allowed, reason}` |
+| `savedStarGift.pFlags` (presence) | `backend.model.gift.isSaved` | `boolean` |
 | `starsAmount`, `starsTonAmount` | `backend.model.payment.amountKind` | `CurrencyAmountKind` |
 | `payments.paymentForm`, `payments.paymentFormStars`, `payments.paymentFormStarGift` | `backend.model.payment.formKind` | `PaymentFormKind` |
 | `payments.paymentReceipt`, `payments.paymentReceiptStars` | `backend.model.payment.receiptKind` | `PaymentReceiptKind` |
@@ -489,5 +507,6 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | `channelParticipants*` (admins, recent, search, kicked, banned, bots, mentions) | `backend.model.input.participantsFilter` | TL `ChannelParticipantsFilter` |
 | `paymentRequestedInfo`, `postAddress` | `backend.model.input.paymentRequestedInfo` | TL `PaymentRequestedInfo` |
 | `starsAmount`, `starsTonAmount` | `backend.model.input.currencyAmount` | TL `StarsAmount` |
+| `textWithEntities` | `backend.model.input.textWithEntities` | TL `TextWithEntities` |
 | `reactionPaid`, `reactionCustomEmoji`, `reactionEmoji`, `reactionEmpty` | `backend.model.input.reaction` | TL `Reaction` |
 | `reactionCount` | `backend.model.input.reactionCount` | TL `ReactionCount` |

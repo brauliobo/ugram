@@ -11,6 +11,7 @@ import {
   ChatThemeKind,
   ContactRequirementKind,
   CurrencyAmountKind,
+  EntityKind,
   GiftKind,
   GroupCallKind,
   InlineResultKind,
@@ -28,6 +29,9 @@ import {
   ReactionKind,
   RequestPeerKind,
   ResetPasswordResultKind,
+  RichBlockKind,
+  RichListItemKind,
+  RichTextKind,
   SentCodeDeliveryKind,
   SentCodeKind,
   StoryKind,
@@ -170,5 +174,75 @@ describe('telegram model: poll, notification, chatInvite, wallpaper', () => {
     expect(model.reaction.isEffectPremiumRequired({})).toBe(false);
     expect(model.media.isStickerSetIdRef({_: 'inputStickerSetID', id: '1'})).toBe(true);
     expect(model.media.isStickerSetIdRef({_: 'inputStickerSetEmpty'})).toBe(false);
+  });
+});
+
+describe('telegram model: entity & richDocument builders and readers', () => {
+  it('reads and builds entities and textWithEntities', () => {
+    expect(model.entity.kind({_: 'messageEntityBankCard'})).toBe(EntityKind.BANK_CARD);
+    expect(model.entity.kind({_: 'messageEntityImage'})).toBe(EntityKind.IMAGE);
+    expect(model.entity.kind({_: 'inputMessageEntityMentionName'})).toBe(EntityKind.MENTION_NAME);
+
+    const dateA = model.entity.create(EntityKind.FORMATTED_DATE, {offset: 0, length: 4, date: 10, pFlags: {short_date: true}});
+    const dateB = model.entity.create(EntityKind.FORMATTED_DATE, {offset: 4, length: 4, date: 10, pFlags: {short_date: true}});
+    const dateC = model.entity.create(EntityKind.FORMATTED_DATE, {offset: 8, length: 4, date: 10, pFlags: {}});
+    expect(dateA._).toBe('messageEntityFormattedDate');
+    expect(model.entity.hasDateFormat(dateA)).toBe(true);
+    expect(model.entity.hasDateFormat(dateC)).toBe(false);
+    expect(model.entity.dateFormatFlags(dateA)).toEqual({short_date: true});
+    expect(model.entity.sameDateFormat(dateA, dateB)).toBe(true);
+    expect(model.entity.sameDateFormat(dateA, dateC)).toBe(false);
+
+    expect(model.entity.isInPassMap({[EntityKind.TEXT_URL]: true}, {_: 'messageEntityTextUrl'}, EntityKind.TEXT_URL)).toBe(true);
+    expect(model.entity.isInPassMap({messageEntityBotCommand: true}, {_: 'messageEntityBotCommand'}, EntityKind.BOT_COMMAND)).toBe(true);
+    expect(model.entity.isInPassMap({}, {_: 'messageEntityBold'}, EntityKind.BOLD)).toBe(false);
+
+    expect(model.entity.createTextWithEntities('hi', [dateA])).toEqual({
+      _: 'textWithEntities',
+      text: 'hi',
+      entities: [dateA]
+    });
+  });
+
+  it('reads and builds richDocument texts, blocks, list items, tables, pages, and audio messages', () => {
+    expect(model.richDocument.blockKind({_: 'pageBlockUnsupported'})).toBe(RichBlockKind.UNSUPPORTED);
+    expect(model.richDocument.isPart({pFlags: {part: true}})).toBe(true);
+    expect(model.richDocument.isPart({pFlags: {}})).toBe(false);
+    expect(model.richDocument.dateFormatFlags({pFlags: {relative: true}})).toEqual({relative: true});
+
+    const plain = model.richDocument.createText(RichTextKind.PLAIN, {text: 'hello'});
+    expect(plain).toEqual({_: 'textPlain', text: 'hello'});
+    expect(model.richDocument.createText(RichTextKind.EMPTY)).toEqual({_: 'textEmpty'});
+
+    const tableBlock = model.richDocument.createBlock(RichBlockKind.TABLE, {
+      flags: {bordered: true},
+      title: model.richDocument.createText(RichTextKind.EMPTY),
+      rows: [model.richDocument.createTableRow([
+        model.richDocument.createTableCell({text: plain, header: true, align: 'center'})
+      ])]
+    });
+    expect(tableBlock._).toBe('pageBlockTable');
+    expect(tableBlock.pFlags).toEqual({bordered: true});
+    expect(tableBlock.rows[0]._).toBe('pageTableRow');
+    expect(tableBlock.rows[0].cells[0]).toEqual({
+      _: 'pageTableCell',
+      pFlags: {header: true, align_center: true},
+      text: plain
+    });
+
+    const li = model.richDocument.createListItem(RichListItemKind.TEXT, {text: plain, checkbox: true, checked: true});
+    expect(li).toEqual({_: 'pageListItemText', pFlags: {checkbox: true, checked: true}, text: plain});
+    const liBlocks = model.richDocument.createListItem(RichListItemKind.BLOCKS, {copyFlagsFrom: li, blocks: []});
+    expect(liBlocks).toEqual({_: 'pageListItemBlocks', pFlags: {checkbox: true, checked: true}, blocks: []});
+
+    const page = model.richDocument.createPage({rtl: true, part: false, url: 'https://a.co', blocks: [], views: 0});
+    expect(page).toEqual({_: 'page', pFlags: {rtl: true, part: false}, url: 'https://a.co', blocks: [], photos: [], documents: [], views: 0});
+
+    const doc = {_: 'document', id: '42'};
+    const audioMsg = model.richDocument.createAudioMessage({id: '42', document: doc, peerId: 0});
+    expect(audioMsg._).toBe('message');
+    expect(audioMsg.media._).toBe('messageMediaDocument');
+    expect(audioMsg.media.document).toBe(doc);
+    expect(audioMsg.mid).toBe(42);
   });
 });

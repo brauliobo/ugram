@@ -1,5 +1,7 @@
 import {EntityKind} from '@backend/model/kinds.js';
 
+const EMPTY_FLAGS = Object.freeze({});
+
 const ENTITY_KIND_MAP = Object.freeze({
   messageEntityBold: EntityKind.BOLD,
   messageEntityItalic: EntityKind.ITALIC,
@@ -11,6 +13,7 @@ const ENTITY_KIND_MAP = Object.freeze({
   messageEntityUrl: EntityKind.URL,
   messageEntityMention: EntityKind.MENTION,
   messageEntityMentionName: EntityKind.MENTION_NAME,
+  inputMessageEntityMentionName: EntityKind.MENTION_NAME,
   messageEntityHashtag: EntityKind.HASHTAG,
   messageEntityCashtag: EntityKind.CASHTAG,
   messageEntityBotCommand: EntityKind.BOT_COMMAND,
@@ -30,8 +33,70 @@ const ENTITY_KIND_MAP = Object.freeze({
   messageEntitySuperscript: EntityKind.SUPERSCRIPT,
   messageEntityDiffInsert: EntityKind.DIFF_INSERT,
   messageEntityDiffDelete: EntityKind.DIFF_DELETE,
-  messageEntityDiffReplace: EntityKind.DIFF_REPLACE
+  messageEntityDiffReplace: EntityKind.DIFF_REPLACE,
+  messageEntityBankCard: EntityKind.BANK_CARD,
+  messageEntityImage: EntityKind.IMAGE
 });
+
+const KIND_TO_ENTITY_TL = Object.freeze({
+  [EntityKind.BOLD]: 'messageEntityBold',
+  [EntityKind.ITALIC]: 'messageEntityItalic',
+  [EntityKind.UNDERLINE]: 'messageEntityUnderline',
+  [EntityKind.STRIKE]: 'messageEntityStrike',
+  [EntityKind.CODE]: 'messageEntityCode',
+  [EntityKind.PRE]: 'messageEntityPre',
+  [EntityKind.TEXT_URL]: 'messageEntityTextUrl',
+  [EntityKind.URL]: 'messageEntityUrl',
+  [EntityKind.MENTION]: 'messageEntityMention',
+  [EntityKind.MENTION_NAME]: 'messageEntityMentionName',
+  [EntityKind.HASHTAG]: 'messageEntityHashtag',
+  [EntityKind.CASHTAG]: 'messageEntityCashtag',
+  [EntityKind.BOT_COMMAND]: 'messageEntityBotCommand',
+  [EntityKind.EMAIL]: 'messageEntityEmail',
+  [EntityKind.PHONE]: 'messageEntityPhone',
+  [EntityKind.SPOILER]: 'messageEntitySpoiler',
+  [EntityKind.BLOCKQUOTE]: 'messageEntityBlockquote',
+  [EntityKind.CUSTOM_EMOJI]: 'messageEntityCustomEmoji',
+  [EntityKind.EMOJI]: 'messageEntityEmoji',
+  [EntityKind.FORMATTED_DATE]: 'messageEntityFormattedDate',
+  [EntityKind.TIMESTAMP]: 'messageEntityTimestamp',
+  [EntityKind.HIGHLIGHT]: 'messageEntityHighlight',
+  [EntityKind.ANCHOR]: 'messageEntityAnchor',
+  [EntityKind.CARET]: 'messageEntityCaret',
+  [EntityKind.LINEBREAK]: 'messageEntityLinebreak',
+  [EntityKind.SUBSCRIPT]: 'messageEntitySubscript',
+  [EntityKind.SUPERSCRIPT]: 'messageEntitySuperscript',
+  [EntityKind.DIFF_INSERT]: 'messageEntityDiffInsert',
+  [EntityKind.DIFF_DELETE]: 'messageEntityDiffDelete',
+  [EntityKind.DIFF_REPLACE]: 'messageEntityDiffReplace',
+  [EntityKind.BANK_CARD]: 'messageEntityBankCard',
+  [EntityKind.IMAGE]: 'messageEntityImage'
+});
+
+function hasDateFormat(entity) {
+  const p = entity?.pFlags;
+  return !!(p && (p.relative || p.short_date || p.long_date || p.short_time || p.long_time || p.day_of_week));
+}
+
+function sameDateFormat(entity1, entity2) {
+  const a = entity1?.pFlags;
+  const b = entity2?.pFlags;
+  if(a === b) return true;
+  return !!a?.relative === !!b?.relative &&
+    !!a?.short_date === !!b?.short_date &&
+    !!a?.long_date === !!b?.long_date &&
+    !!a?.short_time === !!b?.short_time &&
+    !!a?.long_time === !!b?.long_time &&
+    !!a?.day_of_week === !!b?.day_of_week;
+}
+
+function create(kind, fields) {
+  const tl = KIND_TO_ENTITY_TL[kind];
+  if(!tl) {
+    throw new Error(`Unknown EntityKind: ${kind}`);
+  }
+  return fields ? Object.assign({_: tl}, fields) : {_: tl};
+}
 
 export default Object.freeze({
   kind: (entity) => (entity && ENTITY_KIND_MAP[entity._]) || EntityKind.UNKNOWN,
@@ -41,5 +106,11 @@ export default Object.freeze({
   isShortTime: (entity) => !!entity?.pFlags?.short_time,
   isLongTime: (entity) => !!entity?.pFlags?.long_time,
   isDayOfWeek: (entity) => !!entity?.pFlags?.day_of_week,
-  isCollapsed: (entity) => !!entity?.pFlags?.collapsed
+  isCollapsed: (entity) => !!entity?.pFlags?.collapsed,
+  hasDateFormat,
+  dateFormatFlags: (entity) => entity?.pFlags || EMPTY_FLAGS,
+  sameDateFormat,
+  isInPassMap: (passEntities, entity, kind) => !!(passEntities && (passEntities[kind] || (entity && passEntities[entity._]))),
+  create,
+  createTextWithEntities: (text = '', entities = []) => ({_: 'textWithEntities', text, entities})
 });

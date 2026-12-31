@@ -37,8 +37,13 @@ const BLOCK_KIND_MAP = Object.freeze({
   pageBlockTable: RichBlockKind.TABLE,
   pageBlockDetails: RichBlockKind.DETAILS,
   pageBlockMath: RichBlockKind.MATH,
-  pageBlockThinking: RichBlockKind.THINKING
+  pageBlockThinking: RichBlockKind.THINKING,
+  pageBlockUnsupported: RichBlockKind.UNSUPPORTED
 });
+
+const KIND_TO_BLOCK_TL = Object.freeze(
+  Object.fromEntries(Object.entries(BLOCK_KIND_MAP).map(([tl, kind]) => [kind, tl]))
+);
 
 const TEXT_KIND_MAP = Object.freeze({
   textEmpty: RichTextKind.EMPTY,
@@ -73,6 +78,10 @@ const TEXT_KIND_MAP = Object.freeze({
   textAutoPhone: RichTextKind.AUTO_PHONE
 });
 
+const KIND_TO_TEXT_TL = Object.freeze(
+  Object.fromEntries(Object.entries(TEXT_KIND_MAP).map(([tl, kind]) => [kind, tl]))
+);
+
 const LIST_ITEM_KIND_MAP = Object.freeze({
   pageListItemText: RichListItemKind.TEXT,
   pageListItemBlocks: RichListItemKind.BLOCKS,
@@ -80,11 +89,99 @@ const LIST_ITEM_KIND_MAP = Object.freeze({
   pageListOrderedItemBlocks: RichListItemKind.ORDERED_BLOCKS
 });
 
+const KIND_TO_LIST_ITEM_TL = Object.freeze(
+  Object.fromEntries(Object.entries(LIST_ITEM_KIND_MAP).map(([tl, kind]) => [kind, tl]))
+);
+
+function createText(kind, fields) {
+  const tl = KIND_TO_TEXT_TL[kind];
+  if(!tl) {
+    throw new Error(`Unknown RichTextKind: ${kind}`);
+  }
+  return fields ? Object.assign({_: tl}, fields) : {_: tl};
+}
+
+function createBlock(kind, fields) {
+  const tl = KIND_TO_BLOCK_TL[kind];
+  if(!tl) {
+    throw new Error(`Unknown RichBlockKind: ${kind}`);
+  }
+  if(!fields) return {_: tl};
+  const {flags, ...rest} = fields;
+  const out = Object.assign({_: tl}, rest);
+  if(flags !== undefined) {
+    out.pFlags = flags;
+  }
+  return out;
+}
+
+function createListItem(kind, options = {}) {
+  const tl = KIND_TO_LIST_ITEM_TL[kind];
+  if(!tl) {
+    throw new Error(`Unknown RichListItemKind: ${kind}`);
+  }
+  let pFlags;
+  if(options.copyFlagsFrom) {
+    pFlags = options.copyFlagsFrom.pFlags || {};
+  } else {
+    pFlags = {};
+    if(options.checkbox) pFlags.checkbox = true;
+    if(options.checked) pFlags.checked = true;
+  }
+  const item = {_: tl, pFlags};
+  if(options.num !== undefined) item.num = options.num;
+  if(options.text !== undefined) item.text = options.text;
+  if(options.blocks !== undefined) item.blocks = options.blocks;
+  return item;
+}
+
+function createTableCell({text, header, align} = {}) {
+  const pFlags = {};
+  if(header) pFlags.header = true;
+  if(align === 'center') pFlags.align_center = true;
+  else if(align === 'right') pFlags.align_right = true;
+  const cell = {_: 'pageTableCell', pFlags};
+  if(text) cell.text = text;
+  return cell;
+}
+
+function createPage({rtl, part, url = '', blocks = [], photos = [], documents = [], views} = {}) {
+  const pFlags = {};
+  if(rtl !== undefined) pFlags.rtl = rtl;
+  if(part !== undefined) pFlags.part = part;
+  const page = {
+    _: 'page',
+    pFlags,
+    url,
+    blocks,
+    photos,
+    documents
+  };
+  if(views !== undefined) page.views = views;
+  return page;
+}
+
+function createAudioMessage({id, document, peerId}) {
+  const numericId = Number(id) || 0;
+  return {
+    _: 'message',
+    id: numericId,
+    peer_id: {_: 'peerUser', user_id: 0},
+    date: 0,
+    message: '',
+    media: {_: 'messageMediaDocument', document, pFlags: {}},
+    pFlags: {},
+    mid: numericId,
+    peerId
+  };
+}
+
 export default Object.freeze({
   blockKind: (block) => (block && BLOCK_KIND_MAP[block._]) || RichBlockKind.UNKNOWN,
   textKind: (text) => (text && TEXT_KIND_MAP[text._]) || RichTextKind.UNKNOWN,
   listItemKind: (item) => (item && LIST_ITEM_KIND_MAP[item._]) || RichListItemKind.UNKNOWN,
   isRtl: (page) => !!page?.pFlags?.rtl,
+  isPart: (doc) => !!doc?.pFlags?.part,
   isFullWidth: (block) => !!block?.pFlags?.full_width,
   isAllowScrolling: (block) => !!block?.pFlags?.allow_scrolling,
   isBordered: (block) => !!block?.pFlags?.bordered,
@@ -97,5 +194,13 @@ export default Object.freeze({
   isCellValignMiddle: (cell) => !!cell?.pFlags?.valign_middle,
   isCellValignBottom: (cell) => !!cell?.pFlags?.valign_bottom,
   isListItemCheckbox: (item) => !!item?.pFlags?.checkbox,
-  isListItemChecked: (item) => !!item?.pFlags?.checked
+  isListItemChecked: (item) => !!item?.pFlags?.checked,
+  dateFormatFlags: (textNode) => textNode?.pFlags,
+  createText,
+  createBlock,
+  createListItem,
+  createTableRow: (cells) => ({_: 'pageTableRow', cells}),
+  createTableCell,
+  createPage,
+  createAudioMessage
 });
