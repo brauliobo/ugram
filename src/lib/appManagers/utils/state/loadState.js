@@ -18,9 +18,6 @@ import AppStorage from '@lib/storage';
 import {getCurrentAccount} from '@lib/accounts/getCurrentAccount';
 import {getUserPreferencesPort} from '@lib/userPreferencesPort';
 import {clearAccountLocalCache, hydrateColdStart} from '@/ugram/storage/localCacheHydrator';
-import {getLocalCacheDb} from '@/ugram/storage/localCacheDb';
-import {setLocalCacheWorkerProvider} from '@/ugram/storage/localCacheWorkerClient';
-import {telegramRecordCodec} from '@/backends/telegram/storage/recordCodec';
 const TEST_MULTI_MIGRATION = false;
 const REFRESH_EVERY = 24 * 60 * 60 * 1000; // 1 day
 // const REFRESH_EVERY = 1e3;
@@ -475,8 +472,6 @@ function initStateLoading(options = {}) {
         const hasMultiAccount = hasMultiAccountRaw && !TEST_MULTI_MIGRATION;
         if(hasMultiAccount && currentAccountData?.userId) {
             // Overlap localCacheDb cold-start hydration with IndexedDB state loading.
-            getLocalCacheDb(currentAccount, {codec: telegramRecordCodec});
-            setLocalCacheWorkerProvider(currentAccount, 'telegram');
             startColdStartHydration(currentAccount, null, coldStartTargets);
         }
 
