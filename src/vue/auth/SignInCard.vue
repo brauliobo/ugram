@@ -16,6 +16,7 @@ import mediaStyles from '@components/mediaHeader.module.scss';
 import AuthLanguageButton from '@/vue/auth/AuthLanguageButton.vue';
 import AuthPasskeyButton from '@/vue/auth/AuthPasskeyButton.vue';
 import backend from '@backend';
+import {AuthResultKind, AuthStateKind, SentCodeKind} from '@backend/model';
 const emit = defineEmits(['navigate', 'to-im']);
 
 const i18nAdapter = createI18nAdapter();
@@ -76,7 +77,10 @@ async function submit() {
   try {
     const code = await backend.account.sendSignInCode(phoneNumber);
     if(disposed) return;
-    if(code._ === 'auth.sentCodeSuccess' && code.authorization._ === 'auth.authorization') {
+    if(
+      backend.model.auth.sentCodeKind(code) === SentCodeKind.SUCCESS &&
+      backend.model.auth.resultKind(code.authorization) === AuthResultKind.AUTHORIZED
+    ) {
       emit('to-im');
       return;
     }
@@ -118,7 +122,7 @@ async function prepareSignIn() {
   }
 }
 onMounted(() => {
-    void backend.settings.pushToState('authState', {_: 'authStateSignIn'});
+    void backend.settings.pushToState('authState', backend.model.auth.createState(AuthStateKind.SIGN_IN));
     countryInputField = new CountryInputField({onCountryChange});
     telInputField = new TelInputField({onInput: onTelInput});
     countryInputField.input.dataset.testid = 'auth-country-input';

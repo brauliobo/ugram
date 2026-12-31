@@ -3,7 +3,6 @@ import {onMounted, onUnmounted, ref} from 'vue';
 import IS_WEB_AUTHN_SUPPORTED from '@environment/webAuthn';
 import AccountController from '@lib/accounts/accountController';
 import {changeAccount} from '@lib/accounts/changeAccount';
-import {getInputPasskeyCredential} from '@appManagers/utils/account/getInputPasskeyResponse';
 import {toastNew} from '@components/toast';
 
 import {createAdapterLifecycle} from '@/vue/adapters/lifecycle';
@@ -52,7 +51,7 @@ async function loginWithPasskey() {
       publicKey: PublicKeyCredential.parseRequestOptionsFromJSON(JSON.parse(passkeyOptionJSON).publicKey)
     });
     if(!credential) throw new Error('Passkey credential was not returned');
-    const inputPasskeyCredential = getInputPasskeyCredential(credential);
+    const inputPasskeyCredential = backend.model.auth.createPasskeyCredential(credential);
     const [dcId, userId] = inputPasskeyCredential.response
       .user_handle.split(':').map((value) => parseInt(value));
     const existingIndex = userIds.indexOf(userId);

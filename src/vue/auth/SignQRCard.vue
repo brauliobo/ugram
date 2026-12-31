@@ -17,6 +17,7 @@ import AuthPasskeyButton from '@/vue/auth/AuthPasskeyButton.vue';
 import authStyles from '@/pages/authFlow.module.scss';
 import mediaStyles from '@components/mediaHeader.module.scss';
 import backend from '@backend';
+import {AuthResultKind, AuthStateKind, LoginTokenKind} from '@backend/model';
 const QR_SIZE = 240;
 const FETCH_INTERVAL = 3;
 const helpKeys = ['Login.QR.Help1', 'Login.QR.Help2', 'Login.QR.Help3'];
@@ -84,17 +85,19 @@ async function iterate(isLoop) {
   try {
     const userIds = await AccountController.getUserIds();
     let loginToken = await backend.account.exportLoginToken(userIds.map((userId) => userId.toUserId()));
-    if(loginToken._ === 'auth.loginTokenMigrateTo') {
+    let loginTokenKind = backend.model.auth.loginTokenKind(loginToken);
+    if(loginTokenKind === LoginTokenKind.MIGRATE) {
       loginToken = await backend.account.importLoginToken(loginToken.token, loginToken.dc_id);
+      loginTokenKind = backend.model.auth.loginTokenKind(loginToken);
     }
-    if(loginToken._ === 'auth.loginTokenSuccess') {
-      if(loginToken.authorization._ === 'auth.authorization') {
+    if(loginTokenKind === LoginTokenKind.SUCCESS) {
+      if(backend.model.auth.resultKind(loginToken.authorization) === AuthResultKind.AUTHORIZED) {
         stop();
         emit('to-im');
       }
       return true;
     }
-    if(loginToken._ !== 'auth.loginToken') return true;
+    if(loginTokenKind !== LoginTokenKind.TOKEN) return true;
     if(!previousToken || !bytesCmp(previousToken, loginToken.token)) {
       previousToken = loginToken.token;
       await paintQR(loginToken.token);
@@ -119,7 +122,7 @@ async function iterate(isLoop) {
   return false;
 }
 onMounted(async() => {
-    void backend.settings.pushToState('authState', {_: 'authStateSignQr'});
+    void backend.settings.pushToState('authState', backend.model.auth.createState(AuthStateKind.SIGN_QR));
     if(stickerHost.value)
         preloader = putPreloader(stickerHost.value, true);
     try {

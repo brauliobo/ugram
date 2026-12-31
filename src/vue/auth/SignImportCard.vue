@@ -5,6 +5,7 @@ import {putPreloader} from '@components/putPreloader';
 
 import authStyles from '@/pages/authFlow.module.scss';
 import backend from '@backend';
+import {AuthResultKind, AuthStateKind} from '@backend/model';
 const props = defineProps({
     spec: {type: Object, required: true}
 });
@@ -13,7 +14,7 @@ const emit = defineEmits(['navigate', 'to-im']);
 const preloaderHost = ref(null);
 const disposed = ref(false);
 function navigateToDefaultState() {
-    if(STATE_INIT.authState._ === 'authStateSignQr') {
+    if(backend.model.auth.stateKind(STATE_INIT.authState) === AuthStateKind.SIGN_QR) {
         emit('navigate', {name: 'signQR'});
     }
     else {
@@ -25,7 +26,7 @@ async function importWebToken() {
   try {
     const authorization = await backend.account.importWebTokenAuthorization({dcId, token});
     if(disposed.value) return;
-    if(authorization._ === 'auth.authorization') {
+    if(backend.model.auth.resultKind(authorization) === AuthResultKind.AUTHORIZED) {
       emit('to-im');
     } else {
       navigateToDefaultState();
@@ -49,10 +50,7 @@ onMounted(() => {
         isTest: props.spec.payload.isTest,
         tgAddr: props.spec.payload.tgAddr
     };
-    void backend.settings.pushToState('authState', {
-        _: 'authStateSignImport',
-        data
-    });
+    void backend.settings.pushToState('authState', backend.model.auth.createState(AuthStateKind.SIGN_IMPORT, {data}));
     if(preloaderHost.value)
         putPreloader(preloaderHost.value, true);
     void importWebToken();

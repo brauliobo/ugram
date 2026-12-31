@@ -1,5 +1,5 @@
 <script setup>
-import {nextTick, onBeforeUnmount, onMounted, ref, shallowRef, toRaw, watch} from 'vue';
+import {computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, toRaw, watch} from 'vue';
 import {i18n} from '@lib/langPack';
 import {getIconContent} from '@components/icon';
 import {wrapEmailPattern} from '@components/vueTabs/emailPattern';
@@ -18,12 +18,12 @@ import ctx from '@environment/ctx';
 import {createI18nAdapter} from '@/vue/adapters/i18n';
 import {createAdapterLifecycle} from '@/vue/adapters/lifecycle';
 
-import {attachAuthCodePhone, mapAuthCodeError} from '@appManagers/utils/authCode';
 import AuthCodeInput from '@/vue/auth/AuthCodeInput.vue';
 import AuthIllustration from '@/vue/auth/AuthIllustration.vue';
 import authStyles from '@/pages/authFlow.module.scss';
 import mediaStyles from '@components/mediaHeader.module.scss';
 import backend from '@backend';
+import {AuthResultKind, AuthStateKind, SentCodeDeliveryKind, SentCodeKind} from '@backend/model';
 
 const props = defineProps({spec: {type: Object, required: true}});
 const emit = defineEmits(['navigate', 'to-im']);
@@ -48,6 +48,7 @@ const missingCodeReported = ref(false);
 const disposed = ref(false);
 const editIcon = getIconContent('edit');
 const stickerSize = mediaSizes.isMobile ? 100 : 130;
+const isFragmentSms = computed(() => backend.model.auth.sentCodeDeliveryKind(sentCode.value?.type) === SentCodeDeliveryKind.FRAGMENT_SMS);
 let resetEmailTimer;
 let resendTimer;
 let resendAvailableAt = 0;
@@ -117,7 +118,7 @@ function renderResendAction() {
 }
 
 function setCodeErrorFromAuthError(error) {
-  const mapped = mapAuthCodeError(error);
+  const mapped = backend.model.auth.mapAuthCodeError(error);
   switch(mapped.kind) {
     case 'flood':
       codeError.value = t('Login.Code.FloodWait');
@@ -150,12 +151,13 @@ async function resendCode() {
   try {
     const code = await backend.account.resendSignInCode(current.phone_number, current.phone_code_hash);
     if(disposed.value) return;
-    if(code._ === 'auth.sentCodeSuccess' && code.authorization?._ === 'auth.authorization') {
+    const codeKind = backend.model.auth.sentCodeKind(code);
+    if(codeKind === SentCodeKind.SUCCESS && backend.model.auth.resultKind(code.authorization) === AuthResultKind.AUTHORIZED) {
       emit('to-im');
       return;
     }
-    if(code._ !== 'auth.sentCode') {
-      setCodeErrorFromAuthError(code._);
+    if(codeKind !== SentCodeKind.SENT) {
+      setCodeErrorFromAuthError(backend.model.auth.resultTypeName(code));
       return;
     }
     sentCode.value = code;
@@ -197,12 +199,12 @@ async function handleResetEmail() {
   try {
     const code = await backend.account.resetLoginEmail(current.phone_number, current.phone_code_hash);
     if(disposed.value) return;
-    if(code._ !== 'auth.sentCode') {
+    if(backend.model.auth.sentCodeKind(code) !== SentCodeKind.SENT) {
       console.error(code);
       toastNew({langPackKey: 'Error.AnError'});
       return;
     }
-    sentCode.value = attachAuthCodePhone(code, current.phone_number);
+    sentCode.value = backend.model.auth.attachAuthCodePhone(code, current.phone_number);
     applySentCode();
   } catch(error) {
     if(disposed.value) return;
@@ -250,24 +252,24 @@ function updatePendingEmail(type) {
 function renderSentType(type) {
   let key;
   let args;
-  switch(type._) {
-    case 'auth.sentCodeTypeSms':
+  switch(backend.model.auth.sentCodeDeliveryKind(type)) {
+    case SentCodeDeliveryKind.SMS:
       key = 'Login.Code.SentSms';
       break;
-    case 'auth.sentCodeTypeApp':
+    case SentCodeDeliveryKind.APP:
       key = 'Login.Code.SentInApp';
       break;
-    case 'auth.sentCodeTypeCall':
-    case 'auth.sentCodeTypeFlashCall':
-    case 'auth.sentCodeTypeMissedCall':
+    case SentCodeDeliveryKind.CALL:
+    case SentCodeDeliveryKind.FLASH_CALL:
+    case SentCodeDeliveryKind.MISSED_CALL:
       key = 'Login.Code.SentCall';
       break;
-    case 'auth.sentCodeTypeFirebaseSms':
-    case 'auth.sentCodeTypeSmsWord':
-    case 'auth.sentCodeTypeSmsPhrase':
+    case SentCodeDeliveryKind.FIREBASE_SMS:
+    case SentCodeDeliveryKind.SMS_WORD:
+    case SentCodeDeliveryKind.SMS_PHRASE:
       key = 'Login.Code.SentSms';
       break;
-    case 'auth.sentCodeTypeFragmentSms': {
+    case SentCodeDeliveryKind.FRAGMENT_SMS: {
       key = 'PhoneNumber.Code.Fragment.Info';
       const anchor = document.createElement('a');
       setBlankToAnchor(anchor);
@@ -275,14 +277,14 @@ function renderSentType(type) {
       args = [anchor];
       break;
     }
-    case 'auth.sentCodeTypeEmailCode':
+    case SentCodeDeliveryKind.EMAIL_CODE:
       key = 'Login.Code.SentEmail';
       args = [wrapEmailPattern(type.email_pattern)];
       updatePendingEmail(type);
       break;
     default:
       key = 'Login.Code.SentUnknown';
-      args = [type._];
+      args = [backend.model.auth.sentCodeTypeName(type)];
   }
   if(sentTypeHost.value) replaceContent(sentTypeHost.value, i18n(key, args));
 }
@@ -299,7 +301,7 @@ function applySentCode() {
   setResetEmailContent();
   renderSentType(current.type);
   renderResendAction();
-  void backend.settings.pushToState('authState', {_: 'authStateAuthCode', sentCode: current});
+  void backend.settings.pushToState('authState', backend.model.auth.createState(AuthStateKind.AUTH_CODE, {sentCode: current}));
 }
 
 async function submitCode(code) {
@@ -313,11 +315,12 @@ async function submitCode(code) {
       phone_code: code
     });
     if(disposed.value) return;
-    if(response._ === 'auth.authorization') {
+    const responseKind = backend.model.auth.resultKind(response);
+    if(responseKind === AuthResultKind.AUTHORIZED) {
       emit('to-im');
       return;
     }
-    if(response._ === 'auth.authorizationSignUpRequired') {
+    if(responseKind === AuthResultKind.SIGN_UP_REQUIRED) {
       emit('navigate', {
         name: 'signUp',
         payload: {
@@ -328,7 +331,7 @@ async function submitCode(code) {
     }
   } catch(error) {
     if(disposed.value) return;
-    const mapped = mapAuthCodeError(error);
+    const mapped = backend.model.auth.mapAuthCodeError(error);
     if(mapped.kind === 'passwordNeeded') {
       emit('navigate', {name: 'password'});
       window.setTimeout(() => {
@@ -384,8 +387,8 @@ div(:class="[authStyles.card, authStyles.pageAuthCode]" data-testid="auth-code-c
   div(:class="mediaStyles.container")
     div(:class="mediaStyles.sticker" :style="{'--sticker-size': stickerSize + 'px'}")
       AuthIllustration(
-        :key="sentCode.type._ === 'auth.sentCodeTypeFragmentSms' ? 'jolly' : 'tracking'"
-        :kind="sentCode.type._ === 'auth.sentCodeTypeFragmentSms' ? 'jolly' : 'tracking'"
+        :key="isFragmentSms ? 'jolly' : 'tracking'"
+        :kind="isFragmentSms ? 'jolly' : 'tracking'"
         :size="stickerSize"
         :value-length="codeValueLength"
         :code-length="codeLength"

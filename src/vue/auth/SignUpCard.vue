@@ -10,6 +10,7 @@ import {createAdapterLifecycle} from '@/vue/adapters/lifecycle';
 import authStyles from '@/pages/authFlow.module.scss';
 import mediaStyles from '@components/mediaHeader.module.scss';
 import backend from '@backend';
+import {AuthResultKind, AuthStateKind} from '@backend/model';
 
 const props = defineProps({spec: {type: Object, required: true}});
 const emit = defineEmits(['to-im']);
@@ -66,7 +67,7 @@ async function submit() {
       last_name: normalizedLastName
     });
     if(disposed) return;
-    if(response._ === 'auth.authorization') {
+    if(backend.model.auth.resultKind(response) === AuthResultKind.AUTHORIZED) {
       try {
         await sendAvatar();
       } catch(error) {
@@ -75,7 +76,7 @@ async function submit() {
       if(!disposed) emit('to-im');
       return;
     }
-    signUpKey.value = response._;
+    signUpKey.value = backend.model.auth.resultTypeName(response);
   } catch(error) {
     if(!disposed) signUpKey.value = error.type || 'Error.AnError';
   } finally {
@@ -84,13 +85,12 @@ async function submit() {
 }
 
 onMounted(() => {
-  void backend.settings.pushToState('authState', {
-    _: 'authStateSignUp',
+  void backend.settings.pushToState('authState', backend.model.auth.createState(AuthStateKind.SIGN_UP, {
     authCode: {
       phone_number: props.spec.payload.phone_number,
       phone_code_hash: props.spec.payload.phone_code_hash
     }
-  });
+  }));
   blurActiveElement();
 });
 

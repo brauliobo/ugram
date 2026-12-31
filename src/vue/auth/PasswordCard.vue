@@ -17,6 +17,7 @@ import AuthIllustration from '@/vue/auth/AuthIllustration.vue';
 import authStyles from '@/pages/authFlow.module.scss';
 import mediaStyles from '@components/mediaHeader.module.scss';
 import backend from '@backend';
+import {AuthResultKind, AuthStateKind} from '@backend/model';
 
 defineProps({spec: {type: Object, required: true}});
 const emit = defineEmits(['navigate', 'to-im']);
@@ -156,14 +157,14 @@ async function submit() {
   try {
     const response = await backend.privacy.checkPassword(value, state);
     if(disposed) return;
-    if(response._ === 'auth.authorization') {
+    if(backend.model.auth.resultKind(response) === AuthResultKind.AUTHORIZED) {
       authorizationSucceeded = true;
       clearStateInterval();
       password.value = '';
       emit('to-im');
       return;
     }
-    nextKey.value = response._;
+    nextKey.value = backend.model.auth.resultTypeName(response);
   } catch(_) {
     if(disposed) return;
     passwordInvalid.value = true;
@@ -184,7 +185,7 @@ function clearError() {
 watch(languageVersion, renderResetLink);
 
 onMounted(async() => {
-  void backend.settings.pushToState('authState', {_: 'authStatePassword'});
+  void backend.settings.pushToState('authState', backend.model.auth.createState(AuthStateKind.PASSWORD));
   renderResetLink();
   getStateInterval = window.setInterval(() => void getState(), 10000);
   void getState();
