@@ -1,6 +1,5 @@
 import clearMessageId from '@appManagers/utils/messageId/clearMessageId';
 import isEphemeralMessageId from '@appManagers/utils/messageId/isEphemeralMessageId';
-import isEphemeralMessage from '@appManagers/utils/messages/isEphemeralMessage';
 import {ChatType} from '@components/chat/chatType';
 import {readLocalHistoryForRequest} from '@components/chat/localHistory';
 import mergeEphemeralHistoryForRender from '@components/chat/mergeEphemeralHistoryForRender';
@@ -22,6 +21,7 @@ import {getCachedScheduledMessages, scheduledMessagesStore} from '@stores/chatQu
 import {setPeerLanguageLoaded} from '@stores/peerLanguage';
 import {EMPTY_FULL_MID, PEER_CHANGED_ERROR, makeFullMid, shouldShowUnknownUserPlaceholder, splitFullMid} from '@components/chat/bubbles/shared';
 import backend from '@backend';
+import {MessageKind, SearchFilterKind} from '@backend/model';
 
 export const BubblesHistoryLoaderMixin = {
   initBatchProcessorHandler() {
@@ -48,7 +48,7 @@ export const BubblesHistoryLoaderMixin = {
             const newFirstMid = newFirstGroup === null || newFirstGroup === void 0 ? void 0 : newFirstGroup.firstMid;
             let newLastMid = newLastGroup === null || newLastGroup === void 0 ? void 0 : newLastGroup.lastMid;
             // * fix slicing sponsored before render
-            const sponsoredItem = loadQueue.find(({message}) => (message === null || message === void 0 ? void 0 : message._) === 'message' && message.pFlags.sponsored);
+            const sponsoredItem = loadQueue.find(({message}) => backend.model.message.isRegular(message) && backend.model.message.isSponsored(message));
             if(sponsoredItem) {
                 newLastMid = getMid(sponsoredItem.message);
             }
@@ -146,8 +146,8 @@ export const BubblesHistoryLoaderMixin = {
                 });
             }
             loadQueue.forEach(({message, bubble, updatePosition}) => {
-                if(isMessage(message) && message.pFlags.local && updatePosition) {
-                    this.chatInner[message.pFlags.sponsored ? 'append' : 'prepend'](bubble);
+                if(isMessage(message) && backend.model.message.isLocal(message) && updatePosition) {
+                    this.chatInner[backend.model.message.isSponsored(message) ? 'append' : 'prepend'](bubble);
                     return;
                 }
             });
@@ -188,7 +188,7 @@ export const BubblesHistoryLoaderMixin = {
           if(!message) {
               return;
           }
-          else if(isMessage(message) && message.pFlags.local) {
+          else if(isMessage(message) && backend.model.message.isLocal(message)) {
               return this.processLocalMessageRender(message);
           }
           else {
@@ -266,19 +266,20 @@ export const BubblesHistoryLoaderMixin = {
           }
           let prevGroupedId;
           for(const mid_ of history) {
-              if(typeof mid_ === 'object' && (mid_ === null || mid_ === void 0 ? void 0 : mid_._) === 'channelAdminLogEvent')
+              if(typeof mid_ === 'object' && backend.model.participant.isAdminLogEvent(mid_))
                   continue;
               const mid = typeof (mid_) === 'number' ? mid_ : mid_.mid;
               if(mid <= readMaxId)
                   continue;
               const msg = typeof mid_ === 'number' ? this.chat.getMessage(mid) : mid_;
-              const groupedId = msg._ === 'message' ? msg.grouped_id : undefined;
+              const msgKind = backend.model.message.kind(msg);
+              const groupedId = msgKind === MessageKind.REGULAR ? msg.grouped_id : undefined;
               if(groupedId && prevGroupedId === groupedId)
                   continue;
               prevGroupedId = groupedId;
               let add = 1;
-              if(!groupedId && (msg._ === 'messageService' ||
-                  (msg._ === 'message' && !msg.media && msg.message.length < 100))) {
+              if(!groupedId && (msgKind === MessageKind.SERVICE ||
+                  (msgKind === MessageKind.REGULAR && !msg.media && msg.message.length < 100))) {
                   add = 0.2;
               }
               this.messagesSinceLastSponsored += add;
@@ -437,7 +438,7 @@ export const BubblesHistoryLoaderMixin = {
           return paintHistoryResult(readLocalHistoryForRequest(this.chat.getHistoryStorage(), {backLimit, limit, offsetId}), (localHit) => backend.messages.getHistory(Object.assign(Object.assign({}, options), {fetchIfWasNotFetched: !!localHit})));
       }
       else if(this.chat.type === ChatType.Pinned) {
-          const options = {peerId: this.peerId, inputFilter: {_: 'inputMessagesFilterPinned'}, offsetPeerId, offsetId, limit, backLimit};
+          const options = {peerId: this.peerId, inputFilter: backend.model.input.searchFilter(SearchFilterKind.PINNED), offsetPeerId, offsetId, limit, backLimit};
           return paintHistoryResult(readLocalHistoryForRequest(this.chat.getHistoryStorage(), {backLimit, limit, offsetId}), (localHit) => backend.messages.getHistory(Object.assign(Object.assign({}, options), {fetchIfWasNotFetched: !!localHit})));
       }
       else if(this.chat.type === ChatType.Scheduled) {
@@ -659,7 +660,7 @@ export const BubblesHistoryLoaderMixin = {
           history = history.filter((fullMid) => {
               const {peerId, mid} = splitFullMid(fullMid);
               const isEphemeral = isEphemeralMessageId(mid) ||
-                  isEphemeralMessage(this.chat.getMessageByPeer(peerId, mid));
+                  backend.model.message.isEphemeral(this.chat.getMessageByPeer(peerId, mid));
               return ((!clearLocal || (mid > 0 && !isEphemeral)) &&
                   (!clearOutgoing || clearMessageId(mid, false) === mid));
           });
@@ -667,7 +668,7 @@ export const BubblesHistoryLoaderMixin = {
       return history;
   },
   hasRenderedEphemeralMessages() {
-      return this.bubbleGroups.itemsArr.some(({message}) => isEphemeralMessage(message));
+      return this.bubbleGroups.itemsArr.some(({message}) => backend.model.message.isEphemeral(message));
   },
   getEphemeralHistoryMessages() {
       if(this.ephemeralHistoryPromise) {
@@ -686,7 +687,7 @@ export const BubblesHistoryLoaderMixin = {
           this.ephemeralHistoryLoaded = generation === this.ephemeralHistoryGeneration;
           return mids
               .map((mid) => this.chat.getMessageByPeer(peerId, mid))
-              .filter((message) => (isEphemeralMessage(message) &&
+              .filter((message) => (backend.model.message.isEphemeral(message) &&
               this.isMessageInCurrentThread(message)));
       }).catch((err) => {
           this.log.error('load ephemeral history error', err);

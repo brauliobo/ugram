@@ -9,6 +9,8 @@ import isRTL, {endsWithRTL} from '@helpers/string/isRTL';
 import I18n, {_i18n} from '@lib/langPack';
 import wrapRichText from '@lib/richTextProcessor/wrapRichText';
 import {useAppConfig} from '@stores/appState';
+import backend from '@backend';
+import {EntityKind, KeyboardMarkupKind} from '@backend/model';
 
 function isEmojiOnlyMessage(message) {
   const text = message?.message;
@@ -22,10 +24,11 @@ function isEmojiOnlyMessage(message) {
   const emojiEntities = [];
   for(let i = 0, length = entities.length; i < length; ++i) {
     const entity = entities[i];
-    if(entity._ === 'messageEntityCustomEmoji') {
+    const entityKind = backend.model.entity.kind(entity);
+    if(entityKind === EntityKind.CUSTOM_EMOJI) {
       ++i;
       emojiEntities.push(entity);
-    } else if(entity._ === 'messageEntityEmoji') {
+    } else if(entityKind === EntityKind.EMOJI) {
       emojiEntities.push(entity);
     }
   }
@@ -38,15 +41,15 @@ function isEmojiOnlyMessage(message) {
 }
 
 function isSupportedInlineMarkup(markup) {
-  return !markup || markup._ === 'replyInlineMarkup';
+  return !markup || backend.model.keyboard.markupKind(markup) === KeyboardMarkupKind.INLINE;
 }
 
 export function canPatchBubbleTextInPlace(bubbles, bubble, message) {
-  if(!bubble || !message || message._ !== 'message') {
+  if(!bubble || !message || !backend.model.message.isRegular(message)) {
     return false;
   }
   const prev = bubble._ugramMessage;
-  if(!prev || prev._ !== 'message') {
+  if(!prev || !backend.model.message.isRegular(prev)) {
     return false;
   }
   const context = bubbles.contexts?.get?.(bubble);
@@ -59,15 +62,16 @@ export function canPatchBubbleTextInPlace(bubbles, bubble, message) {
   if(prev.grouped_id || message.grouped_id) {
     return false;
   }
+  const msgModel = backend.model.message;
   if(
-    prev.pFlags?.sponsored || message.pFlags?.sponsored ||
-    prev.pFlags?.is_scheduled || message.pFlags?.is_scheduled ||
-    prev.pFlags?.is_outgoing || message.pFlags?.is_outgoing ||
-    prev.pFlags?.currentlyTyping || message.pFlags?.currentlyTyping ||
-    prev.pFlags?.invert_media !== message.pFlags?.invert_media ||
-    prev.pFlags?.noforwards !== message.pFlags?.noforwards ||
-    prev.pFlags?.edit_hide !== message.pFlags?.edit_hide ||
-    prev.pFlags?.out !== message.pFlags?.out
+    msgModel.isSponsored(prev) || msgModel.isSponsored(message) ||
+    msgModel.isScheduled(prev) || msgModel.isScheduled(message) ||
+    msgModel.isOutgoing(prev) || msgModel.isOutgoing(message) ||
+    msgModel.isCurrentlyTyping(prev) || msgModel.isCurrentlyTyping(message) ||
+    msgModel.isInvertMedia(prev) !== msgModel.isInvertMedia(message) ||
+    msgModel.isNoForwards(prev) !== msgModel.isNoForwards(message) ||
+    msgModel.isEditHide(prev) !== msgModel.isEditHide(message) ||
+    msgModel.isOut(prev) !== msgModel.isOut(message)
   ) {
     return false;
   }
@@ -114,7 +118,7 @@ function patchInlineReplyMarkup(bubbles, bubble, prevMessage, message, context) 
   }
   const existing = contentWrapper.querySelector(':scope > .reply-markup');
   const nextMarkup = message.reply_markup;
-  if(nextMarkup?._ === 'replyInlineMarkup' && nextMarkup.rows?.length) {
+  if(backend.model.keyboard.markupKind(nextMarkup) === KeyboardMarkupKind.INLINE && nextMarkup.rows?.length) {
     const nextEl = createInlineReplyMarkup({
       rows: nextMarkup.rows,
       chat: bubbles.chat,
@@ -147,8 +151,8 @@ function canReuseBubbleTimeSpan(prevMessage, message, chatType) {
   if(prevMessage.date !== message.date) {
     return false;
   }
-  const prevEdited = Boolean(prevMessage.edit_date && !prevMessage.pFlags?.edit_hide);
-  const nextEdited = Boolean(message.edit_date && !message.pFlags?.edit_hide);
+  const prevEdited = Boolean(prevMessage.edit_date && !backend.model.message.isEditHide(prevMessage));
+  const nextEdited = Boolean(message.edit_date && !backend.model.message.isEditHide(message));
   const primaryEditedDate = Boolean(useAppConfig?.()?.message_primary_edited_date);
   const canPatchFirstEditInPlace = !prevEdited && nextEdited && !primaryEditedDate && chatType !== ChatType.Scheduled;
   if(prevEdited !== nextEdited && !canPatchFirstEditInPlace) {
@@ -162,7 +166,7 @@ function canReuseBubbleTimeSpan(prevMessage, message, chatType) {
     prevMessage.forwards !== message.forwards ||
     prevMessage.post_author !== message.post_author ||
     prevMessage.via_business_bot_id !== message.via_business_bot_id ||
-    Boolean(prevMessage.pFlags?.pinned) !== Boolean(message.pFlags?.pinned) ||
+    backend.model.message.isPinned(prevMessage) !== backend.model.message.isPinned(message) ||
     prevMessage.effect !== message.effect ||
     prevMessage.paid_message_stars !== message.paid_message_stars ||
     prevMessage.schedule_repeat_period !== message.schedule_repeat_period
@@ -224,7 +228,7 @@ function preserveTimeSpanPrefixNodes(prevTarget, nextTarget) {
 function buildMessageTimeTitle(message) {
   const fwdFrom = message.fwd_from;
   let title = getFullDate(new Date(message.date * 1000));
-  if(message.edit_date && !message.pFlags?.edit_hide) {
+  if(message.edit_date && !backend.model.message.isEditHide(message)) {
     title += `\nEdited: ${getFullDate(new Date(message.edit_date * 1000))}`;
   }
   if(fwdFrom) {
@@ -251,8 +255,8 @@ function patchBubbleTimeSpan(bubbles, bubble, prevMessage, message, context) {
   if(canReuseBubbleTimeSpan(prevMessage, message, chatType)) {
     prevTimeSpan.classList.toggle('is-block', needsBlock);
     const inner = prevTimeSpan.querySelector('.time-inner');
-    const prevEdited = Boolean(prevMessage.edit_date && !prevMessage.pFlags?.edit_hide);
-    const nextEdited = Boolean(message.edit_date && !message.pFlags?.edit_hide);
+    const prevEdited = Boolean(prevMessage.edit_date && !backend.model.message.isEditHide(prevMessage));
+    const nextEdited = Boolean(message.edit_date && !backend.model.message.isEditHide(message));
     if(!prevEdited && nextEdited && chatType !== ChatType.Scheduled) {
       insertTimeEditedInPlace(prevTimeSpan);
       insertTimeEditedInPlace(inner);

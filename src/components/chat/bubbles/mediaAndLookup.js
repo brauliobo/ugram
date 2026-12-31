@@ -1,10 +1,4 @@
 import {REPLIES_PEER_ID} from '@appManagers/constants';
-import getMediaFromMessage from '@appManagers/utils/messages/getMediaFromMessage';
-import getMessageThreadId from '@appManagers/utils/messages/getMessageThreadId';
-import isEphemeralMessage from '@appManagers/utils/messages/isEphemeralMessage';
-import {isMessageSensitive} from '@appManagers/utils/messages/isMessageRestricted';
-import getPeerId from '@appManagers/utils/peers/getPeerId';
-import reactionsEqual from '@appManagers/utils/reactions/reactionsEqual';
 import {computeMessageForwardability} from '@components/chat/bubbleStateControllers';
 import {ChatType} from '@components/chat/chatType';
 import {clearCollapsedBubbleBar, ensureCollapsedBubbleBar} from '@components/chat/ugramHistory';
@@ -34,11 +28,10 @@ import backend from '@backend';
 export const BubblesMediaAndLookupMixin = {
   openEmojiPackByTarget(stickerEmojiEl) {
       backend.stickers.getCustomEmojiDocument(stickerEmojiEl.dataset.docId).then((doc) => {
-          const attribute = doc.attributes.find((attribute) => attribute._ === 'documentAttributeCustomEmoji');
-          if(!attribute) {
+          const inputStickerSet = backend.model.media.customEmojiStickerSet(doc);
+          if(!inputStickerSet) {
               return;
           }
-          const inputStickerSet = attribute.stickerset;
           showStickersPopup(inputStickerSet, true, this.chat.input);
       });
   },
@@ -153,9 +146,9 @@ export const BubblesMediaAndLookupMixin = {
           const f = documentDiv ? (media) => {
               return AppMediaViewer.isMediaCompatibleForDocumentViewer(media);
           } : (media) => {
-              return media._ === 'photo' || ['video', 'gif'].includes(media.type);
+              return backend.model.media.isPhoto(media) || ['video', 'gif'].includes(media.type);
           };
-          const skipSensitive = !this.chat.isSensitive && !isMessageSensitive(message);
+          const skipSensitive = !this.chat.isSensitive && !backend.model.message.isSensitive(message);
           const targets = [];
           const fullMids = isSingleMedia ? [fullMessageId] : this.getRenderedHistory('asc').map((fullMid) => {
               const bubble = this.getBubble(fullMid);
@@ -163,8 +156,8 @@ export const BubblesMediaAndLookupMixin = {
                   return;
               }
               const message = this.resolveBubbleMessage(bubble, fullMid);
-              const media = getMediaFromMessage(message);
-              if(skipSensitive && isMessageSensitive(message)) {
+              const media = backend.model.message.media(message);
+              if(skipSensitive && backend.model.message.isSensitive(message)) {
                   return;
               }
               return media && f(media) && fullMid;
@@ -292,7 +285,7 @@ export const BubblesMediaAndLookupMixin = {
   async handleRepliesClick(bubbleFullMid, additionalSetPeerProps = {}) {
       if(this.peerId === REPLIES_PEER_ID) {
           const message = this.chat.getMessage(bubbleFullMid);
-          const peerId = getPeerId(message.reply_to.reply_to_peer_id);
+          const peerId = backend.model.peer.peerId(message.reply_to.reply_to_peer_id);
           const threadId = message.reply_to.reply_to_top_id;
           const lastMsgId = message.fwd_from.saved_from_msg_id;
           return Promise.resolve(this.chat.appImManager.openThread({
@@ -463,14 +456,14 @@ export const BubblesMediaAndLookupMixin = {
   },
   matchesCurrentThread(message) {
       if(this.chat.threadId &&
-          getMessageThreadId(message, {
+          backend.model.message.threadId(message, {
               isForum: this.chat.isForum,
               isBotforum: this.chat.isBotforum
           }) !== this.chat.threadId) {
           return false;
       }
       return !this.chat.monoforumThreadId ||
-          getMessageThreadId(message) === this.chat.monoforumThreadId;
+          backend.model.message.threadId(message) === this.chat.monoforumThreadId;
   },
   isMessageInCurrentThread(message) {
       if(message.peerId !== this.peerId) {
@@ -553,13 +546,13 @@ export const BubblesMediaAndLookupMixin = {
       });
   },
   makeFullMid(message) {
-      if(message._ === 'channelAdminLogEvent')
+      if(backend.model.participant.isAdminLogEvent(message))
           return makeFullMid(this.chat.peerId, +message.id);
       return makeFullMid(message);
   },
   isAvatarNeeded(message) {
       var _a;
-      if((message === null || message === void 0 ? void 0 : message._) === 'channelAdminLogEvent') {
+      if(backend.model.participant.isAdminLogEvent(message)) {
           const entry = this.resolveAdminLogUnsafe({
               log: message,
               noJsx: true
@@ -681,7 +674,7 @@ export const BubblesMediaAndLookupMixin = {
       if(savedReaction === null || savedReaction === void 0 ? void 0 : savedReaction.length) {
           const {reactions} = message;
           const foundReaction = (reactions === null || reactions === void 0 ? void 0 : reactions.results) && savedReaction.every((reaction) => {
-              return reactions.results.some((reactionCount) => reactionsEqual(reactionCount.reaction, reaction));
+              return reactions.results.some((reactionCount) => backend.model.reaction.equals(reactionCount.reaction, reaction));
           });
           if(!foundReaction) {
               return;
@@ -701,7 +694,7 @@ export const BubblesMediaAndLookupMixin = {
               this.scrollingToBubble === this.chatInner);
       }
       const middleware = this.getMiddleware();
-      if(isEphemeralMessage(message) && this.emptyPlaceholderBubble) {
+      if(backend.model.message.isEphemeral(message) && this.emptyPlaceholderBubble) {
           const placeholder = this.emptyPlaceholderBubble;
           this.emptyPlaceholderBubble = undefined;
           this.cleanupPlaceholders(placeholder);

@@ -30,6 +30,7 @@ import {readStarsAmount} from '@stores/peerFlags';
 import {getPeer} from '@stores/peers';
 import {SPONSORED_MESSAGE_ID_OFFSET, TOPIC_ICON_SIZE, makeFullMid, shouldShowUnknownUserPlaceholder} from '@components/chat/bubbles/shared';
 import backend from '@backend';
+import {ContactRequirementKind} from '@backend/model';
 
 export const BubblesPlaceholdersAndLocalMixin = {
   createDateBubble(timestamp, date = new Date(timestamp * 1000)) {
@@ -316,7 +317,7 @@ export const BubblesPlaceholdersAndLocalMixin = {
       elements.forEach((element) => element.classList.add(BASE_CLASS + '-line'));
   },
   async processLocalMessageRender(message, animate) {
-      const isSponsored = !!message.pFlags.sponsored;
+      const isSponsored = backend.model.message.isSponsored(message);
       const onClearedBefore = () => {
           this.log.warn('local message was cleared before render', message);
       };
@@ -368,7 +369,7 @@ export const BubblesPlaceholdersAndLocalMixin = {
               elementsMethod = 'replaceChildren';
               elements.push(new BotforumNewTopic);
           }
-          else if(isBot && message._ === 'message') {
+          else if(isBot && backend.model.message.isRegular(message)) {
               if(isMessageForVerificationBot(message)) {
                   const langPackString = I18n.strings.get('VerificationCodesBotDescription');
                   assumeType(langPackString);
@@ -388,7 +389,7 @@ export const BubblesPlaceholdersAndLocalMixin = {
           else if(this.chat.isMonoforum && !this.chat.canManageDirectMessages) {
               renderPromise = this.renderEmptyPlaceholder('directChannelMessages', bubble, message, elements);
           }
-          else if(this.chat.isAnyGroup && this.chat.peer.pFlags.creator) {
+          else if(this.chat.isAnyGroup && backend.model.peer.isCreator(this.chat.peer)) {
               renderPromise = this.renderEmptyPlaceholder('group', bubble, message, elements);
           }
           else if(this.chat.type === ChatType.Scheduled) {
@@ -399,10 +400,11 @@ export const BubblesPlaceholdersAndLocalMixin = {
           }
           else if(this.peerId.isUser() && !isBot && (await m(this.chat.canSend())) && this.chat.type === ChatType.Chat) {
               const requirement = await backend.users.getRequirementToContact(this.peerId.toUserId());
-              if(requirement._ === 'requirementToContactPremium') {
+              const requirementKind = backend.model.privacy.contactRequirementKind(requirement);
+              if(requirementKind === ContactRequirementKind.PREMIUM) {
                   renderPromise = this.renderEmptyPlaceholder('premiumRequired', bubble, message, elements);
               }
-              else if(requirement._ === 'requirementToContactPaidMessages' &&
+              else if(requirementKind === ContactRequirementKind.PAID_MESSAGES &&
                   !((await backend.profile.hasBussinesIntro(this.peerId.toUserId())) && this.chat.starsAmount <= +this.chat.stars())) {
                   renderPromise = this.renderEmptyPlaceholder('paidMessages', bubble, message, elements);
               }
@@ -478,23 +480,15 @@ export const BubblesPlaceholdersAndLocalMixin = {
       const mid = id;
       return {id, mid};
   },
-  async generateLocalFirstMessage(service, fill, addOffset = 0) {
+  async generateLocalFirstMessage(service, fill, addOffset = 0, localSpec) {
       const {id, mid} = this.generateLocalMessageId(addOffset);
-      let message = {
-          _: service ? 'messageService' : 'message',
-          date: 0,
+      let message = backend.model.message.buildLocal({
+          service: !!service,
           id,
           mid,
-          peer_id: await backend.peers.resolveOutputPeer(this.peerId),
-          pFlags: {
-              local: true
-          }
-      };
-      if(!service) {
-          message.message = '';
-      } /*  else {
-        (message as Message.messageService).action = {} as any;
-      } */
+          peer: await backend.peers.resolveOutputPeer(this.peerId),
+          ...localSpec
+      });
       assumeType(message);
       fill === null || fill === void 0 ? void 0 : fill(message);
       const savedMessages = await backend.messages.saveMessages([message], {storage: new Map()});
@@ -504,35 +498,12 @@ export const BubblesPlaceholdersAndLocalMixin = {
   },
   async generateSponsoredMessage(sponsoredMessage, idx) {
       const offset = SPONSORED_MESSAGE_ID_OFFSET + idx;
-      const msg = await this.generateLocalFirstMessage(false, (message) => {
-          message.message = '';
-          message.from_id = {_: 'peerUser', user_id: NULL_PEER_ID};
-          message.pFlags.sponsored = true;
-          message.pFlags.invert_media = true;
-          message.sponsoredMessage = sponsoredMessage;
-          const sponsoredMedia = sponsoredMessage.media;
-          const localWebPage = {
-              _: 'webPage',
-              id: message.mid,
-              pFlags: {
-                  has_large_media: !!sponsoredMedia || undefined
-              },
-              url: '',
-              display_url: '',
-              hash: 0,
-              description: sponsoredMessage.message,
-              entities: sponsoredMessage.entities,
-              document: sponsoredMedia === null || sponsoredMedia === void 0 ? void 0 : sponsoredMedia.document,
-              photo: sponsoredMedia === null || sponsoredMedia === void 0 ? void 0 : sponsoredMedia.photo
-          };
-          message.media = {
-              _: 'messageMediaWebPage',
-              pFlags: {
-                  force_large_media: !!sponsoredMedia || undefined
-              },
-              webpage: localWebPage
-          };
-      }, offset);
+      const msg = await this.generateLocalFirstMessage(false, undefined, offset, {
+          text: '',
+          sponsored: true,
+          sponsoredMessage,
+          fromUserId: NULL_PEER_ID
+      });
       this.sponsoredMessagesMids.push(makeFullMid(this.peerId, msg.mid));
       return msg;
   },
@@ -543,7 +514,7 @@ export const BubblesPlaceholdersAndLocalMixin = {
       const middleware = this.getMiddleware(() => this.getSponsoredMessagePromise === promise);
       const promise = this.getSponsoredMessagePromise = backend.messages.getSponsoredMessage(this.peerId)
           .then((sponsoredMessages) => {
-          if(!middleware() || sponsoredMessages._ === 'messages.sponsoredMessagesEmpty') {
+          if(!middleware() || backend.model.message.isSponsoredMessagesEmpty(sponsoredMessages)) {
               return;
           }
           log('sponsored messages:', sponsoredMessages);
@@ -599,13 +570,11 @@ export const BubblesPlaceholdersAndLocalMixin = {
               _log.warn('no description');
               return this.checkIfEmptyPlaceholderNeeded();
           }
-          const message = await this.generateLocalFirstMessage(false, (message) => {
-              const botInfo = userFull.bot_info;
-              message.message = botInfo.description;
-              if(botInfo.description_document)
-                  message.media = {_: 'messageMediaDocument', document: botInfo.description_document, pFlags: {}};
-              if(botInfo.description_photo)
-                  message.media = {_: 'messageMediaPhoto', photo: botInfo.description_photo, pFlags: {}};
+          const botInfo = userFull.bot_info;
+          const message = await this.generateLocalFirstMessage(false, undefined, 0, {
+              text: botInfo.description,
+              mediaDocument: botInfo.description_document,
+              mediaPhoto: botInfo.description_photo
           });
           if(!middleware()) {
               return;

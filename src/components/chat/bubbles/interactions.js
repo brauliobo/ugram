@@ -1,7 +1,4 @@
 import {NULL_PEER_ID} from '@appManagers/constants';
-import isEphemeralMessage from '@appManagers/utils/messages/isEphemeralMessage';
-import getPeerId from '@appManagers/utils/peers/getPeerId';
-import reactionsEqual from '@appManagers/utils/reactions/reactionsEqual';
 import {findUpAvatar} from '@components/avatarNew';
 import showChatToast from '@components/chat/chatToast';
 import {ChatType} from '@components/chat/chatType';
@@ -47,6 +44,7 @@ import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import rootScope from '@lib/rootScope';
 import {EMPTY_FULL_MID, getBubbleFullMid, splitFullMid} from '@components/chat/bubbles/shared';
 import backend from '@backend';
+import {MediaKind, MessageActionKind, ReactionKind, ReplyHeaderKind} from '@backend/model';
 
 export const BubblesInteractionsMixin = {
   initInteractionHandlers() {
@@ -74,7 +72,7 @@ export const BubblesInteractionsMixin = {
             }
             this.unhoverPrevious();
             let message = this.chat.getMessage(getBubbleFullMid(bubble));
-            if((message === null || message === void 0 ? void 0 : message._) !== 'message' || isEphemeralMessage(message)) {
+            if(!backend.model.message.isRegular(message) || backend.model.message.isEphemeral(message)) {
                 return;
             }
             const canShowReaction = this.peerId !== rootScope.myId;
@@ -122,12 +120,12 @@ export const BubblesInteractionsMixin = {
                 pause(300)
             ]).then(async([{reactions}, availableReactions]) => {
                 var _b;
-                const reaction = reactions.find((reaction) => reaction._ !== 'reactionPaid');
+                const reaction = reactions.find((reaction) => !backend.model.reaction.isPaid(reaction));
                 if(!reaction) {
                     hoverReaction.remove();
                     return;
                 }
-                const availableReaction = reaction._ === 'reactionEmoji' ? availableReactions.find((r) => r.reaction === reaction.emoticon) : undefined;
+                const availableReaction = backend.model.reaction.kind(reaction) === ReactionKind.EMOJI ? availableReactions.find((r) => r.reaction === reaction.emoticon) : undefined;
                 if(availableReaction) {
                     warmUpReactionEffect(availableReaction);
                 }
@@ -415,7 +413,7 @@ export const BubblesInteractionsMixin = {
                         return;
                     }
                     const search = this.chat.searchSignal();
-                    if(reactionsEqual(search === null || search === void 0 ? void 0 : search.reaction, reaction)) {
+                    if(backend.model.reaction.equals(search === null || search === void 0 ? void 0 : search.reaction, reaction)) {
                         this.chat.contextMenu.onContextMenu(e);
                         return;
                     }
@@ -523,7 +521,7 @@ export const BubblesInteractionsMixin = {
                                 return;
                             }
                             const chat = this.chat.peer;
-                            const linkedChat = (chat === null || chat === void 0 ? void 0 : chat._) === 'channel' && ((_a = chat === null || chat === void 0 ? void 0 : chat.pFlags) === null || _a === void 0 ? void 0 : _a.monoforum) && (chat === null || chat === void 0 ? void 0 : chat.linked_monoforum_id) ?
+                            const linkedChat = backend.model.peer.isMonoforum(chat) && chat.linked_monoforum_id ?
                                 apiManagerProxy.getChat(chat.linked_monoforum_id) :
                                 undefined;
                             const shouldOpenAsMonoforum = this.chat.isMonoforum && this.chat.canManageDirectMessages && peerId !== ((_b = linkedChat === null || linkedChat === void 0 ? void 0 : linkedChat.id) === null || _b === void 0 ? void 0 : _b.toPeerId());
@@ -558,10 +556,10 @@ export const BubblesInteractionsMixin = {
             if(target.closest('.poll-option-sticker') && (pollOptionEl = target.closest('[data-poll-option-idx]'))) {
                 const message = this.chat.getMessage(bubbleFullMid);
                 const idx = +((_d = pollOptionEl.dataset.pollOptionIdx) !== null && _d !== void 0 ? _d : 0);
-                if(idx !== undefined && (message === null || message === void 0 ? void 0 : message._) === 'message' && ((_e = message.media) === null || _e === void 0 ? void 0 : _e._) === 'messageMediaPoll') {
+                if(idx !== undefined && backend.model.message.isRegular(message) && backend.model.media.kind(message.media) === MediaKind.POLL) {
                     const {poll} = await backend.polls.getPoll(message.media.poll.id);
                     const answer = (_f = poll === null || poll === void 0 ? void 0 : poll.answers) === null || _f === void 0 ? void 0 : _f[idx];
-                    if(((_g = answer.media) === null || _g === void 0 ? void 0 : _g._) === 'messageMediaDocument' && ((_h = answer.media.document) === null || _h === void 0 ? void 0 : _h._) === 'document' && ((_j = answer.media.document) === null || _j === void 0 ? void 0 : _j.stickerSetInput)) {
+                    if(backend.model.media.kind(answer.media) === MediaKind.DOCUMENT && backend.model.media.isDocument(answer.media.document) && ((_j = answer.media.document) === null || _j === void 0 ? void 0 : _j.stickerSetInput)) {
                         showStickersPopup(answer.media.document.stickerSetInput, undefined, this.chat.input);
                     }
                 }
@@ -637,7 +635,7 @@ export const BubblesInteractionsMixin = {
                     if(this.chat.type === ChatType.Logs) {
                         const log = this.logsByBubble.get(bubble);
                         const entry = this.resolveAdminLogUnsafe({log, noJsx: true});
-                        if(entry.type !== 'default' || entry.message._ !== 'message')
+                        if(entry.type !== 'default' || !backend.model.message.isRegular(entry.message))
                             return;
                         message = entry.message;
                         replyTo = entry.message.reply_to;
@@ -649,9 +647,9 @@ export const BubblesInteractionsMixin = {
                     if(!replyTo) {
                         return;
                     }
-                    if(replyTo._ === 'messageReplyStoryHeader') {
+                    if(backend.model.message.replyHeaderKind(replyTo) === ReplyHeaderKind.STORY) {
                         const target = bubble.querySelector('.reply-media');
-                        const peerId = getPeerId(replyTo.peer);
+                        const peerId = backend.model.peer.peerId(replyTo.peer);
                         createStoriesViewerWithPeer({
                             target: () => target,
                             peerId,
@@ -665,11 +663,11 @@ export const BubblesInteractionsMixin = {
                     }
                     let replyToMid = replyTo.reply_to_msg_id;
                     if(!replyToMid) {
-                        toastNew({langPackKey: replyTo.pFlags.quote ? 'QuotePrivate' : 'ReplyPrivate'});
+                        toastNew({langPackKey: backend.model.message.isQuoteReply(replyTo) ? 'QuotePrivate' : 'ReplyPrivate'});
                         return;
                     }
                     let replyToPeerId = replyTo.reply_to_peer_id ?
-                        getPeerId(replyTo.reply_to_peer_id) :
+                        backend.model.peer.peerId(replyTo.reply_to_peer_id) :
                         this.chat.type === ChatType.Logs ?
                             this.peerId :
                             message.peerId;
@@ -707,7 +705,7 @@ export const BubblesInteractionsMixin = {
                     }
                     this.chat.appImManager.setInnerPeer(Object.assign(Object.assign({}, additionalSetPeerProps), {peerId: replyToPeerId, lastMsgId: replyToMid, pollOption: replyTo.poll_option,
                         // * only a manual quote points at a specific part of the message
-                        highlight: replyTo.pFlags.quote && replyTo.quote_text ? {
+                        highlight: backend.model.message.isQuoteReply(replyTo) && replyTo.quote_text ? {
                             type: 'quote',
                             text: replyTo.quote_text,
                             offset: replyTo.quote_offset
@@ -718,7 +716,7 @@ export const BubblesInteractionsMixin = {
             if(bubbleFullMid) {
                 const message = this.chat.getMessage(bubbleFullMid);
                 const action = message === null || message === void 0 ? void 0 : message.action;
-                if((action === null || action === void 0 ? void 0 : action._) === 'messageActionBoostApply') {
+                if(backend.model.message.actionKind(action) === MessageActionKind.BOOST_APPLY) {
                     PopupElement.createPopup(PopupBoost, this.peerId);
                     return;
                 }
