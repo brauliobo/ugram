@@ -11,6 +11,8 @@ import ReactionElement from '@components/chat/reaction';
 import createLockButton from '@components/sidebarLeft/lockButton';
 import {useAppSettings} from '@stores/appSettings';
 import {openEmojiStatusPicker} from '@components/sidebarLeft/emojiStatusPicker';
+import backend from '@backend';
+import {ReactionKind} from '@backend/model';
 
 export function setupHeaderWidgets(sidebar, sidebarHeader) {
   let statusMiddlewareHelper;
@@ -62,10 +64,10 @@ export function setupHeaderWidgets(sidebar, sidebarHeader) {
     }
     fireOnNew && ReactionElement.fireAroundAnimation({
       middleware: statusMiddlewareHelper?.get() || sidebar.getMiddleware(),
-      reaction: {
-        _: 'reactionCustomEmoji',
-        document_id: emojiStatus.document_id
-      },
+      reaction: backend.model.input.reaction({
+        kind: ReactionKind.CUSTOM_EMOJI,
+        documentId: emojiStatus.document_id
+      }),
       sizes: {
         genericEffect: 26,
         genericEffectSize: 100,

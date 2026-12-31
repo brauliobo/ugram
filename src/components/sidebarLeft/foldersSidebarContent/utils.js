@@ -2,6 +2,7 @@ import { FOLDER_ID_ALL } from '@appManagers/constants';
 import assumeType from '@helpers/assumeType';
 import extractEmojiFromFilterTitle from '@components/sidebarLeft/foldersSidebarContent/extractEmojiFromFilterTitle';
 import I18n from '@lib/langPack';
+import backend from '@backend';
 
 export const EMOTICON_TO_ICON = {
   '🤖': 'bot_filled',
@@ -88,10 +89,10 @@ export function getFolderTitle(filter) {
     };
     return Object.assign(
         Object.assign(
-            Object.assign({ icon: getIconForFilter(filter) }, titleRest),
+            Object.assign({icon: getIconForFilter(filter)}, titleRest),
             iconRest
         ),
-        { dontAnimate: !!((_a = filter === null || filter === void 0 ? void 0 : filter.pFlags) === null || _a === void 0 ? void 0 : _a.title_noanimate) }
+        {dontAnimate: backend.model.dialog.isFolderTitleNoAnimate(filter)}
     );
 }
 
@@ -105,8 +106,8 @@ export function getIconForFilter(filter) {
     if(emoticonIcon) {
         return emoticonIcon;
     }
-    const flags = filter?.pFlags || {};
-    if(flags.exclude_read && !flags.exclude_muted) {
+    const flags = backend.model.dialog.folderFlags(filter);
+    if(flags.excludeRead && !flags.excludeMuted) {
         return 'messageunread';
     }
     const matchedIcons = [];
@@ -122,13 +123,13 @@ export function getIconForFilter(filter) {
     if(flags.groups) {
         matchedIcons.push('group_filled');
     }
-    if(flags.non_contacts) {
+    if(flags.nonContacts) {
         matchedIcons.push('noncontacts');
     }
     if(matchedIcons.length === 1) {
         return matchedIcons[0];
     }
-    if(flags.contacts && flags.non_contacts && !flags.groups && !flags.broadcasts && !flags.bots) {
+    if(flags.contacts && flags.nonContacts && !flags.groups && !flags.broadcasts && !flags.bots) {
         return 'person';
     }
     return 'folder';

@@ -8,6 +8,7 @@ import {wrapLeftDuration} from '@components/wrappers/wrapDuration';
 import rootScope from '@lib/rootScope';
 import usePremium from '@stores/premium';
 import backend from '@backend';
+import {SearchFilterKind} from '@backend/model';
 
 const PAGE_SIZE = 30;
 const QUERY_DEBOUNCE_MS = 300;
@@ -121,7 +122,7 @@ export function createGlobalPostsSearchController(options = {}) {
     try {
       const response = await backend.messages.getHistory({
         peerId: NULL_PEER_ID,
-        inputFilter: {_: 'inputMessagesFilterEmpty'},
+        inputFilter: backend.model.input.searchFilter(SearchFilterKind.EMPTY),
         offsetId,
         offsetPeerId,
         nextRate: requestNextRate,
@@ -132,7 +133,7 @@ export function createGlobalPostsSearchController(options = {}) {
       });
       if(disposed || version !== requestVersion || query !== observable.getSnapshot().query) return;
 
-      if(allowPaid && response.flood && !response.flood.pFlags.query_is_free) {
+      if(allowPaid && response.flood && !backend.model.message.isSearchQueryFree(response.flood)) {
         options.notifyStarsSpent?.(paymentsWrapCurrencyAmount(
             response.flood.stars_amount,
             STARS_CURRENCY,
@@ -199,8 +200,6 @@ export function createGlobalPostsSearchController(options = {}) {
         }
         update({
           flood: {
-            _: 'searchPostsFlood',
-            pFlags: {},
             remains: 0,
             total_daily: state.flood?.total_daily || 0,
             wait_till: tsNow(true) + Number(match[1]),
@@ -235,7 +234,7 @@ export function createGlobalPostsSearchController(options = {}) {
     try {
       const flood = await backend.messages.checkSearchPostsFlood(query);
       if(disposed || version !== requestVersion || query !== observable.getSnapshot().query) return;
-      if(flood.pFlags.query_is_free) {
+      if(backend.model.message.isSearchQueryFree(flood)) {
         update({canShowButtonAfterEmpty: true, flood});
         updateResetLabel();
         syncResetInterval();

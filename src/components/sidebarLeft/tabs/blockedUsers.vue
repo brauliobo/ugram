@@ -10,7 +10,6 @@ import contextMenuController from '@helpers/contextMenuController';
 import {attachContextMenuListener} from '@helpers/dom/attachContextMenuListener';
 import formatUserPhone from '@components/wrappers/formatUserPhone';
 import getUserStatusString from '@components/wrappers/getUserStatusString';
-import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
 import rootScope from '@lib/rootScope';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import {createBlockedUsersController} from '@components/sidebarLeft/tabs/blockedUsersController';
@@ -63,9 +62,9 @@ async function updateSubtitle(dialogElement, peerId) {
     const user = await backend.users.getUser(peerId.toUserId());
     if(!user || lifecycle.disposed)
         return;
-    const usernames = getPeerActiveUsernames(user);
+    const usernames = backend.model.peer.activeUsernames(user);
     const username = usernames[0];
-    if(user.pFlags.bot)
+    if(backend.model.peer.isBot(user))
         dialogElement.dom.lastMessageSpan.append('@' + username);
     else if(user.phone)
         dialogElement.dom.lastMessageSpan.textContent = formatUserPhone(user.phone);

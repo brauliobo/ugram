@@ -19,6 +19,8 @@ import {
   formatShortDate
 } from '@components/search/searchFiltersPanel';
 import styles from './chatSearchTab.module.scss';
+import backend from '@backend';
+import {SearchFilterKind} from '@backend/model';
 
 const SEARCH_TYPES = [
   {id: 'this', langKey: 'Search.Types.ThisChat'},
@@ -158,7 +160,7 @@ export default class AppChatSearchTab extends SliderSuperTab {
         this.controller.state.filterPeerId = undefined;
         this.controller.state.selectingSender = false;
         this.controller.state.filteringSender = false;
-        this.controller.state.inputFilter = {_: 'inputMessagesFilterEmpty'};
+        this.controller.state.inputFilter = backend.model.input.searchFilter(SearchFilterKind.EMPTY);
         this.controller.state.minDate = undefined;
         this.controller.state.maxDate = undefined;
         this.renderTopLine();
@@ -274,7 +276,7 @@ export default class AppChatSearchTab extends SliderSuperTab {
 
   hasActiveFilters() {
     const st = this.controller.state;
-    const hasMedia = Boolean(st.inputFilter && st.inputFilter._ !== 'inputMessagesFilterEmpty');
+    const hasMedia = Boolean(st.inputFilter && !backend.model.message.isEmptySearchFilter(st.inputFilter));
     return Boolean(st.filterPeerId || hasMedia || st.minDate || st.maxDate);
   }
 
@@ -347,14 +349,14 @@ export default class AppChatSearchTab extends SliderSuperTab {
       }));
     }
 
-    if(st.inputFilter && st.inputFilter._ !== 'inputMessagesFilterEmpty') {
+    if(st.inputFilter && !backend.model.message.isEmptySearchFilter(st.inputFilter)) {
       hasChips = true;
       const media = SEARCH_MEDIA_FILTERS.find((m) => m.id === st.inputFilter._);
       if(media) {
         this.topLineMain.append(createSearchFilterChip({
           labelNode: media.label,
           onRemove: () => {
-            this.controller.state.setInputFilter('inputMessagesFilterEmpty');
+            this.controller.state.setInputFilter(SEARCH_MEDIA_FILTERS[0].id);
           }
         }));
       }

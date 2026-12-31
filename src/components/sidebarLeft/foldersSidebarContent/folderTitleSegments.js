@@ -1,8 +1,11 @@
+import backend from '@backend';
+import {EntityKind} from '@backend/model';
+
 export function segmentFolderTitle(title) {
   const text = title?.text || '';
   const entities = (title?.entities || [])
   .map((entity, index) => ({entity, index}))
-  .filter(({entity}) => entity._ === 'messageEntityCustomEmoji')
+  .filter(({entity}) => backend.model.entity.kind(entity) === EntityKind.CUSTOM_EMOJI)
   .sort((a, b) => a.entity.offset - b.entity.offset || a.index - b.index);
   const segments = [];
   let offset = 0;

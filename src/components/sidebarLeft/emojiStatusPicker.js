@@ -69,12 +69,9 @@ export function openEmojiStatusPicker(options) {
       const noStatus = getIconContent('star') === emoji.emoji;
       let emojiStatus;
       if(noStatus) {
-        emojiStatus = {_: 'emojiStatusEmpty'};
+        emojiStatus = backend.model.input.emojiStatus({empty: true});
       } else {
-        emojiStatus = {
-          _: 'emojiStatus',
-          document_id: emoji.docId
-        };
+        emojiStatus = backend.model.input.emojiStatus({documentId: emoji.docId});
         options.onChosen?.();
       }
 

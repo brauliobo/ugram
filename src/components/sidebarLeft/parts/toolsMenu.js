@@ -27,7 +27,6 @@ import liteMode from '@helpers/liteMode';
 import Icon from '@components/icon';
 import setBadgeContent from '@helpers/setBadgeContent';
 import createBadge from '@helpers/createBadge';
-import getAttachMenuBotIcon from '@appManagers/utils/attachMenuBots/getAttachMenuBotIcon';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import setBlankToAnchor from '@lib/richTextProcessor/setBlankToAnchor';
 import AccountController from '@lib/accounts/accountController';
@@ -373,9 +372,9 @@ export function createToolsMenu(sidebar, mountTo, positionPadding, direction = '
       ]);
       const buttons = filteredButtonsSliced.slice();
       const attachMenuBotsButtons = attachMenuBots
-        .filter((attachMenuBot) => attachMenuBot.pFlags.show_in_side_menu)
+        .filter((attachMenuBot) => backend.model.peer.showInSideMenu(attachMenuBot))
         .map((attachMenuBot) => {
-          const icon = getAttachMenuBotIcon(attachMenuBot);
+          const icon = backend.model.media.attachMenuBotIcon(attachMenuBot);
           return {
             regularText: wrapEmojiText(attachMenuBot.short_name),
             onClick: () => {
@@ -387,7 +386,7 @@ export function createToolsMenu(sidebar, mountTo, positionPadding, direction = '
               });
             },
             iconDoc: icon?.icon,
-            new: attachMenuBot.pFlags.side_menu_disclaimer_needed || attachMenuBot.pFlags.inactive
+            new: backend.model.peer.needsSideMenuDisclaimer(attachMenuBot) || backend.model.peer.isAttachMenuBotInactive(attachMenuBot)
           };
         });
 

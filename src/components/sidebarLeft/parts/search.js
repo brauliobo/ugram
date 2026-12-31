@@ -24,7 +24,6 @@ import flatten from '@helpers/array/flatten';
 import pause from '@helpers/schedulers/pause';
 import ChatTypeMenu from '@components/chatTypeMenu';
 import EmptySearchPlaceholder from '@components/emptySearchPlaceholder';
-import isCommunity from '@appManagers/utils/communities/isCommunity';
 import Icon from '@components/icon';
 import downloadsRegistry, {DOWNLOAD_STATUS} from '@lib/downloadsRegistry';
 import {
@@ -582,7 +581,7 @@ export function initSidebarSearch(sidebar) {
 
   const getCommunityByPeerId = (peerId) => {
     const chat = peerId.isAnyChat() ? apiManagerProxy.getChat(peerId.toChatId()) : undefined;
-    return isCommunity(chat) ? chat : undefined;
+    return backend.model.peer.isCommunity(chat) ? chat : undefined;
   };
 
   const renderEntity = (key, title, entityMiddleware = helperMiddlewareHelper.get()) => {

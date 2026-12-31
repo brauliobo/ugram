@@ -29,11 +29,10 @@ function getTestBirthdayContact(peerId, dayOffset) {
   date.setDate(date.getDate() + dayOffset);
   return {
     peerId,
-    birthday: {
-      _: 'birthday',
+    birthday: backend.model.input.birthday({
       day: date.getDate(),
       month: date.getMonth() + 1
-    }
+    })
   };
 }
 

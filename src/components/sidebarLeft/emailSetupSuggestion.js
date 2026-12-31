@@ -22,7 +22,7 @@ export default function createEmailSetupSuggestion(options = {}) {
     if(!data.pendingSuggestions.includes(EMAIL_SETUP_KEY) && !noskip) return;
     showEmailSetupPopup({
       noskip,
-      purpose: {_: 'emailVerifyPurposeLoginChange'},
+      purpose: backend.model.input.emailVerifyPurpose('login_change'),
       onDismiss: () => {
         if(!noskip) void backend.account.dismissSuggestion(EMAIL_SETUP_KEY);
       },

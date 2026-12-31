@@ -1,39 +1,45 @@
-import getPeerId from '@appManagers/utils/peers/getPeerId';
-import { formatDateAccordingToTodayNew } from '@helpers/date';
+import {formatDateAccordingToTodayNew} from '@helpers/date';
+import backend from '@backend';
+import {CallDiscardReason, MessageActionKind} from '@backend/model';
+
 export function getCallAction(message) {
-    var _a;
-    if (message._ !== 'messageService' || ((_a = message.action) === null || _a === void 0 ? void 0 : _a._) !== 'messageActionPhoneCall')
-        return;
-    return message.action;
+  if(!backend.model.message.isService(message) || backend.model.message.actionKind(message.action) !== MessageActionKind.PHONE_CALL)
+    return;
+  return message.action;
 }
+
 export function getCallPeerId(message) {
-    return getPeerId(message.peer_id);
+  return backend.model.peer.peerId(message.peer_id);
 }
+
 export function getCallStatus(message) {
-    const action = getCallAction(message);
-    if (!action)
-        return;
-    if ('out' in message.pFlags && message.pFlags.out)
-        return 'Outgoing';
-    if (action.reason?._ === 'phoneCallDiscardReasonMissed' || action.reason?._ === 'phoneCallDiscardReasonBusy')
-        return 'Missed';
-    return 'Incoming';
+  const action = getCallAction(message);
+  if(!action)
+    return;
+  if(backend.model.message.isOut(message))
+    return 'Outgoing';
+  const reason = backend.model.call.discardReason(action.reason);
+  if(reason === CallDiscardReason.MISSED || reason === CallDiscardReason.BUSY)
+    return 'Missed';
+  return 'Incoming';
 }
+
 export function getCallStatusClass(message) {
-    var _a;
-    return (_a = getCallStatus(message)) === null || _a === void 0 ? void 0 : _a.toLowerCase();
+  return getCallStatus(message)?.toLowerCase();
 }
+
 export function canRedialCall(message) {
-    return getCallPeerId(message).isUser();
+  return getCallPeerId(message).isUser();
 }
+
 export function startCallForPeer(peerId, startCall) {
-    if (peerId.isUser()) {
-        startCall(peerId.toUserId());
-    }
+  if(peerId.isUser()) {
+    startCall(peerId.toUserId());
+  }
 }
+
 export function getCallIcon(message) {
-    var _a;
-    return ((_a = getCallAction(message)) === null || _a === void 0 ? void 0 : _a.pFlags.video) ? 'videocamera' : 'phone';
+  return backend.model.message.isActionVideo(getCallAction(message)) ? 'videocamera' : 'phone';
 }
 export function getCallStatusIcon(message) {
     return getCallStatus(message) === 'Outgoing' ? 'arrow_next' : 'arrow_prev';

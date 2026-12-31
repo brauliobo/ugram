@@ -1,3 +1,5 @@
+import backend from '@backend';
+
 const INCLUDED_CATEGORY_KEYS = [
     'newChats',
     'contacts',
@@ -23,21 +25,21 @@ const emptyCategories = () => ({
     nonContacts: false
 });
 export function makeChatAutomationRecipientsDraft(recipients) {
-    const excludeSelected = recipients ? !!recipients.pFlags.exclude_selected : true;
-    const categories = {
-        existingChats: !!(recipients === null || recipients === void 0 ? void 0 : recipients.pFlags.existing_chats),
-        newChats: !!(recipients === null || recipients === void 0 ? void 0 : recipients.pFlags.new_chats),
-        contacts: !!(recipients === null || recipients === void 0 ? void 0 : recipients.pFlags.contacts),
-        nonContacts: !!(recipients === null || recipients === void 0 ? void 0 : recipients.pFlags.non_contacts)
-    };
-    const excludedUserIds = [...((recipients === null || recipients === void 0 ? void 0 : recipients.exclude_users) || [])];
-    const userIds = excludeChatAutomationUserIds([...((recipients === null || recipients === void 0 ? void 0 : recipients.users) || [])], excludedUserIds);
-    return {
-        excludeSelected,
-        categories,
-        userIds,
-        excludedUserIds
-    };
+  const excludeSelected = recipients ? backend.model.peer.isBusinessRecipientsExcludeSelected(recipients) : true;
+  const categories = {
+    existingChats: backend.model.peer.isBusinessRecipientsExistingChats(recipients),
+    newChats: backend.model.peer.isBusinessRecipientsNewChats(recipients),
+    contacts: backend.model.peer.isBusinessRecipientsContacts(recipients),
+    nonContacts: backend.model.peer.isBusinessRecipientsNonContacts(recipients)
+  };
+  const excludedUserIds = [...(recipients?.exclude_users || [])];
+  const userIds = excludeChatAutomationUserIds([...(recipients?.users || [])], excludedUserIds);
+  return {
+    excludeSelected,
+    categories,
+    userIds,
+    excludedUserIds
+  };
 }
 export function changeChatAutomationRecipientMode(draft, excludeSelected) {
     if (draft.excludeSelected === excludeSelected)
@@ -63,20 +65,15 @@ function normalizeChatAutomationUserIds(userIds) {
     });
 }
 export function toBusinessBotRecipients(draft) {
-    const excludedUserIds = normalizeChatAutomationUserIds(draft.excludedUserIds);
-    const userIds = normalizeChatAutomationUserIds(excludeChatAutomationUserIds(draft.userIds, excludedUserIds));
-    return {
-        _: 'businessBotRecipients',
-        pFlags: {
-            existing_chats: draft.categories.existingChats || undefined,
-            new_chats: draft.categories.newChats || undefined,
-            contacts: draft.categories.contacts || undefined,
-            non_contacts: draft.categories.nonContacts || undefined,
-            exclude_selected: draft.excludeSelected || undefined
-        },
-        users: userIds.length ? [...userIds] : undefined,
-        exclude_users: excludedUserIds.length ?
-            excludedUserIds :
-            undefined
-    };
+  const excludedUserIds = normalizeChatAutomationUserIds(draft.excludedUserIds);
+  const userIds = normalizeChatAutomationUserIds(excludeChatAutomationUserIds(draft.userIds, excludedUserIds));
+  return backend.model.input.businessBotRecipients({
+    existingChats: draft.categories.existingChats,
+    newChats: draft.categories.newChats,
+    contacts: draft.categories.contacts,
+    nonContacts: draft.categories.nonContacts,
+    excludeSelected: draft.excludeSelected,
+    users: userIds,
+    excludeUsers: excludedUserIds
+  });
 }

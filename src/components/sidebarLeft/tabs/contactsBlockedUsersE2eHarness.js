@@ -45,29 +45,31 @@ function patchUsersService() {
         [21, { id: 21, pFlags: {}, username: 'blocked-one' }],
         [22, { id: 22, pFlags: {}, username: 'blocked-two' }]
     ]);
-    const overrides = {
-        getContactsPeerIds: async(query) => {
-            if (query)
-                return [11];
-            return [11, 12, 13];
-        },
-        isContact: async(userId) => userId === 11 || userId === 12 || userId === 13,
-        getUser: async(userId) => users.get(Number(userId)),
-        getUserStatusForSort: () => 1,
-        getBlocked: async() => ({ count: 2, peerIds: [22] }),
-        toggleBlock: async(peerId, blocked) => {
-            rootScope.dispatchEvent('peer_block', { peerId, blocked });
-        }
+    const originalGetContactsPeerIds = backend.users.getContactsPeerIds;
+    const originalIsContact = backend.users.isContact;
+    const originalGetUser = backend.users.getUser;
+    const originalGetUserStatusForSort = backend.users.getUserStatusForSort;
+    const originalGetBlocked = backend.users.getBlocked;
+    const originalToggleBlock = backend.users.toggleBlock;
+    backend.users.getContactsPeerIds = async(query) => {
+      if(query)
+        return [11];
+      return [11, 12, 13];
     };
-    const originals = [];
-    for (const [method, impl] of Object.entries(overrides)) {
-        originals.push([method, backend.users[method]]);
-        backend.users[method] = impl;
-    }
+    backend.users.isContact = async(userId) => userId === 11 || userId === 12 || userId === 13;
+    backend.users.getUser = async(userId) => users.get(Number(userId));
+    backend.users.getUserStatusForSort = () => 1;
+    backend.users.getBlocked = async() => ({count: 2, peerIds: [22]});
+    backend.users.toggleBlock = async(peerId, blocked) => {
+      rootScope.dispatchEvent('peer_block', {peerId, blocked});
+    };
     return () => {
-        for (const [method, original] of originals) {
-            backend.users[method] = original;
-        }
+      backend.users.getContactsPeerIds = originalGetContactsPeerIds;
+      backend.users.isContact = originalIsContact;
+      backend.users.getUser = originalGetUser;
+      backend.users.getUserStatusForSort = originalGetUserStatusForSort;
+      backend.users.getBlocked = originalGetBlocked;
+      backend.users.toggleBlock = originalToggleBlock;
     };
 }
 function createTab(middleware) {
