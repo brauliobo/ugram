@@ -40,7 +40,7 @@ describe('sidebar auxiliary Vapor boundary', () => {
   it('routes search-flood requests through the messages manager', () => {
     const controller = read('src/components/sidebarLeft/globalPostsSearchController.js');
     const manager = readFileOrBundle('src/lib/appManagers/appMessagesManager.js', 'src/lib/appManagers/messages');
-    expect(controller).toContain('appMessagesManager.checkSearchPostsFlood');
+    expect(controller).toContain('backend.messages.checkSearchPostsFlood');
     expect(controller).not.toContain('apiManager.invokeApi');
     expect(manager).toContain('invokeApiSingle(\'channels.checkSearchPostsFlood\'');
   });

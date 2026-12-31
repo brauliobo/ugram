@@ -1,6 +1,7 @@
 import {describe, expect, it} from 'vitest';
 import '@helpers/peerIdPolyfill';
 import {createGroupPermissionsController} from '@components/vueTabs/groupPermissionsModel';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 function createChannel(id = 10) {
   return {
@@ -94,6 +95,11 @@ function createHarness(overrides = {}) {
     getAppConfig: async() => ({stars_paid_message_commission_permille: 850})
   };
   Object.assign(managers, overrides.managers);
+  mockBackend({
+    chats: managers.appChatsManager,
+    profile: managers.appProfileManager,
+    users: managers.appUsersManager
+  });
   const controller = createGroupPermissionsController({
     chatId: 10,
     managers,
@@ -168,7 +174,7 @@ describe('groupPermissionsModel', () => {
 
   it('switches exception loading to the migrated channel and filters unrelated updates', async() => {
     const harness = createHarness({
-      managers: {
+      managers: ((__m) => { mockBackend({chats: {...__m.appChatsManager}}); return __m; })({
         appChatsManager: {
           getChat: async() => ({
             _: 'chat',
@@ -186,7 +192,7 @@ describe('groupPermissionsModel', () => {
           toggleSlowMode: async() => {},
           setBoostsToUnblockRestrictions: async() => {}
         }
-      }
+      })
     });
     await harness.controller.start();
     expect(harness.calls.participantLoads).toHaveLength(0);
@@ -219,7 +225,7 @@ describe('groupPermissionsModel', () => {
     let resolveReload;
     let calls = 0;
     const harness = createHarness({
-      managers: {
+      managers: ((__m) => { mockBackend({chats: {...__m.appChatsManager}}); return __m; })({
         appChatsManager: {
           getChat: async(id) => {
             calls++;
@@ -233,7 +239,7 @@ describe('groupPermissionsModel', () => {
           toggleSlowMode: async() => {},
           setBoostsToUnblockRestrictions: async() => {}
         }
-      }
+      })
     });
     await harness.controller.start();
     expect(harness.controller.getSnapshot()).toMatchObject({isReady: true, isLoading: false});

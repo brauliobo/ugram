@@ -66,6 +66,7 @@ import {ChatType} from '@components/chat/chatType';
 import ListenerSetter from '@helpers/listenerSetter';
 import rootScope from '@lib/rootScope';
 import {SliceEnd} from '@helpers/slicedArray';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 function createMockScrollable({scrollSize = 2000, clientSize = 600, scrollPosition = 1400, loadedBottom = true} = {}) {
   const container = document.createElement('div');
@@ -229,7 +230,7 @@ function createBubblesHarness(scrollableOpts = {}) {
     },
     bubbles
   };
-  bubbles.managers = {
+  bubbles.managers = ((__m) => { mockBackend({messages: {...__m.appMessagesManager, ...(__m.appMessagesManager?.filterMessagesByInputFilterFromStorage ? {filterCachedMessages: __m.appMessagesManager.filterMessagesByInputFilterFromStorage} : {})}, files: {...__m.apiFileManager}}); return __m; })({
     appMessagesManager: {
       getDialogOnly: vi.fn(() => Promise.resolve(null)),
       getMessageByPeer: vi.fn(() => Promise.resolve(null)),
@@ -238,7 +239,7 @@ function createBubblesHarness(scrollableOpts = {}) {
       readHistory: vi.fn(() => Promise.resolve())
     },
     apiFileManager: {setQueueId: vi.fn()}
-  };
+  });
 
   bubbles.initScrollHandlers();
   bubbles.scheduleCheckIntersectingVideos = vi.fn();

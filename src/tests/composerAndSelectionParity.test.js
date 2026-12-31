@@ -119,6 +119,7 @@ import getRichValueWithCaret from '@helpers/dom/getRichValueWithCaret';
 import ChatSelectionBar from '@/vue/chat/ChatSelectionBar.vue';
 import ChatSelection, {isDownloadableSelectionMessage} from '@components/chat/selection';
 import ListenerSetter from '@helpers/listenerSetter';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 describe('Wave B5: Emoticon Auto-Replace', () => {
   beforeEach(() => {
@@ -560,12 +561,12 @@ describe('Wave B5: Bulk Save Selected Media & Inline Copy Selected', () => {
       inputContainer: document.createElement('div')
     };
     const chat = {peerId, input, bubbles, noForwards: false};
-    const managers = {
+    const managers = ((__m) => { mockBackend({messages: {...__m.appMessagesManager, ...(__m.appMessagesManager?.filterMessagesByInputFilterFromStorage ? {filterCachedMessages: __m.appMessagesManager.filterMessagesByInputFilterFromStorage} : {})}}); return __m; })({
       appMessagesManager: {
         cantForwardDeleteMids: vi.fn().mockResolvedValue({cantForward: false, cantDelete: false}),
         getMessageFromStorage: vi.fn(async(_key, mid) => messagesByMid.get(mid))
       }
-    };
+    });
 
     const selection = new ChatSelection(chat, bubbles, input, managers);
     selection.attachListeners(root, new ListenerSetter());

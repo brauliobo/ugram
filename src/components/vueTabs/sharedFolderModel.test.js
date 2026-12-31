@@ -5,6 +5,7 @@ import {
   getSharedFolderPeerRejection,
   SharedFolderRejection
 } from '@components/vueTabs/sharedFolderModel';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 function filter(includePeerIds = [-101, -202, -303]) {
   return {
@@ -59,7 +60,7 @@ function user(id, bot = false) {
 }
 
 function createManagers(peers, overrides = {}) {
-  return {
+  return ((__m) => { mockBackend({peers: {...__m.appPeersManager, ...(__m.appPeersManager?.getInputPeerById ? {resolvePeerRef: __m.appPeersManager.getInputPeerById} : {}), ...(__m.appPeersManager?.getOutputPeer ? {resolveOutputPeer: __m.appPeersManager.getOutputPeer} : {})}, profile: {...__m.appProfileManager}, dialogs: {...__m.filtersStorage}}); return __m; })({
     appPeersManager: {
       getPeer: vi.fn(async(peerId) => peers.get(peerId))
     },
@@ -71,7 +72,7 @@ function createManagers(peers, overrides = {}) {
       deleteExportedInvite: vi.fn()
     },
     ...overrides
-  };
+  });
 }
 
 describe('sharedFolderModel', () => {

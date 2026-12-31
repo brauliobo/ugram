@@ -68,6 +68,7 @@ import {
   isPeerForbidden
 } from '@lib/appImManager';
 import LruCache from '@helpers/lruCache';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 const flushMicrotasks = async() => {
   for(let i = 0; i < 6; ++i) {
@@ -108,7 +109,7 @@ function createImManagerHarness({
   manager.tabId = APP_TABS.CHAT;
   manager.prevTab = parentChat.container;
   manager.log = {error: vi.fn(), warn: vi.fn()};
-  manager.managers = {
+  manager.managers = ((__m) => { mockBackend({files: {...__m.apiFileManager}, peers: {...__m.appPeersManager, ...(__m.appPeersManager?.getInputPeerById ? {resolvePeerRef: __m.appPeersManager.getInputPeerById} : {}), ...(__m.appPeersManager?.getOutputPeer ? {resolveOutputPeer: __m.appPeersManager.getOutputPeer} : {})}, chats: {...__m.appChatsManager}, messages: {...__m.appMessagesManager, ...(__m.appMessagesManager?.filterMessagesByInputFilterFromStorage ? {filterCachedMessages: __m.appMessagesManager.filterMessagesByInputFilterFromStorage} : {})}, dialogs: {...__m.dialogsStorage}}); return __m; })({
     apiFileManager: {setQueueId: vi.fn()},
     appPeersManager: {
       getPeerMigratedTo: vi.fn(() => Promise.resolve(undefined)),
@@ -124,7 +125,7 @@ function createImManagerHarness({
     dialogsStorage: {
       getForumTopicOrReload: vi.fn(() => Promise.resolve(undefined))
     }
-  };
+  });
   manager.appChatBackground = {
     getReadyPromise: vi.fn(() => Promise.resolve())
   };
@@ -170,12 +171,12 @@ function createBubblesForReplies({
   };
 
   bubbles.log = Object.assign(vi.fn(), {error: vi.fn(), warn: vi.fn()});
-  bubbles.managers = {
+  bubbles.managers = ((__m) => { mockBackend({messages: {...__m.appMessagesManager, ...(__m.appMessagesManager?.filterMessagesByInputFilterFromStorage ? {filterCachedMessages: __m.appMessagesManager.filterMessagesByInputFilterFromStorage} : {})}}); return __m; })({
     appMessagesManager: {
       getMessageWithReplies: vi.fn(() => Promise.resolve(message)),
       getDiscussionMessage
     }
-  };
+  });
   bubbles.chat = {
     peerId,
     appImManager,
@@ -377,10 +378,10 @@ describe('Blocked discussion group / Leave a comment error handling', () => {
       });
       bubbles.cleanup = vi.fn();
       bubbles.destroyResizeObserver = vi.fn();
-      bubbles.managers = {
+      bubbles.managers = ((__m) => { mockBackend({files: {...__m.apiFileManager}, profile: {...__m.appProfileManager}}); return __m; })({
         apiFileManager: {setQueueId: vi.fn()},
         appProfileManager: {getParticipants: vi.fn(() => Promise.resolve({participants: []}))}
-      };
+      });
       bubbles.chat = {
         peerId: -1745107036,
         type: ChatType.Discussion,

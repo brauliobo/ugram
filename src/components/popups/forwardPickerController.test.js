@@ -1,4 +1,5 @@
 import {createForwardPickerController} from '@components/popups/forwardPickerController';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 const peers = new Map([
   [1, {_ : 'user', first_name: 'Saved'}],
@@ -14,7 +15,7 @@ vi.mock('@lib/apiManagerProxy', () => ({
 }));
 
 function createManagers() {
-  return {
+  const m = {
     appPeersManager: {
       canManageDirectMessages: async() => false,
       isMonoforum: async() => false
@@ -26,6 +27,14 @@ function createManagers() {
       getDialogs: async() => ({dialogs: []})
     }
   };
+  mockBackend({
+    peers: m.appPeersManager,
+    dialogs: {
+      getDialogs: m.dialogsStorage.getDialogs,
+      getMonoforumDialogs: m.monoforumDialogsStorage.getDialogs
+    }
+  });
+  return m;
 }
 
 describe('forward picker controller', () => {

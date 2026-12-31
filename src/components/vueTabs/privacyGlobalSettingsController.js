@@ -9,7 +9,7 @@ export function createPrivacyGlobalManager() {
     return {
         getPrivacy: (inputKey) => privacyManager.getPrivacy(inputKey),
         setPrivacy: (inputKey, rules) => privacyManager.setPrivacy(inputKey, rules),
-        getUserInput: (userId) => usersManager.getUserInput(userId),
+        getUserInput: (userId) => (usersManager.resolveUserRef || usersManager.getUserInput).call(usersManager, userId),
         setGlobalPrivacySettings: (settings) => privacyManager.setGlobalPrivacySettings(settings)
     };
 }

@@ -89,6 +89,7 @@ import {
   toggleKeepFullHistory
 } from '@components/chat/history/chatHistoryActions';
 import {createChatHistoryModalController} from '@components/chat/history/chatHistoryModalController';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 function createI18nAdapter() {
   return {
@@ -151,7 +152,7 @@ function createMockManagers(initialStats = {}) {
     keepFullHistory: false,
     ...initialStats
   };
-  return {
+  return ((__m) => { mockBackend({history: {...__m.appUgramManager}}); return __m; })({
     stats,
     appUgramManager: {
       getPeerHistoryStats: vi.fn(async() => ({...stats})),
@@ -187,7 +188,7 @@ function createMockManagers(initialStats = {}) {
         return prev;
       })
     }
-  };
+  });
 }
 
 const mounted = [];

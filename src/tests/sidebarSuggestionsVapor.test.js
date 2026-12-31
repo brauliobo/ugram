@@ -64,6 +64,7 @@ import createNotificationsSuggestion from '@components/sidebarLeft/notifications
 import createPasskeySetupSuggestion from '@components/sidebarLeft/passkeySetupSuggestion';
 import PendingSuggestion from '@components/sidebarLeft/PendingSuggestion.vue';
 import {MAX_ACCOUNTS_FREE, MAX_ACCOUNTS_PREMIUM} from '@lib/accounts/constants';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 function createSource(initial) {
   let snapshot = initial;
@@ -253,7 +254,7 @@ describe('Sidebar Left suggestions & accounts limit Pure Vapor migration', () =>
 
     const suggestion = createPasskeySetupSuggestion({
       foldersSidebarSource,
-      managers: {appPromoManager: {dismissSuggestion}},
+      managers: ((__m) => { mockBackend({account: {...__m.appPromoManager}}); return __m; })({appPromoManager: {dismissSuggestion}}),
       onOpenPasskey,
       pendingSuggestions,
       webAuthnSupported: true

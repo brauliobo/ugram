@@ -1,23 +1,24 @@
-import {describe, expect, it, vi} from 'vitest';
+import {afterEach, describe, expect, it, vi} from 'vitest';
+import backend from '@backend';
 import rootScope from '@lib/rootScope';
 import '@helpers/peerIdPolyfill';
 import {ALL_COLLECTIONS_ID, createProfileGiftsStore} from './profileStore';
 
 describe('profile star-gift store', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it('loads inventory, caches collection switches, and cleans up subscriptions', async() => {
-    const oldManagers = rootScope.managers;
     const oldMyId = rootScope.myId;
     const allGift = {raw: {_ : 'starGiftUnique', num: 1}, saved: {date: 2}};
     const collectionGift = {raw: {_ : 'starGiftUnique', num: 2}, saved: {date: 1}};
-    const getProfileGifts = vi.fn(async({collectionId}) => collectionId === 7
+    const getProfileGifts = vi.spyOn(backend.payments, 'getProfileGifts').mockImplementation(async({collectionId}) => collectionId === 7
       ? {gifts: [collectionGift], collections: [{collection_id: 7, title: 'Saved'}], next: ''}
       : {gifts: [allGift], collections: [{collection_id: 7, title: 'Saved'}], next: ''});
+    vi.spyOn(backend.chats, 'hasRights').mockResolvedValue(false);
 
     rootScope.myId = 10;
-    rootScope.managers = {
-      appGiftsManager: {getProfileGifts},
-      appChatsManager: {hasRights: vi.fn(async() => false)}
-    };
 
     try {
       const snapshots = [];
@@ -41,45 +42,34 @@ describe('profile star-gift store', () => {
       model.destroy();
       expect(model.subscribe(() => undefined)()).toBe(true);
     } finally {
-      rootScope.managers = oldManagers;
       rootScope.myId = oldMyId;
     }
   });
 
   it('keeps gift-link delivery in the neutral action model', async() => {
-    const oldManagers = rootScope.managers;
-    const sendText = vi.fn(async() => undefined);
-    rootScope.managers = {appMessagesManager: {sendText}};
+    const sendText = vi.spyOn(backend.messages, 'sendText').mockResolvedValue(undefined);
 
-    try {
-      const model = createProfileGiftsStore({peerId: 10});
-      await model.actions.sendGiftLink({peerId: 20, threadId: 4, monoforumThreadId: 5}, 'gift-slug');
-      expect(sendText).toHaveBeenCalledWith({
-        peerId: 20,
-        threadId: 4,
-        replyToMonoforumPeerId: 5,
-        text: 'https://t.me/nft/gift-slug'
-      });
-      model.destroy();
-    } finally {
-      rootScope.managers = oldManagers;
-    }
+    const model = createProfileGiftsStore({peerId: 10});
+    await model.actions.sendGiftLink({peerId: 20, threadId: 4, monoforumThreadId: 5}, 'gift-slug');
+    expect(sendText).toHaveBeenCalledWith({
+      peerId: 20,
+      threadId: 4,
+      replyToMonoforumPeerId: 5,
+      text: 'https://t.me/nft/gift-slug'
+    });
+    model.destroy();
   });
 
   it('routes collection and emoji actions through domain managers', async() => {
-    const oldManagers = rootScope.managers;
     const oldMyId = rootScope.myId;
     const collection = {collection_id: 7, title: 'Saved'};
-    const getProfileGifts = vi.fn(async() => ({gifts: [], collections: [], next: ''}));
-    const createCollection = vi.fn(async() => collection);
-    const deleteCollection = vi.fn(async() => true);
-    const updateEmojiStatus = vi.fn(async() => undefined);
+    vi.spyOn(backend.payments, 'getProfileGifts').mockResolvedValue({gifts: [], collections: [], next: ''});
+    const createCollection = vi.spyOn(backend.payments, 'createCollection').mockResolvedValue(collection);
+    const deleteCollection = vi.spyOn(backend.payments, 'deleteCollection').mockResolvedValue(true);
+    vi.spyOn(backend.chats, 'hasRights').mockResolvedValue(false);
+    const updateEmojiStatus = vi.spyOn(backend.chats, 'updateEmojiStatus').mockResolvedValue(undefined);
+    vi.spyOn(backend.users, 'updateEmojiStatus').mockResolvedValue(undefined);
     rootScope.myId = 10;
-    rootScope.managers = {
-      appGiftsManager: {getProfileGifts, createCollection, deleteCollection},
-      appChatsManager: {hasRights: vi.fn(async() => false), updateEmojiStatus},
-      appUsersManager: {updateEmojiStatus: vi.fn(async() => undefined)}
-    };
 
     try {
       const model = createProfileGiftsStore({peerId: 10});
@@ -93,7 +83,6 @@ describe('profile star-gift store', () => {
       expect(updateEmojiStatus).toHaveBeenCalledWith(channelPeerId.toChatId(), emojiStatus);
       model.destroy();
     } finally {
-      rootScope.managers = oldManagers;
       rootScope.myId = oldMyId;
     }
   });

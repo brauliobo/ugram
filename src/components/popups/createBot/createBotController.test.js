@@ -29,6 +29,14 @@ vi.mock('@components/wrappers/getPeerTitle', () => ({
   default: mocks.getPeerTitle
 }));
 
+vi.mock('@backend', () => ({
+  default: {
+    bots: {
+      checkUsername: mocks.checkUsername
+    }
+  }
+}));
+
 vi.mock('@lib/rootScope', () => ({
   default: {
     managers: {

@@ -24,6 +24,7 @@ import {
 } from '@components/chat/ugramHistory';
 import AppUgramManager from '@/ugram/appManagers/appUgramManager';
 import {processCssSegment} from '../../scripts/check-design-tokens.mjs';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 function createBubbleFixture({text = '', extraClasses = [], withTime = true, peerId, mid, senderId} = {}) {
   const bubble = document.createElement('div');
@@ -396,7 +397,7 @@ describe('collapsed errored, deleted, and scheduled bubbles', () => {
   test('clicking permanent Clear calls clearMessageDeletions(peerId, mids) and removes bubbles & empty groups from DOM', async() => {
     const clearMessageDeletions = vi.fn().mockResolvedValue(3);
     const prevManagers = rootScope.managers;
-    rootScope.managers = {...prevManagers, appUgramManager: {clearMessageDeletions}};
+    rootScope.managers = ((__m) => { mockBackend({history: {...__m.appUgramManager}}); return __m; })({...prevManagers, appUgramManager: {clearMessageDeletions}});
 
     const chatInner = document.createElement('div');
     chatInner.className = 'bubbles-inner';

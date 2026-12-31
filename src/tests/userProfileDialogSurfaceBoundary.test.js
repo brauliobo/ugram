@@ -60,7 +60,7 @@ describe('conversation user profile dialog Vue boundary', () => {
 
     expect(controller).not.toContain("from 'vue'");
     expect(controller).not.toContain("from 'solid-js'");
-    expect(production).toContain('rootScope.managers.appUsersManager.toggleBlock');
-    expect(production).toContain('rootScope.managers.appMessagesManager.togglePeerMute');
+    expect(production).toContain('backend.users.toggleBlock');
+    expect(production).toContain('backend.messages.togglePeerMute');
   });
 });

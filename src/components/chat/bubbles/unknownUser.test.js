@@ -70,6 +70,9 @@ vi.mock('@lib/richTextProcessor/wrapEmojiText', () => ({
 vi.mock('@lib/richTextProcessor/wrapRichText', () => ({
   default: value => document.createTextNode(value)
 }));
+vi.mock('@backend', () => ({
+  default: {users: {getCommonChats: mocks.commonChats}}
+}));
 vi.mock('@lib/rootScope', () => ({
   default: {
     managers: {appUsersManager: {getCommonChats: mocks.commonChats}}

@@ -13,6 +13,6 @@ describe('payment card confirmation native boundary', () => {
     expect(component).toContain('<template lang="pug">');
     expect(component).not.toMatch(/solid-js|\.jsx|PopupElement|createPopup\(/);
     expect(controller).toContain('VueRegionMode.PURE_VAPOR');
-    expect(controller).toContain('getInputCheckPassword');
+    expect(controller).toContain('backend.privacy.buildPasswordCheck');
   });
 });

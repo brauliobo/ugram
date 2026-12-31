@@ -8,6 +8,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 import { createChatFoldersController, getFolderSummary } from '@components/vueTabs/chatFoldersModel';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 function folder(id, title, pFlags = {}) {
     return {
         _: 'dialogFilter',
@@ -23,7 +24,7 @@ function folder(id, title, pFlags = {}) {
     };
 }
 function managers(filters, suggested = []) {
-    return {
+    return ((__m) => { mockBackend({dialogs: {...__m.filtersStorage, ...__m.dialogsStorage}, peers: {...__m.appPeersManager, ...(__m.appPeersManager?.getInputPeerById ? {resolvePeerRef: __m.appPeersManager.getInputPeerById} : {}), ...(__m.appPeersManager?.getOutputPeer ? {resolveOutputPeer: __m.appPeersManager.getOutputPeer} : {})}, session: {...__m.apiManager, ...(__m.apiManager?.getBaseDcId ? {getPrimaryEndpointId: __m.apiManager.getBaseDcId} : {})}}); return __m; })({
         filtersStorage: {
             getDialogFilters: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return filters; })),
             getSuggestedDialogsFilters: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return suggested; })),
@@ -40,7 +41,7 @@ function managers(filters, suggested = []) {
         apiManager: {
             getLimit: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return 5; }))
         }
-    };
+    });
 }
 describe('chatFoldersModel', () => {
     it('summarizes one category and counted folder dialogs', () => {

@@ -8,6 +8,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 import { canSaveEditChat, createEditChatController } from '@components/vueTabs/editChatModel';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 function chat() {
     return {
         _: 'channel',
@@ -36,7 +37,7 @@ describe('editChatModel', () => {
         const calls = [];
         const controller = createEditChatController({
             payload: { chatId: 77 },
-            managers: {
+            managers: ((__m) => { mockBackend({chats: {...__m.appChatsManager}, profile: {...__m.appProfileManager}}); return __m; })({
                 appChatsManager: {
                     getChat: () => __awaiter(void 0, void 0, void 0, function* () { return chat(); }),
                     editTitle: (_chatId, value) => __awaiter(void 0, void 0, void 0, function* () { return calls.push(['title', _chatId, value]); }),
@@ -48,7 +49,7 @@ describe('editChatModel', () => {
                     togglePreHistoryHidden: (_chatId, value) => __awaiter(void 0, void 0, void 0, function* () { return calls.push(['history', _chatId, value]); })
                 },
                 appProfileManager: { getChatFull: () => __awaiter(void 0, void 0, void 0, function* () { return full(); }) }
-            }
+            })
         });
         yield controller.load();
         controller.setTitle('New title');

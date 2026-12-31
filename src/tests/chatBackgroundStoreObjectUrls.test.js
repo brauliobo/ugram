@@ -36,6 +36,7 @@ vi.mock('@lib/files/cacheStorage', () => ({
     }
 }));
 import ChatBackgroundStore from '@lib/chatBackgroundStore';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 function makeOwner(slug) {
     return `background:${JSON.stringify([2, `backgrounds/${slug}`])}`;
 }
@@ -115,9 +116,9 @@ describe('ChatBackgroundStore object URL ownership', () => {
             { _: 'wallPaper', slug: 'first', document: { _: 'document', id: '1' } },
             { _: 'wallPaper', slug: 'second', document: { _: 'document', id: '2' } }
         ];
-        const managers = {
+        const managers = ((__m) => { mockBackend({settings: {...__m.appThemesManager}}); return __m; })({
             appThemesManager: { getWallPapers: vi.fn().mockResolvedValue(wallPapers) }
-        };
+        });
         yield ChatBackgroundStore.preloadWallPapers(managers, { downloadMediaVoid });
         expect(downloadMediaVoid).toHaveBeenCalledTimes(2);
         expect(ChatBackgroundStore.cachedWallPapers).toBe(wallPapers);

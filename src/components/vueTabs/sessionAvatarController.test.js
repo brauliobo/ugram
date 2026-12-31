@@ -13,6 +13,7 @@ vi.mock('@lib/rootScope', () => ({
 }));
 
 import {createSessionAvatarController} from '@components/vueTabs/sessionAvatarController';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 function createEventSource() {
   const listeners = new Map();
@@ -87,10 +88,10 @@ function setup({peer = user(), withVideo = false} = {}) {
   const dependencies = {
     avatarProxy,
     eventSource,
-    managers: {
+    managers: ((__m) => { mockBackend({profile: {...__m.appAvatarsManager}, chats: {...__m.appChatsManager}}); return __m; })({
       appAvatarsManager: {getAvatarVideoStartTs: vi.fn(async() => 1.5)},
       appChatsManager: {getChat: vi.fn()}
-    },
+    }),
     myId: 1,
     pinObjectURL: vi.fn(() => unpin)
   };

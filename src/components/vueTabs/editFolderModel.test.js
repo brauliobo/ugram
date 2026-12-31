@@ -9,6 +9,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 };
 import { createEmptyFolder } from '@components/vueTabs/chatFoldersModel';
 import { createEditFolderController } from '@components/vueTabs/editFolderModel';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 function invite(url = 'https://t.me/+folder') {
     return {
         _: 'exportedChatlistInvite',
@@ -18,7 +19,7 @@ function invite(url = 'https://t.me/+folder') {
     };
 }
 function managers(saved = []) {
-    return {
+    return ((__m) => { mockBackend({dialogs: {...__m.filtersStorage}, session: {...__m.apiManager, ...(__m.apiManager?.getBaseDcId ? {getPrimaryEndpointId: __m.apiManager.getBaseDcId} : {})}}); return __m; })({
         filtersStorage: {
             reloadMissingPeerIds: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return undefined; })),
             getExportedInvites: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return []; })),
@@ -36,7 +37,7 @@ function managers(saved = []) {
         apiManager: {
             getLimit: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return 3; }))
         }
-    };
+    });
 }
 describe('editFolderModel', () => {
     it('requires a name and an included chat/category before saving', () => __awaiter(void 0, void 0, void 0, function* () {

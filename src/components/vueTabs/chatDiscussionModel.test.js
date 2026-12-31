@@ -10,6 +10,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 import '@helpers/peerIdPolyfill';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createChatDiscussionController } from '@components/vueTabs/chatDiscussionModel';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 function channel(id, title, options = {}) {
     var _a;
     return {
@@ -52,7 +53,7 @@ function eventSource() {
 function createManagers(chats, linkedFull = channelFull(100)) {
     const byId = new Map(chats.map((chat) => [chat.id, chat]));
     const setDiscussionGroup = vi.fn(() => __awaiter(this, void 0, void 0, function* () { return undefined; }));
-    const managers = {
+    const managers = ((__m) => { mockBackend({chats: {...__m.appChatsManager}, profile: {...__m.appProfileManager}}); return __m; })({
         appChatsManager: {
             getChat: vi.fn((chatId) => __awaiter(this, void 0, void 0, function* () { return byId.get(chatId); })),
             getGroupsForDiscussion: vi.fn(() => __awaiter(this, void 0, void 0, function* () {
@@ -67,7 +68,7 @@ function createManagers(chats, linkedFull = channelFull(100)) {
             getChatFull: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return linkedFull; })),
             getChannelFull: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return linkedFull; }))
         }
-    };
+    });
     return { managers, setDiscussionGroup, byId };
 }
 function payload(linkedChatId) {
@@ -176,7 +177,7 @@ describe('chatDiscussionModel', () => {
         const close = vi.fn();
         const groupController = createChatDiscussionController({
             payload: { chatId: 204, linkedChatId: 100 },
-            managers: Object.assign(Object.assign({}, failingManagers), { appChatsManager: Object.assign(Object.assign({}, failingManagers.appChatsManager), { isBroadcast: vi.fn(() => __awaiter(void 0, void 0, void 0, function* () { return false; })), getGroupsForDiscussion: vi.fn(() => __awaiter(void 0, void 0, void 0, function* () { return []; })) }) }),
+            managers: Object.assign(Object.assign({}, failingManagers), ((__m) => { mockBackend({chats: {...__m.appChatsManager}}); return __m; })({ appChatsManager: Object.assign(Object.assign({}, failingManagers.appChatsManager), { isBroadcast: vi.fn(() => __awaiter(void 0, void 0, void 0, function* () { return false; })), getGroupsForDiscussion: vi.fn(() => __awaiter(void 0, void 0, void 0, function* () { return []; })) }) })),
             confirmUnlink: () => __awaiter(void 0, void 0, void 0, function* () { return true; }),
             close,
             onError

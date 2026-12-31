@@ -33,6 +33,7 @@ import {
 } from '@/ugram/storage';
 import {selectMessageKeysToPrune} from '@/ugram/storage/offlineSearch';
 import {handleLocalCacheWorkerMessage} from '@/ugram/storage/localCache.worker';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 function createMemoryDriver(name = 'testmem') {
   const tables = {
@@ -510,10 +511,10 @@ describe('Per-chat history storage, protection, deletion & full-history download
       const unsubAll = downloader.subscribeAll((s) => allEvents.push(s));
 
       const finalStatus = await downloader.start(-777, {
-        managers: {
+        managers: ((__m) => { mockBackend({messages: {...__m.appMessagesManager, ...(__m.appMessagesManager?.filterMessagesByInputFilterFromStorage ? {filterCachedMessages: __m.appMessagesManager.filterMessagesByInputFilterFromStorage} : {})}, history: {...__m.appUgramManager}}); return __m; })({
           appMessagesManager: {getHistory, getMessageByPeer},
           appUgramManager: {setKeepFullChatHistory}
-        },
+        }),
         accountNumber: 1,
         pageSize: 200,
         pageSpacingMs: 0,
@@ -566,7 +567,7 @@ describe('Per-chat history storage, protection, deletion & full-history download
       });
 
       const downloader = createChatHistoryDownloader();
-      const managers = {appMessagesManager: {getHistory}};
+      const managers = ((__m) => { mockBackend({messages: {...__m.appMessagesManager, ...(__m.appMessagesManager?.filterMessagesByInputFilterFromStorage ? {filterCachedMessages: __m.appMessagesManager.filterMessagesByInputFilterFromStorage} : {})}}); return __m; })({appMessagesManager: {getHistory}});
 
       const p1 = downloader.start(321, {managers, pageSize: 3, pageSpacingMs: 500, db});
       // Duplicate start while running returns exact same promise and does not spawn a second fetch
@@ -616,7 +617,7 @@ describe('Per-chat history storage, protection, deletion & full-history download
       downloader.subscribe(888, (s) => snapshots.push(s));
 
       const promise = downloader.start(888, {
-        managers: {appMessagesManager: {getHistory}},
+        managers: ((__m) => { mockBackend({messages: {...__m.appMessagesManager, ...(__m.appMessagesManager?.filterMessagesByInputFilterFromStorage ? {filterCachedMessages: __m.appMessagesManager.filterMessagesByInputFilterFromStorage} : {})}}); return __m; })({appMessagesManager: {getHistory}}),
         pageSpacingMs: 0,
         db
       });

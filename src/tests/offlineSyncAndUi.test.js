@@ -10,6 +10,7 @@ import {
   DEFAULT_BOOT_DELAY_MS,
   parseFloodWaitMs
 } from '@/ugram/storage/localHistorySyncer';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 const {createPendingJobHandlers} = require('../../electron/automation/pendingJobs');
 const {
@@ -47,10 +48,10 @@ describe('localHistorySyncer', () => {
     const snapshots = [];
 
     const syncer = createLocalHistorySyncer({
-      managers: {
+      managers: ((__m) => { mockBackend({dialogs: {...__m.dialogsStorage}, messages: {...__m.appMessagesManager, ...(__m.appMessagesManager?.filterMessagesByInputFilterFromStorage ? {filterCachedMessages: __m.appMessagesManager.filterMessagesByInputFilterFromStorage} : {})}}); return __m; })({
         dialogsStorage: {getDialogs},
         appMessagesManager: {getHistory}
-      },
+      }),
       chatSpacingMs: 2500,
       historyLimit: 100,
       maxChats: 40,
@@ -100,10 +101,10 @@ describe('localHistorySyncer', () => {
     const getHistory = vi.fn(async() => ({messages: []}));
 
     const syncer = createLocalHistorySyncer({
-      managers: {
+      managers: ((__m) => { mockBackend({dialogs: {...__m.dialogsStorage}, messages: {...__m.appMessagesManager, ...(__m.appMessagesManager?.filterMessagesByInputFilterFromStorage ? {filterCachedMessages: __m.appMessagesManager.filterMessagesByInputFilterFromStorage} : {})}}); return __m; })({
         dialogsStorage: {getDialogs},
         appMessagesManager: {getHistory}
-      },
+      }),
       chatSpacingMs: 500,
       userIdleCooldownMs: 1000,
       pauseRecheckMs: 200,
@@ -164,10 +165,10 @@ describe('localHistorySyncer', () => {
     });
 
     const syncer = createLocalHistorySyncer({
-      managers: {
+      managers: ((__m) => { mockBackend({dialogs: {...__m.dialogsStorage}, messages: {...__m.appMessagesManager, ...(__m.appMessagesManager?.filterMessagesByInputFilterFromStorage ? {filterCachedMessages: __m.appMessagesManager.filterMessagesByInputFilterFromStorage} : {})}}); return __m; })({
         dialogsStorage: {getDialogs},
         appMessagesManager: {getHistory}
-      },
+      }),
       chatSpacingMs: 500,
       pauseRecheckMs: 200,
       attachDomListeners: false,
@@ -204,10 +205,10 @@ describe('localHistorySyncer', () => {
     const getHistory = vi.fn(async() => ({messages: []}));
 
     const syncer = createLocalHistorySyncer({
-      managers: {
+      managers: ((__m) => { mockBackend({dialogs: {...__m.dialogsStorage}, messages: {...__m.appMessagesManager, ...(__m.appMessagesManager?.filterMessagesByInputFilterFromStorage ? {filterCachedMessages: __m.appMessagesManager.filterMessagesByInputFilterFromStorage} : {})}}); return __m; })({
         dialogsStorage: {getDialogs},
         appMessagesManager: {getHistory}
-      },
+      }),
       chatSpacingMs: 50,
       syncCooldownMs: 60000,
       attachDomListeners: false,
@@ -277,7 +278,7 @@ describe('ConnectionStatusComponent offline & outbox UI', () => {
       start: vi.fn(),
       setOnline: vi.fn()
     };
-    const managers = {
+    const managers = ((__m) => { mockBackend({session: {...__m.apiManager, ...(__m.apiManager?.getBaseDcId ? {getPrimaryEndpointId: __m.apiManager.getBaseDcId} : {}), ...__m.rootScope, ...__m.apiUpdatesManager, ...(__m.apiUpdatesManager?.attach ? {attachUpdates: __m.apiUpdatesManager.attach} : {}), ...(__m.apiUpdatesManager?.forceGetDifference ? {syncUpdates: __m.apiUpdatesManager.forceGetDifference} : {}), ...(__m.apiUpdatesManager?.processUpdateMessage ? {processUpdate: __m.apiUpdatesManager.processUpdateMessage} : {}), ...__m.networkerFactory, ...(__m.networkerFactory?.forceReconnectTimeout ? {forceReconnect: __m.networkerFactory.forceReconnectTimeout} : {})}}); return __m; })({
       apiManager: {getBaseDcId: vi.fn(async() => 2)},
       rootScope: {
         getConnectionStatus: vi.fn(async() => ({
@@ -286,7 +287,7 @@ describe('ConnectionStatusComponent offline & outbox UI', () => {
       },
       apiUpdatesManager: {forceGetDifference: vi.fn()},
       networkerFactory: {forceReconnectTimeout: vi.fn()}
-    };
+    });
     rootScope.managers = managers;
     const inputSearch = {
       setPlaceholder: vi.fn(),

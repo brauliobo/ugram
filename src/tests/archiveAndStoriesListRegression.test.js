@@ -18,6 +18,23 @@ const mocks = vi.hoisted(() => ({
   }
 }));
 
+vi.mock('@backend', () => ({
+  default: {
+    dialogs: {
+      getDialogs: mocks.getDialogs,
+      getFolderUnreadCount: mocks.getFolderUnreadCount
+    },
+    stories: {
+      getPeersStoriesSegments: mocks.getPeersStoriesSegments,
+      getAllStories: mocks.getAllStories,
+      getStoriesArchive: vi.fn(async() => ({stories: []}))
+    },
+    settings: {
+      setByKey: mocks.setByKey
+    }
+  }
+}));
+
 vi.mock('@lib/rootScope', () => ({
   default: {
     myId: 1,

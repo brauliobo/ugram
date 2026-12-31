@@ -1,11 +1,12 @@
 import {createAdminStreamController} from '@components/rtmp/adminStreamModel';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 function createManagers(result = {url: 'rtmp://server/live', key: 'secret-key'}) {
-  return {
+  return ((__m) => { mockBackend({calls: {...__m.appGroupCallsManager, ...(__m.appGroupCallsManager?.saveApiParticipant ? {saveParticipant: __m.appGroupCallsManager.saveApiParticipant} : {})}}); return __m; })({
     appGroupCallsManager: {
       fetchRtmpUrl: vi.fn(() => Promise.resolve(result))
     }
-  };
+  });
 }
 
 describe('admin stream controller', () => {
@@ -30,11 +31,11 @@ describe('admin stream controller', () => {
 
   it('ignores late results after disposal', async () => {
     let resolveRequest;
-    const managers = {
+    const managers = ((__m) => { mockBackend({calls: {...__m.appGroupCallsManager, ...(__m.appGroupCallsManager?.saveApiParticipant ? {saveParticipant: __m.appGroupCallsManager.saveApiParticipant} : {})}}); return __m; })({
       appGroupCallsManager: {
         fetchRtmpUrl: vi.fn(() => new Promise((resolve) => { resolveRequest = resolve; }))
       }
-    };
+    });
     const controller = createAdminStreamController({peerId: 7, managers});
     const listener = vi.fn();
     controller.subscribe(listener);
@@ -50,11 +51,11 @@ describe('admin stream controller', () => {
   it('publishes manager errors while keeping the panel usable', async () => {
     const error = new Error('unavailable');
     const onError = vi.fn();
-    const managers = {
+    const managers = ((__m) => { mockBackend({calls: {...__m.appGroupCallsManager, ...(__m.appGroupCallsManager?.saveApiParticipant ? {saveParticipant: __m.appGroupCallsManager.saveApiParticipant} : {})}}); return __m; })({
       appGroupCallsManager: {
         fetchRtmpUrl: vi.fn(() => Promise.reject(error))
       }
-    };
+    });
     const controller = createAdminStreamController({peerId: 8, managers, onError});
 
     await controller.load();

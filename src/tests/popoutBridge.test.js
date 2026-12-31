@@ -80,6 +80,7 @@ vi.mock('@components/communities/leaveCommunity', () => ({
 vi.mock('@components/clearHistory', () => ({default: vi.fn()}));
 
 import DialogsContextMenu from '@components/dialogsContextMenu';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 describe('popoutBridge', () => {
   let prevElectronHelpers;
@@ -265,7 +266,7 @@ describe('popoutBridge', () => {
     menuMocks.peers.set(+peerId, {_: 'channel', id: 20, title: 'Release Channel', pFlags: {}});
     menuMocks.dialogs.set(+peerId, {_: 'dialog', peerId, folder_id: 0, unread_count: 0, pFlags: {}});
 
-    const managers = {
+    const managers = ((__m) => { mockBackend({chats: {...__m.appChatsManager}, messages: {...__m.appMessagesManager, ...(__m.appMessagesManager?.filterMessagesByInputFilterFromStorage ? {filterCachedMessages: __m.appMessagesManager.filterMessagesByInputFilterFromStorage} : {})}, account: {...__m.appNotificationsManager}, peers: {...__m.appPeersManager, ...(__m.appPeersManager?.getInputPeerById ? {resolvePeerRef: __m.appPeersManager.getInputPeerById} : {}), ...(__m.appPeersManager?.getOutputPeer ? {resolveOutputPeer: __m.appPeersManager.getOutputPeer} : {})}, dialogs: {...__m.dialogsStorage, ...__m.filtersStorage}}); return __m; })({
       appChatsManager:         {getChat: async() => undefined},
       appMessagesManager:      {isDialogUnread: vi.fn().mockResolvedValue(false)},
       appNotificationsManager: {isPeerLocalMuted: vi.fn().mockResolvedValue(false)},
@@ -275,7 +276,7 @@ describe('popoutBridge', () => {
         canManageTopic: async() => false
       },
       filtersStorage: {getDialogFilters: vi.fn().mockResolvedValue([])}
-    };
+    });
 
     const li = document.createElement('li');
     li.classList.add('chatlist-chat');

@@ -8,6 +8,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 import { createEditChatInviteLinkController, getEditChatInviteLinkInitialDraft, normalizeEditChatInviteLinkDraft } from '@components/vueTabs/editChatInviteLinkModel';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 function invite() {
     return {
         _: 'chatInviteExported',
@@ -45,10 +46,10 @@ describe('editChatInviteLinkModel', () => {
         const editExportedChatInvite = vi.fn(() => __awaiter(void 0, void 0, void 0, function* () { return ({ invite: Object.assign(Object.assign({}, invite()), { title: 'Updated' }) }); }));
         const finished = vi.fn();
         const close = vi.fn();
-        const managers = {
+        const managers = ((__m) => { mockBackend({chats: {...__m.appChatsManager, ...__m.appChatInvitesManager}}); return __m; })({
             appChatsManager: { isBroadcast: () => __awaiter(void 0, void 0, void 0, function* () { return true; }) },
             appChatInvitesManager: { exportChatInvite, editExportedChatInvite }
-        };
+        });
         const create = createEditChatInviteLinkController({
             payload: { chatId: 77 },
             managers,

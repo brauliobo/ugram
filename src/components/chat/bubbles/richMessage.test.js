@@ -1,4 +1,5 @@
 import {beforeEach, describe, expect, it, vi} from 'vitest';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 const mocks = vi.hoisted(() => ({
   openInstantViewInAppBrowser: vi.fn(),
@@ -47,11 +48,11 @@ const {createRichMessageBubble} = await import('./richMessage');
 
 function makeOptions(overrides = {}) {
   return {
-    managers: {
+    managers: ((__m) => { mockBackend({messages: {...__m.appMessagesManager, ...(__m.appMessagesManager?.filterMessagesByInputFilterFromStorage ? {filterCachedMessages: __m.appMessagesManager.filterMessagesByInputFilterFromStorage} : {})}}); return __m; })({
       appMessagesManager: {
         getRichMessage: vi.fn()
       }
-    },
+    }),
     message: {mid: 7, peerId: 'peer'},
     middleware: {onDestroy: vi.fn()},
     page: {

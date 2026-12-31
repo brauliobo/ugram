@@ -56,6 +56,7 @@ import {
   filterQuickReplies,
   isPrivateUserPeer
 } from '@components/chat/quickReplyHelper';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 async function flushUi() {
   await Promise.resolve();
@@ -85,7 +86,7 @@ function setCheckbox(el, checked) {
 }
 
 function createBusinessManagersMock(overrides = {}) {
-  return {
+  return ((__m) => { mockBackend({business: {...__m.appBusinessManager}, profile: {...__m.appProfileManager}}); return __m; })({
     appBusinessManager: {
       getQuickReplies: vi.fn(async() => ({
         quick_replies: [
@@ -149,7 +150,7 @@ function createBusinessManagersMock(overrides = {}) {
       })),
       ...(overrides.appProfileManager || {})
     }
-  };
+  });
 }
 
 describe('Telegram Business UI & Quick Replies (Wave A3)', () => {
@@ -501,12 +502,12 @@ describe('Telegram Business UI & Quick Replies (Wave A3)', () => {
       {shortcut_id: 2, shortcut: 'pricing'}
     ], 'PR')).toEqual([{shortcut_id: 2, shortcut: 'pricing'}]);
 
-    const managers = {
+    const managers = ((__m) => { mockBackend({users: {...__m.appUsersManager, ...(__m.appUsersManager?.getApiUsers ? {fetchUsers: __m.appUsersManager.getApiUsers} : {}), ...(__m.appUsersManager?.getUserInput ? {resolveUserRef: __m.appUsersManager.getUserInput} : {})}}); return __m; })({
       ...createBusinessManagersMock(),
       appUsersManager: {
         isBot: vi.fn(async(peerId) => peerId === 9999)
       }
-    };
+    });
     const appendTo = document.createElement('div');
     document.body.append(appendTo);
     const onSent = vi.fn();
@@ -549,7 +550,7 @@ describe('Telegram Business UI & Quick Replies (Wave A3)', () => {
       }
       return Promise.resolve({_: 'updates'}).then((res) => req.processResult(res));
     });
-    Object.assign(manager, {
+    Object.assign(manager, ((__m) => { mockBackend({session: {...__m.apiManager, ...(__m.apiManager?.getBaseDcId ? {getPrimaryEndpointId: __m.apiManager.getBaseDcId} : {}), ...__m.apiUpdatesManager, ...(__m.apiUpdatesManager?.attach ? {attachUpdates: __m.apiUpdatesManager.attach} : {}), ...(__m.apiUpdatesManager?.forceGetDifference ? {syncUpdates: __m.apiUpdatesManager.forceGetDifference} : {}), ...(__m.apiUpdatesManager?.processUpdateMessage ? {processUpdate: __m.apiUpdatesManager.processUpdateMessage} : {}), ...__m.rootScope}, peers: {...__m.appPeersManager, ...(__m.appPeersManager?.getInputPeerById ? {resolvePeerRef: __m.appPeersManager.getInputPeerById} : {}), ...(__m.appPeersManager?.getOutputPeer ? {resolveOutputPeer: __m.appPeersManager.getOutputPeer} : {})}, messages: {...__m.appMessagesManager, ...(__m.appMessagesManager?.filterMessagesByInputFilterFromStorage ? {filterCachedMessages: __m.appMessagesManager.filterMessagesByInputFilterFromStorage} : {})}}); return __m; })({
       apiManager: {invokeApiSingleProcess},
       appPeersManager: {
         getInputPeerById: vi.fn(() => ({_: 'inputPeerUser', user_id: 2002, access_hash: 'h'})),
@@ -558,7 +559,7 @@ describe('Telegram Business UI & Quick Replies (Wave A3)', () => {
       appMessagesManager: {saveMessages: vi.fn()},
       apiUpdatesManager: {processUpdateMessage: vi.fn()},
       rootScope: {dispatchEvent: vi.fn()}
-    });
+    }));
 
     await manager.sendQuickReplyShortcut(2002, 7);
 
@@ -577,7 +578,7 @@ describe('Telegram Business UI & Quick Replies (Wave A3)', () => {
     let quickCalls = 0;
     let resolveLinksReload;
     let linkCalls = 0;
-    const managers = createBusinessManagersMock({
+    const managers = createBusinessManagersMock(((__m) => { mockBackend({business: {...__m.appBusinessManager}}); return __m; })({
       appBusinessManager: {
         getQuickReplies: vi.fn(() => {
           quickCalls++;
@@ -615,7 +616,7 @@ describe('Telegram Business UI & Quick Replies (Wave A3)', () => {
         }),
         createBusinessChatLink: vi.fn(async() => undefined)
       }
-    });
+    }));
 
     const quickHost = document.createElement('div');
     document.body.append(quickHost);

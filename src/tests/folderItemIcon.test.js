@@ -6,8 +6,10 @@ const manager = vi.hoisted(() => ({
   getCustomEmojiDocument: vi.fn()
 }));
 
-vi.mock('@/vue/adapters', () => ({
-  createManagerAccess: () => ({get: () => manager})
+vi.mock('@backend', () => ({
+  default: {
+    stickers: manager
+  }
 }));
 vi.mock('@components/icon', () => ({
   getIconContent: (icon) => `glyph:${icon}`

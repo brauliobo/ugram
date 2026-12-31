@@ -8,6 +8,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 import { createGroupStickersController, extractStickerSetShortName } from '@components/vueTabs/groupStickersModel';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 function eventSource() {
     const listeners = new Map();
     return {
@@ -70,7 +71,7 @@ function chatFull(set) {
 }
 function managers(overrides = {}) {
     const set = stickerSet(1);
-    return Object.assign({ appChatsManager: Object.assign({ getChat: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return channel(4); })), setGroupStickerSet: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return undefined; })) }, overrides.appChatsManager), appProfileManager: Object.assign({ getChatFull: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return chatFull(set); })) }, overrides.appProfileManager), appStickersManager: Object.assign({ getAllStickers: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return ({ _: 'messages.allStickers', hash: 1, sets: [set] }); })), getEmojiStickers: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return ({ _: 'messages.allStickers', hash: 1, sets: [stickerSet(2, true)] }); })), getStickerSet: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return ({ set }); })) }, overrides.appStickersManager), getAppConfig: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return ({ group_emoji_stickers_level_min: 5 }); })) }, overrides);
+    return Object.assign(((__m) => { mockBackend({chats: {...__m.appChatsManager}, profile: {...__m.appProfileManager}, stickers: {...__m.appStickersManager}}); return __m; })({ appChatsManager: Object.assign({ getChat: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return channel(4); })), setGroupStickerSet: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return undefined; })) }, overrides.appChatsManager), appProfileManager: Object.assign({ getChatFull: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return chatFull(set); })) }, overrides.appProfileManager), appStickersManager: Object.assign({ getAllStickers: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return ({ _: 'messages.allStickers', hash: 1, sets: [set] }); })), getEmojiStickers: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return ({ _: 'messages.allStickers', hash: 1, sets: [stickerSet(2, true)] }); })), getStickerSet: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return ({ set }); })) }, overrides.appStickersManager), getAppConfig: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return ({ group_emoji_stickers_level_min: 5 }); })) }), overrides);
 }
 describe('groupStickersModel', () => {
     it('extracts sticker and emoji links as well as short names', () => {
@@ -84,9 +85,9 @@ describe('groupStickersModel', () => {
         const emojiSet = stickerSet(2, true, 'faces');
         const source = eventSource();
         const stickerManagers = managers();
-        const emojiManagers = managers({
+        const emojiManagers = managers(((__m) => { mockBackend({stickers: {...__m.appStickersManager}}); return __m; })({
             appStickersManager: Object.assign(Object.assign({}, stickerManagers.appStickersManager), { getEmojiStickers: vi.fn(() => __awaiter(void 0, void 0, void 0, function* () { return ({ _: 'messages.allStickers', hash: 1, sets: [emojiSet] }); })), getStickerSet: vi.fn(() => __awaiter(void 0, void 0, void 0, function* () { return ({ set: stickerSet(3, false, 'faces') }); })) })
-        });
+        }));
         const controller = createGroupStickersController({
             payload: { chatId: 10, isEmoji: true },
             managers: emojiManagers,
@@ -110,7 +111,7 @@ describe('groupStickersModel', () => {
         const controller = createGroupStickersController({
             payload: { chatId: 10, isEmoji: true },
             eventSource: source,
-            managers: managers({
+            managers: managers(((__m) => { mockBackend({chats: {...__m.appChatsManager}, profile: {...__m.appProfileManager}}); return __m; })({
                 appChatsManager: {
                     getChat: vi.fn(() => __awaiter(void 0, void 0, void 0, function* () { return currentChat; })),
                     setGroupStickerSet: applied
@@ -118,7 +119,7 @@ describe('groupStickersModel', () => {
                 appProfileManager: {
                     getChatFull: vi.fn(() => __awaiter(void 0, void 0, void 0, function* () { return currentFull; }))
                 }
-            })
+            }))
         });
         yield controller.load();
         const nextSet = stickerSet(9, true, 'new_faces');
@@ -144,7 +145,7 @@ describe('groupStickersModel', () => {
         let getChatCalls = 0;
         const controller = createGroupStickersController({
             payload: {chatId: 10, isEmoji: false},
-            managers: managers({
+            managers: managers(((__m) => { mockBackend({chats: {...__m.appChatsManager}}); return __m; })({
                 appChatsManager: {
                     getChat: vi.fn(() => {
                         getChatCalls++;
@@ -159,7 +160,7 @@ describe('groupStickersModel', () => {
                         });
                     })
                 }
-            })
+            }))
         });
         expect(await controller.load()).toBe(true);
         expect(controller.getSnapshot()).toMatchObject({status: 'ready', isLoading: false});

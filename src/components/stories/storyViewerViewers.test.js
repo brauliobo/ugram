@@ -1,6 +1,7 @@
 import {describe, expect, it, vi} from 'vitest';
 import '@helpers/peerIdPolyfill';
 import {createStoryViewerController} from '@components/stories/storyViewerModel';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 vi.mock('@components/stories/storyMediaController', () => ({
   createStoryMediaController: vi.fn(({containerProps}) => ({
@@ -20,10 +21,10 @@ describe('story viewer viewers entrypoint', () => {
     const controller = createStoryViewerController({
       peerId: (10).toPeerId(false),
       stories: [{id: 7, pFlags: {out: true}, media: {photo: {sizes: []}}}],
-      managers: {
+      managers: ((__m) => { mockBackend({stories: {...__m.appStoriesManager, ...(__m.appStoriesManager?.report ? {reportStory: __m.appStoriesManager.report} : {}), ...(__m.appStoriesManager?.togglePinned ? {togglePinnedStory: __m.appStoriesManager.togglePinned} : {}), ...(__m.appStoriesManager?.togglePinnedToTop ? {toggleStoryPinnedToTop: __m.appStoriesManager.togglePinnedToTop} : {})}, peers: {...__m.appPeersManager, ...(__m.appPeersManager?.getInputPeerById ? {resolvePeerRef: __m.appPeersManager.getInputPeerById} : {}), ...(__m.appPeersManager?.getOutputPeer ? {resolveOutputPeer: __m.appPeersManager.getOutputPeer} : {})}}); return __m; })({
         appStoriesManager: {getStoryViewsList},
         appPeersManager: {getPeer: vi.fn().mockResolvedValue({_: 'user', first_name: 'Viewer'})}
-      }
+      })
     });
 
     expect(controller.getSnapshot().canViewers).toBe(true);
@@ -43,10 +44,10 @@ describe('story viewer viewers entrypoint', () => {
     const controller = createStoryViewerController({
       peerId: (10).toPeerId(false),
       stories: [{id: 7, pFlags: {out: true}, media: {photo: {sizes: []}}}],
-      managers: {
+      managers: ((__m) => { mockBackend({stories: {...__m.appStoriesManager, ...(__m.appStoriesManager?.report ? {reportStory: __m.appStoriesManager.report} : {}), ...(__m.appStoriesManager?.togglePinned ? {togglePinnedStory: __m.appStoriesManager.togglePinned} : {}), ...(__m.appStoriesManager?.togglePinnedToTop ? {toggleStoryPinnedToTop: __m.appStoriesManager.togglePinnedToTop} : {})}, peers: {...__m.appPeersManager, ...(__m.appPeersManager?.getInputPeerById ? {resolvePeerRef: __m.appPeersManager.getInputPeerById} : {}), ...(__m.appPeersManager?.getOutputPeer ? {resolveOutputPeer: __m.appPeersManager.getOutputPeer} : {})}}); return __m; })({
         appStoriesManager: {getStoryReactionsList},
         appPeersManager: {getPeer: vi.fn().mockResolvedValue({_: 'user', first_name: 'Reactor'})}
-      }
+      })
     });
 
     expect(controller.toggleReactions()).toBe(true);

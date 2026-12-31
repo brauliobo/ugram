@@ -94,6 +94,7 @@ vi.mock('@lib/rootScope', () => ({ default: rootScopeMock }));
 import createReactionContextMenu from '@components/chat/reactionContextMenu';
 import deleteParticipantReaction from '@components/chat/deleteParticipantReaction';
 import PopupDeleteMegagroupMessages from '@components/popups/deleteMegagroupMessages';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 const fire = { _: 'reactionEmoji', emoticon: '🔥' };
 const chatPeerId = 100..toPeerId(true);
 const selfPeerId = 200..toPeerId(false);
@@ -140,7 +141,7 @@ function createMenuHarness(message, getMessageReactionsList) {
                     getStackFromElement: vi.fn()
                 }
             },
-            managers: {
+            managers: ((__m) => { mockBackend({messages: {...__m.appMessagesManager, ...(__m.appMessagesManager?.filterMessagesByInputFilterFromStorage ? {filterCachedMessages: __m.appMessagesManager.filterMessagesByInputFilterFromStorage} : {})}, reactions: {...__m.appReactionsManager}}); return __m; })({
                 appMessagesManager: {
                     getMessageByPeer: vi.fn().mockResolvedValue(message)
                 },
@@ -148,7 +149,7 @@ function createMenuHarness(message, getMessageReactionsList) {
                     getMessageReactionsList,
                     canDeleteParticipantReactions
                 }
-            },
+            }),
             reactionElement,
             reactionsElement: {
                 getContext: () => ({ peerId: message.peerId, mid: message.mid, reactions: message.reactions })
@@ -216,11 +217,11 @@ describe('deleteParticipantReaction moderation popup launcher', () => {
             participantPeerId: otherPeerId,
             knownReaction: fire,
             isMyReaction: true,
-            managers: {
+            managers: ((__m) => { mockBackend({reactions: {...__m.appReactionsManager}}); return __m; })({
                 appReactionsManager: {
                     canDeleteParticipantReactions
                 }
-            }
+            })
         });
         expect(result).toBeUndefined();
         expect(canDeleteParticipantReactions).not.toHaveBeenCalled();
@@ -233,11 +234,11 @@ describe('deleteParticipantReaction moderation popup launcher', () => {
             message,
             participantPeerId: chatPeerId,
             knownReaction: fire,
-            managers: {
+            managers: ((__m) => { mockBackend({reactions: {...__m.appReactionsManager}}); return __m; })({
                 appReactionsManager: {
                     canDeleteParticipantReactions
                 }
-            }
+            })
         });
         expect(result).toBe(true);
         expect(canDeleteParticipantReactions).toHaveBeenCalledWith(chatPeerId);
@@ -258,11 +259,11 @@ describe('deleteParticipantReaction moderation popup launcher', () => {
             message,
             participantPeerId: otherPeerId,
             knownReaction: fire,
-            managers: {
+            managers: ((__m) => { mockBackend({reactions: {...__m.appReactionsManager}}); return __m; })({
                 appReactionsManager: {
                     canDeleteParticipantReactions
                 }
-            },
+            }),
             onConfirm
         });
         expect(result).toBe(true);

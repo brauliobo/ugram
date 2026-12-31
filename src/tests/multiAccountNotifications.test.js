@@ -38,20 +38,22 @@ vi.mock('@lib/accounts/accountController', () => ({
     getTotalAccounts: vi.fn(async() => Object.values(accountDataBySlot).filter((d) => Boolean(d?.userId)).length)
   }
 }));
-vi.mock('@lib/getProxiedManagers', () => ({
-  createProxiedManagersForAccount: vi.fn((accountNumber) => ({
-    apiUpdatesManager: {attach: vi.fn()},
-    appPeersManager: {
-      getPeerString: vi.fn(async(peerId) => `u${peerId}`),
-      isForum: vi.fn(async() => false)
-    },
-    appMessagesManager: {
-      isMessageUnread: vi.fn(async() => true)
-    },
-    appUsersManager: {
-      getSelf: vi.fn(async() => ({id: 9000 + accountNumber, first_name: `Acc${accountNumber}`}))
-    }
-  }))
+vi.mock('@backend', () => ({
+  default: {
+    forAccount: vi.fn((accountNumber) => ({
+      session: {attachUpdates: vi.fn()},
+      peers: {
+        getPeerString: vi.fn(async(peerId) => `u${peerId}`),
+        isForum: vi.fn(async() => false)
+      },
+      messages: {
+        isMessageUnread: vi.fn(async() => true)
+      },
+      users: {
+        getSelf: vi.fn(async() => ({id: 9000 + accountNumber, first_name: `Acc${accountNumber}`}))
+      }
+    }))
+  }
 }));
 vi.mock('@lib/apiManagerProxy', () => ({
   default: {

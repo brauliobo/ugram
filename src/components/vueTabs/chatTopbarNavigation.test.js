@@ -16,6 +16,7 @@ import {
   createChatTopbarNavigation,
   openParticipantPermissions
 } from '@components/vueTabs/chatTopbarNavigation';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 function createHarness(overrides = {}) {
   const opened = [];
@@ -87,11 +88,11 @@ describe('chat topbar native navigation', () => {
   it('opens participant permissions and preserves the post-navigation pause', async() => {
     const participant = {_: 'channelParticipantAdmin', user_id: 7};
     const owner = {
-      managers: {
+      managers: ((__m) => { mockBackend({profile: {...__m.appProfileManager}}); return __m; })({
         appProfileManager: {
           getParticipant: vi.fn(() => Promise.resolve(participant))
         }
-      },
+      }),
       slider: {}
     };
 
@@ -105,11 +106,11 @@ describe('chat topbar native navigation', () => {
 
   it('keeps the missing-participant toast and skips permissions navigation', async() => {
     const owner = {
-      managers: {
+      managers: ((__m) => { mockBackend({profile: {...__m.appProfileManager}}); return __m; })({
         appProfileManager: {
           getParticipant: vi.fn(() => Promise.resolve())
         }
-      },
+      }),
       slider: {}
     };
 

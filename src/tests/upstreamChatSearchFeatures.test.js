@@ -66,6 +66,7 @@ import {createPeerLanguageController} from '@stores/peerLanguage';
 import useChatListUnreadOnly from '@stores/chatListUnreadOnly';
 import DialogsStorage from '@lib/storages/dialogs';
 import {FOLDER_ID_ALL, FOLDER_ID_ARCHIVE} from '@appManagers/constants';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 describe('Wave A Feature 1: chat-specific #tag@chat and $tag@chat search', () => {
   it('parses hashtags and cashtags with optional valid chat usernames', () => {
@@ -233,7 +234,7 @@ describe('Wave A Feature 3: Clear History', () => {
   });
 
   it('prompts with appropriate checkbox and invokes flushHistory with revoke flag', async() => {
-    const managers = {appMessagesManager: {flushHistory: mocks.flushHistory}};
+    const managers = ((__m) => { mockBackend({messages: {...__m.appMessagesManager, ...(__m.appMessagesManager?.filterMessagesByInputFilterFromStorage ? {filterCachedMessages: __m.appMessagesManager.filterMessagesByInputFilterFromStorage} : {})}}); return __m; })({appMessagesManager: {flushHistory: mocks.flushHistory}});
 
     // Private chat with another user -> checkbox shown, passes chosen revoke
     mocks.getPeer.mockReturnValue({_: 'user', id: 5, pFlags: {}});

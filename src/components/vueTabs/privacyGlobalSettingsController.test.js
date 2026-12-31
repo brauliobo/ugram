@@ -8,9 +8,6 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 import { afterEach, describe, expect, it, vi } from 'vitest';
-vi.mock('@/vue/adapters', () => ({
-    createManagerAccess: vi.fn()
-}));
 import { GiftsPrivacyController, LastSeenPrivacyController } from '@components/vueTabs/privacyGlobalSettingsController';
 function createManager(rules = [{ _: 'privacyValueAllowContacts' }]) {
     const manager = {

@@ -35,6 +35,7 @@ import {mergePreservedHistory} from '@/ugram/features/messageHistory';
 import {createShadowHideRule, matchesShadowHide} from '@/ugram/features/shadowHide';
 import {applyUgramHistoryBadge, decorateUgramHistoryBadge, decorateUgramShadowHide, markBubbleUgramDeleted} from '@components/chat/ugramHistory';
 import {setAppSettingsSilent} from '@stores/appSettings';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 function createMemoryBackedStorage() {
   const persisted = new Map();
@@ -279,18 +280,18 @@ describe('ugram AyuGram parity — deletion preservation & reload durability', (
     const restoredBubble = document.createElement('div');
     const restoredTimeSpan = document.createElement('span');
     decorateUgramHistoryBadge({
-      managers: {
+      managers: ((__m) => { mockBackend({history: {...__m.appUgramManager}}); return __m; })({
         appUgramManager: {
-          getMessageHistorySummary: async() => ({edits: 0, deletions: 1})
+          getMessageHistorySummary: async() => ({edits: 0, deletions: 1}),
+          getPeerHistorySummaryMap: async() => ({42: {edits: 0, deletions: 1}})
         }
-      },
+      }),
       bubble: restoredBubble,
-      message: {peerId: 1001, mid: 42},
+      message: {peerId: 1099, mid: 42},
       timeSpan: restoredTimeSpan,
       middleware: () => true
     });
-    await Promise.resolve();
-    await Promise.resolve();
+    await new Promise((resolveTimer) => setTimeout(resolveTimer, 0));
 
     expect(restoredBubble.classList.contains('is-ugram-deleted')).toBe(true);
     expect(restoredBubble.classList.contains('has-ugram-deletion')).toBe(true);

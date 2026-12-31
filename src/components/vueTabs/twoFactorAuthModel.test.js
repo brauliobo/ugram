@@ -9,6 +9,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 };
 import { describe, expect, it, vi } from 'vitest';
 import { createForgotPasswordController, createTwoFactorEmailConfirmationController, createTwoFactorEmailController, createTwoFactorPasswordController, getForgotPasswordViewState, getTwoFactorConfirmationLength, isTwoFactorPasswordNew, validateTwoFactorCode, validateTwoFactorEmail, validateTwoFactorHint, validateTwoFactorPasswordConfirmation } from '@components/vueTabs/twoFactorAuthModel';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 function state(overrides = {}) {
     return Object.assign({ _: 'account.password', pFlags: { has_password: false, has_recovery: false }, hint: '', pending_reset_date: undefined }, overrides);
 }
@@ -36,9 +37,9 @@ function navigation() {
     };
 }
 function managers(overrides = {}) {
-    return {
+    return ((__m) => { mockBackend({privacy: {...__m.passwordManager, ...(__m.passwordManager?.check ? {checkPassword: __m.passwordManager.check} : {}), ...(__m.passwordManager?.getInputCheckPassword ? {buildPasswordCheck: __m.passwordManager.getInputCheckPassword} : {}), ...(__m.passwordManager?.getState ? {getPasswordState: __m.passwordManager.getState} : {}), ...(__m.passwordManager?.requestRecovery ? {requestPasswordRecovery: __m.passwordManager.requestRecovery} : {}), ...(__m.passwordManager?.updateSettings ? {updatePasswordSettings: __m.passwordManager.updateSettings} : {})}}); return __m; })({
         passwordManager: Object.assign({ getState: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return state(); })), updateSettings: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return true; })), check: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return ({ _: 'auth.authorization' }); })), confirmPasswordEmail: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return true; })), confirmPasswordResetEmail: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return ({ _: 'auth.authorization' }); })), requestRecovery: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return ({ email_pattern: 'r***@example.com' }); })), resendPasswordEmail: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return true; })), cancelPasswordEmail: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return true; })), resetPassword: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return ({ _: 'account.resetPasswordOk' }); })), declinePasswordReset: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return true; })) }, overrides)
-    };
+    });
 }
 describe('two-factor auth model', () => {
     it('validates password, hint, email, code, and confirmation payloads', () => {

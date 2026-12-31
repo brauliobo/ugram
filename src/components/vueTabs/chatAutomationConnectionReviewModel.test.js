@@ -1,15 +1,16 @@
 import {describe, expect, it, vi} from 'vitest';
 import {createObservableSnapshot} from '@helpers/observableSnapshot';
 import {createChatAutomationConnectionReviewController} from '@components/vueTabs/chatAutomationConnectionReviewModel';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 function createHarness() {
   const reviewsSource = createObservableSnapshot([{botId: 42, device: 'Browser', location: 'Testland'}]);
-  const managers = {
+  const managers = ((__m) => { mockBackend({business: {...__m.appBusinessManager}}); return __m; })({
     appBusinessManager: {
       confirmBotConnection: vi.fn().mockResolvedValue(true),
       rejectBotConnection: vi.fn().mockResolvedValue(true)
     }
-  };
+  });
   const onSuccess = vi.fn();
   const onError = vi.fn();
   const controller = createChatAutomationConnectionReviewController({

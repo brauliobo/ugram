@@ -35,6 +35,7 @@ vi.mock('@helpers/themeController', () => ({
 import {mountVueRegion, VueRegionMode} from '@/vue';
 import PrivacyAndSecurityTab from '@components/vueTabs/PrivacyAndSecurityTab.vue';
 import GeneralSettingsTab from '@components/vueTabs/GeneralSettingsTab.vue';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 const mounted = [];
 
@@ -73,7 +74,7 @@ function createI18nAdapter() {
 }
 
 function createPrivacyManagers() {
-  return {
+  return ((__m) => { mockBackend({users: {...__m.appUsersManager, ...(__m.appUsersManager?.getApiUsers ? {fetchUsers: __m.appUsersManager.getApiUsers} : {}), ...(__m.appUsersManager?.getUserInput ? {resolveUserRef: __m.appUsersManager.getUserInput} : {})}, account: {...__m.appSeamlessLoginManager, ...__m.appAccountManager}, privacy: {...__m.passwordManager, ...(__m.passwordManager?.check ? {checkPassword: __m.passwordManager.check} : {}), ...(__m.passwordManager?.getInputCheckPassword ? {buildPasswordCheck: __m.passwordManager.getInputCheckPassword} : {}), ...(__m.passwordManager?.getState ? {getPasswordState: __m.passwordManager.getState} : {}), ...(__m.passwordManager?.requestRecovery ? {requestPasswordRecovery: __m.passwordManager.requestRecovery} : {}), ...(__m.passwordManager?.updateSettings ? {updatePasswordSettings: __m.passwordManager.updateSettings} : {}), ...__m.appPrivacyManager}, settings: {...__m.appStateManager}, payments: {...__m.appPaymentsManager, ...(__m.appPaymentsManager?.getInputInvoiceByPeerId ? {resolveInvoiceByPeer: __m.appPaymentsManager.getInputInvoiceByPeerId} : {}), ...(__m.appPaymentsManager?.getInputInvoiceBySlug ? {resolveInvoiceBySlug: __m.appPaymentsManager.getInputInvoiceBySlug} : {})}, messages: {...__m.appDraftsManager}}); return __m; })({
     appUsersManager: {getBlocked: vi.fn(async() => ({count: 0, peerIds: []}))},
     appSeamlessLoginManager: {getWebAuthorizations: vi.fn(async() => [])},
     passwordManager: {getState: vi.fn(async() => ({_: 'account.password', pFlags: {}}))},
@@ -90,7 +91,7 @@ function createPrivacyManagers() {
     },
     appPaymentsManager: {clearSavedInfo: vi.fn(async() => true)},
     appDraftsManager: {clearAllDrafts: vi.fn(async() => {})}
-  };
+  });
 }
 
 function mount(component, props) {

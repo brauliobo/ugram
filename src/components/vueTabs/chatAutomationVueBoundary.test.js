@@ -36,9 +36,9 @@ describe('Chat Automation Vue boundary', () => {
       read('./chatAutomationConnectionReviewModel.js') +
       read('../chat/chatAutomationPlateModel.js');
     expect(model).not.toMatch(/from ['"]vue['"]|solid-js|invokeApi/);
-    expect(model).toContain('appBusinessManager.updateConnectedBot');
-    expect(model).toContain('appBusinessManager.confirmBotConnection');
-    expect(model).toContain('appBusinessManager.toggleConnectedBotPaused');
+    expect(model).toContain('backend.business.updateConnectedBot');
+    expect(model).toContain('backend.business.confirmBotConnection');
+    expect(model).toContain('backend.business.toggleConnectedBotPaused');
   });
 
   it('renders connection reviews through Vue inside the shared suggestion host', () => {

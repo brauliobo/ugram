@@ -47,6 +47,7 @@ import ChatInput from '@components/chat/input';
 import {ChatType} from '@components/chat/chatType';
 import {RIGHT_COLUMN_ACTIVE_CLASSNAME} from '@components/sidebarRight';
 import {getCurrentAccount} from '@lib/accounts/getCurrentAccount';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 function flushMicrotasks() {
   return Promise.resolve().then(() => Promise.resolve()).then(() => Promise.resolve()).then(() => Promise.resolve());
@@ -110,12 +111,12 @@ describe('Chat native open & RPC storm elimination', () => {
         resolveBatch = resolve;
       }));
       const getMessageHistorySummary = vi.fn();
-      const managers = {
+      const managers = ((__m) => { mockBackend({history: {...__m.appUgramManager}}); return __m; })({
         appUgramManager: {
           getPeerHistorySummaryMap,
           getMessageHistorySummary
         }
-      };
+      });
 
       const peerId = 55001;
       const bubbles = [];
@@ -523,11 +524,11 @@ describe('Chat native open & RPC storm elimination', () => {
       const getPeerSettings = vi.fn(() => Promise.resolve({_: 'peerSettings', pFlags: {}}));
       const getGlobalPrivacySettings = vi.fn(() => Promise.resolve({_: 'globalPrivacySettings', pFlags: {}}));
       const getScheduledMessages = vi.fn(() => Promise.resolve([]));
-      rootScope.managers = {
+      rootScope.managers = ((__m) => { mockBackend({profile: {...__m.appProfileManager}, privacy: {...__m.appPrivacyManager}, messages: {...__m.appMessagesManager, ...(__m.appMessagesManager?.filterMessagesByInputFilterFromStorage ? {filterCachedMessages: __m.appMessagesManager.filterMessagesByInputFilterFromStorage} : {})}}); return __m; })({
         appProfileManager: {getProfileByPeerId, getPeerSettings},
         appPrivacyManager: {getGlobalPrivacySettings},
         appMessagesManager: {getScheduledMessages}
-      };
+      });
       const requestsSetPeerId = vi.fn(() => ({cached: false, result: Promise.resolve(() => {})}));
       const actionsSetPeerId = vi.fn(() => ({cached: false, result: Promise.resolve(() => {})}));
       const removeFeeSetPeerId = vi.fn(() => ({cached: false, result: Promise.resolve(() => {})}));

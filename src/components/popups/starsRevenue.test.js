@@ -17,9 +17,10 @@ vi.mock('@lib/rootScope', () => ({default: {
 vi.mock('@/vue/adapters', () => ({createI18nAdapter: vi.fn(() => ({dispose: vi.fn()}))}));
 
 import {StarsRevenueController} from '@components/popups/starsRevenue';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 function createManagers() {
-  return {
+  return ((__m) => { mockBackend({payments: {...__m.appPaymentsManager, ...(__m.appPaymentsManager?.getInputInvoiceByPeerId ? {resolveInvoiceByPeer: __m.appPaymentsManager.getInputInvoiceByPeerId} : {}), ...(__m.appPaymentsManager?.getInputInvoiceBySlug ? {resolveInvoiceBySlug: __m.appPaymentsManager.getInputInvoiceBySlug} : {})}, peers: {...__m.appPeersManager, ...(__m.appPeersManager?.getInputPeerById ? {resolvePeerRef: __m.appPeersManager.getInputPeerById} : {}), ...(__m.appPeersManager?.getOutputPeer ? {resolveOutputPeer: __m.appPeersManager.getOutputPeer} : {})}}); return __m; })({
     appPaymentsManager: {
       connectStarRefBot: vi.fn(async() => ({})),
       editConnectedStarRefBot: vi.fn(async() => ({})),
@@ -33,7 +34,7 @@ function createManagers() {
     appPeersManager: {
       getPeer: vi.fn(async() => ({_: 'user', first_name: 'Bot'}))
     }
-  };
+  });
 }
 
 describe('StarsRevenueController', () => {

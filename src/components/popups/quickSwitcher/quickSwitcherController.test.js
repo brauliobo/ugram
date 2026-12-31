@@ -4,6 +4,7 @@ import {
   fuzzyScore,
   QUICK_SWITCHER_KINDS
 } from '@components/popups/quickSwitcher/quickSwitcherController';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 describe('quickSwitcherController', () => {
   it('scores exact, prefix, word-boundary, and subsequence matches in descending priority', () => {
@@ -23,7 +24,7 @@ describe('quickSwitcherController', () => {
         ]
       })
     };
-    const managers = {
+    const managers = ((__m) => { mockBackend({dialogs: {...__m.dialogsStorage}, peers: {...__m.appPeersManager, ...(__m.appPeersManager?.getInputPeerById ? {resolvePeerRef: __m.appPeersManager.getInputPeerById} : {}), ...(__m.appPeersManager?.getOutputPeer ? {resolveOutputPeer: __m.appPeersManager.getOutputPeer} : {})}}); return __m; })({
       dialogsStorage: {
         getDialogs: vi.fn().mockResolvedValue({
           dialogs: [
@@ -40,7 +41,7 @@ describe('quickSwitcherController', () => {
         )),
         getPeerUsername: vi.fn(async(peerId) => (peerId === 101 ? 'alice' : 'designguild'))
       }
-    };
+    });
 
     const controller = createQuickSwitcherController({
       managers,
@@ -83,16 +84,17 @@ describe('quickSwitcherController', () => {
 
   it('prefers synchronous getPeer cache before falling back to appPeersManager.getPeer', async() => {
     const getPeer = vi.fn((peerId) => (peerId === 303 ? {_: 'channel', title: 'Cached Channel', username: 'cached'} : undefined));
-    const managers = {
+    const managers = ((__m) => { mockBackend({dialogs: {...__m.dialogsStorage}, peers: {...__m.appPeersManager, ...(__m.appPeersManager?.getInputPeerById ? {resolvePeerRef: __m.appPeersManager.getInputPeerById} : {}), ...(__m.appPeersManager?.getOutputPeer ? {resolveOutputPeer: __m.appPeersManager.getOutputPeer} : {})}}); return __m; })({
       dialogsStorage: {
         getDialogs: vi.fn().mockResolvedValue({
           dialogs: [{peerId: 303, unread_count: 0, pFlags: {}}]
         })
       },
       appPeersManager: {
-        getPeer: vi.fn()
+        getPeer: vi.fn(),
+        getPeerUsername: vi.fn(() => 'cached')
       }
-    };
+    });
     const controller = createQuickSwitcherController({managers, getPeer});
     await controller.load();
     expect(getPeer).toHaveBeenCalledWith(303);

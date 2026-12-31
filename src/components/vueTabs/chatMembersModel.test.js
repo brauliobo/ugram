@@ -16,6 +16,7 @@ import {
     getChatMemberRoleBadge,
     getChatMembersState
 } from '@components/vueTabs/chatMembersModel';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 const chat = {
     _: 'chat',
     id: 42,
@@ -24,14 +25,14 @@ const chat = {
     pFlags: { creator: true }
 };
 function makeManagers(overrides = {}) {
-    return Object.assign({ appChatsManager: {
+    return Object.assign(((__m) => { mockBackend({chats: {...__m.appChatsManager}, profile: {...__m.appProfileManager}}); return __m; })({ appChatsManager: {
             getChat: vi.fn().mockResolvedValue(chat),
             hasRights: vi.fn().mockResolvedValue(true),
             isBroadcast: vi.fn().mockResolvedValue(false),
             toggleParticipantsHidden: vi.fn().mockResolvedValue(undefined)
         }, appProfileManager: {
             getChannelFull: vi.fn().mockResolvedValue({ pFlags: { participants_hidden: true } })
-        }, getAppConfig: vi.fn().mockResolvedValue({ hidden_members_group_size_min: 200 }) }, overrides);
+        }, getAppConfig: vi.fn().mockResolvedValue({ hidden_members_group_size_min: 200 }) }), overrides);
 }
 describe('chat members model', () => {
     beforeEach(() => {

@@ -2,9 +2,10 @@ import {afterEach, describe, expect, it, vi} from 'vitest';
 import '@helpers/peerIdPolyfill';
 import {createChatAutomationPlateController} from '@components/chat/chatAutomationPlateModel';
 import {AppProfileManager} from '@appManagers/appProfileManager';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 function createController(overrides = {}) {
-  const managers = {
+  const managers = ((__m) => { mockBackend({profile: {...__m.appProfileManager}, business: {...__m.appBusinessManager}}); return __m; })({
     appProfileManager: {
       refreshPeerSettings: vi.fn().mockResolvedValue(undefined),
       refreshPeerSettingsIfNeeded: vi.fn().mockResolvedValue(undefined),
@@ -15,7 +16,7 @@ function createController(overrides = {}) {
       disablePeerConnectedBot: vi.fn().mockResolvedValue(undefined),
       ...overrides.appBusinessManager
     }
-  };
+  });
   const navigation = {openUrl: vi.fn()};
   const onVisibilityChange = vi.fn();
   return {
@@ -47,9 +48,9 @@ describe('chat automation plate controller', () => {
     const peerId = 30..toPeerId(false);
     let resolveDisable;
     const disablePromise = new Promise((resolve) => resolveDisable = resolve);
-    const {controller, managers} = createController({
+    const {controller, managers} = createController(((__m) => { mockBackend({business: {...__m.appBusinessManager}}); return __m; })({
       appBusinessManager: {disablePeerConnectedBot: vi.fn(() => disablePromise)}
-    });
+    }));
     controller.set(peerId, {
       _: 'peerSettings',
       pFlags: {business_bot_can_reply: true},
@@ -66,7 +67,7 @@ describe('chat automation plate controller', () => {
   it('restores failed toggles and opens manager URLs', async() => {
     const peerId = 30..toPeerId(false);
     const toggleConnectedBotPaused = vi.fn().mockRejectedValue(new Error('offline'));
-    const {controller, navigation} = createController({appBusinessManager: {toggleConnectedBotPaused}});
+    const {controller, navigation} = createController(((__m) => { mockBackend({business: {...__m.appBusinessManager}}); return __m; })({appBusinessManager: {toggleConnectedBotPaused}}));
     controller.set(peerId, {
       _: 'peerSettings',
       pFlags: {business_bot_can_reply: true},
@@ -106,7 +107,7 @@ describe('chat automation peer settings refresh', () => {
       users: []
     }));
     const manager = new AppProfileManager();
-    Object.assign(manager, {
+    Object.assign(manager, ((__m) => { mockBackend({session: {...__m.apiManager, ...(__m.apiManager?.getBaseDcId ? {getPrimaryEndpointId: __m.apiManager.getBaseDcId} : {}), ...__m.apiUpdatesManager, ...(__m.apiUpdatesManager?.attach ? {attachUpdates: __m.apiUpdatesManager.attach} : {}), ...(__m.apiUpdatesManager?.forceGetDifference ? {syncUpdates: __m.apiUpdatesManager.forceGetDifference} : {}), ...(__m.apiUpdatesManager?.processUpdateMessage ? {processUpdate: __m.apiUpdatesManager.processUpdateMessage} : {}), ...__m.rootScope}, chats: {...__m.appChatsManager}, peers: {...__m.appPeersManager, ...(__m.appPeersManager?.getInputPeerById ? {resolvePeerRef: __m.appPeersManager.getInputPeerById} : {}), ...(__m.appPeersManager?.getOutputPeer ? {resolveOutputPeer: __m.appPeersManager.getOutputPeer} : {})}, settings: {...__m.appStateManager}, users: {...__m.appUsersManager, ...(__m.appUsersManager?.getApiUsers ? {fetchUsers: __m.appUsersManager.getApiUsers} : {}), ...(__m.appUsersManager?.getUserInput ? {resolveUserRef: __m.appUsersManager.getUserInput} : {})}}); return __m; })({
       apiManager: {invokeApiSingleProcess},
       apiUpdatesManager: {
         addMultipleEventsListeners: (listeners) => updateListeners = listeners,
@@ -122,7 +123,7 @@ describe('chat automation peer settings refresh', () => {
       appStateManager: {getState: vi.fn().mockResolvedValue({botCommands: {}})},
       appUsersManager: {saveApiUsers: vi.fn()},
       rootScope: {addEventListener: vi.fn(), dispatchEvent}
-    });
+    }));
     await manager.after();
     await manager.refreshPeerSettings(peerId);
     expect(invokeApiSingleProcess).toHaveBeenCalledWith(expect.objectContaining({

@@ -1,4 +1,5 @@
 import {createPasscodeLockController, PasscodeMismatchError, toggleShortcutKey} from '@components/vueTabs/passcodeLockModel';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 function settingsAdapter(initial) {
   const settings = structuredClone(initial);
@@ -31,7 +32,7 @@ describe('passcode lock view models', () => {
       lockShortcut: ['Ctrl']
     }});
     const controller = createPasscodeLockController({
-      managers: {appStateManager: {getState: async () => ({settings: adapter.getSnapshot()})}},
+      managers: ((__m) => { mockBackend({settings: {...__m.appStateManager}}); return __m; })({appStateManager: {getState: async () => ({settings: adapter.getSnapshot()})}}),
       settingsAdapter: adapter
     });
 
@@ -55,7 +56,7 @@ describe('passcode lock view models', () => {
   it('publishes a retryable error state when settings cannot be loaded', async () => {
     const adapter = settingsAdapter({passcode: {}});
     const controller = createPasscodeLockController({
-      managers: {appStateManager: {getState: async () => { throw new Error('offline'); }}},
+      managers: ((__m) => { mockBackend({settings: {...__m.appStateManager}}); return __m; })({appStateManager: {getState: async () => { throw new Error('offline'); }}}),
       settingsAdapter: adapter
     });
 

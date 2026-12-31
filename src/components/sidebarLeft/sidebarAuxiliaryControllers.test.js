@@ -1,6 +1,7 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {createBirthdaySuggestionsController} from './birthdaySuggestionsController';
 import {createGlobalPostsSearchController} from './globalPostsSearchController';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 function createAccessor(initial) {
   let value = initial;
@@ -59,14 +60,14 @@ describe('sidebar auxiliary controllers', () => {
       tomorrow: [{peerId: 13}],
       yesterday: []
     };
-    const managers = {
+    const managers = ((__m) => { mockBackend({payments: {...__m.appGiftsManager}, account: {...__m.appPromoManager}}); return __m; })({
       appGiftsManager: {getStarGiftOptions: vi.fn(async() => [])},
       appPromoManager: {
         dismissSuggestion: vi.fn(async() => {}),
         getContactBirthdays: vi.fn(async() => birthdays),
         getPromoData: vi.fn(async() => ({pendingSuggestions: [], dismissedSuggestions: []}))
       }
-    };
+    });
     const controller = createBirthdaySuggestionsController({
       appStateSource: appState,
       dismissedSuggestions: dismissed,
@@ -102,7 +103,7 @@ describe('sidebar auxiliary controllers', () => {
     ];
     const controller = createGlobalPostsSearchController({
       bindResultList: vi.fn(),
-      managers: {
+      managers: ((__m) => { mockBackend({messages: {...__m.appMessagesManager, ...(__m.appMessagesManager?.filterMessagesByInputFilterFromStorage ? {filterCachedMessages: __m.appMessagesManager.filterMessagesByInputFilterFromStorage} : {})}}); return __m; })({
         appMessagesManager: {
           checkSearchPostsFlood: vi.fn(async() => ({
             pFlags: {query_is_free: true},
@@ -114,7 +115,7 @@ describe('sidebar auxiliary controllers', () => {
             return {messages: pages.shift() || [], nextRate: requests.length};
           })
         }
-      },
+      }),
       premium,
       renderResults: async({messages, query}) => messages.map((message) => {
         const element = document.createElement('button');

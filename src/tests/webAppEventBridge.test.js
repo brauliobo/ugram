@@ -1,6 +1,7 @@
 import EventListenerBase from '@helpers/eventListenerBase';
 import ListenerSetter from '@helpers/listenerSetter';
 import {attachWebAppEventBridge} from '@components/webAppHandlers';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 const mocks = vi.hoisted(() => {
   class SimpleEmitter {
@@ -252,7 +253,7 @@ function createHarness(overrides = {}) {
 
   const body = document.createElement('div');
   const listenerSetter = new ListenerSetter();
-  const managers = {
+  const managers = ((__m) => { mockBackend({bots: {...__m.appAttachMenuBotsManager, ...__m.appBotsManager, ...__m.appInlineBotsManager}, payments: {...__m.appPaymentsManager, ...(__m.appPaymentsManager?.getInputInvoiceByPeerId ? {resolveInvoiceByPeer: __m.appPaymentsManager.getInputInvoiceByPeerId} : {}), ...(__m.appPaymentsManager?.getInputInvoiceBySlug ? {resolveInvoiceBySlug: __m.appPaymentsManager.getInputInvoiceBySlug} : {})}, messages: {...__m.appMessagesManager, ...(__m.appMessagesManager?.filterMessagesByInputFilterFromStorage ? {filterCachedMessages: __m.appMessagesManager.filterMessagesByInputFilterFromStorage} : {})}, profile: {...__m.appProfileManager}, stickers: {...__m.appStickersManager, ...__m.appEmojiManager}, users: {...__m.appUsersManager, ...(__m.appUsersManager?.getApiUsers ? {fetchUsers: __m.appUsersManager.getApiUsers} : {}), ...(__m.appUsersManager?.getUserInput ? {resolveUserRef: __m.appUsersManager.getUserInput} : {})}, stories: {...__m.appStoriesManager, ...(__m.appStoriesManager?.report ? {reportStory: __m.appStoriesManager.report} : {}), ...(__m.appStoriesManager?.togglePinned ? {togglePinnedStory: __m.appStoriesManager.togglePinned} : {}), ...(__m.appStoriesManager?.togglePinnedToTop ? {toggleStoryPinnedToTop: __m.appStoriesManager.togglePinnedToTop} : {})}, session: {...__m.rootScope}}); return __m; })({
     appAttachMenuBotsManager: {
       invokeWebViewCustomMethod: vi.fn(async() => ({_: 'dataJSON', data: JSON.stringify({key1: 'value1'})})),
       sendWebViewData: vi.fn(async() => undefined)
@@ -299,7 +300,7 @@ function createHarness(overrides = {}) {
     rootScope: {
       getPremium: vi.fn(async() => true)
     }
-  };
+  });
 
   const webApp = {
     body,

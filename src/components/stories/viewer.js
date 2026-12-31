@@ -82,7 +82,6 @@ export async function createStoriesViewerWithPeer(props) {
       hydratedRing[existingIdx] = storyItem;
       return createStoriesViewer({
         ...props,
-        managers,
         peers: [{
           peerId: props.peerId,
           stories: hydratedRing,
@@ -94,7 +93,7 @@ export async function createStoriesViewerWithPeer(props) {
         storyIndex: existingIdx
       });
     }
-    return createStoriesViewerWithStory({...props, managers, storyItem, singleStory: true});
+    return createStoriesViewerWithStory({...props, storyItem, singleStory: true});
   }
 
   if(!ringStories.length) {
@@ -108,7 +107,6 @@ export async function createStoriesViewerWithPeer(props) {
 
   return createStoriesViewer({
     ...props,
-    managers,
     peers: [{
       peerId: props.peerId,
       stories: ringStories,

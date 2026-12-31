@@ -25,6 +25,7 @@ vi.mock('@components/wrappers/getPeerTitle', () => ({
     default: mocks.getPeerTitle
 }));
 import leaveCommunityWithConfirmation, { canLeaveCommunity } from '@components/communities/leaveCommunity';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 describe('Community leave flow', () => {
     beforeEach(() => {
         vi.clearAllMocks();
@@ -75,11 +76,11 @@ describe('Community leave flow', () => {
         })).toBe(false);
     });
     it('confirms with a danger action and leaves only the Community', () => __awaiter(void 0, void 0, void 0, function* () {
-        const managers = {
+        const managers = ((__m) => { mockBackend({chats: {...__m.appChatsManager}}); return __m; })({
             appChatsManager: {
                 leave: mocks.leaveCommunity
             }
-        };
+        });
         yield expect(leaveCommunityWithConfirmation({
             communityId: 123,
             managers
@@ -99,11 +100,11 @@ describe('Community leave flow', () => {
         mocks.confirm.mockRejectedValue(undefined);
         yield expect(leaveCommunityWithConfirmation({
             communityId: 123,
-            managers: {
+            managers: ((__m) => { mockBackend({chats: {...__m.appChatsManager}}); return __m; })({
                 appChatsManager: {
                     leave: mocks.leaveCommunity
                 }
-            }
+            })
         })).resolves.toBe(false);
         expect(mocks.leaveCommunity).not.toHaveBeenCalled();
     }));
@@ -113,11 +114,11 @@ describe('Community leave flow', () => {
         mocks.leaveCommunity.mockRejectedValue(error);
         yield expect(leaveCommunityWithConfirmation({
             communityId: 123,
-            managers: {
+            managers: ((__m) => { mockBackend({chats: {...__m.appChatsManager}}); return __m; })({
                 appChatsManager: {
                     leave: mocks.leaveCommunity
                 }
-            }
+            })
         })).resolves.toBe(false);
         expect(consoleError).toHaveBeenCalledWith('leave community error', error);
         expect(mocks.toast).toHaveBeenCalledWith({

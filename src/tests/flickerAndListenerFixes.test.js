@@ -67,6 +67,20 @@ const mocks = vi.hoisted(() => {
   };
 });
 
+vi.mock('@backend', () => ({
+  default: {
+    privacy: mocks.rootScope.managers.appPrivacyManager,
+    stories: mocks.rootScope.managers.appStoriesManager,
+    dialogs: mocks.rootScope.managers.dialogsStorage,
+    session: mocks.rootScope.managers.rootScope,
+    calls: {
+      getGroupCallPreview: vi.fn(async() => ({call: {id: '1', participants_count: 1}, participants: []}))
+    },
+    messages: {
+      isDialogUnread: vi.fn(async() => false)
+    }
+  }
+}));
 vi.mock('@lib/rootScope', () => ({default: mocks.rootScope}));
 vi.mock('@components/avatarNew', () => ({avatarNew: mocks.avatarNew}));
 vi.mock('@components/wrappers/recentForumTopics', () => ({
@@ -152,6 +166,7 @@ import {matchesProfilePeerEvent} from '@components/profile/peerProfileController
 import {reconcileCommunityDialog} from '@stores/communities';
 import {reconcilePeer} from '@stores/peers';
 import {i18n} from '@lib/langPack';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 const deferred = () => {
   let resolve;
@@ -325,7 +340,7 @@ describe('flicker, clear-before-await, and listener filtering fixes', () => {
     }));
     const controller = createChatGroupCallPlateController({
       eventSource: mocks.rootScope,
-      managers: {appGroupCallsManager: {getGroupCallPreview}}
+      managers: ((__m) => { mockBackend({calls: {...__m.appGroupCallsManager, ...(__m.appGroupCallsManager?.saveApiParticipant ? {saveParticipant: __m.appGroupCallsManager.saveApiParticipant} : {})}}); return __m; })({appGroupCallsManager: {getGroupCallPreview}})
     });
 
     controller.setPeerId(peerId);
@@ -364,10 +379,10 @@ describe('flicker, clear-before-await, and listener filtering fixes', () => {
       controller: {
         container,
         hide: vi.fn(),
-        managers: {
+        managers: ((__m) => { mockBackend({messages: {...__m.appMessagesManager, ...(__m.appMessagesManager?.filterMessagesByInputFilterFromStorage ? {filterCachedMessages: __m.appMessagesManager.filterMessagesByInputFilterFromStorage} : {})}, dialogs: {...__m.dialogsStorage}}); return __m; })({
           appMessagesManager: {isDialogUnread},
           dialogsStorage: {getAnyDialog}
-        },
+        }),
         middleware: mw.get()
       },
       options: {peerId}

@@ -6,6 +6,7 @@ import {
   createPrivacyAndSecurityNavigationController,
   PRIVACY_NAVIGATION_TARGETS
 } from '@components/vueTabs/privacyAndSecurityNavigation';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 function createHarness() {
   const calls = [];
@@ -31,12 +32,12 @@ function createHarness() {
     }
   };
   const passwordManager = {resendPasswordEmail: vi.fn(() => Promise.resolve())};
-  const controller = createPrivacyAndSecurityNavigationController({
+  const controller = createPrivacyAndSecurityNavigationController(((__m) => { mockBackend({privacy: {...__m.passwordManager, ...(__m.passwordManager?.check ? {checkPassword: __m.passwordManager.check} : {}), ...(__m.passwordManager?.getInputCheckPassword ? {buildPasswordCheck: __m.passwordManager.getInputCheckPassword} : {}), ...(__m.passwordManager?.getState ? {getPasswordState: __m.passwordManager.getState} : {}), ...(__m.passwordManager?.requestRecovery ? {requestPasswordRecovery: __m.passwordManager.requestRecovery} : {}), ...(__m.passwordManager?.updateSettings ? {updatePasswordSettings: __m.passwordManager.updateSettings} : {})}}); return __m; })({
     navigation,
     passwordManager,
     formatEmailPattern: (pattern) => `wrapped:${pattern}`
-  });
-  return {calls, tabs, controller, passwordManager};
+  }));
+  return ((__m) => { mockBackend({privacy: {...__m.passwordManager, ...(__m.passwordManager?.check ? {checkPassword: __m.passwordManager.check} : {}), ...(__m.passwordManager?.getInputCheckPassword ? {buildPasswordCheck: __m.passwordManager.getInputCheckPassword} : {}), ...(__m.passwordManager?.getState ? {getPasswordState: __m.passwordManager.getState} : {}), ...(__m.passwordManager?.requestRecovery ? {requestPasswordRecovery: __m.passwordManager.requestRecovery} : {}), ...(__m.passwordManager?.updateSettings ? {updatePasswordSettings: __m.passwordManager.updateSettings} : {})}}); return __m; })({calls, tabs, controller, passwordManager});
 }
 
 describe('privacy and security navigation controller', () => {

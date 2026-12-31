@@ -9,6 +9,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 };
 import '@helpers/peerIdPolyfill';
 import { createChatInviteLinkController, createChatInviteLinksController } from '@components/vueTabs/inviteLinksModel';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 function invite(link, title, extra = {}) {
     return Object.assign({ _: 'chatInviteExported', link,
         title, admin_id: 10, date: 100, start_date: 100, expire_date: 0, usage_limit: 0, usage: 0, requested: 0, pFlags: {} }, extra);
@@ -37,7 +38,7 @@ describe('inviteLinksModel', () => {
         const second = invite('https://t.me/+second', 'Second link');
         const revoked = invite('https://t.me/+revoked', 'Revoked link', { pFlags: { revoked: true } });
         const calls = [];
-        const managers = {
+        const managers = ((__m) => { mockBackend({chats: {...__m.appChatsManager, ...__m.appChatInvitesManager}, profile: {...__m.appProfileManager}}); return __m; })({
             appChatsManager: { getChat: () => __awaiter(void 0, void 0, void 0, function* () { return chat(); }) },
             appProfileManager: { getChatFull: () => __awaiter(void 0, void 0, void 0, function* () { return full(); }) },
             appChatInvitesManager: {
@@ -69,7 +70,7 @@ describe('inviteLinksModel', () => {
                     calls.push('delete-all');
                 })
             }
-        };
+        });
         const controller = createChatInviteLinksController({
             payload: { chatId: 77 },
             managers
@@ -107,7 +108,7 @@ describe('inviteLinksModel', () => {
                 chatId: 77,
                 chatInvite: invite('https://t.me/+requests', 'Requests', { requested: 1 })
             },
-            managers: {
+            managers: ((__m) => { mockBackend({chats: {...__m.appChatInvitesManager, ...__m.appChatsManager}}); return __m; })({
                 appChatInvitesManager: {
                     getChatInviteImporters: () => __awaiter(void 0, void 0, void 0, function* () {
                         return ({
@@ -123,7 +124,7 @@ describe('inviteLinksModel', () => {
                         actions.push([peerId, approved]);
                     })
                 }
-            }
+            })
         });
         yield controller.load('ada');
         expect(controller.getSnapshot().rows[0]).toMatchObject({ title: 'Ada', username: 'ada', requested: true });

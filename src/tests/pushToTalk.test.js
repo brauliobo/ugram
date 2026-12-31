@@ -25,6 +25,7 @@ vi.mock('@lib/calls/e2e/encryptWorkerHost', () => ({
 import GroupCallInstance from '@lib/calls/groupCallInstance';
 import {mountVueRegion, VueRegionMode} from '@/vue';
 import SpeakersAndCameraTab from '@components/vueTabs/SpeakersAndCameraTab.vue';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 function createMemoryStorage() {
   const map = new Map();
@@ -301,12 +302,12 @@ describe('GroupCallInstance Push-to-Talk integration', () => {
     const prefs = createUserPreferencesStore({storage: createMemoryStorage()});
     setPushToTalkSettings({enabled: true, shortcut: 'Space', releaseDelayMs: 100}, prefs);
 
-    const managers = {
+    const managers = ((__m) => { mockBackend({calls: {...__m.appGroupCallsManager, ...(__m.appGroupCallsManager?.saveApiParticipant ? {saveParticipant: __m.appGroupCallsManager.saveApiParticipant} : {})}}); return __m; })({
       appGroupCallsManager: {
         editParticipant: vi.fn(async() => {}),
         hangUp: vi.fn(async() => {})
       }
-    };
+    });
     const instance = new GroupCallInstance({
       id: '9001',
       chatId: 123,

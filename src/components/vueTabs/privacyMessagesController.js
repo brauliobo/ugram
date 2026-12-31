@@ -10,7 +10,7 @@ export function createMessagesPrivacyManagers() {
         getGlobalPrivacySettings: () => privacyManager.getGlobalPrivacySettings(),
         setGlobalPrivacySettings: (settings) => privacyManager.setGlobalPrivacySettings(settings),
         setPrivacy: (inputKey, rules) => privacyManager.setPrivacy(inputKey, rules),
-        getUserInput: (userId) => usersManager.getUserInput(userId),
+        getUserInput: (userId) => (usersManager.resolveUserRef || usersManager.getUserInput).call(usersManager, userId),
         getAppConfig: () => backend.session.getAppConfig()
     };
 }

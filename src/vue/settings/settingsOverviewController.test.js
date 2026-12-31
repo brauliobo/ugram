@@ -1,6 +1,7 @@
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {createSettingsOverviewController} from './settingsOverviewController';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 function deferred() {
   let resolve;
@@ -18,7 +19,7 @@ function createPeerId(value) {
 function createFixture() {
   const peerId = createPeerId(17);
   const calls = [];
-  const managers = {
+  const managers = ((__m) => { mockBackend({payments: {...__m.appGiftsManager, ...__m.appPaymentsManager, ...(__m.appPaymentsManager?.getInputInvoiceByPeerId ? {resolveInvoiceByPeer: __m.appPaymentsManager.getInputInvoiceByPeerId} : {}), ...(__m.appPaymentsManager?.getInputInvoiceBySlug ? {resolveInvoiceBySlug: __m.appPaymentsManager.getInputInvoiceBySlug} : {})}, messages: {...__m.appMessagesManager, ...(__m.appMessagesManager?.filterMessagesByInputFilterFromStorage ? {filterCachedMessages: __m.appMessagesManager.filterMessagesByInputFilterFromStorage} : {})}, peers: {...__m.appPeersManager, ...(__m.appPeersManager?.getInputPeerById ? {resolvePeerRef: __m.appPeersManager.getInputPeerById} : {}), ...(__m.appPeersManager?.getOutputPeer ? {resolveOutputPeer: __m.appPeersManager.getOutputPeer} : {})}, profile: {...__m.appProfileManager}, users: {...__m.appUsersManager, ...(__m.appUsersManager?.getApiUsers ? {fetchUsers: __m.appUsersManager.getApiUsers} : {}), ...(__m.appUsersManager?.getUserInput ? {resolveUserRef: __m.appUsersManager.getUserInput} : {})}}); return __m; })({
     appGiftsManager: {
       getPremiumGiftOptions: vi.fn(async() => [{
         currency: 'USD',
@@ -67,7 +68,7 @@ function createFixture() {
       searchContacts: vi.fn(async() => ({my_results: [peerId], results: []})),
       getUserInput: vi.fn(async() => ({_: 'inputUser', user_id: 17}))
     }
-  };
+  });
   return {calls, managers, peerId};
 }
 

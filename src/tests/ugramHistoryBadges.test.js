@@ -25,6 +25,7 @@ import {
   invalidateUgramHistorySummaryCache,
   markBubbleUgramDeleted
 } from '@components/chat/ugramHistory';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 function createBubbleFixture({withNativeEdited = false} = {}) {
   const bubble = document.createElement('div');
@@ -140,7 +141,7 @@ describe('ugram history badges — edited + deleted coexistence', () => {
 
   test('markBubbleUgramDeleted preserves existing edited badge count on live-edited bubble', () => {
     const {bubble, timeSpan, timeInner} = createBubbleFixture({withNativeEdited: true});
-    const managers = {appUgramManager: {getMessageHistory: vi.fn().mockResolvedValue([])}};
+    const managers = ((__m) => { mockBackend({history: {...__m.appUgramManager}}); return __m; })({appUgramManager: {getMessageHistory: vi.fn().mockResolvedValue([])}});
     const message = {_: 'message', peerId: 500, mid: 12, message: 'after edit', edit_date: 1700000100};
 
     applyUgramHistoryBadge(bubble, timeSpan, {edits: 4, deletions: 0}, {managers, message});
@@ -185,11 +186,11 @@ describe('ugram history badges — edited + deleted coexistence', () => {
     const message = {_: 'message', peerId: 502, mid: 14, message: 'edited earlier', edit_date: 1700000300};
 
     decorateUgramHistoryBadge({
-      managers: {
+      managers: ((__m) => { mockBackend({history: {...__m.appUgramManager}}); return __m; })({
         appUgramManager: {
           getPeerHistorySummaryMap: async() => ({'14': {edits: 0, deletions: 1}})
         }
-      },
+      }),
       bubble,
       message,
       timeSpan,
@@ -218,11 +219,11 @@ describe('ugram history badges — edited + deleted coexistence', () => {
     });
 
     decorateUgramHistoryBadge({
-      managers: {
+      managers: ((__m) => { mockBackend({history: {...__m.appUgramManager}}); return __m; })({
         appUgramManager: {
           getPeerHistorySummaryMap: () => summaryPromise
         }
-      },
+      }),
       bubble,
       message,
       timeSpan,
@@ -274,7 +275,7 @@ describe('ugram history badges — edited + deleted coexistence', () => {
       }
     ];
     const getMessageHistory = vi.fn().mockResolvedValue(records);
-    const managers = {appUgramManager: {getMessageHistory}};
+    const managers = ((__m) => { mockBackend({history: {...__m.appUgramManager}}); return __m; })({appUgramManager: {getMessageHistory}});
 
     applyUgramHistoryBadge(bubble, timeSpan, {edits: 1, deletions: 1}, {managers, message});
 

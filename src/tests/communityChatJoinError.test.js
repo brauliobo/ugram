@@ -6,15 +6,16 @@ vi.mock('@components/toast', () => ({
     toastNew: mocks.toastNew
 }));
 import handleCommunityChatJoinError from '@components/communities/handleCommunityChatJoinError';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 function createOptions(errorType, isBroadcast = false) {
     const getChatFull = vi.fn().mockResolvedValue(undefined);
     const options = {
         error: { type: errorType },
         isBroadcast,
         communityId: 10,
-        managers: {
+        managers: ((__m) => { mockBackend({profile: {...__m.appProfileManager}}); return __m; })({
             appProfileManager: { getChatFull }
-        }
+        })
     };
     return { getChatFull, options };
 }

@@ -39,6 +39,9 @@ vi.mock('@lib/langPack', () => ({
     return element;
   }
 }));
+vi.mock('@backend', () => ({
+  default: {payments: {resolveGiftOffer: mocks.resolveOffer}}
+}));
 vi.mock('@lib/rootScope', () => ({
   default: {managers: {appGiftsManager: {resolveGiftOffer: mocks.resolveOffer}}}
 }));

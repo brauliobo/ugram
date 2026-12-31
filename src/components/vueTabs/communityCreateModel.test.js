@@ -1,8 +1,9 @@
 import '@helpers/peerIdPolyfill';
 import {createCommunityCreateController, validateCommunityTitle} from '@components/vueTabs/communityCreateModel';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 function createOptions(overrides = {}) {
-  const managers = {
+  const managers = ((__m) => { mockBackend({communities: {...__m.appCommunitiesManager}, chats: {...__m.appChatsManager}}); return __m; })({
     appCommunitiesManager: {
       createCommunity: vi.fn().mockResolvedValue(50),
       togglePeerLink: vi.fn().mockResolvedValue({status: 'linked'}),
@@ -12,7 +13,7 @@ function createOptions(overrides = {}) {
       editTitle: vi.fn().mockResolvedValue(undefined),
       editPhoto: vi.fn().mockResolvedValue(undefined)
     }
-  };
+  });
   return {
     peerId: 20..toPeerId(true),
     managers,

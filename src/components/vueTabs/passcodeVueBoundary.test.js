@@ -7,8 +7,7 @@ const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 vi.mock('@/vue/adapters', () => ({
   createAdapterLifecycle: vi.fn(),
   createAppSettingsAdapter: vi.fn(),
-  createI18nAdapter: vi.fn(),
-  createManagerAccess: vi.fn()
+  createI18nAdapter: vi.fn()
 }));
 vi.mock('@components/vueTabs/PasscodeLottie.vue', () => ({default: {}}));
 

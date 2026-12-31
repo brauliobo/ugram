@@ -9,6 +9,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 };
 import { describe, expect, it, vi } from 'vitest';
 import { createPrivacyAndSecurityController, describeMessagesPrivacy, describePrivacyRules, getPrivacyRowText, isPremiumFeaturesHidden } from '@components/vueTabs/privacyAndSecurityModel';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 const appConfig = {
     autoarchive_setting_available: true,
     premium_purchase_blocked: false,
@@ -46,7 +47,7 @@ function createManagers() {
             _: 'privacyValueDisallowUsers',
             users: [11]
         }];
-    const managers = {
+    const managers = ((__m) => { mockBackend({users: {...__m.appUsersManager, ...(__m.appUsersManager?.getApiUsers ? {fetchUsers: __m.appUsersManager.getApiUsers} : {}), ...(__m.appUsersManager?.getUserInput ? {resolveUserRef: __m.appUsersManager.getUserInput} : {})}, account: {...__m.appSeamlessLoginManager}, privacy: {...__m.passwordManager, ...(__m.passwordManager?.check ? {checkPassword: __m.passwordManager.check} : {}), ...(__m.passwordManager?.getInputCheckPassword ? {buildPasswordCheck: __m.passwordManager.getInputCheckPassword} : {}), ...(__m.passwordManager?.getState ? {getPasswordState: __m.passwordManager.getState} : {}), ...(__m.passwordManager?.requestRecovery ? {requestPasswordRecovery: __m.passwordManager.requestRecovery} : {}), ...(__m.passwordManager?.updateSettings ? {updatePasswordSettings: __m.passwordManager.updateSettings} : {}), ...__m.appPrivacyManager}, settings: {...__m.appStateManager}, payments: {...__m.appPaymentsManager, ...(__m.appPaymentsManager?.getInputInvoiceByPeerId ? {resolveInvoiceByPeer: __m.appPaymentsManager.getInputInvoiceByPeerId} : {}), ...(__m.appPaymentsManager?.getInputInvoiceBySlug ? {resolveInvoiceBySlug: __m.appPaymentsManager.getInputInvoiceBySlug} : {})}, messages: {...__m.appDraftsManager}}); return __m; })({
         appUsersManager: {
             getBlocked: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return ({ count: 2, peerIds: [11, 12] }); }))
         },
@@ -91,7 +92,7 @@ function createManagers() {
         appDraftsManager: {
             clearAllDrafts: vi.fn(() => __awaiter(this, void 0, void 0, function* () { }))
         }
-    };
+    });
     return { managers, savedGlobalSettings, savedContentSettings };
 }
 describe('privacy and security model', () => {

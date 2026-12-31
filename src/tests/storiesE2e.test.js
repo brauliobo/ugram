@@ -18,6 +18,7 @@ vi.mock('@components/toast', () => ({
 }));
 
 import {createStoriesViewerWithPeer} from '@components/stories/viewer';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 async function flushUi(rounds = 6) {
   for(let i = 0; i < rounds; i++) {
@@ -131,7 +132,7 @@ describe('Stories viewer mocked-API E2E flows (notification click, skipped hydra
       if(id === 30) return story3Full;
       return story1;
     });
-    const managers = {
+    const managers = ((__m) => { mockBackend({stories: {...__m.appStoriesManager, ...(__m.appStoriesManager?.report ? {reportStory: __m.appStoriesManager.report} : {}), ...(__m.appStoriesManager?.togglePinned ? {togglePinnedStory: __m.appStoriesManager.togglePinned} : {}), ...(__m.appStoriesManager?.togglePinnedToTop ? {toggleStoryPinnedToTop: __m.appStoriesManager.togglePinnedToTop} : {})}, peers: {...__m.appPeersManager, ...(__m.appPeersManager?.getInputPeerById ? {resolvePeerRef: __m.appPeersManager.getInputPeerById} : {}), ...(__m.appPeersManager?.getOutputPeer ? {resolveOutputPeer: __m.appPeersManager.getOutputPeer} : {})}}); return __m; })({
       appStoriesManager: {
         getPeerStories: vi.fn(async() => ({
           max_read_id: 10,
@@ -143,7 +144,7 @@ describe('Stories viewer mocked-API E2E flows (notification click, skipped hydra
       appPeersManager: {
         getPeer: vi.fn(async() => ({_: 'user', id: 501, first_name: 'Maria', last_name: 'Silva'}))
       }
-    };
+    });
 
     // Simulate clicking a story notification for peerId=501, storyId=20
     activeHandle = await createStoriesViewerWithPeer({peerId: 501, id: 20, managers});
@@ -181,7 +182,7 @@ describe('Stories viewer mocked-API E2E flows (notification click, skipped hydra
 
   it('plays video stories and supports mute/unmute and pause/play controls', async() => {
     const vidStory = makeVideoStory(77, {caption: 'Clip caption'});
-    const managers = {
+    const managers = ((__m) => { mockBackend({stories: {...__m.appStoriesManager, ...(__m.appStoriesManager?.report ? {reportStory: __m.appStoriesManager.report} : {}), ...(__m.appStoriesManager?.togglePinned ? {togglePinnedStory: __m.appStoriesManager.togglePinned} : {}), ...(__m.appStoriesManager?.togglePinnedToTop ? {toggleStoryPinnedToTop: __m.appStoriesManager.togglePinnedToTop} : {})}, peers: {...__m.appPeersManager, ...(__m.appPeersManager?.getInputPeerById ? {resolvePeerRef: __m.appPeersManager.getInputPeerById} : {}), ...(__m.appPeersManager?.getOutputPeer ? {resolveOutputPeer: __m.appPeersManager.getOutputPeer} : {})}}); return __m; })({
       appStoriesManager: {
         getPeerStories: vi.fn(async() => ({max_read_id: 0, stories: [vidStory]})),
         getStoryById: vi.fn(async() => vidStory),
@@ -190,7 +191,7 @@ describe('Stories viewer mocked-API E2E flows (notification click, skipped hydra
       appPeersManager: {
         getPeer: vi.fn(async() => ({_: 'user', id: 700, first_name: 'Carlos'}))
       }
-    };
+    });
 
     activeHandle = await createStoriesViewerWithPeer({peerId: 700, id: 77, managers});
     await flushUi();
@@ -216,7 +217,7 @@ describe('Stories viewer mocked-API E2E flows (notification click, skipped hydra
   });
 
   it('shows expired toast and does NOT open a black viewer when notified story is expired or deleted', async() => {
-    const managers = {
+    const managers = ((__m) => { mockBackend({stories: {...__m.appStoriesManager, ...(__m.appStoriesManager?.report ? {reportStory: __m.appStoriesManager.report} : {}), ...(__m.appStoriesManager?.togglePinned ? {togglePinnedStory: __m.appStoriesManager.togglePinned} : {}), ...(__m.appStoriesManager?.togglePinnedToTop ? {toggleStoryPinnedToTop: __m.appStoriesManager.togglePinnedToTop} : {})}, peers: {...__m.appPeersManager, ...(__m.appPeersManager?.getInputPeerById ? {resolvePeerRef: __m.appPeersManager.getInputPeerById} : {}), ...(__m.appPeersManager?.getOutputPeer ? {resolveOutputPeer: __m.appPeersManager.getOutputPeer} : {})}}); return __m; })({
       appStoriesManager: {
         getPeerStories: vi.fn(async() => ({max_read_id: 0, stories: []})),
         getStoryById: vi.fn(async() => undefined)
@@ -224,7 +225,7 @@ describe('Stories viewer mocked-API E2E flows (notification click, skipped hydra
       appPeersManager: {
         getPeer: vi.fn(async() => undefined)
       }
-    };
+    });
 
     const handle = await createStoriesViewerWithPeer({peerId: 888, id: 999, managers});
     await flushUi();
@@ -251,7 +252,7 @@ describe('Stories viewer mocked-API E2E flows (notification click, skipped hydra
     });
 
     const photoStory = makePhotoStory(55, {caption: 'Retry me'});
-    const managers = {
+    const managers = ((__m) => { mockBackend({stories: {...__m.appStoriesManager, ...(__m.appStoriesManager?.report ? {reportStory: __m.appStoriesManager.report} : {}), ...(__m.appStoriesManager?.togglePinned ? {togglePinnedStory: __m.appStoriesManager.togglePinned} : {}), ...(__m.appStoriesManager?.togglePinnedToTop ? {toggleStoryPinnedToTop: __m.appStoriesManager.togglePinnedToTop} : {})}, peers: {...__m.appPeersManager, ...(__m.appPeersManager?.getInputPeerById ? {resolvePeerRef: __m.appPeersManager.getInputPeerById} : {}), ...(__m.appPeersManager?.getOutputPeer ? {resolveOutputPeer: __m.appPeersManager.getOutputPeer} : {})}}); return __m; })({
       appStoriesManager: {
         getPeerStories: vi.fn(async() => ({max_read_id: 0, stories: [photoStory]})),
         getStoryById: vi.fn(async() => photoStory),
@@ -260,7 +261,7 @@ describe('Stories viewer mocked-API E2E flows (notification click, skipped hydra
       appPeersManager: {
         getPeer: vi.fn(async() => ({_: 'user', id: 555, first_name: 'Ana'}))
       }
-    };
+    });
 
     activeHandle = await createStoriesViewerWithPeer({peerId: 555, id: 55, managers});
     await flushUi();
@@ -279,7 +280,7 @@ describe('Stories viewer mocked-API E2E flows (notification click, skipped hydra
 
   it('renders outgoing story viewers and reactions lists cleanly from mocked API', async() => {
     const ownStory = makePhotoStory(91, {caption: 'My story', out: true});
-    const managers = {
+    const managers = ((__m) => { mockBackend({stories: {...__m.appStoriesManager, ...(__m.appStoriesManager?.report ? {reportStory: __m.appStoriesManager.report} : {}), ...(__m.appStoriesManager?.togglePinned ? {togglePinnedStory: __m.appStoriesManager.togglePinned} : {}), ...(__m.appStoriesManager?.togglePinnedToTop ? {toggleStoryPinnedToTop: __m.appStoriesManager.togglePinnedToTop} : {})}, peers: {...__m.appPeersManager, ...(__m.appPeersManager?.getInputPeerById ? {resolvePeerRef: __m.appPeersManager.getInputPeerById} : {}), ...(__m.appPeersManager?.getOutputPeer ? {resolveOutputPeer: __m.appPeersManager.getOutputPeer} : {})}}); return __m; })({
       appStoriesManager: {
         getPeerStories: vi.fn(async() => ({max_read_id: 0, stories: [ownStory]})),
         getStoryById: vi.fn(async() => ownStory),
@@ -295,7 +296,7 @@ describe('Stories viewer mocked-API E2E flows (notification click, skipped hydra
       appPeersManager: {
         getPeer: vi.fn(async() => ({_: 'user', id: 301, first_name: 'Lucas'}))
       }
-    };
+    });
 
     activeHandle = await createStoriesViewerWithPeer({peerId: 1, id: 91, managers});
     await flushUi();

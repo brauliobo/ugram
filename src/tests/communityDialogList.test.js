@@ -22,6 +22,7 @@ vi.mock('@environment/webpSupport', () => ({
 import { AutonomousCommunityDialogList } from '@components/autonomousDialogList/communityDialogs';
 import { getMiddleware } from '@helpers/middleware';
 import rootScope from '@lib/rootScope';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 const dialog = (peerId, topMessage = 1, ttlPeriod) => ({
     _: 'dialog',
     peerId,
@@ -83,14 +84,14 @@ function createFakeDialogsManager() {
         initDialog: vi.fn(() => Promise.resolve()),
         setDialogActive: vi.fn()
     };
-    const managers = {
+    const managers = ((__m) => { mockBackend({messages: {...__m.appMessagesManager, ...(__m.appMessagesManager?.filterMessagesByInputFilterFromStorage ? {filterCachedMessages: __m.appMessagesManager.filterMessagesByInputFilterFromStorage} : {})}}); return __m; })({
         appMessagesManager: {
             getConversationPreviews: vi.fn().mockImplementation((peerIds) => __awaiter(this, void 0, void 0, function* () { return peerIds.map((peerId) => ({ peerId })); })),
             getDialogOnly: vi.fn().mockResolvedValue(undefined),
             getMessageByPeer: vi.fn(),
             loadConversationPreviews: vi.fn().mockImplementation((peerIds) => __awaiter(this, void 0, void 0, function* () { return peerIds.map((peerId) => ({ peerId })); }))
         }
-    };
+    });
     return { manager, managers, elements, listListeners };
 }
 let controller;

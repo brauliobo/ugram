@@ -12,6 +12,7 @@ import {
   soundToKey,
   validateRingtoneFile
 } from '@components/vueTabs/ringtonesModel';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 function makeDoc(id, fileName = 'chime.mp3', extra = {}) {
   return {
@@ -121,7 +122,7 @@ describe('createRingtonesController', () => {
       saveRingtone: vi.fn(async() => true)
     };
     const controller = createRingtonesController({
-      managers: {appAccountManager},
+      managers: ((__m) => { mockBackend({account: {...__m.appAccountManager}}); return __m; })({appAccountManager}),
       getAppConfig: async() => ({ringtone_duration_max: 5, ringtone_size_max: 300 * 1024}),
       downloadMediaURL: async(doc) => `https://cdn.example/${doc.id}.ogg`,
       probeAudioDuration: async() => 2.5,
@@ -162,7 +163,7 @@ describe('createRingtonesController', () => {
       saveRingtone: vi.fn()
     };
     const controller = createRingtonesController({
-      managers: {appAccountManager},
+      managers: ((__m) => { mockBackend({account: {...__m.appAccountManager}}); return __m; })({appAccountManager}),
       getAppConfig: async() => ({ringtone_duration_max: 4, ringtone_size_max: 100 * 1024}),
       probeAudioDuration: async() => 8
     });

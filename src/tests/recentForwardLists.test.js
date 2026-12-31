@@ -88,6 +88,7 @@ import {
 import showNativeSharingPickerPopup from '@components/popups/nativeSharePicker';
 import rootScope from '@lib/rootScope';
 import '@helpers/peerIdPolyfill';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 function createMemoryStorage() {
   const map = new Map();
@@ -281,7 +282,7 @@ describe('PickUserPopup runtime with 50 recipients and recent lists', () => {
       peerId: -5000 - index,
       index_0: 1000 - index
     }));
-    rootScope.managers = {
+    rootScope.managers = ((__m) => { mockBackend({peers: {...__m.appPeersManager, ...(__m.appPeersManager?.getInputPeerById ? {resolvePeerRef: __m.appPeersManager.getInputPeerById} : {}), ...(__m.appPeersManager?.getOutputPeer ? {resolveOutputPeer: __m.appPeersManager.getOutputPeer} : {})}, users: {...__m.appUsersManager, ...(__m.appUsersManager?.getApiUsers ? {fetchUsers: __m.appUsersManager.getApiUsers} : {}), ...(__m.appUsersManager?.getUserInput ? {resolveUserRef: __m.appUsersManager.getUserInput} : {})}, dialogs: {...__m.dialogsStorage}}); return __m; })({
       appPeersManager: {
         canManageDirectMessages: vi.fn(async() => false),
         isMonoforum: vi.fn(async() => false)
@@ -316,7 +317,7 @@ describe('PickUserPopup runtime with 50 recipients and recent lists', () => {
           return {dialogs: [], isEnd: true};
         })
       }
-    };
+    });
     consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
   });
 
@@ -602,18 +603,22 @@ describe('PickUserPopup runtime with 50 recipients and recent lists', () => {
   it('matches Unicode mathematical bold/italic and accented topic titles via NFKD normalization', async() => {
     const storage = createMemoryStorage();
     const origGetDialogs = rootScope.managers.dialogsStorage.getDialogs;
-    rootScope.managers.dialogsStorage.getDialogs = vi.fn(async(opts = {}) => {
-      if(opts.filterId === -5010) {
-        return {
-          dialogs: [
-            {id: 101, peerId: -5010, title: '𝑯𝒊𝒔𝒕ó𝒓𝒊𝒂 · 歴史'},
-            {id: 102, peerId: -5010, title: '𝑴𝒆𝒅𝒊𝒄𝒊𝒏𝒂 · 医学'},
-            {id: 103, peerId: -5010, title: '𝑴𝑬𝑫𝑰𝑻𝑨𝑹'}
-          ],
-          isEnd: true
-        };
+    mockBackend({
+      dialogs: {
+        getDialogs: vi.fn(async(opts = {}) => {
+          if(opts.filterId === -5010) {
+            return {
+              dialogs: [
+                {id: 101, peerId: -5010, title: '𝑯𝒊𝒔𝒕ó𝒓𝒊𝒂 · 歴史'},
+                {id: 102, peerId: -5010, title: '𝑴𝒆𝒅𝒊𝒄𝒊𝒏𝒂 · 医学'},
+                {id: 103, peerId: -5010, title: '𝑴𝑬𝑫𝑰𝑻𝑨𝑹'}
+              ],
+              isEnd: true
+            };
+          }
+          return origGetDialogs(opts);
+        })
       }
-      return origGetDialogs(opts);
     });
 
     try {

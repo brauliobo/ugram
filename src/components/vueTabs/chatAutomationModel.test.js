@@ -10,6 +10,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 import '@helpers/peerIdPolyfill';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CHAT_AUTOMATION_RIGHT_GROUPS, createChatAutomationController } from '@components/vueTabs/chatAutomationModel';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 function connectedBot(recipients) {
     return {
         _: 'connectedBot',
@@ -28,7 +29,7 @@ function connectedBot(recipients) {
     };
 }
 function managers(overrides = {}) {
-    return {
+    return ((__m) => { mockBackend({business: {...__m.appBusinessManager}, users: {...__m.appUsersManager, ...(__m.appUsersManager?.getApiUsers ? {fetchUsers: __m.appUsersManager.getApiUsers} : {}), ...(__m.appUsersManager?.getUserInput ? {resolveUserRef: __m.appUsersManager.getUserInput} : {})}}); return __m; })({
         appBusinessManager: Object.assign({ searchBusinessBots: vi.fn().mockResolvedValue({ userIds: [77] }), updateConnectedBot: vi.fn().mockResolvedValue(undefined) }, overrides.appBusinessManager),
         appUsersManager: Object.assign({ getUser: vi.fn().mockResolvedValue({
                 _: 'user',
@@ -36,7 +37,7 @@ function managers(overrides = {}) {
                 username: 'automation_bot',
                 pFlags: {}
             }) }, overrides.appUsersManager)
-    };
+    });
 }
 afterEach(() => {
     vi.useRealTimers();
@@ -84,7 +85,7 @@ describe('chat automation controller', () => {
         vi.useFakeTimers();
         const searchBusinessBots = vi.fn().mockResolvedValue({ userIds: [77] });
         const controller = createChatAutomationController({
-            managers: managers({ appBusinessManager: { searchBusinessBots, updateConnectedBot: vi.fn() } }),
+            managers: managers(((__m) => { mockBackend({business: {...__m.appBusinessManager}}); return __m; })({ appBusinessManager: { searchBusinessBots, updateConnectedBot: vi.fn() } })),
             searchDelay: 25
         });
         const snapshots = [];
@@ -137,7 +138,7 @@ describe('chat automation controller', () => {
             .mockResolvedValue(undefined);
         const controller = createChatAutomationController({
             connectedBot: connectedBot(),
-            managers: managers({ appBusinessManager: { searchBusinessBots: vi.fn(), updateConnectedBot } })
+            managers: managers(((__m) => { mockBackend({business: {...__m.appBusinessManager}}); return __m; })({ appBusinessManager: { searchBusinessBots: vi.fn(), updateConnectedBot } }))
         });
         yield controller.toggleRight('delete_sent_messages', true, vi.fn().mockResolvedValue(true));
         const savePromise = controller.save();
@@ -160,12 +161,12 @@ describe('chat automation controller', () => {
         const onSaveError = vi.fn();
         const controller = createChatAutomationController({
             connectedBot: connectedBot(),
-            managers: managers({
+            managers: managers(((__m) => { mockBackend({business: {...__m.appBusinessManager}}); return __m; })({
                 appBusinessManager: {
                     searchBusinessBots: vi.fn().mockRejectedValue(new Error('offline')),
                     updateConnectedBot: vi.fn().mockRejectedValue(saveError)
                 }
-            }),
+            })),
             searchDelay: 1,
             onSaveError
         });

@@ -58,6 +58,21 @@ const state = vi.hoisted(() => {
   return {eventSource, fullPeer, managers, peer, peerId};
 });
 
+vi.mock('@backend', () => ({
+  default: {
+    bots: {},
+    chats: {},
+    privacy: {getContentSettings: vi.fn(async() => ({pFlags: {}}))},
+    payments: state.managers.appGiftsManager,
+    messages: state.managers.appMessagesManager,
+    account: state.managers.appNotificationsManager,
+    peers: state.managers.appPeersManager,
+    profile: state.managers.appProfileManager,
+    stories: state.managers.appStoriesManager,
+    users: state.managers.appUsersManager
+  }
+}));
+
 const mockOpenEditPeerModal = vi.hoisted(() => vi.fn());
 const mockSetInnerPeer = vi.hoisted(() => vi.fn());
 
@@ -92,6 +107,7 @@ import {
   getProfileAboutLabelKey,
   getTelegramDcLocation
 } from './profilePresentation';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 function createHost() {
   const classes = new Set();
@@ -206,10 +222,10 @@ describe('peer profile controller', () => {
     const host = createHost();
     const initialListenerCount = state.eventSource.listenerCount();
     let resolveProfile;
-    const managers = {
+    const managers = ((__m) => { mockBackend({profile: {...__m.appProfileManager}}); return __m; })({
       ...state.managers,
       appProfileManager: {getProfileByPeerId: vi.fn(() => new Promise((resolve) => resolveProfile = resolve))}
-    };
+    });
     const controller = createPeerProfileController({peerId: state.peerId, setCollapsedOn: host}, {
       eventSource: state.eventSource,
       fullPeerAccessor: Object.assign(() => undefined, {subscribe: () => () => {}}),
@@ -234,10 +250,10 @@ describe('peer profile controller', () => {
   it('loads recommended bots lazily for bot profiles', async() => {
     const botPeer = {...state.peer, pFlags: {bot: true}};
     const recommended = [{_: 'user', first_name: 'Helper', id: 31, pFlags: {bot: true}, username: 'helper'}];
-    const managers = {
+    const managers = ((__m) => { mockBackend({bots: {...__m.appBotsManager}}); return __m; })({
       ...state.managers,
       appBotsManager: {getBotRecommendations: vi.fn(async() => ({count: 1, users: recommended}))}
-    };
+    });
     const controller = createPeerProfileController({peerId: state.peerId}, {
       eventSource: state.eventSource,
       fullPeer: {...state.fullPeer, stargifts_count: 0},
@@ -256,7 +272,7 @@ describe('peer profile controller', () => {
   });
 
   it('populates shared media counter rows via getSearchCounters and setSharedMediaCounters', async() => {
-    const managers = {
+    const managers = ((__m) => { mockBackend({messages: {...__m.appMessagesManager, ...(__m.appMessagesManager?.filterMessagesByInputFilterFromStorage ? {filterCachedMessages: __m.appMessagesManager.filterMessagesByInputFilterFromStorage} : {})}}); return __m; })({
       ...state.managers,
       appMessagesManager: {
         ...state.managers.appMessagesManager,
@@ -268,7 +284,7 @@ describe('peer profile controller', () => {
           {filter: {_: 'inputMessagesFilterGif'}, count: 2}
         ])
       }
-    };
+    });
     const controller = createPeerProfileController({peerId: state.peerId}, {
       eventSource: state.eventSource,
       fullPeerAccessor: Object.assign(() => state.fullPeer, {subscribe: () => () => {}}),
@@ -653,12 +669,12 @@ describe('peer profile controller', () => {
   });
 
   it('filters rootScope events by peerId and avoids pulsing loading on background refreshes', async() => {
-    const managers = {
+    const managers = ((__m) => { mockBackend({account: {...__m.appNotificationsManager}, peers: {...__m.appPeersManager, ...(__m.appPeersManager?.getInputPeerById ? {resolvePeerRef: __m.appPeersManager.getInputPeerById} : {}), ...(__m.appPeersManager?.getOutputPeer ? {resolveOutputPeer: __m.appPeersManager.getOutputPeer} : {})}, profile: {...__m.appProfileManager}}); return __m; })({
       ...state.managers,
       appNotificationsManager: {isPeerLocalMuted: vi.fn(async() => false)},
       appPeersManager: {isContact: vi.fn(async() => false)},
       appProfileManager: {getProfileByPeerId: vi.fn(async() => state.fullPeer)}
-    };
+    });
     const controller = createPeerProfileController({peerId: state.peerId}, {
       eventSource: state.eventSource,
       fullPeer: state.fullPeer,

@@ -1,5 +1,6 @@
 import {beforeEach, describe, expect, it, vi} from 'vitest';
 import {canSaveEditChat, createEditChatController} from '@components/vueTabs/editChatModel';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 function makeChat() {
     return {
@@ -50,7 +51,7 @@ describe('edit chat location', () => {
         const editLocation = vi.fn().mockResolvedValue(true);
         const controller = createEditChatController({
             payload: {chatId: 77},
-            managers: {
+            managers: ((__m) => { mockBackend({chats: {...__m.appChatsManager}, profile: {...__m.appProfileManager}}); return __m; })({
                 appChatsManager: {
                     getChat: vi.fn().mockResolvedValue(makeChat()),
                     isBroadcast: vi.fn().mockResolvedValue(false),
@@ -59,7 +60,7 @@ describe('edit chat location', () => {
                 appProfileManager: {
                     getChatFull: vi.fn().mockResolvedValue(full)
                 }
-            }
+            })
         });
 
         await controller.load();

@@ -10,6 +10,7 @@ vi.hoisted(() => {
 vi.mock('@components/popups/vuePopupLifecycle', () => ({createVuePopup: vi.fn()}));
 
 import {createNewAuthorizationController, formatAuthorizationOrigin} from './newAuthorizationController';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 function createSource(initial) {
   let snapshot = initial;
@@ -58,12 +59,12 @@ describe('new authorization controller', () => {
     const confirmed = vi.fn();
     const prevented = vi.fn();
     const onError = vi.fn();
-    const managers = {
+    const managers = ((__m) => { mockBackend({account: {...__m.appAccountManager}}); return __m; })({
       appAccountManager: {
         confirmUnconfirmedAuthorization: vi.fn(async() => true),
         resetAuthorization: vi.fn(async() => true)
       }
-    };
+    });
     const controller = createNewAuthorizationController({
       actions: {
         onError,
@@ -94,13 +95,13 @@ describe('new authorization controller', () => {
       actions: {onError},
       authorizationsSource: createSource([authorization]),
       foldersSidebarSource: createSource({isSidebarCollapsed: false}),
-      managers: {
+      managers: ((__m) => { mockBackend({account: {...__m.appAccountManager}}); return __m; })({
         appAccountManager: {
           confirmUnconfirmedAuthorization: vi.fn(async() => {
             throw error;
           })
         }
-      }
+      })
     });
 
     expect(await controller.perform('confirm')).toBe(false);

@@ -10,6 +10,7 @@ import {createEditPeerModalController} from '@components/profile/editPeerModalCo
 import {createEditContactModalController} from '@components/profile/editContactModalController';
 import EditPeerModal from '@components/profile/EditPeerModal.vue';
 import EditContactModal from '@components/profile/EditContactModal.vue';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 
@@ -158,7 +159,7 @@ describe('editChatModel tdesktop parity', () => {
     const updateColor = vi.fn(async() => undefined);
     const controller = createEditChatController({
       payload: {chatId: 101},
-      managers: {
+      managers: ((__m) => { mockBackend({chats: {...__m.appChatsManager, ...__m.appChatInvitesManager}, profile: {...__m.appProfileManager}}); return __m; })({
         appChatsManager: {
           getChat: vi.fn(async(id) => {
             if(id === 303) return discussionGroup;
@@ -178,7 +179,7 @@ describe('editChatModel tdesktop parity', () => {
         appChatInvitesManager: {
           getExportedChatInvites: vi.fn(async() => ({count: 5, invites: []}))
         }
-      }
+      })
     });
 
     await controller.load();
@@ -263,7 +264,7 @@ describe('editChatModel tdesktop parity', () => {
     const toggleForum = vi.fn(async() => undefined);
     const controller = createEditChatController({
       payload: {chatId: 404},
-      managers: {
+      managers: ((__m) => { mockBackend({chats: {...__m.appChatsManager}, profile: {...__m.appProfileManager}}); return __m; })({
         appChatsManager: {
           getChat: vi.fn(async() => group),
           isBroadcast: vi.fn(async() => false),
@@ -275,7 +276,7 @@ describe('editChatModel tdesktop parity', () => {
         appProfileManager: {
           getChatFull: vi.fn(async() => groupFull)
         }
-      }
+      })
     });
 
     await controller.load();
@@ -332,13 +333,13 @@ describe('editChatModel tdesktop parity', () => {
       const full = {_: 'channelFull', id: 505, about: '', pFlags: {}, ...scenario.full};
       const controller = createEditChatController({
         payload: {chatId: 505},
-        managers: {
+        managers: ((__m) => { mockBackend({chats: {...__m.appChatsManager}, profile: {...__m.appProfileManager}}); return __m; })({
           appChatsManager: {
             getChat: vi.fn(async() => chat),
             isBroadcast: vi.fn(async() => false)
           },
           appProfileManager: {getChatFull: vi.fn(async() => full)}
-        }
+        })
       });
       await controller.load();
       expect(controller.getSnapshot().showHistoryRow).toBe(false);
@@ -382,7 +383,7 @@ describe('extracted modal controllers', () => {
     const controller = createEditPeerModalController({
       chatId: 88,
       communitiesStore: null,
-      managers: {
+      managers: ((__m) => { mockBackend({chats: {...__m.appChatsManager}, profile: {...__m.appProfileManager}, users: {...__m.appUsersManager, ...(__m.appUsersManager?.getApiUsers ? {fetchUsers: __m.appUsersManager.getApiUsers} : {}), ...(__m.appUsersManager?.getUserInput ? {resolveUserRef: __m.appUsersManager.getUserInput} : {})}}); return __m; })({
         appChatsManager: {
           getChat: vi.fn(async() => channel),
           isBroadcast: vi.fn(async() => true),
@@ -394,7 +395,7 @@ describe('extracted modal controllers', () => {
         appUsersManager: {
           getUser: vi.fn(async() => ({_: 'user', id: 999, username: 'welcome_guard_bot'}))
         }
-      },
+      }),
       navigation,
       pickPhoto: ({onSelected}) => onSelected({
         upload: async() => ({_: 'inputFile', id: 1}),
@@ -604,7 +605,7 @@ describe('EditPeerModal, PeerAppearancePicker, and EditContactModal SFCs', () =>
         chatId: 77,
         middleware: () => true,
         avatarControllerFactory: createFakeAvatarController,
-        managers: {
+        managers: ((__m) => { mockBackend({chats: {...__m.appChatsManager, ...__m.appChatInvitesManager}, profile: {...__m.appProfileManager}}); return __m; })({
           appChatsManager: {
             getChat: vi.fn(async() => channel),
             isBroadcast: vi.fn(async() => true),
@@ -620,7 +621,7 @@ describe('EditPeerModal, PeerAppearancePicker, and EditContactModal SFCs', () =>
           appChatInvitesManager: {
             getExportedChatInvites: vi.fn(async() => ({count: 4, invites: []}))
           }
-        },
+        }),
         openTitleEmoji: ({onSelect}) => onSelect('🔥'),
         navigation: {
           openChatType,
@@ -721,7 +722,7 @@ describe('EditPeerModal, PeerAppearancePicker, and EditContactModal SFCs', () =>
         chatId: 91,
         middleware: () => true,
         avatarControllerFactory: createFakeAvatarController,
-        managers: {
+        managers: ((__m) => { mockBackend({chats: {...__m.appChatsManager}, profile: {...__m.appProfileManager}}); return __m; })({
           appChatsManager: {
             getChat: vi.fn(async(id) => id === 700 ? community : group),
             isBroadcast: vi.fn(async() => false)
@@ -729,7 +730,7 @@ describe('EditPeerModal, PeerAppearancePicker, and EditContactModal SFCs', () =>
           appProfileManager: {
             getChatFull: vi.fn(async() => ({_: 'channelFull', id: 91, about: '', pFlags: {}}))
           }
-        },
+        }),
         navigation: {openEditCommunity},
         onClose
       }

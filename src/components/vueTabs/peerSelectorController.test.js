@@ -1,9 +1,10 @@
 import '@helpers/peerIdPolyfill';
 import {afterEach, describe, expect, it, vi} from 'vitest';
 import {createPeerSelectorController} from '@components/vueTabs/peerSelectorController';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 function managers(overrides = {}) {
-  return {
+  return ((__m) => { mockBackend({peers: {...__m.appPeersManager, ...(__m.appPeersManager?.getInputPeerById ? {resolvePeerRef: __m.appPeersManager.getInputPeerById} : {}), ...(__m.appPeersManager?.getOutputPeer ? {resolveOutputPeer: __m.appPeersManager.getOutputPeer} : {})}, profile: {...__m.appProfileManager}, users: {...__m.appUsersManager, ...(__m.appUsersManager?.getApiUsers ? {fetchUsers: __m.appUsersManager.getApiUsers} : {}), ...(__m.appUsersManager?.getUserInput ? {resolveUserRef: __m.appUsersManager.getUserInput} : {})}, dialogs: {...__m.dialogsStorage}}); return __m; })({
     appPeersManager: {
       isAnyGroup: vi.fn().mockResolvedValue(true),
       isUser: vi.fn().mockResolvedValue(true)
@@ -19,7 +20,7 @@ function managers(overrides = {}) {
       getDialogs: vi.fn().mockResolvedValue({dialogs: [], isEnd: true})
     },
     ...overrides
-  };
+  });
 }
 
 describe('peer selector controller', () => {
@@ -196,11 +197,11 @@ describe('peer selector controller', () => {
     const archivedGroup = (-30).toPeerId(true);
     const globalReadOnlyChannel = (-40).toPeerId(true);
 
-    const source = managers({
+    const source = managers(((__m) => { mockBackend({messages: {...__m.appMessagesManager, ...(__m.appMessagesManager?.filterMessagesByInputFilterFromStorage ? {filterCachedMessages: __m.appMessagesManager.filterMessagesByInputFilterFromStorage} : {})}}); return __m; })({
       appMessagesManager: {
         canSendToPeer: vi.fn(async(peerId) => peerId !== readOnlyChannel && peerId !== globalReadOnlyChannel)
       }
-    });
+    }));
     source.dialogsStorage.getDialogs.mockImplementation(async({filterId, query}) => {
       if(query === 'hoje') {
         if(filterId === 0) {

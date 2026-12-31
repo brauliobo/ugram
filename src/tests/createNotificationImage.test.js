@@ -14,6 +14,7 @@ vi.mock('@helpers/blob/readBlobAsDataURL', () => ({
     default: mocks.readBlobAsDataURL
 }));
 import createNotificationImage from '@helpers/createNotificationImage';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 beforeEach(() => {
     vi.clearAllMocks();
 });
@@ -22,14 +23,14 @@ describe('createNotificationImage', () => {
         const photo = { _: 'userProfilePhoto' };
         const blob = new Blob(['avatar'], { type: 'image/jpeg' });
         const downloadAvatar = vi.fn().mockResolvedValue(blob);
-        const managers = {
+        const managers = ((__m) => { mockBackend({profile: {...__m.appAvatarsManager}, peers: {...__m.appPeersManager, ...(__m.appPeersManager?.getInputPeerById ? {resolvePeerRef: __m.appPeersManager.getInputPeerById} : {}), ...(__m.appPeersManager?.getOutputPeer ? {resolveOutputPeer: __m.appPeersManager.getOutputPeer} : {})}}); return __m; })({
             appAvatarsManager: {
                 downloadAvatar
             },
             appPeersManager: {
                 getPeerPhoto: vi.fn().mockResolvedValue(photo)
             }
-        };
+        });
         mocks.readBlobAsDataURL.mockResolvedValue('data:image/jpeg;base64,YXZhdGFy');
         yield expect(createNotificationImage(managers, 123, 'Peer'))
             .resolves.toBe('data:image/jpeg;base64,YXZhdGFy');

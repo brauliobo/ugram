@@ -14,6 +14,7 @@ import {
   needsLegacyGroupMigration,
   normalizeChatTypeUsername
 } from '@components/vueTabs/chatTypeModel';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 const original = {
   visibility: 'private',
@@ -148,7 +149,7 @@ describe('chatTypeModel', () => {
           exported_invite: {_: 'chatInviteExported', link: 'https://t.me/+abc'}
         }
       },
-      managers: {
+      managers: ((__m) => { mockBackend({chats: {...__m.appChatsManager}, profile: {...__m.appProfileManager}, users: {...__m.appUsernamesManager}}); return __m; })({
         appChatsManager: {
           getChat: vi.fn(async() => ({
             _: 'channel',
@@ -176,7 +177,7 @@ describe('chatTypeModel', () => {
           toggleUsername,
           reorderUsernames
         }
-      },
+      }),
       confirm,
       close,
       onError,

@@ -1,5 +1,6 @@
 import {describe, expect, it, vi} from 'vitest';
 import GroupCallInstance from '@lib/calls/groupCallInstance';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 function makeInstance(checkGroupCall, onSsrcRecovery = vi.fn()) {
     const instance = Object.create(GroupCallInstance.prototype);
@@ -15,7 +16,7 @@ function makeInstance(checkGroupCall, onSsrcRecovery = vi.fn()) {
                 sources: {audio: {source: 0x80000001}}
             }
         },
-        managers: {appGroupCallsManager: {checkGroupCall}},
+        managers: ((__m) => { mockBackend({calls: {...__m.appGroupCallsManager, ...(__m.appGroupCallsManager?.saveApiParticipant ? {saveParticipant: __m.appGroupCallsManager.saveApiParticipant} : {})}}); return __m; })({appGroupCallsManager: {checkGroupCall}}),
         ssrcRecoveryInFlight: false,
         ssrcRejoinInFlight: false,
         onSsrcRecovery,

@@ -41,6 +41,7 @@ import {AppDialogsManager, MAX_CACHED_FOLDER_VIEWS} from '@lib/appDialogsManager
 import {AppImManager, MAX_CACHED_CHATS} from '@lib/appImManager';
 import SidebarSlider, {MAX_CACHED_SLIDER_TABS, SliderSuperTab} from '@components/slider';
 import appNavigationController from '@components/appNavigationController';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 const flush = async() => {
   for(let i = 0; i < 4; ++i) await Promise.resolve();
@@ -198,14 +199,14 @@ describe('AppDialogsManager folder view LRU', () => {
     manager.xds = {};
     manager.xd = {};
     manager.getLastMessageForDialog = vi.fn(() => ({draftMessage: undefined, lastMessage: undefined}));
-    manager.managers = {
+    manager.managers = ((__m) => { mockBackend({account: {...__m.appNotificationsManager}, dialogs: {...__m.dialogsStorage}, messages: {...__m.appMessagesManager, ...(__m.appMessagesManager?.filterMessagesByInputFilterFromStorage ? {filterCachedMessages: __m.appMessagesManager.filterMessagesByInputFilterFromStorage} : {})}}); return __m; })({
       appNotificationsManager: {isPeerLocalMuted: vi.fn(() => Promise.resolve(false))},
       dialogsStorage: {
         isDialogPinned: vi.fn(() => Promise.resolve(false)),
         getForumUnreadCount
       },
       appMessagesManager: {isDialogUnread: vi.fn(() => Promise.resolve(true))}
-    };
+    });
     const setBadgeState = vi.fn();
     const listEl = document.createElement('a');
     const statusSpan = document.createElement('span');

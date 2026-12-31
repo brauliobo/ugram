@@ -10,23 +10,25 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 const mocks = vi.hoisted(() => {
     const filters = new Map();
     const listeners = new Map();
+    const backend = {
+        dialogs: {
+            getFolderUnreadCount: vi.fn(() => __awaiter(void 0, void 0, void 0, function* () {
+                return ({
+                    unreadUnmutedCount: 0,
+                    unreadCount: 0,
+                    unreadMentionsCount: 0
+                });
+            })),
+            getFolder: vi.fn(() => __awaiter(void 0, void 0, void 0, function* () { return ({ dialogs: [] }); })),
+            getFilter: vi.fn((filterId) => __awaiter(void 0, void 0, void 0, function* () { return filters.get(filterId); })),
+            isFilterIdAvailable: vi.fn(() => __awaiter(void 0, void 0, void 0, function* () { return true; })),
+            updateDialogFiltersOrder: vi.fn(() => __awaiter(void 0, void 0, void 0, function* () { return undefined; }))
+        }
+    };
     const rootScope = {
         managers: {
-            dialogsStorage: {
-                getFolderUnreadCount: vi.fn(() => __awaiter(void 0, void 0, void 0, function* () {
-                    return ({
-                        unreadUnmutedCount: 0,
-                        unreadCount: 0,
-                        unreadMentionsCount: 0
-                    });
-                })),
-                getFolder: vi.fn(() => __awaiter(void 0, void 0, void 0, function* () { return ({ dialogs: [] }); }))
-            },
-            filtersStorage: {
-                getFilter: vi.fn((filterId) => __awaiter(void 0, void 0, void 0, function* () { return filters.get(filterId); })),
-                isFilterIdAvailable: vi.fn(() => __awaiter(void 0, void 0, void 0, function* () { return true; })),
-                updateDialogFiltersOrder: vi.fn(() => __awaiter(void 0, void 0, void 0, function* () { return undefined; }))
-            }
+            dialogsStorage: backend.dialogs,
+            filtersStorage: backend.dialogs
         },
         getPremium: vi.fn(() => false),
         addEventListener: vi.fn((event, listener) => {
@@ -37,6 +39,7 @@ const mocks = vi.hoisted(() => {
         dispatchEvent: vi.fn()
     };
     return {
+        backend,
         filters,
         listeners,
         rootScope,
@@ -48,6 +51,7 @@ const mocks = vi.hoisted(() => {
         }
     };
 });
+vi.mock('@backend', () => ({ default: mocks.backend }));
 vi.mock('@lib/rootScope', () => ({ default: mocks.rootScope }));
 vi.mock('@components/toast', () => ({toastNew: mocks.toast}));
 function makeFilter(id, localId) {

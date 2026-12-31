@@ -52,6 +52,7 @@ import {diffNewHistoryIds, haveSameHistoryHead, paintHistoryResult} from '@compo
 import LruCache from '@helpers/lruCache';
 import {APP_TABS, AppImManager, MAX_CACHED_CHATS} from '@lib/appImManager';
 import {ChatType} from '@components/chat/chatType';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 const flushMicrotasks = async() => {
   for(let i = 0; i < 4; ++i) await Promise.resolve();
@@ -173,10 +174,10 @@ describe('Chat switching smoothness regressions', () => {
       manager.chatPositions = {};
       manager.tabId = APP_TABS.CHAT;
       manager.prevTab = undefined;
-      manager.managers = {
+      manager.managers = ((__m) => { mockBackend({files: {...__m.apiFileManager}, peers: {...__m.appPeersManager, ...(__m.appPeersManager?.getInputPeerById ? {resolvePeerRef: __m.appPeersManager.getInputPeerById} : {}), ...(__m.appPeersManager?.getOutputPeer ? {resolveOutputPeer: __m.appPeersManager.getOutputPeer} : {})}}); return __m; })({
         apiFileManager: {setQueueId: vi.fn()},
         appPeersManager: {getPeerMigratedTo: vi.fn(() => Promise.resolve(undefined))}
-      };
+      });
       manager.dispatchEvent = vi.fn();
       manager.saveChatPosition = vi.fn();
       manager.selectTab = vi.fn();

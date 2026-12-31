@@ -1,5 +1,6 @@
 import '@helpers/peerIdPolyfill';
 import {createConnectedBotSessionController} from '@components/vueTabs/connectedBotSessionModel';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 function eventSource() {
   const listeners = new Map();
@@ -23,7 +24,7 @@ function setup(overrides = {}) {
   const controller = createConnectedBotSessionController({
     connectedBot: connectedBot(),
     eventSource: overrides.eventSource,
-    managers: {appBusinessManager: {updateConnectedBot}},
+    managers: ((__m) => { mockBackend({business: {...__m.appBusinessManager}}); return __m; })({appBusinessManager: {updateConnectedBot}}),
     onClose,
     onError
   });

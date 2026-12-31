@@ -46,9 +46,8 @@ describe('active sessions Vue ownership boundary', () => {
     expect(sessions).toContain("import('@components/vueTabs/ActiveSessionsTab.vue')");
     expect(sessions).toContain("import('@components/vueTabs/ActiveWebSessionsTab.vue')");
     expect(sessions).toContain("import('@components/vueTabs/ConnectedBotSessionTab.vue')");
-    expect(sessions).toContain('appAccountManager');
-    expect(sessions).toContain('appBusinessManager');
-    expect(sessions).toContain('appSeamlessLoginManager');
+    expect(sessions).toContain('backend.account');
+    expect(sessions).toContain('backend.business');
     expect(sessions.match(/eventSource: rootScope/g)).toHaveLength(2);
     expect(sessions).not.toMatch(/sidebarLeft\/tabs\/(activeSessions|activeWebSessions|connectedBotSession)/);
   });

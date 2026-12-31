@@ -16,6 +16,7 @@ vi.mock('@lib/apiManagerProxy', () => ({
     }
 }));
 import { AppDownloadManager } from '@lib/appDownloadManager';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 const makeDocument = (id) => ({
     _: 'document',
     pFlags: {},
@@ -31,11 +32,11 @@ const makeDocument = (id) => ({
 });
 function makeManager(downloadMediaURL) {
     const manager = new AppDownloadManager();
-    manager.managers = {
+    manager.managers = ((__m) => { mockBackend({files: {...__m.apiFileManager}}); return __m; })({
         apiFileManager: {
             downloadMediaURL
         }
-    };
+    });
     return manager;
 }
 describe('AppDownloadManager object URL cache', () => {

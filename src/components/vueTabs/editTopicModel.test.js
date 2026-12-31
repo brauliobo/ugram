@@ -10,6 +10,7 @@ import {
   loadDefaultTopicIcons,
   validateEditTopicDraft
 } from '@components/vueTabs/editTopicModel';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 describe('editTopicModel', () => {
   it('exposes all 6 official Telegram topic colors and formats abbreviations', () => {
@@ -62,10 +63,10 @@ describe('editTopicModel', () => {
     const editForumTopic = vi.fn(async() => {});
     const close = vi.fn();
     const controller = createEditTopicController({
-      managers: {
+      managers: ((__m) => { mockBackend({dialogs: {...__m.dialogsStorage}}); return __m; })({
         messagesManager: {createForumTopic: vi.fn(), editForumTopic},
         dialogsStorage: {getForumTopic: vi.fn()}
-      },
+      }),
       payload: {peerId: -10011, threadId: GENERAL_TOPIC_ID},
       close
     });
@@ -102,7 +103,7 @@ describe('editTopicModel', () => {
     const editForumTopic = vi.fn(async() => {});
     const close = vi.fn();
     const controller = createEditTopicController({
-      managers: {
+      managers: ((__m) => { mockBackend({dialogs: {...__m.dialogsStorage}}); return __m; })({
         messagesManager: {createForumTopic: vi.fn(), editForumTopic},
         dialogsStorage: {
           getForumTopic: vi.fn(async() => ({
@@ -117,7 +118,7 @@ describe('editTopicModel', () => {
         stickersManager: {
           getStickerSet: vi.fn(async() => ({_: 'messages.stickerSet', documents: [iconDoc]}))
         }
-      },
+      }),
       payload: {peerId: -10055, threadId: 7},
       close
     });
@@ -152,10 +153,10 @@ describe('editTopicModel', () => {
     const close = vi.fn();
     const openTopic = vi.fn();
     const controller = createEditTopicController({
-      managers: {
+      managers: ((__m) => { mockBackend({dialogs: {...__m.dialogsStorage}}); return __m; })({
         messagesManager: {createForumTopic, editForumTopic: vi.fn()},
         dialogsStorage: {getForumTopic: vi.fn()}
-      },
+      }),
       payload: {peerId: 11},
       close,
       navigation: {openTopic}

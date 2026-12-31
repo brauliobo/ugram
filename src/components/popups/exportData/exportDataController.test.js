@@ -18,6 +18,7 @@ import {
   serializeExportToHtml,
   serializeExportToJson
 } from '@components/popups/exportData/exportDataController';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 function createMockExportManager(pagesByPeer = {}) {
   return {
@@ -95,7 +96,7 @@ describe('exportDataController', () => {
     const objectUrlScope = createMockObjectUrlScope();
     const controller = createExportDataController({
       state,
-      managers: {appExportManager},
+      managers: ((__m) => { mockBackend({account: {...__m.appExportManager, ...(__m.appExportManager?.finishTakeoutSession ? {finishExportSession: __m.appExportManager.finishTakeoutSession} : {}), ...(__m.appExportManager?.getSplitRanges ? {getExportRanges: __m.appExportManager.getSplitRanges} : {}), ...(__m.appExportManager?.getTakeoutHistory ? {getExportHistory: __m.appExportManager.getTakeoutHistory} : {}), ...(__m.appExportManager?.initTakeoutSession ? {startExportSession: __m.appExportManager.initTakeoutSession} : {})}}); return __m; })({appExportManager}),
       objectUrlScope,
       now: () => new Date('2026-06-01T12:00:00.000Z'),
       triggerDownload: (args) => downloads.push(args)
@@ -149,7 +150,7 @@ describe('exportDataController', () => {
     const downloads = [];
     const controller = createExportDataController({
       state,
-      managers: {appExportManager},
+      managers: ((__m) => { mockBackend({account: {...__m.appExportManager, ...(__m.appExportManager?.finishTakeoutSession ? {finishExportSession: __m.appExportManager.finishTakeoutSession} : {}), ...(__m.appExportManager?.getSplitRanges ? {getExportRanges: __m.appExportManager.getSplitRanges} : {}), ...(__m.appExportManager?.getTakeoutHistory ? {getExportHistory: __m.appExportManager.getTakeoutHistory} : {}), ...(__m.appExportManager?.initTakeoutSession ? {startExportSession: __m.appExportManager.initTakeoutSession} : {})}}); return __m; })({appExportManager}),
       now: () => new Date('2026-06-01T12:00:00.000Z'),
       triggerDownload: (args) => downloads.push(args)
     });
@@ -180,7 +181,7 @@ describe('exportDataController', () => {
     const downloads = [];
     const controller = createExportDataController({
       state,
-      managers: {appExportManager},
+      managers: ((__m) => { mockBackend({account: {...__m.appExportManager, ...(__m.appExportManager?.finishTakeoutSession ? {finishExportSession: __m.appExportManager.finishTakeoutSession} : {}), ...(__m.appExportManager?.getSplitRanges ? {getExportRanges: __m.appExportManager.getSplitRanges} : {}), ...(__m.appExportManager?.getTakeoutHistory ? {getExportHistory: __m.appExportManager.getTakeoutHistory} : {}), ...(__m.appExportManager?.initTakeoutSession ? {startExportSession: __m.appExportManager.initTakeoutSession} : {})}}); return __m; })({appExportManager}),
       triggerDownload: (args) => downloads.push(args)
     });
 
@@ -206,7 +207,7 @@ describe('exportDataController', () => {
     });
     const controller = createExportDataController({
       state,
-      managers: {appExportManager}
+      managers: ((__m) => { mockBackend({account: {...__m.appExportManager, ...(__m.appExportManager?.finishTakeoutSession ? {finishExportSession: __m.appExportManager.finishTakeoutSession} : {}), ...(__m.appExportManager?.getSplitRanges ? {getExportRanges: __m.appExportManager.getSplitRanges} : {}), ...(__m.appExportManager?.getTakeoutHistory ? {getExportHistory: __m.appExportManager.getTakeoutHistory} : {}), ...(__m.appExportManager?.initTakeoutSession ? {startExportSession: __m.appExportManager.initTakeoutSession} : {})}}); return __m; })({appExportManager})
     });
 
     const ok = await controller.startExport();

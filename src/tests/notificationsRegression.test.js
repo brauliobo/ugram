@@ -15,6 +15,7 @@ import {BubblesPeerSetupMixin} from '@components/chat/bubbles/peerSetup';
 import {ChatType} from '@components/chat/chatType';
 import appTabsManager from '@appManagers/appTabsManager';
 import commonStateStorage from '@lib/commonStateStorage';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 const ACTIVITY_EVENT = IS_TOUCH_SUPPORTED ? 'touchstart' : 'mousemove';
 
@@ -494,7 +495,7 @@ describe('Desktop notification regressions', () => {
       const topicHistory = makeHistoryStorage();
       const storedMessages = new Map();
 
-      const ctx = {
+      const ctx = ((__m) => { mockBackend({session: {...__m.rootScope, ...__m.apiUpdatesManager, ...(__m.apiUpdatesManager?.attach ? {attachUpdates: __m.apiUpdatesManager.attach} : {}), ...(__m.apiUpdatesManager?.forceGetDifference ? {syncUpdates: __m.apiUpdatesManager.forceGetDifference} : {}), ...(__m.apiUpdatesManager?.processUpdateMessage ? {processUpdate: __m.apiUpdatesManager.processUpdateMessage} : {})}, peers: {...__m.appPeersManager, ...(__m.appPeersManager?.getInputPeerById ? {resolvePeerRef: __m.appPeersManager.getInputPeerById} : {}), ...(__m.appPeersManager?.getOutputPeer ? {resolveOutputPeer: __m.appPeersManager.getOutputPeer} : {})}, chats: {...__m.appChatsManager}, users: {...__m.appUsersManager, ...(__m.appUsersManager?.getApiUsers ? {fetchUsers: __m.appUsersManager.getApiUsers} : {}), ...(__m.appUsersManager?.getUserInput ? {resolveUserRef: __m.appUsersManager.getUserInput} : {})}, dialogs: {...__m.dialogsStorage}}); return __m; })({
         notificationsToHandle: {},
         notificationsHandlePromise: undefined,
         reloadConversationsPeers: new Map(),
@@ -555,7 +556,7 @@ describe('Desktop notification regressions', () => {
         }),
         handleNotifications: vi.fn(),
         onUpdateNewMessage: MessagesUpdatesMixin.prototype.onUpdateNewMessage
-      };
+      });
 
       const incomingMessage = {
         _: 'message',
@@ -608,12 +609,12 @@ describe('Desktop notification regressions', () => {
       const staleGetMessageByPeer = vi.fn(async() => ({_: 'message', peerId: 123, mid: 55, pFlags: {}}));
 
       manager.accounts = new Map([[1, {
-        managers: {
-          appPeersManager: {
+        backend: {
+          peers: {
             getPeerString: vi.fn(async() => 'u123'),
             isForum: vi.fn(async() => false)
           },
-          appMessagesManager: {
+          messages: {
             isMessageUnread,
             getMessageByPeer: staleGetMessageByPeer
           }
@@ -697,9 +698,9 @@ describe('Desktop notification regressions', () => {
             monoforumThreadId: undefined,
             getHistoryMaxId: () => 999
           },
-          managers: {
+          managers: ((__m) => { mockBackend({messages: {...__m.appMessagesManager, ...(__m.appMessagesManager?.filterMessagesByInputFilterFromStorage ? {filterCachedMessages: __m.appMessagesManager.filterMessagesByInputFilterFromStorage} : {})}}); return __m; })({
             appMessagesManager: {readHistory}
-          },
+          }),
           getMiddleware: () => () => true,
           onScrolledAllDown: BubblesPeerSetupMixin.onScrolledAllDown
         };

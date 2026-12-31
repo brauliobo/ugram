@@ -45,8 +45,8 @@ describe('group call UI remainder contracts', () => {
 
     expect(popup).toContain("hasRights(props.instance.chatId, 'manage_call')");
     expect(popup).toContain("hasRights(props.instance.chatId, 'ban_users')");
-    expect(popup).toContain('appChatsManager.kickFromChat');
-    expect(popup).toContain('appUsersManager.toggleBlock');
+    expect(popup).toContain('backend.chats.kickFromChat');
+    expect(popup).toContain('backend.users.toggleBlock');
     expect(popup).toContain('descriptionLangArgs: [peerTitle]');
     expect(popup).toContain('VoiceChat.RemovePeer.Confirm.Channel');
     expect(popup).toContain('props.instance.e2e || !props.instance.chatId');

@@ -38,6 +38,7 @@ vi.mock('@helpers/dom/createParticipantContextMenu', () => ({
     default: mocks.contextMenu
 }));
 import createChatAdministratorsSource from '@components/sidebarRight/tabs/chatAdministratorsSource';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 const chatId = 10;
 const participantId = 20..toPeerId(false);
 const participant = {
@@ -72,7 +73,7 @@ describe('chat administrators source', () => {
             return { selector };
         });
         tab = {
-            managers: {
+            managers: ((__m) => { mockBackend({session: {...__m.apiManager, ...(__m.apiManager?.getBaseDcId ? {getPrimaryEndpointId: __m.apiManager.getBaseDcId} : {})}, chats: {...__m.appChatsManager}, profile: {...__m.appProfileManager}}); return __m; })({
                 apiManager: {
                     getAppConfig: vi.fn().mockResolvedValue({
                         telegram_antispam_group_size_min: 100
@@ -94,7 +95,7 @@ describe('chat administrators source', () => {
                         pFlags: {}
                     })
                 }
-            },
+            }),
             slider: {}
         };
     });

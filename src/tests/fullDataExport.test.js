@@ -25,6 +25,7 @@ import {
   MB,
   selectPhotoDownloadThumb
 } from '@lib/export/exportMedia';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 function createMockExportManager(pagesByPeer = {}) {
   return {
@@ -88,7 +89,7 @@ describe('Wave C1 — Full Data Export (Contacts & Binary Media ZIP)', () => {
     const controller = createExportDataController({
       state,
       peerIds: [101],
-      managers: {appExportManager, appUsersManager},
+      managers: ((__m) => { mockBackend({account: {...__m.appExportManager, ...(__m.appExportManager?.finishTakeoutSession ? {finishExportSession: __m.appExportManager.finishTakeoutSession} : {}), ...(__m.appExportManager?.getSplitRanges ? {getExportRanges: __m.appExportManager.getSplitRanges} : {}), ...(__m.appExportManager?.getTakeoutHistory ? {getExportHistory: __m.appExportManager.getTakeoutHistory} : {}), ...(__m.appExportManager?.initTakeoutSession ? {startExportSession: __m.appExportManager.initTakeoutSession} : {})}, users: {...__m.appUsersManager, ...(__m.appUsersManager?.getApiUsers ? {fetchUsers: __m.appUsersManager.getApiUsers} : {}), ...(__m.appUsersManager?.getUserInput ? {resolveUserRef: __m.appUsersManager.getUserInput} : {})}}); return __m; })({appExportManager, appUsersManager}),
       now: () => new Date('2026-06-01T12:00:00.000Z'),
       triggerDownload: (args) => downloads.push(args)
     });
@@ -139,7 +140,7 @@ describe('Wave C1 — Full Data Export (Contacts & Binary Media ZIP)', () => {
     const controller = createExportDataController({
       state,
       peerIds: [101],
-      managers: {appExportManager, appUsersManager},
+      managers: ((__m) => { mockBackend({account: {...__m.appExportManager, ...(__m.appExportManager?.finishTakeoutSession ? {finishExportSession: __m.appExportManager.finishTakeoutSession} : {}), ...(__m.appExportManager?.getSplitRanges ? {getExportRanges: __m.appExportManager.getSplitRanges} : {}), ...(__m.appExportManager?.getTakeoutHistory ? {getExportHistory: __m.appExportManager.getTakeoutHistory} : {}), ...(__m.appExportManager?.initTakeoutSession ? {startExportSession: __m.appExportManager.initTakeoutSession} : {})}, users: {...__m.appUsersManager, ...(__m.appUsersManager?.getApiUsers ? {fetchUsers: __m.appUsersManager.getApiUsers} : {}), ...(__m.appUsersManager?.getUserInput ? {resolveUserRef: __m.appUsersManager.getUserInput} : {})}}); return __m; })({appExportManager, appUsersManager}),
       now: () => new Date('2026-06-01T12:00:00.000Z'),
       triggerDownload: (args) => downloads.push(args)
     });
@@ -178,7 +179,7 @@ describe('Wave C1 — Full Data Export (Contacts & Binary Media ZIP)', () => {
     const controller = createExportDataController({
       state,
       peerIds: [501],
-      managers: {appExportManager, appUsersManager},
+      managers: ((__m) => { mockBackend({account: {...__m.appExportManager, ...(__m.appExportManager?.finishTakeoutSession ? {finishExportSession: __m.appExportManager.finishTakeoutSession} : {}), ...(__m.appExportManager?.getSplitRanges ? {getExportRanges: __m.appExportManager.getSplitRanges} : {}), ...(__m.appExportManager?.getTakeoutHistory ? {getExportHistory: __m.appExportManager.getTakeoutHistory} : {}), ...(__m.appExportManager?.initTakeoutSession ? {startExportSession: __m.appExportManager.initTakeoutSession} : {})}, users: {...__m.appUsersManager, ...(__m.appUsersManager?.getApiUsers ? {fetchUsers: __m.appUsersManager.getApiUsers} : {}), ...(__m.appUsersManager?.getUserInput ? {resolveUserRef: __m.appUsersManager.getUserInput} : {})}}); return __m; })({appExportManager, appUsersManager}),
       now: () => new Date('2026-06-01T12:00:00.000Z'),
       triggerDownload: (args) => downloads.push(args)
     });
@@ -287,7 +288,7 @@ describe('Wave C1 — Full Data Export (Contacts & Binary Media ZIP)', () => {
     const downloads = [];
     const controller = createExportDataController({
       state,
-      managers: {appExportManager, appDownloadManager},
+      managers: ((__m) => { mockBackend({account: {...__m.appExportManager, ...(__m.appExportManager?.finishTakeoutSession ? {finishExportSession: __m.appExportManager.finishTakeoutSession} : {}), ...(__m.appExportManager?.getSplitRanges ? {getExportRanges: __m.appExportManager.getSplitRanges} : {}), ...(__m.appExportManager?.getTakeoutHistory ? {getExportHistory: __m.appExportManager.getTakeoutHistory} : {}), ...(__m.appExportManager?.initTakeoutSession ? {startExportSession: __m.appExportManager.initTakeoutSession} : {})}}); return __m; })({appExportManager, appDownloadManager}),
       now: () => new Date('2026-06-01T12:00:00.000Z'),
       onStateChange: (s) => {
         if(s.progress.phase && phases[phases.length - 1] !== s.progress.phase) {
@@ -405,7 +406,7 @@ describe('Wave C1 — Full Data Export (Contacts & Binary Media ZIP)', () => {
     const downloads = [];
     const controller = createExportDataController({
       state,
-      managers: {appExportManager, appDownloadManager},
+      managers: ((__m) => { mockBackend({account: {...__m.appExportManager, ...(__m.appExportManager?.finishTakeoutSession ? {finishExportSession: __m.appExportManager.finishTakeoutSession} : {}), ...(__m.appExportManager?.getSplitRanges ? {getExportRanges: __m.appExportManager.getSplitRanges} : {}), ...(__m.appExportManager?.getTakeoutHistory ? {getExportHistory: __m.appExportManager.getTakeoutHistory} : {}), ...(__m.appExportManager?.initTakeoutSession ? {startExportSession: __m.appExportManager.initTakeoutSession} : {})}}); return __m; })({appExportManager, appDownloadManager}),
       now: () => new Date('2026-06-01T12:00:00.000Z'),
       triggerDownload: (args) => downloads.push(args)
     });
@@ -480,7 +481,7 @@ describe('Wave C1 — Full Data Export (Contacts & Binary Media ZIP)', () => {
     const downloads = [];
     const controller = createExportDataController({
       state,
-      managers: {appExportManager, appDownloadManager},
+      managers: ((__m) => { mockBackend({account: {...__m.appExportManager, ...(__m.appExportManager?.finishTakeoutSession ? {finishExportSession: __m.appExportManager.finishTakeoutSession} : {}), ...(__m.appExportManager?.getSplitRanges ? {getExportRanges: __m.appExportManager.getSplitRanges} : {}), ...(__m.appExportManager?.getTakeoutHistory ? {getExportHistory: __m.appExportManager.getTakeoutHistory} : {}), ...(__m.appExportManager?.initTakeoutSession ? {startExportSession: __m.appExportManager.initTakeoutSession} : {})}}); return __m; })({appExportManager, appDownloadManager}),
       now: () => new Date('2026-06-01T12:00:00.000Z'),
       triggerDownload: (args) => downloads.push(args)
     });
@@ -539,7 +540,7 @@ describe('Wave C1 — Full Data Export (Contacts & Binary Media ZIP)', () => {
     const downloads = [];
     const controller = createExportDataController({
       state,
-      managers: {appExportManager, appDownloadManager},
+      managers: ((__m) => { mockBackend({account: {...__m.appExportManager, ...(__m.appExportManager?.finishTakeoutSession ? {finishExportSession: __m.appExportManager.finishTakeoutSession} : {}), ...(__m.appExportManager?.getSplitRanges ? {getExportRanges: __m.appExportManager.getSplitRanges} : {}), ...(__m.appExportManager?.getTakeoutHistory ? {getExportHistory: __m.appExportManager.getTakeoutHistory} : {}), ...(__m.appExportManager?.initTakeoutSession ? {startExportSession: __m.appExportManager.initTakeoutSession} : {})}}); return __m; })({appExportManager, appDownloadManager}),
       triggerDownload: (args) => downloads.push(args)
     });
 

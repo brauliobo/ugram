@@ -28,6 +28,7 @@ import {
   createNoForwardsRequestContent,
   createNoForwardsRequestReplyMarkup
 } from './noForwardsRequestNative';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 function createMiddleware() {
   const cleanups = [];
@@ -73,7 +74,7 @@ describe('native service bubbles', () => {
     const toggleNoForwards = vi.fn();
     const {clean, middleware} = createMiddleware();
     const markup = createNoForwardsRequestReplyMarkup({
-      chat: {managers: {appProfileManager: {toggleNoForwards}}},
+      chat: {managers: ((__m) => { mockBackend({profile: {...__m.appProfileManager}}); return __m; })({appProfileManager: {toggleNoForwards}})},
       message: {mid: 42, peerId: 7},
       middleware
     });

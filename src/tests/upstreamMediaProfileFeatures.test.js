@@ -51,6 +51,7 @@ import {
 } from '@components/profile/profilePresentation';
 import SearchListLoader from '@helpers/searchListLoader';
 import {MAX_EDITABLE_VIDEO_SIZE} from '@components/mediaEditor/support';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 /**
  * Builds a minimal valid PCM WAV file containing a RIFF LIST/INFO metadata chunk
@@ -297,7 +298,7 @@ describe('Album thumbs layout, header position counter, profile glow & peer IDs'
 
   it('computes 1-based media viewer search positions in both directions', async() => {
     const historyMids = [50, 40, 30, 20, 10];
-    const mockManagers = {
+    const mockManagers = ((__m) => { mockBackend({messages: {...__m.appMessagesIdsManager, ...__m.appMessagesManager, ...(__m.appMessagesManager?.filterMessagesByInputFilterFromStorage ? {filterCachedMessages: __m.appMessagesManager.filterMessagesByInputFilterFromStorage} : {})}}); return __m; })({
       appMessagesIdsManager: {
         incrementMessageId: vi.fn(async(mid, delta) => mid + delta)
       },
@@ -314,7 +315,7 @@ describe('Album thumbs layout, header position counter, profile glow & peer IDs'
           return {history: historyMids, count: historyMids.length};
         })
       }
-    };
+    });
 
     const loader = new SearchListLoader({
       processItem: (msg) => msg,

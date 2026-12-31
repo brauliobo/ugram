@@ -10,6 +10,13 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 const mocks = vi.hoisted(() => ({
     fixChromiumMp4: vi.fn()
 }));
+vi.mock('@backend', () => ({
+    default: {
+        files: {
+            fixChromiumMp4: mocks.fixChromiumMp4
+        }
+    }
+}));
 vi.mock('@lib/rootScope', () => ({
     default: {
         managers: {

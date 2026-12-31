@@ -1,5 +1,6 @@
 import {describe, expect, it, vi} from 'vitest';
 import {createMyQrCodeModel, darkenQrInkStops, pickThemeSettingsForBase, pickUsernameFontSize, resolveQrProfileUrl} from '@components/popups/myQrCodeModel';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 vi.mock('@config/state', () => ({
   DEFAULT_THEME: {
@@ -70,11 +71,11 @@ describe('my QR code model', () => {
     const theme = {_: 'theme', id: 9, settings: [day, night]};
     const model = createMyQrCodeModel({peer: {first_name: 'Ada', phone: '1555'}, peerId: id}, {
       eventSource: events,
-      managers: {
+      managers: ((__m) => { mockBackend({privacy: {...__m.appPrivacyManager}, settings: {...__m.appThemesManager}, users: {...__m.appUsersManager, ...(__m.appUsersManager?.getApiUsers ? {fetchUsers: __m.appUsersManager.getApiUsers} : {}), ...(__m.appUsersManager?.getUserInput ? {resolveUserRef: __m.appUsersManager.getUserInput} : {})}}); return __m; })({
         appPrivacyManager: {getPrivacy: vi.fn(async() => [{_: 'privacyValueDisallowAll'}])},
         appThemesManager: {getThemes: vi.fn(async() => [theme])},
         appUsersManager: {exportContactToken: vi.fn(async() => ({url: 'https://t.me/contact/token'}))}
-      },
+      }),
       myId: id,
       settingsAdapter: settings,
       themeController: {isNight: () => false}

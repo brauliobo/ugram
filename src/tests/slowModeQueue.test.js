@@ -4,6 +4,7 @@ import SlicedArray from '@helpers/slicedArray';
 import {createSlowModeQueue, parseSlowModeWaitSeconds} from '@appManagers/utils/messages/slowModeQueue';
 import {AppMessagesManager} from '@appManagers/appMessagesManager';
 import {applySlowModeQueueBadge, clearSlowModeQueueBadge} from '@components/chat/ugramHistory';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 describe('parseSlowModeWaitSeconds', () => {
   it('extracts wait seconds from Telegram error objects and strings', () => {
@@ -296,7 +297,7 @@ describe('AppMessagesManager slow-mode integration', () => {
     });
     let nextTempId = 1;
 
-    Object.assign(manager, {
+    Object.assign(manager, ((__m) => { mockBackend({peers: {...__m.appPeersManager, ...(__m.appPeersManager?.getInputPeerById ? {resolvePeerRef: __m.appPeersManager.getInputPeerById} : {}), ...(__m.appPeersManager?.getOutputPeer ? {resolveOutputPeer: __m.appPeersManager.getOutputPeer} : {})}, chats: {...__m.appChatsManager}, profile: {...__m.appProfileManager}, messages: {...__m.appDraftsManager}, session: {...__m.apiManager, ...(__m.apiManager?.getBaseDcId ? {getPrimaryEndpointId: __m.apiManager.getBaseDcId} : {}), ...__m.apiUpdatesManager, ...(__m.apiUpdatesManager?.attach ? {attachUpdates: __m.apiUpdatesManager.attach} : {}), ...(__m.apiUpdatesManager?.forceGetDifference ? {syncUpdates: __m.apiUpdatesManager.forceGetDifference} : {}), ...(__m.apiUpdatesManager?.processUpdateMessage ? {processUpdate: __m.apiUpdatesManager.processUpdateMessage} : {}), ...__m.rootScope, ...__m.timeManager}, dialogs: {...__m.dialogsStorage}}); return __m; })({
       historiesStorage: {[PEER_ID]: historyStorage},
       messagesStorageByPeerId: {[PEER_ID]: storage},
       appPeersManager: {
@@ -342,7 +343,7 @@ describe('AppMessagesManager slow-mode integration', () => {
         getServerTimeOffset: () => 0
       },
       log
-    });
+    }));
 
     manager.getEphemeralSendContext = () => undefined;
     manager.generateOutgoingMessage = (peerId) => {
@@ -495,7 +496,7 @@ describe('ChatInput.showSlowModeTooltipIfNeeded', () => {
       slowmode_seconds: 30,
       slowmode_next_send_date: Math.floor(Date.now() / 1000) + 25
     }));
-    const managers = {
+    const managers = ((__m) => { mockBackend({chats: {...__m.appChatsManager}, profile: {...__m.appProfileManager}, messages: {...__m.appMessagesManager, ...(__m.appMessagesManager?.filterMessagesByInputFilterFromStorage ? {filterCachedMessages: __m.appMessagesManager.filterMessagesByInputFilterFromStorage} : {})}}); return __m; })({
       appChatsManager: {
         getChat: vi.fn(() => Promise.resolve({_: 'channel', pFlags: {slowmode_enabled: true}}))
       },
@@ -505,7 +506,7 @@ describe('ChatInput.showSlowModeTooltipIfNeeded', () => {
       appMessagesManager: {
         hasOutgoingMessage: vi.fn(() => Promise.resolve(true))
       }
-    };
+    });
 
     const blocked = await ChatInput.showSlowModeTooltipIfNeeded({
       peerId: (9001).toPeerId(true),

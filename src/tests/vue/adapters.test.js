@@ -1,4 +1,4 @@
-import { createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter, createManagerAccess, createAppSettingsSnapshot, getUiManager, subscribeToRootScopeEvent } from '@/vue/adapters';
+import { createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter, createAppSettingsSnapshot, subscribeToRootScopeEvent } from '@/vue/adapters';
 const mocks = vi.hoisted(() => ({
     i18n: {
         format: vi.fn(),
@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({
 }));
 vi.mock('@lib/rootScope', () => ({ default: {} }));
 vi.mock('@lib/langPack', () => ({ default: mocks.i18n }));
-vi.mock('@lib/getProxiedManagers', () => ({ default: vi.fn() }));
+vi.mock('@backend', () => ({ default: {} }));
 vi.mock('@stores/appSettings', () => ({
     appSettings: mocks.appSettings,
     setAppSettings: mocks.setAppSettings
@@ -91,17 +91,6 @@ describe('Vue adapter boundaries', () => {
         lifecycle.dispose();
         subscribeToRootScopeEvent('language_apply', vi.fn(), lifecycle, eventSource.source);
         expect(eventSource.source.addEventListener).not.toHaveBeenCalled();
-    });
-    it('exposes domain managers without exposing apiManager', () => {
-        const appMessagesManager = { getMessage: vi.fn() };
-        const source = {
-            appMessagesManager,
-            apiManager: { invokeApi: vi.fn() }
-        };
-        const access = createManagerAccess(source);
-        expect(access.get('appMessagesManager')).toBe(appMessagesManager);
-        expect(getUiManager('appMessagesManager', source)).toBe(appMessagesManager);
-        expect(() => access.get('apiManager')).toThrow('does not expose apiManager');
     });
     it('formats plain strings and reports both language lifecycle events', () => {
         const lifecycle = createAdapterLifecycle();

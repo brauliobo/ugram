@@ -33,15 +33,16 @@ vi.mock('@lib/calls/e2e/encryptWorkerHost', () => {
 });
 import GroupCallInstance from '@lib/calls/groupCallInstance';
 import { AppGroupCallsManager } from '@lib/appManagers/appGroupCallsManager';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 const FAKE_CALL = { _: 'groupCall', id: '777', access_hash: '888' };
 function makeInstance() {
     const getGroupCallFull = vi.fn(() => __awaiter(this, void 0, void 0, function* () { return FAKE_CALL; }));
     const saveGroupCall = vi.fn(() => __awaiter(this, void 0, void 0, function* () { }));
-    const managers = {
+    const managers = ((__m) => { mockBackend({calls: {...__m.appGroupCallsManager, ...(__m.appGroupCallsManager?.saveApiParticipant ? {saveParticipant: __m.appGroupCallsManager.saveApiParticipant} : {}), ...__m.appCallsManager, ...(__m.appCallsManager?.getCallInput ? {resolveCallRef: __m.appCallsManager.getCallInput} : {}), ...(__m.appCallsManager?.savePhonePhoneCall ? {saveCallState: __m.appCallsManager.savePhonePhoneCall} : {})}, session: {...__m.apiUpdatesManager, ...(__m.apiUpdatesManager?.attach ? {attachUpdates: __m.apiUpdatesManager.attach} : {}), ...(__m.apiUpdatesManager?.forceGetDifference ? {syncUpdates: __m.apiUpdatesManager.forceGetDifference} : {}), ...(__m.apiUpdatesManager?.processUpdateMessage ? {processUpdate: __m.apiUpdatesManager.processUpdateMessage} : {})}}); return __m; })({
         appGroupCallsManager: { getGroupCallFull, saveGroupCall, refreshConferenceParticipants: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return false; })) },
         appCallsManager: {},
         apiUpdatesManager: { processUpdateMessage: () => { } }
-    };
+    });
     const instance = new GroupCallInstance({ id: '777', chatId: 0, managers });
     // connectionState getter reads connections.main.connection.iceConnectionState.
     instance.connections = { main: { connection: { iceConnectionState: 'connected' } } };

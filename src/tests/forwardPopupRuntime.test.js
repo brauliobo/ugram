@@ -114,6 +114,7 @@ vi.mock('@lib/apiManagerProxy', () => ({
 import rootScope from '@lib/rootScope';
 import showForwardPopup from '@components/popups/forward';
 import '@helpers/peerIdPolyfill';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 describe('showForwardPopup runtime mount', () => {
   let origManagers;
@@ -125,11 +126,12 @@ describe('showForwardPopup runtime mount', () => {
     origManagers = rootScope.managers;
     origMyId = rootScope.myId;
     rootScope.myId = 1001;
-    rootScope.managers = {
+    rootScope.managers = ((__m) => { mockBackend({session: {...__m.apiManager, ...(__m.apiManager?.getBaseDcId ? {getPrimaryEndpointId: __m.apiManager.getBaseDcId} : {})}, messages: {...__m.appMessagesManager, ...(__m.appMessagesManager?.filterMessagesByInputFilterFromStorage ? {filterCachedMessages: __m.appMessagesManager.filterMessagesByInputFilterFromStorage} : {})}, peers: {...__m.appPeersManager, ...(__m.appPeersManager?.getInputPeerById ? {resolvePeerRef: __m.appPeersManager.getInputPeerById} : {}), ...(__m.appPeersManager?.getOutputPeer ? {resolveOutputPeer: __m.appPeersManager.getOutputPeer} : {})}, users: {...__m.appUsersManager, ...(__m.appUsersManager?.getApiUsers ? {fetchUsers: __m.appUsersManager.getApiUsers} : {}), ...(__m.appUsersManager?.getUserInput ? {resolveUserRef: __m.appUsersManager.getUserInput} : {})}, dialogs: {...__m.dialogsStorage}}); return __m; })({
       apiManager: {
         getConfig: vi.fn(async() => ({message_length_max: 4096}))
       },
       appMessagesManager: {
+        canSendToPeer: vi.fn(async() => true),
         getMessageByPeer: vi.fn(async() => ({_: 'message', id: 10, message: 'hello', pFlags: {post: true}}))
       },
       appPeersManager: {
@@ -165,7 +167,7 @@ describe('showForwardPopup runtime mount', () => {
           return {dialogs: [], isEnd: true};
         })
       }
-    };
+    });
     consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
   });
 

@@ -36,6 +36,18 @@ vi.mock('@components/solidJsTabs/tabs', () => ({
 vi.mock('@lib/appImManager', () => ({
     default: mocks.appImManager
 }));
+vi.mock('@backend', () => ({
+    default: {
+        chats: {
+            addToChat: vi.fn(),
+            editBanned: vi.fn(),
+            getChat: mocks.getChat,
+            hasRights: mocks.hasRights,
+            isBroadcast: mocks.isBroadcast,
+            kickFromChat: vi.fn()
+        }
+    }
+}));
 vi.mock('@lib/rootScope', () => ({
     default: {
         myId: 1..toPeerId(false),

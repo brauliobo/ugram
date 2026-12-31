@@ -10,6 +10,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import '@helpers/peerIdPolyfill';
 import { createCommunityCandidatesController, createCommunityPendingRequestsController, filterCommunityCandidates, getCommunityEditChanges, getCommunityPeerPresentation } from '@components/vueTabs/communityManagementModel';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 function channel(id, title, broadcast = false) {
     return {
         _: 'channel',
@@ -93,7 +94,7 @@ describe('community management model', () => {
         const order = [];
         const controller = createCommunityPendingRequestsController({
             communityId: 40,
-            managers: {
+            managers: ((__m) => { mockBackend({chats: {...__m.appChatsManager}}); return __m; })({
                 getPeerLinkRequests: vi.fn().mockResolvedValue({
                     requests: [pending],
                     total_count: 1,
@@ -114,7 +115,7 @@ describe('community management model', () => {
                         default_banned_rights: { _: 'chatBannedRights', pFlags: {} }
                     })
                 }
-            },
+            }),
             confirmAll: () => __awaiter(void 0, void 0, void 0, function* () { return true; }),
             showUndo: () => { },
             showError: () => __awaiter(void 0, void 0, void 0, function* () { }),

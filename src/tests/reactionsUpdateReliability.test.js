@@ -4,6 +4,7 @@ import {getMiddleware} from '@helpers/middleware';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import {AppMessagesManager} from '@appManagers/appMessagesManager';
 import {BubblesPeerSetupMixin} from '@components/chat/bubbles/peerSetup';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 describe('reaction update reliability', () => {
   beforeEach(() => {
@@ -86,9 +87,9 @@ describe('reaction update reliability', () => {
         getMessage: (fm) => messagesByFullMid.get(fm)
       },
       getRenderedHistory: () => rendered,
-      managers: {
+      managers: ((__m) => { mockBackend({reactions: {...__m.appReactionsManager}}); return __m; })({
         appReactionsManager: {getMessagesReactions}
-      },
+      }),
       setFetchReactionsInterval: BubblesPeerSetupMixin.setFetchReactionsInterval
     };
 

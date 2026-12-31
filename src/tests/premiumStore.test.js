@@ -4,12 +4,18 @@ import {resolve} from 'node:path';
 
 const mocks = vi.hoisted(() => {
   const listeners = new Map();
+  const getPremium = vi.fn();
+  const backend = {
+    session: {
+      getPremium
+    }
+  };
   const rootScope = {
     myId: 0,
     premium: false,
     managers: {
       rootScope: {
-        getPremium: vi.fn()
+        getPremium
       }
     },
     addEventListener: vi.fn((name, listener) => {
@@ -26,9 +32,10 @@ const mocks = vi.hoisted(() => {
     }
   };
 
-  return {listeners, rootScope};
+  return {backend, listeners, rootScope};
 });
 
+vi.mock('@backend', () => ({default: mocks.backend}));
 vi.mock('@lib/rootScope', () => ({default: mocks.rootScope}));
 
 describe('premium store', () => {

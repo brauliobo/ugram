@@ -7,6 +7,7 @@ import {
   isEditBotDirty,
   loadEditBotData
 } from '@components/vueTabs/editBotModel';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 function makeData() {
   return {
@@ -27,7 +28,7 @@ function makeData() {
 }
 
 function makeManagers(overrides = {}) {
-  return {
+  return ((__m) => { mockBackend({users: {...__m.appUsersManager, ...(__m.appUsersManager?.getApiUsers ? {fetchUsers: __m.appUsersManager.getApiUsers} : {}), ...(__m.appUsersManager?.getUserInput ? {resolveUserRef: __m.appUsersManager.getUserInput} : {}), ...__m.appUsernamesManager}, profile: {...__m.appProfileManager}, communities: {...__m.appCommunitiesManager}}); return __m; })({
     appUsersManager: {
       getUser: vi.fn(),
       checkUsername: vi.fn().mockResolvedValue(true),
@@ -51,17 +52,17 @@ function makeManagers(overrides = {}) {
       reorderUsernames: vi.fn().mockResolvedValue(undefined),
       ...overrides.appUsernamesManager
     }
-  };
+  });
 }
 
 describe('editBotModel', () => {
   it('loads bot identity and community data only through owning managers', async() => {
     const source = makeData();
-    const managers = makeManagers({
+    const managers = makeManagers(((__m) => { mockBackend({users: {...__m.appUsersManager, ...(__m.appUsersManager?.getApiUsers ? {fetchUsers: __m.appUsersManager.getApiUsers} : {}), ...(__m.appUsersManager?.getUserInput ? {resolveUserRef: __m.appUsersManager.getUserInput} : {})}, profile: {...__m.appProfileManager}, communities: {...__m.appCommunitiesManager}}); return __m; })({
       appUsersManager: {getUser: vi.fn().mockResolvedValue(source.user)},
       appProfileManager: {getBotInfo: vi.fn().mockResolvedValue(source.botInfo)},
       appCommunitiesManager: {getJoinedCommunities: vi.fn().mockResolvedValue(source.joinedCommunities)}
-    });
+    }));
     const data = await loadEditBotData({peerId: source.peerId, bioMaxLength: Promise.resolve(255)}, managers);
     expect(data).toMatchObject({botId: 10, bioMaxLength: 255, user: source.user});
     expect(managers.appUsersManager.getUser).toHaveBeenCalledWith(10);
@@ -146,12 +147,12 @@ describe('editBotModel', () => {
 
   it('loads a missing linked community and removes the bot after confirmation', async() => {
     const data = {...makeData(), joinedCommunities: []};
-    const managers = makeManagers({
+    const managers = makeManagers(((__m) => { mockBackend({communities: {...__m.appCommunitiesManager}}); return __m; })({
       appCommunitiesManager: {
         getJoinedCommunities: vi.fn().mockResolvedValue(makeData().joinedCommunities),
         togglePeerLink: vi.fn().mockResolvedValue(undefined)
       }
-    });
+    }));
     const notify = vi.fn();
     const controller = createEditBotCommunityController({
       data,

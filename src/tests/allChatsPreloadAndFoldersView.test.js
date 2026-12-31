@@ -8,6 +8,7 @@ vi.mock('@lib/appImManager', () => ({
 }));
 
 import {AutonomousDialogListBase} from '@components/autonomousDialogList/base';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 function createFakeSortedList() {
   const items = new Map();
@@ -45,7 +46,7 @@ describe('All Chats pinned-only preload & Folders view regressions', () => {
     list.getDialogElement = () => null;
     list.getFilterId = () => 0;
     list.getLocalDialogs = () => [pinned1, pinned2];
-    list.managers = {
+    list.managers = ((__m) => { mockBackend({dialogs: {...__m.dialogsStorage}}); return __m; })({
       dialogsStorage: {
         getDialogs: vi.fn(async() => ({
           dialogs: [pinned1, pinned2, regular1, regular2],
@@ -53,7 +54,7 @@ describe('All Chats pinned-only preload & Folders view regressions', () => {
           isEnd: true
         }))
       }
-    };
+    });
 
     list.preloadDialogs();
     await list.refreshFromStorage();

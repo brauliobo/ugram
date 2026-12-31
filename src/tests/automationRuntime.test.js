@@ -15,6 +15,7 @@ import {
   openTelegramChat,
   setTelegramAutomationServices
 } from '@/ugram/multimodal/telegramAutomationRuntime';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 describe('Telegram Automation Runtime, Templates & Controller Drawer Inset', () => {
   beforeEach(() => {
@@ -88,7 +89,7 @@ describe('Telegram Automation Runtime, Templates & Controller Drawer Inset', () 
       removeEventListener: vi.fn((name, fn) => {
         rootListeners.get(name)?.delete(fn);
       }),
-      managers: {
+      managers: ((__m) => { mockBackend({dialogs: {...__m.dialogsStorage}, messages: {...__m.appMessagesManager, ...(__m.appMessagesManager?.filterMessagesByInputFilterFromStorage ? {filterCachedMessages: __m.appMessagesManager.filterMessagesByInputFilterFromStorage} : {})}}); return __m; })({
         dialogsStorage: {
           getCachedDialogs: vi.fn(async() => [
             {peerId: 777},
@@ -101,7 +102,7 @@ describe('Telegram Automation Runtime, Templates & Controller Drawer Inset', () 
           sendText,
           forwardMessages
         }
-      }
+      })
     };
 
     const mockApiManagerProxy = {
@@ -302,11 +303,11 @@ describe('Telegram Automation Runtime, Templates & Controller Drawer Inset', () 
       removeEventListener: vi.fn((name, fn) => {
         rootListeners.get(name)?.delete(fn);
       }),
-      managers: {
+      managers: ((__m) => { mockBackend({messages: {...__m.appMessagesManager, ...(__m.appMessagesManager?.filterMessagesByInputFilterFromStorage ? {filterCachedMessages: __m.appMessagesManager.filterMessagesByInputFilterFromStorage} : {})}}); return __m; })({
         appMessagesManager: {
           forwardMessages
         }
-      }
+      })
     };
 
     const reportedIncoming = [];

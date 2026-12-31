@@ -5,6 +5,7 @@ import {E2eCall} from '@lib/calls/e2e/call';
 import {ensureCryptoReady, bytesToHex} from '@lib/calls/e2e/crypto';
 import {PrivateKey} from '@lib/calls/e2e/keys';
 import GroupCallInstance from '@lib/calls/groupCallInstance';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 function participantFor(userId, key) {
     return {
@@ -76,13 +77,13 @@ describe('group-call encrypted messages', () => {
             },
             encryptedMessageIds: new Map(),
             nextEncryptedMessageId: -1,
-            managers: {
+            managers: ((__m) => { mockBackend({calls: {...__m.appGroupCallsManager, ...(__m.appGroupCallsManager?.saveApiParticipant ? {saveParticipant: __m.appGroupCallsManager.saveApiParticipant} : {})}, peers: {...__m.appPeersManager, ...(__m.appPeersManager?.getInputPeerById ? {resolvePeerRef: __m.appPeersManager.getInputPeerById} : {}), ...(__m.appPeersManager?.getOutputPeer ? {resolveOutputPeer: __m.appPeersManager.getOutputPeer} : {})}}); return __m; })({
                 appGroupCallsManager: {
                     sendGroupCallEncryptedMessage: vi.fn(async() => true),
                     saveGroupCallMessage
                 },
                 appPeersManager: {}
-            },
+            }),
             selfUserId: 1301n,
             log: {warn: vi.fn()}
         });

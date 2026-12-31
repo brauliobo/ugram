@@ -15,6 +15,7 @@ import {
     isEditProfileDirty,
     loadEditProfileData
 } from '@components/vueTabs/editProfileModel';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 function profileData(overrides = {}) {
     return Object.assign({ bioMaxLength: 128, user: {
             _: 'user',
@@ -59,7 +60,7 @@ describe('edit profile model', () => {
             video: () => video,
             videoStartTs: 3
         };
-        const managers = {
+        const managers = ((__m) => { mockBackend({users: {...__m.appUsersManager, ...(__m.appUsersManager?.getApiUsers ? {fetchUsers: __m.appUsersManager.getApiUsers} : {}), ...(__m.appUsersManager?.getUserInput ? {resolveUserRef: __m.appUsersManager.getUserInput} : {})}, profile: {...__m.appProfileManager}, business: {...__m.appBusinessManager}}); return __m; })({
             appUsersManager: {
                 updateUsername: vi.fn(() => __awaiter(void 0, void 0, void 0, function* () { })),
                 checkUsername: vi.fn(() => __awaiter(void 0, void 0, void 0, function* () { return true; }))
@@ -72,7 +73,7 @@ describe('edit profile model', () => {
                 getAdminedPersonalChannels: vi.fn()
             },
             appBusinessManager: { getConnectedBot: vi.fn() }
-        };
+        });
         const close = vi.fn();
         const onAvatarUpload = vi.fn();
         const controller = createEditProfileController({
@@ -106,7 +107,7 @@ describe('edit profile model', () => {
         const close = vi.fn();
         const controller = createEditProfileController({
             data,
-            managers: {
+            managers: ((__m) => { mockBackend({users: {...__m.appUsersManager, ...(__m.appUsersManager?.getApiUsers ? {fetchUsers: __m.appUsersManager.getApiUsers} : {}), ...(__m.appUsersManager?.getUserInput ? {resolveUserRef: __m.appUsersManager.getUserInput} : {})}, profile: {...__m.appProfileManager}, business: {...__m.appBusinessManager}}); return __m; })({
                 appUsersManager: { updateUsername: vi.fn(() => __awaiter(void 0, void 0, void 0, function* () { })), checkUsername: vi.fn(() => __awaiter(void 0, void 0, void 0, function* () { return true; })) },
                 appProfileManager: {
                     updateProfile,
@@ -116,7 +117,7 @@ describe('edit profile model', () => {
                     getAdminedPersonalChannels: vi.fn()
                 },
                 appBusinessManager: { getConnectedBot: vi.fn() }
-            },
+            }),
             initialPersonalChannelId: 0,
             close
         });

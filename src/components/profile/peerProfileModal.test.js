@@ -96,6 +96,21 @@ const mocks = vi.hoisted(() => ({
   openPeerProfileModalSpy: vi.fn()
 }));
 
+vi.mock('@backend', () => ({
+  default: {
+    bots: {},
+    session: {getPremium: vi.fn(async() => false)},
+    privacy: {getContentSettings: vi.fn(async() => ({pFlags: {}}))},
+    payments: state.managers.appGiftsManager,
+    messages: state.managers.appMessagesManager,
+    account: state.managers.appNotificationsManager,
+    peers: state.managers.appPeersManager,
+    profile: state.managers.appProfileManager,
+    stories: state.managers.appStoriesManager,
+    users: state.managers.appUsersManager,
+    chats: state.managers.appChatsManager || {}
+  }
+}));
 vi.mock('@lib/rootScope', () => ({default: state.eventSource}));
 vi.mock('@lib/apiManagerProxy', () => ({default: {getPeer: () => undefined}}));
 vi.mock('@stores/peers', () => ({

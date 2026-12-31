@@ -4,6 +4,7 @@ vi.mock('@lib/appDownloadManager', () => ({default: {downloadMediaURL: vi.fn()}}
 vi.mock('@lib/apiManagerProxy', () => ({default: {getPeer: vi.fn(), invokeVoid: vi.fn()}}));
 vi.mock('@lib/rootScope', () => ({default: {managers: {}}}));
 import {createProfileDetailViewerController} from './profileDetailViewerController';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 function createPhoto(id, date = 100, extra = {}) {
   return {_: 'photo', date, id, sizes: [], ...extra};
@@ -30,18 +31,38 @@ function createDependencies() {
     ['photo-1', createPhoto('photo-1', 100)],
     ['photo-2', createPhoto('photo-2', 200)]
   ]);
+  const managers = {
+    appPhotosManager: {
+      getPhoto: (id) => photos.get(id),
+      getUserPhotos: async() => ({photos: ['photo-1', 'photo-2']})
+    },
+    appProfileManager: {getFullPhoto: async() => photos.get('photo-1')}
+  };
+  mockBackend({
+    files: {
+      getPhoto: (...a) => managers.appPhotosManager.getPhoto?.(...a),
+      getUserPhotos: (...a) => managers.appPhotosManager.getUserPhotos?.(...a)
+    },
+    profile: {
+      getFullPhoto: (...a) => managers.appProfileManager.getFullPhoto?.(...a),
+      deletePhotos: (...a) => managers.appProfileManager.deletePhotos?.(...a),
+      updateProfilePhoto: (...a) => managers.appProfileManager.updateProfilePhoto?.(...a)
+    },
+    chats: {
+      editPhoto: (...a) => managers.appChatsManager?.editPhoto?.(...a),
+      hasRights: (...a) => managers.appChatsManager?.hasRights?.(...a)
+    },
+    messages: {
+      getHistory: (...a) => managers.appMessagesManager?.getHistory?.(...a),
+      getMessageByPeer: (...a) => managers.appMessagesManager?.getMessageByPeer?.(...a)
+    }
+  });
   return {
     downloadManager: {
       downloadMediaURL: vi.fn(async({media, thumb}) => `data:image/svg+xml,${media.id}${thumb?.type ? `:${thumb.type}` : ''}`)
     },
     getPeer: () => ({first_name: 'Selma', last_name: 'Santos'}),
-    managers: {
-      appPhotosManager: {
-        getPhoto: (id) => photos.get(id),
-        getUserPhotos: async() => ({photos: ['photo-1', 'photo-2']})
-      },
-      appProfileManager: {getFullPhoto: async() => photos.get('photo-1')}
-    },
+    managers,
     photos
   };
 }

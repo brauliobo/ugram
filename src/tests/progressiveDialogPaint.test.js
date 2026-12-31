@@ -38,6 +38,7 @@ import {AppDialogsManager} from '@lib/appDialogsManager';
 import {AutonomousDialogListBase} from '@components/autonomousDialogList/base';
 import {AutonomousDialogList} from '@components/autonomousDialogList/dialogs';
 import {createDeferredSortedVirtualList} from '@components/deferredSortedVirtualList';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 function createDeferred() {
   let resolve;
@@ -256,9 +257,9 @@ describe('progressive dialog paint', () => {
       sortedList: {
         add: vi.fn((key) => added.push(key))
       },
-      managers: {
+      managers: ((__m) => { mockBackend({dialogs: {...__m.dialogsStorage}}); return __m; })({
         dialogsStorage: {getDialogs}
-      }
+      })
     });
 
     const page = await list.dialogsFetcher(undefined, 20);
@@ -410,9 +411,9 @@ describe('progressive dialog paint', () => {
         itemsLength: () => items.size,
         getSortedItems: () => [...items.values()].sort((a, b) => b.index - a.index)
       },
-      managers: {
+      managers: ((__m) => { mockBackend({dialogs: {...__m.dialogsStorage}}); return __m; })({
         dialogsStorage: {getDialogs}
-      }
+      })
     });
 
     // Seed stale preloaded chats (including old 900..914)

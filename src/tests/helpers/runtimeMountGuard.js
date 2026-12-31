@@ -1,4 +1,5 @@
 import {vi} from 'vitest';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 const IGNORED_JSDOM_PATTERNS = [
   /Not implemented:\s*HTMLCanvasElement/i,
@@ -320,7 +321,21 @@ export function installMockRootScopeManagers(rootScope, overrides = {}, options 
   const origMyId = rootScope.myId;
   const origPremium = rootScope.premium;
 
-  rootScope.managers = createMockRootScopeManagers(overrides);
+  const merged = createMockRootScopeManagers(overrides);
+  rootScope.managers = merged;
+  const restoreBackend = mockBackend({
+    dialogs: {...merged.dialogsStorage, ...merged.filtersStorage},
+    peers: merged.appPeersManager,
+    users: merged.appUsersManager,
+    messages: merged.appMessagesManager,
+    stickers: {...merged.appEmojiManager, ...merged.appStickersManager},
+    settings: merged.appThemesManager,
+    profile: merged.appProfileManager,
+    payments: merged.appBoostsManager,
+    chats: merged.appChatsManager,
+    calls: merged.appGroupCallsManager,
+    session: {...merged.apiManager, ...merged.rootScope}
+  });
   if(options.myId !== undefined) {
     rootScope.myId = options.myId;
   }
@@ -329,6 +344,7 @@ export function installMockRootScopeManagers(rootScope, overrides = {}, options 
   }
 
   return () => {
+    restoreBackend();
     rootScope.managers = origManagers;
     rootScope.myId = origMyId;
     rootScope.premium = origPremium;

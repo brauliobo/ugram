@@ -10,6 +10,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 import '@helpers/peerIdPolyfill';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createUserPermissionsController } from '@components/vueTabs/userPermissionsModel';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 const myId = 1..toPeerId(false);
 const participantId = 20..toPeerId(false);
 function makeTab() {
@@ -68,7 +69,7 @@ function makeCommunity() {
     };
 }
 function makeManagers(options) {
-    return {
+    return ((__m) => { mockBackend({chats: {...__m.appChatsManager}, communities: {...__m.appCommunitiesManager}, users: {...__m.appUsersManager, ...(__m.appUsersManager?.getApiUsers ? {fetchUsers: __m.appUsersManager.getApiUsers} : {}), ...(__m.appUsersManager?.getUserInput ? {resolveUserRef: __m.appUsersManager.getUserInput} : {})}, peers: {...__m.appPeersManager, ...(__m.appPeersManager?.getInputPeerById ? {resolvePeerRef: __m.appPeersManager.getInputPeerById} : {}), ...(__m.appPeersManager?.getOutputPeer ? {resolveOutputPeer: __m.appPeersManager.getOutputPeer} : {})}, profile: {...__m.appProfileManager}, messages: {...__m.appMessagesManager, ...(__m.appMessagesManager?.filterMessagesByInputFilterFromStorage ? {filterCachedMessages: __m.appMessagesManager.filterMessagesByInputFilterFromStorage} : {})}}); return __m; })({
         appChatsManager: {
             getChat: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return options.chat; })),
             isChannel: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return !!options.isChannel; })),
@@ -94,7 +95,7 @@ function makeManagers(options) {
             addBotToChat: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return undefined; })),
             startBot: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return undefined; }))
         }
-    };
+    });
 }
 describe('user permissions controller', () => {
     beforeEach(() => {

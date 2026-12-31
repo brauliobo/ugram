@@ -10,6 +10,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 import { describe, expect, it, vi } from 'vitest';
 import '@helpers/peerIdPolyfill';
 import { createAdminRecentActionsController } from '@components/vueTabs/adminRecentActionsModel';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 function makeLog(id) {
     return {
         _: 'channelAdminLogEvent',
@@ -23,7 +24,7 @@ function makeLog(id) {
     };
 }
 function makeManagers(logs = [makeLog(1)]) {
-    return {
+    return ((__m) => { mockBackend({chats: {...__m.appChatsManager}, profile: {...__m.appProfileManager}}); return __m; })({
         appChatsManager: {
             getAdminLogs: vi.fn().mockResolvedValue({ items: logs })
         },
@@ -36,7 +37,7 @@ function makeManagers(logs = [makeLog(1)]) {
                     }]
             })
         }
-    };
+    });
 }
 const payload = {
     channelId: 100,
