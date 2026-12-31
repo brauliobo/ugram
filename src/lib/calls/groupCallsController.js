@@ -43,8 +43,7 @@ export function makeSsrcFromParticipant(participant, type, source, endpoint) {
 export {generateSelfVideo};
 export class GroupCallsController extends EventListenerBase {
     construct(options = {}) {
-        const getAudioAsset = options.getAudioAsset || getGroupCallAudioAssetPort();
-        this.audioAsset = options.audioAsset || getAudioAsset();
+        this.audioAsset = options.audioAsset || (options.getAudioAsset || getGroupCallAudioAssetPort())();
         this.createPttController = options.createPttController;
         this.log = logger('GCC');
         rootScope.addEventListener('group_call_update', (groupCall) => {

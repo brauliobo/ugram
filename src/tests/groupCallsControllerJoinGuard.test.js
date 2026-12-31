@@ -48,19 +48,14 @@ import {mockBackend} from '@/tests/helpers/mockBackend';
 const SENTINEL_MESSAGE = '__guard_passed_sentinel__';
 function installManagers(opts) {
     var _a;
-    const appCallsManagerMock = {
-        getGroupCallChainBlocks: (_a = opts.chainBlocksImpl) !== null && _a !== void 0 ? _a : (() => __awaiter(this, void 0, void 0, function* () {
-            throw new Error(SENTINEL_MESSAGE);
-        }))
-    };
-    const apiUpdatesManagerMock = {
-        processUpdateMessage: () => { }
-    };
+    const getGroupCallChainBlocks = (_a = opts.chainBlocksImpl) !== null && _a !== void 0 ? _a : (() => __awaiter(this, void 0, void 0, function* () {
+        throw new Error(SENTINEL_MESSAGE);
+    }));
+    mockBackend({
+        calls: { getGroupCallChainBlocks },
+        session: { processUpdate: () => { } }
+    });
     Object.assign(groupCallsController, {
-        managers: ((__m) => { mockBackend({calls: {...__m.appCallsManager, ...(__m.appCallsManager?.getCallInput ? {resolveCallRef: __m.appCallsManager.getCallInput} : {}), ...(__m.appCallsManager?.savePhonePhoneCall ? {saveCallState: __m.appCallsManager.savePhonePhoneCall} : {})}, session: {...__m.apiUpdatesManager, ...(__m.apiUpdatesManager?.attach ? {attachUpdates: __m.apiUpdatesManager.attach} : {}), ...(__m.apiUpdatesManager?.forceGetDifference ? {syncUpdates: __m.apiUpdatesManager.forceGetDifference} : {}), ...(__m.apiUpdatesManager?.processUpdateMessage ? {processUpdate: __m.apiUpdatesManager.processUpdateMessage} : {})}}); return __m; })({
-            appCallsManager: appCallsManagerMock,
-            apiUpdatesManager: apiUpdatesManagerMock
-        }),
         log: Object.assign(() => { }, { warn: () => { }, error: () => { }, info: () => { }, debug: () => { } }),
         audioAsset: {
             createAudio: () => { },

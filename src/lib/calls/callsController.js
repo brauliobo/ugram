@@ -23,8 +23,7 @@ export class CallsController extends EventListenerBase {
         if (!IS_CALL_SUPPORTED) {
             return;
         }
-        const getAudioAsset = options.getAudioAsset || getCallAudioAssetPort();
-        this.audioAsset = options.audioAsset || getAudioAsset();
+        this.audioAsset = options.audioAsset || (options.getAudioAsset || getCallAudioAssetPort())();
         this.tempId = 0;
         this.instances = new Map();
         this.sortedInstances = [];
