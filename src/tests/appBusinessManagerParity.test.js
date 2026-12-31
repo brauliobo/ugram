@@ -115,9 +115,18 @@ describe('AppBusinessManager business settings contracts', () => {
             }
         });
         expect(fullUser).toEqual({
-            business_work_hours: hours,
-            business_location: {address: 'Rua A', coordinates: {latitude: 1.2, longitude: 3.4}},
-            business_greeting_message: {shortcutId: 7, recipients: {contacts: true, users: [10]}, noActivityDays: 4}
+            business_work_hours: toInputBusinessWorkHours(hours),
+            business_location: {
+                _: 'businessLocation',
+                address: 'Rua A',
+                geo_point: {_: 'geoPoint', lat: 1.2, long: 3.4, access_hash: '0'}
+            },
+            business_greeting_message: {
+                _: 'businessGreetingMessage',
+                shortcut_id: 7,
+                recipients: {_: 'businessRecipients', pFlags: {contacts: true}, users: [10]},
+                no_activity_days: 4
+            }
         });
     });
 });

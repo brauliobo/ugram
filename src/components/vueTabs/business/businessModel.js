@@ -101,9 +101,8 @@ export function createFullWeekDays() {
 }
 
 export function workHoursToDaysModel(workHours) {
-  const timezoneId = workHours?.timezone_id || workHours?.timezoneId || detectLocalTimezone();
-  const rawWeekly = workHours?.weekly_open || workHours?.weeklyOpen;
-  if(!workHours || !Array.isArray(rawWeekly) || !rawWeekly.length) {
+  const timezoneId = workHours?.timezone_id || detectLocalTimezone();
+  if(!workHours?.weekly_open.length) {
     return {
       enabled: false,
       timezoneId,
@@ -120,10 +119,8 @@ export function workHoursToDaysModel(workHours) {
     intervals: []
   }));
 
-  for(const period of rawWeekly) {
-    const startMinute = Number(period.start_minute ?? period.startMinute ?? 0);
-    const endMinute = Number(period.end_minute ?? period.endMinute ?? 0);
-    if(!Number.isFinite(startMinute) || !Number.isFinite(endMinute) || endMinute < startMinute) {
+  for(const {start_minute: startMinute, end_minute: endMinute} of workHours.weekly_open) {
+    if(endMinute < startMinute) {
       continue;
     }
     const dayIndex = Math.max(0, Math.min(6, Math.floor((startMinute / ONE_DAY_MINUTES) % 7)));
@@ -183,15 +180,12 @@ export function daysModelToWorkHours({enabled, timezoneId, days}) {
 }
 
 export function formatWorkHoursSummary(workHours) {
-  const rawWeekly = workHours?.weekly_open || workHours?.weeklyOpen;
-  if(!workHours || !Array.isArray(rawWeekly) || !rawWeekly.length) {
+  if(!workHours?.weekly_open.length) {
     return '';
   }
   const openDays = new Set();
   let totalMinutes = 0;
-  for(const period of rawWeekly) {
-    const startMinute = Number(period.start_minute ?? period.startMinute ?? 0);
-    const endMinute = Number(period.end_minute ?? period.endMinute ?? 0);
+  for(const {start_minute: startMinute, end_minute: endMinute} of workHours.weekly_open) {
     openDays.add(Math.floor((startMinute / ONE_DAY_MINUTES) % 7));
     totalMinutes += Math.max(0, endMinute - startMinute + 1);
   }
@@ -205,15 +199,12 @@ import backend from '@backend';
 import {BusinessScheduleKind} from '@backend/model';
 
 export function parseLocationForm(location) {
-  const coords = location?.coordinates || location?.geoPoint || (
-    location?.geo_point && !backend.model.media.isGeoEmpty(location.geo_point) ? location.geo_point : undefined
-  );
-  const lat = coords?.latitude ?? coords?.lat;
-  const lng = coords?.longitude ?? coords?.long;
+  const point = location?.geo_point;
+  const coords = point && !backend.model.media.isGeoEmpty(point) ? point : undefined;
   return {
     address: location?.address || '',
-    latitude: lat !== undefined && lat !== null ? String(lat) : '',
-    longitude: lng !== undefined && lng !== null ? String(lng) : ''
+    latitude: coords ? String(coords.lat) : '',
+    longitude: coords ? String(coords.long) : ''
   };
 }
 
@@ -321,12 +312,24 @@ export function formatChatLinkUrl(rawLink) {
 
 export function parseBusinessRecipients(recipients) {
   return {
-    excludeSelected: !!(backend.model.peer.isBusinessRecipientsExcludeSelected(recipients) || (recipients?.excludeSelected ?? recipients?.exclude_selected ?? true)),
-    existingChats: !!(backend.model.peer.isBusinessRecipientsExistingChats(recipients) || recipients?.existingChats || recipients?.existing_chats),
-    newChats: !!(backend.model.peer.isBusinessRecipientsNewChats(recipients) || (recipients?.newChats ?? recipients?.new_chats ?? true)),
-    contacts: !!(backend.model.peer.isBusinessRecipientsContacts(recipients) || recipients?.contacts),
-    nonContacts: !!(backend.model.peer.isBusinessRecipientsNonContacts(recipients) || recipients?.nonContacts || recipients?.non_contacts),
-    users: Array.isArray(recipients?.users) ? recipients.users.slice() : []
+    excludeSelected: backend.model.peer.isBusinessRecipientsExcludeSelected(recipients),
+    existingChats: backend.model.peer.isBusinessRecipientsExistingChats(recipients),
+    newChats: backend.model.peer.isBusinessRecipientsNewChats(recipients),
+    contacts: backend.model.peer.isBusinessRecipientsContacts(recipients),
+    nonContacts: backend.model.peer.isBusinessRecipientsNonContacts(recipients),
+    users: recipients.users?.slice() ?? []
+  };
+}
+
+function createRecipientsDraft(overrides) {
+  return {
+    excludeSelected: false,
+    existingChats: false,
+    newChats: true,
+    contacts: false,
+    nonContacts: false,
+    users: [],
+    ...overrides
   };
 }
 
@@ -361,13 +364,13 @@ export function parseGreetingMessage(greeting) {
       enabled: false,
       shortcutId: '',
       noActivityDays: 7,
-      recipients: parseBusinessRecipients({newChats: true, excludeSelected: false})
+      recipients: createRecipientsDraft()
     };
   }
   return {
     enabled: true,
-    shortcutId: String(greeting.shortcut_id ?? greeting.shortcutId ?? ''),
-    noActivityDays: Number(greeting.no_activity_days ?? greeting.noActivityDays ?? 7) || 7,
+    shortcutId: String(greeting.shortcut_id),
+    noActivityDays: greeting.no_activity_days,
     recipients: parseBusinessRecipients(greeting.recipients)
   };
 }
@@ -394,7 +397,7 @@ export function parseAwayMessage(away) {
       scheduleType: 'always',
       startDate: unixToDateTimeLocal(defaultStart),
       endDate: unixToDateTimeLocal(defaultEnd),
-      recipients: parseBusinessRecipients({existingChats: true, excludeSelected: false})
+      recipients: createRecipientsDraft({existingChats: true})
     };
   }
   const schedule = away.schedule;
@@ -402,17 +405,17 @@ export function parseAwayMessage(away) {
   let scheduleType = 'always';
   let startDate = unixToDateTimeLocal(defaultStart);
   let endDate = unixToDateTimeLocal(defaultEnd);
-  if(scheduleKind === BusinessScheduleKind.OUTSIDE_WORK_HOURS || schedule?.type === 'outsideWorkingHours') {
+  if(scheduleKind === BusinessScheduleKind.OUTSIDE_WORK_HOURS) {
     scheduleType = 'outsideWorkingHours';
-  } else if(scheduleKind === BusinessScheduleKind.CUSTOM || schedule?.type === 'custom') {
+  } else if(scheduleKind === BusinessScheduleKind.CUSTOM) {
     scheduleType = 'custom';
-    startDate = unixToDateTimeLocal(schedule.start_date ?? schedule.startDate ?? defaultStart);
-    endDate = unixToDateTimeLocal(schedule.end_date ?? schedule.endDate ?? defaultEnd);
+    startDate = unixToDateTimeLocal(schedule.start_date);
+    endDate = unixToDateTimeLocal(schedule.end_date);
   }
   return {
     enabled: true,
-    shortcutId: String(away.shortcut_id ?? away.shortcutId ?? ''),
-    offlineOnly: !!(backend.model.peer.isBusinessAwayOfflineOnly(away) || away.offlineOnly || away.offline_only),
+    shortcutId: String(away.shortcut_id),
+    offlineOnly: backend.model.peer.isBusinessAwayOfflineOnly(away),
     scheduleType,
     startDate,
     endDate,

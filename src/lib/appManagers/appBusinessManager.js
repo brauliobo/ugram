@@ -74,6 +74,13 @@ export function toInputBusinessRecipients(recipients, getUserInput) {
         users
     };
 }
+function toBusinessRecipients({pFlags}, userIds) {
+  return {
+    _: 'businessRecipients',
+    pFlags: Object.fromEntries(Object.entries(pFlags).filter(([, value]) => value)),
+    users: userIds?.slice()
+  };
+}
 export function toInputBusinessWorkHours(hours) {
     if (!hours) return undefined;
     if (hours._ === 'businessWorkHours') return hours;
@@ -238,7 +245,7 @@ export default class AppBusinessManager extends AppManager {
         };
         return this.apiManager.invokeApiSingle('account.updateBusinessWorkHours', params).then((result) => {
             if (apiResultSucceeded(result)) {
-                this.updateCachedBusinessField('business_work_hours', hours);
+                this.updateCachedBusinessField('business_work_hours', businessWorkHours);
             }
             return result;
         });
@@ -252,7 +259,12 @@ export default class AppBusinessManager extends AppManager {
             geo_point: businessLocation?.geo_point
         }).then((result) => {
             if (apiResultSucceeded(result)) {
-                this.updateCachedBusinessField('business_location', location);
+                const point = businessLocation?.geo_point;
+                this.updateCachedBusinessField('business_location', businessLocation && {
+                    _: 'businessLocation',
+                    address: businessLocation.address,
+                    geo_point: point && {_: 'geoPoint', lat: point.lat, long: point.long, access_hash: '0'}
+                });
             }
             return result;
         });
@@ -268,7 +280,14 @@ export default class AppBusinessManager extends AppManager {
             flags: input ? 1 : 0,
             message: input
         }).then((result) => {
-            if (apiResultSucceeded(result)) this.updateCachedBusinessField('business_greeting_message', message);
+            if (apiResultSucceeded(result)) {
+                this.updateCachedBusinessField('business_greeting_message', input && {
+                    _: 'businessGreetingMessage',
+                    shortcut_id: input.shortcut_id,
+                    recipients: toBusinessRecipients(input.recipients, message.recipients?.users),
+                    no_activity_days: input.no_activity_days
+                });
+            }
             return result;
         });
     }
@@ -284,7 +303,15 @@ export default class AppBusinessManager extends AppManager {
             flags: input ? 1 : 0,
             message: input
         }).then((result) => {
-            if (apiResultSucceeded(result)) this.updateCachedBusinessField('business_away_message', message);
+            if (apiResultSucceeded(result)) {
+                this.updateCachedBusinessField('business_away_message', input && {
+                    _: 'businessAwayMessage',
+                    pFlags: input.pFlags.offline_only ? {offline_only: true} : {},
+                    shortcut_id: input.shortcut_id,
+                    schedule: input.schedule,
+                    recipients: toBusinessRecipients(input.recipients, message.recipients?.users)
+                });
+            }
             return result;
         });
     }
