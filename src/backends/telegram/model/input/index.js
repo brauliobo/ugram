@@ -1,7 +1,7 @@
 import {searchFilter} from './search.js';
 import {currencyAmount, invoice, paymentCredentials, paymentRequestedInfo, storePayment} from './payment.js';
 import {privacyKey, privacyRule} from './privacy.js';
-import {media, replyTarget} from './media.js';
+import {media, replyTarget, todoItem} from './media.js';
 import {
   chatBannedRights,
   collectible,
@@ -49,5 +49,6 @@ export default Object.freeze({
   textWithEntities,
   document,
   chatBannedRights,
-  emojiStatus
+  emojiStatus,
+  todoItem
 });

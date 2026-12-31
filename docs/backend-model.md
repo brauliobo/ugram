@@ -154,12 +154,16 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | `messages.sponsoredMessages`, `messages.sponsoredMessagesEmpty` | `backend.model.message.isSponsoredMessagesEmpty` | `boolean` |
 | `searchPostsFlood.pFlags.query_is_free` | `backend.model.message.isSearchQueryFree` | `boolean` |
 | `aiComposeTone` | `backend.model.message.isComposeTone` | `boolean` |
+| `aiComposeTone.pFlags.creator` | `backend.model.message.isComposeToneCreator` | `boolean` |
 | `message.pFlags.local` / `isLocalMessage` | `backend.model.message.isLocal` | `boolean` |
 | `message.pFlags.ephemeral` / `isEphemeralMessage` | `backend.model.message.isEphemeral` | `boolean` |
 | `isOwnMessage(message)` | `backend.model.message.isOwn` | `boolean` |
 | `isMessageRestricted(message)` | `backend.model.message.isRestricted` | `boolean` |
 | `isMessageSensitive(message)` | `backend.model.message.isSensitive` | `boolean` |
 | `inputMessagesFilterEmpty` / absent | `backend.model.message.isEmptySearchFilter` | `boolean` |
+| `getMainGroupedMessage(messages)` | `backend.model.message.mainGrouped` | `object \| undefined` |
+| `getGroupedText(messages)` | `backend.model.message.groupedText` | `object \| undefined` |
+| `getUniqueCustomEmojisFromMessage(message)` | `backend.model.message.uniqueCustomEmojis` | `DocId[]` |
 | `message.pFlags.is_single` | `backend.model.message.isSingle` | `boolean` |
 | `message.pFlags.currentlyTyping` | `backend.model.message.isCurrentlyTyping` | `boolean` |
 | `message.pFlags.fakeForSavedMusic` | `backend.model.message.isFakeForSavedMusic` | `boolean` |
@@ -248,6 +252,7 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | `documentAttributeFilename.file_name` | `backend.model.media.fileName` | `string \| undefined` |
 | `document.duration` / `documentAttribute{Video,Audio}.duration` | `backend.model.media.duration` | `number \| undefined` |
 | `document.{w,h}` / attribute `{w,h}` | `backend.model.media.dimensions` | `{w, h} \| undefined` |
+| `canVideoBeAnimated(options)` | `backend.model.media.canVideoBeAnimated` | `boolean` |
 | `inputStickerSetID` | `backend.model.media.isStickerSetIdRef` | `boolean` |
 | `dialog`, `forumTopic`, `forumTopicDeleted`, `savedDialog`, `monoForumDialog` | `backend.model.dialog.kind` | `DialogKind` |
 | `dialogFilter`, `dialogFilterChatlist`, `dialogFilterDefault` | `backend.model.dialog.folderKind` | `FolderKind` |
@@ -274,6 +279,7 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | `messageEntityFormattedDate.pFlags.long_time` | `backend.model.entity.isLongTime` | `boolean` |
 | `messageEntityFormattedDate.pFlags.day_of_week` | `backend.model.entity.isDayOfWeek` | `boolean` |
 | `messageEntityBlockquote.pFlags.collapsed` | `backend.model.entity.isCollapsed` | `boolean` |
+| expand `messageEntityBlockquote` entities | `backend.model.entity.expandBlockquotes` | `MessageEntity[]` |
 | `Object.keys(entity.pFlags).length > 0` (formatted date) | `backend.model.entity.hasDateFormat` | `boolean` |
 | `entity.pFlags` (formatted date options) | `backend.model.entity.dateFormatFlags` | `object` |
 | `deepEqual(entity1.pFlags, entity2.pFlags)` (formatted date) | `backend.model.entity.sameDateFormat` | `boolean` |
@@ -469,6 +475,7 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | `poll.pFlags.subscribers_only` | `backend.model.poll.isSubscribersOnly` | `boolean` |
 | `pollAnswer` | `backend.model.poll.isPollAnswer` | `boolean` |
 | `pollResults.pFlags.can_view_stats` | `backend.model.poll.canViewResultsStats` | `boolean` |
+| `getPollVoteRestrictionPeerId(message)` | `backend.model.poll.voteRestrictionPeerId` | `PeerId \| undefined` |
 | `notificationSoundDefault`, `notificationSoundNone`, `notificationSoundRingtone`, `notificationSoundLocal` | `backend.model.notification.soundKind` | `NotificationSoundKind` |
 | `peerNotifySettings` (`isMuted`) | `backend.model.notification.isMuted` | `boolean` |
 | `notifyPeer` | `backend.model.notification.isNotifyPeer` | `boolean` |
@@ -516,6 +523,7 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | `paymentRequestedInfo`, `postAddress` | `backend.model.input.paymentRequestedInfo` | TL `PaymentRequestedInfo` |
 | `starsAmount`, `starsTonAmount` | `backend.model.input.currencyAmount` | TL `StarsAmount` |
 | `textWithEntities` | `backend.model.input.textWithEntities` | TL `TextWithEntities` |
+| `todoItem` | `backend.model.input.todoItem` | TL `TodoItem` |
 | `reactionPaid`, `reactionCustomEmoji`, `reactionEmoji`, `reactionEmpty` | `backend.model.input.reaction` | TL `Reaction` |
 | `reactionCount` | `backend.model.input.reactionCount` | TL `ReactionCount` |
 | `getGroupStickerSet(chatFull, isEmoji)` | `backend.model.peer.groupStickerSet` | `StickerSet \| undefined` |

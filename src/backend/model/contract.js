@@ -198,7 +198,8 @@ export const MODEL_CONTRACT = Object.freeze({
     'isEmptySearchFilter',
     'canSaveMedia',
     'senderPeerIdOrName',
-    'searchFilterKind'
+    'searchFilterKind',
+    'isComposeToneCreator'
   ]),
   media: Object.freeze([
     'kind',
@@ -255,7 +256,8 @@ export const MODEL_CONTRACT = Object.freeze({
     'isCustomEmojiTextColor',
     'musicAttribute',
     'createPhotoSize',
-    'createPlaceholderDocument'
+    'createPlaceholderDocument',
+    'canVideoBeAnimated'
   ]),
   dialog: Object.freeze([
     'kind',
@@ -290,7 +292,8 @@ export const MODEL_CONTRACT = Object.freeze({
     'sameDateFormat',
     'isInPassMap',
     'create',
-    'createTextWithEntities'
+    'createTextWithEntities',
+    'expandBlockquotes'
   ]),
   richDocument: Object.freeze([
     'blockKind',

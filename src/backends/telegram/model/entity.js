@@ -112,5 +112,9 @@ export default Object.freeze({
   sameDateFormat,
   isInPassMap: (passEntities, entity, kind) => !!(passEntities && (passEntities[kind] || (entity && passEntities[entity._]))),
   create,
-  createTextWithEntities: (text = '', entities = []) => ({_: 'textWithEntities', text, entities})
+  createTextWithEntities: (text = '', entities = []) => ({_: 'textWithEntities', text, entities}),
+  expandBlockquotes: (entities = []) => entities.map((entity) => entity?._ === 'messageEntityBlockquote' ? {
+    ...entity,
+    pFlags: {...entity.pFlags, collapsed: undefined}
+  } : entity)
 });

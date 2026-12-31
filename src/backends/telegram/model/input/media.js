@@ -1,6 +1,18 @@
 import {InputMediaKind, ReplyTargetKind} from '@backend/model/input.js';
 import getDocumentInput from '@appManagers/utils/docs/getDocumentInput';
 
+export function todoItem({id, text, entities} = {}) {
+  return {
+    _: 'todoItem',
+    id,
+    title: {
+      _: 'textWithEntities',
+      text: text || '',
+      entities: entities || []
+    }
+  };
+}
+
 export function media(spec) {
   if(!spec || !spec.kind) {
     throw new Error('media input requires a neutral spec with kind');

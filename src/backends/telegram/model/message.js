@@ -255,5 +255,6 @@ export default Object.freeze({
   isEmptySearchFilter: (filter) => !filter || filter._ === 'inputMessagesFilterEmpty',
   canSaveMedia: (msg, noForwards) => !!canSaveMessageMedia(msg, noForwards),
   senderPeerIdOrName: (msg) => (msg ? getMessageSenderPeerIdOrName(msg) : undefined),
-  searchFilterKind: (filter) => (filter && REVERSE_FILTER_MAP[filter._]) || SearchFilterKind.EMPTY
+  searchFilterKind: (filter) => (filter && REVERSE_FILTER_MAP[filter._]) || SearchFilterKind.EMPTY,
+  isComposeToneCreator: (tone) => !!tone?.pFlags?.creator
 });

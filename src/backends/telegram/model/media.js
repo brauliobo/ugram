@@ -1,3 +1,4 @@
+import canVideoBeAnimated from '@appManagers/utils/docs/canVideoBeAnimated';
 import {
   DocumentKind,
   ExtendedMediaKind,
@@ -291,5 +292,6 @@ export default Object.freeze({
     return undefined;
   },
   createPhotoSize: ({w, h, size, type}) => ({_: 'photoSize', w, h, size, type}),
-  createPlaceholderDocument: (id) => ({_: 'document', id, attributes: []})
+  createPlaceholderDocument: (id) => ({_: 'document', id, attributes: []}),
+  canVideoBeAnimated
 });
