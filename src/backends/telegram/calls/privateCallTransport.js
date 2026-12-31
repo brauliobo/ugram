@@ -19,7 +19,7 @@ const DISCARD_REASON_TO_TL = Object.freeze(Object.fromEntries(
 ));
 
 function toTlDiscardReason(reason) {
-  const tl = DISCARD_REASON_MAP[reason] ? reason : DISCARD_REASON_TO_TL[reason];
+  const tl = DISCARD_REASON_TO_TL[reason];
   if(!tl) {
     throw new Error(`Unknown call discard reason "${reason}"`);
   }
