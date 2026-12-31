@@ -5,6 +5,7 @@ import blurActiveElement from '@helpers/dom/blurActiveElement';
 import cancelEvent from '@helpers/dom/cancelEvent';
 import { bindActiveWindowListener } from '@helpers/appWindow';
 import isSwipingBackSafari from '@helpers/dom/isSwipingBackSafari';
+import { buildAppUrl, parseLegacyHashToRoute } from '@helpers/appRouter';
 import tabId from '@config/tabId';
 export const USE_NAVIGATION_API = 'navigation' in window && !IS_FIREFOX;
 const TRY_TO_TRAVERSE = USE_NAVIGATION_API && true; // * not tested for legacy api
@@ -59,7 +60,9 @@ export class AppNavigationController {
             }
             const url = new URL(event.destination.url);
             if (event.navigationType === 'push') {
-                this.overrideHash(url.hash);
+                if (url.hash) {
+                    this.overrideHash(url.hash);
+                }
                 (_b = this.onHashChange) === null || _b === void 0 ? void 0 : _b.call(this);
                 return;
             }
@@ -146,6 +149,7 @@ export class AppNavigationController {
         this.debug = true;
         this.currentHash = window.location.hash;
         this.overriddenHash = '';
+        this.baseChatRoute = { resource: 'home' };
         this.isPossibleSwipe = false;
         this.ignoreNextNavigations = [];
         this.popping = false;
@@ -211,12 +215,53 @@ export class AppNavigationController {
         this.popping = false;
         // this.pushState(); // * prevent adding forward arrow
     }
+    setBaseChatRoute(route) {
+        this.baseChatRoute = route || { resource: 'home' };
+    }
+    getBaseChatRoute() {
+        return this.baseChatRoute || { resource: 'home' };
+    }
+    syncRoute(route, { replace = false } = {}) {
+        if (typeof location === 'undefined' || typeof history === 'undefined') {
+            return;
+        }
+        const targetUrl = buildAppUrl(route, { search: location.search, hash: '' });
+        const currentUrl = `${location.pathname}${location.search}${location.hash}`;
+        if (currentUrl === targetUrl) {
+            return;
+        }
+        this.overriddenHash = '';
+        this.currentHash = '';
+        this.modifyHistoryFromEvent(() => {
+            if (replace) {
+                this.replaceState(targetUrl);
+            }
+            else if (USE_NAVIGATION_API) {
+                this.manual = false;
+                navigation.navigate(targetUrl, { state: this.id, history: 'push' });
+            }
+            else {
+                this.manual = false;
+                history.pushState(this.id, '', targetUrl);
+            }
+        });
+    }
     overrideHash(hash = '', forceReplace) {
-        // return;
+        // Preserve special deep-link query hashes (e.g. #?tgaddr=...) verbatim,
+        // and route standard chat/home hashes through Rails-style URLs.
         if (hash && hash[0] !== '#')
             hash = '#' + hash;
         else if (hash === '#')
             hash = '';
+        if (!hash) {
+            this.syncRoute({ resource: 'home' }, { replace: Boolean(forceReplace) });
+            return;
+        }
+        const parsedLegacy = parseLegacyHashToRoute(hash);
+        if (parsedLegacy) {
+            this.syncRoute(parsedLegacy, { replace: Boolean(forceReplace) });
+            return;
+        }
         if (this.currentHash === hash && !forceReplace) {
             return;
         }
@@ -224,7 +269,6 @@ export class AppNavigationController {
         this.modifyHistoryFromEvent(() => {
             this.replaceState();
         });
-        // this.pushState();
     }
     handleItem(item, wasIndex = this.navigations.indexOf(item)) {
         const good = item.onPop(!this.manual ? false : undefined);

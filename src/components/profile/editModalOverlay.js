@@ -13,6 +13,7 @@ import {
 } from '@helpers/dom/avatarHeroTransition';
 import {getMiddleware} from '@helpers/middleware';
 import {registerOverlayNavigation} from '@helpers/overlayNavigation';
+import appNavigationController from '@components/appNavigationController';
 
 let activeModalHandle;
 
@@ -20,12 +21,17 @@ export function mountOverlayEditModal({
   component,
   owner,
   createProps,
+  route,
   sourceAvatarEl,
   targetAvatarSelector
 }) {
   activeModalHandle?.close({immediate: true});
 
   const restoreFocus = document.activeElement;
+  const previousRoute = route ? appNavigationController.getBaseChatRoute?.() : null;
+  if(route) {
+    appNavigationController.syncRoute?.(route);
+  }
   const capturedSourceRect = sourceAvatarEl?.isConnected && canRunAvatarHeroTransition()
     ? sourceAvatarEl.getBoundingClientRect()
     : null;
@@ -67,6 +73,9 @@ export function mountOverlayEditModal({
     cancelActiveAnimations();
     if(activeModalHandle?.close === close) {
       activeModalHandle = undefined;
+      if(route && previousRoute) {
+        appNavigationController.syncRoute?.(previousRoute, {replace: true});
+      }
     }
     releaseNavigation?.();
     releaseNavigation = undefined;

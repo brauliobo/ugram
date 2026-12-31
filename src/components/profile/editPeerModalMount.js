@@ -149,6 +149,7 @@ export function openEditPeerModal({chatId, slider, managers} = {}) {
   return mountOverlayEditModal({
     component: EditPeerModal,
     owner: 'edit-peer-modal',
+    route: chatId ? {resource: 'profiles', id: String(chatId.toPeerId ? chatId.toPeerId(true) : -Math.abs(Number(chatId))), action: 'edit'} : undefined,
     createProps: ({close, middleware}) => ({
       chatId,
       managers: resolvedManagers,

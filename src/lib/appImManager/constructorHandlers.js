@@ -19,6 +19,7 @@ import getFileMimeType from '@helpers/files/getFileMimeType';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import findUpClassName from '@helpers/dom/findUpClassName';
 import {makeMediaSize} from '@helpers/mediaSize';
+import {parseAppRoute} from '@helpers/appRouter';
 import parseUriParams from '@helpers/string/parseUriParams';
 import liteMode from '@helpers/liteMode';
 import lottieLoader from '@lib/lottie/lottieLoader';
@@ -51,13 +52,115 @@ export function createConstructorHandlers(manager) {
     }
     const splitted = hash.split('?');
     const params = parseUriParams(hash, splitted);
-    manager.log('hashchange', hash, splitted[0], params);
-    if(!hash) {
-      return;
-    }
+    manager.log('hashchange', hash, location.pathname, splitted[0], params);
     if(params.tgaddr) {
       appNavigationController.replaceState();
       manager.openUrl(params.tgaddr);
+      return;
+    }
+
+    const appRoute = parseAppRoute(location.pathname, {hash});
+    if(appRoute.resource === 'settings') {
+      void import('@components/sidebarLeft').then(({default: sidebarLeft}) => {
+        sidebarLeft.openSettingsTab();
+      });
+      return;
+    }
+    if(appRoute.resource === 'archived') {
+      void import('@components/sidebarLeft').then(({default: sidebarLeft}) => {
+        sidebarLeft.openArchiveTab();
+      });
+      return;
+    }
+    if(appRoute.resource === 'contacts') {
+      void import('@components/sidebarLeft').then(({default: sidebarLeft}) => {
+        sidebarLeft.openContactsTab();
+      });
+      return;
+    }
+    if(appRoute.resource === 'search') {
+      void import('@components/sidebarLeft').then(({default: sidebarLeft}) => {
+        sidebarLeft.openGlobalSearch();
+      });
+      return;
+    }
+    if(appRoute.resource === 'calls') {
+      void Promise.all([
+        import('@components/sidebarLeft'),
+        import('@components/solidJsTabs/tabs')
+      ]).then(([{default: sidebarLeft}, {AppCallsTab}]) => {
+        if(AppCallsTab) {
+          sidebarLeft.openDesktopNavigationTab(AppCallsTab);
+        }
+      });
+      return;
+    }
+    if(appRoute.resource === 'folders') {
+      void Promise.all([
+        import('@components/sidebarLeft'),
+        import('@components/solidJsTabs/tabs')
+      ]).then(([{default: sidebarLeft}, {AppChatFoldersTab}]) => {
+        if(AppChatFoldersTab) {
+          sidebarLeft.createTab(AppChatFoldersTab).open();
+        }
+      });
+      return;
+    }
+    if(appRoute.resource === 'profiles' && appRoute.id) {
+      const targetPeerId = appRoute.id.toPeerId();
+      if(appRoute.action === 'edit') {
+        if(targetPeerId.isAnyChat()) {
+          void import('@components/profile/editPeerModalMount').then(({openEditPeerModal}) => {
+            openEditPeerModal({chatId: targetPeerId.toChatId()});
+          });
+        } else {
+          void import('@components/profile/editContactModalMount').then(({openEditContactModal}) => {
+            openEditContactModal({peerId: targetPeerId});
+          });
+        }
+      } else {
+        void import('@components/profile/peerProfileModalMount').then(({openPeerProfileModal}) => {
+          openPeerProfileModal({peerId: targetPeerId});
+        });
+      }
+      return;
+    }
+    if(appRoute.resource === 'chats' && appRoute.id) {
+      const target = appRoute.id;
+      if(target[0] === '@') {
+        manager.openUsername({
+          userName: target,
+          lastMsgId: appRoute.messageId,
+          threadId: appRoute.threadId
+        });
+        return;
+      }
+      const peerId = appRoute.legacyPost ? target.toPeerId(true) : target.toPeerId();
+      if(!params.call && !appRoute.messageId && !appRoute.threadId && manager.chat?.peerId === peerId && !manager.chat.threadId && !manager.chat.monoforumThreadId && manager.chat.type === ChatType.Chat) {
+        return;
+      }
+      const cachedCommunity = !peerId.isUser() ?
+        apiManagerProxy.getChat(peerId.toChatId()) :
+        undefined;
+      const peerPromise = cachedCommunity ?
+        Promise.resolve(cachedCommunity) :
+        Promise.all([
+          manager.managers.appPeersManager.getPeer(peerId),
+          !peerId.isUser() ?
+            manager.managers.appChatsManager.getChat(peerId.toChatId()) :
+            undefined
+        ]).then(([peer, community]) => community || peer);
+      peerPromise.then((peer) => {
+        manager.op({
+          peer,
+          lastMsgId: appRoute.messageId,
+          threadId: appRoute.threadId,
+          call: params.call
+        });
+      });
+      return;
+    }
+    if(!hash) {
       return;
     }
     switch(splitted[0]) {

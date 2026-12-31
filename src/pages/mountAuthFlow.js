@@ -1,3 +1,4 @@
+import appNavigationController from '@components/appNavigationController';
 import AuthFlowHost from '@/vue/auth/AuthFlowHost.vue';
 import {mountVueRegion, VueRegionMode} from '@/vue/bootstrap';
 import { authStateToCardSpec, getAuthTestCardSpec } from '@/vue/auth/authState';
@@ -7,6 +8,7 @@ export { authStateToCardSpec };
 export function mountAuthFlow(authState) {
     activeDispose?.();
     const initialCard = getAuthTestCardSpec(authStateToCardSpec(authState));
+    appNavigationController.syncRoute?.({resource: 'auth', step: initialCard?.id}, {replace: true});
     navigateAuth(initialCard);
     const root = document.createElement('div');
     root.id = 'auth-flow-root';

@@ -295,6 +295,7 @@ export function openPeerProfileModal({
   return mountOverlayEditModal({
     component: PeerProfileModal,
     owner: 'peer-profile-modal',
+    route: peerId ? {resource: 'profiles', id: String(peerId)} : undefined,
     sourceAvatarEl,
     targetAvatarSelector: '.profile-avatar-button',
     createProps: ({close, middleware}) => {

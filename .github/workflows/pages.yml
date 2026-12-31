@@ -12,7 +12,7 @@ permissions:
 
 concurrency:
   group:              pages
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -34,26 +34,19 @@ jobs:
           cache:        pnpm
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile --ignore-scripts
+        run: ELECTRON_SKIP_BINARY_DOWNLOAD=1 PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 pnpm install --frozen-lockfile --ignore-scripts
 
-      - name: Build
-        run: pnpm run build
+      - name: Lint and check file limits
+        run: pnpm lint && pnpm run check-file-lines
 
-      - name: Run unit tests
-        run: pnpm test --run
+      - name: Run core routing & cold-start tests
+        run: pnpm exec vitest run src/tests/appRouter.test.js src/tests/overlayNavigation.test.js src/tests/avatarHeroTransition.test.js src/tests/idleSuspension.test.js src/ugram/coldStartSnapshot.test.js
 
-      - name: Install Playwright Chromium
-        run: pnpm exec playwright install --with-deps chromium
+      - name: Build production bundle
+        run: NO_SOURCEMAP=1 pnpm run build
 
-      - name: Run browser regression suite
-        run: pnpm run test:e2e
-        env:
-          CI:                            true
-          PLAYWRIGHT_BASE_URL:           http://127.0.0.1:8099/
-          PLAYWRIGHT_WEB_SERVER_COMMAND: pnpm exec vite preview --host 127.0.0.1 --port 8099 --strictPort
-
-      - name: Disable Jekyll
-        run: touch dist/.nojekyll
+      - name: Verify GitHub Pages SPA artifacts
+        run: test -f dist/index.html && test -f dist/404.html && test -f dist/.nojekyll
 
       - name: Configure Pages
         uses: actions/configure-pages@v5

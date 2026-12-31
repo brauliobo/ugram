@@ -17,6 +17,7 @@ import {
 import {i18n} from '@lib/langPack';
 import {IS_APPLE} from '@environment/userAgent';
 import appNavigationController from '@components/appNavigationController';
+import {routeFromSidebarTab} from '@helpers/appRouter';
 import App from '@config/app';
 import {attachClickEvent, CLICK_EVENT_NAME, simulateClickEvent} from '@helpers/dom/clickEvent';
 import ButtonIcon from '@components/buttonIcon';
@@ -112,6 +113,9 @@ export class AppSidebarLeft extends SidebarSlider {
       }
       useHasOpenLeftTabs()[1](isFloating);
       setOpenTabsLeftSidebar(isFloating);
+      const topTab = lastItem(this.getHistory());
+      const sidebarRoute = routeFromSidebarTab(topTab) || (this.isSearchActive ? {resource: 'search'} : null);
+      appNavigationController.syncRoute?.(sidebarRoute || appNavigationController.getBaseChatRoute?.());
       if(!isCollapsed && !this.hasSomethingOpenInside()) {
         pause(300).then(() => {
           rootScope.dispatchEvent('resizing_left_sidebar');

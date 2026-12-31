@@ -14,6 +14,7 @@ export function openEditContactModal({peerId, managers, actions} = {}) {
   return mountOverlayEditModal({
     component: EditContactModal,
     owner: 'edit-contact-modal',
+    route: peerId ? {resource: 'profiles', id: String(peerId), action: 'edit'} : undefined,
     createProps: ({close, middleware}) => ({
       peerId,
       managers: resolvedManagers,

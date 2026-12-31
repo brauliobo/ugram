@@ -23,6 +23,7 @@ import liteMode from '@helpers/liteMode';
 import getServerMessageId from '@appManagers/utils/messageId/getServerMessageId';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
 import {setAppState} from '@stores/appState';
+import {buildChatRouteFromPeer} from '@helpers/appRouter';
 import {splitFullMid} from '@components/chat/bubbles';
 import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
 import noop from '@helpers/noop';
@@ -112,12 +113,14 @@ export const chatSwitchingMethods = {
   },
 
   overrideHash(peerId) {
-    let str;
-    if(peerId) {
-      const username = getPeerActiveUsernames(getPeer(peerId))[0];
-      str = username ? '@' + username : '' + peerId;
-    }
-    appNavigationController.overrideHash(str);
+    const username = peerId ? getPeerActiveUsernames(getPeer(peerId))[0] : undefined;
+    const route = buildChatRouteFromPeer({
+      peerId,
+      username,
+      threadId: peerId ? this.chat?.threadId : undefined
+    });
+    appNavigationController.setBaseChatRoute(route);
+    appNavigationController.syncRoute(route);
   },
 
   closeFloatingLeftSidebar(animate, forceFloating = false) {
