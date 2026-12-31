@@ -24,7 +24,6 @@ import toHHMMSS from '@helpers/string/toHHMMSS';
 import appDownloadManager from '@lib/appDownloadManager';
 import appImManager from '@lib/appImManager';
 import { NULL_PEER_ID } from '@appManagers/constants';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import rootScope from '@lib/rootScope';
 import animationIntersector from '@components/animationIntersector';
 import appMediaPlaybackController from '@components/appMediaPlaybackController';
@@ -393,8 +392,8 @@ export default async function wrapVideo({ doc, altDoc, container, message, boxWi
         }
         let cacheContext, altCacheContext;
         const getCacheContext = () => {
-            cacheContext = apiManagerProxy.getCacheContext(doc, videoSize === null || videoSize === void 0 ? void 0 : videoSize.type);
-            altDoc && (altCacheContext = apiManagerProxy.getCacheContext(altDoc, videoSize === null || videoSize === void 0 ? void 0 : videoSize.type));
+            cacheContext = backend.files.peekCacheContext(doc, videoSize === null || videoSize === void 0 ? void 0 : videoSize.type);
+            altDoc && (altCacheContext = backend.files.peekCacheContext(altDoc, videoSize === null || videoSize === void 0 ? void 0 : videoSize.type));
         };
         getCacheContext();
         if (uploadingFileName) { // means upload

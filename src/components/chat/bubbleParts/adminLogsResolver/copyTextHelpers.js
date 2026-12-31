@@ -17,18 +17,18 @@ export function getDateTextForCopy(timestamp) {
 export function formatDurationAsText(seconds) {
     return wrapFormattedDuration(formatDuration(seconds), true);
 }
-export function extractBanChanges(action, channelId, apiManagerProxy) {
+export function extractBanChanges(action, channelId) {
     const partModel = backend.model.participant;
     const isBanned = partModel.isBanned(action.new_participant);
     const prevBannedParticipant = partModel.isBannedRecord(action.prev_participant) ? action.prev_participant : undefined;
     const newBannedParticipant = partModel.isBannedRecord(action.new_participant) ? action.new_participant : undefined;
-    const channel = apiManagerProxy.getChat(channelId);
+    const channel = backend.chats.peekChat(channelId);
     const isRealChannel = backend.model.peer.isChannel(channel) && !backend.model.peer.isForbidden(channel);
     const removeDefaultRights = (rights) => isRealChannel && rights ?
         partModel.removeChatBannedRights(channel, rights) :
         rights;
     const participantPeerId = partModel.peerId(action.prev_participant || action.new_participant);
-    const participantUser = apiManagerProxy.getUser(participantPeerId.toUserId());
+    const participantUser = backend.peers.peekPeer(participantPeerId.toUserId().toPeerId());
     const username = (participantUser === null || participantUser === void 0 ? void 0 : participantUser.username) || '';
     const diff = diffFlags(partModel.rightsFlags(removeDefaultRights(prevBannedParticipant?.banned_rights)), partModel.rightsFlags(removeDefaultRights(newBannedParticipant?.banned_rights)));
     // yes, they need to be inversed here
@@ -36,13 +36,13 @@ export function extractBanChanges(action, channelId, apiManagerProxy) {
     const added = diff.old.map(key => participantRightsMap[key]).filter(Boolean).map(key => I18n.format(key, true));
     return { isBanned, participantPeerId, participantUser, username, added, removed };
 }
-export function extractAdminChanges(action, apiManagerProxy, isBroadcast) {
+export function extractAdminChanges(action, isBroadcast) {
     const partModel = backend.model.participant;
     const prevParticipantRights = 'admin_rights' in action.prev_participant ? action.prev_participant.admin_rights : null;
     const newParticipantRights = 'admin_rights' in action.new_participant ? action.new_participant.admin_rights : null;
     const diff = diffFlags(partModel.rightsFlags(prevParticipantRights), partModel.rightsFlags(newParticipantRights));
     const participantPeerId = partModel.peerId(action.prev_participant || action.new_participant);
-    const participantUser = apiManagerProxy.getUser(participantPeerId.toUserId());
+    const participantUser = backend.peers.peekPeer(participantPeerId.toUserId().toPeerId());
     const username = (participantUser === null || participantUser === void 0 ? void 0 : participantUser.username) || '';
     const added = diff.new.map(key => I18n.format(resolveAdminRightFlagI18n(key, { isBroadcast }), true));
     const removed = diff.old.map(key => I18n.format(resolveAdminRightFlagI18n(key, { isBroadcast }), true));

@@ -1,6 +1,5 @@
 import { _tgico } from '@helpers/tgico';
 import Icon from '@components/icon';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import rootScope from '@lib/rootScope';
 import backend from '@backend';
 /* import findUpClassName from "@helpers/dom/findUpClassName";
@@ -17,7 +16,7 @@ function isOutgoingUnread(message) {
     if(!backend.model.message.isUnread(message)) {
         return false;
     }
-    const peer = message.peerId !== undefined ? apiManagerProxy.getPeer(message.peerId) : undefined;
+    const peer = message.peerId !== undefined ? backend.peers.peekPeer(message.peerId) : undefined;
     return !backend.model.message.isOutAlwaysRead(peer, message, rootScope.myId);
 }
 export function getSendingStatus(message) {

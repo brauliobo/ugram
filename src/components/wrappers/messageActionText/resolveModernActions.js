@@ -4,7 +4,6 @@ import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import rootScope from '@lib/rootScope';
 import getPeerTitle from '@components/wrappers/getPeerTitle';
 import shouldDisplayGiftCodeAsGift from '@helpers/shouldDisplayGiftCodeAsGift';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import Icon from '@components/icon';
 import {getPriceChangedActionMessageLangParams} from '@lib/lang';
 import {numberThousandSplitterForStars} from '@helpers/number/numberThousandSplitter';
@@ -281,7 +280,7 @@ export async function resolveModernMessageAction(options, action) {
       return {handled: true, langPackKey, args, icon};
     }
     case MessageActionKind.CHANNEL_CREATE: {
-      const chat = message?.peerId ? apiManagerProxy.getChat(message.peerId) : undefined;
+      const chat = message?.peerId ? backend.chats.peekChat(message.peerId) : undefined;
       if(backend.model.peer.isMonoforum(chat)) {
         langPackKey = 'ActionCreateDirectMessages';
       }
@@ -427,9 +426,9 @@ export async function resolveModernMessageAction(options, action) {
         action.community_id !== 0 ?
         action.community_id.toChatId() :
         undefined;
-      const community = communityId ? apiManagerProxy.getChat(communityId) : undefined;
+      const community = communityId ? backend.chats.peekChat(communityId) : undefined;
       const communityTitle = getCommunityServiceTitle(community);
-      const peer = apiManagerProxy.getPeer(message.peerId);
+      const peer = backend.peers.peekPeer(message.peerId);
       const peerKind = message.peerId.isUser() ?
         'bot' :
         (backend.model.peer.isBroadcastChannel(peer) ?

@@ -1,9 +1,9 @@
 import simulateEvent from '@helpers/dom/dispatchEvent';
 import getDeepProperty from '@helpers/object/getDeepProperty';
 import { _i18n } from '@lib/langPack';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import {persistStateByKey} from '@stores/appSettings';
 import Icon from '@components/icon';
+import backend from '@backend';
 export default class RadioField {
     constructor(options) {
         const label = this.label = document.createElement('label');
@@ -18,7 +18,7 @@ export default class RadioField {
             input.value = options.value;
             const getValueForState = () => 'valueForState' in options ? options.valueForState : options.value;
             if (options.stateKey) {
-                apiManagerProxy.getState().then((state) => {
+                backend.settings.getState().then((state) => {
                     input.checked = getDeepProperty(state, options.stateKey) === getValueForState();
                 });
                 input.addEventListener('change', () => {

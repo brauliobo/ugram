@@ -5,7 +5,6 @@ import { videoToImage } from '@helpers/dom/videoToImage';
 import ListLoader from '@helpers/listLoader';
 import ListenerSetter from '@helpers/listenerSetter';
 import rtmpCallsController from '@lib/calls/rtmpCallsController';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import { getRtmpShareUrl, getRtmpStreamUrl } from '@lib/rtmp/url';
 import AppMediaViewerBase from '@components/mediaViewer/base';
 import showRtmpStartStreamPopup from '@components/rtmp/adminPopup';
@@ -87,12 +86,12 @@ export class AppMediaViewerRtmp extends AppMediaViewerBase {
     setListeners() {
         super.setListeners();
         attachClickEvent(this.buttons.forward, this.onForward, { listenerSetter: this.listenerSetter });
-        this.listenerSetter.add(apiManagerProxy.serviceMessagePort)('rtmpStreamDestroyed', (callId) => {
+        this.listenerSetter.own(backend.calls.onRtmpStreamDestroyed((callId) => {
             var _a;
             if (((_a = rtmpCallsController.currentCall) === null || _a === void 0 ? void 0 : _a.call.id) === callId) {
                 this.retryLoadStream(this.videoPlayer.video, 'was destroyed');
             }
-        });
+        }));
     }
     async openMedia(params) {
             var _a;

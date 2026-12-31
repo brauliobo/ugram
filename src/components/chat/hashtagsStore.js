@@ -1,5 +1,4 @@
 import userPreferences from '@lib/userPreferences';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import backend from '@backend';
 
 export const RECENT_HASHTAGS_NAMESPACE = 'recentHashtags';
@@ -231,7 +230,7 @@ export function matchHashtags(query, candidates, {limit = DEFAULT_MATCH_LIMIT} =
 
 /**
  * Synchronously collects hashtags from the currently open chat's locally cached
- * messages (rendered bubbles, history storage, and apiManagerProxy mirrors).
+ * messages (rendered bubbles, history storage, and mirrored storages).
  * Never triggers network RPCs.
  */
 export function collectChatHistoryHashtags(chat, maxMessages = MAX_HISTORY_MESSAGES_SCAN) {
@@ -305,7 +304,7 @@ export function collectChatHistoryHashtags(chat, maxMessages = MAX_HISTORY_MESSA
   try {
     const storageKey = chat.messagesStorageKey ||
       (chat.peerId ? backend.messages.peekHistoryMessagesStorageKey(chat.peerId) : undefined);
-    const cache = storageKey ? apiManagerProxy.mirrors?.messages?.[storageKey] : undefined;
+    const cache = backend.messages.peekStorageMessages(storageKey);
     if(cache && typeof cache === 'object') {
       const mids = Object.keys(cache)
         .map((mid) => Number(mid))
@@ -319,7 +318,7 @@ export function collectChatHistoryHashtags(chat, maxMessages = MAX_HISTORY_MESSA
       }
     }
   } catch(_err) {
-    // Ignore when apiManagerProxy mirrors are unavailable (e.g. unit tests).
+    // Ignore when mirrored storages are unavailable (e.g. unit tests).
   }
 
   return deduplicateTags(collected);

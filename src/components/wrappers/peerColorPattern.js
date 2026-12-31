@@ -1,6 +1,5 @@
 import themeController from '@helpers/themeController';
 import pickPatternEmojiColor from '@helpers/pickPatternEmojiColor';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import rootScope from '@lib/rootScope';
 import wrapEmojiPattern from '@components/wrappers/emojiPattern';
 import wrapSticker from '@components/wrappers/sticker';
@@ -34,7 +33,7 @@ export const PEER_COLOR_PATTERN_POSITIONS = TDESKTOP_PATTERN.map(([xFromRight, y
 // * shared peer-color background-emoji pattern (replies, quotes, contacts, web pages)
 export default function wrapPeerColorPattern(options) {
     const { peerId, container, middleware } = options;
-    const peer = apiManagerProxy.getPeer(peerId);
+    const peer = backend.peers.peekPeer(peerId);
     const color = peer === null || peer === void 0 ? void 0 : peer.color;
     const docId = color === null || color === void 0 ? void 0 : color.background_emoji_id;
     if (docId) {

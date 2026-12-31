@@ -1,7 +1,6 @@
 import callbackify from '@helpers/callbackify';
 import numberThousandSplitter from '@helpers/number/numberThousandSplitter';
 import { i18n } from '@lib/langPack';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import rootScope from '@lib/rootScope';
 import backend from '@backend';
 function _getChatMembersString(chat, chatFull) {
@@ -19,7 +18,7 @@ function _getChatMembersString(chat, chatFull) {
     return i18n(key, [numberThousandSplitter(count)]);
 }
 export default function getChatMembersString(chatId, chat, onlySync, chatFull) {
-    chat !== null && chat !== void 0 ? chat : (chat = apiManagerProxy.getChat(chatId));
+    chat !== null && chat !== void 0 ? chat : (chat = backend.chats.peekChat(chatId));
     if (backend.model.peer.isChat(chat) && backend.model.peer.isForbidden(chat)) {
         return i18n('YouWereKicked');
     }

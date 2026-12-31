@@ -1,4 +1,3 @@
-import apiManagerProxy from '@lib/apiManagerProxy';
 import { isObjectURL } from '@helpers/objectUrlUtils';
 import { forgetLoadedURL } from '@helpers/dom/loadedUrlCache';
 import Modes from '@config/modes';
@@ -18,7 +17,7 @@ function queuePinUpdate(update) {
     });
 }
 export function touchSharedObjectURL(url) {
-    if(!isObjectURL(url) || Modes.noObjectUrlRevoke || typeof apiManagerProxy.invokeVoid !== 'function') {
+    if(!isObjectURL(url) || Modes.noObjectUrlRevoke) {
         return;
     }
     pendingTouchURLs.add(url);

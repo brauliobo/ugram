@@ -118,7 +118,7 @@ onMounted(() => {
   props.tab.setConfirmationGuard(confirmClose);
   updateSaveButton();
   if(!props.appConfig) {
-    void import('@lib/apiManagerProxy').then(({default: apiManagerProxy}) => apiManagerProxy.getAppConfig()).then((config) => {
+    void backend.session.getAppConfig().then((config) => {
       if(!lifecycle.disposed) appConfig.value = config || {};
     });
   }

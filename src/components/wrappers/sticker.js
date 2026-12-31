@@ -25,7 +25,6 @@ import { isStickerThumbConverted, markStickerThumbConverted, resolveStickerThumb
 import { PhotoSizeKind } from '@backend/model';
 import framesCache from '@helpers/framesCache';
 import liteMode from '@helpers/liteMode';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import Icon from '@components/icon';
 import { SHOULD_HANDLE_VIDEO_LEAK, attachVideoLeakListeners, leakVideoFallbacks, onVideoLeak } from '@helpers/dom/handleVideoLeak';
 import noop from '@helpers/noop';
@@ -114,7 +113,7 @@ export default async function wrapSticker({ doc, div, middleware, loadStickerMid
         // console.log('wrap sticker', doc, div, onlyThumb);
         let cacheContext;
         const getCacheContext = (type = cacheContext === null || cacheContext === void 0 ? void 0 : cacheContext.type) => {
-            return cacheContext = apiManagerProxy.getCacheContext(doc, type);
+            return cacheContext = backend.files.peekCacheContext(doc, type);
         };
         const isAnimated = !asStatic && (stickerType === StickerType.Lottie || stickerType === StickerType.WebM);
         const effectThumb = backend.model.media.stickerEffectThumb(doc);
@@ -147,7 +146,7 @@ export default async function wrapSticker({ doc, div, middleware, loadStickerMid
         const lottieCachedThumbToneIndex = toneIndex === -1 ? (_c = resolveValue(textColor)) !== null && _c !== void 0 ? _c : toneIndex : toneIndex;
         const downloaded = cacheContext.downloaded && !needFadeIn;
         const isThumbNeededForType = isAnimated;
-        const lottieCachedThumb = stickerType === StickerType.Lottie || stickerType === StickerType.WebM ? apiManagerProxy.getStickerCachedThumb(doc.id, lottieCachedThumbToneIndex) : undefined;
+        const lottieCachedThumb = stickerType === StickerType.Lottie || stickerType === StickerType.WebM ? backend.files.peekStickerCachedThumb(doc.id, lottieCachedThumbToneIndex) : undefined;
         const ret = {
             render: undefined,
             load: undefined,

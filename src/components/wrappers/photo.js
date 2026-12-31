@@ -12,7 +12,6 @@ import noop from '@helpers/noop';
 import { THUMB_TYPE_FULL } from '@appManagers/constants';
 import liteMode from '@helpers/liteMode';
 import {isObjectURL} from '@helpers/objectUrlUtils';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import backend from '@backend';
 import {PhotoSizeKind} from '@backend/model';
 export default async function wrapPhoto({ photo, message, container, boxWidth, boxHeight, withTail, isOut, lazyLoadQueue, middleware, size, withoutPreloader, loadPromises, autoDownloadSize, noBlur, noThumb, noFadeIn, blurAfter, processUrl, fadeInElement, onRender, onRenderFinish, useBlur, useRenderCache, canHaveVideoPlayer, uploadingFileName }) {
@@ -88,7 +87,7 @@ export default async function wrapPhoto({ photo, message, container, boxWidth, b
             });
             size = set.photoSize;
             isFit = set.isFit;
-            cacheContext = apiManagerProxy.getCacheContext(photo, size.type);
+            cacheContext = backend.files.peekCacheContext(photo, size.type);
             if (!isFit && !isWebDoc) {
                 aspecter = document.createElement('div');
                 aspecter.classList.add('media-container-aspecter', 'has-aspect-ratio');
@@ -142,7 +141,7 @@ export default async function wrapPhoto({ photo, message, container, boxWidth, b
             if (!size && !isWebFile) {
                 size = backend.model.media.choosePhotoSize(photo, boxWidth, boxHeight, true);
             }
-            cacheContext = apiManagerProxy.getCacheContext(photo, size === null || size === void 0 ? void 0 : size.type);
+            cacheContext = backend.files.peekCacheContext(photo, size === null || size === void 0 ? void 0 : size.type);
         }
         if (!noThumb && !isWebDoc && !isWebFile && aspecter) {
             const gotThumb = getMediaThumbIfNeeded({
@@ -268,9 +267,7 @@ export default async function wrapPhoto({ photo, message, container, boxWidth, b
             }
             const rendered = await renderOnLoad(url);
             if(rendered === false && !retried && isObjectURL(url) && (!middleware || middleware())) {
-                if(typeof apiManagerProxy.invalidateThumbURL === 'function') {
-                    await apiManagerProxy.invalidateThumbURL(photo, size === null || size === void 0 ? void 0 : size.type, url);
-                }
+                await backend.files.invalidateThumbURL(photo, size === null || size === void 0 ? void 0 : size.type, url);
                 if(middleware && !middleware())
                     return;
                 const freshUrl = await getDownloadPromise();
@@ -290,7 +287,7 @@ export default async function wrapPhoto({ photo, message, container, boxWidth, b
                 preloader.setManual();
             }
             const promise = getDownloadPromise();
-            const cacheContext = apiManagerProxy.getCacheContext(photo, size === null || size === void 0 ? void 0 : size.type);
+            const cacheContext = backend.files.peekCacheContext(photo, size === null || size === void 0 ? void 0 : size.type);
             if (preloader &&
                 !cacheContext.downloaded &&
                 !withoutPreloader &&

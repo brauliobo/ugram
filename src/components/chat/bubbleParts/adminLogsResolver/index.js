@@ -4,7 +4,6 @@ import formatDuration from '@helpers/formatDuration';
 import I18n, {i18n} from '@lib/langPack';
 import backend from '@backend';
 import {AdminLogActionKind} from '@backend/model';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import wrapRichText from '@lib/richTextProcessor/wrapRichText';
 import wrapTelegramUrlToAnchor from '@lib/richTextProcessor/wrapTelegramUrlToAnchor';
 import {resolveAdminRightFlagI18n} from '@components/sidebarRight/tabs/adminRecentActions/adminRightsI18nResolver';
@@ -267,7 +266,7 @@ function resolveRegular(args) {
         };
     }
     if(actionKind === AdminLogActionKind.PARTICIPANT_TOGGLE_BAN) {
-        const changes = extractBanChanges(action, args.channelId, apiManagerProxy);
+        const changes = extractBanChanges(action, args.channelId);
         const key = changes.username ? (changes.isBanned ? 'AdminLog.ParticipantBannedUsername' : 'AdminLog.ParticipantPermissionsToggledUsername') : (changes.isBanned ? 'AdminLog.ParticipantBanned' : 'AdminLog.ParticipantPermissionsToggled');
         const heading = i18n(key, [linkColor(makePeerTitle(changes.participantPeerId)), changes.username ? linkColor(`@${changes.username}`) : '']);
         return {
@@ -282,7 +281,7 @@ function resolveRegular(args) {
         };
     }
     if(actionKind === AdminLogActionKind.PARTICIPANT_TOGGLE_ADMIN) {
-        const changes = extractAdminChanges(action, apiManagerProxy, args.isBroadcast);
+        const changes = extractAdminChanges(action, args.isBroadcast);
         const key = changes.username ? 'AdminLog.AdminPermissionsChangedUsername' : 'AdminLog.AdminPermissionsChanged';
         const heading = i18n(key, [linkColor(makePeerTitle(changes.participantPeerId)), changes.username ? linkColor(`@${changes.username}`) : '']);
         return {

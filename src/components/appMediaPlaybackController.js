@@ -12,7 +12,6 @@ import appDownloadManager from '@lib/appDownloadManager';
 import onMediaLoad from '@helpers/onMediaLoad';
 import EventListenerBase from '@helpers/eventListenerBase';
 import animationIntersector from '@components/animationIntersector';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import userPreferences from '@lib/userPreferences';
 import setCurrentTime from '@helpers/dom/setCurrentTime';
 import {pinObjectURL} from '@helpers/objectUrl';
@@ -463,7 +462,7 @@ export class AppMediaPlaybackController extends EventListenerBase {
       isScheduled: !!this.searchContext?.isScheduled,
       getMedia: (peerId, mid, isScheduled) => this.getMedia(peerId, mid, isScheduled),
       mediaDetails: this.mediaDetails,
-      getMessageByPeer: apiManagerProxy.getMessageByPeer?.bind(apiManagerProxy),
+      getMessageByPeer: (peerId, mid) => backend.messages.peekMessageByPeer(peerId, mid),
       getMediaFromMessage: (msg, onlyInner, idx) => backend.model.message.media(msg, onlyInner, idx)
     });
   }

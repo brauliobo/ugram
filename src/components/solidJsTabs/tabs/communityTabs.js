@@ -1,5 +1,4 @@
 import {scaffoldVueTab} from '@components/vueTabs/scaffoldVueTab';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import removeChatFromCommunity from '@components/communities/removeChatFromCommunity';
 import {
   AppChatAdministratorsTab,
@@ -9,6 +8,7 @@ import {
   AppRemovedUsersTab
 } from '@components/solidJsTabs/tabs/chatManagementTabs';
 import {createTabBridge} from '@components/solidJsTabs/tabs/tabBridge';
+import backend from '@backend';
 
 function createCommunityManagementTabBridge(tab) {
   return createTabBridge(tab, {
@@ -75,7 +75,7 @@ export const AppAddGroupToCommunityTab = scaffoldVueTab({
   getComponentProps: async function(payload) {
     return Object.assign(Object.assign({}, createCommunityManagementProps(this)), {
       payload,
-      peer: apiManagerProxy.getPeer(payload.peerId)
+      peer: backend.peers.peekPeer(payload.peerId)
     });
   }
 });
@@ -96,7 +96,7 @@ export const AppCommunityChatSettingsTab = scaffoldVueTab({
   getComponentProps: async function(payload) {
     return Object.assign(Object.assign({}, createCommunityManagementProps(this)), {
       payload,
-      peer: apiManagerProxy.getPeer(payload.peerId)
+      peer: backend.peers.peekPeer(payload.peerId)
     });
   }
 });
