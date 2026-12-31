@@ -5,6 +5,7 @@ export const callsContract = defineDomainContract({
   methods: {
     // Core 1:1 calls (minimal WhatsApp-compatible feature)
     start: command({feature: 'calls', description: '[page] Allocate stable local callId and begin outgoing 1:1 call'}),
+    getPeerSupport: query({feature: 'calls', description: '[page] What a peer can receive; undefined when it cannot be called'}),
     accept: command({feature: 'calls', description: '[page] Accept an incoming 1:1 call'}),
     end: command({feature: 'calls', description: '[page] Decline, cancel (during start/accept), or hang up a 1:1 call'}),
     sendSignal: command({feature: 'calls', description: '[page] Send a neutral WebRTC signal (offer/answer/candidates/media_state)'}),
@@ -17,7 +18,6 @@ export const callsContract = defineDomainContract({
 
     // Optional E2E verification & frame crypto
     getVerificationEmojis: query({feature: 'calls.e2e', description: 'Derive SAS verification emojis for an active call'}),
-    openFrameCrypto: command({feature: 'calls.e2e', description: '[page] Open page-side RTCRtpSender/Receiver frame encryption session'}),
 
     // Group calls (core)
     createEmptyConferenceCall: command({feature: 'calls.group'}),

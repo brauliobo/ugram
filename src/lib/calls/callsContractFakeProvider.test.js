@@ -57,6 +57,7 @@ function createMinimalCallsOnlyProvider() {
   };
 
   const callsImpl = {
+    getPeerSupport: vi.fn(async() => ({video: true})),
     start: vi.fn(({peerId, video}) => {
       const callId = `wa-call-${++seq}`;
       callsLog.push({op: 'start', callId, peerId, video});
@@ -161,7 +162,7 @@ describe('C1 contract test: minimal provider declaring ONLY `calls` feature', ()
     controller = new CallsController();
     controller.construct({audioAsset});
 
-    const call = controller.startCallInternal(42, true);
+    const call = await controller.startCallInternal(42, true);
     expect(call.id).toBe('wa-call-1');
     expect(call.connectionState).toBe(CALL_STATE.REQUESTING);
     expect(callsImpl.start).toHaveBeenCalledWith({peerId: 42, video: true});
@@ -216,7 +217,7 @@ describe('C1 contract test: minimal provider declaring ONLY `calls` feature', ()
     controller.construct({audioAsset: makeAudioAsset()});
 
     // Cancel immediately while still REQUESTING (before CALL_RINGING)
-    const outgoing = controller.startCallInternal(77, false);
+    const outgoing = await controller.startCallInternal(77, false);
     vi.spyOn(outgoing, 'stopPhoneCall').mockImplementation(() => {});
     expect(outgoing.connectionState).toBe(CALL_STATE.REQUESTING);
 

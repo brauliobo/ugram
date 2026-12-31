@@ -195,7 +195,7 @@ describe('Call signaling characterization suite (guards C1 transport extraction)
     controller = new CallsController();
     controller.construct({audioAsset});
 
-    const instance = controller.startCallInternal(808, true);
+    const instance = await controller.startCallInternal(808, true);
     expect(instance.connectionState).toBe(CALL_STATE.REQUESTING);
     await flushMicrotasks();
 
@@ -233,7 +233,7 @@ describe('Call signaling characterization suite (guards C1 transport extraction)
     controller = new CallsController();
     controller.construct({audioAsset: makeAudioAsset()});
 
-    const call = controller.startCallInternal(909, false);
+    const call = await controller.startCallInternal(909, false);
     vi.spyOn(call, 'stopPhoneCall').mockImplementation(() => {});
     await flushMicrotasks();
 
@@ -265,7 +265,7 @@ describe('Call signaling characterization suite (guards C1 transport extraction)
     controller.construct({audioAsset});
 
     // Case 1: remote declines outgoing call with busy
-    const outgoing = controller.startCallInternal(201, false);
+    const outgoing = await controller.startCallInternal(201, false);
     vi.spyOn(outgoing, 'stopPhoneCall').mockImplementation(() => {});
     await flushMicrotasks();
 
@@ -320,7 +320,7 @@ describe('Call signaling characterization suite (guards C1 transport extraction)
     controller.construct({audioAsset});
 
     // Subcase A: ICE / P2P connection drops ('failed') -> sends discardCall
-    const dropped = controller.startCallInternal(301, false);
+    const dropped = await controller.startCallInternal(301, false);
     vi.spyOn(dropped, 'stopPhoneCall').mockImplementation(() => {});
     await flushMicrotasks();
     dropped.onUpdate({'@type': 'updatePhoneCallConnectionState', connectionState: 'connected'});
@@ -396,7 +396,7 @@ describe('Call signaling characterization suite (guards C1 transport extraction)
     controller = new CallsController();
     controller.construct({audioAsset});
 
-    const call = controller.startCallInternal(404, false);
+    const call = await controller.startCallInternal(404, false);
     await flushMicrotasks();
     call.connectedAt = Date.now() - 12_000;
     call.emojisFingerprint = ['😀', '😁', '😂', '😃'];

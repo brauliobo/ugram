@@ -340,6 +340,11 @@ export function createTelegramPrivateCallTransport(context) {
   addTelegramRootScopeListener('call_update', onCallUpdate);
   addTelegramRootScopeListener('call_signaling', onCallSignaling);
 
+  async function getPeerSupport({peerId}) {
+    const fullInfo = await invoke('appProfileManager', 'getProfile', [peerId]);
+    return fullInfo && {video: !!fullInfo.pFlags?.video_calls_available};
+  }
+
   function start({peerId, video = false}) {
     const localId = `tg-call-${++nextLocalSeq}`;
     const entry = {
@@ -362,18 +367,6 @@ export function createTelegramPrivateCallTransport(context) {
         void invoke('appCallsManager', 'getCallConfig', []).catch((error) => {
           log.warn('getCallConfig', error);
         });
-        const fullInfo = await invoke('appProfileManager', 'getProfile', [peerId]);
-        if(entry.ended) {
-          cleanupEntry(entry);
-          return;
-        }
-        if(!fullInfo) {
-          entry.ended = true;
-          cleanupEntry(entry);
-          emitTelegramEvent(BACKEND_EVENTS.CALL_ENDED, {callId: localId, reason: 'hangup'});
-          return;
-        }
-        const videoCallsAvailable = !!fullInfo.pFlags?.video_calls_available;
         const dh = await invoke('appCallsManager', 'generateDh', []);
         if(entry.ended) {
           cleanupEntry(entry);
@@ -384,7 +377,7 @@ export function createTelegramPrivateCallTransport(context) {
           peerId,
           entry.protocol,
           dh.g_a_hash,
-          video && videoCallsAvailable
+          video
         ]);
         bindServerId(entry, phoneCall.id);
         entry.call = phoneCall;
@@ -492,9 +485,7 @@ export function createTelegramPrivateCallTransport(context) {
   }
 
   async function sendDebugReport({callId, report}) {
-    const entry = resolveEntry(callId);
-    const serverId = entry?.serverId ?? callId;
-    await invoke('appCallsManager', 'saveCallDebug', [serverId, report]);
+    await invoke('appCallsManager', 'saveCallDebug', [resolveEntry(callId).serverId, report]);
   }
 
   function getVerificationEmojis({callId}) {
@@ -518,6 +509,7 @@ export function createTelegramPrivateCallTransport(context) {
   }
 
   return {
+    getPeerSupport,
     start,
     accept,
     end,

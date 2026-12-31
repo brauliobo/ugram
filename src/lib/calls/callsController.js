@@ -23,15 +23,14 @@ export class CallsController extends EventListenerBase {
     this.sortedInstances = [];
     this.unsubscribes?.forEach((unsub) => unsub());
     this.unsubscribes = [
-      backend.events.on(BACKEND_EVENTS.CALL_INCOMING, ({callId, peerId, video}) => {
+      backend.events.on(BACKEND_EVENTS.CALL_INCOMING, ({callId, peerId}) => {
         if(this.instances.has(callId)) {
           return;
         }
         const instance = this.createCallInstance({
           id: callId,
           isOutgoing: false,
-          interlocutorUserId: peerId,
-          isVideo: !!video
+          interlocutorUserId: peerId
         });
         this.registerInstance(instance);
         instance.overrideConnectionState(CALL_STATE.PENDING);
@@ -159,14 +158,17 @@ export class CallsController extends EventListenerBase {
     return call;
   }
 
-  startCallInternal(userId, isVideo) {
+  async startCallInternal(userId, isVideo) {
     this.log('startCallInternal', userId, isVideo);
-    const {callId} = backend.calls.start({peerId: userId, video: !!isVideo});
+    const support = await backend.calls.getPeerSupport({peerId: userId});
+    if(!support) {
+      return;
+    }
+    const {callId} = backend.calls.start({peerId: userId, video: !!isVideo && support.video});
     const call = this.createCallInstance({
       id: callId,
       isOutgoing: true,
-      interlocutorUserId: userId,
-      isVideo: !!isVideo
+      interlocutorUserId: userId
     });
     this.registerInstance(call);
     call.overrideConnectionState(CALL_STATE.REQUESTING);
