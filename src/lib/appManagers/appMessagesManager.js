@@ -4,7 +4,7 @@
  * Copyright (C) 2014 Igor Zhukov <igor.beatle@gmail.com>
  * https://github.com/zhukov/webogram/blob/master/LICENSE
  */
-import LazyLoadQueueBase from '@components/lazyLoadQueueBase';
+import LazyLoadQueueBase from '@helpers/lazyLoadQueueBase';
 import {LogTypes} from '@lib/logger';
 import {getMiddleware} from '@helpers/middleware';
 import debounce from '@helpers/schedulers/debounce';

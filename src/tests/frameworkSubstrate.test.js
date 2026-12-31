@@ -27,7 +27,7 @@ const neutralSubstrateFiles = [
   'src/lib/apiManagerProxy.js',
   'src/lib/appDialogsManager.js',
   'src/lib/appImManager.js',
-  'src/lib/appManagers/utils/useLockScreenShortcut.js',
+  'src/hooks/useLockScreenShortcut.js',
   'src/lib/mainWorker/useAutoLock.js',
   'src/lib/richTextProcessor/wrapEmojiText.js',
   'src/lib/richTextProcessor/wrapRichText.js',

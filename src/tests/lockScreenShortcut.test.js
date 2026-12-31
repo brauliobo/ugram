@@ -43,7 +43,7 @@ vi.mock('@lib/apiManagerProxy', () => ({default: {lock: mocks.apiLock}}));
 vi.mock('@lib/appImManager', () => ({default: {isShiftLockShortcut: false}}));
 vi.mock('@lib/rootScope', () => ({default: mocks.rootScope}));
 
-import useLockScreenShortcut from '@lib/appManagers/utils/useLockScreenShortcut';
+import useLockScreenShortcut from '@hooks/useLockScreenShortcut';
 
 describe('lock screen shortcut controller', () => {
   beforeEach(() => {
