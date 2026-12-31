@@ -52,6 +52,7 @@ const {
   getMacOSTitlebarDragRegionStyle,
   getMainWindowOptions,
   isMacOS,
+  parseViewportArg,
   registerWindowShellIpc
 } = require('./windowShell');
 
@@ -89,6 +90,8 @@ protocol.registerSchemesAsPrivileged([{
     stream:              true
   }
 }]);
+
+const initialViewport = parseViewportArg(process.argv);
 
 const isDev = !app.isPackaged && !LOAD_FROM_DIST;
 const initialDevControl = resolveDevControlOptions({
@@ -383,7 +386,18 @@ function attachWindowServices(mainWindow, {telegramUrl, shellUrl = null, iconPat
   });
 }
 
-async function createMainWindow() {
+function applyViewportToWindow(targetWindow, viewport) {
+  if(!viewport || !isWindowUsable(targetWindow)) {
+    return;
+  }
+  if(targetWindow.isMaximized?.()) {
+    targetWindow.unmaximize();
+  }
+  targetWindow.setMinimumSize?.(viewport.minWidth, viewport.minHeight);
+  targetWindow.setSize?.(viewport.width, viewport.height);
+}
+
+async function createMainWindow(viewportOverride = initialViewport) {
   const origin = getAppOrigin();
   const telegramUrl = isDev ? DEV_SERVER_URL : `${origin}/index.html`;
   const shellUrl = isDev
@@ -405,7 +419,8 @@ async function createMainWindow() {
     platform:    process.platform,
     preloadPath: path.join(__dirname, 'preload.js'),
     devTools:    isDev || initialDevControl.enabled,
-    windowState: windowStateManager.getState()
+    windowState: windowStateManager.getState(),
+    viewport:    viewportOverride
   });
 
   const windowIconPath = currentWindowIconPath || resolveWindowIconPath();
@@ -417,7 +432,9 @@ async function createMainWindow() {
   const mainWindow = new BrowserWindow(windowOptions);
   mainWindow.setTitle?.(APP_TITLE);
   guardWindowTitle(mainWindow);
-  windowStateManager.manage(mainWindow);
+  if(!viewportOverride) {
+    windowStateManager.manage(mainWindow);
+  }
   mainWindow.once('closed', () => {
     if(currentWindowState === windowStateManager) {
       windowStateManager.destroy();
@@ -484,15 +501,20 @@ app.on('second-instance', (_event, argv) => {
     });
   }
 
+  const requestedViewport = parseViewportArg(argv);
   const deepLinkUrl = deepLinkManager.handleArgv(argv);
   const noFocus = !deepLinkUrl && Array.isArray(argv) && argv.includes('--no-focus');
   const targetWindow = getActiveMainWindow();
 
   if(!targetWindow) {
     if(app.isReady()) {
-      void createMainWindow();
+      void createMainWindow(requestedViewport || initialViewport);
     }
     return;
+  }
+
+  if(requestedViewport) {
+    applyViewportToWindow(targetWindow, requestedViewport);
   }
 
   if(noFocus) {

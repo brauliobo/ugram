@@ -25,7 +25,7 @@ export UGRAM_APP_DIR="/usr/lib/ugram"
 PASSTHROUGH=0
 for arg in "$@"; do
   case "$arg" in
-    --dev-control|--ugram-dev-control|--foreground|tg:*|ugram:*)
+    --dev-control|--ugram-dev-control|--foreground|--phone|--mobile|--android|--phone-lg|--tablet|--tablet-landscape|--desktop|--viewport|--viewport=*|tg:*|ugram:*)
       PASSTHROUGH=1
       break
       ;;

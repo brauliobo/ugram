@@ -13,6 +13,65 @@ const MACOS_TITLEBAR_DRAG_REGION = {
   height: 16
 };
 
+const VIEWPORT_PRESETS = Object.freeze({
+  phone:              Object.freeze({name: 'phone', width: 390, height: 844, minWidth: 320, minHeight: 568}),
+  mobile:             Object.freeze({name: 'mobile', width: 390, height: 844, minWidth: 320, minHeight: 568}),
+  'phone-lg':         Object.freeze({name: 'phone-lg', width: 412, height: 915, minWidth: 320, minHeight: 568}),
+  android:            Object.freeze({name: 'android', width: 412, height: 915, minWidth: 320, minHeight: 568}),
+  tablet:             Object.freeze({name: 'tablet', width: 820, height: 1180, minWidth: 600, minHeight: 600}),
+  'tablet-landscape': Object.freeze({name: 'tablet-landscape', width: 1024, height: 768, minWidth: 600, minHeight: 600}),
+  desktop:            Object.freeze({name: 'desktop', width: 1280, height: 860, minWidth: 900, minHeight: 640})
+});
+
+function parseViewportSpec(raw) {
+  if(typeof raw !== 'string') {
+    return null;
+  }
+  const value = raw.trim().toLowerCase();
+  if(!value) {
+    return null;
+  }
+  if(Object.prototype.hasOwnProperty.call(VIEWPORT_PRESETS, value)) {
+    return VIEWPORT_PRESETS[value];
+  }
+  const match = value.match(/^(\d{3,4})x(\d{3,4})$/);
+  if(match) {
+    const width = Math.max(320, Math.min(3840, Number(match[1])));
+    const height = Math.max(480, Math.min(2160, Number(match[2])));
+    return {
+      name:      `${width}x${height}`,
+      width,
+      height,
+      minWidth:  Math.min(width, 900),
+      minHeight: Math.min(height, 640)
+    };
+  }
+  return null;
+}
+
+function parseViewportArg(argv = []) {
+  if(!Array.isArray(argv)) {
+    return null;
+  }
+  for(let i = 0; i < argv.length; ++i) {
+    const arg = String(argv[i] || '').trim();
+    if(arg === '--phone' || arg === '--mobile') return VIEWPORT_PRESETS.phone;
+    if(arg === '--android' || arg === '--phone-lg') return VIEWPORT_PRESETS.android;
+    if(arg === '--tablet') return VIEWPORT_PRESETS.tablet;
+    if(arg === '--tablet-landscape') return VIEWPORT_PRESETS['tablet-landscape'];
+    if(arg === '--desktop') return VIEWPORT_PRESETS.desktop;
+    if(arg.startsWith('--viewport=')) {
+      const parsed = parseViewportSpec(arg.slice('--viewport='.length));
+      if(parsed) return parsed;
+    }
+    if(arg === '--viewport' && i + 1 < argv.length) {
+      const parsed = parseViewportSpec(argv[i + 1]);
+      if(parsed) return parsed;
+    }
+  }
+  return null;
+}
+
 function isMacOS(platform) {
   return platform === MACOS_PLATFORM;
 }
@@ -28,19 +87,25 @@ function isFiniteNumber(value) {
   return typeof value === 'number' && Number.isFinite(value);
 }
 
-function getMainWindowOptions({platform, preloadPath, devTools, darkMode = true, windowState = null}) {
-  const width = isFiniteNumber(windowState?.width) && windowState.width > 0
-    ? Math.max(900, Math.round(windowState.width))
-    : 1280;
-  const height = isFiniteNumber(windowState?.height) && windowState.height > 0
-    ? Math.max(640, Math.round(windowState.height))
-    : 860;
+function getMainWindowOptions({platform, preloadPath, devTools, darkMode = true, windowState = null, viewport = null}) {
+  const minWidth = isFiniteNumber(viewport?.minWidth) ? Math.round(viewport.minWidth) : 900;
+  const minHeight = isFiniteNumber(viewport?.minHeight) ? Math.round(viewport.minHeight) : 640;
+  const width = isFiniteNumber(viewport?.width)
+    ? Math.max(minWidth, Math.round(viewport.width))
+    : (isFiniteNumber(windowState?.width) && windowState.width > 0
+      ? Math.max(minWidth, Math.round(windowState.width))
+      : 1280);
+  const height = isFiniteNumber(viewport?.height)
+    ? Math.max(minHeight, Math.round(viewport.height))
+    : (isFiniteNumber(windowState?.height) && windowState.height > 0
+      ? Math.max(minHeight, Math.round(windowState.height))
+      : 860);
 
   const options = {
     width,
     height,
-    minWidth:        900,
-    minHeight:       640,
+    minWidth,
+    minHeight,
     show:            false,
     title:           'Ugram',
     backgroundColor: darkMode === false ? '#ffffff' : '#181818',
@@ -55,7 +120,7 @@ function getMainWindowOptions({platform, preloadPath, devTools, darkMode = true,
     }
   };
 
-  if(isFiniteNumber(windowState?.x) && isFiniteNumber(windowState?.y)) {
+  if(!viewport && isFiniteNumber(windowState?.x) && isFiniteNumber(windowState?.y)) {
     options.x = Math.round(windowState.x);
     options.y = Math.round(windowState.y);
   }
@@ -133,6 +198,9 @@ module.exports = {
   getMainWindowOptions,
   getWindowShellState,
   isMacOS,
+  parseViewportArg,
+  parseViewportSpec,
   registerWindowShellIpc,
+  VIEWPORT_PRESETS,
   WINDOW_SHELL_CHANNELS
 };

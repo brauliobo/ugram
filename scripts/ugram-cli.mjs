@@ -12,7 +12,14 @@ const CLI_VERSION = '1.0.0';
 const FOREGROUND_PASSTHROUGH_FLAGS = new Set([
   '--dev-control',
   '--ugram-dev-control',
-  '--foreground'
+  '--foreground',
+  '--phone',
+  '--mobile',
+  '--android',
+  '--phone-lg',
+  '--tablet',
+  '--tablet-landscape',
+  '--desktop'
 ]);
 
 const TELEGRAM_TOP_LEVEL_ALIASES = new Map([
@@ -30,6 +37,8 @@ export function getHelpText() {
 
 Usage:
   ugram                                         Open/focus Ugram and return to prompt after window load
+  ugram --phone | --android | --tablet | --desktop | --viewport=<preset|WxH>
+                                                Launch or resize Ugram to a device viewport preset (390x844, 412x915, 820x1180, 1280x860, or WxH)
   ugram open [--no-wait]                        Launch or focus Ugram and return immediately after load
   ugram status                                  Show running PID, mode, accounts, unreads, automations
   ugram switch <telegram|x|whatsapp|reddit>     Switch active workspace tab
@@ -95,7 +104,7 @@ export function shouldRunForeground(argv = []) {
     return false;
   }
   const first = argv[0];
-  if(FOREGROUND_PASSTHROUGH_FLAGS.has(first)) {
+  if(FOREGROUND_PASSTHROUGH_FLAGS.has(first) || first === '--viewport' || first.startsWith('--viewport=')) {
     return true;
   }
   return argv.includes('--foreground');
