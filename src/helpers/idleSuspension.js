@@ -10,6 +10,13 @@ export function isVideoInActivePip(video) {
   return document.pictureInPictureElement === video;
 }
 
+export function isElementInPassiveChatlist(element) {
+  if(!element || typeof element.closest !== 'function') {
+    return false;
+  }
+  return Boolean(element.closest('.chatlist-chat, .dialog-recent-topic, .folders-sidebar'));
+}
+
 export function isElementInInactiveChat(element) {
   if(!element || typeof element.closest !== 'function') {
     return false;
@@ -74,7 +81,7 @@ export function canPlayVideoNow(video, {checkViewport = false} = {}) {
   if(isVideoInActivePip(video)) {
     return true;
   }
-  if(!video.isConnected || idleController.isIdle || isElementInInactiveChat(video) || !isElementVisuallyVisible(video)) {
+  if(!video.isConnected || idleController.isIdle || isElementInInactiveChat(video) || isElementInPassiveChatlist(video) || !isElementVisuallyVisible(video)) {
     return false;
   }
   if(checkViewport && !isElementInViewport(video)) {

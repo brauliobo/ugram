@@ -6,7 +6,7 @@ import {getPlatformMultimodal} from '@/ugram/platform';
 
 const FOCUS_EVENT_NAME = IS_TOUCH_SUPPORTED ? 'touchstart' : 'mousemove';
 const WAKE_EVENTS = [FOCUS_EVENT_NAME, 'pointerdown', 'keydown', 'wheel'];
-const OPEN_WINDOW_INACTIVITY_MS = 45000;
+const OPEN_WINDOW_INACTIVITY_MS = 30000;
 const ACTIVITY_RESET_THROTTLE_MS = 2000;
 const DO_NOT_IDLE = IS_PREVIEW; // the preview window is never focused — don't let it look idle
 
@@ -88,6 +88,7 @@ export class IdleController extends EventListenerBase {
       inactivityTimeoutMs = OPEN_WINDOW_INACTIVITY_MS
     } = options;
     this.hostBackgrounded = false;
+    this.inactivityIdle = false;
     this.activityListening = false;
     this.inactivityListening = false;
     this.inactivityTimeoutMs = inactivityTimeoutMs;
@@ -95,6 +96,7 @@ export class IdleController extends EventListenerBase {
     this.lastActivityMark = 0;
     this.onBlur = () => {
       this.clearInactivityTimer();
+      this.inactivityIdle = false;
       this.isIdle = true;
     };
     this.onActive = () => {
@@ -102,6 +104,7 @@ export class IdleController extends EventListenerBase {
         this.isIdle = true;
         return;
       }
+      this.inactivityIdle = false;
       this.isIdle = false;
       this.scheduleInactivityIdle();
     };
@@ -109,6 +112,7 @@ export class IdleController extends EventListenerBase {
       if(!this.canBeActive()) {
         return;
       }
+      this.inactivityIdle = false;
       this.isIdle = false;
       this.scheduleInactivityIdle();
     };
@@ -170,11 +174,16 @@ export class IdleController extends EventListenerBase {
   }
 
   applyHostState(state) {
+    const wasBackgrounded = this.hostBackgrounded;
     const nextBackgrounded = isMultimodalStateBackgrounded(state, getCurrentTelegramAccountNumber(this.boundWindow));
     this.hostBackgrounded = nextBackgrounded;
     if(nextBackgrounded) {
+      this.inactivityIdle = false;
       this.isIdle = true;
-    } else if(this.canBeActive()) {
+    } else if(this.canBeActive() && (wasBackgrounded || !this.inactivityIdle)) {
+      // Do not wake an inactivity-idled open window on periodic unread/title stateChanged broadcasts;
+      // only wake when returning from background or on real user interaction.
+      this.inactivityIdle = false;
       this.isIdle = false;
     }
   }
@@ -221,6 +230,7 @@ export class IdleController extends EventListenerBase {
         this.scheduleInactivityIdle();
         return;
       }
+      this.inactivityIdle = true;
       this.isIdle = true;
     }, this.inactivityTimeoutMs);
   }

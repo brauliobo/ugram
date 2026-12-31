@@ -501,6 +501,9 @@ export function createLocalHistorySyncer(options = {}) {
             if(topMid > 0) {
               syncedTopMids[peerKey] = topMid;
             }
+            if(syncedChats % 5 === 0) {
+              writePersistedAccountState(persisted.lastSyncAt, syncedTopMids);
+            }
             emitStatus();
             break;
           } catch(error) {

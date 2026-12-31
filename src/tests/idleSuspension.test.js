@@ -302,8 +302,19 @@ describe('idle CPU and focus-only video suspension', () => {
       vi.advanceTimersByTime(5500);
       expect(ctrl.isIdle).toBe(true);
 
-      // First keyboard/pointer interaction wakes immediately when window is foreground
+      // Periodic multimodal stateChanged broadcasts (unread/title updates) must NOT wake inactivity idle
       vi.spyOn(document, 'hasFocus').mockReturnValue(true);
+      ctrl.applyHostState({
+        isolatedShell: true,
+        windowVisible: true,
+        windowFocused: true,
+        activeMode: 'telegram',
+        overlayVisible: false,
+        accounts: {telegram: {activeAccountNumber: 1}}
+      });
+      expect(ctrl.isIdle).toBe(true);
+
+      // First keyboard/pointer interaction wakes immediately when window is foreground
       window.dispatchEvent(new KeyboardEvent('keydown', {key: 'a'}));
       expect(ctrl.isIdle).toBe(false);
     } finally {
@@ -311,5 +322,21 @@ describe('idle CPU and focus-only video suspension', () => {
       vi.useRealTimers();
       vi.restoreAllMocks();
     }
+  });
+
+  it('blocks live video playback inside passive chatlist rows and recent forum topics', () => {
+    const row = document.createElement('li');
+    row.className = 'chatlist-chat';
+    const topic = document.createElement('span');
+    topic.className = 'dialog-recent-topic';
+    const topicVideo = createMockVideo({paused: true, inViewport: true});
+    topic.append(topicVideo);
+    row.append(topic);
+    document.body.append(row);
+
+    idleController.isIdle = false;
+    expect(canPlayVideoNow(topicVideo)).toBe(false);
+    safePlay(topicVideo);
+    expect(topicVideo.play).not.toHaveBeenCalled();
   });
 });

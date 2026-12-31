@@ -81,7 +81,8 @@ export async function renderRecentForumTopics(options) {
         item.classList.toggle('is-unread', topic.unread);
         const icon = await options.middleware(wrapTopicIcon({
             topic,
-            middleware: options.wrapMiddleware
+            middleware: options.wrapMiddleware,
+            onlyThumb: true
         }));
         if(!icon) {
             continue;

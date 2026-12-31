@@ -6,6 +6,7 @@ const {
 } = require('./multimodalConstants');
 
 const THROTTLEABLE_BACKGROUND_MODES = new Set(['x', 'reddit']);
+const ANIMATION_SUSPENDABLE_MODES = new Set(['x', 'reddit', 'whatsapp']);
 const lastAppliedVisibility = new WeakMap();
 
 const SUSPEND_EXTERNAL_ANIMATIONS_SCRIPT = `(() => {
@@ -60,11 +61,11 @@ function syncExternalViewThrottling({
       continue;
     }
     const mode = String(viewKey).split(':')[0];
-    if(!THROTTLEABLE_BACKGROUND_MODES.has(mode)) {
+    if(!ANIMATION_SUSPENDABLE_MODES.has(mode)) {
       continue;
     }
     const isActiveAndVisible = isWindowVisibleNow && !isMinimizedNow && !overlayVisible && viewKey === activeKey;
-    if(typeof wc.setBackgroundThrottling === 'function') {
+    if(THROTTLEABLE_BACKGROUND_MODES.has(mode) && typeof wc.setBackgroundThrottling === 'function') {
       wc.setBackgroundThrottling(!isActiveAndVisible);
     }
     const prevVisible = lastAppliedVisibility.get(wc);
