@@ -42,7 +42,7 @@ export default Object.freeze({
   isScheduleStartSubscribed: (call) => !!call?.pFlags?.schedule_start_subscribed,
   isParticipantMuted: (participant) => !!participant?.pFlags?.muted,
   isParticipantMutedByYou: (participant) => !!participant?.pFlags?.muted_by_you,
-  canParticipantSelfUnmute: (participant) => !!participant?.pFlags?.can_self_unmute,
+  canParticipantSelfUnmute: (participant) => !!participant && (!participant.pFlags?.muted || !!participant.pFlags.can_self_unmute),
   isParticipantSelf: (participant) => !!participant?.pFlags?.self,
   isWebrtcConnection: (conn) => conn?._ === 'phoneConnectionWebrtc',
   isConnectionStun: (conn) => !!conn?.pFlags?.stun,

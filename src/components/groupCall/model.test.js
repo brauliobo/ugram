@@ -8,7 +8,7 @@ import {
 } from '@components/groupCall/model';
 
 function participant(pFlags = {}, extra = {}) {
-  return {pFlags, ...extra};
+  return {_: 'groupCallParticipant', pFlags, ...extra};
 }
 
 describe('group call presentation model', () => {
@@ -21,7 +21,8 @@ describe('group call presentation model', () => {
   });
 
   it('projects microphone actions and participant status copy', () => {
-    expect(getGroupCallMicrophoneButtonState(participant({}))).toBe(GROUP_CALL_MICROPHONE_BUTTON_STATE.HAND);
+    expect(getGroupCallMicrophoneButtonState(participant({muted: true}))).toBe(GROUP_CALL_MICROPHONE_BUTTON_STATE.HAND);
+    expect(getGroupCallMicrophoneButtonState(participant({}))).toBe(GROUP_CALL_MICROPHONE_BUTTON_STATE.UNMUTED);
     expect(getGroupCallMicrophoneButtonState(participant({muted: true, can_self_unmute: true}))).toBe(GROUP_CALL_MICROPHONE_BUTTON_STATE.MUTED);
     expect(getGroupCallMicrophoneButtonState(participant({can_self_unmute: true}))).toBe(GROUP_CALL_MICROPHONE_BUTTON_STATE.UNMUTED);
     expect(getGroupCallParticipantStatusKey(participant({}, {raise_hand_rating: '1'}))).toBe('VoiceChat.Status.WantsSpeak');
