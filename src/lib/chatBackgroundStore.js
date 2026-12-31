@@ -5,6 +5,7 @@ import StaticUtilityClass from '@lib/staticUtilityClass';
 import { getCurrentAccount } from '@lib/accounts/getCurrentAccount';
 import { addSharedObjectURLUpdateListener, createSharedObjectURL, pinObjectURL, releaseSharedObjectURL, setSharedObjectURL } from '@helpers/objectUrl';
 import { makeObjectUrlOwner, parseObjectUrlOwner } from '@helpers/objectUrlUtils';
+import backend from '@backend';
 class ChatBackgroundStore extends StaticUtilityClass {
     static ensureObjectURLUpdates() {
         if (this.isListeningForObjectURLUpdates) {
@@ -61,7 +62,7 @@ class ChatBackgroundStore extends StaticUtilityClass {
             if (err.type !== 'NO_ENTRY_FOUND') {
                 throw err;
             }
-            const wallPaper = await managers.appThemesManager.getWallPaperBySlug(slug);
+            const wallPaper = await backend.settings.getWallPaperBySlug(slug);
             let url = await appDownloadManager.downloadMediaURL({
                 media: wallPaper.document
             });
@@ -135,7 +136,7 @@ class ChatBackgroundStore extends StaticUtilityClass {
     static async preloadWallPapers(managers, appDownloadManager) {
         let wallPapers;
         try {
-            wallPapers = await managers.appThemesManager.getWallPapers();
+            wallPapers = await backend.settings.getWallPapers();
         }
         catch (err) {
             return; // best-effort prefetch — give up silently if the list can't be fetched

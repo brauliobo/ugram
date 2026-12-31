@@ -7,6 +7,7 @@ import CALL_STATE from '@lib/calls/callState';
 import P2PEncryptor from '@lib/calls/p2P/p2PEncryptor';
 import ByteBuf from '@lib/calls/p2P/byteBuf';
 import {isSctpPacket, SctpSignaling} from '@lib/calls/p2P/sctpSignaling';
+import backend from '@backend';
 
 export const signalingMethods = {
   setPhoneCall(phoneCall) {
@@ -27,7 +28,7 @@ export const signalingMethods = {
     this.overrideConnectionState(CALL_STATE.EXCHANGING_KEYS);
     const call = this.call;
     const g_a_hash = call.g_a_hash;
-    this.managers.appCallsManager.generateDh().then(async(dh) => {
+    backend.calls.generateDh().then(async(dh) => {
       this.dh = {
         g_a_hash,
         b: dh.a,
@@ -35,13 +36,9 @@ export const signalingMethods = {
         g_b_hash: dh.g_a_hash,
         p: dh.p
       };
-      return this.managers.apiManager.invokeApi('phone.acceptCall', {
-        peer: await this.managers.appCallsManager.getCallInput(this.id),
-        protocol: this.protocol,
-        g_b: this.dh.g_b
-      });
+      return backend.calls.acceptCall(this.id, this.protocol, this.dh.g_b);
     }).then(async(phonePhoneCall) => {
-      await this.managers.appCallsManager.savePhonePhoneCall(phonePhoneCall);
+      await backend.calls.saveCallState(phonePhoneCall);
     }).catch((err) => {
       this.log.error('accept call error', err);
       this.hangUp('phoneCallDiscardReasonHangup');
@@ -53,15 +50,10 @@ export const signalingMethods = {
     const dh = this.dh;
     this.overrideConnectionState(CALL_STATE.EXCHANGING_KEYS);
     try {
-      const {key, key_fingerprint} = await this.managers.appCallsManager.computeKey(call.g_b, dh.a, dh.p);
-      const phonePhoneCall = await this.managers.apiManager.invokeApi('phone.confirmCall', {
-        peer: await this.managers.appCallsManager.getCallInput(id),
-        protocol: protocol,
-        g_a: dh.g_a,
-        key_fingerprint: key_fingerprint
-      });
+      const {key, key_fingerprint} = await backend.calls.computeKey(call.g_b, dh.a, dh.p);
+      const phonePhoneCall = await backend.calls.confirmCall(id, protocol, dh.g_a, key_fingerprint);
       this.encryptionKey = key;
-      await this.managers.appCallsManager.savePhonePhoneCall(phonePhoneCall);
+      await backend.calls.saveCallState(phonePhoneCall);
       this.joinCall();
     } catch(err) {
       this.log.error('confirmCall error', err);
@@ -75,7 +67,7 @@ export const signalingMethods = {
     }
     this.log('joinCall');
     this.joined = true;
-    void this.managers.appCallsManager.getCallConfig().catch((error) => {
+    void backend.calls.getCallConfig().catch((error) => {
       this.log.warn('getCallConfig', error);
     });
     this.getEmojisFingerprint();
@@ -122,10 +114,10 @@ export const signalingMethods = {
   },
 
   async sendSignalingRaw(packet) {
-    await this.managers.apiManager.invokeApi('phone.sendSignalingData', {
-      peer: await this.managers.appCallsManager.getCallInput(this.id),
-      data: packet instanceof Uint8Array ? packet : new Uint8Array(packet)
-    });
+    await backend.calls.sendSignalingData(
+      this.id,
+      packet instanceof Uint8Array ? packet : new Uint8Array(packet)
+    );
   },
 
   // Flush SCTP control packets (INIT/COOKIE/SACK/heartbeat) produced as a side effect.
@@ -221,7 +213,7 @@ export const signalingMethods = {
       this.log.error('stopPhoneCall error', err);
     }
     if(discardReason && !discardedByOtherParty) {
-      await this.managers.appCallsManager.discardCall(this.id, this.duration, discardReason, hasVideo);
+      await backend.calls.discardCall(this.id, this.duration, discardReason, hasVideo);
     }
   },
 

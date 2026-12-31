@@ -1,0 +1,215 @@
+import {describe, expect, it} from 'vitest';
+import {
+  DialogKind,
+  DocumentKind,
+  EntityKind,
+  ExtendedMediaKind,
+  FileLocationKind,
+  FolderKind,
+  MediaKind,
+  MessageActionKind,
+  MessageKind,
+  PeerFullKind,
+  PeerKind,
+  PeerRefKind,
+  PeerStatusKind,
+  PhotoSizeKind,
+  ReplyHeaderKind,
+  RichBlockKind,
+  RichListItemKind,
+  RichTextKind,
+  StatsKind,
+  TypingActionKind,
+  WebPageKind
+} from '@backend/model/kinds.js';
+import {
+  canPinMessagePeer,
+  isAnyGroupPeer,
+  isBotPeer,
+  isBroadcastGroupPeer,
+  isBroadcastPeer,
+  isChannelPeer,
+  isForumPeer,
+  isLikeGroupPeer,
+  isMegagroupPeer,
+  isMonoforumPeer,
+  isPremiumRequiredFromPeer,
+  readNoForwards,
+  readStarsAmount
+} from '@stores/peerFlags';
+import {getMediaPreviewLabel} from '@helpers/mediaPreviewLabel';
+import model from './index.js';
+
+describe('telegram model: peer', () => {
+  it('handles null, undefined, and empty constructors', () => {
+    for(const empty of [undefined, null, {_: 'userEmpty'}, {_: 'chatEmpty'}]) {
+      expect(model.peer.kind(empty)).toBe(PeerKind.EMPTY);
+      expect(model.peer.isEmpty(empty)).toBe(true);
+      expect(model.peer.isUser(empty)).toBe(false);
+      expect(model.peer.isChannel(empty)).toBe(false);
+      expect(model.peer.isAnyGroup(empty)).toBe(false);
+      expect(model.peer.isBot(empty)).toBe(false);
+    }
+  });
+
+  it('classifies exclusive peer kinds and forbidden peers', () => {
+    expect(model.peer.kind({_: 'user', id: 1})).toBe(PeerKind.USER);
+    expect(model.peer.kind({_: 'chat', id: 2})).toBe(PeerKind.GROUP);
+    expect(model.peer.kind({_: 'chatForbidden', id: 2})).toBe(PeerKind.GROUP);
+    expect(model.peer.kind({_: 'channel', id: 3})).toBe(PeerKind.CHANNEL);
+    expect(model.peer.kind({_: 'channelForbidden', id: 3})).toBe(PeerKind.CHANNEL);
+    expect(model.peer.kind({_: 'community', id: 4})).toBe(PeerKind.COMMUNITY);
+    expect(model.peer.kind({_: 'communityForbidden', id: 4})).toBe(PeerKind.COMMUNITY);
+
+    expect(model.peer.isForbidden({_: 'chatForbidden'})).toBe(true);
+    expect(model.peer.isForbidden({_: 'channelForbidden'})).toBe(true);
+    expect(model.peer.isForbidden({_: 'communityForbidden'})).toBe(true);
+    expect(model.peer.isForbidden({_: 'channel'})).toBe(false);
+  });
+
+  it('matches src/stores/peerFlags.js parity across peer shapes', () => {
+    const samples = [
+      undefined,
+      {_: 'user', id: 1, pFlags: {bot: true, contact_require_premium: true}},
+      {_: 'chat', id: 2, pFlags: {noforwards: true}},
+      {_: 'channel', id: 3, pFlags: {broadcast: true, signature_profiles: true}},
+      {_: 'channel', id: 4, pFlags: {megagroup: true, forum: true, gigagroup: true}},
+      {_: 'channel', id: 5, pFlags: {monoforum: true}},
+      {_: 'channelForbidden', id: 6},
+      {_: 'community', id: 7},
+      {_: 'communityForbidden', id: 8}
+    ];
+    for(const p of samples) {
+      expect(model.peer.isChannel(p)).toBe(isChannelPeer(p));
+      expect(model.peer.isMegagroup(p)).toBe(isMegagroupPeer(p));
+      expect(model.peer.isBroadcast(p)).toBe(isBroadcastPeer(p));
+      expect(model.peer.isBroadcastGroup(p)).toBe(isBroadcastGroupPeer(p));
+      expect(model.peer.isBot(p)).toBe(isBotPeer(p));
+      expect(model.peer.isForum(p)).toBe(isForumPeer(p));
+      expect(model.peer.isMonoforum(p)).toBe(isMonoforumPeer(p));
+      expect(model.peer.isAnyGroup(p)).toBe(isAnyGroupPeer(p));
+      expect(model.peer.isLikeGroup(p)).toBe(isLikeGroupPeer(p));
+      expect(model.peer.canPinMessage(p)).toBe(canPinMessagePeer(p));
+      expect(model.peer.hasNoForwards(p, undefined)).toBe(readNoForwards(p, undefined));
+      expect(model.peer.isPremiumRequired(p, undefined, false)).toBe(isPremiumRequiredFromPeer(p, undefined, false));
+      expect(model.peer.paidMessagesStars(p, {send_paid_messages_stars: '15'})).toBe(readStarsAmount(p, {send_paid_messages_stars: '15'}));
+    }
+  });
+
+  it('maps ref, full, status, and stats kinds', () => {
+    expect(model.peer.refKind({_: 'peerUser'})).toBe(PeerRefKind.USER);
+    expect(model.peer.refKind({_: 'peerChannel'})).toBe(PeerRefKind.CHANNEL);
+    expect(model.peer.refKind(undefined)).toBe(PeerRefKind.EMPTY);
+    expect(model.peer.fullKind({_: 'channelFull'})).toBe(PeerFullKind.CHANNEL);
+    expect(model.peer.fullKind({_: 'communityFull'})).toBe(PeerFullKind.COMMUNITY);
+    expect(model.peer.statusKind({status: {_: 'userStatusOnline'}})).toBe(PeerStatusKind.ONLINE);
+    expect(model.peer.statusKind(undefined)).toBe(PeerStatusKind.EMPTY);
+    expect(model.peer.statsKind({_: 'stats.broadcastStats'})).toBe(StatsKind.BROADCAST);
+    expect(model.peer.statsKind({_: 'statsGraphAsync'})).toBe(StatsKind.GRAPH_ASYNC);
+  });
+});
+
+describe('telegram model: message', () => {
+  it('handles empty, service, and regular messages', () => {
+    expect(model.message.kind(undefined)).toBe(MessageKind.EMPTY);
+    expect(model.message.isEmpty({_: 'messageEmpty'})).toBe(true);
+    expect(model.message.kind({_: 'message'})).toBe(MessageKind.REGULAR);
+    expect(model.message.isRegular({_: 'message'})).toBe(true);
+    expect(model.message.kind({_: 'messageService'})).toBe(MessageKind.SERVICE);
+    expect(model.message.isService({_: 'messageService'})).toBe(true);
+  });
+
+  it('maps actions, reply headers, typing actions, and flags', () => {
+    const svc = {_: 'messageService', action: {_: 'messageActionPhoneCall', pFlags: {video: true, missed: true}}};
+    expect(model.message.actionKind(svc)).toBe(MessageActionKind.PHONE_CALL);
+    expect(model.message.isActionVideo(svc.action)).toBe(true);
+    expect(model.message.isActionMissed(svc.action)).toBe(true);
+    expect(model.message.actionKind(undefined)).toBe(MessageActionKind.UNKNOWN);
+
+    expect(model.message.replyHeaderKind({_: 'messageReplyHeader'})).toBe(ReplyHeaderKind.MESSAGE);
+    expect(model.message.replyHeaderKind({_: 'messageReplyStoryHeader'})).toBe(ReplyHeaderKind.STORY);
+    expect(model.message.replyHeaderKind(undefined)).toBe(ReplyHeaderKind.NONE);
+
+    expect(model.message.typingActionKind({_: 'sendMessageTypingAction'})).toBe(TypingActionKind.TYPING);
+    expect(model.message.typingActionKind({_: 'sendMessageUploadPhotoAction'})).toBe(TypingActionKind.UPLOAD_PHOTO);
+
+    const msg = {_: 'message', pFlags: {out: true, pinned: true, sponsored: true, noforwards: true}};
+    expect(model.message.isOut(msg)).toBe(true);
+    expect(model.message.isPinned(msg)).toBe(true);
+    expect(model.message.isSponsored(msg)).toBe(true);
+    expect(model.message.isNoForwards(msg)).toBe(true);
+    expect(model.message.isScheduled(msg)).toBe(false);
+  });
+});
+
+describe('telegram model: media', () => {
+  it('handles empty, unsupported, documents, webpages, and sizes', () => {
+    expect(model.media.kind(undefined)).toBe(MediaKind.EMPTY);
+    expect(model.media.isEmpty({_: 'messageMediaEmpty'})).toBe(true);
+    expect(model.media.isUnsupported({_: 'messageMediaUnsupported'})).toBe(true);
+    expect(model.media.kind({_: 'messageMediaPhoto'})).toBe(MediaKind.PHOTO);
+
+    const voiceDoc = {_: 'document', attributes: [{_: 'documentAttributeAudio', duration: 12, pFlags: {voice: true}}]};
+    expect(model.media.documentKind(voiceDoc)).toBe(DocumentKind.VOICE);
+    expect(model.media.isVoice(voiceDoc)).toBe(true);
+    expect(model.media.duration(voiceDoc)).toBe(12);
+
+    const roundDoc = {_: 'document', attributes: [{_: 'documentAttributeVideo', w: 240, h: 240, pFlags: {round_message: true}}]};
+    expect(model.media.documentKind(roundDoc)).toBe(DocumentKind.ROUND_VIDEO);
+    expect(model.media.isRound(roundDoc)).toBe(true);
+    expect(model.media.dimensions(roundDoc)).toEqual({w: 240, h: 240});
+
+    expect(model.media.webPageKind({_: 'webPage'})).toBe(WebPageKind.LOADED);
+    expect(model.media.photoSizeKind({_: 'photoSizeProgressive'})).toBe(PhotoSizeKind.PROGRESSIVE);
+    expect(model.media.fileLocationKind({_: 'inputDocumentFileLocation'})).toBe(FileLocationKind.DOCUMENT);
+    expect(model.media.extendedMediaKind({_: 'messageExtendedMediaPreview'})).toBe(ExtendedMediaKind.PREVIEW);
+  });
+
+  it('matches src/helpers/mediaPreviewLabel.js parity', () => {
+    const samples = [
+      undefined,
+      {_: 'messageMediaEmpty'},
+      {_: 'messageMediaPhoto'},
+      {_: 'messageMediaDocument', document: {_: 'document', attributes: [{_: 'documentAttributeSticker'}]}},
+      {_: 'messageMediaDocument', document: {_: 'document', attributes: [{_: 'documentAttributeFilename', file_name: 'report.pdf'}]}},
+      {_: 'messageMediaPoll', poll: {question: {text: 'Lunch?'}}},
+      {_: 'messageMediaDice', emoticon: '🎲'},
+      {_: 'messageMediaGeo'}
+    ];
+    for(const m of samples) {
+      expect(model.media.previewLabel(m)).toBe(getMediaPreviewLabel(m));
+    }
+  });
+});
+
+describe('telegram model: dialog, entity, richDocument', () => {
+  it('maps dialog and folder kinds and flags', () => {
+    expect(model.dialog.kind(undefined)).toBe(DialogKind.EMPTY);
+    expect(model.dialog.kind({_: 'dialog'})).toBe(DialogKind.DIALOG);
+    expect(model.dialog.kind({_: 'forumTopic'})).toBe(DialogKind.FORUM_TOPIC);
+    expect(model.dialog.kind({_: 'forumTopicDeleted'})).toBe(DialogKind.FORUM_TOPIC_DELETED);
+    expect(model.dialog.kind({_: 'monoForumDialog'})).toBe(DialogKind.MONOFORUM_DIALOG);
+    expect(model.dialog.folderKind({_: 'dialogFilterChatlist'})).toBe(FolderKind.CHATLIST);
+    expect(model.dialog.isPinned({pFlags: {pinned: true}})).toBe(true);
+    expect(model.dialog.isDraft({_: 'draftMessage'})).toBe(true);
+  });
+
+  it('maps text formatting entities and date flags', () => {
+    expect(model.entity.kind(undefined)).toBe(EntityKind.UNKNOWN);
+    expect(model.entity.kind({_: 'messageEntityBold'})).toBe(EntityKind.BOLD);
+    expect(model.entity.kind({_: 'messageEntityCustomEmoji'})).toBe(EntityKind.CUSTOM_EMOJI);
+    expect(model.entity.isRelativeDate({_: 'messageEntityFormattedDate', pFlags: {relative: true}})).toBe(true);
+    expect(model.entity.isShortDate(undefined)).toBe(false);
+  });
+
+  it('maps richDocument blocks, texts, list items, and flags', () => {
+    expect(model.richDocument.blockKind({_: 'pageBlockTitle'})).toBe(RichBlockKind.TITLE);
+    expect(model.richDocument.blockKind({_: 'pageBlockThinking'})).toBe(RichBlockKind.THINKING);
+    expect(model.richDocument.blockKind(undefined)).toBe(RichBlockKind.UNKNOWN);
+    expect(model.richDocument.textKind({_: 'textBold'})).toBe(RichTextKind.BOLD);
+    expect(model.richDocument.textKind({_: 'textEmpty'})).toBe(RichTextKind.EMPTY);
+    expect(model.richDocument.listItemKind({_: 'pageListItemBlocks'})).toBe(RichListItemKind.BLOCKS);
+    expect(model.richDocument.isListItemCheckbox({pFlags: {checkbox: true}})).toBe(true);
+    expect(model.richDocument.isListItemChecked({pFlags: {checked: true}})).toBe(true);
+  });
+});

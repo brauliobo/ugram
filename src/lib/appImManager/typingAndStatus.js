@@ -10,6 +10,7 @@ import getUserStatusString from '@components/wrappers/getUserStatusString';
 import getChatMembersString from '@components/wrappers/getChatMembersString';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import NBSP from '@helpers/string/nbsp';
+import backend from '@backend';
 
 const TYPING_LANG_PACK_KEYS = {
   private: {
@@ -123,12 +124,12 @@ export const typingAndStatusMethods = {
         return;
       }
     }
-    const allTypings = await this.managers.appProfileManager.getPeerTypings(peerId, threadId);
+    const allTypings = await backend.profile.getPeerTypings(peerId, threadId);
     if(!allTypings?.length) {
       return;
     }
     const isUser = peerId.isUser();
-    if(isUser && (await this.managers.appUsersManager.isBot(peerId))) {
+    if(isUser && (await backend.users.isBot(peerId))) {
       return;
     }
     // * a peer that hasn't reached the mirror yet has no title to render and would be
@@ -299,7 +300,7 @@ export const typingAndStatusMethods = {
   },
 
   setChoosingStickerTyping(cancel) {
-    this.managers.appMessagesManager.setTyping(
+    backend.messages.setTyping(
       this.chat.peerId,
       {_: cancel ? 'sendMessageCancelAction' : 'sendMessageChooseStickerAction'},
       undefined,

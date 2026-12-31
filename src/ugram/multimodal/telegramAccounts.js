@@ -1,3 +1,5 @@
+import backend from '@backend';
+
 const TELEGRAM_ACCOUNTS_STATE_KEY = Symbol.for('ugram.telegramAccounts.state');
 
 const FALLBACK_MAX_ACCOUNTS_FREE = 3;
@@ -46,12 +48,8 @@ const defaultServices = Object.freeze({
   getApiManagerProxy() {
     return typeof window !== 'undefined' ? window.apiManagerProxy || null : null;
   },
-  async getCreateProxiedManagersForAccount() {
-    if(typeof window === 'undefined' || !window.apiManagerProxy) {
-      return null;
-    }
-    const mod = await import('@lib/getProxiedManagers');
-    return mod.createProxiedManagersForAccount;
+  getBackend() {
+    return backend;
   },
   getUiNotificationsManager() {
     return typeof window !== 'undefined' ? window.uiNotificationsManager || null : null;
@@ -184,18 +182,16 @@ async function resolveUserForAccount({
   accountNumber,
   currentAccount,
   accountData,
-  rootScope,
   apiManagerProxy,
-  createProxiedManagersForAccount
+  backendService
 }) {
   const userId = accountData?.userId;
+  const targetBackend = backendService || backend;
   const lookups = [
     accountNumber === currentAccount ?
-      () => rootScope?.managers?.appUsersManager?.getSelf?.() :
-      (typeof createProxiedManagersForAccount === 'function' ?
-        () => createProxiedManagersForAccount(accountNumber)?.appUsersManager?.getSelf?.() :
-        null),
-    userId ? () => rootScope?.managers?.appUsersManager?.getUser?.(userId) : null,
+      () => targetBackend.users.getSelf() :
+      () => targetBackend.forAccount(accountNumber).users.getSelf(),
+    userId ? () => targetBackend.users.getUser(userId) : null,
     userId ? () => apiManagerProxy?.getUser?.(userId) : null
   ];
 
@@ -223,13 +219,13 @@ export async function listTelegramAccounts() {
     accountController,
     rootScope,
     apiManagerProxy,
-    createProxiedManagersForAccount,
+    backendService,
     uiNotificationsManager
   ] = await Promise.all([
     safeCall(() => services.getAccountController()),
     safeCall(() => services.getRootScope()),
     safeCall(() => services.getApiManagerProxy()),
-    safeCall(() => services.getCreateProxiedManagersForAccount()),
+    safeCall(() => services.getBackend?.() || backend),
     safeCall(() => services.getUiNotificationsManager())
   ]);
 
@@ -269,9 +265,8 @@ export async function listTelegramAccounts() {
         accountNumber,
         currentAccount,
         accountData: data,
-        rootScope,
         apiManagerProxy,
-        createProxiedManagersForAccount
+        backendService
       });
       const {label, subtitle} = formatTelegramUserLabel(user, accountNumber);
       return {

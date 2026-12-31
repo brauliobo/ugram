@@ -13,6 +13,7 @@ import rootScope from '@lib/rootScope';
 import CallInstance from '@lib/calls/callInstance';
 import CALL_STATE from '@lib/calls/callState';
 import IS_CONFERENCE_CALL_SUPPORTED from '@environment/conferenceCallSupport';
+import backend from '@backend';
 const CALL_REQUEST_TIMEOUT = 45e3;
 export class CallsController extends EventListenerBase {
     construct(managers) {
@@ -37,7 +38,7 @@ export class CallsController extends EventListenerBase {
                     if (call.pFlags?.need_debug) {
                         const debug = instance.getDebugInfo?.();
                         if (debug) {
-                            void this.managers.appCallsManager.saveCallDebug(call.id, debug).catch((error) => {
+                            void backend.calls.saveCallDebug(call.id, debug).catch((error) => {
                                 this.log.warn('saveCallDebug', error);
                             });
                         }
@@ -81,7 +82,7 @@ export class CallsController extends EventListenerBase {
                     instance.overrideConnectionState(CALL_STATE.PENDING);
                     instance.setPhoneCall(call);
                     instance.setHangUpTimeout(CALL_REQUEST_TIMEOUT, 'phoneCallDiscardReasonMissed');
-                    void this.managers.appCallsManager.receivedCall(call.id).catch((error) => {
+                    void backend.calls.receivedCall(call.id).catch((error) => {
                         this.log.warn('receivedCall', error);
                         if (!instance.isClosing) {
                             void instance.hangUp('phoneCallDiscardReasonDisconnect');
@@ -112,7 +113,7 @@ export class CallsController extends EventListenerBase {
                 }
                 let key, key_fingerprint;
                 try {
-                    ({ key, key_fingerprint } = await this.managers.appCallsManager.computeKey(g_a, dh.b, dh.p));
+                    ({ key, key_fingerprint } = await backend.calls.computeKey(g_a, dh.b, dh.p));
                 }
                 catch (err) {
                     this.log.error('computeKey failed (invalid DH public value)', err, g_a, dh);
@@ -217,10 +218,10 @@ export class CallsController extends EventListenerBase {
     }
     async startCallInternal(userId, isVideo) {
         this.log('p2pStartCallInternal', userId, isVideo);
-        void this.managers.appCallsManager.getCallConfig().catch((error) => {
+        void backend.calls.getCallConfig().catch((error) => {
             this.log.warn('getCallConfig', error);
         });
-        const fullInfo = await this.managers.appProfileManager.getProfile(userId);
+        const fullInfo = await backend.profile.getProfile(userId);
         if (!fullInfo)
             return;
         const { video_calls_available } = fullInfo.pFlags;
@@ -242,9 +243,9 @@ export class CallsController extends EventListenerBase {
             }
         });
         // return;
-        this.managers.appCallsManager.generateDh().then(async(dh) => {
+        backend.calls.generateDh().then(async(dh) => {
             call.dh = dh;
-            return this.managers.appCallsManager.requestCall(userId, call.protocol, call.dh.g_a_hash, isVideo && video_calls_available);
+            return backend.calls.requestCall(userId, call.protocol, call.dh.g_a_hash, isVideo && video_calls_available);
         }).then((phoneCall) => {
             call.overrideConnectionState(CALL_STATE.PENDING);
             call.setPhoneCall(phoneCall);

@@ -1,6 +1,7 @@
 import {getPeerDisplayName} from '@helpers/peerDisplayName';
 import {composeShareText, inferShareKind, isValidMode} from '@/ugram/multimodal/constants';
 import multimodalController from '@/ugram/multimodal/controller';
+import backend from '@backend';
 export {
   destroyTelegramAutomationRuntime,
   executeTelegramForward,
@@ -183,7 +184,7 @@ async function resolvePeerLabel(message, peerId) {
   }
   try {
     const rootScope = await bridgeState.services.getRootScope();
-    const peer = await rootScope?.managers?.appPeersManager?.getPeer?.(peerId);
+    const peer = await backend.peers.getPeer?.(peerId);
     if(!peer) {
       return '';
     }
@@ -342,7 +343,7 @@ export async function receiveShareInTelegram(payload = {}, options = {}) {
   if(options.peerId !== undefined && options.peerId !== null) {
     if(options.autoSend === true && !files.length && composedText) {
       const rootScope = await bridgeState.services.getRootScope();
-      await rootScope.managers.appMessagesManager.sendText({
+      await backend.messages.sendText({
         peerId: options.peerId,
         text: composedText,
         threadId: options.threadId

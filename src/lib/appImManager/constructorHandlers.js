@@ -33,6 +33,7 @@ import safeWindowOpen from '@helpers/dom/safeWindowOpen';
 import {useAppSettings} from '@stores/appSettings';
 import {canUploadAsWhenEditing} from '@components/chat/utils';
 import {isDataTransferFiles} from '@lib/appImManager/shared';
+import backend from '@backend';
 
 export function createConstructorHandlers(manager) {
   const onHashChange = (saveState) => {
@@ -145,9 +146,9 @@ export function createConstructorHandlers(manager) {
       const peerPromise = cachedCommunity ?
         Promise.resolve(cachedCommunity) :
         Promise.all([
-          manager.managers.appPeersManager.getPeer(peerId),
+          backend.peers.getPeer(peerId),
           !peerId.isUser() ?
-            manager.managers.appChatsManager.getChat(peerId.toChatId()) :
+            backend.chats.getChat(peerId.toChatId()) :
             undefined
         ]).then(([peer, community]) => community || peer);
       peerPromise.then((peer) => {
@@ -193,8 +194,7 @@ export function createConstructorHandlers(manager) {
               break;
             }
             if(params.community !== undefined && !peerId.isUser()) {
-              manager.managers.appCommunitiesManager
-                .getJoinedCommunities()
+              backend.communities.getJoinedCommunities()
                 .then((communities) => {
                   const community = communities.find(({id}) => id.toPeerId(true) === peerId);
                   manager.op({
@@ -218,9 +218,9 @@ export function createConstructorHandlers(manager) {
             const peerPromise = cachedCommunity ?
               Promise.resolve(cachedCommunity) :
               Promise.all([
-                manager.managers.appPeersManager.getPeer(peerId),
+                backend.peers.getPeer(peerId),
                 !peerId.isUser() ?
-                  manager.managers.appChatsManager.getChat(peerId.toChatId()) :
+                  backend.chats.getChat(peerId.toChatId()) :
                   undefined
               ]).then(([peer, community]) => community || peer);
             peerPromise.then((peer) => {
@@ -247,7 +247,7 @@ export function createConstructorHandlers(manager) {
   };
 
   const onSponsoredMessageClick = (message) => {
-    manager.managers.appMessagesManager.clickSponsoredMessage(message.random_id);
+    backend.messages.clickSponsoredMessage(message.random_id);
     const wrapped = wrapUrl(message.url);
     if(wrapped.onclick) {
       manager.chat.appImManager.openUrl(message.url);
@@ -297,7 +297,7 @@ export function createConstructorHandlers(manager) {
     manager.chatsSelectTabDebounced = debounce(() => {
       const topbar = manager.chat.topbar;
       topbar.pinnedMessage?.setCorrectIndex(0);
-      manager.managers.apiFileManager.setQueueId(manager.chat.bubbles.lazyLoadQueue.queueId);
+      backend.files.setQueueId(manager.chat.bubbles.lazyLoadQueue.queueId);
     }, liteMode.isAvailable('animations') ? 250 : 0, false, true);
     const c = ['stickers_chat', 'stickers_panel'];
     const changedLoop = animationIntersector.setLoop(appSettings.stickers.loop);
@@ -356,7 +356,7 @@ export function createConstructorHandlers(manager) {
     const emoji = container.dataset.stickerEmoji;
     const animation = !container.classList.contains('custom-emoji') ? lottieLoader.getAnimation(container) : undefined;
     if(animation?.paused) {
-      const doc = await managers.appStickersManager.getAnimatedEmojiSoundDocument(emoji);
+      const doc = await backend.stickers.getAnimatedEmojiSoundDocument(emoji);
       if(doc) {
         if(!middleware()) {
           return false;
@@ -401,7 +401,7 @@ export function createConstructorHandlers(manager) {
     if(activeAnimations.size >= 3) {
       return true;
     }
-    const doc = await managers.appStickersManager.getAnimatedEmojiSticker(emoji, true);
+    const doc = await backend.stickers.getAnimatedEmojiSticker(emoji, true);
     if(!doc) {
       return false;
     }
@@ -420,7 +420,7 @@ export function createConstructorHandlers(manager) {
       });
       const {peerId, threadId} = manager.chat;
       const bubble = findUpClassName(container, 'bubble');
-      managers.appMessagesManager.setTyping(peerId, {
+      backend.messages.setTyping(peerId, {
         _: 'sendMessageEmojiInteraction',
         msg_id: getServerMessageId(+bubble.dataset.mid),
         emoticon: emoji,

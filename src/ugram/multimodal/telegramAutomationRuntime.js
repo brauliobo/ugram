@@ -1,4 +1,5 @@
 import {getElectronAutomationApi} from '@/ugram/multimodal/constants';
+import backend from '@backend';
 
 const RUNTIME_STATE_KEY = Symbol.for('ugram.telegramAutomationRuntime.state');
 const MAX_RECENT_INCOMING = 200;
@@ -148,8 +149,8 @@ export async function listCachedTelegramPeers() {
   const myId = rootScope?.myId ?? null;
   let dialogs = [];
   try {
-    if(typeof rootScope?.managers?.dialogsStorage?.getCachedDialogs === 'function') {
-      dialogs = await rootScope.managers.dialogsStorage.getCachedDialogs(false);
+    if(typeof backend.dialogs.getCachedDialogs === 'function') {
+      dialogs = await backend.dialogs.getCachedDialogs(false);
     }
   } catch(err) {
     dialogs = [];
@@ -190,9 +191,9 @@ export async function listCachedTelegramPeers() {
         peer = null;
       }
 
-      if(!peer && typeof rootScope?.managers?.appPeersManager?.getPeer === 'function') {
+      if(!peer && typeof backend.peers.getPeer === 'function') {
         try {
-          peer = await rootScope.managers.appPeersManager.getPeer(peerId);
+          peer = await backend.peers.getPeer(peerId);
         } catch(err) {
           peer = null;
         }
@@ -225,7 +226,7 @@ export async function executeTelegramSend({peerId, text}) {
   }
 
   const rootScope = await getServices().getRootScope();
-  const sendText = rootScope?.managers?.appMessagesManager?.sendText;
+  const sendText = backend.messages.sendText;
   if(typeof sendText !== 'function') {
     throw new Error('Telegram messages manager is not ready');
   }
@@ -247,16 +248,16 @@ export async function executeTelegramSend({peerId, text}) {
   }
 
   try {
-    await sendText.call(rootScope.managers.appMessagesManager, {peerId, text});
+    await sendText({peerId, text});
   } finally {
     if(canListen) {
       rootScope.removeEventListener('message_sent', onMessageSent);
     }
   }
 
-  if(capturedMid === null && typeof rootScope?.managers?.dialogsStorage?.getDialogOnly === 'function') {
+  if(capturedMid === null && typeof backend.dialogs.getDialogOnly === 'function') {
     try {
-      const dialog = await rootScope.managers.dialogsStorage.getDialogOnly(peerId);
+      const dialog = await backend.dialogs.getDialogOnly(peerId);
       if(dialog?.top_message) {
         capturedMid = dialog.top_message;
       }
@@ -329,14 +330,14 @@ export async function executeTelegramForward({fromPeerId, targetPeerIds, mids, d
   }
 
   const rootScope = await getServices().getRootScope();
-  const forwardMessages = rootScope?.managers?.appMessagesManager?.forwardMessages;
+  const forwardMessages = backend.messages.forwardMessages;
   if(typeof forwardMessages !== 'function') {
     throw new Error('Telegram messages manager is not ready');
   }
 
   const results = await Promise.all(targets.map(async(targetPeerId) => {
     try {
-      await forwardMessages.call(rootScope.managers.appMessagesManager, {
+      await forwardMessages({
         peerId: targetPeerId,
         fromPeerId,
         mids: normalizedMids,

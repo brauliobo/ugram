@@ -1,0 +1,14 @@
+export default Object.freeze({
+  isClosed: (poll) => !!poll?.pFlags?.closed,
+  isPublicVoters: (poll) => !!poll?.pFlags?.public_voters,
+  isMultipleChoice: (poll) => !!poll?.pFlags?.multiple_choice,
+  isQuiz: (poll) => !!poll?.pFlags?.quiz,
+  isCreator: (poll) => !!poll?.pFlags?.creator,
+  isOpenAnswers: (poll) => !!poll?.pFlags?.open_answers,
+  isRevotingDisabled: (poll) => !!poll?.pFlags?.revoting_disabled,
+  isShuffleAnswers: (poll) => !!poll?.pFlags?.shuffle_answers,
+  isHideResultsUntilClose: (poll) => !!poll?.pFlags?.hide_results_until_close,
+  isSubscribersOnly: (poll) => !!poll?.pFlags?.subscribers_only,
+  isPollAnswer: (entity) => entity?._ === 'pollAnswer',
+  canViewResultsStats: (results) => !!results?.pFlags?.can_view_stats
+});

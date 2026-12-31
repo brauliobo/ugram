@@ -2,11 +2,12 @@ import {FOLDER_ID_ALL, REAL_FOLDERS} from '@appManagers/constants';
 import createContextMenu from '@helpers/dom/createContextMenu';
 import findUpClassName from '@helpers/dom/findUpClassName';
 import useChatListUnreadOnly from '@stores/chatListUnreadOnly';
+import backend from '@backend';
 export default function createFolderContextMenu({appSidebarLeft, appDialogsManager, AppChatFoldersTab: _AppChatFoldersTab, AppEditFolderTab: _AppEditFolderTab, managers, className, listenTo}) {
     async function openSettingsForFilter(filterId) {
         if (REAL_FOLDERS.has(filterId))
             return;
-        const filter = await managers.filtersStorage.getFilter(filterId);
+        const filter = await backend.dialogs.getFilter(filterId);
         appSidebarLeft.closeTabsBefore(() => {
             appSidebarLeft.createTab(_AppEditFolderTab).open(Object.assign(Object.assign({}, _AppEditFolderTab.getInitArgs()), { initFilter: filter }));
         });
@@ -50,9 +51,9 @@ export default function createFolderContextMenu({appSidebarLeft, appDialogsManag
                 icon: 'readchats',
                 text: 'MarkAllAsRead',
                 onClick: () => {
-                    managers.dialogsStorage.markFolderAsRead(clickFilterId);
+                    backend.dialogs.markFolderAsRead(clickFilterId);
                 },
-                verify: async () => { return !!(await managers.dialogsStorage.getFolderUnreadCount(clickFilterId)).unreadCount; }
+                verify: async () => { return !!(await backend.dialogs.getFolderUnreadCount(clickFilterId)).unreadCount; }
             }, {
                 icon: 'delete',
                 className: 'danger',

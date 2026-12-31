@@ -24,7 +24,6 @@ import '@lib/polyfill';
 import '@lib/debug/mountLogExport'; // main-thread-only: wires window.downloadLogs / collectLogs
 import '@lib/debug/memoryReport'; // main-thread-only: wires window.memoryReport
 import apiManagerProxy from '@lib/apiManagerProxy';
-import getProxiedManagers from '@lib/getProxiedManagers';
 import themeController from '@helpers/themeController';
 import overlayCounter from '@helpers/overlayCounter';
 import { getAppWindow, onAppWindowChange } from '@helpers/appWindow';
@@ -79,6 +78,7 @@ import {installIdleSuspension} from '@helpers/idleSuspension';
 import installElectronWindowShell from '@helpers/electronWindowShell';
 import {applyPopoutLayoutClass, getPopoutParams} from '@lib/popoutBridge';
 import '@components/popups/instanceDeactivated.scss';
+import backend from '@backend';
 // import commonStateStorage from '@lib/commonStateStorage';
 // import { STATE_INIT } from '@config/state';
 // if(DEBUG) {
@@ -421,7 +421,6 @@ window['showIconLibrary'] = async () => {
     setSidebarLeftWidth();
     toggleAttributePolyfill();
     replaceChildrenPolyfill();
-    rootScope.managers = getProxiedManagers();
     setManifest();
     setViewportHeightListeners();
     setWorkerProxy; // * just to import
@@ -541,7 +540,7 @@ window['showIconLibrary'] = async () => {
     apiManagerProxy.onLanguageChange(I18n.getLastRequestedLangCode());
     const [, setHasFoldersSidebar] = useHasFoldersSidebar();
     setHasFoldersSidebar(!!appSettings.tabsInSidebar);
-    rootScope.managers.rootScope.getPremium().then((isPremium) => {
+    backend.session.getPremium().then((isPremium) => {
         rootScope.premium = isPremium;
     });
     themeController.setThemeListener();
@@ -588,7 +587,7 @@ window['showIconLibrary'] = async () => {
             appNavigationController.navigateToUrl(url.toString());
             return;
         }
-        rootScope.managers.appStateManager.pushToState('authState', authState = { _: 'authStateSignImport', data });
+        backend.settings.pushToState('authState', authState = { _: 'authStateSignImport', data });
     }
     if (params.tgWebAuthToken) {
         appNavigationController.overrideHash(params.tgaddr ? '#?tgaddr=' + encodeURIComponent(params.tgaddr) : '');
@@ -672,8 +671,7 @@ async function routePopoutTarget() {
             peerId,
             lastMsgId: popout.mid
         });
-        const message = await rootScope.managers.appMessagesManager
-            .getMessageByPeer(peerId, popout.mid)
+        const message = await backend.messages.getMessageByPeer(peerId, popout.mid)
             .catch(() => undefined);
         if(message?.media) {
             const {default: AppMediaViewer} = await import('@components/mediaViewer');

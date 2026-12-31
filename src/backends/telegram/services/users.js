@@ -27,6 +27,7 @@ export const usersBindings = Object.freeze({
   indexMyself: ['appUsersManager', 'indexMyself'],
   isBot: ['appUsersManager', 'isBot'],
   isBotforum: ['appUsersManager', 'isBotforum'],
+  isContact: ['appUsersManager', 'isContact'],
   isNonContactUser: ['appUsersManager', 'isNonContactUser'],
   isRegularUser: ['appUsersManager', 'isRegularUser'],
   isUserOnlineVisible: ['appUsersManager', 'isUserOnlineVisible'],

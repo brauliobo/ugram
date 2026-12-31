@@ -31,6 +31,7 @@ import showAddBotToChat from '@components/popups/addBotToChat';
 import getBotAddToChatScope from '@appManagers/utils/bots/getBotAddToChatScope';
 import parseBotAdminRights from '@appManagers/utils/bots/parseBotAdminRights';
 import {isBarePeerMessageLink, openPeerProfile, openPeerProfileByUsername} from '@components/chat/userProfileRouting';
+import backend from '@backend';
 
 export function createLinkHandlers(processor) {
   return {
@@ -38,7 +39,7 @@ export function createLinkHandlers(processor) {
       if(link.startgroup !== undefined || link.startchannel !== undefined) {
         const requestedRights = parseBotAdminRights(link.admin);
         const scope = getBotAddToChatScope(link, requestedRights);
-        return processor.managers.appUsersManager.resolveUsername(link.domain).then(async(peer) => {
+        return backend.users.resolveUsername(link.domain).then(async(peer) => {
           if(peer._ === 'user' && peer.pFlags.bot) {
             await showAddBotToChat({
               botId: peer.id,
@@ -56,7 +57,7 @@ export function createLinkHandlers(processor) {
       if(isBarePeerMessageLink(link)) {
         return openPeerProfileByUsername({
           username: link.domain,
-          resolveUsername: (username) => processor.managers.appUsersManager.resolveUsername(username),
+          resolveUsername: (username) => backend.users.resolveUsername(username),
           onError: (err) => processor.showUsernameResolveError(err)
         });
       }
@@ -80,13 +81,13 @@ export function createLinkHandlers(processor) {
       const chatId = link.channel.toChatId();
       const userId = link.channel.toUserId();
       const {chat, isBotforum, user} = await namedPromises({
-        chat: processor.managers.appChatsManager.getChat(chatId),
-        isBotforum: processor.managers.appUsersManager.isBotforum(userId),
-        user: processor.managers.appUsersManager.getUser(userId)
+        chat: backend.chats.getChat(chatId),
+        isBotforum: backend.users.isBotforum(userId),
+        user: backend.users.getUser(userId)
       });
       if(!chat && !isBotforum) {
         try {
-          await processor.managers.appChatsManager.resolveChannel(chatId);
+          await backend.chats.resolveChannel(chatId);
         } catch(err) {
           toastNew({langPackKey: 'LinkNotFound'});
           throw err;
@@ -109,7 +110,7 @@ export function createLinkHandlers(processor) {
     },
 
     processJoinChatLink: (link) => {
-      return processor.managers.appChatInvitesManager.checkChatInvite(link.invite).then(async(chatInvite) => {
+      return backend.chats.checkChatInvite(link.invite).then(async(chatInvite) => {
         if(chatInvite._ === 'chatInviteAlready' || chatInvite._ === 'chatInvitePeek') {
           appImManager.open({
             peerId: chatInvite.chat.id.toPeerId(true)
@@ -148,7 +149,7 @@ export function createLinkHandlers(processor) {
         }
       };
       if(link.livestream !== undefined) {
-        const peer = await processor.managers.appUsersManager.resolveUsername(link.domain);
+        const peer = await backend.users.resolveUsername(link.domain);
         const peerId = peer.id.toPeerId(true);
         await openPeerId(peerId);
         return appImManager.joinLiveStream(peerId);
@@ -168,7 +169,7 @@ export function createLinkHandlers(processor) {
     },
 
     processUserPhoneNumberLink: (link) => {
-      return processor.managers.appUsersManager.resolvePhone(link.phone).then((user) => {
+      return backend.users.resolvePhone(link.phone).then((user) => {
         const peerId = user.id.toPeerId(false);
         if(!link.text) {
           openPeerProfile(peerId);
@@ -186,8 +187,8 @@ export function createLinkHandlers(processor) {
     },
 
     processInvoiceLink: (link) => {
-      return processor.managers.appPaymentsManager.getInputInvoiceBySlug(link.slug).then((inputInvoice) => {
-        return processor.managers.appPaymentsManager.getPaymentForm(inputInvoice).then((paymentForm) => {
+      return backend.payments.resolveInvoiceBySlug(link.slug).then((inputInvoice) => {
+        return backend.payments.getPaymentForm(inputInvoice).then((paymentForm) => {
           return PopupPayment.create({inputInvoice, paymentForm});
         }, (err) => {
           if(err.type === 'SLUG_INVALID') {
@@ -200,7 +201,7 @@ export function createLinkHandlers(processor) {
 
     processAttachMenuBotLink: async(link) => {
       const botUsername = link.attach || link.domain || link.nestedLink.domain;
-      const user = await processor.managers.appUsersManager.resolveUserByUsername(botUsername).catch(() => undefined);
+      const user = await backend.users.resolveUserByUsername(botUsername).catch(() => undefined);
       let processInternalLinkResult;
       if(link.attach !== undefined) {
         processInternalLinkResult = processor.processInternalLink(link.nestedLink);
@@ -236,7 +237,7 @@ export function createLinkHandlers(processor) {
     },
 
     processWebAppLink: async(link) => {
-      const user = await processor.managers.appUsersManager.resolveUserByUsername(link.domain).catch(() => undefined);
+      const user = await backend.users.resolveUserByUsername(link.domain).catch(() => undefined);
       if(!user) {
         toastNew({langPackKey: 'Alert.UserDoesntExists'});
         return;
@@ -263,7 +264,7 @@ export function createLinkHandlers(processor) {
       }
       let messagesBotApp;
       try {
-        messagesBotApp = await processor.managers.appAttachMenuBotsManager.getBotApp(botId, link.appname);
+        messagesBotApp = await backend.bots.getBotApp(botId, link.appname);
       } catch(err) {
         if(err.type === 'BOT_APP_INVALID') {
           toastNew({langPackKey: 'Alert.BotAppDoesntExist'});
@@ -292,7 +293,7 @@ export function createLinkHandlers(processor) {
     processListLink: async(link) => {
       let chatlistInvite;
       try {
-        chatlistInvite = await processor.managers.filtersStorage.checkChatlistInvite(link.slug);
+        chatlistInvite = await backend.dialogs.checkChatlistInvite(link.slug);
       } catch(err) {
         if(err.type === 'INVITE_SLUG_EXPIRED') {
           toastNew({langPackKey: 'SharedFolder.Link.Expired'});
@@ -315,7 +316,7 @@ export function createLinkHandlers(processor) {
       }
       let peer;
       try {
-        peer = await processor.managers.appUsersManager.resolveUsername(link.domain);
+        peer = await backend.users.resolveUsername(link.domain);
       } catch(err) {
         if(err.type === 'USERNAME_NOT_OCCUPIED') {
           toastNew({langPackKey: 'NoUsernameFound'});
@@ -325,7 +326,7 @@ export function createLinkHandlers(processor) {
         return;
       }
       const peerId = peer.id.toPeerId(peer._ !== 'user');
-      const storyItem = await processor.managers.appStoriesManager.getStoryById(peerId, +link.story);
+      const storyItem = await backend.stories.getStoryById(peerId, +link.story);
       if(!storyItem) {
         toastNew({langPackKey: 'NoStoryFound'});
         return;
@@ -339,7 +340,7 @@ export function createLinkHandlers(processor) {
     processBoostLink: async(link) => {
       let peerId = link.channel ? link.channel.toPeerId(true) : undefined;
       if(peerId === undefined) {
-        const chat = await processor.managers.appUsersManager.resolveUsername(link.domain);
+        const chat = await backend.users.resolveUsername(link.domain);
         peerId = chat.id.toPeerId(true);
       }
       PopupElement.createPopup(PopupBoost, peerId);
@@ -358,7 +359,7 @@ export function createLinkHandlers(processor) {
     },
 
     processBusinessChatLink: async(link) => {
-      const resolved = await processor.managers.appBusinessManager.resolveBusinessChatLink(link.slug);
+      const resolved = await backend.business.resolveBusinessChatLink(link.slug);
       appImManager.setInnerPeer({
         peerId: resolved.peerId,
         text: resolved.message,
@@ -409,7 +410,7 @@ export function createLinkHandlers(processor) {
     },
 
     processUniqueStarGiftLink: async(link) => {
-      const gift = await processor.managers.appGiftsManager.getGiftBySlug(link.slug).catch(noop);
+      const gift = await backend.payments.getGiftBySlug(link.slug).catch(noop);
       if(!gift) {
         toastNew({langPackKey: 'Error.AnError'});
         return;
@@ -418,7 +419,7 @@ export function createLinkHandlers(processor) {
     },
 
     processStarGiftCollectionLink: async(link) => {
-      const peer = await processor.managers.appUsersManager.resolveUsername(link.domain);
+      const peer = await backend.users.resolveUsername(link.domain);
       const peerId = peer.id.toPeerId(peer._ !== 'user');
       if(appImManager.chat.peerId !== peerId) {
         await appImManager.setInnerPeer({peerId});
@@ -430,7 +431,7 @@ export function createLinkHandlers(processor) {
     },
 
     processStoryAlbumLink: async(link) => {
-      const peer = await processor.managers.appUsersManager.resolveUsername(link.domain);
+      const peer = await backend.users.resolveUsername(link.domain);
       const peerId = peer.id.toPeerId(peer._ !== 'user');
       const albumId = +link.id;
       if(peerId === rootScope.myId) {

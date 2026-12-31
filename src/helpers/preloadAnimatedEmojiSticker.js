@@ -5,8 +5,9 @@ import { getEmojiToneIndex } from '@vendor/emoji';
 import mediaSizes from '@helpers/mediaSizes';
 import { getMiddleware } from '@helpers/middleware';
 import { saveLottiePreviewFromPlayer } from '@helpers/saveLottiePreview';
+import backend from '@backend';
 export default function preloadAnimatedEmojiSticker(emoji, width, height) {
-    return rootScope.managers.appStickersManager.preloadAnimatedEmojiSticker(emoji).then(({ doc }) => {
+    return backend.stickers.preloadAnimatedEmojiSticker(emoji).then(({ doc }) => {
         if (!doc) {
             return;
         }

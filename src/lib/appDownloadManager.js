@@ -17,6 +17,7 @@ import isWebFileLocation from '@appManagers/utils/webFiles/isWebFileLocation';
 import { MIME_TYPE_EXTENSION_MAP } from '@environment/mimeTypeMap';
 import { isObjectURL } from '@helpers/objectUrlUtils';
 import downloadsRegistry from '@lib/downloadsRegistry';
+import backend from '@backend';
 export class AppDownloadManager {
     constructor() {
         this.downloads = {};
@@ -50,7 +51,7 @@ export class AppDownloadManager {
                 if (await this.confirmBeforeCancelingPollUpload(fileName))
                     return;
                 const error = makeError('DOWNLOAD_CANCELED');
-                this.managers.apiFileManager.cancelDownload(fileName);
+                backend.files.cancelDownload(fileName);
                 deferred.reject(error);
                 deferred.cancel = noop;
             };
@@ -83,7 +84,7 @@ export class AppDownloadManager {
         return download[type] = deferred;
     }
     async confirmBeforeCancelingPollUpload(fileName) {
-        const randomId = await this.managers.appPollsManager.getRandomIdByUploadingFileName(fileName);
+        const randomId = await backend.polls.getRandomIdByUploadingFileName(fileName);
         if (!randomId || !this.showPollCancelConfirmation)
             return false;
         this.showPollCancelConfirmation(randomId);
@@ -114,7 +115,7 @@ export class AppDownloadManager {
             return deferred;
         }
         deferred = this.getNewDeferred(fileName);
-        this.managers.appMessagesManager.getUploadPromise(fileName)
+        backend.messages.getUploadPromise(fileName)
             .then(deferred.resolve.bind(deferred), deferred.reject.bind(deferred));
         return deferred;
     }
@@ -153,7 +154,7 @@ export class AppDownloadManager {
             throw new Error('download document with file_reference is not supported, use downloadMedia instead');
         }
         const fileName = getDownloadFileNameFromOptions(options);
-        return this.d(fileName, () => this.managers.apiFileManager.download(options), 'blob');
+        return this.d(fileName, () => backend.files.download(options), 'blob');
     }
     downloadMedia(options, type = 'blob', promiseBefore) {
         var _a;
@@ -172,13 +173,13 @@ export class AppDownloadManager {
         const promise = this.d(fileName, () => {
             let cb;
             if (type === 'url') {
-                cb = this.managers.apiFileManager.downloadMediaURL;
+                cb = backend.files.downloadMediaURL;
             }
             else if (type === 'void' /*  || type === 'disc' */) {
-                cb = this.managers.apiFileManager.downloadMediaVoid;
+                cb = backend.files.downloadMediaVoid;
             }
             else /* if(type === 'blob') */ {
-                cb = this.managers.apiFileManager.downloadMedia;
+                cb = backend.files.downloadMedia;
             }
             if (promiseBefore) {
                 return promiseBefore.then(() => {
@@ -222,7 +223,7 @@ export class AppDownloadManager {
             fileName = getFileNameForUpload(file);
         }
         if (!promise) {
-            promise = this.managers.apiFileManager.upload({ file, fileName });
+            promise = backend.files.upload({ file, fileName });
         }
         const deferred = this.getNewDeferredForUpload(fileName, promise);
         return deferred;

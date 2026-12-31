@@ -15,6 +15,7 @@ import { logger } from '@lib/logger';
 import rootScope from '@lib/rootScope';
 import sessionStorage from '@lib/sessionStorage';
 import apiManagerProxy from '@lib/apiManagerProxy';
+import backend from '@backend';
 const CHECK_INSTANCE_INTERVAL = 5000;
 const MULTI_TAB_BUILD_CHECK_INTERVAL = 60000;
 const DEACTIVATE_TIMEOUT = 30000;
@@ -26,12 +27,12 @@ export class SingleInstance extends EventListenerBase {
         this.log = logger('INSTANCE');
         this.onMyClient = () => {
             this.activateInstance();
-            rootScope.managers.all.networkerFactory.startAll();
+            backend.all.session.startAll();
             this.log.warn('activated our client');
         };
         this.onOtherClient = () => {
             this.deactivateInstance('otherClient');
-            rootScope.managers.all.networkerFactory.stopAll();
+            backend.all.session.stopAll();
             this.log.warn('deactivated our client');
         };
         this.clearInstance = () => {
@@ -55,7 +56,7 @@ export class SingleInstance extends EventListenerBase {
                 const build = (await sessionStorage.get('k_build', false)) ?? App.build;
                 if(build > App.build) {
                     this.masterInstance = false;
-                    rootScope.managers.all.networkerFactory.stopAll();
+                    backend.all.session.stopAll();
                     this.deactivateInstance('version');
                     apiManagerProxy.toggleStorages(false, false);
                     return;
@@ -74,7 +75,7 @@ export class SingleInstance extends EventListenerBase {
             ]);
             if(build > App.build) {
                 this.masterInstance = false;
-                rootScope.managers.all.networkerFactory.stopAll();
+                backend.all.session.stopAll();
                 this.deactivateInstance('version');
                 apiManagerProxy.toggleStorages(false, false);
                 return;
@@ -87,14 +88,14 @@ export class SingleInstance extends EventListenerBase {
                 sessionStorage.set({ xt_instance: newInstance });
                 if (!this.masterInstance) {
                     this.masterInstance = true;
-                    rootScope.managers.all.networkerFactory.startAll();
+                    backend.all.session.startAll();
                     this.log.warn('now master instance', newInstance);
                 }
                 this.clearDeactivateTimeout();
             }
             else if (this.masterInstance) {
                 this.masterInstance = false;
-                rootScope.managers.all.networkerFactory.stopAll();
+                backend.all.session.stopAll();
                 this.log.warn('now idle instance', newInstance);
                 this.deactivateTimeout || (this.deactivateTimeout = window.setTimeout(() => this.deactivateInstance('tabs'), DEACTIVATE_TIMEOUT));
             }

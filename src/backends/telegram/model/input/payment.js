@@ -1,0 +1,185 @@
+import {
+  InvoiceKind,
+  PaymentCredentialsKind,
+  StorePaymentKind
+} from '@backend/model/input.js';
+
+export function storePayment(spec) {
+  if(!spec || !spec.kind) {
+    throw new Error('storePayment requires a neutral spec with kind');
+  }
+  switch(spec.kind) {
+    case StorePaymentKind.PREMIUM_GIFT_CODE:
+      return {
+        _: 'inputStorePaymentPremiumGiftCode',
+        users: spec.users,
+        boost_peer: spec.boostPeer,
+        currency: spec.currency,
+        amount: spec.amount,
+        message: spec.message
+      };
+    case StorePaymentKind.PREMIUM_GIVEAWAY:
+      return {
+        _: 'inputStorePaymentPremiumGiveaway',
+        pFlags: {
+          only_new_subscribers: spec.onlyNewSubscribers || undefined,
+          winners_are_visible: spec.winnersAreVisible || undefined
+        },
+        boost_peer: spec.boostPeer,
+        additional_peers: spec.additionalPeers,
+        countries_iso2: spec.countriesIso2,
+        prize_description: spec.prizeDescription,
+        random_id: spec.randomId,
+        until_date: spec.untilDate,
+        currency: spec.currency,
+        amount: spec.amount
+      };
+    case StorePaymentKind.STARS_GIVEAWAY:
+      return {
+        _: 'inputStorePaymentStarsGiveaway',
+        pFlags: {
+          only_new_subscribers: spec.onlyNewSubscribers || undefined,
+          winners_are_visible: spec.winnersAreVisible || undefined
+        },
+        stars: spec.stars,
+        boost_peer: spec.boostPeer,
+        additional_peers: spec.additionalPeers,
+        countries_iso2: spec.countriesIso2,
+        prize_description: spec.prizeDescription,
+        random_id: spec.randomId,
+        until_date: spec.untilDate,
+        currency: spec.currency,
+        amount: spec.amount,
+        users: spec.users
+      };
+    case StorePaymentKind.STARS_GIFT:
+      return {
+        _: 'inputStorePaymentStarsGift',
+        user_id: spec.user,
+        stars: spec.stars,
+        currency: spec.currency,
+        amount: spec.amount
+      };
+    case StorePaymentKind.STARS_TOPUP:
+      return {
+        _: 'inputStorePaymentStarsTopup',
+        stars: spec.stars,
+        currency: spec.currency,
+        amount: spec.amount
+      };
+    default:
+      throw new Error(`Unknown storePayment kind: ${spec.kind}`);
+  }
+}
+
+export function invoice(spec) {
+  if(!spec || !spec.kind) {
+    throw new Error('invoice requires a neutral spec with kind');
+  }
+  switch(spec.kind) {
+    case InvoiceKind.CHAT_INVITE_SUBSCRIPTION:
+      return {
+        _: 'inputInvoiceChatInviteSubscription',
+        hash: spec.hash
+      };
+    case InvoiceKind.PREMIUM_GIFT_CODE:
+      return {
+        _: 'inputInvoicePremiumGiftCode',
+        purpose: spec.purpose?._ ? spec.purpose : storePayment(spec.purpose),
+        option: spec.option
+      };
+    case InvoiceKind.PREMIUM_GIFT_STARS:
+      return {
+        _: 'inputInvoicePremiumGiftStars',
+        user_id: spec.user,
+        months: spec.months,
+        message: spec.message
+      };
+    case InvoiceKind.STAR_GIFT:
+      return {
+        _: 'inputInvoiceStarGift',
+        pFlags: {
+          hide_name: spec.hideName || undefined,
+          include_upgrade: spec.includeUpgrade || undefined
+        },
+        peer: spec.peer,
+        gift_id: spec.giftId,
+        message: spec.message
+      };
+    case InvoiceKind.STAR_GIFT_AUCTION_BID:
+      return {
+        _: 'inputInvoiceStarGiftAuctionBid',
+        pFlags: {
+          hide_name: spec.hideName || undefined,
+          update_bid: spec.updateBid || undefined
+        },
+        peer: spec.peer,
+        gift_id: spec.giftId,
+        bid_amount: String(spec.bidAmount),
+        message: spec.message
+      };
+    case InvoiceKind.STAR_GIFT_PREPAID_UPGRADE:
+      return {
+        _: 'inputInvoiceStarGiftPrepaidUpgrade',
+        peer: spec.peer,
+        hash: spec.hash
+      };
+    case InvoiceKind.STAR_GIFT_RESALE:
+      return {
+        _: 'inputInvoiceStarGiftResale',
+        pFlags: {
+          ton: spec.ton || undefined
+        },
+        slug: spec.slug,
+        to_id: spec.toPeer
+      };
+    case InvoiceKind.STAR_GIFT_TRANSFER:
+      return {
+        _: 'inputInvoiceStarGiftTransfer',
+        stargift: spec.savedGiftInput,
+        to_id: spec.toPeer
+      };
+    case InvoiceKind.STAR_GIFT_UPGRADE:
+      return {
+        _: 'inputInvoiceStarGiftUpgrade',
+        pFlags: {
+          keep_original_details: spec.keepOriginalDetails || undefined
+        },
+        stargift: spec.savedGiftInput
+      };
+    case InvoiceKind.STARS:
+      return {
+        _: 'inputInvoiceStars',
+        purpose: spec.purpose?._ ? spec.purpose : storePayment(spec.purpose)
+      };
+    default:
+      throw new Error(`Unknown invoice kind: ${spec.kind}`);
+  }
+}
+
+export function paymentCredentials(spec) {
+  if(!spec || !spec.kind) {
+    throw new Error('paymentCredentials requires a neutral spec with kind');
+  }
+  switch(spec.kind) {
+    case PaymentCredentialsKind.SAVED:
+      return {
+        _: 'inputPaymentCredentialsSaved',
+        id: spec.id,
+        tmp_password: spec.tmpPassword
+      };
+    case PaymentCredentialsKind.NEW:
+      return {
+        _: 'inputPaymentCredentials',
+        pFlags: {
+          save: spec.save || undefined
+        },
+        data: {
+          _: 'dataJSON',
+          data: typeof spec.data === 'string' ? spec.data : JSON.stringify(spec.data)
+        }
+      };
+    default:
+      throw new Error(`Unknown paymentCredentials kind: ${spec.kind}`);
+  }
+}

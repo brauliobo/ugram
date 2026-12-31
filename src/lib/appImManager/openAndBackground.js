@@ -26,6 +26,7 @@ import {
   isInaccessibleChatError,
   isPeerForbidden
 } from '@lib/appImManager/shared';
+import backend from '@backend';
 
 export const openAndBackgroundMethods = {
   adjustChatPatternBackground() {
@@ -46,7 +47,7 @@ export const openAndBackgroundMethods = {
           if(preparedPaymentResult === PAYMENT_REJECTED) {
             throw new Error();
           }
-          this.managers.appMessagesManager.sendText({peerId, text: share.text, confirmedPaymentResult: preparedPaymentResult});
+          backend.messages.sendText({peerId, text: share.text, confirmedPaymentResult: preparedPaymentResult});
         }
       });
     }
@@ -72,7 +73,7 @@ export const openAndBackgroundMethods = {
     return this.op(Object.assign({}, options, {
       peer: community ||
         apiManagerProxy.getPeer(options.peerId) ||
-        (await this.managers.appPeersManager.getPeer(options.peerId))
+        (await backend.peers.getPeer(options.peerId))
     }));
   },
 
@@ -96,12 +97,12 @@ export const openAndBackgroundMethods = {
     const isForum = !!options.peer.pFlags.forum;
     const isBotforum = !!(isUser && options.peer.pFlags.bot_forum_view);
     await Promise.all(keys.map(async(key) => {
-      options[key] && (options[key] = await this.managers.appMessagesIdsManager.generateMessageId(options[key], channelId));
+      options[key] && (options[key] = await backend.messages.generateMessageId(options[key], channelId));
     }));
     const migratedTo = options.peer.migrated_to;
     if(migratedTo) {
       const channelId = migratedTo.channel_id;
-      options.peer = await this.managers.appChatsManager.getChat(channelId);
+      options.peer = await backend.chats.getChat(channelId);
       peerId = channelId.toPeerId(true);
     }
     let {commentId, threadId, lastMsgId} = options;
@@ -116,7 +117,7 @@ export const openAndBackgroundMethods = {
     // handle t.me/username/thread or t.me/username/messageId
     if(lastMsgId && !threadId) {
       if(isForum) {
-        const message = await this.managers.appMessagesManager.reloadMessage(peerId, lastMsgId);
+        const message = await backend.messages.reloadMessage(peerId, lastMsgId);
         if(message) {
           threadId = options.threadId = getMessageThreadId(message, {isForum});
         } else {
@@ -124,7 +125,7 @@ export const openAndBackgroundMethods = {
           lastMsgId = options.lastMsgId = undefined;
         }
       } else if(isBotforum) {
-        const topic = await this.managers.dialogsStorage.getForumTopicById(peerId, lastMsgId);
+        const topic = await backend.dialogs.getForumTopicById(peerId, lastMsgId);
         if(topic) {
           threadId = options.threadId = lastMsgId;
           lastMsgId = options.lastMsgId = undefined;
@@ -132,7 +133,7 @@ export const openAndBackgroundMethods = {
       }
     }
     if(options.call) {
-      const call = await rootScope.managers.appCallsManager.getCall(options.call);
+      const call = await backend.calls.getCall(options.call);
       rootScope.dispatchEvent('call_update', call);
     }
     if(threadId) {
@@ -148,14 +149,14 @@ export const openAndBackgroundMethods = {
   },
 
   openPremiumBot() {
-    return this.managers.apiManager.getAppConfig().then((appConfig) => {
+    return backend.session.getAppConfig().then((appConfig) => {
       return this.openUsername({userName: appConfig.premium_bot_username});
     });
   },
 
   openUsername(options) {
     const {userName} = options;
-    return this.managers.appUsersManager.resolveUsername(userName).then((peer) => {
+    return backend.users.resolveUsername(userName).then((peer) => {
       return this.op(Object.assign({peer}, options));
     }, (err) => {
       if(err.type === 'USERNAME_NOT_OCCUPIED') {
@@ -191,11 +192,11 @@ export const openAndBackgroundMethods = {
       return;
     }
     try {
-      if((await this.managers.appChatsManager.isForum(options.peerId.toChatId())) || (await this.managers.appPeersManager.isBotforum(options.peerId))) {
-        await this.managers.dialogsStorage.getForumTopicOrReload(options.peerId, options.threadId);
+      if((await backend.chats.isForum(options.peerId.toChatId())) || (await backend.peers.isBotforum(options.peerId))) {
+        await backend.dialogs.getForumTopicOrReload(options.peerId, options.threadId);
         return await this.setInnerPeer(options);
       }
-      const message = await this.managers.appMessagesManager.reloadMessage(options.peerId, options.threadId);
+      const message = await backend.messages.reloadMessage(options.peerId, options.threadId);
       if(this.isPeerForbidden(options.peerId)) {
         toastNew({langPackKey: this.getInaccessibleChatLangKey(options.peerId, true)});
         return;
@@ -217,7 +218,7 @@ export const openAndBackgroundMethods = {
    */
   async openComment(options) {
     try {
-      const message = await this.managers.appMessagesManager.getDiscussionMessage(options.peerId, options.msgId);
+      const message = await backend.messages.getDiscussionMessage(options.peerId, options.msgId);
       if(!message || this.isPeerForbidden(message.peerId)) {
         toastNew({langPackKey: this.getInaccessibleChatLangKey(message?.peerId, true)});
         return;
@@ -275,7 +276,7 @@ export const openAndBackgroundMethods = {
   },
 
   giftPremium(peerId) {
-    this.managers.appPaymentsManager.getPremiumGiftCodeOptions().then((giftCodeOptions) => {
+    backend.payments.getPremiumGiftCodeOptions().then((giftCodeOptions) => {
       new PopupGiftPremium(peerId, giftCodeOptions.filter((option) => option.users === 1 && option.currency !== STARS_CURRENCY));
     });
   },
@@ -288,15 +289,15 @@ export const openAndBackgroundMethods = {
       },
       descriptionLangKey: 'AreYouSureShareMyContactInfoBot'
     }).then(() => {
-      return this.managers.appMessagesManager.sendContact({peerId, contactPeerId: rootScope.myId});
+      return backend.messages.sendContact({peerId, contactPeerId: rootScope.myId});
     });
   },
 
   async initGifting() {
-    const appConfig = await this.managers.apiManager.getAppConfig();
-    const user = await this.managers.appUsersManager.resolveUsername(appConfig.premium_bot_username);
+    const appConfig = await backend.session.getAppConfig();
+    const user = await backend.users.resolveUsername(appConfig.premium_bot_username);
     const peerId = user.id.toPeerId(false);
-    this.managers.appMessagesManager.sendText({peerId, text: '/gift'});
+    backend.messages.sendText({peerId, text: '/gift'});
     this.setInnerPeer({peerId});
   }
 };

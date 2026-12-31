@@ -6,6 +6,7 @@ import rootScope from '@lib/rootScope';
 import { RTMP_UNIFIED_CHANNEL_ID, RTMP_UNIFIED_QUALITY } from '@lib/calls/constants';
 import RTMP_STATE from '@lib/calls/rtmpState';
 import { logger } from '@lib/logger';
+import backend from '@backend';
 const log = logger('RTMP');
 export class RtmpCallInstance extends EventListenerBase {
     constructor(params) {
@@ -86,7 +87,7 @@ export class RtmpCallsController extends EventListenerBase {
         this.dispatchEvent('startedJoining', peerId);
         const ssrc = this.randomSsrc();
         const data = this.getJoinPayload(ssrc);
-        const chat = await this.managers.appProfileManager.getChatFull(chatId);
+        const chat = await backend.profile.getChatFull(chatId);
         if (chat._ !== 'channelFull') {
             throw new Error('Not a chat');
         }
@@ -94,11 +95,11 @@ export class RtmpCallsController extends EventListenerBase {
         if (!callId) {
             throw new Error('No call id');
         }
-        const call = await this.managers.appGroupCallsManager.getGroupCallFull(callId);
+        const call = await backend.calls.getGroupCallFull(callId);
         if (call._ !== 'groupCall') {
             throw new Error('Not a group call');
         }
-        const update = await this.managers.appGroupCallsManager.joinGroupCall(callId, data, { type: 'main' });
+        const update = await backend.calls.joinGroupCall(callId, data, { type: 'main' });
         const updateData = JSON.parse(update.params.data);
         if (updateData.rtmp !== true) {
             throw new Error('Not an rtmp call');
@@ -124,12 +125,12 @@ export class RtmpCallsController extends EventListenerBase {
         const currentCall = this.currentCall;
         this.currentCall = undefined;
         apiManagerProxy.serviceMessagePort.invokeVoid('leaveRtmpCall', [currentCall.call.id, true]);
-        await this.managers.appGroupCallsManager.hangUp(currentCall.call.id, discard ? true : currentCall.ssrc);
+        await backend.calls.hangUp(currentCall.call.id, discard ? true : currentCall.ssrc);
     }
     async isCurrentCallDead(checkJoined = false, triedRejoin = false) {
         if (!this.currentCall)
             return 'dead';
-        const state = await this.managers.appGroupCallsManager.fetchRtmpState(this.currentCall.inputCall);
+        const state = await backend.calls.fetchRtmpState(this.currentCall.inputCall);
         if (!checkJoined)
             return state.channels.length === 0 ? 'dead' : 'alive';
         // check if we are joined by trying to fetch a part
@@ -138,7 +139,7 @@ export class RtmpCallsController extends EventListenerBase {
             return 'dead';
         try {
             const time = this.currentCall.lastKnownTime === '0' ? unified.last_timestamp_ms : this.currentCall.lastKnownTime;
-            await this.managers.appGroupCallsManager.fetchRtmpPart({
+            await backend.calls.fetchRtmpPart({
                 _: 'inputGroupCallStream',
                 call: this.currentCall.inputCall,
                 video_channel: RTMP_UNIFIED_CHANNEL_ID,
@@ -166,7 +167,7 @@ export class RtmpCallsController extends EventListenerBase {
             return;
         this.currentCall.ssrc = this.randomSsrc();
         const data = this.getJoinPayload(this.currentCall.ssrc);
-        await this.managers.appGroupCallsManager.joinGroupCall(this.currentCall.call.id, data, { type: 'main' });
+        await backend.calls.joinGroupCall(this.currentCall.call.id, data, { type: 'main' });
     }
 }
 const rtmpCallsController = new RtmpCallsController();

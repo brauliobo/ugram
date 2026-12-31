@@ -21,6 +21,7 @@ import getSelectedNodes from '@helpers/dom/getSelectedNodes';
 import {canUploadAsWhenEditing} from '@components/chat/utils';
 import showDatePickerPopup from '@components/popups/datePicker';
 import {APP_TABS, isDataTransferFiles} from '@lib/appImManager/shared';
+import backend from '@backend';
 
 export const listenersAndDndMethods = {
   init() {
@@ -93,7 +94,7 @@ export const listenersAndDndMethods = {
           if(!middleware()) {
             return;
           }
-          this.managers.appMessagesManager.getFirstMessageToEdit({
+          backend.messages.getFirstMessageToEdit({
             peerId,
             threadId,
             forReply,

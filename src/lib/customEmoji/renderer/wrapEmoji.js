@@ -22,6 +22,7 @@ import {
   fadeInMediaAndCleanupThumbs,
   preHideMediaWithThumbOverlay
 } from '@lib/customEmoji/renderer/domFade';
+import backend from '@backend';
 
 export const wrapEmojiMethods = {
   async wrapPaidReactionEmoji(element) {
@@ -46,7 +47,6 @@ export const wrapEmojiMethods = {
   wrap({doc, isPaidReactionEmoji, addCustomEmojis, usingOwnQueue, lazyLoadQueue, onlyThumb, withThumb, loadPromises}) {
     const renderer = this;
     const size = this.size;
-    const managers = rootScope.managers;
     const middleware = this.middlewareHelper.get();
     const docId = doc.id;
     const newElements = addCustomEmojis.get(docId);
@@ -273,8 +273,7 @@ export const wrapEmojiMethods = {
     this.markOffsetsDirty?.();
     const usingOwnQueue = !!(!lazyLoadQueue && lazyLoadQueue !== false && globalLazyLoadQueue);
     const docIds = Array.from(addCustomEmojis.keys());
-    const managers = rootScope.managers;
-    const loadPromise = managers.appEmojiManager.getCachedCustomEmojiDocuments(docIds).then((docs) => {
+    const loadPromise = backend.stickers.getCachedCustomEmojiDocuments(docIds).then((docs) => {
       if(!middleware()) {
         return;
       }
@@ -308,7 +307,7 @@ export const wrapEmojiMethods = {
       }).filter(Boolean);
       const uncachedPromisesPromise = !missing.length ?
         Promise.resolve([]) :
-        managers.appEmojiManager.getCustomEmojiDocuments(missing).then((docs) => {
+        backend.stickers.getCustomEmojiDocuments(missing).then((docs) => {
           if(!middleware()) {
             return [];
           }

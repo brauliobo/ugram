@@ -26,6 +26,7 @@ import {createArchiveDialogContextMenu} from '@components/archiveDialogContextMe
 import {coordinateForumNavigation, getClickedRecentForumTopicId} from '@components/wrappers/recentForumTopics';
 import {findDialogListElement} from '@lib/appDialogsManager/shared';
 import {getPlatformShell} from '@/ugram/platform';
+import backend from '@backend';
 
 export const forumAndClickMethods = {
   async toggleForumTab(newTab, hideTab = this.forumTab) {
@@ -141,7 +142,7 @@ export const forumAndClickMethods = {
     if(!ForumTabConstructor) {
       return;
     }
-    const dialog = await managers.dialogsStorage.getDialogOnly(peerId);
+    const dialog = await backend.dialogs.getDialogOnly(peerId);
     const viewAsMessages = dialog && !!dialog.pFlags.view_forum_as_messages;
     if(viewAsMessages) {
       const isSamePeer = appImManager.chat?.peerId === peerId;

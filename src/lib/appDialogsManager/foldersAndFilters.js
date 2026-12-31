@@ -28,6 +28,7 @@ import {AutonomousDialogList} from '@components/autonomousDialogList/dialogs';
 import {fastSmoothScrollToStart} from '@helpers/fastSmoothScroll';
 import {foldersSource} from '@stores/folders';
 import {getFolderTitleTextColor} from '@lib/appDialogsManager/shared';
+import backend from '@backend';
 
 export const foldersAndFiltersMethods = {
   onRef(scrollableContext) {
@@ -154,7 +155,7 @@ export const foldersAndFiltersMethods = {
   async canOpenFolder(filterId) {
     const available = this.filterId === -1 ||
       REAL_FOLDERS.has(filterId) ||
-      ((await rootScope.managers.filtersStorage.isFilterIdAvailable(filterId)) ?? true);
+      ((await backend.dialogs.isFilterIdAvailable(filterId)) ?? true);
     if(!available) {
       showLimitPopup('folders');
       return false;
@@ -316,7 +317,7 @@ export const foldersAndFiltersMethods = {
           icon: 'hide',
           text: 'HideAboveTheList',
           onClick: () => {
-            this.managers.filtersStorage.hideChatlistUpdates(filterRendered.id).then(() => {
+            backend.dialogs.hideChatlistUpdates(filterRendered.id).then(() => {
               if(this.filterId === filterRendered.id) {
                 this.fetchChatlistUpdates?.();
               }
@@ -592,7 +593,7 @@ export const foldersAndFiltersMethods = {
         icon: 'settings'
       });
       attachClickEvent(button, isUnread ? () => this.showAllChatsFrom(button) : async() => {
-        const filter = await this.managers.filtersStorage.getFilter(this.filterId);
+        const filter = await backend.dialogs.getFilter(this.filterId);
         appSidebarLeft.createTab(AppEditFolderTab).open(Object.assign({}, AppEditFolderTab.getInitArgs(), {initFilter: filter}));
       });
       placeholderContainer.append(button);
@@ -603,7 +604,7 @@ export const foldersAndFiltersMethods = {
   },
 
   updateContactsLength(updatePartClassName) {
-    return this.updateContactsLengthPromise ?? (this.updateContactsLengthPromise = this.managers.appUsersManager.getContacts().then((users) => {
+    return this.updateContactsLengthPromise ?? (this.updateContactsLengthPromise = backend.users.getContacts().then((users) => {
       const subtitle = this.emptyDialogsPlaceholderSubtitle;
       if(subtitle) {
         let key, args;

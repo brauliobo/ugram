@@ -4,7 +4,7 @@ import { createImageAndURLFromBlob } from '@helpers/createImageAndURLFromBlob';
 import { getAppWindow } from '@helpers/appWindow';
 import { createObjectURL, revokeObjectURL } from '@helpers/objectUrl';
 import rootScope from '@lib/rootScope';
-export async function getFileAndOpenEditor({ onFinish, onClose, dontCreatePreview, isEditingForAvatar, isEditingForumAvatar, canImageResultInGIF = false, acceptMediaTypes = ['photo'], shouldOpenEditor, onSkipEditor, managers = rootScope.managers }) {
+export async function getFileAndOpenEditor({ onFinish, onClose, dontCreatePreview, isEditingForAvatar, isEditingForumAvatar, canImageResultInGIF = false, acceptMediaTypes = ['photo'], shouldOpenEditor, onSkipEditor, managers }) {
     const input = createHiddenFileInput(acceptMediaTypes);
     document.body.append(input);
     const file = await getFileFromInput(input).finally(() => {

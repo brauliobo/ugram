@@ -18,7 +18,6 @@ import {FOLDER_ID_ALL, FOLDER_ID_ARCHIVE, REAL_FOLDERS} from '@appManagers/const
 import mediaSizes from '@helpers/mediaSizes';
 import appMediaPlaybackController from '@components/appMediaPlaybackController';
 import appSidebarRight from '@components/sidebarRight';
-import getProxiedManagers from '@lib/getProxiedManagers';
 import middlewarePromise from '@helpers/middlewarePromise';
 import appDownloadManager from '@lib/appDownloadManager';
 import groupCallsController from '@lib/calls/groupCallsController';
@@ -61,6 +60,7 @@ import {foldersAndFiltersMethods} from '@lib/appDialogsManager/foldersAndFilters
 import {forumAndClickMethods} from '@lib/appDialogsManager/forumAndClick';
 import {dialogRenderingMethods} from '@lib/appDialogsManager/dialogRendering';
 import {consumePendingColdStartPeerId} from '@/ugram/coldStartSnapshot';
+import backend from '@backend';
 
 export {DIALOG_LIST_ELEMENT_TAG, MAX_CACHED_FOLDER_VIEWS, findDialogListElement, DialogElement};
 
@@ -114,8 +114,8 @@ export class AppDialogsManager {
         this.xd.onChatsScroll();
       if(!REAL_FOLDERS.has(filterId)) {
         Promise.all([
-          this.managers.filtersStorage.getFilter(filterId),
-          this.managers.apiManager.getAppConfig()
+          backend.dialogs.getFilter(filterId),
+          backend.session.getAppConfig()
         ]).then(([filter, appConfig]) => {
           if(TEST_TOP_NOTIFICATION ? false : filter?._ !== 'dialogFilterChatlist' || this.filterId !== filterId) {
             return;
@@ -134,7 +134,7 @@ export class AppDialogsManager {
             fetching = true;
             const promise = TEST_TOP_NOTIFICATION ?
               Promise.resolve(TEST_TOP_NOTIFICATION()) :
-              this.managers.filtersStorage.getChatlistUpdates(filterId);
+              backend.dialogs.getChatlistUpdates(filterId);
             promise.catch(() => undefined).then((chatlistUpdates) => {
               if(this.filterId !== filterId || this.filtersRendered[filterId] !== filterRendered) {
                 return;
@@ -198,7 +198,7 @@ export class AppDialogsManager {
         fakeGradientDelimiter: true
       });
       section.container.classList.add('sidebar-left-contacts-section', 'hide');
-      this.managers.appUsersManager.getContactsPeerIds(undefined, undefined, 'online').then((contacts) => {
+      backend.users.getContactsPeerIds(undefined, undefined, 'online').then((contacts) => {
         let ready = false;
         const onListLengthChange = () => {
           if(ready) {
@@ -253,8 +253,8 @@ export class AppDialogsManager {
     };
     this.verifyPeerIdForContacts = async(peerId) => {
       const [isContact, dialog] = await Promise.all([
-        this.managers.appPeersManager.isContact(peerId),
-        this.managers.appMessagesManager.getDialogOnly(peerId)
+        backend.peers.isContact(peerId),
+        backend.messages.getDialogOnly(peerId)
       ]);
       return isContact && !dialog;
     };
@@ -406,7 +406,7 @@ export class AppDialogsManager {
       const unreadOffsetId = dialog && dialog.unread_count > 1 && dialog.read_inbox_max_id ?
         dialog.read_inbox_max_id :
         0;
-      void this.managers?.appMessagesManager?.getHistory?.({
+      void backend.messages.getHistory?.({
         peerId,
         offsetId: unreadOffsetId,
         limit: unreadOffsetId ? 12 : 16,
@@ -479,7 +479,7 @@ export class AppDialogsManager {
             dialogElement
           });
         } else {
-          void this.managers.dialogsStorage.getDialogOnly(folderId).then((dialog) => {
+          void backend.dialogs.getDialogOnly(folderId).then((dialog) => {
             if(dialog) {
               this.setUnreadMessagesN({dialog, dialogElement});
             }
@@ -585,8 +585,8 @@ export class AppDialogsManager {
       indexOfAndSplice(order, FOLDER_ID_ARCHIVE);
       const r = await Promise.all(order.map(async(filterId) => {
         const [indexKey, filter] = await Promise.all([
-          this.managers.dialogsStorage.getDialogIndexKeyByFilterId(filterId),
-          this.managers.filtersStorage.getFilter(filterId)
+          backend.dialogs.getDialogIndexKeyByFilterId(filterId),
+          backend.dialogs.getFilter(filterId)
         ]);
         return {indexKey, filter};
       }));
@@ -688,7 +688,7 @@ export class AppDialogsManager {
     if(haveFilters) {
       addFiltersPromise = addFilters(filtersArr);
     } else {
-      addFiltersPromise = this.managers.filtersStorage.getDialogFilters().then(addFilters);
+      addFiltersPromise = backend.dialogs.getDialogFilters().then(addFilters);
     }
     this.doNotRenderChatList = undefined;
     this.filterId = -1;
@@ -727,10 +727,10 @@ export class AppDialogsManager {
     if(haveFilters && this.showFiltersPromise) {
       void wrapPromiseWithMiddleware(this.showFiltersPromise).catch(noop);
     }
-    this.managers.appNotificationsManager.getNotifyPeerTypeSettings().then((settings) => {
+    backend.account.getNotifyPeerTypeSettings().then((settings) => {
       this.notifyPeerTypeSettings = normalizeNotifyPeerTypeSettings(settings, this.notifyPeerTypeSettings);
     }, noop);
-    this.managers.appMessagesManager.fillConversations();
+    backend.messages.fillConversations();
   }
 }
 

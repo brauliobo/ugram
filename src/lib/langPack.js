@@ -20,6 +20,7 @@ import {
     normalizeTimeFormat,
     setActiveTimeFormat
 } from '@helpers/date/systemDateTime';
+import backend from '@backend';
 export const langPack = {
     'messageActionChatCreate': 'ActionCreateGroup',
     'messageActionChatCreateYou': 'ActionYouCreateGroup',
@@ -193,19 +194,18 @@ var I18n;
     I18n.loadLocalLangPack = loadLocalLangPack;
     function loadLangPack(langCode, web, ignoreCache) {
         web = true;
-        const managers = rootScope.managers;
         return Promise.all([
-            managers.appLangPackManager.getLangPack(langCode, web ? 'web' : App.langPack, ignoreCache),
-            !web && managers.appLangPackManager.getLangPack(langCode, 'android', ignoreCache),
+            backend.settings.getLangPack(langCode, web ? 'web' : App.langPack, ignoreCache),
+            !web && backend.settings.getLangPack(langCode, 'android', ignoreCache),
             import('../lang'),
             import('../langSign'),
-            managers.appLangPackManager.getCountriesList(langCode, ignoreCache),
+            backend.settings.getCountriesList(langCode, ignoreCache),
             I18n.polyfillPromise
         ]);
     }
     I18n.loadLangPack = loadLangPack;
     function getStrings(langCode, strings) {
-        return rootScope.managers.appLangPackManager.getStrings(langCode, strings);
+        return backend.settings.getLangStrings(langCode, strings);
     }
     I18n.getStrings = getStrings;
     function formatLocalStrings(strings, pushTo = []) {
@@ -309,9 +309,9 @@ var I18n;
         }
         if (lastAppliedLangCode !== currentLangCode) {
             if (lastAppliedLangCode && rootScope.myId) {
-                rootScope.managers.appReactionsManager.resetAvailableReactions();
-                rootScope.managers.appUsersManager.indexMyself();
-                rootScope.managers.dialogsStorage.indexMyDialog();
+                backend.reactions.resetAvailableReactions();
+                backend.users.indexMyself();
+                backend.dialogs.indexMyDialog();
             }
             lastAppliedLangCode = currentLangCode;
             clearDateTimeFormatCache();
@@ -674,7 +674,7 @@ export function handleStateCleared() {
 }
 export async function checkLangPackForUpdates() {
     const storedLangPack = await I18n.getCacheLangPack();
-    const difference = await rootScope.managers.appLangPackManager.getDifference(storedLangPack.lang_code, storedLangPack.version);
+    const difference = await backend.settings.getLangDifference(storedLangPack.lang_code, storedLangPack.version);
     if (difference.version > storedLangPack.version) {
         return handleUpdateLangPack({ difference });
     }

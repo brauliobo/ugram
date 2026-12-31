@@ -16,6 +16,7 @@ import { getTransition } from '@config/transitions';
 import { dispatchHeavyAnimationEvent } from '@hooks/useHeavyAnimationCheck';
 import { saveThemeHint } from '@helpers/themeHint';
 import noop from '@helpers/noop';
+import backend from '@backend';
 // Hard cap for the theme-switch view transition: how long heavy rendering (videos/stickers/
 // lottie) stays paused, and the deadline after which a stalled transition is force-finished so
 // the app can't stay frozen. Comfortably above the normal cost (≤500ms bg wait + ~600ms reveal).
@@ -196,7 +197,7 @@ export class ThemeController {
         });
     }
     setWorkerThemeParams() {
-        rootScope.managers.apiManager.setThemeParams({
+        backend.session.setThemeParams({
             _: 'dataJSON',
             data: JSON.stringify(this.getThemeParamsForWebView())
         });

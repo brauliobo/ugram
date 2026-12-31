@@ -9,6 +9,7 @@ import { getEmojiFromElement } from '@components/emoticonsDropdown/tabs/emoji';
 import tsNow from '@helpers/tsNow';
 import { toastNew } from '@components/toast';
 import {favedStickersStore, getCachedFavedStickers, getCachedSavedGifs, savedGifsStore} from '@stores/uiQueries';
+import backend from '@backend';
 export default function createStickersContextMenu({ listenTo, chatInput, isPack, verifyRecent, appendTo, isEmojis, isGif, canHaveEmojiTimer, canViewPack, onContextMenu, onOpen, onClose, onSend }) {
     let target, doc;
     let contextMenuAddon;
@@ -22,7 +23,7 @@ export default function createStickersContextMenu({ listenTo, chatInput, isPack,
         return toAdd ? !found : found;
     };
     const updateEmojiStatus = (emojiStatus) => {
-        rootScope.managers.appUsersManager.updateEmojiStatus(emojiStatus).then(() => {
+        backend.users.updateEmojiStatus(emojiStatus).then(() => {
             toastNew({ langPackKey: 'SetAsEmojiStatusInfo' });
         });
     };
@@ -66,7 +67,7 @@ export default function createStickersContextMenu({ listenTo, chatInput, isPack,
         }, {
             icon: 'delete',
             text: 'DeleteFromRecent',
-            onClick: () => rootScope.managers.appEmojiManager.deleteRecentEmoji(getEmojiFromElement(target)),
+            onClick: () => backend.stickers.deleteRecentEmoji(getEmojiFromElement(target)),
             verify: () => { var _a; return (_a = verifyRecent === null || verifyRecent === void 0 ? void 0 : verifyRecent(target)) !== null && _a !== void 0 ? _a : false; }
         }] : [{
             icon: 'stickers',
@@ -76,17 +77,17 @@ export default function createStickersContextMenu({ listenTo, chatInput, isPack,
         }, {
             icon: isGif ? 'gifs' : 'favourites',
             text: isGif ? 'SaveToGIFs' : 'AddToFavorites',
-            onClick: () => isGif ? rootScope.managers.appGifsManager.saveGif(doc.id, false) : rootScope.managers.appStickersManager.faveSticker(doc.id, false),
+            onClick: () => isGif ? backend.stickers.saveGif(doc.id, false) : backend.stickers.faveSticker(doc.id, false),
             verify: () => verifyFavoriteSticker(true)
         }, {
             icon: isGif ? 'crossgif' : 'crossstar',
             text: isGif ? 'Message.Context.RemoveGif' : 'DeleteFromFavorites',
-            onClick: () => isGif ? rootScope.managers.appGifsManager.saveGif(doc.id, true) : rootScope.managers.appStickersManager.faveSticker(doc.id, true),
+            onClick: () => isGif ? backend.stickers.saveGif(doc.id, true) : backend.stickers.faveSticker(doc.id, true),
             verify: () => verifyFavoriteSticker(false)
         }, {
             icon: 'delete',
             text: 'DeleteFromRecent',
-            onClick: () => rootScope.managers.appStickersManager.saveRecentSticker(doc.id, true),
+            onClick: () => backend.stickers.saveRecentSticker(doc.id, true),
             verify: () => { var _a; return (_a = verifyRecent === null || verifyRecent === void 0 ? void 0 : verifyRecent(target)) !== null && _a !== void 0 ? _a : false; }
         }, {
             icon: 'edit',
@@ -158,7 +159,7 @@ export default function createStickersContextMenu({ listenTo, chatInput, isPack,
             return target;
         },
         onOpen: async () => {
-            doc = await rootScope.managers.appDocsManager.getDoc(target.dataset.docId);
+            doc = await backend.files.getDoc(target.dataset.docId);
             return onOpen === null || onOpen === void 0 ? void 0 : onOpen();
         },
         onClose: () => {

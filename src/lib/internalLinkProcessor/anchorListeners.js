@@ -21,6 +21,7 @@ import isEphemeralMessage from '@appManagers/utils/messages/isEphemeralMessage';
 import parseChatSpecificTag from '@lib/richTextProcessor/parseChatSpecificTag';
 import searchByTag from '@lib/richTextProcessor/searchByTag';
 import {openPeerProfile} from '@components/chat/userProfileRouting';
+import backend from '@backend';
 
 export function registerAnchorListeners(processor) {
   addAnchorListener({
@@ -66,7 +67,7 @@ export function registerAnchorListeners(processor) {
           };
         }
       }
-      return processor.managers.appMessagesManager.sendText(Object.assign({}, sendingParams, {text: '/' + command + (bot ? '@' + bot : '')}));
+      return backend.messages.sendText(Object.assign({}, sendingParams, {text: '/' + command + (bot ? '@' + bot : '')}));
     }
   });
   addAnchorListener({
@@ -82,7 +83,7 @@ export function registerAnchorListeners(processor) {
         query: search.query + ' ',
         username: search.username,
         activateSearch: (query) => appImManager.chat.initSearch({query}),
-        resolveUsername: (username) => processor.managers.appUsersManager.resolveUsername(username),
+        resolveUsername: (username) => backend.users.resolveUsername(username),
         openPeer: (peer) => appImManager.setInnerPeer({
           peerId: peer.id.toPeerId(peer._ !== 'user')
         }),
@@ -463,7 +464,7 @@ export function registerAnchorListeners(processor) {
           return tab.open(Object.assign({}, getEditProfileInitArgs(), {focusOn: pathnameParams[1]}));
         }
         case 'edit/birthday':
-          return processor.managers.appProfileManager.getProfile(rootScope.myId).then((userFull) => {
+          return backend.profile.getProfile(rootScope.myId).then((userFull) => {
             showBirthdayPopup({
               initialDate: userFull.birthday,
               fromProfile: true,

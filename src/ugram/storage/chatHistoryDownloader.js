@@ -1,6 +1,7 @@
 import rootScope from '@lib/rootScope';
 import {persistMessagesSnapshot} from '@/ugram/storage/localCacheHydrator';
 import {parseFloodWaitMs} from '@/ugram/storage/localHistorySyncer';
+import backend from '@backend';
 
 export const DEFAULT_HISTORY_DOWNLOAD_PAGE_SIZE = 100;
 export const DEFAULT_HISTORY_DOWNLOAD_PAGE_SPACING_MS = 350;
@@ -149,7 +150,7 @@ export function createChatHistoryDownloader(options = {}) {
         considerMid(mid);
       }
     } else if(Array.isArray(result.history) && result.history.length) {
-      const getMessageByPeer = managers.appMessagesManager?.getMessageByPeer?.bind(managers.appMessagesManager);
+      const getMessageByPeer = backend.messages.getMessageByPeer;
       if(getMessageByPeer) {
         const resolved = await Promise.all(result.history.map(async(mid) => {
           considerMid(mid);
@@ -181,13 +182,12 @@ export function createChatHistoryDownloader(options = {}) {
 
   async function runDownload(job, startOptions) {
     const {peerId, peerKey, status} = job;
-    const managers = startOptions.managers || defaultManagers || rootScope.managers;
     const accountNumber = startOptions.accountNumber ?? 1;
     const pageSize = startOptions.pageSize ?? defaultPageSize;
     const pageSpacingMs = startOptions.pageSpacingMs ?? defaultPageSpacingMs;
     const db = startOptions.db;
 
-    if(!managers?.appMessagesManager?.getHistory) {
+    if(!backend.messages.getHistory) {
       status.running = false;
       status.error = 'appMessagesManager.getHistory is unavailable';
       status.finishedAt = now();
@@ -196,7 +196,7 @@ export function createChatHistoryDownloader(options = {}) {
     }
 
     try {
-      await managers.appUgramManager?.setKeepFullChatHistory?.(peerId, true);
+      await backend.history.setKeepFullChatHistory?.(peerId, true);
     } catch(_err) {
       // Non-fatal if appUgramManager is unavailable
     }
@@ -214,7 +214,7 @@ export function createChatHistoryDownloader(options = {}) {
 
       while(!job.cancelled) {
         try {
-          pageResult = await managers.appMessagesManager.getHistory({
+          pageResult = await backend.messages.getHistory({
             peerId,
             offsetId,
             limit: pageSize

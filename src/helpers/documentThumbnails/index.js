@@ -30,6 +30,7 @@ import {
 } from '@helpers/documentThumbnails/zipExtractors';
 import {renderPdfFirstPageThumbnail} from '@helpers/documentThumbnails/pdfRenderer';
 import {extractVideoThumbnailDataUrl} from '@helpers/documentThumbnails/videoExtractor';
+import backend from '@backend';
 
 const MAX_CONCURRENT_GENERATIONS = 2;
 const TEXT_PREVIEW_SLICE_BYTES = 8192;
@@ -102,7 +103,7 @@ async function fetchDocumentBlob({doc, kind, managers, queueId, autoDownload, ge
     return null;
   }
 
-  const downloadDoc = managers?.appDocsManager?.downloadDoc;
+  const downloadDoc = backend.files.downloadDoc;
   if(typeof downloadDoc !== 'function') {
     return null;
   }

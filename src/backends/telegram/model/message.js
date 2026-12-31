@@ -1,0 +1,237 @@
+import {
+  MessageActionKind,
+  MessageKind,
+  ReplyHeaderKind,
+  ReportResultKind,
+  TypingActionKind,
+  UrlAuthResultKind
+} from '@backend/model/kinds.js';
+import getFwdFromName from '@appManagers/utils/messages/getFwdFromName';
+import getMediaFromMessage from '@appManagers/utils/messages/getMediaFromMessage';
+import getMessageThreadId from '@appManagers/utils/messages/getMessageThreadId';
+import isEphemeralMessage from '@appManagers/utils/messages/isEphemeralMessage';
+import isLocalMessage from '@appManagers/utils/messages/isLocalMessage';
+import isMessageRestricted from '@appManagers/utils/messages/isMessageRestricted';
+import isOwnMessage from '@appManagers/utils/messages/isOwnMessage';
+import getPeerId from '@appManagers/utils/peers/getPeerId';
+
+const MESSAGE_KIND_MAP = Object.freeze({
+  message: MessageKind.REGULAR,
+  messageService: MessageKind.SERVICE,
+  messageEmpty: MessageKind.EMPTY
+});
+
+const ACTION_KIND_MAP = Object.freeze({
+  messageActionChatCreate: MessageActionKind.CHAT_CREATE,
+  messageActionChatEditTitle: MessageActionKind.CHAT_EDIT_TITLE,
+  messageActionChatEditPhoto: MessageActionKind.CHAT_EDIT_PHOTO,
+  messageActionChatEditVideo: MessageActionKind.CHAT_EDIT_VIDEO,
+  messageActionChatDeletePhoto: MessageActionKind.CHAT_DELETE_PHOTO,
+  messageActionChatAddUser: MessageActionKind.CHAT_ADD_USER,
+  messageActionChatAddUsers: MessageActionKind.CHAT_ADD_USERS,
+  messageActionChatDeleteUser: MessageActionKind.CHAT_DELETE_USER,
+  messageActionChatJoined: MessageActionKind.CHAT_JOINED,
+  messageActionChatJoinedByLink: MessageActionKind.CHAT_JOINED_BY_LINK,
+  messageActionChatJoinedByRequest: MessageActionKind.CHAT_JOINED_BY_REQUEST,
+  messageActionChatLeave: MessageActionKind.CHAT_LEAVE,
+  messageActionChatReturn: MessageActionKind.CHAT_RETURN,
+  messageActionChatMigrateTo: MessageActionKind.CHAT_MIGRATE_TO,
+  messageActionChannelCreate: MessageActionKind.CHANNEL_CREATE,
+  messageActionChannelEditTitle: MessageActionKind.CHANNEL_EDIT_TITLE,
+  messageActionChannelEditPhoto: MessageActionKind.CHANNEL_EDIT_PHOTO,
+  messageActionChannelEditVideo: MessageActionKind.CHANNEL_EDIT_VIDEO,
+  messageActionChannelDeletePhoto: MessageActionKind.CHANNEL_DELETE_PHOTO,
+  messageActionChannelJoined: MessageActionKind.CHANNEL_JOINED,
+  messageActionChannelMigrateFrom: MessageActionKind.CHANNEL_MIGRATE_FROM,
+  messageActionChangeCommunity: MessageActionKind.CHANGE_COMMUNITY,
+  messageActionChangeCreator: MessageActionKind.CHANGE_CREATOR,
+  messageActionNewCreatorPending: MessageActionKind.NEW_CREATOR_PENDING,
+  messageActionPinMessage: MessageActionKind.PIN_MESSAGE,
+  messageActionPhoneCall: MessageActionKind.PHONE_CALL,
+  messageActionGroupCall: MessageActionKind.GROUP_CALL,
+  messageActionGroupCallScheduled: MessageActionKind.GROUP_CALL_SCHEDULED,
+  messageActionInviteToGroupCall: MessageActionKind.INVITE_TO_GROUP_CALL,
+  messageActionConferenceCall: MessageActionKind.CONFERENCE_CALL,
+  messageActionContactSignUp: MessageActionKind.CONTACT_SIGN_UP,
+  messageActionCustomAction: MessageActionKind.CUSTOM_ACTION,
+  messageActionGameScore: MessageActionKind.GAME_SCORE,
+  messageActionPaymentSent: MessageActionKind.PAYMENT_SENT,
+  messageActionPaymentRefunded: MessageActionKind.PAYMENT_REFUNDED,
+  messageActionPaidMessagesPrice: MessageActionKind.PAID_MESSAGES_PRICE,
+  messageActionPaidMessagesRefunded: MessageActionKind.PAID_MESSAGES_REFUNDED,
+  messageActionBotAllowed: MessageActionKind.BOT_ALLOWED,
+  messageActionManagedBotCreated: MessageActionKind.MANAGED_BOT_CREATED,
+  messageActionWebViewDataSent: MessageActionKind.WEB_VIEW_DATA_SENT,
+  messageActionSetMessagesTTL: MessageActionKind.SET_MESSAGES_TTL,
+  messageActionSetChatTheme: MessageActionKind.SET_CHAT_THEME,
+  messageActionSetChatWallPaper: MessageActionKind.SET_CHAT_WALLPAPER,
+  messageActionTopicCreate: MessageActionKind.TOPIC_CREATE,
+  messageActionTopicEdit: MessageActionKind.TOPIC_EDIT,
+  messageActionGiftPremium: MessageActionKind.GIFT_PREMIUM,
+  messageActionGiftCode: MessageActionKind.GIFT_CODE,
+  messageActionGiftStars: MessageActionKind.GIFT_STARS,
+  messageActionGiftTon: MessageActionKind.GIFT_TON,
+  messageActionStarGift: MessageActionKind.STAR_GIFT,
+  messageActionStarGiftUnique: MessageActionKind.STAR_GIFT_UNIQUE,
+  messageActionStarGiftPurchaseOffer: MessageActionKind.STAR_GIFT_PURCHASE_OFFER,
+  messageActionStarGiftPurchaseOfferDeclined: MessageActionKind.STAR_GIFT_PURCHASE_OFFER_DECLINED,
+  messageActionGiveawayLaunch: MessageActionKind.GIVEAWAY_LAUNCH,
+  messageActionGiveawayResults: MessageActionKind.GIVEAWAY_RESULTS,
+  messageActionPrizeStars: MessageActionKind.PRIZE_STARS,
+  messageActionBoostApply: MessageActionKind.BOOST_APPLY,
+  messageActionRequestedPeer: MessageActionKind.REQUESTED_PEER,
+  messageActionSuggestProfilePhoto: MessageActionKind.SUGGEST_PROFILE_PHOTO,
+  messageActionSuggestBirthday: MessageActionKind.SUGGEST_BIRTHDAY,
+  messageActionSuggestedPostApproval: MessageActionKind.SUGGESTED_POST_APPROVAL,
+  messageActionSuggestedPostSuccess: MessageActionKind.SUGGESTED_POST_SUCCESS,
+  messageActionSuggestedPostRefund: MessageActionKind.SUGGESTED_POST_REFUND,
+  messageActionNoForwardsRequest: MessageActionKind.NO_FORWARDS_REQUEST,
+  messageActionNoForwardsToggle: MessageActionKind.NO_FORWARDS_TOGGLE,
+  messageActionTodoCompletions: MessageActionKind.TODO_COMPLETIONS,
+  messageActionTodoAppendTasks: MessageActionKind.TODO_APPEND_TASKS,
+  messageActionPollAppendAnswer: MessageActionKind.POLL_APPEND_ANSWER,
+  messageActionPollDeleteAnswer: MessageActionKind.POLL_DELETE_ANSWER
+});
+
+const REPLY_HEADER_KIND_MAP = Object.freeze({
+  messageReplyHeader: ReplyHeaderKind.MESSAGE,
+  messageReplyStoryHeader: ReplyHeaderKind.STORY
+});
+
+const TYPING_ACTION_KIND_MAP = Object.freeze({
+  sendMessageTypingAction: TypingActionKind.TYPING,
+  sendMessageRecordAudioAction: TypingActionKind.RECORD_AUDIO,
+  sendMessageRecordVideoAction: TypingActionKind.RECORD_VIDEO,
+  sendMessageRecordRoundAction: TypingActionKind.RECORD_ROUND,
+  sendMessageUploadPhotoAction: TypingActionKind.UPLOAD_PHOTO,
+  sendMessageUploadVideoAction: TypingActionKind.UPLOAD_VIDEO,
+  sendMessageUploadAudioAction: TypingActionKind.UPLOAD_AUDIO,
+  sendMessageUploadDocumentAction: TypingActionKind.UPLOAD_DOCUMENT,
+  sendMessageUploadRoundAction: TypingActionKind.UPLOAD_ROUND,
+  sendMessageChooseStickerAction: TypingActionKind.CHOOSE_STICKER,
+  sendMessageEmojiInteraction: TypingActionKind.EMOJI_INTERACTION,
+  sendMessageEmojiInteractionSeen: TypingActionKind.EMOJI_INTERACTION_SEEN,
+  sendMessageCancelAction: TypingActionKind.CANCEL
+});
+
+const REPORT_RESULT_KIND_MAP = Object.freeze({
+  reportResultReported: ReportResultKind.REPORTED,
+  'channels.sponsoredMessageReportResultReported': ReportResultKind.REPORTED,
+  reportResultAddComment: ReportResultKind.ADD_COMMENT,
+  'channels.sponsoredMessageReportResultAdsHidden': ReportResultKind.ADS_HIDDEN,
+  reportResultChooseOption: ReportResultKind.CHOOSE_OPTION
+});
+
+const URL_AUTH_RESULT_KIND_MAP = Object.freeze({
+  urlAuthResultAccepted: UrlAuthResultKind.ACCEPTED,
+  urlAuthResultRequest: UrlAuthResultKind.REQUEST,
+  urlAuthResultDefault: UrlAuthResultKind.DEFAULT
+});
+
+function kind(message) {
+  if(!message) return MessageKind.EMPTY;
+  return MESSAGE_KIND_MAP[message._] || MessageKind.EMPTY;
+}
+
+function isEmpty(message) {
+  return !message || message._ === 'messageEmpty';
+}
+
+function isService(message) {
+  return message?._ === 'messageService';
+}
+
+function isRegular(message) {
+  return message?._ === 'message';
+}
+
+function actionKind(actionOrMessage) {
+  const action = actionOrMessage?.action || actionOrMessage;
+  if(!action) return MessageActionKind.UNKNOWN;
+  return ACTION_KIND_MAP[action._] || MessageActionKind.UNKNOWN;
+}
+
+function replyHeaderKind(replyTo) {
+  if(!replyTo) return ReplyHeaderKind.NONE;
+  return REPLY_HEADER_KIND_MAP[replyTo._] || ReplyHeaderKind.NONE;
+}
+
+function typingActionKind(action) {
+  if(!action) return TypingActionKind.UNKNOWN;
+  return TYPING_ACTION_KIND_MAP[action._] || TypingActionKind.UNKNOWN;
+}
+
+export default Object.freeze({
+  kind,
+  isEmpty,
+  isService,
+  isRegular,
+  actionKind,
+  replyHeaderKind,
+  typingActionKind,
+  isOutgoing: (msg) => !!msg?.pFlags?.is_outgoing,
+  isOut: (msg) => !!msg?.pFlags?.out,
+  isScheduled: (msg) => !!msg?.pFlags?.is_scheduled,
+  isPinned: (msg) => !!msg?.pFlags?.pinned,
+  isPost: (msg) => !!msg?.pFlags?.post,
+  isUnread: (msg) => !!msg?.pFlags?.unread,
+  isMediaUnread: (msg) => !!msg?.pFlags?.media_unread,
+  isNoForwards: (msg) => !!msg?.pFlags?.noforwards,
+  isEditHide: (msg) => !!msg?.pFlags?.edit_hide,
+  isInvertMedia: (msg) => !!msg?.pFlags?.invert_media,
+  isSponsored: (msg) => !!msg?.pFlags?.sponsored,
+  isSponsoredRecommended: (msg) => !!msg?.pFlags?.recommended,
+  showSponsoredPeerPhoto: (msg) => !!msg?.pFlags?.show_peer_photo,
+  isSponsoredMessagesEmpty: (res) => !res || res._ === 'messages.sponsoredMessagesEmpty',
+  isSearchQueryFree: (flood) => !!flood?.pFlags?.query_is_free,
+  isComposeTone: (entity) => entity?._ === 'aiComposeTone',
+  isLocal: (msg) => !!isLocalMessage(msg),
+  isEphemeral: (msg) => !!isEphemeralMessage(msg),
+  isOwn: (msg) => !!isOwnMessage(msg),
+  isRestricted: (msg) => !!isMessageRestricted(msg),
+  isSingle: (msg) => !!msg?.pFlags?.is_single,
+  isCurrentlyTyping: (msg) => !!msg?.pFlags?.currentlyTyping,
+  isFakeForSavedMusic: (msg) => !!msg?.pFlags?.fakeForSavedMusic,
+  areReactionsPossible: (msg) => !!msg?.pFlags?.reactions_are_possible,
+  canReport: (msg) => !!msg?.pFlags?.can_report,
+  hasComments: (msgOrReplies) => !!(msgOrReplies?.replies?.pFlags?.comments || msgOrReplies?.pFlags?.comments),
+  isForumTopicReply: (replyTo) => !!replyTo?.pFlags?.forum_topic,
+  isQuoteReply: (replyTo) => !!replyTo?.pFlags?.quote,
+  isSavedOutForward: (fwd) => !!fwd?.pFlags?.saved_out,
+  isSuggestedPostAccepted: (post) => !!post?.pFlags?.accepted,
+  isSuggestedPostRejected: (post) => !!post?.pFlags?.rejected,
+  isActionAccepted: (action) => !!action?.pFlags?.accepted,
+  isActionDeclined: (action) => !!action?.pFlags?.declined,
+  isActionRejected: (action) => !!action?.pFlags?.rejected,
+  isActionExpired: (action) => !!action?.pFlags?.expired,
+  isActionMissed: (action) => !!action?.pFlags?.missed,
+  isActionVideo: (action) => !!action?.pFlags?.video,
+  isActionAttachMenu: (action) => !!action?.pFlags?.attach_menu,
+  isActionFromRequest: (action) => !!action?.pFlags?.from_request,
+  isActionFromOffer: (action) => !!action?.pFlags?.from_offer,
+  isActionForBoth: (action) => !!action?.pFlags?.for_both,
+  isActionSame: (action) => !!action?.pFlags?.same,
+  isActionStars: (action) => !!action?.pFlags?.stars,
+  isActionUpgrade: (action) => !!action?.pFlags?.upgrade,
+  isActionUpgraded: (action) => !!action?.pFlags?.upgraded,
+  isActionUpgradeSeparate: (action) => !!action?.pFlags?.upgrade_separate,
+  isActionPrepaidUpgrade: (action) => !!action?.pFlags?.prepaid_upgrade,
+  isActionViaGiveaway: (action) => !!action?.pFlags?.via_giveaway,
+  isActionRecurringInit: (action) => !!action?.pFlags?.recurring_init,
+  isActionRecurringUsed: (action) => !!action?.pFlags?.recurring_used,
+  isActionUnclaimed: (action) => !!action?.pFlags?.unclaimed,
+  isActionBalanceTooLow: (action) => !!action?.pFlags?.balance_too_low,
+  reportResultKind: (result) => (result && REPORT_RESULT_KIND_MAP[result._]) || ReportResultKind.UNKNOWN,
+  isReportOptionOptional: (result) => !!result?.pFlags?.optional,
+  urlAuthResultKind: (result) => (result && URL_AUTH_RESULT_KIND_MAP[result._]) || UrlAuthResultKind.UNKNOWN,
+  isUrlAuthRequestWriteAccess: (result) => !!result?.pFlags?.request_write_access,
+  media: (msg, onlyInner, index) => getMediaFromMessage(msg, onlyInner, index),
+  threadId: (msg, isForum) => (msg ? getMessageThreadId(msg, isForum) : undefined),
+  fwdFromName: (fwd) => (fwd ? getFwdFromName(fwd) : undefined),
+  senderPeerId: (msg) => {
+    if(!msg) return undefined;
+    if(msg.fromId !== undefined) return msg.fromId;
+    if(msg.from_id) return getPeerId(msg.from_id);
+    return msg.peerId;
+  }
+});

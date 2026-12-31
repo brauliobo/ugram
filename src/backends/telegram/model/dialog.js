@@ -1,0 +1,41 @@
+import {DialogKind, FolderKind} from '@backend/model/kinds.js';
+import {
+  isDialog,
+  isForumTopic,
+  isMonoforumDialog,
+  isSavedDialog
+} from '@appManagers/utils/dialogs/isDialog';
+
+const DIALOG_KIND_MAP = Object.freeze({
+  dialog: DialogKind.DIALOG,
+  forumTopic: DialogKind.FORUM_TOPIC,
+  forumTopicDeleted: DialogKind.FORUM_TOPIC_DELETED,
+  savedDialog: DialogKind.SAVED_DIALOG,
+  monoForumDialog: DialogKind.MONOFORUM_DIALOG
+});
+
+const FOLDER_KIND_MAP = Object.freeze({
+  dialogFilter: FolderKind.REGULAR,
+  dialogFilterChatlist: FolderKind.CHATLIST,
+  dialogFilterDefault: FolderKind.DEFAULT
+});
+
+export default Object.freeze({
+  kind: (dialog) => (dialog && DIALOG_KIND_MAP[dialog._]) || DialogKind.EMPTY,
+  folderKind: (filter) => (filter && FOLDER_KIND_MAP[filter._]) || FolderKind.EMPTY,
+  isDialog: (dialog) => isDialog(dialog),
+  isForumTopic: (dialog) => isForumTopic(dialog),
+  isForumTopicDeleted: (dialog) => dialog?._ === 'forumTopicDeleted',
+  isSavedDialog: (dialog) => isSavedDialog(dialog),
+  isMonoforumDialog: (dialog) => isMonoforumDialog(dialog),
+  isPinned: (dialog) => !!dialog?.pFlags?.pinned,
+  isUnreadMark: (dialog) => !!dialog?.pFlags?.unread_mark,
+  isHidden: (dialog) => !!dialog?.pFlags?.hidden,
+  isViewForumAsMessages: (dialog) => !!dialog?.pFlags?.view_forum_as_messages,
+  hasNoPaidMessagesException: (dialog) => !!dialog?.pFlags?.nopaid_messages_exception,
+  isDraft: (draft) => draft?._ === 'draftMessage',
+  isDraftNoWebpage: (draft) => !!draft?.pFlags?.no_webpage,
+  isFolderTitleNoAnimate: (filter) => !!filter?.pFlags?.title_noanimate,
+  hasFolderMyInvites: (filter) => !!filter?.pFlags?.has_my_invites,
+  isChatlistUpdates: (entity) => entity?._ === 'chatlistUpdates'
+});

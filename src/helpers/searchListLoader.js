@@ -4,6 +4,7 @@ import rootScope from '@lib/rootScope';
 import forEachReverse from '@helpers/array/forEachReverse';
 import filterChatPhotosMessages from '@helpers/filterChatPhotosMessages';
 import ListLoader from '@helpers/listLoader';
+import backend from '@backend';
 
 // * the filters whose every result the media viewer shows: a document search also has files it skips
 const POSITIONED_FILTERS = new Set([
@@ -21,10 +22,10 @@ export default class SearchListLoader extends ListLoader {
       loadMore: async(anchor, older, loadCount) => {
         const backLimit = older ? 0 : loadCount;
         let offsetId = anchor?.mid ?? this.searchContext.maxId;
-        if(!older) offsetId = await this.managers.appMessagesIdsManager.incrementMessageId(offsetId, 1);
+        if(!older) offsetId = await backend.messages.incrementMessageId(offsetId, 1);
 
         const peerId = this.searchContext.peerId || anchor?.peerId;
-        return this.managers.appMessagesManager.getHistory({
+        return backend.messages.getHistory({
           ...this.searchContext,
           peerId,
           offsetId,
@@ -136,7 +137,6 @@ export default class SearchListLoader extends ListLoader {
       this.onHistoryMultiappend(message);
     };
 
-    this.managers ??= rootScope.managers;
     rootScope.addEventListener('history_delete', this.onHistoryDelete);
     rootScope.addEventListener('history_multiappend', this.onHistoryMultiappend);
     rootScope.addEventListener('message_sent', this.onMessageSent);
@@ -148,7 +148,7 @@ export default class SearchListLoader extends ListLoader {
 
   async filterMids(mids) {
     const storageKey = `${this.searchContext.peerId}_${this.searchContext.isScheduled ? 'scheduled' : 'history'}`;
-    let filtered = await this.managers.appMessagesManager.filterMessagesByInputFilterFromStorage(
+    let filtered = await backend.messages.filterCachedMessages(
       this.searchContext.inputFilter._,
       mids,
       storageKey,
@@ -225,7 +225,7 @@ export default class SearchListLoader extends ListLoader {
     const {searchContext, reverse} = this;
     const generation = this.positionGeneration;
     const [result, rangeRead] = await Promise.all([
-      this.managers.appMessagesManager.getHistory({
+      backend.messages.getHistory({
         ...searchContext,
         offsetId: item.mid,
         limit: 1,
@@ -263,9 +263,9 @@ export default class SearchListLoader extends ListLoader {
     }
 
     const oldest = Math.min(...mids);
-    let offsetId = await this.managers.appMessagesIdsManager.incrementMessageId(Math.max(...mids), 1);
+    let offsetId = await backend.messages.incrementMessageId(Math.max(...mids), 1);
     for(let pages = 0; pages < GIVEN_RANGE_PAGES; ++pages) {
-      const page = await this.managers.appMessagesManager.getHistory({
+      const page = await backend.messages.getHistory({
         ...this.searchContext,
         offsetId,
         limit: GIVEN_RANGE_PAGE

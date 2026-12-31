@@ -1,4 +1,5 @@
 import {escapeHtml} from '@lib/export/exportWriters';
+import backend from '@backend';
 
 export const CONTACTS_EXPORT_ABOUT = 'If you allow access, your contacts are continuously synced with Telegram.';
 
@@ -55,16 +56,16 @@ async function resolveContactRecord(item, managers) {
   if(userId === undefined || userId === null) return undefined;
 
   let user;
-  if(typeof managers?.appUsersManager?.getUser === 'function') {
+  if(typeof backend.users.getUser === 'function') {
     try {
-      user = await managers.appUsersManager.getUser(userId);
+      user = await backend.users.getUser(userId);
     } catch{
       user = undefined;
     }
   }
-  if(!user && typeof managers?.appPeersManager?.getPeer === 'function') {
+  if(!user && typeof backend.peers.getPeer === 'function') {
     try {
-      user = await managers.appPeersManager.getPeer(userId);
+      user = await backend.peers.getPeer(userId);
     } catch{
       user = undefined;
     }
@@ -77,19 +78,12 @@ async function resolveContactRecord(item, managers) {
   return {id: userId};
 }
 
-export async function fetchExportContacts(managers, {exportDate} = {}) {
+export async function fetchExportContacts(_managers, {exportDate} = {}) {
   const fallbackDate = exportDate instanceof Date ? exportDate.toISOString() : '';
-  const usersManager = managers?.appUsersManager;
-  if(typeof usersManager?.getContacts !== 'function') {
-    return {
-      about: CONTACTS_EXPORT_ABOUT,
-      list: []
-    };
-  }
 
   let rawResult;
   try {
-    rawResult = await usersManager.getContacts();
+    rawResult = await backend.users.getContacts();
   } catch{
     return {
       about: CONTACTS_EXPORT_ABOUT,

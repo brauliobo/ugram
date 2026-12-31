@@ -10,6 +10,7 @@ import callsController from '@lib/calls/callsController';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import rtmpCallsController from '@lib/calls/rtmpCallsController';
 import {AppMediaViewerRtmp} from '@components/mediaViewer/rtmp';
+import backend from '@backend';
 
 export const callMethods = {
   async callUser(userId, type) {
@@ -17,7 +18,7 @@ export const callMethods = {
     if(call) {
       return;
     }
-    const userFull = await this.managers.appProfileManager.getProfile(userId);
+    const userFull = await backend.profile.getProfile(userId);
     if(userFull.pFlags.phone_calls_private) {
       wrapPeerTitle({peerId: userId.toPeerId()}).then((element) => {
         return confirmationPopup({
@@ -95,9 +96,9 @@ export const callMethods = {
 
   async joinGroupCall(peerId, groupCallId) {
     const chatId = peerId.toChatId();
-    const hasRights = await this.managers.appChatsManager.hasRights(chatId, 'manage_call');
+    const hasRights = await backend.chats.hasRights(chatId, 'manage_call');
     const next = async() => {
-      const chatFull = await this.managers.appProfileManager.getChatFull(chatId);
+      const chatFull = await backend.profile.getChatFull(chatId);
       if(chatFull._ === 'communityFull') {
         return;
       }
@@ -107,13 +108,13 @@ export const callMethods = {
         if(!hasRights) {
           return;
         }
-        call = await this.managers.appGroupCallsManager.createGroupCall(chatId);
+        call = await backend.calls.createGroupCall(chatId);
       } else {
         call = chatFull.call;
       }
       let joinAsPeerId;
       let rememberJoinAs = false;
-      const joinAs = await this.managers.appGroupCallsManager.getGroupCallJoinAs(chatId).catch(() => undefined);
+      const joinAs = await backend.calls.getGroupCallJoinAs(chatId).catch(() => undefined);
       const defaultJoinAs = joinAs?.defaultPeerId && joinAs.peerIds.some((peerId) => String(peerId) === String(joinAs.defaultPeerId)) ?
         joinAs.defaultPeerId :
         undefined;
@@ -121,7 +122,7 @@ export const callMethods = {
         const {default: showGroupCallJoinAsPopup} = await import('@components/groupCall/joinAsPopup');
         const selected = await showGroupCallJoinAsPopup({
           peers: joinAs.peerIds,
-          selectedPeerId: defaultJoinAs || this.managers.appPeersManager.peerId
+          selectedPeerId: defaultJoinAs || rootScope.myId
         }).catch(() => undefined);
         if(!selected) {
           return;
@@ -131,11 +132,11 @@ export const callMethods = {
       }
       groupCallsController.joinGroupCall(chatId, call.id, true, false, undefined, joinAsPeerId);
       if(rememberJoinAs && joinAsPeerId !== undefined) {
-        void this.managers.appGroupCallsManager.saveDefaultGroupCallJoinAs(chatId, joinAsPeerId).catch(() => undefined);
+        void backend.calls.saveDefaultGroupCallJoinAs(chatId, joinAsPeerId).catch(() => undefined);
       }
     };
     if(groupCallId) {
-      const groupCall = await this.managers.appGroupCallsManager.getGroupCallFull(groupCallId);
+      const groupCall = await backend.calls.getGroupCallFull(groupCallId);
       if(groupCall._ === 'groupCallDiscarded') {
         if(!hasRights) {
           toastNew({

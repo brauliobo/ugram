@@ -45,6 +45,7 @@ import {
   normalizeNotifyPeerTypeSettings,
   setPromiseMiddleware
 } from '@lib/appDialogsManager/shared';
+import backend from '@backend';
 
 export const dialogRenderingMethods = {
   setLastMessageN(options) {
@@ -143,7 +144,7 @@ export const dialogRenderingMethods = {
     ) {
       return;
     }
-    const dialogs = await this.managers.dialogsStorage.getFolderDialogs(peerId, true);
+    const dialogs = await backend.dialogs.getFolderDialogs(peerId, true);
     const topics = dialogs.filter(isForumTopic);
     return projectRecentForumTopics(topics, (topic) => {
       return apiManagerProxy.getMessageByPeer(peerId, topic.top_message)?.date || topic.date;
@@ -429,9 +430,9 @@ export const dialogRenderingMethods = {
       const promises = Promise.all([
         localMuted !== undefined ?
           localMuted :
-          this.managers.appNotificationsManager.isPeerLocalMuted({peerId: peerId, respectType: true, threadId: isTopic ? dialog.id : undefined}),
+          backend.account.isPeerLocalMuted({peerId: peerId, respectType: true, threadId: isTopic ? dialog.id : undefined}),
         !isSaved ? this.getLastMessageForDialog(dialog) : undefined,
-        localPinned !== undefined ? localPinned : this.managers.dialogsStorage.isDialogPinned(peerId, activeFilterId),
+        localPinned !== undefined ? localPinned : backend.dialogs.isDialogPinned(peerId, activeFilterId),
         localUnread,
         shouldCheckForumUnread ? (() => {
           if(resolvedForumUnreadCount !== undefined) {
@@ -439,7 +440,7 @@ export const dialogRenderingMethods = {
           }
           const topics = getForumTopics(peerId);
           const localCount = topics.length ? readForumUnreadCount(topics) : {count: 0, hasUnmuted: false};
-          void this.managers.dialogsStorage.getForumUnreadCount(peerId, true).then((fresh) => {
+          void backend.dialogs.getForumUnreadCount(peerId, true).then((fresh) => {
             if(!fresh || (fresh.count === localCount.count && fresh.hasUnmuted === localCount.hasUnmuted)) {
               return;
             }
@@ -543,7 +544,7 @@ export const dialogRenderingMethods = {
     if(typeof dialog !== 'object') {
       let originalDialog;
       if(monoforumParentPeerId) {
-        originalDialog = await this.managers.monoforumDialogsStorage.getDialogByParent(monoforumParentPeerId, dialog);
+        originalDialog = await backend.dialogs.getMonoforumDialogByParent(monoforumParentPeerId, dialog);
         if(!originalDialog) {
           return {
             peerId: dialog || NULL_PEER_ID,
@@ -552,7 +553,7 @@ export const dialogRenderingMethods = {
         }
       } else if(threadOrSavedId) {
         if(dialog === rootScope.myId) {
-          originalDialog = await this.managers.dialogsStorage.getAnyDialog(dialog, threadOrSavedId);
+          originalDialog = await backend.dialogs.getAnyDialog(dialog, threadOrSavedId);
           if(!originalDialog) {
             const peerId = dialog || NULL_PEER_ID;
             return {
@@ -561,7 +562,7 @@ export const dialogRenderingMethods = {
             };
           }
         } else {
-          originalDialog = await this.managers.dialogsStorage.getForumTopic(dialog, threadOrSavedId);
+          originalDialog = await backend.dialogs.getForumTopic(dialog, threadOrSavedId);
           if(!originalDialog) {
             const peerId = dialog || NULL_PEER_ID;
             return {
@@ -571,12 +572,12 @@ export const dialogRenderingMethods = {
           }
         }
       } else {
-        originalDialog = getDialog(dialog) || await this.managers.appMessagesManager.getDialogOnly(dialog);
+        originalDialog = getDialog(dialog) || await backend.messages.getDialogOnly(dialog);
         if(!originalDialog) {
           const peerId = dialog || NULL_PEER_ID;
           return {
             peerId,
-            peer: await this.managers.appPeersManager.getOutputPeer(peerId),
+            peer: await backend.peers.resolveOutputPeer(peerId),
             pFlags: {}
           };
         }
@@ -619,16 +620,16 @@ export const dialogRenderingMethods = {
             monoforumThreadId: options.monoforumParentPeerId ? options.peerId : undefined,
             limit: 50
           };
-          const readMaxId = await this.managers.appMessagesManager.getReadMaxIdIfUnread(options.peerId, options.threadId);
+          const readMaxId = await backend.messages.getReadMaxIdIfUnread(options.peerId, options.threadId);
           if(readMaxId) {
             const limit = Math.floor(getHistoryOptions.limit / 2);
-            await this.managers.appMessagesManager.getHistory(Object.assign({}, getHistoryOptions, {
+            await backend.messages.getHistory(Object.assign({}, getHistoryOptions, {
               offsetId: readMaxId || undefined,
               backLimit: readMaxId ? limit : undefined,
               limit
             }));
           }
-          return this.managers.appMessagesManager.getHistory(getHistoryOptions);
+          return backend.messages.getHistory(getHistoryOptions);
         }
       };
       this.lazyLoadQueue.push(lazyLoadElement);
@@ -660,7 +661,7 @@ export const dialogRenderingMethods = {
             this.xd.setOnlineStatus(dialogElement.dom.avatarEl.node, true);
           }
         } else {
-          promises.push(this.managers.appUsersManager.getUserStatus(userId).then((status) => {
+          promises.push(backend.users.getUserStatus(userId).then((status) => {
             if(status?._ === 'userStatusOnline') {
               this.xd.setOnlineStatus(dialogElement.dom.avatarEl.node, true);
             }
@@ -740,7 +741,7 @@ export const dialogRenderingMethods = {
         popup = p;
       }
     }).then(() => {
-      this.managers.appMessagesManager.cancelPendingMessage(randomId).then((wasCanceled) => {
+      backend.messages.cancelPendingMessage(randomId).then((wasCanceled) => {
         if(!wasCanceled) {
           onSent();
         }

@@ -1,0 +1,664 @@
+import {
+  BusinessScheduleKind,
+  EmojiGroupKind,
+  EmojiStatusKind,
+  PeerFullKind,
+  PeerKind,
+  PeerRefKind,
+  PeerStatusKind,
+  StatsKind
+} from '@backend/model/kinds.js';
+import hasRights from '@appManagers/utils/chats/hasRights';
+import isCommunityUtil from '@appManagers/utils/communities/isCommunity';
+import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
+import getPeerId from '@appManagers/utils/peers/getPeerId';
+import getPeerPhoto from '@appManagers/utils/peers/getPeerPhoto';
+import isPeerRestricted from '@appManagers/utils/peers/isPeerRestricted';
+import canSendToUser from '@appManagers/utils/users/canSendToUser';
+
+const PEER_KIND_MAP = Object.freeze({
+  user: PeerKind.USER,
+  chat: PeerKind.GROUP,
+  chatForbidden: PeerKind.GROUP,
+  channel: PeerKind.CHANNEL,
+  channelForbidden: PeerKind.CHANNEL,
+  community: PeerKind.COMMUNITY,
+  communityForbidden: PeerKind.COMMUNITY,
+  userEmpty: PeerKind.EMPTY,
+  chatEmpty: PeerKind.EMPTY
+});
+
+const PEER_REF_KIND_MAP = Object.freeze({
+  peerUser: PeerRefKind.USER,
+  peerChat: PeerRefKind.CHAT,
+  peerChannel: PeerRefKind.CHANNEL
+});
+
+const PEER_FULL_KIND_MAP = Object.freeze({
+  userFull: PeerFullKind.USER,
+  chatFull: PeerFullKind.CHAT,
+  channelFull: PeerFullKind.CHANNEL,
+  communityFull: PeerFullKind.COMMUNITY
+});
+
+const STATUS_KIND_MAP = Object.freeze({
+  userStatusOnline: PeerStatusKind.ONLINE,
+  userStatusOffline: PeerStatusKind.OFFLINE,
+  userStatusRecently: PeerStatusKind.RECENTLY,
+  userStatusLastWeek: PeerStatusKind.LAST_WEEK,
+  userStatusLastMonth: PeerStatusKind.LAST_MONTH
+});
+
+const EMOJI_STATUS_KIND_MAP = Object.freeze({
+  emojiStatus: EmojiStatusKind.REGULAR,
+  emojiStatusUntil: EmojiStatusKind.REGULAR,
+  emojiStatusCollectible: EmojiStatusKind.COLLECTIBLE,
+  emojiStatusEmpty: EmojiStatusKind.EMPTY
+});
+
+const EMOJI_GROUP_KIND_MAP = Object.freeze({
+  emojiGroup: EmojiGroupKind.REGULAR,
+  emojiGroupPremium: EmojiGroupKind.PREMIUM,
+  emojiGroupGreeting: EmojiGroupKind.GREETING
+});
+
+const BUSINESS_SCHEDULE_MAP = Object.freeze({
+  businessAwayMessageScheduleAlways: BusinessScheduleKind.ALWAYS,
+  businessAwayMessageScheduleCustom: BusinessScheduleKind.CUSTOM,
+  businessAwayMessageScheduleOutsideWorkHours: BusinessScheduleKind.OUTSIDE_WORK_HOURS
+});
+
+const STATS_KIND_MAP = Object.freeze({
+  'stats.broadcastStats': StatsKind.BROADCAST,
+  'stats.megagroupStats': StatsKind.SUPERGROUP,
+  statsGraph: StatsKind.GRAPH,
+  statsGraphAsync: StatsKind.GRAPH_ASYNC,
+  statsGraphError: StatsKind.GRAPH_ERROR,
+  statsAbsValueAndPrev: StatsKind.ABS_VALUE,
+  statsPercentValue: StatsKind.PERCENT_VALUE,
+  statsGroupTopAdmin: StatsKind.TOP_ADMIN,
+  statsGroupTopPoster: StatsKind.TOP_POSTER,
+  postInteractionCountersMessage: StatsKind.INTERACTION_MESSAGE,
+  postInteractionCountersStory: StatsKind.INTERACTION_STORY
+});
+
+function kind(peer) {
+  if(!peer) return PeerKind.EMPTY;
+  return PEER_KIND_MAP[peer._] || PeerKind.EMPTY;
+}
+
+function refKind(peerRef) {
+  if(!peerRef) return PeerRefKind.EMPTY;
+  return PEER_REF_KIND_MAP[peerRef._] || PeerRefKind.EMPTY;
+}
+
+function fullKind(fullPeer) {
+  if(!fullPeer) return PeerFullKind.EMPTY;
+  return PEER_FULL_KIND_MAP[fullPeer._] || PeerFullKind.EMPTY;
+}
+
+function isEmpty(peer) {
+  return !peer || peer._ === 'userEmpty' || peer._ === 'chatEmpty';
+}
+
+function isForbidden(peer) {
+  return !!peer && (
+    peer._ === 'chatForbidden' ||
+    peer._ === 'channelForbidden' ||
+    peer._ === 'communityForbidden'
+  );
+}
+
+function isUser(peer) {
+  return peer?._ === 'user';
+}
+
+function isChat(peer) {
+  return peer?._ === 'chat' || peer?._ === 'chatForbidden';
+}
+
+function isChannel(peer) {
+  return peer?._ === 'channel' || peer?._ === 'channelForbidden';
+}
+
+function isCommunity(peer) {
+  return isCommunityUtil(peer);
+}
+
+function isMegagroup(peer) {
+  return !!peer?.pFlags?.megagroup;
+}
+
+function isBroadcast(peer) {
+  return isChannel(peer) && !isMegagroup(peer);
+}
+
+function isBroadcastGroup(peer) {
+  return !!peer?.pFlags?.gigagroup;
+}
+
+function isBot(peer) {
+  return peer?._ === 'user' && !!peer?.pFlags?.bot;
+}
+
+function isForum(peer) {
+  return !!peer?.pFlags?.forum;
+}
+
+function isForumTabs(peer) {
+  return !!peer?.pFlags?.forum_tabs;
+}
+
+function isMonoforum(peer) {
+  return peer?._ === 'channel' && !!peer?.pFlags?.monoforum;
+}
+
+function isMonoforumDisabled(peer) {
+  return !!peer?.pFlags?.monoforum_disabled;
+}
+
+function isAnyGroup(peer) {
+  return !!peer &&
+    !isBroadcast(peer) &&
+    peer._ !== 'user' &&
+    peer._ !== 'userEmpty' &&
+    peer._ !== 'chatEmpty' &&
+    !isCommunityUtil(peer);
+}
+
+function isLikeGroup(peer) {
+  return isAnyGroup(peer) || !!peer?.pFlags?.signature_profiles;
+}
+
+function isSelf(peer) {
+  return !!peer?.pFlags?.self;
+}
+
+function isContact(peer) {
+  return !!peer?.pFlags?.contact;
+}
+
+function isDeleted(peer) {
+  return !!peer?.pFlags?.deleted;
+}
+
+function isDeactivated(peer) {
+  return !!peer?.pFlags?.deactivated;
+}
+
+function isCreator(peer) {
+  return !!peer?.pFlags?.creator;
+}
+
+function isLeft(peer) {
+  return !!peer?.pFlags?.left;
+}
+
+function isKicked(peer) {
+  return !!peer?.pFlags?.kicked;
+}
+
+function isMin(peer) {
+  return !!peer?.pFlags?.min;
+}
+
+function isPremium(peer) {
+  return !!peer?.pFlags?.premium;
+}
+
+function isVerified(peer) {
+  return !!peer?.pFlags?.verified;
+}
+
+function isScam(peer) {
+  return !!peer?.pFlags?.scam;
+}
+
+function isFake(peer) {
+  return !!peer?.pFlags?.fake;
+}
+
+function isSupport(peer) {
+  return !!peer?.pFlags?.support;
+}
+
+function isRestricted(peer, canChangeSensitive) {
+  return !!isPeerRestricted(peer, canChangeSensitive);
+}
+
+function isBlocked(fullPeer) {
+  return !!fullPeer?.pFlags?.blocked;
+}
+
+function hasCallActive(peer) {
+  return !!peer?.pFlags?.call_active;
+}
+
+function hasCallNotEmpty(peer) {
+  return !!peer?.pFlags?.call_not_empty;
+}
+
+function isJoinToSend(peer) {
+  return !!peer?.pFlags?.join_to_send;
+}
+
+function isJoinRequest(peer) {
+  return !!peer?.pFlags?.join_request;
+}
+
+function isSlowmodeEnabled(peer) {
+  return !!peer?.pFlags?.slowmode_enabled;
+}
+
+function hasSignatures(peer) {
+  return !!peer?.pFlags?.signatures;
+}
+
+function hasSignatureProfiles(peer) {
+  return !!peer?.pFlags?.signature_profiles;
+}
+
+function hasAutotranslation(peer) {
+  return !!peer?.pFlags?.autotranslation;
+}
+
+function hasNoForwards(peer, fullPeer) {
+  if(peer?._ === 'user') {
+    return !!(fullPeer?.pFlags?.noforwards_my_enabled || fullPeer?.pFlags?.noforwards_peer_enabled);
+  }
+  return !!peer?.pFlags?.noforwards;
+}
+
+function isPremiumRequired(peer, fullPeer, premium) {
+  if(peer?._ !== 'user') return false;
+  return !premium && !!(fullPeer?.pFlags?.contact_require_premium || peer.pFlags?.contact_require_premium);
+}
+
+function isBotAttachMenu(peer) {
+  return !!peer?.pFlags?.bot_attach_menu;
+}
+
+function isBotCanEdit(peer) {
+  return !!peer?.pFlags?.bot_can_edit;
+}
+
+function isBotCanManageEmojiStatus(peer) {
+  return !!peer?.pFlags?.bot_can_manage_emoji_status;
+}
+
+function isBotForumView(peer) {
+  return !!peer?.pFlags?.bot_forum_view;
+}
+
+function isBotGuard(peer) {
+  return !!peer?.pFlags?.bot_guard;
+}
+
+function isBotGuestChat(peer) {
+  return !!peer?.pFlags?.bot_guestchat;
+}
+
+function isBotHasMainApp(peer) {
+  return !!peer?.pFlags?.bot_has_main_app;
+}
+
+function isBotNoChats(peer) {
+  return !!peer?.pFlags?.bot_nochats;
+}
+
+function isCollapsedInDialogs(peer) {
+  return !!peer?.pFlags?.collapsed_in_dialogs;
+}
+
+function hasPhoneCallsAvailable(fullPeer) {
+  return !!fullPeer?.pFlags?.phone_calls_available;
+}
+
+function hasPhoneCallsPrivate(fullPeer) {
+  return !!fullPeer?.pFlags?.phone_calls_private;
+}
+
+function hasVideoCallsAvailable(fullPeer) {
+  return !!fullPeer?.pFlags?.video_calls_available;
+}
+
+function isCallRequestsDisabled(fullPeer) {
+  return !!fullPeer?.pFlags?.call_requests_disabled;
+}
+
+function isVoiceMessagesForbidden(fullPeer) {
+  return !!fullPeer?.pFlags?.voice_messages_forbidden;
+}
+
+function isTranslationsDisabled(fullPeer) {
+  return !!fullPeer?.pFlags?.translations_disabled;
+}
+
+function canViewParticipants(fullPeer) {
+  return !!fullPeer?.pFlags?.can_view_participants;
+}
+
+function canViewStats(fullPeer) {
+  return !!fullPeer?.pFlags?.can_view_stats;
+}
+
+function canSetLocation(fullPeer) {
+  return !!fullPeer?.pFlags?.can_set_location;
+}
+
+function canSetStickers(fullPeer) {
+  return !!fullPeer?.pFlags?.can_set_stickers;
+}
+
+function isPaidMediaAllowed(fullPeer) {
+  return !!fullPeer?.pFlags?.paid_media_allowed;
+}
+
+function isPaidReactionsAvailable(fullPeer) {
+  return !!fullPeer?.pFlags?.paid_reactions_available;
+}
+
+function hasHiddenPrehistory(fullPeer) {
+  return !!fullPeer?.pFlags?.hidden_prehistory;
+}
+
+function hasStoriesPinnedAvailable(fullPeer) {
+  return !!fullPeer?.pFlags?.stories_pinned_available;
+}
+
+function displayGiftsButton(fullPeer) {
+  return !!fullPeer?.pFlags?.display_gifts_button;
+}
+
+function canPinMessage(peer) {
+  return peer?._ === 'user' || !!hasRights(peer, 'pin_messages');
+}
+
+function canSend(peer, action = 'send_messages', options = {}) {
+  if(isPeerRestricted(peer, options.canChangeSensitive)) return false;
+  if(options.freezeAppealPeerId && options.peerId !== options.freezeAppealPeerId) return false;
+  if(peer?._ === 'user') return !!canSendToUser(peer);
+  if(options.topicClosed && !options.canManageTopic) return false;
+  return !!hasRights(peer, action, undefined, options.isThread);
+}
+
+function canManageDirectMessages(peer, resolvePeer) {
+  if(peer?._ !== 'channel') return false;
+  let chat = peer;
+  if(chat.pFlags?.monoforum && chat.linked_monoforum_id && resolvePeer) {
+    chat = resolvePeer(chat.linked_monoforum_id.toPeerId(true)) || chat;
+  }
+  return !!chat.admin_rights?.pFlags?.manage_direct_messages;
+}
+
+function hasAdminRight(peer, right) {
+  return !!peer?.admin_rights?.pFlags?.[right];
+}
+
+function hasBannedRight(peer, right) {
+  return !!peer?.banned_rights?.pFlags?.[right];
+}
+
+function hasDefaultBannedRight(peer, right) {
+  return !!peer?.default_banned_rights?.pFlags?.[right];
+}
+
+function paidMessagesStars(peer, fullPeer) {
+  const stars = fullPeer?.send_paid_messages_stars ?? peer?.send_paid_messages_stars;
+  return stars ? +stars : undefined;
+}
+
+function statusKind(peerOrStatus) {
+  const status = peerOrStatus?.status || peerOrStatus;
+  if(!status) return PeerStatusKind.EMPTY;
+  return STATUS_KIND_MAP[status._] || PeerStatusKind.EMPTY;
+}
+
+function emojiStatusKind(status) {
+  if(!status) return EmojiStatusKind.EMPTY;
+  return EMOJI_STATUS_KIND_MAP[status._] || EmojiStatusKind.EMPTY;
+}
+
+function emojiGroupKind(group) {
+  if(!group) return EmojiGroupKind.REGULAR;
+  return EMOJI_GROUP_KIND_MAP[group._] || EmojiGroupKind.REGULAR;
+}
+
+function businessScheduleKind(schedule) {
+  if(!schedule) return BusinessScheduleKind.ALWAYS;
+  return BUSINESS_SCHEDULE_MAP[schedule._] || BusinessScheduleKind.ALWAYS;
+}
+
+function isBusinessAwayOfflineOnly(away) {
+  return !!away?.pFlags?.offline_only;
+}
+
+function isBusinessBotCanReply(settings) {
+  return !!settings?.pFlags?.business_bot_can_reply;
+}
+
+function isBusinessBotPaused(settings) {
+  return !!settings?.pFlags?.business_bot_paused;
+}
+
+function isBusinessRecipientsContacts(recipients) {
+  return !!recipients?.pFlags?.contacts;
+}
+
+function isBusinessRecipientsNonContacts(recipients) {
+  return !!recipients?.pFlags?.non_contacts;
+}
+
+function isBusinessRecipientsExistingChats(recipients) {
+  return !!recipients?.pFlags?.existing_chats;
+}
+
+function isBusinessRecipientsNewChats(recipients) {
+  return !!recipients?.pFlags?.new_chats;
+}
+
+function isBusinessRecipientsExcludeSelected(recipients) {
+  return !!recipients?.pFlags?.exclude_selected;
+}
+
+function isUsernameActive(username) {
+  return !!username?.pFlags?.active;
+}
+
+function isUsernameEditable(username) {
+  return !!username?.pFlags?.editable;
+}
+
+function isSponsoredPeer(entity) {
+  return entity?._ === 'sponsoredPeer';
+}
+
+function isAttachMenuBotInactive(bot) {
+  return !!bot?.pFlags?.inactive;
+}
+
+function showInAttachMenu(bot) {
+  return !!bot?.pFlags?.show_in_attach_menu;
+}
+
+function showInSideMenu(bot) {
+  return !!bot?.pFlags?.show_in_side_menu;
+}
+
+function hasAttachMenuSettings(bot) {
+  return !!bot?.pFlags?.has_settings;
+}
+
+function needsSideMenuDisclaimer(bot) {
+  return !!bot?.pFlags?.side_menu_disclaimer_needed;
+}
+
+function isBoostMine(boost) {
+  return !!boost?.pFlags?.my_boost;
+}
+
+function isBoostUnclaimed(boost) {
+  return !!boost?.pFlags?.unclaimed;
+}
+
+function peerId(peerRef) {
+  return getPeerId(peerRef);
+}
+
+function id(peer) {
+  return peer?.id;
+}
+
+function activeUsernames(peer) {
+  return peer ? getPeerActiveUsernames(peer) : [];
+}
+
+function hasPhoto(peer) {
+  return !!getPeerPhoto(peer);
+}
+
+function isPhotoEmpty(photo) {
+  return !photo || photo._ === 'chatPhotoEmpty' || photo._ === 'userProfilePhotoEmpty';
+}
+
+function isUserProfilePhoto(photo) {
+  return photo?._ === 'userProfilePhoto';
+}
+
+function isPhotoPersonal(photo) {
+  return !!photo?.pFlags?.personal;
+}
+
+function hasPhotoVideo(photo) {
+  return !!photo?.pFlags?.has_video;
+}
+
+function isChannelLocation(location) {
+  return location?._ === 'channelLocation';
+}
+
+function statsKind(stats) {
+  if(!stats) return StatsKind.UNKNOWN;
+  return STATS_KIND_MAP[stats._] || StatsKind.UNKNOWN;
+}
+
+function isStatsValueAverage(value) {
+  return !!value?.pFlags?.value_is_average;
+}
+
+function isSendAsPremiumRequired(sendAs) {
+  return !!sendAs?.pFlags?.premium_required;
+}
+
+export default Object.freeze({
+  kind,
+  refKind,
+  fullKind,
+  isEmpty,
+  isForbidden,
+  isUser,
+  isChat,
+  isChannel,
+  isCommunity,
+  isMegagroup,
+  isBroadcast,
+  isBroadcastGroup,
+  isBot,
+  isForum,
+  isForumTabs,
+  isMonoforum,
+  isMonoforumDisabled,
+  isAnyGroup,
+  isLikeGroup,
+  isSelf,
+  isContact,
+  isDeleted,
+  isDeactivated,
+  isCreator,
+  isLeft,
+  isKicked,
+  isMin,
+  isPremium,
+  isVerified,
+  isScam,
+  isFake,
+  isSupport,
+  isRestricted,
+  isBlocked,
+  hasCallActive,
+  hasCallNotEmpty,
+  isJoinToSend,
+  isJoinRequest,
+  isSlowmodeEnabled,
+  hasSignatures,
+  hasSignatureProfiles,
+  hasAutotranslation,
+  hasNoForwards,
+  isPremiumRequired,
+  isBotAttachMenu,
+  isBotCanEdit,
+  isBotCanManageEmojiStatus,
+  isBotForumView,
+  isBotGuard,
+  isBotGuestChat,
+  isBotHasMainApp,
+  isBotNoChats,
+  isCollapsedInDialogs,
+  hasPhoneCallsAvailable,
+  hasPhoneCallsPrivate,
+  hasVideoCallsAvailable,
+  isCallRequestsDisabled,
+  isVoiceMessagesForbidden,
+  isTranslationsDisabled,
+  canViewParticipants,
+  canViewStats,
+  canSetLocation,
+  canSetStickers,
+  isPaidMediaAllowed,
+  isPaidReactionsAvailable,
+  hasHiddenPrehistory,
+  hasStoriesPinnedAvailable,
+  displayGiftsButton,
+  canPinMessage,
+  canSend,
+  canManageDirectMessages,
+  hasAdminRight,
+  hasBannedRight,
+  hasDefaultBannedRight,
+  hasRights: (peer, action, rights, isThread) => !!hasRights(peer, action, rights, isThread),
+  paidMessagesStars,
+  statusKind,
+  emojiStatusKind,
+  emojiGroupKind,
+  businessScheduleKind,
+  isBusinessAwayOfflineOnly,
+  isBusinessBotCanReply,
+  isBusinessBotPaused,
+  isBusinessRecipientsContacts,
+  isBusinessRecipientsNonContacts,
+  isBusinessRecipientsExistingChats,
+  isBusinessRecipientsNewChats,
+  isBusinessRecipientsExcludeSelected,
+  isUsernameActive,
+  isUsernameEditable,
+  isSponsoredPeer,
+  isAttachMenuBotInactive,
+  showInAttachMenu,
+  showInSideMenu,
+  hasAttachMenuSettings,
+  needsSideMenuDisclaimer,
+  isBoostMine,
+  isBoostUnclaimed,
+  peerId,
+  id,
+  activeUsernames,
+  hasPhoto,
+  isPhotoEmpty,
+  isUserProfilePhoto,
+  isPhotoPersonal,
+  hasPhotoVideo,
+  isChannelLocation,
+  statsKind,
+  isStatsValueAverage,
+  isSendAsPremiumRequired
+});

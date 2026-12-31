@@ -23,6 +23,7 @@ import {useAppState} from '@stores/appState';
 import {openWebAppInAppBrowser, openGameInAppBrowser} from '@components/browser';
 import IS_WEB_APP_BROWSER_SUPPORTED from '@environment/webAppBrowserSupport';
 import safeWindowOpen from '@helpers/dom/safeWindowOpen';
+import backend from '@backend';
 
 export const webAppsAndAuthMethods = {
   async confirmBotWebViewInner({botId, requestWriteAccess, showDisclaimer}) {
@@ -79,7 +80,7 @@ export const webAppsAndAuthMethods = {
   },
 
   async toggleBotInAttachMenu(botId, enable, attachMenuBot) {
-    attachMenuBot ?? (attachMenuBot = await this.managers.appAttachMenuBotsManager.getAttachMenuBot(botId));
+    attachMenuBot ?? (attachMenuBot = await backend.bots.getAttachMenuBot(botId));
     if(!!attachMenuBot.pFlags.inactive === !enable) {
       return attachMenuBot;
     }
@@ -87,7 +88,7 @@ export const webAppsAndAuthMethods = {
       await this.confirmBotWebViewInner({botId, showDisclaimer: true});
       await this.pushBotIdAsConfirmed(botId);
       const haveWriteAccess = true;
-      await this.managers.appAttachMenuBotsManager.toggleBotInAttachMenu(botId, true, haveWriteAccess);
+      await backend.bots.toggleBotInAttachMenu(botId, true, haveWriteAccess);
       // installed
       delete attachMenuBot.pFlags.inactive;
       toastNew({
@@ -98,7 +99,7 @@ export const webAppsAndAuthMethods = {
         langPackArguments: [wrapEmojiText(attachMenuBot.short_name)]
       });
     } else {
-      await this.managers.appAttachMenuBotsManager.toggleBotInAttachMenu(botId, false);
+      await backend.bots.toggleBotInAttachMenu(botId, false);
       attachMenuBot.pFlags.inactive = true;
       toastNew({
         langPackKey: attachMenuBot.pFlags.show_in_attach_menu && attachMenuBot.pFlags.show_in_side_menu ?
@@ -142,7 +143,7 @@ export const webAppsAndAuthMethods = {
     delete options.joinChat;
     if(!joinChat && !options.attachMenuBot) {
       try {
-        options.attachMenuBot = await this.managers.appAttachMenuBotsManager.getAttachMenuBot(options.botId);
+        options.attachMenuBot = await backend.bots.getAttachMenuBot(options.botId);
       } catch{}
     }
     if(!options.noConfirmation) {
@@ -187,8 +188,8 @@ export const webAppsAndAuthMethods = {
       }
       const cacheKey = cacheKeyArr.join('-');
       const webViewResultUrl = joinChat ?
-        await this.managers.appChatInvitesManager.requestChatJoinWebView(joinChat.queryId, options.themeParams) :
-        await this.managers.appAttachMenuBotsManager.requestWebView(options);
+        await backend.chats.requestChatJoinWebView(joinChat.queryId, options.themeParams) :
+        await backend.bots.requestWebView(options);
       if(joinChat && !joinChat.flow.active) {
         return;
       }
@@ -303,7 +304,7 @@ export const webAppsAndAuthMethods = {
       return;
     }
     try {
-      const callbackAnswer = await this.managers.appInlineBotsManager.callbackButtonClick(message.peerId, message.mid, undefined, true);
+      const callbackAnswer = await backend.bots.callbackButtonClick(message.peerId, message.mid, undefined, true);
       if(!callbackAnswer?.url) {
         return;
       }
@@ -363,11 +364,11 @@ export const webAppsAndAuthMethods = {
         }
         const [logInChecked, allowMessagesChecked] = await confirmationPromise;
         if(!logInChecked) {
-          await this.managers.appSeamlessLoginManager.declineUrlAuth(url).catch(() => {});
+          await backend.account.declineUrlAuth(url).catch(() => {});
           openWindow(url);
           return;
         }
-        const result = await this.managers.appSeamlessLoginManager.acceptUrlAuth(url, peerId, mid, buttonId, allowMessagesChecked);
+        const result = await backend.account.acceptUrlAuth(url, peerId, mid, buttonId, allowMessagesChecked);
         return onUrlAuthResult(result);
       } else if(urlAuthResult._ === 'urlAuthResultAccepted') {
         onUrlAuthResultAccepted(urlAuthResult);
@@ -375,7 +376,7 @@ export const webAppsAndAuthMethods = {
         openWindow(url);
       }
     };
-    return this.managers.appSeamlessLoginManager.requestUrlAuth(url, peerId, mid, buttonId).then((urlAuthResult) => {
+    return backend.account.requestUrlAuth(url, peerId, mid, buttonId).then((urlAuthResult) => {
       onUrlAuthResult(urlAuthResult);
     });
   },
@@ -384,8 +385,8 @@ export const webAppsAndAuthMethods = {
     let appConfig, config;
     rootScope.addEventListener('app_config', (_appConfig) => appConfig = _appConfig);
     rootScope.addEventListener('config', (_config) => config = _config);
-    this.managers.apiManager.getAppConfig().then((_appConfig) => appConfig = _appConfig);
-    this.managers.apiManager.getConfig().then((_config) => config = _config);
+    backend.session.getAppConfig().then((_appConfig) => appConfig = _appConfig);
+    backend.session.getConfig().then((_config) => config = _config);
     const onAuthAnchorClick = (element) => {
       if(!appConfig) {
         return;
@@ -450,7 +451,7 @@ export const webAppsAndAuthMethods = {
       lastHelpPeerColors = helpPeerColors;
     };
     rootScope.addEventListener('theme_changed', () => onHelpPeerColors());
-    this.managers.apiManager.getPeerColors().then(onHelpPeerColors);
+    backend.session.getPeerColors().then(onHelpPeerColors);
   },
 
   clickIfSponsoredMessage(message) {
@@ -458,7 +459,7 @@ export const webAppsAndAuthMethods = {
     if(!sponsoredMessage) {
       return;
     }
-    this.managers.appMessagesManager.clickSponsoredMessage(sponsoredMessage.random_id);
+    backend.messages.clickSponsoredMessage(sponsoredMessage.random_id);
   },
 
   async openStoriesFromAvatar(avatar) {

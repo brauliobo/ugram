@@ -22,6 +22,7 @@ export const callsContract = Object.freeze({
     'getCachedParticipants',
     'getCall',
     'getCallConfig',
+    'getCallHistory',
     'getGroupCall',
     'getGroupCallChainBlocks',
     'getGroupCallFull',

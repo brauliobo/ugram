@@ -8,6 +8,7 @@ import processMediaSection from '@lib/calls/helpers/processMediaSection';
 import senderKind from '@lib/calls/helpers/senderKind';
 import { E2E_MAIN_CHANNEL_ID, E2E_SCREENCAST_CHANNEL_ID } from '@lib/calls/constants';
 import { ConferenceEntry } from '@lib/calls/localConferenceDescription';
+import backend from '@backend';
 export default class GroupCallConnectionInstance extends CallConnectionInstanceBase {
     constructor(options) {
         super(options);
@@ -128,7 +129,7 @@ export default class GroupCallConnectionInstance extends CallConnectionInstanceB
         let activeOptions = options;
         for (let attempt = 0;; attempt++) {
             try {
-                update = await this.managers.appGroupCallsManager.joinGroupCall(groupCallId, params, stripCallback(activeOptions));
+                update = await backend.calls.joinGroupCall(groupCallId, params, stripCallback(activeOptions));
                 break;
             }
             catch (err) {

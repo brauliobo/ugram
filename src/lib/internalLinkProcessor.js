@@ -4,6 +4,7 @@ import {INTERNAL_LINK_TYPE} from '@lib/internalLink';
 import namedPromises from '@helpers/namedPromises';
 import {createLinkHandlers} from '@lib/internalLinkProcessor/linkHandlers';
 import {registerAnchorListeners} from '@lib/internalLinkProcessor/anchorListeners';
+import backend from '@backend';
 
 export class InternalLinkProcessor {
   constructor() {
@@ -18,8 +19,8 @@ export class InternalLinkProcessor {
       try {
         const {module: {default: showViewTonePopup}, tone, tones} = await namedPromises({
           module: import('@components/popups/aiEditorPopup/viewTonePopup'),
-          tone: this.managers.aiTonesManager.getToneBySlug(link.slug),
-          tones: this.managers.aiTonesManager.getTones()
+          tone: backend.ai.getToneBySlug(link.slug),
+          tones: backend.ai.getTones()
         });
         if(!tone) {
           throw new Error();

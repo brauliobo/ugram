@@ -18,6 +18,7 @@ export const privacyBindings = Object.freeze({
   resetPassword: ['passwordManager', 'resetPassword'],
   setAutoDeletePeriodFor: ['appPrivacyManager', 'setAutoDeletePeriodFor'],
   setContentSettings: ['appPrivacyManager', 'setContentSettings'],
+  setDefaultAutoDeletePeriod: ['appPrivacyManager', 'setDefaultAutoDeletePeriod'],
   setGlobalPrivacySettings: ['appPrivacyManager', 'setGlobalPrivacySettings'],
   setPrivacy: ['appPrivacyManager', 'setPrivacy'],
   updatePasswordSettings: ['passwordManager', 'updateSettings']

@@ -34,6 +34,7 @@ import {
   getCachedChatPeer,
   isInaccessibleChatError
 } from '@lib/appImManager/shared';
+import backend from '@backend';
 
 export const chatSwitchingMethods = {
   saveChatPosition(chat) {
@@ -198,7 +199,7 @@ export const chatSwitchingMethods = {
       return Promise.resolve();
     }
     this._lastSentOffline = Boolean(this.offline);
-    return this.managers.appUsersManager.updateMyOnlineStatus(this.offline);
+    return backend.users.updateMyOnlineStatus(this.offline);
   },
 
   goOffline() {
@@ -433,7 +434,7 @@ export const chatSwitchingMethods = {
       appSidebarRight.replaceSharedMediaTab(warmChat.sharedMediaTab);
     }
     if(warmChat.bubbles?.lazyLoadQueue) {
-      this.managers.apiFileManager.setQueueId(warmChat.bubbles.lazyLoadQueue.queueId);
+      backend.files.setQueueId(warmChat.bubbles.lazyLoadQueue.queueId);
     }
     this.dispatchEvent('peer_changed', warmChat);
     if(this.tabId !== APP_TABS.CHAT || (mediaSizes.isFloatingLeftSidebar && document.body.classList.contains(LEFT_COLUMN_ACTIVE_CLASSNAME))) {
@@ -535,13 +536,13 @@ export const chatSwitchingMethods = {
     }
     // Uncached group/channel: query worker with a short timeout so a slow/congested
     // worker never hangs chat opening.
-    const getMigrated = this.managers?.appPeersManager?.getPeerMigratedTo;
+    const getMigrated = backend.peers.getPeerMigratedTo;
     if(typeof getMigrated !== 'function') {
       return peerId;
     }
     try {
       const migrated = await Promise.race([
-        Promise.resolve(getMigrated.call(this.managers.appPeersManager, peerId)).catch(() => undefined),
+        Promise.resolve(getMigrated(peerId)).catch(() => undefined),
         pause(150).then(() => undefined)
       ]);
       return migrated || peerId;
@@ -559,17 +560,17 @@ export const chatSwitchingMethods = {
       const peer = apiManagerProxy.getPeer(peerId);
       const isMin = peer && peer.pFlags.min;
       if(isMin && peerId.isUser()) {
-        await this.managers.appUsersManager.getApiUsers([{
+        await backend.users.fetchUsers([{
           _: 'inputUserFromMessage',
           msg_id: getServerMessageId(options.stack.mid),
-          peer: await this.managers.appPeersManager.getInputPeerById(options.stack.peerId),
+          peer: await backend.peers.resolvePeerRef(options.stack.peerId),
           user_id: peerId.toUserId()
         }]);
       } else if(isMin) {
-        await this.managers.appChatsManager.resolveChannel({
+        await backend.chats.resolveChannel({
           _: 'inputChannelFromMessage',
           msg_id: getServerMessageId(options.stack.mid),
-          peer: await this.managers.appPeersManager.getInputPeerById(options.stack.peerId),
+          peer: await backend.peers.resolvePeerRef(options.stack.peerId),
           channel_id: peerId.toChatId()
         });
       }
@@ -813,7 +814,7 @@ export const chatSwitchingMethods = {
     if(peerId === rootScope.myId) {
       setAppState('settings', 'savedAsForum', !enabled);
     } else {
-      await this.managers.appChatsManager.toggleViewForumAsMessages(peerId.toChatId(), enabled);
+      await backend.chats.toggleViewForumAsMessages(peerId.toChatId(), enabled);
     }
     this.selectTab(APP_TABS.CHATLIST);
     appDialogsManager.toggleForumTabByPeerId(peerId, !enabled, false);

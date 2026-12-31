@@ -25,7 +25,7 @@ import { getCurrentAccount } from '@lib/accounts/getCurrentAccount';
 import limitSymbols from '@helpers/string/limitSymbols';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import commonStateStorage from '@lib/commonStateStorage';
-import { createProxiedManagersForAccount } from '@lib/getProxiedManagers';
+import backend from '@backend';
 import AccountController from '@lib/accounts/accountController';
 import createNotificationImage from '@helpers/createNotificationImage';
 import { getMiddleware } from '@helpers/middleware';
@@ -337,30 +337,29 @@ export class UiNotificationsManager {
             }
             void focusTelegramWorkspace(notificationData.accountNumber ?? getCurrentAccount());
             this.topMessagesDeferred.then(async() => {
-                const managers = rootScope.managers;
                 if (isStoryReaction) {
                     // * the server sends the story id as msg_id, our own notification as story_id
                     const storyId = +((custom === null || custom === void 0 ? void 0 : custom.story_id) || (custom === null || custom === void 0 ? void 0 : custom.msg_id)) || undefined;
-                    const self = await managers.appUsersManager.getSelf();
+                    const self = await backend.users.getSelf();
                     appImManager.openStoriesForPeer(self.id.toPeerId(), storyId);
                     return;
                 }
                 const chatId = peerId.isAnyChat() ? peerId.toChatId() : undefined;
                 let channelId;
                 if (chatId) {
-                    if (!(await managers.appChatsManager.hasChat(chatId))) {
+                    if (!(await backend.chats.hasChat(chatId))) {
                         return;
                     }
-                    channelId = (await managers.appChatsManager.isChannel(chatId)) ? chatId : undefined;
+                    channelId = (await backend.chats.isChannel(chatId)) ? chatId : undefined;
                 }
-                if (!chatId && !(await managers.appUsersManager.hasUser(peerId.toUserId()))) {
+                if (!chatId && !(await backend.users.hasUser(peerId.toUserId()))) {
                     return;
                 }
                 if (custom.story_id) {
                     appImManager.openStoriesForPeer(peerId);
                     return;
                 }
-                const lastMsgId = await managers.appMessagesIdsManager.generateMessageId(+custom.msg_id, channelId);
+                const lastMsgId = await backend.messages.generateMessageId(+custom.msg_id, channelId);
                 appImManager.setInnerPeer({
                     peerId,
                     lastMsgId
@@ -390,8 +389,8 @@ export class UiNotificationsManager {
             return;
         }
         const [peerString, isForum = false] = await Promise.all([
-            account.managers.appPeersManager.getPeerString(peerId),
-            isAnyChat && account.managers.appPeersManager.isForum(peerId)
+            account.backend.peers.getPeerString(peerId),
+            isAnyChat && account.backend.peers.isForum(peerId)
         ]);
         let notificationMessage;
         let wrappedMessage = false;
@@ -401,8 +400,8 @@ export class UiNotificationsManager {
                 notificationMessage = I18n.format('Notifications.Forwarded', true, [fwdCount]);
             }
             else {
-                notificationMessage = await wrapMessageForReply({ message, plain: true, managers: account.managers });
-                const emoticon = await this.getReactionEmoticon(account.managers, peerReaction === null || peerReaction === void 0 ? void 0 : peerReaction.reaction);
+                notificationMessage = await wrapMessageForReply({ message, plain: true });
+                const emoticon = await this.getReactionEmoticon(account.backend, peerReaction === null || peerReaction === void 0 ? void 0 : peerReaction.reaction);
                 if (emoticon) {
                     const langPackKey = /* isAnyChat ? 'Notification.Group.Reacted' :  */ 'Notification.Contact.Reacted';
                     const args = [
@@ -464,9 +463,9 @@ export class UiNotificationsManager {
         notification.message = notificationMessage;
         notification.key = `msg_${accountNumber}_${message.peerId}_${message.mid}`;
         if (!peerReaction) { // ! WARNING, message can be already read
-            const isUnread = typeof account.managers.appMessagesManager.isMessageUnread === 'function' ?
-                await account.managers.appMessagesManager.isMessageUnread(message.peerId, message.mid) :
-                !!(await account.managers.appMessagesManager.getMessageByPeer(message.peerId, message.mid))?.pFlags?.unread;
+            const isUnread = typeof account.backend.messages.isMessageUnread === 'function' ?
+                await account.backend.messages.isMessageUnread(message.peerId, message.mid) :
+                !!(await account.backend.messages.getMessageByPeer(message.peerId, message.mid))?.pFlags?.unread;
             if (!isUnread)
                 return;
         }
@@ -538,7 +537,7 @@ export class UiNotificationsManager {
         const [{ peerString, peerTitle }, emoticon, self] = await Promise.all([
             this.getNotificationPeer(account, peerId),
             this.getReactionEmoticon(account.managers, reaction),
-            account.managers.appUsersManager.getSelf()
+            account.backend.users.getSelf()
         ]);
         // * without a preview the notification must not tell who reacted with what
         const hideContent = !showPreview || !emoticon || PasscodeLockScreenController.getIsLocked();
@@ -591,7 +590,7 @@ export class UiNotificationsManager {
     // * title, its avatar is the image and its string is the tag notifications collapse by
     async getNotificationPeer(account, peerId) {
         const [peerString, peerTitle] = await Promise.all([
-            account.managers.appPeersManager.getPeerString(peerId),
+            account.backend.peers.getPeerString(peerId),
             getPeerTitle({ peerId, plainText: true, managers: account.managers, useManagers: true })
         ]);
         return { peerString, peerTitle };
@@ -604,7 +603,7 @@ export class UiNotificationsManager {
         const hasMoreThanOneAccount = (await AccountController.getTotalAccounts()) > 1;
         if ((hasMoreThanOneAccount && isOtherTabActive) || isDifferentAccount) {
             // ' ➜ '
-            notification.title += ' ➜ ' + wrapUserName(self !== null && self !== void 0 ? self : await account.managers.appUsersManager.getSelf());
+            notification.title += ' ➜ ' + wrapUserName(self !== null && self !== void 0 ? self : await account.backend.users.getSelf());
         }
         notification.title = wrapPlainText(notification.title);
         notification.tag = peerString;
@@ -629,12 +628,12 @@ export class UiNotificationsManager {
             accountNumber
         });
     }
-    async getReactionEmoticon(managers, reaction) {
+    async getReactionEmoticon(accountBackend, reaction) {
         if ((reaction === null || reaction === void 0 ? void 0 : reaction._) === 'reactionEmoji') {
             return reaction.emoticon;
         }
         if ((reaction === null || reaction === void 0 ? void 0 : reaction._) === 'reactionCustomEmoji') {
-            const doc = await managers.appEmojiManager.getCustomEmojiDocument(reaction.document_id);
+            const doc = await accountBackend.stickers.getCustomEmojiDocument(reaction.document_id);
             return doc === null || doc === void 0 ? void 0 : doc.stickerEmojiRaw;
         }
     }
@@ -652,10 +651,10 @@ export class UiNotificationsManager {
             return;
         }
         const account = {
-            managers: createProxiedManagersForAccount(accountNumber)
+            backend: backend.forAccount(accountNumber)
         };
         this.accounts.set(accountNumber, account);
-        account.managers.apiUpdatesManager.attach();
+        account.backend.session.attachUpdates();
     }
     constructAndStartAll() {
         this.construct();
@@ -689,7 +688,7 @@ export class UiNotificationsManager {
         this.start();
         this.log('start');
         this.updateLocalSettings();
-        rootScope.managers.appStateManager.getState().then(() => {
+        backend.settings.getState().then(() => {
             if (this.stopped) {
                 return;
             }

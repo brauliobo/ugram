@@ -2,6 +2,7 @@ import rootScope from '@lib/rootScope';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
 import {deserializeGroupCallMessage, serializeGroupCallMessage} from '@lib/calls/e2e/groupCallMessage';
 import {randomLong} from '@helpers/random';
+import backend from '@backend';
 
 // If a conference poller hasn't reached the server in this long while the call
 // is alive, the watchdog forces recovery. Comfortably past the poll cadences
@@ -66,13 +67,13 @@ export const e2eConferenceMethods = {
 
   async sendGroupCallMessage(message, entities) {
     if(!this.e2e) {
-      return this.managers.appGroupCallsManager.sendGroupCallMessage(this.id, {message, entities});
+      return backend.calls.sendGroupCallMessage(this.id, {message, entities});
     }
     const randomId = randomLong();
     const prepared = typeof message === 'string' ? {text: message, entities} : message;
     const payload = serializeGroupCallMessage(randomId, prepared);
     const encryptedMessage = await this.e2e.encryptGroupCallMessage(payload);
-    const result = await this.managers.appGroupCallsManager.sendGroupCallEncryptedMessage(this.id, encryptedMessage);
+    const result = await backend.calls.sendGroupCallEncryptedMessage(this.id, encryptedMessage);
     const decoded = deserializeGroupCallMessage(payload);
     if(decoded) {
       this.saveEncryptedGroupCallMessage(randomId, decoded.message, true);
@@ -89,13 +90,13 @@ export const e2eConferenceMethods = {
     if(self) {
       const selfPeerId = this.selfUserId && typeof this.selfUserId.toPeerId === 'function' ?
         this.selfUserId.toPeerId(false) : undefined;
-      from = selfPeerId && this.managers.appPeersManager.getOutputPeer ?
-        this.managers.appPeersManager.getOutputPeer(selfPeerId) : {
+      from = selfPeerId && backend.peers.resolveOutputPeer ?
+        backend.peers.resolveOutputPeer(selfPeerId) : {
           _: 'peerUser',
           user_id: this.selfUserId
         };
     }
-    this.managers.appGroupCallsManager.saveGroupCallMessage({_: 'inputGroupCall', id: this.id}, {
+    backend.calls.saveGroupCallMessage({_: 'inputGroupCall', id: this.id}, {
       _: 'groupCallMessage',
       id,
       from_id: from,
@@ -111,8 +112,8 @@ export const e2eConferenceMethods = {
       const payload = await this.e2e.decryptGroupCallMessage(fromPeerId.toUserId(), encryptedMessage);
       const decoded = deserializeGroupCallMessage(payload);
       if(!decoded) return;
-      const from = this.managers.appPeersManager.getOutputPeer ?
-        this.managers.appPeersManager.getOutputPeer(fromPeerId) : fromId;
+      const from = backend.peers.resolveOutputPeer ?
+        backend.peers.resolveOutputPeer(fromPeerId) : fromId;
       this.saveEncryptedGroupCallMessage(decoded.randomId, decoded.message, false, from);
     } catch(error) {
       this.log.warn('decrypt group-call message failed', error);
@@ -163,7 +164,7 @@ export const e2eConferenceMethods = {
     }
     this.refreshingConferenceParticipants = true;
     try {
-      const fetched = await this.managers.appGroupCallsManager.refreshConferenceParticipants(this.id);
+      const fetched = await backend.calls.refreshConferenceParticipants(this.id);
       if(fetched) {
         this.lastParticipantsRefreshAt = Date.now();
       }
@@ -179,8 +180,7 @@ export const e2eConferenceMethods = {
       return;
     }
     if(!this.groupCall) {
-      const cached = await this.managers.appGroupCallsManager
-        .getGroupCall(this.id)
+      const cached = await backend.calls.getGroupCall(this.id)
         .catch(() => undefined);
       if(cached && cached._ === 'groupCall') {
         this.groupCall = cached;
@@ -197,7 +197,7 @@ export const e2eConferenceMethods = {
     await Promise.all([0, 1].map(async(sub) => {
       const subChainId = sub;
       try {
-        const updates = await this.managers.appCallsManager.getGroupCallChainBlocks(
+        const updates = await backend.calls.getGroupCallChainBlocks(
           input,
           subChainId,
           this.e2eChainOffsets[subChainId],
@@ -298,10 +298,10 @@ export const e2eConferenceMethods = {
     this.recoveringConferenceSync = true;
     try {
       if(this.groupCall && this.groupCall._ === 'groupCall') {
-        await this.managers.appGroupCallsManager.saveGroupCall(this.groupCall)
+        await backend.calls.saveGroupCall(this.groupCall)
           .catch((err) => this.log.warn('recoverConferenceSync: saveGroupCall', err));
       }
-      const fresh = await this.managers.appGroupCallsManager.getGroupCallFull(this.id, true)
+      const fresh = await backend.calls.getGroupCallFull(this.id, true)
         .catch((err) => {
           this.log.warn('recoverConferenceSync: getGroupCallFull failed', err);
           return undefined;
@@ -332,7 +332,7 @@ export const e2eConferenceMethods = {
     }
     for(const bytes of messages) {
       try {
-        await this.managers.appCallsManager.sendConferenceCallBroadcast(input, bytes);
+        await backend.calls.sendConferenceCallBroadcast(input, bytes);
       } catch(err) {
         this.log.error('flushE2eOutbound: sendConferenceCallBroadcast failed', err);
       }

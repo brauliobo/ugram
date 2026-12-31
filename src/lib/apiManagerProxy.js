@@ -14,7 +14,7 @@ import {splitDeepPath} from '@helpers/object/setDeepProperty';
 import callbackify from '@helpers/callbackify';
 import {forgetLoadedURL} from '@helpers/dom/loadedUrlCache';
 import {getCurrentAccount} from '@lib/accounts/getCurrentAccount';
-import {createProxiedManagersForAccount} from '@lib/getProxiedManagers';
+import getProxiedManagers, {createProxiedManagersForAccount} from '@lib/getProxiedManagers';
 import noop from '@helpers/noop';
 import AccountController from '@lib/accounts/accountController';
 import getPeerTitle from '@components/wrappers/getPeerTitle';
@@ -44,6 +44,9 @@ import {workerMethods} from '@lib/apiManagerProxy/workers';
 export class ApiManagerProxy extends MTProtoMessagePort {
   constructor() {
     super();
+    if(!rootScope.managers) {
+      rootScope.managers = getProxiedManagers();
+    }
     this.closeMTProtoWorker = noop;
     this.sharedObjectURLUpdateListeners = new Set();
     this.folderUnreadCountCache = new Map();

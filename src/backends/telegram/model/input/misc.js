@@ -1,0 +1,215 @@
+import {
+  CollectibleKind,
+  GroupCallRefKind,
+  NotifyScopeKind,
+  PeerFromMessageKind,
+  StickerSetRefKind,
+  WebFileKind
+} from '@backend/model/input.js';
+
+const NOTIFY_SCOPE_MAP = Object.freeze({
+  [NotifyScopeKind.USERS]: 'inputNotifyUsers',
+  [NotifyScopeKind.CHATS]: 'inputNotifyChats',
+  [NotifyScopeKind.BROADCASTS]: 'inputNotifyBroadcasts'
+});
+
+export function groupCallRef(spec) {
+  if(!spec || !spec.kind) {
+    throw new Error('groupCallRef requires a neutral spec with kind');
+  }
+  switch(spec.kind) {
+    case GroupCallRefKind.CALL: {
+      if(!spec.call) {
+        throw new Error('groupCallRef(call) requires a resolved group call entity');
+      }
+      return {
+        _: 'inputGroupCall',
+        id: spec.call.id,
+        access_hash: spec.call.access_hash
+      };
+    }
+    case GroupCallRefKind.INVITE_MESSAGE:
+      return {
+        _: 'inputGroupCallInviteMessage',
+        msg_id: spec.msgId
+      };
+    case GroupCallRefKind.SLUG:
+      return {
+        _: 'inputGroupCallSlug',
+        slug: spec.slug
+      };
+    case GroupCallRefKind.STREAM: {
+      const call = spec.call?._ === 'inputGroupCall' ?
+        spec.call :
+        groupCallRef({kind: GroupCallRefKind.CALL, call: spec.call});
+      return {
+        _: 'inputGroupCallStream',
+        call,
+        time_ms: spec.timeMs,
+        scale: spec.scale,
+        video_channel: spec.videoChannel,
+        video_quality: spec.videoQuality
+      };
+    }
+    default:
+      throw new Error(`Unknown groupCallRef kind: ${spec.kind}`);
+  }
+}
+
+export function geoPoint(spec) {
+  if(!spec) {
+    throw new Error('geoPoint requires lat and long');
+  }
+  const out = {
+    _: 'inputGeoPoint',
+    lat: spec.lat,
+    long: spec.long
+  };
+  if(spec.accuracyRadius !== undefined) {
+    out.accuracy_radius = spec.accuracyRadius;
+  }
+  return out;
+}
+
+export function collectible(spec) {
+  if(!spec || !spec.kind) {
+    throw new Error('collectible requires a neutral spec with kind');
+  }
+  switch(spec.kind) {
+    case CollectibleKind.USERNAME:
+      return {
+        _: 'inputCollectibleUsername',
+        username: spec.username
+      };
+    case CollectibleKind.PHONE:
+      return {
+        _: 'inputCollectiblePhone',
+        phone: '+' + String(spec.phone || '').replace(/^\+/, '')
+      };
+    default:
+      throw new Error(`Unknown collectible kind: ${spec.kind}`);
+  }
+}
+
+export function webFileLocation(spec) {
+  if(!spec || !spec.kind) {
+    throw new Error('webFileLocation requires a neutral spec with kind');
+  }
+  switch(spec.kind) {
+    case WebFileKind.URL: {
+      const doc = spec.webDocument;
+      if(!doc) {
+        throw new Error('webFileLocation(url) requires a resolved webDocument entity');
+      }
+      return {
+        _: 'inputWebFileLocation',
+        url: doc.url,
+        access_hash: doc.access_hash
+      };
+    }
+    case WebFileKind.GEO_POINT: {
+      const geo = spec.geo;
+      if(!geo) {
+        throw new Error('webFileLocation(geo_point) requires a resolved geo entity');
+      }
+      return {
+        _: 'inputWebFileGeoPointLocation',
+        access_hash: geo.access_hash,
+        geo_point: geoPoint({
+          lat: geo.lat,
+          long: geo.long,
+          accuracyRadius: geo.accuracy_radius
+        }),
+        w: spec.width,
+        h: spec.height,
+        zoom: spec.zoom,
+        scale: spec.scale
+      };
+    }
+    default:
+      throw new Error(`Unknown webFileLocation kind: ${spec.kind}`);
+  }
+}
+
+export function notifyScope(kind) {
+  const _ = NOTIFY_SCOPE_MAP[kind];
+  if(!_) {
+    throw new Error(`Unknown notifyScope kind: ${kind}`);
+  }
+  return {_};
+}
+
+export function notifySettings(spec = {}) {
+  const out = {_: 'inputPeerNotifySettings'};
+  if(spec.showPreviews !== undefined) out.show_previews = spec.showPreviews;
+  if(spec.silent !== undefined) out.silent = spec.silent;
+  if(spec.muteUntil !== undefined) out.mute_until = spec.muteUntil;
+  if(spec.sound !== undefined) out.sound = spec.sound;
+  if(spec.storiesMuted !== undefined) out.stories_muted = spec.storiesMuted;
+  if(spec.storiesHideSender !== undefined) out.stories_hide_sender = spec.storiesHideSender;
+  if(spec.storiesSound !== undefined) out.stories_sound = spec.storiesSound;
+  return out;
+}
+
+export function stickerSetRef(spec) {
+  if(!spec || !spec.kind) {
+    throw new Error('stickerSetRef requires a neutral spec with kind');
+  }
+  switch(spec.kind) {
+    case StickerSetRefKind.ID: {
+      const set = spec.stickerSet;
+      if(!set) {
+        throw new Error('stickerSetRef(id) requires a resolved stickerSet entity');
+      }
+      return {
+        _: 'inputStickerSetID',
+        id: set.id,
+        access_hash: set.access_hash
+      };
+    }
+    case StickerSetRefKind.EMOJI_DEFAULT_STATUSES:
+      return {_: 'inputStickerSetEmojiDefaultStatuses'};
+    case StickerSetRefKind.TON_GIFTS:
+      return {_: 'inputStickerSetTonGifts'};
+    default:
+      throw new Error(`Unknown stickerSetRef kind: ${spec.kind}`);
+  }
+}
+
+export function emojiStatusCollectible(gift) {
+  if(!gift) {
+    throw new Error('emojiStatusCollectible requires a gift entity');
+  }
+  return {
+    _: 'inputEmojiStatusCollectible',
+    collectible_id: gift.id
+  };
+}
+
+export function peerFromMessage(spec) {
+  if(!spec || !spec.kind) {
+    throw new Error('peerFromMessage requires a neutral spec with kind');
+  }
+  switch(spec.kind) {
+    case PeerFromMessageKind.USER:
+      return {
+        _: 'inputUserFromMessage',
+        peer: spec.peer,
+        msg_id: spec.msgId,
+        user_id: spec.userId
+      };
+    case PeerFromMessageKind.CHANNEL:
+      return {
+        _: 'inputChannelFromMessage',
+        peer: spec.peer,
+        msg_id: spec.msgId,
+        channel_id: spec.channelId
+      };
+    default:
+      throw new Error(`Unknown peerFromMessage kind: ${spec.kind}`);
+  }
+}
+
+export function emptyPeer() {
+  return {_: 'inputPeerEmpty'};
+}

@@ -4,6 +4,7 @@ import idleController from '@helpers/idleController';
 import rootScope from '@lib/rootScope';
 import userPreferences from '@lib/userPreferences';
 import useHeavyAnimationCheck, {getHeavyAnimationPromise} from '@hooks/useHeavyAnimationCheck';
+import backend from '@backend';
 
 export const OFFLINE_SYNC_PREFS_NAMESPACE = 'offlineSync';
 export const DEFAULT_MAX_CHATS = 25;
@@ -141,7 +142,7 @@ export function createLocalHistorySyncer(options = {}) {
   const now = options.now || (() => Date.now());
   const prefs = options.userPreferences || userPreferences;
   const shouldPersistState = options.persistPreference !== false;
-  const getManagers = () => options.managers || boundManagers || rootScope.managers;
+  const getManagers = () => options.managers || boundManagers || null;
 
   const getAccountKey = () => `acc_${getCurrentAccount?.() || 1}`;
   const readPersistedAccountState = () => {
@@ -431,7 +432,7 @@ export function createLocalHistorySyncer(options = {}) {
 
   async function runSyncLoop(version) {
     const managers = getManagers();
-    if(!managers?.dialogsStorage?.getDialogs || !managers?.appMessagesManager?.getHistory) {
+    if(!backend.dialogs.getDialogs || !backend.messages.getHistory) {
       running = false;
       emitStatus();
       return;
@@ -443,7 +444,7 @@ export function createLocalHistorySyncer(options = {}) {
         return;
       }
 
-      const dialogsResult = await managers.dialogsStorage.getDialogs({
+      const dialogsResult = await backend.dialogs.getDialogs({
         filterId: 0,
         limit: maxChats
       });
@@ -489,7 +490,7 @@ export function createLocalHistorySyncer(options = {}) {
           }
 
           try {
-            await managers.appMessagesManager.getHistory({
+            await backend.messages.getHistory({
               peerId,
               limit: historyLimit
             });

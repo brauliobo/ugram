@@ -19,6 +19,7 @@ export const privacyContract = Object.freeze({
     'resetPassword',
     'setAutoDeletePeriodFor',
     'setContentSettings',
+    'setDefaultAutoDeletePeriod',
     'setGlobalPrivacySettings',
     'setPrivacy',
     'updatePasswordSettings'

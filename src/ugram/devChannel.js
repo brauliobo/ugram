@@ -1,6 +1,7 @@
 import {MULTIMODAL_MODES} from '@/ugram/multimodal/constants';
 import {getPlatformId, isNativeDesktop} from '@/ugram/platform';
 import multimodalController from '@/ugram/multimodal/controller';
+import backend from '@backend';
 
 const DEV_CHANNEL_STATE_KEY = Symbol.for('ugram.devChannel.state');
 const DEV_BROADCAST_CHANNEL = 'ugram-dev-channel';
@@ -151,7 +152,7 @@ async function listDialogsImpl(limit = 20) {
 
   try {
     const rootScope = typeof window !== 'undefined' ? window.rootScope : null;
-    const getDialogs = rootScope?.managers?.appMessagesManager?.getDialogs;
+    const getDialogs = backend.messages.getDialogs;
     if(typeof getDialogs === 'function') {
       const response = await getDialogs({limit: max});
       const dialogs = Array.isArray(response?.dialogs) ? response.dialogs : (Array.isArray(response) ? response : []);
@@ -218,7 +219,7 @@ async function sendMessageImpl(peerId, text) {
   if(!targetPeerId) {
     return {ok: false, reason: 'No target peerId'};
   }
-  const sendText = typeof window !== 'undefined' ? window.rootScope?.managers?.appMessagesManager?.sendText : null;
+  const sendText = typeof window !== 'undefined' ? backend.messages.sendText : null;
   if(typeof sendText !== 'function') {
     return {ok: false, reason: 'appMessagesManager.sendText unavailable'};
   }

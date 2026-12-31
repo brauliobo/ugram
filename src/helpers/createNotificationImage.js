@@ -4,13 +4,14 @@ import getAbbreviation from '@lib/richTextProcessor/getAbbreviation';
 import drawCircle from '@helpers/canvas/drawCircle';
 import customProperties from '@helpers/dom/customProperties';
 import readBlobAsDataURL from '@helpers/blob/readBlobAsDataURL';
+import backend from '@backend';
 let avatarCanvas;
 let avatarContext;
 let avatarGradients;
 export default async function createNotificationImage(managers, peerId, peerTitle) {
-    const peerPhoto = await managers.appPeersManager.getPeerPhoto(peerId);
+    const peerPhoto = await backend.peers.getPeerPhoto(peerId);
     if (peerPhoto) {
-        const blob = await managers.appAvatarsManager.downloadAvatar(peerId, peerPhoto, 'photo_small');
+        const blob = await backend.profile.downloadAvatar(peerId, peerPhoto, 'photo_small');
         if (blob) {
             return readBlobAsDataURL(blob);
         }
@@ -27,7 +28,7 @@ export default async function createNotificationImage(managers, peerId, peerTitl
     else {
         avatarContext.clearRect(0, 0, avatarCanvas.width, avatarCanvas.height);
     }
-    const peer = await managers.appPeersManager.getPeer(peerId);
+    const peer = await backend.peers.getPeer(peerId);
     const color = getPeerAvatarColorByPeer(peer);
     let gradient = avatarGradients[color];
     if (!gradient) {

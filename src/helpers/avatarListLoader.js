@@ -1,4 +1,5 @@
 import ListLoader from '@helpers/listLoader';
+import backend from '@backend';
 export default class AvatarListLoader extends ListLoader {
     constructor(options) {
         super(Object.assign(Object.assign({}, options), { loadMore: (anchor, older, loadCount) => {
@@ -12,7 +13,7 @@ export default class AvatarListLoader extends ListLoader {
                     const count = this.previous.length + (this.current ? 1 : 0) + this.next.length;
                     return Promise.resolve({ count, items: [] });
                 }
-                return this.managers.appPhotosManager.getUserPhotos(this.peerId, maxId, loadCount).then((value) => {
+                return backend.files.getUserPhotos(this.peerId, maxId, loadCount).then((value) => {
                     const items = value.photos
                         .filter((photoId) => photoId !== this.fallbackPhotoId)
                         .map((photoId) => {

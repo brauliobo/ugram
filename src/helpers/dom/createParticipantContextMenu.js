@@ -6,6 +6,7 @@ import canEditAdmin from '@appManagers/utils/chats/canEditAdmin';
 import { openUserPermissionsTab } from '@components/solidJsTabs/tabs';
 import { handleMissingInvitees } from '@components/addChatUsers';
 import { isParticipantAdmin, isParticipantCreator } from '@lib/appManagers/utils/chats/isParticipantAdmin';
+import backend from '@backend';
 export default function createParticipantContextMenu(options) {
     const { listenTo, appendTo, onOpen, onClose, slider, chatId, participants, middleware, bannedParticipantAdapter } = options;
     let target, participant, participantPeerId, chat, isBroadcast, isBanned, canChangePermissions, canManageAdmins;
@@ -24,7 +25,7 @@ export default function createParticipantContextMenu(options) {
                 text: isBroadcast ? 'AddToChannel' : 'AddToGroup',
                 onClick: () => {
                     if (isBanned) {
-                        rootScope.managers.appChatsManager.addToChat(chatId, participantPeerId)
+                        backend.chats.addToChat(chatId, participantPeerId)
                             .then((missingInvitees) => {
                             handleMissingInvitees(chatId, missingInvitees);
                         });
@@ -66,7 +67,7 @@ export default function createParticipantContextMenu(options) {
                         if (bannedParticipantAdapter) {
                             return bannedParticipantAdapter.unban(participantPeerId, participant);
                         }
-                        rootScope.managers.appChatsManager.editBanned(chatId, participant, {
+                        backend.chats.editBanned(chatId, participant, {
                             _: 'chatBannedRights',
                             pFlags: {},
                             until_date: 0
@@ -83,7 +84,7 @@ export default function createParticipantContextMenu(options) {
                 icon: 'delete',
                 text: 'KickFromGroup',
                 onClick: () => {
-                    rootScope.managers.appChatsManager.kickFromChat(chatId, participantPeerId);
+                    backend.chats.kickFromChat(chatId, participantPeerId);
                 },
                 verify: () => !bannedParticipantAdapter &&
                     canChangePermissions &&
@@ -109,10 +110,10 @@ export default function createParticipantContextMenu(options) {
             }
             else {
                 [chat, isBroadcast, canChangePermissions, canManageAdmins] = await Promise.all([
-                    rootScope.managers.appChatsManager.getChat(chatId),
-                    rootScope.managers.appChatsManager.isBroadcast(chatId),
-                    rootScope.managers.appChatsManager.hasRights(chatId, 'change_permissions'),
-                    rootScope.managers.appChatsManager.hasRights(chatId, 'change_permissions')
+                    backend.chats.getChat(chatId),
+                    backend.chats.isBroadcast(chatId),
+                    backend.chats.hasRights(chatId, 'change_permissions'),
+                    backend.chats.hasRights(chatId, 'change_permissions')
                 ]);
             }
             target.classList.add('menu-open');

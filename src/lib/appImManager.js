@@ -54,8 +54,8 @@ import {savedReactionTags} from '@components/chat/reactions';
 import {wrapSlowModeLeftDuration} from '@components/wrappers/wrapDuration';
 import showChatToast from '@components/chat/chatToast';
 import anchorCallback from '@helpers/dom/anchorCallback';
+import backend from '@backend';
 import PopupPremium from '@components/popups/premium';
-import {createProxiedManagersForAccount} from '@lib/getProxiedManagers';
 import {getCurrentAccount} from '@lib/accounts/getCurrentAccount';
 import ChatBackgroundStore from '@lib/chatBackgroundStore';
 import useLockScreenShortcut from '@appManagers/utils/useLockScreenShortcut';
@@ -130,7 +130,7 @@ export class AppImManager extends EventListenerBase {
       toastNew({langPackKey: subtitlePremiumKey});
       return;
     }
-    this.managers.apiManager.getLimit(limitType, true).then((limitPremium) => {
+    backend.session.getLimit(limitType, true).then((limitPremium) => {
       toastNew({
         langPackKey: subtitleKey,
         langPackArguments: [
@@ -223,7 +223,7 @@ export class AppImManager extends EventListenerBase {
       }
     });
     onPremiumToggle(rootScope.premium);
-    this.managers.rootScope.getPremium().then(onPremiumToggle);
+    backend.session.getPremium().then(onPremiumToggle);
     useHeavyAnimationCheck(() => {
       animationIntersector.setOnlyOnePlayableGroup('lock');
       animationIntersector.checkAnimations2(true);
@@ -264,7 +264,7 @@ export class AppImManager extends EventListenerBase {
     this.addEventListener('peer_changed', onPeerChanged);
     // * prefetch some data
     this.addEventListener('peer_changed', () => {
-      this.managers.appReactionsManager.getPaidReactionPrivacy();
+      backend.reactions.getPaidReactionPrivacy();
     }, {once: true});
     rootScope.addEventListener('theme_changed', () => {
       // When the active chat pins its own per-chat theme/wallpaper it re-publishes its own
@@ -315,7 +315,7 @@ export class AppImManager extends EventListenerBase {
               simulateClickEvent(stickerWrapper);
             }, a.t * 1000);
           });
-          this.managers.appMessagesManager.setTyping(peerId, {
+          backend.messages.setTyping(peerId, {
             _: 'sendMessageEmojiInteractionSeen',
             emoticon: action.emoticon
           });
@@ -340,7 +340,7 @@ export class AppImManager extends EventListenerBase {
     rootScope.addEventListener('ephemeral_send_error', ({retryId}) => {
       const retry = anchorCallback(() => {
         hideToast();
-        this.managers.appMessagesManager.retryEphemeralMessage(retryId).catch(noop);
+        backend.messages.retryEphemeralMessage(retryId).catch(noop);
       });
       retry.append(i18n('Ephemeral.Retry'));
       const content = document.createDocumentFragment();
@@ -379,7 +379,7 @@ export class AppImManager extends EventListenerBase {
       });
     });
     rootScope.addEventListener('payment_sent', async({peerId, mid, receiptMessage}) => {
-      const message = await this.managers.appMessagesManager.getMessageByPeer(peerId, mid);
+      const message = await backend.messages.getMessageByPeer(peerId, mid);
       if(!message) {
         return;
       }
@@ -448,7 +448,7 @@ export class AppImManager extends EventListenerBase {
       }
       const {mid, peerId} = bubble.dataset;
       const message = apiManagerProxy.getMessageByPeer(peerId.toPeerId(), +mid);
-      const canForward = await this.managers.appMessagesManager.canForward(message);
+      const canForward = await backend.messages.canForward(message);
       const entity = ENTITY_ELEMENT_MAP.get(element);
       const timestamp = entity.date;
       const date = new Date(timestamp * 1000);
@@ -473,7 +473,7 @@ export class AppImManager extends EventListenerBase {
             initDate: date,
             withTime: true,
             onPick: (_timestamp) => {
-              this.managers.appMessagesManager.forwardMessages({
+              backend.messages.forwardMessages({
                 peerId: rootScope.myId,
                 scheduleDate: _timestamp,
                 mids: [message.mid],
@@ -551,8 +551,7 @@ export class AppImManager extends EventListenerBase {
     apiManagerProxy.addEventListener('notificationBuild', async(options) => {
       if('message' in options) {
         const {accountNumber} = options;
-        const managers = createProxiedManagersForAccount(accountNumber);
-        const isForum = await managers.appPeersManager.isForum(options.message.peerId);
+        const isForum = await backend.forAccount(accountNumber).peers.isForum(options.message.peerId);
         const threadId = getMessageThreadId(options.message, {isForum});
         const isCurrentAccount = !accountNumber || accountNumber === getCurrentAccount();
         const isForeground = !idleController.isIdle &&
@@ -690,7 +689,7 @@ export class AppImManager extends EventListenerBase {
     }
     setInterval(setAuthorized, ONE_DAY);
     setAuthorized();
-    this.managers.appReactionsManager.getSavedReactionTags().then((tags) => {
+    backend.reactions.getSavedReactionTags().then((tags) => {
       savedReactionTags.splice(0, savedReactionTags.length, ...tags);
     });
     this.onHashChange(true);
@@ -745,7 +744,7 @@ export class AppImManager extends EventListenerBase {
         return false;
       },
       onNavigateChat: (direction) => {
-        void this.managers.dialogsStorage.getNextDialog(
+        void backend.dialogs.getNextDialog(
           this.chat?.peerId,
           direction === 'next',
           appDialogsManager.filterId,

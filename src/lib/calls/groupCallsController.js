@@ -12,6 +12,7 @@ import { EncryptWorkerHost } from '@lib/calls/e2e/encryptWorkerHost';
 import { randomBytes } from '@lib/calls/e2e/crypto';
 import { PrivateKey } from '@lib/calls/e2e/keys';
 import { NULL_PEER_ID } from '@appManagers/constants';
+import backend from '@backend';
 const IS_MUTED = true;
 // How long after ICE reaches `connected` we still allow the full RTCPeerConnection
 // (which only flips to `connected` once DTLS completes) to come up before we treat
@@ -83,14 +84,11 @@ export class GroupCallsController extends EventListenerBase {
         this.audioAsset.createAudio();
         this.log(`joinGroupCall chatId=${chatId} id=${groupCallId} muted=${muted} rejoin=${rejoin}`);
         if (!rejoin && joinAsPeerId === undefined && chatId !== NULL_PEER_ID) {
-            const groupCallsManager = this.managers.appGroupCallsManager;
-            if (groupCallsManager === null || groupCallsManager === void 0 ? void 0 : groupCallsManager.getPreferredGroupCallJoinAs) {
-                joinAsPeerId = await groupCallsManager.getPreferredGroupCallJoinAs(chatId)
-                    .catch((error) => {
-                    this.log.warn('getPreferredGroupCallJoinAs failed; using self', error);
-                    return undefined;
-                });
-            }
+            joinAsPeerId = await backend.calls.getPreferredGroupCallJoinAs(chatId)
+                .catch((error) => {
+                this.log.warn('getPreferredGroupCallJoinAs failed; using self', error);
+                return undefined;
+            });
         }
         let streamManager;
         if (rejoin) {
@@ -146,7 +144,7 @@ export class GroupCallsController extends EventListenerBase {
                     rootScope.dispatchEvent('chat_update', currentGroupCall.chatId);
                 }
             });
-            currentGroupCall.groupCall = await this.managers.appGroupCallsManager.getGroupCallFull(groupCallId);
+            currentGroupCall.groupCall = await backend.calls.getGroupCallFull(groupCallId);
             const connectionInstance = currentGroupCall.createConnectionInstance({
                 streamManager,
                 type,
@@ -235,7 +233,7 @@ export class GroupCallsController extends EventListenerBase {
                         if (!currentGroupCall.joined) {
                             currentGroupCall.joined = true;
                             this.audioAsset.play({ name: 'start' });
-                            this.managers.appGroupCallsManager.getGroupCallParticipants(groupCallId);
+                            backend.calls.getGroupCallParticipants(groupCallId);
                         }
                         currentGroupCall.startSsrcRecovery();
                         break;
@@ -342,7 +340,7 @@ export class GroupCallsController extends EventListenerBase {
     async startConference(opts) {
         // Step 1: create empty conference (flags=0). Returns updates carrying the
         // new inputGroupCall.
-        const emptyUpdates = await this.managers.appCallsManager.createEmptyConferenceCall();
+        const emptyUpdates = await backend.calls.createEmptyConferenceCall();
         const input = this.findInputGroupCallFromUpdates(emptyUpdates);
         if (!input || input._ !== 'inputGroupCall') {
             throw new Error('startConference: no inputGroupCall in createConferenceCall(flags=0) response');
@@ -442,14 +440,11 @@ export class GroupCallsController extends EventListenerBase {
         const streamManager = await createMainStreamManager((_a = opts.muted) !== null && _a !== void 0 ? _a : true, opts.joinVideo);
         let joinAsPeerId;
         if (opts.chatId !== undefined && opts.chatId !== NULL_PEER_ID) {
-            const groupCallsManager = this.managers.appGroupCallsManager;
-            if (groupCallsManager === null || groupCallsManager === void 0 ? void 0 : groupCallsManager.getPreferredGroupCallJoinAs) {
-                joinAsPeerId = await groupCallsManager.getPreferredGroupCallJoinAs(opts.chatId)
-                    .catch((error) => {
-                    this.log.warn('getPreferredGroupCallJoinAs conference failed; using self', error);
-                    return undefined;
-                });
-            }
+            joinAsPeerId = await backend.calls.getPreferredGroupCallJoinAs(opts.chatId)
+                .catch((error) => {
+                this.log.warn('getPreferredGroupCallJoinAs conference failed; using self', error);
+                return undefined;
+            });
         }
         // Pick a stable placeholder id for the instance until the real id arrives
         // in the join response. For id-form input we already know it; for slug or
@@ -488,8 +483,7 @@ export class GroupCallsController extends EventListenerBase {
         // the access_hash is still unknown — we hydrate after joinGroupCall echoes
         // back the real updateGroupCall with id+access_hash.
         if (opts.input && opts.input._ === 'inputGroupCall') {
-            instance.groupCall = await this.managers.appGroupCallsManager
-                .getGroupCallFull(opts.input.id)
+            instance.groupCall = await backend.calls.getGroupCallFull(opts.input.id)
                 .catch(() => undefined);
         }
         const connectionInstance = instance.createConnectionInstance({
@@ -537,7 +531,7 @@ export class GroupCallsController extends EventListenerBase {
             if (iceConnectionState === 'connected' && !instance.joined) {
                 instance.joined = true;
                 this.audioAsset.play({ name: 'start' });
-                void this.managers.appGroupCallsManager.getGroupCallParticipants(instance.id)
+                void backend.calls.getGroupCallParticipants(instance.id)
                     .catch((err) => this.log.warn('getGroupCallParticipants on connect failed', err));
             }
             if (iceConnectionState === 'connected') {
@@ -587,10 +581,10 @@ export class GroupCallsController extends EventListenerBase {
     async fetchLastConferenceBlock(input) {
         // sub_chain_id 0 is the block chain. offset=-1, limit=1 fetches the tip
         // (see schema: phone.getGroupCallChainBlocks → Updates).
-        const updates = await this.managers.appCallsManager.getGroupCallChainBlocks(input, 0, -1, 1);
+        const updates = await backend.calls.getGroupCallChainBlocks(input, 0, -1, 1);
         // Surface the embedded updates through the normal pipeline so any side
         // effects (e.g. updateGroupCall) are applied to local state.
-        this.managers.apiUpdatesManager.processUpdateMessage(updates);
+        backend.session.processUpdate(updates);
         const blocks = this.extractBlocksFromUpdates(updates);
         if (blocks.length === 0)
             return undefined;

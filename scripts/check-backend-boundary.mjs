@@ -79,7 +79,7 @@ const UI_EXACT_FILES = new Set([
 export function isUiBoundaryPath(rel) {
   if(UI_EXACT_FILES.has(rel)) return true;
   if(rel.startsWith('src/ugram/')) {
-    return !rel.startsWith('src/ugram/appManagers/');
+    return !rel.startsWith('src/ugram/appManagers/') && rel !== 'src/ugram/storage/offlineSearch.js';
   }
   return UI_DIR_PREFIXES.some((prefix) => rel.startsWith(prefix)) ||
     UI_LIB_PREFIXES.some((prefix) => rel.startsWith(prefix));

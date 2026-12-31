@@ -1,0 +1,49 @@
+import {CallDiscardReason, CallKind, GroupCallKind} from '@backend/model/kinds.js';
+
+const CALL_KIND_MAP = Object.freeze({
+  phoneCallRequested: CallKind.REQUESTED,
+  phoneCallWaiting: CallKind.WAITING,
+  phoneCallAccepted: CallKind.ACCEPTED,
+  phoneCall: CallKind.ACTIVE,
+  phoneCallDiscarded: CallKind.DISCARDED,
+  phoneCallEmpty: CallKind.EMPTY
+});
+
+const DISCARD_REASON_MAP = Object.freeze({
+  phoneCallDiscardReasonBusy: CallDiscardReason.BUSY,
+  phoneCallDiscardReasonHangup: CallDiscardReason.HANGUP,
+  phoneCallDiscardReasonMissed: CallDiscardReason.MISSED,
+  phoneCallDiscardReasonDisconnect: CallDiscardReason.DISCONNECT
+});
+
+const GROUP_CALL_KIND_MAP = Object.freeze({
+  groupCall: GroupCallKind.ACTIVE,
+  groupCallDiscarded: GroupCallKind.DISCARDED
+});
+
+export default Object.freeze({
+  kind: (call) => (call && CALL_KIND_MAP[call._]) || CallKind.EMPTY,
+  discardReason: (reason) => (reason && DISCARD_REASON_MAP[reason._]) || CallDiscardReason.UNKNOWN,
+  groupCallKind: (call) => (call && GROUP_CALL_KIND_MAP[call._]) || GroupCallKind.EMPTY,
+  isPhoneCall: (call) => call?._ === 'phoneCall',
+  isRequested: (call) => call?._ === 'phoneCallRequested',
+  isAccepted: (call) => call?._ === 'phoneCallAccepted',
+  isDiscarded: (call) => call?._ === 'phoneCallDiscarded',
+  isGroupCall: (call) => call?._ === 'groupCall',
+  isGroupCallDiscarded: (call) => call?._ === 'groupCallDiscarded',
+  isGroupCallMessage: (entity) => entity?._ === 'groupCallMessage',
+  isRtmpStream: (call) => !!call?.pFlags?.rtmp_stream,
+  isP2pAllowed: (call) => !!call?.pFlags?.p2p_allowed,
+  needsDebug: (call) => !!call?.pFlags?.need_debug,
+  isRecordVideoActive: (call) => !!call?.pFlags?.record_video_active,
+  areMessagesEnabled: (call) => !!call?.pFlags?.messages_enabled,
+  canChangeMessagesEnabled: (call) => !!call?.pFlags?.can_change_messages_enabled,
+  isScheduleStartSubscribed: (call) => !!call?.pFlags?.schedule_start_subscribed,
+  isParticipantMuted: (participant) => !!participant?.pFlags?.muted,
+  isParticipantMutedByYou: (participant) => !!participant?.pFlags?.muted_by_you,
+  canParticipantSelfUnmute: (participant) => !!participant?.pFlags?.can_self_unmute,
+  isParticipantSelf: (participant) => !!participant?.pFlags?.self,
+  isWebrtcConnection: (conn) => conn?._ === 'phoneConnectionWebrtc',
+  isConnectionStun: (conn) => !!conn?.pFlags?.stun,
+  isConnectionTurn: (conn) => !!conn?.pFlags?.turn
+});

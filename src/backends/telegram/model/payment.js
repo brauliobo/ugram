@@ -1,0 +1,45 @@
+import {
+  CurrencyAmountKind,
+  PaymentFormKind,
+  PaymentReceiptKind,
+  PaymentResultKind
+} from '@backend/model/kinds.js';
+
+const AMOUNT_KIND_MAP = Object.freeze({
+  starsAmount: CurrencyAmountKind.STARS,
+  starsTonAmount: CurrencyAmountKind.TON
+});
+
+const FORM_KIND_MAP = Object.freeze({
+  'payments.paymentForm': PaymentFormKind.REGULAR,
+  'payments.paymentFormStars': PaymentFormKind.STARS,
+  'payments.paymentFormStarGift': PaymentFormKind.STAR_GIFT
+});
+
+const RECEIPT_KIND_MAP = Object.freeze({
+  'payments.paymentReceipt': PaymentReceiptKind.REGULAR,
+  'payments.paymentReceiptStars': PaymentReceiptKind.STARS
+});
+
+const RESULT_KIND_MAP = Object.freeze({
+  'payments.paymentResult': PaymentResultKind.COMPLETED,
+  'payments.paymentVerificationNeeded': PaymentResultKind.VERIFICATION_NEEDED
+});
+
+export default Object.freeze({
+  amountKind: (amount) => (amount && AMOUNT_KIND_MAP[amount._]) || CurrencyAmountKind.UNKNOWN,
+  formKind: (form) => (form && FORM_KIND_MAP[form._]) || PaymentFormKind.UNKNOWN,
+  receiptKind: (receipt) => (receipt && RECEIPT_KIND_MAP[receipt._]) || PaymentReceiptKind.UNKNOWN,
+  resultKind: (result) => (result && RESULT_KIND_MAP[result._]) || PaymentResultKind.UNKNOWN,
+  canSaveCredentials: (form) => !!form?.pFlags?.can_save_credentials,
+  isInvoiceTest: (invoice) => !!invoice?.pFlags?.test,
+  isInvoiceRecurring: (invoice) => !!invoice?.pFlags?.recurring,
+  isNameRequested: (invoice) => !!invoice?.pFlags?.name_requested,
+  isPhoneRequested: (invoice) => !!invoice?.pFlags?.phone_requested,
+  isEmailRequested: (invoice) => !!invoice?.pFlags?.email_requested,
+  isShippingAddressRequested: (invoice) => !!invoice?.pFlags?.shipping_address_requested,
+  isSubscriptionCanceled: (sub) => !!sub?.pFlags?.canceled,
+  isTransactionGift: (tx) => !!tx?.pFlags?.gift,
+  isTransactionReaction: (tx) => !!tx?.pFlags?.reaction,
+  isDataJson: (entity) => entity?._ === 'dataJSON'
+});

@@ -9,6 +9,7 @@ import stopTrack from '@lib/calls/helpers/stopTrack';
 import StreamManager from '@lib/calls/streamManager';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
 import {generateSelfVideo, makeSsrcFromParticipant, makeSsrcsFromParticipant} from '@lib/calls/groupCallsController';
+import backend from '@backend';
 
 export const mediaAndParticipantsMethods = {
   // Keep the SFU membership alive; Telegram returns signed Int32 SSRCs.
@@ -51,7 +52,7 @@ export const mediaAndParticipantsMethods = {
     }
     this.ssrcRecoveryInFlight = true;
     try {
-      const seen = await this.managers.appGroupCallsManager.checkGroupCall(this.id, sources);
+      const seen = await backend.calls.checkGroupCall(this.id, sources);
       if(this.isClosing) {
         return;
       }
@@ -193,8 +194,8 @@ export const mediaAndParticipantsMethods = {
     this.unpinSource('presentation');
     connectionInstance.closeConnectionAndStream(true);
     delete this.participant.presentation;
-    this.managers.appGroupCallsManager.saveApiParticipant(this.id, this.participant);
-    return this.managers.appGroupCallsManager.leaveGroupCallPresentation(this.id);
+    backend.calls.saveParticipant(this.id, this.participant);
+    return backend.calls.leaveGroupCallPresentation(this.id);
   },
 
   toggleScreenSharing() {
@@ -284,7 +285,7 @@ export const mediaAndParticipantsMethods = {
     }
     if(!rejoin) {
       const d = discard || source;
-      await this.managers.appGroupCallsManager.hangUp(this.id, d);
+      await backend.calls.hangUp(this.id, d);
     }
   },
 
@@ -334,7 +335,7 @@ export const mediaAndParticipantsMethods = {
         this.dispatchEvent('state', this.state);
       }
     }
-    return this.managers.appGroupCallsManager.editParticipant(this.id, participant, options);
+    return backend.calls.editParticipant(this.id, participant, options);
   },
 
   onParticipantUpdate(participant, doNotDispatchParticipantUpdate) {

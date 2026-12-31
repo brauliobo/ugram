@@ -28,6 +28,7 @@ export const usersContract = Object.freeze({
     'indexMyself',
     'isBot',
     'isBotforum',
+    'isContact',
     'isNonContactUser',
     'isRegularUser',
     'isUserOnlineVisible',

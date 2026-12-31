@@ -1,0 +1,30 @@
+import {ChatInviteKind, JoinChatBotResultKind} from '@backend/model/kinds.js';
+
+const CHAT_INVITE_KIND_MAP = Object.freeze({
+  chatInvite: ChatInviteKind.INVITE,
+  chatInviteAlready: ChatInviteKind.ALREADY,
+  chatInvitePeek: ChatInviteKind.PEEK,
+  chatInviteJoinWebView: ChatInviteKind.WEB_VIEW
+});
+
+const JOIN_BOT_RESULT_MAP = Object.freeze({
+  joinChatBotResultApproved: JoinChatBotResultKind.APPROVED,
+  joinChatBotResultDeclined: JoinChatBotResultKind.DECLINED,
+  joinChatBotResultWebView: JoinChatBotResultKind.WEB_VIEW
+});
+
+export default Object.freeze({
+  kind: (invite) => (invite && CHAT_INVITE_KIND_MAP[invite._]) || ChatInviteKind.UNKNOWN,
+  joinBotResultKind: (result) => (result && JOIN_BOT_RESULT_MAP[result._]) || JoinChatBotResultKind.UNKNOWN,
+  isChannel: (invite) => !!invite?.pFlags?.channel,
+  isBroadcast: (invite) => !!invite?.pFlags?.broadcast,
+  isPublic: (invite) => !!invite?.pFlags?.public,
+  isMegagroup: (invite) => !!invite?.pFlags?.megagroup,
+  isRequestNeeded: (invite) => !!invite?.pFlags?.request_needed,
+  isVerified: (invite) => !!invite?.pFlags?.verified,
+  isScam: (invite) => !!invite?.pFlags?.scam,
+  isFake: (invite) => !!invite?.pFlags?.fake,
+  isRevoked: (invite) => !!invite?.pFlags?.revoked,
+  canRefulfillSubscription: (invite) => !!invite?.pFlags?.can_refulfill_subscription,
+  isExported: (invite) => invite?._ === 'chatInviteExported'
+});

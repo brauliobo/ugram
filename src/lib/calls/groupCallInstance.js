@@ -8,6 +8,7 @@ import GROUP_CALL_STATE from '@lib/calls/groupCallState';
 import {createPttController} from '@components/groupCall/pttController';
 import {e2eConferenceMethods} from '@lib/calls/groupCallInstance/e2eConference';
 import {mediaAndParticipantsMethods} from '@lib/calls/groupCallInstance/mediaAndParticipants';
+import backend from '@backend';
 
 export default class GroupCallInstance extends CallInstanceBase {
   constructor(options) {
@@ -107,7 +108,7 @@ export default class GroupCallInstance extends CallInstanceBase {
   }
 
   get participants() {
-    return this.managers.appGroupCallsManager.getCachedParticipants(this.id);
+    return backend.calls.getCachedParticipants(this.id);
   }
 
   get isSharingScreen() {

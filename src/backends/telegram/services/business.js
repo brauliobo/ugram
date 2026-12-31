@@ -1,14 +1,29 @@
 import {createManagerService} from '../transport';
 
 export const businessBindings = Object.freeze({
+  checkQuickReplyShortcut: ['appBusinessManager', 'checkQuickReplyShortcut'],
   confirmBotConnection: ['appBusinessManager', 'confirmBotConnection'],
+  createBusinessChatLink: ['appBusinessManager', 'createBusinessChatLink'],
+  createQuickReplyMessage: ['appBusinessManager', 'createQuickReplyMessage'],
+  deleteBusinessChatLink: ['appBusinessManager', 'deleteBusinessChatLink'],
+  deleteQuickReplyShortcut: ['appBusinessManager', 'deleteQuickReplyShortcut'],
   disablePeerConnectedBot: ['appBusinessManager', 'disablePeerConnectedBot'],
+  editBusinessChatLink: ['appBusinessManager', 'editBusinessChatLink'],
+  editQuickReplyShortcut: ['appBusinessManager', 'editQuickReplyShortcut'],
   getBotConnectionReviews: ['appBusinessManager', 'getBotConnectionReviews'],
+  getBusinessChatLinks: ['appBusinessManager', 'getBusinessChatLinks'],
   getConnectedBot: ['appBusinessManager', 'getConnectedBot'],
+  getQuickReplies: ['appBusinessManager', 'getQuickReplies'],
   rejectBotConnection: ['appBusinessManager', 'rejectBotConnection'],
+  reorderQuickReplies: ['appBusinessManager', 'reorderQuickReplies'],
   resolveBusinessChatLink: ['appBusinessManager', 'resolveBusinessChatLink'],
   searchBusinessBots: ['appBusinessManager', 'searchBusinessBots'],
   toggleConnectedBotPaused: ['appBusinessManager', 'toggleConnectedBotPaused'],
+  updateBusinessAwayMessage: ['appBusinessManager', 'updateBusinessAwayMessage'],
+  updateBusinessGreetingMessage: ['appBusinessManager', 'updateBusinessGreetingMessage'],
+  updateBusinessIntro: ['appBusinessManager', 'updateBusinessIntro'],
+  updateBusinessLocation: ['appBusinessManager', 'updateBusinessLocation'],
+  updateBusinessWorkHours: ['appBusinessManager', 'updateBusinessWorkHours'],
   updateConnectedBot: ['appBusinessManager', 'updateConnectedBot']
 });
 
