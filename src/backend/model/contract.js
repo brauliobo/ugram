@@ -151,7 +151,11 @@ export const MODEL_CONTRACT = Object.freeze({
     'createAbsStats',
     'isCollectibleUsername',
     'photo',
-    'isHidden'
+    'isHidden',
+    'communityAddMode',
+    'isBoolFalse',
+    'createBusinessBotRights',
+    'appConfigLimit'
   ]),
   message: Object.freeze([
     'kind',
@@ -249,7 +253,12 @@ export const MODEL_CONTRACT = Object.freeze({
     'isMessagesNotModified',
     'isMessagesComplete',
     'createRange',
-    'cloneWithClosedPoll'
+    'cloneWithClosedPoll',
+    'serviceActionLabel',
+    'clearId',
+    'isTempId',
+    'historyStorageKey',
+    'historyStorageType'
   ]),
   media: Object.freeze([
     'kind',
@@ -351,7 +360,8 @@ export const MODEL_CONTRACT = Object.freeze({
     'createEmptyFolder',
     'toggleFolderFlag',
     'applyFolderCategoryFlags',
-    'toChatlistFilter'
+    'toChatlistFilter',
+    'key'
   ]),
   entity: Object.freeze([
     'kind',
@@ -585,7 +595,8 @@ export const MODEL_CONTRACT = Object.freeze({
     'isWebViewFullscreen',
     'isWebViewSameOrigin',
     'inlineQueryId',
-    'matchesInlinePeerTypes'
+    'matchesInlinePeerTypes',
+    'resolveEphemeralCommand'
   ]),
   auth: Object.freeze([
     'stateKind',
@@ -627,7 +638,12 @@ export const MODEL_CONTRACT = Object.freeze({
     'canViewResultsStats',
     'voteRestrictionPeerId',
     'isRegularPollMessage',
-    'buildPollMedia'
+    'buildPollMedia',
+    'activeVoteRestriction',
+    'isExpiringVoteRestriction',
+    'isVoteRestrictionActive',
+    'parseVoteRestrictionError',
+    'voteRestrictionExpiryMs'
   ]),
   notification: Object.freeze([
     'soundKind',

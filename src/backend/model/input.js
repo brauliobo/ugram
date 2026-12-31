@@ -170,5 +170,6 @@ export const INPUT_BUILDERS = Object.freeze([
   'webPagePreview',
   'chatAdminRights',
   'dialogFilter',
-  'businessBotRecipients'
+  'businessBotRecipients',
+  'stickerSetBySet'
 ]);

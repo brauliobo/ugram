@@ -8,6 +8,7 @@ import {
 } from '@appManagers/utils/dialogs/isDialog';
 import getDialogIndex from '@appManagers/utils/dialogs/getDialogIndex';
 import getDialogIndexKey from '@appManagers/utils/dialogs/getDialogIndexKey';
+import getDialogKey from '@appManagers/utils/dialogs/getDialogKey';
 import draftsAreEqual from '@appManagers/utils/drafts/draftsAreEqual';
 
 const DIALOG_KIND_MAP = Object.freeze({
@@ -100,5 +101,6 @@ export default Object.freeze({
     ...filter,
     _: 'dialogFilterChatlist',
     pFlags: filter?._ === 'dialogFilter' ? {has_my_invites: true} : filter?.pFlags
-  })
+  }),
+  key: (dialog) => (dialog ? getDialogKey(dialog) : undefined)
 });

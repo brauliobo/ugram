@@ -140,6 +140,7 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | `getAddBotToChatAction(peer, fullPeer)` | `backend.model.peer.addBotToChatAction` | `object \| undefined` |
 | `userFull.disallowed_gifts.pFlags` (all disallowed) | `backend.model.peer.areAllGiftsDisallowed` | `boolean` |
 | `peerSettings.pFlags[key]` | `backend.model.peer.hasSettingFlag` | `boolean` |
+| `readAppConfigLimit(appConfig, type, isPremium)` | `backend.model.peer.appConfigLimit` | `number \| undefined` |
 | `message`, `messageService`, `messageEmpty` | `backend.model.message.kind` | `MessageKind` |
 | `messageEmpty` | `backend.model.message.isEmpty` | `boolean` |
 | `messageService` | `backend.model.message.isService` | `boolean` |
@@ -177,6 +178,10 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | `getGroupedText(messages)` | `backend.model.message.groupedText` | `object \| undefined` |
 | `getUniqueCustomEmojisFromMessage(message)` | `backend.model.message.uniqueCustomEmojis` | `DocId[]` |
 | `message` stub for cross-peer reply media | `backend.model.message.createReplyMediaStub` | TL `Message.message` |
+| `clearMessageId(id, toServer)` | `backend.model.message.clearId` | `number \| undefined` |
+| `isTempId(id)` | `backend.model.message.isTempId` | `boolean` |
+| `getHistoryStorageKey(options)` | `backend.model.message.historyStorageKey` | `string` |
+| `getHistoryStorageType(options)` | `backend.model.message.historyStorageType` | `string` |
 | `message.pFlags.is_single` | `backend.model.message.isSingle` | `boolean` |
 | `message.pFlags.currentlyTyping` | `backend.model.message.isCurrentlyTyping` | `boolean` |
 | `message.pFlags.fakeForSavedMusic` | `backend.model.message.isFakeForSavedMusic` | `boolean` |
@@ -298,6 +303,7 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | `draftMessage` | `backend.model.dialog.isDraft` | `boolean` |
 | `draftMessage.pFlags.no_webpage` | `backend.model.dialog.isDraftNoWebpage` | `boolean` |
 | `draftsAreEqual(draft1, draft2)` | `backend.model.dialog.draftsAreEqual` | `boolean` |
+| `getDialogKey(dialog)` | `backend.model.dialog.key` | `PeerId \| number \| undefined` |
 | `dialogFilter.pFlags.title_noanimate` | `backend.model.dialog.isFolderTitleNoAnimate` | `boolean` |
 | `dialogFilterChatlist.pFlags.has_my_invites` | `backend.model.dialog.hasFolderMyInvites` | `boolean` |
 | `chatlistUpdates` | `backend.model.dialog.isChatlistUpdates` | `boolean` |
@@ -492,6 +498,7 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | `webViewResultUrl` | `backend.model.keyboard.isWebViewResultUrl` | `boolean` |
 | `webViewResultUrl.pFlags.fullscreen` | `backend.model.keyboard.isWebViewFullscreen` | `boolean` |
 | `webViewResultUrl.pFlags.same_origin` | `backend.model.keyboard.isWebViewSameOrigin` | `boolean` |
+| `resolveEphemeralCommand(text, candidates)` | `backend.model.keyboard.resolveEphemeralCommand` | `object` |
 | `generateQId(queryId, resultId)` | `backend.model.keyboard.inlineQueryId` | `string` |
 | `inlineQueryPeerType*` matching | `backend.model.keyboard.matchesInlinePeerTypes` | `boolean` |
 | `authStateSignIn`, `authStateSignQr`, `authStateSignImport`, `authStateAuthCode`, `authStatePassword`, `authStateSignUp` | `backend.model.auth.stateKind` | `AuthStateKind` |
@@ -529,6 +536,11 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | `isRegularPollMessage(message, isRegularSurface)` | `backend.model.poll.isRegularPollMessage` | `boolean` |
 | `{...media, _: 'messageMediaPoll', poll, results}` | `backend.model.poll.buildPollMedia` | TL `MessageMedia.messageMediaPoll` |
 | `getPollVoteRestrictionPeerId(message)` | `backend.model.poll.voteRestrictionPeerId` | `PeerId \| undefined` |
+| `getActivePollVoteRestriction(options)` | `backend.model.poll.activeVoteRestriction` | `string \| undefined` |
+| `isExpiringPollVoteRestriction(restriction)` | `backend.model.poll.isExpiringVoteRestriction` | `boolean` |
+| `isPollVoteRestrictionActive(state, now)` | `backend.model.poll.isVoteRestrictionActive` | `boolean` |
+| `parsePollVoteRestrictionError(errorType)` | `backend.model.poll.parseVoteRestrictionError` | `string \| undefined` |
+| `POLL_VOTE_RESTRICTION_EXPIRY` | `backend.model.poll.voteRestrictionExpiryMs` | `number` |
 | `notificationSoundDefault`, `notificationSoundNone`, `notificationSoundRingtone`, `notificationSoundLocal` | `backend.model.notification.soundKind` | `NotificationSoundKind` |
 | `peerNotifySettings` (`isMuted`) | `backend.model.notification.isMuted` | `boolean` |
 | `notifyPeer` | `backend.model.notification.isNotifyPeer` | `boolean` |
@@ -654,6 +666,11 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | clone + toggle `authorization.pFlags.call_requests_disabled` | `backend.model.auth.withAuthorizationCallRequestsDisabled` | TL `Authorization` |
 | `messages.allStickers` | `backend.model.media.isAllStickersResult` | `boolean` |
 | `getStickerSetInputByStickerSet(set)` | `backend.model.input.stickerSetBySet` | TL `InputStickerSet` |
+| `getPeerPhoto(peer)` | `backend.model.peer.photo` | `Photo \| undefined` |
+| `getCommunityAddMode(community.default_banned_rights)` | `backend.model.peer.communityAddMode` | `'all' \| 'admins'` |
+| `value._ === 'boolFalse'` | `backend.model.peer.isBoolFalse` | `boolean` |
+| `{_: 'businessBotRights', pFlags}` | `backend.model.peer.createBusinessBotRights` | TL `BusinessBotRights` |
+| `message.action._` human label | `backend.model.message.serviceActionLabel` | `string` |
 | `peer.pFlags.broadcast` (strict flag) | `backend.model.peer.hasBroadcastFlag` | `boolean` |
 | `getLinkedCommunityId(peer)` | `backend.model.peer.linkedCommunityId` | `ChatId \| undefined` |
 | `getCommunityLinkedPeerKind(peer, linked, dialog)` | `backend.model.peer.communityLinkedPeerKind` | `string` |

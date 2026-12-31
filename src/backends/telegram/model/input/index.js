@@ -28,6 +28,7 @@ import {
   reaction,
   reactionCount,
   searchCounter,
+  stickerSetBySet,
   stickerSetRef,
   textWithEntities,
   typingAction,
@@ -77,5 +78,6 @@ export default Object.freeze({
   webPagePreview,
   chatAdminRights,
   dialogFilter,
-  businessBotRecipients
+  businessBotRecipients,
+  stickerSetBySet
 });

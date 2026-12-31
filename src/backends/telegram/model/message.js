@@ -12,6 +12,9 @@ import {
 import {FILTER_MAP} from './input/search.js';
 import canSaveMessageMedia from '@appManagers/utils/messages/canSaveMessageMedia';
 import getFwdFromName from '@appManagers/utils/messages/getFwdFromName';
+import getHistoryStorageKey, {getHistoryStorageType} from '@appManagers/utils/messages/getHistoryStorageKey';
+import clearMessageId from '@appManagers/utils/messageId/clearMessageId';
+import {isTempId as isTempMessageId} from '@appManagers/utils/messages/isTempId';
 import canSeeMessageMedia from '@appManagers/utils/messages/canSeeMessageMedia';
 import isForwardOfForward from '@appManagers/utils/messages/isForwardOfForward';
 import isUnreadByReadCursor from '@appManagers/utils/messages/isUnreadByReadCursor';
@@ -410,5 +413,9 @@ export default Object.freeze({
     }
     return cloned;
   },
-  serviceActionLabel: (msg) => msg?.action?._?.replace(/^messageAction/, '') || 'Service message'
+  serviceActionLabel: (msg) => msg?.action?._?.replace(/^messageAction/, '') || 'Service message',
+  clearId: (messageId, toServer) => clearMessageId(messageId, toServer),
+  isTempId: (id) => !!isTempMessageId(id),
+  historyStorageKey: (options) => getHistoryStorageKey(options),
+  historyStorageType: (options) => getHistoryStorageType(options)
 });

@@ -21,11 +21,13 @@ import {
 import getGroupStickerSet from '@appManagers/utils/chats/getGroupStickerSet';
 import getParticipantsCount from '@appManagers/utils/chats/getParticipantsCount';
 import hasRights from '@appManagers/utils/chats/hasRights';
+import readAppConfigLimit from '@appManagers/utils/limits/readAppConfigLimit';
 import canClearHistoryUtil from '@appManagers/utils/chats/canClearHistory';
 import canReportBotUtil from '@appManagers/utils/bots/canReportBot';
 import getAddBotToChatAction from '@appManagers/utils/bots/getAddBotToChatAction';
 import isCommunityUtil from '@appManagers/utils/communities/isCommunity';
 import getLinkedCommunityId from '@appManagers/utils/communities/getLinkedCommunityId';
+import {getCommunityAddMode} from '@appManagers/utils/communities/communityAddMode';
 import getCommunityLinkedPeerKind from '@appManagers/utils/communities/getCommunityLinkedPeerKind';
 import isCommunityAdminCandidate from '@appManagers/utils/communities/isAdminCandidate';
 import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
@@ -796,5 +798,12 @@ export default Object.freeze({
   }),
   isCollectibleUsername: (peer, username) => !!(peer && isCollectibleUsername(peer, username)),
   photo: (peer) => (peer ? getPeerPhoto(peer) : undefined),
-  isHidden: (peer) => !!peer?.pFlags?.hidden
+  isHidden: (peer) => !!peer?.pFlags?.hidden,
+  communityAddMode: (community) => getCommunityAddMode(community?._ === 'community' ? community.default_banned_rights : undefined),
+  isBoolFalse: (value) => value?._ === 'boolFalse',
+  createBusinessBotRights: (flags) => ({
+    _: 'businessBotRights',
+    pFlags: flags ? {...flags} : {}
+  }),
+  appConfigLimit: (appConfig, type, isPremium) => readAppConfigLimit(appConfig, type, isPremium)
 });

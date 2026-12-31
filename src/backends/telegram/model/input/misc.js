@@ -9,6 +9,7 @@ import {
 } from '@backend/model/input.js';
 import getDocumentInput from '@appManagers/utils/docs/getDocumentInput';
 import {getInputPasskeyCredential} from '@appManagers/utils/account/getInputPasskeyResponse';
+import {getStickerSetInputByStickerSet} from '@appManagers/utils/stickers/getStickerSetInput';
 import {ProfileTabKind, ReactionKind, TypingActionKind} from '@backend/model/kinds.js';
 
 const PARTICIPANTS_FILTER_MAP = Object.freeze({
@@ -399,6 +400,10 @@ export function chatAdminRights(flags) {
     _: 'chatAdminRights',
     pFlags: flags ? {...flags} : {}
   };
+}
+
+export function stickerSetBySet(set) {
+  return getStickerSetInputByStickerSet(set);
 }
 
 export function birthday({day, month, year} = {}) {

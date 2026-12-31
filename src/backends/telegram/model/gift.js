@@ -32,7 +32,7 @@ export default Object.freeze({
   isPremiumGiftCodeOption: (entity) => entity?._ === 'premiumGiftCodeOption',
   isOptionExtended: (option) => !!option?.pFlags?.extended,
   collectibleName: getCollectibleName,
-  sendPolicy: (gift, disallowedGifts) => getStarGiftSendPolicy(gift, disallowedGifts?.pFlags || disallowedGifts),
+  sendPolicy: (gift, disallowedGifts) => getStarGiftSendPolicy(gift, disallowedGifts?.pFlags),
   isSaved: (saved) => !!saved?.pFlags,
   messageTextDetails: getStarGiftMessageTextDetails,
   equalsInput: inputStarGiftEquals,
