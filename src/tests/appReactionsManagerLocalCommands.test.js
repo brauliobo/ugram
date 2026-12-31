@@ -37,8 +37,8 @@ function createManager(storedMessage, {invokeApi} = {}) {
   return {manager, events};
 }
 
-describe('AppReactionsManager local paid-reaction commands', () => {
-  it('applyLocalReactions updates stored message, emits messages_reactions, and revertLocalReactions restores original state on undo', async() => {
+describe('AppReactionsManager paid-reaction commands (stagePaid, commitPaid, cancelPaid)', () => {
+  it('stagePaid updates stored message, emits messages_reactions, and cancelPaid restores original state on undo', async() => {
     const originalReactions = {
       _: 'messageReactions',
       pFlags: {can_see_list: true},
@@ -54,7 +54,7 @@ describe('AppReactionsManager local paid-reaction commands', () => {
     };
     const {manager, events} = createManager(storedMessage);
 
-    const optimistic = await manager.applyLocalReactions({
+    const optimistic = await manager.stagePaid({
       message: storedMessage,
       reaction: {_: 'reactionPaid'}
     });
@@ -67,7 +67,7 @@ describe('AppReactionsManager local paid-reaction commands', () => {
     expect(events[0].payload[0].changedResults).toEqual([optimistic.results[0]]);
 
     // Undo restores the exact original reactions object and emits messages_reactions
-    manager.revertLocalReactions(-100, 42);
+    manager.cancelPaid(-100, 42);
     expect(storedMessage.reactions).toBe(originalReactions);
     expect(events).toHaveLength(2);
     expect(events[1].payload[0]).toEqual({
@@ -77,7 +77,7 @@ describe('AppReactionsManager local paid-reaction commands', () => {
     });
   });
 
-  it('rolls back stored message reactions when messages.sendPaidReaction rejects after keepBackup', async() => {
+  it('commitPaid sends messages.sendPaidReaction and rolls back via cancelPaid on RPC failure', async() => {
     const storedMessage = {
       _: 'message',
       id: 55,
@@ -92,18 +92,14 @@ describe('AppReactionsManager local paid-reaction commands', () => {
       }
     });
 
-    await manager.applyLocalReactions({
+    await manager.stagePaid({
       message: storedMessage,
       reaction: {_: 'reactionPaid'}
     });
     expect(storedMessage.reactions).toBeDefined();
 
-    // Timer fires: keepCurrent + keepBackup while RPC is in flight
-    manager.revertLocalReactions(-200, 55, {keepCurrent: true, keepBackup: true});
-    expect(storedMessage.reactions).toBeDefined();
-
-    // RPC fails: manager automatically rolls back storedMessage.reactions to undefined and re-emits
-    await expect(manager.sendReaction({
+    // Commit fails: manager automatically rolls back storedMessage.reactions to undefined and re-emits
+    await expect(manager.commitPaid({
       message: storedMessage,
       reaction: {_: 'reactionPaid'},
       count: 3

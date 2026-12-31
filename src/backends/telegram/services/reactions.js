@@ -1,8 +1,9 @@
 import {createManagerService, requireTelegramProxy} from '../transport';
 
 export const reactionsBindings = Object.freeze({
-  applyLocalReactions: ['appReactionsManager', 'applyLocalReactions'],
   canDeleteParticipantReactions: ['appReactionsManager', 'canDeleteParticipantReactions'],
+  cancelPaid: ['appReactionsManager', 'cancelPaid'],
+  commitPaid: ['appReactionsManager', 'commitPaid'],
   deleteParticipantReaction: ['appReactionsManager', 'deleteParticipantReaction'],
   deleteParticipantReactions: ['appReactionsManager', 'deleteParticipantReactions'],
   getActiveAvailableReactions: ['appReactionsManager', 'getActiveAvailableReactions'],
@@ -22,10 +23,10 @@ export const reactionsBindings = Object.freeze({
   isPaidReactionAvailable: ['appReactionsManager', 'isPaidReactionAvailable'],
   reportParticipantReaction: ['appReactionsManager', 'reportParticipantReaction'],
   resetAvailableReactions: ['appReactionsManager', 'resetAvailableReactions'],
-  revertLocalReactions: ['appReactionsManager', 'revertLocalReactions'],
   searchAvailableEffects: ['appReactionsManager', 'searchAvailableEffects'],
   sendReaction: ['appReactionsManager', 'sendReaction'],
   setDefaultReaction: ['appReactionsManager', 'setDefaultReaction'],
+  stagePaid: ['appReactionsManager', 'stagePaid'],
   togglePaidReactionPrivacy: ['appReactionsManager', 'togglePaidReactionPrivacy'],
   updateSavedReactionTag: ['appReactionsManager', 'updateSavedReactionTag']
 });

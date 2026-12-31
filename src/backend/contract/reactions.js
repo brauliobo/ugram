@@ -3,8 +3,9 @@ import {defineDomainContract, command, peek, query} from './declare';
 export const reactionsContract = defineDomainContract({
   domain: 'reactions',
   methods: {
-    applyLocalReactions: command({feature: 'reactions'}),
     canDeleteParticipantReactions: query({feature: 'reactions'}),
+    cancelPaid: command({feature: 'reactions'}),
+    commitPaid: command({feature: 'reactions'}),
     deleteParticipantReaction: command({feature: 'reactions'}),
     deleteParticipantReactions: command({feature: 'reactions'}),
     getActiveAvailableReactions: query({feature: 'reactions'}),
@@ -26,10 +27,10 @@ export const reactionsContract = defineDomainContract({
     peekReaction: peek({feature: 'reactions'}),
     reportParticipantReaction: command({feature: 'reactions'}),
     resetAvailableReactions: command({feature: 'reactions'}),
-    revertLocalReactions: command({feature: 'reactions'}),
     searchAvailableEffects: query({feature: 'reactions'}),
     sendReaction: command({feature: 'reactions'}),
     setDefaultReaction: command({feature: 'reactions'}),
+    stagePaid: command({feature: 'reactions'}),
     togglePaidReactionPrivacy: command({feature: 'reactions'}),
     updateSavedReactionTag: command({feature: 'reactions'})
   }

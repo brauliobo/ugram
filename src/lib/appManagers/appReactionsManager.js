@@ -691,7 +691,7 @@ export class AppReactionsManager extends AppManager {
                 this.localReactionsBackups?.delete(key);
                 return onUpdates(updates);
             }).catch((err) => {
-                this.revertLocalReactions(peerId, mid);
+                this.cancelPaid(peerId, mid);
                 throw err;
             });
         }
@@ -717,7 +717,7 @@ export class AppReactionsManager extends AppManager {
         });
         this.sendReactionPromises.set(promiseKey, promise);
     }
-    async applyLocalReactions(options) {
+    async stagePaid(options) {
         const storedMessage = this.appMessagesManager.getMessageByPeer(options.message.peerId, options.message.mid);
         const target = storedMessage || options.message;
         const key = `${target.peerId}_${target.mid}`;
@@ -737,15 +737,24 @@ export class AppReactionsManager extends AppManager {
         }]);
         return messageReactions;
     }
-    revertLocalReactions(peerId, mid, {keepCurrent = false, keepBackup = false} = {}) {
+    commitPaid(options) {
+        const storedMessage = this.appMessagesManager.getMessageByPeer(options.message.peerId, options.message.mid);
+        if (storedMessage) {
+            this.rootScope.dispatchEvent('messages_reactions', [{
+                message: storedMessage,
+                changedResults: [],
+                removedResults: []
+            }]);
+        }
+        return this.sendReaction(options);
+    }
+    cancelPaid(peerId, mid) {
         const storedMessage = this.appMessagesManager.getMessageByPeer(peerId, mid);
         const key = `${peerId}_${mid}`;
         if (this.localReactionsBackups?.has(key)) {
             const previousReactions = this.localReactionsBackups.get(key);
-            if (!keepBackup) {
-                this.localReactionsBackups.delete(key);
-            }
-            if (!keepCurrent && storedMessage) {
+            this.localReactionsBackups.delete(key);
+            if (storedMessage) {
                 if (previousReactions === undefined) {
                     delete storedMessage.reactions;
                 }

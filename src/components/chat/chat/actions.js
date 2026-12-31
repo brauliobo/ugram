@@ -70,11 +70,8 @@ export const actionMethods = {
           const wasSent = abortController.signal.reason === PENDING_PAID_REACTION_SENT_ABORT_REASON;
           if(!wasSent) {
             setReservedStars((reservedStars) => reservedStars - pending.count());
+            void backend.reactions.cancelPaid(options.message.peerId, options.message.mid);
           }
-          void backend.reactions.revertLocalReactions(options.message.peerId, options.message.mid, {
-            keepCurrent: wasSent,
-            keepBackup: wasSent
-          });
         });
         PENDING_PAID_REACTIONS.set(key, pending = {
           count: countSignal,
@@ -92,7 +89,7 @@ export const actionMethods = {
       pending.sendTimeout = window.setTimeout(() => {
         const pendingCount = pending.count();
         pending.abortController.abort(PENDING_PAID_REACTION_SENT_ABORT_REASON);
-        void backend.reactions.sendReaction({...options, count: pendingCount});
+        void backend.reactions.commitPaid({...options, count: pendingCount});
       }, SEND_PAID_WITH_STARS_DELAY);
       setReservedStars((reservedStars) => reservedStars + count);
       if(!hadPending) {
@@ -104,7 +101,7 @@ export const actionMethods = {
           ...paidReactionLangKeys
         });
       }
-      await backend.reactions.applyLocalReactions(options);
+      await backend.reactions.stagePaid(options);
       return;
     }
     await backend.reactions.sendReaction({
