@@ -9,6 +9,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 };
 import { mountVue } from '@/vue';
 import PrivacyAndSecurityTab from '@components/vueTabs/PrivacyAndSecurityTab.vue';
+import { patchE2eBackend } from '@/vue/settings/e2eBackendPatch';
 const appConfig = {
     autoarchive_setting_available: true,
     premium_purchase_blocked: false,
@@ -72,72 +73,63 @@ export function mountPrivacyAndSecurityE2E() {
             if (destroyed)
                 return;
             destroyed = true;
+            restoreBackend();
             (_a = mountHandle.value) === null || _a === void 0 ? void 0 : _a.unmount();
             host.remove();
             header.remove();
             state.destroyed = true;
         }
     };
-    const managers = {
-        appUsersManager: {
-            getBlocked: () => __awaiter(this, void 0, void 0, function* () { return ({ count: 2, peerIds: [11, 12] }); })
+    const restoreBackend = patchE2eBackend({
+        users: {
+            getBlocked: async() => ({ count: 2, peerIds: [11, 12] })
         },
-        appSeamlessLoginManager: {
-            getWebAuthorizations: () => __awaiter(this, void 0, void 0, function* () { return []; })
-        },
-        appAccountManager: {
-            getPasskeys: () => __awaiter(this, void 0, void 0, function* () {
-                return ({
-                    _: 'account.passkeys',
-                    passkeys: [{
-                            _: 'passkey',
-                            id: 'desktop',
-                            name: 'Desktop key',
-                            date: 1700000000,
-                            last_usage_date: 0
-                        }]
-                });
+        account: {
+            getWebAuthorizations: async() => [],
+            getPasskeys: async() => ({
+                _: 'account.passkeys',
+                passkeys: [{
+                    _: 'passkey',
+                    id: 'desktop',
+                    name: 'Desktop key',
+                    date: 1700000000,
+                    last_usage_date: 0
+                }]
             }),
             initPasskeyRegistration: () => Promise.resolve({options: {data: '{}'}}),
             registerPasskey: () => Promise.resolve({}),
             deletePasskey: () => Promise.resolve(true)
         },
-        passwordManager: {
-            getState: () => __awaiter(this, void 0, void 0, function* () { return passwordState; }),
-            resendPasswordEmail: (() => Promise.resolve(true))
-        },
-        appStateManager: {
-            getState: () => __awaiter(this, void 0, void 0, function* () {
-                return ({
-                    settings: { passcode: { enabled: false } },
-                    ageVerification: undefined
-                });
-            })
-        },
-        appPrivacyManager: {
-            getContentSettings: () => __awaiter(this, void 0, void 0, function* () {
-                return ({
-                    _: 'account.contentSettings',
-                    pFlags: { sensitive_can_change: true, sensitive_enabled: false }
-                });
+        privacy: {
+            getPasswordState: async() => passwordState,
+            resendPasswordEmail: () => Promise.resolve(true),
+            getContentSettings: async() => ({
+                _: 'account.contentSettings',
+                pFlags: { sensitive_can_change: true, sensitive_enabled: false }
             }),
-            getDefaultAutoDeletePeriod: () => __awaiter(this, void 0, void 0, function* () { return 604800; }),
-            getPrivacy: () => __awaiter(this, void 0, void 0, function* () { return privacyRules; }),
-            setContentSettings: (settings) => __awaiter(this, void 0, void 0, function* () {
+            getDefaultAutoDeletePeriod: async() => 604800,
+            getPrivacy: async() => privacyRules,
+            setContentSettings: async(settings) => {
                 savedContentSettings.push(!!settings.sensitive_enabled);
-            }),
-            setGlobalPrivacySettings: (settings) => __awaiter(this, void 0, void 0, function* () {
+            },
+            setGlobalPrivacySettings: async(settings) => {
                 savedGlobalSettings.push(settings);
                 return settings;
+            }
+        },
+        settings: {
+            getState: async() => ({
+                settings: { passcode: { enabled: false } },
+                ageVerification: undefined
             })
         },
-        appPaymentsManager: {
-            clearSavedInfo: (() => Promise.resolve(true))
+        payments: {
+            clearSavedInfo: () => Promise.resolve(true)
         },
-        appDraftsManager: {
-            clearAllDrafts: () => __awaiter(this, void 0, void 0, function* () { })
+        messages: {
+            clearAllDrafts: async() => {}
         }
-    };
+    });
     const tab = {
         header,
         close: () => true,
@@ -190,7 +182,6 @@ export function mountPrivacyAndSecurityE2E() {
         props: {
             tab,
             payload,
-            managers,
             navigation,
             premium: true,
             actions: {

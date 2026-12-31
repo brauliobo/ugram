@@ -12,6 +12,7 @@ import { getMiddleware } from '@helpers/middleware';
 import ListenerSetter from '@helpers/listenerSetter';
 import { mountVue } from '@/vue';
 import ChatTypeTab from '@components/vueTabs/ChatTypeTab.vue';
+import { patchE2eBackend } from '@/vue/settings/e2eBackendPatch';
 function createChat() {
     return {
         _: 'channel',
@@ -59,6 +60,7 @@ export function mountChatTypeE2E() {
         noForwardsCalls: [],
         closed: 0,
         destroy: () => {
+            restoreBackend();
             mount === null || mount === void 0 ? void 0 : mount.unmount();
             mount = undefined;
             listenerSetter.removeAll();
@@ -67,35 +69,35 @@ export function mountChatTypeE2E() {
             delete window.__chatTypeVueE2E;
         }
     };
-    const chatsManager = {
-        getChat: () => __awaiter(this, void 0, void 0, function* () { return createChat(); }),
-        isBroadcast: () => __awaiter(this, void 0, void 0, function* () { return true; }),
-        migrateChat: () => __awaiter(this, void 0, void 0, function* () {
-            state.migrateCalls++;
-            return 11;
-        }),
-        makeChannelPrivate: () => __awaiter(this, void 0, void 0, function* () {
-            state.privateCalls++;
-        }),
-        updateUsername: () => __awaiter(this, void 0, void 0, function* () { }),
-        toggleJoinToSend: () => __awaiter(this, void 0, void 0, function* () { }),
-        toggleJoinRequest: (_chatId, enabled) => __awaiter(this, void 0, void 0, function* () {
-            state.joinRequestCalls.push(enabled);
-        }),
-        checkUsername: () => __awaiter(this, void 0, void 0, function* () { return true; })
-    };
-    const profileManager = {
-        getChatInviteLink: () => __awaiter(this, void 0, void 0, function* () { return 'https://t.me/+new'; }),
-        getCachedFullChat: () => __awaiter(this, void 0, void 0, function* () { return createFull(); }),
-        toggleNoForwards: (_peerId, enabled) => __awaiter(this, void 0, void 0, function* () {
-            state.noForwardsCalls.push(enabled);
-        })
-    };
-    const managers = {
-        appChatsManager: chatsManager,
-        appProfileManager: profileManager,
-        appUsersManager: { getUser: () => __awaiter(this, void 0, void 0, function* () { return undefined; }) }
-    };
+    const restoreBackend = patchE2eBackend({
+        chats: {
+            getChat: async() => createChat(),
+            isBroadcast: async() => true,
+            migrateChat: async() => {
+                state.migrateCalls++;
+                return 11;
+            },
+            makeChannelPrivate: async() => {
+                state.privateCalls++;
+            },
+            updateUsername: async() => {},
+            toggleJoinToSend: async() => {},
+            toggleJoinRequest: async(_chatId, enabled) => {
+                state.joinRequestCalls.push(enabled);
+            },
+            checkUsername: async() => true
+        },
+        profile: {
+            getChatInviteLink: async() => 'https://t.me/+new',
+            getCachedFullChat: async() => createFull(),
+            toggleNoForwards: async(_peerId, enabled) => {
+                state.noForwardsCalls.push(enabled);
+            }
+        },
+        users: {
+            getUser: async() => undefined
+        }
+    });
     const tab = {
         header,
         close: () => {
@@ -109,14 +111,13 @@ export function mountChatTypeE2E() {
         scrollable,
         listenerSetter,
         middleware: middlewareHelper.get(),
-        slider: {},
-        managers: Object.assign(Object.assign({}, managers), { appUsernamesManager: {}, appPeersManager: {} })
+        slider: {}
     };
     let mount;
     mount = mountVue({
         component: ChatTypeTab,
         target,
-        props: { tab, payload: { chatId: 11, chatFull: createFull() }, managers }
+        props: { tab, payload: { chatId: 11, chatFull: createFull() } }
     });
     window.__chatTypeVueE2E = state;
     return state;

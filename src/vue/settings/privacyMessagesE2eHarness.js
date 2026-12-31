@@ -10,6 +10,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 import '@helpers/peerIdPolyfill';
 import { mountVue } from '@/vue';
 import PrivacyMessagesTab from '@components/vueTabs/PrivacyMessagesTab.vue';
+import { patchE2eBackend } from '@/vue/settings/e2eBackendPatch';
 const userPeerId = 11..toPeerId();
 const chatPeerId = 42..toPeerId(true);
 function createUserInput(userId) {
@@ -59,31 +60,36 @@ export function mountPrivacyMessagesE2E() {
         savedChatIds,
         savedUserIds,
         destroy: () => {
+            restoreBackend();
             mount === null || mount === void 0 ? void 0 : mount.unmount();
             mount = undefined;
             host.remove();
             delete window.__privacyMessagesVueE2E;
         }
     };
-    const managers = {
-        getPrivacy: () => __awaiter(this, void 0, void 0, function* () { return createPrivacyRules(); }),
-        getGlobalPrivacySettings: () => __awaiter(this, void 0, void 0, function* () { return createGlobalPrivacySettings(); }),
-        setGlobalPrivacySettings: (settings) => __awaiter(this, void 0, void 0, function* () {
-            state.savedGlobalStars = settings.noncontact_peers_paid_stars;
-            state.savedPremiumRequired = !!settings.pFlags.new_noncontact_peers_require_premium;
-            return settings;
-        }),
-        setPrivacy: (_inputKey, rules) => __awaiter(this, void 0, void 0, function* () {
-            savedRuleKinds.splice(0, savedRuleKinds.length, ...rules.map((rule) => rule._));
-            savedChatIds.splice(0, savedChatIds.length, ...rules
-                .filter((rule) => rule._ === 'inputPrivacyValueAllowChatParticipants')
-                .flatMap((rule) => rule.chats.map(Number)));
-            savedUserIds.splice(0, savedUserIds.length, ...rules
-                .filter((rule) => rule._ === 'inputPrivacyValueAllowUsers')
-                .flatMap((rule) => rule.users.map((user) => Number(user.user_id))));
-        }),
-        getUserInput: (userId) => __awaiter(this, void 0, void 0, function* () { return createUserInput(userId); })
-    };
+    const restoreBackend = patchE2eBackend({
+        privacy: {
+            getPrivacy: async() => createPrivacyRules(),
+            getGlobalPrivacySettings: async() => createGlobalPrivacySettings(),
+            setGlobalPrivacySettings: async(settings) => {
+                state.savedGlobalStars = settings.noncontact_peers_paid_stars;
+                state.savedPremiumRequired = !!settings.pFlags.new_noncontact_peers_require_premium;
+                return settings;
+            },
+            setPrivacy: async(_inputKey, rules) => {
+                savedRuleKinds.splice(0, savedRuleKinds.length, ...rules.map((rule) => rule._));
+                savedChatIds.splice(0, savedChatIds.length, ...rules
+                    .filter((rule) => rule._ === 'inputPrivacyValueAllowChatParticipants')
+                    .flatMap((rule) => rule.chats.map(Number)));
+                savedUserIds.splice(0, savedUserIds.length, ...rules
+                    .filter((rule) => rule._ === 'inputPrivacyValueAllowUsers')
+                    .flatMap((rule) => rule.users.map((user) => Number(user.user_id))));
+            }
+        },
+        users: {
+            resolveUserRef: async(userId) => createUserInput(userId)
+        }
+    });
     const tab = {
         header,
         close: () => {
@@ -108,7 +114,6 @@ export function mountPrivacyMessagesE2E() {
         target: mountTarget,
         props: {
             tab,
-            managers,
             premium: true,
             appConfig: {
                 stars_paid_message_commission_permille: 100,

@@ -1,6 +1,7 @@
 import {getMiddleware} from '@helpers/middleware';
 import {mountVue} from '@/vue';
 import EditBotTab from '@components/vueTabs/EditBotTab.vue';
+import {patchE2eBackend} from '@/vue/settings/e2eBackendPatch';
 
 export function mountEditBotE2E() {
   const host = document.createElement('div');
@@ -39,8 +40,8 @@ export function mountEditBotE2E() {
     pFlags: {bot: true, bot_can_edit: true}
   };
   const community = {_: 'community', id: 20, title: 'Bot Community', pFlags: {}};
-  const managers = {
-    appUsersManager: {
+  const restoreBackend = patchE2eBackend({
+    users: {
       getUser: async() => user,
       checkUsername: async(username) => {
         state.checkedUsernames.push(username);
@@ -48,9 +49,15 @@ export function mountEditBotE2E() {
       },
       updateUsername: async(username) => {
         state.updatedUsername = username;
+      },
+      toggleUsername: async(payload) => {
+        state.toggledUsernames.push(payload);
+      },
+      reorderUsernames: async(payload) => {
+        state.reorderedUsernames.push(payload);
       }
     },
-    appProfileManager: {
+    profile: {
       getBotInfo: async() => ({
         _: 'bots.botInfo',
         name: 'Test Bot',
@@ -65,21 +72,13 @@ export function mountEditBotE2E() {
         state.uploadedAvatar = payload;
       }
     },
-    appCommunitiesManager: {
+    communities: {
       getJoinedCommunities: async() => [community],
       togglePeerLink: async(payload) => {
         state.communityToggle = payload;
       }
-    },
-    appUsernamesManager: {
-      toggleUsername: async(payload) => {
-        state.toggledUsernames.push(payload);
-      },
-      reorderUsernames: async(payload) => {
-        state.reorderedUsernames.push(payload);
-      }
     }
-  };
+  });
   const actions = {
     confirm: async(options) => {
       state.confirmations.push(options.titleLangKey);
@@ -118,12 +117,12 @@ export function mountEditBotE2E() {
     target,
     props: {
       actions,
-      managers,
       payload: {peerId: 10..toPeerId(false), bioMaxLength: 128, usernameDebounceMs: 0},
       tab
     }
   });
   state.destroy = () => {
+    restoreBackend();
     mount?.unmount();
     mount = undefined;
     middleware.destroy();

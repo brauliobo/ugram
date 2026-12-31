@@ -6,6 +6,7 @@ import rootScope from '@lib/rootScope';
 import {reconcilePeer} from '@stores/peers';
 import {mountVue} from '@/vue';
 import SharedFolderTab from '@components/vueTabs/SharedFolderTab.vue';
+import {patchE2eBackend} from '@/vue/settings/e2eBackendPatch';
 import {createSharedFolderTabProps} from '@components/vueTabs/sharedFolderModel';
 
 function group(id, title, options = {}) {
@@ -116,6 +117,7 @@ export function mountSharedFolderE2E(options = {}) {
       return state.guard?.();
     },
     destroy() {
+      restoreBackend();
       mount?.unmount();
       mount = undefined;
       listenerSetter.removeAll();
@@ -131,8 +133,8 @@ export function mountSharedFolderE2E(options = {}) {
     }
   };
 
-  const managers = {
-    appPeersManager: {
+  const restoreBackend = patchE2eBackend({
+    peers: {
       async getPeer(peerId) {
         state.loadCalls++;
         if(state.failNextLoad) {
@@ -142,12 +144,12 @@ export function mountSharedFolderE2E(options = {}) {
         return peers.get(peerId);
       }
     },
-    appProfileManager: {
+    profile: {
       async getCachedFullChat(chatId) {
         return {_: 'channelFull', id: chatId, participants_count: peers.get(-chatId)?.participants_count, pFlags: {}};
       }
     },
-    filtersStorage: {
+    dialogs: {
       async editExportedInvite(_id, _url, peerIds) {
         state.saveCalls++;
         if(state.failNextSave) {
@@ -166,7 +168,7 @@ export function mountSharedFolderE2E(options = {}) {
         return true;
       }
     }
-  };
+  });
   const actions = {
     copyLink(url) {
       state.copied.push(url);
@@ -204,7 +206,6 @@ export function mountSharedFolderE2E(options = {}) {
     props: createSharedFolderTabProps({
       tab,
       payload: {filter, chatlistInvite: invite},
-      managers,
       actions,
       loadAnimation: async() => undefined,
       onDelete: () => state.deleteEvents++,

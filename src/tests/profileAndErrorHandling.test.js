@@ -515,17 +515,17 @@ describe('PeerProfile controller resilience', () => {
 
 describe('PrivacyAndSecurity controller error hardening', () => {
   it('always clears loading when load() fails without rejecting unhandled', async() => {
+    mockBackend({
+      privacy: {
+        getContentSettings: vi.fn(() => Promise.reject(new Error('PRIVACY_FAIL'))),
+        getDefaultAutoDeletePeriod: vi.fn(() => Promise.resolve(0)),
+        getPrivacy: vi.fn(() => Promise.reject(new Error('ROW_FAIL'))),
+        getPasswordState: vi.fn(() => Promise.resolve({pFlags: {}}))
+      },
+      settings: {getState: vi.fn(() => Promise.resolve({}))},
+      users: {getBlocked: vi.fn(() => Promise.resolve({count: 0, peerIds: []}))}
+    });
     const controller = createPrivacyAndSecurityController({
-      managers: ((__m) => { mockBackend({privacy: {...__m.appPrivacyManager, ...__m.passwordManager, ...(__m.passwordManager?.check ? {checkPassword: __m.passwordManager.check} : {}), ...(__m.passwordManager?.getInputCheckPassword ? {buildPasswordCheck: __m.passwordManager.getInputCheckPassword} : {}), ...(__m.passwordManager?.getState ? {getPasswordState: __m.passwordManager.getState} : {}), ...(__m.passwordManager?.requestRecovery ? {requestPasswordRecovery: __m.passwordManager.requestRecovery} : {}), ...(__m.passwordManager?.updateSettings ? {updatePasswordSettings: __m.passwordManager.updateSettings} : {})}, settings: {...__m.appStateManager}, users: {...__m.appUsersManager, ...(__m.appUsersManager?.getApiUsers ? {fetchUsers: __m.appUsersManager.getApiUsers} : {}), ...(__m.appUsersManager?.getUserInput ? {resolveUserRef: __m.appUsersManager.getUserInput} : {})}}); return __m; })({
-        appPrivacyManager: {
-          getContentSettings: vi.fn(() => Promise.reject(new Error('PRIVACY_FAIL'))),
-          getDefaultAutoDeletePeriod: vi.fn(() => Promise.resolve(0)),
-          getPrivacy: vi.fn(() => Promise.reject(new Error('ROW_FAIL')))
-        },
-        appStateManager: {getState: vi.fn(() => Promise.resolve({}))},
-        appUsersManager: {getBlocked: vi.fn(() => Promise.resolve({count: 0, peerIds: []}))},
-        passwordManager: {getState: vi.fn(() => Promise.resolve({pFlags: {}}))}
-      }),
       payload: {
         appConfig: {},
         globalPrivacy: {pFlags: {}},

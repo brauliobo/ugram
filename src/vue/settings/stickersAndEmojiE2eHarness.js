@@ -1,5 +1,6 @@
 import {mountVue} from '@/vue';
 import StickersAndEmojiTab from '@components/vueTabs/StickersAndEmojiTab.vue';
+import {patchE2eBackend} from '@/vue/settings/e2eBackendPatch';
 import createStickerMediaE2eController from './stickerMediaE2eController';
 
 function stickerSet(id) {
@@ -64,29 +65,37 @@ export function mountStickersAndEmojiE2E() {
       settings[path[0]][path[1]] = value;
     }
   };
-  const stickersManager = {
-    async getAllStickers() {
-      return {_: 'messages.allStickers', sets: sets.slice()};
-    },
-    async getStickerSet(input) {
-      const set = sets.find((item) => String(item.id) === String(input.id)) || sets[0];
-      return {_: 'messages.stickerSet', set, documents: [stickerDocument(Number(set.id) + 100)]};
-    },
-    async toggleStickerSet(set) {
-      if(set.installed_date) {
-        delete set.installed_date;
-        eventSource.emit('stickers_deleted', set);
-      } else {
-        set.installed_date = 1;
-        eventSource.emit('stickers_installed', set);
+  const restoreBackend = patchE2eBackend({
+    stickers: {
+      async getAllStickers() {
+        return {_: 'messages.allStickers', sets: sets.slice()};
+      },
+      async getMyStickerSets() {
+        return {count: 0, sets: []};
+      },
+      async getStickerSet(input) {
+        const set = sets.find((item) => String(item.id) === String(input.id)) || sets[0];
+        return {_: 'messages.stickerSet', set, documents: [stickerDocument(Number(set.id) + 100)]};
+      },
+      async toggleStickerSet(set) {
+        if(set.installed_date) {
+          delete set.installed_date;
+          eventSource.emit('stickers_deleted', set);
+        } else {
+          set.installed_date = 1;
+          eventSource.emit('stickers_installed', set);
+        }
+        return true;
+      },
+      async reorderStickerSets(order) {
+        reorderCalls.push(order);
+        return true;
       }
-      return true;
     },
-    async reorderStickerSets(order) {
-      reorderCalls.push(order);
-      return true;
+    reactions: {
+      getQuickReaction: async() => ({_: 'availableReaction', static_icon: stickerDocument(9)})
     }
-  };
+  });
   const mediaControllerFactory = () => createStickerMediaE2eController(() => mediaDisposals++);
   const state = {
     settingWrites,
@@ -102,6 +111,7 @@ export function mountStickersAndEmojiE2E() {
       eventSource.emit('stickers_order', {type: 'stickers', order: ['12', '11']});
     },
     destroy() {
+      restoreBackend();
       mount?.unmount();
       mount = undefined;
       window.__stickersAndEmojiVueCleanup = {listeners: eventSource.count(), mediaDisposals};
@@ -114,11 +124,6 @@ export function mountStickersAndEmojiE2E() {
     target,
     props: {
       tab: {openQuickReaction: () => quickReactionCalls++},
-      managers: {
-        stickersManager,
-        reactionsManager: {getQuickReaction: async() => ({_: 'availableReaction', static_icon: stickerDocument(9)})},
-        emojiManager: {}
-      },
       eventSource,
       settingsAdapter,
       mediaControllerFactory

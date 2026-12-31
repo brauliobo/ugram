@@ -9,6 +9,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 };
 import { mountVue } from '@/vue';
 import StickersTab from '@components/vueTabs/StickersTab.vue';
+import { patchE2eBackend } from '@/vue/settings/e2eBackendPatch';
 import createStickerMediaE2eController from './stickerMediaE2eController';
 function createSet(installed_date) {
     return {
@@ -59,6 +60,7 @@ export function mountStickersE2E() {
             return mediaDisposals;
         },
         destroy() {
+            restoreBackend();
             mount === null || mount === void 0 ? void 0 : mount.unmount();
             mount = undefined;
             window.__stickersVueCleanup = mediaDisposals;
@@ -88,16 +90,18 @@ export function mountStickersE2E() {
         set,
         pFlags: {}
     };
-    const managers = {
-        getFeaturedStickers: () => __awaiter(this, void 0, void 0, function* () { return [covered]; }),
-        searchStickerSets: () => __awaiter(this, void 0, void 0, function* () { return [covered]; }),
-        getStickerSet: () => __awaiter(this, void 0, void 0, function* () { return fullSet(); }),
-        toggleStickerSet: () => __awaiter(this, void 0, void 0, function* () {
-            installed = true;
-            set.installed_date = 1700000000;
-            return true;
-        })
-    };
+    const restoreBackend = patchE2eBackend({
+        stickers: {
+            getFeaturedStickers: async() => [covered],
+            searchStickerSets: async() => [covered],
+            getStickerSet: async() => fullSet(),
+            toggleStickerSet: async() => {
+                installed = true;
+                set.installed_date = 1700000000;
+                return true;
+            }
+        }
+    });
     const mediaControllerFactory = () => createStickerMediaE2eController(() => mediaDisposals++);
     mount = mountVue({
         component: StickersTab,
@@ -109,7 +113,6 @@ export function mountStickersE2E() {
                 listenerSetter: {},
                 scrollable
             },
-            managers,
             mediaControllerFactory,
             navigation: {
                 ensureSidebarOpen: () => {

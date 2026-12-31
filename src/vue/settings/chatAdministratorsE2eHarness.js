@@ -99,7 +99,6 @@ export function mountChatAdministratorsE2E() {
         container: host,
         content: host,
         middleware: middlewareHelper.get(),
-        managers: {},
         slider: {},
         close: () => true,
         setConfirmationGuard: () => { }

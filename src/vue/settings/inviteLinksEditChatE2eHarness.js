@@ -14,6 +14,8 @@ import ChatInviteLinkTab from '@components/vueTabs/ChatInviteLinkTab.vue';
 import ChatInviteLinksTab from '@components/vueTabs/ChatInviteLinksTab.vue';
 import EditChatInviteLinkTab from '@components/vueTabs/EditChatInviteLinkTab.vue';
 import EditChatTab from '@components/vueTabs/EditChatTab.vue';
+import { patchE2eBackend } from '@/vue/settings/e2eBackendPatch';
+let restoreBackend;
 let mount;
 let host;
 function resetMount() {
@@ -47,7 +49,6 @@ function tabBase(state, elements) {
         content: elements.content,
         title: elements.title,
         scrollable: { container: elements.content },
-        managers: {},
         middleware: elements.middleware,
         slider: {}
     };
@@ -75,7 +76,8 @@ function createFull() {
         exported_invite: createInvite('https://t.me/+primary', 'Primary')
     };
 }
-function createManagers(state) {
+function patchServices(state) {
+    restoreBackend?.();
     const first = createInvite('https://t.me/+first', 'First link');
     const second = createInvite('https://t.me/+second', 'Second link');
     const revoked = createInvite('https://t.me/+revoked', 'Revoked link', { pFlags: { revoked: true } });
@@ -92,65 +94,58 @@ function createManagers(state) {
         username: 'ada',
         pFlags: {}
     };
-    const managers = {
-        appChatsManager: {
-            getChat: () => __awaiter(this, void 0, void 0, function* () { return createChat(); }),
-            isBroadcast: () => __awaiter(this, void 0, void 0, function* () { return true; }),
-            hideChatJoinRequest: (_chatId, peerId, approved) => __awaiter(this, void 0, void 0, function* () {
+    restoreBackend = patchE2eBackend({
+        chats: {
+            getChat: async() => createChat(),
+            isBroadcast: async() => true,
+            hideChatJoinRequest: async(_chatId, peerId, approved) => {
                 state.approved.push([peerId, approved]);
+            },
+            editTitle: async(_chatId, value) => state.chatTitleCalls.push(value),
+            editAbout: async(_chatId, value) => state.chatAboutCalls.push(value),
+            toggleForum: async() => {},
+            toggleAutotranslation: async() => {},
+            toggleSignatures: async() => {},
+            togglePreHistoryHidden: async() => {},
+            getExportedChatInvites: async({ revoked: isRevoked }) => ({
+                _: 'messages.exportedChatInvites',
+                count: isRevoked ? 1 : 2,
+                invites: isRevoked ? [revoked] : [first, second],
+                users: []
             }),
-            editTitle: (_chatId, value) => __awaiter(this, void 0, void 0, function* () { return state.chatTitleCalls.push(value); }),
-            editAbout: (_chatId, value) => __awaiter(this, void 0, void 0, function* () { return state.chatAboutCalls.push(value); }),
-            toggleForum: () => __awaiter(this, void 0, void 0, function* () { }),
-            toggleAutotranslation: () => __awaiter(this, void 0, void 0, function* () { }),
-            toggleSignatures: () => __awaiter(this, void 0, void 0, function* () { }),
-            togglePreHistoryHidden: () => __awaiter(this, void 0, void 0, function* () { })
-        },
-        appProfileManager: {
-            getChatFull: () => __awaiter(this, void 0, void 0, function* () { return createFull(); })
-        },
-        appChatInvitesManager: {
-            getExportedChatInvites: (_a) => __awaiter(this, [_a], void 0, function* ({ revoked: isRevoked }) {
-                return ({
-                    _: 'messages.exportedChatInvites',
-                    count: isRevoked ? 1 : 2,
-                    invites: isRevoked ? [revoked] : [first, second],
-                    users: []
-                });
+            getAdminsWithInvites: async() => ({ _: 'messages.chatAdminsWithInvites', admins: [], users: [] }),
+            getChatInviteImporters: async() => ({
+                _: 'messages.chatInviteImporters',
+                count: 1,
+                importers: [inviteImporter],
+                users: [user]
             }),
-            getAdminsWithInvites: () => __awaiter(this, void 0, void 0, function* () { return ({ _: 'messages.chatAdminsWithInvites', admins: [], users: [] }); }),
-            getChatInviteImporters: () => __awaiter(this, void 0, void 0, function* () {
-                return ({
-                    _: 'messages.chatInviteImporters',
-                    count: 1,
-                    importers: [inviteImporter],
-                    users: [user]
-                });
-            }),
-            exportChatInvite: (_a) => __awaiter(this, [_a], void 0, function* ({ title }) {
+            exportChatInvite: async({ title }) => {
                 state.createCalls++;
                 state.exported = createInvite('https://t.me/+created', title || 'Created');
                 return state.exported;
-            }),
-            editExportedChatInvite: (_a) => __awaiter(this, [_a], void 0, function* ({ revoked: isRevoked }) {
+            },
+            editExportedChatInvite: async({ revoked: isRevoked }) => {
                 if (isRevoked) {
                     state.revokeCalls++;
-                    state.edited = Object.assign(Object.assign({}, first), { pFlags: { revoked: true } });
+                    state.edited = { ...first, pFlags: { revoked: true } };
                     return { _: 'messages.exportedChatInvite', invite: state.edited, users: [] };
                 }
                 state.editCalls++;
-                state.edited = Object.assign(Object.assign({}, first), { title: 'Edited' });
+                state.edited = { ...first, title: 'Edited' };
                 return { _: 'messages.exportedChatInvite', invite: state.edited, users: [] };
-            }),
-            deleteExportedChatInvite: () => __awaiter(this, void 0, void 0, function* () {
+            },
+            deleteExportedChatInvite: async() => {
                 state.deleteCalls++;
-            }),
-            deleteRevokedExportedChatInvites: () => __awaiter(this, void 0, void 0, function* () {
+            },
+            deleteRevokedExportedChatInvites: async() => {
                 state.deleteAllCalls++;
-            })
+            }
+        },
+        profile: {
+            getChatFull: async() => createFull()
         }
-    };
-    return managers;
+    });
 }
 export function mountInviteLinksFamilyE2E() {
     resetMount();
@@ -168,11 +163,13 @@ export function mountInviteLinksFamilyE2E() {
         openInviteLinksCalls: 0,
         closed: 0,
         destroy: () => {
+            restoreBackend?.();
+            restoreBackend = undefined;
             resetMount();
         }
     };
     const elements = createTabHost('invite-links-family-e2e-host');
-    const managers = createManagers(state);
+    patchServices(state);
     const tab = tabBase(state, elements);
     const payload = { chatId: 77 };
     mount = mountVue({
@@ -181,11 +178,10 @@ export function mountInviteLinksFamilyE2E() {
         props: {
             tab,
             payload,
-            managers,
             navigation: {
-                openInvite: () => __awaiter(this, void 0, void 0, function* () { return state.detailCalls++; }),
-                openEditor: () => __awaiter(this, void 0, void 0, function* () { return state.editCalls++; }),
-                createInvite: () => __awaiter(this, void 0, void 0, function* () { return state.createCalls++; })
+                openInvite: async() => state.detailCalls++,
+                openEditor: async() => state.editCalls++,
+                createInvite: async() => state.createCalls++
             }
         }
     });
@@ -196,18 +192,18 @@ export function mountChatInviteLinkE2E() {
     resetMount();
     const state = window.__inviteLinksEditChatVueE2E;
     const elements = createTabHost('chat-invite-link-e2e-host');
-    const managers = createManagers(state);
+    patchServices(state);
     const tab = tabBase(state, elements);
     const payload = {
         chatId: 77,
         chatInvite: createInvite('https://t.me/+requests', 'Requests', { requested: 1 }),
         actions: {
-            editLink: () => __awaiter(this, void 0, void 0, function* () {
+            editLink: async() => {
                 state.editCalls++;
-            }),
-            shareLink: () => __awaiter(this, void 0, void 0, function* () {
+            },
+            shareLink: async() => {
                 state.detailCalls++;
-            })
+            }
         }
     };
     mount = mountVue({
@@ -216,8 +212,7 @@ export function mountChatInviteLinkE2E() {
         props: {
             tab,
             payload,
-            managers,
-            navigation: { openPeer: () => __awaiter(this, void 0, void 0, function* () { return state.peerCalls++; }) }
+            navigation: { openPeer: async() => state.peerCalls++ }
         }
     });
     return state;
@@ -226,7 +221,7 @@ export function mountEditChatInviteLinkE2E() {
     resetMount();
     const state = window.__inviteLinksEditChatVueE2E;
     const elements = createTabHost('edit-chat-invite-link-e2e-host');
-    const managers = createManagers(state);
+    patchServices(state);
     const tab = tabBase(state, elements);
     const payload = { chatId: 77 };
     mount = mountVue({
@@ -235,10 +230,9 @@ export function mountEditChatInviteLinkE2E() {
         props: {
             tab,
             payload,
-            managers,
-            onFinish: (invite) => __awaiter(this, void 0, void 0, function* () {
+            onFinish: async(invite) => {
                 state.exported = invite;
-            })
+            }
         }
     });
     return state;
@@ -247,7 +241,7 @@ export function mountEditChatE2E() {
     resetMount();
     const state = window.__inviteLinksEditChatVueE2E;
     const elements = createTabHost('edit-chat-e2e-host');
-    const managers = createManagers(state);
+    patchServices(state);
     const tab = tabBase(state, elements);
     const payload = { chatId: 77 };
     mount = mountVue({
@@ -256,9 +250,8 @@ export function mountEditChatE2E() {
         props: {
             tab,
             payload,
-            managers,
             navigation: {
-                openInviteLinks: () => __awaiter(this, void 0, void 0, function* () { return state.openInviteLinksCalls++; })
+                openInviteLinks: async() => state.openInviteLinksCalls++
             }
         }
     });

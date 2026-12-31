@@ -12,6 +12,7 @@ import { getMiddleware } from '@helpers/middleware';
 import EventListenerBase from '@helpers/eventListenerBase';
 import { mountVue } from '@/vue';
 import ChatRequestsTab from '@components/vueTabs/ChatRequestsTab.vue';
+import { patchE2eBackend } from '@/vue/settings/e2eBackendPatch';
 function requestedUser(id, firstName, username) {
     return {
         _: 'user',
@@ -47,6 +48,7 @@ export function mountChatRequestsE2E() {
         finishChanges: [],
         dispatchClose: () => eventListener.dispatchEvent('close'),
         destroy() {
+            restoreBackend();
             mount === null || mount === void 0 ? void 0 : mount.unmount();
             mount = undefined;
             middleware.destroy();
@@ -54,9 +56,9 @@ export function mountChatRequestsE2E() {
             delete window.__chatRequestsVueE2E;
         }
     };
-    const managers = {
-        appChatInvitesManager: {
-            getChatInviteImporters: (_a) => __awaiter(this, [_a], void 0, function* ({ q }) {
+    const restoreBackend = patchE2eBackend({
+        chats: {
+            getChatInviteImporters: async({ q }) => {
                 state.loadQueries.push(q || '');
                 if (q) {
                     return {
@@ -75,15 +77,13 @@ export function mountChatRequestsE2E() {
                         requestedUser(102, 'Grace Hopper', 'grace')
                     ]
                 };
-            })
-        },
-        appChatsManager: {
-            isBroadcast: () => __awaiter(this, void 0, void 0, function* () { return false; }),
-            hideChatJoinRequest: (_chatId, userId, approved) => __awaiter(this, void 0, void 0, function* () {
+            },
+            isBroadcast: async() => false,
+            hideChatJoinRequest: async(_chatId, userId, approved) => {
                 (approved ? state.approved : state.dismissed).push(Number(userId));
-            })
+            }
         }
-    };
+    });
     const tab = {
         header: document.createElement('div'),
         close: () => true,
@@ -102,7 +102,6 @@ export function mountChatRequestsE2E() {
         props: {
             tab,
             chatId: 77,
-            managers,
             navigation: {
                 openPeer: (peerId) => {
                     state.openedPeerIds.push(Number(peerId));

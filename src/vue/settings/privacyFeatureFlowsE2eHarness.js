@@ -1,6 +1,7 @@
 import {mountVue} from '@/vue';
 import AgeVerificationPopup from '@components/popups/AgeVerificationPopup.vue';
 import PasskeyFeatureDetailsPopup from '@components/popups/PasskeyFeatureDetailsPopup.vue';
+import {patchE2eBackend} from '@/vue/settings/e2eBackendPatch';
 import ChangeLoginEmailTab from '@components/vueTabs/ChangeLoginEmailTab.vue';
 import ChangeLoginEmailCodeTab from '@components/vueTabs/ChangeLoginEmailCodeTab.vue';
 
@@ -66,13 +67,13 @@ export function mountPrivacyFeatureFlowsE2E() {
       onVerify: async() => calls.push('age:verify')
     }
   }));
+  const restoreBackend = patchE2eBackend({account: accountManager});
   mounts.push(mountVue({
     component: ChangeLoginEmailTab,
     target: hosts.email,
     props: {
       tab,
       payload: {isInitialSetup: false},
-      managers: {appAccountManager: accountManager},
       navigation,
       staticVisuals: true
     }
@@ -97,6 +98,7 @@ export function mountPrivacyFeatureFlowsE2E() {
   const state = {
     calls,
     destroy() {
+      restoreBackend();
       for(const mount of mounts.reverse()) mount.unmount();
       for(const host of Object.values(hosts)) host.remove();
       delete window.__privacyFeatureFlowsVueE2E;

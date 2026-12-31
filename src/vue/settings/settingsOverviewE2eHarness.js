@@ -2,6 +2,7 @@ import {mountVue} from '@/vue';
 import SettingsOverviewActionPopup from '@components/vueTabs/SettingsOverviewActionPopup.vue';
 import {createSettingsOverviewActions} from '@/vue/settings/settingsOverviewActions';
 import {createSettingsOverviewController} from '@/vue/settings/settingsOverviewController';
+import {patchE2eBackend} from '@/vue/settings/e2eBackendPatch';
 
 function createPeerId(value) {
   return {
@@ -20,16 +21,14 @@ export function mountSettingsOverviewE2E(options = {}) {
   focusTarget.focus();
   const peerId = createPeerId(17);
   const events = [];
-  const managers = {
-    appGiftsManager: {
+  const restoreBackend = patchE2eBackend({
+    payments: {
       async getPremiumGiftOptions() {
         return [{currency: 'USD', months: 3, price: 499, priceStars: 100, raw: {id: 'premium'}, type: 'premium'}];
       },
       async getStarGiftOptions() {
         return [{raw: {id: 'rose', pFlags: {}, stars: 25, title: 'Rose'}, type: 'stargift'}];
-      }
-    },
-    appPaymentsManager: {
+      },
       async getPaymentForm() {
         return {_: 'payments.paymentFormStars', form_id: 'gift-form', invoice: {currency: 'XTR'}};
       },
@@ -53,13 +52,13 @@ export function mountSettingsOverviewE2E(options = {}) {
         events.push(`send:${invoice.gift_id}:${formId}`);
       }
     },
-    appMessagesManager: {
+    messages: {
       async getTopMessages() {
         return {dialogs: []};
       }
     },
-    appPeersManager: {
-      async getInputPeerById() {
+    peers: {
+      async resolvePeerRef() {
         return {_: 'inputPeerUser'};
       },
       async isBroadcast() {
@@ -72,12 +71,12 @@ export function mountSettingsOverviewE2E(options = {}) {
         return true;
       }
     },
-    appProfileManager: {
+    profile: {
       async getProfile() {
         return {disallowed_gifts: {pFlags: {}}};
       }
     },
-    appUsersManager: {
+    users: {
       async getContactsPeerIds(query) {
         events.push(`search:${query}`);
         return [peerId];
@@ -85,12 +84,12 @@ export function mountSettingsOverviewE2E(options = {}) {
       async searchContacts() {
         return {my_results: [peerId], results: []};
       },
-      async getUserInput() {
+      async resolveUserRef() {
         return {_: 'inputUser', user_id: 17};
       }
     }
-  };
-  const controller = createSettingsOverviewController({managers, premium: false});
+  });
+  const controller = createSettingsOverviewController({premium: false});
   const actions = createSettingsOverviewActions(controller);
   const mounted = mountVue({
     component: SettingsOverviewActionPopup,
@@ -123,6 +122,7 @@ export function mountSettingsOverviewE2E(options = {}) {
   const api = {
     actions,
     destroy() {
+      restoreBackend();
       mounted.unmount();
       controller.dispose();
       target.remove();

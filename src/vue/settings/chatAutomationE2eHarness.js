@@ -16,6 +16,7 @@ import ChatAutomationPlate from '@/vue/chat/ChatAutomationPlate.vue';
 import {createObservableSnapshot} from '@helpers/observableSnapshot';
 import {createChatAutomationConnectionReviewController} from '@components/vueTabs/chatAutomationConnectionReviewModel';
 import {createChatAutomationPlateController} from '@components/chat/chatAutomationPlateModel';
+import {patchE2eBackend} from '@/vue/settings/e2eBackendPatch';
 function makeConnectedBot() {
     return {
         _: 'connectedBot',
@@ -67,6 +68,7 @@ export function mountChatAutomationE2E() {
         selectRecipients: (peerIds, extras) => pickerSelection === null || pickerSelection === void 0 ? void 0 : pickerSelection(peerIds.map((peerId) => peerId.toPeerId(false)), new Set(extras || [])),
         requestClose: () => __awaiter(this, void 0, void 0, function* () { return true; }),
         destroy: () => {
+            restoreBackend();
             mount === null || mount === void 0 ? void 0 : mount.unmount();
             mount = undefined;
             middlewareHelper.destroy();
@@ -75,29 +77,27 @@ export function mountChatAutomationE2E() {
             delete window.__chatAutomationVueE2E;
         }
     };
-    const managers = {
-        appBusinessManager: {
-            searchBusinessBots: (query) => __awaiter(this, void 0, void 0, function* () {
+    const restoreBackend = patchE2eBackend({
+        business: {
+            searchBusinessBots: async(query) => {
                 searchCalls.push(query);
                 state.searchCalls = searchCalls;
                 return { userIds: [77] };
-            }),
-            updateConnectedBot: (options) => __awaiter(this, void 0, void 0, function* () {
+            },
+            updateConnectedBot: async(options) => {
                 managerCalls.push(options);
                 state.managerCalls = managerCalls;
-            })
+            }
         },
-        appUsersManager: {
-            getUser: (userId) => __awaiter(this, void 0, void 0, function* () {
-                return ({
-                    _: 'user',
-                    id: Number(userId),
-                    username: userId === 42 ? 'preview_bot' : 'candidate_bot',
-                    pFlags: {}
-                });
+        users: {
+            getUser: async(userId) => ({
+                _: 'user',
+                id: Number(userId),
+                username: userId === 42 ? 'preview_bot' : 'candidate_bot',
+                pFlags: {}
             })
         }
-    };
+    });
     const navigation = {
         openRecipientsPicker(options, onSelected) {
             pickerCalls.push(options);
@@ -131,7 +131,6 @@ export function mountChatAutomationE2E() {
         props: {
             tab,
             connectedBot: makeConnectedBot(),
-            managers,
             navigation,
             confirmPermissionWarning: (warningKey) => __awaiter(this, void 0, void 0, function* () {
                 permissionWarnings.push(warningKey);
@@ -192,22 +191,22 @@ export function mountChatAutomationReviewE2E() {
     const removeReview = (botId) => {
         reviewsSource.setSnapshot(reviewsSource.getSnapshot().filter((review) => review.botId !== botId));
     };
-    const controller = createChatAutomationConnectionReviewController({
-        reviewsSource,
-        managers: {
-            appBusinessManager: {
-                confirmBotConnection: (botId) => __awaiter(this, void 0, void 0, function* () {
-                    state.confirmed.push(botId);
-                    removeReview(botId);
-                    return true;
-                }),
-                rejectBotConnection: (botId) => __awaiter(this, void 0, void 0, function* () {
-                    state.rejected.push(botId);
-                    removeReview(botId);
-                    return true;
-                })
+    const restoreBackend = patchE2eBackend({
+        business: {
+            confirmBotConnection: async(botId) => {
+                state.confirmed.push(botId);
+                removeReview(botId);
+                return true;
+            },
+            rejectBotConnection: async(botId) => {
+                state.rejected.push(botId);
+                removeReview(botId);
+                return true;
             }
         }
+    });
+    const controller = createChatAutomationConnectionReviewController({
+        reviewsSource
     });
     const mount = mountVue({
         component: BotConnectionReviewSuggestion,
@@ -215,6 +214,7 @@ export function mountChatAutomationReviewE2E() {
         props: {collapsed, controller, expand: () => setCollapsed(false)}
     });
     state.destroy = () => {
+        restoreBackend();
         controller.dispose();
         mount.unmount();
         target.remove();
@@ -237,23 +237,23 @@ export function mountChatAutomationPlateE2E() {
     });
     document.body.append(target);
     const state = {toggleCalls: [], removeCalls: [], openedUrls: []};
-    const controller = createChatAutomationPlateController({
-        managers: {
-            appBusinessManager: {
-                toggleConnectedBotPaused: (peerId, paused, botId) => {
-                    state.toggleCalls.push({peerId, paused, botId});
-                    return Promise.resolve();
-                },
-                disablePeerConnectedBot: (peerId, botId) => {
-                    state.removeCalls.push({peerId, botId});
-                    return Promise.resolve();
-                }
+    const restoreBackend = patchE2eBackend({
+        business: {
+            toggleConnectedBotPaused: (peerId, paused, botId) => {
+                state.toggleCalls.push({peerId, paused, botId});
+                return Promise.resolve();
             },
-            appProfileManager: {
-                refreshPeerSettings: () => Promise.resolve(),
-                refreshPeerSettingsIfNeeded: () => Promise.resolve()
+            disablePeerConnectedBot: (peerId, botId) => {
+                state.removeCalls.push({peerId, botId});
+                return Promise.resolve();
             }
         },
+        profile: {
+            refreshPeerSettings: () => Promise.resolve(),
+            refreshPeerSettingsIfNeeded: () => Promise.resolve()
+        }
+    });
+    const controller = createChatAutomationPlateController({
         navigation: {openUrl: (url) => state.openedUrls.push(url)}
     });
     controller.set(88..toPeerId(false), {
@@ -268,6 +268,7 @@ export function mountChatAutomationPlateE2E() {
         props: {controller, middleware: middlewareHelper.get()}
     });
     state.destroy = () => {
+        restoreBackend();
         controller.dispose();
         mount.unmount();
         middlewareHelper.destroy();

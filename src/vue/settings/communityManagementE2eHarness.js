@@ -16,6 +16,7 @@ import CommunityChatSettingsTab from '@components/vueTabs/CommunityChatSettingsT
 import CreateCommunityTab from '@components/vueTabs/CreateCommunityTab.vue';
 import EditCommunityTab from '@components/vueTabs/EditCommunityTab.vue';
 import CommunityPendingRequestsTab from '@components/vueTabs/CommunityPendingRequestsTab.vue';
+import { patchE2eBackend } from '@/vue/settings/e2eBackendPatch';
 const peerId = (id) => id.toPeerId(true);
 const communityId = 100;
 const sourcePeerId = peerId(200);
@@ -91,61 +92,58 @@ function candidateBot() {
         pFlags: { bot: true }
     };
 }
-function createManagers(state) {
-    const managers = {
-        appCommunitiesManager: {
-            getJoinedCommunities: () => __awaiter(this, void 0, void 0, function* () { return [community()]; }),
-            createCommunity: () => __awaiter(this, void 0, void 0, function* () {
+function patchServices(state) {
+    return patchE2eBackend({
+        communities: {
+            getJoinedCommunities: async() => [community()],
+            createCommunity: async() => {
                 state.createCalls++;
                 state.order.push('create');
                 return 300;
-            }),
-            getChatsToAdd: () => __awaiter(this, void 0, void 0, function* () { return [candidateChannel()]; }),
-            getBotsToAdd: () => __awaiter(this, void 0, void 0, function* () { return [candidateBot()]; }),
-            canManageLinkedPeers: () => __awaiter(this, void 0, void 0, function* () { return true; }),
-            getPeersLimit: () => __awaiter(this, void 0, void 0, function* () { return 100; }),
-            togglePeerLink: (options) => __awaiter(this, void 0, void 0, function* () {
+            },
+            getChatsToAdd: async() => [candidateChannel()],
+            getBotsToAdd: async() => [candidateBot()],
+            canManageLinkedPeers: async() => true,
+            getPeersLimit: async() => 100,
+            togglePeerLink: async(options) => {
                 state.visibilityCalls.push(options);
                 return { status: 'linked' };
-            }),
-            editDefaultBannedRightsMode: (chatId, mode) => __awaiter(this, void 0, void 0, function* () {
+            },
+            editDefaultBannedRightsMode: async(chatId, mode) => {
                 state.modeCalls.push({ chatId, mode });
                 state.order.push('mode');
+            },
+            reloadCommunity: async() => {},
+            getPeerLinkRequests: async() => ({
+                requests: [request()],
+                total_count: 1,
+                next_offset: ''
             }),
-            reloadCommunity: () => __awaiter(this, void 0, void 0, function* () { }),
-            getPeerLinkRequests: () => __awaiter(this, void 0, void 0, function* () {
-                return ({
-                    requests: [request()],
-                    total_count: 1,
-                    next_offset: ''
-                });
-            }),
-            togglePeerLinkRequestApproval: (options) => __awaiter(this, void 0, void 0, function* () {
+            togglePeerLinkRequestApproval: async(options) => {
                 state.singleRequestCalls.push(options);
-            }),
-            toggleAllPeerLinkRequestApproval: (_chatId, reject) => __awaiter(this, void 0, void 0, function* () {
+            },
+            toggleAllPeerLinkRequestApproval: async(_chatId, reject) => {
                 state.bulkRequestCalls.push({ reject });
-            })
+            }
         },
-        appChatsManager: {
-            getChat: (chatId) => __awaiter(this, void 0, void 0, function* () { return chatId === communityId ? community() : candidateChannel(); }),
-            editTitle: (chatId, title) => __awaiter(this, void 0, void 0, function* () {
+        chats: {
+            getChat: async(chatId) => chatId === communityId ? community() : candidateChannel(),
+            editTitle: async(chatId, title) => {
                 state.editTitleCalls.push({ chatId, title });
-            }),
-            editAbout: (chatId, about) => __awaiter(this, void 0, void 0, function* () {
+            },
+            editAbout: async(chatId, about) => {
                 state.editAboutCalls.push({ chatId, about });
-            }),
-            editPhoto: (chatId, upload) => __awaiter(this, void 0, void 0, function* () {
+            },
+            editPhoto: async(chatId, upload) => {
                 state.avatarCalls.push({ chatId, hasFile: !!upload.file });
                 state.order.push('avatar');
-            }),
-            delete: () => __awaiter(this, void 0, void 0, function* () { state.deleteCalls++; })
+            },
+            delete: async() => { state.deleteCalls++; }
         },
-        appProfileManager: {
-            getChatFull: () => __awaiter(this, void 0, void 0, function* () { return full(); })
+        profile: {
+            getChatFull: async() => full()
         }
-    };
-    return managers;
+    });
 }
 function createNavigation(state) {
     return {
@@ -172,7 +170,7 @@ function createNavigation(state) {
         removeLinkedChat: () => __awaiter(this, void 0, void 0, function* () { return true; })
     };
 }
-function createTab(host, managers, state) {
+function createTab(host, state) {
     const header = document.createElement('div');
     const content = document.createElement('div');
     const scrollable = document.createElement('div');
@@ -193,8 +191,7 @@ function createTab(host, managers, state) {
         middleware: middleware.get(),
         slider: {
             removeTabFromHistory: () => { }
-        },
-        managers: managers
+        }
     };
 }
 export function mountCommunityManagementE2E(kind) {
@@ -221,18 +218,18 @@ export function mountCommunityManagementE2E(kind) {
         opened: [],
         closed: 0,
         destroy() {
+            restoreBackend();
             mount === null || mount === void 0 ? void 0 : mount.unmount();
             mount = undefined;
             host.remove();
             delete window.__communityManagementVueE2E;
         }
     };
-    const managers = createManagers(state);
-    const tab = createTab(host, managers, state);
+    const restoreBackend = patchServices(state);
+    const tab = createTab(host, state);
     const navigation = createNavigation(state);
     const props = {
         tab,
-        managers,
         navigation,
         notify: (key) => state.notifications.push(key),
         confirmAll: (reject, count) => __awaiter(this, void 0, void 0, function* () {

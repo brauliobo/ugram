@@ -2,6 +2,7 @@ import '@helpers/peerIdPolyfill';
 import {getMiddleware} from '@helpers/middleware';
 import {mountVue} from '@/vue';
 import ConnectedBotSessionTab from '@components/vueTabs/ConnectedBotSessionTab.vue';
+import {patchE2eBackend} from '@/vue/settings/e2eBackendPatch';
 
 function connectedBot(botId = 73, device = 'Preview browser', location = 'Testland') {
   return {_: 'connectedBot', bot_id: botId, date: 1700000000, device, location};
@@ -39,6 +40,7 @@ export function mountConnectedBotSessionE2E() {
     managerCalls,
     profileCalls,
     destroy() {
+      restoreBackend();
       mount?.unmount();
       mount = undefined;
       middleware.destroy();
@@ -51,15 +53,15 @@ export function mountConnectedBotSessionE2E() {
     setDeferUpdate: (value) => deferUpdate = value,
     setUpdateFailure: (value) => updateFailure = value
   };
-  const managers = {
-    appBusinessManager: {
+  const restoreBackend = patchE2eBackend({
+    business: {
       async updateConnectedBot({previousBotId}) {
         managerCalls.push(String(previousBotId));
         if(deferUpdate) await new Promise((resolve) => deferredRelease = resolve);
         if(updateFailure) throw new Error('preview update failed');
       }
     }
-  };
+  });
   const navigation = {
     openAutomation() {
       automationCalls++;
@@ -84,7 +86,6 @@ export function mountConnectedBotSessionE2E() {
       botUsername: '@preview_bot',
       connectedBot: connectedBot(),
       eventSource,
-      managers,
       navigation,
       onError: ({langPackKey}) => errors.push(langPackKey),
       tab

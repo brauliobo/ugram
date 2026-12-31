@@ -1,5 +1,6 @@
 import {mountVue} from '@/vue';
 import QuickReactionTab from '@components/vueTabs/QuickReactionTab.vue';
+import {patchE2eBackend} from '@/vue/settings/e2eBackendPatch';
 
 function reaction(value, title, inactive = false) {
   return {
@@ -37,6 +38,7 @@ export function mountQuickReactionE2E() {
     errors: 0,
     saves: [],
     destroy() {
+      restoreBackend();
       mount?.unmount();
       mount = undefined;
       host.remove();
@@ -49,35 +51,33 @@ export function mountQuickReactionE2E() {
       eventSource.emit('quick_reaction', {_: 'reactionEmoji', emoticon: value});
     }
   };
-  const reactionsManager = {
-    async getAvailableReactions() {
-      return [
-        reaction('👍', 'Like'),
-        reaction('❤️', 'Heart'),
-        reaction('🔥', 'Fire'),
-        reaction('👎', 'Inactive', true)
-      ];
-    },
-    async getQuickReaction() {
-      return {_: 'reactionEmoji', emoticon: '👍'};
-    },
-    async setDefaultReaction(value) {
-      if(failNext) {
-        failNext = false;
-        throw new Error('save failed');
+  const restoreBackend = patchE2eBackend({
+    reactions: {
+      async getAvailableReactions() {
+        return [
+          reaction('👍', 'Like'),
+          reaction('❤️', 'Heart'),
+          reaction('🔥', 'Fire'),
+          reaction('👎', 'Inactive', true)
+        ];
+      },
+      async getQuickReaction() {
+        return {_: 'reactionEmoji', emoticon: '👍'};
+      },
+      async setDefaultReaction(value) {
+        if(failNext) {
+          failNext = false;
+          throw new Error('save failed');
+        }
+        state.saves.push(value.emoticon);
       }
-      state.saves.push(value.emoticon);
     }
-  };
+  });
 
   mount = mountVue({
     component: QuickReactionTab,
     props: {
       eventSource,
-      managers: {
-        appReactionsManager: reactionsManager,
-        appStickersManager: {}
-      },
       onError: () => state.errors++
     },
     target: host

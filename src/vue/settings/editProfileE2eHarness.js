@@ -2,6 +2,7 @@ import ListenerSetter from '@helpers/listenerSetter';
 import {getMiddleware} from '@helpers/middleware';
 import {mountVue} from '@/vue';
 import EditProfileTab from '@components/vueTabs/EditProfileTab.vue';
+import {patchE2eBackend} from '@/vue/settings/e2eBackendPatch';
 
 export function mountEditProfileE2E() {
   const host = document.createElement('div');
@@ -33,6 +34,7 @@ export function mountEditProfileE2E() {
       tab.close();
     },
     destroy() {
+      restoreBackend();
       mount?.unmount();
       mount = undefined;
       listenerSetter.removeAll();
@@ -56,8 +58,8 @@ export function mountEditProfileE2E() {
   };
   const userFull = {_: 'userFull', about: 'Initial bio', pFlags: {}};
   const connectedBot = {_: 'connectedBot', bot_id: 22, date: 1, device: 'Chromium', location: 'Local'};
-  const managers = {
-    appUsersManager: {
+  const restoreBackend = patchE2eBackend({
+    users: {
       getSelf: async() => user,
       updateUsername: async(username) => state.updatedUsername = username,
       checkUsername: async(username) => {
@@ -65,28 +67,25 @@ export function mountEditProfileE2E() {
         if(username === 'for_sale')
           throw {type: 'USERNAME_PURCHASE_AVAILABLE'};
         return true;
-      }
+      },
+      toggleUsername: async(options) => state.usernameToggles.push(options),
+      reorderUsernames: async(options) => state.usernameOrders.push(options.order)
     },
-    appProfileManager: {
+    profile: {
       getProfile: async() => userFull,
       updateProfile: async() => state.saved++,
       uploadProfilePhoto: async() => state.uploadedAvatar++,
       getAdminedPersonalChannels: async() => [40],
       updatePersonalChannel: async(channelId) => state.personalChannelUpdates.push(channelId)
     },
-    appBusinessManager: {getConnectedBot: async() => connectedBot},
-    appUsernamesManager: {
-      toggleUsername: async(options) => state.usernameToggles.push(options),
-      reorderUsernames: async(options) => state.usernameOrders.push(options.order)
-    }
-  };
+    business: {getConnectedBot: async() => connectedBot}
+  });
   const tab = {
     header,
     content,
     container: host,
     listenerSetter,
     middlewareHelper,
-    managers,
     slider: {},
     close: () => {
       state.closed++;
@@ -98,7 +97,6 @@ export function mountEditProfileE2E() {
   const props = {
     tab,
     payload: {bioMaxLength: 128, user, userFull, connectedBot: Promise.resolve(connectedBot)},
-    managers,
     actions: {
       avatarInitials: 'AL',
       usernameCheckDelay: 0,

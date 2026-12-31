@@ -14,6 +14,7 @@ import TwoFactorVerificationEnterPasswordTab from '@components/vueTabs/TwoFactor
 import TwoFactorVerificationHintTab from '@components/vueTabs/TwoFactorVerificationHintTab.vue';
 import TwoFactorVerificationReEnterPasswordTab from '@components/vueTabs/TwoFactorVerificationReEnterPasswordTab.vue';
 import TwoFactorVerificationSetTab from '@components/vueTabs/TwoFactorVerificationSetTab.vue';
+import { patchE2eBackend } from '@/vue/settings/e2eBackendPatch';
 import TwoFactorVerificationTab from '@components/vueTabs/TwoFactorVerificationTab.vue';
 function host(className) {
     const element = document.createElement('div');
@@ -57,25 +58,26 @@ export function mountTwoFactorAuthE2E() {
         },
         setConfirmationGuard: () => { }
     });
-    const passwordManager = {
-        getState: () => __awaiter(this, void 0, void 0, function* () { return accountPassword(true, true); }),
-        updateSettings: (settings) => __awaiter(this, void 0, void 0, function* () {
-            updates.push(settings);
-            if (settings.email === 'pending@example.com') {
-                throw { type: 'EMAIL_UNCONFIRMED_6' };
-            }
-            return true;
-        }),
-        check: () => __awaiter(this, void 0, void 0, function* () { return ({ _: 'auth.authorization' }); }),
-        confirmPasswordEmail: () => __awaiter(this, void 0, void 0, function* () { return true; }),
-        confirmPasswordResetEmail: () => __awaiter(this, void 0, void 0, function* () { return ({ _: 'auth.authorization' }); }),
-        requestRecovery: () => __awaiter(this, void 0, void 0, function* () { return ({ email_pattern: 'r***@example.com' }); }),
-        resendPasswordEmail: () => __awaiter(this, void 0, void 0, function* () { return true; }),
-        cancelPasswordEmail: () => __awaiter(this, void 0, void 0, function* () { return true; }),
-        resetPassword: () => __awaiter(this, void 0, void 0, function* () { return ({ _: 'account.resetPasswordOk' }); }),
-        declinePasswordReset: () => __awaiter(this, void 0, void 0, function* () { return true; })
-    };
-    const managers = { passwordManager };
+    const restoreBackend = patchE2eBackend({
+        privacy: {
+            getPasswordState: async() => accountPassword(true, true),
+            updatePasswordSettings: async(settings) => {
+                updates.push(settings);
+                if (settings.email === 'pending@example.com') {
+                    throw { type: 'EMAIL_UNCONFIRMED_6' };
+                }
+                return true;
+            },
+            checkPassword: async() => ({ _: 'auth.authorization' }),
+            confirmPasswordEmail: async() => true,
+            confirmPasswordResetEmail: async() => ({ _: 'auth.authorization' }),
+            requestPasswordRecovery: async() => ({ email_pattern: 'r***@example.com' }),
+            resendPasswordEmail: async() => true,
+            cancelPasswordEmail: async() => true,
+            resetPassword: async() => ({ _: 'account.resetPasswordOk' }),
+            declinePasswordReset: async() => true
+        }
+    });
     const navigation = {
         openSet: (payload) => record('set', payload),
         openMain: (payload) => record('main', payload),
@@ -95,6 +97,7 @@ export function mountTwoFactorAuthE2E() {
         closed,
         toasts,
         destroy() {
+            restoreBackend();
             mounts.forEach((mount) => mount.unmount());
             hosts.forEach((element) => element.remove());
             delete window.__twoFactorAuthVueE2E;
@@ -106,29 +109,25 @@ export function mountTwoFactorAuthE2E() {
     mount(TwoFactorVerificationTab, 0, {
         tab: makeTab(hosts[0]),
         payload: { state: accountPassword(false) },
-        managers,
         navigation,
         staticVisuals: true
     });
     mount(TwoFactorVerificationTab, 1, {
         tab: makeTab(hosts[1]),
         payload: { state: accountPassword(true, true), plainPassword: 'current-password' },
-        managers,
         navigation,
-        confirmDisable: () => __awaiter(this, void 0, void 0, function* () { return true; }),
+        confirmDisable: async() => true,
         staticVisuals: true
     });
     mount(TwoFactorVerificationEnterPasswordTab, 2, {
         tab: makeTab(hosts[2]),
         payload: { state: accountPassword(false) },
-        managers,
         navigation,
         staticVisuals: true
     });
     mount(TwoFactorVerificationEnterPasswordTab, 3, {
         tab: makeTab(hosts[3]),
         payload: { state: accountPassword(true, true), isFirst: true },
-        managers,
         navigation,
         staticVisuals: true
     });
@@ -155,16 +154,14 @@ export function mountTwoFactorAuthE2E() {
             justSetPasssword: true,
             isFirst: true
         },
-        managers,
         navigation,
-        confirmSkipEmail: () => __awaiter(this, void 0, void 0, function* () { return true; }),
+        confirmSkipEmail: async() => true,
         onToast: (key) => toasts.push(key),
         staticVisuals: true
     });
     mount(TwoFactorVerificationEmailConfirmationTab, 7, {
         tab: makeTab(hosts[7]),
         payload: { state: accountPassword(false), email: 'person@example.com', length: 6, justSetPasssword: true },
-        managers,
         navigation,
         onToast: (key) => toasts.push(key),
         staticVisuals: true

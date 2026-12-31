@@ -2,6 +2,7 @@ import '@helpers/peerIdPolyfill';
 import {mountVue} from '@/vue';
 import AddMembersTab from '@components/vueTabs/AddMembersTab.vue';
 import {createE2eTab, createTrackedControllerFactory, seedPeer} from '@/vue/settings/peerSelectorE2eFixtures';
+import {patchE2eBackend} from '@/vue/settings/e2eBackendPatch';
 
 export function mountAddMembersE2E() {
   seedPeer(17, 'Alice');
@@ -26,6 +27,7 @@ export function mountAddMembersE2E() {
       payload.attachToPromise(Promise.reject(new Error('expected add-members rejection')));
     },
     destroy() {
+      restoreBackend();
       mount?.unmount();
       mount = undefined;
       fixture.middleware.destroy();
@@ -33,18 +35,18 @@ export function mountAddMembersE2E() {
       delete window.__addMembersVueE2E;
     }
   };
-  const managers = {
-    appPeersManager: {
+  const restoreBackend = patchE2eBackend({
+    peers: {
       isAnyGroup: async(peerId) => peerId < 0,
       isUser: async(peerId) => peerId > 0
     },
-    appUsersManager: {
+    users: {
       getContactsPeerIds: async(query) => query.toLowerCase().includes('bob') ? [18] : [17, 18],
       searchContacts: async() => ({my_results: [], results: []})
     },
-    dialogsStorage: {getDialogs: async() => ({dialogs: [], isEnd: true})}
-  };
-  const fixture = createE2eTab(host, state, managers);
+    dialogs: {getDialogs: async() => ({dialogs: [], isEnd: true})}
+  });
+  const fixture = createE2eTab(host, state);
   mount = mountVue({
     component: AddMembersTab,
     target: fixture.target,

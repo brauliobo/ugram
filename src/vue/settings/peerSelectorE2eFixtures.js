@@ -34,7 +34,7 @@ export function createTrackedControllerFactory(state) {
   };
 }
 
-export function createE2eTab(host, state, managers = {}) {
+export function createE2eTab(host, state) {
   const target = document.createElement('div');
   const header = document.createElement('div');
   const content = document.createElement('div');
@@ -51,7 +51,6 @@ export function createE2eTab(host, state, managers = {}) {
       container: host,
       content,
       header,
-      managers,
       middleware: middleware.get(),
       slider: {},
       title

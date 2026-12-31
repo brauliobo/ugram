@@ -2,6 +2,7 @@ import {mountVue} from '@/vue';
 import PasscodeLockTab from '@components/vueTabs/PasscodeLockTab.vue';
 import PasscodeEnterPasswordTab from '@components/vueTabs/PasscodeEnterPasswordTab.vue';
 import PasskeysTab from '@components/vueTabs/PasskeysTab.vue';
+import {patchE2eBackend} from '@/vue/settings/e2eBackendPatch';
 
 function host(className) {
   const element = document.createElement('div');
@@ -104,7 +105,6 @@ export function mountPasscodeLockE2E() {
     lockShortcutEnabled: true,
     lockShortcut: ['Ctrl']
   }});
-  const managers = (value) => ({appStateManager: {getState: async () => ({settings: value})}});
   const setGuard = (owner) => (guard) => {
     if(guard) guards.add(owner);
     else guards.delete(owner);
@@ -132,18 +132,22 @@ export function mountPasscodeLockE2E() {
   });
   const disabledSettings = settings(false);
   const enabledSettings = settings(true);
+  let stateCallCount = 0;
+  const restoreBackend = patchE2eBackend({
+    settings: {
+      getState: async() => ({settings: stateCallCount++ === 0 ? disabledSettings : enabledSettings})
+    }
+  });
   let confirmationCount = 0;
   const mounts = [
     mountVue({component: PasscodeLockTab, target: disabledHost, props: {
       actions,
       tab: makeTab('disabled', disabledHost),
-      managers: managers(disabledSettings),
       settingsAdapter: adapter(disabledSettings, log)
     }}),
     mountVue({component: PasscodeLockTab, target: enabledHost, props: {
       actions,
       tab: makeTab('enabled', enabledHost),
-      managers: managers(enabledSettings),
       settingsAdapter: adapter(enabledSettings, log),
       confirmDisable: async () => {
         log.push('confirm:disable');
@@ -164,6 +168,7 @@ export function mountPasscodeLockE2E() {
       return [...guards];
     },
     destroy() {
+      restoreBackend();
       enterMount?.unmount();
       mounts.forEach((mount) => mount.unmount());
       [disabledHost, enabledHost, enterHost, passkeysHost].forEach((element) => element.remove());

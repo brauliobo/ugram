@@ -67,7 +67,6 @@ export function mountRemovedUsersE2E() {
         container: host,
         content,
         middleware: middlewareHelper.get(),
-        managers: {},
         slider: {}
     };
     mount = mountVue({

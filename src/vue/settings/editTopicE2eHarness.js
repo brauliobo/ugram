@@ -9,6 +9,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 };
 import { mountVue } from '@/vue';
 import EditTopicTab from '@components/vueTabs/EditTopicTab.vue';
+import { patchE2eBackend } from '@/vue/settings/e2eBackendPatch';
 export function mountEditTopicE2E() {
     const host = document.createElement('div');
     host.className = 'edit-topic-e2e-host';
@@ -22,24 +23,25 @@ export function mountEditTopicE2E() {
     const state = {
         closed,
         destroy() {
+            restoreBackend();
             mount === null || mount === void 0 ? void 0 : mount.unmount();
             mount = undefined;
             host.remove();
             delete window.__editTopicVueE2E;
         }
     };
-    const managers = {
-        messagesManager: {
-            createForumTopic: (options) => __awaiter(this, void 0, void 0, function* () {
+    const restoreBackend = patchE2eBackend({
+        messages: {
+            createForumTopic: async(options) => {
                 state.created = options;
                 return 19;
-            }),
-            editForumTopic: () => __awaiter(this, void 0, void 0, function* () { })
+            },
+            editForumTopic: async() => {}
         },
-        dialogsStorage: {
-            getForumTopic: () => __awaiter(this, void 0, void 0, function* () { return undefined; })
+        dialogs: {
+            getForumTopic: async() => undefined
         }
-    };
+    });
     const payload = { peerId: 11 };
     const navigation = {
         openTopic: (peerId, threadId) => __awaiter(this, void 0, void 0, function* () {
@@ -59,7 +61,7 @@ export function mountEditTopicE2E() {
     mount = mountVue({
         component: EditTopicTab,
         target,
-        props: { tab, payload, managers, navigation }
+        props: { tab, payload, navigation }
     });
     window.__editTopicVueE2E = state;
     return state;

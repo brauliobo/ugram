@@ -2,6 +2,7 @@ import '@helpers/peerIdPolyfill';
 import {getMiddleware} from '@helpers/middleware';
 import {mountVue} from '@/vue';
 import EditContactTab from '@components/vueTabs/EditContactTab.vue';
+import {patchE2eBackend} from '@/vue/settings/e2eBackendPatch';
 
 function createUser(isNew) {
   return {
@@ -68,6 +69,7 @@ export function mountEditContactE2E(options = {}) {
     photos: [],
     added: undefined,
     destroy() {
+      restoreBackend();
       mount?.unmount();
       mount = undefined;
       middlewareHelper.destroy();
@@ -75,8 +77,8 @@ export function mountEditContactE2E(options = {}) {
       delete window.__editContactVueE2E;
     }
   };
-  const managers = {
-    usersManager: {
+  const restoreBackend = patchE2eBackend({
+    users: {
       isContact: async() => !isNew,
       getUser: async() => user,
       addContact: async(userId, firstName, lastName, phone, sharePhone) => {
@@ -84,10 +86,10 @@ export function mountEditContactE2E(options = {}) {
       },
       deleteContacts: async() => state.deleted++
     },
-    privacyManager: {
+    privacy: {
       getPrivacy: async() => isNew ? [{_: 'privacyValueDisallowAll'}] : []
     },
-    profileManager: {
+    profile: {
       getProfile: async() => ({
         _: 'userFull',
         id: 12,
@@ -100,14 +102,14 @@ export function mountEditContactE2E(options = {}) {
       updateUserNote: async(userId, note) => state.note = {userId, note},
       uploadContactProfilePhoto: async() => undefined
     },
-    notificationsManager: {
+    account: {
       isPeerLocalMuted: async() => false,
       isMuted: async() => false
     },
-    messagesManager: {
+    messages: {
       togglePeerMute: async() => state.notifications++
     }
-  };
+  });
   const listeners = new Map();
   const eventSource = {
     addEventListener(name, listener) {
@@ -134,7 +136,6 @@ export function mountEditContactE2E(options = {}) {
     title,
     container: host,
     middlewareHelper,
-    managers: {},
     close: () => {
       state.closed++;
       return true;
@@ -148,7 +149,6 @@ export function mountEditContactE2E(options = {}) {
       actions,
       avatarControllerFactory: createAvatarController,
       eventSource,
-      managers,
       payload: 12..toPeerId(false),
       tab
     }

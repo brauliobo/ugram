@@ -9,6 +9,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 };
 import { mountVue } from '@/vue';
 import GroupStickersTab from '@components/vueTabs/GroupStickersTab.vue';
+import { patchE2eBackend } from '@/vue/settings/e2eBackendPatch';
 import createStickerMediaE2eController from './stickerMediaE2eController';
 function stickerSet(id, shortName, emojis) {
     return {
@@ -60,27 +61,39 @@ function stickerDocument(id) {
         sticker: 1
     };
 }
-function createManagers(currentSet, foundSet, isEmoji, applied) {
-    const otherSet = stickerSet(isEmoji ? 5 : 6, isEmoji ? 'other_faces' : 'other_animals', isEmoji);
-    return {
-        appChatsManager: {
-            getChat: () => __awaiter(this, void 0, void 0, function* () { return channel(3); }),
-            setGroupStickerSet: () => __awaiter(this, void 0, void 0, function* () { return applied(); })
+function patchGroupStickersBackend(stickerCurrent, stickerFound, emojiCurrent, emojiFound, state) {
+    const otherSticker = stickerSet(6, 'other_animals', false);
+    const otherEmoji = stickerSet(5, 'other_faces', true);
+    return patchE2eBackend({
+        chats: {
+            getChat: async() => channel(3),
+            setGroupStickerSet: async(_chatId, _input, isEmoji) => {
+                if (isEmoji) state.emojiApplied = true;
+                else state.stickersApplied = true;
+            }
         },
-        appProfileManager: {
-            getChatFull: () => __awaiter(this, void 0, void 0, function* () { return full(currentSet, isEmoji); })
-        },
-        appStickersManager: {
-            getAllStickers: () => __awaiter(this, void 0, void 0, function* () { return ({ _: 'messages.allStickers', hash: 1, sets: [currentSet, otherSet] }); }),
-            getEmojiStickers: () => __awaiter(this, void 0, void 0, function* () { return ({ _: 'messages.allStickers', hash: 1, sets: [currentSet, otherSet] }); }),
-            getStickerSet: () => __awaiter(this, void 0, void 0, function* () { return ({ set: foundSet, documents: [stickerDocument(Number(foundSet.id) + 100)] }); }),
-            toggleStickerSet: (set) => __awaiter(this, void 0, void 0, function* () {
-                set.installed_date = set.installed_date ? undefined : 1;
-                return true;
+        profile: {
+            getChatFull: async() => ({
+                ...full(stickerCurrent, false),
+                emojiset: emojiCurrent
             })
         },
-        getAppConfig: () => __awaiter(this, void 0, void 0, function* () { return ({ group_emoji_stickers_level_min: 2 }); })
-    };
+        stickers: {
+            getAllStickers: async() => ({ _: 'messages.allStickers', hash: 1, sets: [stickerCurrent, otherSticker] }),
+            getEmojiStickers: async() => ({ _: 'messages.allStickers', hash: 1, sets: [emojiCurrent, otherEmoji] }),
+            getStickerSet: async(input) => {
+                const found = input?.short_name?.includes('face') ? emojiFound : stickerFound;
+                return { set: found, documents: [stickerDocument(Number(found.id) + 100)] };
+            },
+            toggleStickerSet: async(set) => {
+                set.installed_date = set.installed_date ? undefined : 1;
+                return true;
+            }
+        },
+        session: {
+            getAppConfig: async() => ({ group_emoji_stickers_level_min: 2 })
+        }
+    });
 }
 function createTab(container) {
     return {
@@ -93,7 +106,7 @@ function createTab(container) {
         setConfirmationGuard: () => { }
     };
 }
-function mountMode(parent, payload, managers, state) {
+function mountMode(parent, payload, state) {
     const host = document.createElement('div');
     host.className = `group-stickers-e2e-host group-stickers-e2e-${payload.isEmoji ? 'emoji' : 'stickers'}`;
     parent.append(host);
@@ -106,14 +119,13 @@ function mountMode(parent, payload, managers, state) {
         props: {
             tab: createTab(host),
             payload,
-            managers,
             mediaControllerFactory: () => createStickerMediaE2eController(() => state.mediaDisposals++),
-            showToastAction: (key) => __awaiter(this, void 0, void 0, function* () {
+            showToastAction: async(key) => {
                 state.toasts.push(key);
-            }),
-            openStickersBotAction: () => __awaiter(this, void 0, void 0, function* () {
+            },
+            openStickersBotAction: async() => {
                 state.botOpenCalls++;
-            })
+            }
         }
     });
     return () => {
@@ -135,13 +147,17 @@ export function mountGroupStickersE2E() {
         mediaDisposals: 0,
         destroy: () => { }
     };
-    const cleanupStickers = mountMode(root, { chatId: 77 }, createManagers(stickerSet(1, 'animals', false), stickerSet(2, 'search_animals', false), false, () => {
-        state.stickersApplied = true;
-    }), state);
-    const cleanupEmoji = mountMode(root, { chatId: 77, isEmoji: true }, createManagers(stickerSet(3, 'faces', true), stickerSet(4, 'search_faces', true), true, () => {
-        state.emojiApplied = true;
-    }), state);
+    const restoreBackend = patchGroupStickersBackend(
+        stickerSet(1, 'animals', false),
+        stickerSet(2, 'search_animals', false),
+        stickerSet(3, 'faces', true),
+        stickerSet(4, 'search_faces', true),
+        state
+    );
+    const cleanupStickers = mountMode(root, { chatId: 77 }, state);
+    const cleanupEmoji = mountMode(root, { chatId: 77, isEmoji: true }, state);
     state.destroy = () => {
+        restoreBackend();
         cleanupStickers();
         cleanupEmoji();
         window.__groupStickersVueCleanup = state.mediaDisposals;

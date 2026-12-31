@@ -94,33 +94,32 @@ function finish(host, state) {
     states.delete(host);
     delete window.__foldersStoriesArchiveVueE2E;
 }
+import {patchE2eBackend} from '@/vue/settings/e2eBackendPatch';
 function mountComponent(component, target, props, mode = VueRegionMode.PURE_VAPOR) {
     return mountVueRegion({component, target, props, mode});
 }
-function managersForFolders(filters, state) {
-    return {
-        filtersStorage: {
-            getDialogFilters: () => __awaiter(this, void 0, void 0, function* () { return filters.slice(); }),
-            getSuggestedDialogsFilters: () => __awaiter(this, void 0, void 0, function* () { return [suggestedFilter(8, 'Suggested')]; }),
-            createDialogFilter: (next) => __awaiter(this, void 0, void 0, function* () {
+function patchFoldersBackend(filters, state) {
+    return patchE2eBackend({
+        dialogs: {
+            getDialogFilters: async() => filters.slice(),
+            getSuggestedDialogsFilters: async() => [suggestedFilter(8, 'Suggested')],
+            createDialogFilter: async(next) => {
                 state.suggestedAdded++;
                 filters.push(Object.assign(Object.assign({}, next), { id: 9 }));
-            }),
-            updateDialogFiltersOrder: (order) => __awaiter(this, void 0, void 0, function* () {
+            },
+            updateDialogFiltersOrder: async(order) => {
                 state.openedFolder = order[0];
-            })
+            },
+            getFolderDialogs: async() => [{ peerId: 101 }, { peerId: -202 }]
         },
-        dialogsStorage: {
-            getFolderDialogs: () => __awaiter(this, void 0, void 0, function* () { return [{ peerId: 101 }, { peerId: -202 }]; })
+        peers: {
+            isAnyGroup: async(peerId) => peerId === -202,
+            isBroadcast: async() => false
         },
-        appPeersManager: {
-            isAnyGroup: (peerId) => __awaiter(this, void 0, void 0, function* () { return peerId === -202; }),
-            isBroadcast: () => __awaiter(this, void 0, void 0, function* () { return false; })
-        },
-        apiManager: {
-            getLimit: () => __awaiter(this, void 0, void 0, function* () { return 10; })
+        session: {
+            getLimit: async() => 10
         }
-    };
+    });
 }
 export function mountChatFoldersE2E() {
     const host = createHost('chat-folders-e2e-host');
@@ -145,7 +144,12 @@ export function mountChatFoldersE2E() {
             state.openedFolder = (nextFilter === null || nextFilter === void 0 ? void 0 : nextFilter.id) || 0;
         })
     };
-    const tab = Object.assign(Object.assign({}, baseTab(host)), { managers: managersForFolders(filters, state) });
+    const restoreBackend = patchFoldersBackend(filters, state);
+    state.destroy = () => {
+        restoreBackend();
+        finish(host, state);
+    };
+    const tab = baseTab(host);
     host.mount = mountComponent(ChatFoldersTab, host.target, {
             tab,
             payload: { filters },
@@ -179,21 +183,25 @@ export function mountEditFolderE2E() {
         destroy: () => finish(host, state)
     };
     states.set(host, state);
-    const managers = {
-        filtersStorage: {
-            reloadMissingPeerIds: () => __awaiter(this, void 0, void 0, function* () { }),
-            getExportedInvites: () => __awaiter(this, void 0, void 0, function* () { return [invite()]; }),
-            createDialogFilter: (next) => __awaiter(this, void 0, void 0, function* () { return next; }),
-            updateDialogFilter: (next) => __awaiter(this, void 0, void 0, function* () {
+    const restoreBackend = patchE2eBackend({
+        dialogs: {
+            reloadMissingPeerIds: async() => {},
+            getExportedInvites: async() => [invite()],
+            createDialogFilter: async(next) => next,
+            updateDialogFilter: async(next) => {
                 state.savedFilter = next;
                 return next;
-            }),
-            exportChatlistInvite: (next) => __awaiter(this, void 0, void 0, function* () { return ({ filter: next, invite: invite('https://t.me/+new') }); }),
-            deleteExportedInvite: () => __awaiter(this, void 0, void 0, function* () { })
+            },
+            exportChatlistInvite: async(next) => ({ filter: next, invite: invite('https://t.me/+new') }),
+            deleteExportedInvite: async() => {}
         },
-        apiManager: {
-            getLimit: () => __awaiter(this, void 0, void 0, function* () { return 10; })
+        session: {
+            getLimit: async() => 10
         }
+    });
+    state.destroy = () => {
+        restoreBackend();
+        finish(host, state);
     };
     const navigation = {
         openIncludedChats: (_filter, type, onSetFilter) => __awaiter(this, void 0, void 0, function* () {
@@ -204,7 +212,7 @@ export function mountEditFolderE2E() {
             state.sharedFolderOpened++;
         })
     };
-    const tab = Object.assign(Object.assign({}, baseTab(host)), { managers });
+    const tab = baseTab(host);
     host.mount = mountComponent(EditFolderTab, host.target, {
             tab,
             payload: { initFilter: initial },

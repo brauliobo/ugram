@@ -11,6 +11,7 @@ import '@helpers/peerIdPolyfill';
 import { getMiddleware } from '@helpers/middleware';
 import { mountVue } from '@/vue';
 import ChatDiscussionTab from '@components/vueTabs/ChatDiscussionTab.vue';
+import { patchE2eBackend } from '@/vue/settings/e2eBackendPatch';
 function discussionChannel(id, title, broadcast = false, username) {
     return {
         _: 'channel',
@@ -76,6 +77,7 @@ export function mountChatDiscussionE2E() {
         removedFromHistory: 0,
         closed: 0,
         destroy() {
+            restoreBackend();
             mount === null || mount === void 0 ? void 0 : mount.unmount();
             mount = undefined;
             middleware.destroy();
@@ -86,14 +88,14 @@ export function mountChatDiscussionE2E() {
             failLink = value;
         }
     };
-    const managers = {
-        appChatsManager: {
-            getChat: (chatId) => __awaiter(this, void 0, void 0, function* () { return chats.get(chatId); }),
-            getGroupsForDiscussion: () => __awaiter(this, void 0, void 0, function* () { return [chats.get(201), chats.get(202)]; }),
-            isBroadcast: (chatId) => __awaiter(this, void 0, void 0, function* () { return chatId === 100; }),
-            isForum: (chatId) => __awaiter(this, void 0, void 0, function* () { return chatId === 202; }),
-            isPublic: (chatId) => __awaiter(this, void 0, void 0, function* () { return chatId === 100; }),
-            setDiscussionGroup: (chatId, groupId) => __awaiter(this, void 0, void 0, function* () {
+    const restoreBackend = patchE2eBackend({
+        chats: {
+            getChat: async(chatId) => chats.get(chatId),
+            getGroupsForDiscussion: async() => [chats.get(201), chats.get(202)],
+            isBroadcast: async(chatId) => chatId === 100,
+            isForum: async(chatId) => chatId === 202,
+            isPublic: async(chatId) => chatId === 100,
+            setDiscussionGroup: async(chatId, groupId) => {
                 if (groupId) {
                     state.linkCalls.push(Number(groupId));
                     if (failLink)
@@ -104,13 +106,13 @@ export function mountChatDiscussionE2E() {
                     state.unlinkCalls.push(Number(chatId));
                     linkedChatId = undefined;
                 }
-            })
+            }
         },
-        appProfileManager: {
-            getChatFull: (chatId) => __awaiter(this, void 0, void 0, function* () { return fullChat(Number(chatId), linkedChatId ? Number(linkedChatId) : undefined); }),
-            getChannelFull: (chatId) => __awaiter(this, void 0, void 0, function* () { return fullChat(Number(chatId), linkedChatId ? Number(linkedChatId) : undefined); })
+        profile: {
+            getChatFull: async(chatId) => fullChat(Number(chatId), linkedChatId ? Number(linkedChatId) : undefined),
+            getChannelFull: async(chatId) => fullChat(Number(chatId), linkedChatId ? Number(linkedChatId) : undefined)
         }
-    };
+    });
     const tab = {
         header: document.createElement('div'),
         title: document.createElement('div'),
@@ -129,7 +131,6 @@ export function mountChatDiscussionE2E() {
         props: {
             tab,
             payload: { chatId: 100 },
-            managers,
             eventSource,
             showAvatars: false,
             animationLoader: () => __awaiter(this, void 0, void 0, function* () { return undefined; }),

@@ -1,5 +1,6 @@
 import {mountVue} from '@/vue';
 import PrivacyProfilePhotoTab from '@components/vueTabs/PrivacyProfilePhotoTab.vue';
+import {patchE2eBackend} from '@/vue/settings/e2eBackendPatch';
 
 function createEventSource() {
   const listeners = new Map();
@@ -42,24 +43,29 @@ export function mountPrivacyProfilePhotoE2E() {
       mount?.unmount();
       mount = undefined;
       host.remove();
+      restoreBackend();
       delete window.__privacyProfilePhotoVueE2E;
     }
   };
-  const profileManager = {
-    async clearFallbackProfilePhoto() {},
-    async getProfile() {
-      return {_: 'userFull', fallback_photo: undefined, pFlags: {}};
+  const restoreBackend = patchE2eBackend({
+    profile: {
+      async clearFallbackProfilePhoto() {},
+      async getProfile() {
+        return {_: 'userFull', fallback_photo: undefined, pFlags: {}};
+      }
+    },
+    privacy: {
+      async getPrivacy() {
+        return [{_: 'privacyValueAllowContacts'}];
+      },
+      async setPrivacy() {}
+    },
+    users: {
+      async resolveUserRef() {
+        return {_: 'inputUser', user_id: 11, access_hash: 1};
+      }
     }
-  };
-  const privacyManagers = {
-    async getPrivacy() {
-      return [{_: 'privacyValueAllowContacts'}];
-    },
-    async getUserInput() {
-      return {_: 'inputUser', user_id: 11, access_hash: 1};
-    },
-    async setPrivacy() {}
-  };
+  });
   const tab = {
     close: () => true,
     container: host,
@@ -72,10 +78,8 @@ export function mountPrivacyProfilePhotoE2E() {
     component: PrivacyProfilePhotoTab,
     props: {
       eventSource: createEventSource(),
-      managers: {appProfileManager: profileManager},
       myUserId: 11,
       onError: () => state.errors++,
-      privacyManagers,
       tab,
       uploadFallback: ({onUploadStart}) => {
         state.uploadStarted = true;

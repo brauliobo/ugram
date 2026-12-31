@@ -2,6 +2,7 @@ import '@helpers/peerIdPolyfill';
 import {getMiddleware} from '@helpers/middleware';
 import {mountVue} from '@/vue';
 import NewGroupTab from '@components/vueTabs/NewGroupTab.vue';
+import {patchE2eBackend} from '@/vue/settings/e2eBackendPatch';
 
 function createUser(id, firstName, username) {
   return {_: 'user', id, first_name: firstName, username, pFlags: {}};
@@ -25,6 +26,7 @@ export function mountNewGroupE2E(options = {}) {
     closed: 0,
     failNext: false,
     destroy() {
+      restoreBackend();
       mount?.unmount();
       mount = undefined;
       middleware.destroy();
@@ -33,7 +35,7 @@ export function mountNewGroupE2E(options = {}) {
       state.avatarCleared = avatarCleared;
     }
   };
-  const managers = {
+  const restoreBackend = patchE2eBackend({
     chats: {
       async createChat(title, userIds) {
         if(state.failNext) {
@@ -63,7 +65,7 @@ export function mountNewGroupE2E(options = {}) {
         return createUser(1, 'Me', 'me');
       }
     }
-  };
+  });
   const tab = {
     header,
     title: document.createElement('div'),
@@ -84,7 +86,6 @@ export function mountNewGroupE2E(options = {}) {
         openAfter: true,
         onCreate: async(chatId) => state.callbackChatId = chatId
       },
-      managers,
       navigation: {
         openChat: async(chatId) => state.openedChatId = chatId
       },

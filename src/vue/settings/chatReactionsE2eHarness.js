@@ -9,6 +9,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 };
 import { mountVue } from '@/vue';
 import ChatReactionsTab from '@components/vueTabs/ChatReactionsTab.vue';
+import { patchE2eBackend } from '@/vue/settings/e2eBackendPatch';
 function createAvailableReaction(reaction, title) {
     return {
         _: 'availableReaction',
@@ -33,34 +34,33 @@ export function mountChatReactionsE2E() {
     const state = {
         saves,
         destroy() {
+            restoreBackend();
             mount === null || mount === void 0 ? void 0 : mount.unmount();
             mount = undefined;
             host.remove();
             delete window.__chatReactionsVueE2E;
         }
     };
-    const managers = {
-        reactionsManager: {
-            getActiveAvailableReactions: () => __awaiter(this, void 0, void 0, function* () { return availableReactions; })
+    const restoreBackend = patchE2eBackend({
+        reactions: {
+            getActiveAvailableReactions: async() => availableReactions
         },
-        profileManager: {
-            getChatFull: () => __awaiter(this, void 0, void 0, function* () {
-                return ({
-                    _: 'chatFull',
-                    available_reactions: {
-                        _: 'chatReactionsSome',
-                        reactions: [{ _: 'reactionEmoji', emoticon: '👍' }]
-                    }
-                });
+        profile: {
+            getChatFull: async() => ({
+                _: 'chatFull',
+                available_reactions: {
+                    _: 'chatReactionsSome',
+                    reactions: [{ _: 'reactionEmoji', emoticon: '👍' }]
+                }
             })
         },
-        chatsManager: {
-            isBroadcast: () => __awaiter(this, void 0, void 0, function* () { return false; }),
-            setChatAvailableReactions: (_chatId, reactions) => __awaiter(this, void 0, void 0, function* () {
+        chats: {
+            isBroadcast: async() => false,
+            setChatAvailableReactions: async(_chatId, reactions) => {
                 saves.push(reactions);
-            })
+            }
         }
-    };
+    });
     const tab = {
         header: document.createElement('div'),
         container: host,
@@ -72,8 +72,7 @@ export function mountChatReactionsE2E() {
         target,
         props: {
             tab,
-            chatId: 55,
-            managers
+            chatId: 55
         }
     });
     window.__chatReactionsVueE2E = state;

@@ -3,6 +3,7 @@ import {mountVue} from '@/vue';
 import {getMiddleware} from '@helpers/middleware';
 import ActiveSessionsTab from '@components/vueTabs/ActiveSessionsTab.vue';
 import ActiveWebSessionsTab from '@components/vueTabs/ActiveWebSessionsTab.vue';
+import {patchE2eBackend} from '@/vue/settings/e2eBackendPatch';
 
 function createAuthorization(hash, current) {
   return {
@@ -88,6 +89,7 @@ export function mountActiveSessionsE2E() {
     destroy() {
       if(destroyed) return;
       destroyed = true;
+      restoreBackend();
       mounts.session?.unmount();
       mounts.web?.unmount();
       middleware.destroy();
@@ -109,8 +111,8 @@ export function mountActiveSessionsE2E() {
     if(error) throw error;
   };
 
-  const activeSessionsManagers = {
-    accountManager: {
+  const restoreBackend = patchE2eBackend({
+    account: {
       async resetAuthorization(hash) {
         calls.activeSingle.push(String(hash));
         throwConfiguredFailure('active');
@@ -121,17 +123,7 @@ export function mountActiveSessionsE2E() {
         throwConfiguredFailure('active');
         if(deferActiveAll) await new Promise((resolve) => activeAllRelease = resolve);
         return true;
-      }
-    },
-    businessManager: {
-      async updateConnectedBot({previousBotId}) {
-        calls.bot.push(String(previousBotId));
-        throwConfiguredFailure('active');
-      }
-    }
-  };
-  const webSessionsManagers = {
-    seamlessLoginManager: {
+      },
       async resetWebAuthorization(hash) {
         calls.webSingle.push(String(hash));
         throwConfiguredFailure('web');
@@ -140,8 +132,14 @@ export function mountActiveSessionsE2E() {
         calls.webAll++;
         throwConfiguredFailure('web');
       }
+    },
+    business: {
+      async updateConnectedBot({previousBotId}) {
+        calls.bot.push(String(previousBotId));
+        throwConfiguredFailure('active');
+      }
     }
-  };
+  });
   const sessionTab = {
     container: sessionHost,
     middleware: middleware.get(),
@@ -165,7 +163,6 @@ export function mountActiveSessionsE2E() {
       authorizations: [createAuthorization(0, true), createAuthorization(11, false), createAuthorization(12, false)],
       connectedBot: createConnectedBot(),
       eventSource,
-      managers: activeSessionsManagers,
       onError: ({langPackKey}) => errors.push(langPackKey),
       tab: sessionTab
     }
@@ -175,7 +172,6 @@ export function mountActiveSessionsE2E() {
     target: webSessionHost,
     props: {
       authorizations: [createWebAuthorization(21, 91), createWebAuthorization(22, 92)],
-      managers: webSessionsManagers,
       onError: ({langPackKey}) => errors.push(langPackKey),
       tab: webSessionTab
     }

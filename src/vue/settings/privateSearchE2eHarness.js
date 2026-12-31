@@ -2,6 +2,7 @@ import '@helpers/peerIdPolyfill';
 import {getMiddleware} from '@helpers/middleware';
 import {mountVue} from '@/vue';
 import PrivateSearchTab from '@components/vueTabs/PrivateSearchTab.vue';
+import {patchE2eBackend} from '@/vue/settings/e2eBackendPatch';
 
 function makeMessage(mid, query) {
   return {
@@ -69,6 +70,7 @@ export function mountPrivateSearchE2E() {
     dates: 0,
     sidebarOpens: 0,
     destroy() {
+      restoreBackend();
       mount?.unmount();
       mount = undefined;
       middlewareHelper.destroy();
@@ -76,8 +78,8 @@ export function mountPrivateSearchE2E() {
       delete window.__privateSearchVueE2E;
     }
   };
-  const managers = {
-    messagesManager: {
+  const restoreBackend = patchE2eBackend({
+    messages: {
       async getHistory(request) {
         state.searches.push(request);
         const mids = request.offsetId ? [21, 20, 19, 18] : Array.from({length: 20}, (_, index) => 40 - index);
@@ -87,7 +89,7 @@ export function mountPrivateSearchE2E() {
         return undefined;
       }
     }
-  };
+  });
   const actions = {
     openDatePicker(onPick) {
       state.dates++;
@@ -105,7 +107,6 @@ export function mountPrivateSearchE2E() {
     title,
     container: host,
     middlewareHelper,
-    managers: {},
     close: () => true
   };
   let mount = mountVue({
@@ -115,7 +116,6 @@ export function mountPrivateSearchE2E() {
       actions,
       avatarControllerFactory: createAvatarController,
       debounceMs: 0,
-      managers,
       peersAdapter,
       payload: {
         peerId: 31,

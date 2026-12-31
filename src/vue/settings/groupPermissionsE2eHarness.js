@@ -2,6 +2,7 @@ import '@helpers/peerIdPolyfill';
 import {getMiddleware} from '@helpers/middleware';
 import {mountVue} from '@/vue';
 import GroupPermissionsTab from '@components/vueTabs/GroupPermissionsTab.vue';
+import {patchE2eBackend} from '@/vue/settings/e2eBackendPatch';
 
 function createChat(id = 10) {
   return {
@@ -84,6 +85,7 @@ export function mountGroupPermissionsE2E(options = {}) {
       failLoad = false;
     },
     destroy() {
+      restoreBackend();
       mount?.unmount();
       mount = undefined;
       middlewareHelper.destroy();
@@ -91,8 +93,8 @@ export function mountGroupPermissionsE2E(options = {}) {
       delete window.__groupPermissionsVueE2E;
     }
   };
-  const managers = {
-    appChatsManager: {
+  const restoreBackend = patchE2eBackend({
+    chats: {
       getChat: async(id) => {
         if(failLoad) throw new Error('Group unavailable');
         return createChat(id);
@@ -102,7 +104,7 @@ export function mountGroupPermissionsE2E(options = {}) {
       toggleSlowMode: async(_chatId, seconds) => state.slowModeCalls.push(seconds),
       setBoostsToUnblockRestrictions: async(_chatId, boosts) => state.boosterCalls.push(boosts)
     },
-    appProfileManager: {
+    profile: {
       getChatFull: async(id) => createFull(id),
       getParticipant: async() => participant,
       getChannelParticipants: async({id}) => ({
@@ -113,15 +115,17 @@ export function mountGroupPermissionsE2E(options = {}) {
         users: createUsers(id === 11 ? 31 : 21)
       })
     },
-    appUsersManager: {
+    users: {
       getUser: async(id) => ({_: 'user', id, first_name: `User ${id}`, pFlags: {}})
     },
-    getConfig: async() => ({megagroup_size_max: 1000}),
-    getAppConfig: async() => ({
-      stars_paid_message_commission_permille: 850,
-      stars_usd_withdraw_rate_x1000: 1000
-    })
-  };
+    session: {
+      getConfig: async() => ({megagroup_size_max: 1000}),
+      getAppConfig: async() => ({
+        stars_paid_message_commission_permille: 850,
+        stars_usd_withdraw_rate_x1000: 1000
+      })
+    }
+  });
   const actions = {
     limit: (callback) => callback(),
     openPermissions: (chatId, openedParticipant) => {
@@ -148,7 +152,6 @@ export function mountGroupPermissionsE2E(options = {}) {
     props: {
       tab,
       payload: {chatId: 10},
-      managers,
       actions,
       events: {
         subscribeToMigration: (listener) => {

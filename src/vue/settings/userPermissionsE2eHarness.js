@@ -9,6 +9,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 };
 import { mountVue } from '@/vue';
 import UserPermissionsTab from '@components/vueTabs/UserPermissionsTab.vue';
+import { patchE2eBackend } from '@/vue/settings/e2eBackendPatch';
 import { getMiddleware } from '@helpers/middleware';
 function makeUser() {
     return {
@@ -91,41 +92,39 @@ function makeAdminParticipant() {
         }
     };
 }
-function makeManagers(mode, state) {
-    const chat = mode === 'chat' ? makeChat() : makeCommunity();
-    const participant = mode === 'chat' ? makeBannedParticipant() : makeAdminParticipant();
-    return {
-        appChatsManager: {
-            getChat: () => __awaiter(this, void 0, void 0, function* () { return chat; }),
-            isChannel: () => __awaiter(this, void 0, void 0, function* () { return mode === 'chat'; }),
-            editAdmin: (_chatId, _participant, rights) => __awaiter(this, void 0, void 0, function* () {
+function patchUserPermissionsBackend(state) {
+    return patchE2eBackend({
+        chats: {
+            getChat: async(chatId) => chatId === 10 ? makeChat() : makeCommunity(),
+            isChannel: async(chatId) => chatId === 10,
+            editAdmin: async(_chatId, _participant, rights) => {
                 state.communityAdminRights = rights;
-                return participant;
-            }),
-            editBanned: (_chatId, _participant, rights) => __awaiter(this, void 0, void 0, function* () {
+                return makeAdminParticipant();
+            },
+            editBanned: async(_chatId, _participant, rights) => {
                 state.chatRestrictionRights = rights;
-            }),
-            clearChannelParticipantBannedRights: () => __awaiter(this, void 0, void 0, function* () { return undefined; }),
-            kickFromChat: () => __awaiter(this, void 0, void 0, function* () { return undefined; }),
-            toggleJoinRequest: () => __awaiter(this, void 0, void 0, function* () { return undefined; })
+            },
+            clearChannelParticipantBannedRights: async() => undefined,
+            kickFromChat: async() => undefined,
+            toggleJoinRequest: async() => undefined
         },
-        appCommunitiesManager: {
-            reloadCommunity: () => __awaiter(this, void 0, void 0, function* () { return undefined; })
+        communities: {
+            reloadCommunity: async() => undefined
         },
-        appUsersManager: {
-            getUser: () => __awaiter(this, void 0, void 0, function* () { return makeUser(); })
+        users: {
+            getUser: async() => makeUser()
         },
-        appPeersManager: {
-            isAnyGroup: () => __awaiter(this, void 0, void 0, function* () { return false; })
+        peers: {
+            isAnyGroup: async() => false
         },
-        appProfileManager: {
-            getChannelFull: () => __awaiter(this, void 0, void 0, function* () { return ({ guard_bot_id: undefined }); })
+        profile: {
+            getChannelFull: async() => ({ guard_bot_id: undefined })
         },
-        appMessagesManager: {
-            addBotToChat: () => __awaiter(this, void 0, void 0, function* () { return undefined; }),
-            startBot: () => __awaiter(this, void 0, void 0, function* () { return undefined; })
+        messages: {
+            addBotToChat: async() => undefined,
+            startBot: async() => undefined
         }
-    };
+    });
 }
 function makeTab(host, close) {
     const middlewareHelper = getMiddleware();
@@ -140,8 +139,7 @@ function makeTab(host, close) {
             close();
             return true;
         },
-        setConfirmationGuard: () => { },
-        managers: {}
+        setConfirmationGuard: () => { }
     };
     return {
         tab,
@@ -181,7 +179,6 @@ function mountMode(root, mode, state) {
         props: {
             tab,
             payload,
-            managers: makeManagers(mode, state),
             myId: 1..toPeerId(false),
             actions: {
                 confirm: () => __awaiter(this, void 0, void 0, function* () { return undefined; }),
@@ -207,9 +204,11 @@ export function mountUserPermissionsE2E() {
         errors: [],
         destroy: () => { }
     };
+    const restoreBackend = patchUserPermissionsBackend(state);
     const cleanupChat = mountMode(root, 'chat', state);
     const cleanupCommunity = mountMode(root, 'community', state);
     state.destroy = () => {
+        restoreBackend();
         cleanupChat();
         cleanupCommunity();
         root.remove();

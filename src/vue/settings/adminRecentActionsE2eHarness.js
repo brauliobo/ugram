@@ -3,6 +3,7 @@ import AdminRecentActionsTab from '@components/vueTabs/AdminRecentActionsTab.vue
 import {createAdminRecentActionsPresentation} from '@components/vueTabs/adminRecentActionsPresentation';
 import {createFullPeersStore} from '@stores/fullPeers';
 import {createPeersStore} from '@stores/peers';
+import {patchE2eBackend} from '@/vue/settings/e2eBackendPatch';
 
 function createLog(id = 1, action = {
   _: 'channelAdminLogEventActionToggleInvites',
@@ -17,9 +18,9 @@ function createLog(id = 1, action = {
   };
 }
 
-function createManagers(state) {
-  return {
-    appChatsManager: {
+function patchServices(state) {
+  return patchE2eBackend({
+    chats: {
       getAdminLogs: async(options) => {
         state.logsCalls++;
         state.lastLogRequest = options;
@@ -36,13 +37,13 @@ function createManagers(state) {
       },
       isForum: async() => false
     },
-    appProfileManager: {
+    profile: {
       getChannelParticipants: async() => ({
         count: 1,
         participants: [{_: 'channelParticipantAdmin', user_id: 10}]
       })
     }
-  };
+  });
 }
 
 function createPresentation() {
@@ -83,6 +84,7 @@ export function mountAdminRecentActionsE2E() {
     participantCalls: 0,
     viewChatCalls: 0,
     destroy: () => {
+      restoreBackend();
       mount?.unmount();
       mount = undefined;
       presentation.dispose();
@@ -90,6 +92,7 @@ export function mountAdminRecentActionsE2E() {
       delete window.__adminRecentActionsVueE2E;
     }
   };
+  const restoreBackend = patchServices(state);
   const tab = {
     close: () => {
       state.closed++;
@@ -98,7 +101,6 @@ export function mountAdminRecentActionsE2E() {
     container: host,
     content: host,
     header: document.createElement('div'),
-    managers: {},
     scrollable: {
       container: scrollable,
       updateThumb() {}
@@ -109,7 +111,6 @@ export function mountAdminRecentActionsE2E() {
   mount = mountVue({
     component: AdminRecentActionsTab,
     props: {
-      managers: createManagers(state),
       navigation: {
         openLogMessage: () => state.logMessageCalls++,
         openParticipantPermissions: () => state.participantCalls++,

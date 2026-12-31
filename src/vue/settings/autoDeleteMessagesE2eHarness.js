@@ -9,6 +9,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 };
 import {mountVueRegion, VueRegionMode} from '@/vue';
 import AutoDeleteMessagesTab from '@components/vueTabs/AutoDeleteMessagesTab.vue';
+import {patchE2eBackend} from '@/vue/settings/e2eBackendPatch';
 function createHost(className) {
     const host = document.createElement('div');
     host.className = className;
@@ -42,6 +43,7 @@ export function mountAutoDeleteMessagesE2E() {
             if (destroyed)
                 return;
             destroyed = true;
+            restoreBackend();
             (_a = mountHandle.value) === null || _a === void 0 ? void 0 : _a.unmount();
             (_b = document.querySelector('.popup.auto-delete-messages-custom-time-popup')) === null || _b === void 0 ? void 0 : _b.remove();
             host.remove();
@@ -50,14 +52,14 @@ export function mountAutoDeleteMessagesE2E() {
             state.destroyed = true;
         }
     };
-    const managers = {
-        appPrivacyManager: {
-            setDefaultAutoDeletePeriod: (period) => __awaiter(this, void 0, void 0, function* () {
+    const restoreBackend = patchE2eBackend({
+        privacy: {
+            setDefaultAutoDeletePeriod: async(period) => {
                 savedPeriods.push(period);
                 return true;
-            })
+            }
         }
-    };
+    });
     const tab = {
         header,
         close: () => {
@@ -77,7 +79,7 @@ export function mountAutoDeleteMessagesE2E() {
         component: AutoDeleteMessagesTab,
         target: host,
         mode: VueRegionMode.PURE_VAPOR,
-        props: { tab, payload, managers }
+        props: { tab, payload }
     });
     window.__autoDeleteMessagesVueE2E = state;
     return state;

@@ -1,5 +1,6 @@
 import {mountVue} from '@/vue';
 import NewChannelTab from '@components/vueTabs/NewChannelTab.vue';
+import {patchE2eBackend} from '@/vue/settings/e2eBackendPatch';
 
 export function mountNewChannelE2E() {
   const host = document.createElement('div');
@@ -18,6 +19,7 @@ export function mountNewChannelE2E() {
     closed: 0,
     failNext: false,
     destroy() {
+      restoreBackend();
       mount?.unmount();
       mount = undefined;
       host.remove();
@@ -25,20 +27,22 @@ export function mountNewChannelE2E() {
       state.avatarCleared = avatarCleared;
     }
   };
-  const managers = {
-    async createChannel(options) {
-      if(state.failNext) {
-        state.failNext = false;
-        throw new Error('fixture create failure');
+  const restoreBackend = patchE2eBackend({
+    chats: {
+      async createChannel(options) {
+        if(state.failNext) {
+          state.failNext = false;
+          throw new Error('fixture create failure');
+        }
+        state.createdOptions = options;
+        return 77;
+      },
+      async editPhoto(channelId, inputFile) {
+        state.editedPhoto = {channelId, inputFile};
+        return true;
       }
-      state.createdOptions = options;
-      return 77;
-    },
-    async editPhoto(channelId, inputFile) {
-      state.editedPhoto = {channelId, inputFile};
-      return true;
     }
-  };
+  });
   const tab = {
     header,
     container: host,
@@ -65,7 +69,6 @@ export function mountNewChannelE2E() {
         openAfter: true,
         onCreate: async(channelId) => state.callbackChannelId = channelId
       },
-      managers,
       navigation,
       handleChannelsTooMuch: (getPromise) => getPromise(),
       reportError: () => {},

@@ -2,6 +2,7 @@ import '@helpers/peerIdPolyfill';
 import {mountVue} from '@/vue';
 import IncludedChatsTab from '@components/vueTabs/IncludedChatsTab.vue';
 import {createE2eTab, createTrackedControllerFactory, seedPeer} from '@/vue/settings/peerSelectorE2eFixtures';
+import {patchE2eBackend} from '@/vue/settings/e2eBackendPatch';
 
 function inputPeer(id) {
   return {_: 'inputPeerUser', access_hash: Math.abs(id), user_id: Math.abs(id)};
@@ -34,6 +35,7 @@ export function mountIncludedChatsE2E(type) {
     mode: type,
     selectorDestroyed: 0,
     destroy() {
+      restoreBackend();
       mount?.unmount();
       mount = undefined;
       fixture.middleware.destroy();
@@ -41,19 +43,16 @@ export function mountIncludedChatsE2E(type) {
       delete window.__includedChatsVueE2E;
     }
   };
-  const managers = {
-    appPeersManager: {getInputPeerById: async(id) => inputPeer(Number(id))},
-    appUsersManager: {getContactsPeerIds: async() => [], searchContacts: async() => ({my_results: [], results: []})},
-    dialogsStorage: {
+  const restoreBackend = patchE2eBackend({
+    peers: {resolvePeerRef: async(id) => inputPeer(Number(id))},
+    users: {getContactsPeerIds: async() => [], searchContacts: async() => ({my_results: [], results: []})},
+    dialogs: {
       getDialogs: async() => ({dialogs: [{index: 2, peerId: 101}, {index: 1, peerId: -202}], isEnd: true}),
       getFolderDialogs: async() => [{peerId: -202}],
-      getDialogFilters: async() => []
-    },
-    filtersStorage: {
       getDialogFilters: async() => [{id: 3, title: {text: 'Work'}}]
     }
-  };
-  const fixture = createE2eTab(host, state, managers);
+  });
+  const fixture = createE2eTab(host, state);
   mount = mountVue({
     component: IncludedChatsTab,
     target: fixture.target,
