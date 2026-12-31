@@ -79,7 +79,7 @@ import installElectronWindowShell from '@helpers/electronWindowShell';
 import {applyPopoutLayoutClass, getPopoutParams} from '@lib/popoutBridge';
 import '@components/popups/instanceDeactivated.scss';
 import backend from '@backend';
-import {SearchFilterKind} from '@backend/model';
+import {AuthStateKind, SearchFilterKind} from '@backend/model';
 // import commonStateStorage from '@lib/commonStateStorage';
 // import { STATE_INIT } from '@config/state';
 // if(DEBUG) {
@@ -503,7 +503,7 @@ window['showIconLibrary'] = async () => {
     // * (4) exit if deactivated by version
     const {accountNumber: currentAccountNumber, stateResult} = await apiManagerProxy.loadCurrentAccountState();
     // Ensure IM bundle pre-import is kicked off as soon as signed-in state is confirmed.
-    if(!bootstrapImImportPromise && stateResult?.state?.authState?._ === 'authStateSignedIn') {
+    if(!bootstrapImImportPromise && backend.model.auth.stateKind(stateResult?.state?.authState) === AuthStateKind.SIGNED_IN) {
         bootstrapImImportPromise = import('./pages/bootstrapIm');
     }
     console.timeLog(TIME_LABEL, 'active state loaded');
@@ -569,7 +569,7 @@ window['showIconLibrary'] = async () => {
     const hash = location.hash;
     const splitted = hash.split('?');
     const params = parseUriParamsLine((_a = splitted[1]) !== null && _a !== void 0 ? _a : splitted[0].slice(1));
-    if (params.tgWebAuthToken && authState._ !== 'authStateSignedIn') {
+    if (params.tgWebAuthToken && backend.model.auth.stateKind(authState) !== AuthStateKind.SIGNED_IN) {
         const data = {
             token: params.tgWebAuthToken,
             dcId: +params.tgWebAuthDcId,
@@ -588,12 +588,12 @@ window['showIconLibrary'] = async () => {
             appNavigationController.navigateToUrl(url.toString());
             return;
         }
-        backend.settings.pushToState('authState', authState = { _: 'authStateSignImport', data });
+        backend.settings.pushToState('authState', authState = backend.model.auth.createState(AuthStateKind.SIGN_IMPORT, { data }));
     }
     if (params.tgWebAuthToken) {
         appNavigationController.overrideHash(params.tgaddr ? '#?tgaddr=' + encodeURIComponent(params.tgaddr) : '');
     }
-    if (authState._ !== 'authStateSignedIn' /*  || 1 === 1 */) {
+    if (backend.model.auth.stateKind(authState) !== AuthStateKind.SIGNED_IN /*  || 1 === 1 */) {
         dismissColdStartSnapshot({restoreAuthState: true});
         clearColdStartSnapshot();
         console.log('Will mount auth page:', authState._, Date.now() / 1000);
