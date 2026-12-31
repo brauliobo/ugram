@@ -432,7 +432,7 @@ export async function resolveModernMessageAction(options, action) {
       const peer = apiManagerProxy.getPeer(message.peerId);
       const peerKind = message.peerId.isUser() ?
         'bot' :
-        (backend.model.peer.isBroadcast(peer) ?
+        (backend.model.peer.isBroadcastChannel(peer) ?
           'channel' :
           'group');
       const authorKind = message.fromId === rootScope.myId ?

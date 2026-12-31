@@ -82,7 +82,7 @@ describe('telegram model: peer', () => {
     for(const p of samples) {
       expect(model.peer.isChannel(p)).toBe(isChannelPeer(p));
       expect(model.peer.isMegagroup(p)).toBe(isMegagroupPeer(p));
-      expect(model.peer.isBroadcast(p)).toBe(isBroadcastPeer(p));
+      expect(model.peer.isBroadcastChannel(p)).toBe(isBroadcastPeer(p));
       expect(model.peer.isBroadcastGroup(p)).toBe(isBroadcastGroupPeer(p));
       expect(model.peer.isBot(p)).toBe(isBotPeer(p));
       expect(model.peer.isForum(p)).toBe(isForumPeer(p));
@@ -94,6 +94,33 @@ describe('telegram model: peer', () => {
       expect(model.peer.isPremiumRequired(p, undefined, false)).toBe(isPremiumRequiredFromPeer(p, undefined, false));
       expect(model.peer.paidMessagesStars(p, {send_paid_messages_stars: '15'})).toBe(readStarsAmount(p, {send_paid_messages_stars: '15'}));
     }
+  });
+
+  it('distinguishes isBroadcast (pFlags.broadcast) from isBroadcastChannel (non-megagroup channel)', () => {
+    const monoforum = {_: 'channel', id: 5, pFlags: {monoforum: true}};
+    const megagroup = {_: 'channel', id: 4, pFlags: {megagroup: true}};
+    const broadcast = {_: 'channel', id: 3, pFlags: {broadcast: true}};
+    const forbidden = {_: 'channelForbidden', id: 6, pFlags: {}};
+    const forbiddenBroadcast = {_: 'channelForbidden', id: 7, pFlags: {broadcast: true}};
+    const basicChat = {_: 'chat', id: 2, pFlags: {}};
+
+    expect(model.peer.isBroadcast(monoforum)).toBe(false);
+    expect(model.peer.isBroadcastChannel(monoforum)).toBe(true);
+
+    expect(model.peer.isBroadcast(megagroup)).toBe(false);
+    expect(model.peer.isBroadcastChannel(megagroup)).toBe(false);
+
+    expect(model.peer.isBroadcast(broadcast)).toBe(true);
+    expect(model.peer.isBroadcastChannel(broadcast)).toBe(true);
+
+    expect(model.peer.isBroadcast(forbidden)).toBe(false);
+    expect(model.peer.isBroadcastChannel(forbidden)).toBe(true);
+
+    expect(model.peer.isBroadcast(forbiddenBroadcast)).toBe(true);
+    expect(model.peer.isBroadcastChannel(forbiddenBroadcast)).toBe(true);
+
+    expect(model.peer.isBroadcast(basicChat)).toBe(false);
+    expect(model.peer.isBroadcastChannel(basicChat)).toBe(false);
   });
 
   it('maps ref, full, status, and stats kinds', () => {

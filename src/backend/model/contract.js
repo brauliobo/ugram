@@ -13,6 +13,7 @@ export const MODEL_CONTRACT = Object.freeze({
     'isCommunity',
     'isMegagroup',
     'isBroadcast',
+    'isBroadcastChannel',
     'isBroadcastGroup',
     'isBot',
     'isForum',
@@ -147,7 +148,10 @@ export const MODEL_CONTRACT = Object.freeze({
     'createChannelLocation',
     'isAntispam',
     'isCommunityAdminCandidate',
-    'createAbsStats'
+    'createAbsStats',
+    'isCollectibleUsername',
+    'photo',
+    'isHidden'
   ]),
   message: Object.freeze([
     'kind',
@@ -315,7 +319,8 @@ export const MODEL_CONTRACT = Object.freeze({
     'audioAttribute',
     'photoDownloadOptions',
     'documentDownloadOptions',
-    'hasFileReference'
+    'hasFileReference',
+    'isAllStickersResult'
   ]),
   dialog: Object.freeze([
     'kind',
@@ -460,7 +465,8 @@ export const MODEL_CONTRACT = Object.freeze({
     'toGlobalPrivacyDraft',
     'isGiftDisallowed',
     'rulesDetails',
-    'applyGlobalSettings'
+    'applyGlobalSettings',
+    'setAutoDownloadDisabled'
   ]),
   story: Object.freeze([
     'kind',
@@ -603,7 +609,8 @@ export const MODEL_CONTRACT = Object.freeze({
     'resultTypeName',
     'attachAuthCodePhone',
     'mapAuthCodeError',
-    'createPasskeyCredential'
+    'createPasskeyCredential',
+    'withAuthorizationCallRequestsDisabled'
   ]),
   poll: Object.freeze([
     'isClosed',
@@ -627,7 +634,12 @@ export const MODEL_CONTRACT = Object.freeze({
     'isMuted',
     'isNotifyPeer',
     'isSavedRingtones',
-    'isReactionNotificationsFromAll'
+    'isReactionNotificationsFromAll',
+    'createSound',
+    'createReactionNotifyFrom',
+    'createReactionsNotifySettings',
+    'toPeerNotifySettings',
+    'toInputNotifySettings'
   ]),
   chatInvite: Object.freeze([
     'kind',
@@ -653,7 +665,9 @@ export const MODEL_CONTRACT = Object.freeze({
     'isBlur',
     'isDark',
     'isDefaultTheme',
-    'createSyntheticTheme'
+    'createSyntheticTheme',
+    'createColorWallPaper',
+    'withBlur'
   ]),
   input: INPUT_BUILDERS
 });

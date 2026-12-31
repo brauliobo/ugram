@@ -10,7 +10,7 @@ export function isMegagroupPeer(peer) {
 }
 
 export function isBroadcastPeer(peer) {
-  return backend.model.peer.isBroadcast(peer);
+  return backend.model.peer.isBroadcastChannel(peer);
 }
 
 export function isBroadcastGroupPeer(peer) {

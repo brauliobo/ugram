@@ -27,7 +27,8 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | `channel`, `channelForbidden` | `backend.model.peer.isChannel` | `boolean` |
 | `community`, `communityForbidden` | `backend.model.peer.isCommunity` | `boolean` |
 | `peer.pFlags.megagroup` | `backend.model.peer.isMegagroup` | `boolean` |
-| `channel` / `channelForbidden` && `!pFlags.megagroup` | `backend.model.peer.isBroadcast` | `boolean` |
+| `peer.pFlags.broadcast` | `backend.model.peer.isBroadcast` | `boolean` |
+| `channel` / `channelForbidden` && `!pFlags.megagroup` | `backend.model.peer.isBroadcastChannel` | `boolean` |
 | `peer.pFlags.gigagroup` | `backend.model.peer.isBroadcastGroup` | `boolean` |
 | `user` && `peer.pFlags.bot` | `backend.model.peer.isBot` | `boolean` |
 | `peer.pFlags.forum` | `backend.model.peer.isForum` | `boolean` |
@@ -642,6 +643,17 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | apply include/exclude category flags on `dialogFilter` | `backend.model.dialog.applyFolderCategoryFlags` | TL `DialogFilter` |
 | promote `dialogFilter` to `dialogFilterChatlist` | `backend.model.dialog.toChatlistFilter` | TL `DialogFilterChatlist` |
 | `chatReactionsAll` / `Some` / `None` | `backend.model.reaction.createChatReactions` | TL `ChatReactions` |
+| `notificationSoundDefault` / `None` / `Ringtone` | `backend.model.notification.createSound` | TL `NotificationSound` |
+| `reactionNotificationsFromAll` / `Contacts` | `backend.model.notification.createReactionNotifyFrom` | TL `ReactionNotificationsFrom` |
+| `reactionsNotifySettings` | `backend.model.notification.createReactionsNotifySettings` | TL `ReactionsNotifySettings` |
+| `{...settings, _: 'peerNotifySettings'}` | `backend.model.notification.toPeerNotifySettings` | TL `PeerNotifySettings` |
+| clone + update `inputPeerNotifySettings` | `backend.model.notification.toInputNotifySettings` | TL `InputPeerNotifySettings` |
+| solid color `wallPaperNoFile` | `backend.model.wallpaper.createColorWallPaper` | TL `WallPaperNoFile` |
+| wallpaper with updated `settings.pFlags.blur` | `backend.model.wallpaper.withBlur` | TL `WallPaper` |
+| clone + toggle `autoDownloadSettings.pFlags.disabled` | `backend.model.privacy.setAutoDownloadDisabled` | TL `AutoDownloadSettings` |
+| clone + toggle `authorization.pFlags.call_requests_disabled` | `backend.model.auth.withAuthorizationCallRequestsDisabled` | TL `Authorization` |
+| `messages.allStickers` | `backend.model.media.isAllStickersResult` | `boolean` |
+| `getStickerSetInputByStickerSet(set)` | `backend.model.input.stickerSetBySet` | TL `InputStickerSet` |
 | `peer.pFlags.broadcast` (strict flag) | `backend.model.peer.hasBroadcastFlag` | `boolean` |
 | `getLinkedCommunityId(peer)` | `backend.model.peer.linkedCommunityId` | `ChatId \| undefined` |
 | `getCommunityLinkedPeerKind(peer, linked, dialog)` | `backend.model.peer.communityLinkedPeerKind` | `string` |
@@ -668,6 +680,9 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | `rights.pFlags[key]` | `backend.model.participant.hasRightFlag` | `boolean` |
 | `{_: 'channelParticipantBanned', ...}` | `backend.model.participant.createBanned` | TL `ChannelParticipantBanned` |
 | clone `message` and mark embedded poll closed | `backend.model.message.cloneWithClosedPoll` | TL `Message` |
+| `isCollectibleUsername(peer, username)` | `backend.model.peer.isCollectibleUsername` | `boolean` |
+| `getPeerPhoto(peer)` | `backend.model.peer.photo` | `ChatPhoto \| UserProfilePhoto \| undefined` |
+| `peer.pFlags.hidden` | `backend.model.peer.isHidden` | `boolean` |
 | `channelFull.pFlags.can_delete_channel` | `backend.model.peer.canDeleteChannel` | `boolean` |
 | `username.pFlags.disabled` | `backend.model.peer.isUsernameDisabled` | `boolean` |
 | `attachMenuBot.peer_types` matching `bots`/`users`/`groups`/`channels` | `backend.model.peer.supportsAttachMenuPeerType` | `boolean` |

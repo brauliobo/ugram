@@ -33,6 +33,7 @@ import getPeerEditableUsername from '@appManagers/utils/peers/getPeerEditableUse
 import {getPeerAvatarColorByPeer, getPeerColorIndexByPeer, getPeerColorsByPeer} from '@appManagers/utils/peers/getPeerColorById';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
 import getPeerPhoto from '@appManagers/utils/peers/getPeerPhoto';
+import isCollectibleUsername from '@appManagers/utils/peers/isCollectibleUsername';
 import isPeerRestricted from '@appManagers/utils/peers/isPeerRestricted';
 import canSendToUser from '@appManagers/utils/users/canSendToUser';
 
@@ -150,6 +151,10 @@ function isMegagroup(peer) {
 }
 
 function isBroadcast(peer) {
+  return !!peer?.pFlags?.broadcast;
+}
+
+function isBroadcastChannel(peer) {
   return isChannel(peer) && !isMegagroup(peer);
 }
 
@@ -179,7 +184,7 @@ function isMonoforumDisabled(peer) {
 
 function isAnyGroup(peer) {
   return !!peer &&
-    !isBroadcast(peer) &&
+    !isBroadcastChannel(peer) &&
     peer._ !== 'user' &&
     peer._ !== 'userEmpty' &&
     peer._ !== 'chatEmpty' &&
@@ -588,6 +593,7 @@ export default Object.freeze({
   isCommunity,
   isMegagroup,
   isBroadcast,
+  isBroadcastChannel,
   isBroadcastGroup,
   isBot,
   isForum,
@@ -787,5 +793,8 @@ export default Object.freeze({
     current,
     previous: 0,
     approximate
-  })
+  }),
+  isCollectibleUsername: (peer, username) => !!(peer && isCollectibleUsername(peer, username)),
+  photo: (peer) => (peer ? getPeerPhoto(peer) : undefined),
+  isHidden: (peer) => !!peer?.pFlags?.hidden
 });

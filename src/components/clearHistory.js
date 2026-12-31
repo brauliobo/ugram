@@ -22,7 +22,7 @@ export default async function clearHistoryWithConfirmation(options) {
 
   // `canClearHistory` has already ruled out everything else this peer could be
   const chat = backend.model.peer.isChat(peer) || backend.model.peer.isChannel(peer) ? peer : undefined;
-  const isBroadcast = backend.model.peer.isBroadcast(chat);
+  const isBroadcast = backend.model.peer.isBroadcastChannel(chat) && !backend.model.peer.isForbidden(chat);
 
   let descriptionLangKey,
     descriptionLangArgs,
