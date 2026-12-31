@@ -48,9 +48,47 @@ describe('check-backend-boundary', () => {
     expect(rulesFound.has('ui_tl_constructor_literal')).toBe(true);
   });
 
-  it('detects backend importing UI and contract importing provider outside composition root', () => {
+  it('scans Vue templates (html and pug), multiple script blocks, managers params/aliases, TL switch/construction, and TL fields', () => {
+    const vueHtml = `
+      <script>
+      export const meta = {appStickersManager: true};
+      </script>
+      <script setup>
+      function init(managers) {
+        switch(msg._) {
+          case 'message': return {_: 'inputPeerEmpty'};
+          case 'messageService': return msg.pFlags?.out || msg.access_hash || msg.file_reference;
+        }
+      }
+      </script>
+      <template>
+        <StickerMedia :manager="controller.managers.appStickersManager" v-if="msg._ === 'message' && msg.pFlags?.out" />
+      </template>
+    `;
+    const htmlFindings = analyzeSource(vueHtml, 'src/components/Example.vue');
+    expect(htmlFindings.filter((f) => f.rule === 'ui_manager_access').length).toBeGreaterThanOrEqual(4);
+    expect(htmlFindings.filter((f) => f.rule === 'ui_tl_constructor_literal').length).toBe(4);
+    expect(htmlFindings.filter((f) => f.rule === 'ui_tl_field_access').length).toBe(4);
+
+    const vuePug = `
+      <template lang="pug">
+      StickerMedia(:manager="controller.managers.appStickersManager" v-if="peer.pFlags?.verified")
+      </template>
+    `;
+    const pugFindings = analyzeSource(vuePug, 'src/components/PugExample.vue');
+    expect(pugFindings.some((f) => f.rule === 'ui_manager_access')).toBe(true);
+    expect(pugFindings.some((f) => f.rule === 'ui_tl_field_access')).toBe(true);
+  });
+
+  it('detects backend importing UI (including src/lib backend paths) and contract importing provider outside composition root', () => {
     const badProvider = `import toast from '@components/toast';\nexport default toast;\n`;
     expect(analyzeSource(badProvider, 'src/backends/telegram/services/messages.js').map((f) => f.rule))
+      .toContain('backend_imports_ui');
+    expect(analyzeSource(badProvider, 'src/lib/appManagers/appMessagesManager.js').map((f) => f.rule))
+      .toContain('backend_imports_ui');
+    expect(analyzeSource(badProvider, 'src/lib/apiManagerProxy.js').map((f) => f.rule))
+      .toContain('backend_imports_ui');
+    expect(analyzeSource(badProvider, 'src/lib/calls/callsController.js').map((f) => f.rule))
       .toContain('backend_imports_ui');
 
     const badContract = `import {createTelegramProvider} from '../backends/telegram/index';\nexport default createTelegramProvider;\n`;

@@ -35,7 +35,8 @@ export const RULE_GUIDANCE = Object.freeze({
   ui_layer_import: 'Do not import @layer in UI code. Use neutral domain shapes from @backend instead of raw TL types.',
   ui_root_scope_events: 'Do not subscribe to or dispatch raw rootScope events from UI code. Extend the neutral @backend event contract instead.',
   ui_tl_constructor_literal: 'Do not branch on or construct raw TL `_` constructor literals in UI code. Extend the neutral @backend domain model instead.',
-  backend_imports_ui: 'Backend code under src/backend/ and src/backends/ must never import UI modules (components, vue, pages, stores, hooks). Invert the dependency via callbacks or events.',
+  ui_tl_field_access: 'Do not read raw TL fields (.pFlags, .access_hash, .file_reference) in UI code. Extend the neutral @backend domain model instead.',
+  backend_imports_ui: 'Backend code under src/backend/, src/backends/, and backend modules in src/lib/ must never import UI modules (components, vue, pages, stores, hooks). Invert the dependency via callbacks or events.',
   backend_contract_imports_provider: `Only the single composition root (${COMPOSITION_ROOT}) may import from src/backends/*. Keep src/backend/ provider-agnostic.`
 });
 
@@ -76,6 +77,29 @@ const UI_EXACT_FILES = new Set([
   'src/lib/singleInstance.js'
 ]);
 
+const BACKEND_LIB_PREFIXES = [
+  'src/lib/appManagers/',
+  'src/lib/mtproto/',
+  'src/lib/storages/',
+  'src/lib/mainWorker/',
+  'src/lib/apiManagerProxy/',
+  'src/lib/accounts/',
+  'src/lib/calls/',
+  'src/ugram/appManagers/'
+];
+
+const BACKEND_LIB_EXACT_FILES = new Set([
+  'src/lib/apiManagerProxy.js',
+  'src/lib/webPushApiManager.js'
+]);
+
+const TL_FIELD_NAMES = new Set(['pFlags', 'access_hash', 'file_reference']);
+
+export function isBackendLibPath(rel) {
+  return BACKEND_LIB_EXACT_FILES.has(rel) ||
+    BACKEND_LIB_PREFIXES.some((prefix) => rel.startsWith(prefix));
+}
+
 export function isUiBoundaryPath(rel) {
   if(UI_EXACT_FILES.has(rel)) return true;
   if(rel.startsWith('src/ugram/')) {
@@ -110,16 +134,78 @@ function getMemberPropName(node) {
   return null;
 }
 
-function extractScriptCode(source, file) {
-  if(!file.endsWith('.vue')) return {code: source, lineOffset: 0};
-  const match = source.match(/<script\b[^>]*>([\s\S]*?)<\/script>/);
-  if(!match) return {code: '', lineOffset: 0};
-  const prefix = source.slice(0, match.index + match[0].indexOf('>') + 1);
-  let lineOffset = 0;
-  for(let i = 0; i < prefix.length; ++i) {
-    if(prefix.charCodeAt(i) === 10) ++lineOffset;
+function countNewlines(str) {
+  let count = 0;
+  for(let i = 0; i < str.length; ++i) {
+    if(str.charCodeAt(i) === 10) ++count;
   }
-  return {code: match[1], lineOffset};
+  return count;
+}
+
+function extractScriptBlocks(source, file) {
+  if(!file.endsWith('.vue')) return [{code: source, lineOffset: 0}];
+  const blocks = [];
+  for(const match of source.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)) {
+    const prefix = source.slice(0, match.index + match[0].indexOf('>') + 1);
+    blocks.push({code: match[1], lineOffset: countNewlines(prefix)});
+  }
+  return blocks;
+}
+
+function extractTemplateBlocks(source, file) {
+  if(!file.endsWith('.vue')) return [];
+  const blocks = [];
+  for(const match of source.matchAll(/<template\b([^>]*)>([\s\S]*?)<\/template>/g)) {
+    const attrs = match[1] || '';
+    const langMatch = attrs.match(/\blang=["']([^"']+)["']/);
+    const prefix = source.slice(0, match.index + match[0].indexOf('>') + 1);
+    blocks.push({
+      code: match[2],
+      lang: langMatch ? langMatch[1].toLowerCase() : 'html',
+      lineOffset: countNewlines(prefix)
+    });
+  }
+  return blocks;
+}
+
+function scanVueTemplate(template, file, findings) {
+  const lines = template.code.split('\n');
+  let inHtmlComment = false;
+  for(let i = 0; i < lines.length; ++i) {
+    let line = lines[i];
+    if(template.lang === 'pug') {
+      const trimmed = line.trim();
+      if(trimmed.startsWith('//')) continue;
+    } else {
+      if(inHtmlComment) {
+        const endIdx = line.indexOf('-->');
+        if(endIdx === -1) continue;
+        line = line.slice(endIdx + 3);
+        inHtmlComment = false;
+      }
+      line = line.replace(/<!--[\s\S]*?-->/g, '');
+      const startIdx = line.indexOf('<!--');
+      if(startIdx !== -1) {
+        line = line.slice(0, startIdx);
+        inHtmlComment = true;
+      }
+    }
+    const lineNum = template.lineOffset + i + 1;
+    for(const match of line.matchAll(/\bmanagers\b/g)) {
+      findings.push({rule: 'ui_manager_access', file, line: lineNum, detail: `template:${match[0]}`});
+    }
+    for(const match of line.matchAll(/\b(app[A-Z][a-zA-Z0-9_]*Manager|dialogsStorage|filtersStorage|peersStorage|thumbsStorage|referencesStorage|monoforumDialogsStorage|apiFileManager|apiUpdatesManager|passwordManager|cryptoWorker|networkerFactory|aiTonesManager)\b/g)) {
+      if(MANAGER_NAMES.has(match[1])) {
+        findings.push({rule: 'ui_manager_access', file, line: lineNum, detail: `template:${match[1]}`});
+      }
+    }
+    for(const match of line.matchAll(/\._\s*[!=]==?\s*['"][^'"]+['"]|\{\s*_\s*:\s*['"][^'"]+['"]/g)) {
+      findings.push({rule: 'ui_tl_constructor_literal', file, line: lineNum, detail: `template:${match[0].slice(0, 50)}`});
+    }
+    for(const match of line.matchAll(/\??\.(pFlags|access_hash|file_reference)\b/g)) {
+      findings.push({rule: 'ui_tl_field_access', file, line: lineNum, detail: `template:.${match[1]}`});
+    }
+  }
 }
 
 function parseCode(code, file, parser) {
@@ -160,19 +246,31 @@ function isProviderImportSpecifier(spec) {
     /(?:^|\/)backends\//.test(spec);
 }
 
+function isUnderscoreMember(n) {
+  return (n?.type === 'MemberExpression' || n?.type === 'OptionalMemberExpression') &&
+    !n.computed &&
+    n.property?.type === 'Identifier' &&
+    n.property.name === '_';
+}
+
+function isStringLiteralNode(n) {
+  return n?.type === 'StringLiteral' || (n?.type === 'Literal' && typeof n.value === 'string');
+}
+
 function isTlPredicateExpression(node) {
   if(node.type !== 'BinaryExpression') return false;
   if(node.operator !== '===' && node.operator !== '!==' && node.operator !== '==' && node.operator !== '!=') {
     return false;
   }
-  const isUnderscoreMember = (n) =>
-    (n?.type === 'MemberExpression' || n?.type === 'OptionalMemberExpression') &&
-    !n.computed &&
-    n.property?.type === 'Identifier' &&
-    n.property.name === '_';
-  const isString = (n) => n?.type === 'StringLiteral' || (n?.type === 'Literal' && typeof n.value === 'string');
-  return (isUnderscoreMember(node.left) && isString(node.right)) ||
-    (isUnderscoreMember(node.right) && isString(node.left));
+  return (isUnderscoreMember(node.left) && isStringLiteralNode(node.right)) ||
+    (isUnderscoreMember(node.right) && isStringLiteralNode(node.left));
+}
+
+function getObjectPropKeyName(prop) {
+  if(!prop || (prop.type !== 'ObjectProperty' && prop.type !== 'Property')) return null;
+  if(!prop.computed && prop.key?.type === 'Identifier') return prop.key.name;
+  if(isStringLiteralNode(prop.key)) return prop.key.value;
+  return null;
 }
 
 export function analyzeSource(source, file, parser = loadParser(ROOT)) {
@@ -180,137 +278,161 @@ export function analyzeSource(source, file, parser = loadParser(ROOT)) {
   const isUi = isUiBoundaryPath(file);
   const isBackendContract = file.startsWith('src/backend/');
   const isBackendProvider = file.startsWith('src/backends/');
+  const isBackendLib = isBackendLibPath(file);
 
-  if(!isUi && !isBackendContract && !isBackendProvider) {
+  if(!isUi && !isBackendContract && !isBackendProvider && !isBackendLib) {
     return findings;
   }
 
-  const {code, lineOffset} = extractScriptCode(source, file);
-  let ast;
-  try {
-    ast = parseCode(code, file, parser);
-  } catch(err) {
-    throw new Error(`Failed to parse ${file}: ${err.message}`);
+  if(isUi && file.endsWith('.vue')) {
+    for(const template of extractTemplateBlocks(source, file)) {
+      scanVueTemplate(template, file, findings);
+    }
   }
-  if(!ast) return findings;
 
-  const push = (rule, node, detail) => {
-    const line = (node?.loc?.start?.line || 1) + lineOffset;
-    findings.push({rule, file, line, detail});
-  };
+  const scriptBlocks = extractScriptBlocks(source, file);
+  for(const {code, lineOffset} of scriptBlocks) {
+    let ast;
+    try {
+      ast = parseCode(code, file, parser);
+    } catch(err) {
+      throw new Error(`Failed to parse ${file}: ${err.message}`);
+    }
+    if(!ast) continue;
 
-  const checkImportSpecifier = (spec, node) => {
-    if(typeof spec !== 'string') return;
-    if(isUi) {
-      if(spec === '@lib/apiManagerProxy' || spec.startsWith('@lib/apiManagerProxy/') || /(?:^|\/)apiManagerProxy(?:\.js)?$/.test(spec)) {
-        push('ui_api_manager_proxy_import', node, spec);
-      }
-      if(spec.startsWith('@appManagers/') || spec === '@appManagers' || spec.startsWith('@lib/appManagers/') || /(?:^|\/)appManagers\//.test(spec)) {
-        push('ui_app_managers_import', node, spec);
-      }
-      if(spec.startsWith('@lib/mtproto/') || spec === '@lib/mtproto' || /(?:^|\/)mtproto\//.test(spec)) {
-        push('ui_mtproto_import', node, spec);
-      }
-      if(spec === '@layer' || /(?:^|\/)layer(?:\.d\.ts)?$/.test(spec)) {
-        push('ui_layer_import', node, spec);
-      }
-      if(spec === '@lib/getProxiedManagers' || /(?:^|\/)getProxiedManagers(?:\.js)?$/.test(spec) || spec === '@/vue/adapters/managers') {
-        push('ui_manager_access', node, `import ${spec}`);
-      }
-    }
-    if(isBackendContract || isBackendProvider) {
-      if(isUiImportSpecifier(spec)) {
-        push('backend_imports_ui', node, spec);
-      }
-    }
-    if(isBackendContract && file !== COMPOSITION_ROOT) {
-      if(isProviderImportSpecifier(spec)) {
-        push('backend_contract_imports_provider', node, spec);
-      }
-    }
-  };
+    const push = (rule, node, detail) => {
+      const line = (node?.loc?.start?.line || 1) + lineOffset;
+      findings.push({rule, file, line, detail});
+    };
 
-  walk(ast, (node, ancestors) => {
-    if(node.type === 'ImportDeclaration' || node.type === 'ExportNamedDeclaration' || node.type === 'ExportAllDeclaration') {
-      if(node.source?.value) checkImportSpecifier(node.source.value, node);
-    }
-    if(node.type === 'ImportExpression' && node.source?.type === 'StringLiteral') {
-      checkImportSpecifier(node.source.value, node);
-    }
-    if(node.type === 'CallExpression' && node.callee?.type === 'Import' && node.arguments[0]?.type === 'StringLiteral') {
-      checkImportSpecifier(node.arguments[0].value, node);
-    }
-
-    if(!isUi) return;
-
-    // 1. UI manager access
-    if(node.type === 'MemberExpression' || node.type === 'OptionalMemberExpression') {
-      const prop = getMemberPropName(node);
-      if(prop && MANAGER_NAMES.has(prop)) {
-        // Ignore Vue component prop named `props.apiManager` (passes apiManagerProxy, tracked by import rule)
-        const isApiManagerProp = prop === 'apiManager' && node.object?.type === 'Identifier' && node.object.name === 'props';
-        if(!isApiManagerProp) {
-          push('ui_manager_access', node, `.${prop}`);
+    const checkImportSpecifier = (spec, node) => {
+      if(typeof spec !== 'string') return;
+      if(isUi) {
+        if(spec === '@lib/apiManagerProxy' || spec.startsWith('@lib/apiManagerProxy/') || /(?:^|\/)apiManagerProxy(?:\.js)?$/.test(spec)) {
+          push('ui_api_manager_proxy_import', node, spec);
         }
-      } else if(prop === 'rootScope') {
-        const objProp = getMemberPropName(node.object);
-        const objId = node.object?.type === 'Identifier' ? node.object.name : null;
-        if(objProp === 'managers' || objId === 'managers' || objProp === 'acknowledged' || objProp === 'all') {
-          push('ui_manager_access', node, 'managers.rootScope');
+        if(spec.startsWith('@appManagers/') || spec === '@appManagers' || spec.startsWith('@lib/appManagers/') || /(?:^|\/)appManagers\//.test(spec)) {
+          push('ui_app_managers_import', node, spec);
         }
-      } else if(prop === 'managers') {
-        // Direct read of rootScope.managers or this.managers when not merely a property assignment
+        if(spec.startsWith('@lib/mtproto/') || spec === '@lib/mtproto' || /(?:^|\/)mtproto\//.test(spec)) {
+          push('ui_mtproto_import', node, spec);
+        }
+        if(spec === '@layer' || /(?:^|\/)layer(?:\.d\.ts)?$/.test(spec)) {
+          push('ui_layer_import', node, spec);
+        }
+        if(spec === '@lib/getProxiedManagers' || /(?:^|\/)getProxiedManagers(?:\.js)?$/.test(spec) || spec === '@/vue/adapters/managers') {
+          push('ui_manager_access', node, `import ${spec}`);
+        }
+      }
+      if(isBackendContract || isBackendProvider || isBackendLib) {
+        if(isUiImportSpecifier(spec)) {
+          push('backend_imports_ui', node, spec);
+        }
+      }
+      if(isBackendContract && file !== COMPOSITION_ROOT) {
+        if(isProviderImportSpecifier(spec)) {
+          push('backend_contract_imports_provider', node, spec);
+        }
+      }
+    };
+
+    walk(ast, (node, ancestors) => {
+      if(node.type === 'ImportDeclaration' || node.type === 'ExportNamedDeclaration' || node.type === 'ExportAllDeclaration') {
+        if(node.source?.value) checkImportSpecifier(node.source.value, node);
+      }
+      if(node.type === 'ImportExpression' && node.source?.type === 'StringLiteral') {
+        checkImportSpecifier(node.source.value, node);
+      }
+      if(node.type === 'CallExpression' && node.callee?.type === 'Import' && node.arguments[0]?.type === 'StringLiteral') {
+        checkImportSpecifier(node.arguments[0].value, node);
+      }
+
+      if(!isUi) return;
+
+      // 1. UI manager access
+      if(node.type === 'Identifier' && node.name === 'managers') {
         const parent = ancestors[ancestors.length - 1];
-        const isDirectChildOfManagerMember = parent &&
-          (parent.type === 'MemberExpression' || parent.type === 'OptionalMemberExpression') &&
-          parent.object === node &&
-          (MANAGER_NAMES.has(getMemberPropName(parent)) || getMemberPropName(parent) === 'rootScope');
-        const isAssignmentLhs = parent?.type === 'AssignmentExpression' && parent.left === node;
-        if(!isDirectChildOfManagerMember && !isAssignmentLhs) {
+        // Avoid double-counting shorthand `{managers}` (key and value are both Identifiers)
+        if(!(parent?.type === 'ObjectProperty' && parent.shorthand && parent.value === node)) {
+          push('ui_manager_access', node, 'managers');
+        }
+      }
+
+      if(node.type === 'MemberExpression' || node.type === 'OptionalMemberExpression') {
+        const prop = getMemberPropName(node);
+        if(prop && MANAGER_NAMES.has(prop)) {
+          const isApiManagerProp = prop === 'apiManager' && node.object?.type === 'Identifier' && node.object.name === 'props';
+          if(!isApiManagerProp) {
+            push('ui_manager_access', node, `.${prop}`);
+          }
+        } else if(prop === 'rootScope') {
+          const objProp = getMemberPropName(node.object);
           const objId = node.object?.type === 'Identifier' ? node.object.name : null;
-          if(objId === 'rootScope') {
-            push('ui_manager_access', node, 'rootScope.managers');
+          if(objProp === 'managers' || objId === 'managers' || objProp === 'acknowledged' || objProp === 'all') {
+            push('ui_manager_access', node, 'managers.rootScope');
+          }
+        } else if(prop && TL_FIELD_NAMES.has(prop)) {
+          push('ui_tl_field_access', node, `.${prop}`);
+        }
+      }
+
+      if(node.type === 'ObjectProperty' || node.type === 'Property') {
+        const keyName = getObjectPropKeyName(node);
+        if(keyName && MANAGER_NAMES.has(keyName)) {
+          push('ui_manager_access', node, `key ${keyName}:`);
+        }
+        if(keyName === '_' && isStringLiteralNode(node.value)) {
+          const parent = ancestors[ancestors.length - 1];
+          if(parent?.type === 'ObjectExpression') {
+            push('ui_tl_constructor_literal', node, `{_: '${node.value.value}'}`);
           }
         }
       }
-    }
 
-    if(node.type === 'VariableDeclarator' && node.id?.type === 'ObjectPattern' && node.init) {
-      for(const prop of node.id.properties) {
-        if(prop.type === 'ObjectProperty' && prop.key?.type === 'Identifier' && MANAGER_NAMES.has(prop.key.name)) {
-          push('ui_manager_access', prop, `destructure ${prop.key.name}`);
+      if(node.type === 'VariableDeclarator' && node.id?.type === 'ObjectPattern' && node.init) {
+        for(const prop of node.id.properties) {
+          if(prop.type === 'ObjectProperty' && prop.key?.type === 'Identifier' && MANAGER_NAMES.has(prop.key.name)) {
+            push('ui_manager_access', prop, `destructure ${prop.key.name}`);
+          }
         }
       }
-    }
 
-    // 2. UI rootScope event use
-    if(node.type === 'CallExpression' || node.type === 'OptionalCallExpression') {
-      const callee = node.callee;
-      if(callee?.type === 'MemberExpression' || callee?.type === 'OptionalMemberExpression') {
-        const method = getMemberPropName(callee);
-        const obj = callee.object;
-        if(
-          obj?.type === 'Identifier' &&
-          obj.name === 'rootScope' &&
-          (method === 'addEventListener' || method === 'removeEventListener' || method === 'dispatchEvent' || method === 'dispatchEventSingle')
-        ) {
-          push('ui_root_scope_events', node, `rootScope.${method}`);
-        }
-        if(
-          method === 'add' &&
-          node.arguments[0]?.type === 'Identifier' &&
-          node.arguments[0].name === 'rootScope'
-        ) {
-          push('ui_root_scope_events', node, 'listenerSetter.add(rootScope)');
+      // 2. UI rootScope event use
+      if(node.type === 'CallExpression' || node.type === 'OptionalCallExpression') {
+        const callee = node.callee;
+        if(callee?.type === 'MemberExpression' || callee?.type === 'OptionalMemberExpression') {
+          const method = getMemberPropName(callee);
+          const obj = callee.object;
+          if(
+            obj?.type === 'Identifier' &&
+            obj.name === 'rootScope' &&
+            (method === 'addEventListener' || method === 'removeEventListener' || method === 'dispatchEvent' || method === 'dispatchEventSingle')
+          ) {
+            push('ui_root_scope_events', node, `rootScope.${method}`);
+          }
+          if(
+            method === 'add' &&
+            node.arguments[0]?.type === 'Identifier' &&
+            node.arguments[0].name === 'rootScope'
+          ) {
+            push('ui_root_scope_events', node, 'listenerSetter.add(rootScope)');
+          }
         }
       }
-    }
 
-    // 3. UI TL constructor checks (_ === '...')
-    if(isTlPredicateExpression(node)) {
-      push('ui_tl_constructor_literal', node, code.slice(node.start, node.end).slice(0, 60));
-    }
-  });
+      // 3. UI TL constructor checks (_ === '...', switch(x._) cases, {_: '...'})
+      if(isTlPredicateExpression(node)) {
+        push('ui_tl_constructor_literal', node, code.slice(node.start, node.end).slice(0, 60));
+      }
+      if(node.type === 'SwitchStatement' && isUnderscoreMember(node.discriminant)) {
+        for(const switchCase of node.cases || []) {
+          if(isStringLiteralNode(switchCase.test)) {
+            push('ui_tl_constructor_literal', switchCase, `case '${switchCase.test.value}'`);
+          }
+        }
+      }
+    });
+  }
 
   return findings;
 }
