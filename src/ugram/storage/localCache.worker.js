@@ -26,28 +26,14 @@ export async function handleLocalCacheWorkerMessage(message) {
         db.setProtectedPeers(protectedPeerIds);
       }
 
-      const ops = [];
-      if(peers.length) {
-        ops.push(db.putMany('peers', peers));
-      }
-      if(dialogs.length) {
-        ops.push(db.putMany('dialogs', dialogs));
-      }
-      if(messages.length) {
-        ops.push(db.putMany('messages', messages));
-      }
-      if(fullPeers.length) {
-        ops.push(db.putMany('fullPeers', fullPeers));
-      }
-      if(forumTopics.length) {
-        ops.push(db.putMany('forumTopics', forumTopics));
-      }
-      if(deletedDialogs.length) {
-        ops.push(db.deleteMany('dialogs', deletedDialogs));
-      }
-      if(ops.length) {
-        await Promise.all(ops);
-      }
+      const flushed = await db.writeBatch({
+        peers,
+        dialogs,
+        messages,
+        fullPeers,
+        forumTopics,
+        deletedDialogs
+      });
 
       let pruned;
       if(shouldPrune) {
@@ -58,7 +44,7 @@ export async function handleLocalCacheWorkerMessage(message) {
         id,
         ok: true,
         result: {
-          flushed: ops.length > 0,
+          flushed,
           dialogs: dialogs.length,
           peers: peers.length,
           messages: messages.length,

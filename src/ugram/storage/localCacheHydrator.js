@@ -13,8 +13,8 @@ import {
 export {resetLocalCacheWorker, setLocalCacheWorkerFactory};
 
 export const LOCAL_CACHE_HYDRATOR_DEFAULTS = {
-  coalesceDebounceMs: 1500,
-  maxCoalesceWaitMs: 5000,
+  coalesceDebounceMs: 3000,
+  maxCoalesceWaitMs: 10000,
   idleTimeoutMs: 1500,
   pruneMinIntervalMs: 30000,
   pruneWriteThreshold: 100,
@@ -72,7 +72,9 @@ function computePeerSignature(peer) {
 }
 
 function computeMessageSignature(msg) {
-  return `${msg.date ?? 0}|${msg.edit_date ?? 0}|${msg.views ?? 0}|${msg.forwards ?? 0}|${msg.message?.length ?? 0}|${msg.reactions?.results?.length ?? 0}|${msg.media?._ ?? ''}`;
+  // Intentionally omit volatile views/forwards counters so active channel view ticks
+  // do not trigger continuous multiEntry `by_token` re-indexing and LevelDB compaction spikes.
+  return `${msg.date ?? 0}|${msg.edit_date ?? 0}|${msg.message?.length ?? 0}|${msg.reactions?.results?.length ?? 0}|${msg.media?._ ?? ''}`;
 }
 
 function getOrCreateQueue(accountNumber, customDb) {
@@ -172,26 +174,14 @@ async function flushQueueDirect(queue, {
   const db = queue.db || getLocalCacheDb(queue.accountNumber);
   await db.ensureSchemaVersion();
 
-  const ops = [];
-  if(peers.length) {
-    ops.push(db.putMany('peers', peers));
-  }
-  if(dialogs.length) {
-    ops.push(db.putMany('dialogs', dialogs));
-  }
-  if(messages.length) {
-    ops.push(db.putMany('messages', messages));
-  }
-  if(fullPeers.length) {
-    ops.push(db.putMany('fullPeers', fullPeers));
-  }
-  if(forumTopics.length) {
-    ops.push(db.putMany('forumTopics', forumTopics));
-  }
-  if(deletedDialogs.length) {
-    ops.push(db.deleteMany('dialogs', deletedDialogs));
-  }
-  await Promise.all(ops);
+  await db.writeBatch({
+    peers,
+    dialogs,
+    messages,
+    fullPeers,
+    forumTopics,
+    deletedDialogs
+  });
 
   if(shouldPrune) {
     await db.prune();

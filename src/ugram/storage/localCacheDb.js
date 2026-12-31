@@ -442,6 +442,53 @@ export class LocalCacheDb {
     return this.driver.putMany(table, normalized);
   }
 
+  async writeBatch({
+    peers = [],
+    dialogs = [],
+    messages = [],
+    fullPeers = [],
+    forumTopics = [],
+    deletedDialogs = []
+  } = {}) {
+    const entries = [
+      ['peers', peers],
+      ['dialogs', dialogs],
+      ['messages', messages],
+      ['fullPeers', fullPeers],
+      ['forumTopics', forumTopics]
+    ];
+    const hasPuts = entries.some(([, records]) => records && records.length);
+    const hasDeletes = Boolean(deletedDialogs && deletedDialogs.length);
+    if(!hasPuts && !hasDeletes) {
+      return false;
+    }
+
+    if(typeof this.driver.writeBatch === 'function') {
+      const now = Date.now();
+      const puts = {};
+      for(const [table, records] of entries) {
+        if(records && records.length) {
+          puts[table] = records.map((record) => normalizeCacheRecord(table, record, now));
+        }
+      }
+      const deletes = hasDeletes ? {dialogs: deletedDialogs} : {};
+      await this.driver.writeBatch({puts, deletes});
+      return true;
+    }
+
+    const ops = [];
+    for(const [table, records] of entries) {
+      if(records && records.length) {
+        ops.push(this.putMany(table, records));
+      }
+    }
+    if(hasDeletes) {
+      ops.push(this.deleteMany('dialogs', deletedDialogs));
+    }
+    await Promise.all(ops);
+    return true;
+  }
+
   async get(table, key) {
     assertValidTable(table);
     return this.driver.get(table, String(key));

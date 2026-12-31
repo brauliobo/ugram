@@ -31,7 +31,9 @@ export interface LocalStorageProxyDeleteTask extends WorkerTaskTemplate {
     keys: string[]
   }
 }; */
-const THROTTLE_TIME = 16;
+const BULK_CACHE_STORES = new Set(['users', 'chats', 'dialogs', 'ugramVault']);
+const BULK_WRITE_COALESCE_MS = 500;
+const scheduleBulkWrite = (fn) => setTimeout(fn, BULK_WRITE_COALESCE_MS);
 /* Storage extends {[name: string]: any} */ /* Storage extends Record<string, any> */
 class AppStorage {
     constructor(db, storeName) {
@@ -155,8 +157,11 @@ class AppStorage {
         }
         this.savingFreezed = false;
         AppStorage.STORAGES.push(this);
-        this.saveThrottled = throttleWith(queueMicrotask, this._save, /* THROTTLE_TIME,  */ false);
-        this.deleteThrottled = throttleWith(queueMicrotask, this._delete, /* THROTTLE_TIME,  */ false);
+        const writeScheduler = IS_WORKER && BULK_CACHE_STORES.has(storeName) ?
+            scheduleBulkWrite :
+            queueMicrotask;
+        this.saveThrottled = throttleWith(writeScheduler, this._save, false);
+        this.deleteThrottled = throttleWith(writeScheduler, this._delete, false);
         this.getThrottled = throttleWith(queueMicrotask, this._get, /* THROTTLE_TIME,  */ false);
     }
     async getStorage() {

@@ -160,6 +160,14 @@ export function createIdbLocalCacheDriver(options = {}, deps = {}) {
     }
   };
 
+  const openWriteTransaction = (db, stores) => {
+    try {
+      return db.transaction(stores, 'readwrite', {durability: 'relaxed'});
+    } catch(_err) {
+      return db.transaction(stores, 'readwrite');
+    }
+  };
+
   return {
     name: 'idb',
     dbName,
@@ -167,7 +175,7 @@ export function createIdbLocalCacheDriver(options = {}, deps = {}) {
     async put(table, record) {
       assertValidTable(table);
       const db = await open();
-      const tx = db.transaction(table, 'readwrite');
+      const tx = openWriteTransaction(db, table);
       putWithCloneFallback(tx.objectStore(table), record);
       await idbTransactionComplete(tx);
     },
@@ -178,10 +186,50 @@ export function createIdbLocalCacheDriver(options = {}, deps = {}) {
         return;
       }
       const db = await open();
-      const tx = db.transaction(table, 'readwrite');
+      const tx = openWriteTransaction(db, table);
       const store = tx.objectStore(table);
       for(let i = 0; i < records.length; ++i) {
         putWithCloneFallback(store, records[i]);
+      }
+      await idbTransactionComplete(tx);
+    },
+
+    async writeBatch({puts = {}, deletes = {}} = {}) {
+      const storeSet = new Set();
+      for(const [table, records] of Object.entries(puts)) {
+        if(records && records.length) {
+          assertValidTable(table);
+          storeSet.add(table);
+        }
+      }
+      for(const [table, keys] of Object.entries(deletes)) {
+        if(keys && keys.length) {
+          assertValidTable(table);
+          storeSet.add(table);
+        }
+      }
+      if(!storeSet.size) {
+        return;
+      }
+      const db = await open();
+      const tx = openWriteTransaction(db, Array.from(storeSet));
+      for(const [table, records] of Object.entries(puts)) {
+        if(!records || !records.length) {
+          continue;
+        }
+        const store = tx.objectStore(table);
+        for(let i = 0; i < records.length; ++i) {
+          putWithCloneFallback(store, records[i]);
+        }
+      }
+      for(const [table, keys] of Object.entries(deletes)) {
+        if(!keys || !keys.length) {
+          continue;
+        }
+        const store = tx.objectStore(table);
+        for(let i = 0; i < keys.length; ++i) {
+          store.delete(String(keys[i]));
+        }
       }
       await idbTransactionComplete(tx);
     },
@@ -233,7 +281,7 @@ export function createIdbLocalCacheDriver(options = {}, deps = {}) {
       }
       const db = await open();
       if(!tieBreakField) {
-        const tx = db.transaction(table, 'readwrite');
+        const tx = openWriteTransaction(db, table);
         const store = tx.objectStore(table);
         let deleted = 0;
         await idbIterateCursor(store.index(indexName).openKeyCursor(null, 'next'), (cursor) => {
@@ -280,7 +328,7 @@ export function createIdbLocalCacheDriver(options = {}, deps = {}) {
       if(!keysToRemove.length) {
         return 0;
       }
-      const delTx = db.transaction(table, 'readwrite');
+      const delTx = openWriteTransaction(db, table);
       const delStore = delTx.objectStore(table);
       for(let i = 0; i < keysToRemove.length; ++i) {
         delStore.delete(keysToRemove[i]);
@@ -369,7 +417,7 @@ export function createIdbLocalCacheDriver(options = {}, deps = {}) {
     async delete(table, key) {
       assertValidTable(table);
       const db = await open();
-      const tx = db.transaction(table, 'readwrite');
+      const tx = openWriteTransaction(db, table);
       tx.objectStore(table).delete(String(key));
       await idbTransactionComplete(tx);
     },
@@ -380,7 +428,7 @@ export function createIdbLocalCacheDriver(options = {}, deps = {}) {
         return;
       }
       const db = await open();
-      const tx = db.transaction(table, 'readwrite');
+      const tx = openWriteTransaction(db, table);
       const store = tx.objectStore(table);
       for(let i = 0; i < keys.length; ++i) {
         store.delete(String(keys[i]));
@@ -394,7 +442,7 @@ export function createIdbLocalCacheDriver(options = {}, deps = {}) {
         return 0;
       }
       const db = await open();
-      const tx = db.transaction(table, 'readwrite');
+      const tx = openWriteTransaction(db, table);
       const store = tx.objectStore(table);
       const hasGetKey = typeof store.getKey === 'function';
       let deleted = 0;

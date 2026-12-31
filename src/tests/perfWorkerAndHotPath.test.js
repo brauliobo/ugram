@@ -414,9 +414,9 @@ describe('Worker, IPC & Hot-Path Performance Optimizations', () => {
       expect(firstFlush.flushed).toBe(true);
       expect(posted).toHaveLength(1);
 
-      // Re-persisting identical snapshots should be completely deduplicated (0 worker posts)
+      // Re-persisting identical snapshots (or volatile channel view-count ticks) should be deduplicated
       persistDialogSnapshot({accountNumber: 7, dialogs: [{...dialog}], peers: {900: {...peer}}});
-      persistMessagesSnapshot({accountNumber: 7, peerId: 900, messages: [{...msg}]});
+      persistMessagesSnapshot({accountNumber: 7, peerId: 900, messages: [{...msg, views: 42, forwards: 5}]});
       const secondFlush = await flushPendingSnapshots(7);
       expect(secondFlush.flushed).toBe(false);
       expect(posted).toHaveLength(1);
