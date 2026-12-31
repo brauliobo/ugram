@@ -4,7 +4,6 @@ import throttle from '@helpers/schedulers/throttle';
 import CALL_STATE from '@lib/calls/callState';
 import GROUP_CALL_STATE from '@lib/calls/groupCallState';
 import RTMP_STATE from '@lib/calls/rtmpState';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import CallInstance from '@lib/calls/callInstance';
 import GroupCallInstance from '@lib/calls/groupCallInstance';
 import callsController from '@lib/calls/callsController';
@@ -63,16 +62,16 @@ export function createCallTopbarController(options) {
     if(active) {
       if(activeActivityName === activity) return;
       if(activeActivityName) {
-        apiManagerProxy.invoke('toggleUninteruptableActivity', {activity: activeActivityName, active: false});
+        backend.session.toggleUninteruptableActivity({activity: activeActivityName, active: false});
       }
       activeActivityName = activity;
-      apiManagerProxy.invoke('toggleUninteruptableActivity', {activity, active: true});
+      backend.session.toggleUninteruptableActivity({activity, active: true});
       return;
     }
     const target = activity || activeActivityName;
     if(!target || activeActivityName !== target) return;
     activeActivityName = undefined;
-    apiManagerProxy.invoke('toggleUninteruptableActivity', {activity: target, active: false});
+    backend.session.toggleUninteruptableActivity({activity: target, active: false});
   };
 
   const kindOf = (value) => value instanceof GroupCallInstance ? 'group' :
