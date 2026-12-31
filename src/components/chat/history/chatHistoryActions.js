@@ -4,7 +4,7 @@ import {toastNew} from '@components/toast';
 import {invalidateUgramHistorySummaryCache} from '@components/chat/ugramHistory';
 import filterAsync from '@helpers/array/filterAsync';
 import appImManager from '@lib/appImManager';
-import backend, {BACKEND_EVENTS} from '@backend';
+import backend from '@backend';
 import uiEvents, {UI_EVENTS} from '@/ui/uiEvents';
 
 const EMPTY_STATS = Object.freeze({
@@ -201,7 +201,6 @@ export function purgeDeletedBubblesFromOpenChats(peerId, chat) {
   if(midsList.length) {
     uiEvents.emit?.(UI_EVENTS.UGRAM_DELETIONS_CLEARED, {peerId, mids: midsList});
   }
-  backend.events.emit?.(BACKEND_EVENTS.LOCAL_HISTORY_UPDATED, {peerId});
   return midsList;
 }
 
@@ -277,7 +276,6 @@ export async function toggleKeepFullHistory({
   if(typeof result === 'boolean') {
     effective = result;
   }
-  backend.events.emit?.(BACKEND_EVENTS.LOCAL_HISTORY_UPDATED, {peerId});
   notify({
     langPackKey: effective ? 'ChatHistory.KeepFullEnabled' : 'ChatHistory.KeepFullDisabled'
   });
@@ -359,7 +357,6 @@ export async function clearEditHistoryWithConfirmation({
   const clearedRaw = await backend.history.clearMessageEdits(peerId);
   const cleared = typeof clearedRaw === 'number' ? toNonNegativeCount(clearedRaw) : 0;
   invalidateUgramHistorySummaryCache(peerId);
-  backend.events.emit?.(BACKEND_EVENTS.LOCAL_HISTORY_UPDATED, {peerId});
   notify({langPackKey: 'ChatHistory.ClearEditsDone'});
   return {confirmed: true, cleared};
 }
@@ -391,7 +388,6 @@ export async function clearOfflineCopyWithConfirmation({
 
   const clearedRaw = await backend.history.clearPeerCachedMessages(peerId);
   const cleared = typeof clearedRaw === 'number' ? toNonNegativeCount(clearedRaw) : resolvedCount;
-  backend.events.emit?.(BACKEND_EVENTS.LOCAL_HISTORY_UPDATED, {peerId});
   notify({langPackKey: 'ChatHistory.ClearOfflineCopyDone'});
   return {confirmed: true, cleared};
 }
