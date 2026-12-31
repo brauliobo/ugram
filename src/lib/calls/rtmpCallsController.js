@@ -105,7 +105,7 @@ export class RtmpCallsController extends EventListenerBase {
             peerId,
             ssrc,
             pip: false,
-            admin: Boolean((_b = chat.pFlags) === null || _b === void 0 ? void 0 : _b.can_delete_channel),
+            admin: backend.model.peer.canDeleteChannel(chat),
             lastKnownTime: '0'
         });
     }

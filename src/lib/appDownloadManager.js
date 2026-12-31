@@ -8,8 +8,6 @@ import indexOfAndSplice from '@helpers/array/indexOfAndSplice';
 import makeError from '@helpers/makeError';
 import {getPlatformDownloads, getPlatformShell} from '@/ugram/platform';
 import { getFileNameByLocation } from '@helpers/fileName';
-import getDocumentDownloadOptions from '@appManagers/utils/docs/getDocumentDownloadOptions';
-import getPhotoDownloadOptions from '@appManagers/utils/photos/getPhotoDownloadOptions';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import { IS_MOBILE_SAFARI } from '@environment/userAgent';
 import { MIME_TYPE_EXTENSION_MAP } from '@environment/mimeTypeMap';
@@ -147,7 +145,7 @@ export class AppDownloadManager {
         return deferred;
     }
     download(options) {
-        if (options.location.file_reference) {
+        if (backend.model.media.hasFileReference(options.location)) {
             throw new Error('download document with file_reference is not supported, use downloadMedia instead');
         }
         const fileName = getDownloadFileNameFromOptions(options);
@@ -250,8 +248,8 @@ export class AppDownloadManager {
             if (options.fileName)
                 return options.fileName;
             const downloadOptions = isDocument ?
-                getDocumentDownloadOptions(media) :
-                getPhotoDownloadOptions(media, options.thumb);
+                backend.model.media.documentDownloadOptions(media) :
+                backend.model.media.photoDownloadOptions(media, options.thumb);
             const docFileName = options.media.file_name;
             if (docFileName)
                 return docFileName;
@@ -314,7 +312,7 @@ export class AppDownloadManager {
         const promise = this.downloadMedia(options, 'disc', pingPromise);
         let trackId, displayName;
         if (!justAttach) {
-            const {fileName: cacheFileName} = getDownloadMediaDetails(options);
+            const {fileName: cacheFileName} = backend.model.media.downloadDetails(options);
             trackId = `disc:${cacheFileName}`;
             displayName = getOutFileName();
             downloadsRegistry.start({

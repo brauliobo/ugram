@@ -302,11 +302,7 @@ export const foldersAndFiltersMethods = {
         const data = filterRendered.topNotificationData;
         if(data?.kind === 'chatlistUpdates') {
           PopupElement.createPopup(PopupSharedFolderInvite, {
-            chatlistInvite: Object.assign({}, data.chatlistUpdates, {
-              already_peers: [],
-              _: 'chatlists.chatlistInviteAlready',
-              filter_id: filterRendered.id
-            }),
+            chatlistInvite: backend.model.dialog.createChatlistInviteAlready(data.chatlistUpdates, filterRendered.id),
             updating: true
           });
         }

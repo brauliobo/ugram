@@ -11,72 +11,74 @@ import getChatMembersString from '@components/wrappers/getChatMembersString';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import NBSP from '@helpers/string/nbsp';
 import backend from '@backend';
+import {PeerStatusKind, TypingActionKind} from '@backend/model';
 
 const TYPING_LANG_PACK_KEYS = {
   private: {
-    'sendMessageTypingAction': 'Peer.Activity.User.TypingText',
-    'sendMessageUploadAudioAction': 'Peer.Activity.User.SendingFile',
-    'sendMessageUploadDocumentAction': 'Peer.Activity.User.SendingFile',
-    'sendMessageUploadPhotoAction': 'Peer.Activity.User.SendingPhoto',
-    'sendMessageUploadVideoAction': 'Peer.Activity.User.SendingVideo',
-    'sendMessageUploadRoundAction': 'Peer.Activity.User.SendingVideo',
-    'sendMessageRecordVideoAction': 'Peer.Activity.User.RecordingVideo',
-    'sendMessageRecordAudioAction': 'Peer.Activity.User.RecordingAudio',
-    'sendMessageRecordRoundAction': 'Peer.Activity.User.RecordingVideo',
-    'sendMessageGamePlayAction': 'Peer.Activity.User.PlayingGame',
-    'sendMessageChooseStickerAction': 'Peer.Activity.User.ChoosingSticker',
-    'sendMessageEmojiInteractionSeen': 'Peer.Activity.User.EnjoyingAnimations'
+    [TypingActionKind.TYPING]: 'Peer.Activity.User.TypingText',
+    [TypingActionKind.UPLOAD_AUDIO]: 'Peer.Activity.User.SendingFile',
+    [TypingActionKind.UPLOAD_DOCUMENT]: 'Peer.Activity.User.SendingFile',
+    [TypingActionKind.UPLOAD_PHOTO]: 'Peer.Activity.User.SendingPhoto',
+    [TypingActionKind.UPLOAD_VIDEO]: 'Peer.Activity.User.SendingVideo',
+    [TypingActionKind.UPLOAD_ROUND]: 'Peer.Activity.User.SendingVideo',
+    [TypingActionKind.RECORD_VIDEO]: 'Peer.Activity.User.RecordingVideo',
+    [TypingActionKind.RECORD_AUDIO]: 'Peer.Activity.User.RecordingAudio',
+    [TypingActionKind.RECORD_ROUND]: 'Peer.Activity.User.RecordingVideo',
+    [TypingActionKind.GAME_PLAY]: 'Peer.Activity.User.PlayingGame',
+    [TypingActionKind.CHOOSE_STICKER]: 'Peer.Activity.User.ChoosingSticker',
+    [TypingActionKind.EMOJI_INTERACTION_SEEN]: 'Peer.Activity.User.EnjoyingAnimations'
   },
   chat: {
-    'sendMessageTypingAction': 'Peer.Activity.Chat.TypingText',
-    'sendMessageUploadAudioAction': 'Peer.Activity.Chat.SendingFile',
-    'sendMessageUploadDocumentAction': 'Peer.Activity.Chat.SendingFile',
-    'sendMessageUploadPhotoAction': 'Peer.Activity.Chat.SendingPhoto',
-    'sendMessageUploadVideoAction': 'Peer.Activity.Chat.SendingVideo',
-    'sendMessageUploadRoundAction': 'Peer.Activity.Chat.SendingVideo',
-    'sendMessageRecordVideoAction': 'Peer.Activity.Chat.RecordingVideo',
-    'sendMessageRecordAudioAction': 'Peer.Activity.Chat.RecordingAudio',
-    'sendMessageRecordRoundAction': 'Peer.Activity.Chat.RecordingVideo',
-    'sendMessageGamePlayAction': 'Peer.Activity.Chat.PlayingGame',
-    'sendMessageChooseStickerAction': 'Peer.Activity.Chat.ChoosingSticker',
-    'sendMessageEmojiInteractionSeen': 'Peer.Activity.Chat.EnjoyingAnimations'
+    [TypingActionKind.TYPING]: 'Peer.Activity.Chat.TypingText',
+    [TypingActionKind.UPLOAD_AUDIO]: 'Peer.Activity.Chat.SendingFile',
+    [TypingActionKind.UPLOAD_DOCUMENT]: 'Peer.Activity.Chat.SendingFile',
+    [TypingActionKind.UPLOAD_PHOTO]: 'Peer.Activity.Chat.SendingPhoto',
+    [TypingActionKind.UPLOAD_VIDEO]: 'Peer.Activity.Chat.SendingVideo',
+    [TypingActionKind.UPLOAD_ROUND]: 'Peer.Activity.Chat.SendingVideo',
+    [TypingActionKind.RECORD_VIDEO]: 'Peer.Activity.Chat.RecordingVideo',
+    [TypingActionKind.RECORD_AUDIO]: 'Peer.Activity.Chat.RecordingAudio',
+    [TypingActionKind.RECORD_ROUND]: 'Peer.Activity.Chat.RecordingVideo',
+    [TypingActionKind.GAME_PLAY]: 'Peer.Activity.Chat.PlayingGame',
+    [TypingActionKind.CHOOSE_STICKER]: 'Peer.Activity.Chat.ChoosingSticker',
+    [TypingActionKind.EMOJI_INTERACTION_SEEN]: 'Peer.Activity.Chat.EnjoyingAnimations'
   },
   multi: {
-    'sendMessageTypingAction': 'Peer.Activity.Chat.Multi.TypingText1',
-    'sendMessageUploadAudioAction': 'Peer.Activity.Chat.Multi.SendingFile1',
-    'sendMessageUploadDocumentAction': 'Peer.Activity.Chat.Multi.SendingFile1',
-    'sendMessageUploadPhotoAction': 'Peer.Activity.Chat.Multi.SendingPhoto1',
-    'sendMessageUploadVideoAction': 'Peer.Activity.Chat.Multi.SendingVideo1',
-    'sendMessageUploadRoundAction': 'Peer.Activity.Chat.Multi.SendingVideo1',
-    'sendMessageRecordVideoAction': 'Peer.Activity.Chat.Multi.RecordingVideo1',
-    'sendMessageRecordAudioAction': 'Peer.Activity.Chat.Multi.RecordingAudio1',
-    'sendMessageRecordRoundAction': 'Peer.Activity.Chat.Multi.RecordingVideo1',
-    'sendMessageGamePlayAction': 'Peer.Activity.Chat.Multi.PlayingGame1',
-    'sendMessageChooseStickerAction': 'Peer.Activity.Chat.Multi.ChoosingSticker1'
+    [TypingActionKind.TYPING]: 'Peer.Activity.Chat.Multi.TypingText1',
+    [TypingActionKind.UPLOAD_AUDIO]: 'Peer.Activity.Chat.Multi.SendingFile1',
+    [TypingActionKind.UPLOAD_DOCUMENT]: 'Peer.Activity.Chat.Multi.SendingFile1',
+    [TypingActionKind.UPLOAD_PHOTO]: 'Peer.Activity.Chat.Multi.SendingPhoto1',
+    [TypingActionKind.UPLOAD_VIDEO]: 'Peer.Activity.Chat.Multi.SendingVideo1',
+    [TypingActionKind.UPLOAD_ROUND]: 'Peer.Activity.Chat.Multi.SendingVideo1',
+    [TypingActionKind.RECORD_VIDEO]: 'Peer.Activity.Chat.Multi.RecordingVideo1',
+    [TypingActionKind.RECORD_AUDIO]: 'Peer.Activity.Chat.Multi.RecordingAudio1',
+    [TypingActionKind.RECORD_ROUND]: 'Peer.Activity.Chat.Multi.RecordingVideo1',
+    [TypingActionKind.GAME_PLAY]: 'Peer.Activity.Chat.Multi.PlayingGame1',
+    [TypingActionKind.CHOOSE_STICKER]: 'Peer.Activity.Chat.Multi.ChoosingSticker1'
   },
   pair: {
-    'sendMessageTypingAction': 'Peer.Activity.Chat.Pair.TypingText',
-    'sendMessageUploadAudioAction': 'Peer.Activity.Chat.Pair.SendingFile',
-    'sendMessageUploadDocumentAction': 'Peer.Activity.Chat.Pair.SendingFile',
-    'sendMessageUploadPhotoAction': 'Peer.Activity.Chat.Pair.SendingPhoto',
-    'sendMessageUploadVideoAction': 'Peer.Activity.Chat.Pair.SendingVideo',
-    'sendMessageUploadRoundAction': 'Peer.Activity.Chat.Pair.SendingVideo',
-    'sendMessageRecordVideoAction': 'Peer.Activity.Chat.Pair.RecordingVideo',
-    'sendMessageRecordAudioAction': 'Peer.Activity.Chat.Pair.RecordingAudio',
-    'sendMessageRecordRoundAction': 'Peer.Activity.Chat.Pair.RecordingVideo',
-    'sendMessageGamePlayAction': 'Peer.Activity.Chat.Pair.PlayingGame',
-    'sendMessageChooseStickerAction': 'Peer.Activity.Chat.Pair.ChoosingSticker'
+    [TypingActionKind.TYPING]: 'Peer.Activity.Chat.Pair.TypingText',
+    [TypingActionKind.UPLOAD_AUDIO]: 'Peer.Activity.Chat.Pair.SendingFile',
+    [TypingActionKind.UPLOAD_DOCUMENT]: 'Peer.Activity.Chat.Pair.SendingFile',
+    [TypingActionKind.UPLOAD_PHOTO]: 'Peer.Activity.Chat.Pair.SendingPhoto',
+    [TypingActionKind.UPLOAD_VIDEO]: 'Peer.Activity.Chat.Pair.SendingVideo',
+    [TypingActionKind.UPLOAD_ROUND]: 'Peer.Activity.Chat.Pair.SendingVideo',
+    [TypingActionKind.RECORD_VIDEO]: 'Peer.Activity.Chat.Pair.RecordingVideo',
+    [TypingActionKind.RECORD_AUDIO]: 'Peer.Activity.Chat.Pair.RecordingAudio',
+    [TypingActionKind.RECORD_ROUND]: 'Peer.Activity.Chat.Pair.RecordingVideo',
+    [TypingActionKind.GAME_PLAY]: 'Peer.Activity.Chat.Pair.PlayingGame',
+    [TypingActionKind.CHOOSE_STICKER]: 'Peer.Activity.Chat.Pair.ChoosingSticker'
   }
 };
 
 export const typingAndStatusMethods = {
   getTypingElement(action) {
+    const actionKind = typeof action === 'string' ? action : backend.model.message.typingActionKind(action);
     const el = document.createElement('span');
     let c = 'peer-typing';
     el.classList.add(c);
-    el.dataset.action = action._;
-    switch(action._) {
-      case 'sendMessageTypingAction': {
+    el.dataset.action = actionKind;
+    switch(actionKind) {
+      case TypingActionKind.TYPING: {
         c += '-text';
         for(let i = 0; i < 3; ++i) {
           const cc = c + '-dot';
@@ -86,22 +88,22 @@ export const typingAndStatusMethods = {
         }
         break;
       }
-      case 'sendMessageUploadAudioAction':
-      case 'sendMessageUploadDocumentAction':
-      case 'sendMessageUploadRoundAction':
-      case 'sendMessageUploadVideoAction':
-      case 'sendMessageUploadPhotoAction': {
+      case TypingActionKind.UPLOAD_AUDIO:
+      case TypingActionKind.UPLOAD_DOCUMENT:
+      case TypingActionKind.UPLOAD_ROUND:
+      case TypingActionKind.UPLOAD_VIDEO:
+      case TypingActionKind.UPLOAD_PHOTO: {
         c += '-upload';
         break;
       }
-      case 'sendMessageRecordAudioAction':
-      case 'sendMessageRecordRoundAction':
-      case 'sendMessageRecordVideoAction': {
+      case TypingActionKind.RECORD_AUDIO:
+      case TypingActionKind.RECORD_ROUND:
+      case TypingActionKind.RECORD_VIDEO: {
         c += '-record';
         break;
       }
-      case 'sendMessageEmojiInteractionSeen':
-      case 'sendMessageChooseStickerAction': {
+      case TypingActionKind.EMOJI_INTERACTION_SEEN:
+      case TypingActionKind.CHOOSE_STICKER: {
         c += '-choosing-sticker';
         for(let i = 0; i < 2; ++i) {
           const eye = document.createElement('div');
@@ -146,23 +148,22 @@ export const typingAndStatusMethods = {
     const mapa = isUser ?
       TYPING_LANG_PACK_KEYS.private :
       (isPair ? TYPING_LANG_PACK_KEYS.pair : (typings.length > 1 ? TYPING_LANG_PACK_KEYS.multi : TYPING_LANG_PACK_KEYS.chat));
-    let action = typing.action;
+    const action = typing.action;
+    let actionKind = backend.model.message.typingActionKind(action);
     if(typings.length > 1) {
       const s = {};
       typings.forEach((typing) => {
-        const type = typing.action._;
+        const type = backend.model.message.typingActionKind(typing.action);
         if(s[type] === undefined) {
           s[type] = 0;
         }
         ++s[type];
       });
       if(Object.keys(s).length > 1) {
-        action = {
-          _: 'sendMessageTypingAction'
-        };
+        actionKind = TypingActionKind.TYPING;
       }
     }
-    const langPackKey = mapa[action._];
+    const langPackKey = mapa[actionKind];
     if(!langPackKey) {
       return;
     }
@@ -183,15 +184,15 @@ export const typingAndStatusMethods = {
       container = document.createElement('span');
       container.classList.add('online', 'peer-typing-container');
     }
-    container.classList.toggle('peer-typing-flex', action._ === 'sendMessageChooseStickerAction' || action._ === 'sendMessageEmojiInteractionSeen');
+    container.classList.toggle('peer-typing-flex', actionKind === TypingActionKind.CHOOSE_STICKER || actionKind === TypingActionKind.EMOJI_INTERACTION_SEEN);
     let typingElement = container.firstElementChild;
     if(!typingElement) {
-      typingElement = this.getTypingElement(action);
+      typingElement = this.getTypingElement(actionKind);
       container.prepend(typingElement);
-    } else if(typingElement.dataset.action !== action._) {
-      typingElement.replaceWith(this.getTypingElement(action));
+    } else if(typingElement.dataset.action !== actionKind) {
+      typingElement.replaceWith(this.getTypingElement(actionKind));
     }
-    if(action._ === 'sendMessageEmojiInteractionSeen') {
+    if(actionKind === TypingActionKind.EMOJI_INTERACTION_SEEN) {
       if(args) {
         args.pop();
       } else {
@@ -241,13 +242,13 @@ export const typingAndStatusMethods = {
       result: Promise.resolve(undefined)
     };
     const user = getPeer(userId.toPeerId(false));
-    if(!user || (user.pFlags.self && !ignoreSelf)) {
+    if(!user || (backend.model.peer.isSelf(user) && !ignoreSelf)) {
       return result;
     }
     const subtitle = getUserStatusString(user);
-    if(!user.pFlags.bot && !user.pFlags.support) {
+    if(!backend.model.peer.isBot(user) && !backend.model.peer.isSupport(user)) {
       let typingEl = await this.getPeerTyping(userId.toPeerId());
-      if(!typingEl && user.status?._ === 'userStatusOnline') {
+      if(!typingEl && backend.model.peer.statusKind(user.status) === PeerStatusKind.ONLINE) {
         typingEl = document.createElement('span');
         typingEl.classList.add('online');
         typingEl.append(subtitle);

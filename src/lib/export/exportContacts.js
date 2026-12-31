@@ -10,7 +10,7 @@ function extractPrimaryUsername(contact) {
   if(Array.isArray(contact?.usernames)) {
     for(const entry of contact.usernames) {
       if(!entry || typeof entry.username !== 'string' || !entry.username.trim()) continue;
-      if(entry.pFlags?.disabled || entry.active === false) continue;
+      if(backend.model.peer.isUsernameDisabled(entry) || entry.active === false) continue;
       return entry.username.trim().replace(/^@+/, '');
     }
   }

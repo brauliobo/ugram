@@ -225,16 +225,7 @@ export function createLinkHandlers(processor) {
       const attachMenuBot = await appImManager.toggleBotInAttachMenu(user.id, true);
       if(link.choose) {
         const choose = link.choose.split('+');
-        const verifyMap = {
-          bots: 'attachMenuPeerTypeBotPM',
-          users: 'attachMenuPeerTypePM',
-          groups: 'attachMenuPeerTypeChat',
-          channels: 'attachMenuPeerTypeBroadcast'
-        };
-        const filteredTypes = choose.filter((type) => {
-          const peerTypePredicate = verifyMap[type];
-          return attachMenuBot.peer_types.some((peerType) => peerType._ === peerTypePredicate);
-        });
+        const filteredTypes = choose.filter((type) => backend.model.peer.supportsAttachMenuPeerType(attachMenuBot, type));
         const chosenPeerId = await showPickUser3Popup(filteredTypes);
         await appImManager.setInnerPeer({peerId: chosenPeerId});
       }

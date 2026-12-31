@@ -23,12 +23,12 @@ export function isCallHistoryMessage(message) {
 }
 
 export function projectCallHistoryResult(result) {
-  const rawMessages = result._ === 'messages.messagesNotModified' ? [] : result.messages;
+  const rawMessages = backend.model.message.isMessagesNotModified(result) ? [] : result.messages;
   const nextOffsetId = rawMessages.length ? rawMessages[rawMessages.length - 1].id : undefined;
 
   return {
     messages: rawMessages.filter(isCallHistoryMessage),
-    isEnd: result._ === 'messages.messages' || !rawMessages.length,
+    isEnd: backend.model.message.isMessagesComplete(result) || !rawMessages.length,
     nextOffsetId
   };
 }
