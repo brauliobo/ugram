@@ -1,4 +1,5 @@
 import {BACKEND_CONTRACT, BACKEND_DOMAINS} from './contract/index';
+import {validateModel} from './model/contract.js';
 
 const providers = new Map();
 const changeListeners = new Set();
@@ -23,6 +24,7 @@ export function validateProvider(provider) {
   if(typeof provider.createService !== 'function') {
     throw new Error(`Backend provider "${provider.id}" must implement createService(domain, context)`);
   }
+  validateModel(provider.model);
 
   const validationContext = Object.freeze({accountNumber: 1, all: false, ack: false});
   const errors = [];

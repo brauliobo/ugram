@@ -4,6 +4,7 @@ import {
   onProviderChange
 } from './registry';
 
+const MODEL_KEY = Symbol('model');
 const allViews = new Set();
 let defaultProviderEnsurer = null;
 
@@ -33,6 +34,13 @@ function createBackendView({accountNumber, all = false, ack = false}) {
     get providerId() {
       ensureProvider();
       return getActiveProvider().id;
+    },
+    get model() {
+      if(!serviceCache.has(MODEL_KEY)) {
+        ensureProvider();
+        serviceCache.set(MODEL_KEY, getActiveProvider().model);
+      }
+      return serviceCache.get(MODEL_KEY);
     }
   };
 

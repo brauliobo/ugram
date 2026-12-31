@@ -1,3 +1,4 @@
+import telegramModel from './model/index.js';
 import {createMessagesService, messagesBindings} from './services/messages';
 import {createDialogsService, dialogsBindings} from './services/dialogs';
 import {createPeersService, peersBindings} from './services/peers';
@@ -98,6 +99,7 @@ export function createTelegramProvider() {
   return {
     id: 'telegram',
     capabilities: TELEGRAM_CAPABILITIES,
+    model: telegramModel,
     createService(domain, context) {
       const factory = SERVICE_FACTORIES[domain];
       if(!factory) {

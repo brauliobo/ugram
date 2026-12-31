@@ -9,6 +9,7 @@ import backend, {
   setActiveProvider,
   validateProvider
 } from '@backend';
+import {MODEL_CONTRACT} from '@backend/model';
 import {createTelegramProvider, TELEGRAM_CAPABILITIES, TELEGRAM_SERVICE_BINDINGS} from '@/backends/telegram/index';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import {loadParser, ROOT} from '../../scripts/api-registry/extractor.mjs';
@@ -104,10 +105,17 @@ function collectClassMembers(relPath, parser, visited = new Set()) {
   return names;
 }
 
+function createFakeModel() {
+  return Object.fromEntries(Object.entries(MODEL_CONTRACT).map(([domain, names]) => {
+    return [domain, Object.fromEntries(names.map((name) => [name, () => `${domain}.${name}`]))];
+  }));
+}
+
 function createFakeCoreProvider(overrides = {}) {
   return {
     id: 'fake-provider',
     capabilities: {core: true, ...overrides.capabilities},
+    model: createFakeModel(),
     createService(domain) {
       if(overrides.services && domain in overrides.services) {
         return overrides.services[domain];
@@ -262,5 +270,13 @@ describe('backend contract & Telegram provider', () => {
     expect(backend.hasCapability('stories')).toBe(false);
     expect(backend.messages.sendText()).toBe('messages.sendText');
     expect(() => backend.stories).toThrow(/does not support capability "stories"/i);
+  });
+
+  it('reads entities through the active provider model and requires one', () => {
+    registerProvider(createTelegramProvider(), {activate: true});
+    expect(backend.model.message.kind({_: 'messageService'})).toBe('service');
+    registerProvider(createFakeCoreProvider(), {activate: true});
+    expect(backend.model.message.kind({})).toBe('message.kind');
+    expect(() => validateProvider({...createFakeCoreProvider(), model: undefined})).toThrow(/model/i);
   });
 });
