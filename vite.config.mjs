@@ -184,6 +184,7 @@ export default defineConfig({
     copyPublicDir: false,
     emptyOutDir: true,
     modulePreload: false,
+    cssCodeSplit: false,
     minify: NO_MINIFY ? false : undefined,
     rolldownOptions: {
       input: {
@@ -191,10 +192,36 @@ export default defineConfig({
         shell: resolve(rootDir, 'shell.html')
       },
       output: {
-        sourcemapIgnoreList: serverOptions.sourcemapIgnoreList
+        sourcemapIgnoreList: serverOptions.sourcemapIgnoreList,
+        codeSplitting: {
+          minSize: 40000,
+          groups: [
+            {
+              name: 'vendor-vue',
+              test: /node_modules[\\/]@?vue/,
+              priority: 30
+            },
+            {
+              name: 'shared-common',
+              test: (id) => (
+                !id.includes('pdfjs-dist') &&
+                !id.includes('hls.js') &&
+                !id.includes('prism') &&
+                !id.includes('temml') &&
+                !id.includes('mediaEditor') &&
+                !id.includes('lib/tchart') &&
+                !id.includes('components/call/') &&
+                !id.includes('components/groupCall/') &&
+                !id.includes('vue/call/')
+              ),
+              minShareCount: 2,
+              maxSize: 1500000,
+              priority: 10
+            }
+          ]
+        }
       }
     }
-    // cssCodeSplit: true
   },
   worker: {
     format: 'es'
