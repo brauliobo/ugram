@@ -3,7 +3,7 @@ import {buildTelegramEntityTypes} from './model/entityTypes.js';
 import {TELEGRAM_BACKEND_CONSTANTS} from './constants';
 import {createTelegramEvents} from './events';
 import {createMessagesService, messagesBindings} from './services/messages';
-import {createAuthService} from './services/auth';
+import {authBindings, createAuthService} from './services/auth';
 import {createDialogsService, dialogsBindings} from './services/dialogs';
 import {createPeersService, peersBindings} from './services/peers';
 import {createChatsService, chatsBindings} from './services/chats';
@@ -58,6 +58,7 @@ const SERVICE_FACTORIES = Object.freeze({
 });
 
 export const TELEGRAM_SERVICE_BINDINGS = Object.freeze({
+  auth: authBindings,
   messages: messagesBindings,
   dialogs: dialogsBindings,
   peers: peersBindings,

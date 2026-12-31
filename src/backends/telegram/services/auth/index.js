@@ -12,6 +12,8 @@ import {startPasskeyStep, submitPasskeyStep} from './passkey';
 import {startSignUpStep, submitSignUpStep} from './signup';
 import {startTokenImportStep} from './token';
 
+export const authBindings = Object.freeze({});
+
 function createAuthMachine(context) {
   let stepCounter = 0;
   let currentStep = Object.freeze({
