@@ -1,6 +1,6 @@
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
-import {afterEach, describe, expect, it, vi} from 'vitest';
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 
 vi.hoisted(() => {
   if(typeof window !== 'undefined' && !window.matchMedia) {
@@ -57,6 +57,7 @@ import {
 } from '@components/chat/historySkeleton';
 import LruCache from '@helpers/lruCache';
 import {APP_TABS, AppImManager, MAX_CACHED_CHATS} from '@lib/appImManager';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 function mockCanvas2dContext() {
   return vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function() {
@@ -90,6 +91,13 @@ async function flushMicrotasks(count = 6) {
     await Promise.resolve();
   }
 }
+
+beforeEach(() => {
+  mockBackend({
+    files: {setQueueId: vi.fn()},
+    peers: {getPeerMigratedTo: vi.fn(() => Promise.resolve(undefined))}
+  });
+});
 
 function createColdSwitchHarness() {
   const manager = Object.create(AppImManager.prototype);

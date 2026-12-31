@@ -102,6 +102,7 @@ vi.mock('@stores/appSettings', () => ({
 }));
 
 import {AvatarNew} from '@components/avatarNew';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 const makePeer = (id, name, photoId = id) => ({
   _: 'user',
@@ -146,6 +147,12 @@ beforeEach(() => {
   mocks.listeners.clear();
   mocks.isAvatarCached.mockReturnValue(false);
   mocks.peer = undefined;
+  mockBackend({
+    profile: {getAvatarVideoStartTs: mocks.getAvatarVideoStartTs},
+    chats: {getChat: vi.fn()},
+    stories: {getUnreadType: mocks.getUnreadType},
+    dialogs: {getForumTopic: vi.fn()}
+  });
   Object.defineProperty(HTMLImageElement.prototype, 'decode', {
     configurable: true,
     value: vi.fn().mockResolvedValue(undefined)

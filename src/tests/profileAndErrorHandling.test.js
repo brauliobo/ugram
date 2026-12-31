@@ -65,6 +65,20 @@ vi.mock('@stores/fullPeers', () => ({
 vi.mock('@stores/communities', () => ({
   communitiesStore: {getCommunityFulls: () => ({})}
 }));
+vi.mock('@stores/contentSettings', () => ({
+  default: () => ({
+    sensitiveEnabled: () => false,
+    sensitiveCanChange: () => false,
+    needAgeVerification: () => false,
+    ageVerified: () => false,
+    ignoreRestrictionReasons: () => [],
+    refresh: vi.fn(() => Promise.resolve(true)),
+    dispose: () => {}
+  })
+}));
+vi.mock('@stores/premium', () => ({
+  default: () => () => false
+}));
 vi.mock('@components/popups/myQrCode', () => ({default: vi.fn()}));
 vi.mock('@helpers/clipboard', () => ({copyTextToClipboard: vi.fn()}));
 vi.mock('@components/appNavigationController', () => ({

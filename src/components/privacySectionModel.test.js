@@ -10,12 +10,16 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import PrivacySectionController from '@components/privacySectionModel';
 import PrivacyType from '@appManagers/utils/privacy/privacyType';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 function createManager(rules = [{ _: 'privacyValueAllowContacts' }]) {
-    return {
-        getPrivacy: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return rules; })),
-        setPrivacy: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return undefined; })),
-        getUserInput: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return ({}); }))
-    };
+    const getPrivacy = vi.fn(() => __awaiter(this, void 0, void 0, function* () { return rules; }));
+    const setPrivacy = vi.fn(() => __awaiter(this, void 0, void 0, function* () { return undefined; }));
+    const getUserInput = vi.fn(() => __awaiter(this, void 0, void 0, function* () { return ({}); }));
+    mockBackend({
+        privacy: {getPrivacy, setPrivacy},
+        users: {resolveUserRef: getUserInput}
+    });
+    return {getPrivacy, setPrivacy, getUserInput};
 }
 function createPremiumSource(initial = false) {
     let premium = initial;

@@ -1,4 +1,5 @@
 import {afterEach, describe, expect, it, vi} from 'vitest';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 import {
   DEFAULT_LOCAL_CACHE_LIMITS,
   LOCAL_CACHE_SCHEMA_VERSION,
@@ -718,6 +719,14 @@ describe('Phase 1 Offline-First: Folders, Forum Topics, Profiles, Stickers, Cont
 
     // 4. appSelectPeers/loaders getMoreContacts does not hang on remote searchContacts offline
     const rendered = [];
+    const searchContacts = vi.fn();
+    mockBackend({
+      session: {isOffline: async() => true},
+      users: {
+        getContactsPeerIds: async() => [11],
+        searchContacts
+      }
+    });
     const selector = {
       peerType: ['contacts', 'dialogs'],
       folderId: 0,
@@ -731,13 +740,13 @@ describe('Phase 1 Offline-First: Folders, Forum Topics, Profiles, Stickers, Cont
         apiManager: {isOffline: async() => true},
         appUsersManager: {
           getContactsPeerIds: async() => [11],
-          searchContacts: vi.fn()
+          searchContacts
         }
       }
     };
     await getMoreContacts(selector);
     expect(rendered).toEqual([11]);
-    expect(selector.managers.appUsersManager.searchContacts).not.toHaveBeenCalled();
+    expect(searchContacts).not.toHaveBeenCalled();
 
     // 5. ApiFileManager rejects immediately with OFFLINE on CacheStorage miss while offline
     const fileMgr = new ApiFileManager();

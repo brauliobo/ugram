@@ -67,15 +67,18 @@ import {
   setLocalCacheWorkerFactory
 } from '@/ugram/storage/localCacheHydrator';
 import {handleLocalCacheWorkerMessage} from '@/ugram/storage/localCache.worker';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 function createTrackedMemoryDriver() {
   const tables = {
     dialogs: new Map(),
     peers: new Map(),
     messages: new Map(),
+    fullPeers: new Map(),
+    forumTopics: new Map(),
     meta: new Map()
   };
-  const keyField = (table) => (table === 'dialogs' || table === 'peers' ? 'peer_id' : 'key');
+  const keyField = (table) => (table === 'dialogs' || table === 'peers' || table === 'fullPeers' ? 'peer_id' : 'key');
   const stats = {
     putManyCalls: 0,
     deleteCalls: 0,
@@ -155,6 +158,10 @@ function createImHarness({
   manager.tabId = APP_TABS.CHATLIST;
   manager.prevTab = undefined;
   manager.log = {error: vi.fn(), warn: vi.fn()};
+  mockBackend({
+    files: {setQueueId: vi.fn()},
+    peers: {getPeerMigratedTo}
+  });
   manager.managers = {
     apiFileManager: {setQueueId: vi.fn()},
     appPeersManager: {getPeerMigratedTo}

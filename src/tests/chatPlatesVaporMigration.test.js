@@ -1,6 +1,7 @@
 import {readFileSync} from 'node:fs';
 import {nextTick} from 'vue';
 import {afterEach, describe, expect, it, vi} from 'vitest';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 vi.hoisted(() => {
   vi.stubGlobal('Worker', class Worker {
@@ -199,10 +200,18 @@ describe('Wave 1B Vue Vapor + Pug boundary', () => {
       settings: {charge_paid_message_stars: 50}
     });
     const topbar = {setFloating: vi.fn()};
+    const getPaidMessagesRevenue = vi.fn(async() => 0);
+    const toggleNoPaidMessagesException = vi.fn(async() => {});
+    mockBackend({
+      users: {
+        getPaidMessagesRevenue,
+        toggleNoPaidMessagesException
+      }
+    });
     const managers = {
       appUsersManager: {
-        getPaidMessagesRevenue: vi.fn(async() => 0),
-        toggleNoPaidMessagesException: vi.fn(async() => {})
+        getPaidMessagesRevenue,
+        toggleNoPaidMessagesException
       }
     };
     const chat = {managers, isMonoforum: false};
@@ -240,11 +249,17 @@ describe('Wave 1B Vue Vapor + Pug boundary', () => {
       blockUser: vi.fn()
     };
     const chat = {bubbles: {setPeerSettings: vi.fn()}};
+    const hidePeerSettingsBar = vi.fn();
+    const editPeerFolders = vi.fn(async() => {});
+    mockBackend({
+      profile: {hidePeerSettingsBar},
+      messages: {editPeerFolders}
+    });
     const managers = {
-      appProfileManager: {hidePeerSettingsBar: vi.fn()},
-      appMessagesManager: {editPeerFolders: vi.fn(async() => {})}
+      appProfileManager: {hidePeerSettingsBar},
+      appMessagesManager: {editPeerFolders}
     };
-    const plate = createChatActionsPlate(topbar, chat, managers);
+    const plate = createChatActionsPlate(topbar, chat);
     document.body.append(plate.container);
 
     const host = plate.container.querySelector('[data-vue-mount-owner="chat-actions-plate"]');
