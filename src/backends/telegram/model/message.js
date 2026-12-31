@@ -7,10 +7,14 @@ import {
   UrlAuthResultKind
 } from '@backend/model/kinds.js';
 import getFwdFromName from '@appManagers/utils/messages/getFwdFromName';
+import getMediaDurationFromMessage from '@appManagers/utils/messages/getMediaDurationFromMessage';
 import getMediaFromMessage from '@appManagers/utils/messages/getMediaFromMessage';
 import getMessageThreadId from '@appManagers/utils/messages/getMessageThreadId';
+import getUnreadReactions from '@appManagers/utils/messages/getUnreadReactions';
 import isEphemeralMessage from '@appManagers/utils/messages/isEphemeralMessage';
 import isLocalMessage from '@appManagers/utils/messages/isLocalMessage';
+import isMentionUnread from '@appManagers/utils/messages/isMentionUnread';
+import isMessageOutAlwaysRead from '@appManagers/utils/messages/isMessageOutAlwaysRead';
 import isMessageRestricted from '@appManagers/utils/messages/isMessageRestricted';
 import isOwnMessage from '@appManagers/utils/messages/isOwnMessage';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
@@ -90,7 +94,8 @@ const ACTION_KIND_MAP = Object.freeze({
   messageActionTodoCompletions: MessageActionKind.TODO_COMPLETIONS,
   messageActionTodoAppendTasks: MessageActionKind.TODO_APPEND_TASKS,
   messageActionPollAppendAnswer: MessageActionKind.POLL_APPEND_ANSWER,
-  messageActionPollDeleteAnswer: MessageActionKind.POLL_DELETE_ANSWER
+  messageActionPollDeleteAnswer: MessageActionKind.POLL_DELETE_ANSWER,
+  messageActionHistoryClear: MessageActionKind.HISTORY_CLEAR
 });
 
 const REPLY_HEADER_KIND_MAP = Object.freeze({
@@ -233,5 +238,9 @@ export default Object.freeze({
     if(msg.fromId !== undefined) return msg.fromId;
     if(msg.from_id) return getPeerId(msg.from_id);
     return msg.peerId;
-  }
+  },
+  unreadReactions: (msg) => (msg ? getUnreadReactions(msg) : undefined),
+  isMentionUnread: (msg) => !!(msg && isMentionUnread(msg)),
+  mediaDuration: (msg) => (msg ? getMediaDurationFromMessage(msg) : undefined),
+  isOutAlwaysRead: (peer, msg, myId) => !!(msg && isMessageOutAlwaysRead(peer, msg, myId))
 });

@@ -180,7 +180,11 @@ export const MODEL_CONTRACT = Object.freeze({
     'media',
     'threadId',
     'fwdFromName',
-    'senderPeerId'
+    'senderPeerId',
+    'unreadReactions',
+    'isMentionUnread',
+    'mediaDuration',
+    'isOutAlwaysRead'
   ]),
   media: Object.freeze([
     'kind',
@@ -224,7 +228,8 @@ export const MODEL_CONTRACT = Object.freeze({
     'previewLabel',
     'fileName',
     'duration',
-    'dimensions'
+    'dimensions',
+    'isStickerSetIdRef'
   ]),
   dialog: Object.freeze([
     'kind',
@@ -290,7 +295,8 @@ export const MODEL_CONTRACT = Object.freeze({
     'isMy',
     'isUnread',
     'isAnonymous',
-    'equals'
+    'equals',
+    'isEffectPremiumRequired'
   ]),
   participant: Object.freeze([
     'role',
@@ -374,7 +380,9 @@ export const MODEL_CONTRACT = Object.freeze({
     'isSubscriptionCanceled',
     'isTransactionGift',
     'isTransactionReaction',
-    'isDataJson'
+    'isDataJson',
+    'transactionPeerKind',
+    'formatStarsAmount'
   ]),
   call: Object.freeze([
     'kind',
@@ -434,7 +442,8 @@ export const MODEL_CONTRACT = Object.freeze({
     'isCurrentAuthorization',
     'isLanguageBeta',
     'isLanguageOfficial',
-    'isLanguageRtl'
+    'isLanguageRtl',
+    'isCountryHidden'
   ]),
   poll: Object.freeze([
     'isClosed',

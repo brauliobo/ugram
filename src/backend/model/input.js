@@ -117,6 +117,16 @@ export const PeerFromMessageKind = Object.freeze({
   CHANNEL: 'channel'
 });
 
+export const ParticipantsFilterKind = Object.freeze({
+  ADMINS: 'admins',
+  RECENT: 'recent',
+  SEARCH: 'search',
+  KICKED: 'kicked',
+  BANNED: 'banned',
+  BOTS: 'bots',
+  MENTIONS: 'mentions'
+});
+
 export const INPUT_BUILDERS = Object.freeze([
   'searchFilter',
   'invoice',
@@ -135,5 +145,10 @@ export const INPUT_BUILDERS = Object.freeze([
   'stickerSetRef',
   'emojiStatusCollectible',
   'peerFromMessage',
-  'emptyPeer'
+  'emptyPeer',
+  'paymentRequestedInfo',
+  'currencyAmount',
+  'participantsFilter',
+  'reaction',
+  'reactionCount'
 ]);

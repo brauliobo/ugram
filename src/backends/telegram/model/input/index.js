@@ -1,5 +1,5 @@
 import {searchFilter} from './search.js';
-import {invoice, paymentCredentials, storePayment} from './payment.js';
+import {currencyAmount, invoice, paymentCredentials, paymentRequestedInfo, storePayment} from './payment.js';
 import {privacyKey, privacyRule} from './privacy.js';
 import {media, replyTarget} from './media.js';
 import {
@@ -10,7 +10,10 @@ import {
   groupCallRef,
   notifyScope,
   notifySettings,
+  participantsFilter,
   peerFromMessage,
+  reaction,
+  reactionCount,
   stickerSetRef,
   webFileLocation
 } from './misc.js';
@@ -33,5 +36,10 @@ export default Object.freeze({
   stickerSetRef,
   emojiStatusCollectible,
   peerFromMessage,
-  emptyPeer
+  emptyPeer,
+  paymentRequestedInfo,
+  currencyAmount,
+  participantsFilter,
+  reaction,
+  reactionCount
 });

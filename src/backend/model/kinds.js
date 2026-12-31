@@ -124,6 +124,7 @@ export const MessageActionKind = Object.freeze({
   TODO_APPEND_TASKS: 'todo_append_tasks',
   POLL_APPEND_ANSWER: 'poll_append_answer',
   POLL_DELETE_ANSWER: 'poll_delete_answer',
+  HISTORY_CLEAR: 'history_clear',
   UNKNOWN: 'unknown'
 });
 
@@ -466,6 +467,17 @@ export const PaymentReceiptKind = Object.freeze({
 export const PaymentResultKind = Object.freeze({
   COMPLETED: 'completed',
   VERIFICATION_NEEDED: 'verification_needed',
+  UNKNOWN: 'unknown'
+});
+
+export const TransactionPeerKind = Object.freeze({
+  FRAGMENT: 'fragment',
+  PREMIUM_BOT: 'premium_bot',
+  APP_STORE: 'app_store',
+  PLAY_MARKET: 'play_market',
+  PEER: 'peer',
+  ADS: 'ads',
+  API: 'api',
   UNKNOWN: 'unknown'
 });
 

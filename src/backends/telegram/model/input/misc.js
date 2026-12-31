@@ -2,10 +2,22 @@ import {
   CollectibleKind,
   GroupCallRefKind,
   NotifyScopeKind,
+  ParticipantsFilterKind,
   PeerFromMessageKind,
   StickerSetRefKind,
   WebFileKind
 } from '@backend/model/input.js';
+import {ReactionKind} from '@backend/model/kinds.js';
+
+const PARTICIPANTS_FILTER_MAP = Object.freeze({
+  [ParticipantsFilterKind.ADMINS]: 'channelParticipantsAdmins',
+  [ParticipantsFilterKind.RECENT]: 'channelParticipantsRecent',
+  [ParticipantsFilterKind.SEARCH]: 'channelParticipantsSearch',
+  [ParticipantsFilterKind.KICKED]: 'channelParticipantsKicked',
+  [ParticipantsFilterKind.BANNED]: 'channelParticipantsBanned',
+  [ParticipantsFilterKind.BOTS]: 'channelParticipantsBots',
+  [ParticipantsFilterKind.MENTIONS]: 'channelParticipantsMentions'
+});
 
 const NOTIFY_SCOPE_MAP = Object.freeze({
   [NotifyScopeKind.USERS]: 'inputNotifyUsers',
@@ -212,4 +224,41 @@ export function peerFromMessage(spec) {
 
 export function emptyPeer() {
   return {_: 'inputPeerEmpty'};
+}
+
+export function participantsFilter(kind, q) {
+  const _ = PARTICIPANTS_FILTER_MAP[kind];
+  if(!_) {
+    throw new Error(`Unknown participantsFilter kind: ${kind}`);
+  }
+  return q !== undefined ? {_, q} : {_};
+}
+
+export function reaction(spec) {
+  if(!spec || !spec.kind) {
+    throw new Error('reaction input requires a neutral spec with kind');
+  }
+  switch(spec.kind) {
+    case ReactionKind.PAID:
+      return {_: 'reactionPaid'};
+    case ReactionKind.CUSTOM_EMOJI:
+      return {_: 'reactionCustomEmoji', document_id: spec.documentId};
+    case ReactionKind.EMOJI:
+      return {_: 'reactionEmoji', emoticon: spec.emoticon};
+    case ReactionKind.EMPTY:
+      return {_: 'reactionEmpty'};
+    default:
+      throw new Error(`Unknown reaction kind: ${spec.kind}`);
+  }
+}
+
+export function reactionCount(spec) {
+  if(!spec || !spec.reaction) {
+    throw new Error('reactionCount input requires a reaction');
+  }
+  return {
+    _: 'reactionCount',
+    reaction: spec.reaction,
+    count: spec.count ?? 0
+  };
 }

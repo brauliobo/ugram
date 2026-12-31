@@ -194,6 +194,10 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | `getMessageThreadId(message, isForum)` | `backend.model.message.threadId` | `number \| undefined` |
 | `getFwdFromName(fwd)` | `backend.model.message.fwdFromName` | `string \| undefined` |
 | `message.fromId` / `message.from_id` / `message.peerId` | `backend.model.message.senderPeerId` | `PeerId \| undefined` |
+| `getUnreadReactions(message)` | `backend.model.message.unreadReactions` | `object[] \| undefined` |
+| `isMentionUnread(message)` | `backend.model.message.isMentionUnread` | `boolean` |
+| `getMediaDurationFromMessage(message)` | `backend.model.message.mediaDuration` | `number \| undefined` |
+| `isMessageOutAlwaysRead(peer, message, myId)` | `backend.model.message.isOutAlwaysRead` | `boolean` |
 | `messageMedia*` (all 21 media constructors) | `backend.model.media.kind` | `MediaKind` |
 | `messageMediaEmpty` | `backend.model.media.isEmpty` | `boolean` |
 | `messageMediaUnsupported` | `backend.model.media.isUnsupported` | `boolean` |
@@ -236,6 +240,7 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | `documentAttributeFilename.file_name` | `backend.model.media.fileName` | `string \| undefined` |
 | `document.duration` / `documentAttribute{Video,Audio}.duration` | `backend.model.media.duration` | `number \| undefined` |
 | `document.{w,h}` / attribute `{w,h}` | `backend.model.media.dimensions` | `{w, h} \| undefined` |
+| `inputStickerSetID` | `backend.model.media.isStickerSetIdRef` | `boolean` |
 | `dialog`, `forumTopic`, `forumTopicDeleted`, `savedDialog`, `monoForumDialog` | `backend.model.dialog.kind` | `DialogKind` |
 | `dialogFilter`, `dialogFilterChatlist`, `dialogFilterDefault` | `backend.model.dialog.folderKind` | `FolderKind` |
 | `dialog` | `backend.model.dialog.isDialog` | `boolean` |
@@ -294,6 +299,7 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | `messagePeerReaction.pFlags.unread` | `backend.model.reaction.isUnread` | `boolean` |
 | `messageReactor.pFlags.anonymous` | `backend.model.reaction.isAnonymous` | `boolean` |
 | `reactionsEqual(a, b)` | `backend.model.reaction.equals` | `boolean` |
+| `availableEffect.pFlags.premium_required` | `backend.model.reaction.isEffectPremiumRequired` | `boolean` |
 | `chatParticipant*`, `channelParticipant*` | `backend.model.participant.role` | `ParticipantRole` |
 | `chatParticipantCreator`, `channelParticipantCreator` | `backend.model.participant.isCreator` | `boolean` |
 | `chatParticipantAdmin`, `channelParticipantAdmin`, creator | `backend.model.participant.isAdmin` | `boolean` |
@@ -368,6 +374,8 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | `starsTransaction.pFlags.gift` | `backend.model.payment.isTransactionGift` | `boolean` |
 | `starsTransaction.pFlags.reaction` | `backend.model.payment.isTransactionReaction` | `boolean` |
 | `dataJSON` | `backend.model.payment.isDataJson` | `boolean` |
+| `starsTransactionPeer*` | `backend.model.payment.transactionPeerKind` | `TransactionPeerKind` |
+| `formatStarsAmount(amount, ton)` | `backend.model.payment.formatStarsAmount` | `number \| object` |
 | `phoneCallRequested`, `phoneCallWaiting`, `phoneCallAccepted`, `phoneCall`, `phoneCallDiscarded`, `phoneCallEmpty` | `backend.model.call.kind` | `CallKind` |
 | `phoneCallDiscardReasonBusy`, `phoneCallDiscardReasonHangup`, `phoneCallDiscardReasonMissed`, `phoneCallDiscardReasonDisconnect` | `backend.model.call.discardReason` | `CallDiscardReason` |
 | `groupCall`, `groupCallDiscarded` | `backend.model.call.groupCallKind` | `GroupCallKind` |
@@ -422,6 +430,7 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | `langPackLanguage.pFlags.beta` | `backend.model.auth.isLanguageBeta` | `boolean` |
 | `langPackLanguage.pFlags.official` | `backend.model.auth.isLanguageOfficial` | `boolean` |
 | `langPackLanguage.pFlags.rtl` | `backend.model.auth.isLanguageRtl` | `boolean` |
+| `help.country.pFlags.hidden` | `backend.model.auth.isCountryHidden` | `boolean` |
 | `poll.pFlags.closed` | `backend.model.poll.isClosed` | `boolean` |
 | `poll.pFlags.public_voters` | `backend.model.poll.isPublicVoters` | `boolean` |
 | `poll.pFlags.multiple_choice` | `backend.model.poll.isMultipleChoice` | `boolean` |
@@ -477,3 +486,8 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | `inputEmojiStatusCollectible` | `backend.model.input.emojiStatusCollectible` | TL `InputEmojiStatus` |
 | `inputUserFromMessage`, `inputChannelFromMessage` | `backend.model.input.peerFromMessage` | TL `InputUser` / `InputChannel` |
 | `inputPeerEmpty` | `backend.model.input.emptyPeer` | TL `InputPeer.inputPeerEmpty` |
+| `channelParticipants*` (admins, recent, search, kicked, banned, bots, mentions) | `backend.model.input.participantsFilter` | TL `ChannelParticipantsFilter` |
+| `paymentRequestedInfo`, `postAddress` | `backend.model.input.paymentRequestedInfo` | TL `PaymentRequestedInfo` |
+| `starsAmount`, `starsTonAmount` | `backend.model.input.currencyAmount` | TL `StarsAmount` |
+| `reactionPaid`, `reactionCustomEmoji`, `reactionEmoji`, `reactionEmpty` | `backend.model.input.reaction` | TL `Reaction` |
+| `reactionCount` | `backend.model.input.reactionCount` | TL `ReactionCount` |

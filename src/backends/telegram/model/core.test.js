@@ -139,6 +139,14 @@ describe('telegram model: message', () => {
     expect(model.message.isSponsored(msg)).toBe(true);
     expect(model.message.isNoForwards(msg)).toBe(true);
     expect(model.message.isScheduled(msg)).toBe(false);
+
+    expect(model.message.actionKind({_: 'messageActionHistoryClear'})).toBe(MessageActionKind.HISTORY_CLEAR);
+    expect(model.message.isMentionUnread({_: 'message', pFlags: {mentioned: true, media_unread: true}})).toBe(true);
+    expect(model.message.isMentionUnread({_: 'message', pFlags: {}})).toBe(false);
+    expect(model.message.unreadReactions({_: 'message', reactions: {recent_reactions: [{pFlags: {unread: true}}]}})).toHaveLength(1);
+    expect(model.message.unreadReactions({_: 'message'})).toBeUndefined();
+    expect(model.message.mediaDuration({_: 'message', media: {_: 'messageMediaDocument', document: {_: 'document', type: 'video', duration: 15}}})).toBe(15);
+    expect(model.message.isOutAlwaysRead({_: 'user', pFlags: {bot: true}}, {_: 'message', pFlags: {out: true}}, 1)).toBe(true);
   });
 });
 

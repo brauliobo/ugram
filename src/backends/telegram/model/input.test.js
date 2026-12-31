@@ -5,6 +5,7 @@ import {
   InputMediaKind,
   InvoiceKind,
   NotifyScopeKind,
+  ParticipantsFilterKind,
   PaymentCredentialsKind,
   PeerFromMessageKind,
   PrivacyKeyKind,
@@ -15,6 +16,7 @@ import {
   StorePaymentKind,
   WebFileKind
 } from '@backend/model/input.js';
+import {CurrencyAmountKind} from '@backend/model/kinds.js';
 import model from './index.js';
 
 describe('telegram model: input builders', () => {
@@ -178,5 +180,70 @@ describe('telegram model: input builders', () => {
     });
 
     expect(model.input.emptyPeer()).toEqual({_: 'inputPeerEmpty'});
+    expect(model.input.participantsFilter(ParticipantsFilterKind.ADMINS)).toEqual({_: 'channelParticipantsAdmins'});
+    expect(model.input.participantsFilter(ParticipantsFilterKind.SEARCH, 'bob')).toEqual({_: 'channelParticipantsSearch', q: 'bob'});
+
+    expect(model.input.paymentRequestedInfo({
+      shippingAddress: {
+        streetLine1: '1 Main',
+        streetLine2: 'Apt 2',
+        city: 'NYC',
+        state: 'NY',
+        countryIso2: 'US',
+        postCode: '10001'
+      },
+      name: 'Ada',
+      email: 'ada@example.com',
+      phone: '12345'
+    })).toEqual({
+      _: 'paymentRequestedInfo',
+      shipping_address: {
+        _: 'postAddress',
+        street_line1: '1 Main',
+        street_line2: 'Apt 2',
+        city: 'NYC',
+        state: 'NY',
+        country_iso2: 'US',
+        post_code: '10001'
+      },
+      name: 'Ada',
+      email: 'ada@example.com',
+      phone: '12345'
+    });
+
+    expect(model.input.paymentRequestedInfo({})).toEqual({
+      _: 'paymentRequestedInfo',
+      shipping_address: undefined,
+      name: undefined,
+      email: undefined,
+      phone: undefined
+    });
+
+    expect(model.input.currencyAmount({kind: CurrencyAmountKind.TON, amount: '500000000'})).toEqual({
+      _: 'starsTonAmount',
+      amount: '500000000'
+    });
+    expect(model.input.currencyAmount({kind: CurrencyAmountKind.STARS, amount: 42})).toEqual({
+      _: 'starsAmount',
+      amount: 42,
+      nanos: 0
+    });
+
+    const paid = model.input.reaction({kind: 'paid'});
+    expect(paid).toEqual({_: 'reactionPaid'});
+    expect(model.input.reaction({kind: 'custom_emoji', documentId: '123'})).toEqual({
+      _: 'reactionCustomEmoji',
+      document_id: '123'
+    });
+    expect(model.input.reaction({kind: 'emoji', emoticon: '❤'})).toEqual({
+      _: 'reactionEmoji',
+      emoticon: '❤'
+    });
+    expect(model.input.reaction({kind: 'empty'})).toEqual({_: 'reactionEmpty'});
+    expect(model.input.reactionCount({reaction: paid, count: 0})).toEqual({
+      _: 'reactionCount',
+      reaction: {_: 'reactionPaid'},
+      count: 0
+    });
   });
 });
