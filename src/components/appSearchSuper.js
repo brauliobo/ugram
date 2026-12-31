@@ -1,5 +1,4 @@
 import {logger} from '@lib/logger';
-import rootScope from '@lib/rootScope';
 import {createSearchGroup} from '@components/searchGroup';
 import {horizontalMenu} from '@components/horizontalMenu';
 import LazyLoadQueue from '@components/lazyLoadQueue';
@@ -21,10 +20,8 @@ import lockTouchScroll from '@helpers/dom/lockTouchScroll';
 import copy from '@helpers/object/copy';
 import safeAssign from '@helpers/object/safeAssign';
 import findAndSplice from '@helpers/array/findAndSplice';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import ListenerSetter from '@helpers/listenerSetter';
 import {hasSensitiveSpoiler, onMediaSpoilerClick} from '@components/wrappers/mediaSpoiler';
-import {FOLDER_ID_ARCHIVE, NULL_PEER_ID} from '@appManagers/constants';
 import findAndSpliceAll from '@helpers/array/findAndSpliceAll';
 import cancelClickOrNextIfNotClick from '@helpers/dom/cancelClickOrNextIfNotClick';
 import {isSensitive} from '@helpers/restrictions';
@@ -73,6 +70,7 @@ import {
 import {attachFilesFilterBar, resetFilesTypeFilter} from '@components/appSearchSuper/fileTypeFilter';
 import {isAppOffline, subscribeConnectivity} from '@/ugram/storage/localHistorySyncer';
 import backend from '@backend';
+import {FOLDER_ID_ARCHIVE, NULL_PEER_ID} from '@backend/constants';
 
 export default class AppSearchSuper {
   constructor(options) {
@@ -656,7 +654,7 @@ export default class AppSearchSuper {
           const ids = history.slice(used, used + loadCount);
           used += ids.length;
           slicedLength += ids.length;
-          const notFilteredMessages = ids.map((m) => apiManagerProxy.getMessageByPeer(m.peerId, m.mid)).filter(Boolean);
+          const notFilteredMessages = ids.map((m) => backend.messages.peekMessageByPeer(m.peerId, m.mid)).filter(Boolean);
           messages.push(...this.filterMessagesByType(notFilteredMessages, inputFilter));
         } while(slicedLength < loadCount && used < history.length);
         this.usedFromHistory[inputFilter] = used;
@@ -681,12 +679,12 @@ export default class AppSearchSuper {
             nextRate: this.nextRates[type] ?? (this.nextRates[type] = 0)
           }
         ),
-        type === 'saved' ? {inputFilter: undefined, peerId: rootScope.myId, threadId: this.searchContext.peerId} : {}
+        type === 'saved' ? {inputFilter: undefined, peerId: backend.session.peekMyId(), threadId: this.searchContext.peerId} : {}
       );
       const value = await backend.messages.getHistory(reqOptions);
       let messages = value.messages;
       if(!messages && value.history) {
-        messages = value.history.map((mid) => apiManagerProxy.getMessageByPeer(reqOptions.peerId, mid));
+        messages = value.history.map((mid) => backend.messages.peekMessageByPeer(reqOptions.peerId, mid));
       }
       messages = messages.filter(Boolean);
       history.push(...messages.map((m) => ({mid: m.mid, peerId: m.peerId})));
@@ -748,7 +746,7 @@ export default class AppSearchSuper {
   }
 
   isMessageSensitive(message) {
-    return isSensitive(apiManagerProxy.getPeer(message.peerId)?.restriction_reason || []) ||
+    return isSensitive(backend.peers.peekPeer(message.peerId)?.restriction_reason || []) ||
       (backend.model.message.isRegular(message) && message.restriction_reason != null && isSensitive(message.restriction_reason));
   }
 

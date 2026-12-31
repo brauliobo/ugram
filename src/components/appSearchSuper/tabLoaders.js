@@ -1,7 +1,6 @@
 import {DIALOG_LIST_ROW_HEIGHT} from '@components/autonomousDialogList/constants';
 import {getOverlayRoot} from '@helpers/appWindow';
 import appDialogsManager, {DIALOG_LIST_ELEMENT_TAG} from '@lib/appDialogsManager';
-import rootScope from '@lib/rootScope';
 import {createSearchGroup} from '@components/searchGroup';
 import {i18n, join} from '@lib/langPack';
 import findUpClassName from '@helpers/dom/findUpClassName';
@@ -15,10 +14,8 @@ import {formatPhoneNumber} from '@helpers/formatPhoneNumber';
 import {attachClickEvent} from '@helpers/dom/clickEvent';
 import getChatMembersString from '@components/wrappers/getChatMembersString';
 import getUserStatusString from '@components/wrappers/getUserStatusString';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import filterAsync from '@helpers/array/filterAsync';
 import {getSponsoredMessageButtons} from '@components/chat/contextMenu';
-import {FOLDER_ID_ARCHIVE} from '@appManagers/constants';
 import createParticipantContextMenu from '@helpers/dom/createParticipantContextMenu';
 import deferredPromise from '@helpers/cancellablePromise';
 import {StoriesProfileList} from '@components/stories/profileList';
@@ -37,7 +34,8 @@ import {AutonomousSavedDialogList} from '@components/autonomousDialogList/savedD
 import {wrapGlobalPostsSearch} from '@components/sidebarLeft/globalPostsSearch';
 import createTopPeersList from '@components/topPeersList';
 import isBackendOffline from '@helpers/isBackendOffline';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
+import {FOLDER_ID_ARCHIVE} from '@backend/constants';
 
 export function loadChats(searchSuper) {
   const renderedPeerIds = new Set();
@@ -52,7 +50,7 @@ export function loadChats(searchSuper) {
   if(query && !searchSuper.searchContext.peerId && !searchSuper.searchContext.communityId) {
     const addDialogSubtitle = async(dom, peerId) => {
       const peer = await backend.peers.getPeer(peerId);
-      if(peerId === rootScope.myId) {
+      if(peerId === backend.session.peekMyId()) {
         dom.lastMessageSpan.append(i18n('Presence.YourChat'));
         return;
       }
@@ -219,7 +217,7 @@ export function loadChats(searchSuper) {
         group: searchSuper.searchGroups.people,
         modifyPeers: (peers) => {
           peers = peers.slice(0, 15);
-          const idx = peers.findIndex((peer) => peer.id === rootScope.myId);
+          const idx = peers.findIndex((peer) => peer.id === backend.session.peekMyId());
           if(idx !== -1) {
             peers = peers.slice();
             peers.splice(idx, 1);
@@ -294,7 +292,7 @@ export async function loadMembers(searchSuper, {mediaTab}) {
           void renderParticipants([participant]);
           searchSuper.setCounter(mediaTab.type, searchSuper.counters[mediaTab.type] + 1);
         };
-        if(backend.model.peer.isChat(apiManagerProxy.getChat(chatId))) {
+        if(backend.model.peer.isChat(backend.chats.peekChat(chatId))) {
           const onChatFullUpdate = async(_chatId) => {
             if(chatId !== _chatId) {
               return;
@@ -329,9 +327,9 @@ export async function loadMembers(searchSuper, {mediaTab}) {
             }
             searchSuper.setCounter(mediaTab.type, participantsList.length);
           };
-          rootScope.addEventListener('chat_full_update', onChatFullUpdate);
+          backend.events.addEventListener(BACKEND_EVENTS.CHAT_FULL_UPDATE, onChatFullUpdate);
           listMiddleware.onClean(() => {
-            rootScope.removeEventListener('chat_full_update', onChatFullUpdate);
+            backend.events.removeEventListener(BACKEND_EVENTS.CHAT_FULL_UPDATE, onChatFullUpdate);
           });
         } else {
           const onParticipantUpdate = (update) => {
@@ -347,9 +345,9 @@ export async function loadMembers(searchSuper, {mediaTab}) {
               renderParticipant(update.new_participant);
             }
           };
-          rootScope.addEventListener('chat_participant', onParticipantUpdate);
+          backend.events.addEventListener(BACKEND_EVENTS.CHAT_PARTICIPANT, onParticipantUpdate);
           listMiddleware.onClean(() => {
-            rootScope.removeEventListener('chat_participant', onParticipantUpdate);
+            backend.events.removeEventListener(BACKEND_EVENTS.CHAT_PARTICIPANT, onParticipantUpdate);
           });
         }
       }
@@ -519,7 +517,7 @@ export async function loadSimilarChannels(searchSuper, {mediaTab}) {
     const [messagesChats, premiumLimit, isPremiumFeaturesHidden] = await Promise.all([
       backend.chats.getChannelRecommendations(searchSuper.searchContext.peerId.toChatId()),
       backend.session.getLimit('recommendedChannels', true),
-      apiManagerProxy.isPremiumFeaturesHidden()
+      backend.session.peekIsPremiumFeaturesHidden()
     ]);
     const chatlist = await renderChats(messagesChats.chats, middleware);
     if(!middleware()) {
@@ -535,11 +533,11 @@ export async function loadSimilarChannels(searchSuper, {mediaTab}) {
       mediaTab.itemsTab.append(paywall);
     }
   };
-  rootScope.addEventListener('premium_toggle', onPremium);
+  backend.events.addEventListener(BACKEND_EVENTS.PREMIUM_TOGGLE, onPremium);
   searchSuper.middleware.get().onClean(() => {
-    rootScope.removeEventListener('premium_toggle', onPremium);
+    backend.events.removeEventListener(BACKEND_EVENTS.PREMIUM_TOGGLE, onPremium);
   });
-  return onPremium(rootScope.premium);
+  return onPremium(backend.session.peekPremium());
 }
 
 export async function loadSavedDialogs(searchSuper, {mediaTab, middleware, side}) {
@@ -556,7 +554,7 @@ export async function loadSavedDialogs(searchSuper, {mediaTab, middleware, side}
     itemSize: DIALOG_LIST_ROW_HEIGHT,
     scrollable: searchSuper.scrollable,
     indexKey: 'index_0',
-    virtualFilterId: rootScope.myId,
+    virtualFilterId: backend.session.peekMyId(),
     extraPaddingBottom: 0
   });
   const list = xd.sortedList.list;
@@ -569,7 +567,7 @@ export async function loadSavedDialogs(searchSuper, {mediaTab, middleware, side}
     if(!middleware()) {
       return;
     }
-    const result = await backend.dialogs.getDialogs({filterId: rootScope.myId});
+    const result = await backend.dialogs.getDialogs({filterId: backend.session.peekMyId()});
     searchSuper.setCounter(mediaTab.type, result.count);
   };
   void onAnyUpdate();

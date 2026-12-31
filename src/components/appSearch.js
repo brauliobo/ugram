@@ -2,8 +2,6 @@ import appDialogsManager from '@lib/appDialogsManager';
 import Scrollable from '@components/scrollable';
 import replaceContent from '@helpers/dom/replaceContent';
 import { i18n } from '@lib/langPack';
-import rootScope from '@lib/rootScope';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import backend from '@backend';
 import {SearchFilterKind} from '@backend/model';
 export default class AppSearch {
@@ -108,7 +106,7 @@ export default class AppSearch {
             // console.log('input search result:', this.peerId, query, null, maxId, 20, res);
             let { count, messages, history } = res;
             if (!messages) {
-                messages = history.map((mid) => apiManagerProxy.getMessageByPeer(this.peerId, mid));
+                messages = history.map((mid) => backend.messages.peekMessageByPeer(this.peerId, mid));
             }
             // * a mid can have no message behind it (deleted, or a synthetic bound), skip such holes
             messages = res.messages = messages.filter(Boolean);
@@ -120,7 +118,7 @@ export default class AppSearch {
                 try {
                     const peerId = this.peerId ? message.fromId : message.peerId;
                     appDialogsManager.addDialogAndSetLastMessage({
-                        peerId: this.fromSavedDialog ? rootScope.myId : peerId,
+                        peerId: this.fromSavedDialog ? backend.session.peekMyId() : peerId,
                         container: this.scrollable /* searchGroup.list */,
                         avatarSize: 'bigger',
                         meAsSaved: false,
@@ -130,7 +128,7 @@ export default class AppSearch {
                         wrapOptions: {
                             middleware
                         },
-                        threadId: this.fromSavedDialog ? (message.saved_peer_id ? backend.model.peer.peerId(message.saved_peer_id) : rootScope.myId) : undefined
+                        threadId: this.fromSavedDialog ? (message.saved_peer_id ? backend.model.peer.peerId(message.saved_peer_id) : backend.session.peekMyId()) : undefined
                     });
                 }
                 catch (err) {
