@@ -27,6 +27,7 @@ import getAddBotToChatAction from '@appManagers/utils/bots/getAddBotToChatAction
 import isCommunityUtil from '@appManagers/utils/communities/isCommunity';
 import getLinkedCommunityId from '@appManagers/utils/communities/getLinkedCommunityId';
 import getCommunityLinkedPeerKind from '@appManagers/utils/communities/getCommunityLinkedPeerKind';
+import isCommunityAdminCandidate from '@appManagers/utils/communities/isAdminCandidate';
 import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
 import getPeerEditableUsername from '@appManagers/utils/peers/getPeerEditableUsername';
 import {getPeerAvatarColorByPeer, getPeerColorIndexByPeer, getPeerColorsByPeer} from '@appManagers/utils/peers/getPeerColorById';
@@ -285,7 +286,8 @@ function hasNoForwards(peer, fullPeer) {
   if(peer?._ === 'user') {
     return !!(fullPeer?.pFlags?.noforwards_my_enabled || fullPeer?.pFlags?.noforwards_peer_enabled);
   }
-  return !!peer?.pFlags?.noforwards;
+  const fp = fullPeer ?? peer;
+  return !!(peer?.pFlags?.noforwards || fp?.pFlags?.noforwards_my_enabled || fp?.pFlags?.noforwards_peer_enabled);
 }
 
 function isPremiumRequired(peer, fullPeer, premium) {
@@ -777,5 +779,13 @@ export default Object.freeze({
       long: longitude
     },
     address
+  }),
+  isAntispam: (chatFull) => !!chatFull?.pFlags?.antispam,
+  isCommunityAdminCandidate: (peer) => !!isCommunityAdminCandidate(peer),
+  createAbsStats: (current, approximate) => ({
+    _: 'statsAbsValueAndPrev',
+    current,
+    previous: 0,
+    approximate
   })
 });
