@@ -377,15 +377,24 @@ function installTitleObserver() {
 
   const attachObservers = () => {
     report();
-
-    if(typeof MutationObserver === 'undefined') {
-      return;
-    }
-
-    const head = document.head || document.documentElement;
-    if(head) {
-      const observer = new MutationObserver(report);
-      observer.observe(head, {childList: true, subtree: true, characterData: true});
+    if(typeof MutationObserver === 'undefined') return;
+    let titleObs = null;
+    const bindTitle = () => {
+      titleObs?.disconnect();
+      const titleEl = document.querySelector('title');
+      if(titleEl) {
+        titleObs = new MutationObserver(report);
+        titleObs.observe(titleEl, {childList: true, characterData: true, subtree: true});
+      }
+    };
+    bindTitle();
+    if(document.head) {
+      new MutationObserver((list) => {
+        if(list.some((m) => Array.from(m.addedNodes).some((n) => n.nodeName === 'TITLE'))) {
+          bindTitle();
+          report();
+        }
+      }).observe(document.head, {childList: true});
     }
   };
 
@@ -396,12 +405,8 @@ function installTitleObserver() {
   }
 
   window.addEventListener('load', report, {once: true});
-  // MutationObserver handles live title changes immediately; keep a low-frequency
-  // fallback only when visible so backgrounded tabs stay near 0% CPU.
   setInterval(() => {
-    if(!document.hidden) {
-      report();
-    }
+    if(!document.hidden) report();
   }, 30000);
 }
 

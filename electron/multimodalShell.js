@@ -647,12 +647,14 @@ function createMultimodalShell({
 
     wc.on?.('dom-ready', () => {
       wc.executeJavaScript?.(SERVICE_NOTIFICATION_HOOK_SCRIPT, true)?.catch?.(() => {});
+      syncThrottling();
     });
 
     attachMetaListeners(wc, ensureAccountMeta(mode, resolvedAccountId));
 
     views.set(viewKey, view);
     view.setVisible?.(false);
+    syncThrottling();
 
     if(typeof wc.loadURL === 'function') {
       Promise.resolve(wc.loadURL(config.url, cleanUserAgent ? {userAgent: cleanUserAgent} : undefined)).catch((error) => {

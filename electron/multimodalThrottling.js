@@ -1,11 +1,41 @@
-const {getUsableWebContents, isExternalMode, isWindowUsable, makeViewKey} = require('./multimodalConstants');
+const {
+  getUsableWebContents,
+  isExternalMode,
+  isWindowUsable,
+  makeViewKey
+} = require('./multimodalConstants');
 
 const THROTTLEABLE_BACKGROUND_MODES = new Set(['x', 'reddit']);
+const lastAppliedVisibility = new WeakMap();
+
+const SUSPEND_EXTERNAL_ANIMATIONS_SCRIPT = `(() => {
+  try {
+    for(const v of document.querySelectorAll('video')) { if(!v.paused) v.pause(); }
+    if(typeof document.getAnimations === 'function') {
+      const s = window.__ugramPausedAnims || (window.__ugramPausedAnims = new Set());
+      for(const a of document.getAnimations()) {
+        if(a.playState === 'running') { a.pause(); s.add(a); }
+      }
+    }
+  } catch(_e) {}
+})()`;
+
+const RESUME_EXTERNAL_ANIMATIONS_SCRIPT = `(() => {
+  try {
+    const s = window.__ugramPausedAnims;
+    if(!s) return;
+    for(const a of Array.from(s)) {
+      s.delete(a);
+      try { if(a.playState === 'paused') a.play(); } catch(_e) {}
+    }
+  } catch(_e) {}
+})()`;
 
 /**
  * Dynamically throttles heavy external feed WebContentsViews (X, Reddit) whenever
- * they are not actively visible on screen, while leaving Telegram and WhatsApp
- * unthrottled so calls, messages, and notifications remain instant.
+ * they are not actively visible on screen and suspends their background videos and
+ * CSS/Web animations, while leaving Telegram and WhatsApp unthrottled so calls,
+ * messages, and notifications remain instant.
  */
 function syncExternalViewThrottling({
   destroyed,
@@ -26,7 +56,7 @@ function syncExternalViewThrottling({
 
   for(const [viewKey, view] of views.entries()) {
     const wc = getUsableWebContents(view);
-    if(!wc || typeof wc.setBackgroundThrottling !== 'function') {
+    if(!wc) {
       continue;
     }
     const mode = String(viewKey).split(':')[0];
@@ -34,7 +64,17 @@ function syncExternalViewThrottling({
       continue;
     }
     const isActiveAndVisible = isWindowVisibleNow && !isMinimizedNow && !overlayVisible && viewKey === activeKey;
-    wc.setBackgroundThrottling(!isActiveAndVisible);
+    if(typeof wc.setBackgroundThrottling === 'function') {
+      wc.setBackgroundThrottling(!isActiveAndVisible);
+    }
+    const prevVisible = lastAppliedVisibility.get(wc);
+    if(prevVisible !== isActiveAndVisible) {
+      lastAppliedVisibility.set(wc, isActiveAndVisible);
+      if(typeof wc.executeJavaScript === 'function') {
+        const script = isActiveAndVisible ? RESUME_EXTERNAL_ANIMATIONS_SCRIPT : SUSPEND_EXTERNAL_ANIMATIONS_SCRIPT;
+        Promise.resolve(wc.executeJavaScript(script, true)).catch(() => {});
+      }
+    }
   }
 }
 
