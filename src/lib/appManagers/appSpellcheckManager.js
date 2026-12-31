@@ -1,6 +1,6 @@
 import {AppManager} from '@appManagers/manager';
 import rootScope from '@lib/rootScope';
-import userPreferences from '@lib/userPreferences';
+import {getOptionalUserPreferencesPort} from '@lib/userPreferencesPort';
 import LocalVault from '@/ugram/storage/localVault';
 import {getPlatformSpellcheck} from '@/ugram/platform';
 
@@ -148,7 +148,7 @@ function getBrowserFallbackLanguages(nav = typeof navigator !== 'undefined' ? na
 export default class AppSpellcheckManager extends AppManager {
   constructor(options = {}) {
     super();
-    this._prefs = options.prefs || userPreferences;
+    this._prefs = options.prefs || null;
     this._getBridge = typeof options.getBridge === 'function'
       ? options.getBridge
       : () => getElectronSpellcheckBridge();
@@ -174,8 +174,12 @@ export default class AppSpellcheckManager extends AppManager {
     applyDomSpellcheck(this._enabled, this._getDocument());
   }
 
+  _getPrefs() {
+    return this._prefs || getOptionalUserPreferencesPort();
+  }
+
   _readStoredPrefs() {
-    const stored = this._prefs?.getNamespace?.(SPELLCHECK_PREFS_NAMESPACE, {fallback: null});
+    const stored = this._getPrefs()?.getNamespace?.(SPELLCHECK_PREFS_NAMESPACE, {fallback: null});
     if(!stored || typeof stored !== 'object') {
       return null;
     }
@@ -194,7 +198,7 @@ export default class AppSpellcheckManager extends AppManager {
 
   _persistPreferences() {
     this._hasStoredPrefs = true;
-    this._prefs?.setNamespace?.(SPELLCHECK_PREFS_NAMESPACE, {
+    this._getPrefs()?.setNamespace?.(SPELLCHECK_PREFS_NAMESPACE, {
       enabled: this._enabled,
       languages: [...this._languages]
     });

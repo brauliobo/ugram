@@ -16,7 +16,7 @@ import createStorages from '@appManagers/utils/storages/createStorages';
 import isObject from '@helpers/object/isObject';
 import AppStorage from '@lib/storage';
 import {getCurrentAccount} from '@lib/accounts/getCurrentAccount';
-import userPreferences from '@lib/userPreferences';
+import {getUserPreferencesPort} from '@lib/userPreferencesPort';
 import {clearAccountLocalCache, hydrateColdStart} from '@/ugram/storage/localCacheHydrator';
 const TEST_MULTI_MIGRATION = false;
 const REFRESH_EVERY = 24 * 60 * 60 * 1000; // 1 day
@@ -240,8 +240,9 @@ async function loadStateForAccount(accountNumber) {
     STATE_STEPS.VALIDATE(commonWriter, COMMON_STATE_INIT);
     STATE_STEPS.MIGRATE_THEMES(commonWriter);
     if(isObject(commonWriter.state.settings)) {
-        userPreferences.seedSettingsFromObject(commonWriter.state.settings, COMMON_STATE_INIT.settings);
-        const reconciled = userPreferences.applySettingsToObject(commonWriter.state.settings);
+        const prefs = getUserPreferencesPort();
+        prefs.seedSettingsFromObject(commonWriter.state.settings, COMMON_STATE_INIT.settings);
+        const reconciled = prefs.applySettingsToObject(commonWriter.state.settings);
         if(reconciled.appliedCount) {
             commonWriter.push('settings', commonWriter.state.settings);
         }
@@ -307,8 +308,9 @@ async function loadOldState() {
     STATE_STEPS.VALIDATE(commonWriter, COMMON_STATE_INIT);
     STATE_STEPS.MIGRATE_THEMES(commonWriter);
     if(isObject(commonWriter.state.settings)) {
-        userPreferences.seedSettingsFromObject(commonWriter.state.settings, COMMON_STATE_INIT.settings);
-        const reconciled = userPreferences.applySettingsToObject(commonWriter.state.settings);
+        const prefs = getUserPreferencesPort();
+        prefs.seedSettingsFromObject(commonWriter.state.settings, COMMON_STATE_INIT.settings);
+        const reconciled = prefs.applySettingsToObject(commonWriter.state.settings);
         if(reconciled.appliedCount) {
             commonWriter.push('settings', commonWriter.state.settings);
         }
@@ -416,8 +418,8 @@ let coldStartHydrationPromise;
 let currentAccountStatePromise;
 let allAccountsStatePromise;
 
-function startColdStartHydration(currentAccount, currentState) {
-    if(typeof window === 'undefined' || coldStartHydrationPromise) {
+function startColdStartHydration(currentAccount, currentState, coldStartTargets) {
+    if(typeof window === 'undefined' || coldStartHydrationPromise || !coldStartTargets) {
         return;
     }
     try {
@@ -427,14 +429,11 @@ function startColdStartHydration(currentAccount, currentState) {
         if(currentState?.resetStorages?.has('dialogs')) {
             return;
         }
-        coldStartHydrationPromise = Promise.all([
-            import('@stores/peers'),
-            import('@stores/dialogs')
-        ]).then(([{peersStore}, {dialogsStore}]) => {
+        coldStartHydrationPromise = Promise.resolve().then(() => {
             return hydrateColdStart({
                 accountNumber: currentAccount,
-                peersStore,
-                dialogsStore
+                peersStore: coldStartTargets.peersStore,
+                dialogsStore: coldStartTargets.dialogsStore
             });
         }).catch(() => {});
     } catch(_error) {
@@ -442,10 +441,11 @@ function startColdStartHydration(currentAccount, currentState) {
     }
 }
 
-function initStateLoading() {
+function initStateLoading(options = {}) {
     if(allAccountsStatePromise) {
         return;
     }
+    const {coldStartTargets} = options;
     const perf = performance.now();
     const currentAccount = typeof window !== 'undefined' ? getCurrentAccount() : 1;
     let resolveCurrent;
@@ -472,7 +472,7 @@ function initStateLoading() {
         const hasMultiAccount = hasMultiAccountRaw && !TEST_MULTI_MIGRATION;
         if(hasMultiAccount && currentAccountData?.userId) {
             // Overlap localCacheDb cold-start hydration with IndexedDB state loading.
-            startColdStartHydration(currentAccount, null);
+            startColdStartHydration(currentAccount, null, coldStartTargets);
         }
 
         let stateForFirstAccount;
@@ -499,7 +499,7 @@ function initStateLoading() {
         }
         applyBuildVersionToStorage();
         if(activeAccountState) {
-            startColdStartHydration(currentAccount, activeAccountState);
+            startColdStartHydration(currentAccount, activeAccountState, coldStartTargets);
             resolveCurrent({accountNumber: currentAccount, stateResult: activeAccountState});
         }
 
@@ -514,7 +514,7 @@ function initStateLoading() {
             allStates[otherAccounts[i]] = otherStatesArr[i];
         }
         if(!activeAccountState) {
-            startColdStartHydration(currentAccount, allStates[currentAccount]);
+            startColdStartHydration(currentAccount, allStates[currentAccount], coldStartTargets);
             resolveCurrent({accountNumber: currentAccount, stateResult: allStates[currentAccount]});
         }
         if (DEBUG) {
@@ -527,11 +527,11 @@ function initStateLoading() {
 export function getColdStartHydrationPromise() {
     return coldStartHydrationPromise || Promise.resolve();
 }
-export function loadStateForCurrentAccountOnce() {
-    initStateLoading();
+export function loadStateForCurrentAccountOnce(options) {
+    initStateLoading(options);
     return currentAccountStatePromise;
 }
-export default function loadStateForAllAccountsOnce() {
-    initStateLoading();
+export default function loadStateForAllAccountsOnce(options) {
+    initStateLoading(options);
     return allAccountsStatePromise;
 }

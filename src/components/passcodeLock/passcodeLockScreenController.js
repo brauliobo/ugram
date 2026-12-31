@@ -10,6 +10,7 @@ import DeferredIsUsingPasscode from '@lib/passcode/deferredIsUsingPasscode';
 import {takeEncryptionKeyHandoff} from '@lib/passcode/keyHandoff';
 import EncryptionKeyStore from '@lib/passcode/keyStore';
 import StaticUtilityClass from '@lib/staticUtilityClass';
+import {registerLockScreenPort} from '@lib/uiHostPort';
 
 class PasscodeLockScreenController extends StaticUtilityClass {
   static getIsLocked() {
@@ -138,4 +139,8 @@ PasscodeLockScreenController.appStartupDeferred = deferredPromise();
 PasscodeLockScreenController.savedHash = '';
 
 export default PasscodeLockScreenController;
+registerLockScreenPort({
+  lock: (...args) => PasscodeLockScreenController.lock(...args),
+  unlock: (...args) => PasscodeLockScreenController.unlock(...args)
+});
 MOUNT_CLASS_TO.PasscodeLockScreenControler = PasscodeLockScreenController;

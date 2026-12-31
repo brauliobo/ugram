@@ -511,6 +511,23 @@ export class AppNavigationController {
         }, 100);
     }
 }
+import {registerNavigationPort} from '@lib/uiHostPort';
+import {
+  registerCallAudioAssetPort,
+  registerGroupCallAudioAssetPort,
+  registerPttControllerPort
+} from '@lib/calls/ports';
+import getCallAudioAsset from '@components/call/getAudioAsset';
+import getGroupCallAudioAsset from '@components/groupCall/getAudioAsset';
+import {createPttController} from '@components/groupCall/pttController';
+
 const appNavigationController = new AppNavigationController();
+registerNavigationPort({
+  reload: (url) => appNavigationController.reload(url),
+  navigateToUrl: (url) => appNavigationController.navigateToUrl(url)
+});
+registerCallAudioAssetPort(getCallAudioAsset);
+registerGroupCallAudioAssetPort(getGroupCallAudioAsset);
+registerPttControllerPort(createPttController);
 MOUNT_CLASS_TO.appNavigationController = appNavigationController;
 export default appNavigationController;

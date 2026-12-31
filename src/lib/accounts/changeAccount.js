@@ -1,4 +1,4 @@
-import appNavigationController from '@components/appNavigationController';
+import {getNavigationPort} from '@lib/uiHostPort';
 import {CURRENT_ACCOUNT_QUERY_PARAM} from '@lib/accounts/constants';
 import {getPlatformMultimodal, getPlatformShell} from '@/ugram/platform';
 
@@ -24,6 +24,6 @@ export function changeAccount(accountNumber, newTab = false, preserveHash) {
   if(newTab) {
     getPlatformShell().openExternal?.(url.toString());
   } else {
-    appNavigationController.reload(url);
+    getNavigationPort().reload(url);
   }
 }

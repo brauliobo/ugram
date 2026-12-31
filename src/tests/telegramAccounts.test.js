@@ -4,12 +4,7 @@ const {reloadMock} = vi.hoisted(() => ({
   reloadMock: vi.fn()
 }));
 
-vi.mock('@components/appNavigationController', () => ({
-  default: {
-    reload: reloadMock
-  }
-}));
-
+import {registerNavigationPort} from '@lib/uiHostPort';
 import {changeAccount} from '@lib/accounts/changeAccount';
 import {resetPlatformAdapter} from '@/ugram/platform';
 import multimodalController from '@/ugram/multimodal/controller';
@@ -17,9 +12,14 @@ import {parseTelegramAccountNumber, setTelegramAccountsServices} from '@/ugram/m
 
 describe('native zero-reload Telegram account switching', () => {
   let prevElectronHelpers;
+  let unregisterNav;
 
   beforeEach(() => {
     reloadMock.mockReset();
+    unregisterNav = registerNavigationPort({
+      reload: reloadMock,
+      navigateToUrl: vi.fn()
+    });
     resetPlatformAdapter();
     prevElectronHelpers = window.electronHelpers;
     delete window.electronHelpers;
@@ -28,6 +28,8 @@ describe('native zero-reload Telegram account switching', () => {
   });
 
   afterEach(() => {
+    unregisterNav?.();
+    unregisterNav = undefined;
     resetPlatformAdapter();
     if(prevElectronHelpers === undefined) {
       delete window.electronHelpers;

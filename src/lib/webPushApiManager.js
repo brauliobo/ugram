@@ -15,7 +15,7 @@ import getServerMessageId from '@appManagers/utils/messageId/getServerMessageId'
 import AccountController from '@lib/accounts/accountController';
 import App from '@config/app';
 import apiManagerProxy from '@lib/apiManagerProxy';
-import appNavigationController from '@components/appNavigationController';
+import {getNavigationPort} from '@lib/uiHostPort';
 import Modes from '@config/modes';
 const PING_PUSH_INTERVAL = 10000;
 export class WebPushApiManager extends EventListenerBase {
@@ -155,7 +155,7 @@ export class WebPushApiManager extends EventListenerBase {
         }
         this.serviceMessagePort.addEventListener('pushClick', (payload) => {
             if (singleInstance.deactivatedReason) {
-                appNavigationController.reload();
+                getNavigationPort().reload();
                 return;
             }
             this.dispatchEvent('push_notification_click', payload);

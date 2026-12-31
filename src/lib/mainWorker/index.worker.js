@@ -2,6 +2,8 @@
 import '@lib/polyfill';
 import '@helpers/peerIdPolyfill';
 import cryptoWorker from '@lib/crypto/cryptoMessagePort';
+import lottieMessagePort from '@lib/lottie/lottieMessagePort';
+import App from '@config/app';
 import { setEnvironment } from '@environment/utils';
 import transportController from '@lib/mtproto/transports/controller';
 import MTProtoMessagePort from '@lib/mainWorker/mainMessagePort';
@@ -236,6 +238,7 @@ port.addMultipleEventsListeners({
     // },
 });
 log('MTProto start');
+appManagersManager.registerThreadedWorkerPort('lottie', lottieMessagePort, App.lottieWorkers);
 appManagersManager.start();
 appTabsManager.start();
 let isFirst = true;

@@ -34,6 +34,14 @@ vi.hoisted(() => {
   });
 });
 
+vi.mock('@backend', () => ({
+  default: {
+    langPack: {
+      getLanguages: vi.fn(async() => [])
+    }
+  }
+}));
+
 vi.mock('@lib/langPack', () => {
   const I18n = {
     format: (key, _plain, args) => (args?.length ? `${key}:${args.join(',')}` : key),
@@ -87,6 +95,7 @@ import AppSpellcheckManager, {
 } from '@appManagers/appSpellcheckManager';
 import {createUserPreferencesStore} from '@lib/userPreferences';
 import userPreferences from '@lib/userPreferences';
+import {registerUserPreferencesPort} from '@lib/userPreferencesPort';
 import {mountVueRegion, VueRegionMode} from '@/vue';
 import LanguageSettingsTab from '@components/vueTabs/LanguageSettingsTab.vue';
 
@@ -101,8 +110,10 @@ function createMemoryStorage() {
 
 describe('AppSpellcheckManager & LanguageSettingsTab spellcheck UI', () => {
   let prevElectronHelpers;
+  let unregisterPrefs;
 
   beforeEach(() => {
+    unregisterPrefs = registerUserPreferencesPort(userPreferences);
     prevElectronHelpers = window.electronHelpers;
     delete window.electronHelpers;
     userPreferences.clear();
@@ -112,6 +123,8 @@ describe('AppSpellcheckManager & LanguageSettingsTab spellcheck UI', () => {
   });
 
   afterEach(() => {
+    unregisterPrefs?.();
+    unregisterPrefs = undefined;
     if(prevElectronHelpers === undefined) {
       delete window.electronHelpers;
     } else {

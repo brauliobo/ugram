@@ -4,8 +4,6 @@ import { MOUNT_CLASS_TO } from '@config/debug';
 import callbackify from '@helpers/callbackify';
 import deferredPromise from '@helpers/cancellablePromise';
 import cryptoMessagePort from '@lib/crypto/cryptoMessagePort';
-import lottieMessagePort from '@lib/lottie/lottieMessagePort';
-import { THREADED_WORKER_TYPES } from '@lib/threadedWorkerTypes';
 import MTProtoMessagePort from '@lib/mainWorker/mainMessagePort';
 import { AppStoragesManager } from '@appManagers/appStoragesManager';
 import createManagers from '@appManagers/createManagers';
@@ -23,24 +21,7 @@ export class AppManagersManager {
     constructor() {
         this._isServiceWorkerOnline = CAN_USE_SERVICE_WORKER;
         this.threadedSharedWorkers = {};
-        for (const { type, superMessagePort, threads } of THREADED_WORKER_TYPES.map((type) => {
-            return {
-                type,
-                superMessagePort: type === 'crypto' ? cryptoMessagePort : lottieMessagePort,
-                threads: type === 'crypto' ? App.cryptoWorkers : App.lottieWorkers
-            };
-        })) {
-            this.threadedSharedWorkers[type] = {
-                urls: [],
-                attached: 0,
-                promise: deferredPromise(),
-                superMessagePort,
-                threads
-            };
-            this.threadedSharedWorkers[type].promise.then(() => {
-                this.threadedSharedWorkers[type].promise = undefined;
-            });
-        }
+        this.registerThreadedWorkerPort('crypto', cryptoMessagePort, App.cryptoWorkers);
         this.stateManagersByAccount = {
             1: new AppStateManager(1),
             2: new AppStateManager(2),
@@ -58,6 +39,22 @@ export class AppManagersManager {
                 });
             };
         });
+    }
+    registerThreadedWorkerPort(type, superMessagePort, threads) {
+        if(!type || !superMessagePort) {
+            throw new Error(`Threaded worker port "${type}" requires a superMessagePort`);
+        }
+        const entry = {
+            urls: [],
+            attached: 0,
+            promise: deferredPromise(),
+            superMessagePort,
+            threads
+        };
+        entry.promise.then(() => {
+            entry.promise = undefined;
+        });
+        this.threadedSharedWorkers[type] = entry;
     }
     start() {
         const port = MTProtoMessagePort.getInstance();
@@ -83,6 +80,9 @@ export class AppManagersManager {
         port.addEventListener('threadedPort', (type, source, event) => {
             var _a;
             const threadedWorker = this.threadedSharedWorkers[type];
+            if(!threadedWorker) {
+                throw new Error(`Threaded worker port "${type}" has not been registered`);
+            }
             const port = event.ports[0];
             // A threaded worker can post its MessagePort before createProxyWorkerURLs
             // has populated urls, so cap by the configured thread count instead.
@@ -95,7 +95,11 @@ export class AppManagersManager {
             (_a = threadedWorker.promise) === null || _a === void 0 ? void 0 : _a.resolve();
         });
         port.addEventListener('createProxyWorkerURLs', ({ originalUrl, blob, type }) => {
-            const { urls, threads } = this.threadedSharedWorkers[type];
+            const threadedWorker = this.threadedSharedWorkers[type];
+            if(!threadedWorker) {
+                throw new Error(`Threaded worker port "${type}" has not been registered`);
+            }
+            const { urls, threads } = threadedWorker;
             let length = urls.length;
             if (!length) {
                 urls.push(originalUrl);
