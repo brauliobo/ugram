@@ -164,6 +164,11 @@ export const signalingMethods = {
   onUpdate(update) {
     switch(update['@type']) {
       case 'updatePhoneCallConnectionState': {
+        if(update.connectionState === 'failed') {
+          this.hangUp('phoneCallDiscardReasonDisconnect');
+          this.p2pConnectionState = update.connectionState;
+          break;
+        }
         this.p2pConnectionState = update.connectionState;
         if(update.connectionState === 'connected' && this.connectedAt === undefined) {
           this.connectedAt = Date.now();
@@ -171,9 +176,6 @@ export const signalingMethods = {
         // a live engine state supersedes the EXCHANGING_KEYS override
         this._connectionState = undefined;
         this.dispatchEvent('state', this.connectionState);
-        if(update.connectionState === 'failed') {
-          this.hangUp('phoneCallDiscardReasonDisconnect');
-        }
         break;
       }
       case 'updatePhoneCallMediaState': {

@@ -284,10 +284,7 @@ describe('Call signaling characterization suite (guards C1 transport extraction)
     dropped.onUpdate({'@type': 'updatePhoneCallConnectionState', connectionState: 'failed'});
     await flushMicrotasks();
     expect(dropped.connectionState).toBe(CALL_STATE.CLOSED);
-    // Characterization note: today's code sets p2pConnectionState = 'failed' (making
-    // connectionState === CLOSED and isClosing === true) BEFORE calling hangUp(),
-    // so hangUp() exits early and never sends discardCall on ICE failure.
-    expect(discardCall).not.toHaveBeenCalled();
+    expect(discardCall).toHaveBeenCalledWith('drop-1', expect.any(Number), {_: 'phoneCallDiscardReasonDisconnect'}, false);
 
     // Subcase B: forged g_a_hash fails commitment check before touching dh.g_a
     const forgedHash = controller.createCallInstance({isOutgoing: false, interlocutorUserId: 302});
