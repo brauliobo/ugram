@@ -317,7 +317,7 @@ onMounted(() => {
         void controller.refreshBlocked();
     }, lifecycle, props.eventSource);
     subscribeToRootScopeEvent('privacy_update', (update) => {
-        const key = convertKeyToInputKey(update.key._);
+        const key = backend.model.privacy.privacyKeyInputName(update.key);
         void controller.refreshPrivacyRow(key);
     }, lifecycle, props.eventSource);
     subscribeToRootScopeEvent('settings_updated', ({key, value}) => {

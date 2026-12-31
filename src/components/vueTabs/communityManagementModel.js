@@ -1,5 +1,6 @@
 import {canSaveCommunityEdit, hasCommunityEditChanges, saveCurrentCommunityAvatar} from '@components/communities/communityEditState';
 import backend from '@backend';
+import {PeerFullKind} from '@backend/model';
 export function getCommunityPeerKind(peer) {
     if(backend.model.peer.isBot(peer)) {
         return 'bot';
@@ -173,12 +174,12 @@ export function createCommunityEditController(options) {
     return {
         async load() {
                 let community = await backend.chats.getChat(options.communityId);
-                if ((community === null || community === void 0 ? void 0 : community._) !== 'community' && (community === null || community === void 0 ? void 0 : community._) !== 'communityForbidden') {
+                if(!backend.model.peer.isCommunity(community)) {
                     await backend.communities.reloadCommunity(options.communityId, false);
                     community = (await backend.chats.getChat(options.communityId));
                 }
                 const full = await backend.profile.getChatFull(options.communityId);
-                if ((community === null || community === void 0 ? void 0 : community._) !== 'community' && (community === null || community === void 0 ? void 0 : community._) !== 'communityForbidden' || (full === null || full === void 0 ? void 0 : full._) !== 'communityFull') {
+                if(!backend.model.peer.isCommunity(community) || backend.model.peer.fullKind(full) !== PeerFullKind.COMMUNITY) {
                     throw new Error('Community data is unavailable');
                 }
                 return { community, full };
@@ -446,9 +447,9 @@ export function createCommunityPendingRequestsController(options) {
                     });
                     if (disposed)
                         return;
-                    const known = new Set(state.requests.map((request) => getPeerId(request.peer)));
+                    const known = new Set(state.requests.map((request) => backend.model.peer.peerId(request.peer)));
                     state = Object.assign(Object.assign({}, state), { requests: state.requests.concat(result.requests.filter((request) => {
-                            const peerId = getPeerId(request.peer);
+                            const peerId = backend.model.peer.peerId(request.peer);
                             if (known.has(peerId))
                                 return false;
                             known.add(peerId);

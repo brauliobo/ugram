@@ -245,7 +245,7 @@ function saveContactSetting() {
     }
 }
 subscribeToRootScopeEvent('notify_settings', (update) => {
-    const inputKey = convertKeyToInputKey(update.peer._);
+    const inputKey = backend.model.notification.notifyPeerInputKey(update.peer);
     if(!isNotificationInputKey(inputKey))
         return;
     notifySettings.value = Object.assign(Object.assign({}, notifySettings.value), {[inputKey]: update.notify_settings});

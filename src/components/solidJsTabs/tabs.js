@@ -12,7 +12,6 @@ import {deleteFolder as deleteEditFolder, getEditFolderInitArgs} from '@componen
 import {createArchivedAdapter} from '@components/vueTabs/archivedAdapter';
 import {mountLegacyAnimation} from '@components/vueTabs/legacyAnimation';
 import appDownloadManager from '@lib/appDownloadManager';
-import backend from '@backend';
 import {openStoriesViewer} from '@components/stories/storyViewerMount';
 import {getAppSidebarLeft} from '@components/sidebarLeft/getAppSidebarLeft';
 import {createTabBridge} from '@components/solidJsTabs/tabs/tabBridge';

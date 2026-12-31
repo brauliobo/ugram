@@ -442,7 +442,7 @@ export function createEditChatController(options) {
             })
           );
         }
-        const linkedCommunityId = getLinkedCommunityId(chat);
+        const linkedCommunityId = backend.model.peer.linkedCommunityId(chat);
         if(linkedCommunityId) {
           extraRequests.push(
             Promise.resolve(backend.chats.getChat(linkedCommunityId)).then((community) => {
@@ -461,7 +461,7 @@ export function createEditChatController(options) {
             })
           );
         }
-        const canInviteLinks = !!chat && hasRights(chat, 'invite_links');
+        const canInviteLinks = !!chat && backend.model.peer.hasRights(chat, 'invite_links');
         if(canInviteLinks) {
           extraRequests.push(
             Promise.resolve(backend.chats.getExportedChatInvites({

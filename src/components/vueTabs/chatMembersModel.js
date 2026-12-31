@@ -85,8 +85,8 @@ export function createChatMembersController(options) {
                 ]);
                 if (disposed)
                     return;
-                if (!isChatMembersChat(chat)) {
-                    throw new Error(`Unsupported chat type for members tab: ${chat._}`);
+                if(!isChatMembersChat(chat)) {
+                    throw new Error(`Unsupported chat type for members tab: ${backend.model.peer.kind(chat)}`);
                 }
                 return getChatMembersState(chat, isBroadcast, channelFull, appConfig.hidden_members_group_size_min || 0, {
                     canChangePermissions,

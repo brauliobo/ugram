@@ -117,7 +117,10 @@ export function getInitialReactionSettings(chatFull, isBroadcast) {
 }
 
 export function getReactionMode(reactions) {
-  return reactions?._ || 'chatReactionsNone';
+  const kind = backend.model.reaction.chatReactionsKind(reactions);
+  if(kind === ChatReactionsKind.ALL) return 'chatReactionsAll';
+  if(kind === ChatReactionsKind.SOME) return 'chatReactionsSome';
+  return 'chatReactionsNone';
 }
 
 export function getReactionArtworkDoc(availableReaction) {

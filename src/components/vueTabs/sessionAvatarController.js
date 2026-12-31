@@ -612,7 +612,7 @@ export function createSessionAvatarController(options, dependencies = {}) {
       return;
     }
     const peer = resolvePeer(true);
-    const nextPhoto = getPeerPhoto(peer);
+    const nextPhoto = backend.model.peer.photo(peer);
     const nextPhotoId = nextPhoto?.photo_id;
     const needsRecovery = snapshot.hasPhoto && (!snapshot.imageUrl || snapshot.imageError || !!snapshot.error);
     const photoChanged = nextPhotoId !== currentPhotoId || (!!nextPhoto !== snapshot.hasPhoto);

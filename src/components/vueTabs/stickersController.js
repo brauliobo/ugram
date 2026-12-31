@@ -112,7 +112,7 @@ export function createStickersController(options) {
       snapshot.changing[key] = true;
       emit();
       try {
-        const full = await backend.stickers.getStickerSet(getStickerSetInputById(set));
+        const full = await backend.stickers.getStickerSet(backend.model.input.stickerSetRef({kind: StickerSetRefKind.ID, stickerSet: set}));
         const changed = await backend.stickers.toggleStickerSet(full.set);
         if(disposed)
           return false;
