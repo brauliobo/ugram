@@ -1,7 +1,6 @@
 import PopupPinMessage from '@components/popups/unpinMessage';
 import PinnedMessageBorder from '@components/chat/pinnedMessageBorder';
 import {wrapReplyDivAndCaption} from '@components/chat/replyContainer';
-import rootScope from '@lib/rootScope';
 import ListenerSetter from '@helpers/listenerSetter';
 import {getHeavyAnimationPromise} from '@hooks/useHeavyAnimationCheck';
 import {i18n, I18n} from '@lib/langPack';
@@ -23,7 +22,7 @@ import {FontFullBold} from '@config/font';
 import TopbarPlate, {createTopbarPlate} from '@components/chat/topbarPlate';
 import getWebPageActionOnClick from '@components/chat/getWebPageActionOnClick';
 import {translatesMessage} from '@components/chat/chatType';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 import {KeyboardMarkupKind, MediaKind, SearchFilterKind} from '@backend/model';
 function createPinnedMessagePlateBody({menu, border, mediaContainer, subtitleContainer, counterContainer, actionContainer, onFollow}) {
     const fragment = document.createDocumentFragment();
@@ -176,7 +175,7 @@ export default function createChatPinnedMessage(topbar, chat) {
     }
     let pendingPinnedRefreshAnchor;
     let hasPendingPinnedRefresh = false;
-    listenerSetter.add(rootScope)('peer_pinned_messages', ({peerId}) => {
+    listenerSetter.own(backend.events.on(BACKEND_EVENTS.PEER_PINNED_MESSAGES, ({peerId}) => {
         if(peerId !== chat.peerId)
             return;
         if(userHidden) {
@@ -189,13 +188,13 @@ export default function createChatPinnedMessage(topbar, chat) {
             return;
         }
         triggerPinnedRefresh(anchorMid);
-    });
-    listenerSetter.add(rootScope)('peer_pinned_hidden', ({peerId}) => {
+    }));
+    listenerSetter.own(backend.events.on(BACKEND_EVENTS.PEER_PINNED_HIDDEN, ({peerId}) => {
         if(peerId !== chat.peerId)
             return;
         userHidden = true;
         plateSetHidden(true);
-    });
+    }));
     // ────────────────────────────────────────────────────────────────────────
     // Implementation
     // ────────────────────────────────────────────────────────────────────────

@@ -2,7 +2,6 @@ import IS_TOUCH_SUPPORTED from '@environment/touchSupport';
 import ChatRecording from '@components/chat/recording/chatRecording';
 import {ButtonMenuSync} from '@components/buttonMenu';
 import ButtonIcon from '@components/buttonIcon';
-import rootScope from '@lib/rootScope';
 import I18n from '@lib/langPack';
 import ButtonCorner from '@components/buttonCorner';
 import cancelEvent from '@helpers/dom/cancelEvent';
@@ -13,7 +12,7 @@ import wrapDraftText from '@lib/richTextProcessor/wrapDraftText';
 import Icon from '@components/icon';
 import createBadge from '@helpers/createBadge';
 import createContextMenu from '@helpers/dom/createContextMenu';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 
 export const constructElementMethods = {
   /** @internal — used to hot-reload the input state with freshly evaluated code */
@@ -299,20 +298,20 @@ export const constructElementMethods = {
     attachClickEvent(this.btnScheduled, () => {
       this.appImManager.openScheduled(this.chat.peerId);
     }, {listenerSetter: this.listenerSetter});
-    this.listenerSetter.add(rootScope)('scheduled_new', ({peerId}) => {
+    this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.SCHEDULED_NEW, ({peerId}) => {
       if(this.chat.peerId !== peerId) {
         return;
       }
       this.btnScheduled.classList.remove('hide');
-    });
-    this.listenerSetter.add(rootScope)('scheduled_delete', ({peerId}) => {
+    }));
+    this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.SCHEDULED_DELETE, ({peerId}) => {
       if(this.chat.peerId !== peerId) {
         return;
       }
       backend.messages.getScheduledMessages(this.chat.peerId).then((value) => {
         this.btnScheduled.classList.toggle('hide', !value.length);
       });
-    });
+    }));
   },
 
   constructReplyMarkup() {

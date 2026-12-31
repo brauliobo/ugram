@@ -1,7 +1,7 @@
-import {NULL_PEER_ID} from '@appManagers/constants';
 import findUpClassName from '@helpers/dom/findUpClassName';
 import {ScreenSize} from '@helpers/mediaSizes';
 import backend from '@backend';
+import {NULL_PEER_ID} from '@backend/constants';
 
 export const ConversationUserProfilePresentation = Object.freeze({
   modal: 'modal',

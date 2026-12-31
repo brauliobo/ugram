@@ -3,7 +3,6 @@ import { attachContextMenuListener } from '@helpers/dom/attachContextMenuListene
 import cancelEvent from '@helpers/dom/cancelEvent';
 import ListenerSetter from '@helpers/listenerSetter';
 import { getMiddleware } from '@helpers/middleware';
-import rootScope from '@lib/rootScope';
 import { ButtonMenuSync } from '@components/buttonMenu';
 import PopupPremium from '@components/popups/premium';
 import ChatContextMenu from '@components/chat/contextMenu';
@@ -16,7 +15,7 @@ export default class SendMenu {
         this.createMenu();
     }
     setPeerParams(params) {
-        this.type = params.peerId === rootScope.myId ? 'reminder' : 'schedule';
+        this.type = params.peerId === backend.session.peekMyId() ? 'reminder' : 'schedule';
         this.isPaid = params.isPaid;
     }
     createButtons() {
@@ -87,7 +86,7 @@ export default class SendMenu {
                                 return;
                             }
                             const stickerDocId = reaction.document_id;
-                            if (!rootScope.premium && !reactionsMenu.freeCustomEmoji.has(stickerDocId)) {
+                            if (!backend.session.peekPremium() && !reactionsMenu.freeCustomEmoji.has(stickerDocId)) {
                                 PopupPremium.show({ feature: 'premium_stickers' });
                                 return;
                             }

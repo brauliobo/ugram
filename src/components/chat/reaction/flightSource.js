@@ -4,7 +4,6 @@ import wrapSticker from '@components/wrappers/sticker';
 import LottiePlayer from '@lib/lottie/lottiePlayer';
 import {getMiddleware} from '@helpers/middleware';
 import liteMode from '@helpers/liteMode';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import CustomEmojiElement from '@lib/customEmoji/element';
 import noop from '@helpers/noop';
 import {FLIGHT_SOURCE_SIZE, isDocCached} from '@components/chat/reaction/shared';
@@ -25,7 +24,7 @@ function getMediaDimensions(media) {
 
 function getReactionStickerDoc(reaction) {
   if(backend.model.reaction.isEmoji(reaction)) {
-    return callbackify(apiManagerProxy.getReaction(reaction.emoticon), (availableReaction) => {
+    return callbackify(backend.reactions.peekReaction(reaction.emoticon), (availableReaction) => {
       if(!availableReaction) {
         return;
       }

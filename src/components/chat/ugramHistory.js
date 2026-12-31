@@ -14,7 +14,7 @@ import {
   setInvalidateSummaryCacheCallback,
   syncGroupedDeletedBubbles
 } from '@components/chat/bubbles/ugramCollapsedBars';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 
 export {
   applyScheduledBubbleCollapse,
@@ -52,22 +52,22 @@ function ensureSummaryInvalidationListeners() {
         return;
     }
     summaryInvalidationListenersInited = true;
-    rootScope.addEventListener('history_delete', (payload) => {
+    backend.events.addEventListener(BACKEND_EVENTS.HISTORY_DELETE, (payload) => {
         invalidateUgramHistorySummaryCache(payload?.peerId);
     });
-    rootScope.addEventListener('history_edit', (payload) => {
+    backend.events.addEventListener(BACKEND_EVENTS.HISTORY_EDIT, (payload) => {
         invalidateUgramHistorySummaryCache(payload?.peerId ?? payload?.message?.peerId);
     });
-    rootScope.addEventListener('message_edit', (payload) => {
+    backend.events.addEventListener(BACKEND_EVENTS.MESSAGE_EDIT, (payload) => {
         invalidateUgramHistorySummaryCache(payload?.message?.peerId ?? payload?.peerId);
     });
-    rootScope.addEventListener('ugram_history_updated', (payload) => {
+    backend.events.addEventListener(BACKEND_EVENTS.LOCAL_HISTORY_UPDATED, (payload) => {
         invalidateUgramHistorySummaryCache(payload?.peerId);
     });
-    rootScope.addEventListener('ugram_history_cleared', () => {
+    backend.events.addEventListener(BACKEND_EVENTS.LOCAL_HISTORY_CLEARED, () => {
         invalidateUgramHistorySummaryCache();
     });
-    rootScope.addEventListener('state_cleared', () => {
+    backend.events.addEventListener(BACKEND_EVENTS.STATE_CLEARED, () => {
         invalidateUgramHistorySummaryCache();
     });
 }

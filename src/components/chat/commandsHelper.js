@@ -1,7 +1,6 @@
 import AutocompletePeerHelper from '@components/chat/autocompletePeerHelper';
 import processPeerFullForCommands from '@components/chat/processPeerFullForCommands';
 import hideCommandAutocomplete from '@components/chat/hideCommandAutocomplete';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import backend from '@backend';
 export default class CommandsHelper extends AutocompletePeerHelper {
     constructor(appendTo, controller, chatInput) {
@@ -10,7 +9,7 @@ export default class CommandsHelper extends AutocompletePeerHelper {
             const botPeerId = targetElement.dataset.peerId.toPeerId();
             let innerHTML = target.querySelector(`.${AutocompletePeerHelper.BASE_CLASS_LIST_ELEMENT}-name`).innerHTML;
             if (chatInput.chat.peerId.isAnyChat()) {
-                const username = backend.model.peer.activeUsernames(apiManagerProxy.getPeer(botPeerId))[0];
+                const username = backend.model.peer.activeUsernames(backend.peers.peekPeer(botPeerId))[0];
                 if (username) {
                     innerHTML += '@' + username;
                 }

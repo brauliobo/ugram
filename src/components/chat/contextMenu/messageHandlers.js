@@ -17,7 +17,6 @@ import PopupPremium from '@components/popups/premium';
 import AppStatisticsTab from '@components/sidebarRight/tabs/statistics';
 import {ChatType} from '@components/chat/chatType';
 import {formatFullSentTime} from '@helpers/date';
-import rootScope from '@lib/rootScope';
 import InputField from '@components/inputField';
 import getRichValueWithCaret from '@helpers/dom/getRichValueWithCaret';
 import deepEqual from '@helpers/object/deepEqual';
@@ -46,7 +45,7 @@ export async function createChecklistItemSubmenu(ctx, {middleware}) {
     {
       icon: completion ? 'checklist_undone' : 'checklist_done',
       text: completion ? 'ChecklistUncheck' : 'ChecklistCheck',
-      verify: () => backend.model.media.isTodoOthersCanComplete(message.media.todo) || message.fromId === rootScope.myId,
+      verify: () => backend.model.media.isTodoOthersCanComplete(message.media.todo) || message.fromId === backend.session.peekMyId(),
       onClick: () => {
         backend.messages.updateTodo({
           peerId: message.peerId,
@@ -347,7 +346,7 @@ export function onStopPoll(ctx) {
 }
 
 export async function onAddTaskClick(ctx) {
-  if(!rootScope.premium) {
+  if(!backend.session.peekPremium()) {
     PopupPremium.show();
     return;
   }

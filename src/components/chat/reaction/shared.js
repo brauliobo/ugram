@@ -1,4 +1,4 @@
-import apiManagerProxy from '@lib/apiManagerProxy';
+import backend from '@backend';
 
 export const CLASS_NAME = 'reaction';
 export const TAG_NAME = CLASS_NAME + '-element';
@@ -51,6 +51,6 @@ export function isDocCached(doc) {
   if(!doc) {
     return false;
   }
-  const cacheContext = apiManagerProxy.getCacheContext(doc);
+  const cacheContext = backend.files.peekCacheContext(doc);
   return !!(cacheContext.downloaded || cacheContext.url);
 }

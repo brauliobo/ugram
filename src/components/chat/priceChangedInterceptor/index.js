@@ -1,11 +1,10 @@
 import accumulate from '@helpers/array/accumulate';
 import memoizeAsyncWithTTL from '@helpers/memoizeAsyncWithTTL';
 import safeAssign from '@helpers/object/safeAssign';
-import rootScope from '@lib/rootScope';
 import { setReservedStars } from '@stores/stars';
 import { PAYMENT_REJECTED } from '@components/chat/paidMessagesInterceptor';
 import showPriceChangedTooltip from '@components/chat/priceChangedInterceptor/priceChangedTooltip';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 class PriceChangedInterceptor {
     constructor(args) {
         this.pendingRequests = [];
@@ -13,7 +12,7 @@ class PriceChangedInterceptor {
         this.getStarsAmountForUser = memoizeAsyncWithTTL((userId) => backend.users.getStarsAmount(userId, true), (userId) => userId, 1000);
     }
     init() {
-        this.listenerSetter.add(rootScope)('insufficent_stars_for_message', async({ requestId, messageCount, invokeApiArgs, reservedStars }) => {
+        this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.INSUFFICIENT_STARS_FOR_MESSAGE, async({ requestId, messageCount, invokeApiArgs, reservedStars }) => {
             reservedStars && setReservedStars(prev => Math.max(0, prev - reservedStars));
             const apiCallParams = invokeApiArgs[1];
             const peer = 'peer' in apiCallParams ? apiCallParams.peer : 'to_peer' in apiCallParams ? apiCallParams.to_peer : undefined;
@@ -29,12 +28,12 @@ class PriceChangedInterceptor {
                 requestId,
                 messageCount
             });
-        });
-        this.listenerSetter.add(rootScope)('fulfill_repaid_message', ({ requestId }) => {
+        }));
+        this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.FULFILL_REPAID_MESSAGE, ({ requestId }) => {
             this.pendingRequests = this.pendingRequests.filter(r => r.id !== requestId);
             if (!this.pendingRequests.length)
                 this.closeTooltip();
-        });
+        }));
     }
     async getAndUpdateStarsAmountIfNecessary(peerId) {
         if (!peerId.isUser())

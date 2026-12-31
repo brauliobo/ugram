@@ -1,9 +1,8 @@
 import {ChatType} from '@components/chat/chatType';
-import {REPLIES_PEER_ID} from '@appManagers/constants';
 import backend from '@backend';
 
 export function shouldRenderGotoOriginalButton({savedFrom, chatType, peerId, myId, fwdFrom, isGroup = false} = {}) {
-    if(!savedFrom || peerId === REPLIES_PEER_ID) {
+    if(!savedFrom || peerId === backend.constants.repliesPeerId) {
         return false;
     }
     if(chatType === ChatType.Pinned) {

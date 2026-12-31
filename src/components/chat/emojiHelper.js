@@ -6,7 +6,6 @@ import mediaSizes from '@helpers/mediaSizes';
 import { getMiddleware } from '@helpers/middleware';
 import attachStickerViewerListeners from '@components/stickerViewer';
 import ListenerSetter from '@helpers/listenerSetter';
-import rootScope from '@lib/rootScope';
 import backend from '@backend';
 export default class EmojiHelper extends AutocompleteHelper {
     constructor(appendTo, controller, chatInput) {
@@ -44,7 +43,7 @@ export default class EmojiHelper extends AutocompleteHelper {
         const customEmojis = new Map();
         const inner = this.innerList = document.createElement('span');
         container.append(inner);
-        if (!rootScope.premium) {
+        if (!backend.session.peekPremium()) {
             emojis = emojis.filter((emoji) => this.chatInput.emoticonsDropdown.canUseEmoji(emoji, false));
         }
         emojis.forEach((emoji) => {
@@ -150,7 +149,7 @@ export default class EmojiHelper extends AutocompleteHelper {
             let emojis = emojiList.document_id.map((docId) => ({ docId, emoji: '' }));
             // * the result is custom emoji only — drop the ones a non-premium user can't use here,
             // * otherwise render() would show an empty strip instead of hiding it
-            if (!rootScope.premium) {
+            if (!backend.session.peekPremium()) {
                 emojis = emojis.filter((emoji) => this.chatInput.emoticonsDropdown.canUseEmoji(emoji, false));
             }
             this.render(emojis, true, middleware);

@@ -17,10 +17,9 @@ import cloneDOMRect from '@helpers/dom/cloneDOMRect';
 import PopupPremium from '@components/popups/premium';
 import {ChatType} from '@components/chat/chatType';
 import {formatFullSentTime} from '@helpers/date';
-import rootScope from '@lib/rootScope';
 import createReactionContextMenu from '@components/chat/reactionContextMenu';
 import PopupStarReaction from '@components/popups/starReaction';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 
 export function getReactionsMenuPadding(position) {
   const size = 36;
@@ -233,7 +232,7 @@ export async function initReactionsMenu(ctx) {
     return {};
   }
   const reactions = ctx.message.reactions;
-  const tags = ctx.message.peerId === rootScope.myId && (!reactions || backend.model.reaction.areReactionsAsTags(reactions));
+  const tags = ctx.message.peerId === backend.session.peekMyId() && (!reactions || backend.model.reaction.areReactionsAsTags(reactions));
   const reactionsMessage = backend.model.message.isRegular(ctx.message) ?
     await backend.messages.getGroupsFirstMessage(ctx.message) :
     ctx.message;
@@ -251,7 +250,7 @@ export async function initReactionsMenu(ctx) {
         PopupElement.createPopup(PopupStarReaction, reactionsMessage.peerId, reactionsMessage.mid, ctx.chat);
         return;
       }
-      if(!rootScope.premium && tags) {
+      if(!backend.session.peekPremium() && tags) {
         PopupPremium.show({feature: 'saved_tags'});
         return;
       }
@@ -342,7 +341,7 @@ export async function openReactionContextMenu(ctx, reactionElement, reactionsEle
   appDocument.addEventListener('pointerdown', cancelPending, {capture: true, once: true});
   appDocument.addEventListener('keydown', cancelPending, {capture: true, once: true});
   middleware.onClean(removePendingListeners);
-  reactionListenerSetter.add(rootScope)('history_delete', ({peerId, msgs}) => {
+  reactionListenerSetter.own(backend.events.on(BACKEND_EVENTS.HISTORY_DELETE, ({peerId, msgs}) => {
     if(peerId !== context.peerId || !msgs.has(context.mid)) {
       return;
     }
@@ -351,7 +350,7 @@ export async function openReactionContextMenu(ctx, reactionElement, reactionsEle
     } else {
       contextMenuController.close();
     }
-  });
+  }));
   let result;
   try {
     result = await createReactionContextMenu({

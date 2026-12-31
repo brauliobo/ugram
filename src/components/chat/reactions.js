@@ -2,7 +2,6 @@ import forEachReverse from '@helpers/array/forEachReverse';
 import callbackifyAll from '@helpers/callbackifyAll';
 import positionElementByIndex from '@helpers/dom/positionElementByIndex';
 import { makeMediaSize } from '@helpers/mediaSize';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import appImManager from '@lib/appImManager';
 import { CustomEmojiRendererElement } from '@lib/customEmoji/renderer';
 import rootScope from '@lib/rootScope';
@@ -29,7 +28,7 @@ const PAID_REACTION_AVAILABLE = new Map();
 function getPaidReactionAvailable(peerId) {
     let value = PAID_REACTION_AVAILABLE.get(peerId);
     if(value === undefined) {
-        const cachedFull = apiManagerProxy.getCachedFullPeer?.(peerId) ?? getCachedFullPeer(peerId);
+        const cachedFull = backend.profile.peekFullPeer(peerId) ?? getCachedFullPeer(peerId);
         if(cachedFull) {
             value = backend.model.peer.isPaidReactionsAvailable(cachedFull);
             PAID_REACTION_AVAILABLE.set(peerId, value);
@@ -55,7 +54,7 @@ rootScope.addEventListener('saved_tags', ({ savedPeerId, tags }) => {
     REACTIONS_ELEMENTS.forEach((set) => {
         set.forEach((reactionsElement) => {
             const context = reactionsElement.getContext();
-            if (context.peerId === rootScope.myId && reactionsElement.getType() === ReactionLayoutType.Tag) {
+            if (context.peerId === backend.session.peekMyId() && reactionsElement.getType() === ReactionLayoutType.Tag) {
                 reactionsElement.render();
             }
         });
@@ -100,7 +99,7 @@ export default class ReactionsElement extends HTMLElement {
         return this.sorted;
     }
     shouldUseTagsForContext(context) {
-        if (context.peerId !== rootScope.myId) {
+        if (context.peerId !== backend.session.peekMyId()) {
             return false;
         }
         const reactions = context.reactions;

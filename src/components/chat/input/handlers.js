@@ -1,7 +1,6 @@
 import IS_TOUCH_SUPPORTED from '@environment/touchSupport';
 import {toastNew} from '@components/toast';
 import showScheduleSendingPopup from '@components/popups/scheduleSendingPopup';
-import rootScope from '@lib/rootScope';
 import {IS_MOBILE} from '@environment/userAgent';
 import findUpClassName from '@helpers/dom/findUpClassName';
 import cancelEvent from '@helpers/dom/cancelEvent';
@@ -132,7 +131,7 @@ export const inputHandlerMethods = {
 
   async canSendWhenOnline() {
     const peerId = this.chat.peerId;
-    if(rootScope.myId === peerId || !peerId.isUser()) {
+    if(backend.session.peekMyId() === peerId || !peerId.isUser()) {
       return false;
     }
     if(!(await backend.users.isUserOnlineVisible(peerId))) {

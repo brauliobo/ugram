@@ -10,6 +10,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 import appDownloadManager from '@lib/appDownloadManager';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import wrapPhoto from '@components/wrappers/photo';
+import backend from '@backend';
 const THUMBNAIL_DATA_URL = 'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=';
 export function renderWebPagePreviewE2E() {
     return __awaiter(this, void 0, void 0, function* () {

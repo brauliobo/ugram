@@ -1,15 +1,14 @@
-import { VERIFICATION_CODES_BOT_ID } from '@appManagers/constants';
 import { wrapSlowModeLeftDuration } from '@components/wrappers/wrapDuration';
 import { formatFullSentTimeRaw, formatTime } from '@helpers/date';
 import eachSecond from '@helpers/eachSecond';
 import backend from '@backend';
 import {MediaKind} from '@backend/model';
 export function isMessageForVerificationBot(message) {
-    const isCorrectPeer = message.fromId === VERIFICATION_CODES_BOT_ID || backend.model.peer.peerId(message.peer_id) === VERIFICATION_CODES_BOT_ID;
+    const isCorrectPeer = message.fromId === backend.constants.verificationCodesPeerId || backend.model.peer.peerId(message.peer_id) === backend.constants.verificationCodesPeerId;
     return isCorrectPeer && backend.model.message.isRegular(message);
 }
 export function isVerificationBot(peerId) {
-    return peerId === VERIFICATION_CODES_BOT_ID;
+    return peerId === backend.constants.verificationCodesPeerId;
 }
 // * a guest-chat message (a guest bot's reply routed into this chat) carries guestchat_via_from —
 // * the visitor (the user who invoked the bot); message.fromId stays the bot itself

@@ -1,5 +1,6 @@
 import userPreferences from '@lib/userPreferences';
 import apiManagerProxy from '@lib/apiManagerProxy';
+import backend from '@backend';
 
 export const RECENT_HASHTAGS_NAMESPACE = 'recentHashtags';
 export const MAX_RECENT_HASHTAGS = 100;
@@ -303,7 +304,7 @@ export function collectChatHistoryHashtags(chat, maxMessages = MAX_HISTORY_MESSA
 
   try {
     const storageKey = chat.messagesStorageKey ||
-      (chat.peerId ? apiManagerProxy.getHistoryMessagesStorage?.(chat.peerId) : undefined);
+      (chat.peerId ? backend.messages.peekHistoryMessagesStorageKey(chat.peerId) : undefined);
     const cache = storageKey ? apiManagerProxy.mirrors?.messages?.[storageKey] : undefined;
     if(cache && typeof cache === 'object') {
       const mids = Object.keys(cache)

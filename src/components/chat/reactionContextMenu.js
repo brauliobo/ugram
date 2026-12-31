@@ -15,7 +15,6 @@ import {openPeerProfile} from '@components/chat/userProfileRouting';
 import IS_TOUCH_SUPPORTED from '@environment/touchSupport';
 import deleteParticipantReaction from '@components/chat/deleteParticipantReaction';
 import replaceContent from '@helpers/dom/replaceContent';
-import rootScope from '@lib/rootScope';
 import backend from '@backend';
 const MAX_VISIBLE_REACTORS = 6;
 async function getReactionPack(reaction) {
@@ -137,7 +136,7 @@ export default async function createReactionContextMenu({ chat, reactionElement,
         }
         buttons.push(reactionPackButton);
     }
-    const hasDeletableParticipant = canDelete && participantButtons.some(({ peerReaction, peerId }) => !backend.model.reaction.isMy(peerReaction) && peerId !== rootScope.myId);
+    const hasDeletableParticipant = canDelete && participantButtons.some(({ peerReaction, peerId }) => !backend.model.reaction.isMy(peerReaction) && peerId !== backend.session.peekMyId());
     if (IS_TOUCH_SUPPORTED && hasDeletableParticipant) {
         const hint = document.createElement('div');
         hint.classList.add('reaction-context-menu-hint');
@@ -182,7 +181,7 @@ export default async function createReactionContextMenu({ chat, reactionElement,
             }
         });
         const isMyReaction = backend.model.reaction.isMy(peerReaction);
-        if (!canDelete || isMyReaction || peerId === rootScope.myId) {
+        if (!canDelete || isMyReaction || peerId === backend.session.peekMyId()) {
             return;
         }
         const onDelete = (e) => {

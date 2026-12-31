@@ -1,4 +1,3 @@
-import rootScope from '@lib/rootScope';
 import PeerTitle from '@components/peerTitle';
 import {i18n} from '@lib/langPack';
 import cancelEvent from '@helpers/dom/cancelEvent';
@@ -181,7 +180,7 @@ export const topbarActionMethods = {
     const promise = handleChannelsTooMuch(() => {
       return isChannel ?
         backend.chats.joinChannel(chatId) :
-        backend.chats.addChatUser(chatId, rootScope.myId);
+        backend.chats.addChatUser(chatId, backend.session.peekMyId());
     });
     promise.then((result) => {
       if(backend.model.chatInvite.kind(result) === ChatInviteKind.WEB_VIEW) {

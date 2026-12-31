@@ -7,8 +7,6 @@ import { getPeer } from '@stores/peers';
 import { isChannelPeer, isMonoforumPeer } from '@stores/peerFlags';
 import safeAssign from '@helpers/object/safeAssign';
 import { i18n } from '@lib/langPack';
-import apiManagerProxy from '@lib/apiManagerProxy';
-import rootScope from '@lib/rootScope';
 import { avatarNew } from '@components/avatarNew';
 import { ButtonMenuSync } from '@components/buttonMenu';
 import ButtonMenuToggle from '@components/buttonMenuToggle';
@@ -17,7 +15,7 @@ import PeerTitle from '@components/peerTitle';
 import PopupPremium from '@components/popups/premium';
 import SetTransition from '@components/singleTransition';
 import getChatMembersString from '@components/wrappers/getChatMembersString';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 const SEND_AS_ANIMATION_DURATION = 300;
 export default class ChatSendAs {
     constructor(options) {
@@ -100,7 +98,7 @@ export default class ChatSendAs {
             if(sendAsPeerId.isUser()) {
                 subtitle.append(i18n('Chat.SendAs.PersonalAccount'));
             }
-            else if(sendAsPeerId === this.peerId && backend.model.peer.isMegagroup(apiManagerProxy.getPeer(this.peerId))) {
+            else if(sendAsPeerId === this.peerId && backend.model.peer.isMegagroup(backend.peers.peekPeer(this.peerId))) {
                 subtitle.append(i18n('VoiceChat.DiscussionGroup'));
             }
             else {
@@ -114,7 +112,7 @@ export default class ChatSendAs {
             textElement.append(title, subtitle);
             return {
                 onClick: idx ? async() => {
-                    if(sendAsPeer.needPremium && !rootScope.premium) {
+                    if(sendAsPeer.needPremium && !backend.session.peekPremium()) {
                         PopupPremium.show();
                         return;
                     }
@@ -273,7 +271,7 @@ export default class ChatSendAs {
                 return;
             Promise.all([
                 backend.chats.getSendAs(chatId, this.forPaidReaction),
-                apiManagerProxy.isPremiumFeaturesHidden()
+                backend.session.peekIsPremiumFeaturesHidden()
             ]).then(([sendAsPeers, isPremiumFeaturesHidden]) => {
                 if (!middleware())
                     return;
@@ -303,11 +301,11 @@ export default class ChatSendAs {
             const callback = () => {
                 this.onReady(container, skipAnimation);
                 if (!this.addedListener) {
-                    this.listenerSetter.add(rootScope)('peer_full_update', (peerId) => {
+                    this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.PEER_FULL_UPDATE, (peerId) => {
                         if (this.peerId === peerId) {
                             this.update();
                         }
-                    });
+                    }));
                     this.addedListener = true;
                 }
             };

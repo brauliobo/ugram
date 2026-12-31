@@ -8,7 +8,6 @@ import ButtonIcon from '@components/buttonIcon';
 import ButtonMenuToggle from '@components/buttonMenuToggle';
 import Button from '@components/button';
 import SendMenu from '@components/chat/sendContextMenu';
-import rootScope from '@lib/rootScope';
 import PopupPinMessage from '@components/popups/unpinMessage';
 import I18n, {i18n} from '@lib/langPack';
 import {canUploadAsWhenEditing} from '@components/chat/utils';
@@ -21,7 +20,6 @@ import MentionsHelper from '@components/chat/mentionsHelper';
 import HashtagsHelper from '@components/chat/hashtagsHelper';
 import InlineHelper from '@components/chat/inlineHelper';
 import debounce from '@helpers/schedulers/debounce';
-import {BOT_START_PARAM, SEND_WHEN_ONLINE_TIMESTAMP} from '@appManagers/constants';
 import PopupElement from '@components/popups';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import {ChatType} from '@components/chat/chatType';
@@ -37,8 +35,9 @@ import {wrapFormattedDuration} from '@components/wrappers/wrapDuration';
 import formatDuration from '@helpers/formatDuration';
 import openComposerAiEditor from '@components/chat/composerAiEditor';
 import {PEER_EXCEPTIONS, POSTING_NOT_ALLOWED_MAP, REPLY_IN_TOPIC} from '@components/chat/input/shared';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 import {AttachMenuPeerKind} from '@backend/model';
+import {BOT_START_PARAM, SEND_WHEN_ONLINE_TIMESTAMP} from '@backend/constants';
 
 function buildAttachMenuButtons(input) {
   return [{
@@ -161,7 +160,7 @@ function buildAttachMenuButtons(input) {
       if(input.editMsgId || input.ephemeralComposer) {
         return;
       }
-      return (!input.chat.isMonoforum && input.chat.peerId.isAnyChat()) || input.chat.isBot || input.chat.peerId === rootScope.myId;
+      return (!input.chat.isMonoforum && input.chat.peerId.isAnyChat()) || input.chat.isBot || input.chat.peerId === backend.session.peekMyId();
     }
   }, {
     icon: 'checkround',
@@ -177,7 +176,7 @@ function buildAttachMenuButtons(input) {
           return;
         }
       }
-      if(!rootScope.premium) {
+      if(!backend.session.peekPremium()) {
         PopupPremium.show();
         return;
       }
@@ -507,7 +506,7 @@ export function initPeerHelpersFinalize(input) {
     onRef: (element) => {
       input.btnSendContainer.append(element);
     },
-    withEffects: () => input.chat.peerId.isUser() && input.chat.peerId !== rootScope.myId,
+    withEffects: () => input.chat.peerId.isUser() && input.chat.peerId !== backend.session.peekMyId(),
     effect: input.effect,
     onEffect: input.setEffect
   });
@@ -521,13 +520,13 @@ export function initPeerHelpersFinalize(input) {
     }
   }
   input.attachMessageInputField();
-  input.listenerSetter.add(rootScope)('settings_updated', () => {
+  input.listenerSetter.own(backend.events.on(BACKEND_EVENTS.SETTINGS_UPDATED, () => {
     if(input.stickersHelper || input.emojiHelper) {
       input.previousQuery = '';
       input.checkAutocomplete();
     }
     input.messageInputField?.onFakeInput();
-  });
+  }));
   if(input.chat) {
     input.setChatListeners();
   }
@@ -562,10 +561,10 @@ export function initPeerHelpersFinalize(input) {
 
 export const chatListenerMethods = {
   setChatListeners() {
-    this.listenerSetter.add(rootScope)('global_privacy_update', () => {
+    this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.GLOBAL_PRIVACY_UPDATE, () => {
       this.updateGiftButtonVisibility();
-    });
-    this.listenerSetter.add(rootScope)('peer_full_update', (peerId) => {
+    }));
+    this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.PEER_FULL_UPDATE, (peerId) => {
       if(peerId === this.chat?.peerId) {
         this.updateGiftButtonVisibility();
         this.updateEphemeralComposer();
@@ -574,8 +573,8 @@ export const chatListenerMethods = {
           this.checkAutocomplete();
         }
       }
-    });
-    this.listenerSetter.add(rootScope)('draft_updated', ({peerId, threadId, monoforumThreadId, draft, force}) => {
+    }));
+    this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.DRAFT_UPDATED, ({peerId, threadId, monoforumThreadId, draft, force}) => {
       if(!draft && force && this.chat.peerId === peerId && this.chat.isMonoforum) {
         this.setDraft(draft, true, force);
         return;
@@ -590,7 +589,7 @@ export const chatListenerMethods = {
         this.saveDraftDebounced.clearTimeout();
       }
       this.setDraft(draft, true, force);
-    });
+    }));
     this.listenerSetter.add(this.appImManager)('peer_changing', (chat) => {
       if(this.chat === chat && (this.chat.type === ChatType.Chat || this.chat.type === ChatType.Discussion)) {
         this.saveDraft();
@@ -603,12 +602,12 @@ export const chatListenerMethods = {
         this.autocompleteHelperController.toggleListNavigation(true);
       }
     });
-    this.listenerSetter.add(rootScope)('scheduled_delete', ({peerId, mids}) => {
+    this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.SCHEDULED_DELETE, ({peerId, mids}) => {
       if(this.chat.type === ChatType.Scheduled && this.chat.peerId === peerId && mids.includes(this.editMsgId)) {
         this.onMessageSent();
       }
-    });
-    this.listenerSetter.add(rootScope)('history_delete', ({peerId, msgs}) => {
+    }));
+    this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.HISTORY_DELETE, ({peerId, msgs}) => {
       if(this.chat.peerId === peerId && !PEER_EXCEPTIONS.has(this.chat.type)) {
         if(msgs.has(this.editMsgId)) {
           this.onMessageSent();
@@ -617,13 +616,13 @@ export const chatListenerMethods = {
           this.clearHelper();
         }
       }
-    });
-    this.listenerSetter.add(rootScope)('ephemeral_history_delete', ({peerId, msgs}) => {
+    }));
+    this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.EPHEMERAL_HISTORY_DELETE, ({peerId, msgs}) => {
       if(this.chat.peerId === peerId && this.replyToMsgId && msgs.has(this.replyToMsgId)) {
         this.clearHelper();
       }
-    });
-    this.listenerSetter.add(rootScope)('dialogs_multiupdate', (dialogs) => {
+    }));
+    this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.DIALOGS_MULTIUPDATE, (dialogs) => {
       if(dialogs.has(this.chat.peerId) && (this.chat.type === ChatType.Chat || this.chat.type === ChatType.Discussion)) {
         if(this.startParam === BOT_START_PARAM) {
           this.setStartParam();
@@ -631,8 +630,8 @@ export const chatListenerMethods = {
           this.center(true);
         }
       }
-    });
-    this.listenerSetter.add(rootScope)('auto_delete_period_update', ({peerId, period}) => {
+    }));
+    this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.AUTO_DELETE_PERIOD_UPDATE, ({peerId, period}) => {
       if(this.chat.peerId !== peerId) {
         return;
       }
@@ -642,11 +641,11 @@ export const chatListenerMethods = {
       } else {
         this.btnAutoDeletePeriod.classList.add('hide');
       }
-    });
-    this.listenerSetter.add(rootScope)('dialog_notify_settings', (dialog) => {
+    }));
+    this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.DIALOG_NOTIFY_SETTINGS, (dialog) => {
       if(this.chat.peerId === dialog.peerId) {
         this.updateChannelMuteButton();
       }
-    });
+    }));
   }
 };

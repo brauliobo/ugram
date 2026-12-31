@@ -1,4 +1,3 @@
-import {NULL_PEER_ID} from '@appManagers/constants';
 import classNames from '@helpers/string/classNames';
 import styles from '@components/chat/topbarSponsored.module.scss';
 import wrapRichText from '@lib/richTextProcessor/wrapRichText';
@@ -16,6 +15,7 @@ import {i18n} from '@lib/langPack';
 import {createTopbarPlate} from '@components/chat/topbarPlate';
 import backend from '@backend';
 import {MediaKind} from '@backend/model';
+import {NULL_PEER_ID} from '@backend/constants';
 
 function getSponsoredPhoto(message) {
   if(message.photo) return message.photo;

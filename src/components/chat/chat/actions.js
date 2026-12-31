@@ -1,6 +1,4 @@
-import {SEND_PAID_WITH_STARS_DELAY} from '@appManagers/constants';
 import mediaSizes, {ScreenSize} from '@helpers/mediaSizes';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import {setReservedStars} from '@stores/stars';
 import PopupElement from '@components/popups';
 import PopupStars from '@components/popups/stars';
@@ -16,6 +14,7 @@ import appNavigationController from '@components/appNavigationController';
 import {LEFT_COLUMN_ACTIVE_CLASSNAME} from '@components/sidebarLeft';
 import {createValueSignal} from '@components/chat/chat/shared';
 import backend from '@backend';
+import {SEND_PAID_WITH_STARS_DELAY} from '@backend/constants';
 
 export const actionMethods = {
   async canGiftPremium() {
@@ -25,7 +24,7 @@ export const actionMethods = {
     }
     const [canGiftPremium, isPremiumPurchaseBlocked] = await Promise.all([
       backend.profile.canGiftPremium(this.peerId.toUserId()),
-      apiManagerProxy.isPremiumPurchaseBlocked()
+      backend.session.peekIsPremiumPurchaseBlocked()
     ]);
     return peerId.isUser() && canGiftPremium && !isPremiumPurchaseBlocked;
   },

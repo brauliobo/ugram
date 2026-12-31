@@ -13,7 +13,6 @@ import isPlausibleEmojiQuery from '@components/chat/isPlausibleEmojiQuery';
 import {putPreloader} from '@components/putPreloader';
 import SetTransition from '@components/singleTransition';
 import fixSafariStickyInputFocusing, {IS_STICKY_INPUT_BUGGED} from '@helpers/dom/fixSafariStickyInputFocusing';
-import {NULL_PEER_ID} from '@appManagers/constants';
 import {getAppWindow} from '@helpers/appWindow';
 import mergeEntities from '@lib/richTextProcessor/mergeEntities';
 import parseEntities from '@lib/richTextProcessor/parseEntities';
@@ -23,7 +22,6 @@ import RichInputHandler from '@helpers/dom/richInputHandler';
 import {insertRichTextAsHTML} from '@components/inputField';
 import {ChatType} from '@components/chat/chatType';
 import {createMarkdownCache, handleMarkdownShortcut} from '@helpers/dom/markdown';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import mediaSizes from '@helpers/mediaSizes';
 import focusInput from '@helpers/dom/focusInput';
 import {
@@ -38,6 +36,7 @@ import {
 } from '@components/chat/input/shared';
 import backend from '@backend';
 import {EntityKind, TypingActionKind, WebPageKind} from '@backend/model';
+import {NULL_PEER_ID} from '@backend/constants';
 
 export const composerAndAutocompleteMethods = {
   notifyChatInputHeight() {
@@ -206,7 +205,7 @@ export const composerAndAutocompleteMethods = {
       if(!botInfo.user_id || !botInfo.commands?.length) {
         continue;
       }
-      const bot = apiManagerProxy.getUser(botInfo.user_id);
+      const bot = backend.users.peekUser(botInfo.user_id);
       candidates.push({
         botId: botInfo.user_id,
         commands: botInfo.commands,

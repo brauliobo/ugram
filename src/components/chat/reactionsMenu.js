@@ -13,9 +13,7 @@ import liteMode from '@helpers/liteMode';
 import { getMiddleware } from '@helpers/middleware';
 import noop from '@helpers/noop';
 import { fastRaf } from '@helpers/schedulers';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import lottieLoader from '@lib/lottie/lottieLoader';
-import rootScope from '@lib/rootScope';
 import { stashFlightSource, warmUpGenericEffectAssets, warmUpReactionEffect } from '@components/chat/reaction';
 import animationIntersector from '@components/animationIntersector';
 import ButtonIcon from '@components/buttonIcon';
@@ -131,7 +129,7 @@ export class ChatReactionsMenu {
                 } : undefined,
                 onClick: async(emoji) => {
                     if (emoji.docId && emoji.emoji) {
-                        const availableReactions = await apiManagerProxy.getAvailableReactions();
+                        const availableReactions = await backend.reactions.peekAvailableReactions();
                         const hasNativeReaction = availableReactions.find((_reaction) => { var _a; return ((_a = _reaction.select_animation) === null || _a === void 0 ? void 0 : _a.id) === emoji.docId; });
                         if (hasNativeReaction) {
                             emoji.emoji = hasNativeReaction.reaction;
@@ -314,7 +312,7 @@ export class ChatReactionsMenu {
         widthContainer.classList.add(REACTIONS_CLASS_NAME + '-container', REACTIONS_CLASS_NAME + '-container-' + options.type, 'btn-menu-transition');
         if (this.isTags || this.isEffects) {
             widthContainer.classList.add(REACTIONS_CLASS_NAME + '-container-' + 'tags');
-            const description = this.isEffects ? i18n('AddEffectMessageHint') : i18n(rootScope.premium ? 'Reactions.Tag.Description' : 'Reactions.Tag.PremiumHint', [
+            const description = this.isEffects ? i18n('AddEffectMessageHint') : i18n(backend.session.peekPremium() ? 'Reactions.Tag.Description' : 'Reactions.Tag.PremiumHint', [
                 anchorCallback(() => {
                     contextMenuController.close();
                     PopupPremium.show({ feature: 'saved_tags' });
@@ -386,7 +384,7 @@ export class ChatReactionsMenu {
         // * by the time the user picks one
         warmUpGenericEffectAssets();
         const middleware = this.middlewareHelper.get();
-        const availableReactionsResult = apiManagerProxy.getAvailableReactions();
+        const availableReactionsResult = backend.reactions.peekAvailableReactions();
         const peerAvailableReactionsResult = readSwrThenFetch(availableReactionsByMessageStore, message);
         const cached = !(availableReactionsResult instanceof Promise) && peerAvailableReactionsResult.cached;
         const renderPromise = callbackifyAll([
@@ -571,7 +569,7 @@ export class ChatReactionsMenu {
                 // * it up so the click plays it instead of the generic fallback
                 if (!this.isEffects && backend.model.reaction.isCustomEmoji(reaction)) {
                     Promise.resolve(result.result).then((doc) => {
-                        return (doc === null || doc === void 0 ? void 0 : doc.stickerEmojiRaw) && Promise.resolve(apiManagerProxy.getReaction(doc.stickerEmojiRaw)).then((availableReaction) => {
+                        return (doc === null || doc === void 0 ? void 0 : doc.stickerEmojiRaw) && Promise.resolve(backend.reactions.peekReaction(doc.stickerEmojiRaw)).then((availableReaction) => {
                             availableReaction && warmUpReactionEffect(availableReaction);
                         });
                     }).catch(noop);

@@ -1,4 +1,3 @@
-import { SEND_PAID_WITH_STARS_DELAY } from '@appManagers/constants';
 import useStars, { setReservedStars } from '@stores/stars';
 import { MOUNT_CLASS_TO } from '@config/debug';
 import rootScope from '@lib/rootScope';
@@ -12,6 +11,7 @@ import showUndoablePaidTooltip, {paidMessagesLangKeys} from '@components/chat/un
 import createPendingUndoableMessage from '@components/chat/pendingUndoableMessage';
 import { useAppState } from '@stores/appState';
 import backend from '@backend';
+import {SEND_PAID_WITH_STARS_DELAY} from '@backend/constants';
 var UserConfirmationResult;
 (function (UserConfirmationResult) {
     /**

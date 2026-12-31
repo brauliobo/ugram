@@ -9,7 +9,6 @@ import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import PopupElement from '@components/popups';
 import PopupPremium from '@components/popups/premium';
 import {ChatType} from '@components/chat/chatType';
-import rootScope from '@lib/rootScope';
 import detectLanguageForTranslation from '@helpers/detectLanguageForTranslation';
 import showAboutAdPopup from '@components/popups/aboutAd';
 import getPeerTitle from '@components/wrappers/getPeerTitle';
@@ -295,7 +294,7 @@ export async function getPollTextWithEntities(ctx, message) {
   if(shouldShufflePollOptions(poll)) {
     answers = shufflePollOptions({
       options: answers,
-      userId: rootScope.myId,
+      userId: backend.session.peekMyId(),
       pollId: poll.id
     });
   }

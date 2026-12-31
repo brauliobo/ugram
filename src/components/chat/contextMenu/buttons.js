@@ -4,7 +4,6 @@ import {i18n} from '@lib/langPack';
 import assumeType from '@helpers/assumeType';
 import {getAppWindow} from '@helpers/appWindow';
 import appDownloadManager from '@lib/appDownloadManager';
-import {SERVICE_PEER_ID} from '@appManagers/constants';
 import {wrapEmojiTextWithEntities} from '@lib/richTextProcessor/wrapEmojiText';
 import showStickersPopup from '@components/popups/stickers';
 import PopupElement from '@components/popups';
@@ -505,7 +504,7 @@ export function buildMessageButtons(ctx) {
       verify: () => !backend.model.message.isEphemeral(ctx.message) &&
         !ctx.noForwards &&
         ctx.chat.type !== ChatType.Scheduled &&
-        (!backend.model.message.isOutgoing(ctx.message) || ctx.message.fromId === SERVICE_PEER_ID) &&
+        (!backend.model.message.isOutgoing(ctx.message) || ctx.message.fromId === backend.constants.servicePeerId) &&
         !backend.model.message.isService(ctx.message)
     },
     {

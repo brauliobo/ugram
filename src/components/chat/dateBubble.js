@@ -1,6 +1,6 @@
-import { SEND_WHEN_ONLINE_TIMESTAMP } from '@appManagers/constants';
 import { formatDate } from '@helpers/date';
 import { i18n } from '@lib/langPack';
+import {SEND_WHEN_ONLINE_TIMESTAMP} from '@backend/constants';
 export default function createDateBubble(timestamp, date = new Date(timestamp * 1000), isScheduled = false) {
     const today = new Date();
     today.setHours(0, 0, 0, 0);

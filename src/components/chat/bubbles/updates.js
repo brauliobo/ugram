@@ -23,11 +23,10 @@ import {fastRaf} from '@helpers/schedulers';
 import debounce from '@helpers/schedulers/debounce';
 import {_tgico} from '@helpers/tgico';
 import useHeavyAnimationCheck, {getHeavyAnimationPromise} from '@hooks/useHeavyAnimationCheck';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import I18n, {i18n} from '@lib/langPack';
-import rootScope from '@lib/rootScope';
 import {DO_NOT_SLICE_VIEWPORT_ON_SCROLL, DO_NOT_UPDATE_MESSAGE_REACTIONS, DO_NOT_UPDATE_MESSAGE_REPLY, GLOBAL_MIDS, getMainMidForGrouped, makeFullMid} from '@components/chat/bubbles/shared';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
+import uiEvents, {UI_EVENTS} from '@/ui/uiEvents';
 
 export const BubblesUpdatesMixin = {
   initBubbleListeners() {
@@ -125,7 +124,7 @@ export const BubblesUpdatesMixin = {
                 // console.log('got history date:', history);
             });
         };
-        this.listenerSetter.add(rootScope)('history_update', async({storageKey, sequential, tempId, message}) => {
+        this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.HISTORY_UPDATE, async({storageKey, sequential, tempId, message}) => {
             if(this.chat.messagesStorageKey !== storageKey || this.chat.type === ChatType.Scheduled) {
                 return;
             }
@@ -167,7 +166,7 @@ export const BubblesUpdatesMixin = {
                 const foundItem = this.bubbleGroups.findGroupSiblingByItem(newItem, _items);
                 if(group === (foundItem === null || foundItem === void 0 ? void 0 : foundItem.group) ||
                     (group === this.bubbleGroups.lastGroup && group.items.length === 1 && newItem.dateTimestamp === item.dateTimestamp) ||
-                    (this.peerId === rootScope.myId && sequential && newItem.dateTimestamp === item.dateTimestamp)) {
+                    (this.peerId === backend.session.peekMyId() && sequential && newItem.dateTimestamp === item.dateTimestamp)) {
                     log && log('item has correct position', item);
                     this.bubbleGroups.changeBubbleMessage(bubble, message);
                     return;
@@ -214,14 +213,14 @@ export const BubblesUpdatesMixin = {
             }
             log && log('end');
             // this.bubbleGroups.findIncorrentPositions();
-        });
-        this.listenerSetter.add(rootScope)('dialog_flush', ({peerId}) => {
+        }));
+        this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.DIALOG_FLUSH, ({peerId}) => {
             if(this.peerId === peerId) {
                 this.deleteMessagesByIds(this.getRenderedHistory('asc'));
             }
-        });
+        }));
         // Calls when message successfully sent and we have an id
-        this.listenerSetter.add(rootScope)('message_sent', (e) => {
+        this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.MESSAGE_SENT, (e) => {
             const {storageKey, tempId, tempMessage, mid, message} = e;
             // ! can't use peerId to validate here, because id can be the same in 'scheduled' and 'chat' types
             if(this.chat.messagesStorageKey !== storageKey) {
@@ -263,7 +262,7 @@ export const BubblesUpdatesMixin = {
                     let status;
                     if(bubble.classList.contains('is-out')) {
                         const alwaysRead = this.chat.type !== ChatType.Scheduled &&
-                            backend.model.message.isOutAlwaysRead(apiManagerProxy.getPeer(this.peerId), message, rootScope.myId);
+                            backend.model.message.isOutAlwaysRead(backend.peers.peekPeer(this.peerId), message, backend.session.peekMyId());
                         status = alwaysRead || !this.unreadOut.has(mid) ?
                             'read' :
                             'sent';
@@ -289,7 +288,7 @@ export const BubblesUpdatesMixin = {
             let messages, tempIds;
             const groupedId = message.grouped_id;
             if(groupedId) {
-                messages = apiManagerProxy.getMessagesByGroupedId(groupedId);
+                messages = backend.messages.peekMessagesByGroupedId(groupedId);
                 const mids = messages.map(({mid}) => mid);
                 const lastMid = mids[mids.length - 1];
                 if(lastMid !== mid) {
@@ -314,7 +313,7 @@ export const BubblesUpdatesMixin = {
             }
             const reactionsElements = Array.from(_bubble.querySelectorAll('reactions-element'));
             if(reactionsElements.length) {
-                const mainMessage = apiManagerProxy.getGroupsFirstMessage(message);
+                const mainMessage = backend.messages.peekGroupsFirstMessage(message);
                 reactionsElements.forEach((reactionsElement) => {
                     reactionsElement.changeContext(mainMessage);
                 });
@@ -408,7 +407,7 @@ export const BubblesUpdatesMixin = {
                     }
                 }
             });
-        });
+        }));
         const onMessageEdit = async(message, reverse = false) => {
             var _a;
             const fullMid = makeFullMid(message);
@@ -456,19 +455,19 @@ export const BubblesUpdatesMixin = {
             }
             return result;
         };
-        this.listenerSetter.add(rootScope)('message_edit', ({storageKey, message}) => {
+        this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.MESSAGE_EDIT, ({storageKey, message}) => {
             if(storageKey !== this.chat.messagesStorageKey)
                 return;
             onMessageEdit(message);
-        });
-        this.listenerSetter.add(rootScope)('ephemeral_history_edit', ({storageKey, message}) => {
+        }));
+        this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.EPHEMERAL_HISTORY_EDIT, ({storageKey, message}) => {
             if(storageKey !== this.chat.messagesStorageKey ||
                 (this.chat.type !== ChatType.Chat && this.chat.type !== ChatType.Discussion)) {
                 return;
             }
             onMessageEdit(message);
-        });
-        this.listenerSetter.add(rootScope)('slowmode_queue_update', ({peerId, mid, sendAtMs, position}) => {
+        }));
+        this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.SLOWMODE_QUEUE_UPDATE, ({peerId, mid, sendAtMs, position}) => {
             if(this.peerId !== peerId) {
                 return;
             }
@@ -489,8 +488,8 @@ export const BubblesUpdatesMixin = {
             else {
                 clearSlowModeQueueBadge(bubble, bubble.timeSpan);
             }
-        });
-        this.listenerSetter.add(rootScope)('message_error', async({storageKey, tempId, peerId}) => {
+        }));
+        this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.MESSAGE_ERROR, async({storageKey, tempId, peerId}) => {
             if(storageKey !== this.chat.messagesStorageKey)
                 return;
             const fullTempMid = makeFullMid(peerId, tempId);
@@ -503,7 +502,7 @@ export const BubblesUpdatesMixin = {
             if(this.getBubble(fullTempMid) !== bubble)
                 return;
             bubble.classList.remove('is-outgoing');
-            const message = apiManagerProxy.getMessageById(+bubble.dataset.mid);
+            const message = backend.messages.peekMessageById(+bubble.dataset.mid);
             this.setBubbleSendingStatus(bubble, 'error', false, message);
             if(!message || !('repayRequest' in message) || !message.repayRequest)
                 return;
@@ -516,16 +515,16 @@ export const BubblesUpdatesMixin = {
             i18nElement.update({
                 key: 'PaidMessages.FailedToPayForMessage'
             });
-        });
-        this.listenerSetter.add(rootScope)('replies_short_update', (message) => {
+        }));
+        this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.REPLIES_SHORT_UPDATE, (message) => {
             if(this.peerId !== message.peerId)
                 return;
             const bubble = this.getBubble(makeFullMid(message));
             if(!bubble)
                 return;
             this.setBubbleRepliesCount(bubble, message.replies.replies);
-        });
-        this.listenerSetter.add(rootScope)('message_transcribed', ({peerId, mid, text, pending}) => {
+        }));
+        this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.MESSAGE_TRANSCRIBED, ({peerId, mid, text, pending}) => {
             if(peerId !== this.peerId)
                 return;
             const bubble = this.getBubble(makeFullMid(peerId, mid));
@@ -582,8 +581,8 @@ export const BubblesUpdatesMixin = {
                 audioElement.transcriptionState = 2;
             }
             // scrollSaver.restore();
-        });
-        this.listenerSetter.add(rootScope)('grouped_edit', async({peerId, messages, deletedMids}) => {
+        }));
+        this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.GROUPED_EDIT, async({peerId, messages, deletedMids}) => {
             if(peerId !== this.peerId)
                 return;
             const mids = messages.map(({mid}) => mid);
@@ -619,7 +618,7 @@ export const BubblesUpdatesMixin = {
             if(middleware()) {
                 this.schedulePinToBottomIfAtEnd(middleware);
             }
-        });
+        }));
         // this.listenerSetter.add(rootScope)('peer_title_edit', async(peerId) => {
         //   if(peerId.isUser()) {
         //     const middleware = this.getMiddleware();
@@ -634,7 +633,7 @@ export const BubblesUpdatesMixin = {
         //   }
         // });
         if(!DO_NOT_UPDATE_MESSAGE_REACTIONS /*  && false */) {
-            this.listenerSetter.add(rootScope)('messages_reactions', async(arr) => {
+            this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.MESSAGES_REACTIONS, async(arr) => {
                 if(this.chat.type === ChatType.Scheduled) {
                     return;
                 }
@@ -699,10 +698,10 @@ export const BubblesUpdatesMixin = {
                 });
                 scrollSaver === null || scrollSaver === void 0 ? void 0 : scrollSaver.restore();
                 waitPromise.resolve();
-            });
+            }));
         }
-        !DO_NOT_UPDATE_MESSAGE_REPLY && this.listenerSetter.add(rootScope)('messages_downloaded', this.updateMessageReply);
-        !DO_NOT_UPDATE_MESSAGE_REPLY && this.listenerSetter.add(rootScope)('stories_downloaded', this.updateMessageReply);
+        !DO_NOT_UPDATE_MESSAGE_REPLY && this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.MESSAGES_DOWNLOADED, this.updateMessageReply));
+        !DO_NOT_UPDATE_MESSAGE_REPLY && this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.STORIES_DOWNLOADED, this.updateMessageReply));
         attachStickerViewerListeners({
             listenTo: this.scrollable.container,
             listenerSetter: this.listenerSetter,
@@ -804,23 +803,23 @@ export const BubblesUpdatesMixin = {
             }
             this.forwardabilityCallbacks.forEach((refresh) => refresh());
         };
-        this.listenerSetter.add(rootScope)('chat_update', (chatId) => {
+        this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.CHAT_UPDATE, (chatId) => {
             if(this.peerId && !this.peerId.isUser() && chatId === this.peerId.toChatId()) {
                 refreshForwardability();
             }
-        });
-        this.listenerSetter.add(rootScope)('user_update', (userId) => {
+        }));
+        this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.USER_UPDATE, (userId) => {
             if(this.peerId && this.peerId.isUser() && userId === this.peerId.toUserId()) {
                 refreshForwardability();
             }
-        });
-        this.listenerSetter.add(rootScope)('peer_full_update', (peerId) => {
+        }));
+        this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.PEER_FULL_UPDATE, (peerId) => {
             if(this.peerId === peerId) {
                 refreshForwardability();
             }
-        });
+        }));
 
-        this.listenerSetter.add(rootScope)('ugram_deletions_cleared', ({peerId, mids}) => {
+        this.listenerSetter.own(uiEvents.on(UI_EVENTS.UGRAM_DELETIONS_CLEARED, ({peerId, mids}) => {
             if(this.peerId !== peerId || !mids?.length) {
                 return;
             }
@@ -835,6 +834,6 @@ export const BubblesUpdatesMixin = {
             }
             this.deleteEmptyDateGroups();
             this.updateHasMessages();
-        });
+        }));
   }
 };

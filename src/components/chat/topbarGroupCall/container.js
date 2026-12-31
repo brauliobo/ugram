@@ -1,5 +1,4 @@
 import {mountVueRegion} from '@/vue';
-import {NULL_PEER_ID} from '@appManagers/constants';
 import {ChatType} from '@components/chat/chatType';
 import {getMiddleware} from '@helpers/middleware';
 import rootScope from '@lib/rootScope';
@@ -7,6 +6,7 @@ import appImManager from '@lib/appImManager';
 import TopbarGroupCall from '@/vue/call/TopbarGroupCall.vue';
 import {createChatGroupCallPlateController} from './controller';
 import './topbarGroupCall.scss';
+import {NULL_PEER_ID} from '@backend/constants';
 
 export default function createChatGroupCallPlate(topbar, chat) {
   const middlewareHelper = getMiddleware();

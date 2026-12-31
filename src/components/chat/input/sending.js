@@ -2,7 +2,6 @@ import IS_TOUCH_SUPPORTED from '@environment/touchSupport';
 import showForwardPopup from '@components/popups/forward';
 import {saveTargetActionPrefs} from '@helpers/perTargetActionPrefs';
 import {toastNew} from '@components/toast';
-import rootScope from '@lib/rootScope';
 import {IS_MOBILE_SAFARI} from '@environment/userAgent';
 import isInputEmpty from '@helpers/dom/isInputEmpty';
 import getRichValueWithCaret from '@helpers/dom/getRichValueWithCaret';
@@ -448,7 +447,7 @@ export const sendingMethods = {
       this.scheduleSending(() => this.sendMessageWithDocument({document, force: true, clearDraft, silent, target}));
       return false;
     }
-    if(document.sticker && backend.model.media.stickerEffectThumb(document) && !rootScope.premium && !ignoreNoPremium) {
+    if(document.sticker && backend.model.media.stickerEffectThumb(document) && !backend.session.peekPremium() && !ignoreNoPremium) {
       PopupPremium.show({feature: 'premium_stickers'});
       return false;
     }

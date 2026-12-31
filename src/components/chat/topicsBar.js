@@ -1,5 +1,3 @@
-import apiManagerProxy from '@lib/apiManagerProxy';
-import rootScope from '@lib/rootScope';
 import {getForumTopics} from '@stores/dialogs';
 import {wrapTopicIcon} from '@components/wrappers/messageActionTextNewUnsafe';
 import Icon from '@components/icon';
@@ -10,7 +8,7 @@ import ListenerSetter from '@helpers/listenerSetter';
 import {ChatType} from '@components/chat/chatType';
 import appDialogsManager from '@lib/appDialogsManager';
 import styles from './topicsBar.module.scss';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 
 const MODE_STORAGE_KEY = 'ugram:topicsBarMode';
 
@@ -91,13 +89,13 @@ export default class ChatTopicsBar {
       }
     };
 
-    this.listenerSetter.add(rootScope)('dialog_flush', ({dialog}) => {
+    this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.DIALOG_FLUSH, ({dialog}) => {
       if(backend.model.dialog.isForumTopic(dialog)) refreshIfMatching(dialog.peerId);
-    });
-    this.listenerSetter.add(rootScope)('dialog_unread', ({dialog}) => {
+    }));
+    this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.DIALOG_UNREAD, ({dialog}) => {
       if(backend.model.dialog.isForumTopic(dialog)) refreshIfMatching(dialog.peerId);
-    });
-    this.listenerSetter.add(rootScope)('dialogs_multiupdate', (dialogs) => {
+    }));
+    this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.DIALOGS_MULTIUPDATE, (dialogs) => {
       if(!this.peerId || !dialogs) return;
       for(const [, entry] of dialogs) {
         if(entry?.topics?.size && String(entry.dialog?.peerId) === String(this.peerId)) {
@@ -105,9 +103,9 @@ export default class ChatTopicsBar {
           return;
         }
       }
-    });
-    this.listenerSetter.add(rootScope)('forum_topic_edit', ({peerId}) => refreshIfMatching(peerId));
-    this.listenerSetter.add(rootScope)('forum_topic_deleted', ({peerId}) => refreshIfMatching(peerId));
+    }));
+    this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.FORUM_TOPIC_EDIT, ({peerId}) => refreshIfMatching(peerId)));
+    this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.FORUM_TOPIC_DELETED, ({peerId}) => refreshIfMatching(peerId)));
   }
 
   applyModeClass() {
@@ -128,7 +126,7 @@ export default class ChatTopicsBar {
     this.peerId = peerId;
     this.threadId = threadId;
     const isSupportedType = this.chat.type === ChatType.Chat || this.chat.type === ChatType.Scheduled;
-    const isForum = Boolean(peerId && !this.chat.isPreview && isSupportedType && apiManagerProxy.isForum(peerId));
+    const isForum = Boolean(peerId && !this.chat.isPreview && isSupportedType && backend.peers.peekIsForum(peerId));
 
     if(!isForum) {
       this.container.hidden = true;

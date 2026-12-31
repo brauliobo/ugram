@@ -1,4 +1,3 @@
-import rootScope from '@lib/rootScope';
 import tsNow from '@helpers/tsNow';
 import appNavigationController from '@components/appNavigationController';
 import I18n, {i18n} from '@lib/langPack';
@@ -8,7 +7,6 @@ import isInputEmpty from '@helpers/dom/isInputEmpty';
 import getRichValueWithCaret from '@helpers/dom/getRichValueWithCaret';
 import SetTransition from '@components/singleTransition';
 import {fastRaf} from '@helpers/schedulers';
-import {GENERAL_TOPIC_ID, HIDDEN_PEER_ID, REPLIES_PEER_ID, SERVICE_PEER_ID} from '@appManagers/constants';
 import wrapDraft from '@components/wrappers/draft';
 import {getDialog} from '@stores/dialogs';
 import ChatSendAs from '@components/chat/sendAs';
@@ -22,11 +20,11 @@ import {ChatType} from '@components/chat/chatType';
 import Icon from '@components/icon';
 import setBadgeContent from '@helpers/setBadgeContent';
 import deepEqual from '@helpers/object/deepEqual';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import assumeType from '@helpers/assumeType';
 import {PEER_EXCEPTIONS, REPLY_IN_TOPIC} from '@components/chat/input/shared';
 import backend from '@backend';
 import {EntityKind, InputMediaKind, ReplyTargetKind} from '@backend/model';
+import {GENERAL_TOPIC_ID} from '@backend/constants';
 
 function updateUnreadCornerButton(badge, btn, isChatType, count) {
   if(!badge || !isChatType) {
@@ -141,7 +139,7 @@ export const draftAndStateMethods = {
   },
 
   isRepliesChat(peerId = this.chat.peerId) {
-    return peerId === REPLIES_PEER_ID && this.chat.type === ChatType.Chat;
+    return peerId === backend.constants.repliesPeerId && this.chat.type === ChatType.Chat;
   },
 
   updateChannelMuteButton() {
@@ -485,10 +483,10 @@ export const draftAndStateMethods = {
   giftButtonBasePeerEligible(peerId) {
     return !!peerId &&
       peerId.isUser() &&
-      peerId !== rootScope.myId &&
-      peerId !== SERVICE_PEER_ID &&
-      peerId !== REPLIES_PEER_ID &&
-      peerId !== HIDDEN_PEER_ID &&
+      peerId !== backend.session.peekMyId() &&
+      peerId !== backend.constants.servicePeerId &&
+      peerId !== backend.constants.repliesPeerId &&
+      peerId !== backend.constants.hiddenForwardPeerId &&
       this.chat?.type === ChatType.Chat;
   },
 
@@ -568,7 +566,7 @@ export const draftAndStateMethods = {
       key = 'Channel.Persmission.MessageBlock';
     } else if(threadId && !isForum && !peerId.isUser()) {
       key = 'Comment';
-    } else if(apiManagerProxy.getPeer(peerId) ?
+    } else if(backend.peers.peekPeer(peerId) ?
       (this.chat.isBroadcast || this.chat.isBroadcastGroup) :
       ((await backend.peers.isBroadcast(peerId)) ||
         (await backend.peers.isBroadcastGroup(peerId)))) {
@@ -581,8 +579,8 @@ export const draftAndStateMethods = {
           'ChannelDirectMessages.ChooseMessage';
     } else if(this.chat.isBotforum && !this.chat.canManageBotforumTopics && !this.chat.threadId) {
       key = 'OffThreadMessage';
-    } else if((this.sendAsPeerId !== undefined && this.sendAsPeerId !== rootScope.myId) ||
-      (apiManagerProxy.getPeer(peerId) ?
+    } else if((this.sendAsPeerId !== undefined && this.sendAsPeerId !== backend.session.peekMyId()) ||
+      (backend.peers.peekPeer(peerId) ?
         this.chat.isAnonymousSending :
         (await backend.messages.isAnonymousSending(peerId)))) {
       key = 'SendAnonymously';

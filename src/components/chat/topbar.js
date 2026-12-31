@@ -1,6 +1,5 @@
 import {RIGHT_COLUMN_ACTIVE_CLASSNAME} from '@components/sidebarRight';
 import mediaSizes, {ScreenSize} from '@helpers/mediaSizes';
-import rootScope from '@lib/rootScope';
 import ButtonIcon from '@components/buttonIcon';
 import ButtonMenuToggle from '@components/buttonMenuToggle';
 import createChatPinnedMessage from '@components/chat/pinnedMessage';
@@ -13,7 +12,6 @@ import {attachClickEvent} from '@helpers/dom/clickEvent';
 import replaceContent from '@helpers/dom/replaceContent';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import {makeMediaSize} from '@helpers/mediaSize';
-import {FOLDER_ID_ALL} from '@appManagers/constants';
 import formatNumber from '@helpers/number/formatNumber';
 import {bindChatChrome, createCoalescedCallback, readChatChromeSnapshot} from '@components/chat/chatChrome';
 import {getMonoforumDialogs} from '@stores/dialogs';
@@ -41,8 +39,10 @@ import {initTopbarBoundHandlers, topbarActionMethods} from '@components/chat/top
 import {buildTopbarMenuButtons} from '@components/chat/topbar/menuButtons';
 import {topbarPinnedAndFloatingMethods} from '@components/chat/topbar/pinnedAndFloating';
 import {openPeerProfileModal} from '@components/profile/peerProfileModalMount';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 import {SearchFilterKind} from '@backend/model';
+import {FOLDER_ID_ALL} from '@backend/constants';
+import uiEvents, {UI_EVENTS} from '@/ui/uiEvents';
 
 export default class ChatTopbar {
   constructor(chat, appSidebarRight) {
@@ -144,9 +144,9 @@ export default class ChatTopbar {
     this.plates.mount(this.floatingPlatesWrapper);
     this.listenerSetter.add(window)('resize', this.onResize);
     this.listenerSetter.add(mediaSizes)('changeScreen', this.onChangeScreen);
-    this.listenerSetter.add(rootScope)('right_sidebar_toggle', (enable) => {
+    this.listenerSetter.own(uiEvents.on(UI_EVENTS.RIGHT_SIDEBAR_TOGGLE, (enable) => {
       this.syncRightSidebarToggleState(enable);
-    });
+    }));
   }
 
   isRightSidebarOpen() {
@@ -307,14 +307,14 @@ export default class ChatTopbar {
     });
     this.attachClickEvent(this.btnCall, this.onCallClick.bind(this, 'voice'));
     this.attachClickEvent(this.btnGroupCall, this.onJoinGroupCallClick);
-    this.listenerSetter.add(rootScope)('folder_unread', (folder) => {
+    this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.FOLDER_UNREAD, (folder) => {
       if(!this.btnBackBadge || folder.id !== FOLDER_ID_ALL) {
         return;
       }
       const size = folder.unreadUnmutedPeerIds.size;
       setBadgeContent(this.btnBackBadge, size ? '' + formatNumber(size, 1) : '');
-    });
-    this.listenerSetter.add(rootScope)('chat_update', (chatId) => {
+    }));
+    this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.CHAT_UPDATE, (chatId) => {
       if(this.peerId === chatId.toPeerId(true)) {
         const chat = this.chat.peer;
         if(!backend.model.peer.isBroadcast(chat)) {
@@ -322,13 +322,13 @@ export default class ChatTopbar {
         }
         this.verifyButtons();
       }
-    });
-    this.listenerSetter.add(rootScope)('peer_full_update', (peerId) => {
+    }));
+    this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.PEER_FULL_UPDATE, (peerId) => {
       if(this.peerId === peerId) {
         this.verifyButtons();
       }
-    });
-    this.listenerSetter.add(rootScope)('chat_requests', ({chatId, recentRequesters, requestsPending}) => {
+    }));
+    this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.CHAT_REQUESTS, ({chatId, recentRequesters, requestsPending}) => {
       if(this.peerId !== chatId.toPeerId(true)) {
         return;
       }
@@ -339,20 +339,20 @@ export default class ChatTopbar {
         }
         callback();
       });
-    });
-    this.listenerSetter.add(rootScope)('peer_settings', async({peerId, settings}) => {
+    }));
+    this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.PEER_SETTINGS, async({peerId, settings}) => {
       if(this.peerId !== peerId) {
         return;
       }
       const callback = this.plates.actions.set(peerId, settings);
       callback();
-    });
-    this.listenerSetter.add(rootScope)('chat_automation_update', (connectedBot) => {
+    }));
+    this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.CHAT_AUTOMATION_UPDATE, (connectedBot) => {
       this.plates.automation.handleConnectedBotUpdate(connectedBot?.bot_id);
-    });
-    this.listenerSetter.add(rootScope)('right_sidebar_toggle', () => {
+    }));
+    this.listenerSetter.own(uiEvents.on(UI_EVENTS.RIGHT_SIDEBAR_TOGGLE, () => {
       this.setFloating(); // * to calculate sponsored height
-    });
+    }));
     this.onChatSetPeer = (mid, isTopMessage) => {
       const middleware = this.chat.bubbles.getMiddleware();
       if(!middleware() || !this.pinnedMessage) {
@@ -368,15 +368,15 @@ export default class ChatTopbar {
       }
     };
     this.chat.addEventListener('setPeer', this.onChatSetPeer);
-    this.listenerSetter.add(rootScope)('peer_pinned_messages', ({peerId, mids}) => {
+    this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.PEER_PINNED_MESSAGES, ({peerId, mids}) => {
       if(this.chat.type !== ChatType.Pinned || peerId !== this.peerId) {
         return;
       }
       if(mids) {
         this.setTitle();
       }
-    });
-    this.listenerSetter.add(rootScope)('monoforum_dialogs_update', async({dialogs}) => {
+    }));
+    this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.MONOFORUM_DIALOGS_UPDATE, async({dialogs}) => {
       if(!this.chat.isMonoforum || !this.chat.monoforumThreadId) {
         return;
       }
@@ -386,13 +386,13 @@ export default class ChatTopbar {
       }
       const callback = await (await this.plates.removeFee.setPeerId(this.chat.peerId)).result;
       callback();
-    });
-    this.listenerSetter.add(rootScope)('auto_delete_period_update', ({peerId, period}) => {
+    }));
+    this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.AUTO_DELETE_PERIOD_UPDATE, ({peerId, period}) => {
       if(peerId !== this.peerId || this.chat.type !== ChatType.Chat) {
         return;
       }
       this.avatar.setAutoDeletePeriod(period);
-    });
+    }));
     return this;
   }
 
@@ -446,7 +446,7 @@ export default class ChatTopbar {
       if(!avatar ||
         avatar.node.dataset.peerId.toPeerId() !== usePeerId ||
         avatar.node.dataset.threadId !== (useThreadId ? '' + useThreadId : undefined) ||
-        peerId === rootScope.myId) {
+        peerId === backend.session.peekMyId()) {
         newAvatar = avatarNew({
           middleware: (newAvatarMiddlewareHelper = getMiddleware()).get(),
           isDialog: true,
@@ -652,7 +652,7 @@ export default class ChatTopbar {
         });
       }
     } else if(this.chat.type === ChatType.Scheduled) {
-      titleEl = i18n(peerId === rootScope.myId ? 'Reminders' : 'ScheduledMessages');
+      titleEl = i18n(peerId === backend.session.peekMyId() ? 'Reminders' : 'ScheduledMessages');
     } else if(this.chat.type === ChatType.Discussion) {
       const el = this.messagesCounter({
         middleware,
@@ -734,11 +734,11 @@ export default class ChatTopbar {
     const middleware = middlewareHelper.get();
     const listenerSetter = new ListenerSetter();
     let prepare;
-    if(this.chat.type === ChatType.Saved || this.peerId === rootScope.myId) {
+    if(this.chat.type === ChatType.Saved || this.peerId === backend.session.peekMyId()) {
       const el = this.messagesCounter({
         middleware,
         key: 'messages',
-        displayLoading: this.peerId === rootScope.myId
+        displayLoading: this.peerId === backend.session.peekMyId()
       });
       prepare = async() => {
         const historyStorage = this.chat.getHistoryStorage();
@@ -772,15 +772,15 @@ export default class ChatTopbar {
           });
         });
       };
-      listenerSetter.add(rootScope)('monoforum_dialogs_update', ({dialogs}) => {
+      listenerSetter.own(backend.events.on(BACKEND_EVENTS.MONOFORUM_DIALOGS_UPDATE, ({dialogs}) => {
         if(!dialogs.find((dialog) => dialog.parentPeerId === this.chat.peerId)) {
           return;
         }
         refreshThreadsCount();
-      });
-      listenerSetter.add(rootScope)('monoforum_dialogs_drop', () => {
+      }));
+      listenerSetter.own(backend.events.on(BACKEND_EVENTS.MONOFORUM_DIALOGS_DROP, () => {
         refreshThreadsCount();
-      });
+      }));
       prepare = async() => {
         refreshThreadsCount();
         return () => replaceContent(this.subtitle, threadsEl.element);
@@ -821,7 +821,7 @@ export default class ChatTopbar {
         }, 80);
       };
       middleware.onDestroy(() => clearTimeout(monoforumCountTimer));
-      listenerSetter.add(rootScope)('history_multiappend', (message) => {
+      listenerSetter.own(backend.events.on(BACKEND_EVENTS.HISTORY_MULTIAPPEND, (message) => {
         if(message.peerId !== this.chat.peerId) {
           return;
         }
@@ -829,29 +829,29 @@ export default class ChatTopbar {
           return;
         }
         refreshMessagesCount();
-      });
-      listenerSetter.add(rootScope)('history_delete', ({peerId}) => {
+      }));
+      listenerSetter.own(backend.events.on(BACKEND_EVENTS.HISTORY_DELETE, ({peerId}) => {
         if(peerId !== this.chat.peerId) {
           return;
         }
         refreshMessagesCount();
-      });
+      }));
       prepare = async() => {
         refreshMessagesCount();
         return () => replaceContent(this.subtitle, messagesEl.element);
       };
     } else {
       const peerId = this.peerId;
-      listenerSetter.add(rootScope)('peer_typings', ({peerId: _peerId}) => {
+      listenerSetter.own(backend.events.on(BACKEND_EVENTS.PEER_TYPINGS, ({peerId: _peerId}) => {
         if(peerId === _peerId) {
           setAuto();
         }
-      });
-      listenerSetter.add(rootScope)('user_update', (userId) => {
+      }));
+      listenerSetter.own(backend.events.on(BACKEND_EVENTS.USER_UPDATE, (userId) => {
         if(peerId === userId.toPeerId()) {
           setAuto();
         }
-      });
+      }));
       const interval = window.setInterval(() => setAuto(), 60e3);
       middleware.onDestroy(() => {
         clearInterval(interval);

@@ -1,9 +1,9 @@
-import {SEND_PAID_WITH_STARS_DELAY} from '@appManagers/constants';
 import I18n, {i18n} from '@lib/langPack';
 import eachSecond from '@helpers/eachSecond';
 import {animate} from '@helpers/animation';
 import {AnimatedCounter} from '@components/animatedCounter';
 import showChatToast from '@components/chat/chatToast';
+import {SEND_PAID_WITH_STARS_DELAY} from '@backend/constants';
 
 export const paidReactionLangKeys = {
   titleKey: 'PaidReaction.Sent',

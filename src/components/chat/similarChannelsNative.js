@@ -1,5 +1,4 @@
 import {i18n} from '@lib/langPack';
-import rootScope from '@lib/rootScope';
 import PeerTitle from '@components/peerTitle';
 import Icon from '@components/icon';
 import formatNumber from '@helpers/number/formatNumber';
@@ -8,7 +7,6 @@ import cancelEvent from '@helpers/dom/cancelEvent';
 import {attachClickEvent} from '@helpers/dom/clickEvent';
 import findUpClassName from '@helpers/dom/findUpClassName';
 import anchorCallback from '@helpers/dom/anchorCallback';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import {createSessionAvatarElement} from '@components/chat/bubbles/sessionAvatarElement';
 import showPickUserPopup from '@components/popups/pickUser';
 import PopupPremium from '@components/popups/premium';
@@ -16,7 +14,7 @@ import showTooltip from '@components/tooltip';
 import {appImManager} from '@lib/appImManagerInstance';
 import {readSwrThenFetch} from '@helpers/fromLocalThenFetch';
 import {channelRecommendationsStore} from '@stores/uiQueries';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 
 function createNotch() {
   const namespace = 'http://www.w3.org/2000/svg';
@@ -50,7 +48,7 @@ async function createPeer({chat, count, defaultLimit, isLast, middleware, premiu
   const element = document.createElement('div');
   const badge = document.createElement('span');
   const badgeIcon = Icon(isLast ? 'premium_lock' : 'newprivate_filled', 'similar-channels-channel-badge-icon');
-  const peer = apiManagerProxy.getPeer(peerId);
+  const peer = backend.peers.peekPeer(peerId);
   const canvas = document.createElement('canvas');
   const context = canvas.getContext('2d', {alpha: false, willReadFrequently: true});
   canvas.width = canvas.height = 20;
@@ -105,7 +103,7 @@ async function createPeer({chat, count, defaultLimit, isLast, middleware, premiu
 
 export function SimilarPeer(props) {
   const element = document.createElement('div');
-  const peer = apiManagerProxy.getPeer(props.peerId);
+  const peer = backend.peers.peekPeer(props.peerId);
   const badge = document.createElement('span');
   const badgeIcon = Icon(props.isLast ? 'premium_lock' : 'newprivate_filled', 'similar-channels-channel-badge-icon');
   const canvas = document.createElement('canvas');
@@ -222,9 +220,9 @@ export function createSimilarChannels(options) {
 
   const render = async() => {
     const currentGeneration = ++generation;
-    const hidden = apiManagerProxy.isPremiumFeaturesHidden();
+    const hidden = backend.session.peekIsPremiumFeaturesHidden();
     const recommendations = readSwrThenFetch(channelRecommendationsStore, chatId);
-    const appConfig = apiManagerProxy.getAppConfig();
+    const appConfig = backend.session.peekAppConfig();
     if(!notified) {
       notified = true;
       options.onAcked?.(recommendations.cached && !(appConfig instanceof Promise) && !(hidden instanceof Promise));
@@ -252,7 +250,7 @@ export function createSimilarChannels(options) {
     const nextDisposers = [];
     const nextPeers = await Promise.all(messagesChats.chats.slice(0, defaultLimit).map(async(chat, index) => {
       const isLast = hasMore && index === defaultLimit - 1;
-      const peer = await createPeer({chat, count, defaultLimit, isLast, middleware, premium: rootScope.premium});
+      const peer = await createPeer({chat, count, defaultLimit, isLast, middleware, premium: backend.session.peekPremium()});
       if(currentGeneration !== generation || !middleware()) {
         peer.destroy();
         return;
@@ -278,7 +276,7 @@ export function createSimilarChannels(options) {
         appImManager.setInnerPeer({peerId: chat.id.toPeerId(true)});
         return;
       }
-      await openMoreChannels({messagesChats, premium: rootScope.premium, premiumLimit, target});
+      await openMoreChannels({messagesChats, premium: backend.session.peekPremium(), premiumLimit, target});
     });
     previousDisposers.forEach((dispose) => dispose());
     options.onReady?.();
@@ -290,13 +288,13 @@ export function createSimilarChannels(options) {
     event.preventDefault();
     scrollable.scrollLeft += event.deltaY;
   };
-  rootScope.addEventListener('premium_toggle', onPremiumToggle);
+  backend.events.addEventListener(BACKEND_EVENTS.PREMIUM_TOGGLE, onPremiumToggle);
   scrollable.addEventListener('wheel', onWheel, {passive: false});
   middleware.onClean(() => {
     ++generation;
     detachListClick?.();
     childDisposers.splice(0).forEach((dispose) => dispose());
-    rootScope.removeEventListener('premium_toggle', onPremiumToggle);
+    backend.events.removeEventListener(BACKEND_EVENTS.PREMIUM_TOGGLE, onPremiumToggle);
     scrollable.removeEventListener('wheel', onWheel);
   });
   void render();

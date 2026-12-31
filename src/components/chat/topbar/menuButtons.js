@@ -1,11 +1,9 @@
 import mediaSizes from '@helpers/mediaSizes';
-import rootScope from '@lib/rootScope';
 import PopupDeleteDialog from '@components/popups/deleteDialog';
 import {showPeerReport} from '@components/popups/reportAd';
 import PeerTitle from '@components/peerTitle';
 import {toastNew} from '@components/toast';
 import showShareContactPicker from '@components/profile/shareContact';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import PopupElement from '@components/popups';
 import confirmationPopup from '@components/confirmationPopup';
 import clearHistoryWithConfirmation from '@components/clearHistory';
@@ -47,14 +45,14 @@ export function buildTopbarMenuButtons(topbar) {
   const getBotAddToChatAction = () => topbar.peerId.isUser() && backend.model.peer.addBotToChatAction(topbar.chat.peer, topbar.chat.fullPeer());
   const onAddBotToChat = () => showAddBotToChat({botId: topbar.peerId.toUserId()});
   const verifyAddBotToChat = (text) => () => getBotAddToChatAction()?.text === text;
-  const canToggleMute = () => topbar.chat.type === ChatType.Chat && !topbar.chat.monoforumThreadId && rootScope.myId !== topbar.peerId;
+  const canToggleMute = () => topbar.chat.type === ChatType.Chat && !topbar.chat.monoforumThreadId && backend.session.peekMyId() !== topbar.peerId;
   const isLocalMuted = () => backend.account.isPeerLocalMuted({
     peerId: topbar.peerId,
     respectType: false,
     threadId: topbar.chat.threadId
   });
   const getSharingUserFull = () => {
-    if(!topbar.peerId.isUser() || topbar.peerId === rootScope.myId || topbar.chat.isBot) {
+    if(!topbar.peerId.isUser() || topbar.peerId === backend.session.peekMyId() || topbar.chat.isBot) {
       return undefined;
     }
     return topbar.chat.fullPeer();
@@ -128,7 +126,7 @@ export function buildTopbarMenuButtons(topbar) {
       topbar.chat.appImManager.toggleViewAsMessages(topbar.peerId, false);
     },
     verify: async() => {
-      if(!apiManagerProxy.isForum(topbar.peerId)) {
+      if(!backend.peers.peekIsForum(topbar.peerId)) {
         return false;
       }
       const dialog = await backend.messages.getDialogOnly(topbar.peerId);
@@ -140,7 +138,7 @@ export function buildTopbarMenuButtons(topbar) {
     onClick: () => {
       topbar.chat.appImManager.toggleViewAsMessages(topbar.peerId, false);
     },
-    verify: () => topbar.peerId === rootScope.myId && !topbar.chat.threadId && !topbar.chat.appSettings.savedAsForum
+    verify: () => topbar.peerId === backend.session.peekMyId() && !topbar.chat.threadId && !topbar.chat.appSettings.savedAsForum
   }, {
     icon: 'message',
     text: 'ChannelDirectMessages.ViewChats',
@@ -204,7 +202,7 @@ export function buildTopbarMenuButtons(topbar) {
         appImManager: topbar.chat.appImManager
       });
     },
-    verify: async() => rootScope.myId !== topbar.peerId && topbar.peerId.isUser() && (await backend.peers.isContact(topbar.peerId)) && !!(await backend.users.getUser(topbar.peerId.toUserId())).phone
+    verify: async() => backend.session.peekMyId() !== topbar.peerId && topbar.peerId.isUser() && (await backend.peers.isContact(topbar.peerId)) && !!(await backend.users.getUser(topbar.peerId.toUserId())).phone
   }, {
     icon: 'gift',
     text: 'Chat.Menu.SendGift',
@@ -278,7 +276,7 @@ export function buildTopbarMenuButtons(topbar) {
         return false;
       }
       const userFull = await backend.profile.getCachedFullUser(topbar.peerId.toUserId());
-      return topbar.peerId !== rootScope.myId && !!userFull && !backend.model.peer.isBlocked(userFull);
+      return topbar.peerId !== backend.session.peekMyId() && !!userFull && !backend.model.peer.isBlocked(userFull);
     }
   }, {
     icon: 'lockoff',
@@ -296,7 +294,7 @@ export function buildTopbarMenuButtons(topbar) {
     icon: 'sharingoff',
     text: 'DisableSharing',
     onClick: () => {
-      if(!rootScope.premium) {
+      if(!backend.session.peekPremium()) {
         PopupPremium.show({feature: 'pm_noforwards'});
         return;
       }

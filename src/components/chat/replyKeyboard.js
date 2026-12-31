@@ -1,5 +1,4 @@
 import DropdownHover from '@helpers/dropdownHover';
-import rootScope from '@lib/rootScope';
 import IS_TOUCH_SUPPORTED from '@environment/touchSupport';
 import findUpAsChild from '@helpers/dom/findUpAsChild';
 import cancelEvent from '@helpers/dom/cancelEvent';
@@ -10,7 +9,7 @@ import wrapKeyboardButton from '@components/wrappers/keyboardButton';
 import classNames from '@helpers/string/classNames';
 import deepEqual from '@helpers/object/deepEqual';
 import ReplyMarkupLayout from '@components/chat/bubbleParts/replyMarkupLayout';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 import {KeyboardMarkupKind} from '@backend/model';
 
 const usedForceReplyMarkups = new WeakSet();
@@ -33,14 +32,14 @@ class ReplyKeyboard extends DropdownHover {
     this.middlewareHelper = options.middleware.create();
     this.element.append(this.scrollable.container);
     this.attachButtonListener(this.btnHover, this.listenerSetter);
-    this.listenerSetter.add(rootScope)('history_reply_markup', async({peerId}) => {
+    this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.HISTORY_REPLY_MARKUP, async({peerId}) => {
       if(this.peerId !== peerId) return;
       if(await this.checkAvailability() && this.peerId === peerId && this.isActive()) await this.render();
       if(this.peerId !== peerId) return;
       getHeavyAnimationPromise().then(() => {
         if(this.peerId === peerId) this.checkForceReply();
       });
-    });
+    }));
   }
 
   init() {

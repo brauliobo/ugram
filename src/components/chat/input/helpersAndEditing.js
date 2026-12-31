@@ -1,7 +1,6 @@
 import {getTargetActionPrefs} from '@helpers/perTargetActionPrefs';
 import {getForwardFlags} from '@/ugram/features/messageTools';
 import PopupNewMedia from '@components/popups/newMedia';
-import rootScope from '@lib/rootScope';
 import appNavigationController from '@components/appNavigationController';
 import {IS_MOBILE} from '@environment/userAgent';
 import I18n, {i18n, join} from '@lib/langPack';
@@ -154,7 +153,7 @@ export const helperAndEditingMethods = {
         const value = item.slice(1);
         if(type === 'P') {
           const peerId = value.toPeerId();
-          return peerId === rootScope.myId ? i18n('Chat.Accessory.Forward.You') : new PeerTitle({peerId, dialog: false, onlyFirstName}).element;
+          return peerId === backend.session.peekMyId() ? i18n('Chat.Accessory.Forward.You') : new PeerTitle({peerId, dialog: false, onlyFirstName}).element;
         }
         return onlyFirstName ? value.split(' ')[0] : value;
       });

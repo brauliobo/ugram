@@ -16,7 +16,6 @@ import filterAsync from '@helpers/array/filterAsync';
 import PopupElement from '@components/popups';
 import PopupPremium from '@components/popups/premium';
 import {ChatType} from '@components/chat/chatType';
-import rootScope from '@lib/rootScope';
 import getRichSelection from '@helpers/dom/getRichSelection';
 import PopupStarReaction from '@components/popups/starReaction';
 import '@components/chat/contextMenu/contextMenu.scss';
@@ -87,7 +86,7 @@ import {
   initReactionsMenu,
   openReactionContextMenu
 } from '@components/chat/contextMenu/reactionsAndSeen';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 import {MediaKind} from '@backend/model';
 
 export {getSponsoredMessageButtons};
@@ -179,7 +178,7 @@ export default class ChatContextMenu {
         this.isUsernameTarget = this.target.tagName === 'A' && this.target.classList.contains('mention');
         this.isTag = !!tagReactionElement;
         this.reactionElement = tagReactionElement;
-        if(this.isTag && !rootScope.premium) {
+        if(this.isTag && !backend.session.peekPremium()) {
           PopupPremium.show({feature: 'saved_tags'});
           return;
         }
@@ -439,7 +438,7 @@ export default class ChatContextMenu {
       });
     }
 
-    this.attachListenerSetter.add(rootScope)('history_delete', ({peerId, msgs}) => {
+    this.attachListenerSetter.own(backend.events.on(BACKEND_EVENTS.HISTORY_DELETE, ({peerId, msgs}) => {
       if(peerId !== this.chat.peerId) {
         return;
       }
@@ -460,8 +459,8 @@ export default class ChatContextMenu {
           contextMenuController.close();
         }
       }
-    });
-    this.attachListenerSetter.add(rootScope)('ephemeral_history_delete', ({peerId, msgs}) => {
+    }));
+    this.attachListenerSetter.own(backend.events.on(BACKEND_EVENTS.EPHEMERAL_HISTORY_DELETE, ({peerId, msgs}) => {
       if(peerId !== this.chat.peerId) {
         return;
       }
@@ -472,7 +471,7 @@ export default class ChatContextMenu {
       if(this.groupedMessages?.some((message) => msgs.has(message.mid))) {
         contextMenuController.close();
       }
-    });
+    }));
   }
 
   openReactionContextMenu(reactionElement, reactionsElement) {

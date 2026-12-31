@@ -1,5 +1,4 @@
 import {APP_TABS} from '@lib/appImManager';
-import rootScope from '@lib/rootScope';
 import appSidebarRight from '@components/sidebarRight';
 import ChatBubbles from '@components/chat/bubbles';
 import ChatContextMenu from '@components/chat/contextMenu';
@@ -19,7 +18,7 @@ import namedPromises from '@helpers/namedPromises';
 import PriceChangedInterceptor from '@components/chat/priceChangedInterceptor';
 import debounce from '@helpers/schedulers/debounce';
 import {ChatType} from '@components/chat/chatType';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 
 function evictIfInactiveWarmChat(chat) {
   if(chat !== chat.appImManager.chat) {
@@ -59,14 +58,14 @@ export const initMethods = {
     } else {
       this.container.append(this.topbar.container, this.bubbles.container, this.bubblesViewport, this.input.chatInput);
     }
-    this.bubbles.listenerSetter.add(rootScope)('dialog_migrate', ({migrateFrom, migrateTo}) => {
+    this.bubbles.listenerSetter.own(backend.events.on(BACKEND_EVENTS.DIALOG_MIGRATE, ({migrateFrom, migrateTo}) => {
       if(this.peerId === migrateFrom) {
         if(evictIfInactiveWarmChat(this)) {
           return;
         }
         this.setPeer({peerId: migrateTo});
       }
-    });
+    }));
     // Spacer heights depend on the screen (desktop reserves a wider floating-plate buffer
     // than handheld), so recompute them when crossing the mobile boundary. See recomputePaddings().
     this.bubbles.listenerSetter.add(mediaSizes)('changeScreen', () => {
@@ -75,24 +74,24 @@ export const initMethods = {
     if(!this.isPreview) {
       // Preview popup owns its own lifecycle — these callbacks talk to the main appImManager
       // and would close the *real* chat behind the popup if the previewed dialog got dropped.
-      this.bubbles.listenerSetter.add(rootScope)('dialog_drop', (dialog) => {
+      this.bubbles.listenerSetter.own(backend.events.on(BACKEND_EVENTS.DIALOG_DROP, (dialog) => {
         if(dialog.peerId === this.peerId && (backend.model.dialog.isDialog(dialog) || this.threadId === backend.model.dialog.key(dialog))) {
           if(evictIfInactiveWarmChat(this)) {
             return;
           }
           this.appImManager.setPeer({isDeleting: true});
         }
-      });
-      this.bubbles.listenerSetter.add(rootScope)('monoforum_dialogs_drop', ({ids, parentPeerId}) => {
+      }));
+      this.bubbles.listenerSetter.own(backend.events.on(BACKEND_EVENTS.MONOFORUM_DIALOGS_DROP, ({ids, parentPeerId}) => {
         if(parentPeerId === this.peerId && ids.includes(this.monoforumThreadId)) {
           if(evictIfInactiveWarmChat(this)) {
             return;
           }
           this.appImManager.setPeer({isDeleting: true});
         }
-      });
+      }));
     }
-    this.bubbles.listenerSetter.add(rootScope)('chat_update', async(chatId) => {
+    this.bubbles.listenerSetter.own(backend.events.on(BACKEND_EVENTS.CHAT_UPDATE, async(chatId) => {
       const {peerId} = this;
       if(peerId.isAnyChat() && peerId.toChatId() === chatId) {
         const {starsAmount, isAnonymousSending, canManageDirectMessages} = await namedPromises({
@@ -106,8 +105,8 @@ export const initMethods = {
           this.updateStarsAmount(starsAmount);
         }
       }
-    });
-    this.bubbles.listenerSetter.add(rootScope)('botforum_pending_topic_created', ({peerId, tempId, newId}) => {
+    }));
+    this.bubbles.listenerSetter.own(backend.events.on(BACKEND_EVENTS.BOTFORUM_PENDING_TOPIC_CREATED, ({peerId, tempId, newId}) => {
       if(peerId !== this.peerId || (this.threadId && this.threadId !== tempId)) {
         return;
       }
@@ -117,7 +116,7 @@ export const initMethods = {
         threadId: newId || tempId,
         fromTemporaryThread: !!newId
       });
-    });
+    }));
     const freezeObservers = (freeze) => {
       const cb = () => {
         this.bubbles.observer?.toggleObservingNew(freeze);

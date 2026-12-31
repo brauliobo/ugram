@@ -1,21 +1,11 @@
 import EventListenerBase from '@helpers/eventListenerBase';
 import {logger, LogTypes} from '@lib/logger';
-import rootScope from '@lib/rootScope';
 import appSidebarRight, {RIGHT_COLUMN_ACTIVE_CLASSNAME} from '@components/sidebarRight';
 import {splitFullMid} from '@components/chat/bubbles';
-import {
-  HIDDEN_PEER_ID,
-  NULL_PEER_ID,
-  REPLIES_HIDDEN_CHANNEL_ID,
-  REPLIES_PEER_ID,
-  SERVICE_PEER_ID,
-  VERIFICATION_CODES_BOT_ID
-} from '@appManagers/constants';
 import {AppPrivateSearchTab} from '@components/solidJsTabs/tabs';
 import mediaSizes from '@helpers/mediaSizes';
 import noop from '@helpers/noop';
 import indexOfAndSplice from '@helpers/array/indexOfAndSplice';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import {getMiddleware} from '@helpers/middleware';
 import {getAppState} from '@stores/appStateSource';
 import {useAppConfig} from '@stores/appState';
@@ -39,6 +29,8 @@ import {backgroundMethods} from '@components/chat/chat/backgrounds';
 import {initMethods} from '@components/chat/chat/init';
 import {actionMethods} from '@components/chat/chat/actions';
 import backend from '@backend';
+import {NULL_PEER_ID} from '@backend/constants';
+import uiEvents, {UI_EVENTS} from '@/ui/uiEvents';
 
 export {CHAT_SEARCH_KEYS};
 
@@ -61,12 +53,12 @@ export default class Chat extends EventListenerBase {
     this.pinnedFloatingHeightPx = 0;
     this.canManageAutoDelete = async() => {
       const specialChats = [
-        REPLIES_PEER_ID,
-        REPLIES_HIDDEN_CHANNEL_ID.toPeerId(),
-        VERIFICATION_CODES_BOT_ID,
-        HIDDEN_PEER_ID,
-        SERVICE_PEER_ID,
-        rootScope.myId
+        backend.constants.repliesPeerId,
+        backend.constants.repliesHiddenChannelId.toPeerId(),
+        backend.constants.verificationCodesPeerId,
+        backend.constants.hiddenForwardPeerId,
+        backend.constants.servicePeerId,
+        backend.session.peekMyId()
       ];
       if(specialChats.includes(this.peerId)) {
         return false;
@@ -197,10 +189,10 @@ export default class Chat extends EventListenerBase {
       const searchTab = appSidebarRight.getTab(AppPrivateSearchTab);
       searchTab?.close();
     }
-    const isForum = apiManagerProxy.isForum(peerId);
-    const isBotforum = apiManagerProxy.isBotforum(peerId);
+    const isForum = backend.peers.peekIsForum(peerId);
+    const isBotforum = backend.peers.peekIsBotforum(peerId);
     if(threadId && !isForum && !isBotforum) {
-      options.type = options.peerId === rootScope.myId ? ChatType.Saved : ChatType.Discussion;
+      options.type = options.peerId === backend.session.peekMyId() ? ChatType.Saved : ChatType.Discussion;
     }
     if(options.query) {
       options.type = ChatType.Search;
@@ -256,15 +248,15 @@ export default class Chat extends EventListenerBase {
     this.isBroadcast = snapshot.isBroadcast;
     this.isChannel = snapshot.isChannel;
     this.isBot = snapshot.isBot;
-    this.isForum = apiManagerProxy.isForum(peerId);
+    this.isForum = backend.peers.peekIsForum(peerId);
     this.isAllMessagesForum = this.isForum && !this.threadId;
     this.isAnonymousSending = backend.model.peer.hasAdminRight(peer, 'anonymous');
     this.isUserBlocked = snapshot.isUserBlocked;
     this.isPremiumRequired = snapshot.isPremiumRequired;
     this.isMonoforum = snapshot.isMonoforum;
-    this.isBotforum = apiManagerProxy.isBotforum(peerId);
+    this.isBotforum = backend.peers.peekIsBotforum(peerId);
     this.canManageDirectMessages = snapshot.canManageDirectMessages;
-    this.canManageBotforumTopics = apiManagerProxy.canManageBotforumTopics(peerId);
+    this.canManageBotforumTopics = backend.peers.peekCanManageBotforumTopics(peerId);
     this.isRestricted = snapshot.isRestricted;
     if(snapshot.starsAmount !== undefined) {
       this.starsAmount = snapshot.starsAmount;
@@ -313,7 +305,7 @@ export default class Chat extends EventListenerBase {
       this.peerIdSignal[1](this.peerId = peerId || NULL_PEER_ID);
       this.threadId = threadId;
       this.monoforumThreadId = monoforumThreadId;
-      this.isForum = apiManagerProxy.isForum(this.peerId);
+      this.isForum = backend.peers.peekIsForum(this.peerId);
       this.isTemporaryThread = backend.model.message.isTempId(threadId);
       this.noInput = [ChatType.Static, ChatType.Logs].includes(type);
       this.middlewareHelper.clean();
@@ -439,7 +431,7 @@ export default class Chat extends EventListenerBase {
       const cleanup = () => {
         clearTimeout(timer);
         timer = undefined;
-        rootScope.removeEventListener('right_sidebar_toggle', onSidebarToggle);
+        uiEvents.removeEventListener(UI_EVENTS.RIGHT_SIDEBAR_TOGGLE, onSidebarToggle);
         if(this.deferredSidebarHydrateCleanup === cleanup) {
           this.deferredSidebarHydrateCleanup = undefined;
         }
@@ -466,7 +458,7 @@ export default class Chat extends EventListenerBase {
       if(isRightSidebarOpen) {
         timer = setTimeout(hydrate, 80);
       } else {
-        rootScope.addEventListener('right_sidebar_toggle', onSidebarToggle);
+        uiEvents.addEventListener(UI_EVENTS.RIGHT_SIDEBAR_TOGGLE, onSidebarToggle);
       }
       middleware?.onClean?.(cleanup);
     }
@@ -484,18 +476,18 @@ export default class Chat extends EventListenerBase {
     if(typeof mid === 'string') {
       const {peerId, mid: _mid} = splitFullMid(mid);
       if(this.type === ChatType.Scheduled && peerId === this.peerId) {
-        return apiManagerProxy.getMessageFromStorage(this.messagesStorageKey, _mid);
+        return backend.messages.peekMessageFromStorage(this.messagesStorageKey, _mid);
       }
-      return apiManagerProxy.getMessageByPeer(peerId, _mid);
+      return backend.messages.peekMessageByPeer(peerId, _mid);
     }
-    return apiManagerProxy.getMessageFromStorage(this.messagesStorageKey, mid);
+    return backend.messages.peekMessageFromStorage(this.messagesStorageKey, mid);
   }
 
   getMessageByPeer(peerId, mid) {
     if(!this.query) {
       return this.getMessage(mid);
     }
-    return apiManagerProxy.getMessageByPeer(peerId, mid);
+    return backend.messages.peekMessageByPeer(peerId, mid);
   }
 
   async getMidsByMid(peerId, mid) {
@@ -521,10 +513,10 @@ export default class Chat extends EventListenerBase {
 
   // * used to define need of avatars
   _isLikeGroup(peerId, snapshot) {
-    if(peerId === rootScope.myId) {
+    if(peerId === backend.session.peekMyId()) {
       return true;
     }
-    if(peerId === REPLIES_PEER_ID) {
+    if(peerId === backend.constants.repliesPeerId) {
       return true;
     }
     if(this.type === ChatType.Search && this.hashtagType !== 'this') {
@@ -533,7 +525,7 @@ export default class Chat extends EventListenerBase {
     if(this.type === ChatType.Logs) {
       return true;
     }
-    const isBotforum = apiManagerProxy.isBotforum(peerId);
+    const isBotforum = backend.peers.peekIsBotforum(peerId);
     const isLikeGroup = snapshot ? snapshot.isLikeGroup : isLikeGroupPeer(getPeer(peerId));
     return !isBotforum && isLikeGroup;
   }
@@ -603,7 +595,7 @@ export default class Chat extends EventListenerBase {
     if(this.isMegagroup) {
       return backend.model.message.isOut(message);
     }
-    if(message.fromId === rootScope.myId && !backend.model.message.isPost(message)) {
+    if(message.fromId === backend.session.peekMyId() && !backend.model.message.isPost(message)) {
       return true;
     }
     if(backend.model.message.isSavedOutForward(message)) {
@@ -614,7 +606,7 @@ export default class Chat extends EventListenerBase {
 
   isOutMessage(message) {
     const fwdFrom = message.fwd_from;
-    const isOut = this.isOurMessage(message) && (!fwdFrom || this.peerId !== rootScope.myId || this.threadId);
+    const isOut = this.isOurMessage(message) && (!fwdFrom || this.peerId !== backend.session.peekMyId() || this.threadId);
     return !!isOut;
   }
 

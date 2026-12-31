@@ -14,7 +14,6 @@ import windowSize from '@helpers/windowSize';
 import clamp from '@helpers/number/clamp';
 import liteMode from '@helpers/liteMode';
 import appImManager from '@lib/appImManager';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import CustomEmojiElement from '@lib/customEmoji/element';
 import deferredPromise from '@helpers/cancellablePromise';
 import noop from '@helpers/noop';
@@ -142,7 +141,7 @@ export default class ReactionElement extends HTMLElement {
     this.stickerRendered = true;
     const reaction = reactionCount.reaction;
     if(backend.model.reaction.isEmoji(reaction)) {
-      const availableReaction = apiManagerProxy.getReaction(reaction.emoticon);
+      const availableReaction = backend.reactions.peekReaction(reaction.emoticon);
       return callbackify(availableReaction, (availableReaction) => {
         if(!availableReaction.center_icon) {
           this.stickerContainer.classList.add('is-static');
@@ -706,7 +705,7 @@ export default class ReactionElement extends HTMLElement {
       });
     };
     const onEmoticon = (sticker, emoticon = sticker.stickerEmojiRaw) => {
-      return callbackify(apiManagerProxy.getReaction(emoticon), (availableReaction) => {
+      return callbackify(backend.reactions.peekReaction(emoticon), (availableReaction) => {
         const onlyAround = !!sticker;
         let staticSticker;
         if(availableReaction) {

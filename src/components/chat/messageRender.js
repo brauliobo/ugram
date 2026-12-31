@@ -4,9 +4,7 @@ import setInnerHTML from '@helpers/dom/setInnerHTML';
 import formatNumber from '@helpers/number/formatNumber';
 import {getPeerDisplayName} from '@helpers/peerDisplayName';
 import I18n, { i18n, _i18n } from '@lib/langPack';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
-import rootScope from '@lib/rootScope';
 import fromLocalThenFetch from '@helpers/fromLocalThenFetch';
 import {availableEffectsStore, getCachedAvailableEffect, getCachedStory, requestStory} from '@stores/uiQueries';
 import Icon from '@components/icon';
@@ -177,7 +175,7 @@ export var MessageRender;
     MessageRender.setTime = (options) => {
         const { chatType, message, groupedMessagesCount } = options;
         const isMessage = !('action' in message) /*  && !isSponsored */;
-        const includeDate = message.peerId === rootScope.myId && (!options.isOut /*  || !!options.chat.threadId */);
+        const includeDate = message.peerId === backend.session.peekMyId() && (!options.isOut /*  || !!options.chat.threadId */);
         const args = [];
         let timestamp = message.date;
         if (includeDate && isMessage && message.fwd_from) {
@@ -230,7 +228,7 @@ export var MessageRender;
                 args.push(span);
             }
             if (message.via_business_bot_id) {
-                const bot = apiManagerProxy.getUser(message.via_business_bot_id);
+                const bot = backend.users.peekUser(message.via_business_bot_id);
                 const botName = getPeerDisplayName(bot, {fallback: 'Bot'});
                 const span = document.createElement('span');
                 span.classList.add('time-post-author', 'time-business-bot');
@@ -358,7 +356,7 @@ export var MessageRender;
             (replyTo.reply_to_peer_id ?
                 backend.model.peer.peerId(replyTo.reply_to_peer_id) :
                 message.peerId);
-        const originalMessage = !isStoryReply && apiManagerProxy.getMessageByPeer(replyToPeerId, message.reply_to_mid);
+        const originalMessage = !isStoryReply && backend.messages.peekMessageByPeer(replyToPeerId, message.reply_to_mid);
         const originalStory = isStoryReply && fromLocalThenFetch(getCachedStory(replyToPeerId, replyTo.story_id), () => requestStory(replyToPeerId, replyTo.story_id));
         let originalPeerTitle;
         let isReplyFromAnotherPeer = false;

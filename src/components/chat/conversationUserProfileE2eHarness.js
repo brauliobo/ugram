@@ -123,7 +123,7 @@ export function mountConversationUserProfileE2E() {
         muteToggles: 0
     };
     const previousPeer = apiManagerProxy.mirrors.peers[peerId];
-    const previousMyId = rootScope.myId;
+    const previousMyId = backend.session.peekMyId();
     stubDeterministicBackend(fullUser, state);
     rootScope.myId = (777777).toPeerId();
     apiManagerProxy.mirrors.peers[peerId] = user;

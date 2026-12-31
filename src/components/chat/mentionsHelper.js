@@ -1,5 +1,4 @@
 import AutocompletePeerHelper from '@components/chat/autocompletePeerHelper';
-import rootScope from '@lib/rootScope';
 import backend from '@backend';
 export default class MentionsHelper extends AutocompletePeerHelper {
     constructor(appendTo, controller, chatInput) {
@@ -16,7 +15,7 @@ export default class MentionsHelper extends AutocompletePeerHelper {
         backend.profile.getMentions(peerId && peerId.toChatId(), trimmed, topMsgId, global, includeGuestBots).then(async(peerIds) => {
             if (!middleware())
                 return;
-            peerIds = peerIds.filter((peerId) => peerId !== rootScope.myId);
+            peerIds = peerIds.filter((peerId) => peerId !== backend.session.peekMyId());
             // const username = trimmed.slice(1).toLowerCase();
             const p = peerIds.map(async(peerId) => {
                 const user = await backend.users.getUser(peerId);

@@ -1,8 +1,6 @@
 import InputSearch from '@components/inputSearch';
 import ButtonIcon from '@components/buttonIcon';
 import showDatePickerPopup from '@components/popups/datePicker';
-import rootScope from '@lib/rootScope';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import appDialogsManager from '@lib/appDialogsManager';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import Row from '@components/row';
@@ -16,11 +14,11 @@ import placeCaretAtEnd from '@helpers/dom/placeCaretAtEnd';
 import cancelEvent from '@helpers/dom/cancelEvent';
 import {i18n} from '@lib/langPack';
 import {getMiddleware} from '@helpers/middleware';
-import {NULL_PEER_ID} from '@appManagers/constants';
 import {ChatType} from './chatType';
 import {isAppOffline, subscribeConnectivity} from '@/ugram/storage/localHistorySyncer';
 import backend from '@backend';
 import {ParticipantsFilterKind, SearchFilterKind} from '@backend/model';
+import {NULL_PEER_ID} from '@backend/constants';
 
 const SEARCH_TYPES = ['this', 'my', 'public'];
 const MAX_HEIGHT = 271;
@@ -40,7 +38,7 @@ async function renderHistoryResult({peerId, threadId, fromSavedDialog, messages,
     const fromPeerId = message.fromId;
     const loadPromises = [];
     const {dom} = appDialogsManager.addDialogAndSetLastMessage({
-      peerId: fromSavedDialog ? rootScope.myId : (fromPeerId || peerId),
+      peerId: fromSavedDialog ? backend.session.peekMyId() : (fromPeerId || peerId),
       container: false,
       avatarSize: 'abitbigger',
       meAsSaved: searchType === 'my',
@@ -48,7 +46,7 @@ async function renderHistoryResult({peerId, threadId, fromSavedDialog, messages,
       query,
       wrapOptions: {middleware},
       loadPromises,
-      threadId: fromSavedDialog ? (message.saved_peer_id ? backend.model.peer.peerId(message.saved_peer_id) : rootScope.myId) : undefined,
+      threadId: fromSavedDialog ? (message.saved_peer_id ? backend.model.peer.peerId(message.saved_peer_id) : backend.session.peekMyId()) : undefined,
       autonomous: true
     });
     await Promise.all(loadPromises);
@@ -203,7 +201,7 @@ export function createSearchController(props, inputSearch, results) {
       for(const msg of (localRes?.messages || [])) {
         const senderId = msg.fromId;
         if(!senderId || seenPeers.has(senderId)) continue;
-        const peer = apiManagerProxy.getPeer(senderId);
+        const peer = backend.peers.peekPeer(senderId);
         if(lowerQ && peer) {
           const hay = [peer.first_name, peer.last_name, peer.title, ...backend.model.peer.activeUsernames(peer)].filter(Boolean).join(' ').toLowerCase();
           if(!hay.includes(lowerQ)) continue;
@@ -215,7 +213,7 @@ export function createSearchController(props, inputSearch, results) {
     }
     const rendered = await Promise.all(peerIds.map(async(senderPeerId) => {
       const title = await wrapPeerTitle({peerId: senderPeerId});
-      const peer = apiManagerProxy.getPeer(senderPeerId);
+      const peer = backend.peers.peekPeer(senderPeerId);
       const username = backend.model.peer.activeUsernames(peer)[0];
       const row = new Row({title: true, clickable: true});
       const bold = document.createElement('b');
@@ -261,7 +259,7 @@ export function createSearchController(props, inputSearch, results) {
 
   const loadMessages = async(version, requestMiddlewareHelper, isFirstPage) => {
     const middleware = requestMiddlewareHelper.get();
-    const fromSavedDialog = props.peerId === rootScope.myId && props.threadId;
+    const fromSavedDialog = props.peerId === backend.session.peekMyId() && props.threadId;
     const isScopedThisChat = state.searchType === 'this' || !state.searchType;
     const effectiveFilter = state.inputFilter || backend.model.input.searchFilter(SearchFilterKind.EMPTY);
     const requestHistoryOptions = {
@@ -326,7 +324,7 @@ export function createSearchController(props, inputSearch, results) {
     }
     let messages = result.messages;
     const nextPageRate = result.nextRate;
-    if(!messages) messages = (result.history || []).map((mid) => apiManagerProxy.getMessageByPeer(props.peerId, mid)).filter(Boolean);
+    if(!messages) messages = (result.history || []).map((mid) => backend.messages.peekMessageByPeer(props.peerId, mid)).filter(Boolean);
     messages = messages.filter(Boolean);
 
     let localAdded = 0;

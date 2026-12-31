@@ -1,13 +1,13 @@
 import ListenerSetter from '@helpers/listenerSetter';
 import mediaSizes from '@helpers/mediaSizes';
 import preloadAnimatedEmojiSticker from '@helpers/preloadAnimatedEmojiSticker';
-import rootScope from '@lib/rootScope';
 import SuperStickerRenderer from '@components/emoticonsDropdown/tabs/SuperStickerRenderer';
 import LazyLoadQueue from '@components/lazyLoadQueue';
 import Scrollable from '@components/scrollable';
 import attachStickerViewerListeners from '@components/stickerViewer';
 import AutocompleteHelper from '@components/chat/autocompleteHelper';
 import backend from '@backend';
+import uiEvents, {UI_EVENTS} from '@/ui/uiEvents';
 export default class StickersHelper extends AutocompleteHelper {
     constructor(appendTo, controller, chat) {
         super({
@@ -25,7 +25,7 @@ export default class StickersHelper extends AutocompleteHelper {
             setTimeout(() => {
                 this.scrollable.scrollPosition = 0;
             }, 0);
-            rootScope.dispatchEvent('choosing_sticker', true);
+            uiEvents.emit(UI_EVENTS.CHOOSING_STICKER, true);
         });
         this.addEventListener('hidden', () => {
             if (this.onChangeScreen) {
@@ -34,7 +34,7 @@ export default class StickersHelper extends AutocompleteHelper {
                 this.listenerSetter.removeAll();
                 this.listenerSetter = undefined;
             }
-            rootScope.dispatchEvent('choosing_sticker', false);
+            uiEvents.emit(UI_EVENTS.CHOOSING_STICKER, false);
         });
     }
     checkEmoticon(emoticon) {
