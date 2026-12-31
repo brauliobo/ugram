@@ -6,7 +6,6 @@ import safeAssign from '@helpers/object/safeAssign';
 import themeController from '@helpers/themeController';
 import I18n from '@lib/langPack';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
-import rootScope from '@lib/rootScope';
 import {hostEvents, HOST_EVENTS} from '@/host';
 import {appImManager} from '@lib/appImManagerInstance';
 import TelegramWebView from '@components/telegramWebView';
@@ -24,7 +23,7 @@ import ButtonMenuToggle from '@components/buttonMenuToggle';
 import {showPeerReport} from '@components/popups/reportAd';
 import {attachWebAppEventBridge} from '@components/webAppHandlers';
 import '@/scss/partials/_webApp.scss';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 import {JoinChatBotResultKind} from '@backend/model';
 
 const SANDBOX_ATTRIBUTES = [
@@ -62,21 +61,21 @@ export default class WebApp {
       this.setHeaderColor();
       this.sendTheme();
     }));
-    this.listenerSetter.add(rootScope)('attach_menu_bot', (attachMenuBot) => {
+    this.listenerSetter.add(backend.events)(BACKEND_EVENTS.ATTACH_MENU_BOT, (attachMenuBot) => {
       if(this.webViewOptions?.botId === attachMenuBot?.bot_id) {
         this.attachMenuBot = attachMenuBot;
       }
     });
     if(!this.joinChat && backend.model.keyboard.isWebViewResultUrl(this.webViewResultUrl)) {
       const queryId = this.webViewResultUrl.query_id;
-      this.listenerSetter.add(rootScope)('web_view_result_sent', (_queryId) => {
+      this.listenerSetter.add(backend.events)(BACKEND_EVENTS.WEB_VIEW_RESULT_SENT, (_queryId) => {
         if(queryId === _queryId) {
           this.forceHide();
         }
       });
     }
     if(this.joinChat) {
-      this.listenerSetter.add(rootScope)('join_chat_webview_decision', this.onJoinChatWebViewDecision);
+      this.listenerSetter.add(backend.events)(BACKEND_EVENTS.JOIN_CHAT_WEBVIEW_DECISION, this.onJoinChatWebViewDecision);
     }
   }
 

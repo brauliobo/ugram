@@ -13,6 +13,7 @@ import {
 import {registerLockScreenPort, registerNavigationPort} from '@lib/uiHostPort';
 import userPreferences from '@lib/userPreferences';
 import {registerUserPreferencesPort} from '@lib/userPreferencesPort';
+import {initLangPackBackendSync} from '@lib/langPack';
 import {appSettings, initAppSettingsBackendSync, setAppSettings} from '@stores/appSettings';
 import {initAppStateBackendSync} from '@stores/appStateSource';
 import {initCommunitiesBackendSync} from '@stores/communities';
@@ -57,7 +58,8 @@ export function registerUiPorts() {
     initDialogsBackendSync(),
     initCommunitiesBackendSync(),
     initHistoryStoragesBackendSync(),
-    initPremiumBackendSync()
+    initPremiumBackendSync(),
+    initLangPackBackendSync()
   ];
   return () => unregisterUiPorts();
 }

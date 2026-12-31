@@ -22,6 +22,7 @@ import {
     setActiveTimeFormat
 } from '@helpers/date/systemDateTime';
 import backend from '@backend/runtime';
+import {BACKEND_EVENTS} from '@backend/contract/events';
 export const langPack = {
     'messageActionChatCreate': 'ActionCreateGroup',
     'messageActionChatCreateYou': 'ActionYouCreateGroup',
@@ -674,8 +675,12 @@ export async function checkLangPackForUpdates() {
         return handleUpdateLangPack({ difference });
     }
 }
-// Listen for events from rootScope to handle server updates
-rootScope.addEventListener('langpack_update', handleUpdateLangPack);
-rootScope.addEventListener('langpack_update_too_long', handleUpdateLangPackTooLong);
-rootScope.addEventListener('state_cleared', handleStateCleared);
+export function initLangPackBackendSync() {
+    const unsubscribes = [
+        backend.events.on(BACKEND_EVENTS.LANGPACK_UPDATE, handleUpdateLangPack),
+        backend.events.on(BACKEND_EVENTS.LANGPACK_UPDATE_TOO_LONG, handleUpdateLangPackTooLong),
+        backend.events.on(BACKEND_EVENTS.STATE_CLEARED, handleStateCleared)
+    ];
+    return () => unsubscribes.forEach((unsubscribe) => unsubscribe());
+}
 MOUNT_CLASS_TO && (MOUNT_CLASS_TO.I18n = I18n);

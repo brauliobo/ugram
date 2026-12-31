@@ -12,7 +12,6 @@ import {SETTINGS_INIT} from '@config/state';
 import themeController from '@helpers/themeController';
 import appDialogsManager from '@lib/appDialogsManager';
 import getFileMimeType from '@helpers/files/getFileMimeType';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import showForwardPopup from '@components/popups/forward';
 import PopupGiftPremium from '@components/popups/giftPremium';
 import appDownloadManager from '@lib/appDownloadManager';
@@ -31,10 +30,9 @@ export const openAndBackgroundMethods = {
     this.appChatBackground.resize();
   },
 
-  checkForShare() {
-    const share = apiManagerProxy.share;
+  async checkForShare() {
+    const share = await backend.session.consumePendingShare();
     if(share) {
-      apiManagerProxy.share = undefined;
       showForwardPopup(undefined, async(peerId, threadId) => {
         await this.setPeer({peerId, threadId});
         if(share.files?.length) {

@@ -95,6 +95,7 @@ function finish(host, state) {
 }
 import {patchE2eBackend} from '@/vue/settings/e2eBackendPatch';
 import {FOLDER_ID_ALL, FOLDER_ID_ARCHIVE} from '@backend/constants';
+import {BACKEND_EVENTS} from '@backend';
 function mountComponent(component, target, props, mode = VueRegionMode.PURE_VAPOR) {
     return mountVueRegion({component, target, props, mode});
 }
@@ -274,9 +275,9 @@ function mountMyStoriesScenario(scenario) {
         resolveSuccess: () => resolveInitial({ count: 3, stories: [story(3), story(2)] }),
         resolveEmpty: () => resolveInitial({ count: 0, stories: [] }),
         resolveError: () => rejectInitial(new Error('offline')),
-        liveAdd: () => events.emit('story_new', { peerId: 99, story: story(4) }),
-        liveUpdate: () => events.emit('story_update', { peerId: 99, story: story(2, true, 0), modifiedPinnedToTop: true }),
-        liveDelete: () => events.emit('story_deleted', { peerId: 99, id: 3 }),
+        liveAdd: () => events.emit(BACKEND_EVENTS.STORY_NEW, { peerId: 99, story: story(4) }),
+        liveUpdate: () => events.emit(BACKEND_EVENTS.STORY_UPDATE, { peerId: 99, story: story(2, true, 0), modifiedPinnedToTop: true }),
+        liveDelete: () => events.emit(BACKEND_EVENTS.STORY_DELETED, { peerId: 99, id: 3 }),
         clearCount: 0,
         archiveDestroyed: 0,
         destroy: () => finish(host, state)
@@ -296,15 +297,15 @@ function mountMyStoriesScenario(scenario) {
         cantPinDeleteStories: async () => ({ cantPin: false, cantDelete: false }),
         togglePinned: async (_peerId, ids, pinned) => {
             state.moved = { ids, pinned };
-            ids.forEach((id) => events.emit('story_update', { peerId: 99, story: story(id, pinned), modifiedPinned: true }));
+            ids.forEach((id) => events.emit(BACKEND_EVENTS.STORY_UPDATE, { peerId: 99, story: story(id, pinned), modifiedPinned: true }));
         },
         togglePinnedToTop: async (_peerId, ids, pinned) => {
             state.pinned = { ids, pinned };
-            ids.forEach((id, index) => events.emit('story_update', { peerId: 99, story: story(id, true, index), modifiedPinnedToTop: true }));
+            ids.forEach((id, index) => events.emit(BACKEND_EVENTS.STORY_UPDATE, { peerId: 99, story: story(id, true, index), modifiedPinnedToTop: true }));
         },
         deleteStories: async (_peerId, ids) => {
             state.deletePayload = ids;
-            ids.forEach((id) => events.emit('story_deleted', { peerId: 99, id }));
+            ids.forEach((id) => events.emit(BACKEND_EVENTS.STORY_DELETED, { peerId: 99, id }));
         }
     };
     const navigation = {
