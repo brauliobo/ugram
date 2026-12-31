@@ -5,7 +5,6 @@ import {fastRaf} from '@helpers/schedulers';
 import pause from '@helpers/schedulers/pause';
 import appImManager from '@lib/appImManager';
 import {i18n} from '@lib/langPack';
-import rootScope from '@lib/rootScope';
 import {emojiFromCodePoints} from '@vendor/emoji';
 import {putPreloader} from '@components/putPreloader';
 import {ScrollableX} from '@components/scrollable';
@@ -25,9 +24,7 @@ import safeAssign from '@helpers/object/safeAssign';
 import liteMode from '@helpers/liteMode';
 import {CustomEmojiRendererElement} from '@lib/customEmoji/renderer';
 import Icon from '@components/icon';
-import {NULL_PEER_ID} from '@appManagers/constants';
 import anchorCallback from '@helpers/dom/anchorCallback';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import findUpAsChild from '@helpers/dom/findUpAsChild';
 import {EmoticonsTabStyles} from '@components/emoticonsDropdown/category';
 import EmoticonsTabC from '@components/emoticonsDropdown/tab';
@@ -56,8 +53,9 @@ import {
   repositionEmojiGroupSet,
   scrollToEmojiGroupSet
 } from '@components/emoticonsDropdown/tabs/emoji/groupSet';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 import {EmojiGroupKind, StickerSetRefKind} from '@backend/model';
+import {NULL_PEER_ID} from '@backend/constants';
 
 export {appendEmoji, getEmojiFromElement, EMOJI_ELEMENT_SIZE};
 
@@ -383,7 +381,7 @@ export default class EmojiTab extends EmoticonsTabC {
       !this.preloaderDelay ? undefined : pause(this.preloaderDelay),
       !this.noRegularEmoji && backend.stickers.getRecentEmojis('native'),
       !this.isStandalone && backend.stickers.getRecentEmojis('custom'),
-      !this.noPacks && Promise.resolve(apiManagerProxy.isPremiumFeaturesHidden()).then((isPremiumPurchaseHidden) => {
+      !this.noPacks && Promise.resolve(backend.session.peekIsPremiumFeaturesHidden()).then((isPremiumPurchaseHidden) => {
         return isPremiumPurchaseHidden ? undefined : backend.stickers.getCustomEmojis();
       }),
       mainSetsResult && Promise.all(Array.isArray(mainSetsResult) ? mainSetsResult : [mainSetsResult]),
@@ -518,10 +516,10 @@ export default class EmojiTab extends EmoticonsTabC {
   }
 
   continueInit() {
-    this.listenerSetter.add(rootScope)('premium_toggle', () => {
+    this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.PREMIUM_TOGGLE, () => {
       this.toggleCustomCategory();
-    });
-    this.listenerSetter.add(rootScope)('stickers_top', this.postponedEvent((id) => {
+    }));
+    this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.STICKERS_TOP, this.postponedEvent((id) => {
       const category = this.categories[id];
       if(!category) {
         return;
@@ -530,7 +528,7 @@ export default class EmojiTab extends EmoticonsTabC {
       this.listenerSetter.add(this.emoticonsDropdown)('openAfterLayout', () => {
         this.menuOnClickResult.setActiveStatic(category);
       }, {once: true});
-    }));
+    })));
     const toggleRenderers = (ignore) => {
       for(const id in this.categories) {
         const category = this.categories[id];
@@ -550,14 +548,14 @@ export default class EmojiTab extends EmoticonsTabC {
       toggleRenderers(true);
     });
     this.initGroupSet();
-    this.listenerSetter.add(rootScope)('stickers_installed', (set) => {
+    this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.STICKERS_INSTALLED, (set) => {
       if(!this.categories[set.id] && backend.model.media.isStickerSetEmojis(set)) {
         this.renderEmojiSet(set, true);
         this.repositionGroupSet();
         this.groupSetController?.update();
       }
-    });
-    this.listenerSetter.add(rootScope)('stickers_deleted', (set) => {
+    }));
+    this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.STICKERS_DELETED, (set) => {
       const category = this.categories[set.id];
       if(this.deleteCategory(category)) {
         const {renderer} = category.elements;
@@ -566,10 +564,10 @@ export default class EmojiTab extends EmoticonsTabC {
         }
       }
       this.groupSetController?.update();
-    });
-    this.listenerSetter.add(rootScope)('emoji_variant', ({baseEmoji, tone}) => {
+    }));
+    this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.EMOJI_VARIANT, ({baseEmoji, tone}) => {
       this.applyEmojiVariant(baseEmoji, tone);
-    });
+    }));
     const onEmojiRecent = ({emoji, deleted}) => {
       const category = this.categories[emoji.docId ? CUSTOM_EMOJI_RECENT_ID : EMOJI_RECENT_ID];
       if(!category) {
@@ -617,9 +615,9 @@ export default class EmojiTab extends EmoticonsTabC {
       }
     };
     const onEmojiRecentPostponed = this.postponedEvent(onEmojiRecent);
-    !this.noRegularEmoji && this.listenerSetter.add(rootScope)('emoji_recent', (data) => {
+    !this.noRegularEmoji && this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.EMOJI_RECENT, (data) => {
       (data.deleted ? onEmojiRecent : onEmojiRecentPostponed)(data);
-    });
+    }));
     this.toggleCustomCategory();
     this.menuOnClickResult?.setActive([
       this.categories[EMOJI_RECENT_ID],
@@ -638,7 +636,7 @@ export default class EmojiTab extends EmoticonsTabC {
 
   toggleCustomCategory() {
     const category = this.categories[CUSTOM_EMOJI_RECENT_ID];
-    const hasPremium = rootScope.premium || this.peerId === rootScope.myId || !!this.mainSets;
+    const hasPremium = backend.session.peekPremium() || this.peerId === backend.session.peekMyId() || !!this.mainSets;
     const canSeeCustomCategory = hasPremium || this.isStandalone;
     super.toggleLocalCategory(category, !!category.items.length && canSeeCustomCategory);
     this.content.classList.toggle('has-premium', hasPremium);
@@ -805,8 +803,8 @@ export default class EmojiTab extends EmoticonsTabC {
       return true;
     }
     if(emoji.docId &&
-      !rootScope.premium &&
-      (this.isStandalone && category ? category.id !== CUSTOM_EMOJI_RECENT_ID : this.peerId !== rootScope.myId) &&
+      !backend.session.peekPremium() &&
+      (this.isStandalone && category ? category.id !== CUSTOM_EMOJI_RECENT_ID : this.peerId !== backend.session.peekMyId()) &&
       !this.freeCustomEmoji.has(emoji.docId) &&
       !this.canUsePremiumEmojiAlways) {
       if(showToast) {

@@ -16,7 +16,7 @@ import EmojiTab from '@components/emoticonsDropdown/tabs/emoji';
 import { insertRichTextAsHTML } from '@components/inputField';
 import ListenerSetter from '@helpers/listenerSetter';
 import { getMessageEntityForEmojiWithDocId } from '@lib/richTextProcessor/getMessageEntityFromDocIdOrEmoji';
-import rootScope from '@lib/rootScope';
+import backend from '@backend';
 const createEmojiDropdownButton = (_a) => {
     var { class: _class, onEmoticonsDropdown } = _a, rest = __rest(_a, ["class", "onEmoticonsDropdown"]);
     const button = Button.Icon({
@@ -32,8 +32,8 @@ export const useEmojiDropdown = (_a) => {
     var { inputField, onClick = inputField ? getDefaultOnClick(inputField) : undefined, element, noPacks, noSearchGroups, noRegularEmoji, canUsePremiumEmojiAlways } = _a, rest = __rest(_a, ["inputField", "onClick", "element", "noPacks", "noSearchGroups", "noRegularEmoji", "canUsePremiumEmojiAlways"]);
     const emojiTab = new EmojiTab({
         additionalStickerViewerClass: styles.StickerViewer,
-        noPacks: noPacks !== null && noPacks !== void 0 ? noPacks : !rootScope.premium,
-        noSearchGroups: noSearchGroups !== null && noSearchGroups !== void 0 ? noSearchGroups : !rootScope.premium,
+        noPacks: noPacks !== null && noPacks !== void 0 ? noPacks : !backend.session.peekPremium(),
+        noSearchGroups: noSearchGroups !== null && noSearchGroups !== void 0 ? noSearchGroups : !backend.session.peekPremium(),
         noRegularEmoji,
         onClick: onClick,
         canUsePremiumEmojiAlways

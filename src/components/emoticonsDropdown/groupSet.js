@@ -1,5 +1,4 @@
-import rootScope from '@lib/rootScope';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 /**
  * The category the group's own set is filed under. It is deliberately not the set's id:
  * the same set may also sit in the user's own list, and the install / delete / reorder
@@ -18,11 +17,11 @@ export default class GroupSetController {
     constructor(options) {
         this.options = options;
         this.requestId = 0;
-        options.listenerSetter.add(rootScope)('chat_full_update', (chatId) => {
+        options.listenerSetter.own(backend.events.on(BACKEND_EVENTS.CHAT_FULL_UPDATE, (chatId) => {
             if (this.getChatId() === chatId) {
                 this.update();
             }
-        });
+        }));
     }
     getChatId() {
         const peerId = this.options.getPeerId();

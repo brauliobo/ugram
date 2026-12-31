@@ -3,7 +3,6 @@ import { EmoticonsDropdown } from '..';
 import findUpClassName from '@helpers/dom/findUpClassName';
 import mediaSizes from '@helpers/mediaSizes';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
-import rootScope from '@lib/rootScope';
 import { putPreloader } from '@components/putPreloader';
 import showStickersPopup from '@components/popups/stickers';
 import findAndSplice from '@helpers/array/findAndSplice';
@@ -14,15 +13,15 @@ import confirmationPopup from '@components/confirmationPopup';
 import VisibilityIntersector from '@components/visibilityIntersector';
 import findUpAsChild from '@helpers/dom/findUpAsChild';
 import forEachReverse from '@helpers/array/forEachReverse';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import { EmoticonsTabStyles } from '@components/emoticonsDropdown/category';
 import EmoticonsTabC from '@components/emoticonsDropdown/tab';
 import { i18n } from '@lib/langPack';
 import GroupSetController, { GROUP_SET_CATEGORY_ID } from '@components/emoticonsDropdown/groupSet';
 import { createGroupSetHeaderButton, getGroupSetTitle, isGroupSetHidden, openGroupSetTab, setGroupSetHidden } from '@components/emoticonsDropdown/groupSetSection';
 import Icon from '@components/icon';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 import {EmojiGroupKind, StickerSetRefKind} from '@backend/model';
+import {hostEvents, HOST_EVENTS} from '@/host';
 class StickersTab extends EmoticonsTabC {
     constructor() {
         super({
@@ -79,7 +78,7 @@ class StickersTab extends EmoticonsTabC {
             if (!cancel && (!this.emoticonsDropdown.isActive() || this.emoticonsDropdown.tab !== this)) {
                 return;
             }
-            rootScope.dispatchEvent('choosing_sticker', !cancel);
+            hostEvents.emit(HOST_EVENTS.CHOOSING_STICKER, !cancel);
         };
         this.container.classList.add('stickers-padding');
         this.content.id = 'content-stickers';
@@ -290,7 +289,7 @@ class StickersTab extends EmoticonsTabC {
             const recentCategory = this.categories['recent'];
             this.menuOnClickResult.setActive(favedCategory.items.length ? favedCategory : recentCategory);
             this.repositionGroupSet();
-            rootScope.addEventListener('stickers_installed', (set) => {
+            backend.events.addEventListener(BACKEND_EVENTS.STICKERS_INSTALLED, (set) => {
                 var _a;
                 if (!this.categories[set.id]) {
                     StickersTab.renderStickerSet(this, this.stickerRenderer, set, true);
@@ -315,21 +314,21 @@ class StickersTab extends EmoticonsTabC {
             }
         };
         const onStickerUpdatedPostponed = this.postponedEvent(onStickerUpdated);
-        rootScope.addEventListener('sticker_updated', (data) => {
+        backend.events.addEventListener(BACKEND_EVENTS.STICKER_UPDATED, (data) => {
             // using a sticker reshuffles the recent row, which must not happen under the cursor —
             // that waits for the panel to hide; faving and removing are the user's own doing right
             // there in the panel, so they land at once
             const postpone = data.type === 'recent' && data.faved;
             (postpone ? onStickerUpdatedPostponed : onStickerUpdated)(data);
         });
-        rootScope.addEventListener('stickers_deleted', ({ id }) => {
+        backend.events.addEventListener(BACKEND_EVENTS.STICKERS_DELETED, ({ id }) => {
             var _a;
             const category = this.categories[id];
             this.deleteCategory(category);
             // uninstalling may turn a deduped group set into one worth showing on its own
             (_a = this.groupSetController) === null || _a === void 0 ? void 0 : _a.update();
         });
-        rootScope.addEventListener('stickers_top', this.postponedEvent((id) => {
+        backend.events.addEventListener(BACKEND_EVENTS.STICKERS_TOP, this.postponedEvent((id) => {
             const category = this.categories[id];
             if (category) {
                 this.positionCategory(category, true);
@@ -338,7 +337,7 @@ class StickersTab extends EmoticonsTabC {
                 }, { once: true });
             }
         }));
-        rootScope.addEventListener('stickers_order', this.postponedEvent(({ type, order }) => {
+        backend.events.addEventListener(BACKEND_EVENTS.STICKERS_ORDER, this.postponedEvent(({ type, order }) => {
             if (type !== 'stickers') {
                 return;
             }
@@ -356,7 +355,7 @@ class StickersTab extends EmoticonsTabC {
             }
         };
         const onStickersUpdatedPostponed = this.postponedEvent(onStickersUpdated);
-        rootScope.addEventListener('stickers_updated', (data) => {
+        backend.events.addEventListener(BACKEND_EVENTS.STICKERS_UPDATED, (data) => {
             const category = this.categories[data.type === 'faved' ? 'faved' : 'recent'];
             const { limit } = category || {};
             const length = limit ? Math.min(limit, data.stickers.length) : data.stickers.length;
@@ -366,7 +365,7 @@ class StickersTab extends EmoticonsTabC {
             const shrunk = category && length < category.items.length;
             (shrunk ? onStickersUpdated : onStickersUpdatedPostponed)(data);
         });
-        rootScope.addEventListener('app_config', () => {
+        backend.events.addEventListener(BACKEND_EVENTS.APP_CONFIG, () => {
             backend.session.getLimit('favedStickers').then((limit) => {
                 this.setFavedLimit(limit);
             });
@@ -444,7 +443,7 @@ class StickersTab extends EmoticonsTabC {
         container.classList.remove('hide');
         return Promise.all([
             promise,
-            apiManagerProxy.isPremiumFeaturesHidden()
+            backend.session.peekIsPremiumFeaturesHidden()
         ]).then(([documents, isPremiumFeaturesHidden]) => {
             const isVisible = tab.isCategoryVisible(category);
             const elements = documents.map((document) => {

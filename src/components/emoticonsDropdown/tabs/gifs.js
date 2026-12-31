@@ -5,8 +5,7 @@ import EmoticonsTabC from '@components/emoticonsDropdown/tab';
 import safeAssign from '@helpers/object/safeAssign';
 import { i18n } from '@lib/langPack';
 import { getMiddleware } from '@helpers/middleware';
-import rootScope from '@lib/rootScope';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 export default class GifsTab extends EmoticonsTabC {
     constructor(options) {
         super({
@@ -148,7 +147,7 @@ export default class GifsTab extends EmoticonsTabC {
             preloader.remove();
         });
         const onGifsUpdatedPostponed = this.postponedEvent(onGifsUpdated);
-        rootScope.addEventListener('gifs_updated', (gifs) => {
+        backend.events.addEventListener(BACKEND_EVENTS.GIFS_UPDATED, (gifs) => {
             // a shorter list means a gif was taken out of the saved ones — the user did that and has
             // to see it go; a list of the same length is the reorder that follows using one, which
             // waits for the panel to hide
