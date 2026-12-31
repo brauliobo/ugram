@@ -253,15 +253,10 @@ function createHarness(overrides = {}) {
 
   const body = document.createElement('div');
   const listenerSetter = new ListenerSetter();
-  const managers = ((__m) => { mockBackend({bots: {...__m.appAttachMenuBotsManager, ...__m.appBotsManager, ...__m.appInlineBotsManager}, payments: {...(__m.appPaymentsManager?.getInputInvoiceByPeerId ? {resolveInvoiceByPeer: __m.appPaymentsManager.getInputInvoiceByPeerId} : {}), ...(__m.appPaymentsManager?.getInputInvoiceBySlug ? {resolveInvoiceBySlug: __m.appPaymentsManager.getInputInvoiceBySlug} : {})}, messages: {...__m.appMessagesManager, ...(__m.appMessagesManager?.filterMessagesByInputFilterFromStorage ? {filterCachedMessages: __m.appMessagesManager.filterMessagesByInputFilterFromStorage} : {})}, profile: {...__m.appProfileManager}, stickers: {...__m.appStickersManager, ...__m.appEmojiManager}, users: {...__m.appUsersManager, ...(__m.appUsersManager?.getApiUsers ? {fetchUsers: __m.appUsersManager.getApiUsers} : {}), ...(__m.appUsersManager?.getUserInput ? {resolveUserRef: __m.appUsersManager.getUserInput} : {})}, stories: {...__m.appStoriesManager, ...(__m.appStoriesManager?.report ? {reportStory: __m.appStoriesManager.report} : {}), ...(__m.appStoriesManager?.togglePinned ? {togglePinnedStory: __m.appStoriesManager.togglePinned} : {}), ...(__m.appStoriesManager?.togglePinnedToTop ? {toggleStoryPinnedToTop: __m.appStoriesManager.togglePinnedToTop} : {})}, session: {...__m.rootScope}}); return __m; })({
-    appAttachMenuBotsManager: {
+  const backendMocks = {
+    bots: {
       invokeWebViewCustomMethod: vi.fn(async() => ({_: 'dataJSON', data: JSON.stringify({key1: 'value1'})})),
-      sendWebViewData: vi.fn(async() => undefined)
-    },
-    appPaymentsManager: {
-      getInputInvoiceBySlug: vi.fn(async(slug) => ({_: 'inputInvoiceSlug', slug}))
-    },
-    appBotsManager: {
+      sendWebViewData: vi.fn(async() => undefined),
       canSendMessage: vi.fn(async() => false),
       allowSendMessage: vi.fn(async() => true),
       toggleEmojiStatusPermission: vi.fn(async() => true),
@@ -271,42 +266,41 @@ function createHarness(overrides = {}) {
       readBotDeviceStorage: vi.fn(async() => 'stored'),
       clearBotDeviceStorage: vi.fn(async() => undefined),
       getPreparedMessage: vi.fn(async() => ({query_id: 'q1', result: {id: 'r1'}, peer_types: []})),
-      checkBotDownloadFileParams: vi.fn(async() => true)
+      checkBotDownloadFileParams: vi.fn(async() => true),
+      switchInlineQuery: vi.fn()
     },
-    appMessagesManager: {
+    payments: {
+      resolveInvoiceBySlug: vi.fn(async(slug) => ({_: 'inputInvoiceSlug', slug}))
+    },
+    messages: {
       unblockBot: vi.fn(async() => undefined),
       sendContact: vi.fn(async() => undefined)
     },
-    appProfileManager: {
+    profile: {
       getCachedFullUser: vi.fn(async() => ({pFlags: {}})),
       getProfile: vi.fn(async() => ({pFlags: {}}))
     },
-    appStickersManager: {
-      getLocalStickerSet: vi.fn(async() => ({documents: []}))
-    },
-    appEmojiManager: {
+    stickers: {
+      getLocalStickerSet: vi.fn(async() => ({documents: []})),
       getCustomEmojiDocument: vi.fn(async(id) => ({id}))
     },
-    appUsersManager: {
+    users: {
       getUser: vi.fn(async() => ({id: 777, bot_inline_placeholder: 'Search...'})),
       updateEmojiStatus: vi.fn(async() => undefined)
     },
-    appInlineBotsManager: {
-      switchInlineQuery: vi.fn()
-    },
-    appStoriesManager: {
+    stories: {
       sendStory: vi.fn(async() => ({_: 'updates'}))
     },
-    rootScope: {
+    session: {
       getPremium: vi.fn(async() => true)
     }
-  });
+  };
+  mockBackend(backendMocks);
 
   const webApp = {
     body,
     listenerSetter,
     telegramWebView,
-    managers,
     destroyed: false,
     forceHide: vi.fn(),
     attachMenuBot: undefined,
@@ -322,7 +316,7 @@ function createHarness(overrides = {}) {
   return {
     webApp,
     events,
-    managers,
+    backendMocks,
     emit: (eventType, eventData) => telegramWebView.dispatchEvent(eventType, eventData),
     cleanup: () => {
       cleanup();
@@ -357,7 +351,7 @@ describe('WebApp Bot API 7.x-9.x event bridge', () => {
   }
 
   test('1. web_app_invoke_custom_method routes Cloud Storage calls and handles errors', async() => {
-    const {emit, events, managers} = setup();
+    const {emit, events, backendMocks} = setup();
     emit('web_app_invoke_custom_method', {
       req_id: 'req-1',
       method: 'getStorageValues',
@@ -365,7 +359,7 @@ describe('WebApp Bot API 7.x-9.x event bridge', () => {
     });
     await flushMicrotasks();
 
-    expect(managers.appAttachMenuBotsManager.invokeWebViewCustomMethod).toHaveBeenCalledWith(
+    expect(backendMocks.bots.invokeWebViewCustomMethod).toHaveBeenCalledWith(
       777,
       'getStorageValues',
       {keys: ['key1']}
@@ -375,7 +369,7 @@ describe('WebApp Bot API 7.x-9.x event bridge', () => {
       eventData: {req_id: 'req-1', result: {key1: 'value1'}}
     });
 
-    managers.appAttachMenuBotsManager.invokeWebViewCustomMethod.mockRejectedValueOnce({type: 'BOT_METHOD_INVALID'});
+    backendMocks.bots.invokeWebViewCustomMethod.mockRejectedValueOnce({type: 'BOT_METHOD_INVALID'});
     emit('web_app_invoke_custom_method', {
       req_id: 'req-2',
       method: 'saveStorageValue',
@@ -390,7 +384,7 @@ describe('WebApp Bot API 7.x-9.x event bridge', () => {
   });
 
   test('2. web_app_open_invoice opens PopupPayment and posts invoice_closed statuses', async() => {
-    const {emit, events, managers} = setup();
+    const {emit, events, backendMocks} = setup();
     for(const status of ['paid', 'cancelled', 'failed', 'pending']) {
       emit('web_app_open_invoice', {slug: `slug-${status}`});
       await flushMicrotasks();
@@ -398,7 +392,7 @@ describe('WebApp Bot API 7.x-9.x event bridge', () => {
       payment.finish(status);
     }
 
-    expect(managers.appPaymentsManager.getInputInvoiceBySlug).toHaveBeenCalledWith('slug-paid');
+    expect(backendMocks.payments.resolveInvoiceBySlug).toHaveBeenCalledWith('slug-paid');
     expect(mocks.paymentCreate).toHaveBeenCalledWith({
       inputInvoice: {_: 'inputInvoiceSlug', slug: 'slug-paid'}
     });
@@ -487,7 +481,7 @@ describe('WebApp Bot API 7.x-9.x event bridge', () => {
   });
 
   test('5. web_app_request_write_access and web_app_request_phone wire to webAppPermission', async() => {
-    const {emit, events, managers} = setup();
+    const {emit, events, backendMocks} = setup();
 
     emit('web_app_request_write_access');
     await flushMicrotasks();
@@ -495,7 +489,7 @@ describe('WebApp Bot API 7.x-9.x event bridge', () => {
     mocks.permissionInstances[0].finish(true);
     await flushMicrotasks();
 
-    expect(managers.appBotsManager.allowSendMessage).toHaveBeenCalledWith(777);
+    expect(backendMocks.bots.allowSendMessage).toHaveBeenCalledWith(777);
     expect(events[0]).toEqual({
       eventType: 'write_access_requested',
       eventData: {status: 'allowed'}
@@ -507,8 +501,8 @@ describe('WebApp Bot API 7.x-9.x event bridge', () => {
     mocks.permissionInstances[1].finish(true);
     await flushMicrotasks();
 
-    expect(managers.appMessagesManager.unblockBot).toHaveBeenCalledWith(777);
-    expect(managers.appMessagesManager.sendContact).toHaveBeenCalledWith({
+    expect(backendMocks.messages.unblockBot).toHaveBeenCalledWith(777);
+    expect(backendMocks.messages.sendContact).toHaveBeenCalledWith({
       peerId: 777,
       contactPeerId: 12345
     });
@@ -528,7 +522,7 @@ describe('WebApp Bot API 7.x-9.x event bridge', () => {
   });
 
   test('6. web_app_request_emoji_status_access and web_app_set_emoji_status wire to emoji popup', async() => {
-    const {emit, events, managers} = setup();
+    const {emit, events, backendMocks} = setup();
 
     emit('web_app_request_emoji_status_access');
     await flushMicrotasks();
@@ -536,7 +530,7 @@ describe('WebApp Bot API 7.x-9.x event bridge', () => {
     mocks.permissionInstances[0].finish(true);
     await flushMicrotasks();
 
-    expect(managers.appBotsManager.toggleEmojiStatusPermission).toHaveBeenCalledWith(777, true);
+    expect(backendMocks.bots.toggleEmojiStatusPermission).toHaveBeenCalledWith(777, true);
     expect(events[0]).toEqual({
       eventType: 'emoji_status_access_requested',
       eventData: {status: 'allowed'}
@@ -548,7 +542,7 @@ describe('WebApp Bot API 7.x-9.x event bridge', () => {
     mocks.permissionInstances[1].finish(true);
     await flushMicrotasks();
 
-    expect(managers.appUsersManager.updateEmojiStatus).toHaveBeenCalledWith(expect.objectContaining({
+    expect(backendMocks.users.updateEmojiStatus).toHaveBeenCalledWith(expect.objectContaining({
       _: 'emojiStatus',
       document_id: '555123'
     }));
@@ -557,7 +551,7 @@ describe('WebApp Bot API 7.x-9.x event bridge', () => {
       eventData: undefined
     });
 
-    managers.appEmojiManager.getCustomEmojiDocument.mockResolvedValueOnce(undefined);
+    backendMocks.stickers.getCustomEmojiDocument.mockResolvedValueOnce(undefined);
     emit('web_app_set_emoji_status', {custom_emoji_id: 'bad-id'});
     await flushMicrotasks();
     expect(events[2]).toEqual({
@@ -588,7 +582,7 @@ describe('WebApp Bot API 7.x-9.x event bridge', () => {
       value: {query}
     });
 
-    const {emit, events, managers} = setup();
+    const {emit, events, backendMocks} = setup();
 
     emit('web_app_check_location');
     await flushMicrotasks();
@@ -603,7 +597,7 @@ describe('WebApp Bot API 7.x-9.x event bridge', () => {
     mocks.permissionInstances[0].finish(true);
     await flushMicrotasks();
 
-    expect(managers.appBotsManager.writeBotInternalStorage).toHaveBeenCalledWith(777, 'locationPermission', 'true');
+    expect(backendMocks.bots.writeBotInternalStorage).toHaveBeenCalledWith(777, 'locationPermission', 'true');
     expect(events[1]).toEqual({
       eventType: 'location_requested',
       eventData: expect.objectContaining({
@@ -614,7 +608,7 @@ describe('WebApp Bot API 7.x-9.x event bridge', () => {
       })
     });
 
-    managers.appBotsManager.readBotInternalStorage.mockResolvedValueOnce('true');
+    backendMocks.bots.readBotInternalStorage.mockResolvedValueOnce('true');
     emit('web_app_open_location_settings');
     await flushMicrotasks();
     expect(mocks.appImManager.setInnerPeer).toHaveBeenCalledWith({peerId: 777});
@@ -622,11 +616,11 @@ describe('WebApp Bot API 7.x-9.x event bridge', () => {
   });
 
   test('8. web_app_send_prepared_message handles sent and failed outcomes', async() => {
-    const {webApp, emit, events, managers} = setup();
+    const {webApp, emit, events, backendMocks} = setup();
 
     emit('web_app_send_prepared_message', {id: 'prep-1'});
     await flushMicrotasks();
-    expect(managers.appBotsManager.getPreparedMessage).toHaveBeenCalledWith(777, 'prep-1');
+    expect(backendMocks.bots.getPreparedMessage).toHaveBeenCalledWith(777, 'prep-1');
     mocks.preparedInstances[0].finish(undefined);
     await flushMicrotasks();
 
@@ -648,7 +642,7 @@ describe('WebApp Bot API 7.x-9.x event bridge', () => {
   });
 
   test('9. web_app_download_file confirms with user, triggers download, and posts status', async() => {
-    const {emit, events, managers} = setup();
+    const {emit, events, backendMocks} = setup();
 
     emit('web_app_download_file', {
       url: 'https://example.com/report.pdf',
@@ -656,7 +650,7 @@ describe('WebApp Bot API 7.x-9.x event bridge', () => {
     });
     await flushMicrotasks();
 
-    expect(managers.appBotsManager.checkBotDownloadFileParams).toHaveBeenCalledWith(
+    expect(backendMocks.bots.checkBotDownloadFileParams).toHaveBeenCalledWith(
       777,
       'report.pdf',
       'https://example.com/report.pdf'
@@ -724,7 +718,7 @@ describe('WebApp Bot API 7.x-9.x event bridge', () => {
 
   test('11. web_app_switch_inline_query picks peer when chat_types given and sets inline query', async() => {
     mocks.showPickUser3Popup.mockResolvedValueOnce(5555);
-    const {webApp, emit, managers} = setup();
+    const {webApp, emit, backendMocks} = setup();
 
     emit('web_app_switch_inline_query', {
       query: 'cats',
@@ -735,25 +729,25 @@ describe('WebApp Bot API 7.x-9.x event bridge', () => {
     expect(webApp.forceHide).toHaveBeenCalledTimes(1);
     expect(mocks.showPickUser3Popup).toHaveBeenCalledWith(['users', 'groups'], ['send_inline']);
     expect(mocks.appImManager.setInnerPeer).toHaveBeenCalledWith({peerId: 5555});
-    expect(managers.appInlineBotsManager.switchInlineQuery).toHaveBeenCalledWith(5555, undefined, 777, 'cats');
+    expect(backendMocks.bots.switchInlineQuery).toHaveBeenCalledWith(5555, undefined, 777, 'cats');
   });
 
   test('12. web_app_data_send calls sendWebViewData and hides simple web views', () => {
-    const {webApp, emit, managers} = setup();
+    const {webApp, emit, backendMocks} = setup();
     emit('web_app_data_send', {data: '{"ok":true}'});
 
     expect(webApp.forceHide).toHaveBeenCalledTimes(1);
-    expect(managers.appAttachMenuBotsManager.sendWebViewData).toHaveBeenCalledWith(777, 'Send Data', '{"ok":true}');
+    expect(backendMocks.bots.sendWebViewData).toHaveBeenCalledWith(777, 'Send Data', '{"ok":true}');
 
     const nonSimple = setup({
       webViewOptions: {botId: 777, isSimpleWebView: false}
     });
     nonSimple.emit('web_app_data_send', {data: 'ignored'});
-    expect(nonSimple.managers.appAttachMenuBotsManager.sendWebViewData).not.toHaveBeenCalled();
+    expect(nonSimple.backendMocks.bots.sendWebViewData).not.toHaveBeenCalled();
   });
 
   test('13. web_app_share_to_story opens story authoring for valid URL and reports unsupported for invalid media', async() => {
-    const {emit, managers} = setup();
+    const {emit, backendMocks} = setup();
 
     emit('web_app_share_to_story', {
       media_url: 'https://cdn.example.com/story.png',

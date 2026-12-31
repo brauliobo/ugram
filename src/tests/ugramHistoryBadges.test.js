@@ -141,16 +141,16 @@ describe('ugram history badges — edited + deleted coexistence', () => {
 
   test('markBubbleUgramDeleted preserves existing edited badge count on live-edited bubble', () => {
     const {bubble, timeSpan, timeInner} = createBubbleFixture({withNativeEdited: true});
-    const managers = ((__m) => { mockBackend({history: {...__m.appUgramManager}}); return __m; })({appUgramManager: {getMessageHistory: vi.fn().mockResolvedValue([])}});
+    mockBackend({history: {getMessageHistory: vi.fn().mockResolvedValue([])}});
     const message = {_: 'message', peerId: 500, mid: 12, message: 'after edit', edit_date: 1700000100};
 
-    applyUgramHistoryBadge(bubble, timeSpan, {edits: 4, deletions: 0}, {managers, message});
+    applyUgramHistoryBadge(bubble, timeSpan, {edits: 4, deletions: 0}, {message});
     markBubbleUgramDeleted(bubble, message);
 
     expect(bubble.classList.contains('has-ugram-edit')).toBe(true);
     expect(bubble.classList.contains('has-ugram-deletion')).toBe(true);
     expect(bubble.classList.contains('is-ugram-deleted')).toBe(true);
-    expect(bubble._ugramContext?.managers).toBe(managers);
+    expect(bubble._ugramContext?.message).toBe(message);
 
     for(const target of [timeSpan, timeInner]) {
       const badges = [...target.querySelectorAll(':scope > .time-ugram-history')];
@@ -185,12 +185,12 @@ describe('ugram history badges — edited + deleted coexistence', () => {
     const {bubble, timeSpan, timeInner} = createBubbleFixture({withNativeEdited: true});
     const message = {_: 'message', peerId: 502, mid: 14, message: 'edited earlier', edit_date: 1700000300};
 
+    mockBackend({
+      history: {
+        getPeerHistorySummaryMap: async() => ({'14': {edits: 0, deletions: 1}})
+      }
+    });
     decorateUgramHistoryBadge({
-      managers: ((__m) => { mockBackend({history: {...__m.appUgramManager}}); return __m; })({
-        appUgramManager: {
-          getPeerHistorySummaryMap: async() => ({'14': {edits: 0, deletions: 1}})
-        }
-      }),
       bubble,
       message,
       timeSpan,
@@ -218,12 +218,12 @@ describe('ugram history badges — edited + deleted coexistence', () => {
       resolveSummary = resolve;
     });
 
+    mockBackend({
+      history: {
+        getPeerHistorySummaryMap: () => summaryPromise
+      }
+    });
     decorateUgramHistoryBadge({
-      managers: ((__m) => { mockBackend({history: {...__m.appUgramManager}}); return __m; })({
-        appUgramManager: {
-          getPeerHistorySummaryMap: () => summaryPromise
-        }
-      }),
       bubble,
       message,
       timeSpan,
@@ -275,9 +275,9 @@ describe('ugram history badges — edited + deleted coexistence', () => {
       }
     ];
     const getMessageHistory = vi.fn().mockResolvedValue(records);
-    const managers = ((__m) => { mockBackend({history: {...__m.appUgramManager}}); return __m; })({appUgramManager: {getMessageHistory}});
+    mockBackend({history: {getMessageHistory}});
 
-    applyUgramHistoryBadge(bubble, timeSpan, {edits: 1, deletions: 1}, {managers, message});
+    applyUgramHistoryBadge(bubble, timeSpan, {edits: 1, deletions: 1}, {message});
 
     const editedBadge = timeInner.querySelector(':scope > .time-ugram-history-edited');
     const deletedBadge = timeInner.querySelector(':scope > .time-ugram-history-deleted');

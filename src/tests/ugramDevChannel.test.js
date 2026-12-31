@@ -118,10 +118,11 @@ describe('ugram dev control channel (window.__ugram)', () => {
       },
       setInnerPeer
     };
+    mockBackend({messages: {sendText}});
     window.rootScope = {
-      managers: ((__m) => { mockBackend({messages: {...__m.appMessagesManager, ...(__m.appMessagesManager?.filterMessagesByInputFilterFromStorage ? {filterCachedMessages: __m.appMessagesManager.filterMessagesByInputFilterFromStorage} : {})}}); return __m; })({
+      managers: {
         appMessagesManager: {sendText}
-      })
+      }
     };
 
     const api = initUgramDevChannel();
@@ -246,6 +247,10 @@ describe('ugram dev control channel (window.__ugram)', () => {
 
   it('supports window.__ugram.accounts RPC for Telegram multi-account alongside external modes', async() => {
     const changeAccountSpy = vi.fn();
+    const getSelf1 = vi.fn(async() => ({id: 111, first_name: 'Main', username: 'mainuser'}));
+    const getUser = vi.fn(async(uid) => (uid === 222 ? {id: 222, first_name: 'Alt'} : null));
+    const getSelf2 = vi.fn(async() => ({id: 222, first_name: 'Alt'}));
+    mockBackend({users: {getSelf: getSelf1, getUser}});
     setTelegramAccountsServices({
       getAccountController: async() => ({
         get: vi.fn(async(n) => (n === 1 ? {userId: 111} : (n === 2 ? {userId: 222} : {})))
@@ -254,22 +259,17 @@ describe('ugram dev control channel (window.__ugram)', () => {
       changeAccount: changeAccountSpy,
       getConstants: async() => ({MAX_ACCOUNTS_FREE: 3, MAX_ACCOUNTS_PREMIUM: 4, MAX_ACCOUNTS: 4}),
       getRootScope: async() => ({
-        managers: ((__m) => { mockBackend({users: {...__m.appUsersManager, ...(__m.appUsersManager?.getApiUsers ? {fetchUsers: __m.appUsersManager.getApiUsers} : {}), ...(__m.appUsersManager?.getUserInput ? {resolveUserRef: __m.appUsersManager.getUserInput} : {})}}); return __m; })({
-          appUsersManager: {
-            getSelf: vi.fn(async() => ({id: 111, first_name: 'Main', username: 'mainuser'})),
-            getUser: vi.fn(async(uid) => (uid === 222 ? {id: 222, first_name: 'Alt'} : null))
-          }
-        })
+        managers: {
+          appUsersManager: {getSelf: getSelf1, getUser}
+        }
       }),
       getApiManagerProxy: async() => ({
         hasSomeonePremium: vi.fn(async() => false),
         getUser: vi.fn(() => null)
       }),
-      getCreateProxiedManagersForAccount: async() => () => (((__m) => { mockBackend({users: {...__m.appUsersManager, ...(__m.appUsersManager?.getApiUsers ? {fetchUsers: __m.appUsersManager.getApiUsers} : {}), ...(__m.appUsersManager?.getUserInput ? {resolveUserRef: __m.appUsersManager.getUserInput} : {})}}); return __m; })({
-        appUsersManager: {
-          getSelf: vi.fn(async() => ({id: 222, first_name: 'Alt'}))
-        }
-      })),
+      getCreateProxiedManagersForAccount: async() => () => ({
+        appUsersManager: {getSelf: getSelf2}
+      }),
       getUiNotificationsManager: async() => ({
         getNotificationsCountForAllAccounts: vi.fn(async() => ({1: 0, 2: 4}))
       })

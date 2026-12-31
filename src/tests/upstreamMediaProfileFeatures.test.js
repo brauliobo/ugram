@@ -298,11 +298,9 @@ describe('Album thumbs layout, header position counter, profile glow & peer IDs'
 
   it('computes 1-based media viewer search positions in both directions', async() => {
     const historyMids = [50, 40, 30, 20, 10];
-    const mockManagers = ((__m) => { mockBackend({messages: {...__m.appMessagesIdsManager, ...__m.appMessagesManager, ...(__m.appMessagesManager?.filterMessagesByInputFilterFromStorage ? {filterCachedMessages: __m.appMessagesManager.filterMessagesByInputFilterFromStorage} : {})}}); return __m; })({
-      appMessagesIdsManager: {
-        incrementMessageId: vi.fn(async(mid, delta) => mid + delta)
-      },
-      appMessagesManager: {
+    mockBackend({
+      messages: {
+        incrementMessageId: vi.fn(async(mid, delta) => mid + delta),
         getHistory: vi.fn(async(params) => {
           if(params.needRealOffsetIdOffset) {
             const idx = historyMids.indexOf(params.offsetId);
@@ -321,7 +319,6 @@ describe('Album thumbs layout, header position counter, profile glow & peer IDs'
       processItem: (msg) => msg,
       isInner: true
     });
-    loader.managers = mockManagers;
     loader.setSearchContext({
       peerId: 123,
       inputFilter: {_: 'inputMessagesFilterPhotoVideo'}

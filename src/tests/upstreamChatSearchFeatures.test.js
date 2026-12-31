@@ -234,12 +234,12 @@ describe('Wave A Feature 3: Clear History', () => {
   });
 
   it('prompts with appropriate checkbox and invokes flushHistory with revoke flag', async() => {
-    const managers = ((__m) => { mockBackend({messages: {...__m.appMessagesManager, ...(__m.appMessagesManager?.filterMessagesByInputFilterFromStorage ? {filterCachedMessages: __m.appMessagesManager.filterMessagesByInputFilterFromStorage} : {})}}); return __m; })({appMessagesManager: {flushHistory: mocks.flushHistory}});
+    mockBackend({messages: {flushHistory: mocks.flushHistory}});
 
     // Private chat with another user -> checkbox shown, passes chosen revoke
     mocks.getPeer.mockReturnValue({_: 'user', id: 5, pFlags: {}});
     mocks.confirm.mockResolvedValueOnce(true);
-    expect(await clearHistoryWithConfirmation({peerId: 5, managers})).toBe(true);
+    expect(await clearHistoryWithConfirmation({peerId: 5})).toBe(true);
     expect(mocks.confirm).toHaveBeenCalledWith(expect.objectContaining({
       descriptionLangKey: 'AreYouSureClearHistoryWithUser',
       checkbox: {text: 'ClearHistoryOptionAlso', textArgs: ['Alice']}
@@ -251,7 +251,7 @@ describe('Wave A Feature 3: Clear History', () => {
     mocks.flushHistory.mockClear();
     mocks.getPeer.mockReturnValue(channel({creator: true}));
     mocks.confirm.mockResolvedValueOnce(false);
-    expect(await clearHistoryWithConfirmation({peerId: -1, managers})).toBe(true);
+    expect(await clearHistoryWithConfirmation({peerId: -1})).toBe(true);
     expect(mocks.confirm).toHaveBeenCalledWith(expect.objectContaining({
       descriptionLangKey: 'AreYouSureClearHistoryWithChannel',
       checkbox: undefined
@@ -261,7 +261,7 @@ describe('Wave A Feature 3: Clear History', () => {
     // Cancelled popup -> does not call flushHistory
     mocks.flushHistory.mockClear();
     mocks.confirm.mockRejectedValueOnce(new Error('cancelled'));
-    expect(await clearHistoryWithConfirmation({peerId: -1, managers})).toBe(false);
+    expect(await clearHistoryWithConfirmation({peerId: -1})).toBe(false);
     expect(mocks.flushHistory).not.toHaveBeenCalled();
   });
 });

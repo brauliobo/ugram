@@ -267,6 +267,11 @@ describe('ugram multimodal shell & bridge', () => {
     const createPopup = vi.fn();
     const showSharingPicker2Popup = vi.fn().mockResolvedValue({peerId: 4242, threadId: 7});
 
+    const getPeer = vi.fn().mockResolvedValue({first_name: 'Alice', last_name: 'Dev'});
+    mockBackend({
+      peers: {getPeer},
+      messages: {sendText}
+    });
     setTelegramBridgeServices({
       getSharingPicker: async() => showSharingPicker2Popup,
       getAppImManager: async() => ({
@@ -288,14 +293,10 @@ describe('ugram multimodal shell & bridge', () => {
       }),
       getChoosePhotoSize: async() => () => ({type: 'x'}),
       getRootScope: async() => ({
-        managers: ((__m) => { mockBackend({peers: {...__m.appPeersManager, ...(__m.appPeersManager?.getInputPeerById ? {resolvePeerRef: __m.appPeersManager.getInputPeerById} : {}), ...(__m.appPeersManager?.getOutputPeer ? {resolveOutputPeer: __m.appPeersManager.getOutputPeer} : {})}, messages: {...__m.appMessagesManager, ...(__m.appMessagesManager?.filterMessagesByInputFilterFromStorage ? {filterCachedMessages: __m.appMessagesManager.filterMessagesByInputFilterFromStorage} : {})}}); return __m; })({
-          appPeersManager: {
-            getPeer: vi.fn().mockResolvedValue({first_name: 'Alice', last_name: 'Dev'})
-          },
-          appMessagesManager: {
-            sendText
-          }
-        })
+        managers: {
+          appPeersManager: {getPeer},
+          appMessagesManager: {sendText}
+        }
       })
     });
 
@@ -629,6 +630,10 @@ describe('ugram multimodal shell & bridge', () => {
       4: {}
     };
 
+    const getSelf1 = vi.fn(async() => ({id: 1001, first_name: 'Alice', username: 'alice'}));
+    const getUser = vi.fn(async(uid) => (uid === 2002 ? {id: 2002, first_name: 'Work', last_name: 'TG', username: 'worktg'} : null));
+    const getSelf2 = vi.fn(async() => ({id: 2002, first_name: 'Work', last_name: 'TG', username: 'worktg'}));
+    mockBackend({users: {getSelf: getSelf1, getUser}});
     setTelegramAccountsServices({
       getAccountController: async() => ({
         get: vi.fn(async(n) => storedAccounts[n] || {})
@@ -637,22 +642,17 @@ describe('ugram multimodal shell & bridge', () => {
       changeAccount: changeAccountSpy,
       getConstants: async() => ({MAX_ACCOUNTS_FREE: 3, MAX_ACCOUNTS_PREMIUM: 4, MAX_ACCOUNTS: 4}),
       getRootScope: async() => ({
-        managers: ((__m) => { mockBackend({users: {...__m.appUsersManager, ...(__m.appUsersManager?.getApiUsers ? {fetchUsers: __m.appUsersManager.getApiUsers} : {}), ...(__m.appUsersManager?.getUserInput ? {resolveUserRef: __m.appUsersManager.getUserInput} : {})}}); return __m; })({
-          appUsersManager: {
-            getSelf: vi.fn(async() => ({id: 1001, first_name: 'Alice', username: 'alice'})),
-            getUser: vi.fn(async(uid) => (uid === 2002 ? {id: 2002, first_name: 'Work', last_name: 'TG', username: 'worktg'} : null))
-          }
-        })
+        managers: {
+          appUsersManager: {getSelf: getSelf1, getUser}
+        }
       }),
       getApiManagerProxy: async() => ({
         hasSomeonePremium: vi.fn(async() => hasSomeonePremium),
         getUser: vi.fn(() => null)
       }),
-      getCreateProxiedManagersForAccount: async() => () => (((__m) => { mockBackend({users: {...__m.appUsersManager, ...(__m.appUsersManager?.getApiUsers ? {fetchUsers: __m.appUsersManager.getApiUsers} : {}), ...(__m.appUsersManager?.getUserInput ? {resolveUserRef: __m.appUsersManager.getUserInput} : {})}}); return __m; })({
-        appUsersManager: {
-          getSelf: vi.fn(async() => ({id: 2002, first_name: 'Work', last_name: 'TG', username: 'worktg'}))
-        }
-      })),
+      getCreateProxiedManagersForAccount: async() => () => ({
+        appUsersManager: {getSelf: getSelf2}
+      }),
       getUiNotificationsManager: async() => ({
         getNotificationsCountForAllAccounts: vi.fn(async() => ({1: 0, 2: 7}))
       })

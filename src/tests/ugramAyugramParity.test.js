@@ -279,13 +279,13 @@ describe('ugram AyuGram parity — deletion preservation & reload durability', (
     // Also test async decorateUgramHistoryBadge on restored bubble
     const restoredBubble = document.createElement('div');
     const restoredTimeSpan = document.createElement('span');
+    mockBackend({
+      history: {
+        getMessageHistorySummary: async() => ({edits: 0, deletions: 1}),
+        getPeerHistorySummaryMap: async() => ({42: {edits: 0, deletions: 1}})
+      }
+    });
     decorateUgramHistoryBadge({
-      managers: ((__m) => { mockBackend({history: {...__m.appUgramManager}}); return __m; })({
-        appUgramManager: {
-          getMessageHistorySummary: async() => ({edits: 0, deletions: 1}),
-          getPeerHistorySummaryMap: async() => ({42: {edits: 0, deletions: 1}})
-        }
-      }),
       bubble: restoredBubble,
       message: {peerId: 1099, mid: 42},
       timeSpan: restoredTimeSpan,

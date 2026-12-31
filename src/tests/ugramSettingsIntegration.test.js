@@ -73,24 +73,24 @@ function createI18nAdapter() {
   };
 }
 
-function createPrivacyManagers() {
-  return ((__m) => { mockBackend({users: {...__m.appUsersManager, ...(__m.appUsersManager?.getApiUsers ? {fetchUsers: __m.appUsersManager.getApiUsers} : {}), ...(__m.appUsersManager?.getUserInput ? {resolveUserRef: __m.appUsersManager.getUserInput} : {})}, account: {...__m.appSeamlessLoginManager, ...__m.appAccountManager}, privacy: {...(__m.passwordManager?.check ? {checkPassword: __m.passwordManager.check} : {}), ...(__m.passwordManager?.getInputCheckPassword ? {buildPasswordCheck: __m.passwordManager.getInputCheckPassword} : {}), ...(__m.passwordManager?.getState ? {getPasswordState: __m.passwordManager.getState} : {}), ...(__m.passwordManager?.requestRecovery ? {requestPasswordRecovery: __m.passwordManager.requestRecovery} : {}), ...(__m.passwordManager?.updateSettings ? {updatePasswordSettings: __m.passwordManager.updateSettings} : {}), ...__m.appPrivacyManager}, settings: {...__m.appStateManager}, payments: {...__m.appPaymentsManager, ...(__m.appPaymentsManager?.getInputInvoiceByPeerId ? {resolveInvoiceByPeer: __m.appPaymentsManager.getInputInvoiceByPeerId} : {}), ...(__m.appPaymentsManager?.getInputInvoiceBySlug ? {resolveInvoiceBySlug: __m.appPaymentsManager.getInputInvoiceBySlug} : {})}, messages: {...__m.appDraftsManager}}); return __m; })({
-    appUsersManager: {getBlocked: vi.fn(async() => ({count: 0, peerIds: []}))},
-    appSeamlessLoginManager: {getWebAuthorizations: vi.fn(async() => [])},
-    passwordManager: {getState: vi.fn(async() => ({_: 'account.password', pFlags: {}}))},
-    appStateManager: {getState: vi.fn(async() => ({settings: {passcode: {enabled: false}}}))},
-    appPrivacyManager: {
+function installPrivacyBackend() {
+  mockBackend({
+    users: {getBlocked: vi.fn(async() => ({count: 0, peerIds: []}))},
+    account: {
+      getWebAuthorizations: vi.fn(async() => []),
+      getPasskeys: vi.fn(async() => ({passkeys: []}))
+    },
+    privacy: {
+      getPasswordState: vi.fn(async() => ({_: 'account.password', pFlags: {}})),
       getContentSettings: vi.fn(async() => ({_: 'account.contentSettings', pFlags: {}})),
       getDefaultAutoDeletePeriod: vi.fn(async() => 0),
       getPrivacy: vi.fn(async() => []),
       setContentSettings: vi.fn(async() => {}),
       setGlobalPrivacySettings: vi.fn(async(v) => v)
     },
-    appAccountManager: {
-      getPasskeys: vi.fn(async() => ({passkeys: []}))
-    },
-    appPaymentsManager: {clearSavedInfo: vi.fn(async() => true)},
-    appDraftsManager: {clearAllDrafts: vi.fn(async() => {})}
+    settings: {getState: vi.fn(async() => ({settings: {passcode: {enabled: false}}}))},
+    payments: {clearSavedInfo: vi.fn(async() => true)},
+    messages: {clearAllDrafts: vi.fn(async() => {})}
   });
 }
 
@@ -114,6 +114,7 @@ describe('Ugram settings moved into native settings tabs', () => {
   it('exposes Ghost Mode, Streamer Mode, and Shadow Hide add/toggle/delete in PrivacyAndSecurityTab', async() => {
     const settingsAdapter = createSettingsAdapter();
     const container = document.createElement('div');
+    installPrivacyBackend();
     const target = mount(PrivacyAndSecurityTab, {
       tab: {container},
       payload: {
@@ -121,7 +122,6 @@ describe('Ugram settings moved into native settings tabs', () => {
         globalPrivacy: {_: 'globalPrivacySettings', pFlags: {}},
         webAuthorizations: []
       },
-      managers: createPrivacyManagers(),
       navigation: {},
       actions: {},
       premium: false,
