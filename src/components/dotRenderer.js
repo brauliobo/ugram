@@ -18,6 +18,7 @@ import {drawImageFromSource} from '@components/messageSpoilerOverlay/drawImageFr
 import {adjustSpaceBetweenCloseRects, getInnerCustomRect, toDOMRectArray} from '@components/messageSpoilerOverlay/utils';
 import {observeResize} from '@components/resizeObserver';
 import {retainSpoilerRenderer} from '@components/spoilerRendererConnection';
+import uiEvents, {UI_EVENTS} from '@/ui/uiEvents';
 
 const SHADER_URLS = {
   vertex: 'assets/img/spoiler_vertex.glsl',
@@ -722,7 +723,7 @@ export default class DotRenderer {
     const unobserve = observeResize(targetElement, () => callback());
     if(wasEmpty) {
       rootScope.addEventListener('theme_changed', this.onInlineAppearanceUpdate);
-      rootScope.addEventListener('chat_background_set', this.onInlineAppearanceUpdate);
+      uiEvents.addEventListener(UI_EVENTS.CHAT_BACKGROUND_SET, this.onInlineAppearanceUpdate);
     }
 
     return () => {
@@ -730,7 +731,7 @@ export default class DotRenderer {
       this.inlineSpoilerUpdates.delete(element);
       if(!this.inlineSpoilerUpdates.size) {
         rootScope.removeEventListener('theme_changed', this.onInlineAppearanceUpdate);
-        rootScope.removeEventListener('chat_background_set', this.onInlineAppearanceUpdate);
+        uiEvents.removeEventListener(UI_EVENTS.CHAT_BACKGROUND_SET, this.onInlineAppearanceUpdate);
       }
     };
   }

@@ -1,9 +1,7 @@
 import confirmationPopup from '@components/confirmationPopup';
 import getPeerTitle from '@components/wrappers/getPeerTitle';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import {toastNew} from '@components/toast';
-import rootScope from '@lib/rootScope';
 import backend from '@backend';
 
 /**
@@ -15,7 +13,7 @@ import backend from '@backend';
  */
 export default async function clearHistoryWithConfirmation(options) {
   const {peerId} = options;
-  const peer = apiManagerProxy.getPeer(peerId);
+  const peer = backend.peers.peekPeer(peerId);
   if(!backend.model.peer.canClearHistory(peer)) {
     return false;
   }
@@ -28,7 +26,7 @@ export default async function clearHistoryWithConfirmation(options) {
     descriptionLangArgs,
     checkbox;
   if(backend.model.peer.isUser(peer)) {
-    if(peerId === rootScope.myId) {
+    if(peerId === backend.session.peekMyId()) {
       descriptionLangKey = 'AreYouSureClearHistorySavedMessages';
     } else {
       descriptionLangKey = 'AreYouSureClearHistoryWithUser';

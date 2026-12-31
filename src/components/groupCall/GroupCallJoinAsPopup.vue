@@ -4,10 +4,10 @@ import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 import getPeerTitle from '@components/wrappers/getPeerTitle';
 import {getPeerDisplayName} from '@helpers/peerDisplayName';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import Button from '@/vue/common/buttons/Button.vue';
 import Icon from '@/vue/common/display/Icon.vue';
 import Checkbox from '@/vue/common/inputs/Checkbox.vue';
+import backend from '@backend';
 
 const props = defineProps({
   controller: {type: Object, required: true},
@@ -29,7 +29,7 @@ function createInitialTitles() {
   const initial = new Map();
   for(const peer of options.peers || []) {
     const id = peerId(peer);
-    const cachedPeer = apiManagerProxy.getPeer?.(id);
+    const cachedPeer = backend.peers.peekPeer(id);
     const displayName = getPeerDisplayName(cachedPeer, {fallback: ''});
     if(displayName) {
       initial.set(String(id), displayName);

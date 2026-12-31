@@ -2,13 +2,12 @@ import App from '@config/app';
 import DEBUG from '@config/debug';
 import {i18n} from '@lib/langPack';
 import {logger} from '@lib/logger';
-import rootScope from '@lib/rootScope';
 import {ConnectionStatus} from '@lib/mtproto/connectionStatus';
 import cancelEvent from '@helpers/dom/cancelEvent';
 import {attachClickEvent} from '@helpers/dom/clickEvent';
 import singleInstance from '@lib/singleInstance';
 import localHistorySyncer, {DEFAULT_BOOT_DELAY_MS} from '@/ugram/storage/localHistorySyncer';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 
 const NO_STATUS = false;
 const TEST_DBLCLICK = false;
@@ -287,10 +286,10 @@ class ConnectionStatusComponent {
       this.statusBar = bar;
     }
 
-    rootScope.addEventListener('connection_status_change', this.onConnectionStatusChange);
-    rootScope.addEventListener('state_synchronizing', this.onStateSynchronizing);
-    rootScope.addEventListener('state_synchronized', this.onStateSynchronized);
-    rootScope.addEventListener('ugram_outbox_updated', this.onOutboxUpdated);
+    backend.events.addEventListener(BACKEND_EVENTS.CONNECTION_STATUS_CHANGE, this.onConnectionStatusChange);
+    backend.events.addEventListener(BACKEND_EVENTS.STATE_SYNCHRONIZING, this.onStateSynchronizing);
+    backend.events.addEventListener(BACKEND_EVENTS.STATE_SYNCHRONIZED, this.onStateSynchronized);
+    backend.events.addEventListener(BACKEND_EVENTS.OUTBOX_UPDATED, this.onOutboxUpdated);
 
     if(typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
       window.addEventListener('offline', this.onBrowserOffline);
@@ -336,10 +335,10 @@ class ConnectionStatusComponent {
       window.cancelAnimationFrame(this.rAF);
       this.rAF = 0;
     }
-    rootScope.removeEventListener('connection_status_change', this.onConnectionStatusChange);
-    rootScope.removeEventListener('state_synchronizing', this.onStateSynchronizing);
-    rootScope.removeEventListener('state_synchronized', this.onStateSynchronized);
-    rootScope.removeEventListener('ugram_outbox_updated', this.onOutboxUpdated);
+    backend.events.removeEventListener(BACKEND_EVENTS.CONNECTION_STATUS_CHANGE, this.onConnectionStatusChange);
+    backend.events.removeEventListener(BACKEND_EVENTS.STATE_SYNCHRONIZING, this.onStateSynchronizing);
+    backend.events.removeEventListener(BACKEND_EVENTS.STATE_SYNCHRONIZED, this.onStateSynchronized);
+    backend.events.removeEventListener(BACKEND_EVENTS.OUTBOX_UPDATED, this.onOutboxUpdated);
     if(typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
       window.removeEventListener('offline', this.onBrowserOffline);
       window.removeEventListener('online', this.onBrowserOnline);

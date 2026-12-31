@@ -13,7 +13,6 @@ import RichInputHandler, { USING_BOMS } from '@helpers/dom/richInputHandler';
 import selectElementContents from '@helpers/dom/selectElementContents';
 import setInnerHTML, { setDirection } from '@helpers/dom/setInnerHTML';
 import { i18n, _i18n } from '@lib/langPack';
-import { NULL_PEER_ID } from '@appManagers/constants';
 import mergeEntities from '@lib/richTextProcessor/mergeEntities';
 import parseEntities from '@lib/richTextProcessor/parseEntities';
 import wrapDraftText from '@lib/richTextProcessor/wrapDraftText';
@@ -22,6 +21,7 @@ import forEachReverse from '@helpers/array/forEachReverse';
 import findAndSpliceAll from '@helpers/array/findAndSpliceAll';
 import backend from '@backend';
 import {EntityKind} from '@backend/model';
+import {NULL_PEER_ID} from '@backend/constants';
 export async function insertRichTextAsHTML(input, text, entities, wrappingForPeerId) {
 
         const loadPromises = [];

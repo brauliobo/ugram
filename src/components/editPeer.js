@@ -1,8 +1,8 @@
 import AvatarEdit from '@components/avatarEdit';
 import ButtonCorner from '@components/buttonCorner';
 import safeAssign from '@helpers/object/safeAssign';
-import { NULL_PEER_ID } from '@appManagers/constants';
 import { avatarNew } from '@components/avatarNew';
+import {NULL_PEER_ID} from '@backend/constants';
 export default class EditPeer {
     constructor(options) {
         this._disabled = false;

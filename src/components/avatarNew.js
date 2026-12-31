@@ -4,7 +4,6 @@ import deepEqual from '@helpers/object/deepEqual';
 import rootScope from '@lib/rootScope';
 import {readSwrThenFetch} from '@helpers/fromLocalThenFetch';
 import {peerStoriesSegmentsStore} from '@stores/uiQueries';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import getPeerInitials from '@components/wrappers/getPeerInitials';
 import wrapAbbreviation from '@lib/richTextProcessor/wrapAbbreviation';
 import documentFragmentToNodes from '@helpers/dom/documentFragmentToNodes';
@@ -174,7 +173,7 @@ export function findUpAvatar(target) {
 
 export function wrapPhotoToAvatar(avatarElem, photo, boxSize = 100, photoSize) {
   const middleware = avatarElem.getMiddleware();
-  const cacheContext = apiManagerProxy.getCacheContext?.(photo, photoSize?.type);
+  const cacheContext = backend.files.peekCacheContext(photo, photoSize?.type);
   return wrapPhoto({
     container: avatarElem.node,
     message: null,
@@ -544,7 +543,7 @@ export function AvatarNew(inputProps = {}) {
         peer: nextProps.peer,
         peerId: nextProps.peerId,
         size: nextProps.size || size,
-        savedMessages: !!(nextProps.isDialog && nextProps.peerId === rootScope.myId),
+        savedMessages: !!(nextProps.isDialog && nextProps.peerId === backend.session.peekMyId()),
         meAsNotes: !!nextProps.meAsNotes,
         withVideo: !!nextProps.withVideoAvatar
       });
@@ -585,7 +584,7 @@ export function AvatarNew(inputProps = {}) {
       return;
     }
     if(props.threadId) {
-      const peerId = apiManagerProxy.isMonoforum?.(props.peerId) ? props.threadId : props.peerId;
+      const peerId = backend.peers.peekIsMonoforum(props.peerId) ? props.threadId : props.peerId;
       const topic = await backend.dialogs.getForumTopic(peerId, props.threadId);
       if(disposed) return;
       const {wrapTopicIcon} = await import('@components/wrappers/messageActionTextNewUnsafe');
@@ -610,7 +609,7 @@ export function AvatarNew(inputProps = {}) {
       meAsNotes: !!props.meAsNotes,
       peer: props.peer,
       peerId: props.peerId,
-      savedMessages: !!(props.isDialog && props.peerId === rootScope.myId),
+      savedMessages: !!(props.isDialog && props.peerId === backend.session.peekMyId()),
       size,
       withVideo: !!props.withVideoAvatar
     });
@@ -657,7 +656,7 @@ export function AvatarNew(inputProps = {}) {
       renderSnapshot();
     },
     updateStoriesSegments: async() => {
-      if(!props.withStories || (props.peerId === rootScope.myId && props.isDialog)) return;
+      if(!props.withStories || (props.peerId === backend.session.peekMyId() && props.isDialog)) return;
       const result = props.storyId
         ? {cached: true, result: Promise.resolve([{length: 1, type: await backend.stories.getUnreadType(props.peerId, props.storyId)}])}
         : readSwrThenFetch(peerStoriesSegmentsStore, props.peerId);

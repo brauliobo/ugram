@@ -1,7 +1,5 @@
 import { attachClickEvent } from '@helpers/dom/clickEvent';
 import { i18n } from '@lib/langPack';
-import apiManagerProxy from '@lib/apiManagerProxy';
-import rootScope from '@lib/rootScope';
 import generateFakeIcon from '@components/generateFakeIcon';
 import generatePremiumIcon from '@components/generatePremiumIcon';
 import generateVerifiedIcon from '@components/generateVerifiedIcon';
@@ -15,7 +13,7 @@ import {EmojiStatusKind} from '@backend/model';
 export default async function generateTitleIcons({ peerId, noVerifiedIcon, noBotVerifiedIcon, noFakeIcon, noPremiumIcon, noDirectMessagesBadge, peer, wrapOptions, clickableEmojiStatus = false }) {
 
         var _b;
-        peer !== null && peer !== void 0 ? peer : (peer = apiManagerProxy.getPeer(peerId));
+        peer !== null && peer !== void 0 ? peer : (peer = backend.peers.peekPeer(peerId));
         const elements = [];
         if (!peer) {
             return { elements };
@@ -25,7 +23,7 @@ export default async function generateTitleIcons({ peerId, noVerifiedIcon, noBot
         }
         if (!noPremiumIcon && (wrapOptions === null || wrapOptions === void 0 ? void 0 : wrapOptions.middleware)) {
             const emojiStatus = peer.emoji_status;
-            const isPremiumFeaturesHidden = await apiManagerProxy.isPremiumFeaturesHidden();
+            const isPremiumFeaturesHidden = await backend.session.peekIsPremiumFeaturesHidden();
             if (emojiStatus && 'document_id' in emojiStatus && !isPremiumFeaturesHidden) {
                 const { middleware } = wrapOptions;
                 const container = await wrapEmojiStatus({
@@ -37,7 +35,7 @@ export default async function generateTitleIcons({ peerId, noVerifiedIcon, noBot
                     let busy = false;
                     const detach = attachClickEvent(container, async (e) => {
                         e.stopPropagation();
-                        if (peerId === rootScope.myId) {
+                        if (peerId === backend.session.peekMyId()) {
                             openEmojiStatusPicker({
                                 anchorElement: container
                             });

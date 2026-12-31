@@ -14,9 +14,9 @@ import wrapUrl from '@lib/richTextProcessor/wrapUrl';
 import {formatDate, formatFullSentTime} from '@helpers/date';
 import makeGoogleMapsUrl from '@helpers/makeGoogleMapsUrl';
 import getWebFileLocation from '@helpers/getWebFileLocation';
-import {NULL_PEER_ID} from '@appManagers/constants';
 import {appendContent} from '@components/sharedMedia/dom';
 import Icon from '@components/icon';
+import {NULL_PEER_ID} from '@backend/constants';
 
 const FRAGMENT_HREF_RE = /^(?:[a-z]+:\/\/)?(#[^#?]+)$/i;
 

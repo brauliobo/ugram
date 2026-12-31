@@ -1,5 +1,5 @@
 import {AvatarNew} from '@components/avatarNew';
-import rootScope from '@lib/rootScope';
+import backend from '@backend';
 
 export function mountSavedAvatarE2eHarness() {
     const host = document.createElement('div');
@@ -7,7 +7,7 @@ export function mountSavedAvatarE2eHarness() {
     document.body.append(host);
 
     const avatar = AvatarNew({
-        peerId: rootScope.myId,
+        peerId: backend.session.peekMyId(),
         size: 72,
         isDialog: true
     });
