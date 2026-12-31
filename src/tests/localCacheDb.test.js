@@ -26,9 +26,7 @@ import {
   readFullPeer
 } from '@/ugram/storage/localCacheHydrator';
 import {extractSearchTokens} from '@/ugram/storage/localSearch';
-import {registerLocalCacheCodec} from '@/ugram/storage/recordCodec';
 import {telegramRecordCodec} from '@/backends/telegram/storage/recordCodec';
-registerLocalCacheCodec(telegramRecordCodec);
 
 let testDbCounter = 0;
 
@@ -102,7 +100,7 @@ describe('LocalCacheDb & LocalCacheHydrator', () => {
 
   it('round-trips dialogs, peers, messages, and meta through IndexedDB preserving Uint8Array binary fields', async() => {
     const dbName = nextDbName('idb-roundtrip');
-    const db = new LocalCacheDb({accountNumber: 1, dbName});
+    const db = new LocalCacheDb({accountNumber: 1, dbName, codec: telegramRecordCodec});
 
     const strippedThumb = new Uint8Array([1, 2, 3, 255, 0, 42, 128]);
     const fileReference = new Uint8Array([10, 20, 30, 40, 50]);
@@ -174,7 +172,7 @@ describe('LocalCacheDb & LocalCacheHydrator', () => {
     await db.close();
 
     // Re-open fresh instance against the same IndexedDB database (simulates app restart)
-    const reopened = new LocalCacheDb({accountNumber: 1, dbName});
+    const reopened = new LocalCacheDb({accountNumber: 1, dbName, codec: telegramRecordCodec});
     const peerRow = await reopened.get('peers', '101');
     const dialogRow = await reopened.get('dialogs', '101');
     const msgRows = await reopened.query('messages', {
@@ -212,6 +210,7 @@ describe('LocalCacheDb & LocalCacheHydrator', () => {
     const db = new LocalCacheDb({
       accountNumber: 1,
       dbName: nextDbName('idb-prune'),
+      codec: telegramRecordCodec,
       limits: {
         maxDialogs: 3,
         maxPeers: 4,
@@ -287,7 +286,7 @@ describe('LocalCacheDb & LocalCacheHydrator', () => {
     expect(getRegisteredLocalCacheDrivers()).toEqual(expect.arrayContaining(['idb', 'sqlite', 'pglite']));
     expect(getDefaultLocalCacheDriver()).toBe('idb');
 
-    const db = new LocalCacheDb({accountNumber: 2, driverName: 'sqlite'});
+    const db = new LocalCacheDb({accountNumber: 2, driverName: 'sqlite', codec: telegramRecordCodec});
     await db.ensureSchemaVersion();
     await db.put('dialogs', {
       folder_id: 1,
@@ -304,7 +303,7 @@ describe('LocalCacheDb & LocalCacheHydrator', () => {
     expect(sqliteDriver.calls.some((c) => c.op === 'query' && c.table === 'dialogs')).toBe(true);
 
     setDefaultLocalCacheDriver('pglite');
-    const pgDb = new LocalCacheDb({accountNumber: 2});
+    const pgDb = new LocalCacheDb({accountNumber: 2, codec: telegramRecordCodec});
     expect(pgDb.driverName).toBe('pglite');
     await pgDb.put('peers', {peer_id: '77', payload: {_: 'user', id: 77, first_name: 'PG'}});
     expect((await pgDb.get('peers', '77')).payload.first_name).toBe('PG');
@@ -314,7 +313,7 @@ describe('LocalCacheDb & LocalCacheHydrator', () => {
   });
 
   it('hydrates peersStore and dialogsStore immediately on cold start without overwriting fresher live data', async() => {
-    const db = new LocalCacheDb({accountNumber: 1, dbName: nextDbName('cold-hydrate')});
+    const db = new LocalCacheDb({accountNumber: 1, dbName: nextDbName('cold-hydrate'), codec: telegramRecordCodec});
     const thumb = new Uint8Array([9, 8, 7, 6]);
 
     await persistDialogSnapshot({
@@ -364,7 +363,7 @@ describe('LocalCacheDb & LocalCacheHydrator', () => {
   });
 
   it('batches idle-scheduled background dialog/message writes and supports deletion & reading', async() => {
-    const db = new LocalCacheDb({accountNumber: 1, dbName: nextDbName('bg-persist')});
+    const db = new LocalCacheDb({accountNumber: 1, dbName: nextDbName('bg-persist'), codec: telegramRecordCodec});
 
     // Non-blocking background writes coalesce before flush
     persistDialogSnapshot({
@@ -412,7 +411,7 @@ describe('LocalCacheDb & LocalCacheHydrator', () => {
 
   it('recovers gracefully on schema version bumps and storage driver failures without throwing', async() => {
     const dbName = nextDbName('schema-recovery');
-    const v1 = new LocalCacheDb({accountNumber: 1, dbName, schemaVersion: 1});
+    const v1 = new LocalCacheDb({accountNumber: 1, dbName, schemaVersion: 1, codec: telegramRecordCodec});
     await v1.ensureSchemaVersion();
     await v1.put('dialogs', {
       folder_id: 0,
@@ -423,7 +422,7 @@ describe('LocalCacheDb & LocalCacheHydrator', () => {
     await v1.close();
 
     // Non-destructive v1 -> v2 schema migration preserves existing dialogs
-    const v2 = new LocalCacheDb({accountNumber: 1, dbName, schemaVersion: 2});
+    const v2 = new LocalCacheDb({accountNumber: 1, dbName, schemaVersion: 2, codec: telegramRecordCodec});
     const peersStore = createPeersStore();
     const dialogsStore = createDialogsStore();
     const bumpResult = await hydrateColdStart({accountNumber: 1, peersStore, dialogsStore, db: v2});
@@ -432,7 +431,7 @@ describe('LocalCacheDb & LocalCacheHydrator', () => {
     await v2.close();
 
     // Unsupported/incompatible future jump (e.g. schemaVersion: 99) -> resets cleanly
-    const v99 = new LocalCacheDb({accountNumber: 1, dbName, schemaVersion: 99});
+    const v99 = new LocalCacheDb({accountNumber: 1, dbName, schemaVersion: 99, codec: telegramRecordCodec});
     const resetResult = await hydrateColdStart({accountNumber: 1, peersStore: createPeersStore(), dialogsStore: createDialogsStore(), db: v99});
     expect(resetResult.hydrated).toBe(false);
     expect(resetResult.reset).toBe(true);
@@ -451,7 +450,7 @@ describe('LocalCacheDb & LocalCacheHydrator', () => {
       query: async() => { throw new Error('corrupt db'); },
       close: async() => {}
     };
-    const brokenDb = new LocalCacheDb({accountNumber: 1, driver: brokenDriver});
+    const brokenDb = new LocalCacheDb({accountNumber: 1, driver: brokenDriver, codec: telegramRecordCodec});
 
     const failHydrate = await hydrateColdStart({accountNumber: 1, peersStore, dialogsStore, db: brokenDb});
     expect(failHydrate.hydrated).toBe(false);
@@ -468,7 +467,7 @@ describe('LocalCacheDb & LocalCacheHydrator', () => {
   });
 
   it('paginates messages via by_peer_date and by_peer_thread_date cursors with exact tie-breaking', async() => {
-    const db = new LocalCacheDb({accountNumber: 1, dbName: nextDbName('cursor-page')});
+    const db = new LocalCacheDb({accountNumber: 1, dbName: nextDbName('cursor-page'), codec: telegramRecordCodec});
     await db.ensureSchemaVersion();
 
     // Include same-timestamp messages (mids 2, 10, 11 at date=1000) to verify numeric mid tie-breaking
@@ -501,7 +500,7 @@ describe('LocalCacheDb & LocalCacheHydrator', () => {
   });
 
   it('caps search token write amplification while preserving arbitrary prefix recall via IDBKeyRange', async() => {
-    const db = new LocalCacheDb({accountNumber: 1, dbName: nextDbName('prefix-range')});
+    const db = new LocalCacheDb({accountNumber: 1, dbName: nextDbName('prefix-range'), codec: telegramRecordCodec});
     await db.ensureSchemaVersion();
 
     const longMessage = {
@@ -512,7 +511,7 @@ describe('LocalCacheDb & LocalCacheHydrator', () => {
       date: 1700000000,
       message: 'Supercalifragilistic architecture optimization benchmark database indexeddb'
     };
-    const tokens = extractSearchTokens(longMessage);
+    const tokens = extractSearchTokens(longMessage, undefined, telegramRecordCodec);
     expect(tokens.length).toBeLessThanOrEqual(24);
     expect(tokens).toContain('supercalifragili');
     expect(tokens).toContain('sup');
@@ -530,7 +529,7 @@ describe('LocalCacheDb & LocalCacheHydrator', () => {
   });
 
   it('batches persistFullPeer/persistForumTopics and hydrates top dialogs first on cold start', async() => {
-    const db = new LocalCacheDb({accountNumber: 1, dbName: nextDbName('batch-cold')});
+    const db = new LocalCacheDb({accountNumber: 1, dbName: nextDbName('batch-cold'), codec: telegramRecordCodec});
     await db.ensureSchemaVersion();
 
     // Batched fullPeer + forumTopics are readable immediately before flush and persist in one flush

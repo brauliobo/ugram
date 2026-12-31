@@ -1,10 +1,6 @@
 export {default as LocalVault} from '@/ugram/storage/localVault';
 export {
   RECORD_CODEC_METHODS,
-  getLocalCacheCodec,
-  hasLocalCacheCodec,
-  registerLocalCacheCodec,
-  resetLocalCacheCodec,
   validateRecordCodec
 } from '@/ugram/storage/recordCodec';
 export {

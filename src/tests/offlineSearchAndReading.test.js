@@ -21,9 +21,7 @@ import {
   extractSearchTokens,
   matchesLocalSearch
 } from '@/ugram/storage/localSearch';
-import {registerLocalCacheCodec} from '@/ugram/storage/recordCodec';
 import {classifyMessageMediaKind, telegramRecordCodec} from '@/backends/telegram/storage/recordCodec';
-registerLocalCacheCodec(telegramRecordCodec);
 import {ApiManager} from '@appManagers/apiManager';
 import {ConnectionStatus} from '@lib/mtproto/connectionStatus';
 import {MessagesHistoryMixin} from '@appManagers/messages/history';
@@ -89,7 +87,7 @@ describe('Phase 1 Offline-First: offlineSearch.js', () => {
       }
     };
 
-    const tokens = extractSearchTokens(msg);
+    const tokens = extractSearchTokens(msg, undefined, telegramRecordCodec);
     expect(tokens.length).toBeGreaterThan(0);
     expect(tokens.length).toBeLessThanOrEqual(64);
     for(const token of tokens) {
@@ -120,7 +118,7 @@ describe('Phase 1 Offline-First: offlineSearch.js', () => {
         }
       }
     };
-    const pollTokens = extractSearchTokens(pollMsg);
+    const pollTokens = extractSearchTokens(pollMsg, undefined, telegramRecordCodec);
     expect(pollTokens).toContain('favorite');
     expect(pollTokens).toContain('framework');
     expect(pollTokens).toContain('solidjs');
@@ -142,7 +140,7 @@ describe('Phase 1 Offline-First: offlineSearch.js', () => {
         }
       }
     };
-    const webTokens = extractSearchTokens(webMsg);
+    const webTokens = extractSearchTokens(webMsg, undefined, telegramRecordCodec);
     expect(webTokens).toContain('telegram');
     expect(webTokens).toContain('coretelegram');
   });
@@ -203,16 +201,16 @@ describe('Phase 1 Offline-First: offlineSearch.js', () => {
       media: {_: 'messageMediaDocument', document: {type: 'pdf', file_name: 'resume.pdf'}}
     };
 
-    expect(matchesLocalSearch(message, {query: 'resume q4'})).toBe(true);
-    expect(matchesLocalSearch(message, {query: 'RÉSUMÉ', peerId: -100999, fromPeerId: 42})).toBe(true);
-    expect(matchesLocalSearch(message, {threadId: 777})).toBe(true);
-    expect(matchesLocalSearch(message, {threadId: 888})).toBe(false);
-    expect(matchesLocalSearch(message, {fromPeerId: 99})).toBe(false);
-    expect(matchesLocalSearch(message, {minDate: 1700004000, maxDate: 1700006000})).toBe(true);
-    expect(matchesLocalSearch(message, {minDate: 1700006000})).toBe(false);
-    expect(matchesLocalSearch(message, {inputFilter: {_: 'inputMessagesFilterDocument'}})).toBe(true);
-    expect(matchesLocalSearch(message, {inputFilter: {_: 'inputMessagesFilterPhotos'}})).toBe(false);
-    expect(matchesLocalSearch(message, {inputFilter: {_: 'inputMessagesFilterPinned'}})).toBe(true);
+    expect(matchesLocalSearch(message, {query: 'resume q4'}, telegramRecordCodec)).toBe(true);
+    expect(matchesLocalSearch(message, {query: 'RÉSUMÉ', peerId: -100999, fromPeerId: 42}, telegramRecordCodec)).toBe(true);
+    expect(matchesLocalSearch(message, {threadId: 777}, telegramRecordCodec)).toBe(true);
+    expect(matchesLocalSearch(message, {threadId: 888}, telegramRecordCodec)).toBe(false);
+    expect(matchesLocalSearch(message, {fromPeerId: 99}, telegramRecordCodec)).toBe(false);
+    expect(matchesLocalSearch(message, {minDate: 1700004000, maxDate: 1700006000}, telegramRecordCodec)).toBe(true);
+    expect(matchesLocalSearch(message, {minDate: 1700006000}, telegramRecordCodec)).toBe(false);
+    expect(matchesLocalSearch(message, {inputFilter: {_: 'inputMessagesFilterDocument'}}, telegramRecordCodec)).toBe(true);
+    expect(matchesLocalSearch(message, {inputFilter: {_: 'inputMessagesFilterPhotos'}}, telegramRecordCodec)).toBe(false);
+    expect(matchesLocalSearch(message, {inputFilter: {_: 'inputMessagesFilterPinned'}}, telegramRecordCodec)).toBe(true);
   });
 });
 
@@ -233,7 +231,7 @@ describe('Phase 1 Offline-First: LocalCacheDb v2 non-destructive migration & inv
     });
 
     const dbName = nextDbName('v1-to-v2');
-    const v1 = new LocalCacheDb({accountNumber: 1, dbName, schemaVersion: 1});
+    const v1 = new LocalCacheDb({accountNumber: 1, dbName, schemaVersion: 1, codec: telegramRecordCodec});
     await v1.ensureSchemaVersion();
     await v1.put('dialogs', {
       folder_id: 0,
@@ -257,7 +255,7 @@ describe('Phase 1 Offline-First: LocalCacheDb v2 non-destructive migration & inv
     await v1.close();
 
     // Reopen as v2: must NOT wipe existing records and MUST backfill inverted index
-    const v2 = new LocalCacheDb({accountNumber: 1, dbName, schemaVersion: 2});
+    const v2 = new LocalCacheDb({accountNumber: 1, dbName, schemaVersion: 2, codec: telegramRecordCodec});
     const status = await v2.ensureSchemaVersion();
     expect(status.reset).toBe(false);
     expect(status.migratedFrom).toBe(1);
@@ -285,7 +283,7 @@ describe('Phase 1 Offline-First: LocalCacheDb v2 non-destructive migration & inv
 
   it('supports worker RPCs for page reading, inverted search, counters, fullPeers, and forumTopics', async() => {
     const accountNumber = 77;
-    const db = getLocalCacheDb(accountNumber);
+    const db = getLocalCacheDb(accountNumber, {codec: telegramRecordCodec});
     await db.clear();
     await db.ensureSchemaVersion();
     await db.putMany('messages', [
@@ -469,7 +467,7 @@ describe('Phase 1 Offline-First: History reading, unified search (LocalCacheDb +
 
   it('hydrates chat history & older pages offline and merges LocalCacheDb + memory + deleted/edited ugramVault in search', async() => {
     const accountNumber = 88;
-    const db = getLocalCacheDb(accountNumber);
+    const db = getLocalCacheDb(accountNumber, {codec: telegramRecordCodec});
     await db.clear();
     await persistMessagesSnapshot({
       accountNumber,
@@ -562,7 +560,7 @@ describe('Phase 1 Offline-First: Folders, Forum Topics, Profiles, Stickers, Cont
 
   it('skips remote calls in folder switching / searchFolderDialogs and hydrates forum topics offline', async() => {
     const accountNumber = 89;
-    const db = getLocalCacheDb(accountNumber);
+    const db = getLocalCacheDb(accountNumber, {codec: telegramRecordCodec});
     await db.clear();
     await persistForumTopics(-100777, [
       {_: 'forumTopic', id: 1, title: 'General', peerId: -100777, index_0: 500, pFlags: {}},
@@ -647,7 +645,7 @@ describe('Phase 1 Offline-First: Folders, Forum Topics, Profiles, Stickers, Cont
 
   it('hydrates cached fullPeer or synthesizes minimal profile offline, allows stale stickers/contacts cache, and fast-fails uncached media', async() => {
     const accountNumber = 90;
-    const db = getLocalCacheDb(accountNumber);
+    const db = getLocalCacheDb(accountNumber, {codec: telegramRecordCodec});
     await db.clear();
     await persistFullPeer(501, {_: 'userFull', id: 501, about: 'Persisted bio', pFlags: {}}, {accountNumber, db});
 

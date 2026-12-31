@@ -12,7 +12,9 @@ import {isSavedDialog} from '@appManagers/utils/dialogs/isDialog';
 import getFwdFromName from '@appManagers/utils/messages/getFwdFromName';
 import filterUnique from '@helpers/array/filterUnique';
 import {GLOBAL_HISTORY_PEER_ID} from '@appManagers/messages/shared';
+import {getLocalCacheDb} from '@/ugram/storage/localCacheDb';
 import {isProtectedHistoryPeer, persistMessagesSnapshot} from '@/ugram/storage/localCacheHydrator';
+import {telegramRecordCodec} from '@/backends/telegram/storage/recordCodec';
 
 export class MessagesStorageAndSavingMixin {
   persistMessagesToLocalCache(messages, fallbackPeerId) {
@@ -41,6 +43,7 @@ export class MessagesStorageAndSavingMixin {
           }
           list.push(message);
       }
+      getLocalCacheDb(accountNumber, {codec: telegramRecordCodec});
       for(const [peerId, list] of byPeer.entries()) {
           const snapshotOptions = {
               accountNumber,

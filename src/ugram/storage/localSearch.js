@@ -4,7 +4,7 @@
  * `recordCodec` (see `./recordCodec.js`).
  */
 
-import {getLocalCacheCodec} from '@/ugram/storage/recordCodec';
+import {validateRecordCodec} from '@/ugram/storage/recordCodec';
 
 const DEFAULT_MAX_TOKENS = 24;
 const DEFAULT_MIN_TOKEN_LEN = 3;
@@ -83,7 +83,7 @@ export function extractSearchTokensFromText(rawText, options = {}) {
 }
 
 export function extractSearchTokens(message, options = {}, codec) {
-  const activeCodec = codec || getLocalCacheCodec();
+  const activeCodec = validateRecordCodec(codec);
   return extractSearchTokensFromText(activeCodec.extractMessageSearchText(message), options);
 }
 
@@ -121,7 +121,7 @@ export function matchesLocalSearch(message, options = {}, codec) {
   if(!message || typeof message !== 'object') {
     return false;
   }
-  const activeCodec = codec || getLocalCacheCodec();
+  const activeCodec = validateRecordCodec(codec);
   if(!activeCodec.matchesMessageFilter(message, options)) {
     return false;
   }
@@ -162,7 +162,7 @@ export function matchesLocalSearch(message, options = {}, codec) {
 }
 
 export function computeSearchCountersFromMessages(messages, filters, options = {}, codec) {
-  const activeCodec = codec || getLocalCacheCodec();
+  const activeCodec = validateRecordCodec(codec);
   const list = Array.isArray(messages) ? messages : [];
   const filterList = Array.isArray(filters) ? filters : [];
   return filterList.map((filter) => {
@@ -213,7 +213,7 @@ export async function executeLocalCacheMessageSearch(db, options = {}) {
     offsetId = 0,
     limit = 50
   } = options;
-  const activeCodec = db.codec || getLocalCacheCodec();
+  const activeCodec = validateRecordCodec(db?.codec);
   await db.ensureSchemaVersion();
   const queryTokens = extractQueryTokens(query);
   let candidateRows;

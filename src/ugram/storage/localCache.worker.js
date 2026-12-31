@@ -1,15 +1,39 @@
 import {getLocalCacheDb} from '@/ugram/storage/localCacheDb';
-import {registerLocalCacheCodec} from '@/ugram/storage/recordCodec';
 import {telegramRecordCodec} from '@/backends/telegram/storage/recordCodec';
+
+const DEFAULT_WORKER_CODECS = Object.freeze({
+  telegram: telegramRecordCodec
+});
+
+function resolveWorkerCodec(provider, codecs = DEFAULT_WORKER_CODECS) {
+  if(!provider || typeof provider !== 'string') {
+    throw new Error('[LocalCacheWorker] Explicit provider key is required in init message');
+  }
+  const codec = codecs[provider];
+  if(!codec) {
+    throw new Error(`[LocalCacheWorker] Unknown provider codec: ${String(provider)}`);
+  }
+  return codec;
+}
 
 /**
  * Handles a single request sent to the dedicated local-cache worker.
  * Exported so unit tests can exercise the exact worker protocol directly.
  */
-export async function handleLocalCacheWorkerMessage(message, {codec = telegramRecordCodec} = {}) {
-  const {id, type, accountNumber = 1, payload = {}} = message || {};
+export async function handleLocalCacheWorkerMessage(message, {codecs = DEFAULT_WORKER_CODECS} = {}) {
+  const {id, type, accountNumber = 1, provider, payload = {}} = message || {};
   try {
-    const db = getLocalCacheDb(accountNumber, {codec});
+    const providerKey = provider || payload?.provider;
+    if(type === 'init') {
+      const codec = resolveWorkerCodec(providerKey, codecs);
+      const db = getLocalCacheDb(accountNumber, {codec});
+      await db.ensureSchemaVersion();
+      return {id, ok: true, result: {initialized: true, provider: providerKey}};
+    }
+
+    const db = providerKey ?
+      getLocalCacheDb(accountNumber, {codec: resolveWorkerCodec(providerKey, codecs)}) :
+      getLocalCacheDb(accountNumber);
 
     if(type === 'flush') {
       await db.ensureSchemaVersion();
@@ -143,7 +167,6 @@ if(
   typeof self.addEventListener === 'function' &&
   typeof window === 'undefined'
 ) {
-  registerLocalCacheCodec(telegramRecordCodec);
   self.addEventListener('message', async(event) => {
     const response = await handleLocalCacheWorkerMessage(event.data);
     self.postMessage(response);

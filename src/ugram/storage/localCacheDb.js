@@ -5,7 +5,7 @@ import {
   extractSearchTokens,
   selectMessageKeysToPrune
 } from '@/ugram/storage/localSearch';
-import {getLocalCacheCodec, validateRecordCodec} from '@/ugram/storage/recordCodec';
+import {validateRecordCodec} from '@/ugram/storage/recordCodec';
 import {createIdbLocalCacheDriver as createIdbDriverImpl} from '@/ugram/storage/localCacheIdbDriver';
 
 export const LOCAL_CACHE_SCHEMA_VERSION = 2;
@@ -200,7 +200,7 @@ export function normalizeCacheRecord(table, record, now = Date.now(), codec) {
       record.thread_id === undefined ||
       record.media_kind === undefined ||
       !Array.isArray(record.search_tokens)
-    ) ? (codec || getLocalCacheCodec()) : null;
+    ) ? validateRecordCodec(codec) : null;
     const threadId = record.thread_id !== undefined ? record.thread_id : activeCodec.extractMessageThreadId(record.payload);
     const mediaKind = record.media_kind !== undefined ?
       (record.media_kind || '') :
@@ -357,7 +357,7 @@ export class LocalCacheDb {
     this.schemaVersion = options.schemaVersion ?? LOCAL_CACHE_SCHEMA_VERSION;
     this.limits = Object.assign({}, DEFAULT_LOCAL_CACHE_LIMITS, options.limits);
     this.dbName = options.dbName || `${LOCAL_CACHE_DB_PREFIX}-account-${this.accountNumber}`;
-    this.codec = options.codec ? validateRecordCodec(options.codec) : getLocalCacheCodec();
+    this.codec = validateRecordCodec(options.codec);
     this._schemaChecked = false;
     this.protectedPeerIds = new Set();
 
@@ -760,10 +760,14 @@ export function getLocalCacheDb(accountNumber = 1, options = {}) {
   const driverName = options.driverName || defaultDriverName;
   const cacheKey = `${accountNumber}:${driverName}:${options.dbName || ''}`;
   let instance = dbInstances.get(cacheKey);
-  if(!instance) {
-    instance = new LocalCacheDb(Object.assign({accountNumber, driverName}, options));
-    dbInstances.set(cacheKey, instance);
+  if(instance) {
+    if(options.codec && options.codec !== instance.codec) {
+      throw new Error(`[LocalCacheDb] Conflicting codec for cache "${cacheKey}"`);
+    }
+    return instance;
   }
+  instance = new LocalCacheDb(Object.assign({accountNumber, driverName}, options));
+  dbInstances.set(cacheKey, instance);
   return instance;
 }
 

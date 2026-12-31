@@ -7,7 +7,20 @@ let workerInstance = null;
 let workerFailed = false;
 let workerRequestId = 1;
 const workerPendingRequests = new Map();
+const workerProviderByAccount = new Map();
+const workerInitializedAccounts = new Set();
 let customWorkerFactory = null;
+
+export function setLocalCacheWorkerProvider(accountNumber, provider) {
+  if(!provider || typeof provider !== 'string') {
+    throw new Error('[LocalCacheWorkerClient] Explicit provider key is required');
+  }
+  const key = String(accountNumber ?? 1);
+  if(workerProviderByAccount.get(key) !== provider) {
+    workerProviderByAccount.set(key, provider);
+    workerInitializedAccounts.delete(key);
+  }
+}
 
 function rejectAllPendingWorkerRequests(reason) {
   for(const [id, entry] of workerPendingRequests.entries()) {
@@ -27,6 +40,7 @@ function teardownWorker(reason) {
     workerInstance = null;
   }
   workerFailed = true;
+  workerInitializedAccounts.clear();
   if(reason) {
     rejectAllPendingWorkerRequests(reason);
   }
@@ -101,6 +115,17 @@ export function postToWorker(type, accountNumber, payload, timeoutMs = 15000) {
   if(!worker) {
     return null;
   }
+  const accountKey = String(accountNumber ?? 1);
+  const provider = workerProviderByAccount.get(accountKey);
+  if(provider && type !== 'init' && !workerInitializedAccounts.has(accountKey)) {
+    workerInitializedAccounts.add(accountKey);
+    const initId = workerRequestId++;
+    try {
+      worker.postMessage({id: initId, type: 'init', accountNumber, provider, payload: {provider}});
+    } catch(_err) {
+      workerInitializedAccounts.delete(accountKey);
+    }
+  }
   const id = workerRequestId++;
   return new Promise((resolve, reject) => {
     const timeoutId = setTimeout(() => {
@@ -112,7 +137,7 @@ export function postToWorker(type, accountNumber, payload, timeoutMs = 15000) {
 
     workerPendingRequests.set(id, {resolve, reject, timeoutId});
 
-    const message = {id, type, accountNumber, payload};
+    const message = provider ? {id, type, accountNumber, provider, payload} : {id, type, accountNumber, payload};
     try {
       worker.postMessage(message);
     } catch(err) {

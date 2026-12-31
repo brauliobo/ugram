@@ -56,6 +56,7 @@ import LruCache from '@helpers/lruCache';
 import {
   LocalCacheDb,
   applyQueryFilterAndSort,
+  getLocalCacheDb,
   resetLocalCacheDbInstances
 } from '@/ugram/storage/localCacheDb';
 import {
@@ -67,9 +68,7 @@ import {
   setLocalCacheWorkerFactory
 } from '@/ugram/storage/localCacheHydrator';
 import {handleLocalCacheWorkerMessage} from '@/ugram/storage/localCache.worker';
-import {registerLocalCacheCodec} from '@/ugram/storage/recordCodec';
 import {telegramRecordCodec} from '@/backends/telegram/storage/recordCodec';
-registerLocalCacheCodec(telegramRecordCodec);
 import {mockBackend} from '@/tests/helpers/mockBackend';
 
 function createTrackedMemoryDriver() {
@@ -290,7 +289,7 @@ describe('Chat click unblocking & LocalCache Worker offloading', () => {
     it('coalesces 100 rapid dialog updates into a single background batch and throttles prune()', async() => {
       vi.useFakeTimers();
       const driver = createTrackedMemoryDriver();
-      const db = new LocalCacheDb({accountNumber: 1, driver});
+      const db = new LocalCacheDb({accountNumber: 1, driver, codec: telegramRecordCodec});
       const pruneSpy = vi.spyOn(db, 'prune');
 
       // Simulate 100 rapid dialog writes spaced 10ms apart during login sync
@@ -341,6 +340,7 @@ describe('Chat click unblocking & LocalCache Worker offloading', () => {
       const db = new LocalCacheDb({
         accountNumber: 1,
         driver,
+        codec: telegramRecordCodec,
         limits: {maxDialogs: 5, maxPeers: 5, maxMessagesPerChat: 2, maxMessageChats: 2}
       });
 
@@ -390,6 +390,7 @@ describe('Chat click unblocking & LocalCache Worker offloading', () => {
         };
       });
 
+      getLocalCacheDb(2, {codec: telegramRecordCodec});
       persistDialogSnapshot({
         accountNumber: 2,
         dialogs: [{_: 'dialog', peerId: 77, folder_id: 0, index_0: 500}]
@@ -411,6 +412,7 @@ describe('Chat click unblocking & LocalCache Worker offloading', () => {
         throw new Error('Workers disabled in this context');
       });
 
+      getLocalCacheDb(3, {codec: telegramRecordCodec});
       const result = await persistDialogSnapshot({
         accountNumber: 3,
         immediate: true,
@@ -421,6 +423,14 @@ describe('Chat click unblocking & LocalCache Worker offloading', () => {
     });
 
     it('executes handleLocalCacheWorkerMessage for flush, prune, clear, and unknown ops', async() => {
+      const initRes = await handleLocalCacheWorkerMessage({
+        id: 0,
+        type: 'init',
+        accountNumber: 4,
+        payload: {provider: 'telegram'}
+      });
+      expect(initRes.ok).toBe(true);
+
       const flushRes = await handleLocalCacheWorkerMessage({
         id: 1,
         type: 'flush',

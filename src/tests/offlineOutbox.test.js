@@ -10,9 +10,7 @@ import {
   isTransportOffline,
   resetOfflineOutboxInstances
 } from '@/ugram/storage/offlineOutbox';
-import {registerLocalCacheCodec} from '@/ugram/storage/recordCodec';
 import {telegramRecordCodec} from '@/backends/telegram/storage/recordCodec';
-registerLocalCacheCodec(telegramRecordCodec);
 import {AppMessagesManager} from '@appManagers/appMessagesManager';
 import {AppNotificationsManager} from '@appManagers/appNotificationsManager';
 import {AppReactionsManager} from '@appManagers/appReactionsManager';
@@ -426,7 +424,7 @@ describe('OfflineOutbox storage & queue primitives', () => {
     const events = [];
     const rootScope = {dispatchEvent: (name, payload) => events.push({name, payload})};
 
-    const outbox1 = new OfflineOutbox({accountNumber, rootScope});
+    const outbox1 = new OfflineOutbox({accountNumber, rootScope, codec: telegramRecordCodec});
     await outbox1.init();
     const op = await outbox1.enqueue({
       kind: 'send_text',
@@ -442,7 +440,7 @@ describe('OfflineOutbox storage & queue primitives', () => {
     outbox1.close();
 
     // Reload fresh instance pointing to the same account IndexedDB
-    const outbox2 = new OfflineOutbox({accountNumber, rootScope});
+    const outbox2 = new OfflineOutbox({accountNumber, rootScope, codec: telegramRecordCodec});
     await outbox2.init();
     const reloaded = outbox2.list();
     expect(reloaded).toHaveLength(1);
@@ -455,7 +453,7 @@ describe('OfflineOutbox storage & queue primitives', () => {
   });
 
   it('coalesces read_history (maxId), send_reaction, mute_peer, toggle_pin_dialog, sync_draft, and edit_message', async() => {
-    const outbox = new OfflineOutbox({accountNumber: nextTestAccount()});
+    const outbox = new OfflineOutbox({accountNumber: nextTestAccount(), codec: telegramRecordCodec});
     await outbox.init();
 
     // read_history keeps maximum maxId even if a lower maxId arrives later
@@ -492,7 +490,7 @@ describe('OfflineOutbox storage & queue primitives', () => {
   });
 
   it('flushes metadata ops before message sends in strict FIFO seq order per peer and handles errors', async() => {
-    const outbox = new OfflineOutbox({accountNumber: nextTestAccount()});
+    const outbox = new OfflineOutbox({accountNumber: nextTestAccount(), codec: telegramRecordCodec});
     await outbox.init();
 
     await outbox.enqueue({kind: 'send_text', peerId: 42, randomId: 'r1', tempMid: 10.001, payload: {text: 'first'}});
@@ -535,7 +533,7 @@ describe('OfflineOutbox storage & queue primitives', () => {
   });
 
   it('keeps items queued and stops peer lane on transient network error', async() => {
-    const outbox = new OfflineOutbox({accountNumber: nextTestAccount()});
+    const outbox = new OfflineOutbox({accountNumber: nextTestAccount(), codec: telegramRecordCodec});
     await outbox.init();
 
     await outbox.enqueue({kind: 'send_text', peerId: 42, randomId: 'r1', tempMid: 1.001, payload: {text: 'm1'}});

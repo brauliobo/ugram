@@ -4,35 +4,72 @@ import {
   LOCAL_CACHE_DB_PREFIX,
   LOCAL_CACHE_SCHEMA_VERSION,
   LocalCacheDb,
-  normalizeCacheRecord
+  normalizeCacheRecord,
+  resetLocalCacheDbInstances
 } from '@/ugram/storage/localCacheDb';
 import {
   computeSearchCountersFromMessages,
   extractSearchTokens,
   matchesLocalSearch
 } from '@/ugram/storage/localSearch';
-import {
-  getLocalCacheCodec,
-  registerLocalCacheCodec,
-  resetLocalCacheCodec,
-  validateRecordCodec
-} from '@/ugram/storage/recordCodec';
+import {handleLocalCacheWorkerMessage} from '@/ugram/storage/localCache.worker';
+import {validateRecordCodec} from '@/ugram/storage/recordCodec';
+import {OfflineOutbox} from '@/ugram/storage/offlineOutbox';
 import {isOfflineError} from '@lib/mtproto/offlineError';
 import {telegramRecordCodec} from '@/backends/telegram/storage/recordCodec';
 
-afterEach(() => {
-  resetLocalCacheCodec();
+function createMemoryDriver(name = 'mem') {
+  const tables = {
+    dialogs: new Map(),
+    peers: new Map(),
+    messages: new Map(),
+    meta: new Map(),
+    fullPeers: new Map(),
+    forumTopics: new Map()
+  };
+  return {
+    name,
+    async get(table, key) { return tables[table].get(key); },
+    async getAll(table) { return Array.from(tables[table].values()); },
+    async put(table, record) {
+      const keyField = table === 'dialogs' || table === 'peers' || table === 'fullPeers' ? 'peer_id' : 'key';
+      tables[table].set(record[keyField], record);
+    },
+    async putMany(table, records) {
+      for(const r of records) await this.put(table, r);
+    },
+    async delete(table, key) { tables[table].delete(key); },
+    async deleteMany(table, keys) { for(const k of keys) tables[table].delete(k); },
+    async clear(table) { tables[table].clear(); },
+    async query(table, opts) {
+      const rows = Array.from(tables[table].values());
+      if(!opts?.where) return rows;
+      return rows.filter((r) => Object.entries(opts.where).every(([k, v]) => r[k] === v));
+    },
+    async close() {}
+  };
+}
+
+afterEach(async() => {
+  await resetLocalCacheDbInstances();
 });
 
 describe('local cache recordCodec contract (provider-neutral)', () => {
-  it('requires an explicit codec with no silent default', () => {
-    resetLocalCacheCodec();
-    expect(() => getLocalCacheCodec()).toThrow(/No record codec registered/);
-    expect(() => new LocalCacheDb({driver: {name: 'noop'}})).toThrow(/No record codec registered/);
+  it('requires an explicit codec on every DB, outbox, and worker init with no global fallback', async() => {
+    expect(() => new LocalCacheDb({driver: createMemoryDriver()})).toThrow(/Record codec is required/);
+    expect(() => new OfflineOutbox({accountNumber: 1})).toThrow(/Record codec is required/);
     expect(() => validateRecordCodec({})).toThrow(/missing methods/);
+
+    const uninitRes = await handleLocalCacheWorkerMessage({
+      id: 1,
+      type: 'clear',
+      accountNumber: 99
+    });
+    expect(uninitRes.ok).toBe(false);
+    expect(uninitRes.error).toMatch(/Record codec is required/);
   });
 
-  it('drives LocalCacheDb and localSearch with a non-Telegram custom codec', () => {
+  it('runs two LocalCacheDb instances concurrently with two different codecs without cross-talk', async() => {
     const customCodec = validateRecordCodec({
       extractDialogIndexKey: (d) => d.sortKey || 0,
       computeDialogSignature: (d, k) => `custom:${d.id}:${k}`,
@@ -53,7 +90,19 @@ describe('local cache recordCodec contract (provider-neutral)', () => {
       patchOutboxMessageSnapshot: (snap, patch) => ({...snap, body: patch.text ?? snap.body})
     });
 
-    const msg = {
+    const tgDb = new LocalCacheDb({accountNumber: 1, driver: createMemoryDriver('tg'), codec: telegramRecordCodec});
+    const matrixDb = new LocalCacheDb({accountNumber: 2, driver: createMemoryDriver('matrix'), codec: customCodec});
+
+    const tgMsg = {
+      _: 'message',
+      peerId: 10,
+      mid: 1,
+      date: 1700000000,
+      message: 'Telegram photo',
+      media: {_: 'messageMediaPhoto', photo: {_: 'photo', id: '1'}},
+      pFlags: {}
+    };
+    const matrixMsg = {
       id: 7,
       roomId: 'room-1',
       channelThread: 99,
@@ -61,23 +110,32 @@ describe('local cache recordCodec contract (provider-neutral)', () => {
       body: 'MatrixBridge2026 screenshot',
       date: 1700000000
     };
-    const row = normalizeCacheRecord('messages', {peer_id: 'room-1', mid: 7, payload: msg}, 12345, customCodec);
-    expect(row).toEqual({
-      key: 'room-1:7',
-      peer_id: 'room-1',
-      mid: 7,
-      thread_id: 99,
-      media_kind: 'image',
-      search_tokens: ['matrix', 'bridge', '2026', 'screenshot', 'mat', 'bri', '202', 'scr'],
-      date: 1700000000,
-      updated_at: 12345,
-      payload: msg
-    });
-    expect(matchesLocalSearch(msg, {peerId: 'room-1', query: 'screenshot', inputFilter: 'images'}, customCodec)).toBe(true);
-    expect(computeSearchCountersFromMessages([msg], ['images', 'all'], {peerId: 'room-1'}, customCodec)).toEqual([
-      {filter: 'images', count: 1},
-      {filter: 'all', count: 1}
-    ]);
+
+    await tgDb.put('messages', {peer_id: '10', mid: 1, payload: tgMsg});
+    await matrixDb.put('messages', {peer_id: 'room-1', mid: 7, payload: matrixMsg});
+
+    const tgRow = await tgDb.get('messages', '10:1');
+    const matrixRow = await matrixDb.get('messages', 'room-1:7');
+    expect(tgRow.media_kind).toBe('photo');
+    expect(tgRow.thread_id).toBe(0);
+    expect(matrixRow.media_kind).toBe('image');
+    expect(matrixRow.thread_id).toBe(99);
+    expect(matrixRow.search_tokens).toEqual(['matrix', 'bridge', '2026', 'screenshot', 'mat', 'bri', '202', 'scr']);
+
+    const tgSearch = await tgDb.searchCachedMessages({peerId: 10, query: 'photo'});
+    const matrixSearch = await matrixDb.searchCachedMessages({peerId: 'room-1', query: 'screenshot', inputFilter: 'images'});
+    expect(tgSearch.messages).toHaveLength(1);
+    expect(matrixSearch.messages).toHaveLength(1);
+
+    const matrixCounters = await matrixDb.getCachedSearchCounters({peerId: 'room-1', filters: ['images', 'all']});
+    expect(matrixCounters).toEqual([{filter: 'images', count: 1}, {filter: 'all', count: 1}]);
+
+    // Worker selects per-account codec from explicit provider key in init message.
+    const codecs = {telegram: telegramRecordCodec, matrix: customCodec};
+    const initTg = await handleLocalCacheWorkerMessage({id: 1, type: 'init', accountNumber: 11, payload: {provider: 'telegram'}}, {codecs});
+    const initMatrix = await handleLocalCacheWorkerMessage({id: 2, type: 'init', accountNumber: 12, payload: {provider: 'matrix'}}, {codecs});
+    expect(initTg.ok).toBe(true);
+    expect(initMatrix.ok).toBe(true);
   });
 
   it('keeps DB prefix and schema version unchanged for existing caches', () => {
@@ -186,7 +244,6 @@ describe('telegramRecordCodec byte-identical parity with da7f214d9', () => {
   });
 
   it('produces byte-identical media_kind, thread_id, and search_tokens across every Telegram message type', () => {
-    registerLocalCacheCodec(telegramRecordCodec);
 
     const cases = [
       {

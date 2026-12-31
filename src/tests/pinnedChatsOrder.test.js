@@ -28,11 +28,9 @@ import {
   LocalCacheDb,
   hydrateColdStart,
   persistDialogSnapshot,
-  registerLocalCacheCodec,
   resetLocalCacheDbInstances
 } from '@/ugram/storage';
 import {telegramRecordCodec} from '@/backends/telegram/storage/recordCodec';
-registerLocalCacheCodec(telegramRecordCodec);
 import SortedDialogList from '@components/sortedDialogList';
 import {AutonomousDialogListBase} from '@components/autonomousDialogList/base';
 
@@ -627,7 +625,7 @@ describe('pinned chats order — end-to-end consolidation', () => {
   });
 
   it('preserves exact pinned order across localCacheDb cold-start hydration including custom folder index changes', async() => {
-    const db = new LocalCacheDb({accountNumber: 1, dbName: `pinned-cold-${Date.now()}-${++dbSeq}`});
+    const db = new LocalCacheDb({accountNumber: 1, dbName: `pinned-cold-${Date.now()}-${++dbSeq}`, codec: telegramRecordCodec});
     const order = [-4410093454, -956680470, 91118049, 6566736341];
     const dialogs = order.map((peerId, pos) => ({
       _: 'dialog',

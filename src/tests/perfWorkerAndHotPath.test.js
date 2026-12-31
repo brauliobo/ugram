@@ -31,9 +31,7 @@ import {
   resetLocalCacheWorker,
   setLocalCacheWorkerFactory
 } from '@/ugram/storage/localCacheHydrator';
-import {registerLocalCacheCodec} from '@/ugram/storage/recordCodec';
 import {telegramRecordCodec} from '@/backends/telegram/storage/recordCodec';
-registerLocalCacheCodec(telegramRecordCodec);
 
 let testDbCounter = 0;
 function nextDbName(prefix = 'perf-test') {
@@ -305,6 +303,7 @@ describe('Worker, IPC & Hot-Path Performance Optimizations', () => {
       const db = new LocalCacheDb({
         accountNumber: 1,
         driver,
+        codec: telegramRecordCodec,
         limits: {maxDialogs: 500, maxPeers: 1000, maxMessageChats: 30, maxMessagesPerChat: 50}
       });
 
@@ -330,6 +329,7 @@ describe('Worker, IPC & Hot-Path Performance Optimizations', () => {
       const db = new LocalCacheDb({
         accountNumber: 1,
         dbName: nextDbName('cursor-prune'),
+        codec: telegramRecordCodec,
         limits: {maxDialogs: 2, maxPeers: 2, maxMessageChats: 1, maxMessagesPerChat: 2}
       });
 

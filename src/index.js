@@ -21,9 +21,9 @@ import IS_TOUCH_SUPPORTED from '@environment/touchSupport';
 import I18n, { checkLangPackForUpdates, i18n } from '@lib/langPack';
 import '@helpers/peerIdPolyfill';
 import '@lib/polyfill';
-import {registerLocalCacheCodec} from '@/ugram/storage/recordCodec';
+import {getLocalCacheDb} from '@/ugram/storage/localCacheDb';
+import {setLocalCacheWorkerProvider} from '@/ugram/storage/localCacheWorkerClient';
 import {telegramRecordCodec} from '@/backends/telegram/storage/recordCodec';
-registerLocalCacheCodec(telegramRecordCodec);
 import '@lib/debug/mountLogExport'; // main-thread-only: wires window.downloadLogs / collectLogs
 import '@lib/debug/memoryReport'; // main-thread-only: wires window.memoryReport
 import apiManagerProxy from '@lib/apiManagerProxy';
@@ -43,6 +43,11 @@ import IMAGE_MIME_TYPES_SUPPORTED, { IMAGE_MIME_TYPES_SUPPORTED_PROMISE } from '
 import MEDIA_MIME_TYPES_SUPPORTED from '@environment/mediaMimeTypesSupport';
 import { doubleRaf, scheduleIdle } from '@helpers/schedulers';
 import { getCurrentAccount } from '@lib/accounts/getCurrentAccount';
+{
+  const initialAccount = getCurrentAccount();
+  getLocalCacheDb(initialAccount, {codec: telegramRecordCodec});
+  setLocalCacheWorkerProvider(initialAccount, 'telegram');
+}
 import AccountController from '@lib/accounts/accountController';
 import { changeAccount } from '@lib/accounts/changeAccount';
 import { MAX_ACCOUNTS_FREE, MAX_ACCOUNTS_PREMIUM } from '@lib/accounts/constants';

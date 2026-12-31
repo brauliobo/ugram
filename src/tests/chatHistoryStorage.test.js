@@ -32,9 +32,7 @@ import {
   unregisterLocalCacheDriver
 } from '@/ugram/storage';
 import {selectMessageKeysToPrune} from '@/ugram/storage/localSearch';
-import {registerLocalCacheCodec} from '@/ugram/storage/recordCodec';
 import {telegramRecordCodec} from '@/backends/telegram/storage/recordCodec';
-registerLocalCacheCodec(telegramRecordCodec);
 import {handleLocalCacheWorkerMessage} from '@/ugram/storage/localCache.worker';
 import {mockBackend} from '@/tests/helpers/mockBackend';
 
@@ -181,6 +179,7 @@ describe('Per-chat history storage, protection, deletion & full-history download
       const db = new LocalCacheDb({
         accountNumber: 1,
         driver,
+        codec: telegramRecordCodec,
         limits: {
           maxMessageChats: 1,
           maxMessagesPerChat: 2,
@@ -213,7 +212,7 @@ describe('Per-chat history storage, protection, deletion & full-history download
 
     it('supports countCachedPeerMessages, deleteCachedPeerMessagesByMids, and clearCachedPeerMessages including pending queue purge', async() => {
       const driver = createMemoryDriver();
-      const db = new LocalCacheDb({accountNumber: 1, driver});
+      const db = new LocalCacheDb({accountNumber: 1, driver, codec: telegramRecordCodec});
       await db.ensureSchemaVersion();
 
       await persistMessagesSnapshot({
@@ -280,7 +279,7 @@ describe('Per-chat history storage, protection, deletion & full-history download
       registerLocalCacheDriver('testmem', () => driver);
       setDefaultLocalCacheDriver('testmem');
 
-      const db = getLocalCacheDb(1);
+      const db = getLocalCacheDb(1, {codec: telegramRecordCodec});
       await db.ensureSchemaVersion();
       await db.putMany('messages', [
         {peer_id: '777', mid: 1, date: 100, payload: makeMessage(777, 1, 100)},
@@ -327,7 +326,7 @@ describe('Per-chat history storage, protection, deletion & full-history download
 
     it('persistMessagesSnapshot does not slice protected peers to 500 and storageAndSaving passes Infinity', async() => {
       const driver = createMemoryDriver();
-      const db = new LocalCacheDb({accountNumber: 1, driver});
+      const db = new LocalCacheDb({accountNumber: 1, driver, codec: telegramRecordCodec});
       await db.ensureSchemaVersion();
 
       await setProtectedHistoryPeers({accountNumber: 1, peerIds: ['-5000'], db});
@@ -364,6 +363,7 @@ describe('Per-chat history storage, protection, deletion & full-history download
       // Verify MessagesStorageAndSavingMixin respects protected peers with > 500 messages
       registerLocalCacheDriver('testmem', () => createMemoryDriver());
       setDefaultLocalCacheDriver('testmem');
+      getLocalCacheDb(2, {codec: telegramRecordCodec});
       await setProtectedHistoryPeers({accountNumber: 2, peerIds: ['-8000']});
       const mixin = new MessagesStorageAndSavingMixin();
       mixin.getAccountNumber = () => 2;
@@ -421,6 +421,7 @@ describe('Per-chat history storage, protection, deletion & full-history download
       expect(isProtectedHistoryPeer(-42, 1)).toBe(true);
 
       // Populate LocalCacheDb + vault edits (2 edits on mid 10, 1 edit on mid 20) + deletions (mid 20, mid 30)
+      getLocalCacheDb(1, {codec: telegramRecordCodec});
       await persistMessagesSnapshot({
         accountNumber: 1,
         peerId: -42,
@@ -480,7 +481,7 @@ describe('Per-chat history storage, protection, deletion & full-history download
   describe('createChatHistoryDownloader', () => {
     it('paginates backward until isEnd, persists all pages with Infinity cap, and marks peer as protected', async() => {
       const driver = createMemoryDriver();
-      const db = new LocalCacheDb({accountNumber: 1, driver});
+      const db = new LocalCacheDb({accountNumber: 1, driver, codec: telegramRecordCodec});
       await db.ensureSchemaVersion();
 
       const page1 = [];
@@ -551,7 +552,7 @@ describe('Per-chat history storage, protection, deletion & full-history download
     it('stops cleanly mid-download while preserving already-saved pages and prevents duplicate starts', async() => {
       vi.useFakeTimers();
       const driver = createMemoryDriver();
-      const db = new LocalCacheDb({accountNumber: 1, driver});
+      const db = new LocalCacheDb({accountNumber: 1, driver, codec: telegramRecordCodec});
       await db.ensureSchemaVersion();
 
       const getHistory = vi.fn(async({offsetId}) => {
@@ -599,7 +600,7 @@ describe('Per-chat history storage, protection, deletion & full-history download
     it('retries FLOOD_WAIT errors with floodWaitUntil tracking and completes', async() => {
       vi.useFakeTimers();
       const driver = createMemoryDriver();
-      const db = new LocalCacheDb({accountNumber: 1, driver});
+      const db = new LocalCacheDb({accountNumber: 1, driver, codec: telegramRecordCodec});
       await db.ensureSchemaVersion();
 
       let attempt = 0;

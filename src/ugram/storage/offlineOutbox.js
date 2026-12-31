@@ -1,6 +1,6 @@
 import CacheStorageController from '@lib/files/cacheStorage';
 import {ConnectionStatus} from '@lib/mtproto/connectionStatus';
-import {getLocalCacheCodec, validateRecordCodec} from '@/ugram/storage/recordCodec';
+import {validateRecordCodec} from '@/ugram/storage/recordCodec';
 
 export const OFFLINE_OUTBOX_DB_PREFIX = 'ugram-offline-outbox-v1';
 export const OFFLINE_OUTBOX_SCHEMA_VERSION = 1;
@@ -405,7 +405,7 @@ export class OfflineOutbox {
     this.preferredDriver = options.driver;
     this.driver = createDriver(this.dbName, options.driver);
     this.attachments = options.attachmentStore || new OutboxAttachmentStore(this.dbName);
-    this.codec = options.codec ? validateRecordCodec(options.codec) : null;
+    this.codec = validateRecordCodec(options.codec);
     this.ops = new Map();
     this.nextSeq = 1;
     this.initialized = false;
@@ -650,8 +650,7 @@ export class OfflineOutbox {
     const cleanPatch = sanitizeOutboxValue(patch || {});
     const nextPayload = Object.assign({}, item.payload, cleanPatch);
     if(nextPayload.messageSnapshot && typeof nextPayload.messageSnapshot === 'object') {
-      const codec = this.codec || getLocalCacheCodec();
-      nextPayload.messageSnapshot = codec.patchOutboxMessageSnapshot(nextPayload.messageSnapshot, cleanPatch);
+      nextPayload.messageSnapshot = this.codec.patchOutboxMessageSnapshot(nextPayload.messageSnapshot, cleanPatch);
     }
     item.payload = nextPayload;
     item.updatedAt = Date.now();
