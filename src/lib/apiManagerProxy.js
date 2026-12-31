@@ -312,6 +312,16 @@ export class ApiManagerProxy extends MTProtoMessagePort {
       this.appConfig = undefined;
     }
     if(!this.appConfig) {
+      const cachedStateAppConfig = !overwrite ? this.mirrors?.state?.appConfig : undefined;
+      if(cachedStateAppConfig && typeof cachedStateAppConfig === 'object' && Object.keys(cachedStateAppConfig).length) {
+        this.appConfig = cachedStateAppConfig;
+        void rootScope.managers.apiManager.getAppConfig().then((appConfig) => {
+          if(appConfig) {
+            this.appConfig = appConfig;
+          }
+        }).catch(() => {});
+        return this.appConfig;
+      }
       const promise = rootScope.managers.apiManager.getAppConfig().then((appConfig) => {
         if(this.appConfig === promise) {
           this.appConfig = appConfig;

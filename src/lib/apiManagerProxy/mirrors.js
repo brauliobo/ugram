@@ -29,6 +29,7 @@ import {
   reconcileCommunityPeerLinkRequestsState
 } from '@stores/communities';
 import {
+  getDialog as getStoredDialog,
   parseDialogListKey,
   reconcileDialog,
   reconcileDialogList,
@@ -489,7 +490,7 @@ export const mirrorMethods = {
   },
 
   getDialog(peerId) {
-    return this.mirrors.dialogs[peerId];
+    return this.mirrors.dialogs[peerId] ?? getStoredDialog(peerId);
   },
 
   getState() {
@@ -497,11 +498,11 @@ export const mirrorMethods = {
   },
 
   getUser(userId) {
-    return this.mirrors.peers[userId.toPeerId(false)];
+    return this.getPeer(userId.toPeerId(false));
   },
 
   getChat(chatId) {
-    return this.mirrors.peers[chatId.toPeerId(true)];
+    return this.getPeer(chatId.toPeerId(true));
   },
 
   getCommunityFull(communityId) {

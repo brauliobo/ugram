@@ -10,7 +10,52 @@ import getPeerTitle from '@components/wrappers/getPeerTitle';
 import generateTitleIcons from '@components/generateTitleIcons';
 import { wrapTopicIcon } from '@components/wrappers/messageActionTextNewUnsafe';
 import lottieLoader from '@lib/lottie/lottieLoader';
+import apiManagerProxy from '@lib/apiManagerProxy';
 const weakMap = new WeakMap();
+const pendingPeerTitles = new Set();
+let pendingPeerTitlesRaf = 0;
+
+function flushPendingPeerTitles(updatedPeerId) {
+    if(!pendingPeerTitles.size) {
+        return;
+    }
+    for(const peerTitle of Array.from(pendingPeerTitles)) {
+        if(!peerTitle.element?.isConnected) {
+            pendingPeerTitles.delete(peerTitle);
+            continue;
+        }
+        const targetPeerId = peerTitle.options?.peerId;
+        if(!targetPeerId || (updatedPeerId !== undefined && targetPeerId !== updatedPeerId)) {
+            continue;
+        }
+        if(apiManagerProxy.getPeer(targetPeerId)) {
+            pendingPeerTitles.delete(peerTitle);
+            void peerTitle.update();
+        }
+    }
+}
+
+rootScope.addEventListener('peer_cache_update', (peerId) => {
+    if(!pendingPeerTitles.size) {
+        return;
+    }
+    if(peerId !== undefined) {
+        flushPendingPeerTitles(peerId);
+        return;
+    }
+    if(pendingPeerTitlesRaf) {
+        return;
+    }
+    pendingPeerTitlesRaf = typeof requestAnimationFrame === 'function' ?
+        requestAnimationFrame(() => {
+            pendingPeerTitlesRaf = 0;
+            flushPendingPeerTitles();
+        }) :
+        setTimeout(() => {
+            pendingPeerTitlesRaf = 0;
+            flushPendingPeerTitles();
+        }, 0);
+});
 rootScope.addEventListener('peer_title_edit', ({ peerId, threadId }) => {
     let query = `.peer-title[data-peer-id="${peerId}"]`;
     if (threadId) {
@@ -143,6 +188,11 @@ export default class PeerTitle {
                 const getTopicIconPromise = threadId && this.options.withIcons ?
                     rootScope.managers.dialogsStorage.getForumTopic(peerId, threadId).then((topic) => { var _a; return wrapTopicIcon(Object.assign(Object.assign({}, ((_a = this.options.wrapOptions) !== null && _a !== void 0 ? _a : {})), { topic })); }) :
                     undefined;
+                if(!threadId && peerId && !apiManagerProxy.getPeer(peerId)) {
+                    pendingPeerTitles.add(this);
+                } else {
+                    pendingPeerTitles.delete(this);
+                }
                 const [title, icons, topicIcon] = await Promise.all([
                     getPeerTitle(Object.assign(Object.assign({}, this.options), { peerId,
                         threadId })),
