@@ -174,7 +174,8 @@
         android:layout_height="match_parent"
         android:background="@color/ugram_shell_bg"
         android:clickable="true"
-        android:focusable="true">
+        android:focusable="true"
+        android:visibility="gone">
 
         <ImageView
             android:layout_width="88dp"

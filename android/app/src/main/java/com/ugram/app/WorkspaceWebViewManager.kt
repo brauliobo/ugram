@@ -145,8 +145,11 @@ class WorkspaceWebViewManager(
 
         for ((ws, view) in webViews) {
             val shouldShow = ws == workspace
-            view.visibility = if (shouldShow) View.VISIBLE else View.GONE
-            if (shouldShow) {
+            val targetVisibility = if (shouldShow) View.VISIBLE else View.GONE
+            if (view.visibility != targetVisibility) {
+                view.visibility = targetVisibility
+            }
+            if (shouldShow && !view.hasFocus()) {
                 view.requestFocus()
             }
         }
@@ -280,7 +283,9 @@ class WorkspaceWebViewManager(
             visibility = View.GONE
             setBackgroundColor(0xFF0F1115.toInt())
             overScrollMode = View.OVER_SCROLL_NEVER
-            setLayerType(View.LAYER_TYPE_HARDWARE, null)
+            // Leave WebView on default LAYER_TYPE_NONE (hardware-accelerated direct compositing):
+            // explicit LAYER_TYPE_HARDWARE forces an extra offscreen FBO that Android tears down
+            // on backgrounding and causes a visible full-screen flash on warm resume.
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false)
             }

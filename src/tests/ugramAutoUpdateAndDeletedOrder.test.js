@@ -125,4 +125,49 @@ describe('deleted message send order & cross-platform auto-updater', () => {
     expect(installUpdate).toHaveBeenCalledWith('https://github.com/brauliobo/ugram/releases');
     androidCtrl.dispose();
   });
+
+  it('focuses chat input synchronously during left-drag reply reset so Android opens the keyboard', async() => {
+    const {BubblesReplySwipeMixin} = await import('@components/chat/bubbles/replySwipe');
+    const messageInput = document.createElement('div');
+    messageInput.contentEditable = 'true';
+    const focusSpy = vi.spyOn(messageInput, 'focus');
+    document.body.append(messageInput);
+
+    const container = document.createElement('div');
+    const bubble = document.createElement('div');
+    bubble.className = 'bubble';
+    bubble.dataset.mid = '777';
+    bubble.dataset.peerId = '42';
+    container.append(bubble);
+    document.body.append(container);
+
+    const initReplySpy = vi.fn(async() => {});
+    const ctx = {
+      ...BubblesReplySwipeMixin,
+      peerId: 42,
+      chat: {
+        peerId: 42,
+        getMessage: () => ({_: 'message', id: 777, mid: 777, peerId: 42, pFlags: {}}),
+        input: {
+          messageInput,
+          canSendPlain: () => true
+        }
+      },
+      initReplyToMessage: initReplySpy
+    };
+
+    try {
+      const controller = ctx.createReplySwipeController(container);
+      controller.prepare(bubble);
+      controller.move(64);
+      controller.reset();
+
+      // Focus and reply initiation MUST happen synchronously inside reset() (touchend gesture)
+      expect(focusSpy).toHaveBeenCalledOnce();
+      expect(initReplySpy).toHaveBeenCalledOnce();
+    } finally {
+      messageInput.remove();
+      container.remove();
+    }
+  });
 });

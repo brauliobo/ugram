@@ -11,6 +11,7 @@ import findUpClassName from '@helpers/dom/findUpClassName';
 import getSelectedText from '@helpers/dom/getSelectedText';
 import getVisibleRect from '@helpers/dom/getVisibleRect';
 import handleHorizontalSwipe from '@helpers/dom/handleHorizontalSwipe';
+import placeCaretAtEnd from '@helpers/dom/placeCaretAtEnd';
 import ListenerSetter from '@helpers/listenerSetter';
 import {fastRaf} from '@helpers/schedulers';
 import debounce from '@helpers/schedulers/debounce';
@@ -216,17 +217,26 @@ export const BubblesReplySwipeMixin = {
                   onTransitionEnd: idx === 0 ? onTransitionEnd : undefined
               });
           });
+          const triggerReply = shouldReply;
+          shouldReply = false;
+          if(triggerReply) {
+              const message = this.chat.getMessage(getBubbleFullMid(_target));
+              if(message && !(isEphemeralMessage(message) && message.pFlags.out)) {
+                  // Focus composer input synchronously inside the touchend user gesture so
+                  // Android WebView / mobile browsers open the soft keyboard reliably.
+                  // (`placeCaretAtEnd` guards against unfocused touch inputs, so focus directly first.)
+                  const messageInput = this.chat.input?.messageInput;
+                  if(messageInput && this.chat.input?.canSendPlain?.() !== false) {
+                      messageInput.focus();
+                      placeCaretAtEnd(messageInput, true, false);
+                  }
+                  void this.initReplyToMessage(message);
+              }
+          }
           fastRaf(() => {
               _target.style.transform = '';
               if(_swipeAvatar) {
                   _swipeAvatar.style.transform = '';
-              }
-              if(shouldReply) {
-                  const message = this.chat.getMessage(getBubbleFullMid(_target));
-                  if(message && !(isEphemeralMessage(message) && message.pFlags.out)) {
-                      void this.initReplyToMessage(message);
-                  }
-                  shouldReply = false;
               }
           });
       };
