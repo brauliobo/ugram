@@ -3,8 +3,10 @@ import model from '@/backends/telegram/model/index.js';
 import {
   CollectibleKind,
   CurrencyAmountKind,
+  InputMediaKind,
   InvoiceKind,
   PaymentCredentialsKind,
+  ReactionKind,
   StorePaymentKind
 } from '@backend/model';
 
@@ -359,5 +361,34 @@ describe('popup payment/gift/giveaway/checklist/poll payload deep-equality', () 
       currency: 'USD',
       amount: 2999
     });
+  });
+
+  it('builds checklist todoItem, inputMediaTodo, and paid reaction deep-equal', () => {
+    expect(model.input.todoItem({id: 3, text: 'Buy milk'})).toStrictEqual({
+      _: 'todoItem',
+      id: 3,
+      title: {_: 'textWithEntities', text: 'Buy milk', entities: []}
+    });
+
+    expect(model.input.media({
+      kind: InputMediaKind.TODO,
+      othersCanAppend: true,
+      othersCanComplete: false,
+      title: 'Groceries',
+      tasks: [{id: 1, text: 'Eggs'}, {id: 2, text: 'Bread'}]
+    })).toStrictEqual({
+      _: 'inputMediaTodo',
+      todo: {
+        _: 'todoList',
+        pFlags: {others_can_append: true, others_can_complete: undefined},
+        title: {_: 'textWithEntities', text: 'Groceries', entities: []},
+        list: [
+          {_: 'todoItem', id: 1, title: {_: 'textWithEntities', text: 'Eggs', entities: []}},
+          {_: 'todoItem', id: 2, title: {_: 'textWithEntities', text: 'Bread', entities: []}}
+        ]
+      }
+    });
+
+    expect(model.input.reaction({kind: ReactionKind.PAID})).toStrictEqual({_: 'reactionPaid'});
   });
 });

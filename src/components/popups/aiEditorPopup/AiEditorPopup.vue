@@ -56,7 +56,7 @@ const renderedResult = computed(() => snapshot.value.activeTab === 'fix' ?
 const savedTones = computed(() => snapshot.value.tones.filter(isCreatedTone).length);
 const selectedAuthorId = computed(() => {
   const tone = snapshot.value.selectedTone;
-  const peerId = tone?._ === 'aiComposeTone' ? tone.author_id?.toPeerId() : undefined;
+  const peerId = backend.model.message.isComposeTone(tone) ? tone.author_id?.toPeerId() : undefined;
   return peerId !== props.popupProps.myId ? peerId : undefined;
 });
 
@@ -157,7 +157,7 @@ async function editTone(tone) {
 
 async function removeTone(tone) {
   menuTone.value = undefined;
-  const isSaved = !tone.pFlags.creator;
+  const isSaved = !backend.model.message.isComposeToneCreator(tone);
   try {
     if(isSaved) await backend.ai.removeSavedTone(tone.id);
     else {
@@ -180,11 +180,12 @@ function openCreator() {
 
 function toneMenuItems(tone) {
   const items = [];
-  if(tone.pFlags.creator) {
+  const isCreator = backend.model.message.isComposeToneCreator(tone);
+  if(isCreator) {
     items.push({key: 'edit', icon: 'edit', label: t('Edit')});
   }
   items.push({key: 'share', icon: 'forward', label: t('Share')});
-  items.push({key: 'remove', icon: 'delete', label: t(tone.pFlags.creator ? 'Delete' : 'Remove'), danger: true});
+  items.push({key: 'remove', icon: 'delete', label: t(isCreator ? 'Delete' : 'Remove'), danger: true});
   return items;
 }
 

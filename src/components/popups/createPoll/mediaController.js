@@ -1,4 +1,3 @@
-import canVideoBeAnimated from '@appManagers/utils/docs/canVideoBeAnimated';
 import {MAX_EDITABLE_VIDEO_SIZE} from '@components/mediaEditor/support';
 import createStickersDropdown from '@components/popups/createPoll/stickersDropdown';
 import {getFileAndOpenEditor} from '@helpers/getFileAndOpenEditor';
@@ -85,7 +84,7 @@ export class PollMediaController {
       const thumb = metadata.thumb || await createPosterFromVideo(video);
       if(!this.current(token)) return;
       const thumbUrl = this.objectURLs.create(thumb.blob);
-      const isAnimated = this.supports('gif') && canVideoBeAnimated({
+      const isAnimated = this.supports('gif') && backend.model.media.canVideoBeAnimated({
         noSound: !hasSound,
         size: blob.size,
         isEditingMediaFromAlbum: false
@@ -126,7 +125,7 @@ export class PollMediaController {
     this.attach({type: 'link', url: trimmed});
     const preview = await backend.messages.getWebPagePreview(trimmed).catch(() => undefined);
     if(!preview || !this.current(token) || this.options.getAttachment()?.url !== trimmed) return;
-    const canonicalUrl = preview.webpage._ === 'webPage' && preview.webpage.url ? preview.webpage.url : trimmed;
+    const canonicalUrl = backend.model.media.isWebPage(preview.webpage) && preview.webpage.url ? preview.webpage.url : trimmed;
     this.attach({type: 'link', url: canonicalUrl, preview});
   }
 

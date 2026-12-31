@@ -1,13 +1,13 @@
-import reactionsEqual from '@appManagers/utils/reactions/reactionsEqual';
+import backend from '@backend';
 
 export const REACTED_LIST_ALL = 'all';
 export const REACTED_LIST_READ = 'read';
 
 export function reactedListReactionKey(reaction) {
   if(!reaction) return 'read';
-  if(reaction._ === 'reactionEmoji') return `emoji:${reaction.emoticon}`;
-  if(reaction._ === 'reactionCustomEmoji') return `custom:${String(reaction.document_id)}`;
-  return String(reaction._ || reaction);
+  if(backend.model.reaction.isEmoji(reaction)) return `emoji:${reaction.emoticon}`;
+  if(backend.model.reaction.isCustomEmoji(reaction)) return `custom:${String(reaction.document_id)}`;
+  return String(backend.model.reaction.kind(reaction));
 }
 
 export function reactedListPageKey(tabId, offset) {
@@ -64,7 +64,7 @@ export function createReactedListTabs(reactionCounts = [], readCount = 0) {
 
 export function findReactedListTabIndex(tabs, initialReaction) {
   if(!initialReaction) return 0;
-  const index = tabs.findIndex((tab) => tab.reaction && reactionsEqual(tab.reaction, initialReaction));
+  const index = tabs.findIndex((tab) => tab.reaction && backend.model.reaction.equals(tab.reaction, initialReaction));
   return index === -1 ? 0 : index;
 }
 

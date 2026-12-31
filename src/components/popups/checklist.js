@@ -5,6 +5,7 @@ import rootScope from '@lib/rootScope';
 import {createVuePopup} from './vuePopupLifecycle';
 import ChecklistPopup from './ChecklistPopup.vue';
 import backend from '@backend';
+import {InputMediaKind} from '@backend/model';
 
 function textValue(value) {
   return value?.text || value || '';
@@ -25,8 +26,8 @@ export default function showChecklistPopup(options) {
       focusItemId,
       maxItems: 10,
       itemLengthMax: 255,
-      allowOthersToMarkAsDone: !!editMessage?.media?.todo?.pFlags?.others_can_complete,
-      allowOthersToAddTasks: !!editMessage?.media?.todo?.pFlags?.others_can_append,
+      allowOthersToMarkAsDone: backend.model.media.isTodoOthersCanComplete(editMessage?.media?.todo),
+      allowOthersToAddTasks: backend.model.media.isTodoOthersCanAppend(editMessage?.media?.todo),
       onSubmit: (payload) => submit({popup, chat, editMessage, appending, payload}),
       onCancel: () => popup.hide()
     },
@@ -58,29 +59,22 @@ async function submit({popup, chat, editMessage, appending, payload}) {
       await backend.messages.appendTodo({
         peerId: chat.peerId,
         mid: editMessage.mid,
-        tasks: tasks.map((task, index) => ({
-          _: 'todoItem',
+        tasks: tasks.map((task, index) => backend.model.input.todoItem({
           id: maxId + index + 1,
-          title: {_:'textWithEntities', text: task.title, entities: []}
+          text: task.title
         }))
       });
     } else {
-      const inputMedia = {
-        _: 'inputMediaTodo',
-        todo: {
-          _: 'todoList',
-          pFlags: {
-            others_can_append: payload.allowOthersToAddTasks || undefined,
-            others_can_complete: payload.allowOthersToMarkAsDone || undefined
-          },
-          title: {_:'textWithEntities', text: payload.title, entities: []},
-          list: payload.tasks.map((task, index) => ({
-            _: 'todoItem',
-            id: editMessage ? task.id : index + 1,
-            title: {_:'textWithEntities', text: task.title, entities: []}
-          }))
-        }
-      };
+      const inputMedia = backend.model.input.media({
+        kind: InputMediaKind.TODO,
+        othersCanAppend: payload.allowOthersToAddTasks,
+        othersCanComplete: payload.allowOthersToMarkAsDone,
+        title: payload.title,
+        tasks: payload.tasks.map((task, index) => ({
+          id: editMessage ? task.id : index + 1,
+          text: task.title
+        }))
+      });
       if(editMessage) {
         await backend.messages.editMessage(editMessage, editMessage.message, {newMedia: inputMedia});
       } else {

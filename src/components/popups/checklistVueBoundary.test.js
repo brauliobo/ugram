@@ -10,7 +10,7 @@ describe('native checklist popup boundary', () => {
     const controller = read('checklist.js');
     const component = read('ChecklistPopup.vue');
     expect(controller).toContain('appendTodo');
-    expect(controller).toContain('inputMediaTodo');
+    expect(controller).toContain('InputMediaKind.TODO');
     expect(controller).toContain('prepareStarsForPayment');
     expect(controller).toContain('VueRegionMode.PURE_VAPOR');
     expect(component).toContain('<script setup>');

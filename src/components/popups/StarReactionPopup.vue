@@ -2,12 +2,10 @@
 import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import {SEND_PAID_REACTION_ANONYMOUS_PEER_ID} from '@appManagers/constants';
-import getPeerId from '@appManagers/utils/peers/getPeerId';
 import ChatSendAs from '@components/chat/sendAs';
 import createIcon from '@components/icon';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
-import findAndSplice from '@helpers/array/findAndSplice';
 import {easeOutCircApply} from '@helpers/easing/easeOutCirc';
 import {openPeerProfile} from '@components/chat/userProfileRouting';
 import rootScope from '@lib/rootScope';
@@ -18,6 +16,7 @@ import Icon from '@/vue/common/display/Icon.vue';
 import Checkbox from '@/vue/common/inputs/Checkbox.vue';
 import Range from '@/vue/common/inputs/Range.vue';
 import backend from '@backend';
+import {PaidReactionPrivacyKind, ReactionKind} from '@backend/model';
 
 const props = defineProps({
   controller: {type: Object, required: true},
@@ -40,23 +39,24 @@ const message = computed(() => props.popupProps.message || {});
 const defaultSendAs = computed(() => props.popupProps.defaultSendAs);
 
 const baseTopSenders = computed(() => message.value?.reactions?.top_reactors?.slice() ?? []);
-const myReactor = computed(() => baseTopSenders.value.find((sender) => sender.pFlags?.my));
+const myReactor = computed(() => baseTopSenders.value.find((sender) => backend.model.reaction.isMy(sender)));
 const defaultSendAsPeerId = computed(() => (
-  myReactor.value ? getPeerId(myReactor.value.peer_id) : rootScope.myId
+  myReactor.value ? backend.model.peer.peerId(myReactor.value.peer_id) : rootScope.myId
 ));
 
 function resolveInitialSendAsPeerId() {
   const privacy = defaultSendAs.value;
-  if(!privacy || privacy._ === 'paidReactionPrivacyDefault') return rootScope.myId;
-  if(privacy._ === 'paidReactionPrivacyAnonymous') return SEND_PAID_REACTION_ANONYMOUS_PEER_ID;
-  return getPeerId(privacy.peer);
+  const kind = backend.model.reaction.paidPrivacyKind(privacy);
+  if(!privacy || kind === PaidReactionPrivacyKind.DEFAULT) return rootScope.myId;
+  if(kind === PaidReactionPrivacyKind.ANONYMOUS) return SEND_PAID_REACTION_ANONYMOUS_PEER_ID;
+  return backend.model.peer.peerId(privacy.peer);
 }
 
 const sendAsPeerId = ref(resolveInitialSendAsPeerId());
 const showInTopSenders = ref(
   myReactor.value ?
-    !myReactor.value.pFlags?.anonymous :
-    defaultSendAs.value?._ !== 'paidReactionPrivacyAnonymous'
+    !backend.model.reaction.isAnonymous(myReactor.value) :
+    backend.model.reaction.paidPrivacyKind(defaultSendAs.value) !== PaidReactionPrivacyKind.ANONYMOUS
 );
 
 const starsCount = computed(() => {
@@ -65,29 +65,28 @@ const starsCount = computed(() => {
 });
 
 const topSendersWithMe = computed(() => {
-  const list = baseTopSenders.value.slice();
   const existing = myReactor.value;
-  findAndSplice(list, (sender) => sender.pFlags?.my);
+  const list = baseTopSenders.value
+    .filter((sender) => !backend.model.reaction.isMy(sender))
+    .map((sender) => ({
+      peerId: sender.peer_id ? backend.model.peer.peerId(sender.peer_id) : undefined,
+      anonymous: backend.model.reaction.isAnonymous(sender),
+      count: sender.count
+    }));
   const currentSendAs = sendAsPeerId.value;
   const anonymous = currentSendAs === SEND_PAID_REACTION_ANONYMOUS_PEER_ID;
-  const peerObj = anonymous ? undefined : (
-    currentSendAs === rootScope.myId ?
-      {_: 'peerUser', user_id: rootScope.myId} :
-      {_: 'peerChannel', channel_id: currentSendAs}
-  );
   list.push({
-    _: 'messageReactor',
-    pFlags: {my: true, anonymous: anonymous || undefined},
-    peer_id: peerObj,
+    peerId: anonymous ? undefined : currentSendAs,
+    anonymous,
     count: (existing?.count || 0) + starsCount.value
   });
   return list
     .sort((a, b) => b.count - a.count)
     .slice(0, 3)
     .map((sender, index) => ({
-      key: sender.pFlags?.anonymous ? `anon-${index}` : `${getPeerId(sender.peer_id)}-${index}`,
-      peerId: sender.peer_id ? getPeerId(sender.peer_id) : undefined,
-      anonymous: !!sender.pFlags?.anonymous,
+      key: sender.anonymous ? `anon-${index}` : `${sender.peerId}-${index}`,
+      peerId: sender.peerId,
+      anonymous: sender.anonymous,
       count: sender.count
     }));
 });
@@ -120,7 +119,7 @@ function handleSend() {
   props.popupProps.chat?.sendReaction({
     sendAsPeerId: sendAsPeerId.value,
     message: message.value,
-    reaction: {_: 'reactionPaid'},
+    reaction: backend.model.input.reaction({kind: ReactionKind.PAID}),
     count: starsCount.value
   });
   props.controller.destroy();

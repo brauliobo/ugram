@@ -50,7 +50,7 @@ export async function processDialogElementForReaction({
   if(reaction) {
     const stickerContainer = document.createElement('div');
     stickerContainer.classList.add('reacted-list-reaction-icon');
-    if(reaction._ === 'reactionEmoji') {
+    if(backend.model.reaction.isEmoji(reaction)) {
       const availableReaction = await backend.reactions.getReaction(reaction.emoticon);
       wrapSticker({
         doc: availableReaction.static_icon,
@@ -59,7 +59,7 @@ export async function processDialogElementForReaction({
         height: 24,
         middleware
       });
-    } else if(reaction._ === 'reactionCustomEmoji') {
+    } else if(backend.model.reaction.isCustomEmoji(reaction)) {
       stickerContainer.append(wrapCustomEmoji({
         docIds: [reaction.document_id],
         customEmojiSize: customMediaSize,
@@ -237,11 +237,11 @@ export default class PopupReactedList extends VuePopupLifecycle {
       peer = await backend.peers.getPeer(peerId);
     } catch(error) {
     }
-    const mine = !!(date && this.snapshot.reactedList.message.pFlags.out);
+    const mine = !!(date && backend.model.message.isOut(this.snapshot.reactedList.message));
     let subtitle = '';
     if(date && mine) {
       subtitle = getContentText(formatFullSentTime(date, false));
-    } else if(peer?._ === 'user') {
+    } else if(backend.model.peer.isUser(peer)) {
       subtitle = getContentText(getUserStatusString(peer));
     } else if(date) {
       subtitle = getContentText(formatFullSentTime(date, false));
@@ -294,11 +294,11 @@ export default class PopupReactedList extends VuePopupLifecycle {
   }
 
   async fetchReactionDocument(reaction) {
-    if(reaction._ === 'reactionEmoji') {
+    if(backend.model.reaction.isEmoji(reaction)) {
       const available = await backend.reactions.getReaction(reaction.emoticon);
       return available?.static_icon;
     }
-    if(reaction._ === 'reactionCustomEmoji') {
+    if(backend.model.reaction.isCustomEmoji(reaction)) {
       const [document] = await backend.stickers.getCustomEmojiDocuments([reaction.document_id]);
       return document;
     }

@@ -1,5 +1,6 @@
 <script setup>
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
+import backend from '@backend';
 import StickerMedia from '@components/vueTabs/StickerMedia.vue';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 import {REACTED_LIST_ALL, REACTED_LIST_READ, reactedListReactionKey} from '@components/popups/reactedListModel';
@@ -34,7 +35,7 @@ function t(key, args) {
 function tabLabel(tab) {
   if(tab.kind === REACTED_LIST_READ) return `${t('Chat.ContextMenu.Read')} ${tab.count}`;
   if(tab.kind === REACTED_LIST_ALL) return `${t('Reactions')} ${tab.count}`;
-  const reaction = tab.reaction?._ === 'reactionEmoji' ? tab.reaction.emoticon : t('Reactions');
+  const reaction = backend.model.reaction.isEmoji(tab.reaction) ? tab.reaction.emoticon : t('Reactions');
   return `${reaction} ${tab.count}`;
 }
 
@@ -74,7 +75,7 @@ function reactionDocument(reaction) {
 }
 
 function isEmojiReaction(reaction) {
-  return reaction?._ === 'reactionEmoji';
+  return backend.model.reaction.isEmoji(reaction);
 }
 
 function isEmptyTab(tab) {
@@ -209,7 +210,7 @@ onBeforeUnmount(() => {
                 :size="24"
                 group="REACTIONS-LIST"
               )
-              span(v-else-if="row.reaction._ === 'reactionEmoji'") {{ row.reaction.emoticon }}
+              span(v-else-if="isEmojiReaction(row.reaction)") {{ row.reaction.emoticon }}
               Icon(v-else="" name="reactions")
           Button.reacted-list-native__delete(
             v-if="row.deletable"

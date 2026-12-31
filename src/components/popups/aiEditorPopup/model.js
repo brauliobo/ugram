@@ -1,3 +1,5 @@
+import backend from '@backend';
+
 const MAX_CACHED_COMPOSED_MESSAGES = 50;
 
 export const aiEditorComposeCache = new Map();
@@ -66,11 +68,11 @@ export function getAiToneLimits(appConfig = {}, premium = false) {
 
 export function getToneIdentity(tone) {
   if(!tone) return undefined;
-  return tone._ === 'aiComposeTone' ? tone.id.toString() : tone.tone;
+  return backend.model.message.isComposeTone(tone) ? tone.id.toString() : tone.tone;
 }
 
 export function isCreatedTone(tone) {
-  return tone?._ === 'aiComposeTone';
+  return backend.model.message.isComposeTone(tone);
 }
 
 export function createAiEditorModel(options, dependencies) {
@@ -263,7 +265,7 @@ export function createViewToneModel(options) {
   });
   let exampleGeneration = 0;
   let disposed = false;
-  const isCreator = () => !!tone.pFlags.creator;
+  const isCreator = () => backend.model.message.isComposeToneCreator(tone);
   const canSave = () => options.isSaved || isCreator() || options.savedTones < options.limits.saved;
 
   const loadExample = async(number) => {
