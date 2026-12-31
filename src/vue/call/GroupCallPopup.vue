@@ -11,7 +11,7 @@ import {createGroupCallController} from '@components/groupCall/controller';
 import {GROUP_CALL_MICROPHONE_BUTTON_STATE} from '@components/groupCall/model';
 import rootScope from '@lib/rootScope';
 import IS_SCREEN_SHARING_SUPPORTED from '@environment/screenSharingSupport';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 
 const props = defineProps({
   avatarControllerFactory: {type: Function, required: false},
@@ -125,7 +125,7 @@ function onGroupCallUpdate(call) {
 onMounted(() => {
   i18n.subscribe(() => languageVersion.value++, lifecycle);
   controller.start();
-  rootScope.addEventListener('group_call_update', onGroupCallUpdate);
+  backend.events.addEventListener(BACKEND_EVENTS.GROUP_CALL_UPDATE, onGroupCallUpdate);
   if(props.instance.chatId !== undefined) {
     void Promise.all([
       backend.chats.hasRights(props.instance.chatId, 'manage_call'),
@@ -145,7 +145,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   controller.dispose();
   lifecycle.dispose();
-  rootScope.removeEventListener('group_call_update', onGroupCallUpdate);
+  backend.events.removeEventListener(BACKEND_EVENTS.GROUP_CALL_UPDATE, onGroupCallUpdate);
 });
 </script>
 

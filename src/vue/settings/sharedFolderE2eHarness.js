@@ -2,12 +2,12 @@ import '@helpers/peerIdPolyfill';
 import ListenerSetterClass from '@helpers/listenerSetter';
 import {getMiddleware} from '@helpers/middleware';
 import apiManagerProxy from '@lib/apiManagerProxy';
-import rootScope from '@lib/rootScope';
 import {reconcilePeer} from '@stores/peers';
 import {mountVue} from '@/vue';
 import SharedFolderTab from '@components/vueTabs/SharedFolderTab.vue';
 import {patchE2eBackend} from '@/vue/settings/e2eBackendPatch';
 import {createSharedFolderTabProps} from '@components/vueTabs/sharedFolderModel';
+import backend, {BACKEND_EVENTS} from '@backend';
 
 function group(id, title, options = {}) {
   return {
@@ -111,7 +111,7 @@ export function mountSharedFolderE2E(options = {}) {
     confirmCalls: 0,
     confirmResult: true,
     updateFilter() {
-      rootScope.dispatchEventSingle('filter_update', createFilter('Updated folder', [-202, -909]));
+      backend.events.emitLocal(BACKEND_EVENTS.FILTER_UPDATE, createFilter('Updated folder', [-202, -909]));
     },
     async confirmClose() {
       return state.guard?.();

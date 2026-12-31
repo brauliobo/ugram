@@ -1,4 +1,3 @@
-import {STARS_CURRENCY} from '@appManagers/constants';
 import {formatNanoton} from '@helpers/paymentsWrapCurrencyAmount';
 import backend from '@backend';
 import {InvoiceKind, PaymentFormKind} from '@backend/model';
@@ -238,7 +237,7 @@ export function createSettingsOverviewController(options = {}) {
         });
       }
       const paymentForm = await backend.payments.getPaymentForm(invoice);
-      if(paymentForm.invoice?.currency !== STARS_CURRENCY && backend.model.payment.formKind(paymentForm) !== PaymentFormKind.STAR_GIFT) {
+      if(paymentForm.invoice?.currency !== backend.constants.virtualCurrency && backend.model.payment.formKind(paymentForm) !== PaymentFormKind.STAR_GIFT) {
         throw new Error('This gift requires an external payment method');
       }
       await backend.payments.sendStarsForm(invoice, paymentForm.form_id);

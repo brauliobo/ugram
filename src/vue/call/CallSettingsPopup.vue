@@ -13,7 +13,7 @@ import {createCallSettingsController, createCallSettingsState} from '@components
 import '@components/call/settingsPopup.scss';
 import {showPickUser2Popup} from '@components/popups/pickUser';
 import shareUrlToPeers from '@components/popups/shareUrl';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 const props = defineProps({
     options: {type: Object, required: true},
     onClose: {type: Function, required: true},
@@ -243,11 +243,11 @@ function endCall() {
 }
 onMounted(() => {
     controller.start();
-    if(isGroupCall.value) rootScope.addEventListener('group_call_update', onGroupCallUpdate);
+    if(isGroupCall.value) backend.events.addEventListener(BACKEND_EVENTS.GROUP_CALL_UPDATE, onGroupCallUpdate);
 });
 onBeforeUnmount(() => {
     controller.dispose();
-    rootScope.removeEventListener('group_call_update', onGroupCallUpdate);
+    backend.events.removeEventListener(BACKEND_EVENTS.GROUP_CALL_UPDATE, onGroupCallUpdate);
 });
 watch(() => state.microphoneId, (deviceId) => {
     microphoneMeterOptions.deviceId = deviceId || undefined;

@@ -16,7 +16,6 @@ import StoryViewer from '@components/stories/StoryViewer.vue';
 import {mountVueRegion, VueRegionMode} from '@/vue';
 import { getMiddleware } from '@helpers/middleware';
 import ListenerSetter from '@helpers/listenerSetter';
-import { FOLDER_ID_ALL, FOLDER_ID_ARCHIVE } from '@appManagers/constants';
 function inputPeer(id) {
     return { _: 'inputPeerUser', user_id: Math.abs(id), access_hash: Math.abs(id) };
 }
@@ -95,6 +94,7 @@ function finish(host, state) {
     delete window.__foldersStoriesArchiveVueE2E;
 }
 import {patchE2eBackend} from '@/vue/settings/e2eBackendPatch';
+import {FOLDER_ID_ALL, FOLDER_ID_ARCHIVE} from '@backend/constants';
 function mountComponent(component, target, props, mode = VueRegionMode.PURE_VAPOR) {
     return mountVueRegion({component, target, props, mode});
 }

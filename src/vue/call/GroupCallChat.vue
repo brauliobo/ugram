@@ -8,8 +8,7 @@ import mergeEntities from '@lib/richTextProcessor/mergeEntities';
 import parseEntities from '@lib/richTextProcessor/parseEntities';
 import parseMarkdown from '@lib/richTextProcessor/parseMarkdown';
 import wrapRichText from '@lib/richTextProcessor/wrapRichText';
-import rootScope from '@lib/rootScope';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 
 const props = defineProps({
   instance: {type: Object, required: true}
@@ -205,16 +204,16 @@ async function deleteParticipantMessages(message) {
 
 onMounted(() => {
   i18n.subscribe(() => languageVersion.value++, lifecycle);
-  rootScope.addEventListener('group_call_message', onMessage);
-  rootScope.addEventListener('group_call_messages_deleted', onDeleted);
+  backend.events.addEventListener(BACKEND_EVENTS.GROUP_CALL_MESSAGE, onMessage);
+  backend.events.addEventListener(BACKEND_EVENTS.GROUP_CALL_MESSAGES_DELETED, onDeleted);
   void load();
   void loadPermissions();
   void loadStars();
 });
 
 onBeforeUnmount(() => {
-  rootScope.removeEventListener('group_call_message', onMessage);
-  rootScope.removeEventListener('group_call_messages_deleted', onDeleted);
+  backend.events.removeEventListener(BACKEND_EVENTS.GROUP_CALL_MESSAGE, onMessage);
+  backend.events.removeEventListener(BACKEND_EVENTS.GROUP_CALL_MESSAGES_DELETED, onDeleted);
   lifecycle.dispose();
 });
 </script>

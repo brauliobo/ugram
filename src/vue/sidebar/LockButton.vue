@@ -2,11 +2,10 @@
 import {onBeforeUnmount, onMounted, shallowRef} from 'vue';
 import PasscodeLockScreenController from '@components/passcodeLock/passcodeLockScreenController';
 import showTooltip from '@components/tooltip';
-import apiManagerProxy from '@lib/apiManagerProxy';
-import rootScope from '@lib/rootScope';
 import {i18n} from '@lib/langPack';
 import DeferredIsUsingPasscode from '@lib/passcode/deferredIsUsingPasscode';
 import {createLockButtonController} from '@/vue/sidebar/lockButtonModel';
+import backend, {BACKEND_EVENTS} from '@backend';
 
 const props = defineProps({
   button: {type: null, required: true},
@@ -24,8 +23,8 @@ let disposed = false;
 const stateAdapter = props.stateAdapter || {
   getEnabled: () => DeferredIsUsingPasscode.isUsingPasscode(),
   subscribeEnabled(listener) {
-    rootScope.addEventListener('toggle_using_passcode', listener);
-    return () => rootScope.removeEventListener('toggle_using_passcode', listener);
+    backend.events.addEventListener(BACKEND_EVENTS.TOGGLE_USING_PASSCODE, listener);
+    return () => backend.events.removeEventListener(BACKEND_EVENTS.TOGGLE_USING_PASSCODE, listener);
   }
 };
 const controller = createLockButtonController({
@@ -35,7 +34,7 @@ const controller = createLockButtonController({
   lock: async(icon) => {
     if(props.onLock) return props.onLock(icon);
     await PasscodeLockScreenController.lock(icon, () => {
-      apiManagerProxy.lock();
+      backend.security.lock();
       clearTooltip();
     });
   }
