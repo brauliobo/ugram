@@ -350,6 +350,7 @@ class WorkspaceWebViewManager(
                 val isImmutableScript = (fileName.endsWith(".js", ignoreCase = true) ||
                     fileName.endsWith(".mjs", ignoreCase = true)) &&
                     !fileName.equals("theme-hint.js", ignoreCase = true) &&
+                    !fileName.equals("cold-snapshot.js", ignoreCase = true) &&
                     !fileName.startsWith("sw", ignoreCase = true)
                 if (isImmutableScript) return null
                 return distServer.interceptForWebView(encodedPath)

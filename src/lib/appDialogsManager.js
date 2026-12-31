@@ -58,6 +58,7 @@ import {DialogElement} from '@lib/appDialogsManager/dialogElement';
 import {foldersAndFiltersMethods} from '@lib/appDialogsManager/foldersAndFilters';
 import {forumAndClickMethods} from '@lib/appDialogsManager/forumAndClick';
 import {dialogRenderingMethods} from '@lib/appDialogsManager/dialogRendering';
+import {consumePendingColdStartPeerId} from '@/ugram/coldStartSnapshot';
 
 export {DIALOG_LIST_ELEMENT_TAG, MAX_CACHED_FOLDER_VIEWS, findDialogListElement, DialogElement};
 
@@ -381,6 +382,10 @@ export class AppDialogsManager {
     this.xd = this.xds[this.filterId];
     appSidebarLeft.onCollapsedChange();
     this.onStateLoaded(appState);
+    const pendingColdPeerId = consumePendingColdStartPeerId();
+    if(pendingColdPeerId) {
+      void appImManager.setInnerPeer({peerId: pendingColdPeerId});
+    }
   }
 
   get chatList() {

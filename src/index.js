@@ -64,6 +64,12 @@ import { applyInterfaceAppearance, applyInterfaceAppearanceFromHint, installInte
 import { installUgramE2E } from '@/ugram/e2eApi';
 import {initMultiModalShell} from '@/ugram/multimodal';
 import {isAndroidHost} from '@/ugram/platform/adapters/androidAdapter';
+import {
+  clearColdStartSnapshot,
+  dismissColdStartSnapshot,
+  installColdStartSnapshotPersistence,
+  syncPasscodeThemeHint
+} from '@/ugram/coldStartSnapshot';
 import { initUgramDevChannel } from '@/ugram/devChannel';
 import { requestPersistentStorage } from '@/ugram/platform/persistStorage';
 import { toastNew } from '@components/toast';
@@ -448,6 +454,8 @@ window['showIconLibrary'] = async () => {
     // If this value is cached, and a different tab locks/unlocks, we'll see the wrong state of the app.
     await preventCrossTabDynamicImportDeadlock();
     await PasscodeLockScreenController.waitForUnlock(async () => {
+        dismissColdStartSnapshot({restoreAuthState: true});
+        syncPasscodeThemeHint(true);
         const settings = await commonStateStorage.get('settings');
         settings && hydrateAppSettingsExternal(settings);
         themeController.setThemeListener();
@@ -559,6 +567,8 @@ window['showIconLibrary'] = async () => {
         appNavigationController.overrideHash(params.tgaddr ? '#?tgaddr=' + encodeURIComponent(params.tgaddr) : '');
     }
     if (authState._ !== 'authStateSignedIn' /*  || 1 === 1 */) {
+        dismissColdStartSnapshot({restoreAuthState: true});
+        clearColdStartSnapshot();
         console.log('Will mount auth page:', authState._, Date.now() / 1000);
         (async () => {
             const totalAccounts = await AccountController.getTotalAccounts();
@@ -584,6 +594,7 @@ window['showIconLibrary'] = async () => {
         mountAuthFlow(authState);
     }
     else {
+        installColdStartSnapshotPersistence();
         console.log('Will mount IM page:', Date.now() / 1000);
         const fontsPromise = loadFonts();
         const [{ bootstrapIm }, shouldAnimate] = await Promise.all([

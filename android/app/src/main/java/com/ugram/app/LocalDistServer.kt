@@ -151,6 +151,7 @@ class LocalDistServer(
     private fun prewarmEntryAssets() {
         val htmlBytes = resolveAsset("index.html")?.second
         resolveAsset("theme-hint.js")
+        resolveAsset("cold-snapshot.js")
         if (htmlBytes != null) {
             val html = String(htmlBytes, StandardCharsets.UTF_8)
             for (scriptMatch in ENTRY_SCRIPT_REGEX.findAll(html)) {

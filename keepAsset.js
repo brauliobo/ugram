@@ -7,6 +7,8 @@ module.exports = function(asset) {
     || asset.includes('Worker.min.wasm')
     || asset.includes('Worker.min.js')
     || asset.includes('recorder.min.js')
+    || asset.includes('theme-hint.js')
+    || asset.includes('cold-snapshot.js')
     || asset.includes('snapshot.html')
     || asset.includes('.hbs')) return true;
   return false;

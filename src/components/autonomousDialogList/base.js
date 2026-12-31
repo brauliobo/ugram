@@ -14,6 +14,7 @@ import {DIALOG_LIST_ROW_HEIGHT} from '@components/autonomousDialogList/constants
 import {readLocalDialogsPage} from '@components/autonomousDialogList/localDialogsPage';
 import {getColdStartHydrationPromise} from '@appManagers/utils/state/loadState';
 import {getFolderDialogs, isFolderLoaded} from '@stores/dialogs';
+import {dismissColdStartSnapshot, scheduleColdStartSnapshotSave} from '@/ugram/coldStartSnapshot';
 export const DIALOG_LOAD_COUNT = 20;
 const INCREMENTAL_DIALOG_CHUNK_SIZE = 6;
 const NOT_IMPLEMENTED_ERROR = new Error('not implemented');
@@ -259,6 +260,8 @@ export class AutonomousDialogListBase {
                     commit: (batch) => {
                         this.sortedList.addItems(batch);
                         this.placeholder?.detach(this.sortedList.itemsLength());
+                        dismissColdStartSnapshot();
+                        scheduleColdStartSnapshotSave();
                     }
                 }).catch(() => {}).finally(() => {
                     if(generation === this.preloadGeneration) {
@@ -271,6 +274,8 @@ export class AutonomousDialogListBase {
                 }
                 this.placeholder?.detach(dialogs.length);
                 this.isPreloading = false;
+                dismissColdStartSnapshot();
+                scheduleColdStartSnapshotSave();
             }
             void this.refreshFromStorage().catch(() => {});
             return true;
@@ -479,7 +484,9 @@ export class AutonomousDialogListBase {
                     if(removePlaceholder) {
                         this.placeholder?.detach(this.sortedList.itemsLength());
                     }
+                    dismissColdStartSnapshot();
                 }
+                scheduleColdStartSnapshotSave();
             }
         });
         if(!canFinish()) {

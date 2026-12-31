@@ -121,6 +121,7 @@ async function startDistServer({distPath, preferredPort = DEFAULT_DIST_PORT} = {
     try {
       const indexEntry = await readCachedAsset(path.join(rootPath, 'index.html'));
       void readCachedAsset(path.join(rootPath, 'theme-hint.js')).catch(() => {});
+      void readCachedAsset(path.join(rootPath, 'cold-snapshot.js')).catch(() => {});
       if(!indexEntry) return;
       const html = indexEntry.body.toString('utf8');
       for(const match of html.matchAll(ENTRY_SCRIPT_RE)) {
