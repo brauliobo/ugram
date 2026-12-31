@@ -79,7 +79,7 @@ describe('ugram dev control channel (window.__ugram)', () => {
     expect(api.telegram.setDraft('hello')).toEqual({ok: false, reason: 'No active chat input'});
     await expect(api.telegram.sendMessage(123, 'hi')).resolves.toEqual({
       ok: false,
-      reason: 'appMessagesManager.sendText unavailable'
+      reason: 'Telegram backend unavailable'
     });
   });
 
