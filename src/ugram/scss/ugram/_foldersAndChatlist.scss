@@ -189,13 +189,13 @@ html.is-ugram-ux-swift {
   width: var(--ds-space-12);
   height: var(--ds-space-12);
   border-radius: var(--ds-radius-round);
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: var(--type-heading-size);
   font-weight: var(--ds-weight-semibold);
   color: var(--ds-color-white);
-  background: var(--primary-color);
 
   .ugram-cold-row.is-archive & {
     width: var(--ds-space-7);
@@ -203,6 +203,13 @@ html.is-ugram-ux-swift {
     font-size: var(--type-caption-size);
     background: var(--secondary-text-color);
   }
+}
+
+.ugram-cold-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .ugram-cold-body {

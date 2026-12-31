@@ -31,6 +31,31 @@ function getSafeAvatarColorClass(avatarEl) {
   return '';
 }
 
+function captureSafeAvatarThumbDataUrl(avatarEl) {
+  if(!avatarEl || typeof document === 'undefined') {
+    return '';
+  }
+  const img = avatarEl.querySelector('img.avatar-photo');
+  if(!img || !img.complete || !img.naturalWidth || !img.naturalHeight) {
+    return '';
+  }
+  try {
+    const canvas = document.createElement('canvas');
+    const size = 48;
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    if(!ctx) {
+      return '';
+    }
+    ctx.drawImage(img, 0, 0, size, size);
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.58);
+    return dataUrl && dataUrl.startsWith('data:image/') && dataUrl.length < 4096 ? dataUrl : '';
+  } catch(_err) {
+    return '';
+  }
+}
+
 function getSafeAvatarInitials(avatarEl, title) {
   const abbr = (avatarEl?.textContent || '').trim().slice(0, 2);
   if(abbr) {
@@ -117,14 +142,18 @@ export function buildChatlistSnapshotHtml(root = typeof document !== 'undefined'
     const isPinned = Boolean(el.querySelector('.dialog-subtitle-badge-pinned:not(.is-badge-empty)'));
     const avatarEl = el.querySelector('.dialog-avatar, avatar-element');
     const colorAttr = getSafeAvatarColorClass(avatarEl);
+    const avatarDataUrl = captureSafeAvatarThumbDataUrl(avatarEl);
     const initials = getSafeAvatarInitials(avatarEl, title);
+    const avatarInnerHtml = avatarDataUrl ?
+      `<img class="ugram-cold-avatar-img" src="${escapeHtml(avatarDataUrl)}" alt="" />` :
+      escapeHtml(initials);
     const peerAttr = peerId ? ` data-cold-peer-id="${escapeHtml(peerId)}"` : '';
     const badgeHtml = unread ?
       `<span class="ugram-cold-badge${isMuted ? ' is-muted' : ''}">${escapeHtml(unread)}</span>` :
       (isPinned ? '<span class="ugram-cold-pin" aria-hidden="true"></span>' : '');
     rowHtmlParts.push(
       `<div class="ugram-cold-row${isArchive ? ' is-archive' : ''}"${peerAttr}>` +
-        `<div class="ugram-cold-avatar"${colorAttr}>${escapeHtml(initials)}</div>` +
+        `<div class="ugram-cold-avatar avatar avatar-gradient"${colorAttr}>${avatarInnerHtml}</div>` +
         '<div class="ugram-cold-body">' +
           '<div class="ugram-cold-top">' +
             `<span class="ugram-cold-title">${escapeHtml(title)}</span>` +

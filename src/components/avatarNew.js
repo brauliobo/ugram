@@ -319,7 +319,6 @@ export function AvatarNew(inputProps = {}) {
     if(strippedThumb && !hadLoadedImage && strippedThumb.parentNode !== element) {
       insertBeforeAnchor(strippedThumb, primaryAnchor);
     }
-    insertBeforeAnchor(image, primaryAnchor);
     let reportedFailure = false;
     const handleImageFailure = () => {
       if(reportedFailure || token !== activeImageToken || disposed || renderedImageEl !== image) return;
@@ -329,6 +328,8 @@ export function AvatarNew(inputProps = {}) {
       controller?.imageFailed(new Error('Avatar image failed to render'));
     };
     image.addEventListener('error', handleImageFailure, {once: true});
+    // Decode off-DOM before mounting so an unloaded or revoked blob URL never
+    // flashes a broken image icon while initials or strippedThumb are visible.
     Promise.resolve(renderImageFromUrlPromise(image, url, props.useCache, props.processImageOnLoad)).then((rendered) => {
       if(token !== activeImageToken || disposed || renderedImageEl !== image) return;
       if(!rendered) {
@@ -336,8 +337,11 @@ export function AvatarNew(inputProps = {}) {
         return;
       }
       renderedImageLoaded = true;
+      insertBeforeAnchor(image, getPrimaryAnchor());
       image.classList.remove('fade-in');
       strippedThumb?.remove();
+      renderedAbbreviationEl?.remove();
+      renderedAbbreviationEl = undefined;
       previousImageEl?.remove();
       previousImageEl = undefined;
       resolveReady();
@@ -350,12 +354,22 @@ export function AvatarNew(inputProps = {}) {
     if(!photo?.stripped_thumb || strippedThumbToken === activeImageToken) return;
     const token = activeImageToken;
     strippedThumbToken = token;
+    let previewUrl;
+    try {
+      previewUrl = getPreviewURLFromBytes(photo.stripped_thumb);
+    } catch(_err) {
+      return;
+    }
+    if(!previewUrl) return;
     const image = document.createElement('img');
     image.className = 'avatar-photo avatar-photo-thumbnail identity-circle__fill';
-    strippedThumb = image;
-    Promise.resolve(renderImageFromUrlPromise(image, getPreviewURLFromBytes(photo.stripped_thumb), props.useCache, props.processImageOnLoad)).then((rendered) => {
+    image.alt = '';
+    // Keep initials visible until the stripped preview actually decodes cleanly;
+    // never assign or mount an unloaded/corrupt <img>.
+    Promise.resolve(renderImageFromUrlPromise(image, previewUrl, props.useCache, props.processImageOnLoad)).then((rendered) => {
       if(token !== activeImageToken || disposed) return;
       if(rendered) {
+        strippedThumb = image;
         if(!snapshot.imageUrl || snapshot.imageError || !renderedImageLoaded) {
           renderSnapshot();
         }
@@ -398,7 +412,7 @@ export function AvatarNew(inputProps = {}) {
     if(mode !== 'thumb' && mode !== 'image') {
       strippedThumb?.remove();
     }
-    if(mode !== 'abbreviation' && renderedAbbreviationEl) {
+    if(mode !== 'abbreviation' && !(mode === 'image' && !renderedImageLoaded && !strippedThumb) && renderedAbbreviationEl) {
       renderedAbbreviationEl.remove();
       renderedAbbreviationEl = undefined;
     }
@@ -418,6 +432,15 @@ export function AvatarNew(inputProps = {}) {
         insertBeforeAnchor(renderedTopicEl, primaryAnchor);
       }
     } else if(mode === 'image') {
+      if(!renderedImageLoaded && !strippedThumb && !renderedAbbreviationEl) {
+        const fallbackContent = manualState.abbreviature || getInitialsForAvatar(props, snapshot);
+        if(fallbackContent?.length) {
+          renderedAbbreviationEl = document.createElement('span');
+          renderedAbbreviationEl.className = 'avatar-abbreviation identity-circle__content';
+          appendContent(renderedAbbreviationEl, fallbackContent);
+          insertBeforeAnchor(renderedAbbreviationEl, primaryAnchor);
+        }
+      }
       renderMedia(snapshot.imageUrl, activeImageToken);
     } else if(mode === 'thumb') {
       if(strippedThumb.parentNode !== element) {
