@@ -8,7 +8,6 @@ import {PHONE_NUMBER_REG_EXP} from '@lib/richTextProcessor';
 import {isWebAppNameValid} from '@lib/richTextProcessor/validators';
 import appImManager from '@lib/appImManager';
 import {INTERNAL_LINK_TYPE} from '@lib/internalLink';
-import rootScope from '@lib/rootScope';
 import cancelEvent from '@helpers/dom/cancelEvent';
 import appSidebarLeft from '@components/sidebarLeft';
 import {AppContactsTab, AppNewChannelTab} from '@components/solidJsTabs/tabs';
@@ -463,7 +462,7 @@ export function registerAnchorListeners(processor) {
           return tab.open(Object.assign({}, getEditProfileInitArgs(), {focusOn: pathnameParams[1]}));
         }
         case 'edit/birthday':
-          return backend.profile.getProfile(rootScope.myId).then((userFull) => {
+          return backend.profile.getProfile(backend.session.peekMyId()).then((userFull) => {
             showBirthdayPopup({
               initialDate: userFull.birthday,
               fromProfile: true,

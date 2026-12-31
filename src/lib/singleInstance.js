@@ -14,7 +14,6 @@ import { getCurrentAccount } from '@lib/accounts/getCurrentAccount';
 import { logger } from '@lib/logger';
 import rootScope from '@lib/rootScope';
 import sessionStorage from '@lib/sessionStorage';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import backend from '@backend';
 const CHECK_INSTANCE_INTERVAL = 5000;
 const MULTI_TAB_BUILD_CHECK_INTERVAL = 60000;
@@ -58,7 +57,7 @@ export class SingleInstance extends EventListenerBase {
                     this.masterInstance = false;
                     backend.all.session.stopAll();
                     this.deactivateInstance('version');
-                    apiManagerProxy.toggleStorages(false, false);
+                    backend.security.toggleStorages(false, false);
                     return;
                 }
                 // Only write xt_instance on startup or idle-state transitions in SharedWorker mode,
@@ -77,7 +76,7 @@ export class SingleInstance extends EventListenerBase {
                 this.masterInstance = false;
                 backend.all.session.stopAll();
                 this.deactivateInstance('version');
-                apiManagerProxy.toggleStorages(false, false);
+                backend.security.toggleStorages(false, false);
                 return;
             }
             // this.log('check instance', newInstance, curInstance)
@@ -114,7 +113,7 @@ export class SingleInstance extends EventListenerBase {
         this.listenOtherClients();
         this.reset();
         idleController.addEventListener('change', this.checkInstance);
-        apiManagerProxy.setInterval(
+        backend.session.setWorkerInterval(
             this.checkInstance,
             IS_MULTIPLE_TABS_SUPPORTED ? MULTI_TAB_BUILD_CHECK_INTERVAL : CHECK_INSTANCE_INTERVAL
         );

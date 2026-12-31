@@ -16,7 +16,6 @@ import wrapUrl from '@lib/richTextProcessor/wrapUrl';
 import {pinObjectURL} from '@helpers/objectUrl';
 import getFilesFromEvent from '@helpers/files/getFilesFromEvent';
 import getFileMimeType from '@helpers/files/getFileMimeType';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import findUpClassName from '@helpers/dom/findUpClassName';
 import {makeMediaSize} from '@helpers/mediaSize';
 import {parseAppRoute} from '@helpers/appRouter';
@@ -141,7 +140,7 @@ export function createConstructorHandlers(manager) {
         return;
       }
       const cachedCommunity = !peerId.isUser() ?
-        apiManagerProxy.getChat(peerId.toChatId()) :
+        backend.chats.peekChat(peerId.toChatId()) :
         undefined;
       const peerPromise = cachedCommunity ?
         Promise.resolve(cachedCommunity) :
@@ -213,7 +212,7 @@ export function createConstructorHandlers(manager) {
               break;
             }
             const cachedCommunity = !peerId.isUser() ?
-              apiManagerProxy.getChat(peerId.toChatId()) :
+              backend.chats.peekChat(peerId.toChatId()) :
               undefined;
             const peerPromise = cachedCommunity ?
               Promise.resolve(cachedCommunity) :

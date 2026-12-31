@@ -1,5 +1,4 @@
 import backend from '@backend';
-import rootScope from '@lib/rootScope';
 import appImManager from '@lib/appImManager';
 import Button from '@components/button';
 import SetTransition from '@components/singleTransition';
@@ -7,10 +6,8 @@ import PeerTitle from '@components/peerTitle';
 import I18n from '@lib/langPack';
 import Modes from '@config/modes';
 import isInDOM from '@helpers/dom/isInDOM';
-import {NULL_PEER_ID} from '@appManagers/constants';
 import cancelEvent from '@helpers/dom/cancelEvent';
 import noop from '@helpers/noop';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import {getMiddleware} from '@helpers/middleware';
 import Row from '@components/row';
 import {avatarNew} from '@components/avatarNew';
@@ -24,6 +21,7 @@ import {
   disposeTextHighlight,
   getAppDialogsManager
 } from '@lib/appDialogsManager/shared';
+import {NULL_PEER_ID} from '@backend/constants';
 
 let nextBotAppTitleId = 0;
 
@@ -82,7 +80,7 @@ export class DialogElement extends Row {
     if(this.middlewareHelper) {
       newWrapOptions.middleware = this.middlewareHelper.get();
     }
-    const isSavedDialog = !!threadId && peerId === rootScope.myId;
+    const isSavedDialog = !!threadId && peerId === backend.session.peekMyId();
     const isForumTopic = !!threadId && !isSavedDialog;
     const usePeerId = isSavedDialog ? threadId : peerId;
     const avatar = avatarElement || isForumTopic || asAllChats === 'topics' ?
@@ -149,10 +147,10 @@ export class DialogElement extends Row {
       !fromName &&
       !asAllChats &&
       usePeerId &&
-      !(usePeerId === rootScope.myId && meAsSaved) &&
+      !(usePeerId === backend.session.peekMyId() && meAsSaved) &&
       !peerTitle.element.childNodes.length
     ) {
-      const initialPeer = apiManagerProxy.getPeer(usePeerId);
+      const initialPeer = backend.peers.peekPeer(usePeerId);
       const initialTitle = initialPeer && (
         backend.model.peer.isUser(initialPeer) ?
           (onlyFirstName ? initialPeer.first_name : [initialPeer.first_name, initialPeer.last_name].filter(Boolean).join(' ')) :

@@ -1,6 +1,5 @@
 import forEachReverse from '@helpers/array/forEachReverse';
 import throttle from '@helpers/schedulers/throttle';
-import rootScope from '@lib/rootScope';
 import CallConnectionInstanceBase from '@lib/calls/callConnectionInstanceBase';
 import filterServerCodecs from '@lib/calls/helpers/filterServerCodecs';
 import fixLocalOffer from '@lib/calls/helpers/fixLocalOffer';
@@ -92,7 +91,7 @@ export default class GroupCallConnectionInstance extends CallConnectionInstanceB
                 if (!channel)
                     return;
                 description.setEntrySource(entry, channel.sourceGroups || channel.source);
-                description.setEntryPeerId(entry, rootScope.myId);
+                description.setEntryPeerId(entry, backend.session.peekMyId());
             }
         });
         // overwrite ssrc with audio in video params

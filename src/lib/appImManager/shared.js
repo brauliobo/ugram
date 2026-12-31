@@ -1,5 +1,4 @@
 import backend from '@backend';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import {ChatType} from '@components/chat/chatType';
 
 export const MAX_CACHED_CHATS = 8;
@@ -40,7 +39,7 @@ export function getCachedChatPeer(peerId) {
     return undefined;
   }
   const chatId = typeof peerId.toChatId === 'function' ? peerId.toChatId() : Math.abs(peerId);
-  return apiManagerProxy.getChat?.(chatId) || apiManagerProxy.getPeer?.(peerId);
+  return backend.chats.peekChat(chatId) || backend.peers.peekPeer(peerId);
 }
 
 export function isInaccessibleChatError(err, includeMsgIdInvalid = false) {

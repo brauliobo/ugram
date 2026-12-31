@@ -1,6 +1,5 @@
 import deferredPromise from '@helpers/cancellablePromise';
 import getFileNameForUpload from '@helpers/getFileNameForUpload';
-import rootScope from '@lib/rootScope';
 import { MOUNT_CLASS_TO } from '@config/debug';
 import noop from '@helpers/noop';
 import getDownloadFileNameFromOptions from '@appManagers/utils/download/getDownloadFileNameFromOptions';
@@ -13,7 +12,7 @@ import { IS_MOBILE_SAFARI } from '@environment/userAgent';
 import { MIME_TYPE_EXTENSION_MAP } from '@environment/mimeTypeMap';
 import { isObjectURL } from '@helpers/objectUrlUtils';
 import downloadsRegistry from '@lib/downloadsRegistry';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 export class AppDownloadManager {
     constructor() {
         this.downloads = {};
@@ -21,7 +20,7 @@ export class AppDownloadManager {
         this.progress = {};
     }
     construct() {
-        rootScope.addEventListener('download_progress', (details) => {
+        backend.events.addEventListener(BACKEND_EVENTS.DOWNLOAD_PROGRESS, (details) => {
             // const callbacks = this.progressCallbacks[details.fileName];
             // if(callbacks) {
             //   callbacks.forEach((callback) => callback(details));
@@ -158,7 +157,7 @@ export class AppDownloadManager {
             const cached = this.getDownload(fileName, type);
             const resolvedObjectURL = cached === null || cached === void 0 ? void 0 : cached.resolvedObjectURL;
             if (isObjectURL(resolvedObjectURL) &&
-                apiManagerProxy.getCacheContext(options.media, (_a = options.thumb) === null || _a === void 0 ? void 0 : _a.type).url !== resolvedObjectURL) {
+                backend.files.peekCacheContext(options.media, (_a = options.thumb) === null || _a === void 0 ? void 0 : _a.type).url !== resolvedObjectURL) {
                 // The worker evicted this URL and already invalidated the tab mirror.
                 // Do not hand a newly rendered element the fulfilled promise's revoked
                 // value; let the worker recreate/re-adopt a URL from its Blob cache.
@@ -274,7 +273,7 @@ export class AppDownloadManager {
             // const id = 'test';
             url = `d/${id}`;
             options.downloadId = id;
-            pingPromise = apiManagerProxy.pingServiceWorkerWithIframe();
+            pingPromise = backend.files.pingServiceWorker();
             if (!justAttach) {
                 const { iframe: _iframe, onSuccess, onError } = this.createDownloadIframe(url);
                 iframe = _iframe;
@@ -297,7 +296,7 @@ export class AppDownloadManager {
                             onFinish(true);
                         }
                     };
-                    apiManagerProxy.serviceMessagePort.addEventListener('downloadRequestReceived', onDownloadRequestReceived);
+                    backend.files.onDownloadRequestReceived(onDownloadRequestReceived);
                     const timeout = window.setTimeout(() => {
                         onFinish(false);
                     }, 1500);

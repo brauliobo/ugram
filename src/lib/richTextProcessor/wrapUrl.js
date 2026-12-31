@@ -1,7 +1,7 @@
 import { PHONE_NUMBER_REG_EXP } from '.';
 import { MOUNT_CLASS_TO } from '@config/debug';
 import matchUrlProtocol from '@lib/richTextProcessor/matchUrlProtocol';
-import { T_ME_PREFIXES } from '@appManagers/constants';
+import backend from '@backend';
 export default function wrapUrl(url, safe) {
     var _a;
     if (!matchUrlProtocol(url)) {
@@ -15,7 +15,7 @@ export default function wrapUrl(url, safe) {
     } else  */ if ((tgMeMatch = url.match(/^(?:https?:\/\/)?(?:(.+?)\.)?(?:(?:web|k|z|a)\.)?t(?:elegram)?\.me(?:\/(.+))?/))) {
         const u = new URL(url);
         let prefix = tgMeMatch[1];
-        if (prefix && T_ME_PREFIXES.has(tgMeMatch[1])) {
+        if (prefix && backend.constants.webLinkPrefixes.has(tgMeMatch[1])) {
             prefix = undefined;
         }
         if (prefix) {

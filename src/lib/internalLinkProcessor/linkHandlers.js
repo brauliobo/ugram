@@ -12,7 +12,6 @@ import {INTERNAL_LINK_TYPE} from '@lib/internalLink';
 import {createStoriesViewerWithPeer} from '@components/stories/viewer';
 import {simulateClickEvent} from '@helpers/dom/clickEvent';
 import PopupPremium from '@components/popups/premium';
-import rootScope from '@lib/rootScope';
 import PopupBoost from '@components/popups/boost';
 import PopupGiftLink from '@components/popups/giftLink';
 import PopupStars from '@components/popups/stars';
@@ -345,7 +344,7 @@ export function createLinkHandlers(processor) {
     },
 
     processPremiumFeaturesLink: async() => {
-      if(rootScope.premium) {
+      if(backend.session.peekPremium()) {
         toastNew({langPackKey: 'Premium.Offset.AlreadyHave'});
         return;
       }
@@ -432,7 +431,7 @@ export function createLinkHandlers(processor) {
       const peer = await backend.users.resolveUsername(link.domain);
       const peerId = peer.id.toPeerId(!backend.model.peer.isUser(peer));
       const albumId = +link.id;
-      if(peerId === rootScope.myId) {
+      if(peerId === backend.session.peekMyId()) {
         const existing = appSidebarRight.getTab(AppMyStoriesTab);
         if(existing) {
           existing.setAlbum(albumId);

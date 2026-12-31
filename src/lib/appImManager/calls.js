@@ -1,6 +1,4 @@
-import rootScope from '@lib/rootScope';
 import {toastNew} from '@components/toast';
-import {NULL_PEER_ID} from '@appManagers/constants';
 import confirmationPopup from '@components/confirmationPopup';
 import IS_GROUP_CALL_SUPPORTED from '@environment/groupCallSupport';
 import IS_CONFERENCE_CALL_SUPPORTED from '@environment/conferenceCallSupport';
@@ -13,6 +11,7 @@ import rtmpCallsController from '@lib/calls/rtmpCallsController';
 import {AppMediaViewerRtmp} from '@components/mediaViewer/rtmp';
 import backend from '@backend';
 import {PeerFullKind} from '@backend/model';
+import {NULL_PEER_ID} from '@backend/constants';
 
 export const callMethods = {
   async callUser(userId, type) {
@@ -124,7 +123,7 @@ export const callMethods = {
         const {default: showGroupCallJoinAsPopup} = await import('@components/groupCall/joinAsPopup');
         const selected = await showGroupCallJoinAsPopup({
           peers: joinAs.peerIds,
-          selectedPeerId: defaultJoinAs || rootScope.myId
+          selectedPeerId: defaultJoinAs || backend.session.peekMyId()
         }).catch(() => undefined);
         if(!selected) {
           return;
@@ -181,7 +180,7 @@ export const callMethods = {
     try {
       await groupCallsController.joinConference({
         input,
-        selfUserId: BigInt(rootScope.myId),
+        selfUserId: BigInt(backend.session.peekMyId()),
         muted: true,
         joinVideo: false
       });

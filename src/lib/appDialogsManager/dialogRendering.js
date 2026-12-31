@@ -1,12 +1,10 @@
 import {formatDateAccordingToTodayNew} from '@helpers/date';
-import rootScope from '@lib/rootScope';
 import appImManager from '@lib/appImManager';
 import {i18n} from '@lib/langPack';
 import appSidebarLeft from '@components/sidebarLeft';
 import replaceContent from '@helpers/dom/replaceContent';
 import highlightText from '@helpers/dom/textHighlight';
 import {setSendingStatus} from '@components/sendingStatus';
-import {FOLDER_ID_ALL, FOLDER_ID_ARCHIVE, NULL_PEER_ID, REAL_FOLDERS} from '@appManagers/constants';
 import mediaSizes from '@helpers/mediaSizes';
 import renderDialogSubtitleParts from '@components/wrappers/dialogSubtitle';
 import {buildDialogSubtitleMedia} from './dialogSubtitleMedia';
@@ -14,7 +12,6 @@ import wrapMessageForReply from '@components/wrappers/messageForReply';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import noop from '@helpers/noop';
 import pause from '@helpers/schedulers/pause';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import {readForumUnreadCount} from '@components/autonomousDialogList/localDialogsPage';
 import {getDialog, getForumTopics} from '@stores/dialogs';
 import getDialogMentionBadgeState from '@helpers/dialogMentionBadgeState';
@@ -38,8 +35,9 @@ import {
   normalizeNotifyPeerTypeSettings,
   setPromiseMiddleware
 } from '@lib/appDialogsManager/shared';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 import {MessageActionKind, PeerStatusKind} from '@backend/model';
+import {FOLDER_ID_ALL, FOLDER_ID_ARCHIVE, NULL_PEER_ID, REAL_FOLDERS} from '@backend/constants';
 
 export const dialogRenderingMethods = {
   setLastMessageN(options) {
@@ -53,14 +51,14 @@ export const dialogRenderingMethods = {
 
   // what to show instead of the last message when there is none at all
   getEmptySubtitle(peerId, listEl) {
-    if(apiManagerProxy.isBotforum(peerId)) {
+    if(backend.peers.peekIsBotforum(peerId)) {
       return i18n('NoMessagesYet');
     }
     if(!listEl.dataset.communityDialog) {
       return;
     }
     // a community bot has no history until its chat is started
-    const peer = apiManagerProxy.getPeer(peerId);
+    const peer = backend.peers.peekPeer(peerId);
     return backend.model.peer.isBot(peer) ?
       getCommunityPeerSubtitle(peer) :
       undefined;
@@ -69,19 +67,19 @@ export const dialogRenderingMethods = {
   getLastMessageForDialog(dialog, lastMessage) {
     let draftMessage;
     const {peerId, draft} = dialog;
-    const peer = apiManagerProxy.getPeer(peerId);
+    const peer = backend.peers.peekPeer(peerId);
     const isMonoforumParent = backend.model.peer.isMonoforum(peer);
     if(!lastMessage) {
       if(
         backend.model.dialog.isDraft(draft) &&
         !isMonoforumParent &&
-        (!peerId.isAnyChat() || backend.model.dialog.isForumTopic(dialog) || !apiManagerProxy.isForum(peerId))
+        (!peerId.isAnyChat() || backend.model.dialog.isForumTopic(dialog) || !backend.peers.peekIsForum(peerId))
       ) {
         draftMessage = draft;
       }
       lastMessage = dialog.topMessage;
       if(lastMessage?.mid !== dialog.top_message) {
-        const trueLastMessage = apiManagerProxy.getMessageByPeer(dialog?.parentPeerId || peerId, dialog.top_message);
+        const trueLastMessage = backend.messages.peekMessageByPeer(dialog?.parentPeerId || peerId, dialog.top_message);
         if(trueLastMessage && backend.model.message.actionKind(trueLastMessage) !== MessageActionKind.CHANNEL_JOINED) {
           lastMessage = trueLastMessage;
         }
@@ -133,15 +131,15 @@ export const dialogRenderingMethods = {
   async getRecentForumTopics(peerId) {
     if(
       mediaSizes.isLessThanFloatingLeftSidebar ||
-      !apiManagerProxy.isForum(peerId) ||
-      apiManagerProxy.isBotforum(peerId)
+      !backend.peers.peekIsForum(peerId) ||
+      backend.peers.peekIsBotforum(peerId)
     ) {
       return;
     }
     const dialogs = await backend.dialogs.getFolderDialogs(peerId, true);
     const topics = dialogs.filter((d) => backend.model.dialog.isForumTopic(d));
     return projectRecentForumTopics(topics, (topic) => {
-      return apiManagerProxy.getMessageByPeer(peerId, topic.top_message)?.date || topic.date;
+      return backend.messages.peekMessageByPeer(peerId, topic.top_message)?.date || topic.date;
     });
   },
 
@@ -391,16 +389,16 @@ export const dialogRenderingMethods = {
     const {deferred, middleware} = setPromiseMiddleware(dom, 'setUnreadMessagePromise');
     try {
       const {peerId} = dialog;
-      const shouldCheckForumUnread = peerId.isAnyChat() && !isTopic && apiManagerProxy.isForum(peerId) && !backend.model.dialog.isViewForumAsMessages(dialog);
+      const shouldCheckForumUnread = peerId.isAnyChat() && !isTopic && backend.peers.peekIsForum(peerId) && !backend.model.dialog.isViewForumAsMessages(dialog);
       const notifySettings = dialog.notify_settings;
       let localMuted;
-      if(peerId === rootScope.myId) {
+      if(peerId === backend.session.peekMyId()) {
         localMuted = false;
       } else if(!isTopic && notifySettings) {
         if(notifySettings.mute_until !== undefined || notifySettings.silent !== undefined) {
           localMuted = backend.model.notification.isMuted(notifySettings);
-        } else if(this.notifyPeerTypeSettings && !apiManagerProxy.getPeer(peerId)?.linked_community_id) {
-          const peerTypeKey = peerId.isUser() ? 'notifyUsers' : (apiManagerProxy.isBroadcast(peerId) ? 'notifyBroadcasts' : 'notifyChats');
+        } else if(this.notifyPeerTypeSettings && !backend.peers.peekPeer(peerId)?.linked_community_id) {
+          const peerTypeKey = peerId.isUser() ? 'notifyUsers' : (backend.peers.peekIsBroadcast(peerId) ? 'notifyBroadcasts' : 'notifyChats');
           const peerTypeSettings = normalizeNotifyPeerTypeSettings(this.notifyPeerTypeSettings);
           const typeSettings = peerTypeSettings?.[peerTypeKey];
           if(typeSettings) {
@@ -447,7 +445,7 @@ export const dialogRenderingMethods = {
       const {count: unreadTopicsCount, hasUnmuted: hasUnmutedTopic} = forumUnreadCount || {};
       const {draftMessage, lastMessage} = m || {};
       let setStatusMessage;
-      if(!draftMessage && lastMessage && backend.model.message.isOut(lastMessage) && lastMessage.peerId !== rootScope.myId) {
+      if(!draftMessage && lastMessage && backend.model.message.isOut(lastMessage) && lastMessage.peerId !== backend.session.peekMyId()) {
         setStatusMessage = lastMessage;
       }
       const unreadCount = unreadTopicsCount ?? (isSaved ? 0 : dialog.unread_count);
@@ -494,7 +492,7 @@ export const dialogRenderingMethods = {
       const hasPollVotesBadge = isSaved || isMonoforumThread ? false : !!dialog.unread_poll_votes_count;
       // * a bot's main mini app opens right from its row in the chat list, as in the official apps -
       // * where the row has nothing unread to show in its place
-      dialogElement.hasBotMainApp = peerId.isUser() && backend.model.peer.isBotHasMainApp(apiManagerProxy.getUser(peerId.toUserId()));
+      dialogElement.hasBotMainApp = peerId.isUser() && backend.model.peer.isBotHasMainApp(backend.users.peekUser(peerId.toUserId()));
       const hasBotAppButton = !!dialogElement.isMainList &&
         dialogElement.hasBotMainApp &&
         !hasUnreadBadge &&
@@ -546,7 +544,7 @@ export const dialogRenderingMethods = {
           };
         }
       } else if(threadOrSavedId) {
-        if(dialog === rootScope.myId) {
+        if(dialog === backend.session.peekMyId()) {
           originalDialog = await backend.dialogs.getAnyDialog(dialog, threadOrSavedId);
           if(!originalDialog) {
             const peerId = dialog || NULL_PEER_ID;
@@ -646,9 +644,9 @@ export const dialogRenderingMethods = {
       if(!isUser && backend.model.dialog.isDialog(dialog)) {
         promises.push(this.xd.processDialogForCallStatus(peerId, dialogElement.dom));
       }
-      if(peerId !== rootScope.myId && isUser) {
+      if(peerId !== backend.session.peekMyId() && isUser) {
         const userId = peerId.toUserId();
-        const cachedUser = apiManagerProxy.getUser(userId);
+        const cachedUser = backend.users.peekUser(userId);
         if(cachedUser) {
           const isRegular = !backend.model.peer.isBot(cachedUser) &&
             !backend.model.peer.isSupport(cachedUser) &&
@@ -722,12 +720,12 @@ export const dialogRenderingMethods = {
         langPackKey: 'CancelPollConfirm.Timeout'
       });
     };
-    listenerSetter.add(rootScope)('message_sent', ({tempMessage}) => {
+    listenerSetter.own(backend.events.on(BACKEND_EVENTS.MESSAGE_SENT, ({tempMessage}) => {
       if(tempMessage?.random_id === randomId) {
         popup?.hide();
         onSent();
       }
-    });
+    }));
     confirmationPopup({
       titleLangKey: 'CancelPollConfirm.Title',
       descriptionLangKey: 'CancelPollConfirm.Description',

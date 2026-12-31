@@ -2,7 +2,6 @@ import PopupElement from '@components/popups';
 import DialogsContextMenu from '@components/dialogsContextMenu';
 import DotRenderer from '@components/dotRenderer';
 import {logger, LogTypes} from '@lib/logger';
-import rootScope from '@lib/rootScope';
 import appImManager from '@lib/appImManager';
 import {MOUNT_CLASS_TO} from '@config/debug';
 import {changeTitleEmojiColor} from '@components/peerTitle';
@@ -14,7 +13,6 @@ import SortedUserList from '@components/sortedUserList';
 import IS_TOUCH_SUPPORTED from '@environment/touchSupport';
 import handleTabSwipe from '@helpers/dom/handleTabSwipe';
 import windowSize from '@helpers/windowSize';
-import {FOLDER_ID_ALL, FOLDER_ID_ARCHIVE, REAL_FOLDERS} from '@appManagers/constants';
 import mediaSizes from '@helpers/mediaSizes';
 import appMediaPlaybackController from '@components/appMediaPlaybackController';
 import appSidebarRight from '@components/sidebarRight';
@@ -23,7 +21,6 @@ import appDownloadManager from '@lib/appDownloadManager';
 import groupCallsController from '@lib/calls/groupCallsController';
 import callsController from '@lib/calls/callsController';
 import noop from '@helpers/noop';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import {getDialog} from '@stores/dialogs';
 import filterAsync from '@helpers/array/filterAsync';
 import indexOfAndSplice from '@helpers/array/indexOfAndSplice';
@@ -60,8 +57,10 @@ import {foldersAndFiltersMethods} from '@lib/appDialogsManager/foldersAndFilters
 import {forumAndClickMethods} from '@lib/appDialogsManager/forumAndClick';
 import {dialogRenderingMethods} from '@lib/appDialogsManager/dialogRendering';
 import {consumePendingColdStartPeerId} from '@/ugram/coldStartSnapshot';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 import {FolderKind} from '@backend/model';
+import {FOLDER_ID_ALL, FOLDER_ID_ARCHIVE, REAL_FOLDERS} from '@backend/constants';
+import uiEvents, {UI_EVENTS} from '@/ui/uiEvents';
 
 export {DIALOG_LIST_ELEMENT_TAG, MAX_CACHED_FOLDER_VIEWS, findDialogListElement, DialogElement};
 
@@ -167,7 +166,7 @@ export class AppDialogsManager {
       }
       return promise;
     };
-    rootScope.addEventListener('open_community_forum', ({communityId, childPeerId}) => {
+    uiEvents.addEventListener(UI_EVENTS.OPEN_COMMUNITY_FORUM, ({communityId, childPeerId}) => {
       if(childPeerId && this.forumTab?.peerId === childPeerId) {
         this.toggleForumTab();
         return;
@@ -304,7 +303,7 @@ export class AppDialogsManager {
     this.allChatsIntlElement = new I18n.IntlElement({
       key: 'FilterAllChatsShort'
     });
-    rootScope.addEventListener('state_cleared', () => {
+    backend.events.addEventListener(BACKEND_EVENTS.STATE_CLEARED, () => {
       this.setUnreadOnly(false);
       const clearCurrent = REAL_FOLDERS.has(this.filterId);
       this.xd.loadedDialogsAtLeastOnce = false;
@@ -485,7 +484,7 @@ export class AppDialogsManager {
         }
       }
     };
-    rootScope.addEventListener('folder_unread', (folder) => {
+    backend.events.addEventListener(BACKEND_EVENTS.FOLDER_UNREAD, (folder) => {
       if(folder.id < 0) {
         if(!this.xd?.getDialogElement(folder.id)) {
           return;
@@ -512,14 +511,14 @@ export class AppDialogsManager {
       clearTimeout(lazyUnlockTimer);
       lazyUnlockTimer = setTimeout(unlockLazyLoadQueue, 1500);
     });
-    rootScope.addEventListener('contacts_update', (userId) => {
+    backend.events.addEventListener(BACKEND_EVENTS.CONTACTS_UPDATE, (userId) => {
       this.processContact?.(userId.toPeerId());
     });
     appImManager.addEventListener('peer_changed', ({peerId, threadId, monoforumThreadId, isForum}) => {
       const options = {
         peerId,
         monoforumThreadId,
-        threadId: isForum || rootScope.myId ? threadId : undefined
+        threadId: isForum || backend.session.peekMyId() ? threadId : undefined
       };
       const getOptionsForElement = (element) => {
         const elementThreadId = +element?.dataset?.threadId || undefined;
@@ -548,7 +547,7 @@ export class AppDialogsManager {
         const optionsForElement = getOptionsForElement(element);
         if(
           appImManager.isSamePeer(optionsForElement, options) ||
-          apiManagerProxy.isBotforum(optionsForElement.peerId) && optionsForElement.peerId === options.peerId
+          backend.peers.peekIsBotforum(optionsForElement.peerId) && optionsForElement.peerId === options.peerId
         ) {
           this.setDialogActive(element, true);
         }
@@ -558,7 +557,7 @@ export class AppDialogsManager {
         lazyUnlockTimer = setTimeout(unlockLazyLoadQueue, 250);
       }
     });
-    rootScope.addEventListener('filter_update', async(filter) => {
+    backend.events.addEventListener(BACKEND_EVENTS.FILTER_UPDATE, async(filter) => {
       if(REAL_FOLDERS.has(filter.id)) {
         return;
       }
@@ -568,7 +567,7 @@ export class AppDialogsManager {
         this.filtersRendered[filter.id].filter = filter;
       }
     });
-    rootScope.addEventListener('filter_delete', (filter) => {
+    backend.events.addEventListener(BACKEND_EVENTS.FILTER_DELETE, (filter) => {
       const elements = this.filtersRendered[filter.id];
       if(!elements) {
         return;
@@ -578,7 +577,7 @@ export class AppDialogsManager {
       delete this.filtersRendered[filter.id];
       this.onFiltersLengthChange();
     });
-    rootScope.addEventListener('filter_order', async(order) => {
+    backend.events.addEventListener(BACKEND_EVENTS.FILTER_ORDER, async(order) => {
       order = order.slice();
       indexOfAndSplice(order, FOLDER_ID_ARCHIVE);
       const r = await Promise.all(order.map(async(filterId) => {
@@ -599,7 +598,7 @@ export class AppDialogsManager {
       });
       this.syncFolderContainersOrder();
     });
-    rootScope.addEventListener('notify_peer_type_settings', ({key, settings} = {}) => {
+    backend.events.addEventListener(BACKEND_EVENTS.NOTIFY_PEER_TYPE_SETTINGS, ({key, settings} = {}) => {
       if(key && settings) {
         this.notifyPeerTypeSettings = {
           ...(this.notifyPeerTypeSettings || {}),

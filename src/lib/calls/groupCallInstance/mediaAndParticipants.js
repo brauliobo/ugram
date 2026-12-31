@@ -1,5 +1,4 @@
 import indexOfAndSplice from '@helpers/array/indexOfAndSplice';
-import {NULL_PEER_ID} from '@appManagers/constants';
 import GroupCallConnectionInstance from '@lib/calls/groupCallConnectionInstance';
 import getScreenConstraints from '@lib/calls/helpers/getScreenConstraints';
 import getScreenStream from '@lib/calls/helpers/getScreenStream';
@@ -10,6 +9,7 @@ import StreamManager from '@lib/calls/streamManager';
 import {makeSsrcFromParticipant, makeSsrcsFromParticipant} from '@lib/calls/groupCallsController';
 import backend, {BACKEND_EVENTS} from '@backend';
 import {PeerRefKind} from '@backend/model';
+import {NULL_PEER_ID} from '@backend/constants';
 
 export const mediaAndParticipantsMethods = {
   // Provider owns the 5 s SSRC liveness check and emits GROUP_CALL_REJOIN_NEEDED.

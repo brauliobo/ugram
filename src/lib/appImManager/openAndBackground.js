@@ -5,7 +5,6 @@ import PopupElement from '@components/popups';
 import {toastNew} from '@components/toast';
 import MEDIA_MIME_TYPES_SUPPORTED from '@environment/mediaMimeTypesSupport';
 import {isConvertibleMov} from '@helpers/movToVideo';
-import {STARS_CURRENCY} from '@appManagers/constants';
 import confirmationPopup from '@components/confirmationPopup';
 import copy from '@helpers/object/copy';
 import wrapUrl from '@lib/richTextProcessor/wrapUrl';
@@ -25,7 +24,7 @@ import {
   isInaccessibleChatError,
   isPeerForbidden
 } from '@lib/appImManager/shared';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 
 export const openAndBackgroundMethods = {
   adjustChatPatternBackground() {
@@ -67,11 +66,11 @@ export const openAndBackgroundMethods = {
 
   async open(options) {
     const community = !options.peerId.isUser() ?
-      apiManagerProxy.getChat(options.peerId.toChatId()) :
+      backend.chats.peekChat(options.peerId.toChatId()) :
       undefined;
     return this.op(Object.assign({}, options, {
       peer: community ||
-        apiManagerProxy.getPeer(options.peerId) ||
+        backend.peers.peekPeer(options.peerId) ||
         (await backend.peers.getPeer(options.peerId))
     }));
   },
@@ -133,7 +132,7 @@ export const openAndBackgroundMethods = {
     }
     if(options.call) {
       const call = await backend.calls.getCall(options.call);
-      rootScope.dispatchEvent('call_update', call);
+      backend.events.emit(BACKEND_EVENTS.CALL_UPDATE, call);
     }
     if(threadId) {
       return this.openThread(Object.assign({}, options, {peerId}));
@@ -275,7 +274,7 @@ export const openAndBackgroundMethods = {
 
   giftPremium(peerId) {
     backend.payments.getPremiumGiftCodeOptions().then((giftCodeOptions) => {
-      new PopupGiftPremium(peerId, giftCodeOptions.filter((option) => option.users === 1 && option.currency !== STARS_CURRENCY));
+      new PopupGiftPremium(peerId, giftCodeOptions.filter((option) => option.users === 1 && option.currency !== backend.constants.virtualCurrency));
     });
   },
 
@@ -287,7 +286,7 @@ export const openAndBackgroundMethods = {
       },
       descriptionLangKey: 'AreYouSureShareMyContactInfoBot'
     }).then(() => {
-      return backend.messages.sendContact({peerId, contactPeerId: rootScope.myId});
+      return backend.messages.sendContact({peerId, contactPeerId: backend.session.peekMyId()});
     });
   },
 

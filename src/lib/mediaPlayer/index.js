@@ -17,7 +17,6 @@ import toHHMMSS from '@helpers/string/toHHMMSS';
 import {i18n} from '@lib/langPack';
 import {numberThousandSplitterForWatching} from '@helpers/number/numberThousandSplitter';
 import createCanvasStream from '@helpers/canvas/createCanvasStream';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import {createQualityLevelsSwitchButton} from '@lib/mediaPlayer/qualityLevelsSwitchButton';
 import {createPreview} from '@lib/mediaPlayer/preview';
 import {
@@ -28,6 +27,7 @@ import {
 import {setupElectronPipSession} from '@lib/mediaPlayer/parts/electronPipSession';
 import {buildControlsHtml, stylePlayerControls} from '@lib/mediaPlayer/parts/playerControls';
 import {getEffectiveMediaDuration} from '@lib/mediaPlayer/parts/codecFallback';
+import backend from '@backend';
 
 const VIDEO_PIP_FRAME_NAME = 'ugram-video-pip';
 const activeElectronPipRef = {current: null};
@@ -367,7 +367,7 @@ export default class VideoPlayer extends ControlsHover {
   }
 
   toggleActivity(active) {
-    apiManagerProxy.invokeVoid('toggleUninteruptableActivity', {
+    backend.session.toggleUninteruptableActivity({
       activity: 'UsingVideoPlayer',
       active
     });

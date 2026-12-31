@@ -1,8 +1,8 @@
-import apiManagerProxy from '@lib/apiManagerProxy';
 import {createAppSettingsContract} from '@lib/appSettingsContract';
 import I18n from '@lib/langPack';
 import rootScope from '@lib/rootScope';
 import {getCachedFullPeer, getFullPeerAccessor} from '@stores/fullPeers';
+import backend from '@backend';
 
 function subscribeRootScope(name, listener) {
   rootScope.addEventListener(name, listener);
@@ -12,11 +12,11 @@ function subscribeRootScope(name, listener) {
 export function createPeerTranslationSources() {
   const appSettings = createAppSettingsContract();
   return {
-    getAppConfig: () => apiManagerProxy.getState()?.appConfig,
+    getAppConfig: () => backend.settings.peekState()?.appConfig,
     getFullPeer: getCachedFullPeer,
     getLanguageSnapshot: I18n.getSnapshot,
-    getPeer: (peerId) => apiManagerProxy.getPeer(peerId),
-    getPremium: () => rootScope.premium,
+    getPeer: (peerId) => backend.peers.peekPeer(peerId),
+    getPremium: () => backend.session.peekPremium(),
     getSettings: appSettings.getSnapshot,
     setSetting: appSettings.setPath,
     subscribeAppState: (listener) => subscribeRootScope('app_state_cache_update', listener),

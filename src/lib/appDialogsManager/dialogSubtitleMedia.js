@@ -3,7 +3,6 @@ import {PhotoSizeKind} from '@backend/model';
 import Icon from '@components/icon';
 import wrapMediaSpoiler from '@components/wrappers/mediaSpoiler';
 import wrapPhoto from '@components/wrappers/photo';
-import apiManagerProxy from '@lib/apiManagerProxy';
 
 const VIDEO_TYPES = new Set(['video', 'gif', 'round']);
 const VIDEO_FRAME_THUMB_SIZE = 40;
@@ -92,7 +91,7 @@ export function extractVideoFirstFrameThumbnail(doc, {getCacheContextImpl} = {})
 
   const cacheContext = typeof getCacheContextImpl === 'function'
     ? getCacheContextImpl(doc)
-    : apiManagerProxy?.getCacheContext?.(doc);
+    : backend.files.peekCacheContext(doc);
   const url = cacheContext?.url;
   if(!url) {
     return Promise.resolve(null);

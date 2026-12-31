@@ -8,7 +8,6 @@ import numberThousandSplitter from '@helpers/number/numberThousandSplitter';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import getUserStatusString from '@components/wrappers/getUserStatusString';
 import getChatMembersString from '@components/wrappers/getChatMembersString';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import NBSP from '@helpers/string/nbsp';
 import backend from '@backend';
 import {PeerStatusKind, TypingActionKind} from '@backend/model';
@@ -138,7 +137,7 @@ export const typingAndStatusMethods = {
     // * named "Deleted", so it doesn't get counted either — a private chat never names anyone
     const typings = isUser ?
       allTypings :
-      allTypings.filter(({userId}) => !!apiManagerProxy.getPeer(userId.toPeerId(false)));
+      allTypings.filter(({userId}) => !!backend.peers.peekPeer(userId.toPeerId(false)));
     if(!typings.length) {
       return;
     }

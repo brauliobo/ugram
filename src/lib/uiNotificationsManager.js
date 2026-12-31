@@ -17,18 +17,15 @@ import { matchesShadowHide } from '@/ugram/features/shadowHide';
 import { logger } from '@lib/logger';
 import LazyLoadQueueBase from '@helpers/lazyLoadQueueBase';
 import webPushApiManager from '@lib/webPushApiManager';
-import rootScope from '@lib/rootScope';
 import appImManager from '@lib/appImManager';
 import { getCurrentAccount } from '@lib/accounts/getCurrentAccount';
 import limitSymbols from '@helpers/string/limitSymbols';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import commonStateStorage from '@lib/commonStateStorage';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 import AccountController from '@lib/accounts/accountController';
 import createNotificationImage from '@helpers/createNotificationImage';
 import { getMiddleware } from '@helpers/middleware';
 import { joinDeepPath } from '@helpers/object/setDeepProperty';
-import { FOLDER_ID_ALL } from '@appManagers/constants';
 import PasscodeLockScreenController from '@components/passcodeLock/passcodeLockScreenController';
 import { useAppSettings } from '@stores/appSettings';
 import AudioAssetPlayer from '@helpers/audioAssetPlayer';
@@ -41,6 +38,7 @@ import {
   NOTIFICATION_OPEN_CHANNEL_NAME,
   openDifferentAccountNotification
 } from '@lib/uiNotifications/helpers';
+import {FOLDER_ID_ALL} from '@backend/constants';
 export {NOTIFICATION_OPEN_CHANNEL_NAME};
 const SHOW_NOTIFICATIONS_FOR_OTHER_ACCOUNT = true;
 // * push loc_key prefix of a reaction to our own story ('REACT_STORY', 'REACT_STORY_HIDDEN')
@@ -97,12 +95,12 @@ export class UiNotificationsManager {
             if (needPush) {
                 tokenData || (tokenData = await webPushApiManager.subscribe());
                 if (tokenData) {
-                    apiManagerProxy.pushSingleManager.registerDevice(tokenData);
+                    backend.session.registerPushDevice(tokenData);
                 }
             }
             else if (tokenData) {
                 webPushApiManager.unsubscribe();
-                apiManagerProxy.pushSingleManager.unregisterDevice(tokenData);
+                backend.session.unregisterPushDevice(tokenData);
             }
         };
         this.onTitleInterval = async() => {
@@ -190,7 +188,7 @@ export class UiNotificationsManager {
     async getNotificationsCountForAllAccountsForTitle() {
         const notificationsCount = await this.getNotificationsCountForAllAccounts();
         const shouldCount = (accountNumber) => accountNumber === getCurrentAccount() ||
-            (SHOW_NOTIFICATIONS_FOR_OTHER_ACCOUNT && !apiManagerProxy.hasTabOpenFor(accountNumber));
+            (SHOW_NOTIFICATIONS_FOR_OTHER_ACCOUNT && !backend.session.peekHasTabOpenFor(accountNumber));
         const count = Object.entries(notificationsCount).reduce((prev, [accountNumber, count]) => prev + (shouldCount(+accountNumber) ? count : 0) || 0, 0);
         return count;
     }
@@ -209,7 +207,7 @@ export class UiNotificationsManager {
             await commonStateStorage.set({
                 pendingNotifications: Object.assign(Object.assign({}, pending), { [accountNumber]: newKeys })
             });
-            rootScope.dispatchEvent('notification_count_update');
+            backend.events.emit(BACKEND_EVENTS.NOTIFICATION_COUNT_UPDATE);
         });
     }
     addPendingNotification(key, accountNumber) {
@@ -273,24 +271,24 @@ export class UiNotificationsManager {
         });
         this.appSettings = useAppSettings()[0];
         // * set listeners
-        rootScope.addEventListener('settings_updated', this.updateLocalSettings);
-        rootScope.addEventListener('settings_updated', ({key}) => {
+        backend.events.addEventListener(BACKEND_EVENTS.SETTINGS_UPDATED, this.updateLocalSettings);
+        backend.events.addEventListener(BACKEND_EVENTS.SETTINGS_UPDATED, ({key}) => {
             if(typeof key === 'string' && (key === NOTIFICATIONS_SETTINGS_PATH || key.startsWith(`${NOTIFICATIONS_SETTINGS_PATH}\x01`))) {
                 void this.onPushConditionsChange();
             }
         });
-        rootScope.addEventListener('notification_count_update', () => {
+        backend.events.addEventListener(BACKEND_EVENTS.NOTIFICATION_COUNT_UPDATE, () => {
             if(!this.stopped && idleController.isIdle) {
                 void this.toggleToggler();
             }
         });
-        rootScope.addEventListener('notification_reset', (peerString) => {
+        backend.events.addEventListener(BACKEND_EVENTS.NOTIFICATION_RESET, (peerString) => {
             this.soundReset(peerString);
         });
-        rootScope.addEventListener('notification_cancel', (str) => {
+        backend.events.addEventListener(BACKEND_EVENTS.NOTIFICATION_CANCEL, (str) => {
             this.cancel(str);
         });
-        rootScope.addEventListener('notification_cancel_up_to', (payload) => {
+        backend.events.addEventListener(BACKEND_EVENTS.NOTIFICATION_CANCEL_UP_TO, (payload) => {
             const { accountNumber, peerId, maxId } = payload;
             const ranges = new Map([[peerId, maxId]]);
             for (const key in this.notificationsShown) {
@@ -301,21 +299,21 @@ export class UiNotificationsManager {
             this.queueNotificationCancelUpTo(payload);
         });
         if (this.setAppBadge) {
-            rootScope.addEventListener('folder_unread', (folder) => {
+            backend.events.addEventListener(BACKEND_EVENTS.FOLDER_UNREAD, (folder) => {
                 if (folder.id === FOLDER_ID_ALL) {
                     this.setAppBadge(folder.unreadUnmutedPeerIds.size);
                 }
             });
         }
-        rootScope.addEventListener('dialogs_multiupdate', () => {
+        backend.events.addEventListener(BACKEND_EVENTS.DIALOGS_MULTIUPDATE, () => {
             // unregisterTopMsgs()
             this.topMessagesDeferred.resolve();
         }, { once: true });
         webPushApiManager.addEventListener('push_notification_click', async(notificationData) => {
             var _a;
             if (notificationData.p) { // * decrypt push notification
-                notificationData = await apiManagerProxy.pushSingleManager.decryptPush(notificationData.p, notificationData.keyIdBase64);
-                notificationData = await apiManagerProxy.serviceMessagePort.invoke('fillPushObject', notificationData);
+                notificationData = await backend.session.decryptPush(notificationData.p, notificationData.keyIdBase64);
+                notificationData = await backend.session.fillPushObject(notificationData);
             }
             if (notificationData.action === 'push_settings') {
                 return;
@@ -481,7 +479,7 @@ export class UiNotificationsManager {
                 peerId: '' + peerId
             }
         });
-        if (result && (await apiManagerProxy.pushSingleManager.isRegistered())) {
+        if (result && (await backend.session.isPushRegistered())) {
             webPushApiManager.ignorePushByMid(peerId, message.mid);
         }
     }
@@ -655,7 +653,7 @@ export class UiNotificationsManager {
     }
     constructAndStartAll() {
         this.construct();
-        rootScope.addEventListener('account_logged_in', ({accountNumber}) => {
+        backend.events.addEventListener(BACKEND_EVENTS.ACCOUNT_LOGGED_IN, ({accountNumber}) => {
           this.constructAndStartNotificationManagerFor(accountNumber);
           void Promise.resolve(getPlatformMultimodal()?.warmTelegramAccounts?.([accountNumber])).catch(() => {});
         });
@@ -673,7 +671,7 @@ export class UiNotificationsManager {
             }
             if (!idle) {
                 for (const accountNumber of this.accounts.keys()) {
-                    if ((SHOW_NOTIFICATIONS_FOR_OTHER_ACCOUNT && !apiManagerProxy.hasTabOpenFor(accountNumber)) ||
+                    if ((SHOW_NOTIFICATIONS_FOR_OTHER_ACCOUNT && !backend.session.peekHasTabOpenFor(accountNumber)) ||
                         accountNumber === getCurrentAccount()) {
                         this.clear(accountNumber);
                     }
@@ -760,9 +758,9 @@ export class UiNotificationsManager {
             document.title = I18n.format('Notifications.Count', true, [count]);
             return;
         }
-        const titleInterval = await apiManagerProxy.setInterval(this.onTitleInterval, 1000);
+        const titleInterval = await backend.session.setWorkerInterval(this.onTitleInterval, 1000);
         middleware.onClean(() => {
-            apiManagerProxy.clearInterval(titleInterval);
+            backend.session.clearWorkerInterval(titleInterval);
         });
     }
     setFavicon(href) {

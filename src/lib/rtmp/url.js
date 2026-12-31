@@ -1,5 +1,5 @@
 import { IS_SAFARI } from '@environment/userAgent';
-import apiManagerProxy from '@lib/apiManagerProxy';
+import backend from '@backend';
 export function getRtmpStreamUrl(call) {
     const base = `/rtmp/${encodeURIComponent(JSON.stringify(call))}`;
     if (IS_SAFARI)
@@ -8,7 +8,7 @@ export function getRtmpStreamUrl(call) {
 }
 export function getRtmpShareUrl(peerId) {
     var _a;
-    const chat = apiManagerProxy.getChat(peerId);
+    const chat = backend.chats.peekChat(peerId);
     if (chat._ !== 'channel')
         throw new Error('Not a channel');
     if (chat.username || ((_a = chat.usernames) === null || _a === void 0 ? void 0 : _a.length)) {

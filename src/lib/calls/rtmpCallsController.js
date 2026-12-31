@@ -1,13 +1,11 @@
 import { MOUNT_CLASS_TO } from '@config/debug';
 import EventListenerBase from '@helpers/eventListenerBase';
 import { nextRandomUint } from '@helpers/random';
-import apiManagerProxy from '@lib/apiManagerProxy';
-import rootScope from '@lib/rootScope';
 import { RTMP_UNIFIED_CHANNEL_ID, RTMP_UNIFIED_QUALITY } from '@lib/calls/constants';
 import { createRtmpJoinPayload } from '@lib/calls/groupCallSignaling';
 import RTMP_STATE from '@lib/calls/rtmpState';
 import { logger } from '@lib/logger';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 import { GroupCallRefKind, PeerFullKind } from '@backend/model';
 const log = logger('RTMP');
 export class RtmpCallInstance extends EventListenerBase {
@@ -43,8 +41,8 @@ export class RtmpCallsController extends EventListenerBase {
         };
     }
     construct() {
-        rootScope.addEventListener('group_call_update', this.onGroupCallUpdate);
-        apiManagerProxy.serviceMessagePort.addEventListener('rtmpStreamTime', ({ callId, time }) => {
+        backend.events.addEventListener(BACKEND_EVENTS.GROUP_CALL_UPDATE, this.onGroupCallUpdate);
+        backend.calls.onRtmpStreamTime(({ callId, time }) => {
             var _a;
             if (((_a = this.currentCall) === null || _a === void 0 ? void 0 : _a.call.id) === callId) {
                 this.currentCall.lastKnownTime = time;
@@ -114,7 +112,7 @@ export class RtmpCallsController extends EventListenerBase {
             return;
         const currentCall = this.currentCall;
         this.currentCall = undefined;
-        apiManagerProxy.serviceMessagePort.invokeVoid('leaveRtmpCall', [currentCall.call.id, true]);
+        backend.calls.leaveRtmpCallStream([currentCall.call.id, true]);
         await backend.calls.hangUp(currentCall.call.id, discard ? true : currentCall.ssrc);
     }
     async isCurrentCallDead(checkJoined = false, triedRejoin = false) {

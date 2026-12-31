@@ -2,13 +2,12 @@ import {IS_SAFARI} from '@environment/userAgent';
 import safeAssign from '@helpers/object/safeAssign';
 import throttle from '@helpers/schedulers/throttle';
 import {logger} from '@lib/logger';
-import rootScope from '@lib/rootScope';
 import CallInstanceBase from '@lib/calls/callInstanceBase';
 import GROUP_CALL_STATE from '@lib/calls/groupCallState';
 import {getPttControllerPort} from '@lib/calls/ports';
 import {e2eConferenceMethods} from '@lib/calls/groupCallInstance/e2eConference';
 import {mediaAndParticipantsMethods} from '@lib/calls/groupCallInstance/mediaAndParticipants';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 
 export default class GroupCallInstance extends CallInstanceBase {
   constructor(options) {
@@ -73,7 +72,7 @@ export default class GroupCallInstance extends CallInstanceBase {
     this.stopE2eChainPolling();
     this.stopSsrcRecovery();
     if(this.onEncryptedGroupCallMessage) {
-      rootScope.removeEventListener('group_call_encrypted_message', this.onEncryptedGroupCallMessage);
+      backend.events.removeEventListener(BACKEND_EVENTS.GROUP_CALL_ENCRYPTED_MESSAGE, this.onEncryptedGroupCallMessage);
       this.onEncryptedGroupCallMessage = undefined;
     }
     if(this.e2e) {
@@ -152,7 +151,7 @@ export default class GroupCallInstance extends CallInstanceBase {
       const entry = description.getEntryBySource(+source);
       this.getParticipantByPeerId(entry.peerId).then((participant) => {
         if(participant) {
-          rootScope.dispatchEvent('group_call_participant', {groupCallId: this.id, participant});
+          backend.events.emit(BACKEND_EVENTS.GROUP_CALL_PARTICIPANT, {groupCallId: this.id, participant});
         }
       });
     }

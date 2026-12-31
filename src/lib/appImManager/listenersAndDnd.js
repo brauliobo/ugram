@@ -13,7 +13,6 @@ import IMAGE_MIME_TYPES_SUPPORTED from '@environment/imageMimeTypesSupport';
 import overlayCounter from '@helpers/overlayCounter';
 import appDialogsManager from '@lib/appDialogsManager';
 import getFilesFromEvent from '@helpers/files/getFilesFromEvent';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import findUpClassName from '@helpers/dom/findUpClassName';
 import partition from '@helpers/array/partition';
 import indexOfAndSplice from '@helpers/array/indexOfAndSplice';
@@ -176,7 +175,7 @@ export const listenersAndDndMethods = {
         if(peerId.isUser()) {
           langPackKey = 'CopyRestricted.User';
         } else {
-          const chat = apiManagerProxy.getChat(peerId.toChatId());
+          const chat = backend.chats.peekChat(peerId.toChatId());
           langPackKey = backend.model.peer.isBroadcast(chat) ?
             'CopyRestricted.Channel' :
             'CopyRestricted.Group';

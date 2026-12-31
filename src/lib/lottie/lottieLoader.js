@@ -7,7 +7,6 @@ import noop from '@helpers/noop';
 import {logger, LogTypes} from '@lib/logger';
 import LottiePlayer, {isLottieTeardownError} from '@lib/lottie/lottiePlayer';
 import blobConstruct from '@helpers/blob/blobConstruct';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import IS_WEB_ASSEMBLY_SIMD_SUPPORTED from '@environment/webAssemblySimdSupport';
 import makeError from '@helpers/makeError';
 import rootScope from '@lib/rootScope';
@@ -15,6 +14,7 @@ import toArray from '@helpers/array/toArray';
 import lottieMessagePort from '@lib/lottie/lottieMessagePort';
 import SHOULD_RENDER_OFFSCREEN from '@lib/lottie/shouldRenderOffscreen';
 import tlottieWasmAssetUrl from '@vendor/tlottie/tlottie.wasm?url';
+import backend from '@backend';
 const TLOTTIE_WASM_URL = new URL(tlottieWasmAssetUrl, location.href).href;
 export class LottieLoader {
     constructor() {
@@ -74,7 +74,7 @@ export class LottieLoader {
         return this.loadPromise = this.registerLottieWorkers();
     }
     async registerLottieWorkers() {
-        await apiManagerProxy.registerThreadedWorker({
+        await backend.session.registerThreadedWorker({
             type: 'lottie',
             createWorker: () => {
                 return new Worker(new URL('./tlottie.worker.js', import.meta.url), {type: 'module'});
@@ -119,7 +119,7 @@ export class LottieLoader {
             .then((res) => {
             if(!res.headers || res.headers.get('content-type') === 'application/octet-stream') {
                 return res.arrayBuffer()
-                    .then((data) => apiManagerProxy.invokeCrypto('gzipUncompress', data))
+                    .then((data) => backend.security.invokeCrypto('gzipUncompress', data))
                     .then((arr) => blobConstruct(arr, ''));
             }
             else {

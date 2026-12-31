@@ -9,7 +9,6 @@ import confirmationPopup from '@components/confirmationPopup';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import wrapRichText from '@lib/richTextProcessor/wrapRichText';
 import themeController from '@helpers/themeController';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import findUpClassName from '@helpers/dom/findUpClassName';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import getPeerTitle from '@components/wrappers/getPeerTitle';
@@ -23,7 +22,7 @@ import {useAppState} from '@stores/appState';
 import {openWebAppInAppBrowser, openGameInAppBrowser} from '@components/browser';
 import IS_WEB_APP_BROWSER_SUPPORTED from '@environment/webAppBrowserSupport';
 import safeWindowOpen from '@helpers/dom/safeWindowOpen';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 import {UrlAuthResultKind} from '@backend/model';
 
 export const webAppsAndAuthMethods = {
@@ -167,7 +166,7 @@ export const webAppsAndAuthMethods = {
             await this.pushBotIdAsConfirmed(options.botId);
           }
         } else {
-          const user = apiManagerProxy.getUser(options.botId);
+          const user = backend.users.peekUser(options.botId);
           needDisclaimer = backend.model.peer.isBotAttachMenu(user) && backend.model.peer.isAttachMenuBotInactive(attachMenuBot);
         }
         if(needDisclaimer) {
@@ -333,7 +332,7 @@ export const webAppsAndAuthMethods = {
       if(resultKind === UrlAuthResultKind.REQUEST) {
         const b = document.createElement('b');
         b.append(urlAuthResult.domain);
-        const peerTitle = await wrapPeerTitle({peerId: rootScope.myId});
+        const peerTitle = await wrapPeerTitle({peerId: backend.session.peekMyId()});
         const botPeerTitle = await wrapPeerTitle({peerId: urlAuthResult.bot.id.toPeerId()});
         const logInCheckbox = {
           text: 'OpenUrlOption1',
@@ -388,8 +387,8 @@ export const webAppsAndAuthMethods = {
 
   handleAutologinDomains() {
     let appConfig, config;
-    rootScope.addEventListener('app_config', (_appConfig) => appConfig = _appConfig);
-    rootScope.addEventListener('config', (_config) => config = _config);
+    backend.events.addEventListener(BACKEND_EVENTS.APP_CONFIG, (_appConfig) => appConfig = _appConfig);
+    backend.events.addEventListener(BACKEND_EVENTS.CONFIG, (_config) => config = _config);
     backend.session.getAppConfig().then((_appConfig) => appConfig = _appConfig);
     backend.session.getConfig().then((_config) => config = _config);
     const onAuthAnchorClick = (element) => {
@@ -451,7 +450,7 @@ export const webAppsAndAuthMethods = {
   handlePeerColors() {
     let lastHelpPeerColors;
     const onHelpPeerColors = (helpPeerColors = lastHelpPeerColors) => {
-      const user = apiManagerProxy.getUser(rootScope.myId.toUserId());
+      const user = backend.users.peekUser(backend.session.peekMyId().toUserId());
       setPeerColors(helpPeerColors.colors, user);
       lastHelpPeerColors = helpPeerColors;
     };
@@ -497,7 +496,7 @@ export const webAppsAndAuthMethods = {
     const chat = chatContainer && this.chats.find((chat) => chat.container === chatContainer);
     const peerId = chat?.peerId;
     const mid = +possibleBubble.dataset.mid;
-    const message = possibleBubble.message || (peerId && apiManagerProxy.getMessageByPeer(peerId, mid));
+    const message = possibleBubble.message || (peerId && backend.messages.peekMessageByPeer(peerId, mid));
     return {
       peerId,
       mid,

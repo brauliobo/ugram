@@ -38,7 +38,6 @@ import appDialogsManager from '@lib/appDialogsManager';
 import idleController from '@helpers/idleController';
 import EventListenerBase from '@helpers/eventListenerBase';
 import callsController from '@lib/calls/callsController';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import paymentsWrapCurrencyAmount from '@helpers/paymentsWrapCurrencyAmount';
 import findUpClassName from '@helpers/dom/findUpClassName';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
@@ -52,7 +51,7 @@ import {savedReactionTags} from '@components/chat/reactions';
 import {wrapSlowModeLeftDuration} from '@components/wrappers/wrapDuration';
 import showChatToast from '@components/chat/chatToast';
 import anchorCallback from '@helpers/dom/anchorCallback';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 import {JoinChatBotResultKind, TypingActionKind} from '@backend/model';
 import PopupPremium from '@components/popups/premium';
 import {getCurrentAccount} from '@lib/accounts/getCurrentAccount';
@@ -85,6 +84,7 @@ import {listenersAndDndMethods} from '@lib/appImManager/listenersAndDnd';
 import {openAndBackgroundMethods} from '@lib/appImManager/openAndBackground';
 import {chatSwitchingMethods} from '@lib/appImManager/chatSwitching';
 import {typingAndStatusMethods} from '@lib/appImManager/typingAndStatus';
+import uiEvents, {UI_EVENTS} from '@/ui/uiEvents';
 
 export {
   MAX_CACHED_CHATS,
@@ -117,7 +117,7 @@ export class AppImManager extends EventListenerBase {
   }
 
   get myId() {
-    return rootScope.myId;
+    return backend.session.peekMyId();
   }
 
   get chat() {
@@ -125,7 +125,7 @@ export class AppImManager extends EventListenerBase {
   }
 
   showLimitReplacedToast(limitType, subtitleKey, subtitlePremiumKey) {
-    if(rootScope.premium) {
+    if(backend.session.peekPremium()) {
       toastNew({langPackKey: subtitlePremiumKey});
       return;
     }
@@ -183,8 +183,8 @@ export class AppImManager extends EventListenerBase {
     this.scheduleStandbyChatPrewarm();
     appNavigationController.onHashChange = this.onHashChange;
     this.setSettings();
-    rootScope.addEventListener('settings_updated', this.setSettings);
-    rootScope.addEventListener('join_conference', (input) => void this.joinConference(input).catch(noop));
+    backend.events.addEventListener(BACKEND_EVENTS.SETTINGS_UPDATED, this.setSettings);
+    uiEvents.addEventListener(UI_EVENTS.JOIN_CONFERENCE, (input) => void this.joinConference(input).catch(noop));
     const onPremiumToggle = (isPremium) => {
       if(document.body.classList.contains('is-premium') === isPremium) {
         return;
@@ -192,8 +192,8 @@ export class AppImManager extends EventListenerBase {
       document.body.classList.toggle('is-premium', isPremium);
       this.dispatchEvent('premium_toggle', isPremium);
     };
-    rootScope.addEventListener('premium_toggle', onPremiumToggle);
-    rootScope.addEventListener('join_chat_webview_decision', (update) => {
+    backend.events.addEventListener(BACKEND_EVENTS.PREMIUM_TOGGLE, onPremiumToggle);
+    backend.events.addEventListener(BACKEND_EVENTS.JOIN_CHAT_WEBVIEW_DECISION, (update) => {
       const flow = this.joinChatFlowsByQueryId.get(String(update.query_id));
       if(!flow) {
         return;
@@ -208,7 +208,7 @@ export class AppImManager extends EventListenerBase {
       const hadOpenWebApp = flow.isWebAppOpen;
       this.closeJoinChatFlow(flow);
       const peerId = backend.model.peer.peerId(update.peer);
-      const peer = apiManagerProxy.getPeer(peerId);
+      const peer = backend.peers.peekPeer(peerId);
       const isBroadcast = backend.model.peer.isBroadcast(peer) && !backend.model.peer.isForbidden(peer);
       const langPackKey = resultKind === JoinChatBotResultKind.APPROVED ?
         (isBroadcast ? 'GroupRequestApprovedChannel' : 'GroupRequestApproved') :
@@ -221,7 +221,7 @@ export class AppImManager extends EventListenerBase {
         void this.open({peerId});
       }
     });
-    onPremiumToggle(rootScope.premium);
+    onPremiumToggle(backend.session.peekPremium());
     backend.session.getPremium().then(onPremiumToggle);
     useHeavyAnimationCheck(() => {
       animationIntersector.setOnlyOnePlayableGroup('lock');
@@ -232,7 +232,7 @@ export class AppImManager extends EventListenerBase {
     });
     themeController.AppBackgroundTab = AppBackgroundTab;
     themeController.appChatBackground = appChatBackground;
-    if(IS_FIREFOX && apiManagerProxy.oldVersion && compareVersion(apiManagerProxy.oldVersion, '1.4.3') === -1) {
+    if(IS_FIREFOX && backend.session.peekOldVersion() && compareVersion(backend.session.peekOldVersion(), '1.4.3') === -1) {
       this.deleteFilesIterative((response) => {
         return response.headers.get('Content-Type') === 'image/svg+xml';
       }).then(() => {
@@ -277,16 +277,16 @@ export class AppImManager extends EventListenerBase {
         skipAnimation: true
       });
     });
-    rootScope.addEventListener('choosing_sticker', (choosing) => {
+    uiEvents.addEventListener(UI_EVENTS.CHOOSING_STICKER, (choosing) => {
       this.setChoosingStickerTyping(!choosing);
     });
-    rootScope.addEventListener('peer_title_edit', ({peerId, threadId}) => {
+    backend.events.addEventListener(BACKEND_EVENTS.PEER_TITLE_EDIT, ({peerId, threadId}) => {
       if(this.chat?.peerId === peerId && !threadId && this.tabId !== undefined) {
         this.overrideHash(peerId);
       }
     });
     this.activeTypingKeys = new Set();
-    rootScope.addEventListener('peer_typings', ({peerId, threadId, typings}) => {
+    backend.events.addEventListener(BACKEND_EVENTS.PEER_TYPINGS, ({peerId, threadId, typings}) => {
       const typingKey = threadId ? `${peerId}_${threadId}` : `${peerId}`;
       if(typings?.length) {
         this.activeTypingKeys.add(typingKey);
@@ -321,7 +321,7 @@ export class AppImManager extends EventListenerBase {
         }
       }
     });
-    rootScope.addEventListener('message_error', ({peerId, error}) => {
+    backend.events.addEventListener(BACKEND_EVENTS.MESSAGE_ERROR, ({peerId, error}) => {
       if(error.type.includes('SLOWMODE_WAIT')) {
         const time = +error.type.split('_').pop();
         confirmationPopup({
@@ -336,7 +336,7 @@ export class AppImManager extends EventListenerBase {
         });
       }
     });
-    rootScope.addEventListener('ephemeral_send_error', ({retryId}) => {
+    backend.events.addEventListener(BACKEND_EVENTS.EPHEMERAL_SEND_ERROR, ({retryId}) => {
       const retry = anchorCallback(() => {
         hideToast();
         backend.messages.retryEphemeralMessage(retryId).catch(noop);
@@ -346,14 +346,14 @@ export class AppImManager extends EventListenerBase {
       content.append(i18n('Ephemeral.SendFailed'), ' ', retry);
       toast(content, undefined, 6000);
     });
-    rootScope.addEventListener('ephemeral_send_blocked', ({reason}) => {
+    backend.events.addEventListener(BACKEND_EVENTS.EPHEMERAL_SEND_BLOCKED, ({reason}) => {
       toastNew({
         langPackKey: reason === 'ambiguous' ?
           'Ephemeral.CommandAmbiguous' :
           'Ephemeral.SendUnavailable'
       });
     });
-    rootScope.addEventListener('file_speed_limited', ({increaseTimes, isUpload}) => {
+    backend.events.addEventListener(BACKEND_EVENTS.FILE_SPEED_LIMITED, ({increaseTimes, isUpload}) => {
       const {hide} = showChatToast({
         icon: 'premium_speed',
         title: i18n(isUpload ? 'UploadSpeedLimited' : 'DownloadSpeedLimited'),
@@ -371,13 +371,13 @@ export class AppImManager extends EventListenerBase {
     this.addEventListener('chat_changing', ({to}) => {
       this.toggleChatGradientAnimation(to);
     });
-    rootScope.addEventListener('service_notification', (update) => {
+    backend.events.addEventListener(BACKEND_EVENTS.SERVICE_NOTIFICATION, (update) => {
       confirmationPopup({
         button: {langKey: 'OK', isCancel: true},
         description: wrapRichText(update.message)
       });
     });
-    rootScope.addEventListener('payment_sent', async({peerId, mid, receiptMessage}) => {
+    backend.events.addEventListener(BACKEND_EVENTS.PAYMENT_SENT, async({peerId, mid, receiptMessage}) => {
       const message = await backend.messages.getMessageByPeer(peerId, mid);
       if(!message) {
         return;
@@ -446,7 +446,7 @@ export class AppImManager extends EventListenerBase {
         return;
       }
       const {mid, peerId} = bubble.dataset;
-      const message = apiManagerProxy.getMessageByPeer(peerId.toPeerId(), +mid);
+      const message = backend.messages.peekMessageByPeer(peerId.toPeerId(), +mid);
       const canForward = await backend.messages.canForward(message);
       const entity = ENTITY_ELEMENT_MAP.get(element);
       const timestamp = entity.date;
@@ -473,7 +473,7 @@ export class AppImManager extends EventListenerBase {
             withTime: true,
             onPick: (_timestamp) => {
               backend.messages.forwardMessages({
-                peerId: rootScope.myId,
+                peerId: backend.session.peekMyId(),
                 scheduleDate: _timestamp,
                 mids: [message.mid],
                 fromPeerId: message.peerId
@@ -483,7 +483,7 @@ export class AppImManager extends EventListenerBase {
                 textElement: i18n('ReminderScheduled', [
                   anchorCallback(() => {
                     hide();
-                    this.openScheduled(rootScope.myId);
+                    this.openScheduled(backend.session.peekMyId());
                   })
                 ]),
                 duration: 5000
@@ -525,7 +525,7 @@ export class AppImManager extends EventListenerBase {
         }
       });
     });
-    rootScope.addEventListener('sticker_updated', ({type, faved, limitReached}) => {
+    backend.events.addEventListener(BACKEND_EVENTS.STICKER_UPDATED, ({type, faved, limitReached}) => {
       if(type === 'faved') {
         if(faved && limitReached) {
           this.showLimitReplacedToast('favedStickers', 'LimitReachedFavoriteStickersSubtitle', 'LimitReachedFavoriteStickersSubtitlePremium');
@@ -540,14 +540,14 @@ export class AppImManager extends EventListenerBase {
         });
       }
     });
-    rootScope.addEventListener('gif_updated', ({saved, limitReached}) => {
+    backend.events.addEventListener(BACKEND_EVENTS.GIF_UPDATED, ({saved, limitReached}) => {
       if(saved && limitReached) {
         this.showLimitReplacedToast('gifs', 'LimitReachedFavoriteGifsSubtitle', 'LimitReachedFavoriteGifsSubtitlePremium');
         return;
       }
       toastNew({langPackKey: saved ? 'GifSavedHint' : 'RemovedGIFFromFavorites'});
     });
-    apiManagerProxy.addEventListener('notificationBuild', async(options) => {
+    backend.session.onNotificationBuild(async(options) => {
       if('message' in options) {
         const {accountNumber} = options;
         const isForum = await backend.forAccount(accountNumber).peers.isForum(options.message.peerId);
@@ -597,7 +597,7 @@ export class AppImManager extends EventListenerBase {
       document.body.classList.toggle('has-chat', !!peerId);
       emojiAnimationContainer.textContent = '';
       this.overrideHash(peerId);
-      apiManagerProxy.updateTabState('chatPeerIds', this.chats.map((chat) => chat.peerId).filter(Boolean));
+      backend.session.updateTabState('chatPeerIds', this.chats.map((chat) => chat.peerId).filter(Boolean));
     });
     this.chatPositions = {};
     if(IS_CALL_SUPPORTED || IS_GROUP_CALL_SUPPORTED) {
@@ -609,13 +609,13 @@ export class AppImManager extends EventListenerBase {
     this.audioAssetPlayer = new AudioAssetPlayer({
       message_sent: 'message_sent.mp3'
     });
-    rootScope.addEventListener('message_sent', () => {
+    backend.events.addEventListener(BACKEND_EVENTS.MESSAGE_SENT, () => {
       const [appSettings] = useAppSettings();
       if(!appSettings.notifications.sentMessageSound) {
         return;
       }
-      const currentTab = apiManagerProxy.getTabState();
-      const accountOtherTabs = apiManagerProxy.getAllTabStates().filter(
+      const currentTab = backend.session.peekTabState();
+      const accountOtherTabs = backend.session.peekAllTabStates().filter(
         (tab) => tab.accountNumber === currentTab.accountNumber && tab.id !== currentTab.id
       );
       if(

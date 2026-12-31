@@ -1,7 +1,6 @@
 import animationIntersector from '@components/animationIntersector';
 import wrapSticker from '@components/wrappers/sticker';
 import liteMode from '@helpers/liteMode';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import LottiePlayer, {getLottiePixelRatio} from '@lib/lottie/lottiePlayer';
 import rootScope from '@lib/rootScope';
 import assumeType from '@helpers/assumeType';
@@ -62,7 +61,7 @@ export const wrapEmojiMethods = {
     // If the doc is already cached locally with a URL, the media will appear
     // (almost) instantly — playing a fade-in over already-visible content reads
     // as a blink, so we skip it in that case.
-    const cacheContext = apiManagerProxy.getCacheContext(doc);
+    const cacheContext = backend.files.peekCacheContext(doc);
     const isAlreadyAvailable = !!(cacheContext.downloaded && cacheContext.url);
     const loadStickerMiddleware = willHaveSyncedPlayer ? middleware.create().get(() => {
       return !!syncedPlayer.middlewares.size;

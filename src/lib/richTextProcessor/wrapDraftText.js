@@ -1,6 +1,5 @@
 import backend from '@backend';
 import {EntityKind} from '@backend/model';
-import rootScope from '@lib/rootScope';
 import wrapRichText from '@lib/richTextProcessor/wrapRichText';
 
 export default function wrapDraftText(text, options = {}) {
@@ -9,7 +8,7 @@ export default function wrapDraftText(text, options = {}) {
   }
   const entityModel = backend.model.entity;
   let entities = options.entities;
-  if(entities && !rootScope.premium && options.wrappingForPeerId !== rootScope.myId) {
+  if(entities && !backend.session.peekPremium() && options.wrappingForPeerId !== backend.session.peekMyId()) {
     entities = entities.filter((entity) => entityModel.kind(entity) !== EntityKind.CUSTOM_EMOJI);
   }
   const fragment = wrapRichText(text, Object.assign({}, options, {

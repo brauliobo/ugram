@@ -1,7 +1,6 @@
 import appSidebarLeft, {LEFT_COLUMN_ACTIVE_CLASSNAME} from '@components/sidebarLeft';
 import appSidebarRight, {RIGHT_COLUMN_ACTIVE_CLASSNAME} from '@components/sidebarRight';
 import mediaSizes, {ScreenSize} from '@helpers/mediaSizes';
-import rootScope from '@lib/rootScope';
 import {getPeer} from '@stores/peers';
 import Chat from '@components/chat/chat';
 import {ChatType} from '@components/chat/chatType';
@@ -14,9 +13,7 @@ import disableTransition from '@helpers/dom/disableTransition';
 import whichChild from '@helpers/dom/whichChild';
 import {toastNew} from '@components/toast';
 import pause from '@helpers/schedulers/pause';
-import {NULL_PEER_ID} from '@appManagers/constants';
 import appDialogsManager from '@lib/appDialogsManager';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import animationIntersector from '@components/animationIntersector';
 import {setChatMediaSuspended} from '@helpers/idleSuspension';
 import liteMode from '@helpers/liteMode';
@@ -33,6 +30,7 @@ import {
 } from '@lib/appImManager/shared';
 import backend from '@backend';
 import {PeerFromMessageKind} from '@backend/model';
+import {NULL_PEER_ID} from '@backend/constants';
 
 export const chatSwitchingMethods = {
   saveChatPosition(chat) {
@@ -551,7 +549,7 @@ export const chatSwitchingMethods = {
     const {peerId} = options;
     // * replenish `min` peer
     if(peerId && options.stack) {
-      const peer = apiManagerProxy.getPeer(peerId);
+      const peer = backend.peers.peekPeer(peerId);
       const isMin = backend.model.peer.isMin(peer);
       if(isMin && peerId.isUser()) {
         await backend.users.fetchUsers([backend.model.input.peerFromMessage({
@@ -766,9 +764,9 @@ export const chatSwitchingMethods = {
     peerId = options.peerId = await this.resolvePeerMigratedTo(peerId);
     if(!options.type) {
       if(options.threadId) {
-        if(options.peerId === rootScope.myId) {
+        if(options.peerId === backend.session.peekMyId()) {
           options.type = ChatType.Saved;
-        } else if(!apiManagerProxy.isForum(options.peerId) && !apiManagerProxy.isBotforum(options.peerId)) {
+        } else if(!backend.peers.peekIsForum(options.peerId) && !backend.peers.peekIsBotforum(options.peerId)) {
           options.type = ChatType.Discussion;
         }
       }
@@ -805,7 +803,7 @@ export const chatSwitchingMethods = {
   },
 
   async toggleViewAsMessages(peerId, enabled) {
-    if(peerId === rootScope.myId) {
+    if(peerId === backend.session.peekMyId()) {
       setAppState('settings', 'savedAsForum', !enabled);
     } else {
       await backend.chats.toggleViewForumAsMessages(peerId.toChatId(), enabled);

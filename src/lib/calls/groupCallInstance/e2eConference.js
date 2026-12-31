@@ -1,8 +1,7 @@
-import rootScope from '@lib/rootScope';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
 import {deserializeGroupCallMessage, serializeGroupCallMessage} from '@lib/calls/e2e/groupCallMessage';
 import {randomLong} from '@helpers/random';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 
 // If a conference poller hasn't reached the server in this long while the call
 // is alive, the watchdog forces recovery. Comfortably past the poll cadences
@@ -20,7 +19,7 @@ export const e2eConferenceMethods = {
       if(String(event.groupCallId) !== String(this.id) || !this.e2e) return;
       void this.receiveEncryptedGroupCallMessage(event.fromId, event.encryptedMessage);
     };
-    rootScope.addEventListener('group_call_encrypted_message', this.onEncryptedGroupCallMessage);
+    backend.events.addEventListener(BACKEND_EVENTS.GROUP_CALL_ENCRYPTED_MESSAGE, this.onEncryptedGroupCallMessage);
     worker.addEventListener('status', (ev) => {
       this.e2eStatus = ev.status;
       this.dispatchEvent('e2eStatus', ev.status);
@@ -53,7 +52,7 @@ export const e2eConferenceMethods = {
         });
       }
     });
-    rootScope.addEventListener('group_call_chain_blocks', ({callId, subChainId, blocks, nextOffset}) => {
+    backend.events.addEventListener(BACKEND_EVENTS.GROUP_CALL_CHAIN_BLOCKS, ({callId, subChainId, blocks, nextOffset}) => {
       if(callId !== this.id || !this.e2e) {
         return;
       }

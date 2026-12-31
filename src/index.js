@@ -5,6 +5,7 @@
 // a non-painting tab still boots
 import '@helpers/dom/previewUnfreeze';
 import '@helpers/dom/previewRaf';
+import '@/backends/telegram/register';
 import App from '@config/app';
 import blurActiveElement from '@helpers/dom/blurActiveElement';
 import { IS_STICKY_INPUT_BUGGED } from '@helpers/dom/fixSafariStickyInputFocusing';
@@ -26,7 +27,6 @@ import {setLocalCacheWorkerProvider} from '@/ugram/storage/localCacheWorkerClien
 import {telegramRecordCodec} from '@/backends/telegram/storage/recordCodec';
 import '@lib/debug/mountLogExport'; // main-thread-only: wires window.downloadLogs / collectLogs
 import '@lib/debug/memoryReport'; // main-thread-only: wires window.memoryReport
-import apiManagerProxy from '@lib/apiManagerProxy';
 import themeController from '@helpers/themeController';
 import overlayCounter from '@helpers/overlayCounter';
 import { getAppWindow, onAppWindowChange } from '@helpers/appWindow';
@@ -86,12 +86,10 @@ import {installIdleSuspension} from '@helpers/idleSuspension';
 import installElectronWindowShell from '@helpers/electronWindowShell';
 import {applyPopoutLayoutClass, getPopoutParams} from '@lib/popoutBridge';
 import '@components/popups/instanceDeactivated.scss';
-import backend, {registerProvider} from '@backend';
-import {createTelegramProvider} from '@/backends/telegram/index';
+import backend from '@backend';
 import {AuthStateKind, SearchFilterKind} from '@backend/model';
 import {registerUiPorts} from '@/ui/registerUiPorts';
 
-registerProvider(createTelegramProvider(), {activate: true});
 registerUiPorts();
 // import commonStateStorage from '@lib/commonStateStorage';
 // import { STATE_INIT } from '@config/state';
@@ -107,7 +105,7 @@ IMAGE_MIME_TYPES_SUPPORTED_PROMISE.then((mimeTypes) => {
         MEDIA_MIME_TYPES_SUPPORTED.add(mimeType);
     });
     console.log('Supported image mime types', IMAGE_MIME_TYPES_SUPPORTED);
-    apiManagerProxy.sendEnvironment();
+    backend.session.sendEnvironment();
 });
 // * Randomly choose a version if user came from a search engine
 function randomlyChooseVersionFromSearch() {
@@ -514,7 +512,7 @@ window['showIconLibrary'] = async () => {
     // * (2) check app version & apply cached langPack in parallel
     // * (3) dispatch active account state to worker without blocking cached UI boot
     // * (4) exit if deactivated by version
-    const {accountNumber: currentAccountNumber, stateResult} = await apiManagerProxy.loadCurrentAccountState();
+    const {accountNumber: currentAccountNumber, stateResult} = await backend.session.loadCurrentAccountState();
     // Ensure IM bundle pre-import is kicked off as soon as signed-in state is confirmed.
     if(!bootstrapImImportPromise && backend.model.auth.stateKind(stateResult?.state?.authState) === AuthStateKind.SIGNED_IN) {
         bootstrapImImportPromise = import('./pages/bootstrapIm');
@@ -535,9 +533,9 @@ window['showIconLibrary'] = async () => {
     }
     // Fire active account state immediately to the worker and let accounts 2..4
     // follow in the background — do not block first paint on worker ACK.
-    void apiManagerProxy.sendAccountState(currentAccountNumber, stateResult);
-    void apiManagerProxy.loadAllStates().then((allStates) => {
-        void apiManagerProxy.sendAllStates(allStates, currentAccountNumber);
+    void backend.session.sendAccountState(currentAccountNumber, stateResult);
+    void backend.session.loadAllStates().then((allStates) => {
+        void backend.session.sendAllStates(allStates, currentAccountNumber);
     }).catch(() => {});
     const setUnreadMessagesText = () => {
         const text = I18n.format('UnreadMessages', true);
@@ -551,7 +549,7 @@ window['showIconLibrary'] = async () => {
     I18n.setTimeFormat(appSettings.timeFormat);
     onLanguageApply();
     rootScope.addEventListener('language_apply', onLanguageApply);
-    apiManagerProxy.onLanguageChange(I18n.getLastRequestedLangCode());
+    backend.settings.notifyLanguageChange(I18n.getLastRequestedLangCode());
     const [, setHasFoldersSidebar] = useHasFoldersSidebar();
     setHasFoldersSidebar(!!appSettings.tabsInSidebar);
     backend.session.getPremium().then((isPremium) => {
@@ -612,7 +610,7 @@ window['showIconLibrary'] = async () => {
         console.log('Will mount auth page:', authState._, Date.now() / 1000);
         (async () => {
             const totalAccounts = await AccountController.getTotalAccounts();
-            const hasSomeonePremium = await apiManagerProxy.hasSomeonePremium();
+            const hasSomeonePremium = await backend.session.hasSomeonePremium();
             const maxAccountNumber = hasSomeonePremium ? MAX_ACCOUNTS_PREMIUM : MAX_ACCOUNTS_FREE;
             const currentAccount = getCurrentAccount();
             if (currentAccount > Math.min(maxAccountNumber, totalAccounts + 1)) {

@@ -2,7 +2,6 @@ import {getGroupCallAudioAssetPort} from '@lib/calls/ports';
 import { MOUNT_CLASS_TO } from '@config/debug';
 import EventListenerBase from '@helpers/eventListenerBase';
 import { logger } from '@lib/logger';
-import rootScope from '@lib/rootScope';
 import GroupCallInstance from '@lib/calls/groupCallInstance';
 import GROUP_CALL_STATE from '@lib/calls/groupCallState';
 import createMainStreamManager from '@lib/calls/helpers/createMainStreamManager';
@@ -11,7 +10,6 @@ import { generateSsrc } from '@lib/calls/localConferenceDescription';
 import { EncryptWorkerHost } from '@lib/calls/e2e/encryptWorkerHost';
 import { randomBytes } from '@lib/calls/e2e/crypto';
 import { PrivateKey } from '@lib/calls/e2e/keys';
-import { NULL_PEER_ID } from '@appManagers/constants';
 import {
     extractBlocksFromUpdates,
     findInputGroupCallFromUpdates,
@@ -19,7 +17,8 @@ import {
     isDirectGroupCallInput,
     validateConferenceCallInput
 } from '@lib/calls/groupCallSignaling';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
+import {NULL_PEER_ID} from '@backend/constants';
 const IS_MUTED = true;
 // How long after ICE reaches `connected` we still allow the full RTCPeerConnection
 // (which only flips to `connected` once DTLS completes) to come up before we treat
@@ -46,7 +45,7 @@ export class GroupCallsController extends EventListenerBase {
         this.audioAsset = options.audioAsset || (options.getAudioAsset || getGroupCallAudioAssetPort())();
         this.createPttController = options.createPttController;
         this.log = logger('GCC');
-        rootScope.addEventListener('group_call_update', (groupCall) => {
+        backend.events.addEventListener(BACKEND_EVENTS.GROUP_CALL_UPDATE, (groupCall) => {
             const { currentGroupCall } = this;
             if ((currentGroupCall === null || currentGroupCall === void 0 ? void 0 : currentGroupCall.id) === groupCall.id) {
                 currentGroupCall.groupCall = groupCall;
@@ -55,7 +54,7 @@ export class GroupCallsController extends EventListenerBase {
                 }
             }
         });
-        rootScope.addEventListener('group_call_participant', ({ groupCallId, participant }) => {
+        backend.events.addEventListener(BACKEND_EVENTS.GROUP_CALL_PARTICIPANT, ({ groupCallId, participant }) => {
             const { currentGroupCall } = this;
             if ((currentGroupCall === null || currentGroupCall === void 0 ? void 0 : currentGroupCall.id) === groupCallId) {
                 currentGroupCall.onParticipantUpdate(participant /* , this.doNotDispatchParticipantUpdate */);
@@ -140,7 +139,7 @@ export class GroupCallsController extends EventListenerBase {
                     this.setCurrentGroupCall(null);
                     this.stopConnectingSound();
                     this.audioAsset.play({ name: 'end' });
-                    rootScope.dispatchEvent('chat_update', currentGroupCall.chatId);
+                    backend.events.emit(BACKEND_EVENTS.CHAT_UPDATE, currentGroupCall.chatId);
                 }
             });
             currentGroupCall.groupCall = await backend.calls.getGroupCallFull(groupCallId);

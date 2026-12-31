@@ -1,9 +1,9 @@
-import {FOLDER_ID_ALL} from '@appManagers/constants';
 import {getAppSidebarLeft} from '@components/sidebarLeft/getAppSidebarLeft';
 import {tabRegistry} from '@components/solidJsTabs/tabRegistry';
 import {bindActiveWindowListener} from '@helpers/appWindow';
 import overlayCounter from '@helpers/overlayCounter';
 import {foldersSource} from '@stores/folders';
+import {FOLDER_ID_ALL} from '@backend/constants';
 
 export const DESKTOP_SHORTCUTS_SYMBOL = Symbol.for('ugram.desktopShortcuts.v1');
 

@@ -13,7 +13,6 @@ import {renderImageFromUrlPromise} from '@helpers/dom/renderImageFromUrl';
 import {doubleRaf, fastRaf, fastRafPromise} from '@helpers/schedulers';
 import liteMode from '@helpers/liteMode';
 import Modes from '@config/modes';
-import {FOLDER_ID_ALL, FOLDER_ID_ARCHIVE, REAL_FOLDERS} from '@appManagers/constants';
 import appNavigationController from '@components/appNavigationController';
 import wrapStickerEmoji from '@components/wrappers/stickerEmoji';
 import pause from '@helpers/schedulers/pause';
@@ -29,6 +28,7 @@ import {fastSmoothScrollToStart} from '@helpers/fastSmoothScroll';
 import {foldersSource} from '@stores/folders';
 import {getFolderTitleTextColor} from '@lib/appDialogsManager/shared';
 import backend from '@backend';
+import {FOLDER_ID_ALL, FOLDER_ID_ARCHIVE, REAL_FOLDERS} from '@backend/constants';
 
 export const foldersAndFiltersMethods = {
   onRef(scrollableContext) {

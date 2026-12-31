@@ -1,17 +1,14 @@
-import rootScope from '@lib/rootScope';
 import appImManager, {APP_TABS} from '@lib/appImManager';
 import SetTransition from '@components/singleTransition';
 import findUpTag from '@helpers/dom/findUpTag';
 import appSidebarLeft from '@components/sidebarLeft';
 import {simulateClickEvent} from '@helpers/dom/clickEvent';
 import IS_TOUCH_SUPPORTED from '@environment/touchSupport';
-import {FOLDER_ID_ARCHIVE} from '@appManagers/constants';
 import mediaSizes from '@helpers/mediaSizes';
 import appNavigationController from '@components/appNavigationController';
 import appSidebarRight from '@components/sidebarRight';
 import deferredPromise from '@helpers/cancellablePromise';
 import cancelEvent from '@helpers/dom/cancelEvent';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import AppSharedMediaTab from '@components/sidebarRight/tabs/sharedMediaTab';
 import {dispatchHeavyAnimationEvent} from '@hooks/useHeavyAnimationCheck';
 import shake from '@helpers/dom/shake';
@@ -26,6 +23,7 @@ import {coordinateForumNavigation, getClickedRecentForumTopicId} from '@componen
 import {findDialogListElement} from '@lib/appDialogsManager/shared';
 import {getPlatformShell} from '@/ugram/platform';
 import backend from '@backend';
+import {FOLDER_ID_ARCHIVE} from '@backend/constants';
 
 export const forumAndClickMethods = {
   async toggleForumTab(newTab, hideTab = this.forumTab) {
@@ -110,7 +108,7 @@ export const forumAndClickMethods = {
   },
 
   async toggleForumTabByPeerIdInternal(peerId, show, asInnerIfAsMessages, ForumTabConstructorOverride) {
-    if(peerId === rootScope.myId) {
+    if(peerId === backend.session.peekMyId()) {
       const tab = appSidebarLeft.getTab(AppSharedMediaTab);
       if(show === true || (show === undefined && !tab)) {
         AppSharedMediaTab.open(appSidebarLeft, peerId, true);
@@ -123,7 +121,7 @@ export const forumAndClickMethods = {
       return;
     }
     const chat = !peerId.isUser() ?
-      apiManagerProxy.getChat(peerId.toChatId()) :
+      backend.chats.peekChat(peerId.toChatId()) :
       undefined;
     const community = backend.model.peer.isCommunity(chat) ? chat : undefined;
     const isCommunity = !!community;
@@ -309,7 +307,7 @@ export const forumAndClickMethods = {
         return;
       }
       const community = !peerId.isUser() ?
-        apiManagerProxy.getChat(peerId.toChatId()) :
+        backend.chats.peekChat(peerId.toChatId()) :
         undefined;
       if(
         backend.model.peer.isCommunity(community) &&
@@ -339,9 +337,9 @@ export const forumAndClickMethods = {
         cancelEvent(e);
         return;
       }
-      const peer = apiManagerProxy.getPeer(peerId);
+      const peer = backend.peers.peekPeer(peerId);
       const linkedChat = backend.model.peer.isMonoforum(peer) && peer.linked_monoforum_id ?
-        apiManagerProxy.getChat(peer.linked_monoforum_id) :
+        backend.chats.peekChat(peer.linked_monoforum_id) :
         undefined;
       if(
         backend.model.peer.isChannel(linkedChat) &&
