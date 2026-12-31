@@ -16,7 +16,6 @@ import placeCaretAtEnd from '@helpers/dom/placeCaretAtEnd';
 import cancelEvent from '@helpers/dom/cancelEvent';
 import {i18n} from '@lib/langPack';
 import {getMiddleware} from '@helpers/middleware';
-import getHistoryStorageKey, {getHistoryStorageType} from '@appManagers/utils/messages/getHistoryStorageKey';
 import {NULL_PEER_ID} from '@appManagers/constants';
 import {ChatType} from './chatType';
 import {isAppOffline, subscribeConnectivity} from '@/ugram/storage/localHistorySyncer';
@@ -304,7 +303,7 @@ export function createSearchController(props, inputSearch, results) {
       result = await runLocalSearch();
       localResult = result;
     } else {
-      const key = getHistoryStorageKey({type: getHistoryStorageType(requestHistoryOptions), ...requestHistoryOptions});
+      const key = backend.model.message.historyStorageKey({type: backend.model.message.historyStorageType(requestHistoryOptions), ...requestHistoryOptions});
       backend.messages.toggleHistoryKeySubscription(key, true);
       const shouldRunLocal = isFirstPage && (isScopedThisChat || Boolean(requestHistoryOptions.query?.trim()));
       const localPromise = shouldRunLocal ? runLocalSearch() : Promise.resolve(null);

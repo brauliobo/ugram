@@ -241,4 +241,28 @@ describe('W2b Input* payload parity and model helpers', () => {
       backend.model.input.draft({date: 2, message: 'a'})
     )).toBe(true);
   });
+
+  it('covers N1 Telegram ID, storage key, config limit, command, and poll restriction helpers', () => {
+    expect(backend.model.message.clearId(100, false)).toBe(100);
+    expect(backend.model.message.isTempId(10.5)).toBe(true);
+    expect(backend.model.message.isTempId(10)).toBe(false);
+    expect(backend.model.message.historyStorageType({peerId: 1})).toBe('history');
+    expect(backend.model.message.historyStorageKey({type: 'history', peerId: 1})).toBe('history_1');
+    expect(backend.model.dialog.key({_: 'forumTopic', id: 7})).toBe(7);
+    expect(backend.model.peer.appConfigLimit({recommended_channels_limit_default: 10}, 'recommendedChannels', false)).toBe(10);
+    expect(backend.model.keyboard.inlineQueryId('q1', 'r2')).toBe('q1_r2');
+    expect(backend.model.keyboard.resolveEphemeralCommand('hello', [])).toEqual({state: 'none'});
+    expect(backend.model.poll.parseVoteRestrictionError('POLL_SUBSCRIBERS_ONLY')).toBe('subscribersOnly');
+    expect(backend.model.poll.isExpiringVoteRestriction('subscribersOnly')).toBe(true);
+    expect(backend.model.poll.isExpiringVoteRestriction('countries')).toBe(false);
+    expect(backend.model.poll.voteRestrictionExpiryMs()).toBe(10 * 60 * 1000);
+    expect(backend.model.poll.isVoteRestrictionActive({restriction: 'countries', updatedAt: 0}, Date.now())).toBe(true);
+    expect(backend.model.poll.activeVoteRestriction({
+      restriction: 'countries',
+      hasVoted: false,
+      closed: false,
+      creator: false,
+      isRegularMessage: true
+    })).toBe('countries');
+  });
 });

@@ -13,7 +13,6 @@ import setInnerHTML from '@helpers/dom/setInnerHTML';
 import renderMediaWithFadeIn from '@helpers/dom/renderMediaWithFadeIn';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import wrapRichText from '@lib/richTextProcessor/wrapRichText';
-import generateQId from '@appManagers/utils/inlineBots/generateQId';
 import appDownloadManager from '@lib/appDownloadManager';
 import wrapPhoto from '@components/wrappers/photo';
 import { i18n } from '@lib/langPack';
@@ -37,7 +36,7 @@ export default class InlineHelper extends AutocompleteHelper {
                     return false;
                 const { peerId, botId, queryId } = this.list.dataset;
                 return this.chat.input.getReadyToSend(() => {
-                    const queryAndResultIds = generateQId(queryId, target.dataset.resultId);
+                    const queryAndResultIds = backend.model.keyboard.inlineQueryId(queryId, target.dataset.resultId);
                     backend.bots.sendInlineResult(peerId.toPeerId(), botId, queryAndResultIds, Object.assign(Object.assign({}, this.chat.getMessageSendingParams()), { clearDraft: true }));
                     this.chat.input.onMessageSent(true, true);
                 });

@@ -11,7 +11,6 @@ import mediaSizes, {ScreenSize} from '@helpers/mediaSizes';
 import IS_TOUCH_SUPPORTED from '@environment/touchSupport';
 import animationIntersector from '@components/animationIntersector';
 import deferredPromise from '@helpers/cancellablePromise';
-import getDialogKey from '@appManagers/utils/dialogs/getDialogKey';
 import TopbarSearch from '@components/chat/topbarSearch';
 import AppChatSearchTab from '@components/sidebarLeft/tabs/chatSearchTab';
 import {getAppSidebarLeft} from '@components/sidebarLeft/getAppSidebarLeft';
@@ -77,7 +76,7 @@ export const initMethods = {
       // Preview popup owns its own lifecycle — these callbacks talk to the main appImManager
       // and would close the *real* chat behind the popup if the previewed dialog got dropped.
       this.bubbles.listenerSetter.add(rootScope)('dialog_drop', (dialog) => {
-        if(dialog.peerId === this.peerId && (backend.model.dialog.isDialog(dialog) || this.threadId === getDialogKey(dialog))) {
+        if(dialog.peerId === this.peerId && (backend.model.dialog.isDialog(dialog) || this.threadId === backend.model.dialog.key(dialog))) {
           if(evictIfInactiveWarmChat(this)) {
             return;
           }

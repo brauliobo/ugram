@@ -4,7 +4,6 @@ import {i18n} from '@lib/langPack';
 import findUpClassName from '@helpers/dom/findUpClassName';
 import isSelectionEmpty from '@helpers/dom/isSelectionEmpty';
 import PopupSponsored from '@components/popups/sponsored';
-import getServerMessageId from '@appManagers/utils/messageId/getServerMessageId';
 import appDownloadManager from '@lib/appDownloadManager';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import PopupElement from '@components/popups';
@@ -187,23 +186,23 @@ export async function getUrlToMessage(ctx) {
   if(exportedLink) {
     return {url: exportedLink, isPrivate: !username};
   }
-  const msgId = getServerMessageId(mid);
+  const msgId = backend.model.message.serverId(mid);
   let url = 'https://t.me/';
   if(username) {
     url += username;
     if(isDiscussionFromChannel) {
-      url += `/${getServerMessageId(threadMessage.fwd_from.channel_post)}?comment=${msgId}`;
+      url += `/${backend.model.message.serverId(threadMessage.fwd_from.channel_post)}?comment=${msgId}`;
     } else if(threadId) {
-      url += `/${getServerMessageId(threadId)}/${msgId}`;
+      url += `/${backend.model.message.serverId(threadId)}/${msgId}`;
     } else {
       url += '/' + msgId;
     }
   } else {
     url += 'c/' + peerId.toChatId();
     if(threadMessage) {
-      url += `/${msgId}?thread=${getServerMessageId(threadMessage.mid)}`;
+      url += `/${msgId}?thread=${backend.model.message.serverId(threadMessage.mid)}`;
     } else if(threadId) {
-      url += `/${getServerMessageId(threadId)}/${msgId}`;
+      url += `/${backend.model.message.serverId(threadId)}/${msgId}`;
     } else {
       url += '/' + msgId;
     }

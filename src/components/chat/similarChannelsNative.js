@@ -14,7 +14,6 @@ import showPickUserPopup from '@components/popups/pickUser';
 import PopupPremium from '@components/popups/premium';
 import showTooltip from '@components/tooltip';
 import {appImManager} from '@lib/appImManagerInstance';
-import readAppConfigLimit from '@appManagers/utils/limits/readAppConfigLimit';
 import {readSwrThenFetch} from '@helpers/fromLocalThenFetch';
 import {channelRecommendationsStore} from '@stores/uiQueries';
 import backend from '@backend';
@@ -235,8 +234,8 @@ export function createSimilarChannels(options) {
       Promise.resolve(appConfig),
       Promise.resolve(hidden)
     ]);
-    const defaultLimit = readAppConfigLimit(config, 'recommendedChannels', false);
-    const premiumLimit = readAppConfigLimit(config, 'recommendedChannels', true);
+    const defaultLimit = backend.model.peer.appConfigLimit(config, 'recommendedChannels', false);
+    const premiumLimit = backend.model.peer.appConfigLimit(config, 'recommendedChannels', true);
     if(currentGeneration !== generation || !middleware())
       return;
     if(!messagesChats.chats.length) {

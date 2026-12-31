@@ -1,9 +1,9 @@
-import isEphemeralMessageId from '@appManagers/utils/messageId/isEphemeralMessageId';
+import backend from '@backend';
 export function getMessageSelectionGroup(selectedMids) {
     for (const mids of selectedMids.values()) {
         const mid = mids.values().next().value;
         if (mid !== undefined) {
-            return isEphemeralMessageId(mid);
+            return backend.model.message.isEphemeralId(mid);
         }
     }
 }

@@ -18,7 +18,6 @@ import {getAppWindow} from '@helpers/appWindow';
 import mergeEntities from '@lib/richTextProcessor/mergeEntities';
 import parseEntities from '@lib/richTextProcessor/parseEntities';
 import parseMarkdown from '@lib/richTextProcessor/parseMarkdown';
-import getServerMessageId from '@appManagers/utils/messageId/getServerMessageId';
 import InputFieldAnimated from '@components/inputFieldAnimated';
 import RichInputHandler from '@helpers/dom/richInputHandler';
 import {insertRichTextAsHTML} from '@components/inputField';
@@ -27,7 +26,6 @@ import {createMarkdownCache, handleMarkdownShortcut} from '@helpers/dom/markdown
 import apiManagerProxy from '@lib/apiManagerProxy';
 import mediaSizes from '@helpers/mediaSizes';
 import focusInput from '@helpers/dom/focusInput';
-import resolveEphemeralCommand from '@appManagers/utils/bots/resolveEphemeralCommand';
 import {
   AUTO_COMPLETE_REG_EXP,
   MESSAGE_INPUT_MAX_HEIGHT_DEFAULT,
@@ -216,7 +214,7 @@ export const composerAndAutocompleteMethods = {
         available: backend.model.peer.isUser(bot)
       });
     }
-    return resolveEphemeralCommand(value, candidates);
+    return backend.model.keyboard.resolveEphemeralCommand(value, candidates);
   },
 
   getEphemeralCommandReceiver(value) {
@@ -474,7 +472,7 @@ export const composerAndAutocompleteMethods = {
         foundHelpers.add(this.stickersHelper);
         this.stickersHelper.checkEmoticon(value);
       } else if(!foundHelpers.size && firstChar === '@') {
-        const topMsgId = this.chat.threadId ? getServerMessageId(this.chat.threadId) : undefined;
+        const topMsgId = this.chat.threadId ? backend.model.message.serverId(this.chat.threadId) : undefined;
         const fromStart = !matches[1];
         const includeGuestBots = fromStart && this.canSendGuestChat();
         const result = this.mentionsHelper.checkQuery(

@@ -1,5 +1,3 @@
-import clearMessageId from '@appManagers/utils/messageId/clearMessageId';
-import isEphemeralMessageId from '@appManagers/utils/messageId/isEphemeralMessageId';
 import {ChatType} from '@components/chat/chatType';
 import {readLocalHistoryForRequest} from '@components/chat/localHistory';
 import mergeEphemeralHistoryForRender from '@components/chat/mergeEphemeralHistoryForRender';
@@ -659,10 +657,10 @@ export const BubblesHistoryLoaderMixin = {
       if(clearLocal || clearOutgoing) {
           history = history.filter((fullMid) => {
               const {peerId, mid} = splitFullMid(fullMid);
-              const isEphemeral = isEphemeralMessageId(mid) ||
+              const isEphemeral = backend.model.message.isEphemeralId(mid) ||
                   backend.model.message.isEphemeral(this.chat.getMessageByPeer(peerId, mid));
               return ((!clearLocal || (mid > 0 && !isEphemeral)) &&
-                  (!clearOutgoing || clearMessageId(mid, false) === mid));
+                  (!clearOutgoing || backend.model.message.clearId(mid, false) === mid));
           });
       }
       return history;

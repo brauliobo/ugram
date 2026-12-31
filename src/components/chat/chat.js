@@ -16,7 +16,6 @@ import mediaSizes from '@helpers/mediaSizes';
 import noop from '@helpers/noop';
 import indexOfAndSplice from '@helpers/array/indexOfAndSplice';
 import apiManagerProxy from '@lib/apiManagerProxy';
-import getHistoryStorageKey, {getHistoryStorageType} from '@appManagers/utils/messages/getHistoryStorageKey';
 import {getMiddleware} from '@helpers/middleware';
 import {getAppState} from '@stores/appStateSource';
 import {useAppConfig} from '@stores/appState';
@@ -25,7 +24,6 @@ import useStars from '@stores/stars';
 import namedPromises from '@helpers/namedPromises';
 import {isVerificationBot} from '@components/chat/utils';
 import {isSensitive} from '@helpers/restrictions';
-import {isTempId} from '@appManagers/utils/messages/isTempId';
 import {getPeer} from '@stores/peers';
 import {applyPeerChangeCallback, bindChatChrome, readChatChromeSnapshot} from '@components/chat/chatChrome';
 import {canSendFromPeer, isLikeGroupPeer} from '@stores/peerFlags';
@@ -316,7 +314,7 @@ export default class Chat extends EventListenerBase {
       this.threadId = threadId;
       this.monoforumThreadId = monoforumThreadId;
       this.isForum = apiManagerProxy.isForum(this.peerId);
-      this.isTemporaryThread = isTempId(threadId);
+      this.isTemporaryThread = backend.model.message.isTempId(threadId);
       this.noInput = [ChatType.Static, ChatType.Logs].includes(type);
       this.middlewareHelper.clean();
       this.backgroundHidden = false;
@@ -357,8 +355,8 @@ export default class Chat extends EventListenerBase {
       sameSearch = false;
     }
     const {requestHistoryOptionsPart} = this;
-    const forKey = {type: getHistoryStorageType(requestHistoryOptionsPart), ...requestHistoryOptionsPart};
-    this.changeHistoryStorageKey(getHistoryStorageKey(forKey), getHistoryStorageKey({...forKey, threadId: undefined}));
+    const forKey = {type: backend.model.message.historyStorageType(requestHistoryOptionsPart), ...requestHistoryOptionsPart};
+    this.changeHistoryStorageKey(backend.model.message.historyStorageKey(forKey), backend.model.message.historyStorageKey({...forKey, threadId: undefined}));
     if(options.fromTemporaryThread) {
       return Promise.resolve({
         cached: true,

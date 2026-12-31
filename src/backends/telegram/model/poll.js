@@ -1,4 +1,12 @@
-import {getPollVoteRestrictionPeerId, isRegularPollMessage} from '@appManagers/utils/polls/pollVoteRestriction';
+import {
+  getActivePollVoteRestriction,
+  getPollVoteRestrictionPeerId,
+  isExpiringPollVoteRestriction,
+  isPollVoteRestrictionActive,
+  isRegularPollMessage,
+  parsePollVoteRestrictionError,
+  POLL_VOTE_RESTRICTION_EXPIRY
+} from '@appManagers/utils/polls/pollVoteRestriction';
 
 export default Object.freeze({
   isClosed: (poll) => !!poll?.pFlags?.closed,
@@ -20,5 +28,10 @@ export default Object.freeze({
     _: 'messageMediaPoll',
     poll,
     results
-  })
+  }),
+  activeVoteRestriction: (options) => getActivePollVoteRestriction(options),
+  isExpiringVoteRestriction: (restriction) => !!isExpiringPollVoteRestriction(restriction),
+  isVoteRestrictionActive: (state, now) => !!isPollVoteRestrictionActive(state, now),
+  parseVoteRestrictionError: (errorType) => parsePollVoteRestrictionError(errorType),
+  voteRestrictionExpiryMs: () => POLL_VOTE_RESTRICTION_EXPIRY
 });

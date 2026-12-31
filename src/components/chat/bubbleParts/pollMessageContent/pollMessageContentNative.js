@@ -19,13 +19,6 @@ import wrapPhoto from '@components/wrappers/photo';
 import wrapSticker from '@components/wrappers/sticker';
 import wrapVideo from '@components/wrappers/video';
 import openPollResults from '@components/chat/bubbleParts/pollResultsLauncher';
-import {
-  getActivePollVoteRestriction,
-  isExpiringPollVoteRestriction,
-  isPollVoteRestrictionActive,
-  parsePollVoteRestrictionError,
-  POLL_VOTE_RESTRICTION_EXPIRY
-} from '@appManagers/utils/polls/pollVoteRestriction';
 import {getPollVoteRestrictionDisplayState, getPollVoteRestrictionText} from './pollVoteRestriction';
 import {getRoundedPercentsFromResults} from './roundPercents';
 import {hasSelectedCorrectAnswers} from './utilsNative';
@@ -124,7 +117,7 @@ function hideResults(state) {
 
 function activeRestriction(state) {
   const pollModel = backend.model.poll;
-  return getActivePollVoteRestriction({
+  return pollModel.activeVoteRestriction({
     restriction: state.serverRestriction?.restriction,
     hasVoted: !!state.poll.chosenIndexes?.length,
     closed: pollModel.isClosed(state.poll),
@@ -147,11 +140,12 @@ function isSameRestriction(prev, next) {
 function setRestriction(state, restriction) {
   self.clearTimeout(state.restrictionTimeout);
   state.restrictionTimeout = undefined;
-  const next = isPollVoteRestrictionActive(restriction) ? restriction : undefined;
+  const pollModel = backend.model.poll;
+  const next = pollModel.isVoteRestrictionActive(restriction) ? restriction : undefined;
   const changed = !isSameRestriction(state.serverRestriction, next);
   state.serverRestriction = next;
-  if(state.serverRestriction && isExpiringPollVoteRestriction(state.serverRestriction.restriction)) {
-    const delay = Math.max(0, state.serverRestriction.updatedAt + POLL_VOTE_RESTRICTION_EXPIRY - Date.now());
+  if(state.serverRestriction && pollModel.isExpiringVoteRestriction(state.serverRestriction.restriction)) {
+    const delay = Math.max(0, state.serverRestriction.updatedAt + pollModel.voteRestrictionExpiryMs() - Date.now());
     state.restrictionTimeout = self.setTimeout(() => {
       state.restrictionTimeout = undefined;
       if(!state.middleware()) return;
@@ -561,7 +555,7 @@ async function sendVote(state, shuffledIndexes) {
     setRestriction(state);
     state.chosen.clear();
   } catch(error) {
-    const restriction = parsePollVoteRestrictionError(error?.type);
+    const restriction = backend.model.poll.parseVoteRestrictionError(error?.type);
     if(!restriction) throw error;
     const value = {restriction, updatedAt: Date.now()};
     setRestriction(state, value);
@@ -621,7 +615,7 @@ async function addOption(state) {
     await backend.polls.addPollAnswer(makeMessage(state), backend.model.entity.createTextWithEntities(text, []));
     state.newOption = '';
   } catch(error) {
-    const restriction = parsePollVoteRestrictionError(error?.type);
+    const restriction = backend.model.poll.parseVoteRestrictionError(error?.type);
     if(!restriction) throw error;
     setRestriction(state, {restriction, updatedAt: Date.now()});
     showRestriction(state, restriction);
