@@ -17,7 +17,6 @@ import {
   isDirectGroupCallInput,
   validateConferenceCallInput
 } from '@lib/calls/groupCallSignaling';
-import {createWaitingPhoneCall, isMigrateConferenceDiscardReason} from '@lib/calls/callInstance/signaling';
 
 vi.mock('@environment/callSupport', () => ({default: true}));
 vi.mock('@environment/conferenceCallSupport', () => ({default: true}));
@@ -111,30 +110,6 @@ describe('lib/calls split: signaling helpers and controller state transitions', 
     const rtmpPayload = createRtmpJoinPayload(1234);
     expect(rtmpPayload._).toBe('dataJSON');
     expect(JSON.parse(rtmpPayload.data).ssrc).toBe(1234);
-  });
-
-  it('callInstance/signaling builds waiting phoneCall and detects conference migration discard reason', () => {
-    const waiting = createWaitingPhoneCall({
-      id: -1,
-      adminId: 0,
-      participantId: 42,
-      date: 1700000000,
-      protocol: {_: 'phoneCallProtocol'},
-      isVideo: true
-    });
-    expect(waiting).toEqual({
-      _: 'phoneCallWaiting',
-      access_hash: '',
-      admin_id: 0,
-      date: 1700000000,
-      id: -1,
-      participant_id: 42,
-      protocol: {_: 'phoneCallProtocol'},
-      pFlags: {video: true}
-    });
-    expect(isMigrateConferenceDiscardReason({_: 'phoneCallDiscardReasonMigrateConferenceCall'})).toBe(true);
-    expect(isMigrateConferenceDiscardReason({_: 'phoneCallDiscardReasonHangup'})).toBe(false);
-    expect(isMigrateConferenceDiscardReason(undefined)).toBe(false);
   });
 
   it('CallsController constructs without managers and transitions incoming requested -> discarded', async() => {

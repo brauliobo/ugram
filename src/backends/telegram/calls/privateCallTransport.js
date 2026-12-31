@@ -4,7 +4,7 @@ import {emojiFromCodePoints} from '@vendor/emoji';
 import {logger} from '@lib/logger';
 import getCallProtocol from './p2P/getCallProtocol';
 import P2PEncryptor from './p2P/p2PEncryptor';
-import ByteBuf from '@lib/calls/p2P/byteBuf';
+import ByteBuf from './p2P/byteBuf';
 import {isSctpPacket, SctpSignaling} from './p2P/sctpSignaling';
 import {BACKEND_EVENTS} from '@/backend/contract/events';
 import {emitTelegramEvent} from '../events';
@@ -282,7 +282,6 @@ export function createTelegramPrivateCallTransport(context) {
         break;
       }
       case 'phoneCall': {
-        // Security check — moved verbatim from callsController.js:
         // `dh.g_a` is what getEmojisFingerprint hashes into the emoji SAS — the only
         // human-verifiable MITM defence of the call — so a server-relayed value must
         // never land there before it is checked against the commitment, and a failed
@@ -500,7 +499,6 @@ export function createTelegramPrivateCallTransport(context) {
     await invoke('appCallsManager', 'saveCallDebug', [serverId, report]);
   }
 
-  // Emoji SAS derivation — moved verbatim from callInstance/signaling.js:
   function getVerificationEmojis({callId}) {
     const entry = resolveEntry(callId);
     if(!entry) {

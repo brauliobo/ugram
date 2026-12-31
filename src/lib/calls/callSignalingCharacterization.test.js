@@ -421,7 +421,7 @@ describe('Call signaling characterization suite (guards C1 transport extraction)
 
   it('group call join/leave and participant state transitions via GroupCallsController', async() => {
     const hangUpRpc = vi.fn(async() => {});
-    restoreBackend = mockBackend({calls: {hangUp: hangUpRpc}});
+    installTelegramRpcStub({hangUp: hangUpRpc});
 
     const audioAsset = makeAudioAsset();
     const gcc = new GroupCallsController();
