@@ -18,6 +18,7 @@ import confirmationPopup from '@components/confirmationPopup';
 import { wrapFormattedDuration } from './wrapDuration';
 import formatDuration from '@helpers/formatDuration';
 import backend from '@backend';
+import {EntityKind, KeyboardButtonKind, MediaKind, RequestPeerKind} from '@backend/model';
 export function getKeyboardButtonHandler({ button, chat, message, replyMarkup, wrapOptions, className }) {
     var _a;
     let text = wrapRichText(button.text, { noLinks: true, noLinebreaks: true });
@@ -33,15 +34,15 @@ export function getKeyboardButtonHandler({ button, chat, message, replyMarkup, w
     const messageMedia = message === null || message === void 0 ? void 0 : message.media;
     const messageMid = (replyMarkup === null || replyMarkup === void 0 ? void 0 : replyMarkup.mid) || (message === null || message === void 0 ? void 0 : message.mid);
     const botId = (replyMarkup === null || replyMarkup === void 0 ? void 0 : replyMarkup.fromId) || (message === null || message === void 0 ? void 0 : message.viaBotId) || (message === null || message === void 0 ? void 0 : message.fromId);
-    switch (button._) {
-        case 'keyboardButtonUrl': {
+    const buttonKind = backend.model.keyboard.buttonKind(button);
+    switch (buttonKind) {
+        case KeyboardButtonKind.URL: {
             const r = wrapRichText(' ', {
-                entities: [{
-                        _: 'messageEntityTextUrl',
+                entities: [backend.model.entity.create(EntityKind.TEXT_URL, {
                         length: 1,
                         offset: 0,
                         url: button.url
-                    }]
+                    })]
             });
             const anchor = htmlToDocumentFragment(r).firstElementChild;
             as = 'a';
@@ -56,13 +57,13 @@ export function getKeyboardButtonHandler({ button, chat, message, replyMarkup, w
             });
             break;
         }
-        case 'keyboardButtonSwitchInline': {
+        case KeyboardButtonKind.SWITCH_INLINE: {
             classNamesArr.push('is-switch-inline');
             icon = 'forward_filled';
             onClick = (e) => {
                 cancelEvent(e);
                 let promise;
-                if (button.pFlags.same_peer)
+                if (backend.model.keyboard.isButtonSamePeer(button))
                     promise = Promise.resolve(peerId);
                 else
                     promise = backend.bots.checkSwitchReturn(botId).then((peerId) => {
@@ -90,8 +91,8 @@ export function getKeyboardButtonHandler({ button, chat, message, replyMarkup, w
             };
             break;
         }
-        case 'keyboardButtonBuy': {
-            const mediaInvoice = messageMedia._ === 'messageMediaInvoice' ? messageMedia : undefined;
+        case KeyboardButtonKind.BUY: {
+            const mediaInvoice = backend.model.media.kind(messageMedia) === MediaKind.INVOICE ? messageMedia : undefined;
             if (mediaInvoice === null || mediaInvoice === void 0 ? void 0 : mediaInvoice.extended_media) {
                 return;
             }
@@ -103,7 +104,7 @@ export function getKeyboardButtonHandler({ button, chat, message, replyMarkup, w
             }
             break;
         }
-        case 'keyboardButtonUrlAuth': {
+        case KeyboardButtonKind.URL_AUTH: {
             classNamesArr.push('is-url-auth');
             const { url, button_id } = button;
             onClick = () => {
@@ -119,8 +120,8 @@ export function getKeyboardButtonHandler({ button, chat, message, replyMarkup, w
             };
             break;
         }
-        case 'keyboardButtonSimpleWebView':
-        case 'keyboardButtonWebView': {
+        case KeyboardButtonKind.SIMPLE_WEB_VIEW:
+        case KeyboardButtonKind.WEB_VIEW: {
             classNamesArr.push('is-web-view');
             icon = 'webview';
             onClick = () => {
@@ -128,7 +129,7 @@ export function getKeyboardButtonHandler({ button, chat, message, replyMarkup, w
                 chat.openWebApp({
                     botId,
                     url: button.url,
-                    isSimpleWebView: button._ === 'keyboardButtonSimpleWebView',
+                    isSimpleWebView: buttonKind === KeyboardButtonKind.SIMPLE_WEB_VIEW,
                     buttonText: button.text
                 }).finally(() => {
                     toggle();
@@ -136,19 +137,19 @@ export function getKeyboardButtonHandler({ button, chat, message, replyMarkup, w
             };
             break;
         }
-        case 'keyboardButtonRequestPhone': {
+        case KeyboardButtonKind.REQUEST_PHONE: {
             classNamesArr.push('is-request-phone');
             onClick = () => {
                 chat.appImManager.requestPhone(peerId);
             };
             break;
         }
-        case 'keyboardButtonCallback': {
+        case KeyboardButtonKind.CALLBACK: {
             onClick = () => {
                 backend.bots.callbackButtonClick(peerId, messageMid, button)
                     .then((callbackAnswer) => {
                     if (typeof callbackAnswer.message === 'string' && callbackAnswer.message.length) {
-                        if (callbackAnswer.pFlags.alert) {
+                        if (backend.model.keyboard.isCallbackAlert(callbackAnswer)) {
                             confirmationPopup({
                                 description: wrapRichText(callbackAnswer.message, { noLinks: true }),
                                 button: { langKey: 'OK', isCancel: true }
@@ -165,7 +166,7 @@ export function getKeyboardButtonHandler({ button, chat, message, replyMarkup, w
             };
             break;
         }
-        case 'keyboardButtonGame': {
+        case KeyboardButtonKind.GAME: {
             classNamesArr.push('is-game');
             icon = 'play';
             onClick = () => {
@@ -183,10 +184,11 @@ export function getKeyboardButtonHandler({ button, chat, message, replyMarkup, w
             };
             break;
         }
-        case 'keyboardButtonRequestPeer': {
+        case KeyboardButtonKind.REQUEST_PEER: {
             onClick = async() => {
                 const peerType = button.peer_type;
-                if (peerType._ === 'requestPeerTypeCreateBot') {
+                const peerTypeKind = backend.model.keyboard.requestPeerKind(peerType);
+                if (peerTypeKind === RequestPeerKind.CREATE_BOT) {
                     showCreateBotPopup({
                         requestingPeerId: peerId,
                         suggestedBotName: peerType.suggested_name,
@@ -233,14 +235,14 @@ export function getKeyboardButtonHandler({ button, chat, message, replyMarkup, w
                 backend.messages.sendBotRequestedPeer(peerId, button.button_id, requestedPeerIds, { mid: messageMid }).catch((err) => {
                     if (err.type === 'CHAT_ADMIN_INVITE_REQUIRED') {
                         toastNew({
-                            langPackKey: peerType._ === 'requestPeerTypeBroadcast' ? 'Error.RequestPeer.NoRights.Channel' : 'Error.RequestPeer.NoRights.Group'
+                            langPackKey: peerTypeKind === RequestPeerKind.BROADCAST ? 'Error.RequestPeer.NoRights.Channel' : 'Error.RequestPeer.NoRights.Group'
                         });
                     }
                 });
             };
             break;
         }
-        case 'keyboardButtonCopy': {
+        case KeyboardButtonKind.COPY: {
             icon = 'copy';
             onClick = () => {
                 copyTextToClipboard(button.copy_text);
@@ -260,11 +262,11 @@ export function getKeyboardButtonHandler({ button, chat, message, replyMarkup, w
     }
     let bg;
     if (button.style) {
-        if (button.style.pFlags.bg_success)
+        if (backend.model.keyboard.isButtonSuccess(button))
             bg = 'success';
-        else if (button.style.pFlags.bg_danger)
+        else if (backend.model.keyboard.isButtonDanger(button))
             bg = 'danger';
-        else if (button.style.pFlags.bg_primary)
+        else if (backend.model.keyboard.isButtonPrimary(button))
             bg = 'primary';
         if (bg) {
             classNamesArr.push('reply-markup-button-bg', `reply-markup-button-bg-${bg}`);

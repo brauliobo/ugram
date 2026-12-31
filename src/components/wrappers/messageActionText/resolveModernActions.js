@@ -1,5 +1,4 @@
 import paymentsWrapCurrencyAmount from '@helpers/paymentsWrapCurrencyAmount';
-import getPeerId from '@appManagers/utils/peers/getPeerId';
 import {i18n} from '@lib/langPack';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import rootScope from '@lib/rootScope';
@@ -7,11 +6,8 @@ import getPeerTitle from '@components/wrappers/getPeerTitle';
 import shouldDisplayGiftCodeAsGift from '@helpers/shouldDisplayGiftCodeAsGift';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import Icon from '@components/icon';
-import formatStarsAmount from '@appManagers/utils/payments/formatStarsAmount';
 import {getPriceChangedActionMessageLangParams} from '@lib/lang';
 import {numberThousandSplitterForStars} from '@helpers/number/numberThousandSplitter';
-import {getCollectibleName} from '@appManagers/utils/gifts/getCollectibleName';
-import getStarGiftMessageTextDetails from '@appManagers/utils/gifts/getStarGiftMessageTextDetails';
 import getCommunityServiceMessageKey, {getCommunityServiceTitle} from '@components/wrappers/getCommunityServiceMessageKey';
 import {
   getNameDivHTML,
@@ -26,25 +22,29 @@ import {
   wrapTruncatedText
 } from '@components/wrappers/messageActionText/helpers';
 import backend from '@backend';
+import {ChatThemeKind, CurrencyAmountKind, MediaKind, MessageActionKind} from '@backend/model';
 
 export async function resolveModernMessageAction(options, action) {
   const {plain, message, noLinks} = options;
+  const accountBackend = options.accountBackend || backend;
+  const isOut = backend.model.message.isOut(message);
+  const actionKind = backend.model.message.actionKind(action);
   let langPackKey;
   let icon;
   let args;
 
-  switch(action._) {
-    case 'messageActionTopicEdit': {
+  switch(actionKind) {
+    case MessageActionKind.TOPIC_EDIT: {
       let iconElement;
       let titleElement;
       let authorElement;
-      const isMe = !!message.pFlags.out;
+      const isMe = isOut;
       const isIconChanged = action.icon_emoji_id !== undefined;
       const isIconRemoved = isIconChanged && !+action.icon_emoji_id;
       const isTitleChanged = action.title !== undefined;
       const isHiddenChanged = action.hidden !== undefined;
       if(!isMe) {
-        authorElement = getNameDivHTML(message.fromId, plain);
+        authorElement = getNameDivHTML(message.fromId, plain, options.accountBackend);
       }
       if(isTitleChanged) {
         titleElement = wrapSomeText(action.title, plain);
@@ -78,20 +78,20 @@ export async function resolveModernMessageAction(options, action) {
       }
       return {handled: true, langPackKey, args, icon};
     }
-    case 'messageActionTopicCreate': {
+    case MessageActionKind.TOPIC_CREATE: {
       args = [wrapMessageActionTopicIconAndName(options)];
       langPackKey = 'TopicWasCreatedAction';
       return {handled: true, langPackKey, args, icon};
     }
-    case 'messageActionSetChatTheme': {
-      const isMe = !!message.pFlags.out;
+    case MessageActionKind.SET_CHAT_THEME: {
+      const isMe = isOut;
       let authorElement;
       if(!isMe) {
-        authorElement = getNameDivHTML(message.fromId, plain);
+        authorElement = getNameDivHTML(message.fromId, plain, options.accountBackend);
       }
       args = authorElement ? [authorElement] : [];
       const theme = action.theme;
-      if(theme._ === 'chatThemeUniqueGift') {
+      if(backend.model.wallpaper.chatThemeKind(theme) === ChatThemeKind.UNIQUE_GIFT) {
         // unsupported now
       } else if(theme.emoticon) {
         args.push(wrapSomeText(theme.emoticon, plain));
@@ -101,67 +101,69 @@ export async function resolveModernMessageAction(options, action) {
       }
       return {handled: true, langPackKey, args, icon};
     }
-    case 'messageActionPrizeStars': {
+    case MessageActionKind.PRIZE_STARS: {
       return {handled: true, langPackKey: 'BoostingReceivedGiftNoName', args, icon};
     }
-    case 'messageActionGiftStars':
-    case 'messageActionGiftCode':
-    case 'messageActionGiftTon':
-    case 'messageActionGiftPremium': {
-      const isGiftCode = action._ === 'messageActionGiftCode';
+    case MessageActionKind.GIFT_STARS:
+    case MessageActionKind.GIFT_CODE:
+    case MessageActionKind.GIFT_TON:
+    case MessageActionKind.GIFT_PREMIUM: {
+      const isGiftCode = actionKind === MessageActionKind.GIFT_CODE;
       if(isGiftCode && !shouldDisplayGiftCodeAsGift(action)) {
         langPackKey = 'BoostingReceivedGiftNoName';
         if(action.boost_peer) {
           langPackKey = 'BoostingReceivedGiftFrom';
-          args = [getNameDivHTML(getPeerId(action.boost_peer), plain)];
+          args = [getNameDivHTML(backend.model.peer.peerId(action.boost_peer), plain, options.accountBackend)];
         }
         return {handled: true, langPackKey, args, icon};
       }
-      const isMe = !!message.pFlags.out && !isGiftCode;
+      const isMe = isOut && !isGiftCode;
       let authorElement;
       if(!isMe) {
-        authorElement = getNameDivHTML(message.fromId, plain);
+        authorElement = getNameDivHTML(message.fromId, plain, options.accountBackend);
       }
       args = authorElement ? [authorElement] : [];
       args.push(paymentsWrapCurrencyAmount(action.amount, action.currency, false, true, plain));
       langPackKey = isMe ? 'ActionGiftOutbound' : 'ActionGiftInbound';
       return {handled: true, langPackKey, args, icon};
     }
-    case 'messageActionWebViewDataSent': {
+    case MessageActionKind.WEB_VIEW_DATA_SENT: {
       return {handled: true, langPackKey: 'ActionBotWebViewData', args: [wrapSomeText(action.text, plain)], icon};
     }
-    case 'messageActionRequestedPeer': {
+    case MessageActionKind.REQUESTED_PEER: {
       args = [];
       args.push(
-        getSeveralNameDivHTML(action.peers.map((peer) => getPeerId(peer)), plain, args),
-        getNameDivHTML(message.peerId, plain)
+        getSeveralNameDivHTML(action.peers.map((peer) => backend.model.peer.peerId(peer)), plain, args, options.accountBackend),
+        getNameDivHTML(message.peerId, plain, options.accountBackend)
       );
       return {handled: true, langPackKey: 'Chat.Service.PeerRequested', args, icon};
     }
-    case 'messageActionGiveawayResults': {
+    case MessageActionKind.GIVEAWAY_RESULTS: {
       const r = wrapMessageGiveawayResults(action, plain);
       return {handled: true, langPackKey: r.langPackKey, args: r.args, icon};
     }
-    case 'messageActionSetChatWallPaper': {
+    case MessageActionKind.SET_CHAT_WALLPAPER: {
       const isUser = message.peerId.isUser();
-      args = [getNameDivHTML(isUser ? message.peerId : message.fromId, plain)];
+      args = [getNameDivHTML(isUser ? message.peerId : message.fromId, plain, options.accountBackend)];
       if(isUser) {
-        if(message.pFlags.out) {
-          langPackKey = action.pFlags.for_both ?
+        const forBoth = backend.model.message.isActionForBoth(action);
+        const same = backend.model.message.isActionSame(action);
+        if(isOut) {
+          langPackKey = forBoth ?
             'ActionSetWallpaperForThisChatSelfBoth' :
-            (action.pFlags.same ?
+            (same ?
               'ActionSetSameWallpaperForThisChatSelf' :
               'ActionSetWallpaperForThisChatSelf');
         } else {
-          langPackKey = action.pFlags.for_both ?
+          langPackKey = forBoth ?
             'ActionSetWallpaperForThisChatBoth' :
-            (action.pFlags.same ?
+            (same ?
               'ActionSetSameWallpaperForThisChat' :
               'ActionSetWallpaperForThisChat');
         }
         return {handled: true, langPackKey, args, icon};
       }
-      const isBroadcast = await backend.peers.isBroadcast(message.peerId);
+      const isBroadcast = await accountBackend.peers.isBroadcast(message.peerId);
       if(isBroadcast) {
         return {handled: true, langPackKey: 'ActionSetWallpaperForThisChannel', args, icon};
       }
@@ -170,64 +172,66 @@ export async function resolveModernMessageAction(options, action) {
         'ActionSetWallpaperForThisGroupByUser';
       return {handled: true, langPackKey, args, icon};
     }
-    case 'messageActionPaidMessagesPrice': {
-      const isBroadcast = await backend.chats.isBroadcast(message.fromId?.toChatId());
-      const result = await getPriceChangedActionMessageLangParams(action, isBroadcast, () => getNameDivHTML(message.fromId, plain));
+    case MessageActionKind.PAID_MESSAGES_PRICE: {
+      const isBroadcast = await accountBackend.chats.isBroadcast(message.fromId?.toChatId());
+      const result = await getPriceChangedActionMessageLangParams(action, isBroadcast, () => getNameDivHTML(message.fromId, plain, options.accountBackend));
       return {handled: true, langPackKey: result.langPackKey, args: result.args, icon};
     }
-    case 'messageActionPaidMessagesRefunded': {
+    case MessageActionKind.PAID_MESSAGES_REFUNDED: {
       return {handled: true, langPackKey: 'PaidMessages.StarsRefundedShort', args: [+action.stars], icon};
     }
-    case 'messageActionStarGift': {
-      const {direction, fromId} = getStarGiftMessageTextDetails(message, action, rootScope.myId);
+    case MessageActionKind.STAR_GIFT: {
+      const {direction, fromId} = backend.model.gift.messageTextDetails(message, action, rootScope.myId);
+      const upgradeSeparate = backend.model.message.isActionUpgradeSeparate(action);
       if(direction === 'self') {
         langPackKey = 'StarGiftSentMessageSelf';
         args = [action.gift.stars];
       } else if(direction === 'outgoing') {
-        langPackKey = action.pFlags.upgrade_separate ? 'StarGiftSentMessagePrepaidOutgoing' : 'StarGiftSentMessageOutgoing';
+        langPackKey = upgradeSeparate ? 'StarGiftSentMessagePrepaidOutgoing' : 'StarGiftSentMessageOutgoing';
         args = [action.gift.stars];
       } else {
-        langPackKey = action.pFlags.upgrade_separate ? 'StarGiftSentMessagePrepaidIncoming' : 'StarGiftSentMessageIncoming';
-        args = [getNameDivHTML(fromId, plain), action.gift.stars];
+        langPackKey = upgradeSeparate ? 'StarGiftSentMessagePrepaidIncoming' : 'StarGiftSentMessageIncoming';
+        args = [getNameDivHTML(fromId, plain, options.accountBackend), action.gift.stars];
       }
       return {handled: true, langPackKey, args, icon};
     }
-    case 'messageActionStarGiftUnique': {
-      if(!message.pFlags.out && action.resale_amount) {
-        langPackKey = action.resale_amount._ === 'starsTonAmount' ? 'StarGiftSentMessageSelfTon' : 'StarGiftSentMessageSelf';
-        args = [formatStarsAmount(action.resale_amount)];
+    case MessageActionKind.STAR_GIFT_UNIQUE: {
+      const isUpgrade = backend.model.message.isActionUpgrade(action);
+      if(!isOut && action.resale_amount) {
+        langPackKey = backend.model.payment.amountKind(action.resale_amount) === CurrencyAmountKind.TON ? 'StarGiftSentMessageSelfTon' : 'StarGiftSentMessageSelf';
+        args = [backend.model.payment.formatStarsAmount(action.resale_amount)];
       } else if(message.peerId === rootScope.myId) {
-        langPackKey = action.pFlags.upgrade ? 'ActionGiftUpgradedSelf' : 'ActionGiftTransferredSelf';
+        langPackKey = isUpgrade ? 'ActionGiftUpgradedSelf' : 'ActionGiftTransferredSelf';
       } else {
-        if(action.pFlags.upgrade) {
-          langPackKey = message.pFlags.out ? 'ActionGiftUpgradedOutbound' : 'ActionGiftUpgradedInbound';
-        } else if(message.pFlags.out && action.pFlags.from_offer) {
+        if(isUpgrade) {
+          langPackKey = isOut ? 'ActionGiftUpgradedOutbound' : 'ActionGiftUpgradedInbound';
+        } else if(isOut && backend.model.message.isActionFromOffer(action)) {
           langPackKey = 'ActionGiftSold';
         } else {
-          langPackKey = message.pFlags.out ? 'ActionGiftTransferredOutbound' : 'ActionGiftTransferredInbound';
+          langPackKey = isOut ? 'ActionGiftTransferredOutbound' : 'ActionGiftTransferredInbound';
         }
-        args = [getNameDivHTML(message.peerId, plain)];
+        args = [getNameDivHTML(message.peerId, plain, options.accountBackend)];
       }
       return {handled: true, langPackKey, args, icon};
     }
-    case 'messageActionTodoAppendTasks': {
-      let listMsg = await backend.messages.getMessageByPeer(message.peerId, message.reply_to_mid);
+    case MessageActionKind.TODO_APPEND_TASKS: {
+      let listMsg = await accountBackend.messages.getMessageByPeer(message.peerId, message.reply_to_mid);
       if(!listMsg) {
-        listMsg = await backend.messages.fetchMessageReplyTo(message);
+        listMsg = await accountBackend.messages.fetchMessageReplyTo(message);
       }
       icon = Icon('checklist_add');
-      if(listMsg?._ === 'message' && listMsg.media._ === 'messageMediaToDo') {
+      if(backend.model.message.isRegular(listMsg) && backend.model.media.kind(listMsg.media) === MediaKind.TODO) {
         if(action.list.length === 1) {
-          langPackKey = `ChecklistAddedTask${message.pFlags.out ? 'You' : ''}`;
+          langPackKey = `ChecklistAddedTask${isOut ? 'You' : ''}`;
           args = [
-            message.pFlags.out ? undefined : getNameDivHTML(message.fromId, plain),
+            isOut ? undefined : getNameDivHTML(message.fromId, plain, options.accountBackend),
             wrapSomeText(action.list[0].title.text, plain, action.list[0].title.entities),
             wrapSomeText(listMsg.media.todo.title.text, plain, listMsg.media.todo.title.entities)
           ];
         } else {
-          langPackKey = `ChecklistAddedTaskMany${message.pFlags.out ? 'You' : ''}`;
+          langPackKey = `ChecklistAddedTaskMany${isOut ? 'You' : ''}`;
           args = [
-            message.pFlags.out ? undefined : getNameDivHTML(message.fromId, plain),
+            isOut ? undefined : getNameDivHTML(message.fromId, plain, options.accountBackend),
             joinTexts(action.list.map((it) => wrapSomeText(it.title.text, plain, it.title.entities)), TODO_JOIN_OPTIONS),
             wrapSomeText(listMsg.media.todo.title.text, plain, listMsg.media.todo.title.entities)
           ];
@@ -235,12 +239,12 @@ export async function resolveModernMessageAction(options, action) {
       }
       return {handled: true, langPackKey, args, icon};
     }
-    case 'messageActionTodoCompletions': {
-      let listMsg = await backend.messages.getMessageByPeer(message.peerId, message.reply_to_mid);
+    case MessageActionKind.TODO_COMPLETIONS: {
+      let listMsg = await accountBackend.messages.getMessageByPeer(message.peerId, message.reply_to_mid);
       if(!listMsg) {
-        listMsg = await backend.messages.fetchMessageReplyTo(message);
+        listMsg = await accountBackend.messages.fetchMessageReplyTo(message);
       }
-      if(listMsg?._ === 'message' && listMsg.media._ === 'messageMediaToDo') {
+      if(backend.model.message.isRegular(listMsg) && backend.model.media.kind(listMsg.media) === MediaKind.TODO) {
         const list = listMsg.media.todo;
         const itemsMap = new Map();
         for(const it of list.list) {
@@ -250,44 +254,44 @@ export async function resolveModernMessageAction(options, action) {
         const incompleted = action.incompleted.map((it) => itemsMap.get(it)).filter(Boolean);
         if(completed.length === 0) {
           icon = Icon('checklist_undone');
-          langPackKey = `ChecklistMarkedUndone${message.pFlags.out ? 'You' : ''}`;
+          langPackKey = `ChecklistMarkedUndone${isOut ? 'You' : ''}`;
           args = [
-            message.pFlags.out ? undefined : getNameDivHTML(message.fromId, plain),
+            isOut ? undefined : getNameDivHTML(message.fromId, plain, options.accountBackend),
             joinTexts(incompleted.map((it) => wrapSomeText(it.text, plain, it.entities)), TODO_JOIN_OPTIONS)
           ];
           return {handled: true, langPackKey, args, icon};
         }
         if(incompleted.length === 0) {
           icon = Icon('checklist_done');
-          langPackKey = `ChecklistMarkedDone${message.pFlags.out ? 'You' : ''}`;
+          langPackKey = `ChecklistMarkedDone${isOut ? 'You' : ''}`;
           args = [
-            message.pFlags.out ? undefined : getNameDivHTML(message.fromId, plain),
+            isOut ? undefined : getNameDivHTML(message.fromId, plain, options.accountBackend),
             joinTexts(completed.map((it) => wrapSomeText(it.text, plain, it.entities)), TODO_JOIN_OPTIONS)
           ];
           return {handled: true, langPackKey, args, icon};
         }
         icon = Icon('checklist_done');
-        langPackKey = `ChecklistMarkedMixed${message.pFlags.out ? 'You' : ''}`;
+        langPackKey = `ChecklistMarkedMixed${isOut ? 'You' : ''}`;
         args = [
-          message.pFlags.out ? undefined : getNameDivHTML(message.fromId, plain),
+          isOut ? undefined : getNameDivHTML(message.fromId, plain, options.accountBackend),
           joinTexts(completed.map((it) => wrapSomeText(it.text, plain, it.entities)), TODO_JOIN_OPTIONS),
           joinTexts(incompleted.map((it) => wrapSomeText(it.text, plain, it.entities)), TODO_JOIN_OPTIONS)
         ];
       }
       return {handled: true, langPackKey, args, icon};
     }
-    case 'messageActionChannelCreate': {
+    case MessageActionKind.CHANNEL_CREATE: {
       const chat = message?.peerId ? apiManagerProxy.getChat(message.peerId) : undefined;
-      if(chat?._ === 'channel' && chat?.pFlags?.monoforum) {
+      if(backend.model.peer.isMonoforum(chat)) {
         langPackKey = 'ActionCreateDirectMessages';
       }
       return {handled: true, langPackKey, args, icon};
     }
-    case 'messageActionSuggestedPostApproval': {
-      if(action.pFlags.balance_too_low) {
+    case MessageActionKind.SUGGESTED_POST_APPROVAL: {
+      if(backend.model.message.isActionBalanceTooLow(action)) {
         langPackKey = 'SuggestedPosts.BalanceTooLow';
         args = [wrapEmojiText('❌')];
-      } else if(action.pFlags.rejected) {
+      } else if(backend.model.message.isActionRejected(action)) {
         langPackKey = 'SuggestedPosts.GenericRejectedPost';
         args = [wrapEmojiText('❌')];
       } else {
@@ -296,7 +300,7 @@ export async function resolveModernMessageAction(options, action) {
       }
       return {handled: true, langPackKey, args, icon};
     }
-    case 'messageActionSuggestedPostSuccess': {
+    case MessageActionKind.SUGGESTED_POST_SUCCESS: {
       return {
         handled: true,
         langPackKey: 'SuggestedPosts.PostSuccess',
@@ -304,120 +308,120 @@ export async function resolveModernMessageAction(options, action) {
         icon
       };
     }
-    case 'messageActionSuggestedPostRefund': {
+    case MessageActionKind.SUGGESTED_POST_REFUND: {
       return {handled: true, langPackKey: 'SuggestedPosts.GenericRefund', args, icon};
     }
-    case 'messageActionSuggestBirthday': {
+    case MessageActionKind.SUGGEST_BIRTHDAY: {
       return {
         handled: true,
-        langPackKey: message.pFlags.out ? 'BirthdaySuggestOutgoing' : 'BirthdaySuggestIncoming',
-        args: [getNameDivHTML(message.peerId, plain)],
+        langPackKey: isOut ? 'BirthdaySuggestOutgoing' : 'BirthdaySuggestIncoming',
+        args: [getNameDivHTML(message.peerId, plain, options.accountBackend)],
         icon
       };
     }
-    case 'messageActionStarGiftPurchaseOffer': {
+    case MessageActionKind.STAR_GIFT_PURCHASE_OFFER: {
       return {
         handled: true,
-        langPackKey: message.pFlags.out ? 'StarGiftOffer.Outgoing' : 'StarGiftOffer.Incoming',
+        langPackKey: isOut ? 'StarGiftOffer.Outgoing' : 'StarGiftOffer.Incoming',
         args: [
-          getNameDivHTML(message.peerId, plain),
+          getNameDivHTML(message.peerId, plain, options.accountBackend),
           i18n('Stars', [numberThousandSplitterForStars(action.price.amount)]),
-          getCollectibleName(action.gift)
+          backend.model.gift.collectibleName(action.gift)
         ],
         icon
       };
     }
-    case 'messageActionStarGiftPurchaseOfferDeclined': {
-      if(action.pFlags.expired) {
+    case MessageActionKind.STAR_GIFT_PURCHASE_OFFER_DECLINED: {
+      if(backend.model.message.isActionExpired(action)) {
         langPackKey = 'StarGiftOffer.ExpiredFull';
       } else {
-        langPackKey = message.pFlags.out ? 'StarGiftOffer.RejectedFullOutgoing' : 'StarGiftOffer.RejectedFullIncoming';
+        langPackKey = isOut ? 'StarGiftOffer.RejectedFullOutgoing' : 'StarGiftOffer.RejectedFullIncoming';
       }
       args = [
-        getNameDivHTML(message.peerId, plain),
+        getNameDivHTML(message.peerId, plain, options.accountBackend),
         i18n('Stars', [numberThousandSplitterForStars(action.price.amount)]),
-        getCollectibleName(action.gift)
+        backend.model.gift.collectibleName(action.gift)
       ];
       return {handled: true, langPackKey, args, icon};
     }
-    case 'messageActionNewCreatorPending': {
+    case MessageActionKind.NEW_CREATOR_PENDING: {
       return {
         handled: true,
         langPackKey: 'Chat.Service.NewCreatorPending',
         args: [
-          getNameDivHTML(action.new_creator_id.toPeerId(), plain),
-          getNameDivHTML(message.fromId, plain)
+          getNameDivHTML(action.new_creator_id.toPeerId(), plain, options.accountBackend),
+          getNameDivHTML(message.fromId, plain, options.accountBackend)
         ],
         icon
       };
     }
-    case 'messageActionChangeCreator': {
+    case MessageActionKind.CHANGE_CREATOR: {
       return {
         handled: true,
         langPackKey: 'Chat.Service.ChangeCreator',
         args: [
-          getNameDivHTML(message.fromId, plain),
-          getNameDivHTML(action.new_creator_id.toPeerId(), plain)
+          getNameDivHTML(message.fromId, plain, options.accountBackend),
+          getNameDivHTML(action.new_creator_id.toPeerId(), plain, options.accountBackend)
         ],
         icon
       };
     }
-    case 'messageActionBoostApply': {
+    case MessageActionKind.BOOST_APPLY: {
       return {
         handled: true,
         langPackKey: 'UserBoostedGroup',
-        args: [getNameDivHTML(message.fromId, plain), action.boosts],
+        args: [getNameDivHTML(message.fromId, plain, options.accountBackend), action.boosts],
         icon
       };
     }
-    case 'messageActionNoForwardsToggle': {
+    case MessageActionKind.NO_FORWARDS_TOGGLE: {
       if(action.new_value === action.prev_value) {
         langPackKey = action.new_value ? 'SharingStillEnabled' : 'SharingStillDisabled';
       } else {
-        langPackKey = `Chat.Service.NoForwardsToggle${message.pFlags.out ? '.You' : ''}.${action.new_value ? 'Enabled' : 'Disabled'}`;
+        langPackKey = `Chat.Service.NoForwardsToggle${isOut ? '.You' : ''}.${action.new_value ? 'Enabled' : 'Disabled'}`;
       }
-      return {handled: true, langPackKey, args: [getNameDivHTML(message.fromId, plain)], icon};
+      return {handled: true, langPackKey, args: [getNameDivHTML(message.fromId, plain, options.accountBackend)], icon};
     }
-    case 'messageActionNoForwardsRequest': {
-      if(action.pFlags.expired) {
+    case MessageActionKind.NO_FORWARDS_REQUEST: {
+      if(backend.model.message.isActionExpired(action)) {
         langPackKey = 'EnableSharingRequested.Expired';
       } else {
-        langPackKey = `Chat.Service.NoForwardsRequest${message.pFlags.out ? '.You' : ''}.${action.new_value ? 'Enable' : 'Disable'}`;
-        args = [getNameDivHTML(message.fromId, plain)];
+        langPackKey = `Chat.Service.NoForwardsRequest${isOut ? '.You' : ''}.${action.new_value ? 'Enable' : 'Disable'}`;
+        args = [getNameDivHTML(message.fromId, plain, options.accountBackend)];
       }
       return {handled: true, langPackKey, args, icon};
     }
-    case 'messageActionPollAppendAnswer': {
+    case MessageActionKind.POLL_APPEND_ANSWER: {
       const truncatedAnswerText = wrapTruncatedText(action.answer.text.text, action.answer.text.entities, MAX_ANSWER_TEXT_LENGTH, plain);
-      if(message.pFlags.out) {
+      if(isOut) {
         langPackKey = 'Chat.Poll.OptionAddedMe';
         args = [truncatedAnswerText];
       } else {
         langPackKey = 'Chat.Poll.OptionAdded';
-        args = [getNameDivHTML(message.fromId, plain), truncatedAnswerText];
+        args = [getNameDivHTML(message.fromId, plain, options.accountBackend), truncatedAnswerText];
       }
       return {handled: true, langPackKey, args, icon};
     }
-    case 'messageActionPollDeleteAnswer': {
+    case MessageActionKind.POLL_DELETE_ANSWER: {
       const truncatedAnswerText = wrapTruncatedText(action.answer.text.text, action.answer.text.entities, MAX_ANSWER_TEXT_LENGTH, plain);
-      if(message.pFlags.out) {
+      if(isOut) {
         langPackKey = 'Chat.Poll.OptionDeletedMe';
         args = [truncatedAnswerText];
       } else {
         langPackKey = 'Chat.Poll.OptionDeleted';
-        args = [getNameDivHTML(message.fromId, plain), truncatedAnswerText];
+        args = [getNameDivHTML(message.fromId, plain, options.accountBackend), truncatedAnswerText];
       }
       return {handled: true, langPackKey, args, icon};
     }
-    case 'messageActionManagedBotCreated': {
+    case MessageActionKind.MANAGED_BOT_CREATED: {
       return {
         handled: true,
         langPackKey: 'CreateBot.BotWasCreated',
-        args: [getNameDivHTML(action.bot_id.toPeerId(), plain)],
+        args: [getNameDivHTML(action.bot_id.toPeerId(), plain, options.accountBackend)],
         icon
       };
     }
-    case 'messageActionChangeCommunity': {
+    case MessageActionKind.CHANGE_COMMUNITY: {
       const communityId = action.community_id &&
         action.community_id !== '0' &&
         action.community_id !== 0 ?
@@ -428,7 +432,7 @@ export async function resolveModernMessageAction(options, action) {
       const peer = apiManagerProxy.getPeer(message.peerId);
       const peerKind = message.peerId.isUser() ?
         'bot' :
-        (((peer?._ === 'channel' || peer?._ === 'channelForbidden') && !peer.pFlags.megagroup) ?
+        (backend.model.peer.isBroadcast(peer) ?
           'channel' :
           'group');
       const authorKind = message.fromId === rootScope.myId ?
@@ -448,14 +452,16 @@ export async function resolveModernMessageAction(options, action) {
         } else if(noLinks && !plain) {
           args.push(getPeerTitle({
             peerId: message.fromId,
-            plainText: true
+            plainText: true,
+            accountBackend: options.accountBackend,
+            useManagers: !!options.accountBackend
           }).then((title) => {
             const bold = document.createElement('b');
             bold.textContent = title;
             return bold;
           }));
         } else {
-          args.push(getNameDivHTML(message.fromId, plain));
+          args.push(getNameDivHTML(message.fromId, plain, options.accountBackend));
         }
       }
       if(communityId) {

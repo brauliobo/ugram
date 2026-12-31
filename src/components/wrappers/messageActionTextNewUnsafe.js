@@ -4,7 +4,6 @@ import htmlToSpan from '@helpers/dom/htmlToSpan';
 import setInnerHTML, {setDirection} from '@helpers/dom/setInnerHTML';
 import {wrapCallDuration} from '@components/wrappers/wrapDuration';
 import paymentsWrapCurrencyAmount from '@helpers/paymentsWrapCurrencyAmount';
-import getPeerId from '@appManagers/utils/peers/getPeerId';
 import I18n, {i18n, langPack, _i18n} from '@lib/langPack';
 import wrapPlainText from '@lib/richTextProcessor/wrapPlainText';
 import wrapRichText from '@lib/richTextProcessor/wrapRichText';
@@ -20,15 +19,18 @@ import {
 } from '@components/wrappers/messageActionText/helpers';
 import {resolveModernMessageAction} from '@components/wrappers/messageActionText/resolveModernActions';
 import backend from '@backend';
+import {EntityKind, MediaKind, MessageActionKind} from '@backend/model';
 
 export {wrapTopicIcon, wrapMessageGiveawayResults};
 
 export default async function wrapMessageActionTextNewUnsafe(options) {
   const {plain, message, noLinks} = options;
+  const accountBackend = options.accountBackend || backend;
   const element = plain ? undefined : document.createElement('span');
   const action = 'action' in message && message.action;
+  const actionKind = backend.model.message.actionKind(action);
 
-  if(action._ === 'messageActionCustomAction' && action.message) {
+  if(actionKind === MessageActionKind.CUSTOM_ACTION && action.message) {
     const unsafeMessage = action.message;
     if(plain) {
       return wrapPlainText(unsafeMessage);
@@ -42,17 +44,17 @@ export default async function wrapMessageActionTextNewUnsafe(options) {
   let icon;
   let args;
 
-  switch(action._) {
-    case 'messageActionPhoneCall': {
+  switch(actionKind) {
+    case MessageActionKind.PHONE_CALL: {
       _ += '.' + action.type;
       args = [wrapCallDuration(action.duration, plain)];
       break;
     }
-    case 'messageActionGroupCall': {
+    case MessageActionKind.GROUP_CALL: {
       _ += '.' + action.type;
       args = [];
-      if(!_.endsWith('You') && !message.pFlags.post) {
-        args.push(getNameDivHTML(message.fromId, plain));
+      if(!_.endsWith('You') && !backend.model.message.isPost(message)) {
+        args.push(getNameDivHTML(message.fromId, plain, options.accountBackend));
       }
       if(action.duration !== undefined) {
         args.push(wrapCallDuration(action.duration, plain));
@@ -63,7 +65,7 @@ export default async function wrapMessageActionTextNewUnsafe(options) {
       }
       break;
     }
-    case 'messageActionInviteToGroupCall': {
+    case MessageActionKind.INVITE_TO_GROUP_CALL: {
       const peerIds = [message.fromId, action.users[0].toPeerId()];
       let a = 'Chat.Service.VoiceChatInvitation';
       const myId = rootScope.myId;
@@ -74,15 +76,15 @@ export default async function wrapMessageActionTextNewUnsafe(options) {
       }
       indexOfAndSplice(peerIds, myId);
       langPackKey = a;
-      args = peerIds.map((peerId) => getNameDivHTML(peerId, plain));
+      args = peerIds.map((peerId) => getNameDivHTML(peerId, plain, options.accountBackend));
       args.push(noLinks ? '' : wrapJoinVoiceChatAnchor(message));
       break;
     }
-    case 'messageActionConferenceCall': {
-      const isMissed = !!action.pFlags.missed;
+    case MessageActionKind.CONFERENCE_CALL: {
+      const isMissed = backend.model.message.isActionMissed(action);
       const hasDuration = action.duration !== undefined;
       const isJoinable = !isMissed && !hasDuration;
-      const isOut = !!message.pFlags.out;
+      const isOut = backend.model.message.isOut(message);
       if(isMissed) {
         langPackKey = 'Chat.Service.ConferenceCall.Missed';
         args = [];
@@ -97,20 +99,20 @@ export default async function wrapMessageActionTextNewUnsafe(options) {
       }
       break;
     }
-    case 'messageActionGroupCallScheduled': {
+    case MessageActionKind.GROUP_CALL_SCHEDULED: {
       const today = new Date();
       const date = new Date(action.schedule_date * 1000);
       const daysToStart = (date.getTime() - today.getTime()) / 86400e3;
       const tomorrowDate = new Date(today);
       tomorrowDate.setDate(tomorrowDate.getDate() + 1);
-      const isBroadcast = await backend.peers.isBroadcast(message.peerId);
+      const isBroadcast = await accountBackend.peers.isBroadcast(message.peerId);
       langPackKey = isBroadcast ? 'ChatList.Service.VoiceChatScheduled.Channel' : 'ChatList.Service.VoiceChatScheduled';
       args = [];
       const myId = rootScope.myId;
       if(message.fromId === myId) {
         langPackKey += 'You';
       } else if(!isBroadcast) {
-        args.push(getNameDivHTML(message.fromId, plain));
+        args.push(getNameDivHTML(message.fromId, plain, options.accountBackend));
       }
       let k;
       const _args = [];
@@ -134,30 +136,30 @@ export default async function wrapMessageActionTextNewUnsafe(options) {
       args.push(t);
       break;
     }
-    case 'messageActionChatCreate': {
+    case MessageActionKind.CHAT_CREATE: {
       const myId = rootScope.myId;
       if(message.fromId === myId) {
         _ += 'You';
       } else {
-        args = [getNameDivHTML(message.fromId, plain)];
+        args = [getNameDivHTML(message.fromId, plain, options.accountBackend)];
       }
       break;
     }
-    case 'messageActionGameScore': {
+    case MessageActionKind.GAME_SCORE: {
       const fromMe = message.fromId === rootScope.myId;
       args = [];
       if(!fromMe) {
-        args.push(getNameDivHTML(message.fromId, plain));
+        args.push(getNameDivHTML(message.fromId, plain, options.accountBackend));
       }
       args.push('' + action.score);
       let gameTitle;
       if(message.reply_to_mid) {
-        const gameMessage = await backend.messages.getMessageByPeer(message.peerId, message.reply_to_mid);
+        const gameMessage = await accountBackend.messages.getMessageByPeer(message.peerId, message.reply_to_mid);
         const media = gameMessage?.media;
-        if(media?._ === 'messageMediaGame' && media.game?._ === 'game') {
+        if(backend.model.media.kind(media) === MediaKind.GAME && backend.model.media.isGame(media.game)) {
           gameTitle = media.game.title;
         } else if(!gameMessage) {
-          backend.messages.fetchMessageReplyTo(message);
+          accountBackend.messages.fetchMessageReplyTo(message);
         }
       }
       if(gameTitle) {
@@ -177,115 +179,114 @@ export default async function wrapMessageActionTextNewUnsafe(options) {
       }
       break;
     }
-    case 'messageActionPinMessage': {
+    case MessageActionKind.PIN_MESSAGE: {
       const peerId = message.peerId;
-      const pinnedMessage = await backend.messages.getMessageByPeer(peerId, message.reply_to_mid);
-      args = [getNameDivHTML(message.fromId, plain)];
+      const pinnedMessage = await accountBackend.messages.getMessageByPeer(peerId, message.reply_to_mid);
+      args = [getNameDivHTML(message.fromId, plain, options.accountBackend)];
       if(!pinnedMessage) {
         langPackKey = 'ActionPinnedNoText';
         if(message.reply_to_mid) {
-          backend.messages.fetchMessageReplyTo(message);
+          accountBackend.messages.fetchMessageReplyTo(message);
         }
       } else {
         args.push(wrapLinkToMessage(Object.assign(Object.assign({}, options), {message: pinnedMessage})));
       }
       break;
     }
-    case 'messageActionChatJoinedByRequest': {
-      const isBroadcast = await backend.peers.isBroadcast(message.peerId);
-      if(message.pFlags.out) {
+    case MessageActionKind.CHAT_JOINED_BY_REQUEST: {
+      const isBroadcast = await accountBackend.peers.isBroadcast(message.peerId);
+      if(backend.model.message.isOut(message)) {
         langPackKey = isBroadcast ? 'RequestToJoinChannelApproved' : 'RequestToJoinGroupApproved';
       } else {
         langPackKey = isBroadcast ? 'ChatService.UserJoinedChannelByRequest' : 'ChatService.UserJoinedGroupByRequest';
-        args = [getNameDivHTML(message.fromId, plain)];
+        args = [getNameDivHTML(message.fromId, plain, options.accountBackend)];
       }
       break;
     }
-    case 'messageActionGiveawayLaunch': {
+    case MessageActionKind.GIVEAWAY_LAUNCH: {
       langPackKey = action.stars ? 'BoostingStarsGiveawayJustStarted' : 'BoostingGiveawayJustStarted';
-      args = [getNameDivHTML(message.fromId, plain)];
+      args = [getNameDivHTML(message.fromId, plain, options.accountBackend)];
       if(action.stars) {
         args.unshift(+action.stars);
       }
       break;
     }
-    case 'messageActionContactSignUp':
-    case 'messageActionChatReturn':
-    case 'messageActionChatLeave':
-    case 'messageActionChatJoined':
-    case 'messageActionChatEditPhoto':
-    case 'messageActionChatDeletePhoto':
-    case 'messageActionChatEditVideo':
-    case 'messageActionChatJoinedByLink':
-    case 'messageActionChannelEditVideo':
-    case 'messageActionChannelDeletePhoto': {
-      args = [getNameDivHTML(message.fromId, plain)];
+    case MessageActionKind.CONTACT_SIGN_UP:
+    case MessageActionKind.CHAT_RETURN:
+    case MessageActionKind.CHAT_LEAVE:
+    case MessageActionKind.CHAT_JOINED:
+    case MessageActionKind.CHAT_EDIT_PHOTO:
+    case MessageActionKind.CHAT_DELETE_PHOTO:
+    case MessageActionKind.CHAT_EDIT_VIDEO:
+    case MessageActionKind.CHAT_JOINED_BY_LINK:
+    case MessageActionKind.CHANNEL_EDIT_VIDEO:
+    case MessageActionKind.CHANNEL_DELETE_PHOTO: {
+      args = [getNameDivHTML(message.fromId, plain, options.accountBackend)];
       break;
     }
-    case 'messageActionSuggestProfilePhoto': {
+    case MessageActionKind.SUGGEST_PROFILE_PHOTO: {
       const isOutgoing = message.fromId === rootScope.myId;
       langPackKey = isOutgoing ?
         'Action.YouSuggestedProfilePhoto' :
         'Action.SuggestedProfilePhoto';
-      args = isOutgoing ? [getNameDivHTML(message.peerId, plain)] : [getNameDivHTML(message.fromId, plain)];
+      args = isOutgoing ? [getNameDivHTML(message.peerId, plain, options.accountBackend)] : [getNameDivHTML(message.fromId, plain, options.accountBackend)];
       break;
     }
-    case 'messageActionChannelEditTitle':
-    case 'messageActionChatEditTitle': {
+    case MessageActionKind.CHANNEL_EDIT_TITLE:
+    case MessageActionKind.CHAT_EDIT_TITLE: {
       args = [];
-      if(action._ === 'messageActionChatEditTitle') {
-        args.push(getNameDivHTML(message.fromId, plain));
+      if(actionKind === MessageActionKind.CHAT_EDIT_TITLE) {
+        args.push(getNameDivHTML(message.fromId, plain, options.accountBackend));
       }
       args.push(wrapSomeText(action.title, plain));
       break;
     }
-    case 'messageActionChatDeleteUser':
-    case 'messageActionChatAddUsers':
-    case 'messageActionChatAddUser': {
+    case MessageActionKind.CHAT_DELETE_USER:
+    case MessageActionKind.CHAT_ADD_USERS:
+    case MessageActionKind.CHAT_ADD_USER: {
       const users = action.users || [action.user_id];
-      args = [getNameDivHTML(message.fromId, plain)];
+      args = [getNameDivHTML(message.fromId, plain, options.accountBackend)];
       const peerIds = users.map((userId) => userId.toPeerId(false));
-      args.push(getSeveralNameDivHTML(peerIds, plain, args));
+      args.push(getSeveralNameDivHTML(peerIds, plain, args, options.accountBackend));
       break;
     }
-    case 'messageActionBotAllowed': {
-      if(action.pFlags?.attach_menu) {
+    case MessageActionKind.BOT_ALLOWED: {
+      if(backend.model.message.isActionAttachMenu(action)) {
         langPackKey = 'ActionAttachMenuBotAllowed';
         break;
-      } else if(action.pFlags?.from_request) {
+      } else if(backend.model.message.isActionFromRequest(action)) {
         langPackKey = 'ActionBotAllowedRequest';
         break;
       } else if(!action.domain) {
         break;
       }
       const anchorHTML = wrapRichText(action.domain, {
-        entities: [{
-          _: 'messageEntityUrl',
+        entities: [backend.model.entity.create(EntityKind.URL, {
           length: action.domain.length,
           offset: 0
-        }],
+        })],
         noLinks
       });
       const node = htmlToSpan(anchorHTML);
       args = [node];
       break;
     }
-    case 'messageActionPaymentSent': {
-      const isRecurringInit = action.pFlags.recurring_init;
-      const isRecurringUsed = action.pFlags.recurring_used;
+    case MessageActionKind.PAYMENT_SENT: {
+      const isRecurringInit = backend.model.message.isActionRecurringInit(action);
+      const isRecurringUsed = backend.model.message.isActionRecurringUsed(action);
       langPackKey = isRecurringUsed ?
         'Chat.Service.PaymentSentRecurringUsedNoTitle' :
         (isRecurringInit ? 'Chat.Service.PaymentSentRecurringInitNoTitle' : 'Chat.Service.PaymentSent1NoTitle');
       const price = paymentsWrapCurrencyAmount(action.total_amount, action.currency, undefined, undefined, plain);
-      args = [price, getNameDivHTML(message.peerId, plain)];
+      args = [price, getNameDivHTML(message.peerId, plain, options.accountBackend)];
       if(message.reply_to_mid) {
         const replyTo = message.reply_to;
-        const invoiceMessage = await backend.messages.getMessageByPeer(
-          replyTo?.reply_to_peer_id ? getPeerId(replyTo.reply_to_peer_id) : message.peerId,
+        const invoiceMessage = await accountBackend.messages.getMessageByPeer(
+          replyTo?.reply_to_peer_id ? backend.model.peer.peerId(replyTo.reply_to_peer_id) : message.peerId,
           message.reply_to_mid
         );
         if(!invoiceMessage) {
-          backend.messages.fetchMessageReplyTo(message);
+          accountBackend.messages.fetchMessageReplyTo(message);
         } else {
           langPackKey = isRecurringUsed ?
             'Chat.Service.PaymentSentRecurringUsed' :
@@ -300,15 +301,15 @@ export default async function wrapMessageActionTextNewUnsafe(options) {
       }
       break;
     }
-    case 'messageActionPaymentRefunded': {
+    case MessageActionKind.PAYMENT_REFUNDED: {
       const price = paymentsWrapCurrencyAmount(action.total_amount, action.currency, undefined, undefined, plain);
-      args = [getNameDivHTML(message.fromId, plain), price];
+      args = [getNameDivHTML(message.fromId, plain, options.accountBackend), price];
       langPackKey = 'Chat.Service.Refund';
       break;
     }
-    case 'messageActionSetMessagesTTL': {
+    case MessageActionKind.SET_MESSAGES_TTL: {
       args = [];
-      const isBroadcast = await backend.peers.isBroadcast(message.peerId);
+      const isBroadcast = await accountBackend.peers.isBroadcast(message.peerId);
       if(action.period) {
         if(isBroadcast) {
           langPackKey = 'ActionTTLChannelChanged';
@@ -316,7 +317,7 @@ export default async function wrapMessageActionTextNewUnsafe(options) {
           langPackKey = 'ActionTTLYouChanged';
         } else {
           langPackKey = 'ActionTTLChanged';
-          args.push(await getNameDivHTML(message.fromId, plain));
+          args.push(await getNameDivHTML(message.fromId, plain, options.accountBackend));
         }
         let duration;
         if(action.period > 1814400) {
@@ -342,7 +343,7 @@ export default async function wrapMessageActionTextNewUnsafe(options) {
           langPackKey = 'ActionTTLYouDisabled';
         } else {
           langPackKey = 'ActionTTLDisabled';
-          args.push(getNameDivHTML(message.fromId, plain));
+          args.push(getNameDivHTML(message.fromId, plain, options.accountBackend));
         }
       }
       break;

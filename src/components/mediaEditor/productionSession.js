@@ -221,7 +221,6 @@ export function createMediaEditorProductionSession(props, services) {
     mediaState,
     playbackController,
     sceneController: controllers.sceneController,
-    stickerManager: services.stickers.manager,
     subscribe(listener) {
       if(disposed) return () => {};
       listeners.add(listener);

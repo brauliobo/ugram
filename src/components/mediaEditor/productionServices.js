@@ -136,7 +136,6 @@ export function createMediaEditorLabels() {
 }
 
 export function createMediaEditorProductionServices() {
-  const stickerManager = backend.stickers;
   return {
     async confirmDiscard() {
       const {default: confirmationPopup} = await import('@components/confirmationPopup');
@@ -162,13 +161,12 @@ export function createMediaEditorProductionServices() {
     },
     stickers: {
       loadGroup: group => backend.model.peer.emojiGroupKind(group) === EmojiGroupKind.PREMIUM ?
-        stickerManager.getPremiumStickers() :
-        stickerManager.getStickersByEmoticon({emoticon: group?.emoticons || [], includeServerStickers: true}),
-      loadRecent: () => stickerManager.getRecentStickersStickers(),
-      loadSet: set => stickerManager.getStickerSet(backend.model.input.stickerSetRef({kind: StickerSetRefKind.ID, stickerSet: set})),
-      loadSets: () => stickerManager.getAllStickers(),
-      manager: stickerManager,
-      search: query => stickerManager.searchStickers(query)
+        backend.stickers.getPremiumStickers() :
+        backend.stickers.getStickersByEmoticon({emoticon: group?.emoticons || [], includeServerStickers: true}),
+      loadRecent: () => backend.stickers.getRecentStickersStickers(),
+      loadSet: set => backend.stickers.getStickerSet(backend.model.input.stickerSetRef({kind: StickerSetRefKind.ID, stickerSet: set})),
+      loadSets: () => backend.stickers.getAllStickers(),
+      search: query => backend.stickers.searchStickers(query)
     }
   };
 }
