@@ -7,7 +7,6 @@ import indexOfAndSplice from '@helpers/array/indexOfAndSplice';
 import makeError from '@helpers/makeError';
 import {getPlatformDownloads, getPlatformShell} from '@/ugram/platform';
 import { getFileNameByLocation } from '@helpers/fileName';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import { IS_MOBILE_SAFARI } from '@environment/userAgent';
 import { MIME_TYPE_EXTENSION_MAP } from '@environment/mimeTypeMap';
 import { isObjectURL } from '@helpers/objectUrlUtils';
@@ -241,7 +240,7 @@ export class AppDownloadManager {
             options.thumb = media.sizes.slice().pop();
         }
         const hasNativeSaveToDownloads = typeof getPlatformDownloads()?.saveToDownloads === 'function';
-        const USE_SW = !hasNativeSaveToDownloads && !IS_MOBILE_SAFARI && !!apiManagerProxy.serviceMessagePort;
+        const USE_SW = !hasNativeSaveToDownloads && !IS_MOBILE_SAFARI && backend.files.peekHasServiceWorkerDownloads();
         // const USE_SW = true;
         const getOutFileName = () => {
             if (options.fileName)
@@ -285,7 +284,7 @@ export class AppDownloadManager {
                     const deferred = deferredPromise();
                     const onFinish = (good) => {
                         clearTimeout(timeout);
-                        apiManagerProxy.serviceMessagePort.removeEventListener('downloadRequestReceived', onDownloadRequestReceived);
+                        unsubscribe();
                         if (good)
                             deferred.resolve();
                         else
@@ -296,7 +295,7 @@ export class AppDownloadManager {
                             onFinish(true);
                         }
                     };
-                    backend.files.onDownloadRequestReceived(onDownloadRequestReceived);
+                    const unsubscribe = backend.files.onDownloadRequestReceived(onDownloadRequestReceived);
                     const timeout = window.setTimeout(() => {
                         onFinish(false);
                     }, 1500);
