@@ -1,3 +1,5 @@
+import backend from '@backend';
+
 export const GROUP_CALL_PARTICIPANT_MUTED_STATE = Object.freeze({
   HAND: 'hand',
   MUTED: 'muted',
@@ -13,10 +15,10 @@ export const GROUP_CALL_MICROPHONE_BUTTON_STATE = Object.freeze({
 });
 
 export function getGroupCallParticipantMutedState(participant) {
-  if(participant.pFlags.muted_by_you) return GROUP_CALL_PARTICIPANT_MUTED_STATE.MUTED_FOR_ME;
+  if(backend.model.call.isParticipantMutedByYou(participant)) return GROUP_CALL_PARTICIPANT_MUTED_STATE.MUTED_FOR_ME;
   if(participant.raise_hand_rating !== undefined) return GROUP_CALL_PARTICIPANT_MUTED_STATE.HAND;
-  if(participant.pFlags.muted) {
-    return participant.pFlags.can_self_unmute ?
+  if(backend.model.call.isParticipantMuted(participant)) {
+    return backend.model.call.canParticipantSelfUnmute(participant) ?
       GROUP_CALL_PARTICIPANT_MUTED_STATE.MUTED :
       GROUP_CALL_PARTICIPANT_MUTED_STATE.MUTED_BY_ADMIN;
   }
@@ -24,8 +26,8 @@ export function getGroupCallParticipantMutedState(participant) {
 }
 
 export function getGroupCallMicrophoneButtonState(participant) {
-  if(!participant.pFlags.can_self_unmute) return GROUP_CALL_MICROPHONE_BUTTON_STATE.HAND;
-  return participant.pFlags.muted ? GROUP_CALL_MICROPHONE_BUTTON_STATE.MUTED : GROUP_CALL_MICROPHONE_BUTTON_STATE.UNMUTED;
+  if(!backend.model.call.canParticipantSelfUnmute(participant)) return GROUP_CALL_MICROPHONE_BUTTON_STATE.HAND;
+  return backend.model.call.isParticipantMuted(participant) ? GROUP_CALL_MICROPHONE_BUTTON_STATE.MUTED : GROUP_CALL_MICROPHONE_BUTTON_STATE.UNMUTED;
 }
 
 export function getGroupCallParticipantStatusKey(participant) {

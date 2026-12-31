@@ -15,11 +15,9 @@ import {formatPhoneNumber} from '@helpers/formatPhoneNumber';
 import {attachClickEvent} from '@helpers/dom/clickEvent';
 import getChatMembersString from '@components/wrappers/getChatMembersString';
 import getUserStatusString from '@components/wrappers/getUserStatusString';
-import getParticipantPeerId from '@appManagers/utils/chats/getParticipantPeerId';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import filterAsync from '@helpers/array/filterAsync';
 import {getSponsoredMessageButtons} from '@components/chat/contextMenu';
-import getParticipantRank from '@appManagers/utils/chats/getParticipantRank';
 import {FOLDER_ID_ARCHIVE} from '@appManagers/constants';
 import createParticipantContextMenu from '@helpers/dom/createParticipantContextMenu';
 import deferredPromise from '@helpers/cancellablePromise';
@@ -296,7 +294,7 @@ export async function loadMembers(searchSuper, {mediaTab}) {
           void renderParticipants([participant]);
           searchSuper.setCounter(mediaTab.type, searchSuper.counters[mediaTab.type] + 1);
         };
-        if(apiManagerProxy.getChat(chatId)._ === 'chat') {
+        if(backend.model.peer.isChat(apiManagerProxy.getChat(chatId))) {
           const onChatFullUpdate = async(_chatId) => {
             if(chatId !== _chatId) {
               return;
@@ -314,9 +312,9 @@ export async function loadMembers(searchSuper, {mediaTab}) {
               const existing = membersParticipantMap.get(peerId);
               if(
                 !existing ||
-                existing._ !== participant._ ||
+                backend.model.participant.role(existing) !== backend.model.participant.role(participant) ||
                 existing.date !== participant.date ||
-                getParticipantRank(existing) !== getParticipantRank(participant)
+                backend.model.participant.rank(existing) !== backend.model.participant.rank(participant)
               ) {
                 toRender.push(participant);
               }
@@ -340,9 +338,9 @@ export async function loadMembers(searchSuper, {mediaTab}) {
             if(chatId !== update.channel_id) {
               return;
             }
-            const peerId = getParticipantPeerId(update.prev_participant || update.new_participant);
+            const peerId = backend.model.participant.peerId(update.prev_participant || update.new_participant);
             const wasRendered = membersList.has(peerId);
-            if(wasRendered || update.new_participant.pFlags?.left) {
+            if(wasRendered || backend.model.participant.isLeft(update.new_participant)) {
               deleteByPeerId(peerId);
             }
             if((!update.prev_participant || wasRendered) && update.new_participant) {
@@ -357,19 +355,19 @@ export async function loadMembers(searchSuper, {mediaTab}) {
       }
     }
     const peerIds = participants.map((participant) => {
-      const peerId = userId ? participant.id.toPeerId(true) : getParticipantPeerId(participant);
+      const peerId = userId ? participant.id.toPeerId(true) : backend.model.participant.peerId(participant);
       if(chatId ? peerId.isAnyChat() : peerId.isUser()) {
         return;
       }
       return {
         peerId,
-        rank: getParticipantRank(participant),
+        rank: backend.model.participant.rank(participant),
         participant
       };
     }).filter(Boolean);
     const filtered = await filterAsync(peerIds, async({peerId}) => {
       const peer = await backend.peers.getPeer(peerId);
-      return !(!middleware() || !peer || peer.pFlags.deleted);
+      return !(!middleware() || !peer || backend.model.peer.isDeleted(peer));
     });
     for(const {peerId, rank, participant} of filtered) {
       if(rank) {
@@ -429,7 +427,7 @@ export async function loadMembers(searchSuper, {mediaTab}) {
     }
     searchSuper.loaded[mediaTab.type] = true;
     const participants = chatFull.participants;
-    if(participants._ === 'chatParticipantsForbidden') {
+    if(backend.model.participant.isParticipantsForbidden(participants)) {
       return;
     }
     searchSuper.setCounter(mediaTab.type, participants.participants.length);

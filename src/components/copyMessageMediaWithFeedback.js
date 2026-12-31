@@ -1,11 +1,11 @@
-import getMediaFromMessage from '@appManagers/utils/messages/getMediaFromMessage';
 import { setButtonMenuItemLoading } from '@components/buttonMenu';
 import { toastNew } from '@components/toast';
 import copyMediaToClipboard from '@helpers/copyMediaToClipboard';
 import contextMenuController from '@helpers/contextMenuController';
+import backend from '@backend';
 export default function copyMessageMediaWithFeedback(options) {
     const { message, button, index, cleanup } = options;
-    const media = getMediaFromMessage(message, true, index);
+    const media = backend.model.message.media(message, true, index);
     const buttonElement = button.element;
     setButtonMenuItemLoading(button, true, buttonElement);
     copyMediaToClipboard(media).then(() => {

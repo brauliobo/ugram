@@ -18,7 +18,6 @@ import IS_WEB_APP_BROWSER_SUPPORTED from '@environment/webAppBrowserSupport';
 import {wrapAdaptiveCustomEmoji} from '@components/wrappers/customEmojiSimple';
 import {getMiddleware} from '@helpers/middleware';
 import {openBotPrivacyPolicy} from '@helpers/getBotPrivacyPolicy';
-import canReportBot from '@appManagers/utils/bots/canReportBot';
 import {PreloaderTsx} from '@components/putPreloader';
 import ButtonIcon from '@components/buttonIcon';
 import ButtonMenuToggle from '@components/buttonMenuToggle';
@@ -26,6 +25,7 @@ import {showPeerReport} from '@components/popups/reportAd';
 import {attachWebAppEventBridge} from '@components/webAppHandlers';
 import '@/scss/partials/_webApp.scss';
 import backend from '@backend';
+import {JoinChatBotResultKind} from '@backend/model';
 
 const SANDBOX_ATTRIBUTES = [
   'allow-scripts',
@@ -67,7 +67,7 @@ export default class WebApp {
         this.attachMenuBot = attachMenuBot;
       }
     });
-    if(!this.joinChat && this.webViewResultUrl?._ === 'webViewResultUrl') {
+    if(!this.joinChat && backend.model.keyboard.isWebViewResultUrl(this.webViewResultUrl)) {
       const queryId = this.webViewResultUrl.query_id;
       this.listenerSetter.add(rootScope)('web_view_result_sent', (_queryId) => {
         if(queryId === _queryId) {
@@ -87,7 +87,7 @@ export default class WebApp {
     if(this.joinChatDecisionHandled) {
       return;
     }
-    if(update.result?._ === 'joinChatBotResultWebView') {
+    if(backend.model.chatInvite.joinBotResultKind(update.result) === JoinChatBotResultKind.WEB_VIEW) {
       this.loadExternal(update.result.url);
       return;
     }
@@ -101,7 +101,7 @@ export default class WebApp {
   };
 
   getSameOrigin() {
-    if(!this.webViewResultUrl?.pFlags?.same_origin) return;
+    if(!backend.model.keyboard.isWebViewSameOrigin(this.webViewResultUrl)) return;
     return new URL(this.webViewResultUrl.url).origin;
   }
 
@@ -221,8 +221,8 @@ export default class WebApp {
       }, verify: async() => !!(await this.getBotInfo())},
       {icon: 'flag', text: 'ReportChat', onClick: async() => {
         if(botPeerId) showPeerReport(botPeerId);
-      }, verify: async() => !!botId && canReportBot(botPeerId, await backend.users.getUser(botId))},
-      {icon: 'delete', className: 'danger', text: 'BotWebViewDeleteBot', onClick: async() => { await backend.bots.toggleBotInAttachMenu(botId, false); this.forceHide(); }, verify: () => this.attachMenuBot && !this.attachMenuBot.pFlags?.inactive, separator: true}
+      }, verify: async() => !!botId && backend.model.peer.canReportBot(botPeerId, await backend.users.getUser(botId))},
+      {icon: 'delete', className: 'danger', text: 'BotWebViewDeleteBot', onClick: async() => { await backend.bots.toggleBotInAttachMenu(botId, false); this.forceHide(); }, verify: () => this.attachMenuBot && !backend.model.peer.isAttachMenuBotInactive(this.attachMenuBot), separator: true}
     ];
   }
 
@@ -337,7 +337,7 @@ export default class WebApp {
     this.setBodyColor(bodyColor ? rgbIntToHex(bodyColor) : this.getThemeParams().bg_color);
     this.setHeaderColor(headerColor ? {color: rgbIntToHex(headerColor)} : undefined);
     this.body.prepend(...[this.iconElement, webView.iframe].filter(Boolean));
-    if(this.webViewOptions.fullscreen || this.webViewResultUrl?.pFlags?.fullscreen) {
+    if(this.webViewOptions.fullscreen || backend.model.keyboard.isWebViewFullscreen(this.webViewResultUrl)) {
       webView.dispatchEvent('web_app_request_fullscreen');
     }
     await mountCallback?.();

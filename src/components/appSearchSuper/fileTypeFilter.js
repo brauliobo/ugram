@@ -1,5 +1,6 @@
 import {i18n} from '@lib/langPack';
 import {attachClickEvent} from '@helpers/dom/clickEvent';
+import backend from '@backend';
 
 export const FILE_TYPE_FILTERS = [
   {id: 'all', label: 'All', langKey: 'Chart.Tooltip.All'},
@@ -84,8 +85,7 @@ export function getDocumentFileName(doc) {
   if(typeof doc.file_name === 'string' && doc.file_name) {
     return doc.file_name;
   }
-  const attr = doc.attributes?.find((attribute) => attribute?._ === 'documentAttributeFilename');
-  return typeof attr?.file_name === 'string' ? attr.file_name : '';
+  return backend.model.media.fileName(doc) || '';
 }
 
 export function getFileExtension(fileName) {
@@ -139,7 +139,7 @@ export function classifyDocumentFileType(doc) {
 
 export function getDocumentFromMessage(message) {
   if(!message) return undefined;
-  if(message._ === 'document') return message;
+  if(backend.model.media.isDocument(message)) return message;
   return message.media?.document;
 }
 

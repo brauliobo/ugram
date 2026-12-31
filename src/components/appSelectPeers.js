@@ -158,7 +158,7 @@ class AppSelectPeers {
         }
         if(options.excludeMonoforums) {
           const chat = apiManagerProxy.getChat(peerId.toChatId());
-          if(chat?._ === 'channel' && chat?.pFlags?.monoforum) {
+          if(backend.model.peer.isMonoforum(chat)) {
             return false;
           }
         }
@@ -350,7 +350,7 @@ class AppSelectPeers {
       });
     }
 
-    if(this.channelParticipantsUpdateFilter && apiManagerProxy.getPeer(this.peerId)?._ === 'chat') {
+    if(this.channelParticipantsUpdateFilter && backend.model.peer.isChat(apiManagerProxy.getPeer(this.peerId))) {
       this.listenerSetter.add(rootScope)('chat_full_update', async(chatId) => {
         if(chatId.toPeerId(true) !== this.peerId) {
           return;

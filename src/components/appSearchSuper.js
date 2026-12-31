@@ -28,7 +28,6 @@ import {FOLDER_ID_ARCHIVE, NULL_PEER_ID} from '@appManagers/constants';
 import findAndSpliceAll from '@helpers/array/findAndSpliceAll';
 import cancelClickOrNextIfNotClick from '@helpers/dom/cancelClickOrNextIfNotClick';
 import {isSensitive} from '@helpers/restrictions';
-import {isMessageSensitive} from '@appManagers/utils/messages/isMessageRestricted';
 import Tabs from '@components/tabs';
 import Section from '@components/section';
 import {orderMediaTabsByMain} from '@components/sharedMediaProfileTab';
@@ -749,7 +748,8 @@ export default class AppSearchSuper {
   }
 
   isMessageSensitive(message) {
-    return isSensitive(apiManagerProxy.getPeer(message.peerId)?.restriction_reason || []) || isMessageSensitive(message);
+    return isSensitive(apiManagerProxy.getPeer(message.peerId)?.restriction_reason || []) ||
+      (backend.model.message.isRegular(message) && message.restriction_reason != null && isSensitive(message.restriction_reason));
   }
 
   getSearchCounters(filters, canCache = true) {

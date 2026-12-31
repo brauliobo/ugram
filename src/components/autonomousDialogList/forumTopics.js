@@ -9,7 +9,6 @@ var __rest = (this && this.__rest) || function (s, e) {
         }
     return t;
 };
-import { isDialog, isForumTopic } from '@appManagers/utils/dialogs/isDialog';
 import { getForumTopics } from '@stores/dialogs';
 import { CAN_HIDE_TOPIC } from '@appManagers/constants';
 import rootScope from '@lib/rootScope';
@@ -53,7 +52,7 @@ export class AutonomousForumTopicList extends AutonomousDialogListBase {
             }
         });
         this.listenerSetter.add(rootScope)('dialog_unread', ({ dialog }) => {
-            if (!isForumTopic(dialog) || dialog.peerId !== this.peerId) {
+            if (!backend.model.dialog.isForumTopic(dialog) || dialog.peerId !== this.peerId) {
                 return;
             }
             this.appDialogsManager.setUnreadMessagesN({ dialog, dialogElement: this.getDialogElement(this.getDialogKey(dialog)) });
@@ -62,7 +61,7 @@ export class AutonomousForumTopicList extends AutonomousDialogListBase {
             if (dialog.peerId !== this.peerId) {
                 return;
             }
-            if (isDialog(dialog)) {
+            if (backend.model.dialog.isDialog(dialog)) {
                 const all = this.sortedList.getAllDialogElementsMap();
                 const entries = [...all.entries()];
                 const promises = entries.map(([id]) => backend.dialogs.getForumTopic(this.peerId, id));
@@ -75,13 +74,13 @@ export class AutonomousForumTopicList extends AutonomousDialogListBase {
             this.appDialogsManager.setUnreadMessagesN({ dialog, dialogElement: this.getDialogElement(this.getDialogKey(dialog)) }); // возможно это не нужно, но нужно менять is-muted
         });
         this.listenerSetter.add(rootScope)('dialog_drop', (dialog) => {
-            if (!isForumTopic(dialog) || dialog.peerId !== this.peerId) {
+            if (!backend.model.dialog.isForumTopic(dialog) || dialog.peerId !== this.peerId) {
                 return;
             }
             this.deleteDialogByKey(this.getDialogKey(dialog));
         });
         this.listenerSetter.add(rootScope)('dialog_draft', ({ dialog, drop }) => {
-            if (!isForumTopic(dialog) || dialog.peerId !== this.peerId) {
+            if (!backend.model.dialog.isForumTopic(dialog) || dialog.peerId !== this.peerId) {
                 return;
             }
             if (drop) {
@@ -147,7 +146,7 @@ export class AutonomousForumTopicList extends AutonomousDialogListBase {
             });
     }
     canUpdateDialog(dialog) {
-        if (dialog.pFlags.hidden)
+        if (backend.model.dialog.isHidden(dialog))
             return false;
         return super.canUpdateDialog(dialog);
     }

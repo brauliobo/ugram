@@ -117,7 +117,7 @@ export default function attachStickerViewerListeners({ listenTo, listenerSetter,
                 transformer.classList.add('is-switching', 'forwards');
             transformer.append(stickerContainer, stickerEmoji);
             container.append(transformer);
-            const attribute = doc.attributes.find((attribute) => attribute._ === 'documentAttributeCustomEmoji');
+            const isCustomEmoji = backend.model.media.isCustomEmoji(doc);
             const o = isGif ? await wrapVideo({
                 doc,
                 container: stickerContainer,
@@ -139,11 +139,11 @@ export default function attachStickerViewerListeners({ listenTo, listenerSetter,
                 middleware,
                 needFadeIn: false,
                 isOut,
-                emoji: attribute ? undefined : viewerEmoji,
+                emoji: isCustomEmoji ? undefined : viewerEmoji,
                 withThumb: false,
                 relativeEffect: true,
                 loopEffect: true,
-                textColor: attribute && attribute.pFlags.text_color ? (getTextColor === null || getTextColor === void 0 ? void 0 : getTextColor()) || EMOJI_TEXT_COLOR : undefined
+                textColor: backend.model.media.isCustomEmojiTextColor(doc) ? (getTextColor === null || getTextColor === void 0 ? void 0 : getTextColor()) || EMOJI_TEXT_COLOR : undefined
             }).then(({ render }) => render);
             if (!middleware())
                 return;

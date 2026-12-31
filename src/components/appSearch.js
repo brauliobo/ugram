@@ -3,9 +3,9 @@ import Scrollable from '@components/scrollable';
 import replaceContent from '@helpers/dom/replaceContent';
 import { i18n } from '@lib/langPack';
 import rootScope from '@lib/rootScope';
-import getPeerId from '@appManagers/utils/peers/getPeerId';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import backend from '@backend';
+import {SearchFilterKind} from '@backend/model';
 export default class AppSearch {
     constructor(container, searchInput, searchGroups, middleware, onSearch, noIcons, fromSavedDialog) {
         this.container = container;
@@ -92,7 +92,7 @@ export default class AppSearch {
         return this.searchPromise = backend.messages.getHistory({
             peerId: this.peerId,
             query,
-            inputFilter: { _: 'inputMessagesFilterEmpty' },
+            inputFilter: backend.model.input.searchFilter(SearchFilterKind.EMPTY),
             offsetId,
             limit: 20,
             threadId: this.threadId
@@ -130,7 +130,7 @@ export default class AppSearch {
                         wrapOptions: {
                             middleware
                         },
-                        threadId: this.fromSavedDialog ? (message.saved_peer_id ? getPeerId(message.saved_peer_id) : rootScope.myId) : undefined
+                        threadId: this.fromSavedDialog ? (message.saved_peer_id ? backend.model.peer.peerId(message.saved_peer_id) : rootScope.myId) : undefined
                     });
                 }
                 catch (err) {

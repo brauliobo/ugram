@@ -1,10 +1,8 @@
 import {mountVueRegion, VueRegionMode} from '@/vue';
 import getLinkedCommunityId from '@appManagers/utils/communities/getLinkedCommunityId';
-import isCollapsedCommunity from '@appManagers/utils/communities/isCollapsedCommunity';
 import {FOLDER_ID_ARCHIVE} from '@appManagers/constants';
 import getDialogIndex from '@lib/appManagers/utils/dialogs/getDialogIndex';
 import getDialogIndexKey from '@lib/appManagers/utils/dialogs/getDialogIndexKey';
-import {isDialog} from '@lib/appManagers/utils/dialogs/isDialog';
 import rootScope from '@lib/rootScope';
 import {getFolderDialogs} from '@stores/dialogs';
 import {appSettingsSource} from '@stores/appSettings';
@@ -49,7 +47,13 @@ function createArchiveDialogModel({onHasArchiveDialogChanged}) {
     return dialogs
       .filter((dialog) => {
         const communityId = getLinkedCommunityId(peers[dialog.peerId]);
-        return !isCollapsedCommunity(peers[communityId?.toPeerId(true)]);
+        const community = peers[communityId?.toPeerId(true)];
+        return !(
+          !backend.model.peer.isForbidden(community) &&
+          backend.model.peer.isCommunity(community) &&
+          !backend.model.peer.isLeft(community) &&
+          backend.model.peer.isCollapsedInDialogs(community)
+        );
       })
       .sort((a, b) => getArchivedDialogIndex(b) - getArchivedDialogIndex(a));
   };
@@ -106,13 +110,13 @@ function createArchiveDialogModel({onHasArchiveDialogChanged}) {
   addListener('dialog_flush', ({dialog}) => dialog && updateDialog(dialog));
   addListener('dialogs_multiupdate', (updates) => {
     for(const [, update] of updates) {
-      if(isDialog(update.dialog)) updateDialog(update.dialog);
+      if(backend.model.dialog.isDialog(update.dialog)) updateDialog(update.dialog);
     }
   });
-  addListener('dialog_drop', (dialog) => isDialog(dialog) && removeDialog(dialog));
-  addListener('dialog_unread', ({dialog}) => isDialog(dialog) && updateDialog(dialog));
+  addListener('dialog_drop', (dialog) => backend.model.dialog.isDialog(dialog) && removeDialog(dialog));
+  addListener('dialog_unread', ({dialog}) => backend.model.dialog.isDialog(dialog) && updateDialog(dialog));
   addListener('dialog_draft', ({dialog, drop}) => {
-    if(!isDialog(dialog)) return;
+    if(!backend.model.dialog.isDialog(dialog)) return;
     drop ? removeDialog(dialog) : updateDialog(dialog);
   });
   const onStoryEvent = (payload) => {
@@ -175,7 +179,7 @@ function createArchiveDialogModel({onHasArchiveDialogChanged}) {
   }
 
   async function ensureHydrated() {
-    const local = getFolderDialogs(FOLDER_ID_ARCHIVE, limit).filter(isDialog);
+    const local = getFolderDialogs(FOLDER_ID_ARCHIVE, limit).filter((d) => backend.model.dialog.isDialog(d));
     if(local.length) {
       dialogs = local;
       ready = true;
@@ -185,7 +189,7 @@ function createArchiveDialogModel({onHasArchiveDialogChanged}) {
     fetching = backend.dialogs.getDialogs({filterId: FOLDER_ID_ARCHIVE, limit})
       .then(async(result) => {
         if(disposed) return result;
-        dialogs = result.dialogs.filter(isDialog);
+        dialogs = result.dialogs.filter((d) => backend.model.dialog.isDialog(d));
         ready = true;
         await Promise.all([refreshUnreadCount(), refreshStoriesSegments()]);
         emit();

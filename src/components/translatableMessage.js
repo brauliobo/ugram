@@ -6,7 +6,7 @@ import wrapRichText from '@lib/richTextProcessor/wrapRichText';
 import rootScope from '@lib/rootScope';
 import {processMessageForTranslation} from '@stores/peerLanguage';
 import wrapTextWithEntities from '@lib/richTextProcessor/wrapTextWithEntities';
-import isLocalMessage from '@appManagers/utils/messages/isLocalMessage';
+import backend from '@backend';
 
 export function TranslatableMessageTsx(props) {
     var _a, _b;
@@ -22,11 +22,7 @@ export function TranslatableMessageTsx(props) {
     container.classList.add('translatable-message');
     if(currentMessage) {
         processMessageForTranslation(props.peerId, currentMessage.mid);
-        originalText = {
-            _: 'textWithEntities',
-            text: currentMessage.message,
-            entities: currentMessage.totalEntities
-        };
+        originalText = backend.model.input.textWithEntities(currentMessage.message, currentMessage.totalEntities);
     }
     if((_b = props.richTextOptions) === null || _b === void 0 ? void 0 : _b.loadPromises) {
         props.richTextOptions.loadPromises.push(deferred);
@@ -87,7 +83,7 @@ export function TranslatableMessageTsx(props) {
         if(
             (!summarizing && ((!translation.enabled() && !props.enabled))) ||
             // * a message on its way has no id on the server yet: its temporary one names the message before it
-            (currentMessage && isLocalMessage(currentMessage))
+            (currentMessage && backend.model.message.isLocal(currentMessage))
         ) {
             setOriginalText(false, revision);
             return;
@@ -124,11 +120,7 @@ export function TranslatableMessageTsx(props) {
         }
         currentMessage = nextMessage;
         processMessageForTranslation(props.peerId, currentMessage.mid);
-        originalText = {
-            _: 'textWithEntities',
-            text: currentMessage.message,
-            entities: currentMessage.totalEntities
-        };
+        originalText = backend.model.input.textWithEntities(currentMessage.message, currentMessage.totalEntities);
         void refresh();
     };
     subscriptions.push(translation.subscribe(refresh));

@@ -14,12 +14,12 @@ import safeWindowOpen from '@helpers/dom/safeWindowOpen';
 import limitSymbols from '@helpers/string/limitSymbols';
 import classNames from '@helpers/string/classNames';
 import {getPeerDisplayName, getUserFullName} from '@helpers/peerDisplayName';
-import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
 import {INTERNAL_LINK_TYPE} from '@lib/internalLink';
 import {appendContent} from '@components/sharedMedia/dom';
 import showForwardPopup from '@components/popups/forward';
 import internalLinkProcessor from '@lib/internalLinkProcessor';
 import backend from '@backend';
+import {RichBlockKind} from '@backend/model';
 
 let lastContext;
 
@@ -278,7 +278,7 @@ function createCataloguePage() {
     list.replaceChildren();
     peers.filter((peerId) => {
       const peer = apiManagerProxy.getUser?.(peerId.toUserId?.() || peerId);
-      const names = [getUserFullName(peer), ...getPeerActiveUsernames(peer || {})].filter(Boolean).join(' ').toLocaleLowerCase();
+      const names = [getUserFullName(peer), ...backend.model.peer.activeUsernames(peer || {})].filter(Boolean).join(' ').toLocaleLowerCase();
       return !query || names.includes(query);
     }).forEach((peerId) => {
       const button = document.createElement('button');
@@ -286,7 +286,7 @@ function createCataloguePage() {
       const peer = apiManagerProxy.getUser?.(peerId.toUserId?.() || peerId);
       button.textContent = getPeerDisplayName(peer, {fallback: String(peerId), includeUsername: false});
       button.addEventListener('click', async() => {
-        internalLinkProcessor.processWebAppLink({_: INTERNAL_LINK_TYPE.WEB_APP, appname: '', domain: getPeerActiveUsernames(peer || {})[0]});
+        internalLinkProcessor.processWebAppLink({_: INTERNAL_LINK_TYPE.WEB_APP, appname: '', domain: backend.model.peer.activeUsernames(peer || {})[0]});
       });
       list.append(button);
     });
@@ -324,7 +324,7 @@ export async function openInstantViewInAppBrowser({webPageId, cachedPage, anchor
   }
   if(!page) return;
   if(!url) url = page.url;
-  const titleBlock = page.blocks?.find((block) => block._ === 'pageBlockTitle');
+  const titleBlock = page.blocks?.find((block) => backend.model.richDocument.blockKind(block) === RichBlockKind.TITLE);
   const title = titleBlock ? limitSymbols(richTextToString(titleBlock.text), 20) : page.site_name || 'Instant View';
   const content = InstantView({webPageId, page, anchor, collapse: () => lastContext?.toggleCollapsed(true)});
   const pageState = {

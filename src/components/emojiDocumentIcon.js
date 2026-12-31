@@ -20,8 +20,7 @@ function renderSticker(options) {
     middleware,
     textColor: options.color
   }).then(async(promise) => {
-    const attribute = options.doc.attributes.find((entry) => entry._ === 'documentAttributeCustomEmoji');
-    if(!attribute?.pFlags?.text_color || !middleware()) return;
+    if(!backend.model.media.isCustomEmojiTextColor(options.doc) || !middleware()) return;
     const player = await promise.render?.catch(() => undefined);
     if(player instanceof LottiePlayer && middleware()) player.setColor(options.color, true);
   }).catch(() => {

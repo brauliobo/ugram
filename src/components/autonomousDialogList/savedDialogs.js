@@ -1,6 +1,5 @@
 import { getSavedDialogs } from '@stores/dialogs';
 import appDialogsManager from '@lib/appDialogsManager';
-import { isSavedDialog } from '@appManagers/utils/dialogs/isDialog';
 import rootScope from '@lib/rootScope';
 import { AutonomousDialogListBase } from '@components/autonomousDialogList/base';
 import backend from '@backend';
@@ -28,7 +27,7 @@ export class AutonomousSavedDialogList extends AutonomousDialogListBase {
         });
         this.listenerSetter.add(rootScope)('dialog_drop', (dialog) => {
             var _a;
-            if (!isSavedDialog(dialog)) {
+            if (!backend.model.dialog.isSavedDialog(dialog)) {
                 return;
             }
             this.deleteDialogByKey(this.getDialogKey(dialog));

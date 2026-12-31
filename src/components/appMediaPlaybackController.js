@@ -9,7 +9,6 @@ import deepEqual from '@helpers/object/deepEqual';
 import clamp from '@helpers/number/clamp';
 import ListenerSetter from '@helpers/listenerSetter';
 import MusicListenTracker from '@helpers/musicListenTracker';
-import getMediaFromMessage from '@appManagers/utils/messages/getMediaFromMessage';
 import appDownloadManager from '@lib/appDownloadManager';
 import onMediaLoad from '@helpers/onMediaLoad';
 import EventListenerBase from '@helpers/eventListenerBase';
@@ -465,7 +464,7 @@ export class AppMediaPlaybackController extends EventListenerBase {
       getMedia: (peerId, mid, isScheduled) => this.getMedia(peerId, mid, isScheduled),
       mediaDetails: this.mediaDetails,
       getMessageByPeer: apiManagerProxy.getMessageByPeer?.bind(apiManagerProxy),
-      getMediaFromMessage
+      getMediaFromMessage: (msg, onlyInner, idx) => backend.model.message.media(msg, onlyInner, idx)
     });
   }
 
@@ -548,7 +547,7 @@ export class AppMediaPlaybackController extends EventListenerBase {
     const {message, autoload, clean, doc: docOverride, slot, middleware} = args;
     const {peerId, mid} = message;
     const storageKey = mid + (slot ?? 0);
-    const isScheduled = !!message.pFlags.is_scheduled;
+    const isScheduled = backend.model.message.isScheduled(message);
     const s = isScheduled ? this.scheduled : this.media;
     let storage = s.get(message.peerId);
     if(!storage) {
@@ -559,7 +558,7 @@ export class AppMediaPlaybackController extends EventListenerBase {
       this.bindMediaMiddleware(media, middleware);
       return media;
     }
-    const doc = docOverride ?? getMediaFromMessage(message, true);
+    const doc = docOverride ?? backend.model.message.media(message, true);
     storage.set(storageKey, media = document.createElement(doc.type === 'round' || doc.type === 'video' ? 'video' : 'audio'));
     if(doc.type === 'round') {
       media.setAttribute('playsinline', 'true');
@@ -572,7 +571,7 @@ export class AppMediaPlaybackController extends EventListenerBase {
       doc,
       message,
       clean,
-      isScheduled: message.pFlags.is_scheduled
+      isScheduled: backend.model.message.isScheduled(message)
     };
     this.mediaDetails.set(media, details);
     this.bindMediaMiddleware(media, middleware);
@@ -581,7 +580,7 @@ export class AppMediaPlaybackController extends EventListenerBase {
     media.addEventListener('play', this.onPlay);
     media.addEventListener('pause', this.onPause);
     media.addEventListener('ended', this.onEnded);
-    if(doc.type !== 'audio' && message?.pFlags.media_unread && message.fromId !== rootScope.myId) {
+    if(doc.type !== 'audio' && backend.model.message.isMediaUnread(message) && message.fromId !== rootScope.myId) {
       media.addEventListener('timeupdate', () => {
         backend.messages.readMessages(peerId, [mid]);
       }, {once: true});
@@ -590,7 +589,7 @@ export class AppMediaPlaybackController extends EventListenerBase {
     if(autoload) {
       deferred.resolve();
     } else {
-      const w = message.pFlags.is_scheduled ? this.waitingScheduledMediaForLoad : this.waitingMediaForLoad;
+      const w = backend.model.message.isScheduled(message) ? this.waitingScheduledMediaForLoad : this.waitingMediaForLoad;
       let waitingStorage = w.get(peerId);
       if(!waitingStorage) {
         w.set(peerId, waitingStorage = new Map());
@@ -743,10 +742,10 @@ export class AppMediaPlaybackController extends EventListenerBase {
     }
     const details = this.mediaDetails.get(playingMedia);
     return {
-      doc: details?.doc || getMediaFromMessage(message, true),
+      doc: details?.doc || backend.model.message.media(message, true),
       message,
       media: playingMedia,
-      isSavedMusic: Boolean(message.pFlags.fakeForSavedMusic),
+      isSavedMusic: backend.model.message.isFakeForSavedMusic(message),
       isSlotted: !!details && details.storageKey !== details.mid,
       playbackParams: this.getPlaybackParams()
     };
@@ -873,7 +872,7 @@ export class AppMediaPlaybackController extends EventListenerBase {
   }
 
   getPlaybackMediaTypeFromMessage(message) {
-    const doc = getMediaFromMessage(message, true);
+    const doc = backend.model.message.media(message, true);
     let mediaType = 'audio';
     if(doc?.type) {
       if(doc.type === 'voice' || doc.type === 'round') {

@@ -1,6 +1,7 @@
 import {isEditableTarget} from '@lib/desktopShortcuts';
 import GROUP_CALL_STATE from '@lib/calls/groupCallState';
 import userPreferences from '@lib/userPreferences';
+import backend from '@backend';
 
 export const PUSH_TO_TALK_NAMESPACE = 'pushToTalk';
 export const PTT_RELEASE_DELAY_OPTIONS = [0, 100, 200, 500];
@@ -411,8 +412,8 @@ export class PttController {
     if(state === GROUP_CALL_STATE.CONNECTING || state === GROUP_CALL_STATE.MUTED_BY_ADMIN) {
       return false;
     }
-    const canSelfUnmute = safeRead(() => this.groupCall.participant?.pFlags?.can_self_unmute, undefined);
-    if(canSelfUnmute === false) {
+    const participant = safeRead(() => this.groupCall.participant, undefined);
+    if(participant && !backend.model.call.canParticipantSelfUnmute(participant)) {
       return false;
     }
     return true;

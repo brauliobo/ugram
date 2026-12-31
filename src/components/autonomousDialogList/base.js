@@ -8,7 +8,6 @@ import { SequentialCursorFetcher } from '@helpers/sequentialCursorFetcher';
 import windowSize from '@helpers/windowSize';
 import appImManager from '@lib/appImManager';
 import getDialogIndex from '@appManagers/utils/dialogs/getDialogIndex';
-import { isForumTopic } from '@appManagers/utils/dialogs/isDialog';
 import { logger } from '@lib/logger';
 import rootScope from '@lib/rootScope';
 import {DIALOG_LIST_ROW_HEIGHT} from '@components/autonomousDialogList/constants';
@@ -22,7 +21,7 @@ const INCREMENTAL_DIALOG_CHUNK_SIZE = 6;
 const NOT_IMPLEMENTED_ERROR = new Error('not implemented');
 
 function getDialogReconcileSignature(dialog) {
-    return `${dialog.top_message || 0}:${dialog.unread_count || 0}:${dialog.unread_mentions_count || 0}:${dialog.unread_reactions_count || 0}:${dialog.read_inbox_max_id || 0}:${dialog.read_outbox_max_id || 0}:${dialog.pFlags?.unread_mark ? 1 : 0}:${dialog.draft?.date || 0}:${dialog.draft?.message || ''}`;
+    return `${dialog.top_message || 0}:${dialog.unread_count || 0}:${dialog.unread_mentions_count || 0}:${dialog.unread_reactions_count || 0}:${dialog.read_inbox_max_id || 0}:${dialog.read_outbox_max_id || 0}:${backend.model.dialog.isUnreadMark(dialog) ? 1 : 0}:${dialog.draft?.date || 0}:${dialog.draft?.message || ''}`;
 }
 /**
  * Shows the peer's ongoing activity in place of the last message. Applied both
@@ -525,7 +524,7 @@ export class AutonomousDialogListBase {
         const needsLastMessage = await setDialogTyping({
             dom,
             peerId: dialog.peerId,
-            threadId: isForumTopic(dialog) ? dialog.id : undefined
+            threadId: backend.model.dialog.isForumTopic(dialog) ? dialog.id : undefined
         });
         if (needsLastMessage) {
             this.unsetTyping(dialog);

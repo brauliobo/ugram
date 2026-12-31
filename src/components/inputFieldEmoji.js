@@ -7,6 +7,7 @@ import classNames from '@helpers/string/classNames';
 import styles from '@components/inputFieldEmoji.module.scss';
 import cloneDOMRect from '@helpers/dom/cloneDOMRect';
 import { getAppWindow, getOverlayRoot } from '@helpers/appWindow';
+import backend from '@backend';
 export class InputFieldEmoji extends InputField {
     constructor(options) {
         super(Object.assign({ canWrapCustomEmojis: true }, options));
@@ -40,7 +41,7 @@ export class InputFieldEmoji extends InputField {
     }
     get richValue() {
         const { value, entities } = getRichValueWithCaret(this.input);
-        return { _: 'textWithEntities', text: value, entities };
+        return backend.model.input.textWithEntities(value, entities);
     }
     set richValue(value) {
         this.value = wrapEmojiText(value.text, false, value.entities);

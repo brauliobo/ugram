@@ -1,21 +1,19 @@
 import windowSize from '@helpers/windowSize';
 import filterUnique from '@helpers/array/filterUnique';
 import filterAsync from '@helpers/array/filterAsync';
-import getParticipantPeerId from '@appManagers/utils/chats/getParticipantPeerId';
-import canSendToUser from '@appManagers/utils/users/canSendToUser';
-import hasRights from '@appManagers/utils/chats/hasRights';
 import getDialogIndex from '@appManagers/utils/dialogs/getDialogIndex';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import {REAL_FOLDERS} from '@lib/appManagers/constants';
 import isBackendOffline from '@helpers/isBackendOffline';
 import backend from '@backend';
+import {ParticipantsFilterKind} from '@backend/model';
 
 export async function filterPeerByRights(selector, peerId) {
   const peer = apiManagerProxy.getPeer(peerId);
   if(peerId.isUser()) {
-    return selector.chatRightsActions[0] !== 'send_plain' || canSendToUser(peer);
+    return selector.chatRightsActions[0] !== 'send_plain' || backend.model.peer.canSend(peer);
   }
-  if(selector.chatRightsActions.every((action) => hasRights(peer, action))) {
+  if(selector.chatRightsActions.every((action) => backend.model.peer.hasRights(peer, action))) {
     return true;
   }
 }
@@ -150,10 +148,7 @@ export async function getMoreChannelParticipants(selector) {
       selector.channelParticipantsFilter(selector.query) :
       selector.channelParticipantsFilter;
   } else {
-    filter = {
-      _: 'channelParticipantsSearch',
-      q: selector.query
-    };
+    filter = backend.model.input.participantsFilter(ParticipantsFilterKind.SEARCH, selector.query);
   }
   const {middleware} = selector.getTempId('channelParticipants');
   const promise = backend.profile.getParticipants({
@@ -174,7 +169,7 @@ export async function getMoreChannelParticipants(selector) {
   }
   const {participants} = chatParticipants;
   const peerIds = participants.map((participant) => {
-    const peerId = getParticipantPeerId(participant);
+    const peerId = backend.model.participant.peerId(participant);
     selector.participants.set(peerId, participant);
     return peerId;
   });

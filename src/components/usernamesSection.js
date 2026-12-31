@@ -42,11 +42,11 @@ export default class UsernamesSection extends SettingSection {
     constructor(options) {
         /* const section = this.section = new SettingSection */ super({
             name: 'UsernamesProfileHeader',
-            caption: options.peer.pFlags.bot ? 'UsernamesBotHelp' : (!options.peerId.isUser() ? 'UsernamesChannelHelp' : 'UsernamesProfileHelp')
+            caption: backend.model.peer.isBot(options.peer) ? 'UsernamesBotHelp' : (!options.peerId.isUser() ? 'UsernamesChannelHelp' : 'UsernamesProfileHelp')
         });
         const { peerId, peer, usernameInputField, listenerSetter, middleware } = options;
         const channelId = peerId.isUser() ? undefined : peerId.toChatId();
-        const botId = options.peer.pFlags.bot ? peerId.toUserId() : undefined;
+        const botId = backend.model.peer.isBot(options.peer) ? peerId.toUserId() : undefined;
         if (botId) {
             usernameInputField.container.classList.add('disable-hover');
         }
@@ -66,8 +66,8 @@ export default class UsernamesSection extends SettingSection {
                 const username = _usernames.find((username) => username.username === base.id);
                 const row = new UsernameRow();
                 row.title.textContent = '@' + username.username;
-                const editable = !!username.pFlags.editable;
-                const active = !!username.pFlags.active;
+                const editable = backend.model.peer.isUsernameEditable(username);
+                const active = backend.model.peer.isUsernameActive(username);
                 if (editable)
                     row.container.dataset.editable = '1';
                 row.makeSortable();
@@ -96,7 +96,7 @@ export default class UsernamesSection extends SettingSection {
                 else {
                     const element = sortedList.get(username.username);
                     sortedList.update(username.username, element);
-                    changeActive(element.row, !!username.pFlags.active);
+                    changeActive(element.row, backend.model.peer.isUsernameActive(username));
                 }
             });
             section.container.classList.toggle('hide', !sortedList.getAll().size);
@@ -176,7 +176,7 @@ export default class UsernamesSection extends SettingSection {
                 sortedList.updateList();
                 // can't just update particular element, have to change indexes
                 // sortedList.update(username.username);
-                const usernames = _usernames.filter((username) => username.pFlags.active).map((username) => username.username);
+                const usernames = _usernames.filter((username) => backend.model.peer.isUsernameActive(username)).map((username) => username.username);
                 backend.users.reorderUsernames({ peerId, order: usernames });
             }
         });

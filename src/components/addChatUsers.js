@@ -22,10 +22,10 @@ export async function handleMissingInvitees(chatId, missingInvitees) {
         const canInviteAsPremiumIds = new Set();
         const missingInviteeIds = missingInvitees.map((invitee) => {
             const peerId = invitee.user_id.toPeerId(false);
-            if (invitee.pFlags.premium_required_for_pm) {
+            if (backend.model.privacy.isPremiumRequiredForPm(invitee)) {
                 premiumRequireIds.add(peerId);
             }
-            if (invitee.pFlags.premium_would_allow_invite) {
+            if (backend.model.privacy.isPremiumWouldAllowInvite(invitee)) {
                 canInviteAsPremiumIds.add(peerId);
             }
             return peerId;

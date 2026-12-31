@@ -20,10 +20,12 @@ import wrapDraftText from '@lib/richTextProcessor/wrapDraftText';
 import { createCustomFiller, insertCustomFillers } from '@lib/richTextProcessor/wrapRichText';
 import forEachReverse from '@helpers/array/forEachReverse';
 import findAndSpliceAll from '@helpers/array/findAndSpliceAll';
+import backend from '@backend';
+import {EntityKind} from '@backend/model';
 export async function insertRichTextAsHTML(input, text, entities, wrappingForPeerId) {
 
         const loadPromises = [];
-        const wrappingCustomEmoji = entities === null || entities === void 0 ? void 0 : entities.some((entity) => entity._ === 'messageEntityCustomEmoji');
+        const wrappingCustomEmoji = entities === null || entities === void 0 ? void 0 : entities.some((entity) => backend.model.entity.kind(entity) === EntityKind.CUSTOM_EMOJI);
         const renderer = wrappingCustomEmoji ? createCustomEmojiRendererForInput() : undefined;
         const fragment = wrapDraftText(text, { entities, wrappingForPeerId, loadPromises, customEmojiRenderer: renderer });
         const something = fragment.querySelectorAll('[contenteditable="false"]');
@@ -148,7 +150,10 @@ let init = () => {
         let usePlainText = true;
         // @ts-ignore
         let html = (e.originalEvent || e).clipboardData.getData('text/html') || plainText;
-        const filterEntity = (e) => e._ === 'messageEntityEmoji' || (e._ === 'messageEntityLinebreak' && !noLinebreaks);
+        const filterEntity = (e) => {
+            const kind = backend.model.entity.kind(e);
+            return kind === EntityKind.EMOJI || (kind === EntityKind.LINEBREAK && !noLinebreaks);
+        };
         if (noLinebreaks) {
             const regExp = /[\r\n]/g;
             plainText = plainText.replace(regExp, '');
@@ -210,7 +215,7 @@ let init = () => {
             const richValue = getRichValueWithCaret(span, true, false);
             const canWrapCustomEmojis = !!input.dataset.canWrapCustomEmojis || !!peerId;
             if (!canWrapCustomEmojis) {
-                richValue.entities = richValue.entities.filter((entity) => entity._ !== 'messageEntityCustomEmoji');
+                richValue.entities = richValue.entities.filter((entity) => backend.model.entity.kind(entity) !== EntityKind.CUSTOM_EMOJI);
             }
             /* { // * fix extra new lines appearing from <p> (can have them from some sources, like macOS Terminal)
               const lines = richValue.value.split('\n');
@@ -240,7 +245,7 @@ let init = () => {
               const correctedText = lines.join('\n');
               richValue.value = correctedText;
             } */
-            const hasCustomEmoji = richValue.entities.some((entity) => entity._ === 'messageEntityCustomEmoji');
+            const hasCustomEmoji = richValue.entities.some((entity) => backend.model.entity.kind(entity) === EntityKind.CUSTOM_EMOJI);
             // * fix new lines
             // * if we have custom emoji, plain text will miss plain emoji
             // * so we won't be able to fix new lines

@@ -1,5 +1,5 @@
 import getDialogIndex from '@appManagers/utils/dialogs/getDialogIndex';
-import isMuted from '@appManagers/utils/notify/isMuted';
+import backend from '@backend';
 
 export function readLocalDialogsPage(dialogs, {indexKey, limit, offsetIndex} = {}) {
   if(!dialogs?.length) return;
@@ -17,6 +17,6 @@ export function readForumUnreadCount(topics) {
   const dialogs = (topics || []).slice(0, 20);
   return {
     count: dialogs.reduce((count, dialog) => count + +!!dialog.unread_count, 0),
-    hasUnmuted: dialogs.some((dialog) => dialog.unread_count && !isMuted(dialog.notify_settings))
+    hasUnmuted: dialogs.some((dialog) => dialog.unread_count && !backend.model.notification.isMuted(dialog.notify_settings))
   };
 }

@@ -1,7 +1,6 @@
 import confirmationPopup from '@components/confirmationPopup';
 import getPeerTitle from '@components/wrappers/getPeerTitle';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
-import canClearHistory from '@appManagers/utils/chats/canClearHistory';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import {toastNew} from '@components/toast';
 import rootScope from '@lib/rootScope';
@@ -17,25 +16,25 @@ import backend from '@backend';
 export default async function clearHistoryWithConfirmation(options) {
   const {peerId} = options;
   const peer = apiManagerProxy.getPeer(peerId);
-  if(!canClearHistory(peer)) {
+  if(!backend.model.peer.canClearHistory(peer)) {
     return false;
   }
 
   // `canClearHistory` has already ruled out everything else this peer could be
-  const chat = peer._ === 'chat' || peer._ === 'channel' ? peer : undefined;
-  const isBroadcast = chat?._ === 'channel' && !chat.pFlags.megagroup;
+  const chat = backend.model.peer.isChat(peer) || backend.model.peer.isChannel(peer) ? peer : undefined;
+  const isBroadcast = backend.model.peer.isBroadcast(chat);
 
   let descriptionLangKey,
     descriptionLangArgs,
     checkbox;
-  if(peer._ === 'user') {
+  if(backend.model.peer.isUser(peer)) {
     if(peerId === rootScope.myId) {
       descriptionLangKey = 'AreYouSureClearHistorySavedMessages';
     } else {
       descriptionLangKey = 'AreYouSureClearHistoryWithUser';
       descriptionLangArgs = [await wrapPeerTitle({peerId})];
 
-      if((!peer.pFlags.bot || peer.pFlags.support) && !peer.pFlags.deleted) {
+      if((!backend.model.peer.isBot(peer) || backend.model.peer.isSupport(peer)) && !backend.model.peer.isDeleted(peer)) {
         checkbox = {
           text: 'ClearHistoryOptionAlso',
           textArgs: [await getPeerTitle({peerId, plainText: true, onlyFirstName: true})]
@@ -48,7 +47,7 @@ export default async function clearHistoryWithConfirmation(options) {
   } else {
     descriptionLangKey = 'AreYouSureClearHistory';
 
-    if(chat.pFlags.creator) {
+    if(backend.model.peer.isCreator(chat)) {
       checkbox = {text: 'DeleteMessagesOptionAlsoChat'};
     }
   }

@@ -11,6 +11,7 @@ import { openEmojiStatusPicker } from '@components/sidebarLeft/emojiStatusPicker
 import { wrapAdaptiveCustomEmoji } from '@components/wrappers/customEmojiSimple';
 import wrapEmojiStatus from '@components/wrappers/emojiStatus';
 import backend from '@backend';
+import {EmojiStatusKind} from '@backend/model';
 export default async function generateTitleIcons({ peerId, noVerifiedIcon, noBotVerifiedIcon, noFakeIcon, noPremiumIcon, noDirectMessagesBadge, peer, wrapOptions, clickableEmojiStatus = false }) {
 
         var _b;
@@ -19,8 +20,8 @@ export default async function generateTitleIcons({ peerId, noVerifiedIcon, noBot
         if (!peer) {
             return { elements };
         }
-        if ((peer.pFlags.fake || peer.pFlags.scam) && !noFakeIcon) {
-            elements.push(generateFakeIcon(peer.pFlags.scam));
+        if ((backend.model.peer.isFake(peer) || backend.model.peer.isScam(peer)) && !noFakeIcon) {
+            elements.push(generateFakeIcon(backend.model.peer.isScam(peer)));
         }
         if (!noPremiumIcon && (wrapOptions === null || wrapOptions === void 0 ? void 0 : wrapOptions.middleware)) {
             const emojiStatus = peer.emoji_status;
@@ -41,7 +42,7 @@ export default async function generateTitleIcons({ peerId, noVerifiedIcon, noBot
                                 anchorElement: container
                             });
                         }
-                        else if (emojiStatus._ === 'emojiStatusCollectible') {
+                        else if (backend.model.peer.emojiStatusKind(emojiStatus) === EmojiStatusKind.COLLECTIBLE) {
                             if (busy)
                                 return;
                             busy = true;
@@ -62,7 +63,7 @@ export default async function generateTitleIcons({ peerId, noVerifiedIcon, noBot
                     return { elements };
                 elements.push(container);
             }
-            else if (peer.pFlags.premium && !isPremiumFeaturesHidden) {
+            else if (backend.model.peer.isPremium(peer) && !isPremiumFeaturesHidden) {
                 const premiumIcon = generatePremiumIcon();
                 if (clickableEmojiStatus) {
                     premiumIcon.classList.add('clickable');
@@ -77,10 +78,10 @@ export default async function generateTitleIcons({ peerId, noVerifiedIcon, noBot
                 elements.push(premiumIcon);
             }
         }
-        if (peer.pFlags.verified && !noVerifiedIcon) {
+        if (backend.model.peer.isVerified(peer) && !noVerifiedIcon) {
             elements.push(generateVerifiedIcon());
         }
-        if ((peer === null || peer === void 0 ? void 0 : peer._) === 'channel' && ((_b = peer.pFlags) === null || _b === void 0 ? void 0 : _b.monoforum) && !noDirectMessagesBadge) {
+        if (backend.model.peer.isMonoforum(peer) && !noDirectMessagesBadge) {
             const span = document.createElement('span');
             span.append(i18n('ChannelDirectMessages.Badge'));
             span.classList.add('peer-title-direct-badge');

@@ -10,7 +10,6 @@ import {
     computeAvatarVideoStartTs,
     mediaEditorResultToAvatarPayload
 } from '@components/avatarPayload';
-import choosePhotoSize from '@appManagers/utils/photos/choosePhotoSize';
 import chooseProfileVideoSize from '@appManagers/utils/photos/chooseProfileVideoSize';
 import rootScope from '@lib/rootScope';
 import {mountMediaEditorProgress} from '@components/mediaEditor/renderProgress';
@@ -105,7 +104,7 @@ export async function editAndSetOwnAvatar(opts) {
             file = new File([blob], 'suggested.mp4', { type: 'video/mp4' });
         }
         else {
-            const size = choosePhotoSize(opts.photo, 1280, 1280, true);
+            const size = backend.model.media.choosePhotoSize(opts.photo, 1280, 1280, true);
             const blob = await appDownloadManager.downloadMedia({ media: opts.photo, thumb: size });
             file = new File([blob], 'suggested.jpg', { type: blob.type || 'image/jpeg' });
         }

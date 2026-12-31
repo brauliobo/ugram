@@ -11,10 +11,11 @@ import rootScope from '@lib/rootScope';
 import { getCountryEmoji } from '@vendor/emoji';
 import InputField from '@components/inputField';
 import Scrollable from '@components/scrollable';
+import backend from '@backend';
 let countries;
 const setCountries = () => {
     countries = I18n.countriesList
-        .filter((country) => { var _a; return !((_a = country.pFlags) === null || _a === void 0 ? void 0 : _a.hidden); })
+        .filter((country) => !backend.model.auth.isCountryHidden(country))
         .sort((a, b) => (a.name || a.default_name).localeCompare(b.name || b.default_name));
 };
 let init = () => {

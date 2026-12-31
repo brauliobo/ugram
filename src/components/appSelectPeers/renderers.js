@@ -15,6 +15,7 @@ import formatNumber from '@helpers/number/formatNumber';
 import namedPromises from '@helpers/namedPromises';
 import {avatarNew} from '@components/avatarNew';
 import backend from '@backend';
+import {ContactRequirementKind} from '@backend/model';
 
 export function processEmptySearchPlaceholder(selector) {
   const length = selector.list.childElementCount;
@@ -85,7 +86,7 @@ export function decorateContactRequirements(selector, peerIds) {
       if(!element) {
         continue;
       }
-      if(requirement?._ === 'requirementToContactPremium') {
+      if(backend.model.privacy.contactRequirementKind(requirement) === ContactRequirementKind.PREMIUM) {
         const lock = Icon('premium_lock', 'selector-premium-lock');
         element.append(lock);
         element.classList.add('is-premium-locked');

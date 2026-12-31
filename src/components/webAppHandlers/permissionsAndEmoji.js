@@ -74,7 +74,7 @@ export function createPermissionsAndEmojiHandlers(webApp) {
     if(!peer) {
       peer = await backend.profile.getProfile(botId).catch(() => undefined);
     }
-    if(peer?.pFlags?.bot_can_manage_emoji_status) {
+    if(backend.model.peer.isBotCanManageEmojiStatus(peer)) {
       dispatchWebViewEvent(webApp, 'emoji_status_access_requested', {status: 'allowed'});
       return;
     }
@@ -142,11 +142,10 @@ export function createPermissionsAndEmojiHandlers(webApp) {
     }
 
     try {
-      await backend.users.updateEmojiStatus({
-        _: 'emojiStatus',
-        document_id: custom_emoji_id,
+      await backend.users.updateEmojiStatus(backend.model.input.emojiStatus({
+        documentId: custom_emoji_id,
         until: period ? tsNow(true) + period : undefined
-      });
+      }));
       toastNew({langPackKey: 'SetAsEmojiStatusInfo'});
       dispatchWebViewEvent(webApp, 'emoji_status_set', undefined);
     } catch{
