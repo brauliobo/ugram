@@ -1,7 +1,6 @@
 import {IS_APPLE, IS_SAFARI} from '@environment/userAgent';
 import IS_TOUCH_SUPPORTED from '@environment/touchSupport';
 import I18n from '@lib/langPack';
-import getMediaFromMessage from '@appManagers/utils/messages/getMediaFromMessage';
 import getPeerTitle from '@components/wrappers/getPeerTitle';
 import appDownloadManager from '@lib/appDownloadManager';
 import apiManagerProxy from '@lib/apiManagerProxy';
@@ -32,7 +31,7 @@ export function handleSafariStreamable(media) {
 }
 
 export async function resolveMediaMetadataFields(controller, message, playingMedia) {
-  const doc = getMediaFromMessage(message, true);
+  const doc = backend.model.message.media(message, true);
   if(!doc) {
     return undefined;
   }
@@ -69,7 +68,7 @@ export async function resolveMediaMetadataFields(controller, message, playingMed
   }
 
   if(!isVoice) {
-    const attribute = doc.attributes.find((attr) => attr._ === 'documentAttributeAudio');
+    const attribute = backend.model.media.audioAttribute(doc);
     title = attribute?.title ?? doc.file_name;
     artist = attribute?.performer;
   }

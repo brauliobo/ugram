@@ -4,7 +4,6 @@ import safeWindowOpen from '@helpers/dom/safeWindowOpen';
 import ListenerSetter from '@helpers/listenerSetter';
 import safeAssign from '@helpers/object/safeAssign';
 import themeController from '@helpers/themeController';
-import getAttachMenuBotIcon from '@appManagers/utils/attachMenuBots/getAttachMenuBotIcon';
 import I18n from '@lib/langPack';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import rootScope from '@lib/rootScope';
@@ -322,7 +321,7 @@ export default class WebApp {
     this.iconElement = document.createElement('span');
     try {
       const attachMenuBot = this.attachMenuBot || await backend.bots.getAttachMenuBot(this.webViewOptions.botId);
-      const icon = getAttachMenuBotIcon(attachMenuBot);
+      const icon = backend.model.media.attachMenuBotIcon(attachMenuBot);
       if(icon) {
         await wrapAttachBotIcon({element: this.iconElement, doc: icon.icon, size: 80, textColor: () => 'secondary-text-color', strokeWidth: () => .5});
         this.iconElement.classList.add('web-app-icon');

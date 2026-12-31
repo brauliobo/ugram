@@ -1,7 +1,6 @@
 import namedPromises from '@helpers/namedPromises';
 import pickKeys from '@helpers/object/pickKeys';
 import safeAssign from '@helpers/object/safeAssign';
-import getDialogIndex from '@appManagers/utils/dialogs/getDialogIndex';
 import {createDeferredSortedVirtualList} from '@components/deferredSortedVirtualList';
 import {attachCommunityChildBadge} from '@components/communities/communityDialog';
 import rootScope from '@lib/rootScope';
@@ -108,17 +107,17 @@ export default class SortedDialogList {
                 return 0;
             if(this.monoforumParentPeerId) {
                 const monoforumDialog = dialog || await backend.dialogs.getMonoforumDialogByParent(this.monoforumParentPeerId, key);
-                return getDialogIndex(monoforumDialog);
+                return backend.model.dialog.getIndex(monoforumDialog);
             }
             if(dialog) {
-                const directIndex = getDialogIndex(dialog, this.indexKey);
+                const directIndex = backend.model.dialog.getIndex(dialog, this.indexKey);
                 if(directIndex !== undefined) {
                     return directIndex;
                 }
             }
             if(!this.virtualFilterId) {
                 const cachedDialog = getDialog(key);
-                if(cachedDialog) return getDialogIndex(cachedDialog, this.indexKey);
+                if(cachedDialog) return backend.model.dialog.getIndex(cachedDialog, this.indexKey);
             }
             return backend.dialogs.getDialogIndex((_a = this.virtualFilterId) !== null && _a !== void 0 ? _a : key, this.indexKey, this.virtualFilterId ? key : undefined);
     }

@@ -16,6 +16,7 @@ import {
 } from './helpers';
 import '@components/popups/confirmation.scss';
 import backend from '@backend';
+import {WebFileKind} from '@backend/model';
 
 function isValidHttpUrl(url) {
   if(typeof url !== 'string' || !url.trim()) return false;
@@ -96,11 +97,11 @@ export function createSharingAndFilesHandlers(webApp) {
             fileDownloadPending = false;
             dispatchWebViewEvent(webApp, 'file_download_requested', {status: 'allowed'});
             appDownloadManager.downloadToDisc({
-              media: {
-                _: 'inputWebFileLocation',
+              media: backend.model.input.webFileLocation({
+                kind: WebFileKind.URL,
                 url: 'web-app-ext:' + url,
-                access_hash: ''
-              },
+                accessHash: ''
+              }),
               fileName: file_name
             }).catch(() => {
               PopupElement.createPopup(PopupPeer, 'popup-confirmation', {
@@ -135,7 +136,7 @@ export function createSharingAndFilesHandlers(webApp) {
     const result = {req_id};
     const isAttachMenuBot = !!(
       webApp.webViewOptions?.fromAttachMenu ||
-      (webApp.attachMenuBot && !webApp.attachMenuBot.pFlags?.inactive)
+      (webApp.attachMenuBot && !backend.model.peer.isAttachMenuBotInactive(webApp.attachMenuBot))
     );
 
     if(isAttachMenuBot && navigator.clipboard?.readText) {

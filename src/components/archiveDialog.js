@@ -1,8 +1,5 @@
 import {mountVueRegion, VueRegionMode} from '@/vue';
-import getLinkedCommunityId from '@appManagers/utils/communities/getLinkedCommunityId';
 import {FOLDER_ID_ARCHIVE} from '@appManagers/constants';
-import getDialogIndex from '@lib/appManagers/utils/dialogs/getDialogIndex';
-import getDialogIndexKey from '@lib/appManagers/utils/dialogs/getDialogIndexKey';
 import rootScope from '@lib/rootScope';
 import {getFolderDialogs} from '@stores/dialogs';
 import {appSettingsSource} from '@stores/appSettings';
@@ -17,7 +14,7 @@ const limit = 10;
 export const archiveDialogTagName = 'archive-dialog';
 
 function getArchivedDialogIndex(dialog) {
-  return getDialogIndex(dialog, getDialogIndexKey(FOLDER_ID_ARCHIVE));
+  return backend.model.dialog.getIndex(dialog, backend.model.dialog.getIndexKey(FOLDER_ID_ARCHIVE));
 }
 
 function isArchivedDialog(dialog) {
@@ -46,7 +43,7 @@ function createArchiveDialogModel({onHasArchiveDialogChanged}) {
     const peers = getPeers();
     return dialogs
       .filter((dialog) => {
-        const communityId = getLinkedCommunityId(peers[dialog.peerId]);
+        const communityId = backend.model.peer.linkedCommunityId(peers[dialog.peerId]);
         const community = peers[communityId?.toPeerId(true)];
         return !(
           !backend.model.peer.isForbidden(community) &&
@@ -142,7 +139,7 @@ function createArchiveDialogModel({onHasArchiveDialogChanged}) {
       const relevantKeys = new Set();
       for(const dialog of dialogs) {
         relevantKeys.add(String(dialog.peerId));
-        const communityId = getLinkedCommunityId(peers[dialog.peerId]);
+        const communityId = backend.model.peer.linkedCommunityId(peers[dialog.peerId]);
         if(communityId !== undefined) {
           relevantKeys.add(String(communityId.toPeerId(true)));
         }

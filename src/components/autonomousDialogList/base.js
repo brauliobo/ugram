@@ -7,7 +7,6 @@ import { nextFramePromise } from '@helpers/schedulers';
 import { SequentialCursorFetcher } from '@helpers/sequentialCursorFetcher';
 import windowSize from '@helpers/windowSize';
 import appImManager from '@lib/appImManager';
-import getDialogIndex from '@appManagers/utils/dialogs/getDialogIndex';
 import { logger } from '@lib/logger';
 import rootScope from '@lib/rootScope';
 import {DIALOG_LIST_ROW_HEIGHT} from '@components/autonomousDialogList/constants';
@@ -111,7 +110,7 @@ export class AutonomousDialogListBase {
         const sortedItems = this.sortedList.getSortedItems();
         const last = sortedItems[sortedItems.length - 1];
         const bottomIndex = last === null || last === void 0 ? void 0 : last.index;
-        const dialogIndex = getDialogIndex(dialog, this.indexKey);
+        const dialogIndex = backend.model.dialog.getIndex(dialog, this.indexKey);
         return !last || dialogIndex >= bottomIndex || this.hasReachedTheEnd;
     }
     onChatsScroll() {
@@ -315,7 +314,7 @@ export class AutonomousDialogListBase {
             }
             const key = this.getDialogKey(dialog);
             freshKeys?.add(key);
-            const nextIndex = getDialogIndex(dialog, this.indexKey);
+            const nextIndex = backend.model.dialog.getIndex(dialog, this.indexKey);
             if(this.sortedList.has(key)) {
                 const indexChanged = nextIndex !== undefined && existingIndexById.get(key) !== nextIndex;
                 if(indexChanged) {
@@ -467,7 +466,7 @@ export class AutonomousDialogListBase {
             throw new Error();
         }
         const newOffsetIndex = result.dialogs.reduce((prev, curr) => {
-            const index = getDialogIndex(curr, this.indexKey);
+            const index = backend.model.dialog.getIndex(curr, this.indexKey);
             return index < prev ? index : prev;
         }, offsetIndex || Infinity);
         const totalCount = result.count || 0;

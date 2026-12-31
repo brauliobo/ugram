@@ -1,7 +1,6 @@
 import windowSize from '@helpers/windowSize';
 import filterUnique from '@helpers/array/filterUnique';
 import filterAsync from '@helpers/array/filterAsync';
-import getDialogIndex from '@appManagers/utils/dialogs/getDialogIndex';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import {REAL_FOLDERS} from '@lib/appManagers/constants';
 import isBackendOffline from '@helpers/isBackendOffline';
@@ -47,7 +46,7 @@ export async function getMoreDialogs(selector) {
   }
   let dialogs = value.dialogs;
   if(dialogs.length) {
-    const newOffsetIndex = getDialogIndex(dialogs[dialogs.length - 1]) || 0;
+    const newOffsetIndex = backend.model.dialog.getIndex(dialogs[dialogs.length - 1]) || 0;
     dialogs = dialogs.slice();
     if(selector.chatRightsActions) {
       dialogs = await filterAsync(dialogs, (d) => selector.filterByRights(d.peerId));

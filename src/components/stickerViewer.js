@@ -12,7 +12,6 @@ import { getMiddleware } from '@helpers/middleware';
 import { doubleRaf } from '@helpers/schedulers';
 import pause from '@helpers/schedulers/pause';
 import windowSize from '@helpers/windowSize';
-import getStickerEffectThumb from '@appManagers/utils/stickers/getStickerEffectThumb';
 import CustomEmojiElement from '@lib/customEmoji/element';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import lottieLoader from '@lib/lottie/lottieLoader';
@@ -68,7 +67,7 @@ export default function attachStickerViewerListeners({ listenTo, listenerSetter,
         let container, previousTransformer, isMouseUp = false;
         const doThatSticker = async({ mediaContainer, doc, middleware, lockGroups, isSwitching }) => {
             const isGif = doc.type === 'gif';
-            const effectThumb = isGif ? undefined : getStickerEffectThumb(doc);
+            const effectThumb = isGif ? undefined : backend.model.media.stickerEffectThumb(doc);
             const mediaRect = mediaContainer.getBoundingClientRect();
             const s = makeMediaSize(doc.w, doc.h);
             const size = effectThumb ? 280 : (isGif ? Math.min(480, windowSize.height - 200) : 360);

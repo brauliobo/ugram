@@ -1,6 +1,7 @@
 import { createAdapterLifecycle } from '@/vue/adapters/lifecycle';
 import { subscribeToRootScopeEvent } from '@/vue/adapters/rootScope';
 import { getDeviceLabel, getDeviceSettingKey } from '@components/vueTabs/speakersAndCameraModel';
+import backend from '@backend';
 export function normalizeCallOutputVolume(volume) {
     const numeric = Number(volume);
     if(!Number.isFinite(numeric)) return 1;
@@ -37,7 +38,7 @@ export function createCallSettingsState(options, settings) {
         speakerVolume: normalizeCallOutputVolume(settings.callDevices?.speakerVolume),
         microphoneId: ((_b = settings.callDevices) === null || _b === void 0 ? void 0 : _b.microphoneId) || '',
         noiseSuppression: (_d = (_c = settings.callDevices) === null || _c === void 0 ? void 0 : _c.noiseSuppression) !== null && _d !== void 0 ? _d : true,
-        joinMuted: !!((_e = groupCall === null || groupCall === void 0 ? void 0 : groupCall.pFlags) === null || _e === void 0 ? void 0 : _e.join_muted),
+        joinMuted: backend.model.call.isJoinMuted(groupCall),
         devices: []
     };
 }
@@ -63,7 +64,7 @@ export function createCallSettingsController(controllerOptions) {
             var _a;
             if (disposed || call.id !== options.instance.id)
                 return;
-            state.joinMuted = !!((_a = call === null || call === void 0 ? void 0 : call.pFlags) === null || _a === void 0 ? void 0 : _a.join_muted);
+            state.joinMuted = backend.model.call.isJoinMuted(call);
         }, lifecycle, eventSource);
     }
     const persist = (kind, deviceId) => {

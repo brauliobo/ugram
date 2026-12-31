@@ -22,7 +22,6 @@ import setInnerHTML from '@helpers/dom/setInnerHTML';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import wrapSenderToPeer from '@components/wrappers/senderToPeer';
 import wrapSentTime from '@components/wrappers/sentTime';
-import getMediaFromMessage from '@appManagers/utils/messages/getMediaFromMessage';
 import appDownloadManager from '@lib/appDownloadManager';
 import wrapPhoto from '@components/wrappers/photo';
 import renderMediaWithFadeIn from '@helpers/dom/renderMediaWithFadeIn';
@@ -36,6 +35,7 @@ import { hideToast, toastNew } from '@components/toast';
 import anchorCallback from '@helpers/dom/anchorCallback';
 import PopupPremium from '@components/popups/premium';
 import backend from '@backend';
+import {SearchFilterKind} from '@backend/model';
 const UNMOUNT_PRELOADER = true;
 rootScope.addEventListener('messages_media_read', ({ mids, peerId }) => {
     mids.forEach((mid) => {
@@ -125,11 +125,11 @@ async function wrapVoiceMessage(audioEl) {
         var _a, _b;
         audioEl.classList.add('is-voice');
         const message = audioEl.message;
-        const doc = (_a = audioEl.doc) !== null && _a !== void 0 ? _a : getMediaFromMessage(message);
-        if (message.pFlags.out) {
+        const doc = (_a = audioEl.doc) !== null && _a !== void 0 ? _a : backend.model.message.media(message);
+        if (backend.model.message.isOut(message)) {
             audioEl.classList.add('is-out');
         }
-        let waveform = ((_b = doc.attributes.find((attribute) => attribute._ === 'documentAttributeAudio')) === null || _b === void 0 ? void 0 : _b.waveform) || new Uint8Array([]);
+        let waveform = ((_b = backend.model.media.audioAttribute(doc)) === null || _b === void 0 ? void 0 : _b.waveform) || new Uint8Array([]);
         waveform = decodeWaveform(waveform.slice(0, 63));
         const { svg, container: svgContainer, availW } = createWaveformBars(waveform, doc.duration);
         let fakeSvgContainer;
@@ -171,7 +171,7 @@ async function wrapVoiceMessage(audioEl) {
                     }
                     else {
                         const message = audioEl.message;
-                        if (message.pFlags.is_outgoing) {
+                        if (backend.model.message.isOutgoing(message)) {
                             return;
                         }
                         if (!rootScope.getPremium()) {
@@ -299,11 +299,11 @@ async function wrapAudio(audioEl) {
         var _a, _b, _c;
         const withTime = audioEl.withTime;
         const message = audioEl.message;
-        const doc = (_a = audioEl.doc) !== null && _a !== void 0 ? _a : getMediaFromMessage(message);
+        const doc = (_a = audioEl.doc) !== null && _a !== void 0 ? _a : backend.model.message.media(message);
         const isVoice = doc.type === 'voice' || doc.type === 'round';
         const descriptionEl = document.createElement('div');
         descriptionEl.classList.add('audio-description');
-        const audioAttribute = (_b = doc.attributes) === null || _b === void 0 ? void 0 : _b.find((attr) => attr._ === 'documentAttributeAudio');
+        const audioAttribute = backend.model.media.audioAttribute(doc);
         if (!isVoice) {
             const parts = [];
             if (audioAttribute === null || audioAttribute === void 0 ? void 0 : audioAttribute.performer) {
@@ -436,10 +436,10 @@ export default class AudioElement extends HTMLElement {
             
             this.dataset.mid = '' + this.message.mid;
             this.dataset.peerId = '' + this.message.peerId;
-            const doc = (_a = this.doc) !== null && _a !== void 0 ? _a : getMediaFromMessage(this.message);
+            const doc = (_a = this.doc) !== null && _a !== void 0 ? _a : backend.model.message.media(this.message);
             const isRealVoice = doc.type === 'voice';
             const isVoice = !this.voiceAsMusic && isRealVoice;
-            const isOutgoing = this.message.pFlags.is_outgoing;
+            const isOutgoing = backend.model.message.isOutgoing(this.message);
             const uploadingFileName = (_b = this.uploadingFileName) !== null && _b !== void 0 ? _b : (_d = (_c = this.message) === null || _c === void 0 ? void 0 : _c.uploadingFileName) === null || _d === void 0 ? void 0 : _d[0];
             const getDurationStr = () => {
                 const duration = this.audio && this.audio.readyState >= this.audio.HAVE_CURRENT_DATA ? this.audio.duration : doc.duration;
@@ -455,7 +455,7 @@ export default class AudioElement extends HTMLElement {
             const toggle = this.firstElementChild;
             const downloadDiv = document.createElement('div');
             downloadDiv.classList.add('audio-download');
-            const isUnread = doc.type !== 'audio' && this.message && this.message.pFlags.media_unread;
+            const isUnread = doc.type !== 'audio' && backend.model.message.isMediaUnread(this.message);
             if (isUnread) {
                 this.classList.add('is-unread');
             }
@@ -565,7 +565,7 @@ export default class AudioElement extends HTMLElement {
                     if (this.audio.src) {
                         return;
                     }
-                    appMediaPlaybackController.resolveWaitingForLoadMedia(this.message.peerId, this.message.mid, this.message.pFlags.is_scheduled, this.mediaSlot);
+                    appMediaPlaybackController.resolveWaitingForLoadMedia(this.message.peerId, this.message.mid, backend.model.message.isScheduled(this.message), this.mediaSlot);
                     this.onDownloadInit(shouldPlay);
                     if (!preloader) {
                         if (doc.supportsStreaming) {
@@ -692,7 +692,7 @@ export default class AudioElement extends HTMLElement {
         const hadSearchContext = !!this.searchContext;
         const searchContextChanged = appMediaPlaybackController.setSearchContext(this.searchContext || {
             peerId: NULL_PEER_ID,
-            inputFilter: { _: 'inputMessagesFilterEmpty' },
+            inputFilter: backend.model.input.searchFilter(SearchFilterKind.EMPTY),
             useSearch: false
         });
         const loaderFactoryChanged = this.listLoaderFactory && appMediaPlaybackController.getListLoaderFactory() !== this.listLoaderFactory;

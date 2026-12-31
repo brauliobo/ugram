@@ -8,6 +8,7 @@ import filterMessagesByInputFilter from '@appManagers/utils/messages/filterMessa
 import {createFilterPillElement} from '@components/appSearchSuper/fileTypeFilter';
 import isBackendOffline from '@helpers/isBackendOffline';
 import backend from '@backend';
+import {MediaKind, SearchFilterKind} from '@backend/model';
 
 export const MEDIA_FILTER_PILLS = [
   {id: 'inputMessagesFilterPhotoVideo', label: 'All', langKey: 'Chart.Tooltip.All'},
@@ -19,11 +20,16 @@ export const MEDIA_FILTER_PILLS = [
 export function filterSearchSuperMessagesByType(messages, type) {
   if(type === 'inputMessagesFilterGif') {
     return messages.filter((message) => {
-      if(!message || message._ !== 'message' || message.media?._ !== 'messageMediaDocument' || message.media.ttl_seconds) {
+      if(
+        !message ||
+        !backend.model.message.isRegular(message) ||
+        backend.model.media.kind(message.media) !== MediaKind.DOCUMENT ||
+        message.media.ttl_seconds
+      ) {
         return false;
       }
       const doc = message.media.document;
-      return doc?.type === 'gif' || !!doc?.attributes?.some((attr) => attr?._ === 'documentAttributeAnimated');
+      return doc?.type === 'gif' || backend.model.media.isAnimated(doc);
     });
   }
   return filterMessagesByInputFilter({inputFilter: type, messages, limit: messages.length});
@@ -96,9 +102,9 @@ export function attachMediaFilterBar(searchSuper, mediaTab) {
 
 export function extractPhotoVideoCounters(counters) {
   return {
-    photos: counters.find((counter) => counter.filter._ === 'inputMessagesFilterPhotos')?.count,
-    videos: counters.find((counter) => counter.filter._ === 'inputMessagesFilterVideo')?.count,
-    gifs: counters.find((counter) => counter.filter._ === 'inputMessagesFilterGif')?.count
+    photos: counters.find((counter) => backend.model.message.searchFilterKind(counter.filter) === SearchFilterKind.PHOTOS)?.count,
+    videos: counters.find((counter) => backend.model.message.searchFilterKind(counter.filter) === SearchFilterKind.VIDEO)?.count,
+    gifs: counters.find((counter) => backend.model.message.searchFilterKind(counter.filter) === SearchFilterKind.GIF)?.count
   };
 }
 
@@ -108,9 +114,9 @@ export async function refreshMediaCounters(searchSuper) {
   const middleware = searchSuper.middleware.get();
   try {
     const counters = await searchSuper.getSearchCounters([
-      {_: 'inputMessagesFilterPhotos'},
-      {_: 'inputMessagesFilterVideo'},
-      {_: 'inputMessagesFilterGif'}
+      backend.model.input.searchFilter(SearchFilterKind.PHOTOS),
+      backend.model.input.searchFilter(SearchFilterKind.VIDEO),
+      backend.model.input.searchFilter(SearchFilterKind.GIF)
     ], false);
     if(refreshId !== searchSuper.mediaCountersRefreshId ||
       version !== searchSuper.mediaCountersVersion ||
@@ -232,7 +238,7 @@ export async function loadFirstTime(searchSuper) {
     profileTabsData,
     maybePinnedGifts
   ] = await Promise.all([
-    searchSuper.getSearchCounters(filters).catch(() => filters.map((filter) => ({_: 'messages.searchCounter', pFlags: {}, filter, count: 0}))),
+    searchSuper.getSearchCounters(filters).catch(() => filters.map((filter) => backend.model.input.searchCounter(filter, 0))),
     searchSuper.canViewSavedDialogs(),
     searchSuper.canViewSaved(),
     searchSuper.canViewMembers(),
@@ -443,7 +449,7 @@ export async function canViewStories(searchSuper) {
     return promise.then(({count}) => !!count).catch(() => false);
   }
   const chatFull = await backend.profile.getChatFull(peerId.toChatId());
-  return !!chatFull.pFlags.stories_pinned_available;
+  return backend.model.peer.hasStoriesPinnedAvailable(chatFull);
 }
 
 export async function canViewSimilar(searchSuper) {

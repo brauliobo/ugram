@@ -10,9 +10,6 @@ var __rest = (this && this.__rest) || function (s, e) {
     return t;
 };
 import {FOLDER_ID_ALL, FOLDER_ID_ARCHIVE, REAL_FOLDERS} from '@appManagers/constants';
-import getLinkedCommunityId from '@appManagers/utils/communities/getLinkedCommunityId';
-import getDialogIndex from '@appManagers/utils/dialogs/getDialogIndex';
-import getDialogIndexKey from '@appManagers/utils/dialogs/getDialogIndexKey';
 import {getPinnedIndexByPosition} from '@appManagers/utils/dialogs/getDialogPinnedIndex';
 import ArchiveDialog, { createArchiveDialogState } from '@components/archiveDialog';
 import { AutonomousDialogListBase } from '@components/autonomousDialogList/base';
@@ -336,7 +333,7 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
         this.filterPinnedPeerIds = new Set(pinnedPeerIds || []);
         const scrollable = new Scrollable(null, 'CL', 500);
         scrollable.container.dataset.filterId = '' + filterId;
-        const indexKey = getDialogIndexKey(filter.localId);
+        const indexKey = backend.model.dialog.getIndexKey(filter.localId);
         const sortedDialogList = new SortedDialogList({
             appDialogsManager: this.appDialogsManager,
             log: this.log,
@@ -368,7 +365,7 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
                 !this.filterPinnedPeerIds.has(dialog.peerId))) {
             return false;
         }
-        if (!REAL_FOLDERS.has(this.filterId) ? getDialogIndex(dialog, this.indexKey) === undefined : this.filterId !== dialog.folder_id) {
+        if (!REAL_FOLDERS.has(this.filterId) ? backend.model.dialog.getIndex(dialog, this.indexKey) === undefined : this.filterId !== dialog.folder_id) {
             return false;
         }
         return !this.isUnreadOnly || !!this.keptPeerIds?.has(dialog.peerId);
@@ -482,7 +479,7 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
             }
             return changedKeys.some((key) => {
                 const peer = peers[key];
-                if(isCommunityPeer(peer) || getLinkedCommunityId(peer) !== undefined) {
+                if(isCommunityPeer(peer) || backend.model.peer.linkedCommunityId(peer) !== undefined) {
                     return true;
                 }
                 if(trackedCommunityPeerIds.has(key) || trackedDialogPeerIds.has(key)) {
@@ -517,7 +514,7 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
                         .map((dialog) => ({
                             peerId: dialog.peerId,
                             folderId: dialog.folder_id,
-                            filterIndex: getDialogIndex(dialog, this.indexKey)
+                            filterIndex: backend.model.dialog.getIndex(dialog, this.indexKey)
                         })),
                     pinned: backend.model.dialog.isPinned(dialog),
                     pinnedOrderIndex: dialog.pinnedOrderIndex,
@@ -551,7 +548,7 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
         };
     }
     getCollapsedCommunityId(peerId) {
-        const communityId = getLinkedCommunityId(apiManagerProxy.getPeer(peerId));
+        const communityId = backend.model.peer.linkedCommunityId(apiManagerProxy.getPeer(peerId));
         if (!communityId) {
             return;
         }
@@ -756,7 +753,7 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
                 continue;
             }
             const key = this.getDialogKey(dialog);
-            const dialogIndex = getDialogIndex(dialog, this.indexKey);
+            const dialogIndex = backend.model.dialog.getIndex(dialog, this.indexKey);
             const canInclude = dialog.migratedTo === undefined &&
                 (bottomIndex === undefined || dialogIndex >= bottomIndex || this.hasReachedTheEnd);
             if(!canInclude) {

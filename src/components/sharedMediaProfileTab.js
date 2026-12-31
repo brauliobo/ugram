@@ -1,28 +1,39 @@
-const PROFILE_TAB_BY_MEDIA_TYPE = {
-    stories: { _: 'profileTabPosts' },
-    gifts: { _: 'profileTabGifts' },
-    media: { _: 'profileTabMedia' },
-    files: { _: 'profileTabFiles' },
-    music: { _: 'profileTabMusic' },
-    voice: { _: 'profileTabVoice' },
-    links: { _: 'profileTabLinks' },
-    gifs: { _: 'profileTabGifs' }
-};
-const MEDIA_TYPE_BY_PROFILE_TAB = {
-    profileTabPosts: 'stories',
-    profileTabGifts: 'gifts',
-    profileTabMedia: 'media',
-    profileTabFiles: 'files',
-    profileTabMusic: 'music',
-    profileTabVoice: 'voice',
-    profileTabLinks: 'links',
-    profileTabGifs: 'gifs'
-};
+import backend from '@backend';
+import {ProfileTabKind} from '@backend/model';
+
+const PROFILE_TAB_KIND_BY_MEDIA_TYPE = Object.freeze({
+  stories: ProfileTabKind.POSTS,
+  gifts: ProfileTabKind.GIFTS,
+  media: ProfileTabKind.MEDIA,
+  files: ProfileTabKind.FILES,
+  music: ProfileTabKind.MUSIC,
+  voice: ProfileTabKind.VOICE,
+  links: ProfileTabKind.LINKS,
+  gifs: ProfileTabKind.GIFS
+});
+
+const MEDIA_TYPE_BY_PROFILE_TAB_KIND = Object.freeze({
+  [ProfileTabKind.POSTS]: 'stories',
+  [ProfileTabKind.GIFTS]: 'gifts',
+  [ProfileTabKind.MEDIA]: 'media',
+  [ProfileTabKind.FILES]: 'files',
+  [ProfileTabKind.MUSIC]: 'music',
+  [ProfileTabKind.VOICE]: 'voice',
+  [ProfileTabKind.LINKS]: 'links',
+  [ProfileTabKind.GIFS]: 'gifs'
+});
+
 export function getProfileTabForMediaType(type) {
-    return PROFILE_TAB_BY_MEDIA_TYPE[type];
+  const kind = PROFILE_TAB_KIND_BY_MEDIA_TYPE[type];
+  return kind ? backend.model.input.profileTab(kind) : undefined;
 }
+
 export function getMediaTypeForProfileTab(tab) {
-    return tab ? MEDIA_TYPE_BY_PROFILE_TAB[tab._] : undefined;
+  if(!tab) {
+    return undefined;
+  }
+  const kind = backend.model.peer.profileTabKind(tab);
+  return MEDIA_TYPE_BY_PROFILE_TAB_KIND[kind];
 }
 export function canSetMainProfileTabForMediaType(type, options) {
     if (!getProfileTabForMediaType(type)) {

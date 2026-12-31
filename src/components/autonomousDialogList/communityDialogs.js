@@ -1,4 +1,3 @@
-import { isDialog } from '@appManagers/utils/dialogs/isDialog';
 import { AutonomousDialogListBase } from '@components/autonomousDialogList/base';
 import { ChatType } from '@components/chat/chatType';
 import noop from '@helpers/noop';
@@ -11,6 +10,7 @@ import rootScope from '@lib/rootScope';
 import {communitiesStore} from '@stores/communities';
 import styles from '@components/forumTab/communityChats.module.scss';
 import backend from '@backend';
+import {MessageActionKind} from '@backend/model';
 export class AutonomousCommunityDialogList extends AutonomousDialogListBase {
     constructor({communityId, middleware, ...options}) {
         super(options);
@@ -72,34 +72,34 @@ export class AutonomousCommunityDialogList extends AutonomousDialogListBase {
             }
         })(...[_a]));
         this.listenerSetter.add(rootScope)('dialog_flush', ({ dialog }) => {
-            if (isDialog(dialog)) {
+            if (backend.model.dialog.isDialog(dialog)) {
                 this.updateDialog(dialog);
             }
         });
         this.listenerSetter.add(rootScope)('dialogs_multiupdate', (dialogs) => {
             for (const [, { dialog }] of dialogs) {
-                if (isDialog(dialog)) {
+                if (backend.model.dialog.isDialog(dialog)) {
                     this.updateDialog(dialog);
                 }
             }
         });
         this.listenerSetter.add(rootScope)('dialog_unread', ({ dialog }) => {
-            if (isDialog(dialog)) {
+            if (backend.model.dialog.isDialog(dialog)) {
                 this.updateDialog(dialog);
             }
         });
         this.listenerSetter.add(rootScope)('dialog_notify_settings', (dialog) => {
-            if (isDialog(dialog)) {
+            if (backend.model.dialog.isDialog(dialog)) {
                 this.updateDialog(dialog);
             }
         });
         this.listenerSetter.add(rootScope)('dialog_draft', ({ dialog }) => {
-            if (isDialog(dialog)) {
+            if (backend.model.dialog.isDialog(dialog)) {
                 this.updateDialog(dialog);
             }
         });
         this.listenerSetter.add(rootScope)('dialog_drop', (dialog) => {
-            if (isDialog(dialog) && this.dialogElements.has(dialog.peerId)) {
+            if (backend.model.dialog.isDialog(dialog) && this.dialogElements.has(dialog.peerId)) {
                 const promise = this.appDialogsManager.initDialog(this.dialogElements.get(dialog.peerId), this.getDialogOptions(dialog.peerId));
                 this.dialogInitPromises.set(dialog.peerId, promise);
                 void promise.catch(noop);
@@ -256,11 +256,8 @@ export class AutonomousCommunityDialogList extends AutonomousDialogListBase {
                 return;
             }
             await ((_a = this.dialogInitPromises.get(peerId)) === null || _a === void 0 ? void 0 : _a.catch(noop));
-            const dialog = ((_b = this.items.get(peerId)) === null || _b === void 0 ? void 0 : _b.dialog) || {
-                _: 'dialog',
-                peerId,
-                pFlags: {}
-            };
+            const dialog = ((_b = this.items.get(peerId)) === null || _b === void 0 ? void 0 : _b.dialog) ||
+                backend.model.input.dialogPlaceholder(peerId, {pFlags: {}});
             if (this.previewGenerations.get(peerId) !== generation ||
                 this.dialogElements.get(peerId) !== dialogElement ||
                 dialogElement.dom.listEl.dataset.communityChatKind !== 'viewable') {
@@ -290,10 +287,10 @@ export class AutonomousCommunityDialogList extends AutonomousDialogListBase {
         subscription.dispose();
     }
     syncCommunityPreviewSubscription(peerId, message, dialogElement) {
-        const action = message._ === 'messageService' ?
+        const action = backend.model.message.isService(message) ?
             message.action :
             undefined;
-        const communityId = (action === null || action === void 0 ? void 0 : action._) === 'messageActionChangeCommunity' &&
+        const communityId = backend.model.message.actionKind(action) === MessageActionKind.CHANGE_COMMUNITY &&
             action.community_id !== undefined &&
             action.community_id !== 0 &&
             action.community_id !== '0' ?
@@ -348,11 +345,7 @@ export class AutonomousCommunityDialogList extends AutonomousDialogListBase {
             this.previewDates.delete(peerId);
             this.clearCommunityPreviewSubscription(peerId);
             await this.appDialogsManager.setLastMessageN({
-                dialog: {
-                    _: 'dialog',
-                    peerId,
-                    pFlags: {}
-                },
+                dialog: backend.model.input.dialogPlaceholder(peerId, {pFlags: {}}),
                 dialogElement,
                 setUnread: true
             });
@@ -458,11 +451,8 @@ export class AutonomousCommunityDialogList extends AutonomousDialogListBase {
             let created = false;
             if (!dialogElement) {
                 created = true;
-                const initialDialog = item.dialog || {
-                    _: 'dialog',
-                    peerId: item.peerId,
-                    pFlags: {}
-                };
+                const initialDialog = item.dialog ||
+                    backend.model.input.dialogPlaceholder(item.peerId, {pFlags: {}});
                 dialogElement = createCommunityDialogElement(this.appDialogsManager, item.peerId, { middleware: this.middleware }, {
                     autoDeletePeriod: (_a = item.dialog) === null || _a === void 0 ? void 0 : _a.ttl_period,
                     dialog: initialDialog,

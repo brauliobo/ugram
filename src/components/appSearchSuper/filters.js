@@ -3,7 +3,6 @@ import {getHeavyAnimationPromise} from '@hooks/useHeavyAnimationCheck';
 import Row from '@components/row';
 import htmlToDocumentFragment from '@helpers/dom/htmlToDocumentFragment';
 import setInnerHTML from '@helpers/dom/setInnerHTML';
-import choosePhotoSize from '@appManagers/utils/photos/choosePhotoSize';
 import wrapWebPageDescription from '@components/wrappers/webPageDescription';
 import wrapWebPageTitle from '@components/wrappers/webPageTitle';
 import wrapAbbreviation from '@richTextProcessor/wrapAbbreviation';
@@ -12,17 +11,16 @@ import wrapPlainText from '@richTextProcessor/wrapPlainText';
 import wrapRichText from '@richTextProcessor/wrapRichText';
 import wrapSenderToPeer from '@components/wrappers/senderToPeer';
 import wrapSentTime from '@components/wrappers/sentTime';
-import getMediaFromMessage from '@appManagers/utils/messages/getMediaFromMessage';
 import wrapDocument from '@components/wrappers/document';
 import wrapPhoto from '@components/wrappers/photo';
 import wrapVideo from '@components/wrappers/video';
 import wrapMediaSpoiler from '@components/wrappers/mediaSpoiler';
-import getFwdFromName from '@appManagers/utils/messages/getFwdFromName';
 import setBlankToAnchor from '@richTextProcessor/setBlankToAnchor';
 import SetTransition from '@components/singleTransition';
 import liteMode from '@helpers/liteMode';
 import {classifyDocumentFileType, syncFilesFilterDOM} from '@components/appSearchSuper/fileTypeFilter';
 import backend from '@backend';
+import {EntityKind, WebPageKind} from '@backend/model';
 
 export async function processEmptyFilter(searchSuper, {message, searchGroup, mediaTab, stageContainer}) {
   const isSaved = mediaTab.type === 'saved';
@@ -43,13 +41,10 @@ export async function processEmptyFilter(searchSuper, {message, searchGroup, med
     withStories: true,
     meAsSaved: !isSaved,
     autonomous: isSaved,
-    fromName: !peerId ? getFwdFromName(message.fwd_from) : undefined
+    fromName: !peerId ? backend.model.message.fwdFromName(message.fwd_from) : undefined
   });
   const setLastMessagePromise = appDialogsManager.setLastMessageN({
-    dialog: {
-      _: 'dialog',
-      peerId
-    },
+    dialog: backend.model.input.dialogPlaceholder(peerId),
     lastMessage: message,
     dialogElement,
     highlightWord: searchSuper.searchContext.query,
@@ -65,12 +60,12 @@ export async function processEmptyFilter(searchSuper, {message, searchGroup, med
 }
 
 export async function processPhotoVideoFilter(searchSuper, {message, promises, middleware}) {
-  const media = getMediaFromMessage(message, true);
+  const media = backend.model.message.media(message, true);
   const div = document.createElement('div');
   div.classList.add('grid-item');
   let wrapped;
-  const size = choosePhotoSize(media, 200, 200);
-  if(media._ !== 'photo') {
+  const size = backend.model.media.choosePhotoSize(media, 200, 200);
+  if(!backend.model.media.isPhoto(media)) {
     wrapped = (await wrapVideo({
       doc: media,
       message,
@@ -99,7 +94,7 @@ export async function processPhotoVideoFilter(searchSuper, {message, promises, m
     });
   }
   const sensitive = searchSuper.isMessageSensitive(message);
-  if(message.media.pFlags.spoiler || sensitive) {
+  if(backend.model.media.isSpoiler(message.media) || sensitive) {
     const mediaSpoiler = await wrapMediaSpoiler({
       animationGroup: 'chat',
       media,
@@ -121,7 +116,7 @@ export async function processPhotoVideoFilter(searchSuper, {message, promises, m
 }
 
 export async function processDocumentFilter(searchSuper, {message, inputFilter, middleware}) {
-  const document = getMediaFromMessage(message, true);
+  const document = backend.model.message.media(message, true);
   const showSender = searchSuper.showSender || ['voice', 'round'].includes(document.type);
   const div = await wrapDocument({
     message,
@@ -148,7 +143,10 @@ export async function processUrlFilter(searchSuper, {message, promises, middlewa
   let webPage = message.media?.webpage;
   if(!webPage) {
     const entity = message.totalEntities ?
-      message.totalEntities.find((e) => e._ === 'messageEntityUrl' || e._ === 'messageEntityTextUrl') :
+      message.totalEntities.find((e) => {
+        const kind = backend.model.entity.kind(e);
+        return kind === EntityKind.URL || kind === EntityKind.TEXT_URL;
+      }) :
       null;
     let url;
     let display_url;
@@ -162,7 +160,7 @@ export async function processUrlFilter(searchSuper, {message, promises, middlewa
     } else {
       sliced = message.message.slice(entity.offset, entity.offset + entity.length);
     }
-    url = entity?._ === 'messageEntityTextUrl' ? entity.url : (url || sliced);
+    url = backend.model.entity.kind(entity) === EntityKind.TEXT_URL ? entity.url : (url || sliced);
     display_url = url;
     const same = message.message === url;
     if(!url.match(/^(ftp|http|https):\/\//)) {
@@ -170,19 +168,13 @@ export async function processUrlFilter(searchSuper, {message, promises, middlewa
       url = url.includes('@') ? url : 'https://' + url;
     }
     display_url = new URL(display_url).hostname;
-    webPage = {
-      _: 'webPage',
-      pFlags: {},
+    webPage = backend.model.input.webPagePreview({
       url,
-      display_url,
-      id: '',
-      hash: 0
-    };
-    if(!same) {
-      webPage.description = message.message;
-    }
+      displayUrl: display_url,
+      description: same ? undefined : message.message
+    });
   }
-  if(webPage._ === 'webPageEmpty') {
+  if(backend.model.media.webPageKind(webPage) === WebPageKind.EMPTY) {
     return;
   }
   const previewDiv = document.createElement('div');
@@ -197,7 +189,7 @@ export async function processUrlFilter(searchSuper, {message, promises, middlewa
       withoutPreloader: true,
       lazyLoadQueue: searchSuper.lazyLoadQueue,
       middleware,
-      size: choosePhotoSize(webPage.photo, 60, 60, false),
+      size: backend.model.media.choosePhotoSize(webPage.photo, 60, 60, false),
       loadPromises: promises,
       noBlur: true
     });

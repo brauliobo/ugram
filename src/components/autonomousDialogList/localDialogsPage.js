@@ -1,12 +1,11 @@
-import getDialogIndex from '@appManagers/utils/dialogs/getDialogIndex';
 import backend from '@backend';
 
 export function readLocalDialogsPage(dialogs, {indexKey, limit, offsetIndex} = {}) {
   if(!dialogs?.length) return;
-  const sorted = dialogs.slice().sort((left, right) => (getDialogIndex(right, indexKey) || 0) - (getDialogIndex(left, indexKey) || 0));
+  const sorted = dialogs.slice().sort((left, right) => (backend.model.dialog.getIndex(right, indexKey) || 0) - (backend.model.dialog.getIndex(left, indexKey) || 0));
   let start = 0;
   if(offsetIndex != null) {
-    start = sorted.findIndex((dialog) => (getDialogIndex(dialog, indexKey) || 0) < offsetIndex);
+    start = sorted.findIndex((dialog) => (backend.model.dialog.getIndex(dialog, indexKey) || 0) < offsetIndex);
     if(start < 0) return {count: sorted.length, dialogs: [], isEnd: true};
   }
   const page = sorted.slice(start, start + (limit || sorted.length));

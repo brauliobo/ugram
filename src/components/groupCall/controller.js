@@ -1,5 +1,4 @@
 import GROUP_CALL_STATE from '@lib/calls/groupCallState';
-import getPeerId from '@appManagers/utils/peers/getPeerId';
 import {getPeerDisplayName} from '@helpers/peerDisplayName';
 import {emojiFingerprint} from '@lib/calls/e2e/emojiFingerprint';
 import {
@@ -37,7 +36,7 @@ export function createGroupCallController(options) {
   }
 
   function projectParticipant(participant, previous = {}) {
-    const peerId = getPeerId(participant.peer);
+    const peerId = backend.model.peer.peerId(participant.peer);
     const videos = [];
     for(const type of ['video', 'presentation']) {
       if(!participant[type]) continue;
@@ -49,7 +48,7 @@ export function createGroupCallController(options) {
       date: participant.date || 0,
       mutedState: getGroupCallParticipantMutedState(participant),
       peerId,
-      self: !!participant.pFlags.self,
+      self: backend.model.call.isParticipantSelf(participant),
       statusKey: getGroupCallParticipantStatusKey(participant),
       title: previous.title || '',
       videos
@@ -57,8 +56,8 @@ export function createGroupCallController(options) {
   }
 
   async function updateParticipant(participant) {
-    const peerId = getPeerId(participant.peer);
-    if(participant.pFlags.left) {
+    const peerId = backend.model.peer.peerId(participant.peer);
+    if(backend.model.call.isParticipantLeft(participant)) {
       participants.delete(peerId);
       sync();
       return;
@@ -77,8 +76,8 @@ export function createGroupCallController(options) {
     if(disposed) return;
     const pendingTitles = [];
     for(const participant of current.values()) {
-      const peerId = getPeerId(participant.peer);
-      if(participant.pFlags.left) {
+      const peerId = backend.model.peer.peerId(participant.peer);
+      if(backend.model.call.isParticipantLeft(participant)) {
         participants.delete(peerId);
         continue;
       }
@@ -168,7 +167,7 @@ export function createGroupCallController(options) {
 
   function toggleMute() {
     const participant = instance.participant;
-    if(!participant?.pFlags.can_self_unmute) {
+    if(!backend.model.call.canParticipantSelfUnmute(participant)) {
       if(participant && participant.raise_hand_rating === undefined) return instance.changeRaiseHand(true);
       return;
     }
