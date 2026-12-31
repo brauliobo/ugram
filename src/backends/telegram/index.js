@@ -2,6 +2,7 @@ import telegramModel from './model/index.js';
 import {TELEGRAM_BACKEND_CONSTANTS} from './constants';
 import {createTelegramEvents} from './events';
 import {createMessagesService, messagesBindings} from './services/messages';
+import {createAuthService} from './services/auth';
 import {createDialogsService, dialogsBindings} from './services/dialogs';
 import {createPeersService, peersBindings} from './services/peers';
 import {createChatsService, chatsBindings} from './services/chats';
@@ -114,6 +115,7 @@ export const TELEGRAM_FEATURES = Object.freeze([
 export {createTelegramAccountRef} from './accountRef';
 
 export function createTelegramProvider() {
+  const authMachines = new Map();
   return {
     id: 'telegram',
     features: TELEGRAM_FEATURES,
@@ -124,6 +126,9 @@ export function createTelegramProvider() {
     },
     constants: TELEGRAM_BACKEND_CONSTANTS,
     createService(domain, context) {
+      if(domain === 'auth') {
+        return createAuthService(context, authMachines);
+      }
       const factory = SERVICE_FACTORIES[domain];
       if(!factory) {
         throw new Error(`Telegram provider has no service for domain "${domain}"`);

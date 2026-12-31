@@ -1,4 +1,5 @@
 import {messagesContract} from './messages';
+import {authContract} from './auth';
 import {dialogsContract} from './dialogs';
 import {peersContract} from './peers';
 import {chatsContract} from './chats';
@@ -25,6 +26,7 @@ import {aiContract} from './ai';
 import {historyContract} from './history';
 
 export const BACKEND_CONTRACT = Object.freeze({
+  auth: authContract,
   messages: messagesContract,
   dialogs: dialogsContract,
   peers: peersContract,
