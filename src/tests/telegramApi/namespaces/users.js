@@ -57,8 +57,9 @@ export default {
   'users.getRequirementsToContact'({id}, {world, me, error}) {
     return (id || []).map((input) => {
       const user = world.users.get(userOf({world, me, error}, input));
-      if(user?.starsPerMessage) {
-        return {_: 'requirementToContactPaidMessages', stars_amount: user.starsPerMessage};
+      const starsAmount = user?.sendPaidMessagesStars ?? user?.starsPerMessage;
+      if(starsAmount) {
+        return {_: 'requirementToContactPaidMessages', stars_amount: starsAmount};
       }
       return {_: 'requirementToContactEmpty'};
     });

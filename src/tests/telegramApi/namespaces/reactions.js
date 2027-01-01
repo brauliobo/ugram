@@ -192,19 +192,5 @@ export default {
     const {updateMessageReactions, updateStarsBalance} = sendPaidReactionToMessage(world, me, target, msg_id, count, privacy, error);
     world.publish(me, updateStarsBalance);
     return server.updates(me, [updateMessageReactions]);
-  },
-
-  'users.getRequirementsToContact'({id}, {world, me, error}) {
-    return id.map((input) => {
-      const peer = world.peerFromInput(me, input, error);
-      const user = world.users.get(peer.user_id);
-      return user?.sendPaidMessagesStars ?
-        {_: 'requirementToContactPaidMessages', stars_amount: user.sendPaidMessagesStars} :
-        {_: 'requirementToContactEmpty'};
-    });
-  },
-
-  'messages.getMyStickers'() {
-    return {_: 'messages.myStickers', count: 0, sets: []};
   }
 };
