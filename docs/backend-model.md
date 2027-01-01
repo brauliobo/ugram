@@ -107,6 +107,7 @@ What the interface reads from an entity by meaning. A value is undefined and a l
 | `backend.model.media.mimeType` | mime_type | string |
 | `backend.model.media.customEmojiId` | document_id | document id |
 | `backend.model.media.contact` | phone_number, first_name, last_name, vcard, user_id | {phoneNumber, firstName, lastName, vcard, userPeerId} |
+| `backend.model.media.todoCompletedByPeerId` | completed\_by | peer id |
 | `backend.model.media.selfDestructSeconds` | ttl_seconds | seconds |
 | `backend.model.media.extendedMedia` | extended_media | paid media |
 | `backend.model.media.extendedDuration` | video_duration | seconds |

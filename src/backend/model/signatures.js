@@ -424,6 +424,7 @@ export const MODEL_SIGNATURES = {
     videoCover: ['messageMedia|inputMedia?'],
     extendedMedia: ['messageMedia|inputMedia?'],
     extendedDuration: ['extendedMedia?'],
+    todoCompletedByPeerId: ['todoCompletion?'],
     paidStars: ['messageMedia|inputMedia?'],
     receiptMessageId: ['messageMedia?'],
     gameOutcome: ['messageMedia?'],

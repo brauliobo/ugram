@@ -67,6 +67,7 @@ const ENTITY_TYPES = {
   stickerSetRef: ['InputStickerSet'],
   stickersResult: ['messages.AllStickers'],
   todoList: ['TodoList'],
+  todoCompletion: ['TodoCompletion'],
   giveawayInfo: ['payments.GiveawayInfo'],
   richBlock: ['PageBlock'],
   richText: ['RichText'],

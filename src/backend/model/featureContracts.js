@@ -280,7 +280,10 @@ export const FEATURE_MODEL = {
     media: {undefined: ['selfDestructSeconds']}
   },
   'messages.checklist': {
-    media: {false: ['isTodoOthersCanAppend', 'isTodoOthersCanComplete']},
+    media: {
+      false: ['isTodoOthersCanAppend', 'isTodoOthersCanComplete'],
+      undefined: ['todoCompletedByPeerId']
+    },
     input: {build: ['todoItem']}
   },
   'messages.dateEntities': {
