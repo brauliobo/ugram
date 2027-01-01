@@ -83,8 +83,7 @@ function graphErrorText(graph) {
 }
 
 function requestErrorText(error) {
-  const raw = typeof error === 'string' ? error : error?.type || error?.message || '';
-  return raw || i18n('Error.AnError').textContent;
+  return error.type || i18n('Error.AnError').textContent;
 }
 
 function appendOverviewMetric(parent, metric) {
@@ -348,8 +347,7 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
     return row.container;
   }
 
-  renderTopPeersSections({stats, periodText, middleware}) {
-    const overview = backend.model.peer.statsOverviewDetails(stats);
+  renderTopPeersSections({overview, periodText, middleware}) {
     const groups = [
       ['TopMembers', overview.topPosters],
       ['TopAdmins', overview.topAdmins],
@@ -428,34 +426,28 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
       })();
 
       const timeoutPromise = new Promise((_, reject) => {
-        timeoutId = setTimeout(() => reject(new Error('STATS_TIMEOUT')), STATS_TIMEOUT_MS);
+        timeoutId = setTimeout(() => reject({type: 'STATS_TIMEOUT'}), STATS_TIMEOUT_MS);
       });
       const result = await Promise.race([fetchPromise, timeoutPromise]);
       clearTimeout(timeoutId);
       clearTimeout(loadingTimer);
       if(!middleware()) return;
 
-      const stats = result?.stats || result || {};
-      const dcId = result?.dcId;
+      const {stats, dcId} = result;
       const statsKind = backend.model.peer.statsKind(stats);
-      if(statsKind === StatsKind.SUPERGROUP) {
-        statsMode = 'megagroup';
-      } else if(statsKind === StatsKind.BROADCAST) {
-        statsMode = 'broadcast';
-      }
       const nextContent = document.createDocumentFragment();
 
       const overview = backend.model.peer.statsOverviewDetails(stats);
       const periodText = formatPeriod(overview.period);
-      const overviewMetrics = buildOverviewMetrics(stats, {isPoll});
+      const overviewMetrics = buildOverviewMetrics(overview, statsKind);
       if(overviewMetrics.length) {
         const overviewSection = createSection(i18n('StatisticOverview').textContent, periodText);
-        const overview = document.createElement('div');
-        overview.className = 'statistics-overview';
+        const overviewElement = document.createElement('div');
+        overviewElement.className = 'statistics-overview';
         for(const metric of overviewMetrics) {
-          appendOverviewMetric(overview, metric);
+          appendOverviewMetric(overviewElement, metric);
         }
-        overviewSection.body.append(overview);
+        overviewSection.body.append(overviewElement);
         nextContent.append(overviewSection.container);
       }
 
@@ -540,7 +532,7 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
         mountedCharts.add(mounted);
       };
 
-      const graphEntries = getOrderedGraphEntries(stats, statsMode);
+      const graphEntries = getOrderedGraphEntries(overview.graphs, statsMode);
       let asyncIndex = 0;
 
       for(const {key, graph, titleKey, percentage} of graphEntries) {
@@ -653,7 +645,7 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
       }
 
       const topPeersSections = this.renderTopPeersSections({
-        stats,
+        overview,
         periodText,
         middleware
       });

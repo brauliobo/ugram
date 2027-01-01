@@ -7,66 +7,36 @@ import {StatsKind} from '@backend/model';
 import {DAY_COLORS, NIGHT_COLORS} from '@lib/tchart/chart/constants';
 
 export const GRAPH_TITLE_KEYS = {
-  growth_graph: 'GrowthChartTitle',
-  followers_graph: 'FollowersChartTitle',
-  mute_graph: 'Notifications',
-  top_hours_graph: 'TopHoursChartTitle',
-  interactions_graph: 'InteractionsChartTitle',
-  iv_interactions_graph: 'IVInteractionsChartTitle',
-  views_by_source_graph: 'ViewsBySourceChartTitle',
-  new_followers_by_source_graph: 'NewFollowersBySourceChartTitle',
-  languages_graph: 'LanguagesChartTitle',
-  reactions_by_emotion_graph: 'ReactionsByEmotionChartTitle',
-  story_interactions_graph: 'StoryInteractionsChartTitle',
-  story_reactions_by_emotion_graph: 'StoryReactionsByEmotionChartTitle',
-  members_graph: 'GroupMembersChartTitle',
-  new_members_by_source_graph: 'NewMembersBySourceChartTitle',
-  messages_graph: 'MessagesChartTitle',
-  actions_graph: 'ActionsChartTitle',
-  weekdays_graph: 'TopDaysOfWeekChartTitle',
-  views_graph: 'ViewsAndSharesChartTitle',
-  votes_graph: 'PollStats.Votes'
+  growth: 'GrowthChartTitle',
+  followers: 'FollowersChartTitle',
+  mute: 'Notifications',
+  topHours: 'TopHoursChartTitle',
+  interactions: 'InteractionsChartTitle',
+  ivInteractions: 'IVInteractionsChartTitle',
+  viewsBySource: 'ViewsBySourceChartTitle',
+  newFollowersBySource: 'NewFollowersBySourceChartTitle',
+  languages: 'LanguagesChartTitle',
+  reactionsByEmotion: 'ReactionsByEmotionChartTitle',
+  storyInteractions: 'StoryInteractionsChartTitle',
+  storyReactionsByEmotion: 'StoryReactionsByEmotionChartTitle',
+  members: 'GroupMembersChartTitle',
+  newMembersBySource: 'NewMembersBySourceChartTitle',
+  messages: 'MessagesChartTitle',
+  actions: 'ActionsChartTitle',
+  weekdays: 'TopDaysOfWeekChartTitle',
+  views: 'ViewsAndSharesChartTitle',
+  votes: 'PollStats.Votes'
 };
 
-export const CHANNEL_GRAPH_TITLES = {
-  growth_graph: 'GrowthChartTitle',
-  followers_graph: 'FollowersChartTitle',
-  mute_graph: 'Notifications',
-  top_hours_graph: 'TopHoursChartTitle',
-  views_by_source_graph: 'ViewsBySourceChartTitle',
-  new_followers_by_source_graph: 'NewFollowersBySourceChartTitle',
-  languages_graph: 'LanguagesChartTitle',
-  interactions_graph: 'InteractionsChartTitle',
-  iv_interactions_graph: 'IVInteractionsChartTitle',
-  reactions_by_emotion_graph: 'ReactionsByEmotionChartTitle',
-  story_interactions_graph: 'StoryInteractionsChartTitle',
-  story_reactions_by_emotion_graph: 'StoryReactionsByEmotionChartTitle'
-};
-
-export const GROUP_GRAPH_TITLES = {
-  growth_graph: 'GrowthChartTitle',
-  members_graph: 'GroupMembersChartTitle',
-  new_members_by_source_graph: 'NewMembersBySourceChartTitle',
-  languages_graph: 'MembersLanguageChartTitle',
-  messages_graph: 'MessagesChartTitle',
-  actions_graph: 'ActionsChartTitle',
-  top_hours_graph: 'TopHoursChartTitle',
-  weekdays_graph: 'TopDaysOfWeekChartTitle'
-};
-
-export const MESSAGE_GRAPH_TITLES = {
-  views_graph: 'ViewsAndSharesChartTitle',
-  reactions_by_emotion_graph: 'ReactionsByEmotionChartTitle',
-  votes_graph: 'PollStats.Votes'
-};
-
-export const STORY_GRAPH_TITLES = {
-  views_graph: 'ViewsAndSharesChartTitle',
-  reactions_by_emotion_graph: 'ReactionsByEmotionChartTitle'
-};
-
-export const POLL_GRAPH_TITLES = {
-  votes_graph: 'PollStats.Votes'
+const GRAPH_ORDER = {
+  broadcast: [
+    'growth', 'followers', 'mute', 'topHours', 'viewsBySource', 'newFollowersBySource', 'languages',
+    'interactions', 'ivInteractions', 'reactionsByEmotion', 'storyInteractions', 'storyReactionsByEmotion'
+  ],
+  megagroup: ['growth', 'members', 'newMembersBySource', 'languages', 'messages', 'actions', 'topHours', 'weekdays'],
+  message: ['views', 'reactionsByEmotion'],
+  story: ['views', 'reactionsByEmotion'],
+  poll: ['votes']
 };
 
 const EMPTY_GRAPH_ERROR_RE = /\b(EMPTY|NOT_ENOUGH_DATA|NO_DATA|STATS_GRAPH_EMPTY|GRAPH_EMPTY|BROADCAST_REQUIRED|CHAT_ADMIN_REQUIRED)\b/i;
@@ -201,91 +171,24 @@ export function isEmptyGraphError(graph) {
 }
 
 export function getGraphTitleKey(key, mode) {
-  const table = mode === 'poll' ? POLL_GRAPH_TITLES :
-    mode === 'broadcast' ? CHANNEL_GRAPH_TITLES :
-    mode === 'megagroup' ? GROUP_GRAPH_TITLES :
-    mode === 'story' ? STORY_GRAPH_TITLES :
-    mode === 'message' ? MESSAGE_GRAPH_TITLES :
-    GRAPH_TITLE_KEYS;
-  return table[key] || GRAPH_TITLE_KEYS[key] || 'Statistics';
+  return key === 'languages' && mode === 'megagroup' ? 'MembersLanguageChartTitle' : GRAPH_TITLE_KEYS[key];
 }
 
-export function getOrderedGraphEntries(stats, mode) {
-  if(!stats || typeof stats !== 'object') return [];
-  const table = mode === 'poll' ? POLL_GRAPH_TITLES :
-    mode === 'broadcast' ? CHANNEL_GRAPH_TITLES :
-    mode === 'megagroup' ? GROUP_GRAPH_TITLES :
-    mode === 'story' ? STORY_GRAPH_TITLES :
-    mode === 'message' ? MESSAGE_GRAPH_TITLES :
-    GRAPH_TITLE_KEYS;
-
-  const seen = new Set();
-  const entries = [];
-  const pushKey = (key) => {
-    if(seen.has(key)) return;
-    if(!table[key] && !key.endsWith('_graph')) return;
-    const graph = stats[key];
-    if(!graph) return;
-    const kind = backend.model.peer.statsKind(graph);
-    if(kind !== StatsKind.GRAPH && kind !== StatsKind.GRAPH_ASYNC && kind !== StatsKind.GRAPH_ERROR) return;
-    seen.add(key);
-    entries.push({
-      key,
-      graph,
-      titleKey: getGraphTitleKey(key, mode),
-      percentage: key === 'languages_graph'
-    });
-  };
-
-  for(const key of Object.keys(table)) {
-    pushKey(key);
-  }
-  for(const key of Object.keys(stats)) {
-    pushKey(key);
-  }
-  return entries;
+export function getOrderedGraphEntries(graphs, mode) {
+  return GRAPH_ORDER[mode].map((key) => ({
+    key,
+    graph: graphs[key],
+    titleKey: getGraphTitleKey(key, mode),
+    percentage: key === 'languages'
+  }));
 }
 
-function cloneRawGraphObject(raw) {
-  if(!raw || typeof raw !== 'object') return null;
-  const cloned = {...raw};
-  if(Array.isArray(raw.columns)) {
-    cloned.columns = raw.columns.map((col) => Array.isArray(col) ? col.slice() : col);
-  }
-  if(raw.types && typeof raw.types === 'object') {
-    cloned.types = {...raw.types};
-  }
-  if(raw.names && typeof raw.names === 'object') {
-    cloned.names = {...raw.names};
-  }
-  if(raw.colors && typeof raw.colors === 'object') {
-    cloned.colors = {...raw.colors};
-  }
-  if(raw.subchart && typeof raw.subchart === 'object') {
-    cloned.subchart = {...raw.subchart};
-    if(Array.isArray(raw.subchart.defaultZoom)) {
-      cloned.subchart.defaultZoom = raw.subchart.defaultZoom.slice();
-    }
-  }
-  if(Array.isArray(raw.hidden)) {
-    cloned.hidden = raw.hidden.slice();
-  }
-  return cloned;
-}
-
-export function parseGraphData(statsGraph, {title, percentage = false, formatters, xOnZoom} = {}) {
-  if(!statsGraph || typeof statsGraph !== 'object') return null;
-  let parsed = null;
-  if(Array.isArray(statsGraph.columns)) {
-    parsed = cloneRawGraphObject(statsGraph);
-  } else {
-    const {data} = backend.model.peer.statsGraphDetails(statsGraph);
-    if(typeof data !== 'string') return null;
-    try {
-      parsed = JSON.parse(data);
-    } catch{
-      return null;
-    }
+export function parseGraphData(data, {title, percentage = false, formatters, xOnZoom} = {}) {
+  let parsed;
+  try {
+    parsed = JSON.parse(data);
+  } catch{
+    return null;
   }
 
   if(!parsed || !Array.isArray(parsed.columns) || parsed.columns.length < 2 || !parsed.types) {
@@ -404,17 +307,9 @@ export function formatOverviewMetric(key, titleKey, value) {
   };
 }
 
-export function buildOverviewMetrics(stats, {isPoll = false} = {}) {
-  if(!stats || typeof stats !== 'object') return [];
-  const overview = backend.model.peer.statsOverviewDetails(stats);
-  if(isPoll) {
-    const metric = formatOverviewMetric('votes', 'PollStats.Votes', overview.votes || overview.views);
-    return metric ? [metric] : [];
-  }
-
+export function buildOverviewMetrics(overview, statsKind) {
   let specs;
-  const statsKind = backend.model.peer.statsKind(stats);
-  if(statsKind === StatsKind.BROADCAST || overview.followers || overview.viewsPerPost || overview.enabledNotifications) {
+  if(statsKind === StatsKind.BROADCAST) {
     specs = [
       ['followers', 'FollowersChartTitle', overview.followers],
       ['enabled_notifications', 'EnabledNotifications', overview.enabledNotifications],
@@ -425,7 +320,7 @@ export function buildOverviewMetrics(stats, {isPoll = false} = {}) {
       ['shares_per_story', 'SharesPerStory', overview.sharesPerStory],
       ['reactions_per_story', 'ReactionsPerStory', overview.reactionsPerStory]
     ];
-  } else if(statsKind === StatsKind.SUPERGROUP || overview.members || overview.messages || overview.viewers || overview.posters) {
+  } else if(statsKind === StatsKind.SUPERGROUP) {
     specs = [
       ['members', 'MembersOverviewTitle', overview.members],
       ['messages', 'MessagesOverview', overview.messages],
@@ -433,12 +328,7 @@ export function buildOverviewMetrics(stats, {isPoll = false} = {}) {
       ['posters', 'PostingMembers', overview.posters]
     ];
   } else {
-    specs = [
-      ['views', 'StatisticViews', overview.views],
-      ['public_shares', 'PublicShares', overview.publicShares],
-      ['reactions', 'Reactions', overview.reactions],
-      ['private_shares', 'PrivateShares', overview.privateShares]
-    ];
+    return [];
   }
 
   const metrics = [];
@@ -558,20 +448,20 @@ export async function mountStatisticsChart({
   colors
 }) {
   const TChart = await ensureTChart();
-  const zoomToken = backend.model.peer.statsGraphDetails(statsGraph).zoomToken;
+  const {data, zoomToken} = backend.model.peer.statsGraphDetails(statsGraph);
   const xOnZoom = zoomToken && typeof loadAsyncGraph === 'function' ? async(x) => {
     const zoomedGraph = await loadAsyncGraph(zoomToken, x, dcId);
     if(!zoomedGraph || backend.model.peer.statsKind(zoomedGraph) !== StatsKind.GRAPH) {
       return undefined;
     }
-    return parseGraphData(zoomedGraph, {
+    return parseGraphData(backend.model.peer.statsGraphDetails(zoomedGraph).data, {
       title,
       percentage,
       formatters
     });
   } : undefined;
 
-  const preparedData = parseGraphData(statsGraph, {
+  const preparedData = parseGraphData(data, {
     title,
     percentage,
     formatters,

@@ -843,7 +843,7 @@ What the interface reads from an entity by meaning. A value is undefined and a l
 | `statsGraph*` | `backend.model.peer.statsGraphDetails` | `{data, token, zoomToken, error}` |
 | `postInteractionCounters*` | `backend.model.peer.statsInteractionDetails` | `{msgId, storyId, views, forwards, reactions}` |
 | `statsGroupTop*` | `backend.model.peer.statsTopMemberDetails` | `{peerId, messages, avgChars, deleted, banned, kicked, invitations}` |
-| `stats.*Stats` | `backend.model.peer.statsOverviewDetails` | `{period, followers, members, views, ..., topPosters, topAdmins, topInviters}` |
+| `stats.*Stats` | `backend.model.peer.statsOverviewDetails` | `{period, graphs, followers, members, ..., topPosters, topAdmins, topInviters}` |
 | `statsAbsValueAndPrev` / `statsPercentValue` | `backend.model.peer.statsValueDetails` | `{current, previous, approximate, part, total}` |
 | `getMessageSenderPeerIdOrName(message)` | `backend.model.message.senderPeerIdOrName` | `{peerId} \| {fromName} \| undefined` |
 | `inputMessagesFilter*` -> `SearchFilterKind` | `backend.model.message.searchFilterKind` | `SearchFilterKind` |
