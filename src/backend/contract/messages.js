@@ -17,7 +17,15 @@ export const messagesContract = defineDomainContract({
     deleteScheduled: command({feature: 'messages.schedule'}),
     clearHistory: command({feature: 'core', params: ['{peerId, participantPeerId?, justClear?, revoke?}']}),
     edit: command({feature: 'core', params: ['{peerId, messageId, scheduled?, text?, entities?, media?, attachment?}']}),
-    sendMedia: command({feature: 'core', params: ['{peerId, files, caption?, entities?, threadId?}']}),
+    sendMedia: command({
+      feature: 'core',
+      params: [
+        '{peerId, files: Attachment[], caption?, entities?, replyTo?, threadId?, isMedia?, ' +
+        'isVoiceMessage?, isRoundMessage?, duration?, width?, height?, waveform?, thumb?}'
+      ],
+      description: 'Attachment = {file: Blob | Photo | Document, width?, height?, duration?, spoiler?}. ' +
+        'File details override send options. Send in order with caption and entities on the first item.'
+    }),
     setPinned: command({feature: 'messages.pin', params: ['{peerId, messageId, pinned, silent?, oneSide?}']}),
     exportLink: command({feature: 'messages.links'}),
     getReplyTarget: query({feature: 'core'}),

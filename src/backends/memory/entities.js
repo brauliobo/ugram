@@ -165,19 +165,15 @@ export function makeMemoryPeerRef(peerId) {
   return deepFreeze({entityType: MEMORY_ENTITY_TYPES.PEER_REF, refKind: 'chat', targetId: Math.abs(numeric)});
 }
 
-export function makeMemoryPhoto({id, width = 640, height = 480, url = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='}) {
-  return deepFreeze({
-    entityType: MEMORY_ENTITY_TYPES.PHOTO,
-    id,
-    width,
-    height,
-    url
-  });
+export function makeMemoryPhoto({id, width, height, url, mimeType, fileName}) {
+  return deepFreeze({entityType: MEMORY_ENTITY_TYPES.PHOTO, id, width, height, url, mimeType, fileName});
 }
 
-export function makeMemoryDocument({id, fileName, mimeType, documentKind = DocumentKind.FILE, width, height, duration, url}) {
+export function makeMemoryDocument({
+  id, fileName, mimeType, documentKind = DocumentKind.FILE, width, height, duration, url, waveform, thumb
+}) {
   const entityType = MEMORY_ENTITY_TYPES.DOCUMENT;
-  return deepFreeze({entityType, id, fileName, mimeType, documentKind, width, height, duration, url});
+  return deepFreeze({entityType, id, fileName, mimeType, documentKind, width, height, duration, url, waveform, thumb});
 }
 
 export function makeMemoryMediaEnvelope({

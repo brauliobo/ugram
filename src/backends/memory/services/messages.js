@@ -1,11 +1,25 @@
 import {BACKEND_EVENTS} from '@backend/contract/events';
 import {readMemoryHistory} from './readHistory';
 import {buildService} from './helpers';
-import {MEMORY_ENTITY_TYPES, deepFreeze, makeMemoryMediaEnvelope, makeMemoryMessage, makeMemoryPhoto} from '../entities';
+import {MEMORY_ENTITY_TYPES, deepFreeze, makeMemoryMessage} from '../entities';
+import {prepareAttachment} from './attachment';
 
 export function createMemoryMessagesService(store, events, context) {
   const canEdit = (msg) => msg?.entityType === MEMORY_ENTITY_TYPES.MESSAGE && msg.flags.outgoing;
   const getMessageByPeer = (peerId, mid) => store.messagesByPeer.get(peerId)?.get(mid);
+
+  function send({peerId, text, entities, replyTo}, attachment) {
+    return store.appendMessage(makeMemoryMessage({
+      id: store.allocateMessageId(),
+      peerId,
+      senderId: store.myId,
+      body: text,
+      replyTo,
+      formatRuns: entities,
+      attachment,
+      flags: {outgoing: true}
+    }));
+  }
 
   return buildService(context, {
     getHistory: ({peerId, beforeId, afterId, aroundId, inclusive, oldestFirst, offsetDate, limit = 50}) => {
@@ -59,38 +73,16 @@ export function createMemoryMessagesService(store, events, context) {
       getMessageByPeer(peerId, messageId),
     canSend: ({peerId}) => Boolean(store.getPeer(peerId)),
     canEdit,
-    sendText: ({peerId, text = '', entities = [], replyTo} = {}) => {
-      const id = store.allocateMessageId();
-      const msg = makeMemoryMessage({
-        id,
+    sendText: (options) => send(options),
+    sendMedia: async({peerId, files, caption, entities, replyTo, ...options}) => {
+      const attachments = await Promise.all(files.map((details) => prepareAttachment({...options, ...details})));
+      const messages = attachments.map((attachment, index) => send({
         peerId,
-        senderId: store.myId,
-        body: text,
         replyTo,
-        formatRuns: entities,
-        flags: {outgoing: true, unread: false}
-      });
-      return store.appendMessage(msg);
-    },
-    sendMedia: ({peerId, caption = '', files: [photo]}) => {
-      const id = store.allocateMessageId();
-      const asset = photo.entityType === MEMORY_ENTITY_TYPES.PHOTO ?
-        photo :
-        makeMemoryPhoto({id: photo.id || `photo-${id}`, width: photo.width, height: photo.height, url: photo.url});
-      const attachment = makeMemoryMediaEnvelope({
-        mediaKind: 'photo',
-        asset,
-        spoiler: photo.spoiler
-      });
-      const msg = makeMemoryMessage({
-        id,
-        peerId,
-        senderId: store.myId,
-        body: caption,
-        attachment,
-        flags: {outgoing: true, unread: false}
-      });
-      return store.appendMessage(msg);
+        text: index === 0 ? caption : '',
+        entities: index === 0 ? entities : []
+      }, attachment));
+      return messages.length === 1 ? messages[0] : messages;
     },
     edit: ({peerId, messageId, text, entities}) => store.editMessage(peerId, messageId, text, {formatRuns: entities}),
     delete: ({peerId, messageIds}) => [...store.deleteMessages(peerId, messageIds)],

@@ -342,7 +342,7 @@ describe('model of a network without a feature', () => {
     expect(model.message.isEmptySearchFilter(model.input.searchFilter(SearchFilterKind.EMPTY))).toBe(true);
     expect(model.message.isEmptySearchFilter(model.input.searchFilter(SearchFilterKind.PINNED))).toBe(false);
     expect(model.message.serverId(7)).toBe(7);
-    const photo = makeMemoryPhoto({id: 'ph-1'});
+    const photo = makeMemoryPhoto({id: 'ph-1', width: 640, height: 480, url: 'data:image/png;base64,YWJj'});
     expect(model.media.choosePhotoSize(photo)).toMatchObject({w: 640, h: 480});
     const {location} = model.media.photoDownloadOptions(photo);
     expect(model.media.fileLocationKind(location)).toBe('photo');
@@ -411,10 +411,15 @@ describe('memory provider vertical slice & non-TL invariants', () => {
     validateProvider(provider);
   });
 
-  it('keeps the dialog and history in sync for local and remote changes', async({onTestFinished}) => {
-    const provider = registerProvider(createMemoryProvider({id: 'memory-history'}));
+  function connectMemory(onTestFinished, options = {}) {
+    const provider = registerProvider(createMemoryProvider(options));
     onTestFinished(() => unregisterProvider(provider.id));
-    const {messages, dialogs, events} = backend.for(createAccountRef({providerId: provider.id, accountId: 1}));
+    const view = backend.for(createAccountRef({providerId: provider.id, accountId: 1}));
+    return {provider, view};
+  }
+
+  it('keeps the dialog and history in sync for local and remote changes', async({onTestFinished}) => {
+    const {provider, view: {messages, dialogs, events}} = connectMemory(onTestFinished);
     const changes = [];
     expect(provider.events.dispatch).toBeUndefined();
     expect(events.dispatch).toBeUndefined();
@@ -441,6 +446,69 @@ describe('memory provider vertical slice & non-TL invariants', () => {
     expect(dialogs.peek(peerId).topMessageId).toBe(0);
     expect(deletions).toEqual([[reply.id], [sent.id]]);
     expect(changes).toEqual(Array(6).fill(peerId));
+  });
+
+  it('sends every attachment in order with the original bytes and one caption', async({onTestFinished}) => {
+    const {view: {messages, model, files, events}} = connectMemory(onTestFinished);
+    const appended = [];
+    onTestFinished(events.on(BACKEND_EVENTS.HISTORY_APPEND, ({message}) => appended.push(message)));
+    const photo = new File(['abc'], 'photo.png', {type: 'image/png'});
+    const note = new File(['xyz'], 'note.txt', {type: 'text/plain'});
+    await messages.sendMedia({
+      peerId: 101,
+      isMedia: true,
+      caption: 'Caption',
+      entities: [makeMemoryFormatRun({runKind: EntityKind.BOLD, start: 0, len: 7})],
+      files: [{file: photo, width: 50, height: 30, spoiler: true}, {file: note}]
+    });
+    expect(appended.map(model.message.text)).toEqual(['Caption', '']);
+    const [first, second] = appended;
+    const image = model.message.media(first);
+    const document = model.message.media(second);
+    expect(model.media.isPhoto(image)).toBe(true);
+    expect(model.media.dimensions(image)).toEqual({w: 50, h: 30});
+    expect(model.media.isSpoiler(model.message.contentDetails(first).media)).toBe(true);
+    expect(model.message.contentDetails(first).entities[0].kind).toBe(EntityKind.BOLD);
+    expect(model.message.contentDetails(second).entities).toEqual([]);
+    expect(model.media.documentKind(document)).toBe(DocumentKind.FILE);
+    expect(model.media.fileName(document)).toBe('note.txt');
+    expect(await files.getMediaUrl({media: image})).toBe('data:image/png;base64,YWJj');
+    expect(await files.download({media: document})).toBe('data:text/plain;base64,eHl6');
+    expect((await messages.getHistory({peerId: 101})).messages).toEqual([second, first]);
+    const resent = await messages.sendMedia({peerId: 101, files: [{file: document}]});
+    expect(model.message.media(resent)).toBe(document);
+    const asFile = await messages.sendMedia({peerId: 101, files: [{file: photo}]});
+    expect(model.media.documentKind(model.message.media(asFile))).toBe(DocumentKind.FILE);
+    await expect(messages.sendMedia({peerId: 101, files: [{file: note}, {}]})).rejects.toThrow(TypeError);
+    expect(appended).toHaveLength(4);
+  });
+
+  it('keeps voice notes and round videos distinct from photos', async({onTestFinished}) => {
+    const {view: {messages, model}} = connectMemory(onTestFinished);
+    const voice = await messages.sendMedia({
+      peerId: 101, isMedia: true, isVoiceMessage: true, duration: 4,
+      files: [{file: new Blob(['voice'], {type: 'audio/ogg'})}]
+    });
+    const round = await messages.sendMedia({
+      peerId: 101, isMedia: true, isRoundMessage: true, duration: 6, width: 400, height: 400,
+      files: [{file: new Blob(['video'], {type: 'video/mp4'})}]
+    });
+    expect(model.media.isVoice(model.message.contentDetails(voice).media)).toBe(true);
+    expect(model.message.mediaDuration(voice)).toBe(4);
+    expect(model.media.isRound(model.message.contentDetails(round).media)).toBe(true);
+    expect(model.message.mediaDuration(round)).toBe(6);
+    expect(model.media.dimensions(model.message.media(round))).toEqual({w: 400, h: 400});
+    const [audio, video] = await messages.sendMedia({
+      peerId: 101,
+      isMedia: true,
+      files: [
+        {file: new Blob(['audio'], {type: 'audio/mpeg'}), duration: 8},
+        {file: new Blob(['video'], {type: 'video/mp4'}), duration: 9}
+      ]
+    });
+    expect(model.media.documentKind(model.message.media(audio))).toBe(DocumentKind.AUDIO);
+    expect(model.media.documentKind(model.message.media(video))).toBe(DocumentKind.VIDEO);
+    expect(model.message.mediaDuration(video)).toBe(9);
   });
 
   it('supports core slice (session, users, peers, chats, dialogs, messages, profile, files) and events', async() => {
@@ -477,7 +545,8 @@ describe('memory provider vertical slice & non-TL invariants', () => {
     expect(await profile.downloadAvatar({peerId: 101})).toBe('data:image/png;base64,AA==');
 
     const sent = await messages.sendText({peerId: 101, text: 'Hello from memory'});
-    const sentPhoto = await messages.sendMedia({peerId: 101, caption: 'Snap', files: [{width: 320, height: 240}]});
+    const file = new Blob(['photo'], {type: 'image/png'});
+    const sentPhoto = await messages.sendMedia({peerId: 101, isMedia: true, caption: 'Snap', files: [{file}]});
     const media = provider.model.message.media(sentPhoto);
     expect(provider.model.media.isPhoto(media)).toBe(true);
     expect(await files.getMediaUrl({media})).toContain('data:image/png');
@@ -524,14 +593,12 @@ describe('memory provider vertical slice & non-TL invariants', () => {
     unsubs.forEach((u) => u());
   });
 
-  it('publishes sign-out to all views and stays signed out when auth restarts', async({onTestFinished}) => {
-    const provider = registerProvider(createMemoryProvider({id: 'memory-session', auth: {authenticated: true}}));
-    onTestFinished(() => unregisterProvider(provider.id));
-    const view = backend.for(createAccountRef({providerId: provider.id, accountId: 1}));
+  it('publishes sign-out to auth subscribers and stays signed out when auth restarts', async({onTestFinished}) => {
+    const {view} = connectMemory(onTestFinished, {auth: {authenticated: true}});
     const steps = [];
     onTestFinished(view.auth.subscribe((step) => steps.push(step)));
     expect((await view.auth.getStep()).kind).toBe('authenticated');
-    await view.acknowledged.session.logOut().result;
+    await view.session.logOut();
     const signedOut = await view.auth.getStep();
     expect(signedOut.kind).toBe('identifier');
     expect(steps).toEqual([signedOut]);
