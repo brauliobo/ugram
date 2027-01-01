@@ -2510,6 +2510,8 @@ const lang = {
     'DiscussionCreateGroup': 'Create a New Group',
     'UserRestrictionsBy': 'Restricted by %1$s',
     'ChannelAntiSpam': 'Aggressive Anti-Spam',
+    'ChannelAntiSpamReportFalsePositive': 'Report false positive',
+    'ChannelAntiSpamFalsePositiveReported': 'Reported as incorrectly removed.',
     'ChannelAntiSpamInfo': 'Telegram will filter more spam, but may occasionally affect ordinary messages. You can report False Positives in Recent Actions.',
     'ChannelLinkInfo': 'Anyone who has Telegram installed will be able to join your channel by following this link.',
     'CreateNewLink': 'Create a New Link',
