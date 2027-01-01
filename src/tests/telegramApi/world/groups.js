@@ -145,7 +145,9 @@ export const chatParticipants = (chat) => ({
 /** The `full_chat` fields that depend on who asks. */
 export function fullFields(chat, viewerId) {
   group(chat);
-  const invite = canAdminister(chat, viewerId, 'invite_users') && chat.invites?.find((invite) => invite.adminId === viewerId && invite.permanent);
+  const canManageInvites = canAdminister(chat, viewerId, 'invite_users');
+  const invite = canManageInvites && chat.invites?.find((invite) => invite.adminId === viewerId && invite.permanent && !invite.revoked);
+  const pending = chat.requests || [];
   const common = {
     id: chat.id,
     about: chat.about,
@@ -153,6 +155,10 @@ export function fullFields(chat, viewerId) {
     ...(chat.pinnedMsgId && {pinned_msg_id: chat.pinnedMsgId}),
     ...(chat.fullPhoto && {chat_photo: chat.fullPhoto}),
     ...(invite && {exported_invite: invite.view()}),
+    ...(canManageInvites && pending.length && {
+      requests_pending: pending.length,
+      recent_requesters: pending.slice(0, 3).map((request) => request.userId)
+    }),
     ...(chat.call && !chat.call.discarded && {call: chat.call.inputFor(viewerId)}),
     ...(chat.defaultJoinAs?.get(viewerId) && {groupcall_default_join_as: chat.defaultJoinAs.get(viewerId)})
   };

@@ -17,7 +17,7 @@ import {
   setChatHistoryTTL,
   toggleNoForwards
 } from '../world/groups';
-import {exportInvite, inviteView} from '../world/invites';
+import {exportInvite, inviteView, reviewJoinRequest} from '../world/invites';
 
 const MAX_TITLE = 128;
 
@@ -124,7 +124,8 @@ export default {
       requestNeeded: !!params.pFlags?.request_needed,
       title: params.title,
       expireDate: params.expire_date,
-      usageLimit: params.usage_limit
+      usageLimit: params.usage_limit,
+      subscriptionPricing: params.subscription_pricing
     });
     return inviteView(invite);
   },
@@ -215,6 +216,127 @@ export default {
       invite: inviteView(target),
       users
     };
+  },
+
+  'messages.getExportedChatInvite'({peer, link}, context) {
+    const {world, me, error} = context;
+    const chat = chatOf(context, peer);
+    if(!canAdminister(chat, me, 'invite_users')) {
+      throw error('CHAT_ADMIN_REQUIRED');
+    }
+    const target = (chat.invites || []).find((invite) => inviteView(invite).link === link);
+    if(!target) {
+      throw error('INVITE_HASH_INVALID');
+    }
+    const users = world.users.has(target.adminId) ? [world.userView(me, target.adminId)] : [];
+    return {
+      _: 'messages.exportedChatInvite',
+      invite: inviteView(target),
+      users
+    };
+  },
+
+  'messages.deleteExportedChatInvite'({peer, link}, context) {
+    const {me, error} = context;
+    const chat = chatOf(context, peer);
+    if(!canAdminister(chat, me, 'invite_users')) {
+      throw error('CHAT_ADMIN_REQUIRED');
+    }
+    const invites = chat.invites || [];
+    const index = invites.findIndex((invite) => inviteView(invite).link === link);
+    if(index === -1) {
+      throw error('INVITE_HASH_INVALID');
+    }
+    invites.splice(index, 1);
+    return true;
+  },
+
+  'messages.deleteRevokedExportedChatInvites'({peer, admin_id}, context) {
+    const {me, error} = context;
+    const chat = chatOf(context, peer);
+    if(!canAdminister(chat, me, 'invite_users')) {
+      throw error('CHAT_ADMIN_REQUIRED');
+    }
+    const adminId = admin_id?._ === 'inputUserSelf' ? me : userIdOf(context, admin_id);
+    chat.invites = (chat.invites || []).filter((invite) => !(invite.adminId === adminId && invite.revoked));
+    return true;
+  },
+
+  'messages.getChatInviteImporters'({pFlags, peer, link, q, offset_user, limit = 50}, context) {
+    const {world, me, error} = context;
+    const chat = chatOf(context, peer);
+    if(!canAdminister(chat, me, 'invite_users')) {
+      throw error('CHAT_ADMIN_REQUIRED');
+    }
+    const requested = !!pFlags?.requested;
+    const target = link ? (chat.invites || []).find((invite) => inviteView(invite).link === link) : undefined;
+    if(link && !target) {
+      throw error('INVITE_HASH_INVALID');
+    }
+    let entries = requested ? (target ? target.requests : (chat.requests || [])) : (target ? target.importers : []);
+    if(q) {
+      const needle = q.toLowerCase();
+      entries = entries.filter((entry) => {
+        const user = world.users.get(entry.userId);
+        return user && `${user.firstName} ${user.lastName ?? ''} ${user.username ?? ''}`.toLowerCase().includes(needle);
+      });
+    }
+    const totalCount = entries.length;
+    if(offset_user && offset_user._ !== 'inputUserEmpty') {
+      const offsetId = userIdOf(context, offset_user);
+      const index = entries.findIndex((entry) => entry.userId === offsetId);
+      entries = index === -1 ? [] : entries.slice(index + 1);
+    }
+    const page = entries.slice(0, limit);
+    return {
+      _: 'messages.chatInviteImporters',
+      count: totalCount,
+      importers: page.map((entry) => ({
+        _: 'chatInviteImporter',
+        pFlags: {...(requested && {requested: true})},
+        user_id: entry.userId,
+        date: entry.date,
+        ...(entry.about && {about: entry.about}),
+        ...(entry.approvedBy && {approved_by: entry.approvedBy})
+      })),
+      users: page.map((entry) => world.userView(me, entry.userId))
+    };
+  },
+
+  'messages.hideChatJoinRequest'({pFlags, peer, user_id}, context) {
+    const {world, me, server, error} = context;
+    const chat = chatOf(context, peer);
+    if(!canAdminister(chat, me, 'invite_users')) {
+      throw error('CHAT_ADMIN_REQUIRED');
+    }
+    const userId = userIdOf(context, user_id);
+    const approved = !!pFlags?.approved;
+    if(approved && chat.members.has(userId)) {
+      throw error('USER_ALREADY_PARTICIPANT');
+    }
+    if(!(chat.requests || []).some((request) => request.userId === userId)) {
+      throw error('HIDE_REQUESTER_MISSING');
+    }
+    return server.updates(me, reviewJoinRequest(world, chat, me, userId, approved));
+  },
+
+  'messages.hideAllChatJoinRequests'({pFlags, peer, link}, context) {
+    const {world, me, server, error} = context;
+    const chat = chatOf(context, peer);
+    if(!canAdminister(chat, me, 'invite_users')) {
+      throw error('CHAT_ADMIN_REQUIRED');
+    }
+    const target = link ? (chat.invites || []).find((invite) => inviteView(invite).link === link) : undefined;
+    if(link && !target) {
+      throw error('INVITE_HASH_INVALID');
+    }
+    const approved = !!pFlags?.approved;
+    const targets = target ? [...target.requests] : [...(chat.requests || [])];
+    const updates = [];
+    for(const entry of targets) {
+      updates.push(...reviewJoinRequest(world, chat, me, entry.userId, approved));
+    }
+    return server.updates(me, updates);
   },
 
   'messages.editChatAdmin'({chat_id, user_id, is_admin}, context) {
