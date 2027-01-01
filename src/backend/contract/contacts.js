@@ -7,7 +7,11 @@ export const contactsContract = defineDomainContract({
     add: command({feature: 'contacts'}),
     clearRecentSearch: command({feature: 'contacts'}),
     exportToken: command({feature: 'contacts'}),
-    getCommonChats: query({feature: 'contacts'}),
+    getCommonChats: query({
+      feature: 'contacts',
+      params: ['{peerId, cursor?, limit}'],
+      returns: '{items: PeerId[], total, nextCursor?, isEnd}'
+    }),
     getTopPeers: query({feature: 'contacts'}),
     import: command({feature: 'contacts'}),
     list: query({feature: 'contacts'}),

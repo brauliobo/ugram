@@ -545,12 +545,15 @@ export default {
 
   'messages.getCommonChats'({user_id, max_id = 0, limit = 100}, {world, me, error}) {
     const targetUserId = world.peerFromInput(me, user_id, error).user_id;
-    const chats = world.commonChats(me, targetUserId)
+    const common = world.commonChats(me, targetUserId);
+    const chats = common
       .filter((chat) => !max_id || chat.id < max_id)
       .sort((a, b) => b.id - a.id)
       .slice(0, limit)
       .map((chat) => world.chatView(me, chat.id));
-    return {_: 'messages.chats', chats};
+    return common.length > chats.length ?
+      {_: 'messages.chatsSlice', count: common.length, chats} :
+      {_: 'messages.chats', chats};
   },
 
   'messages.getQuickReplies'(params, {world, me}) {

@@ -41,8 +41,8 @@ export default async function selectRequestPeers({ button, requestingPeerId }) {
         else {
             let commonChatIds;
             if (isRequestingGroup) {
-                const messagesChats = await backend.contacts.getCommonChats({peerId: requestingPeerId, limit: 100});
-                commonChatIds = messagesChats.chats.map((chat) => chat.id);
+                const page = await backend.contacts.getCommonChats({peerId: requestingPeerId, limit: 100});
+                commonChatIds = page.items;
             }
             const rules = backend.model.keyboard.requestPeerRules(peerType);
             filterPeerTypeBy = (peer) => {
@@ -70,7 +70,8 @@ export default async function selectRequestPeers({ button, requestingPeerId }) {
                     }
                 }
                 if (backend.model.keyboard.isRequestPeerBotParticipant(peerType)) {
-                    if (!commonChatIds.includes(peer.id) && !backend.model.peer.hasRights(peer, ChatRight.INVITE_USERS)) {
+                    const peerId = backend.model.peer.id(peer).toPeerId(true);
+                    if (!commonChatIds.includes(peerId) && !backend.model.peer.hasRights(peer, ChatRight.INVITE_USERS)) {
                         return false;
                     }
                 }

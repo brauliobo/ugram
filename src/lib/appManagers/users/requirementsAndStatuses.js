@@ -48,17 +48,22 @@ export class UsersRequirementsAndStatusesMixin {
     return canSendToUser(this.getUser(userId));
   }
 
-  getCommonChats(userId, limit = 100, maxId) {
+  getCommonChats(userId, limit, {maxId = 0, offset = 0} = {}) {
     return this.apiManager.invokeApiSingleProcess({
       method: 'messages.getCommonChats',
       params: {
         user_id: this.getUserInput(userId),
         limit,
-        max_id: maxId !== null && maxId !== void 0 ? maxId : 0
+        max_id: maxId
       },
       processResult: (messagesChats) => {
         this.appChatsManager.saveApiChats(messagesChats.chats);
-        return messagesChats;
+        const items = messagesChats.chats.map((chat) => chat.id.toPeerId(true));
+        const loaded = offset + items.length;
+        const total = messagesChats._ === 'messages.chatsSlice' ? messagesChats.count : loaded;
+        const isEnd = !items.length || loaded >= total;
+        const nextCursor = isEnd ? undefined : {maxId: messagesChats.chats.at(-1).id, offset: loaded};
+        return {items, total, nextCursor, isEnd};
       }
     });
   }

@@ -237,7 +237,7 @@ export function loadChats(searchSuper) {
 
 export async function loadMembers(searchSuper, {mediaTab}) {
   const chatId = mediaTab.type === 'members' ? searchSuper.searchContext.peerId.toChatId() : undefined;
-  const userId = mediaTab.type === 'groups' ? searchSuper.searchContext.peerId.toUserId() : undefined;
+  const userPeerId = mediaTab.type === 'groups' ? searchSuper.searchContext.peerId : undefined;
   const middleware = searchSuper.middleware.get();
 
   const renderRows = async(rows) => {
@@ -378,23 +378,17 @@ export async function loadMembers(searchSuper, {mediaTab}) {
     participant
   })));
 
-  if(userId) {
-    const LOAD_COUNT = !searchSuper.membersList ? 50 : 200;
-    return backend.contacts.getCommonChats({peerId: userId, limit: LOAD_COUNT, cursor: searchSuper.nextRates[mediaTab.type]}).then((messagesChats) => {
-      if(!middleware()) {
-        return;
-      }
-      const count = messagesChats.count ?? messagesChats.chats.length;
-      if(!searchSuper.counters[mediaTab.type]) {
-        searchSuper.setCounter(mediaTab.type, count);
-      }
-      const lastChat = messagesChats.chats[messagesChats.chats.length - 1];
-      searchSuper.nextRates[mediaTab.type] = lastChat?.id;
-      if(messagesChats.chats.length < LOAD_COUNT) {
-        searchSuper.loaded[mediaTab.type] = true;
-      }
-      return renderRows(messagesChats.chats.map((chat) => ({peerId: chat.id.toPeerId(true)})));
+  if(userPeerId) {
+    const page = await backend.contacts.getCommonChats({
+      peerId: userPeerId,
+      limit: searchSuper.membersList ? 200 : 50,
+      cursor: searchSuper.nextRates[mediaTab.type]
     });
+    if(!middleware()) return;
+    if(!searchSuper.counters[mediaTab.type]) searchSuper.setCounter(mediaTab.type, page.total);
+    searchSuper.nextRates[mediaTab.type] = page.nextCursor;
+    searchSuper.loaded[mediaTab.type] = page.isEnd;
+    return renderRows(page.items.map((peerId) => ({peerId})));
   }
   if(backend.model.peer.isChannel(await backend.peers.get(chatId.toPeerId(true)))) {
     const LOAD_COUNT = !searchSuper.membersList ? 50 : 200;
