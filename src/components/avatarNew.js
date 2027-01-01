@@ -579,8 +579,8 @@ export function AvatarNew(inputProps = {}) {
     manualColor = undefined;
     manualState = {};
     topicIcon = undefined;
-    renderSnapshot();
-    updateController(props);
+    if(controller) updateController(props);
+    else renderSnapshot();
   };
 
   if(props.peerTitle === undefined && !props.asAllChats && !props.threadId) {

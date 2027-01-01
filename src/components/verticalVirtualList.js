@@ -9,7 +9,8 @@ function getItemHeight(value) {
 export default function VerticalVirtualList(props = {}) {
   const list = document.createElement('ul');
   const baseItemHeight = getItemHeight(props.itemHeight);
-  const getScaledHeight = (base) => Math.round(base * getInterfaceScaleFactor());
+  let scale = getInterfaceScaleFactor();
+  const getScaledHeight = (base) => Math.round(base * scale);
   let itemHeight = getScaledHeight(baseItemHeight);
   const rendered = new Map();
   const scrollableHost = props.scrollableHost;
@@ -17,6 +18,11 @@ export default function VerticalVirtualList(props = {}) {
   let reconciling = false;
   let needsReconcile = false;
   let scrollRaf = 0;
+  let rangeStart = 0;
+  let rangeEnd = 0;
+  let firstHeight = itemHeight;
+  let hostHeight = scrollableHost?.clientHeight || 0;
+  let scrollTop = scrollableHost?.scrollTop || 0;
   let lastListHeight = -1;
 
   list.className = props.class || '';
@@ -44,10 +50,10 @@ export default function VerticalVirtualList(props = {}) {
     const custom = props.getFirstItemHeight(readItem(items, 0));
     return Number.isFinite(custom) && custom > 0 ? getScaledHeight(custom) : itemHeight;
   };
-  const getItemTop = (index, firstHeight) => index === 0 ? 0 : firstHeight + (index - 1) * itemHeight;
-  const getHeight = (count, firstHeight) => {
+  const getItemTop = (index) => index === 0 ? 0 : firstHeight + (index - 1) * itemHeight;
+  const getHeight = (count) => {
     if(props.forceHostHeight) {
-      return scrollableHost?.clientHeight || 0;
+      return hostHeight;
     }
     if(!count) {
       return 0;
@@ -61,7 +67,7 @@ export default function VerticalVirtualList(props = {}) {
       props.onItemUnmount?.(index, record.item, record.element);
     }
   };
-  const reconcile = () => {
+  const reconcile = (scrollOnly = false) => {
     if(disposed) {
       return;
     }
@@ -71,22 +77,29 @@ export default function VerticalVirtualList(props = {}) {
     }
     reconciling = true;
     try {
-      itemHeight = getScaledHeight(baseItemHeight);
       const usesVirtualAccessor = typeof props.itemCount === 'function' && typeof props.getItem === 'function';
       const items = usesVirtualAccessor ? null : getItems();
       const count = getCount(items);
-      const firstHeight = getFirstHeight(items, count);
+      const nextFirstHeight = getFirstHeight(items, count);
+      if(nextFirstHeight !== firstHeight) {
+        firstHeight = nextFirstHeight;
+        scrollOnly = false;
+      }
       const heightDelta = itemHeight - firstHeight;
-      const scrollTop = scrollableHost?.scrollTop || 0;
-      const hostHeight = scrollableHost?.clientHeight || 0;
-      const padding = props.thresholdPadding ?? itemHeight * 4;
-      const effectiveScrollTop = Math.max(0, scrollTop + heightDelta);
-      const start = scrollTop < firstHeight + padding ? 0 : Math.max(0, Math.floor(effectiveScrollTop / itemHeight) - Math.ceil(padding / itemHeight));
-      const end = Math.min(count, Math.ceil((effectiveScrollTop + hostHeight) / itemHeight) + Math.ceil(padding / itemHeight));
+      const padding = Math.ceil((props.thresholdPadding ?? itemHeight * 4) / itemHeight);
+      const first = Math.max(0, Math.floor((scrollTop + heightDelta) / itemHeight));
+      const start = scrollTop < firstHeight ? 0 : Math.max(0, first - padding);
+      const end = Math.min(count, first + Math.ceil(hostHeight / itemHeight) + 1 + padding);
+      if(scrollOnly && start === rangeStart && end === rangeEnd) {
+        return;
+      }
+      rangeStart = start;
+      rangeEnd = end;
       const visible = props.onVisibleItemsChange ? new Set() : null;
       const stale = [];
       const activeElements = new Set();
       const previousTops = new Map();
+      const mounts = [];
 
       // Phase 1: detach stale/out-of-range indices from `rendered` before mounting,
       // deferring DOM removal until Phase 3 so reused DOM elements moving across
@@ -98,6 +111,7 @@ export default function VerticalVirtualList(props = {}) {
           stale.push([index, record]);
           continue;
         }
+        if(scrollOnly) continue;
         const item = readItem(items, index);
         if(record.item !== item) {
           if(record.item && props.animate) {
@@ -111,9 +125,9 @@ export default function VerticalVirtualList(props = {}) {
       // Phase 2: mount or reposition visible indices.
       for(let index = start; index < end; index++) {
         visible?.add(index);
-        const item = readItem(items, index);
-        const top = getItemTop(index, firstHeight);
         const existing = rendered.get(index);
+        if(existing && scrollOnly) continue;
+        const top = getItemTop(index);
         if(existing) {
           if(existing.top !== top) {
             existing.element.style.top = `${top}px`;
@@ -122,6 +136,7 @@ export default function VerticalVirtualList(props = {}) {
           activeElements.add(existing.element);
           continue;
         }
+        const item = readItem(items, index);
         const element = props.ListItem({idx: index, item, top});
         if(!element) {
           continue;
@@ -130,12 +145,14 @@ export default function VerticalVirtualList(props = {}) {
         rendered.set(index, {element, item, top});
         activeElements.add(element);
         if(element.parentElement !== list) {
-          list.append(element);
+          mounts.push(element);
         }
         if(item && previousTops.has(item.id)) {
           moveRow(element, previousTops.get(item.id), top);
         }
       }
+
+      if(mounts.length) list.append(...mounts);
 
       // Phase 3: remove & destroy only elements that are no longer active anywhere.
       for(const [index, record] of stale) {
@@ -144,7 +161,7 @@ export default function VerticalVirtualList(props = {}) {
         }
       }
 
-      const nextHeight = getHeight(count, firstHeight);
+      const nextHeight = getHeight(count);
       if(nextHeight !== lastListHeight) {
         list.style.height = `${nextHeight}px`;
         lastListHeight = nextHeight;
@@ -160,33 +177,38 @@ export default function VerticalVirtualList(props = {}) {
       }
     }
   };
+  const updateViewport = () => {
+    scrollTop = scrollableHost.scrollTop;
+    const nextHeight = scrollableHost.clientHeight;
+    const resized = nextHeight !== hostHeight;
+    hostHeight = nextHeight;
+    return resized;
+  };
   const onScroll = () => {
     if(scrollRaf || disposed) {
       return;
     }
     scrollRaf = requestAnimationFrame(() => {
       scrollRaf = 0;
-      reconcile();
+      const resized = updateViewport();
+      reconcile(!resized);
     });
   };
   const onScaleChange = () => {
     if(disposed) {
       return;
     }
+    scale = getInterfaceScaleFactor();
+    itemHeight = getScaledHeight(baseItemHeight);
     reconcile();
   };
-  let lastObservedHostHeight = scrollableHost?.clientHeight || 0;
   let resizeObserver;
   if(scrollableHost && typeof ResizeObserver === 'function') {
     resizeObserver = new ResizeObserver(() => {
       if(disposed) {
         return;
       }
-      const nextHostHeight = scrollableHost.clientHeight || 0;
-      if(nextHostHeight !== lastObservedHostHeight) {
-        lastObservedHostHeight = nextHostHeight;
-        reconcile();
-      }
+      if(updateViewport()) reconcile();
     });
     resizeObserver.observe(scrollableHost);
   }
@@ -195,7 +217,7 @@ export default function VerticalVirtualList(props = {}) {
     window.addEventListener(INTERFACE_SCALE_CHANGE_EVENT, onScaleChange);
   }
   reconcile();
-  list.refresh = reconcile;
+  list.refresh = () => reconcile();
   list.destroy = () => {
     if(disposed) {
       return;
