@@ -51,6 +51,8 @@ export class CallPeer {
   signals = new Log();
   secret = number(randomBytes(256));
   offers = new Set();
+  heldAnswers = [];
+  deferAnswers = false;
   exchangeId = 0;
   sequence = 0;
   media = {'@type': 'MediaState', muted: false, lowBattery: false, videoState: 'inactive', screencastState: 'inactive', videoRotation: 0};
@@ -206,13 +208,24 @@ export class CallPeer {
     } else if(message['@type'] === 'NegotiateChannels') {
       const {exchangeId, contents} = message;
       if(!this.offers.delete(exchangeId)) {
-        this.send({'@type': 'NegotiateChannels', exchangeId, contents});
+        const answer = {'@type': 'NegotiateChannels', exchangeId, contents};
+        if(this.deferAnswers) {
+          this.heldAnswers.push(answer);
+        } else {
+          this.send(answer);
+        }
         if(!this.caller && !this.offered) {
           this.offered = true;
           this.offer([AUDIO]);
         }
       }
       this.sendCandidates();
+    }
+  }
+
+  flushAnswers() {
+    for(const answer of this.heldAnswers.splice(0)) {
+      this.send(answer);
     }
   }
 
