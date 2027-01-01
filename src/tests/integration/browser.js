@@ -59,17 +59,18 @@ for(const name of ['SVGImageElement', 'SVGForeignObjectElement', 'SVGUseElement'
   }
 }
 
-// Inline `onclick="..."` handlers run inside jsdom's window realm, while `addAnchorListener` writes to `globalThis`.
-const eventTargetProto = globalThis.jsdom.window.EventTarget.prototype;
-const fromGlobal = (prop) => {
-  if(typeof prop !== 'string') return;
-  const desc = Object.getOwnPropertyDescriptor(globalThis, prop);
-  return desc && !desc.get ? desc.value : undefined;
+// In Chrome, inline `onclick="fn(this)"` resolves `fn` from `window` (the same object app scripts
+// assign to); in Vitest's jsdom, `window` is `globalThis` while inline attributes execute against
+// `jsdom.window`. Mirror runtime handlers registered on `window` just before dispatching clicks.
+const nativeDispatchEvent = EventTarget.prototype.dispatchEvent;
+EventTarget.prototype.dispatchEvent = function(event) {
+  const onclick = event?.type === 'click' && this instanceof Element && this.getAttribute('onclick');
+  const handler = onclick && /^([A-Za-z_$][\w$]*)\(/.exec(onclick)?.[1];
+  if(handler && typeof globalThis[handler] === 'function' && globalThis.jsdom?.window) {
+    globalThis.jsdom.window[handler] = globalThis[handler];
+  }
+  return nativeDispatchEvent.call(this, event);
 };
-Object.setPrototypeOf(eventTargetProto, new Proxy(Object.getPrototypeOf(eventTargetProto), {
-  has: (target, prop) => prop in target || fromGlobal(prop) !== undefined,
-  get: (target, prop, receiver) => prop in target ? Reflect.get(target, prop, receiver) : fromGlobal(prop)
-}));
 
 // Browsers number their timers; Node returns objects, which cannot cross the manager ports.
 // Closing a test page must also stop every pending timer, interval, animation frame, and
