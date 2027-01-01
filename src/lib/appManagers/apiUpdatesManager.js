@@ -9,7 +9,7 @@ import assumeType from '@helpers/assumeType';
 import App from '@config/app';
 import filterUnique from '@helpers/array/filterUnique';
 import { AppManager } from '@appManagers/manager';
-import parseMarkdown from '@lib/richTextProcessor/parseMarkdown';
+import {parseMarkdown} from '@/backends/telegram/richText';
 import ctx from '@environment/ctx';
 import EventListenerBase from '@helpers/eventListenerBase';
 import applyMixins from '@helpers/applyMixins';

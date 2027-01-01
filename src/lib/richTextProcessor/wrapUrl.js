@@ -1,12 +1,10 @@
 import { PHONE_NUMBER_REG_EXP } from '.';
 import { MOUNT_CLASS_TO } from '@config/debug';
-import matchUrlProtocol from '@lib/richTextProcessor/matchUrlProtocol';
+import {withUrlProtocol} from '@lib/richTextProcessor/matchUrlProtocol';
 import backend from '@backend';
 export default function wrapUrl(url, safe) {
     var _a;
-    if (!matchUrlProtocol(url)) {
-        url = 'https://' + url;
-    }
+    url = withUrlProtocol(url);
     const out = { url };
     let tgMeMatch, telescoPeMatch, tgMatch;
     let onclick;
@@ -70,11 +68,8 @@ export default function wrapUrl(url, safe) {
                     }
                     // `safe` only means the wire said webpage_id != 0 — the decoded URL itself is unvetted,
                     // so run it through the same protocol filter the incoming url got above
-                    let decoded = decodeURIComponent(new URL(url).searchParams.get('url'));
-                    if (!matchUrlProtocol(decoded)) {
-                        decoded = 'https://' + decoded;
-                    }
-                    out.url = decoded;
+                    const decoded = decodeURIComponent(new URL(url).searchParams.get('url'));
+                    out.url = withUrlProtocol(decoded);
                 }
                 catch (err) {
                     onclick = undefined;

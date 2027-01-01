@@ -2,8 +2,8 @@ import filterUnique from '@helpers/array/filterUnique';
 import indexOfAndSplice from '@helpers/array/indexOfAndSplice';
 import deferredPromise from '@helpers/cancellablePromise';
 import tsNow from '@helpers/tsNow';
-import parseEntities from '@lib/richTextProcessor/parseEntities';
-import wrapUrl from '@lib/richTextProcessor/wrapUrl';
+import {parseEntities} from '@/backends/telegram/richText';
+import {withUrlProtocol} from '@lib/richTextProcessor/matchUrlProtocol';
 import SearchIndex from '@lib/searchIndex';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
 import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
@@ -508,7 +508,7 @@ export class UsersContactsMixin {
     const entities = parseEntities(query);
     if(entities.length && entities[0].length === query.trim().length && entities[0]._ === 'messageEntityUrl') {
       try {
-        const url = new URL(wrapUrl(query).url);
+        const url = new URL(withUrlProtocol(query));
         const path = url.pathname.slice(1);
         if(path) {
           query = path;

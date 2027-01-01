@@ -13,7 +13,7 @@ import getDocumentInput from '@appManagers/utils/docs/getDocumentInput';
 import getStickerEffectThumb from '@appManagers/utils/stickers/getStickerEffectThumb';
 import tsNow from '@helpers/tsNow';
 import SearchIndex from '@lib/searchIndex';
-import parseEntities from '@lib/richTextProcessor/parseEntities';
+import {parseEntities} from '@/backends/telegram/richText';
 import toArray from '@helpers/array/toArray';
 import base64ToBytes from '@helpers/string/base64ToBytes';
 import StickerType from '@config/stickerType';

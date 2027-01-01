@@ -3,7 +3,7 @@ import {NULL_PEER_ID, HIDDEN_PEER_ID} from '@appManagers/constants';
 import getObjectKeysAndSort from '@helpers/object/getObjectKeysAndSort';
 import MTProtoMessagePort from '@lib/mainWorker/mainMessagePort';
 import getMessageThreadId from '@appManagers/utils/messages/getMessageThreadId';
-import wrapMessageEntities from '@lib/richTextProcessor/wrapMessageEntities';
+import {wrapMessageEntities} from '@/backends/telegram/richText';
 import isLegacyMessageId from '@appManagers/utils/messageId/isLegacyMessageId';
 import {joinDeepPath} from '@helpers/object/setDeepProperty';
 import isMessageOutAlwaysRead from '@appManagers/utils/messages/isMessageOutAlwaysRead';

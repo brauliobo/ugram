@@ -2,7 +2,7 @@ import {randomLong} from '@helpers/random';
 import copy from '@helpers/object/copy';
 import splitStringByLength from '@helpers/string/splitStringByLength';
 import sliceMessageEntities from '@helpers/sliceMessageEntities';
-import parseMarkdown from '@lib/richTextProcessor/parseMarkdown';
+import {parseMarkdown} from '@/backends/telegram/richText';
 import defineNotNumerableProperties from '@helpers/object/defineNotNumerableProperties';
 import noop from '@helpers/noop';
 import {makeMessageMediaInputForSuggestedPost} from '@appManagers/utils/messages/makeMessageMediaInput';

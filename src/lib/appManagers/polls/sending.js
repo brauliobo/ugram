@@ -1,6 +1,6 @@
 import deferredPromise from '@helpers/cancellablePromise';
 import {randomLong} from '@helpers/random';
-import parseMarkdown from '@lib/richTextProcessor/parseMarkdown';
+import {parseMarkdown} from '@/backends/telegram/richText';
 import getDocumentInput from '@appManagers/utils/docs/getDocumentInput';
 import getPhotoInput from '@appManagers/utils/photos/getPhotoInput';
 

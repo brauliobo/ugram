@@ -16,3 +16,7 @@ export default function matchUrlProtocol(text) {
         return null;
     }
 }
+
+export function withUrlProtocol(url) {
+  return matchUrlProtocol(url) ? url : 'https://' + url;
+}

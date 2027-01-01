@@ -2,7 +2,7 @@ import deferredPromise from '@helpers/cancellablePromise';
 import tsNow from '@helpers/tsNow';
 import {THUMB_TYPE_FULL} from '@appManagers/constants';
 import deepEqual from '@helpers/object/deepEqual';
-import parseMarkdown from '@lib/richTextProcessor/parseMarkdown';
+import {parseMarkdown} from '@/backends/telegram/richText';
 import getServerMessageId from '@appManagers/utils/messageId/getServerMessageId';
 import getFileNameForUpload from '@helpers/getFileNameForUpload';
 import MTProtoMessagePort from '@lib/mainWorker/mainMessagePort';

@@ -6,7 +6,7 @@
 import backend from '@backend';
 import {EntityKind, RichTextKind} from '@backend/model';
 import parseMarkdown from '@lib/richTextProcessor/parseMarkdown';
-import sortEntities from '@lib/richTextProcessor/sortEntities';
+import sortEntities from '@backend/richText/sortEntities';
 import {encodeInlineMath} from '@helpers/math/mathMarker';
 
 // * Escaped characters (\* \_ \` …) are stashed as Private Use Area placeholders — one distinct

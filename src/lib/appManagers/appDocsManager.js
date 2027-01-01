@@ -8,7 +8,6 @@ import { formatFilenameTimestamp } from '@helpers/date/systemDateTime';
 import isObject from '@helpers/object/isObject';
 import safeReplaceArrayInObject from '@helpers/object/safeReplaceArrayInObject';
 import { AppManager } from '@appManagers/manager';
-import wrapPlainText from '@lib/richTextProcessor/wrapPlainText';
 import assumeType from '@helpers/assumeType';
 import { getEnvironment } from '@environment/utils';
 import MTProtoMessagePort from '@lib/mainWorker/mainMessagePort';
@@ -116,7 +115,7 @@ export class AppDocsManager extends AppManager {
             const attribute = doc.attributes[i];
             switch (attribute._) {
                 case 'documentAttributeFilename': {
-                    doc.file_name = wrapPlainText(attribute.file_name);
+                    doc.file_name = attribute.file_name;
                     break;
                 }
                 case 'documentAttributeAudio': {
