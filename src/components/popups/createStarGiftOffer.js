@@ -9,7 +9,7 @@ import rootScope from '@lib/rootScope';
 export async function showCreateStarGiftOfferPopup(options) {
   const gift = options.gift.raw;
   const peerTitleNode = await wrapPeerTitle({
-    peerId: backend.model.peer.peerId(gift.owner_id),
+    peerId: backend.model.gift.details(gift)?.ownerPeerId,
     onlyFirstName: true,
     plainText: true
   });

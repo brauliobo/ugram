@@ -23,14 +23,16 @@ export default class PopupStarGiftInfo {
   constructor(options = {}) {
     this.options = options;
     const gift = options.gift || {};
-    const raw = gift.raw || {};
+    const raw = gift.raw;
+    const details = backend.model.gift.details(raw);
+    const savedDetails = backend.model.gift.savedDetails(gift.saved);
     this.isResale = gift.resellPriceStars !== undefined && gift.ownerId !== backend.session.peekMyId();
-    this.canAuction = backend.model.gift.isRegular(raw) && (!!raw.auction_slug || backend.model.gift.isAuction(raw));
-    this.canCraft = backend.model.gift.isUnique(raw) && raw.craft_chance_permille !== undefined && !backend.model.gift.isCrafted(raw);
-    this.canUpgrade = backend.model.gift.isRegular(raw) && backend.model.gift.canUpgrade(gift.saved) && (gift.ownerId === backend.session.peekMyId() || gift.saved?.prepaid_upgrade_hash !== undefined);
+    this.canAuction = backend.model.gift.isRegular(raw) && (!!details?.auctionSlug || backend.model.gift.isAuction(raw));
+    this.canCraft = backend.model.gift.isUnique(raw) && details?.craftChancePermille !== undefined && !backend.model.gift.isCrafted(raw);
+    this.canUpgrade = backend.model.gift.isRegular(raw) && backend.model.gift.canUpgrade(gift.saved) && (gift.ownerId === backend.session.peekMyId() || savedDetails?.prepaidUpgradeHash !== undefined);
     this.layoutProps = {
       ...options,
-      title: backend.model.gift.isUnique(raw) ? backend.model.gift.collectibleName(raw) : raw.title,
+      title: backend.model.gift.isUnique(raw) ? backend.model.gift.collectibleName(raw) : raw?.title,
       canUpgrade: this.canUpgrade,
       canAuction: this.canAuction,
       canCraft: this.canCraft,
@@ -92,14 +94,14 @@ export default class PopupStarGiftInfo {
     const raw = this.options.gift?.raw;
     if(!raw)
       return;
-    createStarGiftAuctionPopup({auction: raw.auction_slug || raw.id});
+    createStarGiftAuctionPopup({auction: backend.model.gift.details(raw)?.auctionSlug || raw.id});
   }
 
   openCraft() {
     const raw = this.options.gift?.raw;
     if(!raw)
       return;
-    createStarGiftCraftPopup({giftId: raw.gift_id || raw.id});
+    createStarGiftCraftPopup({giftId: backend.model.gift.details(raw)?.giftId || raw.id});
   }
 
   wear() {

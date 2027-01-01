@@ -35,7 +35,7 @@ export default class PopupStarGiftUpgrade {
       ]);
       this.preview = preview;
       this.freeUpgrade = !!this.options.gift.isUpgradedBySender;
-      this.canPrepay = this.options.gift.saved?.prepaid_upgrade_hash !== undefined;
+      this.canPrepay = backend.model.gift.savedDetails(this.options.gift.saved)?.prepaidUpgradeHash !== undefined;
       this.popup.setLayoutProps({
         ...this.options,
         loading: false,
@@ -43,7 +43,7 @@ export default class PopupStarGiftUpgrade {
         freeUpgrade: this.freeUpgrade,
         canPrepay: this.canPrepay,
         onKeepInfo: (value) => this.keepInfo = value,
-        peerName: peer?.first_name || peer?.title || '',
+        peerName: backend.model.peer.firstName(peer) || backend.model.peer.title(peer) || '',
         onSubmit: () => this.upgrade(),
         onPriceDetails: () => this.openPriceDetails()
       });
@@ -70,7 +70,7 @@ export default class PopupStarGiftUpgrade {
     }
     const inputInvoice = this.options.descriptionForPeerId ? backend.model.input.invoice({
       kind: InvoiceKind.STAR_GIFT_PREPAID_UPGRADE,
-      hash: gift.saved?.prepaid_upgrade_hash,
+      hash: backend.model.gift.savedDetails(gift.saved)?.prepaidUpgradeHash,
       peer: await backend.peers.resolvePeerRef(this.options.descriptionForPeerId)
     }) : backend.model.input.invoice({
       kind: InvoiceKind.STAR_GIFT_UPGRADE,

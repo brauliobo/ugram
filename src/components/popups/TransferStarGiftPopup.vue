@@ -29,10 +29,12 @@ const submitting = ref(false);
 const appConfig = useAppConfig();
 
 const gift = computed(() => props.popupProps.gift || {});
-const rawGift = computed(() => gift.value.raw || {});
+const rawGift = computed(() => gift.value.raw);
+const rawDetails = computed(() => backend.model.gift.details(rawGift.value));
+const savedDetails = computed(() => backend.model.gift.savedDetails(gift.value.saved));
 const fromOffer = computed(() => props.popupProps.fromOffer);
 const isFreeTransfer = computed(() => (
-  !fromOffer.value && Number(gift.value.saved?.transfer_stars ?? '0') === 0
+  !fromOffer.value && Number(savedDetails.value?.transferStars ?? '0') === 0
 ));
 
 function t(key, args) {
@@ -49,17 +51,18 @@ const tableRows = computed(() => {
     {key: 'StarGiftBackdrop', name: attrs.backdrop?.name || '', rarity: attrs.backdrop?.rarity},
     {key: 'StarGiftPattern', name: attrs.pattern?.name || '', rarity: attrs.pattern?.rarity}
   ];
-  if(raw.value_amount) {
+  const value = rawDetails.value?.value;
+  if(value?.amount) {
     rows.push({
       key: 'StarGiftValue',
-      name: `~${formatCurrencyPlain(raw.value_amount, raw.value_currency)}`
+      name: `~${formatCurrencyPlain(value.amount, value.currency)}`
     });
   }
   return rows;
 });
 
 const popupText = computed(() => {
-  const collectibleName = backend.model.gift.collectibleName(rawGift.value);
+  const collectibleName = rawGift.value ? backend.model.gift.collectibleName(rawGift.value) : '';
   if(fromOffer.value) {
     const price = fromOffer.value.price;
     const isTon = backend.model.payment.amountKind(price) === CurrencyAmountKind.TON;
@@ -82,7 +85,7 @@ const popupText = computed(() => {
     [
       collectibleName,
       recipientName.value,
-      t('Stars', [numberThousandSplitterForStars(gift.value.saved?.transfer_stars ?? 0)])
+      t('Stars', [numberThousandSplitterForStars(savedDetails.value?.transferStars ?? 0)])
     ]
   );
 });
@@ -98,7 +101,7 @@ const submitButtonText = computed(() => {
     return t('StarGiftTransferFull');
   }
   return t('StarGiftTransferFullFor', [
-    formatCurrencyPlain(gift.value.saved?.transfer_stars, backend.constants.virtualCurrency)
+    formatCurrencyPlain(savedDetails.value?.transferStars, backend.constants.virtualCurrency)
   ]);
 });
 

@@ -2,6 +2,7 @@
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import Button from '@/vue/common/buttons/Button.vue';
+import backend from '@backend';
 import PopupLayout from '@/vue/common/layout/PopupLayout.vue';
 import Stack from '@/vue/common/layout/Stack.vue';
 import StateBlock from '@/vue/common/layout/StateBlock.vue';
@@ -25,7 +26,8 @@ function t(key, args) {
 }
 
 function isSelected(item) {
-  const inCollection = props.popupProps.selectedCollectionId && item.saved?.collection_id?.includes(props.popupProps.selectedCollectionId);
+  const collectionIds = backend.model.gift.savedDetails(item.saved)?.collectionIds;
+  const inCollection = props.popupProps.selectedCollectionId && collectionIds?.includes(props.popupProps.selectedCollectionId);
   return inCollection ? !deselected.value.includes(item) : selected.value.includes(item);
 }
 

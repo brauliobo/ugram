@@ -64,7 +64,7 @@ export default class PopupSendGift {
         backend.peers.getPeer(peerId),
         isOtherUser ? backend.profile.getProfile(peerId.toUserId()).catch(() => undefined) : undefined
       ]);
-      const disallowedGifts = userFull?.disallowed_gifts;
+      const disallowedGifts = backend.model.peer.disallowedGifts(userFull);
       const filteredGifts = disallowedGifts ?
         rawGiftOptions.filter((gift) => backend.model.gift.sendPolicy(gift, disallowedGifts).allowed) :
         rawGiftOptions;
@@ -79,7 +79,7 @@ export default class PopupSendGift {
         loading: false,
         myId: backend.session.peekMyId(),
         onSubmit: (payload) => this.submit(payload),
-        peerName: peer?.first_name || peer?.title || '',
+        peerName: backend.model.peer.firstName(peer) || backend.model.peer.title(peer) || '',
         premiumOptions: premiumOptions || []
       });
     } catch(error) {

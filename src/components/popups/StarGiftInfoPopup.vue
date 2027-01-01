@@ -16,13 +16,14 @@ const props = defineProps({controller: {type: Object, required: true}, popupProp
 const i18n = createI18nAdapter();
 const languageVersion = ref(0);
 const gift = computed(() => props.popupProps.gift || {});
-const raw = computed(() => gift.value.raw || {});
-const saved = computed(() => gift.value.saved || {});
+const raw = computed(() => gift.value.raw);
+const rawDetails = computed(() => backend.model.gift.details(raw.value));
+const saved = computed(() => gift.value.saved);
 const isUnique = computed(() => backend.model.gift.isUnique(raw.value));
 const isHidden = computed(() => backend.model.gift.isSavedUnsaved(saved.value));
 const hasSaved = computed(() => backend.model.gift.isSaved(saved.value));
-const modelName = computed(() => gift.value.collectibleAttributes?.model?.name || raw.value.model?.name || (typeof raw.value.model === 'string' ? raw.value.model : ''));
-const backdropName = computed(() => gift.value.collectibleAttributes?.backdrop?.name || raw.value.backdrop?.name || (typeof raw.value.backdrop === 'string' ? raw.value.backdrop : ''));
+const modelName = computed(() => gift.value.collectibleAttributes?.model?.name || raw.value?.model?.name || (typeof raw.value?.model === 'string' ? raw.value.model : ''));
+const backdropName = computed(() => gift.value.collectibleAttributes?.backdrop?.name || raw.value?.backdrop?.name || (typeof raw.value?.backdrop === 'string' ? raw.value.backdrop : ''));
 const formattedValue = computed(() => {
   const val = props.popupProps.value;
   if(!val) return '';
@@ -39,13 +40,13 @@ function t(key, args) {
 }
 
 function statusTitle() {
-  if(isUnique.value) return props.popupProps.title || raw.value.title || '';
-  if(raw.value.availability_remains === 0) return t('StarGiftUnavailableTitle');
+  if(isUnique.value) return props.popupProps.title || raw.value?.title || '';
+  if(rawDetails.value?.availability?.remains === 0) return t('StarGiftUnavailableTitle');
   return gift.value.isIncoming ? t('StarGiftReceivedTitle') : t('StarGiftTitle');
 }
 
 function date() {
-  return saved.value.date ? formatSystemDateTimestamp(saved.value.date) : '';
+  return saved.value?.date ? formatSystemDateTimestamp(saved.value.date) : '';
 }
 
 onBeforeUnmount(() => i18n.dispose?.());
@@ -71,10 +72,10 @@ PopupLayout.gift-info-popup(
       p.gift-info-meta(v-if="date()") {{ date() }}
   Stack.gift-info-body(direction="column" gap="md")
     .gift-info-title(v-if="isUnique") {{ props.popupProps.title }}
-    Stack.gift-info-price(v-if="!isUnique && raw.stars" direction="row" align="center" justify="center" gap="xs")
+    Stack.gift-info-price(v-if="!isUnique && raw?.stars" direction="row" align="center" justify="center" gap="xs")
       Icon(name="star" size="md")
       span {{ numberThousandSplitterForStars(raw.stars) }}
-    p.gift-info-meta.is-centered(v-if="isUnique && raw.num") {{ t('StarGiftCollectibleNum', [raw.num]) }}
+    p.gift-info-meta.is-centered(v-if="isUnique && raw?.num") {{ t('StarGiftCollectibleNum', [raw.num]) }}
     Stack.gift-info-details(direction="column" gap="none")
       Row.gift-info-row(v-if="modelName" compact bordered :title="t('StarGiftModel')" :value="modelName")
       Row.gift-info-row(v-if="backdropName" compact bordered :title="t('StarGiftBackdrop')" :value="backdropName")

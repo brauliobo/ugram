@@ -44,17 +44,17 @@ const peerName = computed(() => props.popupProps.peerName || '');
 const isToSelf = computed(() => props.popupProps.peerId === props.popupProps.myId);
 const showPremiumSection = computed(() => premiumOptions.value.length > 0 && !isToSelf.value);
 
-const hasCollectibles = computed(() => giftOptions.value.some((item) => (
-  item.isResale ||
-  (item.raw?.availability_remains > 0 && item.raw?.upgrade_stars !== undefined)
-)));
+function hasAvailableUpgrade(item) {
+  if(item.isResale) return true;
+  const details = backend.model.gift.details(item.raw);
+  return details?.availability?.remains > 0 && details?.upgradeStars !== undefined;
+}
+
+const hasCollectibles = computed(() => giftOptions.value.some(hasAvailableUpgrade));
 
 const filteredGiftOptions = computed(() => {
   if(category.value !== 'collectibles') return giftOptions.value;
-  return giftOptions.value.filter((item) => (
-    item.isResale ||
-    (item.raw?.availability_remains > 0 && item.raw?.upgrade_stars !== undefined)
-  ));
+  return giftOptions.value.filter(hasAvailableUpgrade);
 });
 
 const headerTitle = computed(() => {
@@ -81,13 +81,17 @@ const chosenIsStarsPayment = computed(() => (
   (chosen.value?.type === 'premium' && payWithStars.value && !!chosen.value?.priceStars)
 ));
 
+const chosenDetails = computed(() => (
+  chosen.value?.type === 'stargift' ? backend.model.gift.details(chosen.value.raw) : undefined
+));
+
 const chosenTotalStars = computed(() => {
   if(!chosen.value) return 0;
   if(chosen.value.type === 'premium') {
     return Number(chosen.value.priceStars || 0);
   }
   const baseStars = Number(chosen.value.raw?.stars || 0);
-  const upgradeStars = withUpgrade.value ? Number(chosen.value.raw?.upgrade_stars || 0) : 0;
+  const upgradeStars = withUpgrade.value ? Number(chosenDetails.value?.upgradeStars || 0) : 0;
   return baseStars + upgradeStars;
 });
 
@@ -121,11 +125,12 @@ function choosePremium(option) {
 }
 
 function chooseStarGift(item) {
-  if(backend.model.gift.isRegular(item.raw) && item.raw.availability_remains === 0 && !item.isResale) {
+  const details = backend.model.gift.details(item.raw);
+  if(backend.model.gift.isRegular(item.raw) && details?.availability?.remains === 0 && !item.isResale) {
     return;
   }
   chosen.value = {type: 'stargift', ...item};
-  withUpgrade.value = !!item.raw?.upgrade_stars && !isToSelf.value;
+  withUpgrade.value = !!details?.upgradeStars && !isToSelf.value;
   payWithStars.value = false;
 }
 
@@ -281,9 +286,9 @@ PopupLayout.send-gift-popup(
       :label="t('StarGiftHideMyName')"
     )
     Checkbox(
-      v-if="chosen.type === 'stargift' && chosen.raw?.upgrade_stars && !isToSelf"
+      v-if="chosen.type === 'stargift' && chosenDetails?.upgradeStars && !isToSelf"
       v-model="withUpgrade"
-      :label="t('StarGiftMakeUnique', ['★', numberThousandSplitterForStars(chosen.raw.upgrade_stars)])"
+      :label="t('StarGiftMakeUnique', ['★', numberThousandSplitterForStars(chosenDetails.upgradeStars)])"
     )
     Checkbox(
       v-if="chosen.type === 'premium' && chosen.priceStars"

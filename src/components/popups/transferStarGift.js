@@ -55,11 +55,12 @@ export function transferStarGiftConfirmationPopup(options) {
 export default function transferStarGift(gift, toPeerId) {
   const {saved, input} = gift;
   const raw = gift.raw;
+  const savedDetails = backend.model.gift.savedDetails(saved);
   const now = tsNow(true);
-  if(saved.can_transfer_at !== undefined && saved.can_transfer_at > now) {
+  if(savedDetails?.canTransferAt !== undefined && savedDetails.canTransferAt > now) {
     toastNew({
       langPackKey: 'StarGiftTransferCooldown',
-      langPackArguments: [wrapFormattedDuration(formatDuration(saved.can_transfer_at - now, 2))]
+      langPackArguments: [wrapFormattedDuration(formatDuration(savedDetails.canTransferAt - now, 2))]
     });
     return Promise.resolve(false);
   }
@@ -103,7 +104,7 @@ export default function transferStarGift(gift, toPeerId) {
       recipient: peerId,
       handleSubmit: async() => {
         const inputPeer = await backend.peers.resolvePeerRef(peerId);
-        if(Number(saved?.transfer_stars ?? '0') === 0) {
+        if(Number(savedDetails?.transferStars ?? '0') === 0) {
           await backend.payments.transferStarGift({input: gift.input, toId: peerId, fromId: gift.ownerId});
           deferred.resolve(true);
         } else {
@@ -144,7 +145,7 @@ export default function transferStarGift(gift, toPeerId) {
     }
   });
 
-  if(saved.can_export_at !== undefined && saved.can_export_at < now) {
+  if(savedDetails?.canExportAt !== undefined && savedDetails.canExportAt < now) {
     const fragmentRow = new Row({
       titleLangKey: 'StarGiftFragmentTransferItem',
       icon: 'ton',

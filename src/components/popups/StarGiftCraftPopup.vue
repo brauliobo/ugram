@@ -5,6 +5,7 @@ import Button from '@/vue/common/buttons/Button.vue';
 import PopupLayout from '@/vue/common/layout/PopupLayout.vue';
 import Stack from '@/vue/common/layout/Stack.vue';
 import Checkbox from '@/vue/common/inputs/Checkbox.vue';
+import backend from '@backend';
 
 const props = defineProps({controller: {type: Object, required: true}, popupProps: {type: Object, required: true}});
 const i18n = createI18nAdapter();
@@ -61,7 +62,7 @@ PopupLayout.craft-popup(
     p.craft-hint(v-if="!gifts.length") {{ t('StarGiftCraftNoGifts') }}
     Checkbox.craft-item(
       v-for="(gift, index) in gifts"
-      :key="gift.input?.msg_id ?? gift.raw?.id ?? gift.raw?.slug ?? index"
+      :key="backend.model.gift.savedDetails(gift.saved)?.messageId ?? gift.raw?.id ?? gift.raw?.slug ?? index"
       :checked="isSelected(index)"
       :label="gift.raw?.title || gift.raw?.slug || t('StarGiftTitle')"
       @change="props.popupProps.onToggle(index)"

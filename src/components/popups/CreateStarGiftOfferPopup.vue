@@ -49,8 +49,9 @@ const submitting = ref(false);
 const inputRef = ref(null);
 
 const appConfig = useAppConfig();
-const rawGift = computed(() => props.popupProps.gift?.raw || {});
-const collectibleName = computed(() => backend.model.gift.collectibleName(rawGift.value));
+const rawGift = computed(() => props.popupProps.gift?.raw);
+const giftDetails = computed(() => backend.model.gift.details(rawGift.value));
+const collectibleName = computed(() => (rawGift.value ? backend.model.gift.collectibleName(rawGift.value) : ''));
 
 function t(key, args) {
   languageVersion.value;
@@ -58,7 +59,7 @@ function t(key, args) {
 }
 
 const limits = computed(() => {
-  const minStars = rawGift.value.offer_min_stars || 0;
+  const minStars = giftDetails.value?.offerMinStars || 0;
   const maxStars = Math.max(minStars * 2, appConfig.stars_stargift_resale_amount_max || 0);
   const minStarsUsd = (appConfig.stars_usd_sell_rate_x1000 || 0) / 1000 * minStars / 100;
   const minTonFromStars = parseNanotonFromDecimal(
@@ -113,8 +114,8 @@ async function handleSubmit() {
   const starsAmount = buildStarsOrTonAmount(offerAmount.value, ton.value);
   try {
     await backend.payments.createGiftOffer({
-      peerId: backend.model.peer.peerId(rawGift.value.owner_id),
-      slug: rawGift.value.slug,
+      peerId: giftDetails.value?.ownerPeerId,
+      slug: rawGift.value?.slug,
       amount: starsAmount,
       duration: offerDuration.value
     });

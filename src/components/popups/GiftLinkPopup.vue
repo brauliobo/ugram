@@ -11,10 +11,11 @@ const error = ref();
 const languageVersion = ref(0);
 const loading = computed(() => props.popupProps.loading);
 const checkedGiftCode = computed(() => props.popupProps.checkedGiftCode);
-const isUsed = computed(() => !!checkedGiftCode.value?.used_date);
+const codeDetails = computed(() => backend.model.gift.checkedCodeDetails(checkedGiftCode.value));
+const isUsed = computed(() => !!codeDetails.value?.usedAt);
 const inChat = computed(() => !!props.popupProps.isInChat);
-const fromId = computed(() => checkedGiftCode.value?.from_id ? String(backend.model.peer.peerId(checkedGiftCode.value.from_id)) : '');
-const toId = computed(() => checkedGiftCode.value?.to_id ? String(backend.model.peer.peerId(checkedGiftCode.value.to_id)) : '');
+const fromId = computed(() => codeDetails.value?.fromPeerId ? String(codeDetails.value.fromPeerId) : '');
+const toId = computed(() => codeDetails.value?.toPeerId ? String(codeDetails.value.toPeerId) : '');
 const url = computed(() => inChat.value && !isUsed.value ? '' : `https://t.me/giftcode/${props.popupProps.slug}`);
 const title = computed(() => {
   languageVersion.value;
@@ -80,7 +81,7 @@ div.popup-gift-link-wrapper(data-testid="gift-link-popup")
       dt {{ t('BoostingDate') }}
       dd {{ checkedGiftCode?.date ? toPlainText(formatFullSentTime(checkedGiftCode.date, undefined, true)) : '' }}
   p.popup-gift-link-share(v-if="!inChat || !isUsed")
-    Button(variant="ghost" size="sm" @click="share") {{ isUsed ? t('BoostingUsedLinkDate', [toPlainText(formatFullSentTime(checkedGiftCode.used_date, undefined, true))]) : t(toId ? 'Giveaway.SendLinkToFriend' : 'Giveaway.SendLinkToAnyone') }}
+    Button(variant="ghost" size="sm" @click="share") {{ isUsed ? t('BoostingUsedLinkDate', [toPlainText(formatFullSentTime(codeDetails.usedAt, undefined, true))]) : t(toId ? 'Giveaway.SendLinkToFriend' : 'Giveaway.SendLinkToAnyone') }}
   p.popup-gift-link-error(v-if="displayError" role="alert") {{ displayError }}
   div.popup-gift-link-footer
     Button.popup-close(variant="subtle" size="md" icon="close" icon-only :aria-label="t('Close')" @click="props.controller.requestClose()")

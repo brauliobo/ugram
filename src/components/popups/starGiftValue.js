@@ -49,7 +49,7 @@ export default class PopupStarGiftValue {
   openTelegramResale() {
     PopupElement.createPopup(PopupSendGift, {
       peerId: backend.session.peekMyId(),
-      resaleParams: {giftId: this.options.gift?.raw?.gift_id}
+      resaleParams: {giftId: backend.model.gift.details(this.options.gift?.raw)?.giftId}
     });
   }
 }

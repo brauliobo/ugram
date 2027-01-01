@@ -68,7 +68,8 @@ export default class PopupChooseGift {
 
   toggle(gift) {
     const selectedCollectionId = this.options.selectedCollectionId;
-    const belongsToCollection = selectedCollectionId && gift.saved?.collection_id?.includes(selectedCollectionId);
+    const belongsToCollection = selectedCollectionId &&
+      backend.model.gift.savedDetails(gift.saved)?.collectionIds?.includes(selectedCollectionId);
     const list = belongsToCollection ? this.deselected : this.selected;
     const index = list.indexOf(gift);
     if(index === -1) list.push(gift);
