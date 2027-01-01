@@ -8,7 +8,7 @@ export default async function wrapSenderToPeer(message) {
         senderTitle.append(fromMe ?
             i18n('FromYou') :
             await wrapPeerTitle(Object.assign(Object.assign({}, backend.model.message.senderPeerIdOrName(message)), { dialog: message.peerId === backend.session.peekMyId() })));
-        if ((await backend.peers.isAnyGroup(message.peerId)) || fromMe) {
+        if (backend.model.peer.isAnyGroup(await backend.peers.get(message.peerId)) || fromMe) {
             const peerTitle = await wrapPeerTitle({ peerId: message.peerId });
             senderTitle.append(' ➝ ', peerTitle);
         }

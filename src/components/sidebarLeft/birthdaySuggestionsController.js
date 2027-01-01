@@ -53,7 +53,7 @@ async function getTestContactBirthdays(state) {
       ...contactPeerIds
     ])].slice(0, Math.max(requiredCount * 4, 20));
     const regularUsers = await Promise.all(candidates.map(
-      (peerId) => backend.peers.isRegularUser(peerId)
+      async(peerId) => backend.model.peer.isRegularUser(await backend.peers.get(peerId))
     ));
 
     for(let index = 0; index < candidates.length && peerIds.length < requiredCount; ++index) {

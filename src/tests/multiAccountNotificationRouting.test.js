@@ -8,8 +8,13 @@ const hoisted = vi.hoisted(() => {
     },
     peers: {
       getPeerString: vi.fn(async(peerId) => `${tag}:${peerId}`),
-      isForum: vi.fn(async() => true),
-      getPeerPhoto: vi.fn(async() => ({_: 'chatPhoto', photo_id: `photo-${tag}`})),
+      get: vi.fn(async(peerId) => ({
+        _: 'channel',
+        id: Math.abs(peerId),
+        title: `Chat-${tag}`,
+        pFlags: {megagroup: true, forum: true},
+        photo: {_: 'chatPhoto', photo_id: `photo-${tag}`}
+      })),
       getPeer: vi.fn(async(peerId) => ({_: 'channel', id: Math.abs(peerId), title: `Chat-${tag}`}))
     },
     chats: {
@@ -200,7 +205,7 @@ describe('Multi-account notification routing (account 2 while account 1 is activ
     expect(hoisted.account2View.chats.getChat).toHaveBeenCalledWith(555);
     expect(hoisted.account2View.users.getUser).toHaveBeenCalledWith(777);
     expect(hoisted.account2View.messages.getGroupedText).toHaveBeenCalledWith('grp-2');
-    expect(hoisted.account2View.peers.getPeerPhoto).toHaveBeenCalledWith(-555);
+    expect(hoisted.account2View.peers.get).toHaveBeenCalledWith(-555);
     expect(hoisted.account2View.profile.downloadAvatar).toHaveBeenCalledTimes(1);
 
     // Active account 1 backend and active-account synchronous mirrors were NEVER called:
@@ -208,7 +213,7 @@ describe('Multi-account notification routing (account 2 while account 1 is activ
     expect(hoisted.activeView.chats.getChat).not.toHaveBeenCalled();
     expect(hoisted.activeView.users.getUser).not.toHaveBeenCalled();
     expect(hoisted.activeView.messages.getGroupedText).not.toHaveBeenCalled();
-    expect(hoisted.activeView.peers.getPeerPhoto).not.toHaveBeenCalled();
+    expect(hoisted.activeView.peers.get).not.toHaveBeenCalled();
     expect(hoisted.activeView.profile.downloadAvatar).not.toHaveBeenCalled();
     expect(hoisted.apiProxySpies.getChat).not.toHaveBeenCalled();
     expect(hoisted.apiProxySpies.getUser).not.toHaveBeenCalled();

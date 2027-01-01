@@ -26,11 +26,9 @@ export default class CommandsHelper extends AutocompletePeerHelper {
         });
     }
     async checkQuery(query, peerId) {
-        const [peer, isGroup] = await Promise.all([
-            backend.peers.get(peerId),
-            backend.peers.isAnyGroup(peerId)
-        ]);
+        const peer = await backend.peers.get(peerId);
         const isBot = backend.model.peer.isBot(peer);
+        const isGroup = backend.model.peer.isAnyGroup(peer);
         if (!isBot && !isGroup) {
             return false;
         }

@@ -263,7 +263,7 @@ export function createProfileGiftsStore(props) {
             return true;
         },
         getCollectionLink: async(collectionId, peerId = props.peerId) => {
-            const username = await backend.peers.getPeerUsername(peerId);
+            const username = backend.model.peer.activeUsernames(await backend.peers.get(peerId))[0] || '';
             return username ? `https://t.me/${username}/c/${collectionId}` : undefined;
         },
         sendGiftLink: async(chosen, slug) => {

@@ -551,7 +551,7 @@ export class AppImManager extends EventListenerBase {
     backend.session.onNotificationBuild(async(options) => {
       if('message' in options) {
         const {accountNumber} = options;
-        const isForum = await backend.forAccount(accountNumber).peers.isForum(options.message.peerId);
+        const isForum = backend.model.peer.isForum(await backend.forAccount(accountNumber).peers.get(options.message.peerId));
         const threadId = backend.model.message.threadId(options.message, {isForum});
         const isCurrentAccount = !accountNumber || accountNumber === getCurrentAccount();
         const isForeground = !idleController.isIdle &&

@@ -178,7 +178,10 @@ export function buildTopbarMenuButtons(topbar) {
     onClick: () => {
       topbar.addContact();
     },
-    verify: async() => !topbar.chat.isBot && (topbar.chat.monoforumThreadId || topbar.peerId).isUser() && !(await backend.peers.isContact(topbar.chat.monoforumThreadId || topbar.peerId))
+    verify: async() => {
+      const targetPeerId = topbar.chat.monoforumThreadId || topbar.peerId;
+      return !topbar.chat.isBot && targetPeerId.isUser() && !backend.model.peer.isContact(await backend.peers.get(targetPeerId));
+    }
   }, {
     icon: 'adduser',
     text: 'AddToGroup',
@@ -203,7 +206,13 @@ export function buildTopbarMenuButtons(topbar) {
         appImManager: topbar.chat.appImManager
       });
     },
-    verify: async() => backend.session.peekMyId() !== topbar.peerId && topbar.peerId.isUser() && (await backend.peers.isContact(topbar.peerId)) && !!(await backend.peers.get(topbar.peerId)).phone
+    verify: async() => {
+      if(backend.session.peekMyId() === topbar.peerId || !topbar.peerId.isUser()) {
+        return false;
+      }
+      const user = await backend.peers.get(topbar.peerId);
+      return backend.model.peer.isContact(user) && !!user?.phone;
+    }
   }, {
     icon: 'gift',
     text: 'Chat.Menu.SendGift',

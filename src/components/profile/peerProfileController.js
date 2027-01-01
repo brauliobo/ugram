@@ -537,7 +537,7 @@ export function createPeerProfileController(options, dependencies = {}) {
         Promise.resolve(false) :
         Promise.resolve().then(() => backend.account.isPeerMuted({peerId, threadId, respectType: false}));
       const contactPromise = !initiallyDeleted && isUser(peer, peerId) ?
-        Promise.resolve().then(() => backend.peers.isContact(peerId)) :
+        Promise.resolve().then(async() => backend.model.peer.isContact(await backend.peers.get(peerId))) :
         Promise.resolve(undefined);
 
       const [profileResult, mutedResult, contactResult] = await Promise.allSettled([

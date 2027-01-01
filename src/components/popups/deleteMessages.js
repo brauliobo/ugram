@@ -23,17 +23,18 @@ export default class PopupDeleteMessages {
         
             let { peerId, mids, type, onConfirm, threadId } = this;
             mids = mids.slice();
-            const { peerTitleElement, isBot, messages } = await namedPromises({
+            const { peerTitleElement, peer, messages } = await namedPromises({
                 peerTitleElement: wrapPeerTitle({ peerId, threadId, onlyFirstName: true }),
-                isBot: backend.peers.isBot(peerId),
+                peer: backend.peers.get(peerId),
                 // scheduled mids belong to a separate storage; getMessageByPeer would read history and
                 // return undefined / another chat's message (breaking the megagroup-admin & giveaway checks)
                 messages: Promise.all(mids.map((mid) => type === ChatType.Scheduled ?
                     backend.messages.getScheduledMessageByPeer(peerId, mid) :
                     backend.messages.getMessageByPeer(peerId, mid)))
             });
+            const isBot = backend.model.peer.isBot(peer);
             const isEphemeral = !!messages.length && messages.every((message) => backend.model.message.isEphemeral(message));
-            const isMegagroup = await backend.peers.isMegagroup(peerId);
+            const isMegagroup = backend.model.peer.isMegagroup(peer);
             if (!isEphemeral && isMegagroup && !messages.some((message) => backend.model.message.isOut(message))) {
                 const participants = await backend.profile.getParticipants({
                     id: peerId.toChatId(),

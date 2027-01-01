@@ -270,7 +270,7 @@ describe('popoutBridge', () => {
       chats: {getChat: async() => undefined},
       messages: {isDialogUnread: vi.fn().mockResolvedValue(false)},
       account: {isPeerLocalMuted: vi.fn().mockResolvedValue(false)},
-      peers: {getDeleteButtonText: vi.fn().mockResolvedValue('DeleteChat')},
+      peers: {get: vi.fn(async(id) => menuMocks.peers.get(+id))},
       dialogs: {
         getAnyDialog: async(id) => menuMocks.dialogs.get(+id),
         canManageTopic: async() => false,

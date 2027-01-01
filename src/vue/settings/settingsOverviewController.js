@@ -153,9 +153,9 @@ export function createSettingsOverviewController(options = {}) {
       ]);
       const unique = new Map([...contactPeerIds, ...discovered].map((peerId) => [String(peerId), peerId]));
       const peers = (await Promise.all([...unique.values()].map(async(peerId) => {
-        const allowed = await Promise.all([backend.peers.isRegularUser(peerId), backend.peers.isBroadcast(peerId)]);
-        if(!allowed.some(Boolean)) return;
-        return {peer: await backend.peers.getPeer(peerId), peerId};
+        const peer = await backend.peers.get(peerId);
+        if(!backend.model.peer.isRegularUser(peer) && !backend.model.peer.isBroadcastChannel(peer)) return;
+        return {peer, peerId};
       }))).filter(Boolean);
       if(!isCurrent(version)) return;
       publish({
@@ -189,7 +189,7 @@ export function createSettingsOverviewController(options = {}) {
   const selectRecipient = async(recipient) => {
     const version = beginRequest({selectedRecipient: recipient, view: 'gift-options'});
     try {
-      const isUser = await backend.peers.isRegularUser(recipient.peerId);
+      const isUser = backend.model.peer.isRegularUser(await backend.peers.get(recipient.peerId));
       const [premiumOptions, giftOptions, profile] = await Promise.all([
         isUser ? backend.payments.getPremiumGiftOptions() : [],
         backend.payments.getStarGiftOptions(),

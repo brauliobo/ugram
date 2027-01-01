@@ -54,9 +54,7 @@ function createFixture() {
     },
     peers: {
       resolvePeerRef: vi.fn(async() => ({_: 'inputPeerUser'})),
-      isBroadcast: vi.fn(async() => false),
-      getPeer: vi.fn(async() => ({first_name: 'Casey', last_name: 'River', username: 'casey'})),
-      isRegularUser: vi.fn(async() => true)
+      get: vi.fn(async() => ({_: 'user', id: 17, first_name: 'Casey', last_name: 'River', username: 'casey', pFlags: {}}))
     },
     profile: {
       getProfile: vi.fn(async() => ({disallowed_gifts: {pFlags: {}}}))

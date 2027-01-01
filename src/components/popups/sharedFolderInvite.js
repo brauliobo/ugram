@@ -122,7 +122,7 @@ export default class PopupSharedFolderInvite extends PopupElement {
                 peerType: [],
                 getSubtitleForElement: async (peerId) => {
                     if (alreadyPeerIds === null || alreadyPeerIds === void 0 ? void 0 : alreadyPeerIds.includes(peerId)) {
-                        const isBroadcast = await backend.peers.isBroadcast(peerId);
+                        const isBroadcast = backend.model.peer.isBroadcastChannel(await backend.peers.get(peerId));
                         return i18n(isBroadcast ? 'SharedFolder.Link.ChannelAlready' : 'SharedFolder.Link.ChatAlready');
                     }
                 },

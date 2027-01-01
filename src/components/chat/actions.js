@@ -59,7 +59,7 @@ export default function createChatActionsPlate(topbar, chat, peerSettingsConsume
       }
       await confirmationPopup({
         titleLangKey: 'Chat.Confirm.ReportSpam.Header',
-        descriptionLangKey: await backend.peers.isBroadcast(peerId) ? 'Chat.Confirm.ReportSpam.Channel' : 'Chat.Confirm.ReportSpam.Group',
+        descriptionLangKey: backend.model.peer.isBroadcastChannel(await backend.peers.get(peerId)) ? 'Chat.Confirm.ReportSpam.Channel' : 'Chat.Confirm.ReportSpam.Group',
         button: {langKey: 'ReportChat'}
       });
       freeze(Promise.all([

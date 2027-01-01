@@ -76,9 +76,10 @@ export function createChatFoldersController(options) {
         await Promise.all(dialogs.map(async({ peerId }) => {
             if (peerId === undefined)
                 return;
-            if (await backend.peers.isAnyGroup(peerId))
+            const peer = await backend.peers.get(peerId);
+            if (backend.model.peer.isAnyGroup(peer))
                 groups++;
-            else if (await backend.peers.isBroadcast(peerId))
+            else if (backend.model.peer.isBroadcastChannel(peer))
                 channels++;
             else
                 chats++;

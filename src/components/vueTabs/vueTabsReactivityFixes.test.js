@@ -350,8 +350,7 @@ describe('vueTabs reactivity and non-flicker fixes', () => {
           .mockReturnValueOnce(pendingPage.promise)
       },
       peers: {
-        isRegularUser: vi.fn(async() => true),
-        isBroadcast: vi.fn(async() => false),
+        get: vi.fn(async() => ({_: 'user', id: 17, first_name: 'Casey', pFlags: {}})),
         getPeer: vi.fn(async() => ({first_name: 'Casey'}))
       },
       users: {

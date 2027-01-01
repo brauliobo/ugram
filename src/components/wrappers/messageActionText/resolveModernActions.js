@@ -163,7 +163,7 @@ export async function resolveModernMessageAction(options, action) {
         }
         return {handled: true, langPackKey, args, icon};
       }
-      const isBroadcast = await accountBackend.peers.isBroadcast(message.peerId);
+      const isBroadcast = backend.model.peer.isBroadcastChannel(await accountBackend.peers.get(message.peerId));
       if(isBroadcast) {
         return {handled: true, langPackKey: 'ActionSetWallpaperForThisChannel', args, icon};
       }

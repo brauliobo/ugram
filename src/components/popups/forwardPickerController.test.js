@@ -17,8 +17,8 @@ vi.mock('@lib/apiManagerProxy', () => ({
 function createManagers() {
   const m = {
     appPeersManager: {
-      canManageDirectMessages: async() => false,
-      isMonoforum: async() => false
+      get: async(peerId) => peers.get(peerId),
+      peek: (peerId) => peers.get(peerId)
     },
     dialogsStorage: {
       getDialogs: async() => ({dialogs: [{id: 11, title: 'Announcements'}, {id: 12, title: 'Questions'}]})

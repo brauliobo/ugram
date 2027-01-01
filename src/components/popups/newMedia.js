@@ -440,7 +440,7 @@ export default class PopupNewMedia extends PopupElement {
     if(this.ephemeralComposer || this.isEditing() || this.hasUnpayableMedia()) {
       return false;
     }
-    return (await backend.peers.isBroadcast(this.chat.peerId)) &&
+    return backend.model.peer.isBroadcastChannel(await backend.peers.get(this.chat.peerId)) &&
       backend.model.peer.isPaidMediaAllowed(await backend.profile.getFull({peerId: this.chat.peerId}));
   }
 

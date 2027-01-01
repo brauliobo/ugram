@@ -87,7 +87,7 @@ function setupServices(options) {
             getUser: vi.fn(async() => makeUser())
         },
         peers: {
-            isAnyGroup: vi.fn(async() => !!options.isGroup)
+            get: vi.fn(async() => options.chat)
         },
         profile: {
             getChannelFull: vi.fn(async() => ({ guard_bot_id: undefined }))

@@ -95,11 +95,11 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
             if(!this.isActive || !this.sortedList.has(peerId)) {
                 return;
             }
-            const [dialog, isForum] = await Promise.all([
+            const [dialog, peer] = await Promise.all([
                 backend.messages.getDialogOnly(peerId),
-                backend.peers.isForum(peerId)
+                backend.peers.get(peerId)
             ]);
-            if (!dialog || isForum)
+            if (!dialog || backend.model.peer.isForum(peer))
                 return;
             if (typings.length) {
                 this.setTyping(dialog);

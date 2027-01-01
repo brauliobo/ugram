@@ -99,7 +99,7 @@ export const memoryPeerModel = Object.freeze({
   refKind: (ref) => REF_KINDS[ref?.refKind] || PeerRefKind.EMPTY,
   fullKind: (full) => FULL_KINDS[full?.entityType] || PeerFullKind.EMPTY,
   id: (peer) => peer?.id,
-  peerId: resolvePeerId,
+  peerId: (ref, myId) => (ref?.isSelf && myId !== undefined ? myId : resolvePeerId(ref)),
   isEmpty: (peer) => peerKind(peer) === PeerKind.EMPTY,
   isUser: (peer) => peer?.entityType === MEMORY_ENTITY_TYPES.USER,
   isChat: (peer) => peer?.entityType === MEMORY_ENTITY_TYPES.GROUP,

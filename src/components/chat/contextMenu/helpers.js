@@ -180,7 +180,7 @@ export async function getUrlToMessage(ctx) {
   const isDiscussionFromChannel = !!(threadFwdInfo?.channelPostId && threadFwdInfo.savedMessageId);
   const sourcePeerId = isDiscussionFromChannel ? threadMessage.fromId : peerId;
   const sourceMid = isDiscussionFromChannel ? threadFwdInfo.channelPostId : mid;
-  const username = await backend.peers.getPeerUsername(sourcePeerId);
+  const username = backend.model.peer.activeUsernames(await backend.peers.get(sourcePeerId))[0] || '';
   const exportedLink = await backend.messages.exportLink({
     peerId: sourcePeerId,
     messageId: sourceMid,
@@ -266,7 +266,7 @@ export async function getPollVoteRestrictionsText(ctx) {
   };
   if(backend.model.poll.isSubscribersOnly(poll)) {
     const sourcePeerId = backend.model.poll.voteRestrictionPeerId(ctx.message);
-    const isBroadcast = sourcePeerId.isAnyChat() && (await backend.peers.isBroadcast(sourcePeerId));
+    const isBroadcast = sourcePeerId.isAnyChat() && backend.model.peer.isBroadcastChannel(await backend.peers.get(sourcePeerId));
     const peerName = isBroadcast ? await getPeerTitle({
       peerId: sourcePeerId,
       plainText: true,

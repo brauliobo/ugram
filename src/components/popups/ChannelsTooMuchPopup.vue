@@ -41,7 +41,7 @@ onMounted(() => {
       const date = datesMap.get(peerId);
       const duration = tsNow(true) - date;
       return i18n('InactiveChannel', [
-        (await backend.peers.isBroadcast(peerId)) ?
+        backend.model.peer.isBroadcastChannel(await backend.peers.get(peerId)) ?
           i18n('InactiveChannel.Broadcast') :
           i18n('InactiveChannel.Group'),
         wrapFormattedDuration(formatDuration(duration, 1))

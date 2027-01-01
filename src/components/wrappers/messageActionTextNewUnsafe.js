@@ -105,7 +105,7 @@ export default async function wrapMessageActionTextNewUnsafe(options) {
       const daysToStart = (date.getTime() - today.getTime()) / 86400e3;
       const tomorrowDate = new Date(today);
       tomorrowDate.setDate(tomorrowDate.getDate() + 1);
-      const isBroadcast = await accountBackend.peers.isBroadcast(message.peerId);
+      const isBroadcast = backend.model.peer.isBroadcastChannel(await accountBackend.peers.get(message.peerId));
       langPackKey = isBroadcast ? 'ChatList.Service.VoiceChatScheduled.Channel' : 'ChatList.Service.VoiceChatScheduled';
       args = [];
       const myId = backend.session.peekMyId();
@@ -194,7 +194,7 @@ export default async function wrapMessageActionTextNewUnsafe(options) {
       break;
     }
     case MessageActionKind.CHAT_JOINED_BY_REQUEST: {
-      const isBroadcast = await accountBackend.peers.isBroadcast(message.peerId);
+      const isBroadcast = backend.model.peer.isBroadcastChannel(await accountBackend.peers.get(message.peerId));
       if(backend.model.message.isOut(message)) {
         langPackKey = isBroadcast ? 'RequestToJoinChannelApproved' : 'RequestToJoinGroupApproved';
       } else {
@@ -309,7 +309,7 @@ export default async function wrapMessageActionTextNewUnsafe(options) {
     }
     case MessageActionKind.SET_MESSAGES_TTL: {
       args = [];
-      const isBroadcast = await accountBackend.peers.isBroadcast(message.peerId);
+      const isBroadcast = backend.model.peer.isBroadcastChannel(await accountBackend.peers.get(message.peerId));
       if(action.period) {
         if(isBroadcast) {
           langPackKey = 'ActionTTLChannelChanged';

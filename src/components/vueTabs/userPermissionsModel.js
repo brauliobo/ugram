@@ -526,12 +526,13 @@ export function createUserPermissionsController(options) {
     };
     const startChat = async() => {
         const payload = options.payload;
-        const [loadedChat, isChannelValue, group, user] = await Promise.all([
+        const [loadedChat, isChannelValue, chatPeer, user] = await Promise.all([
             backend.chats.getChat(payload.chatId),
             backend.chats.isChannel(payload.chatId),
-            backend.peers.isAnyGroup(payload.chatId.toPeerId(true)),
+            backend.peers.get(payload.chatId.toPeerId(true)),
             backend.peers.get(payload.userId.toPeerId(false))
         ]);
+        const group = backend.model.peer.isAnyGroup(chatPeer);
         if (disposed)
             return;
         chat = loadedChat;

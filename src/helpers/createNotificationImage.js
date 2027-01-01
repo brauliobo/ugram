@@ -8,7 +8,8 @@ let avatarCanvas;
 let avatarContext;
 let avatarGradients;
 export default async function createNotificationImage(peerId, peerTitle, accountBackend = backend) {
-    const peerPhoto = await accountBackend.peers.getPeerPhoto(peerId);
+    const peer = await accountBackend.peers.get(peerId);
+    const peerPhoto = backend.model.peer.photo(peer);
     if (peerPhoto) {
         const blob = await accountBackend.profile.downloadAvatar({peerId, photo: peerPhoto, size: 'photo_small'});
         if (blob) {
@@ -27,7 +28,6 @@ export default async function createNotificationImage(peerId, peerTitle, account
     else {
         avatarContext.clearRect(0, 0, avatarCanvas.width, avatarCanvas.height);
     }
-    const peer = await accountBackend.peers.getPeer(peerId);
     const color = backend.model.peer.avatarColor(peer);
     let gradient = avatarGradients[color];
     if (!gradient) {

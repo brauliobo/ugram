@@ -433,7 +433,7 @@ export function onStatisticsClick(ctx) {
 }
 
 export async function canViewMessageStatistics(ctx) {
-  return (await backend.peers.isBroadcast(ctx.messagePeerId)) &&
+  return backend.model.peer.isBroadcastChannel(await backend.peers.get(ctx.messagePeerId)) &&
     backend.model.peer.canViewStats(backend.profile.peekFull(ctx.messagePeerId)) &&
     !backend.model.message.isOutgoing(ctx.message);
 }

@@ -574,7 +574,13 @@ export default class AppMediaViewer extends AppMediaViewerBase {
         this.deleteAsChatPhoto = false;
         this.setMessageActionVisibility({ cantForward: true, cantCopy: true, cantDownload: true, cantDelete: true, cantEdit: true });
         const permissionsPromise = Promise.all([
-            backend.peers.noForwards(message.peerId),
+            (async() => {
+                const [peer, fullPeer] = await Promise.all([
+                    backend.peers.get(message.peerId),
+                    message.peerId.isUser() ? backend.profile.peekFull(message.peerId) : undefined
+                ]);
+                return backend.model.peer.hasNoForwards(peer, fullPeer);
+            })(),
             isServiceMessage || noAuthor ? Promise.resolve(false) : backend.messages.canForward(message),
             isChatPhotoEdit ?
                 backend.chats.hasRights(message.peerId.toChatId(), ChatRight.CHANGE_INFO) :

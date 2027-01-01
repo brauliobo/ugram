@@ -296,12 +296,15 @@ export function createForwardPickerController(options) {
     topics = [];
     emit();
     try {
-      const peer = backend.peers.peekPeer(peerId);
-      const isMonoforum = peerId.isAnyChat?.() &&
-        !backend.model.peer.isForum(peer) &&
-        !backend.model.peer.isBotForumView(peer) &&
-        await backend.peers.canManageDirectMessages(peerId) &&
-        await backend.peers.isMonoforum(peerId);
+      const cachedPeer = backend.peers.peekPeer(peerId);
+      const isForum = backend.model.peer.isForum(cachedPeer);
+      const isBotforum = backend.model.peer.isBotForumView(cachedPeer);
+      let isMonoforum = false;
+      if(peerId.isAnyChat?.() && !isForum && !isBotforum) {
+        const loadedPeer = cachedPeer || await backend.peers.get(peerId);
+        isMonoforum = backend.model.peer.isMonoforum(loadedPeer) &&
+          backend.model.peer.canManageDirectMessages(loadedPeer, backend.peers.peek);
+      }
       activeForumIsMonoforum = !!isMonoforum;
       const result = isMonoforum ?
         await backend.monoforums.getDialogs({parentPeerId: peerId, limit: 100}) :
@@ -368,14 +371,15 @@ export function createForwardPickerController(options) {
   }
 
   async function activatePeer(peerId) {
-    const peer = backend.peers.peekPeer(peerId);
-    const isForum = backend.model.peer.isForum(peer);
-    const isBotforum = backend.model.peer.isBotForumView(peer);
-    const isMonoforum = peerId.isAnyChat?.() &&
-      !isForum &&
-      !isBotforum &&
-      await backend.peers.canManageDirectMessages(peerId) &&
-      await backend.peers.isMonoforum(peerId);
+    const cachedPeer = backend.peers.peekPeer(peerId);
+    const isForum = backend.model.peer.isForum(cachedPeer);
+    const isBotforum = backend.model.peer.isBotForumView(cachedPeer);
+    let isMonoforum = false;
+    if(peerId.isAnyChat?.() && !isForum && !isBotforum) {
+      const loadedPeer = cachedPeer || await backend.peers.get(peerId);
+      isMonoforum = backend.model.peer.isMonoforum(loadedPeer) &&
+        backend.model.peer.canManageDirectMessages(loadedPeer, backend.peers.peek);
+    }
     if(shouldOpenForumTopicSelector({
       isBotforum,
       isForum,

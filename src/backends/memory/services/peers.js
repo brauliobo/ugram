@@ -1,36 +1,12 @@
 import {buildService} from './helpers';
-import {MEMORY_ENTITY_TYPES, makeMemoryPeerRef} from '../entities';
-import {memoryPeerModel} from '../model/core';
+import {makeMemoryPeerRef} from '../entities';
 
 export function createMemoryPeersService(store, _events, context) {
   const peekPeer = (peerId) => store.getPeer(peerId);
-  const hasFlag = (peerId, flag) => Boolean(peekPeer(peerId)?.flags[flag]);
   return buildService('peers', context, {
     get: (peerId) => peekPeer(peerId),
     getPeer: (peerId) => peekPeer(peerId),
-    getPeerId: (ref) => memoryPeerModel.peerId(ref),
-    getPeerPhoto: (peerId) => peekPeer(peerId)?.avatar ?? undefined,
-    getPeerUsername: (peerId) => peekPeer(peerId)?.handle ?? '',
     getPeerString: (peerId) => `mem:${peerId}`,
-    getDialogType: (peerId) => (store.dialogs.has(peerId) ? 'dialogs' : undefined),
-    isAnyGroup: (peerId) => memoryPeerModel.isAnyGroup(peekPeer(peerId)),
-    isBot: (peerId) => hasFlag(peerId, 'bot'),
-    isBotforum: () => false,
-    isBroadcast: (peerId) => memoryPeerModel.isBroadcast(peekPeer(peerId)),
-    isBroadcastGroup: () => false,
-    isChannel: (peerId) => memoryPeerModel.isChannel(peekPeer(peerId)),
-    isContact: (peerId) => hasFlag(peerId, 'contact'),
-    isForum: (peerId) => hasFlag(peerId, 'forum'),
-    isMegagroup: (peerId) => hasFlag(peerId, 'megagroup'),
-    isMonoforum: () => false,
-    isRegularUser: (peerId) => {
-      const p = peekPeer(peerId);
-      return Boolean(p && p.entityType === MEMORY_ENTITY_TYPES.USER && !p.flags.bot && !p.flags.deleted);
-    },
-    isSavedDialog: (peerId) => Number(peerId) === store.myId,
-    noForwards: (peerId) => hasFlag(peerId, 'noForwards'),
-    canPinMessage: (peerId) => memoryPeerModel.isUser(peekPeer(peerId)) || hasFlag(peerId, 'creator'),
-    canManageDirectMessages: () => false,
     resolveFromMessage: ({peerId}) => store.getPeer(peerId),
     resolvePeerRef: (peerId) => makeMemoryPeerRef(peerId),
     resolveOutputPeer: (peerId) => makeMemoryPeerRef(peerId),

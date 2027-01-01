@@ -7,7 +7,7 @@ import {mockBackend} from '@/tests/helpers/mockBackend';
 function setupServices(overrides = {}) {
   const services = {
     peers: {
-      isAnyGroup: vi.fn().mockResolvedValue(true),
+      get: vi.fn().mockResolvedValue({_: 'chat', id: 25, pFlags: {}}),
       ...overrides.peers
     },
     profile: {
@@ -239,13 +239,17 @@ describe('peer selector controller', () => {
     expect(controller.getSnapshot().rows.map(({peerId}) => peerId)).not.toContain(globalReadOnlyChannel);
   });
 
-  it('evaluates isUser synchronously and maps isAnyGroup through backend.peers', async() => {
+  it('evaluates isUser synchronously and maps isAnyGroup through backend.peers.get + model.peer', async() => {
     const userPeerId = (15).toPeerId(false);
     const groupPeerId = (-25).toPeerId(true);
     const broadcastPeerId = (-35).toPeerId(true);
-    const isAnyGroup = vi.fn(async(peerId) => peerId === groupPeerId);
+    const get = vi.fn(async(peerId) => {
+      if(peerId === userPeerId) return {_: 'user', id: 15, pFlags: {}};
+      if(peerId === groupPeerId) return {_: 'chat', id: 25, pFlags: {}};
+      return {_: 'channel', id: 35, pFlags: {broadcast: true}};
+    });
     setupServices({
-      peers: {isAnyGroup},
+      peers: {get},
       dialogs: {
         getDialogs: vi.fn().mockResolvedValue({
           dialogs: [
@@ -264,8 +268,8 @@ describe('peer selector controller', () => {
     await controller.loadMore();
 
     expect(controller.getSnapshot().rows.map(({peerId}) => peerId)).toEqual([userPeerId, groupPeerId]);
-    expect(isAnyGroup).toHaveBeenCalledWith(userPeerId);
-    expect(isAnyGroup).toHaveBeenCalledWith(groupPeerId);
-    expect(isAnyGroup).toHaveBeenCalledWith(broadcastPeerId);
+    expect(get).toHaveBeenCalledWith(userPeerId);
+    expect(get).toHaveBeenCalledWith(groupPeerId);
+    expect(get).toHaveBeenCalledWith(broadcastPeerId);
   });
 });

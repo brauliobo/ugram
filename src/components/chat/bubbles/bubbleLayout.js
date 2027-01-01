@@ -19,7 +19,8 @@ function createVia(via, isActive) {
   element.className = 'is-via';
   title.className = 'peer-title';
   element.append(i18n('ViaBot'), ' ', title);
-  backend.peers.getPeerUsername(via.toPeerId()).then((username) => {
+  backend.peers.get(via.toPeerId()).then((peer) => {
+    const username = backend.model.peer.activeUsernames(peer)[0] || '';
     if(isActive())
       title.textContent = '@' + username;
   });

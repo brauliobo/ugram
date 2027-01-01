@@ -57,25 +57,27 @@ export function createPeerSelectorController(options) {
   }
 
   async function matchesPeerType(method, peerId) {
+    if(method === 'isUser') {
+      return Boolean(peerId?.isUser?.());
+    }
+    const peer = await backend.peers.get(peerId);
     switch(method) {
-      case 'isUser':
-        return Boolean(peerId?.isUser?.());
       case 'isAnyGroup':
-        return backend.peers.isAnyGroup(peerId);
+        return backend.model.peer.isAnyGroup(peer);
       case 'isBroadcast':
-        return backend.peers.isBroadcast(peerId);
+        return backend.model.peer.isBroadcastChannel(peer);
       case 'isChannel':
-        return backend.peers.isChannel(peerId);
+        return backend.model.peer.isChannel(peer);
       case 'isBot':
-        return backend.peers.isBot(peerId);
+        return backend.model.peer.isBot(peer);
       case 'isRegularUser':
-        return backend.peers.isRegularUser(peerId);
+        return backend.model.peer.isRegularUser(peer);
       case 'isMegagroup':
-        return backend.peers.isMegagroup(peerId);
+        return backend.model.peer.isMegagroup(peer);
       case 'isForum':
-        return backend.peers.isForum(peerId);
+        return backend.model.peer.isForum(peer);
       case 'isContact':
-        return backend.peers.isContact(peerId);
+        return backend.model.peer.isContact(peer);
       default:
         throw new Error(`Unsupported peer type filter: ${method}`);
     }

@@ -36,13 +36,14 @@ export default class PopupBoost extends PopupPeer {
     }
     async construct() {
         
-            let [boostsStatus, myBoosts, appConfig, isPremiumPurchaseBlocked, isBroadcast] = await Promise.all([
+            let [boostsStatus, myBoosts, appConfig, isPremiumPurchaseBlocked, peer] = await Promise.all([
                 backend.payments.getBoostsStatus(this.peerId).catch(() => undefined),
                 backend.payments.getMyBoosts(),
                 backend.session.getAppConfig(),
                 backend.session.peekPremiumPurchaseBlocked(),
-                backend.peers.isBroadcast(this.peerId)
+                backend.peers.get(this.peerId)
             ]);
+            const isBroadcast = backend.model.peer.isBroadcastChannel(peer);
             if (!boostsStatus) {
                 toastNew({ langPackKey: 'CantBoostChat' });
                 this.hide();

@@ -171,7 +171,7 @@ export function createPeerProfileModalActions({
     manage: async() => {
       closeImmediate();
       const targetSidebar = getSidebar();
-      if(threadId && (await backend.peers.isForum(peerId))) {
+      if(threadId && backend.model.peer.isForum(await backend.peers.get(peerId))) {
         const {AppEditTopicTab} = await getSolidTabs();
         await targetSidebar?.createTab?.(AppEditTopicTab)?.open?.({peerId, threadId});
         targetSidebar?.toggleSidebar?.(true);

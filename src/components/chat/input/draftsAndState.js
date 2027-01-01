@@ -510,11 +510,12 @@ export const draftAndStateMethods = {
       this.btnSendGift.classList.add('hide');
       return;
     }
-    const [isBot, userFull, globalPrivacy] = await Promise.all([
-      backend.peers.isBot(peerId),
+    const [peer, userFull, globalPrivacy] = await Promise.all([
+      backend.peers.get(peerId),
       backend.profile.getFull({peerId}),
       backend.privacy.getGlobalSettings()
     ]);
+    const isBot = backend.model.peer.isBot(peer);
     if(this.chat?.peerId !== peerId) {
       return;
     }
@@ -570,8 +571,7 @@ export const draftAndStateMethods = {
       key = 'Comment';
     } else if(backend.peers.peekPeer(peerId) ?
       (this.chat.isBroadcast || this.chat.isBroadcastGroup) :
-      ((await backend.peers.isBroadcast(peerId)) ||
-        (await backend.peers.isBroadcastGroup(peerId)))) {
+      ((peer) => backend.model.peer.isBroadcastChannel(peer) || backend.model.peer.isBroadcastGroup(peer))(await backend.peers.get(peerId))) {
       key = 'ChannelBroadcast';
     } else if(this.chat.isMonoforum && this.chat.canManageDirectMessages) {
       key = this.inputState.store.isSuggestingUneditablePostChange ?

@@ -307,8 +307,8 @@ describe('PickUserPopup runtime with 50 recipients and recent lists', () => {
     });
     mockBackend({
       peers: {
-        canManageDirectMessages: vi.fn(async() => false),
-        isMonoforum: vi.fn(async() => false)
+        get: vi.fn(async() => ({_: 'chat', id: 1, pFlags: {}})),
+        peek: vi.fn(() => undefined)
       },
       users: {
         getContactsPeerIds: vi.fn(async() => []),

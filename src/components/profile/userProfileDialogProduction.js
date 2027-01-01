@@ -222,11 +222,10 @@ export async function loadProductionUserProfileSnapshot(peerId, {
   const initialUser = getCachedUser();
   const initiallyDeleted = isDeletedOrEmptyPeer(initialUser);
 
-  const [peerResult, fullUserResult, countersResult, isContactResult, mutedResult] = await Promise.allSettled([
+  const [peerResult, fullUserResult, countersResult, mutedResult] = await Promise.allSettled([
     initialUser ? Promise.resolve(initialUser) : Promise.resolve(backend.peers.getPeer(peerId)),
     initiallyDeleted ? Promise.resolve(undefined) : Promise.resolve(backend.profile.getFull({peerId})),
     initiallyDeleted ? Promise.resolve(undefined) : Promise.resolve(backend.messages.getSearchCounters({peerId, filters: getMediaCounterFilters()})),
-    initiallyDeleted ? Promise.resolve(false) : Promise.resolve(backend.peers.isContact(peerId)),
     initiallyDeleted ? Promise.resolve(false) : Promise.resolve(backend.account.isPeerMuted({
       peerId,
       respectType: false
@@ -238,6 +237,7 @@ export async function loadProductionUserProfileSnapshot(peerId, {
   const fullUserError = fullUserResult.status === 'rejected' ? fullUserResult.reason : undefined;
   const peerError = peerResult.status === 'rejected' ? peerResult.reason : undefined;
   const user = getCachedUser() || fetchedPeer || initialUser;
+  const isContactResult = {status: 'fulfilled', value: !initiallyDeleted && backend.model.peer.isContact(user)};
 
   const unavailableError = [fullUserError, peerError].find((err) => isDeletedOrUnavailableError(err));
   const peerDeleted = isDeletedOrEmptyPeer(user);

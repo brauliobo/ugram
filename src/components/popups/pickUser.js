@@ -357,9 +357,12 @@ export default function showPickUserPopup(options) {
       const peer = backend.peers.peekPeer(peerId);
       const isForum = backend.model.peer.isForum(peer);
       const isBotforum = backend.model.peer.isBotForumView(peer);
-      const nextIsMonoforum = peerId.isAnyChat() && !isForum && !isBotforum &&
-        await backend.peers.canManageDirectMessages(peerId) &&
-        await backend.peers.isMonoforum(peerId);
+      let nextIsMonoforum = false;
+      if(peerId.isAnyChat() && !isForum && !isBotforum) {
+        const loadedPeer = peer || await backend.peers.get(peerId);
+        nextIsMonoforum = backend.model.peer.isMonoforum(loadedPeer) &&
+          backend.model.peer.canManageDirectMessages(loadedPeer, backend.peers.peek);
+      }
       if(!adding && (isForum || isBotforum || nextIsMonoforum)) {
         const nextSelection = selected.filter((item) => item.peerId !== peerId);
         selected.splice(0, selected.length, ...nextSelection);

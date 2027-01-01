@@ -54,13 +54,10 @@ export function loadChats(searchSuper) {
         dom.lastMessageSpan.append(i18n('Presence.YourChat'));
         return;
       }
-      let username = await backend.peers.getPeerUsername(peerId);
-      if(!username) {
-        const user = await backend.peers.get(peerId);
-        if(user?.phone) {
-          username = '+' + formatPhoneNumber(user.phone).formatted;
-        }
-      } else {
+      let username = backend.model.peer.activeUsernames(peer)[0] || '';
+      if(!username && peer?.phone) {
+        username = '+' + formatPhoneNumber(peer.phone).formatted;
+      } else if(username) {
         username = '@' + username;
       }
       const toJoin = [username];
@@ -585,7 +582,7 @@ export async function renderPeerDialogs(searchSuper, peerIds, group, middleware,
       wrapOptions: {middleware}
     });
     const peer = await backend.peers.getPeer(peerId);
-    const username = await backend.peers.getPeerUsername(peerId);
+    const username = backend.model.peer.activeUsernames(peer)[0] || '';
     const participantsCount = backend.model.peer.reportedParticipantsCount(peer);
     const botActiveUsers = backend.model.peer.botActiveUsers(peer);
     if(participantsCount !== undefined) {
@@ -617,14 +614,14 @@ export async function loadChannels(searchSuper, {mediaTab, middleware}) {
         forceLocal: true
       }).catch(() => ({dialogs: []}));
       if(!middleware()) return;
-      const localBroadcasts = await filterAsync(localRes.dialogs || [], (dialog) => backend.peers.isBroadcast(dialog.peerId));
+      const localBroadcasts = await filterAsync(localRes.dialogs || [], async(dialog) => backend.model.peer.isBroadcastChannel(await backend.peers.get(dialog.peerId)));
       if(!middleware()) return;
       peerIds = localBroadcasts.map((dialog) => dialog.peerId);
     } else {
       const {results: globalResults} = await backend.contacts.search(searchSuper.searchContext.query, 200)
         .catch(() => ({results: []}));
       if(!middleware()) return;
-      const filteredResults = await filterAsync(globalResults, (user) => backend.peers.isBroadcast(user));
+      const filteredResults = await filterAsync(globalResults, async(user) => backend.model.peer.isBroadcastChannel(await backend.peers.get(user)));
       if(!middleware()) return;
       peerIds = filteredResults.map((user) => user.toPeerId(true));
     }
@@ -641,7 +638,7 @@ export async function loadChannels(searchSuper, {mediaTab, middleware}) {
   }
   const dialogs = await backend.dialogs.getCachedDialogs();
   if(!middleware()) return;
-  const channelDialogs = await filterAsync(dialogs, (dialog) => backend.peers.isBroadcast(dialog.peerId));
+  const channelDialogs = await filterAsync(dialogs, async(dialog) => backend.model.peer.isBroadcastChannel(await backend.peers.get(dialog.peerId)));
   if(!middleware()) return;
   if(searchSuper.pendingClearTabs?.delete(mediaTab.type)) {
     mediaTab.itemsTab.replaceChildren();
@@ -697,7 +694,7 @@ export async function loadApps(searchSuper, {mediaTab, middleware}) {
       {results: []} :
       await backend.contacts.search(searchSuper.searchContext.query, 200).catch(() => ({results: []}));
     if(!middleware()) return;
-    const filteredResults = await filterAsync(globalResults, (user) => backend.peers.isBot(user));
+    const filteredResults = await filterAsync(globalResults, async(user) => backend.model.peer.isBot(await backend.peers.get(user)));
     if(!middleware()) return;
     if(searchSuper.pendingClearTabs?.delete(mediaTab.type)) {
       mediaTab.itemsTab.replaceChildren();

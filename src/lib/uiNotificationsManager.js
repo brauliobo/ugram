@@ -389,10 +389,11 @@ export class UiNotificationsManager {
         if(!account) {
             return;
         }
-        const [peerString, isForum = false] = await Promise.all([
+        const [peerString, peer] = await Promise.all([
             account.backend.peers.getPeerString(peerId),
-            isAnyChat && account.backend.peers.isForum(peerId)
+            isAnyChat ? account.backend.peers.get(peerId) : undefined
         ]);
+        const isForum = Boolean(isAnyChat && backend.model.peer.isForum(peer));
         let notificationMessage;
         let wrappedMessage = false;
         const isLocked = PasscodeLockScreenController.getIsLocked();

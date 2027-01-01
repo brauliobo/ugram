@@ -187,7 +187,8 @@ export const openAndBackgroundMethods = {
       return;
     }
     try {
-      if((await backend.chats.isForum(options.peerId.toChatId())) || (await backend.peers.isBotforum(options.peerId))) {
+      const peer = await backend.peers.get(options.peerId);
+      if(backend.model.peer.isForum(peer) || backend.model.peer.isBotForumView(peer)) {
         await backend.dialogs.getForumTopicOrReload(options.peerId, options.threadId);
         return await this.setInnerPeer(options);
       }

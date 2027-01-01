@@ -94,13 +94,13 @@ export const initMethods = {
     this.bubbles.listenerSetter.own(backend.events.on(BACKEND_EVENTS.CHAT_UPDATE, async(chatId) => {
       const {peerId} = this;
       if(peerId.isAnyChat() && peerId.toChatId() === chatId) {
-        const {starsAmount, isAnonymousSending, canManageDirectMessages} = await namedPromises({
+        const {starsAmount, isAnonymousSending, peer} = await namedPromises({
           starsAmount: backend.chats.getStarsAmount(chatId),
           isAnonymousSending: backend.messages.isAnonymousSending(peerId),
-          canManageDirectMessages: backend.peers.canManageDirectMessages(peerId)
+          peer: backend.peers.get(peerId)
         });
         if(peerId === this.peerId) {
-          this.canManageDirectMessages = canManageDirectMessages;
+          this.canManageDirectMessages = backend.model.peer.canManageDirectMessages(peer, backend.peers.peek);
           this.isAnonymousSending = isAnonymousSending;
           this.updateStarsAmount(starsAmount);
         }

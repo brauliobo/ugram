@@ -152,12 +152,13 @@ export default class PeerTitle {
             }
             else {
                 if (threadId) {
-                    const [topic, isForum, isBotforum, isMonoforum] = await Promise.all([
+                    const [topic, peer] = await Promise.all([
                         backend.dialogs.getForumTopic(peerId, threadId),
-                        backend.peers.isForum(peerId),
-                        backend.peers.isBotforum(peerId),
-                        backend.peers.isMonoforum(peerId)
+                        backend.peers.get(peerId)
                     ]);
+                    const isForum = backend.model.peer.isForum(peer);
+                    const isBotforum = backend.model.peer.isBotForumView(peer);
+                    const isMonoforum = backend.model.peer.isMonoforum(peer);
                     // * fix monoforum
                     if (isMonoforum) {
                         peerId = threadId;

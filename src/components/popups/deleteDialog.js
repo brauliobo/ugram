@@ -2,6 +2,7 @@ import {createVuePopup, withCancelButton} from '@components/popups/vuePopupLifec
 import {transferChatOwnershipAndLeave} from '@components/popups/chatOwnership';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import rootScope from '@lib/rootScope';
+import {getPeerDialogType} from '@helpers/peerDialogType';
 import './peer.scss';
 import backend from '@backend';
 import {ChatRight} from '@backend/model';
@@ -26,7 +27,7 @@ export default class PopupDeleteDialog {
   async construct() {
     const {peerId, onSelect, threadId, monoforumParentPeerId} = this;
     let {peerType} = this;
-    const isSavedDialog = await backend.peers.isSavedDialog(peerId, threadId);
+    const isSavedDialog = peerId === backend.session.peekMyId() && !!threadId;
     const peerTitleElement = await wrapPeerTitle({
       peerId: isSavedDialog ? threadId : peerId,
       threadId: isSavedDialog ? undefined : threadId,
@@ -34,8 +35,10 @@ export default class PopupDeleteDialog {
     });
 
     if(peerType === undefined) {
-      peerType = await backend.peers.getDialogType(
-        monoforumParentPeerId || peerId,
+      const typePeerId = monoforumParentPeerId || peerId;
+      peerType = getPeerDialogType(
+        await backend.peers.get(typePeerId),
+        typePeerId,
         monoforumParentPeerId ? peerId : threadId
       );
     }

@@ -233,7 +233,7 @@ export async function watchChannelsTabVisibility(sidebar, listenerSetter) {
     }
     let hasChannels = false;
     for(const dialog of dialogs) {
-      hasChannels = await backend.peers.isBroadcast(dialog.peerId);
+      hasChannels = backend.model.peer.isBroadcastChannel(await backend.peers.get(dialog.peerId));
       if(!sidebar.searchSuper || version !== checkVersion) {
         return;
       }

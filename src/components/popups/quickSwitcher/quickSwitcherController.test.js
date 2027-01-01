@@ -39,8 +39,7 @@ describe('quickSwitcherController', () => {
         })
       },
       peers: {
-        getPeer,
-        getPeerUsername: vi.fn(async(peerId) => (peerId === 101 ? 'alice' : 'designguild'))
+        getPeer
       }
     });
 
@@ -92,8 +91,7 @@ describe('quickSwitcherController', () => {
         })
       },
       peers: {
-        getPeer: backendGetPeer,
-        getPeerUsername: vi.fn(() => 'cached')
+        getPeer: backendGetPeer
       }
     });
     const controller = createQuickSwitcherController({getPeer});

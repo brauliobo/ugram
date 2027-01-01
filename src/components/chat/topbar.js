@@ -41,6 +41,7 @@ import {buildTopbarMenuButtons} from '@components/chat/topbar/menuButtons';
 import {topbarPinnedAndFloatingMethods} from '@components/chat/topbar/pinnedAndFloating';
 import {openPeerProfileModal} from '@components/profile/peerProfileModalMount';
 import backend, {BACKEND_EVENTS} from '@backend';
+import {getPeerDeleteButtonText} from '@helpers/peerDialogType';
 import {SearchFilterKind} from '@backend/model';
 import {FOLDER_ID_ALL} from '@backend/constants';
 import uiEvents, {UI_EVENTS} from '@/ui/uiEvents';
@@ -114,7 +115,7 @@ export default class ChatTopbar {
         onOpen: async() => {
           const deleteButton = this.menuButtons[this.menuButtons.length - 1];
           if(deleteButton?.element) {
-            const deleteButtonText = await backend.peers.getDeleteButtonText(this.chat.monoforumThreadId || this.peerId);
+            const deleteButtonText = await getPeerDeleteButtonText(this.chat.monoforumThreadId || this.peerId);
             deleteButton.element.lastChild.replaceWith(i18n(deleteButtonText));
           }
           this.autoDeleteBtnMenuOptions.onOpen?.();

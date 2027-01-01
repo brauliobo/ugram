@@ -600,7 +600,10 @@ function isBoostUnclaimed(boost) {
   return !!boost?.pFlags?.unclaimed;
 }
 
-function peerId(peerRef) {
+function peerId(peerRef, myId) {
+  if(peerRef?._ === 'inputPeerSelf' && myId !== undefined) {
+    return myId;
+  }
   return getPeerId(peerRef);
 }
 

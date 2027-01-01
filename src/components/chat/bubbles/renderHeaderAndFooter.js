@@ -159,7 +159,8 @@ export const BubblesRenderHeaderAndFooterMixin = {
             const isHidden = !!(fwdFrom && (!fwdFrom.fromPeerId || fwdFromName));
             if(message.viaBotId) {
                 titleVia = document.createElement('span');
-                titleVia.innerText = '@' + (await backend.peers.getPeerUsername(message.viaBotId));
+                const viaUsername = backend.model.peer.activeUsernames(await backend.peers.get(message.viaBotId))[0] || '';
+                titleVia.innerText = '@' + viaUsername;
                 titleVia.classList.add('peer-title');
             }
             let isForward = !!(storyFromPeerId || fwdFromId || fwdFrom) && !showNameForVerificationCodes;

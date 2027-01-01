@@ -138,13 +138,13 @@ export function buildAvatarButtons(ctx) {
       icon: 'newgroup',
       text: 'OpenGroup2',
       onClick: openPeer,
-      verify: () => ctx.chat.peerId !== ctx.avatarPeerId && backend.peers.isAnyGroup(ctx.avatarPeerId)
+      verify: async() => ctx.chat.peerId !== ctx.avatarPeerId && backend.model.peer.isAnyGroup(await backend.peers.get(ctx.avatarPeerId))
     },
     {
       icon: 'newchannel',
       text: 'OpenChannel2',
       onClick: openPeer,
-      verify: () => ctx.chat.peerId !== ctx.avatarPeerId && backend.peers.isBroadcast(ctx.avatarPeerId)
+      verify: async() => ctx.chat.peerId !== ctx.avatarPeerId && backend.model.peer.isBroadcastChannel(await backend.peers.get(ctx.avatarPeerId))
     },
     {
       icon: 'mention',
@@ -394,7 +394,7 @@ export function buildMessageButtons(ctx) {
           !backend.model.message.isOutgoing(ctx.message) &&
           !backend.model.message.isService(ctx.message) &&
           !backend.model.message.isPinned(ctx.message) &&
-          (await backend.peers.canPinMessage(ctx.message.peerId)) &&
+          backend.model.peer.canPinMessage(await backend.peers.get(ctx.message.peerId)) &&
           ctx.chat.type !== ChatType.Scheduled &&
           !useIsFrozen();
       }
@@ -406,7 +406,7 @@ export function buildMessageButtons(ctx) {
       verify: async() => {
         return !backend.model.message.isEphemeral(ctx.message) &&
           backend.model.message.isPinned(ctx.message) &&
-          (await backend.peers.canPinMessage(ctx.message.peerId)) &&
+          backend.model.peer.canPinMessage(await backend.peers.get(ctx.message.peerId)) &&
           !useIsFrozen();
       }
     },
@@ -544,7 +544,7 @@ export function buildMessageButtons(ctx) {
       verify: async() => {
         return !backend.model.message.isEphemeral(ctx.message) &&
           !ctx.isLegacy &&
-          (await backend.peers.isChannel(ctx.peerId)) &&
+          backend.model.peer.isChannel(await backend.peers.get(ctx.peerId)) &&
           !ctx.chat.isMonoforum &&
           !backend.model.message.isOutgoing(ctx.message);
       }
@@ -608,7 +608,7 @@ export function buildMessageButtons(ctx) {
           !!ctx.chat.canManageDirectMessages &&
           backend.model.message.isRegular(message) &&
           !!message.fromId?.isAnyChat() &&
-          await backend.peers.isChannel(message.fromId);
+          backend.model.peer.isChannel(await backend.peers.get(message.fromId));
       }
     },
     {
@@ -669,10 +669,10 @@ export function buildMessageButtons(ctx) {
           selectedMids?.size ? () => selection.cancelSelection() : undefined
         );
       },
-      verify: () => !backend.model.message.isOut(ctx.message) &&
+      verify: async() => !backend.model.message.isOut(ctx.message) &&
         backend.model.message.isRegular(ctx.message) &&
         !backend.model.message.isOutgoing(ctx.message) &&
-        (backend.model.message.isEphemeral(ctx.message) ? !ctx.chat.selection.isSelecting : backend.peers.isChannel(ctx.messagePeerId)),
+        (backend.model.message.isEphemeral(ctx.message) ? !ctx.chat.selection.isSelecting : backend.model.peer.isChannel(await backend.peers.get(ctx.messagePeerId))),
       notDirect: () => true,
       withSelection: true
     },

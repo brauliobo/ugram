@@ -22,6 +22,7 @@ import removeChatFromCommunityWithConfirmation from '@components/communities/rem
 import { showCommunityMutePopup, unmuteCommunity } from '@components/communities/communityMute';
 import {canOpenPopout, openChatInNewWindow} from '@lib/popoutBridge';
 import backend from '@backend';
+import {getPeerDeleteButtonText} from '@helpers/peerDialogType';
 import {CAN_HIDE_TOPIC, FOLDER_ID_ARCHIVE, GENERAL_TOPIC_ID, REAL_FOLDERS} from '@backend/constants';
 
 function isCollapsedCommunityPeer(peer) {
@@ -277,7 +278,7 @@ export default class DialogsContextMenu {
                 var _a;
                 (_a = this.buttons) === null || _a === void 0 ? void 0 : _a.forEach(button => { var _a; return (_a = button === null || button === void 0 ? void 0 : button.onOpen) === null || _a === void 0 ? void 0 : _a.call(button); });
                 // delete button
-                const langPackKey = this.threadId ? 'Delete' : await backend.peers.getDeleteButtonText(this.peerId);
+                const langPackKey = this.threadId ? 'Delete' : await getPeerDeleteButtonText(this.peerId);
                 const lastButton = this.buttons[this.buttons.length - 1];
                 if (lastButton === null || lastButton === void 0 ? void 0 : lastButton.element) {
                     lastButton.element.lastChild.replaceWith(i18n(langPackKey));

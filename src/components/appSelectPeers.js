@@ -36,18 +36,18 @@ import backend, {BACKEND_EVENTS} from '@backend';
 import {FOLDER_ID_ALL} from '@backend/constants';
 
 const PEER_TYPE_MATCHERS = Object.freeze({
-  isAnyGroup: (peerId) => backend.peers.isAnyGroup(peerId),
-  isBot: (peerId) => backend.peers.isBot(peerId),
-  isBotforum: (peerId) => backend.peers.isBotforum(peerId),
-  isBroadcast: (peerId) => backend.peers.isBroadcast(peerId),
-  isBroadcastGroup: (peerId) => backend.peers.isBroadcastGroup(peerId),
-  isChannel: (peerId) => backend.peers.isChannel(peerId),
-  isContact: (peerId) => backend.peers.isContact(peerId),
-  isForum: (peerId) => backend.peers.isForum(peerId),
-  isMegagroup: (peerId) => backend.peers.isMegagroup(peerId),
-  isMonoforum: (peerId) => backend.peers.isMonoforum(peerId),
-  isRegularUser: (peerId) => backend.peers.isRegularUser(peerId),
-  isSavedDialog: (peerId) => backend.peers.isSavedDialog(peerId),
+  isAnyGroup: async(peerId) => backend.model.peer.isAnyGroup(await backend.peers.get(peerId)),
+  isBot: async(peerId) => backend.model.peer.isBot(await backend.peers.get(peerId)),
+  isBotforum: async(peerId) => backend.model.peer.isBotForumView(await backend.peers.get(peerId)),
+  isBroadcast: async(peerId) => backend.model.peer.isBroadcastChannel(await backend.peers.get(peerId)),
+  isBroadcastGroup: async(peerId) => backend.model.peer.isBroadcastGroup(await backend.peers.get(peerId)),
+  isChannel: async(peerId) => backend.model.peer.isChannel(await backend.peers.get(peerId)),
+  isContact: async(peerId) => backend.model.peer.isContact(await backend.peers.get(peerId)),
+  isForum: async(peerId) => backend.model.peer.isForum(await backend.peers.get(peerId)),
+  isMegagroup: async(peerId) => backend.model.peer.isMegagroup(await backend.peers.get(peerId)),
+  isMonoforum: async(peerId) => backend.model.peer.isMonoforum(await backend.peers.get(peerId)),
+  isRegularUser: async(peerId) => backend.model.peer.isRegularUser(await backend.peers.get(peerId)),
+  isSavedDialog: (peerId, threadId) => peerId === backend.session.peekMyId() && !!threadId,
   isUser: (peerId) => peerId.isUser(),
   isAnyChat: (peerId) => peerId.isAnyChat()
 });

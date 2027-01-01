@@ -110,7 +110,7 @@ export default async function showForwardPopup(peerIdMids, _onSelect, noTopics, 
     const fromPeerIdStr = Object.keys(peerIdMids)[0];
     const fromPeerId = fromPeerIdStr.toPeerId();
     const mid = peerIdMids[fromPeerIdStr][0];
-    const username = await backend.peers.getPeerUsername(fromPeerId);
+    const username = backend.model.peer.activeUsernames(await backend.peers.get(fromPeerId))[0] || '';
     const msgId = backend.model.message.serverId(mid);
     const url = username ?
       `https://t.me/${username}/${msgId}` :

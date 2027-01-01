@@ -33,8 +33,7 @@ function setupServices(filters, suggested = []) {
             getFolderDialogs: vi.fn(async() => [{ peerId: 10 }, { peerId: -20 }])
         },
         peers: {
-            isAnyGroup: vi.fn(async(peerId) => peerId === -20),
-            isBroadcast: vi.fn(async() => false)
+            get: vi.fn(async(peerId) => peerId === -20 ? ({_: 'chat', id: 20, pFlags: {}}) : ({_: 'user', id: peerId, pFlags: {}}))
         },
         session: {
             getLimits: vi.fn(async() => ({folders: 5}))

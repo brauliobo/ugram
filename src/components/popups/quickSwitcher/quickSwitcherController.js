@@ -303,7 +303,7 @@ export function createQuickSwitcherController({
             peer = await backend.peers.getPeer(peerId);
           }
           title = getProfilePeerName(peer);
-          username = (await backend.peers.getPeerUsername(peerId)) || peer?.username || '';
+          username = backend.model.peer.activeUsernames(peer)[0] || peer?.username || '';
         } catch{
           // Fall back to peerId label if peer metadata is not loaded yet.
         }

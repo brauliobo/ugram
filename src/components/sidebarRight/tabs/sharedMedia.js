@@ -89,11 +89,8 @@ export default function initSharedMedia(tab) {
     const {peerId, threadId} = tab;
     const isSavedDialog = !!(peerId === backend.session.peekMyId() && threadId);
     const usePeerId = isSavedDialog ? threadId : peerId;
-    const {isForum, isBotforum, isBroadcast, isBot, peerTitle} = await namedPromises({
-      isForum: backend.peers.isForum(usePeerId),
-      isBotforum: backend.peers.isBotforum(usePeerId),
-      isBroadcast: backend.peers.isBroadcast(usePeerId),
-      isBot: backend.peers.isBot(usePeerId),
+    const {peer, peerTitle} = await namedPromises({
+      peer: backend.peers.get(usePeerId),
       peerTitle: wrapPeerTitle({
         peerId,
         threadId: isSavedDialog ? undefined : threadId,
@@ -101,6 +98,10 @@ export default function initSharedMedia(tab) {
         dialog: true
       })
     });
+    const isForum = backend.model.peer.isForum(peer);
+    const isBotforum = backend.model.peer.isBotForumView(peer);
+    const isBroadcast = backend.model.peer.isBroadcastChannel(peer);
+    const isBot = backend.model.peer.isBot(peer);
     const titleKey = (() => {
       if((isForum || isBotforum) && threadId) {
         return 'Profile.Info.Topic';
@@ -357,7 +358,7 @@ export default function initSharedMedia(tab) {
     if(tab.peerId !== peerId && !historiesStorage[peerId]) {
       return;
     }
-    const isForum = await backend.peers.isForum(peerId);
+    const isForum = backend.model.peer.isForum(await backend.peers.get(peerId));
     const threadId = backend.model.message.threadId(message, {isForum});
     if(tab.peerId === peerId && tab.threadId === threadId) {
       tab.searchSuper.updateMediaCountersByMessage(message, 1);
@@ -711,7 +712,7 @@ export default function initSharedMedia(tab) {
 
   attachClickEvent(editBtn, async() => {
     const {peerId, threadId} = tab;
-    if(threadId && (await backend.peers.isForum(peerId))) {
+    if(threadId && backend.model.peer.isForum(await backend.peers.get(peerId))) {
       tab.slider.createTab(AppEditTopicTab).open({peerId, threadId: tab.threadId});
     } else if(peerId.isAnyChat()) {
       openEditPeerModal({chatId: peerId.toChatId(), slider: tab.slider});

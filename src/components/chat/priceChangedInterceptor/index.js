@@ -18,7 +18,7 @@ class PriceChangedInterceptor {
             const peer = 'peer' in apiCallParams ? apiCallParams.peer : 'to_peer' in apiCallParams ? apiCallParams.to_peer : undefined;
             if (!peer || !('allow_paid_stars' in apiCallParams))
                 return;
-            const peerId = await backend.peers.getPeerId(peer);
+            const peerId = backend.model.peer.peerId(peer, backend.session.peekMyId());
             if (peerId !== this.chat.peerId)
                 return;
             const starsAmount = await this.getAndUpdateStarsAmountIfNecessary(peerId);

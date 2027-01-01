@@ -133,9 +133,8 @@ describe('showForwardPopup runtime mount', () => {
         getMessageByPeer: vi.fn(async() => ({_: 'message', id: 10, message: 'hello', pFlags: {post: true}}))
       },
       peers: {
-        getPeerUsername: vi.fn(async() => 'example'),
-        canManageDirectMessages: vi.fn(async() => false),
-        isMonoforum: vi.fn(async() => false)
+        get: vi.fn(async() => ({_: 'channel', id: 5005, username: 'example', pFlags: {}})),
+        peek: vi.fn(() => undefined)
       },
       users: {
         getContactsPeerIds: vi.fn(async() => [2002]),

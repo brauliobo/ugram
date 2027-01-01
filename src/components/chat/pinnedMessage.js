@@ -106,14 +106,14 @@ export default function createChatPinnedMessage(topbar, chat) {
                 onClick: () => {
                     PopupElement.createPopup(PopupPinMessage, chat.peerId, pinnedMid, true);
                 },
-                verify: () => backend.peers.canPinMessage(chat.peerId)
+                verify: async() => backend.model.peer.canPinMessage(await backend.peers.get(chat.peerId))
             }, {
                 icon: 'eyecross_outline',
                 text: 'Popup.Unpin.HideTitle',
                 onClick: () => {
                     PopupElement.createPopup(PopupPinMessage, chat.peerId, 0, true);
                 },
-                verify: async() => { return !(await backend.peers.canPinMessage(chat.peerId)); }
+                verify: async() => !backend.model.peer.canPinMessage(await backend.peers.get(chat.peerId))
             }],
         listenerSetter,
         icon: 'pin'
@@ -122,7 +122,7 @@ export default function createChatPinnedMessage(topbar, chat) {
     const btnUnpin = ButtonIcon('close pinned-message-unpin');
     attachClickEvent(btnUnpin, async(e) => {
         cancelEvent(e);
-        const canPin = await backend.peers.canPinMessage(chat.peerId);
+        const canPin = backend.model.peer.canPinMessage(await backend.peers.get(chat.peerId));
         PopupElement.createPopup(PopupPinMessage, chat.peerId, canPin ? pinnedMid : 0, true);
     }, {listenerSetter});
     const actionContainer = document.createElement('div');

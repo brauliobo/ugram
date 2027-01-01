@@ -142,7 +142,7 @@ describe('DialogsContextMenu on a Community chat row', () => {
                 isPeerLocalMuted: mocks.isPeerLocalMuted
             },
             peers: {
-                getDeleteButtonText: mocks.getDeleteButtonText
+                get: vi.fn(async(id) => mocks.peers.get(+id))
             },
             dialogs
         });

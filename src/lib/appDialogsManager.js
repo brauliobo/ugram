@@ -251,11 +251,11 @@ export class AppDialogsManager {
       bottom.append(section.container);
     };
     this.verifyPeerIdForContacts = async(peerId) => {
-      const [isContact, dialog] = await Promise.all([
-        backend.peers.isContact(peerId),
+      const [peer, dialog] = await Promise.all([
+        backend.peers.get(peerId),
         backend.messages.getDialogOnly(peerId)
       ]);
-      return isContact && !dialog;
+      return backend.model.peer.isContact(peer) && !dialog;
     };
   }
 
