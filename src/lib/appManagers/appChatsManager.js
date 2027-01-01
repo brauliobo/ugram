@@ -635,12 +635,20 @@ export class AppChatsManager extends AppManager {
             channel: this.getChannelInput(id)
         }).then(this.onChatUpdated.bind(this, id));
     }
-    deleteChat(id) {
-        // return this.leaveChat(id).then(() => {
-        return this.apiManager.invokeApi('messages.deleteChat', {
+    async deleteChat(id) {
+        const result = await this.apiManager.invokeApi('messages.deleteChat', {
             chat_id: id
         });
-        // });
+        const chat = this.getChat(id);
+        if ((chat === null || chat === void 0 ? void 0 : chat._) === 'chat') {
+            this.saveApiChat(Object.assign(Object.assign({}, chat), {
+                pFlags: Object.assign(Object.assign({}, chat.pFlags), {left: true, deactivated: true})
+            }), true);
+        }
+        const peerId = id.toPeerId(true);
+        this.appMessagesManager.flushStoragesByPeerId(peerId);
+        this.appMessagesManager.dialogsStorage.dropDialogOnDeletion(peerId);
+        return result;
     }
     convertToGigagroup(id) {
         return this.apiManager.invokeApi('channels.convertToGigagroup', {
