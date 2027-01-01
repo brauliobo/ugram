@@ -110,6 +110,11 @@ export class AppReactionsManager extends AppManager {
                 this.processMessageReactionsChanges(item);
             }
         });
+        this.rootScope.addEventListener('language_change', () => {
+            if(this.rootScope.myId && this.availableReactions) {
+                this.resetAvailableReactions();
+            }
+        });
         setInterval(() => {
             if (!this.savedReactionsTags.size) {
                 return;

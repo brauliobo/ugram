@@ -25,7 +25,6 @@ export const reactionsContract = defineDomainContract({
     peekReaction: peek({feature: 'reactions'}),
     previewPaid: query({feature: 'reactions'}),
     reportParticipantReaction: command({feature: 'reactions'}),
-    resetAvailableReactions: command({feature: 'reactions'}),
     searchAvailableEffects: query({feature: 'reactions.effects'}),
     sendReaction: command({feature: 'reactions'}),
     setDefaultReaction: command({feature: 'reactions'}),

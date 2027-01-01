@@ -261,7 +261,6 @@ var I18n;
         }
         if (lastAppliedLangCode !== currentLangCode) {
             if (lastAppliedLangCode && rootScope.myId) {
-                backend.reactions.resetAvailableReactions();
                 backend.dialogs.indexMyDialog();
             }
             lastAppliedLangCode = currentLangCode;

@@ -33,7 +33,6 @@ export const reactionsBindings = Object.freeze({
   isPaidAvailable: ['appReactionsManager', 'isPaidReactionAvailable'],
   previewPaid: ['appReactionsManager', 'previewPaid'],
   reportParticipantReaction: ['appReactionsManager', 'reportParticipantReaction'],
-  resetAvailableReactions: ['appReactionsManager', 'resetAvailableReactions'],
   searchAvailableEffects: ['appReactionsManager', 'searchAvailableEffects'],
   sendReaction: ['appReactionsManager', 'sendReaction'],
   setDefaultReaction: ['appReactionsManager', 'setDefaultReaction'],

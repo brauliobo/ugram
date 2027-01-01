@@ -16,6 +16,7 @@ export class NetworkerFactory extends AppManager {
         super();
         this.networkers = [];
         this.language = navigator.language || App.langPackCode;
+        this.hasSetLanguage = false;
         this.updatesProcessor = null;
         // public onConnectionStatusChange: (status: ConnectionStatusChange) => void = null;
         this.akStopped = false;
@@ -61,6 +62,8 @@ export class NetworkerFactory extends AppManager {
         this.akStopped = true;
     }
     setLanguage(langCode) {
+        const hadLanguage = Boolean(this.hasSetLanguage);
+        this.hasSetLanguage = true;
         if (this.language === langCode) {
             return;
         }
@@ -69,6 +72,9 @@ export class NetworkerFactory extends AppManager {
             if (!networker.isFileNetworker) {
                 networker.connectionInited = false;
             }
+        }
+        if (hadLanguage) {
+            this.rootScope.dispatchEvent('language_change', langCode);
         }
     }
     unsetConnectionInited() {
