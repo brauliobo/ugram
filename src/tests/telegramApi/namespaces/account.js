@@ -1,4 +1,5 @@
-import {passwordChallenge} from '../world/srp';
+import {randomBytes} from 'node:crypto';
+import {checkPassword, passwordChallenge} from '../world/srp';
 
 export default {
   'account.getPassword'(params, {world, me, session, error}) {
@@ -56,6 +57,19 @@ export default {
 
   'account.getContentSettings'() {
     return {_: 'account.contentSettings', pFlags: {}};
+  },
+
+  'account.getTmpPassword'({password, period}, {world, me, session, error}) {
+    const user = world.users.get(me);
+    if(!user?.password) {
+      throw error('PASSWORD_MISSING');
+    }
+    checkPassword(session, user.password, password, error);
+    const bytes = new Uint8Array(randomBytes(32));
+    const validUntil = world.now + (period || 60);
+    session.tmpPasswords ??= [];
+    session.tmpPasswords.push({bytes, validUntil});
+    return {_: 'account.tmpPassword', tmp_password: bytes, valid_until: validUntil};
   },
 
   'account.updateStatus'() {

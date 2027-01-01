@@ -11,6 +11,41 @@ export default {
     return {_: 'contacts.contactBirthdays', contacts: [], users: []};
   },
 
+  'contacts.search'({q = '', limit = 50, pFlags}, {world, me}) {
+    const query = q.trim().toLowerCase();
+    const matches = (text) => !query || (text || '').toLowerCase().includes(query);
+    const viewer = world.users.get(me);
+    const myResults = [];
+    const results = [];
+    if(!pFlags?.broadcasts) {
+      for(const user of world.users.values()) {
+        if(user.id === me) continue;
+        if(pFlags?.bots && !user.bot) continue;
+        const name = `${user.firstName || ''} ${user.lastName || ''}`;
+        if(!matches(name) && !matches(user.username)) continue;
+        const peer = {_: 'peerUser', user_id: user.id};
+        if(viewer.contacts.has(user.id)) myResults.push(peer);
+        else if(user.username) results.push(peer);
+      }
+    }
+    if(!pFlags?.bots) {
+      for(const chat of world.chats.values()) {
+        if(pFlags?.broadcasts && chat.kind !== 'channel') continue;
+        if(!matches(chat.title) && !matches(chat.username)) continue;
+        if(chat.members.has(me)) myResults.push(chat.peer);
+        else if(chat.username) results.push(chat.peer);
+      }
+    }
+    const cappedMy = myResults.slice(0, limit);
+    const cappedOther = results.slice(0, Math.max(0, limit - cappedMy.length));
+    return {
+      _: 'contacts.found',
+      my_results: cappedMy,
+      results: cappedOther,
+      ...world.peersIn(me, cappedMy, cappedOther)
+    };
+  },
+
   'contacts.getContacts'(params, {world, me}) {
     const contacts = [...world.users.get(me).contacts];
     return {

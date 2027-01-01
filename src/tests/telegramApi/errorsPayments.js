@@ -1,0 +1,76 @@
+/** Documented errors of the payment, gift and temporary password methods (core.telegram.org/method/<name>). */
+export const PAYMENT_ERRORS = {
+  'account.getTmpPassword': {
+    PASSWORD_HASH_INVALID: 400,
+    PASSWORD_MISSING: 400,
+    SRP_ID_INVALID: 400,
+    SRP_PASSWORD_CHANGED: 400
+  },
+  'payments.getPaymentForm': {
+    FORM_EXPIRED: 400,
+    INVOICE_INVALID: 400,
+    MESSAGE_ID_INVALID: 400,
+    PEER_ID_INVALID: 400
+  },
+  'payments.getPaymentReceipt': {
+    MESSAGE_ID_INVALID: 400,
+    PAYMENT_REQUIRED: 402,
+    PEER_ID_INVALID: 400
+  },
+  'payments.validateRequestedInfo': {
+    ADDRESS_CITY_INVALID: 400,
+    ADDRESS_COUNTRY_INVALID: 400,
+    ADDRESS_POSTCODE_INVALID: 400,
+    ADDRESS_STATE_INVALID: 400,
+    ADDRESS_STREET_LINE1_INVALID: 400,
+    ADDRESS_STREET_LINE2_INVALID: 400,
+    REQ_INFO_EMAIL_INVALID: 400,
+    REQ_INFO_NAME_INVALID: 400,
+    REQ_INFO_PHONE_INVALID: 400,
+    SHIPPING_NOT_AVAILABLE: 400
+  },
+  'payments.sendPaymentForm': {
+    FORM_EXPIRED: 400,
+    MESSAGE_ID_INVALID: 400,
+    PAYMENT_FAILED: 400,
+    TMP_PASSWORD_DISABLED: 400,
+    TMP_PASSWORD_INVALID: 400
+  },
+  'payments.sendStarsForm': {
+    BALANCE_TOO_LOW: 400,
+    FORM_EXPIRED: 400,
+    MESSAGE_ID_INVALID: 400,
+    STARGIFT_NOT_FOUND: 400,
+    STARGIFT_PEER_INVALID: 400,
+    STARGIFT_USAGE_LIMITED: 400,
+    USER_DISALLOWED_STARGIFTS: 400
+  },
+  'payments.checkCanSendGift': {
+    STARGIFT_INVALID: 400,
+    STARGIFT_USAGE_LIMITED: 400
+  },
+  'payments.getStarsRevenueStats': {
+    CHAT_ADMIN_REQUIRED: 400,
+    PEER_ID_INVALID: 400
+  },
+  'payments.getStarsRevenueWithdrawalUrl': {
+    BALANCE_TOO_LOW: 400,
+    CHAT_ADMIN_REQUIRED: 400,
+    PASSWORD_HASH_INVALID: 400,
+    PEER_ID_INVALID: 400,
+    SRP_ID_INVALID: 400
+  },
+  'payments.getStarsRevenueAdsAccountUrl': {
+    CHAT_ADMIN_REQUIRED: 400,
+    PEER_ID_INVALID: 400
+  },
+  'payments.connectStarRefBot': {
+    BOT_INVALID: 400,
+    PEER_ID_INVALID: 400,
+    STARREF_EXPIRED: 400
+  },
+  'payments.editConnectedStarRefBot': {
+    PEER_ID_INVALID: 400,
+    STARREF_HASH_EXPIRED: 400
+  }
+};

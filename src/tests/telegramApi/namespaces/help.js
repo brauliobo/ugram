@@ -65,6 +65,21 @@ export default {
     };
   },
 
+  'help.getPremiumPromo'() {
+    return {
+      _: 'help.premiumPromo',
+      status_text: 'Telegram Premium',
+      status_entities: [],
+      video_sections: [],
+      videos: [],
+      period_options: [
+        {_: 'premiumSubscriptionOption', pFlags: {}, months: 12, currency: 'USD', amount: 2999, bot_url: 'https://t.me/PremiumBot?start=12'},
+        {_: 'premiumSubscriptionOption', pFlags: {}, months: 3, currency: 'USD', amount: 1199, bot_url: 'https://t.me/PremiumBot?start=3'}
+      ],
+      users: []
+    };
+  },
+
   'help.getCountriesList'() {
     return {
       _: 'help.countriesList',
