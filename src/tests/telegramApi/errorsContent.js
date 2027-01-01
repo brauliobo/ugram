@@ -117,5 +117,12 @@ export const CONTENT_ERRORS = {
   'stats.loadAsyncGraph': {
     GRAPH_EXPIRED_RELOAD: 400,
     GRAPH_INVALID_RELOAD: 400
+  },
+  'messages.getWebPage': {
+    WEBPAGE_NOT_FOUND: 400
+  },
+  'messages.getRichMessage': {
+    MESSAGE_ID_INVALID: 400,
+    PEER_ID_INVALID: 400
   }
 };

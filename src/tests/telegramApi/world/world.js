@@ -121,7 +121,7 @@ export class World extends Entities {
   }
 
   /** Returns the sender's copy and the pts its box or channel reached. */
-  send(fromId, peer, {text = '', entities, media, replyTo, quoteText, quoteEntities, quoteOffset, topicId, groupedId, action, fwdFrom, replyMarkup, date} = {}) {
+  send(fromId, peer, {text = '', entities, media, richMessage, replyTo, quoteText, quoteEntities, quoteOffset, topicId, groupedId, action, fwdFrom, replyMarkup, date} = {}) {
     const content = {
       uid: this.nextUid++,
       fromId,
@@ -132,6 +132,7 @@ export class World extends Entities {
       ...(quoteText !== undefined && {quoteText}),
       ...(quoteEntities?.length && {quoteEntities}),
       ...(quoteOffset !== undefined && {quoteOffset}),
+      ...(richMessage && {richMessage}),
       ...(topicId && {topicId}),
       ...(groupedId && {groupedId}),
       ...(action && {action}),
@@ -372,7 +373,7 @@ export class World extends Entities {
   }
 
   messageView(viewerId, message) {
-    const {id, peer, fromId, date, post, action, entities, editDate, groupedId, fwdFrom, replyMarkup} = message;
+    const {id, peer, fromId, date, post, action, entities, editDate, groupedId, fwdFrom, replyMarkup, richMessage} = message;
     const media = pollMediaView(this, viewerId, message);
     const replyTo = replyHeaderView(message);
     const reactions = reactionsView(this, viewerId, message);
@@ -385,6 +386,7 @@ export class World extends Entities {
       date,
       ...(replyTo && {reply_to: replyTo}),
       ...(fwdFrom && {fwd_from: fwdFrom}),
+      ...(richMessage && {rich_message: richMessage}),
       ...(reactions && {reactions})
     };
     if(action) {
