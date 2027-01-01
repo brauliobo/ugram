@@ -1,8 +1,6 @@
-import {peerId, peerKey, peerUser} from '../world/entities';
-import {addMembers, chatPhotoView, isChannel, role} from '../world/groups';
+import {peerId, peerUser} from '../world/entities';
+import {addMembers, chatPhotoView, isChannel} from '../world/groups';
 import {deepLinkInfoOf, searchPostsFloodOf} from '../world/shell';
-import {messagesResult, window} from './pages';
-import {channelOf} from './channelsGroups';
 
 const FILTER_PREDICATES = {
   inputMessagesFilterEmpty: () => true,
@@ -20,14 +18,6 @@ const FILTER_PREDICATES = {
     message.media.document?.mime_type?.startsWith('audio/'),
   inputMessagesFilterPhoneCalls: (message) => message.action?._ === 'messageActionPhoneCall'
 };
-
-function matchesText(entity, needle) {
-  if(!needle) {
-    return false;
-  }
-  const fields = [entity.firstName, entity.lastName, entity.title, entity.username].filter(Boolean);
-  return fields.some((field) => field.toLowerCase().includes(needle));
-}
 
 function findInvite(world, hash) {
   for(const chat of world.chats.values()) {
@@ -61,70 +51,9 @@ export default {
     return {_: 'contacts.sponsoredPeersEmpty'};
   },
 
-  'messages.getSponsoredMessages'({peer}, {world, me, error}) {
-    world.peerFromInput(me, peer, error);
-    return {_: 'messages.sponsoredMessagesEmpty'};
-  },
-
   'messages.reportReadMetrics'({peer}, {world, me, error}) {
     world.peerFromInput(me, peer, error);
     return true;
-  },
-
-  'contacts.search'({q, limit = 20, pFlags}, {world, me, error}) {
-    const needle = String(q || '').trim().toLowerCase().replace(/^@/, '');
-    if(!needle) {
-      throw error('SEARCH_QUERY_EMPTY');
-    }
-    const viewer = world.users.get(me);
-    const dialogSet = new Set(world.dialogPeers(me).map(peerKey));
-    const myResults = [];
-    const globalResults = [];
-
-    if(!pFlags?.broadcasts) {
-      for(const user of world.users.values()) {
-        if(user.id === me) {
-          continue;
-        }
-        if(pFlags?.bots && !user.bot) {
-          continue;
-        }
-        if(!matchesText(user, needle)) {
-          continue;
-        }
-        const peer = peerUser(user.id);
-        if(viewer.contacts.has(user.id) || dialogSet.has(peerKey(peer))) {
-          myResults.push(peer);
-        } else if(user.username) {
-          globalResults.push(peer);
-        }
-      }
-    }
-
-    if(!pFlags?.bots) {
-      for(const chat of world.chats.values()) {
-        if(pFlags?.broadcasts && chat.kind !== 'channel') {
-          continue;
-        }
-        if(!matchesText(chat, needle)) {
-          continue;
-        }
-        if(chat.members.has(me) || dialogSet.has(peerKey(chat.peer))) {
-          myResults.push(chat.peer);
-        } else if(chat.username) {
-          globalResults.push(chat.peer);
-        }
-      }
-    }
-
-    const mySlice = myResults.slice(0, limit);
-    const globalSlice = globalResults.slice(0, limit);
-    return {
-      _: 'contacts.found',
-      my_results: mySlice,
-      results: globalSlice,
-      ...world.peersIn(me, mySlice, globalSlice)
-    };
   },
 
   'contacts.resolveUsername'({username}, {world, me, error}) {
@@ -284,72 +213,8 @@ export default {
     };
   },
 
-  'channels.getParticipants'({channel, filter, offset = 0, limit = 30}, context) {
-    const {world, me} = context;
-    const chat = channelOf(context, channel);
-    const query = filter?._ === 'channelParticipantsSearch' ? String(filter.q || '').toLowerCase() : '';
-    const memberIds = [...chat.members].filter((userId) => {
-      if(!query) {
-        return true;
-      }
-      return matchesText(world.users.get(userId), query);
-    });
-    const slice = memberIds.slice(offset, offset + limit);
-    const participants = slice.map((userId) => {
-      if(userId === chat.creatorId) {
-        return {
-          _: 'channelParticipantCreator',
-          pFlags: {},
-          user_id: userId,
-          admin_rights: role(chat, userId).adminRights ?? {_: 'chatAdminRights', pFlags: {change_info: true}}
-        };
-      }
-      if(userId === me) {
-        return {
-          _: 'channelParticipantSelf',
-          pFlags: {},
-          user_id: userId,
-          inviter_id: chat.creatorId,
-          date: chat.date
-        };
-      }
-      return {_: 'channelParticipant', pFlags: {}, user_id: userId, date: chat.date};
-    });
-    return {
-      _: 'channels.channelParticipants',
-      count: memberIds.length,
-      participants,
-      chats: [world.chatView(me, chat.id)],
-      users: slice.map((userId) => world.userView(me, userId))
-    };
-  },
-
   'help.getDeepLinkInfo'({path}, {world}) {
     return deepLinkInfoOf(world, path);
-  },
-
-  'account.getWebAuthorizations'() {
-    return {_: 'account.webAuthorizations', authorizations: [], users: []};
-  },
-
-  'account.getConnectedBots'() {
-    return {_: 'account.connectedBots', connected_bots: [], users: []};
-  },
-
-  'payments.getStarsStatus'({pFlags}) {
-    const balance = pFlags?.ton ?
-      {_: 'starsTonAmount', amount: 0} :
-      {_: 'starsAmount', amount: 0, nanos: 0};
-    return {_: 'payments.starsStatus', pFlags: {}, balance, chats: [], users: []};
-  },
-
-  'stories.getPeerStories'({peer}, {world, me, error}) {
-    const target = world.peerFromInput(me, peer, error);
-    return {
-      _: 'stories.peerStories',
-      stories: {_: 'peerStories', peer: target, stories: []},
-      ...world.peersIn(me, target)
-    };
   },
 
   'messages.checkChatInvite'({hash}, {world, me, error}) {
