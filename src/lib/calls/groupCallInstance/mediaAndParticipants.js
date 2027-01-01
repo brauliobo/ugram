@@ -6,7 +6,7 @@ import getStream from '@lib/calls/helpers/getStream';
 import getVideoConstraints from '@lib/calls/helpers/getVideoConstraints';
 import stopTrack from '@lib/calls/helpers/stopTrack';
 import StreamManager from '@lib/calls/streamManager';
-import {makeSsrcFromParticipant, makeSsrcsFromParticipant} from '@lib/calls/groupCallsController';
+import {makeSsrcsFromParticipant} from '@lib/calls/groupCallsController';
 import backend, {BACKEND_EVENTS} from '@backend';
 import {PeerRefKind} from '@backend/model';
 import {NULL_PEER_ID} from '@backend/constants';
@@ -101,8 +101,7 @@ export const mediaAndParticipantsMethods = {
       const connectionType = type === 'video' ? 'main' : 'presentation';
       source = connectionType;
     } else {
-      const codec = participant[type];
-      source = codec.source_groups[0].sources[0];
+      source = backend.model.call.participantVideo(participant, type).sourceGroups[0].sources[0];
     }
     const element = this.getElement(source);
     if(!element) {
@@ -339,8 +338,9 @@ export const mediaAndParticipantsMethods = {
     const hasLeft = backend.model.call.isParticipantLeft(participant);
     const isSelf = backend.model.call.isParticipantSelf(participant);
     const oldSsrcs = this.participantsSsrcs.get(peerId) || [];
-    if(participant.presentation && !hasLeft) {
-      const {source} = makeSsrcFromParticipant(participant, 'video', participant.presentation.source_groups, participant.presentation.endpoint);
+    const presentation = backend.model.call.participantVideo(participant, 'presentation');
+    if(presentation && !hasLeft) {
+      const source = presentation.sourceGroups[0].sources[0];
       if(!this.hadAutoPinnedSources.has(source)) {
         this.hadAutoPinnedSources.add(source);
         this.pinSource(isSelf ? 'presentation' : source);

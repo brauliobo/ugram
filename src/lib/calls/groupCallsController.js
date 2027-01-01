@@ -16,18 +16,15 @@ const IS_MUTED = true;
 // 10s is generous and avoids false positives on slow networks.
 const CONNECTION_ESTABLISH_TIMEOUT_MS = 10000;
 export function makeSsrcsFromParticipant(participant) {
-    var _a, _b;
-    return [
-        makeSsrcFromParticipant(participant, 'audio', participant.source),
-        ((_a = participant.video) === null || _a === void 0 ? void 0 : _a.audio_source) && makeSsrcFromParticipant(participant, 'audio', participant.video.audio_source),
-        participant.video && makeSsrcFromParticipant(participant, 'video', participant.video.source_groups, participant.video.endpoint),
-        ((_b = participant.presentation) === null || _b === void 0 ? void 0 : _b.audio_source) && makeSsrcFromParticipant(participant, 'audio', participant.presentation.audio_source),
-        participant.presentation && makeSsrcFromParticipant(participant, 'video', participant.presentation.source_groups, participant.presentation.endpoint)
-    ].filter(Boolean);
-}
-;
-export function makeSsrcFromParticipant(participant, type, source, endpoint) {
-    return generateSsrc(type, source, endpoint);
+    const sources = [generateSsrc('audio', participant.source)];
+    for(const type of ['video', 'presentation']) {
+        const video = backend.model.call.participantVideo(participant, type);
+        if(!video) continue;
+        if(video.audioSource) sources.push(generateSsrc('audio', video.audioSource));
+        const stream = generateSsrc('video', video.sourceGroups, video.endpoint);
+        if(stream) sources.push(stream);
+    }
+    return sources;
 }
 export class GroupCallsController extends EventListenerBase {
     construct(options = {}) {

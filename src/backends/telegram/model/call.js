@@ -59,6 +59,14 @@ export default Object.freeze({
   recordingStartedAt: (call) => call?.record_start_date,
   scheduledAt: (call) => call?.schedule_date,
   messageSenderPeerId: (msg) => refPeerId(msg?.from_id),
+  participantVideo: (participant, type) => {
+    const video = participant?.[type];
+    return video && {
+      audioSource:  video.audio_source,
+      sourceGroups: video.source_groups,
+      endpoint:     video.endpoint
+    };
+  },
   groupCallStarsDetails: (stars) => stars && {
     totalStars: Number(stars.total_stars || 0),
     topDonors: stars.top_donors.map((donor) => ({

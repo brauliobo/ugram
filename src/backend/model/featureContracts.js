@@ -129,7 +129,7 @@ export const FEATURE_MODEL = {
       ],
       undefined: [
         'groupCallKind', 'inputGroupCallAccessHash', 'participantsCount', 'recordingStartedAt', 'scheduledAt',
-        'messageSenderPeerId', 'groupCallStarsDetails'
+        'messageSenderPeerId', 'groupCallStarsDetails', 'participantVideo'
       ],
       build: ['cloneGroupCall']
     },

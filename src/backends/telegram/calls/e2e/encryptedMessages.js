@@ -1,5 +1,5 @@
 import {randomLong} from '@helpers/random';
-import {deserializeGroupCallMessage, serializeGroupCallMessage} from '@lib/calls/e2e/groupCallMessage';
+import {deserializeGroupCallMessage, serializeGroupCallMessage} from './groupCallMessage';
 
 export function createE2eEncryptedMessages({worker, invoke, myUserIdNum, getCallId, log}) {
   const encryptedMessageIds = new Map();

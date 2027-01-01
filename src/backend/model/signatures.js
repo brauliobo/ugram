@@ -802,6 +802,7 @@ export const MODEL_SIGNATURES = {
     recordingStartedAt: ['groupCall?'],
     scheduledAt: ['groupCall?'],
     messageSenderPeerId: ['any?'],
+    participantVideo: ['groupCallParticipant?', null],
     groupCallStarsDetails: ['any?']
   },
 

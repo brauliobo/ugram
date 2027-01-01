@@ -1,7 +1,7 @@
 import {E2eCall} from '@lib/calls/e2e/call';
 import {ensureCryptoReady, randomBytes} from '@lib/calls/e2e/crypto';
 import {emojiFingerprint} from '@lib/calls/e2e/emojiFingerprint';
-import {deserializeGroupCallMessage, serializeGroupCallMessage} from '@lib/calls/e2e/groupCallMessage';
+import {deserializeGroupCallMessage, serializeGroupCallMessage} from '@/backends/telegram/calls/e2e/groupCallMessage';
 import {PrivateKey} from '@lib/calls/e2e/keys';
 import {groupCallsOf} from '../../telegramApi/world/groupCalls';
 import {peerUser} from '../chat';

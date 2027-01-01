@@ -10,7 +10,7 @@ import { NULL_PEER_ID } from '@appManagers/constants';
 import { AppManager } from '@appManagers/manager';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
 import assumeType from '@helpers/assumeType';
-import { parseVideoStreamInfo } from '@lib/calls/videoStreamInfo';
+import { parseVideoStreamInfo } from '@/backends/telegram/calls/videoStreamInfo';
 import { fromTelegramSource, toTelegramSource } from '@lib/calls/utils';
 const GET_PARTICIPANTS_LIMIT = 100;
 function getGroupCallId(call) {
