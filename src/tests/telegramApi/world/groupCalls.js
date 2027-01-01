@@ -537,7 +537,11 @@ class GroupCalls {
   }
 
   peerViewsFor(call, viewerId) {
-    const participants = [...call.participants.values()].map((p) => this.participantView(p, viewerId));
+    const participants = [...call.participants.values()].map((p) => {
+      const view = this.participantView(p, viewerId);
+      const {just_joined: _, ...pFlags} = view.pFlags;
+      return {...view, pFlags};
+    });
     const {users, chats} = this.world.peersIn(viewerId, participants);
     return {participants, users, chats};
   }
