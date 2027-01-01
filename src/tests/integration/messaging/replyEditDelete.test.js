@@ -62,6 +62,7 @@ it('replies with a quote, edits in place, deletes for everyone, and applies the 
   await chooseInMessageMenu(user, 'Alice quoted reply', 'Edit');
   await send(user, 'Alice edited reply');
   const editedBubble = await user.see('.bubble.is-out', 'Alice edited reply');
+  expect(editedBubble === aliceBubble).toBe(true);
   await user.see('.bubble.is-out .time', 'edited');
   expect(editedBubble.querySelector('.reply')?.textContent).toContain('bold');
   expect((await server.request('messages.editMessage')).params.message).toBe('Alice edited reply');
