@@ -383,6 +383,7 @@ var I18n;
                 const text = p4.slice(1, idx);
                 const url = p4.slice(idx + 2, p4.length - 1);
                 let a;
+                const urlArgMatch = url && url.match(/^%(\d+)\$/);
                 if (url && matchUrlProtocol(url)) {
                     a = document.createElement('a');
                     const wrappedUrl = wrapUrl(url);
@@ -392,7 +393,7 @@ var I18n;
                     setBlankToAnchor(a);
                 }
                 else {
-                    a = args[indexHolder.i++];
+                    a = urlArgMatch ? args[+urlArgMatch[1] - 1] : args[indexHolder.i++];
                     if (a instanceof DocumentFragment) { // right after wrapRichText
                         a = a.firstChild;
                     }
