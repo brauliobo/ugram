@@ -100,7 +100,7 @@ export default class PopupStarGiftInfo {
     const raw = this.options.gift?.raw;
     if(!raw)
       return;
-    createStarGiftAuctionPopup({auction: backend.model.gift.details(raw)?.auctionSlug || raw.id});
+    createStarGiftAuctionPopup(raw);
   }
 
   openCraft() {

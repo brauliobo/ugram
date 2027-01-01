@@ -6,6 +6,7 @@ import Button from '@/vue/common/buttons/Button.vue';
 import Select from '@/vue/common/inputs/Select.vue';
 import Stack from '@/vue/common/layout/Stack.vue';
 import StateBlock from '@/vue/common/layout/StateBlock.vue';
+import {attributeLabels} from '@components/stargifts/attributes';
 import StarGiftsGrid from '@components/stargifts/StarGiftsGrid.vue';
 import {buyGift} from '@components/popups/giftTrade';
 import PopupStarGiftInfo from '@components/popups/starGiftInfo';
@@ -23,7 +24,6 @@ const items = shallowRef([]);
 const next = ref('');
 const loading = ref(false);
 const failed = ref(false);
-const labels = {models: 'StarGiftModel', patterns: 'StarGiftPattern', backdrops: 'StarGiftBackdrop'};
 let hash = 0;
 
 async function load(offset = '') {
@@ -45,7 +45,7 @@ async function load(offset = '') {
     }
     items.value = items.value.concat(result.items);
     next.value = result.next;
-  } catch {
+  } catch(_error) {
     failed.value = true;
   } finally {
     loading.value = false;
@@ -76,8 +76,8 @@ Stack(direction="column" gap="sm" data-testid="gift-market")
       v-model="filters[group.kind]"
       :disabled="loading"
       :select-test-id="'market-' + group.kind"
-      :aria-label="i18n.t(labels[group.kind])"
-      :options="[{value: '', label: i18n.t(labels[group.kind])}, ...group.options]"
+      :aria-label="i18n.t(attributeLabels[group.kind])"
+      :options="[{value: '', label: i18n.t(attributeLabels[group.kind])}, ...group.options]"
       @change="load()"
     )
   StarGiftsGrid(v-if="items.length" :items="items" view="resale" :on-click="open")

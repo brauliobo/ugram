@@ -2,6 +2,8 @@
 import {computed, onBeforeUnmount, ref} from 'vue';
 import backend from '@backend';
 import {createI18nAdapter} from '@/vue/adapters';
+import GiftOptions from '@components/stargifts/GiftOptions.vue';
+import GiftAttributes from '@components/stargifts/GiftAttributes.vue';
 import Button from '@/vue/common/buttons/Button.vue';
 import Grid from '@/vue/common/layout/Grid.vue';
 import PopupLayout from '@/vue/common/layout/PopupLayout.vue';
@@ -14,6 +16,7 @@ const i18n = createI18nAdapter();
 const languageVersion = ref(0);
 const amount = ref('');
 const hideName = ref(false);
+const paymentError = ref('');
 const bidding = ref(false);
 const details = computed(() => backend.model.gift.auctionStateDetails(props.popupProps.result));
 const gift = computed(() => details.value?.gift?.raw || details.value?.gift);
@@ -33,8 +36,11 @@ async function submit() {
   if(bidding.value)
     return;
   bidding.value = true;
+  paymentError.value = '';
   try {
     await props.popupProps.onBid?.(amount.value, hideName.value);
+  } catch(error) {
+    paymentError.value = error.message || t('Error.AnError');
   } finally {
     bidding.value = false;
   }
@@ -45,7 +51,7 @@ onBeforeUnmount(() => i18n.dispose?.());
 
 <template lang="pug">
 PopupLayout.auction-popup(
-  :scrollable="false"
+  scrollable
   gap="md"
   data-testid="star-gift-auction-popup-content"
 )
@@ -80,17 +86,23 @@ PopupLayout.auction-popup(
         span.auction-detail-label {{ t('StarGiftAuctionCurrentBid') }}
         strong.auction-detail-value ⭐ {{ userState.bidAmount }}
     p.auction-hint(v-if="state.nextRoundAt") {{ t('StarGiftAuctionNextRound') }}: {{ formatDate(state.nextRoundAt) }}
-    label.auction-field
-      span {{ t('StarGiftAuctionBid') }}
+    GiftOptions(v-if="userState.acquired" title="StarGiftAuctionWon" :load="() => backend.payments.getAuctionWinnings(gift.id)")
+      template(#default="{items}")
+        p(v-for="item in items" :key="item.round + '-' + item.number") {{ item.number ? '#' + item.number : t('StarGiftAuctionRound', [item.round]) }} · {{ formatDate(item.date) }} · {{ t('StarsCount', [+item.amount]) }}
+    GiftAttributes(:gift-id="gift.id")
+    p(v-if="paymentError" role="alert") {{ paymentError }}
+    label.auction-field(v-if="!state.finished")
+      span {{ t('StarGiftAuctionBid') }} · {{ t('StarsCount', [+amount]) }}
       input.auction-input(
         v-model="amount"
         type="number"
-        min="1"
+        :min="state.minBid"
         step="1"
         inputmode="numeric"
         :aria-label="t('StarGiftAuctionBid')"
       )
     Checkbox(
+      v-if="!state.finished"
       v-model="hideName"
       :label="t('StarGiftAuctionHideName')"
     )
@@ -98,9 +110,9 @@ PopupLayout.auction-popup(
     Stack(direction="row" justify="end" gap="sm" full-width)
       Button(variant="secondary" @click="props.controller.requestClose()") {{ t('Cancel') }}
       Button(
-        v-if="!props.popupProps.loading && !props.popupProps.error"
+        v-if="!props.popupProps.loading && !props.popupProps.error && !state.finished"
         variant="primary"
-        :disabled="bidding || !amount"
+        :disabled="bidding || !Number.isSafeInteger(+amount) || +amount < +state.minBid"
         :loading="bidding"
         @click="submit"
       ) {{ t(bidding ? 'Loading' : 'StarGiftAuctionBid') }}

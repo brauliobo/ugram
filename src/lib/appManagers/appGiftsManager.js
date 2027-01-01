@@ -55,8 +55,6 @@ export default class AppGiftsManager extends AppManager {
         super(...arguments);
         this.cachedStarGiftOptionsHash = 0;
         this.pinnedGiftsByPeer = new Map();
-        this.activeStarGiftAuctions = undefined;
-        this.activeStarGiftAuctionsResult = undefined;
     }
     after() {
         this.apiUpdatesManager.addMultipleEventsListeners({
@@ -260,50 +258,24 @@ export default class AppGiftsManager extends AppManager {
         return this.apiManager.invokeApiSingleProcess({
             method: 'payments.getStarGiftUpgradeAttributes',
             params: {gift_id: giftId},
-            processResult: (result) => this.wrapAttributeList(result.attributes || [])
+            processResult: (result) => this.wrapAttributeList(result.attributes)
         });
     }
-    getActiveStarGiftAuctions(overwrite = false) {
-        if (!overwrite && this.activeStarGiftAuctions) {
-            return this.activeStarGiftAuctions;
-        }
-        const request = this.apiManager.invokeApiSingleProcess({
+    getActiveStarGiftAuctions() {
+        return this.apiManager.invokeApiSingleProcess({
             method: 'payments.getStarGiftActiveAuctions',
             params: {hash: 0},
             processResult: (result) => {
-                if (result._ === 'payments.starGiftActiveAuctionsNotModified') {
-                    return this.activeStarGiftAuctionsResult || result;
-                }
                 this.appPeersManager.saveApiPeers(result);
-                const auctions = (result.auctions || []).map((auction) => Object.assign({}, auction, {
-                    gift: this.saveGift(auction.gift)
-                }));
-                return Object.assign({}, result, {auctions});
-            },
-            options: {overwrite}
-        });
-        this.activeStarGiftAuctions = request;
-        request.then((result) => {
-            this.activeStarGiftAuctions = result;
-            this.activeStarGiftAuctionsResult = result;
-            this.rootScope.dispatchEvent('star_gift_auctions_update', result);
-        }, () => {
-            if (this.activeStarGiftAuctions === request) {
-                this.activeStarGiftAuctions = undefined;
+                return result.auctions.map(({gift}) => this.saveGift(gift));
             }
         });
-        return request;
     }
-    getStarGiftAuctionState(auction, version = 0) {
-        let input = auction;
-        if (typeof auction === 'number' || typeof auction === 'bigint') {
-            input = {_: 'inputStarGiftAuction', gift_id: auction};
-        } else if (typeof auction === 'string') {
-            input = {_: 'inputStarGiftAuctionSlug', slug: auction};
-        }
+    getStarGiftAuctionState({slug, giftId}) {
+        const input = slug ? {_: 'inputStarGiftAuctionSlug', slug} : {_: 'inputStarGiftAuction', gift_id: giftId};
         return this.apiManager.invokeApiSingleProcess({
             method: 'payments.getStarGiftAuctionState',
-            params: {auction: input, version},
+            params: {auction: input, version: 0},
             processResult: (result) => {
                 this.appPeersManager.saveApiPeers(result);
                 if (result.gift) {
@@ -319,7 +291,12 @@ export default class AppGiftsManager extends AppManager {
             params: {gift_id: giftId},
             processResult: (result) => {
                 this.appPeersManager.saveApiPeers(result);
-                return result;
+                return result.gifts.map((gift) => ({
+                    number: gift.gift_num,
+                    amount: gift.bid_amount,
+                    date: gift.date,
+                    round: gift.round
+                }));
             }
         });
     }

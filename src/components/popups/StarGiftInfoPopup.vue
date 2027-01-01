@@ -51,7 +51,7 @@ async function trade(open) {
   failed.value = false;
   try {
     await open();
-  } catch {
+  } catch(_error) {
     failed.value = true;
   } finally {
     busy.value = false;

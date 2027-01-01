@@ -1,5 +1,5 @@
 import {VueRegionMode} from '@/vue';
-import PopupPayment from '@components/popups/payment';
+import {payForGift} from '@components/stargifts/payForGift';
 import {createVuePopup} from './vuePopupLifecycle';
 import StarGiftAuctionPopup from './StarGiftAuctionPopup.vue';
 import backend from '@backend';
@@ -38,10 +38,7 @@ export default class PopupStarGiftAuction {
   async load() {
     this.update({error: undefined, loading: true});
     try {
-      const result = await backend.payments.getStarGiftAuctionState(
-        this.options.auction,
-        backend.model.gift.auctionStateDetails(this.state.result)?.state.version || 0
-      );
+      const result = await backend.payments.getStarGiftAuctionState(this.options.auction);
       this.update({loading: false, result});
       return result;
     } catch(error) {
@@ -62,11 +59,8 @@ export default class PopupStarGiftAuction {
       giftId: gift.id,
       bidAmount: String(amount)
     });
-    const payment = await PopupPayment.create({inputInvoice: invoice, noShowIfStars: true, purpose: 'stargiftAuction'});
-    payment.addEventListener('finish', (status) => {
-      if(status === 'paid' || status === 'pending')
-        void this.load();
-    });
+    await payForGift(invoice, amount);
+    await this.load();
   }
 
   async show() {
@@ -92,8 +86,9 @@ export default class PopupStarGiftAuction {
   }
 }
 
-export function createStarGiftAuctionPopup(options) {
-  const popup = new PopupStarGiftAuction(options);
+export function createStarGiftAuctionPopup(raw) {
+  const auction = {slug: backend.model.gift.details(raw).auctionSlug, giftId: raw.id};
+  const popup = new PopupStarGiftAuction({auction});
   void popup.show();
   return popup;
 }

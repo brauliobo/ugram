@@ -186,7 +186,52 @@ export function payGiftForm(form, pw, {world, me, server, error}) {
   return undefined;
 }
 
+function auctionView(state, world, me) {
+  return {
+    state: {
+      _: 'starGiftAuctionState',
+      version: state.version,
+      start_date: state.startDate,
+      end_date: state.endDate,
+      min_bid_amount: state.minBidAmount,
+      bid_levels: [],
+      top_bidders: [],
+      next_round_at: state.nextRoundAt,
+      last_gift_num: 1,
+      gifts_left: state.giftsLeft,
+      current_round: 1,
+      total_rounds: 5,
+      rounds: [{_: 'starGiftAuctionRound', num: 1, duration: 1200}]
+    },
+    user_state: {
+      _: 'starGiftAuctionUserState',
+      pFlags: {},
+      ...(state.userBidAmount !== undefined && {bid_amount: state.userBidAmount, bid_date: world.now, min_bid_amount: state.minBidAmount, bid_peer: peerUser(me)}),
+      acquired_count: state.winnings.length
+    }
+  };
+}
+
 export default {
+  'payments.getStarGiftActiveAuctions'(_, {world, me}) {
+    const states = [...new Set(giftsWorld(world).auctions.values())].filter((state) => state.endDate > world.now);
+    const auctions = states.map((state) => ({
+      _: 'starGiftActiveAuctionState', gift: state.gift, ...auctionView(state, world, me)
+    }));
+    return {_: 'payments.starGiftActiveAuctions', auctions, ...world.peersIn(me, auctions)};
+  },
+
+  'payments.getStarGiftAuctionAcquiredGifts'({gift_id}, {world, me}) {
+    const {winnings} = giftsWorld(world).auctions.get(String(gift_id));
+    return {_: 'payments.starGiftAuctionAcquiredGifts', gifts: winnings, ...world.peersIn(me, winnings)};
+  },
+
+  'payments.getStarGiftUpgradeAttributes'({gift_id}, {world}) {
+    const gw = giftsWorld(world);
+    const gift = gw.auctions.get(String(gift_id))?.gift ?? paymentsWorld(world).starGifts.find((it) => String(it.id) === String(gift_id));
+    return {_: 'payments.starGiftUpgradeAttributes', attributes: gw.makeAttributes({modelName: gift.title})};
+  },
+
   'payments.getSavedStarGifts'({pFlags = {}, peer, collection_id, offset = '', limit = 50}, {world, me, error}) {
     const target = world.peerFromInput(me, peer, error);
     const gw = giftsWorld(world);
@@ -483,27 +528,7 @@ export default {
     return {
       _: 'payments.starGiftAuctionState',
       gift: state.gift,
-      state: {
-        _: 'starGiftAuctionState',
-        version: state.version,
-        start_date: state.startDate,
-        end_date: state.endDate,
-        min_bid_amount: state.minBidAmount,
-        bid_levels: [],
-        top_bidders: [],
-        next_round_at: state.nextRoundAt,
-        last_gift_num: 1,
-        gifts_left: state.giftsLeft,
-        current_round: 1,
-        total_rounds: 5,
-        rounds: [{_: 'starGiftAuctionRound', num: 1, duration: 1200}]
-      },
-      user_state: {
-        _: 'starGiftAuctionUserState',
-        pFlags: {},
-        ...(state.userBidAmount !== undefined && {bid_amount: state.userBidAmount, bid_date: world.now, min_bid_amount: state.minBidAmount, bid_peer: peerUser(me)}),
-        acquired_count: 0
-      },
+      ...auctionView(state, world, me),
       timeout: 30,
       ...world.peersIn(me, state.gift)
     };

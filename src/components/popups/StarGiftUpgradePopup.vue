@@ -7,6 +7,7 @@ import PopupLayout from '@/vue/common/layout/PopupLayout.vue';
 import Row from '@/vue/common/layout/Row.vue';
 import Stack from '@/vue/common/layout/Stack.vue';
 import Checkbox from '@/vue/common/inputs/Checkbox.vue';
+import GiftAttributes from '@components/stargifts/GiftAttributes.vue';
 import StarGiftSticker from '@components/stargifts/StarGiftSticker.vue';
 
 const props = defineProps({controller: {type: Object, required: true}, popupProps: {type: Object, required: true}});
@@ -35,7 +36,7 @@ onBeforeUnmount(() => i18n.dispose?.());
 
 <template lang="pug">
 PopupLayout.gift-upgrade-popup(
-  :scrollable="false"
+  scrollable
   gap="none"
   data-testid="star-gift-upgrade-popup-content"
 )
@@ -61,6 +62,7 @@ PopupLayout.gift-upgrade-popup(
     )
       template(#leading="")
         span.gift-upgrade-feature-icon(aria-hidden="true") ✦
+    GiftAttributes(:gift-id="props.popupProps.gift.raw.id")
     Checkbox(
       v-if="!props.popupProps.descriptionForPeerId"
       v-model="keepInfo"

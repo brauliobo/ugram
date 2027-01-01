@@ -270,6 +270,7 @@ export class GiftsWorld {
       minBidAmount,
       giftsLeft,
       userBidAmount,
+      winnings: [],
       bidders: []
     };
     this.auctions.set(slug, auction);

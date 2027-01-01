@@ -118,6 +118,8 @@ export default Object.freeze({
   auctionStateDetails: (result) => result && {
     gift: result.gift,
     state: result.state ? {
+      finished: result.state._ === 'starGiftAuctionStateFinished',
+      minBid: result.state.min_bid_amount,
       version: result.state.version,
       startDate: result.state.start_date,
       endDate: result.state.end_date,
@@ -125,6 +127,7 @@ export default Object.freeze({
       nextRoundAt: result.state.next_round_at
     } : undefined,
     userState: result.user_state ? {
+      acquired: result.user_state.acquired_count,
       bidAmount: result.user_state.bid_amount
     } : undefined
   },
