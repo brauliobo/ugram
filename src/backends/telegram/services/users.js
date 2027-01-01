@@ -4,7 +4,7 @@ export const usersBindings = Object.freeze({
   getBlocked: ['appUsersManager', 'getBlocked'],
   getSelf: ['appUsersManager', 'getSelf'],
   setBlocked: ['appUsersManager', 'toggleBlock', ({peerId, blocked, blockStories}) => [peerId, blocked, blockStories]],
-  setOnline: ['appUsersManager', 'updateMyOnlineStatus']
+  setOnline: ['appUsersManager', 'updateMyOnlineStatus', (online) => [!online]]
 });
 
 export function createUsersService(context) {

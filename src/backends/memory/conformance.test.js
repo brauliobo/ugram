@@ -577,6 +577,12 @@ describe('memory provider vertical slice & non-TL invariants', () => {
     expect(receivedEvents).toContainEqual(['unread', 0]);
     expect(receivedEvents).toContainEqual(['typing', 101]);
 
+    const users = provider.createService('users', ctx);
+    await users.setOnline(true);
+    expect((await users.getSelf()).status).toBe('online');
+    await users.setOnline(false);
+    expect((await users.getSelf()).status).toBe('offline');
+
     const chats = provider.createService('chats', ctx);
     const {chatId} = await chats.create('Group', []);
     const peerId = -chatId;

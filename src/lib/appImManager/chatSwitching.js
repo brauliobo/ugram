@@ -195,7 +195,7 @@ export const chatSwitchingMethods = {
       return Promise.resolve();
     }
     this._lastSentOffline = Boolean(this.offline);
-    return backend.users.setOnline(this.offline);
+    return backend.users.setOnline(!this.offline);
   },
 
   goOffline() {

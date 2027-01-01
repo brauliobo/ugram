@@ -6,6 +6,6 @@ export const usersContract = defineDomainContract({
     getBlocked: query({feature: 'users.block'}),
     getSelf: query({feature: 'core'}),
     setBlocked: command({feature: 'users.block'}),
-    setOnline: command({feature: 'users.presence'})
+    setOnline: command({feature: 'users.presence', params: ['online: boolean']})
   }
 });

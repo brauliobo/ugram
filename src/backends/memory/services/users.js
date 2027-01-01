@@ -4,8 +4,8 @@ import {buildService} from './helpers';
 
 export function createMemoryUsersService(store, events) {
   return buildService({
-    setOnline: (offline) => {
-      const user = makeMemoryUser({...store.users.get(store.myId), status: offline ? 'offline' : 'online'});
+    setOnline: (online) => {
+      const user = makeMemoryUser({...store.users.get(store.myId), status: online ? 'online' : 'offline'});
       store.putUser(user);
       events.dispatch(BACKEND_EVENTS.USER_UPDATE, user.id);
     },
