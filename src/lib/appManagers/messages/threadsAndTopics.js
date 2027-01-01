@@ -445,7 +445,8 @@ export class MessagesThreadsAndTopicsMixin {
       }
       const key = this.getTypingKey(peerId, threadId);
       let typing = this.typings[key];
-      if(!peerId ||
+      if((!typing && action._ === 'sendMessageCancelAction') ||
+          !peerId ||
           !(await this.canSendToPeer(peerId)) ||
           peerId === this.appPeersManager.peerId ||
           // (!force && deepEqual(typing?.action, action))
