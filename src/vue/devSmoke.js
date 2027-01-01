@@ -1,7 +1,8 @@
 import {mountVue} from '@/vue/bootstrap';
 let mountHandle;
 let unmountShell;
-let unmountChatComposer;
+let unmountFolderReorder;
+let unmountIdentityGeometry;
 let unmountInputFieldMessageAi;
 export async function mountVueCoexistenceSmoke() {
     if(!new URLSearchParams(location.search).has('vueSmoke')) {
@@ -21,9 +22,14 @@ export async function mountVueCoexistenceSmoke() {
         const shell = mountShellE2eHarness();
         unmountShell = shell.destroy;
     }
-    if(new URLSearchParams(location.search).has('composerSmoke')) {
-        const {mountChatComposerE2eHarness} = await import('@components/chat/chatComposerE2eHarness');
-        unmountChatComposer = mountChatComposerE2eHarness();
+    if(new URLSearchParams(location.search).has('folderReorderSmoke')) {
+        const {mountFolderReorderE2eHarness} = await import('@components/folderReorderE2eHarness');
+        const folderReorder = mountFolderReorderE2eHarness();
+        unmountFolderReorder = folderReorder.destroy;
+    }
+    if(new URLSearchParams(location.search).has('identityGeometrySmoke')) {
+        const {mountIdentityGeometryE2eHarness} = await import('@components/identityGeometryE2eHarness');
+        unmountIdentityGeometry = mountIdentityGeometryE2eHarness();
     }
     if(new URLSearchParams(location.search).has('inputFieldMessageAiSmoke')) {
         const {mountAiEditorButtonE2eHarness} = await import('@components/chat/inputState/aiEditorButtonE2eHarness');
@@ -34,8 +40,10 @@ export async function mountVueCoexistenceSmoke() {
         mountHandle = undefined;
         unmountShell === null || unmountShell === void 0 ? void 0 : unmountShell();
         unmountShell = undefined;
-        unmountChatComposer === null || unmountChatComposer === void 0 ? void 0 : unmountChatComposer();
-        unmountChatComposer = undefined;
+        unmountFolderReorder === null || unmountFolderReorder === void 0 ? void 0 : unmountFolderReorder();
+        unmountFolderReorder = undefined;
+        unmountIdentityGeometry === null || unmountIdentityGeometry === void 0 ? void 0 : unmountIdentityGeometry();
+        unmountIdentityGeometry = undefined;
         unmountInputFieldMessageAi === null || unmountInputFieldMessageAi === void 0 ? void 0 : unmountInputFieldMessageAi();
         unmountInputFieldMessageAi = undefined;
     }, {once: true});
