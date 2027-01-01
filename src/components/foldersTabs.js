@@ -1,7 +1,6 @@
-import Badge from '@components/badge';
+import Badge, {updateBadge} from '@components/badge';
 import Tabs from '@components/tabs';
 import wrapFolderTitle from '@components/wrappers/folderTitle';
-import classNames from '@helpers/string/classNames';
 import documentFragmentToNodes from '@helpers/dom/documentFragmentToNodes';
 import {getMiddleware} from '@helpers/middleware';
 import deepEqual from '@helpers/object/deepEqual';
@@ -17,19 +16,18 @@ function renderTitle(item, middleware, active = false) {
     documentFragmentToNodes(wrapFolderTitle(item.filter.title, middleware.get(), true, {textColor: getFolderTitleTextColor(active)}));
 }
 
-function updateBadge(badge, notifications) {
-  badge.className = classNames(
-    'badge',
-    'badge-20',
-    notifications.muted ? 'badge-gray' : 'badge-primary',
-    !notifications.count && 'is-badge-empty'
-  );
-  badge.textContent = notifications.count ? '' + notifications.count : '';
+function badgeProps(notifications) {
+  return {
+    tag: 'div',
+    size: 20,
+    color: notifications.muted ? 'gray' : 'primary',
+    children: notifications.count
+  };
 }
 
 function renderTab(item, middleware, active = false) {
   const titleSpan = Object.assign(document.createElement('span'), {className: 'text-super'});
-  const badge = Badge({tag: 'div', size: 20, color: item.notifications.muted ? 'gray' : 'primary', children: item.notifications.count});
+  const badge = Badge(badgeProps(item.notifications));
   const tab = Tabs.MenuTab({
     children: [titleSpan, badge]
   });
@@ -52,7 +50,7 @@ function renderTab(item, middleware, active = false) {
       const nextCount = nextItem.notifications.count;
       const nextMuted = !!nextItem.notifications.muted;
       if(this.count !== nextCount || this.muted !== nextMuted) {
-        updateBadge(badge, nextItem.notifications);
+        updateBadge(badge, badgeProps(nextItem.notifications));
         this.count = nextCount;
         this.muted = nextMuted;
       }
