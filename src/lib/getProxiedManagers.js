@@ -1,4 +1,4 @@
-import apiManagerProxy from '@lib/apiManagerProxy';
+import {requireTelegramProxy} from '@/backends/telegram/transport';
 import DEBUG, { MOUNT_CLASS_TO } from '@config/debug';
 import { getCurrentAccount } from '@lib/accounts/getCurrentAccount';
 // let stats: {
@@ -69,7 +69,7 @@ name, accountNumber, ack) {
             // }
             return (...args) => {
                 var _a;
-                const promise = apiManagerProxy.invoke('manager', {
+                const promise = requireTelegramProxy('manager').invoke('manager', {
                     name,
                     method: p,
                     args,
