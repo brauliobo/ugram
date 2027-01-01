@@ -192,5 +192,18 @@ export default {
 
   'messages.readHistory'({peer, max_id}, context) {
     return affected(context.world.read(context.me, peerOf(context, peer), max_id));
+  },
+
+  'messages.getMessagesViews'({peer, id}, context) {
+    const target = peerOf(context, peer);
+    return {
+      _: 'messages.messageViews',
+      views: id.map((msgId) => {
+        const message = context.world.message(context.me, target, msgId);
+        return {_: 'messageViews', pFlags: {}, ...(message?.post && {views: 1, forwards: 0})};
+      }),
+      chats: [],
+      users: []
+    };
   }
 };
