@@ -1,8 +1,7 @@
 import {makePng} from '../../../src/tests/telegramApi/world/mediaBytes';
-import {extrasFor} from '../../../src/tests/telegramApi/world/extras';
 import {expect, test} from '../telegram';
 import {defaultSampleThemes, defaultSampleWallPapers, settingsState} from '../../../src/tests/telegramApi/world/settings';
-import {closeCurrentLeftTab, openSettings, openSettingsSubtab} from './helpers';
+import {closeCurrentLeftTab, openSettings, openSettingsSubtab, worldModule} from './helpers';
 
 async function setRangeValue(locator, value) {
   await locator.evaluate((element, nextValue) => {
@@ -11,7 +10,8 @@ async function setRangeValue(locator, value) {
   }, value);
 }
 
-test('changes theme, text size, wallpaper, power saving, send shortcut and proxy, then keeps them after reload and in another tab', async({page, telegram, boot}) => {
+test('changes theme, text size, wallpaper, power saving, send shortcut and proxy, then keeps them after reload and in another tab', async({page, telegram, boot, bundle}) => {
+  const {extrasFor} = await worldModule(bundle, 'extras');
   const alice = telegram.world.addUser({firstName: 'Alice', phone: '15550100001'});
   alice.premium = true;
   const bob = telegram.world.addUser({firstName: 'Bob', phone: '15550100002'});

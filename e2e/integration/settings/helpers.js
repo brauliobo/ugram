@@ -1,4 +1,10 @@
+import {join} from 'node:path';
+import {pathToFileURL} from 'node:url';
 import {expect} from '../telegram';
+
+export function worldModule(bundle, name) {
+  return import(pathToFileURL(join(bundle.bundleDir, `node/world/${name}.mjs`)).href);
+}
 
 export async function openSettings(page) {
   const toolsButton = page.locator('#column-left .sidebar-tools-button');
@@ -10,18 +16,24 @@ export async function openSettings(page) {
   const settingsTab = page.locator('#column-left .settings-container:visible');
   await expect(settingsTab).toBeVisible();
   await expect(settingsTab.getByTestId('settings-overview')).toBeVisible();
+  await expect(page.getByRole('navigation', {name: 'Main navigation'}).getByRole('button', {name: 'Settings'})).toHaveAttribute('aria-current', 'page');
   return settingsTab;
 }
 
 export async function openSettingsSubtab(page, rowTestId, childTestId) {
   const settingsTab = await openSettings(page);
+  const childTab = await enterSettingsSubtab(settingsTab, page, rowTestId, childTestId);
+  return {settingsTab, childTab};
+}
+
+export async function enterSettingsSubtab(settingsTab, page, rowTestId, childTestId) {
   await settingsTab.getByTestId(rowTestId).click();
   const childTab = page.locator('#column-left .sidebar-slider-item:visible').filter({
     has: page.getByTestId(childTestId)
   });
   await expect(childTab).toBeVisible();
   await expect(childTab.getByTestId(childTestId)).toBeVisible();
-  return {settingsTab, childTab};
+  return childTab;
 }
 
 export async function closeCurrentLeftTab(page) {

@@ -1,35 +1,16 @@
-import {paymentsWorld} from '../../../src/tests/telegramApi/world/payments';
 import {expect, test} from '../telegram';
 import {defaultSampleThemes, setPrivacyRule, settingsState} from '../../../src/tests/telegramApi/world/settings';
 
-async function openSettings(page) {
-  const toolsButton = page.locator('#column-left .sidebar-tools-button');
-  await expect(toolsButton).toBeVisible();
-  await toolsButton.click();
-  const menu = page.locator('.btn-menu.active');
-  await expect(menu).toBeVisible();
-  await menu.getByRole('menuitem', {name: /Settings/}).click();
-  const settingsTab = page.locator('#column-left .settings-container:visible');
-  await expect(settingsTab).toBeVisible();
-  await expect(settingsTab.getByTestId('settings-overview')).toBeVisible();
-  await expect(page.getByRole('navigation', {name: 'Main navigation'}).getByRole('button', {name: 'Settings'})).toHaveAttribute('aria-current', 'page');
-  return settingsTab;
-}
+import {enterSettingsSubtab, openSettings, worldModule} from './helpers';
 
 async function visitAndReturn(settingsTab, page, rowTestId, childTestId) {
-  const row = settingsTab.getByTestId(rowTestId);
-  await expect(row).toBeVisible();
-  await row.click();
-  const childTab = page.locator('#column-left .sidebar-slider-item:visible').filter({
-    has: page.getByTestId(childTestId)
-  });
-  await expect(childTab).toBeVisible();
-  await expect(childTab.getByTestId(childTestId)).toBeVisible();
+  const childTab = await enterSettingsSubtab(settingsTab, page, rowTestId, childTestId);
   await childTab.locator('.sidebar-close-button').click();
   await expect(settingsTab.getByTestId('settings-overview')).toBeVisible();
 }
 
-test('opens Settings, checks profile summary and every route, shares QR code, and returns to the open chat', async({page, telegram, boot}) => {
+test('opens Settings, checks profile summary and every route, shares QR code, and returns to the open chat', async({page, telegram, boot, bundle}) => {
+  const {paymentsWorld} = await worldModule(bundle, 'payments');
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
 
   const alice = telegram.world.addUser({firstName: 'Alice', lastName: 'Wonder', phone: '15550100001'});
