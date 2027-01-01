@@ -54,12 +54,17 @@ test('enables passcode, locks across two tabs, stays locked on reload, and unloc
   await expect(page2.locator('body')).not.toHaveAttribute('data-ugram-cold-snapshot', '1');
   await expect(page2.locator('.chatlist-chat', {hasText: 'Bob'})).toContainText('Hello Alice');
 
-  // Lock from Tab 1 -> both Tab 1 and Tab 2 lock.
+  // Lock from Tab 1 -> both Tab 1 and Tab 2 lock (terminating worker and reloading both tabs).
+  const reload1 = page.waitForNavigation({waitUntil: 'domcontentloaded'});
+  const reload2 = page2.waitForNavigation({waitUntil: 'domcontentloaded'});
   await page.locator('.sidebar-lock-button').click();
+  await Promise.all([reload1, reload2]);
   await expect(page.locator('[data-testid="passcode-lock-screen"]')).toBeVisible();
+  await page2.bringToFront();
   await expect(page2.locator('[data-testid="passcode-lock-screen"]')).toBeVisible();
 
   // Reload Tab 1 -> stays locked and refuses wrong passcode before unlocking both tabs.
+  await page.bringToFront();
   await page.reload();
   await expect(page.locator('[data-testid="passcode-lock-screen"]')).toBeVisible();
 
