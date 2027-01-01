@@ -1,5 +1,4 @@
 import {peerUser} from '../world/entities';
-import {addMembers, chatPhotoView, isChannel} from '../world/groups';
 import {deepLinkInfoOf, searchPostsFloodOf} from '../world/shell';
 
 const FILTER_PREDICATES = {
@@ -18,16 +17,6 @@ const FILTER_PREDICATES = {
     message.media.document?.mime_type?.startsWith('audio/'),
   inputMessagesFilterPhoneCalls: (message) => message.action?._ === 'messageActionPhoneCall'
 };
-
-function findInvite(world, hash) {
-  for(const chat of world.chats.values()) {
-    const invite = chat.invites?.find((item) => item.hash === hash);
-    if(invite) {
-      return {chat, invite};
-    }
-  }
-  return undefined;
-}
 
 function matchesSearchFilter(message, filter) {
   const fn = FILTER_PREDICATES[filter?._ || 'inputMessagesFilterEmpty'];
@@ -153,49 +142,5 @@ export default {
 
   'account.getPasskeys'() {
     return {_: 'account.passkeys', passkeys: []};
-  },
-
-  'messages.checkChatInvite'({hash}, {world, me, error}) {
-    if(!hash) {
-      throw error('INVITE_HASH_EMPTY');
-    }
-    const found = findInvite(world, hash);
-    if(!found || found.invite.revoked) {
-      throw error('INVITE_HASH_EXPIRED');
-    }
-    const {chat, invite} = found;
-    if(chat.members.has(me)) {
-      return {_: 'chatInviteAlready', chat: world.chatView(me, chat.id)};
-    }
-    return {
-      _: 'chatInvite',
-      pFlags: {
-        ...(isChannel(chat) && {channel: true}),
-        ...(chat.kind === 'channel' && {broadcast: true}),
-        ...(chat.kind === 'supergroup' && {megagroup: true}),
-        ...(invite.requestNeeded && {request_needed: true})
-      },
-      title: chat.title,
-      ...(chat.about && {about: chat.about}),
-      photo: chatPhotoView(chat.photo)._ === 'chatPhotoEmpty' ? {_: 'photoEmpty', id: 0} : chat.photo,
-      participants_count: chat.members.size,
-      color: 0
-    };
-  },
-
-  'messages.importChatInvite'({hash}, {world, me, server, error}) {
-    if(!hash) {
-      throw error('INVITE_HASH_EMPTY');
-    }
-    const found = findInvite(world, hash);
-    if(!found || found.invite.revoked) {
-      throw error('INVITE_HASH_EXPIRED');
-    }
-    const {chat} = found;
-    if(chat.members.has(me)) {
-      throw error('USER_ALREADY_PARTICIPANT');
-    }
-    const {updates} = addMembers(world, chat, chat.creatorId, [me]);
-    return {_: 'messages.chatInviteJoinResultOk', updates: server.updates(me, updates)};
   }
 };
