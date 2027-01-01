@@ -41,6 +41,11 @@ const memoryModel = Object.freeze({
   }),
   message: memoryMessageModel,
   media: memoryMediaModel,
+  gift: Object.freeze({
+    wrap: (gift) => gift,
+    fromMessage: (message) => message.serviceAction?.gift,
+    fromWebPage: (webPage) => webPage.gift
+  }),
   dialog: Object.freeze({
     ...memoryDialogModel,
     isPinned: (dialog) => Boolean(dialog?.flags?.pinned),

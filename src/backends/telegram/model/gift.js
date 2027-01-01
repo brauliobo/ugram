@@ -1,3 +1,4 @@
+import {fromMessage, fromWebPage, wrap} from '@appManagers/utils/gifts/readGift';
 import {GiftKind} from '@backend/model/kinds.js';
 import {getCollectibleName} from '@appManagers/utils/gifts/getCollectibleName';
 import getStarGiftMessageTextDetails from '@appManagers/utils/gifts/getStarGiftMessageTextDetails';
@@ -15,6 +16,9 @@ const GIFT_KIND_MAP = Object.freeze({
 });
 
 export default Object.freeze({
+  wrap,
+  fromMessage,
+  fromWebPage,
   kind: (gift) => (gift && GIFT_KIND_MAP[gift._]) || GiftKind.EMPTY,
   isUnique: (gift) => gift?._ === 'starGiftUnique',
   isRegular: (gift) => gift?._ === 'starGift',

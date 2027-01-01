@@ -684,6 +684,9 @@ export const MODEL_SIGNATURES = {
   },
 
   gift: {
+    wrap: ['gift', 'peer'],
+    fromMessage: ['message', 'peer'],
+    fromWebPage: ['webPage', 'peer'],
     kind: ['gift?'],
     isUnique: ['gift?'],
     isRegular: ['gift?'],

@@ -110,6 +110,9 @@ export class AppWebPagesManager extends AppManager {
                         attribute.stickers = attribute.stickers.map((doc) => this.appDocsManager.saveDoc(doc, mediaContext)).filter(Boolean);
                         break;
                     }
+                    case 'webPageAttributeUniqueStarGift':
+                        this.appGiftsManager.saveGiftDocuments(attribute.gift, mediaContext);
+                        break;
                     case 'webPageAttributeStarGiftCollection': {
                         attribute.icons = attribute.icons.map((doc) => this.appDocsManager.saveDoc(doc, mediaContext)).filter(Boolean);
                         break;

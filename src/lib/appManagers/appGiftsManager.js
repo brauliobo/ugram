@@ -1,3 +1,4 @@
+import {fromMessage, wrap} from '@appManagers/utils/gifts/readGift';
 import bigInt from 'big-integer';
 import { STARS_CURRENCY } from '@appManagers/constants';
 import { AppManager } from '@appManagers/manager';
@@ -74,14 +75,12 @@ export default class AppGiftsManager extends AppManager {
                         if (action.pFlags.transferred && message.pFlags.out || action.resale_amount || action.pFlags.from_offer) {
                             this.rootScope.dispatchEvent('star_gift_list_update', { peerId: this.rootScope.myId });
                         }
-                        if (action._ === 'messageActionStarGiftUnique' && action.pFlags.upgrade) {
-                            this.wrapGiftFromMessage(message).then(gift => {
-                                var _a;
-                                this.rootScope.dispatchEvent('star_gift_upgrade', {
-                                    gift,
-                                    savedId: action.saved_id,
-                                    fromMsgId: ((_a = message.reply_to) === null || _a === void 0 ? void 0 : _a._) === 'messageReplyHeader' ? message.reply_to.reply_to_msg_id : undefined
-                                });
+                        if(action.pFlags.upgrade) {
+                            this.saveGiftDocuments(action.gift);
+                            this.rootScope.dispatchEvent('star_gift_upgrade', {
+                                gift: fromMessage(message, this.appUsersManager.getSelf()),
+                                savedId: action.saved_id,
+                                fromMsgId: message.reply_to?._ === 'messageReplyHeader' ? message.reply_to.reply_to_msg_id : undefined
                             });
                         }
                         break;
@@ -104,115 +103,20 @@ export default class AppGiftsManager extends AppManager {
             }
         });
     }
-    async ensureHaveWearingGiftSlug() {
-        var _a;
-        if (this.wearingGiftSlug === undefined) {
-            const self = this.appUsersManager.getSelf();
-            if (!self)
-                return;
-            this.wearingGiftSlug = ((_a = self.emoji_status) === null || _a === void 0 ? void 0 : _a._) === 'emojiStatusCollectible' ? self.emoji_status.slug : null;
+    saveGiftDocuments(gift, context) {
+        if(gift._ === 'starGift') {
+            gift.sticker = this.appDocsManager.saveDoc(gift.sticker, context);
+            return;
         }
-        ;
-    }
-    wrapGift(gift) {
-        if (gift._ === 'starGift') {
-            return {
-                type: 'stargift',
-                raw: gift,
-                sticker: this.appDocsManager.saveDoc(gift.sticker)
-            };
-        }
-        else {
-            let attrModel;
-            let attrBackdrop;
-            let attrPatern;
-            let attrOrig;
-            for (const attr of gift.attributes) {
-                switch (attr._) {
-                    case 'starGiftAttributeModel':
-                        attr.document = this.appDocsManager.saveDoc(attr.document);
-                        attrModel = attr;
-                        break;
-                    case 'starGiftAttributeBackdrop':
-                        attrBackdrop = attr;
-                        break;
-                    case 'starGiftAttributePattern':
-                        attr.document = this.appDocsManager.saveDoc(attr.document);
-                        attrPatern = attr;
-                        break;
-                    case 'starGiftAttributeOriginalDetails':
-                        attrOrig = attr;
-                        break;
-                }
+        for(const attribute of gift.attributes) {
+            if(attribute._ === 'starGiftAttributeModel' || attribute._ === 'starGiftAttributePattern') {
+                attribute.document = this.appDocsManager.saveDoc(attribute.document, context);
             }
-            let resellPriceStars;
-            let resellPriceTon;
-            if (gift.resell_amount) {
-                for (const amount of gift.resell_amount) {
-                    if (amount._ === 'starsAmount') {
-                        resellPriceStars = amount.amount;
-                    }
-                    else if (amount._ === 'starsTonAmount') {
-                        resellPriceTon = amount.amount;
-                    }
-                }
-            }
-            return {
-                type: 'stargift',
-                raw: gift,
-                sticker: this.appDocsManager.saveDoc(attrModel.document),
-                collectibleAttributes: {
-                    model: attrModel,
-                    backdrop: attrBackdrop,
-                    pattern: attrPatern,
-                    original: attrOrig
-                },
-                resellPriceStars,
-                resellPriceTon,
-                resellOnlyTon: gift.pFlags.resale_ton_only,
-                ownerId: getPeerId(gift.owner_id),
-                input: { _: 'inputSavedStarGiftSlug', slug: gift.slug },
-                isWearing: gift.slug === this.wearingGiftSlug
-            };
         }
     }
-    async wrapGiftFromMessage(message) {
-        var _a;
-        const action = message.action;
-        const gift = action.gift;
-        const baseWrap = this.wrapGift(action.gift);
-        const isIncomingGift = action._ === 'messageActionStarGiftUnique' && action.pFlags.upgrade ? !!message.pFlags.out : !message.pFlags.out;
-        const saved = {
-            _: 'savedStarGift',
-            pFlags: {
-                unsaved: action.pFlags.saved ? undefined : true,
-                can_upgrade: action._ === 'messageActionStarGift' ? action.pFlags.can_upgrade : undefined,
-                refunded: action.pFlags.refunded
-            },
-            from_id: isIncomingGift ? message.peer_id : { _: 'peerUser', user_id: this.rootScope.myId },
-            date: message.date,
-            gift,
-            message: action._ === 'messageActionStarGift' ? action.message : (_a = baseWrap.collectibleAttributes.original) === null || _a === void 0 ? void 0 : _a.message,
-            msg_id: action._ === 'messageActionStarGift' && action.pFlags.prepaid_upgrade ? action.gift_msg_id : message.id,
-            convert_stars: gift._ === 'starGift' ? gift.convert_stars : undefined,
-            upgrade_stars: gift._ === 'starGift' ? gift.upgrade_stars : undefined,
-            transfer_stars: action._ === 'messageActionStarGiftUnique' ? action.transfer_stars : undefined,
-            saved_id: action.saved_id,
-            can_transfer_at: action._ === 'messageActionStarGiftUnique' ? action.can_transfer_at : undefined,
-            can_resell_at: action._ === 'messageActionStarGiftUnique' ? action.can_resell_at : undefined,
-            drop_original_details_stars: action._ === 'messageActionStarGiftUnique' ? action.drop_original_details_stars : undefined,
-            prepaid_upgrade_hash: action._ === 'messageActionStarGift' ? action.prepaid_upgrade_hash : undefined
-        };
-        if (!baseWrap.ownerId) {
-            baseWrap.ownerId = isIncomingGift ? this.rootScope.myId : message.peerId;
-        }
-        return Object.assign(Object.assign({}, baseWrap), { isIncoming: isIncomingGift, isConverted: action._ === 'messageActionStarGift' && Boolean(action.pFlags.converted), isUpgraded: action._ === 'messageActionStarGiftUnique' || Boolean(action.pFlags.upgraded), isUpgradedBySender: action._ === 'messageActionStarGift' && action.upgrade_stars !== undefined, saved, input: {
-                _: 'inputSavedStarGiftUser',
-                msg_id: saved.msg_id
-            } });
-    }
-    async wrapGiftFromWebPage(attr) {
-        return this.wrapGift(attr.gift);
+    saveGift(gift) {
+        this.saveGiftDocuments(gift);
+        return wrap(gift, this.appUsersManager.getSelf());
     }
     async getPinnedGifts(peerId) {
         const res = await this.getProfileGifts({
@@ -223,8 +127,8 @@ export default class AppGiftsManager extends AppManager {
     }
     async getProfileGifts(params) {
         var _a, _b;
-        if (params.peerId === this.rootScope.myId) {
-            await this.ensureHaveWearingGiftSlug();
+        if(params.peerId === this.rootScope.myId) {
+            this.wearingGiftSlug = this.appUsersManager.getSelf().emoji_status?.slug;
         }
         const isUser = params.peerId.isUser();
         const inputPeer = this.appPeersManager.getInputPeerById(params.peerId);
@@ -274,7 +178,7 @@ export default class AppGiftsManager extends AppManager {
     }
     wrapSavedGift(saved, peerId, inputPeer = this.appPeersManager.getInputPeerById(peerId)) {
         const isUser = peerId.isUser();
-        return Object.assign(Object.assign({}, this.wrapGift(saved.gift)), {
+        return Object.assign(Object.assign({}, this.saveGift(saved.gift)), {
             ownerId: peerId,
             input: isUser ? {
                 _: 'inputSavedStarGiftUser',
@@ -299,7 +203,7 @@ export default class AppGiftsManager extends AppManager {
         this.cachedStarGiftOptionsHash = res.hash;
         const options = [];
         for (const it of res.gifts) {
-            const gift = this.wrapGift(it);
+            const gift = this.saveGift(it);
             const isResale = gift.raw._ === 'starGift' && !!gift.raw.availability_resale;
             if (isResale) {
                 if (!!gift.raw.availability_remains) {
@@ -372,7 +276,7 @@ export default class AppGiftsManager extends AppManager {
                 }
                 this.appPeersManager.saveApiPeers(result);
                 const auctions = (result.auctions || []).map((auction) => Object.assign({}, auction, {
-                    gift: this.wrapGift(auction.gift)
+                    gift: this.saveGift(auction.gift)
                 }));
                 return Object.assign({}, result, {auctions});
             },
@@ -403,7 +307,7 @@ export default class AppGiftsManager extends AppManager {
             processResult: (result) => {
                 this.appPeersManager.saveApiPeers(result);
                 if (result.gift) {
-                    result.gift = this.wrapGift(result.gift);
+                    result.gift = this.saveGift(result.gift);
                 }
                 return result;
             }
@@ -504,7 +408,7 @@ export default class AppGiftsManager extends AppManager {
             }).catch(() => null)
         ]);
         this.appUsersManager.saveApiUsers(result.users);
-        const ret = this.wrapGift(result.gift);
+        const ret = this.saveGift(result.gift);
         if (savedResult) {
             this.appPeersManager.saveApiPeers(savedResult);
             ret.saved = savedResult.gifts[0];
@@ -580,7 +484,7 @@ export default class AppGiftsManager extends AppManager {
             limit: 51 // divisible by 3 for even grid
         });
         this.appPeersManager.saveApiPeers(res);
-        const wrappedGifts = res.gifts.map((it) => this.wrapGift(it));
+        const wrappedGifts = res.gifts.map((it) => this.saveGift(it));
         const ownedGifts = wrappedGifts.filter((it) => getPeerId(it.raw.owner_id) === this.rootScope.myId);
         if (ownedGifts.length > 0) {
             const savedGifts = await this.apiManager.invokeApiSingle('payments.getSavedStarGift', {

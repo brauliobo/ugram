@@ -634,6 +634,9 @@ What the interface reads from an entity by meaning. A value is undefined and a l
 | `storyItem.pFlags.selected_contacts` | `backend.model.story.isSelectedContacts` | `boolean` |
 | `storyItem.pFlags.edited` | `backend.model.story.isEdited` | `boolean` |
 | `allStories.pFlags.has_more` | `backend.model.story.hasMore` | `boolean` |
+| Loaded gift and current peer | `backend.model.gift.wrap` | WrappedGift |
+| Service message and current peer | `backend.model.gift.fromMessage` | WrappedGift or undefined |
+| Web page and current peer | `backend.model.gift.fromWebPage` | WrappedGift or undefined |
 | `starGift`, `starGiftUnique` | `backend.model.gift.kind` | `GiftKind` |
 | `starGiftUnique` | `backend.model.gift.isUnique` | `boolean` |
 | `starGift` | `backend.model.gift.isRegular` | `boolean` |

@@ -648,6 +648,11 @@ export class MessagesStorageAndSavingMixin {
               action.document = this.appDocsManager.saveDoc(action.document, mediaContext);
           }
           switch(action._) {
+              case 'messageActionStarGift':
+              case 'messageActionStarGiftUnique':
+              case 'messageActionStarGiftPurchaseOffer':
+                  this.appGiftsManager.saveGiftDocuments(action.gift, mediaContext);
+                  break;
               // case 'messageActionChannelEditPhoto':
               case 'messageActionChatEditPhoto':
                   // action.photo = appPhotosManager.savePhoto(action.photo, mediaContext);

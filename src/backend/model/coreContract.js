@@ -22,6 +22,7 @@ export const CORE_MODEL = {
     'documentUrl', 'downloadDetails', 'photoDownloadOptions', 'documentDownloadOptions', 'fileLocationKind',
     'isAnimated', 'isLocationBig', 'isSticker', 'isCustomEmoji', 'mimeType'
   ],
+  gift: ['wrap', 'fromMessage', 'fromWebPage'],
   dialog: [
     'kind', 'isDialog', 'getIndex', 'getIndexKey', 'pinnedIndex', 'key', 'draftsAreEqual', 'topMessageId', 'unreadCount',
     'readInboxMaxId', 'readOutboxMaxId', 'folderId', 'notifySettings'

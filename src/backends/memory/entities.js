@@ -27,6 +27,8 @@ export const MEMORY_ENTITY_TYPES = Object.freeze({
   SERVICE_MESSAGE: 'mem:serviceMessage',
   EMPTY_MESSAGE: 'mem:emptyMessage',
   MEDIA_ENVELOPE: 'mem:mediaEnvelope',
+  GIFT: 'mem:gift',
+  WEB_PAGE: 'mem:webPage',
   PHOTO: 'mem:photo',
   DOCUMENT: 'mem:document',
   AUTH_STATE: 'mem:authState',

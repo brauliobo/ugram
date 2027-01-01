@@ -77,9 +77,6 @@ export const paymentsContract = defineDomainContract({
       params: ['{invoice, info, save?}'],
       returns: 'ValidatedPaymentInfo'
     }),
-    wrapGift: command({feature: 'core'}),
-    wrapGiftFromMessage: command({feature: 'core'}),
-    wrapGiftFromWebPage: command({feature: 'core'}),
     setChannelMessagePrice: command({feature: 'payments.stars'}),
     cancelQueuedPaid: query({feature: 'payments.stars'}),
     confirmRepay: command({feature: 'payments.stars'}),

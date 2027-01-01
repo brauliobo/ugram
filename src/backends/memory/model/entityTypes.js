@@ -35,6 +35,8 @@ export const MEMORY_ENTITY_TYPE_CHECKS = Object.freeze({
   messageAction: (value) => typeof value?.actionType === 'string',
   typingAction: (value) => typeof value?.actionKind === 'string',
   messageMedia: makeEntityCheck([MEMORY_ENTITY_TYPES.MEDIA_ENVELOPE]),
+  gift: makeEntityCheck([MEMORY_ENTITY_TYPES.GIFT]),
+  webPage: makeEntityCheck([MEMORY_ENTITY_TYPES.WEB_PAGE]),
   extendedMedia: isNever,
   document,
   inputMedia: makeEntityCheck([MEMORY_ENTITY_TYPES.INPUT_MEDIA]),

@@ -55,13 +55,13 @@ export const BubblesRenderWebPageMixin = {
                         return;
                     }
                     state.processedWebPage = true;
-                    let storyAttribute, starGiftAttribute, starGiftCollectionAttribute, stickerSetAttribute;
+                    const gift = backend.model.gift.fromWebPage(webPage, backend.peers.peek(backend.session.peekMyId()));
+                    let storyAttribute, starGiftCollectionAttribute, stickerSetAttribute;
                     if(webPage.attributes) {
                         for(let i = 0; i < webPage.attributes.length; ++i) {
                             const attr = webPage.attributes[i];
                             const attrKind = mediaModel.webPageAttributeKind(attr);
                             if(!storyAttribute && attrKind === WebPageAttributeKind.STORY) storyAttribute = attr;
-                            else if(!starGiftAttribute && attrKind === WebPageAttributeKind.UNIQUE_GIFT) starGiftAttribute = attr;
                             else if(!starGiftCollectionAttribute && attrKind === WebPageAttributeKind.GIFT_COLLECTION) starGiftCollectionAttribute = attr;
                             else if(!stickerSetAttribute && attrKind === WebPageAttributeKind.STICKER_SET) stickerSetAttribute = attr;
                         }
@@ -181,7 +181,7 @@ export const BubblesRenderWebPageMixin = {
                     // const willHaveSponsoredAvatar = sponsoredMessage && (getPeerId(sponsoredMessage.from_id) !== NULL_PEER_ID || sponsoredPhoto);
                     // const willHaveSponsoredPhoto = sponsoredMessage && sponsoredMessage.pFlags.show_peer_photo && willHaveSponsoredAvatar;
                     const willHaveSponsoredPhoto = !!sponsoredPhoto;
-                    const willHaveMedia = !!(photo || doc || storyAttribute || willHaveSponsoredPhoto || starGiftAttribute || starGiftCollectionAttribute || (stickerSetAttribute && stickerSetAttribute.stickers.length));
+                    const willHaveMedia = !!(photo || doc || storyAttribute || willHaveSponsoredPhoto || gift || starGiftCollectionAttribute || (stickerSetAttribute && stickerSetAttribute.stickers.length));
                     if(willHaveMedia) {
                         preview = document.createElement('div');
                         props.media = {
@@ -276,7 +276,7 @@ export const BubblesRenderWebPageMixin = {
                         props.text = description;
                     }
                     let isSquare = false;
-                    if(willHaveSponsoredPhoto || (photo && !doc && !starGiftAttribute)) {
+                    if(willHaveSponsoredPhoto || (photo && !doc && !gift)) {
                         bubble.classList.add('photo');
                         const squareBoxSize = 48;
                         const size = (!sponsoredMessage || sponsoredMedia) && photo.sizes[photo.sizes.length - 1];
@@ -327,7 +327,7 @@ export const BubblesRenderWebPageMixin = {
                             // otherwise a web page that has no stripped thumb renders only its text.
                             autoDownloadSize: undefined
                         });
-                        if(!sponsoredMessage && !storyAttribute && photo && !doc && !starGiftAttribute) {
+                        if(!sponsoredMessage && !storyAttribute && photo && !doc && !gift) {
                             const webPageVideo = decorateWebPageVideoPreview(preview, webPage);
                             if(webPageVideo) {
                                 this.webPageVideoInfo.set(preview, webPageVideo);
@@ -357,9 +357,8 @@ export const BubblesRenderWebPageMixin = {
                             boxHeight: size.height
                         });
                     }
-                    if(starGiftAttribute) {
+                    if(gift) {
                         bubble.classList.add('gift');
-                        const gift = await backend.payments.wrapGiftFromWebPage(starGiftAttribute);
                         preview.style.width = '240px';
                         preview.style.height = '240px';
                         preview.append(createUniqueStarGiftWebPageBox({

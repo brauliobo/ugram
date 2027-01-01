@@ -191,10 +191,8 @@ export const BubblesRenderServiceMixin = {
                     s.append(container);
                 }
                 else if(actionKind === MessageActionKind.STAR_GIFT_PURCHASE_OFFER) {
-                    const [title, gift] = await Promise.all([
-                        wrapMessageActionTextNew({message, middleware}),
-                        backend.payments.wrapGift(action.gift)
-                    ]);
+                    const title = await wrapMessageActionTextNew({message, middleware});
+                    const gift = backend.model.gift.wrap(action.gift, backend.peers.peek(backend.session.peekMyId()));
                     const container = createStarGiftOfferBubble({
                         gift,
                         title,
@@ -437,7 +435,8 @@ export const BubblesRenderServiceMixin = {
                     const container = document.createElement('div');
                     container.classList.add('bubble-star-gift-container');
                     bubbleContainer.after(container);
-                    const gift = await backend.payments.wrapGiftFromMessage(message);
+                    const self = backend.peers.peek(backend.session.peekMyId());
+                    const gift = backend.model.gift.fromMessage(message, self);
                     container.append(createStarGiftBubble({
                         gift,
                         fromId: backend.model.gift.savedDetails(gift.saved).fromPeerId,
@@ -463,7 +462,7 @@ export const BubblesRenderServiceMixin = {
                                     toastNew({langPackKey: 'MessageNotFound'});
                                     return;
                                 }
-                                const upgradedGift = await backend.payments.wrapGiftFromMessage(upgradeMsg);
+                                const upgradedGift = backend.model.gift.fromMessage(upgradeMsg, self);
                                 PopupStarGiftInfo.open(upgradedGift);
                             }
                             else {
