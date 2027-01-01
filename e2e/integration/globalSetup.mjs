@@ -68,7 +68,7 @@ function createPlaywrightBuilds({stageDir, rootDir: root, viteConfig, define}) {
         sourcemap: false,
         rolldownOptions: {
           ...viteConfig.build?.rolldownOptions,
-          input: {main: resolve(root, 'index.html')}
+          input: {main: resolve(root, 'index.html'), shell: resolve(root, 'shell.html')}
         }
       }
     },
@@ -125,7 +125,7 @@ export async function ensurePlaywrightBundle() {
   const dir = await ensureCachedBundle({
     rootDir,
     bundlesRoot,
-    requiredFiles: ['web/index.html', 'seed/seed.mjs', 'node/server.mjs', 'node/sessions.mjs'],
+    requiredFiles: ['web/index.html', 'web/shell.html', 'seed/seed.mjs', 'node/server.mjs', 'node/sessions.mjs'],
     createBuilds: createPlaywrightBuilds,
     label: 'playwright'
   });
