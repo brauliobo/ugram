@@ -574,18 +574,7 @@ export const foldersAndFiltersMethods = {
       const div = document.createElement('div');
       const emoji = '📂';
       const size = 128;
-      wrapStickerEmoji({
-        div,
-        emoji: emoji,
-        width: size,
-        height: size
-      }).catch((err) => {
-        if(err?.message === 'no sticker') {
-          div.textContent = emoji;
-          return;
-        }
-        throw err;
-      });
+      void wrapStickerEmoji({div, emoji, width: size, height: size});
       placeholderContainer.prepend(div);
       const button = Button('btn-primary btn-color-primary btn-control', isUnread ? {
         text: 'ChatList.ShowAllChats'
