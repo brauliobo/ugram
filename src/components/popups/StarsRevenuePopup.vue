@@ -1,4 +1,5 @@
 <script setup>
+import StarsTransactionRow from '@components/popups/StarsTransactionRow.vue';
 import {computed, onBeforeUnmount, ref} from 'vue';
 import backend from '@backend';
 import {createI18nAdapter} from '@/vue/adapters';
@@ -9,8 +10,7 @@ import Stack from '@/vue/common/layout/Stack.vue';
 import StateBlock from '@/vue/common/layout/StateBlock.vue';
 import TextField from '@/vue/common/inputs/TextField.vue';
 import TogglePill from '@/vue/common/buttons/TogglePill.vue';
-import {numberThousandSplitterForStars} from '@helpers/number/numberThousandSplitter';
-import {formatNanoton} from '@helpers/paymentsWrapCurrencyAmount';
+import {formatWalletAmount} from '@helpers/formatWalletAmount';
 
 const props = defineProps({controller: {type: Object, required: true}, popupProps: {type: Object, required: true}});
 const i18n = createI18nAdapter();
@@ -28,14 +28,7 @@ const suggested = computed(() => props.popupProps.suggested || []);
 const loading = computed(() => props.popupProps.loading);
 const error = computed(() => props.popupProps.error);
 const available = computed(() => statusDetails.value?.availableBalance || 0);
-const availableNumber = computed(() => {
-  const value = available.value;
-  if(!value)
-    return 0;
-  if(typeof value === 'object')
-    return Number(value.amount || 0) + Number(value.nanos || 0) / 1e9;
-  return Number(value);
-});
+const availableNumber = computed(() => statusDetails.value ? backend.model.payment.formatStarsAmount(available.value) : 0);
 const withdrawalEnabled = computed(() => backend.model.payment.isWithdrawalEnabled(status.value));
 
 function t(key, args) {
@@ -44,12 +37,7 @@ function t(key, args) {
 }
 
 function formatAmount(value) {
-  if(!value)
-    return '0';
-  if(ton.value)
-    return formatNanoton(String(typeof value === 'object' ? value.amount || 0 : value));
-  const number = typeof value === 'object' ? Number(value.amount || 0) + Number(value.nanos || 0) / 1e9 : Number(value);
-  return numberThousandSplitterForStars(Math.round(number));
+  return formatWalletAmount(value, ton.value);
 }
 
 function selectTab(nextTab) {
@@ -164,13 +152,12 @@ div.stars-revenue-popup(data-testid="stars-revenue-popup")
     template(v-else-if="tab === 'transactions'")
       StateBlock(v-if="!transactions.length" kind="empty" compact :message="t('StarsRevenueNoTransactions')")
       Stack(v-else gap="xs" full-width)
-        Row.stars-revenue-row(
+        StarsTransactionRow.stars-revenue-row(
           v-for="transaction in transactions"
-          :key="transaction.id || transaction.date"
-          compact
-          single-line
-          :title="transaction.title || t('TelegramStars')"
-          :value="formatAmount(transaction.amount)"
+          :key="transaction.id"
+          :transaction="transaction"
+          :ton="ton"
+          :t="t"
         )
       Button(
         v-if="props.popupProps.onLoadMore && props.popupProps.hasMore"
@@ -191,10 +178,10 @@ div.stars-revenue-popup(data-testid="stars-revenue-popup")
             compact
             single-line
             :title="String(item.title || item.url || item.botPeerId)"
-            :value="formatAmount(item.revenue)"
+            :value="String(item.revenue)"
           )
             template(#trailing="")
-              span.stars-revenue-row-value {{ formatAmount(item.revenue) }}
+              span.stars-revenue-row-value {{ String(item.revenue) }}
               Button(
                 variant="danger"
                 size="sm"
