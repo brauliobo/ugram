@@ -11,7 +11,7 @@ import GeoPin from '@components/geoPin';
 import wrapPhoto from '@components/wrappers/photo';
 import backend from '@backend';
 import {MediaKind, WebFileKind} from '@backend/model';
-export default function wrapGeo({ messageMedia, attachmentDiv, wrapOptions, peerId, date, editDate, middleware, loadPromises, onLiveExpire }) {
+export default function wrapGeo({ messageMedia, attachmentDiv, wrapOptions, peerId, date, editDate, middleware, loadPromises, onShowLocations, onLiveExpire }) {
     const container = document.createElement('a');
     container.classList.add('geo-container', 'shimmer-bright');
     const mediaKind = backend.model.media.kind(messageMedia);
@@ -141,11 +141,20 @@ export default function wrapGeo({ messageMedia, attachmentDiv, wrapOptions, peer
         address.append(wrapEmojiText(messageMedia.address));
     }
     else if (isLive && !isLiveExpired) {
-        title.classList.add('disable-hover');
+        if(onShowLocations) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'btn-primary btn-transparent';
+            button.append(i18n('LiveLocations'));
+            button.addEventListener('click', onShowLocations);
+            title.append(button);
+        } else {
+            title.classList.add('disable-hover');
+            title.append(i18n('AttachLiveLocation'));
+        }
         address.classList.add('disable-hover');
         footer.classList.add('is-live');
         const updatedI18n = new I18n.IntlElement();
-        title.append(i18n('AttachLiveLocation'));
         address.append(updatedI18n.element);
         const timer = document.createElement('div');
         timer.classList.add('geo-footer-timer');
@@ -198,12 +207,13 @@ export default function wrapGeo({ messageMedia, attachmentDiv, wrapOptions, peer
                 container.style.setProperty('--accuracy-size', `${accuracyRadiusPx * 2}px`);
             }
             let langPackKey, langPackArgs;
-            if ((tsNow(true) - (newEditDate !== null && newEditDate !== void 0 ? newEditDate : newDate)) < 60) {
+            const elapsed = tsNow(true) - (newEditDate ?? newDate);
+            if(elapsed < 60) {
                 langPackKey = 'LocationUpdatedJustNow';
             }
             else {
                 langPackKey = 'UpdatedMinutes';
-                langPackArgs = [Math.floor((tsNow(true) - newEditDate) / 60)];
+                langPackArgs = [Math.floor(elapsed / 60)];
             }
             const timeLeft = (liveExpiration - Date.now()) / 1000;
             const strokeDashOffset = (1 - timeLeft / period) * circumference;

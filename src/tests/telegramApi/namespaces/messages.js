@@ -185,6 +185,14 @@ export default {
     return messagesResult(context, peer, window(found, params), found.length);
   },
 
+  'messages.getRecentLocations'({peer, limit}, context) {
+    const {world, me, error} = context;
+    const target = world.peerFromInput(me, peer, error);
+    const active = world.history(me, target).filter(({media, date}) =>
+      media?._ === 'messageMediaGeoLive' && date + media.period > world.now);
+    return messagesResult(context, target, active.slice(0, limit), active.length);
+  },
+
   'messages.searchSentMedia'({q, filter, limit}, context) {
     const {world, me} = context;
     const sent = world.dialogPeers(me).flatMap((peer) => world.history(me, peer))

@@ -56,6 +56,7 @@ export const messagesBindings = Object.freeze({
   searchCached: ['appMessagesManager', 'searchLocalMessages',
     ({filter, beforeId, ...query}) => [{...query, inputFilter: filter, offsetId: beforeId}]],
   sendContact: ['appMessagesManager', 'sendContact', ({payment, ...rest}) => [{...rest, confirmedPaymentResult: payment}]],
+  getLiveLocations: ['appMessagesManager', 'getRecentLocations', undefined, ({messages}) => messages],
   sendLiveLocation: ['appMessagesManager', 'sendLiveLocation'],
   sendLocation: ['appMessagesManager', 'sendLocation'],
   sendChecklist: ['appMessagesManager', 'sendOther'],

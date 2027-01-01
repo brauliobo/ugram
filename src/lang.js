@@ -1485,6 +1485,8 @@ const lang = {
     'AttachVideo': 'Video',
     'AttachGif': 'GIF',
     'AttachLocation': 'Location',
+    'LiveLocations': 'Live locations',
+    'NoLiveLocations': 'Nobody is sharing their location.',
     'AttachLiveLocation': 'Live Location',
     'AttachContact': 'Contact',
     // "AttachDocument": "File",

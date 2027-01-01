@@ -90,6 +90,7 @@ export const messagesContract = defineDomainContract({
       returns: 'HistoryPage'
     }),
     sendContact: command({feature: 'messages.contactCard'}),
+    getLiveLocations: query({feature: 'messages.location'}),
     sendLiveLocation: command({feature: 'messages.location'}),
     sendLocation: command({feature: 'messages.location'}),
     sendChecklist: command({feature: 'messages.checklist'}),

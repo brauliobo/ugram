@@ -1,3 +1,4 @@
+import {makeJpeg} from '../world/mediaBytes';
 import {groupCallsOf} from '../world/groupCalls';
 import {mediaOf} from '../world/media';
 import {stickersOf} from '../world/stickers';
@@ -5,6 +6,19 @@ import {stickersOf} from '../world/stickers';
 const KB = 1024;
 
 export default {
+  'upload.getWebFile'({location, offset, limit}, {world}) {
+    if(location._ !== 'inputWebFileGeoPointLocation') throw new Error('Expected a map thumbnail request');
+    const bytes = makeJpeg({width: location.w * location.scale, height: location.h * location.scale});
+    return {
+      _: 'upload.webFile',
+      size: bytes.length,
+      mime_type: 'image/jpeg',
+      file_type: {_: 'storage.fileJpeg'},
+      mtime: world.now,
+      bytes: bytes.slice(offset, offset + limit)
+    };
+  },
+
   'upload.getFile'({location, offset, limit}, {server, world, me, error}) {
     if(location?._ === 'inputGroupCallStream') {
       return {

@@ -322,6 +322,10 @@ export const BubblesRenderMediaExtrasMixin = {
                         peerId: backend.model.message.senderPeerId(geoMessage),
                         date: backend.model.message.date(geoMessage),
                         editDate: backend.model.message.editDate(geoMessage),
+                        onShowLocations: this.chat.isAnyGroup && backend.supports('messages.location') ? async() => {
+                            const {default: showLiveLocations} = await import('@components/popups/liveLocations');
+                            showLiveLocations(geoMessage.peerId);
+                        } : undefined,
                         onLiveExpire: (footer) => {
                             bubble.classList.add('is-message-empty');
                             timeSpan.classList.remove('hide');
