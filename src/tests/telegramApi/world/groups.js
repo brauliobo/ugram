@@ -390,6 +390,7 @@ export function listChannelParticipants(world, chat, viewerId, filter, offset = 
 
 export function removeChatUser(world, chat, actorId, userId) {
   group(chat);
+  const service = announce(world, chat, actorId, {_: 'messageActionChatDeleteUser', user_id: userId});
   chat.members.delete(userId);
   chat.formerMembers ??= new Set();
   chat.formerMembers.add(userId);
@@ -398,15 +399,7 @@ export function removeChatUser(world, chat, actorId, userId) {
   if(actorId === userId) {
     world.publish(userId, participantsUpdate);
   }
-  const updates = [participantsUpdate];
-  if(actorId !== userId) {
-    const service = announce(world, chat, actorId, {_: 'messageActionChatDeleteUser', user_id: userId});
-    updates.push(service);
-  } else {
-    const sent = world.send(actorId, chat.peer, {action: {_: 'messageActionChatDeleteUser', user_id: userId}});
-    updates.push(serviceUpdate(chat, sent));
-  }
-  return updates;
+  return [participantsUpdate, service];
 }
 
 export function editChannelBanned(world, chat, actorId, userId, bannedRights) {
