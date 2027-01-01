@@ -231,7 +231,7 @@ export function createSessionAvatarController(options, dependencies = {}) {
     try {
       const [url, startTs] = await Promise.all([
         Promise.resolve(host.caches.loadAvatar(options.peerId, photo, 'photo_video')),
-        backend.profile.getAvatarVideoStartTs(options.peerId, photo, false)
+        backend.profile.getAvatarVideoStartTs({peerId: options.peerId, photo, full: false})
       ]);
       if(token !== generation || !middleware())
         return;
