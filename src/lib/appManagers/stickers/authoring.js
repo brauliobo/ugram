@@ -1,5 +1,5 @@
 import getDocumentInput from '@appManagers/utils/docs/getDocumentInput';
-import {getStickerSetInputById, getStickerSetInputByStickerSet} from '@appManagers/utils/stickers/getStickerSetInput';
+import {getStickerSetInputByStickerSet} from '@appManagers/utils/stickers/getStickerSetInput';
 
 function toInputDocument(document) {
   return document?._ === 'inputDocument' ? document : getDocumentInput(document);
@@ -11,6 +11,7 @@ function toInputStickerSet(stickerSet) {
 
 function buildInputStickerSetItem({document, emoji, maskCoords, keywords}) {
   return {
+    _: 'inputStickerSetItem',
     flags: (maskCoords ? 1 : 0) | (keywords ? 2 : 0),
     document: toInputDocument(document),
     emoji,
@@ -30,30 +31,8 @@ export class StickersAuthoringMixin {
       offset_id: offsetId,
       limit
     });
-    const sets = result.sets || [];
-    sets.forEach((covered) => {
-      if(covered.cover) {
-        covered.cover = this.appDocsManager.saveDoc(covered.cover, {type: 'myStickerSetCover'});
-      }
-      const cacheKey = this.getCacheKey(getStickerSetInputById(covered.set));
-      const cachedSet = this.storage.getFromCache(cacheKey) || {
-        _: 'messages.stickerSet',
-        documents: [],
-        keywords: [],
-        packs: [],
-        set: covered.set
-      };
-      Object.assign(cachedSet, {
-        cover: covered.cover,
-        refreshTime: Date.now(),
-        set: covered.set
-      });
-      this.storage.setToCache(cacheKey, cachedSet);
-    });
-    return {
-      count: result.count || 0,
-      sets
-    };
+    this.saveCoveredStickerSets(result.sets);
+    return result;
   }
 
   async getMyStickerSets({limit = 100, offsetId = 0, overwrite = false} = {}) {
@@ -63,28 +42,12 @@ export class StickersAuthoringMixin {
     if(this.myStickerSetsPromise && !overwrite) {
       return this.myStickerSetsPromise;
     }
-    const promise = (async() => {
-      const allSets = [];
-      let count = 0;
-      let nextOffsetId = offsetId;
-      do {
-        const page = await this.getMyStickerSetsPage({offsetId: nextOffsetId, limit});
-        count = page.count;
-        allSets.push(...page.sets);
-        const lastSet = page.sets.at(-1)?.set;
-        const next = lastSet?.id;
-        if(!page.sets.length || allSets.length >= count || next === undefined || String(next) === String(nextOffsetId)) {
-          break;
-        }
-        nextOffsetId = next;
-      } while(true);
-      const result = {count, sets: allSets};
-      this.myStickerSets = result;
-      return result;
-    })();
+    const promise = this.collectStickerSets((offsetId) => this.getMyStickerSetsPage({offsetId, limit}), offsetId);
     this.myStickerSetsPromise = promise;
     try {
-      return await promise;
+      const result = await promise;
+      if(this.myStickerSetsPromise === promise) this.myStickerSets = result;
+      return result;
     } finally {
       if(this.myStickerSetsPromise === promise) {
         this.myStickerSetsPromise = undefined;
@@ -108,13 +71,36 @@ export class StickersAuthoringMixin {
     return stickerSet;
   }
 
-  checkShortName(shortName) {
-    return this.apiManager.invokeApi('stickers.checkShortName', {short_name: shortName}).then(() => 'available').catch((error) => {
-      if(error?.type === 'SHORT_NAME_OCCUPIED') {
-        return 'taken';
+  async prepareStickerImage({blob, width, height, emoji}) {
+    const sha256 = new Uint8Array(await crypto.subtle.digest('SHA-256', await blob.arrayBuffer()));
+    const existing = await this.appDocsManager.getDocumentByHash({sha256, size: blob.size, mimeType: blob.type});
+    if(existing) return existing;
+    const file = await this.apiFileManager.upload({file: blob, fileName: 'sticker.webp'});
+    const result = await this.apiManager.invokeApi('messages.uploadMedia', {
+      peer: {_: 'inputPeerSelf'},
+      media: {
+        _: 'inputMediaUploadedDocument',
+        pFlags: {},
+        file,
+        mime_type: blob.type,
+        attributes: [
+          {_: 'documentAttributeImageSize', w: width, h: height},
+          {_: 'documentAttributeSticker', pFlags: {}, alt: emoji, stickerset: {_: 'inputStickerSetEmpty'}}
+        ]
       }
-      return 'invalid';
     });
+    return this.appDocsManager.saveDoc(result.document);
+  }
+
+  async checkShortName(shortName) {
+    try {
+      const available = await this.apiManager.invokeApi('stickers.checkShortName', {short_name: shortName});
+      return available ? 'available' : 'taken';
+    } catch(error) {
+      if(error.type === 'SHORT_NAME_OCCUPIED') return 'taken';
+      if(error.type === 'SHORT_NAME_INVALID') return 'invalid';
+      throw error;
+    }
   }
 
   suggestShortName(title) {
@@ -130,7 +116,7 @@ export class StickersAuthoringMixin {
       title,
       short_name: shortName,
       thumb: thumb ? getDocumentInput(thumb) : undefined,
-      stickers,
+      stickers: stickers.map(buildInputStickerSetItem),
       software
     });
   }
@@ -197,7 +183,8 @@ export class StickersAuthoringMixin {
     }).then((result) => {
       if(result) {
         const cacheKey = this.getCacheKey(input);
-        this.storage.delete(cacheKey, true);
+        this.storage.delete(cacheKey);
+        delete this.names[stickerSet.short_name];
         this.myStickerSets = undefined;
         this.rootScope.dispatchEvent('stickers_deleted', stickerSet?.set || stickerSet);
       }

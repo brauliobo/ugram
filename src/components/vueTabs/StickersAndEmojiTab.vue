@@ -4,7 +4,6 @@ import {getIconContent} from '@components/icon';
 import createContextMenu from '@helpers/dom/createContextMenu';
 import Sortable from '@helpers/dom/sortable';
 import {getMiddleware} from '@helpers/middleware';
-import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import StickerMedia from '@components/vueTabs/StickerMedia.vue';
 import StickerSetPreview from '@components/vueTabs/StickerSetPreview.vue';
 import {createStickersAndEmojiController} from '@components/vueTabs/stickersAndEmojiController';
@@ -16,6 +15,9 @@ import {
 } from '@helpers/dom/emoticonReplacer';
 import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter} from '@/vue/adapters';
 import Row from '@/vue/common/layout/Row.vue';
+import {canEditPack, showStickerEditor} from '@components/popups/stickerEditor';
+import StickerCatalog from '@components/vueTabs/StickerCatalog.vue';
+import StickerPackRows from '@components/vueTabs/StickerPackRows.vue';
 import StateBlock from '@/vue/common/layout/StateBlock.vue';
 import backend from '@backend';
 
@@ -35,14 +37,14 @@ const settings = shallowRef(settingsAdapter.getSnapshot());
 const languageVersion = ref(0);
 const stickerList = ref();
 const suggestionRow = ref();
-const previewSet = ref();
+const previewSet = shallowRef();
 const contextMenuMiddleware = getMiddleware();
 const sortableMiddleware = getMiddleware();
 const controller = (props.controllerFactory || createStickersAndEmojiController)({
   eventSource: props.eventSource || backend.events,
   onError: (error) => console.error('stickers and emoji error', error)
 });
-const snapshot = ref(controller.getSnapshot());
+const snapshot = shallowRef(controller.getSnapshot());
 const unsubscribe = controller.subscribe((nextSnapshot) => snapshot.value = nextSnapshot);
 const replaceEmoticons = ref(isReplaceEmoticonsEnabled());
 const unsubscribeReplaceEmoticons = subscribeReplaceEmoticons((nextEnabled) => {
@@ -59,12 +61,6 @@ const suggestionLabel = computed(() => t(STICKER_SUGGESTION_LABELS[settings.valu
 function t(key, args) {
   languageVersion.value;
   return i18n.t(key, args);
-}
-
-function renderEmojiText(text) {
-  return (el) => {
-    el?.replaceChildren(wrapEmojiText(text));
-  };
 }
 
 function setSetting(path, value) {
@@ -221,6 +217,12 @@ div.stickers-emoji-settings(
             span.row-icon.tgico.replace(aria-hidden="true") {{ getIconContent('replace') }}
     .sidebar-left-section-caption {{ t('DynamicPackOrderInfo') }}
 
+  .sidebar-left-section-container(v-if="backend.supports('stickers')")
+    .sidebar-left
+      .sidebar-left-section
+        .sidebar-left-section-content
+          Row(clickable single-line icon="add" test-id="create-pack" @click="showStickerEditor()") {{ t('NewStickerPack') }}
+  StickerCatalog(v-if="backend.supports('stickers')" :t="t" @open="previewSet = $event")
   .sidebar-left-section-container(data-testid="stickers-installed-section")
     .sidebar-left
       .sidebar-left-section
@@ -230,19 +232,7 @@ div.stickers-emoji-settings(
           StateBlock(v-else-if="snapshot.status === 'error' && !snapshot.stickerSets.length" kind="error" :message="t('Error.AnError')" test-id="stickers-installed-error" compact)
           StateBlock(v-else-if="snapshot.status === 'empty'" kind="empty" :message="t('GroupStickers.NotFound')" role="status" test-id="stickers-installed-empty" compact)
           .stickers-installed-list(v-else ref="stickerList" data-testid="stickers-installed-list")
-            Row.stickers-set-row(
-              v-for="stickerSet in snapshot.stickerSets"
-              :key="String(stickerSet.id)"
-              clickable
-              single-line
-              :data-id="String(stickerSet.id)"
-              :test-id="'stickers-installed-set-' + String(stickerSet.id)"
-              @click="previewSet = stickerSet"
-            )
-              template(#leading="")
-                StickerMedia(:set="stickerSet" :controller-factory="mediaControllerFactory" :size="36")
-              .stickers-set-title(:ref="renderEmojiText(stickerSet.title)")
-              .stickers-set-subtitle {{ t('Stickers', [stickerSet.count]) }}
+            StickerPackRows(group="installed" :sets="snapshot.stickerSets" :t="t" :media-controller-factory="mediaControllerFactory" @open="previewSet = $event")
     .sidebar-left-section-caption {{ t('StickersBotInfo') }}
   .sidebar-left-section-container(v-if="snapshot.myStickerSets.length || snapshot.myStickersError" data-testid="stickers-owned-section")
     .sidebar-left
@@ -250,46 +240,14 @@ div.stickers-emoji-settings(
         .sidebar-left-section-content
           .sidebar-left-h2.sidebar-left-section-name {{ t('GroupStickers.MySets') }}
           StateBlock(v-if="snapshot.myStickersError" kind="error" :message="t('Error.AnError')" test-id="stickers-owned-error" compact)
-          Row.stickers-set-row(
-            v-for="stickerSet in snapshot.myStickerSets"
-            :key="'owned-' + String(stickerSet.id)"
-            clickable
-            single-line
-            :test-id="'stickers-owned-set-' + String(stickerSet.id)"
-            @click="previewSet = stickerSet"
-          )
-            template(#leading="")
-              StickerMedia(:set="stickerSet" :controller-factory="mediaControllerFactory" :size="36")
-            .stickers-set-title(:ref="renderEmojiText(stickerSet.title)")
-            .stickers-set-subtitle {{ t('Stickers', [stickerSet.count]) }}
+          StickerPackRows(group="owned" :sets="snapshot.myStickerSets" :t="t" :media-controller-factory="mediaControllerFactory" @open="canEditPack($event) ? showStickerEditor({set: $event}) : previewSet = $event")
   StickerSetPreview(
     v-if="previewSet"
     :set="previewSet"
+    :is-emoji="backend.model.media.isStickerSetEmojis(previewSet)"
     :event-source="eventSource || backend.events"
     :media-controller-factory="mediaControllerFactory"
     @close="previewSet = undefined"
     @error="(error) => console.error('sticker preview error', error)"
   )
 </template>
-
-<style scoped>
-.stickers-set-title {
-  font-size: var(--ds-text-xl);
-  font-weight: var(--ds-weight-medium);
-  line-height: var(--ds-leading-snug);
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.stickers-set-subtitle {
-  color: var(--secondary-text-color);
-  font-size: var(--ds-text-sm);
-  line-height: var(--ds-leading-snug);
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-</style>

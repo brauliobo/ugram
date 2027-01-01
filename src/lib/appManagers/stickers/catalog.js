@@ -19,20 +19,23 @@ function processFeaturedStickersResult(manager, res, unreadProp) {
 
 export class StickersCatalogMixin {
   saveCoveredStickerSets(sets) {
-    for(const covered of sets || []) {
-      const stickerSet = covered?.set || covered;
-      if(!stickerSet?.id) {
-        continue;
+    for(const covered of sets) {
+      const {set, cover, documents} = covered;
+      if(cover) {
+        covered.cover = this.appDocsManager.saveDoc(cover, {type: 'stickerSetCover', setId: set.id});
       }
-      if(covered?.cover) {
-        covered.cover = this.appDocsManager.saveDoc(covered.cover, {
-          type: 'stickerSetCover',
-          setId: stickerSet.id
-        });
+      const key = this.getCacheKey(getStickerSetInputById(set));
+      if(documents) {
+        this.saveStickerSet(covered, key);
+      } else {
+        const cached = this.storage.getFromCache(key);
+        if(cached) {
+          if(cached.set.hash !== set.hash) cached.refreshTime = 0;
+          cached.set = set;
+        }
       }
-      this.saveStickerSet(Object.assign({documents: [], packs: [], keywords: []}, covered), this.getCacheKey(getStickerSetInputById(stickerSet)));
     }
-    return sets || [];
+    return sets;
   }
 
   async getFeaturedStickersPage({hash = 0, overwrite = false} = {}) {
@@ -87,7 +90,13 @@ export class StickersCatalogMixin {
     return this.apiManager.invokeApi('messages.readFeaturedStickers', {
       id: featuredIds
     }).then((result) => {
-      featuredIds.forEach((id) => this.featuredStickersUnread.delete(id));
+      for(const page of [this.featuredStickersPage, this.featuredEmojiStickersPage]) {
+        if(page) page.unread = page.unread.filter((id) => !featuredIds.includes(id));
+      }
+      for(const id of featuredIds) {
+        this.featuredStickersUnread.delete(id);
+        this.featuredEmojiStickersUnread.delete(id);
+      }
       this.rootScope.dispatchEvent('featured_stickers_read', featuredIds);
       return result;
     });
@@ -197,20 +206,21 @@ export class StickersCatalogMixin {
     return result.sets;
   }
 
-  async getAllArchivedStickers(options = {}) {
+  async collectStickerSets(loadPage, offsetId = 0) {
     const sets = [];
-    let offsetId = options.offsetId || 0;
-    let count = 0;
-    do {
-      const page = await this.getArchivedStickers(Object.assign({}, options, {offsetId}));
-      count = page.count || 0;
-      sets.push(...(page.sets || []));
-      if(!page.has_more || page.next_offset_id === undefined || String(page.next_offset_id) === String(offsetId)) {
-        break;
+    while(true) {
+      const page = await loadPage(offsetId);
+      sets.push(...page.sets);
+      const next = page.sets.at(-1)?.set.id;
+      if(sets.length >= page.count || next === undefined || String(next) === String(offsetId)) {
+        return {count: page.count, sets};
       }
-      offsetId = page.next_offset_id;
-    } while(sets.length < count);
-    return {count, sets};
+      offsetId = next;
+    }
+  }
+
+  getAllArchivedStickers(options = {}) {
+    return this.collectStickerSets((offsetId) => this.getArchivedStickers({...options, offsetId}), options.offsetId);
   }
 
   async getMaskStickers({hash = 0, overwrite = false} = {}) {

@@ -10,7 +10,23 @@ const SYSTEM_SETS = [
   'inputStickerSetEmojiDefaultTopicIcons'
 ];
 
+function featuredPage(store, sets) {
+  const unread = sets.filter(({set}) => store.unreadIds.has(set.id)).map(({set}) => set.id);
+  return {_: 'messages.featuredStickers', pFlags: {}, hash: sets.length, count: sets.length, sets, unread};
+}
+
 export default {
+  'messages.getMaskStickers'(params, {world}) {
+    const sets = stickersOf(world).allStickerSets(true);
+    return {_: 'messages.allStickers', hash: sets.length, sets};
+  },
+
+  'messages.getOldFeaturedStickers'({offset, limit}, {world}) {
+    const store = stickersOf(world);
+    const sets = store.featuredSets({older: true});
+    return {...featuredPage(store, sets.slice(offset, offset + limit)), count: sets.length};
+  },
+
   'messages.getAllStickers'(params, {world}) {
     const sets = stickersOf(world).allStickerSets();
     return {_: 'messages.allStickers', hash: sets.length, sets};
@@ -142,15 +158,16 @@ export default {
 
   'messages.getFeaturedStickers'(params, {world}) {
     const sets = stickersOf(world).featuredSets({emojis: false});
-    return {_: 'messages.featuredStickers', pFlags: {}, hash: sets.length, count: sets.length, sets, unread: []};
+    return featuredPage(stickersOf(world), sets);
   },
 
   'messages.getFeaturedEmojiStickers'(params, {world}) {
     const sets = stickersOf(world).featuredSets({emojis: true});
-    return {_: 'messages.featuredStickers', pFlags: {}, hash: sets.length, count: sets.length, sets, unread: []};
+    return featuredPage(stickersOf(world), sets);
   },
 
-  'messages.readFeaturedStickers'() {
+  'messages.readFeaturedStickers'({id}, {world}) {
+    for(const key of id) stickersOf(world).unreadIds.delete(String(key));
     return true;
   },
 

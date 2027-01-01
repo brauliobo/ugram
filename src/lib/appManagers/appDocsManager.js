@@ -269,7 +269,11 @@ export class AppDocsManager extends AppManager {
                 size,
                 mime_type: mimeType
             },
-            processResult: (document) => this.saveDoc(document, { type: 'documentByHash' })
+            processResult: (document) => document._ === 'documentEmpty' ? undefined :
+                this.saveDoc(document, {type: 'documentByHash'}),
+            processError: (error) => {
+                if(error.type !== 'SHA256_HASH_INVALID') throw error;
+            }
         });
     }
     downloadDoc(doc, queueId, onlyCache) {

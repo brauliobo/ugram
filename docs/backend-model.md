@@ -142,7 +142,8 @@ What the interface reads from an entity by meaning. A value is undefined and a l
 | `backend.model.media.locationAccuracy` | accuracy_radius | meters |
 | `backend.model.media.webPageDetails` | site_name, display_url, cached_page, embed_\* | {siteName, displayUrl, instantView, embed} |
 | `backend.model.media.giveawayDetails` | giveaway fields | {quantity, winnersCount, unclaimedCount, additionalPeersCount, untilDate, prizeDescription, countries, channelPeerId, launchMessageId} |
-| `backend.model.media.stickerSetDetails` | short_name, installed_date, thumb_document_id, thumb_version | {shortName, installedDate, thumbDocumentId, thumbVersion} |
+| `backend.model.media.hasAttachedPacks` | has_stickers, documentAttributeHasStickers | boolean |
+| `backend.model.media.stickerSetDetails` | creator, masks, short_name, installed_date, thumb_document_id, thumb_version | {creator, masks, shortName, installedDate, thumbDocumentId, thumbVersion} |
 | `backend.model.media.withStickerSetInstalled` | installed_date | a copy of the set |
 | `backend.model.richDocument.mediaIds` | photo_id, video_id, audio_id, poster_photo_id, webpage_id | {photoId, videoId, audioId, posterPhotoId, webPageId} |
 | `backend.model.richDocument.publishedAt` | published_date | timestamp |

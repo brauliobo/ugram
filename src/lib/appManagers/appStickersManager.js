@@ -516,6 +516,7 @@ export class AppStickersManager extends AppManager {
                 archived: false
             });
             if (res) {
+                delete set.pFlags.archived;
                 set.installed_date = tsNow(true);
                 this.saveStickerSetLocal(stickerSet);
                 this.rootScope.dispatchEvent('stickers_installed', set);
@@ -550,14 +551,7 @@ export class AppStickersManager extends AppManager {
             },
             processResult: (res) => {
                 assumeType(res);
-                // forEachReverse(res.sets, (covered, idx, arr) => {
-                //   if(covered.set.pFlags.videos && !getEnvironment().IS_WEBM_SUPPORTED) {
-                //     arr.splice(idx, 1);
-                //   }
-                // });
-                res.sets.forEach((covered) => {
-                    this.saveStickerSet(Object.assign({ set: covered.set, documents: [], keywords: [], packs: [] }, covered), this.getCacheKey(getStickerSetInputById(covered.set)));
-                });
+                this.saveCoveredStickerSets(res.sets);
                 return res;
             }
         });
@@ -565,6 +559,7 @@ export class AppStickersManager extends AppManager {
         const cache = this.storage.getCache();
         for (const id in cache) {
             const { set } = cache[id];
+            if(set.pFlags.emojis || set.pFlags.masks) continue;
             if (set.title.toLowerCase().includes(query.toLowerCase()) && !res.sets.find((c) => c.set.id === set.id)) {
                 foundSaved.push({ _: 'stickerSetCovered', set, cover: null });
             }
@@ -577,7 +572,7 @@ export class AppStickersManager extends AppManager {
         for(const key in cache) {
             const item = cache[key];
             if(!item?.set?.installed_date) continue;
-            if(!!item.set.pFlags?.emojis === emojis) {
+            if(!item.set.pFlags.masks && !!item.set.pFlags.emojis === emojis) {
                 sets.push(item.set);
             }
         }
@@ -694,10 +689,11 @@ export class AppStickersManager extends AppManager {
         return emojis;
     }
     async searchStickers(query) {
-        return this.getStickersByEmoticon({
-            emoticon: await this.splitSearchQuery(query),
-            includeOurStickers: true
-        });
+        const [local, cloud] = await Promise.all([
+            this.splitSearchQuery(query).then((emoticon) => this.getStickersByEmoticon({emoticon, includeOurStickers: true})),
+            this.searchStickersPage({query})
+        ]);
+        return [...new Map([...local, ...cloud.stickers].map((doc) => [doc.id, doc])).values()];
     }
     clearRecentStickers() {
         if (this.recentStickers) {
@@ -705,9 +701,6 @@ export class AppStickersManager extends AppManager {
             this.onStickersUpdated('recent', false);
         }
         return this.apiManager.invokeApi('messages.clearRecentStickers');
-    }
-    clearRecentReactions() {
-        return this.apiManager.invokeApi('messages.clearRecentReactions');
     }
     reorderStickerSets(order, emojis, masks) {
         return this.apiManager.invokeApi('messages.reorderStickerSets', {

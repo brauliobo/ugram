@@ -17,7 +17,7 @@ export default {
 
     if(location?._ === 'inputStickerSetThumb') {
       const entry = stickersOf(world).getByInput(location.stickerset);
-      const doc = entry?.documents?.[0];
+      const doc = entry?.cover ?? entry?.documents[0];
       if(!doc) {
         throw error('LOCATION_INVALID');
       }

@@ -1,3 +1,4 @@
+import {attachedPacksButton} from '@components/mediaViewer/base/zoomAndRotate';
 import {canDeleteMessage, canForwardMessage} from '@/ui/messages/permissions';
 import MEDIA_MIME_TYPES_SUPPORTED from '@environment/mediaMimeTypesSupport';
 import cancelEvent from '@helpers/dom/cancelEvent';
@@ -299,7 +300,7 @@ export default class AppMediaViewer extends AppMediaViewerBase {
                 icon: 'download',
                 text: 'MediaViewer.Context.Download',
                 onClick: this.onDownloadClick
-            }, this.btnMenuAndroidOpen = {
+            }, attachedPacksButton(this), this.btnMenuAndroidOpen = {
                 icon: 'newtab',
                 regularText: 'Open with...',
                 onClick: () => {

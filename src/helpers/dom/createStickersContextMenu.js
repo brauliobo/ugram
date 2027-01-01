@@ -1,3 +1,4 @@
+import {showStickerEditor} from '@components/popups/stickerEditor';
 import showStickersPopup from '@components/popups/stickers';
 import createContextMenu from '@helpers/dom/createContextMenu';
 import findUpClassName from '@helpers/dom/findUpClassName';
@@ -69,6 +70,11 @@ export default function createStickersContextMenu({ listenTo, chatInput, isPack,
             onClick: () => backend.stickers.deleteRecentEmoji(getEmojiFromElement(target)),
             verify: () => { var _a; return (_a = verifyRecent === null || verifyRecent === void 0 ? void 0 : verifyRecent(target)) !== null && _a !== void 0 ? _a : false; }
         }] : [{
+            icon: 'stickers',
+            text: 'StickerAdd',
+            onClick: () => showStickerEditor({source: doc}),
+            verify: () => backend.supports('stickers') && !isGif && !isEmojis && !!doc?.sticker
+        }, {
             icon: 'stickers',
             text: 'Context.ViewStickerSet',
             onClick: () => showStickersPopup(doc.stickerSetInput, false, chatInput),

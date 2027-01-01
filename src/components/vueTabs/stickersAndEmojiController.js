@@ -33,20 +33,15 @@ export function createStickersAndEmojiController(options) {
     listeners.forEach((listener) => listener(snapshot));
   };
   const onInstalled = (set) => {
+    if(backend.model.media.isStickerSetEmojis(set) || backend.model.media.stickerSetDetails(set).masks) return;
     snapshot.stickerSets = upsertStickerSet(snapshot.stickerSets, set, true);
+    snapshot.status = 'ready';
     emit();
   };
   const onDeleted = (set) => {
-    const nextStickerSets = removeStickerSet(snapshot.stickerSets, set.id);
-    const nextMyStickerSets = removeStickerSet(snapshot.myStickerSets, set.id);
-    if(
-      nextStickerSets.length === snapshot.stickerSets.length &&
-      nextMyStickerSets.length === snapshot.myStickerSets.length
-    ) {
-      return;
-    }
-    snapshot.stickerSets = nextStickerSets;
-    snapshot.myStickerSets = nextMyStickerSets;
+    snapshot.stickerSets = removeStickerSet(snapshot.stickerSets, set.id);
+    snapshot.status = snapshot.stickerSets.length ? 'ready' : 'empty';
+    if(backend.model.media.stickerSetDetails(set).creator) void loadMyStickerSets();
     emit();
   };
   const onOrder = ({type, order}) => {
@@ -71,6 +66,10 @@ export function createStickersAndEmojiController(options) {
     if(!set?.id)
       return;
     snapshot.myStickerSets = upsertStickerSet(snapshot.myStickerSets, set);
+    if(backend.model.media.stickerSetDetails(set).installedDate) {
+      if(!snapshot.stickerSets.some((item) => item.id === set.id)) return onInstalled(set);
+      snapshot.stickerSets = snapshot.stickerSets.map((item) => item.id === set.id ? set : item);
+    }
     emit();
   };
   const onQuickReaction = () => void loadQuickReaction();

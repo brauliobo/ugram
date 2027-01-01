@@ -11,6 +11,7 @@ import mediaSizes from '@helpers/mediaSizes';
 import {i18n} from '@lib/langPack';
 import findUpClassName from '@helpers/dom/findUpClassName';
 import {attachClickEvent} from '@helpers/dom/clickEvent';
+import {canEditPack, showStickerEditor} from '@components/popups/stickerEditor';
 import {toastNew} from '@components/toast';
 import createStickersContextMenu from '@helpers/dom/createStickersContextMenu';
 import attachStickerViewerListeners from '@components/stickerViewer';
@@ -276,6 +277,13 @@ const loadStickerSet = async() => {
         copyTextToClipboard(text);
       }
     }];
+    if(rawSets.length === 1 && canEditPack(firstSet.set)) {
+      buttons.push({
+        icon: 'edit',
+        text: 'EditStickerPack',
+        onClick: () => controller.hideWithCallback(() => showStickerEditor({set: firstSet.set}))
+      });
+    }
     if(DEBUG) {
       buttons.push({
         icon: 'download',

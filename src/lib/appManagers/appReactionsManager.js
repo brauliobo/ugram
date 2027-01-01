@@ -322,6 +322,10 @@ export class AppReactionsManager extends AppManager {
     getTopReactions() {
         return this.getReactions('top');
     }
+    async clearRecentReactions() {
+        await this.apiManager.invokeApi('messages.clearRecentReactions');
+        this.reactions.recent = [];
+    }
     getRecentReactions() {
         return this.getReactions('recent');
     }

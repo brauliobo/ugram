@@ -875,6 +875,26 @@ export async function showCurrentMediaInFolder(viewer) {
   }
 }
 
+export function attachedPacksButton(viewer) {
+  return {
+    icon: 'stickers_face',
+    text: 'Context.ViewStickerSet',
+    verify: () => backend.supports('stickers') && backend.model.media.hasAttachedPacks(resolveTargetMedia(viewer)),
+    onClick: async() => {
+      const media = resolveTargetMedia(viewer);
+      try {
+        const packs = await backend.stickers.getAttachedPacks(media);
+        if(media !== resolveTargetMedia(viewer)) return;
+        if(!packs.length) return toastNew({langPackKey: 'NoStickersFound'});
+        const {default: showStickersPopup} = await import('@components/popups/stickers');
+        showStickersPopup(packs.map(({set}) => backend.model.input.stickerSetBySet(set)));
+      } catch{
+        toastNew({langPackKey: 'Error.AnError'});
+      }
+    }
+  };
+}
+
 export function buildMediaViewerContextMenuButtons(viewer) {
   return [{
     icon: 'copy',
@@ -882,7 +902,7 @@ export function buildMediaViewerContextMenuButtons(viewer) {
     className: 'media-viewer-context-copy',
     verify: () => canCopyCurrentImage(viewer),
     onClick: (e) => copyCurrentImage(viewer, e)
-  }, {
+  }, attachedPacksButton(viewer), {
     icon: 'flip_image_horizontal',
     regularText: 'Flip Horizontal',
     className: 'media-viewer-context-flip-x',

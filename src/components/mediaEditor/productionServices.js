@@ -165,7 +165,10 @@ export function createMediaEditorProductionServices() {
         backend.stickers.getStickersByEmoticon({emoticon: group?.emoticons || [], includeServerStickers: true}),
       loadRecent: () => backend.stickers.getRecentStickersStickers(),
       loadSet: set => backend.stickers.getStickerSet(backend.model.input.stickerSetRef({kind: StickerSetRefKind.ID, stickerSet: set})),
-      loadSets: () => backend.stickers.getAllStickers(),
+      async loadSets() {
+        const [stickers, masks] = await Promise.all([backend.stickers.getAllStickers(), backend.stickers.getMaskPacks()]);
+        return [...stickers.sets, ...masks.sets];
+      },
       search: query => backend.stickers.searchStickers(query)
     }
   };

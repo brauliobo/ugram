@@ -48,7 +48,7 @@ watch(
     () => props.document?.id ?? props.document,
     () => props.document?.w,
     () => props.document?.h,
-    () => props.set?.id ?? props.set
+    () => props.set
   ],
   () => void load()
 );

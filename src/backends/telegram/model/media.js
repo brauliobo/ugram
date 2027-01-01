@@ -303,6 +303,8 @@ export default Object.freeze({
   hasLargeMedia: (webPage) => !!webPage?.pFlags?.has_large_media,
   hasVideo: (media) => !!media?.pFlags?.video || !!media?.pFlags?.has_video,
   hasGeoPoint: (geo) => !!geo && geo._ !== 'geoPointEmpty',
+  hasAttachedPacks: (media) => !!media?.pFlags?.has_stickers ||
+    !!media?.attributes?.some((attribute) => attribute._ === 'documentAttributeHasStickers'),
   isStickerSetEmojis: (setOrAttr) => !!setOrAttr?.pFlags?.emojis,
   isStickerTextColor: (attr) => !!attr?.pFlags?.text_color,
   isStickerThumbConverted: (doc) => !!doc?.pFlags?.stickerThumbConverted,
@@ -468,6 +470,8 @@ export default Object.freeze({
     launchMessageId: giveaway.launch_msg_id
   },
   stickerSetDetails: (set) => set && {
+    creator: !!set.pFlags?.creator,
+    masks: !!set.pFlags?.masks,
     shortName: set.short_name,
     installedDate: set.installed_date,
     thumbDocumentId: set.thumb_document_id,
