@@ -3,7 +3,8 @@ import {createRequire} from 'node:module';
 import {installElectronHostFake} from './electronHost';
 
 const require = createRequire(import.meta.url);
-const {createAutomationEngine, AUTOMATION_CHANNELS: channels} = require('../../../electron/automationEngine.js');
+const {createAutomationEngine} = require('../../../electron/automationEngine.js');
+const {AUTOMATION_CHANNELS: channels} = require('../../../electron/multimodalConstants.js');
 
 export function installElectronAutomation() {
   installElectronHostFake();
