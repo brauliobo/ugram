@@ -8,7 +8,7 @@ import backend from '@backend';
 import {ParticipantsFilterKind} from '@backend/model';
 
 function pickOwner(chatId, futureOwner) {
-  return new Promise((resolve, reject) => {
+  return new Promise((resolve) => {
     let selected = false;
     showPickUserPopup({
       channelParticipantsFilter: (q) => backend.model.input.participantsFilter(ParticipantsFilterKind.SEARCH, q),
@@ -18,7 +18,7 @@ function pickOwner(chatId, futureOwner) {
       exceptSelf: true,
       multiSelect: false,
       onClose: () => {
-        if(!selected) reject();
+        if(!selected) resolve(undefined);
       },
       onSelect: (choices) => {
         const choice = choices[0];
@@ -51,23 +51,34 @@ export async function transferChatOwnership({chatId, userId, leave = false}) {
   if(!userId) return false;
   const peerTitle = await wrapPeerTitle({peerId: chatId.toPeerId(true)});
   const ownerTitle = await wrapPeerTitle({peerId: userId});
-  await confirmationPopup({
-    button: {langKey: 'ChatOwnershipTransfer'},
-    descriptionLangArgs: [peerTitle, ownerTitle],
-    descriptionLangKey: 'ChatOwnershipDescription',
-    titleLangKey: 'ChatOwnershipTitle'
-  });
-  return passwordPopup({
-    button: {langKey: 'Confirm'},
-    descriptionLangArgs: [peerTitle],
-    descriptionLangKey: 'ChatOwnershipPasswordDescription',
-    titleLangKey: 'ChatOwnershipPasswordTitle',
-    callback: (password) => leave ?
-      backend.chats.transferChatOwnershipAndLeave(chatId, userId, password) :
-      backend.chats.editChatCreator(chatId, userId, password)
-  });
+  try {
+    await confirmationPopup({
+      button: {langKey: 'ChatOwnershipTransfer'},
+      descriptionLangArgs: [peerTitle, ownerTitle],
+      descriptionLangKey: 'ChatOwnershipDescription',
+      rejectWithReason: true,
+      titleLangKey: 'ChatOwnershipTitle'
+    });
+  } catch(error) {
+    if(error === 'canceled' || error === 'closed') return false;
+    throw error;
+  }
+  try {
+    return await passwordPopup({
+      button: {langKey: 'Confirm'},
+      descriptionLangArgs: [peerTitle],
+      descriptionLangKey: 'ChatOwnershipPasswordDescription',
+      titleLangKey: 'ChatOwnershipPasswordTitle',
+      callback: (password) => leave ?
+        backend.chats.transferChatOwnershipAndLeave(chatId, userId, password) :
+        backend.chats.editChatCreator(chatId, userId, password)
+    });
+  } catch(error) {
+    if(error === undefined) return false;
+    throw error;
+  }
 }
 
 export function transferChatOwnershipAndLeave(options) {
-  return transferChatOwnership(Object.assign(Object.assign({}, options), {leave: true}));
+  return transferChatOwnership({...options, leave: true});
 }

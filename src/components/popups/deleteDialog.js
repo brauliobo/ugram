@@ -50,49 +50,47 @@ export default class PopupDeleteDialog {
     let buttons;
     let checkboxes;
 
-    const callbackLeave = (event, checked, flush = checkboxes && !!checked.size) => {
-      const promise = (async() => {
-        const chatId = peerId.toChatId();
-        const isCreator = await backend.chats.canTransferOwnership(chatId.toPeerId(true));
-        if(isCreator) {
-          await transferChatOwnershipAndLeave({chatId});
-        } else {
-          await backend.chats.leave(chatId.toPeerId(true));
-        }
-        if(flush) await backend.messages.flushHistory({peerId});
-      })();
-      promise.catch(() => {});
-      onSelect?.(promise);
+    const callbackLeave = async(event, checked, flush = checkboxes && !!checked.size) => {
+      const chatId = peerId.toChatId();
+      const isCreator = await backend.chats.canTransferOwnership(chatId.toPeerId(true));
+      if(isCreator) {
+        const transferred = await transferChatOwnershipAndLeave({chatId});
+        if(transferred === false) return false;
+      } else {
+        await backend.chats.leave(chatId.toPeerId(true));
+      }
+      if(flush) await backend.messages.flushHistory({peerId});
+      onSelect?.(Promise.resolve());
+      return true;
     };
-    const callbackDelete = (event, checked) => {
-      let promise;
+    const callbackDelete = async(event, checked) => {
       if(monoforumParentPeerId) {
-        promise = backend.messages.flushHistory({
+        await backend.messages.flushHistory({
           peerId: monoforumParentPeerId,
           justClear: false,
           revoke: true,
           monoforumThreadId: peerId
         });
       } else if(isSavedDialog || threadId) {
-        promise = backend.messages.flushHistory({
+        await backend.messages.flushHistory({
           peerId,
           justClear: false,
           revoke: true,
           threadOrSavedId: threadId
         });
       } else if(peerId.isUser()) {
-        promise = backend.messages.flushHistory({
+        await backend.messages.flushHistory({
           peerId,
           justClear: false,
           revoke: checkboxes ? !!checked.size : undefined
         });
       } else if(checked.size) {
-        promise = backend.chats.delete(peerId);
+        await backend.chats.delete(peerId);
       } else {
         return callbackLeave(event, checked);
       }
-      promise?.catch(() => {});
-      onSelect?.(promise);
+      onSelect?.(Promise.resolve());
+      return true;
     };
 
     switch(peerType) {

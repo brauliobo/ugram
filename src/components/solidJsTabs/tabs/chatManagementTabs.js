@@ -305,9 +305,7 @@ export const AppChatInviteLinkTab = scaffoldVueTabEventable({
 
 function openChatInviteEditor(slider, chatId, invite, onFinish) {
   const editor = slider.createTab(AppEditChatInviteLinkTab);
-  if(onFinish) {
-    editor.eventListener.addEventListener('finish', onFinish, {once: true});
-  }
+  editor.eventListener.addEventListener('finish', onFinish, {once: true});
   return editor.open({chatId, invite});
 }
 
@@ -316,7 +314,7 @@ function openChatInviteDetail(slider, chatId, chatInvite, onChanged) {
   const actions = {
     editLink: () => {
       void openChatInviteEditor(slider, chatId, chatInvite, () => {
-        onChanged?.();
+        onChanged();
         detail.close();
       });
     },
@@ -326,12 +324,12 @@ function openChatInviteDetail(slider, chatId, chatInvite, onChanged) {
         link: chatInvite.link,
         revoked: true
       });
-      onChanged?.();
+      onChanged();
       detail.close();
     },
     deleteLink: async() => {
       await backend.invites.delete(chatId.toPeerId(true), chatInvite.link);
-      onChanged?.();
+      onChanged();
       detail.close();
     }
   };
@@ -398,7 +396,7 @@ export const AppEditChatTab = scaffoldVueTab({
       },
       onDelete: async() => {
         PopupElement.createPopup(PopupDeleteDialog, payload.chatId.toPeerId(true), undefined, (promise) => {
-          promise.then(() => this.close(), () => {});
+          promise.then(() => this.close());
         });
       }
     };
