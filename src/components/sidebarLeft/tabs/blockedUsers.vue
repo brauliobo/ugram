@@ -3,7 +3,7 @@ import appDialogsManager, {DIALOG_LIST_ELEMENT_TAG} from '@lib/appDialogsManager
 import ButtonCorner from '@components/buttonCorner';
 import {attachClickEvent} from '@helpers/dom/clickEvent';
 import {getOverlayRoot} from '@helpers/appWindow';
-import {ButtonMenuSync} from '@components/buttonMenu';
+import ButtonMenuSurface from '@/vue/components/ButtonMenuSurface.vue';
 import findUpTag from '@helpers/dom/findUpTag';
 import positionMenu from '@helpers/positionMenu';
 import contextMenuController from '@helpers/contextMenuController';
@@ -25,7 +25,14 @@ const i18nAdapter = createI18nAdapter();
 const languageVersion = ref(0);
 
 let list;
-let menuElement;
+const menuElement = ref();
+const overlayRoot = getOverlayRoot();
+const menuButtons = [{
+    icon: 'lockoff',
+    text: 'Unblock',
+    onClick: () => controller.unblock(target.dataset.peerId.toPeerId()),
+    options: {listenerSetter: props.tab.listenerSetter}
+}];
 let addButton;
 let target;
 i18nAdapter.subscribe(() => {
@@ -93,18 +100,6 @@ onMounted(() => {
                 onSelect: (chosen) => controller.block(chosen[0].peerId)
             });
     }, {listenerSetter: props.tab.listenerSetter});
-    menuElement = ButtonMenuSync({
-        buttons: [{
-                icon: 'lockoff',
-                text: 'Unblock',
-                onClick: () => controller.unblock(target.dataset.peerId.toPeerId()),
-                options: {listenerSetter: props.tab.listenerSetter}
-            }]
-    });
-    menuElement.id = 'blocked-users-contextmenu';
-    menuElement.dataset.testid = 'blocked-users-contextmenu';
-    menuElement.classList.add('contextmenu');
-    getOverlayRoot().append(menuElement);
     attachContextMenuListener({
         element: props.tab.scrollable.container,
         callback: (event) => {
@@ -115,8 +110,8 @@ onMounted(() => {
                 event.preventDefault();
             if(!('touches' in event))
                 event.cancelBubble = true;
-            positionMenu(event, menuElement);
-            contextMenuController.openBtnMenu(menuElement);
+            positionMenu(event, menuElement.value);
+            contextMenuController.openBtnMenu(menuElement.value);
         },
         listenerSetter: props.tab.listenerSetter
     });
@@ -127,7 +122,6 @@ onBeforeUnmount(() => {
     lifecycle.dispose();
     controller.dispose();
     props.tab.scrollable.onScrolledBottom = null;
-    menuElement === null || menuElement === void 0 ? void 0 : menuElement.remove();
     addButton === null || addButton === void 0 ? void 0 : addButton.remove();
     props.tab.container.classList.remove('blocked-users-container');
 });
@@ -142,4 +136,7 @@ div.blocked-users-tab(data-testid="blocked-users-tab")
       .sidebar-left-section
         .sidebar-left-section-content
           div(ref="listHost" data-testid="blocked-users-list")
+Teleport(:to="overlayRoot")
+  #blocked-users-contextmenu.btn-menu.contextmenu(ref="menuElement" role="menu" data-testid="blocked-users-contextmenu")
+    ButtonMenuSurface(:buttons="menuButtons")
 </template>
