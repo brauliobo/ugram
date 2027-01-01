@@ -237,7 +237,7 @@ function getMessagesImpl(limit = 20) {
   return bubbles.slice(-max).map((bubble) => {
     const midAttr = bubble.getAttribute('data-mid');
     const peerAttr = bubble.getAttribute('data-peer-id');
-    const textEl = bubble.querySelector('.message, .translatable-message');
+    const textEl = bubble.querySelector('.translatable-message') || bubble.querySelector('.message');
     const timeEl = bubble.querySelector('.time-inner');
     return {
       mid: midAttr && /^\d+$/.test(midAttr) ? Number(midAttr) : midAttr,

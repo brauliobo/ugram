@@ -273,8 +273,11 @@ class AppSelectPeers {
       this.scrollable.attachBorderListeners();
     }
 
+    const findPeerTarget = (node) => (node instanceof Element ? node : node?.parentElement)
+      ?.closest('.row[data-peer-id], .btn-primary[data-peer-id]');
+
     attachClickEvent(this.container, async(e) => {
-      const target = e.target.closest('.row[data-peer-id], .btn-primary[data-peer-id]');
+      const target = findPeerTarget(e.target);
       if(!target) {
         return;
       }
@@ -335,7 +338,7 @@ class AppSelectPeers {
       createContextMenu({
         listenTo: this.container,
         buttons: contextMenuButtons,
-        findElement: (e) => findUpAttribute(e.target, 'data-peer-id'),
+        findElement: (e) => findPeerTarget(e.target),
         onOpen: (_e, _target) => {
           target = _target;
           key = target.dataset.peerId;

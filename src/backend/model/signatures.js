@@ -252,7 +252,7 @@ export const MODEL_SIGNATURES = {
     isMediaUnread: ['message?'],
     isNoForwards: ['message?'],
     isEditHide: ['message?'],
-    isInvertMedia: ['message?'],
+    isInvertMedia: ['message|draft?'],
     isSponsored: ['message?'],
     isSponsoredRecommended: ['sponsoredMessage?'],
     showSponsoredPeerPhoto: ['sponsoredMessage?'],

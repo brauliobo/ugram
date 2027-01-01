@@ -385,6 +385,17 @@ export const composerAndAutocompleteMethods = {
       } else if(this.willSendWebPage) {
         this.onHelperCancel();
       }
+    }).catch((err) => {
+      if(this.getWebPagePromise === promise) {
+        this.getWebPagePromise = undefined;
+      }
+      if(err?.type === 'WEBPAGE_NOT_FOUND' || err?.type === 'WEBPAGE_CURL_FAILED') {
+        if(this.willSendWebPage) {
+          this.onHelperCancel();
+        }
+        return;
+      }
+      throw err;
     });
   },
 
