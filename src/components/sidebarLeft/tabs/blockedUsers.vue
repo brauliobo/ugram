@@ -16,7 +16,7 @@ import showPickUserPopup from '@components/popups/pickUser';
 import backend from '@backend';
 const props = defineProps({
     tab: {type: Object, required: true},
-    peerIds: {type: Array, required: true}
+    page: {type: Object, required: true}
 });
 const listHost = ref();
 const caption = ref();
@@ -43,7 +43,6 @@ function t(key) {
     return i18nAdapter.t(key);
 }
 const listAdapter = {
-    count: () => (list === null || list === void 0 ? void 0 : list.childElementCount) || 0,
     has: (peerId) => !!(list === null || list === void 0 ? void 0 : list.querySelector(`[data-peer-id="${peerId}"]`)),
     add: (peerId, append) => {
         const dialogElement = appDialogsManager.addDialogNew({
@@ -78,8 +77,7 @@ async function updateSubtitle(dialogElement, peerId) {
         dialogElement.dom.lastMessageSpan.append(username ? '@' + username : getUserStatusString(user));
 }
 const controller = createBlockedUsersController({
-    peerIds: props.peerIds,
-    getBlocked: (offset, limit) => backend.users.getBlocked(offset, limit),
+    page: props.page,
     toggleBlock: (peerId, block) => backend.users.setBlocked({peerId, blocked: block}),
     list: listAdapter,
     eventSource: backend.events

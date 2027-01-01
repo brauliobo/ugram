@@ -3,9 +3,8 @@ import { subscribeToRootScopeEvent } from '@/vue/adapters/rootScope';
 import backend, {BACKEND_EVENTS} from '@backend';
 export function createBlockedUsersController(options) {
     const lifecycle = createAdapterLifecycle();
-    const loadCount = 50;
+    let page = options.page;
     let loading = false;
-    let canLoadMore = true;
     const add = (peerId, append) => {
         if (!options.list.has(peerId))
             options.list.add(peerId, append);
@@ -20,7 +19,7 @@ export function createBlockedUsersController(options) {
     };
     subscribeToRootScopeEvent(BACKEND_EVENTS.PEER_BLOCK, onPeerBlock, lifecycle, options.eventSource);
     const start = () => {
-        options.peerIds.forEach((peerId) => add(peerId, true));
+        page.items.forEach((peerId) => add(peerId, true));
     };
     const block = (peerId) => {
         void options.toggleBlock(peerId, true);
@@ -29,17 +28,14 @@ export function createBlockedUsersController(options) {
         void options.toggleBlock(peerId, false);
     };
     const loadMore = async() => {
-        if (loading || !canLoadMore || lifecycle.disposed)
+        if (loading || page.isEnd || lifecycle.disposed)
             return;
         loading = true;
         try {
-            const result = await options.getBlocked(options.list.count(), loadCount);
+            page = await backend.users.getBlocked({cursor: page.nextCursor, limit: 50});
             if (lifecycle.disposed)
                 return;
-            result.peerIds.forEach((peerId) => add(peerId, true));
-            if (result.peerIds.length < loadCount || options.list.count() === result.count) {
-                canLoadMore = false;
-            }
+            page.items.forEach((peerId) => add(peerId, true));
         }
         finally {
             loading = false;
@@ -52,7 +48,6 @@ export function createBlockedUsersController(options) {
         loadMore,
         dispose() {
             lifecycle.dispose();
-            canLoadMore = false;
         }
     };
 }

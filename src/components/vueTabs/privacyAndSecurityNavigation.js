@@ -53,8 +53,8 @@ export function createPrivacyAndSecurityNavigationController(options) {
   };
 
   return {
-    openBlockedUsers(peerIds) {
-      open(PRIVACY_NAVIGATION_TARGETS.blockedUsers, {peerIds});
+    openBlockedUsers(page) {
+      open(PRIVACY_NAVIGATION_TARGETS.blockedUsers, {page});
     },
     openTwoFactor(state) {
       const unconfirmedEmailPattern = backend.model.auth.passwordDetails(state)?.unconfirmedEmailPattern;

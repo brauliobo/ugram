@@ -221,7 +221,7 @@ export const AppBlockedUsersTab = scaffoldVueTab({
         middleware: this.middlewareHelper.get(),
         scrollable: this.scrollable
       },
-      peerIds: payload.peerIds
+      page: payload.page
     };
   },
   onOpenAfterTimeout: function() {

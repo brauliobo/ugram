@@ -474,13 +474,15 @@ export class UsersContactsMixin {
     return result;
   }
 
-  getBlocked(offset = 0, limit = 0) {
+  getBlocked(offset = 0, limit) {
     return this.apiManager.invokeApiSingle('contacts.getBlocked', {offset, limit}).then((contactsBlocked) => {
       this.saveApiUsers(contactsBlocked.users);
       this.appChatsManager.saveApiChats(contactsBlocked.chats);
-      const count = contactsBlocked._ === 'contacts.blocked' ? contactsBlocked.users.length + contactsBlocked.chats.length : contactsBlocked.count;
-      const peerIds = contactsBlocked.users.map((u) => u.id.toPeerId()).concat(contactsBlocked.chats.map((c) => c.id.toPeerId(true)));
-      return {count, peerIds};
+      const items = contactsBlocked.blocked.map((entry) => getPeerId(entry.peer_id));
+      const total = contactsBlocked._ === 'contacts.blocked' ? items.length : contactsBlocked.count;
+      const nextOffset = offset + items.length;
+      const isEnd = !items.length || nextOffset >= total;
+      return {items, total, nextCursor: isEnd ? undefined : nextOffset, isEnd};
     });
   }
 

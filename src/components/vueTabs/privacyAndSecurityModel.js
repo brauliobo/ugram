@@ -79,7 +79,6 @@ export function createPrivacyAndSecurityController(options) {
     let snapshot = {
         loading: false,
         webAuthorizations: [],
-        blockedPeerIds: [],
         privacyRows: Object.fromEntries(PRIVACY_AND_SECURITY_ROWS.map(({ key }) => [key, LOADING_ROW])),
         newChatsEnabled: false,
         sensitiveVisible: false,
@@ -130,8 +129,7 @@ export function createPrivacyAndSecurityController(options) {
         }
     };
     const refreshBlocked = () => loadSection('users.block', async() => {
-        const blocked = await backend.users.getBlocked();
-        return {blockedPeerIds: blocked.peerIds, blockedCount: blocked.count};
+        return {blocked: await backend.users.getBlocked({limit: 50})};
     });
     const refreshWebAuthorizations = () => loadSection('account.webAuth', async() => ({
         webAuthorizations: await backend.account.getWebSessions()

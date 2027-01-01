@@ -346,18 +346,18 @@ div.privacy-and-security-settings(data-testid="privacy-and-security-settings" :a
       .sidebar-left-section
         .sidebar-left-section-content
           label.row.row-with-padding.row-with-icon.no-subtitle.row-clickable.hover-effect(
-            v-if="snapshot.blockedCount !== undefined"
+            v-if="snapshot.blocked"
             data-testid="privacy-row-blocked-users"
             tabindex="0"
             role="button"
-            @click="navigationController.openBlockedUsers(snapshot.blockedPeerIds)"
-            @keydown.enter="navigationController.openBlockedUsers(snapshot.blockedPeerIds)"
-            @keydown.space.prevent="navigationController.openBlockedUsers(snapshot.blockedPeerIds)"
+            @click="navigationController.openBlockedUsers(snapshot.blocked)"
+            @keydown.enter="navigationController.openBlockedUsers(snapshot.blocked)"
+            @keydown.space.prevent="navigationController.openBlockedUsers(snapshot.blocked)"
           )
             Icon.row-icon.tgico-deleteuser(name="deleteuser")
             .row-title-row.row-row
               .row-title {{ t('BlockedUsers') }}
-              .row-title.row-title-right.row-title-right-secondary {{ t(snapshot.blockedCount ? 'PrivacySettingsController.UserCount' : 'BlockedEmpty', snapshot.blockedCount ? [snapshot.blockedCount] : [0]) }}
+              .row-title.row-title-right.row-title-right-secondary {{ t(snapshot.blocked.total ? 'PrivacySettingsController.UserCount' : 'BlockedEmpty', snapshot.blocked.total ? [snapshot.blocked.total] : [0]) }}
 
           label.row.row-with-padding.row-with-icon.no-subtitle.row-clickable.hover-effect(
             v-if="snapshot.webAuthorizations.length"
