@@ -198,7 +198,10 @@ export default defineConfig({
     assetsDir: '',
     copyPublicDir: false,
     emptyOutDir: true,
-    modulePreload: {polyfill: false},
+    modulePreload: {
+      polyfill: false,
+      resolveDependencies: (_, deps, {hostType}) => hostType === 'html' ? deps : []
+    },
     minify: NO_MINIFY ? false : undefined,
     rolldownOptions: {
       input: {
