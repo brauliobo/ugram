@@ -1,9 +1,6 @@
-const frozenCache = new WeakSet();
+import isObjectLiteral from '@helpers/object/isObjectLiteral';
 
-function isPlainObject(value) {
-  const proto = Object.getPrototypeOf(value);
-  return proto === Object.prototype || proto === null;
-}
+const frozenCache = new WeakSet();
 
 export function freezeForDev(value) {
   if(!value || typeof value !== 'object') {
@@ -26,7 +23,7 @@ export function freezeForDev(value) {
     }
     return value;
   }
-  if(!isPlainObject(value) || typeof value.then === 'function') {
+  if(!isObjectLiteral(value) || typeof value.then === 'function') {
     return value;
   }
   frozenCache.add(value);

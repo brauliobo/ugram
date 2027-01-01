@@ -1,3 +1,5 @@
+import isObjectLiteral from '@helpers/object/isObjectLiteral';
+
 const hasOwn = Object.prototype.hasOwnProperty;
 
 const isPlainObject = (value) => value !== null &&
@@ -170,10 +172,11 @@ export default function reconcileValue(current, next) {
   return reconcileValueWithStatus(current, next).value;
 }
 
+/** Updates `current` in place. An object it starts from is a copy: `next` stays the caller's. */
 export function assignObject(current, next) {
   if(Object.is(current, next)) return current;
   if(!isPlainObject(current) || !isPlainObject(next) || Array.isArray(current) || Array.isArray(next)) {
-    return next;
+    return isObjectLiteral(next) ? {...next} : next;
   }
   for(const key in current) {
     if(hasOwn.call(current, key) && !(key in next)) {

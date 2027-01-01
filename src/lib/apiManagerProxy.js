@@ -15,6 +15,7 @@ import {forgetLoadedURL} from '@helpers/dom/loadedUrlCache';
 import {getCurrentAccount} from '@lib/accounts/getCurrentAccount';
 import getProxiedManagers, {createProxiedManagersForAccount} from '@lib/getProxiedManagers';
 import {setTelegramInvoker, setTelegramProxy, setTelegramRootScope} from '@/backends/telegram/transport';
+import {freezeInvokeResultForDev} from '@/backends/telegram/devFreeze';
 import noop from '@helpers/noop';
 import AccountController from '@lib/accounts/accountController';
 import {getPeerDisplayName} from '@helpers/peerDisplayName';
@@ -280,21 +281,38 @@ export class ApiManagerProxy extends MTProtoMessagePort {
 
   invoke(type, payload, ack, ...rest) {
     if(type === 'manager' && !ack && payload && rest.length === 0) {
-      if(payload.name === 'dialogsStorage' && payload.method === 'getFolderUnreadCount') {
-        return this.getFolderUnreadCountBatched(payload);
-      }
-      if(payload.name === 'appNotificationsManager' && payload.method === 'isPeerLocalMuted') {
-        return this.getPeerLocalMutedCached(payload);
-      }
-      if(payload.name === 'dialogsStorage' && payload.method === 'getForumTopic') {
-        return this.getForumTopicCached(payload);
-      }
-      const resolved = this.tryResolveCachedManagerCall(payload);
-      if(resolved !== undefined) {
-        return resolved;
+      const answer = this.answerFromTab(payload);
+      if(answer !== undefined) {
+        return answer;
       }
     }
     return super.invoke(type, payload, ack, ...rest);
+  }
+
+  answerFromTab(payload) {
+    if(payload.name === 'dialogsStorage' && payload.method === 'getFolderUnreadCount') {
+      return this.getFolderUnreadCountBatched(payload);
+    }
+    if(payload.name === 'appNotificationsManager' && payload.method === 'isPeerLocalMuted') {
+      return this.getPeerLocalMutedCached(payload);
+    }
+    if(payload.name === 'dialogsStorage' && payload.method === 'getForumTopic') {
+      return this.getForumTopicCached(payload);
+    }
+    return this.tryResolveCachedManagerCall(payload);
+  }
+
+  /**
+   * A manager call of the backend. In development what the worker answers is frozen;
+   * what the tab answers from its own mirrors stays theirs to update.
+   */
+  invokeForBackend(payload, ack) {
+    const answer = ack ? undefined : this.answerFromTab(payload);
+    if(answer !== undefined) {
+      return answer;
+    }
+    const result = super.invoke('manager', payload, ack);
+    return import.meta.env.PROD ? result : freezeInvokeResultForDev(result, ack);
   }
 
   getAppConfig(overwrite) {
@@ -408,7 +426,7 @@ Object.assign(
 );
 
 const apiManagerProxy = new ApiManagerProxy();
-setTelegramInvoker((payload, ack) => apiManagerProxy.invoke('manager', payload, ack));
+setTelegramInvoker((payload, ack) => apiManagerProxy.invokeForBackend(payload, ack));
 setTelegramProxy(apiManagerProxy);
 setTelegramRootScope(rootScope);
 MOUNT_CLASS_TO.apiManagerProxy = apiManagerProxy;

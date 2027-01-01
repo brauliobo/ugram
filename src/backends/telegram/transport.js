@@ -1,5 +1,4 @@
 import {getCurrentAccount} from '@lib/accounts/getCurrentAccount';
-import {freezeInvokeResultForDev} from './devFreeze';
 
 let telegramInvoker = null;
 let telegramProxy = null;
@@ -213,16 +212,12 @@ export function invokeTelegramManager(managerName, methodName, args, context) {
   }
   const accountNumber = context.all ? undefined : (context.accountNumber ?? getCurrentAccount());
   const ack = Boolean(context.ack);
-  const result = telegramInvoker({
+  return telegramInvoker({
     name: managerName,
     method: methodName,
     args,
     accountNumber
   }, ack);
-  if(!import.meta.env.PROD) {
-    return freezeInvokeResultForDev(result, ack);
-  }
-  return result;
 }
 
 export function createManagerService(bindings, context) {
