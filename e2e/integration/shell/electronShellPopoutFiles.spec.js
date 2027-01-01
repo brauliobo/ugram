@@ -77,17 +77,20 @@ test('renders platform window controls, pops out chat and media views, and saves
   const viewer = page.locator('.media-viewer-whole.active');
   await expect(viewer).toBeVisible();
 
-  const getMessagesPromise = telegram.request('messages.getMessages');
+  await expect(viewer.locator('.media-viewer-movers video')).toHaveJSProperty('videoWidth', 64);
+  await telegram.request('messages.search', ({filter}) => filter._ === 'inputMessagesFilterPhotoVideo');
   world.files.expire(photoSent.message);
   await viewer.locator('.media-viewer-switcher-left').click();
   await expect(viewer.locator('.media-viewer-caption')).toContainText('Release screenshot');
-  await getMessagesPromise;
 
   const viewerImg = viewer.locator('.media-viewer-movers img').last();
   await expect.poll(() => viewerImg.evaluate((el) => el.complete && el.naturalWidth)).toBe(1200);
 
+  expect(telegram.requestsOf('upload.getFile').some(({error}) => error?.type === 'FILE_REFERENCE_EXPIRED')).toBe(true);
+  expect(telegram.requestsOf('messages.getMessages')).not.toHaveLength(0);
+
   // Trigger native Save As from MediaViewer context menu -> writes full image bytes via Electron host
-  await viewer.locator('.media-viewer-mover').first().click({button: 'right'});
+  await viewerImg.click({button: 'right'});
   const viewerMenu = page.locator('.btn-menu.active');
   await expect(viewerMenu).toBeVisible();
   await viewerMenu.locator('.btn-menu-item', {hasText: 'Save As'}).click();
@@ -98,7 +101,7 @@ test('renders platform window controls, pops out chat and media views, and saves
     kind: 'saveFileAs',
     mimeType: 'image/jpeg'
   });
-  expect(savedFiles[0].bytesLength).toBeGreaterThan(0);
+  expect(savedFiles[0].size).toBeGreaterThanOrEqual(80_000);
 
   await page.keyboard.press('Escape');
   await expect(viewer).toHaveCount(0);

@@ -12,25 +12,11 @@ export function installElectronHostFake({platform = 'linux', isCustomWindow = pl
     contentProtection: []
   };
 
-  const toByteLength = (data) => {
-    if(!data) return 0;
-    if(typeof data.byteLength === 'number') return data.byteLength;
-    if(typeof data.length === 'number') return data.length;
-    return 0;
-  };
-
-  const saveRecord = (kind, options = {}) => {
-    const fileName = options.fileName || options.displayName || 'download';
-    const record = {
-      kind,
-      fileName,
-      displayName: options.displayName || fileName,
-      mimeType: options.mimeType || '',
-      bytesLength: toByteLength(options.data),
-      filePath: `/tmp/ugram-downloads/${fileName}`
-    };
-    log.savedFiles.push(record);
-    return Promise.resolve({ok: true, canceled: false, cancelled: false, filePath: record.filePath});
+  const saveRecord = async(kind, {fileName, displayName, mimeType, data}) => {
+    const filePath = `/tmp/downloads/${fileName}`;
+    const size = data.byteLength;
+    log.savedFiles.push({kind, fileName, displayName, mimeType, size, filePath});
+    return {ok: true, canceled: false, filePath, fileName, size};
   };
 
   window.__electronHostLog = log;
@@ -75,7 +61,7 @@ export function installElectronHostFake({platform = 'linux', isCustomWindow = pl
     },
     downloads: {
       async getDownloadsDir() {
-        return '/tmp/ugram-downloads';
+        return '/tmp/downloads';
       },
       async openFile(filePath) {
         log.openedFiles.push({action: 'openFile', filePath});
