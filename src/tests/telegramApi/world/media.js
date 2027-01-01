@@ -1,3 +1,4 @@
+import {webPagesOf} from './richText';
 import {peerUser} from './entities.js';
 import {
   makeDocumentBytes,
@@ -557,6 +558,12 @@ export class MediaStore {
   materializeInputMedia(userId, inputMedia, error) {
     const pFlags = inputMedia?.pFlags || {};
     switch(inputMedia?._) {
+      case 'inputMediaWebPage': {
+        const webpage = webPagesOf(this.world).get(inputMedia.url);
+        if(!webpage) throw error('MEDIA_INVALID');
+        const {force_large_media, force_small_media} = pFlags;
+        return {_: 'messageMediaWebPage', pFlags: {force_large_media, force_small_media}, webpage};
+      }
       case 'inputMediaUploadedPhoto': {
         const bytes = this.assembleUpload(userId, inputMedia.file, error);
         const dims = sniffImageDimensions(bytes) ?? {w: 160, h: 120};
