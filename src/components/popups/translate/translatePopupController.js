@@ -40,7 +40,7 @@ export function createTranslatePopupModel(options) {
       loading,
       error,
       original: options.message ? {
-        text: options.message.message,
+        text: backend.model.message.text(options.message),
         entities: options.message.totalEntities
       } : options.textWithEntities,
       translation
@@ -78,7 +78,7 @@ export function createTranslatePopupModel(options) {
   return {
     getSnapshot,
     getLanguageLabel: (value) => i18n.t(`Language.${value}`),
-    getSourceText: () => options.message?.message || options.textWithEntities?.text || '',
+    getSourceText: () => backend.model.message.text(options.message) || options.textWithEntities?.text || '',
     translate,
     selectLanguage,
     copyTranslation: () => {

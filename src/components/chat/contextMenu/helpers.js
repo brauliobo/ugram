@@ -223,7 +223,8 @@ export async function getSelectedMessagesText(ctx) {
   }
   let rawMessages;
   if(ctx.isSponsored) {
-    rawMessages = [ctx.sponsoredMessage];
+    const {message, entities} = ctx.sponsoredMessage;
+    return message ? prepareTextWithEntitiesForCopying([{text: message, entities}], []) : undefined;
   } else if(!ctx.chat.selection.isSelecting) {
     const message = ctx.getMessageWithText();
     if(!message) {
@@ -234,7 +235,7 @@ export async function getSelectedMessagesText(ctx) {
     rawMessages = await ctx.chat.selection.getSelectedMessages();
   }
   const messages = rawMessages
-    .filter((message) => message?.message)
+    .filter((message) => backend.model.message.text(message))
     .sort((a, b) => backend.model.message.date(a) - backend.model.message.date(b) || backend.model.message.id(a) - backend.model.message.id(b));
   const meta = messages.length > 1 ? await Promise.all(messages.map(async(message) => {
     const peerTitle = await getPeerTitle({
@@ -250,7 +251,7 @@ export async function getSelectedMessagesText(ctx) {
     return peerTitle + ', [' + date + ']';
   })) : [];
   return prepareTextWithEntitiesForCopying(messages.map((message) => ({
-    text: message.message,
+    text: backend.model.message.text(message),
     entities: message.totalEntities || message.entities
   })), meta);
 }
@@ -308,7 +309,7 @@ export async function getPollTextWithEntities(ctx, message) {
   }
   const solution = backend.model.poll.solution(results);
   const parts = [
-    backend.model.input.textWithEntities(message.message, message.entities),
+    backend.model.input.textWithEntities(backend.model.message.text(message), message.entities),
     lineBreak,
     poll.question,
     lineBreak,
@@ -335,5 +336,5 @@ export async function getMessageLanguage(ctx) {
     }
     return detectLanguageForTranslation(text);
   }
-  return detectLanguageForTranslation(ctx.message.message);
+  return detectLanguageForTranslation(backend.model.message.text(ctx.message));
 }

@@ -74,14 +74,14 @@ function rightsDiff(prev, next, mapKey) {
 }
 
 function messageContent(message) {
-  return backend.model.message.isRegular(message) ? richText(message.message, message.entities) : null;
+  return backend.model.message.isRegular(message) ? richText(backend.model.message.text(message), message.entities) : null;
 }
 
 function messageDiff(channelId, previous, next, options = {}) {
   const previousPhoto = getPhoto(previous);
   const nextPhoto = getPhoto(next);
   const changedPhoto = previousPhoto?.id !== nextPhoto?.id;
-  const changedText = previous?.message !== next?.message || !deepEqual(previous?.entities, next?.entities);
+  const changedText = backend.model.message.text(previous) !== backend.model.message.text(next) || !deepEqual(previous?.entities, next?.entities);
   return stack(
     changedPhoto && diff(photo(nextPhoto), photo(previousPhoto), true),
     changedText && diff(messageContent(next), messageContent(previous)),
@@ -129,7 +129,7 @@ const resolvers = {
     const messagePhoto = getPhoto(action.message);
     return ['pinned', 'AdminRecentActionMessage.UpdatePinnedMessage', stack(
       messagePhoto && diff(pinned && photo(messagePhoto), !pinned && photo(messagePhoto), true),
-      action.message?.message && diff(pinned && messageContent(action.message), !pinned && messageContent(action.message)),
+      backend.model.message.text(action.message) && diff(pinned && messageContent(action.message), !pinned && messageContent(action.message)),
       preview(channelId, action.message, pinned ? 'added' : 'removed', pinned ? 'AdminRecentActions.ViewPinned' : 'AdminRecentActions.ViewUnpinned')
     )];
   },

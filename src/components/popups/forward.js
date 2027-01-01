@@ -79,7 +79,7 @@ export default async function showForwardPopup(peerIdMids, _onSelect, noTopics, 
       messageCount += mids.length;
       for(const mid of mids) {
         const msg = await backend.messages.get({peerId: fromPeerId.toPeerId(), messageId: mid});
-        if(msg?.media && msg?.message) {
+        if(msg?.media && backend.model.message.text(msg)) {
           hasCaptions = true;
         }
       }

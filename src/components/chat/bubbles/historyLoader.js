@@ -280,7 +280,7 @@ export const BubblesHistoryLoaderMixin = {
               prevGroupedId = groupedId;
               let add = 1;
               if(!groupedId && (msgKind === MessageKind.SERVICE ||
-                  (msgKind === MessageKind.REGULAR && !msg.media && msg.message.length < 100))) {
+                  (msgKind === MessageKind.REGULAR && !msg.media && backend.model.message.text(msg).length < 100))) {
                   add = 0.2;
               }
               this.messagesSinceLastSponsored += add;

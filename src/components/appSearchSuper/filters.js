@@ -152,17 +152,17 @@ export async function processUrlFilter(searchSuper, {message, promises, middlewa
     let display_url;
     let sliced;
     if(!entity) {
-      const match = matchUrl(message.message);
+      const match = matchUrl(backend.model.message.text(message));
       if(!match) {
         return;
       }
       url = match[0];
     } else {
-      sliced = message.message.slice(entity.offset, entity.offset + entity.length);
+      sliced = backend.model.message.text(message).slice(entity.offset, entity.offset + entity.length);
     }
     url = backend.model.entity.kind(entity) === EntityKind.TEXT_URL ? entity.url : (url || sliced);
     display_url = url;
-    const same = message.message === url;
+    const same = backend.model.message.text(message) === url;
     if(!url.match(/^(ftp|http|https):\/\//)) {
       display_url = 'https://' + url;
       url = url.includes('@') ? url : 'https://' + url;
@@ -171,7 +171,7 @@ export async function processUrlFilter(searchSuper, {message, promises, middlewa
     webPage = backend.model.input.webPagePreview({
       url,
       displayUrl: display_url,
-      description: same ? undefined : message.message
+      description: same ? undefined : backend.model.message.text(message)
     });
   }
   if(backend.model.media.webPageKind(webPage) === WebPageKind.EMPTY) {

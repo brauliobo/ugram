@@ -269,9 +269,9 @@ export function buildMessageButtons(ctx) {
           assumeType(ctx.message);
           backend.messages.edit({
             peerId: ctx.message.peerId,
-            messageId: ctx.message.mid,
+            messageId: backend.model.message.id(ctx.message),
             scheduled: true,
-            text: ctx.message.message,
+            text: backend.model.message.text(ctx.message),
             scheduleDate: ctx.chat.input.scheduleDate,
             scheduleRepeatPeriod: ctx.chat.input.scheduleRepeatPeriod,
             entities: ctx.message.entities
@@ -289,7 +289,7 @@ export function buildMessageButtons(ctx) {
         return !backend.model.message.isEphemeral(ctx.message) &&
           !backend.model.message.isOutgoing(ctx.message) &&
           !!ctx.chat.input.messageInput &&
-          !!ctx.message.message &&
+          !!backend.model.message.text(ctx.message) &&
           ctx.isTextSelected &&
           !ctx.isTextFromMultipleMessagesSelected &&
           (!ctx.chat.peerTranslation.enabled() || backend.model.message.isOut(ctx.message)) &&
@@ -420,16 +420,16 @@ export function buildMessageButtons(ctx) {
       text: 'Copy',
       onClick: ctx.onCopyClick,
       verify: () => (backend.model.message.isEphemeral(ctx.message) || !ctx.noForwards) &&
-        !!ctx.message.message &&
+        !!backend.model.message.text(ctx.message) &&
         !ctx.isTextSelected &&
-        (!ctx.isAnchorTarget || ctx.message.message !== ctx.target.innerText)
+        (!ctx.isAnchorTarget || backend.model.message.text(ctx.message) !== ctx.target.innerText)
     },
     {
       icon: 'copy',
       text: 'Chat.CopySelectedText',
       onClick: ctx.onCopyClick,
       verify: () => (backend.model.message.isEphemeral(ctx.message) || !ctx.noForwards) &&
-        !!ctx.message.message &&
+        !!backend.model.message.text(ctx.message) &&
         ctx.isTextSelected
     },
     copyMediaButton,
@@ -441,7 +441,7 @@ export function buildMessageButtons(ctx) {
         if(!ctx.isSelected || (ctx.noForwards && !ctx.selectedMessages?.every((m) => backend.model.message.isEphemeral(m)))) {
           return false;
         }
-        return ctx.selectedMessages.some((message) => message?.message);
+        return ctx.selectedMessages.some((message) => backend.model.message.text(message));
       },
       notDirect: () => true,
       withSelection: true
@@ -478,7 +478,7 @@ export function buildMessageButtons(ctx) {
         const selection = getAppWindow().getSelection();
         ctx.chat.initSearch({query: selection.toString()});
       },
-      verify: () => !!ctx.message.message && ctx.isTextSelected
+      verify: () => !!backend.model.message.text(ctx.message) && ctx.isTextSelected
     },
     {
       icon: isGif ? 'gifs' : 'favourites',

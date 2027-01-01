@@ -65,7 +65,7 @@ export function getMessageTextForCopy(message) {
         return { text: '', html: '' };
     }
     return prepareTextWithEntitiesForCopying({
-        text: message.message,
+        text: backend.model.message.text(message),
         entities: message.entities
     });
 }

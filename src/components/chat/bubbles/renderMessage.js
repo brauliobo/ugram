@@ -229,7 +229,7 @@ export const BubblesRenderMessageMixin = {
               messageWithMessage = groupedTextMessage;
           }
           else {
-              context.messageMessage = message.message;
+              context.messageMessage = backend.model.message.text(message);
               // totalEntities = message.entities;
               totalEntities = message.totalEntities;
               messageWithMessage = message;
@@ -436,11 +436,11 @@ export const BubblesRenderMessageMixin = {
               setInnerHTML(messageDiv, richText);
           }
           const canShowPreviousMessage = ((originalMessage) => {
-              if(!msgModel.isRegular(originalMessage) || !originalMessage.message)
+              if(!msgModel.isRegular(originalMessage) || !backend.model.message.text(originalMessage))
                   return false;
               if(!isMessage)
                   return false;
-              return (message.message !== originalMessage.message ||
+              return (backend.model.message.text(message) !== backend.model.message.text(originalMessage) ||
                   !deepEqual(message.entities, originalMessage.entities));
           });
           if(canShowPreviousMessage(originalMessage)) {
@@ -448,7 +448,7 @@ export const BubblesRenderMessageMixin = {
                   setColorPeerId: colorOriginalMessagePeerId,
                   title: i18n('AdminRecentActions.PreviousMessage'),
                   quote: {
-                      text: originalMessage.message,
+                      text: backend.model.message.text(originalMessage),
                       entities: originalMessage.entities
                   },
                   middleware

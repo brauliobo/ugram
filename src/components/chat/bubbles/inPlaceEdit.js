@@ -13,7 +13,7 @@ import backend from '@backend';
 import {EntityKind, KeyboardMarkupKind} from '@backend/model';
 
 function isEmojiOnlyMessage(message) {
-  const text = message?.message;
+  const text = backend.model.message.text(message);
   if(typeof text !== 'string' || !text.trim() || message?.media || message?.factcheck) {
     return false;
   }
@@ -88,7 +88,7 @@ function canPatchBubbleTextInPlace(bubbles, bubble, message) {
   ) {
     return false;
   }
-  if(!prev.message || !message.message || isEmojiOnlyMessage(message)) {
+  if(!backend.model.message.text(prev) || !backend.model.message.text(message) || isEmojiOnlyMessage(message)) {
     return false;
   }
   if(!isSupportedInlineMarkup(msgModel.replyMarkup(prev)) || !isSupportedInlineMarkup(msgModel.replyMarkup(message))) {
@@ -255,8 +255,8 @@ function patchBubbleTimeSpan(bubbles, bubble, prevMessage, message, context) {
   if(!prevTimeSpan || !prevTimeSpan.parentElement) {
     return;
   }
-  const haveRTLChar = isRTL(message.message, true);
-  const needsBlock = I18n.getIsRTL() ? !endsWithRTL(message.message) : haveRTLChar;
+  const haveRTLChar = isRTL(backend.model.message.text(message), true);
+  const needsBlock = I18n.getIsRTL() ? !endsWithRTL(backend.model.message.text(message)) : haveRTLChar;
 
   const chatType = bubbles.chat?.type;
   if(canReuseBubbleTimeSpan(prevMessage, message, chatType)) {
@@ -334,14 +334,14 @@ export function tryPatchMessageBubbleInPlace({bubbles, bubble, message}) {
   }
   const prevMessage = bubble._ugramMessage;
   const context = bubbles.contexts.get(bubble);
-  const textChanged = prevMessage.message !== message.message ||
+  const textChanged = backend.model.message.text(prevMessage) !== backend.model.message.text(message) ||
     !deepEqual(prevMessage.totalEntities, message.totalEntities);
 
   if(textChanged) {
     if(context.translatableElement && typeof context.translatableElement.updateMessage === 'function') {
       context.translatableElement.updateMessage(message);
     } else if(context.textNodesHost) {
-      const wrapped = wrapRichText(message.message, context.getRichTextOptions(message.totalEntities));
+      const wrapped = wrapRichText(backend.model.message.text(message), context.getRichTextOptions(message.totalEntities));
       context.textNodesHost.replaceChildren(wrapped);
     } else {
       return false;
@@ -354,7 +354,7 @@ export function tryPatchMessageBubbleInPlace({bubbles, bubble, message}) {
 
   bubble._ugramMessage = message;
   context.message = message;
-  context.messageMessage = message.message;
+  context.messageMessage = backend.model.message.text(message);
   bubbles.bubbleGroups?.changeBubbleMessage?.(bubble, message);
   return true;
 }

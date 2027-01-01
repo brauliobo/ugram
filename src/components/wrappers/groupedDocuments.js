@@ -39,18 +39,18 @@ export default async function wrapGroupedDocuments({ albumMustBeRenderedFull, mi
                 container.classList.add('is-last');
             // if(!(isFirst && isLast)) container.classList.add('has-sibling');
             let messageDiv;
-            if (message.message || (isLast && factCheckBox)) {
+            if (backend.model.message.text(message) || (isLast && factCheckBox)) {
                 messageDiv = document.createElement('div');
                 messageDiv.classList.add('document-message');
             }
-            if (message.message) {
+            if (backend.model.message.text(message)) {
                 let fragment = richTextFragment;
                 if (!fragment) {
                     if (translatableParams) {
                         fragment = TranslatableMessage(Object.assign(Object.assign({}, translatableParams), { message, richTextOptions: Object.assign(Object.assign({}, translatableParams.richTextOptions), { maxMediaTimestamp: backend.model.message.mediaDuration(message) }) }));
                     }
                     else {
-                        fragment = wrapRichText(message.message, Object.assign(Object.assign({}, richTextOptions), { entities: message.totalEntities, maxMediaTimestamp: backend.model.message.mediaDuration(message) }));
+                        fragment = wrapRichText(backend.model.message.text(message), Object.assign(Object.assign({}, richTextOptions), { entities: message.totalEntities, maxMediaTimestamp: backend.model.message.mediaDuration(message) }));
                     }
                 }
                 setInnerHTML(messageDiv, fragment);

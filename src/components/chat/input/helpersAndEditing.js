@@ -35,7 +35,7 @@ import {CurrencyAmountKind, MediaKind} from '@backend/model';
 export const helperAndEditingMethods = {
   initMessageEditing(mid) {
     const message = this.chat.getMessage(mid);
-    let input = wrapDraftText(message.message, {entities: message.totalEntities, wrappingForPeerId: this.chat.peerId});
+    let input = wrapDraftText(backend.model.message.text(message), {entities: message.totalEntities, wrappingForPeerId: this.chat.peerId});
     const f = async() => {
       let restoreInputLock;
       if(!this.messageInput.isContentEditable) {
@@ -93,7 +93,7 @@ export const helperAndEditingMethods = {
     if(!monoforumThreadId) {
       return;
     }
-    const input = wrapDraftText(message.message, {entities: message.totalEntities, wrappingForPeerId: this.chat.peerId});
+    const input = wrapDraftText(backend.model.message.text(message), {entities: message.totalEntities, wrappingForPeerId: this.chat.peerId});
     const suggestedPost = backend.model.message.suggestedPost(message);
     const payload = {
       stars: backend.model.payment.amountKind(suggestedPost?.price) === CurrencyAmountKind.STARS ? +suggestedPost.price.amount : undefined,
@@ -141,7 +141,7 @@ export const helperAndEditingMethods = {
           }
           if(message.media &&
             backend.model.media.kind(message.media) !== MediaKind.WEB_PAGE &&
-            message.message) {
+            backend.model.message.text(message)) {
             ++messagesWithCaptionsLength;
           }
         });

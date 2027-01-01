@@ -18,8 +18,8 @@ export function getPrivateSearchResultId(row) {
 }
 
 export function getPrivateSearchMessagePreview(message) {
-  if(backend.model.message.isRegular(message) && message.message?.trim())
-    return message.message.trim();
+  if(backend.model.message.isRegular(message) && backend.model.message.text(message)?.trim())
+    return backend.model.message.text(message).trim();
   const mediaKind = message?.media ? backend.model.media.kind(message.media) : undefined;
   if(mediaKind === MediaKind.PHOTO)
     return 'Photo';

@@ -22,7 +22,7 @@ import {EntityKind, ExtendedMediaKind, MediaKind} from '@backend/model';
 export default async function wrapMessageForReply(options) {
         var _a, _c;
         let textMessage = options.text === undefined ? options.message : undefined;
-        (_a = options.text) !== null && _a !== void 0 ? _a : (options.text = options.message.message);
+        (_a = options.text) !== null && _a !== void 0 ? _a : (options.text = backend.model.message.text(options.message));
         const { message, usingMids, plain, withoutMediaType } = options;
         const parts = [];
         let hasGroupedKey = false;

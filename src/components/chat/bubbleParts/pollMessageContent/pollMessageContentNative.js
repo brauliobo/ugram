@@ -223,7 +223,7 @@ function syncDescription(state) {
     }
     rebuildMediaTargets(state);
   }
-  const msgText = state.message.message || '';
+  const msgText = backend.model.message.text(state.message) || '';
   const msgEntities = state.message.entities || [];
   if(msgText) {
     if(!dom.descriptionEl || dom.descriptionText !== msgText || !deepEqual(dom.descriptionEntities, msgEntities)) {

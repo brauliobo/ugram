@@ -274,8 +274,8 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
       } catch{}
       if(!middleware()) return;
 
-      if(!summaryText && typeof message.message === 'string') {
-        summaryText = message.message.replace(/\s+/g, ' ').trim();
+      if(!summaryText && typeof backend.model.message.text(message) === 'string') {
+        summaryText = backend.model.message.text(message).replace(/\s+/g, ' ').trim();
       }
       if(summaryText) {
         row.title.textContent = summaryText;

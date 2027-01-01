@@ -144,7 +144,7 @@ function normalizeExportMessage(message, mediaOptions = DEFAULT_MEDIA_OPTIONS) {
     date,
     dateIso: date ? new Date(date * 1000).toISOString() : '',
     fromId: fromId !== undefined ? String(fromId) : undefined,
-    text: typeof message?.message === 'string' ? message.message : ''
+    text: backend.model.message.text(message)
   };
   if(media) entry.media = media;
   return entry;

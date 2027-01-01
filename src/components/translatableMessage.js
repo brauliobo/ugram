@@ -21,7 +21,7 @@ export function TranslatableMessageTsx(props) {
     container.classList.add('translatable-message');
     if(currentMessage) {
         processMessageForTranslation(props.peerId, backend.model.message.id(currentMessage));
-        originalText = backend.model.input.textWithEntities(currentMessage.message, currentMessage.totalEntities);
+        originalText = backend.model.input.textWithEntities(backend.model.message.text(currentMessage), currentMessage.totalEntities);
     }
     if((_b = props.richTextOptions) === null || _b === void 0 ? void 0 : _b.loadPromises) {
         props.richTextOptions.loadPromises.push(deferred);
@@ -119,7 +119,7 @@ export function TranslatableMessageTsx(props) {
         }
         currentMessage = nextMessage;
         processMessageForTranslation(props.peerId, backend.model.message.id(currentMessage));
-        originalText = backend.model.input.textWithEntities(currentMessage.message, currentMessage.totalEntities);
+        originalText = backend.model.input.textWithEntities(backend.model.message.text(currentMessage), currentMessage.totalEntities);
         void refresh();
     };
     subscriptions.push(translation.subscribe(refresh));

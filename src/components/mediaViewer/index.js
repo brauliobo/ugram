@@ -321,7 +321,7 @@ export default class AppMediaViewer extends AppMediaViewerBase {
                     if(media) {
                         void shareMediaWithAndroidSystem({
                             media,
-                            text: message?.message || '',
+                            text: backend.model.message.text(message) || '',
                             queueId: appImManager.chat?.bubbles?.lazyLoadQueue?.queueId
                         });
                     }
@@ -403,7 +403,7 @@ export default class AppMediaViewer extends AppMediaViewerBase {
                 });
             });
         }
-        else if (hasCaption = !!message.message) {
+        else if (hasCaption = !!backend.model.message.text(message)) {
             html = TranslatableMessage({
                 peerId: message.peerId,
                 message: message,

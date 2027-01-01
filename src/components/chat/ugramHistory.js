@@ -650,7 +650,7 @@ export function decorateUgramHistoryBadge(options) {
 }
 export function decorateUgramShadowHide(bubble, message) {
     var _a;
-    const text = backend.model.message.isRegular(message) ? message.message : '';
+    const text = backend.model.message.isRegular(message) ? backend.model.message.text(message) : '';
     bubble.classList.toggle('is-ugram-shadow-hidden', !!((_a = appSettings.ugram) === null || _a === void 0 ? void 0 : _a.filters.enabled) && matchesShadowHide(appSettings.ugram.filters.rules, text));
 }
 function getMessageText(message) {
@@ -658,7 +658,7 @@ function getMessageText(message) {
         return 'Empty message';
     }
     if(backend.model.message.isRegular(message)) {
-        return message.message || getMediaPreviewLabel(message.media, {
+        return backend.model.message.text(message) || getMediaPreviewLabel(message.media, {
             emptyLabel: 'Empty message',
             documentFallbackLabel: 'Document',
             includeFileName: false,

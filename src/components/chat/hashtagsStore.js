@@ -1,3 +1,4 @@
+import backend from '@backend';
 import userPreferences from '@lib/userPreferences';
 import host from '@/host';
 
@@ -209,10 +210,10 @@ export function collectChatHistoryHashtags(chat, maxMessages = MAX_HISTORY_MESSA
   let scanned = 0;
 
   const inspectMessage = (message) => {
-    if(!message || typeof message.message !== 'string' || !message.message.includes('#')) {
+    if(!backend.model.message.text(message).includes('#')) {
       return;
     }
-    const tags = extractHashtagsFromText(message.message);
+    const tags = extractHashtagsFromText(backend.model.message.text(message));
     if(tags.length) {
       collected.push(...tags);
     }

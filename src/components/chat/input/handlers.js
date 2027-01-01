@@ -292,7 +292,7 @@ export const inputHandlerMethods = {
       const hasLargeMedia = backend.model.media.hasLargeMedia(messageMedia?.webpage);
       const originalDraft = backend.model.input.draft({
         date: draft?.date,
-        message: message.message,
+        message: backend.model.message.text(message),
         entities: message.entities,
         invertMedia: backend.model.message.isInvertMedia(message) || undefined,
         media: messageMedia && backend.model.input.media({

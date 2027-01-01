@@ -82,9 +82,9 @@ export async function createChecklistItemSubmenu(ctx, {middleware}) {
         const todo = message.media.todo;
         await backend.messages.edit({
           peerId: message.peerId,
-          messageId: message.mid,
+          messageId: backend.model.message.id(message),
           scheduled: backend.model.message.isScheduled(message),
-          text: message.message,
+          text: backend.model.message.text(message),
           media: backend.model.input.media({
             kind: InputMediaKind.TODO,
             othersCanAppend: backend.model.media.isTodoOthersCanAppend(todo),

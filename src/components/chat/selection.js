@@ -312,7 +312,7 @@ export default class ChatSelection extends AppSelection {
       return;
     }
     const noForwards = this.isSelectionNoForwards(messages);
-    const hasCopyableText = !noForwards && messages.some((message) => Boolean(message?.message) && !backend.model.message.isNoForwards(message));
+    const hasCopyableText = !noForwards && messages.some((message) => Boolean(backend.model.message.text(message)) && !backend.model.message.isNoForwards(message));
     const downloadableCount = messages.reduce((count, message) => (
       count + (isDownloadableSelectionMessage(message, noForwards) ? 1 : 0)
     ), 0);
@@ -330,7 +330,7 @@ export default class ChatSelection extends AppSelection {
       return false;
     }
     const messages = rawMessages
-      .filter((message) => Boolean(message?.message) && !backend.model.message.isNoForwards(message))
+      .filter((message) => Boolean(backend.model.message.text(message)) && !backend.model.message.isNoForwards(message))
       .sort((a, b) => (backend.model.message.date(a) || 0) - (backend.model.message.date(b) || 0) || (backend.model.message.id(a) || 0) - (backend.model.message.id(b) || 0));
     if(!messages.length) {
       return false;
@@ -365,7 +365,7 @@ export default class ChatSelection extends AppSelection {
       return peerTitle || (date ? `[${date}]` : '');
     })) : [];
     const {text, html} = prepareTextWithEntitiesForCopying(messages.map((message) => ({
-      text: message.message,
+      text: backend.model.message.text(message),
       entities: message.totalEntities || message.entities
     })), meta);
     await copyTextToClipboard(text, html);

@@ -78,9 +78,9 @@ async function submit({popup, chat, editMessage, appending, payload}) {
       if(editMessage) {
         await backend.messages.edit({
           peerId: editMessage.peerId,
-          messageId: editMessage.mid,
+          messageId: backend.model.message.id(editMessage),
           scheduled: backend.model.message.isScheduled(editMessage),
-          text: editMessage.message,
+          text: backend.model.message.text(editMessage),
           media: inputMedia
         });
       } else {
