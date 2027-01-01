@@ -92,6 +92,7 @@ test('Alice records a live stream, picks output device, forwards invite, rejoins
   const firstJoin = await server.request('phone.joinGroupCall', (p) => String(p.call.id) === String(worldCall.id));
   await user.see(VIEWER);
   await user.see(`${VIEWER} .left-controls-watching`, '2 watching');
+  expect(document.querySelector(`${VIEWER} .media-viewer-buttons .tgico-forward`)).toBeNull();
 
   await user.click(`${VIEWER} .media-viewer-buttons > button:last-child`);
   await server.request('phone.leaveGroupCall', (p) => String(p.call.id) === String(worldCall.id));

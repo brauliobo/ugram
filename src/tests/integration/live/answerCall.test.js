@@ -7,6 +7,7 @@ test('Alice answers Bob, they mute themselves, and Bob hangs up', async() => {
   const {server, user, alice, bobPhone} = await withBob();
   callsOf(server).needDebug = true;
 
+  await user.see('.pinned-call.hide');
   bobPhone.ring(alice);
   await user.see(`${CALL} .call-title`, 'Bob');
   await press(user, 'Accept');
@@ -24,6 +25,8 @@ test('Alice answers Bob, they mute themselves, and Bob hangs up', async() => {
   await user.click(`${CALL} button[aria-label="Settings"]`);
   await user.see('[data-testid="call-settings-popup"][data-mode="p2p"]');
   expect(document.querySelector('[data-testid="call-settings-join-muted"]')).toBeNull();
+  expect(document.querySelector('[data-testid="call-settings-invite-section"]')).toBeNull();
+  await user.see('[data-testid="call-settings-end"]', 'End Call');
   const volumeSlider = await user.see('[data-testid="call-settings-output-volume"]');
   volumeSlider.value = '0.5';
   volumeSlider.dispatchEvent(new Event('input', {bubbles: true}));

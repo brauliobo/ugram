@@ -21,6 +21,7 @@ test('adapts the voice chat popup layout at 390px phone width', async({page, bun
   calls.join(call, bob.id, {_: 'peerUser', user_id: bob.id}, {muted: true});
 
   await boot([alice]);
+  await expect(page.locator('.pinned-call:not(.hide)')).toHaveCount(0);
 
   await page.locator('.chatlist-chat', {hasText: 'Design room'}).click();
   await page.locator('.chat.active .pinned-group-call-action-button', {hasText: 'Join'}).click();
@@ -37,4 +38,15 @@ test('adapts the voice chat popup layout at 390px phone width', async({page, bun
   await expect(popup.locator('.group-call-native__participants')).toBeVisible();
   const bodyColumns = await popup.locator('.group-call-native__body').evaluate((el) => getComputedStyle(el).gridTemplateColumns);
   expect(bodyColumns.split(' ')).toHaveLength(1);
+
+  await page.keyboard.press('Escape');
+  await expect(popup).toHaveCount(0);
+  const plate = page.locator('.pinned-call:not(.hide)');
+  await expect(plate.locator('.topbar-call-title')).toHaveText('Design room');
+  expect(await plate.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await plate.locator('.topbar-call-mic-btn').click();
+  await telegram.request('phone.editGroupCallParticipant', (params) => params.muted === false);
+  await plate.locator('.topbar-call-end-btn').click();
+  await telegram.request('phone.leaveGroupCall');
+  await expect(plate).toHaveCount(0);
 });
