@@ -1,7 +1,10 @@
 import {chatWithBob} from '../chat';
 
+const latin1 = (bytes) => Buffer.from(bytes).toString('latin1');
+
 it('enables, verifies with lock/unlock, changes, and disables passcode lock while encrypting stored data', async() => {
-  const {user} = await chatWithBob();
+  const {server, user, alice} = await chatWithBob();
+  const {authKey} = [...server.sessions.values()].find((session) => session.userId === alice.id);
 
   await user.see('.chatlist-chat .dialog-subtitle', 'Hello Alice');
 
@@ -21,8 +24,8 @@ it('enables, verifies with lock/unlock, changes, and disables passcode lock whil
   await user.gone('[data-testid="passcode-enter-password"]');
   await user.see('[data-testid="passcode-lock-enabled"]');
 
-  // Nothing readable remains in plain localStorage; encrypted payload lives in IDB.
-  expect(localStorage.getItem('user_auth')).toBeNull();
+  // Nothing readable remains in plain localStorage; the encrypted payload in IDB shows no session data.
+  for(const name of ['user_auth', 'account1', 'dc']) expect(localStorage.getItem(name)).toBeNull();
   const cipher = await new Promise((resolve, reject) => {
     const request = indexedDB.open('tweb-common');
     request.onerror = () => reject(request.error);
@@ -37,7 +40,10 @@ it('enables, verifies with lock/unlock, changes, and disables passcode lock whil
     };
   });
   expect(cipher).toBeInstanceOf(Uint8Array);
-  expect(cipher.byteLength).toBeGreaterThan(0);
+  expect(cipher.byteLength).toBeGreaterThan(authKey.length);
+  for(const secret of ['user_auth', 'account1', 'dc2_auth_key', 'dc2_server_salt', authKey, String(alice.id)]) {
+    expect(latin1(cipher)).not.toContain(secret);
+  }
 
   // Close back to Privacy and Security, then verify wrong vs right passcode on re-entry.
   await user.click('.tabs-tab.active:not(.from) .sidebar-close-button');

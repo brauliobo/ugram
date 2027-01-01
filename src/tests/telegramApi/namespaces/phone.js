@@ -1,5 +1,4 @@
 import {randomBytes} from 'node:crypto';
-import {DH_PRIME} from '../world/callConstants';
 import {callsOf} from '../world/calls';
 
 function phoneCall({server, world, me}, call) {
@@ -10,9 +9,9 @@ function phoneCall({server, world, me}, call) {
 const callOf = (input, {server, me, error}) => callsOf(server).find(input, me, error);
 
 export default {
-  'messages.getDhConfig'({random_length}) {
+  'messages.getDhConfig'({random_length}, {server}) {
     const random = new Uint8Array(randomBytes(random_length));
-    return {_: 'messages.dhConfig', g: 3, p: new Uint8Array(Buffer.from(DH_PRIME.toString(16), 'hex')), version: 1, random};
+    return {_: 'messages.dhConfig', g: 3, p: new Uint8Array(Buffer.from(callsOf(server).prime.toString(16), 'hex')), version: 1, random};
   },
   'phone.getCallConfig'() {
     return {_: 'dataJSON', data: '{}'};

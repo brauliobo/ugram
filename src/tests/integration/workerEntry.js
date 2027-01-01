@@ -7,3 +7,4 @@ export {handleLocalCacheWorkerMessage} from '@/ugram/storage/localCache.worker';
 export {attachEncryptWorkerPort} from '@lib/calls/e2e/encryptWorker';
 export {installTransport} from '../telegramApi/transport';
 export {seedAccount} from '../telegramApi/seed';
+export {default as rsaKeysManager} from '@lib/mtproto/rsaKeysManager';

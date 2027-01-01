@@ -5,13 +5,13 @@ import {twoStepPassword} from '../../telegramApi/world/srp';
 export const PHONE = '+1 555 010 0001';
 
 /** Alice, registered but not logged in on this device, with a message from Bob; the app starts logged out. */
-export async function loggedOut(setUp = () => {}) {
+export async function loggedOut(setUp = () => {}, createDataCenter) {
   const server = new TelegramServer();
   const alice = server.world.addUser({firstName: 'Alice', phone: '15550100001'});
   const bob = server.world.addUser({firstName: 'Bob', phone: '15550100002'});
   server.world.send(bob.id, {_: 'peerUser', user_id: alice.id}, {text: 'Hello Alice'});
   setUp(server, alice);
-  const {user} = await boot({server});
+  const {user} = await boot({server, dataCenter: createDataCenter?.(server)});
   return {server, user, alice, bob};
 }
 

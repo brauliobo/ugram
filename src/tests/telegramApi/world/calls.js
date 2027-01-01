@@ -1,3 +1,4 @@
+import {DH_PRIME} from './callConstants';
 import {peerUser} from './entities';
 
 const registries = new WeakMap();
@@ -28,6 +29,8 @@ class Calls {
   list = new Map();
   peers = new Map();
   nextId = 7000001;
+  /** The prime the clients are told to use. */
+  prime = DH_PRIME;
   /** Telegram asks the clients for a debug report of the next discarded calls. */
   needDebug = false;
 

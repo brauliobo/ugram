@@ -54,8 +54,9 @@ test('Alice joins a conference, exchanges verified encrypted chat, recovers a mi
   await server.request('phone.leaveGroupCall', (p) => String(p.call.id) === String(call2.id));
   await user.gone(GROUP_CALL);
 
-  // Enable fake interval timers after real-timer chat renders (jsdom drives rAF with setInterval).
-  vi.useFakeTimers({toFake: ['setInterval', 'clearInterval']});
+  // Enable fake interval timers after real-timer chat renders (jsdom drives rAF with setInterval);
+  // Date follows the same clock, so key epochs age with the scenario's time.
+  vi.useFakeTimers({toFake: ['setInterval', 'clearInterval', 'Date']});
   await user.click('.chat.active .anchor-join-conference');
   const joinReq = await server.request('phone.joinGroupCall', (_p, req) => req !== slugJoinReq);
   expect(joinReq.params.public_key).toBeInstanceOf(Uint8Array);
@@ -124,6 +125,16 @@ test('Alice joins a conference, exchanges verified encrypted chat, recovers a mi
   await vi.advanceTimersByTimeAsync(5000);
   await user.gone(`${GROUP_CALL} .group-call-participant`, 'Carol');
   await user.see(`${GROUP_CALL} p[role="status"]`, '2 participants');
+
+  // The previous key stays usable for 10 s after a change (as in tdlib); after that Carol reads nothing new.
+  await vi.advanceTimersByTimeAsync(10_000);
+  await user.type('.group-call-chat__composer input[type="text"]', 'Only Bob now');
+  await user.click('.group-call-chat__composer button[type="submit"]');
+  const afterRemoval = await server.request('phone.sendGroupCallEncryptedMessage', (_p, req) =>
+    req !== encReq && req !== encReq2);
+  const packet = afterRemoval.params.encrypted_message;
+  await expect(bobPeer.decryptMessage(alice, packet)).resolves.toBe('Only Bob now');
+  await expect(carolPeer.decryptMessage(alice, packet)).rejects.toThrow('no matching active epoch');
 
   vi.useRealTimers();
   bobPeer.destroy();

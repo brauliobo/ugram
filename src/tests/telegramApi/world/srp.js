@@ -2,7 +2,7 @@
 import {createHash, pbkdf2Sync, randomBytes} from 'node:crypto';
 
 /** The 2048-bit safe prime of core.telegram.org/mtproto/security_guidelines. */
-const PRIME_HEX = 'c71caeb9c6b1c9048e6c522f70f13f73980d40238e3e21c14934d037563d930f' +
+export const PRIME_HEX = 'c71caeb9c6b1c9048e6c522f70f13f73980d40238e3e21c14934d037563d930f' +
   '48198a0aa7c14058229493d22530f4dbfa336f6e0ac925139543aed44cce7c37' +
   '20fd51f69458705ac68cd4fe6b6b13abdc9746512969328454f18faf8c595f64' +
   '2477fe96bb2a941d5bcd1d4ac8cc49880708fa9b378e3c4f3a9060bee67cf9a4' +
@@ -29,25 +29,25 @@ function power(base, exponent) {
 const multiplier = () => toNumber(sha256(toBytes(PRIME), toBytes(GENERATOR)));
 
 /** What the server stores of a password: the salts and the verifier, never the password. */
-export function twoStepPassword(password, {hint, email} = {}) {
+export function twoStepPassword(password, {hint, email, prime = PRIME} = {}) {
   const salt1 = randomBytes(40);
   const salt2 = randomBytes(16);
   const first = salted(salted(Buffer.from(password), salt1), salt2);
   const x = toNumber(salted(pbkdf2Sync(first, salt1, 100000, 64, 'sha512'), salt2));
-  return {salt1, salt2, verifier: power(GENERATOR, x), hint, email};
+  return {salt1, salt2, verifier: power(GENERATOR, x), hint, email, prime};
 }
 
-const algorithm = ({salt1, salt2}) => ({
+const algorithm = ({salt1, salt2, prime}) => ({
   _: 'passwordKdfAlgoSHA256SHA256PBKDF2HMACSHA512iter100000SHA256ModPow',
   salt1: new Uint8Array(salt1),
   salt2: new Uint8Array(salt2),
   g: Number(GENERATOR),
-  p: new Uint8Array(toBytes(PRIME))
+  p: new Uint8Array(toBytes(prime))
 });
 
 /** `account.password` with a fresh `srp_id` and `srp_B`, which one check consumes. */
 export function passwordChallenge(session, password) {
-  const newAlgo = algorithm(password ?? {salt1: randomBytes(40), salt2: randomBytes(16)});
+  const newAlgo = algorithm(password ?? {salt1: randomBytes(40), salt2: randomBytes(16), prime: PRIME});
   if(!password) {
     return {
       _: 'account.password',

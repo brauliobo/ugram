@@ -8,6 +8,8 @@ test('enables passcode, locks across two tabs, stays locked on reload, and unloc
 
   await expect(page.locator('.chatlist-chat', {hasText: 'Bob'})).toContainText('Hello Alice');
 
+  const {authKey} = [...telegram.sessions.values()].find((session) => session.userId === alice.id);
+
   // Enable passcode on Tab 1 through Settings -> Privacy and Security -> Passcode Lock.
   await page.locator('.sidebar-tools-button').click();
   await page.locator('.btn-menu.active .btn-menu-item', {hasText: 'Settings'}).click();
@@ -42,11 +44,15 @@ test('enables passcode, locks across two tabs, stays locked on reload, and unloc
     });
     return {
       plain: localStorage.getItem('user_auth'),
-      cipherLength: cipher?.byteLength || 0
+      cipher: Array.from(cipher)
     };
   });
   expect(encrypted.plain).toBeNull();
-  expect(encrypted.cipherLength).toBeGreaterThan(0);
+  const stored = Buffer.from(encrypted.cipher).toString('latin1');
+  expect(stored.length).toBeGreaterThan(authKey.length);
+  for(const secret of ['user_auth', 'account1', 'auth_key', authKey]) {
+    expect(stored).not.toContain(secret);
+  }
 
   // Open Tab 2 in the same browser context; it shares the unlocked session key from the worker.
   const page2 = await page.context().newPage();
