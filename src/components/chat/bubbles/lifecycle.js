@@ -559,7 +559,6 @@ export const BubblesLifecycleMixin = {
       // this.reactions.delete(mid);
   },
   deleteMessagesByIds(fullMids, permanent = true, ignoreOnScroll) {
-      var _a;
       fullMids = fullMids.filter((fullMid) => {
           return !!this.getBubble(fullMid);
       });
@@ -569,7 +568,7 @@ export const BubblesLifecycleMixin = {
       const rendered = this.getRenderedHistory('desc');
       const indexes = {};
       rendered.forEach((mid, idx) => indexes[mid] = idx);
-      const keepDeleted = !!((_a = appSettings.ugram) === null || _a === void 0 ? void 0 : _a.history.keepDeletedMessages);
+      const keepDeleted = this.chat.type !== ChatType.Scheduled && appSettings.ugram?.history.keepDeletedMessages;
       fullMids
           .slice()
           .sort((a, b) => { var _a, _b; return ((_a = indexes[a]) !== null && _a !== void 0 ? _a : 0) - ((_b = indexes[b]) !== null && _b !== void 0 ? _b : 0); })
