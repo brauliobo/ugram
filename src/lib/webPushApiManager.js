@@ -6,16 +6,13 @@
  */
 import { MOUNT_CLASS_TO } from '@config/debug';
 import { logger } from '@lib/logger';
-import I18n from '@lib/langPack';
-import { IS_MOBILE } from '@environment/userAgent';
 import copy from '@helpers/object/copy';
-import singleInstance from '@lib/singleInstance';
 import EventListenerBase from '@helpers/eventListenerBase';
 import getServerMessageId from '@appManagers/utils/messageId/getServerMessageId';
 import AccountController from '@lib/accounts/accountController';
 import App from '@config/app';
 import host from '@/host';
-import {getNavigationPort} from '@lib/uiHostPort';
+import {getNavigationPort, getNotificationPort} from '@lib/uiHostPort';
 import Modes from '@config/modes';
 const PING_PUSH_INTERVAL = 10000;
 export class WebPushApiManager extends EventListenerBase {
@@ -54,20 +51,11 @@ export class WebPushApiManager extends EventListenerBase {
             });
         };
         this.isAliveNotify = async() => {
-            if (!this.isAvailable || singleInstance.deactivatedReason) {
+            if (!this.isAvailable || getNotificationPort().isDeactivated()) {
                 return;
             }
             this.settings.baseUrl = (location.href || '').replace(/#.*$/, '');
-            const lang = {};
-            const ACTIONS_LANG_MAP = {
-                push_action_mute1d: IS_MOBILE ? 'PushNotification.Action.Mute1d.Mobile' : 'PushNotification.Action.Mute1d',
-                push_action_settings: IS_MOBILE ? 'PushNotification.Action.Settings.Mobile' : 'PushNotification.Action.Settings',
-                push_message_nopreview: 'PushNotification.Message.NoPreview',
-                push_message_error: 'PushNotification.Message.Refreshing'
-            };
-            for (const action in ACTIONS_LANG_MAP) {
-                lang[action] = I18n.format(ACTIONS_LANG_MAP[action], true);
-            }
+            const lang = getNotificationPort().pushLabels();
             const accounts = {};
             const [userIds, keysIdsBase64] = await Promise.all([
                 AccountController.getUserIds(),
@@ -157,7 +145,7 @@ export class WebPushApiManager extends EventListenerBase {
             return;
         }
         this.serviceMessagePort.addEventListener('pushClick', (payload) => {
-            if (singleInstance.deactivatedReason) {
+            if (getNotificationPort().isDeactivated()) {
                 getNavigationPort().reload();
                 return;
             }

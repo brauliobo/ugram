@@ -1,17 +1,18 @@
 import backend from '@backend';
+import {displayName, fullName} from '@/host/displayName';
 
 export function getUserFullName(user) {
-  return [backend.model.peer.firstName(user), backend.model.peer.lastName(user)].filter(Boolean).join(' ').trim();
+  return fullName(backend.model.peer.firstName(user), backend.model.peer.lastName(user));
 }
 
 export function getPeerDisplayName(peer, {fallback = '', includeUsername = true} = {}) {
   if(!peer) {
     return fallback;
   }
-  const username = includeUsername && typeof peer.username === 'string' ? peer.username.trim() : '';
-  if(backend.model.peer.isUser(peer) || (!peer.title && (backend.model.peer.firstName(peer) || backend.model.peer.lastName(peer)))) {
-    return getUserFullName(peer) || username || fallback;
-  }
-  const title = typeof peer.title === 'string' ? peer.title.trim() : '';
-  return title || getUserFullName(peer) || username || fallback;
+  return displayName({
+    title: backend.model.peer.isUser(peer) ? undefined : peer.title,
+    name: getUserFullName(peer),
+    username: includeUsername && peer.username,
+    fallback
+  });
 }

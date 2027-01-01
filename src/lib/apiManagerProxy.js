@@ -18,19 +18,13 @@ import {setHistorySource, setHostProxy} from '@/host/runtime';
 import {freezeInvokeResultForDev} from '@/backends/telegram/devFreeze';
 import noop from '@helpers/noop';
 import AccountController from '@lib/accounts/accountController';
-import {getPeerDisplayName} from '@helpers/peerDisplayName';
-import limitSymbols from '@helpers/string/limitSymbols';
-import I18n from '@lib/langPack';
-import {NOTIFICATION_BADGE_PATH} from '@config/notifications';
 import {createAppURLForAccount} from '@lib/accounts/createAppURLForAccount';
-import createNotificationImage from '@helpers/createNotificationImage';
-import backend from '@backend';
 import host, {HOST_EVENTS} from '@/host';
 import EncryptionKeyStore from '@lib/passcode/keyStore';
 import DeferredIsUsingPasscode from '@lib/passcode/deferredIsUsingPasscode';
 import CacheStorageController from '@lib/files/cacheStorage';
 import tabId from '@config/tabId';
-import {getLockScreenPort, getNavigationPort} from '@lib/uiHostPort';
+import {getLockScreenPort, getNavigationPort, getNotificationPort} from '@lib/uiHostPort';
 import {createBroadcastChannelWrapper} from '@lib/broadcastChannelWrapper';
 import {unversionedMainBroadcastChannelName} from '@config/broadcastChannel';
 import {getPlatformMultimodal, getPlatformShell} from '@/ugram/platform';
@@ -195,15 +189,7 @@ export class ApiManagerProxy extends MTProtoMessagePort {
         const managers = createProxiedManagersForAccount(accountNumber);
         const peerId = payload.callerId.toPeerId();
         const peer = await managers.appPeersManager.getPeer(peerId);
-        const rawTitle = getPeerDisplayName(peer, {
-          fallback: I18n.format('HiddenName', true)
-        });
-        const title = limitSymbols(rawTitle, 20, 20);
-        const notification = new Notification(title, {
-          body: I18n.format('Call.StatusCalling', true),
-          icon: await createNotificationImage(peerId, title, backend.forAccount(accountNumber)),
-          badge: NOTIFICATION_BADGE_PATH
-        });
+        const notification = await getNotificationPort().incomingCall({accountNumber, peerId, peer});
         notification.onclick = () => {
           const multimodal = getPlatformMultimodal();
           if(typeof multimodal?.focusWorkspace === 'function') {

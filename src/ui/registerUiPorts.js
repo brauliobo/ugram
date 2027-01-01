@@ -11,7 +11,8 @@ import {
   registerGroupCallAudioAssetPort,
   registerPttControllerPort
 } from '@lib/calls/ports';
-import {registerLockScreenPort, registerNavigationPort} from '@lib/uiHostPort';
+import notifications from '@/ui/notifications';
+import {registerLockScreenPort, registerNavigationPort, registerNotificationPort} from '@lib/uiHostPort';
 import userPreferences from '@lib/userPreferences';
 import {registerUserPreferencesPort} from '@lib/userPreferencesPort';
 import {initLangPackBackendSync} from '@lib/langPack';
@@ -34,6 +35,7 @@ export function registerUiPorts() {
   registered = true;
   rendererSpellcheckManager.setPrefs(userPreferences);
   unregisters = [
+    registerNotificationPort(notifications),
     registerNavigationPort({
       reload: (url) => appNavigationController.reload(url),
       overrideHash: (hash) => appNavigationController.overrideHash(hash),
