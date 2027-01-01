@@ -1,25 +1,14 @@
 import {expect, test} from '../telegram';
-import {installNotifications} from '../../../src/tests/fakes/notifications';
+import {installAppBadge} from '../../../src/tests/fakes/badge';
 import {BRAND_NOTIFICATION_BADGE_PATH} from '../../../src/config/brand';
-import {settingsState} from '../../../src/tests/telegramApi/world/settings';
-
-const PNG_BYTES = new Uint8Array([
-  0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
-  0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
-  0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01,
-  0x08, 0x02, 0x00, 0x00, 0x00, 0x90, 0x77, 0x53,
-  0xde, 0x00, 0x00, 0x00, 0x0c, 0x49, 0x44, 0x41,
-  0x54, 0x08, 0xd7, 0x63, 0xf8, 0xcf, 0xc0, 0x00,
-  0x00, 0x03, 0x01, 0x01, 0x00, 0x18, 0xdd, 0x8d,
-  0xb0, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4e,
-  0x44, 0xae, 0x42, 0x60, 0x82
-]);
+import {setNotifySettings} from '../../../src/tests/telegramApi/world/chatlist';
+import {mediaOf} from '../../../src/tests/telegramApi/world/media';
 
 const peerUser = (user) => ({_: 'peerUser', user_id: user.id});
 
 function getNotificationsSnapshot(page) {
   return page.evaluate(() => ({
-    notifications: (window.__fakeNotifications?.notifications || []).map((n) => ({
+    notifications: Notification.shown.map((n) => ({
       title: n.title,
       body: n.body,
       icon: n.icon,
@@ -27,7 +16,7 @@ function getNotificationsSnapshot(page) {
       tag: n.tag,
       closed: n.closed
     })),
-    badge: window.__fakeNotifications?.badge ?? 0,
+    badge: window.readAppBadge(),
     favicon: document.querySelector('link[rel="icon"]')?.getAttribute('href') || ''
   }));
 }
@@ -40,33 +29,16 @@ test('shows desktop notifications with previews, avatars, mute, badge and favico
   const dave = world.addUser({firstName: 'Dave', phone: '15550100004'});
   const team = world.addSupergroup({title: 'Team Room', creator: alice, members: [bob]});
 
-  const bobPhotoId = 700001;
-  const bobPhoto = {
-    _: 'photo',
-    pFlags: {},
-    id: bobPhotoId,
-    access_hash: bobPhotoId * 7919,
-    file_reference: Uint8Array.from(`photo-${bobPhotoId}`, (char) => char.charCodeAt(0)),
-    date: world.now,
-    sizes: [
-      {_: 'photoSize', type: 'a', w: 1, h: 1, size: PNG_BYTES.length},
-      {_: 'photoSize', type: 'c', w: 1, h: 1, size: PNG_BYTES.length}
-    ],
-    dc_id: 2
-  };
-  Object.defineProperty(bobPhoto, '_bytes', {value: PNG_BYTES, enumerable: false});
-  settingsState(world, bob.id).photos.push(bobPhoto);
-  bob.photo = {_: 'userProfilePhoto', pFlags: {}, photo_id: bobPhotoId, dc_id: 2};
+  mediaOf(world).setUserPhoto(bob);
 
   const mutedSettings = {_: 'peerNotifySettings', pFlags: {}, mute_until: 2147483647};
-  settingsState(world, alice.id).notifySettings.set(`peer:user:${carol.id}`, mutedSettings);
   world.dialogState(alice.id, peerUser(carol)).notifySettings = mutedSettings;
 
   world.send(alice.id, peerUser(bob), {text: 'Hi Bob'});
   world.send(alice.id, peerUser(carol), {text: 'Hi Carol'});
   world.send(alice.id, peerUser(dave), {text: 'Hi Dave'});
 
-  await page.addInitScript(installNotifications, {permission: 'granted', keepServiceWorker: true});
+  await page.addInitScript(installAppBadge);
   await boot([alice]);
 
   // Open Dave's chat first so the window is active/awake, then switch away to another tab.
@@ -136,8 +108,7 @@ test('shows desktop notifications with previews, avatars, mute, badge and favico
 
   // 6. Server updateNotifySettings disables message previews live -> next private message shows "New notification".
   const noPreviewUsers = {_: 'peerNotifySettings', pFlags: {}, show_previews: false, silent: false, mute_until: 0};
-  settingsState(world, alice.id).notifySettings.set('inputNotifyUsers', noPreviewUsers);
-  world.publish(alice.id, {_: 'updateNotifySettings', peer: {_: 'notifyUsers'}, notify_settings: noPreviewUsers});
+  setNotifySettings(world, alice.id, 'notifyUsers', noPreviewUsers);
 
   world.send(bob.id, peerUser(alice), {text: 'Hidden secret text'});
   await expect.poll(async() => (await getNotificationsSnapshot(page)).notifications.length).toBe(4);
@@ -148,7 +119,7 @@ test('shows desktop notifications with previews, avatars, mute, badge and favico
   // 7. Clicking the Team Room notification focuses back and opens Team Room chat, clearing pending notifications and favicon/title.
   await otherTab.close();
   await page.evaluate(() => {
-    const target = window.__fakeNotifications.notifications.find((n) => n.title === 'Bob @ Team Room');
+    const target = Notification.shown.find((n) => n.title === 'Bob @ Team Room');
     target.click();
   });
   await page.bringToFront();

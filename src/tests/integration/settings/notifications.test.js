@@ -1,8 +1,11 @@
-import './browser';
+import {extrasFor} from '../../telegramApi/world/extras';
+import {installPush} from '../../fakes/push';
+import {installServiceWorker} from '../../fakes/serviceWorker';
+import {installMedia} from '../../fakes/media';
 import {boot} from '../app';
 import {peerUser} from '../chat';
 import {TelegramServer} from '../../telegramApi/server';
-import {settingsState} from '../../telegramApi/world/settings';
+import {setNotifySettings} from '../../telegramApi/world/chatlist';
 import {chooseSelectOption, closeActiveLeftTab, closeSettings, openSettings, toggleCheckbox} from './helpers';
 
 function uploadRingtoneInput(fileInput, file) {
@@ -11,6 +14,8 @@ function uploadRingtoneInput(fileInput, file) {
 }
 
 it('manages web notifications, per-type and per-chat settings, reactions, ringtones and live server updates', async() => {
+  installMedia();
+  await installPush(installServiceWorker());
   const server = new TelegramServer();
   const {world} = server;
   const alice = world.addUser({firstName: 'Alice', phone: '15550100001'});
@@ -76,8 +81,8 @@ it('manages web notifications, per-type and per-chat settings, reactions, ringto
   const reactionsReq = await server.request('account.setReactionsNotifySettings', (p) => p.settings?.messages_notify_from?._ === 'reactionNotificationsFromAll' && p.settings?.show_previews === false);
   expect(reactionsReq.params.settings.messages_notify_from._).toBe('reactionNotificationsFromAll');
 
-  await toggleCheckbox(user, '[data-testid="notifications-inputNotifyUsers-enabled"]', false);
-  await toggleCheckbox(user, '[data-testid="notifications-inputNotifyUsers-preview"]', true);
+  await toggleCheckbox(user, '[data-testid="notifications-users-enabled"]', false);
+  await toggleCheckbox(user, '[data-testid="notifications-users-preview"]', true);
   await toggleCheckbox(user, '[data-testid="notifications-contact-joined"]', false);
 
   // Closing saves pending per-type notification and contact-joined settings.
@@ -90,17 +95,16 @@ it('manages web notifications, per-type and per-chat settings, reactions, ringto
   // Reopen Notifications and verify settings persisted.
   await user.click('[data-testid="settings-row-notifications"]');
   await user.see('[data-testid="notifications-settings"][data-ready="true"]');
-  expect((await user.see('[data-testid="notifications-inputNotifyUsers-enabled"]')).checked).toBe(false);
-  expect((await user.see('[data-testid="notifications-inputNotifyUsers-preview"]')).checked).toBe(true);
+  expect((await user.see('[data-testid="notifications-users-enabled"]')).checked).toBe(false);
+  expect((await user.see('[data-testid="notifications-users-preview"]')).checked).toBe(true);
   expect((await user.see('[data-testid="notifications-contact-joined"]')).checked).toBe(false);
   expect((await user.see('[data-testid="notifications-stories-enabled"]')).checked).toBe(true);
   await user.see('[data-testid="ringtone-option-default"][aria-checked="true"]');
 
   // Server push from another device updates per-type notifications & saved ringtones without reload.
   const remoteGroups = {_: 'peerNotifySettings', pFlags: {}, mute_until: 2147483647, show_previews: false};
-  settingsState(world, alice.id).notifySettings.set('inputNotifyChats', remoteGroups);
-  world.publish(alice.id, {_: 'updateNotifySettings', peer: {_: 'notifyChats'}, notify_settings: remoteGroups});
-  await user.see('[data-testid="notifications-inputNotifyChats-enabled"]:not(:checked)');
+  setNotifySettings(world, alice.id, 'notifyChats', remoteGroups);
+  await user.see('[data-testid="notifications-chats-enabled"]:not(:checked)');
 
   const remoteRingtone = world.files.document({
     mimeType: 'audio/ogg',
@@ -110,7 +114,7 @@ it('manages web notifications, per-type and per-chat settings, reactions, ringto
       {_: 'documentAttributeAudio', pFlags: {}, duration: 2}
     ]
   });
-  settingsState(world, alice.id).savedRingtones.push(remoteRingtone);
+  extrasFor(world).ringtonesByUser.set(alice.id, [remoteRingtone]);
   world.publish(alice.id, {_: 'updateSavedRingtones'});
   await user.see(`[data-testid="ringtone-item-${remoteRingtone.id}"]`, 'remote_bell');
 
