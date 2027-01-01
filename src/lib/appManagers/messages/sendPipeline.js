@@ -691,11 +691,10 @@ export class MessagesSendPipelineMixin {
               return;
           }
           // * cancel uploading rest of files if it's a single-message album
-          const {uploadingFileName} = message;
-          if((uploadingFileName === null || uploadingFileName === void 0 ? void 0 : uploadingFileName.length) > 1) {
-              uploadingFileName.forEach((name) => {
-                  this.apiFileManager.cancelDownload(name);
-              });
+          if(message.uploads?.length > 1) {
+              for(const upload of message.uploads) {
+                  if(upload?.pending) this.apiFileManager.cancelDownload(upload.uploadId);
+              }
           }
           this.modifyMessage(message, (message) => {
               if(error) {

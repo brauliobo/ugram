@@ -20,9 +20,7 @@ export class AppPollsManager extends AppManager {
         this.pollToMessages = {};
         this.refetchResultsTimeouts = {};
         this.createdPollIds = new Set();
-        this.uploadingFileNamesByPollId = new Map();
         this.uploadingCancelCallbacks = new Map();
-        this.tempMessageByPollId = new Map();
         this.pollIdsByWebPageId = new Map();
         this.webPageIdsByPollId = new Map();
         this.voteRestrictionsByPollId = new Map();

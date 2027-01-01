@@ -60,7 +60,11 @@ export const messagesContract = defineDomainContract({
     getSearchCalendar: query({feature: 'messages.search'}),
     getSponsored: query({feature: 'ads'}),
     getTranscriptionState: query({feature: 'messages.paidMedia'}),
-    getUploadPromise: query({feature: 'files.upload'}),
+    getUploadState: query({
+      feature: 'files.upload',
+      params: ['{peerId, messageId, uploadId, scheduled?}'],
+      returns: '{pending: boolean, progress?: {done: number, total: number}, error?: string}'
+    }),
     getWebPage: query({
       feature: 'messages.links',
       params: ['{url, preview?}'],

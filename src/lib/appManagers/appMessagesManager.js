@@ -132,7 +132,6 @@ export class AppMessagesManager extends AppManager {
       }
       else {
           this.middleware = getMiddleware();
-          this.uploadFilePromises = {};
       }
       this.pendingMirroredMessages?.clear();
       this.pendingMirroredMessagesScheduled = false;

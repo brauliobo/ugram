@@ -92,7 +92,7 @@ export class MessagesSendFilesAndAlbumsMixin {
       }
       this.log('sendFile', file, fileType);
       this.log('sendFile', attachType, apiFileName, file.type, options);
-      const sentDeferred = deferredPromise();
+      const {deferred: sentDeferred, uploadingFileName} = this.makeMediaUploadDeferred({file});
       const media = {
           _: photo && !isDocument ? 'messageMediaPhoto' : 'messageMediaDocument',
           pFlags: Object.assign({}, (options.spoiler ? {spoiler: true} : {})),
@@ -104,10 +104,6 @@ export class MessagesSendFilesAndAlbumsMixin {
           media.promise = sentDeferred;
       }
       const sendEntities = this.getInputEntities(entities);
-      const uploadingFileName = !isDocument ? getFileNameForUpload(file) : undefined;
-      if(uploadingFileName) {
-          this.uploadFilePromises[uploadingFileName] = sentDeferred;
-      }
       if(!hadMessageBefore) {
           if(options.invertMedia) {
               message.pFlags.invert_media = true;
@@ -115,7 +111,6 @@ export class MessagesSendFilesAndAlbumsMixin {
           message.entities = entities;
           message.message = caption;
           message.media = media;
-          message.uploadingFileName = uploadingFileName ? [uploadingFileName] : undefined;
           if(options.stars && !options.isGroupedItem) {
               message.media = this.generateOutgoingPaidMedia([message], options.stars);
           }
@@ -265,12 +260,14 @@ export class MessagesSendFilesAndAlbumsMixin {
           });
           message.offlineOutboxId = outboxItem.id;
           message.promise.resolve();
-          const ret = {message, media, uploadingFileName};
+          const ret = {message, media};
           defineNotNumerableProperties(ret, ['promise', 'send']);
           ret.promise = Promise.resolve();
           ret.send = message.send;
           return ret;
       }
+      const uploadState = this.trackMessageUpload(message, {uploadingFileName, deferred: sentDeferred}, options.scheduleDate);
+      if(uploadState && !hadMessageBefore) message.uploads = [uploadState];
       if(!hadMessageBefore && !((_a = options.confirmedPaymentResult) === null || _a === void 0 ? void 0 : _a.canUndo)) {
           message.send = upload;
       }
@@ -382,7 +379,7 @@ export class MessagesSendFilesAndAlbumsMixin {
       const ret = {
           message,
           media,
-          uploadingFileName
+          uploadState
       };
       defineNotNumerableProperties(ret, ['promise', 'send']);
       ret.promise = sentDeferred;
@@ -647,30 +644,27 @@ export class MessagesSendFilesAndAlbumsMixin {
       const processAfter = (cb) => {
           callbacks.push(cb);
       };
-      let firstMessage;
       const isSingleMessageForAlbum = !!options.stars;
       const preserveMediaTempId = this.mediaTempId;
-      const _results = options.sendFileDetails.map(async(details, idx) => {
-          var _a;
-          const o = Object.assign({peerId, isGroupedItem: true, isMedia: options.isMedia, scheduleDate: options.scheduleDate, silent: options.silent, replyToMsgId: options.replyToMsgId, replyTo: options.replyTo, replyToStoryId: options.replyToStoryId, replyToQuote: options.replyToQuote, threadId: options.threadId, sendAsPeerId: options.sendAsPeerId, useTempMediaId: isSingleMessageForAlbum, groupedMessage: isSingleMessageForAlbum && firstMessage, groupId, stars: options.stars, processAfter}, details);
+      const prepare = (details, idx, groupedMessage) => {
+          const o = Object.assign({peerId, isGroupedItem: true, isMedia: options.isMedia, scheduleDate: options.scheduleDate, silent: options.silent, replyToMsgId: options.replyToMsgId, replyTo: options.replyTo, replyToStoryId: options.replyToStoryId, replyToQuote: options.replyToQuote, threadId: options.threadId, sendAsPeerId: options.sendAsPeerId, useTempMediaId: isSingleMessageForAlbum, groupedMessage, groupId, stars: options.stars, processAfter}, details);
           if(idx === 0) {
               o.caption = caption;
               o.entities = entities;
               o.effect = options.effect;
           }
-          const result = await this.sendFile(o);
-          if(idx === 0) {
-              firstMessage = result.message;
-              firstMessage.paid_message_stars = (_a = options.confirmedPaymentResult) === null || _a === void 0 ? void 0 : _a.starsAmount;
-          }
-          return result;
-      });
-      const results = await Promise.all(_results);
+          return this.sendFile(o);
+      };
+      const [head, ...rest] = options.sendFileDetails;
+      const first = prepare(head, 0);
+      const groupedMessage = isSingleMessageForAlbum ? (await first).message : undefined;
+      const results = await Promise.all([first, ...rest.map((details, idx) => prepare(details, idx + 1, groupedMessage))]);
+      results[0].message.paid_message_stars = options.confirmedPaymentResult?.starsAmount;
       if(options.stars) {
           const message = results[0].message;
           message.media = this.generateOutgoingPaidMedia(results, options.stars);
           this.mediaTempMap[message.id] = preserveMediaTempId;
-          message.uploadingFileName = results.map(({uploadingFileName}) => uploadingFileName);
+          message.uploads = results.map(({uploadState}) => uploadState);
       }
       if(options.clearDraft) {
           callbacks.push(() => {

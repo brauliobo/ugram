@@ -14,8 +14,7 @@ import backend from '@backend';
 import {PhotoSizeKind} from '@backend/model';
 import {THUMB_TYPE_FULL} from '@backend/constants';
 import host from '@/host';
-export default async function wrapPhoto({ photo, message, container, boxWidth, boxHeight, withTail, isOut, lazyLoadQueue, middleware, size, withoutPreloader, loadPromises, autoDownloadSize, noBlur, noThumb, noFadeIn, blurAfter, processUrl, fadeInElement, onRender, onRenderFinish, useBlur, useRenderCache, canHaveVideoPlayer, uploadingFileName }) {
-        var _b;
+export default async function wrapPhoto({ photo, message, container, boxWidth, boxHeight, withTail, isOut, lazyLoadQueue, middleware, size, withoutPreloader, loadPromises, autoDownloadSize, noBlur, noThumb, noFadeIn, blurAfter, processUrl, fadeInElement, onRender, onRenderFinish, useBlur, useRenderCache, canHaveVideoPlayer, upload }) {
         const ret = {
             loadPromises: {
                 thumb: Promise.resolve(),
@@ -178,16 +177,16 @@ export default async function wrapPhoto({ photo, message, container, boxWidth, b
         // console.log('wrapPhoto downloaded:', photo, photo.downloaded, container);
         const needFadeIn = (thumbImage || !cacheContext.downloaded) && liteMode.isAvailable('animations') && !noFadeIn;
         let preloader;
-        uploadingFileName !== null && uploadingFileName !== void 0 ? uploadingFileName : (uploadingFileName = (_b = message === null || message === void 0 ? void 0 : message.uploadingFileName) === null || _b === void 0 ? void 0 : _b[0]);
+        upload ??= message?.uploads?.[0];
         if (!withoutPreloader) {
-            if (!cacheContext.downloaded || uploadingFileName) {
+            if (!cacheContext.downloaded || upload) {
                 preloader = new ProgressivePreloader({
                     attachMethod: 'prepend',
-                    isUpload: !!uploadingFileName
+                    isUpload: !!upload
                 });
             }
-            if (uploadingFileName) { // means upload
-                preloader.attachPromise(appDownloadManager.getUpload(uploadingFileName));
+            if (upload) { // means upload
+                preloader.attachPromise(appDownloadManager.getUpload(upload));
                 preloader.attach(container);
                 noAutoDownload = undefined;
             }

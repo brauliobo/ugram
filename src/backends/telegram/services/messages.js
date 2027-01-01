@@ -37,7 +37,7 @@ export const messagesBindings = Object.freeze({
   getSearchCalendar: ['appMessagesManager', 'getSearchResultsCalendar', ({cursor, ...rest}) => [{...rest, offsetId: cursor}]],
   getSponsored: ['appMessagesManager', 'getSponsoredMessage'],
   getTranscriptionState: ['appMessagesManager', 'getTranscriptionState'],
-  getUploadPromise: ['appMessagesManager', 'getUploadPromise'],
+  getUploadState: ['appMessagesManager', 'getUploadState'],
   hidePinnedBar: ['appMessagesManager', 'hidePinnedMessages'],
   recordViews: ['appMessagesManager', 'incrementMessageViews'],
   rateTranscription: ['appMessagesManager', 'rateTranscribedAudio'],

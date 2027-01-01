@@ -228,7 +228,8 @@ export class MessagesEditingAndMediaMixin {
           pFlags: {},
           document: file
       } : media;
-      message.uploadingFileName = [uploadingFileName];
+      const uploadState = this.trackMessageUpload(message, {uploadingFileName, deferred: sentDeferred}, message.pFlags.is_scheduled);
+      message.uploads = uploadState ? [uploadState] : [];
       const upload = () => {
           if(isDocument) {
               const inputMedia = {
@@ -293,9 +294,6 @@ export class MessagesEditingAndMediaMixin {
   makeMediaUploadDeferred({file}) {
       const deferred = deferredPromise();
       const uploadingFileName = file instanceof Blob ? getFileNameForUpload(file) : undefined;
-      if(uploadingFileName) {
-          this.uploadFilePromises[uploadingFileName] = deferred;
-      }
       return {deferred, uploadingFileName};
   }
 
@@ -516,8 +514,33 @@ export class MessagesEditingAndMediaMixin {
       this.thumbsStorage.deleteCacheContext(oldDoc, 'local-thumb');
   }
 
-  getUploadPromise(uploadFileName) {
-      return this.uploadFilePromises[uploadFileName];
+  trackMessageUpload(message, media, scheduled) {
+      if(!media?.uploadingFileName) return;
+      const upload = {
+          peerId: this.getMessagePeer(message),
+          messageId: message.mid ?? message.id,
+          uploadId: media.uploadingFileName,
+          scheduled: !!scheduled,
+          pending: true
+      };
+      const finish = (error) => {
+          upload.pending = false;
+          upload.error = error;
+          const {peerId, messageId, uploadId} = upload;
+          this.rootScope.dispatchEvent('message_upload_finished', {peerId, messageId, uploadId, error});
+      };
+      media.deferred.then(() => finish(), (error) => finish(error.type ?? 'UPLOAD_FAILED'));
+      return upload;
+  }
+
+  getUploadState({peerId, messageId, uploadId, scheduled}) {
+      const storage = scheduled ? this.getScheduledMessagesStorage(peerId) : this.getHistoryMessagesStorage(peerId);
+      const upload = storage.get(messageId)?.uploads?.find((item) => item?.uploadId === uploadId);
+      return {
+          pending: !!upload?.pending,
+          error: upload?.error,
+          progress: upload?.pending ? this.apiFileManager.getUpload(uploadId)?.progress : undefined
+      };
   }
 
   releaseTemporaryMediaCache(media) {

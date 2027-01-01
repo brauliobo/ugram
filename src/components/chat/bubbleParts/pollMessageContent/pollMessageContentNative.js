@@ -174,7 +174,9 @@ function registerViewerTarget(targets, media, target) {
   targets.push({element: target, media});
 }
 
-function renderMedia(state, media, target, middleware, targets, compact = false) {
+function renderMedia(state, media, target, middleware, targets, part) {
+  const compact = typeof part === 'number';
+  const upload = state.message.uploads?.find((item) => item.part === part);
   const photo = getPhoto(media);
   const video = getVideo(media);
   const sticker = getSticker(media);
@@ -184,10 +186,10 @@ function renderMedia(state, media, target, middleware, targets, compact = false)
   const size = compact ? 32 : 400;
   if(photo) {
     registerViewerTarget(targets, photo, target);
-    track(state, wrapPhoto({photo, container: target, boxWidth: size, boxHeight: size, middleware, lazyLoadQueue: state.lazyLoadQueue, loadPromises: state.loadPromises}));
+    track(state, wrapPhoto({photo, upload, container: target, boxWidth: size, boxHeight: size, middleware, lazyLoadQueue: state.lazyLoadQueue, loadPromises: state.loadPromises}));
   } else if(video) {
     registerViewerTarget(targets, video, target);
-    track(state, wrapVideo({doc: video, container: target, boxWidth: size, boxHeight: size, middleware, lazyLoadQueue: state.lazyLoadQueue, loadPromises: state.loadPromises, noInfo: compact, withPreview: true}));
+    track(state, wrapVideo({doc: video, upload, container: target, boxWidth: size, boxHeight: size, middleware, lazyLoadQueue: state.lazyLoadQueue, loadPromises: state.loadPromises, noInfo: compact, withPreview: true}));
   } else if(sticker) {
     track(state, wrapSticker({doc: sticker.document, div: target, width: size, height: size, middleware, lazyLoadQueue: state.lazyLoadQueue, loadPromises: state.loadPromises}));
   } else if(geo) {
@@ -196,7 +198,7 @@ function renderMedia(state, media, target, middleware, targets, compact = false)
     target.append(Icon('link', styles.pollOptionMediaLinkIcon));
     if(webpage.photo) track(state, wrapPhoto({photo: webpage.photo, container: target, boxWidth: size, boxHeight: size, middleware}));
   } else if(document) {
-    const promise = wrapDocument({message: state.message, doc: document, middleware, lazyLoadQueue: state.lazyLoadQueue, loadPromises: state.loadPromises, withTime: false, canTranscribeVoice: false}).then((node) => {
+    const promise = wrapDocument({message: state.message, upload, doc: document, middleware, lazyLoadQueue: state.lazyLoadQueue, loadPromises: state.loadPromises, withTime: false, canTranscribeVoice: false}).then((node) => {
       if(middleware()) target.append(node);
     });
     track(state, promise);
@@ -215,7 +217,7 @@ function syncDescription(state) {
     if(attached) {
       const wrapper = element('div', styles.pollDescriptionMediaWrapper);
       const media = element('div', styles.pollDescriptionMedia);
-      renderMedia(state, attached, media, state.descriptionHelper.get(), state.descriptionTargets);
+      renderMedia(state, attached, media, state.descriptionHelper.get(), state.descriptionTargets, 'description');
       wrapper.append(media);
       dom.descriptionMediaWrapper = wrapper;
       const anchor = dom.descriptionEl || dom.header;
@@ -340,7 +342,7 @@ function syncExplanation(state) {
   }
   if(solutionMedia) {
     const media = element('div', styles.explanationMedia);
-    renderMedia(state, solutionMedia, media, state.explanationHelper.get(), state.explanationTargets);
+    renderMedia(state, solutionMedia, media, state.explanationHelper.get(), state.explanationTargets, 'explanation');
     content.append(media);
   }
   explanation.append(content);
@@ -472,7 +474,7 @@ function createOptionRow(state, option, shuffledIndex, percents, middleware) {
   if(option.media) {
     const mediaSpacer = element('div', styles.pollOptionSpacerLast);
     const preview = element('div', styles.pollOptionMedia, styles.stripped);
-    renderMedia(state, option.media, preview, middleware, state.optionTargets, true);
+    renderMedia(state, option.media, preview, middleware, state.optionTargets, index);
     row.append(mediaSpacer, preview);
   }
   const rowState = {

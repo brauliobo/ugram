@@ -86,6 +86,7 @@ export const TELEGRAM_EVENT_MAP = Object.freeze({
   [BACKEND_EVENTS.MESSAGE_EDIT]: 'message_edit',
   [BACKEND_EVENTS.MESSAGE_ERROR]: 'message_error',
   [BACKEND_EVENTS.MESSAGE_SENT]: 'message_sent',
+  [BACKEND_EVENTS.MESSAGE_UPLOAD_FINISHED]: 'message_upload_finished',
   [BACKEND_EVENTS.MESSAGE_TRANSCRIBED]: 'message_transcribed',
   [BACKEND_EVENTS.MESSAGES_DOWNLOADED]: 'messages_downloaded',
   [BACKEND_EVENTS.MESSAGES_MEDIA_READ]: 'messages_media_read',

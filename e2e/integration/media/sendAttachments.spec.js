@@ -1,12 +1,12 @@
 import {expect, test} from '../telegram';
 import {makeJpeg, makeMp4} from '../../../src/tests/telegramApi/world/mediaBytes';
 
-test('M10: paste a photo, pick a mixed album, drop a file and cancel an upload', async({page, telegram, boot}) => {
+test('M10: paste a photo, pick a mixed album, drop a file and cancel an upload from another tab', async({page, telegram, boot}) => {
   const {world} = telegram;
   const alice = world.addUser({firstName: 'Alice', phone: '15550100001'});
   const bob = world.addUser({firstName: 'Bob', phone: '15550100002'});
   world.send(bob.id, {_: 'peerUser', user_id: alice.id}, {text: 'Share your photos'});
-  await boot([alice]);
+  const url = await boot([alice]);
   const row = page.locator('.chatlist-chat', {hasText: 'Bob'});
   await row.click();
   const chat = page.locator('.chat.active');
@@ -61,7 +61,14 @@ test('M10: paste a photo, pick a mixed album, drop a file and cancel an upload',
   const uploads = telegram.hold('upload.saveFilePart');
   const draft = await send('Unfinished draft');
   await expect.poll(() => uploads.requests.length).toBeGreaterThan(0);
-  await draft.locator('.preloader-container').click();
+  await expect(draft.locator('.preloader-container')).toBeVisible();
+  const other = await page.context().newPage();
+  other.on('pageerror', (error) => telegram.fail(error));
+  await other.goto(url);
+  await other.locator('#page-chats .chatlist-chat', {hasText: 'Bob'}).click();
+  const pending = other.locator('.chat.active .bubble.is-out', {hasText: 'Unfinished draft'});
+  await pending.locator('.preloader-container').click();
+  await expect(pending).toHaveCount(0);
   await expect(draft).toHaveCount(0);
   await expect(chat.getByRole('button', {name: 'Clear failed message'})).toHaveCount(0);
   uploads.release();

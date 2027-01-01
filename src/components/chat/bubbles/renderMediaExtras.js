@@ -27,7 +27,7 @@ import {ExtendedMediaKind, MediaKind} from '@backend/model';
 
 export const BubblesRenderMediaExtrasMixin = {
   async renderExtraMediaBranch(state) {
-    var _q, _r, _s, _t, _u;
+    var _q, _r, _t, _u;
     const {
       bubble,
       bubbleContainer,
@@ -80,10 +80,7 @@ export const BubblesRenderMediaExtrasMixin = {
                             canSend: (rights) => this.chat.canSend(rights),
                             loadPromises,
                             middleware,
-                            controls: context.pollMessageContentControls = {},
-                            uploadingFileNames: message.uploadingFileName?.length ?
-                              await backend.polls.getUploadingFileNamesForPoll(context.messageMedia.poll.id) :
-                              undefined
+                            controls: context.pollMessageContentControls = {}
                         });
                         this.updateLocalOnEdit.set(bubble, msg => pollController.update(msg));
                         middleware.onDestroy(() => {
@@ -220,7 +217,7 @@ export const BubblesRenderMediaExtrasMixin = {
                                 autoDownload: this.chat.autoDownload,
                                 spoilered: !isAlreadyPaid || sensitive,
                                 videoTimes,
-                                uploadingFileName: message.uploadingFileName
+                                uploads: message.uploads
                             });
                         }
                         else if(mediaModel.isDocument(innerMedia)) {
@@ -238,8 +235,7 @@ export const BubblesRenderMediaExtrasMixin = {
                                 message: message,
                                 observer: this.observer,
                                 onLoad: this.onVideoLoad,
-                                setShowControlsOn: bubble,
-                                uploadingFileName: (_s = message.uploadingFileName) === null || _s === void 0 ? void 0 : _s[0]
+                                setShowControlsOn: bubble
                             });
                             bubble.classList.add('video');
                         }

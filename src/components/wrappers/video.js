@@ -49,8 +49,8 @@ mediaSizes.addEventListener('changeScreen', (from, to) => {
 });
 // let onAnotherSingleMedia: () => void;
 let turnedObserverOn = false;
-export default async function wrapVideo({ doc, altDoc, container, message, boxWidth, boxHeight, withTail, isOut, middleware, lazyLoadQueue, noInfo, group, onlyPreview, noPreview, withoutPreloader, loadPromises, noPlayButton, photoSize, videoSize, searchContext, autoDownload, noAutoplayAttribute, ignoreStreaming, canAutoplay, useBlur, observer, setShowControlsOn, uploadingFileName, onGlobalMedia, onLoad, withPreview }) {
-        var _b, _c;
+export default async function wrapVideo({ doc, altDoc, container, message, boxWidth, boxHeight, withTail, isOut, middleware, lazyLoadQueue, noInfo, group, onlyPreview, noPreview, withoutPreloader, loadPromises, noPlayButton, photoSize, videoSize, searchContext, autoDownload, noAutoplayAttribute, ignoreStreaming, canAutoplay, useBlur, observer, setShowControlsOn, upload, onGlobalMedia, onLoad, withPreview }) {
+        var _c;
         const supportsStreaming = doc.supportsStreaming && !ignoreStreaming;
         if (!supportsStreaming && altDoc && !onlyPreview && !IS_H265_SUPPORTED) {
             doc = altDoc;
@@ -63,7 +63,7 @@ export default async function wrapVideo({ doc, altDoc, container, message, boxWi
         const autoDownloadSize = autoDownload === null || autoDownload === void 0 ? void 0 : autoDownload.video;
         let noAutoDownload = autoDownloadSize === 0;
         const isGroupedItem = !(boxWidth && boxHeight);
-        uploadingFileName !== null && uploadingFileName !== void 0 ? uploadingFileName : (uploadingFileName = (_b = message === null || message === void 0 ? void 0 : message.uploadingFileName) === null || _b === void 0 ? void 0 : _b[0]);
+        upload ??= message?.uploads?.[0];
         canAutoplay !== null && canAutoplay !== void 0 ? canAutoplay : (canAutoplay = (doc.type !== 'video' || (doc.size <= MAX_VIDEO_AUTOPLAY_SIZE &&
             !isGroupedItem)) && (doc.type === 'gif' ? liteMode.isAvailable('gif') : liteMode.isAvailable('video')));
         let spanTime, spanPlay;
@@ -120,7 +120,7 @@ export default async function wrapVideo({ doc, altDoc, container, message, boxWi
                 autoDownloadSize,
                 size: photoSize,
                 useBlur,
-                uploadingFileName
+                upload
             });
             res.thumb = photoRes;
             res.loadPromise = photoRes.loadPromises.full;
@@ -311,7 +311,7 @@ export default async function wrapVideo({ doc, altDoc, container, message, boxWi
                 onLoad();
             }
         }
-        else if (!noAutoplayAttribute && !uploadingFileName) {
+        else if (!noAutoplayAttribute && !upload) {
             video.autoplay = true; // для safari
         }
         let photoRes;
@@ -332,16 +332,16 @@ export default async function wrapVideo({ doc, altDoc, container, message, boxWi
                 size: photoSize,
                 useBlur,
                 canHaveVideoPlayer: willObserveSound,
-                uploadingFileName
+                upload
             });
             res.thumb = photoRes;
             if ((!canAutoplay && doc.type !== 'gif') || onlyPreview) {
-                if (uploadingFileName && container && !onlyPreview) {
+                if (upload && container && !onlyPreview) {
                     preloader = new ProgressivePreloader({
                         attachMethod: 'prepend',
                         isUpload: true
                     });
-                    preloader.attachPromise(appDownloadManager.getUpload(uploadingFileName));
+                    preloader.attachPromise(appDownloadManager.getUpload(upload));
                     preloader.attach(container, false);
                 }
                 res.loadPromise = photoRes.loadPromises.full;
@@ -396,18 +396,18 @@ export default async function wrapVideo({ doc, altDoc, container, message, boxWi
             altDoc && (altCacheContext = host.caches.peekThumbContext(altDoc, videoSize === null || videoSize === void 0 ? void 0 : videoSize.type));
         };
         getCacheContext();
-        if (uploadingFileName) { // means upload
+        if (upload) { // means upload
             preloader = new ProgressivePreloader({
                 attachMethod: 'prepend',
                 isUpload: true
             });
-            preloader.attachPromise(appDownloadManager.getUpload(uploadingFileName));
+            preloader.attachPromise(appDownloadManager.getUpload(upload));
             preloader.attach(container, false);
             noAutoDownload = undefined;
             // * autoplay is suppressed while the upload is in progress, and the bubble
             // * isn't re-rendered on send — resume playback once the upload completes
             if (!noAutoplayAttribute && doc.type !== 'round') {
-                appDownloadManager.getUpload(uploadingFileName).then(() => {
+                appDownloadManager.getUpload(upload).then(() => {
                     if (middleware && !middleware())
                         return;
                     video.play().catch(noop);
@@ -433,7 +433,7 @@ export default async function wrapVideo({ doc, altDoc, container, message, boxWi
             if (video.error.code !== 4) {
                 console.error('Error ' + video.error.code + '; details: ' + video.error.message);
             }
-            if (preloader && !uploadingFileName) {
+            if (preloader && !upload) {
                 preloader.detach();
             }
             if (!renderDeferred.isFulfilled) {
@@ -462,7 +462,7 @@ export default async function wrapVideo({ doc, altDoc, container, message, boxWi
         video.muted = true;
         video.loop = true;
         // video.play();
-        if (!noAutoplayAttribute && !uploadingFileName) {
+        if (!noAutoplayAttribute && !upload) {
             video.autoplay = true;
         }
         let loadPhotoThumbFunc = noAutoDownload && ((_c = photoRes === null || photoRes === void 0 ? void 0 : photoRes.preloader) === null || _c === void 0 ? void 0 : _c.loadFunc);
@@ -473,7 +473,7 @@ export default async function wrapVideo({ doc, altDoc, container, message, boxWi
             }
             getCacheContext();
             let loadPromise = Promise.resolve();
-            if ((preloader && !uploadingFileName) || withoutPreloader) {
+            if ((preloader && !upload) || withoutPreloader) {
                 if (!cacheContext.downloaded && !supportsStreaming) {
                     const promise = loadPromise = appDownloadManager.downloadMediaURL({
                         media: doc,
@@ -541,7 +541,7 @@ export default async function wrapVideo({ doc, altDoc, container, message, boxWi
                             locked: willObserveSound
                         });
                     }
-                    if (preloader && !uploadingFileName) {
+                    if (preloader && !upload) {
                         preloader.detach();
                     }
                     if (!video.parentElement && container && !video.poster /*  && !altDoc */) {
@@ -580,7 +580,7 @@ export default async function wrapVideo({ doc, altDoc, container, message, boxWi
             }, noop);
             return { download: loadPromise, render: Promise.all([loadPromise, renderDeferred]) };
         };
-        if (preloader && !uploadingFileName) {
+        if (preloader && !upload) {
             preloader.setDownloadFunction(load);
         }
         container && (container.preloader = preloader);

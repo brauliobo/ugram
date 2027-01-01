@@ -940,6 +940,7 @@ export class ApiFileManager extends AppManager {
             }
         };
         deferred.notify = (progress) => {
+            deferred.progress = progress;
             this.rootScope.dispatchEvent('download_progress', progress);
         };
         const cleanup = () => {

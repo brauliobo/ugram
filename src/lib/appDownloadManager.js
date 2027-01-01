@@ -40,16 +40,9 @@ export class AppDownloadManager {
             download = this.downloads[fileName] = {
                 main: deferred
             };
-            const runCancel = async() => {
-                if(backend.supports('polls') && await this.confirmBeforeCancelingPollUpload(fileName))
-                    return;
-                const error = makeError('DOWNLOAD_CANCELED');
-                if(backend.supports('files.downloadControl')) backend.files.cancelDownload(fileName);
-                deferred.reject(error);
-                deferred.cancel = noop;
-            };
             deferred.cancel = () => {
-                runCancel();
+                if(backend.supports('files.downloadControl')) backend.files.cancelDownload(fileName);
+                deferred.reject(makeError('DOWNLOAD_CANCELED'));
             };
             deferred.catch(() => {
                 this.clearDownload(fileName, type);
@@ -76,13 +69,6 @@ export class AppDownloadManager {
         }
         return download[type] = deferred;
     }
-    async confirmBeforeCancelingPollUpload(fileName) {
-        const randomId = await backend.polls.getRandomIdByUploadingFileName(fileName);
-        if (!randomId || !this.showPollCancelConfirmation)
-            return false;
-        this.showPollCancelConfirmation(randomId);
-        return true;
-    }
     getNewDeferredForUpload(fileName, promise) {
         const deferred = this.getNewDeferred(fileName);
         promise.then(deferred.resolve.bind(deferred), deferred.reject.bind(deferred));
@@ -103,14 +89,24 @@ export class AppDownloadManager {
             delete this.downloads[fileName];
         }
     }
-    getUpload(fileName) {
-        let deferred = this.getDownload(fileName);
-        if (deferred) {
-            return deferred;
-        }
-        deferred = this.getNewDeferred(fileName);
-        backend.messages.getUploadPromise(fileName)
-            .then(deferred.resolve.bind(deferred), deferred.reject.bind(deferred));
+    getUpload({peerId, messageId, uploadId, scheduled, pollPendingId}) {
+        const existing = this.getDownload(uploadId);
+        if(existing) return existing;
+        const deferred = this.getNewDeferred(uploadId);
+        if(pollPendingId) deferred.cancel = () => this.showPollCancelConfirmation(pollPendingId);
+        const finish = ({error}) => error ? deferred.reject(makeError(error)) : deferred.resolve();
+        const unsubscribe = backend.events.on(BACKEND_EVENTS.MESSAGE_UPLOAD_FINISHED, (event) => {
+            if(event.peerId === peerId && event.messageId === messageId && event.uploadId === uploadId) finish(event);
+        });
+        const cleanup = () => {
+            unsubscribe();
+            this.clearDownload(uploadId);
+        };
+        deferred.then(cleanup, cleanup);
+        backend.messages.getUploadState({peerId, messageId, uploadId, scheduled}).then((state) => {
+            if(!state.pending) finish(state);
+            else if(state.progress && !deferred.lastNotify) deferred.notifyAll?.(state.progress);
+        }, (error) => deferred.reject(error));
         return deferred;
     }
     /* public fakeDownload(fileName: string, value: Blob | string) {

@@ -370,7 +370,6 @@ export class PollsSendingMixin {
   }
 
   async sendPollMessage(params, payload) {
-    var _a, _b;
     if(params.ephemeral) {
       return;
     }
@@ -383,15 +382,18 @@ export class PollsSendingMixin {
     const {pollWithoutAnswers, messageMedia} = this.makePollMedia({peerId, payload, parsedPayload, uploadingMedia});
     const pollId = messageMedia.poll.id;
     const allUploadingMedia = collectUploadingPollMedia(uploadingMedia);
-    this.tempMessageByPollId.set(pollId, message);
-    this.uploadingFileNamesByPollId.set(pollId, {
-      description: (_a = uploadingMedia.description) === null || _a === void 0 ? void 0 : _a.uploadingFileName,
-      explanation: (_b = uploadingMedia.explanation) === null || _b === void 0 ? void 0 : _b.uploadingFileName,
-      answers: payload.pollOptions.map((_, i) => {
-        var _a;
-        return (_a = uploadingMedia.pollOptions.get(i)) === null || _a === void 0 ? void 0 : _a.uploadingFileName;
-      })
-    });
+    const track = (media, part) => {
+      const upload = this.appMessagesManager.trackMessageUpload(message, media, params.scheduleDate);
+      if(upload) {
+        upload.part = part;
+        upload.pollPendingId = message.random_id;
+        message.uploads.push(upload);
+      }
+    };
+    message.uploads = [];
+    track(uploadingMedia.description, 'description');
+    track(uploadingMedia.explanation, 'explanation');
+    uploadingMedia.pollOptions.forEach(track);
     const cancelCallbacks = allUploadingMedia.map((item) => item.cancel).filter(Boolean);
     this.uploadingCancelCallbacks.set(pollId, cancelCallbacks);
     Promise.all(allUploadingMedia.map((item) => item.deferred)).catch(() => {
@@ -399,14 +401,10 @@ export class PollsSendingMixin {
       this.runUploadingCancelCallbacksForPoll(pollId);
     }).finally(() => {
       this.uploadingCancelCallbacks.delete(pollId);
-      this.uploadingFileNamesByPollId.delete(pollId);
-      // Was needed for canceling the uploads, get rid of it now
-      this.tempMessageByPollId.delete(pollId);
     });
     message.media = messageMedia;
     message.message = parsedPayload.description.text;
     message.entities = parsedPayload.description.entities;
-    message.uploadingFileName = allUploadingMedia.map((item) => item.uploadingFileName).filter(Boolean);
     message.send = async() => {
       var _a, _b;
       try {
@@ -439,10 +437,6 @@ export class PollsSendingMixin {
     });
   }
 
-  getUploadingFileNamesForPoll(pollId) {
-    return this.uploadingFileNamesByPollId.get(pollId);
-  }
-
   runUploadingCancelCallbacksForPoll(pollId) {
     const callbacks = this.uploadingCancelCallbacks.get(pollId);
     callbacks === null || callbacks === void 0 ? void 0 : callbacks.forEach((callback) => {
@@ -451,19 +445,5 @@ export class PollsSendingMixin {
       } catch(_a) { }
     });
     this.uploadingCancelCallbacks.delete(pollId);
-  }
-
-  getRandomIdByUploadingFileName(filename) {
-    var _a, _b;
-    let pollId;
-    for(const [id, uploadingFileNames] of this.uploadingFileNamesByPollId.entries()) {
-      if(uploadingFileNames.description === filename)
-        pollId = id;
-      if((_a = uploadingFileNames.answers) === null || _a === void 0 ? void 0 : _a.includes(filename))
-        pollId = id;
-      if(uploadingFileNames.explanation === filename)
-        pollId = id;
-    }
-    return pollId ? (_b = this.tempMessageByPollId.get(pollId)) === null || _b === void 0 ? void 0 : _b.random_id : undefined;
   }
 }

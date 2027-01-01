@@ -38,14 +38,14 @@ export function initDocumentDownloadsSync() {
     });
 }
 
-export default async function wrapDocument({ message, middleware, withTime, fontWeight, voiceAsMusic, showSender, searchContext, loadPromises, autoDownloadSize, lazyLoadQueue, sizeType, cacheContext, fontSize, getSize, canTranscribeVoice, isOut, uploadingFileName, shouldWrapAsVoice, customAudioToTextButton, globalMedia, doc: docOverride, slot, cover }) {
-        var _b, _c;
+export default async function wrapDocument({ message, middleware, withTime, fontWeight, voiceAsMusic, showSender, searchContext, loadPromises, autoDownloadSize, lazyLoadQueue, sizeType, cacheContext, fontSize, getSize, canTranscribeVoice, isOut, upload, shouldWrapAsVoice, customAudioToTextButton, globalMedia, doc: docOverride, slot, cover }) {
+        var _c;
         fontWeight !== null && fontWeight !== void 0 ? fontWeight : (fontWeight = 500);
         sizeType !== null && sizeType !== void 0 ? sizeType : (sizeType = '');
         fontSize !== null && fontSize !== void 0 ? fontSize : (fontSize = 16);
         const noAutoDownload = autoDownloadSize === 0;
         const doc = docOverride !== null && docOverride !== void 0 ? docOverride : (message.media.document || message.media.webpage.document);
-        uploadingFileName !== null && uploadingFileName !== void 0 ? uploadingFileName : (uploadingFileName = (_b = message === null || message === void 0 ? void 0 : message.uploadingFileName) === null || _b === void 0 ? void 0 : _b[0]);
+        if(!docOverride) upload ??= message?.uploads?.[0];
         if (doc.type === 'audio' || doc.type === 'voice' || doc.type === 'round') {
             const audioElement = new AudioElement();
             audioElement.withTime = withTime;
@@ -62,7 +62,7 @@ export default async function wrapDocument({ message, middleware, withTime, font
             audioElement.noAutoDownload = noAutoDownload;
             audioElement.lazyLoadQueue = lazyLoadQueue;
             audioElement.loadPromises = loadPromises;
-            audioElement.uploadingFileName = uploadingFileName;
+            audioElement.upload = upload;
             audioElement.shouldWrapAsVoice = shouldWrapAsVoice;
             audioElement.customAudioToTextButton = customAudioToTextButton;
             audioElement.middleware = middleware;
@@ -168,7 +168,7 @@ export default async function wrapDocument({ message, middleware, withTime, font
             descriptionParts.push(b);
         }
         docDiv.innerHTML = `
-  ${(cacheContext.downloaded && !uploadingFileName) || !backend.model.message.id(message) || !hasThumb ? '' : `<div class="document-download"></div>`}
+  ${(cacheContext.downloaded && !upload) || !backend.model.message.id(message) || !hasThumb ? '' : `<div class="document-download"></div>`}
   <div class="document-name"></div>
   <div class="document-size"></div>
   `;
@@ -192,7 +192,7 @@ export default async function wrapDocument({ message, middleware, withTime, font
         bytesContainer.append(...joinElementsWith(descriptionParts, ' · '));
         sizeDiv.append(bytesContainer);
         docDiv.prepend(icoDiv);
-        if (!uploadingFileName && backend.model.message.isOutgoing(message) && !backend.model.message.id(message)) {
+        if (!upload && backend.model.message.isOutgoing(message) && !backend.model.message.id(message)) {
             return docDiv;
         }
         const nativeFileKey = doc?.id ? `doc_${doc.id}` : '';
@@ -208,7 +208,7 @@ export default async function wrapDocument({ message, middleware, withTime, font
         let downloadDiv, preloader = null;
         const onLoad = () => {
             docDiv.classList.remove('downloading');
-            if ( /* !hasThumb ||  */(doc.size > MAX_FILE_SAVE_SIZE && !uploadingFileName)) {
+            if ( /* !hasThumb ||  */(doc.size > MAX_FILE_SAVE_SIZE && !upload)) {
                 preloader.setManual();
                 preloader.attach(downloadDiv);
                 preloader.preloader.classList.add('manual');
@@ -340,12 +340,12 @@ export default async function wrapDocument({ message, middleware, withTime, font
             preloader.setDownloadFunction(load);
             addByteProgress(promise);
         }
-        else if ((!cacheContext.downloaded && !isAlreadySavedOnNativeDisk()) || uploadingFileName) {
+        else if ((!cacheContext.downloaded && !isAlreadySavedOnNativeDisk()) || upload) {
             downloadDiv = docDiv.querySelector('.document-download') || icoDiv;
             preloader = new ProgressivePreloader({
-                isUpload: !!uploadingFileName
+                isUpload: !!upload
             });
-            if (!uploadingFileName) {
+            if (!upload) {
                 preloader.construct();
                 preloader.setManual();
                 preloader.attach(downloadDiv);
@@ -355,7 +355,7 @@ export default async function wrapDocument({ message, middleware, withTime, font
                 }
             }
             else {
-                const uploadPromise = appDownloadManager.getUpload(uploadingFileName);
+                const uploadPromise = appDownloadManager.getUpload(upload);
                 preloader.attachPromise(uploadPromise);
                 preloader.attach(downloadDiv);
                 addByteProgress(uploadPromise);
@@ -410,7 +410,7 @@ export default async function wrapDocument({ message, middleware, withTime, font
                 void loadGeneratedThumb();
             }
         }
-        if (isAlreadySavedOnNativeDisk() && !uploadingFileName) {
+        if (isAlreadySavedOnNativeDisk() && !upload) {
             docDiv.classList.add('downloaded');
         }
         attachClickEvent(docDiv, (e) => {

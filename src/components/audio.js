@@ -434,7 +434,7 @@ export default class AudioElement extends HTMLElement {
         this.listenerSetter = new ListenerSetter();
     }
     async render() {
-            var _a, _b, _c, _d, _e, _f;
+            var _a, _e, _f;
             this.classList.add('audio');
             
             this.dataset.mid = '' + backend.model.message.id(this.message);
@@ -443,7 +443,7 @@ export default class AudioElement extends HTMLElement {
             const isRealVoice = doc.type === 'voice';
             const isVoice = !this.voiceAsMusic && isRealVoice;
             const isOutgoing = backend.model.message.isOutgoing(this.message);
-            const uploadingFileName = (_b = this.uploadingFileName) !== null && _b !== void 0 ? _b : (_d = (_c = this.message) === null || _c === void 0 ? void 0 : _c.uploadingFileName) === null || _d === void 0 ? void 0 : _d[0];
+            const upload = this.upload ?? (!this.doc && this.message?.uploads?.[0]);
             const getDurationStr = () => {
                 const duration = this.audio && this.audio.readyState >= this.audio.HAVE_CURRENT_DATA ? this.audio.duration : doc.duration;
                 return toHHMMSS(duration | 0);
@@ -462,7 +462,7 @@ export default class AudioElement extends HTMLElement {
             if (isUnread) {
                 this.classList.add('is-unread');
             }
-            if (uploadingFileName) {
+            if (upload) {
                 this.classList.add('is-outgoing');
                 this.append(downloadDiv);
             }
@@ -656,10 +656,10 @@ export default class AudioElement extends HTMLElement {
                     }
                 }
             }
-            else if (uploadingFileName) {
+            else if (upload) {
                 this.classList.add('downloading');
                 this.preloader = constructDownloadPreloader(false);
-                const promise = appDownloadManager.getUpload(uploadingFileName);
+                const promise = appDownloadManager.getUpload(upload);
                 this.preloader.attachPromise(promise);
                 this.dataset.isOutgoing = '1';
                 this.preloader.attach(downloadDiv, false);
