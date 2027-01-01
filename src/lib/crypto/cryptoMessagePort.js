@@ -11,15 +11,16 @@ export class CryptoMessagePort extends SuperMessagePort {
         const payload = { method, args };
         const listeners = this.listeners['invoke'];
         if (listeners === null || listeners === void 0 ? void 0 : listeners.size) { // already in worker
-            // try {
+            const unwrap = (value) => value instanceof SuperMessagePort.TransferableResult ? value.value : value;
             let result = listeners.values().next().value.callback(payload);
-            if (!IS_WORKER && !(result instanceof Promise)) {
+            if (result instanceof Promise) {
+                return result.then(unwrap);
+            }
+            result = unwrap(result);
+            if (!IS_WORKER) {
                 result = Promise.resolve(result);
             }
             return result;
-            // } catch(err) {
-            //   return Promise.reject(err);
-            // }
         }
         const sendPortIndex = method === 'aes-encrypt' || method === 'aes-decrypt' ?
             this.lastIndex = (this.lastIndex + 1) % this.sendPorts.length :

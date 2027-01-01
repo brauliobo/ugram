@@ -153,14 +153,17 @@ class LocalStorageController {
         // @ts-ignore
         return this.storage[type].apply(this.storage, args);
     }
+    async runEncryptedStorage(type, ...args) {
+        const encryptedStorage = await this.getEncryptedStorage();
+        // @ts-ignore
+        return encryptedStorage[type](...args);
+    }
     async encryptedStorageProxy(type, ...args) {
         if (!IS_WORKER) {
             const port = MTProtoMessagePort.getMasterInstance();
             return port.invoke('localStorageEncryptedProxy', { type, args });
         }
-        const encryptedStorage = await this.getEncryptedStorage();
-        // @ts-ignore
-        return encryptedStorage[type](...args);
+        return this.runEncryptedStorage(type, ...args);
     }
     async waitEncryptionToFinish() {
         if (this.encryptionDeferred)
@@ -200,7 +203,7 @@ class LocalStorageController {
         return this.localStorageProxy('toggleStorage', enabled, clearWrite);
     }
     warnAboutEncrypting(methodName) {
-        if (IS_WORKER)
+        if (IS_WORKER || MTProtoMessagePort.getNonMasterInstance())
             return false;
         this.log.warn(`${methodName} should not be called in a window client, call it only in the MTProto worker`);
         return true;
@@ -219,7 +222,7 @@ class LocalStorageController {
         this.encryptedStorage = EncryptedStorageLayer.getInstance(LocalStorageController.ENCRYPTION_DB, LocalStorageController.ENCRYPTION_DB_STORE_NAME);
         await this.encryptedStorage.loadDecrypted(data);
         // Let window clients have the values in cache while we delete them, they might not have the values yet tho
-        await Promise.all(filteredEntries.map(([key]) => this.localStorageProxy('set', key, /* onlyLocal = */ true)));
+        await Promise.all(filteredEntries.map(([key, value]) => this.localStorageProxy('set', {[key]: value}, /* onlyLocal = */ true)));
         await Promise.all(filteredEntries.map(([key]) => this.localStorageProxy('delete', key)));
         (_a = this.encryptionDeferred) === null || _a === void 0 ? void 0 : _a.resolve();
         this.encryptionDeferred = undefined;

@@ -197,7 +197,7 @@ port.addMultipleEventsListeners({
         await port.invokeExceptSourceAsync('saveEncryptionKey', payload, source);
     },
     localStorageEncryptedProxy: (payload) => {
-        return sessionStorage.encryptedStorageProxy(payload.type, ...payload.args);
+        return sessionStorage.runEncryptedStorage(payload.type, ...payload.args);
     },
     toggleCacheStorage: async (enabled, source) => {
         CacheStorageController.temporarilyToggle(enabled);

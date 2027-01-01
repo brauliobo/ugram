@@ -18,7 +18,7 @@ class EncryptedStorageLayer {
             await this.waitToLoad();
             const startTime = performance.now();
             const encryptedData = await EncryptedStorageLayer.encrypt(this.data);
-            const encryptedDataSize = encryptedData.length;
+            const encryptedDataSize = encryptedData ? encryptedData.length : 0;
             const encryptionTime = performance.now();
             await this.storage.save(EncryptedStorageLayer.STORAGE_KEY, encryptedData);
             const endTime = performance.now();
