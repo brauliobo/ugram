@@ -16,6 +16,7 @@ import {SETTINGS_ERRORS} from './errorsSettings';
  */
 
 const UNIVERSAL_ERROR_PATTERNS = [
+  {code: 420, pattern: /^FROZEN_METHOD_INVALID$/},
   {code: 420, pattern: /^FLOOD_WAIT_\d+$/},
   {code: 420, pattern: /^SLOWMODE_WAIT_\d+$/},
   {code: 420, pattern: /^2FA_CONFIRM_WAIT_\d+$/},

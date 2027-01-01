@@ -1,4 +1,5 @@
 import {peerUser} from '../world/entities';
+import {settingsState} from '../world/settings';
 import {topPeersOf} from '../world/shell';
 
 export default {
@@ -27,8 +28,13 @@ export default {
     return {_: 'contacts.sponsoredPeersEmpty'};
   },
 
-  'contacts.getBirthdays'() {
-    return {_: 'contacts.contactBirthdays', contacts: [], users: []};
+  'contacts.getBirthdays'(params, {world, me}) {
+    const contacts = settingsState(world, me).contactBirthdays || [];
+    return {
+      _: 'contacts.contactBirthdays',
+      contacts,
+      users: contacts.map((item) => world.userView(me, item.contact_id))
+    };
   },
 
   'contacts.search'({q = '', limit = 50, pFlags}, {world, me}) {

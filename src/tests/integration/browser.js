@@ -265,3 +265,10 @@ EventTarget.prototype.dispatchEvent = function(event) {
 // jsdom omits `Element.prototype.scrollIntoView`.
 Element.prototype.scrollIntoView ??= () => {};
 globalThis.jsdom.window.Element.prototype.scrollIntoView ??= () => {};
+
+// jsdom omits Range layout methods used by text-highlight scroll-to-match.
+const emptyDOMRect = () => ({x: 0, y: 0, width: 0, height: 0, top: 0, right: 0, bottom: 0, left: 0, toJSON() { return this; }});
+for(const Proto of [Range.prototype, globalThis.jsdom?.window?.Range?.prototype].filter(Boolean)) {
+  Proto.getBoundingClientRect ??= emptyDOMRect;
+  Proto.getClientRects ??= () => Object.assign([], {item: () => null});
+}

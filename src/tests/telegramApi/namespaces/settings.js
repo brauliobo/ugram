@@ -143,6 +143,29 @@ export default {
     };
   },
 
+  'account.changeAuthorizationSettings'({pFlags, hash}, {world, me}) {
+    const state = settingsState(world, me);
+    const item = state.authorizations.find((auth) => String(auth.hash) === String(hash));
+    if(item && pFlags?.confirmed) {
+      delete item.pFlags?.unconfirmed;
+    }
+    return true;
+  },
+
+  'account.resetAuthorization'({hash}, {world, me}) {
+    const state = settingsState(world, me);
+    state.authorizations = state.authorizations.filter((auth) => String(auth.hash) !== String(hash));
+    return true;
+  },
+
+  'users.suggestBirthday'({id, birthday}, {world, me, server, error}) {
+    const targetPeer = world.peerFromInput(me, id, error);
+    const sent = world.send(me, targetPeer, {
+      action: {_: 'messageActionSuggestBirthday', birthday}
+    });
+    return server.updates(me, [{_: 'updateNewMessage', message: sent.message, pts: sent.pts, pts_count: 1}]);
+  },
+
   'account.getGlobalPrivacySettings'(params, {world, me}) {
     return settingsState(world, me).globalPrivacy;
   },
