@@ -234,7 +234,7 @@ async function wrapVoiceMessage(audioEl) {
             audioEl.addAudioListener('timeupdate', throttledTimeUpdate);
             audioEl.addAudioListener('ended', throttledTimeUpdate);
             audioEl.addAudioListener('play', setAnimation);
-            progress && audioEl.readyPromise.then(() => {
+            progress && audioEl.whenPlayable(() => {
                 let mousedown = false, mousemove = false;
                 progress.addEventListener('mouseleave', (e) => {
                     if (mousedown) {
@@ -284,7 +284,7 @@ async function wrapVoiceMessage(audioEl) {
                     }
                     setCurrentTime(audio, scrubTime);
                 }
-            }, noop);
+            });
             !progress && progressLine.setMedia({
                 media: audio,
                 streamable: doc.supportsStreaming,
@@ -490,12 +490,6 @@ export default class AudioElement extends HTMLElement {
                     slot: this.mediaSlot,
                     middleware: this.middleware
                 }));
-                const readyPromise = this.readyPromise = deferredPromise();
-                if (this.audio.readyState >= this.audio.HAVE_CURRENT_DATA)
-                    readyPromise.resolve();
-                else {
-                    this.addAudioListener('canplay', () => readyPromise.resolve(), { once: true });
-                }
                 this.onTypeDisconnect = onTypeLoad();
                 const getTimeStr = () => toHHMMSS(audio.currentTime | 0) + (isVoice ? (' / ' + getDurationStr()) : '');
                 const onPlay = () => {
@@ -570,6 +564,7 @@ export default class AudioElement extends HTMLElement {
                     }
                     appMediaPlaybackController.resolveWaitingForLoadMedia(this.message.peerId, backend.model.message.id(this.message), backend.model.message.isScheduled(this.message), this.mediaSlot);
                     this.onDownloadInit(shouldPlay);
+                    let downloadReady;
                     if (!preloader) {
                         if (doc.supportsStreaming) {
                             this.classList.add('corner-download');
@@ -596,24 +591,21 @@ export default class AudioElement extends HTMLElement {
                               onPlay();
                             } */
                             const playListener = this.addAudioListener('play', onPlay);
-                            this.readyPromise.then(() => {
+                            this.whenPlayable(() => {
                                 this.listenerSetter.remove(playListener);
                                 pauseListener && this.listenerSetter.remove(pauseListener);
                             });
                         }
                         else {
                             preloader = constructDownloadPreloader();
-                            if (!shouldPlay) {
-                                this.readyPromise = deferredPromise();
+                            if(!shouldPlay) {
+                                downloadReady = deferredPromise();
+                                this.listenerSetter.own(() => downloadReady = undefined);
                             }
                             const load = () => {
                                 this.onDownloadInit(shouldPlay);
                                 const download = appDownloadManager.downloadMediaURL({ media: doc });
-                                if (!shouldPlay) {
-                                    download.then(() => {
-                                        this.readyPromise.resolve();
-                                    });
-                                }
+                                if(downloadReady) download.then(() => downloadReady?.resolve());
                                 preloader.attach(downloadDiv, false, download);
                                 return { download };
                             };
@@ -628,7 +620,7 @@ export default class AudioElement extends HTMLElement {
                         this.append(downloadDiv);
                     }
                     this.classList.add('downloading');
-                    this.readyPromise.then(() => {
+                    const onReady = () => {
                         if (UNMOUNT_PRELOADER) {
                             this.classList.remove('downloading');
                             downloadDiv.classList.add('downloaded');
@@ -636,14 +628,16 @@ export default class AudioElement extends HTMLElement {
                                 downloadDiv.remove();
                             }, 200);
                         }
-                        // setTimeout(() => {
-                        // release loaded audio
                         if (!controlledAutoplay && appMediaPlaybackController.willBePlayedMedia === this.audio) {
                             safePlay(this.audio);
                             appMediaPlaybackController.willBePlayed(undefined);
                         }
-                        // }, 10e3);
-                    });
+                    };
+                    if(downloadReady) {
+                        downloadReady.then(onReady);
+                    } else {
+                        this.whenPlayable(onReady);
+                    }
                 };
                 if (!((_f = this.audio) === null || _f === void 0 ? void 0 : _f.src)) {
                     if (autoDownload) {
@@ -710,15 +704,10 @@ export default class AudioElement extends HTMLElement {
         (_a = this.load) === null || _a === void 0 ? void 0 : _a.call(this, true);
         setCurrentTime(this.audio, timestamp);
         this.togglePlay(undefined, true);
-        // appMediaPlaybackController.willBePlayed(this.audio); // prepare for loading audio
-        // this.readyPromise.then(() => {
-        //   if(appMediaPlaybackController.willBePlayedMedia !== this.audio && this.audio.paused) {
-        //     return;
-        //   }
-        //   appMediaPlaybackController.willBePlayed(undefined);
-        //   this.audio.currentTime = timestamp;
-        //   this.togglePlay(undefined, true);
-        // });
+    }
+    whenPlayable(callback) {
+        if(this.audio.readyState >= this.audio.HAVE_CURRENT_DATA) callback();
+        else this.addAudioListener('canplay', callback, {once: true});
     }
     get addAudioListener() {
         return this.listenerSetter.add(this.audio);
@@ -727,9 +716,6 @@ export default class AudioElement extends HTMLElement {
         if (this.onTypeDisconnect) {
             this.onTypeDisconnect();
             this.onTypeDisconnect = null;
-        }
-        if (this.readyPromise) {
-            this.readyPromise.reject();
         }
         if (this.listenerSetter) {
             this.listenerSetter.removeAll();
