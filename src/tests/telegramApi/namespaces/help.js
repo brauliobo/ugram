@@ -29,6 +29,13 @@ export default {
     return true;
   },
 
+  'help.saveAppLog'({events}, {world, me}) {
+    const account = world.account(me);
+    account.appEvents ??= [];
+    account.appEvents.push(...events);
+    return true;
+  },
+
   'help.getSupport'(_, {world, me}) {
     const support = [...world.users.values()].find((user) => user.support);
     return {_: 'help.support', phone_number: support.phone, user: world.userView(me, support.id)};

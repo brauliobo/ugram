@@ -16,6 +16,8 @@ export const accountContract = defineDomainContract({
     getTermsUpdate: query({feature: 'account.terms'}),
     acceptTerms: command({feature: 'account.terms'}),
     invalidateSharedCodes: command({feature: 'account.loginProtection'}),
+    recordPremiumView: command({feature: 'account.premiumEvents'}),
+    recordPremiumSelection: command({feature: 'account.premiumEvents'}),
     acceptUrlAuth: command({feature: 'account.webAuth'}),
     updateSessionSettings: command({feature: 'account.sessions'}),
     confirmSession: command({feature: 'account.sessions'}),

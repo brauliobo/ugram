@@ -1,5 +1,6 @@
 <script setup>
 import {computed, nextTick, onBeforeUnmount, ref, watch} from 'vue';
+import backend from '@backend';
 import appNavigationController from '@components/appNavigationController';
 import {getOverlayRoot} from '@helpers/appWindow';
 import overlayCounter from '@helpers/overlayCounter';
@@ -99,6 +100,7 @@ function onKeydown(event) {
 
 function openPlan(plan) {
   if(plan.botUrl) {
+    if(backend.supports('account.premiumEvents')) void backend.account.recordPremiumSelection();
     props.openExternal(plan.botUrl);
     close();
   }

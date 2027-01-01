@@ -4,6 +4,10 @@ import {createManagerService, invokeTelegramManager} from '../transport';
 import {mapDelivery} from './auth/code';
 import {mapTelegramAuthError} from './auth/errors';
 
+function premiumEvent(action, data) {
+  return [[{_: 'inputAppEvent', time: Date.now() / 1000, type: 'premium.promo_screen_' + action, peer: 0, data}]];
+}
+
 function termsUpdate({expires, terms_of_service: terms}) {
   return {
     expires,
@@ -35,6 +39,14 @@ export const accountBindings = Object.freeze({
   getTermsUpdate: ['appAccountManager', 'getTermsOfServiceUpdate', undefined, termsUpdate],
   acceptTerms: ['appAccountManager', 'acceptTermsOfService', (id) => [{_: 'dataJSON', data: id}]],
   invalidateSharedCodes: ['appAccountManager', 'invalidateSignInCodes'],
+  recordPremiumView: ['appAccountManager', 'saveAppLog', (order) => premiumEvent('show', {
+    _: 'jsonObject',
+    value: [
+      {_: 'jsonObjectValue', key: 'source', value: {_: 'jsonString', value: 'settings'}},
+      {_: 'jsonObjectValue', key: 'premium_promo_order', value: {_: 'jsonArray', value: order.map((value) => ({_: 'jsonString', value}))}}
+    ]
+  })],
+  recordPremiumSelection: ['appAccountManager', 'saveAppLog', () => premiumEvent('accept', {_: 'jsonNull'})],
   acceptUrlAuth: ['appSeamlessLoginManager', 'acceptUrlAuth', ({url, peerId, messageId, buttonId, allowWrite, matchCode}) => [url, peerId, messageId, buttonId, allowWrite, matchCode]],
   updateSessionSettings: ['appAccountManager', 'changeAuthorizationSettings'],
   confirmSession: ['appAccountManager', 'confirmUnconfirmedAuthorization'],

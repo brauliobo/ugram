@@ -93,6 +93,7 @@ export function createSettingsOverviewController(options = {}) {
     try {
       const promo = await backend.payments.getPremiumPromo();
       if(!isCurrent(version)) return;
+      if(backend.supports('account.premiumEvents')) void backend.account.recordPremiumView([]);
       publish({
         loading: false,
         premiumPlans: backend.model.payment.premiumPromoDetails(promo).periodOptions.map((plan) => ({
