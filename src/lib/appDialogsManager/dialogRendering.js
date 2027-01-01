@@ -189,7 +189,7 @@ export const dialogRenderingMethods = {
     }
     const midtitle = document.createElement('div');
     midtitle.className = 'row-midtitle dialog-recent-topics';
-    if(line.dataset?.testid) {
+    if(line.dataset.testid) {
       midtitle.dataset.testid = line.dataset.testid;
     }
     midtitle.replaceChildren(...line.childNodes);

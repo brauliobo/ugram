@@ -124,9 +124,6 @@ export const initMethods = {
       clearTimeout(freezeTimer);
       freezeTimer = undefined;
       const cb = () => {
-        if(!this.bubbles) {
-          return;
-        }
         this.bubbles.observer?.toggleObservingNew(freeze);
         animationIntersector.toggleIntersectionGroup(this.animationGroup, freeze);
         if(freeze) {

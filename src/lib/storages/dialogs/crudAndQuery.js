@@ -532,8 +532,8 @@ export const crudAndQueryMethods = {
     if(isTitleChanged) {
       this.getForumTopicsCache(peerId)?.index?.indexObject(threadId, topic.title);
     }
-    this.mirrorDialogList?.('topics', `${peerId}_${threadId}`, topic);
-    this.flushMirroredDialogLists?.();
+    this.mirrorDialogList('topics', `${peerId}_${threadId}`, topic);
+    this.flushMirroredDialogLists();
     if(isIconChanged) {
       this.rootScope.dispatchEvent('avatar_update', {peerId, threadId});
     }

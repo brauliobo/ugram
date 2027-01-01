@@ -193,9 +193,21 @@ export async function openWebAppInAppBrowser(options) {
     }
   }});
   const title = await webApp.getTitle(true);
+  if(destroyRequested) {
+    webApp.destroy();
+    options.onClose?.();
+    return;
+  }
   const middlewareHelper = getMiddleware();
   const avatar = avatarNew({peerId: webApp.getPeerId(), size: 24, middleware: middlewareHelper.get()});
   await avatar.readyThumbPromise;
+  if(destroyRequested) {
+    webApp.destroy();
+    avatar.dispose();
+    middlewareHelper.destroy();
+    options.onClose?.();
+    return;
+  }
   const page = makePage({
     title,
     icon: avatar.node,
@@ -267,8 +279,9 @@ export async function openGameInAppBrowser(options) {
       middlewareHelper.destroy();
     }
   };
-  queueMicrotask(() => view.onMount());
-  return openInAppBrowser(page);
+  const opened = openInAppBrowser(page);
+  view.onMount();
+  return opened;
 }
 
 function createCataloguePage() {

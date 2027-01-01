@@ -59,7 +59,6 @@ export default class WebApp {
     this.footerCleanup = this._constructFooter();
     this.listenerSetter.own(host.events.on(HOST_EVENTS.THEME_CHANGED, () => {
       this.setHeaderColor();
-      this.sendTheme();
     }));
     this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.ATTACH_MENU_BOT, (attachMenuBot) => {
       if(this.webViewOptions?.botId === backend.model.peer.attachMenuBot(attachMenuBot)?.peerId) {
@@ -342,6 +341,7 @@ export default class WebApp {
     await mountCallback?.();
     if(this.destroyed) return;
     webView.onMount();
+    this.listenerSetter.own(hostEvents.on(HOST_EVENTS.THEME_CHANGED, this.sendTheme));
     if(this.webViewResultUrl?.query_id && !this.webViewOptions.isSimpleWebView) {
       this.prolongTimeout = setTimeout(() => this.prolongWebView(), 50_000);
     }

@@ -141,10 +141,8 @@ async function createInvite() {
 async function deleteInvite(invite) {
     try {
         await controller.deleteInvite(invite);
-    } catch(error) {
-        if(error) {
-            toastNew({langPackKey: 'Error.AnError'});
-        }
+    } catch {
+        toastNew({langPackKey: 'Error.AnError'});
     }
 }
 async function initialize() {
