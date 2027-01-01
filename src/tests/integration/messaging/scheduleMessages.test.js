@@ -1,9 +1,8 @@
 import {until} from '../user';
 import {boot} from '../app';
-import {openChat} from '../chat';
+import {openChat, peerUser} from '../chat';
 import {TelegramServer} from '../../telegramApi/server';
-
-const peerUser = (user) => ({_: 'peerUser', user_id: user.id});
+import {enableEffects} from '../../telegramApi/world/reactions';
 
 async function chooseInScheduledMenu(user, text, item) {
   await user.contextMenu('.chat.active .bubble:not(.is-date) .message', text);
@@ -12,6 +11,7 @@ async function chooseInScheduledMenu(user, text, item) {
 
 it('schedules with repeat, sends silently and with an effect, and edits the scheduled list (M09)', async() => {
   const server = new TelegramServer();
+  enableEffects(server.world, ['🔥', '🎉']);
   const alice = server.world.addUser({firstName: 'Alice', phone: '15550100001', premium: true});
   const bob = server.world.addUser({firstName: 'Bob', phone: '15550100002'});
   server.world.send(bob.id, peerUser(alice), {text: 'Ping'});
@@ -90,6 +90,8 @@ it('schedules with repeat, sends silently and with an effect, and edits the sche
   await user.click('.popup-date-picker-native.active [data-testid="date-picker-confirm"]');
   await user.gone('.popup-date-picker-native.active');
   await user.see('.chat.active .bubble:not(.is-date) .message', 'Second scheduled');
+  const second = await server.request('messages.sendMessage', (params) => params.message === 'Second scheduled');
+  expect(second.params.pFlags.silent).toBe(true);
 
   // 5. Edit text and reschedule repeat period of a scheduled message, Send Now, and Delete from the scheduled list.
   await chooseInScheduledMenu(user, 'Daily standup', 'Edit');
@@ -115,11 +117,15 @@ it('schedules with repeat, sends silently and with an effect, and edits the sche
   await user.see('.popup-send-now.active [data-testid="send-now-confirm"]');
   await user.click('.popup-send-now.active [data-testid="send-now-confirm"]');
   await user.gone('.popup-send-now.active');
-  await until(server, 'sendScheduledMessages request', () => server.requestsOf('messages.sendScheduledMessages').length === 1);
+  await server.request('messages.sendScheduledMessages');
+  await user.gone('.chat.active .bubble:not(.is-date) .message', 'Edited standup');
+  expect(server.world.history(alice.id, peerUser(bob))[0].message).toBe('Edited standup');
 
   await chooseInScheduledMenu(user, 'Second scheduled', 'Delete');
   await user.see('.popup-peer.active button', 'Delete');
   await user.click('.popup-peer.active button', 'Delete');
   await user.gone('.popup-peer.active');
-  await until(server, 'deleteScheduledMessages request', () => server.requestsOf('messages.deleteScheduledMessages').length === 1);
+  await server.request('messages.deleteScheduledMessages');
+  await user.gone('.chat.active .bubble:not(.is-date) .message', 'Second scheduled');
+  expect(server.world.scheduledHistory(alice.id, peerUser(bob))).toHaveLength(0);
 });
