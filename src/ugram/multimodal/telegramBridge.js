@@ -56,9 +56,6 @@ const defaultServices = Object.freeze({
   async getChoosePhotoSize() {
     return (photo, boxWidth, boxHeight, useBytes, pushDocumentSize) =>
       backend.model.media.choosePhotoSize(photo, boxWidth, boxHeight, useBytes, pushDocumentSize);
-  },
-  getRootScope() {
-    return resolveGlobalOrImport('rootScope', () => import('@lib/rootScope'));
   }
 });
 
@@ -186,7 +183,6 @@ async function resolvePeerLabel(message, peerId) {
     return '';
   }
   try {
-    const rootScope = await bridgeState.services.getRootScope();
     const peer = await backend.peers.getPeer(peerId);
     if(!peer) {
       return '';
@@ -343,7 +339,6 @@ export async function receiveShareInTelegram(payload = {}, options = {}) {
 
   if(options.peerId !== undefined && options.peerId !== null) {
     if(options.autoSend === true && !files.length && composedText) {
-      const rootScope = await bridgeState.services.getRootScope();
       await requireDelivery(backend.messages.sendText({
         peerId: options.peerId,
         text: composedText,
