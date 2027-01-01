@@ -121,13 +121,16 @@ export class WebPushApiManager extends EventListenerBase {
             return;
         }
         this.log('unsubscribing');
-        return navigator.serviceWorker.ready.then((reg) => {
+        return navigator.serviceWorker.getRegistration().then((reg) => {
+            if(!reg?.pushManager) {
+                return;
+            }
             return reg.pushManager.getSubscription().then((subscription) => {
-                if (!subscription) {
+                if(!subscription) {
                     this.log('no subscription to unsubscribe from');
                     return;
                 }
-                subscription.unsubscribe().then(() => {
+                return subscription.unsubscribe().then(() => {
                     this.log('unsubscribed');
                 }).catch((e) => {
                     this.log.error('unsubscription error: ', e);
@@ -136,6 +139,8 @@ export class WebPushApiManager extends EventListenerBase {
                 this.log.error('error thrown while unsubscribing from ' +
                     'push messaging.', e);
             });
+        }).catch((e) => {
+            this.log.error('error getting service worker registration while unsubscribing', e);
         });
     }
     setSettings(newSettings) {

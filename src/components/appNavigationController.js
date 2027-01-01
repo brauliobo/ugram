@@ -474,12 +474,24 @@ export class AppNavigationController {
         return index === -1 ? undefined : { index, item: this.navigations[index] };
     }
     reload(urlOrRemoveHash) {
-        this.spliceItems(0, Infinity); // * clear the stack
+        this.navigations.forEach((item) => {
+            item.removed = true;
+        });
+        this.navigations.length = 0; // * clear the stack
         if (typeof (urlOrRemoveHash) === 'boolean') {
             urlOrRemoveHash && this.overrideHash();
         }
         else if ((typeof (urlOrRemoveHash) === 'string' || urlOrRemoveHash instanceof URL) && String(urlOrRemoveHash).length) {
             const nextUrl = String(urlOrRemoveHash);
+            const resolved = new URL(nextUrl, location.href);
+            if(resolved.origin === location.origin &&
+                (resolved.pathname !== location.pathname || resolved.search !== location.search)) {
+                if(USE_NAVIGATION_API) {
+                    navigation.removeEventListener('navigate', this.onNavigate);
+                }
+                location.replace(resolved.toString());
+                return;
+            }
             this.modifyHistoryFromEvent(() => {
                 this.replaceState(nextUrl);
             });

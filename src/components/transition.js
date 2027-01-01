@@ -129,6 +129,7 @@ const TransitionSlider = (options) => {
     }
     const onTransitionEndCallbacks = new Map();
     let animationDeferred;
+    let transitionSeq = 0;
     // let animationStarted = 0;
     let from = null;
     if (withAnimationListener) {
@@ -249,11 +250,19 @@ const TransitionSlider = (options) => {
         if (from /*  && false */) {
             let timeout;
             const _from = from;
+            const seq = ++transitionSeq;
             const callback = () => {
                 clearTimeout(timeout);
                 _from.classList.remove('active', 'from');
                 onTransitionEndCallback === null || onTransitionEndCallback === void 0 ? void 0 : onTransitionEndCallback();
                 onTransitionEndCallbacks.delete(_from);
+                if(seq === transitionSeq) {
+                    if(animationDeferred) {
+                        animationDeferred.resolve();
+                        animationDeferred = undefined;
+                    }
+                    content.classList.remove('animating', 'backwards', 'disable-hover');
+                }
             };
             if (to) {
                 timeout = window.setTimeout(callback, transitionTime + 100); // something happened to container

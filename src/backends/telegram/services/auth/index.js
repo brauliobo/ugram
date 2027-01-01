@@ -212,7 +212,7 @@ function createAuthMachine(context) {
 
 export function createAuthService(context = {}, machinesMap) {
   const map = machinesMap || defaultMachinesByAccount;
-  const key = context.accountNumber ?? 1;
+  const key = context.accountNumber === undefined ? 'default' : context.accountNumber;
   let service = map.get(key);
   if(!service) {
     service = createAuthMachine(context);
