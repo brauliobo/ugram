@@ -8,5 +8,14 @@ export function installImages() {
       queueMicrotask(() => this.dispatchEvent(new Event('load')));
     }
   });
+  for(const prop of ['naturalWidth', 'naturalHeight']) {
+    const desc = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, prop);
+    Object.defineProperty(HTMLImageElement.prototype, prop, {
+      configurable: true,
+      get() {
+        return (desc?.get ? desc.get.call(this) : 0) || (this.getAttribute('src') ? 100 : 0);
+      }
+    });
+  }
   HTMLImageElement.prototype.decode = () => Promise.resolve();
 }
