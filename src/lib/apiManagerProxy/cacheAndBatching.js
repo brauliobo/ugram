@@ -421,7 +421,7 @@ export const cacheAndBatchingMethods = {
         if(peers && Object.prototype.hasOwnProperty.call(peers, peerId) && peers[peerId] !== undefined) {
           const user = peers[peerId];
           const isRegular = !!(user && !user.pFlags?.bot && !user.pFlags?.deleted && !user.pFlags?.support);
-          return Promise.resolve(isRegular && !user.pFlags?.self && user.status);
+          return Promise.resolve(isRegular && !user.pFlags?.self ? user.status : undefined);
         }
         return undefined;
       }
