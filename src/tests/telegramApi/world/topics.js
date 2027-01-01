@@ -14,12 +14,111 @@ export function topicsOf(forum) {
 export const topicById = (forum, id) => topicsOf(forum).find((topic) => topic.id === id);
 
 /** A new topic; the service message that announces it gives it its id. */
-export function addTopic(world, forum, {title, creator, iconColor = 0x6fb9f0}) {
-  const action = {_: 'messageActionTopicCreate', title, icon_color: iconColor};
+export function addTopic(world, forum, {title, creator, iconColor = 0x6fb9f0, iconEmojiId, pinned = false, closed = false, hidden = false} = {}) {
+  const action = {
+    _: 'messageActionTopicCreate',
+    pFlags: {},
+    title,
+    icon_color: iconColor,
+    ...(iconEmojiId && {icon_emoji_id: String(iconEmojiId)})
+  };
   const {message} = world.send(creator.id, forum.peer, {action});
-  const topic = {id: message.id, title, iconColor, creatorId: creator.id, date: message.date, reads: new Map()};
+  const topic = {
+    id: message.id,
+    title,
+    iconColor,
+    ...(iconEmojiId && {iconEmojiId: String(iconEmojiId)}),
+    pinned: !!pinned,
+    closed: !!closed,
+    hidden: !!hidden,
+    creatorId: creator.id,
+    date: message.date,
+    reads: new Map()
+  };
   forum.topics.set(topic.id, topic);
-  return topic;
+  forum.pinnedTopics ??= [];
+  if(topic.pinned) {
+    forum.pinnedTopics.unshift(topic.id);
+  }
+  return {topic, message};
+}
+
+export function editTopic(world, forum, editorId, topicId, {title, iconEmojiId, closed, hidden} = {}) {
+  const topic = topicById(forum, topicId);
+  if(title !== undefined) topic.title = title;
+  if(iconEmojiId !== undefined) {
+    topic.iconEmojiId = iconEmojiId && String(iconEmojiId) !== '0' ? String(iconEmojiId) : undefined;
+  }
+  if(closed !== undefined) topic.closed = !!closed;
+  if(hidden !== undefined) topic.hidden = !!hidden;
+  const action = {
+    _: 'messageActionTopicEdit',
+    pFlags: {},
+    ...(title !== undefined && {title}),
+    ...(iconEmojiId !== undefined && {icon_emoji_id: String(iconEmojiId)}),
+    ...(closed !== undefined && {closed: !!closed}),
+    ...(hidden !== undefined && {hidden: !!hidden})
+  };
+  return world.send(editorId, forum.peer, {action, topicId}).message;
+}
+
+export function setTopicPinned(world, forum, topicId, pinned, {notify = true} = {}) {
+  const topic = topicById(forum, topicId);
+  forum.pinnedTopics ??= [];
+  const idx = forum.pinnedTopics.indexOf(topicId);
+  if(idx !== -1) forum.pinnedTopics.splice(idx, 1);
+  topic.pinned = !!pinned;
+  if(topic.pinned) {
+    forum.pinnedTopics.unshift(topicId);
+  }
+  const update = {
+    _: 'updatePinnedForumTopic',
+    pFlags: topic.pinned ? {pinned: true} : {},
+    peer: forum.peer,
+    topic_id: topicId
+  };
+  if(notify) {
+    world.publishToChannel(forum, update);
+  }
+  return update;
+}
+
+export function reorderPinnedTopics(world, forum, order, {force = true, notify = true} = {}) {
+  forum.pinnedTopics ??= [];
+  if(force) {
+    const keep = new Set(order);
+    for(const topic of topicsOf(forum)) {
+      if(topic.pinned && !keep.has(topic.id)) {
+        topic.pinned = false;
+      }
+    }
+  }
+  for(const id of order) {
+    const topic = topicById(forum, id);
+    if(topic) topic.pinned = true;
+  }
+  forum.pinnedTopics = [...order];
+  const update = {
+    _: 'updatePinnedForumTopics',
+    pFlags: {},
+    peer: forum.peer,
+    order: [...order]
+  };
+  if(notify) {
+    world.publishToChannel(forum, update);
+  }
+  return update;
+}
+
+export function deleteTopic(world, forum, topicId) {
+  const removed = forum.messages.filter((message) => topicOf(message) === topicId).map((message) => message.id);
+  forum.topics.delete(topicId);
+  if(forum.pinnedTopics) {
+    const idx = forum.pinnedTopics.indexOf(topicId);
+    if(idx !== -1) forum.pinnedTopics.splice(idx, 1);
+  }
+  const result = removed.length ? world.deleteFromChannel(forum.id, removed) : {pts: forum.pts, ptsCount: 0};
+  return result;
 }
 
 export function topicOf(message) {
@@ -74,12 +173,18 @@ export function topicView(world, viewerId, forum, topic) {
   const readByOthers = Math.max(0, ...[...topic.reads].filter(([userId]) => userId !== viewerId).map(([, id]) => id));
   return {
     _: 'forumTopic',
-    pFlags: {...(topic.creatorId === viewerId && {my: true})},
+    pFlags: {
+      ...(topic.creatorId === viewerId && {my: true}),
+      ...(topic.closed && {closed: true}),
+      ...(topic.pinned && {pinned: true}),
+      ...(topic.hidden && {hidden: true})
+    },
     id: topic.id,
     date: topic.date,
     peer: forum.peer,
     title: topic.title,
     icon_color: topic.iconColor,
+    ...(topic.iconEmojiId && {icon_emoji_id: topic.iconEmojiId}),
     top_message: history[0]?.id ?? topic.id,
     read_inbox_max_id: readInbox,
     read_outbox_max_id: readByOthers,

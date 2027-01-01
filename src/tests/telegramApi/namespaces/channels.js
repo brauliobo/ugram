@@ -1,4 +1,4 @@
-import {fullFields} from '../world/groups';
+import {adminRights, fullFields} from '../world/groups';
 import {channelOf} from './channelsGroups';
 
 export default {
@@ -65,5 +65,16 @@ export default {
     const chat = channelOf(context, channel);
     chat.emojiStatus = emoji_status;
     return server.updates(me, [{_: 'updateChannel', channel_id: chat.id}]);
+  },
+
+  'channels.deleteHistory'({channel, max_id}, context) {
+    const {server, world, me, error} = context;
+    const chat = channelOf(context, channel);
+    if(!adminRights(chat, me)?.pFlags?.delete_messages) {
+      throw error('CHAT_ADMIN_REQUIRED');
+    }
+    const ids = chat.messages.filter((m) => !max_id || m.id <= max_id).map((m) => m.id);
+    const {pts, ptsCount} = ids.length ? world.deleteFromChannel(chat.id, ids) : {pts: chat.pts, ptsCount: 0};
+    return server.updates(me, [{_: 'updateDeleteChannelMessages', channel_id: chat.id, messages: ids, pts, pts_count: ptsCount}]);
   }
 };

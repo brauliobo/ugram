@@ -1,6 +1,6 @@
 import {dialogsPage, messagesResult, orderedDialogPeers, samePeer, window} from './pages';
 import {peerKey, peerUser} from '../world/entities';
-import {destination} from '../world/topics';
+import {destination, topicOf} from '../world/topics';
 import {getPeerSettings} from '../world/contacts';
 import {chargeStars} from '../world/reactions';
 import {applyTodoMediaEdit} from '../world/polls';
@@ -143,11 +143,13 @@ export default {
     const peer = params.peer._ === 'inputPeerEmpty' ? undefined : peerOf(context, params.peer);
     const fromPeer = params.from_id ? peerOf(context, params.from_id) : undefined;
     const fromId = fromPeer?.user_id ?? fromPeer?.chat_id ?? fromPeer?.channel_id;
-    const history = peer ? world.history(me, peer) : world.account(me).messages.toSorted((a, b) => b.id - a.id);
+    let history = peer ? world.history(me, peer) : world.account(me).messages.toSorted((a, b) => b.id - a.id);
+    if(params.top_msg_id) {
+      history = history.filter((message) => topicOf(message) === params.top_msg_id);
+    }
     const found = filtered(history, params.filter)
     .filter((message) => (!fromId || message.fromId === fromId))
     .filter((message) => (!params.min_date || message.date >= params.min_date) && (!params.max_date || message.date <= params.max_date))
-    .filter((message) => !params.top_msg_id || message.topicId === params.top_msg_id)
     .filter((message) => message.message.toLowerCase().includes(params.q.toLowerCase()));
     return messagesResult(context, peer, window(found, params), found.length);
   },
