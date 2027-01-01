@@ -19,13 +19,16 @@ it('registers and unregisters WebPush device when toggling notifications in Sett
   const registered = await until(server, 'account.registerDevice', () => server.requestsOf('account.registerDevice')[0]);
   expect(registered.params.token_type).toBe(10);
   expect(registered.params.other_uids.map(Number)).toEqual([alice.id]);
+  expect(server.world.devices.get(registered.session.authKey).size).toBe(1);
 
   await user.see('[data-testid="notifications-push"]:not([disabled])');
   await user.click('[data-testid="notifications-push"]');
   const unregistered = await until(server, 'account.unregisterDevice', () => server.requestsOf('account.unregisterDevice')[0]);
   expect(unregistered.params.token_type).toBe(10);
+  expect(server.world.devices.get(registered.session.authKey).size).toBe(0);
 
   await user.click('[data-testid="notifications-push"]');
   const reregistered = await until(server, 'second account.registerDevice', () => server.requestsOf('account.registerDevice')[1]);
   expect(reregistered.params.token_type).toBe(10);
+  expect(server.world.devices.get(registered.session.authKey).size).toBe(1);
 });

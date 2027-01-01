@@ -285,28 +285,15 @@ const METHOD_ERRORS = {
     PEER_ID_INVALID: 400,
     USER_ID_INVALID: 400
   },
-  'messages.editQuickReplyShortcut': {
-    SHORTCUT_ID_INVALID: 400,
-    SHORTCUT_INVALID: 400,
-    SHORTCUT_OCCUPIED: 400
-  },
-  'messages.deleteQuickReplyShortcut': {
-    SHORTCUT_ID_INVALID: 400,
-    SHORTCUT_INVALID: 400
-  },
-  'messages.reorderQuickReplies': {
-    SHORTCUT_ID_INVALID: 400
-  },
-  'messages.getQuickReplyMessages': {
-    SHORTCUT_ID_INVALID: 400
-  },
-  'messages.sendQuickReplyMessages': {
-    PEER_ID_INVALID: 400,
-    SHORTCUT_ID_INVALID: 400
-  },
   'account.resetAuthorization': {
     FRESH_RESET_AUTHORISATION_FORBIDDEN: 406,
     HASH_INVALID: 400
+  },
+  'messages.requestWebView': {
+    BOT_INVALID: 400,
+    BOT_WEBVIEW_DISABLED: 400,
+    PEER_ID_INVALID: 400,
+    URL_INVALID: 400
   }
 };
 
