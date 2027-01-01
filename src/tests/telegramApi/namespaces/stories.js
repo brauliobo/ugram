@@ -1,4 +1,5 @@
 import {peerUser, peerChannel} from '../world/entities';
+import {groupCallsOf} from '../world/groupCalls';
 import {mediaOf} from '../world/media';
 import {privacyFlagsFromRules, toOutputPrivacyRules} from '../world/stories';
 
@@ -31,6 +32,22 @@ function storyPeers(world) {
 }
 
 export default {
+  'stories.startLive'({peer, privacy_rules, pFlags, random_id, messages_enabled}, {world, me, server, error}) {
+    const target = world.peerFromInput(me, peer, error);
+    const call = groupCallsOf(server).newCall(me, {rtmpStream: pFlags.rtmp_stream});
+    call.messagesEnabled = messages_enabled;
+    const story = world.stories.addStory(target, {
+      pinned: !!pFlags.pinned, privacyRules: privacy_rules, notify: false,
+      media: {_: 'messageMediaVideoStream', pFlags: {rtmp_stream: pFlags.rtmp_stream}, call: call.inputFor(me)}
+    });
+    call.story = {peer: target, id: story.id};
+    world.stories.publishStoryUpdate(target, story, me);
+    return server.updates(me, [
+      {_: 'updateStoryID', id: story.id, random_id},
+      {_: 'updateStory', peer: target, story: world.stories.storyView(me, target, story)}
+    ]);
+  },
+
   'stories.searchPosts'({hashtag, area, offset, limit}, {world, me}) {
     const results = [];
     for(const peer of storyPeers(world)) {

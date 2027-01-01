@@ -327,8 +327,9 @@ export class StoriesPublishingMixin {
     });
   }
 
-  startLive(options = {}) {
-    const peerId = options.peerId || this.appPeersManager.peerId;
+  async startLive(options) {
+    const {peerId} = options;
+    if(!await this.canSendStory(peerId)) throw makeError('STORY_SEND_AS_FORBIDDEN');
     return this.apiManager.invokeApiSingleProcess({
       method: 'stories.startLive',
       params: {

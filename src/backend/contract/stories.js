@@ -3,6 +3,7 @@ import {defineDomainContract, command, query} from './declare';
 export const storiesContract = defineDomainContract({
   domain: 'stories',
   methods: {
+    startLive: command({feature: 'stories'}),
     searchPublic: query({feature: 'stories'}),
     deleteAlbum: command({feature: 'stories'}),
     updateAlbum: command({feature: 'stories'}),

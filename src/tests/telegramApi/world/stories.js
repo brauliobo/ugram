@@ -156,7 +156,10 @@ export class StoriesWorld {
       expire_date: story.expire_date,
       ...(story.caption !== undefined && {caption: story.caption}),
       ...(story.entities?.length && {entities: story.entities}),
-      media: story.media,
+      media: story.media._ === 'messageMediaVideoStream' ? {
+        ...story.media,
+        call: {...story.media.call, access_hash: this.world.accessHash(viewerId, story.media.call.id)}
+      } : story.media,
       media_areas: story.areas,
       ...(story.privacy?.length && {privacy: story.privacy}),
       ...(views && {views}),

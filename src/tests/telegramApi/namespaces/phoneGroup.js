@@ -138,6 +138,10 @@ export default {
     if(call.discarded) {
       throw error('GROUPCALL_ALREADY_DISCARDED');
     }
+    if(call.story) {
+      if(call.creatorId !== me) throw error('GROUPCALL_FORBIDDEN');
+      server.world.stories.deleteStory(call.story.peer, call.story.id);
+    }
     const {updatesFor} = gc.discard(call, me);
     return server.updates(me, updatesFor(me));
   },
@@ -421,11 +425,10 @@ export default {
   },
 
   'phone.getGroupCallStreamRtmpUrl'({peer, revoke}, context) {
-    const {server, me, error} = context;
-    const chat = chatOf(context, peer);
-    if(!canAdminister(chat, me, 'manage_call')) {
-      throw error('CHAT_ADMIN_REQUIRED');
-    }
+    const {server, world, me, error} = context;
+    const self = world.peerFromInput(me, peer, error).user_id === me;
+    const chat = self ? world.users.get(me) : chatOf(context, peer);
+    if(!self && !canAdminister(chat, me, 'manage_call')) throw error('CHAT_ADMIN_REQUIRED');
     const {url, key} = groupCallsOf(server).rtmpUrlFor(chat, !!revoke);
     return {_: 'phone.groupCallStreamRtmpUrl', url, key};
   },

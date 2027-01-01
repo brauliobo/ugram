@@ -1,5 +1,5 @@
 <script setup>
-import {BackendErrorKind} from '@backend/model';
+import {BackendErrorKind, StoryRight} from '@backend/model';
 import {nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import TextField from '@/vue/common/inputs/TextField.vue';
 import confirmationPopup, {isConfirmationCanceled} from '@components/confirmationPopup';
@@ -71,6 +71,18 @@ function openArchive() {
 function selectAll() {
   closeMenu();
   controller.selectAll();
+}
+
+function canGoLive() {
+  const peerId = props.adapter.peerId;
+  return !snapshot.value.isArchive && backend.supports('calls.livestream') &&
+    backend.model.story.hasRights(backend.peers.peek(peerId), undefined, StoryRight.SEND, backend.session.peekMyId());
+}
+
+async function goLive() {
+  closeMenu();
+  const {showRtmpStartStreamPopup} = await import('@components/rtmp/adminPopup');
+  showRtmpStartStreamPopup({peerId: props.adapter.peerId, story: true});
 }
 
 async function createStory() {
@@ -302,6 +314,7 @@ Teleport(:to="tab.header")
     )
     .btn-menu.bottom-left.active(v-if="menuOpen" role="menu" data-testid="my-stories-menu-options")
       button.btn-menu-item(v-if="!snapshot.isArchive" type="button" role="menuitem" data-testid="my-stories-create" :disabled="authoring" @click="createStory") {{ t(authoring ? 'Loading' : 'Story') }}
+      button.btn-menu-item(v-if="canGoLive()" type="button" role="menuitem" data-testid="story-go-live" @click="goLive") {{ t('Story.GoLive') }}
       button.btn-menu-item(v-if="snapshot.canManageAlbums" type="button" role="menuitem" data-testid="album-create" @click="editAlbum()") {{ t('Stories.Albums.CreateAlbum') }}
       button.btn-menu-item(v-if="!snapshot.isArchive" type="button" role="menuitem" data-testid="my-stories-open-archive" @click="openArchive") {{ t('MyStories.ShowArchive') }}
       button.btn-menu-item(type="button" role="menuitem" data-testid="my-stories-select" @click="selectAll") {{ t('Message.Context.Select') }}

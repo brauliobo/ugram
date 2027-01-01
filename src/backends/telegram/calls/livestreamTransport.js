@@ -83,7 +83,7 @@ export function createTelegramLivestreamTransport(context) {
     }
   }
 
-  async function joinLivestreamInner({peerId, callId: requestedCallId, rejoin = false}, context) {
+  async function joinLivestreamInner({peerId, story, callId: requestedCallId, rejoin = false}, context) {
     if(rejoin) {
       const existing = sessions.get(String(requestedCallId));
       if(!existing || existing.leaving) {
@@ -115,12 +115,17 @@ export function createTelegramLivestreamTransport(context) {
       return existing.rejoinPromise;
     }
 
-    const chatId = peerId.toChatId();
-    const chat = await invoke('appProfileManager', 'getChatFull', [chatId], context);
-    if(telegramModel.peer.fullKind(chat) !== PeerFullKind.CHANNEL) {
-      throw new Error('Not a chat');
+    let chat;
+    let callId;
+    if(story) {
+      const stream = telegramModel.story.liveStream(story);
+      await invoke('appGroupCallsManager', 'saveGroupCall', [stream, peerId], context);
+      callId = stream.id;
+    } else {
+      chat = await invoke('appProfileManager', 'getChatFull', [peerId.toChatId()], context);
+      if(telegramModel.peer.fullKind(chat) !== PeerFullKind.CHANNEL) throw new Error('Not a chat');
+      callId = chat.call?.id;
     }
-    const callId = chat.call?.id;
     if(!callId) {
       throw new Error('No call id');
     }
@@ -144,7 +149,7 @@ export function createTelegramLivestreamTransport(context) {
       id: latestCall.id,
       access_hash: latestCall.access_hash
     };
-    const isAdmin = telegramModel.peer.canDeleteChannel(chat);
+    const isAdmin = story ? !!latestCall.pFlags.creator : telegramModel.peer.canDeleteChannel(chat);
     sessions.set(String(latestCall.id), {
       call: latestCall,
       inputCall,

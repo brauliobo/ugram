@@ -153,8 +153,7 @@ class GroupCalls {
     }
   }
 
-  create(chat, creatorId, {title, scheduleDate, rtmpStream} = {}) {
-    group(chat);
+  newCall(creatorId, {chat, title, scheduleDate, rtmpStream, conference = false}) {
     const id = this.nextId++;
     const call = {
       id,
@@ -165,14 +164,14 @@ class GroupCalls {
       rtmpStream: !!rtmpStream,
       rtmpLive: !!rtmpStream,
       rtmpTimestampMs: 5000,
-      conference: false,
+      conference,
       joinMuted: false,
       messagesEnabled: true,
       recordStartDate: undefined,
       discarded: false,
       duration: 0,
       version: 1,
-      inviteHash: `gc-${id}`,
+      inviteHash: `${conference ? 'conf' : 'gc'}-${id}`,
       messages: [],
       nextMessageId: 1,
       participants: new Map(),
@@ -183,6 +182,13 @@ class GroupCalls {
       inputFor: (viewerId) => this.input(call, viewerId)
     };
     this.list.set(String(id), call);
+    return call;
+  }
+
+  create(chat, creatorId, options = {}) {
+    group(chat);
+    const {scheduleDate} = options;
+    const call = this.newCall(creatorId, {...options, chat});
     chat.call = call;
 
     const action = scheduleDate ?
@@ -199,29 +205,8 @@ class GroupCalls {
   }
 
   createConference(creatorId) {
-    const id = this.nextId++;
-    const call = {
-      id,
-      chat: undefined,
-      creatorId,
-      conference: true,
-      rtmpStream: false,
-      joinMuted: false,
-      messagesEnabled: true,
-      discarded: false,
-      duration: 0,
-      version: 1,
-      inviteHash: `conf-${id}`,
-      messages: [],
-      nextMessageId: 1,
-      participants: new Map(),
-      activeSources: new Set(),
-      subscribedUsers: new Set(),
-      invitedUsers: new Set([creatorId]),
-      chains: {0: [], 1: []},
-      inputFor: (viewerId) => this.input(call, viewerId)
-    };
-    this.list.set(String(id), call);
+    const call = this.newCall(creatorId, {conference: true});
+    call.invitedUsers.add(creatorId);
     return call;
   }
 

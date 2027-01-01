@@ -27,6 +27,10 @@ function reactionPage({reactions, count, nextOffset}) {
 }
 
 export const storiesBindings = Object.freeze({
+  startLive: ['appStoriesManager', 'startLive', ({peerId, privacyRules}) => [{
+    peerId, privacyRules, rtmpStream: true, messagesEnabled: false
+  }], updates => updates.updates.find(update => update._ === 'updateStory' &&
+    update.story.media?._ === 'messageMediaVideoStream').story],
   searchPublic: ['appStoriesManager', 'searchPosts', ({hashtag, place, offset}) => [{
     hashtag, area: place, offset
   }]],

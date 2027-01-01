@@ -87,7 +87,7 @@ export const callMethods = {
   async discardLiveConfirmation(toPeerId, toType) {
     const currentCall = rtmpCallsController.currentCall;
     if(currentCall) {
-      await this.discardAnyCallConfirmation(currentCall.chatId.toPeerId(true), toPeerId, 'Live', toType);
+      await this.discardAnyCallConfirmation(currentCall.peerId, toPeerId, 'Live', toType);
       if(rtmpCallsController.currentCall === currentCall) {
         await rtmpCallsController.leaveCall();
       }
@@ -192,23 +192,25 @@ export const callMethods = {
     }
   },
 
-  async joinLiveStream(peerId) {
+  async joinLiveStream(peerId, story) {
     await this.discardCurrentCall(peerId, 'Live');
-    await rtmpCallsController.joinCall(peerId.toChatId()).catch((err) => {
+    try {
+      await rtmpCallsController.joinCall(peerId, story);
+      await this.openLiveStreamPlayer(peerId);
+    } catch(err) {
       console.error(err);
       toastNew({
         langPackKey: 'Error.AnError'
       });
-    });
-    this.openLiveStreamPlayer(peerId);
+    }
   },
 
   async openLiveStreamPlayer(peerId) {
     if(AppMediaViewerRtmp.activeInstance) {
       return;
     }
-    const shareUrl = await AppMediaViewerRtmp.getShareUrl(peerId.toChatId());
-    new AppMediaViewerRtmp(shareUrl).openMedia({
+    const shareUrl = rtmpCallsController.currentCall.story ? undefined : await AppMediaViewerRtmp.getShareUrl(peerId.toChatId());
+    return new AppMediaViewerRtmp(shareUrl).openMedia({
       peerId,
       isAdmin: rtmpCallsController.currentCall.admin
     });

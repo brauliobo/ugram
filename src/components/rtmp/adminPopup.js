@@ -1,3 +1,4 @@
+import {getStoryPrivacyRules} from '@components/stories/storyPrivacy';
 import RtmpStartStreamPopup from '@components/rtmp/RtmpStartStreamPopup.vue';
 import {createVuePopup} from '@components/popups/vuePopupLifecycle';
 import {VueRegionMode} from '@/vue';
@@ -11,22 +12,24 @@ export function showRtmpStartStreamPopup(options = {}) {
   let data = {url: '', streamKey: '', loading: true};
   let popup;
 
-  function updateBody() {
-    popup?.setBodyProps({
+  function bodyProps() {
+    return {
+      story: !!options.story,
+      personal: options.peerId === backend.session.peekMyId(),
       ...data,
       active,
       onRevoke: revoke,
       onAction: handleAction
-    });
+    };
   }
 
   async function fetchData(revoke = false) {
     data = {...data, loading: true};
-    updateBody();
+    popup.setBodyProps(bodyProps());
     try {
       const result = await backend.calls.getLivestreamCredentials({peerId: options.peerId, revoke});
       data = {url: result.url, streamKey: result.key, loading: false};
-      updateBody();
+      popup.setBodyProps(bodyProps());
     } catch(error) {
       toastNew({langPackKey: 'Error.AnError'});
       popup.forceHide();
@@ -37,25 +40,34 @@ export function showRtmpStartStreamPopup(options = {}) {
     void fetchData(true);
   }
 
-  function handleAction() {
-    popup.forceHide();
+  async function handleAction(privacy) {
     if(active) {
-      options.onEndStream?.();
+      popup.forceHide();
+      options.onEndStream();
       return;
     }
-    void backend.calls.createGroup({peerId: options.peerId, rtmp: true}).then(() => {
-      appImManager.joinLiveStream(options.peerId);
-    });
+    const {peerId} = options;
+    data.loading = true;
+    popup.setBodyProps(bodyProps());
+    try {
+      let story;
+      if(options.story) {
+        story = await backend.stories.startLive({peerId, privacyRules: getStoryPrivacyRules(privacy)});
+      } else {
+        await backend.calls.createGroup({peerId, rtmp: true});
+      }
+      popup.forceHide();
+      await appImManager.joinLiveStream(peerId, story);
+    } catch{
+      data.loading = false;
+      popup.setBodyProps(bodyProps());
+      toastNew({langPackKey: 'Error.AnError'});
+    }
   }
 
   popup = createVuePopup({
     bodyComponent: RtmpStartStreamPopup,
-    bodyProps: {
-      ...data,
-      active,
-      onRevoke: revoke,
-      onAction: handleAction
-    },
+    bodyProps: bodyProps(),
     className: 'rtmp-popup',
     closable: true,
     mode: VueRegionMode.PURE_VAPOR,

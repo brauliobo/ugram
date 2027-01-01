@@ -56,17 +56,16 @@ export class RtmpCallsController extends EventListenerBase {
     this.dispatchEvent('currentCallChanged', this._currentCall = value);
   }
 
-  async joinCall(chatId) {
+  async joinCall(peerId, story) {
     if(this.currentCall) {
       throw new Error('Already in rtmp call');
     }
-    const peerId = chatId.toPeerId(true);
     this.dispatchEvent('startedJoining', peerId);
-    const joined = await backend.calls.joinLivestream({peerId});
+    const joined = await backend.calls.joinLivestream({peerId, story});
     this.currentCall = new RtmpCallInstance({
       call: joined.call,
       inputCall: joined.ref,
-      chatId,
+      story,
       peerId: joined.peerId ?? peerId,
       pip: false,
       admin: joined.isAdmin

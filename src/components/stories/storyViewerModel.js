@@ -296,6 +296,15 @@ export function createStoryViewerController(options) {
         isVideo = backend.model.media.kind(story.media) === MediaKind.DOCUMENT;
         emit();
       }
+      if(backend.model.story.liveStream(story)) {
+        if(!backend.supports('calls.livestream')) throw new Error('Live stories unavailable');
+        const {default: appImManager} = await import('@lib/appImManager');
+        if(disposed || generation !== mediaGeneration) return;
+        options.onClose();
+        await appImManager.joinLiveStream(peerId, story);
+        if(!backend.model.story.isOut(story)) await recordView(story, generation);
+        return;
+      }
       nextController = createStoryMediaController({
         peerId: options.peerId,
         storyItem: story,

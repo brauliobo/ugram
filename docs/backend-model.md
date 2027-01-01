@@ -655,6 +655,7 @@ What the interface reads from an entity by meaning. A value is undefined and a l
 | `storyItemSkipped` | `backend.model.story.isSkipped` | `boolean` |
 | `storyItem.pFlags.pinned` | `backend.model.story.isPinned` | `boolean` |
 | `storyItem.pFlags.noforwards` | `backend.model.story.isNoForwards` | `boolean` |
+| `storyItem.media.call` | `backend.model.story.liveStream` | `InputGroupCall?` |
 | `storyItem.media_areas` | `backend.model.story.place` | `{title, reference}?` |
 | `storyItem.sent_reaction` | `backend.model.story.hasReaction` | `boolean` |
 | `storyItem.pFlags.out` | `backend.model.story.isOut` | `boolean` |
