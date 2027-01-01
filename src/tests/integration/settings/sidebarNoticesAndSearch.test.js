@@ -1,4 +1,4 @@
-import {notificationEnv} from './browser';
+import {installBrowserNotification} from '../../fakes/notification';
 import {boot} from '../app';
 import {peerUser} from '../chat';
 import {TelegramServer} from '../../telegramApi/server';
@@ -16,7 +16,7 @@ function dragResizeHandle(clientX) {
 }
 
 it('displays sidebar notices by priority, collapses and persists dismissals, handles frozen state and searches global posts', async() => {
-  notificationEnv.reset();
+  installBrowserNotification('default');
   const server = new TelegramServer();
   const {world} = server;
   const alice = world.addUser({firstName: 'Alice', phone: '15550100001'});
@@ -35,7 +35,7 @@ it('displays sidebar notices by priority, collapses and persists dismissals, han
 
   const today = new Date();
   const aliceState = settingsState(world, alice.id);
-  aliceState.pendingSuggestions = ['BIRTHDAY_SETUP'];
+  world.promoSuggestions = ['BIRTHDAY_SETUP'];
   aliceState.contactBirthdays = [{
     _: 'contactBirthday',
     contact_id: bob.id,
@@ -63,25 +63,24 @@ it('displays sidebar notices by priority, collapses and persists dismissals, han
 
   await user.see('.birthday-suggestion', 'Add your birthday');
   // Freezing the account takes precedence over other pending suggestions (here Birthday Setup).
-  aliceState.appConfig = {
+  world.appConfig = {
     freeze_since_date: world.now - 60,
     freeze_until_date: world.now + 86400,
     freeze_appeal_url: 'https://t.me/SpamBot'
   };
   world.publish(alice.id, {_: 'updateConfig'});
-  await server.request('help.getAppConfig', () => aliceState.appConfig.freeze_since_date > 0);
   await user.see('[data-testid="pending-suggestion"]', 'Your account is frozen');
-  aliceState.appConfig = {};
+  world.appConfig = {};
   world.publish(alice.id, {_: 'updateConfig'});
   await user.see('.birthday-suggestion', 'Add your birthday');
   await user.click('.birthday-suggestion-close');
   const dismissSetupReq = await server.request('help.dismissSuggestion', (p) => p.suggestion === 'BIRTHDAY_SETUP');
   expect(dismissSetupReq.params.suggestion).toBe('BIRTHDAY_SETUP');
   await user.gone('.birthday-suggestion');
-  expect(aliceState.dismissedSuggestions).toEqual(expect.arrayContaining(['BIRTHDAY_CONTACTS_TODAY', 'BIRTHDAY_SETUP']));
+  expect([...world.account(alice.id).dismissedSuggestions]).toEqual(expect.arrayContaining(['BIRTHDAY_CONTACTS_TODAY', 'BIRTHDAY_SETUP']));
 
   // 2. Server updateNewAuthorization shows New Authorization banner, collapses when sidebar shrinks, and confirms session.
-  aliceState.authorizations.push({
+  world.account(alice.id).authorizations = [{
     _: 'authorization',
     pFlags: {unconfirmed: true},
     hash: '9001',
@@ -96,7 +95,7 @@ it('displays sidebar notices by priority, collapses and persists dismissals, han
     ip: '192.0.2.9',
     country: 'UK',
     region: ''
-  });
+  }];
   world.publish(alice.id, {
     _: 'updateNewAuthorization',
     pFlags: {unconfirmed: true},
@@ -121,7 +120,7 @@ it('displays sidebar notices by priority, collapses and persists dismissals, han
 
   // 3. Server updateConfig + help.getAppConfig freezes account: shows non-closable Frozen banner, collapsed form, popup, and FROZEN_METHOD_INVALID error.
   const appConfigCount = server.requestsOf('help.getAppConfig').length;
-  aliceState.appConfig = {
+  world.appConfig = {
     freeze_since_date: world.now - 60,
     freeze_until_date: world.now + 86400,
     freeze_appeal_url: 'https://t.me/SpamBot'
@@ -158,7 +157,7 @@ it('displays sidebar notices by priority, collapses and persists dismissals, han
   await expectErrorToast(user);
 
   // Unfreeze via updateConfig -> Frozen banner disappears, retrying suggestBirthday succeeds.
-  aliceState.appConfig = {};
+  world.appConfig = {};
   world.publish(alice.id, {_: 'updateConfig'});
   await user.gone('[data-testid="pending-suggestion"]');
 
@@ -183,7 +182,7 @@ it('displays sidebar notices by priority, collapses and persists dismissals, han
   expect(document.querySelectorAll('[data-testid="global-posts-search"] .global-posts-results .chatlist-chat').length).toBe(30);
 
   // Scroll the search container to bottom to trigger pagination (page 2: remaining 2 posts -> 32).
-  const scrollable = document.querySelector('#search-container > .scrollable') || document.querySelector('#column-left .search-container .scrollable');
+  const scrollable = await user.see('#search-container > .scrollable');
   Object.defineProperty(scrollable, 'clientHeight', {value: 400, configurable: true});
   Object.defineProperty(scrollable, 'scrollHeight', {value: 2000, configurable: true});
   scrollable.scrollTop = 1600;
