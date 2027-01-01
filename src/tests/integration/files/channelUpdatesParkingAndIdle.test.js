@@ -5,8 +5,8 @@ it('stops channel difference polling when warm-parked or idle and resumes when r
     const pubnews = world.addChannel({
       title: 'Public News',
       username: 'pubnews',
-      creator: bob.id,
-      members: [bob.id]
+      creator: bob,
+      members: [bob]
     });
     world.send(bob.id, pubnews.peer, {text: 'Channel announcement'});
   });
