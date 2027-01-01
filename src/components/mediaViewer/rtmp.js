@@ -76,12 +76,14 @@ export class AppMediaViewerRtmp extends AppMediaViewerBase {
         this.preloaderTemplate = document.createElement('div');
         this.preloaderTemplate.classList.add('preloader-template');
         this.retryTempId = 0;
-        if (this.shareUrl)
+        if(this.shareUrl) {
+            attachClickEvent(this.buttons.forward, this.onForward, {listenerSetter: this.listenerSetter});
             this.setBtnMenuToggle([{
                     icon: 'forward',
                     text: 'Forward',
                     onClick: this.onForward
                 }]);
+        }
         this.buttons.download.classList.add('hide');
         this.buttons.zoomin.classList.add('hide');
         this.wholeDiv.classList.add('live');
@@ -89,9 +91,6 @@ export class AppMediaViewerRtmp extends AppMediaViewerBase {
     }
     setListeners() {
         super.setListeners();
-        if (this.buttons.forward) {
-            attachClickEvent(this.buttons.forward, this.onForward, { listenerSetter: this.listenerSetter });
-        }
         this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.LIVESTREAM_UPDATED, ({callId, streamDestroyed}) => {
             var _a;
             if (streamDestroyed && ((_a = rtmpCallsController.currentCall) === null || _a === void 0 ? void 0 : _a.call.id) === callId) {
@@ -110,16 +109,6 @@ export class AppMediaViewerRtmp extends AppMediaViewerBase {
             }
             AppMediaViewerRtmp.activeInstance = this;
             this.peerId = params.peerId;
-            const chat = backend.chats.peekChat(chatId);
-            if (!backend.model.peer.activeUsernames(chat)[0]) {
-                const chatFull = await backend.profile.getFull({peerId: chatId.toPeerId(true)});
-                this.shareUrl = backend.model.peer.fullKind(chatFull) === PeerFullKind.COMMUNITY ?
-                    undefined :
-                    backend.model.peer.primaryInviteLink(chatFull);
-            }
-            else {
-                this.shareUrl = getRtmpShareUrl(this.peerId);
-            }
             await this._openMedia({
                 media: rtmpCallsController.currentCall.inputCall,
                 mediaThumbnail: params.peerId === AppMediaViewerRtmp.previousPeerId ? AppMediaViewerRtmp.previousCapture : undefined,
