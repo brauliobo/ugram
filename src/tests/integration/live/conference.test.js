@@ -136,6 +136,21 @@ test('Alice joins a conference, exchanges verified encrypted chat, recovers a mi
   await expect(bobPeer.decryptMessage(alice, packet)).resolves.toBe('Only Bob now');
   await expect(carolPeer.decryptMessage(alice, packet)).rejects.toThrow('no matching active epoch');
 
+  // Conference sync watchdog: when participant polling stalls >= 15s, it forces a getGroupCall recovery fetch.
+  const holdParticipants = server.hold('phone.getGroupParticipants');
+  expect(server.requestsOf('phone.getGroupCall')).toHaveLength(0);
+  await vi.advanceTimersByTimeAsync(20_000);
+  await server.request('phone.getGroupCall', (params) => params.call.id === call.id);
+  holdParticipants.release();
+  await user.click(`${GROUP_CALL} button[aria-label="Leave"]`);
+  await server.request('phone.leaveGroupCall', (params) => params.call.id === call.id);
+  await user.gone(GROUP_CALL);
+  const count = server.requestsOf('phone.getGroupCallChainBlocks').length;
+  const reloads = server.requestsOf('phone.getGroupCall').length;
+  await vi.advanceTimersByTimeAsync(20_000);
+  expect(server.requestsOf('phone.getGroupCallChainBlocks')).toHaveLength(count);
+  expect(server.requestsOf('phone.getGroupCall')).toHaveLength(reloads);
+
   vi.useRealTimers();
   bobPeer.destroy();
   bobPeer2.destroy();
