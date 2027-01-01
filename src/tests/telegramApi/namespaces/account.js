@@ -1,5 +1,5 @@
 import {randomBytes} from 'node:crypto';
-import {HOME_DC, RELYING_PARTY, unixTime} from '../world/login';
+import {sessionOfLoginToken, sendCode, sentCode, HOME_DC, RELYING_PARTY, unixTime} from '../world/login';
 import {checkPassword, passwordChallenge, passwordFromSettings} from '../world/srp';
 import {getPeerTypeNotifySettings, globalPrivacy} from '../world/chatlist';
 import {extrasFor} from '../world/extras';
@@ -32,6 +32,12 @@ function accountSessions(world, me) {
   account.authorizations ??= [defaultAuthorization(world, {pFlags: {current: true}})];
   account.authorizationTtlDays ??= 180;
   return account;
+}
+
+function verifyPhone({phone_code_hash, phone_code}, phone, {server, error}) {
+  const sent = sentCode(server, phone, phone_code_hash, error);
+  if(sent.code !== phone_code) throw error('PHONE_CODE_INVALID');
+  server.codes.delete(phone);
 }
 
 export default {
@@ -81,6 +87,17 @@ export default {
     world.users.delete(user.id);
     session.userId = session.passwordFor = undefined;
     return true;
+  },
+
+  'auth.acceptLoginToken'({token}, {world, me, server, error}) {
+    const session = sessionOfLoginToken(server, token);
+    if(!session || session.scannedBy) throw error('AUTH_TOKEN_INVALID');
+    if(session.loginToken.expires <= unixTime()) throw error('AUTH_TOKEN_EXPIRED');
+    session.scannedBy = me;
+    const account = accountSessions(world, me);
+    const authorization = defaultAuthorization(world, {hash: account.authorizations.length, device_model: 'Desktop'});
+    account.authorizations.push(authorization);
+    return authorization;
   },
 
   'account.getAuthorizations'(params, {world, me}) {
@@ -238,8 +255,52 @@ export default {
     return true;
   },
 
-  'account.getAccountTTL'() {
-    return {_: 'accountDaysTTL', days: 180};
+  'account.sendChangePhoneCode'({phone_number}, {world, server, error}) {
+    if(world.userByPhone(phone_number)) throw error('PHONE_NUMBER_OCCUPIED');
+    if(phone_number.length < 5) throw error('PHONE_NUMBER_INVALID');
+    return sendCode(server, phone_number, {_: 'auth.sentCodeTypeSms', length: 5});
+  },
+
+  'account.changePhone'(params, context) {
+    const {world, me} = context;
+    verifyPhone(params, params.phone_number, context);
+    world.users.get(me).phone = params.phone_number;
+    return world.userView(me, me);
+  },
+
+  'account.sendConfirmPhoneCode'({hash}, {world, me, server, error}) {
+    const user = world.users.get(me);
+    if(hash !== user.confirmationHash) throw error('HASH_INVALID');
+    return sendCode(server, user.phone, {_: 'auth.sentCodeTypeCall', length: 5});
+  },
+
+  'account.confirmPhone'(params, context) {
+    const user = context.world.users.get(context.me);
+    verifyPhone(params, user.phone, context);
+    delete user.confirmationHash;
+    return true;
+  },
+
+  'account.invalidateSignInCodes'({codes}, {world, me, server}) {
+    const {phone} = world.users.get(me);
+    if(codes.includes(server.loginCode(phone))) server.codes.delete(phone);
+    return true;
+  },
+
+  'account.updateDeviceLocked'({period}, {session}) {
+    session.notificationLockDelay = period;
+    return true;
+  },
+
+  'account.getAccountTTL'(_, {world, me}) {
+    const account = world.account(me);
+    account.inactivityDays ??= 730;
+    return {_: 'accountDaysTTL', days: account.inactivityDays};
+  },
+
+  'account.setAccountTTL'({ttl}, {world, me}) {
+    world.account(me).inactivityDays = ttl.days;
+    return true;
   },
 
   'account.getSavedMusicIds'(params, {world, me}) {

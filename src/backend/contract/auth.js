@@ -2,6 +2,7 @@ import {command, defineDomainContract, query, subscribe} from './declare';
 
 export const AuthStepKind = Object.freeze({
   IDENTIFIER: 'identifier',
+  PAYMENT: 'payment',
   CODE: 'code',
   PASSWORD: 'password',
   QR: 'qr',

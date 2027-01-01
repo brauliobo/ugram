@@ -230,5 +230,25 @@
   {
     "method": "messages.setInlineGameScore",
     "reason": "Telegram method documentation restricts this call to bots. Neither Desktop nor Android invokes it."
+  },
+  {
+    "method": "auth.requestFirebaseSms",
+    "reason": "Android LoginActivity requires Play Integrity or SafetyNet attestation. The alternative iOS push secret is also native only."
+  },
+  {
+    "method": "help.getSupportName",
+    "reason": "Telegram staff identity in the desktop support helper. Volunteer chat users call help.getSupport."
+  },
+  {
+    "method": "help.getUserInfo",
+    "reason": "Internal customer notes read only by the desktop staff support helper."
+  },
+  {
+    "method": "help.editUserInfo",
+    "reason": "Internal customer notes written only by the desktop staff support helper."
+  },
+  {
+    "method": "help.getAppUpdate",
+    "reason": "Android LaunchActivity checks for a native package to install. The web client receives assets through the service worker."
   }
 ]

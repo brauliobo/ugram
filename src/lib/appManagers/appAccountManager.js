@@ -1,3 +1,4 @@
+import {SERVICE_PEER_ID} from '@appManagers/constants';
 import App from '@config/app';
 import ctx from '@environment/ctx';
 import { bigIntFromBytes } from '@helpers/bigInt/bigIntConversion';
@@ -10,6 +11,10 @@ import { attachAuthCodePhone } from '@appManagers/utils/authCode';
 import getPhotoInput from '@appManagers/utils/photos/getPhotoInput';
 import getDocumentInput from '@appManagers/utils/docs/getDocumentInput';
 import makeError from '@helpers/makeError';
+function loginCodes(text) {
+    return (text.match(/\d[\d-]*/g) || []).map((code) => code.replaceAll('-', '')).filter((code) => code.length >= 5 && code.length <= 7);
+}
+
 function applyUnconfirmedAuthorizationUpdate(authorizations, update) {
     var _a, _b, _c;
     const updated = authorizations.filter((authorization) => {
@@ -252,6 +257,9 @@ export default class AppAccountManager extends AppManager {
             phone_number: phoneNumber,
             phone_code_hash: phoneCodeHash,
             form_id: formId
+        }).then(async(result) => {
+            if(result._ === 'auth.sentCodeSuccess') await this.apiManager.setUser(result.authorization.user);
+            return result;
         });
     }
     // Firebase delivery is native-only; callers must provide one attestation secret.
@@ -269,9 +277,18 @@ export default class AppAccountManager extends AppManager {
             ios_push_secret: iosPushSecret
         });
     }
-    // Invalidates stale sign-in codes after an account switch or retry.
-    invalidateSignInCodes(codes) {
-        return this.apiManager.invokeApiSingle('account.invalidateSignInCodes', {codes});
+    invalidateSignInCodes({text, forwarded}) {
+        const candidates = new Set(loginCodes(text));
+        if(!candidates.size && !forwarded) return;
+        const codes = new Set();
+        const messages = this.appMessagesManager.getHistoryMessagesStorage(SERVICE_PEER_ID);
+        for(const [id, message] of messages) {
+            if(message.media || message.pFlags.out || !message.message) continue;
+            for(const code of loginCodes(message.message)) {
+                if(candidates.has(code) || forwarded?.includes(id)) codes.add(code);
+            }
+        }
+        if(codes.size) return this.apiManager.invokeApiSingle('account.invalidateSignInCodes', {codes: [...codes]});
     }
     resendSignInCode(phoneNumber, phoneCodeHash, reason) {
         const params = {
@@ -347,12 +364,8 @@ export default class AppAccountManager extends AppManager {
         }
         return loginToken;
     }
-    async acceptLoginToken(token) {
-        const authorization = await this.apiManager.invokeApi('auth.acceptLoginToken', { token });
-        if (authorization._ === 'auth.authorization') {
-            await this.apiManager.setUser(authorization.user);
-        }
-        return authorization;
+    acceptLoginToken(token) {
+        return this.apiManager.invokeApi('auth.acceptLoginToken', {token});
     }
     resetLoginEmail(phoneNumber, phoneCodeHash) {
         return this.apiManager.invokeApi('auth.resetLoginEmail', {
@@ -551,14 +564,14 @@ export default class AppAccountManager extends AppManager {
         return this.apiManager.invokeApi('account.sendChangePhoneCode', {
             phone_number: phoneNumber,
             settings
-        }).then((code) => attachAuthCodePhone(code, phoneNumber));
+        }, {ignoreErrors: true, rawError: true}).then((code) => attachAuthCodePhone(code, phoneNumber));
     }
     async changePhone(phoneNumber, phoneCodeHash, phoneCode) {
         const user = await this.apiManager.invokeApi('account.changePhone', {
             phone_number: phoneNumber,
             phone_code_hash: phoneCodeHash,
             phone_code: phoneCode
-        });
+        }, {ignoreErrors: true, rawError: true});
         this.appUsersManager.saveApiUser(user);
         return user;
     }
@@ -566,13 +579,13 @@ export default class AppAccountManager extends AppManager {
         return this.apiManager.invokeApi('account.sendConfirmPhoneCode', {
             hash,
             settings
-        });
+        }, {ignoreErrors: true, rawError: true});
     }
     confirmPhone(phoneCodeHash, phoneCode) {
         return this.apiManager.invokeApi('account.confirmPhone', {
             phone_code_hash: phoneCodeHash,
             phone_code: phoneCode
-        });
+        }, {ignoreErrors: true, rawError: true});
     }
     getTermsOfServiceUpdate() {
         return this.apiManager.invokeApiSingle('help.getTermsOfServiceUpdate');

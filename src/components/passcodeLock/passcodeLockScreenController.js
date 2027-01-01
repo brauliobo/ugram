@@ -5,6 +5,7 @@ import {getOverlayRoot} from '@helpers/appWindow';
 import deferredPromise from '@helpers/cancellablePromise';
 import {doubleRaf} from '@helpers/schedulers';
 import pause from '@helpers/schedulers/pause';
+import backend from '@backend';
 import host from '@/host';
 import DeferredIsUsingPasscode from '@lib/passcode/deferredIsUsingPasscode';
 import {takeEncryptionKeyHandoff} from '@lib/passcode/keyHandoff';
@@ -59,6 +60,9 @@ class PasscodeLockScreenController extends StaticUtilityClass {
   static async lock(fromLockIcon, onAnimationEnd) {
     if(this.mountedElement) return;
     this.isLocked = true;
+    if(fromLockIcon && backend.supports('account.deviceLock')) {
+      void backend.account.setNotificationLockDelay(1);
+    }
     if(this.appStartupDeferred) {
       this.savedHash = window.location.hash;
       window.location.hash = '';

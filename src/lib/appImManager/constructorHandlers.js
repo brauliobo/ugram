@@ -232,10 +232,19 @@ export function createConstructorHandlers(manager) {
     }
   };
 
+  let notificationLockDelay;
   let lastMessagesTextSize;
 
   const setSettings = () => {
     const [appSettings, setAppSettings] = useAppSettings();
+    if(backend.supports('account.deviceLock')) {
+      const {enabled, autoLockTimeoutMins} = appSettings.passcode;
+      const delay = enabled ? autoLockTimeoutMins * 60 : 0;
+      if(delay !== notificationLockDelay && (enabled || notificationLockDelay !== undefined)) {
+        void backend.account.setNotificationLockDelay(delay);
+      }
+      notificationLockDelay = delay;
+    }
     let {messagesTextSize} = appSettings;
     if((messagesTextSize === 16 || messagesTextSize === 13) && !appSettings.ugram?.ux?.messagesTextSizeCalibratedV2) {
       messagesTextSize = 15;

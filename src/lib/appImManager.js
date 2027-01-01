@@ -758,6 +758,9 @@ export class AppImManager extends EventListenerBase {
       }
     });
     this.attachCopyListener();
+    if(backend.supports('account.terms')) {
+      void import('@components/popups/accountTerms').then(({checkTerms}) => checkTerms());
+    }
     this.handleAutologinDomains();
     if(backend.supports('account.appearance')) this.handlePeerColors();
     this.checkForShare();

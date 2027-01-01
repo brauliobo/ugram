@@ -147,7 +147,6 @@ auth.initPasskeyLogin
 auth.logOut
 auth.recoverPassword
 auth.reportMissingCode
-auth.requestFirebaseSms
 auth.requestPasswordRecovery
 auth.resendCode
 auth.resetAuthorizations
@@ -292,9 +291,7 @@ folders.editPeerFolders
 fragment.getCollectibleInfo
 help.acceptTermsOfService
 help.dismissSuggestion
-help.editUserInfo
 help.getAppConfig
-help.getAppUpdate
 help.getCdnConfig
 help.getConfig
 help.getCountriesList
@@ -308,10 +305,8 @@ help.getPremiumPromo
 help.getPromoData
 help.getRecentMeUrls
 help.getSupport
-help.getSupportName
 help.getTermsOfServiceUpdate
 help.getTimezonesList
-help.getUserInfo
 help.hidePromoData
 help.saveAppLog
 help.setBotUpdatesStatus

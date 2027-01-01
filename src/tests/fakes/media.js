@@ -248,3 +248,23 @@ export function installMedia() {
   Object.defineProperty(navigator, 'mediaDevices', {configurable: true, value: new MediaDevices()});
   HTMLCanvasElement.prototype.captureStream = () => new MediaStream([new MediaStreamTrack('video', 'canvas')]);
 }
+
+export function installBrowserCamera() {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 480;
+  const context = canvas.getContext('2d');
+  navigator.mediaDevices.getUserMedia = async({video}) => {
+    if(!video) throw new TypeError('Expected a camera request');
+    const stream = canvas.captureStream();
+    context.fillStyle = 'white';
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    window.cameraTrack = stream.getVideoTracks()[0];
+    return stream;
+  };
+  window.presentCameraImage = async(url) => {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    context.drawImage(image, 24, 24, 432, 432);
+  };
+}

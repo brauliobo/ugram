@@ -144,6 +144,13 @@ const selectedTtlValue = computed(() => {
 });
 const ttlDisabled = computed(() => snapshot.value.isLoadingTtl || snapshot.value.isSavingTtl);
 
+const canLinkDevice = backend.supports('account.linkDevice') && !!navigator.mediaDevices?.getUserMedia;
+
+async function linkDevice() {
+  const {scanDevice} = await import('@components/popups/linkDevice');
+  scanDevice((session) => controller.addSession(session));
+}
+
 onMounted(() => {
   props.tab.container.classList.add('active-sessions-container');
 
@@ -176,6 +183,14 @@ div.active-sessions-settings(data-testid="active-sessions-settings")
     .sidebar-left
       .sidebar-left-section
         .sidebar-left-section-content
+          button.btn-primary.btn-transparent(
+            v-if="canLinkDevice"
+            type="button"
+            data-testid="link-device"
+            @click="linkDevice"
+          )
+            span.tgico.button-icon(aria-hidden="true") {{ getIconContent('qr') }}
+            | {{ t('LinkDesktopDevice') }}
           SectionHeader(:title="t('CurrentSession')")
           ActiveSessionRow(
             :row="snapshot.current"
@@ -218,7 +233,7 @@ div.active-sessions-settings(data-testid="active-sessions-settings")
           .row.no-subtitle.active-sessions-ttl-row
             .row-title-row.row-row
               label.row-title(for="active-sessions-ttl-select") If inactive for
-              .row-title.row-title-right
+              .row-title-right
                 Select(
                   id="active-sessions-ttl-select"
                   select-test-id="active-sessions-ttl-select"

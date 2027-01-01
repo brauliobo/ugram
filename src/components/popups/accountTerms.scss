@@ -1,0 +1,5 @@
+.popup-account-terms .scrollable-y {
+  position: relative;
+  max-height: min(50dvh, var(--ds-size-400));
+  user-select: text;
+}

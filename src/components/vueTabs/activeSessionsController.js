@@ -192,6 +192,10 @@ export function createActiveSessionsController(options) {
   }
 
   return {
+    addSession(session) {
+      authorizations.push(session);
+      emit();
+    },
     getSnapshot: () => snapshot,
     loadAuthorizationTtl,
     setAuthorizationTtl,

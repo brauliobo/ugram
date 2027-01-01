@@ -286,14 +286,25 @@ export default {
     if(!world.users.get(botId)?.bot) throw error('URL_AUTH_INVALID');
     return {
       _: 'urlAuthResultRequest',
-      pFlags: {request_write_access: true},
+      pFlags: {request_write_access: true, match_codes_first: world.loginMatch?.first},
+      match_codes: world.loginMatch?.codes,
       bot: world.userView(me, botId),
       domain: new URL(url).hostname
     };
   },
 
+  'messages.checkUrlAuthMatchCode'({url, match_code}, {world}) {
+    const match = world.loginMatch;
+    match.verified = match.url === url && match.correct === match_code;
+    return match.verified;
+  },
+
   'messages.acceptUrlAuth'(params, context) {
     const {url} = login(params, context);
+    const match = context.world.loginMatch;
+    if(match && (match.correct !== params.match_code || (match.first && !match.verified))) {
+      throw context.error('URL_AUTH_INVALID');
+    }
     return {_: 'urlAuthResultAccepted', url};
   },
 

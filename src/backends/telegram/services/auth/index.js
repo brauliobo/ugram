@@ -1,6 +1,7 @@
 import {AuthAction, AuthMethod, AuthStepKind} from '@backend/contract/auth';
 import {startIdentifierStep, submitIdentifierStep} from './identifier';
 import {
+  checkLoginPayment,
   createCodeStepFromSentCode,
   createEmailRecoveryCodeStep,
   handleCodeAction,
@@ -170,6 +171,8 @@ export function createAuthService(context) {
             return submitPasskeyStep(machine, context, payload, transitions);
           }
           return currentStep;
+        case AuthStepKind.PAYMENT:
+          return checkLoginPayment(machine, context, payload);
         case AuthStepKind.CODE:
           return submitCodeStep(machine, context, payload, transitions);
         case AuthStepKind.PASSWORD:
@@ -198,6 +201,7 @@ export function createAuthService(context) {
             return transitions.startIdentifier();
           }
           return currentStep;
+        case AuthStepKind.PAYMENT:
         case AuthStepKind.CODE:
           return handleCodeAction(machine, context, action, transitions);
         case AuthStepKind.PASSWORD:

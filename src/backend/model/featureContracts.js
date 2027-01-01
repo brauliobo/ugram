@@ -74,7 +74,7 @@ export const FEATURE_MODEL = {
         'isCurrentlyTyping', 'isUrlAuthRequestWriteAccess', 'isActionAttachMenu', 'isActionFromRequest',
         'isViaGuestChat'
       ],
-      undefined: ['urlAuthResultKind', 'replyMarkup', 'guestChatViaPeerId']
+      undefined: ['loginMatch', 'urlAuthResultKind', 'replyMarkup', 'guestChatViaPeerId']
     },
     media: {false: ['isGame'], undefined: ['attachMenuBotIcon']},
     keyboard: {

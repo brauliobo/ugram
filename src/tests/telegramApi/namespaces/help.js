@@ -15,6 +15,32 @@ function toJsonValue(value) {
 const DC_ID = 2;
 
 export default {
+  'help.getTermsOfServiceUpdate'(_, {world, me}) {
+    const terms = world.account(me).pendingTerms;
+    const expires = world.now + 86400;
+    return terms ? {_: 'help.termsOfServiceUpdate', expires, terms_of_service: terms} :
+      {_: 'help.termsOfServiceUpdateEmpty', expires};
+  },
+
+  'help.acceptTermsOfService'({id}, {world, me}) {
+    const account = world.account(me);
+    if(account.pendingTerms?.id.data !== id.data) return false;
+    delete account.pendingTerms;
+    return true;
+  },
+
+  'help.saveAppLog'({events}, {world, me}) {
+    const account = world.account(me);
+    account.appEvents ??= [];
+    account.appEvents.push(...events);
+    return true;
+  },
+
+  'help.getSupport'(_, {world, me}) {
+    const support = [...world.users.values()].find((user) => user.support);
+    return {_: 'help.support', phone_number: support.phone, user: world.userView(me, support.id)};
+  },
+
   'help.getConfig'(params, {world}) {
     return {
       _: 'config',

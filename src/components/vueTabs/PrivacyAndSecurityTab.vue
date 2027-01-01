@@ -2,6 +2,7 @@
 import ContactPrivacy from '@components/vueTabs/ContactPrivacy.vue';
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter, subscribeToRootScopeEvent} from '@/vue/adapters';
+import AccountInactivity from '@components/vueTabs/AccountInactivity.vue';
 import Button from '@/vue/common/buttons/Button.vue';
 import Icon from '@/vue/common/display/Icon.vue';
 import {toastNew} from '@components/toast';
@@ -541,6 +542,8 @@ div.privacy-and-security-settings(data-testid="privacy-and-security-settings" :a
             @click="clearPayments"
           ) {{ t('PrivacyPaymentsClear') }}
     .sidebar-left-section-caption.sidebar-left-section-content {{ t('PrivacyPaymentsClearInfo') }}
+
+  AccountInactivity(v-if="backend.supports('account.inactivity')" :t="t" @error="reportError")
 
   .sidebar-left-section-container(v-if="backend.supports('messages.drafts')" data-testid="privacy-drafts-section")
     .sidebar-left

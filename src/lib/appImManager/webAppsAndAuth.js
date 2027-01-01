@@ -5,7 +5,8 @@ import I18n from '@lib/langPack';
 import cancelEvent from '@helpers/dom/cancelEvent';
 import PopupElement from '@components/popups';
 import {toast, toastNew} from '@components/toast';
-import confirmationPopup from '@components/confirmationPopup';
+import confirmationPopup, {isConfirmationCanceled} from '@components/confirmationPopup';
+import PopupPeer from '@components/popups/peer';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import wrapRichText from '@lib/richTextProcessor/wrapRichText';
 import themeController from '@helpers/themeController';
@@ -24,6 +25,28 @@ import IS_WEB_APP_BROWSER_SUPPORTED from '@environment/webAppBrowserSupport';
 import safeWindowOpen from '@helpers/dom/safeWindowOpen';
 import backend from '@backend';
 import {BackendErrorKind, UrlAuthResultKind} from '@backend/model';
+
+async function chooseLoginCode(url, domain, {codes, first}) {
+  const code = await new Promise((resolve) => {
+    const popup = PopupElement.createPopup(PopupPeer, 'popup-login-match', {
+      titleLangKey: 'AuthMatchTitle',
+      descriptionLangKey: 'AuthMatchCode',
+      descriptionLangArgs: [domain],
+      buttons: codes.map((value) => ({text: value, callback: () => resolve(value)}))
+    });
+    popup.addEventListener('close', () => resolve());
+    popup.show();
+  });
+  if(!code) {
+    await backend.account.declineUrlAuth(url);
+    return;
+  }
+  if(first && !await backend.account.checkLoginMatch(url, code)) {
+    toastNew({langPackKey: 'AuthMatchExpired'});
+    return;
+  }
+  return code;
+}
 
 export const webAppsAndAuthMethods = {
   async confirmBotWebViewInner({botId, requestWriteAccess, showDisclaimer}) {
@@ -331,6 +354,12 @@ export const webAppsAndAuthMethods = {
     const onUrlAuthResult = async(urlAuthResult) => {
       const resultKind = backend.model.message.urlAuthResultKind(urlAuthResult);
       if(resultKind === UrlAuthResultKind.REQUEST) {
+        const match = backend.model.message.loginMatch(urlAuthResult);
+        let matchCode;
+        if(match?.first) {
+          matchCode = await chooseLoginCode(url, urlAuthResult.domain, match);
+          if(!matchCode) return;
+        }
         const b = document.createElement('b');
         b.append(urlAuthResult.domain);
         const peerTitle = await wrapPeerTitle({peerId: backend.session.peekMyId()});
@@ -369,11 +398,17 @@ export const webAppsAndAuthMethods = {
         }
         const [logInChecked, allowMessagesChecked] = await confirmationPromise;
         if(!logInChecked) {
-          await backend.account.declineUrlAuth(url).catch(() => {});
+          await backend.account.declineUrlAuth(url);
           openWindow(url);
           return;
         }
-        const result = await backend.account.acceptUrlAuth({url, peerId, messageId: mid, buttonId, allowWrite: allowMessagesChecked});
+        if(match && !match.first) {
+          matchCode = await chooseLoginCode(url, urlAuthResult.domain, match);
+          if(!matchCode) return;
+        }
+        const result = await backend.account.acceptUrlAuth({
+          url, peerId, messageId: mid, buttonId, allowWrite: allowMessagesChecked, matchCode
+        });
         return onUrlAuthResult(result);
       } else if(resultKind === UrlAuthResultKind.ACCEPTED) {
         onUrlAuthResultAccepted(urlAuthResult);
@@ -381,8 +416,9 @@ export const webAppsAndAuthMethods = {
         openWindow(url);
       }
     };
-    return backend.account.requestUrlAuth({url, peerId, messageId: mid, buttonId}).then((urlAuthResult) => {
-      onUrlAuthResult(urlAuthResult);
+    return backend.account.requestUrlAuth({url, peerId, messageId: mid, buttonId}).then(onUrlAuthResult).catch((error) => {
+      if(isConfirmationCanceled(error)) return backend.account.declineUrlAuth(url);
+      toastNew({langPackKey: 'Error.AnError'});
     });
   },
 

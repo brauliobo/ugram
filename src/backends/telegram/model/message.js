@@ -365,6 +365,10 @@ export default Object.freeze({
   reportResultKind: (result) => (result && REPORT_RESULT_KIND_MAP[result._]) || ReportResultKind.UNKNOWN,
   isReportOptionOptional: (result) => !!result?.pFlags?.optional,
   urlAuthResultKind: (result) => (result && URL_AUTH_RESULT_KIND_MAP[result._]) || UrlAuthResultKind.UNKNOWN,
+  loginMatch: (result) => result.match_codes?.length ? {
+    codes: result.match_codes,
+    first: !!result.pFlags.match_codes_first
+  } : undefined,
   isUrlAuthRequestWriteAccess: (result) => !!result?.pFlags?.request_write_access,
   media: (msg, onlyInner, index) => getMediaFromMessage(msg, onlyInner, index),
   threadId: (msg, isForum) => (msg ? getMessageThreadId(msg, isForum) : undefined),

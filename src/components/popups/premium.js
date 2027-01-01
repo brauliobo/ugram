@@ -149,6 +149,9 @@ export default class PopupPremium extends PopupElement {
             }
             this.feature && (await this.selectFeature(this.feature));
             this.transition(this.feature ? 1 : 0);
+            if(this.props.type === 'premium' && backend.supports('account.premiumEvents')) {
+                void backend.account.recordPremiumView(order);
+            }
             this.show();
         
     }
@@ -217,6 +220,7 @@ export default class PopupPremium extends PopupElement {
         this.featureSlideTab.transition = this.transition;
     }
     buyPremium() {
+        if(backend.supports('account.premiumEvents')) void backend.account.recordPremiumSelection();
         this.close(() => {
             appImManager.openUrl(this.option.botUrl);
         });

@@ -1,7 +1,54 @@
+import base64ToBytes from '@helpers/string/base64ToBytes';
 import {createManagerService, invokeTelegramManager} from '../transport';
 
+import {mapDelivery} from './auth/code';
+import {mapTelegramAuthError} from './auth/errors';
+
+function premiumEvent(action, data) {
+  return [[{_: 'inputAppEvent', time: Date.now() / 1000, type: 'premium.promo_screen_' + action, peer: 0, data}]];
+}
+
+function termsUpdate({expires, terms_of_service: terms}) {
+  return {
+    expires,
+    terms: terms && {id: terms.id.data, text: terms.text, entities: terms.entities, minimumAge: terms.min_age_confirm}
+  };
+}
+
+function phoneChallenge(result) {
+  return {
+    challenge: result.phone_code_hash,
+    length: result.type.length,
+    delivery: mapDelivery(result.type),
+    canResend: !!result.next_type,
+    resendAt: Date.now() + (result.timeout || 0) * 1000
+  };
+}
+
 export const accountBindings = Object.freeze({
-  acceptUrlAuth: ['appSeamlessLoginManager', 'acceptUrlAuth', ({url, peerId, messageId, buttonId, allowWrite}) => [url, peerId, messageId, buttonId, allowWrite]],
+  getInactivityDays: ['appAccountManager', 'getAccountTTL', undefined, ({days}) => days],
+  setInactivityDays: ['appAccountManager', 'setAccountTTL'],
+  getSupportPeer: ['appAccountManager', 'getSupport', undefined, ({user}) => user.id.toPeerId()],
+  startPhoneChange: ['appAccountManager', 'sendChangePhoneCode', undefined, phoneChallenge],
+  startPhoneConfirmation: ['appAccountManager', 'sendConfirmPhoneCode', undefined, phoneChallenge],
+  resendPhoneCode: ['appAccountManager', 'resendSignInCode', undefined, phoneChallenge],
+  changePhone: ['appAccountManager', 'changePhone', ({phone, challenge, code}) => [phone, challenge, code]],
+  confirmPhone: ['appAccountManager', 'confirmPhone'],
+  linkDevice: ['appAccountManager', 'acceptLoginToken', (token) => [base64ToBytes(token)]],
+  checkLoginMatch: ['appSeamlessLoginManager', 'checkUrlAuthMatchCode'],
+  getTermsUpdate: ['appAccountManager', 'getTermsOfServiceUpdate', undefined, termsUpdate],
+  acceptTerms: ['appAccountManager', 'acceptTermsOfService', (id) => [{_: 'dataJSON', data: id}]],
+  invalidateSharedCodes: ['appAccountManager', 'invalidateSignInCodes'],
+  recordPremiumView: ['appAccountManager', 'saveAppLog', (order) => premiumEvent('show', {
+    _: 'jsonObject',
+    value: [
+      {_: 'jsonObjectValue', key: 'source', value: {_: 'jsonString', value: 'settings'}},
+      {_: 'jsonObjectValue', key: 'premium_promo_order', value: {_: 'jsonArray', value: order.map((value) => ({_: 'jsonString', value}))}}
+    ]
+  })],
+  recordPremiumSelection: ['appAccountManager', 'saveAppLog', () => premiumEvent('accept', {_: 'jsonNull'})],
+  setNotificationLockDelay: ['appAccountManager', 'updateDeviceLocked'],
+  acceptUrlAuth: ['appSeamlessLoginManager', 'acceptUrlAuth', ({url, peerId, messageId, buttonId, allowWrite, matchCode}) => [url, peerId, messageId, buttonId, allowWrite, matchCode]],
   updateSessionSettings: ['appAccountManager', 'changeAuthorizationSettings'],
   confirmSession: ['appAccountManager', 'confirmUnconfirmedAuthorization'],
   declineUrlAuth: ['appSeamlessLoginManager', 'declineUrlAuth'],
@@ -61,8 +108,15 @@ export const accountBindings = Object.freeze({
 });
 
 export function createAccountService(context) {
+  const service = createManagerService(accountBindings, context);
+  for(const name of ['startPhoneChange', 'startPhoneConfirmation', 'resendPhoneCode', 'changePhone', 'confirmPhone']) {
+    const request = service[name];
+    service[name] = (...args) => request(...args).catch((error) => {
+      throw mapTelegramAuthError(error);
+    });
+  }
   return {
-    ...createManagerService(accountBindings, context),
+    ...service,
     async startExport(options) {
       try {
         return await invokeTelegramManager('appExportManager', 'initTakeoutSession', [options], context);
