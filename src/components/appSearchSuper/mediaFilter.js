@@ -411,7 +411,7 @@ export function canViewSaved(searchSuper) {
 
 export function canViewMembers(searchSuper) {
   const {peerId} = searchSuper.searchContext;
-  if(!peerId.isAnyChat() || !searchSuper.mediaTabsMap.has('members')) {
+  if(!backend.supports('chats.groups') || !peerId.isAnyChat() || !searchSuper.mediaTabsMap.has('members')) {
     return Promise.resolve(false);
   }
   const chatId = peerId.toChatId();

@@ -129,6 +129,7 @@ export const topbarActionMethods = {
   },
 
   async verifyIfCanDeleteChat() {
+    if(this.peerId.isAnyChat() && !backend.supports('chats.groups')) return false;
     if(this.chat.isMonoforum) {
       const chat = this.chat.peer;
       return backend.model.peer.isChannel(chat) && !backend.model.peer.isForbidden(chat) && !backend.model.peer.isCreator(chat) && !backend.model.peer.isLeft(chat);

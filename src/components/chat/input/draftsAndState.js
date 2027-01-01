@@ -120,6 +120,9 @@ export const draftAndStateMethods = {
     if(!chat || !backend.model.peer.isLeft(chat) || backend.model.peer.isBroadcast(chat)) {
       return;
     }
+    if(!backend.supports(backend.model.peer.isChannel(chat) ? 'chats.channels' : 'chats.groups')) {
+      return;
+    }
     if(backend.model.peer.isJoinRequest(chat)) {
       return 'request';
     }

@@ -52,7 +52,7 @@ export default class PopupDeleteDialog {
 
     const callbackLeave = async(event, checked, flush = checkboxes && !!checked.size) => {
       const chatId = peerId.toChatId();
-      const isCreator = await backend.chats.canTransferOwnership(chatId.toPeerId(true));
+      const isCreator = backend.supports('chats.admin') && await backend.chats.canTransferOwnership(chatId.toPeerId(true));
       if(isCreator) {
         const transferred = await transferChatOwnershipAndLeave({chatId});
         if(transferred === false) return false;
@@ -95,7 +95,7 @@ export default class PopupDeleteDialog {
 
     switch(peerType) {
       case 'channel': {
-        if(await backend.chats.hasRights(peerId.toChatId(), ChatRight.DELETE_CHAT)) {
+        if(backend.supports('chats.admin') && await backend.chats.hasRights(peerId.toChatId(), ChatRight.DELETE_CHAT)) {
           title = 'ChannelDeleteMenu';
           description = 'AreYouSureDeleteAndExitChannel';
           buttons = [{
@@ -187,7 +187,7 @@ export default class PopupDeleteDialog {
             isDanger: true,
             callback: callbackDelete
           }];
-        } else if(await backend.chats.hasRights(peerId.toChatId(), ChatRight.DELETE_CHAT)) {
+        } else if(backend.supports('chats.admin') && await backend.chats.hasRights(peerId.toChatId(), ChatRight.DELETE_CHAT)) {
           title = 'DeleteMegaMenu';
           description = 'AreYouSureDeleteAndExit';
           buttons = [{

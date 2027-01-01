@@ -284,19 +284,20 @@ export function buildChatManagementSummary(peer, fullPeer) {
   const participantsCount = Number(backend.model.peer.reportedParticipantsCount(fullPeer) ?? backend.model.peer.reportedParticipantsCount(peer) ?? 0);
   const adminsCount = Number(backend.model.peer.adminsCount(fullPeer) ?? 0);
   const isAdmin = backend.model.peer.hasRights(peer, ChatRight.JUST_ADMIN) || backend.model.peer.hasRights(peer, ChatRight.ADD_ADMINS);
-  const canManage = !isLeft && !isKicked && !isDeactivated && (
+  const canManage = backend.supports('chats.admin') && !isLeft && !isKicked && !isDeactivated && (
     isActiveChannel ?
       !backend.model.peer.isMonoforum(peer) && (isAdmin || backend.model.peer.hasRights(peer, ChatRight.CHANGE_INFO)) :
       backend.model.peer.hasRights(peer, ChatRight.CHANGE_INFO) || backend.model.peer.hasRights(peer, ChatRight.CHANGE_PERMISSIONS)
   );
-  const canInviteUsers = !isLeft && !isKicked && !isDeactivated && backend.model.peer.hasRights(peer, ChatRight.INVITE_USERS);
-  const canViewMembers = !isDeactivated && (
+  const groups = backend.supports('chats.groups') && !isDeactivated;
+  const canLeave = groups && !isLeft && !isKicked;
+  const canInviteUsers = canLeave && backend.model.peer.hasRights(peer, ChatRight.INVITE_USERS);
+  const canViewMembers = groups && (
     !isBroadcast ?
       backend.model.peer.hasRights(peer, ChatRight.VIEW_PARTICIPANTS) || participantsCount > 0 :
       isAdmin || backend.model.peer.canViewParticipants(fullPeer) || participantsCount > 0
   );
-  const canViewAdmins = !isDeactivated && (adminsCount > 0 || isAdmin);
-  const canLeave = !isLeft && !isKicked && !isDeactivated;
+  const canViewAdmins = groups && backend.supports('chats.admin') && (adminsCount > 0 || isAdmin);
   return {
     adminsCount,
     canInviteUsers,

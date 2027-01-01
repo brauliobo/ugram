@@ -603,7 +603,7 @@ export default class DialogsContextMenu {
     checkIfCanDelete() {
         return (async() => {
             var _a, _b, _c;
-            if (!this.dialog) {
+            if(!this.dialog || (!this.threadId && this.peerId.isAnyChat() && !backend.supports('chats.groups'))) {
                 return false;
             }
             const chat = await backend.chats.getChat(this.peerId.toChatId());

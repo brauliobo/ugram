@@ -110,7 +110,7 @@ export function createNewChatsMenuOptions(sidebar, closeBefore, singular) {
         sidebar.createTab(AppNewChannelTab).open({});
       });
     }
-  }, backend.supports('chats.admin') && {
+  }, backend.supports('chats.groups') && {
     icon: 'newgroup',
     text: singular ? 'Group' : 'NewGroup',
     onClick: onNewGroupClick

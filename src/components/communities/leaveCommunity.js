@@ -3,7 +3,7 @@ import { toastNew } from '@components/toast';
 import getPeerTitle from '@components/wrappers/getPeerTitle';
 import backend from '@backend';
 export function canLeaveCommunity(community) {
-  return backend.model.peer.isCommunity(community) &&
+  return backend.supports('chats.groups') && backend.model.peer.isCommunity(community) &&
     !backend.model.peer.isForbidden(community) &&
     !backend.model.peer.isLeft(community) &&
     !backend.model.peer.isCreator(community);

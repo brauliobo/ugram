@@ -288,7 +288,7 @@ export const BubblesPeerSetupMixin = {
               const chat = backend.chats.peekChat(chatId = this.chat.threadId.toChatId());
               canShowRanks = backend.model.peer.isChannel(chat) && !backend.model.peer.isForbidden(chat);
           }
-          if(canShowRanks && backend.supports('chats.admin')) {
+          if(canShowRanks && backend.supports('chats.admin') && backend.supports('chats.groups')) {
               this.canShowRanks = true;
               const processRanks = this.processRanks = new Set();
               const setRanksPromise = backend.profile.getParticipants({

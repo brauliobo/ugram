@@ -197,7 +197,8 @@ export function createEditChatController(options) {
     const canChangeType = !!currentChat && backend.model.peer.hasRights(currentChat, ChatRight.CHANGE_TYPE);
     const canManageInviteLinks = !!currentChat && backend.model.peer.hasRights(currentChat, ChatRight.INVITE_LINKS);
     const canDeleteChat = !!currentChat && backend.model.peer.hasRights(currentChat, ChatRight.DELETE_CHAT);
-    const canInviteUsers = !!currentChat && backend.model.peer.hasRights(currentChat, ChatRight.INVITE_USERS);
+    const groups = !!currentChat && backend.supports('chats.groups');
+    const canInviteUsers = groups && backend.model.peer.hasRights(currentChat, ChatRight.INVITE_USERS);
     const isForum = backend.model.peer.isForum(channel);
     const linkedDiscussionPeerId = backend.model.peer.linkedDiscussionPeerId(chatFull);
     const showTopics = !!currentChat &&
@@ -228,8 +229,9 @@ export function createEditChatController(options) {
         !isMonoforum &&
         (isCreator || backend.model.peer.hasAdminRight(channel, ChatRight.MANAGE_WELCOME_MESSAGES) || canChangeInfo)) :
       (isCreator || canChangeInfo));
-    const canViewAdmins = !!currentChat && (channel ? (isAdmin || isCreator || (!isBroadcastValue && backend.model.peer.hasRights(currentChat, ChatRight.VIEW_PARTICIPANTS))) : true);
-    const canViewMembers = !!currentChat && backend.model.peer.hasRights(currentChat, ChatRight.VIEW_PARTICIPANTS);
+    const canViewMembers = groups && backend.model.peer.hasRights(currentChat, ChatRight.VIEW_PARTICIPANTS);
+    const canViewAdmins = groups && backend.supports('chats.admin') &&
+      (!channel || isAdmin || isCreator || (!isBroadcastValue && canViewMembers));
     const canViewRecentActions = !!channel && (isAdmin || isCreator || backend.model.peer.hasRights(currentChat, ChatRight.JUST_ADMIN));
     const canViewKicked = !!channel && (isBroadcastValue || backend.model.peer.isMegagroup(channel)) && (isAdmin || isCreator);
     const canViewAffiliates = !!channel &&

@@ -200,6 +200,7 @@ div.new-group-tab(:class="creationStyles.root" data-testid="new-group-tab" :aria
     .sidebar-left-section
       .sidebar-left-section-content(:class="creationStyles.content")
         CreationAvatarEditor(
+          v-if="backend.supports('chats.admin')"
           ref="avatar"
           data-testid="new-group-avatar"
           :editor="avatarEditor"
