@@ -47,6 +47,9 @@ export const AuthCodeDelivery = Object.freeze({
 
 export const AuthErrorKind = Object.freeze({
   INVALID_IDENTIFIER: 'invalidIdentifier',
+  IDENTIFIER_OCCUPIED: 'identifierOccupied',
+  INVALID_FIRST_NAME: 'invalidFirstName',
+  INVALID_LAST_NAME: 'invalidLastName',
   INVALID_CODE: 'invalidCode',
   CODE_EXPIRED: 'codeExpired',
   INVALID_PASSWORD: 'invalidPassword',
@@ -65,6 +68,10 @@ export const AuthErrorKind = Object.freeze({
   GENERIC: 'generic'
 });
 
+/**
+ * Code steps include `deliveryLabel` (provider-supplied display text) only when
+ * `delivery === AuthCodeDelivery.UNKNOWN`; UI may render it directly and must never compare it.
+ */
 export const authContract = defineDomainContract({
   domain: 'auth',
   methods: {

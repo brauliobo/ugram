@@ -238,7 +238,7 @@ function renderSentType(step = props.step) {
       break;
     default:
       key = 'Login.Code.SentUnknown';
-      args = [step.deliveryName || 'unknown'];
+      args = [step.deliveryLabel || 'unknown'];
   }
   if(sentTypeHost.value) replaceContent(sentTypeHost.value, i18n(key, args));
 }

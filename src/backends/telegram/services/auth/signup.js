@@ -33,9 +33,7 @@ export async function submitSignUpStep(machine, context, payload = {}) {
     if(response?._ === 'auth.authorization') {
       if(payload.avatarUpload) {
         try {
-          const avatarInput = typeof payload.avatarUpload === 'function' ?
-            await payload.avatarUpload() :
-            payload.avatarUpload;
+          const avatarInput = await payload.avatarUpload();
           if(avatarInput) {
             await invokeTelegramManager('appProfileManager', 'uploadProfilePhoto', [avatarInput], context);
           }

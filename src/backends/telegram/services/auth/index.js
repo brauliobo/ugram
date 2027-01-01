@@ -160,12 +160,12 @@ function createAuthMachine(context) {
     async submit({payload} = {}) {
       switch(currentStep.kind) {
         case AuthStepKind.IDENTIFIER:
-          if(payload?.passkeyCredential || payload?.credential) {
+          if(payload?.passkeyCredential) {
             return submitPasskeyStep(machine, context, payload, transitions);
           }
           return submitIdentifierStep(machine, context, payload);
         case AuthStepKind.QR:
-          if(payload?.passkeyCredential || payload?.credential) {
+          if(payload?.passkeyCredential) {
             return submitPasskeyStep(machine, context, payload, transitions);
           }
           return currentStep;

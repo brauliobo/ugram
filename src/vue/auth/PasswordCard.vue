@@ -128,10 +128,18 @@ async function submit() {
       return;
     }
     if(next?.kind === AuthStepKind.PASSWORD && next.error) {
-      passwordInvalid.value = true;
-      nextKey.value = 'PASSWORD_HASH_INVALID';
-      await nextTick();
-      passwordInput.value?.select();
+      if(next.error.kind === AuthErrorKind.INVALID_PASSWORD) {
+        passwordInvalid.value = true;
+        nextKey.value = 'PASSWORD_HASH_INVALID';
+        await nextTick();
+        passwordInput.value?.select();
+      } else if(next.error.kind === AuthErrorKind.FLOOD_WAIT) {
+        passwordInvalid.value = false;
+        nextKey.value = 'Login.Code.FloodWait';
+      } else {
+        passwordInvalid.value = false;
+        nextKey.value = 'Error.AnError';
+      }
     }
   } finally {
     if(!disposed && !authorizationSucceeded) submitting.value = false;

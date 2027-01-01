@@ -5,7 +5,7 @@ import {invokeTelegramManager} from '../../transport';
 import {mapTelegramAuthError} from './errors';
 
 export async function preparePasskeyOptions(machine, context, params = {}) {
-  if(params.refresh || params.overwrite) {
+  if(params.refresh) {
     machine.internal.passkeyOptionsPromise = undefined;
   }
   try {
@@ -28,7 +28,7 @@ export async function preparePasskeyOptions(machine, context, params = {}) {
 }
 
 export async function startPasskeyStep(machine, context, params = {}) {
-  if(params.overwrite || params.refresh) {
+  if(params.refresh) {
     machine.internal.passkeyOptionsPromise = undefined;
   }
   try {
@@ -51,7 +51,7 @@ export async function startPasskeyStep(machine, context, params = {}) {
 }
 
 export async function submitPasskeyStep(machine, context, payload = {}, transitions) {
-  const credential = payload.passkeyCredential ?? payload.credential;
+  const credential = payload.passkeyCredential;
   const isInlineMethod = machine.isCurrentKind(AuthStepKind.IDENTIFIER) || machine.isCurrentKind(AuthStepKind.QR);
   const setFailure = (error) => machine.setStep({
     ...machine.currentStep,

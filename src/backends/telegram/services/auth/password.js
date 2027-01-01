@@ -92,12 +92,15 @@ export async function submitPasswordStep(machine, context, payload = {}) {
     }
     return machine.setStep({...machine.currentStep, error: mapTelegramAuthError(response?._)});
   } catch(error) {
-    // Discard the consumed SRP challenge and fetch fresh numbers immediately so a quick retry waits for them.
-    machine.internal.passwordState = undefined;
-    void machine.internal.refreshPasswordState().catch(() => {});
+    const rawType = String(error?.type || '');
+    if(rawType === 'PASSWORD_HASH_INVALID' || rawType === 'SRP_ID_INVALID' || rawType === 'SRP_PASSWORD_CHANGED') {
+      // Discard the consumed or invalidated SRP challenge and fetch fresh numbers immediately.
+      machine.internal.passwordState = undefined;
+      void machine.internal.refreshPasswordState().catch(() => {});
+    }
     return machine.setStep({
       ...machine.currentStep,
-      error: Object.freeze({kind: AuthErrorKind.INVALID_PASSWORD})
+      error: mapTelegramAuthError(error)
     });
   }
 }

@@ -54,7 +54,7 @@ export function createCodeStepFromSentCode(machine, context, sentCode, {missingC
     targetDisplay: sentCode?.phone_number || '',
     length,
     delivery,
-    deliveryName: type?._ || 'unknown',
+    ...(delivery === AuthCodeDelivery.UNKNOWN && {deliveryLabel: type?._ || 'unknown'}),
     deliveryUrl: delivery === AuthCodeDelivery.EXTERNAL_LINK ? type.url : undefined,
     emailPattern: delivery === AuthCodeDelivery.EMAIL ? type.email_pattern : undefined,
     resendAt,

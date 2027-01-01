@@ -10,7 +10,7 @@ import {createAdapterLifecycle} from '@/vue/adapters/lifecycle';
 import authStyles from '@/pages/authFlow.module.scss';
 import mediaStyles from '@components/mediaHeader.module.scss';
 import backend from '@backend';
-import {AuthStepKind} from '@backend/contract/auth';
+import {AuthErrorKind, AuthStepKind} from '@backend/contract/auth';
 
 const props = defineProps({step: {type: Object, required: true}});
 
@@ -63,7 +63,29 @@ async function submit() {
     });
     if(disposed) return;
     if(next?.kind === AuthStepKind.SIGNUP && next.error) {
-      signUpKey.value = next.error.messageKey || 'Error.AnError';
+      switch(next.error.kind) {
+        case AuthErrorKind.INVALID_FIRST_NAME:
+          signUpKey.value = 'FIRSTNAME_INVALID';
+          break;
+        case AuthErrorKind.INVALID_LAST_NAME:
+          signUpKey.value = 'LASTNAME_INVALID';
+          break;
+        case AuthErrorKind.PHONE_FLOOD:
+          signUpKey.value = 'PHONE_NUMBER_FLOOD';
+          break;
+        case AuthErrorKind.CODE_EXPIRED:
+          signUpKey.value = 'PHONE_CODE_EXPIRED';
+          break;
+        case AuthErrorKind.INVALID_CODE:
+          signUpKey.value = 'PHONE_CODE_INVALID';
+          break;
+        case AuthErrorKind.IDENTIFIER_OCCUPIED:
+          signUpKey.value = 'PHONE_NUMBER_OCCUPIED';
+          break;
+        default:
+          signUpKey.value = 'Error.AnError';
+          break;
+      }
     }
   } finally {
     if(!disposed) submitting.value = false;
