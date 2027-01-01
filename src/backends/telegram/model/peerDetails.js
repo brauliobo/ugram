@@ -226,7 +226,8 @@ export default {
       messages: stats.messages_graph,
       actions: stats.actions_graph,
       weekdays: stats.weekdays_graph,
-        votes: stats.votes_graph
+      views: stats.views_graph,
+      votes: stats.votes_graph
     },
     period: stats.period,
     followers: stats.followers,
