@@ -3,7 +3,7 @@ import {TelegramServer} from '../../telegramApi/server';
 
 it('loads the remote language catalog in settings, filters it, and switches locale', async() => {
   const server = new TelegramServer();
-  const alice = server.world.addUser({firstName: 'Alice', phone: '15550100001', premium: true});
+  const alice = server.world.addUser({firstName: 'Alice', phone: '15550100001'});
   server.world.languages = [
     {
       _: 'langPackLanguage',
@@ -37,6 +37,7 @@ it('loads the remote language catalog in settings, filters it, and switches loca
   await user.click('[data-testid="settings-row-language"]');
 
   await server.request('langpack.getLanguages');
+  await user.see('[data-testid="language-translation-settings"]', 'Telegram Premium');
   await user.see('[data-testid="language-option-de"]', 'Deutsch');
   await user.see('[data-testid="language-option-ar"]', 'العربية');
 

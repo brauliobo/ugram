@@ -30,6 +30,7 @@ it('lists admin invite counts, edits a link, revokes it, and opens another admin
 
   await user.see('[data-testid="chat-invite-links-tab"][data-ready="true"]');
   await user.see(`[data-testid="chat-invite-link-row-${inviteView(betaInvite).link}"]`, 'Beta testers');
+  await user.see(`[data-testid="chat-invite-links-admin-${bob.id}"]`, 'Bob');
   await user.see(`[data-testid="chat-invite-links-admin-${bob.id}"]`, '1');
 
   await user.click(`[data-testid="chat-invite-link-row-${inviteView(betaInvite).link}"] [data-testid="chat-invite-link-edit"]`);
