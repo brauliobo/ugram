@@ -20,8 +20,18 @@ it('unlocks paid media in a channel with Stars and opens its receipt', async() =
   await openChat(user, 'Media Club');
   await user.see('.bubble.is-invoice .attachment.is-buy', '40');
   await user.click('.bubble.is-invoice .attachment.is-buy');
-  await user.see('[data-testid="stars-pay-popup-content"]', '40');
+  await user.see('[data-testid="stars-pay-popup-content"]', '40 ★');
+  server.failNext('payments.sendStarsForm', 'BALANCE_TOO_LOW');
   await user.click('[data-testid="stars-pay-confirm"]');
+  await user.see('[data-testid="stars-pay-popup-content"] [role="alert"]');
+  expect(pw.ledger(alice.id).starsBalance).toBe(100);
+  const hold = server.hold('payments.sendStarsForm');
+  const button = await user.see('[data-testid="stars-pay-confirm"]');
+  button.click();
+  button.click();
+  await hold.next();
+  expect(server.requestsOf('payments.sendStarsForm')).toHaveLength(2);
+  hold.release();
   await user.gone('[data-testid="stars-pay-popup-content"]');
 
   await user.gone('.bubble.is-invoice .attachment.is-buy');

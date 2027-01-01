@@ -226,6 +226,35 @@ export default {
     };
   },
 
+  'payments.getStarsSubscriptions'({peer, offset, pFlags}, {world, me, error}) {
+    const ledger = paymentsWorld(world).ledger(world.peerFromInput(me, peer, error));
+    const subscriptions = ledger.subscriptions.filter((item) => !pFlags?.missing_balance || item.pFlags.missing_balance);
+    const {slice, nextOffset} = paginate(subscriptions, offset, 2);
+    return {
+      _: 'payments.starsStatus',
+      balance: starsAmount(ledger.starsBalance),
+      subscriptions: slice,
+      subscriptions_next_offset: nextOffset,
+      ...world.peersIn(me, slice)
+    };
+  },
+
+  'payments.changeStarsSubscription'({peer, subscription_id, canceled}, {world, me, error}) {
+    const ledger = paymentsWorld(world).ledger(world.peerFromInput(me, peer, error));
+    const item = ledger.subscriptions.find((sub) => sub.id === subscription_id);
+    if(!item || item.pFlags.bot_canceled || item.until_date <= unixTime()) return false;
+    item.pFlags.canceled = canceled;
+    return true;
+  },
+
+  'payments.fulfillStarsSubscription'({peer, subscription_id}, {world, me, error}) {
+    const ledger = paymentsWorld(world).ledger(world.peerFromInput(me, peer, error));
+    const item = ledger.subscriptions.find((sub) => sub.id === subscription_id);
+    if(!item?.pFlags.can_refulfill || item.until_date <= unixTime()) return false;
+    delete item.pFlags.can_refulfill;
+    return true;
+  },
+
   'payments.getStarsTransactions'({pFlags, peer, offset = '', limit = 30}, {world, me, error}) {
     const target = world.peerFromInput(me, peer, error);
     const ton = !!pFlags?.ton;
