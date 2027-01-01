@@ -141,7 +141,7 @@ test('switches Ugram workspace modes, reorders tabs, bridges payloads and drives
       source: 'x',
       target: 'reddit',
       text: 'Cross-mode release note',
-      url: 'https://ugram.dev/release'
+      url: 'https://example.com/release'
     });
   });
   await page.keyboard.press('Control+Shift+B');
@@ -155,7 +155,10 @@ test('switches Ugram workspace modes, reorders tabs, bridges payloads and drives
   await cards.first().locator('[data-bridge-deliver="telegram-active"]').click();
   await expect(drawer).toBeHidden();
   await expect(page.locator('.chat.active .input-message-input[data-peer-id]')).toContainText('Cross-mode release note');
-  await expect(page.locator('.chat.active .input-message-input[data-peer-id]')).toContainText('https://ugram.dev/release');
+  await expect(page.locator('.chat.active .input-message-input[data-peer-id]')).toContainText('https://example.com/release');
+
+  const preview = await telegram.request('messages.getWebPage', ({url}) => url === 'https://example.com/release');
+  expect(preview.error.type).toBe('WEBPAGE_NOT_FOUND');
 
   // Quick Share composer in drawer sends to Telegram and opens recipient picker
   await page.keyboard.press('Control+Shift+B');
