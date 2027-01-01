@@ -26,7 +26,10 @@ import {MODEL_CONTRACT, validateModel} from '@backend/model/contract';
 import {FEATURE_MODEL} from '@backend/model/featureContracts';
 import {buildModel} from '@backend/runtime';
 import {createTelegramProvider} from '@/backends/telegram';
+import host from '@/host';
+import {getHistorySource, setHistorySource} from '@/host/runtime';
 import {
+  createMemoryHistorySource,
   createMemoryProvider,
   makeMemoryChat,
   makeMemoryDialog,
@@ -480,5 +483,34 @@ describe('memory provider vertical slice & non-TL invariants', () => {
     const preStep = await preAuth.createService('auth', {accountNumber: 1}).getStep();
     expect(preStep.kind).toBe('authenticated');
     expect(preStep.userId).toBe(42);
+  });
+
+  it('supplies host.history with a memory history source without Telegram runtime', async() => {
+    const provider = createMemoryProvider({myId: 1});
+    const prevSource = getHistorySource();
+    setHistorySource(createMemoryHistorySource(provider));
+    try {
+      provider.store.putUser({id: 101, firstName: 'Alice', flags: {contact: true}});
+      const sent = await provider.createService('messages', {accountNumber: 1}).sendText({peerId: 101, text: 'Memory hello'});
+      const storageEvents = [];
+      const dialogEvents = [];
+      const unsubStorages = host.history.subscribeStorages((peerId) => storageEvents.push(peerId));
+      const unsubDialogs = host.history.subscribeDialogLists((peerId) => dialogEvents.push(peerId));
+
+      const storageKey = host.history.peekStorageKey(101);
+      expect(host.history.peekStorages()).toBe(provider.store.messagesByPeer);
+      expect(host.history.peekStorageMessages(storageKey).get(sent.id)?.body).toBe('Memory hello');
+      expect(host.history.peekMessageFromStorage(host.history.peekStorageMessages(storageKey), sent.id)?.body).toBe('Memory hello');
+      expect(host.history.peekDialogLists()[0]).toHaveLength(1);
+
+      provider.receiveMessage({peerId: 101, senderId: 101, body: 'Memory reply'});
+      expect(storageEvents).toContain(101);
+      expect(dialogEvents).toContain(101);
+
+      unsubStorages();
+      unsubDialogs();
+    } finally {
+      setHistorySource(prevSource);
+    }
   });
 });
