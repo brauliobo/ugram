@@ -16,7 +16,6 @@ import { appSettings } from '@stores/appSettings';
 import { matchesShadowHide } from '@/ugram/features/shadowHide';
 import { logger } from '@lib/logger';
 import LazyLoadQueueBase from '@helpers/lazyLoadQueueBase';
-import webPushApiManager from '@lib/webPushApiManager';
 import appImManager from '@lib/appImManager';
 import { getCurrentAccount } from '@lib/accounts/getCurrentAccount';
 import limitSymbols from '@helpers/string/limitSymbols';
@@ -90,17 +89,17 @@ export class UiNotificationsManager {
         };
         this.onPushConditionsChange = async() => {
             const needPush = this.settings.push &&
-                webPushApiManager.isAvailable &&
+                host.push.isAvailable() &&
                 Notification.permission === 'granted';
-            let tokenData = await webPushApiManager.getSubscription();
+            let tokenData = await host.push.getSubscription();
             if (needPush) {
-                tokenData || (tokenData = await webPushApiManager.subscribe());
+                tokenData || (tokenData = await host.push.subscribe());
                 if (tokenData) {
                     host.push.registerDevice(tokenData);
                 }
             }
             else if (tokenData) {
-                webPushApiManager.unsubscribe();
+                host.push.unsubscribe();
                 host.push.unregisterDevice(tokenData);
             }
         };
@@ -125,7 +124,7 @@ export class UiNotificationsManager {
             this.setFavicon(drawNotificationFaviconDataUrl(count));
         };
         this.updateLocalSettings = async() => {
-            webPushApiManager.setSettings(this.settings);
+            host.push.setSettings(this.settings);
         };
         this.clear = (accountNumber) => {
           this.log.warn('clear', accountNumber);
@@ -141,7 +140,7 @@ export class UiNotificationsManager {
                 this.clearPendingNotifications(accNum);
               }
             }
-            webPushApiManager.hidePushNotifications();
+            host.push.hideNotifications();
             return;
           }
           for(const key in this.notificationsShown) {
@@ -156,7 +155,7 @@ export class UiNotificationsManager {
           }
           this.clearPendingNotifications(accountNumber);
           if(!Object.keys(this.notificationsShown).length) {
-            webPushApiManager.hidePushNotifications();
+            host.push.hideNotifications();
           }
         };
     }
@@ -310,7 +309,7 @@ export class UiNotificationsManager {
             // unregisterTopMsgs()
             this.topMessagesDeferred.resolve();
         }, { once: true });
-        webPushApiManager.addEventListener('push_notification_click', async(notificationData) => {
+        host.push.onNotificationClick(async(notificationData) => {
             if (notificationData.p) { // * decrypt push notification
                 notificationData = await host.push.decrypt(notificationData.p, notificationData.keyIdBase64);
                 notificationData = await host.push.fillObject(notificationData);
@@ -461,7 +460,7 @@ export class UiNotificationsManager {
             target: {peerId, messageId: message.mid}
         });
         if (result && (await host.push.isRegistered())) {
-            webPushApiManager.ignorePushByMid(peerId, message.mid);
+            host.push.ignoreMessage(peerId, message.mid);
         }
     }
     async buildStoryNotification({ story: { peerId, storyId }, accountNumber, isOtherTabActive }) {
@@ -644,7 +643,7 @@ export class UiNotificationsManager {
             if (this.stopped) {
                 return;
             }
-            webPushApiManager.start();
+            host.push.start();
         });
         if (!this.notificationsUiSupport) {
             return false;
@@ -812,7 +811,7 @@ export class UiNotificationsManager {
             if (!notification) {
                 if (!('Notification' in window) || Notification.permission !== 'granted') {
                     this.notificationsUiSupport = false;
-                    webPushApiManager.setLocalNotificationsDisabled();
+                    host.push.setLocalNotificationsDisabled();
                 }
                 return;
             }

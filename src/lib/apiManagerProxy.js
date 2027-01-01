@@ -41,6 +41,10 @@ import {cacheAndBatchingMethods} from '@lib/apiManagerProxy/cacheAndBatching';
 import {workerMethods} from '@lib/apiManagerProxy/workers';
 
 export class ApiManagerProxy extends MTProtoMessagePort {
+  get browserPush() {
+    return webPushApiManager;
+  }
+
   constructor() {
     super();
     if(!rootScope.managers) {
