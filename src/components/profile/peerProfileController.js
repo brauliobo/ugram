@@ -297,8 +297,10 @@ export function createPeerProfileController(options, dependencies = {}) {
   const rootListeners = [];
   let disposed = false;
   let hasLoaded = false;
+  let hasLoadedExtras = false;
   let inFlightRefreshVersion = 0;
   let requestVersion = 0;
+  let extrasRequestVersion = 0;
   let peer = dependencies.peer || peerSource?.() || getPeer(peerId) || backend.peers.peekPeer(peerId);
   let fullPeer = dependencies.fullPeer || fullPeerSource?.() || getCachedFullPeer(peerId);
   let muted = false;
@@ -471,13 +473,14 @@ export function createPeerProfileController(options, dependencies = {}) {
     });
   }
 
-  async function loadExtras(version) {
+  async function loadExtras(version = ++extrasRequestVersion) {
     if(disposed || unavailable || isDeletedOrEmptyPeer(peer)) return;
+    hasLoadedExtras = true;
     const user = isUser(peer, peerId);
     const promises = [];
     if(user && backend.model.peer.giftsCount(fullPeer)) {
       promises.push(Promise.resolve().then(() => backend.payments.getPinnedGifts(peerId)).then((gifts) => {
-        if(version !== requestVersion || disposed) return;
+        if(version !== extrasRequestVersion || disposed) return;
         const pinnedGifts = getProfilePinnedGifts(gifts);
         publish({pinnedGifts});
         options.onPinnedGiftsChange?.(gifts);
@@ -485,13 +488,13 @@ export function createPeerProfileController(options, dependencies = {}) {
     }
     if(user && !isProfileSelf(peerId, myId)) {
       promises.push(Promise.resolve().then(() => backend.stories.getPeerStories(peerId)).then((peerStories) => {
-        if(version !== requestVersion || disposed) return;
+        if(version !== extrasRequestVersion || disposed) return;
         publish({postsCount: peerStories?.stories?.length || 0, stories: getProfileStoryItems(peerStories)});
       }).catch(() => {}));
     }
     if(user && backend.model.peer.isBot(peer)) {
       promises.push(Promise.resolve().then(() => backend.bots.getBotRecommendations(peerId)).then((recommendations) => {
-        if(version !== requestVersion || disposed) return;
+        if(version !== extrasRequestVersion || disposed) return;
         publish({
           recommendedBots: recommendations?.users || [],
           recommendedBotsCount: recommendations?.count || 0
@@ -503,7 +506,7 @@ export function createPeerProfileController(options, dependencies = {}) {
         Promise.resolve()
           .then(() => backend.messages.getSearchCounters({peerId, filters: getSharedMediaCounterFilters(), canCache: true, threadId}))
           .then((counters) => {
-            if(version !== requestVersion || disposed || !Array.isArray(counters)) return;
+            if(version !== extrasRequestVersion || disposed || !Array.isArray(counters)) return;
             setSharedMediaCounters(extractSharedMediaCounterMap(counters));
           })
           .catch(() => {})
@@ -512,7 +515,7 @@ export function createPeerProfileController(options, dependencies = {}) {
     await Promise.allSettled(promises);
   }
 
-  async function refresh() {
+  async function refresh({includeExtras = true} = {}) {
     if(disposed) return;
     const version = ++requestVersion;
     inFlightRefreshVersion = version;
@@ -582,7 +585,9 @@ export function createPeerProfileController(options, dependencies = {}) {
     }
     if(disposed || version !== requestVersion) return;
     try {
-      await loadExtras(version);
+      if(includeExtras || !hasLoadedExtras) {
+        await loadExtras(++extrasRequestVersion);
+      }
     } finally {
       if(inFlightRefreshVersion === version) {
         inFlightRefreshVersion = 0;
@@ -594,6 +599,12 @@ export function createPeerProfileController(options, dependencies = {}) {
     rootListeners.push(eventSource.on(name, callback));
   }
 
+  const EXTRAS_REFRESH_EVENTS = new Set([
+    BACKEND_EVENTS.AVATAR_UPDATE,
+    BACKEND_EVENTS.PEER_FULL_UPDATE,
+    BACKEND_EVENTS.PEER_STORIES,
+    BACKEND_EVENTS.STORIES_READ
+  ]);
   [
     BACKEND_EVENTS.AVATAR_UPDATE,
     BACKEND_EVENTS.CHAT_UPDATE,
@@ -606,7 +617,7 @@ export function createPeerProfileController(options, dependencies = {}) {
     BACKEND_EVENTS.USER_UPDATE
   ].forEach((name) => listen(name, (payload) => {
     if(matchesProfilePeerEvent(name, payload, {currentPeer: peer, myId, peerId})) {
-      void refresh();
+      void refresh({includeExtras: EXTRAS_REFRESH_EVENTS.has(name)});
     }
   }));
   listen(BACKEND_EVENTS.BOT_RECOMMENDATIONS_UPDATE, (update) => {
@@ -625,7 +636,7 @@ export function createPeerProfileController(options, dependencies = {}) {
     if(nextFullPeer) fullPeer = nextFullPeer;
     updateSnapshot(false);
     if(inFlightRefreshVersion !== requestVersion) {
-      void loadExtras(requestVersion);
+      void loadExtras(++extrasRequestVersion);
     }
   });
   const unsubscribeSettings = appSettingsSource.subscribe((update) => {
@@ -639,6 +650,7 @@ export function createPeerProfileController(options, dependencies = {}) {
     if(disposed) return;
     disposed = true;
     requestVersion++;
+    extrasRequestVersion++;
     unsubscribePeer?.();
     unsubscribeFullPeer?.();
     unsubscribeSettings?.();

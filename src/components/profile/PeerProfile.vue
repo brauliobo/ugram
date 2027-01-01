@@ -719,10 +719,21 @@ onBeforeUnmount(() => {
 .profile-pinned-gifts,
 .profile-story-previews {
   position: static;
+  top: auto;
+  left: auto;
+  width: auto;
+  height: auto;
+  transform: none;
+  opacity: 1;
+  pointer-events: auto;
   display: flex;
   align-items: center;
   gap: var(--ds-space-2-5);
   padding: var(--ds-space-3) var(--ds-space-3-5) var(--ds-space-3-5);
+}
+
+.profile-pinned-gift::before {
+  content: none;
 }
 
 .profile-pinned-gift,
