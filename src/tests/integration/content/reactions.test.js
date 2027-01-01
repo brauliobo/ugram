@@ -112,6 +112,19 @@ it('M18: reacts, removes reactions, inspects reactor tabs, checks picker order a
   document.dispatchEvent(new KeyboardEvent('keydown', {bubbles: true, cancelable: true, key: 'Escape', code: 'Escape'}));
   await user.gone('[data-testid="reacted-list-popup"]');
 
+  // 2b. Removing a reaction while its sticker file is still loading must ignore the MIDDLEWARE cancellation.
+  const mindblownStaticId = available.find((item) => item.reaction === '🤯').static_icon.id;
+  const holdStickerFile = server.hold('upload.getFile', (p) => String(p.location?.id) === String(mindblownStaticId));
+  const aliceReadReceiptsId = idFor(alice, unreadByAliceNoReact);
+  const readReceiptsBubble = () => document.querySelector(`.chat.active .bubble[data-mid="${aliceReadReceiptsId}"]`);
+  reactToMessage(server.world, bob.id, team.peer, idFor(bob, unreadByAliceNoReact), [emojiReaction('🤯')]);
+  await holdStickerFile.next();
+  await until(server, 'pending mindblown reaction pill', () => readReceiptsBubble()?.querySelector('reaction-element'));
+
+  reactToMessage(server.world, bob.id, team.peer, idFor(bob, unreadByAliceNoReact), []);
+  await until(server, 'mindblown reaction pill removed', () => !readReceiptsBubble()?.querySelector('reaction-element'));
+  holdStickerFile.release();
+
   // 3. Picker order on chatReactionsAll without allow_custom: top (no custom) -> recent -> remaining (no inactive).
   const docIdOf = (emoticon) => available.find((item) => item.reaction === emoticon).select_animation.id;
   await user.contextMenu('.bubble .translatable-message', 'Carol note');
