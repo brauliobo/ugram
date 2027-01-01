@@ -69,7 +69,8 @@ export function createPopupAndPaymentHandlers(webApp) {
     }
 
     try {
-      const popupPayment = await PopupPayment.create({inputInvoice: {kind: InvoiceKind.SLUG, slug}});
+      const inputInvoice = backend.model.input.invoice({kind: InvoiceKind.SLUG, slug});
+      const popupPayment = await PopupPayment.create({inputInvoice});
       let settled = false;
       popupPayment.addEventListener('finish', (result) => {
         if(settled) return;

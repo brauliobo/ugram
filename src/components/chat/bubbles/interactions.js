@@ -353,7 +353,7 @@ export const BubblesInteractionsMixin = {
                 }
                 const media = message.media;
                 const paidMedia = backend.model.media.kind(media) === MediaKind.PAID_MEDIA ? media : undefined;
-                const inputInvoice = {kind: InvoiceKind.MESSAGE, peerId: message.peerId, messageId: message.mid};
+                const inputInvoice = backend.model.input.invoice({kind: InvoiceKind.MESSAGE, peerId: message.peerId, messageId: message.mid});
                 const popup = await PopupPayment.create({
                     message: message,
                     inputInvoice,
@@ -480,7 +480,7 @@ export const BubblesInteractionsMixin = {
                             }
                             const message = await backend.messages.getMessageByPeer(peerId.toPeerId(), +mid);
                             if(message) {
-                                const inputInvoice = {kind: InvoiceKind.MESSAGE, peerId: message.peerId, messageId: message.mid};
+                                const inputInvoice = backend.model.input.invoice({kind: InvoiceKind.MESSAGE, peerId: message.peerId, messageId: message.mid});
                                 PopupPayment.create({
                                     message: message,
                                     inputInvoice,

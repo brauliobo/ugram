@@ -70,22 +70,6 @@ export default class AppPaymentsManager extends AppManager {
             updateStarsBalance: this.onUpdateStarsBalance
         });
     }
-    getInputInvoiceBySlug(slug) {
-        return {
-            _: 'inputInvoiceSlug',
-            slug
-        };
-    }
-    getInputInvoiceByPeerId(peerId, mid) {
-        if (isEphemeralMessageId(mid)) {
-            throw makeError('MESSAGE_ID_INVALID');
-        }
-        return {
-            _: 'inputInvoiceMessage',
-            peer: this.appPeersManager.getInputPeerById(peerId),
-            msg_id: getServerMessageId(mid)
-        };
-    }
     // Resolve issuer metadata without retaining the sensitive card number.
     getBankCardData(number) {
         if (typeof number !== 'string' || !number.trim()) {
@@ -116,7 +100,11 @@ export default class AppPaymentsManager extends AppManager {
             ['peerId', 'peer'],
             ['toPeerId', 'to_id']
         ]);
-        if (next.purpose) {
+        if(next._ === 'inputInvoiceMessage') {
+            if(isEphemeralMessageId(next.msg_id)) throw makeError('MESSAGE_ID_INVALID');
+            next.msg_id = getServerMessageId(next.msg_id);
+        }
+        if(next.purpose) {
             next.purpose = this.resolveStorePaymentPeers(next.purpose);
         }
         if(next._ === 'inputInvoicePremiumGiftStars') {

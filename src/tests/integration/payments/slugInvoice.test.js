@@ -16,6 +16,8 @@ it('opens a slug invoice link directly through payments.getPaymentForm and compl
     description: 'Single roast 500g',
     currency: 'USD',
     prices: [{label: 'Espresso', amount: 1500}],
+    shippingAddressRequested: true,
+    nameRequested: true,
     test: true
   });
 
@@ -34,15 +36,40 @@ it('opens a slug invoice link directly through payments.getPaymentForm and compl
   expect(formReq.params.invoice).toEqual({_: 'inputInvoiceSlug', slug: 'espresso'});
 
   await user.see('[data-testid="payment-checkout-popup-content"]', 'Espresso Pack');
-  await user.see('[data-testid="payment-checkout-popup-content"] .payment-item-prices-price.is-total', '$15.00');
+  await user.click('[data-testid="payment-checkout-popup-content"] .payment-item-row', 'Shipping address');
+  await user.see('[data-testid="payment-shipping-popup-content"]');
+  await user.type('[data-testid="payment-shipping-popup-content"] input[aria-label="Address 1 (Street)"]', '1 Main St');
+  await user.type('[data-testid="payment-shipping-popup-content"] input[aria-label="City"]', 'Springfield');
+  await user.click('[data-testid="payment-shipping-popup-content"] button[aria-label="Country"]');
+  await user.click('.standard-select-option', 'United States');
+  await user.type('[data-testid="payment-shipping-popup-content"] input[aria-label="Postcode"]', '10001');
+  await user.type('[data-testid="payment-shipping-popup-content"] [data-payment-field="name"] input', 'Alice');
+
+  server.failNext('payments.validateRequestedInfo', 'SHIPPING_NOT_AVAILABLE');
+  await user.click('[data-testid="payment-shipping-popup-content"] button[type="submit"]');
+  await user.see('[data-testid="payment-shipping-popup-content"] [role="alert"]', 'SHIPPING_NOT_AVAILABLE');
+
+  await user.click('[data-testid="payment-shipping-popup-content"] button[type="submit"]');
+  await user.gone('[data-testid="payment-shipping-popup-content"]');
+  const validateReqs = server.requestsOf('payments.validateRequestedInfo');
+  expect(validateReqs).toHaveLength(2);
+  expect(validateReqs[1].params.invoice).toEqual({_: 'inputInvoiceSlug', slug: 'espresso'});
+
+  await user.see('[data-testid="payment-checkout-popup-content"] .payment-item-prices-price.is-total', '$17.00');
 
   await user.click('[data-testid="payment-checkout-popup-content"] .payment-item-row', 'Payment method');
   await submitLocalCardFrame(user, {title: 'Visa *4242', token: 'tok_espresso'});
   await user.see('[data-testid="payment-checkout-popup-content"] .payment-item-row', 'Visa *4242');
+
+  server.failNext('payments.sendPaymentForm', 'PAYMENT_FAILED');
+  await user.click('[data-testid="payment-checkout-submit"]');
+  await user.see('[data-testid="payment-checkout-popup-content"] [role="alert"]', 'PAYMENT_FAILED');
+
   await user.click('[data-testid="payment-checkout-submit"]');
   await user.gone('[data-testid="payment-checkout-popup-content"]');
 
-  const payReq = await server.request('payments.sendPaymentForm', (p) => p.invoice?._ === 'inputInvoiceSlug');
-  expect(payReq.params.invoice).toEqual({_: 'inputInvoiceSlug', slug: 'espresso'});
-  await user.see('.bubble.service', '$15.00');
+  const payReqs = server.requestsOf('payments.sendPaymentForm');
+  expect(payReqs).toHaveLength(2);
+  expect(payReqs[1].params.invoice).toEqual({_: 'inputInvoiceSlug', slug: 'espresso'});
+  await user.see('.bubble.service', '$17.00');
 });

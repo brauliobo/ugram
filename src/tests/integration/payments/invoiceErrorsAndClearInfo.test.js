@@ -33,7 +33,7 @@ it('shows shipping and payment failure errors and clears saved payment and shipp
     }
   });
 
-  pw.addInvoiceMessage(shopBot.id, peerUser(alice), {
+  const goodsMsg = pw.addInvoiceMessage(shopBot.id, peerUser(alice), {
     title: 'Coffee Beans',
     description: 'Single origin 250g',
     currency: 'USD',
@@ -61,6 +61,9 @@ it('shows shipping and payment failure errors and clears saved payment and shipp
 
   await user.click('[data-testid="payment-shipping-popup-content"] button[type="submit"]');
   await user.gone('[data-testid="payment-shipping-popup-content"]');
+  const validateReqs = server.requestsOf('payments.validateRequestedInfo');
+  expect(validateReqs).toHaveLength(2);
+  expect(validateReqs[1].params.invoice.msg_id).toBe(goodsMsg.id);
 
   await user.click('[data-testid="payment-checkout-popup-content"] .payment-item-row', 'Shipping method');
   await user.click('[data-testid="payment-shipping-methods-popup-content"] .shipping-methods-option', 'Express Shipping');
@@ -74,6 +77,7 @@ it('shows shipping and payment failure errors and clears saved payment and shipp
   await user.type('[data-testid="payment-card-confirmation-popup-content"] input[type="password"]', 'correct-2fa');
   await user.click('[data-testid="payment-card-confirmation-submit"]');
   await user.see('[data-testid="payment-checkout-popup-content"] [role="alert"]', 'PAYMENT_FAILED');
+  expect(server.requestsOf('payments.sendPaymentForm')[0].params.invoice.msg_id).toBe(goodsMsg.id);
 
   await user.click('[data-testid="payment-checkout-header"] button[aria-label="Close"]');
   await user.gone('[data-testid="payment-checkout-popup-content"]');

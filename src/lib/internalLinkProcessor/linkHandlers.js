@@ -191,7 +191,7 @@ export function createLinkHandlers(processor) {
       if(!backend.supports('payments.checkout')) {
         return;
       }
-      const inputInvoice = {kind: InvoiceKind.SLUG, slug: link.slug};
+      const inputInvoice = backend.model.input.invoice({kind: InvoiceKind.SLUG, slug: link.slug});
       return backend.payments.getPaymentForm(inputInvoice).then((paymentForm) => {
         return PopupPayment.create({inputInvoice, paymentForm});
       }, (err) => {

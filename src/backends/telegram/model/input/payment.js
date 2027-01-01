@@ -85,6 +85,17 @@ export function invoice(spec) {
         _: 'inputInvoiceChatInviteSubscription',
         hash: spec.hash
       };
+    case InvoiceKind.MESSAGE:
+      return {
+        _: 'inputInvoiceMessage',
+        peerId: spec.peerId,
+        msg_id: spec.messageId
+      };
+    case InvoiceKind.SLUG:
+      return {
+        _: 'inputInvoiceSlug',
+        slug: spec.slug
+      };
     case InvoiceKind.PREMIUM_GIFT_CODE:
       return {
         _: 'inputInvoicePremiumGiftCode',
