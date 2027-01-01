@@ -19,6 +19,7 @@ test('Alice rejoins the voice chat automatically when the server drops her local
   const {user} = await boot({server, accounts: [alice]});
 
   await openChat(user, 'Standup');
+  vi.useFakeTimers({toFake: ['setInterval', 'clearInterval']});
   await user.click('.pinned-group-call-action-button', 'Join');
   const firstJoin = await server.request('phone.joinGroupCall');
   const firstSsrc = JSON.parse(firstJoin.params.params.data).ssrc;
@@ -26,11 +27,22 @@ test('Alice rejoins the voice chat automatically when the server drops her local
   await user.click('.topbar-call-title');
   await user.see(`${GROUP_CALL} h2`, 'Daily Standup');
 
-  // Wait for the liveness check, then drop Alice's source on the SFU so checkGroupCall returns [].
-  const checkReq = await checkHold.next();
+  // While the first check is in flight, a 5 s interval tick must not send a concurrent check.
+  const check1 = await checkHold.next();
+  await vi.advanceTimersByTimeAsync(5000);
+  expect(server.requestsOf('phone.checkGroupCall')).toHaveLength(1);
+
+  // When every active source is server-seen, the call stays connected without rejoining.
+  check1.respond();
+  await vi.advanceTimersByTimeAsync(5000);
+  const check2 = await checkHold.next();
+  expect(server.requestsOf('phone.joinGroupCall')).toHaveLength(1);
+
+  // Drop Alice's source on the SFU so the check returns [] and triggers rejoin.
   calls.dropSource(call, firstSsrc);
-  checkReq.respond();
+  check2.respond();
   checkHold.release();
+  vi.useRealTimers();
 
   // The app leaves the stale membership and rejoins with a fresh SSRC.
   const leaveReq = await server.request('phone.leaveGroupCall');
