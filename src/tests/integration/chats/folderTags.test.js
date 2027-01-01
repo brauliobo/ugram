@@ -13,6 +13,11 @@ it('shows and hides colored folder tags on matching chats', async() => {
   await user.click('[data-testid="folder-tags"]');
   await user.see('.chatlist-chat .dialog-folder-tag', 'Work');
   expect((await server.request('messages.toggleDialogFilterTags')).params.enabled).toBe(true);
+  await user.click('[data-testid="chat-folder-2"] .folder-category-button');
+  await user.click('[aria-label="Folder tag color 1"]');
+  await user.click('[data-testid="edit-folder-save"]');
+  await user.gone('[data-testid="edit-folder-tab"]');
+  expect((await server.request('messages.updateDialogFilter')).params.filter.color).toBe(0);
   await user.click('[data-testid="folder-tags"]:not([disabled])');
   await user.gone('.chatlist-chat .dialog-folder-tag');
   expect(server.world.account(alice.id).filterTagsEnabled).toBe(false);
