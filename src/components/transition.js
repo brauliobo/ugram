@@ -244,7 +244,7 @@ const TransitionSlider = (options) => {
             to.classList.add('to');
         }
         const animatedTarget = to || from;
-        if (withAnimationListener && animatedTarget && !animatedTarget.getAnimations().some((animation) => animation.playState === 'running' || animation.playState === 'pending')) {
+        if (withAnimationListener && animatedTarget && !animatedTarget.getAnimations().some((animation) => animation.playState === 'running')) {
             finishNow();
             return;
         }
