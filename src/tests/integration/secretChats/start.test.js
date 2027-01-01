@@ -1,14 +1,10 @@
 import {chatWithBob} from '../chat';
-import {openSecretChat} from './profile';
-import {secretDevice} from '../../telegramApi/namespaces/secretChats';
+import {requestSecretChat} from './profile';
 
 it('starts a device-only chat, compares keys, exchanges text and deletes the chat', async() => {
   const {server, user, bob} = await chatWithBob();
-  await openSecretChat(user);
-  await user.click('.secret-chat button:enabled', 'Start Secret Chat');
-  await user.see('.secret-chat', 'Waiting for the other person');
+  const other = await requestSecretChat(user, server);
   expect((await server.request('messages.requestEncryption')).params.user_id.user_id).toBe(bob.id);
-  const other = secretDevice(server);
   other.accept();
   await user.click('.secret-chat button', 'Encryption Key');
   await user.see('.secret-picture');

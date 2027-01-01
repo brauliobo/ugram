@@ -1,13 +1,10 @@
 import {chatWithBob} from '../chat';
 import {texts} from '../user';
-import {openSecretChat} from './profile';
+import {requestSecretChat} from './profile';
 
 it('requests a missing sequence and reveals the buffered message in order, only once', async() => {
   const {server, user} = await chatWithBob();
-  await openSecretChat(user);
-  await user.click('.secret-chat button:enabled', 'Start Secret Chat');
-  await user.see('.secret-chat', 'Waiting for the other person');
-  const other = server.secretDevice;
+  const other = await requestSecretChat(user, server);
   other.accept();
   await user.see('.secret-compose input:enabled');
   const first = other.compose('First');

@@ -1,12 +1,9 @@
 import {chatWithBob} from '../chat';
-import {openSecretChat} from './profile';
+import {requestSecretChat} from './profile';
 
 it('starts expiry on read and deletes an individual message for both devices', async() => {
   const {server, user} = await chatWithBob();
-  await openSecretChat(user);
-  await user.click('.secret-chat button:enabled', 'Start Secret Chat');
-  await user.see('.secret-chat', 'Waiting for the other person');
-  const other = server.secretDevice;
+  const other = await requestSecretChat(user, server);
   other.accept();
   const timer = await user.see('.secret-timer select:enabled');
   timer.value = '1';
