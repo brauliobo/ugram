@@ -34,6 +34,17 @@ export class MessagesDialogsMixin {
                   break;
               }
           }
+          if(folderId === GLOBAL_FOLDER_ID && middleware()) {
+              const state = await this.appStateManager.getState();
+              if(!state.unreadMarksLoaded) {
+                  const peers = await this.getDialogUnreadMarks();
+                  if(!middleware()) return;
+                  for(const peer of peers) {
+                      this.onUpdateDialogUnreadMark({_: 'updateDialogUnreadMark', peer, pFlags: {unread: true}});
+                  }
+                  this.appStateManager.pushToState('unreadMarksLoaded', true);
+              }
+          }
       })().finally(() => {
           delete promises[key];
       });
@@ -628,11 +639,7 @@ export class MessagesDialogsMixin {
 
   getDialogUnreadMarks({parentPeerId} = {}) {
       return this.apiManager.invokeApiSingle('messages.getDialogUnreadMarks', {
-          flags: parentPeerId ? 1 : 0,
           parent_peer: parentPeerId ? this.appPeersManager.getInputPeerById(parentPeerId) : undefined
-      }).then((peers) => {
-          this.rootScope.dispatchEvent('dialog_unread_marks', {parentPeerId, peers});
-          return peers;
       });
   }
 

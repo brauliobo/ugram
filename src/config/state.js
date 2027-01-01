@@ -9,6 +9,7 @@ export const STATE_INIT = {
     ...LOCAL_STATE_INIT,
     allDialogsLoaded: {},
     pinnedOrders: {},
+    unreadMarksLoaded: false,
     communityDialogs: {},
     botCommands: {},
     contactsListCachedTime: 0,
