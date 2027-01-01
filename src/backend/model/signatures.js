@@ -266,6 +266,7 @@ export const MODEL_SIGNATURES = {
     hasSponsoredMessages: ['sponsoredMessages?'],
     isSearchQueryPaid: ['searchPostsFlood?'],
     searchPostsFloodDetails: ['searchPostsFlood?'],
+    paidSearchLimit: [],
     isComposeTone: ['any?'],
     isClientOnly: ['message?'],
     isPending: ['message?'],

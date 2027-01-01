@@ -1,6 +1,8 @@
 import {fromRestrictions} from '../rights';
 import {chatPeerId, EMPTY_LIST, refPeerId, userPeerId} from './values';
 
+const EMPTY_GRAPH_ERROR_RE = /\b(EMPTY|NOT_ENOUGH_DATA|NO_DATA|STATS_GRAPH_EMPTY|GRAPH_EMPTY|BROADCAST_REQUIRED|CHAT_ADMIN_REQUIRED)\b/i;
+
 const point = (geo) => (geo?._ === 'geoPoint' ? {latitude: geo.lat, longitude: geo.long} : undefined);
 
 function workHours(full) {
@@ -191,7 +193,8 @@ export default {
     data: graph.json?.data,
     token: graph.token,
     zoomToken: graph.zoom_token,
-    error: graph.error
+    error: graph.error,
+    empty: graph._ === 'statsGraphError' && (!graph.error || EMPTY_GRAPH_ERROR_RE.test(graph.error))
   },
   statsInteractionDetails: (item) => item && {
     msgId: item.msg_id,

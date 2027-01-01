@@ -423,7 +423,7 @@ export const FEATURE_MODEL = {
         'isActionStars', 'isActionUpgrade', 'isActionUpgraded', 'isActionUpgradeSeparate', 'isActionPrepaidUpgrade',
         'isActionViaGiveaway', 'isActionUnclaimed', 'isActionRecurringInit', 'isActionRecurringUsed'
       ],
-      undefined: ['paidStars', 'searchPostsFloodDetails']
+      undefined: ['paidStars', 'searchPostsFloodDetails', 'paidSearchLimit']
     },
     media: {
       false: ['isGiveawayOnlyNewSubscribers', 'isGiveawayParticipating', 'isGiveawayRefunded', 'isGiveawayWinner'],

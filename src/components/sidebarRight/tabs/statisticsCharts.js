@@ -39,8 +39,6 @@ const GRAPH_ORDER = {
   poll: ['votes']
 };
 
-const EMPTY_GRAPH_ERROR_RE = /\b(EMPTY|NOT_ENOUGH_DATA|NO_DATA|STATS_GRAPH_EMPTY|GRAPH_EMPTY|BROADCAST_REQUIRED|CHAT_ADMIN_REQUIRED)\b/i;
-
 const OPTIONAL_ZERO_METRICS = new Set([
   'reactions_per_post',
   'views_per_story',
@@ -164,10 +162,7 @@ export function applyChartCssVars(wrapper, colors, fontFamily = FontFamily) {
 }
 
 export function isEmptyGraphError(graph) {
-  if(!graph) return true;
-  const text = backend.model.peer.statsGraphDetails(graph).error || '';
-  if(!text) return true;
-  return EMPTY_GRAPH_ERROR_RE.test(text);
+  return !graph || backend.model.peer.statsGraphDetails(graph).empty;
 }
 
 function getGraphTitleKey(key, mode) {

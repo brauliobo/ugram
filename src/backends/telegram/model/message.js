@@ -314,6 +314,10 @@ export default Object.freeze({
   showSponsoredPeerPhoto: (msg) => !!msg?.pFlags?.show_peer_photo,
   hasSponsoredMessages: (res) => !!res && res._ !== 'messages.sponsoredMessagesEmpty',
   isSearchQueryPaid: (flood) => !!flood && !flood.pFlags?.query_is_free,
+  paidSearchLimit: (error) => {
+    const match = /^FLOOD_WAIT_(\d+)_OR_STARS_(\d+)$/.exec(error?.type);
+    if(match) return {waitSeconds: Number(match[1]), starsAmount: Number(match[2])};
+  },
   searchPostsFloodDetails: (flood) => flood && {
     remains: flood.remains,
     totalDaily: flood.total_daily,

@@ -559,7 +559,7 @@ async function sendVote(state, shuffledIndexes) {
     setRestriction(state);
     state.chosen.clear();
   } catch(error) {
-    const restriction = backend.model.poll.parseVoteRestrictionError(error?.type);
+    const restriction = backend.model.poll.parseVoteRestrictionError(error);
     if(!restriction) throw error;
     const value = {restriction, updatedAt: Date.now()};
     setRestriction(state, value);
@@ -619,7 +619,7 @@ async function addOption(state) {
     await backend.polls.addPollAnswer({message: makeMessage(state), text: backend.model.entity.createTextWithEntities(text, [])});
     state.newOption = '';
   } catch(error) {
-    const restriction = backend.model.poll.parseVoteRestrictionError(error?.type);
+    const restriction = backend.model.poll.parseVoteRestrictionError(error);
     if(!restriction) throw error;
     setRestriction(state, {restriction, updatedAt: Date.now()});
     showRestriction(state, restriction);

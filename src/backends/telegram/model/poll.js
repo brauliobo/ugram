@@ -33,7 +33,7 @@ export default Object.freeze({
   activeVoteRestriction: (options) => getActivePollVoteRestriction(options),
   isExpiringVoteRestriction: (restriction) => !!isExpiringPollVoteRestriction(restriction),
   isVoteRestrictionActive: (state, now) => !!isPollVoteRestrictionActive(state, now),
-  parseVoteRestrictionError: (errorType) => parsePollVoteRestrictionError(errorType),
+  parseVoteRestrictionError: (error) => parsePollVoteRestrictionError(error?.type),
   voteRestrictionExpiryMs: () => POLL_VOTE_RESTRICTION_EXPIRY,
   closesAt: (poll) => poll?.close_date,
   allowedCountries: (poll) => poll?.countries_iso2 || EMPTY_LIST,

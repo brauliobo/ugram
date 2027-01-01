@@ -191,8 +191,8 @@ export function createGlobalPostsSearchController(options = {}) {
     }
     catch(error) {
       if(disposed || version !== requestVersion) return;
-      const match = (error.type || '').match(/^FLOOD_WAIT_(\d+)_OR_STARS_(\d+)$/);
-      if(match) {
+      const limit = backend.model.message.paidSearchLimit(error);
+      if(limit) {
         if(refetch) {
           resultsMiddlewareHelper.clean();
           lastMessage = undefined;
@@ -202,8 +202,8 @@ export function createGlobalPostsSearchController(options = {}) {
           flood: {
             remains: 0,
             totalDaily: state.flood?.totalDaily || 0,
-            waitTill: tsNow(true) + Number(match[1]),
-            starsAmount: Number(match[2])
+            waitTill: tsNow(true) + limit.waitSeconds,
+            starsAmount: limit.starsAmount
           },
           loading: false,
           ...(refetch ? {placeholder: true, results: []} : {})
