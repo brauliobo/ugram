@@ -10,6 +10,7 @@ export function extrasFor(world) {
       ringtonesByUser: new Map(),
       wallPapersByUser: new Map(),
       tones: new Map(),
+      compositions: [],
       savedTonesByUser: new Map()
     };
     worldExtras.set(world, state);

@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {URL as NodeURL} from 'node:url';
 import {IntersectionObserver} from '../fakes/intersectionObserver';
-import {ResizeObserverMock} from '../mocks/resizeObserver';
+import {ResizeObserver} from '../fakes/resizeObserver';
 import {matchMedia} from '../fakes/matchMedia';
 import {CacheStorage} from '../fakes/cacheStorage';
 import {installCanvas} from '../fakes/canvas';
@@ -18,7 +18,7 @@ import {LockManager} from '../fakes/locks';
 import {installMediaPlayback} from '../fakes/media';
 
 vi.stubGlobal('IntersectionObserver', IntersectionObserver);
-vi.stubGlobal('ResizeObserver', ResizeObserverMock);
+vi.stubGlobal('ResizeObserver', ResizeObserver);
 vi.stubGlobal('matchMedia', matchMedia);
 vi.stubGlobal('caches', new CacheStorage());
 // A browser has one realm: what a message port or WebCrypto creates is an instance of the page's

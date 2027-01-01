@@ -39,6 +39,7 @@ const UNIVERSAL_ERROR_PATTERNS = [
 
 const METHOD_ERRORS = {
   ...BOT_ERRORS,
+  'messages.composeMessageWithAI': {AICOMPOSE_FLOOD_PREMIUM: 400},
   ...CALL_ERRORS,
   ...CHATLIST_ERRORS,
   ...GROUP_ERRORS,

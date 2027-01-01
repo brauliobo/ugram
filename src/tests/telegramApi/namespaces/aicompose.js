@@ -12,6 +12,21 @@ function findTone(world, input) {
 }
 
 export default {
+  'messages.composeMessageWithAI'({text, tone, translate_to_lang, pFlags}, {world}) {
+    const style = tone && findTone(world, tone);
+    const match = extrasFor(world).compositions.find((entry) =>
+      entry.source === text.text && entry.tone === style?.id && !!entry.proofread === !!pFlags?.proofread &&
+      entry.language === translate_to_lang && !!entry.emojify === !!pFlags?.emojify
+    );
+    if(!match || (tone && !style)) throw new Error('Unseeded AI composition');
+    return {
+      _: 'messages.composedMessageWithAI',
+      pFlags: {},
+      result_text: {_: 'textWithEntities', text: match.result, entities: match.entities || []},
+      diff_text: match.diff && {_: 'textWithEntities', text: match.diff, entities: match.diffEntities || []}
+    };
+  },
+
   'aicompose.getTones'(_params, {world, me}) {
     const saved = savedTonesFor(world, me);
     const list = [...extrasFor(world).tones.values()].filter((t) => saved.has(String(t.id)) || t.pFlags?.creator);
