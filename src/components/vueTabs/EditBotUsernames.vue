@@ -62,29 +62,25 @@ section.sidebar-left-section-container(v-if="usernames.length" data-testid="edit
       Row.edit-bot-username-row(
         v-for="(username, index) in usernames"
         :key="username.username"
+        clickable
         single-line
-        role="button"
-        tabindex="0"
         :title="`@${username.username}`"
         :subtitle="status(username)"
         :disabled="busyUsername === username.username"
-        :class="{'is-clickable': busyUsername !== username.username, disabled: busyUsername === username.username}"
         :test-id="`edit-bot-secondary-${username.username}`"
         @click="activate(username)"
-        @keydown.enter.prevent="activate(username)"
-        @keydown.space.prevent="activate(username)"
       )
         template(#leading="")
           .edit-bot-username-badge.avatar-gradient
             Icon(name="link" size="lg")
-        template(v-if="username.active && !username.editable" #trailing="")
+        template(v-if="username.active && !username.editable" #actions="")
           .edit-bot-username-order
             button.btn-icon(
               type="button"
               :disabled="index === 0"
               :aria-label="`@${username.username} ↑`"
               :data-testid="`edit-bot-username-up-${username.username}`"
-              @click.stop="move(index, -1)"
+              @click="move(index, -1)"
             )
               span(aria-hidden="true") ↑
             button.btn-icon(
@@ -92,7 +88,7 @@ section.sidebar-left-section-container(v-if="usernames.length" data-testid="edit
               :disabled="index === usernames.length - 1"
               :aria-label="`@${username.username} ↓`"
               :data-testid="`edit-bot-username-down-${username.username}`"
-              @click.stop="move(index, 1)"
+              @click="move(index, 1)"
             )
               span(aria-hidden="true") ↓
     .sidebar-left-section-caption.sidebar-left-section-content {{ i18n.t('UsernamesBotHelp') }}

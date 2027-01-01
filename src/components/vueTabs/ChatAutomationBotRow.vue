@@ -20,14 +20,11 @@ function activate() {
 
 <template lang="pug">
 Row.chat-automation-bot-row(
+  clickable
   single-line
-  role="button"
-  tabindex="0"
   :data-user-id="userId"
   test-id="chat-automation-bot-row"
   @click="activate"
-  @keydown.enter.prevent="activate"
-  @keydown.space.prevent="activate"
 )
   template(#leading="")
     SessionAvatar(:peer-id="userId.toPeerId(false)" :size="42" :middleware="middleware")
@@ -35,12 +32,12 @@ Row.chat-automation-bot-row(
     SessionPeerTitle(:peer-id="userId.toPeerId(false)")
   .chat-automation-bot-subtitle
     SessionPeerTitle(:peer-id="userId.toPeerId(false)" username)
-  template(v-if="addable" #trailing="")
+  template(v-if="addable" #actions="")
     Button(
       variant="primary"
       size="sm"
       test-id="chat-automation-add-bot"
-      @click.stop="emit('add', userId)"
+      @click="emit('add', userId)"
     ) {{ i18n.t('Add') }}
 </template>
 

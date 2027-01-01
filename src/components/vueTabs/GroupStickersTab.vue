@@ -224,22 +224,19 @@ Stack.group-stickers-tab(
         compact
       )
       template(v-if="displayedSet")
-        Row.group-stickers-set-row.is-clickable(
+        Row.group-stickers-set-row(
+          clickable
           single-line
-          role="button"
-          tabindex="0"
           :data-sticker-set="setKey(displayedSet)"
           test-id="group-stickers-search-result"
           @click="openSet(displayedSet)"
-          @keydown.enter.prevent="openSet(displayedSet)"
-          @keydown.space.prevent="openSet(displayedSet)"
         )
           template(#leading="")
             .group-stickers-thumb(:data-testid="`group-stickers-thumb-${setKey(displayedSet)}`")
               StickerMedia(:set="displayedSet" :controller-factory="mediaControllerFactory" :size="36")
           .group-stickers-title(v-html="wrapEmojiText(displayedSet.title)")
           .group-stickers-subtitle {{ t(isEmoji ? 'EmojiCount' : 'Stickers', [displayedSet.count]) }}
-          template(#trailing="")
+          template(#actions="")
             .group-stickers-set-action
               Button(
                 v-if="isCurrent(displayedSet)"
