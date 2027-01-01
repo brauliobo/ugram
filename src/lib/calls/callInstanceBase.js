@@ -1,4 +1,4 @@
-import safePlay from '@helpers/dom/safePlay';
+import safePlay, {pauseMedia} from '@helpers/dom/safePlay';
 import EventListenerBase from '@helpers/eventListenerBase';
 import getAudioConstraints from '@lib/calls/helpers/getAudioConstraints';
 import getScreenConstraints from '@lib/calls/helpers/getScreenConstraints';
@@ -79,6 +79,7 @@ export default class CallInstanceBase extends EventListenerBase {
     }
     cleanup() {
         this.player.textContent = '';
+        this.elements.forEach(pauseMedia);
         this.player.remove();
         this.elements.clear();
         // can have no connectionInstance but streamManager with input stream
