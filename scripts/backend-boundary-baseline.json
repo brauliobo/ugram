@@ -1,15 +1,15 @@
 {
-  "ui_manager_access": 217,
-  "ui_api_manager_proxy_import": 137,
-  "ui_app_managers_import": 563,
+  "ui_manager_access": 1,
+  "ui_api_manager_proxy_import": 5,
+  "ui_app_managers_import": 17,
   "ui_mtproto_import": 5,
   "ui_layer_import": 0,
-  "ui_root_scope_events": 420,
-  "ui_tl_constructor_literal": 2043,
-  "ui_tl_discriminator_read": 148,
-  "ui_tl_field_access": 1146,
+  "ui_root_scope_events": 3,
+  "ui_tl_constructor_literal": 333,
+  "ui_tl_discriminator_read": 48,
+  "ui_tl_field_access": 22,
   "ui_tl_field_name": 2152,
   "backend_imports_ui": 0,
   "backend_contract_imports_provider": 0,
-  "ui_backend_domain_alias": 14
+  "ui_backend_domain_alias": 4
 }
