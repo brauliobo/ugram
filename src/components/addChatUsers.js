@@ -12,12 +12,12 @@ import wrapPeerTitle from '@components/wrappers/peerTitle';
 import '@components/popups/giftPremium.scss';
 import backend from '@backend';
 import {ChatRight} from '@backend/model';
-export async function handleMissingInvitees(chatId, missingInvitees) {
+export async function handleMissingInvitees(groupPeerId, missingInvitees) {
 
         if (!missingInvitees.length) {
             return;
         }
-        const inviteLink = await backend.chats.getPrimaryInviteLink(chatId.toPeerId(true));
+        const inviteLink = await backend.chats.getPrimaryInviteLink(groupPeerId);
         const premiumRequireIds = new Set();
         const canInviteAsPremiumIds = new Set();
         const missingInviteeIds = missingInvitees.map((invitee) => {
@@ -106,7 +106,6 @@ export async function handleMissingInvitees(chatId, missingInvitees) {
 }
 export default async function addChatUsers({ peerId, slider, skippable = false }) {
 
-        const id = peerId.toChatId();
         const chat = await backend.peers.get(peerId);
         const isChannel = backend.model.peer.isChannel(chat);
         const isBroadcast = backend.model.peer.isBroadcastChannel(chat);
@@ -180,7 +179,7 @@ export default async function addChatUsers({ peerId, slider, skippable = false }
                         memberIds: peerIds,
                         historyLimit: isChannel || checked.size ? undefined : 0
                     });
-                    promise.then((missingInvitees) => handleMissingInvitees(id, missingInvitees), onError);
+                    promise.then((missingInvitees) => handleMissingInvitees(peerId, missingInvitees), onError);
                     tab.payload.attachToPromise(promise);
                 });
                 return false;

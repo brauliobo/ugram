@@ -14,7 +14,11 @@ export const chatsBindings = Object.freeze({
   addMembers: ['appChatsManager', 'addMembers', ({peerId, memberIds, historyLimit}) => [peerId.toChatId(), memberIds, historyLimit], missingInvitees],
   canTransferOwnership: ['appChatsManager', 'canTransferOwnership', (peerId) => [peerId.toChatId()]],
   clearMemberRestrictions: ['appChatsManager', 'clearChannelParticipantBannedRights', (peerId, member) => [peerId.toChatId(), toMember(member)]],
-  create: ['appChatsManager', 'createChat', undefined, ({chatId, missingInvitees: missing}) => ({chatId, missingInvitees: missingInvitees(missing)})],
+  create: [
+    'appChatsManager', 'createChat',
+    ({title, memberIds}) => [title, memberIds.map((id) => id.toUserId())],
+    ({chatId, missingInvitees: missing}) => ({peerId: chatId.toPeerId(true), missingInvitees: missingInvitees(missing)})
+  ],
   delete: ['appChatsManager', 'delete', (peerId) => [peerId.toChatId()]],
   editAbout: ['appChatsManager', 'editAbout', (peerId, about) => [peerId.toChatId(), about]],
   editAdmin: [

@@ -72,7 +72,7 @@ export const AppNewGroupTab = scaffoldVueTab({
       }),
       payload,
       navigation: {
-        openChat: (chatId) => appImManager.setInnerPeer({peerId: chatId.toPeerId(true)})
+        openChat: (peerId) => appImManager.setInnerPeer({peerId})
       }
     };
   }
@@ -187,7 +187,7 @@ export const AppChatDiscussionTab = scaffoldVueTabEventable({
         const subTab = this.slider.createTab(AppNewGroupTab);
         await subTab.open({
           peerIds: [],
-          onCreate: onCreated,
+          onCreate: (peerId) => onCreated(peerId.toChatId()),
           openAfter: false,
           title,
           asChannel: true

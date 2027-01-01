@@ -58,13 +58,13 @@ export function createMemoryChatsService(store, events) {
       return {participants: matches.slice(offset, offset + limit), count: matches.length};
     },
     addMembers,
-    create: (title, userIds) => {
+    create: ({title, memberIds}) => {
       const chatId = Math.max(0, ...store.chats.keys()) + 1;
       const peerId = -chatId;
       store.putChat({id: chatId, title, flags: {creator: true}});
-      const missingInvitees = addMembers({peerId, memberIds: [store.myId, ...userIds]});
+      const missingInvitees = addMembers({peerId, memberIds: [store.myId, ...memberIds]});
       store.ensureDialog(peerId);
-      return {chatId, missingInvitees};
+      return {peerId, missingInvitees};
     },
     leave: (peerId) => {
       const chat = store.getPeer(peerId);

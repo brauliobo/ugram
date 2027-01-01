@@ -584,8 +584,8 @@ describe('memory provider vertical slice & non-TL invariants', () => {
     expect((await users.getSelf()).status).toBe('offline');
 
     const chats = provider.createService('chats', ctx);
-    const {chatId} = await chats.create('Group', []);
-    const peerId = -chatId;
+    const {peerId, missingInvitees} = await chats.create({title: 'Group', memberIds: [101, 102]});
+    expect(missingInvitees).toMatchObject([{peerId: 102}]);
     expect((await chats.getParticipant(peerId, 1)).role).toBe(ParticipantRole.CREATOR);
     expect(await chats.addMembers({peerId, memberIds: [101, 101, 102]})).toMatchObject([{peerId: 102}]);
     const page = await chats.getParticipants({peerId, offset: 1, limit: 1});

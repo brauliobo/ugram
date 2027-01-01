@@ -6,7 +6,7 @@ export const chatsContract = defineDomainContract({
     addMembers: command({feature: 'chats.groups', params: ['{peerId, memberIds, historyLimit?}'], returns: 'MissingInvitee[]'}),
     canTransferOwnership: query({feature: 'chats.admin'}),
     clearMemberRestrictions: command({feature: 'chats.admin', params: ['peerId', 'member'], returns: 'void'}),
-    create: command({feature: 'chats.groups', params: ['title', 'userIds'], returns: '{chatId, missingInvitees: MissingInvitee[]}'}),
+    create: command({feature: 'chats.groups', params: ['{title, memberIds}'], returns: '{peerId, missingInvitees: MissingInvitee[]}'}),
     delete: command({feature: 'chats.admin'}),
     editAbout: command({feature: 'chats.admin'}),
     editAdmin: command({feature: 'chats.admin', params: ['{peerId, member, rights, rank?}'], returns: '{peerId, participant?}'}),

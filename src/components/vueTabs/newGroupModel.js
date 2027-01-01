@@ -34,7 +34,7 @@ export function createNewGroupController(options) {
         return false;
       return state.run(async() => {
         const title = submission.title.trim();
-        const userIds = submission.userIds;
+        const {memberIds} = submission;
         let result;
         if(submission.isGeoChat || submission.asChannel) {
           const location = submission.isGeoChat ? {
@@ -50,25 +50,19 @@ export function createNewGroupController(options) {
             megagroup: true,
             ...location
           }));
-          const missingInvitees = userIds.length ? await backend.chats.addMembers({
-            peerId: chatId.toPeerId(true),
-            memberIds: userIds.map((userId) => userId.toPeerId(false))
-          }) : [];
-          result = {chatId, missingInvitees};
+          const peerId = chatId.toPeerId(true);
+          const missingInvitees = memberIds.length ? await backend.chats.addMembers({peerId, memberIds}) : [];
+          result = {peerId, missingInvitees};
         } else {
-          result = await backend.chats.create(title, userIds);
+          result = await backend.chats.create({title, memberIds});
         }
-        void uploadCreationAvatar(
-          (chatId, inputFile) => backend.chats.editPhoto(chatId.toPeerId(true), inputFile),
-          result.chatId,
-          submission.uploadAvatar,
-          options.onError
-        );
-        await options.onCreate?.(result.chatId);
+        const {peerId, missingInvitees} = result;
+        void uploadCreationAvatar(backend.chats.editPhoto, peerId, submission.uploadAvatar, options.onError);
+        await options.onCreate?.(peerId);
         options.close();
         if(options.openAfter)
-          await options.navigation.openChat(result.chatId);
-        await options.handleMissingInvitees(result.chatId, result.missingInvitees);
+          await options.navigation.openChat(peerId);
+        await options.handleMissingInvitees(peerId, missingInvitees);
         return true;
       });
     },

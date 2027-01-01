@@ -42,7 +42,7 @@ async function openChatSettings(peerId) {
 
 function createGroup() {
   void props.navigation.openNewGroup?.({
-    onCreate: (chatId) => openChatSettings(chatId.toPeerId(true))
+    onCreate: openChatSettings
   });
 }
 

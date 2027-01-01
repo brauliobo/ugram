@@ -106,8 +106,8 @@ const controller = createNewGroupController({
   onCreate: props.payload.onCreate,
   close: () => props.tab.close(),
   openAfter: props.payload.openAfter ?? true,
-  handleMissingInvitees: (chatId, missingInvitees) => import('@components/addChatUsers')
-    .then(({handleMissingInvitees}) => handleMissingInvitees(chatId, missingInvitees)),
+  handleMissingInvitees: (peerId, missingInvitees) => import('@components/addChatUsers')
+    .then(({handleMissingInvitees}) => handleMissingInvitees(peerId, missingInvitees)),
   onError: (error) => console.error('create group error', error)
 });
 
@@ -116,7 +116,7 @@ async function submit() {
     return;
   await controller.submit({
     title: title.value,
-    userIds: peerIds.map((peerId) => peerId.toUserId()),
+    memberIds: peerIds,
     uploadAvatar: avatar.value?.getUpload(),
     isGeoChat,
     latitude: latitude.value,
