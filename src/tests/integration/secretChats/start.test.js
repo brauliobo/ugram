@@ -1,0 +1,31 @@
+import {chatWithBob} from '../chat';
+import {openSecretChat} from './profile';
+import {secretDevice} from '../../telegramApi/namespaces/secretChats';
+
+it('starts a device-only chat, compares keys, exchanges text and deletes the chat', async() => {
+  const {server, user, bob} = await chatWithBob();
+  await openSecretChat(user);
+  await user.click('.secret-chat button:enabled', 'Start Secret Chat');
+  await user.see('.secret-chat', 'Waiting for the other person');
+  expect((await server.request('messages.requestEncryption')).params.user_id.user_id).toBe(bob.id);
+  const other = secretDevice(server);
+  other.accept();
+  await user.click('.secret-chat button', 'Encryption Key');
+  await user.see('.secret-picture');
+  await user.click('.secret-chat button', 'Back');
+  await user.type('.secret-compose input:enabled', 'Just us');
+  await user.click('.secret-compose button:enabled');
+  await user.see('.secret-message.out', 'Just us');
+  expect(other.messages).toEqual([{ttl: 0, text: 'Just us'}]);
+  expect(server.requestsOf('messages.sendMessage')).toHaveLength(0);
+  await server.request('messages.setEncryptedTyping');
+  other.send('Received');
+  await user.see('.secret-message', 'Received');
+  await server.request('messages.readEncryptedHistory');
+  await server.request('messages.receivedQueue');
+  await user.click('.secret-chat button', 'Delete');
+  await user.see('.secret-chat', 'Delete this secret chat');
+  await user.click('.secret-chat button', 'Delete');
+  await user.gone('.secret-chat');
+  expect(other.deleted).toBe(true);
+});
