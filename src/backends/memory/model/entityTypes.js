@@ -44,6 +44,7 @@ export const MEMORY_ENTITY_TYPE_CHECKS = Object.freeze({
   notifySettings: (value) => dialog(value) || isAnyObject(value),
   notifyPeer: makeEntityCheck([MEMORY_ENTITY_TYPES.NOTIFY_TARGET]),
   participant: makeEntityCheck([MEMORY_ENTITY_TYPES.PARTICIPANT]),
+  adminLogEvent: isNever,
   peerSettings: makeEntityCheck([MEMORY_ENTITY_TYPES.PEER_SETTINGS]),
   photoSize: makeEntityCheck([MEMORY_ENTITY_TYPES.PHOTO_SIZE]),
   fileLocation: makeEntityCheck([MEMORY_ENTITY_TYPES.FILE_LOCATION]),
