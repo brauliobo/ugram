@@ -175,10 +175,6 @@ export class UsersContactsMixin {
     });
   }
 
-  getSavedContacts() {
-    return this.apiManager.invokeApiSingle('contacts.getSaved');
-  }
-
   resetSavedContacts() {
     return this.apiManager.invokeApiSingle('contacts.resetSaved');
   }

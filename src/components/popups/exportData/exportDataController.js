@@ -338,12 +338,8 @@ export function createExportDataController({state}) {
   }
 
   async function finishTakeout(success) {
-    if(!takeoutActive) return;
+    if(!takeoutActive) return finishPromise;
     takeoutActive = false;
-    if(finishPromise) {
-      await finishPromise;
-      return;
-    }
     finishPromise = Promise.resolve(backend.account.finishExport(success)).catch(() => undefined).finally(() => {
       finishPromise = undefined;
     });
@@ -425,8 +421,17 @@ export function createExportDataController({state}) {
     return collected;
   }
 
+  let exportTask;
+
   async function startExport() {
+    if(state.status === 'running') return false;
+    await exportTask;
     if(disposed || state.status === 'running') return false;
+    exportTask = runExport();
+    return exportTask;
+  }
+
+  async function runExport() {
 
     const fromUnix = parseDateInputToUnix(state.fromDate, false);
     const toUnix = parseDateInputToUnix(state.toDate, true);

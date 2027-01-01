@@ -17,10 +17,17 @@ function normalizeContactEntry(contact, date = '') {
 
 export async function fetchExportContacts({exportDate} = {}) {
   const date = exportDate ? exportDate.toISOString() : '';
-  const contacts = await backend.contacts.list();
+  const [contacts, saved] = await Promise.all([backend.contacts.list(), backend.account.getExportContacts()]);
+  const list = contacts.map((contact) => normalizeContactEntry(contact, date));
+  const byPhone = new Map(list.filter((entry) => entry.phoneNumber).map((entry) => [entry.phoneNumber, entry]));
+  for(const entry of saved) {
+    const match = byPhone.get(entry.phoneNumber);
+    if(match) match.date = entry.date;
+    else list.push(entry);
+  }
   return {
     about: CONTACTS_EXPORT_ABOUT,
-    list: contacts.map((contact) => normalizeContactEntry(contact, date))
+    list
   };
 }
 

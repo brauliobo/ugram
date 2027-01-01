@@ -22,6 +22,12 @@ export const accountBindings = Object.freeze({
   getRestrictedChannelEmojiStatuses: ['appAccountManager', 'getChannelRestrictedStatusEmojis', undefined, (emojiList) => emojiList.document_id || []],
   getContactBirthdays: ['appPromoManager', 'getContactBirthdays'],
   getContactJoinedNotify: ['appNotificationsManager', 'getContactSignUpNotification'],
+  getExportContacts: ['appExportManager', 'getSavedContacts', undefined, (contacts) => contacts.map((contact) => ({
+    firstName: contact.first_name,
+    lastName: contact.last_name,
+    phoneNumber: contact.phone,
+    date: new Date(contact.date * 1000).toISOString()
+  }))],
   getExportHistory: ['appExportManager', 'getTakeoutHistory'],
   getExportRanges: ['appExportManager', 'getSplitRanges', ({force, ...rest} = {}) => [{...rest, overwrite: force}]],
   getDefaultNotifySettings: ['appNotificationsManager', 'getNotifyPeerTypeSettings'],

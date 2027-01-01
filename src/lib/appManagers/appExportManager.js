@@ -90,6 +90,9 @@ export class AppExportManager extends AppManager {
             takeout_id: session.id
         }, options);
     }
+    getSavedContacts() {
+        return this.invokeWithTakeout('contacts.getSaved');
+    }
     getTakeoutHistory({addOffset = 0, maxId = 0, minId = 0, offsetDate = 0, offsetId = 0, limit = 100, peerId} = {}, options = {}) {
         const peer = this.appPeersManager.getInputPeerById(peerId);
         return this.invokeWithTakeout('messages.getHistory', {
