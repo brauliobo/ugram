@@ -23,7 +23,7 @@ const saved = computed(() => props.popupProps.paymentForm?.saved_info || {});
 const countries = computed(() => (I18n.countriesList || []).filter((item) => !backend.model.auth.isCountryHidden(item)));
 const countryOptions = computed(() => countries.value.map((item) => ({
   value: item.iso2,
-  label: item.name || item.default_name
+  label: backend.model.auth.countryLabel(item)
 })));
 const name = ref(saved.value.name || '');
 const email = ref(saved.value.email || '');

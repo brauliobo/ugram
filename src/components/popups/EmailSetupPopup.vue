@@ -119,7 +119,7 @@ PopupLayout.email-setup-popup(:scrollable="false" gap="md" data-testid="email-se
       )
   .email-setup-illustration(aria-hidden="true") {{ page ? '✉️' : '📨' }}
   h2.email-setup-title {{ t(title) }}
-  p.email-setup-subtitle {{ t(subtitle, page ? [sentCode?.email_pattern] : undefined) }}
+  p.email-setup-subtitle {{ t(subtitle, page ? [backend.model.auth.sentCodeDetails(sentCode)?.emailPattern] : undefined) }}
   form.email-setup-form(autocomplete="off" @submit.prevent="submit")
     TextField(
       v-if="!page"

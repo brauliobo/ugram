@@ -19,7 +19,7 @@ const subscription = computed(() => props.popupProps.subscription);
 const chatInvite = computed(() => props.popupProps.chatInvite);
 const amount = computed(() => {
   if(paymentForm.value) return paymentForm.value.invoice?.prices?.[0]?.amount || 0;
-  if(chatInvite.value) return chatInvite.value.subscription_pricing?.amount || 0;
+  if(chatInvite.value) return backend.model.chatInvite.linkDetails(chatInvite.value)?.subscription?.amount || 0;
   if(subscription.value) return subscription.value.pricing?.amount || 0;
   return transaction.value ? backend.model.payment.formatStarsAmount(transaction.value.amount) : 0;
 });

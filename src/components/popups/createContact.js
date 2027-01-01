@@ -59,8 +59,9 @@ export default function showCreateContactPopup(options = {}) {
   void backend.users.getSelf().then((user) => {
     if(popup.destroyed || draft.phone) return;
     const formatted = formatPhoneNumber(user.phone);
-    if(formatted.code) {
-      draft.phone = `+${formatted.code.country_code}`;
+    const dialCode = backend.model.auth.countryDialCode(formatted.code);
+    if(dialCode) {
+      draft.phone = `+${dialCode}`;
       setPhone?.(draft.phone);
     }
   });

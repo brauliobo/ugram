@@ -13,21 +13,22 @@ const props = defineProps({controller: {type: Object, required: true}, popupProp
 const i18n = createI18nAdapter();
 const languageVersion = ref(0);
 const isFuture = ref(false);
-const userFull = computed(() => props.popupProps.userFull || {});
-const currentRating = computed(() => userFull.value.stars_rating || {stars: 0, level: 0, current_level_stars: 0});
-const futureRating = computed(() => userFull.value.stars_my_pending_rating);
+const userFull = computed(() => props.popupProps.userFull);
+const ratingInfo = computed(() => backend.model.peer.starsRating(userFull.value));
+const currentRating = computed(() => ratingInfo.value || {stars: 0, level: 0, currentLevelStars: 0});
+const futureRating = computed(() => ratingInfo.value?.pending);
 const rating = computed(() => isFuture.value && futureRating.value ? futureRating.value : currentRating.value);
 const personal = computed(() => props.popupProps.user?.id === backend.session.peekMyId());
 const negative = computed(() => rating.value.level < 0);
 const progress = computed(() => {
   if(negative.value) return 50;
-  if(rating.value.next_level_stars === undefined) return 100;
-  const range = Number(rating.value.next_level_stars) - Number(rating.value.current_level_stars);
-  return range > 0 ? Math.max(0, Math.min(100, (Number(rating.value.stars) - Number(rating.value.current_level_stars)) * 100 / range)) : 0;
+  if(rating.value.nextLevelStars === undefined) return 100;
+  const range = Number(rating.value.nextLevelStars) - Number(rating.value.currentLevelStars);
+  return range > 0 ? Math.max(0, Math.min(100, (Number(rating.value.stars) - Number(rating.value.currentLevelStars)) * 100 / range)) : 0;
 });
 const pendingStars = computed(() => Number(futureRating.value?.stars || 0) - Number(currentRating.value.stars || 0));
-const futureDate = computed(() => userFull.value.stars_my_pending_rating_date || 0);
-const firstName = computed(() => props.popupProps.user?.first_name || '');
+const futureDate = computed(() => futureRating.value?.date || 0);
+const firstName = computed(() => backend.model.peer.firstName(props.popupProps.user));
 const rows = [
   {icon: 'gift', title: 'StarsRating.Row1Title', subtitle: 'StarsRating.Row1Subtitle', active: true},
   {icon: 'group_star', title: 'StarsRating.Row2Title', subtitle: 'StarsRating.Row2Subtitle', active: true},

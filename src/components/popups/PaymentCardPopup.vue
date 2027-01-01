@@ -45,7 +45,7 @@ const nativeParams = computed(() => {
 const countries = computed(() => (I18n.countriesList || []).filter((item) => !backend.model.auth.isCountryHidden(item)));
 const countryOptions = computed(() => countries.value.map((item) => ({
   value: item.iso2,
-  label: item.name || item.default_name
+  label: backend.model.auth.countryLabel(item)
 })));
 const needsName = computed(() => !!nativeParams.value.need_cardholder_name);
 const needsCountry = computed(() => !!nativeParams.value.need_country);

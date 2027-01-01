@@ -15,7 +15,7 @@ import Checkbox from '@/vue/common/inputs/Checkbox.vue';
 import Range from '@/vue/common/inputs/Range.vue';
 import backend from '@backend';
 import {PaidReactionPrivacyKind, ReactionKind} from '@backend/model';
-import {SEND_PAID_REACTION_ANONYMOUS_PEER_ID} from '@backend/constants';
+import {NULL_PEER_ID, SEND_PAID_REACTION_ANONYMOUS_PEER_ID} from '@backend/constants';
 
 const props = defineProps({
   controller: {type: Object, required: true},
@@ -37,10 +37,10 @@ const maximumStars = computed(() => appState.appConfig?.stars_paid_reaction_amou
 const message = computed(() => props.popupProps.message || {});
 const defaultSendAs = computed(() => props.popupProps.defaultSendAs);
 
-const baseTopSenders = computed(() => message.value?.reactions?.top_reactors?.slice() ?? []);
+const baseTopSenders = computed(() => backend.model.reaction.topReactors(message.value?.reactions).slice());
 const myReactor = computed(() => baseTopSenders.value.find((sender) => backend.model.reaction.isMy(sender)));
 const defaultSendAsPeerId = computed(() => (
-  myReactor.value ? backend.model.peer.peerId(myReactor.value.peer_id) : backend.session.peekMyId()
+  myReactor.value ? (backend.model.reaction.peerId(myReactor.value) ?? NULL_PEER_ID) : backend.session.peekMyId()
 ));
 
 function resolveInitialSendAsPeerId() {
@@ -68,7 +68,7 @@ const topSendersWithMe = computed(() => {
   const list = baseTopSenders.value
     .filter((sender) => !backend.model.reaction.isMy(sender))
     .map((sender) => ({
-      peerId: sender.peer_id ? backend.model.peer.peerId(sender.peer_id) : undefined,
+      peerId: backend.model.reaction.peerId(sender),
       anonymous: backend.model.reaction.isAnonymous(sender),
       count: sender.count
     }));

@@ -101,7 +101,7 @@ export class PaymentCheckoutController {
   async load() {
     const {paymentForm, options} = this;
     const mediaInvoice = options.message?.media;
-    this.isReceipt = options.isReceipt ?? (mediaInvoice ? !!mediaInvoice.receipt_msg_id || backend.model.media.extendedMediaKind(mediaInvoice.extended_media) === ExtendedMediaKind.FULL : backend.model.payment.receiptKind(paymentForm) === PaymentReceiptKind.REGULAR);
+    this.isReceipt = options.isReceipt ?? (mediaInvoice ? !!backend.model.media.receiptMessageId(mediaInvoice) || backend.model.media.extendedMediaKind(backend.model.media.extendedMedia(mediaInvoice)) === ExtendedMediaKind.FULL : backend.model.payment.receiptKind(paymentForm) === PaymentReceiptKind.REGULAR);
     this.isStars = backend.model.payment.formKind(paymentForm) === PaymentFormKind.STARS;
     this.invoice = paymentForm.invoice;
     this.currency = this.invoice.currency;
@@ -237,7 +237,7 @@ export class PaymentCheckoutController {
       this.result = 'pending';
       const paymentResult = await backend.payments.sendPaymentForm({invoice: this.inputInvoice, formId: this.paymentForm.form_id, requestedInfoId: this.lastRequestedInfo?.id, shippingOptionId: this.shippingOption?.id, credentials, tipAmount: this.tipAmount});
       if(backend.model.payment.resultKind(paymentResult) === PaymentResultKind.COMPLETED) return this.close('paid');
-      await this.verify(paymentResult.url, !this.options.message?.media?.extended_media);
+      await this.verify(paymentResult.url, !backend.model.media.extendedMedia(this.options.message?.media));
       return true;
     } catch(error) {
       if(error.type === 'BOT_PRECHECKOUT_TIMEOUT') error.handled = true;

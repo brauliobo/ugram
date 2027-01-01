@@ -3,7 +3,7 @@ import {computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch} 
 import {filterCountries} from '@components/countryInputField';
 import {moveCountrySelection} from '@components/popups/popupBatch2Model';
 import getPollCountryName from '@helpers/getPollCountryName';
-import I18n from '@lib/langPack';
+import backend from '@backend';
 import {getCountryEmoji} from '@vendor/emoji';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import CheckCircle from '@/vue/common/display/CheckCircle.vue';
@@ -36,7 +36,7 @@ function t(key) {
 function countryName(country) {
   languageVersion.value;
   if(props.naming === 'poll') return getPollCountryName(country.iso2);
-  return I18n.format(country.default_name, true);
+  return backend.model.auth.countryLabel(country);
 }
 
 const countries = computed(() => {

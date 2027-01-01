@@ -58,8 +58,9 @@ export default class PopupStarsPay {
       return;
     }
     const isTon = paymentForm?.invoice?.currency === backend.constants.cryptoCurrency;
+    const subscriptionPricing = this.chatInvite ? backend.model.chatInvite.linkDetails(this.chatInvite)?.subscription : undefined;
     const itemPrice = paymentForm ? +paymentForm.invoice.prices[0].amount :
-      this.chatInvite ? +this.chatInvite.subscription_pricing.amount : +this.subscription.pricing.amount;
+      subscriptionPricing ? +subscriptionPricing.amount : +this.subscription.pricing.amount;
     this.result = 'pending';
     try {
       if(this.subscription) {
@@ -67,7 +68,7 @@ export default class PopupStarsPay {
       } else {
         const balance = await (isTon ? backend.payments.getStarsStatusTon() : backend.payments.getStarsStatus());
         if(bigInt(balance.balance.amount).lt(itemPrice)) throw makeError('BALANCE_TOO_LOW');
-        await backend.payments.sendStarsForm(this.inputInvoice, paymentForm?.form_id || this.chatInvite.subscription_form_id);
+        await backend.payments.sendStarsForm(this.inputInvoice, paymentForm?.form_id || backend.model.chatInvite.subscriptionFormId(this.chatInvite));
       }
       this.result = 'paid';
       this.hide();
