@@ -2,7 +2,6 @@ import pause from '@helpers/schedulers/pause';
 import { logger, LogTypes } from '@lib/logger';
 import Modes from '@config/modes';
 import transportController from '@lib/mtproto/transports/controller';
-// import networkStats from '@lib/mtproto/networkStats';
 const TEST_DROPPING_REQUESTS = undefined;
 export default class HTTP {
     constructor(dcId, url, logSuffix) {
@@ -21,7 +20,6 @@ export default class HTTP {
         this.debug && this.log.debug('-> body length to send:', body.length);
         const controller = new AbortController();
         const timeout = setTimeout(() => controller.abort(), timeoutMs);
-        // networkStats.addSent(this.dcId, length);
         return fetch(this.url, { method: 'POST', body: body, mode, signal: controller.signal })
             .then(async (response) => {
             if (response.status !== 200 && !mode) {
@@ -37,7 +35,6 @@ export default class HTTP {
                 throw 'test';
             }
             const buffer = await response.arrayBuffer();
-            // networkStats.addReceived(this.dcId, buffer.byteLength);
             return new Uint8Array(buffer);
         }).catch((err) => {
             this.setConnected(false);

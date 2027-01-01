@@ -1,13 +1,10 @@
 import Modes from '@config/modes';
 import { logger, LogTypes } from '@lib/logger';
 import Obfuscation from '@lib/mtproto/transports/obfuscation';
-// import intermediatePacketCodec from '@lib/mtproto/transports/intermediate';
 import abridgedPacketCodec from '@lib/mtproto/transports/abridged';
-// import paddedIntermediatePacketCodec from '@lib/mtproto/transports/padded';
 import { ConnectionStatus } from '@lib/mtproto/connectionStatus';
 import transportController from '@lib/mtproto/transports/controller';
 import bytesToHex from '@helpers/bytes/bytesToHex';
-// import networkStats from '@lib/mtproto/networkStats';
 import ctx from '@environment/ctx';
 export default class TcpObfuscated {
     // private debugPayloads: MTPNetworker['debugRequests'] = [];
@@ -77,7 +74,6 @@ export default class TcpObfuscated {
             }, 0);
         };
         this.onMessage = async (buffer) => {
-            // networkStats.addReceived(this.dcId, buffer.byteLength);
             const time = Date.now();
             const decoded = await this.obfuscation.decode(new Uint8Array(buffer));
             if (this.networker) { // authenticated!
@@ -299,7 +295,6 @@ export default class TcpObfuscated {
                 if (!this.connected) {
                     break;
                 }
-                // networkStats.addSent(this.dcId, encoded.byteLength);
                 this.connection.send(encoded);
                 if (!pending.resolve) { // remove if no response needed
                     this.pending.splice(i--, 1);
