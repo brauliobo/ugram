@@ -478,7 +478,7 @@ export const BubblesInteractionsMixin = {
                             if(!backend.supports('payments.checkout')) {
                                 return;
                             }
-                            const message = await backend.messages.getMessageByPeer(peerId.toPeerId(), +mid);
+                            const message = await backend.messages.get({peerId: peerId.toPeerId(), messageId: +mid});
                             if(message) {
                                 const inputInvoice = backend.model.input.invoice({kind: InvoiceKind.MESSAGE, peerId: message.peerId, messageId: message.mid});
                                 PopupPayment.create({
@@ -489,7 +489,7 @@ export const BubblesInteractionsMixin = {
                             }
                         }
                         else if(target.classList.contains('is-game-link')) {
-                            const gameMessage = await backend.messages.getMessageByPeer(peerId.toPeerId(), +mid);
+                            const gameMessage = await backend.messages.get({peerId: peerId.toPeerId(), messageId: +mid});
                             if(backend.model.message.isRegular(gameMessage)) {
                                 this.chat.appImManager.playGame(gameMessage);
                             }
@@ -680,7 +680,7 @@ export const BubblesInteractionsMixin = {
                         let existingMessage;
                         replyToMid = await backend.messages.generateMessageId(replyToMid, this.chat.isChannel ? this.peerId.toChatId() : undefined);
                         try {
-                            existingMessage = await backend.messages.reloadMessage(replyToPeerId, replyToMid);
+                            existingMessage = await backend.messages.get({peerId: replyToPeerId, messageId: replyToMid, fresh: true});
                         }
                         catch(_k) { }
                         if(!existingMessage) {

@@ -429,9 +429,7 @@ export function createProfileDetailViewerController(options = {}, dependencies =
         if(disposed || version !== requestVersion) return;
         let messages = result?.messages;
         if(!messages?.length && Array.isArray(result?.history) && result.history.length) {
-          messages = await Promise.all(
-            result.history.map((mid) => backend.messages.getMessageByPeer(options.peerId, mid))
-          );
+          messages = await backend.messages.get({peerId: options.peerId, messageIds: result.history});
           if(disposed || version !== requestVersion) return;
         }
         const loaded = extractChatPhotoTargets(messages);

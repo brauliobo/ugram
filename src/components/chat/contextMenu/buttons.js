@@ -432,20 +432,11 @@ export function buildMessageButtons(ctx) {
       icon: 'copy',
       text: 'Message.Context.Selection.Copy',
       onClick: ctx.onCopyClick,
-      verify: async() => {
+      verify: () => {
         if(!ctx.isSelected || (ctx.noForwards && !ctx.selectedMessages?.every((m) => backend.model.message.isEphemeral(m)))) {
           return false;
         }
-        for(const [peerId, mids] of ctx.chat.selection.selectedMids) {
-          const storageKey = ctx.chat.selection.getStorageKey(peerId);
-          for(const mid of mids) {
-            const message = await backend.messages.getMessageFromStorage(storageKey, mid);
-            if(message?.message) {
-              return true;
-            }
-          }
-        }
-        return false;
+        return ctx.selectedMessages.some((message) => message?.message);
       },
       notDirect: () => true,
       withSelection: true

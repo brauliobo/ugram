@@ -216,7 +216,7 @@ export async function resolveModernMessageAction(options, action) {
       return {handled: true, langPackKey, args, icon};
     }
     case MessageActionKind.TODO_APPEND_TASKS: {
-      let listMsg = await accountBackend.messages.getMessageByPeer(message.peerId, message.reply_to_mid);
+      let listMsg = await accountBackend.messages.get({peerId: message.peerId, messageId: message.reply_to_mid});
       if(!listMsg) {
         listMsg = await accountBackend.messages.getReplyTarget(message);
       }
@@ -241,7 +241,7 @@ export async function resolveModernMessageAction(options, action) {
       return {handled: true, langPackKey, args, icon};
     }
     case MessageActionKind.TODO_COMPLETIONS: {
-      let listMsg = await accountBackend.messages.getMessageByPeer(message.peerId, message.reply_to_mid);
+      let listMsg = await accountBackend.messages.get({peerId: message.peerId, messageId: message.reply_to_mid});
       if(!listMsg) {
         listMsg = await accountBackend.messages.getReplyTarget(message);
       }

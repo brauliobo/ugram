@@ -37,7 +37,7 @@ async function resolveChatRightsActions(peerIdMids) {
   const messagesPromises = Object.keys(peerIdMids).map((peerId) => {
     const mids = peerIdMids[peerId];
     return mids.map((mid) => {
-      return backend.messages.getMessageByPeer(peerId.toPeerId(), mid);
+      return backend.messages.get({peerId: peerId.toPeerId(), messageId: mid});
     });
   });
   const messages = await Promise.all(flatten(messagesPromises));
@@ -78,7 +78,7 @@ export default async function showForwardPopup(peerIdMids, _onSelect, noTopics, 
       const mids = peerIdMids[fromPeerId];
       messageCount += mids.length;
       for(const mid of mids) {
-        const msg = await backend.messages.getMessageByPeer(fromPeerId.toPeerId(), mid);
+        const msg = await backend.messages.get({peerId: fromPeerId.toPeerId(), messageId: mid});
         if(msg?.media && msg?.message) {
           hasCaptions = true;
         }
@@ -87,7 +87,7 @@ export default async function showForwardPopup(peerIdMids, _onSelect, noTopics, 
     const fromPeerIdStr = Object.keys(peerIdMids)[0];
     const fromPeerId = fromPeerIdStr.toPeerId();
     const mid = peerIdMids[fromPeerIdStr][0];
-    const firstMessage = await backend.messages.getMessageByPeer(fromPeerId, mid);
+    const firstMessage = await backend.messages.get({peerId: fromPeerId, messageId: mid});
     canCopyLink = backend.model.message.isPost(firstMessage);
   }
   const defaultForwardMode = appSettings.ugram?.messageTools?.forwardMode || 'default';

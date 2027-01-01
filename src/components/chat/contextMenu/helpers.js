@@ -178,7 +178,7 @@ export async function getUrlToMessage(ctx) {
   const {peerId, mid} = ctx.message;
   const threadId = ctx.chat.threadId;
   if(ctx.chat.type === ChatType.Discussion) {
-    threadMessage = await backend.messages.getMessageByPeer(peerId, threadId);
+    threadMessage = await backend.messages.get({peerId, messageId: threadId});
   }
   const threadFwdInfo = backend.model.message.forwardInfo(threadMessage);
   const isDiscussionFromChannel = !!(threadFwdInfo?.channelPostId && threadFwdInfo.savedMessageId);

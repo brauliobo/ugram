@@ -351,11 +351,11 @@ export const BubblesLifecycleMixin = {
       // * scheduled part start
       const onUpdate = async() => {
           const middleware = this.getMiddleware();
-          const storage = await backend.messages.getScheduledMessagesStorage(this.peerId);
+          const messages = await backend.messages.getScheduled({peerId: this.peerId, cachedOnly: true});
           if(!middleware()) {
               return;
           }
-          this.chat.topbar.setTitle(storage.size);
+          this.chat.topbar.setTitle(messages.length);
       };
       this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.SCHEDULED_NEW, (message) => {
           if(this.chat.type !== ChatType.Scheduled || message.peerId !== this.peerId)
@@ -384,7 +384,7 @@ export const BubblesLifecycleMixin = {
       // * filter local and outgoing
       const fullMids = this.getRenderedHistory('desc', true);
       const mids = fullMids.map((fullMid) => splitFullMid(fullMid).mid);
-      backend.messages.reloadMessages(peerId, mids).then((messages) => {
+      backend.messages.get({peerId, messageIds: mids, fresh: true}).then((messages) => {
           if(!middleware())
               return;
           const toDelete = [];

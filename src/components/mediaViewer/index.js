@@ -366,7 +366,9 @@ export default class AppMediaViewer extends AppMediaViewerBase {
       return promise;
     } */
     getMessageByPeer(peerId, mid) {
-        return this.searchContext.isScheduled ? backend.messages.getScheduledMessageByPeer(peerId, mid) : backend.messages.getMessageByPeer(peerId, mid);
+        return this.searchContext.isScheduled ?
+            backend.messages.getScheduled({peerId, messageIds: [mid]}).then(([message]) => message) :
+            backend.messages.get({peerId, messageId: mid});
     }
     setCaption(message) {
         const isSponsored = backend.model.message.isSponsored(message);

@@ -147,7 +147,7 @@ function createChatHistoryDownloader() {
       const resolved = await Promise.all(result.history.map(async(mid) => {
         considerMid(mid);
         try {
-          return await backend.messages.getMessageByPeer(peerId, mid);
+          return await backend.messages.get({peerId, messageId: mid});
         } catch(_err) {
           return undefined;
         }

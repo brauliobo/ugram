@@ -173,11 +173,11 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
 
   async resolveRecentPostMessage(peerId, msgId) {
     try {
-      const cached = await backend.messages.getMessageByPeer(peerId, msgId);
+      const cached = await backend.messages.get({peerId, messageId: msgId});
       if(cached) return cached;
     } catch{}
     try {
-      const loaded = await backend.messages.reloadMessage(peerId, msgId);
+      const loaded = await backend.messages.get({peerId, messageId: msgId, fresh: true});
       if(loaded) return loaded;
     } catch{}
     return null;

@@ -384,14 +384,12 @@ export default class AppSelection extends EventListenerBase {
     return flatten([...this.selectedMids.values()].map((set) => [...set])).sort((a, b) => a - b);
   }
 
-  getSelectedMessages() {
-    const selectedMessagesPromises = [];
-    this.selectedMids.forEach((mids, peerId) => {
-      const storageKey = this.getStorageKey(peerId);
-      const p = Array.from(mids).map((mid) => backend.messages.getMessageFromStorage(storageKey, mid));
-      selectedMessagesPromises.push(...p);
+  async getSelectedMessages() {
+    const groups = Array.from(this.selectedMids, ([peerId, mids]) => {
+      const query = {peerId, messageIds: [...mids]};
+      return this.isScheduled ? backend.messages.getScheduled(query) : backend.messages.get(query);
     });
-    return Promise.all(selectedMessagesPromises);
+    return (await Promise.all(groups)).flat();
   }
 
   toggleSelection(toggleCheckboxes = true, forceSelection = false) {

@@ -114,7 +114,7 @@ export async function sendMessageWithForwardImpl(ChatInputClass, {
   for(const fromPeerId in forwarding) {
     const mids = forwarding[fromPeerId];
     if(mids.length === 1) {
-      const msg = await backend.messages.getMessageByPeer(fromPeerId.toPeerId(), mids[0]);
+      const msg = await backend.messages.get({peerId: fromPeerId.toPeerId(), messageId: mids[0]});
       if(backend.model.message.isFakeForSavedMusic(msg)) {
         const doc = msg.media.document;
         backend.messages.sendSavedMusic({

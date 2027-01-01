@@ -457,7 +457,7 @@ export const BubblesRenderServiceMixin = {
                         },
                         onViewClick: async() => {
                             if(isRegularStarGift && actionDetails.upgradeMessageId) {
-                                const upgradeMsg = await backend.messages.getMessageById(actionDetails.upgradeMessageId);
+                                const upgradeMsg = await backend.messages.get({peerId: message.peerId, messageId: actionDetails.upgradeMessageId});
                                 if(!upgradeMsg) {
                                     toastNew({langPackKey: 'MessageNotFound'});
                                     return;

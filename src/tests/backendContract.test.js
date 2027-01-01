@@ -214,7 +214,7 @@ describe('backend contract & Telegram provider', () => {
   it('routes default, forAccount, acknowledged and all calls with identical worker payloads', async() => {
     const invokeSpy = vi.spyOn(MTProtoMessagePort.prototype, 'invoke').mockResolvedValue('ok');
 
-    await backend.messages.getMessageByPeer(123, 456);
+    await backend.messages.get({peerId: 123, messageId: 456});
     expect(invokeSpy).toHaveBeenLastCalledWith('manager', {
       name: 'appMessagesManager',
       method: 'getMessageByPeer',
@@ -222,7 +222,7 @@ describe('backend contract & Telegram provider', () => {
       accountNumber: 1
     }, false);
 
-    await backend.acknowledged.messages.getMessageByPeer(123, 456);
+    await backend.acknowledged.messages.get({peerId: 123, messageId: 456});
     expect(invokeSpy).toHaveBeenLastCalledWith('manager', {
       name: 'appMessagesManager',
       method: 'getMessageByPeer',

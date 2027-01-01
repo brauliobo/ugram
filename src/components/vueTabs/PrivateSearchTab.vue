@@ -137,7 +137,7 @@ function initialize() {
     query: getPrivateSearchQuery(props.payload),
     debounceMs: props.debounceMs,
     fromSavedDialog: props.payload.peerId === backend.session.peekMyId() && !!getPrivateSearchThreadId(props.payload),
-    resolveMessage: (peerId, mid) => backend.messages.getMessageByPeer(peerId, mid),
+    resolveMessage: (peerId, mid) => backend.messages.get({peerId, messageId: mid}),
     onError: (error) => console.error('private search error', error)
   });
   unsubscribe = controller.subscribe((nextSnapshot) => snapshot.value = nextSnapshot);

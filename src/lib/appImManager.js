@@ -415,7 +415,7 @@ export class AppImManager extends EventListenerBase {
       });
     });
     backend.events.on(BACKEND_EVENTS.PAYMENT_SENT, async({peerId, mid, receiptMessage}) => {
-      const message = await backend.messages.getMessageByPeer(peerId, mid);
+      const message = await backend.messages.get({peerId, messageId: mid});
       if(!message) {
         return;
       }

@@ -131,7 +131,7 @@ export const helperAndEditingMethods = {
       const p = fromPeerIds.map(async(fromPeerId) => {
         const mids = fromPeerIdsMids[fromPeerId];
         const promises = mids.map(async(mid) => {
-          const message = await backend.messages.getMessageByPeer(fromPeerId, mid);
+          const message = await backend.messages.get({peerId: fromPeerId, messageId: mid});
           const fwdFromName = backend.model.message.fwdFromName(message);
           if(fwdFromName && !message.fromId && !message.fwdFromId) {
             smth.add('N' + fwdFromName);
@@ -190,7 +190,7 @@ export const helperAndEditingMethods = {
       if(fromPeerIds.length === 1) {
         const fromPeerId = fromPeerIds[0];
         const mids = fromPeerIdsMids[fromPeerId];
-        firstMessage = await backend.messages.getMessageByPeer(fromPeerId, mids[0]);
+        firstMessage = await backend.messages.get({peerId: fromPeerId, messageId: mids[0]});
         usingFullGrouped = !!backend.model.message.groupedId(firstMessage);
         if(usingFullGrouped) {
           const groupedMids = await backend.messages.getMidsByMessage(firstMessage);
@@ -249,7 +249,7 @@ export const helperAndEditingMethods = {
     let {replyToMsgId, replyToQuote, replyToPeerId, replyToPollOption} = replyTo;
     replyToPeerId ??= this.chat.peerId;
     let message = await (replyToPeerId ?
-      backend.messages.getMessageByPeer(replyToPeerId, replyToMsgId) :
+      backend.messages.get({peerId: replyToPeerId, messageId: replyToMsgId}) :
       this.chat.getMessage(replyToMsgId));
     if(backend.model.message.isEphemeral(message) && backend.model.message.isOut(message)) {
       return;
@@ -260,7 +260,7 @@ export const helperAndEditingMethods = {
       let title, subtitle;
       if(!message) {
         title = i18n('Loading');
-        backend.messages.reloadMessage(replyToPeerId, replyToMsgId).then((_message) => {
+        backend.messages.get({peerId: replyToPeerId, messageId: replyToMsgId, fresh: true}).then((_message) => {
           if(!deepEqual(this.getReplyTo(), replyTo)) {
             return;
           }

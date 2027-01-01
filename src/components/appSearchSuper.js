@@ -342,7 +342,7 @@ export default class AppSearchSuper {
         return;
       }
       const peerId = target.dataset.peerId.toPeerId();
-      const message = await backend.messages.getMessageByPeer(peerId, mid);
+      const message = await backend.messages.get({peerId, messageId: mid});
       if(!target.isConnected) {
         return;
       }

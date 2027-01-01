@@ -52,7 +52,7 @@ export default async function createReactionContextMenu({ chat, reactionElement,
     var _b, _c, _d;
     const context = reactionsElement.getContext();
     const reaction = reactionElement.reactionCount.reaction;
-    const message = await backend.messages.getMessageByPeer(context.peerId, context.mid);
+    const message = await backend.messages.get({peerId: context.peerId, messageId: context.mid});
     if (!middleware() || !message) {
         return;
     }

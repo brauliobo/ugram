@@ -308,7 +308,7 @@ export const constructElementMethods = {
       if(this.chat.peerId !== peerId) {
         return;
       }
-      backend.messages.getScheduledMessages(this.chat.peerId).then((value) => {
+      backend.messages.getScheduled({peerId: this.chat.peerId, cachedOnly: true}).then((value) => {
         this.btnScheduled.classList.toggle('hide', !value.length);
       });
     }));

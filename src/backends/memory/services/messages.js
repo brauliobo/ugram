@@ -8,13 +8,6 @@ export function createMemoryMessagesService(store, events, context) {
   const canEdit = (msg) => msg?.entityType === MEMORY_ENTITY_TYPES.MESSAGE && msg.flags.outgoing;
   const getMessageByPeer = (peerId, mid) => store.messagesByPeer.get(peerId)?.get(mid);
 
-  const getMessageById = (mid) => {
-    for(const map of store.messagesByPeer.values()) {
-      if(map.has(mid)) return map.get(mid);
-    }
-    return undefined;
-  };
-
   const readHistory = ({peerId, maxId}) => readMemoryHistory(store, events, peerId, maxId);
 
   return buildService('messages', context, {
@@ -28,9 +21,6 @@ export function createMemoryMessagesService(store, events, context) {
         isEnd: {top: messages.length >= filtered.length, bottom: true}
       };
     },
-    getMessageByPeer,
-    reloadMessage: getMessageByPeer,
-    reloadMessages: (peerId, mids) => mids.map((mid) => getMessageByPeer(peerId, mid)),
     getReplyTarget: ({peerId, replyTo}) => replyTo && getMessageByPeer(replyTo.peerId ?? peerId, replyTo.messageId),
     getReadMaxIdIfUnread: (peerId) => {
       const dialog = store.dialogs.get(peerId);
@@ -61,8 +51,9 @@ export function createMemoryMessagesService(store, events, context) {
       }
       return messages;
     },
-    getMessageById,
-    getMessageFromStorage: (key, mid) => getMessageByPeer(peerIdFromStorageKey(key), mid),
+    get: ({peerId, messageId, messageIds}) => messageIds ?
+      messageIds.map((id) => getMessageByPeer(peerId, id)) :
+      getMessageByPeer(peerId, messageId),
     generateMessageId: () => store.allocateMessageId(),
     canSend: ({peerId}) => Boolean(store.getPeer(peerId)),
     canEdit,
@@ -209,7 +200,6 @@ export function createMemoryMessagesService(store, events, context) {
     getTypings: (peerId) => store.typingsByPeer.get(peerId) ?? []
   }, {
     peek: getMessageByPeer,
-    peekMessageById: getMessageById,
     peekGroupsFirstMessage: (msg) => msg,
     peekMessagesByGroupedId: () => [],
     peekMidsByGroupedId: () => []

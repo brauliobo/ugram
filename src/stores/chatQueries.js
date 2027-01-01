@@ -9,7 +9,7 @@ export const globalPrivacyStore = defineSwrQuery({
 });
 
 export const scheduledMessagesStore = defineSwrQuery({
-  get: (peerId) => backend.messages.getScheduledMessages(peerId),
+  get: (peerId) => backend.messages.getScheduled({peerId}),
   key: (peerId) => peerId,
   name: 'scheduledMessages',
   subscribe: (invalidate) => {

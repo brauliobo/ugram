@@ -91,7 +91,7 @@ export default class SearchContextMenu {
         this.peerId = item.dataset.peerId.toPeerId();
         this.mid = +item.dataset.mid;
         this.isSelected = searchSuper.selection.isMidSelected(this.peerId, this.mid);
-        this.message = await backend.messages.getMessageByPeer(this.peerId, this.mid);
+        this.message = await backend.messages.get({peerId: this.peerId, messageId: this.mid});
         this.noForwards = searchSuper.selection.isSelecting ?
           this.searchSuper.selection.selectionForwardBtn.classList.contains('hide') :
           !backend.supports('messages.forward') || !(await backend.messages.canForward(this.message));

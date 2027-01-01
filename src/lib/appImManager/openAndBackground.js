@@ -112,7 +112,7 @@ export const openAndBackgroundMethods = {
     // handle t.me/username/thread or t.me/username/messageId
     if(lastMsgId && !threadId) {
       if(isForum) {
-        const message = await backend.messages.reloadMessage(peerId, lastMsgId);
+        const message = await backend.messages.get({peerId, messageId: lastMsgId, fresh: true});
         if(message) {
           threadId = options.threadId = backend.model.message.threadId(message, {isForum});
         } else {
@@ -193,7 +193,7 @@ export const openAndBackgroundMethods = {
         await backend.forums.getTopic({peerId: options.peerId, topicId: options.threadId});
         return await this.setInnerPeer(options);
       }
-      const message = await backend.messages.reloadMessage(options.peerId, options.threadId);
+      const message = await backend.messages.get({peerId: options.peerId, messageId: options.threadId, fresh: true});
       if(this.isPeerForbidden(options.peerId)) {
         toastNew({langPackKey: this.getInaccessibleChatLangKey(options.peerId, true)});
         return;

@@ -34,7 +34,7 @@ export default class PopupStarReaction {
   async construct() {
     const [peerTitleNode, message, privacy] = await Promise.all([
       wrapPeerTitle({peerId: this.peerId, plainText: true}),
-      backend.messages.getMessageByPeer(this.peerId, this.mid),
+      backend.messages.get({peerId: this.peerId, messageId: this.mid}),
       backend.reactions.getPaidPrivacy()
     ]);
     if(this.destroyed || this.popup.destroyed) return;

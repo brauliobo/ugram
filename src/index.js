@@ -572,7 +572,7 @@ async function routePopoutTarget() {
             peerId,
             lastMsgId: popout.mid
         });
-        const message = await backend.messages.getMessageByPeer(peerId, popout.mid)
+        const message = await backend.messages.get({peerId, messageId: popout.mid})
             .catch(() => undefined);
         if(message?.media) {
             const {default: AppMediaViewer} = await import('@components/mediaViewer');

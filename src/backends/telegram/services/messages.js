@@ -36,9 +36,6 @@ export const messagesBindings = Object.freeze({
   getHistory: ['appMessagesManager', 'getHistory'],
   getInboxReadMaxId: ['appMessagesManager', 'getInboxReadMaxId'],
   getAuthor: ['appMessagesManager', 'getMessageAuthor', (peerId, messageId) => [peerId.toChatId(), messageId]],
-  getMessageById: ['appMessagesManager', 'getMessageById'],
-  getMessageByPeer: ['appMessagesManager', 'getMessageByPeer'],
-  getMessageFromStorage: ['appMessagesManager', 'getMessageFromStorage'],
   getReactionsAndReadParticipants: ['appMessagesManager', 'getMessageReactionsListAndReadParticipants', ({message, limit, reaction, cursor, skipReadParticipants, skipReactions}) => [message, limit, reaction, cursor, skipReadParticipants, skipReactions]],
   getReadParticipants: ['appMessagesManager', 'getMessageReadParticipants'],
   getMessageWithCommentReplies: ['appMessagesManager', 'getMessageWithCommentReplies'],
@@ -51,9 +48,7 @@ export const messagesBindings = Object.freeze({
   getPinnedCount: ['appMessagesManager', 'getPinnedMessagesCount'],
   getReadMaxIdIfUnread: ['appMessagesManager', 'getReadMaxIdIfUnread'],
   getRichPage: ['appMessagesManager', 'getRichMessage'],
-  getScheduledMessageByPeer: ['appMessagesManager', 'getScheduledMessageByPeer'],
-  getScheduledMessages: ['appMessagesManager', 'getScheduledMessages'],
-  getScheduledMessagesStorage: ['appMessagesManager', 'getScheduledMessagesStorage'],
+  getScheduled: ['appMessagesManager', 'listScheduled'],
   getSearchCounters: ['appMessagesManager', 'getSearchCounters', ({peerId, filters, canCache, threadId}) => [peerId, filters, canCache, threadId]],
   getSearchCalendar: ['appMessagesManager', 'getSearchResultsCalendar', ({cursor, ...rest}) => [{...rest, offsetId: cursor}]],
   getSponsored: ['appMessagesManager', 'getSponsoredMessage'],
@@ -67,8 +62,6 @@ export const messagesBindings = Object.freeze({
   readAllHistory: ['appMessagesManager', 'readAllHistory'],
   readHistory: ['appMessagesManager', 'readHistory'],
   readMessages: ['appMessagesManager', 'readMessages'],
-  reloadMessage: ['appMessagesManager', 'reloadMessage'],
-  reloadMessages: ['appMessagesManager', 'reloadMessages'],
   report: ['appMessagesManager', 'reportMessages', ({peerId, messageIds, option, comment}) => [peerId, messageIds, option, comment]],
   reportMusicListen: ['appMessagesManager', 'reportMusicListen'],
   reportReadMetrics: ['appMessagesManager', 'reportReadMetrics'],
@@ -114,10 +107,16 @@ export function createMessagesService(context) {
         return undefined;
       }
     },
+    get({peerId, messageId, messageIds, fresh}) {
+      if(messageIds) {
+        const method = fresh ? 'reloadMessages' : 'getMessagesByPeer';
+        return invokeTelegramManager('appMessagesManager', method, [peerId, messageIds], context);
+      }
+      const method = fresh ? 'reloadMessage' : 'getMessageByPeer';
+      return invokeTelegramManager('appMessagesManager', method, [peerId, messageId], context);
+    },
     peekGroupsFirstMessage: (message) =>
       requireTelegramProxy('messages.peekGroupsFirstMessage').getGroupsFirstMessage(message),
-    peekMessageById: (messageId) =>
-      requireTelegramProxy('messages.peekMessageById').getMessageById(messageId),
     peek: (peerId, messageId) =>
       requireTelegramProxy('messages.peek').getMessageByPeer(peerId, messageId),
     peekMessagesByGroupedId: (groupedId) =>

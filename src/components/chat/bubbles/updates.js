@@ -56,7 +56,7 @@ export const BubblesUpdatesMixin = {
                         return;
                     const [message, originalMessage] = await Promise.all([
                         this.chat.getMessage(fullMid),
-                        replyMid && backend.messages.getMessageByPeer(replyToPeerId, replyMid)
+                        replyMid && backend.messages.get({peerId: replyToPeerId, messageId: replyMid})
                     ]);
                     if(!message)
                         return;
@@ -505,7 +505,7 @@ export const BubblesUpdatesMixin = {
             if(this.getBubble(fullTempMid) !== bubble)
                 return;
             bubble.classList.remove('is-outgoing');
-            const message = backend.messages.peekMessageById(+bubble.dataset.mid);
+            const message = backend.messages.peek(peerId, +bubble.dataset.mid);
             this.setBubbleSendingStatus(bubble, 'error', false, message);
             if(!message || !('repayRequest' in message) || !message.repayRequest)
                 return;

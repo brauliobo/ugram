@@ -723,14 +723,12 @@ export class MessagesSearchAndFetchingMixin {
       return this.getMessageFromStorage(this.getScheduledMessagesStorage(peerId), mid);
   }
 
-  getScheduledMessages(peerId, mids) {
-      if(mids !== undefined) {
-          return this.getScheduledMessagesByIds(peerId, mids);
+  listScheduled({peerId, messageIds, cachedOnly}) {
+      if(messageIds) {
+          return messageIds.map((id) => this.getScheduledMessageByPeer(peerId, id));
       }
-      if(this.appPeersManager.isMonoforum(peerId))
-          return;
       const storage = this.getScheduledMessagesStorage(peerId);
-      if(storage.size) {
+      if(cachedOnly || storage.size || this.appPeersManager.isMonoforum(peerId)) {
           return [...storage.keys()];
       }
       return this.fetchScheduledMessages(peerId);
@@ -738,7 +736,7 @@ export class MessagesSearchAndFetchingMixin {
 
   async fetchScheduledMessages(peerId) {
       if(!(await this.canSendToPeer(peerId)))
-          return;
+          return [];
       return this.apiManager.invokeApiSingle('messages.getScheduledHistory', {
           peer: this.appPeersManager.getInputPeerById(peerId),
           hash: ''
@@ -751,32 +749,6 @@ export class MessagesSearchAndFetchingMixin {
               return [...storage.keys()];
           }
           return [];
-      });
-  }
-
-  getScheduledMessagesByIds(peerId, mids) {
-      mids = (mids || []).filter((mid) => mid !== undefined && mid !== null);
-      if(!mids.length) {
-          return Promise.resolve({
-              _: 'messages.messages',
-              messages: [],
-              chats: [],
-              users: []
-          });
-      }
-      return this.apiManager.invokeApiSingleProcess({
-          method: 'messages.getScheduledMessages',
-          params: {
-              peer: this.appPeersManager.getInputPeerById(peerId),
-              id: mids.map((mid) => getServerMessageId(mid))
-          },
-          processResult: (result) => {
-              this.appUsersManager.saveApiUsers(result.users);
-              this.appChatsManager.saveApiChats(result.chats);
-              const storage = this.getScheduledMessagesStorage(peerId);
-              this.saveMessages(result.messages, {storage, isScheduled: true});
-              return result;
-          }
       });
   }
 

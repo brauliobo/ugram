@@ -154,7 +154,7 @@ export default async function wrapMessageActionTextNewUnsafe(options) {
       args.push('' + action.score);
       let gameTitle;
       if(message.reply_to_mid) {
-        const gameMessage = await accountBackend.messages.getMessageByPeer(message.peerId, message.reply_to_mid);
+        const gameMessage = await accountBackend.messages.get({peerId: message.peerId, messageId: message.reply_to_mid});
         const media = gameMessage?.media;
         if(backend.model.media.kind(media) === MediaKind.GAME && backend.model.media.isGame(media.game)) {
           gameTitle = media.game.title;
@@ -181,7 +181,7 @@ export default async function wrapMessageActionTextNewUnsafe(options) {
     }
     case MessageActionKind.PIN_MESSAGE: {
       const peerId = message.peerId;
-      const pinnedMessage = await accountBackend.messages.getMessageByPeer(peerId, message.reply_to_mid);
+      const pinnedMessage = await accountBackend.messages.get({peerId, messageId: message.reply_to_mid});
       args = [getNameDivHTML(message.fromId, plain, options.accountBackend)];
       if(!pinnedMessage) {
         langPackKey = 'ActionPinnedNoText';
@@ -281,10 +281,7 @@ export default async function wrapMessageActionTextNewUnsafe(options) {
       args = [price, getNameDivHTML(message.peerId, plain, options.accountBackend)];
       if(message.reply_to_mid) {
         const replyPeerId = backend.model.message.replyInfo(message)?.peerId;
-        const invoiceMessage = await accountBackend.messages.getMessageByPeer(
-          replyPeerId || message.peerId,
-          message.reply_to_mid
-        );
+        const invoiceMessage = await accountBackend.messages.get({peerId: replyPeerId || message.peerId, messageId: message.reply_to_mid});
         if(!invoiceMessage) {
           accountBackend.messages.getReplyTarget(message);
         } else {

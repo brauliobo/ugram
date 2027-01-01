@@ -402,6 +402,10 @@ export class MessagesStorageAndSavingMixin {
       return this.getMessageFromStorage(this.getHistoryMessagesStorage(peerId), messageId);
   }
 
+  getMessagesByPeer(peerId, messageIds) {
+      return messageIds.map((id) => this.getMessageByPeer(peerId, id));
+  }
+
   getMessageByPeerOrFromLogs(peerId, messageId) {
       if(!peerId) {
           return this.getMessageById(messageId);
