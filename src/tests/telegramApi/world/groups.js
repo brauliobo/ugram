@@ -120,7 +120,7 @@ export function fullFields(chat, viewerId) {
     _: 'channelFull',
     pFlags: {
       ...((admin || (chat.kind !== 'channel' && !chat.participantsHidden)) && {can_view_participants: true}),
-      ...(viewerId === chat.creatorId && {can_set_username: true}),
+      ...(viewerId === chat.creatorId && {can_set_username: true, can_delete_channel: true}),
       ...(chat.participantsHidden && {participants_hidden: true})
     },
     chat_photo: {_: 'photoEmpty', id: 0},

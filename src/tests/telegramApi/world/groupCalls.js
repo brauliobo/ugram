@@ -338,13 +338,13 @@ class GroupCalls {
     ++call.version;
 
     const updatesFor = (viewerId) => [
-      {_: 'updateGroupCall', pFlags: {}, ...(call.chat && {peer: call.chat.peer}), call: this.view(call, viewerId)},
       {
         _: 'updateGroupCallParticipants',
         call: this.input(call, viewerId),
         participants: [this.participantView(participant, viewerId)],
         version: call.version
       },
+      {_: 'updateGroupCall', pFlags: {}, ...(call.chat && {peer: call.chat.peer}), call: this.view(call, viewerId)},
       ...(call.chat ? [this.chatSyncUpdate(call.chat)] : [])
     ];
     this.publishToChat(call, updatesFor);
@@ -487,13 +487,13 @@ class GroupCalls {
 
     const leftSnapshot = {...p, left: true};
     const updatesFor = (viewerId) => [
-      {_: 'updateGroupCall', pFlags: {}, ...(call.chat && {peer: call.chat.peer}), call: this.view(call, viewerId)},
       {
         _: 'updateGroupCallParticipants',
         call: this.input(call, viewerId),
         participants: [this.participantView(leftSnapshot, viewerId)],
         version: call.version
       },
+      {_: 'updateGroupCall', pFlags: {}, ...(call.chat && {peer: call.chat.peer}), call: this.view(call, viewerId)},
       ...(call.chat ? [this.chatSyncUpdate(call.chat)] : [])
     ];
     this.publishToChat(call, updatesFor);

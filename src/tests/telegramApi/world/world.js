@@ -362,7 +362,10 @@ export class World extends Entities {
       ...(fwdFrom && {fwd_from: fwdFrom})
     };
     if(action) {
-      return {_: 'messageService', ...base, action};
+      const viewerAction = action.call?._ === 'inputGroupCall' ?
+        {...action, call: {...action.call, access_hash: this.accessHash(viewerId, action.call.id)}} :
+        action;
+      return {_: 'messageService', ...base, action: viewerAction};
     }
 
     return {

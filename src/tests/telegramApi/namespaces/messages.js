@@ -222,5 +222,10 @@ export default {
       return {_: 'messageViews', pFlags: {}, views: count, forwards: msg.forwards ?? 0};
     });
     return {_: 'messages.messageViews', views, chats: [], users: []};
+  },
+
+  'messages.getSponsoredMessages'({peer}, context) {
+    peerOf(context, peer);
+    return {_: 'messages.sponsoredMessagesEmpty'};
   }
 };

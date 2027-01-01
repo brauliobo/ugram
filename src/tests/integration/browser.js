@@ -42,6 +42,13 @@ for(const name of ['localStorage', 'sessionStorage']) {
   Object.defineProperty(globalThis, name, {configurable: true, value: globalThis.jsdom.window[name]});
 }
 
+// jsdom omits some SVG subclass globals that `instanceof` checks in DOM animation paths reference.
+for(const name of ['SVGImageElement', 'SVGForeignObjectElement', 'SVGUseElement']) {
+  if(typeof globalThis[name] === 'undefined') {
+    vi.stubGlobal(name, globalThis.jsdom?.window?.[name] || class {});
+  }
+}
+
 // Browsers number their timers; Node returns objects, which cannot cross the manager ports.
 // Closing a test page must also stop every pending timer, interval, animation frame, and
 // observer so app background work never outlives jsdom teardown.
