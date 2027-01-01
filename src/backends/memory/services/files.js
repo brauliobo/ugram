@@ -6,9 +6,8 @@ export function createMemoryFilesService(store, _events, context) {
     return Object.freeze({url, downloaded: url ? 1 : 0, type: 'image/png'});
   };
 
-  return buildService('files', context, {
+  return buildService(context, {
     getMediaUrl: ({media} = {}) => getCacheContext(media).url,
-    download: ({media, output} = {}) => (output === 'void' ? undefined : getCacheContext(media).url),
-    getPhoto: (id) => store.files.get(id)
+    download: ({media, output} = {}) => (output === 'void' ? undefined : getCacheContext(media).url)
   });
 }

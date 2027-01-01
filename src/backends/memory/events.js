@@ -31,7 +31,7 @@ export function createMemoryEvents() {
   }
 
   return Object.freeze({
-    on,
+    subscriptions: Object.freeze({on}),
     dispatch
   });
 }

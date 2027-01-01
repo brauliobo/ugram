@@ -26,13 +26,12 @@ import apiManagerProxy, {createTelegramHistorySource} from '@lib/apiManagerProxy
 import MTProtoMessagePort from '@lib/mainWorker/mainMessagePort';
 import rootScope from '@lib/rootScope';
 
-function withoutMethod(domain, method) {
-  const provider = createTelegramProvider();
+function withMethod(provider, domain, method, implementation) {
   return {
     ...provider,
     createService(name, context) {
       const service = provider.createService(name, context);
-      return name === domain ? {...service, [method]: undefined} : service;
+      return name === domain ? {...service, [method]: implementation} : service;
     }
   };
 }
@@ -111,9 +110,19 @@ describe('backend contract & Telegram provider', () => {
   });
 
   it('rejects missing core methods, declared feature methods and peeks', () => {
+    const withoutMethod = (domain, method) => withMethod(createTelegramProvider(), domain, method, undefined);
     expect(() => validateProvider(withoutMethod('messages', 'sendText'))).toThrow(/domain "messages".*sendText/i);
     expect(() => registerProvider(withoutMethod('stories', 'getAllStories'))).toThrow(/domain "stories".*getAllStories/i);
     expect(() => validateProvider(withoutMethod('peers', 'peek'))).toThrow(/domain "peers".*peek/i);
+  });
+
+  it('rejects misplaced service methods and methods with undeclared features', () => {
+    const memory = createMemoryProvider();
+    const telegram = createTelegramProvider();
+    const files = withMethod(memory, 'files', 'getPhoto', telegram.createService('files', {accountNumber: 1}).getPhoto);
+    const users = withMethod(memory, 'users', 'getMyId', memory.createService('session', {accountNumber: 1}).getMyId);
+    expect(() => registerProvider(files)).toThrow(/files.*getPhoto.*files.lookup/);
+    expect(() => registerProvider(users)).toThrow(/users.*getMyId/);
   });
 
   it('requires events, feature constants and the model of each declared feature', () => {

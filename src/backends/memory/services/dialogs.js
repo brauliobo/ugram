@@ -10,7 +10,7 @@ export function createMemoryDialogsService(store, events, context) {
     return dialog;
   }
 
-  return buildService('dialogs', context, {
+  return buildService(context, {
     list: store.getDialogs,
     get: ({peerId}) => store.dialogs.get(peerId),
     getNext: ({currentPeerId, forward, folderId, visiblePeerIds}) => {

@@ -107,6 +107,16 @@ export function validateProvider(provider) {
       continue;
     }
 
+    for(const [method, implementation] of Object.entries(service)) {
+      if(typeof implementation !== 'function') continue;
+      const feature = contract.methods[method]?.feature;
+      if(!feature) {
+        errors.push(`domain "${domain}" implements undeclared method "${method}"`);
+      } else if(!featureSet.has(feature)) {
+        errors.push(`domain "${domain}" implements "${method}" without declaring feature "${feature}"`);
+      }
+    }
+
     const missing = [];
     for(const method of requiredMethods) {
       if(typeof service[method] !== 'function') {

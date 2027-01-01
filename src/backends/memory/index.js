@@ -2,7 +2,6 @@ import {LOCAL_STATE_INIT} from '@/backends/shared/localState';
 import {AuthStateKind} from '@backend/model';
 import {AuthStepKind} from '@backend/contract/auth';
 import {createMemoryHistorySource} from './historySource';
-import {BACKEND_EVENTS} from '@backend/contract/events';
 import {createMemoryEvents} from './events';
 import memoryModel from './model/index';
 import {MEMORY_ENTITY_TYPE_CHECKS} from './model/entityTypes';
@@ -61,13 +60,6 @@ export function createMemoryProvider(options = {}) {
     return store.appendMessage(msg);
   }
 
-  function receiveTyping(peerId, userId, actionKind = 'typing') {
-    const typings = deepFreeze([{userId, action: {entityType: MEMORY_ENTITY_TYPES.TYPING_ACTION, actionKind}}]);
-    store.typingsByPeer.set(peerId, typings);
-    events.dispatch(BACKEND_EVENTS.PEER_TYPINGS, {peerId, typings});
-    return typings;
-  }
-
   return {
     id: options.id ?? 'memory',
     features: MEMORY_FEATURES,
@@ -83,7 +75,7 @@ export function createMemoryProvider(options = {}) {
     supports: (feature) => MEMORY_FEATURES.includes(feature),
     model: memoryModel,
     entityTypes: MEMORY_ENTITY_TYPE_CHECKS,
-    events,
+    events: events.subscriptions,
     constants: Object.freeze({}),
     createService(domain, context) {
       if(domain === 'auth') {
@@ -99,8 +91,7 @@ export function createMemoryProvider(options = {}) {
     store,
     receiveMessage,
     receiveEdit: store.editMessage,
-    receiveDelete: store.deleteMessages,
-    receiveTyping
+    receiveDelete: store.deleteMessages
   };
 }
 

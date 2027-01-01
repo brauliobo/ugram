@@ -3,7 +3,7 @@ import {makeMemoryUser} from '../entities';
 import {buildService} from './helpers';
 
 export function createMemoryUsersService(store, events, context) {
-  return buildService('users', context, {
+  return buildService(context, {
     setOnline: (offline) => {
       const user = makeMemoryUser({...store.users.get(store.myId), status: offline ? 'offline' : 'online'});
       store.putUser(user);

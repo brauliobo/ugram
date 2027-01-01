@@ -1,9 +1,8 @@
-import {describe, expect, it} from 'vitest';
+import {describe, expect, it, onTestFinished} from 'vitest';
 import '@helpers/peerIdPolyfill';
 import {BACKEND_EVENTS} from '@backend/contract/events';
 import {PeerStatusKind} from '@backend/model';
-import {resolveProviderModel} from '@backend/model/checked';
-import {buildModel} from '@backend/runtime';
+import backend, {createAccountRef, registerProvider, unregisterProvider} from '@backend';
 import {AvatarNew} from '@components/avatarNew';
 import getPeerTitle from '@components/wrappers/getPeerTitle';
 import getPeerInitials from '@components/wrappers/getPeerInitials';
@@ -11,20 +10,9 @@ import {getProfileInitials, getProfilePeerName} from '@components/profile/profil
 import {createMemoryProvider} from './index';
 
 function createMemoryView(provider) {
-  const ctx = Object.freeze({accountNumber: 1, all: false, ack: false});
-  return {
-    model: buildModel(provider.id, resolveProviderModel(provider), new Set(provider.features)),
-    events: provider.events,
-    constants: provider.constants,
-    session: provider.createService('session', ctx),
-    users: provider.createService('users', ctx),
-    peers: provider.createService('peers', ctx),
-    chats: provider.createService('chats', ctx),
-    dialogs: provider.createService('dialogs', ctx),
-    messages: provider.createService('messages', ctx),
-    profile: provider.createService('profile', ctx),
-    files: provider.createService('files', ctx)
-  };
+  registerProvider(provider);
+  onTestFinished(() => unregisterProvider(provider.id));
+  return backend.for(createAccountRef({providerId: provider.id, accountId: 1}));
 }
 
 describe('UI contract tests on memory provider (non-TL frozen entities)', () => {

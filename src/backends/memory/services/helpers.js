@@ -6,7 +6,7 @@ export function subscribeByPeer(subscribers) {
   };
 }
 
-export function buildService(domain, context, implementedMethods = {}, synchronousMethods = {}) {
+export function buildService(context, implementedMethods = {}, synchronousMethods = {}) {
   const ack = Boolean(context?.ack);
   const service = {};
 

@@ -7,7 +7,7 @@ export function createMemoryMessagesService(store, events, context) {
   const canEdit = (msg) => msg?.entityType === MEMORY_ENTITY_TYPES.MESSAGE && msg.flags.outgoing;
   const getMessageByPeer = (peerId, mid) => store.messagesByPeer.get(peerId)?.get(mid);
 
-  return buildService('messages', context, {
+  return buildService(context, {
     getHistory: ({peerId, beforeId, afterId, aroundId, inclusive, oldestFirst, offsetDate, limit = 50}) => {
       const all = store.getOrderedMessages(peerId);
       const anchor = aroundId ?? afterId ?? beforeId;

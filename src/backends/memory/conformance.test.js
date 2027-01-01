@@ -416,6 +416,8 @@ describe('memory provider vertical slice & non-TL invariants', () => {
     onTestFinished(() => unregisterProvider(provider.id));
     const {messages, dialogs, events} = backend.for(createAccountRef({providerId: provider.id, accountId: 1}));
     const changes = [];
+    expect(provider.events.dispatch).toBeUndefined();
+    expect(events.dispatch).toBeUndefined();
     const replacements = [];
     const edits = [];
     const deletions = [];

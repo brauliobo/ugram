@@ -28,7 +28,7 @@ export function createMemoryChatsService(store, events, context) {
     return missing;
   };
 
-  return buildService('chats', context, {
+  return buildService(context, {
     getParticipant: (peerId, memberPeerId) => {
       const participant = store.members.get(peerId).get(memberPeerId);
       if(!participant) throw new Error('Not a member');

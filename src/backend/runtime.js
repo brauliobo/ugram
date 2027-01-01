@@ -69,7 +69,7 @@ function buildProviderView(provider, {accountNumber, all, ack}) {
     providerId: provider.id,
     model: buildModel(provider.id, import.meta.env.PROD ? provider.model : resolveProviderModel(provider), featureSet),
     constants: provider.constants,
-    events,
+    events: Object.freeze({on: events.on.bind(events)}),
     supports(feature) {
       return featureSet.has(feature);
     }

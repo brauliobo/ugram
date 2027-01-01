@@ -2,7 +2,7 @@ import {buildService, subscribeByPeer} from './helpers';
 
 export function createMemoryPeersService(store, _events, context) {
   const peek = (peerId) => store.getPeer(peerId);
-  return buildService('peers', context, {
+  return buildService(context, {
     get: (peerId) => peek(peerId),
     resolveFromMessage: ({peerId}) => store.getPeer(peerId)
   }, {

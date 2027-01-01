@@ -22,13 +22,11 @@ export function createMemorySessionService(store, events, context) {
     reactionsPerMessage: 11
   });
 
-  return buildService('session', context, {
+  return buildService(context, {
     start: () => setConnection(ConnectionState.CONNECTED),
     stop: () => setConnection(ConnectionState.CLOSED),
     logOut: store.auth.logOut,
     getMyId: () => store.myId,
-    getPremium: () => Boolean(store.users.get(store.myId)?.flags?.premium),
-    hasAnyAccountPremium: () => Boolean(store.users.get(store.myId)?.flags?.premium),
     getConnectionStatus: () => store.connection,
     getAvailability: () => availability,
     getFreeze: () => undefined,
@@ -36,13 +34,11 @@ export function createMemorySessionService(store, events, context) {
     getLimits: () => limits
   }, {
     peekMyId: () => store.myId,
-    peekPremium: () => Boolean(store.users.get(store.myId)?.flags?.premium),
     peekAvailability: () => availability,
     peekExternalLinkAction: () => undefined,
     peekFreeze: () => undefined,
     peekIsTrustedWebPageUrl: () => true,
     peekLimits: () => limits,
-    peekConnectionStatus: () => store.connection,
-    peekPremiumFeaturesHidden: () => true
+    peekConnectionStatus: () => store.connection
   });
 }
