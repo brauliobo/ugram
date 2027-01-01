@@ -740,20 +740,35 @@ export default {
   'upload.getFile'(params, context) {
     const {location, offset, limit} = params;
     const {world, me, error} = context;
-    if(location?._ === 'inputPhotoFileLocation' || location?._ === 'inputPeerPhotoFileLocation') {
-      const targetId = location._ === 'inputPeerPhotoFileLocation' ?
-        world.peerFromInput(me, location.peer, error).user_id ?? me :
-        me;
-      const photoId = location._ === 'inputPeerPhotoFileLocation' ? location.photo_id : location.id;
-      const state = settingsState(world, targetId);
-      const entry = state.photos.find((item) => String(item.id) === String(photoId));
-      const bytes = entry?._bytes ?? new Uint8Array([0x89, 0x50, 0x4e, 0x47]);
-      return {
-        _: 'upload.file',
-        type: {_: 'storage.filePng'},
-        mtime: world.now,
-        bytes: bytes.slice(Number(offset), Number(offset) + limit)
-      };
+    if(location?._ === 'inputPeerPhotoFileLocation') {
+      const resolved = world.peerFromInput(me, location.peer, error);
+      if(resolved.user_id) {
+        const state = settingsState(world, resolved.user_id);
+        const entry = state.photos.find((item) => String(item.id) === String(location.photo_id));
+        if(entry?._bytes) {
+          return {
+            _: 'upload.file',
+            type: {_: 'storage.filePng'},
+            mtime: world.now,
+            bytes: entry._bytes.slice(Number(offset), Number(offset) + limit)
+          };
+        }
+      }
+    }
+    if(location?._ === 'inputPhotoFileLocation') {
+      for(const userId of world.users.keys()) {
+        const state = settingsState(world, userId);
+        const entry = state.photos.find((item) => String(item.id) === String(location.id)) ||
+          (state.fallbackPhoto && String(state.fallbackPhoto.id) === String(location.id) ? state.fallbackPhoto : undefined);
+        if(entry?._bytes) {
+          return {
+            _: 'upload.file',
+            type: {_: 'storage.filePng'},
+            mtime: world.now,
+            bytes: entry._bytes.slice(Number(offset), Number(offset) + limit)
+          };
+        }
+      }
     }
     return upload['upload.getFile'](params, context);
   },

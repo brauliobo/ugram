@@ -172,7 +172,9 @@ var I18n;
         return loadLangPack(langCode, web, ignoreCache).then(([langPack1, localLangPack1, localLangPack2, countries]) => {
             const pack = backend.model.auth.langPackDetails(langPack1);
             const local = formatLocalStrings(localLangPack2.default, formatLocalStrings(localLangPack1.default));
-            const strings = TEST_LOCAL ? pack.strings.concat(local) : local.concat(pack.strings);
+            const strings = TEST_LOCAL && langCode === App.langPackCode ?
+                mergeLangPackStrings(pack.strings, local) :
+                mergeLangPackStrings(local, pack.strings);
             return saveLangPack(backend.model.auth.createLangPack({
                 ...pack,
                 version: pack.version || App.langPackVersion,
@@ -537,6 +539,11 @@ export function join(elements, useLast = true, plain) {
     });
     return plain ? joined.join('') : joined;
 }
+function mergeLangPackStrings(base, changes) {
+    const strings = new Map(base.map((entry) => [entry.key, entry]));
+    for(const entry of changes) strings.set(entry.key, entry);
+    return Array.from(strings.values());
+}
 export async function handleUpdateLangPack(difference) {
     const diff = backend.model.auth.langPackDetails(difference);
     if (diff.langCode !== I18n.getLastRequestedLangCode()) return;
@@ -546,13 +553,11 @@ export async function handleUpdateLangPack(difference) {
         void checkLangPackForUpdates();
         return;
     }
-    const strings = new Map(stored.strings.map((entry) => [entry.key, entry]));
-    for (const entry of diff.strings) strings.set(entry.key, entry);
     await I18n.saveLangPack(backend.model.auth.createLangPack({
         ...stored,
         version: diff.version,
         fromVersion: diff.fromVersion,
-        strings: Array.from(strings.values())
+        strings: mergeLangPackStrings(stored.strings, diff.strings)
     }), true);
 }
 export function handleUpdateLangPackTooLong(langCode) {

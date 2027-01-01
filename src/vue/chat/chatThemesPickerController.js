@@ -70,9 +70,7 @@ export function createChatThemesPickerController(options) {
         }
         if(item.player.paused)
             item.player.stop(true);
-        const playerEl = Array.isArray(item.player.el) ? item.player.el[0] : item.player.el;
-        if(!playerEl?.style)
-            return;
+        const playerEl = item.player.el[0];
         playerEl.style.transform = 'scale(1.25)';
         let resetTimer;
         const onFrameNo = lastOnFrameNo = (frameNo) => {

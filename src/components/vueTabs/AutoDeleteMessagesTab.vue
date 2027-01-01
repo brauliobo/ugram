@@ -113,6 +113,7 @@ onMounted(() => {
     saveButton.append(Icon('check'));
     saveButton.addEventListener('click', () => void saveSettings());
     props.tab.header.append(saveButton);
+    updateSaveButton();
     props.tab.setConfirmationGuard(confirmClose);
 });
 onBeforeUnmount(() => {

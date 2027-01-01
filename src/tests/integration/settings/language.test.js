@@ -55,6 +55,7 @@ it('switches interface language, handles unsupported pack and live updates, togg
   world.langVersions = {en: 1, es: 1, ar: 1};
   world.langStrings = {
     es: {
+      LanguageName: 'Español',
       TranslateMessages: 'Traducir mensajes',
       Search: 'Buscar'
     },
@@ -123,16 +124,18 @@ it('switches interface language, handles unsupported pack and live updates, togg
 
   // Return to Overview, verify persisted Spanish selection on reopen, then switch time format in General Settings.
   await closeActiveLeftTab(user);
-  await user.see('[data-testid="settings-row-language"]', 'Spanish');
+  await user.see('[data-testid="settings-row-language"]', 'Español');
 
   await user.click('[data-testid="settings-row-general"]');
   await user.see('[data-testid="general-settings"]');
   (await user.see('[data-testid="general-time-h12"] input')).click();
-  await user.see('[data-testid="general-time-h12"]', /AM|PM/i);
-  const bubbleTime12 = (await user.see('.bubble .time-inner')).textContent;
+  await user.see('[data-testid="general-time-h12"]', 'M');
+  expect((await user.see('[data-testid="general-time-h12"]')).textContent).toMatch(/AM|PM/i);
+  const bubbleTime12 = (await user.see('.bubble .time-inner', 'M')).textContent;
   expect(bubbleTime12).toMatch(/AM|PM/i);
 
   (await user.see('[data-testid="general-time-h23"] input')).click();
+  await user.gone('.bubble .time-inner', 'M');
   const bubbleTime24 = (await user.see('.bubble .time-inner')).textContent;
   expect(bubbleTime24).not.toMatch(/AM|PM/i);
 

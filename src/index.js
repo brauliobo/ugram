@@ -561,7 +561,9 @@ window['showIconLibrary'] = async () => {
     }
     // * handle multi-tab language change (will occur extra time in the original tab though)
     host.events.on(HOST_EVENTS.LANGUAGE_CHANGE, (langCode) => {
-        I18n.getLangPackAndApply(langCode);
+        if(I18n.getLastAppliedLangCode() !== langCode) {
+            I18n.getLangPackAndApply(langCode);
+        }
     });
     console.log('got state, time:', performance.now() - perf);
     appChatBackground.attach();
