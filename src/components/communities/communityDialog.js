@@ -4,6 +4,7 @@ import mountCommunityChildBadge from '@components/communities/communityChildBadg
 import {i18n} from '@lib/langPack';
 import formatNumber from '@helpers/number/formatNumber';
 import getDialogMentionBadgeState from '@helpers/dialogMentionBadgeState';
+import {getPeerAccessor} from '@stores/peers';
 import {communitiesStore} from '@stores/communities';
 import styles from '@components/communities/communityDialog.module.scss';
 import backend from '@backend';
@@ -88,13 +89,32 @@ export function createCommunityDialogListElement(manager, communityId) {
   return dialogElement;
 }
 
-export function attachCommunityChildBadge(dialogElement, peerId) {
+function mountChildBadge(listEl, peerId, communityId) {
   const host = document.createElement('div');
   host.classList.add(styles.ChildBadgeHost);
-  const mount = mountCommunityChildBadge(host, peerId);
-  dialogElement.middlewareHelper.onDestroy(() => {
+  const mount = mountCommunityChildBadge(host, peerId, communityId);
+  listEl.append(host);
+  return () => {
     mount.unmount();
     host.remove();
+  };
+}
+
+export function attachCommunityChildBadge(dialogElement, peerId) {
+  const peer = getPeerAccessor(peerId);
+  let communityId;
+  let dispose;
+  const update = (value) => {
+    const next = backend.model.peer.linkedCommunityId(value);
+    if(next === communityId) return;
+    dispose?.();
+    communityId = next;
+    dispose = next && mountChildBadge(dialogElement.dom.listEl, peerId, next);
+  };
+  const unsubscribe = peer.subscribe(update);
+  update(peer());
+  dialogElement.middlewareHelper.onDestroy(() => {
+    unsubscribe();
+    dispose?.();
   });
-  dialogElement.dom.listEl.append(host);
 }

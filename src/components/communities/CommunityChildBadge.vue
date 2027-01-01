@@ -1,35 +1,28 @@
 <script setup>
 import {computed} from 'vue';
-import backend from '@backend';
 import {createI18nAdapter} from '@/vue/adapters';
-import usePeers from '@/vue/composables/usePeers';
 import Icon from '@/vue/common/display/Icon.vue';
 import host, {HOST_EVENTS} from '@/host';
 
 const props = defineProps({
   peerId: {type: Number, required: true},
-  peersAdapter: {type: Object, required: false}
+  communityId: {type: Number, required: true}
 });
 const i18n = createI18nAdapter();
-const {peer} = usePeers({adapter: props.peersAdapter});
-const peerAccessor = peer(() => props.peerId);
-const communityId = computed(() => backend.model.peer.linkedCommunityId(peerAccessor.value));
 const label = computed(() => i18n.t('Community.Chats'));
 
 function openCommunity(event) {
   event.preventDefault();
   event.stopPropagation();
-  if(!communityId.value) return;
   host.events.emit(HOST_EVENTS.OPEN_COMMUNITY_FORUM, {
     childPeerId: props.peerId,
-    communityId: communityId.value
+    communityId: props.communityId
   });
 }
 </script>
 
 <template lang="pug">
 button.community-child-badge.dialog-avatar-corner-badge(
-  v-if="communityId"
   type="button"
   data-dialog-list-action="true"
   :aria-label="label"

@@ -116,21 +116,7 @@ it('browses a community from chat list, previews, joins, inherits mute, toggles 
   await user.click('body');
   await user.gone('.toast.is-visible');
 
-  // Open community forum tab from channel header/chip or re-collapse; first open via direct collapse toggle on community or uncollapsed state:
-  // Re-collapse community by visiting its CommunityForumTab via peer selector or world updateChannel? Wait: open via search/link or community-child-badge?
-  // Note uncollapse hides community row; let's check clicking community badge or context menu isn't there when uncollapsed, so open CommunityForumTab by clicking any community badge or re-collapsing.
-  const childBadge = document.querySelector(`.chatlist-chat[data-peer-id="${-general.id}"] [data-community-id]`);
-  if(childBadge) {
-    for(const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click']) {
-      childBadge.dispatchEvent(new MouseEvent(type, {bubbles: true, cancelable: true, button: 0}));
-    }
-  } else {
-    // Re-collapse via server updateChannel if no clickable badge exists when uncollapsed
-    community.collapsedInDialogs = true;
-    world.publish(alice.id, {_: 'updateChannel', channel_id: community.id});
-    await user.see(communitySel);
-    await user.click(communitySel);
-  }
+  await user.click(`.chatlist-chat[data-peer-id="${-general.id}"] .community-child-badge`);
   await user.see('[data-testid="community-forum-surface"][data-ready="true"]');
   await server.request('channels.getFullChannel', (p) => p.channel?.channel_id === community.id);
 

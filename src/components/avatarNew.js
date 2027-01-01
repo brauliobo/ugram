@@ -72,28 +72,9 @@ function storyGradient(context, size, close) {
   return gradient;
 }
 
-export function StoriesSegments(props = {}) {
-  const size = props.size || 54;
-  const dimensions = calculateSegmentsDimensions(size);
+function createStoryRing(props) {
+  const dimensions = calculateSegmentsDimensions(props.size || 54);
   const dashedCircle = new DashedCircle();
-  if(!dashedCircle.prepare || !dashedCircle.canvas) {
-    let segments;
-    let hasSetSegments = false;
-    return {
-      setStoriesSegments(next) {
-        const normalized = next?.length ? next.map((segment) => ({...segment})) : undefined;
-        if(hasSetSegments && deepEqual(segments, normalized)) {
-          return false;
-        }
-        hasSetSegments = true;
-        segments = normalized;
-        props.onStatus?.(!!segments?.length);
-        return true;
-      },
-      storyDimensions: () => segments?.length ? dimensions : undefined,
-      storiesCircle: () => undefined
-    };
-  }
   dashedCircle.prepare({
     radius: dimensions.size / 2,
     gap: 4 * dimensions.multiplier,
@@ -105,22 +86,8 @@ export function StoriesSegments(props = {}) {
   canvas.style.setProperty('--offset', `${(dimensions.totalSvgSize - dimensions.size) / -2}px`);
   const container = document.createElement('div');
   container.className = 'avatar-stories-container';
-  let segments;
-  let hasSetSegments = false;
-  let simple;
 
-  const getStatus = () => {
-    const firstClose = segments?.find((segment) => segment.type === 'close');
-    return (firstClose || segments?.find((segment) => segment.type === 'unread') || segments?.[0])?.type;
-  };
-
-  const render = () => {
-    if(!segments?.length) {
-      container.replaceChildren();
-      simple = undefined;
-      props.onStatus?.(false);
-      return;
-    }
+  const render = (segments) => {
     const firstClose = segments.find((segment) => segment.type === 'close');
     const unreadAsClose = !!firstClose;
     let unreadGradient;
@@ -141,14 +108,20 @@ export function StoriesSegments(props = {}) {
     dashedCircle.render(normalized);
     container.replaceChildren(canvas);
     if(props.isStoryFolded !== undefined || props.simple) {
-      simple = document.createElement('div');
-      simple.className = classNames('avatar-stories-simple', `is-${getStatus()}`);
+      const status = firstClose || segments.find((segment) => segment.type === 'unread') || segments[0];
+      const simple = document.createElement('div');
+      simple.className = classNames('avatar-stories-simple', `is-${status.type}`);
       container.append(simple);
       if(props.simple) container.replaceChildren(simple);
     }
-    props.onStatus?.(true);
   };
+  return {container, dimensions, render};
+}
 
+export function StoriesSegments(props = {}) {
+  let ring;
+  let segments;
+  let hasSetSegments = false;
   return {
     setStoriesSegments(next) {
       const normalized = next?.length ? next.map((segment) => ({...segment})) : undefined;
@@ -157,11 +130,17 @@ export function StoriesSegments(props = {}) {
       }
       hasSetSegments = true;
       segments = normalized;
-      render();
+      if(segments) {
+        ring ??= createStoryRing(props);
+        ring.render(segments);
+      } else {
+        ring?.container.replaceChildren();
+      }
+      props.onStatus?.(!!segments);
       return true;
     },
-    storyDimensions: () => segments?.length ? dimensions : undefined,
-    storiesCircle: () => segments?.length ? container : undefined
+    storyDimensions: () => segments && ring.dimensions,
+    storiesCircle: () => segments && ring.container
   };
 }
 
