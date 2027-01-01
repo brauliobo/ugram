@@ -1,4 +1,4 @@
-import {fullFields} from '../world/groups';
+import {adminRights, fullFields, role} from '../world/groups';
 import {channelOf} from './channelsGroups';
 
 export default {
@@ -41,5 +41,50 @@ export default {
   'channels.deleteMessages'({channel, id}, context) {
     const {pts, ptsCount} = context.world.deleteFromChannel(channelOf(context, channel).id, id);
     return {_: 'messages.affectedMessages', pts, pts_count: ptsCount};
+  },
+
+  'channels.getParticipants'({channel, filter, offset, limit}, context) {
+    const {world, me} = context;
+    const chat = channelOf(context, channel);
+    let userIds = [...chat.members];
+    if(filter?._ === 'channelParticipantsAdmins') {
+      userIds = userIds.filter((id) => id === chat.creatorId || adminRights(chat, id));
+    } else if(filter?._ === 'channelParticipantsBots') {
+      userIds = userIds.filter((id) => world.users.get(id)?.bot);
+    } else if(filter?._ === 'channelParticipantsSearch' && filter.q) {
+      const q = filter.q.toLowerCase();
+      userIds = userIds.filter((id) => (world.users.get(id)?.firstName || '').toLowerCase().includes(q));
+    }
+    const page = userIds.slice(offset, offset + limit);
+    const participants = page.map((userId) => {
+      const {inviterId, date, rank} = role(chat, userId);
+      const admin = adminRights(chat, userId);
+      if(userId === chat.creatorId) {
+        return {_: 'channelParticipantCreator', pFlags: {}, user_id: userId, admin_rights: admin, ...(rank && {rank})};
+      }
+      if(admin) {
+        return {
+          _: 'channelParticipantAdmin',
+          pFlags: {...(userId === me && {self: true}), can_edit: true},
+          user_id: userId,
+          ...(userId === me && {inviter_id: inviterId}),
+          promoted_by: chat.creatorId,
+          date,
+          admin_rights: admin,
+          ...(rank && {rank})
+        };
+      }
+      if(userId === me) {
+        return {_: 'channelParticipantSelf', pFlags: {}, user_id: userId, inviter_id: inviterId, date, ...(rank && {rank})};
+      }
+      return {_: 'channelParticipant', pFlags: {}, user_id: userId, date, ...(rank && {rank})};
+    });
+    return {
+      _: 'channels.channelParticipants',
+      count: userIds.length,
+      participants,
+      chats: [],
+      users: page.map((id) => world.userView(me, id))
+    };
   }
 };
