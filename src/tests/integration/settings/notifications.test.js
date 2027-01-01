@@ -4,6 +4,7 @@ import {installServiceWorker} from '../../fakes/serviceWorker';
 import {installMedia} from '../../fakes/media';
 import {boot} from '../app';
 import {peerUser} from '../chat';
+import {seeChatMuted} from '../chatlist/helpers';
 import {TelegramServer} from '../../telegramApi/server';
 import {setNotifySettings} from '../../telegramApi/world/chatlist';
 import {chooseSelectOption, closeActiveLeftTab, closeSettings, openSettings, toggleCheckbox} from './helpers';
@@ -122,14 +123,17 @@ it('manages web notifications, per-type and per-chat settings, reactions, ringto
   await closeSettings(user);
 
   // Unmute Bob (per-chat exception overriding muted private chats), then mute Bob again via PopupMute.
+  await seeChatMuted(server, 'Bob');
   await user.contextMenu('.chatlist-chat', 'Bob');
   await user.click('.btn-menu.active .btn-menu-item', 'Unmute');
   const peerUnmuteReq = await server.request('account.updateNotifySettings', (p) => p.peer?._ === 'inputNotifyPeer' && p.peer.peer?.user_id === bob.id && p.settings?.mute_until === 0);
   expect(peerUnmuteReq.params.settings.mute_until).toBe(0);
+  await seeChatMuted(server, 'Bob', false);
 
   await user.contextMenu('.chatlist-chat', 'Bob');
   await user.click('.btn-menu.active .btn-menu-item', 'Mute');
   await user.click('[data-testid="mute-confirm"]');
   const peerMuteReq = await server.request('account.updateNotifySettings', (p) => p.peer?._ === 'inputNotifyPeer' && p.peer.peer?.user_id === bob.id && Number(p.settings?.mute_until) > 0);
   expect(peerMuteReq.params.settings.mute_until).toBeGreaterThan(0);
+  await seeChatMuted(server, 'Bob');
 });
