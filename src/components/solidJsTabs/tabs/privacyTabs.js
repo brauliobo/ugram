@@ -3,10 +3,8 @@ import {i18n} from '@lib/langPack';
 import {scaffoldVueTab} from '@components/vueTabs/scaffoldVueTab';
 import {scaffoldVueTabEventable} from '@components/vueTabs/scaffoldVueTabEventable';
 import {tabRegistry} from '@components/solidJsTabs/tabRegistry';
-import rootScope from '@lib/rootScope';
 import {createPasscodeActions} from '@lib/passcode/actions';
 import {setQuizHint} from '@components/quizHint';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import {PRIVACY_NAVIGATION_TARGETS} from '@components/vueTabs/privacyAndSecurityNavigationTargets';
 import {createAppSettingsContract} from '@lib/appSettingsContract';
 import {toastNew} from '@components/toast';
@@ -72,8 +70,6 @@ export const AppPasscodeLockTab = scaffoldVueTab({
   getComponentModule: () => import('@components/vueTabs/PasscodeLockTab.vue'),
   getComponentProps: function() {
     const actions = createPasscodeActions({
-      rootScope,
-      apiManagerProxy,
       setAppSettings: appSettingsContract.set
     });
     const owner = this;

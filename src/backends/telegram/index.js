@@ -25,7 +25,6 @@ import {createCommunitiesService, communitiesBindings} from './services/communit
 import {createPrivacyService, privacyBindings} from './services/privacy';
 import {createAccountService, accountBindings} from './services/account';
 import {createSettingsService, settingsBindings} from './services/settings';
-import {createSecurityService, securityBindings} from './services/security';
 import {createSessionService, sessionBindings} from './services/session';
 import {createStatisticsService, statisticsBindings} from './services/statistics';
 import {createTranslationsService, translationsBindings} from './services/translations';
@@ -64,7 +63,6 @@ const SERVICE_FACTORIES = Object.freeze({
   privacy: createPrivacyService,
   account: createAccountService,
   settings: createSettingsService,
-  security: createSecurityService,
   session: createSessionService,
   statistics: createStatisticsService,
   translations: createTranslationsService,
@@ -107,7 +105,6 @@ export const TELEGRAM_SERVICE_BINDINGS = Object.freeze({
   privacy: privacyBindings,
   account: accountBindings,
   settings: settingsBindings,
-  security: securityBindings,
   session: sessionBindings,
   statistics: statisticsBindings,
   translations: translationsBindings,

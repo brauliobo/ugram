@@ -5,6 +5,7 @@ import {addShortcutListener} from '@helpers/shortcutListener';
 import {getAppWindow} from '@helpers/appWindow';
 import appImManager from '@lib/appImManager';
 import backend, {BACKEND_EVENTS} from '@backend';
+import host from '@/host';
 
 export default function useLockScreenShortcut() {
   const listenerSetter = new ListenerSetter();
@@ -37,7 +38,7 @@ export default function useLockScreenShortcut() {
 
       event.preventDefault();
       PasscodeLockScreenController.lock(true, () => {
-        backend.security.lock();
+        host.security.lock();
       });
     }, false);
   };

@@ -409,6 +409,7 @@ describe('backend contract & Telegram provider', () => {
       expect(() => host.caches.peekThumbContext({_: 'photo', id: 1})).toThrow(/is not registered/i);
       expect(() => host.caches.peekStickerThumb('1', 0)).toThrow(/is not registered/i);
       expect(() => host.push.isRegistered()).toThrow(/is not registered/i);
+      expect(() => host.security.isLocked()).toThrow(/is not registered/i);
     } finally {
       setHostProxy(apiManagerProxy);
     }

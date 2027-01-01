@@ -5,26 +5,34 @@ import CacheStorageController from '@lib/files/cacheStorage';
 import DeferredIsUsingPasscode from '@lib/passcode/deferredIsUsingPasscode';
 import EncryptionKeyStore from '@lib/passcode/keyStore';
 import { createEncryptionArtifactsForPasscode, deriveEncryptionKey, hashPasscode } from '@lib/passcode/utils';
-export function createPasscodeActions({ rootScope, apiManagerProxy, setAppSettings }) {
+import {events} from '@/host/events';
+import {HOST_EVENTS} from '@/host/eventNames';
+import {requireHostProxy} from '@/host/runtime';
+
+export function createPasscodeActions({ setAppSettings } = {}) {
     async function disableCacheStorages() {
+        const proxy = requireHostProxy('passcode.disableCacheStorages');
         CacheStorageController.temporarilyToggle(false);
-        await apiManagerProxy.invoke('toggleCacheStorage', false);
-        await apiManagerProxy.serviceMessagePort.invoke('toggleCacheStorage', false);
+        await proxy.invoke('toggleCacheStorage', false);
+        await proxy.serviceMessagePort?.invoke('toggleCacheStorage', false);
     }
     async function enableCacheStorages() {
+        const proxy = requireHostProxy('passcode.enableCacheStorages');
         CacheStorageController.temporarilyToggle(true);
-        await apiManagerProxy.invoke('toggleCacheStorage', true);
-        await apiManagerProxy.serviceMessagePort.invoke('toggleCacheStorage', true);
+        await proxy.invoke('toggleCacheStorage', true);
+        await proxy.serviceMessagePort?.invoke('toggleCacheStorage', true);
     }
     async function clearCacheStorages() {
+        const proxy = requireHostProxy('passcode.clearCacheStorages');
         await CacheStorageController.clearEncryptableStorages();
         CacheStorageController.resetOpenEncryptableCacheStorages();
         await Promise.all([
-            apiManagerProxy.invoke('resetEncryptableCacheStorages', void 0),
-            apiManagerProxy.serviceMessagePort.invoke('resetEncryptableCacheStorages', void 0)
+            proxy.invoke('resetEncryptableCacheStorages', void 0),
+            proxy.serviceMessagePort?.invoke('resetEncryptableCacheStorages', void 0)
         ]);
     }
     async function enablePasscode(passcode) {
+        const proxy = requireHostProxy('passcode.enablePasscode');
         const { verificationHash, verificationSalt, encryptionSalt, encryptionKey } = await createEncryptionArtifactsForPasscode(passcode);
         passcode = ''; // forget
         await commonStateStorage.set({
@@ -41,9 +49,9 @@ export function createPasscodeActions({ rootScope, apiManagerProxy, setAppSettin
             isUsingPasscode: true,
             encryptionKey
         };
-        await apiManagerProxy.invoke('toggleUsingPasscode', togglePayload);
-        await apiManagerProxy.serviceMessagePort.invoke('toggleUsingPasscode', Object.assign({ type: 'full' }, togglePayload));
-        rootScope.dispatchEvent('toggle_using_passcode', true);
+        await proxy.invoke('toggleUsingPasscode', togglePayload);
+        await proxy.serviceMessagePort?.invoke('toggleUsingPasscode', Object.assign({ type: 'full' }, togglePayload));
+        events.emit(HOST_EVENTS.TOGGLE_USING_PASSCODE, true);
         // The session storage should first get encrypted in the mtproto worker, then we can use start using the encrypted proxy here
         DeferredIsUsingPasscode.resolveDeferred(true);
         EncryptionKeyStore.save(encryptionKey);
@@ -59,21 +67,23 @@ export function createPasscodeActions({ rootScope, apiManagerProxy, setAppSettin
         return bytesCmpConstTime(hashed, passcodeData.verificationHash);
     }
     async function disablePasscode() {
+        const proxy = requireHostProxy('passcode.disablePasscode');
         await setAppSettings('passcode', 'enabled', false);
-        rootScope.dispatchEvent('toggle_using_passcode', false);
+        events.emit(HOST_EVENTS.TOGGLE_USING_PASSCODE, false);
         await disableCacheStorages();
         await clearCacheStorages();
-        await apiManagerProxy.invoke('toggleUsingPasscode', { isUsingPasscode: false });
-        await apiManagerProxy.serviceMessagePort.invoke('toggleUsingPasscode', { type: 'full', isUsingPasscode: false });
+        await proxy.invoke('toggleUsingPasscode', { isUsingPasscode: false });
+        await proxy.serviceMessagePort?.invoke('toggleUsingPasscode', { type: 'full', isUsingPasscode: false });
         EncryptionKeyStore.save(null);
         DeferredIsUsingPasscode.resolveDeferred(false);
         await enableCacheStorages();
-        commonStateStorage.delete('passcode');
+        await commonStateStorage.delete('passcode');
     }
     /**
      * Note: Re-encrypts everything with a different hash even if the passcode is the same
      */
     async function changePasscode(passcode) {
+        const proxy = requireHostProxy('passcode.changePasscode');
         const { verificationHash, verificationSalt, encryptionSalt, encryptionKey } = await createEncryptionArtifactsForPasscode(passcode);
         passcode = ''; // forget
         const toStore = {
@@ -83,11 +93,11 @@ export function createPasscodeActions({ rootScope, apiManagerProxy, setAppSettin
         };
         await disableCacheStorages();
         await clearCacheStorages();
-        await apiManagerProxy.invoke('changePasscode', {
+        await proxy.invoke('changePasscode', {
             toStore,
             encryptionKey
         });
-        await apiManagerProxy.serviceMessagePort.invoke('saveEncryptionKey', encryptionKey);
+        await proxy.serviceMessagePort?.invoke('saveEncryptionKey', encryptionKey);
         EncryptionKeyStore.save(encryptionKey);
         await enableCacheStorages();
         // Just to set local cache, not really needed)
@@ -99,16 +109,17 @@ export function createPasscodeActions({ rootScope, apiManagerProxy, setAppSettin
      * Warning! don't call on an unverified password
      */
     async function unlockWithPasscode(passcode) {
+        const proxy = requireHostProxy('passcode.unlockWithPasscode');
         const passcodeData = await commonStateStorage.get('passcode', false);
         if (!(passcodeData === null || passcodeData === void 0 ? void 0 : passcodeData.encryptionSalt))
             throw new Error('No encryption salt found in storage');
         const encryptionKey = await deriveEncryptionKey(passcode, passcodeData.encryptionSalt);
         passcode = ''; // forget;
         EncryptionKeyStore.save(encryptionKey);
-        await apiManagerProxy.invoke('saveEncryptionKey', encryptionKey);
+        await proxy.invoke('saveEncryptionKey', encryptionKey);
         // Make sure we resolve the DeferredIsUsingPasscode as there is no storage available in SW to get the value
-        await apiManagerProxy.serviceMessagePort.invoke('toggleUsingPasscode', { type: 'full', isUsingPasscode: true, encryptionKey });
-        apiManagerProxy.invokeVoid('toggleLockOthers', false);
+        await proxy.serviceMessagePort?.invoke('toggleUsingPasscode', { type: 'full', isUsingPasscode: true, encryptionKey });
+        proxy.invokeVoid('toggleLockOthers', false);
     }
     return {
         enablePasscode,

@@ -6,6 +6,7 @@ import {i18n} from '@lib/langPack';
 import DeferredIsUsingPasscode from '@lib/passcode/deferredIsUsingPasscode';
 import {createLockButtonController} from '@/vue/sidebar/lockButtonModel';
 import backend, {BACKEND_EVENTS} from '@backend';
+import host from '@/host';
 
 const props = defineProps({
   button: {type: null, required: true},
@@ -33,7 +34,7 @@ const controller = createLockButtonController({
   lock: async(icon) => {
     if(props.onLock) return props.onLock(icon);
     await PasscodeLockScreenController.lock(icon, () => {
-      backend.security.lock();
+      host.security.lock();
       clearTooltip();
     });
   }

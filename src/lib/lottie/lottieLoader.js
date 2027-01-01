@@ -14,7 +14,6 @@ import toArray from '@helpers/array/toArray';
 import lottieMessagePort from '@lib/lottie/lottieMessagePort';
 import SHOULD_RENDER_OFFSCREEN from '@lib/lottie/shouldRenderOffscreen';
 import tlottieWasmAssetUrl from '@vendor/tlottie/tlottie.wasm?url';
-import backend from '@backend';
 const TLOTTIE_WASM_URL = new URL(tlottieWasmAssetUrl, location.href).href;
 export class LottieLoader {
     constructor() {
@@ -119,7 +118,7 @@ export class LottieLoader {
             .then((res) => {
             if(!res.headers || res.headers.get('content-type') === 'application/octet-stream') {
                 return res.arrayBuffer()
-                    .then((data) => backend.security.invokeCrypto('gzipUncompress', data))
+                    .then((data) => host.security.invokeCrypto('gzipUncompress', data))
                     .then((arr) => blobConstruct(arr, ''));
             }
             else {

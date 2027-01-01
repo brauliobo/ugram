@@ -58,7 +58,7 @@ export class SingleInstance extends EventListenerBase {
                     this.masterInstance = false;
                     backend.all.session.stop();
                     this.deactivateInstance('version');
-                    backend.security.toggleStorages(false, false);
+                    host.security.toggleStorages(false, false);
                     return;
                 }
                 // Only write xt_instance on startup or idle-state transitions in SharedWorker mode,
@@ -77,7 +77,7 @@ export class SingleInstance extends EventListenerBase {
                 this.masterInstance = false;
                 backend.all.session.stop();
                 this.deactivateInstance('version');
-                backend.security.toggleStorages(false, false);
+                host.security.toggleStorages(false, false);
                 return;
             }
             // this.log('check instance', newInstance, curInstance)
