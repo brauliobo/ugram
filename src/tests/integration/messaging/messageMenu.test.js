@@ -199,6 +199,7 @@ it('shows per-message menu actions, copies rich text/media/links, views read inf
   await user.click('.popup-confirmation.active button', 'Remove');
   await user.gone('.popup-confirmation.active');
   await until(server, 'messages.deleteFactCheck request', () => server.requestsOf('messages.deleteFactCheck').length === 1);
+  await user.gone('.bubble', 'Verified by checkers');
   await dismissToast(user);
 
   await chooseInMessageMenu(user, 'Channel news story', 'Report');
