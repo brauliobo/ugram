@@ -904,5 +904,9 @@ export default Object.freeze({
   firstName: (peer) => peer?.first_name || '',
   lastName: (peer) => peer?.last_name || '',
   isUnavailable: (peer) => !!peer && (isEmpty(peer) || peer._ === 'chatForbidden' || peer._ === 'channelForbidden' || isDeleted(peer)),
+  contactSearchResults: (result) => result && {
+    myResults: result.my_results,
+    results: result.results
+  },
   ...peerDetails
 });

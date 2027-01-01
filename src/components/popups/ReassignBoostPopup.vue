@@ -34,18 +34,16 @@ const peerTitles = ref({});
 let intervalId;
 
 const boostEntries = computed(() => {
-  const list = props.popupProps.myBoosts?.my_boosts || [];
+  const list = backend.model.payment.myBoostsList(props.popupProps.myBoosts);
   return list
     .map((myBoost) => {
-      const peerId = backend.model.peer.peerId(myBoost.peer);
-      if(peerId === props.popupProps.peerId) return undefined;
+      if(myBoost.peerId === props.popupProps.peerId) return undefined;
       return {
-        key: `S${myBoost.slot}_${peerId}`,
-        myBoost,
-        peerId,
+        key: `S${myBoost.slot}_${myBoost.peerId}`,
+        peerId: myBoost.peerId,
         slot: myBoost.slot,
         expires: myBoost.expires,
-        cooldownUntil: myBoost.cooldown_until_date || 0
+        cooldownUntil: myBoost.cooldownUntilDate
       };
     })
     .filter(Boolean);

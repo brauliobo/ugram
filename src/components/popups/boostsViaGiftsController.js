@@ -107,7 +107,7 @@ export class BoostsViaGiftsController {
   rebuild() {
     const {stars, subscriptionsCount, starsOption, starsWinner} = this.snapshot;
     const count = stars ? starsWinner?.users || 0 : subscriptionsCount;
-    const boosts = stars ? starsOption?.yearly_boosts || 0 : count * this.limits.giveawayBoostsPerPremium;
+    const boosts = stars ? backend.model.payment.starsGiveawayOptionDetails(starsOption)?.yearlyBoosts || 0 : count * this.limits.giveawayBoostsPerPremium;
     const rangeValues = stars ? (starsOption?.winners || []).map((winner) => winner.users) : [1, 3, 5, 7, 10, 25, 50, 100].filter((value) => this.premiumGiftCodeOptions?.some((option) => option.users === value));
     const durationOptions = !stars && !this.prepaidGiveaway ? groupedDurationOptions(this.premiumGiftCodeOptions || [], subscriptionsCount) : [];
     const durationOption = this.snapshot.durationOption || durationOptions[0];

@@ -1,4 +1,6 @@
 import {formatNanoton} from '@helpers/paymentsWrapCurrencyAmount';
+import {getStarsTransactionTitleKey} from '@helpers/starsTransactionTitleKey';
+import I18n from '@lib/langPack';
 import backend from '@backend';
 import {InvoiceKind, PaymentFormKind} from '@backend/model';
 
@@ -57,7 +59,7 @@ function presentTransaction(transaction, ton) {
     amount: ton ? formatNanoton(String(amount)) : String(backend.model.payment.formatStarsAmount(amount)),
     id: transaction.id || `${transaction.date}-${amount}`,
     incoming: Number(amount) >= 0,
-    title: transaction.title || peer?.title || peer?._ || 'Telegram'
+    title: transaction.title || peer?.title || I18n.format(getStarsTransactionTitleKey(transaction), true)
   };
 }
 
@@ -93,9 +95,9 @@ export function createSettingsOverviewController(options = {}) {
       if(!isCurrent(version)) return;
       publish({
         loading: false,
-        premiumPlans: (promo.period_options || []).map((plan) => ({
+        premiumPlans: backend.model.payment.premiumPromoDetails(promo).periodOptions.map((plan) => ({
           amount: plan.amount,
-          botUrl: plan.bot_url,
+          botUrl: plan.botUrl,
           currency: plan.currency,
           months: plan.months
         }))
@@ -109,10 +111,11 @@ export function createSettingsOverviewController(options = {}) {
   const loadWalletPage = async(version, offset = '') => {
     const result = await backend.payments.getStarsTransactions({offset, ton: state.ton});
     if(!isCurrent(version)) return;
+    const {items, nextOffset} = backend.model.payment.starsTransactionsPage(result);
     publish({
-      history: offset ? [...state.history, ...(result.history || []).map((item) => presentTransaction(item, state.ton))] :
-        (result.history || []).map((item) => presentTransaction(item, state.ton)),
-      historyOffset: result.next_offset || '',
+      history: offset ? [...state.history, ...items.map((item) => presentTransaction(item, state.ton))] :
+        items.map((item) => presentTransaction(item, state.ton)),
+      historyOffset: nextOffset,
       loading: false,
       loadingMore: false
     });
@@ -148,7 +151,10 @@ export function createSettingsOverviewController(options = {}) {
     try {
       const [contactPeerIds, discovered] = await Promise.all([
         backend.contacts.listIds({query, includeSaved: false, sortBy: 'name', limit: 50}),
-        query ? backend.contacts.search(query, 50).then((result) => [...result.my_results, ...result.results]) :
+        query ? backend.contacts.search(query, 50).then((result) => {
+          const {myResults, results} = backend.model.peer.contactSearchResults(result);
+          return [...myResults, ...results];
+        }) :
           backend.messages.getTopMessages({folderId: 0, limit: 50}).then((result) => result?.dialogs?.map((dialog) => dialog.peerId) || [])
       ]);
       const unique = new Map([...contactPeerIds, ...discovered].map((peerId) => [String(peerId), peerId]));

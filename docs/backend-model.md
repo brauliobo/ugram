@@ -60,6 +60,7 @@ What the interface reads from an entity by meaning. A value is undefined and a l
 | `backend.model.peer.businessProfile` | business_\* | {workHours, location, intro, greetingMessage, awayMessage} |
 | `backend.model.peer.connectedBot` | business_bot_id, business_bot_manage_url | {peerId, manageUrl} |
 | `backend.model.peer.unknownSenderInfo` | phone_country, registration_month, name_change_date, photo_change_date | {phoneCountry, registrationMonth, nameChangedAt, photoChangedAt} |
+| `backend.model.peer.contactSearchResults` | my_results, results | {myResults, results} |
 | `backend.model.peer.privateForwardName` | private_forward_name | string |
 | `backend.model.peer.chatReactions` | available_reactions | reactions for reaction.chatReactionsKind |
 | `backend.model.peer.reactionsLimit` | reactions_limit | number |
@@ -676,6 +677,13 @@ What the interface reads from an entity by meaning. A value is undefined and a l
 | `payments.validatedRequestedInfo` fields | `backend.model.payment.validatedInfoDetails` | `{id, shippingOptions} \| undefined` |
 | `account.tmpPassword` | `backend.model.payment.temporaryPasswordDetails` | `{tmpPassword, validUntil} \| undefined` |
 | `inputInvoiceMessage.msg_id` | `backend.model.payment.invoiceMessageId` | `number \| undefined` |
+| `payments.starsRevenueStatus` fields | `backend.model.payment.revenueStatusDetails` | `{currentBalance, availableBalance, overallRevenue, nextWithdrawalAt} \| undefined` |
+| `payments.connectedStarRefBots` / `payments.suggestedStarRefBots` items | `backend.model.payment.starRefBots` | `Array<{url, botPeerId, revenue}>` |
+| `payments.starsTransactions` history page | `backend.model.payment.starsTransactionsPage` | `{items, nextOffset}` |
+| `premium.boostsStatus` counts | `backend.model.payment.boostsStatusDetails` | `{level, boosts, currentLevelBoosts, nextLevelBoosts} \| undefined` |
+| `premium.myBoosts` entries | `backend.model.payment.myBoostsList` | `Array<{slot, peerId, expires, cooldownUntilDate}>` |
+| `payments.starsGiveawayOptions` item | `backend.model.payment.starsGiveawayOptionDetails` | `{stars, amount, currency, yearlyBoosts, winners} \| undefined` |
+| `help.premiumPromo` details | `backend.model.payment.premiumPromoDetails` | `{videoSections, videos, periodOptions} \| undefined` |
 | `phoneCallRequested`, `phoneCallWaiting`, `phoneCallAccepted`, `phoneCall`, `phoneCallDiscarded`, `phoneCallEmpty` | `backend.model.call.kind` | `CallKind` |
 | `phoneCallDiscardReasonBusy`, `phoneCallDiscardReasonHangup`, `phoneCallDiscardReasonMissed`, `phoneCallDiscardReasonDisconnect` | `backend.model.call.discardReason` | `CallDiscardReason` |
 | `groupCall`, `groupCallDiscarded` | `backend.model.call.groupCallKind` | `GroupCallKind` |

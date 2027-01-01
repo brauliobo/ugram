@@ -5,11 +5,13 @@ import Icon from '@components/icon';
 import appImManager from '@lib/appImManager';
 import {i18n} from '@lib/langPack';
 import paymentsWrapCurrencyAmount from '@helpers/paymentsWrapCurrencyAmount';
+import formatDuration from '@helpers/formatDuration';
+import {getStarsTransactionTitleKey} from '@helpers/starsTransactionTitleKey';
 import {createVuePopup} from './vuePopupLifecycle';
 import StarsPopup from './StarsPopup.vue';
 import './stars.scss';
 import backend from '@backend';
-import {InvoiceKind, StorePaymentKind, TransactionPeerKind} from '@backend/model';
+import {InvoiceKind, StorePaymentKind} from '@backend/model';
 
 function createStarElement() {
   return Icon('star', 'stars-star-icon');
@@ -52,16 +54,7 @@ export function StarsChange({stars, ton, isRefund, noSign} = {}) {
 }
 
 export function getStarsTransactionTitle(transaction) {
-  if(backend.model.payment.transactionSubscriptionPeriod(transaction)) return i18n('Stars.Subscription.Title');
-  if(backend.model.payment.isTransactionGift(transaction)) return i18n('StarsGiftReceived');
-  const map = {
-    [TransactionPeerKind.FRAGMENT]: 'Stars.Via.Fragment',
-    [TransactionPeerKind.PREMIUM_BOT]: 'Stars.Via.Bot',
-    [TransactionPeerKind.APP_STORE]: 'Stars.Via.App',
-    [TransactionPeerKind.PLAY_MARKET]: 'Stars.Via.App'
-  };
-  const key = map[backend.model.payment.transactionPeerKind(transaction?.peer)] || 'Stars.Via.Unsupported';
-  return i18n(key);
+  return i18n(getStarsTransactionTitleKey(transaction));
 }
 
 export function getExamplesAnchor(hide) {

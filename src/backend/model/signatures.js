@@ -206,6 +206,7 @@ export const MODEL_SIGNATURES = {
     requestedByPeerId: ['communityRequest?'],
     commonChatsCount: ['fullPeer?'],
     unknownSenderInfo: ['peerSettings?'],
+    contactSearchResults: ['any?'],
     autoDeletePeriod: ['fullPeer?'],
     privateForwardName: ['fullPeer?'],
     pinnedMessageId: ['fullPeer?'],
@@ -745,7 +746,14 @@ export const MODEL_SIGNATURES = {
     requestedInfoDetails: ['any?'],
     validatedInfoDetails: ['any?'],
     temporaryPasswordDetails: ['any?'],
-    invoiceMessageId: ['any?']
+    invoiceMessageId: ['any?'],
+    revenueStatusDetails: ['starsRevenueStatus?'],
+    starRefBots: ['any?'],
+    starsTransactionsPage: ['any?'],
+    boostsStatusDetails: ['boostsStatus?'],
+    myBoostsList: ['any?'],
+    starsGiveawayOptionDetails: ['any?'],
+    premiumPromoDetails: ['any?']
   },
 
   call: {

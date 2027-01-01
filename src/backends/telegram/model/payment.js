@@ -6,7 +6,7 @@ import {
   TransactionPeerKind
 } from '@backend/model/kinds.js';
 import formatStarsAmount from '@appManagers/utils/payments/formatStarsAmount';
-import {peerRefFromId, userPeerId} from './values';
+import {EMPTY_LIST, peerRefFromId, refPeerId, userPeerId} from './values';
 
 const AMOUNT_KIND_MAP = Object.freeze({
   starsAmount: CurrencyAmountKind.STARS,
@@ -106,6 +106,50 @@ export default Object.freeze({
     validUntil: tmp.valid_until
   },
   invoiceMessageId: (inputInvoice) => inputInvoice?.msg_id,
+  revenueStatusDetails: (status) => status && {
+    currentBalance: status.current_balance,
+    availableBalance: status.available_balance,
+    overallRevenue: status.overall_revenue,
+    nextWithdrawalAt: status.next_withdrawal_at
+  },
+  starRefBots: (result) => (result.connected_bots || result.suggested_bots).map((item) => ({
+    url: item.url,
+    botPeerId: userPeerId(item.bot_id),
+    revenue: item.revenue
+  })),
+  starsTransactionsPage: (result) => ({
+    items: result.history,
+    nextOffset: result.next_offset || ''
+  }),
+  boostsStatusDetails: (status) => status && {
+    level: status.level,
+    boosts: status.boosts,
+    currentLevelBoosts: status.current_level_boosts,
+    nextLevelBoosts: status.next_level_boosts
+  },
+  myBoostsList: (myBoosts) => (myBoosts ? myBoosts.my_boosts.map((entry) => ({
+    slot: entry.slot,
+    peerId: entry.peer ? refPeerId(entry.peer) : undefined,
+    expires: entry.expires,
+    cooldownUntilDate: entry.cooldown_until_date || 0
+  })) : EMPTY_LIST),
+  starsGiveawayOptionDetails: (option) => option && {
+    stars: option.stars,
+    amount: option.amount,
+    currency: option.currency,
+    yearlyBoosts: option.yearly_boosts,
+    winners: option.winners
+  },
+  premiumPromoDetails: (promo) => promo && {
+    videoSections: promo.video_sections,
+    videos: promo.videos,
+    periodOptions: promo.period_options.map((option) => ({
+      months: option.months,
+      currency: option.currency,
+      amount: option.amount,
+      botUrl: option.bot_url
+    }))
+  },
   buildGiftStarsTransaction: ({date, id, isPrize, boostPeerId, peerUserId, stars, giveawayMsgId}) => ({
     _: 'starsTransaction',
     date,

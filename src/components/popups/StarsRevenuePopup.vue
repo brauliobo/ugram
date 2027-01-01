@@ -20,13 +20,14 @@ const ton = ref(!!props.popupProps.ton);
 const amount = ref('');
 const withdrawing = ref(false);
 const stats = computed(() => props.popupProps.stats);
-const status = computed(() => stats.value?.status || {});
+const status = computed(() => stats.value?.status);
+const statusDetails = computed(() => backend.model.payment.revenueStatusDetails(status.value));
 const transactions = computed(() => props.popupProps.transactions || []);
 const connected = computed(() => props.popupProps.connected || []);
 const suggested = computed(() => props.popupProps.suggested || []);
 const loading = computed(() => props.popupProps.loading);
 const error = computed(() => props.popupProps.error);
-const available = computed(() => status.value.available_balance || 0);
+const available = computed(() => statusDetails.value?.availableBalance || 0);
 const availableNumber = computed(() => {
   const value = available.value;
   if(!value)
@@ -125,18 +126,18 @@ div.stars-revenue-popup(data-testid="stars-revenue-popup")
   div.stars-revenue-body(:aria-busy="loading")
     StateBlock(v-if="error" kind="error" compact :message="String(error)")
     StateBlock(v-else-if="loading" kind="loading" compact :message="t('Loading')")
-    template(v-else-if="tab === 'overview'")
+    template(v-else-if="tab === 'overview' && statusDetails")
       dl.stars-revenue-cards
         div
           dt {{ t('StarsRevenueCurrent') }}
-          dd {{ formatAmount(status.current_balance) }}
+          dd {{ formatAmount(statusDetails.currentBalance) }}
         div
           dt {{ t('StarsRevenueAvailable') }}
-          dd {{ formatAmount(status.available_balance) }}
+          dd {{ formatAmount(statusDetails.availableBalance) }}
         div
           dt {{ t('StarsRevenueTotal') }}
-          dd {{ formatAmount(status.overall_revenue) }}
-      p.stars-revenue-next(v-if="status.next_withdrawal_at") {{ t('StarsRevenueNextWithdrawal') }}: {{ status.next_withdrawal_at }}
+          dd {{ formatAmount(statusDetails.overallRevenue) }}
+      p.stars-revenue-next(v-if="statusDetails.nextWithdrawalAt") {{ t('StarsRevenueNextWithdrawal') }}: {{ statusDetails.nextWithdrawalAt }}
       p.stars-revenue-permission(v-if="!withdrawalEnabled") {{ t('StarsRevenueWithdrawalUnavailable') }}
       TextField(
         v-model="amount"
@@ -186,10 +187,10 @@ div.stars-revenue-popup(data-testid="stars-revenue-popup")
         Stack(gap="xs" full-width)
           Row.stars-revenue-row(
             v-for="item in connected"
-            :key="item.url || item.bot_id"
+            :key="item.url || item.botPeerId"
             compact
             single-line
-            :title="String(item.title || item.url || item.bot_id)"
+            :title="String(item.title || item.url || item.botPeerId)"
             :value="formatAmount(item.revenue)"
           )
             template(#trailing="")
@@ -207,10 +208,10 @@ div.stars-revenue-popup(data-testid="stars-revenue-popup")
         Stack(gap="xs" full-width)
           Row.stars-revenue-row(
             v-for="item in suggested"
-            :key="item.bot_id"
+            :key="item.botPeerId"
             compact
             single-line
-            :title="String(item.title || item.bot_id)"
+            :title="String(item.title || item.botPeerId)"
           )
             template(#trailing="")
               Button(variant="secondary" size="sm" @click="props.popupProps.onConnect?.(item)") {{ t('Add') }}

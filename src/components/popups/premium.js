@@ -76,51 +76,44 @@ export default class PopupPremium extends PopupElement {
         this.featureSlideTab.cleanup();
         this.promoSlideTab.tab.remove();
     }
-    filterOrder(premiumPromo, order) {
+    filterOrder(order) {
         return (order || []).filter((feature) => {
             const hasFeature = !!PREMIUM_FEATURES[feature];
             if (!hasFeature) {
                 console.warn('premium feature is not implemented', feature);
-                const videoIndex = premiumPromo.video_sections.indexOf(feature);
-                if (videoIndex !== -1) {
-                    premiumPromo.video_sections.splice(videoIndex, 1);
-                    premiumPromo.videos.splice(videoIndex, 1);
-                }
             }
             return hasFeature;
         });
     }
-    async createFeatures(premiumPromo, order) {
-        
-            return Promise.all(order.map(async (feature) => {
-                var _a;
-                const f = PREMIUM_FEATURES[feature];
-                let content = f.content;
-                if (content) {
-                    content = await Promise.all(content.map(async (c) => {
-                        return Object.assign(Object.assign({}, (await this.prepareArguments(c))), c);
-                    }));
-                }
-                const video = premiumPromo.videos[premiumPromo.video_sections.indexOf(feature)];
-                const ff = Object.assign(Object.assign(Object.assign(Object.assign({}, (await this.prepareArguments(f))), f), { content }), { video });
-                if (video)
-                    (_a = ff.videoPosition) !== null && _a !== void 0 ? _a : (ff.videoPosition = 'bottom');
-                return ff;
-            }));
-        
+    async createFeatures(promoDetails, order) {
+        return Promise.all(order.map(async (feature) => {
+            var _a;
+            const f = PREMIUM_FEATURES[feature];
+            let content = f.content;
+            if (content) {
+                content = await Promise.all(content.map(async (c) => {
+                    return Object.assign(Object.assign({}, (await this.prepareArguments(c))), c);
+                }));
+            }
+            const video = promoDetails.videos[promoDetails.videoSections.indexOf(feature)];
+            const ff = Object.assign(Object.assign(Object.assign(Object.assign({}, (await this.prepareArguments(f))), f), { content }), { video });
+            if (video)
+                (_a = ff.videoPosition) !== null && _a !== void 0 ? _a : (ff.videoPosition = 'bottom');
+            return ff;
+        }));
     }
     async initTabs() {
-        
             var _a, _b;
             const [premiumPromo, promoOrder] = await Promise.all([
                 backend.payments.getPremiumPromo(),
                 backend.payments.getPremiumPromoOrder()
             ]);
-            const order = this.filterOrder(premiumPromo, promoOrder);
+            const promoDetails = backend.model.payment.premiumPromoDetails(premiumPromo);
+            const order = this.filterOrder(promoOrder);
             const isPremiumActive = backend.session.peekPremium();
             this.props = {
                 order,
-                features: await this.createFeatures(premiumPromo, order),
+                features: await this.createFeatures(promoDetails, order),
                 premiumPromo,
                 middleware: this.middlewareHelper.get(),
                 isPremiumActive,
@@ -135,8 +128,8 @@ export default class PopupPremium extends PopupElement {
             this.giftDetails = getGiftDetails(this.props);
             const tabsContainer = this.tabsContainer = document.createElement('div');
             tabsContainer.classList.add('tabs-container', 'premium-tabs');
-            this.option = this.props.premiumPromo.period_options[0];
-            const shortestOption = this.props.premiumPromo.period_options.slice().sort((a, b) => a.months - b.months)[0];
+            this.option = promoDetails.periodOptions[0];
+            const shortestOption = promoDetails.periodOptions.slice().sort((a, b) => a.months - b.months)[0];
             this.wrapCurrency = (amount) => paymentsWrapCurrencyAmount(amount, shortestOption.currency, false, true, true);
             const headerBackground = document.createElement('div');
             headerBackground.classList.add('popup-header-background');
@@ -225,7 +218,7 @@ export default class PopupPremium extends PopupElement {
     }
     buyPremium() {
         this.close(() => {
-            appImManager.openUrl(this.option.bot_url);
+            appImManager.openUrl(this.option.botUrl);
         });
     }
     static show(...args) {

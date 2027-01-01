@@ -123,10 +123,11 @@ export function createPeerSelectorController(options) {
       ]);
       if(!isCurrent(requestRevision)) return;
       const includeGlobalResults = !options.contactsDialogFallback && !options.chatRightsActions?.length;
+      const {myResults, results} = remote ? backend.model.peer.contactSearchResults(remote) : {myResults: [], results: []};
       targetState.contacts = filterUnique([
         ...local,
-        ...(remote?.my_results || []),
-        ...(includeGlobalResults ? (remote?.results || []) : [])
+        ...myResults,
+        ...(includeGlobalResults ? results : [])
       ]);
     }
     const peerIds = targetState.contacts.slice(targetState.contactsOffset, targetState.contactsOffset + PAGE_SIZE);

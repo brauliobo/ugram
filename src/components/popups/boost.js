@@ -71,9 +71,10 @@ export default class PopupBoost extends PopupPeer {
             let hasStories, needBoostsForNextLevel, isMaxLevel, hasMyBoost, updated = false;
             const setBoostsStatus = (_boostsStatus) => {
                 boostsStatus = _boostsStatus;
-                hasStories = boostsStatus.level > 0 || boostsStatus.next_level_boosts === boostsStatus.boosts;
-                needBoostsForNextLevel = boostsStatus.next_level_boosts - boostsStatus.boosts;
-                isMaxLevel = boostsStatus.next_level_boosts === undefined;
+                const statusDetails = backend.model.payment.boostsStatusDetails(boostsStatus);
+                hasStories = boostsStatus.level > 0 || statusDetails.nextLevelBoosts === boostsStatus.boosts;
+                needBoostsForNextLevel = statusDetails.nextLevelBoosts - boostsStatus.boosts;
+                isMaxLevel = statusDetails.nextLevelBoosts === undefined;
                 hasMyBoost = backend.model.peer.isBoostMine(boostsStatus);
             };
             // the reason only holds until the level is actually raised — after that the live
@@ -130,12 +131,13 @@ export default class PopupBoost extends PopupPeer {
             });
             this.description.before(limitLine.container, title, entity.element);
             const getGivenBoosts = () => {
-                return myBoosts.my_boosts.filter((myBoost) => backend.model.peer.peerId(myBoost.peer) === this.peerId);
+                return backend.model.payment.myBoostsList(myBoosts).filter((myBoost) => myBoost.peerId === this.peerId);
             };
             const setInfo = () => {
+                const statusDetails = backend.model.payment.boostsStatusDetails(boostsStatus);
                 const progress = isMaxLevel ?
                     1 :
-                    (boostsStatus.boosts - boostsStatus.current_level_boosts) / (boostsStatus.next_level_boosts - boostsStatus.current_level_boosts);
+                    (boostsStatus.boosts - statusDetails.currentLevelBoosts) / (statusDetails.nextLevelBoosts - statusDetails.currentLevelBoosts);
                 limitLine.setProgress(progress, '' + boostsStatus.boosts, {
                     from1: i18n('BoostsLevel', [boostsStatus.level]),
                     to1: i18n('BoostsLevel', [boostsStatus.level + 1]),
@@ -149,7 +151,7 @@ export default class PopupBoost extends PopupPeer {
                 entityBoosts.classList.toggle('is-badge-empty', !hasMyBoost);
             };
             const setButtons = () => {
-                this.setButtons(addCancelButton([isMaxLevel || (getGivenBoosts().length === myBoosts.my_boosts.length && isPremiumPurchaseBlocked) ? {
+                this.setButtons(addCancelButton([isMaxLevel || (getGivenBoosts().length === backend.model.payment.myBoostsList(myBoosts).length && isPremiumPurchaseBlocked) ? {
                         langKey: 'OK',
                         isCancel: true
                     } : {
@@ -213,13 +215,14 @@ export default class PopupBoost extends PopupPeer {
                 var _a;
                 cancelEvent(e);
                 try {
+                    const myBoostsEntries = backend.model.payment.myBoostsList(myBoosts);
                     const givenBoosts = getGivenBoosts();
-                    const availableBoost = myBoosts.my_boosts.find((myBoost) => !myBoost.peer);
+                    const availableBoost = myBoostsEntries.find((myBoost) => !myBoost.peerId);
                     let type;
                     if (!backend.session.peekPremium()) {
                         type = 'PREMIUM_ACCOUNT_REQUIRED';
                     }
-                    else if (givenBoosts.length === myBoosts.my_boosts.length) {
+                    else if (givenBoosts.length === myBoostsEntries.length) {
                         await confirmationPopup({
                             titleLangKey: 'BoostingMoreBoostsNeeded',
                             descriptionLangKey: 'Boost.GetMoreBoosts',

@@ -213,7 +213,7 @@ export const FEATURE_MODEL = {
   contacts: {
     peer: {
       false: ['isContact'],
-      undefined: ['commonChatsCount', 'unknownSenderInfo']
+      undefined: ['commonChatsCount', 'unknownSenderInfo', 'contactSearchResults']
     },
     media: {undefined: ['contact']}
   },
@@ -449,7 +449,9 @@ export const FEATURE_MODEL = {
       undefined: [
         'amountKind', 'formKind', 'receiptKind', 'resultKind', 'transactionPeerKind', 'subscriptionUntil',
         'transactionSubscriptionPeriod', 'formDetails', 'invoiceDetails', 'requestedInfoDetails',
-        'validatedInfoDetails', 'temporaryPasswordDetails', 'invoiceMessageId'
+        'validatedInfoDetails', 'temporaryPasswordDetails', 'invoiceMessageId', 'revenueStatusDetails', 'starRefBots',
+        'starsTransactionsPage', 'boostsStatusDetails', 'myBoostsList', 'starsGiveawayOptionDetails',
+        'premiumPromoDetails'
       ],
       build: ['formatStarsAmount', 'createDataJson', 'buildGiftStarsTransaction']
     },

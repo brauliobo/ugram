@@ -5,9 +5,8 @@ import {createVuePopup} from '@components/popups/vuePopupLifecycle';
 import StarsRevenuePopup from '@components/popups/StarsRevenuePopup.vue';
 import backend from '@backend';
 
-function titleForPeer(peerId, botId) {
-  const id = botId?.toPeerId ? botId.toPeerId(false) : undefined;
-  return id ? Promise.resolve(backend.peers.get(id)).then((peer) => getPeerDisplayName(peer, {includeUsername: false})) : Promise.resolve(undefined);
+function titleForPeer(botPeerId) {
+  return botPeerId ? Promise.resolve(backend.peers.get(botPeerId)).then((peer) => getPeerDisplayName(peer, {includeUsername: false})) : Promise.resolve(undefined);
 }
 
 export class StarsRevenueController {
@@ -106,8 +105,8 @@ export class StarsRevenueController {
     try {
       const result = await backend.payments.getStarsTransactions({offset, inbound: true, ton, peerId: this.peerId});
       if(version !== this.transactionsVersion) return;
-      const history = result?.history || [];
-      this.transactionOffset = result?.next_offset || '';
+      const {items: history, nextOffset} = backend.model.payment.starsTransactionsPage(result);
+      this.transactionOffset = nextOffset;
       const transactions = append ? this.state.transactions.concat(history) : history;
       this.update({hasMore: !!this.transactionOffset, loadingMore: false, transactions});
     }
@@ -126,14 +125,14 @@ export class StarsRevenueController {
         backend.payments.getSuggestedStarRefBots({peerId: this.peerId})
       ]);
       if(version !== this.affiliatesVersion) return;
-      const connected = await Promise.all((connectedResult?.connected_bots || []).map(async(item) => ({
+      const connected = await Promise.all(backend.model.payment.starRefBots(connectedResult).map(async(item) => ({
         ...item,
-        title: await titleForPeer(this.peerId, item.bot_id)
+        title: await titleForPeer(item.botPeerId)
       })));
       if(version !== this.affiliatesVersion) return;
-      const suggested = await Promise.all((suggestedResult?.suggested_bots || []).map(async(item) => ({
+      const suggested = await Promise.all(backend.model.payment.starRefBots(suggestedResult).map(async(item) => ({
         ...item,
-        title: await titleForPeer(this.peerId, item.bot_id)
+        title: await titleForPeer(item.botPeerId)
       })));
       if(version !== this.affiliatesVersion) return;
       this.update({connected, loadingAffiliates: false, suggested});
@@ -166,7 +165,7 @@ export class StarsRevenueController {
   }
 
   async connect(item) {
-    await backend.payments.connectStarRefBot(this.peerId, item.bot_id);
+    await backend.payments.connectStarRefBot(this.peerId, item.botPeerId.toUserId());
     await this.loadAffiliates();
   }
 
