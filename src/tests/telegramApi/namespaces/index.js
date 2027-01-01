@@ -7,9 +7,6 @@ import chatlist from './chatlist';
 import communities from './communities';
 import contacts from './contacts';
 import contactsActions from './contactsActions';
-import contentPolls from './contentPolls';
-import contentReactions from './contentReactions';
-import contentRichText from './contentRichText';
 import gifts from './gifts';
 import help from './help';
 import hostSettings from './hostSettings';
@@ -34,4 +31,4 @@ import updates from './updates';
 import upload from './upload';
 import users from './users';
 
-export const namespaces = [account, auth, bots, channels, channelsGroups, chatlist, communities, contacts, contactsActions, contentPolls, contentReactions, contentRichText, gifts, help, hostSettings, langpack, media, messages, messagesGroups, messagesMessaging, payments, phone, phoneGroup, polls, premium, reactions, richText, shell, stats, stickers, stories, topics, updates, upload, users];
+export const namespaces = [account, auth, bots, channels, channelsGroups, chatlist, communities, contacts, contactsActions, gifts, help, hostSettings, langpack, media, messages, messagesGroups, messagesMessaging, payments, phone, phoneGroup, polls, premium, reactions, richText, shell, stats, stickers, stories, topics, updates, upload, users];
