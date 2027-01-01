@@ -238,10 +238,10 @@ export const MODEL_SIGNATURES = {
   },
 
   message: {
-    kind: ['message?'],
+    kind: ['message|adminLogEvent?'],
     isEmpty: ['message?'],
-    isService: ['message?'],
-    isRegular: ['message?'],
+    isService: ['message|adminLogEvent?'],
+    isRegular: ['message|adminLogEvent?'],
     actionKind: ['messageAction|message?'],
     replyHeaderKind: ['message|replyHeader?'],
     typingActionKind: ['typingAction?'],
@@ -264,7 +264,7 @@ export const MODEL_SIGNATURES = {
     isComposeTone: ['any?'],
     isClientOnly: ['message?'],
     isPending: ['message?'],
-    isEphemeral: ['message?'],
+    isEphemeral: ['message|adminLogEvent?'],
     isOwn: ['message?'],
     isRestricted: ['message|draft?'],
     isSingle: ['message?'],
