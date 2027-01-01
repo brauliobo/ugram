@@ -341,7 +341,7 @@ export default class WebApp {
     await mountCallback?.();
     if(this.destroyed) return;
     webView.onMount();
-    this.listenerSetter.own(hostEvents.on(HOST_EVENTS.THEME_CHANGED, this.sendTheme));
+    this.listenerSetter.own(host.events.on(HOST_EVENTS.THEME_CHANGED, this.sendTheme));
     if(this.webViewResultUrl?.query_id && !this.webViewOptions.isSimpleWebView) {
       this.prolongTimeout = setTimeout(() => this.prolongWebView(), 50_000);
     }
