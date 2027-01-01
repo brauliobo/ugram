@@ -14,10 +14,12 @@ export const chatRows = (container) => {
   .sort((a, b) => (Number.parseFloat(a.style?.top) || 0) - (Number.parseFloat(b.style?.top) || 0));
 };
 
-export const chatRow = (name, container) => chatRows(container)
-.find((row) => textOf(row.querySelector('.user-title')) === name);
+const rowTitle = (row) => textOf(row.querySelector('.user-title .peer-title-inner') || row.querySelector('.user-title'));
 
-export const chatTitles = (container) => chatRows(container).map((row) => textOf(row.querySelector('.user-title')));
+export const chatRow = (name, container) => chatRows(container)
+.find((row) => rowTitle(row) === name);
+
+export const chatTitles = (container) => chatRows(container).map(rowTitle);
 export const chatSubtitle = (name, container) => textOf(chatRow(name, container)?.querySelector('.dialog-subtitle'));
 export const chatUnread = (name, container) => textOf(chatRow(name, container)?.querySelector('.dialog-subtitle-badge-unread.is-visible'));
 export const chatStatus = (name, container) => {
