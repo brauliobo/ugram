@@ -55,7 +55,11 @@ export default {
     return {_: 'globalPrivacySettings', pFlags: {}};
   },
 
-  'account.getNotifySettings'() {
+  'account.getNotifySettings'({peer}, {world, me, error}) {
+    if(peer?._ === 'inputNotifyPeer') {
+      const target = world.peerFromInput(me, peer.peer, error);
+      return world.dialogState(me, target).notifySettings ?? {_: 'peerNotifySettings'};
+    }
     return {_: 'peerNotifySettings'};
   },
 

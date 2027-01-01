@@ -31,12 +31,22 @@ export function dialogsPage({world, me}, peers) {
   return {dialogs, messages, ...world.peersIn(me, peers, messages)};
 }
 
-/** Pinned dialogs first, then by the date of the last message. */
+/** Pinned dialogs first (in `pinnedOrders` order), then by the date of the last message. */
 export function orderedDialogPeers(world, me, folderId) {
   const top = (peer) => world.history(me, peer)[0];
+  const pinnedOrder = world.account(me).pinnedOrders.get(folderId) ?? [];
+  const pinRank = (peer) => {
+    const idx = pinnedOrder.indexOf(peerKey(peer));
+    return idx === -1 ? pinnedOrder.length : idx;
+  };
   return world.dialogPeers(me)
   .filter((peer) => world.dialogState(me, peer).folderId === folderId)
-  .sort((a, b) => world.dialogState(me, b).pinned - world.dialogState(me, a).pinned || top(b).date - top(a).date);
+  .sort((a, b) => {
+    const pinDiff = world.dialogState(me, b).pinned - world.dialogState(me, a).pinned;
+    if(pinDiff) return pinDiff;
+    if(world.dialogState(me, a).pinned) return pinRank(a) - pinRank(b);
+    return top(b).date - top(a).date;
+  });
 }
 
 export const samePeer = (a, b) => peerKey(a) === peerKey(b);

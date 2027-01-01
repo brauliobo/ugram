@@ -1,4 +1,4 @@
-import {peerUser} from './entities';
+import {peerKey, peerUser} from './entities';
 
 export function sendTyping(world, fromUser, target, {cancel = false} = {}) {
   const action = {_: cancel ? 'sendMessageCancelAction' : 'sendMessageTypingAction'};
@@ -35,4 +35,94 @@ export function kickFromChannel(world, chat, user) {
   chat.members.delete(user.id);
   chat.banned ??= new Map();
   chat.banned.set(user.id, {rights: {_: 'chatBannedRights', pFlags: {view_messages: true}, until_date: 0x7fffffff}});
+}
+
+export function pinnedOrder(world, userId, folderId = 0) {
+  const account = world.account(userId);
+  let order = account.pinnedOrders.get(folderId);
+  if(!order) {
+    order = [];
+    account.pinnedOrders.set(folderId, order);
+  }
+  return order;
+}
+
+export function setPinned(world, userId, peer, pinned, {notify = true} = {}) {
+  const state = world.dialogState(userId, peer);
+  const order = pinnedOrder(world, userId, state.folderId);
+  const key = peerKey(peer);
+  const idx = order.indexOf(key);
+  if(idx !== -1) {
+    order.splice(idx, 1);
+  }
+  state.pinned = !!pinned;
+  if(pinned) {
+    order.unshift(key);
+  }
+  if(notify) {
+    world.publish(userId, {
+      _: 'updateDialogPinned',
+      pFlags: pinned ? {pinned: true} : {},
+      folder_id: state.folderId,
+      peer: {_: 'dialogPeer', peer}
+    });
+  }
+}
+
+export function reorderPinned(world, userId, folderId, peers, {force = true, notify = true} = {}) {
+  const order = pinnedOrder(world, userId, folderId);
+  const keys = peers.map(peerKey);
+  if(force) {
+    const keep = new Set(keys);
+    for(const dialog of world.account(userId).dialogs.values()) {
+      if(dialog.folderId === folderId && dialog.pinned && !keep.has(peerKey(dialog.peer))) {
+        dialog.pinned = false;
+      }
+    }
+  }
+  for(const peer of peers) {
+    const state = world.dialogState(userId, peer);
+    state.folderId = folderId;
+    state.pinned = true;
+  }
+  order.splice(0, order.length, ...keys);
+  if(notify) {
+    world.publish(userId, {
+      _: 'updatePinnedDialogs',
+      pFlags: {},
+      folder_id: folderId,
+      order: peers.map((peer) => ({_: 'dialogPeer', peer}))
+    });
+  }
+}
+
+export function setNotifySettings(world, userId, peer, settings, {notify = true} = {}) {
+  const state = world.dialogState(userId, peer);
+  state.notifySettings = {
+    _: 'peerNotifySettings',
+    pFlags: {},
+    ...(settings.show_previews !== undefined && {show_previews: settings.show_previews}),
+    ...(settings.silent !== undefined && {silent: settings.silent}),
+    ...(settings.mute_until !== undefined && {mute_until: settings.mute_until})
+  };
+  if(notify) {
+    world.publish(userId, {
+      _: 'updateNotifySettings',
+      peer: {_: 'notifyPeer', peer},
+      notify_settings: state.notifySettings
+    });
+  }
+  return state.notifySettings;
+}
+
+export function setUnreadMark(world, userId, peer, unread, {notify = true} = {}) {
+  const state = world.dialogState(userId, peer);
+  state.unreadMark = !!unread;
+  if(notify) {
+    world.publish(userId, {
+      _: 'updateDialogUnreadMark',
+      pFlags: state.unreadMark ? {unread: true} : {},
+      peer: {_: 'dialogPeer', peer}
+    });
+  }
 }

@@ -20,7 +20,7 @@ export class World extends Entities {
   account(userId) {
     let account = this.accounts.get(userId);
     if(!account) {
-      account = {pts: 1, nextMessageId: 1, messages: [], log: [], dialogs: new Map()};
+      account = {pts: 1, nextMessageId: 1, messages: [], log: [], dialogs: new Map(), pinnedOrders: new Map()};
       this.accounts.set(userId, account);
     }
     return account;
@@ -341,7 +341,7 @@ export class World extends Entities {
       unread_mentions_count: 0,
       unread_reactions_count: 0,
       unread_poll_votes_count: 0,
-      notify_settings: {_: 'peerNotifySettings', pFlags: {}},
+      notify_settings: state.notifySettings ?? {_: 'peerNotifySettings', pFlags: {}},
       ...(this.isChannel(peer) && {pts: this.chats.get(peerId(peer)).pts}),
       ...(state.draft && {draft: state.draft}),
       ...(state.folderId && {folder_id: state.folderId})

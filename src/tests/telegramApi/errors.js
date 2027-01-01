@@ -1,4 +1,5 @@
 import {CALL_ERRORS} from './errorsCalls';
+import {CHATLIST_ERRORS} from './errorsChatlist';
 import {GROUP_ERRORS} from './errorsGroups';
 import {MEDIA_ERRORS} from './errorsMedia';
 import {PAYMENT_ERRORS} from './errorsPayments';
@@ -29,6 +30,7 @@ const UNIVERSAL_ERROR_PATTERNS = [
 
 const METHOD_ERRORS = {
   ...CALL_ERRORS,
+  ...CHATLIST_ERRORS,
   ...GROUP_ERRORS,
   ...MEDIA_ERRORS,
   ...PAYMENT_ERRORS,
