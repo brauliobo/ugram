@@ -182,7 +182,7 @@ export async function getUrlToMessage(ctx) {
   }
   const threadFwdInfo = backend.model.message.forwardInfo(threadMessage);
   const isDiscussionFromChannel = !!(threadFwdInfo?.channelPostId && threadFwdInfo.savedMessageId);
-  const sourcePeerId = isDiscussionFromChannel ? threadMessage.fromId : peerId;
+  const sourcePeerId = isDiscussionFromChannel ? backend.model.message.senderPeerId(threadMessage) : peerId;
   const sourceMid = isDiscussionFromChannel ? threadFwdInfo.channelPostId : mid;
   const username = backend.model.peer.activeUsernames(await backend.peers.get(sourcePeerId))[0] || '';
   const exportedLink = await backend.messages.exportLink({
@@ -239,7 +239,7 @@ export async function getSelectedMessagesText(ctx) {
     .sort((a, b) => backend.model.message.date(a) - backend.model.message.date(b) || backend.model.message.id(a) - backend.model.message.id(b));
   const meta = messages.length > 1 ? await Promise.all(messages.map(async(message) => {
     const peerTitle = await getPeerTitle({
-      peerId: message.fromId,
+      peerId: backend.model.message.senderPeerId(message),
       plainText: true
     });
     const date = getFullDate(new Date(backend.model.message.date(message) * 1000), {

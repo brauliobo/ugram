@@ -299,7 +299,7 @@ export function setBubbleUgramSenderId(bubble, message) {
   if(!bubble || !message || typeof message !== 'object') {
     return;
   }
-  const senderId = message.fromId ?? message.peerId;
+  const senderId = backend.model.message.senderPeerId(message);
   if(senderId !== undefined && senderId !== null && senderId !== '') {
     bubble.dataset.ugramSenderId = String(senderId);
   }

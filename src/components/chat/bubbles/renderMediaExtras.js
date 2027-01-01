@@ -323,7 +323,7 @@ export const BubblesRenderMediaExtrasMixin = {
                         messageMedia: context.messageMedia,
                         middleware,
                         wrapOptions,
-                        peerId: geoMessage.fromId,
+                        peerId: backend.model.message.senderPeerId(geoMessage),
                         date: backend.model.message.date(geoMessage),
                         editDate: backend.model.message.editDate(geoMessage),
                         onLiveExpire: (footer) => {
@@ -436,10 +436,10 @@ export const BubblesRenderMediaExtrasMixin = {
                         }
                         else if(backend.model.message.postAuthor(message)) {
                             fromName = backend.model.message.postAuthor(message);
-                            fromPeerId = message.fromId;
+                            fromPeerId = backend.model.message.senderPeerId(message);
                         }
                         else {
-                            fromPeerId = message.fromId;
+                            fromPeerId = backend.model.message.senderPeerId(message);
                         }
                         if(fromPeerId === backend.session.peekMyId()) {
                             content = i18n(won ? 'Dice.WonYou' : 'Dice.LostYou', [s]);

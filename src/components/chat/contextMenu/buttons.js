@@ -499,7 +499,7 @@ export function buildMessageButtons(ctx) {
       verify: () => !backend.model.message.isEphemeral(ctx.message) &&
         !ctx.noForwards &&
         ctx.chat.type !== ChatType.Scheduled &&
-        (!backend.model.message.isOutgoing(ctx.message) || backend.model.peer.specialKind(ctx.message.fromId) === SpecialPeerKind.SERVICE) &&
+        (!backend.model.message.isOutgoing(ctx.message) || backend.model.peer.specialKind(backend.model.message.senderPeerId(ctx.message)) === SpecialPeerKind.SERVICE) &&
         !backend.model.message.isService(ctx.message)
     },
     {
@@ -603,8 +603,8 @@ export function buildMessageButtons(ctx) {
         return !!ctx.chat.isMonoforum &&
           !!ctx.chat.canManageDirectMessages &&
           backend.model.message.isRegular(message) &&
-          !!message.fromId?.isAnyChat() &&
-          backend.model.peer.isChannel(await backend.peers.get(message.fromId));
+          !!backend.model.message.senderPeerId(message)?.isAnyChat() &&
+          backend.model.peer.isChannel(await backend.peers.get(backend.model.message.senderPeerId(message)));
       }
     },
     {

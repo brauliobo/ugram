@@ -32,7 +32,7 @@ export function getKeyboardButtonHandler({ button, chat, message, replyMarkup, w
     const { peerId } = chat;
     const messageMedia = message === null || message === void 0 ? void 0 : message.media;
     const messageMid = (replyMarkup === null || replyMarkup === void 0 ? void 0 : replyMarkup.mid) || (message === null || message === void 0 ? void 0 : backend.model.message.id(message));
-    const botId = (replyMarkup === null || replyMarkup === void 0 ? void 0 : replyMarkup.fromId) || (message === null || message === void 0 ? void 0 : message.viaBotId) || (message === null || message === void 0 ? void 0 : message.fromId);
+    const botId = (replyMarkup === null || replyMarkup === void 0 ? void 0 : replyMarkup.fromId) || (message === null || message === void 0 ? void 0 : message.viaBotId) || (message === null || message === void 0 ? void 0 : backend.model.message.senderPeerId(message));
     const buttonKind = backend.model.keyboard.buttonKind(button);
     switch (buttonKind) {
         case KeyboardButtonKind.URL: {

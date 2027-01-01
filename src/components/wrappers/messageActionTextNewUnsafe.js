@@ -54,7 +54,7 @@ export default async function wrapMessageActionTextNewUnsafe(options) {
       actionKey += '.' + action.type;
       args = [];
       if(!actionKey.endsWith('You') && !backend.model.message.isPost(message)) {
-        args.push(getNameDivHTML(message.fromId, plain, options.accountBackend));
+        args.push(getNameDivHTML(backend.model.message.senderPeerId(message), plain, options.accountBackend));
       }
       if(action.duration !== undefined) {
         args.push(wrapCallDuration(action.duration, plain));
@@ -66,7 +66,7 @@ export default async function wrapMessageActionTextNewUnsafe(options) {
       break;
     }
     case MessageActionKind.INVITE_TO_GROUP_CALL: {
-      const peerIds = [message.fromId, action.users[0].toPeerId()];
+      const peerIds = [backend.model.message.senderPeerId(message), action.users[0].toPeerId()];
       let a = 'Chat.Service.VoiceChatInvitation';
       const myId = backend.session.peekMyId();
       if(peerIds[0] === myId) {
@@ -109,10 +109,10 @@ export default async function wrapMessageActionTextNewUnsafe(options) {
       langPackKey = isBroadcast ? 'ChatList.Service.VoiceChatScheduled.Channel' : 'ChatList.Service.VoiceChatScheduled';
       args = [];
       const myId = backend.session.peekMyId();
-      if(message.fromId === myId) {
+      if(backend.model.message.senderPeerId(message) === myId) {
         langPackKey += 'You';
       } else if(!isBroadcast) {
-        args.push(getNameDivHTML(message.fromId, plain, options.accountBackend));
+        args.push(getNameDivHTML(backend.model.message.senderPeerId(message), plain, options.accountBackend));
       }
       let k;
       const _args = [];
@@ -138,18 +138,18 @@ export default async function wrapMessageActionTextNewUnsafe(options) {
     }
     case MessageActionKind.CHAT_CREATE: {
       const myId = backend.session.peekMyId();
-      if(message.fromId === myId) {
+      if(backend.model.message.senderPeerId(message) === myId) {
         actionKey += 'You';
       } else {
-        args = [getNameDivHTML(message.fromId, plain, options.accountBackend)];
+        args = [getNameDivHTML(backend.model.message.senderPeerId(message), plain, options.accountBackend)];
       }
       break;
     }
     case MessageActionKind.GAME_SCORE: {
-      const fromMe = message.fromId === backend.session.peekMyId();
+      const fromMe = backend.model.message.senderPeerId(message) === backend.session.peekMyId();
       args = [];
       if(!fromMe) {
-        args.push(getNameDivHTML(message.fromId, plain, options.accountBackend));
+        args.push(getNameDivHTML(backend.model.message.senderPeerId(message), plain, options.accountBackend));
       }
       args.push('' + action.score);
       let gameTitle;
@@ -182,7 +182,7 @@ export default async function wrapMessageActionTextNewUnsafe(options) {
     case MessageActionKind.PIN_MESSAGE: {
       const peerId = message.peerId;
       const pinnedMessage = await accountBackend.messages.get({peerId, messageId: message.reply_to_mid});
-      args = [getNameDivHTML(message.fromId, plain, options.accountBackend)];
+      args = [getNameDivHTML(backend.model.message.senderPeerId(message), plain, options.accountBackend)];
       if(!pinnedMessage) {
         langPackKey = 'ActionPinnedNoText';
         if(message.reply_to_mid) {
@@ -199,13 +199,13 @@ export default async function wrapMessageActionTextNewUnsafe(options) {
         langPackKey = isBroadcast ? 'RequestToJoinChannelApproved' : 'RequestToJoinGroupApproved';
       } else {
         langPackKey = isBroadcast ? 'ChatService.UserJoinedChannelByRequest' : 'ChatService.UserJoinedGroupByRequest';
-        args = [getNameDivHTML(message.fromId, plain, options.accountBackend)];
+        args = [getNameDivHTML(backend.model.message.senderPeerId(message), plain, options.accountBackend)];
       }
       break;
     }
     case MessageActionKind.GIVEAWAY_LAUNCH: {
       langPackKey = action.stars ? 'BoostingStarsGiveawayJustStarted' : 'BoostingGiveawayJustStarted';
-      args = [getNameDivHTML(message.fromId, plain, options.accountBackend)];
+      args = [getNameDivHTML(backend.model.message.senderPeerId(message), plain, options.accountBackend)];
       if(action.stars) {
         args.unshift(+action.stars);
       }
@@ -221,22 +221,22 @@ export default async function wrapMessageActionTextNewUnsafe(options) {
     case MessageActionKind.CHAT_JOINED_BY_LINK:
     case MessageActionKind.CHANNEL_EDIT_VIDEO:
     case MessageActionKind.CHANNEL_DELETE_PHOTO: {
-      args = [getNameDivHTML(message.fromId, plain, options.accountBackend)];
+      args = [getNameDivHTML(backend.model.message.senderPeerId(message), plain, options.accountBackend)];
       break;
     }
     case MessageActionKind.SUGGEST_PROFILE_PHOTO: {
-      const isOutgoing = message.fromId === backend.session.peekMyId();
+      const isOutgoing = backend.model.message.senderPeerId(message) === backend.session.peekMyId();
       langPackKey = isOutgoing ?
         'Action.YouSuggestedProfilePhoto' :
         'Action.SuggestedProfilePhoto';
-      args = isOutgoing ? [getNameDivHTML(message.peerId, plain, options.accountBackend)] : [getNameDivHTML(message.fromId, plain, options.accountBackend)];
+      args = isOutgoing ? [getNameDivHTML(message.peerId, plain, options.accountBackend)] : [getNameDivHTML(backend.model.message.senderPeerId(message), plain, options.accountBackend)];
       break;
     }
     case MessageActionKind.CHANNEL_EDIT_TITLE:
     case MessageActionKind.CHAT_EDIT_TITLE: {
       args = [];
       if(actionKind === MessageActionKind.CHAT_EDIT_TITLE) {
-        args.push(getNameDivHTML(message.fromId, plain, options.accountBackend));
+        args.push(getNameDivHTML(backend.model.message.senderPeerId(message), plain, options.accountBackend));
       }
       args.push(wrapSomeText(action.title, plain));
       break;
@@ -245,7 +245,7 @@ export default async function wrapMessageActionTextNewUnsafe(options) {
     case MessageActionKind.CHAT_ADD_USERS:
     case MessageActionKind.CHAT_ADD_USER: {
       const {userPeerId, userPeerIds} = backend.model.message.actionDetails(action);
-      args = [getNameDivHTML(message.fromId, plain, options.accountBackend)];
+      args = [getNameDivHTML(backend.model.message.senderPeerId(message), plain, options.accountBackend)];
       const peerIds = userPeerIds || [userPeerId];
       args.push(getSeveralNameDivHTML(peerIds, plain, args, options.accountBackend));
       break;
@@ -300,7 +300,7 @@ export default async function wrapMessageActionTextNewUnsafe(options) {
     }
     case MessageActionKind.PAYMENT_REFUNDED: {
       const price = paymentsWrapCurrencyAmount(backend.model.message.actionDetails(action).totalAmount, action.currency, undefined, undefined, plain);
-      args = [getNameDivHTML(message.fromId, plain, options.accountBackend), price];
+      args = [getNameDivHTML(backend.model.message.senderPeerId(message), plain, options.accountBackend), price];
       langPackKey = 'Chat.Service.Refund';
       break;
     }
@@ -310,11 +310,11 @@ export default async function wrapMessageActionTextNewUnsafe(options) {
       if(action.period) {
         if(isBroadcast) {
           langPackKey = 'ActionTTLChannelChanged';
-        } else if(message.fromId === backend.session.peekMyId()) {
+        } else if(backend.model.message.senderPeerId(message) === backend.session.peekMyId()) {
           langPackKey = 'ActionTTLYouChanged';
         } else {
           langPackKey = 'ActionTTLChanged';
-          args.push(await getNameDivHTML(message.fromId, plain, options.accountBackend));
+          args.push(await getNameDivHTML(backend.model.message.senderPeerId(message), plain, options.accountBackend));
         }
         let duration;
         if(action.period > 1814400) {
@@ -336,11 +336,11 @@ export default async function wrapMessageActionTextNewUnsafe(options) {
       } else {
         if(isBroadcast) {
           langPackKey = 'ActionTTLChannelDisabled';
-        } else if(message.fromId === backend.session.peekMyId()) {
+        } else if(backend.model.message.senderPeerId(message) === backend.session.peekMyId()) {
           langPackKey = 'ActionTTLYouDisabled';
         } else {
           langPackKey = 'ActionTTLDisabled';
-          args.push(getNameDivHTML(message.fromId, plain, options.accountBackend));
+          args.push(getNameDivHTML(backend.model.message.senderPeerId(message), plain, options.accountBackend));
         }
       }
       break;

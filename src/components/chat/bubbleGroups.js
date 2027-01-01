@@ -79,7 +79,7 @@ export class BubbleGroup {
             return backend.model.participant.peerId(log);
         };
         const peerId = (isRegularOrService ?
-            ((isForwarded && (specialKind === SpecialPeerKind.REPLIES || specialKind === SpecialPeerKind.VERIFICATION_CODES) && !fwdFromName) || isForwardFromChannel ? fwdFromId : message.fromId) :
+            ((isForwarded && (specialKind === SpecialPeerKind.REPLIES || specialKind === SpecialPeerKind.VERIFICATION_CODES) && !fwdFromName) || isForwardFromChannel ? fwdFromId : backend.model.message.senderPeerId(message)) :
             getPeerIdForLog(message)) ||
             NULL_PEER_ID;
         return {
@@ -309,7 +309,7 @@ export function resolveBubbleSenderId(message, peerId) {
     if(backend.model.participant.isAdminLogEvent(message)) {
         return peerId;
     }
-    let fromId = message.fromId;
+    let fromId = backend.model.message.senderPeerId(message);
     // fix for saved messages forward to self
     if(fromId === backend.session.peekMyId() && message.peerId === backend.session.peekMyId() && message.fwdFromId === fromId) {
         fromId = fromId.toPeerId(true);
@@ -535,7 +535,7 @@ export default class BubbleGroups {
             (!this.chat.isAllMessagesForum || msgModel.threadId(item1.message, { isForum: true }) === msgModel.threadId(item2.message, { isForum: true })) &&
             (!this.chat.isBotforum || msgModel.threadId(item1.message, { isBotforum: true }) === msgModel.threadId(item2.message, { isBotforum: true })) &&
             (!this.chat.isMonoforum || msgModel.threadId(item1.message) === msgModel.threadId(item2.message)) &&
-            (!isOut1 || item1.message.fromId === backend.session.peekMyId() || this.chat.isMonoforum) && // * group anonymous sending
+            (!isOut1 || backend.model.message.senderPeerId(item1.message) === backend.session.peekMyId() || this.chat.isMonoforum) && // * group anonymous sending
             item1.message.peerId === item2.message.peerId &&
             msgModel.postAuthor(item1.message) === msgModel.postAuthor(item2.message);
     }

@@ -871,7 +871,7 @@ export function createPollMessageContent(options) {
       return {
         media: target.media,
         element: target.element.querySelector('.media-video, .media-photo'),
-        fromId: state.message.fromId,
+        fromId: backend.model.message.senderPeerId(state.message),
         timestamp: backend.model.message.date(state.message),
         peerId: state.message.peerId,
         mid: backend.model.message.id(state.message)

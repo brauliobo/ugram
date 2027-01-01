@@ -98,7 +98,7 @@ export default async function wrapMessageForReply(options) {
             }
             async function addSelfDestructingMediaPart(langPackKeyPart, media) {
                     const out = backend.model.message.isOut(message);
-                    addPart(`SelfDestructingOnMobile.${langPackKeyPart}${!media ? '.Expired' : (out ? '.You' : '')}`, undefined, [!out && (await wrapPeerTitle({ peerId: message.fromId, accountBackend: options.accountBackend, useManagers: !!options.accountBackend }))]);
+                    addPart(`SelfDestructingOnMobile.${langPackKeyPart}${!media ? '.Expired' : (out ? '.You' : '')}`, undefined, [!out && (await wrapPeerTitle({ peerId: backend.model.message.senderPeerId(message), accountBackend: options.accountBackend, useManagers: !!options.accountBackend }))]);
                     options.text = '';
                     entities = [];
                 }
@@ -344,7 +344,7 @@ export default async function wrapMessageForReply(options) {
                 const shouldHideCode = [backend.constants.servicePeerId, backend.constants.verificationCodesPeerId].includes(messagePeerId);
                 const codeRegex = messagePeerId === backend.constants.servicePeerId ? /[\d\-]{5,7}/ : /[\d\-]{3,8}/;
                 if (shouldHideCode &&
-                    message.fromId === message.peerId) {
+                    backend.model.message.senderPeerId(message) === message.peerId) {
                     const match = options.text.match(codeRegex);
                     if (match) {
                         entities = entities.slice();

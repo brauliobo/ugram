@@ -24,7 +24,7 @@ import {EntityKind, SearchFilterKind, WebPageKind} from '@backend/model';
 
 export async function processEmptyFilter(searchSuper, {message, searchGroup, mediaTab, stageContainer}) {
   const isSaved = mediaTab.type === 'saved';
-  let peerId = isSaved ? message.fromId : message.peerId;
+  let peerId = isSaved ? backend.model.message.senderPeerId(message) : message.peerId;
   peerId = (await backend.chats.getMigratedTo(peerId)) || peerId;
   const middleware = searchSuper.middleware.get();
   if(!middleware()) {

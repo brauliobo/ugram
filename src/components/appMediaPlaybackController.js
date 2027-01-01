@@ -579,7 +579,7 @@ export class AppMediaPlaybackController extends EventListenerBase {
     media.addEventListener('play', this.onPlay);
     media.addEventListener('pause', this.onPause);
     media.addEventListener('ended', this.onEnded);
-    if(doc.type !== 'audio' && backend.model.message.isMediaUnread(message) && message.fromId !== backend.session.peekMyId()) {
+    if(doc.type !== 'audio' && backend.model.message.isMediaUnread(message) && backend.model.message.senderPeerId(message) !== backend.session.peekMyId()) {
       media.addEventListener('timeupdate', () => {
         backend.messages.markRead({peerId, messageIds: [mid]});
       }, {once: true});

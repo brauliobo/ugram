@@ -25,11 +25,11 @@ export default function SuggestedPostAcceptWithTimePopupContent() {
   description.className = styles.Description;
   const updateDescription = () => {
     description.replaceChildren(props.offeredStars ? i18n('SuggestedPosts.AcceptOfferDescription.ForAdminPaid', [
-      createPeerTitle(props.message.fromId),
+      createPeerTitle(backend.model.message.senderPeerId(props.message)),
       i18n('Stars', [numberThousandSplitterForStars(props.offeredStars * commission.commission)]),
       commission.formattedCommission,
       String(SUGGESTED_POST_WAIT_FOR_REWARD_HOURS)
-    ]) : i18n('SuggestedPosts.AcceptOfferDescription.ForAdmin', [createPeerTitle(props.message.fromId)]));
+    ]) : i18n('SuggestedPosts.AcceptOfferDescription.ForAdmin', [createPeerTitle(backend.model.message.senderPeerId(props.message))]));
   };
   const render = () => {
     const publishTime = createPublishTimeField({

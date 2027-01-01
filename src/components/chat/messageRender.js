@@ -425,10 +425,10 @@ export var MessageRender;
             const originalMessageFwdFromId = originalMessage.fwdFromId;
             titlePeerId = message.fwdFromId && message.fwdFromId === originalMessageFwdFromId ?
                 message.fwdFromId :
-                originalMessageFwdFromId || originalMessage.fromId;
+                originalMessageFwdFromId || backend.model.message.senderPeerId(originalMessage);
             setColorPeerId = message.fwdFromId && message.fwdFromId === originalMessageFwdFromId ?
                 undefined :
-                originalMessage.fromId;
+                backend.model.message.senderPeerId(originalMessage);
             originalPeerTitle = new PeerTitle({
                 peerId: titlePeerId,
                 dialog: false,

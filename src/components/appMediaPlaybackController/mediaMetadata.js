@@ -62,7 +62,7 @@ export async function resolveMediaMetadataFields(controller, message, playingMed
       }
     }
   } else if(isVoice) {
-    const peerId = message.fromId || message.peerId;
+    const peerId = backend.model.message.senderPeerId(message) || message.peerId;
     await backend.peers.get(peerId);
     title = await getPeerTitle({peerId, plainText: true, onlyFirstName: false});
     artist = I18n.format(doc.type === 'voice' ? 'AttachAudio' : 'AttachRound', true);

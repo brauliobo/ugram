@@ -38,7 +38,7 @@ export default function SuggestedPostReplyMarkupContent() {
         button: {langKey: 'SuggestedPosts.Accept'},
         className: 'suggested-post-popup',
         descriptionLangArgs: [
-          await wrapPeerTitle({onlyFirstName: true, peerId: props.message.fromId}),
+          await wrapPeerTitle({onlyFirstName: true, peerId: backend.model.message.senderPeerId(props.message)}),
           ...(canManageDirectMessages && stars ? [
             i18n('Stars', [numberThousandSplitterForStars((stars * commission.commission).toFixed(2))]),
             commission.formattedCommission,

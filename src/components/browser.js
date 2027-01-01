@@ -265,7 +265,7 @@ export async function openGameInAppBrowser(options) {
   view.addEventListener('share_game', share);
   view.addEventListener('share_score', share);
   const middlewareHelper = getMiddleware();
-  const avatar = avatarNew({peerId: (message.viaBotId || message.fromId)?.toPeerId?.(false) || message.peerId, size: 24, middleware: middlewareHelper.get()});
+  const avatar = avatarNew({peerId: (message.viaBotId || backend.model.message.senderPeerId(message))?.toPeerId?.(false) || message.peerId, size: 24, middleware: middlewareHelper.get()});
   await avatar.readyThumbPromise;
   const page = {
     title: game.title || '',

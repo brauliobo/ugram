@@ -116,7 +116,7 @@ export default class AppSearch {
             const searchGroup = this.searchGroups.messages;
             messages.forEach((message) => {
                 try {
-                    const peerId = this.peerId ? message.fromId : message.peerId;
+                    const peerId = this.peerId ? backend.model.message.senderPeerId(message) : message.peerId;
                     const savedPeerId = backend.model.message.savedPeerId(message);
                     appDialogsManager.addDialogAndSetLastMessage({
                         peerId: this.fromSavedDialog ? backend.session.peekMyId() : peerId,

@@ -173,7 +173,7 @@ export function createChatAudioModel(options) {
         let subtitleHtml;
         if (!isMusic) {
             const title = new PeerTitle({
-                peerId: message.fromId,
+                peerId: backend.model.message.senderPeerId(message),
                 fromName: backend.model.message.fwdFromName(backend.model.message.forwardInfo(message))
             });
             titleHtml = title.element.outerHTML;

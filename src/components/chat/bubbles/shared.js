@@ -156,9 +156,9 @@ export function shouldShowBubbleSenderName({
     return false;
   }
   const isSavedMessages = chat.peerId === myId;
-  const iPostedAsSomeoneElse = message.fromId !== myId && !chat.isMonoforum;
+  const iPostedAsSomeoneElse = backend.model.message.senderPeerId(message) !== myId && !chat.isMonoforum;
   const isIncomingOrAliasSender = (iPostedAsSomeoneElse || (!isOut && !isSavedMessages)) &&
-    !!message.fromId;
+    !!backend.model.message.senderPeerId(message);
   return Boolean(
     isIncomingOrAliasSender ||
     message.viaBotId ||
@@ -176,7 +176,7 @@ export function shouldShowSenderNameAboveForward({
   isForwardFromChannel,
   chatPeerId
 }) {
-  if(!needName || !message?.fromId) {
+  if(!needName || !backend.model.message.senderPeerId(message)) {
     return false;
   }
   if(isRegularSaved || isForwardFromChannel || backend.model.peer.specialKind(chatPeerId) === SpecialPeerKind.REPLIES) {

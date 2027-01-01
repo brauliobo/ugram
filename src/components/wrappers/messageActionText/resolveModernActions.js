@@ -43,7 +43,7 @@ export async function resolveModernMessageAction(options, action) {
       const isTitleChanged = action.title !== undefined;
       const isHiddenChanged = action.hidden !== undefined;
       if(!isMe) {
-        authorElement = getNameDivHTML(message.fromId, plain, options.accountBackend);
+        authorElement = getNameDivHTML(accountBackend.model.message.senderPeerId(message), plain, options.accountBackend);
       }
       if(isTitleChanged) {
         titleElement = wrapSomeText(action.title, plain);
@@ -86,7 +86,7 @@ export async function resolveModernMessageAction(options, action) {
       const isMe = isOut;
       let authorElement;
       if(!isMe) {
-        authorElement = getNameDivHTML(message.fromId, plain, options.accountBackend);
+        authorElement = getNameDivHTML(accountBackend.model.message.senderPeerId(message), plain, options.accountBackend);
       }
       args = authorElement ? [authorElement] : [];
       const theme = action.theme;
@@ -120,7 +120,7 @@ export async function resolveModernMessageAction(options, action) {
       const isMe = isOut && !isGiftCode;
       let authorElement;
       if(!isMe) {
-        authorElement = getNameDivHTML(message.fromId, plain, options.accountBackend);
+        authorElement = getNameDivHTML(accountBackend.model.message.senderPeerId(message), plain, options.accountBackend);
       }
       args = authorElement ? [authorElement] : [];
       args.push(paymentsWrapCurrencyAmount(action.amount, action.currency, false, true, plain));
@@ -144,7 +144,7 @@ export async function resolveModernMessageAction(options, action) {
     }
     case MessageActionKind.SET_CHAT_WALLPAPER: {
       const isUser = message.peerId.isUser();
-      args = [getNameDivHTML(isUser ? message.peerId : message.fromId, plain, options.accountBackend)];
+      args = [getNameDivHTML(isUser ? message.peerId : accountBackend.model.message.senderPeerId(message), plain, options.accountBackend)];
       if(isUser) {
         const forBoth = backend.model.message.isActionForBoth(action);
         const same = backend.model.message.isActionSame(action);
@@ -167,14 +167,14 @@ export async function resolveModernMessageAction(options, action) {
       if(isBroadcast) {
         return {handled: true, langPackKey: 'ActionSetWallpaperForThisChannel', args, icon};
       }
-      langPackKey = message.fromId === message.peerId ?
+      langPackKey = accountBackend.model.message.senderPeerId(message) === message.peerId ?
         'ActionSetWallpaperForThisGroup' :
         'ActionSetWallpaperForThisGroupByUser';
       return {handled: true, langPackKey, args, icon};
     }
     case MessageActionKind.PAID_MESSAGES_PRICE: {
-      const isBroadcast = backend.model.peer.isBroadcastChannel(message.fromId && await accountBackend.peers.get(message.fromId));
-      const result = await getPriceChangedActionMessageLangParams(action, isBroadcast, () => getNameDivHTML(message.fromId, plain, options.accountBackend));
+      const isBroadcast = backend.model.peer.isBroadcastChannel(accountBackend.model.message.senderPeerId(message) && await accountBackend.peers.get(accountBackend.model.message.senderPeerId(message)));
+      const result = await getPriceChangedActionMessageLangParams(action, isBroadcast, () => getNameDivHTML(accountBackend.model.message.senderPeerId(message), plain, options.accountBackend));
       return {handled: true, langPackKey: result.langPackKey, args: result.args, icon};
     }
     case MessageActionKind.PAID_MESSAGES_REFUNDED: {
@@ -225,14 +225,14 @@ export async function resolveModernMessageAction(options, action) {
         if(action.list.length === 1) {
           langPackKey = `ChecklistAddedTask${isOut ? 'You' : ''}`;
           args = [
-            isOut ? undefined : getNameDivHTML(message.fromId, plain, options.accountBackend),
+            isOut ? undefined : getNameDivHTML(accountBackend.model.message.senderPeerId(message), plain, options.accountBackend),
             wrapSomeText(action.list[0].title.text, plain, action.list[0].title.entities),
             wrapSomeText(listMsg.media.todo.title.text, plain, listMsg.media.todo.title.entities)
           ];
         } else {
           langPackKey = `ChecklistAddedTaskMany${isOut ? 'You' : ''}`;
           args = [
-            isOut ? undefined : getNameDivHTML(message.fromId, plain, options.accountBackend),
+            isOut ? undefined : getNameDivHTML(accountBackend.model.message.senderPeerId(message), plain, options.accountBackend),
             joinTexts(action.list.map((it) => wrapSomeText(it.title.text, plain, it.title.entities)), TODO_JOIN_OPTIONS),
             wrapSomeText(listMsg.media.todo.title.text, plain, listMsg.media.todo.title.entities)
           ];
@@ -257,7 +257,7 @@ export async function resolveModernMessageAction(options, action) {
           icon = Icon('checklist_undone');
           langPackKey = `ChecklistMarkedUndone${isOut ? 'You' : ''}`;
           args = [
-            isOut ? undefined : getNameDivHTML(message.fromId, plain, options.accountBackend),
+            isOut ? undefined : getNameDivHTML(accountBackend.model.message.senderPeerId(message), plain, options.accountBackend),
             joinTexts(incompleted.map((it) => wrapSomeText(it.text, plain, it.entities)), TODO_JOIN_OPTIONS)
           ];
           return {handled: true, langPackKey, args, icon};
@@ -266,7 +266,7 @@ export async function resolveModernMessageAction(options, action) {
           icon = Icon('checklist_done');
           langPackKey = `ChecklistMarkedDone${isOut ? 'You' : ''}`;
           args = [
-            isOut ? undefined : getNameDivHTML(message.fromId, plain, options.accountBackend),
+            isOut ? undefined : getNameDivHTML(accountBackend.model.message.senderPeerId(message), plain, options.accountBackend),
             joinTexts(completed.map((it) => wrapSomeText(it.text, plain, it.entities)), TODO_JOIN_OPTIONS)
           ];
           return {handled: true, langPackKey, args, icon};
@@ -274,7 +274,7 @@ export async function resolveModernMessageAction(options, action) {
         icon = Icon('checklist_done');
         langPackKey = `ChecklistMarkedMixed${isOut ? 'You' : ''}`;
         args = [
-          isOut ? undefined : getNameDivHTML(message.fromId, plain, options.accountBackend),
+          isOut ? undefined : getNameDivHTML(accountBackend.model.message.senderPeerId(message), plain, options.accountBackend),
           joinTexts(completed.map((it) => wrapSomeText(it.text, plain, it.entities)), TODO_JOIN_OPTIONS),
           joinTexts(incompleted.map((it) => wrapSomeText(it.text, plain, it.entities)), TODO_JOIN_OPTIONS)
         ];
@@ -351,7 +351,7 @@ export async function resolveModernMessageAction(options, action) {
         langPackKey: 'Chat.Service.NewCreatorPending',
         args: [
           getNameDivHTML(backend.model.message.actionDetails(action).newCreatorPeerId, plain, options.accountBackend),
-          getNameDivHTML(message.fromId, plain, options.accountBackend)
+          getNameDivHTML(accountBackend.model.message.senderPeerId(message), plain, options.accountBackend)
         ],
         icon
       };
@@ -361,7 +361,7 @@ export async function resolveModernMessageAction(options, action) {
         handled: true,
         langPackKey: 'Chat.Service.ChangeCreator',
         args: [
-          getNameDivHTML(message.fromId, plain, options.accountBackend),
+          getNameDivHTML(accountBackend.model.message.senderPeerId(message), plain, options.accountBackend),
           getNameDivHTML(backend.model.message.actionDetails(action).newCreatorPeerId, plain, options.accountBackend)
         ],
         icon
@@ -371,7 +371,7 @@ export async function resolveModernMessageAction(options, action) {
       return {
         handled: true,
         langPackKey: 'UserBoostedGroup',
-        args: [getNameDivHTML(message.fromId, plain, options.accountBackend), action.boosts],
+        args: [getNameDivHTML(accountBackend.model.message.senderPeerId(message), plain, options.accountBackend), action.boosts],
         icon
       };
     }
@@ -382,14 +382,14 @@ export async function resolveModernMessageAction(options, action) {
       } else {
         langPackKey = `Chat.Service.NoForwardsToggle${isOut ? '.You' : ''}.${newValue ? 'Enabled' : 'Disabled'}`;
       }
-      return {handled: true, langPackKey, args: [getNameDivHTML(message.fromId, plain, options.accountBackend)], icon};
+      return {handled: true, langPackKey, args: [getNameDivHTML(accountBackend.model.message.senderPeerId(message), plain, options.accountBackend)], icon};
     }
     case MessageActionKind.NO_FORWARDS_REQUEST: {
       if(backend.model.message.isActionExpired(action)) {
         langPackKey = 'EnableSharingRequested.Expired';
       } else {
         langPackKey = `Chat.Service.NoForwardsRequest${isOut ? '.You' : ''}.${backend.model.message.actionDetails(action).newValue ? 'Enable' : 'Disable'}`;
-        args = [getNameDivHTML(message.fromId, plain, options.accountBackend)];
+        args = [getNameDivHTML(accountBackend.model.message.senderPeerId(message), plain, options.accountBackend)];
       }
       return {handled: true, langPackKey, args, icon};
     }
@@ -400,7 +400,7 @@ export async function resolveModernMessageAction(options, action) {
         args = [truncatedAnswerText];
       } else {
         langPackKey = 'Chat.Poll.OptionAdded';
-        args = [getNameDivHTML(message.fromId, plain, options.accountBackend), truncatedAnswerText];
+        args = [getNameDivHTML(accountBackend.model.message.senderPeerId(message), plain, options.accountBackend), truncatedAnswerText];
       }
       return {handled: true, langPackKey, args, icon};
     }
@@ -411,7 +411,7 @@ export async function resolveModernMessageAction(options, action) {
         args = [truncatedAnswerText];
       } else {
         langPackKey = 'Chat.Poll.OptionDeleted';
-        args = [getNameDivHTML(message.fromId, plain, options.accountBackend), truncatedAnswerText];
+        args = [getNameDivHTML(accountBackend.model.message.senderPeerId(message), plain, options.accountBackend), truncatedAnswerText];
       }
       return {handled: true, langPackKey, args, icon};
     }
@@ -434,9 +434,9 @@ export async function resolveModernMessageAction(options, action) {
         (backend.model.peer.isBroadcastChannel(peer) ?
           'channel' :
           'group');
-      const authorKind = message.fromId === backend.session.peekMyId() ?
+      const authorKind = accountBackend.model.message.senderPeerId(message) === backend.session.peekMyId() ?
         'self' :
-        (message.fromId?.isUser() ? 'user' : 'unknown');
+        (accountBackend.model.message.senderPeerId(message)?.isUser() ? 'user' : 'unknown');
       langPackKey = getCommunityServiceMessageKey({
         isAdded: !!communityId,
         peerKind,
@@ -450,7 +450,7 @@ export async function resolveModernMessageAction(options, action) {
           args.push('');
         } else if(noLinks && !plain) {
           args.push(getPeerTitle({
-            peerId: message.fromId,
+            peerId: accountBackend.model.message.senderPeerId(message),
             plainText: true,
             accountBackend: options.accountBackend,
             useManagers: !!options.accountBackend
@@ -460,7 +460,7 @@ export async function resolveModernMessageAction(options, action) {
             return bold;
           }));
         } else {
-          args.push(getNameDivHTML(message.fromId, plain, options.accountBackend));
+          args.push(getNameDivHTML(accountBackend.model.message.senderPeerId(message), plain, options.accountBackend));
         }
       }
       if(communityId) {

@@ -81,7 +81,7 @@ function canPatchBubbleTextInPlace(bubbles, bubble, message) {
     prev.factcheck || message.factcheck ||
     msgModel.suggestedPost(prev) || msgModel.suggestedPost(message) ||
     Boolean(msgModel.summaryLanguage(prev)) !== Boolean(msgModel.summaryLanguage(message)) ||
-    prev.fromId !== message.fromId ||
+    backend.model.message.senderPeerId(prev) !== backend.model.message.senderPeerId(message) ||
     prev.fwdFromId !== message.fwdFromId ||
     msgModel.postAuthor(prev) !== msgModel.postAuthor(message) ||
     prev.viaBotId !== message.viaBotId

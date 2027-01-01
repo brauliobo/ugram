@@ -33,7 +33,7 @@ export function createChecklistController(options) {
     }
     if(snapshot.isReadonly) {
       actions.toast({
-        langPackArguments: [await actions.wrapPeerTitle({peerId: message.fromId})],
+        langPackArguments: [await actions.wrapPeerTitle({peerId: backend.model.message.senderPeerId(message)})],
         langPackKey: 'ChecklistReadonlyPersonal'
       });
       return;

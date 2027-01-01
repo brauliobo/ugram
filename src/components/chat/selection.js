@@ -349,8 +349,8 @@ export default class ChatSelection extends AppSelection {
       import('@components/toast')
     ]);
     const meta = messages.length > 1 ? await Promise.all(messages.map(async(message) => {
-      const peerTitle = message.fromId ? await getPeerTitle({
-        peerId: message.fromId,
+      const peerTitle = backend.model.message.senderPeerId(message) ? await getPeerTitle({
+        peerId: backend.model.message.senderPeerId(message),
         plainText: true
       }).catch(() => '') : '';
       const date = backend.model.message.date(message) ? getFullDate(new Date(backend.model.message.date(message) * 1000), {

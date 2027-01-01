@@ -447,7 +447,7 @@ export const BubblesRenderWebPageMixin = {
                             // own color override that isn't on the cached peer, so skip them.
                             if(!isOut && !isSponsored) {
                                 wrapPeerColorPattern({
-                                    peerId: message.fwdFromId || message.fromId,
+                                    peerId: message.fwdFromId || backend.model.message.senderPeerId(message),
                                     container: box,
                                     middleware,
                                     canvasClassName: 'webpage-background-canvas'

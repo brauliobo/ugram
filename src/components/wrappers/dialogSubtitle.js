@@ -37,11 +37,11 @@ export default async function renderDialogSubtitleParts(options) {
         }
         else if (lastMessage &&
             peerId.isAnyChat() &&
-            peerId !== lastMessage.fromId &&
+            peerId !== backend.model.message.senderPeerId(lastMessage) &&
             backend.model.message.isRegular(lastMessage)) {
             const span = document.createElement('span');
             span.classList.add('primary-text');
-            if (lastMessage.fromId === backend.session.peekMyId()) {
+            if (backend.model.message.senderPeerId(lastMessage) === backend.session.peekMyId()) {
                 span.append(i18n('FromYou'));
                 willPrepend.unshift(span);
             }
@@ -49,7 +49,7 @@ export default async function renderDialogSubtitleParts(options) {
                 const title = Promise.resolve()
                     .then(() => {
                     return middleware(wrapPeerTitle({
-                        peerId: lastMessage.fromId,
+                        peerId: backend.model.message.senderPeerId(lastMessage),
                         onlyFirstName: true
                     }));
                 })

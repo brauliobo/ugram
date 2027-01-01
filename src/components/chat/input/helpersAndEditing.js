@@ -134,10 +134,10 @@ export const helperAndEditingMethods = {
         const promises = mids.map(async(mid) => {
           const message = await backend.messages.get({peerId: fromPeerId, messageId: mid});
           const fwdFromName = backend.model.message.fwdFromName(message);
-          if(fwdFromName && !message.fromId && !message.fwdFromId) {
+          if(fwdFromName && !backend.model.message.senderPeerId(message) && !message.fwdFromId) {
             smth.add('N' + fwdFromName);
           } else {
-            smth.add('P' + message.fromId);
+            smth.add('P' + backend.model.message.senderPeerId(message));
           }
           if(message.media &&
             backend.model.media.kind(message.media) !== MediaKind.WEB_PAGE &&
@@ -281,9 +281,9 @@ export const helperAndEditingMethods = {
       } else if(replyToPollOption && this.savedReplyToPollOption) {
         title = i18n('Chat.Poll.ReplyToOption');
       } else {
-        const peerId = message.fromId;
+        const peerId = backend.model.message.senderPeerId(message);
         title = new PeerTitle({
-          peerId: message.fromId,
+          peerId: backend.model.message.senderPeerId(message),
           dialog: false,
           fromName: !peerId ? backend.model.message.fwdFromName(message) : undefined
         }).element;
@@ -301,7 +301,7 @@ export const helperAndEditingMethods = {
         title,
         subtitle,
         message,
-        setColorPeerId: message?.fromId,
+        setColorPeerId: backend.model.message.senderPeerId(message),
         quote
       });
       if(this.replyIsEphemeral && newReply) {

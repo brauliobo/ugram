@@ -597,7 +597,7 @@ export default class Chat extends EventListenerBase {
     if(this.isMegagroup) {
       return backend.model.message.isOut(message);
     }
-    if(message.fromId === backend.session.peekMyId() && !backend.model.message.isPost(message)) {
+    if(backend.model.message.senderPeerId(message) === backend.session.peekMyId() && !backend.model.message.isPost(message)) {
       return true;
     }
     if(backend.model.message.isSavedOutForward(message)) {

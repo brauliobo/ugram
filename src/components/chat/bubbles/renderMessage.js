@@ -651,7 +651,7 @@ export const BubblesRenderMessageMixin = {
       const hasPostAuthor = isMessage && msgModel.postAuthor(message) && !this.chat.isLikeGroup;
       const canHideNameIfMedia = !isEphemeral &&
           !message.viaBotId &&
-          (message.fromId === backend.session.peekMyId() || !isFlagOut) &&
+          (backend.model.message.senderPeerId(message) === backend.session.peekMyId() || !isFlagOut) &&
           (!hasPostAuthor || !fwdFrom) &&
           !_isForwardOfForward /*  &&
       !fwdFromId */;

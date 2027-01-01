@@ -558,9 +558,9 @@ export default class AppMediaViewer extends AppMediaViewerBase {
         if (this.setMoverPromise)
             return this.setMoverPromise;
         const mid = backend.model.message.id(message);
-        const fromId = backend.model.message.isForwarded(message) && !message.fromId ? backend.model.message.fwdFromName(message) : message.fromId;
+        const fromId = backend.model.message.isForwarded(message) && !backend.model.message.senderPeerId(message) ? backend.model.message.fwdFromName(message) : backend.model.message.senderPeerId(message);
         const media = backend.model.message.media(message, true, index);
-        const isSponsored = backend.model.message.isSponsored(message) || !message.fromId;
+        const isSponsored = backend.model.message.isSponsored(message) || !backend.model.message.senderPeerId(message);
         const noAuthor = isSponsored;
         const isServiceMessage = backend.model.message.isService(message);
         const action = isServiceMessage ? message.action : undefined;

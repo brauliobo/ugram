@@ -89,7 +89,7 @@ export const BubblesRenderServiceMixin = {
                     const content = bubbleContainer.cloneNode(false);
                     content.classList.add('has-service-before');
                     s.append(await wrapMessageActionTextNew({message, middleware}));
-                    const isSent = message.fromId === backend.session.peekMyId();
+                    const isSent = backend.model.message.senderPeerId(message) === backend.session.peekMyId();
                     const isPrize = actionKind === MessageActionKind.PRIZE_STARS;
                     let subtitle;
                     if(isPrize) {
@@ -214,7 +214,7 @@ export const BubblesRenderServiceMixin = {
                 }
                 else if(actionKind === MessageActionKind.NO_FORWARDS_REQUEST && !msgModel.isActionExpired(action)) {
                     const isOutMsg = msgModel.isOut(message);
-                    const peerTitle = isOutMsg ? undefined : await wrapPeerTitle({peerId: message.fromId});
+                    const peerTitle = isOutMsg ? undefined : await wrapPeerTitle({peerId: backend.model.message.senderPeerId(message)});
                     s.append(createNoForwardsRequestContent(peerTitle));
                     s.style.maxWidth = '20rem';
                     bubble.classList.add('has-service-description');
@@ -304,7 +304,7 @@ export const BubblesRenderServiceMixin = {
                         assetName,
                         title,
                         subtitle,
-                        buttonText: i18n(isGiftCode && message.fromId === message.peerId ? 'GiftPremiumUseGiftBtn' : 'ActionGiftPremiumView'),
+                        buttonText: i18n(isGiftCode && backend.model.message.senderPeerId(message) === message.peerId ? 'GiftPremiumUseGiftBtn' : 'ActionGiftPremiumView'),
                         buttonCallback: () => {
                             if(isGiftCode) {
                                 const link = {

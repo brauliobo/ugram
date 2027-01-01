@@ -45,7 +45,7 @@ export async function createChecklistItemSubmenu(ctx, {middleware}) {
     {
       icon: completion ? 'checklist_undone' : 'checklist_done',
       text: completion ? 'ChecklistUncheck' : 'ChecklistCheck',
-      verify: () => backend.model.media.isTodoOthersCanComplete(message.media.todo) || message.fromId === backend.session.peekMyId(),
+      verify: () => backend.model.media.isTodoOthersCanComplete(message.media.todo) || backend.model.message.senderPeerId(message) === backend.session.peekMyId(),
       onClick: () => {
         backend.messages.toggleChecklistItems({
           peerId: message.peerId,

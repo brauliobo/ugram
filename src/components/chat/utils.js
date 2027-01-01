@@ -4,7 +4,7 @@ import eachSecond from '@helpers/eachSecond';
 import backend from '@backend';
 import {MediaKind, SpecialPeerKind} from '@backend/model';
 export function isMessageForVerificationBot(message) {
-    const isCorrectPeer = backend.model.peer.specialKind(message.fromId) === SpecialPeerKind.VERIFICATION_CODES ||
+    const isCorrectPeer = backend.model.peer.specialKind(backend.model.message.senderPeerId(message)) === SpecialPeerKind.VERIFICATION_CODES ||
         backend.model.peer.specialKind(message.peerId) === SpecialPeerKind.VERIFICATION_CODES;
     return isCorrectPeer && backend.model.message.isRegular(message);
 }

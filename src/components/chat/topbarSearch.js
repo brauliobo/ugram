@@ -36,7 +36,7 @@ function createTypeButton(type, state, onChange) {
 
 async function renderHistoryResult({peerId, threadId, fromSavedDialog, messages, query, searchType, middleware}) {
   const promises = messages.map(async(message) => {
-    const fromPeerId = message.fromId;
+    const fromPeerId = backend.model.message.senderPeerId(message);
     const loadPromises = [];
     const {dom} = appDialogsManager.addDialogAndSetLastMessage({
       peerId: fromSavedDialog ? backend.session.peekMyId() : (fromPeerId || peerId),
@@ -200,7 +200,7 @@ export function createSearchController(props, inputSearch, results) {
       const lowerQ = q.toLowerCase();
       const seenPeers = new Set();
       for(const msg of (localRes?.messages || [])) {
-        const senderId = msg.fromId;
+        const senderId = backend.model.message.senderPeerId(msg);
         if(!senderId || seenPeers.has(senderId)) continue;
         const peer = backend.peers.peek(senderId);
         if(lowerQ && peer) {

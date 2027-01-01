@@ -4,7 +4,7 @@ import backend from '@backend';
 export default async function wrapSenderToPeer(message) {
         const senderTitle = document.createElement('span');
         senderTitle.classList.add('sender-title');
-        const fromMe = message.fromId === backend.session.peekMyId() && message.peerId !== backend.session.peekMyId();
+        const fromMe = backend.model.message.senderPeerId(message) === backend.session.peekMyId() && message.peerId !== backend.session.peekMyId();
         senderTitle.append(fromMe ?
             i18n('FromYou') :
             await wrapPeerTitle(Object.assign(Object.assign({}, backend.model.message.senderPeerIdOrName(message)), { dialog: message.peerId === backend.session.peekMyId() })));

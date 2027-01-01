@@ -40,7 +40,7 @@ export default class PopupDeleteMessages {
                     limit: 100
                 });
                 const foundAdmin = messages.some((message) => {
-                    return participants.participants.some((participant) => backend.model.participant.peerId(participant) === message.fromId);
+                    return participants.participants.some((participant) => backend.model.participant.peerId(participant) === backend.model.message.senderPeerId(message));
                 });
                 if (!foundAdmin) {
                     PopupElement.createPopup(PopupDeleteMegagroupMessages, {
@@ -135,7 +135,7 @@ export default class PopupDeleteMessages {
                 if (backend.model.peer.isChat(chat) && !backend.model.peer.isForbidden(chat)) {
                     canRevoke = _hasRights ? canRevoke : canRevoke.filter((mid, idx) => {
                         const message = messages[idx];
-                        return message.fromId === backend.session.peekMyId();
+                        return backend.model.message.senderPeerId(message) === backend.session.peekMyId();
                     });
                     if (canRevoke.length) {
                         if (canRevoke.length === mids.length) {

@@ -122,7 +122,7 @@ export const BubblesRenderHeaderAndFooterMixin = {
         let savedFrom = '';
         if(context.isStandaloneMedia || !isOut || message.fwdFromId) {
             setPeerColorToElement({
-                peerId: message.fwdFromId || message.fromId,
+                peerId: message.fwdFromId || backend.model.message.senderPeerId(message),
                 element: bubble,
                 messageHighlighting: context.isStandaloneMedia,
                 colorAsOut: isOut,
@@ -130,7 +130,7 @@ export const BubblesRenderHeaderAndFooterMixin = {
             });
         }
         const showNameForVerificationCodes = isMessageForVerificationBot(message) && !msgModel.isClientOnly(message);
-        const iPostedAsSomeoneElse = message.fromId !== backend.session.peekMyId() && !this.chat.isMonoforum;
+        const iPostedAsSomeoneElse = backend.model.message.senderPeerId(message) !== backend.session.peekMyId() && !this.chat.isMonoforum;
         // * a guest-chat message shows "<bot> for <visitor>" and the bot's avatar, even in a 1-on-1
         const guestChatViaFromId = getGuestChatViaFromId(message);
         const needName = shouldShowBubbleSenderName({
@@ -149,7 +149,7 @@ export const BubblesRenderHeaderAndFooterMixin = {
             let titleVia;
             let noColor;
             let senderTitleElement;
-            const peerIdForColor = message.fromId;
+            const peerIdForColor = backend.model.message.senderPeerId(message);
             const isForwardFromChannel = msgModel.isForwardFromSenderChannel(message);
             const fwdFromName = msgModel.fwdFromName(message);
             const hasTwoTitles = _isForwardOfForward && !isOut && fwdFrom?.fromName && fwdFrom?.savedSenderName;
@@ -174,7 +174,7 @@ export const BubblesRenderHeaderAndFooterMixin = {
                 bubble.classList.add('hidden-profile');
             }
             else {
-                const titlePeerId = storyFromPeerId || fwdFromId || message.fromId;
+                const titlePeerId = storyFromPeerId || fwdFromId || backend.model.message.senderPeerId(message);
                 title = this.createTitle(titlePeerId, wrapOptions, isForward).element;
             }
             let replyContainer;
@@ -290,16 +290,16 @@ export const BubblesRenderHeaderAndFooterMixin = {
                         isForwardFromChannel,
                         chatPeerId: this.peerId
                     })) {
-                        const {element: senderTitle, textColorProperty} = this.createTitle(message.fromId, wrapOptions, false);
-                        senderTitle.dataset.peerId = '' + message.fromId;
+                        const {element: senderTitle, textColorProperty} = this.createTitle(backend.model.message.senderPeerId(message), wrapOptions, false);
+                        senderTitle.dataset.peerId = '' + backend.model.message.senderPeerId(message);
                         if(textColorProperty && !our) {
                             senderTitle.style.color = `rgb(var(--${textColorProperty}))`;
                         }
                         const senderLine = document.createElement('div');
                         senderLine.classList.add('name-first-line', 'name-sender');
-                        senderLine.dataset.peerId = '' + message.fromId;
+                        senderLine.dataset.peerId = '' + backend.model.message.senderPeerId(message);
                         senderLine.append(senderTitle);
-                        const senderPeer = backend.peers.peek(message.fromId);
+                        const senderPeer = backend.peers.peek(backend.model.message.senderPeerId(message));
                         const isSenderScam = peerModel.isScam(senderPeer);
                         if(isSenderScam || peerModel.isFake(senderPeer)) {
                             senderLine.append(generateFakeIcon(isSenderScam));
@@ -407,7 +407,7 @@ export const BubblesRenderHeaderAndFooterMixin = {
             }
             else if(this.canShowRanks && senderTitleElement) {
                 const processRank = () => {
-                    const rank = this.ranks.get(message.fromId);
+                    const rank = this.ranks.get(backend.model.message.senderPeerId(message));
                     if(!rank && !msgModel.senderBoosts(message)) {
                         return;
                     }
@@ -424,7 +424,7 @@ export const BubblesRenderHeaderAndFooterMixin = {
                     });
                 }
             }
-            else if(this.chat.isMegagroup && !message.fromId.isUser() && message.views && senderTitleElement) {
+            else if(this.chat.isMegagroup && !backend.model.message.senderPeerId(message).isUser() && message.views && senderTitleElement) {
                 this.wrapTitleAndRank(senderTitleElement, message, 0);
             } /*  else if((message as Message.message).from_boosts_applied) {
               this.wrapTitleAndRank(firstElement, message as Message.message);
