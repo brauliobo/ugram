@@ -44,7 +44,7 @@ onMounted(() => update());
         .row.row-with-padding.no-subtitle
           .row-title-row.row-row
             label.row-title(for="account-inactivity") {{ t('DeleteAccountIfAwayFor') }}
-            .row-title.row-title-right
+            .row-title-right
               Select(
                 id="account-inactivity"
                 select-test-id="account-inactivity"

@@ -6,7 +6,7 @@ export function worldModule(bundle, name) {
   return import(pathToFileURL(join(bundle.bundleDir, `node/world/${name}.mjs`)).href);
 }
 
-export async function openSettings(page) {
+export async function openSettingsFromMenu(page) {
   const toolsButton = page.locator('#column-left .sidebar-tools-button');
   await expect(toolsButton).toBeVisible();
   await toolsButton.click();
@@ -16,6 +16,11 @@ export async function openSettings(page) {
   const settingsTab = page.locator('#column-left .settings-container:visible');
   await expect(settingsTab).toBeVisible();
   await expect(settingsTab.getByTestId('settings-overview')).toBeVisible();
+  return settingsTab;
+}
+
+export async function openSettings(page) {
+  const settingsTab = await openSettingsFromMenu(page);
   await expect(page.getByRole('navigation', {name: 'Main navigation'}).getByRole('button', {name: 'Settings'})).toHaveAttribute('aria-current', 'page');
   return settingsTab;
 }

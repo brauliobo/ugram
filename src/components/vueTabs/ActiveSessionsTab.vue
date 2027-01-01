@@ -233,7 +233,7 @@ div.active-sessions-settings(data-testid="active-sessions-settings")
           .row.no-subtitle.active-sessions-ttl-row
             .row-title-row.row-row
               label.row-title(for="active-sessions-ttl-select") If inactive for
-              .row-title.row-title-right
+              .row-title-right
                 Select(
                   id="active-sessions-ttl-select"
                   select-test-id="active-sessions-ttl-select"
