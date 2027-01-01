@@ -13,6 +13,8 @@ export class StickerStore {
   systemSets = new Map();
   installedIds = [];
   archivedIds = new Set();
+  olderIds = new Set();
+  unreadIds = new Set();
   recentIds = [];
   favedIds = [];
   gifs = [];
@@ -127,8 +129,9 @@ export class StickerStore {
       .map(({doc}) => doc);
   }
 
-  featuredSets({emojis = false} = {}) {
+  featuredSets({emojis = false, older = false} = {}) {
     return [...this.sets.values()]
+      .filter((entry) => this.olderIds.has(entry.set.id) === older && !entry.set.pFlags.masks)
       .filter((entry) => !this.installedIds.includes(entry.set.id) && !this.archivedIds.has(entry.set.id))
       .filter((entry) => Boolean(entry.set.pFlags?.emojis) === emojis)
       .map((entry) => ({_: 'stickerSetCovered', set: entry.set, cover: entry.documents[0]}))
@@ -340,11 +343,11 @@ export class StickerStore {
     return undefined;
   }
 
-  allStickerSets() {
+  allStickerSets(masks = false) {
     return this.installedIds
       .filter((id) => !this.archivedIds.has(id))
       .map((id) => this.sets.get(id)?.set)
-      .filter((s) => s && !s.pFlags?.emojis);
+      .filter((s) => s && !s.pFlags?.emojis && !!s.pFlags.masks === masks);
   }
 
   allEmojiSets() {
