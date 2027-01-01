@@ -13,5 +13,5 @@ it('opens group statistics and loads the message chart for the selected group', 
   const stats = await server.request('stats.getMegagroupStats');
   expect(stats.params.channel.channel_id).toBe(hall.id);
   await server.request('stats.loadAsyncGraph');
-  await user.see('.statistics-chart[data-graph="messages_graph"] canvas');
+  await user.see('.statistics-chart[data-graph="messages"] canvas');
 });
