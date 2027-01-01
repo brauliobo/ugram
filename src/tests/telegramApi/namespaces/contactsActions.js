@@ -129,5 +129,22 @@ export default {
     const target = world.peerFromInput(me, peer, error);
     setPeerSettings(world, me, peerKey(target), {});
     return true;
+  },
+
+  'messages.getMessagesViews'({peer, id, increment}, context) {
+    const {world, me, error} = context;
+    const target = world.peerFromInput(me, peer, error);
+    const views = id.map((msgId) => {
+      const msg = world.message(me, target, msgId);
+      const count = msg ? (msg.views ?? 1) + (increment ? 1 : 0) : 0;
+      if(msg && increment) msg.views = count;
+      return {_: 'messageViews', pFlags: {}, views: count, forwards: 0};
+    });
+    return {
+      _: 'messages.messageViews',
+      views,
+      chats: [],
+      users: []
+    };
   }
 };
