@@ -1,5 +1,5 @@
 const MAX_PATTERN_LENGTH = 200;
-export function compileShadowHide(pattern) {
+function compileShadowHide(pattern) {
     var _a, _b;
     if (!pattern || pattern.length > MAX_PATTERN_LENGTH) {
         return undefined;
