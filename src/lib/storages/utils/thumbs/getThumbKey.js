@@ -1,4 +1,4 @@
-import { getFileNameByLocation } from '@helpers/fileName';
+import { getFileNameByLocation } from '@backend/fileName';
 import isWebFileLocation from '@appManagers/utils/webFiles/isWebFileLocation';
 export default function getThumbKey(media) {
     var _a;

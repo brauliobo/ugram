@@ -4,7 +4,7 @@ import {AppManager} from '@appManagers/manager';
 import chooseProfileVideoSize from '@appManagers/utils/photos/chooseProfileVideoSize';
 import SharedObjectUrlCache, {SHARED_OBJECT_URL_CACHE_LIMITS} from '@lib/mainWorker/sharedObjectUrlCache';
 import {makeObjectUrlOwner} from '@helpers/objectUrlUtils';
-import {getFileNameByLocation} from '@helpers/fileName';
+import {getFileNameByLocation} from '@backend/fileName';
 export class AppAvatarsManager extends AppManager {
     constructor() {
         super(...arguments);

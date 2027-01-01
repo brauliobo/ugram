@@ -2,7 +2,7 @@ import { joinDeepPath } from '@helpers/object/setDeepProperty';
 import MTProtoMessagePort from '@lib/mainWorker/mainMessagePort';
 import { THUMB_TYPE_FULL } from '@appManagers/constants';
 import generateEmptyThumb from '@lib/storages/utils/thumbs/generateEmptyThumb';
-import getStickerThumbKey from '@lib/storages/utils/thumbs/getStickerThumbKey';
+import getStickerThumbKey from '@/host/getStickerThumbKey';
 import getThumbKey from '@lib/storages/utils/thumbs/getThumbKey';
 import { AppManager } from '@appManagers/manager';
 import SharedObjectUrlCache, {SHARED_OBJECT_URL_CACHE_LIMITS} from '@lib/mainWorker/sharedObjectUrlCache';

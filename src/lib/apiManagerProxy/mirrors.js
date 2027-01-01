@@ -3,7 +3,7 @@ import setDeepProperty, {joinDeepPath, splitDeepPath} from '@helpers/object/setD
 import getThumbKey from '@lib/storages/utils/thumbs/getThumbKey';
 import {NULL_PEER_ID, THUMB_TYPE_FULL} from '@appManagers/constants';
 import generateEmptyThumb from '@lib/storages/utils/thumbs/generateEmptyThumb';
-import getStickerThumbKey from '@lib/storages/utils/thumbs/getStickerThumbKey';
+import getStickerThumbKey from '@/host/getStickerThumbKey';
 import callbackify from '@helpers/callbackify';
 import isLegacyMessageId from '@appManagers/utils/messageId/isLegacyMessageId';
 import isEphemeralMessage from '@appManagers/utils/messages/isEphemeralMessage';

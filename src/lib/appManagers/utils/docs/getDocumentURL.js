@@ -1,4 +1,4 @@
-import { getFileURL } from '@helpers/fileName';
+import { getFileURL } from '@backend/fileName';
 import getDocumentDownloadOptions from '@appManagers/utils/docs/getDocumentDownloadOptions';
 export default function getDocumentURL(doc, { download = false, thumb, supportsHlsStreaming } = {}) {
     let type;
