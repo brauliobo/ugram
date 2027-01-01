@@ -463,6 +463,7 @@ export class MessagesUpdatesMixin {
           const onlyReactionsChanged = oldMessage.message === newMessage.message &&
               oldMessage.views === newMessage.views &&
               oldMessage.forwards === newMessage.forwards &&
+              deepEqual(oldMessage.factcheck, newMessage.factcheck) &&
               deepEqual(oldMessage.replies, newMessage.replies) &&
               deepEqual(oldMessage.media, newMessage.media) &&
               deepEqual(oldMessage.entities, newMessage.entities);
