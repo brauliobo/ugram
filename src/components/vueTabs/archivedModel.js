@@ -41,7 +41,6 @@ export function createArchivedController(options) {
                     dialogList.destroy();
                 }
                 isReady = true;
-                dialogList.clear();
                 notify();
                 return dialogList;
             },

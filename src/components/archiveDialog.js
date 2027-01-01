@@ -32,6 +32,8 @@ function createArchiveDialogModel({onHasArchiveDialogChanged}) {
   let ready = false;
   let fetching;
   let disposed = false;
+  let hasMore = false;
+  let refreshing = false;
   let storiesSegments;
   let totalUnreadCount = 0;
   let lastProjectedKey;
@@ -89,6 +91,7 @@ function createArchiveDialogModel({onHasArchiveDialogChanged}) {
   const canKeepDialog = (dialog) => {
     if(!isArchivedDialog(dialog)) return false;
     const sorted = getVisibleDialogs();
+    if(sorted.length < limit) return true;
     const last = sorted.at(-1);
     return !last || getArchivedDialogIndex(dialog) >= getArchivedDialogIndex(last);
   };
@@ -96,7 +99,25 @@ function createArchiveDialogModel({onHasArchiveDialogChanged}) {
     ...dialogs.filter((item) => item.peerId !== dialog.peerId),
     dialog
   ]);
-  const removeDialog = (dialog) => setDialogs(dialogs.filter((item) => item.peerId !== dialog.peerId));
+  const removeDialog = (dialog) => {
+    const next = dialogs.filter((item) => item.peerId !== dialog.peerId);
+    if(next.length === dialogs.length) return;
+    setDialogs(next);
+    if(next.length < limit && hasMore && !refreshing) {
+      refreshing = true;
+      void backend.dialogs.getDialogs({filterId: FOLDER_ID_ARCHIVE, limit})
+      .then((result) => {
+        if(disposed) return;
+        hasMore = !result.isEnd;
+        dialogs = result.dialogs.filter((d) => backend.model.dialog.isDialog(d));
+        emit();
+      })
+      .catch(() => {})
+      .finally(() => {
+        refreshing = false;
+      });
+    }
+  };
   const updateDialog = (dialog) => canKeepDialog(dialog) ? addDialog(dialog) : removeDialog(dialog);
 
   const addListener = (event, listener) => listenerSetter.push(backend.events.on(event, listener));
@@ -182,6 +203,7 @@ function createArchiveDialogModel({onHasArchiveDialogChanged}) {
     fetching = backend.dialogs.getDialogs({filterId: FOLDER_ID_ARCHIVE, limit})
       .then(async(result) => {
         if(disposed) return result;
+        hasMore = !result.isEnd;
         dialogs = result.dialogs.filter((d) => backend.model.dialog.isDialog(d));
         ready = true;
         await Promise.all([refreshUnreadCount(), refreshStoriesSegments()]);
