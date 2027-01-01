@@ -574,7 +574,8 @@ export const FEATURE_MODEL = {
         'isAllStickersResult', 'isCustomEmojiTextColor'
       ],
       undefined: [
-        'stickerEffectThumb', 'stickerSetRefKey', 'customEmojiStickerSet', 'customEmojiId', 'stickerSetDetails'
+        'stickerEffectThumb', 'stickerSetRefKey', 'customEmojiStickerSet', 'customEmojiId', 'stickerSetDetails',
+        'stickerSetThumbDownloadOptions'
       ],
       build: ['createPlaceholderDocument', 'withStickerSetInstalled']
     },

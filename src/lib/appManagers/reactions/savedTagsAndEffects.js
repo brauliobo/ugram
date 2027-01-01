@@ -18,7 +18,7 @@ const AVAILABLE_EFFECTS_REFERENCE_CONTEXT = {
 
 export class ReactionsSavedTagsAndEffectsMixin {
   preloadGenericAnimations(count = 2) {
-    return Promise.resolve(this.appStickersManager.getLocalStickerSet('inputStickerSetEmojiGenericAnimations')).then((messagesStickerSet) => {
+    return Promise.resolve(this.appStickersManager.getStickerSet('inputStickerSetEmojiGenericAnimations')).then((messagesStickerSet) => {
       const documents = messagesStickerSet.documents.slice();
       const promises = [];
       for(let i = 0; i < count && documents.length; ++i) {
@@ -30,7 +30,7 @@ export class ReactionsSavedTagsAndEffectsMixin {
   }
 
   getRandomGenericAnimation() {
-    return callbackify(this.appStickersManager.getLocalStickerSet('inputStickerSetEmojiGenericAnimations'), (messagesStickerSet) => {
+    return callbackify(this.appStickersManager.getStickerSet('inputStickerSetEmojiGenericAnimations'), (messagesStickerSet) => {
       const documents = messagesStickerSet.documents;
       if(!documents.length) {
         return;

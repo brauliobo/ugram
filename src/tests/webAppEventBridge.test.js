@@ -281,7 +281,7 @@ function createHarness(overrides = {}) {
       getProfile: vi.fn(async() => ({pFlags: {}}))
     },
     stickers: {
-      getLocalStickerSet: vi.fn(async() => ({documents: []})),
+      getStickerSet: vi.fn(async() => ({documents: []})),
       getCustomEmojiDocument: vi.fn(async(id) => ({id}))
     },
     users: {

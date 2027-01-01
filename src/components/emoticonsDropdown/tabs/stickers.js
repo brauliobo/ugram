@@ -421,10 +421,10 @@ class StickersTab extends EmoticonsTabC {
         }
     }
     unshiftRecentSticker(doc) {
-        backend.stickers.saveRecentSticker(doc.id);
+        backend.stickers.setRecentSaved({documentId: doc.id, saved: true});
     }
     deleteRecentSticker(doc) {
-        backend.stickers.saveRecentSticker(doc.id, true);
+        backend.stickers.setRecentSaved({documentId: doc.id, saved: false});
     }
     onClosed() {
         this.setTyping(true);

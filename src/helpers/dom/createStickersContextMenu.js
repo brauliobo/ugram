@@ -86,7 +86,7 @@ export default function createStickersContextMenu({ listenTo, chatInput, isPack,
         }, {
             icon: 'delete',
             text: 'DeleteFromRecent',
-            onClick: () => backend.stickers.saveRecentSticker(doc.id, true),
+            onClick: () => backend.stickers.setRecentSaved({documentId: doc.id, saved: false}),
             verify: () => { var _a; return (_a = verifyRecent === null || verifyRecent === void 0 ? void 0 : verifyRecent(target)) !== null && _a !== void 0 ? _a : false; }
         }, {
             icon: 'edit',

@@ -67,7 +67,7 @@ export class AppStickersManager extends AppManager {
             var _a;
             setTimeout(() => {
                 this.getAnimatedEmojiStickerSet();
-                Promise.resolve(this.getLocalStickerSet(STICKERS_LOCAL_IDS.GENERIC_ANIMATIONS)).then(async(messagesStickerSet) => {
+                Promise.resolve(this.getStickerSet(STICKERS_LOCAL_IDS.GENERIC_ANIMATIONS)).then(async(messagesStickerSet) => {
                     for (const doc of (messagesStickerSet === null || messagesStickerSet === void 0 ? void 0 : messagesStickerSet.documents) || []) {
                         await this.apiFileManager.downloadMedia({ media: doc });
                     }
@@ -167,7 +167,7 @@ export class AppStickersManager extends AppManager {
     }
     getStickerSet(set, params = {}) {
         if(typeof (set) === 'string') {
-            set = this.names[set] || getStickerSetInputByShortName(set);
+            set = this.names[set] || (STICKERS_LOCAL_IDS_SET.has(set) ? getStickerSetInputByLocalId(set) : getStickerSetInputByShortName(set));
         }
         const cacheKey = this.getCacheKey(set);
         if(this.getStickerSetPromises[cacheKey]) {
@@ -209,15 +209,12 @@ export class AppStickersManager extends AppManager {
         });
         return promise;
     }
-    getLocalStickerSet(id) {
-        return this.getStickerSet(getStickerSetInputByLocalId(id));
-    }
     getAnimatedEmojiStickerSet() {
         return Promise.all([
-            this.getLocalStickerSet(STICKERS_LOCAL_IDS.EMOJI),
-            this.getLocalStickerSet(STICKERS_LOCAL_IDS.EMOJI_ANIMATIONS),
+            this.getStickerSet(STICKERS_LOCAL_IDS.EMOJI),
+            this.getStickerSet(STICKERS_LOCAL_IDS.EMOJI_ANIMATIONS),
             this.getAnimatedEmojiSounds(),
-            this.getLocalStickerSet(STICKERS_LOCAL_IDS.GENERIC_ANIMATIONS)
+            this.getStickerSet(STICKERS_LOCAL_IDS.GENERIC_ANIMATIONS)
         ]).then(([emoji, animations]) => {
             return { emoji, animations };
         });
@@ -433,23 +430,6 @@ export class AppStickersManager extends AppManager {
         const needSave = stickerSet.set.installed_date || STICKERS_LOCAL_IDS_SET.has(newSet.set.id);
         stickerSet.refreshTime = Date.now();
         this.storage.set({ [cacheKey]: stickerSet }, !needSave);
-    }
-    getStickerSetThumbDownloadOptions(stickerSet) {
-        const thumb = stickerSet.thumbs.find((thumb) => thumb._ === 'photoSize');
-        const dcId = stickerSet.thumb_dc_id;
-        const isLottie = thumb.type === 'a';
-        const isVideo = thumb.type === 'v';
-        const input = {
-            _: 'inputStickerSetThumb',
-            stickerset: getStickerSetInputByStickerSet(stickerSet),
-            thumb_version: stickerSet.thumb_version
-        };
-        return {
-            dcId,
-            location: input,
-            size: thumb.size,
-            mimeType: isLottie ? 'application/x-tgsticker' : (isVideo && getEnvironment().IS_WEBM_SUPPORTED ? 'video/webm' : 'image/webp')
-        };
     }
     getPromoPremiumStickers() {
         return this.getStickersByEmoticon({

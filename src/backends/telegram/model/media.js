@@ -20,6 +20,8 @@ import generatePhotoForExtendedMediaPreview from '@appManagers/utils/photos/gene
 import getStickerEffectThumb from '@appManagers/utils/stickers/getStickerEffectThumb';
 import isWebDocument from '@appManagers/utils/webDocs/isWebDocument';
 import isWebFileLocation from '@appManagers/utils/webFiles/isWebFileLocation';
+import {getStickerSetInputByStickerSet} from '@appManagers/utils/stickers/getStickerSetInput';
+import {getEnvironment} from '@environment/utils';
 import {chatPeerId, EMPTY_LIST, refPeerId, userPeerId} from './values';
 
 const MEDIA_KIND_MAP = Object.freeze({
@@ -444,6 +446,22 @@ export default Object.freeze({
     installedDate: set.installed_date,
     thumbDocumentId: set.thumb_document_id,
     thumbVersion: set.thumb_version
+  },
+  stickerSetThumbDownloadOptions: (stickerSet) => {
+    const thumb = stickerSet?.thumbs?.find((item) => item._ === 'photoSize');
+    if(!thumb) return undefined;
+    const isLottie = thumb.type === 'a';
+    const isVideo = thumb.type === 'v';
+    return {
+      dcId: stickerSet.thumb_dc_id,
+      location: {
+        _: 'inputStickerSetThumb',
+        stickerset: getStickerSetInputByStickerSet(stickerSet),
+        thumb_version: stickerSet.thumb_version
+      },
+      size: thumb.size,
+      mimeType: isLottie ? 'application/x-tgsticker' : (isVideo && getEnvironment().IS_WEBM_SUPPORTED ? 'video/webm' : 'image/webp')
+    };
   },
   withStickerSetInstalled: (set, installedDate) => ({...set, installed_date: installedDate})
 });

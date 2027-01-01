@@ -18,7 +18,7 @@ export default async function wrapStickerSetThumb({ set, lazyLoadQueue, containe
                 div: container,
                 load: async() => {
                     var _a;
-                    const downloadOptions = await backend.stickers.getStickerSetThumbDownloadOptions(set);
+                    const downloadOptions = backend.model.media.stickerSetThumbDownloadOptions(set);
                     const promise = appDownloadManager.download(downloadOptions);
                     const isLottie = downloadOptions.mimeType === 'application/x-tgsticker';
                     if (isLottie) {

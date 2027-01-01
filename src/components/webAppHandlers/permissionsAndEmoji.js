@@ -80,7 +80,7 @@ export function createPermissionsAndEmojiHandlers(webApp) {
       return;
     }
 
-    const defaultEmojis = await backend.stickers.getLocalStickerSet(StickerSetRefKind.EMOJI_DEFAULT_STATUSES)
+    const defaultEmojis = await backend.stickers.getStickerSet('inputStickerSetEmojiDefaultStatuses')
       .catch(() => undefined);
     const popup = new PopupWebAppEmojiStatusAccess({
       botId: botPeerId,

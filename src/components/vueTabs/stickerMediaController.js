@@ -161,7 +161,7 @@ export function createStickerMediaController(options) {
     const promise = (async() => {
       try {
         if(set.thumbs?.length) {
-          const downloadOptions = await backend.stickers.getStickerSetThumbDownloadOptions(set);
+          const downloadOptions = backend.model.media.stickerSetThumbDownloadOptions(set);
           const downloadManager = options.downloadManager || (await import('@lib/appDownloadManager')).default;
           const blob = await downloadManager.download(downloadOptions);
           if(disposed || currentRequest !== requestId)

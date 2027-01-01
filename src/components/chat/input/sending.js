@@ -479,7 +479,7 @@ export const sendingMethods = {
     });
     this.onMessageSent(clearDraft, true, isEphemeral);
     if(document.type === 'sticker') {
-      backend.stickers.saveRecentSticker(document.id);
+      backend.stickers.setRecentSaved({documentId: document.id, saved: true});
     } else if(document.type === 'gif') {
       backend.gifs.addRecent(document.id);
     }
