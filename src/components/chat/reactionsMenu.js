@@ -564,11 +564,13 @@ export class ChatReactionsMenu {
                 if(!middleware()) {
                     return;
                 }
-                wrapSticker(Object.assign({ doc, div: appearWrapper, liteModeKey: false, play: availableReaction === undefined ? true : undefined }, options)).catch((err) => {
-                    if(err?.type !== 'MIDDLEWARE') {
-                        throw err;
-                    }
-                });
+                wrapSticker(Object.assign({ doc, div: appearWrapper, liteModeKey: false, play: availableReaction === undefined ? true : undefined }, options))
+                    .then(({ render }) => render)
+                    .catch((err) => {
+                        if(err?.type !== 'MIDDLEWARE') {
+                            throw err;
+                        }
+                    });
             };
             const availableAssets = backend.model.reaction.assets(availableReaction);
             let doc = availableAssets?.staticIcon, delay = false;
