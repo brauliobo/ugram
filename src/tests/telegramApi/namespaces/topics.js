@@ -1,3 +1,4 @@
+import {comments} from '../world/discussions';
 import {messagesResult, window} from './pages';
 import {canAdminister} from '../world/groups';
 import {
@@ -13,6 +14,23 @@ import {
 } from '../world/topics';
 
 const MAX_PINNED_TOPICS = 5;
+
+function threadOf({world, me, error}, input, id) {
+  const peer = world.peerFromInput(me, input, error);
+  const chat = world.chats.get(peer.channel_id);
+  const message = world.message(me, peer, id);
+  const discussion = message?.discussion;
+  if(discussion) {
+    const group = world.chats.get(discussion.peer.channel_id);
+    if(!group.members.has(me)) throw error('CHANNEL_PRIVATE');
+    return {
+      peer: group.peer, root: world.message(me, group.peer, discussion.rootId),
+      thread: discussion, history: comments(world, me, discussion)
+    };
+  }
+  const thread = chat?.forum && topicById(chat, id);
+  return {peer, root: message, thread, history: thread ? topicHistory(world, me, chat, id) : [message]};
+}
 
 function forumOf({world, me, error}, input) {
   const peer = world.peerFromInput(me, input, error);
@@ -85,23 +103,20 @@ export default {
   },
 
   'messages.getReplies'({peer, msg_id, ...page}, context) {
-    const forum = forumOf(context, peer);
-    const history = topicHistory(context.world, context.me, forum, msg_id);
-    return messagesResult(context, forum.peer, window(history, page), history.length);
+    const {peer: target, thread, history} = threadOf(context, peer, msg_id);
+    if(!thread) throw context.error('TOPIC_ID_INVALID');
+    return messagesResult(context, target, window(history, page), history.length);
   },
 
   'messages.readDiscussion'({peer, msg_id, read_max_id}, context) {
     const {world, me, error} = context;
-    const forum = forumOf(context, peer);
-    const topic = topicById(forum, msg_id);
-    if(!topic) {
-      throw error('TOPIC_ID_INVALID');
-    }
-    topic.reads.set(me, read_max_id);
+    const {peer: target, thread} = threadOf(context, peer, msg_id);
+    if(!thread) throw error('TOPIC_ID_INVALID');
+    thread.reads.set(me, read_max_id);
     world.publish(me, {
       _: 'updateReadChannelDiscussionInbox',
       pFlags: {},
-      channel_id: forum.id,
+      channel_id: target.channel_id,
       top_msg_id: msg_id,
       read_max_id
     });
@@ -110,14 +125,8 @@ export default {
 
   'messages.getDiscussionMessage'({peer, msg_id}, context) {
     const {world, me, error} = context;
-    const targetPeer = world.peerFromInput(me, peer, error);
-    const msg = world.message(me, targetPeer, msg_id);
-    if(!msg) {
-      throw error('MSG_ID_INVALID');
-    }
-    const forum = world.isChannel(targetPeer) && world.chats.get(targetPeer.channel_id);
-    const topic = forum?.forum ? topicById(forum, msg_id) : undefined;
-    const history = topic ? topicHistory(world, me, forum, topic.id) : [msg];
+    const {peer: targetPeer, root: msg, thread: topic, history} = threadOf(context, peer, msg_id);
+    if(!msg) throw error('MSG_ID_INVALID');
     const readInbox = topic ? (topic.reads.get(me) ?? 0) : world.dialogState(me, targetPeer).readInbox;
     const readOutbox = topic ?
       Math.max(0, ...[...topic.reads].filter(([userId]) => userId !== me).map(([, id]) => id)) :
@@ -131,7 +140,7 @@ export default {
       read_inbox_max_id: readInbox,
       read_outbox_max_id: readOutbox,
       unread_count: history.filter((m) => m.id > readInbox && m.fromId !== me && !m.action).length,
-      ...world.peersIn(me, targetPeer, msg)
+      ...world.peersIn(me, targetPeer, rendered)
     };
   },
 

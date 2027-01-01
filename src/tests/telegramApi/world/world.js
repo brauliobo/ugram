@@ -1,3 +1,4 @@
+import {repliesView} from './discussions';
 import {Entities, peerChannel, peerChat, peerId, peerKey, peerUser} from './entities';
 import {StoriesWorld} from './stories';
 import {Files} from './files';
@@ -530,6 +531,7 @@ export class World extends Entities {
       _: 'message',
       ...base,
       message: message.message,
+      ...(message.discussion && {replies: repliesView(this, viewerId, message)}),
       ...(entities && {entities}),
       ...(media && {media}),
       ...(editDate && {edit_date: editDate}),

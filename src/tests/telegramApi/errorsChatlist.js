@@ -46,6 +46,7 @@ export const CHATLIST_ERRORS = {
     TOPIC_ID_INVALID: 400
   },
   'messages.getDiscussionMessage': {
+    CHANNEL_PRIVATE: 400,
     CHANNEL_FORUM_MISSING: 400,
     MSG_ID_INVALID: 400,
     TOPIC_ID_INVALID: 400
