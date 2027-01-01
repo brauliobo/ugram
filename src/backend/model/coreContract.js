@@ -1,5 +1,6 @@
 /** What every chat network needs for its chat list, conversations, profiles, members and attachments. */
 export const CORE_MODEL = {
+  error: ['kind', 'retryAfterSeconds'],
   peer: [
     'kind', 'refKind', 'fullKind', 'id', 'peerId', 'isEmpty', 'isUser', 'isChat', 'isChannel', 'isBroadcast', 'isBroadcastChannel', 'isForum',
     'isAnyGroup', 'isSelf', 'isDeleted', 'isForbidden', 'isUnavailable', 'isRegularUser', 'canSend', 'title', 'firstName', 'lastName',

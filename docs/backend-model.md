@@ -210,6 +210,8 @@ What the interface reads from an entity by meaning. A value is undefined and a l
 | `backend.model.auth.countryCodes` | country_codes | list of country codes |
 | `backend.model.auth.needsCountriesRefresh` | countries.hash | boolean |
 | `backend.model.auth.resetPasswordDetails` | until_date, retry_date | {untilDate, retryDate} |
+| `backend.model.error.kind` | operation failure | BackendErrorKind |
+| `backend.model.error.retryAfterSeconds` | throttled operation | delay in seconds, if provided |
 | `backend.model.peer.photoId` | photo_id | photo id |
 | `backend.model.peer.timezoneOffsetMinutes` | utc_offset | minutes |
 | `backend.model.peer.businessScheduleDetails` | start_date, end_date | {startDate, endDate} |

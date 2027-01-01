@@ -1,4 +1,4 @@
-import {PeerStatusKind} from '@backend/model/kinds.js';
+import {BackendErrorKind, PeerStatusKind} from '@backend/model/kinds.js';
 import autoDownload from '@/backends/shared/localSettings/autoDownload';
 import localWallPaper from '@/backends/shared/localSettings/wallPaper';
 import {
@@ -22,6 +22,10 @@ const STATUS_KINDS = Object.freeze({
 });
 
 const memoryModel = Object.freeze({
+  error: Object.freeze({
+    kind: () => BackendErrorKind.UNKNOWN,
+    retryAfterSeconds: () => undefined
+  }),
   peer: Object.freeze({
     ...memoryPeerModel,
     statusKind: (peerOrStatus) =>

@@ -1,4 +1,5 @@
 export const MODEL_SIGNATURES = {
+  error: {kind: [], retryAfterSeconds: []},
   peer: {
     kind: ['peer?'],
     refKind: ['peerRef?'],

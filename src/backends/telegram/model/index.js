@@ -1,3 +1,4 @@
+import error from './error.js';
 import {validateModel} from '@backend/model/contract.js';
 import auth from './auth.js';
 import call from './call.js';
@@ -21,6 +22,7 @@ import story from './story.js';
 import wallpaper from './wallpaper.js';
 
 const telegramModel = validateModel(Object.freeze({
+  error,
   peer,
   message,
   media,
