@@ -174,6 +174,7 @@ export const MODEL_SIGNATURES = {
     isReservedLinkName: [],
     title: ['peer?'],
     firstName: ['peer?'],
+    exportContact: ['peer'],
     lastName: ['peer?'],
     isUnavailable: ['peer?'],
     reportedParticipantsCount: ['peer|fullPeer?'],

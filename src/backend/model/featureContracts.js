@@ -5,7 +5,8 @@
  */
 export const FEATURE_MODEL = {
   'account.export': {
-    message: {build: ['createRange']}
+    message: {build: ['createRange']},
+    peer: {undefined: ['exportContact']}
   },
   'account.notificationsExtra': {
     notification: {

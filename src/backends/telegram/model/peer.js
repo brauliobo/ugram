@@ -758,6 +758,13 @@ export default Object.freeze({
   peerId,
   id,
   activeUsernames,
+  exportContact: (user) => ({
+    id: user.id,
+    firstName: user.first_name ?? '',
+    lastName: user.last_name ?? '',
+    username: user.username ?? user.usernames?.find((entry) => !entry.pFlags.disabled)?.username ?? '',
+    phoneNumber: user.phone ?? ''
+  }),
   hasPhoto,
   isPhotoSet,
   isPhotoPersonal,

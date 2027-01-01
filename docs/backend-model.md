@@ -942,6 +942,7 @@ What the interface reads from an entity by meaning. A value is undefined and a l
 | `messages.messagesNotModified` | `backend.model.message.isMessagesNotModified` | `boolean` |
 | `messages.messages` | `backend.model.message.isMessagesComplete` | `boolean` |
 | `{_: 'messageRange', min_id, max_id}` | `backend.model.message.createRange` | TL `MessageRange` |
+| Contact export | `backend.model.peer.exportContact` | `{id, firstName, lastName, username, phoneNumber}` |
 | `getPinnedIndexByPosition(position)` | `backend.model.dialog.pinnedIndex` | `number` |
 | `chatlistUpdates.missing_peers` / `chatlistInvite.missing_peers` | `backend.model.dialog.chatlistMissingPeers` | `Peer[]` |
 | `typingAction` (`msg_id`, `emoticon`, `interaction.data`) | `backend.model.message.typingActionDetails` | `{messageId, emoticon, interactionData} \| undefined` |

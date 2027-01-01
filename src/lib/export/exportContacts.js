@@ -3,118 +3,24 @@ import backend from '@backend';
 
 export const CONTACTS_EXPORT_ABOUT = 'If you allow access, your contacts are continuously synced with Telegram.';
 
-function extractPrimaryUsername(contact) {
-  if(typeof contact?.username === 'string' && contact.username.trim()) {
-    return contact.username.trim().replace(/^@+/, '');
-  }
-  if(Array.isArray(contact?.usernames)) {
-    for(const entry of contact.usernames) {
-      if(!entry || typeof entry.username !== 'string' || !entry.username.trim()) continue;
-      if(backend.model.peer.isUsernameDisabled(entry) || entry.active === false) continue;
-      return entry.username.trim().replace(/^@+/, '');
-    }
-  }
-  return '';
-}
-
-function formatContactDate(rawDate, fallbackDate = '') {
-  if(typeof rawDate === 'number' && Number.isFinite(rawDate) && rawDate > 0) {
-    const ms = rawDate > 1e12 ? rawDate : rawDate * 1000;
-    return new Date(ms).toISOString();
-  }
-  if(typeof rawDate === 'string' && rawDate.trim()) {
-    return rawDate.trim();
-  }
-  return fallbackDate;
-}
-
-export function normalizeContactEntry(contact, fallbackDate = '') {
-  if(!contact || typeof contact !== 'object') return undefined;
-  const rawId = contact.id ?? contact.user_id;
-  const id = rawId !== undefined && rawId !== null ? rawId : undefined;
-  const firstName = String(contact.first_name ?? contact.firstName ?? '');
-  const lastName = String(contact.last_name ?? contact.lastName ?? '');
-  const username = extractPrimaryUsername(contact);
-  const phoneNumber = String(contact.phone_number ?? contact.phone ?? '');
-  const date = formatContactDate(contact.date ?? contact.date_unixtime, fallbackDate);
-
+export function normalizeContactEntry(contact, date = '') {
+  const {id, firstName, lastName, username, phoneNumber} = backend.model.peer.exportContact(contact);
   return {
     id,
     first_name: firstName,
     last_name: lastName,
-    username,
+    username: username.trim().replace(/^@+/, ''),
     phone_number: phoneNumber,
     date
   };
 }
 
-async function resolveContactRecord(item) {
-  if(item && typeof item === 'object' && (item.first_name !== undefined || item.phone !== undefined || item.phone_number !== undefined || item.username !== undefined || item.id !== undefined)) {
-    return item;
-  }
-  const userId = item && typeof item === 'object' ? item.user_id : item;
-  if(userId === undefined || userId === null) return undefined;
-
-  let user;
-  try {
-    user = await backend.peers.get(userId.toPeerId(false));
-  } catch{
-    user = undefined;
-  }
-  if(!user) {
-    try {
-      user = await backend.peers.get(userId);
-    } catch{
-      user = undefined;
-    }
-  }
-  if(user && typeof user === 'object') {
-    return item && typeof item === 'object' && item.date !== undefined ?
-      {...user, date: item.date} :
-      user;
-  }
-  return {id: userId};
-}
-
 export async function fetchExportContacts({exportDate} = {}) {
-  const fallbackDate = exportDate instanceof Date ? exportDate.toISOString() : '';
-
-  let rawResult;
-  try {
-    rawResult = await backend.contacts.list();
-  } catch{
-    return {
-      about: CONTACTS_EXPORT_ABOUT,
-      list: []
-    };
-  }
-
-  let rawItems = [];
-  if(Array.isArray(rawResult)) {
-    rawItems = rawResult;
-  } else if(Array.isArray(rawResult?.users)) {
-    rawItems = rawResult.users;
-  } else if(Array.isArray(rawResult?.contacts)) {
-    rawItems = rawResult.contacts;
-  }
-
-  const seen = new Set();
-  const list = [];
-  for(const item of rawItems) {
-    const resolved = await resolveContactRecord(item);
-    const normalized = normalizeContactEntry(resolved, fallbackDate);
-    if(!normalized) continue;
-    const dedupKey = normalized.id !== undefined ?
-      `id:${normalized.id}` :
-      `phone:${normalized.phone_number}:${normalized.first_name}:${normalized.last_name}`;
-    if(seen.has(dedupKey)) continue;
-    seen.add(dedupKey);
-    list.push(normalized);
-  }
-
+  const date = exportDate ? exportDate.toISOString() : '';
+  const contacts = await backend.contacts.list();
   return {
     about: CONTACTS_EXPORT_ABOUT,
-    list
+    list: contacts.map((contact) => normalizeContactEntry(contact, date))
   };
 }
 

@@ -1,5 +1,5 @@
 import {AppManager} from '@appManagers/manager';
-import {normalizeSplitRanges} from '@lib/export/exportRanges';
+import backend from '@backend';
 
 const TAKEOUT_FLAGS = {
     contacts: 1,
@@ -73,7 +73,8 @@ export class AppExportManager extends AppManager {
         if (!overwrite && this.splitRanges) return Promise.resolve(this.splitRanges);
         if (!overwrite && this.splitRangesPromise) return this.splitRangesPromise;
         const promise = this.apiManager.invokeApi('messages.getSplitRanges').then((ranges) => {
-            this.splitRanges = normalizeSplitRanges(ranges);
+            const valid = ranges.filter(({min_id, max_id}) => min_id <= max_id);
+            this.splitRanges = valid.length ? valid : [backend.model.message.createRange(1, 2147483647)];
             return this.splitRanges;
         }).finally(() => {
             if (this.splitRangesPromise === promise) {
