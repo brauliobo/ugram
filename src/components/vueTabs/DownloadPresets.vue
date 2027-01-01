@@ -10,7 +10,7 @@ const props = defineProps({
   settings: {type: Object, required: true},
   t: {type: Function, required: true}
 });
-defineEmits(['apply']);
+const emit = defineEmits(['apply']);
 const presets = shallowRef();
 const selected = ref('medium');
 const busy = ref(false);
@@ -39,7 +39,7 @@ async function sync(save) {
       toastNew({langPackKey: 'AutoDownloadPresetSaved'});
     }
     presets.value = await backend.files.getDownloadPresets();
-  } catch {
+  } catch{
     toastNew({langPackKey: 'Error.AnError'});
   } finally {
     busy.value = false;
@@ -52,6 +52,6 @@ void sync(false);
 Row(:title="t('AutoDownloadPreset')" :subtitle="summary" test-id="download-preset")
   template(#trailing)
     Select(v-model="selected" :options="options" :disabled="busy" :aria-label="t('AutoDownloadPreset')" select-test-id="download-preset-select" compact variant="inline")
-Row(clickable :title="t('AutoDownloadPresetUse')" test-id="download-preset-apply" :disabled="busy || !presets" @click="$emit('apply', presets[selected])")
+Row(clickable :title="t('AutoDownloadPresetUse')" test-id="download-preset-apply" :disabled="busy || !presets" @click="emit('apply', presets[selected])")
 Row(clickable :title="t('AutoDownloadPresetSave')" test-id="download-preset-save" :disabled="busy || !presets" @click="sync(true)")
 </template>

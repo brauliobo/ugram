@@ -1,4 +1,5 @@
 <script setup>
+import {getPeerDisplayNameById} from '@helpers/peerDisplayName';
 import {onBeforeUnmount, shallowRef} from 'vue';
 import backend from '@backend';
 import {usePromotion} from '@stores/promo';
@@ -16,7 +17,7 @@ onBeforeUnmount(source.subscribe((value) => promotion.value = value));
 async function dismiss() {
   try {
     await backend.account.dismissPromotedChat(promotion.value.peerId);
-  } catch {
+  } catch{
     toastNew({langPackKey: 'Error.AnError'});
   }
 }
@@ -30,7 +31,7 @@ SidebarSuggestionBanner(
   :collapsed="collapsed"
   emoji="📢"
   :close-label="i18n.t('Close')"
-  :title="backend.model.peer.title(backend.peers.peek(promotion.peerId))"
+  :title="getPeerDisplayNameById(promotion.peerId)"
   :subtitle="promotion.message || i18n.t(promotion.proxy ? 'ProxySponsor' : 'PromotedChannel')"
   @activate="appImManager.setPeer({peerId: promotion.peerId})"
   @close="dismiss"

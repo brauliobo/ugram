@@ -24,7 +24,7 @@ async function apply(request) {
     const result = await request;
     if(current === revision) settings.value = result;
     return true;
-  } catch {
+  } catch{
     toastNew({langPackKey: 'Error.AnError'});
     return false;
   } finally {

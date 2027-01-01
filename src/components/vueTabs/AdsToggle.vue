@@ -21,7 +21,7 @@ async function toggle(disabled) {
     if(props.peerId) await backend.channels.setAdsEnabled(props.peerId, !disabled);
     else await backend.account.setAdsEnabled(!disabled);
     enabled.value = !disabled;
-  } catch {
+  } catch{
     reportError();
   } finally {
     busy.value = false;

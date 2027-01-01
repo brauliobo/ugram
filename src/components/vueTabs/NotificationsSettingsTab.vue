@@ -1,4 +1,5 @@
-<script setup>import {computed, onBeforeUnmount, reactive, ref, shallowRef} from 'vue';
+<script setup>import {getPeerDisplayNameById} from '@helpers/peerDisplayName';
+import {computed, onBeforeUnmount, reactive, ref, shallowRef} from 'vue';
 import Row from '@/vue/common/layout/Row.vue';
 import confirmationPopup, {isConfirmationCanceled} from '@components/confirmationPopup';
 import IS_NOTIFICATION_SUPPORTED from '@environment/notificationSupport';
@@ -519,6 +520,6 @@ div.notifications-settings(data-testid="notifications-settings" :dir="isRTL ? 'r
             Row(v-if="exceptionsFailed" :title="t('Error.AnError')")
             Row(v-else-if="!exceptions" :title="t('Loading')")
             Row(v-else-if="!exceptions.length" :title="t('Permissions.NoExceptions')")
-            Row(v-for="item in exceptions" :key="item.peerId" test-id="notify-exception" :title="backend.model.peer.title(backend.peers.peek(item.peerId))" :value="t(item.muted ? 'NotificationsMuted' : 'NotificationsUnmuted')")
+            Row(v-for="item in exceptions" :key="item.peerId" test-id="notify-exception" :title="getPeerDisplayNameById(item.peerId)" :value="t(item.muted ? 'NotificationsMuted' : 'NotificationsUnmuted')")
             Row(clickable danger test-id="reset-notifications" :disabled="!notificationsReady || (!exceptions && !exceptionsFailed) || resetting" :title="t('ResetAllNotifications')" @click="resetNotifications")
 </template>
