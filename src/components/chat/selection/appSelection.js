@@ -10,7 +10,6 @@ import cancelSelection from '@helpers/dom/cancelSelection';
 import getSelectedText from '@helpers/dom/getSelectedText';
 import isInDOM from '@helpers/dom/isInDOM';
 import {randomLong} from '@helpers/random';
-import {attachClickEvent} from '@helpers/dom/clickEvent';
 import findUpAsChild from '@helpers/dom/findUpAsChild';
 import EventListenerBase from '@helpers/eventListenerBase';
 import safeAssign from '@helpers/object/safeAssign';
@@ -168,24 +167,13 @@ export default class AppSelection extends EventListenerBase {
         }
         document.body.classList.remove('no-select');
         if(seen.size || (convertedNativeTextSelection && nativeTextAnchor)) {
-          let detachCancelClick;
-          const cleanupCancelClick = () => {
-            detachCancelClick?.();
-            detachCancelClick = undefined;
-            activeWindow.removeEventListener('mousedown', cleanupCancelClick, true);
-          };
-          detachCancelClick = attachClickEvent(activeWindow, (e) => {
-            cleanupCancelClick();
-            cancelEvent(e);
-          }, {capture: true, once: true, passive: false, ignoreMove: true});
-          activeWindow.addEventListener('mousedown', cleanupCancelClick, {capture: true, once: true});
-          setTimeout(cleanupCancelClick, 0);
-        }
-        this.listenerSetter.removeManual(this.listenElement, 'mousemove', onMouseMove);
-        if(seen.size || (convertedNativeTextSelection && nativeTextAnchor)) {
-          // ! CANCEL USER SELECTION !
+          const controller = new AbortController();
+          const options = {capture: true, once: true, signal: controller.signal};
+          activeWindow.addEventListener('click', cancelEvent, options);
+          activeWindow.addEventListener('mousedown', () => controller.abort(), options);
           cancelSelection();
         }
+        this.listenerSetter.removeManual(this.listenElement, 'mousemove', onMouseMove);
       };
       const documentListenerOptions = {once: true};
       this.listenerSetter.add(this.listenElement)('mousemove', onMouseMove);

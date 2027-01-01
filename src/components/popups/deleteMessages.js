@@ -8,7 +8,7 @@ import { formatFullSentTime } from '@helpers/date';
 import tsNow from '@helpers/tsNow';
 import PopupDeleteMegagroupMessages from '@components/popups/deleteMegagroupMessages';
 import namedPromises from '@helpers/namedPromises';
-import noop from '@helpers/noop';
+import {toastNew} from '@components/toast';
 import backend from '@backend';
 import { ChatRight, MediaKind, ParticipantsFilterKind } from '@backend/model';
 export default class PopupDeleteMessages {
@@ -59,13 +59,17 @@ export default class PopupDeleteMessages {
                 }
                 else {
                     const needRevoke = !!checked.size || revoke;
-                    if (peerId.isUser() && needRevoke && canRevoke.length !== mids.length) {
-                        void backend.messages.delete({peerId, messageIds: canRevoke, forEveryone: true}).catch(noop);
-                        void backend.messages.delete({peerId, messageIds: mids.filter((mid) => !canRevoke.includes(mid)), forEveryone: false}).catch(noop);
-                    }
-                    else {
-                        void backend.messages.delete({peerId, messageIds: mids, forEveryone: needRevoke}).catch(noop);
-                    }
+                    const remove = (messageIds, forEveryone) => backend.messages.delete({peerId, messageIds, forEveryone});
+                    const deletion = peerId.isUser() && needRevoke && canRevoke.length !== mids.length ?
+                        Promise.all([
+                            remove(canRevoke, true),
+                            remove(mids.filter((mid) => !canRevoke.includes(mid)), false)
+                        ]) :
+                        remove(mids, needRevoke);
+                    deletion.catch((error) => {
+                        if(error.type !== 'MESSAGE_DELETE_FORBIDDEN') throw error;
+                        toastNew({langPackKey: 'Error.AnError'});
+                    });
                 }
             };
             const buttons = [{
