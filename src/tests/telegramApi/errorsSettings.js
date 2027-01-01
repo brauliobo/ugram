@@ -2,5 +2,40 @@
 export const SETTINGS_ERRORS = {
   'account.getPrivacy': {
     PRIVACY_KEY_INVALID: 400
+  },
+  'account.updateProfile': {
+    ABOUT_TOO_LONG: 400,
+    FIRSTNAME_INVALID: 400
+  },
+  'account.checkUsername': {
+    USERNAME_INVALID: 400,
+    USERNAME_OCCUPIED: 400,
+    USERNAME_PURCHASE_AVAILABLE: 400
+  },
+  'account.updateUsername': {
+    USERNAME_INVALID: 400,
+    USERNAME_NOT_MODIFIED: 400,
+    USERNAME_OCCUPIED: 400
+  },
+  'account.toggleUsername': {
+    USERNAME_INVALID: 400,
+    USERNAMES_ACTIVE_TOO_MUCH: 400
+  },
+  'account.reorderUsernames': {
+    ORDER_INVALID: 400
+  },
+  'account.updateBirthday': {
+    BIRTHDAY_INVALID: 400
+  },
+  'account.updatePersonalChannel': {
+    CHANNEL_INVALID: 400,
+    CHANNELS_ADMIN_PUBLIC_TOO_MUCH: 400
+  },
+  'photos.uploadProfilePhoto': {
+    IMAGE_PROCESS_FAILED: 400
+  },
+  'contacts.resolveUsername': {
+    USERNAME_INVALID: 400,
+    USERNAME_NOT_OCCUPIED: 400
   }
 };

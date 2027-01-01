@@ -18,6 +18,8 @@ export function settingsState(world, userId) {
       about: '',
       birthday: undefined,
       personalChannelId: undefined,
+      photos: [],
+      uploadedParts: new Map(),
       starsBalance: 0,
       starsTransactions: [],
       starsTonBalance: 0,
@@ -153,10 +155,31 @@ export function userFullSettings(world, userId) {
     ...(state.about && {about: state.about}),
     ...(state.birthday && {birthday: state.birthday}),
     ...(state.personalChannelId && {personal_channel_id: state.personalChannelId}),
+    ...(state.photos[0] && {profile_photo: state.photos[0]}),
     ...(state.businessIntro && {business_intro: state.businessIntro}),
     ...(state.businessWorkHours && {business_work_hours: state.businessWorkHours}),
     ...(state.businessLocation && {business_location: state.businessLocation}),
     ...(state.businessGreetingMessage && {business_greeting_message: state.businessGreetingMessage}),
     ...(state.businessAwayMessage && {business_away_message: state.businessAwayMessage})
+  };
+}
+
+export function settingsUserView(world, viewerId, user, view) {
+  if(!user) return view;
+  const state = world.account(user.id).settings;
+  const photo = user.photo ?? (state?.photos[0] ? {
+    _: 'userProfilePhoto',
+    pFlags: {},
+    photo_id: state.photos[0].id,
+    dc_id: state.photos[0].dc_id
+  } : undefined);
+  return {
+    ...view,
+    pFlags: {
+      ...view.pFlags,
+      ...(user.premium && {premium: true})
+    },
+    ...(photo && {photo}),
+    ...(user.usernames?.length && {usernames: user.usernames})
   };
 }

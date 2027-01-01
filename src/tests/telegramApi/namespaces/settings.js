@@ -1,7 +1,49 @@
 import account from './account';
 import stickers from './stickers';
+import upload from './upload';
 import users from './users';
 import {notifyPeerKey, settingsState, userFullSettings} from '../world/settings';
+
+const USERNAME_RE = /^[a-zA-Z][a-zA-Z0-9_]{3,31}$/;
+
+function isUsernameTaken(world, me, username) {
+  const target = username.toLowerCase();
+  for(const user of world.users.values()) {
+    if(user.id !== me && user.username?.toLowerCase() === target) {
+      return true;
+    }
+  }
+  for(const chat of world.chats.values()) {
+    if(chat.username?.toLowerCase() === target) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function activeUsernamesPayload(user) {
+  if(user.usernames?.length) {
+    return user.usernames;
+  }
+  return user.username ? [{_: 'username', pFlags: {editable: true, active: true}, username: user.username}] : [];
+}
+
+function assembleUploadedParts(state, fileId) {
+  const parts = state.uploadedParts.get(String(fileId));
+  if(!parts?.size) {
+    return new Uint8Array([0x89, 0x50, 0x4e, 0x47]);
+  }
+  const ordered = [...parts.entries()].sort((a, b) => a[0] - b[0]).map(([, bytes]) => bytes);
+  const total = ordered.reduce((sum, chunk) => sum + chunk.length, 0);
+  const out = new Uint8Array(total);
+  let offset = 0;
+  for(const chunk of ordered) {
+    out.set(chunk, offset);
+    offset += chunk.length;
+  }
+  state.uploadedParts.delete(String(fileId));
+  return out;
+}
 
 const INPUT_TO_PRIVACY_KEY = {
   inputPrivacyKeyStatusTimestamp: 'privacyKeyStatusTimestamp',
@@ -134,6 +176,21 @@ export default {
     return state.contactToken;
   },
 
+  'contacts.resolveUsername'({username}, {world, me, error}) {
+    const target = String(username || '').toLowerCase();
+    for(const user of world.users.values()) {
+      if(user.username?.toLowerCase() === target || user.usernames?.some((u) => u.pFlags?.active && u.username.toLowerCase() === target)) {
+        return {_: 'contacts.resolvedPeer', peer: {_: 'peerUser', user_id: user.id}, chats: [], users: [world.userView(me, user.id)]};
+      }
+    }
+    for(const chat of world.chats.values()) {
+      if(chat.username?.toLowerCase() === target) {
+        return {_: 'contacts.resolvedPeer', peer: chat.peer, chats: [world.chatView(me, chat.id)], users: []};
+      }
+    }
+    throw error('USERNAME_NOT_OCCUPIED');
+  },
+
   'contacts.getBlocked'(params, {world, me}) {
     const blockedIds = settingsState(world, me).blocked;
     return {
@@ -164,6 +221,10 @@ export default {
 
   'messages.getAllStickers'(params, {world, me}) {
     return {_: 'messages.allStickers', hash: 0, sets: settingsState(world, me).stickerSets};
+  },
+
+  'messages.getRecentStickers'() {
+    return {_: 'messages.recentStickers', hash: 0, packs: [], stickers: [], dates: []};
   },
 
   'messages.getMyStickers'(params, {world, me}) {
@@ -234,5 +295,220 @@ export default {
       timezones: [{_: 'timezone', id: 'UTC', name: 'UTC', utc_offset: 0}],
       hash: 1
     };
+  },
+
+  'account.updateProfile'({first_name, last_name, about}, {world, me, error}) {
+    const user = world.users.get(me);
+    const state = settingsState(world, me);
+    if(first_name !== undefined) {
+      if(!first_name.trim()) {
+        throw error('FIRSTNAME_INVALID');
+      }
+      user.firstName = first_name;
+    }
+    if(last_name !== undefined) {
+      user.lastName = last_name || undefined;
+    }
+    if(about !== undefined) {
+      const limit = user.premium ? 140 : 70;
+      if(about.length > limit) {
+        throw error('ABOUT_TOO_LONG');
+      }
+      state.about = about;
+    }
+    world.publish(me, {
+      _: 'updateUserName',
+      user_id: me,
+      first_name: user.firstName,
+      last_name: user.lastName || '',
+      usernames: activeUsernamesPayload(user)
+    });
+    return world.userView(me, me);
+  },
+
+  'account.checkUsername'({username}, {world, me, error}) {
+    if(!USERNAME_RE.test(username) || username.endsWith('_') || username.includes('__')) {
+      throw error('USERNAME_INVALID');
+    }
+    return !isUsernameTaken(world, me, username);
+  },
+
+  'account.updateUsername'({username}, {world, me, error}) {
+    const user = world.users.get(me);
+    if(username) {
+      if(!USERNAME_RE.test(username) || username.endsWith('_') || username.includes('__')) {
+        throw error('USERNAME_INVALID');
+      }
+      if(isUsernameTaken(world, me, username)) {
+        throw error('USERNAME_OCCUPIED');
+      }
+    }
+    user.username = username || undefined;
+    if(user.usernames?.length) {
+      const idx = user.usernames.findIndex((item) => item.pFlags?.editable);
+      if(username) {
+        const entry = {_: 'username', pFlags: {editable: true, active: true}, username};
+        if(idx >= 0) user.usernames[idx] = entry;
+        else user.usernames.unshift(entry);
+      } else if(idx >= 0) {
+        user.usernames.splice(idx, 1);
+      }
+    }
+    world.publish(me, {
+      _: 'updateUserName',
+      user_id: me,
+      first_name: user.firstName,
+      last_name: user.lastName || '',
+      usernames: activeUsernamesPayload(user)
+    });
+    return world.userView(me, me);
+  },
+
+  'account.toggleUsername'({username, active}, {world, me, error}) {
+    const user = world.users.get(me);
+    const entry = user.usernames?.find((item) => item.username === username);
+    if(!entry) {
+      throw error('USERNAME_INVALID');
+    }
+    entry.pFlags = {...entry.pFlags, active: !!active};
+    if(!active) {
+      delete entry.pFlags.active;
+    }
+    world.publish(me, {
+      _: 'updateUserName',
+      user_id: me,
+      first_name: user.firstName,
+      last_name: user.lastName || '',
+      usernames: activeUsernamesPayload(user)
+    });
+    return true;
+  },
+
+  'account.reorderUsernames'({order}, {world, me, error}) {
+    const user = world.users.get(me);
+    if(!user.usernames?.length || !Array.isArray(order)) {
+      throw error('ORDER_INVALID');
+    }
+    const byName = new Map(user.usernames.map((item) => [item.username, item]));
+    const activeOrdered = order.map((name) => byName.get(name)).filter(Boolean);
+    if(activeOrdered.length !== order.length) {
+      throw error('ORDER_INVALID');
+    }
+    const inactive = user.usernames.filter((item) => !item.pFlags?.active);
+    user.usernames = [...activeOrdered, ...inactive];
+    return true;
+  },
+
+  'account.updateBirthday'({birthday}, {world, me, error}) {
+    if(birthday && (birthday.month < 1 || birthday.month > 12 || birthday.day < 1 || birthday.day > 31)) {
+      throw error('BIRTHDAY_INVALID');
+    }
+    settingsState(world, me).birthday = birthday || undefined;
+    return true;
+  },
+
+  'account.updatePersonalChannel'({channel}, {world, me, error}) {
+    const state = settingsState(world, me);
+    if(channel?._ === 'inputChannelEmpty') {
+      state.personalChannelId = undefined;
+      return true;
+    }
+    const peer = world.peerFromInput(me, channel, error);
+    state.personalChannelId = peer.channel_id;
+    return true;
+  },
+
+  'channels.getAdminedPublicChannels'({pFlags}, {world, me}) {
+    const chats = [...world.chats.values()]
+    .filter((chat) => chat.kind === 'channel' && chat.creatorId === me && (chat.username || pFlags?.for_personal))
+    .map((chat) => world.chatView(me, chat.id));
+    return {_: 'messages.chats', chats};
+  },
+
+  'upload.saveFilePart'({file_id, file_part, bytes}, {world, me}) {
+    const state = settingsState(world, me);
+    const key = String(file_id);
+    let parts = state.uploadedParts.get(key);
+    if(!parts) {
+      parts = new Map();
+      state.uploadedParts.set(key, parts);
+    }
+    parts.set(file_part, new Uint8Array(bytes));
+    return true;
+  },
+
+  'upload.getFile'(params, context) {
+    const {location, offset, limit} = params;
+    const {world, me, error} = context;
+    if(location?._ === 'inputPhotoFileLocation' || location?._ === 'inputPeerPhotoFileLocation') {
+      const targetId = location._ === 'inputPeerPhotoFileLocation' ?
+        world.peerFromInput(me, location.peer, error).user_id ?? me :
+        me;
+      const photoId = location._ === 'inputPeerPhotoFileLocation' ? location.photo_id : location.id;
+      const state = settingsState(world, targetId);
+      const entry = state.photos.find((item) => String(item.id) === String(photoId));
+      const bytes = entry?._bytes ?? new Uint8Array([0x89, 0x50, 0x4e, 0x47]);
+      return {
+        _: 'upload.file',
+        type: {_: 'storage.filePng'},
+        mtime: world.now,
+        bytes: bytes.slice(Number(offset), Number(offset) + limit)
+      };
+    }
+    return upload['upload.getFile'](params, context);
+  },
+
+  'photos.uploadProfilePhoto'({file}, {world, me}) {
+    const state = settingsState(world, me);
+    const user = world.users.get(me);
+    const bytes = assembleUploadedParts(state, file?.id);
+    const photoId = state.photos.length + 700001;
+    const photo = {
+      _: 'photo',
+      pFlags: {},
+      id: photoId,
+      access_hash: photoId * 7919,
+      file_reference: Uint8Array.from(`photo-${photoId}`, (char) => char.charCodeAt(0)),
+      date: ++world.now,
+      sizes: [
+        {_: 'photoSize', type: 'a', w: 160, h: 160, size: bytes.length},
+        {_: 'photoSize', type: 'c', w: 640, h: 640, size: bytes.length}
+      ],
+      dc_id: 2
+    };
+    Object.defineProperty(photo, '_bytes', {value: bytes, enumerable: false});
+    state.photos.unshift(photo);
+    user.photo = {_: 'userProfilePhoto', pFlags: {}, photo_id: photoId, dc_id: 2};
+    world.publish(me, {_: 'updateUser', user_id: me});
+    return {
+      _: 'photos.photo',
+      photo,
+      users: [world.userView(me, me)]
+    };
+  },
+
+  'photos.getUserPhotos'({user_id}, {world, me, error}) {
+    const targetId = world.peerFromInput(me, user_id, error).user_id;
+    const state = settingsState(world, targetId);
+    return {
+      _: 'photos.photos',
+      photos: state.photos,
+      users: [world.userView(me, targetId)]
+    };
+  },
+
+  'photos.deletePhotos'({id}, {world, me}) {
+    const state = settingsState(world, me);
+    const user = world.users.get(me);
+    const toDelete = new Set((id || []).map((item) => String(item.id)));
+    const deleted = state.photos
+    .filter((photo) => toDelete.has(String(photo.id)))
+    .map((photo) => photo.id);
+    state.photos = state.photos.filter((photo) => !toDelete.has(String(photo.id)));
+    if(user.photo && toDelete.has(String(user.photo.photo_id))) {
+      const next = state.photos[0];
+      user.photo = next ? {_: 'userProfilePhoto', pFlags: {}, photo_id: next.id, dc_id: next.dc_id} : undefined;
+    }
+    return deleted;
   }
 };
