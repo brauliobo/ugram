@@ -32,7 +32,7 @@ export function applyCallOutputVolume(instance, volume) {
 }
 export function createCallSettingsState(options, settings) {
     var _a, _b, _c, _d, _e;
-    const groupCall = options.mode === 'groupCall' ? options.instance.groupCall : undefined;
+    const groupCall = options.mode === 'group' ? options.instance.groupCall : undefined;
     return {
         speakerId: ((_a = settings.callDevices) === null || _a === void 0 ? void 0 : _a.speakerId) || '',
         speakerVolume: normalizeCallOutputVolume(settings.callDevices?.speakerVolume),
@@ -59,7 +59,7 @@ export function createCallSettingsController(controllerOptions) {
         state.noiseSuppression = (_d = (_c = settings.callDevices) === null || _c === void 0 ? void 0 : _c.noiseSuppression) !== null && _d !== void 0 ? _d : true;
         applyCallOutputVolume(options.instance, state.speakerVolume);
     };
-    if (options.mode === 'groupCall' && eventSource) {
+    if (options.mode === 'group' && eventSource) {
         subscribeToRootScopeEvent(BACKEND_EVENTS.GROUP_CALL_UPDATE, (call) => {
             var _a;
             if (disposed || call.id !== options.instance.id)
@@ -138,7 +138,7 @@ export function createCallSettingsController(controllerOptions) {
         }
     };
     const toggleJoinMuted = async(enabled) => {
-        if (disposed || options.mode !== 'groupCall' || !controllerOptions.toggleGroupCallSettings)
+        if (disposed || options.mode !== 'group' || !controllerOptions.toggleGroupCallSettings)
             return;
         state.joinMuted = enabled;
         try {

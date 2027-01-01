@@ -50,8 +50,8 @@ function t(key, args) {
 function getChecked(event) {
     return event.currentTarget.checked;
 }
-const isGroupCall = computed(() => props.options.mode === 'groupCall');
-const canManage = computed(() => props.options.mode === 'groupCall' && props.options.canManage);
+const isGroupCall = computed(() => props.options.mode === 'group');
+const canManage = computed(() => props.options.mode === 'group' && props.options.canManage);
 const canInvite = computed(() => isGroupCall.value && (canManage.value || !!props.options.instance?.e2e));
 const groupCall = ref(isGroupCall.value ? props.options.instance.groupCall : undefined);
 const titleDraft = ref(groupCall.value?.title || '');
@@ -187,7 +187,7 @@ async function startScheduledCall() {
     }
 }
 async function shareInviteLink() {
-    if(props.options.mode !== 'groupCall')
+    if(props.options.mode !== 'group')
         return;
     const {instance} = props.options;
     let link;
@@ -212,7 +212,7 @@ async function shareInviteLink() {
     });
 }
 function endCall() {
-    if(props.options.mode === 'groupCall') {
+    if(props.options.mode === 'group') {
         const {instance} = props.options;
         if(canManage.value) {
             props.onClose();

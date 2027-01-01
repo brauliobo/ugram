@@ -204,7 +204,7 @@ export function mountCallSettingsE2E() {
         eventSource.dispatch(groupInstance.groupCall);
     });
     const groupOptions = {
-        mode: 'groupCall',
+        mode: 'group',
         instance: groupInstance,
         canManage: true
     };

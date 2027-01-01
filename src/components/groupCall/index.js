@@ -69,7 +69,7 @@ export default class PopupGroupCall extends PopupElement {
 
   async openSettings() {
     const canManage = await backend.chats.hasRights(this.instance.chatId, ChatRight.MANAGE_CALL);
-    showCallSettingsPopup({canManage, instance: this.instance, mode: 'groupCall'});
+    showCallSettingsPopup({canManage, instance: this.instance, mode: 'group'});
   }
 
   async leave() {
