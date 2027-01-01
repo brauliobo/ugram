@@ -7,10 +7,10 @@ export function normalizeContactEntry(contact, date = '') {
   const {id, firstName, lastName, username, phoneNumber} = backend.model.peer.exportContact(contact);
   return {
     id,
-    first_name: firstName,
-    last_name: lastName,
+    firstName,
+    lastName,
     username: username.trim().replace(/^@+/, ''),
-    phone_number: phoneNumber,
+    phoneNumber,
     date
   };
 }
@@ -24,13 +24,27 @@ export async function fetchExportContacts({exportDate} = {}) {
   };
 }
 
+export function contactsForJson({about, list}) {
+  return {
+    about,
+    list: list.map(({id, firstName, lastName, username, phoneNumber, date}) => ({
+      id,
+      first_name: firstName,
+      last_name: lastName,
+      username,
+      phone_number: phoneNumber,
+      date
+    }))
+  };
+}
+
 export function serializeContactsToHtml(contactsPayload, {backHref = '../export_results.html', exportedAt = ''} = {}) {
   const list = Array.isArray(contactsPayload?.list) ? contactsPayload.list : [];
   const rows = list.map((contact) => {
-    const fullName = [contact.first_name, contact.last_name].filter(Boolean).join(' ').trim();
+    const fullName = [contact.firstName, contact.lastName].filter(Boolean).join(' ').trim();
     const displayName = fullName || (contact.username ? `@${contact.username}` : `User #${contact.id ?? ''}`);
     const usernameCell = contact.username ? `@${escapeHtml(contact.username)}` : '—';
-    const phoneCell = contact.phone_number ? escapeHtml(contact.phone_number) : '—';
+    const phoneCell = contact.phoneNumber ? escapeHtml(contact.phoneNumber) : '—';
     const idCell = contact.id !== undefined ? escapeHtml(String(contact.id)) : '—';
     const dateCell = contact.date ? escapeHtml(contact.date) : '—';
     return [

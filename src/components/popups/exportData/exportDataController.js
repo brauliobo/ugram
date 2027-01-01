@@ -2,6 +2,7 @@ import {ObjectURLScope} from '@helpers/objectUrl';
 import {getPlatformShell} from '@/ugram/platform';
 import {createZipArchive} from '@lib/export/exportArchive';
 import {
+  contactsForJson,
   fetchExportContacts,
   serializeContactsToHtml
 } from '@lib/export/exportContacts';
@@ -154,7 +155,8 @@ export function normalizeExportMessage(message, mediaOptions = DEFAULT_MEDIA_OPT
 }
 
 export function serializeExportToJson(payload) {
-  return JSON.stringify(payload, null, 2);
+  const data = payload.contacts ? {...payload, contacts: contactsForJson(payload.contacts)} : payload;
+  return JSON.stringify(data, null, 2);
 }
 
 function renderMessageMediaHtml(msg) {
