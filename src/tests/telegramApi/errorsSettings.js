@@ -3,6 +3,13 @@ export const SETTINGS_ERRORS = {
   'account.getPrivacy': {
     PRIVACY_KEY_INVALID: 400
   },
+  'account.setPrivacy': {
+    PRIVACY_KEY_INVALID: 400,
+    PREMIUM_ACCOUNT_REQUIRED: 403
+  },
+  'account.setGlobalPrivacySettings': {
+    PREMIUM_ACCOUNT_REQUIRED: 403
+  },
   'account.updateProfile': {
     ABOUT_TOO_LONG: 400,
     FIRSTNAME_INVALID: 400

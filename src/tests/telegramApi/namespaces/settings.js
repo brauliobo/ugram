@@ -21,6 +21,41 @@ function isUsernameTaken(world, me, username) {
   return false;
 }
 
+function privacyPeers(world, me, rules) {
+  const userIds = new Set();
+  const chatIds = new Set();
+  for(const rule of rules) {
+    rule.users?.forEach((id) => userIds.add(id));
+    rule.chats?.forEach((id) => chatIds.add(id));
+  }
+  return {
+    users: [...userIds].map((id) => world.userView(me, id)),
+    chats: [...chatIds].map((id) => world.chatView(me, id))
+  };
+}
+
+function toOutputPrivacyRules(world, me, rules, error) {
+  return (rules || []).map((rule) => {
+    switch(rule?._) {
+      case 'inputPrivacyValueAllowAll': return {_: 'privacyValueAllowAll'};
+      case 'inputPrivacyValueDisallowAll': return {_: 'privacyValueDisallowAll'};
+      case 'inputPrivacyValueAllowContacts': return {_: 'privacyValueAllowContacts'};
+      case 'inputPrivacyValueAllowBots': return {_: 'privacyValueAllowBots'};
+      case 'inputPrivacyValueDisallowBots': return {_: 'privacyValueDisallowBots'};
+      case 'inputPrivacyValueAllowUsers':
+        return {_: 'privacyValueAllowUsers', users: rule.users.map((u) => world.peerFromInput(me, u, error).user_id)};
+      case 'inputPrivacyValueDisallowUsers':
+        return {_: 'privacyValueDisallowUsers', users: rule.users.map((u) => world.peerFromInput(me, u, error).user_id)};
+      case 'inputPrivacyValueAllowChatParticipants':
+        return {_: 'privacyValueAllowChatParticipants', chats: rule.chats};
+      case 'inputPrivacyValueDisallowChatParticipants':
+        return {_: 'privacyValueDisallowChatParticipants', chats: rule.chats};
+      default:
+        return rule;
+    }
+  });
+}
+
 function activeUsernamesPayload(user) {
   if(user.usernames?.length) {
     return user.usernames;
@@ -114,8 +149,56 @@ export default {
     return {
       _: 'account.privacyRules',
       rules,
-      ...world.peersIn(me, rules)
+      ...privacyPeers(world, me, rules)
     };
+  },
+
+  'account.setPrivacy'({key, rules}, {world, me, error}) {
+    const privacyKey = INPUT_TO_PRIVACY_KEY[key?._];
+    if(!privacyKey) {
+      throw error('PRIVACY_KEY_INVALID');
+    }
+    if(privacyKey === 'privacyKeyVoiceMessages' && !world.users.get(me).premium && rules.some((r) => r._ !== 'inputPrivacyValueAllowAll')) {
+      throw error('PREMIUM_ACCOUNT_REQUIRED');
+    }
+    const converted = toOutputPrivacyRules(world, me, rules, error);
+    settingsState(world, me).privacy.set(privacyKey, converted);
+    world.publish(me, {_: 'updatePrivacy', key: {_: privacyKey}, rules: converted});
+    return {
+      _: 'account.privacyRules',
+      rules: converted,
+      ...privacyPeers(world, me, converted)
+    };
+  },
+
+  'account.setGlobalPrivacySettings'({settings}, {world, me, error}) {
+    const user = world.users.get(me);
+    const wantsPremium = !!settings?.pFlags?.new_noncontact_peers_require_premium ||
+      !!Number(settings?.noncontact_peers_paid_stars || 0) ||
+      !!settings?.disallowed_gifts ||
+      !!settings?.pFlags?.display_gifts_button;
+    if(wantsPremium && !user.premium) {
+      throw error('PREMIUM_ACCOUNT_REQUIRED');
+    }
+    const state = settingsState(world, me);
+    state.globalPrivacy = settings;
+    return state.globalPrivacy;
+  },
+
+  'account.setContentSettings'({pFlags}, {world, me}) {
+    const state = settingsState(world, me);
+    const current = state.contentSettings.pFlags || {};
+    state.contentSettings = {
+      _: 'account.contentSettings',
+      pFlags: {
+        ...current,
+        ...(pFlags?.sensitive_enabled ? {sensitive_enabled: true} : {})
+      }
+    };
+    if(!pFlags?.sensitive_enabled) {
+      delete state.contentSettings.pFlags.sensitive_enabled;
+    }
+    return true;
   },
 
   'account.getReactionsNotifySettings'(params, {world, me}) {
@@ -458,7 +541,7 @@ export default {
     return upload['upload.getFile'](params, context);
   },
 
-  'photos.uploadProfilePhoto'({file}, {world, me}) {
+  'photos.uploadProfilePhoto'({file, pFlags}, {world, me}) {
     const state = settingsState(world, me);
     const user = world.users.get(me);
     const bytes = assembleUploadedParts(state, file?.id);
@@ -477,12 +560,37 @@ export default {
       dc_id: 2
     };
     Object.defineProperty(photo, '_bytes', {value: bytes, enumerable: false});
-    state.photos.unshift(photo);
-    user.photo = {_: 'userProfilePhoto', pFlags: {}, photo_id: photoId, dc_id: 2};
+    if(pFlags?.fallback) {
+      state.fallbackPhoto = photo;
+    } else {
+      state.photos.unshift(photo);
+      user.photo = {_: 'userProfilePhoto', pFlags: {}, photo_id: photoId, dc_id: 2};
+    }
     world.publish(me, {_: 'updateUser', user_id: me});
     return {
       _: 'photos.photo',
       photo,
+      users: [world.userView(me, me)]
+    };
+  },
+
+  'photos.updateProfilePhoto'({id, pFlags}, {world, me}) {
+    const state = settingsState(world, me);
+    const user = world.users.get(me);
+    if(pFlags?.fallback) {
+      state.fallbackPhoto = id?._ === 'inputPhotoEmpty' ? undefined : state.photos.find((p) => String(p.id) === String(id?.id));
+    } else if(id?._ === 'inputPhotoEmpty') {
+      user.photo = undefined;
+    } else {
+      const found = state.photos.find((p) => String(p.id) === String(id?.id));
+      if(found) {
+        user.photo = {_: 'userProfilePhoto', pFlags: {}, photo_id: found.id, dc_id: found.dc_id};
+      }
+    }
+    world.publish(me, {_: 'updateUser', user_id: me});
+    return {
+      _: 'photos.photo',
+      photo: state.fallbackPhoto || {_: 'photoEmpty', id: 0},
       users: [world.userView(me, me)]
     };
   },

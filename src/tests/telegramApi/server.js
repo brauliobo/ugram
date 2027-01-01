@@ -196,7 +196,7 @@ export class TelegramServer {
       update);
     const channels = rendered.filter((update) => update.channel_id)
     .map((update) => ({_: 'peerChannel', channel_id: update.channel_id}));
-    const users = rendered.filter((update) => update._ === 'updateUser' && update.user_id)
+    const users = rendered.filter((update) => update.user_id)
     .map((update) => ({_: 'peerUser', user_id: update.user_id}));
     return {_: 'updates', updates: rendered, ...this.world.peersIn(userId, rendered, channels, users), date: this.world.now, seq};
   }
