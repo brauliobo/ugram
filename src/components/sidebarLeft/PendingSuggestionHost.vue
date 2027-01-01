@@ -1,5 +1,7 @@
 <script setup>
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue';
+import backend from '@backend';
+import PromotedChat from '@components/sidebarLeft/PromotedChat.vue';
 import PendingSuggestion from '@components/sidebarLeft/PendingSuggestion.vue';
 import {mountChatAutomationConnectionReview} from '@components/sidebarLeft/chatAutomationConnectionReview';
 
@@ -49,6 +51,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
+PromotedChat(v-if="backend.supports('account.promo')" :collapsed="snapshot.collapsed")
 template(v-if="genericKind")
   PendingSuggestion(:controller="controller" :kind="snapshot.kind")
 .pending-suggestion-host(v-else-if="snapshot.kind === 'bot'" ref="reviewHost")

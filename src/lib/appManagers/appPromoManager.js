@@ -84,7 +84,14 @@ export default class AppPromoManager extends AppManager {
                 pendingSuggestions.push(suggestion);
             }
         }
+        const peerId = promoData.peer && this.appPeersManager.getPeerId(promoData.peer);
+        const promotion = peerId && !this.isPromoHidden(peerId) ? {
+            peerId,
+            message: promoData.psa_message,
+            proxy: !!promoData.pFlags.proxy
+        } : undefined;
         this.myPromoData = {
+            promotion,
             pendingSuggestions,
             dismissedSuggestions: [...dismissedSuggestions]
         };
@@ -126,7 +133,7 @@ export default class AppPromoManager extends AppManager {
             return Promise.resolve(true);
         }
         this.hiddenPromoPeerIds.add(key);
-        this.rootScope.dispatchEvent('promo_peer_hidden', {peerId, hidden: true});
+        this.setPromoData(this.promoData);
         return this.apiManager.invokeApiSingleProcess({
             method: 'help.hidePromoData',
             params: {
@@ -134,7 +141,7 @@ export default class AppPromoManager extends AppManager {
             }
         }).then((result) => result, (error) => {
             this.hiddenPromoPeerIds.delete(key);
-            this.rootScope.dispatchEvent('promo_peer_hidden', {peerId, hidden: false});
+            this.setPromoData(this.promoData);
             throw error;
         });
     }

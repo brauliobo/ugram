@@ -9,6 +9,7 @@ export const accountBindings = Object.freeze({
       entities: info.entities,
       updateRequired: !!info.pFlags.update_app
     } : undefined],
+  dismissPromotedChat: ['appPromoManager', 'hidePromoData'],
   acceptUrlAuth: ['appSeamlessLoginManager', 'acceptUrlAuth', ({url, peerId, messageId, buttonId, allowWrite}) => [url, peerId, messageId, buttonId, allowWrite]],
   updateSessionSettings: ['appAccountManager', 'changeAuthorizationSettings'],
   confirmSession: ['appAccountManager', 'confirmUnconfirmedAuthorization'],

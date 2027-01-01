@@ -1585,6 +1585,8 @@ const lang = {
     'Language.ApplyLink': 'Change your language to %1$@?',
     'Link.Unsupported': 'This link is not supported.',
     'Link.UpdateRequired': 'Update the app to use this link.',
+    'PromotedChannel': 'Promoted channel',
+    'ProxySponsor': 'Proxy sponsor',
     'NotificationsOther': 'Other',
     'MarkAsUnread': 'Mark as unread',
     'MarkAsRead': 'Mark as read',
