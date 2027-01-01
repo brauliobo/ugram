@@ -23,7 +23,7 @@ const AMBIGUOUS_RIGHT_NAMES = new Set(['anonymous', 'other', 'reply']);
 
 const RIGHT_CALL_METHODS = new Set([
   'hasRights', 'canSend', 'canSendFromPeer', 'hasAdminRight', 'hasBannedRight',
-  'hasDefaultBannedRight', 'hasRightsFlag', 'hasRightFlag', 'buildAdminRights',
+  'hasDefaultBannedRight', 'hasRightsFlag', 'hasBusinessBotRight', 'hasRightFlag', 'buildAdminRights',
   'chatAdminRights', 'chatBannedRights', 'createBusinessBotRights', 'canGrant',
   'getFlagValue', 'setRights', 'toggleRight', 'refreshRights'
 ]);

@@ -11,8 +11,7 @@ import {
   fromTelegramRight,
   mapRightFlagsToTelegram,
   toTelegramBusinessBotRight,
-  toTelegramRight,
-  toTelegramRightFlag
+  toTelegramRight
 } from '../rights';
 import {
   AttachMenuPeerKind,
@@ -775,7 +774,11 @@ export default Object.freeze({
   },
   hasSettingFlag: (settings, key) => !!(settings?.pFlags && key && settings.pFlags[key]),
   hasRightsFlag: (rights, flag) => {
-    const tlFlag = toTelegramRightFlag(flag);
+    const tlFlag = flag && toTelegramRight(flag);
+    return !!(rights?.pFlags && tlFlag && rights.pFlags[tlFlag]);
+  },
+  hasBusinessBotRight: (rights, flag) => {
+    const tlFlag = flag && toTelegramBusinessBotRight(flag);
     return !!(rights?.pFlags && tlFlag && rights.pFlags[tlFlag]);
   },
   combineBannedRights: (chat, bannedRights) => combineParticipantBannedRights(chat, bannedRights),
@@ -842,7 +845,7 @@ export default Object.freeze({
   isBoolFalse: (value) => value?._ === 'boolFalse',
   createBusinessBotRights: (flags) => ({
     _: 'businessBotRights',
-    pFlags: mapRightFlagsToTelegram(flags, toTelegramBusinessBotRight)
+    pFlags: flags ? mapRightFlagsToTelegram(flags, toTelegramBusinessBotRight) : {}
   }),
   appConfigLimit: (appConfig, type, isPremium) => readAppConfigLimit(appConfig, type, isPremium),
   specialKind: (peerId) => SPECIAL_PEER_KINDS.get(peerId),

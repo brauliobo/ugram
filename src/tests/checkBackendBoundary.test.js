@@ -401,7 +401,7 @@ describe('check-backend-boundary', () => {
       const a = backend.model.peer.hasRights(peer, 'send_photos');
       const b = backend.chats.hasRights(id, 'manage_call');
       const c = backend.model.peer.hasAdminRight(peer, 'anonymous');
-      const d = backend.model.peer.hasRightsFlag(rights, 'delete_sent_messages');
+      const d = backend.model.peer.hasBusinessBotRight(rights, 'delete_sent_messages');
       const map = {send_plain: 'UserRestrictionsSend', other: () => 'AdminRights.Other'};
       // Unrelated strings must not be flagged
       img.crossOrigin = 'anonymous';

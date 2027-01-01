@@ -94,7 +94,7 @@ export const FEATURE_MODEL = {
       false: [
         'isBusinessAwayOfflineOnly', 'isBusinessBotCanReply', 'isBusinessBotPaused', 'isBusinessRecipientsContacts',
         'isBusinessRecipientsNonContacts', 'isBusinessRecipientsExistingChats', 'isBusinessRecipientsNewChats',
-        'isBusinessRecipientsExcludeSelected', 'isBoolFalse'
+        'isBusinessRecipientsExcludeSelected', 'isBoolFalse', 'hasBusinessBotRight'
       ],
       undefined: ['businessScheduleKind', 'businessProfile', 'connectedBot', 'businessScheduleDetails'],
       build: ['createBusinessBotRights']

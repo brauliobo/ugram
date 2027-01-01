@@ -94,7 +94,7 @@ function makeRights(connectedBot) {
     return Object.fromEntries(CHAT_AUTOMATION_RIGHT_KEYS.map((key) => {
         return [
             key,
-            connectedBot ? backend.model.peer.hasRightsFlag(connectedBot.rights, key) : CHAT_AUTOMATION_DEFAULT_RIGHTS.has(key)
+            connectedBot ? backend.model.peer.hasBusinessBotRight(connectedBot.rights, key) : CHAT_AUTOMATION_DEFAULT_RIGHTS.has(key)
         ];
     }));
 }

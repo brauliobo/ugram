@@ -69,24 +69,39 @@ export const BUSINESS_BOT_RIGHT_TO_TL = Object.freeze({
   [BusinessBotRight.MANAGE_STORIES]: 'manage_stories'
 });
 
+export const TL_TO_BUSINESS_BOT_RIGHT = Object.freeze(
+  Object.fromEntries(Object.entries(BUSINESS_BOT_RIGHT_TO_TL).map(([neutral, tl]) => [tl, neutral]))
+);
+
 export function toTelegramRight(right) {
-  return right === undefined ? undefined : (CHAT_RIGHT_TO_TL[right] ?? right);
+  if(!Object.hasOwn(CHAT_RIGHT_TO_TL, right)) {
+    throw new Error(`Unknown chat right: ${String(right)}`);
+  }
+  return CHAT_RIGHT_TO_TL[right];
 }
 
 export function fromTelegramRight(tlFlag) {
-  return tlFlag === undefined ? undefined : (TL_TO_CHAT_RIGHT[tlFlag] ?? tlFlag);
+  if(!Object.hasOwn(TL_TO_CHAT_RIGHT, tlFlag)) {
+    throw new Error(`Unknown Telegram chat right flag: ${String(tlFlag)}`);
+  }
+  return TL_TO_CHAT_RIGHT[tlFlag];
 }
 
 export function toTelegramBusinessBotRight(right) {
-  return right === undefined ? undefined : (BUSINESS_BOT_RIGHT_TO_TL[right] ?? right);
+  if(!Object.hasOwn(BUSINESS_BOT_RIGHT_TO_TL, right)) {
+    throw new Error(`Unknown business bot right: ${String(right)}`);
+  }
+  return BUSINESS_BOT_RIGHT_TO_TL[right];
 }
 
-export function toTelegramRightFlag(flag) {
-  return flag === undefined ? undefined : (CHAT_RIGHT_TO_TL[flag] ?? BUSINESS_BOT_RIGHT_TO_TL[flag] ?? flag);
+export function fromTelegramBusinessBotRight(tlFlag) {
+  if(!Object.hasOwn(TL_TO_BUSINESS_BOT_RIGHT, tlFlag)) {
+    throw new Error(`Unknown Telegram business bot right flag: ${String(tlFlag)}`);
+  }
+  return TL_TO_BUSINESS_BOT_RIGHT[tlFlag];
 }
 
 export function mapRightFlagsToTelegram(flags, convert = toTelegramRight) {
-  if(!flags) return {};
   const pFlags = {};
   for(const [key, value] of Object.entries(flags)) {
     if(value !== undefined) {
@@ -97,7 +112,6 @@ export function mapRightFlagsToTelegram(flags, convert = toTelegramRight) {
 }
 
 export function mapRightFlagsFromTelegram(pFlags) {
-  if(!pFlags) return undefined;
   const out = {};
   for(const [key, value] of Object.entries(pFlags)) {
     out[fromTelegramRight(key)] = value;

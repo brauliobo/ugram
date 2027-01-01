@@ -45,6 +45,7 @@ const ENTITY_TYPES = {
   businessAwayMessage: ['BusinessAwayMessage'],
   peerSettings: ['PeerSettings'],
   connectedBot: ['ConnectedBot'],
+  businessBotRights: ['BusinessBotRights'],
   businessRecipients: ['BusinessRecipients', 'BusinessBotRecipients', 'InputBusinessRecipients', 'InputBusinessBotRecipients'],
   username: ['Username'],
   attachMenuBot: ['AttachMenuBot'],

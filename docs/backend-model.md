@@ -883,6 +883,7 @@ What the interface reads from an entity by meaning. A value is undefined and a l
 | `getCommunityAddMode(community.default_banned_rights)` | `backend.model.peer.communityAddMode` | `'all' \| 'admins'` |
 | `value._ === 'boolFalse'` | `backend.model.peer.isBoolFalse` | `boolean` |
 | `{_: 'businessBotRights', pFlags}` | `backend.model.peer.createBusinessBotRights` | TL `BusinessBotRights` |
+| `connectedBot.rights.pFlags.<flag>` | `backend.model.peer.hasBusinessBotRight` | `boolean` |
 | `message.action._` human label | `backend.model.message.serviceActionLabel` | `string` |
 | `convertKeyToInputKey(privacyKey._)` | `backend.model.privacy.privacyKeyInputName` | `string` |
 | `convertKeyToInputKey(notifyPeer._)` | `backend.model.notification.notifyPeerInputKey` | `string` |

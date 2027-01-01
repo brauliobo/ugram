@@ -6,7 +6,7 @@ export const messagesBindings = Object.freeze({
   canDeleteMessage: ['appMessagesManager', 'canDeleteMessage'],
   canEdit: ['appMessagesManager', 'canEditMessage'],
   canForward: ['appMessagesManager', 'canForward'],
-  canSend: ['appMessagesManager', 'canSendToPeer', ({peerId, threadId, action} = {}) => [peerId, threadId, toTelegramRight(action)]],
+  canSend: ['appMessagesManager', 'canSendToPeer', ({peerId, threadId, action}) => [peerId, threadId, action === undefined ? undefined : toTelegramRight(action)]],
   canEditFactCheck: ['appMessagesManager', 'canUpdateFactCheck'],
   canViewReadParticipants: ['appMessagesManager', 'canViewMessageReadParticipants'],
   cancelPending: ['appMessagesManager', 'cancelPendingMessage'],

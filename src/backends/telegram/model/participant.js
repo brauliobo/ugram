@@ -137,7 +137,7 @@ export default Object.freeze({
     date
   }),
   removeChatBannedRights: (channel, rights) => (channel && rights ? removeChatBannedRightsFromParticipant(channel, rights) : rights),
-  rightsFlags: (rights) => mapRightFlagsFromTelegram(rights?.pFlags),
+  rightsFlags: (rights) => (rights?.pFlags ? mapRightFlagsFromTelegram(rights.pFlags) : undefined),
   combineBannedRights: (chat, rights) => combineParticipantBannedRights(chat, rights),
   hasRightFlag: (rights, key) => !!rights?.pFlags?.[toTelegramRight(key)],
   createBanned: ({userId, kickedBy, date}) => ({

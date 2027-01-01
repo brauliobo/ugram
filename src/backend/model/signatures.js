@@ -153,6 +153,7 @@ export const MODEL_SIGNATURES = {
     communityAddMode: ['peer?'],
     isBoolFalse: [],
     createBusinessBotRights: [],
+    hasBusinessBotRight: ['businessBotRights?'],
     appConfigLimit: [],
     specialKind: [],
     isReservedLinkName: [],

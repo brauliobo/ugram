@@ -292,7 +292,7 @@ export function document(doc) {
 export function chatBannedRights({untilDate = 0, flags} = {}) {
   return {
     _: 'chatBannedRights',
-    pFlags: mapRightFlagsToTelegram(flags),
+    pFlags: flags ? mapRightFlagsToTelegram(flags) : {},
     until_date: untilDate
   };
 }
@@ -399,7 +399,7 @@ export function passkeyCredential(credential) {
 export function chatAdminRights(flags) {
   return {
     _: 'chatAdminRights',
-    pFlags: mapRightFlagsToTelegram(flags)
+    pFlags: flags ? mapRightFlagsToTelegram(flags) : {}
   };
 }
 
