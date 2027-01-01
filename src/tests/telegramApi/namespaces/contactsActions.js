@@ -298,5 +298,26 @@ export default {
   'account.updateEmojiStatus'({emoji_status}, {world, me}) {
     world.users.get(me).emojiStatus = emoji_status;
     return true;
+  },
+
+  'messages.toggleDialogPin'({peer: dialogPeer, pFlags}, {world, me, error}) {
+    const inputPeer = dialogPeer?._ === 'inputDialogPeer' ? dialogPeer.peer : dialogPeer;
+    const target = world.peerFromInput(me, inputPeer, error);
+    const state = world.dialogState(me, target);
+    const pinned = !!pFlags?.pinned;
+    if(pinned && !state.pinned) {
+      const limit = world.appConfig?.dialogs_pinned_limit_default ?? 5;
+      let count = 0;
+      for(const dialog of world.account(me).dialogs.values()) {
+        if(!dialog.folderId && dialog.pinned) {
+          count += 1;
+        }
+      }
+      if(count >= limit) {
+        throw error('PINNED_DIALOGS_TOO_MUCH');
+      }
+    }
+    state.pinned = pinned;
+    return true;
   }
 };

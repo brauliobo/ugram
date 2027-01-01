@@ -131,6 +131,10 @@ const METHOD_ERRORS = {
     FOLDER_ID_INVALID: 400,
     OFFSET_PEER_ID_INVALID: 400
   },
+  'messages.toggleDialogPin': {
+    PEER_ID_INVALID: 400,
+    PINNED_DIALOGS_TOO_MUCH: 400
+  },
   'messages.sendMessage': {
     PEER_ID_INVALID: 400,
     USER_ID_INVALID: 400,
