@@ -228,7 +228,7 @@ export class AppCallsManager extends AppManager {
                 pts_count: result.pts_count
             });
             if (!result.offset) {
-                return {messages: deleted, last: result};
+                return deleted;
             }
         }
     }

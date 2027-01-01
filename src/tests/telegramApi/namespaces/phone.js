@@ -13,6 +13,12 @@ export default {
     const random = new Uint8Array(randomBytes(random_length));
     return {_: 'messages.dhConfig', g: 3, p: new Uint8Array(Buffer.from(callsOf(server).prime.toString(16), 'hex')), version: 1, random};
   },
+  'messages.deletePhoneCallHistory'({pFlags}, {world, me}) {
+    const calls = world.account(me).messages.filter((message) => message.action?._ === 'messageActionPhoneCall');
+    const messages = calls.map((message) => message.id);
+    const {pts, ptsCount} = world.delete(me, messages, pFlags.revoke);
+    return {_: 'messages.affectedFoundMessages', messages, pts, pts_count: ptsCount, offset: 0};
+  },
   'phone.getCallConfig'() {
     return {_: 'dataJSON', data: '{}'};
   },

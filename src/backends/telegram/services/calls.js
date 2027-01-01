@@ -9,6 +9,7 @@ export const callsBindings = Object.freeze({
   getCachedGroupCallMessages: ['appGroupCallsManager', 'getCachedGroupCallMessages'],
   getCachedParticipants: ['appGroupCallsManager', 'getCachedParticipants'],
   getCall: ['appCallsManager', 'getCall'],
+  clearHistory: ['appCallsManager', 'deletePhoneCallHistory'],
   getCallHistory: ['appCallsManager', 'getCallHistory'],
   getGroupCall: ['appGroupCallsManager', 'getGroupCall'],
   getGroupCallFull: ['appGroupCallsManager', 'getGroupCallFull'],

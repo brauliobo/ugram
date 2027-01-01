@@ -5391,6 +5391,8 @@ const lang = {
     'ArchiveSearchFilter': 'Archive',
     'Search.RemoveFilter': 'Remove filter',
     'DeleteMessagesOptionAlsoChat': 'Also clear for all members',
+    'ClearCallLogAlert': 'Delete all calls from your call history?',
+    'ClearCallLogForEveryone': 'Also delete for everyone',
     'ClearHistory': 'Clear history',
     'AlertClearHistory': 'Clear History',
     'ClearHistoryOptionAlso': 'Also clear history for %1$s',
