@@ -5,7 +5,6 @@ import ListenerSetter from '@helpers/listenerSetter';
 import {getMiddleware} from '@helpers/middleware';
 import {IS_SAFARI} from '@environment/userAgent';
 import {DEFAULT_THEME} from '@config/state';
-import rootScope from '@lib/rootScope';
 import themeController from '@helpers/themeController';
 import liteMode from '@helpers/liteMode';
 import wrapStickerEmoji from '@components/wrappers/stickerEmoji';

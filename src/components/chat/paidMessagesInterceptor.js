@@ -1,6 +1,5 @@
 import useStars, { setReservedStars } from '@stores/stars';
 import { MOUNT_CLASS_TO } from '@config/debug';
-import rootScope from '@lib/rootScope';
 import { i18n } from '@lib/langPack';
 import noop from '@helpers/noop';
 import confirmationPopup from '@components/confirmationPopup';

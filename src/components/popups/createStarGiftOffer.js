@@ -4,7 +4,6 @@ import CreateStarGiftOfferPopup from '@components/popups/CreateStarGiftOfferPopu
 import styles from '@components/popups/createStarGiftOffer.module.scss';
 import {createVuePopup} from '@components/popups/vuePopupLifecycle';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
-import rootScope from '@lib/rootScope';
 
 export async function showCreateStarGiftOfferPopup(options) {
   const gift = options.gift.raw;

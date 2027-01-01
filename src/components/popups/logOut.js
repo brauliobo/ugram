@@ -1,4 +1,3 @@
-import rootScope from '@lib/rootScope';
 import confirmationPopup from '@components/confirmationPopup';
 import backend from '@backend';
 export default function showLogOutPopup() {

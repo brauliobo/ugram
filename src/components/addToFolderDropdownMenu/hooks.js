@@ -1,7 +1,6 @@
 import contextMenuController from '@helpers/contextMenuController';
 import noop from '@helpers/noop';
 import {i18n} from '@lib/langPack';
-import rootScope from '@lib/rootScope';
 import showTooltip from '@components/tooltip';
 import styles from '@components/addToFolderDropdownMenu/styles.module.scss';
 import {addToFilter, removeFromFilter} from '@components/addToFolderDropdownMenu/utils';

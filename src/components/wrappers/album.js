@@ -1,5 +1,4 @@
 import mediaSizes from '@helpers/mediaSizes';
-import rootScope from '@lib/rootScope';
 import prepareAlbum from '@components/prepareAlbum';
 import wrapMediaSpoiler from '@components/wrappers/mediaSpoiler';
 import wrapPhoto from '@components/wrappers/photo';

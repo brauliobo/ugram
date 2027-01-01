@@ -2,7 +2,6 @@ import animationIntersector from '@components/animationIntersector';
 import wrapSticker from '@components/wrappers/sticker';
 import liteMode from '@helpers/liteMode';
 import LottiePlayer, {getLottiePixelRatio} from '@lib/lottie/lottiePlayer';
-import rootScope from '@lib/rootScope';
 import assumeType from '@helpers/assumeType';
 import {IS_WEBM_SUPPORTED} from '@environment/videoSupport';
 import {PAID_REACTION_EMOJI_DOCID} from '@lib/customEmoji/constants';

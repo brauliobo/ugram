@@ -1,7 +1,6 @@
 import {VueRegionMode} from '@/vue';
 import {showPickUser2Popup} from './pickUser';
 import appImManager from '@lib/appImManager';
-import rootScope from '@lib/rootScope';
 import {createVuePopup} from './vuePopupLifecycle';
 import WebAppPreparedMessagePopup from './WebAppPreparedMessagePopup.vue';
 import backend from '@backend';

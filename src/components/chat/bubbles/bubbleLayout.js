@@ -4,7 +4,6 @@ import Icon from '@components/icon';
 import filterReplyMarkupRows from '@components/chat/bubbleParts/filterReplyMarkupRows';
 import {i18n} from '@lib/langPack';
 import wrapRichText from '@lib/richTextProcessor/wrapRichText';
-import rootScope from '@lib/rootScope';
 import backend from '@backend';
 import {KeyboardButtonKind} from '@backend/model';
 

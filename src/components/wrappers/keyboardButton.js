@@ -5,7 +5,6 @@ import htmlToDocumentFragment from '@helpers/dom/htmlToDocumentFragment';
 import toggleDisability from '@helpers/dom/toggleDisability';
 import { i18n } from '@lib/langPack';
 import wrapRichText from '@lib/richTextProcessor/wrapRichText';
-import rootScope from '@lib/rootScope';
 import { showPickUser3Popup } from '@components/popups/pickUser';
 import selectRequestPeers from '@components/popups/requestPeer';
 import { toast, toastNew } from '@components/toast';

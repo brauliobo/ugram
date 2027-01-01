@@ -1,6 +1,5 @@
 import deferredPromise from '@helpers/cancellablePromise';
 import { doubleRaf } from '@helpers/schedulers';
-import rootScope from '@lib/rootScope';
 import LazyLoadQueueRepeat2 from '@components/lazyLoadQueueRepeat2';
 import wrapVideo from '@components/wrappers/video';
 import noop from '@helpers/noop';

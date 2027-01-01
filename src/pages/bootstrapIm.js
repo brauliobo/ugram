@@ -3,7 +3,6 @@ import blurActiveElement from '@helpers/dom/blurActiveElement';
 import loadFonts from '@helpers/dom/loadFonts';
 import {doubleRaf} from '@helpers/schedulers';
 import isNativeVoiceRecorderSupported from '@helpers/voiceRecorder/isNativeSupported';
-import rootScope from '@lib/rootScope';
 import {disposeActiveAuthFlow} from '@/pages/mountAuthFlow';
 import appDialogsManager from '@lib/appDialogsManager';
 import backend from '@backend';

@@ -1,7 +1,6 @@
 import { IS_WEBM_SUPPORTED } from '@environment/videoSupport';
 import { rgbIntToHex } from '@helpers/color';
 import mediaSizes from '@helpers/mediaSizes';
-import rootScope from '@lib/rootScope';
 import fromLocalThenFetch from '@helpers/fromLocalThenFetch';
 import {customEmojiStore, getCachedCustomEmoji} from '@stores/uiQueries';
 import { Sparkles } from '@components/sparkles';

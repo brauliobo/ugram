@@ -1,6 +1,5 @@
 <script setup>
 import {computed, onBeforeUnmount, reactive} from 'vue';
-import rootScope from '@lib/rootScope';
 import {
   createExportDataController,
   createExportDataState,

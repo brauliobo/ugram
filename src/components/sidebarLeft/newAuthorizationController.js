@@ -1,6 +1,5 @@
 import {createObservableSnapshot} from '@helpers/observableSnapshot';
 import {i18n, I18n} from '@lib/langPack';
-import rootScope from '@lib/rootScope';
 import {foldersSidebarSource} from '@stores/foldersSidebar';
 import {unconfirmedAuthorizationsSource} from '@stores/unconfirmedAuthorizations';
 import styles from '@components/sidebarLeft/newAuthorization.module.scss';

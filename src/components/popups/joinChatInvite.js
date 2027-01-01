@@ -5,7 +5,6 @@ import numberThousandSplitter from '@helpers/number/numberThousandSplitter';
 import appImManager from '@lib/appImManager';
 import { i18n, _i18n } from '@lib/langPack';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
-import rootScope from '@lib/rootScope';
 import { avatarNew, wrapPhotoToAvatar } from '@components/avatarNew';
 import generateTitleIcons from '@components/generateTitleIcons';
 import { toastNew } from '@components/toast';

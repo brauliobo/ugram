@@ -16,7 +16,6 @@ import CustomEmojiElement from '@lib/customEmoji/element';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import lottieLoader from '@lib/lottie/lottieLoader';
 import LottiePlayer from '@lib/lottie/lottiePlayer';
-import rootScope from '@lib/rootScope';
 import animationIntersector from '@components/animationIntersector';
 import { EMOJI_TEXT_COLOR } from '@components/emoticonsDropdown';
 import SetTransition from '@components/singleTransition';

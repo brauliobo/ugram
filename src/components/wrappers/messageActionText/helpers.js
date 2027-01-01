@@ -4,7 +4,6 @@ import I18n, {i18n, join} from '@lib/langPack';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import wrapPlainText from '@lib/richTextProcessor/wrapPlainText';
 import {truncateTextWithEntities} from '@lib/richTextProcessor/truncateTextWithEntities';
-import rootScope from '@lib/rootScope';
 import topicAvatar from '@components/topicAvatar';
 import {wrapCustomEmojiAwaited} from '@components/wrappers/customEmoji';
 import getPeerTitle from '@components/wrappers/getPeerTitle';

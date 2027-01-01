@@ -1,5 +1,4 @@
 import {SliderSuperTab} from '@components/slider';
-import rootScope from '@lib/rootScope';
 import wrapDocument from '@components/wrappers/document';
 import appMediaPlaybackController from '@components/appMediaPlaybackController';
 import appDownloadManager from '@lib/appDownloadManager';

@@ -3,7 +3,6 @@ import liteMode from '@helpers/liteMode';
 import clamp from '@helpers/number/clamp';
 import I18n, {i18n, join} from '@lib/langPack';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
-import rootScope from '@lib/rootScope';
 import {getCountryEmoji} from '@vendor/emoji';
 import AppSelectPeers from '@components/appSelectPeers';
 import confirmationPopup, {ignoreConfirmationCancel} from '@components/confirmationPopup';

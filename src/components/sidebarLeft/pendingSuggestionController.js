@@ -7,7 +7,6 @@ import {availabilitySource as defaultAvailabilitySource, freezeSource as default
 import {botConnectionReviewsSource} from '@stores/chatAutomation';
 import {foldersSidebarSource} from '@stores/foldersSidebar';
 import {usePendingSuggestions} from '@stores/promo';
-import rootScope from '@lib/rootScope';
 import uiNotificationsManager from '@lib/uiNotificationsManager';
 import showFrozenPopup from '@components/popups/frozen';
 import backend from '@backend';

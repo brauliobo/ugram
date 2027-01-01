@@ -9,7 +9,6 @@ import formatDuration, {DurationType} from '@helpers/formatDuration';
 import liteMode from '@helpers/liteMode';
 import tsNow from '@helpers/tsNow';
 import {i18n} from '@lib/langPack';
-import rootScope from '@lib/rootScope';
 import styles from '@components/chat/bubbles/starGiftOffer.module.scss';
 import backend from '@backend';
 

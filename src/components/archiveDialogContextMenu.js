@@ -3,7 +3,6 @@ import createContextMenu from '@helpers/dom/createContextMenu';
 import findUpTag from '@helpers/dom/findUpTag';
 import noop from '@helpers/noop';
 import { i18n } from '@lib/langPack';
-import rootScope from '@lib/rootScope';
 import {useAppSettings} from '@stores/appSettings';
 import { archiveDialogTagName } from './archiveDialog';
 import confirmationPopup from './confirmationPopup';

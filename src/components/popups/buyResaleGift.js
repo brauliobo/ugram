@@ -3,7 +3,6 @@ import BuyResaleGiftPopup from '@components/popups/BuyResaleGiftPopup.vue';
 import styles from '@components/popups/buyResaleGift.module.scss';
 import {createVuePopup} from '@components/popups/vuePopupLifecycle';
 import safeAssign from '@helpers/object/safeAssign';
-import rootScope from '@lib/rootScope';
 
 export default class PopupBuyResaleGift {
   constructor(options = {}) {

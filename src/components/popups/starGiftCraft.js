@@ -1,5 +1,4 @@
 import {VueRegionMode} from '@/vue';
-import rootScope from '@lib/rootScope';
 import {createVuePopup} from './vuePopupLifecycle';
 import StarGiftCraftPopup from './StarGiftCraftPopup.vue';
 import backend from '@backend';

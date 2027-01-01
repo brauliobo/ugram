@@ -1,6 +1,5 @@
 
 import { i18n, join } from '@lib/langPack';
-import rootScope from '@lib/rootScope';
 import confirmationPopup from '@components/confirmationPopup';
 import { showPickUser2Popup } from '@components/popups/pickUser';
 import { toastNew } from '@components/toast';

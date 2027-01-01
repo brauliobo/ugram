@@ -5,7 +5,6 @@ import makeError from '@helpers/makeError';
 import paymentsWrapCurrencyAmount from '@helpers/paymentsWrapCurrencyAmount';
 import getPeerTitle from '@components/wrappers/getPeerTitle';
 import I18n from '@lib/langPack';
-import rootScope from '@lib/rootScope';
 import {getCardDetailsInfo} from './paymentCheckoutModel';
 import PaymentCheckoutPopup from './PaymentCheckoutPopup.vue';
 import {createVuePopup} from './vuePopupLifecycle';

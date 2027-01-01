@@ -12,7 +12,6 @@ import ListenerSetter from '@helpers/listenerSetter';
 import {getMiddleware} from '@helpers/middleware';
 import liteMode from '@helpers/liteMode';
 import overlayCounter from '@helpers/overlayCounter';
-import rootScope from '@lib/rootScope';
 
 const CLOSE_TRANSITION_MS = 250;
 

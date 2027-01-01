@@ -1,5 +1,4 @@
 import callbackify from '@helpers/callbackify';
-import rootScope from '@lib/rootScope';
 import wrapSticker from '@components/wrappers/sticker';
 import LottiePlayer from '@lib/lottie/lottiePlayer';
 import {getMiddleware} from '@helpers/middleware';

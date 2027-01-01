@@ -2,7 +2,6 @@ import customProperties from '@helpers/dom/customProperties';
 import noop from '@helpers/noop';
 import pause from '@helpers/schedulers/pause';
 import { applyColorOnContext } from '@lib/lottie/lottiePlayer';
-import rootScope from '@lib/rootScope';
 import fromLocalThenFetch from '@helpers/fromLocalThenFetch';
 import {customEmojiStore, getCachedCustomEmoji} from '@stores/uiQueries';
 import wrapSticker from '@components/wrappers/sticker';

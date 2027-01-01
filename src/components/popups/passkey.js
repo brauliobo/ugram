@@ -2,7 +2,6 @@ import {VueRegionMode} from '@/vue';
 import PasskeyFeatureDetailsPopup from '@components/popups/PasskeyFeatureDetailsPopup.vue';
 import {createPasskeysController} from '@components/vueTabs/passkeysController';
 import IS_WEB_AUTHN_SUPPORTED from '@environment/webAuthn';
-import rootScope from '@lib/rootScope';
 import {toastNew} from '@components/toast';
 import {createVuePopup} from './vuePopupLifecycle';
 

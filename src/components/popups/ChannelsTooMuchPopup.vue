@@ -6,7 +6,6 @@ import formatDuration from '@helpers/formatDuration';
 import {getMiddleware} from '@helpers/middleware';
 import tsNow from '@helpers/tsNow';
 import {i18n} from '@lib/langPack';
-import rootScope from '@lib/rootScope';
 import backend from '@backend';
 
 const props = defineProps({

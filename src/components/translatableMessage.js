@@ -3,7 +3,6 @@ import {readSwrThenFetch} from '@helpers/fromLocalThenFetch';
 import {summarizedTextStore, translatedTextStore} from '@stores/uiQueries';
 import getPeerTranslation from '@hooks/usePeerTranslation';
 import wrapRichText from '@lib/richTextProcessor/wrapRichText';
-import rootScope from '@lib/rootScope';
 import {processMessageForTranslation} from '@stores/peerLanguage';
 import wrapTextWithEntities from '@lib/richTextProcessor/wrapTextWithEntities';
 import backend from '@backend';

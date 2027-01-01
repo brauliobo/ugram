@@ -7,7 +7,6 @@ import WebApp from '@components/webApp';
 import TelegramWebView from '@components/telegramWebView';
 import {avatarNew} from '@components/avatarNew';
 import {getMiddleware} from '@helpers/middleware';
-import rootScope from '@lib/rootScope';
 import {InstantView, richTextToString} from '@components/instantView';
 import {copyTextToClipboard} from '@helpers/clipboard';
 import safeWindowOpen from '@helpers/dom/safeWindowOpen';

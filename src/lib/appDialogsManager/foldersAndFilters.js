@@ -1,7 +1,6 @@
 import PopupElement from '@components/popups';
 import {horizontalMenuObjArgs} from '@components/horizontalMenu';
 import {IS_MOBILE_SAFARI} from '@environment/userAgent';
-import rootScope from '@lib/rootScope';
 import Button from '@components/button';
 import SetTransition from '@components/singleTransition';
 import I18n, {i18n, _i18n} from '@lib/langPack';

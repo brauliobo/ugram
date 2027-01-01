@@ -1,6 +1,5 @@
 import PopupStarsPay from './starsPay';
 import PopupPaymentLegacy from './paymentLegacy';
-import rootScope from '@lib/rootScope';
 import backend from '@backend';
 import {PaymentFormKind, PaymentReceiptKind} from '@backend/model';
 

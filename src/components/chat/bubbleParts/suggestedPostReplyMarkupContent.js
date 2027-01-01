@@ -1,6 +1,5 @@
 import {numberThousandSplitterForStars} from '@helpers/number/numberThousandSplitter';
 import {i18n} from '@lib/langPack';
-import rootScope from '@lib/rootScope';
 import confirmationPopup from '@components/confirmationPopup';
 import Icon from '@components/icon';
 import ReplyMarkupLayout from '@components/chat/bubbleParts/replyMarkupLayout';

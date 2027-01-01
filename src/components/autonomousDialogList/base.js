@@ -8,7 +8,6 @@ import { SequentialCursorFetcher } from '@helpers/sequentialCursorFetcher';
 import windowSize from '@helpers/windowSize';
 import appImManager from '@lib/appImManager';
 import { logger } from '@lib/logger';
-import rootScope from '@lib/rootScope';
 import {DIALOG_LIST_ROW_HEIGHT} from '@components/autonomousDialogList/constants';
 import {readLocalDialogsPage} from '@components/autonomousDialogList/localDialogsPage';
 import {getColdStartHydrationPromise} from '@/ugram/storage/localCacheHydrator';

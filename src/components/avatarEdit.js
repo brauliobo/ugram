@@ -10,7 +10,6 @@ import {
     computeAvatarVideoStartTs,
     mediaEditorResultToAvatarPayload
 } from '@components/avatarPayload';
-import rootScope from '@lib/rootScope';
 import {mountMediaEditorProgress} from '@components/mediaEditor/renderProgress';
 import { snapToViewport } from './mediaEditor/utils';
 import backend from '@backend';

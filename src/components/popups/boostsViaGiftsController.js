@@ -5,7 +5,6 @@ import isGiveawayUntilDateValid from '@helpers/giveaway/isGiveawayUntilDateValid
 import {randomLong} from '@helpers/random';
 import tsNow from '@helpers/tsNow';
 import I18n from '@lib/langPack';
-import rootScope from '@lib/rootScope';
 import BoostsViaGiftsPopup from './BoostsViaGiftsPopup.vue';
 import {createVuePopup} from './vuePopupLifecycle';
 import {groupedDurationOptions} from './boostsViaGiftsModel';

@@ -7,7 +7,6 @@ import {IconTsx} from '@components/iconTsx';
 import Scrollable from '@components/scrollable2';
 import LazyLoadQueue from '@components/lazyLoadQueue';
 import SuperStickerRenderer from '@components/emoticonsDropdown/tabs/SuperStickerRenderer';
-import rootScope from '@lib/rootScope';
 import classNames from '@helpers/string/classNames';
 import {positionMenuTrigger} from '@helpers/positionMenu';
 import {appendContent} from '@helpers/dom/appendContent';

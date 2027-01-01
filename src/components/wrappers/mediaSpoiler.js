@@ -3,7 +3,6 @@ import safePlay from '@helpers/dom/safePlay';
 import getImageFromStrippedThumb from '@helpers/getImageFromStrippedThumb';
 import withTimeout from '@helpers/schedulers/withTimeout';
 import {i18n} from '@lib/langPack';
-import rootScope from '@lib/rootScope';
 import useContentSettings from '@stores/contentSettings';
 import confirmationPopup from '@components/confirmationPopup';
 import DotRenderer from '@components/dotRenderer';

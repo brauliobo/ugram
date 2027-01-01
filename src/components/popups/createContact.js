@@ -5,7 +5,6 @@ import {VueRegionMode} from '@/vue';
 import {toastNew} from '@components/toast';
 import {formatPhoneNumber} from '@helpers/formatPhoneNumber';
 import I18n from '@lib/langPack';
-import rootScope from '@lib/rootScope';
 import backend from '@backend';
 
 export default function showCreateContactPopup(options = {}) {

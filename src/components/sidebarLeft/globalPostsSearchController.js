@@ -4,7 +4,6 @@ import {getMiddleware} from '@helpers/middleware';
 import debounce from '@helpers/schedulers/debounce';
 import tsNow from '@helpers/tsNow';
 import {wrapLeftDuration} from '@components/wrappers/wrapDuration';
-import rootScope from '@lib/rootScope';
 import usePremium from '@stores/premium';
 import backend from '@backend';
 import {SearchFilterKind} from '@backend/model';

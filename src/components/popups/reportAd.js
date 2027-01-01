@@ -5,7 +5,6 @@ import ReportAdPopup from '@components/popups/ReportAdPopup.vue';
 import {toastNew} from '@components/toast';
 import preloadAnimatedEmojiSticker from '@helpers/preloadAnimatedEmojiSticker';
 import {appImManager} from '@lib/appImManagerInstance';
-import rootScope from '@lib/rootScope';
 import backend from '@backend';
 import {ReportResultKind} from '@backend/model';
 

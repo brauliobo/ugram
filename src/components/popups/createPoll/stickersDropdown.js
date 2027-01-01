@@ -1,6 +1,5 @@
 import {EmoticonsDropdown} from '@components/emoticonsDropdown';
 import StickersTab from '@components/emoticonsDropdown/tabs/stickers';
-import rootScope from '@lib/rootScope';
 import findUpTag from '@helpers/dom/findUpTag';
 import cloneDOMRect from '@helpers/dom/cloneDOMRect';
 import {getOverlayRoot} from '@helpers/appWindow';

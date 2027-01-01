@@ -1,7 +1,6 @@
 import {VueRegionMode} from '@/vue';
 import {PAYMENT_REJECTED} from '@components/chat/paidMessagesInterceptor';
 import {toastNew} from '@components/toast';
-import rootScope from '@lib/rootScope';
 import {createVuePopup} from './vuePopupLifecycle';
 import ChecklistPopup from './ChecklistPopup.vue';
 import backend from '@backend';

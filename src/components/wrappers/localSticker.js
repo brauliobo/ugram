@@ -1,5 +1,4 @@
 import lottieLoader from '@lib/lottie/lottieLoader';
-import rootScope from '@lib/rootScope';
 import wrapSticker from '@components/wrappers/sticker';
 import backend from '@backend';
 export default async function wrapLocalSticker({ container, emoji, width, height, assetName, middleware, loop = false, autoplay = true }) {

@@ -2,7 +2,6 @@ import mediaSizes from '@helpers/mediaSizes';
 import calcImageInBox from '@helpers/calcImageInBox';
 import IS_TOUCH_SUPPORTED from '@environment/touchSupport';
 import {logger} from '@lib/logger';
-import rootScope from '@lib/rootScope';
 import animationIntersector from '@components/animationIntersector';
 import ButtonIcon from '@components/buttonIcon';
 import ButtonMenuToggle from '@components/buttonMenuToggle';

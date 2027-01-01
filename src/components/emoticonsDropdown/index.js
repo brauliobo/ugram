@@ -1,6 +1,5 @@
 import IS_TOUCH_SUPPORTED from '@environment/touchSupport';
 import appImManager from '@lib/appImManager';
-import rootScope from '@lib/rootScope';
 import animationIntersector from '@components/animationIntersector';
 import TransitionSlider from '@components/transition';
 import LazyLoadQueue from '@components/lazyLoadQueue';

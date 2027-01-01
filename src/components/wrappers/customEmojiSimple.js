@@ -1,4 +1,3 @@
-import rootScope from '@lib/rootScope';
 import wrapSticker from '@components/wrappers/sticker';
 import backend from '@backend';
 export function wrapAdaptiveCustomEmoji(options) {

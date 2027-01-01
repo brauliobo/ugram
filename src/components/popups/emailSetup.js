@@ -1,6 +1,5 @@
 import {VueRegionMode} from '@/vue';
 import {wrapEmailPattern} from '@components/vueTabs/emailPattern';
-import rootScope from '@lib/rootScope';
 import {createVuePopup} from './vuePopupLifecycle';
 import EmailSetupPopup from './EmailSetupPopup.vue';
 

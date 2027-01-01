@@ -15,7 +15,6 @@ import { isSavingLottiePreview, saveLottiePreview, saveLottiePreviewFromPlayer }
 import sequentialDom from '@helpers/sequentialDom';
 import appDownloadManager from '@lib/appDownloadManager';
 import lottieLoader from '@lib/lottie/lottieLoader';
-import rootScope from '@lib/rootScope';
 import webpWorkerController from '@lib/webp/webpWorkerController';
 import { getEmojiToneIndex } from '@vendor/emoji';
 import animationIntersector from '@components/animationIntersector';

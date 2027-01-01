@@ -23,7 +23,6 @@ import sequentialDom from '@helpers/sequentialDom';
 import toHHMMSS from '@helpers/string/toHHMMSS';
 import appDownloadManager from '@lib/appDownloadManager';
 import appImManager from '@lib/appImManager';
-import rootScope from '@lib/rootScope';
 import animationIntersector from '@components/animationIntersector';
 import appMediaPlaybackController from '@components/appMediaPlaybackController';
 import { findMediaTargets } from '@components/audio';

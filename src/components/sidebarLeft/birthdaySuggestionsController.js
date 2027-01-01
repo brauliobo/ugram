@@ -1,6 +1,5 @@
 import {IS_PREVIEW} from '@config/debug';
 import {createObservableSnapshot} from '@helpers/observableSnapshot';
-import rootScope from '@lib/rootScope';
 import {availabilitySource as defaultAvailabilitySource} from '@stores/sessionConfig';
 import {foldersSidebarSource} from '@stores/foldersSidebar';
 import {

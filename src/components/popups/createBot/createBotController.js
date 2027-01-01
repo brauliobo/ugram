@@ -2,7 +2,6 @@ import {VueRegionMode} from '@/vue';
 import {createVuePopup} from '@components/popups/vuePopupLifecycle';
 import getPeerTitle from '@components/wrappers/getPeerTitle';
 import I18n from '@lib/langPack';
-import rootScope from '@lib/rootScope';
 import CreateBotPopup from './CreateBotPopup.vue';
 import {getBotNameError, getBotUsernameStatusKey, getFullBotUsername, MAX_BOT_NAME_LENGTH, MAX_USERNAME_LENGTH, validateBotUsername} from './createBotHelpers';
 import backend from '@backend';

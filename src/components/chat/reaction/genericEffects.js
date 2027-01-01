@@ -1,4 +1,3 @@
-import rootScope from '@lib/rootScope';
 import liteMode from '@helpers/liteMode';
 import noop from '@helpers/noop';
 import appDownloadManager from '@lib/appDownloadManager';

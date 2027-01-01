@@ -1,5 +1,4 @@
 import {VueRegionMode} from '@/vue';
-import rootScope from '@lib/rootScope';
 import {createVuePopup} from './vuePopupLifecycle';
 import ChooseGiftPopup from './ChooseGiftPopup.vue';
 import backend from '@backend';

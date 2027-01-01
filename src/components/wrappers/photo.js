@@ -1,7 +1,6 @@
 import renderMediaWithFadeIn from '@helpers/dom/renderMediaWithFadeIn';
 import sequentialDom from '@helpers/sequentialDom';
 import mediaSizes from '@helpers/mediaSizes';
-import rootScope from '@lib/rootScope';
 import ProgressivePreloader from '@components/preloader';
 import blur from '@helpers/blur';
 import getMediaThumbIfNeeded from '@helpers/getStrippedThumbIfNeeded';

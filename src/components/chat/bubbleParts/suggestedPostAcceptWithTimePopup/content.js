@@ -1,6 +1,5 @@
 import {numberThousandSplitterForStars} from '@helpers/number/numberThousandSplitter';
 import {i18n} from '@lib/langPack';
-import rootScope from '@lib/rootScope';
 import ripple from '@components/ripple';
 import PeerTitle from '@components/peerTitle';
 import {createNativeSpace} from '@components/chat/bubbleParts/nativeDom';

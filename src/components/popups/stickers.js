@@ -3,7 +3,6 @@ import animationIntersector from '@components/animationIntersector';
 import {createVuePopup} from '@components/popups/vuePopupLifecycle';
 import StickersPopup from '@components/popups/StickersPopup.vue';
 import appImManager from '@lib/appImManager';
-import rootScope from '@lib/rootScope';
 
 const ANIMATION_GROUP = 'STICKERS-POPUP';
 export const STICKERS_POPUP_KIND = Symbol('stickers-popup');

@@ -1,6 +1,5 @@
 import {VueRegionMode} from '@/vue';
 import appSidebarLeft from '@components/sidebarLeft';
-import rootScope from '@lib/rootScope';
 import {toastNew} from '@components/toast';
 import {createVuePopup} from './vuePopupLifecycle';
 import BirthdayPopup from './BirthdayPopup.vue';

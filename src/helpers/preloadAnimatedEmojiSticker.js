@@ -1,6 +1,5 @@
 import appDownloadManager from '@lib/appDownloadManager';
 import lottieLoader from '@lib/lottie/lottieLoader';
-import rootScope from '@lib/rootScope';
 import { getEmojiToneIndex } from '@vendor/emoji';
 import mediaSizes from '@helpers/mediaSizes';
 import { getMiddleware } from '@helpers/middleware';

@@ -1,5 +1,4 @@
 import appDialogsManager from '@lib/appDialogsManager';
-import rootScope from '@lib/rootScope';
 import { createSearchGroup } from '@components/searchGroup';
 import backend from '@backend';
 export default function createTopPeersList({ middleware, onFound, group, modifyPeers, className }) {

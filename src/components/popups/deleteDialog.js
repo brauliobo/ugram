@@ -1,7 +1,6 @@
 import {createVuePopup, withCancelButton} from '@components/popups/vuePopupLifecycle';
 import {transferChatOwnershipAndLeave} from '@components/popups/chatOwnership';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
-import rootScope from '@lib/rootScope';
 import {getPeerDialogType} from '@helpers/peerDialogType';
 import './peer.scss';
 import backend from '@backend';

@@ -1,5 +1,4 @@
 
-import rootScope from '@lib/rootScope';
 import wrapPhoto from '@components/wrappers/photo';
 import wrapVideo from '@components/wrappers/video';
 import {IS_SAFARI} from '@environment/userAgent';

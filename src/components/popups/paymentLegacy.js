@@ -1,4 +1,3 @@
-import rootScope from '@lib/rootScope';
 import {PaymentCheckoutController} from './paymentCheckoutController';
 import {getCardDetailsInfo, getPaymentBrandIconPath} from './paymentCheckoutModel';
 

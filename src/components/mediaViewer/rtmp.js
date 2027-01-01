@@ -20,7 +20,6 @@ import {mountVueRegion, VueRegionMode} from '@/vue';
 import AdminStreamPopup from '@components/rtmp/AdminStreamPopup.vue';
 import ProgressivePreloader from '@components/preloader';
 import RTMP_STATE from '@lib/calls/rtmpState';
-import rootScope from '@lib/rootScope';
 import shareUrlToPeers from '@components/popups/shareUrl';
 import backend, {BACKEND_EVENTS} from '@backend';
 import {PeerFullKind} from '@backend/model';

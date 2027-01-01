@@ -3,7 +3,6 @@ import Icon from '@components/icon';
 import {getMediaPreviewLabel} from '@helpers/mediaPreviewLabel';
 import {formatSystemDateAndTime} from '@helpers/date/systemDateTime';
 import {i18n} from '@lib/langPack';
-import rootScope from '@lib/rootScope';
 import {appSettings} from '@stores/appSettings';
 import {matchesShadowHide} from '@/ugram/features/shadowHide';
 import {
@@ -48,7 +47,7 @@ export function invalidateUgramHistorySummaryCache(peerId) {
 setInvalidateSummaryCacheCallback(invalidateUgramHistorySummaryCache);
 
 function ensureSummaryInvalidationListeners() {
-    if(summaryInvalidationListenersInited || !rootScope?.addEventListener) {
+    if(summaryInvalidationListenersInited) {
         return;
     }
     summaryInvalidationListenersInited = true;

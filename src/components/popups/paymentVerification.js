@@ -1,5 +1,4 @@
 import {VueRegionMode} from '@/vue';
-import rootScope from '@lib/rootScope';
 import appImManager from '@lib/appImManager';
 import TelegramWebView from '@components/telegramWebView';
 import PaymentVerificationPopup from './PaymentVerificationPopup.vue';

@@ -22,7 +22,6 @@ import {
 } from '@components/popups/floatingStarsBalance';
 import PopupStars from '@components/popups/stars';
 import {formatCurrencyPlain, parseNanotonFromDecimal} from '@helpers/paymentsWrapCurrencyAmount';
-import rootScope from '@lib/rootScope';
 import {limitsSource} from '@stores/sessionConfig';
 import backend from '@backend';
 

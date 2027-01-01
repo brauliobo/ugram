@@ -3,7 +3,6 @@ import ChannelsTooMuchPopup from '@components/popups/ChannelsTooMuchPopup.vue';
 import showLimitPopup from '@components/popups/limit';
 import deferredPromise from '@helpers/cancellablePromise';
 import {i18n} from '@lib/langPack';
-import rootScope from '@lib/rootScope';
 import backend from '@backend';
 
 export async function showChannelsTooMuchPopup() {

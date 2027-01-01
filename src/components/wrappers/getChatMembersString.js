@@ -1,7 +1,6 @@
 import callbackify from '@helpers/callbackify';
 import numberThousandSplitter from '@helpers/number/numberThousandSplitter';
 import { i18n } from '@lib/langPack';
-import rootScope from '@lib/rootScope';
 import backend from '@backend';
 function _getChatMembersString(chat, chatFull) {
     var _a;

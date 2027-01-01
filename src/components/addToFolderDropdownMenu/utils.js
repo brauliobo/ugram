@@ -1,5 +1,4 @@
 import {logger, LogTypes} from '@lib/logger';
-import rootScope from '@lib/rootScope';
 import wrapFolderTitle from '@components/wrappers/folderTitle';
 import backend from '@backend';
 import {FolderKind} from '@backend/model';

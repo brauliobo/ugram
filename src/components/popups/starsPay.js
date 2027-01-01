@@ -1,6 +1,5 @@
 import bigInt from 'big-integer';
 import {VueRegionMode} from '@/vue';
-import rootScope from '@lib/rootScope';
 import makeError from '@helpers/makeError';
 import {createVuePopup} from './vuePopupLifecycle';
 import StarsPayPopup from './StarsPayPopup.vue';

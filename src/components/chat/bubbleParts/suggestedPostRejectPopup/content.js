@@ -1,5 +1,4 @@
 import {i18n} from '@lib/langPack';
-import rootScope from '@lib/rootScope';
 import InputField from '@components/inputField';
 import ripple from '@components/ripple';
 import {createNativeSpace} from '@components/chat/bubbleParts/nativeDom';

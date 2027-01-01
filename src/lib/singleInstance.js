@@ -12,7 +12,6 @@ import EventListenerBase from '@helpers/eventListenerBase';
 import idleController from '@helpers/idleController';
 import { getCurrentAccount } from '@lib/accounts/getCurrentAccount';
 import { logger } from '@lib/logger';
-import rootScope from '@lib/rootScope';
 import sessionStorage from '@lib/sessionStorage';
 import backend from '@backend';
 import host from '@/host';

@@ -1,5 +1,4 @@
 
-import rootScope from '../../lib/rootScope';
 import PaidMessagesInterceptor, { PAYMENT_REJECTED } from '../chat/paidMessagesInterceptor';
 import { showSharingPickerPopup } from '../popups/pickUser';
 import backend from '@backend';

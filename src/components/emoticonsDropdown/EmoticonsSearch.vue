@@ -4,7 +4,6 @@ import {getIconContent} from '@components/icon';
 import InputSearch from '@components/inputSearch';
 import fastSmoothScroll, {fastSmoothScrollToStart} from '@helpers/fastSmoothScroll';
 import placeCaretAtEnd from '@helpers/dom/placeCaretAtEnd';
-import rootScope from '@lib/rootScope';
 import EmoticonsSearchGroup from '@components/emoticonsDropdown/EmoticonsSearchGroup.vue';
 import backend from '@backend';
 import {EmojiGroupKind} from '@backend/model';

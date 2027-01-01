@@ -1,5 +1,4 @@
 import isObject from '@helpers/object/isObject';
-import rootScope from '@lib/rootScope';
 import AppMediaViewer from '@components/mediaViewer';
 import AppMediaViewerAvatar from '@components/mediaViewer/avatar';
 import backend from '@backend';

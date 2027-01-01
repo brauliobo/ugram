@@ -2,7 +2,6 @@ import {VueRegionMode} from '@/vue';
 import GiftLinkPopup from './GiftLinkPopup.vue';
 import {createVuePopup} from './vuePopupLifecycle';
 import shouldDisplayGiftCodeAsGift from '@helpers/shouldDisplayGiftCodeAsGift';
-import rootScope from '@lib/rootScope';
 import {toastNew} from '@components/toast';
 import PopupPremium from '@components/popups/premium';
 import shareUrlToPeers from '@components/popups/shareUrl';

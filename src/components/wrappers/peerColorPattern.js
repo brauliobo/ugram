@@ -1,6 +1,5 @@
 import themeController from '@helpers/themeController';
 import pickPatternEmojiColor from '@helpers/pickPatternEmojiColor';
-import rootScope from '@lib/rootScope';
 import wrapEmojiPattern from '@components/wrappers/emojiPattern';
 import wrapSticker from '@components/wrappers/sticker';
 import backend from '@backend';

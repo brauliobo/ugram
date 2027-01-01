@@ -3,7 +3,6 @@ import {normalizeDatePickerOptions} from '@components/popups/popupBatch2Model';
 import {createVuePopup} from '@components/popups/vuePopupLifecycle';
 import {VueRegionMode} from '@/vue';
 import {earliestSelectableMinuteMs} from '@helpers/date';
-import rootScope from '@lib/rootScope';
 
 export const DATE_PICKER_POPUP_KIND = Symbol('date-picker-popup');
 

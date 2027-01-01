@@ -7,7 +7,6 @@ import {copyPhoneNumber, copyTmeLink, copyUsername} from '@helpers/copyContact';
 import paymentsWrapCurrencyAmount from '@helpers/paymentsWrapCurrencyAmount';
 import {formatFullSentTime} from '@helpers/date';
 import {getMiddleware} from '@helpers/middleware';
-import rootScope from '@lib/rootScope';
 import styles from '@components/popups/collectibleInfo.module.scss';
 import backend from '@backend';
 import {CollectibleKind} from '@backend/model';

@@ -3,7 +3,6 @@ import currencyStarIcon from '@components/currencyStarIcon';
 import InputField from '@components/inputField';
 import MakePaidPopup from '@components/popups/MakePaidPopup.vue';
 import {createVuePopup} from '@components/popups/vuePopupLifecycle';
-import rootScope from '@lib/rootScope';
 import backend from '@backend';
 
 export function InputStarsField(options) {

@@ -1,4 +1,3 @@
-import rootScope from '@lib/rootScope';
 import lottieLoader from '@lib/lottie/lottieLoader';
 import confirmationPopup from '@components/confirmationPopup';
 import PopupElement from '@components/popups';

@@ -3,7 +3,6 @@ import showPickUserPopup from '@components/popups/pickUser';
 import {passwordPopup} from '@components/popups/password';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import makeError from '@helpers/makeError';
-import rootScope from '@lib/rootScope';
 import backend from '@backend';
 import {ParticipantsFilterKind} from '@backend/model';
 

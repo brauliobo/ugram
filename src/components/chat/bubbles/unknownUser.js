@@ -7,7 +7,6 @@ import {wrapFormattedDuration} from '@components/wrappers/wrapDuration';
 import formatDuration from '@helpers/formatDuration';
 import classNames from '@helpers/string/classNames';
 import {monthsLocalized} from '@helpers/date';
-import rootScope from '@lib/rootScope';
 import I18n, {i18n} from '@lib/langPack';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import wrapRichText from '@lib/richTextProcessor/wrapRichText';

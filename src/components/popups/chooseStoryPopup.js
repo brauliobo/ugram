@@ -1,6 +1,5 @@
 import {VueRegionMode} from '@/vue';
 import backend from '@backend';
-import rootScope from '@lib/rootScope';
 import {createStoriesProfileController} from '@components/stories/storiesProfileModel';
 import {StoriesSelection} from '@components/stories/selection';
 import {createVuePopup} from './vuePopupLifecycle';

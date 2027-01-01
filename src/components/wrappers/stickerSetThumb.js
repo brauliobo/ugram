@@ -2,7 +2,6 @@ import createVideo from '@helpers/dom/createVideo';
 import renderImageFromUrl from '@helpers/dom/renderImageFromUrl';
 import appDownloadManager from '@lib/appDownloadManager';
 import lottieLoader from '@lib/lottie/lottieLoader';
-import rootScope from '@lib/rootScope';
 import animationIntersector from '@components/animationIntersector';
 import wrapSticker from '@components/wrappers/sticker';
 import { EMOJI_TEXT_COLOR } from '@components/emoticonsDropdown';

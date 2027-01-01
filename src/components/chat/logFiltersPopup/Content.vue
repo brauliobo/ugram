@@ -2,7 +2,6 @@
 import {onBeforeUnmount, onMounted, ref} from 'vue';
 import {createI18nAdapter, createAdapterLifecycle} from '@/vue/adapters';
 import {createAdminRecentActionsController} from '@components/vueTabs/adminRecentActionsModel';
-import rootScope from '@lib/rootScope';
 import Button from '@/vue/common/buttons/Button.vue';
 import Checkbox from '@/vue/common/inputs/Checkbox.vue';
 import SearchInput from '@/vue/common/inputs/SearchInput.vue';

@@ -1,7 +1,6 @@
 import {appImManager} from '@lib/appImManagerInstance';
 import {scaffoldVueTab} from '@components/vueTabs/scaffoldVueTab';
 import {scaffoldVueTabEventable} from '@components/vueTabs/scaffoldVueTabEventable';
-import rootScope from '@lib/rootScope';
 import {getChatInviteLinksInitArgs} from '@components/sidebarRight/tabs/chatInviteLinkShared';
 import {createAppGroupPermissionsVueTab} from '@components/vueTabs/groupPermissionsRegistration';
 import PopupElement from '@components/popups';
