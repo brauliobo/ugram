@@ -5,6 +5,7 @@ import assumeType from '@helpers/assumeType';
 import callbackify from '@helpers/callbackify';
 import deferredPromise from '@helpers/cancellablePromise';
 import deepEqual from '@helpers/object/deepEqual';
+import noop from '@helpers/noop';
 import safeReplaceObject from '@helpers/object/safeReplaceObject';
 import pause from '@helpers/schedulers/pause';
 import tsNow from '@helpers/tsNow';
@@ -126,7 +127,7 @@ export default class AppStoriesManager extends AppManager {
         });
         this.rootScope.addEventListener('user_auth', () => {
             setTimeout(() => {
-                this.getAllStories(false, undefined, true);
+                this.getAllStories(false, undefined, true).catch(noop);
             }, 2e3);
         });
         setInterval(() => {
