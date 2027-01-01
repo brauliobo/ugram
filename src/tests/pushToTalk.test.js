@@ -14,14 +14,6 @@ import {
   setPushToTalkSettings
 } from '@components/groupCall/pttController';
 
-vi.mock('@lib/calls/e2e/encryptWorkerHost', () => ({
-  EncryptWorkerHost: class EncryptWorkerHost {
-    terminate() {
-      return Promise.resolve();
-    }
-  }
-}));
-
 import GroupCallInstance from '@lib/calls/groupCallInstance';
 import {registerCallDevicePreferencesPort, registerPttControllerPort} from '@lib/calls/ports';
 import {mountVueRegion, VueRegionMode} from '@/vue';
@@ -75,6 +67,7 @@ function createMockGroupCall(initial = {}) {
     },
     get participant() {
       return {
+        _: 'groupCallParticipant',
         pFlags: {
           can_self_unmute: state.canSelfUnmute,
           muted: state.isMuted || undefined
@@ -353,6 +346,7 @@ describe('GroupCallInstance Push-to-Talk integration', () => {
       }
     };
     instance.participant = {
+      _: 'groupCallParticipant',
       pFlags: {self: true, can_self_unmute: true, muted: true}
     };
 

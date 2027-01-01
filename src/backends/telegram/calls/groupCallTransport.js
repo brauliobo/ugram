@@ -2,6 +2,11 @@ import {logger} from '@lib/logger';
 import {BACKEND_EVENTS} from '@/backend/contract/events';
 import {emitTelegramEvent} from '../events';
 import {invokeTelegramManager} from '../transport';
+import {
+  createTelegramE2eManager,
+  findInputGroupCallFromUpdates,
+  isDirectGroupCallInput
+} from './e2eSession';
 
 const log = logger('TG-GROUP-CALL-TRANSPORT');
 const LIVENESS_CHECK_INTERVAL_MS = 5000;
@@ -33,6 +38,29 @@ function toDataJson(transport) {
 
 export function createTelegramGroupCallTransport(context) {
   const invoke = (manager, method, args = []) => invokeTelegramManager(manager, method, args, context);
+  const e2e = createTelegramE2eManager(invoke);
+
+  async function createGroup({e2e: isE2e = false, peerId, chatId, scheduleDate, title, rtmp = false} = {}) {
+    if(isE2e) {
+      const updates = await invoke('appCallsManager', 'createEmptyConferenceCall', []);
+      const ref = findInputGroupCallFromUpdates(updates);
+      if(!isDirectGroupCallInput(ref)) {
+        throw new Error('createGroup(e2e): no inputGroupCall in createConferenceCall(flags=0) response');
+      }
+      return {id: ref.id, ref};
+    }
+    const targetChatId = chatId ?? peerId?.toChatId?.();
+    const call = await invoke('appGroupCallsManager', 'createGroupCall', [targetChatId, scheduleDate, title, rtmp]);
+    return {
+      id: call.id,
+      ref: {_: 'inputGroupCall', id: call.id, access_hash: call.access_hash},
+      call
+    };
+  }
+
+  function openFrameCrypto(options) {
+    return e2e.openFrameCrypto(options);
+  }
 
   async function joinGroup({
     callId,
@@ -42,12 +70,12 @@ export function createTelegramGroupCallTransport(context) {
     muted,
     video,
     joinAsPeerId,
-    e2ePublicKey,
-    e2eBlock,
-    getE2eBlock
+    e2eSessionId
   }) {
     const params = toDataJson(transport);
-    let activeBlock = e2eBlock;
+    const session = e2eSessionId ? e2e.getSession(e2eSessionId) : e2e.getSessionByCallId(callId);
+    const joinArgs = session && channel === 'main' ? session.getJoinArgs() : undefined;
+    let activeBlock = joinArgs?.e2eBlock;
     let update;
     for(let attempt = 0;; attempt++) {
       try {
@@ -59,8 +87,8 @@ export function createTelegramGroupCallTransport(context) {
             isMuted: muted,
             joinVideo: video,
             joinAsPeerId,
-            e2eCallInput: ref,
-            e2ePublicKey,
+            e2eCallInput: joinArgs?.e2eCallInput ?? ref,
+            e2ePublicKey: joinArgs?.e2ePublicKey,
             e2eBlock: activeBlock
           }
         ]);
@@ -68,22 +96,61 @@ export function createTelegramGroupCallTransport(context) {
       } catch(err) {
         const msg = err?.type ?? (err instanceof Error ? err.message : String(err));
         const isChainRace = typeof msg === 'string' && msg.startsWith('CONF_WRITE_CHAIN_INVALID');
-        if(!isChainRace || attempt >= MAX_CHAIN_WRITE_RETRIES - 1 || !getE2eBlock) {
+        if(!isChainRace || attempt >= MAX_CHAIN_WRITE_RETRIES - 1 || !joinArgs?.rebuildBlock) {
           throw err;
         }
-        activeBlock = await getE2eBlock();
+        activeBlock = await joinArgs.rebuildBlock();
       }
     }
     const resolvedCallId = update?.resolvedCallId ?? callId;
     const resolvedCall = resolvedCallId !== undefined && resolvedCallId !== callId ?
       await invoke('appGroupCallsManager', 'getGroupCall', [resolvedCallId]) :
       undefined;
+    if(session) {
+      session.setCallId(resolvedCallId, resolvedCall);
+    }
+    const resolvedRef = resolvedCall && resolvedCall._ !== 'groupCallDiscarded' ?
+      {_: 'inputGroupCall', id: resolvedCall.id, access_hash: resolvedCall.access_hash} :
+      undefined;
     const parsedTransport = update?.params?.data ? JSON.parse(update.params.data) : {};
     return {
       callId: resolvedCallId,
       call: resolvedCall,
+      ref: resolvedRef,
       transport: parsedTransport
     };
+  }
+
+  async function reloadGroupCall({callId}) {
+    const session = e2e.getSessionByCallId(callId);
+    if(session) {
+      return session.reloadGroupCall();
+    }
+    return invoke('appGroupCallsManager', 'getGroupCallFull', [callId, true]);
+  }
+
+  async function inviteToGroup({callId, peerIds, video = false}) {
+    if(!peerIds?.length) {
+      return;
+    }
+    const session = e2e.getSessionByCallId(callId);
+    if(session) {
+      const input = session.groupCall && session.groupCall._ !== 'groupCallDiscarded' ?
+        {_: 'inputGroupCall', id: session.groupCall.id, access_hash: session.groupCall.access_hash} :
+        await invoke('appGroupCallsManager', 'getGroupCallInput', [callId]);
+      return Promise.all(peerIds.map((userId) =>
+        invoke('appCallsManager', 'inviteConferenceCallParticipant', [input, userId, !!video])
+      ));
+    }
+    return invoke('appGroupCallsManager', 'inviteToGroupCall', [callId, peerIds]);
+  }
+
+  function sendGroupCallMessage(callId, options) {
+    const session = e2e.getSessionByCallId(callId);
+    if(session) {
+      return session.sendEncryptedMessage(options?.message ?? options);
+    }
+    return invoke('appGroupCallsManager', 'sendGroupCallMessage', [callId, options]);
   }
 
   // The manager applies both changes optimistically, rolls them back on failure and announces them.
@@ -151,7 +218,12 @@ export function createTelegramGroupCallTransport(context) {
   }
 
   return {
+    createGroup,
+    openFrameCrypto,
     joinGroup,
+    reloadGroupCall,
+    inviteToGroup,
+    sendGroupCallMessage,
     updateParticipant,
     leavePresentation,
     watchGroupLiveness

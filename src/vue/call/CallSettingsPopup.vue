@@ -104,15 +104,11 @@ async function inviteMembers() {
         });
         if(!userIds?.length) return;
         actionBusy.value = true;
-        if(props.options.instance.e2e) {
-            const call = props.options.instance.toInputGroupCall?.();
-            if(!call) throw new Error('Conference call is not ready for invitations');
-            const video = !!props.options.instance.isSharingVideo;
-            await Promise.all(userIds.map((userId) => backend.calls.inviteConferenceCallParticipant(call, userId, video)));
-        }
-        else {
-            await backend.calls.inviteToGroupCall(props.options.instance.id, userIds);
-        }
+        await backend.calls.inviteToGroup({
+            callId: props.options.instance.id,
+            peerIds: userIds,
+            video: !!props.options.instance.isSharingVideo
+        });
         invitedCount.value += userIds.length;
     }
     catch(error) {

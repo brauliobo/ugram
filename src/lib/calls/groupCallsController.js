@@ -7,15 +7,6 @@ import GROUP_CALL_STATE from '@lib/calls/groupCallState';
 import createMainStreamManager from '@lib/calls/helpers/createMainStreamManager';
 import senderKind from '@lib/calls/helpers/senderKind';
 import { generateSsrc } from '@lib/calls/localConferenceDescription';
-import { EncryptWorkerHost } from '@lib/calls/e2e/encryptWorkerHost';
-import { randomBytes } from '@lib/calls/e2e/crypto';
-import { PrivateKey } from '@lib/calls/e2e/keys';
-import {
-    extractBlocksFromUpdates,
-    findInputGroupCallFromUpdates,
-    isDirectGroupCallInput,
-    validateConferenceCallInput
-} from '@lib/calls/groupCallSignaling';
 import backend, {BACKEND_EVENTS} from '@backend';
 import {NULL_PEER_ID} from '@backend/constants';
 const IS_MUTED = true;
@@ -281,8 +272,7 @@ export class GroupCallsController extends EventListenerBase {
         const { chatId, id } = instance;
         const joinVideo = instance.isSharingVideo;
         const isConference = !!instance.e2e;
-        const conferenceInput = isConference ? (instance.toInputGroupCall?.() || instance.conferenceInput) : undefined;
-        const selfUserId = isConference ? instance.selfUserId : undefined;
+        const conferenceRef = isConference ? instance.conferenceRef : undefined;
         this.log.warn('rejoining group call after missing SSRCs', id, missingSources);
         try {
             await instance.hangUp(false);
@@ -290,12 +280,11 @@ export class GroupCallsController extends EventListenerBase {
                 this.setCurrentGroupCall(null);
             }
             if (isConference) {
-                if (!conferenceInput || !selfUserId) {
-                    throw new Error('Conference call cannot be rejoined without an input and user id');
+                if (!conferenceRef) {
+                    throw new Error('Conference call cannot be rejoined without a ref');
                 }
                 await this.joinConference({
-                    input: conferenceInput,
-                    selfUserId: BigInt(selfUserId),
+                    ref: conferenceRef,
                     chatId,
                     muted: true,
                     joinVideo
@@ -310,121 +299,20 @@ export class GroupCallsController extends EventListenerBase {
         }
     }
 
-    // ===== TdE2E conference call entry points =====
-    //
-    // Both initiator and joinee follow tdlib's canonical flow
-    // (GroupCallManager.cpp:4445 try_join_group_call → do_join_group_call):
-    //   1. ALWAYS poll subchain 0 (`phone.getGroupCallChainBlocks`, offset=-1,
-    //      limit=1) to find the chain head.
-    //   2. If empty → build a zero block (height 0). Otherwise → build a
-    //      self-add block referencing the head.
-    //   3. Submit via `phone.joinGroupCall(call, public_key, block, params)`.
-    //
-    // For `startConference` we first call `phone.createConferenceCall(flags=0)`
-    // to mint the empty call (tdesktop: calls_group_common.cpp:483
-    // `MakeConferenceCall`; iOS: TelegramEngine/Calls/GroupCalls.swift:3348
-    // `_internal_createConferenceCall`) and then delegate to `joinConference`.
-    //
-    // We deliberately do NOT use the single-call `createConferenceCall(
-    // flags=join|public_key|block|params)` shortcut that tdesktop's
-    // `GroupCall::startConference` uses (calls_group_call.cpp:1730) — that
-    // path is for migrating from an existing 1-on-1 / scheduled call, where
-    // there's no separate "empty create" step.
-    async startConference(opts) {
-        // Step 1: create empty conference (flags=0). Returns updates carrying the
-        // new inputGroupCall.
-        const emptyUpdates = await backend.calls.createEmptyConferenceCall();
-        const input = this.findInputGroupCallFromUpdates(emptyUpdates);
-        if (!isDirectGroupCallInput(input)) {
-            throw new Error('startConference: no inputGroupCall in createConferenceCall(flags=0) response');
-        }
-        // Step 2: join via the canonical flow. tdlib does NOT special-case
-        // "just created my own conference" — it always polls the chain first
-        // and decides zero-vs-self-add based on what comes back. This matters
-        // because empty-create may leave the chain in a server-specific state
-        // (e.g. an implicit chain head) that we discover via the poll.
+    // ===== Encrypted conference call entry points =====
+    async startConference(opts = {}) {
+        const created = await backend.calls.createGroup({ e2e: true });
         return this.joinConference({
-            input,
-            selfUserId: opts.selfUserId,
+            ref: created.ref,
             chatId: opts.chatId,
             muted: opts.muted,
             joinVideo: opts.joinVideo
         });
     }
-    // Drive an incoming conference (we've been invited or have the invite link).
-    // Fetches the latest block from the server, builds our self-add block,
-    // then joins the SFU.
-    async joinConference(opts) {
-        // All three `InputGroupCall` variants are accepted by
-        // `phone.getGroupCallChainBlocks` + `phone.joinGroupCall` server-side:
-        //   - inputGroupCall(id, access_hash) — the canonical form we already have
-        //   - inputGroupCallSlug(slug)        — invite-link join (no msg)
-        //   - inputGroupCallInviteMessage(msg_id) — invite-message join
-        // The latter two return the real id+access_hash inside the join response.
-        // tdesktop: calls_group_call.cpp:4251 `inputCallSafe`.
-        validateConferenceCallInput(opts.input);
-        const worker = new EncryptWorkerHost();
-        let seed;
-        let publicKey;
-        let selfParticipant;
-        // Build (or rebuild) the join block by polling the chain head and either
-        // making a self-add block on top of it OR a zero block if the chain is
-        // empty. Used both for the initial submit AND for CONF_WRITE_CHAIN_INVALID
-        // retries (where the chain may have advanced).
-        const buildJoinBlock = async() => {
-            const lastBlock = await this.fetchLastConferenceBlock(opts.input);
-            if (!seed) {
-                seed = randomBytes(32);
-                const tempSk = PrivateKey.fromSeed(seed);
-                publicKey = new Uint8Array(tempSk.publicKeyBytes);
-                tempSk.destroy();
-                // Same tdlib conventions as zero-block: version=0, perms = 3 (Add|Remove).
-                selfParticipant = {
-                    userId: opts.selfUserId,
-                    publicKey,
-                    canAddUsers: true,
-                    canRemoveUsers: true,
-                    version: 0
-                };
-            }
-            return lastBlock ?
-                worker.createSelfAddBlock({
-                    privateSeed: seed,
-                    previousBlockServer: lastBlock,
-                    self: selfParticipant
-                }) :
-                worker.createZeroBlock({
-                    privateSeed: seed,
-                    groupState: { participants: [selfParticipant], externalPermissions: 3 }
-                });
-        };
-        try {
-            // Always poll the chain head first. tdlib does this for both "create"
-            // and "join" — see GroupCallManager.cpp:4445 try_join_group_call.
-            const joinBlock = await buildJoinBlock();
-            return await this.joinConferenceCommon({
-                input: opts.input,
-                worker,
-                seed,
-                publicKey,
-                selfUserId: opts.selfUserId,
-                lastBlockServer: joinBlock,
-                rebuildBlock: buildJoinBlock,
-                chatId: opts.chatId,
-                muted: opts.muted,
-                joinVideo: opts.joinVideo
-            });
-        }
-        catch (e) {
-            await worker.terminate().catch(() => undefined);
-            throw e;
-        }
-    }
-    // Shared tail of both startConference and joinConference: spin up the
-    // GroupCallInstance, attach the worker, drive joinGroupCallInternal with
-    // the e2e extras (public_key + block).
-    async joinConferenceCommon(opts) {
+
+    async joinConference(opts = {}) {
         var _a, _b, _c;
+        const ref = opts.ref || opts.input;
         this.audioAsset.createAudio();
         const streamManager = await createMainStreamManager((_a = opts.muted) !== null && _a !== void 0 ? _a : true, opts.joinVideo);
         let joinAsPeerId;
@@ -435,158 +323,90 @@ export class GroupCallsController extends EventListenerBase {
                 return undefined;
             });
         }
-        // Pick a stable placeholder id for the instance until the real id arrives
-        // in the join response. For id-form input we already know it; for slug or
-        // create modes we use a synthetic id and let the join flow rewrite it.
-        // For id-form input keep the id in its native (fetchLong) form so it stays
-        // === the manager's cache key; slug/create modes get a synthetic sentinel
-        // that the join response rewrites to the real id.
-        const placeholderId = isDirectGroupCallInput(opts.input) ?
-            opts.input.id :
+        const placeholderId = backend.model.call.isInputGroupCall(ref) ?
+            ref.id :
             `pending-conf-${Date.now()}`;
-        const instance = new GroupCallInstance({
-            chatId: (_b = opts.chatId) !== null && _b !== void 0 ? _b : NULL_PEER_ID,
-            id: placeholderId,
-            joinAsPeerId,
-            createPttController: this.createPttController,
-            onSsrcRecovery: (missing) => this.rejoinGroupCall(instance, missing)
-        });
-        instance.conferenceInput = opts.input;
-        instance.fixSafariAudio();
-        instance.attachE2e(opts.worker, opts.selfUserId);
-        // Hydrate the worker against the block we built/fetched.
-        await opts.worker.init({
-            userId: opts.selfUserId,
-            privateSeed: opts.seed,
-            lastBlockServer: opts.lastBlockServer
-        });
-        instance.addEventListener('state', (state) => {
-            if (this.currentGroupCall === instance && state === GROUP_CALL_STATE.CLOSED) {
-                this.setCurrentGroupCall(null);
-                this.stopConnectingSound();
-                this.audioAsset.play({ name: 'end' });
-                void opts.worker.terminate().catch(() => undefined);
-            }
-        });
-        // For id-form input we can hydrate the full call now. For slug-form input
-        // the access_hash is still unknown — we hydrate after joinGroupCall echoes
-        // back the real updateGroupCall with id+access_hash.
-        if (isDirectGroupCallInput(opts.input)) {
-            instance.groupCall = await backend.calls.getGroupCallFull(opts.input.id)
-                .catch(() => undefined);
-        }
-        const connectionInstance = instance.createConnectionInstance({
-            streamManager,
-            type: 'main',
-            options: {
-                type: 'main',
-                isMuted: (_c = opts.muted) !== null && _c !== void 0 ? _c : true,
-                joinVideo: opts.joinVideo,
-                rejoin: false,
+        let frameCrypto;
+        try {
+            frameCrypto = await backend.calls.openFrameCrypto({
+                callId: placeholderId,
+                ref,
+                kind: 'group'
+            });
+            const instance = new GroupCallInstance({
+                chatId: (_b = opts.chatId) !== null && _b !== void 0 ? _b : NULL_PEER_ID,
+                id: placeholderId,
                 joinAsPeerId,
-                e2ePublicKey: opts.publicKey,
-                e2eBlock: opts.lastBlockServer,
-                // Pass non-id-form input straight through. The default codepath
-                // (getGroupCallInput) would synthesise id+access_hash from our
-                // placeholder id, which the server rejects for invitees.
-                e2eCallInput: (opts.input && !isDirectGroupCallInput(opts.input)) ? opts.input : undefined,
-                // Wire rebuild callback so the connection layer can recover from
-                // CONF_WRITE_CHAIN_INVALID without tearing down the WebRTC stack.
-                e2eRebuildBlock: opts.rebuildBlock
+                createPttController: this.createPttController,
+                onSsrcRecovery: (missing) => this.rejoinGroupCall(instance, missing)
+            });
+            instance.conferenceRef = ref;
+            instance.fixSafariAudio();
+            instance.attachFrameCrypto(frameCrypto);
+            instance.addEventListener('state', (state) => {
+                if (this.currentGroupCall === instance && state === GROUP_CALL_STATE.CLOSED) {
+                    this.setCurrentGroupCall(null);
+                    this.stopConnectingSound();
+                    this.audioAsset.play({ name: 'end' });
+                }
+            });
+            if (backend.model.call.isInputGroupCall(ref)) {
+                instance.groupCall = await backend.calls.getGroupCallFull(ref.id)
+                    .catch(() => undefined);
             }
-        });
-        const connection = connectionInstance.createPeerConnection();
-        connection.addEventListener('negotiationneeded', () => connectionInstance.negotiate());
-        connection.addEventListener('track', (event) => instance.onTrack(event));
-        connection.addEventListener('iceconnectionstatechange', () => {
-            instance.dispatchEvent('state', instance.state);
-            // Mirror the legacy joinGroupCallInternal path (line ~192): bracket the
-            // looping `connect` tone around the pre-connected ICE states. Without
-            // this the tone plays forever even after we're fully joined — the UI
-            // reports CONNECTED but the audio asset never stops.
-            const { iceConnectionState } = connection;
-            if (iceConnectionState === 'disconnected' || iceConnectionState === 'checking' || iceConnectionState === 'new') {
-                this.startConnectingSound();
-            }
-            else {
-                this.stopConnectingSound();
-            }
-            // On first transition to connected: fetch participants. The legacy
-            // joinGroupCall path does this (line ~217) — without it the SFU
-            // never sends us our own participant entry, leaving
-            // `instance.participant` undefined and the UI in a half-broken
-            // "no self info" state. Also play the join-success chime so the
-            // user has audible feedback that media is live.
-            if (iceConnectionState === 'connected' && !instance.joined) {
-                instance.joined = true;
-                this.audioAsset.play({ name: 'start' });
-                void backend.calls.getGroupCallParticipants(instance.id)
-                    .catch((err) => this.log.warn('getGroupCallParticipants on connect failed', err));
-            }
-            if (iceConnectionState === 'connected') {
-                instance.startSsrcRecovery();
-            }
-        });
-        connectionInstance.createDescription();
-        connectionInstance.createDataChannel();
-        // Senders: attach transform between createTransceiver and replaceTrack
-        // — the only window Chrome's script-transform machinery accepts. The
-        // streamManager hook fires synchronously in that gap; LocalConferenceDescription
-        // iterates audio first so the kind sequence matches `types`.
-        connectionInstance.appendStreamToConference((sender) => {
-            // sender.track isn't bound yet; infer kind from the transceiver's
-            // receiver track (see senderKind). Main connection → default channel 0.
-            instance.attachE2eSendTransform(sender, senderKind(connection, sender));
-        });
-        // Receive-side e2e transforms are attached PER REMOTE SSRC in
-        // GroupCallInstance.onParticipantUpdate, right after each recvonly
-        // transceiver is created and BEFORE its decoder binds — the only window
-        // Chrome accepts a recv transform. The SFU exposes no m-lines, only SSRCs
-        // (one per remote stream); we mint one recvonly m-line per SSRC exactly
-        // like a legacy voice chat. The previous model — pre-adding a single
-        // multiplexed recvonly audio + video m-line here and hoping every
-        // participant funnelled through it — was wrong: the SFU never reused
-        // those mids, and a lone receiver fed many SSRCs is what made Chrome pump
-        // ~5 frames then bypass the transform.
-        //
-        // This `track` listener is a defensive fallback only: attachE2eRecvTransform
-        // is idempotent (no-ops when the receiver already carries a transform), so
-        // it fires meaningfully only for a receiver that somehow wasn't attached at
-        // creation time.
-        connection.addEventListener('track', (event) => {
-            const kind = event.track.kind === 'video' ? 'video' : 'audio';
-            instance.attachE2eRecvTransform(event.receiver, kind);
-        });
-        this.setCurrentGroupCall(instance);
-        this.startConnectingSound();
-        await connectionInstance.negotiate();
-        return instance;
-    }
-    // Fetch the tip of subchain 0. Returns `undefined` if the chain is empty
-    // (server returned zero blocks) — caller should build a zero block in that
-    // case. Mirrors tdlib's `GetGroupCallLastBlockQuery` → `do_join_group_call`
-    // (GroupCallManager.cpp:4513): empty → zero block, otherwise → self-add.
-    // Accepts either `inputGroupCall` or `inputGroupCallSlug`.
-    async fetchLastConferenceBlock(input) {
-        // sub_chain_id 0 is the block chain. offset=-1, limit=1 fetches the tip
-        // (see schema: phone.getGroupCallChainBlocks → Updates).
-        const updates = await backend.calls.getGroupCallChainBlocks(input, 0, -1, 1);
-        // Surface the embedded updates through the normal pipeline so any side
-        // effects (e.g. updateGroupCall) are applied to local state.
-        backend.session.processUpdate(updates);
-        const blocks = this.extractBlocksFromUpdates(updates);
-        if (blocks.length === 0)
-            return undefined;
-        return blocks[blocks.length - 1];
-    }
-    // Extract chain blocks from an Updates wrapper. Per schema, phone.getGroupCallChainBlocks
-    // returns Updates whose body contains an updateGroupCallChainBlocks with
-    // `.blocks: Uint8Array[]`.
-    extractBlocksFromUpdates(updates) {
-        return extractBlocksFromUpdates(updates);
-    }
-    findInputGroupCallFromUpdates(updates) {
-        return findInputGroupCallFromUpdates(updates);
+            const connectionInstance = instance.createConnectionInstance({
+                streamManager,
+                type: 'main',
+                options: {
+                    type: 'main',
+                    isMuted: (_c = opts.muted) !== null && _c !== void 0 ? _c : true,
+                    joinVideo: opts.joinVideo,
+                    rejoin: false,
+                    joinAsPeerId,
+                    conferenceRef: ref,
+                    e2eSessionId: frameCrypto.sessionId
+                }
+            });
+            const connection = connectionInstance.createPeerConnection();
+            connection.addEventListener('negotiationneeded', () => connectionInstance.negotiate());
+            connection.addEventListener('track', (event) => instance.onTrack(event));
+            connection.addEventListener('iceconnectionstatechange', () => {
+                instance.dispatchEvent('state', instance.state);
+                const { iceConnectionState } = connection;
+                if (iceConnectionState === 'disconnected' || iceConnectionState === 'checking' || iceConnectionState === 'new') {
+                    this.startConnectingSound();
+                }
+                else {
+                    this.stopConnectingSound();
+                }
+                if (iceConnectionState === 'connected' && !instance.joined) {
+                    instance.joined = true;
+                    this.audioAsset.play({ name: 'start' });
+                    void backend.calls.getGroupCallParticipants(instance.id)
+                        .catch((err) => this.log.warn('getGroupCallParticipants on connect failed', err));
+                }
+                if (iceConnectionState === 'connected') {
+                    instance.startSsrcRecovery();
+                }
+            });
+            connectionInstance.createDescription();
+            connectionInstance.createDataChannel();
+            connectionInstance.appendStreamToConference((sender) => {
+                instance.attachE2eSendTransform(sender, senderKind(connection, sender));
+            });
+            connection.addEventListener('track', (event) => {
+                const kind = event.track.kind === 'video' ? 'video' : 'audio';
+                instance.attachE2eRecvTransform(event.receiver, kind);
+            });
+            this.setCurrentGroupCall(instance);
+            this.startConnectingSound();
+            await connectionInstance.negotiate();
+            return instance;
+        }
+        catch (err) {
+            await frameCrypto?.dispose().catch(() => undefined);
+            throw err;
+        }
     }
 }
 const groupCallsController = new GroupCallsController();

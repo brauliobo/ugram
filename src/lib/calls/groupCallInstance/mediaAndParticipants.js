@@ -373,22 +373,17 @@ export const mediaAndParticipantsMethods = {
     } else {
       this.participantsSsrcs.delete(peerId);
     }
-    if(this.e2e && backend.model.peer.refKind(participant.peer) === PeerRefKind.USER) {
-      const userId = BigInt(participant.peer.user_id);
+    if(this.frameCrypto && backend.model.peer.refKind(participant.peer) === PeerRefKind.USER) {
       if(hasLeft) {
-        let changed = false;
         for(const ssrc of oldSsrcs) {
-          if(ssrc.source && this.e2eUserBySsrc.delete(ssrc.source >>> 0)) {
-            changed = true;
+          if(ssrc.source) {
+            this.frameCrypto.unmapPeerSource(ssrc.source);
           }
-        }
-        if(changed) {
-          this.syncSsrcMapToWorker();
         }
       } else {
         for(const ssrc of ssrcs) {
           if(ssrc.source) {
-            this.registerE2eUserSsrc(userId, ssrc.source);
+            this.frameCrypto.mapPeerSource(peerId, ssrc.source);
           }
         }
       }

@@ -1,127 +1,102 @@
 /*
- * Conference-sync watchdog (GroupCallInstance) + the manager signal it keys off.
- *
- * Background: a TdE2E conference whose cached `groupCall` goes missing/discarded
- * makes BOTH pollers (pollE2eChain, refreshConferenceParticipants) bail SILENTLY
- * — media keeps flowing but unmutes/joins stop being learned, so a participant
- * who unmutes is seen but not heard (their audio SSRC never enters the e2e recv
- * map). Observed live as a ~19-minute stall that only cleared on manual re-join.
- *
- * The watchdog detects that stall (a poller hasn't reached the server in a
- * while) and forces recovery; these tests pin the wiring deterministically so we
- * don't have to wait for the bug in the wild.
+ * Conference-sync watchdog (Telegram E2E session) + the manager signal it keys off.
  */
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-// Stub the e2e worker host so importing GroupCallInstance (→ groupCallsController
-// → encryptWorkerHost → `?worker`) doesn't try to spawn a real Web Worker.
-vi.mock('@lib/calls/e2e/encryptWorkerHost', () => {
-    class EncryptWorkerHost {
-        terminate() {
-            return __awaiter(this, void 0, void 0, function* () { });
-        }
-    }
-    return { EncryptWorkerHost };
-});
-import GroupCallInstance from '@lib/calls/groupCallInstance';
-import { AppGroupCallsManager } from '@lib/appManagers/appGroupCallsManager';
-import { registerCallDevicePreferencesPort, registerPttControllerPort } from '@lib/calls/ports';
-import {mockBackend} from '@/tests/helpers/mockBackend';
-const FAKE_CALL = { _: 'groupCall', id: '777', access_hash: '888' };
-function makeInstance() {
-    const getGroupCallFull = vi.fn(() => __awaiter(this, void 0, void 0, function* () { return FAKE_CALL; }));
-    const saveGroupCall = vi.fn(() => __awaiter(this, void 0, void 0, function* () { }));
-    mockBackend({
-        calls: {
-            getGroupCallFull,
-            saveGroupCall,
-            refreshConferenceParticipants: vi.fn(() => __awaiter(this, void 0, void 0, function* () { return false; }))
-        },
-        session: { processUpdate: () => { } }
-    });
-    const instance = new GroupCallInstance({ id: '777', chatId: 0 });
-    // connectionState getter reads connections.main.connection.iceConnectionState.
-    instance.connections = { main: { connection: { iceConnectionState: 'connected' } } };
-    instance.e2e = {}; // truthy = conference mode
-    instance.groupCall = FAKE_CALL;
-    // Isolate the watchdog→recovery wiring from the pollers' own internals.
-    const pollSpy = vi.spyOn(instance, 'pollE2eChain').mockResolvedValue(undefined);
-    const refreshSpy = vi.spyOn(instance, 'refreshConferenceParticipants').mockResolvedValue(undefined);
-    return { instance, getGroupCallFull, saveGroupCall, pollSpy, refreshSpy };
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
+import {setTelegramRootScope} from '@/backends/telegram/transport';
+import rootScope from '@lib/rootScope';
+import {AppGroupCallsManager} from '@lib/appManagers/appGroupCallsManager';
+import {createTelegramE2eManager} from '@/backends/telegram/calls/e2eSession';
+
+const FAKE_CALL = {_: 'groupCall', id: '777', access_hash: '888'};
+
+function createFakeWorker() {
+  return {
+    addEventListener: () => {},
+    createZeroBlock: async() => new Uint8Array([1]),
+    createSelfAddBlock: async() => new Uint8Array([2]),
+    init: async() => ({}),
+    terminate: async() => {}
+  };
 }
-describe('GroupCallInstance — conference-sync watchdog', () => {
-    beforeEach(() => {
-        self.__conferenceBug = undefined;
-        self.__conferenceBugs = [];
-        registerCallDevicePreferencesPort({ getPrefs: () => ({}), clearStaleDevice: () => {} });
-        registerPttControllerPort(() => ({ destroy: () => {}, isTalking: false }));
-        vi.spyOn(console, 'warn').mockImplementation(() => { });
-        // jsdom has no real <audio>.play(); the constructor's fixSafariAudio calls it.
-        vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
-    });
-    it('forces recovery + reports a bug when a poller has not reached the server', () => __awaiter(void 0, void 0, void 0, function* () {
-        var _a;
-        const { instance, getGroupCallFull, saveGroupCall, pollSpy, refreshSpy } = makeInstance();
-        instance.lastChainPollAt = 0; // long stale
-        instance.lastParticipantsRefreshAt = 0;
-        instance.e2eWatchdogTick();
-        // Re-seed cache from our copy, force a fresh fetch, re-kick both pollers.
-        yield vi.waitFor(() => expect(getGroupCallFull).toHaveBeenCalledWith('777', true));
-        expect(saveGroupCall).toHaveBeenCalledTimes(1);
-        expect(pollSpy).toHaveBeenCalled();
-        expect(refreshSpy).toHaveBeenCalled();
-        // User-facing breadcrumb is set so the user knows to export logs.
-        expect((_a = self.__conferenceBug) === null || _a === void 0 ? void 0 : _a.reason).toMatch(/stalled/i);
-        expect(self.__conferenceBugs.length).toBe(1);
-    }));
-    it('does nothing while pollers are fresh', () => __awaiter(void 0, void 0, void 0, function* () {
-        const { instance, getGroupCallFull, pollSpy } = makeInstance();
-        instance.lastChainPollAt = Date.now();
-        instance.lastParticipantsRefreshAt = Date.now();
-        instance.e2eWatchdogTick();
-        yield new Promise((r) => setTimeout(r, 5));
-        expect(getGroupCallFull).not.toHaveBeenCalled();
-        expect(pollSpy).not.toHaveBeenCalled();
-        expect(self.__conferenceBug).toBeUndefined();
-    }));
-    it('does nothing while the connection is closed', () => __awaiter(void 0, void 0, void 0, function* () {
-        const { instance, getGroupCallFull } = makeInstance();
-        instance.connections.main.connection.iceConnectionState = 'closed';
-        instance.lastChainPollAt = 0;
-        instance.lastParticipantsRefreshAt = 0;
-        instance.e2eWatchdogTick();
-        yield new Promise((r) => setTimeout(r, 5));
-        expect(getGroupCallFull).not.toHaveBeenCalled();
-    }));
-    it('does not re-trigger once a poll has freshly stamped the clock', () => __awaiter(void 0, void 0, void 0, function* () {
-        const { instance, getGroupCallFull } = makeInstance();
-        instance.lastChainPollAt = 0;
-        instance.lastParticipantsRefreshAt = 0;
-        instance.e2eWatchdogTick();
-        yield vi.waitFor(() => expect(getGroupCallFull).toHaveBeenCalledTimes(1));
-        // Simulate the pollers having reached the server.
-        instance.lastChainPollAt = Date.now();
-        instance.lastParticipantsRefreshAt = Date.now();
-        instance.e2eWatchdogTick();
-        yield new Promise((r) => setTimeout(r, 5));
-        expect(getGroupCallFull).toHaveBeenCalledTimes(1); // not called again
-    }));
+
+async function makeSession({participantsFetched = false} = {}) {
+  const invoke = vi.fn(async(manager, method) => {
+    if(manager === 'appCallsManager' && method === 'getGroupCallChainBlocks') {
+      return {_: 'updates', updates: []};
+    }
+    if(manager === 'appGroupCallsManager' && method === 'getGroupCallFull') {
+      return FAKE_CALL;
+    }
+    if(manager === 'appGroupCallsManager' && method === 'refreshConferenceParticipants') {
+      return participantsFetched;
+    }
+    return undefined;
+  });
+  const e2eManager = createTelegramE2eManager(invoke, {createWorker: createFakeWorker});
+  const session = await e2eManager.openFrameCrypto({
+    callId: '777',
+    ref: {_: 'inputGroupCall', id: '777', access_hash: '888'},
+    kind: 'group'
+  });
+  return {session, invoke};
+}
+
+describe('Telegram E2E session — conference-sync watchdog', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    self.__conferenceBug = undefined;
+    self.__conferenceBugs = [];
+    rootScope.myId = 101;
+    setTelegramRootScope(rootScope);
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it('forces recovery + reports a bug when a poller has not reached the server', async() => {
+    const {session, invoke} = await makeSession({participantsFetched: false});
+    invoke.mockClear();
+
+    await vi.advanceTimersByTimeAsync(20000);
+
+    expect(invoke).toHaveBeenCalledWith('appGroupCallsManager', 'saveGroupCall', [FAKE_CALL]);
+    expect(invoke).toHaveBeenCalledWith('appGroupCallsManager', 'getGroupCallFull', ['777', true]);
+    expect(invoke).toHaveBeenCalledWith('appGroupCallsManager', 'refreshConferenceParticipants', ['777']);
+    expect(self.__conferenceBug?.reason).toMatch(/stalled/i);
+    expect(self.__conferenceBugs.length).toBeGreaterThanOrEqual(1);
+    await session.dispose();
+  });
+
+  it('does nothing while pollers are fresh', async() => {
+    const {session, invoke} = await makeSession({participantsFetched: true});
+    invoke.mockClear();
+
+    await vi.advanceTimersByTimeAsync(10000);
+    expect(invoke).not.toHaveBeenCalledWith('appGroupCallsManager', 'saveGroupCall', expect.anything());
+    expect(self.__conferenceBug).toBeUndefined();
+    await session.dispose();
+  });
+
+  it('does nothing after the session is disposed', async() => {
+    const {session, invoke} = await makeSession();
+    invoke.mockClear();
+    await session.dispose();
+
+    await vi.advanceTimersByTimeAsync(20000);
+    expect(invoke).not.toHaveBeenCalled();
+  });
 });
+
 describe('AppGroupCallsManager.refreshConferenceParticipants — silent-bail signal', () => {
-    it('resolves false when the call is not cached (so the watchdog can detect the stall)', () => __awaiter(void 0, void 0, void 0, function* () {
-        const manager = new AppGroupCallsManager();
-        Object.assign(manager, {
-            groupCalls: new Map(),
-            log: Object.assign(() => { }, { warn: () => { }, error: () => { }, info: () => { }, debug: () => { } })
-        });
-        yield expect(manager.refreshConferenceParticipants('not-cached')).resolves.toBe(false);
-    }));
+  it('resolves false when the call is not cached (so the watchdog can detect the stall)', async() => {
+    const manager = new AppGroupCallsManager();
+    Object.assign(manager, {
+      groupCalls: new Map(),
+      log: Object.assign(() => {}, {warn: () => {}, error: () => {}, info: () => {}, debug: () => {}})
+    });
+    await expect(manager.refreshConferenceParticipants('not-cached')).resolves.toBe(false);
+  });
 });

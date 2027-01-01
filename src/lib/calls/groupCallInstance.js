@@ -12,17 +12,8 @@ import backend, {BACKEND_EVENTS} from '@backend';
 export default class GroupCallInstance extends CallInstanceBase {
   constructor(options) {
     super();
-    // ssrc -> e2e user_id mapping. Populated from SFU signaling so the recv
-    // RTCRtpScriptTransform knows who sent each frame for Ed25519 verify.
-    this.e2eUserBySsrc = new Map();
-    this.e2eChainOffsets = {0: 0, 1: 0};
-    this.prevConferenceMembers = '';
-    this.refreshingConferenceParticipants = false;
-    this.lastChainPollAt = 0;
-    this.lastParticipantsRefreshAt = 0;
-    this.lastPollBailReason = '';
-    this.recoveringConferenceSync = false;
-    this.reportedBugAt = new Map();
+    this.e2e = false;
+    this.frameCrypto = undefined;
     safeAssign(this, options);
     if(!this.log) {
       this.log = logger('GROUP-CALL');
@@ -39,8 +30,6 @@ export default class GroupCallInstance extends CallInstanceBase {
     this.ssrcRecoveryInterval = undefined;
     this.ssrcRecoveryInFlight = false;
     this.ssrcRejoinInFlight = false;
-    this.nextEncryptedMessageId = -1;
-    this.encryptedMessageIds = new Map();
     this.dispatchPinnedThrottled = throttle(() => {
       this.dispatchEvent('pinned', this.pinnedSource);
     }, 0, false);
@@ -69,14 +58,16 @@ export default class GroupCallInstance extends CallInstanceBase {
       this.pttController.destroy();
       this.pttController = undefined;
     }
-    this.stopE2eChainPolling();
     this.stopSsrcRecovery();
-    this.unsubscribeEncryptedMessages?.();
-    this.unsubscribeEncryptedMessages = undefined;
-    if(this.e2e) {
-      void this.e2e.terminate().catch(() => undefined);
-      this.e2e = undefined;
+    this.unsubFrameCryptoStatus?.();
+    this.unsubFrameCryptoStatus = undefined;
+    this.unsubFrameCryptoFailed?.();
+    this.unsubFrameCryptoFailed = undefined;
+    if(this.frameCrypto) {
+      void this.frameCrypto.dispose().catch(() => undefined);
+      this.frameCrypto = undefined;
     }
+    this.e2e = false;
     super.cleanup();
   }
 

@@ -27,7 +27,7 @@ const stars = ref();
 const showStars = ref(false);
 const starsAmount = ref('');
 const isEncrypted = computed(() => !!props.instance.e2e);
-const canSend = computed(() => !isEncrypted.value || typeof props.instance.sendGroupCallMessage === 'function');
+const canSend = computed(() => true);
 const canSendStars = computed(() => !isEncrypted.value && !!stars.value);
 
 function t(key, args) {
@@ -156,8 +156,7 @@ async function send() {
     const entities = mergeEntities(markdownEntities, parseEntities(message));
     const amount = canSendStars.value ? Math.max(0, Number(starsAmount.value) || 0) : 0;
     const textWithEntities = backend.model.entity.createTextWithEntities(message, entities);
-    if(isEncrypted.value) await props.instance.sendGroupCallMessage(textWithEntities);
-    else await backend.calls.sendGroupCallMessage(props.instance.id, {
+    await backend.calls.sendGroupCallMessage(props.instance.id, {
       allowPaidStars: amount || undefined,
       message: textWithEntities
     });

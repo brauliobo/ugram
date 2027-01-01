@@ -3,7 +3,6 @@ import confirmationPopup from '@components/confirmationPopup';
 import IS_GROUP_CALL_SUPPORTED from '@environment/groupCallSupport';
 import IS_CONFERENCE_CALL_SUPPORTED from '@environment/conferenceCallSupport';
 import groupCallsController from '@lib/calls/groupCallsController';
-import {isDirectGroupCallInput} from '@lib/calls/groupCallSignaling';
 import GROUP_CALL_STATE from '@lib/calls/groupCallState';
 import callsController from '@lib/calls/callsController';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
@@ -109,7 +108,7 @@ export const callMethods = {
         if(!hasRights) {
           return;
         }
-        call = await backend.calls.createGroupCall(chatId);
+        call = (await backend.calls.createGroup({chatId})).call;
       } else {
         call = chatFull.call;
       }
@@ -172,15 +171,14 @@ export const callMethods = {
     if(
       currentCall &&
       currentCall.state !== GROUP_CALL_STATE.CLOSED &&
-      (!isDirectGroupCallInput(input) || String(input.id) === String(currentCall.id))
+      (!backend.model.call.isInputGroupCall(input) || String(input.id) === String(currentCall.id))
     ) {
       return;
     }
     await this.discardCurrentCall(NULL_PEER_ID, 'Conference');
     try {
       await groupCallsController.joinConference({
-        input,
-        selfUserId: BigInt(backend.session.peekMyId()),
+        ref: input,
         muted: true,
         joinVideo: false
       });

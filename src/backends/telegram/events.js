@@ -58,8 +58,6 @@ export const TELEGRAM_EVENT_MAP = Object.freeze({
   [BACKEND_EVENTS.GIF_UPDATED]: 'gif_updated',
   [BACKEND_EVENTS.GIFS_UPDATED]: 'gifs_updated',
   [BACKEND_EVENTS.GLOBAL_PRIVACY_UPDATE]: 'global_privacy_update',
-  [BACKEND_EVENTS.GROUP_CALL_CHAIN_BLOCKS]: 'group_call_chain_blocks',
-  [BACKEND_EVENTS.GROUP_CALL_ENCRYPTED_MESSAGE]: 'group_call_encrypted_message',
   [BACKEND_EVENTS.GROUP_CALL_MESSAGE]: 'group_call_message',
   [BACKEND_EVENTS.GROUP_CALL_MESSAGES_DELETED]: 'group_call_messages_deleted',
   [BACKEND_EVENTS.GROUP_CALL_PARTICIPANT]: 'group_call_participant',

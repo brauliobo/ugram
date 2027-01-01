@@ -1,6 +1,5 @@
 import GROUP_CALL_STATE from '@lib/calls/groupCallState';
 import {getPeerDisplayName} from '@helpers/peerDisplayName';
-import {emojiFingerprint} from '@lib/calls/e2e/emojiFingerprint';
 import {
   GROUP_CALL_MICROPHONE_BUTTON_STATE,
   getGroupCallMicrophoneButtonState,
@@ -140,8 +139,7 @@ export function createGroupCallController(options) {
   }
 
   function onE2eStatus(status) {
-    const hash = status.verification?.emojiHash;
-    snapshot.fingerprint = hash ? emojiFingerprint(hash) : [];
+    snapshot.fingerprint = status?.emojis || [];
     emit();
   }
 

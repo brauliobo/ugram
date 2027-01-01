@@ -5,7 +5,6 @@ import filterServerCodecs from '@lib/calls/helpers/filterServerCodecs';
 import fixLocalOffer from '@lib/calls/helpers/fixLocalOffer';
 import processMediaSection from '@lib/calls/helpers/processMediaSection';
 import senderKind from '@lib/calls/helpers/senderKind';
-import { E2E_MAIN_CHANNEL_ID, E2E_SCREENCAST_CHANNEL_ID } from '@lib/calls/constants';
 import { ConferenceEntry } from '@lib/calls/localConferenceDescription';
 import backend from '@backend';
 export default class GroupCallConnectionInstance extends CallConnectionInstanceBase {
@@ -103,21 +102,22 @@ export default class GroupCallConnectionInstance extends CallConnectionInstanceB
         }
         const joined = await backend.calls.joinGroup({
             callId: groupCallId,
-            ref: options.type === 'main' ? options.e2eCallInput : undefined,
+            ref: options.type === 'main' ? options.conferenceRef : undefined,
             channel: options.type === 'presentation' ? 'presentation' : 'main',
             transport,
             muted: options.isMuted,
             video: options.joinVideo,
             joinAsPeerId: options.joinAsPeerId,
-            e2ePublicKey: options.e2ePublicKey,
-            e2eBlock: options.e2eBlock,
-            getE2eBlock: options.type === 'main' ? options.e2eRebuildBlock : undefined
+            e2eSessionId: options.e2eSessionId
         });
         if (joined.callId !== undefined && joined.callId !== this.groupCall.id) {
             this.groupCall.id = joined.callId;
             if (!this.groupCall.groupCall && joined.call) {
                 this.groupCall.groupCall = joined.call;
             }
+        }
+        if (joined.ref) {
+            this.groupCall.conferenceRef = joined.ref;
         }
         const data = joined.transport;
         data.audio = data.audio || groupCall.connections.main.description.audio;
@@ -306,14 +306,12 @@ export default class GroupCallConnectionInstance extends CallConnectionInstanceB
         // no-ops for legacy (non-e2e) calls and for already-transformed senders.
         this.appendStreamToConference((sender) => {
             const kind = senderKind(this.connection, sender);
-            // Screencast video uses its own e2e channel so its per-(sender, channel)
-            // replay window doesn't contend with the main camera/audio. tde2e keys
-            // replay by channel_id; the id value itself isn't validated by the peer
-            // (the mismatch check is disabled), only its distinctness matters.
-            const channelId = this.type === 'presentation' && kind === 'video' ?
-                E2E_SCREENCAST_CHANNEL_ID :
-                E2E_MAIN_CHANNEL_ID;
-            this.groupCall.attachE2eSendTransform(sender, kind, channelId);
+            // Screencast video uses the presentation channel so its per-(sender, channel)
+            // replay window doesn't contend with the main camera/audio.
+            const channel = this.type === 'presentation' && kind === 'video' ?
+                'presentation' :
+                'main';
+            this.groupCall.attachE2eSendTransform(sender, kind, channel);
         }); // replace sender track
     }
 }

@@ -11,12 +11,11 @@ import {RtmpCallsController} from '@lib/calls/rtmpCallsController';
 import {registerCallDevicePreferencesPort} from '@lib/calls/ports';
 import {generateSelfVideo} from '@/backends/telegram/calls/groupCallTransport';
 import {
-  createRtmpJoinPayload,
   extractBlocksFromUpdates,
   findInputGroupCallFromUpdates,
   isDirectGroupCallInput,
   validateConferenceCallInput
-} from '@lib/calls/groupCallSignaling';
+} from '@/backends/telegram/calls/e2eSession';
 
 vi.mock('@environment/callSupport', () => ({default: true}));
 vi.mock('@environment/conferenceCallSupport', () => ({default: true}));
@@ -106,10 +105,6 @@ describe('lib/calls split: signaling helpers and controller state transitions', 
       audio_source: 99
     });
     expect(generateSelfVideo(undefined)).toBeUndefined();
-
-    const rtmpPayload = createRtmpJoinPayload(1234);
-    expect(rtmpPayload._).toBe('dataJSON');
-    expect(JSON.parse(rtmpPayload.data).ssrc).toBe(1234);
   });
 
   it('CallsController constructs without managers and transitions incoming requested -> discarded', async() => {
