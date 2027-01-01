@@ -1,27 +1,19 @@
 import {all, texts, until} from '../user';
 import {boot} from '../app';
-import {chooseInMessageMenu, openChat, send} from '../chat';
+import {chooseInMessageMenu, openChat, peerUser, send} from '../chat';
 import {TelegramServer} from '../../telegramApi/server';
-
-const peerUser = (user) => ({_: 'peerUser', user_id: user.id});
+import {peerKey} from '../../telegramApi/world/entities';
+import {setPeerSettings} from '../../telegramApi/world/contacts';
 
 async function closeContextMenu(user) {
-  while(document.querySelector('.chat-contextmenu.active')) {
-    await user.click('.btn-menu-overlay');
-    if(!document.querySelector('.chat-contextmenu.active')) {
-      break;
-    }
-    if(document.querySelector('.toast.is-visible')) {
-      await user.gone('.toast.is-visible');
-    }
-  }
+  await user.click('.btn-menu-overlay');
+  await user.gone('.chat-contextmenu.active');
 }
 
-async function dismissToast(user) {
-  if(document.querySelector('.toast.is-visible')) {
-    await user.click('.bubbles-inner');
-    await user.gone('.toast.is-visible');
-  }
+async function dismissToast(user, message) {
+  await user.see('.toast.is-visible', message);
+  await user.click('.bubbles-inner');
+  await user.gone('.toast.is-visible');
 }
 
 it('shows per-message menu actions, copies rich text/media/links, views read info & edit history, reports spam, and edits fact checks', async() => {
@@ -30,7 +22,7 @@ it('shows per-message menu actions, copies rich text/media/links, views read inf
 
   const alice = server.world.addUser({firstName: 'Alice', phone: '15550100001'});
   const bob = server.world.addUser({firstName: 'Bob', phone: '15550100002'});
-  bob.reportSpam = true;
+  setPeerSettings(server.world, alice.id, peerKey(peerUser(bob)), {report_spam: true, block_contact: true});
   const carol = server.world.addUser({firstName: 'Carol', phone: '15550100003'});
   const dave = server.world.addUser({firstName: 'Dave', phone: '15550100004'});
   server.world.addContact(alice, carol);
@@ -62,7 +54,10 @@ it('shows per-message menu actions, copies rich text/media/links, views read inf
   const news = server.world.addChannel({title: 'News Channel', creator: bob, username: 'news_ch', members: [alice]});
   server.world.send(bob.id, news.peer, {
     text: 'Channel factcheck fetch',
-    factcheck: {_: 'factCheck', pFlags: {need_check: true}, hash: 0}
+    factcheck: {
+      _: 'factCheck', pFlags: {}, hash: 1, country: 'US',
+      text: {_: 'textWithEntities', text: 'Fetched fact check', entities: []}
+    }
   });
   server.world.send(bob.id, news.peer, {text: 'Channel news story'});
 
@@ -81,7 +76,9 @@ it('shows per-message menu actions, copies rich text/media/links, views read inf
   expect(all('.chat-contextmenu.active .btn-menu-item', 'Share to X')).toHaveLength(0);
   expect(all('.chat-contextmenu.active .btn-menu-item', 'Message History')).toHaveLength(0);
   await until(server, 'outboxReadDate request', () => server.requestsOf('messages.getOutboxReadDate').length >= 1);
+  const copied = new Promise((resolve) => navigator.clipboard.addEventListener('clipboardchange', resolve, {once: true}));
   await user.click('.chat-contextmenu.active .btn-menu-item', 'Copy');
+  await copied;
   const copiedItems = await navigator.clipboard.read();
   expect(copiedItems).toHaveLength(1);
   expect(copiedItems[0].types).toContain('text/plain');
@@ -126,12 +123,9 @@ it('shows per-message menu actions, copies rich text/media/links, views read inf
   await user.contextMenu('.bubble .media-photo');
   await user.see('.chat-contextmenu.active .btn-menu-item', 'Copy Media');
   await user.click('.chat-contextmenu.active .btn-menu-item', 'Copy Media');
-  await until(server, 'clipboard image/png written', async() => {
-    const items = await navigator.clipboard.read();
-    return items[0]?.types.includes('image/png');
-  });
-  await dismissToast(user);
-  await closeContextMenu(user);
+  await dismissToast(user, 'Media copied');
+  expect((await navigator.clipboard.read())[0].types).toContain('image/png');
+  await user.gone('.chat-contextmenu.active');
 
   await user.contextMenu('.bubble .translatable-message', 'Quarterly PDF report');
   await user.see('.chat-contextmenu.active .btn-menu-item', 'Copy');
@@ -180,10 +174,8 @@ it('shows per-message menu actions, copies rich text/media/links, views read inf
 
   await chooseInMessageMenu(user, 'Channel news story', 'Copy Message Link');
   await until(server, 'channels.exportMessageLink request', () => server.requestsOf('channels.exportMessageLink').length >= 1);
-  await until(server, 'channel link copied to clipboard', async() =>
-    (await navigator.clipboard.readText()).includes('https://t.me/news_ch/')
-  );
-  await dismissToast(user);
+  await dismissToast(user, 'Link copied');
+  expect(await navigator.clipboard.readText()).toContain('https://t.me/news_ch/');
 
   await chooseInMessageMenu(user, 'Channel news story', 'Add Fact Check');
   await user.see('.popup-confirmation.active');
@@ -192,7 +184,7 @@ it('shows per-message menu actions, copies rich text/media/links, views read inf
   await user.gone('.popup-confirmation.active');
   await until(server, 'messages.editFactCheck request', () => server.requestsOf('messages.editFactCheck').length === 1);
   await user.see('.bubble', 'Verified by checkers');
-  await dismissToast(user);
+  await dismissToast(user, 'Fact check updated');
 
   await chooseInMessageMenu(user, 'Channel news story', 'Edit Fact Check');
   await user.see('.popup-confirmation.active');
@@ -201,7 +193,7 @@ it('shows per-message menu actions, copies rich text/media/links, views read inf
   await user.gone('.popup-confirmation.active');
   await until(server, 'messages.deleteFactCheck request', () => server.requestsOf('messages.deleteFactCheck').length === 1);
   await user.gone('.bubble', 'Verified by checkers');
-  await dismissToast(user);
+  await dismissToast(user, 'Fact check removed');
 
   await chooseInMessageMenu(user, 'Channel news story', 'Report');
   await user.see('.popup-report-ad.active');
@@ -211,7 +203,7 @@ it('shows per-message menu actions, copies rich text/media/links, views read inf
   await user.click('.popup-report-ad.active button', 'Send');
   await user.gone('.popup-report-ad.active');
   expect(server.requestsOf('messages.report').some((r) => r.params.message === 'Misleading claim')).toBe(true);
-  await dismissToast(user);
+  await dismissToast(user, 'will review your report');
 
   // 6. Protected channel omits Copy and Tools/Share submenus.
   await openChat(user, 'Locked Notes');
