@@ -1,25 +1,21 @@
 import {buffer as readDownload} from 'node:stream/consumers';
 import {expect, test} from '../telegram';
+import {openSecretChat, seedContact} from './profile';
 
 test('sends an encrypted attachment and decrypts it after reload', async({page, telegram, boot}) => {
-  const alice = telegram.world.addUser({firstName: 'Alice', phone: '15550100001'});
-  const bob = telegram.world.addUser({firstName: 'Bob', phone: '15550100002'});
-  telegram.world.send(bob.id, {_: 'peerUser', user_id: alice.id}, {text: 'Hello Alice'});
+  const alice = seedContact(telegram);
   await page.setViewportSize({width: 390, height: 844});
   await boot([alice]);
-  const popup = page.locator('.secret-chat');
-  async function open() {
-    await page.locator('[data-profile-action="more"]').click();
-    await page.locator('.profile-more-menu button', {hasText: 'Secret Chat'}).click();
-  }
-  await page.locator('.chatlist-chat', {hasText: 'Bob'}).click();
-  await page.locator('.chat.active .chat-info .peer-title', {hasText: 'Bob'}).click();
-  await open();
+  const {popup, openFromProfile} = await openSecretChat(page);
+  await expect(popup.getByText('Start Secret Chat')).toBeEnabled();
+  await page.screenshot({path: '/tmp/ugram-gaps/secret-chats/start.png'});
   await popup.getByText('Start Secret Chat').click();
   await expect(popup).toContainText('Waiting for the other person');
   telegram.secretDevice.accept();
   await popup.getByText('Encryption Key').click();
   await expect(popup.locator('.secret-picture')).toBeVisible();
+  const code = await popup.locator('.secret-code').innerText();
+  expect(code.trim().split(/\s+/)).toHaveLength(32);
   await page.screenshot({path: '/tmp/ugram-gaps/secret-chats/key.png'});
   await popup.getByText('Back', {exact: true}).click();
   const buffer = Buffer.from('A note for the two of us');
@@ -35,11 +31,16 @@ test('sends an encrypted attachment and decrypts it after reload', async({page, 
   await page.emulateMedia({colorScheme: 'dark'});
   await page.reload();
   await page.locator('.chatlist-chat', {hasText: 'Bob'}).click();
-  await open();
+  await openFromProfile();
   await expect(popup).toContainText('note.txt');
   await expect(popup.locator('.secret-compose input')).toBeEnabled();
   await page.screenshot({path: '/tmp/ugram-gaps/secret-chats/reload.png'});
   await expect(page.locator('html')).toHaveClass(/night/);
+  await popup.getByText('Encryption Key').click();
+  await expect(popup.locator('.secret-picture')).toBeVisible();
+  await expect(popup.locator('.secret-code')).toHaveText(code);
+  await page.screenshot({path: '/tmp/ugram-gaps/secret-chats/key-dark.png'});
+  await popup.getByText('Back', {exact: true}).click();
   const download = page.waitForEvent('download');
   await popup.getByText('note.txt').click();
   expect((await readDownload(await (await download).createReadStream())).equals(buffer)).toBe(true);
