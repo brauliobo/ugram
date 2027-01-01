@@ -5,6 +5,7 @@ export const statisticsContract = defineDomainContract({
   methods: {
     getBroadcastStats: query({feature: 'statistics'}),
     getMegagroupStats: query({feature: 'statistics'}),
+    getPublicForwards: query({feature: 'statistics'}),
     getMessageStats: query({feature: 'statistics'}),
     getPollStats: query({feature: 'statistics'}),
     getStoryStats: query({feature: 'statistics'}),

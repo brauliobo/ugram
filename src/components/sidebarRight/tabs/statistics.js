@@ -292,9 +292,7 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
     }
   }
 
-  createTopPeerRow(item, middleware) {
-    const itemDetails = backend.model.peer.statsTopMemberDetails(item);
-    const userPeerId = itemDetails.peerId;
+  createPeerRow(userPeerId, middleware) {
     const row = new Row({
       title: true,
       subtitle: true,
@@ -320,6 +318,48 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
       };
     }
 
+    return row;
+  }
+
+  renderPublicForwards(peerId, mid, middleware) {
+    const section = createSection(I18n.format('PublicShares', true));
+    const list = document.createElement('div');
+    list.className = 'statistics-top-list';
+    const more = MoreButton({key: 'Loading', callback: load});
+    section.body.append(list, more);
+    const createRow = (item) => {
+      const row = this.createPeerRow(item.peerId, middleware);
+      row.subtitle.replaceChildren(formatFullSentTime(item.date));
+      row.container.onclick = () => item.storyId ?
+        createStoriesViewerWithPeer({target: () => row.container, peerId: item.peerId, id: item.storyId}) :
+        appImManager.setInnerPeer({peerId: item.peerId, lastMsgId: item.messageId});
+      return row.container;
+    };
+    let offset = '';
+    async function load() {
+      more.disabled = true;
+      more.replaceChildren(i18n('Loading'));
+      try {
+        const page = await backend.statistics.getPublicForwards({peerId, mid, offset, limit: 20});
+        if(!middleware()) return;
+        list.append(...page.items.map(createRow));
+        offset = page.next;
+        if(offset) more.replaceChildren(i18n('PollResults.LoadMore', [page.count - list.childElementCount]));
+        else more.remove();
+        if(!page.count) list.append(i18n('NoResult'));
+      } catch(error) {
+        more.replaceChildren(requestErrorText(error), ' · ', i18n('Retry'));
+      } finally {
+        more.disabled = false;
+      }
+    }
+    void load();
+    return section.container;
+  }
+
+  createTopPeerRow(item, middleware) {
+    const itemDetails = backend.model.peer.statsTopMemberDetails(item);
+    const row = this.createPeerRow(itemDetails.peerId, middleware);
     let parts;
     const itemKind = backend.model.peer.statsKind(item);
     if(itemKind === StatsKind.TOP_POSTER) {
@@ -633,6 +673,10 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
             intersectionObserver.observe(graphSection.container);
           }
         }
+      }
+
+      if(statsMode === 'message' && backend.supports('statistics')) {
+        nextContent.append(this.renderPublicForwards(peerId, mid, middleware));
       }
 
       const recentPostsSection = this.renderRecentPostsSection({
