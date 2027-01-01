@@ -296,14 +296,15 @@ div.chat-folders-tab(data-testid="chat-folders-tab" :data-ready="snapshot.isRead
       .sidebar-left-section
         .sidebar-left-section-content
           .sidebar-left-h2.sidebar-left-section-name {{ t('FiltersView') }}
-          Switch(
+          Switch.folder-tag-toggle(
             v-if="isPremium && backend.supports('dialogs.folderTags')"
             :checked="tagsEnabled"
-            :label="t('FilterShowTags')"
+            :aria-label="t('FilterShowTags')"
             :disabled="changingTags"
             test-id="folder-tags"
             @change="toggleTags"
           )
+            span {{ t('FilterShowTags') }}
           label.row.no-subtitle.row-clickable.hover-effect
             .row-title-row.row-row
               .row-title

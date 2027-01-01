@@ -10,10 +10,16 @@
   flex-shrink: 0;
 }
 
+.ds-switch.folder-tag-toggle {
+  width: 100%;
+  padding: var(--ds-space-3) var(--ds-space-4);
+  font-size: var(--ds-text-md);
+}
+
 .folder-tag-colors {
   display: flex;
   justify-content: space-between;
-  padding-block: var(--ds-space-2);
+  padding: var(--ds-space-2) var(--ds-space-4);
 }
 
 .folder-tag-color {
