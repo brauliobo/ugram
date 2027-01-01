@@ -1,40 +1,30 @@
-var __classPrivateFieldSet = (this && this.__classPrivateFieldSet) || function (receiver, state, value, kind, f) {
-    if (kind === "m") throw new TypeError("Private method is not writable");
-    if (kind === "a" && !f) throw new TypeError("Private accessor was defined without a setter");
-    if (typeof state === "function" ? receiver !== state || !f : !state.has(receiver)) throw new TypeError("Cannot write private member to an object whose class did not declare it");
-    return (kind === "a" ? f.call(receiver, value) : f ? f.value = value : state.set(receiver, value)), value;
-};
-var __classPrivateFieldGet = (this && this.__classPrivateFieldGet) || function (receiver, state, kind, f) {
-    if (kind === "a" && !f) throw new TypeError("Private accessor was defined without a getter");
-    if (typeof state === "function" ? receiver !== state || !f : !state.has(receiver)) throw new TypeError("Cannot read private member from an object whose class did not declare it");
-    return kind === "m" ? f : kind === "a" ? f.call(receiver) : f ? f.value : state.get(receiver);
-};
-var _SDPMediaSection_lines, _SDPMediaSection_mediaLine, _SDPMediaSection_attributes, _SDPMediaSection_direction;
 import SDPAttributes from '@lib/calls/sdp/attributes';
 class SDPMediaSection {
+    #lines;
+    #mediaLine;
+    #attributes;
+    #direction;
+
     constructor(lines) {
-        _SDPMediaSection_lines.set(this, void 0);
-        _SDPMediaSection_mediaLine.set(this, void 0);
-        _SDPMediaSection_attributes.set(this, void 0);
-        _SDPMediaSection_direction.set(this, void 0);
-        __classPrivateFieldSet(this, _SDPMediaSection_lines, lines, "f");
-        __classPrivateFieldSet(this, _SDPMediaSection_mediaLine, lines[0], "f");
-        __classPrivateFieldSet(this, _SDPMediaSection_attributes, __classPrivateFieldSet(this, _SDPMediaSection_direction, null, "f"), "f");
+        this.#lines = lines;
+        this.#mediaLine = lines[0];
+        this.#attributes = null;
+        this.#direction = null;
     }
     get lines() {
-        return __classPrivateFieldGet(this, _SDPMediaSection_lines, "f");
+        return this.#lines;
     }
     get mediaLine() {
-        return __classPrivateFieldGet(this, _SDPMediaSection_mediaLine, "f");
+        return this.#mediaLine;
     }
     get mediaLineParts() {
-        return __classPrivateFieldGet(this, _SDPMediaSection_mediaLine, "f").mediaLineParts;
+        return this.#mediaLine.mediaLineParts;
     }
     get mediaType() {
         return this.mediaLineParts.type;
     }
     get direction() {
-        if (!__classPrivateFieldGet(this, _SDPMediaSection_direction, "f")) {
+        if (!this.#direction) {
             const attributes = this.attributes;
             let direction;
             if (attributes.get('sendonly').exists)
@@ -45,9 +35,9 @@ class SDPMediaSection {
                 direction = 'inactive';
             else
                 direction = 'sendrecv';
-            __classPrivateFieldSet(this, _SDPMediaSection_direction, direction, "f");
+            this.#direction = direction;
         }
-        return __classPrivateFieldGet(this, _SDPMediaSection_direction, "f");
+        return this.#direction;
     }
     get isSending() {
         return this.direction === 'sendrecv' || this.direction === 'sendonly';
@@ -56,8 +46,8 @@ class SDPMediaSection {
         return this.direction === 'sendrecv' || this.direction === 'recvonly';
     }
     get attributes() {
-        __classPrivateFieldGet(this, _SDPMediaSection_attributes, "f") || (__classPrivateFieldSet(this, _SDPMediaSection_attributes, new SDPAttributes(this.lines), "f"));
-        return __classPrivateFieldGet(this, _SDPMediaSection_attributes, "f");
+        this.#attributes ||= new SDPAttributes(this.lines);
+        return this.#attributes;
     }
     get mid() {
         return this.attributes.get('mid').value;
@@ -78,5 +68,4 @@ class SDPMediaSection {
         return out;
     }
 }
-_SDPMediaSection_lines = new WeakMap(), _SDPMediaSection_mediaLine = new WeakMap(), _SDPMediaSection_attributes = new WeakMap(), _SDPMediaSection_direction = new WeakMap();
 export default SDPMediaSection;
