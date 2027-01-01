@@ -27,7 +27,15 @@ it('enforces premium locks, preserves paid-message and gift settings when hiding
   const {user} = await boot({server, accounts: [alice]});
 
   await openSettings(user);
+  const blocked = server.hold('contacts.getBlocked');
   await user.click('[data-testid="settings-row-privacy"]');
+  await blocked.next();
+  try {
+    await user.see('[data-testid="privacy-row-passcode"][tabindex="0"]');
+    await user.see('[data-testid="privacy-row-last-seen"]', 'Everybody');
+  } finally {
+    blocked.release();
+  }
   await user.see('[data-testid="privacy-and-security-settings"][aria-busy="false"]');
   await user.see('[data-testid="privacy-row-last-seen"]', 'Everybody');
 

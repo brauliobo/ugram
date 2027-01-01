@@ -1,4 +1,4 @@
-<script setup>var _a;
+<script setup>
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter, subscribeToRootScopeEvent} from '@/vue/adapters';
 import Button from '@/vue/common/buttons/Button.vue';
@@ -18,7 +18,6 @@ import backend, {BACKEND_EVENTS} from '@backend';
 import {PrivacyKeyKind} from '@backend/model';
 const props = defineProps({
     tab: {type: Object, required: true},
-    payload: {type: Object, required: true},
     navigation: {type: Object, required: true},
     actions: {type: Object, required: true},
     premium: {type: Boolean, required: false},
@@ -32,13 +31,17 @@ const i18nAdapter = props.i18nAdapter || createI18nAdapter();
 const settings = shallowRef(settingsAdapter.getSnapshot());
 const draftRule = ref('');
 const languageVersion = ref(0);
-const isPremium = ref((_a = props.premium) !== null && _a !== void 0 ? _a : backend.session.peekPremium());
+function reportError(error) {
+    console.error(error);
+    toastNew({langPackKey: 'Error.AnError'});
+}
+const isPremium = ref(props.premium ?? (backend.supports('session.premium') && backend.session.peekPremium()));
 const controller = createPrivacyAndSecurityController({
-    payload: props.payload,
+    onError: reportError,
     premium: isPremium.value
 });
 const passkeysController = createPasskeysController({
-    getMaxPasskeys: () => Promise.resolve(props.payload.limits).then((limits) => limits.passkeys)
+    getMaxPasskeys: async() => (await backend.session.getLimits()).passkeys
 });
 const {snapshot: passkeysSnapshot} = usePasskeys(passkeysController, {dispose: true});
 const navigationController = createPrivacyAndSecurityNavigationController({
@@ -54,10 +57,9 @@ const isClearing = ref(false);
 const isDeleting = ref(false);
 const privacyRows = computed(() => {
     const availability = snapshot.value.availability;
-    if(!availability)
-        return [];
-    const hidden = isPremiumFeaturesHidden(availability, isPremium.value);
-    return PRIVACY_AND_SECURITY_ROWS.filter((row) => !row.premiumOnly || !hidden);
+    if(!backend.supports('privacy.rules')) return [];
+    const hidden = !availability || isPremiumFeaturesHidden(availability, isPremium.value);
+    return PRIVACY_AND_SECURITY_ROWS.filter((row) => (!row.premiumOnly || !hidden) && (!row.global || snapshot.value.globalPrivacy));
 });
 const passkeysVisible = computed(() => {
     const availability = snapshot.value.availability;
@@ -315,7 +317,7 @@ onMounted(() => {
     subscribeToRootScopeEvent(BACKEND_EVENTS.PEER_BLOCK, () => {
         void controller.refreshBlocked();
     }, lifecycle, props.eventSource);
-    subscribeToRootScopeEvent(BACKEND_EVENTS.PRIVACY_UPDATE, (update) => {
+    if(backend.supports('privacy.rules')) subscribeToRootScopeEvent(BACKEND_EVENTS.PRIVACY_UPDATE, (update) => {
         const key = backend.model.privacy.privacyKeyKind(update.key);
         if(key) {
             void controller.refreshPrivacyRow(key);
@@ -326,7 +328,7 @@ onMounted(() => {
             controller.setPasscodeEnabled(!!value);
     }, lifecycle, props.eventSource);
     void controller.load();
-    void passkeysController.load();
+    if(backend.supports('account.passkeys')) void passkeysController.load().catch(reportError);
 });
 onBeforeUnmount(() => {
     void controller.saveNewChats();
@@ -344,19 +346,18 @@ div.privacy-and-security-settings(data-testid="privacy-and-security-settings" :a
       .sidebar-left-section
         .sidebar-left-section-content
           label.row.row-with-padding.row-with-icon.no-subtitle.row-clickable.hover-effect(
+            v-if="snapshot.blockedCount !== undefined"
             data-testid="privacy-row-blocked-users"
-            :class="{'is-disabled': !snapshot.loaded}"
-            :aria-disabled="!snapshot.loaded"
-            :tabindex="snapshot.loaded ? 0 : -1"
+            tabindex="0"
             role="button"
-            @click="snapshot.loaded && navigationController.openBlockedUsers(snapshot.blockedPeerIds)"
-            @keydown.enter="snapshot.loaded && navigationController.openBlockedUsers(snapshot.blockedPeerIds)"
-            @keydown.space.prevent="snapshot.loaded && navigationController.openBlockedUsers(snapshot.blockedPeerIds)"
+            @click="navigationController.openBlockedUsers(snapshot.blockedPeerIds)"
+            @keydown.enter="navigationController.openBlockedUsers(snapshot.blockedPeerIds)"
+            @keydown.space.prevent="navigationController.openBlockedUsers(snapshot.blockedPeerIds)"
           )
             Icon.row-icon.tgico-deleteuser(name="deleteuser")
             .row-title-row.row-row
               .row-title {{ t('BlockedUsers') }}
-              .row-title.row-title-right.row-title-right-secondary {{ snapshot.loaded ? t(snapshot.blockedCount ? 'PrivacySettingsController.UserCount' : 'BlockedEmpty', snapshot.blockedCount ? [snapshot.blockedCount] : [0]) : t('Loading') }}
+              .row-title.row-title-right.row-title-right-secondary {{ t(snapshot.blockedCount ? 'PrivacySettingsController.UserCount' : 'BlockedEmpty', snapshot.blockedCount ? [snapshot.blockedCount] : [0]) }}
 
           label.row.row-with-padding.row-with-icon.no-subtitle.row-clickable.hover-effect(
             v-if="snapshot.webAuthorizations.length"
@@ -373,10 +374,9 @@ div.privacy-and-security-settings(data-testid="privacy-and-security-settings" :a
               .row-title.row-title-right.row-title-right-secondary {{ t('Privacy.Websites', [snapshot.webAuthorizations.length]) }}
 
           label.row.row-with-padding.row-with-icon.no-subtitle.row-clickable.hover-effect(
+            v-if="snapshot.autoDeletePeriod !== undefined"
             data-testid="privacy-row-auto-delete"
-            :class="{'is-disabled': snapshot.autoDeletePeriod === undefined}"
-            :aria-disabled="snapshot.autoDeletePeriod === undefined"
-            :tabindex="snapshot.autoDeletePeriod === undefined ? -1 : 0"
+            tabindex="0"
             role="button"
             @click="openAutoDelete"
             @keydown.enter="openAutoDelete"
@@ -388,25 +388,23 @@ div.privacy-and-security-settings(data-testid="privacy-and-security-settings" :a
               .row-title.row-title-right.row-title-right-secondary(ref="autoDeleteHost") {{ autoDeleteText() }}
 
           label.row.row-with-padding.row-with-icon.no-subtitle.row-clickable.hover-effect(
+            v-if="snapshot.passcodeEnabled !== undefined"
             data-testid="privacy-row-passcode"
-            :class="{'is-disabled': !snapshot.loaded}"
-            :aria-disabled="!snapshot.loaded"
-            :tabindex="snapshot.loaded ? 0 : -1"
+            tabindex="0"
             role="button"
-            @click="snapshot.loaded && openPasscode()"
-            @keydown.enter="snapshot.loaded && openPasscode()"
-            @keydown.space.prevent="snapshot.loaded && openPasscode()"
+            @click="openPasscode()"
+            @keydown.enter="openPasscode()"
+            @keydown.space.prevent="openPasscode()"
           )
             Icon.row-icon.tgico-key(name="key")
             .row-title-row.row-row
               .row-title {{ t('PasscodeLock.Item.Title') }}
-              .row-title.row-title-right.row-title-right-secondary {{ snapshot.loaded ? t(snapshot.passcodeEnabled ? 'PrivacyAndSecurity.Item.On' : 'PrivacyAndSecurity.Item.Off') : t('Loading') }}
+              .row-title.row-title-right.row-title-right-secondary {{ t(snapshot.passcodeEnabled ? 'PrivacyAndSecurity.Item.On' : 'PrivacyAndSecurity.Item.Off') }}
 
           label.row.row-with-padding.row-with-icon.no-subtitle.row-clickable.hover-effect(
+            v-if="snapshot.passwordState"
             data-testid="privacy-row-two-factor"
-            :class="{'is-disabled': !snapshot.passwordState}"
-            :aria-disabled="!snapshot.passwordState"
-            :tabindex="snapshot.passwordState ? 0 : -1"
+            tabindex="0"
             role="button"
             @click="openTwoFactor"
             @keydown.enter="openTwoFactor"
@@ -415,7 +413,7 @@ div.privacy-and-security-settings(data-testid="privacy-and-security-settings" :a
             Icon.row-icon.tgico-lock(name="lock")
             .row-title-row.row-row
               .row-title {{ t('TwoStepVerification') }}
-              .row-title.row-title-right.row-title-right-secondary {{ snapshot.passwordState ? t(backend.model.auth.hasPassword(snapshot.passwordState) ? 'PrivacyAndSecurity.Item.On' : 'PrivacyAndSecurity.Item.Off') : t('Loading') }}
+              .row-title.row-title-right.row-title-right-secondary {{ t(backend.model.auth.hasPassword(snapshot.passwordState) ? 'PrivacyAndSecurity.Item.On' : 'PrivacyAndSecurity.Item.Off') }}
 
           label.row.row-with-padding.row-with-icon.no-subtitle.row-clickable.hover-effect(
             v-if="loginEmailPattern"
@@ -432,22 +430,20 @@ div.privacy-and-security-settings(data-testid="privacy-and-security-settings" :a
               .row-title.row-title-right.row-title-right-secondary(ref="loginEmailHost")
 
           label.row.row-with-padding.row-with-icon.no-subtitle.row-clickable.hover-effect(
-            v-if="passkeysVisible"
+            v-if="passkeysVisible && passkeysSnapshot.loaded"
             data-testid="privacy-row-passkeys"
-            :class="{'is-disabled': !snapshot.loaded}"
-            :aria-disabled="!snapshot.loaded"
-            :tabindex="snapshot.loaded ? 0 : -1"
+            tabindex="0"
             role="button"
-            @click="snapshot.loaded && openPasskeys()"
-            @keydown.enter="snapshot.loaded && openPasskeys()"
-            @keydown.space.prevent="snapshot.loaded && openPasskeys()"
+            @click="openPasskeys()"
+            @keydown.enter="openPasskeys()"
+            @keydown.space.prevent="openPasskeys()"
           )
             Icon.row-icon.tgico-faceid(name="faceid")
             .row-title-row.row-row
               .row-title {{ t('Privacy.Passkeys') }}
-              .row-title.row-title-right.row-title-right-secondary {{ passkeysSnapshot.loaded ? t('Passkeys', [passkeysSnapshot.passkeys.length]) : t('Loading') }}
+              .row-title.row-title-right.row-title-right-secondary {{ t('Passkeys', [passkeysSnapshot.passkeys.length]) }}
 
-  .sidebar-left-section-container(data-testid="privacy-navigation-section")
+  .sidebar-left-section-container(v-if="backend.supports('privacy.rules')" data-testid="privacy-navigation-section")
     .sidebar-left
       .sidebar-left-section
         .sidebar-left-section-content.privacy-navigation-container
@@ -470,7 +466,7 @@ div.privacy-and-security-settings(data-testid="privacy-and-security-settings" :a
     .sidebar-left-section-caption.sidebar-left-section-content {{ t(snapshot.privacyCaption || 'Loading') }}
 
   .sidebar-left-section-container(
-    v-if="snapshot.newChatsVisible"
+    v-if="snapshot.globalPrivacy && (isPremium || snapshot.availability?.autoArchive)"
     data-testid="privacy-new-chats-section"
   )
     .sidebar-left
@@ -515,7 +511,7 @@ div.privacy-and-security-settings(data-testid="privacy-and-security-settings" :a
                     .checkbox-toggle-circle
     .sidebar-left-section-caption.sidebar-left-section-content {{ t('PrivacyAndSecurity.SensitiveDesc') }}
 
-  .sidebar-left-section-container(data-testid="privacy-payments-section")
+  .sidebar-left-section-container(v-if="backend.supports('payments.checkout')" data-testid="privacy-payments-section")
     .sidebar-left
       .sidebar-left-section
         .sidebar-left-section-content
@@ -530,7 +526,7 @@ div.privacy-and-security-settings(data-testid="privacy-and-security-settings" :a
           ) {{ t('PrivacyPaymentsClear') }}
     .sidebar-left-section-caption.sidebar-left-section-content {{ t('PrivacyPaymentsClearInfo') }}
 
-  .sidebar-left-section-container(data-testid="privacy-drafts-section")
+  .sidebar-left-section-container(v-if="backend.supports('messages.drafts')" data-testid="privacy-drafts-section")
     .sidebar-left
       .sidebar-left-section
         .sidebar-left-section-content

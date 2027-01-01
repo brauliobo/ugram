@@ -326,13 +326,6 @@ export const AppActiveWebSessionsTab = scaffoldVueTabEventable({
   }
 });
 
-const getPrivacyAndSecurityInitArgs = (fromTab) => ({
-  availability: backend.session.getAvailability(),
-  limits: backend.session.getLimits(),
-  globalPrivacy: backend.privacy.getGlobalSettings(),
-  webAuthorizations: backend.account.getWebSessions()
-});
-
 function createPrivacyAndSecurityNavigation(tab) {
   return {
     createTab(target) {
@@ -369,10 +362,9 @@ export const AppPrivacyAndSecurityTab = scaffoldVueTabEventable({
   title: 'PrivacySettings',
   vapor: true,
   getComponentModule: () => import('@components/vueTabs/PrivacyAndSecurityTab.vue'),
-  getComponentProps: async function(payload) {
+  getComponentProps: function() {
     return {
       tab: createTabBridge(this, {container: this.container, slider: this.slider}),
-      payload,
       actions: {
         openAgeVerification: () => AgeVerificationPopup.create(),
         openPasskeyDetails: (options) => {
@@ -387,5 +379,4 @@ export const AppPrivacyAndSecurityTab = scaffoldVueTabEventable({
     };
   }
 });
-AppPrivacyAndSecurityTab.getInitArgs = getPrivacyAndSecurityInitArgs;
 tabRegistry.AppPrivacyAndSecurityTab = AppPrivacyAndSecurityTab;

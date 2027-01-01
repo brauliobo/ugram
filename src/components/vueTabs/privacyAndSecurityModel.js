@@ -69,31 +69,6 @@ export function getPrivacyRowText(row, t) {
     ].filter(Boolean).join(', ');
     return suffix ? `${t(row.langKey)} (${suffix})` : t(row.langKey);
 }
-export async function loadPrivacyAndSecurityData(payload) {
-        var _a, _b;
-        const [availability, globalPrivacy, webAuthorizations, blocked, passwordState, appState, autoDeletePeriod, contentSettings] = await Promise.all([
-            Promise.resolve(payload.availability),
-            Promise.resolve(payload.globalPrivacy),
-            Promise.resolve(payload.webAuthorizations),
-            backend.users.getBlocked(),
-            backend.privacy.getTwoFactorState(),
-            host.state.get(),
-            backend.privacy.getDefaultAutoDeletePeriod(),
-            backend.privacy.getContentSettings()
-        ]);
-        return {
-            availability,
-            globalPrivacy,
-            webAuthorizations,
-            blockedPeerIds: blocked.peerIds,
-            blockedCount: blocked.count,
-            passwordState,
-            passcodeEnabled: !!((_b = (_a = appState.settings) === null || _a === void 0 ? void 0 : _a.passcode) === null || _b === void 0 ? void 0 : _b.enabled),
-            autoDeletePeriod,
-            contentSettings,
-            ageVerified: !!appState.ageVerification
-        };
-    }
 export function createPrivacyAndSecurityController(options) {
     let premium = options.premium;
     let disposed = false;
@@ -103,17 +78,12 @@ export function createPrivacyAndSecurityController(options) {
     const listeners = new Set();
     let snapshot = {
         loading: false,
-        loaded: false,
         webAuthorizations: [],
         blockedPeerIds: [],
-        blockedCount: 0,
-        passcodeEnabled: false,
         privacyRows: Object.fromEntries(PRIVACY_AND_SECURITY_ROWS.map(({ key }) => [key, LOADING_ROW])),
-        newChatsVisible: false,
         newChatsEnabled: false,
         sensitiveVisible: false,
         sensitiveEnabled: false,
-        sensitiveCanChange: false,
         ageVerified: false,
         needAgeVerification: false
     };
@@ -144,75 +114,67 @@ export function createPrivacyAndSecurityController(options) {
             if (!disposed)
                 setPrivacyRow(key, describePrivacyRules(rules));
         }
-        catch {
+        catch(error) {
+            options.onError(error);
             if (!disposed && snapshot.privacyRows[key] === LOADING_ROW)
                 setPrivacyRow(key, { langKey: 'Error.AnError', disallowCount: 0, allowCount: 0 });
         }
     };
-    const refreshPrivacyRows = async() => {
-        await Promise.allSettled(PRIVACY_AND_SECURITY_ROWS.map(({ key }) => refreshPrivacyRow(key)));
+    const loadSection = async(feature, read) => {
+        if(!backend.supports(feature)) return;
+        try {
+            const data = await read();
+            if(!disposed) update(data);
+        } catch(error) {
+            if(!disposed) options.onError(error);
+        }
     };
-    const load = async() => {
-        if (loadPromise)
-            return loadPromise;
-        update({ loading: true });
-        loadPromise = loadPrivacyAndSecurityData(options.payload).then(async(data) => {
-            if (disposed)
-                return;
-            globalPrivacy = data.globalPrivacy;
-            initialNewChatsEnabled = backend.model.privacy.isArchiveAndMuteNonContacts(data.globalPrivacy);
-            update({
-                loading: false,
-                loaded: true,
-                availability: data.availability,
-                globalPrivacy: data.globalPrivacy,
-                webAuthorizations: data.webAuthorizations,
-                blockedPeerIds: data.blockedPeerIds,
-                blockedCount: data.blockedCount,
-                passwordState: data.passwordState,
-                passcodeEnabled: data.passcodeEnabled,
-                autoDeletePeriod: data.autoDeletePeriod,
-                privacyCaption: isPremiumFeaturesHidden(data.availability, premium) ? 'GroupsAndChannelsHelp' : 'Privacy.MessagesCaption',
-                newChatsVisible: premium || !!data.availability.autoArchive,
-                newChatsEnabled: initialNewChatsEnabled,
-                sensitiveVisible: backend.model.privacy.canChangeSensitive(data.contentSettings),
-                sensitiveEnabled: backend.model.privacy.isSensitiveEnabled(data.contentSettings),
-                sensitiveCanChange: backend.model.privacy.canChangeSensitive(data.contentSettings),
-                ageVerified: data.ageVerified,
-                needAgeVerification: !!data.availability.ageVerification
-            });
-            await refreshPrivacyRows();
-        }).catch(() => {
-            if (!disposed)
-                update({ loading: false });
-        }).finally(() => {
+    const refreshBlocked = () => loadSection('users.block', async() => {
+        const blocked = await backend.users.getBlocked();
+        return {blockedPeerIds: blocked.peerIds, blockedCount: blocked.count};
+    });
+    const refreshWebAuthorizations = () => loadSection('account.webAuth', async() => ({
+        webAuthorizations: await backend.account.getWebSessions()
+    }));
+    const load = () => {
+        if(loadPromise) return loadPromise;
+        update({loading: true});
+        loadPromise = Promise.all([
+            refreshBlocked(),
+            refreshWebAuthorizations(),
+            loadSection('core', async() => {
+                const state = await host.state.get();
+                return {passcodeEnabled: !!state.settings.passcode?.enabled, ageVerified: !!state.ageVerification};
+            }),
+            loadSection('core', async() => {
+                const availability = await backend.session.getAvailability();
+                return {
+                    availability,
+                    privacyCaption: isPremiumFeaturesHidden(availability, premium) ? 'GroupsAndChannelsHelp' : 'Privacy.MessagesCaption',
+                    needAgeVerification: !!availability.ageVerification
+                };
+            }),
+            loadSection('privacy.twoFactor', async() => ({passwordState: await backend.privacy.getTwoFactorState()})),
+            loadSection('privacy.autoDelete', async() => ({autoDeletePeriod: await backend.privacy.getDefaultAutoDeletePeriod()})),
+            loadSection('privacy.contentFilter', async() => {
+                const settings = await backend.privacy.getContentSettings();
+                return {
+                    sensitiveVisible: backend.model.privacy.canChangeSensitive(settings),
+                    sensitiveEnabled: backend.model.privacy.isSensitiveEnabled(settings)
+                };
+            }),
+            loadSection('privacy.rules', async() => {
+                globalPrivacy = await backend.privacy.getGlobalSettings();
+                initialNewChatsEnabled = backend.model.privacy.isArchiveAndMuteNonContacts(globalPrivacy);
+                updateGlobalPrivacyRow();
+                return {globalPrivacy, newChatsEnabled: initialNewChatsEnabled};
+            }),
+            ...(backend.supports('privacy.rules') ? PRIVACY_AND_SECURITY_ROWS.map(({key}) => refreshPrivacyRow(key)) : [])
+        ]).finally(() => {
             loadPromise = undefined;
-            if (!disposed && snapshot.loading)
-                update({ loading: false });
+            if(!disposed) update({loading: false});
         });
         return loadPromise;
-    };
-    const refreshBlocked = async() => {
-        try {
-            const blocked = await backend.users.getBlocked();
-            if (disposed)
-                return;
-            update({ blockedPeerIds: blocked.peerIds, blockedCount: blocked.count });
-        }
-        catch {
-            // Keep existing blocked count if refresh fails transiently.
-        }
-    };
-    const refreshWebAuthorizations = async() => {
-        try {
-            const webAuthorizations = await backend.account.getWebSessions();
-            if (disposed)
-                return;
-            update({ webAuthorizations });
-        }
-        catch {
-            // Keep existing authorizations if refresh fails transiently.
-        }
     };
     const setGlobalPrivacy = (settings) => {
         globalPrivacy = settings;
@@ -257,8 +219,7 @@ export function createPrivacyAndSecurityController(options) {
             premium = value;
             if (snapshot.availability) {
                 update({
-                    privacyCaption: isPremiumFeaturesHidden(snapshot.availability, premium) ? 'GroupsAndChannelsHelp' : 'Privacy.MessagesCaption',
-                    newChatsVisible: premium || !!snapshot.availability.autoArchive
+                    privacyCaption: isPremiumFeaturesHidden(snapshot.availability, premium) ? 'GroupsAndChannelsHelp' : 'Privacy.MessagesCaption'
                 });
                 updateGlobalPrivacyRow();
             }
