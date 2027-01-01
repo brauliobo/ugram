@@ -9,7 +9,6 @@ import {createI18nAdapter} from '@/vue/adapters';
 const props = defineProps({
   attachment: {type: Object, required: false},
   onAttach: {type: Function, required: true},
-  selectMedia: {type: Function, required: false},
   supportedMediaTypes: {type: Array, required: true}
 });
 const i18n = createI18nAdapter();
@@ -18,7 +17,6 @@ const linkEditing = ref(false);
 const link = ref(props.attachment?.type === 'link' ? props.attachment.url : '');
 const controller = new PollMediaController({
   onAttach: props.onAttach,
-  selectMedia: props.selectMedia,
   supportedMediaTypes: props.supportedMediaTypes,
   getAttachment: () => props.attachment
 });

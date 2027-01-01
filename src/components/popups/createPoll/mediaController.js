@@ -21,10 +21,6 @@ export class PollMediaController {
   }
 
   selectFile() {
-    if(this.options.selectMedia) {
-      void Promise.resolve(this.options.selectMedia()).then((media) => this.attach(media));
-      return;
-    }
     getFileAndOpenEditor({
       canImageResultInGIF: this.supports('gif'),
       acceptMediaTypes: ['photo', 'video'].filter((type) => this.supports(type)),

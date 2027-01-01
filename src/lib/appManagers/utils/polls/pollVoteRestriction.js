@@ -42,19 +42,6 @@ export function isRegularPollMessage(message, isRegularSurface = true) {
     return isRegularSurface && !!message.mid && message.mid > 0 &&
         !message.pFlags.local && !message.pFlags.is_scheduled;
 }
-export function getPollVotePrecheckRestriction({ subscribersOnly, countriesIso2, isInChat, phoneCountryIso2 }) {
-    if (subscribersOnly && isInChat === false) {
-        return 'subscribersOnly';
-    }
-    const normalizedCountry = phoneCountryIso2 === null || phoneCountryIso2 === void 0 ? void 0 : phoneCountryIso2.trim().toUpperCase();
-    if (!normalizedCountry || !(countriesIso2 === null || countriesIso2 === void 0 ? void 0 : countriesIso2.length)) {
-        return;
-    }
-    const isCountryAllowed = countriesIso2.some(country => country.trim().toUpperCase() === normalizedCountry);
-    if (!isCountryAllowed) {
-        return 'countries';
-    }
-}
 export function parsePollVoteRestrictionError(errorType) {
     const normalizedType = errorType === null || errorType === void 0 ? void 0 : errorType.toUpperCase();
     if (!normalizedType) {

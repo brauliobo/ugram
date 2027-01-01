@@ -193,7 +193,6 @@ onBeforeUnmount(() => {
           v-if="poll.supportedFor('description').length"
           :attachment="state.descriptionAttachment"
           :on-attach="(attachment) => setAttachment('description', attachment)"
-          :select-media="popupProps.selectMedia"
           :supported-media-types="poll.supportedFor('description')"
         )
     section.create-poll__section(
@@ -237,7 +236,6 @@ onBeforeUnmount(() => {
           v-if="(option.text || option.attachment) && poll.supportedFor('option').length"
           :attachment="option.attachment"
           :on-attach="(attachment) => setAttachment('option', attachment, index)"
-          :select-media="popupProps.selectMedia"
           :supported-media-types="poll.supportedFor('option')"
         )
       p.create-poll__caption {{ optionsLeft ? t('NewPoll.OptionsLeft', [optionsLeft]) : t('NewPoll.MaxOptions') }}
@@ -373,7 +371,6 @@ onBeforeUnmount(() => {
             v-if="poll.supportedFor('explanation').length"
             :attachment="state.explanationAttachment"
             :on-attach="(attachment) => setAttachment('explanation', attachment)"
-            :select-media="popupProps.selectMedia"
             :supported-media-types="poll.supportedFor('explanation')"
           )
         p.create-poll__caption {{ t('AddAnExplanationInfo') }}

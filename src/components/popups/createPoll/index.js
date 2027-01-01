@@ -12,16 +12,13 @@ export function openCreatePollPopup(props) {
     isPremium: backend.session.peekPremium()
   });
   const popup = createVuePopup({
-    animateApp: props.animateApp,
     className: 'popup-create-poll-native',
     closable: true,
     layoutComponent: CreatePollPopup,
-    layoutProps: {pollController: markRaw(pollController), selectMedia: props.selectMedia},
+    layoutProps: {pollController: markRaw(pollController)},
     mode: VueRegionMode.PURE_VAPOR,
-    navigation: props.navigation,
-    rtl: props.rtl,
     showAvatar: false,
-    testId: props.testId || 'create-poll-popup',
+    testId: 'create-poll-popup',
     titleLangKey: 'NewPoll'
   });
   const closeImmediately = popup.requestClose.bind(popup);
