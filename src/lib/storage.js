@@ -5,7 +5,6 @@
  * https://github.com/zhukov/webogram/blob/master/LICENSE
  */
 import { MOUNT_CLASS_TO } from '@config/debug';
-// import DATABASE_SESSION from "@config/databases/session";
 import deferredPromise from '@helpers/cancellablePromise';
 import { IS_WORKER } from '@helpers/context';
 import throttleWith from '@helpers/schedulers/throttleWith';
@@ -51,16 +50,6 @@ class AppStorage {
                     // console.log('setItem: will set', key/* , value */);
                     // await this.cacheStorage.delete(key); // * try to prevent memory leak in Chrome leading to 'Unexpected internal error.'
                     // await this.storage.save(key, new Response(value, {headers: {'Content-Type': 'application/json'}}));
-                    /* if(db === DATABASE_SESSION && !('localStorage' in self)) { // * support legacy Webogram's localStorage
-                      self.postMessage({
-                        type: 'localStorageProxy',
-                        payload: {
-                          type: 'set',
-                          keys,
-                          values
-                        }
-                      } as LocalStorageProxySetTask);
-                    } */
                     const storage = await this.getStorage();
                     await storage.save(keys, values);
                     // console.log('setItem: have set', key/* , value */);
@@ -85,15 +74,6 @@ class AppStorage {
                 const keys = Array.from(set.values());
                 set.clear();
                 try {
-                    /* if(db === DATABASE_SESSION && !('localStorage' in self)) { // * support legacy Webogram's localStorage
-                      self.postMessage({
-                        type: 'localStorageProxy',
-                        payload: {
-                          type: 'delete',
-                          keys
-                        }
-                      } as LocalStorageProxyDeleteTask);
-                    } */
                     const storage = await this.getStorage();
                     await storage.delete(keys);
                 }
