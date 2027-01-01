@@ -66,15 +66,6 @@ export default {
     return {_: 'messages.sponsoredMessagesEmpty'};
   },
 
-  'messages.getMessagesViews'({peer, id}, {world, me, error}) {
-    const target = world.peerFromInput(me, peer, error);
-    const views = id.map((msgId) => {
-      const msg = world.message(me, target, msgId);
-      return {_: 'messageViews', views: msg ? 1 : 0, forwards: 0};
-    });
-    return {_: 'messages.messageViews', views, ...world.peersIn(me, target)};
-  },
-
   'messages.reportReadMetrics'({peer}, {world, me, error}) {
     world.peerFromInput(me, peer, error);
     return true;
