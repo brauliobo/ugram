@@ -23,7 +23,10 @@ const FORWARDING_FILES = new Set([
   'src/lib/appManagers/apiManagerMethods.js',
   'src/lib/getProxiedManagers.js'
 ]);
-const TRANSPORT_CALL_FILES = new Set(['src/lib/mtproto/networker.js']);
+const WRAPPER_CALLS = new Map([
+  ['src/lib/mtproto/networker.js', 'wrapApiCall'],
+  ['src/lib/appManagers/appExportManager.js', 'invokeWithTakeout']
+]);
 
 export function sha256(value) {
   return createHash('sha256').update(value).digest('hex');
@@ -362,7 +365,7 @@ function extractFromAst(source, file, ast) {
   walk(ast, (node, ancestors) => {
     if(node.type !== 'CallExpression' && node.type !== 'OptionalCallExpression') return;
     const name = memberName(node.callee);
-    const transport = TRANSPORT_CALL_FILES.has(file) && name === 'wrapApiCall';
+    const transport = WRAPPER_CALLS.get(file) === name;
     if(!INVOKE_NAMES.has(name) && !transport) return;
     const isObject = OBJECT_INVOKE_NAMES.has(name);
     const firstArgument = node.arguments[0];
