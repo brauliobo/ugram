@@ -18,7 +18,7 @@ function getPermissionField(definition, options) {
         if (!options.canEdit) {
             restrictionText = 'EditAdminCantEdit';
         }
-        else if (options.applyPermissionRules !== false && (options.canGrant ?
+        else if (options.applyPermissionRules !== false && !definition.isParent && (options.canGrant ?
             !options.canGrant(mainFlag) :
             ((backend.model.participant.isCreator(options.participant) && mainFlag !== ChatRight.ANONYMOUS) ||
                 !backend.model.peer.hasRights(options.chat, mainFlag, options.rights)))) {
@@ -262,6 +262,7 @@ export function createRestrictionPermissionFields(options) {
         });
         const mainFlag = definition.flags[0];
         if (!options.forChat &&
+            !definition.isParent &&
             backend.model.peer.hasDefaultBannedRight(options.chat, mainFlag)) {
             field.restrictionText = 'UserRestrictionsDisabled';
             field.disabled = true;
