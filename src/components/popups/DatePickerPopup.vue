@@ -217,7 +217,10 @@ async function confirm() {
       else if(options.onPickRange) result = await options.onPickRange(range.from, range.to);
       else result = await options.onPick(range.from);
     } else result = await options.onPick(Math.floor(selectedTimestamp.value.getTime() / 1000));
-    if(result !== false) props.controller.hide();
+    if(result !== false) {
+      props.controller.setLoading(false);
+      props.controller.hide();
+    }
   } catch(error) {
     props.controller.setError(error);
   } finally {
@@ -234,7 +237,10 @@ async function runFooterAction(action) {
   props.controller.setLoading(true);
   try {
     const result = await action.callback();
-    if(result !== false) props.controller.hide();
+    if(result !== false) {
+      props.controller.setLoading(false);
+      props.controller.hide();
+    }
   } catch(error) {
     props.controller.setError(error);
   } finally {
