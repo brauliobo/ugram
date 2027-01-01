@@ -10,6 +10,7 @@ import renderDialogSubtitleParts from '@components/wrappers/dialogSubtitle';
 import {buildDialogSubtitleMedia} from './dialogSubtitleMedia';
 import wrapMessageForReply from '@components/wrappers/messageForReply';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
+import {isMiddlewareError} from '@helpers/middleware';
 import noop from '@helpers/noop';
 import pause from '@helpers/schedulers/pause';
 import {readForumUnreadCount} from '@components/autonomousDialogList/localDialogsPage';
@@ -43,7 +44,7 @@ export const dialogRenderingMethods = {
   setLastMessageN(options) {
     const promise = this.setLastMessage(options);
     return promise.catch((err) => {
-      if(err?.type !== 'MIDDLEWARE') {
+      if(!isMiddlewareError(err)) {
         this.log.error('set last message error', err);
       }
     });
@@ -372,7 +373,7 @@ export const dialogRenderingMethods = {
 
   setUnreadMessagesN(options) {
     return this.setUnreadMessages(options).catch((err) => {
-      if(err?.type !== 'MIDDLEWARE') {
+      if(!isMiddlewareError(err)) {
         this.log?.error('set unread messages error', err);
       }
     });

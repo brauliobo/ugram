@@ -3,7 +3,7 @@ import animationIntersector from '@components/animationIntersector';
 import LazyLoadQueueRepeat from '@components/lazyLoadQueueRepeat';
 import wrapSticker from '@components/wrappers/sticker';
 import safeAssign from '@helpers/object/safeAssign';
-import { getMiddleware } from '@helpers/middleware';
+import {getMiddleware, ignoreMiddlewareError} from '@helpers/middleware';
 import noop from '@helpers/noop';
 import backend from '@backend';
 export default class SuperStickerRenderer {
@@ -99,11 +99,7 @@ export default class SuperStickerRenderer {
         }
         (_a = element.middlewareHelper) !== null && _a !== void 0 ? _a : (element.middlewareHelper = middleware ? middleware.create() : getMiddleware());
         // * This will wrap only a thumb
-        /* !doc.animated &&  */ wrapSticker(Object.assign({ doc, div: element, lazyLoadQueue: this.regularLazyLoadQueue, group: this.group, onlyThumb: doc.animated, loadPromises, middleware: element.middlewareHelper.get() }, (doc.animated ? {} : this.visibleRenderOptions || {}))).then(({render}) => render).catch((err) => {
-            if(err?.type !== 'MIDDLEWARE') {
-                throw err;
-            }
-        });
+        /* !doc.animated &&  */ wrapSticker(Object.assign({ doc, div: element, lazyLoadQueue: this.regularLazyLoadQueue, group: this.group, onlyThumb: doc.animated, loadPromises, middleware: element.middlewareHelper.get() }, (doc.animated ? {} : this.visibleRenderOptions || {}))).then(({render}) => render).catch(ignoreMiddlewareError);
         if (this.playOnHover) {
             element.addEventListener('mouseenter', () => {
                 const renderer = this.rendererByElement.get(element);

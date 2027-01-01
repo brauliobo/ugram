@@ -6,6 +6,12 @@ const createDetails = () => ({
     onCleanCallbacks: []
 });
 const MIDDLEWARE_ERROR = makeError('MIDDLEWARE');
+export const isMiddlewareError = (err) => err?.type === 'MIDDLEWARE';
+export const ignoreMiddlewareError = (err) => {
+    if(!isMiddlewareError(err)) {
+        throw err;
+    }
+};
 // * onClean == cancel promises, etc
 // * onDestroy == destructor
 export class MiddlewareHelper {

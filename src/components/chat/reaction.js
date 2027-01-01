@@ -15,6 +15,7 @@ import liteMode from '@helpers/liteMode';
 import appImManager from '@lib/appImManager';
 import CustomEmojiElement from '@lib/customEmoji/element';
 import deferredPromise from '@helpers/cancellablePromise';
+import {ignoreMiddlewareError} from '@helpers/middleware';
 import noop from '@helpers/noop';
 import lottieLoader from '@lib/lottie/lottieLoader';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
@@ -213,7 +214,7 @@ export default class ReactionElement extends HTMLElement {
       static: true,
       middleware: this.middleware,
       needFadeIn: false
-    }).then(({render}) => render).finally(() => {
+    }).then(({render}) => render).catch(ignoreMiddlewareError).finally(() => {
       if(this.wrapStickerPromise === wrapPromise) {
         this.wrapStickerPromise = undefined;
       }

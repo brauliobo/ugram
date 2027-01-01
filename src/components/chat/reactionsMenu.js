@@ -10,7 +10,7 @@ import findUpClassName from '@helpers/dom/findUpClassName';
 import { getOverlayRoot } from '@helpers/appWindow';
 import ListenerSetter from '@helpers/listenerSetter';
 import liteMode from '@helpers/liteMode';
-import { getMiddleware } from '@helpers/middleware';
+import {getMiddleware, ignoreMiddlewareError} from '@helpers/middleware';
 import noop from '@helpers/noop';
 import { fastRaf } from '@helpers/schedulers';
 import lottieLoader from '@lib/lottie/lottieLoader';
@@ -566,11 +566,7 @@ export class ChatReactionsMenu {
                 }
                 wrapSticker(Object.assign({ doc, div: appearWrapper, liteModeKey: false, play: availableReaction === undefined ? true : undefined }, options))
                     .then(({ render }) => render)
-                    .catch((err) => {
-                        if(err?.type !== 'MIDDLEWARE') {
-                            throw err;
-                        }
-                    });
+                    .catch(ignoreMiddlewareError);
             };
             const availableAssets = backend.model.reaction.assets(availableReaction);
             let doc = availableAssets?.staticIcon, delay = false;
