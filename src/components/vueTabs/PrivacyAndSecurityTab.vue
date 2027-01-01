@@ -10,6 +10,7 @@ import {getPlatformShell} from '@/ugram/platform';
 import {wrapEmailPattern} from '@components/vueTabs/emailPattern';
 import IS_WEB_AUTHN_SUPPORTED from '@environment/webAuthn';
 import {findExistingOrCreateCustomOption} from '@components/sidebarLeft/tabs/autoDeleteMessages/options';
+import {joinDeepPath} from '@helpers/object/setDeepProperty';
 import convertKeyToInputKey from '@helpers/string/convertKeyToInputKey';
 import {createPrivacyAndSecurityController, getPrivacyRowText, isPremiumFeaturesHidden, PRIVACY_AND_SECURITY_ROWS} from '@components/vueTabs/privacyAndSecurityModel';
 import {createPasskeysController} from '@components/vueTabs/passkeysController';
@@ -318,7 +319,7 @@ onMounted(() => {
         void controller.refreshPrivacyRow(key);
     }, lifecycle, props.eventSource);
     subscribeToRootScopeEvent(BACKEND_EVENTS.SETTINGS_UPDATED, ({key, value}) => {
-        if(key === 'settings.passcode.enabled')
+        if(key === joinDeepPath('settings', 'passcode', 'enabled'))
             controller.setPasscodeEnabled(!!value);
     }, lifecycle, props.eventSource);
     void controller.load();

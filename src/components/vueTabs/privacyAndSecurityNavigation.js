@@ -1,5 +1,6 @@
 import {PRIVACY_NAVIGATION_TARGETS} from '@components/vueTabs/privacyAndSecurityNavigationTargets';
 import backend from '@backend';
+import host from '@/host';
 
 export {PRIVACY_NAVIGATION_TARGETS};
 
@@ -79,8 +80,8 @@ export function createPrivacyAndSecurityNavigationController(options) {
       open(PRIVACY_NAVIGATION_TARGETS.passcodeEnter, {
         buttonText: 'PasscodeLock.Next',
         inputLabel: 'PasscodeLock.EnterYourPasscode',
-        async onSubmit(passcode, _, {isMyPasscode}) {
-          const isCorrect = await isMyPasscode(passcode);
+        async onSubmit(passcode) {
+          const isCorrect = await host.security.verifyPasscode(passcode);
           passcode = '';
           if(!isCorrect) throw {};
           open(PRIVACY_NAVIGATION_TARGETS.passcodeLock);
