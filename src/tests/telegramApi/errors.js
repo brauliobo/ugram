@@ -203,6 +203,21 @@ const METHOD_ERRORS = {
     CHANNEL_PRIVATE: 400,
     SEARCH_QUERY_EMPTY: 400
   },
+  'contacts.addContact': {
+    CONTACT_NAME_EMPTY: 400,
+    USER_ID_INVALID: 400
+  },
+  'contacts.deleteContacts': {
+    USER_ID_INVALID: 400
+  },
+  'contacts.block': {
+    PEER_ID_INVALID: 400,
+    CONTACT_ID_INVALID: 400
+  },
+  'contacts.unblock': {
+    PEER_ID_INVALID: 400,
+    CONTACT_ID_INVALID: 400
+  },
   'users.getUsers': {
     USER_ID_INVALID: 400
   },

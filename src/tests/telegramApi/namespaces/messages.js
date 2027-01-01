@@ -1,5 +1,7 @@
 import {dialogsPage, messagesResult, orderedDialogPeers, samePeer, window} from './pages';
 import {destination} from '../world/topics';
+import {peerKey} from '../world/entities';
+import {getPeerSettings} from '../world/contacts';
 
 const MAX_LENGTH = 4096;
 
@@ -114,7 +116,7 @@ export default {
 
   'messages.getPeerSettings'({peer}, context) {
     const target = peerOf(context, peer);
-    return {_: 'messages.peerSettings', settings: {_: 'peerSettings', pFlags: {}}, ...context.world.peersIn(context.me, target)};
+    return {_: 'messages.peerSettings', settings: getPeerSettings(context.world, context.me, peerKey(target)), ...context.world.peersIn(context.me, target)};
   },
 
   'messages.setTyping'(params, context) {

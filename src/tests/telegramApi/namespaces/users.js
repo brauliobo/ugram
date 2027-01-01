@@ -1,3 +1,6 @@
+import {peerKey, peerUser} from '../world/entities';
+import {getPeerSettings, isUserBlocked} from '../world/contacts';
+
 function userOf({world, me, error}, input) {
   return world.peerFromInput(me, input, error).user_id;
 }
@@ -12,16 +15,18 @@ export default {
     const userId = userOf(context, id);
     const user = world.users.get(userId);
     const callable = userId !== me && !user.bot;
+    const key = peerKey(peerUser(userId));
     return {
       _: 'users.userFull',
       full_user: {
         _: 'userFull',
         pFlags: {
           ...(callable && {phone_calls_available: true, video_calls_available: true}),
-          ...(user.callsPrivate && {phone_calls_private: true})
+          ...(user.callsPrivate && {phone_calls_private: true}),
+          ...(isUserBlocked(world, me, key) && {blocked: true})
         },
         id: userId,
-        settings: {_: 'peerSettings', pFlags: {}},
+        settings: getPeerSettings(world, me, key),
         notify_settings: {_: 'peerNotifySettings', pFlags: {}},
         ...(user.photo && {profile_photo: user.photo}),
         ...(user.savedGifts?.length && {stargifts_count: user.savedGifts.length}),
