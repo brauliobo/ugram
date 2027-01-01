@@ -486,7 +486,7 @@ export const FEATURE_MODEL = {
       ],
       undefined: [
         'voteRestrictionPeerId', 'activeVoteRestriction', 'parseVoteRestrictionError', 'voteRestrictionExpiryMs',
-        'closesAt', 'totalVoters', 'solution', 'attachedMedia'
+        'answerAuthor', 'closesAt', 'totalVoters', 'solution', 'attachedMedia'
       ],
       build: ['buildPollMedia'],
       emptyList: ['allowedCountries', 'recentVoterPeerIds']

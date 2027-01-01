@@ -75,6 +75,14 @@ it('M16a: creates a multiple-choice poll, votes, views results and statistics, r
   await server.request('messages.addPollAnswer');
   await until(server, 'Tacos option rendered', () => pollBubble('Lunch?')?.querySelector('button[aria-label="Tacos"]'));
 
+  const option = createdRecord.poll.answers.find((answer) => answer.text.text === 'Tacos');
+  await user.contextMenu('.poll-message-content button[aria-label="Tacos"]');
+  const trigger = await user.see('.chat-contextmenu.active .submenu-trigger', 'Tacos');
+  trigger.dispatchEvent(new MouseEvent('mouseenter'));
+  await user.click('.chat-contextmenu-submenu.active .btn-menu-item', 'Delete Option');
+  expect((await server.request('messages.deletePollAnswer')).params.option).toEqual(option.option);
+  await user.gone('.poll-message-content button[aria-label="Tacos"]');
+
   await user.contextMenu('.poll-message-content', 'Lunch?');
   await user.click('#bubble-contextmenu.active .btn-menu-item', 'Stop Poll');
   await server.request('messages.editMessage');

@@ -1,6 +1,7 @@
 import {createManagerService} from '../transport';
 
 export const pollsBindings = Object.freeze({
+  deleteAnswer: ['appMessagesManager', 'deletePollAnswer'],
   addPollAnswer: ['appPollsManager', 'addPollAnswer', ({message, text, media}) => [message, text, media]],
   getPoll: ['appPollsManager', 'getPoll'],
   getPollVoteRestriction: ['appPollsManager', 'getPollVoteRestriction'],

@@ -84,6 +84,7 @@ export default function readLimits(appConfig = {}, config = {}, isPremium = fals
     paidPostStars:                appConfig.stars_paid_post_amount_max ?? DEFAULT_SESSION_LIMITS.paidPostStars,
     paidReactionStars:            appConfig.stars_paid_reaction_amount_max ?? DEFAULT_SESSION_LIMITS.paidReactionStars,
     passkeys:                     appConfig.passkeys_account_passkeys_max ?? DEFAULT_SESSION_LIMITS.passkeys,
+    pollAnswerDeletePeriod:       appConfig.poll_answer_delete_period ?? DEFAULT_SESSION_LIMITS.pollAnswerDeletePeriod,
     pollAnswers:                  appConfig.poll_answers_max ?? DEFAULT_SESSION_LIMITS.pollAnswers,
     pollClosePeriod:              appConfig.poll_close_period_max ?? DEFAULT_SESSION_LIMITS.pollClosePeriod,
     pollCountries:                appConfig.poll_countries_max ?? DEFAULT_SESSION_LIMITS.pollCountries,

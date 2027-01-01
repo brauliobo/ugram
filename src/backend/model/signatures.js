@@ -903,6 +903,7 @@ export const MODEL_SIGNATURES = {
     isShuffleAnswers: ['poll?'],
     isHideResultsUntilClose: ['poll?'],
     isSubscribersOnly: ['poll?'],
+    answerAuthor: ['any?'],
     isPollAnswer: ['any?'],
     canViewResultsStats: ['pollResults?'],
     voteRestrictionPeerId: ['message?'],

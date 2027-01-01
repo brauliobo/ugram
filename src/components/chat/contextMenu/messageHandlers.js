@@ -132,6 +132,29 @@ export async function createPollAnswerSubmenu(ctx, {middleware}) {
       onClick: () => copyTextToClipboard(pollAnswer.text.text)
     },
     {
+      icon: 'delete',
+      text: 'Chat.Poll.DeleteOption',
+      danger: true,
+      verify: () => {
+        const {poll} = message.media;
+        if(!backend.supports('polls') || !pollAnswer.date || backend.model.poll.isClosed(poll)) return false;
+        return backend.model.poll.isCreator(poll) ||
+          (backend.model.poll.answerAuthor(pollAnswer) === backend.session.peekMyId() &&
+            Date.now() / 1000 - pollAnswer.date < backend.session.peekLimits().pollAnswerDeletePeriod);
+      },
+      onClick: async() => {
+        try {
+          await backend.polls.deleteAnswer({
+            peerId: message.peerId,
+            mid: backend.model.message.id(message),
+            option: pollAnswer.option
+          });
+        } catch{
+          toastNew({langPackKey: 'Error.AnError'});
+        }
+      }
+    },
+    {
       icon: 'link',
       text: 'Chat.Poll.CopyOptionLink',
       verify: () => canCopyLink,

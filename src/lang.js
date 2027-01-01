@@ -3979,6 +3979,7 @@ const lang = {
     'Chat.Poll.EndsIn': 'ends in %s',
     'Chat.Poll.OptionAdded': '%s added **%s** to the poll',
     'Chat.Poll.OptionAddedMe': 'You added **%s** to the poll',
+    'Chat.Poll.DeleteOption': 'Delete Option',
     'Chat.Poll.OptionDeleted': '%s deleted **%s** from the poll',
     'Chat.Poll.OptionDeletedMe': 'You deleted **%s** from the poll',
     'Chat.Poll.ReplyToOption': 'Reply to Poll Option',
