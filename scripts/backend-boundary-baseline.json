@@ -5,10 +5,10 @@
   "ui_mtproto_import": 5,
   "ui_layer_import": 0,
   "ui_root_scope_events": 3,
-  "ui_tl_constructor_literal": 304,
+  "ui_tl_constructor_literal": 301,
   "ui_tl_discriminator_read": 42,
   "ui_tl_field_access": 19,
-  "ui_tl_field_name": 437,
+  "ui_tl_field_name": 435,
   "backend_imports_ui": 0,
   "backend_contract_imports_provider": 0,
   "ui_backend_domain_alias": 4
