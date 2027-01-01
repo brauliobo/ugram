@@ -1,32 +1,32 @@
+import {randomBytes} from '@helpers/random';
 import { AppManager } from '@appManagers/manager';
 import getServerMessageId from '@appManagers/utils/messageId/getServerMessageId';
 import isEphemeralMessageId from '@appManagers/utils/messageId/isEphemeralMessageId';
 import makeError from '@helpers/makeError';
 export default class AppGamesManager extends AppManager {
-    getEmojiGameInfo({overwrite = false} = {}) {
-        if (!overwrite && this.emojiGameInfo) {
-            return Promise.resolve(this.emojiGameInfo);
-        }
-        if (!overwrite && this.emojiGameInfoPromise) {
-            return this.emojiGameInfoPromise;
-        }
-        const promise = this.apiManager.invokeApiSingleProcess({
-            method: 'messages.getEmojiGameInfo',
-            params: {},
-            options: {
-                cacheKey: 'emoji-game-info',
-                overwrite
-            }
-        }).then((result) => {
-            this.emojiGameInfo = result;
-            return result;
-        });
-        this.emojiGameInfoPromise = promise;
-        return promise.finally(() => {
-            if (this.emojiGameInfoPromise === promise) {
-                this.emojiGameInfoPromise = undefined;
-            }
-        });
+    async getEmojiGameInfo() {
+        const info = await this.apiManager.invokeApiSingle('messages.getEmojiGameInfo', {});
+        if(info._ === 'messages.emojiGameUnavailable') return;
+        const config = await this.apiManager.getAppConfig();
+        return {
+            round: info.game_hash,
+            previous: info.prev_stake,
+            streak: info.current_streak,
+            playsLeft: info.plays_left,
+            returns: info.params.slice(0, 7).map(value => value / 1000),
+            minimum: config.ton_stakedice_stake_amount_min ?? 100000000,
+            maximum: config.ton_stakedice_stake_amount_max ?? 50000000000,
+            presets: config.ton_stakedice_stake_suggested_amounts ?? [1e8, 1e9, 2e9, 5e9, 1e10, 2e10]
+        };
+    }
+    rollDice({round, amount, options}) {
+        const inputMedia = amount ? {
+            _: 'inputMediaStakeDice',
+            game_hash: round,
+            ton_amount: amount,
+            client_seed: randomBytes(32)
+        } : {_: 'inputMediaDice', emoticon: '🎲'};
+        return this.appMessagesManager.sendOther({...options, inputMedia});
     }
     saveGame(game, mediaContext) {
         if (!game || game._ !== 'game')

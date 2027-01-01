@@ -57,6 +57,8 @@ export const messagesBindings = Object.freeze({
   sendSavedMusic: ['appMessagesManager', 'sendOther'],
   sendStory: ['appMessagesManager', 'sendOther'],
   sendScheduledNow: ['appMessagesManager', 'sendScheduledMessages'],
+  getDiceGame: ['appGamesManager', 'getEmojiGameInfo'],
+  rollDice: ['appGamesManager', 'rollDice'],
   sendText: ['appMessagesManager', 'sendText'],
   setTyping: ['appMessagesManager', 'setTyping', ({peerId, action, force, threadId}) => [peerId, action, force, threadId]],
   transcribeAudio: ['appMessagesManager', 'transcribeAudio'],

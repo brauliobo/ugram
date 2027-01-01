@@ -1,3 +1,4 @@
+import {MINIMAL_TGS} from './reactions';
 import {mediaOf} from './media';
 import {makeWebp} from './mediaBytes';
 
@@ -274,9 +275,9 @@ export class StickerStore {
     const access_hash = String(Number(id) * 6971);
     const inputSet = {_: 'inputStickerSetDice', emoticon};
     const media = mediaOf(this.world);
-    const bytes = makeWebp({width: 64, height: 64});
+    const bytes = MINIMAL_TGS;
     const documents = Array.from({length: 7}, () => media.registerDocument({
-      mimeType: 'image/webp',
+      mimeType: 'application/x-tgsticker',
       bytes,
       width: 512,
       height: 512,
@@ -284,7 +285,7 @@ export class StickerStore {
       stripped: true,
       attributes: [
         {_: 'documentAttributeImageSize', w: 512, h: 512},
-        {_: 'documentAttributeFilename', file_name: 'dice.webp'},
+        {_: 'documentAttributeFilename', file_name: 'AnimatedSticker.tgs'},
         {_: 'documentAttributeSticker', pFlags: {}, alt: emoticon, stickerset: inputSet}
       ]
     }));

@@ -1,3 +1,4 @@
+import showDiceGame from '@components/popups/diceGame';
 import {albumMessageIds, mainAlbumMessage} from '@/ui/messages/album';
 import {findUpAvatar} from '@components/avatarNew';
 import showChatToast from '@components/chat/chatToast';
@@ -291,21 +292,30 @@ export const BubblesInteractionsMixin = {
                 attachmentDiv) {
                 const canSend = await this.chat.canSend(ChatRight.SEND_STICKERS);
                 const emoticon = bubble.dataset.dice;
-                setTimeout(() => {
-                    const {close} = showTooltip({
-                        element: attachmentDiv,
-                        container: this.container,
-                        vertical: 'top',
-                        textElement: i18n(canSend ? 'Dice.Tooltip' : 'Dice.Tooltip.CantSend', [
-                            wrapEmojiText(emoticon),
-                            canSend ? anchorCallback(() => {
-                                close();
-                                backend.messages.sendText(Object.assign(Object.assign({}, this.chat.getMessageSendingParams()), {text: emoticon}));
-                            }) : undefined
-                        ]),
-                        auto: true
+                if(canSend && emoticon === '🎲' && backend.supports('payments.stars')) {
+                    const options = this.chat.getMessageSendingParams();
+                    const game = await backend.messages.getDiceGame().catch(() => {
+                        toastNew({langPackKey: 'Error.AnError'});
                     });
-                }, 0);
+                    if(!attachmentDiv.isConnected) return;
+                    if(game) {
+                        showDiceGame(game, options);
+                        return;
+                    }
+                }
+                const {close} = showTooltip({
+                    element: attachmentDiv,
+                    container: this.container,
+                    vertical: 'top',
+                    textElement: i18n(canSend ? 'Dice.Tooltip' : 'Dice.Tooltip.CantSend', [
+                        wrapEmojiText(emoticon),
+                        canSend ? anchorCallback(() => {
+                            close();
+                            backend.messages.sendText(Object.assign(Object.assign({}, this.chat.getMessageSendingParams()), {text: emoticon}));
+                        }) : undefined
+                    ]),
+                    auto: true
+                });
                 return;
             }
             // ! Trusted - due to audio autoclick

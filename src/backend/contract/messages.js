@@ -16,6 +16,8 @@ export const messagesContract = defineDomainContract({
     deleteScheduled: command({feature: 'messages.schedule'}),
     clearHistory: command({feature: 'core', params: ['{peerId, participantPeerId?, justClear?, revoke?}']}),
     edit: command({feature: 'core', params: ['{peerId, messageId, scheduled?, text?, entities?, media?, attachment?}']}),
+    getDiceGame: query({feature: 'payments.stars'}),
+    rollDice: command({feature: 'payments.stars'}),
     sendMedia: command({
       feature: 'core',
       params: [
