@@ -125,6 +125,12 @@ export function createGroupCallController(options) {
     if(String(instance.id) === String(groupCallId)) void updateParticipant(participant);
   }
 
+  async function onTracks({peerId}) {
+    if(disposed || !peerId) return;
+    const participant = await instance.getParticipantByPeerId(peerId);
+    if(!disposed && participant) await updateParticipant(participant);
+  }
+
   function onGroupCallUpdate(groupCall) {
     if(String(instance.id) === String(groupCall.id)) {
       instance.groupCall = groupCall;
@@ -144,6 +150,7 @@ export function createGroupCallController(options) {
   function start() {
     instance.addEventListener('state', sync);
     instance.addEventListener('pinned', sync);
+    instance.addEventListener('tracks', onTracks);
     if(instance.e2e) instance.addEventListener('e2eStatus', onE2eStatus);
     unsubscribes = [
       eventSource.on(BACKEND_EVENTS.GROUP_CALL_PARTICIPANT, onParticipant),
@@ -160,6 +167,7 @@ export function createGroupCallController(options) {
     disposed = true;
     instance.removeEventListener('state', sync);
     instance.removeEventListener('pinned', sync);
+    instance.removeEventListener('tracks', onTracks);
     if(instance.e2e) instance.removeEventListener('e2eStatus', onE2eStatus);
     unsubscribes.forEach((unsubscribe) => unsubscribe());
     for(const row of participants.values()) {

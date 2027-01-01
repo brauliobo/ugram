@@ -260,9 +260,6 @@ export class AppChatsManager extends AppManager {
             accountNumber: this.getAccountNumber()
         });
     }
-    announceChat(chatId) {
-        this.rootScope.dispatchEvent('chat_update', chatId);
-    }
     getChat(id) {
         return this.chats[id];
     }

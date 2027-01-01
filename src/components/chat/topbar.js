@@ -23,6 +23,7 @@ import setBadgeContent from '@helpers/setBadgeContent';
 import createBadge from '@helpers/createBadge';
 import {ChatType} from '@components/chat/chatType';
 import showRtmpStartStreamPopup from '@components/rtmp/adminPopup';
+import groupCallsController from '@lib/calls/groupCallsController';
 import {createTopbarPlates} from '@components/chat/topbarPlates';
 import {createAutoDeleteIcon} from '@components/autoDeleteIcon';
 import {mountChatTopbarShell} from '@components/chat/topbarVue';
@@ -328,6 +329,11 @@ export default class ChatTopbar {
         this.verifyButtons();
       }
     }));
+    this.listenerSetter.add(groupCallsController)('instance', () => {
+      if(this.chat.isAnyGroup || this.chat.isBroadcast) {
+        this.verifyButtons();
+      }
+    });
     this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.CHAT_REQUESTS, ({chatId, recentRequesters, requestsPending}) => {
       if(this.peerId !== chatId.toPeerId(true)) {
         return;

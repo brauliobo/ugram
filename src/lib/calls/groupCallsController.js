@@ -66,9 +66,7 @@ export class GroupCallsController extends EventListenerBase {
     }
     setCurrentGroupCall(groupCall) {
         this.currentGroupCall = groupCall;
-        if (groupCall) {
-            this.dispatchEvent('instance', groupCall);
-        }
+        this.dispatchEvent('instance', groupCall);
     }
     startConnectingSound() {
         this.stopConnectingSound();
@@ -139,7 +137,6 @@ export class GroupCallsController extends EventListenerBase {
                     this.setCurrentGroupCall(null);
                     this.stopConnectingSound();
                     this.audioAsset.play({ name: 'end' });
-                    void backend.calls.announceGroupCallChat(currentGroupCall.chatId);
                 }
             });
             currentGroupCall.groupCall = await backend.calls.getGroupCallFull(groupCallId);
