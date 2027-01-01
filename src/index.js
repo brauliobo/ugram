@@ -5,8 +5,6 @@ import { IS_STICKY_INPUT_BUGGED } from '@helpers/dom/fixSafariStickyInputFocusin
 import loadFonts from '@helpers/dom/loadFonts';
 import IS_EMOJI_SUPPORTED from '@environment/emojiSupport';
 import { IS_ANDROID, IS_APPLE, IS_APPLE_MOBILE, IS_FIREFOX, IS_MOBILE, IS_SAFARI } from '@environment/userAgent';
-import '@/materialize.scss';
-import '@/scss/style.scss';
 import pause from '@helpers/schedulers/pause';
 import setWorkerProxy from '@helpers/setWorkerProxy';
 import toggleAttributePolyfill from '@helpers/dom/toggleAttributePolyfill';

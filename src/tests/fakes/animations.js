@@ -9,6 +9,7 @@ export function installAnimations() {
       const finished = Promise.resolve().then(() => anim);
       anim = {
         finished,
+        effect: {getComputedTiming: () => ({progress: null})},
         cancel() {},
         finish() {},
         play() {},

@@ -1,3 +1,4 @@
+import {moveRow} from '@components/chatlistMotion';
 import {appSettingsSource} from '@stores/appSettings';
 import {getCurrentAccount} from '@lib/accounts/getCurrentAccount';
 import {simulateClickEvent} from '@helpers/dom/clickEvent';
@@ -684,6 +685,12 @@ function finalizeDismissColdStartDom({restoreAuthState = false} = {}) {
   const splash = document.getElementById('ugram-cold-splash');
   const legacyOverlay = document.getElementById('ugram-cold-snapshot');
   const styleEl = document.getElementById('ugram-cold-style');
+  const positions = new Map();
+  if(shell && !restoreAuthState) {
+    for(const row of shell.querySelectorAll('.chatlist-chat[data-peer-id], .ugram-cold-row[data-cold-peer-id]')) {
+      positions.set(row.dataset.peerId || row.dataset.coldPeerId, row.getBoundingClientRect().top);
+    }
+  }
   const hadSnapshot = Boolean(shell || splash || legacyOverlay || document.body?.dataset?.ugramColdSnapshot === '1');
   try {
     onBeforeDismissCallback?.();
@@ -699,6 +706,14 @@ function finalizeDismissColdStartDom({restoreAuthState = false} = {}) {
   }
   if(styleEl) {
     styleEl.remove();
+  }
+  if(positions.size) {
+    const rows = getSortedVisibleChatlistRows(document.getElementById('chatlist-container'));
+    const targets = rows.map((row) => row.getBoundingClientRect().top);
+    rows.forEach((row, index) => {
+      const from = positions.get(row.dataset.peerId);
+      if(from !== undefined) moveRow(row, from, targets[index]);
+    });
   }
   if(document.body?.dataset?.ugramColdSnapshot) {
     delete document.body.dataset.ugramColdSnapshot;

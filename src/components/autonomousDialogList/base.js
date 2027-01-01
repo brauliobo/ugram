@@ -181,31 +181,12 @@ export class AutonomousDialogListBase {
         if(!dialogs?.length || !canFinish()) {
             return;
         }
-        let pendingItems = [];
-        let flushScheduled = false;
-        const flushPending = () => {
-            flushScheduled = false;
-            if(!pendingItems.length || !canFinish()) {
-                pendingItems = [];
-                return;
-            }
-            const batch = pendingItems;
-            pendingItems = [];
+        const batch = await Promise.all(dialogs.map((dialog) =>
+            this.sortedList.createItemForKey(this.getDialogKey(dialog), dialog)
+        ));
+        if(canFinish()) {
             commit(batch, totalCount);
-        };
-        await Promise.all(dialogs.map(async(dialog) => {
-            const key = this.getDialogKey(dialog);
-            const item = await this.sortedList.createItemForKey(key, dialog);
-            if(!canFinish()) {
-                return;
-            }
-            pendingItems.push(item);
-            if(!flushScheduled) {
-                flushScheduled = true;
-                queueMicrotask(flushPending);
-            }
-        }));
-        flushPending();
+        }
     }
     async addDialogsIncrementally(dialogs, {
         canFinish = () => true,

@@ -1,3 +1,4 @@
+import {moveRow, rowPosition} from '@components/chatlistMotion';
 import {getInterfaceScaleFactor, INTERFACE_SCALE_CHANGE_EVENT} from '@helpers/interfaceAppearance';
 
 function getItemHeight(value) {
@@ -17,7 +18,6 @@ export default function VerticalVirtualList(props = {}) {
   let needsReconcile = false;
   let scrollRaf = 0;
   let lastListHeight = -1;
-  const getItemRenderKey = props.getItemRenderKey;
 
   list.className = props.class || '';
   if(props.ref) {
@@ -86,6 +86,7 @@ export default function VerticalVirtualList(props = {}) {
       const visible = props.onVisibleItemsChange ? new Set() : null;
       const stale = [];
       const activeElements = new Set();
+      const previousTops = new Map();
 
       // Phase 1: detach stale/out-of-range indices from `rendered` before mounting,
       // deferring DOM removal until Phase 3 so reused DOM elements moving across
@@ -98,8 +99,10 @@ export default function VerticalVirtualList(props = {}) {
           continue;
         }
         const item = readItem(items, index);
-        const renderKey = getItemRenderKey?.({idx: index, item});
-        if(record.item !== item || record.renderKey !== renderKey) {
+        if(record.item !== item) {
+          if(record.item && props.animate) {
+            previousTops.set(record.item.id, rowPosition(record.element, record.top));
+          }
           rendered.delete(index);
           stale.push([index, record]);
         }
@@ -119,21 +122,18 @@ export default function VerticalVirtualList(props = {}) {
           activeElements.add(existing.element);
           continue;
         }
-        const renderKey = getItemRenderKey?.({idx: index, item});
-        const element = props.ListItem({
-          idx: index,
-          item,
-          top,
-          animating: !!props.animate
-        });
+        const element = props.ListItem({idx: index, item, top});
         if(!element) {
           continue;
         }
         element.style.top = `${top}px`;
-        rendered.set(index, {element, item, renderKey, top});
+        rendered.set(index, {element, item, top});
         activeElements.add(element);
         if(element.parentElement !== list) {
           list.append(element);
+        }
+        if(item && previousTops.has(item.id)) {
+          moveRow(element, previousTops.get(item.id), top);
         }
       }
 

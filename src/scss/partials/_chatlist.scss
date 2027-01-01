@@ -625,6 +625,11 @@ ul.chatlist {
   }
 }
 
+.virtual-chatlist-item {
+  position: absolute !important;
+  width: 100%;
+}
+
 .virtual-chatlist {
   position: relative;
   margin: 0 var(--ds-space-2) !important;

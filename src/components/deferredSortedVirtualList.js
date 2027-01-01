@@ -1,19 +1,8 @@
 import {DIALOG_LIST_ROW_HEIGHT} from '@components/autonomousDialogList/constants';
 import LoadingDialogSkeleton from '@components/loadingDialogSkeleton';
 import VerticalVirtualList from '@components/verticalVirtualList';
-import styles from '@components/deferredSortedVirtualList.module.scss';
 
 const EXTRA_ITEMS_TO_KEEP = 50;
-
-export function getNextRevealIdx(queued) {
-  let max = -1;
-  for(const idx of queued) {
-    if(idx > max) {
-      max = idx;
-    }
-  }
-  return max < 0 ? null : max + 1;
-}
 
 export const createDeferredSortedVirtualList = (args) => {
   const {
@@ -38,12 +27,9 @@ export const createDeferredSortedVirtualList = (args) => {
   let sortedItemsCache = null;
   let totalCount = 0;
   let wasAtLeastOnceFetched = false;
-  let revealIdx = Infinity;
   let blockedAnimationCount = 0;
   let disposed = false;
   let shrinkTimeout;
-  let revealTimeout;
-  const queuedToBeRevealed = new Set();
   const renderedItems = new Map();
 
   const compareItems = (a, b) => {
@@ -93,38 +79,13 @@ export const createDeferredSortedVirtualList = (args) => {
     }
   };
   const setListLength = () => onListLengthChange?.();
-  const requestReveal = (index) => {
-    queuedToBeRevealed.add(index);
-    if(revealTimeout !== undefined) {
-      return;
-    }
-    revealTimeout = self.setTimeout(() => {
-      revealTimeout = undefined;
-      const next = getNextRevealIdx(queuedToBeRevealed);
-      queuedToBeRevealed.clear();
-      if(next !== null) {
-        revealIdx = Math.max(revealIdx, next);
-        list.refresh?.();
-      }
-    }, 1000 / 60 / 2);
-  };
-  const isItemRevealed = (index) => index < revealIdx;
   const discardAndRemoveRendered = (discarded) => discard(discarded);
   const createListItem = (listItem, index) => {
-    if(!listItem || !isItemRevealed(index)) {
-      if(!listItem) {
-        requestItemForIdx?.(Math.max(0, index - pinnedItems.length), items.length);
-      } else {
-        requestReveal(index);
-      }
-      return LoadingDialogSkeleton({class: styles.Item, style: {top: `${index * itemHeight}px`}, seed: index, size: itemSize, noAvatar});
+    if(!listItem) {
+      requestItemForIdx?.(Math.max(0, index - pinnedItems.length), items.length);
+      return LoadingDialogSkeleton({seed: index, size: itemSize, noAvatar});
     }
-    const element = getItemElement(listItem.value, listItem.id);
-    if(!element) {
-      return element;
-    }
-    element.classList.add(styles.Item);
-    return element;
+    return getItemElement(listItem.value, listItem.id);
   };
   const virtualListProps = {
     ref: (element) => {
@@ -140,7 +101,6 @@ export const createDeferredSortedVirtualList = (args) => {
     scrollableHost: scrollable,
     thresholdPadding: itemHeight * 4,
     extraPaddingBottom,
-    getItemRenderKey: ({idx}) => isItemRevealed(idx),
     onItemUnmount: (index, item, element) => {
       if(renderedItems.get(index)?.element === element) {
         renderedItems.delete(index);
@@ -156,10 +116,10 @@ export const createDeferredSortedVirtualList = (args) => {
         }
       }
     },
-    ListItem: ({idx, item, top}) => {
+    ListItem: ({idx, item}) => {
       const element = createListItem(item, idx);
       if(element) {
-        element.style.top = `${top}px`;
+        element.classList.add('virtual-chatlist-item');
         renderedItems.set(idx, {item, element});
       }
       return element;
@@ -289,8 +249,6 @@ export const createDeferredSortedVirtualList = (args) => {
     invalidateSortedCache();
     totalCount = 0;
     wasAtLeastOnceFetched = false;
-    revealIdx = Infinity;
-    queuedToBeRevealed.clear();
     discardAndRemoveRendered(discarded);
     refresh();
   };
@@ -313,7 +271,6 @@ export const createDeferredSortedVirtualList = (args) => {
       itemsById.delete(discarded[i].id);
     }
     sortedItemsCache = items;
-    revealIdx = Math.min(revealIdx, pinnedItems.length + toKeep);
     discardAndRemoveRendered(discarded);
     onListShrinked?.();
     refresh();
@@ -335,7 +292,6 @@ export const createDeferredSortedVirtualList = (args) => {
     }
     disposed = true;
     clearTimeout(shrinkTimeout);
-    clearTimeout(revealTimeout);
     virtualList.destroy?.();
     discardAndRemoveRendered([...pinnedItems, ...items]);
     itemsById.clear();
@@ -367,7 +323,6 @@ export const createDeferredSortedVirtualList = (args) => {
         return;
       }
       wasAtLeastOnceFetched = value;
-      revealIdx = value ? pinnedItems.length + items.length : Infinity;
       refresh();
     },
     blockAnimation: () => {
