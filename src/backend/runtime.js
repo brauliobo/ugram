@@ -14,11 +14,13 @@ const providerViews = new WeakMap();
 const activeAccountRefs = new Map();
 
 const EMPTY_LIST = Object.freeze([]);
+const LOCKED_STORY = Object.freeze({cantPin: true, cantDelete: true});
 
 const FACT_ANSWERS = Object.freeze({
   false: () => false,
   undefined: () => undefined,
-  emptyList: () => EMPTY_LIST
+  emptyList: () => EMPTY_LIST,
+  lockedStory: () => LOCKED_STORY
 });
 
 function unsupported(providerId, feature, called) {

@@ -1,4 +1,4 @@
-import {StoryKind} from '@backend/model/kinds.js';
+import {StoryKind, StoryRight} from '@backend/model/kinds.js';
 import hasChatRights from '@appManagers/utils/chats/hasRights';
 
 const STORY_KIND_MAP = Object.freeze({
@@ -17,14 +17,14 @@ function hasStoryRights(peer, story, right, myId) {
   const canDelete = hasChatRights(peer, 'delete_stories');
   const isMyStory = !!story?.pFlags?.out;
   switch(right) {
-    case 'send':
+    case StoryRight.SEND:
       return canPost;
-    case 'edit':
+    case StoryRight.EDIT:
       return !isMyStory ? canEdit : canPost;
-    case 'delete':
+    case StoryRight.DELETE:
       return !isMyStory ? canDelete : canPost;
-    case 'archive':
-    case 'pin':
+    case StoryRight.ARCHIVE:
+    case StoryRight.PIN:
       return canEdit;
     default:
       return false;
@@ -53,8 +53,8 @@ export default Object.freeze({
     let cantPin = !stories?.length;
     let cantDelete = !stories?.length;
     for(const story of stories || []) {
-      if(!cantPin) cantPin = !hasStoryRights(peer, story, 'pin', myId);
-      if(!cantDelete) cantDelete = !hasStoryRights(peer, story, 'delete', myId);
+      if(!cantPin) cantPin = !hasStoryRights(peer, story, StoryRight.PIN, myId);
+      if(!cantDelete) cantDelete = !hasStoryRights(peer, story, StoryRight.DELETE, myId);
       if(cantPin && cantDelete) break;
     }
     return {cantPin, cantDelete};

@@ -79,8 +79,8 @@ export class StoriesSelection {
       ids.length ? backend.stories.getByIds({peerId, storyIds: ids}) : []
     ]);
     const result = backend.model.story.canModify(stories, peer, backend.session.peekMyId());
-    this.cantPin = result?.cantPin ?? true;
-    this.cantDelete = result?.cantDelete ?? true;
+    this.cantPin = result.cantPin;
+    this.cantDelete = result.cantDelete;
   }
 
   async onDeleteStoriesClick(ids, peerId) {

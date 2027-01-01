@@ -697,13 +697,6 @@ export default class AppStoriesManager extends AppManager {
     getByIds({peerId, storyIds, force} = {}) {
         return Promise.all((storyIds || []).map((id) => this.getStoryById(peerId, id, force)));
     }
-    getStoriesById(peerId, ids, overwrite) {
-        const arr = ids.map((id) => {
-            return this.getStoryById(peerId, id, overwrite);
-        });
-        const hasPromise = arr.some((item) => item instanceof Promise);
-        return hasPromise ? Promise.all(arr) : arr;
-    }
     handleDeletedStory(cache, id) {
         cache.deleted.add(id);
         const storyItem = cache.storiesMap.get(id);

@@ -665,7 +665,9 @@ export const MODEL_SIGNATURES = {
     hasMore: ['storiesResult?'],
     stealthMode: ['stealthMode?'],
     albumId: ['storyAlbum?'],
-    maxReadId: ['peerStories?']
+    maxReadId: ['peerStories?'],
+    hasRights: ['peer?', 'story?', null],
+    canModify: []
   },
 
   gift: {

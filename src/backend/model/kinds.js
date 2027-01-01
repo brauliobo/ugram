@@ -516,6 +516,14 @@ export const StoryKind = Object.freeze({
   EMPTY: 'empty'
 });
 
+export const StoryRight = Object.freeze({
+  SEND: 'send',
+  EDIT: 'edit',
+  DELETE: 'delete',
+  PIN: 'pin',
+  ARCHIVE: 'archive'
+});
+
 export const GiftKind = Object.freeze({
   REGULAR: 'regular',
   UNIQUE: 'unique',

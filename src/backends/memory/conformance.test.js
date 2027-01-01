@@ -283,7 +283,7 @@ describe('model of a network without a feature', () => {
   const undeclared = Object.entries(FEATURE_MODEL).filter(([feature]) => !declared.has(feature));
 
   it('answers every fact as the contract declares it', () => {
-    const answers = {false: false, undefined: undefined, emptyList: []};
+    const answers = {false: false, undefined: undefined, emptyList: [], lockedStory: {cantPin: true, cantDelete: true}};
     for(const [, domains] of undeclared) {
       for(const [domain, {build, ...facts}] of Object.entries(domains)) {
         for(const [answer, names] of Object.entries(facts)) {

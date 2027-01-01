@@ -1,4 +1,5 @@
 import backend, {BACKEND_EVENTS} from '@backend';
+import {StoryRight} from '@backend/model';
 
 const PAGE_SIZE = 30;
 
@@ -119,8 +120,8 @@ export function createMyStoriesController(options) {
     if(disposed || generation !== selectionGeneration)
       return;
     const capabilities = backend.model.story.canModify(selectedStories(), peer, backend.session.peekMyId());
-    canPin = !(capabilities?.cantPin ?? true);
-    canDelete = !(capabilities?.cantDelete ?? true);
+    canPin = !capabilities.cantPin;
+    canDelete = !capabilities.cantDelete;
     emit();
   };
 
@@ -385,16 +386,16 @@ export function createMyStoriesController(options) {
       emit();
     },
     moveSelected() {
-      return runMutation('pin', (ids) => backend.stories.togglePinnedStory(peerId, ids, isArchive));
+      return runMutation(StoryRight.PIN, (ids) => backend.stories.togglePinnedStory(peerId, ids, isArchive));
     },
     pinSelected(pin = true) {
-      return runMutation('pin', (ids) => backend.stories.toggleStoryPinnedToTop(peerId, ids, pin));
+      return runMutation(StoryRight.PIN, (ids) => backend.stories.toggleStoryPinnedToTop(peerId, ids, pin));
     },
     async deleteSelected(confirmDelete) {
       const stories = selectedStories();
-      if(!await can('delete', stories) || !await confirmDelete(stories.length))
+      if(!await can(StoryRight.DELETE, stories) || !await confirmDelete(stories.length))
         return false;
-      return runMutation('delete', (ids) => backend.stories.deleteStories(peerId, ids));
+      return runMutation(StoryRight.DELETE, (ids) => backend.stories.deleteStories(peerId, ids));
     },
     openStory(id, target) {
       const index = items.findIndex((story) => story.id === id);

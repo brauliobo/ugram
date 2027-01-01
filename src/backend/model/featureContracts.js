@@ -589,7 +589,8 @@ export const FEATURE_MODEL = {
         'isItem', 'isDeleted', 'isSkipped', 'isPinned', 'isNoForwards', 'isOut', 'isPublic', 'isCloseFriends',
         'isContacts', 'isSelectedContacts', 'isEdited', 'hasMore', 'hasRights'
       ],
-      undefined: ['kind', 'stealthMode', 'albumId', 'maxReadId', 'canModify']
+      undefined: ['kind', 'stealthMode', 'albumId', 'maxReadId'],
+      lockedStory: ['canModify']
     }
   },
   'telegram.dataCenters': {
