@@ -251,7 +251,7 @@ async function fetchMonthMedia(month) {
   lastDay.setHours(23, 59, 59, 999);
   try {
     const result = await backend.messages.getSearchCalendar({
-      filter: backend.model.input.searchFilter(SearchFilterKind.PHOTO_VIDEO),
+      filter: options.filter || backend.model.input.searchFilter(SearchFilterKind.PHOTO_VIDEO),
       offsetDate: Math.floor(lastDay.getTime() / 1000),
       peerId: options.peerId,
       threadId: options.threadId

@@ -349,8 +349,12 @@ export class MessagesSearchAndFetchingMixin {
           offset_id: getServerMessageId(offsetId),
           limit
       }).then((result) => {
-          this.rootScope.dispatchEvent('message_search_positions', {peerId, result});
-          return result;
+          const channelId = this.appPeersManager.isChannel(peerId) ? peerId.toChatId() : undefined;
+          return result.positions.map(({msg_id, date, offset}) => ({
+              messageId: this.appMessagesIdsManager.generateMessageId(msg_id, channelId),
+              date,
+              offset
+          }));
       });
   }
 

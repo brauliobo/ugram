@@ -35,6 +35,10 @@ export const messagesBindings = Object.freeze({
   getRichPage: ['appMessagesManager', 'getRichMessage'],
   getScheduled: ['appMessagesManager', 'listScheduled'],
   getSearchCounters: ['appMessagesManager', 'getSearchCounters', ({peerId, filters, canCache, threadId}) => [peerId, filters, canCache, threadId]],
+  getMediaPositions: ['appMessagesManager', 'getSearchResultsPositions'],
+  searchSentMedia: ['appMessagesManager', 'searchSentMedia', undefined, ({messages}) => ({
+    messages, history: messages.map((message) => message.mid), count: messages.length, isEnd: {top: true}
+  })],
   getSearchCalendar: ['appMessagesManager', 'getSearchResultsCalendar', ({cursor, ...rest}) => [{...rest, offsetId: cursor}]],
   getSponsored: ['appMessagesManager', 'getSponsoredMessage'],
   getTranscriptionState: ['appMessagesManager', 'getTranscriptionState'],

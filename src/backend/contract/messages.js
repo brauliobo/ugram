@@ -57,6 +57,8 @@ export const messagesContract = defineDomainContract({
       returns: 'MessageId[] or Message[] for requested IDs'
     }),
     getSearchCounters: query({feature: 'messages.search'}),
+    getMediaPositions: query({feature: 'messages.search'}),
+    searchSentMedia: query({feature: 'messages.search'}),
     getSearchCalendar: query({feature: 'messages.search'}),
     getSponsored: query({feature: 'ads'}),
     getTranscriptionState: query({feature: 'messages.transcribe'}),

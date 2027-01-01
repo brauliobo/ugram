@@ -52,6 +52,7 @@ import {
 } from '@components/appSearchSuper/tabLoaders';
 import {
   attachMediaFilterBar,
+  getSearchPage,
   canViewGroups,
   canViewMembers,
   canViewSaved,
@@ -482,6 +483,9 @@ export default class AppSearchSuper {
     if(pendingInputFilter !== state.inputFilter && this.tabs[pendingInputFilter] !== itemsTab) {
       delete this.tabs[pendingInputFilter];
     }
+    mediaTab.sentOnly = state.sentOnly;
+    this.historyStorage[state.inputFilter] = state.history;
+    this.usedFromHistory[state.inputFilter] = state.used;
     mediaTab.inputFilter = state.inputFilter;
     mediaTab.scroll = state.scroll;
     this.tabs[state.inputFilter] = itemsTab;
@@ -682,8 +686,7 @@ export default class AppSearchSuper {
         ),
         type === 'saved' ? {inputFilter: undefined, peerId: backend.session.peekMyId(), threadId: this.searchContext.peerId} : {}
       );
-      const {inputFilter: filter, offsetId: beforeId, ...query} = reqOptions;
-      const value = await backend.messages.getHistory({...query, filter, beforeId});
+      const value = await getSearchPage(mediaTab, reqOptions);
       let messages = value.messages;
       if(!messages && value.history) {
         messages = value.history.map((mid) => backend.messages.peek(reqOptions.peerId, mid));
@@ -856,6 +859,7 @@ export default class AppSearchSuper {
       if(mediaTab.inputFilter && mediaTab.inputFilter !== SearchFilterKind.PHOTO_VIDEO) {
         delete this.tabs[mediaTab.inputFilter];
       }
+      mediaTab.sentOnly = false;
       mediaTab.inputFilter = SearchFilterKind.PHOTO_VIDEO;
       this.mediaFilterCommittedInputFilter = mediaTab.inputFilter;
       this.tabs[mediaTab.inputFilter] = mediaTab.itemsTab;

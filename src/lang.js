@@ -1659,6 +1659,7 @@ const lang = {
     'GroupAddMembers': 'Add Members',
     'SendMessageTo': 'Add people...',
     // "SelectChat": "Select Chat",
+    'Search.SentMedia': 'Sent media',
     'JumpToDate': 'Jump to Date',
     'Caption': 'Caption',
     'Message': 'Message',

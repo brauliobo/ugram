@@ -185,6 +185,15 @@ export default {
     return messagesResult(context, peer, window(found, params), found.length);
   },
 
+  'messages.searchSentMedia'({q, filter, limit}, context) {
+    const {world, me} = context;
+    const sent = world.dialogPeers(me).flatMap((peer) => world.history(me, peer))
+    .filter((message) => message.fromId === me && message.message.toLowerCase().includes(q.toLowerCase()))
+    .sort((a, b) => b.date - a.date);
+    const found = filtered(sent, filter);
+    return messagesResult(context, undefined, found.slice(0, limit), found.length);
+  },
+
   'messages.searchGlobal'(params, context) {
     const {world, me} = context;
     const pFlags = params.pFlags || {};
