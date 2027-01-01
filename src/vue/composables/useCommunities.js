@@ -39,5 +39,5 @@ export default function useCommunities(options = {}) {
     return adapter.getJoinedCommunities();
   });
 
-  return {adapter, community, full, joinedCommunities, requests};
+  return {adapter, community, full, joinedCommunities, requests, revision};
 }

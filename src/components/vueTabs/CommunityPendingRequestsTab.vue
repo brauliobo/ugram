@@ -135,10 +135,15 @@ watch([() => snapshot.value.state?.nextCursor, () => snapshot.value.state?.loade
 watch(hasBulkActions, updateScrollableClass, {flush: 'post'});
 i18n.subscribe(() => languageVersion.value++, lifecycle);
 onMounted(async() => {
+  const mirroredRequests = communitySource.requests.value;
+  const initialState = props.initialState || (mirroredRequests?.loaded && {
+    ...mirroredRequests,
+    nextCursor: mirroredRequests.nextOffset
+  });
   const nextController = createCommunityPendingRequestsController({
     communityId: props.payload.communityId,
     initialCommunity: props.initialCommunity || communitySource.community.value,
-    initialState: props.initialState || communitySource.requests.value,
+    initialState,
     confirmAll,
     showUndo: props.showUndo || showCommunityPendingRequestUndo,
     showError,

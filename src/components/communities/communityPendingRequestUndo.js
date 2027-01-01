@@ -1,5 +1,5 @@
 import {i18n} from '@lib/langPack';
-import {toast} from '@components/toast';
+import {hideToast, toast} from '@components/toast';
 
 export default function showCommunityPendingRequestUndo(options) {
   const content = document.createElement('span');
@@ -10,6 +10,7 @@ export default function showCommunityPendingRequestUndo(options) {
     event.preventDefault();
     event.stopPropagation();
     options.onUndo();
+    hideToast();
   });
   content.append(i18n(options.reject ? 'Community.RequestDeclined' : 'Community.RequestAdded'), ' ', undo);
   toast(content, options.onCommit, 3000);

@@ -113,10 +113,14 @@ const avatarEdit = createAvatarEditor((payload) => {
 });
 
 i18n.subscribe(() => languageVersion.value++, lifecycle);
-watch([source.community, source.full], ([community, full]) => {
+watch([source.revision, source.community, source.full], ([, community, full]) => {
   if(!community || !full) return;
-  if(!snapshot.value) initialize({community, full});
-  else snapshot.value = {community, full};
+  const next = {
+    community: {...community},
+    full: {...full, linked_peers: full.linked_peers.map((item) => ({...item}))}
+  };
+  if(!snapshot.value) initialize(next);
+  else snapshot.value = next;
 }, {flush: 'post'});
 onMounted(async() => {
   controller = createCommunityEditController({communityId: props.payload.communityId, notify, close: () => props.tab.close(), onError: (error) => console.error('edit community error', error)});
