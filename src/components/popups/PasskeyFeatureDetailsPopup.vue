@@ -10,11 +10,7 @@ import PasscodeLottie from '@components/vueTabs/PasscodeLottie.vue';
 
 const props = defineProps({
   controller: {type: Object, required: true},
-  supported: {type: Boolean, required: true},
-  onClose: {type: Function, required: true},
-  onCreation: {type: Function, required: false},
-  onError: {type: Function, required: false},
-  staticVisuals: {type: Boolean, required: false}
+  popupProps: {type: Object, required: true}
 });
 const i18nAdapter = createI18nAdapter();
 const lifecycle = createAdapterLifecycle();
@@ -37,12 +33,12 @@ async function create() {
   loading.value = true;
   error.value = false;
   try {
-    const passkey = await props.controller.register();
-    props.onCreation?.(passkey);
-    props.onClose();
+    const passkey = await props.popupProps.passkeys.register();
+    props.popupProps.onCreation?.(passkey);
+    props.controller.hide();
   } catch(_) {
     error.value = true;
-    props.onError?.();
+    props.popupProps.onError?.();
   } finally {
     loading.value = false;
   }
@@ -54,8 +50,7 @@ onBeforeUnmount(() => lifecycle.dispose());
 <template lang="pug">
 .passkey-feature(data-testid="passkey-feature-popup" :aria-busy="loading")
   .passkey-feature-header
-    PasscodeLottie(v-if="!props.staticVisuals" name="key" :size="120")
-    .passkey-feature-placeholder(v-else aria-hidden="true") 🔑
+    PasscodeLottie(name="key" :size="120")
     h2.passkey-feature-title {{ t('Passkey.Title') }}
     p.passkey-feature-subtitle {{ t('Passkey.Subtitle') }}
   Stack.passkey-feature-rows(gap="xs" full-width)
@@ -76,7 +71,7 @@ onBeforeUnmount(() => lifecycle.dispose());
   )
   Stack.passkey-feature-footer(gap="sm" full-width)
     Button(
-      v-if="props.supported"
+      v-if="props.popupProps.supported"
       variant="primary"
       size="lg"
       full-width
@@ -91,8 +86,8 @@ onBeforeUnmount(() => lifecycle.dispose());
       full-width
       test-id="passkey-feature-cancel"
       :disabled="loading"
-      @click="props.onClose"
-    ) {{ t(props.supported ? 'Passkey.Skip' : 'Passkey.Unsupported') }}
+      @click="props.controller.hide()"
+    ) {{ t(props.popupProps.supported ? 'Passkey.Skip' : 'Passkey.Unsupported') }}
 </template>
 
 <style lang="scss">
@@ -105,10 +100,6 @@ onBeforeUnmount(() => lifecycle.dispose());
   flex-direction: column;
   align-items: center;
   text-align: center;
-}
-
-.passkey-feature-placeholder {
-  font-size: var(--ds-text-5xl);
 }
 
 .passkey-feature-title {

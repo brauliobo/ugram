@@ -17,9 +17,8 @@ class PasskeyPopup {
       closable: true,
       layoutComponent: PasskeyFeatureDetailsPopup,
       layoutProps: {
-        controller: options.controller,
+        passkeys: options.controller,
         supported: IS_WEB_AUTHN_SUPPORTED,
-        onClose: () => this.popup.hide(),
         onCreation: options.onCreation,
         onError: options.onError
       },

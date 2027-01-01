@@ -8,7 +8,7 @@ import Section from '@/vue/common/layout/Section.vue';
 import Stack from '@/vue/common/layout/Stack.vue';
 
 const props = defineProps({
-  authorization: {type: Object, required: true},
+  popupProps: {type: Object, required: true},
   controller: {type: Object, required: true}
 });
 const i18n = createI18nAdapter();
@@ -51,7 +51,7 @@ PopupLayout.auth-prevented(
     Stack.auth-prevented__header(direction="column" align="center" gap="xs")
       .auth-prevented__sticker(aria-hidden="true") ✋
       h2.auth-prevented__title(:id="`${controller.getSnapshot().testId}-title`") {{ i18n.t('UnconfirmedAuthDeniedTitle', [1]) }}
-      p.auth-prevented__subtitle {{ i18n.t('UnconfirmedAuthDeniedMessageSingle', [formatAuthorizationOrigin(authorization)]) }}
+      p.auth-prevented__subtitle {{ i18n.t('UnconfirmedAuthDeniedMessageSingle', [formatAuthorizationOrigin(popupProps.authorization)]) }}
   Section.auth-prevented__warning(variant="subtle" :padded="true") {{ i18n.t('UnconfirmedAuthDeniedWarning') }}
   template(#footer)
     Button.auth-prevented__close(
