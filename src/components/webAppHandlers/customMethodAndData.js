@@ -1,5 +1,6 @@
 import {dispatchWebViewEvent, getBotId} from './helpers';
 import backend from '@backend';
+import host from '@/host';
 
 function parseCustomMethodResult(rawResult) {
   if(rawResult === undefined) return undefined;
@@ -52,7 +53,7 @@ export function createCustomMethodAndDataHandlers(webApp) {
 
     web_app_device_storage_save_key: async({req_id, key, value} = {}) => {
       const botId = getBotId(webApp);
-      const error = await backend.bots.writeBotDeviceStorage(botId, key, value);
+      const error = await host.botStorage.set(botId, key, value);
       if(error) {
         dispatchWebViewEvent(webApp, 'device_storage_failed', {req_id, error});
       } else {
@@ -62,7 +63,7 @@ export function createCustomMethodAndDataHandlers(webApp) {
 
     web_app_device_storage_get_key: async({req_id, key} = {}) => {
       const botId = getBotId(webApp);
-      const value = await backend.bots.readBotDeviceStorage(botId, key);
+      const value = await host.botStorage.get(botId, key);
       dispatchWebViewEvent(webApp, 'device_storage_key_received', {
         req_id,
         value: value ?? null
@@ -71,7 +72,7 @@ export function createCustomMethodAndDataHandlers(webApp) {
 
     web_app_device_storage_clear: async({req_id} = {}) => {
       const botId = getBotId(webApp);
-      await backend.bots.clearBotDeviceStorage(botId);
+      await host.botStorage.clear(botId);
       dispatchWebViewEvent(webApp, 'device_storage_cleared', {req_id});
     },
 

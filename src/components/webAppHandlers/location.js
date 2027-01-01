@@ -3,6 +3,7 @@ import appSidebarRight from '@components/sidebarRight';
 import {appImManager} from '@lib/appImManagerInstance';
 import {dispatchWebViewEvent, getBotId, getBotPeerId} from './helpers';
 import backend from '@backend';
+import host from '@/host';
 
 const LOCATION_PERMISSION_KEY = 'locationPermission';
 
@@ -53,7 +54,7 @@ export function createLocationHandlers(webApp) {
           return;
         }
         const botId = getBotId(webApp);
-        const botPermission = await backend.bots.readBotInternalStorage(
+        const botPermission = await host.botStorage.getInternal(
           botId,
           LOCATION_PERMISSION_KEY
         );
@@ -66,7 +67,7 @@ export function createLocationHandlers(webApp) {
 
       web_app_open_location_settings: async() => {
         const botId = getBotId(webApp);
-        const botPermission = await backend.bots.readBotInternalStorage(
+        const botPermission = await host.botStorage.getInternal(
           botId,
           LOCATION_PERMISSION_KEY
         );
@@ -85,7 +86,7 @@ export function createLocationHandlers(webApp) {
         }
         const botId = getBotId(webApp);
         const botPeerId = getBotPeerId(webApp);
-        const botPermission = await backend.bots.readBotInternalStorage(
+        const botPermission = await host.botStorage.getInternal(
           botId,
           LOCATION_PERMISSION_KEY
         );
@@ -99,7 +100,7 @@ export function createLocationHandlers(webApp) {
           popup.addEventListener('finish', async(result) => {
             isPopupOpen = false;
             const allowed = !!result;
-            await backend.bots.writeBotInternalStorage(
+            await host.botStorage.setInternal(
               botId,
               LOCATION_PERMISSION_KEY,
               String(allowed)
