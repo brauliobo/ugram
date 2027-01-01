@@ -107,7 +107,7 @@ export function createChatInviteLinksController(options) {
             listener(getSnapshot());
             return () => listeners.delete(listener);
         },
-        async load() {
+        async load({fresh = false} = {}) {
                 var _a;
                 if (disposed)
                     return false;
@@ -115,15 +115,15 @@ export function createChatInviteLinksController(options) {
                 error = undefined;
                 emit();
                 try {
-                    const p = options.payload.p;
+                    const p = fresh ? undefined : options.payload.p;
                     const [loadedChat, chatFull, inviteResponse, revokedResponse, adminResponse] = await Promise.all([
                         backend.chats.getChat(options.payload.chatId),
                         (p === null || p === void 0 ? void 0 : p.chatFull) || backend.profile.getFull({ peerId: options.payload.chatId.toPeerId(true) }),
                         (p === null || p === void 0 ? void 0 : p.invites) || backend.invites.list({ peerId: options.payload.chatId.toPeerId(true), adminPeerId: options.payload.adminId }),
                         (p === null || p === void 0 ? void 0 : p.invitesRevoked) || backend.invites.list({ peerId: options.payload.chatId.toPeerId(true), adminPeerId: options.payload.adminId, revoked: true }),
-                        options.payload.adminId || !((_a = options.payload.p) === null || _a === void 0 ? void 0 : _a.adminsInvites) ?
+                        options.payload.adminId || !((_a = p) === null || _a === void 0 ? void 0 : _a.adminsInvites) ?
                             (options.payload.adminId ? undefined : backend.invites.getAdmins(options.payload.chatId.toPeerId(true))) :
-                            options.payload.p.adminsInvites
+                            p.adminsInvites
                     ]);
                     if (disposed)
                         return false;

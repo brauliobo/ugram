@@ -97,6 +97,9 @@ function deleteInvite(invite) {
 function deleteAllRevoked() {
     void controller.deleteAllRevoked();
 }
+function onRefresh() {
+    void controller.load({fresh: true});
+}
 let unsubscribe;
 peersAdapter.subscribe(() => {
     peerRevision.value++;
@@ -106,12 +109,14 @@ i18nAdapter.subscribe(() => {
 }, lifecycle);
 onMounted(() => {
     props.tab.container.classList.add('chat-folders-container', 'chat-discussion-container', 'chat-invite-links-container');
+    props.tab.eventListener?.addEventListener('refresh', onRefresh);
     unsubscribe = controller.subscribe((nextSnapshot) => {
         snapshot.value = nextSnapshot;
     });
     void controller.load();
 });
 onBeforeUnmount(() => {
+    props.tab.eventListener?.removeEventListener('refresh', onRefresh);
     unsubscribe === null || unsubscribe === void 0 ? void 0 : unsubscribe();
     controller.dispose();
     props.tab.container.classList.remove('chat-folders-container', 'chat-discussion-container', 'chat-invite-links-container');

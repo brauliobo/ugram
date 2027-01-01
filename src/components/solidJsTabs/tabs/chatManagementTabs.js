@@ -303,26 +303,36 @@ export const AppChatInviteLinkTab = scaffoldVueTabEventable({
   }
 });
 
-function openChatInviteEditor(slider, chatId, invite) {
+function openChatInviteEditor(slider, chatId, invite, onFinish) {
   const editor = slider.createTab(AppEditChatInviteLinkTab);
+  if(onFinish) {
+    editor.eventListener.addEventListener('finish', onFinish, {once: true});
+  }
   return editor.open({chatId, invite});
 }
 
-function openChatInviteDetail(slider, chatId, chatInvite) {
+function openChatInviteDetail(slider, chatId, chatInvite, onChanged) {
   const detail = slider.createTab(AppChatInviteLinkTab);
   const actions = {
     editLink: () => {
-      void openChatInviteEditor(slider, chatId, chatInvite);
+      void openChatInviteEditor(slider, chatId, chatInvite, () => {
+        onChanged?.();
+        detail.close();
+      });
     },
-    revokeLink: () => {
-      void backend.invites.edit({
+    revokeLink: async() => {
+      await backend.invites.edit({
         peerId: chatId.toPeerId(true),
         link: chatInvite.link,
         revoked: true
       });
+      onChanged?.();
+      detail.close();
     },
-    deleteLink: () => {
-      void backend.invites.delete(chatId.toPeerId(true), chatInvite.link);
+    deleteLink: async() => {
+      await backend.invites.delete(chatId.toPeerId(true), chatInvite.link);
+      onChanged?.();
+      detail.close();
     }
   };
   return detail.open({
@@ -337,17 +347,19 @@ export const AppChatInviteLinksTab = Object.assign(scaffoldVueTabEventable({
   title: 'InviteLinks',
   getComponentModule: () => import('@components/vueTabs/ChatInviteLinksTab.vue'),
   getComponentProps: function(payload) {
+    const notifyRefresh = () => this.eventListener.dispatchEvent('refresh');
     return {
       tab: createTabBridge(this, {
         container: this.container,
         content: this.content,
-        scrollable: {container: this.scrollable.container}
+        scrollable: {container: this.scrollable.container},
+        eventListener: this.eventListener
       }),
       payload,
       navigation: {
-        openInvite: (invite) => openChatInviteDetail(this.slider, payload.chatId, invite),
-        openEditor: (invite) => openChatInviteEditor(this.slider, payload.chatId, invite),
-        createInvite: () => openChatInviteEditor(this.slider, payload.chatId),
+        openInvite: (invite) => openChatInviteDetail(this.slider, payload.chatId, invite, notifyRefresh),
+        openEditor: (invite) => openChatInviteEditor(this.slider, payload.chatId, invite, notifyRefresh),
+        createInvite: () => openChatInviteEditor(this.slider, payload.chatId, undefined, notifyRefresh),
         openAdmin: (adminId) => {
           const constructor = this.constructor;
           return this.slider.createTab(constructor).open({
