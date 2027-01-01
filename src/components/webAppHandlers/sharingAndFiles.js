@@ -59,8 +59,8 @@ export function createSharingAndFilesHandlers(webApp) {
 
   const handleFileDownload = async(payload = {}) => {
     if(fileDownloadPending) return;
-    const {url, file_name} = payload;
-    if(!isValidHttpUrl(url) || typeof file_name !== 'string' || !file_name.trim()) {
+    const {url, fileName} = backend.model.keyboard.webViewDownload(payload);
+    if(!isValidHttpUrl(url) || typeof fileName !== 'string' || !fileName.trim()) {
       dispatchWebViewEvent(webApp, 'file_download_requested', {status: 'cancelled'});
       return;
     }
@@ -70,7 +70,7 @@ export function createSharingAndFilesHandlers(webApp) {
     try {
       const allowed = await backend.bots.checkBotDownloadFileParams({
         botId,
-        fileName: file_name,
+        fileName,
         url
       });
       if(!allowed) {
@@ -88,7 +88,7 @@ export function createSharingAndFilesHandlers(webApp) {
     const popup = PopupElement.createPopup(PopupPeer, 'popup-confirmation', {
       titleLangKey: 'BotDownloadPromptTitle',
       descriptionLangKey: 'BotDownloadPromptText',
-      descriptionLangArgs: [botTitleNode, file_name],
+      descriptionLangArgs: [botTitleNode, fileName],
       buttons: [
         {
           langKey: 'BotDownloadAccept',
@@ -101,7 +101,7 @@ export function createSharingAndFilesHandlers(webApp) {
                 url: 'web-app-ext:' + url,
                 accessHash: ''
               }),
-              fileName: file_name
+              fileName
             }).catch(() => {
               PopupElement.createPopup(PopupPeer, 'popup-confirmation', {
                 titleLangKey: 'BotDownloadPromptTitle',

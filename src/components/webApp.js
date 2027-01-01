@@ -135,33 +135,30 @@ export default class WebApp {
   }
 
   _constructFooter() {
-    const defaults = {
-      main: {is_visible: false, is_active: false, is_progress_visible: false, text: '', text_color: '#ffffff', color: 'primary', has_shine_effect: false},
-      secondary: {is_visible: false, is_active: false, is_progress_visible: false, text: '', text_color: '#ffffff', color: 'primary', position: 'left', has_shine_effect: false}
-    };
-    const state = {main: {...defaults.main}, secondary: {...defaults.secondary}};
+    const defaults = {visible: false, active: false, progressVisible: false, text: '', textColor: '#ffffff', shine: false};
+    const state = {main: {...defaults}, secondary: {...defaults, position: 'left'}};
     const createButton = (name, eventName, extraClass) => {
       const button = document.createElement('button');
       button.className = classNames('btn-primary', 'btn-color-primary', 'web-app-button', extraClass);
       button.addEventListener('click', () => this.telegramWebView?.dispatchWebViewEvent(eventName, undefined));
       const update = () => {
         const value = state[name];
-        button.disabled = !value.is_active;
-        button.classList.toggle('is-visible', !!value.is_visible);
-        button.classList.toggle('is-active', !!value.is_active);
-        button.classList.toggle('shimmer', !!value.has_shine_effect);
-        button.style.setProperty('--text-color', value.text_color || '#ffffff');
+        button.disabled = !value.active;
+        button.classList.toggle('is-visible', !!value.visible);
+        button.classList.toggle('is-active', !!value.active);
+        button.classList.toggle('shimmer', !!value.shine);
+        button.style.setProperty('--text-color', value.textColor || '#ffffff');
         button.replaceChildren();
-        if(value.is_progress_visible) {
+        if(value.progressVisible) {
           button.append(PreloaderTsx());
           return;
         }
-        if(value.icon_custom_emoji_id) {
+        if(value.iconCustomEmojiId) {
           const middleware = getMiddleware();
           const emoji = wrapAdaptiveCustomEmoji({
-            docId: value.icon_custom_emoji_id,
+            docId: value.iconCustomEmojiId,
             size: 20,
-            wrapOptions: {middleware: middleware.get(), textColor: value.text_color}
+            wrapOptions: {middleware: middleware.get(), textColor: value.textColor}
           });
           button.append(emoji.container);
           emoji.loadPromise.finally(() => middleware.destroy());
@@ -178,20 +175,18 @@ export default class WebApp {
     const update = () => {
       secondary.update();
       main.update();
-      this.footer.classList.toggle('is-visible', state.main.is_visible || state.secondary.is_visible);
-      this.footer.classList.toggle('has-two-buttons', state.main.is_visible && state.secondary.is_visible);
-      this.footer.classList.toggle(`position-${state.secondary.position}`, state.main.is_visible && state.secondary.is_visible);
+      this.footer.classList.toggle('is-visible', state.main.visible || state.secondary.visible);
+      this.footer.classList.toggle('has-two-buttons', state.main.visible && state.secondary.visible);
+      this.footer.classList.toggle(`position-${state.secondary.position}`, state.main.visible && state.secondary.visible);
     };
-    this.setMainButtonState = (value) => {
-      Object.assign(state.main, value);
-      if(value.color) themeController.applyAppColor({name: 'primary-color', element: main.button, hex: value.color, darkenAlpha: 0.04});
+    const setButtonState = (name, element, data) => {
+      const patch = backend.model.keyboard.webViewButtonPatch(data);
+      Object.assign(state[name], patch);
+      if(patch.color) themeController.applyAppColor({name: 'primary-color', element, hex: patch.color, darkenAlpha: 0.04});
       update();
     };
-    this.setSecondaryButtonState = (value) => {
-      Object.assign(state.secondary, value);
-      if(value.color) themeController.applyAppColor({name: 'primary-color', element: secondary.button, hex: value.color, darkenAlpha: 0.04});
-      update();
-    };
+    this.setMainButtonState = (data) => setButtonState('main', main.button, data);
+    this.setSecondaryButtonState = (data) => setButtonState('secondary', secondary.button, data);
     return () => this.footer.replaceChildren();
   }
 

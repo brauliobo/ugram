@@ -87,6 +87,7 @@ export const FEATURE_MODEL = {
       undefined: [
         'markupKind', 'buttonKind', 'requestPeerKind', 'inlineQueryPeerKind', 'inlineResultKind',
         'resolveEphemeralCommand', 'buttonDetails', 'requestPeerRules', 'webViewQueryId', 'preparedMessageDetails',
+        'webViewButtonPatch', 'webViewDownload',
         'inlineResultDetails', 'inlineResultsDetails', 'inlineSwitchDetails'
       ],
       build: ['inlineQueryId']

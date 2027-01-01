@@ -51,7 +51,27 @@ const INLINE_QUERY_PEER_KIND_MAP = Object.freeze({
   inlineQueryPeerTypeBroadcast: InlineQueryPeerKind.BROADCAST
 });
 
+const BUTTON_FIELDS = {
+  is_visible:           'visible',
+  is_active:            'active',
+  is_progress_visible:  'progressVisible',
+  has_shine_effect:     'shine',
+  icon_custom_emoji_id: 'iconCustomEmojiId',
+  text_color:           'textColor',
+  color:                'color',
+  position:             'position',
+  text:                 'text'
+};
+
 export default Object.freeze({
+  webViewDownload: ({url, file_name}) => ({url, fileName: file_name}),
+  webViewButtonPatch: (data) => {
+    const patch = {};
+    for(const [field, key] of Object.entries(BUTTON_FIELDS)) {
+      if(Object.hasOwn(data, field)) patch[key] = data[field];
+    }
+    return patch;
+  },
   markupKind: (markup) => (markup && MARKUP_KIND_MAP[markup._]) || KeyboardMarkupKind.NONE,
   buttonKind: (button) => (button && BUTTON_KIND_MAP[button._]) || KeyboardButtonKind.UNKNOWN,
   requestPeerKind: (peerType) => (peerType && REQUEST_PEER_KIND_MAP[peerType._]) || RequestPeerKind.UNKNOWN,

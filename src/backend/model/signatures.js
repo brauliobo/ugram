@@ -826,6 +826,8 @@ export const MODEL_SIGNATURES = {
     isWebViewResultUrl: ['webViewResult?'],
     isWebViewFullscreen: ['webViewResult?'],
     isWebViewSameOrigin: ['webViewResult?'],
+    webViewButtonPatch: ['any'],
+    webViewDownload: ['any'],
     webViewQueryId: ['webViewResult?'],
     inlineQueryId: [],
     matchesInlinePeerTypes: ['peer?'],

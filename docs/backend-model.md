@@ -980,6 +980,8 @@ What the interface reads from an entity by meaning. A value is undefined and a l
 | `getPinnedIndexByPosition(position)` | `backend.model.dialog.pinnedIndex` | `number` |
 | `chatlistUpdates.missing_peers` / `chatlistInvite.missing_peers` | `backend.model.dialog.chatlistMissingPeers` | `Peer[]` |
 | `typingAction` (`msg_id`, `emoticon`, `interaction.data`) | `backend.model.message.typingActionDetails` | `{messageId, emoticon, interactionData} \| undefined` |
+| Mini App button changes | `backend.model.keyboard.webViewButtonPatch` | Only supplied button properties |
+| Mini App download request | `backend.model.keyboard.webViewDownload` | `{url, fileName}` |
 | `webViewResult.query_id` | `backend.model.keyboard.webViewQueryId` | `string \| undefined` |
 | `updateJoinChatWebViewDecision` | `backend.model.chatInvite.joinWebViewDecisionDetails` | `{queryId, peerId, result, url} \| undefined` |
 | `canRemoveCommunityPeer(community, peer)` | `backend.model.peer.canRemoveCommunityPeer` | `boolean` |
