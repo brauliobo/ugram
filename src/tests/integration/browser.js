@@ -8,6 +8,7 @@ import {matchMedia} from '../fakes/matchMedia';
 import {CacheStorage} from '../fakes/cacheStorage';
 import {installCanvas} from '../fakes/canvas';
 import {installContentEditable} from '../fakes/contentEditable';
+import {FileReader} from '../fakes/fileReader';
 import {installImages} from '../fakes/images';
 import {LockManager} from '../fakes/locks';
 
@@ -18,6 +19,7 @@ vi.stubGlobal('caches', new CacheStorage());
 // jsdom's blobs cannot be structured-cloned across the manager ports; Node's can, as a browser's.
 vi.stubGlobal('Blob', Blob);
 vi.stubGlobal('File', File);
+vi.stubGlobal('FileReader', FileReader);
 installCanvas();
 installContentEditable();
 installImages();

@@ -278,6 +278,12 @@ export class Writer {
       }
       this.value(type, value[name], field);
     }
+    const absent = params.find(({name, type, flags, bit}) => {
+      return flags && type !== 'true' && words[flags].value & bit && value[name] === undefined;
+    });
+    if(absent) {
+      throw new SchemaError(`${path}.${absent.name}`, 'shares its flag with a field that is present');
+    }
     for(const word of Object.values(words)) {
       this.view.setUint32(word.offset, word.value >>> 0, true);
     }

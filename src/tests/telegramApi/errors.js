@@ -55,7 +55,7 @@ const METHOD_ERRORS = {
   'auth.resetLoginEmail': {
     PHONE_CODE_EXPIRED: 400,
     PHONE_NUMBER_INVALID: 400,
-    TASK_ALREADY_EXISTS: 500
+    TASK_ALREADY_EXISTS: 400
   },
   'auth.checkPassword': {
     PASSWORD_HASH_INVALID: 400,

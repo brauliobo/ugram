@@ -9,6 +9,7 @@ export default {
       expires: world.now + 7200,
       test_mode: false,
       this_dc: DC_ID,
+      ...(world.suggestedLanguage && {suggested_lang_code: world.suggestedLanguage, lang_pack_version: 0, base_lang_pack_version: 0}),
       dc_options: [{_: 'dcOption', pFlags: {}, id: DC_ID, ip_address: '127.0.0.1', port: 443}],
       dc_txt_domain_name: 'localhost',
       chat_size_max: 200,
