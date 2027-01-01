@@ -1,4 +1,10 @@
 import backend from '@backend';
+import {BackendErrorKind} from '@backend/model';
+
+export function sessionErrorKey(error) {
+  return backend.model.error.kind(error) === BackendErrorKind.SESSION_TOO_NEW ?
+    'RecentSessions.Error.FreshReset' : 'Error.AnError';
+}
 
 export const ACTIVE_SESSION_ROW_KIND = Object.freeze({
   AUTHORIZATION: 'authorization',

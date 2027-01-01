@@ -856,6 +856,7 @@ export const ConnectionState = Object.freeze({
 });
 
 export const BackendErrorKind = Object.freeze({
+  SESSION_TOO_NEW: 'sessionTooNew',
   INVALID_PASSWORD: 'invalidPassword',
   INVALID_CODE: 'invalidCode',
   CODE_EXPIRED: 'codeExpired',

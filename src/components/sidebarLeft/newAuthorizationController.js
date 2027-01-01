@@ -6,6 +6,7 @@ import styles from '@components/sidebarLeft/newAuthorization.module.scss';
 import {getAppSidebarLeft} from '@components/sidebarLeft/getAppSidebarLeft';
 import anchorCallback from '@helpers/dom/anchorCallback';
 import {createVuePopup} from '@components/popups/vuePopupLifecycle';
+import {sessionErrorKey} from '@components/vueTabs/activeSessionsModel';
 import backend from '@backend';
 
 function getFirstAuthorization(authorizations) {
@@ -136,8 +137,7 @@ export function createNewAuthorizationController(options = {}) {
     } catch(error) {
       if(actions.onError) actions.onError(error);
       else void import('@components/toast').then(({toastNew}) => toastNew({
-        langPackKey: error?.type === 'FRESH_RESET_AUTHORISATION_FORBIDDEN' ?
-          'RecentSessions.Error.FreshReset' : 'Error.AnError'
+        langPackKey: sessionErrorKey(error)
       }));
       return false;
     } finally {

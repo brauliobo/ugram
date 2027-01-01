@@ -1,14 +1,16 @@
 <script setup>
-import {computed, onBeforeUnmount, onMounted, ref, toRaw} from 'vue';
+import {computed, nextTick, onBeforeUnmount, onMounted, ref, toRaw} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
 import Button from '@/vue/common/buttons/Button.vue';
 import PopupLayout from '@/vue/common/layout/PopupLayout.vue';
 import Stack from '@/vue/common/layout/Stack.vue';
 import StateBlock from '@/vue/common/layout/StateBlock.vue';
 import TextField from '@/vue/common/inputs/TextField.vue';
+import {createEmailSetupController, getEmailCodeError, getEmailSetupError} from '@components/vueTabs/emailSetupModel';
 import backend from '@backend';
 
 const props = defineProps({controller: {type: Object, required: true}, popupProps: {type: Object, required: true}});
+const setup = createEmailSetupController(toRaw(props.popupProps.purpose));
 const i18n = createI18nAdapter();
 const languageVersion = ref(0);
 const page = ref(0);
@@ -21,21 +23,15 @@ const emailInput = ref();
 const codeInput = ref();
 const title = computed(() => page.value ? 'EmailSetup.CheckEmail' : props.popupProps.isInitialSetup ? 'EmailSetup.Title' : 'EmailSetup.ChangeTitle');
 const subtitle = computed(() => page.value ? 'EmailSetup.CheckEmailSubtitle' : props.popupProps.isInitialSetup ? 'EmailSetup.Subtitle' : 'EmailSetup.ChangeSubtitle');
-const canSubmit = computed(() => page.value ? code.value.length === (sentCode.value?.length || 6) : email.value.includes('@'));
+const canSubmit = computed(() => page.value ? code.value.length === sentCode.value.length : email.value.includes('@'));
 
 function t(key, args) {
   languageVersion.value;
   return i18n.t(key, args);
 }
 
-let focusTimer;
-
 function focusCurrent() {
-  if(focusTimer !== undefined) window.clearTimeout(focusTimer);
-  focusTimer = window.setTimeout(() => {
-    focusTimer = undefined;
-    (page.value ? codeInput.value : emailInput.value)?.focus();
-  }, 0);
+  void nextTick(() => (page.value ? codeInput.value : emailInput.value)?.focus());
 }
 
 async function submitEmail() {
@@ -43,12 +39,12 @@ async function submitEmail() {
   error.value = undefined;
   loading.value = true;
   try {
-    sentCode.value = await backend.account.sendVerifyEmailCode(toRaw(props.popupProps.purpose), email.value);
+    sentCode.value = await setup.send(email.value);
     page.value = 1;
     props.popupProps.onPageChange?.(1);
     focusCurrent();
   } catch(err) {
-    error.value = err?.type === 'EMAIL_INVALID' ? 'EmailSetup.InvalidEmail' : err?.type === 'EMAIL_NOT_ALLOWED' ? 'EmailSetup.BadEmail' : 'Error.AnError';
+    error.value = getEmailSetupError(err);
   } finally {
     loading.value = false;
   }
@@ -59,21 +55,15 @@ async function submitCode() {
   error.value = undefined;
   loading.value = true;
   try {
-    await backend.account.verifyEmail(
-      toRaw(props.popupProps.purpose),
-      backend.model.input.emailVerificationCode(code.value)
-    );
+    await setup.verify(code.value);
     props.popupProps.onSuccess?.();
     props.controller.hide();
   } catch(err) {
-    if(err?.type === 'EMAIL_VERIFY_EXPIRED') {
-      page.value = 0;
-      code.value = '';
-      sentCode.value = undefined;
-      props.popupProps.onPageChange?.(0);
-      focusCurrent();
+    const key = getEmailCodeError(err);
+    if(key === 'expired') {
+      resetEmailPage();
     } else {
-      error.value = err?.type === 'CODE_INVALID' ? 'EmailSetup.WrongCode' : 'Error.AnError';
+      error.value = key;
       code.value = '';
       focusCurrent();
     }
@@ -86,22 +76,21 @@ function submit() {
   return page.value ? submitCode() : submitEmail();
 }
 
+function resetEmailPage() {
+  page.value = 0;
+  code.value = '';
+  error.value = undefined;
+  sentCode.value = undefined;
+  props.popupProps.onPageChange?.(0);
+  focusCurrent();
+}
+
 function goBack() {
-  if(page.value && !loading.value) {
-    page.value = 0;
-    code.value = '';
-    error.value = undefined;
-    props.popupProps.onPageChange?.(0);
-    focusCurrent();
-  }
+  if(page.value && !loading.value) resetEmailPage();
 }
 
 onMounted(focusCurrent);
-onBeforeUnmount(() => {
-  if(focusTimer !== undefined) window.clearTimeout(focusTimer);
-  focusTimer = undefined;
-  i18n.dispose?.();
-});
+onBeforeUnmount(() => i18n.dispose?.());
 </script>
 
 <template lang="pug">
@@ -137,7 +126,7 @@ PopupLayout.email-setup-popup(:scrollable="false" gap="md" data-testid="email-se
       v-model="code"
       inputmode="numeric"
       autocomplete="one-time-code"
-      maxlength="6"
+      :maxlength="sentCode.length"
       :disabled="loading"
       :class="{'is-invalid': !!error}"
       input-test-id="email-setup-code"

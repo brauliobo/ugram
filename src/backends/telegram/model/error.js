@@ -1,6 +1,7 @@
 import {BackendErrorKind} from '@backend/model/kinds.js';
 
 const kinds = new Map([
+  ['FRESH_RESET_AUTHORISATION_FORBIDDEN', BackendErrorKind.SESSION_TOO_NEW],
   ['PASSWORD_HASH_INVALID', BackendErrorKind.INVALID_PASSWORD],
   ['SRP_PASSWORD_CHANGED', BackendErrorKind.INVALID_PASSWORD],
   ['CODE_INVALID', BackendErrorKind.INVALID_CODE],

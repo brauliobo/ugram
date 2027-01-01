@@ -10,7 +10,8 @@ import StateBlock from '@/vue/common/layout/StateBlock.vue';
 import Select from '@/vue/common/inputs/Select.vue';
 import {getActiveSessionPeerTitle} from '@components/vueTabs/activeSessionsPeerTitle';
 import {
-  ACTIVE_SESSION_ROW_KIND
+  ACTIVE_SESSION_ROW_KIND,
+  sessionErrorKey
 } from '@components/vueTabs/activeSessionsModel';
 import {
   AUTHORIZATION_TTL_OPTIONS,
@@ -53,10 +54,7 @@ function t(key, args) {
 }
 
 function showError(error) {
-  const langPackKey = error?.type === 'FRESH_RESET_AUTHORISATION_FORBIDDEN' ?
-    'RecentSessions.Error.FreshReset' :
-    'Error.AnError';
-  toastNew({langPackKey});
+  toastNew({langPackKey: sessionErrorKey(error)});
 }
 
 function closeDialog() {
