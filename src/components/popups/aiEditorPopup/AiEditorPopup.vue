@@ -67,7 +67,7 @@ function t(key, args) {
 
 function resultTitle() {
   if(snapshot.value.activeTab === 'translate') {
-    return `${t('AiEditor.TranslateTo')} ${t(`Language.${snapshot.value.language}`)}`;
+    return t('AiEditor.TranslateTo', [t(`Language.${snapshot.value.language}`)]);
   }
   return t('AiEditor.Result');
 }
@@ -354,7 +354,7 @@ PopupLayout.ai-editor-popup-layout(:scrollable="false" gap="xs" data-testid="ai-
             action-test-id="ai-editor-compose-retry"
             @action="model.retryCompose()"
           )
-            Button(v-if="snapshot.composeError === 'premium-flood'" variant="ghost" size="sm" @click="showPremiumFlood") {{ t('AiEditor.PremiumFlood') }}
+            Button(v-if="snapshot.composeError === 'premium-flood'" variant="ghost" size="sm" @click="showPremiumFlood") {{ t('AiEditor.PremiumFlood', ['']) }}
 
       Stack.ai-editor-creator(v-if="selectedAuthorId" direction="row" align="center" justify="center" gap="xs")
         span {{ t('AiEditor.StyleBy') }}
