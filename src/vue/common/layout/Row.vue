@@ -106,6 +106,7 @@ button.ds-row(
   :aria-disabled="ariaDisabled"
   :data-testid="testId"
   :class="{'is-danger': danger, 'is-selected': selected, 'is-compact': compact, 'is-bordered': bordered, 'is-disabled': disabled, 'is-single-line': singleLine}"
+  @click="onClick"
 )
   .ds-row__leading(v-if="icon || slots.leading")
     slot(name="leading")
