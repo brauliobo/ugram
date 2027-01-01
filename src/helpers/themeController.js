@@ -341,6 +341,8 @@ export class ThemeController {
             _log('view transition safety timeout — forcing skip');
             (_a = transition.skipTransition) === null || _a === void 0 ? void 0 : _a.call(transition);
         }, THEME_TRANSITION_TIMEOUT);
+        transition.updateCallbackDone?.catch(noop);
+        transition.ready?.catch(noop);
         transition.finished.catch(noop).then(() => clearTimeout(safetyTimeout));
         if (!coordinates) {
             _log('view transition is not needed');
