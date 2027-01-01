@@ -56,13 +56,14 @@ export function createPrivacyAndSecurityNavigationController(options) {
       open(PRIVACY_NAVIGATION_TARGETS.blockedUsers, {peerIds});
     },
     openTwoFactor(state) {
+      const unconfirmedEmailPattern = backend.model.auth.passwordDetails(state)?.unconfirmedEmailPattern;
       if(backend.model.auth.hasPassword(state)) {
         open(PRIVACY_NAVIGATION_TARGETS.twoFactorEnter, {state});
-      } else if(state.email_unconfirmed_pattern) {
+      } else if(unconfirmedEmailPattern) {
         void backend.privacy.resendRecoveryEmail();
         open(PRIVACY_NAVIGATION_TARGETS.twoFactorConfirm, {
           state,
-          email  : options.formatEmailPattern(state.email_unconfirmed_pattern),
+          email  : options.formatEmailPattern(unconfirmedEmailPattern),
           length : 6,
           isFirst: true
         });

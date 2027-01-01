@@ -107,7 +107,7 @@ function getChecked(event) {
     return event.currentTarget.checked;
 }
 function getSubtitle(kind) {
-    const summary = getAutoDownloadSummary(settings.value.autoDownload[kind], kind === 'file' ? settings.value.autoDownloadNew.file_size_max : undefined);
+    const summary = getAutoDownloadSummary(settings.value.autoDownload[kind], kind === 'file' ? backend.model.privacy.autoDownloadLimits(settings.value.autoDownloadNew)?.fileSize : undefined);
     const args = [];
     if(summary.sizeMax !== undefined) {
         args.push(formatAutoDownloadSize(summary.sizeMax));

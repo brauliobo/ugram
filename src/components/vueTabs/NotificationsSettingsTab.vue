@@ -177,8 +177,10 @@ function saveStoriesSettings() {
     if(!settingsValue)
         return;
     const nextSettings = applyStoriesDraft(settingsValue, storiesDraft);
-    if(nextSettings.stories_muted === settingsValue.stories_muted &&
-        !!nextSettings.stories_hide_sender === !!settingsValue.stories_hide_sender) {
+    const nextDetails = backend.model.notification.details(nextSettings);
+    const prevDetails = backend.model.notification.details(settingsValue);
+    if(nextDetails?.storiesMuted === prevDetails?.storiesMuted &&
+        !!nextDetails?.storiesHideSender === !!prevDetails?.storiesHideSender) {
         return;
     }
     storiesSettings.value = backend.model.notification.toPeerNotifySettings(nextSettings);
@@ -190,10 +192,11 @@ function setStoriesSetting(key, value) {
     saveStoriesSettings();
 }
 function syncReactions(settingsValue) {
+    const reactionDetails = backend.model.notification.reactionDetails(settingsValue);
     reactionsSettings.value = settingsValue;
-    reactionsMessages.value = reactionNotificationsFromValue(settingsValue.messages_notify_from);
-    reactionsStories.value = reactionNotificationsFromValue(settingsValue.stories_notify_from);
-    reactionsShowPreviews.value = settingsValue.show_previews;
+    reactionsMessages.value = reactionNotificationsFromValue(reactionDetails?.messagesFrom);
+    reactionsStories.value = reactionNotificationsFromValue(reactionDetails?.storiesFrom);
+    reactionsShowPreviews.value = reactionDetails?.showPreviews;
     reactionsLoaded.value = true;
 }
 function saveReactionsSettings() {

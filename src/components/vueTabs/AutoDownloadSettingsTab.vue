@@ -4,6 +4,7 @@ import debounce from '@helpers/schedulers/debounce';
 import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter} from '@/vue/adapters';
 import {formatAutoDownloadSize} from '@components/vueTabs/dataStorageModel';
 import {AUTO_DOWNLOAD_KIND_TITLES, AUTO_DOWNLOAD_PEER_OPTIONS, getAutoDownloadFileSize, getAutoDownloadFileSizeProgress, setAutoDownloadPeerType} from '@components/vueTabs/autoDownloadModel';
+import backend from '@backend';
 const props = defineProps({
     kind: {type: String, required: true},
     settingsAdapter: {type: Object, default: undefined},
@@ -22,7 +23,7 @@ i18nAdapter.subscribe(() => {
     languageVersion.value += 1;
 }, lifecycle);
 const peerSettings = computed(() => settings.value.autoDownload[kind]);
-const fileSizeMax = computed(() => settings.value.autoDownloadNew.file_size_max);
+const fileSizeMax = computed(() => backend.model.privacy.autoDownloadLimits(settings.value.autoDownloadNew)?.fileSize);
 const fileSizeProgress = computed(() => getAutoDownloadFileSizeProgress(fileSizeMax.value));
 function t(key, args) {
     languageVersion.value;

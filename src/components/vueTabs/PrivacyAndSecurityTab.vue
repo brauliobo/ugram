@@ -205,9 +205,9 @@ function openAutoDelete() {
         controller.setAutoDeletePeriod(nextPeriod);
     });
 }
+const loginEmailPattern = computed(() => backend.model.auth.passwordDetails(snapshot.value.passwordState)?.loginEmailPattern);
 function openLoginEmail() {
-    var _a;
-    const pattern = (_a = snapshot.value.passwordState) === null || _a === void 0 ? void 0 : _a.login_email_pattern;
+    const pattern = loginEmailPattern.value;
     if(pattern)
         navigationController.openChangeLoginEmail(pattern.includes(' '));
 }
@@ -286,11 +286,9 @@ async function deleteDrafts() {
     });
     popup.show();
 }
-watch(() => { var _a; return (_a = snapshot.value.passwordState) === null || _a === void 0 ? void 0 : _a.login_email_pattern; }, () => {
-    var _a;
+watch(loginEmailPattern, (pattern) => {
     if(!loginEmailHost.value)
         return;
-    const pattern = (_a = snapshot.value.passwordState) === null || _a === void 0 ? void 0 : _a.login_email_pattern;
     loginEmailHost.value.replaceChildren(pattern ? wrapEmailPattern(pattern) : '');
 });
 watch(() => snapshot.value.autoDeletePeriod, () => {
@@ -416,7 +414,7 @@ div.privacy-and-security-settings(data-testid="privacy-and-security-settings" :a
               .row-title.row-title-right.row-title-right-secondary {{ snapshot.passwordState ? t(backend.model.auth.hasPassword(snapshot.passwordState) ? 'PrivacyAndSecurity.Item.On' : 'PrivacyAndSecurity.Item.Off') : t('Loading') }}
 
           label.row.row-with-padding.row-with-icon.no-subtitle.row-clickable.hover-effect(
-            v-if="snapshot.passwordState?.login_email_pattern"
+            v-if="loginEmailPattern"
             data-testid="privacy-row-login-email"
             role="button"
             tabindex="0"

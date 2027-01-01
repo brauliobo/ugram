@@ -43,7 +43,7 @@ export function createPrivacyProfilePhotoController(options) {
       hasLoaded = true;
       publish({
         error: undefined,
-        fallback: userFull?.fallback_photo,
+        fallback: backend.model.peer.profilePhotos(userFull)?.fallback,
         isLoading: false
       });
       return true;

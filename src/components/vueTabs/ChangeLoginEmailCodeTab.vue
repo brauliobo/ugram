@@ -4,6 +4,7 @@ import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import PasscodeLottie from '@components/vueTabs/PasscodeLottie.vue';
 import TwoFactorCodeInput from '@components/vueTabs/TwoFactorCodeInput.vue';
 import {getEmailCodeError} from '@components/vueTabs/emailSetupModel';
+import backend from '@backend';
 
 const props = defineProps({
   tab: {type: Object, required: true},
@@ -66,7 +67,7 @@ onBeforeUnmount(() => {
   PasscodeLottie(v-if="!props.staticVisuals" name="LoveLetter" :size="120")
   .email-setup-placeholder(v-else aria-hidden="true") 💌
   h2.email-setup-title {{ t('EmailSetup.CheckEmail') }}
-  p.email-setup-subtitle {{ t('EmailSetup.CheckEmailSubtitle', [props.payload.sentCode.email_pattern]) }}
+  p.email-setup-subtitle {{ t('EmailSetup.CheckEmailSubtitle', [backend.model.auth.sentCodeDetails(props.payload.sentCode)?.emailPattern]) }}
   TwoFactorCodeInput(
     v-model="code"
     :length="props.payload.sentCode.length"

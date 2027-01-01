@@ -4,11 +4,11 @@ import {subscribeToRootScopeEvent} from '@/vue/adapters/rootScope';
 import backend, {BACKEND_EVENTS} from '@backend';
 
 export function getConnectedBotPeerId(connectedBot) {
-  return connectedBot.bot_id.toPeerId(false);
+  return backend.model.peer.connectedBot(connectedBot)?.peerId;
 }
 
 export function isSameConnectedBot(first, second) {
-  return isSameUserId(first.bot_id, second.bot_id);
+  return isSameUserId(getConnectedBotPeerId(first), getConnectedBotPeerId(second));
 }
 
 export function createConnectedBotSessionController(options) {
@@ -47,7 +47,7 @@ export function createConnectedBotSessionController(options) {
     isTerminating = true;
     emit();
     try {
-      await backend.business.updateConnectedBot({previousBotId: connectedBot.bot_id});
+      await backend.business.updateConnectedBot({previousBotId: getConnectedBotPeerId(connectedBot)?.toUserId()});
       return !lifecycle.disposed && !isClosed;
     } catch(error) {
       if(!lifecycle.disposed && !isClosed) onError(error);

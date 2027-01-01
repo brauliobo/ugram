@@ -39,10 +39,11 @@ function clearError() {
 function hasPasswordUiStateChanged(previous, next) {
     if(!previous || !next)
         return previous !== next;
+    const prevDetails = backend.model.auth.passwordDetails(previous);
+    const nextDetails = backend.model.auth.passwordDetails(next);
     return previous.hint !== next.hint ||
-        previous.has_recovery !== next.has_recovery ||
-        previous.pending_reset_date !== next.pending_reset_date ||
-        previous.login_email_pattern !== next.login_email_pattern ||
+        prevDetails?.pendingResetAt !== nextDetails?.pendingResetAt ||
+        prevDetails?.loginEmailPattern !== nextDetails?.loginEmailPattern ||
         backend.model.auth.hasRecovery(previous) !== backend.model.auth.hasRecovery(next) ||
         backend.model.auth.hasPassword(previous) !== backend.model.auth.hasPassword(next) ||
         !backend.model.auth.samePasswordAlgo(previous, next);

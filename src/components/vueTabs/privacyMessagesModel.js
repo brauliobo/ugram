@@ -62,7 +62,7 @@ function cloneDraft(draft) {
 export function getCurrentMessagesPrivacyOption(globalPrivacy, isPremium) {
     if (!isPremium)
         return MessagesPrivacyOption.Everybody;
-    if (globalPrivacy.noncontact_peers_paid_stars)
+    if (backend.model.privacy.nonContactPaidStars(globalPrivacy))
         return MessagesPrivacyOption.Paid;
     if(backend.model.privacy.isNewNonContactsRequirePremium(globalPrivacy))
         return MessagesPrivacyOption.ContactsAndPremium;
@@ -81,7 +81,7 @@ export function getAllowedMessagesPeerIds(privacyRules) {
 export function createMessagesPrivacyDraft(globalPrivacy, privacyRules, isPremium) {
     return {
         option: getCurrentMessagesPrivacyOption(globalPrivacy, isPremium),
-        stars: Number(globalPrivacy.noncontact_peers_paid_stars) || undefined,
+        stars: Number(backend.model.privacy.nonContactPaidStars(globalPrivacy)) || undefined,
         chosenPeers: getAllowedMessagesPeerIds(privacyRules)
     };
 }

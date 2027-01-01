@@ -148,7 +148,7 @@ export function createActiveSessionsController(options) {
   async function terminateConnectedBot(row) {
     if(row.kind !== 'connectedBot' || !row.connectedBot || !beginRowMutation(row)) return false;
     try {
-      await backend.business.updateConnectedBot({previousBotId: row.connectedBot.bot_id});
+      await backend.business.updateConnectedBot({previousBotId: backend.model.peer.connectedBot(row.connectedBot)?.peerId?.toUserId()});
       if(lifecycle.disposed) return false;
       if(connectedBot === row.connectedBot) connectedBot = undefined;
       return true;
@@ -175,7 +175,7 @@ export function createActiveSessionsController(options) {
       authorizations = authorizations.filter((authorization) => backend.model.auth.isCurrentAuthorization(authorization));
       emit();
       if(terminateConnectedBot && connectedBotSnapshot) {
-        await backend.business.updateConnectedBot({previousBotId: connectedBotSnapshot.bot_id});
+        await backend.business.updateConnectedBot({previousBotId: backend.model.peer.connectedBot(connectedBotSnapshot)?.peerId?.toUserId()});
         if(lifecycle.disposed) return false;
         if(connectedBot === connectedBotSnapshot) connectedBot = undefined;
       }

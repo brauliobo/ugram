@@ -41,7 +41,7 @@ const dialog = ref({open: false});
 const dialogBusy = ref(false);
 const contextMenu = ref({open: false, position: {x: 0, y: 0}});
 const {peer} = usePeers({adapter: props.peersAdapter});
-const connectedBotPeer = peer(() => snapshot.value.connectedBot?.bot_id.toPeerId(false));
+const connectedBotPeer = peer(() => backend.model.peer.connectedBot(snapshot.value.connectedBot)?.peerId);
 let unsubscribe;
 let controller;
 
@@ -125,7 +125,7 @@ async function onTtlChange(value) {
 const dialogTitle = computed(() => t(dialog.value.mode === 'all' ? 'AreYouSureSessionsTitle' : 'AreYouSureSessionTitle'));
 const dialogDescription = computed(() => t(dialog.value.mode === 'all' ? 'AreYouSureSessions' : 'TerminateSessionText'));
 const dialogTestId = computed(() => dialog.value.mode === 'all' ? 'active-sessions-terminate-all-dialog' : 'active-sessions-terminate-dialog');
-const connectedBotPeerId = computed(() => snapshot.value.connectedBot?.bot_id.toPeerId(false));
+const connectedBotPeerId = computed(() => backend.model.peer.connectedBot(snapshot.value.connectedBot)?.peerId);
 const connectedBotCheckboxLabel = computed(() => {
   if(dialog.value.mode !== 'all' || !connectedBotPeerId.value) return;
   const title = getActiveSessionPeerTitle(connectedBotPeer.value, connectedBotPeerId.value, {t, username: true});

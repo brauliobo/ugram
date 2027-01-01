@@ -29,11 +29,11 @@ export function isNotificationInputKey(value) {
 export function createNotificationDraft(settings, muted) {
     return {
         enabled: !muted,
-        showPreviews: !!settings.show_previews
+        showPreviews: !!backend.model.notification.details(settings)?.showPreviews
     };
 }
 export function hasNotificationDraftChanged(settings, draft, muted) {
-    return (!draft.enabled) !== muted || draft.showPreviews !== !!settings.show_previews;
+    return (!draft.enabled) !== muted || draft.showPreviews !== !!backend.model.notification.details(settings)?.showPreviews;
 }
 export function applyNotificationDraft(settings, draft) {
     return backend.model.notification.toInputNotifySettings(settings, {
@@ -42,7 +42,7 @@ export function applyNotificationDraft(settings, draft) {
     });
 }
 export function getNotificationSound(settings) {
-    return settings?.other_sound || settings?.sound || backend.model.notification.createSound({kind: NotificationSoundKind.DEFAULT});
+    return backend.model.notification.details(settings)?.otherSound || settings?.sound || backend.model.notification.createSound({kind: NotificationSoundKind.DEFAULT});
 }
 export function isSameNotificationSound(left, right) {
     return soundToKey(left) === soundToKey(right);
@@ -55,10 +55,11 @@ export function applyNotificationSound(settings, sound) {
     });
 }
 export function createStoriesDraft(settings) {
+    const details = backend.model.notification.details(settings);
     return {
-        enabled: settings.stories_muted === false,
-        important: settings.stories_muted !== true,
-        showSender: !settings.stories_hide_sender
+        enabled: details?.storiesMuted === false,
+        important: details?.storiesMuted !== true,
+        showSender: !details?.storiesHideSender
     };
 }
 export function applyStoriesDraft(settings, draft) {
@@ -85,6 +86,6 @@ export function applyReactionsDraft(settings, messages, stories, showPreviews) {
         showPreviews,
         messagesNotifyFrom: optionalReactionNotificationsFrom(messages),
         storiesNotifyFrom: optionalReactionNotificationsFrom(stories),
-        pollVotesNotifyFrom: settings.poll_votes_notify_from
+        pollVotesNotifyFrom: backend.model.notification.reactionDetails(settings)?.pollVotesFrom
     });
 }

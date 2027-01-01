@@ -5,6 +5,7 @@ import Row from '@/vue/common/layout/Row.vue';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 import SessionPeerTitle from '@components/vueTabs/SessionPeerTitle.vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import backend from '@backend';
 
 const props = defineProps({
   row: {type: Object, required: true},
@@ -58,7 +59,7 @@ Row.session-row(
   :test-id="rowTestId()"
   :data-session-id="row.id"
   :data-hash="row.kind === 'web' ? row.id : row.hash"
-  :data-business-bot="row.kind === 'connectedBot' ? String(row.connectedBot?.bot_id) : undefined"
+  :data-business-bot="row.kind === 'connectedBot' ? String(backend.model.peer.connectedBot(row.connectedBot)?.peerId?.toUserId()) : undefined"
   :data-peer-id="row.peerId"
   @click="handleClick"
   @contextmenu="handleContextMenu"

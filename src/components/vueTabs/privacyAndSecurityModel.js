@@ -48,7 +48,7 @@ export function describePrivacyRules(rules) {
 }
 export function describeMessagesPrivacy(globalPrivacy, premium) {
     let langKey = PRIVACY_LABELS[PrivacyType.Everybody];
-    if (premium && +globalPrivacy.noncontact_peers_paid_stars) {
+    if (premium && +backend.model.privacy.nonContactPaidStars(globalPrivacy)) {
         langKey = 'PrivacySettingsController.Paid';
     }
     else if(premium && backend.model.privacy.isNewNonContactsRequirePremium(globalPrivacy)) {

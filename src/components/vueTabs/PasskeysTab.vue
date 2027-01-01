@@ -8,6 +8,7 @@ import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import usePasskeys from '@/vue/composables/usePasskeys';
 import StateBlock from '@/vue/common/layout/StateBlock.vue';
 import PasscodeLottie from '@components/vueTabs/PasscodeLottie.vue';
+import backend from '@backend';
 const props = defineProps({
     controller: {type: Object, required: false},
     payload: {type: Object, required: false},
@@ -36,9 +37,10 @@ function renderCaption() {
 }
 function subtitle(passkey) {
     const created = t('Privacy.Passkey.Created', [formatSystemTimestamp(passkey.date)]);
-    if(!passkey.last_usage_date)
+    const lastUsedAt = backend.model.auth.passkeyDetails(passkey)?.lastUsedAt;
+    if(!lastUsedAt)
         return created;
-    return created + ' • ' + t('Privacy.Passkey.LastUsage', [formatSystemTimestamp(passkey.last_usage_date)]);
+    return created + ' • ' + t('Privacy.Passkey.LastUsage', [formatSystemTimestamp(lastUsedAt)]);
 }
 async function remove(passkey) {
     try {
@@ -111,7 +113,7 @@ div.passkeys-settings(data-testid="passkeys-settings" :aria-busy="snapshot.loadi
               :aria-label="passkey.name"
               @click="remove(passkey)"
             )
-              .row-icon.tgico(v-if="!passkey.software_emoji_id") {{ '🔑' }}
+              .row-icon.tgico(v-if="!backend.model.auth.passkeyDetails(passkey)?.emojiId") {{ '🔑' }}
               .row-title-row.row-row
                 .row-title.text-bold {{ passkey.name }}
               .row-subtitle-row.row-row

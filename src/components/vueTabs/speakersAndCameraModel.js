@@ -58,7 +58,7 @@ export function applyPttSettingsToState(state, pttSettings) {
 import backend from '@backend';
 
 export function readAcceptCalls(authorization) {
-  return !backend.model.peer.isCallRequestsDisabled(authorization) && !authorization?.call_requests_disabled;
+  return !backend.model.auth.sessionDetails(authorization)?.callRequestsDisabled;
 }
 
 export function updateAuthorizationAcceptCalls(authorization, acceptCalls) {

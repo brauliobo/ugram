@@ -145,7 +145,7 @@ function nowInSeconds() {
     return Math.floor(Date.now() / 1000);
 }
 export function getForgotPasswordViewState(state, forEmail, now = nowInSeconds()) {
-    const pendingResetDate = state.pending_reset_date;
+    const pendingResetDate = backend.model.auth.passwordDetails(state)?.pendingResetAt;
     if (pendingResetDate && pendingResetDate > now)
         return { mode: 'pending', pendingResetDate };
     if (pendingResetDate && pendingResetDate <= now)
@@ -154,10 +154,11 @@ export function getForgotPasswordViewState(state, forEmail, now = nowInSeconds()
 }
 export function createForgotPasswordController(options) {
     const listeners = new Set();
+    let state = options.state;
     let pending = false;
     let disposed = false;
     const now = options.now || nowInSeconds;
-    const getState = () => getForgotPasswordViewState(options.state, options.forEmail, now());
+    const getState = () => getForgotPasswordViewState(state, options.forEmail, now());
     const notify = () => {
         if (disposed)
             return;
@@ -170,7 +171,7 @@ export function createForgotPasswordController(options) {
         pending = true;
         try {
             await backend.privacy.declinePasswordReset();
-            options.state.pending_reset_date = undefined;
+            state = backend.model.auth.withPendingPasswordReset(state, undefined);
             notify();
             return true;
         }
@@ -187,12 +188,12 @@ export function createForgotPasswordController(options) {
         if (pending)
             return false;
         const view = getState();
-        if(backend.model.auth.hasRecovery(options.state) && !options.forEmail && view.mode !== 'ready') {
+        if(backend.model.auth.hasRecovery(state) && !options.forEmail && view.mode !== 'ready') {
             pending = true;
             try {
                 const result = await backend.privacy.requestPasswordRecovery();
                 await options.navigation.openEmailConfirmation({
-                    state: options.state,
+                    state,
                     email: result.email_pattern,
                     length: 6,
                     forPasswordReset: true
@@ -217,7 +218,7 @@ export function createForgotPasswordController(options) {
                     options.onToast('ResetPassword.Wait');
                     break;
                 case ResetPasswordResultKind.REQUESTED_WAIT:
-                    options.state.pending_reset_date = result.until_date;
+                    state = backend.model.auth.withPendingPasswordReset(state, backend.model.auth.resetPasswordDetails(result)?.untilDate);
                     notify();
                     if (options.forEmail)
                         await ((_b = (_a = options.navigation).sliceToPrivacy) === null || _b === void 0 ? void 0 : _b.call(_a, options.tab));

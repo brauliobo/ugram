@@ -8,7 +8,8 @@ export function getActiveSessionPeerTitle(peer, peerId, options = {}) {
   }
 
   if(backend.model.peer.isUser(peer)) {
-    if(options.onlyFirstName && peer.first_name) return peer.first_name;
+    const firstName = backend.model.peer.firstName(peer);
+    if(options.onlyFirstName && firstName) return firstName;
     const name = getUserFullName(peer);
     if(name) return name;
     const username = backend.model.peer.activeUsernames(peer)[0];
