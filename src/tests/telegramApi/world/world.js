@@ -338,7 +338,7 @@ export class World extends Entities {
     const replyTo = replyHeaderView(message);
     const out = fromId === viewerId && !post;
     const base = {
-      pFlags: {...(out && {out: true}), ...(post && {post: true})},
+      pFlags: {...(out && {out: true}), ...(post && {post: true}), ...(message.mediaUnread && {media_unread: true})},
       id,
       ...(!post && (out || peer._ !== 'peerUser') && {from_id: peerUser(fromId)}),
       peer_id: peer,

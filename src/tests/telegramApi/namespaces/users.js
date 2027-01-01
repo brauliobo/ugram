@@ -23,6 +23,7 @@ export default {
         id: userId,
         settings: {_: 'peerSettings', pFlags: {}},
         notify_settings: {_: 'peerNotifySettings', pFlags: {}},
+        ...(user.photo && {profile_photo: user.photo}),
         common_chats_count: 0
       },
       chats: [],

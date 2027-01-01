@@ -1,5 +1,9 @@
+import {mediaOf, storageFileTypeFor} from './media';
+
 const DC_ID = 2;
 const ONE_PIXEL_WEBP = 'UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA==';
+const encoder = new TextEncoder();
+const toHex = (bytes) => Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
 
 export const fromBase64 = (data) => Uint8Array.from(atob(data), (char) => char.charCodeAt(0));
 
@@ -18,14 +22,14 @@ export class Files {
       _: 'document',
       id,
       access_hash: id * 7919,
-      file_reference: Uint8Array.from(`reference-${id}`, (char) => char.charCodeAt(0)),
+      file_reference: encoder.encode(`reference-${id}`),
       date: this.world.now,
       mime_type: mimeType,
       size: bytes.length,
       dc_id: DC_ID,
       attributes
     };
-    this.files.set(id, {document, bytes});
+    this.files.set(id, {document, bytes, refVersion: 1, expiredRefs: new Set()});
     return document;
   }
 
@@ -40,16 +44,38 @@ export class Files {
     });
   }
 
-  /** The bytes at `location`, checked as `upload.getFile` checks them. */
-  read(location, error) {
-    const file = this.files.get(Number(location.id));
-    if(!file || String(file.document.access_hash) !== String(location.access_hash)) {
-      throw error('FILE_ID_INVALID');
+  expire(target) {
+    const id = target?.media?.document?.id ?? target?.media?.photo?.id ?? target?.id ?? target;
+    const file = this.files.get(Number(id));
+    if(file) {
+      file.expiredRefs.add(toHex(file.document.file_reference));
+      file.refVersion += 1;
+      file.document.file_reference = encoder.encode(`reference-${id}-v${file.refVersion}`);
+      return file.document.file_reference;
     }
-    if(String(file.document.file_reference) !== String(location.file_reference)) {
-      throw error('FILE_REFERENCE_INVALID');
+    return mediaOf(this.world).expire(target);
+  }
+
+  /** The bytes and storage file type at `location`, checked as `upload.getFile` checks them. */
+  readWithType(location, error, viewerId) {
+    if(location._ === 'inputDocumentFileLocation') {
+      const file = this.files.get(Number(location.id));
+      if(file) {
+        if(String(file.document.access_hash) !== String(location.access_hash)) {
+          throw error('FILE_ID_INVALID');
+        }
+        if(toHex(file.document.file_reference) !== toHex(location.file_reference)) {
+          throw error(file.expiredRefs.has(toHex(location.file_reference)) ? 'FILE_REFERENCE_EXPIRED' : 'FILE_REFERENCE_INVALID');
+        }
+        return {bytes: file.bytes, fileType: storageFileTypeFor(file.document.mime_type)};
+      }
     }
 
-    return file.bytes;
+    return mediaOf(this.world).readWithType(location, error, viewerId);
+  }
+
+  /** The bytes at `location`, checked as `upload.getFile` checks them. */
+  read(location, error, viewerId) {
+    return this.readWithType(location, error, viewerId).bytes;
   }
 }

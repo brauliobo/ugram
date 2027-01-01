@@ -3,19 +3,39 @@ import {destination} from '../world/topics';
 
 const MAX_LENGTH = 4096;
 
+const docHas = (message, predicate) => message.media?._ === 'messageMediaDocument' &&
+  message.media.document?.attributes?.some(predicate);
+const isVideoDoc = (message) => docHas(message, (a) => a._ === 'documentAttributeVideo' && !a.pFlags?.round_message) &&
+  !docHas(message, (a) => a._ === 'documentAttributeAnimated');
+const isGifDoc = (message) => message.media?._ === 'messageMediaDocument' &&
+  (docHas(message, (a) => a._ === 'documentAttributeAnimated') || message.media.document?.mime_type === 'image/gif');
+const isRoundDoc = (message) => docHas(message, (a) => a._ === 'documentAttributeVideo' && a.pFlags?.round_message);
+const isVoiceDoc = (message) => docHas(message, (a) => a._ === 'documentAttributeAudio' && a.pFlags?.voice);
+const isMusicDoc = (message) => docHas(message, (a) => a._ === 'documentAttributeAudio' && !a.pFlags?.voice);
+const isStickerDoc = (message) => docHas(message, (a) => a._ === 'documentAttributeSticker');
+
 const SEARCH_FILTERS = {
   inputMessagesFilterEmpty: () => true,
   inputMessagesFilterPinned: (message) => !!message.pinned,
   inputMessagesFilterPhotos: (message) => message.media?._ === 'messageMediaPhoto',
-  inputMessagesFilterDocument: (message) => message.media?._ === 'messageMediaDocument',
+  inputMessagesFilterVideo: isVideoDoc,
+  inputMessagesFilterPhotoVideo: (message) => message.media?._ === 'messageMediaPhoto' || isVideoDoc(message),
+  inputMessagesFilterGif: isGifDoc,
+  inputMessagesFilterVoice: isVoiceDoc,
+  inputMessagesFilterMusic: isMusicDoc,
+  inputMessagesFilterRoundVideo: isRoundDoc,
+  inputMessagesFilterRoundVoice: (message) => isRoundDoc(message) || isVoiceDoc(message),
+  inputMessagesFilterDocument: (message) => message.media?._ === 'messageMediaDocument' &&
+    !isVideoDoc(message) && !isGifDoc(message) && !isRoundDoc(message) && !isVoiceDoc(message) && !isMusicDoc(message) && !isStickerDoc(message),
+  inputMessagesFilterChatPhotos: (message) => message.action?._ === 'messageActionChatEditPhoto',
   inputMessagesFilterUrl: (message) => /https?:\/\//.test(message.message),
   inputMessagesFilterPhoneCalls: (message) => message.action?._ === 'messageActionPhoneCall'
 };
 
 /** Messages of the history a `MessagesFilter` selects; this server stores none of the other kinds. */
 function filtered(history, filter) {
-  const calls = filter._ === 'inputMessagesFilterPhoneCalls';
-  return history.filter((message) => (calls || !message.action) && SEARCH_FILTERS[filter._]?.(message));
+  const service = filter._ === 'inputMessagesFilterPhoneCalls' || filter._ === 'inputMessagesFilterChatPhotos';
+  return history.filter((message) => (service || !message.action) && SEARCH_FILTERS[filter._]?.(message));
 }
 
 function peerOf({world, me, error}, input) {

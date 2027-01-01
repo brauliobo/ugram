@@ -76,6 +76,17 @@ export class Entities {
       ...(user.lastName && {last_name: user.lastName}),
       ...(user.username && {username: user.username}),
       ...((self || contact) && {phone: user.phone}),
+      ...(user.photo && {
+        photo: {
+          _: 'userProfilePhoto',
+          pFlags: {...(user.photo.video_sizes?.length && {has_video: true})},
+          photo_id: user.photo.id,
+          ...(user.photo.sizes?.find((s) => s._ === 'photoStrippedSize') && {
+            stripped_thumb: user.photo.sizes.find((s) => s._ === 'photoStrippedSize').bytes
+          }),
+          dc_id: user.photo.dc_id
+        }
+      }),
       ...(user.bot ? {bot_info_version: 1} : {status: {_: 'userStatusRecently', pFlags: {}}})
     };
   }
