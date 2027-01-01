@@ -13,6 +13,25 @@ function getBotUser(world, me, input, error) {
   return user;
 }
 
+function sentUpdates(world, server, me, target, sent, random_id) {
+  const updateType = world.isChannel(target) ? 'updateNewChannelMessage' : 'updateNewMessage';
+  return server.updates(me, [
+    {_: 'updateMessageID', id: sent.message.id, random_id},
+    {_: updateType, message: sent.message, pts: sent.pts, pts_count: 1}
+  ]);
+}
+
+function login({peer, msg_id, button_id, url}, {world, me, error}) {
+  if(!peer) return {url, botId: world.urlAuthBotId};
+  const target = world.peerFromInput(me, peer, error);
+  const message = world.message(me, target, msg_id);
+  if(!message) throw error('MESSAGE_ID_INVALID');
+  const button = message.replyMarkup.rows.flatMap((row) => row.buttons)
+  .find((button) => button._ === 'keyboardButtonUrlAuth' && button.button_id === button_id);
+  if(!button || (url && url !== button.url)) throw error('URL_AUTH_INVALID');
+  return {url: button.url, botId: message.viaBotId ?? message.fromId};
+}
+
 export default {
   'bots.checkUsername'({username}, {world, error}) {
     if(!BOT_USERNAME_RE.test(String(username || ''))) {
@@ -196,86 +215,49 @@ export default {
     if(!botUser?.bot) throw error('BOT_INVALID');
     const target = world.peerFromInput(me, peer, error);
     const sent = world.send(me, target, {text: start_param ? `/start ${start_param}` : '/start'});
-    const updateType = world.isChannel(target) ? 'updateNewChannelMessage' : 'updateNewMessage';
-    return server.updates(me, [
-      {_: 'updateMessageID', id: sent.message.id, random_id},
-      {_: updateType, message: world.messageView(me, sent.message), pts: sent.pts, pts_count: 1}
-    ]);
+    return sentUpdates(world, server, me, target, sent, random_id);
   },
 
   'messages.getBotCallbackAnswer'({pFlags, peer, msg_id, data}, {world, me, error}) {
     const target = world.peerFromInput(me, peer, error);
     const message = world.message(me, target, msg_id);
     if(!message) throw error('MESSAGE_ID_INVALID');
-    if(world.botCallbackAnswers) {
-      return world.botCallbackAnswers({peer: target, message, data, game: !!pFlags?.game, me, error});
-    }
-    return {_: 'messages.botCallbackAnswer', pFlags: {}, cache_time: 0, message: 'Callback handled'};
+    return world.botCallbackAnswers({peer: target, message, data, game: !!pFlags?.game, me, error});
   },
 
   'messages.sendInlineBotResult'({peer, reply_to, random_id, query_id, id}, {world, me, server, error}) {
     if(!id) throw error('RESULT_ID_EMPTY');
     const target = world.peerFromInput(me, peer, error);
     const query = world._inlineQueries?.get(String(query_id));
-    if(!query) throw error('QUERY_ID_INVALID');
+    if(!query || query.me !== me) throw error('QUERY_ID_INVALID');
     const result = query.results.find((entry) => entry.id === id);
     if(!result) throw error('RESULT_ID_INVALID');
     const msg = result.send_message;
     const sent = world.send(me, target, {
-      text: msg?.message || result.title || result.id,
-      ...(msg?.entities && {entities: msg.entities}),
-      ...(msg?.reply_markup && {replyMarkup: msg.reply_markup}),
+      text: msg.message,
+      entities: msg.entities,
+      replyMarkup: msg.reply_markup,
       viaBotId: query.botId,
       ...destination(world, me, target, reply_to)
     });
-    const updateType = world.isChannel(target) ? 'updateNewChannelMessage' : 'updateNewMessage';
-    return server.updates(me, [
-      {_: 'updateMessageID', id: sent.message.id, random_id},
-      {_: updateType, message: world.messageView(me, sent.message), pts: sent.pts, pts_count: 1}
-    ]);
+    return sentUpdates(world, server, me, target, sent, random_id);
   },
 
-  'messages.requestUrlAuth'({peer, msg_id, button_id, url}, {world, me, error}) {
-    let botId = world.urlAuthBotId;
-    let resolvedUrl = url;
-    if(peer && msg_id) {
-      const target = world.peerFromInput(me, peer, error);
-      const message = world.message(me, target, msg_id);
-      if(!message) throw error('MESSAGE_ID_INVALID');
-      botId = message.viaBotId || message.fromId;
-      for(const row of message.replyMarkup?.rows || []) {
-        const btn = row.buttons?.find((b) => b._ === 'keyboardButtonUrlAuth' && b.button_id === button_id);
-        if(btn) resolvedUrl ??= btn.url;
-      }
-    }
-    if(!resolvedUrl || !botId || !world.users.get(botId)?.bot) throw error('URL_AUTH_INVALID');
-    let domain;
-    try {
-      domain = new URL(resolvedUrl).hostname;
-    } catch {
-      throw error('URL_AUTH_INVALID');
-    }
+  'messages.requestUrlAuth'(params, context) {
+    const {world, me, error} = context;
+    const {url, botId} = login(params, context);
+    if(!world.users.get(botId)?.bot) throw error('URL_AUTH_INVALID');
     return {
       _: 'urlAuthResultRequest',
       pFlags: {request_write_access: true},
       bot: world.userView(me, botId),
-      domain
+      domain: new URL(url).hostname
     };
   },
 
-  'messages.acceptUrlAuth'({peer, msg_id, button_id, url}, {world, me, error}) {
-    let resolvedUrl = url;
-    if(peer && msg_id) {
-      const target = world.peerFromInput(me, peer, error);
-      const message = world.message(me, target, msg_id);
-      if(!message) throw error('MESSAGE_ID_INVALID');
-      for(const row of message.replyMarkup?.rows || []) {
-        const btn = row.buttons?.find((b) => b._ === 'keyboardButtonUrlAuth' && b.button_id === button_id);
-        if(btn) resolvedUrl ??= btn.url;
-      }
-    }
-    if(!resolvedUrl) throw error('URL_AUTH_INVALID');
-    return {_: 'urlAuthResultAccepted', url: resolvedUrl};
+  'messages.acceptUrlAuth'(params, context) {
+    const {url} = login(params, context);
+    return {_: 'urlAuthResultAccepted', url};
   },
 
   'messages.declineUrlAuth'({url}, {error}) {

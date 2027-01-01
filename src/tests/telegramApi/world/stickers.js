@@ -38,6 +38,7 @@ export class StickerStore {
         if(params.botId === gifBot.id) {
           const docs = this.searchGifs(params.query);
           return {
+            gallery: true,
             results: docs.map((document) => ({
               _: 'botInlineMediaResult',
               pFlags: {},

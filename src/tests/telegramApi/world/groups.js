@@ -187,7 +187,6 @@ export function botInfoView(user) {
 }
 
 export function chatBotInfos(world, chat) {
-  if(!world) return [];
   return [...chat.members]
   .map((userId) => world.users.get(userId))
   .filter((user) => user?.bot && (user.botInfo || user.botMenuButton))

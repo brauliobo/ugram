@@ -495,18 +495,18 @@ export default {
     if(peer && peer._ !== 'inputPeerEmpty') {
       world.peerFromInput(me, peer, error);
     }
-    const page = world.inlineBotResults?.({
+    const page = world.inlineBotResults({
       botId: botPeer.user_id,
-      query: query || '',
-      offset: offset || '',
+      query,
+      offset,
       me
-    }) || {};
-    const results = page.results || [];
+    });
+    const {results} = page;
     const queryId = (world._nextInlineQueryId = (world._nextInlineQueryId ?? 0) + 1);
-    (world._inlineQueries ??= new Map()).set(String(queryId), {botId: botPeer.user_id, results});
+    (world._inlineQueries ??= new Map()).set(String(queryId), {me, botId: botPeer.user_id, results});
     return {
       _: 'messages.botResults',
-      pFlags: {gallery: true},
+      pFlags: {gallery: !!page.gallery},
       query_id: queryId,
       ...(page.nextOffset ? {next_offset: page.nextOffset} : {}),
       results,
