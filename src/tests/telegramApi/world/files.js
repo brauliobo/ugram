@@ -15,6 +15,10 @@ export class Files {
     this.world = world;
   }
 
+  get media() {
+    return mediaOf(this.world);
+  }
+
   /** A `document` whose content is `bytes`. */
   document({mimeType, attributes, bytes}) {
     const id = this.files.size + 1;

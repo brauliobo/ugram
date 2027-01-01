@@ -1,4 +1,4 @@
-import {peerUser} from './entities';
+import {peerUser} from './entities.js';
 import {
   makeDocumentBytes,
   makeJpeg,
@@ -8,14 +8,14 @@ import {
   makeStrippedThumb,
   makeWebp,
   sniffImageDimensions
-} from './mediaBytes';
+} from './mediaBytes.js';
 
 const DC_ID = 2;
 const KB = 1024;
 const MAX_UPLOAD_PART_SIZE = 512 * KB;
 const MAX_UPLOAD_PARTS = 4000;
 const encoder = new TextEncoder();
-const storages = new WeakMap();
+const MEDIA_STORE = Symbol.for('ugram.mediaStore');
 
 const toRefBytes = (text) => encoder.encode(text);
 const toHex = (bytes) => Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
@@ -71,7 +71,7 @@ export class MediaStore {
     return toRefBytes(`ref-${id}-v${version}`);
   }
 
-  registerPhoto({width = 160, height = 120, thumb = true, stripped = true, minBytes = 0, bytes, smallBytes, videoBytes, videoStartTs = 0, date} = {}) {
+  registerPhoto({width = 160, height = 120, thumb = true, thumbWidth, thumbHeight, stripped = true, minBytes = 0, bytes, smallBytes, videoBytes, videoStartTs = 0, date} = {}) {
     const id = String(this.nextId++);
     const access_hash = String(Number(id) * 7919);
     const file_reference = this.newRef(id, 1);
@@ -83,8 +83,8 @@ export class MediaStore {
       sizes.push({_: 'photoStrippedSize', type: 'i', bytes: makeStrippedThumb(Math.min(width, 32), Math.min(height, 32))});
     }
     if(thumb) {
-      const tw = Math.max(16, Math.min(90, Math.round(width / 2)));
-      const th = Math.max(16, Math.min(90, Math.round(height / 2)));
+      const tw = thumbWidth ?? Math.max(16, Math.min(320, Math.round(width / 2)));
+      const th = thumbHeight ?? Math.max(16, Math.min(320, Math.round(height / 2)));
       const tBytes = smallBytes ?? makeJpeg({width: tw, height: th});
       bytesByType.set('m', tBytes);
       bytesByType.set('a', tBytes);
@@ -288,6 +288,54 @@ export class MediaStore {
     const photo = options._ === 'photo' ? options : this.avatar(options);
     chat.photo = photo;
     return photo;
+  }
+
+  addPinnedGift(user, {title = 'Rose', model = 'Rose', pattern = 'Petals', backdrop = 'Night'} = {}) {
+    const sticker = this.registerDocument({
+      mimeType: 'image/webp',
+      bytes: makeWebp(),
+      attributes: [
+        {_: 'documentAttributeImageSize', w: 512, h: 512},
+        {_: 'documentAttributeSticker', pFlags: {}, alt: '🌹', stickerset: {_: 'inputStickerSetEmpty'}}
+      ]
+    });
+    const id = String(this.nextId++);
+    const saved = {
+      _: 'savedStarGift',
+      pFlags: {pinned_to_top: true},
+      date: this.world.now,
+      msg_id: Number(id),
+      saved_id: id,
+      gift: {
+        _: 'starGiftUnique',
+        pFlags: {},
+        id,
+        gift_id: id,
+        title,
+        slug: `${title}-${id}`,
+        num: 1,
+        owner_id: peerUser(user.id),
+        attributes: [
+          {_: 'starGiftAttributeModel', pFlags: {}, name: model, document: sticker, rarity: {_: 'starGiftAttributeRarity', permille: 10}},
+          {_: 'starGiftAttributePattern', name: pattern, document: sticker, rarity: {_: 'starGiftAttributeRarity', permille: 10}},
+          {
+            _: 'starGiftAttributeBackdrop',
+            name: backdrop,
+            backdrop_id: 1,
+            center_color: 0x112233,
+            edge_color: 0x334455,
+            pattern_color: 0x556677,
+            text_color: 0xffffff,
+            rarity: {_: 'starGiftAttributeRarity', permille: 10}
+          }
+        ],
+        availability_issued: 100,
+        availability_total: 1000
+      }
+    };
+    user.savedGifts ??= [];
+    user.savedGifts.push(saved);
+    return saved;
   }
 
   userProfilePhotoView(photo) {
@@ -669,12 +717,7 @@ export class MediaStore {
 }
 
 export function mediaOf(world) {
-  let store = storages.get(world);
-  if(!store) {
-    store = new MediaStore(world);
-    storages.set(world, store);
-  }
-  return store;
+  return (world[MEDIA_STORE] ??= new MediaStore(world));
 }
 
 export {makeDocumentBytes, makeJpeg, makeMp3, makeMp4, makeOggOpus, makeStrippedThumb, makeWebp};

@@ -53,7 +53,16 @@ export default {
   },
 
   'help.getAppConfig'() {
-    return {_: 'help.appConfig', hash: 1, config: {_: 'jsonObject', value: []}};
+    return {
+      _: 'help.appConfig',
+      hash: 1,
+      config: {
+        _: 'jsonObject',
+        value: [
+          {_: 'jsonObjectValue', key: 'stargifts_pinned_to_top_limit', value: {_: 'jsonNumber', value: 6}}
+        ]
+      }
+    };
   },
 
   'help.getCountriesList'() {
