@@ -19,8 +19,9 @@ it('loads channel Stars revenue stats, pages transactions, and connects and revo
   const helperEntry = pw.addConnectedAffiliate(channel.peer, helperBot, {revenue: 120});
   pw.addSuggestedAffiliate(channel.peer, partnerBot, {commissionPermille: 200});
   for(let i = 1; i <= 32; i++) {
-    pw.creditStars(alice.id, 10, {title: `Channel Income ${String(i).padStart(2, '0')}`, notify: false});
+    pw.creditStars(channel.peer, 10, {title: `Channel Income ${String(i).padStart(2, '0')}`, notify: false});
   }
+  pw.creditStars(alice.id, 99, {title: 'Alice Personal Income', notify: false});
 
   const openedUrls = [];
   let waitUrl;
@@ -74,14 +75,18 @@ it('loads channel Stars revenue stats, pages transactions, and connects and revo
   expect(withdrawReq.params.amount).toBe(50);
   expect(await withdrawUrl).toBe('https://fragment.com/withdraw/test');
 
-  // Transactions tab with paging.
+  // Transactions tab with paging for the channel's own ledger (not Alice's).
   await user.click('[data-testid="stars-revenue-popup"] [role="tab"]', 'All Transactions');
   await user.see('[data-testid="stars-revenue-popup"] .stars-revenue-row', 'Channel Income 32');
+  await user.gone('[data-testid="stars-revenue-popup"] .stars-revenue-row', 'Alice Personal Income');
   expect(all('[data-testid="stars-revenue-popup"] .stars-revenue-row')).toHaveLength(30);
   await user.click('[data-testid="stars-revenue-popup"] button', 'More');
   await user.gone('[data-testid="stars-revenue-popup"] button', 'More');
   await user.see('[data-testid="stars-revenue-popup"] .stars-revenue-row', 'Channel Income 01');
   expect(all('[data-testid="stars-revenue-popup"] .stars-revenue-row')).toHaveLength(32);
+  for(const req of server.requestsOf('payments.getStarsTransactions')) {
+    expect(req.params.peer).toMatchObject({_: 'inputPeerChannel', channel_id: channel.id});
+  }
 
   // Currency toggle switches to TON revenue stats.
   await user.click('[data-testid="stars-revenue-currency"]');
