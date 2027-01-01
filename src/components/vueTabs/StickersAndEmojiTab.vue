@@ -1,5 +1,5 @@
 <script setup>
-import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
+import {computed, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import {getIconContent} from '@components/icon';
 import createContextMenu from '@helpers/dom/createContextMenu';
 import Sortable from '@helpers/dom/sortable';
@@ -61,6 +61,12 @@ function t(key, args) {
   return i18n.t(key, args);
 }
 
+function renderEmojiText(text) {
+  return (el) => {
+    el?.replaceChildren(wrapEmojiText(text));
+  };
+}
+
 function setSetting(path, value) {
   const nextSettings = updateStickersAndEmojiSettings(settings.value, path, value);
   settings.value = {...settings.value, stickers: nextSettings.stickers, emoji: nextSettings.emoji};
@@ -88,6 +94,17 @@ function reorderStickerSets() {
 settingsAdapter.subscribe(({settings: nextSettings}) => settings.value = nextSettings, lifecycle);
 i18n.subscribe(() => languageVersion.value++, lifecycle);
 
+watch(stickerList, (el) => {
+  sortableMiddleware.clean();
+  if(el) {
+    new Sortable({
+      list: el,
+      middleware: sortableMiddleware.get(),
+      onSort: reorderStickerSets
+    });
+  }
+}, {flush: 'post'});
+
 onMounted(() => {
   if(suggestionRow.value) {
     suggestionContextMenu = createContextMenu({
@@ -99,13 +116,6 @@ onMounted(() => {
       listenTo: suggestionRow.value,
       middleware: contextMenuMiddleware.get(),
       listenForClick: true
-    });
-  }
-  if(stickerList.value) {
-    new Sortable({
-      list: stickerList.value,
-      middleware: sortableMiddleware.get(),
-      onSort: reorderStickerSets
     });
   }
   void controller.load();
@@ -231,7 +241,7 @@ div.stickers-emoji-settings(
             )
               template(#leading="")
                 StickerMedia(:set="stickerSet" :controller-factory="mediaControllerFactory" :size="36")
-              .stickers-set-title(v-html="wrapEmojiText(stickerSet.title)")
+              .stickers-set-title(:ref="renderEmojiText(stickerSet.title)")
               .stickers-set-subtitle {{ t('Stickers', [stickerSet.count]) }}
     .sidebar-left-section-caption {{ t('StickersBotInfo') }}
   .sidebar-left-section-container(v-if="snapshot.myStickerSets.length || snapshot.myStickersError" data-testid="stickers-owned-section")
@@ -250,7 +260,7 @@ div.stickers-emoji-settings(
           )
             template(#leading="")
               StickerMedia(:set="stickerSet" :controller-factory="mediaControllerFactory" :size="36")
-            .stickers-set-title(v-html="wrapEmojiText(stickerSet.title)")
+            .stickers-set-title(:ref="renderEmojiText(stickerSet.title)")
             .stickers-set-subtitle {{ t('Stickers', [stickerSet.count]) }}
   StickerSetPreview(
     v-if="previewSet"

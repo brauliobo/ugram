@@ -426,11 +426,15 @@ export class AppStickersManager extends AppManager {
         else {
             stickerSet = this.storage.setToCache(cacheKey, newSet);
         }
+        const idCacheKey = res.set?.id ? this.getCacheKey(getStickerSetInputById(res.set)) : cacheKey;
+        if (idCacheKey !== cacheKey) {
+            this.storage.setToCache(idCacheKey, stickerSet);
+        }
         this.saveStickerSetLocal(newSet);
         // console.log('stickers wrote', this.stickerSets);
         const needSave = stickerSet.set.installed_date || STICKERS_LOCAL_IDS_SET.has(newSet.set.id);
         stickerSet.refreshTime = Date.now();
-        this.storage.set({ [cacheKey]: stickerSet }, !needSave);
+        this.storage.set({ [idCacheKey]: stickerSet }, !needSave);
     }
     getPromoPremiumStickers() {
         return this.getStickersByEmoticon({
