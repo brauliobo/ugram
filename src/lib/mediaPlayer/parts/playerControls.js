@@ -8,7 +8,6 @@ import toHHMMSS from '@helpers/string/toHHMMSS';
 import VolumeSelector from '@components/volumeSelector';
 import debounce from '@helpers/schedulers/debounce';
 import overlayCounter from '@helpers/overlayCounter';
-import onMediaLoad from '@helpers/onMediaLoad';
 import {attachClickEvent} from '@helpers/dom/clickEvent';
 import ButtonIcon from '@components/buttonIcon';
 import Button from '@components/button';
@@ -334,12 +333,14 @@ export function stylePlayerControls(player, initDuration) {
     if(initialDuration) {
       timeDuration.textContent = toHHMMSS(Math.round(initialDuration));
     } else {
-      onMediaLoad(video).then(() => {
+      const syncDuration = () => {
         const loadedDuration = getEffectiveMediaDuration(video) || initDuration;
         if(loadedDuration) {
           timeDuration.textContent = toHHMMSS(Math.round(loadedDuration));
         }
-      }, () => {});
+      };
+      listenerSetter.add(video)('loadedmetadata', syncDuration, {once: true});
+      listenerSetter.add(video)('canplay', syncDuration, {once: true});
     }
   }
 }

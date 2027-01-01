@@ -526,6 +526,10 @@ export async function openMediaBase(viewer, {
             showUnsupportedToast();
           };
           const onMediaLoadPromise = onMediaLoad(video);
+          const mediaLoadedPromise = onMediaLoadPromise.then(() => true, (err) => {
+            onError(err);
+            return false;
+          });
           if(!isLiveStream) {
             handleVideoLeak(video, onMediaLoadPromise).catch(onError);
           }
@@ -539,23 +543,28 @@ export async function openMediaBase(viewer, {
             renderImageFromUrl(video, url);
             viewer.videoPlayer?.loadQualityLevels();
           }
-          if(useController) {
+          const attachController = () => {
+            if(!useController) {
+              return;
+            }
             setSingleMedia();
             viewer.addEventListener('setMoverBefore', () => {
               viewer.releaseSingleMedia?.();
               viewer.releaseSingleMedia = undefined;
             }, {once: true});
-          }
+          };
           viewer.updateMediaSource(target, url, 'video');
           if(isLiveStream) {
+            attachController();
             createPlayer();
           } else {
-            onMediaLoadPromise.then(() => {
-              if(viewer.tempId !== tempId) {
+            mediaLoadedPromise.then((loaded) => {
+              if(!loaded || viewer.tempId !== tempId) {
                 return;
               }
+              attachController();
               createPlayer();
-            }, noop);
+            });
           }
         });
         return promise;

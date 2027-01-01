@@ -9,7 +9,7 @@ import clamp from '@helpers/number/clamp';
 import ListenerSetter from '@helpers/listenerSetter';
 import MusicListenTracker from '@helpers/musicListenTracker';
 import appDownloadManager from '@lib/appDownloadManager';
-import onMediaLoad from '@helpers/onMediaLoad';
+import {waitForMediaMetadata} from '@helpers/onMediaLoad';
 import EventListenerBase from '@helpers/eventListenerBase';
 import animationIntersector from '@components/animationIntersector';
 import userPreferences from '@lib/userPreferences';
@@ -702,9 +702,7 @@ export class AppMediaPlaybackController extends EventListenerBase {
     if(getAppWindow().document.pictureInPictureElement || !playingMedia) {
       return;
     }
-    try {
-      await onMediaLoad(playingMedia, undefined, false);
-    } catch {
+    if(!(await waitForMediaMetadata(playingMedia, undefined, false))) {
       return;
     }
     const fields = await resolveMediaMetadataFields(this, message, playingMedia);
