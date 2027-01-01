@@ -3,7 +3,13 @@ import {until} from '../user';
 const textOf = (el) => el?.textContent.replace(/\s+/g, ' ').trim() ?? '';
 
 export const chatRows = (container) => {
-  const root = container || document.querySelector('#folders-container .folders-scrollable.active') || document.querySelector('#folders-container') || document;
+  const target = typeof container === 'function' ?
+    container() :
+    (typeof container === 'string' ? document.querySelector(container) : container);
+  if(container && !target) {
+    return [];
+  }
+  const root = target || document.querySelector('#folders-container .folders-scrollable.active') || document.querySelector('#folders-container') || document;
   return [...root.querySelectorAll('.chatlist-chat:not(archive-dialog)')]
   .sort((a, b) => (Number.parseFloat(a.style?.top) || 0) - (Number.parseFloat(b.style?.top) || 0));
 };

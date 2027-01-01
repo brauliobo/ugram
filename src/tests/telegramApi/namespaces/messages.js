@@ -122,10 +122,6 @@ export default {
     return true;
   },
 
-  'messages.getDialogFilters'() {
-    return {_: 'messages.dialogFilters', pFlags: {}, filters: [{_: 'dialogFilterDefault'}]};
-  },
-
   'messages.getHistory'(params, context) {
     const peer = peerOf(context, params.peer);
     const history = context.world.history(context.me, peer);

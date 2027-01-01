@@ -191,3 +191,84 @@ export function addStory(world, author, {notify = true} = {}) {
   }
   return story;
 }
+
+export function toInputPeer(world, viewerId, peer) {
+  if(!peer) return {_: 'inputPeerEmpty'};
+  if(peer._?.startsWith('inputPeer')) return peer;
+  if(peer._ === 'peerUser') {
+    return peer.user_id === viewerId ?
+      {_: 'inputPeerSelf'} :
+      {_: 'inputPeerUser', user_id: peer.user_id, access_hash: world.accessHash(viewerId, peer.user_id)};
+  }
+  if(peer._ === 'peerChat') {
+    return {_: 'inputPeerChat', chat_id: peer.chat_id};
+  }
+  if(peer._ === 'peerChannel') {
+    return {_: 'inputPeerChannel', channel_id: peer.channel_id, access_hash: world.accessHash(viewerId, peer.channel_id)};
+  }
+  return peer;
+}
+
+export function dialogFilters(world, userId) {
+  const account = world.account(userId);
+  account.filters ??= [];
+  return account.filters;
+}
+
+export function setDialogFilter(world, userId, id, spec, {notify = true, notifyList = false} = {}) {
+  const list = dialogFilters(world, userId);
+  const idx = list.findIndex((item) => item.id === id);
+  if(!spec) {
+    if(idx !== -1) {
+      list.splice(idx, 1);
+    }
+    if(notify) {
+      world.publish(userId, notifyList ? {_: 'updateDialogFilters'} : {_: 'updateDialogFilter', id});
+    }
+    return undefined;
+  }
+
+  const filter = {
+    _: spec._ || 'dialogFilter',
+    pFlags: {...(spec.pFlags || {})},
+    id,
+    title: typeof spec.title === 'string' ?
+      {_: 'textWithEntities', text: spec.title, entities: []} :
+      (spec.title ?? {_: 'textWithEntities', text: '', entities: []}),
+    ...(spec.emoticon !== undefined && {emoticon: spec.emoticon}),
+    ...(spec.color !== undefined && {color: spec.color}),
+    pinned_peers: (spec.pinned_peers ?? []).map((peer) => toInputPeer(world, userId, peer)),
+    include_peers: (spec.include_peers ?? []).map((peer) => toInputPeer(world, userId, peer)),
+    ...(spec._ !== 'dialogFilterChatlist' && {
+      exclude_peers: (spec.exclude_peers ?? []).map((peer) => toInputPeer(world, userId, peer))
+    })
+  };
+  if(idx !== -1) {
+    list[idx] = filter;
+  } else {
+    list.push(filter);
+  }
+  if(notify) {
+    world.publish(userId, notifyList ? {_: 'updateDialogFilters'} : {_: 'updateDialogFilter', id, filter});
+  }
+  return filter;
+}
+
+export function reorderDialogFilters(world, userId, order, {notify = true, notifyList = false} = {}) {
+  const list = dialogFilters(world, userId);
+  const byId = new Map(list.map((filter) => [filter.id, filter]));
+  const next = [];
+  for(const id of order) {
+    const filter = byId.get(id);
+    if(filter) {
+      next.push(filter);
+      byId.delete(id);
+    }
+  }
+  next.push(...byId.values());
+  list.splice(0, list.length, ...next);
+  if(notify) {
+    world.publish(userId, notifyList ? {_: 'updateDialogFilters'} : {_: 'updateDialogFilterOrder', order});
+  }
+  return list;
+}

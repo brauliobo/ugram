@@ -1,4 +1,4 @@
-import {moveToFolder, pinnedOrder, reorderPinned, setGlobalPrivacy, setNotifySettings, setPinned, setUnreadMark} from '../world/chatlist';
+import {dialogFilters, moveToFolder, pinnedOrder, reorderPinned, setGlobalPrivacy, setNotifySettings, setPinned, setUnreadMark} from '../world/chatlist';
 
 const MAX_PINNED_DIALOGS = 5;
 
@@ -10,6 +10,19 @@ function dialogPeer({world, me, error}, input) {
 }
 
 export default {
+  'messages.getDialogFilters'(params, {world, me}) {
+    const account = world.account(me);
+    return {
+      _: 'messages.dialogFilters',
+      pFlags: account.filterTagsEnabled ? {tags_enabled: true} : {},
+      filters: [{_: 'dialogFilterDefault'}, ...dialogFilters(world, me)]
+    };
+  },
+
+  'messages.getSuggestedDialogFilters'(params, {world, me}) {
+    return world.account(me).suggestedFilters ?? [];
+  },
+
   'messages.toggleDialogPin'({pFlags, peer}, context) {
     const {world, me, error} = context;
     const target = dialogPeer(context, peer);
