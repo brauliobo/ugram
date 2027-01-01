@@ -11,8 +11,11 @@ export class AppTabsManager {
             const tab = this.tabs.get(source);
             tab.state = state;
             this.onTabStateChange();
-            port.invokeVoid('tabsUpdated', [...this.tabs.values()].map(({ state }) => state));
+            port.invokeVoid('tabsUpdated', this.getTabs().map(({ state }) => state));
         });
+    }
+    hasTabs() {
+        return this.tabs.size > 0;
     }
     getTabs() {
         return [...this.tabs.values()].filter((tab) => !!tab.state);
@@ -28,7 +31,7 @@ export class AppTabsManager {
     deleteTab(source) {
         this.tabs.delete(source);
         this.onTabStateChange();
-        MTProtoMessagePort.getInstance().invokeVoid('tabsUpdated', [...this.tabs.values()].map(({ state }) => state));
+        MTProtoMessagePort.getInstance().invokeVoid('tabsUpdated', this.getTabs().map(({ state }) => state));
     }
 }
 const appTabsManager = new AppTabsManager();

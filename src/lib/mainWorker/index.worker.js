@@ -271,7 +271,7 @@ appTabsManager.onTabStateChange = () => {
             managers[key].apiUpdatesManager.syncChannelSubscriptions(tabs);
         }
     });
-    if (!tabs.length && DeferredIsUsingPasscode.isUsingPasscodeUndeferred()) {
+    if (!appTabsManager.hasTabs() && DeferredIsUsingPasscode.isUsingPasscodeUndeferred()) {
         selfTerminate();
     }
 };

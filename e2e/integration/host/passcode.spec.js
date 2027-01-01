@@ -80,3 +80,88 @@ test('enables passcode, locks across two tabs, stays locked on reload, and unloc
 
   await page2.close();
 });
+
+test('keeps booting when a second tab connects without tabState while the previous tab closes under passcode', async({page, telegram, boot}) => {
+  const alice = telegram.world.addUser({firstName: 'Alice', phone: '15550100001'});
+  const bob = telegram.world.addUser({firstName: 'Bob', phone: '15550100002'});
+  telegram.world.send(bob.id, {_: 'peerUser', user_id: alice.id}, {text: 'Hello Alice'});
+  await boot([alice]);
+
+  await expect(page.locator('.chatlist-chat', {hasText: 'Bob'})).toContainText('Hello Alice');
+
+  // Enable Passcode Lock so DeferredIsUsingPasscode is true inside the SharedWorker.
+  await page.locator('.sidebar-tools-button').click();
+  await page.locator('.btn-menu.active .btn-menu-item', {hasText: 'Settings'}).click();
+  await page.locator('[data-testid="settings-row-privacy"]').click();
+  await page.locator('[data-testid="privacy-row-passcode"]:not([aria-disabled="true"])').click();
+  await expect(page.locator('.privacy-and-security-container')).not.toHaveClass(/\bactive\b/);
+  await page.locator('[data-testid="passcode-lock-turn-on"]').click();
+  const enterStep = page.locator('[data-testid="passcode-enter-password"]', {hasText: 'Next'});
+  await enterStep.locator('[data-testid="passcode-enter-input"]').fill('1234');
+  await enterStep.locator('[data-testid="passcode-enter-submit"]').click();
+  const confirmStep = page.locator('[data-testid="passcode-enter-password"]', {hasText: 'Set passcode'});
+  await confirmStep.locator('[data-testid="passcode-enter-input"]').fill('1234');
+  await confirmStep.locator('[data-testid="passcode-enter-submit"]').click();
+  await expect(page.locator('[data-testid="passcode-lock-enabled"]')).toBeVisible();
+
+  // Open Tab 2 and gate its outgoing `tabState` and `isLocked` until Tab 1 finishes
+  // disconnecting in the SharedWorker (`tabsUpdated([])`), forcing:
+  // onTabConnect(tab2) -> onTabDisconnect(tab1) while tab2 still has `state: undefined`.
+  const page2 = await page.context().newPage();
+  await page2.addInitScript(() => {
+    const gated = [];
+    window.__portAttached = false;
+    window.__sawTab1Disconnect = false;
+    window.__releaseHandshake = () => {
+      window.__handshakeReleased = true;
+      for(const send of gated.splice(0)) {
+        send();
+      }
+    };
+    const isTask = (msg, name) => {
+      if(!msg || typeof msg !== 'object') return false;
+      if(msg.type === 'batch' && Array.isArray(msg.payload)) {
+        return msg.payload.some((inner) => isTask(inner, name));
+      }
+      return msg.type === 'invoke' && msg.payload?.type === name;
+    };
+    const origStart = MessagePort.prototype.start;
+    MessagePort.prototype.start = function(...args) {
+      this.addEventListener('message', (event) => {
+        const check = (msg) => {
+          if(!msg || typeof msg !== 'object') return false;
+          if(msg.type === 'batch' && Array.isArray(msg.payload)) return msg.payload.some(check);
+          return msg.type === 'invoke' && msg.payload?.type === 'tabsUpdated' && Array.isArray(msg.payload.payload) && msg.payload.payload.filter(Boolean).length === 0;
+        };
+        if(check(event.data)) {
+          window.__sawTab1Disconnect = true;
+        }
+      });
+      return origStart.apply(this, args);
+    };
+    const origPostMessage = MessagePort.prototype.postMessage;
+    MessagePort.prototype.postMessage = function(data, ...rest) {
+      if(isTask(data, 'environment')) {
+        window.__portAttached = true;
+      }
+      if(!window.__handshakeReleased && (isTask(data, 'tabState') || isTask(data, 'isLocked'))) {
+        gated.push(() => origPostMessage.call(this, data, ...rest));
+        return;
+      }
+      return origPostMessage.call(this, data, ...rest);
+    };
+  });
+
+  const url = page.url();
+  await page2.goto(url, {waitUntil: 'domcontentloaded'});
+  await expect.poll(() => page2.evaluate(() => window.__portAttached)).toBe(true);
+
+  // Close Tab 1 and wait until the SharedWorker actually runs deleteTab(tab1) (`tabsUpdated([])`)
+  // while Tab 2 is connected without `tabState`.
+  await page.close();
+  await expect.poll(() => page2.evaluate(() => window.__sawTab1Disconnect)).toBe(true);
+  await page2.evaluate(() => window.__releaseHandshake());
+
+  await expect(page2.locator('.chatlist-chat', {hasText: 'Bob'})).toContainText('Hello Alice');
+  await page2.close();
+});
