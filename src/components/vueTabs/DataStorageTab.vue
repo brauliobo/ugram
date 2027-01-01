@@ -150,6 +150,10 @@ async function resetAutomaticMediaDownload() {
     ]);
     settings.value = settingsAdapter.getSnapshot();
 }
+async function openImport() {
+    const {showImportHistory} = await import('@components/popups/importHistory');
+    showImportHistory();
+}
 async function openExportTelegramData() {
     if(props.openExportData) {
         props.openExportData();
@@ -309,4 +313,12 @@ div.data-storage-settings(data-testid="data-storage-settings" :dir="isRTL ? 'rtl
           button.row.no-subtitle.row-clickable.hover-effect(type="button" data-testid="data-storage-export-data" @click="openExportTelegramData")
             .row-title-row.row-row
               .row-title {{ t('DataStorage.ExportTelegramData') }}
+          button.row.no-subtitle.row-clickable.hover-effect(
+            v-if="backend.supports('history.import')"
+            type="button"
+            data-testid="import-history"
+            @click="openImport"
+          )
+            .row-title-row.row-row
+              .row-title {{ t('ImportHistory') }}
 </template>

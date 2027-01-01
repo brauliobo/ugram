@@ -684,6 +684,7 @@ export default Object.freeze({
   isLikeGroup,
   isSelf,
   isRegularUser,
+  isMutualContact: (peer) => !!peer?.pFlags?.mutual_contact,
   isContact,
   isDeleted,
   isDeactivated,

@@ -1,5 +1,6 @@
 import {AppManager} from '@appManagers/manager';
 import backend from '@backend';
+import getFileMimeType from '@helpers/files/getFileMimeType';
 
 const TAKEOUT_FLAGS = {
     contacts: 1,
@@ -12,6 +13,7 @@ const TAKEOUT_FLAGS = {
 
 export class AppExportManager extends AppManager {
     after() {
+        this.historyImports = new Map();
         this.takeoutSession = undefined;
         this.takeoutSessionPromise = undefined;
         this.splitRanges = undefined;
@@ -125,6 +127,56 @@ export class AppExportManager extends AppManager {
             if (Array.isArray(result?.messages)) this.appMessagesManager.saveMessages(result.messages);
             return result;
         });
+    }
+    cancelImport(taskId) {
+        const task = this.historyImports.get(taskId);
+        if(task) {
+            task.cancelled = true;
+            task.upload?.cancel();
+        }
+    }
+    async importChat({taskId, peerId, transcript, attachments}) {
+        if(attachments.some((file) => !file.size)) throw new Error('Empty attachment');
+        const task = {cancelled: false};
+        this.historyImports.set(taskId, task);
+        const total = attachments.reduce((size, file) => size + file.size, transcript.size);
+        let uploaded = 0;
+        const upload = async(file) => {
+            task.upload = this.apiFileManager.upload({file, fileName: file.name});
+            task.upload.addNotifyListener(({done}) => {
+                this.rootScope.dispatchEvent('history_import_progress', {taskId, done: uploaded + done, total});
+            });
+            const result = await task.upload;
+            task.upload = undefined;
+            uploaded += file.size;
+            return result;
+        };
+        try {
+            const file = await upload(transcript);
+            if(task.cancelled) return;
+            if(peerId.isAnyChat() && !this.appChatsManager.isChannel(peerId.toChatId())) {
+                peerId = (await this.appChatsManager.migrateChat(peerId.toChatId())).toPeerId(true);
+            }
+            if(task.cancelled) return;
+            const {id: importId} = await this.initHistoryImport({peerId, file, mediaCount: attachments.length});
+            for(const attachment of attachments) {
+                if(task.cancelled) return;
+                const input = await upload(attachment);
+                if(task.cancelled) return;
+                const mimeType = getFileMimeType(attachment);
+                const media = mimeType === 'image/jpeg' ? {_: 'inputMediaUploadedPhoto', file: input} : {
+                    _: 'inputMediaUploadedDocument',
+                    file: input,
+                    mime_type: mimeType || 'application/octet-stream',
+                    attributes: [{_: 'documentAttributeFilename', file_name: attachment.name}]
+                };
+                await this.uploadImportedMedia({peerId, importId, fileName: attachment.name, media});
+            }
+            if(task.cancelled) return;
+            return await this.startHistoryImport({peerId, importId});
+        } finally {
+            this.historyImports.delete(taskId);
+        }
     }
     checkHistoryImport(importHead) {
         return this.apiManager.invokeApiSingle('messages.checkHistoryImport', {import_head: importHead});

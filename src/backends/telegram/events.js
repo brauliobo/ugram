@@ -69,6 +69,7 @@ export const TELEGRAM_EVENT_MAP = Object.freeze({
   [BACKEND_EVENTS.GROUP_CALL_UPDATE]: 'group_call_update',
   [BACKEND_EVENTS.GROUPED_EDIT]: 'grouped_edit',
   [BACKEND_EVENTS.HISTORY_APPEND]: 'history_append',
+  [BACKEND_EVENTS.HISTORY_IMPORT_PROGRESS]: 'history_import_progress',
   [BACKEND_EVENTS.HISTORY_DELETE]: 'history_delete',
   [BACKEND_EVENTS.HISTORY_DELETE_KEY]: 'history_delete_key',
   [BACKEND_EVENTS.HISTORY_EDIT]: 'history_edit',

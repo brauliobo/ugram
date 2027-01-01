@@ -15,6 +15,7 @@ import fragment from './fragment';
 import gifts from './gifts';
 import groupSettings from './groupSettings';
 import help from './help';
+import historyImport from './historyImport';
 import hostSettings from './hostSettings';
 import langpack from './langpack';
 import media from './media';
@@ -41,4 +42,4 @@ import updates from './updates';
 import upload from './upload';
 import users from './users';
 
-export const namespaces = [account, aicompose, auth, bots, business, channels, channelsGroups, chatlist, chatlists, communities, contacts, contactsActions, ephemeral, fragment, gifts, groupSettings, help, hostSettings, langpack, media, messages, messagesGroups, messagesMessaging, payments, phone, phoneGroup, polls, premium, reactions, richText, saved, settings, shell, stats, stickers, stories, takeout, topics, translations, updates, upload, users];
+export const namespaces = [account, aicompose, auth, bots, business, channels, channelsGroups, chatlist, chatlists, communities, contacts, contactsActions, ephemeral, fragment, gifts, groupSettings, help, historyImport, hostSettings, langpack, media, messages, messagesGroups, messagesMessaging, payments, phone, phoneGroup, polls, premium, reactions, richText, saved, settings, shell, stats, stickers, stories, takeout, topics, translations, updates, upload, users];

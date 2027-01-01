@@ -4,6 +4,7 @@
  * creates provider input and throws there.
  */
 export const FEATURE_MODEL = {
+  'history.import': {peer: {false: ['isMutualContact']}},
   'account.export': {
     message: {build: ['createRange']},
     peer: {undefined: ['exportContact']}
