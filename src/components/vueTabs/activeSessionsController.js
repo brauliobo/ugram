@@ -14,7 +14,7 @@ export const AUTHORIZATION_TTL_OPTIONS = Object.freeze([
   Object.freeze({days: 365, label: '1 year'})
 ]);
 
-export function normalizeAuthorizationTtlDays(value) {
+function normalizeAuthorizationTtlDays(value) {
   const numeric = Number(value);
   if(!Number.isFinite(numeric)) return null;
   const days = Math.floor(numeric);
@@ -28,9 +28,7 @@ export function createActiveSessionsController(options) {
   let authorizations = options.authorizations.sessions.slice();
   let connectedBot = options.connectedBot;
   let isTerminatingAll = false;
-  let authorizationTtlDays = normalizeAuthorizationTtlDays(
-    options.authorizationTtlDays ?? options.authorizations.ttlDays
-  );
+  let authorizationTtlDays = normalizeAuthorizationTtlDays(options.authorizations.ttlDays);
   let isLoadingTtl = false;
   let isSavingTtl = false;
 

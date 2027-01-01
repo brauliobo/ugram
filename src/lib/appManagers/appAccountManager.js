@@ -9,8 +9,7 @@ import { DEFAULT_AUTHORIZATION_AUTOCONFIRM_PERIOD, normalizeAuthorizationAutocon
 import { attachAuthCodePhone } from '@appManagers/utils/authCode';
 import getDocumentInput from '@appManagers/utils/docs/getDocumentInput';
 import makeError from '@helpers/makeError';
-export { DEFAULT_AUTHORIZATION_AUTOCONFIRM_PERIOD } from '@appManagers/utils/authorizationAutoconfirmPeriod';
-export function applyUnconfirmedAuthorizationUpdate(authorizations, update) {
+function applyUnconfirmedAuthorizationUpdate(authorizations, update) {
     var _a, _b, _c;
     const updated = authorizations.filter((authorization) => {
         return '' + authorization.hash !== '' + update.hash;
@@ -25,7 +24,7 @@ export function applyUnconfirmedAuthorizationUpdate(authorizations, update) {
     }
     return updated;
 }
-export function filterExpiredUnconfirmedAuthorizations(authorizations, period, now = tsNow(true)) {
+function filterExpiredUnconfirmedAuthorizations(authorizations, period, now = tsNow(true)) {
     return authorizations.filter((authorization) => {
         return authorization.date + period > now;
     });

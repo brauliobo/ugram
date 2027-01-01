@@ -1,8 +1,8 @@
-import {createObservableSnapshot, createSnapshotAccessor} from '@helpers/observableSnapshot';
+import {createObservableSnapshot} from '@helpers/observableSnapshot';
 import {areSameUnconfirmedAuthorizations} from '@helpers/unconfirmedAuthorizations';
 import backend, {BACKEND_EVENTS} from '@backend';
 
-export function createUnconfirmedAuthorizationsSource(options) {
+function createUnconfirmedAuthorizationsSource() {
   const observable = createObservableSnapshot([], {
     equals: areSameUnconfirmedAuthorizations
   });
@@ -15,13 +15,13 @@ export function createUnconfirmedAuthorizationsSource(options) {
     }
 
     started = true;
-    options.subscribe((updated) => {
+    backend.events.on(BACKEND_EVENTS.UNCONFIRMED_AUTHORIZATIONS_UPDATE, (updated) => {
       ++updateVersion;
       observable.setSnapshot(updated);
     });
 
     const version = updateVersion;
-    void options.getCurrent().then((current) => {
+    void backend.account.getUnconfirmedSessions().then((current) => {
       if(version === updateVersion) {
         observable.setSnapshot(current);
       }
@@ -42,12 +42,4 @@ export function createUnconfirmedAuthorizationsSource(options) {
   return source;
 }
 
-const source = createUnconfirmedAuthorizationsSource({
-  getCurrent: () => backend.account.getUnconfirmedSessions(),
-  subscribe: (listener) => backend.events.on(BACKEND_EVENTS.UNCONFIRMED_AUTHORIZATIONS_UPDATE, listener)
-});
-
-const unconfirmedAuthorizations = createSnapshotAccessor(source);
-
-export {source as unconfirmedAuthorizationsSource};
-export default unconfirmedAuthorizations;
+export const unconfirmedAuthorizationsSource = createUnconfirmedAuthorizationsSource();

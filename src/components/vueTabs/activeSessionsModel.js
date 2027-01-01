@@ -6,7 +6,7 @@ export const ACTIVE_SESSION_ROW_KIND = Object.freeze({
   WEB: 'web'
 });
 
-export function createAuthorizationRow(authorization) {
+function createAuthorizationRow(authorization) {
   const current = backend.model.auth.isCurrentAuthorization(authorization);
   const details = backend.model.auth.sessionDetails(authorization);
   return {
@@ -23,7 +23,7 @@ export function createAuthorizationRow(authorization) {
   };
 }
 
-export function createConnectedBotRow(connectedBot) {
+function createConnectedBotRow(connectedBot) {
   const peerId = backend.model.peer.connectedBot(connectedBot).peerId;
   const botId = peerId.toUserId();
   return {
@@ -52,7 +52,7 @@ export function createActiveSessionsSnapshot(authorizations, connectedBot) {
   };
 }
 
-export function createWebSessionRow(authorization) {
+function createWebSessionRow(authorization) {
   const details = backend.model.auth.sessionDetails(authorization);
   return {
     authorization,

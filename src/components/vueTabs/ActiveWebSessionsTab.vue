@@ -13,8 +13,6 @@ import backend from '@backend';
 
 const props = defineProps({
   authorizations: {type: Array, required: true},
-  onError: {type: Function, required: false},
-  peersAdapter: {type: Object, required: false},
   tab: {type: Object, required: true}
 });
 const lifecycle = createAdapterLifecycle();
@@ -23,7 +21,7 @@ const languageVersion = ref(0);
 const snapshot = ref({rows: [], isResetting: false});
 const dialog = ref({open: false});
 const dialogBusy = ref(false);
-const {peer} = usePeers({adapter: props.peersAdapter});
+const {peer} = usePeers();
 const selectedPeer = peer(() => dialog.value.row?.peerId);
 let unsubscribe;
 let controller;
@@ -35,9 +33,8 @@ function t(key, args) {
   return i18n.t(key, args);
 }
 
-function showError(error) {
-  if(props.onError) props.onError({error, langPackKey: 'Error.AnError'});
-  else toastNew({langPackKey: 'Error.AnError'});
+function showError() {
+  toastNew({langPackKey: 'Error.AnError'});
 }
 
 function confirmAndTerminateAll() {

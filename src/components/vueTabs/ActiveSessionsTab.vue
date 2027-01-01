@@ -23,11 +23,8 @@ import backend from '@backend';
 
 const props = defineProps({
   authorizations: {type: Object, required: true},
-  authorizationTtlDays: {type: Number, required: false},
   connectedBot: {type: Object, required: false},
   eventSource: {type: Object, required: false},
-  onError: {type: Function, required: false},
-  peersAdapter: {type: Object, required: false},
   tab: {type: Object, required: true}
 });
 const lifecycle = createAdapterLifecycle();
@@ -43,7 +40,7 @@ const snapshot = ref({
 const dialog = ref({open: false});
 const dialogBusy = ref(false);
 const contextMenu = ref({open: false, position: {x: 0, y: 0}});
-const {peer} = usePeers({adapter: props.peersAdapter});
+const {peer} = usePeers();
 const connectedBotPeer = peer(() => backend.model.peer.connectedBot(snapshot.value.connectedBot)?.peerId);
 let unsubscribe;
 let controller;
@@ -59,8 +56,7 @@ function showError(error) {
   const langPackKey = error?.type === 'FRESH_RESET_AUTHORISATION_FORBIDDEN' ?
     'RecentSessions.Error.FreshReset' :
     'Error.AnError';
-  if(props.onError) props.onError({error, langPackKey});
-  else toastNew({langPackKey});
+  toastNew({langPackKey});
 }
 
 function closeDialog() {
@@ -155,7 +151,6 @@ onMounted(() => {
 
   controller = createActiveSessionsController({
     authorizations: props.authorizations,
-    authorizationTtlDays: props.authorizationTtlDays,
     connectedBot: props.connectedBot,
     eventSource: props.eventSource,
     onError: showError
