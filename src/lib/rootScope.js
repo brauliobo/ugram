@@ -6,9 +6,7 @@ import {setTelegramRootScope} from '@/backends/telegram/transport';
 export class RootScope extends EventListenerBase {
     constructor() {
         super();
-        this.myId = NULL_PEER_ID;
-        this.connectionStatus = {};
-        this.premium = false;
+        this.clearSession();
         this.addEventListener('user_auth', ({ id }) => {
             this.myId = id.toPeerId();
         });
@@ -36,6 +34,11 @@ export class RootScope extends EventListenerBase {
                 });
             })();
         };
+    }
+    clearSession() {
+        this.myId = NULL_PEER_ID;
+        this.connectionStatus = {};
+        this.premium = false;
     }
     getConnectionStatus() {
         return this.connectionStatus;

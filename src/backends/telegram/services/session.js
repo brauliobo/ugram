@@ -35,15 +35,15 @@ export function createSessionService(context) {
     startLinkAuthorization: () => requireTelegramProxy('session.startLinkAuthorization').startLinkAuthorization(),
     hasAnyAccountPremium: () =>
       requireTelegramProxy('session.hasAnyAccountPremium').hasSomeonePremium(),
-    peekAvailability: () => requireTelegramProxy('session.peekAvailability').peekAvailability(),
-    peekConnectionStatus: () => networkStatus(requireTelegramRootScope('session.peekConnectionStatus').connectionStatus),
-    peekExternalLinkAction: (url) => requireTelegramProxy('session.peekExternalLinkAction').peekExternalLinkAction(url),
-    peekFreeze: () => requireTelegramProxy('session.peekFreeze').peekFreeze(),
-    peekIsTrustedWebPageUrl: (url) => requireTelegramProxy('session.peekIsTrustedWebPageUrl').peekIsTrustedWebPageUrl(url),
-    peekLimits: (options) => requireTelegramProxy('session.peekLimits').peekLimits(options),
+    peekAvailability: () => requireTelegramProxy('session.peekAvailability', context).peekAvailability(),
+    peekConnectionStatus: () => networkStatus(requireTelegramRootScope('session.peekConnectionStatus', context).connectionStatus),
+    peekExternalLinkAction: (url) => requireTelegramProxy('session.peekExternalLinkAction', context).peekExternalLinkAction(url),
+    peekFreeze: () => requireTelegramProxy('session.peekFreeze', context).peekFreeze(),
+    peekIsTrustedWebPageUrl: (url) => requireTelegramProxy('session.peekIsTrustedWebPageUrl', context).peekIsTrustedWebPageUrl(url),
+    peekLimits: (options) => requireTelegramProxy('session.peekLimits', context).peekLimits(options),
     peekPremiumFeaturesHidden: () =>
-      requireTelegramProxy('session.peekPremiumFeaturesHidden').isPremiumFeaturesHidden(),
-    peekMyId: () => requireTelegramRootScope('session.peekMyId').myId,
-    peekPremium: () => requireTelegramRootScope('session.peekPremium').premium
+      requireTelegramProxy('session.peekPremiumFeaturesHidden', context).isPremiumFeaturesHidden(),
+    peekMyId: () => requireTelegramRootScope('session.peekMyId', context).myId,
+    peekPremium: () => requireTelegramRootScope('session.peekPremium', context).premium
   });
 }

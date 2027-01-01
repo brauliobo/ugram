@@ -13,8 +13,8 @@ export const dialogsBindings = Object.freeze({
 export function createDialogsService(context) {
   const service = createManagerService(dialogsBindings, context);
   return Object.assign(service, {
-    peekAll: () => requireTelegramProxy('dialogs.peekAll').mirrors.dialogs,
-    peek: (peerId) => requireTelegramProxy('dialogs.peek').getDialog(peerId),
-    subscribe: (listener) => subscribeTelegramMirror('dialogs', listener)
+    peekAll: () => requireTelegramProxy('dialogs.peekAll', context).mirrors.dialogs,
+    peek: (peerId) => requireTelegramProxy('dialogs.peek', context).getDialog(peerId),
+    subscribe: (listener) => subscribeTelegramMirror('dialogs', listener, context)
   });
 }

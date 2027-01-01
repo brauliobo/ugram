@@ -56,7 +56,7 @@ export function createTelegramGroupCallTransport(context, e2e) {
   }
 
   function openFrameCrypto(options) {
-    return e2e.openFrameCrypto(options, context);
+    return e2e.openFrameCrypto(options);
   }
 
   async function joinGroup({
@@ -188,7 +188,7 @@ export function createTelegramGroupCallTransport(context, e2e) {
         const missing = sources.filter((source) => !seenSources.has(source));
         if(missing.length) {
           log.warn('checkGroupCall: missing active sources', missing);
-          emitTelegramEvent(BACKEND_EVENTS.GROUP_CALL_REJOIN_NEEDED, {callId, missing});
+          emitTelegramEvent(context, BACKEND_EVENTS.GROUP_CALL_REJOIN_NEEDED, {callId, missing});
         }
       } catch(error) {
         log.warn('checkGroupCall liveness check failed', error);

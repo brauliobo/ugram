@@ -20,7 +20,7 @@ import {createCallsService, callsBindings} from './services/calls';
 import {createTelegramE2eManager} from './calls/e2eSession';
 import {createTelegramLivestreamTransport} from './calls/livestreamTransport';
 import {createTelegramPrivateCallTransport} from './calls/privateCallTransport';
-import {invokeTelegramManager} from './transport';
+import {telegramAccountNumber} from './transport';
 import {createPaymentsService, paymentsBindings} from './services/payments';
 import {createBotsService, botsBindings} from './services/bots';
 import {createBusinessService, businessBindings} from './services/business';
@@ -143,11 +143,19 @@ export const TELEGRAM_FEATURES = Object.freeze([...new Set([
 export {createTelegramAccountRef} from './accountRef';
 
 export function createTelegramProvider() {
-  const privateCalls = createTelegramPrivateCallTransport();
-  const e2eSessions = createTelegramE2eManager(
-    (manager, method, args = [], callContext = {}) => invokeTelegramManager(manager, method, args, callContext)
-  );
-  const livestreamCalls = createTelegramLivestreamTransport();
+  const calls = new Map();
+  function getCalls(context) {
+    const account = telegramAccountNumber(context);
+    if(!calls.has(account)) {
+      calls.set(account, createCallsService(
+        context,
+        createTelegramPrivateCallTransport(context),
+        createTelegramE2eManager(context),
+        createTelegramLivestreamTransport(context)
+      ));
+    }
+    return calls.get(account);
+  }
   return {
     id: 'telegram',
     features: TELEGRAM_FEATURES,
@@ -155,6 +163,7 @@ export function createTelegramProvider() {
     entityTypes: import.meta.env.PROD ? undefined : buildTelegramEntityTypes(),
     events: createTelegramEvents(),
     createEvents(context) {
+      if(!context.all) getCalls(context);
       return createTelegramEvents(context);
     },
     constants: TELEGRAM_BACKEND_CONSTANTS,
@@ -163,7 +172,7 @@ export function createTelegramProvider() {
         return createAuthService(context);
       }
       if(domain === 'calls') {
-        return createCallsService(context, privateCalls, e2eSessions, livestreamCalls);
+        return getCalls(context);
       }
       const factory = SERVICE_FACTORIES[domain];
       if(!factory) {

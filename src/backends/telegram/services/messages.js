@@ -103,8 +103,8 @@ export function createMessagesService(context) {
       return invokeTelegramManager('appMessagesManager', method, [peerId, messageId], context);
     },
     peek: (peerId, messageId) =>
-      requireTelegramProxy('messages.peek').getMessageByPeer(peerId, messageId),
+      requireTelegramProxy('messages.peek', context).getMessageByPeer(peerId, messageId),
     peekAlbum: (groupedId) =>
-      requireTelegramProxy('messages.peekAlbum').getMessagesByGroupedId(groupedId)
+      requireTelegramProxy('messages.peekAlbum', context).getMessagesByGroupedId(groupedId)
   });
 }

@@ -4,7 +4,7 @@ import {EncryptWorkerHost} from '@lib/calls/e2e/encryptWorkerHost';
 import {emojiFingerprint} from '@lib/calls/e2e/emojiFingerprint';
 import {BACKEND_EVENTS} from '@/backend/contract/events';
 import {emitTelegramEvent} from '../events';
-import {addTelegramRootScopeListener, requireTelegramRootScope} from '../transport';
+import {addTelegramRootScopeListener, invokeTelegramManager, requireTelegramRootScope} from '../transport';
 import {createE2eChainSync} from './e2e/chainSync';
 import {createE2eEncryptedMessages} from './e2e/encryptedMessages';
 import {
@@ -25,7 +25,7 @@ export {
 
 const log = logger('TG-E2E-CALL');
 
-export function createTelegramE2eManager(invoke) {
+export function createTelegramE2eManager(context) {
   const sessionsByCallId = new Map();
 
   function getSessionByCallId(callId) {
@@ -38,7 +38,7 @@ export function createTelegramE2eManager(invoke) {
       return;
     }
     session.handleChainBlocksPush(subChainId, blocks, nextOffset);
-  });
+  }, undefined, context);
 
   addTelegramRootScopeListener('group_call_encrypted_message', (event) => {
     const session = getSessionByCallId(event.groupCallId);
@@ -46,7 +46,7 @@ export function createTelegramE2eManager(invoke) {
       return;
     }
     void session.receiveEncryptedMessage(event.fromId, event.encryptedMessage);
-  });
+  }, undefined, context);
 
   addTelegramRootScopeListener('group_call_update', (groupCall) => {
     if(!groupCall || groupCall.id === undefined) {
@@ -56,19 +56,17 @@ export function createTelegramE2eManager(invoke) {
     if(session && !session.closed) {
       session.setGroupCall(groupCall);
     }
-  });
+  }, undefined, context);
 
-  async function openFrameCrypto({callId, ref, kind = 'group'}, sessionContext) {
+  async function openFrameCrypto({callId, ref, kind = 'group'}) {
     if(kind !== 'group') {
       return undefined;
     }
     if(ref) {
       validateConferenceCallInput(ref);
     }
-    const callInvoke = (manager, method, args = []) => (
-      sessionContext ? invoke(manager, method, args, sessionContext) : invoke(manager, method, args)
-    );
-    const myUserIdNum = Number(requireTelegramRootScope('calls.e2e').myId);
+    const callInvoke = (manager, method, args = []) => invokeTelegramManager(manager, method, args, context);
+    const myUserIdNum = Number(requireTelegramRootScope('calls.e2e', context).myId);
     const selfUserId = BigInt(myUserIdNum);
     const worker = new EncryptWorkerHost();
 
@@ -128,7 +126,7 @@ export function createTelegramE2eManager(invoke) {
         emojis,
         memberPeerIds
       };
-      emitTelegramEvent(BACKEND_EVENTS.CALL_E2E_STATUS, {
+      emitTelegramEvent(context, BACKEND_EVENTS.CALL_E2E_STATUS, {
         callId: currentCallId,
         ...statusSnapshot
       });
@@ -153,7 +151,7 @@ export function createTelegramE2eManager(invoke) {
       if(closed) return;
       const reason = ev?.message || 'e2e callFailed';
       log.error('e2e: callFailed — hanging up; reason:', reason);
-      emitTelegramEvent(BACKEND_EVENTS.CALL_E2E_FAILED, {callId: currentCallId, reason});
+      emitTelegramEvent(context, BACKEND_EVENTS.CALL_E2E_FAILED, {callId: currentCallId, reason});
       for(const listener of [...failedListeners]) {
         listener(reason);
       }

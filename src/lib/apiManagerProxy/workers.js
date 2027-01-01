@@ -444,15 +444,20 @@ export const workerMethods = {
   },
 
   sendAccountState(accountNumber, state) {
+    const account = this.forAccount(accountNumber);
+    if(account !== this) {
+      account.applyStateSnapshot(state.state);
+      if(state.userId) account.scope.dispatchEventSingle('user_auth', {id: state.userId});
+    }
     const sent = this.invoke('state', Object.assign({}, state, {accountNumber}));
-    if(accountNumber === getCurrentAccount()) void this.syncPremium();
+    if(account === this || state.userId) void this.syncPremium(account.scope);
     return sent;
   },
 
-  async syncPremium() {
-    const isPremium = await rootScope.managers.rootScope.getPremium();
-    if(isPremium !== rootScope.premium) {
-      rootScope.dispatchEventSingle('premium_toggle_private', {isNew: false, isPremium});
+  async syncPremium(scope) {
+    const isPremium = await scope.managers.rootScope.getPremium();
+    if(isPremium !== scope.premium) {
+      scope.dispatchEventSingle('premium_toggle_private', {isNew: false, isPremium});
     }
   },
 

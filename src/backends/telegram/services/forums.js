@@ -17,6 +17,6 @@ export function createForumsService(context) {
       const method = cachedOnly ? 'getForumTopic' : fresh ? 'getForumTopicById' : 'getForumTopicOrReload';
       return invokeTelegramManager('dialogsStorage', method, [peerId, topicId], context);
     },
-    peekTopic: (peerId, id) => requireTelegramProxy('forums.peekTopic').getForumTopic(peerId, id)
+    peekTopic: (peerId, id) => requireTelegramProxy('forums.peekTopic', context).getForumTopic(peerId, id)
   });
 }

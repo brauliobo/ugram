@@ -75,12 +75,12 @@ function buildMediaConfig(call) {
  * Owns DH key exchange, commitment & fingerprint verification, P2PEncryptor,
  * SCTP/gzip framing, localCallId <-> serverCallId mapping, and cancel-during-start/accept.
  */
-export function createTelegramPrivateCallTransport() {
+export function createTelegramPrivateCallTransport(context) {
   const byLocalId = new Map();
   const serverToLocal = new Map();
   let nextLocalSeq = 0;
 
-  const invoke = (manager, method, args = []) => invokeTelegramManager(manager, method, args, {});
+  const invoke = (manager, method, args = []) => invokeTelegramManager(manager, method, args, context);
 
   function resolveEntry(callId) {
     return byLocalId.get(callId) || byLocalId.get(serverToLocal.get(callId));
@@ -99,7 +99,7 @@ export function createTelegramPrivateCallTransport() {
 
   // Failed on our side: close the call screen first, then tell the server.
   function fail(entry, reason) {
-    emitTelegramEvent(BACKEND_EVENTS.CALL_ENDED, {callId: entry.localId, reason});
+    emitTelegramEvent(context, BACKEND_EVENTS.CALL_ENDED, {callId: entry.localId, reason});
     return end({callId: entry.localId, reason});
   }
 
@@ -141,7 +141,7 @@ export function createTelegramPrivateCallTransport() {
     entry.encryptor = new P2PEncryptor(entry.isOutgoing, entry.encryptionKey);
     entry.sctp = getCustomParam(call, 'network_signaling_nosctp') ? undefined : new SctpSignaling();
     const mediaConfig = buildMediaConfig(call);
-    emitTelegramEvent(BACKEND_EVENTS.CALL_READY, {
+    emitTelegramEvent(context, BACKEND_EVENTS.CALL_READY, {
       callId: entry.localId,
       mediaConfig
     });
@@ -175,7 +175,7 @@ export function createTelegramPrivateCallTransport() {
           signalingData = JSON.parse(str);
         } catch(err) {
           log.error('wrong signaling data', str);
-          emitTelegramEvent(BACKEND_EVENTS.CALL_INCOMPATIBLE, {
+          emitTelegramEvent(context, BACKEND_EVENTS.CALL_INCOMPATIBLE, {
             callId: entry.localId,
             peerId: entry.peerId
           });
@@ -183,7 +183,7 @@ export function createTelegramPrivateCallTransport() {
         }
         const signal = decodeSignal(signalingData);
         if(signal) {
-          emitTelegramEvent(BACKEND_EVENTS.CALL_SIGNAL, {
+          emitTelegramEvent(context, BACKEND_EVENTS.CALL_SIGNAL, {
             callId: entry.localId,
             signal
           });
@@ -207,7 +207,7 @@ export function createTelegramPrivateCallTransport() {
         const reason = fromTlDiscardReason(call.reason);
         const needsDebug = !!call.pFlags?.need_debug;
         const localId = entry.localId;
-        emitTelegramEvent(BACKEND_EVENTS.CALL_ENDED, {
+        emitTelegramEvent(context, BACKEND_EVENTS.CALL_ENDED, {
           callId: localId,
           reason,
           needsDebug
@@ -219,7 +219,7 @@ export function createTelegramPrivateCallTransport() {
         if(!entry || entry.ended) {
           break;
         }
-        emitTelegramEvent(BACKEND_EVENTS.CALL_CONNECTING, {callId: entry.localId});
+        emitTelegramEvent(context, BACKEND_EVENTS.CALL_CONNECTING, {callId: entry.localId});
         const dh = entry.dh;
         try {
           const {key, key_fingerprint} = await invoke('appCallsManager', 'computeKey', [call.g_b, dh.a, dh.p]);
@@ -261,7 +261,7 @@ export function createTelegramPrivateCallTransport() {
           };
           byLocalId.set(localId, entry);
           serverToLocal.set(call.id, localId);
-          emitTelegramEvent(BACKEND_EVENTS.CALL_INCOMING, {
+          emitTelegramEvent(context, BACKEND_EVENTS.CALL_INCOMING, {
             callId: localId,
             peerId: call.admin_id,
             video: entry.video
@@ -329,8 +329,8 @@ export function createTelegramPrivateCallTransport() {
     void processDecryptQueue(entry);
   }
 
-  addTelegramRootScopeListener('call_update', onCallUpdate);
-  addTelegramRootScopeListener('call_signaling', onCallSignaling);
+  addTelegramRootScopeListener('call_update', onCallUpdate, undefined, context);
+  addTelegramRootScopeListener('call_signaling', onCallSignaling, undefined, context);
 
   async function getPeerSupport({peerId}) {
     const fullInfo = await invoke('appProfileManager', 'getProfile', [peerId]);
@@ -384,13 +384,13 @@ export function createTelegramPrivateCallTransport() {
           ]);
           return;
         }
-        emitTelegramEvent(BACKEND_EVENTS.CALL_RINGING, {callId: localId, peerId});
+        emitTelegramEvent(context, BACKEND_EVENTS.CALL_RINGING, {callId: localId, peerId});
       } catch(err) {
         log.error('outgoing call DH/setup error', err);
         if(!entry.ended) {
           entry.ended = true;
           cleanupEntry(entry);
-          emitTelegramEvent(BACKEND_EVENTS.CALL_ENDED, {callId: localId, reason: 'hangup'});
+          emitTelegramEvent(context, BACKEND_EVENTS.CALL_ENDED, {callId: localId, reason: 'hangup'});
         }
       }
     })();

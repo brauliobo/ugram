@@ -13,6 +13,7 @@ import backend, {
   unregisterProvider,
   validateProvider
 } from '@backend';
+import {AuthAction, AuthMethod} from '@backend/contract/auth';
 import {NULL_PEER_ID} from '@backend/constants';
 import {createMemoryProvider} from '@/backends/memory';
 import {ConnectionState} from '@backend/model/kinds';
@@ -51,6 +52,12 @@ describe('backend contract & Telegram provider', () => {
 
   it('routes default, forAccount and all calls with identical worker payloads', async() => {
     const invokeSpy = vi.spyOn(MTProtoMessagePort.prototype, 'invoke').mockResolvedValue('ok');
+
+    const initial = await backend.auth.getStep();
+    const recovery = await backend.auth.start({method: AuthMethod.EMAIL_RECOVER});
+    expect(await backend.auth.submit({stepId: initial.stepId, payload: {code: '123456'}})).toBe(recovery);
+    expect(await backend.auth.requestAction({stepId: initial.stepId, action: AuthAction.BACK_TO_PASSWORD})).toBe(recovery);
+    expect(invokeSpy).not.toHaveBeenCalled();
 
     await backend.messages.get({peerId: 123, messageId: 456});
     expect(invokeSpy).toHaveBeenLastCalledWith('manager', {
@@ -189,6 +196,9 @@ describe('backend contract & Telegram provider', () => {
   });
 
   it('dispatches backend events synchronously in order, supports unsubscribe and ListenerSetter, and filters per account', () => {
+    const other = backend.forAccount(2);
+    const otherUpdates = [];
+    const stop = other.events.on(BACKEND_EVENTS.PEER_FULL_UPDATE, (id) => otherUpdates.push(id));
     const order = [];
     const unsub1 = backend.events.on(BACKEND_EVENTS.PEER_FULL_UPDATE, (peerId) => order.push(`on1:${peerId}`));
     const ls = new ListenerSetter();
@@ -203,6 +213,26 @@ describe('backend contract & Telegram provider', () => {
     order.length = 0;
     apiManagerProxy.dispatchEvent('event', {name: 'peer_full_update', args: [99], accountNumber: 2});
     expect(order).toEqual([]);
+
+    expect(otherUpdates).toEqual([99]);
+    stop();
+    apiManagerProxy.dispatchEvent('event', {name: 'user_auth', args: [{id: 1234}], accountNumber: 2});
+    expect(other.session.peekMyId()).toBe(1234);
+    expect(backend.session.peekMyId()).not.toBe(1234);
+    apiManagerProxy.dispatchEvent('event', {name: 'premium_toggle_private', args: [{isPremium: true}], accountNumber: 2});
+    expect(other.session.peekPremium()).toBe(true);
+    expect(backend.session.peekPremium()).toBe(false);
+    const peers = [];
+    const unsubscribe = other.peers.subscribe(({peerId}) => peers.push(peerId));
+    apiManagerProxy.onMirrorTask({name: 'peers', key: '44', value: {id: 44}, accountNumber: 2});
+    expect(other.peers.peek(44)).toEqual({id: 44});
+    expect(backend.peers.peek(44)).toBeUndefined();
+    expect(peers).toEqual([44]);
+    unsubscribe();
+    apiManagerProxy.dispatchEvent('event', {name: 'state_cleared', args: [], accountNumber: 2});
+    expect(other.session.peekMyId()).toBe(NULL_PEER_ID);
+    expect(other.session.peekPremium()).toBe(false);
+    expect(other.peers.peek(44)).toBeUndefined();
 
     // Common event from account 2 must still fire
     const commonReceived = [];
@@ -240,7 +270,7 @@ describe('backend contract & Telegram provider', () => {
     expect(seen).toEqual([]);
   });
 
-  it('retains fullPeers across snapshots, keeps entries beyond 250, and ignores background accounts', () => {
+  it('retains fullPeers across snapshots, keeps entries beyond 250, and isolates background accounts', () => {
     apiManagerProxy.invalidateCachedFullPeerRpc(undefined, undefined);
     for(let i = 1; i <= 260; ++i) {
       apiManagerProxy.setMirroredFullPeer(i, {id: i});
@@ -258,6 +288,8 @@ describe('backend contract & Telegram provider', () => {
     apiManagerProxy.onMirrorTask({name: 'fullPeers', value: {77: {id: 77}}, accountNumber: 2});
     expect(backend.profile.peekFull(42)).toEqual({id: 42});
     expect(backend.profile.peekFull(77)).toBeUndefined();
+    expect(backend.forAccount(2).profile.peekFull(77)).toEqual({id: 77});
+    expect(backend.forAccount(2).profile.peekFull(42)).toBeUndefined();
 
     apiManagerProxy.invalidateCachedFullPeerRpc(undefined, undefined);
   });

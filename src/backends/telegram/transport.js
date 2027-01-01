@@ -8,24 +8,19 @@ let telegramRootScope = null;
 const pendingMirrorSubscriptions = new Set();
 const pendingRootScopeListeners = new Set();
 
-function flushPendingProxySubscriptions(proxy) {
-  const subscribeMirror = proxy.mirrorHub
-    ? (name, listener) => proxy.mirrorHub.subscribe(name, listener)
-    : (typeof proxy.subscribeMirror === 'function' ? (name, listener) => proxy.subscribeMirror(name, listener) : null);
-  if(subscribeMirror) {
-    for(const entry of pendingMirrorSubscriptions) {
-      entry.unsub = subscribeMirror(entry.name, entry.listener);
-    }
-    pendingMirrorSubscriptions.clear();
+function flushPendingSubscriptions() {
+  for(const entry of pendingMirrorSubscriptions) {
+    const proxy = getTelegramProxy(entry.context);
+    if(!proxy) continue;
+    entry.unsub = proxy.subscribeMirror(entry.name, entry.listener);
+    pendingMirrorSubscriptions.delete(entry);
   }
-}
-
-function flushPendingRootScopeListeners(scope) {
   for(const entry of pendingRootScopeListeners) {
+    const scope = getTelegramRootScope(entry.context);
+    if(!scope) continue;
     scope.addEventListener(entry.name, entry.listener, entry.options);
-    entry.attachedScope = scope;
+    pendingRootScopeListeners.delete(entry);
   }
-  pendingRootScopeListeners.clear();
 }
 
 export function setTelegramInvoker(fn) {
@@ -39,57 +34,48 @@ export function getTelegramInvoker() {
 export function setTelegramProxy(proxy) {
   telegramProxy = proxy;
   if(proxy) {
-    flushPendingProxySubscriptions(proxy);
+    flushPendingSubscriptions();
   }
 }
 
-export function getTelegramProxy() {
-  return telegramProxy;
+export function getTelegramProxy(context) {
+  return context?.accountNumber === undefined ? telegramProxy : telegramProxy?.forAccount(context.accountNumber);
 }
 
-export function requireTelegramProxy(operation) {
+export function requireTelegramProxy(operation, context) {
   if(!telegramProxy) {
     throw new Error(`Telegram proxy is not registered (called ${operation})`);
   }
-  return telegramProxy;
+  return getTelegramProxy(context);
 }
 
 export function setTelegramRootScope(scope) {
   telegramRootScope = scope;
   if(scope) {
-    flushPendingRootScopeListeners(scope);
+    flushPendingSubscriptions();
   }
 }
 
-export function getTelegramRootScope() {
-  return telegramRootScope;
+export function getTelegramRootScope(context) {
+  return context?.accountNumber === undefined ? telegramRootScope : getTelegramProxy(context)?.scope;
 }
 
-export function requireTelegramRootScope(operation) {
-  if(!telegramRootScope) {
+export function requireTelegramRootScope(operation, context) {
+  const scope = getTelegramRootScope(context);
+  if(!scope) {
     throw new Error(`Telegram rootScope is not registered (called ${operation})`);
   }
-  return telegramRootScope;
+  return scope;
 }
 
-export function subscribeTelegramMirror(name, listener) {
-  if(telegramProxy?.mirrorHub) {
-    return telegramProxy.mirrorHub.subscribe(name, listener);
-  }
-  if(typeof telegramProxy?.subscribeMirror === 'function') {
-    return telegramProxy.subscribeMirror(name, listener);
-  }
-  const entry = {name, listener, unsub: null};
+export function subscribeTelegramMirror(name, listener, context) {
+  const proxy = getTelegramProxy(context);
+  if(proxy) return proxy.subscribeMirror(name, listener);
+  const entry = {name, listener, context};
   pendingMirrorSubscriptions.add(entry);
-  let active = true;
   return () => {
-    if(!active) {
-      return;
-    }
-    active = false;
     pendingMirrorSubscriptions.delete(entry);
     entry.unsub?.();
-    entry.unsub = null;
   };
 }
 
@@ -98,36 +84,37 @@ export function subscribeTelegramServicePortEvent(name, listener) {
   return servicePort ? subscribeTargetEvent(servicePort, name, listener) : () => {};
 }
 
-export function addTelegramRootScopeListener(name, listener, options) {
-  if(telegramRootScope) {
-    telegramRootScope.addEventListener(name, listener, options);
-    return;
+export function addTelegramRootScopeListener(name, listener, options, context) {
+  const scope = getTelegramRootScope(context);
+  if(scope) {
+    scope.addEventListener(name, listener, options);
+  } else {
+    pendingRootScopeListeners.add({name, listener, options, context});
   }
-  pendingRootScopeListeners.add({name, listener, options, attachedScope: null});
 }
 
-export function removeTelegramRootScopeListener(name, listener, options) {
-  if(telegramRootScope) {
-    telegramRootScope.removeEventListener(name, listener, options);
-  }
+export function removeTelegramRootScopeListener(name, listener, options, context) {
+  getTelegramRootScope(context)?.removeEventListener(name, listener, options);
   for(const entry of pendingRootScopeListeners) {
-    if(entry.name === name && entry.listener === listener) {
+    if(entry.context === context && entry.name === name && entry.listener === listener) {
       pendingRootScopeListeners.delete(entry);
-      entry.attachedScope?.removeEventListener(name, listener, options);
     }
   }
+}
+
+export function telegramAccountNumber(context) {
+  return context.all ? undefined : (context.accountNumber ?? getCurrentAccount());
 }
 
 export function invokeTelegramManager(managerName, methodName, args, context) {
   if(!telegramInvoker) {
     throw new Error(`Telegram transport invoker is not registered (called ${managerName}.${methodName})`);
   }
-  const accountNumber = context.all ? undefined : (context.accountNumber ?? getCurrentAccount());
   return telegramInvoker({
     name: managerName,
     method: methodName,
     args,
-    accountNumber
+    accountNumber: telegramAccountNumber(context)
   });
 }
 

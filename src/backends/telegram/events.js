@@ -3,7 +3,7 @@ import {fromParticipantUpdate} from './participants';
 import {BACKEND_EVENTS} from '../../backend/contract/events';
 import {
   addTelegramRootScopeListener,
-  getTelegramRootScope,
+  requireTelegramRootScope,
   removeTelegramRootScopeListener
 } from './transport';
 import {freezeForDev} from './devFreeze';
@@ -161,7 +161,6 @@ export const TELEGRAM_EVENT_MAP = Object.freeze({
 });
 
 const EVENT_NAMES = new Set(Object.values(BACKEND_EVENTS));
-const localListeners = new Map();
 const EVENT_PAYLOAD_MAPPERS = Object.freeze({
   [BACKEND_EVENTS.CONNECTION_STATUS_CHANGE]: ({status}) => ({status: connectionState(status)}),
   [BACKEND_EVENTS.LANGPACK_UPDATE]: ({difference}) => difference,
@@ -174,11 +173,11 @@ const EVENT_PAYLOAD_MAPPERS = Object.freeze({
     }
     return {key: NOTIFY_PEER_SCOPE_MAP[key], settings};
   },
-  [BACKEND_EVENTS.INSUFFICIENT_STARS_FOR_MESSAGE]: (payload) => {
+  [BACKEND_EVENTS.INSUFFICIENT_STARS_FOR_MESSAGE]: (payload, context) => {
     const apiCallParams = payload.invokeApiArgs?.[1];
     const peer = apiCallParams && ('peer' in apiCallParams ? apiCallParams.peer : 'to_peer' in apiCallParams ? apiCallParams.to_peer : undefined);
     const hasAllowPaidStars = !!(apiCallParams && 'allow_paid_stars' in apiCallParams);
-    const myId = getTelegramRootScope()?.myId;
+    const myId = requireTelegramRootScope('events', context).myId;
     return {
       requestId: payload.requestId,
       messageCount: payload.messageCount,
@@ -188,23 +187,11 @@ const EVENT_PAYLOAD_MAPPERS = Object.freeze({
   }
 });
 
-export function emitTelegramEvent(neutralName, payload) {
-  const set = localListeners.get(neutralName);
-  if(!set) {
-    return;
-  }
-  const mapper = EVENT_PAYLOAD_MAPPERS[neutralName];
-  const mapped = mapper ? mapper(payload) : payload;
-  const delivered = import.meta.env.PROD ? mapped : freezeForDev(mapped);
-  for(const entry of [...set]) {
-    if(entry.once) {
-      set.delete(entry);
-    }
-    entry.listener(delivered);
-  }
+export function emitTelegramEvent(context, name, payload) {
+  requireTelegramRootScope('events', context).dispatchEventSingle(name, payload);
 }
 
-export function createTelegramEvents() {
+export function createTelegramEvents(context) {
   const wrappedListeners = new Map();
   const wrapListener = (name, listener) => {
     const mapper = EVENT_PAYLOAD_MAPPERS[name];
@@ -218,7 +205,7 @@ export function createTelegramEvents() {
     let wrapped = map.get(listener);
     if(!wrapped) {
       wrapped = (payload) => {
-        const nextPayload = mapper ? mapper(payload) : payload;
+        const nextPayload = mapper ? mapper(payload, context) : payload;
         return listener(import.meta.env.PROD ? nextPayload : freezeForDev(nextPayload));
       };
       map.set(listener, wrapped);
@@ -231,34 +218,14 @@ export function createTelegramEvents() {
       throw new Error(`Unknown backend event: ${name}`);
     }
 
-    const rawName = TELEGRAM_EVENT_MAP[name];
-    if(rawName) {
-      addTelegramRootScopeListener(rawName, wrapListener(name, listener), options);
-      return;
-    }
-    let set = localListeners.get(name);
-    if(!set) {
-      localListeners.set(name, set = new Set());
-    }
-    set.add({listener, once: Boolean(options?.once)});
+    const rawName = TELEGRAM_EVENT_MAP[name] ?? name;
+    addTelegramRootScopeListener(rawName, wrapListener(name, listener), options, context);
   };
 
   const removeEventListener = (name, listener, options) => {
-    const rawName = TELEGRAM_EVENT_MAP[name];
-    if(rawName) {
-      const target = wrappedListeners.get(name)?.get(listener) || listener;
-      removeTelegramRootScopeListener(rawName, target, options);
-      return;
-    }
-    const set = localListeners.get(name);
-    if(!set) {
-      return;
-    }
-    for(const entry of set) {
-      if(entry.listener === listener) {
-        set.delete(entry);
-      }
-    }
+    const rawName = TELEGRAM_EVENT_MAP[name] ?? name;
+    const target = wrappedListeners.get(name)?.get(listener) || listener;
+    removeTelegramRootScopeListener(rawName, target, options, context);
   };
 
   return {

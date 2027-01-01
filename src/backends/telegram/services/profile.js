@@ -45,8 +45,8 @@ export function createProfileService(context) {
   const service = createManagerService(profileBindings, context);
   return Object.assign(service, {
     peekAvatarURL: (peerId, photo, size) =>
-      requireTelegramProxy('profile.peekAvatarURL').getCachedAvatarURL(peerId, photo, size),
-    peekFull: (peerId) => fullPeer(requireTelegramProxy('profile.peekFull').getCachedFullPeer(peerId)),
-    peekIsAvatarCached: (peerId, size) => requireTelegramProxy('profile.peekIsAvatarCached').isAvatarCached(peerId, size)
+      requireTelegramProxy('profile.peekAvatarURL', context).getCachedAvatarURL(peerId, photo, size),
+    peekFull: (peerId) => fullPeer(requireTelegramProxy('profile.peekFull', context).getCachedFullPeer(peerId)),
+    peekIsAvatarCached: (peerId, size) => requireTelegramProxy('profile.peekIsAvatarCached', context).isAvatarCached(peerId, size)
   });
 }

@@ -1,4 +1,4 @@
-import rootScope from '@lib/rootScope';
+import rootScope, {RootScope} from '@lib/rootScope';
 import webpWorkerController from '@lib/webp/webpWorkerController';
 import {MOUNT_CLASS_TO} from '@config/debug';
 import sessionStorage from '@lib/sessionStorage';
@@ -35,10 +35,82 @@ import readFreeze from '@appManagers/utils/limits/readFreeze';
 import readLimits from '@appManagers/utils/limits/readLimits';
 import {ignoreRestrictionReasons} from '@helpers/restrictions';
 import {COMMON_EVENT_NAMES} from '@/host/eventNames';
-import {defaultMirrorHub} from '@lib/apiManagerProxy/mirrorHub';
+import {createMirrorHub, defaultMirrorHub} from '@lib/apiManagerProxy/mirrorHub';
 import {createOnMirrorTask, createProcessMirrorTaskMap, mirrorMethods} from '@lib/apiManagerProxy/mirrors';
 import {cacheAndBatchingMethods} from '@lib/apiManagerProxy/cacheAndBatching';
 import {workerMethods} from '@lib/apiManagerProxy/workers';
+
+function initializeAccount(account, cache, scope, mirrorHub) {
+  account.scope = scope;
+  account.mirrorHub = mirrorHub;
+  account.mirrors = mirrorHub.mirrors;
+  account.avatarPhotoIds = {};
+  account.processMirrorTaskMap = createProcessMirrorTaskMap(account, cache);
+}
+
+const accountMethods = {
+  ...mirrorMethods,
+  setAppConfig(appConfig) {
+    this.appConfig = appConfig;
+    if(this.scope === rootScope) ignoreRestrictionReasons(appConfig?.ignore_restriction_reasons ?? []);
+    this.scope.dispatchEventSingle('session_config_update');
+  },
+
+  setConfig(config) {
+    this.config = config;
+    this.scope.dispatchEventSingle('session_config_update');
+  },
+
+  peekLimits({premium} = {}) {
+    return readLimits(this.appConfig, this.config, premium ?? this.scope.premium);
+  },
+
+  peekAvailability() {
+    return readAvailability(this.appConfig);
+  },
+
+  peekFreeze() {
+    return readFreeze(this.appConfig);
+  },
+
+  peekIsTrustedWebPageUrl(url) {
+    const domains = this.appConfig?.whitelisted_domains;
+    if(!Array.isArray(domains)) {
+      return true;
+    }
+    try {
+      return domains.includes(new URL(url).hostname);
+    } catch {
+      return false;
+    }
+  },
+
+  peekExternalLinkAction(urlString) {
+    const appConfig = this.appConfig;
+    if(!appConfig) {
+      return undefined;
+    }
+    let parsed;
+    try {
+      parsed = new URL(urlString);
+    } catch {
+      return undefined;
+    }
+    if(appConfig.url_auth_domains?.includes(parsed.hostname)) {
+      return {kind: 'url_auth'};
+    }
+    const autologinToken = this.config?.autologin_token;
+    if(autologinToken && appConfig.autologin_domains?.includes(parsed.hostname)) {
+      parsed.searchParams.set('autologin_token', autologinToken);
+      return {kind: 'autologin', url: parsed.toString()};
+    }
+    return undefined;
+  },
+
+  isPremiumFeaturesHidden() {
+    return !this.peekAvailability().premiumPurchase && !this.scope.premium;
+  }
+};
 
 export class ApiManagerProxy extends MTProtoMessagePort {
   get browserPush() {
@@ -51,7 +123,8 @@ export class ApiManagerProxy extends MTProtoMessagePort {
       rootScope.managers = getProxiedManagers();
     }
     this.closeMTProtoWorker = noop;
-    this.mirrorHub = defaultMirrorHub;
+    this.accounts = new Map();
+    initializeAccount(this, this, rootScope, defaultMirrorHub);
     this.mirrorListeners = new Map();
     this.allTabStates = [];
     this.sharedObjectURLUpdateListeners = new Set();
@@ -66,7 +139,6 @@ export class ApiManagerProxy extends MTProtoMessagePort {
     this.pendingForumTopics = new Map();
     this.forumTopicCacheGeneration = 0;
     this.customEmojiDocCache = new Map();
-    this.avatarPhotoIds = {};
     this.onLanguageChange = (language) => {
       rootScope.managers.all.networkerFactory.setLanguage(language);
       rootScope.managers.appAttachMenuBotsManager.onLanguageChange();
@@ -76,9 +148,7 @@ export class ApiManagerProxy extends MTProtoMessagePort {
       }
     };
     this.onMirrorTask = createOnMirrorTask(this);
-    this.mirrors = this.mirrorHub.mirrors;
     this.pushSingleManager = this.createSingleManagerProxy('pushSingleManager');
-    this.processMirrorTaskMap = createProcessMirrorTaskMap(this);
     this.tabState = {
       accountNumber: getCurrentAccount(),
       chatPeerIds: [],
@@ -100,10 +170,7 @@ export class ApiManagerProxy extends MTProtoMessagePort {
         return opusDecodeController.pushDecodeTask(bytes, false).then((result) => result.bytes);
       },
       event: ({name, args, accountNumber}) => {
-        const isDifferentAccount = accountNumber && accountNumber !== getCurrentAccount();
-        if(!COMMON_EVENT_NAMES.has(name) && isDifferentAccount) {
-          return;
-        }
+        const account = this.forAccount(accountNumber);
         if(name === 'folder_unread') {
           this.primeFolderUnreadCountCache(accountNumber, args?.[0]);
         } else if(
@@ -158,14 +225,16 @@ export class ApiManagerProxy extends MTProtoMessagePort {
           const payload = args?.[0];
           this.invalidateForumTopicCache(accountNumber, payload?.peerId);
         } else if(name === 'app_config') {
-          this.setAppConfig(args?.[0]);
+          account.setAppConfig(args?.[0]);
         } else if(name === 'config') {
-          this.setConfig(args?.[0]);
+          account.setConfig(args?.[0]);
         }
-        // @ts-ignore
-        rootScope.dispatchEventSingle(name, ...args);
+        account.scope.dispatchEventSingle(name, ...args);
+        if(account !== this && COMMON_EVENT_NAMES.has(name)) {
+          rootScope.dispatchEventSingle(name, ...args);
+        }
         if(name === 'premium_toggle') {
-          rootScope.dispatchEventSingle('session_config_update');
+          account.scope.dispatchEventSingle('session_config_update');
         }
       },
       localStorageProxy: (payload) => {
@@ -322,69 +391,29 @@ export class ApiManagerProxy extends MTProtoMessagePort {
     return import.meta.env.PROD ? result : freezeInvokeResultForDev(result);
   }
 
-  setAppConfig(appConfig) {
-    this.appConfig = appConfig;
-    ignoreRestrictionReasons(appConfig?.ignore_restriction_reasons ?? []);
-    rootScope.dispatchEventSingle('session_config_update');
-  }
-
-  setConfig(config) {
-    this.config = config;
-    rootScope.dispatchEventSingle('session_config_update');
-  }
-
-  peekLimits({premium} = {}) {
-    return readLimits(this.appConfig, this.config, premium ?? rootScope.premium);
-  }
-
-  peekAvailability() {
-    return readAvailability(this.appConfig);
-  }
-
-  peekFreeze() {
-    return readFreeze(this.appConfig);
-  }
-
-  peekIsTrustedWebPageUrl(url) {
-    const domains = this.appConfig?.whitelisted_domains;
-    if(!Array.isArray(domains)) {
-      return true;
-    }
-    try {
-      return domains.includes(new URL(url).hostname);
-    } catch {
-      return false;
-    }
-  }
-
   startLinkAuthorization() {
     return telegramMeWebManager.startAuthorization();
   }
 
-  peekExternalLinkAction(urlString) {
-    const appConfig = this.appConfig;
-    if(!appConfig) {
-      return undefined;
+  forAccount(accountNumber) {
+    if(accountNumber === undefined || accountNumber === getCurrentAccount()) return this;
+    let account = this.accounts.get(accountNumber);
+    if(!account) {
+      const scope = new RootScope();
+      scope.managers = createProxiedManagersForAccount(accountNumber);
+      account = Object.create(accountMethods);
+      initializeAccount(account, this, scope, createMirrorHub());
+      const clear = () => {
+        Object.assign(account.mirrors, createMirrorHub().mirrors);
+        account.avatarPhotoIds = {};
+        account.config = account.appConfig = undefined;
+        scope.clearSession();
+      };
+      scope.addEventListener('state_cleared', clear);
+      scope.addEventListener('logging_out', clear);
+      this.accounts.set(accountNumber, account);
     }
-    let parsed;
-    try {
-      parsed = new URL(urlString);
-    } catch {
-      return undefined;
-    }
-    if(appConfig.url_auth_domains?.includes(parsed.hostname)) {
-      return {kind: 'url_auth'};
-    }
-    const autologinToken = this.config?.autologin_token;
-    if(autologinToken && appConfig.autologin_domains?.includes(parsed.hostname)) {
-      parsed.searchParams.set('autologin_token', autologinToken);
-      return {kind: 'autologin', url: parsed.toString()};
-    }
-    return undefined;
-  }
-
-  isPremiumFeaturesHidden() {
-    return !this.peekAvailability().premiumPurchase && !rootScope.premium;
+    return account;
   }
 
   async hasSomeonePremium() {
@@ -454,7 +483,7 @@ Object.assign(
   ApiManagerProxy.prototype,
   cacheAndBatchingMethods,
   workerMethods,
-  mirrorMethods
+  accountMethods
 );
 
 export function createTelegramHistorySource(proxy) {

@@ -43,7 +43,7 @@ export const reactionsBindings = Object.freeze({
 export function createReactionsService(context) {
   const service = createManagerService(reactionsBindings, context);
   return Object.assign(service, {
-    peekAvailableReactions: () => requireTelegramProxy('reactions.peekAvailableReactions').getAvailableReactions(),
-    peekReaction: (reaction) => requireTelegramProxy('reactions.peekReaction').getReaction(reaction)
+    peekAvailableReactions: () => requireTelegramProxy('reactions.peekAvailableReactions', context).getAvailableReactions(),
+    peekReaction: (reaction) => requireTelegramProxy('reactions.peekReaction', context).getReaction(reaction)
   });
 }

@@ -9,8 +9,8 @@ export const peersBindings = Object.freeze({
 export function createPeersService(context) {
   const service = createManagerService(peersBindings, context);
   return Object.assign(service, {
-    peek: (peerId) => requireTelegramProxy('peers.peek').getPeer(peerId),
-    peekAll: () => requireTelegramProxy('peers.peekAll').mirrors.peers,
-    subscribe: (listener) => subscribeTelegramMirror('peers', listener)
+    peek: (peerId) => requireTelegramProxy('peers.peek', context).getPeer(peerId),
+    peekAll: () => requireTelegramProxy('peers.peekAll', context).mirrors.peers,
+    subscribe: (listener) => subscribeTelegramMirror('peers', listener, context)
   });
 }

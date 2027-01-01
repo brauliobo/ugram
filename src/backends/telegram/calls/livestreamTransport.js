@@ -50,7 +50,7 @@ function projectChannels(channels) {
   }));
 }
 
-export function createTelegramLivestreamTransport() {
+export function createTelegramLivestreamTransport(context) {
   const invoke = (manager, method, args, context) => invokeTelegramManager(manager, method, args, context);
   const sessions = new Map();
   let pendingJoins = 0;
@@ -67,7 +67,8 @@ export function createTelegramLivestreamTransport() {
       }
     });
     const offDestroyed = subscribeTelegramServicePortEvent('rtmpStreamDestroyed', (callId) => {
-      emitTelegramEvent(BACKEND_EVENTS.LIVESTREAM_UPDATED, {callId, streamDestroyed: true});
+      if(!sessions.has(String(callId))) return;
+      emitTelegramEvent(context, BACKEND_EVENTS.LIVESTREAM_UPDATED, {callId, streamDestroyed: true});
     });
     unsubscribeEvents = () => {
       offTime();

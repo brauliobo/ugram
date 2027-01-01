@@ -1,4 +1,3 @@
-import rootScope from '@lib/rootScope';
 import setDeepProperty, {joinDeepPath, splitDeepPath} from '@helpers/object/setDeepProperty';
 import getThumbKey from '@lib/storages/utils/thumbs/getThumbKey';
 import {NULL_PEER_ID, THUMB_TYPE_FULL} from '@appManagers/constants';
@@ -85,7 +84,7 @@ function applyCommunityMap(map, value) {
   return true;
 }
 
-export function createOnMirrorTask(proxy) {
+export function createOnMirrorTask(transport) {
   return (payload) => {
     const {name, key, value, accountNumber} = payload;
     if(payload.previousUrl) {
@@ -93,9 +92,7 @@ export function createOnMirrorTask(proxy) {
     }
     payload.previousUrls?.forEach(forgetLoadedURL);
     const isSettingsUpdate = name === 'state' && key === 'settings';
-    if(!isSettingsUpdate && accountNumber !== getCurrentAccount()) {
-      return;
-    }
+    const proxy = isSettingsUpdate ? transport : transport.forAccount(accountNumber);
     const handler = proxy.processMirrorTaskMap[name];
     const result = handler?.call(proxy.processMirrorTaskMap, payload);
     if(result === false) {
@@ -122,7 +119,7 @@ export function createOnMirrorTask(proxy) {
   };
 }
 
-export function createProcessMirrorTaskMap(proxy) {
+export function createProcessMirrorTaskMap(proxy, cache) {
   const reconcileObjectURLMirror = (payload) => {
     if(!payload.key) {
       reconcileObjectURLMirrorSnapshot(proxy.mirrors[payload.name], payload.value, payload.name === 'thumbs' ? 2 : 1);
@@ -248,7 +245,7 @@ export function createProcessMirrorTaskMap(proxy) {
     state: (payload) => {
       if(payload.key) {
         proxy.applyStateKey(payload.key, payload.value);
-        rootScope.dispatchEventSingle('app_state_cache_update', payload.key);
+        proxy.scope.dispatchEventSingle('app_state_cache_update', payload.key);
       } else {
         console.error(payload);
       }
@@ -258,10 +255,10 @@ export function createProcessMirrorTaskMap(proxy) {
       if(payload.key) {
         const peerId = payload.key.toPeerId();
         proxy.reconcilePeer(peerId, payload.value);
-        rootScope.dispatchEventSingle('peer_cache_update', peerId);
+        proxy.scope.dispatchEventSingle('peer_cache_update', peerId);
       } else {
         proxy.reconcilePeers(payload.value || {});
-        rootScope.dispatchEventSingle('peer_cache_update');
+        proxy.scope.dispatchEventSingle('peer_cache_update');
       }
       return false;
     },
@@ -273,13 +270,13 @@ export function createProcessMirrorTaskMap(proxy) {
             delete proxy.mirrors.fullPeers[peerId];
           }
         } else {
-          proxy.setMirroredFullPeer(peerId, payload.value);
+          proxy.mirrors.fullPeers[peerId] = payload.value;
         }
       } else {
         proxy.mirrors.fullPeers = {};
         const snapshot = payload.value || {};
         for(const key in snapshot) {
-          proxy.setMirroredFullPeer(Number(key), snapshot[key]);
+          proxy.mirrors.fullPeers[key] = snapshot[key];
         }
       }
       return false;
@@ -296,18 +293,18 @@ export function createProcessMirrorTaskMap(proxy) {
           const prev = proxy.mirrors.dialogs[batchKey];
           const next = batchValue[batchKey];
           if(notifySettingsChanged(prev, next)) {
-            proxy.invalidatePeerLocalMutedCache(payload.accountNumber, batchKey.toPeerId());
+            cache.invalidatePeerLocalMutedCache(payload.accountNumber, batchKey.toPeerId());
           }
         }
         proxy.reconcileDialogs(batchValue);
       } else if(payload.key) {
         const prev = proxy.mirrors.dialogs[payload.key];
         if(notifySettingsChanged(prev, payload.value)) {
-          proxy.invalidatePeerLocalMutedCache(payload.accountNumber, payload.key.toPeerId());
+          cache.invalidatePeerLocalMutedCache(payload.accountNumber, payload.key.toPeerId());
         }
         proxy.reconcileDialog(payload.key.toPeerId(), payload.value);
       } else {
-        proxy.invalidatePeerLocalMutedCache(payload.accountNumber);
+        cache.invalidatePeerLocalMutedCache(payload.accountNumber);
         proxy.reconcileDialogs(payload.value || {});
       }
       return false;
@@ -318,25 +315,25 @@ export function createProcessMirrorTaskMap(proxy) {
         for(const fullKey in batchValue) {
           const {kind, key} = parseDialogListKey(fullKey);
           if(kind === 'topics') {
-            proxy.invalidateForumTopicCacheByTopicKey(payload.accountNumber, key);
+            cache.invalidateForumTopicCacheByTopicKey(payload.accountNumber, key);
           }
           proxy.reconcileDialogList(kind, key, batchValue[fullKey]);
         }
       } else if(payload.key) {
         const {kind, key} = parseDialogListKey(payload.key);
         if(kind === 'topics') {
-          proxy.invalidateForumTopicCacheByTopicKey(payload.accountNumber, key);
+          cache.invalidateForumTopicCacheByTopicKey(payload.accountNumber, key);
         }
         proxy.reconcileDialogList(kind, key, payload.value);
       } else {
-        proxy.invalidateForumTopicCache(payload.accountNumber);
+        cache.invalidateForumTopicCache(payload.accountNumber);
         proxy.reconcileDialogLists(payload.value || {});
       }
       return false;
     },
     communityFull: (payload) => {
-      proxy.invalidateFolderUnreadCountCache(payload.accountNumber);
-      proxy.invalidatePeerLocalMutedCache(payload.accountNumber);
+      cache.invalidateFolderUnreadCountCache(payload.accountNumber);
+      cache.invalidatePeerLocalMutedCache(payload.accountNumber);
       const map = proxy.mirrors.communityFull;
       const changed = payload.key ?
         applyCommunityEntry(map, payload.key.toChatId(), payload.value) :
@@ -347,8 +344,8 @@ export function createProcessMirrorTaskMap(proxy) {
       return false;
     },
     communityDialogs: (payload) => {
-      proxy.invalidateFolderUnreadCountCache(payload.accountNumber);
-      proxy.invalidatePeerLocalMutedCache(payload.accountNumber);
+      cache.invalidateFolderUnreadCountCache(payload.accountNumber);
+      cache.invalidatePeerLocalMutedCache(payload.accountNumber);
       const map = proxy.mirrors.communityDialogs;
       const changed = payload.key ?
         applyCommunityEntry(map, payload.key.toChatId(), payload.value) :
@@ -686,8 +683,8 @@ export const mirrorMethods = {
       if(current && (!failedUrl || current.url === failedUrl)) {
         reconcileObjectURLMirrorValue(this.mirrors.thumbs, joinDeepPath(key, thumbSize), undefined);
       }
-      if(typeof rootScope.managers?.apiFileManager?.invalidateMediaURL === 'function') {
-        await rootScope.managers.apiFileManager.invalidateMediaURL({
+      if(typeof this.scope.managers?.apiFileManager?.invalidateMediaURL === 'function') {
+        await this.scope.managers.apiFileManager.invalidateMediaURL({
           media,
           thumb: thumbSize ? {type: thumbSize} : undefined,
           expectedUrl: failedUrl,
@@ -698,7 +695,7 @@ export const mirrorMethods = {
   },
 
   getAvailableReactions() {
-    return this.mirrors.availableReactions || (this.mirrors.availableReactions = rootScope.managers.appReactionsManager.getAvailableReactions());
+    return this.mirrors.availableReactions || (this.mirrors.availableReactions = this.scope.managers.appReactionsManager.getAvailableReactions());
   },
 
   getReaction(reaction) {
@@ -926,8 +923,8 @@ export const mirrorMethods = {
         this.deleteMirroredAvatarEntry(peerId, size);
       }
     }
-    if(typeof rootScope.managers?.appAvatarsManager?.invalidateAvatar === 'function') {
-      await rootScope.managers.appAvatarsManager.invalidateAvatar(peerId, size, failedUrl, options);
+    if(typeof this.scope.managers?.appAvatarsManager?.invalidateAvatar === 'function') {
+      await this.scope.managers.appAvatarsManager.invalidateAvatar(peerId, size, failedUrl, options);
     }
   },
 
@@ -957,7 +954,7 @@ export const mirrorMethods = {
       const photoIds = this.avatarPhotoIds[peerId] || (this.avatarPhotoIds[peerId] = {});
       photoIds[size] = photoId;
     }
-    const promise = saved[size] = rootScope.managers.appAvatarsManager.loadAvatar(peerId, photo, size);
+    const promise = saved[size] = this.scope.managers.appAvatarsManager.loadAvatar(peerId, photo, size);
     // Never leave a failed or empty resolution cached in the tab mirror —
     // allow immediate retry on transient failures, stale photo_id, or invalidated requests.
     // (Successful loads overwrite this entry with the URL via the 'mirror' message.)
