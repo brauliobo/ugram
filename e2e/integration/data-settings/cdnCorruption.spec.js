@@ -1,9 +1,8 @@
 import {expect, test} from '../telegram';
-import {downloadDocument, expectDownloadFailure, openDocument} from './cdnDocument';
+import {expectOriginDownload, openDocument} from './cdnDocument';
 
-test('rejects corrupt CDN bytes before saving the document', async({page, telegram, boot}) => {
-  const {doc} = await openDocument({page, telegram, boot}, 3_200_000, {corrupt: true});
-  await downloadDocument(page, doc);
-  await expectDownloadFailure(page);
+test('replaces corrupt CDN bytes with the original document', async({page, telegram, boot}) => {
+  const file = await openDocument({page, telegram, boot}, 150001, {corrupt: true});
+  await expectOriginDownload(page, file);
   expect(telegram.requestsOf('upload.getCdnFileHashes').length).toBeGreaterThan(0);
 });

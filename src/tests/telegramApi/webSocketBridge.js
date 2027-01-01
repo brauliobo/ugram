@@ -17,6 +17,13 @@ export async function serveWebSocket(server) {
         return;
       }
 
+      if(server.refusedDcs.has(message.dcId)) {
+        socket.removeAllListeners('message');
+        server.refusedConnections.add(message.dcId);
+        socket.send(JSON.stringify({online: false}));
+        socket.close();
+        return;
+      }
       connection = {...message, send: (msgId, bytes) => socket.send(JSON.stringify({msgId, body: Buffer.from(bytes).toString('hex')}))};
       const connectivity = (online) => socket.send(JSON.stringify({online}));
       const disconnect = server.connect(connection);

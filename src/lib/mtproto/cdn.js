@@ -1,3 +1,4 @@
+import {ConnectionStatus} from '@lib/mtproto/connectionStatus';
 import {Authorizer} from '@lib/mtproto/authorizer';
 import {RSAKeysManager} from '@lib/mtproto/rsaKeysManager';
 import base64ToBytes from '@helpers/string/base64ToBytes';
@@ -22,22 +23,62 @@ async function parseKey(pem) {
   return {modulus: bytesToHex(base64ToBytes(n)), exponent: bytesToHex(base64ToBytes(e))};
 }
 
-export async function connectCdn(manager, dcId) {
-  const config = await manager.appAccountManager.getCdnConfig();
-  const keys = config.public_keys.filter((key) => key.dc_id === dcId);
-  if(!keys.length) throw new Error('Unknown CDN data center');
-  const rsaKeys = new RSAKeysManager(await Promise.all(keys.map((key) => parseKey(key.public_key))));
-  await rsaKeys.prepare();
-  const {dcConfigurator, timeManager, networkerFactory} = manager;
-  const authorizer = new Authorizer({dcConfigurator, timeManager, rsaKeys});
-  const {authKey, serverSalt} = await authorizer.auth(dcId, false);
-  const networker = networkerFactory.getNetworker({
-    dcId, authKey, permAuthKey: authKey, serverSalt, isFileDownload: true, isCdn: true
-  });
-  networker.changeTransport(dcConfigurator.chooseServer(dcId, 'cdn', 'websocket'));
-  networker.onDrain = () => {
-    manager.cdnNetworkers.delete(dcId);
-    manager.onNetworkerDrain(networker);
-  };
-  return networker;
+export class CdnSession {
+  pending = new Set();
+  failed = false;
+
+  constructor(manager, dcId) {
+    this.manager = manager;
+    this.dcId = dcId;
+  }
+
+  async connect() {
+    const {manager, dcId} = this;
+    const config = await manager.appAccountManager.getCdnConfig();
+    const keys = config.public_keys.filter((key) => key.dc_id === dcId);
+    if(!keys.length) throw new Error('Unknown CDN data center');
+    const rsaKeys = new RSAKeysManager(await Promise.all(keys.map((key) => parseKey(key.public_key))));
+    await rsaKeys.prepare();
+    const {dcConfigurator, timeManager, networkerFactory} = manager;
+    if(this.failed) throw new Error('CDN unavailable');
+    this.transport = dcConfigurator.chooseServer(dcId, 'cdn', 'websocket', false);
+    const authorizer = new Authorizer({timeManager, rsaKeys, cdnTransport: this.transport});
+    const {authKey, serverSalt} = await authorizer.auth(dcId, false);
+    if(this.failed) throw new Error('CDN unavailable');
+    const networker = this.networker = networkerFactory.getNetworker({
+      dcId, authKey, permAuthKey: authKey, serverSalt, isFileDownload: true, isCdn: true
+    });
+    networker.onConnectionStatus = ({status}) => {
+      if(status === ConnectionStatus.Closed || status === ConnectionStatus.TimedOut) this.fail();
+    };
+    networker.onDrain = () => {
+      manager.cdnNetworkers.delete(dcId);
+      manager.onNetworkerDrain(networker);
+    };
+    networker.changeTransport(this.transport);
+    return networker;
+  }
+
+  fail() {
+    if(this.failed) return;
+    this.failed = true;
+    for(const request of this.pending) request.reject(new Error('CDN unavailable'));
+    if(this.networker) this.manager.onNetworkerDrain(this.networker);
+    else this.transport?.destroy();
+    this.networker = this.transport = this.connection = undefined;
+  }
+
+  async request(params, options) {
+    if(this.failed) throw new Error('CDN unavailable');
+    const networker = await (this.connection ??= this.connect());
+    if(this.failed) throw new Error('CDN unavailable');
+    const request = networker.wrapApiCall('upload.getCdnFile', params, options);
+    this.pending.add(request);
+    try {
+      networker.attachPromise(request, options);
+      return await request;
+    } finally {
+      this.pending.delete(request);
+    }
+  }
 }

@@ -95,6 +95,7 @@ export class ApiFileManager extends AppManager {
         this.downloadStorage = new DownloadStorage();
         this.downloadPromises = {};
         this.cdnDownloads = new WeakMap();
+        this.cdnRoutes = new Map();
         this.requestFilePartReferences = new Map();
         // private downloadToDiscPromises: {
         //   [fileName: string]: DownloadPromise
@@ -326,26 +327,7 @@ export class ApiFileManager extends AppManager {
     requestFilePart({ dcId, location, size, offset, limit, id, queueId, checkCancel, floodMaxTimeout, priority }) {
         const cb = () => this.invokeApiWithReference({
             context: location,
-            callback: async() => {
-                const existing = this.cdnDownloads.get(location);
-                if(existing) return existing.read(offset, limit, checkCancel);
-                const result = await this.apiManager.invokeApi('upload.getFile', {
-                    cdn_supported: import.meta.env.VITE_MTPROTO_HAS_WS,
-                    location,
-                    offset,
-                    limit
-                }, {
-                    dcId,
-                    fileDownload: true,
-                    floodMaxTimeout,
-                    failIfOffline: true
-                });
-                if(result._ !== 'upload.fileCdnRedirect') return result;
-                if(!this.cdnDownloads.has(location)) {
-                    this.cdnDownloads.set(location, new CdnDownload(this, result, {location, dcId, size, floodMaxTimeout}));
-                }
-                return this.cdnDownloads.get(location).read(offset, limit, checkCancel);
-            },
+            callback: () => this.readFilePart({location, offset, limit}, {dcId, size, floodMaxTimeout}, checkCancel),
             checkCancel
         });
         return this.downloadRequest({
@@ -356,6 +338,37 @@ export class ApiFileManager extends AppManager {
             queueId,
             priority
         });
+    }
+    async readFilePart(part, origin, checkCancel) {
+        const {dcId, floodMaxTimeout} = origin;
+        const {location, offset, limit} = part;
+        const options = {dcId, fileDownload: true, floodMaxTimeout, failIfOffline: true};
+        const direct = () => this.apiManager.invokeApi('upload.getFile', part, options);
+        let download = this.cdnDownloads.get(location);
+        let cdnId = download?.cdn.dcId ?? this.cdnRoutes.get(dcId);
+        if(!import.meta.env.VITE_MTPROTO_HAS_WS || (cdnId && this.apiManager.cdnSession(cdnId).failed)) return direct();
+        let redirect;
+        if(!download) {
+            redirect = await this.apiManager.invokeApi('upload.getFile', {...part, cdn_supported: true}, {...options});
+            if(redirect._ !== 'upload.fileCdnRedirect') return redirect;
+            cdnId = redirect.dc_id;
+            this.cdnRoutes.set(dcId, cdnId);
+            if(this.apiManager.cdnSession(cdnId).failed) return direct();
+            download = this.cdnDownloads.get(location);
+        }
+        try {
+            if(!download) {
+                download = new CdnDownload(this, redirect, {...origin, location});
+                this.cdnDownloads.set(location, download);
+            }
+            return await download.read(offset, limit, checkCancel);
+        } catch(error) {
+            checkCancel?.();
+            this.cdnDownloads.delete(location);
+            this.apiManager.cdnSession(cdnId).fail();
+            this.log.warn('CDN read failed, requesting original file part', cdnId, error);
+            return direct();
+        }
     }
     getCdnFile({ fileToken, offset = 0, limit, dcId, floodMaxTimeout } = {}) {
         return this.apiManager.invokeApi('upload.getCdnFile', {

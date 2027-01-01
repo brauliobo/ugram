@@ -429,13 +429,13 @@ export class Authorizer {
             dcId,
             nonce: randomBytes(16),
             temp,
-            transport: this.rsaKeys ? this.dcConfigurator.chooseServer(dcId, 'cdn', 'websocket') :
-                this.dcConfigurator.chooseServer(dcId, 'client', this.transportType, !temp),
+            transport: this.cdnTransport ?? this.dcConfigurator.chooseServer(dcId, 'client', this.transportType, !temp),
             media: false
         };
         return this.sendReqPQ(auth);
     }
     async _auth(dcId, temp) {
+        if(this.cdnTransport) return this.__auth(dcId, temp);
         await this.getTransportType();
         let error;
         let retries = 0;

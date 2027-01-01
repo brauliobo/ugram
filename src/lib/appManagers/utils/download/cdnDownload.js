@@ -1,4 +1,6 @@
 import bytesCmp from '@helpers/bytes/bytesCmp';
+import withTimeout from '@helpers/schedulers/withTimeout';
+import {NETWORKER_DELAYS} from '@lib/mtproto/networker/constants';
 
 const BLOCK = 128 * 1024;
 
@@ -59,9 +61,11 @@ export default class CdnDownload {
       const start = offset + length;
       const base = start - start % BLOCK;
       if(!this.pending.has(base)) {
-        this.pending.set(base, this.readBlock(base).finally(() => this.pending.delete(base)));
+        const request = withTimeout(this.readBlock(base), NETWORKER_DELAYS.file.connectionTimeout);
+        this.pending.set(base, request.finally(() => this.pending.delete(base)));
       }
       const block = await this.pending.get(base);
+      if(!block) throw new Error('CDN block timed out');
       const part = block.subarray(start - base, start - base + limit - length);
       bytes.set(part, length);
       length += part.length;

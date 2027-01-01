@@ -31,6 +31,8 @@ export class TelegramServer {
   failures = [];
   codes = new Map();
   online = true;
+  refusedDcs = new Set();
+  refusedConnections = new Set();
   handlers = buildHandlers(namespaces);
   holds = [];
   failQueue = [];
