@@ -106,6 +106,12 @@ test('M13: reads formatted UTF-16/RTL/emoji text, expandable quotes, spoilers, c
     }
   });
 
+  const externalUrl = 'https://example.com/reader\'s-guide';
+  telegram.world.send(bob.id, bobPeer, {
+    text: externalUrl,
+    entities: [{_: 'messageEntityUrl', offset: 0, length: externalUrl.length}]
+  });
+
   const linksText = 'https://example.com/iv Masked BadLink https://xn--80ak6aa92e.com';
   telegram.world.send(bob.id, bobPeer, {
     text: linksText,
@@ -181,6 +187,11 @@ test('M13: reads formatted UTF-16/RTL/emoji text, expandable quotes, spoilers, c
   await expect(ivBrowser).toBeHidden();
 
   // Check unsafe javascript: link, masked URL warning popup, and suspicious punycode URL warning popup.
+  const externalLink = page.locator('.bubble a', {hasText: externalUrl});
+  await expect(externalLink).toHaveAttribute('href', externalUrl);
+  await expect(externalLink).toHaveAttribute('target', '_blank');
+  await expect(externalLink).toHaveAttribute('rel', 'noopener noreferrer');
+
   const linksBubble = page.locator('.bubble', {hasText: 'Masked'});
   await expect(linksBubble.locator('a', {hasText: 'BadLink'})).not.toHaveAttribute('href', /^javascript:/i);
   await linksBubble.locator('a', {hasText: 'Masked'}).click();
