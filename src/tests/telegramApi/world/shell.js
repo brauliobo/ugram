@@ -1,9 +1,9 @@
 import {peerUser} from './entities';
 
-const stateByWorld = new WeakMap();
+const SHELL_STATE = Symbol.for('telegramApi.world.shell');
 
 function stateOf(world) {
-  let state = stateByWorld.get(world);
+  let state = world[SHELL_STATE];
   if(!state) {
     state = {
       topPeers: new Map(),
@@ -11,7 +11,7 @@ function stateOf(world) {
       deepLinks: new Map(),
       searchPostsFlood: {remains: 9, totalDaily: 10, waitTill: 0, starsAmount: 10}
     };
-    stateByWorld.set(world, state);
+    world[SHELL_STATE] = state;
   }
   return state;
 }

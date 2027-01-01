@@ -75,6 +75,11 @@ export default {
     return {_: 'messages.messageViews', views, ...world.peersIn(me, target)};
   },
 
+  'messages.reportReadMetrics'({peer}, {world, me, error}) {
+    world.peerFromInput(me, peer, error);
+    return true;
+  },
+
   'contacts.search'({q, limit = 20, pFlags}, {world, me, error}) {
     const needle = String(q || '').trim().toLowerCase().replace(/^@/, '');
     if(!needle) {
@@ -332,6 +337,21 @@ export default {
     return deepLinkInfoOf(world, path);
   },
 
+  'account.getWebAuthorizations'() {
+    return {_: 'account.webAuthorizations', authorizations: [], users: []};
+  },
+
+  'account.getConnectedBots'() {
+    return {_: 'account.connectedBots', connected_bots: [], users: []};
+  },
+
+  'payments.getStarsStatus'({pFlags}) {
+    const balance = pFlags?.ton ?
+      {_: 'starsTonAmount', amount: 0} :
+      {_: 'starsAmount', amount: 0, nanos: 0};
+    return {_: 'payments.starsStatus', pFlags: {}, balance, chats: [], users: []};
+  },
+
   'stories.getPeerStories'({peer}, {world, me, error}) {
     const target = world.peerFromInput(me, peer, error);
     return {
@@ -382,6 +402,6 @@ export default {
       throw error('USER_ALREADY_PARTICIPANT');
     }
     const {updates} = addMembers(world, chat, chat.creatorId, [me]);
-    return server.updates(me, updates);
+    return {_: 'messages.chatInviteJoinResultOk', updates: server.updates(me, updates)};
   }
 };
