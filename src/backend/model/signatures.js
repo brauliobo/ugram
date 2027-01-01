@@ -599,6 +599,7 @@ export const MODEL_SIGNATURES = {
     createBanned: [],
     adminRights: ['participant|peer?'],
     bannedRights: ['participant|peer?'],
+    bannedUntil: ['chatRights?'],
     removedByPeerId: ['participant?'],
     adminLogChange: ['adminLogAction|adminLogEvent?'],
     subscriptionUntil: ['participant?'],

@@ -125,7 +125,7 @@ const ENTITY_TYPES = {
   authState: ['AuthState'],
   authResult: ['auth.Authorization'],
   loginToken: ['auth.LoginToken'],
-  sentCode: ['auth.SentCode'],
+  sentCode: ['auth.SentCode', 'account.SentEmailCode'],
   sentCodeType: ['auth.SentCodeType'],
   resetPasswordResult: ['account.ResetPasswordResult'],
   passwordState: ['account.Password'],

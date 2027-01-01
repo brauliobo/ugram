@@ -408,5 +408,8 @@ describe('telegram model: entity & richDocument builders and readers', () => {
       untilDate: 500,
       retryDate: undefined
     });
+    expect(model.auth.sentCodeDetails({_: 'account.sentEmailCode', email_pattern: 'a@b.com', length: 6})?.emailPattern).toBe('a@b.com');
+    expect(model.participant.bannedUntil({_: 'chatBannedRights', until_date: 999, pFlags: {}})).toBe(999);
+    expect(model.participant.bannedUntil(undefined)).toBeUndefined();
   });
 });

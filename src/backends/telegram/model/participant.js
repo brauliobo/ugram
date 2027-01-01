@@ -160,6 +160,7 @@ export default Object.freeze({
   },
   adminRights: (participant) => participant?.admin_rights,
   bannedRights: (participant) => participant?.banned_rights,
+  bannedUntil: (rights) => rights?.until_date,
   removedByPeerId: (participant) => userPeerId(participant?.kicked_by),
   subscriptionUntil: (participant) => participant?.subscription_until_date,
   adminLogChange: (actionOrEvent) => {

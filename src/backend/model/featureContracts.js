@@ -156,7 +156,7 @@ export const FEATURE_MODEL = {
       ],
       undefined: [
         'rank', 'adminLogActionKind', 'promotedByUserId', 'rightsFlags', 'adminLogActionType', 'adminRights',
-        'bannedRights', 'removedByPeerId', 'adminLogChange', 'updateDetails'
+        'bannedRights', 'bannedUntil', 'removedByPeerId', 'adminLogChange', 'updateDetails'
       ],
       build: [
         'createMissing', 'createAdmin', 'createMember', 'removeChatBannedRights', 'combineBannedRights',

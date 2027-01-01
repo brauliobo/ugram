@@ -137,7 +137,7 @@ export default Object.freeze({
   withPendingPasswordReset: (state, pendingResetAt) => ({...state, pending_reset_date: pendingResetAt}),
   sentCodeDetails: (sentCode) => sentCode && {
     nextType: sentCode.next_type,
-    emailPattern: sentCode.type?.email_pattern,
+    emailPattern: sentCode.type?.email_pattern ?? sentCode.email_pattern,
     resetAvailablePeriod: sentCode.type?.reset_available_period,
     resetPendingDate: sentCode.type?.reset_pending_date
   },
