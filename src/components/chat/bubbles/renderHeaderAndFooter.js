@@ -150,8 +150,8 @@ export const BubblesRenderHeaderAndFooterMixin = {
             let noColor;
             let senderTitleElement;
             const peerIdForColor = message.fromId;
-            const isForwardFromChannel = Boolean(message.fromId?.isAnyChat?.()) && message.fromId === fwdFromId;
-            const fwdFromName = fwdFrom?.savedSenderName || fwdFrom?.fromName;
+            const isForwardFromChannel = msgModel.isForwardFromSenderChannel(message);
+            const fwdFromName = msgModel.fwdFromName(message);
             const hasTwoTitles = _isForwardOfForward && !isOut && fwdFrom?.fromName && fwdFrom?.savedSenderName;
             let mustHaveName = shouldKeepSenderNameAcrossGroup(isEphemeral, isOut) ||
                 !!(message.viaBotId /*  || topicNameButtonContainer */) ||

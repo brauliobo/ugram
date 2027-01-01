@@ -183,8 +183,14 @@ function actionKind(actionOrMessage) {
   return ACTION_KIND_MAP[action._] || MessageActionKind.UNKNOWN;
 }
 
+const REPLY_HEADERS = new Set([
+  'messageReplyHeader', 'messageReplyStoryHeader', 'inputReplyToMessage', 'inputReplyToStory', 'inputReplyToMonoForum'
+]);
+
+const resolveReplyHeader = (source) => (REPLY_HEADERS.has(source?._) ? source : source?.reply_to);
+
 function replyHeaderKind(source) {
-  const replyTo = source?.reply_to || source;
+  const replyTo = resolveReplyHeader(source);
   if(!replyTo) return ReplyHeaderKind.NONE;
   return REPLY_HEADER_KIND_MAP[replyTo._] || ReplyHeaderKind.NONE;
 }
@@ -193,10 +199,6 @@ function typingActionKind(action) {
   if(!action) return TypingActionKind.UNKNOWN;
   return TYPING_ACTION_KIND_MAP[action._] || TypingActionKind.UNKNOWN;
 }
-
-const REPLY_HEADERS = new Set([
-  'messageReplyHeader', 'messageReplyStoryHeader', 'inputReplyToMessage', 'inputReplyToStory', 'inputReplyToMonoForum'
-]);
 
 function forwardInfo(source) {
   const header = source?._ === 'messageFwdHeader' ? source : source?.fwd_from;
@@ -215,7 +217,7 @@ function forwardInfo(source) {
 }
 
 function replyInfo(source) {
-  const header = REPLY_HEADERS.has(source?._) ? source : source?.reply_to;
+  const header = resolveReplyHeader(source);
   return header && {
     messageId: header.reply_to_msg_id,
     peerId: refPeerId(header.reply_to_peer_id),
@@ -308,16 +310,8 @@ export default Object.freeze({
   areReactionsPossible: (msg) => !!msg?.pFlags?.reactions_are_possible,
   canReport: (msg) => !!msg?.pFlags?.can_report,
   hasComments: (msgOrReplies) => !!(msgOrReplies?.replies?.pFlags?.comments || msgOrReplies?.pFlags?.comments),
-  isForumTopicReply: (source) => {
-    const replyTo = source?.reply_to ??
-      (source?._ === 'message' || source?._ === 'messageService' || source?._ === 'messageEmpty' ? undefined : source);
-    return !!replyTo?.pFlags?.forum_topic;
-  },
-  isQuoteReply: (source) => {
-    const replyTo = source?.reply_to ??
-      (source?._ === 'message' || source?._ === 'messageService' || source?._ === 'messageEmpty' ? undefined : source);
-    return !!replyTo?.pFlags?.quote;
-  },
+  isForumTopicReply: (source) => !!resolveReplyHeader(source)?.pFlags?.forum_topic,
+  isQuoteReply: (source) => !!resolveReplyHeader(source)?.pFlags?.quote,
   isSavedOutForward: (msg) => !!msg?.fwd_from?.pFlags?.saved_out,
   isSuggestedPostAccepted: (msg) => !!msg?.suggested_post?.pFlags?.accepted,
   isSuggestedPostRejected: (msg) => !!msg?.suggested_post?.pFlags?.rejected,
@@ -453,6 +447,7 @@ export default Object.freeze({
   isEphemeralReplyTarget: (replyTo) => replyTo?._ === 'inputReplyToEphemeralMessage',
   isForwardOfForward: (msg) => !!(msg && isForwardOfForward(msg)),
   isForwarded: (msg) => !!msg?.fwd_from,
+  isForwardFromSenderChannel: (msg) => Boolean(msg && msg.from_id?._ === 'peerChannel' && msg.fromId === msg.fwdFromId),
   isUnreadByReadCursor: (readMaxId, mid) => !!isUnreadByReadCursor(readMaxId, mid),
   canSeeMedia: (msg) => !!(msg && canSeeMessageMedia(msg)),
   buildCallMedia: (action) => ({_: 'messageMediaCall', action}),

@@ -67,7 +67,7 @@ export class BubbleGroup {
         const isForwarded = isRegularOrService && msgModel.isForwarded(message);
         const fwdFromId = isRegularOrService ? message.fwdFromId : undefined;
         const fwdFromName = isForwarded ? msgModel.fwdFromName(message) : undefined;
-        const isForwardFromChannel = isRegularOrService && Boolean(message.fromId?.isAnyChat?.()) && message.fromId === fwdFromId;
+        const isForwardFromChannel = isRegularOrService && msgModel.isForwardFromSenderChannel(message);
         const currentPeerId = this.chat.peerId;
         const specialKind = peerModel.specialKind(currentPeerId);
         const getPeerIdForLog = (log) => {

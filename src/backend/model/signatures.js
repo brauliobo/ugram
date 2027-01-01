@@ -308,6 +308,7 @@ export const MODEL_SIGNATURES = {
     isEphemeralReplyTarget: ['replyHeader?'],
     isForwardOfForward: ['message?'],
     isForwarded: ['message?'],
+    isForwardFromSenderChannel: ['message?'],
     isUnreadByReadCursor: [],
     canSeeMedia: ['message?'],
     buildCallMedia: ['messageAction?'],

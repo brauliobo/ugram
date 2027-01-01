@@ -6,6 +6,7 @@ import {
   TransactionPeerKind
 } from '@backend/model/kinds.js';
 import formatStarsAmount from '@appManagers/utils/payments/formatStarsAmount';
+import {peerRefFromId} from './values';
 
 const AMOUNT_KIND_MAP = Object.freeze({
   starsAmount: CurrencyAmountKind.STARS,
@@ -57,16 +58,13 @@ export default Object.freeze({
   transactionPeerKind: (peer) => (peer && TRANSACTION_PEER_KIND_MAP[peer._]) || TransactionPeerKind.UNKNOWN,
   formatStarsAmount,
   createDataJson: (data) => ({_: 'dataJSON', data}),
-  buildGiftStarsTransaction: ({date, id, isPrize, boostPeer, boostPeerId, peerUserId, stars, giveawayMsgId}) => ({
+  buildGiftStarsTransaction: ({date, id, isPrize, boostPeerId, peerUserId, stars, giveawayMsgId}) => ({
     _: 'starsTransaction',
     date,
     id,
     peer: {
       _: 'starsTransactionPeer',
-      peer: isPrize ? (boostPeer ?? (boostPeerId !== undefined ? (boostPeerId.isUser() ? {_: 'peerUser', user_id: boostPeerId.toUserId()} : {_: 'peerChannel', channel_id: boostPeerId.toChatId()}) : undefined)) : {
-        _: 'peerUser',
-        user_id: peerUserId
-      }
+      peer: peerRefFromId(isPrize ? boostPeerId : peerUserId)
     },
     pFlags: {
       gift: isPrize ? undefined : true

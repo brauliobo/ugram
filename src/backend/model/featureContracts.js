@@ -311,7 +311,7 @@ export const FEATURE_MODEL = {
       undefined: ['privateForwardName']
     },
     message: {
-      false: ['isNoForwards', 'isSavedOutForward', 'isForwardOfForward', 'isForwarded'],
+      false: ['isNoForwards', 'isSavedOutForward', 'isForwardOfForward', 'isForwarded', 'isForwardFromSenderChannel'],
       undefined: ['fwdFromName', 'forwardInfo']
     }
   },

@@ -430,6 +430,7 @@ What the interface reads from an entity by meaning. A value is undefined and a l
 | synthetic local `message` / `messageService` (sponsored, bot description, placeholder) | `backend.model.message.buildLocal` | TL `Message` / `MessageService` |
 | `isForwardOfForward(message)` | `backend.model.message.isForwardOfForward` | `boolean` |
 | `message.fwd_from` | `backend.model.message.isForwarded` | `boolean` |
+| `message.from_id._ === 'peerChannel' && message.fromId === message.fwdFromId` | `backend.model.message.isForwardFromSenderChannel` | `boolean` |
 | `isUnreadByReadCursor(readMaxId, mid)` | `backend.model.message.isUnreadByReadCursor` | `boolean` |
 | `canSeeMessageMedia(message)` | `backend.model.message.canSeeMedia` | `boolean` |
 | `{_: 'messageMediaCall', action}` | `backend.model.message.buildCallMedia` | TL `MessageMedia.messageMediaCall` |

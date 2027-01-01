@@ -482,10 +482,13 @@ export const draftAndStateMethods = {
   },
 
   giftButtonBasePeerEligible(peerId) {
+    const specialKind = backend.model.peer.specialKind(peerId);
     return !!peerId &&
       peerId.isUser() &&
       peerId !== backend.session.peekMyId() &&
-      backend.model.peer.specialKind(peerId) === undefined &&
+      specialKind !== SpecialPeerKind.SERVICE &&
+      specialKind !== SpecialPeerKind.REPLIES &&
+      specialKind !== SpecialPeerKind.HIDDEN_AUTHOR &&
       this.chat?.type === ChatType.Chat;
   },
 

@@ -611,7 +611,7 @@ export default class Chat extends EventListenerBase {
     let is = backend.model.message.isForwardOfForward(message);
     if(is && this.type === ChatType.Saved) {
       const fwdInfo = backend.model.message.forwardInfo(message);
-      if(fwdInfo?.savedSenderPeerId === this.threadId) {
+      if(fwdInfo?.savedSenderPeerId && fwdInfo.savedSenderPeerId === this.threadId) {
         is = false;
       }
     }
