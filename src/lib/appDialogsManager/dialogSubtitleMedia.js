@@ -1,5 +1,6 @@
 import backend from '@backend';
 import {PhotoSizeKind} from '@backend/model';
+import host from '@/host';
 import Icon from '@components/icon';
 import wrapMediaSpoiler from '@components/wrappers/mediaSpoiler';
 import wrapPhoto from '@components/wrappers/photo';
@@ -91,7 +92,7 @@ export function extractVideoFirstFrameThumbnail(doc, {getCacheContextImpl} = {})
 
   const cacheContext = typeof getCacheContextImpl === 'function'
     ? getCacheContextImpl(doc)
-    : backend.files.peekCacheContext(doc);
+    : host.caches.peekThumbContext(doc);
   const url = cacheContext?.url;
   if(!url) {
     return Promise.resolve(null);

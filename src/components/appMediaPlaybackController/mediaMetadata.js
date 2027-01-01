@@ -5,6 +5,7 @@ import getPeerTitle from '@components/wrappers/getPeerTitle';
 import appDownloadManager from '@lib/appDownloadManager';
 import setCurrentTime from '@helpers/dom/setCurrentTime';
 import backend from '@backend';
+import host from '@/host';
 
 export const SHOULD_USE_SAFARI_FIX = (() => {
   try {
@@ -42,7 +43,7 @@ export async function resolveMediaMetadataFields(controller, message, playingMed
   if(doc.thumbs?.length) {
     const size = doc.thumbs[doc.thumbs.length - 1];
     if(!size.bytes) {
-      const cacheContext = backend.files.peekCacheContext(doc, size.type);
+      const cacheContext = host.caches.peekThumbContext(doc, size.type);
       if(cacheContext.url) {
         artwork.push({
           src: cacheContext.url,

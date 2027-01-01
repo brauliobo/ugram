@@ -39,6 +39,7 @@ import debounce from '@helpers/schedulers/debounce';
 import { isFullScreen } from '@helpers/dom/fullScreen';
 import overlayCounter from '@helpers/overlayCounter';
 import {NULL_PEER_ID} from '@backend/constants';
+import host from '@/host';
 const MAX_VIDEO_AUTOPLAY_SIZE = 50 * 1024 * 1024; // 50 MB
 export const USE_VIDEO_OBSERVER = false;
 const roundVideoProgressRingResizers = new Set();
@@ -392,8 +393,8 @@ export default async function wrapVideo({ doc, altDoc, container, message, boxWi
         }
         let cacheContext, altCacheContext;
         const getCacheContext = () => {
-            cacheContext = backend.files.peekCacheContext(doc, videoSize === null || videoSize === void 0 ? void 0 : videoSize.type);
-            altDoc && (altCacheContext = backend.files.peekCacheContext(altDoc, videoSize === null || videoSize === void 0 ? void 0 : videoSize.type));
+            cacheContext = host.caches.peekThumbContext(doc, videoSize === null || videoSize === void 0 ? void 0 : videoSize.type);
+            altDoc && (altCacheContext = host.caches.peekThumbContext(altDoc, videoSize === null || videoSize === void 0 ? void 0 : videoSize.type));
         };
         getCacheContext();
         if (uploadingFileName) { // means upload

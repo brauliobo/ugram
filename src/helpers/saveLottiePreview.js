@@ -2,7 +2,6 @@ import { applyColorOnContext } from '@lib/lottie/lottiePlayer';
 import host, {HOST_EVENTS} from '@/host';
 import getStickerThumbKey from '@lib/storages/utils/thumbs/getStickerThumbKey';
 import customProperties from '@helpers/dom/customProperties';
-import backend from '@backend';
 const savingLottiePreview = {};
 export function isSavingLottiePreview(doc, toneIndex, width, height) {
     const key = getStickerThumbKey(doc.id, toneIndex);
@@ -12,7 +11,7 @@ export function isSavingLottiePreview(doc, toneIndex, width, height) {
 let sharedCanvas, sharedContext;
 const createCanvas = () => {
     host.events.on(HOST_EVENTS.THEME_CHANGED, () => {
-        backend.files.clearColoredStickerThumbs();
+        host.caches.clearColoredStickerThumbs();
         for (const key in savingLottiePreview) {
             const [, toneIndex] = key.split('-');
             if (toneIndex && isNaN(+toneIndex)) {
@@ -34,7 +33,7 @@ export async function saveLottiePreview(doc, canvas, toneIndex) {
         width,
         height
     };
-    const thumb = await backend.files.getStickerCachedThumb(doc.id, toneIndex);
+    const thumb = await host.caches.getStickerThumb(doc.id, toneIndex);
     if (savingLottiePreview[key] !== saving) {
         return;
     }
@@ -65,7 +64,7 @@ export async function saveLottiePreview(doc, canvas, toneIndex) {
         debugger;
         return;
     }
-    backend.files.saveStickerPreview(doc.id, blob, width, height, toneIndex);
+    host.caches.saveStickerThumb(doc.id, blob, width, height, toneIndex);
 }
 export async function saveLottiePreviewFromPlayer(doc, player, toneIndex) {
     var _a;

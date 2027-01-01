@@ -20,6 +20,7 @@ import {createAutoDeleteIcon} from '@components/autoDeleteIcon';
 import {createSessionAvatarController} from '@components/vueTabs/sessionAvatarController';
 import {appendContent} from '@components/sharedMedia/dom';
 import backend, {BACKEND_EVENTS} from '@backend';
+import host from '@/host';
 
 const FADE_IN_DURATION = 200;
 
@@ -172,7 +173,7 @@ export function findUpAvatar(target) {
 
 export function wrapPhotoToAvatar(avatarElem, photo, boxSize = 100, photoSize) {
   const middleware = avatarElem.getMiddleware();
-  const cacheContext = backend.files.peekCacheContext(photo, photoSize?.type);
+  const cacheContext = host.caches.peekThumbContext(photo, photoSize?.type);
   return wrapPhoto({
     container: avatarElem.node,
     message: null,

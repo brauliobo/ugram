@@ -34,6 +34,7 @@ import {getMiddleware} from '@helpers/middleware';
 import StickerType from '@config/stickerType';
 import resolveValue from '@helpers/resolveValue';
 import backend from '@backend';
+import host from '@/host';
 // https://github.com/telegramdesktop/tdesktop/blob/master/Telegram/SourceFiles/history/view/media/history_view_sticker.cpp#L40
 export const STICKER_EFFECT_MULTIPLIER = 1 + 0.245 * 2;
 const EMOJI_EFFECT_MULTIPLIER = 3;
@@ -113,7 +114,7 @@ export default async function wrapSticker({ doc, div, middleware, loadStickerMid
         // console.log('wrap sticker', doc, div, onlyThumb);
         let cacheContext;
         const getCacheContext = (type = cacheContext === null || cacheContext === void 0 ? void 0 : cacheContext.type) => {
-            return cacheContext = backend.files.peekCacheContext(doc, type);
+            return cacheContext = host.caches.peekThumbContext(doc, type);
         };
         const isAnimated = !asStatic && (stickerType === StickerType.Lottie || stickerType === StickerType.WebM);
         const effectThumb = backend.model.media.stickerEffectThumb(doc);
@@ -146,7 +147,7 @@ export default async function wrapSticker({ doc, div, middleware, loadStickerMid
         const lottieCachedThumbToneIndex = toneIndex === -1 ? (_c = resolveValue(textColor)) !== null && _c !== void 0 ? _c : toneIndex : toneIndex;
         const downloaded = cacheContext.downloaded && !needFadeIn;
         const isThumbNeededForType = isAnimated;
-        const lottieCachedThumb = stickerType === StickerType.Lottie || stickerType === StickerType.WebM ? backend.files.peekStickerCachedThumb(doc.id, lottieCachedThumbToneIndex) : undefined;
+        const lottieCachedThumb = stickerType === StickerType.Lottie || stickerType === StickerType.WebM ? host.caches.peekStickerThumb(doc.id, lottieCachedThumbToneIndex) : undefined;
         const ret = {
             render: undefined,
             load: undefined,
@@ -253,7 +254,7 @@ export default async function wrapSticker({ doc, div, middleware, loadStickerMid
                     else {
                         haveThumbCached = true;
                         webpWorkerController.convert('main-' + doc.id, thumb.bytes).then((bytes) => {
-                            backend.files.saveWebPConvertedStrippedThumb(doc.id, bytes);
+                            host.caches.saveStrippedThumb(doc.id, bytes);
                             markStickerThumbConverted(doc.id, bytes);
                             if ((middleware && !middleware()) || !appearances[0].canBuildImage()) {
                                 loadThumbPromise.resolve();

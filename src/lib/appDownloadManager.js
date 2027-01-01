@@ -157,7 +157,7 @@ export class AppDownloadManager {
             const cached = this.getDownload(fileName, type);
             const resolvedObjectURL = cached === null || cached === void 0 ? void 0 : cached.resolvedObjectURL;
             if (isObjectURL(resolvedObjectURL) &&
-                backend.files.peekCacheContext(options.media, (_a = options.thumb) === null || _a === void 0 ? void 0 : _a.type).url !== resolvedObjectURL) {
+                host.caches.peekThumbContext(options.media, (_a = options.thumb) === null || _a === void 0 ? void 0 : _a.type).url !== resolvedObjectURL) {
                 // The worker evicted this URL and already invalidated the tab mirror.
                 // Do not hand a newly rendered element the fulfilled promise's revoked
                 // value; let the worker recreate/re-adopt a URL from its Blob cache.

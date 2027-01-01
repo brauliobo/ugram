@@ -130,7 +130,7 @@ export class AppMediaPlaybackController extends EventListenerBase {
       if(doc.type === 'audio' && doc.supportsStreaming && SHOULD_USE_SAFARI_FIX) {
         this.handleSafariStreamable(media);
       }
-      const cacheContext = backend.files.peekCacheContext(doc);
+      const cacheContext = host.caches.peekThumbContext(doc);
       details.unpin?.();
       details.unpin = pinObjectURL(cacheContext.url);
       media.src = cacheContext.url;
@@ -596,7 +596,7 @@ export class AppMediaPlaybackController extends EventListenerBase {
       waitingStorage.set(storageKey, deferred);
     }
     deferred.then(() => {
-      if(doc.supportsStreaming || backend.files.peekCacheContext(doc).url) {
+      if(doc.supportsStreaming || host.caches.peekThumbContext(doc).url) {
         this.onMediaDocumentLoad(media);
       } else {
         let set = this.waitingDocumentsForLoad[doc.id];

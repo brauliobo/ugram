@@ -22,6 +22,7 @@ import {
   preHideMediaWithThumbOverlay
 } from '@lib/customEmoji/renderer/domFade';
 import backend from '@backend';
+import host from '@/host';
 
 export const wrapEmojiMethods = {
   async wrapPaidReactionEmoji(element) {
@@ -61,7 +62,7 @@ export const wrapEmojiMethods = {
     // If the doc is already cached locally with a URL, the media will appear
     // (almost) instantly — playing a fade-in over already-visible content reads
     // as a blink, so we skip it in that case.
-    const cacheContext = backend.files.peekCacheContext(doc);
+    const cacheContext = host.caches.peekThumbContext(doc);
     const isAlreadyAvailable = !!(cacheContext.downloaded && cacheContext.url);
     const loadStickerMiddleware = willHaveSyncedPlayer ? middleware.create().get(() => {
       return !!syncedPlayer.middlewares.size;

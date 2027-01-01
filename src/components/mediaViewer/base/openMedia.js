@@ -211,7 +211,7 @@ export async function openMediaBase(viewer, {
   }
 
   if(useContainerAsTarget && !isLiveStream) {
-    const cacheContext = await backend.files.getCacheContext(media, size?.type);
+    const cacheContext = await host.caches.getThumbContext(media, size?.type);
     const isPicture = !isVideo || cacheContext.type !== THUMB_TYPE_FULL;
     let img;
     if(cacheContext.downloaded && isPicture) {
@@ -262,7 +262,7 @@ export async function openMediaBase(viewer, {
     if(isHlsStream && host.workers.peekIsServiceWorkerOnline()) {
       return {url: backend.model.media.documentUrl(media, {supportsHlsStreaming: true})};
     }
-    return backend.files.getCacheContext(media, type);
+    return host.caches.getThumbContext(media, type);
   };
 
   let setMoverPromise;
@@ -642,7 +642,7 @@ export async function openMediaBase(viewer, {
                 if(retried || viewer.tempId !== tempId) {
                   return;
                 }
-                backend.files.deleteCacheContext(media, thumb?.type)
+                host.caches.deleteThumbContext(media, thumb?.type)
                   .then(() => appDownloadManager.downloadMediaURL({media, thumb}))
                   .then((nextUrl) => {
                     if(viewer.tempId === tempId) {

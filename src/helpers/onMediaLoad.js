@@ -2,7 +2,7 @@ import { IS_APPLE_MOBILE } from '@environment/userAgent';
 import rootScope from '@lib/rootScope';
 import callbackify from '@helpers/callbackify';
 import isCrbug1250841Error from '@helpers/fixChromiumMp4.constants';
-import backend from '@backend';
+import host from '@/host';
 const ignoredVideoErrors = new WeakSet();
 const fixingChromeBugSources = new WeakMap();
 export function shouldIgnoreVideoError(e) {
@@ -31,7 +31,7 @@ export function shouldIgnoreVideoError(e) {
                 srcPromise = originalSrc + '?_crbug1250841';
             }
             else {
-                srcPromise = backend.files.fixChromiumMp4(originalSrc);
+                srcPromise = host.caches.fixChromiumMp4(originalSrc);
             }
             ignoredVideoErrors.add(e);
             fixingChromeBugSources.set(target, originalSrc);

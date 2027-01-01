@@ -2,6 +2,7 @@ import getImageFromStrippedThumb from '@helpers/getImageFromStrippedThumb';
 import backend from '@backend';
 import {PhotoSizeKind} from '@backend/model';
 import {THUMB_TYPE_FULL} from '@backend/constants';
+import host from '@/host';
 export default function getMediaThumbIfNeeded({ photo, cacheContext, useBlur, ignoreCache, onlyStripped }) {
     const isVideo = ['video', 'gif'].includes(photo.type);
     if (!cacheContext.downloaded || isVideo || ignoreCache) {
@@ -24,7 +25,7 @@ export default function getMediaThumbIfNeeded({ photo, cacheContext, useBlur, ig
                     currentSizeIndex = i;
                 }
                 else if (currentSizeIndex) {
-                    const cacheContext = backend.files.peekCacheContext(photo, size.type);
+                    const cacheContext = host.caches.peekThumbContext(photo, size.type);
                     if (cacheContext.downloaded) {
                         return getImageFromStrippedThumb(photo, size, false, cacheContext.url);
                     }

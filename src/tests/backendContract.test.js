@@ -409,6 +409,8 @@ describe('backend contract & Telegram provider', () => {
       expect(() => host.downloads.setQueue(1)).toThrow(/is not registered/i);
       expect(() => host.botStorage.get(1, 'k')).toThrow(/is not registered/i);
       expect(() => host.objectUrls.release({owner: 'o', url: 'blob:x'})).toThrow(/is not registered/i);
+      expect(() => host.caches.peekThumbContext({_: 'photo', id: 1})).toThrow(/is not registered/i);
+      expect(() => host.caches.peekStickerThumb('1', 0)).toThrow(/is not registered/i);
     } finally {
       setHostProxy(prevProxy);
     }

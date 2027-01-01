@@ -8,7 +8,7 @@ import Stack from '@/vue/common/layout/Stack.vue';
 import {cacheTimeOptions, formatCacheSize, getCacheSizeOptions, getInitialCacheSizeIdx, getInitialCacheTimeIdx} from '@components/vueTabs/storageQuotaModel';
 import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter} from '@/vue/adapters';
 import {createStorageQuotaController} from '@/vue/settings/storageQuotaController';
-import backend from '@backend';
+import host from '@/host';
 
 const props = defineProps({
   controlsRef: {type: Function, required: false},
@@ -54,7 +54,7 @@ const controller = props.controller || createStorageQuotaController({
       return false;
     }
   },
-  clearCacheStoragesByNames: (names) => backend.files.clearCacheStoragesByNames(names)
+  clearCacheStoragesByNames: (names) => host.caches.clearByNames(names)
 });
 const unsubscribeQuota = controller.subscribe((nextState) => {
   quotaState.value = nextState;

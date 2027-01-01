@@ -55,7 +55,7 @@ export class AppBackgroundTab {
                 return deferred;
             if (hasFile && wallPaper.document) {
                 try {
-                    const cacheContext = await backend.files.getCacheContext(wallPaper.document);
+                    const cacheContext = await host.caches.getThumbContext(wallPaper.document);
                     const url = cacheContext.url || await (download = appDownloadManager.downloadMediaURL({
                         media: wallPaper.document,
                         queueId: 0
@@ -163,7 +163,7 @@ AppBackgroundTab.setBackgroundDocument = (wallPaper, themeSettings) => {
             onReady();
             return;
         }
-        const cacheContext = await backend.files.getCacheContext(doc);
+        const cacheContext = await host.caches.getThumbContext(doc);
         if (needBlur(wallPaper)) {
             setTimeout(async() => {
                 try {
@@ -171,7 +171,7 @@ AppBackgroundTab.setBackgroundDocument = (wallPaper, themeSettings) => {
                         deferred.resolve();
                         return;
                     }
-                    const currentCacheContext = await backend.files.getCacheContext(doc);
+                    const currentCacheContext = await host.caches.getThumbContext(doc);
                     const sourceUrl = currentCacheContext.url || (await downloadWallPaper());
                     if (!middleware()) {
                         deferred.resolve();
@@ -295,7 +295,7 @@ export function createChatBackgroundController({tab, grid, onStateChange, settin
         const preloader = new ProgressivePreloader({ cancelable: true, tryAgainOnFail: false });
         const load = async() => {
             const promise = setBackgroundDocument(wallPaper);
-            const cacheContext = await backend.files.getCacheContext(doc);
+            const cacheContext = await host.caches.getThumbContext(doc);
             if (!cacheContext.url || needBlur(wallPaper))
                 preloader.attach(target, true, promise);
         };
@@ -333,7 +333,7 @@ export function createChatBackgroundController({tab, grid, onStateChange, settin
         const wallPaper = await backend.files.prepareWallPaperUpload(uploadFile);
         const uploadDoc = wallPaper.document;
         if (uploadDoc) {
-            const cacheContext = await backend.files.getCacheContext(uploadDoc);
+            const cacheContext = await host.caches.getThumbContext(uploadDoc);
             ChatBackgroundStore.setBackgroundUrlToCache({
                 slug: wallPaper.slug,
                 url: cacheContext.url

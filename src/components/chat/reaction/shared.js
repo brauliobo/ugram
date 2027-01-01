@@ -1,4 +1,4 @@
-import backend from '@backend';
+import host from '@/host';
 
 export const CLASS_NAME = 'reaction';
 export const TAG_NAME = CLASS_NAME + '-element';
@@ -51,6 +51,6 @@ export function isDocCached(doc) {
   if(!doc) {
     return false;
   }
-  const cacheContext = backend.files.peekCacheContext(doc);
+  const cacheContext = host.caches.peekThumbContext(doc);
   return !!(cacheContext.downloaded || cacheContext.url);
 }

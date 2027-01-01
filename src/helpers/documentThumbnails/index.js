@@ -30,6 +30,7 @@ import {
 import {renderPdfFirstPageThumbnail} from '@helpers/documentThumbnails/pdfRenderer';
 import {extractVideoThumbnailDataUrl} from '@helpers/documentThumbnails/videoExtractor';
 import backend from '@backend';
+import host from '@/host';
 
 const MAX_CONCURRENT_GENERATIONS = 2;
 const TEXT_PREVIEW_SLICE_BYTES = 8192;
@@ -80,7 +81,7 @@ async function readBlobBytes(blob) {
 }
 
 async function fetchDocumentBlob({doc, kind, queueId, autoDownload, getCacheContextImpl}) {
-  const getCacheContext = getCacheContextImpl || ((d) => backend.files.peekCacheContext(d));
+  const getCacheContext = getCacheContextImpl || ((d) => host.caches.peekThumbContext(d));
   const cacheContext = getCacheContext(doc);
 
   if(cacheContext?.url) {

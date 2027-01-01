@@ -25,6 +25,7 @@ import { openMarkdownInstantView } from '@components/markdownInstantView';
 import {getPlatformDownloads, getPlatformHost, getPlatformShell, PLATFORM_IDS} from '@/ugram/platform';
 import backend, {BACKEND_EVENTS} from '@backend';
 import {MAX_FILE_SAVE_SIZE} from '@backend/constants';
+import host from '@/host';
 
 export function initDocumentDownloadsSync() {
     backend.events.on(BACKEND_EVENTS.DOCUMENT_DOWNLOADING, (docId) => {
@@ -103,7 +104,7 @@ export default async function wrapDocument({ message, middleware, withTime, font
         let icoTextEl;
         const hadContext = !!cacheContext;
         const getCacheContext = () => {
-            return hadContext ? cacheContext : backend.files.peekCacheContext(doc);
+            return hadContext ? cacheContext : host.caches.peekThumbContext(doc);
         };
         cacheContext = getCacheContext();
         let hasThumb = false;
