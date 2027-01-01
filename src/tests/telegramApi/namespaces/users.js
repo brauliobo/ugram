@@ -31,7 +31,9 @@ export default {
         ...(user.photo && {profile_photo: user.photo}),
         ...(user.savedGifts?.length && {stargifts_count: user.savedGifts.length}),
         ...(user.disallowedGifts && {disallowed_gifts: {_: 'disallowedGiftsSettings', pFlags: user.disallowedGifts}}),
-        common_chats_count: 0
+        common_chats_count: 0,
+        ...(user.botGroupAdminRights && {bot_group_admin_rights: user.botGroupAdminRights}),
+        ...(user.botBroadcastAdminRights && {bot_broadcast_admin_rights: user.botBroadcastAdminRights})
       },
       chats: [],
       users: [world.userView(me, userId)]

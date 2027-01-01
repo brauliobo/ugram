@@ -1,4 +1,4 @@
-import {addMembers, canAdminister, canInvite, createGroup, fullFields, group} from '../world/groups';
+import {addMembers, canAdminister, canInvite, createGroup, fullFields, group, removeChatUser, role} from '../world/groups';
 import {exportInvite, inviteView} from '../world/invites';
 
 const MAX_TITLE = 128;
@@ -54,8 +54,33 @@ export default {
     if(chat.members.has(userId)) {
       throw error('USER_ALREADY_PARTICIPANT');
     }
+    const target = world.users.get(userId);
+    if(target?.notMutualContact) {
+      throw error('USER_NOT_MUTUAL_CONTACT');
+    }
+    if(target?.privacyRestricted) {
+      throw error('USER_PRIVACY_RESTRICTED');
+    }
 
     return invitedUsers(context, addMembers(world, chat, me, [userId]));
+  },
+
+  'messages.deleteChatUser'({chat_id, user_id}, context) {
+    const {world, me, server, error} = context;
+    const chat = basicGroup(context, chat_id);
+    const userId = userIdOf(context, user_id);
+    if(!chat.members.has(userId)) {
+      throw error('USER_NOT_PARTICIPANT');
+    }
+    if(userId !== me) {
+      if(userId === chat.creatorId) {
+        throw error('CHAT_ADMIN_REQUIRED');
+      }
+      if(!canAdminister(chat, me, 'ban_users') && role(chat, userId).inviterId !== me) {
+        throw error('CHAT_ADMIN_REQUIRED');
+      }
+    }
+    return server.updates(me, removeChatUser(world, chat, me, userId));
   },
 
   'messages.getFullChat'({chat_id}, context) {
@@ -86,7 +111,7 @@ export default {
     return inviteView(invite);
   },
 
-  'messages.getExportedChatInvites'({peer, admin_id, pFlags, limit = 50}, context) {
+  'messages.getExportedChatInvites'({pFlags, peer, admin_id, offset_link, limit = 50}, context) {
     const {world, me, error} = context;
     const chat = chatOf(context, peer);
     if(!canAdminister(chat, me, 'invite_users')) {
@@ -94,13 +119,17 @@ export default {
     }
     const adminId = admin_id?._ === 'inputUserSelf' ? me : userIdOf(context, admin_id);
     const revoked = !!pFlags?.revoked;
-    const invites = (chat.invites ?? []).filter((invite) => invite.adminId === adminId && !!invite.revoked === revoked);
-    const slice = invites.slice(0, limit);
+    let invites = (chat.invites ?? []).filter((invite) => invite.adminId === adminId && !!invite.revoked === revoked);
+    if(offset_link) {
+      const idx = invites.findIndex((invite) => `https://t.me/+${invite.hash}` === offset_link);
+      invites = idx === -1 ? [] : invites.slice(idx + 1);
+    }
+    const page = invites.slice(0, limit);
     return {
       _: 'messages.exportedChatInvites',
       count: invites.length,
-      invites: slice.map(inviteView),
-      users: [...new Set(slice.map((invite) => invite.adminId))].map((id) => world.userView(me, id))
+      invites: page.map(inviteView),
+      users: [...new Set(page.map((invite) => invite.adminId))].map((id) => world.userView(me, id))
     };
   },
 

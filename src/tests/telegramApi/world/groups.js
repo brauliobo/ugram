@@ -177,11 +177,204 @@ function join(world, chat, actorId, userIds) {
 
 /** Splits invitees into those who can be added and those whose privacy settings refuse it. */
 function invitees(world, userIds) {
-  const refused = (userId) => !!world.users.get(userId).refusesInvites;
+  const refused = (userId) => world.users.get(userId).refusesInvites;
   return {
     added: userIds.filter((userId) => !refused(userId)),
-    missing: userIds.filter(refused).map((userId) => ({_: 'missingInvitee', pFlags: {}, user_id: userId}))
+    missing: userIds.filter(refused).map((userId) => {
+      const reason = refused(userId);
+      const pFlags = typeof(reason) === 'object' ? {
+        ...(reason.premiumWouldAllowInvite && {premium_would_allow_invite: true}),
+        ...(reason.premiumRequiredForPm && {premium_required_for_pm: true})
+      } : {};
+      return {_: 'missingInvitee', pFlags, user_id: userId};
+    })
   };
+}
+
+export function canViewParticipants(chat, userId) {
+  if(chat.kind === 'channel') {
+    return !!adminRights(chat, userId);
+  }
+  return !!adminRights(chat, userId) || (chat.members.has(userId) && !group(chat).participantsHidden);
+}
+
+export function channelParticipant(chat, userId, viewerId) {
+  const info = role(chat, userId);
+  if(userId === chat.creatorId) {
+    return {
+      _: 'channelParticipantCreator',
+      pFlags: {},
+      user_id: userId,
+      admin_rights: adminRights(chat, userId),
+      ...(info.rank && {rank: info.rank})
+    };
+  }
+  const banned = group(chat).banned.get(userId);
+  if(banned) {
+    return {
+      _: 'channelParticipantBanned',
+      pFlags: {...(banned.rights.pFlags?.view_messages && {left: true})},
+      peer: {_: 'peerUser', user_id: userId},
+      kicked_by: banned.kickedBy,
+      date: banned.date,
+      banned_rights: banned.rights,
+      ...(info.rank && {rank: info.rank})
+    };
+  }
+  if(info.adminRights) {
+    const canEdit = viewerId === chat.creatorId || info.promotedBy === viewerId;
+    return {
+      _: 'channelParticipantAdmin',
+      pFlags: {
+        ...(canEdit && {can_edit: true}),
+        ...(userId === viewerId && {self: true})
+      },
+      user_id: userId,
+      ...(userId === viewerId && {inviter_id: info.inviterId}),
+      promoted_by: info.promotedBy ?? chat.creatorId,
+      date: info.date,
+      admin_rights: info.adminRights,
+      ...(info.rank && {rank: info.rank})
+    };
+  }
+  if(userId === viewerId) {
+    return {
+      _: 'channelParticipantSelf',
+      pFlags: {},
+      user_id: userId,
+      inviter_id: info.inviterId,
+      date: info.date,
+      ...(info.rank && {rank: info.rank})
+    };
+  }
+  return {
+    _: 'channelParticipant',
+    pFlags: {},
+    user_id: userId,
+    date: info.date,
+    ...(info.rank && {rank: info.rank})
+  };
+}
+
+function matchesParticipantQuery(world, userId, query) {
+  const q = query?.trim().toLowerCase();
+  if(!q) {
+    return true;
+  }
+  const user = world.users.get(userId);
+  if(!user) {
+    return false;
+  }
+  return [user.firstName, user.lastName, user.username]
+  .filter(Boolean)
+  .some((value) => value.toLowerCase().includes(q));
+}
+
+export function listChannelParticipants(world, chat, viewerId, filter, offset = 0, limit = 50) {
+  group(chat);
+  let ids;
+  switch(filter?._) {
+    case 'channelParticipantsKicked':
+      ids = [...chat.banned.entries()]
+      .filter(([, ban]) => ban.rights.pFlags?.view_messages)
+      .map(([userId]) => userId)
+      .filter((userId) => matchesParticipantQuery(world, userId, filter.q));
+      break;
+    case 'channelParticipantsBanned':
+      ids = [...chat.banned.entries()]
+      .filter(([, ban]) => !ban.rights.pFlags?.view_messages)
+      .map(([userId]) => userId)
+      .filter((userId) => matchesParticipantQuery(world, userId, filter.q));
+      break;
+    case 'channelParticipantsAdmins':
+      ids = [...chat.members].filter((userId) => !!adminRights(chat, userId));
+      break;
+    case 'channelParticipantsBots':
+      ids = [...chat.members].filter((userId) => !!world.users.get(userId)?.bot);
+      break;
+    case 'channelParticipantsContacts': {
+      const contacts = world.users.get(viewerId)?.contacts;
+      ids = [...chat.members]
+      .filter((userId) => contacts?.has(userId))
+      .filter((userId) => matchesParticipantQuery(world, userId, filter.q));
+      break;
+    }
+    case 'channelParticipantsSearch':
+    case 'channelParticipantsMentions':
+      ids = [...chat.members].filter((userId) => matchesParticipantQuery(world, userId, filter.q));
+      break;
+    case 'channelParticipantsRecent':
+    default:
+      ids = [...chat.members];
+      break;
+  }
+  const slice = ids.slice(offset, offset + limit);
+  const participants = slice.map((userId) => channelParticipant(chat, userId, viewerId));
+  return {count: ids.length, participants};
+}
+
+export function removeChatUser(world, chat, actorId, userId) {
+  group(chat);
+  chat.members.delete(userId);
+  chat.roles.delete(userId);
+  const participantsUpdate = publishParticipants(world, chat);
+  if(actorId === userId) {
+    world.publish(userId, participantsUpdate);
+  }
+  const updates = [participantsUpdate];
+  if(actorId !== userId) {
+    const service = announce(world, chat, actorId, {_: 'messageActionChatDeleteUser', user_id: userId});
+    updates.push(service);
+  } else {
+    const sent = world.send(actorId, chat.peer, {action: {_: 'messageActionChatDeleteUser', user_id: userId}});
+    updates.push(serviceUpdate(chat, sent));
+  }
+  return updates;
+}
+
+export function editChannelBanned(world, chat, actorId, userId, bannedRights) {
+  group(chat);
+  const hadRecord = chat.members.has(userId) || chat.banned.has(userId);
+  const prevParticipant = hadRecord ? channelParticipant(chat, userId, actorId) : undefined;
+  const isKicked = !!bannedRights.pFlags?.view_messages;
+  const hasRestrictedFlags = Object.keys(bannedRights.pFlags || {}).some((flag) => bannedRights.pFlags[flag]);
+  if(isKicked) {
+    chat.members.delete(userId);
+    chat.roles.delete(userId);
+    chat.banned.set(userId, {kickedBy: actorId, date: ++world.now, rights: bannedRights});
+  } else if(hasRestrictedFlags) {
+    chat.banned.set(userId, {kickedBy: actorId, date: ++world.now, rights: bannedRights});
+  } else {
+    chat.banned.delete(userId);
+  }
+  const hasRecordNow = chat.members.has(userId) || chat.banned.has(userId);
+  const newParticipant = hasRecordNow ?
+    channelParticipant(chat, userId, actorId) :
+    {_: 'channelParticipantLeft', peer: {_: 'peerUser', user_id: userId}};
+  const update = {
+    _: 'updateChannelParticipant',
+    pFlags: {},
+    channel_id: chat.id,
+    date: ++world.now,
+    actor_id: actorId,
+    user_id: userId,
+    ...(prevParticipant && {prev_participant: prevParticipant}),
+    new_participant: newParticipant,
+    qts: 0
+  };
+  ++chat.pts;
+  chat.log.push(update);
+  chat.members.forEach((memberId) => world.publish(memberId, update));
+  world.publish(userId, update);
+  return [update, {_: 'updateChannel', channel_id: chat.id}];
+}
+
+export function toggleParticipantsHidden(world, chat, enabled) {
+  group(chat);
+  chat.participantsHidden = !!enabled;
+  const update = {_: 'updateChannel', channel_id: chat.id};
+  chat.members.forEach((memberId) => world.publish(memberId, update));
+  return [update];
 }
 
 export function createGroup(world, actorId, title, userIds) {
