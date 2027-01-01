@@ -100,7 +100,7 @@ var I18n;
                 langPack = await loadLocalLangPack();
                 langPack = await saveLangPack(langPack, false);
             }
-            setLangCode(langPack.lang_code);
+            setLangCode(backend.model.auth.langPackDetails(langPack).langCode);
             applyLangPack(langPack);
             return langPack;
         }).finally(() => {
@@ -134,24 +134,21 @@ var I18n;
             loadLocalFallbackStrings(),
             import('../countries')
         ]).then(([strings, countries]) => {
-            const langPack = {
-                _: 'langPackDifference',
-                from_version: 0,
-                lang_code: defaultCode,
+            const langPack = backend.model.auth.createLangPack({
+                fromVersion: 0,
+                langCode: defaultCode,
                 strings: strings.slice(),
                 version: App.langPackVersion,
                 countries: countries.default,
                 localVersion: App.langPackLocalVersion
-            };
+            });
             return langPack;
         });
     }
     I18n.loadLocalLangPack = loadLocalLangPack;
     function loadLangPack(langCode, web, ignoreCache) {
-        web = true;
         return Promise.all([
-            backend.i18n.getLangPack({language: langCode, pack: web ? 'web' : App.langPack, force: ignoreCache}),
-            !web && backend.i18n.getLangPack({language: langCode, pack: 'android', force: ignoreCache}),
+            backend.i18n.getLangPack({language: langCode, pack: 'web', force: ignoreCache}),
             import('../lang'),
             import('../langSign'),
             backend.i18n.getCountries(langCode, ignoreCache),
@@ -165,40 +162,28 @@ var I18n;
     I18n.getStrings = getStrings;
     function formatLocalStrings(strings, pushTo = []) {
         for (const i in strings) {
-            // @ts-ignore
-            const v = strings[i];
-            if (typeof (v) === 'string') {
-                pushTo.push({
-                    _: 'langPackString',
-                    key: i,
-                    value: v
-                });
-            }
-            else {
-                pushTo.push(Object.assign({ _: 'langPackStringPluralized', key: i }, v));
-            }
+            pushTo.push(backend.model.auth.createLangPackString(i, strings[i]));
         }
         return pushTo;
     }
     I18n.formatLocalStrings = formatLocalStrings;
     function getLangPackAndApply(langCode, web, ignoreCache) {
         setLangCode(langCode);
-        return loadLangPack(langCode, web, ignoreCache).then(([langPack1, langPack2, localLangPack1, localLangPack2, countries, _]) => {
-            let strings = [];
-            const pushLocal = () => [localLangPack1, localLangPack2].forEach((l) => {
-                formatLocalStrings(l.default, strings);
-            });
-            if (!TEST_LOCAL)
-                pushLocal();
-            strings = strings.concat(...[langPack1.strings, langPack2.strings].filter(Boolean));
-            if (TEST_LOCAL)
-                pushLocal();
-            return saveLangPack({...langPack1, strings, countries, localVersion: App.langPackLocalVersion}, true);
+        return loadLangPack(langCode, web, ignoreCache).then(([langPack1, localLangPack1, localLangPack2, countries]) => {
+            const pack = backend.model.auth.langPackDetails(langPack1);
+            const local = formatLocalStrings(localLangPack2.default, formatLocalStrings(localLangPack1.default));
+            const strings = TEST_LOCAL ? pack.strings.concat(local) : local.concat(pack.strings);
+            return saveLangPack(backend.model.auth.createLangPack({
+                ...pack,
+                version: pack.version || App.langPackVersion,
+                strings,
+                countries,
+                localVersion: App.langPackLocalVersion
+            }), true);
         });
     }
     I18n.getLangPackAndApply = getLangPackAndApply;
     function saveLangPack(langPack, apply) {
-        langPack.version || (langPack.version = App.langPackVersion);
         if (!apply)
             return langPack;
         return commonStateStorage.set({ langPack }).then(() => {
@@ -219,7 +204,8 @@ var I18n;
     })();
     function applyLangPack(langPack) {
         const currentLangCode = lastRequestedLangCode;
-        if (langPack.lang_code !== currentLangCode) {
+        const details = backend.model.auth.langPackDetails(langPack);
+        if (details.langCode !== currentLangCode) {
             return;
         }
         try {
@@ -230,11 +216,11 @@ var I18n;
             pluralRules = new Intl.PluralRules(lastRequestedNormalizedLangCode.split('-', 1)[0]);
         }
         try {
-            pluralRules = new Intl.PluralRules(langPack.lang_code);
+            pluralRules = new Intl.PluralRules(details.langCode);
         }
         catch (err) {
             console.error('pluralRules error', err);
-            pluralRules = new Intl.PluralRules(langPack.lang_code.split('-', 1)[0]);
+            pluralRules = new Intl.PluralRules(details.langCode.split('-', 1)[0]);
         }
         I18n.strings.clear();
         if (localFallbackStrings) {
@@ -242,20 +228,17 @@ var I18n;
                 I18n.strings.set(string.key, string);
             }
         }
-        for (const string of langPack.strings) {
+        for (const string of details.strings) {
             I18n.strings.set(string.key, string);
         }
-        if (langPack.countries) {
+        if (details.countries) {
             I18n.countriesList.length = 0;
-            I18n.countriesList.push(...langPack.countries.countries);
-            langPack.countries.countries.forEach((country) => {
-                if (country.name) {
-                    const langPackKey = country.default_name;
-                    I18n.strings.set(langPackKey, {
-                        _: 'langPackString',
-                        key: langPackKey,
-                        value: country.name
-                    });
+            I18n.countriesList.push(...details.countries.countries);
+            details.countries.countries.forEach((country) => {
+                const translation = backend.model.auth.countryTranslation(country);
+                if (translation) {
+                    const {key, value} = translation;
+                    I18n.strings.set(key, backend.model.auth.createLangPackString(key, value));
                 }
             });
         }
@@ -404,27 +387,19 @@ var I18n;
     }
     function format(key, plain, args) {
         const str = I18n.strings.get(key);
-        let input;
+        let input = key;
         if (str) {
-            if (str._ === 'langPackStringPluralized' && (args === null || args === void 0 ? void 0 : args.length)) {
+            const selectPluralRule = () => {
+                if (!args?.length) return;
                 let v = args[0];
                 if (typeof (v) === 'string')
                     v = +v.replace(/\D/g, '');
-                const s = pluralRules.select(v);
-                // @ts-ignore
-                input = str[s + '_value'] || str['other_value'];
+                return pluralRules.select(v);
+            };
+            const resolved = backend.model.auth.resolveLangPackString(str, selectPluralRule);
+            if (resolved !== undefined) {
+                input = resolved;
             }
-            else if (str._ === 'langPackString') {
-                input = str.value;
-            }
-            else {
-                // input = '[' + key + ']';
-                input = key;
-            }
-        }
-        else {
-            // input = '[' + key + ']';
-            input = key;
         }
         const result = superFormatter(input, args);
         if (plain) { // * let's try a hack now... (don't want to replace []() entity)
@@ -562,72 +537,37 @@ export function join(elements, useLast = true, plain) {
     });
     return plain ? joined.join('') : joined;
 }
-export async function handleUpdateLangPack(update) {
-    const { difference } = update;
-    // Check if this update is for the current language
-    if (difference.lang_code !== I18n.getLastRequestedLangCode()) {
+export async function handleUpdateLangPack(difference) {
+    const diff = backend.model.auth.langPackDetails(difference);
+    if (diff.langCode !== I18n.getLastRequestedLangCode()) return;
+    const stored = backend.model.auth.langPackDetails(await I18n.getCacheLangPack());
+    if (stored.langCode !== diff.langCode || stored.langCode !== I18n.getLastRequestedLangCode()) return;
+    if (stored.version !== diff.fromVersion) {
+        void checkLangPackForUpdates();
         return;
     }
-    // Get current langPack from storage
-    const storedLangPack = await I18n.getCacheLangPack();
-    if ((storedLangPack === null || storedLangPack === void 0 ? void 0 : storedLangPack.lang_code) !== difference.lang_code || storedLangPack.lang_code !== I18n.getLastRequestedLangCode()) {
-        return;
-    }
-    if (storedLangPack.version !== difference.from_version) {
-        handleUpdateLangPackTooLong(difference);
-        return;
-    }
-    // Apply updates to langPack
-    if (difference.strings) {
-        const storedStrings = storedLangPack.strings || (storedLangPack.strings = []);
-        for (const string of difference.strings) {
-            const existingIndex = storedStrings.findIndex((s) => s.key === string.key);
-            if (existingIndex !== -1) {
-                storedStrings[existingIndex] = string;
-            }
-            else {
-                storedStrings.push(string);
-            }
-        }
-    }
-    // if(difference.countries) {
-    //   const storedCountries = storedLangPack.countries ||= {_: 'help.countriesList', countries: [], hash: 0};
-    //   for(const country of difference.countries.countries) {
-    //     const existingIndex = storedCountries.countries.findIndex((c) => c.default_name === country.default_name);
-    //     if(existingIndex !== -1) {
-    //       storedCountries.countries[existingIndex] = country;
-    //     } else {
-    //       storedCountries.countries.push(country);
-    //     }
-    //   }
-    //   // Update hash if provided
-    //   if(difference.countries.hash) {
-    //     storedCountries.hash = difference.countries.hash;
-    //   }
-    // }
-    // Update version
-    storedLangPack.version = difference.version;
-    storedLangPack.from_version = difference.from_version;
-    // Save updated langPack and apply it
-    await I18n.saveLangPack(storedLangPack, true);
+    const strings = new Map(stored.strings.map((entry) => [entry.key, entry]));
+    for (const entry of diff.strings) strings.set(entry.key, entry);
+    await I18n.saveLangPack(backend.model.auth.createLangPack({
+        ...stored,
+        version: diff.version,
+        fromVersion: diff.fromVersion,
+        strings: Array.from(strings.values())
+    }), true);
 }
-export function handleUpdateLangPackTooLong(update) {
-    const { lang_code } = update;
-    // Check if this update is for the current language
-    if (lang_code !== I18n.getLastRequestedLangCode()) {
-        return;
-    }
-    // I18n.getLangPack(lang_code, undefined, true);
-    checkLangPackForUpdates();
+export function handleUpdateLangPackTooLong(langCode) {
+    if (langCode === I18n.getLastRequestedLangCode()) void checkLangPackForUpdates();
 }
 export function handleStateCleared() {
-    handleUpdateLangPackTooLong({ lang_code: I18n.getLastRequestedLangCode() });
+    void checkLangPackForUpdates();
 }
 export async function checkLangPackForUpdates() {
     const storedLangPack = await I18n.getCacheLangPack();
-    const difference = await backend.i18n.getLangDifference(storedLangPack.lang_code, storedLangPack.version);
-    if (difference.version > storedLangPack.version) {
-        return handleUpdateLangPack({ difference });
+    const storedDetails = backend.model.auth.langPackDetails(storedLangPack);
+    const difference = await backend.i18n.getLangDifference(storedDetails.langCode, storedDetails.version);
+    const diffDetails = backend.model.auth.langPackDetails(difference);
+    if (diffDetails.version > storedDetails.version) {
+        return handleUpdateLangPack(difference);
     }
 }
 export function initLangPackBackendSync() {

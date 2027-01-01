@@ -835,8 +835,13 @@ export const MODEL_SIGNATURES = {
     withPendingPasswordReset: ['passwordState'],
     countryDialCode: [],
     countryLabel: ['country?'],
+    countryTranslation: ['country'],
     needsCountriesRefresh: [],
-    resetPasswordDetails: ['resetPasswordResult?']
+    resetPasswordDetails: ['resetPasswordResult?'],
+    createLangPack: [],
+    langPackDetails: ['langPackDifference'],
+    createLangPackString: [],
+    resolveLangPackString: ['langPackString']
   },
 
   poll: {

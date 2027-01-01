@@ -133,6 +133,8 @@ const ENTITY_TYPES = {
   passwordState: ['account.Password'],
   authorization: ['Authorization', 'WebAuthorization'],
   langPackLanguage: ['LangPackLanguage'],
+  langPackDifference: ['LangPackDifference'],
+  langPackString: ['LangPackString'],
   country: ['help.Country'],
   poll: ['Poll'],
   pollResults: ['PollResults'],

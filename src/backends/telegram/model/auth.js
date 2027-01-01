@@ -147,5 +147,32 @@ export default Object.freeze({
   resetPasswordDetails: (result) => result && {
     untilDate: result.until_date,
     retryDate: result.retry_date
-  }
+  },
+  createLangPack: ({langCode, version, fromVersion, strings, countries, localVersion}) => ({
+    _: 'langPackDifference',
+    lang_code: langCode,
+    from_version: fromVersion,
+    version,
+    strings,
+    countries,
+    localVersion
+  }),
+  langPackDetails: (pack) => ({
+    langCode: pack.lang_code,
+    fromVersion: pack.from_version,
+    version: pack.version,
+    strings: pack.strings,
+    countries: pack.countries,
+    localVersion: pack.localVersion
+  }),
+  createLangPackString: (key, value) => typeof value === 'string' ?
+    {_: 'langPackString', key, value} : {_: 'langPackStringPluralized', key, ...value},
+  resolveLangPackString: (str, selectPluralRule) => {
+    if(str._ === 'langPackString') return str.value;
+    if(str._ === 'langPackStringPluralized') {
+      const rule = selectPluralRule();
+      return rule && (str[`${rule}_value`] || str.other_value);
+    }
+  },
+  countryTranslation: (country) => country.name && {key: country.default_name, value: country.name}
 });

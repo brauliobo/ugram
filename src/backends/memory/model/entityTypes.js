@@ -59,5 +59,8 @@ export const MEMORY_ENTITY_TYPE_CHECKS = Object.freeze({
   chatRights: isNever,
   autoDownloadSettings: isAnyObject,
   wallPaper: isAnyObject,
-  baseTheme: isAnyObject
+  baseTheme: isAnyObject,
+  langPackDifference: isAnyObject,
+  langPackString: isAnyObject,
+  country: isAnyObject
 });

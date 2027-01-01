@@ -951,6 +951,11 @@ What the interface reads from an entity by meaning. A value is undefined and a l
 | `getBotAddToChatScope(link, rights)` | `backend.model.peer.botAddToChatScope` | `string \| undefined` |
 | `parseBotAdminRights(value)` | `backend.model.peer.parseBotAdminRights` | TL `ChatAdminRights` |
 | `location.file_reference` | `backend.model.media.hasFileReference` | `boolean` |
+| `{_: 'langPackDifference', lang_code, version, from_version, strings}` | `backend.model.auth.createLangPack` | TL `LangPackDifference` |
+| `langPackDifference` fields | `backend.model.auth.langPackDetails` | `{langCode, fromVersion, version, strings, countries}` |
+| `{_: 'langPackString' \| 'langPackStringPluralized', key, ...}` | `backend.model.auth.createLangPackString` | TL `LangPackString` |
+| `langPackString*` resolved text for plural form | `backend.model.auth.resolveLangPackString` | `string \| undefined` |
+| `country.default_name, country.name` | `backend.model.auth.countryTranslation` | `{key, value} \| undefined` |
 | `{_: 'chatlists.chatlistInviteAlready', ...}` | `backend.model.dialog.createChatlistInviteAlready` | TL `chatlists.ChatlistInviteAlready` |
 | `stickerSet.thumbs` (`'a'` / `'v'` / photo) | `backend.model.media.stickerSetThumbDownloadOptions` | `{fileName, downloadOptions} \| undefined` |
 | `storyItem` rights (`StoryRight`: `SEND`, `EDIT`, `DELETE`, `PIN`, `ARCHIVE`) | `backend.model.story.hasRights` | `boolean` |

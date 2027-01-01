@@ -342,7 +342,16 @@ export const memoryParticipantModel = Object.freeze({
 
 export const memoryAuthModel = Object.freeze({
   stateKind: (state) => state?.kind || AuthStateKind.UNKNOWN,
-  createState: (kind, fields) => deepFreeze({entityType: MEMORY_ENTITY_TYPES.AUTH_STATE, kind, ...fields})
+  createState: (kind, fields) => deepFreeze({entityType: MEMORY_ENTITY_TYPES.AUTH_STATE, kind, ...fields}),
+  createLangPack: (details) => deepFreeze({...details}),
+  langPackDetails: (pack) => pack,
+  createLangPackString: (key, value) => ({key, value}),
+  resolveLangPackString: ({value}, selectPluralRule) => {
+    if(typeof value === 'string') return value;
+    const rule = selectPluralRule();
+    return rule && (value[`${rule}_value`] || value.other_value);
+  },
+  countryTranslation: ({defaultName, name}) => name && {key: defaultName, value: name}
 });
 
 const VALID_NOTIFY_SCOPES = new Set(Object.values(NotifyScopeKind));

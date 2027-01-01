@@ -27,7 +27,10 @@ export const CORE_MODEL = {
     'readInboxMaxId', 'readOutboxMaxId', 'folderId', 'notifySettings'
   ],
   entity: ['kind', 'create', 'createTextWithEntities', 'isInPassMap', 'expandBlockquotes', 'mentionPeerId'],
-  auth: ['stateKind', 'createState'],
+  auth: [
+    'stateKind', 'createState', 'createLangPack', 'langPackDetails', 'createLangPackString',
+    'resolveLangPackString', 'countryTranslation'
+  ],
   notification: [
     'isMuted', 'isNotifyPeer', 'toPeerNotifySettings', 'toInputNotifySettings', 'notifyScopeKind', 'mutedUntil',
     'notifySettings'
