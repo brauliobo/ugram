@@ -1,15 +1,15 @@
-import {BOT_ERRORS} from './errorsBots';
-import {CALL_ERRORS} from './errorsCalls';
-import {CHATLIST_ERRORS} from './errorsChatlist';
-import {GROUP_ERRORS} from './errorsGroups';
-import {MEDIA_ERRORS} from './errorsMedia';
-import {PAYMENT_ERRORS} from './errorsPayments';
-import {SHELL_ERRORS} from './errorsShell';
-import {POLL_ERRORS} from './errorsPolls';
-import {REACTION_ERRORS} from './errorsReactions';
-import {RICH_TEXT_ERRORS} from './errorsRichText';
-import {STORY_ERRORS} from './errorsStories';
-import {SETTINGS_ERRORS} from './errorsSettings';
+import {BOT_ERRORS} from './errorsBots.js';
+import {CALL_ERRORS} from './errorsCalls.js';
+import {CHATLIST_ERRORS} from './errorsChatlist.js';
+import {GROUP_ERRORS} from './errorsGroups.js';
+import {MEDIA_ERRORS} from './errorsMedia.js';
+import {PAYMENT_ERRORS} from './errorsPayments.js';
+import {SHELL_ERRORS} from './errorsShell.js';
+import {POLL_ERRORS} from './errorsPolls.js';
+import {REACTION_ERRORS} from './errorsReactions.js';
+import {RICH_TEXT_ERRORS} from './errorsRichText.js';
+import {STORY_ERRORS} from './errorsStories.js';
+import {SETTINGS_ERRORS} from './errorsSettings.js';
 
 /**
  * Documented Telegram API RPC errors by method (core.telegram.org/api/errors).
@@ -120,6 +120,7 @@ const METHOD_ERRORS = {
     '2FA_RECENT_CONFIRM': 420
   },
   'auth.signUp': {
+    PHONE_CODE_EMPTY: 400,
     FIRSTNAME_INVALID: 400,
     LASTNAME_INVALID: 400,
     PHONE_CODE_EXPIRED: 400,
@@ -152,6 +153,9 @@ const METHOD_ERRORS = {
     CHANNEL_FORUM_MISSING: 400,
     CHANNEL_INVALID: 400
   },
+  'account.getNotifySettings': {PEER_ID_INVALID: 400},
+  'channels.exportMessageLink': {CHANNEL_INVALID: 400},
+  'messages.deleteQuickReplyMessages': {SHORTCUT_INVALID: 400},
   'messages.getHistory': {
     CHANNEL_INVALID: 400,
     CHANNEL_PRIVATE: 400,
@@ -454,7 +458,7 @@ export function createRpcError(method, type) {
     }
   }
   const methodTable = METHOD_ERRORS[method];
-  if(methodTable && type in methodTable) {
+  if(methodTable && Object.hasOwn(methodTable, type)) {
     return new TelegramRpcError(methodTable[type], type);
   }
   throw new Error(

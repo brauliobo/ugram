@@ -283,7 +283,7 @@ export default {
 
   'payments.getUniqueStarGiftValueInfo'({slug}, {world, error}) {
     const info = giftsWorld(world).valueInfoBySlug.get(slug);
-    if(!info) throw error('STARGIFT_NOT_FOUND');
+    if(!info) throw error('STARGIFT_SLUG_INVALID');
     return info;
   },
 
@@ -318,7 +318,7 @@ export default {
   'payments.sendStarGiftOffer'({peer, slug, price, duration}, {world, me, server, error}) {
     const target = world.peerFromInput(me, peer, error);
     const saved = giftsWorld(world).uniqueGiftsBySlug.get(slug);
-    if(!saved) throw error('STARGIFT_NOT_FOUND');
+    if(!saved) throw error('STARGIFT_SLUG_INVALID');
     const sent = world.send(me, target, {
       action: {
         _: 'messageActionStarGiftPurchaseOffer',
@@ -375,7 +375,7 @@ export default {
     const target = world.peerFromInput(me, peer, error);
     const gw = giftsWorld(world);
     const collection = gw.collectionsOf(target).find((c) => c.collection_id === collection_id);
-    if(!collection) throw error('STARGIFT_NOT_FOUND');
+    if(!collection) throw new Error('Cannot update a collection missing from the gift library');
     if(title !== undefined) collection.title = title;
     const giftList = gw.giftsOf(target);
     for(const item of giftList) {

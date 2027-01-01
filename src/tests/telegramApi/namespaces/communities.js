@@ -197,7 +197,7 @@ export default {
     const target = world.peerFromInput(me, community, error);
     const chat = world.chats.get(target.channel_id);
     if(chat?.kind !== 'community' || !chat.members.has(me)) {
-      throw error('CHANNEL_INVALID');
+      throw new Error('Peer link requests require a community the account belongs to');
     }
     const all = chat.peerLinkRequests || [];
     const start = offset ? Number(offset) || 0 : 0;

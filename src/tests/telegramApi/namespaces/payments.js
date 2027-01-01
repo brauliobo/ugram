@@ -143,7 +143,7 @@ export default {
     pw.ensureRevenueAccess(target, me, error);
     const state = pw.channelBoosts(target);
     const idx = state.prepaidGiveaways.findIndex((g) => String(g.id) === String(giveaway_id));
-    if(idx === -1) throw error('GIVEAWAY_ID_INVALID');
+    if(idx === -1) throw new Error('Cannot launch a giveaway missing from the prepaid list');
     const [prepaid] = state.prepaidGiveaways.splice(idx, 1);
     const channels = [target.channel_id, ...(purpose.additional_peers || []).map((p) => world.peerFromInput(me, p, error).channel_id)];
     const sent = pw.addGiveawayMessage(me, target, {
@@ -537,7 +537,6 @@ export default {
       const recipient = world.peerFromInput(me, invoice.peer, error);
       const gift = pw.starGifts.find((item) => String(item.id) === String(invoice.gift_id));
       if(!gift) throw error('STARGIFT_NOT_FOUND');
-      if(gift.soldOut || gift.availabilityRemains === 0) throw error('STARGIFT_USAGE_LIMITED');
       const stars = starGiftOptionsSum(pw, invoice);
       pw.forms.set(String(formId), {kind: 'starGift', gift, recipient, invoice});
       return {
@@ -873,7 +872,7 @@ export default {
     const giftResult = payGiftForm(form, pw, {world, me, server, error});
     if(giftResult) return giftResult;
 
-    throw error('INVOICE_INVALID');
+    throw error('FORM_UNSUPPORTED');
   },
 
   'payments.getPaymentReceipt'({peer, msg_id}, {world, me, error}) {

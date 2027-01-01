@@ -6,7 +6,12 @@ export const PAYMENT_ERRORS = {
     SRP_ID_INVALID: 400,
     SRP_PASSWORD_CHANGED: 400
   },
+  'payments.getGiveawayInfo': {MESSAGE_ID_INVALID: 400},
+  'payments.getUniqueStarGiftValueInfo': {STARGIFT_SLUG_INVALID: 400},
+  'payments.sendStarGiftOffer': {STARGIFT_SLUG_INVALID: 400},
+  'payments.resolveStarGiftOffer': {MESSAGE_ID_INVALID: 400},
   'payments.getPaymentForm': {
+    STARGIFT_NOT_FOUND: 400,
     FORM_EXPIRED: 400,
     INVOICE_INVALID: 400,
     MESSAGE_ID_INVALID: 400,
@@ -18,6 +23,7 @@ export const PAYMENT_ERRORS = {
     PEER_ID_INVALID: 400
   },
   'payments.validateRequestedInfo': {
+    MESSAGE_ID_INVALID: 400,
     ADDRESS_CITY_INVALID: 400,
     ADDRESS_COUNTRY_INVALID: 400,
     ADDRESS_POSTCODE_INVALID: 400,
@@ -37,6 +43,7 @@ export const PAYMENT_ERRORS = {
     TMP_PASSWORD_INVALID: 400
   },
   'payments.sendStarsForm': {
+    FORM_UNSUPPORTED: 400,
     BALANCE_TOO_LOW: 400,
     FORM_EXPIRED: 400,
     MESSAGE_ID_INVALID: 400,

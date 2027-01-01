@@ -600,7 +600,7 @@ export default {
     const account = world.account(me);
     const entry = (account.quickReplies || []).find((item) => item.shortcutId === shortcut_id);
     if(!entry) {
-      throw error('SHORTCUT_ID_INVALID');
+      throw error('SHORTCUT_INVALID');
     }
     const deletedSet = new Set(id || []);
     entry.messages = entry.messages.filter((msg) => !deletedSet.has(msg.id));

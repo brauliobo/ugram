@@ -37,8 +37,7 @@ export const CHATLIST_ERRORS = {
   },
   'messages.getForumTopicsByID': {
     CHANNEL_INVALID: 400,
-    TOPICS_EMPTY: 400,
-    TOPIC_ID_INVALID: 400
+    TOPICS_EMPTY: 400
   },
   'messages.readDiscussion': {
     CHANNEL_FORUM_MISSING: 400,

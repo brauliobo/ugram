@@ -82,9 +82,6 @@ export default {
     if(!topics.length) {
       throw context.error('TOPICS_EMPTY');
     }
-    if(topics.some((id) => !Number.isInteger(id) || id <= 0)) {
-      throw context.error('TOPIC_ID_INVALID');
-    }
 
     const existing = [];
     const views = topics.map((id) => {
