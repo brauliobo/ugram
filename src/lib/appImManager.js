@@ -67,15 +67,7 @@ import showDatePickerPopup from '@components/popups/datePicker';
 import noop from '@helpers/noop';
 import LruCache from '@helpers/lruCache';
 import {setAppImManager} from '@lib/appImManagerInstance';
-import {
-  APP_TABS,
-  DISCUSSION_OPEN_ERROR_TYPES,
-  INACCESSIBLE_CHANNEL_ERROR_TYPES,
-  MAX_CACHED_CHATS,
-  getInaccessibleChatLangKey,
-  isInaccessibleChatError,
-  isPeerForbidden
-} from '@lib/appImManager/shared';
+import {APP_TABS, MAX_CACHED_CHATS} from '@lib/appImManager/shared';
 import {createConstructorHandlers} from '@lib/appImManager/constructorHandlers';
 import {webAppsAndAuthMethods} from '@lib/appImManager/webAppsAndAuth';
 import {callMethods} from '@lib/appImManager/calls';
@@ -85,15 +77,7 @@ import {chatSwitchingMethods} from '@lib/appImManager/chatSwitching';
 import {typingAndStatusMethods} from '@lib/appImManager/typingAndStatus';
 import host, {HOST_EVENTS} from '@/host';
 
-export {
-  MAX_CACHED_CHATS,
-  INACCESSIBLE_CHANNEL_ERROR_TYPES,
-  DISCUSSION_OPEN_ERROR_TYPES,
-  isInaccessibleChatError,
-  isPeerForbidden,
-  getInaccessibleChatLangKey,
-  APP_TABS
-};
+export {APP_TABS, MAX_CACHED_CHATS};
 
 export class AppImManager extends EventListenerBase {
   constructor() {

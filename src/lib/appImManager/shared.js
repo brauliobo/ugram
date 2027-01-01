@@ -3,7 +3,7 @@ import {ChatType} from '@components/chat/chatType';
 
 export const MAX_CACHED_CHATS = 8;
 
-export const INACCESSIBLE_CHANNEL_ERROR_TYPES = new Set([
+const INACCESSIBLE_CHANNEL_ERROR_TYPES = new Set([
   'CHANNEL_PRIVATE',
   'CHANNEL_INVALID',
   'USER_BANNED_IN_CHANNEL',
@@ -12,7 +12,7 @@ export const INACCESSIBLE_CHANNEL_ERROR_TYPES = new Set([
   'ACCESS_DENIED'
 ]);
 
-export const DISCUSSION_OPEN_ERROR_TYPES = new Set([
+const DISCUSSION_OPEN_ERROR_TYPES = new Set([
   ...INACCESSIBLE_CHANNEL_ERROR_TYPES,
   'MSG_ID_INVALID'
 ]);
