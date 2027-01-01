@@ -2543,6 +2543,10 @@ const lang = {
     },
     'MemberRequests': 'Join Requests',
     'SubscribeRequests': 'Join Requests',
+    'ApproveAllRequests': 'Approve all',
+    'DismissAllRequests': 'Dismiss all',
+    'ApproveAllRequestsConfirm': 'Approve all %d pending join requests?',
+    'DismissAllRequestsConfirm': 'Dismiss all %d pending join requests?',
     'JoinRequests': {
         'one_value': '%1$d join request',
         'other_value': '%1$d join requests'

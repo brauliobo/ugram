@@ -1,6 +1,8 @@
 import {createManagerService} from '../transport';
 
 export const invitesBindings = Object.freeze({
+  reviewAll: ['appChatsManager', 'hideAllChatJoinRequests', ({peerId, ...options}) => [peerId.toChatId(), options]],
+  getLink: ['appChatInvitesManager', 'getExportedChatInvite', (peerId, link) => [{chatId: peerId.toChatId(), link}], (result) => result.invite],
   check: ['appChatInvitesManager', 'checkChatInvite'],
   delete: ['appChatInvitesManager', 'deleteExportedChatInvite', (peerId, link) => [peerId.toChatId(), link]],
   deleteAllRevoked: ['appChatInvitesManager', 'deleteRevokedExportedChatInvites', (peerId, adminPeerId) => [peerId.toChatId(), adminPeerId]],

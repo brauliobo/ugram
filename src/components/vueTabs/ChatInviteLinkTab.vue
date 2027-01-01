@@ -1,4 +1,6 @@
 <script setup>
+import ReviewAllRequests from '@components/vueTabs/ReviewAllRequests.vue';
+import {toastNew} from '@components/toast';
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import {copyTextToClipboard} from '@helpers/clipboard';
 import {formatFullSentTime} from '@helpers/date';
@@ -33,7 +35,7 @@ const controller = createChatRequestsController({
     chatId: props.payload.chatId,
     invite: props.payload.chatInvite,
     onUpdate: props.payload.onUpdate,
-    onError: (error) => console.error('chat invite link error', error)
+    onError: () => toastNew({langPackKey: 'Error.AnError'})
 });
 const isRequested = computed(() => !!props.payload.chatInvite.requested);
 const adminPeerId = computed(() => backend.model.chatInvite.linkDetails(props.payload.chatInvite)?.adminPeerId);
@@ -153,6 +155,7 @@ div.chat-invite-link-tab(data-testid="chat-invite-link-tab")
       :aria-label="t('SearchPlaceholder')"
       @update:model-value="search"
     )
+  ReviewAllRequests(v-if="isRequested" :snapshot="snapshot" @review="controller.reviewAll")
   .sidebar-left-section-container(v-if="snapshot.rows.length || snapshot.isLoading || isRequested")
     SectionHeader(:title="t(isRequested ? 'JoinRequests' : 'PeopleJoined', [payload.chatInvite.requested || payload.chatInvite.usage || 0])")
     .sidebar-left-section-content

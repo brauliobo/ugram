@@ -1,4 +1,5 @@
 <script setup>
+import {toastNew} from '@components/toast';
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import usePeers from '@/vue/composables/usePeers';
@@ -63,8 +64,7 @@ function rowStatus(row) {
     return row.joined ? t('InviteLink.JoinedNew', [row.joined]) : t('Chat.VoiceChat.JoinLink.Participants_ZeroValueHolder');
 }
 function openInvite(invite) {
-    var _a;
-    void ((_a = props.navigation) === null || _a === void 0 ? void 0 : _a.openInvite(invite));
+    void props.navigation.openInvite(invite).catch(() => toastNew({langPackKey: 'Error.AnError'}));
 }
 function createInvite() {
     var _a, _b;

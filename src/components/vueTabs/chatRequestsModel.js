@@ -26,6 +26,7 @@ export function createChatRequestsController(options) {
     let isEnd = false;
     let query = '';
     let actionPeerId;
+    let total = 0;
     let changedLength = 0;
     let disposed = false;
     let hasLoaded = false;
@@ -37,6 +38,7 @@ export function createChatRequestsController(options) {
         isLoading,
         isEnd,
         query,
+        total,
         actionPeerId
     });
     const emit = () => {
@@ -80,6 +82,7 @@ export function createChatRequestsController(options) {
                 return false;
             const nextRows = result.items.map((importer) => createRow(importer, result.users, requested));
             rows = isFresh ? nextRows : rows.concat(nextRows);
+            total = result.total;
             hasLoaded = true;
             isEnd = result.items.length < PAGE_SIZE;
             return true;
@@ -108,6 +111,25 @@ export function createChatRequestsController(options) {
         loadMore() {
             return load(query);
         },
+        async reviewAll(approved) {
+            if(disposed || query || isLoading || actionPeerId !== undefined || !rows.length) return;
+            actionPeerId = null;
+            emit();
+            try {
+                await backend.invites.reviewAll({peerId: chatId.toPeerId(true), approved, link: invite?.link});
+                changedLength += total;
+                generation++;
+                rows = [];
+                total = 0;
+                isEnd = true;
+                await onUpdate?.({...invite, requested: 0});
+            } catch(error) {
+                options.onError(error);
+            } finally {
+                actionPeerId = undefined;
+                emit();
+            }
+        },
         async toggleRequest(peerId, approved) {
                 if (disposed || actionPeerId !== undefined || !rows.some((row) => row.peerId === peerId)) {
                     return false;
@@ -118,6 +140,7 @@ export function createChatRequestsController(options) {
                     await backend.invites.reviewJoinRequest({peerId: chatId.toPeerId(true), userPeerId: peerId, approved});
                     rows = rows.filter((row) => row.peerId !== peerId);
                     changedLength++;
+                    total--;
                     if(invite) await onUpdate?.({...invite, requested: invite.requested - changedLength});
                     return true;
                 }
