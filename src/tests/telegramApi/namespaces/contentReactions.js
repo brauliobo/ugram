@@ -166,10 +166,6 @@ export default {
     return true;
   },
 
-  'messages.getAllStickers'() {
-    return {_: 'messages.allStickers', hash: 0, sets: []};
-  },
-
   'channels.exportMessageLink'({channel, id}, {world, me, error}) {
     const target = world.peerFromInput(me, channel, error);
     return {

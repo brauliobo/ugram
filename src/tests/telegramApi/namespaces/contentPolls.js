@@ -1,5 +1,4 @@
-import {peerKey, peerUser} from '../world/entities';
-import {messagesResult, window as pageWindow} from './pages';
+import {peerUser} from '../world/entities';
 import {
   addPollOption,
   deletePollOption,
@@ -163,18 +162,5 @@ export default {
     const edited = world.edit(me, target, msg_id, {text: message.message, entities: message.entities, media: nextMedia});
     const type = world.isChannel(target) ? 'updateEditChannelMessage' : 'updateEditMessage';
     return server.updates(me, [{_: type, message: edited.message, pts: edited.pts, pts_count: 1}]);
-  },
-
-  'channels.getChannelRecommendations'({channel}, {world, me, error}) {
-    if(channel && channel._ !== 'inputChannelEmpty') {
-      world.peerFromInput(me, {_: 'inputPeerChannel', channel_id: channel.channel_id, access_hash: channel.access_hash}, error);
-    }
-    return {_: 'messages.chats', chats: []};
-  },
-
-  'messages.getSavedHistory'({peer, ...opts}, {world, me, error}) {
-    const target = world.peerFromInput(me, peer, error);
-    const saved = world.history(me, peerUser(me)).filter((m) => peerKey(m.saved_peer_id) === peerKey(target));
-    return messagesResult({world, me}, target, pageWindow(saved, opts), saved.length);
   }
 };
