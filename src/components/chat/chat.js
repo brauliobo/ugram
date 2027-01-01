@@ -305,6 +305,7 @@ export default class Chat extends EventListenerBase {
       this.isTemporaryThread = backend.model.message.isTempId(threadId);
       this.noInput = [ChatType.Static, ChatType.Logs].includes(type);
       this.middlewareHelper.clean();
+      this.starsAmountPeerId = undefined;
       this.backgroundHidden = false;
       this.peerTranslation = getPeerTranslation(peerId);
       this.autoDownload = useAutoDownloadSettings(this.peer, this.appSettings);
