@@ -24,7 +24,6 @@ export const filesBindings = Object.freeze({
   prepareWallPaperUpload: ['appDocsManager', 'prepareWallPaperUpload'],
   saveStickerPreview: ['thumbsStorage', 'saveStickerPreview'],
   saveWebPConvertedStrippedThumb: ['appDocsManager', 'saveWebPConvertedStrippedThumb'],
-  setQueueId: ['apiFileManager', 'setQueueId'],
   upload: ['apiFileManager', 'upload'],
   uploadWallPaper: ['appDocsManager', 'uploadWallPaper']
 });

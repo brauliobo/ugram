@@ -33,6 +33,7 @@ import {canUploadAsWhenEditing} from '@components/chat/utils';
 import {isDataTransferFiles} from '@lib/appImManager/shared';
 import backend from '@backend';
 import {TypingActionKind} from '@backend/model';
+import host from '@/host';
 
 export function createConstructorHandlers(manager) {
   const onHashChange = (saveState) => {
@@ -296,7 +297,7 @@ export function createConstructorHandlers(manager) {
     manager.chatsSelectTabDebounced = debounce(() => {
       const topbar = manager.chat.topbar;
       topbar.pinnedMessage?.setCorrectIndex(0);
-      backend.files.setQueueId(manager.chat.bubbles.lazyLoadQueue.queueId);
+      host.downloads.setQueue(manager.chat.bubbles.lazyLoadQueue.queueId);
     }, liteMode.isAvailable('animations') ? 250 : 0, false, true);
     const c = ['stickers_chat', 'stickers_panel'];
     const changedLoop = animationIntersector.setLoop(appSettings.stickers.loop);

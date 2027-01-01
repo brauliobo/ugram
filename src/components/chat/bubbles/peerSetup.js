@@ -18,6 +18,7 @@ import {EMPTY_FULL_MID, PEER_CHANGED_ERROR, getBubbleFullMid, makeFullMid, nextQ
 import backend from '@backend';
 import {ParticipantsFilterKind} from '@backend/model';
 import {BOT_START_PARAM} from '@backend/constants';
+import host from '@/host';
 
 export const BubblesPeerSetupMixin = {
   doesUnreadFitInViewport(bubble) {
@@ -217,7 +218,7 @@ export const BubblesPeerSetupMixin = {
       else {
           if(this.peerId) { // * set new queue id if new peer (setting not from 0)
               this.lazyLoadQueue.queueId = nextQueueId();
-              backend.files.setQueueId(this.chat.bubbles.lazyLoadQueue.queueId);
+              host.downloads.setQueue(this.chat.bubbles.lazyLoadQueue.queueId);
           }
           this.followStack.length = 0;
           this.passEntities = {

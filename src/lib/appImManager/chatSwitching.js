@@ -30,6 +30,7 @@ import {
 } from '@lib/appImManager/shared';
 import backend from '@backend';
 import {NULL_PEER_ID} from '@backend/constants';
+import host from '@/host';
 
 export const chatSwitchingMethods = {
   saveChatPosition(chat) {
@@ -429,7 +430,7 @@ export const chatSwitchingMethods = {
       appSidebarRight.replaceSharedMediaTab(warmChat.sharedMediaTab);
     }
     if(warmChat.bubbles?.lazyLoadQueue) {
-      backend.files.setQueueId(warmChat.bubbles.lazyLoadQueue.queueId);
+      host.downloads.setQueue(warmChat.bubbles.lazyLoadQueue.queueId);
     }
     this.dispatchEvent('peer_changed', warmChat);
     if(this.tabId !== APP_TABS.CHAT || (mediaSizes.isFloatingLeftSidebar && document.body.classList.contains(LEFT_COLUMN_ACTIVE_CLASSNAME))) {

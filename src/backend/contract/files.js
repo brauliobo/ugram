@@ -29,7 +29,6 @@ export const filesContract = defineDomainContract({
     releaseSharedObjectURL: command({feature: 'core'}),
     saveStickerPreview: command({feature: 'core'}),
     saveWebPConvertedStrippedThumb: command({feature: 'core'}),
-    setQueueId: command({feature: 'core'}),
     setSharedObjectURL: command({feature: 'core'}),
     touchSharedObjectURLs: command({feature: 'core'}),
     updateObjectURLPins: command({feature: 'core'}),
