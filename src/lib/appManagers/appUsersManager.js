@@ -430,7 +430,7 @@ export class AppUsersManager extends AppManager {
         return true;
     }
     getUserStatus(id) {
-        return this.isRegularUser(id) && !this.users[id].pFlags.self && this.users[id].status;
+        return this.isRegularUser(id) && !this.users[id].pFlags.self ? this.users[id].status : undefined;
     }
     getApiUsers(userIds) {
         return this.apiManager.invokeApi('users.getUsers', {
