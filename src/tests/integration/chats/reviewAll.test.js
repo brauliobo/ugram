@@ -26,6 +26,7 @@ it('refreshes the selected link and approves only its pending requests', async()
   expect(request.params.link).toBe(link);
   expect(request.params.pFlags.approved).toBe(true);
   await user.gone('[data-testid="approve-all"]');
+  await user.see('[data-testid="chat-invite-link-tab"] .ds-section-header', '0 join requests');
   expect(hall.members.has(bob.id)).toBe(true);
   expect(hall.requests.map((entry) => entry.userId)).toEqual([carol.id]);
 });

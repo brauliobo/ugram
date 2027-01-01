@@ -55,7 +55,7 @@ function openPeer(peerId) {
 }
 function copyLink() {
     copyTextToClipboard(props.payload.chatInvite.link);
-    void import('@components/toast').then(({toastNew}) => toastNew({langPackKey: 'LinkCopied'}));
+    toastNew({langPackKey: 'LinkCopied'});
 }
 function shareLink() {
     var _a;
@@ -157,7 +157,7 @@ div.chat-invite-link-tab(data-testid="chat-invite-link-tab")
     )
   ReviewAllRequests(v-if="isRequested" :snapshot="snapshot" @review="controller.reviewAll")
   .sidebar-left-section-container(v-if="snapshot.rows.length || snapshot.isLoading || isRequested")
-    SectionHeader(:title="t(isRequested ? 'JoinRequests' : 'PeopleJoined', [payload.chatInvite.requested || payload.chatInvite.usage || 0])")
+    SectionHeader(:title="t(isRequested ? 'JoinRequests' : 'PeopleJoined', [snapshot.total])")
     .sidebar-left-section-content
       Row.chat-invite-importer-row(
         v-for="row in snapshot.rows"
