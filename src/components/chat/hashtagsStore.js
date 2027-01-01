@@ -1,9 +1,9 @@
 import userPreferences from '@lib/userPreferences';
 import host from '@/host';
 
-export const RECENT_HASHTAGS_NAMESPACE = 'recentHashtags';
-export const MAX_RECENT_HASHTAGS = 100;
-export const DEFAULT_MATCH_LIMIT = 20;
+const RECENT_HASHTAGS_NAMESPACE = 'recentHashtags';
+const MAX_RECENT_HASHTAGS = 100;
+const DEFAULT_MATCH_LIMIT = 20;
 const MAX_HASHTAG_LENGTH = 128;
 const MAX_HISTORY_MESSAGES_SCAN = 200;
 
@@ -71,7 +71,7 @@ function deduplicateTags(tags, limit = Infinity) {
  * Extracts valid Unicode hashtags from free text without the leading `#`,
  * preserving original casing and deduplicating case/diacritic-insensitively.
  */
-export function extractHashtagsFromText(text) {
+function extractHashtagsFromText(text) {
   if(typeof text !== 'string' || !text.includes('#')) {
     return [];
   }
@@ -121,10 +121,9 @@ export function extractComposerHashtags(fullText, caretPos) {
  * Returns persisted recent hashtags (without leading `#`), newest first,
  * preserving original casing and deduplicated case/diacritic-insensitively.
  */
-export function getRecentHashtags(options = {}) {
+export function getRecentHashtags() {
   const stored = userPreferences.getNamespace(RECENT_HASHTAGS_NAMESPACE, {
-    fallback: [],
-    storage: options.storage
+    fallback: []
   });
   if(!Array.isArray(stored) || !stored.length) {
     return [];
@@ -132,62 +131,30 @@ export function getRecentHashtags(options = {}) {
   return deduplicateTags(stored, MAX_RECENT_HASHTAGS);
 }
 
-/**
- * Extracts/normalizes hashtags from a message string or array of tags, moves them
- * to the front (keeping latest casing), deduplicates by NFKD lowercase key,
- * caps at `MAX_RECENT_HASHTAGS`, and persists via `userPreferences`.
- */
-export function recordRecentHashtags(textOrTags, options = {}) {
-  const existing = getRecentHashtags(options);
-  let incoming = [];
-
-  if(typeof textOrTags === 'string') {
-    incoming = extractHashtagsFromText(textOrTags);
-  } else if(Array.isArray(textOrTags)) {
-    const collected = [];
-    for(const item of textOrTags) {
-      if(typeof item !== 'string') {
-        continue;
-      }
-      const trimmed = item.trim();
-      if(!trimmed) {
-        continue;
-      }
-      const direct = cleanHashtagBody(trimmed);
-      if(direct) {
-        collected.push(direct);
-      } else {
-        collected.push(...extractHashtagsFromText(trimmed));
-      }
-    }
-    incoming = deduplicateTags(collected);
-  }
-
+export function recordRecentHashtags(text) {
+  const existing = getRecentHashtags();
+  const incoming = extractHashtagsFromText(text);
   if(!incoming.length) {
     return existing;
   }
 
   const next = deduplicateTags([...incoming, ...existing], MAX_RECENT_HASHTAGS);
-  userPreferences.setNamespace(RECENT_HASHTAGS_NAMESPACE, next, {
-    storage: options.storage
-  });
+  userPreferences.setNamespace(RECENT_HASHTAGS_NAMESPACE, next);
   return next;
 }
 
 /**
  * Removes a matching hashtag (case/diacritic-insensitively) from persisted recent hashtags.
  */
-export function removeRecentHashtag(tag, options = {}) {
-  const existing = getRecentHashtags(options);
+export function removeRecentHashtag(tag) {
+  const existing = getRecentHashtags();
   const targetKey = normalizeHashtagKey(tag);
   if(!targetKey) {
     return existing;
   }
   const next = existing.filter((item) => normalizeHashtagKey(item) !== targetKey);
   if(next.length !== existing.length) {
-    userPreferences.setNamespace(RECENT_HASHTAGS_NAMESPACE, next, {
-      storage: options.storage
-    });
+    userPreferences.setNamespace(RECENT_HASHTAGS_NAMESPACE, next);
   }
   return next;
 }

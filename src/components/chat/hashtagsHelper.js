@@ -32,7 +32,7 @@ function resolveQueryCaretPos(fullText, query, caretPos) {
 }
 
 export default class HashtagsHelper extends AutocompleteHelper {
-  constructor(appendTo, controller, chatInput, options = {}) {
+  constructor(appendTo, controller, chatInput) {
     super({
       appendTo,
       controller,
@@ -42,7 +42,6 @@ export default class HashtagsHelper extends AutocompleteHelper {
       }
     });
     this.chatInput = chatInput;
-    this.storage = options.storage;
     this.container.classList.add('hashtags-helper');
     this.currentQuery = '';
     this.currentFullText = '';
@@ -80,7 +79,7 @@ export default class HashtagsHelper extends AutocompleteHelper {
       return;
     }
     this.dismissedKeys.add(key);
-    removeRecentHashtag(tag, {storage: this.storage});
+    removeRecentHashtag(tag);
     if(this.currentQuery) {
       this.checkQuery(
         this.currentQuery,
@@ -154,7 +153,7 @@ export default class HashtagsHelper extends AutocompleteHelper {
     }
 
     const rawBody = query.slice(1);
-    const recentTags = getRecentHashtags({storage: this.storage});
+    const recentTags = getRecentHashtags();
     const recentKeys = new Set(recentTags.map(normalizeHashtagKey));
     for(const key of recentKeys) {
       this.dismissedKeys.delete(key);

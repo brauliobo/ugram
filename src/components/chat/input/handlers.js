@@ -179,8 +179,7 @@ export const inputHandlerMethods = {
       (!e.inputType || e.inputType === 'insertText' || e.inputType === 'insertLineBreak' || e.inputType === 'insertParagraph') &&
       this.chat?.appSettings?.emoji?.replaceEmoticons !== false
     ) {
-      const emoticonResult = applyEmoticonReplacementAtCaret(this.messageInput);
-      if(emoticonResult.replaced) {
+      if(applyEmoticonReplacementAtCaret(this.messageInput)) {
         this.messageInputField?.updateInnerHTML?.();
         this.messageInputField?.onFakeInput?.();
       }
