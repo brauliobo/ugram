@@ -333,19 +333,11 @@ export function unregisterLocalCacheDriver(name) {
   return driverRegistry.delete(name);
 }
 
-export function getRegisteredLocalCacheDrivers() {
-  return Array.from(driverRegistry.keys());
-}
-
 export function setDefaultLocalCacheDriver(name) {
   if(!driverRegistry.has(name)) {
     throw new Error(`[LocalCacheDb] Driver "${name}" is not registered`);
   }
   defaultDriverName = name;
-}
-
-export function getDefaultLocalCacheDriver() {
-  return defaultDriverName;
 }
 
 // Register built-in IndexedDB driver

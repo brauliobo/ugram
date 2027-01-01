@@ -197,7 +197,7 @@ function messageHasUrl(message) {
   return !!(typeof message.message === 'string' && message.message && matchUrl(message.message));
 }
 
-export function classifyMessageMediaKind(message) {
+function classifyMessageMediaKind(message) {
   if(!message || typeof message !== 'object' || message._ === 'messageEmpty') {
     return null;
   }

@@ -13,7 +13,7 @@ const NO_STATUS = false;
 const TEST_DBLCLICK = false;
 const HAVE_RECONNECT_BUTTON = false;
 
-export function normalizeOutboxStatus(payload) {
+function normalizeOutboxStatus(payload) {
   if(!payload || typeof payload !== 'object') {
     return {pending: 0, failed: 0};
   }
@@ -51,12 +51,11 @@ class ConnectionStatusComponent {
     this.outboxFailed = 0;
     this.bootSyncScheduled = false;
     this.statusBar = null;
-    this.syncer = localHistorySyncer;
 
     this.onBrowserOffline = () => {
       this.browserOffline = true;
       this.connecting = true;
-      this.syncer?.setOnline?.(false);
+      localHistorySyncer.setOnline(false);
       this.renderStatusBar();
       this.setState();
     };
@@ -117,7 +116,7 @@ class ConnectionStatusComponent {
         );
         this.connecting = !online;
         this.retryAt = connection && connection.retryAt;
-        this.syncer?.setOnline?.(online);
+        localHistorySyncer.setOnline(online);
         DEBUG && this.log('connecting', this.connecting);
         this.renderStatusBar();
         this.setState();
@@ -206,8 +205,8 @@ class ConnectionStatusComponent {
       return;
     }
     this.bootSyncScheduled = true;
-    this.syncer?.setOnline?.(true);
-    this.syncer?.start?.({
+    localHistorySyncer.setOnline(true);
+    localHistorySyncer.start({
       delayMs: DEFAULT_BOOT_DELAY_MS
     });
   }
@@ -260,12 +259,9 @@ class ConnectionStatusComponent {
     this.statusBar.replaceChildren(...pills);
   }
 
-  construct(chatsContainer, inputSearch, options = {}) {
+  construct(chatsContainer, inputSearch) {
     this.chatsContainer = chatsContainer;
     this.inputSearch = inputSearch;
-    if(options.syncer) {
-      this.syncer = options.syncer;
-    }
     this.log = logger('CS', undefined, undefined);
     this.inputSearch?.setPlaceholder?.('Search');
 
@@ -294,7 +290,7 @@ class ConnectionStatusComponent {
 
     if(this.browserOffline) {
       this.connecting = true;
-      this.syncer?.setOnline?.(false);
+      localHistorySyncer.setOnline(false);
     }
     this.renderStatusBar();
 

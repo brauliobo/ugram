@@ -854,14 +854,3 @@ export function getOfflineOutbox(accountNumber = 1, options = {}) {
   }
   return instance;
 }
-
-export function resetOfflineOutboxInstances({clearMemory = true} = {}) {
-  for(const instance of outboxInstances.values()) {
-    instance.close();
-  }
-  outboxInstances.clear();
-  if(clearMemory) {
-    memoryDbStores.clear();
-    memoryAttachmentStores.clear();
-  }
-}

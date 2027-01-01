@@ -405,8 +405,6 @@ function bindServiceNavigation({
 module.exports = {
   bindServiceNavigation,
   createOfflineReloadManager,
-  isOfflineNetworkErrorCode,
-  OFFLINE_NETWORK_ERROR_CODES,
   openExternal,
   resolveCrossWorkspaceLink
 };

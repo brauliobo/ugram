@@ -5,15 +5,16 @@ import useHeavyAnimationCheck, {getHeavyAnimationPromise} from '@hooks/useHeavyA
 import backend, {BACKEND_EVENTS} from '@backend';
 
 export const OFFLINE_SYNC_PREFS_NAMESPACE = 'offlineSync';
-export const DEFAULT_MAX_CHATS = 25;
-export const DEFAULT_HISTORY_LIMIT = 50;
-export const DEFAULT_CHAT_SPACING_MS = 4000;
+const DEFAULT_MAX_CHATS = 25;
+const DEFAULT_HISTORY_LIMIT = 50;
+const DEFAULT_CHAT_SPACING_MS = 4000;
 export const DEFAULT_BOOT_DELAY_MS = 20000;
-export const DEFAULT_SYNC_COOLDOWN_MS = 30 * 60 * 1000;
-export const DEFAULT_USER_IDLE_COOLDOWN_MS = 3000;
-export const DEFAULT_PAUSE_RECHECK_MS = 1500;
+const DEFAULT_SYNC_COOLDOWN_MS = 30 * 60 * 1000;
+const DEFAULT_USER_IDLE_COOLDOWN_MS = 3000;
+const DEFAULT_PAUSE_RECHECK_MS = 1500;
 export const DEFAULT_FLOOD_WAIT_FALLBACK_MS = 30000;
 export const MAX_FLOOD_WAIT_MS = 300000;
+const MAX_FLOOD_RETRIES = 2;
 const MAX_TRACKED_SYNCED_PEERS = 200;
 
 const ACTIVITY_EVENTS = ['wheel', 'scroll', 'keydown', 'input', 'pointerdown'];
@@ -97,40 +98,26 @@ export function subscribeConnectivity(listener) {
   };
 }
 
-export function getOfflineSyncEnabled(prefs = userPreferences) {
-  const stored = prefs.getNamespace(OFFLINE_SYNC_PREFS_NAMESPACE, {
+function getOfflineSyncEnabled() {
+  const stored = userPreferences.getNamespace(OFFLINE_SYNC_PREFS_NAMESPACE, {
     fallback: {offlineSyncEnabled: true}
   });
   return stored?.offlineSyncEnabled !== false;
 }
 
-export function setOfflineSyncEnabled(enabled, prefs = userPreferences) {
+function setOfflineSyncEnabled(enabled) {
   const normalized = Boolean(enabled);
-  prefs.patchNamespace(OFFLINE_SYNC_PREFS_NAMESPACE, {
+  userPreferences.patchNamespace(OFFLINE_SYNC_PREFS_NAMESPACE, {
     offlineSyncEnabled: normalized
   });
   return normalized;
 }
 
-export function createLocalHistorySyncer(options = {}) {
-  const maxChats = options.maxChats ?? DEFAULT_MAX_CHATS;
-  const historyLimit = options.historyLimit ?? DEFAULT_HISTORY_LIMIT;
-  const chatSpacingMs = options.chatSpacingMs ?? DEFAULT_CHAT_SPACING_MS;
-  const syncCooldownMs = options.syncCooldownMs ?? DEFAULT_SYNC_COOLDOWN_MS;
-  const userIdleCooldownMs = options.userIdleCooldownMs ?? DEFAULT_USER_IDLE_COOLDOWN_MS;
-  const pauseRecheckMs = options.pauseRecheckMs ?? DEFAULT_PAUSE_RECHECK_MS;
-  const maxFloodRetries = options.maxFloodRetries ?? 2;
-  const now = options.now || (() => Date.now());
-  const prefs = options.userPreferences || userPreferences;
-  const shouldPersistState = options.persistPreference !== false;
-
+function createLocalHistorySyncer() {
   const getAccountKey = () => `acc_${getCurrentAccount?.() || 1}`;
   const readPersistedAccountState = () => {
-    if(!shouldPersistState) {
-      return {lastSyncAt: 0, syncedTopMids: {}};
-    }
     try {
-      const stored = prefs.getNamespace(OFFLINE_SYNC_PREFS_NAMESPACE, {fallback: {}});
+      const stored = userPreferences.getNamespace(OFFLINE_SYNC_PREFS_NAMESPACE, {fallback: {}});
       const entry = stored?.[getAccountKey()];
       return {
         lastSyncAt: Number(entry?.lastSyncAt) || 0,
@@ -141,15 +128,12 @@ export function createLocalHistorySyncer(options = {}) {
     }
   };
   const writePersistedAccountState = (nextLastSyncAt, nextTopMids) => {
-    if(!shouldPersistState) {
-      return;
-    }
     try {
       const keys = Object.keys(nextTopMids);
       const trimmed = keys.length > MAX_TRACKED_SYNCED_PEERS ?
         Object.fromEntries(keys.slice(-MAX_TRACKED_SYNCED_PEERS).map((k) => [k, nextTopMids[k]])) :
         nextTopMids;
-      prefs.patchNamespace(OFFLINE_SYNC_PREFS_NAMESPACE, {
+      userPreferences.patchNamespace(OFFLINE_SYNC_PREFS_NAMESPACE, {
         [getAccountKey()]: {
           lastSyncAt: nextLastSyncAt,
           syncedTopMids: trimmed
@@ -160,7 +144,7 @@ export function createLocalHistorySyncer(options = {}) {
 
   let running = false;
   let manualPaused = false;
-  let explicitOnline = options.initialOnline ?? true;
+  let explicitOnline = true;
   let heavyAnimating = false;
   let activeCall = false;
   let lastUserActivityAt = 0;
@@ -176,7 +160,7 @@ export function createLocalHistorySyncer(options = {}) {
   let callUnsubscribes = [];
   let unsubscribeHeavyAnim = null;
   let unsubscribeConnectivity = null;
-  let enabled = options.enabled !== undefined ? Boolean(options.enabled) : getOfflineSyncEnabled(prefs);
+  let enabled = getOfflineSyncEnabled();
   const statusListeners = new Set();
 
   function getStatus() {
@@ -238,19 +222,13 @@ export function createLocalHistorySyncer(options = {}) {
   }
 
   function isBrowserHidden() {
-    if(typeof options.isDocumentHidden === 'function') {
-      return Boolean(options.isDocumentHidden());
-    }
-    if(shouldPersistState && idleController.hostBackgrounded) {
+    if(idleController.hostBackgrounded) {
       return true;
     }
     return typeof document !== 'undefined' && document.visibilityState === 'hidden';
   }
 
   function isInActiveCall() {
-    if(typeof options.isInActiveCall === 'function') {
-      return Boolean(options.isInActiveCall());
-    }
     if(activeCall) {
       return true;
     }
@@ -261,9 +239,6 @@ export function createLocalHistorySyncer(options = {}) {
   }
 
   function isHeavyAnimationRunning() {
-    if(typeof options.isHeavyAnimation === 'function') {
-      return Boolean(options.isHeavyAnimation());
-    }
     if(heavyAnimating) {
       return true;
     }
@@ -276,17 +251,14 @@ export function createLocalHistorySyncer(options = {}) {
   }
 
   function isOnlineNow() {
-    if(typeof options.isOnline === 'function') {
-      return Boolean(options.isOnline()) && explicitOnline;
-    }
     return explicitOnline && !isAppOffline();
   }
 
   function isUserRecentlyActive() {
-    if(!lastUserActivityAt || userIdleCooldownMs <= 0) {
+    if(!lastUserActivityAt) {
       return false;
     }
-    return now() - lastUserActivityAt < userIdleCooldownMs;
+    return Date.now() - lastUserActivityAt < DEFAULT_USER_IDLE_COOLDOWN_MS;
   }
 
   function shouldPauseNow() {
@@ -302,7 +274,7 @@ export function createLocalHistorySyncer(options = {}) {
   }
 
   function notifyUserActivity() {
-    lastUserActivityAt = now();
+    lastUserActivityAt = Date.now();
   }
 
   function onVisibilityChange() {
@@ -334,7 +306,7 @@ export function createLocalHistorySyncer(options = {}) {
   }
 
   function attachRuntimeListeners() {
-    if(listenersAttached || options.attachDomListeners === false) {
+    if(listenersAttached) {
       return;
     }
     listenersAttached = true;
@@ -393,7 +365,7 @@ export function createLocalHistorySyncer(options = {}) {
 
   async function waitUntilReady(version) {
     while(running && version === runVersion) {
-      const currentTs = now();
+      const currentTs = Date.now();
       if(floodWaitUntil > currentTs) {
         await sleep(floodWaitUntil - currentTs);
         continue;
@@ -402,11 +374,11 @@ export function createLocalHistorySyncer(options = {}) {
         return true;
       }
       const userRemaining = lastUserActivityAt
-        ? Math.max(0, userIdleCooldownMs - (now() - lastUserActivityAt))
+        ? Math.max(0, DEFAULT_USER_IDLE_COOLDOWN_MS - (Date.now() - lastUserActivityAt))
         : 0;
       const waitMs = userRemaining > 0 && !manualPaused && isOnlineNow() && !isBrowserHidden()
-        ? Math.min(pauseRecheckMs, userRemaining)
-        : pauseRecheckMs;
+        ? Math.min(DEFAULT_PAUSE_RECHECK_MS, userRemaining)
+        : DEFAULT_PAUSE_RECHECK_MS;
       await sleep(Math.max(10, waitMs));
     }
     return false;
@@ -421,7 +393,7 @@ export function createLocalHistorySyncer(options = {}) {
 
       const dialogsResult = await backend.dialogs.list({
         folderId: 0,
-        limit: maxChats
+        limit: DEFAULT_MAX_CHATS
       });
       if(!running || version !== runVersion) {
         return;
@@ -440,11 +412,11 @@ export function createLocalHistorySyncer(options = {}) {
           const peerKey = String(peerId);
           const prevMid = Number(syncedTopMids[peerKey]) || 0;
           // Skip chats that have no new messages since our last persisted offline sync.
-          if(shouldPersistState && topMid > 0 && prevMid >= topMid) {
+          if(topMid > 0 && prevMid >= topMid) {
             continue;
           }
           entries.push({peerId, peerKey, topMid});
-          if(entries.length >= maxChats) {
+          if(entries.length >= DEFAULT_MAX_CHATS) {
             break;
           }
         }
@@ -467,7 +439,7 @@ export function createLocalHistorySyncer(options = {}) {
           try {
             await backend.messages.getHistory({
               peerId,
-              limit: historyLimit
+              limit: DEFAULT_HISTORY_LIMIT
             });
             if(!running || version !== runVersion) {
               return;
@@ -488,16 +460,16 @@ export function createLocalHistorySyncer(options = {}) {
             }
             const floodMs = parseFloodWaitMs(error);
             if(floodMs > 0) {
-              floodWaitUntil = now() + floodMs;
+              floodWaitUntil = Date.now() + floodMs;
               emitStatus();
-              if(floodRetries < maxFloodRetries) {
+              if(floodRetries < MAX_FLOOD_RETRIES) {
                 floodRetries += 1;
                 continue;
               }
               break;
             }
             if(isNetworkFailureError(error) || !isOnlineNow()) {
-              await sleep(pauseRecheckMs);
+              await sleep(DEFAULT_PAUSE_RECHECK_MS);
               continue;
             }
             // Non-transient per-chat error (e.g. restricted/migrated channel) — skip chat
@@ -509,13 +481,13 @@ export function createLocalHistorySyncer(options = {}) {
           return;
         }
 
-        if(i < entries.length - 1 && chatSpacingMs > 0) {
-          await sleep(chatSpacingMs);
+        if(i < entries.length - 1) {
+          await sleep(DEFAULT_CHAT_SPACING_MS);
         }
       }
 
       if(running && version === runVersion) {
-        lastSyncAt = now();
+        lastSyncAt = Date.now();
         writePersistedAccountState(lastSyncAt, syncedTopMids);
         running = false;
         emitStatus();
@@ -529,15 +501,13 @@ export function createLocalHistorySyncer(options = {}) {
   }
 
   function start({delayMs = 0, force = false} = {}) {
-    if(options.enabled === undefined) {
-      enabled = getOfflineSyncEnabled(prefs);
-    }
+    enabled = getOfflineSyncEnabled();
     if(!enabled) {
       return false;
     }
-    if(!force && shouldPersistState && syncCooldownMs > 0) {
+    if(!force) {
       const persisted = readPersistedAccountState();
-      if(persisted.lastSyncAt && (now() - persisted.lastSyncAt) < syncCooldownMs) {
+      if(persisted.lastSyncAt && (Date.now() - persisted.lastSyncAt) < DEFAULT_SYNC_COOLDOWN_MS) {
         lastSyncAt = persisted.lastSyncAt;
         return false;
       }
@@ -614,9 +584,7 @@ export function createLocalHistorySyncer(options = {}) {
   function setEnabled(nextEnabled) {
     const normalized = Boolean(nextEnabled);
     enabled = normalized;
-    if(options.persistPreference !== false) {
-      setOfflineSyncEnabled(normalized, prefs);
-    }
+    setOfflineSyncEnabled(normalized);
     if(!normalized) {
       stop();
     } else {
