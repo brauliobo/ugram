@@ -4,6 +4,7 @@
  * Copyright (C) 2014 Igor Zhukov <igor.beatle@gmail.com>
  * https://github.com/zhukov/webogram/blob/master/LICENSE
  */
+import {isTransientNetworkError} from '@/backends/telegram/storage/outboxError';
 import LazyLoadQueueBase from '@helpers/lazyLoadQueueBase';
 import {LogTypes} from '@lib/logger';
 import {getMiddleware} from '@helpers/middleware';
@@ -526,6 +527,7 @@ export class AppMessagesManager extends AppManager {
       return await outbox.flush(
           (item) => this.executeOfflineOutboxItem(item),
           {
+              isTransientError: isTransientNetworkError,
               shouldContinue: () => !this.isOffline(),
               onPermanentError: (item, err) => this.handleOfflineOutboxPermanentError(item, err)
           }
