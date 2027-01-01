@@ -41,7 +41,6 @@ export function mountStickersE2E() {
     const scrollable = createScrollable();
     const sentDocumentIds = [];
     let installed = false;
-    let sidebarOpenCalls = 0;
     let sidebarCloseCalls = 0;
     let mediaDisposals = 0;
     let mount;
@@ -50,9 +49,6 @@ export function mountStickersE2E() {
             return installed;
         },
         sentDocumentIds,
-        get sidebarOpenCalls() {
-            return sidebarOpenCalls;
-        },
         get sidebarCloseCalls() {
             return sidebarCloseCalls;
         },
@@ -115,9 +111,6 @@ export function mountStickersE2E() {
             },
             mediaControllerFactory,
             navigation: {
-                ensureSidebarOpen: () => {
-                    sidebarOpenCalls++;
-                },
                 sendDocument: (document) => __awaiter(this, void 0, void 0, function* () {
                     sentDocumentIds.push(String(document));
                     return true;

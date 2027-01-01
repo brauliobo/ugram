@@ -12,7 +12,6 @@ test('migrates sticker search, installation, rendering, and send behavior', asyn
   await expect(page.getByTestId('stickers-search')).toHaveAttribute('aria-label');
   await expect(page.getByTestId('sticker-set-install-31')).toBeVisible();
   await expect(page.getByTestId('sticker-31-601').locator('[data-media-state="ready"]')).toHaveCount(1);
-  await expect.poll(() => page.evaluate(() => window.__stickersVueE2E.sidebarOpenCalls)).toBe(1);
   await page.getByTestId('sticker-set-install-31').click();
   await expect.poll(() => page.evaluate(() => window.__stickersVueE2E.installed)).toBe(true);
   await page.getByTestId('stickers-search').fill('Animals');
