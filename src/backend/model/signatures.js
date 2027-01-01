@@ -102,6 +102,7 @@ export const MODEL_SIGNATURES = {
     needsSideMenuDisclaimer: ['attachMenuBot?'],
     isBoostMine: ['boostsStatus?'],
     isBoostUnclaimed: ['boost?'],
+    prepaidGiveaways: ['boostsStatus?'],
     peerId: ['peer|peerRef|fullPeer?'],
     id: ['peer|peerRef|fullPeer?'],
     activeUsernames: ['peer?'],

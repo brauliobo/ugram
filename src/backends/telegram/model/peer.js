@@ -751,6 +751,7 @@ export default Object.freeze({
   needsSideMenuDisclaimer,
   isBoostMine,
   isBoostUnclaimed,
+  prepaidGiveaways: (status) => status?.prepaid_giveaways,
   peerId,
   id,
   activeUsernames,

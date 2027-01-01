@@ -168,7 +168,7 @@ export const FEATURE_MODEL = {
   'chats.boosts': {
     peer: {
       false: ['isBoostMine', 'isBoostUnclaimed'],
-      undefined: ['appliedBoosts', 'boostsToUnrestrict']
+      undefined: ['appliedBoosts', 'boostsToUnrestrict', 'prepaidGiveaways']
     },
     message: {undefined: ['senderBoosts']}
   },
