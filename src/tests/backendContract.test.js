@@ -23,6 +23,7 @@ import {uiEvents, UI_EVENTS} from '@/ui/uiEvents';
 import ListenerSetter from '@helpers/listenerSetter';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import {FULL_PEERS_MIRROR_MAX_ENTRIES} from '@lib/apiManagerProxy/cacheAndBatching';
+import MTProtoMessagePort from '@lib/mainWorker/mainMessagePort';
 import rootScope from '@lib/rootScope';
 import {loadParser, ROOT} from '../../scripts/api-registry/extractor.mjs';
 
@@ -209,7 +210,7 @@ describe('backend contract & Telegram provider', () => {
   });
 
   it('routes default, forAccount, acknowledged and all calls with identical worker payloads', async() => {
-    const invokeSpy = vi.spyOn(apiManagerProxy, 'invoke').mockResolvedValue('ok');
+    const invokeSpy = vi.spyOn(MTProtoMessagePort.prototype, 'invoke').mockResolvedValue('ok');
 
     await backend.messages.getMessageByPeer(123, 456);
     expect(invokeSpy).toHaveBeenLastCalledWith('manager', {
@@ -397,7 +398,7 @@ describe('backend contract & Telegram provider', () => {
     const order = [];
     const unsub1 = backend.events.on(BACKEND_EVENTS.PEER_FULL_UPDATE, (peerId) => order.push(`on1:${peerId}`));
     const ls = new ListenerSetter();
-    ls.add(backend.events)(BACKEND_EVENTS.PEER_FULL_UPDATE, (peerId) => order.push(`ls:${peerId}`));
+    ls.own(backend.events.on(BACKEND_EVENTS.PEER_FULL_UPDATE, (peerId) => order.push(`ls:${peerId}`)));
     const unsub2 = backend.events.on(BACKEND_EVENTS.PEER_FULL_UPDATE, (peerId) => order.push(`on2:${peerId}`));
 
     // Direct synchronous dispatch via rootScope (account 1)
@@ -486,12 +487,6 @@ describe('backend contract & Telegram provider', () => {
         }
         set.add(listener);
         return () => set.delete(listener);
-      },
-      addEventListener(name, listener) {
-        this.on(name, listener);
-      },
-      removeEventListener(name, listener) {
-        store.get(name)?.delete(listener);
       }
     });
     const emitTo = (store, name, payload) => {
@@ -555,7 +550,7 @@ describe('backend contract & Telegram provider', () => {
     offBeta();
 
     // Telegram account numbers route through the same backend.for(ref) path
-    const invokeSpy = vi.spyOn(apiManagerProxy, 'invoke').mockResolvedValue('ok');
+    const invokeSpy = vi.spyOn(MTProtoMessagePort.prototype, 'invoke').mockResolvedValue('ok');
     registerProvider(createTelegramProvider(), {activate: true});
     const tgRef = createTelegramAccountRef(3);
     await backend.for(tgRef).peers.getPeer(789);
