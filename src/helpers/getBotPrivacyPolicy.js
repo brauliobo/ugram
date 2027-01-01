@@ -7,8 +7,8 @@ import safeWindowOpen from '@helpers/dom/safeWindowOpen';
 import backend from '@backend';
 // Hardcoded default URL, matching tdesktop (lng_profile_bot_privacy_url) and
 // Android (BotDefaultPrivacyPolicy). Not an appConfig key.
-export const BOT_DEFAULT_PRIVACY_POLICY_URL = 'https://telegram.org/privacy-tpa';
-export function botHasPrivacyCommand(botInfo) {
+const BOT_DEFAULT_PRIVACY_POLICY_URL = 'https://telegram.org/privacy-tpa';
+function botHasPrivacyCommand(botInfo) {
     var _a, _b;
     return (_b = (_a = botInfo.commands) === null || _a === void 0 ? void 0 : _a.some((c) => c.command === 'privacy')) !== null && _b !== void 0 ? _b : false;
 }
@@ -18,7 +18,7 @@ export function botHasPrivacyCommand(botInfo) {
  * 2) else no /privacy command -> open the default URL;
  * 3) else (has /privacy command) -> send /privacy in the bot chat.
  */
-export function resolveBotPrivacyPolicy(botInfo) {
+function resolveBotPrivacyPolicy(botInfo) {
     const privacyPolicyUrl = backend.model.peer.botProfile(botInfo)?.privacyPolicyUrl;
     if (privacyPolicyUrl)
         return { url: privacyPolicyUrl };

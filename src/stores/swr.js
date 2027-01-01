@@ -5,7 +5,7 @@ import {assignObject} from '@helpers/object/reconcileValue';
 
 const DEFAULT_SWR_MAX_ENTRIES = 250;
 
-const queries = new Map();
+const queryNames = new Set();
 
 function defaultKey(args) {
   return args;
@@ -137,7 +137,7 @@ export function createSwrStore(options) {
 
 export function defineSwrQuery(spec) {
   if(!spec?.name) throw new Error('defineSwrQuery requires a name');
-  if(queries.has(spec.name)) throw new Error(`duplicate SWR query: ${spec.name}`);
+  if(queryNames.has(spec.name)) throw new Error(`duplicate SWR query: ${spec.name}`);
   const store = createSwrStore({
     clearInterval: spec.clearInterval || ((timer) => clearInterval(timer)),
     clearTimeout: spec.clearTimeout || ((timer) => clearTimeout(timer)),
@@ -151,14 +151,6 @@ export function defineSwrQuery(spec) {
     subscribe: spec.subscribe,
     ttl: spec.ttl
   });
-  queries.set(spec.name, {name: spec.name, store, ttl: spec.ttl});
+  queryNames.add(spec.name);
   return store;
-}
-
-export function getDefinedSwrQueries() {
-  return [...queries.values()];
-}
-
-export function unregisterSwrQuery(name) {
-  queries.delete(name);
 }

@@ -64,7 +64,7 @@ export function ensureTChart() {
   return tChartLoaderPromise;
 }
 
-export function normalizeTelegramColor(color) {
+function normalizeTelegramColor(color) {
   if(typeof color !== 'string') return color;
   const trimmed = color.trim();
   const hashIndex = trimmed.indexOf('#');
@@ -74,7 +74,7 @@ export function normalizeTelegramColor(color) {
   return trimmed;
 }
 
-export function parseCssColorToRgb(value, fallback) {
+function parseCssColorToRgb(value, fallback) {
   if(typeof value !== 'string') return fallback;
   const trimmed = value.trim();
   if(!trimmed) return fallback;
@@ -170,7 +170,7 @@ export function isEmptyGraphError(graph) {
   return EMPTY_GRAPH_ERROR_RE.test(text);
 }
 
-export function getGraphTitleKey(key, mode) {
+function getGraphTitleKey(key, mode) {
   return key === 'languages' && mode === 'megagroup' ? 'MembersLanguageChartTitle' : GRAPH_TITLE_KEYS[key] ?? 'Statistics';
 }
 
@@ -184,7 +184,7 @@ export function getOrderedGraphEntries(graphs, mode) {
   }));
 }
 
-export function parseGraphData(data, {title, percentage = false, formatters, xOnZoom} = {}) {
+function parseGraphData(data, {title, percentage = false, formatters, xOnZoom} = {}) {
   let parsed;
   try {
     parsed = JSON.parse(data);
@@ -235,7 +235,7 @@ export function parseGraphData(data, {title, percentage = false, formatters, xOn
   return result;
 }
 
-export function formatStatDelta(value) {
+function formatStatDelta(value) {
   if(!value || backend.model.peer.statsKind(value) !== StatsKind.ABS_VALUE) return null;
   const {current = 0, previous = 0} = backend.model.peer.statsValueDetails(value);
   const diff = current - previous;
@@ -251,7 +251,7 @@ export function formatStatDelta(value) {
   return {text, isNegative, diff, pct};
 }
 
-export function formatPercentMetric(value) {
+function formatPercentMetric(value) {
   if(!value || backend.model.peer.statsKind(value) !== StatsKind.PERCENT_VALUE) return null;
   const {part = 0, total = 0} = backend.model.peer.statsValueDetails(value);
   const pct = total ? Math.round((part / total) * 1000) / 10 : 0;

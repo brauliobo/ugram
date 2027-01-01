@@ -1,6 +1,6 @@
 let canvasContext;
 
-export function calculateOpticalGlyphOffset(metrics) {
+function calculateOpticalGlyphOffset(metrics) {
   const inkCenterX = (metrics.actualBoundingBoxRight - metrics.actualBoundingBoxLeft) / 2;
   const advanceCenterX = metrics.width / 2;
   const fontCenterY = (metrics.fontBoundingBoxAscent - metrics.fontBoundingBoxDescent) / 2;

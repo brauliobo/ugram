@@ -6,23 +6,23 @@ export function isChannelPeer(peer) {
   return backend.model.peer.isChannel(peer);
 }
 
-export function isMegagroupPeer(peer) {
+function isMegagroupPeer(peer) {
   return backend.model.peer.isMegagroup(peer);
 }
 
-export function isBroadcastPeer(peer) {
+function isBroadcastPeer(peer) {
   return backend.model.peer.isBroadcastChannel(peer);
 }
 
-export function isBroadcastGroupPeer(peer) {
+function isBroadcastGroupPeer(peer) {
   return backend.model.peer.isBroadcastGroup(peer);
 }
 
-export function isBotPeer(peer) {
+function isBotPeer(peer) {
   return backend.model.peer.isBot(peer);
 }
 
-export function isForumPeer(peer) {
+function isForumPeer(peer) {
   return backend.model.peer.isForum(peer);
 }
 
@@ -30,7 +30,7 @@ export function isMonoforumPeer(peer) {
   return backend.model.peer.isMonoforum(peer);
 }
 
-export function isAnyGroupPeer(peer) {
+function isAnyGroupPeer(peer) {
   return backend.model.peer.isAnyGroup(peer);
 }
 
@@ -38,7 +38,7 @@ export function isLikeGroupPeer(peer) {
   return backend.model.peer.isLikeGroup(peer);
 }
 
-export function canPinMessagePeer(peer) {
+function canPinMessagePeer(peer) {
   return backend.model.peer.canPinMessage(peer);
 }
 

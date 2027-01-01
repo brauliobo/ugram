@@ -1,6 +1,6 @@
 export const DEFAULT_STROKE_WIDTH = 3.5;
 
-export function getProgressRingRadius(size, strokeWidth = DEFAULT_STROKE_WIDTH) {
+function getProgressRingRadius(size, strokeWidth = DEFAULT_STROKE_WIDTH) {
   return size / 2 - strokeWidth * 2;
 }
 

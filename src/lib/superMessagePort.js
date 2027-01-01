@@ -27,7 +27,7 @@ function unwrapReactiveProxy(value) {
     return current;
 }
 
-export function sanitizePostMessageValue(value, seen = new WeakMap()) {
+function sanitizePostMessageValue(value, seen = new WeakMap()) {
     if(value === null || typeof value !== 'object') {
         return value;
     }

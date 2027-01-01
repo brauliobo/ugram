@@ -10,7 +10,7 @@ export const ONE_DAY = 86400;
 export const ONE_DAY_MINUTES = 1440;
 export const ONE_WEEK = 604800;
 export const ONE_WEEK_MINUTES = 10080;
-export const MILLIS_IN_MINUTE = 60 * 1000;
+const MILLIS_IN_MINUTE = 60 * 1000;
 /**
  * The earliest minute a date/time picker may offer for a "send at/after
  * `minTimeMs`" control, evaluated against the current time `nowMs`.
@@ -51,15 +51,6 @@ export function fillLocalizedDates() {
     monthsLocalized.splice(0, monthsLocalized.length, ...getMonths());
     daysLocalized.splice(0, daysLocalized.length, ...getWeekDays());
 }
-// https://stackoverflow.com/a/6117889
-export const getWeekNumber = (date) => {
-    const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
-    const dayNum = d.getUTCDay() || 7;
-    d.setUTCDate(d.getUTCDate() + 4 - dayNum);
-    const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
-    // getTime() deltas are in milliseconds, so divide by ms-per-day (ONE_DAY is in seconds)
-    return Math.ceil((((d.getTime() - yearStart.getTime()) / (ONE_DAY * 1000)) + 1) / 7);
-};
 export function formatDate(date, { today, withTime, shortMonth, overrideIntlOptions } = {}) {
     if (!today) {
         today = new Date();

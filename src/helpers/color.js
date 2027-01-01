@@ -246,7 +246,6 @@ export function calculateLuminance(rgb) {
     return luminance;
 }
 export const WCAG_AA_NORMAL = 4.5;
-export const WCAG_AA_LARGE = 3.0;
 
 /**
  * WCAG 2.1 relative luminance — sRGB-gamma–linearized, unlike the cheaper non-linear
@@ -254,7 +253,7 @@ export const WCAG_AA_LARGE = 3.0;
  * real contrast math (e.g. clamping a colour to a contrast ratio against white).
  * @param rgb r, g, b in [0, 255]
  */
-export function relativeLuminance(rgb) {
+function relativeLuminance(rgb) {
   const lin = (c) => {
     c /= 255;
     return c <= 0.04045 ? c / 12.92 : Math.pow(((c + 0.055) / 1.055), 2.4);
@@ -277,7 +276,7 @@ function isHexColor(value) {
  * WCAG 2.1 contrast ratio between two colours (`#rgb`/`#rrggbb` or `[r, g, b]`).
  * Returns a number in `[1, 21]`.
  */
-export function getContrastRatio(color1, color2) {
+function getContrastRatio(color1, color2) {
   const l1 = relativeLuminance(normalizeColorToRgb(color1));
   const l2 = relativeLuminance(normalizeColorToRgb(color2));
   const lighter = Math.max(l1, l2);
