@@ -20,12 +20,44 @@ test('Alice joins a conference, exchanges verified encrypted chat, recovers a mi
   server.world.send(bob.id, {_: 'peerUser', user_id: alice.id}, {text: 'Joining conference?'});
   bobPeer.invite(alice);
 
+  const bobPeer2 = new ConferencePeer(server, bob);
+  const call2 = await bobPeer2.start();
+  const validUrl = `https://t.me/call/${call2.inviteHash}`;
+  const expiredUrl = 'https://t.me/call/expired-slug';
+  server.world.send(bob.id, {_: 'peerUser', user_id: alice.id}, {
+    text: `Old ${expiredUrl}`,
+    entities: [{_: 'messageEntityUrl', offset: 4, length: expiredUrl.length}]
+  });
+  server.world.send(bob.id, {_: 'peerUser', user_id: alice.id}, {
+    text: `Join ${validUrl}`,
+    entities: [{_: 'messageEntityUrl', offset: 5, length: validUrl.length}]
+  });
+
   const {user} = await boot({server, accounts: [alice]});
   await openChat(user, 'Bob');
 
+  // Expired conference link shows error toast; valid slug link joins via inputGroupCallSlug and leaves cleanly.
+  await user.click('.chat.active a.anchor-url', expiredUrl);
+  await user.see('.toast.is-visible', "Unfortunately, you can't access this message");
+  await user.click('.chat.active');
+  await user.gone('.toast.is-visible');
+
+  await user.click('.chat.active a.anchor-url', validUrl);
+  const slugJoinReq = await server.request('phone.joinGroupCall');
+  expect(slugJoinReq.params.call).toEqual({_: 'inputGroupCallSlug', slug: call2.inviteHash});
+
+  await user.click('.topbar-call-title');
+  await user.see(`${GROUP_CALL} h2`, 'Encrypted call');
+  await user.see(`${GROUP_CALL} p[role="status"]`, '2 participants');
+
+  await user.click(`${GROUP_CALL} button[aria-label="Leave"]`);
+  await server.request('phone.leaveGroupCall', (p) => String(p.call.id) === String(call2.id));
+  await user.gone(GROUP_CALL);
+
+  // Enable fake interval timers after real-timer chat renders (jsdom drives rAF with setInterval).
   vi.useFakeTimers({toFake: ['setInterval', 'clearInterval']});
   await user.click('.chat.active .anchor-join-conference');
-  const joinReq = await server.request('phone.joinGroupCall');
+  const joinReq = await server.request('phone.joinGroupCall', (_p, req) => req !== slugJoinReq);
   expect(joinReq.params.public_key).toBeInstanceOf(Uint8Array);
   expect(joinReq.params.block).toBeInstanceOf(Uint8Array);
 
@@ -93,40 +125,7 @@ test('Alice joins a conference, exchanges verified encrypted chat, recovers a mi
   await user.gone(`${GROUP_CALL} .group-call-participant`, 'Carol');
   await user.see(`${GROUP_CALL} p[role="status"]`, '2 participants');
 
-  // Alice leaves the first conference.
   vi.useRealTimers();
-  await user.click(`${GROUP_CALL} button[aria-label="Leave"]`);
-  await server.request('phone.leaveGroupCall');
-  await user.gone(GROUP_CALL);
-
-  // Alice joins a second conference via a t.me/call/<slug> link, leaves, and sees an error on an expired slug.
-  const bobPeer2 = new ConferencePeer(server, bob);
-  const call2 = await bobPeer2.start();
-  const validUrl = `https://t.me/call/${call2.inviteHash}`;
-  const expiredUrl = 'https://t.me/call/expired-slug';
-  server.world.send(bob.id, {_: 'peerUser', user_id: alice.id}, {
-    text: `Join ${validUrl}`,
-    entities: [{_: 'messageEntityUrl', offset: 5, length: validUrl.length}]
-  });
-  await user.click('.chat.active a.anchor-url', validUrl);
-  const slugJoinReq = await server.request('phone.joinGroupCall', (_p, req) => req !== joinReq);
-  expect(slugJoinReq.params.call).toEqual({_: 'inputGroupCallSlug', slug: call2.inviteHash});
-
-  await user.click('.topbar-call-title');
-  await user.see(`${GROUP_CALL} h2`, 'Encrypted call');
-  await user.see(`${GROUP_CALL} p[role="status"]`, '2 participants');
-
-  await user.click(`${GROUP_CALL} button[aria-label="Leave"]`);
-  await server.request('phone.leaveGroupCall', (p) => String(p.call.id) === String(call2.id));
-  await user.gone(GROUP_CALL);
-
-  server.world.send(bob.id, {_: 'peerUser', user_id: alice.id}, {
-    text: `Old ${expiredUrl}`,
-    entities: [{_: 'messageEntityUrl', offset: 4, length: expiredUrl.length}]
-  });
-  await user.click('.chat.active a.anchor-url', expiredUrl);
-  await user.see('.toast', "Unfortunately, you can't access this message");
-
   bobPeer.destroy();
   bobPeer2.destroy();
   carolPeer.destroy();
