@@ -471,6 +471,9 @@ export const mirrorMethods = {
     }
     target[lastKey] = applyStateValue(target[lastKey], value);
     this.emitMirror('state', {paths: [path]});
+    if(path[0] === 'appConfig' || path[0] === 'config') {
+      this.syncMirroredSessionConfig?.(path[0]);
+    }
     return true;
   },
 
@@ -490,6 +493,12 @@ export const mirrorMethods = {
     }
     if(changedPaths.length) {
       this.emitMirror('state', {paths: changedPaths});
+      if('appConfig' in snapshot) {
+        this.syncMirroredSessionConfig?.('appConfig');
+      }
+      if('config' in snapshot) {
+        this.syncMirroredSessionConfig?.('config');
+      }
       return true;
     }
     return false;

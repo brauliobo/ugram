@@ -133,4 +133,13 @@ export class AppPrivacyManager extends AppManager {
         });
         this.apiUpdatesManager.processUpdateMessage(updates);
     }
+    async getAgeVerificationCountry() {
+        const appConfig = await this.apiManager.getAppConfig();
+        return appConfig.verify_age_country;
+    }
+    async resolveAgeVerificationBot() {
+        const appConfig = await this.apiManager.getAppConfig();
+        const username = appConfig.verify_age_bot_username || 'TelegramAge';
+        return this.appUsersManager.resolveUserByUsername(username);
+    }
 }

@@ -8,8 +8,10 @@ export const sessionBindings = Object.freeze({
   attachUpdates: ['apiUpdatesManager', 'attach'],
   forceReconnect: ['networkerFactory', 'forceReconnectTimeout'],
   getAppConfig: ['apiManager', 'getAppConfig'],
+  getAvailability: ['apiManager', 'getAvailability'],
   getConfig: ['apiManager', 'getConfig'],
   getConnectionStatus: ['rootScope', 'getConnectionStatus'],
+  getFreeze: ['apiManager', 'getFreeze'],
   getLimits: ['apiManager', 'getLimits'],
   getMyId: ['rootScope', 'getMyId'],
   getPremium: ['rootScope', 'getPremium'],
@@ -32,7 +34,11 @@ export function createSessionService(context) {
     hasAnyAccountPremium: () =>
       requireTelegramProxy('session.hasAnyAccountPremium').hasSomeonePremium(),
     peekAppConfig: (overwrite) => requireTelegramProxy('session.peekAppConfig').getAppConfig(overwrite),
+    peekAvailability: () => requireTelegramProxy('session.peekAvailability').peekAvailability(),
     peekConnectionStatus: () => requireTelegramRootScope('session.peekConnectionStatus').connectionStatus,
+    peekExternalLinkAction: (url) => requireTelegramProxy('session.peekExternalLinkAction').peekExternalLinkAction(url),
+    peekFreeze: () => requireTelegramProxy('session.peekFreeze').peekFreeze(),
+    peekIsTrustedWebPageUrl: (url) => requireTelegramProxy('session.peekIsTrustedWebPageUrl').peekIsTrustedWebPageUrl(url),
     peekLimits: (options) => requireTelegramProxy('session.peekLimits').peekLimits(options),
     peekPremiumFeaturesHidden: () =>
       requireTelegramProxy('session.peekPremiumFeaturesHidden').isPremiumFeaturesHidden(),

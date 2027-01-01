@@ -15,7 +15,8 @@ export const APP_CONFIG_LIMIT_KEYS = {
   folderPeers: ['dialog_filters_chats_limit_default', 'dialog_filters_chats_limit_premium'],
   uploadFileParts: ['upload_max_fileparts_default', 'upload_max_fileparts_premium'],
   recommendedChannels: ['recommended_channels_limit_default', 'recommended_channels_limit_premium'],
-  savedPin: ['saved_dialogs_pinned_limit_default', 'saved_dialogs_pinned_limit_premium']
+  savedPin: ['saved_dialogs_pinned_limit_default', 'saved_dialogs_pinned_limit_premium'],
+  aiTonesSaved: ['aicompose_tone_saved_limit_default', 'aicompose_tone_saved_limit_premium']
 };
 
 export default function readAppConfigLimit(appConfig, type, isPremium) {

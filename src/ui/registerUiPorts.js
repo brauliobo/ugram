@@ -21,6 +21,7 @@ import {initDialogsBackendSync} from '@stores/dialogs';
 import {initHistoryStoragesBackendSync} from '@stores/historyStorages';
 import {initPeersBackendSync} from '@stores/peers';
 import {initPremiumBackendSync} from '@stores/premium';
+import {initSessionConfigBackendSync} from '@stores/sessionConfig';
 
 let registered = false;
 let unregisters = [];
@@ -59,6 +60,7 @@ export function registerUiPorts() {
     initCommunitiesBackendSync(),
     initHistoryStoragesBackendSync(),
     initPremiumBackendSync(),
+    initSessionConfigBackendSync(),
     initLangPackBackendSync()
   ];
   return () => unregisterUiPorts();

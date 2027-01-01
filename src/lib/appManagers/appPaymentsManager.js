@@ -587,4 +587,16 @@ export default class AppPaymentsManager extends AppManager {
             ton
         });
     }
+    async getPremiumBot() {
+        const appConfig = await this.apiManager.getAppConfig();
+        const username = appConfig.premium_bot_username;
+        if(!username) {
+            return undefined;
+        }
+        return this.appUsersManager.resolveUserByUsername(username);
+    }
+    async getPremiumPromoOrder() {
+        const appConfig = await this.apiManager.getAppConfig();
+        return appConfig.premium_promo_order || [];
+    }
 }

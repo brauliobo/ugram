@@ -127,6 +127,7 @@ export const TELEGRAM_EVENT_MAP = Object.freeze({
   [BACKEND_EVENTS.SCHEDULED_DELETE]: 'scheduled_delete',
   [BACKEND_EVENTS.SCHEDULED_NEW]: 'scheduled_new',
   [BACKEND_EVENTS.SERVICE_NOTIFICATION]: 'service_notification',
+  [BACKEND_EVENTS.SESSION_CONFIG_UPDATE]: 'session_config_update',
   [BACKEND_EVENTS.SETTINGS_UPDATED]: 'settings_updated',
   [BACKEND_EVENTS.SLOWMODE_QUEUE_UPDATE]: 'slowmode_queue_update',
   [BACKEND_EVENTS.STAR_GIFT_LIST_UPDATE]: 'star_gift_list_update',

@@ -37,7 +37,10 @@ import {unversionedMainBroadcastChannelName} from '@config/broadcastChannel';
 import {getPlatformMultimodal, getPlatformShell} from '@/ugram/platform';
 import {createCacheStorageThreadedControls} from '@lib/apiManagerProxyUtils';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
+import readAvailability from '@appManagers/utils/limits/readAvailability';
+import readFreeze from '@appManagers/utils/limits/readFreeze';
 import readLimits from '@appManagers/utils/limits/readLimits';
+import {ignoreRestrictionReasons} from '@helpers/restrictions';
 import {COMMON_EVENT_NAMES} from '@/host/eventNames';
 import {defaultMirrorHub} from '@lib/apiManagerProxy/mirrorHub';
 import {createOnMirrorTask, createProcessMirrorTaskMap, mirrorMethods} from '@lib/apiManagerProxy/mirrors';
@@ -158,11 +161,15 @@ export class ApiManagerProxy extends MTProtoMessagePort {
           this.invalidateForumTopicCache(accountNumber, payload?.peerId);
         } else if(name === 'app_config') {
           this.appConfig = args?.[0];
+          ignoreRestrictionReasons(this.appConfig?.ignore_restriction_reasons ?? []);
         } else if(name === 'config') {
           this.config = args?.[0];
         }
         // @ts-ignore
         rootScope.dispatchEventSingle(name, ...args);
+        if(name === 'app_config' || name === 'config' || name === 'premium_toggle') {
+          rootScope.dispatchEventSingle('session_config_update');
+        }
       },
       localStorageProxy: (payload) => {
         return sessionStorage.localStorageProxy(payload.type, ...payload.args);
@@ -262,6 +269,8 @@ export class ApiManagerProxy extends MTProtoMessagePort {
       this.customEmojiDocCache?.clear();
       this.appConfig = undefined;
       this.config = undefined;
+      ignoreRestrictionReasons([]);
+      rootScope.dispatchEventSingle('session_config_update');
       this.clearAllHistoryStorages();
     });
     window.addEventListener('online', () => {
@@ -326,6 +335,39 @@ export class ApiManagerProxy extends MTProtoMessagePort {
     return import.meta.env.PROD ? result : freezeInvokeResultForDev(result, ack);
   }
 
+  getCachedAppConfigSync() {
+    if(this.appConfig && typeof this.appConfig.then !== 'function') {
+      return this.appConfig;
+    }
+    const cached = this.mirrors?.state?.appConfig;
+    return cached && typeof cached === 'object' && Object.keys(cached).length ? cached : undefined;
+  }
+
+  getCachedConfigSync() {
+    if(this.config && typeof this.config.then !== 'function') {
+      return this.config;
+    }
+    const cached = this.mirrors?.state?.config;
+    return cached && typeof cached === 'object' && Object.keys(cached).length ? cached : undefined;
+  }
+
+  syncMirroredSessionConfig(key) {
+    if(key === 'appConfig') {
+      const appConfig = this.mirrors?.state?.appConfig;
+      if(appConfig && typeof appConfig === 'object' && Object.keys(appConfig).length) {
+        this.appConfig = appConfig;
+        ignoreRestrictionReasons(appConfig.ignore_restriction_reasons ?? []);
+      }
+      rootScope.dispatchEventSingle('session_config_update');
+    } else if(key === 'config') {
+      const config = this.mirrors?.state?.config;
+      if(config && typeof config === 'object' && Object.keys(config).length) {
+        this.config = config;
+      }
+      rootScope.dispatchEventSingle('session_config_update');
+    }
+  }
+
   getAppConfig(overwrite) {
     if(overwrite) {
       this.appConfig = undefined;
@@ -334,9 +376,11 @@ export class ApiManagerProxy extends MTProtoMessagePort {
       const cachedStateAppConfig = !overwrite ? this.mirrors?.state?.appConfig : undefined;
       if(cachedStateAppConfig && typeof cachedStateAppConfig === 'object' && Object.keys(cachedStateAppConfig).length) {
         this.appConfig = cachedStateAppConfig;
+        ignoreRestrictionReasons(cachedStateAppConfig.ignore_restriction_reasons ?? []);
         void rootScope.managers.apiManager.getAppConfig().then((appConfig) => {
           if(appConfig) {
             this.appConfig = appConfig;
+            ignoreRestrictionReasons(appConfig.ignore_restriction_reasons ?? []);
           }
         }).catch(() => {});
         return this.appConfig;
@@ -345,6 +389,7 @@ export class ApiManagerProxy extends MTProtoMessagePort {
         if(this.appConfig === promise) {
           this.appConfig = appConfig;
         }
+        ignoreRestrictionReasons(appConfig?.ignore_restriction_reasons ?? []);
         return appConfig;
       });
       return this.appConfig = promise;
@@ -373,23 +418,57 @@ export class ApiManagerProxy extends MTProtoMessagePort {
   }
 
   peekLimits({premium} = {}) {
-    return callbackify(this.getAppConfig(), (appConfig) => {
-      return callbackify(this.getConfig(), (config) => {
-        return readLimits(appConfig, config, premium ?? rootScope.premium);
-      });
-    });
+    return readLimits(this.getCachedAppConfigSync(), this.getCachedConfigSync(), premium ?? rootScope.premium);
+  }
+
+  peekAvailability() {
+    return readAvailability(this.getCachedAppConfigSync());
+  }
+
+  peekFreeze() {
+    return readFreeze(this.getCachedAppConfigSync());
+  }
+
+  peekIsTrustedWebPageUrl(url) {
+    const domains = this.getCachedAppConfigSync()?.whitelisted_domains;
+    if(!Array.isArray(domains)) {
+      return true;
+    }
+    try {
+      return domains.includes(new URL(url).hostname);
+    } catch {
+      return false;
+    }
+  }
+
+  peekExternalLinkAction(urlString) {
+    const appConfig = this.getCachedAppConfigSync();
+    if(!appConfig) {
+      return undefined;
+    }
+    let parsed;
+    try {
+      parsed = new URL(urlString);
+    } catch {
+      return undefined;
+    }
+    if(appConfig.url_auth_domains?.includes(parsed.hostname)) {
+      return {kind: 'url_auth'};
+    }
+    const autologinToken = this.getCachedConfigSync()?.autologin_token;
+    if(autologinToken && appConfig.autologin_domains?.includes(parsed.hostname)) {
+      parsed.searchParams.set('autologin_token', autologinToken);
+      return {kind: 'autologin', url: parsed.toString()};
+    }
+    return undefined;
   }
 
   isPremiumFeaturesHidden() {
-    return callbackify(this.isPremiumPurchaseBlocked(), (isPremiumPurchaseBlocked) => {
-      return isPremiumPurchaseBlocked && !rootScope.premium;
-    });
+    return !this.peekAvailability().premiumPurchase && !rootScope.premium;
   }
 
   isPremiumPurchaseBlocked() {
-    return callbackify(this.getAppConfig(), (appConfig) => {
-      return !!appConfig.premium_purchase_blocked;
-    });
+    return !this.peekAvailability().premiumPurchase;
   }
 
   async hasSomeonePremium() {

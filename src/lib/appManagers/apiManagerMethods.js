@@ -1,6 +1,8 @@
 import ctx from '@environment/ctx';
 import callbackify from '@helpers/callbackify';
 import readAppConfigLimit from '@appManagers/utils/limits/readAppConfigLimit';
+import readAvailability from '@appManagers/utils/limits/readAvailability';
+import readFreeze from '@appManagers/utils/limits/readFreeze';
 import readLimits from '@appManagers/utils/limits/readLimits';
 import { ignoreRestrictionReasons } from '@helpers/restrictions';
 import {AppManager} from '@appManagers/manager';
@@ -347,6 +349,14 @@ export default class ApiManagerMethods extends AppManager {
     async getLimits({premium} = {}) {
         const [appConfig, config] = await Promise.all([this.getAppConfig(), this.getConfig()]);
         return readLimits(appConfig, config, premium ?? this.rootScope.premium);
+    }
+    async getAvailability() {
+        const appConfig = await this.getAppConfig();
+        return readAvailability(appConfig);
+    }
+    async getFreeze() {
+        const appConfig = await this.getAppConfig();
+        return readFreeze(appConfig);
     }
     getPeerColors() {
         return this.apiManager.invokeApiCacheable('help.getPeerColors', { hash: 0 });
