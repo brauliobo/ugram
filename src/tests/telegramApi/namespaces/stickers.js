@@ -11,7 +11,6 @@ const SYSTEM_SETS = [
 ];
 
 export default {
-<<<<<<< HEAD
   'messages.getAllStickers'(params, {world}) {
     const sets = stickersOf(world).allStickerSets();
     return {_: 'messages.allStickers', hash: sets.length, sets};
@@ -65,10 +64,6 @@ export default {
     }
 
     const index = SYSTEM_SETS.indexOf(stickerset?._);
-=======
-  'messages.getStickerSet'({stickerset}, {world, error}) {
-    const index = SYSTEM_SETS.indexOf(stickerset._);
->>>>>>> 0dbb3e8 (tests: telegramApi: support forum topic CRUD, search, pins, and channel deleteHistory)
     if(index < 0) {
       throw error('STICKERSET_INVALID');
     }

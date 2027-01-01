@@ -91,5 +91,66 @@ export const CHATLIST_ERRORS = {
     CHANNEL_INVALID: 400,
     CHANNEL_PRIVATE: 400,
     CHAT_ADMIN_REQUIRED: 400
+  },
+  'chatlists.exportChatlistInvite': {
+    CHANNEL_INVALID: 400,
+    CHANNEL_PRIVATE: 400,
+    CHATLIST_EXCLUDE_INVALID: 400,
+    CHATLISTS_TOO_MUCH: 400,
+    CHAT_ADMIN_REQUIRED: 400,
+    FILTER_ID_INVALID: 400,
+    FILTER_NOT_SUPPORTED: 400,
+    INVITE_PEERS_TOO_MUCH: 400,
+    PEERS_LIST_EMPTY: 400
+  },
+  'chatlists.getExportedInvites': {
+    FILTER_ID_INVALID: 400,
+    FILTER_NOT_SUPPORTED: 400
+  },
+  'chatlists.editExportedInvite': {
+    CHAT_ADMIN_REQUIRED: 400,
+    FILTER_ID_INVALID: 400,
+    FILTER_NOT_SUPPORTED: 400,
+    INVITE_PEERS_TOO_MUCH: 400,
+    INVITE_SLUG_EMPTY: 400,
+    INVITE_SLUG_EXPIRED: 400,
+    PEERS_LIST_EMPTY: 400
+  },
+  'chatlists.deleteExportedInvite': {
+    FILTER_ID_INVALID: 400,
+    INVITE_SLUG_EMPTY: 400,
+    INVITE_SLUG_EXPIRED: 400
+  },
+  'chatlists.checkChatlistInvite': {
+    INVITE_SLUG_EMPTY: 400,
+    INVITE_SLUG_EXPIRED: 400
+  },
+  'chatlists.joinChatlistInvite': {
+    CHATLISTS_TOO_MUCH: 400,
+    DIALOG_FILTERS_TOO_MUCH: 400,
+    INVITE_SLUG_EMPTY: 400,
+    INVITE_SLUG_EXPIRED: 400,
+    PEERS_LIST_EMPTY: 400
+  },
+  'chatlists.getChatlistUpdates': {
+    FILTER_ID_INVALID: 400,
+    FILTER_NOT_SUPPORTED: 400
+  },
+  'chatlists.joinChatlistUpdates': {
+    FILTER_ID_INVALID: 400,
+    FILTER_NOT_SUPPORTED: 400,
+    PEERS_LIST_EMPTY: 400
+  },
+  'chatlists.hideChatlistUpdates': {
+    FILTER_ID_INVALID: 400,
+    FILTER_NOT_SUPPORTED: 400
+  },
+  'chatlists.getLeaveChatlistSuggestions': {
+    FILTER_ID_INVALID: 400,
+    FILTER_NOT_SUPPORTED: 400
+  },
+  'chatlists.leaveChatlist': {
+    FILTER_ID_INVALID: 400,
+    FILTER_NOT_SUPPORTED: 400
   }
 };

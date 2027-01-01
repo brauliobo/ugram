@@ -321,3 +321,50 @@ export function setPromoData(world, userId, {peer, psaType, psaMessage, pendingS
   };
   return account.promoData;
 }
+
+export function normalizeChatlistSlug(raw = '') {
+  return String(raw).trim().replace(/^https?:\/\/t\.me\/(?:addlist\/|\+)?/, '');
+}
+
+export function chatlistInvitesMap(world) {
+  world.chatlistInvites ??= new Map();
+  return world.chatlistInvites;
+}
+
+export function inviteView(invite) {
+  return {
+    _: 'exportedChatlistInvite',
+    pFlags: {},
+    title: invite.title,
+    url: invite.url,
+    peers: [...invite.peers]
+  };
+}
+
+export function isPeerShareableInChatlist(world, userId, peer) {
+  if(peer._ === 'peerUser') {
+    return false;
+  }
+  const chat = world.chats.get(peer.channel_id ?? peer.chat_id);
+  if(!chat) {
+    return false;
+  }
+  if(chat.username) {
+    return true;
+  }
+  return chat.creatorId === userId || !!chat.admins?.get(userId)?.invite_links;
+}
+
+export function updateChatlistInvitePeers(world, slug, peers, {title} = {}) {
+  const invite = chatlistInvitesMap(world).get(normalizeChatlistSlug(slug));
+  if(!invite) {
+    return undefined;
+  }
+  if(peers) {
+    invite.peers = [...peers];
+  }
+  if(title !== undefined) {
+    invite.title = title;
+  }
+  return invite;
+}
