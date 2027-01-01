@@ -1,5 +1,6 @@
 import {mountVueRegion, VueRegionMode} from '@/vue';
 import {getOverlayRoot} from '@helpers/appWindow';
+import appNavigationController from '@components/appNavigationController';
 import StoryViewer from '@components/stories/StoryViewer.vue';
 import {createStoryViewerController} from '@components/stories/storyViewerModel';
 
@@ -32,6 +33,11 @@ export function openStoriesViewer(options) {
   });
   getOverlayRoot().append(host);
   let disposed = false;
+  const navItem = {
+    type: 'popup',
+    onPop: () => handle?.dispose()
+  };
+  appNavigationController.pushItem(navItem);
   handle = {
     controller,
     element: host,
@@ -39,6 +45,7 @@ export function openStoriesViewer(options) {
       if(disposed)
         return;
       disposed = true;
+      appNavigationController.removeItem(navItem);
       if(activeViewer?.controller === controller)
         activeViewer = undefined;
       mount.unmount();

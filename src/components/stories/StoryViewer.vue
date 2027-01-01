@@ -159,7 +159,7 @@ onBeforeUnmount(() => {
 @use 'responsive-breakpoints' as bp;
 .story-viewer {
   position: fixed;
-  z-index: 1000;
+  z-index: var(--ds-z-viewport);
   inset: 0;
   display: grid;
   place-items: center;

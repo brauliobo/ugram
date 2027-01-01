@@ -223,7 +223,7 @@ export class StoriesPublishingMixin {
       media,
       media_areas: options.mediaAreas,
       caption: options.caption,
-      entities: options.entities,
+      entities: options.caption === undefined ? undefined : options.entities ?? [],
       privacy_rules: options.privacyRules,
       music: options.music
     };

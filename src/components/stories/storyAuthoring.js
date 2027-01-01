@@ -10,6 +10,7 @@ export function openStoryAuthoring(options = {}) {
     getFileAndOpenEditor({
       acceptMediaTypes: ['photo', 'video'],
       canImageResultInGIF: false,
+      dontCreatePreview: true,
       onFinish: async({editorResult, originalFile}) => {
         publishing = true;
         try {
