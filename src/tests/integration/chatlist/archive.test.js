@@ -96,7 +96,8 @@ it('archives and unarchives chats, toggles the archive row and stories rail, and
   await user.click('[data-testid="archived-open-settings"]');
   const toggle = await user.see('[data-testid="archive-settings-keep-unmuted"]');
   expect(toggle.checked).toBe(true);
-  await user.click('#chats-archived-container .sidebar-close-button');
+  await user.click('.sidebar-slider-item:has([data-testid="archive-settings"]) .sidebar-close-button');
+  await user.gone('[data-testid="archive-settings"]');
 
   // Unarchive the remaining archived chats -> Archived Chats shows empty state and Archive row disappears.
   for(const u of extraArchived.slice(0, 9)) {
