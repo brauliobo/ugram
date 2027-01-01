@@ -1,5 +1,5 @@
 import {dialogsPage, messagesResult, orderedDialogPeers, samePeer, window} from './pages';
-import {peerKey, peerUser} from '../world/entities';
+import {peerId, peerKey, peerUser} from '../world/entities';
 import {destination, topicOf} from '../world/topics';
 import {getPeerSettings} from '../world/contacts';
 import {chargeStars} from '../world/reactions';
@@ -136,28 +136,19 @@ export default {
 
   'messages.sendScheduledMessages'({peer, id}, context) {
     const target = peerOf(context, peer);
-    const updates = context.world.sendScheduled(context.me, target, id);
+    const updates = context.world.removeScheduled(context.me, target, id, context.error, true);
     return context.server.updates(context.me, updates);
   },
 
   'messages.deleteScheduledMessages'({peer, id}, context) {
     const target = peerOf(context, peer);
-    const updates = context.world.deleteScheduled(context.me, target, id);
+    const updates = context.world.removeScheduled(context.me, target, id, context.error, false);
     return context.server.updates(context.me, updates);
   },
 
   'messages.getPeerSettings'({peer}, context) {
     const target = peerOf(context, peer);
-    const {world, me} = context;
-    const settings = getPeerSettings(world, me, peerKey(target));
-    const entity = target._ === 'peerUser' ?
-      world.users.get(target.user_id) :
-      world.chats.get(target.channel_id ?? target.chat_id);
-    const pFlags = {
-      ...settings.pFlags,
-      ...(entity?.reportSpam && {report_spam: true, ...(target._ === 'peerUser' && {block_contact: true})})
-    };
-    return {_: 'messages.peerSettings', settings: {...settings, pFlags}, ...world.peersIn(me, target)};
+    return {_: 'messages.peerSettings', settings: getPeerSettings(context.world, context.me, peerKey(target)), ...context.world.peersIn(context.me, target)};
   },
 
   'messages.setTyping'(params, context) {
@@ -330,31 +321,28 @@ export default {
       ...(params.suggested_post.price && {price: params.suggested_post.price}),
       ...(params.suggested_post.schedule_date && {schedule_date: params.suggested_post.schedule_date})
     } : undefined;
-    const text = textOf(context, params.message);
+    const content = {
+      text: textOf(context, params.message),
+      entities: params.entities,
+      ...dest,
+      savedPeerId,
+      suggestedPost,
+      effect: params.effect,
+      silent: !!params.pFlags?.silent
+    };
+    if(params.pFlags?.clear_draft) world.saveDraft(me, peer, {});
     if(params.schedule_date) {
       const scheduled = world.schedule(me, peer, {
-        text,
-        entities: params.entities,
-        ...dest, savedPeerId, suggestedPost,
+        ...content,
         scheduleDate: params.schedule_date,
-        repeatPeriod: params.schedule_repeat_period,
-        effect: params.effect,
-        silent: !!params.pFlags?.silent
+        repeatPeriod: params.schedule_repeat_period
       });
-      params.pFlags?.clear_draft && world.saveDraft(me, peer, {});
       return server.updates(me, [
         {_: 'updateMessageID', id: scheduled.id, random_id: params.random_id},
         {_: 'updateNewScheduledMessage', message: scheduled}
       ]);
     }
-    const sent = world.send(me, peer, {
-      text,
-      entities: params.entities,
-      ...dest, savedPeerId, suggestedPost,
-      effect: params.effect,
-      silent: !!params.pFlags?.silent
-    });
-    params.pFlags?.clear_draft && world.saveDraft(me, peer, {});
+    const sent = world.send(me, peer, content);
     const message = world.messageView(me, sent.message);
     if(world.isChannel(peer)) {
       const update = {_: 'updateNewChannelMessage', message: sent.message, pts: sent.pts, pts_count: 1};
@@ -376,10 +364,11 @@ export default {
   'messages.editMessage'(params, context) {
     const {world, me, server, error} = context;
     const peer = peerOf(context, params.peer);
-    const scheduledMsg = world.scheduledMessage(me, peer, params.id);
-    if(scheduledMsg) {
+    if(params.schedule_date) {
+      const scheduledMsg = world.scheduledMessage(me, peer, params.id);
+      if(!scheduledMsg) throw error('MESSAGE_ID_INVALID');
       const text = textOf(context, params.message ?? scheduledMsg.message);
-      const edited = world.editScheduled(me, peer, params.id, {
+      const edited = world.editScheduled(me, scheduledMsg, {
         text,
         entities: params.entities,
         scheduleDate: params.schedule_date,
@@ -414,16 +403,16 @@ export default {
 
   'messages.forwardMessages'(params, context) {
     const {world, me, server, error} = context;
-    const {from_peer, to_peer, id, random_id = [], top_msg_id, reply_to, pFlags} = params;
+    const {from_peer, to_peer, id, random_id, top_msg_id, reply_to, pFlags} = params;
     const fromPeer = peerOf(context, from_peer);
     const toPeer = peerOf(context, to_peer);
 
-    const fromChat = fromPeer._ !== 'peerUser' ? world.chats.get(fromPeer.channel_id ?? fromPeer.chat_id) : undefined;
+    const fromChat = fromPeer._ !== 'peerUser' ? world.chats.get(peerId(fromPeer)) : undefined;
     if(fromChat?.noforwards) {
       throw error('CHAT_FORWARDS_RESTRICTED');
     }
 
-    const toChat = toPeer._ !== 'peerUser' ? world.chats.get(toPeer.channel_id ?? toPeer.chat_id) : undefined;
+    const toChat = toPeer._ !== 'peerUser' ? world.chats.get(peerId(toPeer)) : undefined;
     if(toChat) {
       const canWrite = toChat.kind === 'channel' ?
         canAdminister(toChat, me, 'post_messages') :
@@ -437,7 +426,7 @@ export default {
     const dropAuthor = !!pFlags?.drop_author;
     const dropCaptions = !!pFlags?.drop_media_captions;
     const updates = [];
-    id.forEach((msgId, idx) => {
+    const sources = id.map((msgId) => {
       const source = world.message(me, fromPeer, msgId);
       if(!source) {
         throw error('MESSAGE_ID_INVALID');
@@ -445,11 +434,14 @@ export default {
       if(source.noforwards) {
         throw error('CHAT_FORWARDS_RESTRICTED');
       }
+      return source;
+    });
+    sources.forEach((source, idx) => {
       let fwdFrom;
       if(!dropAuthor) {
         fwdFrom = source.post ?
           {_: 'messageFwdHeader', pFlags: {}, from_id: fromPeer, channel_post: source.id, date: source.date} :
-          {_: 'messageFwdHeader', pFlags: {}, from_id: {_: 'peerUser', user_id: source.fromId}, date: source.date};
+          {_: 'messageFwdHeader', pFlags: {}, from_id: peerUser(source.fromId), date: source.date};
       }
       const text = dropCaptions && source.media ? '' : source.message;
       const entities = dropCaptions && source.media ? undefined : source.entities;
@@ -679,18 +671,19 @@ export default {
     if(world.now - message.date > 604800) {
       throw error('MESSAGE_TOO_OLD');
     }
-    const state = target._ === 'peerUser' ? world.dialogState(target.user_id, {_: 'peerUser', user_id: me}) : undefined;
-    if(!state || state.readInbox < msg_id) {
-      throw error('USER_PRIVACY_RESTRICTED');
-    }
-    return {_: 'outboxReadDate', date: world.now};
+    if(target._ !== 'peerUser') throw error('PEER_ID_INVALID');
+    const copy = world.account(target.user_id).messages.find((item) => item.uid === message.uid);
+    if(!copy?.readDate) throw error('USER_PRIVACY_RESTRICTED');
+    return {_: 'outboxReadDate', date: copy.readDate};
   },
 
   'messages.report'({peer, id, option, message}, context) {
-    peerOf(context, peer);
+    const target = peerOf(context, peer);
+    const {world, me, error} = context;
+    if(id.some((mid) => !world.message(me, target, mid))) throw error('MESSAGE_ID_INVALID');
     const encoder = new TextEncoder();
     const decoder = new TextDecoder();
-    const chosen = option?.length ? decoder.decode(option) : '';
+    const chosen = decoder.decode(option);
     if(!chosen) {
       return {
         _: 'reportResultChooseOption',
@@ -701,62 +694,45 @@ export default {
         ]
       };
     }
-    if(chosen === 'spam' && !message) {
+    if(!['spam', 'violence', 'spam-comment'].includes(chosen)) throw error('OPTION_INVALID');
+    if(chosen === 'spam') {
       return {
         _: 'reportResultAddComment',
         pFlags: {optional: true},
-        option: encoder.encode('spam')
+        option: encoder.encode('spam-comment')
       };
     }
+    world.account(me).reports.push({peer: target, id, reason: chosen === 'spam-comment' ? 'spam' : chosen, message});
     return {_: 'reportResultReported'};
   },
 
   'messages.reportSpam'({peer}, context) {
-    peerOf(context, peer);
+    const target = peerOf(context, peer);
+    context.world.account(context.me).reports.push({peer: target, reason: 'spam'});
     return true;
   },
 
   'messages.getFactCheck'({peer, msg_id}, context) {
-    const {world, me} = context;
+    const {world, me, error} = context;
     const target = peerOf(context, peer);
     return msg_id.map((id) => {
       const msg = world.message(me, target, id);
-      if(msg?.factcheck?.pFlags?.need_check) {
-        msg.factcheck = {
-          _: 'factCheck',
-          pFlags: {},
-          country: 'US',
-          text: {_: 'textWithEntities', text: 'Fetched fact check', entities: []},
-          hash: 1
-        };
-      }
-      return msg?.factcheck ?? {_: 'factCheck', pFlags: {}, hash: 0};
+      if(!msg) throw error('MESSAGE_ID_INVALID');
+      return msg.factcheck ?? {_: 'factCheck', pFlags: {}, hash: 0};
     });
   },
 
-  'messages.editFactCheck'({peer, msg_id, text}, context) {
-    const {world, me, server, error} = context;
-    const target = peerOf(context, peer);
-    const msg = world.message(me, target, msg_id);
-    if(!msg) {
-      throw error('MESSAGE_ID_INVALID');
-    }
-    msg.factcheck = {_: 'factCheck', pFlags: {}, country: 'US', text, hash: 1};
-    const updateType = world.isChannel(target) ? 'updateEditChannelMessage' : 'updateEditMessage';
-    const pts = world.isChannel(target) ? ++world.chats.get(target.channel_id).pts : ++world.account(me).pts;
-    return server.updates(me, [{_: updateType, message: msg, pts, pts_count: 1}]);
-  },
-
-  'messages.deleteFactCheck'({peer, msg_id}, context) {
-    const {world, me, server, error} = context;
-    const target = peerOf(context, peer);
-    const msg = world.message(me, target, msg_id);
-    if(!msg) {
-      throw error('MESSAGE_ID_INVALID');
-    }
-    msg.factcheck = undefined;
-    const updateType = world.isChannel(target) ? 'updateEditChannelMessage' : 'updateEditMessage';
-    const pts = world.isChannel(target) ? ++world.chats.get(target.channel_id).pts : ++world.account(me).pts;
-    return server.updates(me, [{_: updateType, message: msg, pts, pts_count: 1}]);
-  }
+  'messages.editFactCheck': updateFactCheck,
+  'messages.deleteFactCheck': updateFactCheck
 };
+
+function updateFactCheck({peer, msg_id, text}, context) {
+  const {world, me, server, error} = context;
+  const target = peerOf(context, peer);
+  const msg = world.message(me, target, msg_id);
+  if(!msg) throw error('MESSAGE_ID_INVALID');
+  const factcheck = text && {_: 'factCheck', pFlags: {}, country: 'US', text, hash: ++world.now};
+  const {message, pts} = world.updateMessage(me, target, msg, {factcheck, deferFactCheck: false});
+  const type = world.isChannel(target) ? 'updateEditChannelMessage' : 'updateEditMessage';
+  return server.updates(me, [{_: type, message, pts, pts_count: 1}]);
+}

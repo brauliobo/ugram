@@ -14,6 +14,7 @@ import {pollMediaView} from './polls';
  */
 export class World extends Entities {
   now = Math.floor(Date.now() / 1000) - 3600;
+  effects = {_: 'messages.availableEffects', hash: 1, effects: [], documents: []};
   accounts = new Map();
   nextUid = 1;
   publish = () => {};
@@ -29,7 +30,7 @@ export class World extends Entities {
   account(userId) {
     let account = this.accounts.get(userId);
     if(!account) {
-      account = {pts: 1, nextMessageId: 1, nextScheduledId: 1, messages: [], scheduled: [], log: [], dialogs: new Map(), pinnedOrders: new Map()};
+      account = {pts: 1, nextMessageId: 1, nextScheduledId: 1, messages: [], scheduled: [], reports: [], log: [], dialogs: new Map(), pinnedOrders: new Map()};
       this.accounts.set(userId, account);
     }
     return account;
@@ -158,7 +159,7 @@ export class World extends Entities {
       ...(savedPeerId && {savedPeerId}),
       ...(suggestedPost && {suggestedPost}),
       ...(mentioned && {mentioned: true}),
-      ...(factcheck && {factcheck}),
+      ...(factcheck && {factcheck, deferFactCheck: true}),
       ...(silent && {silent}),
       ...(fromScheduled && {fromScheduled}),
       ...(effect && {effect})
@@ -220,6 +221,10 @@ export class World extends Entities {
       editDate: ++this.now
     };
 
+    return this.updateMessage(userId, peer, original, changes);
+  }
+
+  updateMessage(userId, peer, original, changes) {
     if(this.isChannel(peer)) {
       const chat = this.chats.get(peer.channel_id);
       Object.assign(original, changes);
@@ -243,7 +248,6 @@ export class World extends Entities {
   scheduledHistory(userId, peer) {
     return this.account(userId).scheduled
     .filter((message) => peerKey(message.peer) === peerKey(peer))
-    .slice()
     .sort((a, b) => b.date - a.date || b.id - a.id);
   }
 
@@ -265,32 +269,33 @@ export class World extends Entities {
       ...(replied && {replyTo: replied.id}),
       ...(repeatPeriod && {scheduleRepeatPeriod: repeatPeriod}),
       ...(effect && {effect}),
-      ...(silent && {silent}),
-      fromScheduled: true
+      ...(silent && {silent})
     };
     account.scheduled.push(message);
+    this.publish(fromId, {_: 'updateNewScheduledMessage', message});
     return message;
   }
 
-  editScheduled(userId, peer, id, {text, entities, scheduleDate, scheduleRepeatPeriod}) {
-    const message = this.scheduledMessage(userId, peer, id);
+  editScheduled(userId, message, {text, entities, scheduleDate, scheduleRepeatPeriod}) {
     Object.assign(message, {
       message: text,
       entities: entities?.length ? entities : undefined,
       ...(scheduleDate !== undefined && {date: scheduleDate}),
       scheduleRepeatPeriod: scheduleRepeatPeriod || undefined
     });
+    this.publish(userId, {_: 'updateNewScheduledMessage', message});
     return message;
   }
 
-  sendScheduled(userId, peer, ids) {
+  removeScheduled(userId, peer, ids, error, sendNow) {
     const account = this.account(userId);
-    const toSend = account.scheduled.filter((message) => peerKey(message.peer) === peerKey(peer) && ids.includes(message.id));
-    account.scheduled = account.scheduled.filter((message) => !(peerKey(message.peer) === peerKey(peer) && ids.includes(message.id)));
+    const selected = ids.map((id) => this.scheduledMessage(userId, peer, id));
+    if(selected.includes(undefined)) throw error('MESSAGE_ID_INVALID');
+    account.scheduled = account.scheduled.filter((message) => !selected.includes(message));
     const updates = [];
     const sentIds = [];
     const updateType = this.isChannel(peer) ? 'updateNewChannelMessage' : 'updateNewMessage';
-    for(const item of toSend) {
+    for(const item of sendNow ? selected : []) {
       const sent = this.send(userId, peer, {
         text: item.message,
         entities: item.entities,
@@ -301,14 +306,15 @@ export class World extends Entities {
       sentIds.push(sent.message.id);
       updates.push({_: updateType, message: sent.message, pts: sent.pts, pts_count: 1});
     }
-    updates.unshift({_: 'updateDeleteScheduledMessages', pFlags: {}, peer, messages: ids, sent_messages: sentIds});
-    return updates;
-  }
-
-  deleteScheduled(userId, peer, ids) {
-    const account = this.account(userId);
-    account.scheduled = account.scheduled.filter((message) => !(peerKey(message.peer) === peerKey(peer) && ids.includes(message.id)));
-    return [{_: 'updateDeleteScheduledMessages', pFlags: {}, peer, messages: ids}];
+    const deleted = {
+      _: 'updateDeleteScheduledMessages',
+      pFlags: {},
+      peer,
+      messages: ids,
+      ...(sendNow && {sent_messages: sentIds})
+    };
+    this.publish(userId, deleted);
+    return [deleted, ...updates];
   }
 
   /** Private and basic group messages; `revoke` also removes the other accounts' copies. */
@@ -383,6 +389,7 @@ export class World extends Entities {
       return {pts: account.pts, ptsCount: 0};
     }
 
+    for(const message of read) message.readDate = this.now;
     const inbox = this.log(userId, {
       _: 'updateReadHistoryInbox',
       peer,
@@ -527,7 +534,8 @@ export class World extends Entities {
       ...(groupedId && {grouped_id: groupedId}),
       ...(replyMarkup && {reply_markup: replyMarkup}),
       ...(suggestedPost && {suggested_post: suggestedPost}),
-      ...(factcheck && {factcheck}),
+      ...(factcheck && {factcheck: message.deferFactCheck ?
+        {_: 'factCheck', pFlags: {need_check: true}, hash: factcheck.hash} : factcheck}),
       ...(effect && {effect}),
       ...(scheduleRepeatPeriod && {schedule_repeat_period: scheduleRepeatPeriod}),
       ...(post && {views: 1, forwards: 0})

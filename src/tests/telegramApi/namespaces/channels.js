@@ -90,9 +90,11 @@ export default {
     return server.updates(me, [{_: 'updateDeleteChannelMessages', channel_id: chat.id, messages: ids, pts, pts_count: ptsCount}]);
   },
 
-  'channels.reportSpam'({channel, participant}, context) {
-    channelOf(context, channel);
-    context.world.peerFromInput(context.me, participant, context.error);
+  'channels.reportSpam'({channel, participant, id}, context) {
+    const {world, me, error} = context;
+    const chat = channelOf(context, channel);
+    const target = world.peerFromInput(me, participant, error);
+    world.account(me).reports.push({peer: chat.peer, participant: target, id, reason: 'spam'});
     return true;
   }
 };

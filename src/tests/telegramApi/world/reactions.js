@@ -32,20 +32,42 @@ export function reactionKey(reaction) {
 
 export const sameReaction = (a, b) => reactionKey(a) === reactionKey(b);
 
+function animatedSticker(world, emoji) {
+  return world.files.document({
+    mimeType: 'application/x-tgsticker',
+    bytes: MINIMAL_TGS,
+    attributes: [
+      {_: 'documentAttributeImageSize', w: 512, h: 512},
+      {_: 'documentAttributeSticker', pFlags: {}, alt: emoji, stickerset: {_: 'inputStickerSetEmpty'}},
+      {_: 'documentAttributeFilename', file_name: 'AnimatedSticker.tgs'}
+    ]
+  });
+}
+
+export function enableEffects(world, emojis) {
+  const documents = [];
+  const effects = emojis.map((emoticon, index) => {
+    const icon = world.files.sticker(emoticon);
+    const animation = animatedSticker(world, emoticon);
+    documents.push(icon, animation);
+    return {
+      _: 'availableEffect',
+      pFlags: {},
+      id: String(5100000000000000000n + BigInt(index)),
+      emoticon,
+      static_icon_id: icon.id,
+      effect_sticker_id: animation.id
+    };
+  });
+  world.effects = {_: 'messages.availableEffects', hash: 1, effects, documents};
+}
+
 export function enableReactions(world, {reactions = [], top = [], recent = [], defaultReaction, uniqMax} = {}) {
   const state = reactionsOf(world);
   state.available = reactions.map((item) => {
     const entry = typeof(item) === 'string' ? {emoticon: item, title: item} : item;
     const staticIcon = world.files.sticker(entry.emoticon);
-    const selectAnimation = world.files.document({
-      mimeType: 'application/x-tgsticker',
-      bytes: MINIMAL_TGS,
-      attributes: [
-        {_: 'documentAttributeImageSize', w: 512, h: 512},
-        {_: 'documentAttributeSticker', pFlags: {}, alt: entry.emoticon, stickerset: {_: 'inputStickerSetEmpty'}},
-        {_: 'documentAttributeFilename', file_name: 'AnimatedSticker.tgs'}
-      ]
-    });
+    const selectAnimation = animatedSticker(world, entry.emoticon);
     return {
       _: 'availableReaction',
       pFlags: {
@@ -255,14 +277,8 @@ export function configReactionFields(world) {
 }
 
 export function appConfigReactionValues(world) {
-  const {available, uniqMax} = reactionsOf(world);
+  const {uniqMax} = reactionsOf(world);
   const values = [];
-  if(available.length) {
-    values.push(
-      {_: 'jsonObjectValue', key: 'chat_read_mark_size_threshold', value: {_: 'jsonNumber', value: 100}},
-      {_: 'jsonObjectValue', key: 'chat_read_mark_expire_period', value: {_: 'jsonNumber', value: 604800}}
-    );
-  }
   if(uniqMax !== undefined) {
     values.push({_: 'jsonObjectValue', key: 'reactions_uniq_max', value: {_: 'jsonNumber', value: uniqMax}});
   }
