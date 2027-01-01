@@ -1,4 +1,4 @@
-import rootScope from '@lib/rootScope';
+import {hostOperations} from '@/host/runtime';
 import {HOST_EVENT_NAMES} from '@/host/eventNames';
 
 const HOST_EVENT_SET = new Set(HOST_EVENT_NAMES);
@@ -16,15 +16,14 @@ function assertHostEvent(name) {
 export const events = Object.freeze({
   on(name, listener) {
     assertHostEvent(name);
-    rootScope.addEventListener(name, listener);
-    return () => rootScope.removeEventListener(name, listener);
+    return hostOperations.events.on(name, listener);
   },
   emit(name, ...args) {
     assertHostEvent(name);
-    rootScope.dispatchEvent(name, ...args);
+    hostOperations.events.emit(name, ...args);
   },
   emitLocal(name, ...args) {
     assertHostEvent(name);
-    rootScope.dispatchEventSingle(name, ...args);
+    hostOperations.events.emitLocal(name, ...args);
   }
 });

@@ -1,24 +1,23 @@
-import rootScope from '@lib/rootScope';
-import {requireHostProxy} from '@/host/runtime';
+import {hostOperations, requireHostProxy} from '@/host/runtime';
 
 export const caches = Object.freeze({
   clearByNames(names) {
     return requireHostProxy('caches.clearByNames').clearCacheStoragesByNames(names);
   },
   clearColoredStickerThumbs() {
-    return rootScope.managers.thumbsStorage.clearColoredStickerThumbs();
+    return hostOperations.caches.clearColoredStickerThumbs();
   },
   deleteThumbContext(media, thumbSize, key) {
-    return rootScope.managers.thumbsStorage.deleteCacheContext(media, thumbSize, key);
+    return hostOperations.caches.deleteThumbContext(media, thumbSize, key);
   },
   fixChromiumMp4(src) {
-    return rootScope.managers.appDocsManager.fixChromiumMp4(src);
+    return hostOperations.caches.fixChromiumMp4(src);
   },
   getStickerThumb(docId, toneIndex) {
-    return rootScope.managers.thumbsStorage.getStickerCachedThumb(docId, toneIndex);
+    return hostOperations.caches.getStickerThumb(docId, toneIndex);
   },
   getThumbContext(media, thumbSize, key) {
-    return rootScope.managers.thumbsStorage.getCacheContext(media, thumbSize, key);
+    return hostOperations.caches.getThumbContext(media, thumbSize, key);
   },
   invalidateAvatar(peerId, size, failedUrl, options) {
     return requireHostProxy('caches.invalidateAvatar').invalidateAvatar(peerId, size, failedUrl, options);
@@ -36,10 +35,10 @@ export const caches = Object.freeze({
     return requireHostProxy('caches.peekThumbContext').getCacheContext(media, thumbSize, key);
   },
   saveStickerThumb(docId, blob, width, height, toneIndex) {
-    return rootScope.managers.thumbsStorage.saveStickerPreview(docId, blob, width, height, toneIndex);
+    return hostOperations.caches.saveStickerThumb(docId, blob, width, height, toneIndex);
   },
   saveStrippedThumb(docId, bytes) {
-    return rootScope.managers.appDocsManager.saveWebPConvertedStrippedThumb(docId, bytes);
+    return hostOperations.caches.saveStrippedThumb(docId, bytes);
   }
 });
 

@@ -1,3 +1,9 @@
+export let hostOperations;
+
+export function setHostOperations(operations) {
+  hostOperations = operations;
+}
+
 let hostProxy = null;
 let historySource = null;
 
