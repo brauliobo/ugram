@@ -58,12 +58,13 @@ function appendRow(list, boost, middleware) {
   return row;
 }
 
-export function CPrepaidGiveaway({giveaway, clickable = false}) {
-  const row = document.createElement(clickable ? 'button' : 'div');
-  if(clickable) {
+export function CPrepaidGiveaway({giveaway, onClick}) {
+  const row = document.createElement(onClick ? 'button' : 'div');
+  if(onClick) {
     row.type = 'button';
+    row.onclick = onClick;
   }
-  row.className = `row row-with-padding${clickable ? ' row-clickable' : ''}`;
+  row.className = `row row-with-padding${onClick ? ' row-clickable' : ''}`;
   row.dataset.testid = 'boosts-prepaid-giveaway';
   const title = document.createElement('span');
   title.className = 'row-title text-bold';
@@ -72,9 +73,6 @@ export function CPrepaidGiveaway({giveaway, clickable = false}) {
   subtitle.className = 'row-subtitle';
   subtitle.textContent = i18n(giveaway.stars ? 'Giveaway.Prepaid.For' : 'Giveaway.Prepaid.Subtitle', [giveaway.quantity, giveaway.months]).textContent;
   row.append(title, subtitle);
-  if(typeof clickable === 'function') {
-    row.onclick = clickable;
-  }
   return row;
 }
 
@@ -107,15 +105,16 @@ export default class AppBoostsTab extends SliderSuperTabEventable {
     }
 
     try {
-      const [status, result, isBroadcast, canPost] = await Promise.all([
+      const [status, result, peer] = await Promise.all([
         backend.payments.getBoostsStatus(peerId),
         backend.payments.getBoostsList({peerId, offset: '', limit: 20, gifts: false}),
-        backend.peers.isBroadcast(peerId),
-        backend.chats.hasRights(peerId.toChatId(), ChatRight.POST_MESSAGES)
+        backend.peers.get(peerId)
       ]);
       clearTimeout(loadingTimer);
       if(!middleware()) return;
 
+      const isBroadcast = backend.model.peer.isBroadcast(peer);
+      const canPost = backend.model.peer.hasRights(peer, ChatRight.POST_MESSAGES);
       const canCreateGiveaway = !!(isBroadcast && canPost);
       const fragment = document.createDocumentFragment();
       const overviewSection = createSection(i18n('BoostsLevel', [status.level || 0]).textContent);
@@ -181,7 +180,7 @@ export default class AppBoostsTab extends SliderSuperTabEventable {
         prepaidGiveaways.forEach((giveaway) => {
           prepaidSection.body.append(CPrepaidGiveaway({
             giveaway,
-            clickable: () => PopupElement.createPopup(
+            onClick: () => PopupElement.createPopup(
               PopupBoostsViaGifts,
               peerId,
               giveaway,
@@ -210,7 +209,7 @@ export default class AppBoostsTab extends SliderSuperTabEventable {
         more.type = 'button';
         more.className = 'btn btn-primary btn-transparent primary';
         more.dataset.testid = 'boosts-show-more';
-        const remaining = Math.max(1, (result.count ?? list.childElementCount) - list.childElementCount);
+        const remaining = result.count - list.childElementCount;
         more.textContent = i18n('BoostingShowMoreBoosts', [remaining]).textContent;
         more.onclick = async() => {
           if(more.disabled || !nextOffset) return;
@@ -225,7 +224,7 @@ export default class AppBoostsTab extends SliderSuperTabEventable {
             if(!nextOffset) {
               more.remove();
             } else {
-              const left = Math.max(1, (next.count ?? result.count ?? list.childElementCount) - list.childElementCount);
+              const left = next.count - list.childElementCount;
               more.textContent = i18n('BoostingShowMoreBoosts', [left]).textContent;
               more.disabled = false;
             }

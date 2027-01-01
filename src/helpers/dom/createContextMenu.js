@@ -83,10 +83,10 @@ export default function createContextMenu({ buttons, findElement, listenTo, appe
     const init = async () => {
         cleanup();
         buttons.forEach((button) => button.element = undefined);
-        const f = filterButtons || ((buttons) => filterAsync(buttons, (button) => {
+        const candidateButtons = filterButtons ? await filterButtons(buttons) : buttons;
+        const filteredButtons = await filterAsync(candidateButtons, (button) => {
             return (button === null || button === void 0 ? void 0 : button.verify) ? callbackify(button.verify(), (result) => result !== null && result !== void 0 ? result : false) : true;
-        }));
-        const filteredButtons = await f(buttons);
+        });
         if (!filteredButtons.length) {
             return;
         }

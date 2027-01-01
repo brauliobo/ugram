@@ -69,14 +69,17 @@ it('manages channel boosts, launches prepaid and Stars giveaways, views giveaway
   await user.gone('[data-testid="boosts-prepaid-giveaway"]');
   await user.see('.chat.active .bubble-giveaway');
 
-  // Launch Stars giveaway with country selection via checkout card form.
+  // Launch Stars giveaway with additional prize + country selection via checkout card form.
   await user.click('[data-testid="boosts-via-gifts-button"]');
   await user.see('[data-testid="boosts-via-gifts-popup-content"]');
   await user.click('[data-testid="boosts-via-gifts-popup-content"] .popup-boosts-mode-button', 'Telegram Stars');
+  await user.see('[data-testid="boosts-via-gifts-popup-content"] .popup-boosts-range');
   await user.see('[data-testid="boosts-via-gifts-popup-content"]', '1000');
   expect(server.requestsOf('payments.getStarsGiveawayOptions').length).toBeGreaterThan(0);
   expect(server.requestsOf('payments.getPremiumGiftCodeOptions').length).toBeGreaterThan(0);
 
+  await user.click('[data-testid="boosts-via-gifts-popup-content"] .popup-boosts-choice', 'Additional Prizes');
+  await user.type('[data-testid="boosts-via-gifts-popup-content"] input[placeholder*="Prize"], [data-testid="boosts-via-gifts-popup-content"] input[maxlength="128"]', 'VIP Merch');
   await user.click('[data-testid="boosts-via-gifts-popup-content"] button', 'from all countries');
   await user.see('[data-testid="pick-country-popup"]');
   await user.click('[data-testid="pick-country-popup"] [role="option"] > *', 'United States');
@@ -91,6 +94,8 @@ it('manages channel boosts, launches prepaid and Stars giveaways, views giveaway
   await user.click('[data-testid="payment-checkout-submit"]');
   await user.gone('[data-testid="boosts-via-gifts-popup-content"]');
   await user.see('.chat.active .bubble-giveaway', '1000');
+  await user.see('.chat.active .bubble-giveaway', 'VIP Merch');
+  await user.see('.chat.active .bubble-giveaway-country', 'United States');
 
   // Open channel Statistics -> stats.getBroadcastStats.
   await openChatMoreMenu(user, 'Launchpad', 'Statistics');

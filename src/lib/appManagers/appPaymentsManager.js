@@ -8,10 +8,10 @@ export default class AppPaymentsManager extends AppManager {
     constructor() {
         super(...arguments);
         this.starsRevenueStats = new Map();
-        this.starsBalanceVersion = 0;
-        this.starsTonBalanceVersion = 0;
-        this.pendingStarsBalance = undefined;
-        this.pendingStarsTonBalance = undefined;
+        this.starsBalanceState = {
+            stars: {version: 0, pending: undefined},
+            ton: {version: 0, pending: undefined}
+        };
         this.saveStarsStatus = (starsStatus) => {
             var _a;
             this.appPeersManager.saveApiPeers(starsStatus);
@@ -46,13 +46,9 @@ export default class AppPaymentsManager extends AppManager {
         };
         this.onUpdateStarsBalance = (update) => {
             const isTon = update.balance._ === 'starsTonAmount';
-            if(isTon) {
-                ++this.starsTonBalanceVersion;
-                this.pendingStarsTonBalance = update.balance;
-            } else {
-                ++this.starsBalanceVersion;
-                this.pendingStarsBalance = update.balance;
-            }
+            const state = this.starsBalanceState[isTon ? 'ton' : 'stars'];
+            ++state.version;
+            state.pending = update.balance;
             const starsStatus = isTon ? this.starsStatusTon : this.starsStatus;
             if(!starsStatus || starsStatus instanceof Promise) {
                 this.rootScope.dispatchEvent('stars_balance', {
@@ -291,50 +287,35 @@ export default class AppPaymentsManager extends AppManager {
             return;
         return this.starsStatus;
     }
-    getStarsStatus(overwrite) {
-        var _a;
-        if (overwrite) {
-            this.starsStatus = undefined;
+    fetchStarsStatus(ton, overwrite) {
+        const statusKey = ton ? 'starsStatusTon' : 'starsStatus';
+        const state = this.starsBalanceState[ton ? 'ton' : 'stars'];
+        if(overwrite) {
+            this[statusKey] = undefined;
         }
-        if (this.starsStatus) {
-            return this.starsStatus;
+        if(this[statusKey]) {
+            return this[statusKey];
         }
-        const startVersion = this.starsBalanceVersion;
-        return this.starsStatus = this.apiManager.invokeApiSingleProcess({
-            method: 'payments.getStarsStatus',
-            params: {
-                peer: this.appPeersManager.getInputPeerById(this.rootScope.myId)
-            },
-            processResult: (starsStatus) => {
-                if (this.starsBalanceVersion !== startVersion && this.pendingStarsBalance) {
-                    starsStatus.balance = this.pendingStarsBalance;
-                }
-                return this.starsStatus = this.saveStarsStatus(starsStatus);
-            }
-        });
-    }
-    getStarsStatusTon(overwrite) {
-        var _a;
-        if (overwrite) {
-            this.starsStatusTon = undefined;
-        }
-        if (this.starsStatusTon) {
-            return this.starsStatusTon;
-        }
-        const startVersion = this.starsTonBalanceVersion;
-        return this.starsStatusTon = this.apiManager.invokeApiSingleProcess({
+        const startVersion = state.version;
+        return this[statusKey] = this.apiManager.invokeApiSingleProcess({
             method: 'payments.getStarsStatus',
             params: {
                 peer: this.appPeersManager.getInputPeerById(this.rootScope.myId),
-                ton: true
+                ...(ton ? {ton: true} : {})
             },
             processResult: (starsStatus) => {
-                if (this.starsTonBalanceVersion !== startVersion && this.pendingStarsTonBalance) {
-                    starsStatus.balance = this.pendingStarsTonBalance;
+                if(state.version !== startVersion && state.pending) {
+                    starsStatus.balance = state.pending;
                 }
-                return this.starsStatusTon = this.saveStarsStatus(starsStatus);
+                return this[statusKey] = this.saveStarsStatus(starsStatus);
             }
         });
+    }
+    getStarsStatus(overwrite) {
+        return this.fetchStarsStatus(false, overwrite);
+    }
+    getStarsStatusTon(overwrite) {
+        return this.fetchStarsStatus(true, overwrite);
     }
     getStarsTransactions(offset = '', inbound, ton, peerId = this.rootScope.myId) {
         return this.apiManager.invokeApiSingleProcess({

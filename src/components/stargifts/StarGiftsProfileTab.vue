@@ -1,7 +1,5 @@
 <script setup>
 import {onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
-import filterAsync from '@helpers/array/filterAsync';
-import callbackify from '@helpers/callbackify';
 import {createI18nAdapter} from '@/vue/adapters';
 import Button from '@/vue/common/buttons/Button.vue';
 import TogglePill from '@/vue/common/buttons/TogglePill.vue';
@@ -92,14 +90,7 @@ function attachCollectionMenu() {
       activeCollection = (snapshot.value.collections || []).find((item) => backend.model.gift.collectionId(item) === id);
     },
     buttons: [],
-    filterButtons: async(buttons) => {
-      if(!activeCollection)
-        return buttons;
-      const resolved = props.onCollectionMenu(activeCollection);
-      return filterAsync(resolved, (button) => {
-        return button?.verify ? callbackify(button.verify(), (result) => result ?? false) : true;
-      });
-    }
+    filterButtons: (buttons) => activeCollection ? props.onCollectionMenu(activeCollection) : buttons
   });
 }
 

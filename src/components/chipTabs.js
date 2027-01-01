@@ -6,7 +6,6 @@ import getVisibleRect from '@helpers/dom/getVisibleRect';
 import Scrollable from '@components/scrollable2';
 import fastSmoothScroll from '@helpers/fastSmoothScroll';
 import createContextMenu from '@helpers/dom/createContextMenu';
-import filterAsync from '../helpers/array/filterAsync';
 
 let activeContext;
 
@@ -87,10 +86,9 @@ export function ChipTabs(props = {}) {
       listenTo: scroll,
       findElement: (event) => findUpClassName(event.target, styles.chip),
       buttons: [],
-      filterButtons: async() => {
+      filterButtons: () => {
         const target = scroll.querySelector(`[data-value="${CSS.escape(String(props.value))}"]`);
-        const buttons = await props.contextMenuButtons(target?.dataset.value);
-        return filterAsync(buttons, async(button) => button?.verify ? await button.verify() : true);
+        return props.contextMenuButtons(target?.dataset.value);
       }
     });
   }

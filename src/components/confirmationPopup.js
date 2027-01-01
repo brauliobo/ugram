@@ -2,6 +2,14 @@ import classNames from '@helpers/string/classNames';
 import PopupElement, { addCancelButton } from '@components/popups';
 import PopupPeer from '@components/popups/peer';
 import '@components/popups/confirmation.scss';
+export function isConfirmationCanceled(error) {
+    return error === undefined || error === 'canceled' || error === 'closed';
+}
+export function ignoreConfirmationCancel(error) {
+    if (!isConfirmationCanceled(error)) {
+        throw error;
+    }
+}
 export default function confirmationPopup(options) {
     return new Promise((resolve, reject) => {
         var _a, _b;

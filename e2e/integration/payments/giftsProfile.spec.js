@@ -1,3 +1,5 @@
+import {join} from 'node:path';
+import {pathToFileURL} from 'node:url';
 import {expect, test} from '../telegram';
 
 async function openGiftsTab(page, chatTitle) {
@@ -29,10 +31,10 @@ async function assertNoObjectLeak(locator) {
   expect(text).not.toContain('[object ');
 }
 
-test('Y04: manages profile gifts across collections, pin, upgrade, auction, craft, wear, offers, ChooseGiftPopup, and paid personal + channel transfers', async({page, telegram, boot, vite}) => {
+test('Y04: manages profile gifts across collections, pin, upgrade, auction, craft, wear, offers, ChooseGiftPopup, and paid personal + channel transfers', async({page, bundle, telegram, boot}) => {
   const {world} = telegram;
-  const {paymentsWorld} = await vite.ssrLoadModule('/src/tests/telegramApi/world/payments.js');
-  const {giftsWorld} = await vite.ssrLoadModule('/src/tests/telegramApi/world/gifts.js');
+  const {paymentsWorld} = await import(pathToFileURL(join(bundle.bundleDir, 'node/world/payments.mjs')).href);
+  const {giftsWorld} = await import(pathToFileURL(join(bundle.bundleDir, 'node/world/gifts.mjs')).href);
   const pw = paymentsWorld(world);
   const gw = giftsWorld(world);
 
@@ -100,7 +102,7 @@ test('Y04: manages profile gifts across collections, pin, upgrade, auction, craf
     transferStars: 0
   });
 
-  // Two purchase offers in Bob <-> Alice DM: one to reject, one to accept for SilverStar-11.
+  // Purchase offers in Bob <-> Alice DM: one to reject, one to accept for SilverStar-11, and one already expired (no buttons).
   world.send(bob.id, alicePeer, {
     action: {
       _: 'messageActionStarGiftPurchaseOffer',
@@ -119,12 +121,23 @@ test('Y04: manages profile gifts across collections, pin, upgrade, auction, craf
       expires_at: world.now + 7200
     }
   });
+  world.send(bob.id, alicePeer, {
+    action: {
+      _: 'messageActionStarGiftPurchaseOffer',
+      pFlags: {},
+      gift: golden.gift,
+      price: {_: 'starsAmount', amount: 45, nanos: 0},
+      expires_at: world.now - 60
+    }
+  });
 
   await boot([alice]);
 
-  // 1) Offer bubbles: Reject first offer, Accept second offer (SilverStar-11 transfers to Bob).
+  // 1) Offer bubbles: Reject first offer, Accept second offer (SilverStar-11 transfers to Bob), expired offer has no actions.
   await page.locator('.chatlist-chat', {hasText: 'Bob'}).click();
   const offerBubbles = page.locator('.bubble.service', {hasText: 'offered you'});
+  await expect(offerBubbles.nth(2)).toContainText('This offer has expired.');
+  await expect(offerBubbles.nth(2).locator('.reply-markup-button')).toHaveCount(0);
   await expect(offerBubbles.first().locator('.reply-markup-button', {hasText: 'Reject'})).toBeVisible();
   await offerBubbles.first().locator('.reply-markup-button', {hasText: 'Reject'}).click();
   await page.locator('.popup-confirmation button', {hasText: 'Reject'}).click();

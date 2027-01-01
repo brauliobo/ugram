@@ -349,6 +349,11 @@ export default {
     };
   },
 
+  'messages.getSponsoredMessages'({peer}, context) {
+    peerOf(context, peer);
+    return {_: 'messages.sponsoredMessagesEmpty', pFlags: {}};
+  },
+
   'messages.getSavedHistory'() {
     return {_: 'messages.messages', messages: [], topics: [], chats: [], users: []};
   },
@@ -466,9 +471,5 @@ export default {
       updates.push({_: 'updateNewMessage', message: sent.message, pts: sent.pts, pts_count: 1});
     }
     return server.updates(me, updates);
-  },
-
-  'messages.getDefaultHistoryTTL'() {
-    return {_: 'defaultHistoryTTL', period: 0};
   }
 };

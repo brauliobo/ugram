@@ -1,5 +1,6 @@
 import {boot} from '../app';
 import {peerUser} from '../chat';
+import {all} from '../user';
 import {TelegramServer} from '../../telegramApi/server';
 import {paymentsWorld} from '../../telegramApi/world/payments';
 import {openChatMoreMenu, openSettings} from './setup';
@@ -60,10 +61,15 @@ it('sends Star Gifts and Premium gifts from Settings and chat with recipient sea
   await user.see('[data-testid="settings-action-popup"]', 'BALANCE_TOO_LOW');
   expect(pw.ledger(alice.id).starsBalance).toBe(10);
 
-  // Top up Stars live and retry sending Sweet Rose (25 Stars) -> balance 10 + 100 - 25 = 85.
+  // Top up Stars live and retry sending Sweet Rose (25 Stars) -> balance 10 + 100 - 25 = 85; busy send blocks Back/close.
   pw.creditStars(alice.id, 100, {title: 'Gift Topup'});
   await user.see('[data-testid="settings-row-stars"]', '110');
+  const sendHold = server.hold('payments.sendStarsForm');
   await user.click('[data-testid="settings-gift-send"]');
+  await sendHold.next();
+  await user.click('[data-testid="settings-action-popup"] button[aria-label="Back"]');
+  await user.see('[data-testid="settings-gift-send"]');
+  sendHold.release();
   await user.gone('[data-testid="settings-action-popup"]');
   expect(pw.ledger(alice.id).starsBalance).toBe(85);
   await user.see('[data-testid="settings-row-stars"]', '85');
@@ -78,6 +84,12 @@ it('sends Star Gifts and Premium gifts from Settings and chat with recipient sea
   await user.see('[data-stargift-grid-item="1001"]', '25');
   await user.see('[data-stargift-grid-item="1002"]', '50');
   await user.see('[data-stargift-grid-item="1003"]', 'sold out');
+  expect(all('[data-testid="send-gift-popup-content"] h2, [data-testid="send-gift-popup-content"] h3').map((el) => el.textContent.trim())).not.toContain('Buy a Gift');
+
+  // Category filter tab switches to collectibles only, hiding unlimited Sweet Rose (1001).
+  await user.click('[data-testid="send-gift-tab-collectibles"]');
+  await user.gone('[data-stargift-grid-item="1001"]');
+  await user.see('[data-stargift-grid-item="1002"]');
 
   // Choose Heart Locket (50 Stars + 25 prepaid upgrade = 75 Stars) and enter a custom message.
   await user.click('[data-stargift-grid-item="1002"]');

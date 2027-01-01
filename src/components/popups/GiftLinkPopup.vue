@@ -41,7 +41,7 @@ function t(key, args) {
 async function apply() {
   error.value = undefined;
   try {
-    if(!inChat.value && !isUsed.value) await props.popupProps.onApply?.();
+    if(!inChat.value && !isUsed.value) await props.popupProps.onApply();
     else props.controller.requestClose();
   } catch(reason) {
     error.value = reason?.message || String(reason);
@@ -53,11 +53,11 @@ async function share() {
     error.value = t('BoostingOnlyRecipientCode');
     return;
   }
-  await props.popupProps.onShare?.(url.value);
+  await props.popupProps.onShare(url.value);
   props.controller.requestClose();
 }
 
-onBeforeUnmount(() => props.popupProps.onDispose?.());
+onBeforeUnmount(() => props.popupProps.onDispose());
 </script>
 
 <template lang="pug">

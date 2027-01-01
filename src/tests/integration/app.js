@@ -7,7 +7,7 @@ import {installWorkers} from '../fakes/workers';
 import {closePage, settleDynamicImports} from './browser';
 import {user, waiting} from './user';
 
-function wireWorkers({connectInProcessTab, cryptoPort, handleLocalCacheWorkerMessage, attachEncryptWorkerPort}) {
+function wireWorkers({connectInProcessTab, cryptoPort, lottiePort, handleLocalCacheWorkerMessage, attachEncryptWorkerPort}) {
   installWorkers({
     'index.worker.js': connectInProcessTab,
     'localCache.worker.js': (port) => {
@@ -20,6 +20,12 @@ function wireWorkers({connectInProcessTab, cryptoPort, handleLocalCacheWorkerMes
       cryptoPort.attachPort(port);
       cryptoPort.attachPort(port1);
       cryptoPort.invokeVoid('port', undefined, port, [port2]);
+    },
+    'tlottie.worker.js': (port) => {
+      const {port1, port2} = new MessageChannel();
+      lottiePort.attachPort(port);
+      lottiePort.attachPort(port1);
+      lottiePort.invokeVoid('port', undefined, port, [port2]);
     }
   });
 }

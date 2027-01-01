@@ -7,7 +7,7 @@ import formatDuration from '@helpers/formatDuration';
 import appImManager from '@lib/appImManager';
 import { i18n } from '@lib/langPack';
 import AppSelectPeers from '@components/appSelectPeers';
-import confirmationPopup from '@components/confirmationPopup';
+import confirmationPopup, { ignoreConfirmationCancel, isConfirmationCanceled } from '@components/confirmationPopup';
 import LimitLine from '@components/limit';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import { wrapFormattedDuration } from '@components/wrappers/wrapDuration';
@@ -174,7 +174,7 @@ export default class PopupBoost extends PopupPeer {
                             langKey: 'OK',
                             isCancel: true
                         }
-                    }).catch(() => {});
+                    }).catch(ignoreConfirmationCancel);
                 }
                 else if (type === 'PREMIUM_GIFTED_NOT_ALLOWED' || type === 'PREMIUM_GIFTED_USERS') {
                     confirmationPopup({
@@ -184,7 +184,7 @@ export default class PopupBoost extends PopupPeer {
                             langKey: 'OK',
                             isCancel: true
                         }
-                    }).catch(() => {});
+                    }).catch(ignoreConfirmationCancel);
                 }
             };
             const showPremiumNeeded = () => {
@@ -196,7 +196,7 @@ export default class PopupBoost extends PopupPeer {
                     }
                 }).then(() => {
                     PopupPremium.show();
-                }, () => {});
+                }, ignoreConfirmationCancel);
             };
             const showAlreadyBoosting = () => {
               confirmationPopup({
@@ -206,7 +206,7 @@ export default class PopupBoost extends PopupPeer {
                   langKey: 'OK',
                   isCancel: true
                 }
-              }).catch(() => {});
+              }).catch(ignoreConfirmationCancel);
             };
             const onClick = async (e) => {
                 var _a;
@@ -256,7 +256,14 @@ export default class PopupBoost extends PopupPeer {
                     setInfo();
                 }
                 catch (err) {
-                    handleErrorType(err.type);
+                    if (isConfirmationCanceled(err)) {
+                        return false;
+                    }
+                    if (err?.type) {
+                        handleErrorType(err.type);
+                        return false;
+                    }
+                    throw err;
                 }
                 return false;
             };

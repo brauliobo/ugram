@@ -209,7 +209,12 @@ export const workerMethods = {
 
   async registerThreadedWorker({type, createWorker: _createWorker, superMessagePort}) {
     const get = (url) => {
-      return fetch(url).then((response) => response.text()).then((text) => {
+      return fetch(url).then((response) => {
+        if(!response.ok) {
+          throw new Error(`Failed to fetch worker script (${response.status}): ${url}`);
+        }
+        return response.text();
+      }).then((text) => {
         const pre = location.origin + getAppBasePath();
         text = text.replace(/(import (?:.+? from )?['"])\//g, '$1' + pre);
         const blob = new Blob([text], {type: 'application/javascript'});

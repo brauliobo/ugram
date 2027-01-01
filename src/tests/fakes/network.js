@@ -17,13 +17,15 @@ export function blockNetwork(fail, serve) {
   };
   const {fetch} = globalThis;
   globalThis.fetch = self.fetch = async(input, init) => {
-    const url = new URL(input.url ?? input, location.href);
+    const base = typeof document !== 'undefined' ? document.baseURI : location.href;
+    const url = new URL(input.url ?? input, base);
     sameOrigin(url) || refuse('fetch', url);
     return serve && url.protocol === 'http:' ? serve(url) : fetch(input, init);
   };
   const {open} = XMLHttpRequest.prototype;
   XMLHttpRequest.prototype.open = function(method, url, ...args) {
-    sameOrigin(new URL(url, location.href)) || refuse('XMLHttpRequest', url);
+    const base = typeof document !== 'undefined' ? document.baseURI : location.href;
+    sameOrigin(new URL(url, base)) || refuse('XMLHttpRequest', url);
     return open.call(this, method, url, ...args);
   };
 }

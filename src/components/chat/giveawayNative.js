@@ -6,7 +6,7 @@ import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import rootScope from '@lib/rootScope';
 import {getCountryEmoji} from '@vendor/emoji';
 import AppSelectPeers from '@components/appSelectPeers';
-import confirmationPopup from '@components/confirmationPopup';
+import confirmationPopup, {ignoreConfirmationCancel} from '@components/confirmationPopup';
 import wrapLocalSticker from '@components/wrappers/localSticker';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import PopupElement from '@components/popups';
@@ -157,7 +157,8 @@ export async function onGiveawayClick(message) {
       description,
       titleLangKey: isResults ? 'BoostingGiveawayEnd' : 'BoostingGiveAwayAbout'
     });
-  } catch{
+  } catch(err) {
+    ignoreConfirmationCancel(err);
     return;
   }
   if(isWinner)

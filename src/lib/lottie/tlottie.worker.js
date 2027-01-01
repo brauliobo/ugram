@@ -11,6 +11,7 @@ var __rest = (this && this.__rest) || function(s, e) {
 };
 import ctx from '@environment/ctx';
 import IS_IMAGE_BITMAP_SUPPORTED from '@environment/imageBitmapSupport';
+import {IS_WORKER} from '@helpers/context';
 import readBlobAsText from '@helpers/blob/readBlobAsText';
 import applyColorOnContext, {paintFrameTinted} from '@helpers/canvas/applyColorOnContext';
 import listenMessagePort from '@helpers/listenMessagePort';
@@ -514,7 +515,7 @@ lottieMessagePort.addMultipleEventsListeners({
         forEachItemOfSource(source, (item) => item.resumeFreeRun());
     }
 });
-if(typeof (MessageChannel) !== 'undefined')
+if(IS_WORKER && typeof (MessageChannel) !== 'undefined')
     listenMessagePort(lottieMessagePort, (source) => {
         const channel = new MessageChannel();
         lottieMessagePort.attachPort(channel.port1);

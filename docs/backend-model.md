@@ -320,6 +320,7 @@ What the interface reads from an entity by meaning. A value is undefined and a l
 | `attachMenuBot.pFlags.side_menu_disclaimer_needed` | `backend.model.peer.needsSideMenuDisclaimer` | `boolean` |
 | `boostsStatus.pFlags.my_boost` | `backend.model.peer.isBoostMine` | `boolean` |
 | `boost.pFlags.unclaimed` | `backend.model.peer.isBoostUnclaimed` | `boolean` |
+| `boostsStatus.prepaid_giveaways` | `backend.model.peer.prepaidGiveaways` | `PrepaidGiveaway[] \| undefined` |
 | `getPeerId(peerRef)` | `backend.model.peer.peerId` | `PeerId` |
 | `peer.id` | `backend.model.peer.id` | `number \| string \| undefined` |
 | `getPeerActiveUsernames(peer)` | `backend.model.peer.activeUsernames` | `string[]` |

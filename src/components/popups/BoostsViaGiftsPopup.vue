@@ -17,6 +17,7 @@ const snapshot = ref(model.getSnapshot());
 let unsubscribe;
 const isPrepaid = computed(() => !!model.prepaidGiveaway);
 const canSubmit = computed(() => !snapshot.value.loading && (isPrepaid.value || snapshot.value.stars || !!snapshot.value.durationOption));
+const countryLabel = computed(() => snapshot.value.countries?.length ? t('BoostingFromCountriesCount', [snapshot.value.countries.length]) : t('BoostingFromAllCountries'));
 function t(key, args) { return i18n.t(key, args); }
 function peerLabel(peerId) { return String(peerId); }
 
@@ -97,7 +98,7 @@ header.popup-header
       )
       Button(variant="secondary" full-width @click="model.chooseUsers()") {{ snapshot.specific ? `${snapshot.specificPeerIds.length} ${t('Recipient')}` : t('Giveaway.Type.Specific.Modal.SelectUsers') }}
       Button(v-if="snapshot.specific" variant="secondary" full-width @click="model.clearSpecificUsers()") {{ t('AllSubscribers') }}
-      Button(variant="secondary" full-width @click="model.chooseCountries()") {{ model.countryLabel() }}
+      Button(variant="secondary" full-width @click="model.chooseCountries()") {{ countryLabel }}
   section.popup-boosts-section
     Checkbox.popup-boosts-choice(
       :checked="snapshot.additionalPrizes"
@@ -109,7 +110,7 @@ header.popup-header
       :model-value="snapshot.additionalPrize"
       maxlength="128"
       :placeholder="t('BoostsViaGifts.AdditionalPrizeLabel')"
-      @input="model.setAdditionalPrize($event)"
+      @update:model-value="model.setAdditionalPrize($event)"
     )
   section.popup-boosts-section
     Checkbox.popup-boosts-choice(
