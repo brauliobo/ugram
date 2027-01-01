@@ -31,11 +31,21 @@ export default {
   'channels.getFullChannel'({channel}, context) {
     const {world, me} = context;
     const chat = channelOf(context, channel);
+    const fullChat = fullFields(chat, me);
+    if(chat.kind === 'community') {
+      const linked = world.peersIn(me, fullChat.linked_peers || []);
+      return {
+        _: 'messages.chatFull',
+        full_chat: fullChat,
+        chats: [world.chatView(me, chat.id), ...linked.chats],
+        users: linked.users
+      };
+    }
     const state = world.dialogState(me, chat.peer);
     return {
       _: 'messages.chatFull',
       full_chat: {
-        ...fullFields(chat, me),
+        ...fullChat,
         read_inbox_max_id: state.readInbox,
         read_outbox_max_id: state.readOutbox,
         unread_count: world.unread(me, chat.peer).length

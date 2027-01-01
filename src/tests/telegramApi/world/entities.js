@@ -31,7 +31,7 @@ export class Entities {
     this.users.get(owner.id).contacts.add(user.id);
   }
 
-  addChat(kind, {title, creator, members = [], forum, username}) {
+  addChat(kind, {title, creator, members = [], forum, username, linkedPeers, peerLinkRequests, peerLinkRequestPageSize}) {
     const id = kind === 'group' ? this.nextChatId++ : this.nextChannelId++;
     const chat = {
       id,
@@ -47,7 +47,10 @@ export class Entities {
       nextMessageId: 1,
       pts: 1,
       log: [],
-      peer: kind === 'group' ? peerChat(id) : peerChannel(id)
+      peer: kind === 'group' ? peerChat(id) : peerChannel(id),
+      ...(linkedPeers && {linkedPeers}),
+      ...(peerLinkRequests && {peerLinkRequests}),
+      ...(peerLinkRequestPageSize && {peerLinkRequestPageSize})
     };
     this.chats.set(id, chat);
     return chat;
@@ -111,6 +114,18 @@ export class Entities {
       };
     }
 
+    if(chat.kind === 'community') {
+      return {
+        _: 'community',
+        pFlags: {...(creator && {creator: true}), ...(left && {left: true}), ...(chat.collapsedInDialogs !== false && {collapsed_in_dialogs: true})},
+        id,
+        access_hash: this.accessHash(viewerId, id),
+        title: chat.title,
+        photo,
+        date: chat.date
+      };
+    }
+
     return {
       _: 'channel',
       pFlags: {
@@ -123,6 +138,7 @@ export class Entities {
       access_hash: this.accessHash(viewerId, id),
       title: chat.title,
       ...(chat.username && {username: chat.username}),
+      ...(chat.linkedCommunityId && {linked_community_id: chat.linkedCommunityId}),
       photo,
       date: chat.date,
       participants_count: chat.members.size

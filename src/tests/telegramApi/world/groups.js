@@ -114,6 +114,20 @@ export function fullFields(chat, viewerId) {
     return {_: 'chatFull', pFlags: {...(viewerId === chat.creatorId && {can_set_username: true})}, ...common, participants: chatParticipants(chat)};
   }
 
+  if(chat.kind === 'community') {
+    return {
+      _: 'communityFull',
+      pFlags: {},
+      id: chat.id,
+      about: chat.about,
+      chat_photo: chat.photo || {_: 'photoEmpty', id: 0},
+      linked_peers: chat.linkedPeers || [],
+      admins_count: 1,
+      kicked_count: 0,
+      peer_link_requests_pending: (chat.peerLinkRequests || []).length
+    };
+  }
+
   const admin = !!adminRights(chat, viewerId);
   const banned = [...chat.banned.values()];
   return {

@@ -50,6 +50,17 @@ export class World extends Entities {
     return this.createChannel('supergroup', options);
   }
 
+  addCommunity(options) {
+    const community = this.addChat('community', options);
+    for(const item of options.linkedPeers || []) {
+      if(item.peer?._ === 'peerChannel') {
+        const linked = this.chats.get(item.peer.channel_id);
+        if(linked) linked.linkedCommunityId = community.id;
+      }
+    }
+    return community;
+  }
+
   createChannel(kind, options) {
     const chat = this.addChat(kind, options);
     this.send(options.creator.id, chat.peer, {action: {_: 'messageActionChannelCreate', title: chat.title}});
