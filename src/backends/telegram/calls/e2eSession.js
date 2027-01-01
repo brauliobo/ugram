@@ -71,26 +71,8 @@ export function reportConferenceBug(callId, reason, details) {
   } catch{}
 }
 
-function peerUserIdFromOutputPeer(peer) {
-  if(!peer) return undefined;
-  if(typeof peer === 'number' || typeof peer === 'string') {
-    const id = Number(peer);
-    return id > 0 ? id : undefined;
-  }
-  if(peer._ === 'peerUser') {
-    return Number(peer.user_id);
-  }
-  return undefined;
-}
-
 export function createTelegramE2eManager(invoke, {createWorker} = {}) {
-  const sessionsById = new Map();
   const sessionsByCallId = new Map();
-  let nextSessionSeq = 0;
-
-  function getSession(sessionId) {
-    return sessionsById.get(sessionId);
-  }
 
   function getSessionByCallId(callId) {
     return sessionsByCallId.get(String(callId));
@@ -135,7 +117,6 @@ export function createTelegramE2eManager(invoke, {createWorker} = {}) {
     const myUserIdNum = Number(requireTelegramRootScope('calls.e2e').myId);
     const selfUserId = BigInt(myUserIdNum);
     const worker = createWorker ? createWorker() : new EncryptWorkerHost();
-    const sessionId = `tg-e2e-${++nextSessionSeq}`;
 
     let currentCallId = callId;
     let currentRef = ref;
@@ -519,7 +500,6 @@ export function createTelegramE2eManager(invoke, {createWorker} = {}) {
     }
 
     const session = {
-      sessionId,
       get closed() {
         return closed;
       },
@@ -578,16 +558,15 @@ export function createTelegramE2eManager(invoke, {createWorker} = {}) {
       },
       async receiveEncryptedMessage(fromId, encryptedMessage) {
         try {
-          const userId = peerUserIdFromOutputPeer(fromId);
-          if(!userId) {
+          if(typeof fromId !== 'number' || fromId <= 0) {
             return;
           }
-          const payload = await worker.decryptGroupCallMessage(userId, encryptedMessage);
+          const payload = await worker.decryptGroupCallMessage(fromId, encryptedMessage);
           const decoded = deserializeGroupCallMessage(payload);
           if(!decoded) {
             return;
           }
-          const from = await callInvoke('appPeersManager', 'getOutputPeer', [userId]);
+          const from = await callInvoke('appPeersManager', 'getOutputPeer', [fromId]);
           await saveDecryptedMessage(decoded.randomId, decoded.message, from);
         } catch(error) {
           log.warn('decrypt group-call message failed', error);
@@ -659,7 +638,6 @@ export function createTelegramE2eManager(invoke, {createWorker} = {}) {
         clearInterval(chainPollInterval);
         clearInterval(participantsPollInterval);
         clearInterval(watchdogInterval);
-        sessionsById.delete(sessionId);
         if(sessionsByCallId.get(String(currentCallId)) === session) {
           sessionsByCallId.delete(String(currentCallId));
         }
@@ -669,7 +647,6 @@ export function createTelegramE2eManager(invoke, {createWorker} = {}) {
       }
     };
 
-    sessionsById.set(sessionId, session);
     if(currentCallId !== undefined) {
       sessionsByCallId.set(String(currentCallId), session);
     }
@@ -687,7 +664,6 @@ export function createTelegramE2eManager(invoke, {createWorker} = {}) {
   }
 
   return {
-    getSession,
     getSessionByCallId,
     openFrameCrypto
   };

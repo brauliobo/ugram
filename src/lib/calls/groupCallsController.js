@@ -312,7 +312,7 @@ export class GroupCallsController extends EventListenerBase {
 
     async joinConference(opts = {}) {
         var _a, _b, _c;
-        const ref = opts.ref || opts.input;
+        const { ref } = opts;
         this.audioAsset.createAudio();
         const streamManager = await createMainStreamManager((_a = opts.muted) !== null && _a !== void 0 ? _a : true, opts.joinVideo);
         let joinAsPeerId;
@@ -363,8 +363,7 @@ export class GroupCallsController extends EventListenerBase {
                     joinVideo: opts.joinVideo,
                     rejoin: false,
                     joinAsPeerId,
-                    conferenceRef: ref,
-                    e2eSessionId: frameCrypto.sessionId
+                    conferenceRef: ref
                 }
             });
             const connection = connectionInstance.createPeerConnection();

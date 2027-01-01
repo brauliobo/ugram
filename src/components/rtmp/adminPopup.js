@@ -43,8 +43,7 @@ export function showRtmpStartStreamPopup(options = {}) {
       options.onEndStream?.();
       return;
     }
-    const chatId = options.peerId.toChatId();
-    void backend.calls.createGroup({chatId, rtmp: true}).then(() => {
+    void backend.calls.createGroup({peerId: options.peerId, rtmp: true}).then(() => {
       appImManager.joinLiveStream(options.peerId);
     });
   }

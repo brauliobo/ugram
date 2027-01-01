@@ -42,7 +42,7 @@ export function createTelegramGroupCallTransport(context, sharedE2e) {
     (manager, method, args = [], callContext = context) => invokeTelegramManager(manager, method, args, callContext)
   );
 
-  async function createGroup({e2e: isE2e = false, peerId, chatId, scheduleDate, title, rtmp = false} = {}) {
+  async function createGroup({e2e: isE2e = false, peerId, scheduleDate, title, rtmp = false} = {}) {
     if(isE2e) {
       const updates = await invoke('appCallsManager', 'createEmptyConferenceCall', []);
       const ref = findInputGroupCallFromUpdates(updates);
@@ -51,8 +51,7 @@ export function createTelegramGroupCallTransport(context, sharedE2e) {
       }
       return {id: ref.id, ref};
     }
-    const targetChatId = chatId ?? peerId?.toChatId?.();
-    const call = await invoke('appGroupCallsManager', 'createGroupCall', [targetChatId, scheduleDate, title, rtmp]);
+    const call = await invoke('appGroupCallsManager', 'createGroupCall', [peerId.toChatId(), scheduleDate, title, rtmp]);
     return {
       id: call.id,
       ref: {_: 'inputGroupCall', id: call.id, access_hash: call.access_hash},
@@ -71,11 +70,10 @@ export function createTelegramGroupCallTransport(context, sharedE2e) {
     transport,
     muted,
     video,
-    joinAsPeerId,
-    e2eSessionId
+    joinAsPeerId
   }) {
     const params = toDataJson(transport);
-    const session = e2eSessionId ? e2e.getSession(e2eSessionId) : e2e.getSessionByCallId(callId);
+    const session = e2e.getSessionByCallId(callId);
     const joinArgs = session && channel === 'main' ? session.getJoinArgs() : undefined;
     let activeBlock = joinArgs?.e2eBlock;
     let update;
@@ -150,7 +148,7 @@ export function createTelegramGroupCallTransport(context, sharedE2e) {
   function sendGroupCallMessage(callId, options) {
     const session = e2e.getSessionByCallId(callId);
     if(session) {
-      return session.sendEncryptedMessage(options?.message ?? options);
+      return session.sendEncryptedMessage(options.message);
     }
     return invoke('appGroupCallsManager', 'sendGroupCallMessage', [callId, options]);
   }

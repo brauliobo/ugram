@@ -108,7 +108,7 @@ export const callMethods = {
         if(!hasRights) {
           return;
         }
-        call = (await backend.calls.createGroup({chatId})).call;
+        call = (await backend.calls.createGroup({peerId})).call;
       } else {
         call = chatFull.call;
       }

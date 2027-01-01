@@ -107,8 +107,7 @@ export default class GroupCallConnectionInstance extends CallConnectionInstanceB
             transport,
             muted: options.isMuted,
             video: options.joinVideo,
-            joinAsPeerId: options.joinAsPeerId,
-            e2eSessionId: options.e2eSessionId
+            joinAsPeerId: options.joinAsPeerId
         });
         if (joined.callId !== undefined && joined.callId !== this.groupCall.id) {
             this.groupCall.id = joined.callId;

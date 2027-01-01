@@ -858,23 +858,10 @@ export class AppGroupCallsManager extends AppManager {
             revoke
         });
     }
-    getGroupCallInputFromCall(call) {
-        if (call && call._ === 'inputGroupCall') {
-            return call;
-        }
-        if (call && call.id !== undefined) {
-            return {
-                _: 'inputGroupCall',
-                id: call.id,
-                access_hash: call.access_hash
-            };
-        }
-        return this.getGroupCallInput(call);
-    }
-    async startRecording(call, params = {}) {
+    async startRecording(id, params = {}) {
         const updates = await this.apiManager.invokeApi('phone.toggleGroupCallRecord', {
             start: true,
-            call: this.getGroupCallInputFromCall(call),
+            call: this.getGroupCallInput(id),
             video: params.recordVideo,
             video_portrait: params.videoPortrait === undefined ? params.videoHorizontal : params.videoPortrait,
             title: params.title || params.name || undefined
@@ -882,10 +869,10 @@ export class AppGroupCallsManager extends AppManager {
         this.apiUpdatesManager.processUpdateMessage(updates);
         return updates;
     }
-    async stopRecording(call) {
+    async stopRecording(id) {
         const updates = await this.apiManager.invokeApi('phone.toggleGroupCallRecord', {
             start: false,
-            call: this.getGroupCallInputFromCall(call)
+            call: this.getGroupCallInput(id)
         });
         this.apiUpdatesManager.processUpdateMessage(updates);
         return updates;
