@@ -407,12 +407,8 @@ export class World extends Entities {
   }
 
   messageView(viewerId, message) {
-<<<<<<< HEAD
-    const {id, peer, fromId, date, post, action, entities, editDate, groupedId, fwdFrom, replyMarkup, richMessage} = message;
+    const {id, peer, fromId, date, post, action, entities, editDate, groupedId, fwdFrom, replyMarkup, richMessage, savedPeerId, suggestedPost} = message;
     const media = pollMediaView(this, viewerId, message);
-=======
-    const {id, peer, fromId, date, post, action, media, entities, editDate, groupedId, fwdFrom, replyMarkup, savedPeerId, suggestedPost} = message;
->>>>>>> 7846df0 (tests: telegramApi: support Saved Messages dialogs, monoforum direct messages, and suggested posts)
     const replyTo = replyHeaderView(message);
     const reactions = reactionsView(this, viewerId, message);
     const out = fromId === viewerId && !post;

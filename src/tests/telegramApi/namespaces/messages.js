@@ -381,8 +381,6 @@ export default {
       cache_time: 60,
       users: []
     };
-<<<<<<< HEAD
-<<<<<<< HEAD
   },
 
   'messages.getSponsoredMessages'({peer}, context) {
@@ -398,43 +396,6 @@ export default {
       };
     }
     return {_: 'messages.sponsoredMessagesEmpty', pFlags: {}};
-  },
-
-  'messages.viewSponsoredMessage'() {
-    return true;
-  },
-
-  'messages.clickSponsoredMessage'() {
-    return true;
-  },
-
-  'messages.getSavedHistory'() {
-    return {_: 'messages.messages', messages: [], topics: [], chats: [], users: []};
-  },
-
-  'messages.getSavedDialogs'({offset_date = 0, offset_id = 0, limit = 100}, {world, me}) {
-    const account = world.account(me);
-    const savedByPeer = new Map();
-    for(const message of account.messages) {
-      if(!message.savedPeer) continue;
-      const key = peerKey(message.savedPeer);
-      const prev = savedByPeer.get(key);
-      if(!prev || message.id > prev.topMessage.id) {
-        savedByPeer.set(key, {peer: message.savedPeer, topMessage: message});
-      }
-    }
-    const ordered = [...savedByPeer.values()]
-      .filter((entry) => (!offset_id || entry.topMessage.id < offset_id) && (!offset_date || entry.topMessage.date < offset_date))
-      .sort((a, b) => b.topMessage.id - a.topMessage.id);
-    const sliced = ordered.slice(0, limit);
-    const messages = sliced.map((entry) => world.messageView(me, entry.topMessage));
-    const peers = sliced.map((entry) => entry.peer);
-    return {
-      _: 'messages.savedDialogs',
-      dialogs: sliced.map((entry) => ({_: 'savedDialog', pFlags: {}, peer: entry.peer, top_message: entry.topMessage.id})),
-      messages,
-      ...world.peersIn(me, peers, messages)
-    };
   },
 
   'messages.getCommonChats'({user_id, max_id = 0, limit = 100}, {world, me, error}) {
