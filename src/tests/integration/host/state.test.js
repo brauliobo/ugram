@@ -1,8 +1,7 @@
 import {chatWithBob} from '../chat';
 
 it('persists settings through host.state, notifies subscribers, and keeps mirror object identity', async() => {
-  const {user} = await chatWithBob();
-  const {default: host} = await import('@/host');
+  const {user, host} = await chatWithBob();
 
   await user.see('.chatlist-chat .dialog-subtitle', 'Hello Alice');
   await user.see('.chatlist-chat .dialog-subtitle', 'Hello Alice');

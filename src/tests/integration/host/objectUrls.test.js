@@ -1,9 +1,7 @@
 import {chatWithBob} from '../chat';
 
 it('creates, pins, touches and releases shared object URLs through host.objectUrls', async() => {
-  await chatWithBob();
-  const {default: host} = await import('@/host');
-  const {pinObjectURL, touchSharedObjectURL} = await import('@helpers/objectUrl');
+  const {host, app: {pinObjectURL, touchSharedObjectURL}} = await chatWithBob();
 
   const updates = [];
   const off = host.objectUrls.onUpdated((update) => updates.push(update));

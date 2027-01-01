@@ -1,8 +1,7 @@
 import {chatWithBob} from '../chat';
 
 it('enables, verifies, changes and disables passcode lock and encrypts stored data via host.security', async() => {
-  const {user} = await chatWithBob();
-  const {default: host} = await import('@/host');
+  const {user, host} = await chatWithBob();
 
   await user.see('.chatlist-chat .dialog-subtitle', 'Hello Alice');
   expect(await host.security.isLocked()).toBe(false);

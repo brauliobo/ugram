@@ -1,8 +1,7 @@
 import {chatWithBob, openChat} from '../chat';
 
 it('tracks open tab state and chat peer ids through host.tabs', async() => {
-  const {user, bob} = await chatWithBob();
-  const {default: host, HOST_EVENTS} = await import('@/host');
+  const {user, bob, host, HOST_EVENTS} = await chatWithBob();
 
   const updated = new Promise((resolve) => {
     const off = host.events.on(HOST_EVENTS.NOTIFICATION_COUNT_UPDATE, () => {

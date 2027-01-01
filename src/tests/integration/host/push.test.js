@@ -1,8 +1,7 @@
 import {chatWithBob} from '../chat';
 
 it('registers and unregisters WebPush devices and delivers notificationBuild events via host.push', async() => {
-  const {server, user, alice, bob} = await chatWithBob();
-  const {default: host, HOST_EVENTS} = await import('@/host');
+  const {server, user, alice, bob, host, HOST_EVENTS} = await chatWithBob();
 
   await user.see('.chatlist-chat .dialog-subtitle', 'Hello Alice');
   expect(await host.push.isRegistered()).toBe(false);

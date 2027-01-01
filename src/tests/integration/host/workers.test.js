@@ -1,8 +1,7 @@
 import {chatWithBob, openChat} from '../chat';
 
 it('runs worker intervals and service-worker checks through host.workers', async() => {
-  const {user} = await chatWithBob();
-  const {default: host} = await import('@/host');
+  const {user, host} = await chatWithBob();
 
   await openChat(user, 'Bob');
 
