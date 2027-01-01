@@ -160,9 +160,10 @@ export default class PopupBoost extends PopupPeer {
             const handleErrorType = (type) => {
                 if (type === 'PREMIUM_ACCOUNT_REQUIRED') {
                     showPremiumNeeded();
-                } /*  else if(type === 'BOOST_NOT_MODIFIED') {
-                  showAlreadyBoosting();
-                } */
+                }
+                else if (type === 'BOOST_NOT_MODIFIED') {
+                    showAlreadyBoosting();
+                }
                 else if (type.includes('FLOOD_WAIT')) {
                     const wait = +type.split('_')[2];
                     confirmationPopup({
@@ -173,9 +174,9 @@ export default class PopupBoost extends PopupPeer {
                             langKey: 'OK',
                             isCancel: true
                         }
-                    });
+                    }).catch(() => {});
                 }
-                else if (type === 'PREMIUM_GIFTED_NOT_ALLOWED') {
+                else if (type === 'PREMIUM_GIFTED_NOT_ALLOWED' || type === 'PREMIUM_GIFTED_USERS') {
                     confirmationPopup({
                         titleLangKey: 'CantBoostWithGiftedPremium',
                         descriptionLangKey: 'CantBoostWithGiftedPremiumDescription',
@@ -183,7 +184,7 @@ export default class PopupBoost extends PopupPeer {
                             langKey: 'OK',
                             isCancel: true
                         }
-                    });
+                    }).catch(() => {});
                 }
             };
             const showPremiumNeeded = () => {
@@ -195,18 +196,18 @@ export default class PopupBoost extends PopupPeer {
                     }
                 }).then(() => {
                     PopupPremium.show();
-                });
+                }, () => {});
             };
-            // const showAlreadyBoosting = () => {
-            //   confirmationPopup({
-            //     titleLangKey: 'Boost.Already',
-            //     descriptionLangKey: 'Boost.AlreadyDescription',
-            //     button: {
-            //       langKey: 'OK',
-            //       isCancel: true
-            //     }
-            //   });
-            // };
+            const showAlreadyBoosting = () => {
+              confirmationPopup({
+                titleLangKey: 'Boost.Already',
+                descriptionLangKey: 'Boost.AlreadyDescription',
+                button: {
+                  langKey: 'OK',
+                  isCancel: true
+                }
+              }).catch(() => {});
+            };
             const onClick = async (e) => {
                 var _a;
                 cancelEvent(e);

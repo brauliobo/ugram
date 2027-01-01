@@ -3,9 +3,13 @@ import {i18n} from '@lib/langPack';
 import {avatarNew} from '@components/avatarNew';
 import {copyTextToClipboard} from '@helpers/clipboard';
 import {formatSystemDateTimestamp} from '@helpers/date';
+import PopupElement from '@components/popups';
+import PopupBoost from '@components/popups/boost';
+import PopupBoostsViaGifts from '@components/popups/boostsViaGifts';
 import {toastNew} from '@components/toast';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import backend from '@backend';
+import {ChatRight} from '@backend/model';
 
 function createSection(titleText) {
   const container = document.createElement('div');
@@ -55,8 +59,12 @@ function appendRow(list, boost, middleware) {
 }
 
 export function CPrepaidGiveaway({giveaway, clickable = false}) {
-  const row = document.createElement('div');
+  const row = document.createElement(clickable ? 'button' : 'div');
+  if(clickable) {
+    row.type = 'button';
+  }
   row.className = `row row-with-padding${clickable ? ' row-clickable' : ''}`;
+  row.dataset.testid = 'boosts-prepaid-giveaway';
   const title = document.createElement('span');
   title.className = 'row-title text-bold';
   title.textContent = i18n(giveaway.stars ? 'Stars' : 'BoostingGiveawayMsgInfoPlural1', [giveaway.stars || giveaway.quantity]).textContent;
@@ -64,6 +72,9 @@ export function CPrepaidGiveaway({giveaway, clickable = false}) {
   subtitle.className = 'row-subtitle';
   subtitle.textContent = i18n(giveaway.stars ? 'Giveaway.Prepaid.For' : 'Giveaway.Prepaid.Subtitle', [giveaway.quantity, giveaway.months]).textContent;
   row.append(title, subtitle);
+  if(typeof clickable === 'function') {
+    row.onclick = clickable;
+  }
   return row;
 }
 
@@ -74,6 +85,7 @@ export default class AppBoostsTab extends SliderSuperTabEventable {
     this.setTitle('Boosts');
     const content = document.createElement('div');
     content.className = 'boosts-content';
+    content.dataset.testid = 'boosts-tab-content';
     this.scrollable.append(content);
     void this.loadBoosts(peerId, content);
   }
@@ -95,13 +107,16 @@ export default class AppBoostsTab extends SliderSuperTabEventable {
     }
 
     try {
-      const [status, result] = await Promise.all([
+      const [status, result, isBroadcast, canPost] = await Promise.all([
         backend.payments.getBoostsStatus(peerId),
-        backend.payments.getBoostsList({peerId, offset: '', limit: 20, gifts: false})
+        backend.payments.getBoostsList({peerId, offset: '', limit: 20, gifts: false}),
+        backend.peers.isBroadcast(peerId),
+        backend.chats.hasRights(peerId.toChatId(), ChatRight.POST_MESSAGES)
       ]);
       clearTimeout(loadingTimer);
       if(!middleware()) return;
 
+      const canCreateGiveaway = !!(isBroadcast && canPost);
       const fragment = document.createDocumentFragment();
       const overviewSection = createSection(i18n('BoostsLevel', [status.level || 0]).textContent);
       const grid = document.createElement('div');
@@ -136,6 +151,47 @@ export default class AppBoostsTab extends SliderSuperTabEventable {
       }
       fragment.append(overviewSection.container);
 
+      const actionsSection = createSection();
+      const boostBtn = document.createElement('button');
+      boostBtn.type = 'button';
+      boostBtn.className = 'btn-primary btn-transparent primary';
+      boostBtn.dataset.testid = 'boosts-boost-button';
+      boostBtn.textContent = i18n(isBroadcast ? 'BoostChannel' : 'BoostGroup').textContent;
+      boostBtn.onclick = () => PopupElement.createPopup(PopupBoost, peerId);
+      actionsSection.body.append(boostBtn);
+      if(canCreateGiveaway) {
+        const giveawayBtn = document.createElement('button');
+        giveawayBtn.type = 'button';
+        giveawayBtn.className = 'btn-primary btn-transparent primary';
+        giveawayBtn.dataset.testid = 'boosts-via-gifts-button';
+        giveawayBtn.textContent = i18n('BoostsViaGifts.Title').textContent;
+        giveawayBtn.onclick = () => PopupElement.createPopup(
+          PopupBoostsViaGifts,
+          peerId,
+          undefined,
+          () => void this.loadBoosts(peerId, content)
+        ).show();
+        actionsSection.body.append(giveawayBtn);
+      }
+      fragment.append(actionsSection.container);
+
+      const prepaidGiveaways = backend.model.peer.prepaidGiveaways(status);
+      if(canCreateGiveaway && prepaidGiveaways?.length) {
+        const prepaidSection = createSection(i18n('Giveaway.Prepaid', [prepaidGiveaways.length]).textContent);
+        prepaidGiveaways.forEach((giveaway) => {
+          prepaidSection.body.append(CPrepaidGiveaway({
+            giveaway,
+            clickable: () => PopupElement.createPopup(
+              PopupBoostsViaGifts,
+              peerId,
+              giveaway,
+              () => void this.loadBoosts(peerId, content)
+            ).show()
+          }));
+        });
+        fragment.append(prepaidSection.container);
+      }
+
       const listSection = createSection(i18n('Boosts').textContent);
       const list = document.createElement('div');
       list.className = 'boosts-users-list';
@@ -153,7 +209,9 @@ export default class AppBoostsTab extends SliderSuperTabEventable {
         const more = document.createElement('button');
         more.type = 'button';
         more.className = 'btn btn-primary btn-transparent primary';
-        more.textContent = i18n('BoostingShowMoreBoosts').textContent;
+        more.dataset.testid = 'boosts-show-more';
+        const remaining = Math.max(1, (result.count ?? list.childElementCount) - list.childElementCount);
+        more.textContent = i18n('BoostingShowMoreBoosts', [remaining]).textContent;
         more.onclick = async() => {
           if(more.disabled || !nextOffset) return;
           more.disabled = true;
@@ -167,6 +225,8 @@ export default class AppBoostsTab extends SliderSuperTabEventable {
             if(!nextOffset) {
               more.remove();
             } else {
+              const left = Math.max(1, (next.count ?? result.count ?? list.childElementCount) - list.childElementCount);
+              more.textContent = i18n('BoostingShowMoreBoosts', [left]).textContent;
               more.disabled = false;
             }
           } catch{

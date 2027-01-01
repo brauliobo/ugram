@@ -151,11 +151,15 @@ export async function onGiveawayClick(message) {
     ] : []),
     ...(!subsubtitleAtTop ? [document.createElement('br'), document.createElement('br'), subsubtitle] : [])
   ].filter(Boolean));
-  await confirmationPopup({
-    button: isWinner ? {langKey: 'BoostingGiveawayViewPrize'} : {isCancel: true, langKey: 'OK'},
-    description,
-    titleLangKey: isResults ? 'BoostingGiveawayEnd' : 'BoostingGiveAwayAbout'
-  });
+  try {
+    await confirmationPopup({
+      button: isWinner ? {langKey: 'BoostingGiveawayViewPrize'} : {isCancel: true, langKey: 'OK'},
+      description,
+      titleLangKey: isResults ? 'BoostingGiveawayEnd' : 'BoostingGiveAwayAbout'
+    });
+  } catch{
+    return;
+  }
   if(isWinner)
     PopupElement.createPopup(PopupGiftLink, infoStatus.giftCodeSlug);
 }

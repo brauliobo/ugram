@@ -8,6 +8,10 @@ export default class AppPaymentsManager extends AppManager {
     constructor() {
         super(...arguments);
         this.starsRevenueStats = new Map();
+        this.starsBalanceVersion = 0;
+        this.starsTonBalanceVersion = 0;
+        this.pendingStarsBalance = undefined;
+        this.pendingStarsTonBalance = undefined;
         this.saveStarsStatus = (starsStatus) => {
             var _a;
             this.appPeersManager.saveApiPeers(starsStatus);
@@ -42,8 +46,19 @@ export default class AppPaymentsManager extends AppManager {
         };
         this.onUpdateStarsBalance = (update) => {
             const isTon = update.balance._ === 'starsTonAmount';
+            if(isTon) {
+                ++this.starsTonBalanceVersion;
+                this.pendingStarsTonBalance = update.balance;
+            } else {
+                ++this.starsBalanceVersion;
+                this.pendingStarsBalance = update.balance;
+            }
             const starsStatus = isTon ? this.starsStatusTon : this.starsStatus;
-            if (!starsStatus || starsStatus instanceof Promise) {
+            if(!starsStatus || starsStatus instanceof Promise) {
+                this.rootScope.dispatchEvent('stars_balance', {
+                    balance: formatStarsAmount(update.balance),
+                    ton: isTon
+                });
                 return;
             }
             this.updateLocalStarsBalance(update.balance);
@@ -281,31 +296,45 @@ export default class AppPaymentsManager extends AppManager {
         if (overwrite) {
             this.starsStatus = undefined;
         }
-        return (_a = this.starsStatus) !== null && _a !== void 0 ? _a : (this.starsStatus = this.apiManager.invokeApiSingleProcess({
+        if (this.starsStatus) {
+            return this.starsStatus;
+        }
+        const startVersion = this.starsBalanceVersion;
+        return this.starsStatus = this.apiManager.invokeApiSingleProcess({
             method: 'payments.getStarsStatus',
             params: {
                 peer: this.appPeersManager.getInputPeerById(this.rootScope.myId)
             },
             processResult: (starsStatus) => {
+                if (this.starsBalanceVersion !== startVersion && this.pendingStarsBalance) {
+                    starsStatus.balance = this.pendingStarsBalance;
+                }
                 return this.starsStatus = this.saveStarsStatus(starsStatus);
             }
-        }));
+        });
     }
     getStarsStatusTon(overwrite) {
         var _a;
         if (overwrite) {
             this.starsStatusTon = undefined;
         }
-        return (_a = this.starsStatusTon) !== null && _a !== void 0 ? _a : (this.starsStatusTon = this.apiManager.invokeApiSingleProcess({
+        if (this.starsStatusTon) {
+            return this.starsStatusTon;
+        }
+        const startVersion = this.starsTonBalanceVersion;
+        return this.starsStatusTon = this.apiManager.invokeApiSingleProcess({
             method: 'payments.getStarsStatus',
             params: {
                 peer: this.appPeersManager.getInputPeerById(this.rootScope.myId),
                 ton: true
             },
             processResult: (starsStatus) => {
+                if (this.starsTonBalanceVersion !== startVersion && this.pendingStarsTonBalance) {
+                    starsStatus.balance = this.pendingStarsTonBalance;
+                }
                 return this.starsStatusTon = this.saveStarsStatus(starsStatus);
             }
-        }));
+        });
     }
     getStarsTransactions(offset = '', inbound, ton, peerId = this.rootScope.myId) {
         return this.apiManager.invokeApiSingleProcess({

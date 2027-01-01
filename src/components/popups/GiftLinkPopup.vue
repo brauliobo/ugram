@@ -41,7 +41,7 @@ function t(key, args) {
 async function apply() {
   error.value = undefined;
   try {
-    if(!inChat.value && !isUsed.value) await props.controller.applyGiftCode();
+    if(!inChat.value && !isUsed.value) await props.popupProps.onApply?.();
     else props.controller.requestClose();
   } catch(reason) {
     error.value = reason?.message || String(reason);
@@ -53,11 +53,11 @@ async function share() {
     error.value = t('BoostingOnlyRecipientCode');
     return;
   }
-  await props.controller.shareGiftLink(url.value);
+  await props.popupProps.onShare?.(url.value);
   props.controller.requestClose();
 }
 
-onBeforeUnmount(() => props.controller.dispose?.());
+onBeforeUnmount(() => props.popupProps.onDispose?.());
 </script>
 
 <template lang="pug">
@@ -81,7 +81,7 @@ div.popup-gift-link-wrapper(data-testid="gift-link-popup")
       dt {{ t('BoostingDate') }}
       dd {{ checkedGiftCode?.date ? toPlainText(formatFullSentTime(checkedGiftCode.date, undefined, true)) : '' }}
   p.popup-gift-link-share(v-if="!inChat || !isUsed")
-    Button(variant="ghost" size="sm" @click="share") {{ isUsed ? t('BoostingUsedLinkDate', [toPlainText(formatFullSentTime(codeDetails.usedAt, undefined, true))]) : t(toId ? 'Giveaway.SendLinkToFriend' : 'Giveaway.SendLinkToAnyone') }}
+    Button(variant="ghost" size="sm" @click="share") {{ isUsed ? t('BoostingUsedLinkDate', [toPlainText(formatFullSentTime(codeDetails.usedAt, undefined, true))]) : t(toId ? 'Giveaway.SendLinkToFriend' : 'Giveaway.SendLinkToAnyone', ['']) }}
   p.popup-gift-link-error(v-if="displayError" role="alert") {{ displayError }}
   div.popup-gift-link-footer
     Button.popup-close(variant="subtle" size="md" icon="close" icon-only :aria-label="t('Close')" @click="props.controller.requestClose()")

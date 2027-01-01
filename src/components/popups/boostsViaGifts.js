@@ -8,7 +8,7 @@ export default class PopupBoostsViaGifts {
   }
 
   show(...args) {
-    this.legacy.show(...args);
+    this.showPromise ??= this.legacy.show(...args);
     return this;
   }
 

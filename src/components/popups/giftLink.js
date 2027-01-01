@@ -38,6 +38,9 @@ export default class PopupGiftLink {
       isInChat: this.isInChat,
       slug: this.slug,
       stack: this.stack,
+      onApply: () => this.applyGiftCode(),
+      onShare: (url) => this.shareGiftLink(url),
+      onDispose: () => this.dispose(),
       ...patch
     };
   }
