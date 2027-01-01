@@ -17,13 +17,7 @@ import isObject from '@helpers/object/isObject';
 import AppStorage from '@lib/storage';
 import {getCurrentAccount} from '@lib/accounts/getCurrentAccount';
 import {getUserPreferencesPort} from '@lib/userPreferencesPort';
-import {
-  clearAccountLocalCache,
-  getColdStartHydrationPromise,
-  hasColdStartHydrationPromise,
-  hydrateColdStart,
-  setColdStartHydrationPromise
-} from '@/ugram/storage/localCacheHydrator';
+import {clearAccountLocalCache, startColdStartHydration} from '@/ugram/storage/localCacheHydrator';
 const TEST_MULTI_MIGRATION = false;
 const REFRESH_EVERY = 24 * 60 * 60 * 1000; // 1 day
 // const REFRESH_EVERY = 1e3;
@@ -423,29 +417,6 @@ async function applyBuildVersionToStorage() {
 let currentAccountStatePromise;
 let allAccountsStatePromise;
 
-function startColdStartHydration(currentAccount, currentState, coldStartTargets) {
-    if(typeof window === 'undefined' || hasColdStartHydrationPromise() || !coldStartTargets) {
-        return;
-    }
-    try {
-        if(currentState && !currentState.userId) {
-            return;
-        }
-        if(currentState?.resetStorages?.has('dialogs')) {
-            return;
-        }
-        setColdStartHydrationPromise(Promise.resolve().then(() => {
-            return hydrateColdStart({
-                accountNumber: currentAccount,
-                peersStore: coldStartTargets.peersStore,
-                dialogsStore: coldStartTargets.dialogsStore
-            });
-        }).catch(() => {}));
-    } catch(_error) {
-        // Non-blocking best-effort cold-start hydration
-    }
-}
-
 function initStateLoading(options = {}) {
     if(allAccountsStatePromise) {
         return;
@@ -529,7 +500,6 @@ function initStateLoading(options = {}) {
     })();
 }
 
-export {getColdStartHydrationPromise};
 export function loadStateForCurrentAccountOnce(options) {
     initStateLoading(options);
     return currentAccountStatePromise;

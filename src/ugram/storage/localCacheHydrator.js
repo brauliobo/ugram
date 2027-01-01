@@ -31,12 +31,11 @@ export function getColdStartHydrationPromise() {
   return coldStartHydrationPromise || Promise.resolve();
 }
 
-export function setColdStartHydrationPromise(promise) {
-  coldStartHydrationPromise = promise;
-}
-
-export function hasColdStartHydrationPromise() {
-  return Boolean(coldStartHydrationPromise);
+export function startColdStartHydration(accountNumber, state, targets) {
+  if(typeof window === 'undefined' || coldStartHydrationPromise || !targets) return;
+  if((state && !state.userId) || state?.resetStorages?.has('dialogs')) return;
+  const {peersStore, dialogsStore} = targets;
+  coldStartHydrationPromise = hydrateColdStart({accountNumber, peersStore, dialogsStore});
 }
 
 function scheduleAfterIdle(callback) {
