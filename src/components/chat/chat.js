@@ -3,7 +3,7 @@ import EventListenerBase from '@helpers/eventListenerBase';
 import {logger, LogTypes} from '@lib/logger';
 import appSidebarRight, {RIGHT_COLUMN_ACTIVE_CLASSNAME} from '@components/sidebarRight';
 import {applyProfileElements} from '@components/sidebarRight/tabs/sharedMediaTab';
-import {splitFullMid} from '@components/chat/bubbles';
+import {splitFullMid} from '@components/chat/bubbles/shared';
 import {AppPrivateSearchTab} from '@components/solidJsTabs/tabs';
 import mediaSizes from '@helpers/mediaSizes';
 import noop from '@helpers/noop';
@@ -284,15 +284,6 @@ export default class Chat extends EventListenerBase {
 
   setPeer(options) {
     const {peerId, threadId, monoforumThreadId, messages, type} = options;
-    if(!peerId) {
-      this.inited = undefined;
-    } else if(!this.inited) {
-      if(this.init) {
-        this.init();
-        this.init = null;
-      }
-      this.inited = true;
-    }
     const samePeer = this.appImManager.isSamePeer(this, options);
     if(!samePeer) {
       this.appImManager.dispatchEvent('peer_changing', this);

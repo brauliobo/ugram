@@ -1,3 +1,4 @@
+import * as chatView from '@components/chat/chat/view';
 import Chat from '@components/chat/chat';
 import {ChatType} from '@components/chat/chatType';
 import mountChatPreviewBackground from '@components/popups/chatPreviewBackground';
@@ -34,6 +35,7 @@ export function createChatPreviewSession({backgroundHost, chatHost, controller, 
   chatHost.append(chat.container);
 
   applyGeometry();
+  chat.init(chatView);
   chat.setPeer({
     peerId: options.peerId,
     threadId: options.threadId,

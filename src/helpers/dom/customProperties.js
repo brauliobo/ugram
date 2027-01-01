@@ -5,11 +5,8 @@ export class CustomProperties {
     constructor() {
         this.resetCache = () => {
             this.computedStyle = undefined;
-            const cache = this.cache;
+            this.nightComputedStyle = undefined;
             this.cache = {};
-            for (const i in cache) {
-                this.getProperty(i);
-            }
         };
         this.cache = {};
         this.nightElement = document.createElement('div');

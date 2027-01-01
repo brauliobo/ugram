@@ -1,4 +1,3 @@
-import ChatPreviewPopup from '@components/popups/ChatPreviewPopup.vue';
 import {createVuePopup} from '@components/popups/vuePopupLifecycle';
 import {VueRegionMode} from '@/vue';
 import mediaSizes from '@helpers/mediaSizes';
@@ -11,9 +10,10 @@ export const CHAT_PREVIEW_POPUP_KIND = Symbol('chat-preview-popup');
 
 let activePopup;
 
-export default function showChatPreviewPopup(options) {
+export default async function showChatPreviewPopup(options) {
   if(!options.peerId || options.peerId === NULL_PEER_ID) return;
 
+  const {default: ChatPreviewPopup} = await import('@components/popups/ChatPreviewPopup.vue');
   activePopup?.hide();
   const popup = createVuePopup({
     animateApp: mediaSizes.isMobile,

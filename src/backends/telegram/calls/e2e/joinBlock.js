@@ -1,6 +1,3 @@
-import {randomBytes} from '@lib/calls/e2e/crypto';
-import {PrivateKey} from '@lib/calls/e2e/keys';
-
 export function isDirectGroupCallInput(input) {
   return input?._ === 'inputGroupCall';
 }
@@ -46,10 +43,15 @@ export function createJoinBlockBuilder({worker, invoke, selfUserId, getRef}) {
   let currentJoinBlock;
 
   async function buildJoinBlock() {
-    const updates = await invoke('appCallsManager', 'getGroupCallChainBlocks', [getRef(), 0, -1, 1]);
+    const [updates, {ensureCryptoReady, randomBytes}, {PrivateKey}] = await Promise.all([
+      invoke('appCallsManager', 'getGroupCallChainBlocks', [getRef(), 0, -1, 1]),
+      import('@lib/calls/e2e/crypto'),
+      import('@lib/calls/e2e/keys')
+    ]);
     await invoke('apiUpdatesManager', 'processUpdateMessage', [updates]);
     const blocks = extractBlocksFromUpdates(updates);
     const lastBlock = blocks.length ? blocks[blocks.length - 1] : undefined;
+    await ensureCryptoReady();
     if(!seed) {
       seed = randomBytes(32);
       const tempSk = PrivateKey.fromSeed(seed);

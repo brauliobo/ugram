@@ -2,7 +2,6 @@ import MovablePanel from '@helpers/movablePanel';
 import PopupElement from '@components/popups';
 import {mountVueRegion} from '@/vue';
 import PrivateCallPopup from '@/vue/call/PrivateCallPopup.vue';
-import showCallSettingsPopup from '@components/call/settingsPopup';
 import '@components/call/call.scss';
 
 const MIN_WIDTH = 400;
@@ -26,7 +25,10 @@ export default class PopupCall extends PopupElement {
         instance,
         middleware: this.middlewareHelper.get(),
         onClose: () => this.hide(),
-        onOpenSettings: () => showCallSettingsPopup({mode: 'p2p', instance})
+        onOpenSettings: async() => {
+          const {default: showCallSettingsPopup} = await import('@components/call/settingsPopup');
+          showCallSettingsPopup({mode: 'p2p', instance});
+        }
       },
       target: host
     });

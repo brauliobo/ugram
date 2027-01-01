@@ -1,5 +1,5 @@
 import {providerRoot} from './src/startup/provider.mjs';
-import {defineConfig} from 'vite';
+import {defineConfig, normalizePath} from 'vite';
 import vuePlugin from '@vitejs/plugin-vue';
 import * as vueCompilerSfc from '@vue/compiler-sfc';
 import handlebars from 'vite-plugin-handlebars';
@@ -117,8 +117,37 @@ const VUE_VAPOR_RUNTIME = resolve(
     : 'node_modules/vue/dist/vue.runtime-with-vapor.esm-browser.prod.js'
 );
 
+const startupChunks = new Map();
+const startupPhases = [
+  ['main', 'src/startup/main.js'],
+  ['account', 'src/lib/apiManagerProxy.js', `${providerRoot}/pageAccount.js`],
+  ['application', 'src/index.js'],
+  ['messaging', 'src/pages/bootstrapIm.js']
+];
+
 export default defineConfig({
   plugins: [
+    {
+      name: 'startup-chunks',
+      apply: 'build',
+      buildEnd(error) {
+        startupChunks.clear();
+        if(error) return;
+        const dependencies = (...entries) => {
+          const ids = new Set(entries.map((entry) => normalizePath(resolve(rootDir, entry))));
+          for(const id of ids) {
+            for(const dependency of this.getModuleInfo(id)?.importedIds || []) ids.add(dependency);
+          }
+          return ids;
+        };
+        const shell = dependencies('src/startup/shellHost.js');
+        for(const [phase, ...entries] of startupPhases) {
+          for(const id of dependencies(...entries)) {
+            if(!startupChunks.has(id)) startupChunks.set(id, shell.has(id) ? `shared-${phase}` : phase);
+          }
+        }
+      }
+    },
     {
       name: 'app-assets',
       config: () => ({define: {'import.meta.env.APP_ASSETS': 'true'}}),
@@ -217,7 +246,8 @@ export default defineConfig({
               name: 'vendor-vue',
               test: /node_modules[\\/]@?vue/,
               priority: 40
-            }
+            },
+            {name: (id) => startupChunks.get(id)}
           ]
         }
       }

@@ -23,7 +23,6 @@ import noop from '@helpers/noop';
 import appSidebarRight from '@components/sidebarRight';
 import pause from '@helpers/schedulers/pause';
 import namedPromises from '@helpers/namedPromises';
-import {openInstantViewInAppBrowser} from '@components/browser';
 import {AppMyStoriesTab} from '@components/solidJsTabs/tabs';
 import showAddBotToChat from '@components/popups/addBotToChat';
 import {isBarePeerMessageLink, openPeerProfile, openPeerProfileByUsername} from '@components/chat/userProfileRouting';
@@ -451,7 +450,8 @@ export function createLinkHandlers(processor) {
       }
     },
 
-    processInstantViewLink: (link) => {
+    processInstantViewLink: async(link) => {
+      const {openInstantViewInAppBrowser} = await import('@components/browser');
       openInstantViewInAppBrowser({
         url: link.url
       });

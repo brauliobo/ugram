@@ -3,7 +3,7 @@ import appSidebarRight, {RIGHT_COLUMN_ACTIVE_CLASSNAME} from '@components/sideba
 import mediaSizes, {ScreenSize} from '@helpers/mediaSizes';
 import {getPeer} from '@stores/peers';
 import Chat from '@components/chat/chat';
-import {PEER_CHANGED_ERROR} from '@components/chat/bubbles/shared';
+import {PEER_CHANGED_ERROR, splitFullMid} from '@components/chat/bubbles/shared';
 import {ChatType} from '@components/chat/chatType';
 import {doubleRaf, fastRaf, scheduleIdle} from '@helpers/schedulers';
 import {dispatchHeavyAnimationEvent} from '@hooks/useHeavyAnimationCheck';
@@ -20,7 +20,6 @@ import {setChatMediaSuspended} from '@helpers/idleSuspension';
 import liteMode from '@helpers/liteMode';
 import {setAppState} from '@stores/appState';
 import {buildChatRouteFromPeer} from '@helpers/appRouter';
-import {splitFullMid} from '@components/chat/bubbles';
 import noop from '@helpers/noop';
 import {
   APP_TABS,
@@ -204,15 +203,9 @@ export const chatSwitchingMethods = {
     this.updateStatus();
   },
 
-  ensureChatInited(chat) {
-    if(!chat || chat.inited) {
-      return;
-    }
-    if(chat.init) {
-      chat.init();
-      chat.init = null;
-    }
-    chat.inited = true;
+  async loadChatView() {
+    this.chatViewPromise ??= import('@components/chat/chat/view');
+    this.chatView = await this.chatViewPromise;
   },
 
   destroyStandbyChat() {
@@ -226,16 +219,16 @@ export const chatSwitchingMethods = {
     if(this.standbyChatTimer || !this.chatsContainer) {
       return;
     }
-    this.standbyChatTimer = scheduleIdle(() => {
+    this.standbyChatTimer = scheduleIdle(async() => {
+      if(!this.chatView) await this.loadChatView();
       this.standbyChatTimer = undefined;
       if(!this.chatsContainer) {
         return;
       }
       // First pre-init the primary empty chat if the user hasn't opened any chat yet.
       const primary = this.chats[0];
-      if(primary && !primary.inited && !primary.peerId) {
-        this.ensureChatInited(primary);
-        this.scheduleStandbyChatPrewarm();
+      if(primary && !primary.bubbles) {
+        primary.init(this.chatView);
         return;
       }
       // Then keep one blank, pre-initialized standby Chat ready for the next cold top-level switch.
@@ -244,7 +237,7 @@ export const chatSwitchingMethods = {
         standby.container.classList.add('is-warm-parked');
         this.chatsContainer.append(standby.container);
         try {
-          this.ensureChatInited(standby);
+          standby.init(this.chatView);
           this.standbyChat = standby;
         } catch(_err) {
           standby.container.remove();
@@ -299,7 +292,7 @@ export const chatSwitchingMethods = {
   canParkWarmChat(chat) {
     return !!(
       chat &&
-      chat.inited &&
+      chat.bubbles &&
       chat.peerId &&
       chat.type === ChatType.Chat &&
       !chat.query &&
@@ -559,7 +552,9 @@ export const chatSwitchingMethods = {
 
   async setPeer(options = {}, animate) {
     options.peerId ??= NULL_PEER_ID;
-    options.peerId = await this.resolvePeerMigratedTo(options.peerId);
+    const migrated = this.resolvePeerMigratedTo(options.peerId);
+    if(options.peerId && !this.chatView) await this.loadChatView();
+    options.peerId = await migrated;
     const {peerId} = options;
     // * replenish `min` peer
     if(peerId && options.stack) {
@@ -726,6 +721,7 @@ export const chatSwitchingMethods = {
       }
       let result;
       try {
+        if(peerId && !chat.bubbles) chat.init(this.chatView);
         result = await chat.setPeer(options);
       } catch(err) {
         setPeerFailed = true;
@@ -796,7 +792,7 @@ export const chatSwitchingMethods = {
     const oldChat = this.chat;
     this.flushPendingWarmParkChat(oldChat);
     let chat = oldChat;
-    if(oldChat.inited && oldChat.peerId) { // * reuse an empty pre-inited chat
+    if(oldChat.bubbles && oldChat.peerId) { // * reuse an empty pre-inited chat
       chat = this.createNewChat();
     }
     if(chat !== oldChat && oldChat.peerId) {

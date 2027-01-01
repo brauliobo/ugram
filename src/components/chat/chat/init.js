@@ -1,21 +1,14 @@
 import {APP_TABS} from '@lib/appImManager';
 import appSidebarRight from '@components/sidebarRight';
-import ChatBubbles from '@components/chat/bubbles';
 import ChatContextMenu from '@components/chat/contextMenu';
-import ChatInput from '@components/chat/input';
 import ChatSelection from '@components/chat/selection';
-import ChatTopbar from '@components/chat/topbar';
-import ChatTopicsBar from '@components/chat/topicsBar';
 import mediaSizes, {ScreenSize} from '@helpers/mediaSizes';
 import IS_TOUCH_SUPPORTED from '@environment/touchSupport';
 import animationIntersector from '@components/animationIntersector';
 import deferredPromise from '@helpers/cancellablePromise';
-import TopbarSearch from '@components/chat/topbarSearch';
-import AppChatSearchTab from '@components/sidebarLeft/tabs/chatSearchTab';
 import {getAppSidebarLeft} from '@components/sidebarLeft/getAppSidebarLeft';
 import liteMode from '@helpers/liteMode';
 import namedPromises from '@helpers/namedPromises';
-import PriceChangedInterceptor from '@components/chat/priceChangedInterceptor';
 import debounce from '@helpers/schedulers/debounce';
 import {ChatType} from '@components/chat/chatType';
 import backend, {BACKEND_EVENTS} from '@backend';
@@ -30,7 +23,8 @@ function evictIfInactiveWarmChat(chat) {
 }
 
 export const initMethods = {
-  init() {
+  init(view) {
+    const {ChatBubbles, ChatInput, ChatTopbar, ChatTopicsBar, PriceChangedInterceptor} = view;
     this.topbar = new ChatTopbar(this, appSidebarRight);
     this.topicsBar = !this.isPreview ? new ChatTopicsBar(this) : undefined;
     this.bubbles = new ChatBubbles(this);
@@ -260,14 +254,14 @@ export const initMethods = {
             searchSidebarTab.applyOptions(searchOptions);
             return;
           }
-          searchSidebarTab = sidebarLeft.createTab(AppChatSearchTab);
+          searchSidebarTab = sidebarLeft.createTab(view.AppChatSearchTab);
           void searchSidebarTab.open(searchOptions);
         });
         return;
       }
       closeSidebarSearchTab();
       destroySearchElement(searchElement);
-      searchElement = TopbarSearch(searchOptions);
+      searchElement = view.TopbarSearch(searchOptions);
       this.topbar.container.append(searchElement);
       void animateElements(searchElement, true);
     };

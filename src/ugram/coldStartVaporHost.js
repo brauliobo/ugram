@@ -170,7 +170,6 @@ export function mountColdStartVaporUpdater({accountNumber}) {
     return activeHost;
   }
 
-  const snap = readColdStartSnapshot({accountNumber});
   const isRealDomShell = Boolean(
     shellEl.getAttribute('data-ugram-real-dom') === '1' ||
     shellEl.querySelector?.('[data-ugram-real-dom="1"]')
@@ -263,7 +262,7 @@ export function mountColdStartVaporUpdater({accountNumber}) {
     return activeHost;
   }
 
-  const initialData = snap?.data;
+  const initialData = readColdStartSnapshot({accountNumber})?.data;
   if(!initialData || !Array.isArray(initialData.rows) || !initialData.rows.length) {
     return null;
   }

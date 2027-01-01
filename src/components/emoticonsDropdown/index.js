@@ -29,7 +29,7 @@ import RichInputHandler from '@helpers/dom/richInputHandler';
 import { getCaretPosF } from '@helpers/dom/getCaretPosNew';
 import ListenerSetter from '@helpers/listenerSetter';
 import { toastNew } from '@components/toast';
-import { POSTING_NOT_ALLOWED_MAP } from '@components/chat/input';
+import { POSTING_NOT_ALLOWED_MAP } from '@components/chat/input/shared';
 import safeAssign from '@helpers/object/safeAssign';
 import {mountVueRegion, VueRegionMode} from '@/vue';
 import backend from '@backend';

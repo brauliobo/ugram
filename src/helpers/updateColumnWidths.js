@@ -60,7 +60,7 @@ import { getAppWindow } from '@helpers/appWindow';
 import userPreferences from '@lib/userPreferences';
 import {SHELL_GEOMETRY, clampShellListWidth, getShellScreen} from '@/host/ux/shellGeometry';
 import {calculateMessageGeometry, getMessageGeometryCssVariables} from '@/ugram/ux/messageGeometry';
-import {INTERFACE_SCALE_CHANGE_EVENT} from '@helpers/interfaceAppearance';
+import {getInterfaceScaleFactor, INTERFACE_BASE_FONT_SIZE_PX, INTERFACE_SCALE_CHANGE_EVENT} from '@helpers/interfaceAppearance';
 import uiEvents, {UI_EVENTS} from '@/ui/uiEvents';
 import host, {HOST_EVENTS} from '@/host';
 // Default and resize range for the left & right columns.
@@ -274,8 +274,15 @@ export default function updateColumnWidths() {
     // left bar on landscape iPhones (the inset is 0 on desktop, so this is a
     // no-op there). Read with the other reads at the top to avoid interleaving
     // a style read between the setProperty writes below (layout thrash).
-    const rootStyle = getComputedStyle(root);
-    const safeAreaPaddingX = (parseFloat(rootStyle.paddingLeft) || 0) + (parseFloat(rootStyle.paddingRight) || 0);
+    const scale = getInterfaceScaleFactor(root);
+    if(last.viewportWidth !== vw || last.scale !== scale) {
+        const rootStyle = getComputedStyle(root);
+        last.safeAreaPaddingX = (parseFloat(rootStyle.paddingLeft) || 0) + (parseFloat(rootStyle.paddingRight) || 0);
+        last.defaultMessageSize = rootStyle.getPropertyValue('--messages-text-size').trim();
+        last.viewportWidth = vw;
+        last.scale = scale;
+    }
+    const {safeAreaPaddingX} = last;
     const availableWidth = vw - safeAreaPaddingX;
     const defaultColumnWidth = Math.min(vw, DEFAULT_COLUMN_WIDTH);
     const isFloatingLeft = screen === 'tablet';
@@ -303,8 +310,8 @@ export default function updateColumnWidths() {
     const rightColumnShown = !floats && document.body.classList.contains('is-right-column-shown');
     const detailChromeWidth = calculateDetailChromeWidth(chatAvailableWidth, rightWidth, rightColumnShown, isMobile, vw);
     const chatWidth = isMobile ? vw : Math.min(detailChromeWidth, CHAT_WIDTH_MAX);
-    const rawMessageTextSize = rootStyle.getPropertyValue('--messages-text-size').trim();
-    const rootFontSize = parseFloat(rootStyle.fontSize) || 16;
+    const rawMessageTextSize = root.style.getPropertyValue('--messages-text-size') || last.defaultMessageSize;
+    const rootFontSize = INTERFACE_BASE_FONT_SIZE_PX * scale;
     const parsedMessageTextSize = parseFloat(rawMessageTextSize);
     const messageTextSize = Number.isFinite(parsedMessageTextSize) && parsedMessageTextSize > 0 ?
         (rawMessageTextSize.endsWith('rem') ? parsedMessageTextSize * rootFontSize : parsedMessageTextSize) :
@@ -413,7 +420,10 @@ export function installColumnWidthsUpdater() {
     if (installed)
         return;
     installed = true;
-    mediaSizes.addEventListener('resize', updateColumnWidths);
+    mediaSizes.addEventListener('resize', () => {
+        last.viewportWidth = undefined;
+        updateColumnWidths();
+    });
     host.events.on(HOST_EVENTS.RESIZING_LEFT_SIDEBAR, updateColumnWidths);
     uiEvents.addEventListener(UI_EVENTS.RIGHT_SIDEBAR_TOGGLE, updateColumnWidths);
     if(typeof window !== 'undefined') {

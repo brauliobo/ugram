@@ -7,7 +7,6 @@ import {copyTextToClipboard} from '@helpers/clipboard';
 import {i18n, join} from '@lib/langPack';
 import {useFreeze, useIsFrozen} from '@stores/sessionConfig';
 import {appSettings} from '@stores/appSettings';
-import ChatInput from '@components/chat/input';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import SendMenu from '@components/chat/sendContextMenu';
 import showScheduleSendingPopup from '@components/popups/scheduleSendingPopup';
@@ -109,6 +108,7 @@ export default async function showForwardPopup(peerIdMids, _onSelect, noTopics, 
       return undefined;
     }
 
+    const {default: ChatInput} = await import('@components/chat/input');
     const result = await ChatInput.sendMessageWithForward({
       inputField: footerController.getInputField(),
       sendingParams: {

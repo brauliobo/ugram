@@ -2,8 +2,6 @@ import {mountVueRegion} from '@/vue';
 import SetTransition from '@components/singleTransition';
 import PopupElement from '@components/popups';
 import PopupCall from '@components/call';
-import PopupGroupCall from '@components/groupCall';
-import {AppMediaViewerRtmp} from '@components/mediaViewer/rtmp';
 import CallInstance from '@lib/calls/callInstance';
 import GroupCallInstance from '@lib/calls/groupCallInstance';
 import {RtmpCallInstance} from '@lib/calls/rtmpCallsController';
@@ -25,14 +23,17 @@ export default function createTopbarCall() {
   const controller = createCallTopbarController({eventSource: backend.events});
   let visible = false;
 
-  const open = () => {
+  const open = async() => {
     if(!controller.getSnapshot().visible) {
       return;
     }
     const instance = controller.getInstance();
     if(instance instanceof RtmpCallInstance) {
-      AppMediaViewerRtmp.closeActivePip();
+      const {AppMediaViewerRtmp} = await import('@components/mediaViewer/rtmp');
+      if(controller.getInstance() === instance) AppMediaViewerRtmp.closeActivePip();
     } else if(instance instanceof GroupCallInstance) {
+      const {default: PopupGroupCall} = await import('@components/groupCall');
+      if(controller.getInstance() !== instance) return;
       if(!PopupElement.getPopups(PopupGroupCall).length) PopupElement.createPopup(PopupGroupCall).show();
     } else if(instance instanceof CallInstance) {
       const popups = PopupElement.getPopups(PopupCall);

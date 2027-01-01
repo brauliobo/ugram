@@ -13,7 +13,7 @@ import {wrapEmojiTextWithEntities} from '@lib/richTextProcessor/wrapEmojiText';
 import showStickersPopup from '@components/popups/stickers';
 import PopupElement from '@components/popups';
 import confirmationPopup from '@components/confirmationPopup';
-import {makeFullMid} from '@components/chat/bubbles';
+import {makeFullMid} from '@components/chat/bubbles/shared';
 import {ChatType} from '@components/chat/chatType';
 import PopupToggleReadDate from '@components/popups/toggleReadDate';
 import InputField from '@components/inputField';

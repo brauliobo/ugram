@@ -353,22 +353,9 @@ export async function startApplication(page) {
         page.onEnvironmentChange?.();
     });
     const perf = performance.now();
-    // If preloaded static cached HTML (`#ugram-cold-shell`) is active, yield one paint
-    // frame first so Frame 1 commits immediately, then hand off incrementally to Pure
-    // Vue Vapor so IndexedDB/MTProto updates patch rows live while `bootstrapIm` loads.
+    let bootstrapImImportPromise = page.signedInHint?.() ? import('./pages/bootstrapIm') : undefined;
     if(document.getElementById('ugram-cold-shell')) {
-        await new Promise((resolve) => {
-            const fallbackTimer = setTimeout(resolve, 32);
-            if(typeof requestAnimationFrame === 'function') {
-                requestAnimationFrame(() => {
-                    clearTimeout(fallbackTimer);
-                    resolve();
-                });
-            }
-        });
-        try {
-            mountColdStartVaporUpdater({accountNumber: getCurrentAccount()});
-        } catch(_err) {}
+        mountColdStartVaporUpdater({accountNumber: getCurrentAccount()});
     }
     setSidebarLeftWidth();
     toggleAttributePolyfill();
@@ -419,9 +406,6 @@ export async function startApplication(page) {
     if (IS_INSTALL_PROMPT_SUPPORTED) {
         cacheInstallPrompt();
     }
-    // Speculatively start loading/parsing the IM bundle at t=0 for signed-in users
-    // so it overlaps with passcode check, IndexedDB state load, and worker boot.
-    let bootstrapImImportPromise = page.signedInHint?.() ? import('./pages/bootstrapIm') : undefined;
     // Make sure this is before checking if the app is locked.
     // If this value is cached, and a different tab locks/unlocks, we'll see the wrong state of the app.
     await preventCrossTabDynamicImportDeadlock();
@@ -502,13 +486,15 @@ export async function startApplication(page) {
         });
     }
     console.log('got state, time:', performance.now() - perf);
-    appChatBackground.attach();
-    appChatBackground.setBackground({ transition: 'instant' });
     setDocumentLangPackProperties(langPack);
     const authState = page.resolveAuth ? page.resolveAuth(initialAuthState) : initialAuthState;
     if(!authState) return;
     const signedIn = backend.model.auth.stateKind(authState) === AuthStateKind.SIGNED_IN;
     await page.onAuth?.(signedIn);
+    if(!signedIn || !useMediaSizes().isMobile) {
+        appChatBackground.attach();
+        appChatBackground.setBackground({transition: 'instant'});
+    }
     if(!signedIn) {
         dismissColdStartSnapshot({restoreAuthState: true});
         clearColdStartSnapshot();

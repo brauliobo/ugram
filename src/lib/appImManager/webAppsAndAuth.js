@@ -17,10 +17,8 @@ import findUpTag from '@helpers/dom/findUpTag';
 import {createStoriesViewerWithPeer} from '@components/stories/viewer';
 import {emojiAnimationContainer} from '@components/wrappers/stickerAnimation';
 import {findUpAvatar} from '@components/avatarNew';
-import PopupWebApp from '@components/popups/webApp';
 import {setPeerColors} from '@helpers/dom/setPeerColors';
 import {useAppState} from '@stores/appState';
-import {openWebAppInAppBrowser, openGameInAppBrowser} from '@components/browser';
 import IS_WEB_APP_BROWSER_SUPPORTED from '@environment/webAppBrowserSupport';
 import safeWindowOpen from '@helpers/dom/safeWindowOpen';
 import backend from '@backend';
@@ -249,8 +247,10 @@ export const webAppsAndAuthMethods = {
         joinChat.flow.isWebAppOpen = true;
       }
       if(!IS_WEB_APP_BROWSER_SUPPORTED || options.forcePopup) {
+        const {default: PopupWebApp} = await import('@components/popups/webApp');
         PopupElement.createPopup(PopupWebApp, webAppOptions);
       } else {
+        const {openWebAppInAppBrowser} = await import('@components/browser');
         await openWebAppInAppBrowser(webAppOptions);
       }
     } catch(err) {
@@ -335,6 +335,7 @@ export const webAppsAndAuthMethods = {
       if(!callbackAnswer?.url) {
         return;
       }
+      const {openGameInAppBrowser} = await import('@components/browser');
       openGameInAppBrowser({
         game,
         message,

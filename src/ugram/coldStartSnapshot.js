@@ -1,3 +1,4 @@
+import deferredPromise from '@helpers/cancellablePromise';
 import {moveRow} from '@components/chatlistMotion';
 import {appSettingsSource} from '@stores/appSettings';
 import {getCurrentAccount} from '@lib/accounts/getCurrentAccount';
@@ -28,6 +29,7 @@ let saveTimer = 0;
 let avatarResaveTimer = 0;
 let listenersInstalled = false;
 let onBeforeDismissCallback = null;
+export const chatListReady = deferredPromise();
 
 export function setColdStartDismissHook(fn) {
   onBeforeDismissCallback = typeof fn === 'function' ? fn : null;
@@ -691,6 +693,8 @@ function finalizeDismissColdStartDom({restoreAuthState = false} = {}) {
       positions.set(row.dataset.peerId || row.dataset.coldPeerId, row.getBoundingClientRect().top);
     }
   }
+  const rows = positions.size ? getSortedVisibleChatlistRows(document.getElementById('chatlist-container')) : [];
+  const targets = rows.map((row) => row.getBoundingClientRect().top);
   const hadSnapshot = Boolean(shell || splash || legacyOverlay || document.body?.dataset?.ugramColdSnapshot === '1');
   try {
     onBeforeDismissCallback?.();
@@ -707,14 +711,11 @@ function finalizeDismissColdStartDom({restoreAuthState = false} = {}) {
   if(styleEl) {
     styleEl.remove();
   }
-  if(positions.size) {
-    const rows = getSortedVisibleChatlistRows(document.getElementById('chatlist-container'));
-    const targets = rows.map((row) => row.getBoundingClientRect().top);
-    rows.forEach((row, index) => {
-      const from = positions.get(row.dataset.peerId);
-      if(from !== undefined) moveRow(row, from, targets[index]);
-    });
-  }
+  rows.forEach((row, index) => {
+    const from = positions.get(row.dataset.peerId);
+    if(from !== undefined) moveRow(row, from, targets[index]);
+  });
+  if(!restoreAuthState) chatListReady.resolve();
   if(document.body?.dataset?.ugramColdSnapshot) {
     delete document.body.dataset.ugramColdSnapshot;
   }
@@ -779,7 +780,10 @@ export function installColdStartSnapshotPersistence() {
     return;
   }
   listenersInstalled = true;
+  let savedWhileHidden = false;
   const saveNow = () => {
+    if(savedWhileHidden && !saveTimer) return;
+    savedWhileHidden = true;
     if(saveTimer) {
       clearTimeout(saveTimer);
       saveTimer = 0;
@@ -791,11 +795,9 @@ export function installColdStartSnapshotPersistence() {
     captureChatlistSnapshot();
   };
   window.addEventListener('pagehide', saveNow);
-  window.addEventListener('beforeunload', saveNow);
   document.addEventListener('visibilitychange', () => {
-    if(document.visibilityState === 'hidden') {
-      saveNow();
-    }
+    if(document.hidden) saveNow();
+    else savedWhileHidden = false;
   });
   backend.events.on(BACKEND_EVENTS.LOGGING_OUT, () => {
     clearColdStartSnapshot();

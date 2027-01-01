@@ -7,7 +7,6 @@ import GROUP_CALL_STATE from '@lib/calls/groupCallState';
 import callsController from '@lib/calls/callsController';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import rtmpCallsController from '@lib/calls/rtmpCallsController';
-import {AppMediaViewerRtmp} from '@components/mediaViewer/rtmp';
 import backend from '@backend';
 import {BackendErrorKind, ChatRight, PeerFullKind} from '@backend/model';
 import {NULL_PEER_ID} from '@backend/constants';
@@ -206,13 +205,15 @@ export const callMethods = {
   },
 
   async openLiveStreamPlayer(peerId) {
-    if(AppMediaViewerRtmp.activeInstance) {
+    const call = rtmpCallsController.currentCall;
+    const {AppMediaViewerRtmp} = await import('@components/mediaViewer/rtmp');
+    if(call !== rtmpCallsController.currentCall || AppMediaViewerRtmp.activeInstance) {
       return;
     }
-    const shareUrl = rtmpCallsController.currentCall.story ? undefined : await AppMediaViewerRtmp.getShareUrl(peerId.toChatId());
+    const shareUrl = call.story ? undefined : await AppMediaViewerRtmp.getShareUrl(peerId.toChatId());
     return new AppMediaViewerRtmp(shareUrl).openMedia({
       peerId,
-      isAdmin: rtmpCallsController.currentCall.admin
+      isAdmin: call.admin
     });
   }
 };

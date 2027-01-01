@@ -1,3 +1,4 @@
+import {chatListReady} from '@/ugram/coldStartSnapshot';
 import {canForwardMessage} from '@/ui/messages/permissions';
 import animationIntersector from '@components/animationIntersector';
 import appSidebarLeft from '@components/sidebarLeft';
@@ -209,7 +210,7 @@ export class AppImManager extends EventListenerBase {
     this.columnEl.append(this.chatsContainer);
     this.createNewChat();
     this.chatsSelectTab(this.chat);
-    this.scheduleStandbyChatPrewarm();
+    chatListReady.then(() => this.scheduleStandbyChatPrewarm());
     appNavigationController.onHashChange = this.onHashChange;
     this.setSettings();
     backend.events.on(BACKEND_EVENTS.SETTINGS_UPDATED, this.setSettings);
@@ -264,9 +265,10 @@ export class AppImManager extends EventListenerBase {
     });
     themeController.AppBackgroundTab = AppBackgroundTab;
     themeController.appChatBackground = appChatBackground;
-    this.applyCurrentTheme({noSetTheme: true});
+    if(!mediaSizes.isMobile) this.applyCurrentTheme({noSetTheme: true});
     // * fix simultaneous opened both sidebars, can happen when floating sidebar is opened with left sidebar
     mediaSizes.addEventListener('changeScreen', (from, to) => {
+      if(from === ScreenSize.mobile && !this.chat.peerId) this.applyCurrentTheme({noSetTheme: true});
       this.handleScreenChange(from, to);
     });
     const sidebarOverlay = document.querySelector('.sidebar-left-overlay');
@@ -585,6 +587,7 @@ export class AppImManager extends EventListenerBase {
       toastNew({langPackKey: saved ? 'GifSavedHint' : 'RemovedGIFFromFavorites'});
     });
     this.addEventListener('peer_changed', async({peerId}) => {
+      if(peerId && !this.standbyChat) this.scheduleStandbyChatPrewarm();
       document.body.classList.toggle('has-chat', !!peerId);
       emojiAnimationContainer.textContent = '';
       this.overrideHash(peerId);
