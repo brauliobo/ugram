@@ -19,6 +19,7 @@ import {createAppURLForAccount} from '@lib/accounts/createAppURLForAccount';
 import DeferredIsUsingPasscode from '@lib/passcode/deferredIsUsingPasscode';
 import Modes from '@config/modes';
 import {getNavigationPort} from '@lib/uiHostPort';
+import {getAppBasePath} from '@helpers/appRouter';
 import {
   THREADED_WORKER_PROTOCOL_QUERY_PARAM,
   THREADED_WORKER_PROTOCOL_VERSION
@@ -208,9 +209,7 @@ export const workerMethods = {
   async registerThreadedWorker({type, createWorker: _createWorker, superMessagePort}) {
     const get = (url) => {
       return fetch(url).then((response) => response.text()).then((text) => {
-        const pathnameSplitted = location.pathname.split('/');
-        pathnameSplitted[pathnameSplitted.length - 1] = '';
-        const pre = location.origin + pathnameSplitted.join('/');
+        const pre = location.origin + getAppBasePath();
         text = text.replace(/(import (?:.+? from )?['"])\//g, '$1' + pre);
         const blob = new Blob([text], {type: 'application/javascript'});
         return blob;

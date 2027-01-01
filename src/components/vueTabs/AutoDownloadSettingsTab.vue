@@ -37,17 +37,26 @@ function setPeerType(key, enabled) {
     void settingsAdapter.setPath(['autoDownload', kind], next);
     settings.value = settingsAdapter.getSnapshot();
 }
+let pendingFileSizeMax;
 const debouncedSaveFileSize = debounce((sizeMax) => {
+    pendingFileSizeMax = undefined;
     return settingsAdapter.setPath(['autoDownloadNew', 'file_size_max'], sizeMax);
 }, 200, false, true);
 function setFileSizeProgress(event) {
     const progress = event.currentTarget.valueAsNumber;
     const sizeMax = getAutoDownloadFileSize(progress);
+    pendingFileSizeMax = sizeMax;
     settings.value = Object.assign(Object.assign({}, settings.value), {autoDownloadNew: Object.assign(Object.assign({}, settings.value.autoDownloadNew), {file_size_max: sizeMax})});
     void debouncedSaveFileSize(sizeMax);
 }
 onBeforeUnmount(() => {
-    debouncedSaveFileSize.clearTimeout();
+    if(debouncedSaveFileSize.isDebounced()) {
+        debouncedSaveFileSize.clearTimeout();
+        if(pendingFileSizeMax !== undefined) {
+            void settingsAdapter.setPath(['autoDownloadNew', 'file_size_max'], pendingFileSizeMax);
+        }
+    }
+    pendingFileSizeMax = undefined;
     lifecycle.dispose();
 });
 </script>

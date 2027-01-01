@@ -163,7 +163,11 @@ export function downloadMessageMedia(messages, noForwards, container) {
   if(!canDownloadMessage(messages, undefined, noForwards, container)) {
     return;
   }
-  return appDownloadManager.downloadToDisc({media: backend.model.message.media(messages, true)});
+  return appDownloadManager.downloadToDisc({
+    media: backend.model.message.media(messages, true),
+    ...(messages?.peerId !== undefined ? {peerId: messages.peerId} : {}),
+    ...(messages?.mid !== undefined ? {mid: messages.mid} : {})
+  });
 }
 
 export async function getUrlToMessage(ctx) {

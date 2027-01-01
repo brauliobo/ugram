@@ -119,9 +119,15 @@ export const AppDownloadsTab = scaffoldVueTab({
     return {
       tab: createTabBridge(this),
       navigation: {
-        openMessage: ({peerId, lastMsgId}) => {
+        openMessage: async({peerId, lastMsgId}) => {
           if(peerId === undefined || peerId === null) {
             return;
+          }
+          const sidebar = await getAppSidebarLeft();
+          if(sidebar) {
+            sidebar.closeTabsBeforeToken++;
+            sidebar.closeEverythingInside();
+            sidebar.setDesktopBottomBarSelection('chats');
           }
           void appImManager.setInnerPeer({peerId, lastMsgId});
         }

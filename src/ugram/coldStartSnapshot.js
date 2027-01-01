@@ -20,7 +20,7 @@ const MAX_THEME_STYLE_BYTES = 16384;
 const SAVE_DEBOUNCE_MS = 1200;
 const AVATAR_SETTLE_RESAVE_MS = 2800;
 const EXTRA_SHELL_CSS_RE = /(?:Avatar|CommunityAvatar|Icon|Button|FolderAnimatedIcon|SearchInput)[^/]*\.css$/i;
-const TRANSIENT_HTML_CLASSES = new Set(['is-window-idle']);
+const TRANSIENT_HTML_CLASSES = new Set(['is-window-idle', 'is-ugram-settings-open']);
 const TRANSIENT_BODY_CLASSES = new Set(['has-auth-pages', 'is-right-column-shown', 'has-open-tabs', 'is-left-column-shown']);
 
 let saveTimer = 0;

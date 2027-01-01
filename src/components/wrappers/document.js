@@ -306,7 +306,12 @@ export default async function wrapDocument({ message, middleware, withTime, font
                 });
             }
             else {
-                download = appDownloadManager.downloadToDisc({ media: doc, queueId });
+                download = appDownloadManager.downloadToDisc({
+                    media: doc,
+                    queueId,
+                    ...(message?.peerId !== undefined ? {peerId: message.peerId} : {}),
+                    ...(message?.mid !== undefined ? {mid: message.mid} : {})
+                });
                 if (isIpRevealingMimeType(mimeType) || isIpRevealingExtension(ext)) {
                     confirmationPopup({
                         descriptionLangKey: 'Chat.File.QuickLook.Svg',
