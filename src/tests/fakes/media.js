@@ -152,6 +152,7 @@ export function installMediaPlayback() {
   const nativeCanPlayType = HTMLMediaElement.prototype.canPlayType;
   Object.defineProperties(HTMLMediaElement.prototype, {
     srcObject: {configurable: true, writable: true, value: null},
+    duration: {configurable: true, writable: true, value: 2},
     play: {configurable: true, writable: true, value: () => Promise.resolve()},
     pause: {configurable: true, writable: true, value: () => {}},
     load: {configurable: true, writable: true, value: () => {}},
@@ -166,6 +167,21 @@ export function installMediaPlayback() {
       }
     }
   });
+  const mediaSrc = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'src');
+  if(mediaSrc?.set) {
+    Object.defineProperty(HTMLMediaElement.prototype, 'src', {
+      ...mediaSrc,
+      set(value) {
+        mediaSrc.set.call(this, value);
+        if(value) {
+          queueMicrotask(() => {
+            const ev = new Event('loadedmetadata');
+            this.dispatchEvent(ev);
+          });
+        }
+      }
+    });
+  }
 }
 
 export function installMedia() {
@@ -173,5 +189,4 @@ export function installMedia() {
   Object.assign(window, {MediaStream, MediaStreamTrack, AudioContext});
   Object.defineProperty(navigator, 'mediaDevices', {configurable: true, value: new MediaDevices()});
   HTMLCanvasElement.prototype.captureStream = () => new MediaStream([new MediaStreamTrack('video', 'canvas')]);
-  installMediaPlayback();
 }

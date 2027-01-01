@@ -500,7 +500,7 @@ export class World extends Entities {
   }
 
   messageView(viewerId, message) {
-    const {id, peer, fromId, date, post, action, entities, editDate, groupedId, fwdFrom, replyMarkup, richMessage, savedPeerId, suggestedPost, factcheck, silent, fromScheduled, effect, scheduleRepeatPeriod} = message;
+    const {id, peer, fromId, date, post, action, entities, editDate, groupedId, fwdFrom, replyMarkup, richMessage, savedPeerId, suggestedPost, ttlPeriod, factcheck, silent, fromScheduled, effect, scheduleRepeatPeriod} = message;
     const media = pollMediaView(this, viewerId, message);
     const replyTo = replyHeaderView(message);
     const reactions = reactionsView(this, viewerId, message);
@@ -534,6 +534,7 @@ export class World extends Entities {
       ...(groupedId && {grouped_id: groupedId}),
       ...(replyMarkup && {reply_markup: replyMarkup}),
       ...(suggestedPost && {suggested_post: suggestedPost}),
+      ...(ttlPeriod && {ttl_period: ttlPeriod}),
       ...(factcheck && {factcheck: message.deferFactCheck ?
         {_: 'factCheck', pFlags: {need_check: true}, hash: factcheck.hash} : factcheck}),
       ...(effect && {effect}),
