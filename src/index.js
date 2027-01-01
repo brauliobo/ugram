@@ -465,7 +465,7 @@ window['showIconLibrary'] = async () => {
     } else {
         void ensureMultiModalShell();
     }
-    if (import.meta.env.DEV || import.meta.env.MODE === 'integration') {
+    if (import.meta.env.DEV) {
         installUgramE2E();
         initUgramDevChannel();
     }
