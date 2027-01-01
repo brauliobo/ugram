@@ -19,7 +19,7 @@ import onMediaLoad, {shouldIgnoreVideoError} from '@helpers/onMediaLoad';
 import handleVideoLeak from '@helpers/dom/handleVideoLeak';
 import setCurrentTime from '@helpers/dom/setCurrentTime';
 import {MediaSize} from '@helpers/mediaSize';
-import {getRtmpStreamUrl} from '@lib/rtmp/url';
+import rtmpCallsController from '@lib/calls/rtmpCallsController';
 import {getQualityFilesEntries} from '@lib/hls/createHlsVideoSource';
 import {snapQualityHeight} from '@lib/hls/snapQualityHeight';
 import {ButtonMenuItemWithAuxiliaryText} from '@lib/mediaPlayer/qualityText';
@@ -255,9 +255,9 @@ export async function openMediaBase(viewer, {
 
   const supportsStreaming = !!(isDocument && media.supportsStreaming);
   const preloader = isLiveStream ? undefined : supportsStreaming ? viewer.preloaderStreamable : viewer.preloader;
-  const getCacheContext = (type = size?.type) => {
+  const getCacheContext = async(type = size?.type) => {
     if(isLiveStream) {
-      return {url: getRtmpStreamUrl(media)};
+      return {url: await rtmpCallsController.getStreamUrl()};
     }
     if(isHlsStream && host.workers.peekIsServiceWorkerOnline()) {
       return {url: backend.model.media.documentUrl(media, {supportsHlsStreaming: true})};

@@ -771,6 +771,7 @@ export const MODEL_SIGNATURES = {
   call: {
     linkTarget: ['any'],
     joinUrl: ['groupCall', null],
+    livestreamShareUrl: [],
     kind: ['phoneCall?'],
     discardReason: ['callDiscardReason?'],
     groupCallKind: ['groupCall?'],

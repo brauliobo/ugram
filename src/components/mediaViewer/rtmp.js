@@ -7,7 +7,6 @@ import I18n from '@lib/langPack';
 import ListLoader from '@helpers/listLoader';
 import ListenerSetter from '@helpers/listenerSetter';
 import rtmpCallsController from '@lib/calls/rtmpCallsController';
-import { getRtmpShareUrl } from '@lib/rtmp/url';
 import AppMediaViewerBase from '@components/mediaViewer/base';
 import showRtmpStartStreamPopup from '@components/rtmp/adminPopup';
 import showOutputDevicePopup from '@components/rtmp/outputDevicePopup';
@@ -388,17 +387,12 @@ export class AppMediaViewerRtmp extends AppMediaViewerBase {
         }
     }
     static async getShareUrl(chatId) {
-            var _a;
-            const chat = backend.peers.peek(chatId.toPeerId(true));
-            if (!backend.model.peer.activeUsernames(chat)[0]) {
-                const chatFull = await backend.profile.getFull({peerId: chatId.toPeerId(true)});
-                return backend.model.peer.fullKind(chatFull) === PeerFullKind.COMMUNITY ?
-                    undefined :
-                    backend.model.peer.primaryInviteLink(chatFull);
-            }
-            else {
-                return getRtmpShareUrl(chatId.toPeerId(true));
-            }
-        }
+        const peerId = chatId.toPeerId(true);
+        const [username] = backend.model.peer.activeUsernames(backend.peers.peek(peerId));
+        if(username) return backend.model.call.livestreamShareUrl(username);
+        const chatFull = await backend.profile.getFull({peerId});
+        return backend.model.peer.fullKind(chatFull) === PeerFullKind.COMMUNITY ?
+            undefined : backend.model.peer.primaryInviteLink(chatFull);
+    }
 }
 AppMediaViewerRtmp.previousPeerId = NULL_PEER_ID;

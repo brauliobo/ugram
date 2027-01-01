@@ -25,6 +25,7 @@ const GROUP_CALL_KIND_MAP = Object.freeze({
 
 export default Object.freeze({
   joinUrl: (call, peerId) => `tg://voicechat?chat_id=${peerId.toChatId()}&id=${call.id}&access_hash=${call.access_hash}`,
+  livestreamShareUrl: (username) => `https://t.me/${username}?livestream`,
   linkTarget: ({chat_id, id}) => chat_id && id ? {peerId: chatPeerId(chat_id), callId: id} : undefined,
   kind: (call) => (call && CALL_KIND_MAP[call._]) || CallKind.EMPTY,
   discardReason: (reason) => (reason && DISCARD_REASON_MAP[reason._]) || CallDiscardReason.UNKNOWN,

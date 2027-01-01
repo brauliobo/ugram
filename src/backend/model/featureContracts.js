@@ -136,6 +136,9 @@ export const FEATURE_MODEL = {
     },
     input: {build: ['groupCallRef']}
   },
+  'calls.livestream': {
+    call: {build: ['livestreamShareUrl']}
+  },
   'calls.history': {
     message: {false: ['isMessagesNotModified', 'isMessagesComplete']}
   },
