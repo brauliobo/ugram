@@ -585,6 +585,31 @@ export default {
 
   'messages.setHistoryTTL'({peer, period}, context) {
     const {world, me, server, error} = context;
+    if(period < 0) {
+      throw error('TTL_PERIOD_INVALID');
+    }
+    if(peer?._ !== 'inputPeerChat' && peer?._ !== 'inputPeerChannel') {
+      const target = world.peerFromInput(me, peer, error);
+      const current = world.dialogState(me, target).ttlPeriod ?? 0;
+      if(current === period) {
+        throw error('CHAT_NOT_MODIFIED');
+      }
+      for(const [userId, boxPeer] of world.recipients(me, target)) {
+        world.dialogState(userId, boxPeer).ttlPeriod = period;
+      }
+      const {message, pts} = world.send(me, target, {
+        action: {_: 'messageActionSetMessagesTTL', period, pFlags: {}}
+      });
+      const ttlUpdate = {
+        _: 'updatePeerHistoryTTL',
+        pFlags: {},
+        peer: target,
+        ...(period && {ttl_period: period})
+      };
+      const msgUpdate = {_: 'updateNewMessage', message, pts, pts_count: 1};
+      world.publish(me, ttlUpdate);
+      return server.updates(me, [ttlUpdate, msgUpdate]);
+    }
     const chat = chatOf(context, peer);
     if(!chat || (isChannel(chat) && chat.banned.get(me)?.rights.pFlags.view_messages)) {
       throw error('CHAT_ID_INVALID');

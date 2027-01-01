@@ -150,6 +150,7 @@ export default {
       } else {
         user.photo = undefined;
       }
+      world.publish(me, {_: 'updateUser', user_id: me});
       return {_: 'photos.photo', photo: {_: 'photoEmpty', id: 0}, users: [world.userView(me, me)]};
     }
     const record = store.photos.get(String(id?.id));
@@ -157,6 +158,11 @@ export default {
       throw error('PHOTO_ID_INVALID');
     }
     store.checkReference(record, id.file_reference, error);
+    if(pFlags?.fallback) {
+      user.fallbackPhoto = record.meta;
+      world.publish(me, {_: 'updateUser', user_id: me});
+      return {_: 'photos.photo', photo: record.meta, users: [world.userView(me, me)]};
+    }
     user.photos ??= [];
     const idx = user.photos.findIndex((p) => String(p.id) === record.id);
     if(idx > 0) {
@@ -166,6 +172,7 @@ export default {
       user.photos.unshift(record.meta);
     }
     user.photo = record.meta;
+    world.publish(me, {_: 'updateUser', user_id: me});
     return {_: 'photos.photo', photo: record.meta, users: [world.userView(me, me)]};
   },
 
@@ -187,7 +194,7 @@ export default {
     return deleted;
   },
 
-  'photos.uploadProfilePhoto'({file, video, video_start_ts, bot}, {world, me, error}) {
+  'photos.uploadProfilePhoto'({file, video, video_start_ts, bot, pFlags}, {world, me, error}) {
     const targetId = bot ? world.peerFromInput(me, bot, error).user_id : me;
     const user = world.users.get(targetId);
     const store = mediaOf(world);
@@ -201,7 +208,12 @@ export default {
       animated: videoBytes || false,
       videoStartTs: video_start_ts ?? 0
     });
-    store.setUserPhoto(user, photo);
+    if(pFlags?.fallback) {
+      user.fallbackPhoto = photo;
+    } else {
+      store.setUserPhoto(user, photo);
+    }
+    world.publish(me, {_: 'updateUser', user_id: targetId});
     return {_: 'photos.photo', photo, users: [world.userView(me, targetId)]};
   }
 };

@@ -129,6 +129,8 @@ export class Entities {
         ...(contact && {contact: true}),
         ...(contact && user.contacts.has(viewerId) && {mutual_contact: true}),
         ...(user.bot && {bot: true}),
+        ...(user.botBusiness && {bot_business: true}),
+        ...(user.botCanEdit && {bot_can_edit: true}),
         ...(user.premium && {premium: true}),
         ...(user.support && {support: true}),
         ...(user.verified && {verified: true}),
@@ -140,6 +142,8 @@ export class Entities {
       ...(lastName && {last_name: lastName}),
       ...(user.username && {username: user.username}),
       ...(user.starsPerMessage && {send_paid_messages_stars: user.starsPerMessage}),
+      ...(user.color && {color: user.color}),
+      ...(user.profile_color && {profile_color: user.profile_color}),
       ...(user.usernames && {usernames: user.usernames}),
       ...((self || contact) && user.phone && {phone: contactInfo?.phone ?? user.phone}),
       ...(user.photo && {

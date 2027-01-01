@@ -1,22 +1,7 @@
+import {findByUsername} from '../world/contacts';
 import {settingsState} from '../world/settings';
 
 const BOT_USERNAME_RE = /^[a-zA-Z][a-zA-Z0-9_]{3,31}$/;
-
-function isUsernameTaken(world, username) {
-  const target = String(username || '').toLowerCase();
-  for(const user of world.users.values()) {
-    if(user.username?.toLowerCase() === target ||
-      user.usernames?.some((u) => u.username.toLowerCase() === target)) {
-      return true;
-    }
-  }
-  for(const chat of world.chats.values()) {
-    if(chat.username?.toLowerCase() === target) {
-      return true;
-    }
-  }
-  return false;
-}
 
 function getBotUser(world, me, input, error) {
   const peer = world.peerFromInput(me, input, error);
@@ -32,7 +17,7 @@ export default {
     if(!BOT_USERNAME_RE.test(String(username || ''))) {
       throw error('USERNAME_INVALID');
     }
-    return !isUsernameTaken(world, username);
+    return !findByUsername(world, username);
   },
 
   'bots.createBot'({name, username}, {world, me, error}) {
@@ -40,7 +25,7 @@ export default {
     if(!BOT_USERNAME_RE.test(clean) || !clean.toLowerCase().endsWith('bot')) {
       throw error('USERNAME_INVALID');
     }
-    if(isUsernameTaken(world, clean)) {
+    if(findByUsername(world, clean)) {
       throw error('USERNAME_OCCUPIED');
     }
     const botUser = world.addUser({
@@ -101,7 +86,7 @@ export default {
     return {
       _: 'bots.botInfo',
       name: botUser.firstName || '',
-      about: state.about || '',
+      about: botUser.about || '',
       description: state.botDescription || ''
     };
   },
@@ -113,7 +98,7 @@ export default {
       botUser.firstName = name;
     }
     if(about !== undefined) {
-      state.about = about;
+      botUser.about = about;
     }
     if(description !== undefined) {
       state.botDescription = description;

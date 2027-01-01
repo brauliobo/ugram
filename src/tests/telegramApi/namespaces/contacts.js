@@ -29,7 +29,7 @@ export default {
   },
 
   'contacts.getBirthdays'(params, {world, me}) {
-    const contacts = settingsState(world, me).contactBirthdays || [];
+    const contacts = settingsState(world, me).contactBirthdays;
     return {
       _: 'contacts.contactBirthdays',
       contacts,
@@ -115,7 +115,8 @@ export default {
   'contacts.resolveUsername'({username}, {world, me, error}) {
     const clean = (username || '').replace(/^@/, '');
     const cleanLower = clean.toLowerCase();
-    const user = [...world.users.values()].find((candidate) => candidate.username?.toLowerCase() === cleanLower);
+    const user = [...world.users.values()].find((candidate) => candidate.username?.toLowerCase() === cleanLower ||
+      candidate.usernames?.some((u) => u.pFlags?.active && u.username.toLowerCase() === cleanLower));
     if(user) {
       return {
         _: 'contacts.resolvedPeer',

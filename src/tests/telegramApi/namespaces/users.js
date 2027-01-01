@@ -1,6 +1,7 @@
 import {peerKey, peerUser} from '../world/entities';
 import {getPeerSettings, isUserBlocked} from '../world/contacts';
 import {getUserNoForwards} from '../world/groups';
+import {userFullSettings} from '../world/settings';
 import {userIdOf} from './messagesGroups';
 
 
@@ -69,6 +70,8 @@ export default {
         settings: getPeerSettings(world, me, key),
         notify_settings: {_: 'peerNotifySettings', pFlags: {}},
         ...(user.photo && {profile_photo: user.photo}),
+        ...(user.fallbackPhoto && {fallback_photo: user.fallbackPhoto}),
+        ...userFullSettings(world, userId),
         ...(user.birthday && {birthday: user.birthday}),
         ...(contactNote && {note: contactNote}),
         ...(botInfo && {bot_info: botInfo}),

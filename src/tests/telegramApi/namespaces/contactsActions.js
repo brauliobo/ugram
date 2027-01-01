@@ -1,25 +1,17 @@
 import {peerKey, peerUser} from '../world/entities';
-import {getBlockedEntries, getPeerSettings, setPeerBlocked, setPeerSettings} from '../world/contacts';
+import {findByUsername, getBlockedEntries, getPeerSettings, setPeerBlocked, setPeerSettings} from '../world/contacts';
 import {userIdOf} from './messagesGroups';
 
 
-function findByUsername(world, username) {
-  const normalized = username.replace(/^@/, '').toLowerCase();
-  for(const user of world.users.values()) {
-    if(user.username?.toLowerCase() === normalized) {
-      return {kind: 'user', entity: user};
-    }
+function activeUsernamesPayload(user) {
+  if(user.usernames?.length) {
+    return user.usernames;
   }
-  for(const chat of world.chats.values()) {
-    if(chat.username?.toLowerCase() === normalized) {
-      return {kind: 'chat', entity: chat};
-    }
-  }
-  return undefined;
+  return user.username ? [{_: 'username', pFlags: {editable: true, active: true}, username: user.username}] : [];
 }
 
 function isValidUsernameFormat(username) {
-  return typeof username === 'string' && /^[a-zA-Z][\w]{4,31}$/.test(username);
+  return typeof username === 'string' && /^[a-zA-Z0-9_]{4,32}$/.test(username) && /^[a-zA-Z]/.test(username) && !username.endsWith('_') && !username.includes('__');
 }
 
 export default {
@@ -144,29 +136,6 @@ export default {
     return true;
   },
 
-  'account.getPrivacy'({key}, {world, me}) {
-    const account = world.account(me);
-    account.privacy ??= new Map();
-    const rules = account.privacy.get(key._) ?? [{_: 'privacyValueAllowAll'}];
-    return {
-      _: 'account.privacyRules',
-      rules,
-      ...world.peersIn(me, rules)
-    };
-  },
-
-  'account.setPrivacy'({key, rules}, {world, me, error}) {
-    const account = world.account(me);
-    account.privacy ??= new Map();
-    const stored = rules.map(({_: type, users, ...params}) => ({
-      _: type.replace(/^inputPrivacy/, 'privacy'),
-      ...params,
-      ...(users && {users: users.map((input) => userIdOf({world, me, error}, input))})
-    }));
-    account.privacy.set(key._, stored);
-    return {_: 'account.privacyRules', rules: stored, ...world.peersIn(me, stored)};
-  },
-
   'account.checkUsername'({username}, {world, error}) {
     if(!isValidUsernameFormat(username)) {
       throw error('USERNAME_INVALID');
@@ -185,15 +154,53 @@ export default {
         throw error('USERNAME_OCCUPIED');
       }
     }
-    world.users.get(me).username = clean || undefined;
+    const user = world.users.get(me);
+    user.username = clean || undefined;
+    if(user.usernames?.length) {
+      const idx = user.usernames.findIndex((item) => item.pFlags?.editable);
+      if(clean) {
+        const entry = {_: 'username', pFlags: {editable: true, active: true}, username: clean};
+        if(idx >= 0) user.usernames[idx] = entry;
+        else user.usernames.unshift(entry);
+      } else if(idx >= 0) {
+        user.usernames.splice(idx, 1);
+      }
+    }
+    world.publish(me, {
+      _: 'updateUserName',
+      user_id: me,
+      first_name: user.firstName,
+      last_name: user.lastName || '',
+      usernames: activeUsernamesPayload(user)
+    });
     return world.userView(me, me);
   },
 
-  'account.updateProfile'({first_name, last_name, about}, {world, me}) {
+  'account.updateProfile'({first_name, last_name, about}, {world, me, error}) {
     const user = world.users.get(me);
-    if(first_name !== undefined) user.firstName = first_name;
-    if(last_name !== undefined) user.lastName = last_name;
-    if(about !== undefined) user.about = about;
+    if(first_name !== undefined) {
+      if(!first_name.trim()) {
+        throw error('FIRSTNAME_INVALID');
+      }
+      user.firstName = first_name;
+    }
+    if(last_name !== undefined) {
+      user.lastName = last_name || undefined;
+    }
+    if(about !== undefined) {
+      const limit = user.premium ? 140 : 70;
+      if(about.length > limit) {
+        throw error('ABOUT_TOO_LONG');
+      }
+      user.about = about;
+    }
+    world.publish(me, {
+      _: 'updateUserName',
+      user_id: me,
+      first_name: user.firstName,
+      last_name: user.lastName || '',
+      usernames: activeUsernamesPayload(user)
+    });
     return world.userView(me, me);
   },
 

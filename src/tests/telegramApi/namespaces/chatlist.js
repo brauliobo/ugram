@@ -138,7 +138,15 @@ export default {
     return server.updates(me, updates);
   },
 
-  'account.setGlobalPrivacySettings'({settings}, {world, me}) {
+  'account.setGlobalPrivacySettings'({settings}, {world, me, error}) {
+    const user = world.users.get(me);
+    const wantsPremium = !!settings?.pFlags?.new_noncontact_peers_require_premium ||
+      !!Number(settings?.noncontact_peers_paid_stars || 0) ||
+      !!settings?.disallowed_gifts ||
+      !!settings?.pFlags?.display_gifts_button;
+    if(wantsPremium && !user.premium) {
+      throw error('PREMIUM_ACCOUNT_REQUIRED');
+    }
     return setGlobalPrivacy(world, me, settings);
   }
 };

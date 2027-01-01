@@ -1,4 +1,5 @@
 import {peerUser} from '../world/entities';
+import {settingsState} from '../world/settings';
 import {deepLinkInfoOf, searchPostsFloodOf} from '../world/shell';
 
 const FILTER_PREDICATES = {
@@ -45,7 +46,7 @@ export default {
     return floodView(world);
   },
 
-  'channels.searchPosts'({hashtag, query, offset_id = 0, limit = 30}, {world, me, error}) {
+  'channels.searchPosts'({hashtag, query, offset_rate = 0, offset_id = 0, limit = 30}, {world, me, error}) {
     const needle = hashtag ? `#${hashtag}`.toLowerCase() : String(query || '').trim().toLowerCase();
     if(!needle) {
       throw error('SEARCH_QUERY_EMPTY');
@@ -56,13 +57,16 @@ export default {
     .filter((message) => !message.action && message.message.toLowerCase().includes(needle))
     .sort((a, b) => (b.date - a.date) || (b.id - a.id));
 
-    const start = offset_id ? Math.max(0, matched.findIndex((m) => m.id < offset_id)) : 0;
+    const rateStart = Number(offset_rate) || 0;
+    const start = rateStart ? Math.max(0, rateStart) : (offset_id ? Math.max(0, matched.findIndex((m) => m.id < offset_id)) : 0);
     const page = matched.slice(start, start + limit);
     const messages = page.map((m) => world.messageView(me, m));
-    const hasMore = start + page.length < matched.length;
+    const end = start + page.length;
+    const hasMore = end < matched.length;
+    const flood = floodView(world);
     const base = {messages, topics: [], ...world.peersIn(me, messages)};
     return hasMore ?
-      {_: 'messages.messagesSlice', pFlags: {}, count: matched.length, next_rate: page.at(-1).date, search_flood: floodView(world), ...base} :
+      {_: 'messages.messagesSlice', pFlags: {}, count: matched.length, next_rate: end, search_flood: flood, ...base} :
       {_: 'messages.messages', ...base};
   },
 
@@ -136,11 +140,11 @@ export default {
     return deepLinkInfoOf(world, path);
   },
 
-  'messages.getDefaultHistoryTTL'() {
-    return {_: 'defaultHistoryTTL', period: 0};
+  'messages.getDefaultHistoryTTL'(params, {world, me}) {
+    return {_: 'defaultHistoryTTL', period: settingsState(world, me).defaultHistoryTTL};
   },
 
-  'account.getPasskeys'() {
-    return {_: 'account.passkeys', passkeys: []};
+  'account.getPasskeys'(params, {world, me}) {
+    return {_: 'account.passkeys', passkeys: settingsState(world, me).passkeys};
   }
 };

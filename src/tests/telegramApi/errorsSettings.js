@@ -1,5 +1,6 @@
 /** Documented errors of the settings, privacy, notifications, business and bot methods (core.telegram.org/api/errors). */
 export const SETTINGS_ERRORS = {
+  'account.changeAuthorizationSettings': {HASH_INVALID: 400},
   'account.getPrivacy': {
     PRIVACY_KEY_INVALID: 400
   },
@@ -9,20 +10,6 @@ export const SETTINGS_ERRORS = {
   },
   'account.setGlobalPrivacySettings': {
     PREMIUM_ACCOUNT_REQUIRED: 403
-  },
-  'account.updateProfile': {
-    ABOUT_TOO_LONG: 400,
-    FIRSTNAME_INVALID: 400
-  },
-  'account.checkUsername': {
-    USERNAME_INVALID: 400,
-    USERNAME_OCCUPIED: 400,
-    USERNAME_PURCHASE_AVAILABLE: 400
-  },
-  'account.updateUsername': {
-    USERNAME_INVALID: 400,
-    USERNAME_NOT_MODIFIED: 400,
-    USERNAME_OCCUPIED: 400
   },
   'account.toggleUsername': {
     USERNAME_INVALID: 400,
@@ -37,16 +24,6 @@ export const SETTINGS_ERRORS = {
   'account.updatePersonalChannel': {
     CHANNEL_INVALID: 400,
     CHANNELS_ADMIN_PUBLIC_TOO_MUCH: 400
-  },
-  'photos.uploadProfilePhoto': {
-    IMAGE_PROCESS_FAILED: 400
-  },
-  'contacts.resolveUsername': {
-    USERNAME_INVALID: 400,
-    USERNAME_NOT_OCCUPIED: 400
-  },
-  'account.updateNotifySettings': {
-    PEER_ID_INVALID: 400
   },
   'account.uploadRingtone': {
     RINGTONE_DURATION_TOO_LONG: 400,
@@ -70,10 +47,6 @@ export const SETTINGS_ERRORS = {
   },
   'messages.setDefaultHistoryTTL': {
     TTL_PERIOD_INVALID: 400
-  },
-  'messages.setHistoryTTL': {
-    TTL_PERIOD_INVALID: 400,
-    CHAT_NOT_MODIFIED: 400
   },
   'account.updateBusinessIntro': {
     PREMIUM_ACCOUNT_REQUIRED: 403
@@ -103,9 +76,6 @@ export const SETTINGS_ERRORS = {
   'messages.checkQuickReplyShortcut': {
     SHORTCUT_INVALID: 400,
     PREMIUM_ACCOUNT_REQUIRED: 403
-  },
-  'messages.editQuickReplyShortcut': {
-    SHORTCUT_INVALID: 400
   },
   'account.updateConnectedBot': {
     BOT_BUSINESS_MISSING: 400,

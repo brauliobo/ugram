@@ -6,7 +6,6 @@ import {replyHeaderView} from './topics';
 import {groupView} from './groups';
 import {reactionsView, unreadReactionsCount} from './reactions';
 import {pollMediaView} from './polls';
-import {settingsUserView} from './settings';
 
 /**
  * The account state of the whole network: entities, per-account message boxes for private
@@ -34,10 +33,6 @@ export class World extends Entities {
       this.accounts.set(userId, account);
     }
     return account;
-  }
-
-  userView(viewerId, id) {
-    return settingsUserView(this, viewerId, this.users.get(id), super.userView(viewerId, id));
   }
 
   chatView(viewerId, id) {

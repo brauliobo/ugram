@@ -7,47 +7,17 @@ function requirePremium(world, me, error) {
   }
 }
 
-function toOutputBusinessRecipients(world, me, input, error) {
-  const srcFlags = input?.pFlags || {};
-  const pFlags = {};
-  for(const flag of ['existing_chats', 'new_chats', 'contacts', 'non_contacts', 'exclude_selected']) {
-    if(srcFlags[flag]) {
-      pFlags[flag] = true;
-    }
-  }
-  const users = input?.users?.length ?
-    input.users.map((u) => world.peerFromInput(me, u, error).user_id) :
-    undefined;
-  return {
-    _: 'businessRecipients',
-    pFlags,
-    ...(users?.length && {users})
-  };
-}
-
 function nextChatLinkSlug(state) {
   return `link${state.businessChatLinks.length + 1}`;
 }
 
-function toOutputBusinessBotRecipients(world, me, input, error) {
-  const srcFlags = input?.pFlags || {};
-  const pFlags = {};
-  for(const flag of ['existing_chats', 'new_chats', 'contacts', 'non_contacts', 'exclude_selected']) {
-    if(srcFlags[flag]) {
-      pFlags[flag] = true;
-    }
-  }
-  const users = input?.users?.length ?
-    input.users.map((u) => world.peerFromInput(me, u, error).user_id) :
-    undefined;
-  const excludeUsers = input?.exclude_users?.length ?
-    input.exclude_users.map((u) => world.peerFromInput(me, u, error).user_id) :
-    undefined;
+function businessRecipients(world, me, input, error) {
+  const ids = (users) => users.map((user) => world.peerFromInput(me, user, error).user_id);
   return {
-    _: 'businessBotRecipients',
-    pFlags,
-    ...(users?.length && {users}),
-    ...(excludeUsers?.length && {exclude_users: excludeUsers})
+    _: input._ === 'inputBusinessBotRecipients' ? 'businessBotRecipients' : 'businessRecipients',
+    pFlags: {...input.pFlags},
+    ...(input.users && {users: ids(input.users)}),
+    ...(input.exclude_users && {exclude_users: ids(input.exclude_users)})
   };
 }
 
@@ -87,7 +57,7 @@ export default {
       _: 'connectedBot',
       pFlags: {},
       bot_id: botPeer.user_id,
-      recipients: toOutputBusinessBotRecipients(world, me, recipients, error),
+      recipients: businessRecipients(world, me, recipients, error),
       rights: rights || {_: 'businessBotRights', pFlags: {}},
       device: 'Ugram Web',
       date: ++world.now,
@@ -226,7 +196,7 @@ export default {
       _: 'businessGreetingMessage',
       shortcut_id: message.shortcut_id,
       no_activity_days: message.no_activity_days,
-      recipients: toOutputBusinessRecipients(world, me, message.recipients, error)
+      recipients: businessRecipients(world, me, message.recipients, error)
     };
     return true;
   },
@@ -243,7 +213,7 @@ export default {
       pFlags: {...(message.pFlags?.offline_only && {offline_only: true})},
       shortcut_id: message.shortcut_id,
       schedule: message.schedule,
-      recipients: toOutputBusinessRecipients(world, me, message.recipients, error)
+      recipients: businessRecipients(world, me, message.recipients, error)
     };
     return true;
   },

@@ -4,6 +4,7 @@ import {getPeerTypeNotifySettings, globalPrivacy} from '../world/chatlist';
 import {extrasFor} from '../world/extras';
 import {mediaOf} from '../world/media';
 import {sniffImageDimensions} from '../world/mediaBytes';
+import {settingsState} from '../world/settings';
 
 function defaultAuthorization(world, overrides = {}) {
   return {
@@ -82,16 +83,15 @@ export default {
     return true;
   },
 
-  'account.getBusinessChatLinks'() {
-    return {_: 'account.businessChatLinks', links: [], chats: [], users: []};
+  'account.changeAuthorizationSettings'({pFlags, hash}, {world, me, error}) {
+    const item = accountSessions(world, me).authorizations.find((auth) => String(auth.hash) === String(hash));
+    if(!item) throw error('HASH_INVALID');
+    if(pFlags.confirmed) delete item.pFlags.unconfirmed;
+    return true;
   },
 
-  'account.getWebAuthorizations'() {
-    return {_: 'account.webAuthorizations', authorizations: [], users: []};
-  },
-
-  'account.getConnectedBots'() {
-    return {_: 'account.connectedBots', connected_bots: [], users: []};
+  'account.getWebAuthorizations'(params, {world, me}) {
+    return {_: 'account.webAuthorizations', authorizations: settingsState(world, me).webAuthorizations, users: []};
   },
 
   'account.getGlobalPrivacySettings'(params, {world, me}) {
@@ -118,12 +118,12 @@ export default {
     return getPeerTypeNotifySettings(world, me, notifyType);
   },
 
-  'account.getThemes'() {
-    return {_: 'account.themes', hash: 0, themes: []};
+  'account.getThemes'(params, {world, me}) {
+    return {_: 'account.themes', hash: 0, themes: settingsState(world, me).themes};
   },
 
-  'account.getContentSettings'() {
-    return {_: 'account.contentSettings', pFlags: {}};
+  'account.getContentSettings'(params, {world, me}) {
+    return settingsState(world, me).contentSettings;
   },
 
   'account.getAccountTTL'() {
@@ -179,9 +179,11 @@ export default {
     return true;
   },
 
-  'account.updateBirthday'({birthday}, {world, me}) {
-    const user = world.users.get(me);
-    if(user) user.birthday = birthday;
+  'account.updateBirthday'({birthday}, {world, me, error}) {
+    if(birthday && (birthday.month < 1 || birthday.month > 12 || birthday.day < 1 || birthday.day > 31)) {
+      throw error('BIRTHDAY_INVALID');
+    }
+    world.users.get(me).birthday = birthday;
     return true;
   },
 
@@ -210,17 +212,12 @@ export default {
     return {_: 'account.emojiStatuses', hash: 1, statuses};
   },
 
-  'account.getReactionsNotifySettings'() {
-    return {
-      _: 'reactionsNotifySettings',
-      pFlags: {},
-      sound: {_: 'notificationSoundDefault'},
-      show_previews: true
-    };
+  'account.getReactionsNotifySettings'(params, {world, me}) {
+    return settingsState(world, me).reactionsNotifySettings;
   },
 
-  'account.getContactSignUpNotification'() {
-    return false;
+  'account.getContactSignUpNotification'(params, {world, me}) {
+    return settingsState(world, me).contactSignUpSilent;
   },
 
   'account.getSavedRingtones'(_params, {world, me}) {
@@ -245,6 +242,7 @@ export default {
         state.ringtonesByUser.set(me, list);
       }
     }
+    world.publish(me, {_: 'updateSavedRingtones'});
     return {_: 'account.savedRingtone'};
   },
 

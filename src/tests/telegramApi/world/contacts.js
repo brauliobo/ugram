@@ -50,3 +50,19 @@ export function setPeerSettings(world, me, key, pFlags, extra = {}) {
   accountMap(settingsByAccount, world, me).set(key, settings);
   return settings;
 }
+
+export function findByUsername(world, username) {
+  const normalized = username.replace(/^@/, '').toLowerCase();
+  for(const user of world.users.values()) {
+    if(user.username?.toLowerCase() === normalized ||
+      user.usernames?.some((u) => u.username.toLowerCase() === normalized)) {
+      return {kind: 'user', entity: user};
+    }
+  }
+  for(const chat of world.chats.values()) {
+    if(chat.username?.toLowerCase() === normalized) {
+      return {kind: 'chat', entity: chat};
+    }
+  }
+  return undefined;
+}

@@ -310,7 +310,7 @@ export default {
     const {world, me} = context;
     const chats = pFlags?.check_limit && world.maxPublicChannels !== undefined ?
       [...world.chats.values()].filter((c) => c.creatorId === me && c.username).map((c) => world.chatView(me, c.id)) :
-      [...world.chats.values()].filter((c) => adminRights(c, me) && c.username).map((c) => world.chatView(me, c.id));
+      [...world.chats.values()].filter((c) => (c.creatorId === me || adminRights(c, me)) && (c.username || pFlags?.for_personal)).map((c) => world.chatView(me, c.id));
     return {_: 'messages.chats', chats};
   },
 
