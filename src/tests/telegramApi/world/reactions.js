@@ -32,10 +32,10 @@ export function reactionKey(reaction) {
 
 export const sameReaction = (a, b) => reactionKey(a) === reactionKey(b);
 
-function animatedSticker(world, emoji) {
+function animatedSticker(world, emoji, bytes = MINIMAL_TGS) {
   return world.files.document({
     mimeType: 'application/x-tgsticker',
-    bytes: MINIMAL_TGS,
+    bytes,
     attributes: [
       {_: 'documentAttributeImageSize', w: 512, h: 512},
       {_: 'documentAttributeSticker', pFlags: {}, alt: emoji, stickerset: {_: 'inputStickerSetEmpty'}},
@@ -44,11 +44,11 @@ function animatedSticker(world, emoji) {
   });
 }
 
-export function enableEffects(world, emojis) {
+export function enableEffects(world, emojis, animations = []) {
   const documents = [];
   const effects = emojis.map((emoticon, index) => {
     const icon = world.files.sticker(emoticon);
-    const animation = animatedSticker(world, emoticon);
+    const animation = animatedSticker(world, emoticon, animations[index]);
     documents.push(icon, animation);
     return {
       _: 'availableEffect',
@@ -56,6 +56,7 @@ export function enableEffects(world, emojis) {
       id: String(5100000000000000000n + BigInt(index)),
       emoticon,
       static_icon_id: icon.id,
+      ...(animations[index] && {effect_animation_id: animation.id}),
       effect_sticker_id: animation.id
     };
   });
@@ -67,7 +68,7 @@ export function enableReactions(world, {reactions = [], top = [], recent = [], d
   state.available = reactions.map((item) => {
     const entry = typeof(item) === 'string' ? {emoticon: item, title: item} : item;
     const staticIcon = world.files.sticker(entry.emoticon);
-    const selectAnimation = animatedSticker(world, entry.emoticon);
+    const selectAnimation = animatedSticker(world, entry.emoticon, entry.bytes);
     return {
       _: 'availableReaction',
       pFlags: {

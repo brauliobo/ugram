@@ -34,6 +34,7 @@ export default {
       text,
       entities: params.entities,
       media,
+      ...(params.effect !== undefined && {effect: String(params.effect)}),
       ...destination(world, me, peer, params.reply_to)
     });
     params.pFlags?.clear_draft && world.saveDraft(me, peer, {});

@@ -350,8 +350,13 @@ export default {
     }
     const sent = world.send(me, peer, content);
     const message = world.messageView(me, sent.message);
-    if(world.isChannel(peer)) {
-      const update = {_: 'updateNewChannelMessage', message: sent.message, pts: sent.pts, pts_count: 1};
+    if(world.isChannel(peer) || params.effect !== undefined) {
+      const update = {
+        _: world.isChannel(peer) ? 'updateNewChannelMessage' : 'updateNewMessage',
+        message: sent.message,
+        pts: sent.pts,
+        pts_count: 1
+      };
       return server.updates(me, [{_: 'updateMessageID', id: message.id, random_id: params.random_id}, update]);
     }
 

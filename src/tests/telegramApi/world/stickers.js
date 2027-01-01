@@ -10,6 +10,7 @@ export function stickersOf(world) {
 
 export class StickerStore {
   sets = new Map();
+  systemSets = new Map();
   installedIds = [];
   archivedIds = new Set();
   recentIds = [];
@@ -168,6 +169,7 @@ export class StickerStore {
     installed = true,
     archived = false,
     creator = false,
+    system = false,
     stickers = [{alt: '😀', keywords: ['smile']}, {alt: '🚀', keywords: ['rocket']}]
   } = {}) {
     const id = String(this.nextSetId++);
@@ -192,7 +194,7 @@ export class StickerStore {
         {_: 'documentAttributeSticker', pFlags: {...(masks && {mask: true})}, alt, stickerset: inputSet};
       const attributes = [
         {_: 'documentAttributeImageSize', w: width, h: height},
-        {_: 'documentAttributeFilename', file_name: item.fileName || (mimeType === 'application/x-tgsticker' ? 'sticker.tgs' : mimeType === 'video/webm' ? 'sticker.webm' : 'sticker.webp')},
+        {_: 'documentAttributeFilename', file_name: item.fileName || (mimeType === 'application/x-tgsticker' ? 'AnimatedSticker.tgs' : mimeType === 'video/webm' ? 'sticker.webm' : 'sticker.webp')},
         attrSticker
       ];
       const doc = media.registerDocument({
@@ -201,8 +203,9 @@ export class StickerStore {
         bytes,
         width,
         height,
-        thumb: true,
-        stripped: true
+        thumb: item.thumb ?? true,
+        stripped: item.stripped ?? true,
+        ...(item.thumbBytes && {thumbBytes: item.thumbBytes})
       });
       docs.push(doc);
 
@@ -252,11 +255,13 @@ export class StickerStore {
     }));
 
     const entry = {set, packs, keywords, documents: docs, creator};
-    this.sets.set(id, entry);
-    if(archived) {
-      this.archivedIds.add(id);
-    } else if(installed) {
-      this.installedIds.push(id);
+    if(!system) {
+      this.sets.set(id, entry);
+      if(archived) {
+        this.archivedIds.add(id);
+      } else if(installed) {
+        this.installedIds.push(id);
+      }
     }
     return entry;
   }
@@ -298,9 +303,25 @@ export class StickerStore {
     return result;
   }
 
+  setSystemSet(inputType, {title, shortName, emojis = false, stickers = []} = {}) {
+    const entry = this.addSet({
+      title: title || inputType.replace(/^inputStickerSet/, ''),
+      shortName: shortName || inputType.replace(/^inputStickerSet/, ''),
+      emojis,
+      installed: false,
+      system: true,
+      stickers
+    });
+    this.systemSets.set(inputType, entry);
+    return entry;
+  }
+
   getByInput(input) {
     if(!input) {
       return undefined;
+    }
+    if(this.systemSets.has(input._)) {
+      return this.systemSets.get(input._);
     }
     if(input._ === 'inputStickerSetID') {
       const entry = this.sets.get(String(input.id));
@@ -338,7 +359,7 @@ export class StickerStore {
     if(this.extraCustomEmojis.has(target)) {
       return this.extraCustomEmojis.get(target);
     }
-    for(const entry of this.sets.values()) {
+    for(const entry of [...this.sets.values(), ...this.systemSets.values()]) {
       const doc = entry.documents.find((d) => String(d.id) === target);
       if(doc) {
         return doc;
