@@ -42,7 +42,13 @@ function starsRating(full) {
     stars: +rating.stars,
     currentLevelStars: +rating.current_level_stars,
     nextLevelStars: rating.next_level_stars,
-    pending: pending && {level: pending.level, stars: +pending.stars, date: full.stars_my_pending_rating_date}
+    pending: pending && {
+      level: pending.level,
+      stars: +pending.stars,
+      currentLevelStars: +pending.current_level_stars,
+      nextLevelStars: pending.next_level_stars,
+      date: full.stars_my_pending_rating_date
+    }
   };
 }
 
