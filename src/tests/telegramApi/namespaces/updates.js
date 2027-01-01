@@ -26,6 +26,9 @@ export default {
 
   'updates.getChannelDifference'({channel, pts}, {world, me, server, error}) {
     const chat = world.chats.get(world.peerFromInput(me, channel, error).channel_id);
+    if(!chat || chat.banned?.get(me)?.rights.pFlags.view_messages || (!chat.members.has(me) && !chat.username)) {
+      throw error('CHANNEL_PRIVATE');
+    }
     const missed = chat.log.filter((update) => update.pts > pts);
     if(!missed.length) {
       return {_: 'updates.channelDifferenceEmpty', pFlags: {final: true}, pts: chat.pts};

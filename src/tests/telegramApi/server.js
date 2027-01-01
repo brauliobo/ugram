@@ -183,11 +183,17 @@ export class TelegramServer {
       update);
     const channels = rendered.filter((update) => update.channel_id)
     .map((update) => ({_: 'peerChannel', channel_id: update.channel_id}));
-    return {_: 'updates', updates: rendered, ...this.world.peersIn(userId, rendered, channels), date: this.world.now, seq};
+    const users = rendered.filter((update) => update._ === 'updateUser' && update.user_id)
+    .map((update) => ({_: 'peerUser', user_id: update.user_id}));
+    return {_: 'updates', updates: rendered, ...this.world.peersIn(userId, rendered, channels, users), date: this.world.now, seq};
   }
 
   /** Pushes to every session of the account except the one whose request caused it. */
   deliver(userId, update) {
+    if(!this.online) {
+      return;
+    }
+    const sequenced = !update.pts && !update.channel_id && !update._?.endsWith('Typing');
     for(const session of this.sessions.values()) {
       if(session.userId !== userId || session === this.origin) {
         continue;
@@ -201,7 +207,8 @@ export class TelegramServer {
       }
 
       try {
-        this.send(connection, encode('Updates', this.updates(userId, [update], ++session.seq), `push ${update._}`));
+        const seq = sequenced ? ++session.seq : 0;
+        this.send(connection, encode('Updates', this.updates(userId, [update], seq), `push ${update._}`));
       } catch(err) {
         this.fail(err);
       }

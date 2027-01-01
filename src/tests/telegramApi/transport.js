@@ -51,7 +51,12 @@ export function installTransport(link) {
           this.lastResponseTime = Date.now();
           this.processMessage(this.parseResponseMessageBody(bytes), messageId, this.sessionId, Date.now());
         },
-        (online) => online ? this.onTransportOpen() : this.setConnectionStatus(ConnectionStatus.Closed)
+        (online) => {
+          if(!this.transport) {
+            return;
+          }
+          online ? this.onTransportOpen() : this.setConnectionStatus(ConnectionStatus.Closed);
+        }
       );
       this.setConnectionStatus(ConnectionStatus.Connected, undefined, false);
       this.telegramSend(message.msg_id, message.body.slice());

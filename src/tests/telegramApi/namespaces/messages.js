@@ -99,9 +99,7 @@ export default {
   },
 
   'messages.getPeerDialogs'({peers}, context) {
-    const requested = peers
-    .map((input) => peerOf(context, input.peer))
-    .filter((peer) => context.world.history(context.me, peer).length);
+    const requested = peers.map((input) => peerOf(context, input.peer));
     return {_: 'messages.peerDialogs', ...dialogsPage(context, requested), state: context.server.handlers['updates.getState']({}, context)};
   },
 

@@ -230,13 +230,24 @@ export class World extends Entities {
     const stillUnread = this.unread(userId, peer).length;
 
     if(this.isChannel(peer)) {
+      const chat = this.chats.get(peer.channel_id);
       read.length && this.publish(userId, {
         _: 'updateReadChannelInbox',
         channel_id: peer.channel_id,
         max_id: state.readInbox,
         still_unread_count: stillUnread,
-        pts: this.chats.get(peer.channel_id).pts
+        pts: chat.pts
       });
+      if(read.length && chat.kind === 'supergroup') {
+        for(const authorId of new Set(read.map((message) => message.fromId))) {
+          const maxOutbox = Math.max(0, ...read.filter((message) => message.fromId === authorId).map((message) => message.id));
+          if(maxOutbox) {
+            const authorState = this.dialogState(authorId, peer);
+            authorState.readOutbox = Math.max(authorState.readOutbox, maxOutbox);
+            this.publish(authorId, {_: 'updateReadChannelOutbox', channel_id: peer.channel_id, max_id: authorState.readOutbox});
+          }
+        }
+      }
       return;
     }
 

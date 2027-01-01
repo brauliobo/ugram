@@ -2,6 +2,27 @@ import {adminRights, fullFields, role} from '../world/groups';
 import {channelOf} from './channelsGroups';
 
 export default {
+  'channels.getParticipants'({channel, filter, offset = 0, limit = 100}, context) {
+    const {world, me} = context;
+    const chat = channelOf(context, channel);
+    const list = [...chat.members].map((userId) => {
+      const rights = adminRights(chat, userId);
+      if(userId === chat.creatorId) {
+        return {_: 'channelParticipantCreator', pFlags: {}, user_id: userId, admin_rights: rights};
+      }
+      if(rights) {
+        const info = role(chat, userId);
+        return {_: 'channelParticipantAdmin', pFlags: {can_edit: true, ...(userId === me && {self: true})}, user_id: userId, inviter_id: info.inviterId, promoted_by: chat.creatorId, date: info.date, admin_rights: rights};
+      }
+      if(filter._ === 'channelParticipantsAdmins') {
+        return;
+      }
+      const info = role(chat, userId);
+      return {_: userId === me ? 'channelParticipantSelf' : 'channelParticipant', pFlags: {}, user_id: userId, inviter_id: info.inviterId, date: info.date};
+    }).filter(Boolean);
+    const participants = list.slice(offset, offset + limit);
+    return {_: 'channels.channelParticipants', count: list.length, participants, chats: [], users: participants.map((p) => world.userView(me, p.user_id))};
+  },
   'channels.getChannels'({id}, context) {
     const {world, me} = context;
     return {_: 'messages.chats', chats: id.map((input) => world.chatView(me, channelOf(context, input).id))};

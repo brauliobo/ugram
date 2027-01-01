@@ -27,7 +27,7 @@ export function messagesResult({world, me}, peer, page, count) {
 
 export function dialogsPage({world, me}, peers) {
   const dialogs = peers.map((peer) => world.dialogView(me, peer));
-  const messages = peers.map((peer) => world.messageView(me, world.history(me, peer)[0]));
+  const messages = peers.map((peer) => world.history(me, peer)[0]).filter(Boolean).map((message) => world.messageView(me, message));
   return {dialogs, messages, ...world.peersIn(me, peers, messages)};
 }
 
