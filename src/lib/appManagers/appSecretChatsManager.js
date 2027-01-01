@@ -1,3 +1,4 @@
+import {upload, download} from '@appManagers/secretChats/files';
 import {nextRandomUint, randomLong} from '@helpers/random';
 import bytesFromHex from '@helpers/bytes/bytesFromHex';
 import bytesToHex from '@helpers/bytes/bytesToHex';
@@ -91,8 +92,8 @@ export class AppSecretChatsManager extends AppManager {
     const chat = this.chats.find((chat) => chat.userId === userId);
     if(!chat) return;
     const {id, status, picture, ttl, messages} = chat;
-    return {id, status, picture, ttl, messages: messages.map(({id, text, date, out, read}) =>
-      ({id, text, date, out, read}))};
+    return {id, status, picture, ttl, messages: messages.map(({id, text, date, out, read, media}) =>
+      ({id, text, date, out, read, fileName: media?.name}))};
   }
 
   start(userId) {
@@ -194,12 +195,18 @@ export class AppSecretChatsManager extends AppManager {
     });
   }
 
-  send(id, text) {
+  getFile(id, messageId) {
+    const chat = this.find(id);
+    return download(this, chat.messages.find((message) => message.id === messageId));
+  }
+
+  send({id, text, file}) {
     return this.run(async() => {
       const chat = this.find(id);
-      check(chat.status === 'active' && text.length && text.length <= 4096);
+      check(chat.status === 'active' && (text.length || file?.size) && text.length <= 4096);
       await rotate(this, chat);
       const message = {id: randomLong(), text, ttl: chat.ttl, out: true};
+      if(file) Object.assign(message, await upload(this, chat, file));
       const {date} = await this.transmit(chat, message);
       chat.messages.push({...message, date});
       await this.save(chat);
@@ -212,7 +219,7 @@ export class AppSecretChatsManager extends AppManager {
 
   async transmit(chat, message) {
     const data = await encrypt(chat, message);
-    const packet = {seq: chat.outgoing, service: !!message.action, random_id: message.id, data};
+    const packet = {seq: chat.outgoing, service: !!message.action, random_id: message.id, data, remote: message.remote};
     chat.sent.push(packet);
     chat.outgoing += 2;
     chat.uses++;
@@ -220,8 +227,12 @@ export class AppSecretChatsManager extends AppManager {
     return this.dispatch(chat, packet);
   }
 
-  dispatch(chat, {service, random_id, data}) {
+  dispatch(chat, {service, random_id, data, remote}) {
     const params = {peer: chat.peer, random_id, data};
+    if(remote) {
+      const file = {_: 'inputEncryptedFile', id: remote.id, access_hash: remote.access_hash};
+      return this.sendEncryptedFile({...params, file});
+    }
     if(service) return this.apiManager.invokeApi('messages.sendEncryptedService', params);
     return this.apiManager.invokeApi('messages.sendEncrypted', params);
   }
@@ -238,7 +249,7 @@ export class AppSecretChatsManager extends AppManager {
         if(chat?.status !== 'active') continue;
         const packet = await decrypt(chat, message.bytes);
         check(packet.id === String(message.random_id));
-        await this.process(chat, {...packet, date: message.date});
+        await this.process(chat, {...packet, date: message.date, remote: message.file});
         await this.save(chat);
       }
       this.qts = qts;
@@ -265,7 +276,7 @@ export class AppSecretChatsManager extends AppManager {
     if(packet.fingerprint === chat.key_fingerprint) delete chat.previous;
     const {action, args, id, date, text, ttl} = packet;
     if(!action) {
-      chat.messages.push({id, date, text, ttl, out: false});
+      chat.messages.push({id, date, text, ttl, out: false, media: packet.media, remote: packet.remote});
     } else if(action === 'notify') {
       check(args[0] >= 73);
       chat.layer = Math.min(layer, args[0]);

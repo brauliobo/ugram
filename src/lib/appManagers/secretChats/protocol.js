@@ -1,3 +1,4 @@
+import {readMedia, writeMedia} from '@appManagers/secretChats/files';
 import {randomBytes, nextRandomUint} from '@helpers/random';
 import bufferConcats from '@helpers/bytes/bufferConcats';
 import bytesCmpConstTime from '@helpers/bytes/bytesCmpConstTime';
@@ -45,10 +46,11 @@ function serialize(chat, message) {
     });
   } else {
     writer.storeInt(text);
-    writer.storeInt(0);
+    writer.storeInt(message.media ? 512 : 0);
     writer.storeLong(message.id);
     writer.storeInt(message.ttl);
     writer.storeString(message.text);
+    if(message.media) writeMedia(writer, message.media);
   }
   return writer.getBytes();
 }
@@ -86,7 +88,11 @@ function parse(bytes) {
     packet.ttl = reader.readInt();
     check(packet.ttl >= 0);
     packet.text = new TextDecoder().decode(reader.fetchBytes());
-    if(flags & 512) packet.action = 'unknown';
+    if(flags & 512) {
+      packet.media = readMedia(reader);
+      if(packet.media) packet.text ||= packet.media.caption;
+      else packet.action = 'unknown';
+    }
   }
   check(reader.offset <= bytes.length);
   return packet;

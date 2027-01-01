@@ -1,5 +1,7 @@
 <script setup>
 import {onBeforeUnmount, onMounted, ref, nextTick} from 'vue';
+import {getPlatformShell} from '@/ugram/platform';
+import {ObjectURLScope} from '@helpers/objectUrl';
 import backend, {BACKEND_EVENTS} from '@backend';
 import {createI18nAdapter} from '@/vue/adapters';
 import Button from '@/vue/common/buttons/Button.vue';
@@ -18,6 +20,8 @@ const chat = ref();
 const draft = ref('');
 const screen = ref('chat');
 const history = ref();
+const picker = ref();
+const urls = new ObjectURLScope();
 const typing = ref(false);
 const colors = ['#fff', '#d5e6f3', '#2d5775', '#2f99c9'];
 
@@ -57,11 +61,18 @@ const unsubscribe = backend.events.on(BACKEND_EVENTS.SECRET_CHAT_UPDATE, (event)
   if(!event.typing) void refresh().catch(() => error.value = true);
 });
 
-function send() {
-  if(!draft.value.trim() || busy.value) return;
+function send(file) {
+  if((!draft.value.trim() && !file) || busy.value) return;
   return run(async() => {
-    await backend.secretChats.send(chat.value.id, draft.value);
+    await backend.secretChats.send({id: chat.value.id, text: draft.value, file});
     draft.value = '';
+  });
+}
+
+function saveFile(item) {
+  return run(async() => {
+    const file = await backend.secretChats.getFile(chat.value.id, item.id);
+    await getPlatformShell().saveFile({blob: file, fileName: item.fileName, objectUrlScope: urls});
   });
 }
 
@@ -77,7 +88,7 @@ function remove() {
 }
 
 function resume() {
-  if(!document.hidden) void run(refresh);
+  if(!document.hidden) void refresh().catch(() => error.value = true);
 }
 
 onMounted(() => {
@@ -86,6 +97,7 @@ onMounted(() => {
 });
 onBeforeUnmount(() => {
   document.removeEventListener('visibilitychange', resume);
+  urls.dispose();
   unsubscribe();
 });
 </script>
@@ -124,11 +136,14 @@ PopupLayout.secret-chat(gap="md")
           p(v-if="!chat.messages.length") {{ t('EncryptedDescription1') }}
         .secret-history(ref="history" role="log")
           .secret-message(v-for="item in chat.messages" :key="item.id" :class="{out: item.out}")
+            Button(v-if="item.fileName" variant="ghost" icon="download" :disabled="busy" @click="saveFile(item)") {{ item.fileName }}
             span(dir="auto") {{ item.text }}
             small(v-if="item.out" :aria-label="item.read ? t('PmRead') : undefined") {{ item.read ? '✓✓' : '✓' }}
         template(v-if="chat.status === 'active'")
           small(v-if="typing") {{ t('SecretChatTyping') }}
-          form.secret-compose(@submit.prevent="send")
+          input(ref="picker" type="file" hidden @change="send($event.target.files[0]); $event.target.value = ''")
+          form.secret-compose(@submit.prevent="send()")
+            Button(variant="subtle" icon="attach" icon-only :aria-label="t('Chat.Input.Attach')" :disabled="busy" @click="picker.click()")
             TextField(v-model="draft" :placeholder="t('Message')" :maxlength="4096" :disabled="busy" :spellcheck="false" @input="setTyping(true)" @blur="setTyping(false)")
             Button(type="submit" icon="send" icon-only :aria-label="t('Send')" :disabled="busy || !draft.trim()")
         Stack(direction="row" justify="center")
@@ -173,7 +188,7 @@ small {
 }
 .secret-compose {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--ds-space-2);
 }

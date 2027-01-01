@@ -6,6 +6,7 @@ export const secretChatsContract = defineDomainContract({
     getChat: query({feature: 'secretChats'}),
     start: command({feature: 'secretChats'}),
     accept: command({feature: 'secretChats'}),
+    getFile: query({feature: 'secretChats'}),
     send: command({feature: 'secretChats'}),
     markRead: command({feature: 'secretChats'}),
     setTyping: command({feature: 'secretChats'}),
