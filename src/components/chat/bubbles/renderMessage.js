@@ -604,7 +604,7 @@ export const BubblesRenderMessageMixin = {
           bubbleContainer.append(summaryButton.element);
           bubble.classList.add('with-beside-button');
       }
-      const replyMarkup = isMessage && message.reply_markup;
+      const replyMarkup = isMessage ? message.reply_markup : undefined;
       if(backend.model.keyboard.markupKind(replyMarkup) === KeyboardMarkupKind.INLINE) {
           const containerDiv = createInlineReplyMarkup({
               rows: replyMarkup.rows,
@@ -641,8 +641,8 @@ export const BubblesRenderMessageMixin = {
       if(withReplies) {
           bubble.classList.add('with-replies');
       }
-      const fwdFrom = isMessage && message.fwd_from;
-      const fwdFromId = isMessage && message.fwdFromId;
+      const fwdFrom = isMessage ? message.fwd_from : undefined;
+      const fwdFromId = isMessage ? message.fwdFromId : undefined;
       const _isForwardOfForward = this.chat.isForwardOfForward(message);
       const nameContainer = bubbleContainer;
       const hasPostAuthor = isMessage && message.post_author && !this.chat.isLikeGroup;
