@@ -12,4 +12,5 @@ export async function refusesKeyExchange(tamper, steps) {
   const [refused] = dc.exchanges;
   expect(refused.steps).toEqual(steps);
   expect(dc.exchanges.filter(({dcId}) => dcId === refused.dcId)).toHaveLength(2);
+  await user.see('[data-testid=auth-sign-qr-card] canvas');
 }
