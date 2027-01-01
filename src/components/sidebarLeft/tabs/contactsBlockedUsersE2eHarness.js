@@ -39,35 +39,32 @@ function createDialog(options) {
 }
 function patchUsersService() {
     const users = new Map([
-        [11, { id: 11, pFlags: {}, username: 'ada' }],
-        [12, { id: 12, pFlags: {}, username: 'linus' }],
-        [13, { id: 13, pFlags: {}, username: 'grace' }],
+        [11, { id: 11, pFlags: {contact: true}, username: 'ada' }],
+        [12, { id: 12, pFlags: {contact: true}, username: 'linus' }],
+        [13, { id: 13, pFlags: {contact: true}, username: 'grace' }],
         [21, { id: 21, pFlags: {}, username: 'blocked-one' }],
         [22, { id: 22, pFlags: {}, username: 'blocked-two' }]
     ]);
-    const originalContactsList = backend.contacts.list;
-    const originalIsContact = backend.users.isContact;
+    const originalContactsList = backend.contacts.listIds;
     const originalGetUser = backend.peers.get;
-    const originalGetUserStatusForSort = backend.users.getUserStatusForSort;
+    const originalPeekPeer = backend.peers.peek;
     const originalGetBlocked = backend.users.getBlocked;
     const originalSetBlocked = backend.users.setBlocked;
-    backend.contacts.list = async({query} = {}) => {
+    backend.contacts.listIds = async({query} = {}) => {
       if(query)
-        return [users.get(11)];
-      return [users.get(11), users.get(12), users.get(13)];
+        return [11];
+      return [11, 12, 13];
     };
-    backend.users.isContact = async(userId) => userId === 11 || userId === 12 || userId === 13;
     backend.peers.get = async(userId) => users.get(Number(userId));
-    backend.users.getUserStatusForSort = () => 1;
+    backend.peers.peek = (userId) => users.get(Number(userId));
     backend.users.getBlocked = async() => ({count: 2, peerIds: [22]});
     backend.users.setBlocked = async({peerId, blocked}) => {
       rootScope.dispatchEvent('peer_block', {peerId, blocked});
     };
     return () => {
-      backend.contacts.list = originalContactsList;
-      backend.users.isContact = originalIsContact;
+      backend.contacts.listIds = originalContactsList;
       backend.peers.get = originalGetUser;
-      backend.users.getUserStatusForSort = originalGetUserStatusForSort;
+      backend.peers.peek = originalPeekPeer;
       backend.users.getBlocked = originalGetBlocked;
       backend.users.setBlocked = originalSetBlocked;
     };

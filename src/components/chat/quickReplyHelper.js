@@ -143,7 +143,7 @@ export class QuickReplyHelper {
       return false;
     }
     try {
-      if(await backend.users.isBot(peerId)) {
+      if(backend.model.peer.isBot(await backend.peers.get(peerId))) {
         return false;
       }
     } catch{

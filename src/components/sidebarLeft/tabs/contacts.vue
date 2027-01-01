@@ -51,7 +51,7 @@ const list = {
 };
 const controller = createContactsController({
     getContactsPeerIds: (query, includeSaved, sortBy) => backend.contacts.listIds({query, includeSaved, sortBy}),
-    isContact: (userId) => backend.users.isContact(userId),
+    isContact: async(userId) => backend.model.peer.isContact(await backend.peers.get(userId.toPeerId(false))),
     list,
     getPageSize: () => windowSize.height / 56 * 1.25 | 0,
     eventSource: backend.events

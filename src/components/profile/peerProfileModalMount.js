@@ -180,7 +180,7 @@ export function createPeerProfileModalActions({
       if(peerId?.isAnyChat?.()) {
         return openEditPeer({chatId: peerId.toChatId(), slider: targetSidebar});
       }
-      if(await backend.users.isBot(peerId)) {
+      if(backend.model.peer.isBot(await backend.peers.get(peerId))) {
         const {AppEditBotTab} = await getSolidTabs();
         await targetSidebar?.createTab?.(AppEditBotTab)?.open?.(peerId);
         targetSidebar?.toggleSidebar?.(true);

@@ -209,7 +209,7 @@ export function buildTopbarMenuButtons(topbar) {
     text: 'Chat.Menu.SendGift',
     onClick: () => PopupElement.createPopup(PopupSendGift, {peerId: topbar.peerId}),
     verify: async() => {
-      return (topbar.chat.isChannel || (topbar.chat.peerId.isUser() && !topbar.chat.isBot && (await backend.users.isRegularUser(topbar.peerId)))) && !(topbar.chat.type === ChatType.Logs);
+      return (topbar.chat.isChannel || (topbar.chat.peerId.isUser() && !topbar.chat.isBot && backend.model.peer.isRegularUser(await backend.peers.get(topbar.peerId)))) && !(topbar.chat.type === ChatType.Logs);
     }
   }, {
     icon: 'message',

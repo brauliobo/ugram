@@ -15,6 +15,7 @@ import wrapPeerTitle from '@components/wrappers/peerTitle';
 import anchorCallback from '@helpers/dom/anchorCallback';
 import SelectorSearch from '@components/selectorSearch';
 import PopupPremium from '@components/popups/premium';
+import SearchIndex from '@lib/searchIndex';
 import createContextMenu from '@helpers/dom/createContextMenu';
 import {
   canLoadContacts,
@@ -468,12 +469,35 @@ class AppSelectPeers {
     this.onInput();
   }
 
+  async testSelfSearch(query) {
+    const myId = backend.session.peekMyId();
+    const user = await backend.peers.get(myId);
+    if(!user) {
+      return false;
+    }
+    const index = new SearchIndex({
+      clearBadChars: true,
+      ignoreCase: true,
+      latinize: true,
+      includeTag: true
+    });
+    const text = [
+      backend.model.peer.firstName(user),
+      backend.model.peer.lastName(user),
+      user.phone,
+      ...backend.model.peer.activeUsernames(user),
+      'Saved Messages'
+    ].filter(Boolean).join(' ');
+    index.indexObject(myId, text);
+    return index.search(query).has(myId);
+  }
+
   async renderSaved() {
     if(!this.exceptSelf &&
       !this.offsetIndex &&
       this.folderId === FOLDER_ID_ALL &&
       this.peerType.includes('dialogs') &&
-      (!this.query || (await backend.users.testSelfSearch(this.query)))) {
+      (!this.query || (await this.testSelfSearch(this.query)))) {
       await this.renderResultsFunc([backend.session.peekMyId()]);
     }
   }

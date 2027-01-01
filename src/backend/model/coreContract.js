@@ -2,7 +2,7 @@
 export const CORE_MODEL = {
   peer: [
     'kind', 'refKind', 'fullKind', 'id', 'peerId', 'isEmpty', 'isUser', 'isChat', 'isChannel', 'isBroadcast',
-    'isAnyGroup', 'isSelf', 'isDeleted', 'isForbidden', 'isUnavailable', 'canSend', 'title', 'firstName', 'lastName',
+    'isAnyGroup', 'isSelf', 'isDeleted', 'isForbidden', 'isUnavailable', 'isRegularUser', 'canSend', 'title', 'firstName', 'lastName',
     'activeUsernames', 'hasPhoto', 'photo', 'avatarColor', 'participantsCount', 'hasRights', 'canViewParticipants',
     'canClearHistory', 'isLikeGroup', 'isLeft', 'isKicked', 'hasSettingFlag', 'colorIndex', 'defaultColorIndex',
     'reportedParticipantsCount', 'notifySettings', 'photoId'

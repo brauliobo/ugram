@@ -26,6 +26,17 @@ const memoryModel = Object.freeze({
     ...memoryPeerModel,
     statusKind: (peerOrStatus) =>
       STATUS_KINDS[typeof peerOrStatus === 'string' ? peerOrStatus : peerOrStatus?.status] || PeerStatusKind.EMPTY,
+    statusSortKey: (peerOrStatus) => {
+      const status = typeof peerOrStatus === 'string' ? peerOrStatus : peerOrStatus?.status;
+      switch(status) {
+        case 'online': return 5;
+        case 'offline': return 4;
+        case 'recently': return 3;
+        case 'lastWeek': return 2;
+        case 'lastMonth': return 1;
+        default: return 0;
+      }
+    },
     lastSeenAt: () => undefined
   }),
   message: memoryMessageModel,

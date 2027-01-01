@@ -240,6 +240,10 @@ function isSelf(peer) {
   return !!peer?.pFlags?.self;
 }
 
+function isRegularUser(peer) {
+  return isUser(peer) && !peer.pFlags?.bot && !peer.pFlags?.deleted && !peer.pFlags?.support;
+}
+
 function isContact(peer) {
   return !!peer?.pFlags?.contact;
 }
@@ -486,6 +490,26 @@ function statusKind(peerOrStatus) {
   return STATUS_KIND_MAP[status._] || PeerStatusKind.EMPTY;
 }
 
+function statusSortKey(peerOrStatus) {
+  const status = peerOrStatus?.status || peerOrStatus;
+  if(!status) return 0;
+  const expires = status._ === 'userStatusOnline' ?
+    status.expires :
+    (status._ === 'userStatusOffline' ? status.was_online : 0);
+  if(expires) {
+    return expires;
+  }
+  switch(status._) {
+    case 'userStatusRecently':
+      return 3;
+    case 'userStatusLastWeek':
+      return 2;
+    case 'userStatusLastMonth':
+      return 1;
+  }
+  return 0;
+}
+
 function emojiStatusKind(status) {
   if(!status) return EmojiStatusKind.EMPTY;
   return EMOJI_STATUS_KIND_MAP[status._] || EmojiStatusKind.UNKNOWN;
@@ -640,6 +664,7 @@ export default Object.freeze({
   isAnyGroup,
   isLikeGroup,
   isSelf,
+  isRegularUser,
   isContact,
   isDeleted,
   isDeactivated,
@@ -697,6 +722,7 @@ export default Object.freeze({
   hasRights: safeHasRights,
   paidMessagesStars,
   statusKind,
+  statusSortKey,
   emojiStatusKind,
   emojiGroupKind,
   businessScheduleKind,

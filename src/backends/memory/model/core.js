@@ -110,6 +110,7 @@ export const memoryPeerModel = Object.freeze({
   isLeft: (peer) => Boolean(peer?.flags?.left),
   isKicked: isForbidden,
   isSelf: (peer) => Boolean(peer?.flags?.self),
+  isRegularUser: (peer) => peer?.entityType === MEMORY_ENTITY_TYPES.USER && !isDeleted(peer) && !peer.flags?.bot && !peer.flags?.support,
   isDeleted,
   isForbidden,
   isUnavailable: (peer) => Boolean(peer) &&

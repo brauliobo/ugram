@@ -40,12 +40,12 @@ function canSharePhone(phonePrivacy, userId) {
 
 export async function loadEditContactData(peerId) {
   const userId = peerId.toUserId();
-  const [isContact, phonePrivacy, user, fullUser] = await Promise.all([
-    backend.users.isContact(userId),
+  const [phonePrivacy, user, fullUser] = await Promise.all([
     backend.privacy.getRule('inputPrivacyKeyPhoneNumber'),
     backend.peers.get(peerId),
     backend.profile.getFull({peerId})
   ]);
+  const isContact = backend.model.peer.isContact(user);
   const isNew = !isContact;
   const notificationsEnabled = isNew ? true : !await backend.account.isPeerMuted({
     peerId,

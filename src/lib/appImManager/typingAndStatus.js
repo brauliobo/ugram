@@ -130,7 +130,7 @@ export const typingAndStatusMethods = {
       return;
     }
     const isUser = peerId.isUser();
-    if(isUser && (await backend.users.isBot(peerId))) {
+    if(isUser && backend.model.peer.isBot(await backend.peers.get(peerId))) {
       return;
     }
     // * a peer that hasn't reached the mirror yet has no title to render and would be

@@ -105,8 +105,11 @@ export function decorateContactRequirements(selector, peerIds) {
 
 export async function renderSelectPeersResults(selector, peerIds, append) {
   if(!selector.peerType.includes('dialogs') && selector.loadedWhat.contacts) {
-    peerIds = await filterAsync(peerIds, (peerId) => {
-      return backend.users.isNonContactUser(peerId);
+    peerIds = await filterAsync(peerIds, async(peerId) => {
+      const peer = await backend.peers.get(peerId);
+      return backend.model.peer.isRegularUser(peer) &&
+        !backend.model.peer.isContact(peer) &&
+        !backend.model.peer.isSelf(peer);
     });
   }
   const promises = peerIds.map(async(key) => {

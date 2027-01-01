@@ -197,12 +197,11 @@ export default async function showForwardPopup(peerIdMids, _onSelect, noTopics, 
         if(peerIds.length !== 1) return false;
         const peerId = peerIds[0];
         if(peerId === backend.session.peekMyId() || !peerId.isUser()) return false;
-        if(!(await backend.users.isUserOnlineVisible(peerId.toUserId()))) {
+        const user = await backend.peers.get(peerId);
+        if((backend.model.peer.statusSortKey(user) ?? 0) <= 3 || backend.model.peer.isBot(user)) {
           return false;
         }
-        const user = await backend.peers.get(peerId);
-        if(backend.model.peer.isBot(user)) return false;
-        return backend.model.peer.statusKind(user?.status) !== PeerStatusKind.ONLINE;
+        return backend.model.peer.statusKind(user) !== PeerStatusKind.ONLINE;
       },
       middleware: sendMenuMiddleware.get(),
       openSide: 'top-left',

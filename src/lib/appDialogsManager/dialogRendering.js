@@ -646,19 +646,20 @@ export const dialogRenderingMethods = {
         promises.push(this.xd.processDialogForCallStatus(peerId, dialogElement.dom));
       }
       if(peerId !== backend.session.peekMyId() && isUser) {
-        const userId = peerId.toUserId();
+        const isOnlineUser = (user) => !!(
+          user &&
+          backend.model.peer.isRegularUser(user) &&
+          !backend.model.peer.isSelf(user) &&
+          backend.model.peer.statusKind(user) === PeerStatusKind.ONLINE
+        );
         const cachedUser = backend.peers.peek(peerId);
         if(cachedUser) {
-          const isRegular = !backend.model.peer.isBot(cachedUser) &&
-            !backend.model.peer.isSupport(cachedUser) &&
-            !backend.model.peer.isDeleted(cachedUser) &&
-            !backend.model.peer.isSelf(cachedUser);
-          if(isRegular && backend.model.peer.statusKind(cachedUser.status) === PeerStatusKind.ONLINE) {
+          if(isOnlineUser(cachedUser)) {
             this.xd.setOnlineStatus(dialogElement.dom.avatarEl.node, true);
           }
         } else {
-          promises.push(backend.users.getUserStatus(userId).then((status) => {
-            if(backend.model.peer.statusKind(status) === PeerStatusKind.ONLINE) {
+          promises.push(backend.peers.get(peerId).then((user) => {
+            if(isOnlineUser(user)) {
               this.xd.setOnlineStatus(dialogElement.dom.avatarEl.node, true);
             }
           }));

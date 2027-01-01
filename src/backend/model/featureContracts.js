@@ -616,7 +616,7 @@ export const FEATURE_MODEL = {
     input: {build: ['emojiStatus', 'emojiStatusCollectible']}
   },
   'users.presence': {
-    peer: {undefined: ['statusKind', 'lastSeenAt']}
+    peer: {undefined: ['statusKind', 'statusSortKey', 'lastSeenAt']}
   },
   'users.usernames': {
     peer: {

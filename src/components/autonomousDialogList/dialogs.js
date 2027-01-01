@@ -108,7 +108,7 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
                 this.unsetTyping(dialog);
             }
         }));
-        this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.USER_UPDATE, async(userId) => {
+        this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.USER_UPDATE, (userId) => {
             if(!this.isActive) {
                 return;
             }
@@ -117,17 +117,22 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
             if(!dialogElement) {
                 return;
             }
+            const user = backend.peers.peek(peerId);
             // * the row offers its bot's main mini app only while the bot has one (setUnreadMessages)
             if(
                 dialogElement.hasBotMainApp !== undefined &&
-                dialogElement.hasBotMainApp !== backend.model.peer.isBotHasMainApp(backend.peers.peek(peerId))
+                dialogElement.hasBotMainApp !== backend.model.peer.isBotHasMainApp(user)
             ) {
                 backend.messages.getDialogOnly(peerId).then((dialog) => {
                     if(dialog) this.appDialogsManager.setUnreadMessagesN({dialog, dialogElement});
                 });
             }
-            const status = await backend.users.getUserStatus(userId);
-            const online = backend.model.peer.statusKind(status) === PeerStatusKind.ONLINE;
+            const online = !!(
+                user &&
+                backend.model.peer.isRegularUser(user) &&
+                !backend.model.peer.isSelf(user) &&
+                backend.model.peer.statusKind(user) === PeerStatusKind.ONLINE
+            );
             this.setOnlineStatus(dialogElement.dom.avatarEl.node, online);
         }));
         this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.CHAT_UPDATE, async(chatId) => {

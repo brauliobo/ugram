@@ -238,6 +238,7 @@ What the interface reads from an entity by meaning. A value is undefined and a l
 | group or megagroup (non-broadcast, non-user, non-community) | `backend.model.peer.isAnyGroup` | `boolean` |
 | `isAnyGroup` \|\| `peer.pFlags.signature_profiles` | `backend.model.peer.isLikeGroup` | `boolean` |
 | `user.pFlags.self` | `backend.model.peer.isSelf` | `boolean` |
+| `user` and not `bot`, `deleted`, or `support` | `backend.model.peer.isRegularUser` | `boolean` |
 | `user.pFlags.contact` | `backend.model.peer.isContact` | `boolean` |
 | `user.pFlags.deleted` | `backend.model.peer.isDeleted` | `boolean` |
 | `chat.pFlags.deactivated` | `backend.model.peer.isDeactivated` | `boolean` |
@@ -295,6 +296,7 @@ What the interface reads from an entity by meaning. A value is undefined and a l
 | `hasRights(peer, action, rights, isThread)` | `backend.model.peer.hasRights` | `boolean` |
 | `fullPeer.send_paid_messages_stars` / `peer.send_paid_messages_stars` | `backend.model.peer.paidMessagesStars` | `number \| undefined` |
 | `userStatusOnline`, `userStatusOffline`, `userStatusRecently`, `userStatusLastWeek`, `userStatusLastMonth` | `backend.model.peer.statusKind` | `PeerStatusKind` |
+| `user.status` online/offline expiry or recency bucket (`0..3`) | `backend.model.peer.statusSortKey` | `number` |
 | `emojiStatus`, `emojiStatusUntil`, `emojiStatusCollectible`, `emojiStatusEmpty` | `backend.model.peer.emojiStatusKind` | `EmojiStatusKind` |
 | `emojiGroup`, `emojiGroupPremium`, `emojiGroupGreeting` | `backend.model.peer.emojiGroupKind` | `EmojiGroupKind` |
 | `businessAwayMessageScheduleAlways`, `businessAwayMessageScheduleCustom`, `businessAwayMessageScheduleOutsideWorkHours` | `backend.model.peer.businessScheduleKind` | `BusinessScheduleKind` |

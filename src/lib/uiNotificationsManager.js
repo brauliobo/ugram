@@ -350,8 +350,11 @@ export class UiNotificationsManager {
                     }
                     channelId = (await backend.chats.isChannel(chatId)) ? chatId : undefined;
                 }
-                if (!chatId && !(await backend.users.hasUser(peerId.toUserId()))) {
-                    return;
+                if (!chatId) {
+                    const user = await backend.peers.get(peerId);
+                    if (!user || backend.model.peer.isMin(user)) {
+                        return;
+                    }
                 }
                 if (custom.story_id) {
                     appImManager.openStoriesForPeer(peerId);

@@ -80,11 +80,11 @@ export function createLinkHandlers(processor) {
     processPrivatePostLink: async(link) => {
       const chatId = link.channel.toChatId();
       const userId = link.channel.toUserId();
-      const {chat, isBotforum, user} = await namedPromises({
+      const {chat, user} = await namedPromises({
         chat: backend.chats.getChat(chatId),
-        isBotforum: backend.users.isBotforum(userId),
         user: backend.peers.get(userId.toPeerId(false))
       });
+      const isBotforum = backend.model.peer.isBotForumView(user);
       if(!chat && !isBotforum) {
         try {
           await backend.chats.resolveChannel(chatId);

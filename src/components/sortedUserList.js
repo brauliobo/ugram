@@ -13,7 +13,7 @@ import backend from '@backend';
 class SortedUserList extends SortedList {
     constructor(options) {
         super({
-            getIndex: options.getIndex || ((element) => element.id.isAnyChat() ? 0 : backend.users.getUserStatusForSort(element.id)),
+            getIndex: options.getIndex || ((element) => element.id.isAnyChat() ? 0 : (backend.model.peer.statusSortKey(backend.peers.peek(element.id)) ?? 0)),
             onDelete: (element) => {
                 var _a;
                 element.dialogElement.remove();

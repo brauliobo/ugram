@@ -134,11 +134,11 @@ export const inputHandlerMethods = {
     if(backend.session.peekMyId() === peerId || !peerId.isUser()) {
       return false;
     }
-    if(!(await backend.users.isUserOnlineVisible(peerId))) {
+    const user = await backend.peers.get(peerId);
+    if((backend.model.peer.statusSortKey(user) ?? 0) <= 3) {
       return false;
     }
-    const user = this.chat.peer;
-    return backend.model.peer.statusKind(user.status) !== PeerStatusKind.ONLINE;
+    return backend.model.peer.statusKind(user) !== PeerStatusKind.ONLINE;
   },
 
   async scheduleSending(callback = this.sendMessage.bind(this, true), initDate, initRepeatPeriod) {

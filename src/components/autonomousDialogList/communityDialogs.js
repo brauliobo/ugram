@@ -136,19 +136,22 @@ export class AutonomousCommunityDialogList extends AutonomousDialogListBase {
                 this.queueViewablePreviewHydration(peerId, true);
             }
         }));
-        this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.USER_UPDATE, (userId) => (async() => {
+        this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.USER_UPDATE, (userId) => {
             var _a, _b;
             const peerId = userId.toPeerId();
             const dialogElement = this.dialogElements.get(peerId);
             if (!((_a = dialogElement === null || dialogElement === void 0 ? void 0 : dialogElement.dom.avatarEl) === null || _a === void 0 ? void 0 : _a.node)) {
                 return;
             }
-            const status = await backend.users.getUserStatus(userId)
-                .catch(() => undefined);
-            if (this.dialogElements.get(peerId) === dialogElement) {
-                (_b = this.appDialogsManager.xd) === null || _b === void 0 ? void 0 : _b.setOnlineStatus(dialogElement.dom.avatarEl.node, backend.model.peer.statusKind(status) === PeerStatusKind.ONLINE);
-            }
-        })()));
+            const user = backend.peers.peek(peerId);
+            const isOnline = !!(
+                user &&
+                backend.model.peer.isRegularUser(user) &&
+                !backend.model.peer.isSelf(user) &&
+                backend.model.peer.statusKind(user) === PeerStatusKind.ONLINE
+            );
+            (_b = this.appDialogsManager.xd) === null || _b === void 0 ? void 0 : _b.setOnlineStatus(dialogElement.dom.avatarEl.node, isOnline);
+        }));
         this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.CHAT_UPDATE, (chatId) => {
             var _a;
             const peerId = chatId.toPeerId(true);

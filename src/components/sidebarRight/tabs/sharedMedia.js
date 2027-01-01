@@ -130,7 +130,12 @@ export default function initSharedMedia(tab) {
     if(useIsFrozen()) {
       show = false;
     } else if(peerId.isUser()) {
-      show = peerId !== backend.session.peekMyId() && (await backend.users.canEdit(peerId.toUserId()));
+      if(peerId === backend.session.peekMyId()) {
+        show = false;
+      } else {
+        const user = await backend.peers.get(peerId);
+        show = backend.model.peer.isSelf(user) || backend.model.peer.isContact(user) || backend.model.peer.isBotCanEdit(user);
+      }
     } else {
       const chatId = peerId.toChatId();
       const isTopic = tab.threadId && backend.peers.peekIsForum(peerId);
@@ -710,7 +715,7 @@ export default function initSharedMedia(tab) {
       tab.slider.createTab(AppEditTopicTab).open({peerId, threadId: tab.threadId});
     } else if(peerId.isAnyChat()) {
       openEditPeerModal({chatId: peerId.toChatId(), slider: tab.slider});
-    } else if(await backend.users.isBot(peerId)) {
+    } else if(backend.model.peer.isBot(await backend.peers.get(peerId))) {
       tab.slider.createTab(AppEditBotTab).open(peerId);
     } else {
       openEditContactModal({peerId});

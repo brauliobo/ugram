@@ -6,20 +6,7 @@ export function createMemoryUsersService(store, _events, context) {
 
   return buildService('users', context, {
     getSelf: () => store.users.get(store.myId),
-    hasUser: (userId) => store.users.has(Number(userId)),
     fetchUsers: (ids = []) => ids.map((id) => getUser(id)).filter(Boolean),
-    isBot: (userId) => Boolean(getUser(userId)?.flags?.bot),
-    isBotforum: () => false,
-    isContact: (userId) => Boolean(getUser(userId)?.flags?.contact),
-    isNonContactUser: (userId) => {
-      const u = getUser(userId);
-      return Boolean(u && !u.flags.contact && !u.flags.self);
-    },
-    isRegularUser: (userId) => {
-      const u = getUser(userId);
-      return Boolean(u && !u.flags.bot && !u.flags.deleted);
-    },
-    getUserStatus: (userId) => getUser(userId)?.status ?? 'offline',
     resolveUserByUsername: (handle) => {
       const normalized = String(handle || '').replace(/^@/, '').toLowerCase();
       return [...store.users.values()].find((u) => u.handle.toLowerCase() === normalized);

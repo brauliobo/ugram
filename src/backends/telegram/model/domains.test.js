@@ -423,5 +423,11 @@ describe('telegram model: entity & richDocument builders and readers', () => {
     });
     expect(model.chatInvite.importerPeerId({_: 'chatInviteImporter', user_id: 33})).toBe(33);
     expect(model.chatInvite.importerPeerId(undefined)).toBeUndefined();
+    expect(model.peer.isRegularUser({_: 'user', pFlags: {}})).toBe(true);
+    expect(model.peer.isRegularUser({_: 'user', pFlags: {bot: true}})).toBe(false);
+    expect(model.peer.isRegularUser({_: 'chat', pFlags: {}})).toBe(false);
+    expect(model.peer.statusSortKey({_: 'userStatusOnline', expires: 1234})).toBe(1234);
+    expect(model.peer.statusSortKey({status: {_: 'userStatusOffline', was_online: 500}})).toBe(500);
+    expect(model.peer.statusSortKey({status: {_: 'userStatusRecently'}})).toBe(3);
   });
 });
