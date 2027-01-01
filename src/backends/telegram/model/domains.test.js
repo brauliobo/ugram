@@ -411,5 +411,11 @@ describe('telegram model: entity & richDocument builders and readers', () => {
     expect(model.auth.sentCodeDetails({_: 'account.sentEmailCode', email_pattern: 'a@b.com', length: 6})?.emailPattern).toBe('a@b.com');
     expect(model.participant.bannedUntil({_: 'chatBannedRights', until_date: 999, pFlags: {}})).toBe(999);
     expect(model.participant.bannedUntil(undefined)).toBeUndefined();
+    expect(model.peer.primaryInvite({_: 'channelFull', exported_invite: {_: 'chatInviteExported', link: 'https://t.me/+a'}})).toEqual({
+      _: 'chatInviteExported',
+      link: 'https://t.me/+a'
+    });
+    expect(model.chatInvite.importerPeerId({_: 'chatInviteImporter', user_id: 33})).toBe(33);
+    expect(model.chatInvite.importerPeerId(undefined)).toBeUndefined();
   });
 });

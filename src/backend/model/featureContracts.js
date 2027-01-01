@@ -185,14 +185,14 @@ export const FEATURE_MODEL = {
   'chats.invites': {
     peer: {
       false: ['isJoinToSend', 'isJoinRequest'],
-      undefined: ['joinRequests', 'primaryInviteLink']
+      undefined: ['joinRequests', 'primaryInviteLink', 'primaryInvite']
     },
     chatInvite: {
       false: [
         'isChannel', 'isBroadcast', 'isPublic', 'isMegagroup', 'isRequestNeeded', 'isVerified', 'isScam', 'isFake',
         'isRevoked', 'canRefulfillSubscription', 'isExported'
       ],
-      undefined: ['kind', 'joinBotResultKind', 'participantsCount', 'linkDetails', 'subscriptionFormId'],
+      undefined: ['kind', 'joinBotResultKind', 'participantsCount', 'linkDetails', 'subscriptionFormId', 'importerPeerId'],
       build: ['toTitlePeer']
     }
   },

@@ -155,7 +155,8 @@ const ENTITY_TYPES = {
   themeSettings: ['ThemeSettings'],
   peerColorOption: ['help.PeerColorOption'],
   checkedGiftCode: ['payments.CheckedGiftCode'],
-  participantUpdate: ['Update']
+  participantUpdate: ['Update'],
+  chatInviteImporter: ['ChatInviteImporter']
 };
 
 const LIST_TYPES = {messageList: 'message', messageEntityList: 'messageEntity', privacyRuleList: 'privacyRule'};

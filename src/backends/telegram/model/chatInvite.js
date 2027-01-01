@@ -51,5 +51,6 @@ export default Object.freeze({
       period: invite.subscription_pricing.period
     }
   },
-  subscriptionFormId: (invite) => invite?.subscription_form_id
+  subscriptionFormId: (invite) => invite?.subscription_form_id,
+  importerPeerId: (importer) => userPeerId(importer?.user_id)
 });

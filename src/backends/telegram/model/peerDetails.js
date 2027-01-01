@@ -151,6 +151,7 @@ export default {
   },
   chatThemeEmoji: (full) => full?.theme_emoticon,
   primaryInviteLink: (full) => full?.exported_invite?.link,
+  primaryInvite: (full) => full?.exported_invite,
   lastSeenAt: (peer) => peer?.status?.was_online,
   requestedByPeerId: (request) => userPeerId(request?.requested_by),
   photoId: (photo) => photo?.photo_id,

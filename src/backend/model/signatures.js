@@ -183,6 +183,7 @@ export const MODEL_SIGNATURES = {
     onlineCount: ['fullPeer?'],
     joinRequests: ['fullPeer?'],
     primaryInviteLink: ['fullPeer?'],
+    primaryInvite: ['fullPeer?'],
     communityLinkedPeers: ['fullPeer?'],
     pendingLinkRequestsCount: ['fullPeer?'],
     requestedByPeerId: ['communityRequest?'],
@@ -870,7 +871,8 @@ export const MODEL_SIGNATURES = {
     toTitlePeer: ['chatInvite?'],
     participantsCount: ['chatInvite?'],
     linkDetails: ['chatInvite?'],
-    subscriptionFormId: ['chatInvite?']
+    subscriptionFormId: ['chatInvite?'],
+    importerPeerId: ['chatInviteImporter?']
   },
 
   wallpaper: {

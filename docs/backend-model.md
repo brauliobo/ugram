@@ -195,6 +195,8 @@ What the interface reads from an entity by meaning. A value is undefined and a l
 | `backend.model.entity.mentionPeerId` | user_id | peer id |
 | `backend.model.participant.updateDetails` | channel_id, chat_id, user_id, prev_participant, new_participant | {chatPeerId, userPeerId, previous, next} |
 | `backend.model.participant.bannedUntil` | until_date | timestamp |
+| `backend.model.peer.primaryInvite` | exported_invite | invite object |
+| `backend.model.chatInvite.importerPeerId` | user_id | peer id |
 | `backend.model.gift.checkedCodeDetails` | from_id, to_id, used_date | {fromPeerId, toPeerId, usedAt} |
 | `backend.model.call.messageSenderPeerId` | from_id | peer id |
 | `backend.model.notification.mutedUntil` | mute_until | timestamp |
