@@ -12,6 +12,7 @@ const LOCAL_CONSTRUCTORS = {
 
 const ENTITY_TYPES = {
   peer: ['User', 'Chat'],
+  timezone: ['Timezone'],
   fullPeer: ['UserFull', 'ChatFull'],
   peerRef: ['Peer', 'InputPeer', 'InputUser', 'InputChannel'],
   message: ['Message'],
