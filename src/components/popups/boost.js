@@ -1,4 +1,5 @@
 
+import {BackendErrorKind} from '@backend/model';
 import PopupElement, { addCancelButton } from '.';
 import createBadge from '@helpers/createBadge';
 import cancelEvent from '@helpers/dom/cancelEvent';
@@ -160,15 +161,16 @@ export default class PopupBoost extends PopupPeer {
                         callback: onClick
                     }]));
             };
-            const handleErrorType = (type) => {
-                if (type === 'PREMIUM_ACCOUNT_REQUIRED') {
+            const handleError = (error) => {
+                const kind = backend.model.error.kind(error);
+                if (kind === BackendErrorKind.PREMIUM_REQUIRED) {
                     showPremiumNeeded();
                 }
-                else if (type === 'BOOST_NOT_MODIFIED') {
+                else if (kind === BackendErrorKind.UNCHANGED) {
                     showAlreadyBoosting();
                 }
-                else if (type.includes('FLOOD_WAIT')) {
-                    const wait = +type.split('_')[2];
+                else if (kind === BackendErrorKind.RATE_LIMIT) {
+                    const wait = backend.model.error.retryAfterSeconds(error);
                     confirmationPopup({
                         titleLangKey: 'CantBoostTooOften',
                         descriptionLangKey: 'CantBoostTooOftenDescription',
@@ -179,7 +181,7 @@ export default class PopupBoost extends PopupPeer {
                         }
                     }).catch(ignoreConfirmationCancel);
                 }
-                else if (type === 'PREMIUM_GIFTED_NOT_ALLOWED' || type === 'PREMIUM_GIFTED_USERS') {
+                else if (kind === BackendErrorKind.GIFTED_PREMIUM_RESTRICTED) {
                     confirmationPopup({
                         titleLangKey: 'CantBoostWithGiftedPremium',
                         descriptionLangKey: 'CantBoostWithGiftedPremiumDescription',
@@ -188,6 +190,9 @@ export default class PopupBoost extends PopupPeer {
                             isCancel: true
                         }
                     }).catch(ignoreConfirmationCancel);
+                }
+                else {
+                    throw error;
                 }
             };
             const showPremiumNeeded = () => {
@@ -218,9 +223,9 @@ export default class PopupBoost extends PopupPeer {
                     const myBoostsEntries = backend.model.payment.myBoostsList(myBoosts);
                     const givenBoosts = getGivenBoosts();
                     const availableBoost = myBoostsEntries.find((myBoost) => !myBoost.peerId);
-                    let type;
                     if (!backend.session.peekPremium()) {
-                        type = 'PREMIUM_ACCOUNT_REQUIRED';
+                        showPremiumNeeded();
+                        return false;
                     }
                     else if (givenBoosts.length === myBoostsEntries.length) {
                         await confirmationPopup({
@@ -243,13 +248,7 @@ export default class PopupBoost extends PopupPeer {
                         this.hide();
                         PopupElement.createPopup(PopupReassignBoost, this.peerId, myBoosts, limits);
                         return;
-                    } /*  else if(hasMyBoost) {
-                      type = 'BOOST_NOT_MODIFIED';
-                    } */
-                    if (type) {
-                        throw { type };
                     }
-                    // const slots = [...givenBoosts, availableBoost].filter(Boolean).map((myBoost) => myBoost.slot);
                     await backend.payments.applyBoost(this.peerId, [availableBoost.slot]);
                     [myBoosts, boostsStatus] = await Promise.all([
                         backend.payments.getMyBoosts(),
@@ -263,11 +262,8 @@ export default class PopupBoost extends PopupPeer {
                     if (isConfirmationCanceled(err)) {
                         return false;
                     }
-                    if (err?.type) {
-                        handleErrorType(err.type);
-                        return false;
-                    }
-                    throw err;
+                    handleError(err);
+                    return false;
                 }
                 return false;
             };

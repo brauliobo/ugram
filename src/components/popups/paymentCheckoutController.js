@@ -11,6 +11,7 @@ import {createVuePopup} from './vuePopupLifecycle';
 import './payment.scss';
 import backend from '@backend';
 import {
+  BackendErrorKind,
   ExtendedMediaKind,
   PaymentCredentialsKind,
   PaymentFormKind,
@@ -252,8 +253,9 @@ export class PaymentCheckoutController {
       await this.verify(paymentResult.url, !backend.model.media.extendedMedia(this.options.message?.media));
       return true;
     } catch(error) {
-      if(error.type === 'BOT_PRECHECKOUT_TIMEOUT') error.handled = true;
-      if(error.type === 'TMP_PASSWORD_INVALID') this.passwordState = this.lastTmpPassword = undefined;
+      const kind = backend.model.error.kind(error);
+      if(kind === BackendErrorKind.CHECKOUT_TIMEOUT) error.handled = true;
+      if(kind === BackendErrorKind.PAYMENT_AUTH_EXPIRED) this.passwordState = this.lastTmpPassword = undefined;
       this.result = 'failed';
       this.update({loading: false, error: error.message || this.t('Error.AnError')});
       return false;

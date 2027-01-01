@@ -1,3 +1,4 @@
+import {BackendErrorKind} from '@backend/model';
 import {VueRegionMode} from '@/vue';
 import PopupPremium from '@components/popups/premium';
 import PopupBoost from './boost';
@@ -48,7 +49,7 @@ export default class PopupStarGiftWear {
       );
       this.popup.hide();
     } catch(error) {
-      if(error?.type === 'BOOSTS_REQUIRED') {
+      if(backend.model.error.kind(error) === BackendErrorKind.BOOST_REQUIRED) {
         new PopupBoost(peerId).show();
         return;
       }

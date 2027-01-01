@@ -1,4 +1,5 @@
 <script setup>
+import {BackendErrorKind} from '@backend/model';
 import {computed, nextTick, onBeforeUnmount, onMounted, ref} from 'vue';
 import bigInt from 'big-integer';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
@@ -123,7 +124,7 @@ async function handleSubmit() {
     props.popupProps.onCreated?.();
     props.controller.hide();
   } catch(err) {
-    if(err?.type === 'BALANCE_TOO_LOW') {
+    if(backend.model.error.kind(err) === BackendErrorKind.INSUFFICIENT_FUNDS) {
       PopupElement.createPopup(PopupStars, {
         itemPrice: starsAmount.amount,
         ton: ton.value,

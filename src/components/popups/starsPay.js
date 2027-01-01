@@ -1,11 +1,10 @@
 import bigInt from 'big-integer';
 import {VueRegionMode} from '@/vue';
-import makeError from '@helpers/makeError';
 import {createVuePopup} from './vuePopupLifecycle';
 import StarsPayPopup from './StarsPayPopup.vue';
 import './stars.scss';
 import backend from '@backend';
-import {PaymentReceiptKind} from '@backend/model';
+import {BackendErrorKind, PaymentReceiptKind} from '@backend/model';
 
 export default class PopupStarsPay {
   constructor(options = {}) {
@@ -66,14 +65,14 @@ export default class PopupStarsPay {
         await backend.payments.changeStarsSubscription(this.subscription.id, !backend.model.payment.isSubscriptionCanceled(this.subscription));
       } else {
         const balance = await (isTon ? backend.payments.getStarsStatusTon() : backend.payments.getStarsStatus());
-        if(bigInt(balance.balance.amount).lt(itemPrice)) throw makeError('BALANCE_TOO_LOW');
+        if(bigInt(balance.balance.amount).lt(itemPrice)) throw new Error('Insufficient balance');
         await backend.payments.sendStarsForm(this.inputInvoice, backend.model.payment.formDetails(paymentForm)?.formId || backend.model.chatInvite.subscriptionFormId(this.chatInvite));
       }
       this.result = 'paid';
       this.hide();
     } catch(error) {
       this.result = 'failed';
-      if(error?.type === 'FORM_EXPIRED') {
+      if(backend.model.error.kind(error) === BackendErrorKind.CHECKOUT_EXPIRED) {
         await this.reloadForm();
         this.result = 'pending';
       }
