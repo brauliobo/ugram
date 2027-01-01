@@ -3,7 +3,7 @@ import {peerUser} from '../chat';
 import {TelegramServer} from '../../telegramApi/server';
 import {twoStepPassword} from '../../telegramApi/world/srp';
 import {paymentsWorld} from '../../telegramApi/world/payments';
-import {openSettings} from './setup';
+import {dismissPaymentToast, openSettings} from './setup';
 
 it('shows shipping and payment failure errors and clears saved payment and shipping info from Privacy and Security', async() => {
   const server = new TelegramServer();
@@ -84,6 +84,9 @@ it('shows shipping and payment failure errors and clears saved payment and shipp
   const payments = server.requestsOf('payments.sendPaymentForm');
   expect(payments).toHaveLength(2);
   for(const {params} of payments) expect(params.invoice).toEqual(invoice);
+
+  await user.see('.bubble.service', '$17.00');
+  await dismissPaymentToast(user);
 
   // Clear saved payment & shipping info from Settings -> Privacy and Security.
   await openSettings(user);

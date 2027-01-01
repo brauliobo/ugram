@@ -1,5 +1,11 @@
 import {openChat} from '../chat';
 
+export async function dismissPaymentToast(user) {
+  await user.see('.toast.is-visible');
+  await user.click('.chat');
+  await user.gone('.toast.is-visible');
+}
+
 export async function openSettings(user) {
   await user.click('.sidebar-tools-button');
   await user.click('.btn-menu.active .btn-menu-item', 'Settings');

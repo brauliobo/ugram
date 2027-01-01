@@ -3,7 +3,7 @@ import {peerUser} from '../chat';
 import {TelegramServer} from '../../telegramApi/server';
 import {twoStepPassword} from '../../telegramApi/world/srp';
 import {paymentsWorld} from '../../telegramApi/world/payments';
-import {submitLocalCardFrame} from './setup';
+import {dismissPaymentToast, submitLocalCardFrame} from './setup';
 
 it('pays goods invoices with shipping, tips, terms, wrong then right 2FA password, or a local card form, and opens receipts', async() => {
   const server = new TelegramServer();
@@ -98,9 +98,7 @@ it('pays goods invoices with shipping, tips, terms, wrong then right 2FA passwor
   expect(goodsPayReq.params.credentials._).toBe('inputPaymentCredentialsSaved');
 
   await user.see('.bubble.service', '$19.50');
-  await user.see('.toast.is-visible');
-  await user.click('.chat');
-  await user.gone('.toast.is-visible');
+  await dismissPaymentToast(user);
 
   await user.see('.reply-markup-button.is-buy.is-receipt', 'Show Receipt');
   await user.click('.reply-markup-button.is-buy.is-receipt', 'Show Receipt');

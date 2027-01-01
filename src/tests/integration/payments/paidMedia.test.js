@@ -1,5 +1,6 @@
 import {boot} from '../app';
 import {openChat} from '../chat';
+import {dismissPaymentToast} from './setup';
 import {TelegramServer} from '../../telegramApi/server';
 import {paymentsWorld} from '../../telegramApi/world/payments';
 
@@ -27,9 +28,7 @@ it('unlocks paid media in a channel with Stars and opens its receipt', async() =
   expect(pw.ledger(alice.id).starsBalance).toBe(60);
 
   await user.see('.bubble.service .is-receipt-link');
-  await user.see('.toast.is-visible');
-  await user.click('.chat');
-  await user.gone('.toast.is-visible');
+  await dismissPaymentToast(user);
 
   await user.click('.bubble.service .is-receipt-link');
   await user.see('[data-testid="stars-pay-popup-content"]');
