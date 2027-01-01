@@ -1,3 +1,4 @@
+import {mediaStore} from '@lib/files/mediaStore';
 import rootScope from '@lib/rootScope';
 import DEBUG from '@config/debug';
 import webPushApiManager from '@lib/webPushApiManager';
@@ -106,8 +107,10 @@ export const workerMethods = {
   },
 
   _registerServiceWorker() {
+    const workerURL = new URL(ServiceWorkerURL, location.href);
+    if(import.meta.env.APP_ASSETS) workerURL.searchParams.set('build', new URL(import.meta.url).pathname);
     navigator.serviceWorker.register(
-      ServiceWorkerURL,
+      workerURL.href,
       {type: 'module', scope: './'}
     ).then((registration) => {
       if(!registration) {
@@ -197,6 +200,7 @@ export const workerMethods = {
           this.log('will try to share something');
           this.share = payload;
         },
+        mediaStore,
         clearCacheStoragesByNames: async(payload) => {
           await this.clearCacheStoragesByNames(payload);
         }

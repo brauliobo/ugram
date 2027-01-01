@@ -1,3 +1,4 @@
+import {appAssetCache} from '@lib/constants';
 import {getAppBasePath} from '@helpers/appRouter';
 import {toastNew} from '@components/toast';
 
@@ -144,7 +145,7 @@ export function createUgramUpdateController({onUpdateAvailable} = {}) {
         return {ok: true, action: 'opened_android_update', url};
       }
 
-      // Web / PWA / GitHub Pages: refresh Service Worker, clear cachedAssets, and reload cleanly at app base path
+      // Web / PWA / GitHub Pages: refresh Service Worker, clear app-build, and reload cleanly at app base path
       try {
         if('serviceWorker' in navigator && typeof navigator.serviceWorker.getRegistrations === 'function') {
           const regs = await navigator.serviceWorker.getRegistrations();
@@ -153,7 +154,7 @@ export function createUgramUpdateController({onUpdateAvailable} = {}) {
       } catch(_err) {}
       try {
         if(typeof caches !== 'undefined' && typeof caches.delete === 'function') {
-          await caches.delete('cachedAssets');
+          await caches.delete(appAssetCache);
         }
       } catch(_err) {}
       location.reload();

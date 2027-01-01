@@ -1,5 +1,5 @@
 import {existsSync} from 'node:fs';
-import {mkdir, mkdtemp, readFile, rm, stat} from 'node:fs/promises';
+import {mkdir, mkdtemp, readdir, readFile, rm, stat} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {expect, test as telegramTest} from '../e2e/integration/telegram';
@@ -222,4 +222,36 @@ test('chat list menu opens the chat in a new tab and in a new window', async({de
   const popout = await openFromMenu('Open in New Window');
   expect(new URL(popout.url()).searchParams.get('ugramPopout')).toBe('chat');
   await expect(popout.locator('.bubble .translatable-message', {hasText: 'Hello Alice'})).toBeVisible();
+});
+
+test('media cache stores downloaded photos on disk and enforces the size limit', async({desktop, page, telegram, boot}) => {
+  const {world} = telegram;
+  const alice = world.addUser({firstName: 'Alice', phone: '15550100001'});
+  const bob = world.addUser({firstName: 'Bob', phone: '15550100002'});
+  const photo = world.files.media.sendPhoto(bob, alice, {minBytes: 64000, thumb: false, caption: 'Local photo'});
+  const bytes = world.files.media.photos.get(photo.message.media.photo.id).bytesByType.get('x');
+  await boot([alice]);
+  await page.locator('.chatlist-chat', {hasText: 'Bob'}).click();
+  await expect(page.locator('.bubble img.media-photo:not(.thumbnail)')).toBeVisible();
+  const folder = join(desktop.profile, 'ugram', 'media_cache');
+  const stats = () => page.evaluate(() => window.__ugram.dispatch('storage.stats'));
+  await expect.poll(async() => (await stats()).totalSize).toBe(bytes.length);
+  const info = await stats();
+  expect(info.path).toBe(folder);
+  expect(info.partitions.map(p => p.mode)).toEqual(['x', 'whatsapp', 'reddit']);
+  await desktop.app.evaluate(({session}) => session.fromPartition('persist:ugram-x').cookies.set({
+    url: 'https://example.com', name: 'session', value: 'active'
+  }));
+  await page.evaluate(() => window.electronHelpers.mediaCache('clearPartition', 'x'));
+  const cookies = await desktop.app.evaluate(({session}) =>
+    session.fromPartition('persist:ugram-x').cookies.get({name: 'session'}));
+  expect(cookies).toHaveLength(1);
+  const [file] = await readdir(folder);
+  expect((await readFile(join(folder, file))).equals(Buffer.from(bytes))).toBe(true);
+  await page.reload();
+  await page.locator('.chatlist-chat', {hasText: 'Bob'}).click();
+  await expect(page.locator('.bubble img.media-photo:not(.thumbnail)')).toBeVisible();
+  expect(telegram.requestsOf('upload.getFile').filter(r => String(r.params.location.id) === photo.message.media.photo.id)).toHaveLength(1);
+  await page.evaluate(() => window.__ugram.dispatch('storage.configure', {cacheSize: 1024}));
+  await expect.poll(() => readdir(folder)).toEqual([]);
 });

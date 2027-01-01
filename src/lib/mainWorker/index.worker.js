@@ -18,6 +18,7 @@ import toggleStorages from '@helpers/toggleStorages';
 import appTabsManager from '@appManagers/appTabsManager';
 import callbackify from '@helpers/callbackify';
 import Modes from '@config/modes';
+import {routeMediaStore} from '@lib/files/mediaStore';
 import { IS_WORKER } from '@helpers/context';
 import commonStateStorage from '@lib/commonStateStorage';
 import DeferredIsUsingPasscode from '@lib/passcode/deferredIsUsingPasscode';
@@ -206,9 +207,6 @@ port.addMultipleEventsListeners({
         CacheStorageController.temporarilyToggle(enabled);
         await port.invokeExceptSourceAsync('toggleCacheStorage', enabled, source);
     },
-    resetEncryptableCacheStorages: () => {
-        CacheStorageController.resetOpenEncryptableCacheStorages();
-    },
     forceLogout: async () => {
         await ApiManager.forceLogOutAll();
     },
@@ -219,15 +217,6 @@ port.addMultipleEventsListeners({
         const manager = singleManagers[payload.name];
         // @ts-ignore
         return manager[payload.method](...payload.args);
-    },
-    disableCacheStoragesByNames: (names) => {
-        CacheStorageController.temporarilyToggleByNames(names, false);
-    },
-    enableCacheStoragesByNames: (names) => {
-        CacheStorageController.temporarilyToggleByNames(names, true);
-    },
-    resetOpenCacheStoragesByNames: (names) => {
-        CacheStorageController.resetOpenStoragesByNames(names);
     }
     // socketProxy: (task) => {
     //   const socketTask = task.payload;
@@ -309,6 +298,7 @@ const onTabDisconnect = (source) => {
 // manually; falling through to listenMessagePort's else-branch would attach
 // `self` (the window) as a port and intercept unrelated window.postMessage.
 if (IS_WORKER) {
+    routeMediaStore(request => port.invoke('mediaStore', request, false, port.sendPorts[0]));
     listenMessagePort(port, onTabConnect, onTabDisconnect);
 }
 // Used by apiManagerProxy in Modes.noWorker: feed it one end of a MessageChannel

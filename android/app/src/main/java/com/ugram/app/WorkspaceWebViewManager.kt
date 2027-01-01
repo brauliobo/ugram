@@ -307,6 +307,7 @@ class WorkspaceWebViewManager(
         }
 
         configureSettings(workspace, webView)
+        if (workspace == Workspace.TELEGRAM) distServer.mediaCache.connect(webView, distServer.origin)
         CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true)
         webView.addJavascriptInterface(bridge, UgramAndroidBridge.JS_BRIDGE_NAME)
         webView.webViewClient = createWebViewClient(workspace)

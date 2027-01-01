@@ -119,6 +119,16 @@ const VUE_VAPOR_RUNTIME = resolve(
 
 export default defineConfig({
   plugins: [
+    {
+      name: 'app-assets',
+      config: () => ({define: {'import.meta.env.APP_ASSETS': 'true'}}),
+      apply: 'build',
+      enforce: 'post',
+      generateBundle(_, bundle) {
+        const files = Object.keys(bundle).filter(name => /\.(js|css|html|woff2?|ttf|wasm|png|svg|ico|json)$/.test(name));
+        this.emitFile({type: 'asset', fileName: 'app-assets.json', source: JSON.stringify(files)});
+      }
+    },
     process.env.VITEST || process.env.TWEB_PREVIEW ? undefined : devChecks(rootDir),
     fontAssetsPlugin(),
     vuePlugin({

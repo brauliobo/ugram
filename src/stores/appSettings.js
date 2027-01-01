@@ -1,3 +1,4 @@
+import {mediaStore, startMediaStore, upgradeMediaStorage} from '@lib/files/mediaStore';
 import {joinDeepPath, splitDeepPath} from '@helpers/object/setDeepProperty';
 import getDeepProperty from '@helpers/object/getDeepProperty';
 import {registerAppSettingsSource} from '@lib/appSettingsContract';
@@ -210,7 +211,15 @@ export function initAppSettingsBackendSync() {
   if(initialCommonSettings) {
     hydrateAppSettingsExternal(initialCommonSettings);
   }
+  const evict = () => mediaStore({action: 'evict'}).catch(console.error);
+  void upgradeMediaStorage().catch(console.error);
+  void startMediaStore(appSettings).catch(console.error);
+  const interval = setInterval(evict, 3600000);
   appSettingsBackendUnsubscribes = [
+    () => clearInterval(interval),
+    appSettingsSource.subscribe(({keys}) => {
+      if(!keys.length || keys[0] === 'cacheSize' || keys[0] === 'cacheTTL') void evict();
+    }),
     host.state.subscribeCommonSettings(({value}) => {
       hydrateAppSettingsExternal(value);
     }),

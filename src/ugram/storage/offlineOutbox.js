@@ -1,10 +1,11 @@
+import {OUTBOX as OFFLINE_OUTBOX_CACHE_NAME} from '@lib/files/mediaStore';
 import CacheStorageController from '@lib/files/cacheStorage';
 import {validateRecordCodec} from '@/ugram/storage/recordCodec';
 
 export const OFFLINE_OUTBOX_DB_PREFIX = 'ugram-offline-outbox-v1';
 export const OFFLINE_OUTBOX_SCHEMA_VERSION = 1;
 export const OFFLINE_OUTBOX_STORE_NAME = 'ops';
-export const OFFLINE_OUTBOX_CACHE_NAME = 'outboxFiles';
+export {OFFLINE_OUTBOX_CACHE_NAME};
 
 export const OFFLINE_SAFE_CONFIG_DEFAULTS = Object.freeze({
   message_length_max: 4096,
@@ -171,7 +172,6 @@ export class OutboxAttachmentStore {
       try {
         await this.cacheStorage.saveFile(key, blob);
       } catch(_err) {
-        // Memory fallback remains populated if CacheStorage fails
       }
     }
     return key;

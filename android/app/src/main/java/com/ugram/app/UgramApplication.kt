@@ -37,7 +37,7 @@ class UgramApplication : Application() {
         super.onCreate()
 
         fileHelper = AndroidFileHelper(applicationContext)
-        distServer = LocalDistServer(assets, cacheDir = filesDir, fileHelper = fileHelper)
+        distServer = LocalDistServer(assets, MediaCache(cacheDir), cacheDir = filesDir, fileHelper = fileHelper)
         val boundPort = distServer.start()
         Log.i(TAG, "UgramApplication started LocalDistServer on port $boundPort")
 

@@ -74,6 +74,8 @@ const userDataDir = path.join(app.getPath('appData'), 'ugram');
 app.setPath('userData', userDataDir);
 app.setName('Ugram');
 app.commandLine.appendSwitch('class', 'ugram');
+app.commandLine.appendSwitch('disk-cache-size', String(128 * 1024 ** 2));
+app.commandLine.appendSwitch('media-cache-size', String(32 * 1024 ** 2));
 if(typeof app.setDesktopName === 'function') {
   app.setDesktopName('ugram.desktop');
 }
@@ -533,6 +535,7 @@ app.on('second-instance', (_event, argv) => {
 if(hasSingleInstanceLock) {
 app.whenReady().then(async() => {
   await clearDevOriginStorage();
+  require('./mediaCache')(isAllowedAppNavigation, () => currentMultimodal.getState().views);
   registerDeepLinkProtocols(app);
 
   if(!isDev) {

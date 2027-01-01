@@ -1,3 +1,4 @@
+import {mediaStore, mediaHost} from '@lib/files/mediaStore';
 import requireDelivery from '@helpers/requireDelivery';
 import {MULTIMODAL_MODES} from '@/ugram/multimodal/constants';
 import {getPlatformId, isNativeDesktop} from '@/ugram/platform';
@@ -320,6 +321,22 @@ function buildImplementation() {
         return {pong: true, version: channelState.version, hmrRevision: channelState.hmrRevision};
       case 'state':
         return impl.state();
+      case 'storage.stats':
+        return {...await mediaStore({action: 'stats'}), ...await mediaHost()?.('info')};
+      case 'storage.evict':
+        await mediaStore({action: 'evict'});
+        return mediaStore({action: 'stats'});
+      case 'storage.configure': {
+        const {setAppSettings} = await import('@stores/appSettings');
+        for(const key of ['cacheSize', 'cacheTTL']) {
+          if(p[key] === undefined) continue;
+          if(!Number.isSafeInteger(p[key]) || p[key] < (key === 'cacheSize' ? -1 : 0)) throw new RangeError(key);
+          await setAppSettings(key, p[key]);
+        }
+        return impl.dispatch('storage.evict');
+      }
+      case 'storage.clear':
+        return mediaStore({action: 'clear', category: p.category});
       case 'mode.get':
         return impl.mode.get();
       case 'mode.switch':

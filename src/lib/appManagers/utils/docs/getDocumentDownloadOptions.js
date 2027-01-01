@@ -13,6 +13,7 @@ export default function getDocumentDownloadOptions(doc, { thumb, queueId, onlyCa
         location: inputFileLocation,
         size: thumb ? thumb.size : doc.size,
         mimeType,
+        mediaKind: doc.type,
         fileName: doc.file_name,
         queueId,
         onlyCache

@@ -1,38 +1,25 @@
-import pause from '@helpers/schedulers/pause';
-const ctx = self;
-export const CACHE_ASSETS_NAME = 'cachedAssets';
-function isCorrectResponse(response) {
-    return response.ok && response.status === 200;
+import {appAssetCache} from '@lib/constants';
+let manifest;
+
+async function loadManifest() {
+  const base = self.registration.scope;
+  const response = await fetch(new URL('app-assets.json', base), {cache: 'no-store'});
+  if(!response.ok) throw new Error('Missing app asset manifest');
+  return new Set((await response.json()).map(path => new URL(path, base).href));
 }
-function timeoutRace(promise) {
-    return Promise.race([
-        promise,
-        pause(10000).then(() => Promise.reject())
-    ]);
-}
-export async function requestCache(event) {
-    try {
-        // const cache = await ctx.caches.open(CACHE_ASSETS_NAME);
-        const cache = await timeoutRace(ctx.caches.open(CACHE_ASSETS_NAME));
-        const file = await timeoutRace(cache.match(event.request, {ignoreVary: true}));
-        if(file && isCorrectResponse(file)) {
-            return file;
-        }
-        const headers = {'Vary': '*'};
-        let response = await fetch(event.request, {headers});
-        if(isCorrectResponse(response)) {
-            cache.put(event.request, response.clone());
-        }
-        else if(response.status === 304) { // possible fix for 304 in Safari
-            const url = event.request.url.replace(/\?.+$/, '') + '?' + (Math.random() * 100000 | 0);
-            response = await fetch(url, {headers});
-            if(isCorrectResponse(response)) {
-                cache.put(event.request, response.clone());
-            }
-        }
-        return response;
-    }
-    catch(err) {
-        return fetch(event.request);
-    }
+
+export async function requestCache({request}) {
+  const cache = await caches.open(appAssetCache);
+  const hit = await cache.match(request);
+  if(hit) return hit;
+  manifest ??= loadManifest().catch(error => {
+    manifest = undefined;
+    console.error(error);
+    return new Set();
+  });
+  const response = await fetch(request);
+  if(response.status === 200 && !response.redirected && (await manifest).has(request.url)) {
+    await cache.put(request, response.clone()).catch(console.error);
+  }
+  return response;
 }

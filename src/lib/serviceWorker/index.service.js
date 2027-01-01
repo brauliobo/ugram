@@ -1,5 +1,6 @@
 import {logger, LogTypes} from '@lib/logger';
-import {CACHE_ASSETS_NAME, requestCache} from '@lib/serviceWorker/cache';
+import {appAssetCache} from '@lib/constants';
+import {requestCache} from '@lib/serviceWorker/cache';
 import onStreamFetch, {toggleStreamInUse} from '@lib/serviceWorker/stream';
 import {closeAllNotifications, fillPushObject, onPing, onShownNotification, resetPushAccounts} from '@lib/serviceWorker/push';
 import CacheStorageController from '@lib/files/cacheStorage';
@@ -21,7 +22,7 @@ import EncryptionKeyStore from '@lib/passcode/keyStore';
 import DeferredIsUsingPasscode from '@lib/passcode/deferredIsUsingPasscode';
 import {onBackgroundsFetch} from '@lib/serviceWorker/backgrounds';
 import {watchMtprotoOnDev} from '@lib/serviceWorker/watchMtprotoOnDev';
-import {watchCacheStoragesLifetime} from './clearOldCache';
+import {routeMediaStore} from '@lib/files/mediaStore';
 // #if MTPROTO_SW
 // import '../mtproto/mtproto.worker';
 // #endif
@@ -112,9 +113,6 @@ serviceMessagePort.addMultipleEventsListeners({
     toggleCacheStorage: (enabled) => {
         CacheStorageController.temporarilyToggle(enabled);
     },
-    resetEncryptableCacheStorages: () => {
-        CacheStorageController.resetOpenEncryptableCacheStorages();
-    },
     toggleUsingPasscode: (payload) => {
         DeferredIsUsingPasscode.resolveDeferred(payload.isUsingPasscode);
         // Make sure the promise is not resloved to null in case the encryption key is not provided and we have a passcode set
@@ -125,16 +123,7 @@ serviceMessagePort.addMultipleEventsListeners({
     saveEncryptionKey: (payload) => {
         EncryptionKeyStore.save(payload);
     },
-    fillPushObject,
-    disableCacheStoragesByNames: (names) => {
-        CacheStorageController.temporarilyToggleByNames(names, false);
-    },
-    enableCacheStoragesByNames: (names) => {
-        CacheStorageController.temporarilyToggleByNames(names, true);
-    },
-    resetOpenCacheStoragesByNames: (names) => {
-        CacheStorageController.resetOpenStoragesByNames(names);
-    }
+    fillPushObject
 });
 const {onDownloadFetch, onClosedWindows: onDownloadClosedWindows} = handleDownload(serviceMessagePort);
 // * service worker can be killed, so won't get 'hello' event
@@ -195,23 +184,18 @@ listenMessagePort(serviceMessagePort, undefined, (source) => {
     }
 });
 // #endif
-watchCacheStoragesLifetime({
-    onStorageError: async({storageName, error}) => {
-        log(`Error clearing old cache in ${storageName}:`, error);
-        log(`Clearing cache storage ${storageName}`);
-        const windowClients = await getWindowClients();
-        if(!windowClients.length)
-            return;
-        await serviceMessagePort.invoke('clearCacheStoragesByNames', [storageName], undefined, windowClients[0]);
-}
+routeMediaStore(request => {
+    const client = connectedWindows.values().next().value;
+    if(!client) throw new Error('No connected media client');
+    return serviceMessagePort.invoke('mediaStore', request, false, client);
 });
 watchMtprotoOnDev({connectedWindows, onWindowConnected});
 const onFetch = (event) => {
     // Web manifests must reach the network so installed PWA metadata can update.
-    if(import.meta.env.PROD &&
+    if(import.meta.env.APP_ASSETS &&
         !IS_SAFARI &&
-        event.request.url.indexOf(location.origin + '/') === 0 &&
-        event.request.url.match(/\.(js|css|jpe?g|webp|json|wasm|png|mp3|svg|tgs|ico|woff2?|ttf)(?:\?.*)?$/)) {
+        event.request.method === 'GET' && event.request.url.startsWith(ctx.registration.scope) &&
+        event.request.url.match(/\.(js|css|woff2?|ttf|wasm|png|svg|ico|json)$/)) {
         return event.respondWith(requestCache(event));
     }
     if(import.meta.env.DEV && event.request.url.match(/\.(vue|[jt]sx?|s?css)($|\?)/)) {
@@ -280,7 +264,7 @@ ctx.addEventListener('install', (event) => {
 });
 ctx.addEventListener('activate', (event) => {
     log('activating', ctx);
-    event.waitUntil(ctx.caches.delete(CACHE_ASSETS_NAME).then(() => log('cleared assets cache')));
+    event.waitUntil(ctx.caches.delete(appAssetCache).then(() => log('cleared assets cache')));
     event.waitUntil(ctx.clients.claim().then(() => log('claimed clients')));
 });
 // ctx.onerror = (error) => {

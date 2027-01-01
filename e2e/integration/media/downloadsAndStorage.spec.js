@@ -87,6 +87,13 @@ test('V04: download files, retry failed download, jump to chat, set auto-downloa
   }
   await expect(quota.getByTestId('storage-quota-cached-files')).not.toContainText('0 B');
 
+  const images = quota.getByTestId('storage-clear-images');
+  await expect(images).toBeEnabled();
+  await images.click();
+  await page.locator('.popup-confirmation .popup-button', {hasText: /Clear|Delete/i}).click();
+  await expect(images).toBeDisabled();
+  await expect(quota.getByTestId('storage-quota-images')).toContainText('0 B');
+
   await dataRoot.getByTestId('data-storage-videos').click();
   await expect(page.getByTestId('auto-download-video-settings')).toBeVisible();
   await page.locator('#column-left .sidebar-slider-item:has([data-testid="auto-download-video-settings"]) .sidebar-close-button').click();

@@ -56,6 +56,21 @@ test('V02: play video, change speed, hold for 2x, storyboard preview, frame step
   await expect.poll(() => video.evaluate((v) => v.duration)).toBeGreaterThanOrEqual(3);
   expect(telegram.requestsOf('upload.getFile').some((r) => !r.error && Number(r.params.offset) === 524288)).toBe(true);
 
+  const url = await video.evaluate(v => v.currentSrc);
+  expect(url).toContain('/stream/');
+  await expect.poll(() => page.evaluate(async() => (await window.__ugram.dispatch('storage.stats')).streamSize))
+    .toBeGreaterThan(0);
+  const seek = async() => page.evaluate(async src => {
+    const response = await fetch(src, {headers: {Range: 'bytes=524288-524303'}});
+    return {status: response.status, bytes: [...new Uint8Array(await response.arrayBuffer())]};
+  }, url);
+  const expected = [...media.documents.get(clip.message.media.document.id).bytes.slice(524288, 524304)];
+  expect(await seek()).toEqual({status: 206, bytes: expected});
+  const requests = () => telegram.requestsOf('upload.getFile').filter(r => Number(r.params.offset) === 524288).length;
+  const before = requests();
+  expect(await seek()).toEqual({status: 206, bytes: expected});
+  expect(requests()).toBe(before);
+
   // Speed menu: preset + slider + Escape.
   const rateBtn = page.getByTestId('video-playback-rate');
   await rateBtn.click();

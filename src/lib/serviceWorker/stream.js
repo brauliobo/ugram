@@ -137,7 +137,7 @@ class Stream {
         return deferred.then((bytes) => {
             const key = this.getChunkKey(alignedOffset, limit);
             const response = new Response(bytes);
-            return cacheStorage.save({entryName: key, response, size: bytes.length, contentType: 'application/octet-stream'});
+            return cacheStorage.save({entryName: key, response, size: bytes.length, contentType: this.info.mimeType, kind: this.info.mediaKind});
         }).catch(() => { }); // best-effort cache write; a failed/cancelled chunk must not surface as an unhandled rejection
     }
     preloadChunk(offset) {

@@ -23,12 +23,10 @@ import {CLICK_EVENT_NAME, simulateClickEvent} from '@helpers/dom/clickEvent';
 import PopupCall from '@components/call';
 import appChatBackground from '@components/chat/bubbles/chatBackground';
 import {IS_CHROMIUM, IS_FIREFOX} from '@environment/userAgent';
-import compareVersion from '@helpers/compareVersion';
 import uiNotificationsManager from '@lib/uiNotificationsManager';
 import appMediaPlaybackController from '@components/appMediaPlaybackController';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import wrapRichText, {ENTITY_ELEMENT_MAP} from '@lib/richTextProcessor/wrapRichText';
-import CacheStorageController from '@lib/files/cacheStorage';
 import themeController from '@helpers/themeController';
 import {initDesktopShortcuts} from '@lib/desktopShortcuts';
 import overlayCounter from '@helpers/overlayCounter';
@@ -93,7 +91,6 @@ export class AppImManager extends EventListenerBase {
       }
     });
     this.joinChatFlowsByQueryId = new Map();
-    this.cacheStorage = new CacheStorageController('cachedFiles');
     this.isShiftLockShortcut = false;
     Object.assign(this, createConstructorHandlers(this));
   }
@@ -267,15 +264,7 @@ export class AppImManager extends EventListenerBase {
     });
     themeController.AppBackgroundTab = AppBackgroundTab;
     themeController.appChatBackground = appChatBackground;
-    if(IS_FIREFOX && host.tabs.peekPreviousAppVersion() && compareVersion(host.tabs.peekPreviousAppVersion(), '1.4.3') === -1) {
-      this.deleteFilesIterative((response) => {
-        return response.headers.get('Content-Type') === 'image/svg+xml';
-      }).then(() => {
-        this.applyCurrentTheme({noSetTheme: true});
-      });
-    } else {
-      this.applyCurrentTheme({noSetTheme: true});
-    }
+    this.applyCurrentTheme({noSetTheme: true});
     // * fix simultaneous opened both sidebars, can happen when floating sidebar is opened with left sidebar
     mediaSizes.addEventListener('changeScreen', (from, to) => {
       this.handleScreenChange(from, to);

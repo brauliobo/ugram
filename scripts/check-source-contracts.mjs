@@ -76,7 +76,7 @@ function checkTelegramBindings() {
   if(errors.length) throw new Error(errors.join('\n'));
 }
 
-function checkVue() {
+function checkSourceBoundaries() {
   const factories = new Set(['createApp', 'createVaporApp', 'vaporInteropPlugin']);
   const files = globSync('src/**/*.{js,vue}', {
     exclude: ['src/vendor/**', 'src/**/tests/**', '**/*.test.js', 'src/vue/bootstrap.js']
@@ -90,6 +90,10 @@ function checkVue() {
         throw new Error(`${file} must use script setup and declare slots, attributes and emits for Vapor`);
       }
       source = [descriptor.script?.content, descriptor.scriptSetup.content].join('\n');
+    }
+    if(/\bcaches\s*\.\s*open\s*\(/.test(source) &&
+      !['src/lib/serviceWorker/cache.js', 'src/lib/files/mediaStore.js'].includes(file)) {
+      throw new Error(`${file} must store content through the media store. Only build assets belong in CacheStorage.`);
     }
     if(!/create(Vapor)?App|vaporInteropPlugin/.test(source)) continue;
     const {program} = babelParse(source, {sourceType: 'module'});
@@ -108,4 +112,4 @@ console.timeEnd('Telegram bindings');
 checkModelDocs();
 checkTokenDefinitions();
 checkManifests();
-checkVue();
+checkSourceBoundaries();

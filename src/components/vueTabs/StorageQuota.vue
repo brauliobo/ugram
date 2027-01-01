@@ -25,10 +25,20 @@ const languageVersion = ref(0);
 const cacheSizeOptions = getCacheSizeOptions();
 const cacheTimeIdx = ref(0);
 const cacheSizeIdx = ref(0);
+const changed = new Set();
 const quotaState = shallowRef({
   cachedFilesSizes: {status: 'loading'},
   cachedVideoStreamChunksSize: {status: 'loading'}
 });
+const categories = {
+  images:   'Images',
+  videos:   'VideoFiles',
+  files:    'Files',
+  music:    'Music',
+  voice:    'Voice',
+  stickers: 'StickersEmoji',
+  other:    'Other'
+};
 const pending = reactive({cachedFiles: false, streamChunks: false, all: false});
 
 settingsAdapter.subscribe(({settings: nextSettings}) => {
@@ -68,12 +78,13 @@ const cacheSizeProgress = computed(() => cacheSizeOptions.length > 1 ? cacheSize
 
 function getCacheTimeLabel(index) {
   const option = cacheTimeOptions[index] || cacheTimeOptions[0];
+  if(!option.value) return t('Never');
   return i18nAdapter.t(DURATION_LANG_KEYS[option.type], [option.duration]);
 }
 
 function getCacheSizeLabel(index) {
   const value = cacheSizeOptions[index] ?? cacheSizeOptions[cacheSizeOptions.length - 1];
-  return value ? formatCacheSize(value) : t('StorageQuota.CacheSizeLimitAuto');
+  return value > 0 ? formatCacheSize(value) : t('StorageQuota.Unlimited');
 }
 
 function getSizeText(status, value) {
@@ -82,32 +93,42 @@ function getSizeText(status, value) {
   return formatCacheSize(value || 0);
 }
 
+function getFilesSize() {
+  const stats = quotaState.value.cachedFilesSizes.value;
+  return stats && stats.totalSize - stats.streamSize;
+}
+
 function getFilesCategorySize(category) {
   return quotaState.value.cachedFilesSizes.value?.collectedSizeByTypes[category];
 }
 
 function setCacheTimeIndex(event) {
+  changed.add('cacheTTL');
   cacheTimeIdx.value = event.currentTarget.valueAsNumber;
 }
 
 function setCacheSizeIndex(event) {
+  changed.add('cacheSize');
   cacheSizeIdx.value = event.currentTarget.valueAsNumber;
 }
 
 async function saveCacheSettings() {
-  const cacheTTL = cacheTimeOptions[cacheTimeIdx.value]?.value;
-  const cacheSize = cacheSizeOptions[cacheSizeIdx.value];
-  await Promise.all([
-    cacheTTL !== undefined && cacheTTL !== settings.value.cacheTTL ? settingsAdapter.set('cacheTTL', cacheTTL) : Promise.resolve(),
-    cacheSize !== undefined && cacheSize !== settings.value.cacheSize ? settingsAdapter.set('cacheSize', cacheSize) : Promise.resolve()
-  ]);
+  if(!changed.size) return;
+  const values = {
+    cacheTTL:  cacheTimeOptions[cacheTimeIdx.value].value,
+    cacheSize: cacheSizeOptions[cacheSizeIdx.value]
+  };
+  const keys = [...changed];
+  changed.clear();
+  await Promise.all(keys.map(key => settingsAdapter.set(key, values[key])));
+  await controller.load();
 }
 
-async function clearCachedFiles() {
+async function clearCachedFiles(category) {
   if(pending.cachedFiles) return;
   pending.cachedFiles = true;
   try {
-    await controller.clearCachedFiles();
+    await controller.clearCachedFiles(category);
   } finally {
     pending.cachedFiles = false;
   }
@@ -151,42 +172,44 @@ onBeforeUnmount(() => {
 <template lang="pug">
 Stack.storage-quota-settings(gap="sm" data-testid="data-storage-storage-quota" :dir="isRTL ? 'rtl' : 'ltr'")
   Section(:title="t('StorageQuota.Title')" :caption="t('StorageQuota.Caption')" variant="card" gap="sm")
+    Row(:title="t('StorageQuota.Total')" :subtitle="getSizeText(quotaState.cachedFilesSizes.status, quotaState.cachedFilesSizes.value?.totalSize)")
     .row.row-grid(data-testid="storage-quota-cached-files")
       .row-title-row.row-row
         .row-title {{ t('StorageQuota.CachedFiles') }}
-      .row-subtitle {{ getSizeText(quotaState.cachedFilesSizes.status, quotaState.cachedFilesSizes.value?.totalSize) }}
+      .row-subtitle {{ getSizeText(quotaState.cachedFilesSizes.status, getFilesSize()) }}
       .row-right
         Button.storage-quota-clear-btn(
           variant="ghost"
           size="sm"
           :disabled="pending.cachedFiles"
           test-id="storage-quota-clear-files"
-          @click="clearCachedFiles"
+          @click="clearCachedFiles()"
         ) {{ t('StorageQuota.Clear') }}
     Row(
-      icon="image"
-      :title="t('StorageQuota.Images')"
-      :subtitle="getSizeText(quotaState.cachedFilesSizes.status, getFilesCategorySize('images'))"
-      test-id="storage-quota-images"
+      v-for="(label, category) in categories"
+      :key="category"
+      :title="t('StorageQuota.' + label)"
+      :subtitle="getSizeText(quotaState.cachedFilesSizes.status, getFilesCategorySize(category))"
+      :test-id="'storage-quota-' + category"
     )
+      template(#trailing)
+        Button(
+          size="sm" variant="ghost"
+          :disabled="pending.cachedFiles || !getFilesCategorySize(category)"
+          :test-id="'storage-clear-' + category"
+          @click="clearCachedFiles(category)"
+        ) {{ t('StorageQuota.Clear') }}
+    Row(v-if="quotaState.path" :title="t('StorageQuota.Folder')" :subtitle="quotaState.path")
+      template(#trailing)
+        Button(v-if="quotaState.partitions" size="sm" variant="ghost" @click="controller.openFolder()") {{ t('StorageQuota.Open') }}
     Row(
-      icon="play"
-      :title="t('StorageQuota.VideoFiles')"
-      :subtitle="getSizeText(quotaState.cachedFilesSizes.status, getFilesCategorySize('videos'))"
-      test-id="storage-quota-videos"
+      v-for="partition in quotaState.partitions"
+      :key="partition.mode"
+      :title="partition.title + ' · HTTP'"
+      :subtitle="formatCacheSize(partition.size)"
     )
-    Row(
-      icon="stickers_face"
-      :title="t('StorageQuota.StickersEmoji')"
-      :subtitle="getSizeText(quotaState.cachedFilesSizes.status, getFilesCategorySize('stickers'))"
-      test-id="storage-quota-stickers"
-    )
-    Row(
-      icon="limit_file"
-      :title="t('StorageQuota.Other')"
-      :subtitle="getSizeText(quotaState.cachedFilesSizes.status, getFilesCategorySize('other'))"
-      test-id="storage-quota-other"
-    )
+      template(#trailing)
+        Button(size="sm" variant="ghost" @click="controller.clearPartition(partition)") {{ t('StorageQuota.Clear') }}
     .storage-quota-space
     .row.row-grid(data-testid="storage-quota-stream-chunks")
       .row-title-row.row-row
@@ -216,6 +239,7 @@ Stack.storage-quota-settings(gap="sm" data-testid="data-storage-storage-quota" :
           data-testid="storage-quota-ttl-input"
           :aria-label="t('StorageQuota.ClearCacheOlderThan')"
           @input="setCacheTimeIndex"
+          @change="saveCacheSettings"
         )
     .range-setting-selector(data-testid="storage-quota-size")
       .range-setting-selector-details
@@ -232,6 +256,7 @@ Stack.storage-quota-settings(gap="sm" data-testid="data-storage-storage-quota" :
           data-testid="storage-quota-size-input"
           :aria-label="t('StorageQuota.CacheSizeLimit')"
           @input="setCacheSizeIndex"
+          @change="saveCacheSettings"
         )
     .storage-quota-space
     Button(

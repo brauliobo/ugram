@@ -1,155 +1,57 @@
-import {
-  cachedFilesStorageName,
-  cachedVideoChunksStorageNames,
-  watchedCachedStorageNames
-} from '@lib/constants';
-import {
-  collectCachedFilesSizes,
-  collectCachedVideoStreamChunksSize,
-  formatKnownCacheSize,
-  getZeroedCollectedCachedFilesSizes
-} from '@components/vueTabs/storageQuotaModel';
-
-function getClearCachedFilesArgs(size) {
-  return {
-    titleLangKey: 'StorageQuota.ClearCachedFiles',
-    descriptionLangKey: size ? 'StorageQuota.ClearConfirmation' : 'StorageQuota.ClearConfirmationUnknown',
-    descriptionLangArgs: size ? [size] : undefined
-  };
-}
-
-function getClearStreamChunksArgs(size) {
-  return {
-    titleLangKey: 'StorageQuota.ClearCachedStreamChunks',
-    descriptionLangKey: size ? 'StorageQuota.ClearConfirmation' : 'StorageQuota.ClearConfirmationUnknown',
-    descriptionLangArgs: size ? [size] : undefined
-  };
-}
-
-function getClearAllArgs() {
-  return {
-    titleLangKey: 'StorageQuota.ClearAll',
-    descriptionLangKey: 'StorageQuota.ClearAllConfirmation'
-  };
-}
+import {mediaHost, mediaStore} from '@lib/files/mediaStore';
+import {cachedFilesStorageName, cachedVideoChunksStorageNames} from '@lib/constants';
+import {formatCacheSize} from '@components/vueTabs/storageQuotaModel';
 
 export function createStorageQuotaController(options) {
   const listeners = new Set();
-  const createStorage = options.createStorage;
-  let state = {
-    cachedFilesSizes: {status: 'loading'},
-    cachedVideoStreamChunksSize: {status: 'loading'}
-  };
-  let disposed = false;
+  const host = mediaHost();
+  let state = {};
 
-  const notify = () => {
-    if(disposed)
-      return;
+  async function load() {
+    try {
+      const [stats, info] = await Promise.all([mediaStore({action: 'stats'}), host?.('info')]);
+      state = {
+        ...info,
+        cachedFilesSizes: {status: 'ready', value: stats},
+        cachedVideoStreamChunksSize: {status: 'ready', value: stats.streamSize}
+      };
+    } catch(error) {
+      console.error(error);
+      state = {cachedFilesSizes: {status: 'error'}, cachedVideoStreamChunksSize: {status: 'error'}};
+    }
     listeners.forEach(listener => listener(state));
-  };
-  const setFilesState = next => {
-    state = {...state, cachedFilesSizes: next};
-    notify();
-  };
-  const setStreamState = next => {
-    state = {...state, cachedVideoStreamChunksSize: next};
-    notify();
-  };
+  }
 
-  const load = async() => {
-    if(state.cachedFilesSizes.status !== 'ready') {
-      setFilesState({status: 'loading'});
-    }
-    if(state.cachedVideoStreamChunksSize.status !== 'ready') {
-      setStreamState({status: 'loading'});
-    }
-    await Promise.all([
-      collectCachedFilesSizes(createStorage).then((value) => {
-        if(!disposed)
-          setFilesState({status: 'ready', value});
-      }, () => {
-        if(!disposed && state.cachedFilesSizes.status !== 'ready')
-          setFilesState({status: 'error'});
-      }),
-      collectCachedVideoStreamChunksSize(createStorage).then((value) => {
-        if(!disposed)
-          setStreamState({status: 'ready', value});
-      }, () => {
-        if(!disposed && state.cachedVideoStreamChunksSize.status !== 'ready')
-          setStreamState({status: 'error'});
-      })
-    ]);
-  };
+  async function clear(size, run, titleLangKey = 'StorageQuota.ClearCachedFiles') {
+    if(!await options.confirm({
+      titleLangKey,
+      descriptionLangKey: size ? 'StorageQuota.ClearConfirmation' : 'StorageQuota.ClearConfirmationUnknown',
+      descriptionLangArgs: size ? [formatCacheSize(size)] : undefined
+    })) return;
+    await run();
+    await load();
+  }
 
-  const clearCachedFiles = async() => {
-    const size = state.cachedFilesSizes.status === 'ready' ?
-      formatKnownCacheSize(state.cachedFilesSizes.value?.totalSize) : null;
-    if(!await options.confirm(getClearCachedFilesArgs(size)))
-      return;
-
-    setFilesState({status: 'ready', value: getZeroedCollectedCachedFilesSizes()});
-    await options.clearCacheStoragesByNames([cachedFilesStorageName]);
-    if(disposed)
-      return;
-    try {
-      setFilesState({status: 'ready', value: await collectCachedFilesSizes(createStorage)});
-    }
-    catch{
-      setFilesState({status: 'error'});
-    }
-  };
-
-  const clearCachedVideoStreamChunks = async() => {
-    const size = state.cachedVideoStreamChunksSize.status === 'ready' ?
-      formatKnownCacheSize(state.cachedVideoStreamChunksSize.value) : null;
-    if(!await options.confirm(getClearStreamChunksArgs(size)))
-      return;
-
-    setStreamState({status: 'ready', value: 0});
-    await options.clearCacheStoragesByNames(cachedVideoChunksStorageNames);
-    if(disposed)
-      return;
-    try {
-      setStreamState({status: 'ready', value: await collectCachedVideoStreamChunksSize(createStorage)});
-    }
-    catch{
-      setStreamState({status: 'error'});
-    }
-  };
-
-  const clearAllCachedData = async() => {
-    if(!await options.confirm(getClearAllArgs()))
-      return;
-
-    setFilesState({status: 'ready', value: getZeroedCollectedCachedFilesSizes()});
-    setStreamState({status: 'ready', value: 0});
-    await options.clearCacheStoragesByNames(watchedCachedStorageNames);
-    if(disposed)
-      return;
-
-    const [cachedFilesSizes, cachedVideoStreamChunksSize] = await Promise.allSettled([
-      collectCachedFilesSizes(createStorage),
-      collectCachedVideoStreamChunksSize(createStorage)
-    ]);
-    setFilesState(cachedFilesSizes.status === 'fulfilled' ?
-      {status: 'ready', value: cachedFilesSizes.value} : {status: 'error'});
-    setStreamState(cachedVideoStreamChunksSize.status === 'fulfilled' ?
-      {status: 'ready', value: cachedVideoStreamChunksSize.value} : {status: 'error'});
+  const clearCachedFiles = category => {
+    const stats = state.cachedFilesSizes?.value;
+    const size = category ? stats?.collectedSizeByTypes[category] : stats?.totalSize;
+    if(category) return clear(size, () => mediaStore({action: 'clear', category}));
+    return clear(size - stats?.streamSize, () => options.clearCacheStoragesByNames([cachedFilesStorageName, 'cachedBackgrounds']));
   };
 
   return {
-    getState: () => state,
     subscribe(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
     load,
     clearCachedFiles,
-    clearCachedVideoStreamChunks,
-    clearAllCachedData,
-    dispose() {
-      disposed = true;
-      listeners.clear();
-    }
+    clearAllCachedData: () => clear(state.cachedFilesSizes.value?.totalSize,
+      () => mediaStore({action: 'clear'}), 'StorageQuota.ClearAll'),
+    clearCachedVideoStreamChunks: () => clear(state.cachedVideoStreamChunksSize.value,
+      () => options.clearCacheStoragesByNames(cachedVideoChunksStorageNames), 'StorageQuota.ClearCachedStreamChunks'),
+    clearPartition: ({size, mode}) => clear(size, () => host('clearPartition', mode)),
+    openFolder: () => host('open'),
+    dispose: () => listeners.clear()
   };
 }

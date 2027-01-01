@@ -1,3 +1,4 @@
+import {mediaStore} from '@lib/files/mediaStore';
 import rootScope, {RootScope} from '@lib/rootScope';
 import webpWorkerController from '@lib/webp/webpWorkerController';
 import {MOUNT_CLASS_TO} from '@config/debug';
@@ -28,7 +29,6 @@ import {getLockScreenPort, getNavigationPort, getNotificationPort} from '@lib/ui
 import {createBroadcastChannelWrapper} from '@lib/broadcastChannelWrapper';
 import {unversionedMainBroadcastChannelName} from '@config/broadcastChannel';
 import {getPlatformMultimodal, getPlatformShell} from '@/ugram/platform';
-import {createCacheStorageThreadedControls} from '@lib/apiManagerProxyUtils';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
 import readAvailability from '@appManagers/utils/limits/readAvailability';
 import readFreeze from '@appManagers/utils/limits/readFreeze';
@@ -166,6 +166,7 @@ export class ApiManagerProxy extends MTProtoMessagePort {
       convertWebp: ({fileName, bytes}) => {
         return webpWorkerController.convert(fileName, bytes);
       },
+      mediaStore,
       convertOpus: ({bytes}) => {
         return opusDecodeController.pushDecodeTask(bytes, false).then((result) => result.bytes);
       },
@@ -315,7 +316,6 @@ export class ApiManagerProxy extends MTProtoMessagePort {
     this.mainBroadcastChannel.on('reload', () => {
       getNavigationPort().reload();
     });
-    this.cacheStorageThreadedControls = createCacheStorageThreadedControls({apiManagerProxy: this});
     host.events.on(HOST_EVENTS.LANGUAGE_CHANGE, this.onLanguageChange);
     rootScope.addEventListener('state_cleared', () => {
       this.invalidateFolderUnreadCountCache();
@@ -475,7 +475,7 @@ export class ApiManagerProxy extends MTProtoMessagePort {
   }
 
   async clearCacheStoragesByNames(names) {
-    await this.cacheStorageThreadedControls.clearCacheStoragesByNames(names);
+    await CacheStorageController.clearStoragesByNames(names);
   }
 }
 

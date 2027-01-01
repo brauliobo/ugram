@@ -27,15 +27,6 @@ export function createPasscodeActions({ setAppSettings } = {}) {
         await proxy.invoke('toggleCacheStorage', true);
         await invokeServicePort('passcode.enableCacheStorages', 'toggleCacheStorage', true);
     }
-    async function clearCacheStorages() {
-        const proxy = requireHostProxy('passcode.clearCacheStorages');
-        await CacheStorageController.clearEncryptableStorages();
-        CacheStorageController.resetOpenEncryptableCacheStorages();
-        await Promise.all([
-            proxy.invoke('resetEncryptableCacheStorages', void 0),
-            invokeServicePort('passcode.clearCacheStorages', 'resetEncryptableCacheStorages', void 0)
-        ]);
-    }
     async function enablePasscode(passcode) {
         const proxy = requireHostProxy('passcode.enablePasscode');
         const { verificationHash, verificationSalt, encryptionSalt, encryptionKey } = await createEncryptionArtifactsForPasscode(passcode);
@@ -49,7 +40,7 @@ export function createPasscodeActions({ setAppSettings } = {}) {
         });
         await setAppSettings('passcode', 'enabled', true);
         await disableCacheStorages();
-        await clearCacheStorages();
+        await CacheStorageController.clearEncryptableStorages();
         const togglePayload = {
             isUsingPasscode: true,
             encryptionKey
@@ -76,7 +67,7 @@ export function createPasscodeActions({ setAppSettings } = {}) {
         await setAppSettings('passcode', 'enabled', false);
         events.emit(HOST_EVENTS.TOGGLE_USING_PASSCODE, false);
         await disableCacheStorages();
-        await clearCacheStorages();
+        await CacheStorageController.clearEncryptableStorages();
         await proxy.invoke('toggleUsingPasscode', { isUsingPasscode: false });
         await invokeServicePort('passcode.disablePasscode', 'toggleUsingPasscode', { type: 'full', isUsingPasscode: false });
         EncryptionKeyStore.save(null);
@@ -97,7 +88,7 @@ export function createPasscodeActions({ setAppSettings } = {}) {
             encryptionSalt
         };
         await disableCacheStorages();
-        await clearCacheStorages();
+        await CacheStorageController.clearEncryptableStorages();
         await proxy.invoke('changePasscode', {
             toStore,
             encryptionKey

@@ -525,31 +525,6 @@ export const webAppsAndAuthMethods = {
     };
   },
 
-  deleteFilesIterative(callback) {
-    return this.cacheStorage.timeoutOperation((cache) => {
-      const perf = performance.now();
-      return cache.keys().then((requests) => {
-        const promises = requests.map((request) => {
-          return cache.match(request).then((response) => {
-            return callback(response);
-          });
-        });
-        return Promise.all(promises).then((values) => {
-          values.map((isBad, idx) => {
-            if(!isBad) {
-              return;
-            }
-            const request = requests[idx];
-            return cache.delete(request);
-          });
-          return Promise.all(values.filter(Boolean));
-        });
-      }).then(() => {
-        this.log('deleted files', performance.now() - perf);
-      });
-    });
-  },
-
   toggleChatGradientAnimation() {},
 
   appendEmojiAnimationContainer(screen) {

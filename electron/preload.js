@@ -161,6 +161,7 @@ function subscribe(channel, listener) {
 }
 
 contextBridge.exposeInMainWorld('electronHelpers', {
+  mediaCache:           (action, id, bytes) => ipcRenderer.invoke('media-cache', action, id, bytes),
   openExternal:         (url) => ipcRenderer.send('ugram-open-external', url),
   setContentProtection: (enabled) => ipcRenderer.send('ugram-content-protection', !!enabled),
   windowControls:       Object.freeze({

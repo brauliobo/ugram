@@ -4,7 +4,8 @@ export const cachedVideoChunksStorageNames = [
     'cachedHlsQualityFiles'
 ];
 export const cachedFilesStorageName = 'cachedFiles';
-export const watchedCachedStorageNames = [cachedFilesStorageName, ...cachedVideoChunksStorageNames];
+export const encryptedMediaStores = [cachedFilesStorageName, ...cachedVideoChunksStorageNames];
+export const appAssetCache = 'app-build';
 export const HTTPHeaderNames = {
     cachedTime: 'Time-Cached',
     contentLength: 'Content-Length',

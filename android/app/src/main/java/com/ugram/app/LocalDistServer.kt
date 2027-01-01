@@ -35,6 +35,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  */
 class LocalDistServer(
     private val assets: AssetManager,
+    val mediaCache: MediaCache,
     private val assetRoot: String = "www",
     private val preferredPort: Int = DEFAULT_PORT,
     private val cacheDir: File? = null,
@@ -364,6 +365,7 @@ class LocalDistServer(
                     val rawTarget = parts[1]
                     val httpVersion = parts.getOrNull(2).orEmpty()
 
+                    var mediaToken: String? = null
                     var rangeHeader: String? = null
                     var ifNoneMatchHeader: String? = null
                     var connectionHeader = ""
@@ -374,7 +376,9 @@ class LocalDistServer(
                         val colon = headerLine.indexOf(':')
                         if (colon > 0) {
                             val name = headerLine.substring(0, colon).trim()
-                            if (name.equals("Range", ignoreCase = true)) {
+                            if (name.equals("X-Media-Token", ignoreCase = true)) {
+                                mediaToken = headerLine.substring(colon + 1).trim()
+                            } else if (name.equals("Range", ignoreCase = true)) {
                                 rangeHeader = headerLine.substring(colon + 1).trim()
                             } else if (name.equals("If-None-Match", ignoreCase = true)) {
                                 ifNoneMatchHeader = headerLine.substring(colon + 1).trim()
@@ -392,6 +396,11 @@ class LocalDistServer(
                     val connValue = if (keepAlive) "keep-alive" else "close"
 
                     val pathOnly = rawTarget.substringBefore('?').substringBefore('#')
+                    if (method == "POST" && pathOnly.startsWith("/__media/")) {
+                        mediaCache.serve(pathOnly.removePrefix("/__media/"), mediaToken, contentLength, input, output)
+                        output.flush()
+                        return
+                    }
                     if (method == "POST" && pathOnly == "/__android_file") {
                         handleAndroidFileUpload(rawTarget, input, output, contentLength, connValue)
                         if (!keepAlive) return
