@@ -51,7 +51,7 @@ let highlightCleanups = [];
 let focusTimer;
 let middlewareHelper = getMiddleware();
 
-const isInFilter = (filter) => !!state.dialog?.[`index_${filter.localId}`];
+const isInFilter = (filter) => !!backend.model.dialog.getIndex(state.dialog, backend.model.dialog.getIndexKey(filter.id));
 const renderAsScrollable = computed(() => (state.filters?.length || 0) > HAVE_SCROLL_WHEN_ABOVE);
 
 const folderEntries = computed(() => {

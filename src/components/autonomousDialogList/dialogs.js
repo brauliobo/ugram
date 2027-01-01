@@ -347,7 +347,7 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
         this.filterPinnedPeerIds = new Set(pinnedPeerIds || []);
         const scrollable = new Scrollable(null, 'CL', 500);
         scrollable.container.dataset.filterId = '' + filterId;
-        const indexKey = backend.model.dialog.getIndexKey(filter.localId);
+        const indexKey = backend.model.dialog.getIndexKey(filterId);
         const sortedDialogList = new SortedDialogList({
             appDialogsManager: this.appDialogsManager,
             log: this.log,

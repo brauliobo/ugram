@@ -210,11 +210,7 @@ export const foldersAndUnreadMethods = {
     if(this.isVirtualFilter(filterId)) {
       return getDialogIndexKey();
     }
-    if(REAL_FOLDERS.has(filterId)) {
-      return getDialogIndexKey(filterId);
-    }
-    const filter = this.filtersStorage.getFilter(filterId);
-    return getDialogIndexKey(filter.localId);
+    return getDialogIndexKey(filterId);
   },
 
   isDialogUnmuted(dialog) {
