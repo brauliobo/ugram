@@ -18,7 +18,7 @@ Author: Eduard Kuzmenko. License: GPL v3.
 | Language | TypeScript 5.7 |
 | Build | Vite 5 |
 | CSS | SCSS (sass) |
-| Testing | Vitest |
+| Testing | Vitest and Playwright |
 | Package Manager | pnpm 11 |
 | Protocol | MTProto (custom implementation) |
 | Storage | IndexedDB + CacheStorage + localStorage |
@@ -30,8 +30,8 @@ Author: Eduard Kuzmenko. License: GPL v3.
 pnpm install
 pnpm start          # Dev server on :8080
 pnpm build          # Production build → dist/
-pnpm test           # Run tests (Vitest)
-pnpm lint           # oxlint on src/ (config: .oxlintrc.json)
+pnpm test           # Integration only: contracts, Vitest scenarios, Playwright scenarios
+pnpm lint           # oxlint on src/ and test rules
 pnpm lint:fix       # Same, with auto-fix
 ```
 
@@ -334,29 +334,22 @@ import {Message, Chat, User, InputPeer} from '@layer';
 
 ## Running Tests
 
-```bash
-pnpm test                  # all tests
-pnpm test src/tests/foo    # specific test file
-```
+Agents run **named files only** with `pnpm run test:files src/tests/integration/openChat.test.js`.
+Pass multiple paths to include contract tests or browser scenarios. Run `pnpm lint` too.
+The coordinator runs `pnpm test` once at integration (contracts, Vitest, Playwright).
+The live account harness has a separate manual command, `pnpm run test:api`.
 
-Vitest config: `threads: false`, `globals: true`, jsdom environment, setup in `src/tests/setup.ts`.
+Write one scenario and one boot per file in `src/tests/integration/*.test.js` or
+`e2e/integration/*.spec.js`. Use the real app against the schema-checked Telegram API mock.
+Replace only the transport below `ApiManager`. Use stateful handlers with documented errors,
+no default answers or hand-made app entities. Exercise user actions, visible results and server
+requests. Wait for those events.
+No app mocks, fake providers, source assertions or timer waits. Share browser fakes in `src/tests/fakes/`.
+The memory provider proves the contract is generic.
 
-### Integration tests
-
-New tests are high-level integration tests of the real app against a mock Telegram server.
-How to add a method or a scenario, and run it on the old code:
-[src/tests/telegramApi/README.md](src/tests/telegramApi/README.md).
-
-- **One mock: the Telegram API**, replaced only at the transport below `ApiManager`. No
-  `vi.mock` of app modules, fake managers, mock backend or hand-made entities.
-- **The mock follows the spec**: `src/scripts/out/schema.json` for every request, answer and
-  update; only documented errors; no default answers. It keeps state as a server does.
-- **Test what a user does and sees, and what the server received** — never single functions,
-  internal calls, source text or file structure. No timers or sleeps.
-- Browser APIs get one shared fake each, following their spec (`src/tests/fakes/`).
-- Delete an old unit, mock or source-text test in the commit that adds the scenario covering
-  it, naming the replaced tests in that commit.
-- The memory provider proves the interface is generic; it is not a Telegram mock.
+Drop obsolete unit tests and migrate meaningful regressions into scenarios. Name the removed
+tests and their coverage in the commit. After deletions, lower the per-file baseline with
+`pnpm run lint:tests --update-baseline`. See [the integration guide](src/tests/telegramApi/README.md).
 
 ## Agents & shared tooling
 

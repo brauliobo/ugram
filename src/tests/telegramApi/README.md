@@ -15,11 +15,17 @@ schema. Only the transport below `ApiManager` is replaced.
 
 ## Run
 
+Agents run named files only, then `pnpm lint`. The coordinator runs `pnpm test` once
+at integration for contracts and both scenario suites. Live tests use `pnpm run test:api` separately.
+
 ```sh
-pnpm run test:int                  # all Vitest scenarios
-pnpm run test:int sendMessage      # one file
-pnpm exec playwright test -c playwright.integration.config.mjs   # screenshots: /tmp/ugram-int/
+pnpm run test:files src/tests/integration/openChat.test.js src/tests/backendContract.test.js
+pnpm run test:browser e2e/integration/host/workers.spec.js
 ```
+
+Lint checks test locations, app mocks, source reads, timer waits, repeated boots and
+Telegram handlers. Remove old violations with their tests and lower the baseline
+using `pnpm run lint:tests --update-baseline`.
 
 ## Add a method
 
@@ -41,7 +47,7 @@ An unanswered method fails the test and prints its name and parameters. Add a ha
 
 ## Add a scenario
 
-One file per scenario in `../integration/`, one `boot` per file.
+One `*.test.js` per Vitest scenario or `*.spec.js` per browser scenario, one `boot` per file.
 
 ```js
 import {chatWithBob, openChat, send} from './chat';
@@ -85,8 +91,8 @@ A scenario for unchanged behaviour must pass on commit `da7f214d9` too:
 
 ```sh
 cd "$(scripts/integration-base.sh)"       # that commit plus this checkout's tests, in /tmp
-node node_modules/vitest/vitest.mjs run -c vitest.integration.config.mjs
-node node_modules/@playwright/test/cli.js test -c playwright.integration.config.mjs
+node node_modules/vitest/vitest.mjs run -c vitest.integration.config.mjs src/tests/integration/openChat.test.js
+node node_modules/@playwright/test/cli.js test -c playwright.integration.config.mjs e2e/integration/host/workers.spec.js
 ```
 
 Run the script again after changing tests. It never needs edits to the old code.
