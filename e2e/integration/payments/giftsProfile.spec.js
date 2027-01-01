@@ -18,12 +18,8 @@ async function openGiftsTab(page, chatTitle) {
 }
 
 async function closeRightSidebar(page) {
-  const rightTab = page.locator('#column-right .sidebar-slider-item.tabs-tab.active');
-  const closeBtn = rightTab.locator('.sidebar-close-button');
-  if(await closeBtn.isVisible().catch(() => false)) {
-    await closeBtn.click();
-    await expect(rightTab).toBeHidden();
-  }
+  await page.locator('.chat.active [data-testid="chat-topbar-sidebar-toggle"][aria-pressed="true"]').click();
+  await expect(page.locator('#column-right .sidebar-slider-item.tabs-tab.active')).toBeHidden();
 }
 
 async function assertNoObjectLeak(locator) {
