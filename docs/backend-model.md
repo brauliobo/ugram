@@ -639,6 +639,7 @@ What the interface reads from an entity by meaning. A value is undefined and a l
 | `payments.giveawayInfoResults` | `backend.model.gift.isGiveawayInfoResults` | `boolean` |
 | `premiumGiftCodeOption` | `backend.model.gift.isPremiumGiftCodeOption` | `boolean` |
 | `premiumGiftOption.pFlags.extended` | `backend.model.gift.isOptionExtended` | `boolean` |
+| `premiumGiftOption.users === 1` | `backend.model.gift.isSingleUserOption` | `boolean` |
 | `getCollectibleName(gift)` | `backend.model.gift.collectibleName` | `string` |
 | `getStarGiftSendPolicy(gift, disallowedGifts)` | `backend.model.gift.sendPolicy` | `{allowed, reason}` |
 | `savedStarGift.pFlags` (presence) | `backend.model.gift.isSaved` | `boolean` |
