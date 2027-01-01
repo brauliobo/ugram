@@ -14,8 +14,8 @@ import backend from '@backend';
 
 let activePopup = null;
 
-function runDefaultAction(actionId) {
-  const sidebar = getAppSidebarLeft();
+async function runDefaultAction(actionId) {
+  const sidebar = await getAppSidebarLeft();
   if(actionId === 'settings') {
     sidebar?.createTab(AppSettingsTab).open();
     return;

@@ -428,8 +428,8 @@ function defaultOpenQuickSwitcher() {
   });
 }
 
-function defaultOpenGlobalSearch() {
-  const sidebar = getAppSidebarLeft();
+async function defaultOpenGlobalSearch() {
+  const sidebar = await getAppSidebarLeft();
   if(!sidebar) {
     return;
   }
@@ -440,20 +440,24 @@ function defaultOpenGlobalSearch() {
   sidebar.initSearch?.().open?.();
 }
 
-function defaultOpenSettings() {
-  const sidebar = getAppSidebarLeft();
+async function defaultOpenSettings() {
+  const sidebar = await getAppSidebarLeft();
   sidebar?.openSettingsTab?.();
 }
 
-function defaultOpenContacts() {
-  const sidebar = getAppSidebarLeft();
+async function defaultOpenContacts() {
+  const sidebar = await getAppSidebarLeft();
   sidebar?.openContactsTab?.();
 }
 
-function defaultOpenShortcuts() {
-  const sidebar = getAppSidebarLeft();
-  const AppKeyboardShortcutsTab = tabRegistry.AppKeyboardShortcutsTab;
-  if(!sidebar || !AppKeyboardShortcutsTab || sidebar.hasTab?.(AppKeyboardShortcutsTab)) {
+async function defaultOpenShortcuts() {
+  const sidebar = await getAppSidebarLeft();
+  if(!sidebar) {
+    return;
+  }
+  const AppKeyboardShortcutsTab = tabRegistry.AppKeyboardShortcutsTab ||
+    (await import('@components/solidJsTabs/tabs')).AppKeyboardShortcutsTab;
+  if(!AppKeyboardShortcutsTab || sidebar.hasTab?.(AppKeyboardShortcutsTab)) {
     return;
   }
   sidebar.createTab(AppKeyboardShortcutsTab).open();
