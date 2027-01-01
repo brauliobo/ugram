@@ -25,9 +25,6 @@ export function getMid(message) {
     return message.mid;
 }
 export function isMessage(message) {
-    if(!message || typeof message !== 'object') {
-        return false;
-    }
     return backend.model.message.isRegular(message) || backend.model.message.isService(message);
 }
 export function makeTime(date, includeDate) {

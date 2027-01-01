@@ -201,6 +201,11 @@ export function getDaysPerMonthForYear(year) {
     }
     return numberOfDaysEachMonthNonLeapYear;
 }
+const toUnixSeconds = (ms) => Math.floor(ms / 1000);
+
+/**
+ * Populates date-filter suggestions with `minDate` / `maxDate` in Unix seconds.
+ */
 export function fillTipDates(query, dates) {
     const q = query.trim().toLowerCase();
     if (q.length < 3) {
@@ -213,14 +218,14 @@ export function fillTipDates(query, dates) {
         const day = date.getDate();
         date.setFullYear(year, month, day);
         date.setHours(0, 0, 0);
-        const minDate = date.getTime();
+        const minMs = date.getTime();
         date.setFullYear(year, month, day + 1);
         date.setHours(0, 0, 0);
-        const maxDate = date.getTime() - 1;
+        const maxMs = date.getTime() - 1;
         dates.push({
             title: I18n.format('Date.Today', true),
-            minDate,
-            maxDate
+            minDate: toUnixSeconds(minMs),
+            maxDate: toUnixSeconds(maxMs)
         });
         return;
     }
@@ -231,14 +236,14 @@ export function fillTipDates(query, dates) {
         const day = date.getDate();
         date.setFullYear(year, month, day);
         date.setHours(0, 0, 0);
-        const minDate = date.getTime() - 86400000;
+        const minMs = date.getTime() - 86400000;
         date.setFullYear(year, month, day + 1);
         date.setHours(0, 0, 0);
-        const maxDate = date.getTime() - 86400001;
+        const maxMs = date.getTime() - 86400001;
         dates.push({
             title: capitalizeFirstLetter(I18n.format('Yesterday', true)),
-            minDate,
-            maxDate
+            minDate: toUnixSeconds(minMs),
+            maxDate: toUnixSeconds(maxMs)
         });
         return;
     }
@@ -257,14 +262,14 @@ export function fillTipDates(query, dates) {
         const day = date.getDate();
         date.setFullYear(year, month, day);
         date.setHours(0, 0, 0);
-        const minDate = date.getTime();
+        const minMs = date.getTime();
         date.setFullYear(year, month, day + 1);
         date.setHours(0, 0, 0);
-        const maxDate = date.getTime() - 1;
+        const maxMs = date.getTime() - 1;
         dates.push({
-            title: formatWeekLong(minDate),
-            minDate,
-            maxDate
+            title: formatWeekLong(minMs),
+            minDate: toUnixSeconds(minMs),
+            maxDate: toUnixSeconds(maxMs)
         });
         return;
     }
@@ -312,14 +317,14 @@ export function fillTipDates(query, dates) {
             const date = new Date();
             date.setFullYear(year, month, day);
             date.setHours(0, 0, 0);
-            const minDate = date.getTime();
+            const minMs = date.getTime();
             date.setFullYear(year, month, day + 1);
             date.setHours(0, 0, 0);
-            const maxDate = date.getTime() - 1;
+            const maxMs = date.getTime() - 1;
             dates.push({
-                title: formatterYearMax(minDate),
-                minDate,
-                maxDate
+                title: formatterYearMax(minMs),
+                minDate: toUnixSeconds(minMs),
+                maxDate: toUnixSeconds(maxMs)
             });
             return;
         }
@@ -379,14 +384,14 @@ export function fillTipDates(query, dates) {
                 const date = new Date();
                 date.setFullYear(i, 0, 1);
                 date.setHours(0, 0, 0);
-                const minDate = date.getTime();
+                const minMs = date.getTime();
                 date.setFullYear(i + 1, 0, 1);
                 date.setHours(0, 0, 0);
-                const maxDate = date.getTime() - 1;
+                const maxMs = date.getTime() - 1;
                 dates.push({
                     title: '' + i,
-                    minDate,
-                    maxDate
+                    minDate: toUnixSeconds(minMs),
+                    maxDate: toUnixSeconds(maxMs)
                 });
             }
         }
@@ -394,14 +399,14 @@ export function fillTipDates(query, dates) {
             const date = new Date();
             date.setFullYear(selectedYear, 0, 1);
             date.setHours(0, 0, 0);
-            const minDate = date.getTime();
+            const minMs = date.getTime();
             date.setFullYear(selectedYear + 1, 0, 1);
             date.setHours(0, 0, 0);
-            const maxDate = date.getTime() - 1;
+            const maxMs = date.getTime() - 1;
             dates.push({
                 title: '' + selectedYear,
-                minDate,
-                maxDate
+                minDate: toUnixSeconds(minMs),
+                maxDate: toUnixSeconds(maxMs)
             });
         }
         return;
@@ -414,16 +419,16 @@ function createForMonthYear(dates, month, selectedYear) {
         const date = new Date();
         date.setFullYear(selectedYear, month, 1);
         date.setHours(0, 0, 0);
-        const minDate = date.getTime();
-        if (minDate > today) {
+        const minMs = date.getTime();
+        if (minMs > today) {
             return;
         }
         date.setMonth(date.getMonth() + 1);
-        const maxDate = date.getTime() - 1;
+        const maxMs = date.getTime() - 1;
         dates.push({
-            title: formatterMonthYear(minDate),
-            minDate,
-            maxDate
+            title: formatterMonthYear(minMs),
+            minDate: toUnixSeconds(minMs),
+            maxDate: toUnixSeconds(maxMs)
         });
     }
 }
@@ -438,25 +443,25 @@ function createForDayMonth(dates, day, month) {
             const date = new Date();
             date.setFullYear(i, month, day + 1);
             date.setHours(0, 0, 0);
-            const minDate = date.getTime();
-            if (minDate > today) {
+            const minMs = date.getTime();
+            if (minMs > today) {
                 continue;
             }
             date.setFullYear(i, month, day + 2);
             date.setHours(0, 0, 0);
-            const maxDate = date.getTime() - 1;
+            const maxMs = date.getTime() - 1;
             if (i === currentYear) {
                 dates.push({
-                    title: formatterDayMonth(minDate),
-                    minDate,
-                    maxDate
+                    title: formatterDayMonth(minMs),
+                    minDate: toUnixSeconds(minMs),
+                    maxDate: toUnixSeconds(maxMs)
                 });
             }
             else {
                 dates.push({
-                    title: formatterYearMax(minDate),
-                    minDate,
-                    maxDate
+                    title: formatterYearMax(minMs),
+                    minDate: toUnixSeconds(minMs),
+                    maxDate: toUnixSeconds(maxMs)
                 });
             }
         }

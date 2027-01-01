@@ -232,7 +232,7 @@ export const BubblesHistoryLoaderMixin = {
           ++this.pendingEphemeralHistory;
       }
       const messages = /* await Promise.all */ (history.map((mid) => {
-          return typeof (mid) === 'number' ? this.chat.getMessage(mid) : mid;
+          return typeof (mid) === 'number' || typeof (mid) === 'string' ? this.chat.getMessage(mid) : mid;
       }));
       const setLoadedPromises = [];
       const hasMessagesToRender = messages.length > 0;
@@ -268,10 +268,10 @@ export const BubblesHistoryLoaderMixin = {
           for(const mid_ of history) {
               if(typeof mid_ === 'object' && partModel.isAdminLogEvent(mid_))
                   continue;
-              const mid = typeof (mid_) === 'number' ? mid_ : mid_.mid;
+              const mid = typeof (mid_) === 'number' ? mid_ : (typeof (mid_) === 'string' ? splitFullMid(mid_).mid : mid_.mid);
               if(mid <= readMaxId)
                   continue;
-              const msg = typeof mid_ === 'number' ? this.chat.getMessage(mid) : mid_;
+              const msg = typeof (mid_) === 'number' || typeof (mid_) === 'string' ? this.chat.getMessage(mid_) : mid_;
               const msgKind = msgModel.kind(msg);
               const groupedId = msgKind === MessageKind.REGULAR ? msgModel.groupedId(msg) : undefined;
               if(groupedId && prevGroupedId === groupedId)

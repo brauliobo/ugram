@@ -110,13 +110,13 @@ export function extractQueryTokens(query, options = {}) {
   return out;
 }
 
-export function normalizeTimestampSeconds(ts) {
-  if(!ts || typeof ts !== 'number') {
-    return 0;
-  }
-  return ts > 1e11 ? Math.floor(ts / 1000) : Math.floor(ts);
-}
-
+/**
+ * @param {object} message
+ * @param {object} [options]
+ * @param {number} [options.minDate] Unix timestamp in seconds.
+ * @param {number} [options.maxDate] Unix timestamp in seconds.
+ * @param {object} [codec]
+ */
 export function matchesLocalSearch(message, options = {}, codec) {
   if(!message || typeof message !== 'object') {
     return false;
@@ -127,13 +127,13 @@ export function matchesLocalSearch(message, options = {}, codec) {
   }
 
   const {query, minDate, maxDate} = options;
-  const minSec = normalizeTimestampSeconds(minDate);
-  const maxSec = normalizeTimestampSeconds(maxDate);
+  const minDateSeconds = minDate || 0;
+  const maxDateSeconds = maxDate || 0;
   const msgDate = message.date || 0;
-  if(minSec > 0 && msgDate < minSec) {
+  if(minDateSeconds > 0 && msgDate < minDateSeconds) {
     return false;
   }
-  if(maxSec > 0 && msgDate > maxSec) {
+  if(maxDateSeconds > 0 && msgDate > maxDateSeconds) {
     return false;
   }
 

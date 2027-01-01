@@ -477,9 +477,9 @@ export function createSearchController(props, inputSearch, results) {
     props.onStateChange?.(state);
     void api.reset();
   };
-  state.setDateRange = (minDate, maxDate) => {
-    state.minDate = minDate || undefined;
-    state.maxDate = maxDate || undefined;
+  state.setDateRange = (minDateSeconds, maxDateSeconds) => {
+    state.minDate = minDateSeconds || undefined;
+    state.maxDate = maxDateSeconds || undefined;
     props.onStateChange?.(state);
     void api.reset();
   };

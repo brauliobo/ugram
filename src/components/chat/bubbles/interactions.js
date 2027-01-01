@@ -264,8 +264,8 @@ export const BubblesInteractionsMixin = {
                             multiSelectAction: canDeleteDays ? {
                                 langKey: 'Calendar.ClearHistory',
                                 isDanger: true,
-                                callback: async(fromTs, toTs) => {
-                                    const dayCount = Math.round((toTs - fromTs) / 86400);
+                                callback: async(fromSeconds, toSeconds) => {
+                                    const dayCount = Math.round((toSeconds - fromSeconds) / 86400);
                                     await confirmationPopup({
                                         descriptionLangKey: 'Calendar.ClearHistory.Confirm',
                                         descriptionLangArgs: [
@@ -277,8 +277,8 @@ export const BubblesInteractionsMixin = {
                                         peerId,
                                         justClear: true,
                                         revoke: true,
-                                        minDate: fromTs,
-                                        maxDate: toTs
+                                        minDate: fromSeconds,
+                                        maxDate: toSeconds
                                     });
                                 }
                             } : undefined
