@@ -1,3 +1,4 @@
+import {holdAppStart} from './startup';
 import {expect, test} from '../telegram';
 
 test('enables passcode, locks across two tabs, stays locked on reload, and unlocks both tabs', async({page, telegram, boot}) => {
@@ -71,7 +72,11 @@ test('enables passcode, locks across two tabs, stays locked on reload, and unloc
 
   // Reload Tab 1 -> stays locked and refuses wrong passcode before unlocking both tabs.
   await page.bringToFront();
-  await page.reload();
+  const start = await holdAppStart(page);
+  await page.reload({waitUntil: 'commit'});
+  await page.waitForFunction(() => document.readyState !== 'loading');
+  await expect(page.getByTestId('ugram-cold-shell')).toHaveCount(0);
+  start();
   await expect(page.locator('[data-testid="passcode-lock-screen"]')).toBeVisible();
 
   await page.locator('[data-testid="passcode-lock-input"]').fill('0000');

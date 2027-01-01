@@ -2,7 +2,6 @@ import {reactive} from 'vue';
 import {mountVueRegion, VueRegionMode} from '@/vue';
 import {dialogsStore, getFolderDialogs} from '@stores/dialogs';
 import {getPeer, peersSource} from '@stores/peers';
-import {getCurrentAccount} from '@lib/accounts/getCurrentAccount';
 import {
   readColdStartSnapshot,
   setColdStartDismissHook
@@ -66,11 +65,8 @@ function rowsEqual(a, b) {
  * preloaded cached rows, preserving unchanged object references and cached avatar
  * thumbnails so Vue Vapor patches only the rows/fields that actually changed.
  */
-export function reconcileColdVaporRows(currentRows, liveDialogs, {
-  resolvePeer = getPeer,
-  myPeerId = backend.session.peekMyId(),
-  maxRows = MAX_VAPOR_COLD_ROWS
-} = {}) {
+function reconcileColdVaporRows(currentRows, liveDialogs) {
+  const myPeerId = backend.session.peekMyId();
   if(!Array.isArray(liveDialogs) || !liveDialogs.length) {
     return {rows: currentRows, changedCount: 0, changed: false};
   }
@@ -91,7 +87,7 @@ export function reconcileColdVaporRows(currentRows, liveDialogs, {
   }
 
   let changedCount = 0;
-  const sliceLimit = Math.max(1, maxRows - nextRows.length);
+  const sliceLimit = Math.max(1, MAX_VAPOR_COLD_ROWS - nextRows.length);
   for(const dialog of liveDialogs.slice(0, sliceLimit)) {
     const peerId = dialog?.peerId;
     if(!peerId) {
@@ -99,7 +95,7 @@ export function reconcileColdVaporRows(currentRows, liveDialogs, {
     }
     const key = String(peerId);
     const prev = byPeerId.get(key);
-    const peer = resolvePeer(peerId);
+    const peer = getPeer(peerId);
     const isSaved = Boolean(prev?.isSaved || (myPeerId && String(myPeerId) === key));
     const title = isSaved ?
       (prev?.title || 'Saved Messages') :
@@ -153,7 +149,7 @@ export function reconcileColdVaporRows(currentRows, liveDialogs, {
   };
 }
 
-export function unmountColdStartVaporUpdater() {
+function unmountColdStartVaporUpdater() {
   if(!activeHost) {
     return false;
   }
@@ -168,16 +164,13 @@ export function unmountColdStartVaporUpdater() {
  * component so incoming IndexedDB (`localCacheHydrator`) and MTProto dialog/peer
  * updates patch only changed rows incrementally while `bootstrapIm` finishes loading.
  */
-export function mountColdStartVaporUpdater({
-  accountNumber = getCurrentAccount(),
-  shellEl = typeof document !== 'undefined' ? document.getElementById('ugram-cold-shell') : null,
-  initialSnapshot = null
-} = {}) {
+export function mountColdStartVaporUpdater({accountNumber}) {
+  const shellEl = document.getElementById('ugram-cold-shell');
   if(activeHost || !shellEl) {
     return activeHost;
   }
 
-  const snap = initialSnapshot || readColdStartSnapshot({accountNumber});
+  const snap = readColdStartSnapshot({accountNumber});
   const isRealDomShell = Boolean(
     shellEl.getAttribute('data-ugram-real-dom') === '1' ||
     shellEl.querySelector?.('[data-ugram-real-dom="1"]')

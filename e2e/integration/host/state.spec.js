@@ -1,3 +1,4 @@
+import {holdAppStart} from './startup';
 import {expect, test} from '../telegram';
 
 const hideOnline = '[data-testid="ugram-ghost-hide-online"]';
@@ -15,11 +16,7 @@ async function openPrivacy(page) {
 }
 
 async function restartFromChats(page, interact) {
-  const entry = Promise.withResolvers();
-  await page.route('**/main-*.js', async(route) => {
-    await entry.promise;
-    await route.continue();
-  }, {times: 1});
+  const start = await holdAppStart(page);
   await page.evaluate(() => {
     window.addEventListener('click', () => navigation.reload(), {once: true});
   });
@@ -28,7 +25,7 @@ async function restartFromChats(page, interact) {
   const chat = snapshot.locator('.chatlist-chat', {hasText: 'Bob'});
   await expect(chat).toContainText('Hello Alice');
   await interact(snapshot.locator('.sidebar-tools-button'), chat);
-  entry.resolve();
+  start();
   await expect(snapshot).toBeHidden();
 }
 

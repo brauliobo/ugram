@@ -11,8 +11,7 @@ import {
 import {getSortedVisibleChatlistRows} from '@lib/appDialogsManager/shared';
 import backend, {BACKEND_EVENTS} from '@backend';
 
-export const COLD_SNAPSHOT_STORAGE_PREFIX = 'ugram_cold_snapshot_v3_acc';
-export const COLD_SNAPSHOT_STORAGE_KEY = `${COLD_SNAPSHOT_STORAGE_PREFIX}1`;
+const COLD_SNAPSHOT_STORAGE_PREFIX = 'ugram_cold_snapshot_v3_acc';
 const LEGACY_STORAGE_KEY_V1 = 'ugram_cold_snapshot_v1';
 const LEGACY_STORAGE_PREFIX_V2 = 'ugram_cold_snapshot_v2_acc';
 const SNAPSHOT_VERSION = 3;
@@ -33,7 +32,7 @@ export function setColdStartDismissHook(fn) {
   onBeforeDismissCallback = typeof fn === 'function' ? fn : null;
 }
 
-export function getColdSnapshotStorageKey(accountNumber = getCurrentAccount()) {
+function getColdSnapshotStorageKey(accountNumber = getCurrentAccount()) {
   const n = Number(accountNumber);
   const safe = Number.isFinite(n) && n >= 1 && n <= 4 ? Math.trunc(n) : 1;
   return `${COLD_SNAPSHOT_STORAGE_PREFIX}${safe}`;
@@ -287,7 +286,7 @@ function sanitizeClonedNode(container, avatarUrlByPeerId, includeAvatarDataUrls 
   }
 }
 
-export function buildRealDomShellSnapshot(root = typeof document !== 'undefined' ? document : null, {
+function buildRealDomShellSnapshot(root = typeof document !== 'undefined' ? document : null, {
   maxRows = MAX_SNAPSHOT_ROWS,
   includeAvatarDataUrls = true
 } = {}) {
@@ -399,7 +398,7 @@ export function buildRealDomShellSnapshot(root = typeof document !== 'undefined'
   };
 }
 
-export function extractChatlistSnapshotData(root = typeof document !== 'undefined' ? document : null, maxRows = MAX_SNAPSHOT_ROWS) {
+function extractChatlistSnapshotData(root = typeof document !== 'undefined' ? document : null, maxRows = MAX_SNAPSHOT_ROWS) {
   if(!root) {
     return null;
   }
@@ -502,7 +501,7 @@ export function extractChatlistSnapshotData(root = typeof document !== 'undefine
   };
 }
 
-export function renderColdShellInnerHtml(data) {
+function renderColdShellInnerHtml(data) {
   if(!data || !Array.isArray(data.rows) || !data.rows.length) {
     return '';
   }
@@ -559,11 +558,6 @@ export function renderColdShellInnerHtml(data) {
     '<div class="ugram-cold-detail" aria-hidden="true"></div>';
 }
 
-export function buildChatlistSnapshotHtml(root = typeof document !== 'undefined' ? document : null, maxRows = MAX_SNAPSHOT_ROWS) {
-  const data = extractChatlistSnapshotData(root, maxRows);
-  return data ? renderColdShellInnerHtml(data) : '';
-}
-
 export function readColdStartSnapshot({
   accountNumber = getCurrentAccount(),
   storage = typeof localStorage !== 'undefined' ? localStorage : null
@@ -589,12 +583,9 @@ export function readColdStartSnapshot({
   }
 }
 
-export function captureChatlistSnapshot({
-  accountNumber = getCurrentAccount(),
-  root = typeof document !== 'undefined' ? document : null,
-  storage = typeof localStorage !== 'undefined' ? localStorage : null,
-  maxRows = MAX_SNAPSHOT_ROWS
-} = {}) {
+function captureChatlistSnapshot() {
+  const accountNumber = getCurrentAccount();
+  const storage = typeof localStorage !== 'undefined' ? localStorage : null;
   if(!storage) {
     return null;
   }
@@ -602,12 +593,12 @@ export function captureChatlistSnapshot({
     clearColdStartSnapshot(storage, accountNumber);
     return null;
   }
-  const data = extractChatlistSnapshotData(root, maxRows);
+  const data = extractChatlistSnapshotData(document);
   if(!data) {
     return null;
   }
 
-  const realDomShell = buildRealDomShellSnapshot(root, {maxRows, includeAvatarDataUrls: true});
+  const realDomShell = buildRealDomShellSnapshot(document, {includeAvatarDataUrls: true});
   const css = realDomShell ? realDomShell.css : buildColdShellCriticalCss(data.theme);
   const html = realDomShell ? realDomShell.html : renderColdShellInnerHtml(data);
   if(!html) {
@@ -640,7 +631,7 @@ export function captureChatlistSnapshot({
   } catch(_err) {
     // Retry without inline avatar thumbnails if localStorage quota is tight
     try {
-      const compactRealDom = realDomShell ? buildRealDomShellSnapshot(root, {maxRows, includeAvatarDataUrls: false}) : null;
+      const compactRealDom = realDomShell ? buildRealDomShellSnapshot(document, {includeAvatarDataUrls: false}) : null;
       const compactData = {
         ...data,
         rows: data.rows.map((row) => ({...row, avatarDataUrl: ''}))
