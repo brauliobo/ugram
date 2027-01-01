@@ -458,7 +458,7 @@ export class ChatReactionsMenu {
     async splitAvailableEffects(availableEffects) {
         const [stickers, customEmojis] = partition(availableEffects, (availableEffect) => !backend.model.message.effectDetails(availableEffect).animationDocId);
         const docIds = stickers.map((availableEffect) => backend.model.message.effectDetails(availableEffect).stickerDocId);
-        const docs = await Promise.all(docIds.map((docId) => backend.files.getDoc(docId)));
+        const docs = await Promise.all(docIds.map((docId) => backend.files.getDocument(docId)));
         return {
             emojis: customEmojis.map((availableEffect) => {
                 return {

@@ -10,7 +10,7 @@ export const filesContract = defineDomainContract({
     getMediaUrl: command({feature: 'core'}),
     downloadMediaVoid: command({feature: 'core'}),
     getAltDocuments: query({feature: 'files.altMedia'}),
-    getDoc: query({feature: 'files.lookup'}),
+    getDocument: query({feature: 'files.lookup'}),
     getPhoto: query({feature: 'files.lookup'}),
     getUserPhotos: query({feature: 'profile.photos'}),
     isDownloading: query({feature: 'core'}),

@@ -123,7 +123,7 @@ export class AppMediaPlaybackController extends EventListenerBase {
       if(!details) {
         return;
       }
-      const doc = await backend.files.getDoc(details.docId);
+      const doc = await backend.files.getDocument(details.docId);
       if(this.mediaDetails.get(media) !== details) {
         return;
       }

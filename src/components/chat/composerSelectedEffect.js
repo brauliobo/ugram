@@ -18,7 +18,7 @@ export default function createComposerSelectedEffectRenderer() {
     const loadPromises = [];
 
     wrapSticker({
-      doc: await backend.files.getDoc(backend.model.message.effectDetails(availableEffect).staticIconDocId),
+      doc: await backend.files.getDocument(backend.model.message.effectDetails(availableEffect).staticIconDocId),
       div: element,
       middleware,
       loadPromises,

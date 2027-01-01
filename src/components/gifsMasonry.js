@@ -78,7 +78,7 @@ export default class GifsMasonry {
         }
         const load = () => {
             const docId = div.dataset.docId;
-            const promise = Promise.all([backend.files.getDoc(docId), this.scrollPromise]).then(async([doc]) => {
+            const promise = Promise.all([backend.files.getDocument(docId), this.scrollPromise]).then(async([doc]) => {
                 if (!this.lazyLoadQueue.intersector.isVisible(div)) {
                     this.processInvisibleDiv(div);
                     return;

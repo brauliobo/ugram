@@ -206,7 +206,7 @@ export default class AppMediaViewer extends AppMediaViewerBase {
         };
         this.onDownloadClick = async(_, docId) => {
             if (docId) {
-                const doc = await backend.files.getDoc(docId);
+                const doc = await backend.files.getDocument(docId);
                 appDownloadManager.downloadToDisc({ media: doc, queueId: appImManager.chat.bubbles.lazyLoadQueue.queueId });
                 return;
             }

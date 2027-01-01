@@ -207,7 +207,7 @@ export default function attachStickerViewerListeners({ listenTo, listenerSetter,
             container.classList.add(className, additionalClass);
             hasViewer = true;
             const middleware = _middleware.get();
-            const doc = await backend.files.getDoc(docId);
+            const doc = await backend.files.getDocument(docId);
             if (!middleware())
                 return;
             let result;
@@ -255,7 +255,7 @@ export default function attachStickerViewerListeners({ listenTo, listenerSetter,
             mediaContainer = newMediaContainer;
             _middleware.clean();
             const middleware = _middleware.get();
-            const doc = await backend.files.getDoc(docId);
+            const doc = await backend.files.getDocument(docId);
             if (!middleware())
                 return;
             let r;

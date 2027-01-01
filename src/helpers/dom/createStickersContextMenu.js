@@ -158,7 +158,7 @@ export default function createStickersContextMenu({ listenTo, chatInput, isPack,
             return target;
         },
         onOpen: async () => {
-            doc = await backend.files.getDoc(target.dataset.docId);
+            doc = await backend.files.getDocument(target.dataset.docId);
             return onOpen === null || onOpen === void 0 ? void 0 : onOpen();
         },
         onClose: () => {

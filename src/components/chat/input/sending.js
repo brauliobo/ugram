@@ -430,7 +430,7 @@ export const sendingMethods = {
       return false;
     }
     const pinnedEphemeralSendingParams = this.getEphemeralSendingSnapshot();
-    document = await backend.files.getDoc(document);
+    document = await backend.files.getDocument(document);
     if(!document) {
       return false;
     }

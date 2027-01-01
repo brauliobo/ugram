@@ -63,7 +63,7 @@ export async function loadQualityLevelsDownloadOptions(viewer, doc, tempId = vie
     return;
   }
   const options = await Promise.all(filteredEntries.map(async(entry) => {
-    const qualityDoc = await backend.files.getDoc(entry.id);
+    const qualityDoc = await backend.files.getDocument(entry.id);
     const snappedHeight = snapQualityHeight(entry.h);
     return {
       regularText: ButtonMenuItemWithAuxiliaryText(`Hls.SaveIn${snappedHeight}`, formatBytes(qualityDoc.size, 1)),

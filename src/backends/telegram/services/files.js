@@ -8,7 +8,7 @@ export const filesBindings = Object.freeze({
   getMediaUrl: ['apiFileManager', 'downloadMediaURL'],
   downloadMediaVoid: ['apiFileManager', 'downloadMediaVoid'],
   getAltDocuments: ['appDocsManager', 'getAltDocsByDocument'],
-  getDoc: ['appDocsManager', 'getDoc'],
+  getDocument: ['appDocsManager', 'getDoc'],
   getPhoto: ['appPhotosManager', 'getPhoto'],
   getUserPhotos: ['appPhotosManager', 'getUserPhotos'],
   isDownloading: ['apiFileManager', 'isDownloading'],

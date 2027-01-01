@@ -85,7 +85,7 @@ const makeEffect = (props) => {
         const loadPromises = [];
         const {staticIconDocId} = backend.model.message.effectDetails(availableEffect);
         wrapSticker({
-            doc: await backend.files.getDoc(staticIconDocId),
+            doc: await backend.files.getDocument(staticIconDocId),
             div: span,
             middleware: props.middleware,
             loadPromises,
@@ -110,7 +110,7 @@ const makeEffect = (props) => {
 const getDocForEffect = async(availableEffect) => {
     const {stickerDocId, animationDocId} = backend.model.message.effectDetails(availableEffect);
     const isPremiumEffect = !animationDocId;
-    const doc = await backend.files.getDoc(isPremiumEffect ? stickerDocId : animationDocId);
+    const doc = await backend.files.getDocument(isPremiumEffect ? stickerDocId : animationDocId);
     return { isPremiumEffect, doc, thumb: backend.model.media.stickerEffectThumb(doc) };
 };
 export const fireMessageEffect = ({ e, isOut, element, middleware, scrollable, effectId }) => {
