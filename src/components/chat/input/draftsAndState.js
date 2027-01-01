@@ -35,6 +35,8 @@ function updateUnreadCornerButton(badge, btn, isChatType, count) {
   btn.classList.toggle('is-visible', hasCount);
 }
 
+const restrictedPlaceholder = {key: 'Channel.Persmission.MessageBlock'};
+
 export const draftAndStateMethods = {
   _center(neededFakeContainer, animate) {
     if(!neededFakeContainer && !this.inputContainer.classList.contains('is-centering')) {
@@ -569,7 +571,7 @@ export const draftAndStateMethods = {
     const {peerId, threadId, isForum, type} = this.chat;
     let key, args, inputStarsCountEl;
     if(!canSend) {
-      key = 'Channel.Persmission.MessageBlock';
+      return restrictedPlaceholder;
     } else if(threadId && !isForum && !peerId.isUser()) {
       key = 'Comment';
     } else if(backend.peers.peek(peerId) ?
@@ -645,6 +647,7 @@ export const draftAndStateMethods = {
   },
 
   updateMessageInput(canSend, canSendPlain, placeholderParams, text, entities) {
+    if(!canSendPlain) placeholderParams = restrictedPlaceholder;
     const {chatInput, messageInput} = this;
     const isHidden = chatInput.classList.contains('is-hidden');
     const willBeHidden = !canSend;

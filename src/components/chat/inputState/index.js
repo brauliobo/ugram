@@ -1,6 +1,6 @@
 import {numberThousandSplitterForStars} from '@helpers/number/numberThousandSplitter';
 
-export const DEFAULT_CHAT_INPUT_STATE = {
+const DEFAULT_CHAT_INPUT_STATE = {
   starsBadgeInited: false,
   inputStarsCountEl: null,
   hasSendButton: false,

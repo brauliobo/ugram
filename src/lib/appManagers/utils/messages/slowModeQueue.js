@@ -1,6 +1,6 @@
 const SLOWMODE_WAIT_RE = /SLOWMODE_WAIT_(\d+)/;
 
-export function parseSlowModeWaitSeconds(error) {
+function parseSlowModeWaitSeconds(error) {
   if(!error) {
     return 0;
   }
