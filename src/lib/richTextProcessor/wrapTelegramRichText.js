@@ -40,7 +40,8 @@ function processRichText(richText, options) {
     case RichTextKind.URL: {
       // fetchLong only returns a number for longs inside the safe-integer range — a bare truthy
       // check would take a stringified '0' for a real webpage
-      const hasWebPage = !!richText.webpage_id && richText.webpage_id !== '0';
+      const webPageId = richDocModel.mediaIds(richText)?.webPageId;
+      const hasWebPage = !!webPageId && webPageId !== '0';
       return wrapEntity(richText.text, (offset, length) => entityModel.create(EntityKind.TEXT_URL, {
         offset,
         length,
@@ -63,7 +64,7 @@ function processRichText(richText, options) {
       return entityModel.createTextWithEntities(encodeInlineMath(richText.source), []);
     case RichTextKind.IMAGE:
       return wrapEntity(richDocModel.createText(RichTextKind.PLAIN, {text: '\x01'}), (offset, length) => entityModel.create(EntityKind.CUSTOM_EMOJI, {
-        document_id: richText.document_id,
+        customEmojiId: backend.model.media.customEmojiId(richText),
         offset,
         length,
         w: richText.w,
@@ -71,7 +72,7 @@ function processRichText(richText, options) {
       }), options);
     case RichTextKind.CUSTOM_EMOJI:
       return wrapEntity(richDocModel.createText(RichTextKind.PLAIN, {text: richText.alt || '\x01'}), (offset, length) => entityModel.create(EntityKind.CUSTOM_EMOJI, {
-        document_id: richText.document_id,
+        customEmojiId: backend.model.media.customEmojiId(richText),
         offset,
         length
       }), options);
@@ -97,7 +98,7 @@ function processRichText(richText, options) {
       return wrapEntity(richText.text, (offset, length) => entityModel.create(EntityKind.MENTION_NAME, {
         offset,
         length,
-        user_id: richText.user_id
+        mentionPeerId: entityModel.mentionPeerId(richText)
       }), options);
     case RichTextKind.DATE:
       return wrapEntity(richText.text, (offset, length) => entityModel.create(EntityKind.FORMATTED_DATE, {

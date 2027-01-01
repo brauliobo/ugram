@@ -7,7 +7,7 @@ export function getMessageEntityForEmojiWithDocId({docId, emoji}) {
     return getEmojiEntityFromEmoji(emoji);
   }
   return backend.model.entity.create(EntityKind.CUSTOM_EMOJI, {
-    document_id: docId,
+    customEmojiId: docId,
     length: emoji?.length ?? 0,
     offset: 0
   });

@@ -533,7 +533,7 @@ export default function parseMarkdownToPage(raw, url = '') {
               text: richDocModel.createText(RichTextKind.URL, {
                 url: '#fnref-' + n,
                 text: richDocModel.createText(RichTextKind.PLAIN, {text: '' + n}),
-                webpage_id: 0
+                webPageId: 0
               })
             }),
             richDocModel.createText(RichTextKind.PLAIN, {text: ' '}),

@@ -99,7 +99,7 @@ export default function parseMarkdown(raw, currentEntities = [], noTrim) {
       }
     } else if(match[11]) { // custom mention
       entity = entityModel.create(EntityKind.MENTION_NAME, {
-        user_id: match[10].toUserId(),
+        mentionPeerId: match[10].toPeerId(false),
         offset: matchIndex,
         length: text.length
       });

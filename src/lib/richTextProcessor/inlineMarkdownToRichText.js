@@ -133,9 +133,9 @@ function wrapEntity(entityModel, richDocModel, entity, sourceText, inner) {
     case EntityKind.PRE:
       return richDocModel.createText(RichTextKind.FIXED, {text: inner});
     case EntityKind.TEXT_URL:
-      return richDocModel.createText(RichTextKind.URL, {text: inner, url: cleanup(entity.url), webpage_id: 0});
+      return richDocModel.createText(RichTextKind.URL, {text: inner, url: cleanup(entity.url), webPageId: 0});
     case EntityKind.URL:
-      return richDocModel.createText(RichTextKind.URL, {text: inner, url: cleanup(sourceText), webpage_id: 0});
+      return richDocModel.createText(RichTextKind.URL, {text: inner, url: cleanup(sourceText), webPageId: 0});
     case EntityKind.EMAIL:
       return richDocModel.createText(RichTextKind.EMAIL, {text: inner, email: cleanup(sourceText)});
     case EntityKind.PHONE:
@@ -234,7 +234,7 @@ function splitOnSentinels(entityModel, richDocModel, text) {
           text: richDocModel.createText(RichTextKind.URL, {
             url: '#fn-' + n,
             text: richDocModel.createText(RichTextKind.PLAIN, {text: n}),
-            webpage_id: 0
+            webPageId: 0
           })
         })
       }));

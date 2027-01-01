@@ -332,7 +332,7 @@ export default function wrapRichText(text, options = {}) {
                     nasty.usedLength += nextEntity.length;
                     nextEntity = entities[nasty.i + 1];
                 }
-                const customEmojiElement = element = CustomEmojiElement.create(entity.document_id);
+                const customEmojiElement = element = CustomEmojiElement.create(backend.model.media.customEmojiId(entity));
                 const { docId } = customEmojiElement;
                 let set = customEmojis.get(docId);
                 if (!set)
@@ -528,10 +528,11 @@ export default function wrapRichText(text, options = {}) {
             }
             case EntityKind.MENTION_NAME: {
                 if (!(options.noLinks && !entityModel.isInPassMap(passEntities, entity, entityKind))) {
+                    const mentionPeerId = entityModel.mentionPeerId(entity);
                     element = document.createElement('a');
-                    element.href = buildURLHash('' + entity.user_id);
+                    element.href = buildURLHash('' + mentionPeerId);
                     element.className = 'follow';
-                    element.dataset.follow = '' + entity.user_id;
+                    element.dataset.follow = '' + mentionPeerId;
                 }
                 break;
             }
@@ -695,7 +696,7 @@ export default function wrapRichText(text, options = {}) {
                 fragment.appendChild(container);
                 const deleted = document.createElement('span');
                 deleted.classList.add('markup-diff-delete');
-                deleted.textContent = entity.old_text;
+                deleted.textContent = entityModel.replacedText(entity);
                 const inserted = document.createElement('span');
                 inserted.classList.add('markup-diff-insert');
                 container.append(deleted, inserted);
