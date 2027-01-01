@@ -93,7 +93,23 @@ test('Alice joins a scheduled voice chat as her channel, starts it, sets title a
   await server.request('phone.editGroupCallTitle');
   await user.see(`${GROUP_CALL} h2`, 'Release Planning');
 
-  // Share invite link to Bob.
+  // Toggle in-call messages enabled and invite Bob directly to the voice chat.
+  await user.see(`${SETTINGS} input[data-call-title="true"]:not(:disabled)`);
+  const messagesInput = await user.see('[data-testid="call-settings-messages-enabled"] input');
+  expect(messagesInput.checked).toBe(true);
+  messagesInput.click();
+  const msgToggleReq = await server.request('phone.toggleGroupCallSettings', (p) => p.messages_enabled === false);
+  expect(msgToggleReq.params.messages_enabled).toBe(false);
+
+  // Share invite link to Bob and invite him directly via phone.inviteToGroupCall.
+  await user.click('[data-testid="call-settings-invite-members"]:not(:disabled)');
+  await user.click('.popup-forward .chatlist-chat', 'Bob');
+  await user.click('.popup-forward .popup-footer-button', 'Send');
+  const inviteUsersReq = await server.request('phone.inviteToGroupCall');
+  expect(inviteUsersReq.params.users.map((u) => u.user_id)).toEqual([bob.id]);
+  await user.see('.call-settings-invite-summary', '1 members invited');
+  await user.gone('.popup-forward');
+
   await user.click('[data-testid="call-settings-share-invite"]');
   const inviteReq = await server.request('phone.exportGroupCallInvite');
   expect(inviteReq.params.call.id).toBe(call.id);
