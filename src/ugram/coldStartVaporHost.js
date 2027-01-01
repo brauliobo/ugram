@@ -301,15 +301,9 @@ export function mountColdStartVaporUpdater({
       state,
       onSelectPeer(peerId) {
         state.selectedPeerId = peerId;
-        if(typeof window !== 'undefined') {
-          window.__ugramPendingColdPeerId = peerId;
-        }
       },
       onSelectFolder(folderId) {
         state.selectedFolderId = folderId;
-        if(typeof window !== 'undefined') {
-          window.__ugramPendingColdFolderId = folderId;
-        }
       }
     }
   });

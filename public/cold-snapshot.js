@@ -60,6 +60,8 @@
         var target = event.target;
         window.__ugramPendingColdTools = !!target.closest('.sidebar-tools-button, .ugram-cold-burger');
         if(window.__ugramPendingColdTools) {
+          delete window.__ugramPendingColdPeerId;
+          delete window.__ugramPendingColdFolderId;
           return;
         }
         if(target && target.closest && target.closest('a[href]')) {
