@@ -43,6 +43,13 @@ export class SecretDevice {
     this.server.deliver(this.chat.admin_id, {_: 'updateEncryption', chat: this.active, date: this.server.world.now});
   }
 
+  markRead() {
+    this.server.deliver(this.chat.admin_id, {
+      _: 'updateEncryptedMessagesRead', chat_id: this.chat.id,
+      max_date: this.server.world.now, date: this.server.world.now
+    });
+  }
+
   send(text) {
     const writer = new Writer();
     const random_id = randomBytes(8).readBigInt64LE().toString();
@@ -81,8 +88,15 @@ export class SecretDevice {
     const flags = service ? 0 : reader.uint();
     assert.equal(String(reader.long()), String(random_id));
     if(service) {
-      assert.equal(reader.uint(), 0xf3048883);
-      assert.equal(reader.uint(), 151);
+      const action = reader.uint();
+      if(action === 0xa1733aec) {
+        this.ttl = reader.uint();
+      } else if(action === 0x65614304) {
+        this.deletedIds = reader.value('Vector<long>', 'deleted');
+      } else {
+        assert.equal(action, 0xf3048883);
+        assert.equal(reader.uint(), 151);
+      }
     } else {
       const ttl = reader.uint();
       this.messages.push({ttl, text: new TextDecoder().decode(reader.buffer())});
