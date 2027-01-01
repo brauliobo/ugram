@@ -188,6 +188,10 @@ What the interface reads from an entity by meaning. A value is undefined and a l
 | `backend.model.story.albumId` | album_id | id |
 | `backend.model.story.maxReadId` | max_read_id | story id |
 | `backend.model.wallpaper.themeSettings` | base_theme, accent_color, outbox_accent_color, message_colors | {baseTheme, accentColor, outboxAccentColor, messageColors} |
+| `backend.model.localSettings.defaults` | factory preferences | initial settings in the saved format |
+| `backend.model.wallpaper.defaultTheme` | factory palettes | built-in theme |
+| `backend.model.wallpaper.presetToThemeSettings` | accent preset and base theme | saved theme settings |
+| `backend.model.wallpaper.blendWallpaperForTinted` | wallpaper and accent | wallpaper with a tinted palette |
 | `backend.model.wallpaper.backgroundColors` | background_color, second_, third_, fourth_ | list of four |
 | `backend.model.keyboard.buttonDetails` | button_id, copy_text, max_quantity, peer_type, peer_types | {buttonId, copyText, maxQuantity, peerType, peerTypes} |
 | `backend.model.keyboard.requestPeerRules` | has_username, user_admin_rights, suggested_\* | {hasUsername, userAdminRights, suggestedName, suggestedUsername} |
@@ -227,6 +231,7 @@ What the interface reads from an entity by meaning. A value is undefined and a l
 | Push click | `backend.model.notification.pushTarget` | Message, peer stories or a reaction to an own story |
 | Local notification | `backend.model.notification.pushPayload` | Service worker payload for the selected account |
 | Story navigation | `backend.model.story.linkParams`, `backend.model.story.linkTarget` | All stories or a selected story |
+| Public livestream | `backend.model.call.livestreamShareUrl` | Share link for the active username |
 | Voice chat navigation | `backend.model.call.joinUrl`, `backend.model.call.linkTarget` | Join URL and destination peer and call |
 | `backend.model.notification.details` | show_previews, stories_muted, stories_hide_sender, other_sound | {showPreviews, storiesMuted, storiesHideSender, otherSound} |
 | `backend.model.notification.reactionDetails` | \*_notify_from, show_previews | {messagesFrom, storiesFrom, pollVotesFrom, showPreviews} |
