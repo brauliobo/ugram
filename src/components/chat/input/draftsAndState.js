@@ -602,7 +602,7 @@ export const draftAndStateMethods = {
         key = 'Story.ReplyPlaceholder';
       }
     } else if(isForum && type === ChatType.Chat && !threadId) {
-      const topic = await backend.dialogs.getForumTopic(peerId, GENERAL_TOPIC_ID);
+      const topic = await backend.forums.getTopic({peerId, topicId: GENERAL_TOPIC_ID, cachedOnly: true});
       if(topic) {
         key = 'TypeMessageIn';
         args = [wrapEmojiText(topic.title)];

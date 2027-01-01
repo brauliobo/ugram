@@ -272,7 +272,7 @@ export const FEATURE_MODEL = {
     peer: {false: ['isForum', 'isForumTabs', 'isBotForumView', 'canManageBotforumTopics']},
     message: {false: ['isForumTopicReply']},
     dialog: {
-      false: ['isForumTopic', 'isForumTopicDeleted', 'isHidden', 'isClosed', 'isViewForumAsMessages'],
+      false: ['isForumTopic', 'isForumTopicDeleted', 'isHidden', 'isClosed', 'isViewForumAsMessages', 'canManageTopic'],
       undefined: ['topicIcon']
     }
   },

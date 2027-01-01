@@ -6,6 +6,7 @@ export const forumsContract = defineDomainContract({
     setEnabled: command({feature: 'forums'}),
     setViewAsMessages: command({feature: 'forums'}),
     getUnreadCount: query({feature: 'forums'}),
+    getTopic: query({feature: 'forums', params: ['{peerId, topicId, fresh?, cachedOnly?}'], returns: 'Topic?'}),
     peekTopic: peek({feature: 'forums'}),
     reviewSuggestedPost: command({feature: 'forums'}),
     createTopic: command({feature: 'forums'}),

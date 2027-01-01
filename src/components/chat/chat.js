@@ -214,7 +214,7 @@ export default class Chat extends EventListenerBase {
       }, {withScheduled: false, withPeerSettings: false});
     }, 80);
     if(isForum && threadId) {
-      void backend.dialogs.getForumTopicOrReload(peerId, threadId);
+      void backend.forums.getTopic({peerId, topicId: threadId});
     }
     if(this.selection) {
       this.selection.isScheduled = type === ChatType.Scheduled;

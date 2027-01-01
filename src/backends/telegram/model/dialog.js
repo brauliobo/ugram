@@ -1,5 +1,6 @@
 import {DialogKind, FolderKind} from '@backend/model/kinds.js';
 import copy from '@helpers/object/copy';
+import canManageTopic from '@appManagers/utils/dialogs/canManageTopic';
 import {
   isDialog,
   isForumTopic,
@@ -118,6 +119,7 @@ export default Object.freeze({
   notifySettings: (dialog) => dialog?.notify_settings,
   autoDeletePeriod: (dialog) => dialog?.ttl_period,
   topicIcon: (topic) => topic && {color: topic.icon_color, emojiId: topic.icon_emoji_id},
+  canManageTopic,
   folderPeers: (filter) => filter && {
     pinned: filter.pinned_peers || EMPTY_LIST,
     included: filter.include_peers || EMPTY_LIST,

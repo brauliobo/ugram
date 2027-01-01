@@ -170,10 +170,11 @@ export function createEditTopicController(options) {
       return undefined;
     }
     try {
-      const topic = await backend.dialogs.getForumTopic(
-        options.payload.peerId,
-        options.payload.threadId
-      );
+      const topic = await backend.forums.getTopic({
+        peerId: options.payload.peerId,
+        topicId: options.payload.threadId,
+        cachedOnly: true
+      });
       if(disposed) {
         return undefined;
       }

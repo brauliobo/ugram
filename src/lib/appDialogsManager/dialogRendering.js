@@ -569,7 +569,7 @@ export const dialogRenderingMethods = {
             };
           }
         } else {
-          originalDialog = await backend.dialogs.getForumTopic(dialog, threadOrSavedId);
+          originalDialog = await backend.forums.getTopic({peerId: dialog, topicId: threadOrSavedId, cachedOnly: true});
           if(!originalDialog) {
             const peerId = dialog || NULL_PEER_ID;
             return {

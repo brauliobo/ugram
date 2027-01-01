@@ -263,7 +263,7 @@ export const BubblesPlaceholdersAndLocalMixin = {
           }
           elements.push(...[stickerDiv, subtitle, button].filter(Boolean));
       }
-      else if(type === 'topic' && (topic = await backend.dialogs.getForumTopic(this.peerId, this.chat.threadId))) {
+      else if(type === 'topic' && (topic = await backend.forums.getTopic({peerId: this.peerId, topicId: this.chat.threadId, cachedOnly: true}))) {
           const stickerDiv = document.createElement('div');
           stickerDiv.classList.add(BASE_CLASS + '-sticker');
           stickerDiv.append(await wrapTopicIcon({topic, middleware: this.getMiddleware(), customEmojiSize: TOPIC_ICON_SIZE}));

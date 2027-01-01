@@ -761,7 +761,7 @@ export const BubblesMediaAndLookupMixin = {
       const realMiddleware = this.getMiddleware();
       if(this.chat.isBotforum && this.chat.threadId && backend.model.message.isService(message) && backend.model.message.actionKind(message.action) === MessageActionKind.TOPIC_EDIT && this.placeholderTopicIconContainer)
           (async() => {
-              const topic = await backend.dialogs.getForumTopic(this.peerId, this.chat.threadId);
+              const topic = await backend.forums.getTopic({peerId: this.peerId, topicId: this.chat.threadId, cachedOnly: true});
               if(!realMiddleware())
                   return;
               const topicIcon = await wrapTopicIcon({topic, middleware: this.getMiddleware(), customEmojiSize: TOPIC_ICON_SIZE});

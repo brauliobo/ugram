@@ -3,7 +3,6 @@ import {defineDomainContract, command, peek, query, subscribe} from './declare';
 export const dialogsContract = defineDomainContract({
   domain: 'dialogs',
   methods: {
-    canManageTopic: query({feature: 'forums'}),
     getAnyDialog: query({feature: 'core'}),
     getCachedDialogs: query({feature: 'core'}),
     getDialogIndex: query({feature: 'core'}),
@@ -11,9 +10,6 @@ export const dialogsContract = defineDomainContract({
     getDialogOnly: query({feature: 'core'}),
     getDialogs: query({feature: 'core'}),
     getFolderDialogs: query({feature: 'core'}),
-    getForumTopic: query({feature: 'forums'}),
-    getForumTopicById: query({feature: 'forums'}),
-    getForumTopicOrReload: query({feature: 'forums'}),
     getNext: query({feature: 'core'}),
     getPinnedOrder: query({feature: 'forums'}),
     getUnreadDialogs: query({feature: 'core'}),

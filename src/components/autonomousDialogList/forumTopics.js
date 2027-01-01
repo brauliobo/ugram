@@ -29,7 +29,7 @@ export class AutonomousForumTopicList extends AutonomousDialogListBase {
             if (!threadId || this.peerId !== peerId) {
                 return;
             }
-            const dialog = await backend.dialogs.getForumTopic(peerId, threadId);
+            const dialog = await backend.forums.getTopic({peerId, topicId: threadId, cachedOnly: true});
             if (!dialog)
                 return;
             if (typings.length) {
@@ -62,7 +62,7 @@ export class AutonomousForumTopicList extends AutonomousDialogListBase {
             if (backend.model.dialog.isDialog(dialog)) {
                 const all = this.sortedList.getAllDialogElementsMap();
                 const entries = [...all.entries()];
-                const promises = entries.map(([id]) => backend.dialogs.getForumTopic(this.peerId, id));
+                const promises = entries.map(([id]) => backend.forums.getTopic({peerId: this.peerId, topicId: id, cachedOnly: true}));
                 const topics = await Promise.all(promises);
                 entries.forEach(([id, element], idx) => {
                     this.appDialogsManager.setUnreadMessagesN({ dialog: topics[idx], dialogElement: element }); // возможно это не нужно, но нужно менять is-muted
@@ -96,7 +96,7 @@ export class AutonomousForumTopicList extends AutonomousDialogListBase {
         return +element.dataset.threadId;
     }
     getDialogFromElement(element) {
-        return backend.dialogs.getForumTopic(+element.dataset.peerId, +element.dataset.threadId);
+        return backend.forums.getTopic({peerId: +element.dataset.peerId, topicId: +element.dataset.threadId, cachedOnly: true});
     }
     getFilterId() {
         return this.peerId;

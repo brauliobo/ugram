@@ -146,6 +146,7 @@ What the interface reads from an entity by meaning. A value is undefined and a l
 | `backend.model.dialog.notifySettings` | notify_settings | settings for the notification functions |
 | `backend.model.dialog.autoDeletePeriod` | ttl_period | seconds |
 | `backend.model.dialog.topicIcon` | icon_color, icon_emoji_id | {color, emojiId} |
+| `backend.model.dialog.canManageTopic` | `topic.pFlags.my`, `peer.pFlags.bot_forum_view`, `peer.admin_rights` | `boolean` |
 | `backend.model.dialog.folderPeers` | pinned_peers, include_peers, exclude_peers | {pinned, included, excluded} |
 | `backend.model.dialog.withFolderPeers` | pinned_peers, include_peers, exclude_peers | a copy of the folder |
 | `backend.model.reaction.peerId` | peer_id | peer id |

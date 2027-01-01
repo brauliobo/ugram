@@ -153,7 +153,7 @@ export default class PeerTitle {
             else {
                 if (threadId) {
                     const [topic, peer] = await Promise.all([
-                        backend.dialogs.getForumTopic(peerId, threadId),
+                        backend.forums.getTopic({peerId, topicId: threadId, cachedOnly: true}),
                         backend.peers.get(peerId)
                     ]);
                     const isForum = backend.model.peer.isForum(peer);
@@ -165,7 +165,7 @@ export default class PeerTitle {
                         threadId = undefined;
                     }
                     else if (!topic && (isForum || isBotforum)) {
-                        backend.dialogs.getForumTopicById(peerId, threadId).then((forumTopic) => {
+                        backend.forums.getTopic({peerId, topicId: threadId, fresh: true}).then((forumTopic) => {
                             if (!forumTopic && this.options.threadId === threadId) {
                                 this.options.threadId = undefined;
                                 this.update({ threadId: undefined });
@@ -184,7 +184,7 @@ export default class PeerTitle {
                     }
                 }
                 const getTopicIconPromise = threadId && this.options.withIcons ?
-                    backend.dialogs.getForumTopic(peerId, threadId).then((topic) => { var _a; return wrapTopicIcon(Object.assign(Object.assign({}, ((_a = this.options.wrapOptions) !== null && _a !== void 0 ? _a : {})), { topic })); }) :
+                    backend.forums.getTopic({peerId, topicId: threadId, cachedOnly: true}).then((topic) => { var _a; return wrapTopicIcon(Object.assign(Object.assign({}, ((_a = this.options.wrapOptions) !== null && _a !== void 0 ? _a : {})), { topic })); }) :
                     undefined;
                 if(!threadId && peerId && !backend.peers.peek(peerId)) {
                     pendingPeerTitles.add(this);

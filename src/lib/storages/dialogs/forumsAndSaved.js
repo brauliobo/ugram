@@ -1,3 +1,4 @@
+import canManageTopic from '@appManagers/utils/dialogs/canManageTopic';
 import getServerMessageId from '@appManagers/utils/messageId/getServerMessageId';
 import deferredPromise from '@helpers/cancellablePromise';
 import pause from '@helpers/schedulers/pause';
@@ -141,6 +142,16 @@ export const forumsAndSavedMethods = {
     return forumTopics?.topics?.get(topicId) || forumTopics?.temporaryTopics?.get(topicId);
   },
 
+  getTopic({peerId, topicId, fresh = false, cachedOnly = false}) {
+    if(fresh) {
+      return this.getForumTopicById(peerId, topicId);
+    }
+    if(cachedOnly) {
+      return this.getForumTopic(peerId, topicId);
+    }
+    return this.getForumTopicOrReload(peerId, topicId);
+  },
+
   getForumTopicOrReload(peerId, topicId) {
     const forumTopic = this.getForumTopic(peerId, topicId);
     if(forumTopic) {
@@ -200,27 +211,8 @@ export const forumsAndSavedMethods = {
     });
   },
 
-  canManageTopic(forumTopic) {
-    // Callers may pass a topic that isn't in storage yet (e.g. a just-created topic being opened
-    // before its forumTopic is fetched) — don't crash on the missing object.
-    if(!forumTopic) {
-      return false;
-    }
-    if(forumTopic.pFlags.my) {
-      return true;
-    }
-    const peerId = forumTopic.peerId;
-    // Note: currently, it doesn't matter if the user can't create the topics inside the botforum. We allow the user to manage the topics anyway.
-    if(this.appPeersManager.isBotforum(peerId)) {
-      return true;
-    }
-    if(!peerId.isAnyChat()) {
-      return false;
-    }
-    const chatId = peerId.toChatId();
-    return this.appChatsManager.getChat(chatId).admin_rights ?
-      this.appChatsManager.hasRights(forumTopic.peerId.toChatId(), 'manage_topics') :
-      false;
+  canManageTopic(topic) {
+    return canManageTopic(topic, this.appPeersManager.getPeer(topic.peerId));
   },
 
   getSavedDialogById(peerId) {

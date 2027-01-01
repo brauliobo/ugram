@@ -265,7 +265,9 @@ export default class DialogsContextMenu {
                         await backend.monoforums.getDialogByParent(this.monoforumParentPeerId, this.peerId) :
                         await backend.dialogs.getAnyDialog(this.peerId, this.threadId);
                 this.filterId = this.threadId ? undefined : appDialogsManager.filterId;
-                this.canManageTopics = backend.supports('forums') && backend.model.dialog.isForumTopic(this.dialog) ? await backend.dialogs.canManageTopic(this.dialog) : undefined;
+                this.canManageTopics = backend.supports('forums') && backend.model.dialog.isForumTopic(this.dialog) ?
+                    backend.model.dialog.canManageTopic(this.dialog, backend.peers.peek(this.peerId)) :
+                    undefined;
                 this.canDelete = await this.checkIfCanDelete();
                 this.canRemoveFromCommunity = !!this.communityId &&
                     backend.model.peer.canRemoveCommunityPeer(backend.chats.peekChat(this.communityId), backend.peers.peek(this.peerId));

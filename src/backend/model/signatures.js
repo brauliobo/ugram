@@ -515,6 +515,7 @@ export const MODEL_SIGNATURES = {
     folderPeers: ['dialogFilter?'],
     withFolderPeers: ['dialogFilter'],
     topicIcon: ['dialog|messageAction?'],
+    canManageTopic: ['dialog?', 'peer?'],
     autoDeletePeriod: ['dialog?'],
     unreadMentionsCount: ['dialog?'],
     unreadPollVotesCount: ['dialog?'],

@@ -25,7 +25,7 @@ export default async function getPeerTitle(options) {
       accountBackend.peers.peek(peerId);
     if(user) {
       if(threadId && peerModel.isBotForumView(user)) {
-        const topic = await accountBackend.dialogs.getForumTopic(peerId, threadId);
+        const topic = await accountBackend.forums.getTopic({peerId, topicId: threadId, cachedOnly: true});
         title = topic?.title || '';
       }
       else if(username) {
@@ -51,7 +51,7 @@ export default async function getPeerTitle(options) {
   }
   else {
     if(threadId) {
-      const topic = await accountBackend.dialogs.getForumTopic(peerId, threadId);
+      const topic = await accountBackend.forums.getTopic({peerId, topicId: threadId, cachedOnly: true});
       title = topic?.title || '';
     }
     if(!title) {

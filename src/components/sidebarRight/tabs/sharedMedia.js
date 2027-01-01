@@ -142,7 +142,8 @@ export default function initSharedMedia(tab) {
       const chat = backend.chats.peekChat(chatId);
       const isTopic = tab.threadId && backend.model.peer.isForum(chat);
       if(isTopic) {
-        show = await backend.dialogs.canManageTopic(await backend.dialogs.getForumTopic(peerId, tab.threadId));
+        const topic = await backend.forums.getTopic({peerId, topicId: tab.threadId, cachedOnly: true});
+        show = backend.model.dialog.canManageTopic(topic, chat);
       } else {
         // Mirror tdesktop's EditPeerInfoBox::Available — the Edit button is shown to any
         // admin, not only those holding the change_info right, so an admin who can manage

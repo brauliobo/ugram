@@ -127,7 +127,7 @@ export const openAndBackgroundMethods = {
           lastMsgId = options.lastMsgId = undefined;
         }
       } else if(isBotforum) {
-        const topic = await backend.dialogs.getForumTopicById(peerId, lastMsgId);
+        const topic = await backend.forums.getTopic({peerId, topicId: lastMsgId, fresh: true});
         if(topic) {
           threadId = options.threadId = lastMsgId;
           lastMsgId = options.lastMsgId = undefined;
@@ -197,7 +197,7 @@ export const openAndBackgroundMethods = {
     try {
       const peer = await backend.peers.get(options.peerId);
       if(backend.model.peer.isForum(peer) || backend.model.peer.isBotForumView(peer)) {
-        await backend.dialogs.getForumTopicOrReload(options.peerId, options.threadId);
+        await backend.forums.getTopic({peerId: options.peerId, topicId: options.threadId});
         return await this.setInnerPeer(options);
       }
       const message = await backend.messages.reloadMessage(options.peerId, options.threadId);
