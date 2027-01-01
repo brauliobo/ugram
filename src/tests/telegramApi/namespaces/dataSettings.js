@@ -1,4 +1,15 @@
+import {peerKey} from '../world/entities';
 import {channelOf} from './channelsGroups';
+
+function autoSave({world, me}) {
+  return world.account(me).autoSave ??= {
+    _: 'account.autoSaveSettings',
+    users_settings: {_: 'autoSaveSettings'},
+    chats_settings: {_: 'autoSaveSettings'},
+    broadcasts_settings: {_: 'autoSaveSettings'},
+    exceptions: []
+  };
+}
 
 function browser({world, me}) {
   return world.account(me).browser ??= {
@@ -11,6 +22,27 @@ function browser({world, me}) {
 }
 
 export default {
+  'account.getAutoSaveSettings'(params, context) {
+    const value = autoSave(context);
+    return {...value, ...context.world.peersIn(context.me, value.exceptions)};
+  },
+  'account.saveAutoSaveSettings'({pFlags, peer, settings}, context) {
+    const value = autoSave(context);
+    if(peer) {
+      const target = context.world.peerFromInput(context.me, peer, context.error);
+      value.exceptions = value.exceptions.filter((entry) => peerKey(entry.peer) !== peerKey(target));
+      value.exceptions.push({_: 'autoSaveException', peer: target, settings});
+    } else {
+      const scope = ['users', 'chats', 'broadcasts'].find((key) => pFlags[key]);
+      if(!scope) throw new Error('Missing auto-save scope');
+      value[scope + '_settings'] = settings;
+    }
+    return true;
+  },
+  'account.deleteAutoSaveExceptions'(params, context) {
+    autoSave(context).exceptions = [];
+    return true;
+  },
   'account.toggleSponsoredMessages'({enabled}, {world, me}) {
     world.users.get(me).sponsoredEnabled = enabled;
     return true;

@@ -8,6 +8,7 @@ export const SETTINGS_INIT = {
     systemAccentColor: false,
     distanceUnit: 'kilometers',
     sendShortcut: 'enter',
+    autoSaveToDownloads: {},
     autoDownload: {
         photo: {
             contacts: true,

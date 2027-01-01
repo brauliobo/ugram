@@ -2,6 +2,8 @@
 import {computed, onBeforeUnmount, ref, shallowRef} from 'vue';
 import Icon from '@/vue/common/display/Icon.vue';
 import DownloadPresets from '@components/vueTabs/DownloadPresets.vue';
+import AutoSaveSettings from '@components/vueTabs/AutoSaveSettings.vue';
+import {canAutoSave} from '@/ui/messages/autoSave';
 import BrowserSettings from '@components/vueTabs/BrowserSettings.vue';
 import StorageQuota from '@components/vueTabs/StorageQuota.vue';
 import {toastNew} from '@components/toast';
@@ -202,6 +204,7 @@ div.data-storage-settings(data-testid="data-storage-settings" :dir="isRTL ? 'rtl
             | {{ t('ResetAutomaticMediaDownload') }}
         .sidebar-left-section-caption {{ t('AutoDownloadAudioInfo') }}
 
+  AutoSaveSettings(v-if="canAutoSave()" :t="t" :enabled="settings.autoSaveToDownloads?.[backend.session.peekMyId()]" @enable="settingsAdapter.setPath(['autoSaveToDownloads', String(backend.session.peekMyId())], $event)")
   BrowserSettings(v-if="backend.supports('account.browser')" :t="t")
 
   StorageQuota(

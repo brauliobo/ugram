@@ -1,3 +1,4 @@
+import {canAutoSave, saveIncomingMedia} from '@/ui/messages/autoSave';
 import deferredPromise from '@helpers/cancellablePromise';
 import getFileNameForUpload from '@helpers/getFileNameForUpload';
 import { MOUNT_CLASS_TO } from '@config/debug';
@@ -19,6 +20,9 @@ export class AppDownloadManager {
         this.progress = {};
     }
     construct() {
+        if(canAutoSave()) {
+            backend.events.on(BACKEND_EVENTS.HISTORY_MULTIAPPEND, (message) => saveIncomingMedia(this, message));
+        }
         backend.events.on(BACKEND_EVENTS.DOWNLOAD_PROGRESS, (details) => {
             // const callbacks = this.progressCallbacks[details.fileName];
             // if(callbacks) {

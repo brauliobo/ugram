@@ -62,6 +62,7 @@ export default class AppAccountManager extends AppManager {
         const pendingUpdates = [];
         let loaded = false;
         this.apiUpdatesManager.addMultipleEventsListeners({
+            updateAutoSaveSettings: () => this.invalidateAutoSave(),
             updateWebBrowserSettings: () => this.rootScope.dispatchEvent('browser_settings_update'),
             updateWebBrowserException: () => this.rootScope.dispatchEvent('browser_settings_update'),
             updateNewAuthorization: (update) => {
@@ -465,12 +466,27 @@ export default class AppAccountManager extends AppManager {
         if (!overwrite && this.autoSaveSettings) {
             return this.autoSaveSettings;
         }
-        const request = this.apiManager.invokeApiSingle('account.getAutoSaveSettings');
+        const read = (settings) => ({
+            photos: !!settings.pFlags.photos,
+            videos: !!settings.pFlags.videos,
+            videoLimit: Number(settings.video_max_size ?? 100 * 1024 * 1024)
+        });
+        const request = this.apiManager.invokeApi('account.getAutoSaveSettings').then((result) => {
+            this.appPeersManager.saveApiPeers(result);
+            return {
+                private: read(result.users_settings),
+                groups: read(result.chats_settings),
+                channels: read(result.broadcasts_settings),
+                exceptions: result.exceptions.map(({peer, settings}) => ({
+                    peerId: this.appPeersManager.getPeerId(peer),
+                    ...read(settings)
+                }))
+            };
+        });
         this.autoSaveSettings = request;
-        return request.finally(() => {
-            if (this.autoSaveSettings === request) {
-                this.autoSaveSettings = undefined;
-            }
+        return request.catch((error) => {
+            if(this.autoSaveSettings === request) this.autoSaveSettings = undefined;
+            throw error;
         });
     }
     saveAutoSaveSettings(settings, {users = false, chats = false, broadcasts = false, peerId} = {}) {
@@ -483,13 +499,17 @@ export default class AppAccountManager extends AppManager {
             peer: peerId === undefined ? undefined : this.appPeersManager.getInputPeerById(peerId),
             settings
         }).then((result) => {
-            this.autoSaveSettings = undefined;
-            this.rootScope.dispatchEvent('auto_save_settings_update');
+            this.invalidateAutoSave();
             return result;
         });
     }
-    deleteAutoSaveExceptions() {
-        return this.apiManager.invokeApiSingle('account.deleteAutoSaveExceptions');
+    invalidateAutoSave() {
+        this.autoSaveSettings = undefined;
+        this.rootScope.dispatchEvent('auto_save_settings_update');
+    }
+    async deleteAutoSaveExceptions() {
+        await this.apiManager.invokeApiSingle('account.deleteAutoSaveExceptions');
+        this.invalidateAutoSave();
     }
     getDefaultBackgroundEmojis(overwrite = false) {
         return this.getEmojiCatalog('account.getDefaultBackgroundEmojis', overwrite);

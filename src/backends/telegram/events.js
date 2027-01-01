@@ -115,6 +115,7 @@ export const TELEGRAM_EVENT_MAP = Object.freeze({
   [BACKEND_EVENTS.POLL_VOTE_RESTRICTION]: 'poll_vote_restriction',
   [BACKEND_EVENTS.PREMIUM_TOGGLE]: 'premium_toggle',
   [BACKEND_EVENTS.PRIVACY_UPDATE]: 'privacy_update',
+  [BACKEND_EVENTS.AUTO_SAVE_SETTINGS_UPDATE]: 'auto_save_settings_update',
   [BACKEND_EVENTS.BROWSER_SETTINGS_UPDATE]: 'browser_settings_update',
   [BACKEND_EVENTS.PROMO_DATA_UPDATE]: 'promo_data_update',
   [BACKEND_EVENTS.QUICK_REACTION]: 'quick_reaction',
