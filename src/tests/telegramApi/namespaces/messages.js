@@ -109,6 +109,11 @@ export default {
     return messagesResult(context, peerOf(context, peer), [], 0);
   },
 
+  'messages.getSponsoredMessages'({peer}, context) {
+    peerOf(context, peer);
+    return {_: 'messages.sponsoredMessagesEmpty', pFlags: {}};
+  },
+
   'messages.getPeerSettings'({peer}, context) {
     const target = peerOf(context, peer);
     return {_: 'messages.peerSettings', settings: {_: 'peerSettings', pFlags: {}}, ...context.world.peersIn(context.me, target)};

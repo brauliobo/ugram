@@ -25,13 +25,10 @@ function makePhoto(world) {
     access_hash: '1',
     file_reference: new Uint8Array([1, 2, 3]),
     date: world.now,
-    sizes: [{
-      _: 'photoCachedSize',
-      type: 'm',
-      w: 100,
-      h: 100,
-      bytes: fromBase64(BASE_PIXEL_WEBP)
-    }],
+    sizes: [
+      {_: 'photoStrippedSize', type: 'i', bytes: new Uint8Array([1, 10, 10, 0])},
+      {_: 'photoCachedSize', type: 'm', w: 100, h: 100, bytes: fromBase64(BASE_PIXEL_WEBP)}
+    ],
     dc_id: 2
   };
 }
@@ -279,12 +276,10 @@ export class PaymentsWorld {
       }]
     };
     const sent = this.world.send(botId, peer, {media, replyMarkup});
-    const key = `${peerKey(peer)}:${sent.message.id}`;
-    this.invoices.set(key, {
+    this.invoices.set(sent.message.uid, {
       botId,
       providerId: providerId ?? botId,
-      peer,
-      msgId: sent.message.id,
+      peer: peer._ === 'peerUser' ? peerUser(botId) : peer,
       title,
       description,
       url,
@@ -325,11 +320,9 @@ export class PaymentsWorld {
       }]
     };
     const sent = this.world.send(senderId, peer, {text, media});
-    const key = `${peerKey(peer)}:${sent.message.id}`;
-    this.paidMedia.set(key, {
+    this.paidMedia.set(sent.message.uid, {
       senderId,
-      peer,
-      msgId: sent.message.id,
+      peer: peer._ === 'peerUser' ? peerUser(senderId) : peer,
       stars: Number(stars),
       unlockedMedia: {_: 'messageMediaPhoto', pFlags: {}, photo: makePhoto(this.world)}
     });

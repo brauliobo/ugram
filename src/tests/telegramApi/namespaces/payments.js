@@ -1,8 +1,5 @@
-import {peerKey} from '../world/entities';
 import {checkPassword} from '../world/srp';
 import {paymentsWorld, peerUser, peerUsersFor, starGiftView, starsAmount, tonAmount, transactionView} from '../world/payments';
-
-const invoiceKey = (peer, msgId) => `${peerKey(peer)}:${msgId}`;
 
 function paginate(items, offset, limit) {
   const start = offset ? Number(offset) : 0;
@@ -326,10 +323,10 @@ export default {
 
     if(invoice._ === 'inputInvoiceMessage') {
       const peer = world.peerFromInput(me, invoice.peer, error);
-      const key = invoiceKey(peer, invoice.msg_id);
-      const pm = pw.paidMedia.get(key);
+      const msg = world.message(me, peer, invoice.msg_id);
+      const pm = msg && pw.paidMedia.get(msg.uid);
       if(pm) {
-        const form = {kind: 'paidMedia', key, pm};
+        const form = {kind: 'paidMedia', peer, msgId: msg.id, uid: msg.uid, pm};
         pw.forms.set(String(formId), form);
         return {
           _: 'payments.paymentFormStars',
@@ -347,11 +344,11 @@ export default {
           users: [world.userView(me, pm.senderId)]
         };
       }
-      const inv = pw.invoices.get(key);
+      const inv = msg && pw.invoices.get(msg.uid);
       if(!inv) {
         throw error('MESSAGE_ID_INVALID');
       }
-      pw.forms.set(String(formId), {kind: 'invoice', key, inv});
+      pw.forms.set(String(formId), {kind: 'invoice', peer, msgId: msg.id, uid: msg.uid, inv});
       return {
         _: 'payments.paymentForm',
         pFlags: {can_save_credentials: true},
@@ -432,7 +429,8 @@ export default {
   'payments.validateRequestedInfo'({pFlags, invoice, info}, {world, me, error}) {
     const pw = paymentsWorld(world);
     const peer = world.peerFromInput(me, invoice.peer, error);
-    const inv = pw.invoices.get(invoiceKey(peer, invoice.msg_id));
+    const msg = world.message(me, peer, invoice.msg_id);
+    const inv = msg && pw.invoices.get(msg.uid);
     if(!inv) throw error('MESSAGE_ID_INVALID');
     if(pFlags?.save) {
       pw.ledger(me).savedInfo = info;
@@ -476,16 +474,18 @@ export default {
       };
     }
 
-    const {inv} = form;
+    const {inv, peer, msgId, uid} = form;
     const baseAmount = inv.invoice.prices.reduce((sum, p) => sum + Number(p.amount), 0);
     const shipping = shipping_option_id ? inv.shippingOptions.find((opt) => opt.id === shipping_option_id) : undefined;
     const shippingAmount = shipping ? shipping.prices.reduce((sum, p) => sum + Number(p.amount), 0) : 0;
     const tipAmount = Number(tip_amount || 0);
     const totalAmount = baseAmount + shippingAmount + tipAmount;
 
-    const origMsg = world.message(me, inv.peer, inv.msgId);
-    const receiptSent = world.send(me, inv.peer, {
-      replyTo: inv.msgId,
+    const origMsg = world.message(me, peer, msgId);
+    const account = world.account(me);
+    const editPts = ++account.pts;
+    const receiptSent = world.send(me, peer, {
+      replyTo: msgId,
       action: {
         _: 'messageActionPaymentSent',
         pFlags: {...(inv.invoice.pFlags?.recurring && {recurring_init: true})},
@@ -523,12 +523,11 @@ export default {
       credentials_title: credTitle,
       users: [world.userView(me, inv.botId)]
     };
-    pw.receipts.set(invoiceKey(inv.peer, receiptSent.message.id), receipt);
-    pw.receipts.set(invoiceKey(inv.peer, inv.msgId), receipt);
+    pw.receipts.set(receiptSent.message.uid, receipt);
+    pw.receipts.set(uid, receipt);
 
-    const account = world.account(me);
     const updates = [
-      {_: 'updateEditMessage', message: origMsg, pts: ++account.pts, pts_count: 1},
+      {_: 'updateEditMessage', message: origMsg, pts: editPts, pts_count: 1},
       {_: 'updateNewMessage', message: receiptSent.message, pts: receiptSent.pts, pts_count: 1}
     ];
     return {
@@ -544,21 +543,29 @@ export default {
     pw.forms.delete(String(form_id));
 
     if(form.kind === 'paidMedia') {
-      const {pm, key} = form;
+      const {pm, peer, msgId, uid} = form;
       const tx = pw.debitStars(me, pm.stars, {
         title: 'Paid Media',
-        peer: {_: 'starsTransactionPeer', peer: pm.peer},
-        msgId: pm.msgId,
+        peer: {_: 'starsTransactionPeer', peer},
+        msgId,
         notify: false
       }, error);
 
+      const ledger = pw.ledger(me);
+      const isChannel = world.isChannel(peer);
       const unlockedExtended = [{_: 'messageExtendedMedia', media: pm.unlockedMedia}];
-      const targetMsg = world.message(me, pm.peer, pm.msgId);
+      const targetMsg = world.message(me, peer, msgId);
       if(targetMsg?.media) {
         targetMsg.media = {...targetMsg.media, extended_media: unlockedExtended};
       }
-      const receiptMsg = world.send(me, pm.peer, {
-        replyTo: pm.msgId,
+      let editPts;
+      if(isChannel) {
+        editPts = ++world.chats.get(peer.channel_id).pts;
+      } else {
+        editPts = ++world.account(me).pts;
+      }
+      const receiptMsg = world.send(me, peer, {
+        replyTo: msgId,
         action: {
           _: 'messageActionPaymentSent',
           pFlags: {},
@@ -584,19 +591,15 @@ export default {
         transaction_id: tx.id,
         users: [world.userView(me, pm.senderId)]
       };
-      pw.receipts.set(key, starsReceipt);
-      pw.receipts.set(invoiceKey(pm.peer, receiptMsg.message.id), starsReceipt);
+      pw.receipts.set(uid, starsReceipt);
+      pw.receipts.set(receiptMsg.message.uid, starsReceipt);
 
-      const ledger = pw.ledger(me);
-      const isChannel = world.isChannel(pm.peer);
       const updates = [{_: 'updateStarsBalance', balance: starsAmount(ledger.starsBalance)}];
       if(isChannel) {
-        const chat = world.chats.get(pm.peer.channel_id);
-        updates.push({_: 'updateEditChannelMessage', message: targetMsg, pts: ++chat.pts, pts_count: 1});
+        updates.push({_: 'updateEditChannelMessage', message: targetMsg, pts: editPts, pts_count: 1});
         updates.push({_: 'updateNewChannelMessage', message: receiptMsg.message, pts: receiptMsg.pts, pts_count: 1});
       } else {
-        const account = world.account(me);
-        updates.push({_: 'updateEditMessage', message: targetMsg, pts: ++account.pts, pts_count: 1});
+        updates.push({_: 'updateEditMessage', message: targetMsg, pts: editPts, pts_count: 1});
         updates.push({_: 'updateNewMessage', message: receiptMsg.message, pts: receiptMsg.pts, pts_count: 1});
       }
       return {_: 'payments.paymentResult', updates: server.updates(me, updates)};
@@ -691,7 +694,8 @@ export default {
 
   'payments.getPaymentReceipt'({peer, msg_id}, {world, me, error}) {
     const target = world.peerFromInput(me, peer, error);
-    const receipt = paymentsWorld(world).receipts.get(invoiceKey(target, msg_id));
+    const msg = world.message(me, target, msg_id);
+    const receipt = msg && paymentsWorld(world).receipts.get(msg.uid);
     if(!receipt) {
       throw error('MESSAGE_ID_INVALID');
     }
