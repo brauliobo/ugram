@@ -1,10 +1,22 @@
 import {SliderSuperTab} from '@components/slider';
 import backend from '@backend';
 
+let sharedMediaModulePromise;
+
+function loadSharedMedia() {
+  if(!sharedMediaModulePromise) {
+    sharedMediaModulePromise = import('./sharedMedia').catch((err) => {
+      sharedMediaModulePromise = undefined;
+      throw err;
+    });
+  }
+  return sharedMediaModulePromise;
+}
+
 export default class AppSharedMediaTab extends SliderSuperTab {
   _render() {
     if(this._renderPromise) return this._renderPromise;
-    this._renderPromise = import('./sharedMedia').then(({default: initSharedMedia}) => {
+    this._renderPromise = loadSharedMedia().then(({default: initSharedMedia}) => {
       initSharedMedia(this);
     });
     return this._renderPromise;
