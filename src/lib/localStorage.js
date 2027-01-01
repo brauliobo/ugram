@@ -159,7 +159,7 @@ class LocalStorageController {
         return encryptedStorage[type](...args);
     }
     async encryptedStorageProxy(type, ...args) {
-        if (!IS_WORKER) {
+        if (!IS_WORKER && !MTProtoMessagePort.getNonMasterInstance()) {
             const port = MTProtoMessagePort.getMasterInstance();
             return port.invoke('localStorageEncryptedProxy', { type, args });
         }
