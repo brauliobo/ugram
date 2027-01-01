@@ -12,6 +12,8 @@ function topPeerArgs(category) {
 }
 
 export const contactsBindings = Object.freeze({
+  getCloseFriends: ['appUsersManager', 'getCloseFriends'],
+  setCloseFriends: ['appUsersManager', 'editCloseFriends', (ids) => [ids.map((id) => id.toUserId())]],
   sharePhone: ['appUsersManager', 'acceptContact', (peerId) => [peerId.toUserId()]],
   resolveToken: ['appUsersManager', 'importContactToken'],
   getMentions: ['appProfileManager', 'getMentions', ({peerId, query, threadId, global, includeGuestBots}) => [

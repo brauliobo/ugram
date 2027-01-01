@@ -191,23 +191,20 @@ export class UsersContactsMixin {
     return this.apiManager.invokeApiSingle('contacts.getContactIDs', {hash});
   }
 
-  setBlocked(peerIds, limit = 0, blockMyStoriesFrom) {
-    const ids = peerIds.map((peerId) => this.appPeersManager.getInputPeerById(peerId));
-    return this.apiManager.invokeApi('contacts.setBlocked', {
-      flags: blockMyStoriesFrom === undefined ? 0 : 1,
-      my_stories_from: blockMyStoriesFrom === undefined ? undefined : !!blockMyStoriesFrom,
-      id: ids,
-      limit
-    }).then((result) => {
-      peerIds.forEach((peerId) => {
-        this.apiUpdatesManager.processLocalUpdate({
-          _: 'updatePeerBlocked',
-          peer_id: this.appPeersManager.getOutputPeer(peerId),
-          pFlags: {blocked: true}
-        });
-      });
-      return result;
+  async setBlocked({peerIds, previous, stories}) {
+    const result = await this.apiManager.invokeApi('contacts.setBlocked', {
+      my_stories_from: stories,
+      id: peerIds.map((id) => this.appPeersManager.getInputPeerById(id)),
+      limit: Math.max(previous.length, peerIds.length)
     });
+    if(!result) throw new Error('BLOCK_LIST_NOT_SAVED');
+    const before = new Set(previous);
+    const after = new Set(peerIds);
+    for(const peerId of new Set([...before, ...after])) {
+      if(before.has(peerId) === after.has(peerId)) continue;
+      const blocked = after.has(peerId);
+      this.appProfileManager.updateBlockListEntry(peerId, blocked, stories);
+    }
   }
 
   pushContact(id) {
@@ -421,14 +418,24 @@ export class UsersContactsMixin {
     return requestPromise;
   }
 
-  editCloseFriends(userIds) {
-    const id = userIds.map((userId) => typeof userId === 'object' ? userId.id : userId);
-    return this.apiManager.invokeApi('contacts.editCloseFriends', {id}).then((result) => {
-      if(result._ !== 'boolFalse') {
-        this.rootScope.dispatchEvent('close_friends_update', id);
-      }
-      return result;
-    });
+  async getCloseFriends() {
+    const contacts = await this.fillContacts().promise;
+    return [...contacts].filter((id) => this.users[id].pFlags.close_friend).map((id) => id.toPeerId());
+  }
+
+  async editCloseFriends(id) {
+    const saved = await this.apiManager.invokeApi('contacts.editCloseFriends', {id});
+    if(!saved) throw new Error('CLOSE_FRIENDS_NOT_SAVED');
+    const friends = new Set(id);
+    for(const userId of this.contactsList) {
+      const user = this.users[userId];
+      if(!!user.pFlags.close_friend === friends.has(userId)) continue;
+      user.pFlags.close_friend = friends.has(userId);
+      this.mirrorUser(user);
+      this.setUserToStateIfNeeded(user);
+      this.rootScope.dispatchEvent('user_update', userId);
+    }
+    this.rootScope.dispatchEvent('close_friends_update', id);
   }
 
   resetTopPeerRating(category, peerId) {
@@ -464,8 +471,8 @@ export class UsersContactsMixin {
     return result;
   }
 
-  getBlocked(offset = 0, limit) {
-    return this.apiManager.invokeApiSingle('contacts.getBlocked', {offset, limit}).then((contactsBlocked) => {
+  getBlocked(offset = 0, limit, stories) {
+    return this.apiManager.invokeApiSingle('contacts.getBlocked', {offset, limit, my_stories_from: stories}).then((contactsBlocked) => {
       this.saveApiUsers(contactsBlocked.users);
       this.appChatsManager.saveApiChats(contactsBlocked.chats);
       const items = contactsBlocked.blocked.map((entry) => getPeerId(entry.peer_id));

@@ -3,6 +3,8 @@ import {defineDomainContract, command, query} from './declare';
 export const contactsContract = defineDomainContract({
   domain: 'contacts',
   methods: {
+    getCloseFriends: query({feature: 'stories', returns: 'PeerId[]'}),
+    setCloseFriends: command({feature: 'stories', params: ['peerIds']}),
     sharePhone: command({feature: 'contacts', params: ['peerId']}),
     resolveToken: query({feature: 'contacts', params: ['token'], returns: 'PeerId'}),
     getMentions: query({feature: 'contacts'}),

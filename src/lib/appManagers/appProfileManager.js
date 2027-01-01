@@ -304,6 +304,18 @@ export class AppProfileManager extends AppManager {
             });
         };
     }
+    updateBlockListEntry(peerId, blocked, stories) {
+        const full = this.usersFull[peerId];
+        if(stories && !full) return;
+        this.apiUpdatesManager.processLocalUpdate({
+            _: 'updatePeerBlocked',
+            peer_id: this.appPeersManager.getOutputPeer(peerId),
+            pFlags: {
+                blocked: stories ? full.pFlags.blocked : blocked,
+                blocked_my_stories_from: stories ? blocked : full?.pFlags.blocked_my_stories_from
+            }
+        });
+    }
     after() {
         this.apiUpdatesManager.addMultipleEventsListeners({
             updateChatParticipants: this.onUpdateChatParticipants,

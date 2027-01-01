@@ -115,6 +115,21 @@ export default {
     };
   },
 
+  'contacts.editCloseFriends'({id}, {world, me}) {
+    const viewer = world.users.get(me);
+    viewer.closeFriends = new Set(id.filter((userId) => viewer.contacts.has(userId)));
+    return true;
+  },
+
+  'contacts.setBlocked'({id, limit, pFlags}, {world, me, error}) {
+    const stories = !!pFlags?.my_stories_from;
+    const entries = getBlockedEntries(world, me).filter(([, state]) => state.myStoriesFrom === stories);
+    const peers = id.map((input) => world.peerFromInput(me, input, error));
+    for(const [key] of entries.slice(0, limit)) setPeerBlocked(world, me, key, false, stories);
+    for(const peer of peers) setPeerBlocked(world, me, peerKey(peer), true, stories);
+    return true;
+  },
+
   'contacts.getBlocked'({pFlags, offset = 0, limit = 20}, {world, me}) {
     const entries = getBlockedEntries(world, me)
       .filter(([, state]) => !!pFlags?.my_stories_from ? state.myStoriesFrom : !state.myStoriesFrom);
