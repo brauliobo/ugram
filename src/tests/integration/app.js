@@ -34,7 +34,7 @@ function wireWorkers({connectInProcessTab, cryptoPort, lottiePort, handleLocalCa
  * Starts the real app as `index.html` does, against `server`. `accounts` are the users who
  * already logged in on this device; without them the app starts logged out.
  */
-export async function boot({server = new TelegramServer(), accounts = [], dataCenter} = {}) {
+export async function boot({server = new TelegramServer(), accounts = [], dataCenter, provider} = {}) {
   waiting.clear();
   if(!process.env.UGRAM_INT_BUNDLE_DIR) {
     throw new Error('UGRAM_INT_BUNDLE_DIR is not set; run integration tests via vitest.integration.config.mjs');
@@ -50,7 +50,8 @@ export async function boot({server = new TelegramServer(), accounts = [], dataCe
   else workerMod.installTransport(localLink(server));
   await Promise.all(accounts.map((account, i) => workerMod.seedAccount(loggedInSession(server, account, i + 1))));
   wireWorkers(workerMod);
-  await import('@ugram-int-bundle/app');
+  const {startPage} = await import('@ugram-int-bundle/app');
+  await startPage(provider);
   document.dispatchEvent(new Event('DOMContentLoaded'));
 
   let waitingAtClose = [];

@@ -139,7 +139,7 @@ function createVitestBuilds({stageDir, rootDir: root, viteConfig, define}) {
         minify: false,
         sourcemap: false,
         target: 'node22',
-        lib: {entry: resolve(root, 'src/index.js'), formats: ['es'], fileName: () => 'app.mjs'},
+        lib: {entry: resolve(root, 'src/startup/page.js'), formats: ['es'], fileName: () => 'app.mjs'},
         rolldownOptions: {
           external: [/^node:/, 'fake-indexeddb', 'jsdom'],
           output: {
