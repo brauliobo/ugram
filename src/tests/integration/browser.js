@@ -16,6 +16,15 @@ vi.stubGlobal('IntersectionObserver', IntersectionObserver);
 vi.stubGlobal('ResizeObserver', ResizeObserverMock);
 vi.stubGlobal('matchMedia', matchMedia);
 vi.stubGlobal('caches', new CacheStorage());
+// A browser has one realm: what a message port or WebCrypto creates is an instance of the page's
+// `Uint8Array`. Vitest's jsdom puts another realm's constructors in the globals.
+const nodeRealm = (value) => structuredClone(value).constructor;
+for(const name of ['Int8Array', 'Uint8Array', 'Uint8ClampedArray', 'Int16Array', 'Uint16Array', 'Int32Array',
+  'Uint32Array', 'Float32Array', 'Float64Array', 'BigInt64Array', 'BigUint64Array']) {
+  vi.stubGlobal(name, nodeRealm(new globalThis[name]()));
+}
+vi.stubGlobal('DataView', nodeRealm(new DataView(new ArrayBuffer(0))));
+vi.stubGlobal('ArrayBuffer', nodeRealm(new ArrayBuffer(0)));
 // jsdom's blobs cannot be structured-cloned across the manager ports; Node's can, as a browser's.
 vi.stubGlobal('Blob', Blob);
 vi.stubGlobal('File', File);
