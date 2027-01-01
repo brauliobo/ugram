@@ -111,9 +111,11 @@ export async function measureCoverage(provider) {
 
   function classify({name, group}) {
     const sites = callSites.get(name);
-    if(!sites) return {name, group, status: description.excluded.has(name) ? STATUS.EXCLUDED : STATUS.MISSING, reason: description.excluded.get(name)};
+    const reason = description.excluded.get(name);
+    if(!sites) return {name, group, status: reason ? STATUS.EXCLUDED : STATUS.MISSING, reason};
     const calls = sites.map(({at}) => at);
     for(const [status, paths] of reached) {
+      if(status !== STATUS.UI && reason) return {name, group, status: STATUS.EXCLUDED, calls, reason};
       const site = sites.find(({node}) => paths.has(node));
       if(!site) continue;
       const path = [];
