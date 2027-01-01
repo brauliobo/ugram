@@ -100,6 +100,14 @@ const METHOD_ERRORS = {
     PHONE_NUMBER_OCCUPIED: 400,
     PHONE_NUMBER_FLOOD: 400
   },
+  'messages.getForumTopics': {
+    CHANNEL_FORUM_MISSING: 400,
+    CHANNEL_INVALID: 400
+  },
+  'messages.getForumTopicsByID': {
+    CHANNEL_INVALID: 400,
+    TOPICS_EMPTY: 400
+  },
   'messages.getHistory': {
     CHANNEL_INVALID: 400,
     CHANNEL_PRIVATE: 400,

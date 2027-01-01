@@ -1,5 +1,6 @@
 import {Entities, peerChannel, peerChat, peerId, peerKey, peerUser} from './entities';
 import {Files} from './files';
+import {replyHeaderView} from './topics';
 
 /**
  * The account state of the whole network: entities, per-account message boxes for private
@@ -97,7 +98,7 @@ export class World extends Entities {
   }
 
   /** Returns the sender's copy and the pts its box or channel reached. */
-  send(fromId, peer, {text = '', entities, media, replyTo, groupedId, action} = {}) {
+  send(fromId, peer, {text = '', entities, media, replyTo, topicId, groupedId, action} = {}) {
     const content = {
       uid: this.nextUid++,
       fromId,
@@ -105,6 +106,7 @@ export class World extends Entities {
       message: text,
       ...(entities?.length && {entities}),
       ...(media && {media}),
+      ...(topicId && {topicId}),
       ...(groupedId && {groupedId}),
       ...(action && {action})
     };
@@ -326,7 +328,8 @@ export class World extends Entities {
   }
 
   messageView(viewerId, message) {
-    const {id, peer, fromId, date, post, action, replyTo, media, entities, editDate, groupedId} = message;
+    const {id, peer, fromId, date, post, action, media, entities, editDate, groupedId} = message;
+    const replyTo = replyHeaderView(message);
     const out = fromId === viewerId && !post;
     const base = {
       pFlags: {...(out && {out: true}), ...(post && {post: true})},
@@ -334,7 +337,7 @@ export class World extends Entities {
       ...(!post && (out || peer._ !== 'peerUser') && {from_id: peerUser(fromId)}),
       peer_id: peer,
       date,
-      ...(replyTo && {reply_to: {_: 'messageReplyHeader', pFlags: {}, reply_to_msg_id: replyTo}})
+      ...(replyTo && {reply_to: replyTo})
     };
     if(action) {
       return {_: 'messageService', ...base, action};

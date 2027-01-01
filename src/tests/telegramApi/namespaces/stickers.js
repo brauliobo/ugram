@@ -29,6 +29,10 @@ export default {
     return {_: 'messages.stickers', hash: 0, stickers: emoticon.startsWith('👋') ? world.greetingStickers : []};
   },
 
+  'messages.getCustomEmojiDocuments'({document_id}, {world}) {
+    return document_id.map((id) => world.files.files.get(Number(id))?.document).filter(Boolean);
+  },
+
   'messages.getEmojiStickers'() {
     return {_: 'messages.allStickers', hash: 0, sets: []};
   },

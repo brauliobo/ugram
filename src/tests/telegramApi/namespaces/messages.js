@@ -1,4 +1,5 @@
 import {dialogsPage, messagesResult, orderedDialogPeers, samePeer, window} from './pages';
+import {destination} from '../world/topics';
 
 const MAX_LENGTH = 4096;
 
@@ -136,7 +137,7 @@ export default {
     const sent = world.send(me, peer, {
       text: textOf(context, params.message),
       entities: params.entities,
-      replyTo: params.reply_to?.reply_to_msg_id
+      ...destination(world, me, peer, params.reply_to)
     });
     params.pFlags?.clear_draft && world.saveDraft(me, peer, {});
     const message = world.messageView(me, sent.message);
