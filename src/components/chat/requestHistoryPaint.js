@@ -4,15 +4,11 @@ function getHistoryIds(result) {
   return list.map((item) => typeof item === 'object' && item !== null ? (item.mid ?? item.id) : item);
 }
 
-export function diffNewHistoryIds(local, fresh) {
+function diffNewHistoryIds(local, fresh) {
   const freshIds = getHistoryIds(fresh);
   if(!freshIds.length) return [];
   const localSet = new Set(getHistoryIds(local));
   return freshIds.filter((id) => !localSet.has(id));
-}
-
-export function haveSameHistoryHead(local, fresh) {
-  return diffNewHistoryIds(local, fresh).length === 0;
 }
 
 export function paintHistoryResult(local, revalidate, onRevalidated) {

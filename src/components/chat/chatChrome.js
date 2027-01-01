@@ -6,64 +6,51 @@ import {getCachedGlobalPrivacy, getCachedPeerSettings, getCachedScheduledMessage
 import backend from '@backend';
 import {ChatRight} from '@backend/model';
 
-export function readChatChromeSnapshot(peerId, dependencies = {}) {
-  const getPeerValue = dependencies.getPeer || getPeer;
-  const getFullPeer = dependencies.getFullPeer || getCachedFullPeer;
-  const getDialogValue = dependencies.getDialog || getDialog;
-  const getPrivacy = dependencies.getPrivacy || getCachedGlobalPrivacy;
-  const getScheduled = dependencies.getScheduled || getCachedScheduledMessages;
-  const getPeerSettings = dependencies.getPeerSettings || getCachedPeerSettings;
-  const peer = getPeerValue(peerId);
-  const fullPeer = getFullPeer(peerId);
-  const dialog = getDialogValue(peerId);
-  const peerSettings = getPeerSettings(peerId);
+export function readChatChromeSnapshot(peerId, options = {}) {
+  const peer = getPeer(peerId);
+  const fullPeer = getCachedFullPeer(peerId);
+  const dialog = getDialog(peerId);
+  const peerSettings = getCachedPeerSettings(peerId);
   const flags = readPeerFlags(peer);
   const sendOptions = {
-    freezeAppealPeerId: dependencies.freezeAppealPeerId,
-    isThread: !!dependencies.isThread,
+    isThread: !!options.isThread,
     peerId
   };
   return {
     ...flags,
     autoDeletePeriod: backend.model.dialog.autoDeletePeriod(dialog) ?? backend.model.peer.autoDeletePeriod(fullPeer),
-    canManageDirectMessages: canManageDirectMessagesFromPeer(peer, getPeerValue),
+    canManageDirectMessages: canManageDirectMessagesFromPeer(peer, getPeer),
     canSend: peer ? canSendFromPeer(peer, ChatRight.SEND_MESSAGES, sendOptions) : true,
     canSendPlain: peer ? canSendFromPeer(peer, ChatRight.SEND_TEXT, sendOptions) : true,
     dialog,
     fullPeer,
-    globalPrivacy: getPrivacy(),
+    globalPrivacy: getCachedGlobalPrivacy(),
     isPremiumRequired: isPremiumRequiredFromPeer(peer, fullPeer, backend.session.peekPremium()),
     isUserBlocked: backend.model.peer.isBlocked(fullPeer),
     noForwards: readNoForwards(peer, fullPeer),
     peer,
     peerMuted: backend.model.notification.isMuted(backend.model.dialog.notifySettings(dialog)),
     peerSettings,
-    scheduledMids: getScheduled(peerId),
+    scheduledMids: getCachedScheduledMessages(peerId),
     starsAmount: readStarsAmount(peer, fullPeer)
   };
 }
 
-export function subscribeChatChrome(peerId, listener, dependencies = {}) {
-  const peerAccessor = dependencies.getPeerAccessor || getPeerAccessor;
-  const fullPeerAccessor = dependencies.getFullPeerAccessor || getFullPeerAccessor;
-  const dialogAccessor = dependencies.getDialogAccessor || getDialogAccessor;
-  const privacyAccessor = dependencies.getPrivacyAccessor || getGlobalPrivacyAccessor;
-  const scheduledAccessor = dependencies.getScheduledAccessor || getScheduledMessagesAccessor;
-  const peerSettingsAccessor = dependencies.getPeerSettingsAccessor || getPeerSettingsAccessor;
+function subscribeChatChrome(peerId, listener, options = {}) {
   const unsubs = [
-    peerAccessor(peerId).subscribe(listener),
-    fullPeerAccessor(peerId).subscribe(listener),
-    dialogAccessor(peerId).subscribe(listener),
-    privacyAccessor().subscribe(listener)
+    getPeerAccessor(peerId).subscribe(listener),
+    getFullPeerAccessor(peerId).subscribe(listener),
+    getDialogAccessor(peerId).subscribe(listener),
+    getGlobalPrivacyAccessor().subscribe(listener)
   ];
-  if(dependencies.withScheduled !== false) unsubs.push(scheduledAccessor(peerId).subscribe(listener));
-  if(dependencies.withPeerSettings !== false) unsubs.push(peerSettingsAccessor(peerId).subscribe(listener));
+  if(options.withScheduled !== false) unsubs.push(getScheduledMessagesAccessor(peerId).subscribe(listener));
+  if(options.withPeerSettings !== false) unsubs.push(getPeerSettingsAccessor(peerId).subscribe(listener));
   return () => unsubs.forEach((unsubscribe) => unsubscribe());
 }
 
-export function bindChatChrome(target, peerId, listener, dependencies) {
+export function bindChatChrome(target, peerId, listener, options) {
   target.unbindChatChrome?.();
-  target.unbindChatChrome = subscribeChatChrome(peerId, listener, dependencies);
+  target.unbindChatChrome = subscribeChatChrome(peerId, listener, options);
   return target.unbindChatChrome;
 }
 

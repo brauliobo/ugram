@@ -12,7 +12,7 @@ import {
 
 export {resetLocalCacheWorker, setLocalCacheWorkerFactory};
 
-export const LOCAL_CACHE_HYDRATOR_DEFAULTS = {
+const LOCAL_CACHE_HYDRATOR_DEFAULTS = {
   coalesceDebounceMs: 3000,
   maxCoalesceWaitMs: 10000,
   idleTimeoutMs: 1500,

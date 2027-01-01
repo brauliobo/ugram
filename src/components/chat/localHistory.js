@@ -2,7 +2,7 @@ import backend from '@backend';
 import {SliceEnd} from '@helpers/slicedArray';
 import {historyStoragesStore} from '@stores/historyStorages';
 
-export function readLocalHistorySlice(historyStorage, options = {}) {
+function readLocalHistorySlice(historyStorage, options = {}) {
   const {addOffset = 0, limit = 40, offsetId} = options;
   if(!historyStorage) return;
   const sliced = historyStorage.searchHistory || historyStorage.history;
@@ -27,11 +27,6 @@ export function readLocalHistorySlice(historyStorage, options = {}) {
     isEnd,
     offsetIdOffset: haveSlice.offsetIdOffset
   };
-}
-
-export function hasLocalHistoryPaint(historyStorage) {
-  const history = historyStorage?.searchHistory || historyStorage?.history;
-  return !!(history && history.length);
 }
 
 export function readLocalHistoryByKey(key, options) {

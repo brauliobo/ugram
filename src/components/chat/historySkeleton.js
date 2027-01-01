@@ -1,7 +1,7 @@
 import DialogsPlaceholder from '@helpers/dialogsPlaceholder';
 import {fastRaf} from '@helpers/schedulers';
 
-export const HISTORY_SKELETON_DELAY_MS = 180;
+const HISTORY_SKELETON_DELAY_MS = 180;
 
 export const HISTORY_SKELETON_SIZES = {
   avatarMarginRight: 8,
