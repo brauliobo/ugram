@@ -492,8 +492,7 @@ export const BubblesPlaceholdersAndLocalMixin = {
           peerEntity: backend.peers.peek(this.peerId),
           ...localSpec
       });
-      const savedMessages = await backend.messages.saveMessages([message], {storage: new Map()});
-      return {...savedMessages[0], mid};
+      return message;
   },
   async generateSponsoredMessage(sponsoredMessage, idx) {
       const offset = SPONSORED_MESSAGE_ID_OFFSET + idx;

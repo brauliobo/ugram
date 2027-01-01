@@ -145,14 +145,12 @@ export default class SearchListLoader extends ListLoader {
   }
 
   async filterMids(mids) {
-    const storageKey = `${this.searchContext.peerId}_${this.searchContext.isScheduled ? 'scheduled' : 'history'}`;
-    let filtered = await backend.messages.filterCachedMessages(
-      this.searchContext.inputFilter ?
-        backend.model.message.searchFilterKind(this.searchContext.inputFilter) :
-        SearchFilterKind.EMPTY,
-      mids,
-      storageKey,
-      mids.length
+    const {peerId, isScheduled, inputFilter} = this.searchContext;
+    const query = {peerId, messageIds: mids};
+    const messages = isScheduled ? await backend.messages.getScheduled(query) : await backend.messages.get(query);
+    let filtered = backend.model.message.filterMessages(
+      messages,
+      inputFilter ? backend.model.message.searchFilterKind(inputFilter) : SearchFilterKind.EMPTY
     );
 
     if(this.searchContext.skipSensitive) {

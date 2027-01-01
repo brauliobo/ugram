@@ -87,11 +87,11 @@ export class MessagesThreadsAndTopicsMixin {
 
   async subscribeRepliesThread(peerId, mid) {
       const repliesKey = peerId + '_' + mid;
-      for(const threadKey in this.threadsToReplies) {
-          if(this.threadsToReplies[threadKey] === repliesKey)
-              return;
-      }
-      await this.getDiscussionMessage(peerId, mid);
+      const subscribed = Object.values(this.threadsToReplies).includes(repliesKey);
+      await Promise.all([
+          !subscribed && this.getDiscussionMessage(peerId, mid),
+          this.updateMessage(peerId, mid, 'replies_updated')
+      ]);
   }
 
   generateThreadServiceStartMessage(message) {

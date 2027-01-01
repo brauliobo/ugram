@@ -1,3 +1,4 @@
+import {wrapMessageEntities} from '@/backends/telegram/richText';
 import generateMessageId from '@appManagers/utils/messageId/generateMessageId';
 import getServerMessageId from '@appManagers/utils/messageId/getServerMessageId';
 import isEphemeralMessageId from '@appManagers/utils/messageId/isEphemeralMessageId';
@@ -412,6 +413,7 @@ export default Object.freeze({
     peerEntity,
     peerId,
     fromId,
+    avatarPhoto,
     date = 0,
     text,
     sponsored = false,
@@ -446,14 +448,18 @@ export default Object.freeze({
     if(peerId !== undefined) {
       message.peerId = peerId;
     }
-    if(fromId !== undefined) {
-      message.fromId = fromId;
+    message.fromId = fromId ?? fromUserId ?? peerId;
+    if(avatarPhoto) {
+      message.action = {_: 'messageActionChannelEditPhoto', photo: avatarPhoto};
+      message.id = message.mid = Number.MAX_SAFE_INTEGER;
+      message.date = avatarPhoto.date;
     }
     if(fakeForSavedMusic) {
       message.pFlags.fakeForSavedMusic = true;
     }
     if(!service) {
-      message.message = text !== undefined ? text : '';
+      if(text) Object.assign(message, wrapMessageEntities(text));
+      else message.message = '';
     }
     if(sponsored) {
       message.from_id = {_: 'peerUser', user_id: fromUserId};

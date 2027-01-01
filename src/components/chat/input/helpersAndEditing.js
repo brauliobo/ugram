@@ -1,4 +1,5 @@
 import {albumMessageIds} from '@/ui/messages/album';
+import resolveForwardMessage from '@/ui/messages/forward';
 import {getTargetActionPrefs} from '@helpers/perTargetActionPrefs';
 import {getForwardFlags} from '@/ugram/features/messageTools';
 import PopupNewMedia from '@components/popups/newMedia';
@@ -132,7 +133,7 @@ export const helperAndEditingMethods = {
       const p = fromPeerIds.map(async(fromPeerId) => {
         const mids = fromPeerIdsMids[fromPeerId];
         const promises = mids.map(async(mid) => {
-          const message = await backend.messages.get({peerId: fromPeerId, messageId: mid});
+          const message = await resolveForwardMessage(fromPeerId, mid);
           const fwdFromName = backend.model.message.fwdFromName(message);
           if(fwdFromName && !backend.model.message.senderPeerId(message) && !message.fwdFromId) {
             smth.add('N' + fwdFromName);
@@ -191,7 +192,7 @@ export const helperAndEditingMethods = {
       if(fromPeerIds.length === 1) {
         const fromPeerId = fromPeerIds[0];
         const mids = fromPeerIdsMids[fromPeerId];
-        firstMessage = await backend.messages.get({peerId: fromPeerId, messageId: mids[0]});
+        firstMessage = await resolveForwardMessage(fromPeerId, mids[0]);
         usingFullGrouped = !!backend.model.message.groupedId(firstMessage);
         if(usingFullGrouped) {
           const groupedMids = await albumMessageIds(firstMessage);
@@ -204,7 +205,7 @@ export const helperAndEditingMethods = {
       const delimiter = ': ';
       if(usingFullGrouped || length === 1) {
         const mids = fromPeerIdsMids[fromPeerIds[0]];
-        const replyFragment = await wrapMessageForReply({message: firstMessage, usingMids: mids});
+        const replyFragment = await wrapMessageForReply({message: firstMessage, usingMids: mids[0].savedMusic ? undefined : mids});
         subtitleFragment.append(senderTitles, delimiter, replyFragment);
       } else {
         subtitleFragment.append(i18n('Chat.Accessory.Forward.From'), delimiter, senderTitles);

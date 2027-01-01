@@ -13,38 +13,30 @@ export default async function openAvatarViewer(target, peerId, middleware, item,
             return good ? target : null;
         };
         if (peerId.isAnyChat()) {
-            let message = isObject(item) ? item : undefined;
-            if (!message) {
-                message = await backend.messages.generateFakeAvatarMessage(peerId, photo);
-                if (!middleware())
-                    return;
-            }
-            if (message) {
-                // ! гений в деле, костылируем (но это гениально)
-                const messagePhoto = message.action.photo;
-                if (messagePhoto.id !== photo.id) {
-                    message = await backend.messages.generateFakeAvatarMessage(peerId, photo);
-                    if (!middleware())
-                        return;
-                }
-                const f = (arr) => arr.map((el) => ({
-                    element: el.element,
-                    mid: el.item.mid,
-                    peerId: el.item.peerId
-                }));
-                new AppMediaViewer()
-                    .setSearchContext({
+            const message = isObject(item) && item.action.photo.id === photo.id ? item :
+                backend.model.message.buildLocal({
+                    service: true,
                     peerId,
-                    inputFilter: backend.model.input.searchFilter(SearchFilterKind.CHAT_PHOTOS)
-                })
-                    .openMedia({
-                    message,
-                    target: getTarget(),
-                    prevTargets: prevTargets ? f(prevTargets) : undefined,
-                    nextTargets: nextTargets ? f(nextTargets) : undefined
+                    peerEntity: backend.peers.peek(peerId),
+                    avatarPhoto: photo
                 });
-                return;
-            }
+            const f = (arr) => arr.map((el) => ({
+                element: el.element,
+                mid: el.item.mid,
+                peerId: el.item.peerId
+            }));
+            new AppMediaViewer()
+                .setSearchContext({
+                peerId,
+                inputFilter: backend.model.input.searchFilter(SearchFilterKind.CHAT_PHOTOS)
+            })
+                .openMedia({
+                message,
+                target: getTarget(),
+                prevTargets: prevTargets ? f(prevTargets) : undefined,
+                nextTargets: nextTargets ? f(nextTargets) : undefined
+            });
+            return;
         }
         if (photo) {
             if (!isObject(item) && item && photo.id !== item) {

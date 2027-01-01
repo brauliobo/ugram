@@ -33,7 +33,6 @@ import {formatDaysDuration} from '@helpers/date';
 import cancelEvent from '@helpers/dom/cancelEvent';
 import {attachClickEvent, simulateClickEvent} from '@helpers/dom/clickEvent';
 import liteMode from '@helpers/liteMode';
-import namedPromises from '@helpers/namedPromises';
 import {formatNanoton, nanotonToJsNumber} from '@helpers/paymentsWrapCurrencyAmount';
 import shouldDisplayGiftCodeAsGift from '@helpers/shouldDisplayGiftCodeAsGift';
 import tsNow from '@helpers/tsNow';
@@ -596,10 +595,7 @@ export const BubblesRenderServiceMixin = {
       else if(entry.type === 'default') {
           const serviceContent = document.createElement('div');
           entry.renderServiceContent(serviceContent);
-          const {message, originalMessage} = await namedPromises({
-              message: backend.messages.saveLogsMessage(this.peerId, entry.message),
-              originalMessage: backend.messages.saveLogsMessage(this.peerId, entry.originalMessage)
-          });
+          const {message, originalMessage} = entry;
           const existing = this.logsBubbleByMid.get(backend.model.message.id(message));
           if(existing && existing.priorityDate < log.date || !existing) {
               this.logsBubbleByMid.set(backend.model.message.id(message), {element: bubble, priorityDate: Date.now()});

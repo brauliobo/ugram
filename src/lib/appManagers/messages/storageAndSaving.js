@@ -324,11 +324,6 @@ export class MessagesStorageAndSavingMixin {
       return storage.delete(mid);
   }
 
-  deleteMessageFromHistoryStorage(peerId, mid) {
-      const storage = this.getHistoryMessagesStorage(peerId);
-      return this.deleteMessageFromStorage(storage, mid);
-  }
-
   createMessageStorage(peerId, type) {
       const storage = new Map();
       storage.peerId = peerId;
@@ -908,10 +903,5 @@ export class MessagesStorageAndSavingMixin {
           newMap.set(message, value);
       }
       return newMap;
-  }
-
-  saveLogsMessage(peerId, message) {
-      this.saveMessages([message], {storage: this.getLogsMessagesStorage(peerId)});
-      return message;
   }
 }

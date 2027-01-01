@@ -1,6 +1,5 @@
 import {createManagerService, invokeTelegramManager, requireTelegramProxy} from '../transport';
 import {toTelegramRight} from '../rights';
-import {toTelegramSearchFilter} from '../model/input/search';
 
 export const messagesBindings = Object.freeze({
   appendChecklist: ['appMessagesManager', 'appendTodo'],
@@ -11,7 +10,6 @@ export const messagesBindings = Object.freeze({
   cancelPending: ['appMessagesManager', 'cancelPendingMessage'],
   checkGlobalPostSearchQuota: ['appMessagesManager', 'checkSearchPostsFlood'],
   clickSponsored: ['appMessagesManager', 'clickSponsoredMessage'],
-  deleteMessageFromHistoryStorage: ['appMessagesManager', 'deleteMessageFromHistoryStorage'],
   delete: ['appMessagesManager', 'deleteMessages', ({peerId, messageIds, forEveryone}) => [peerId, messageIds, forEveryone]],
   deleteScheduled: ['appMessagesManager', 'deleteScheduledMessages'],
   edit: ['appMessagesManager', 'editById'],
@@ -20,9 +18,7 @@ export const messagesBindings = Object.freeze({
     ({peerId, messageId, pinned, silent, oneSide}) => [peerId, messageId, !pinned, silent, oneSide]],
   exportLink: ['appMessagesManager', 'exportMessageLink', ({messageId, ...rest}) => [{...rest, mid: messageId}]],
   getReplyTarget: ['appMessagesManager', 'fetchMessageReplyTo'],
-  filterCachedMessages: ['appMessagesManager', 'filterMessagesByInputFilterFromStorage', (kind, history, storage, limit) => [toTelegramSearchFilter(kind), history, storage, limit]],
   forward: ['appMessagesManager', 'forwardMessages'],
-  generateFakeAvatarMessage: ['appMessagesManager', 'generateFakeAvatarMessage'],
   getEphemeralHistory: ['appMessagesManager', 'getEphemeralHistory'],
   getExtendedMedia: ['appMessagesManager', 'getExtendedMedia'],
   getFactCheck: ['appMessagesManager', 'getFactCheck'],
@@ -52,8 +48,6 @@ export const messagesBindings = Object.freeze({
   reportSpamMessages: ['appMessagesManager', 'reportSpamMessages', ({peerId, participantPeerId, messageIds}) => [peerId, participantPeerId, messageIds]],
   reportSponsored: ['appMessagesManager', 'reportSponsoredMessage'],
   retryEphemeral: ['appMessagesManager', 'retryEphemeralMessage'],
-  saveLogsMessage: ['appMessagesManager', 'saveLogsMessage'],
-  saveMessages: ['appMessagesManager', 'saveMessages'],
   searchLocalMessages: ['appMessagesManager', 'searchLocalMessages'],
   sendContact: ['appMessagesManager', 'sendContact', ({payment, ...rest}) => [{...rest, confirmedPaymentResult: payment}]],
   sendLiveLocation: ['appMessagesManager', 'sendLiveLocation'],
@@ -67,7 +61,6 @@ export const messagesBindings = Object.freeze({
   transcribeAudio: ['appMessagesManager', 'transcribeAudio'],
   unpinAll: ['appMessagesManager', 'unpinAllMessages'],
   updateFactCheck: ['appMessagesManager', 'updateFactCheck', ({peerId, messageId, text}) => [peerId, messageId, text]],
-  updateMessage: ['appMessagesManager', 'updateMessage'],
   toggleChecklistItems: ['appMessagesManager', 'updateTodo'],
   viewSponsored: ['appMessagesManager', 'viewSponsoredMessage'],
   getTypings: ['appProfileManager', 'getPeerTypings']

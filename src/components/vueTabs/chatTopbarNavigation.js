@@ -38,14 +38,11 @@ export const AppAdminRecentActionsTab = scaffoldVueTab({
     };
     const navigation = {
       openLogMessage(intent) {
-        return backend.messages.saveLogsMessage(
-          intent.channelId.toPeerId(true),
-          intent.message
-        ).then((message) => appImManager.setPeer({
-          messages: [message],
+        return appImManager.setPeer({
+          messages: [intent.message],
           peerId: intent.channelId.toPeerId(true),
           type: ChatType.Static
-        }));
+        });
       },
       openParticipantPermissions(channelId, peerId) {
         return openParticipantPermissions(owner, channelId, peerId);

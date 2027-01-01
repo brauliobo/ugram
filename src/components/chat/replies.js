@@ -120,7 +120,6 @@ export default class RepliesElement extends HTMLElement {
             backend.threads.subscribeReplies(this.message.peerId, backend.model.message.id(this.message)).catch((error) => {
                 if(!isInaccessibleChatError(error, true)) throw error;
             });
-            backend.messages.updateMessage(this.message.peerId, backend.model.message.id(this.message), 'replies_updated');
             this.updated = true;
         }
         if (this.loadPromises) {

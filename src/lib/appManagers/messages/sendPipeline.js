@@ -605,26 +605,6 @@ export class MessagesSendPipelineMixin {
       };
   }
 
-  generateFakeAvatarMessage(peerId, photo) {
-      const maxId = Number.MAX_SAFE_INTEGER;
-      const message = {
-          _: 'messageService',
-          pFlags: {},
-          action: {
-              _: 'messageActionChannelEditPhoto',
-              photo
-          },
-          id: maxId,
-          peer_id: this.appPeersManager.getOutputPeer(peerId),
-          mid: maxId,
-          peerId,
-          date: photo.date,
-          fromId: peerId
-      };
-      this.getHistoryMessagesStorage(peerId).set(maxId, message);
-      return message;
-  }
-
   generateOutgoingPaidMedia(messages, stars) {
       return {
           _: 'messageMediaPaidMedia',

@@ -88,12 +88,11 @@ function createContent(peerId, scrollable) {
     buttons: [{
       icon: 'forward',
       text: 'Forward',
-      onClick: async() => {
+      onClick: () => {
         const message = list.querySelector('.context-menu-target')?.message;
         if(!message)
           return;
-        await backend.messages.saveMessages([message]);
-        showForwardPopup({[message.peerId]: [backend.model.message.id(message)]});
+        showForwardPopup({[message.peerId]: [{savedMusic: message}]});
       }
     }, {
       icon: 'download',

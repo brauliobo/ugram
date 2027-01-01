@@ -378,6 +378,11 @@ export class ChatsAdminAndModerationMixin {
       processResult: (result) => {
         this.appUsersManager.saveApiUsers(result.users);
         this.appChatsManager.saveApiChats(result.chats);
+        const storage = this.appMessagesManager.getLogsMessagesStorage(channelId.toPeerId(true));
+        for(const {action} of result.events) {
+          const messages = [action.message, action.prev_message, action.new_message].filter(Boolean);
+          if(messages.length) this.appMessagesManager.saveMessages(messages, {storage});
+        }
         return result.events;
       }
     });

@@ -365,11 +365,6 @@ export class MessagesSearchAndFetchingMixin {
       });
   }
 
-  filterMessagesByInputFilterFromStorage(inputFilter, history, storage, limit) {
-      const _storage = this.getMessagesStorage(storage);
-      return filterMessagesByInputFilter({inputFilter, messages: history.map((mid) => _storage.get(mid)), limit});
-  }
-
   checkSearchPostsFlood(query) {
       return this.apiManager.invokeApiSingle('channels.checkSearchPostsFlood', {query});
   }

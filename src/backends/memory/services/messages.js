@@ -61,13 +61,6 @@ export function createMemoryMessagesService(store, events, context) {
       }
       events.dispatch(BACKEND_EVENTS.HISTORY_DELETE, {peerId, msgs});
     },
-    saveMessages: (messages, {storage} = {}) => {
-      for(const message of messages) {
-        if(storage) storage.set(message.id, message);
-        else store.putMessage(message);
-      }
-      return messages;
-    },
     get: ({peerId, messageId, messageIds}) => messageIds ?
       messageIds.map((id) => getMessageByPeer(peerId, id)) :
       getMessageByPeer(peerId, messageId),

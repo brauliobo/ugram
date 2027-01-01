@@ -1,3 +1,4 @@
+import resolveForwardMessage from '@/ui/messages/forward';
 import flatten from '@helpers/array/flatten';
 import appImManager from '@lib/appImManager';
 import {toastNew} from '@components/toast';
@@ -33,14 +34,7 @@ const MEDIA_TYPE_TO_RIGHT = {
   video: ChatRight.SEND_VIDEOS
 };
 
-async function resolveChatRightsActions(peerIdMids) {
-  const messagesPromises = Object.keys(peerIdMids).map((peerId) => {
-    const mids = peerIdMids[peerId];
-    return mids.map((mid) => {
-      return backend.messages.get({peerId: peerId.toPeerId(), messageId: mid});
-    });
-  });
-  const messages = await Promise.all(flatten(messagesPromises));
+function resolveChatRightsActions(messages) {
   const actions = new Set();
 
   for(const message of messages) {
@@ -65,31 +59,14 @@ async function resolveChatRightsActions(peerIdMids) {
 }
 
 export default async function showForwardPopup(peerIdMids, _onSelect, noTopics, onClose) {
-  const chatRightsActions = peerIdMids ? await resolveChatRightsActions(peerIdMids) : [];
-  if(!chatRightsActions.length) {
-    chatRightsActions.push(ChatRight.SEND_TEXT);
-  }
-
-  let canCopyLink = false;
-  let messageCount = 0;
-  let hasCaptions = false;
-  if(peerIdMids) {
-    for(const fromPeerId in peerIdMids) {
-      const mids = peerIdMids[fromPeerId];
-      messageCount += mids.length;
-      for(const mid of mids) {
-        const msg = await backend.messages.get({peerId: fromPeerId.toPeerId(), messageId: mid});
-        if(msg?.media && backend.model.message.text(msg)) {
-          hasCaptions = true;
-        }
-      }
-    }
-    const fromPeerIdStr = Object.keys(peerIdMids)[0];
-    const fromPeerId = fromPeerIdStr.toPeerId();
-    const mid = peerIdMids[fromPeerIdStr][0];
-    const firstMessage = await backend.messages.get({peerId: fromPeerId, messageId: mid});
-    canCopyLink = backend.model.message.isPost(firstMessage);
-  }
+  const messages = await Promise.all(flatten(Object.entries(peerIdMids ?? {}).map(([peerId, items]) =>
+    items.map((item) => resolveForwardMessage(peerId.toPeerId(), item))
+  )));
+  const chatRightsActions = resolveChatRightsActions(messages);
+  if(!chatRightsActions.length) chatRightsActions.push(ChatRight.SEND_TEXT);
+  const messageCount = messages.length;
+  const hasCaptions = messages.some((message) => backend.model.message.attachment(message) && backend.model.message.text(message));
+  const canCopyLink = messages.length > 0 && backend.model.message.isPost(messages[0]);
   const defaultForwardMode = appSettings.ugram?.messageTools?.forwardMode || 'default';
   const initialDropCaptions = defaultForwardMode === 'dropCaptions';
   const initialDropAuthor = initialDropCaptions || defaultForwardMode === 'hideSender';
