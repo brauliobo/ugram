@@ -142,10 +142,12 @@ export function createPermissionsAndEmojiHandlers(webApp) {
     }
 
     try {
-      await backend.users.updateEmojiStatus(backend.model.input.emojiStatus({
-        documentId: custom_emoji_id,
-        until: period ? tsNow(true) + period : undefined
-      }));
+      await backend.profile.setEmojiStatus({
+        emojiStatus: backend.model.input.emojiStatus({
+          documentId: custom_emoji_id,
+          until: period ? tsNow(true) + period : undefined
+        })
+      });
       toastNew({langPackKey: 'SetAsEmojiStatusInfo'});
       dispatchWebViewEvent(webApp, 'emoji_status_set', undefined);
     } catch{

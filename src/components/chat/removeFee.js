@@ -117,5 +117,5 @@ export async function openRemoveFeePopup({peerId, parentPeerId, requirePayment})
     checkbox: revenue ? {text: 'PaidMessages.RemoveFeeRefund', textArgs: [i18n('Stars', [revenue])]} : undefined,
     button: {langKey: 'Confirm'}
   });
-  await backend.users.toggleNoPaidMessagesException({userId, refundCharged: shouldRefund, parentPeerId, requirePayment});
+  await backend.payments.setPaidMessagesException({peerId, refundCharged: shouldRefund, parentPeerId, requirePayment});
 }

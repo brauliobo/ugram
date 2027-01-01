@@ -63,7 +63,9 @@ export const paymentsBindings = Object.freeze({
   confirmRepay: ['appMessagesManager', 'confirmRepayRequest'],
   flushQueuedPaid: ['appMessagesManager', 'sendQueuedPaidMessages'],
   getPaidMessagesRevenue: ['appUsersManager', 'getPaidMessagesRevenue', ({peerId, ...rest}) => [{...rest, userId: peerId}]],
-  getContactRequirement: ['appUsersManager', 'getRequirementToContact']
+  getPeerStarsAmount: ['appPeersManager', 'getPeerStarsAmount'],
+  getContactRequirement: ['appUsersManager', 'getRequirementToContact'],
+  setPaidMessagesException: ['appUsersManager', 'toggleNoPaidMessagesException', ({peerId, refundCharged, requirePayment, parentPeerId}) => [{userId: peerId.toUserId(), refundCharged, requirePayment, parentPeerId}]]
 });
 
 export function createPaymentsService(context) {

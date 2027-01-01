@@ -278,9 +278,9 @@ export function createProfileGiftsStore(props) {
         updateGiftCollection: (options) => backend.payments.updateCollection(options),
         toggleGiftHidden: (input, hidden) => backend.payments.toggleGiftHidden(input, hidden),
         setEmojiStatus: async(peerId, emojiStatus) => {
-            if(peerId === backend.session.peekMyId())
-                return backend.users.updateEmojiStatus(emojiStatus);
-            return backend.chats.updateEmojiStatus(peerId.toChatId(), emojiStatus);
+            return backend.profile.setEmojiStatus(
+                peerId === backend.session.peekMyId() ? {emojiStatus} : {peerId, emojiStatus}
+            );
         }
     };
     listenerSetter.own(backend.events.on(BACKEND_EVENTS.STAR_GIFT_UPDATE, (event) => {

@@ -9,7 +9,7 @@ class PriceChangedInterceptor {
     constructor(args) {
         this.pendingRequests = [];
         safeAssign(this, args);
-        this.getStarsAmountForUser = memoizeAsyncWithTTL((userId) => backend.users.getStarsAmount(userId, true), (userId) => userId, 1000);
+        this.getStarsAmountForUser = memoizeAsyncWithTTL((peerId) => backend.payments.getPeerStarsAmount({peerId, fresh: true}), (peerId) => peerId, 1000);
     }
     init() {
         this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.INSUFFICIENT_STARS_FOR_MESSAGE, async({ requestId, messageCount, invokeApiArgs, reservedStars }) => {
@@ -38,9 +38,7 @@ class PriceChangedInterceptor {
     async getAndUpdateStarsAmountIfNecessary(peerId) {
         if (!peerId.isUser())
             return backend.peers.getStarsAmount(peerId);
-        const starsAmount = await this.getStarsAmountForUser(peerId.toUserId());
-        await backend.users.updateCachedUserFullStarsAmount(peerId.toUserId(), starsAmount);
-        return starsAmount;
+        return this.getStarsAmountForUser(peerId);
     }
     handleNewRepayRequest({ starsAmount, messageCount, requestId }) {
         if (this.openedTooltip && this.openedTooltip.withStarsAmount !== starsAmount) {

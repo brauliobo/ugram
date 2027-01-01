@@ -22,7 +22,7 @@ export default function createStickersContextMenu({ listenTo, chatInput, isPack,
         return toAdd ? !found : found;
     };
     const updateEmojiStatus = (emojiStatus) => {
-        backend.users.updateEmojiStatus(emojiStatus).then(() => {
+        backend.profile.setEmojiStatus({emojiStatus}).then(() => {
             toastNew({ langPackKey: 'SetAsEmojiStatusInfo' });
         });
     };

@@ -19,6 +19,7 @@ export const profileBindings = Object.freeze({
   loadAvatar: ['appAvatarsManager', 'loadAvatar'],
   setMainTab: ['appProfileManager', 'setMainProfileTab'],
   setBirthday: ['appProfileManager', 'setMyBirthday'],
+  setEmojiStatus: ['appProfileManager', 'setEmojiStatus'],
   suggestBirthday: ['appProfileManager', 'suggestUserBirthday'],
   setNoForwards: ['appProfileManager', 'toggleNoForwards', ({peerId, enabled, requestMessageId}) => [peerId, enabled, requestMessageId]],
   setPersonalChannel: ['appProfileManager', 'updatePersonalChannel', (channelPeerId) => [channelPeerId?.toChatId()]],

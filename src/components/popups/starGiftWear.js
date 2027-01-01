@@ -43,11 +43,9 @@ export default class PopupStarGiftWear {
     const peerId = this.options.peerId || backend.session.peekMyId();
     const emojiStatus = backend.model.input.emojiStatusCollectible(this.options.gift.raw);
     try {
-      if(peerId === backend.session.peekMyId()) {
-        await backend.users.updateEmojiStatus(emojiStatus);
-      } else {
-        await backend.chats.updateEmojiStatus(peerId.toChatId(), emojiStatus);
-      }
+      await backend.profile.setEmojiStatus(
+        peerId === backend.session.peekMyId() ? {emojiStatus} : {peerId, emojiStatus}
+      );
       this.popup.hide();
     } catch(error) {
       if(error?.type === 'BOOSTS_REQUIRED') {

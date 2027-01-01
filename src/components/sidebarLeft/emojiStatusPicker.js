@@ -77,9 +77,7 @@ export function openEmojiStatusPicker(options) {
 
       const update = options.onUpdate ?
         options.onUpdate(emojiStatus) :
-        peerId ?
-          backend.chats.updateEmojiStatus(peerId.toChatId(), emojiStatus) :
-          backend.users.updateEmojiStatus(emojiStatus);
+        backend.profile.setEmojiStatus(peerId ? {peerId, emojiStatus} : {emojiStatus});
       void update;
     },
     canHaveEmojiTimer: true

@@ -177,7 +177,7 @@ export const BubblesLifecycleMixin = {
           const {isUserBlocked, isPremiumRequired, starsAmount} = await namedPromises({
               isUserBlocked: fullPeer ? backend.model.peer.isBlocked(fullPeer) : undefined,
               isPremiumRequired: this.chat.isPremiumRequiredToContact(),
-              starsAmount: backend.users.getStarsAmount(userId)
+              starsAmount: backend.payments.getPeerStarsAmount({peerId})
           });
           if(!middleware())
               return;

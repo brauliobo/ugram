@@ -179,6 +179,18 @@ export class AppPeersManager extends AppManager {
             return this.appUsersManager.getStarsAmount(peerId.toUserId(), undefined, onlyCached);
         return this.appChatsManager.getStarsAmount(peerId.toChatId());
     }
+    getPeerStarsAmount({peerId, fresh, onlyCached}) {
+        if (peerId.isUser()) {
+            const userId = peerId.toUserId();
+            return callbackify(this.appUsersManager.getStarsAmount(userId, fresh, onlyCached), (starsAmount) => {
+                if (fresh) {
+                    this.appUsersManager.updateCachedUserFullStarsAmount(userId, starsAmount);
+                }
+                return starsAmount;
+            });
+        }
+        return this.appChatsManager.getStarsAmount(peerId.toChatId());
+    }
     /* public getInputPeer(peerString: string): InputPeer {
       var firstChar = peerString.charAt(0);
       var peerParams = peerString.substr(1).split('_');

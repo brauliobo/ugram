@@ -65,6 +65,8 @@ export const paymentsContract = defineDomainContract({
     confirmRepay: command({feature: 'payments.stars'}),
     flushQueuedPaid: command({feature: 'payments.stars'}),
     getPaidMessagesRevenue: query({feature: 'payments.stars'}),
-    getContactRequirement: query({feature: 'payments.stars'})
+    getPeerStarsAmount: query({feature: 'payments.stars'}),
+    getContactRequirement: query({feature: 'payments.stars'}),
+    setPaidMessagesException: command({feature: 'payments.stars'})
   }
 });

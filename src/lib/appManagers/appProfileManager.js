@@ -489,6 +489,12 @@ export class AppProfileManager extends AppManager {
     getFullPeer({peerId, fresh}) {
         return this.getProfileByPeerId(peerId, fresh);
     }
+    setEmojiStatus({emojiStatus, peerId}) {
+        if (peerId && peerId !== this.rootScope.myId && peerId.isAnyChat()) {
+            return this.appChatsManager.updateEmojiStatus(peerId.toChatId(), emojiStatus);
+        }
+        return this.appUsersManager.updateEmojiStatus(emojiStatus);
+    }
     async getSavedMusic(userId, offset = 0, limit = 50) {
         const result = await this.apiManager.invokeApi('users.getSavedMusic', {
             id: this.appUsersManager.getUserInput(userId),
