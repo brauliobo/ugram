@@ -69,10 +69,6 @@ export const BUSINESS_BOT_RIGHT_TO_TL = Object.freeze({
   [BusinessBotRight.MANAGE_STORIES]: 'manage_stories'
 });
 
-export const TL_TO_BUSINESS_BOT_RIGHT = Object.freeze(
-  Object.fromEntries(Object.entries(BUSINESS_BOT_RIGHT_TO_TL).map(([neutral, tl]) => [tl, neutral]))
-);
-
 export function toTelegramRight(right) {
   if(!Object.hasOwn(CHAT_RIGHT_TO_TL, right)) {
     throw new Error(`Unknown chat right: ${String(right)}`);
@@ -92,13 +88,6 @@ export function toTelegramBusinessBotRight(right) {
     throw new Error(`Unknown business bot right: ${String(right)}`);
   }
   return BUSINESS_BOT_RIGHT_TO_TL[right];
-}
-
-export function fromTelegramBusinessBotRight(tlFlag) {
-  if(!Object.hasOwn(TL_TO_BUSINESS_BOT_RIGHT, tlFlag)) {
-    throw new Error(`Unknown Telegram business bot right flag: ${String(tlFlag)}`);
-  }
-  return TL_TO_BUSINESS_BOT_RIGHT[tlFlag];
 }
 
 export function mapRightFlagsToTelegram(flags, convert = toTelegramRight) {

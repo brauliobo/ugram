@@ -110,7 +110,7 @@ export function mountPrivacyAndSecurityE2E() {
             getDefaultAutoDeletePeriod: async() => 604800,
             getPrivacy: async() => privacyRules,
             setContentSettings: async(settings) => {
-                savedContentSettings.push(!!(settings.sensitiveEnabled ?? settings.sensitive_enabled));
+                savedContentSettings.push(!!settings.sensitiveEnabled);
             },
             setGlobalPrivacySettings: async(settings) => {
                 savedGlobalSettings.push(settings);

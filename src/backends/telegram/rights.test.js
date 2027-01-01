@@ -2,9 +2,8 @@ import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {describe, expect, it} from 'vitest';
 import {
-  fromTelegramBusinessBotRight,
+  BUSINESS_BOT_RIGHT_TO_TL,
   fromTelegramRight,
-  TL_TO_BUSINESS_BOT_RIGHT,
   TL_TO_CHAT_RIGHT,
   toTelegramBusinessBotRight,
   toTelegramRight
@@ -28,9 +27,12 @@ describe('Telegram rights vocabulary mapping', () => {
   });
 
   it('covers every businessBotRights flag in schema.json', () => {
+    const mappedFlags = new Set(Object.values(BUSINESS_BOT_RIGHT_TO_TL));
     for(const flag of readSchemaFlagNames('businessBotRights')) {
-      expect(Object.hasOwn(TL_TO_BUSINESS_BOT_RIGHT, flag), `missing businessBotRights.${flag}`).toBe(true);
-      expect(toTelegramBusinessBotRight(fromTelegramBusinessBotRight(flag))).toBe(flag);
+      expect(mappedFlags.has(flag), `missing businessBotRights.${flag} in BUSINESS_BOT_RIGHT_TO_TL`).toBe(true);
+    }
+    for(const [neutral, flag] of Object.entries(BUSINESS_BOT_RIGHT_TO_TL)) {
+      expect(toTelegramBusinessBotRight(neutral)).toBe(flag);
     }
   });
 
@@ -40,6 +42,5 @@ describe('Telegram rights vocabulary mapping', () => {
     expect(() => fromTelegramRight('bogus_flag')).toThrow(/Unknown Telegram chat right flag/);
     expect(() => toTelegramBusinessBotRight('delete_sent_messages')).toThrow(/Unknown business bot right/);
     expect(() => toTelegramBusinessBotRight('sendText')).toThrow(/Unknown business bot right/);
-    expect(() => fromTelegramBusinessBotRight('send_plain')).toThrow(/Unknown Telegram business bot right flag/);
   });
 });
