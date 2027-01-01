@@ -1,5 +1,5 @@
 <script setup>
-import {onBeforeUnmount, onMounted, onUpdated, ref, toRaw} from 'vue';
+import {onBeforeUnmount, onMounted, ref, toRaw, watch} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
 import Grid from '@/vue/common/layout/Grid.vue';
 import Icon from '@/vue/common/display/Icon.vue';
@@ -270,7 +270,7 @@ function handleItemKeydown(event, item) {
 }
 
 onMounted(hydrateItems);
-onUpdated(hydrateItems);
+watch(() => props.items, hydrateItems, {flush: 'post'});
 onBeforeUnmount(() => {
   itemMenus.forEach((menu) => menu.destroy());
   itemMenus.clear();

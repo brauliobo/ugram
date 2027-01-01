@@ -47,7 +47,6 @@ export default class PopupChooseGift {
         displayed: true,
         hidden: true,
         withCollections: false,
-        collectionId: this.options.selectedCollectionId,
         limit: 99
       });
       this.items = result.gifts || [];
@@ -74,7 +73,11 @@ export default class PopupChooseGift {
     const index = list.indexOf(gift);
     if(index === -1) list.push(gift);
     else list.splice(index, 1);
-    this.popup.setLayoutProps({selected: [...this.selected], deselected: [...this.deselected]});
+    this.popup.setLayoutProps({
+      ...this.popup.getSnapshot().layoutProps,
+      selected: [...this.selected],
+      deselected: [...this.deselected]
+    });
   }
 
   finish(result = {selected: this.selected, deselected: this.deselected}) {

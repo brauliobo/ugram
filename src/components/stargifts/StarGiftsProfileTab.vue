@@ -1,5 +1,7 @@
 <script setup>
-import {onBeforeUnmount, onMounted, onUpdated, ref, shallowRef} from 'vue';
+import {onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
+import filterAsync from '@helpers/array/filterAsync';
+import callbackify from '@helpers/callbackify';
 import {createI18nAdapter} from '@/vue/adapters';
 import Button from '@/vue/common/buttons/Button.vue';
 import TogglePill from '@/vue/common/buttons/TogglePill.vue';
@@ -91,7 +93,12 @@ function attachCollectionMenu() {
     },
     buttons: [],
     filterButtons: async(buttons) => {
-      return activeCollection ? props.onCollectionMenu(activeCollection) : buttons;
+      if(!activeCollection)
+        return buttons;
+      const resolved = props.onCollectionMenu(activeCollection);
+      return filterAsync(resolved, (button) => {
+        return button?.verify ? callbackify(button.verify(), (result) => result ?? false) : true;
+      });
     }
   });
 }
@@ -99,19 +106,29 @@ function attachCollectionMenu() {
 onMounted(() => {
   unsubscribe = props.controller.subscribe((next) => snapshot.value = next);
   void props.controller.actions.loadNext();
-  attachCollectionMenu();
-  renderCollectionIcons();
 });
 
-onUpdated(() => {
+watch(collectionsRef, (el) => {
+  if(!el) {
+    collectionMenu?.destroy();
+    collectionMenu = undefined;
+    return;
+  }
   attachCollectionMenu();
   renderCollectionIcons();
+}, {flush: 'post', immediate: true});
+
+watch(() => snapshot.value.collections, () => {
+  renderCollectionIcons();
+}, {flush: 'post'});
+
+watch(() => snapshot.value.chosenCollection, () => {
   const scrollable = props.controller.scrollParent || props.scrollParent;
   if(scrollDiff && scrollable) {
     scrollable.scrollTop += scrollDiff;
     scrollDiff = 0;
   }
-});
+}, {flush: 'post'});
 
 onBeforeUnmount(() => {
   unsubscribe?.();
