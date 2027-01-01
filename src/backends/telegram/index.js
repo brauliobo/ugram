@@ -161,10 +161,9 @@ export function createTelegramProvider() {
     features: TELEGRAM_FEATURES,
     model: telegramModel,
     entityTypes: import.meta.env.PROD ? undefined : buildTelegramEntityTypes(),
-    events: createTelegramEvents(),
+    events: createTelegramEvents({}, getCalls),
     createEvents(context) {
-      if(!context.all) getCalls(context);
-      return createTelegramEvents(context);
+      return createTelegramEvents(context, getCalls);
     },
     constants: TELEGRAM_BACKEND_CONSTANTS,
     createService(domain, context) {

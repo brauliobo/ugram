@@ -191,7 +191,7 @@ export function emitTelegramEvent(context, name, payload) {
   requireTelegramRootScope('events', context).dispatchEventSingle(name, payload);
 }
 
-export function createTelegramEvents(context) {
+export function createTelegramEvents(context, getCalls) {
   const wrappedListeners = new Map();
   const wrapListener = (name, listener) => {
     const mapper = EVENT_PAYLOAD_MAPPERS[name];
@@ -218,6 +218,7 @@ export function createTelegramEvents(context) {
       throw new Error(`Unknown backend event: ${name}`);
     }
 
+    if(name === BACKEND_EVENTS.CALL_INCOMING) getCalls(context);
     const rawName = TELEGRAM_EVENT_MAP[name] ?? name;
     addTelegramRootScopeListener(rawName, wrapListener(name, listener), options, context);
   };
