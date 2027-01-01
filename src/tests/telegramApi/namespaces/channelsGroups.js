@@ -28,6 +28,8 @@ import {
   toggleSlowMode,
   updatePaidMessagesPrice
 } from '../world/groups';
+import {peerUser} from '../world/entities';
+import {groupCallsOf} from '../world/groupCalls';
 import {invitedUsers, title, userIdOf} from './messagesGroups';
 
 const MAX_ABOUT = 255;
@@ -130,7 +132,12 @@ export default {
     if(targetAdmin && me !== chat.creatorId && chat.roles.get(userId)?.promotedBy !== me) {
       throw error('USER_ADMIN_INVALID');
     }
-    return server.updates(me, editChannelBanned(world, chat, me, userId, banned_rights));
+    const updates = editChannelBanned(world, chat, me, userId, banned_rights);
+    if(banned_rights?.pFlags?.view_messages && chat.call && !chat.call.discarded) {
+      const {updatesFor} = groupCallsOf(server).leave(chat.call, peerUser(userId));
+      updates.push(...updatesFor(me));
+    }
+    return server.updates(me, updates);
   },
 
   'channels.toggleParticipantsHidden'({channel, enabled}, context) {

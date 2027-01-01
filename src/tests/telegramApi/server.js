@@ -7,6 +7,19 @@ import {HOME_DC} from './world/login';
 
 const PUBLIC_METHODS = /^(auth\.|langpack\.|account\.(getPassword|deleteAccount)$|help\.(getConfig|getNearestDc|getCountriesList|getAppConfig)$)/;
 
+function buildHandlers(namespaceList) {
+  const handlers = {};
+  for(const namespace of namespaceList) {
+    for(const [method, handler] of Object.entries(namespace)) {
+      if(method in handlers) {
+        throw new Error(`Duplicate Telegram mock handler for "${method}"`);
+      }
+      handlers[method] = handler;
+    }
+  }
+  return handlers;
+}
+
 /**
  * A Telegram server for tests. It speaks the schema on the wire: connections hand it the
  * unencrypted MTProto message bodies the app serialized, and get message bodies back.
@@ -18,7 +31,7 @@ export class TelegramServer {
   failures = [];
   codes = new Map();
   online = true;
-  handlers = Object.assign({}, ...namespaces);
+  handlers = buildHandlers(namespaces);
   holds = [];
   failQueue = [];
   watchers = new Set();
