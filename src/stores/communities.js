@@ -8,7 +8,7 @@ import {getPeers} from '@stores/peers';
 const read = (value) => typeof value === 'function' ? value() : value;
 const isCommunity = (peer) => backend.model.peer.isCommunity(peer);
 
-export function collectCollapsedCommunityDialogsKey(peers, dialogs, joinedCommunityIds) {
+function collectCollapsedCommunityDialogsKey(peers, dialogs, joinedCommunityIds) {
   const communityIds = new Set(joinedCommunityIds || []);
   for(const communityId of Object.keys(dialogs)) communityIds.add(communityId.toChatId());
   return [...communityIds]
@@ -117,16 +117,6 @@ export function createCommunitiesStore(options) {
     publish();
     return true;
   };
-  const reconcileMap = (name, value) => {
-    const map = observable.getSnapshot()[name];
-    if(deepEqual(map, value)) return false;
-    for(const key of Object.keys(map)) {
-      if(!(key in value)) delete map[key];
-    }
-    for(const [key, item] of Object.entries(value)) map[key] = reconcileValue(map[key], item);
-    publish();
-    return true;
-  };
   const accessor = (select, accessorOptions) => createSnapshotAccessor(observable, select, accessorOptions);
   const store = {
     getSnapshot: observable.getSnapshot,
@@ -153,11 +143,8 @@ export function createCommunitiesStore(options) {
       return collectCollapsedCommunityDialogsKey(options.getPeers(), snapshot.dialogs, options.getJoinedCommunityIds());
     }),
     reconcileCommunityFull: (id, value) => reconcileEntry('fulls', id, value),
-    reconcileCommunityFulls: (value) => reconcileMap('fulls', value),
     reconcileCommunityDialog: (id, value) => reconcileEntry('dialogs', id, value),
-    reconcileCommunityDialogs: (value) => reconcileMap('dialogs', value),
     reconcileCommunityPeerLinkRequestsState: (id, value) => reconcileEntry('requests', id, value),
-    reconcileCommunityPeerLinkRequests: (value) => reconcileMap('requests', value),
     notifyExternal: () => publish(),
     dispose() {
       cleanups.splice(0).forEach((cleanup) => cleanup());
@@ -221,10 +208,4 @@ export const useCommunity = (id) => communitiesStore.useCommunity(id);
 export const useCommunityFull = (id) => communitiesStore.useCommunityFull(id);
 export const useCommunityDialog = (id) => communitiesStore.useCommunityDialog(id);
 export const useCommunityPeerLinkRequests = (id) => communitiesStore.useCommunityPeerLinkRequests(id);
-export const useCommunityPendingRequestsCount = (id) => communitiesStore.useCommunityPendingRequestsCount(id);
-export const reconcileCommunityFull = (id, value) => communitiesStore.reconcileCommunityFull(id, value);
-export const reconcileCommunityFulls = (value) => communitiesStore.reconcileCommunityFulls(value);
 export const reconcileCommunityDialog = (id, value) => communitiesStore.reconcileCommunityDialog(id, value);
-export const reconcileCommunityDialogs = (value) => communitiesStore.reconcileCommunityDialogs(value);
-export const reconcileCommunityPeerLinkRequestsState = (id, value) => communitiesStore.reconcileCommunityPeerLinkRequestsState(id, value);
-export const reconcileCommunityPeerLinkRequests = (value) => communitiesStore.reconcileCommunityPeerLinkRequests(value);

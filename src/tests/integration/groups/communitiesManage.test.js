@@ -1,9 +1,11 @@
 import {aliceWithContacts, closeSidebarTab, openDialog, openEditModal} from './setup';
-import {until} from '../user';
+import {texts, until} from '../user';
 
 it('creates a community, links chats and bots, handles pending requests with undo, edits permissions, and admins', async() => {
-  const {server, world, user, alice, bob, mainHall, helperBot, reqChat1, reqChat2, reqChat3} =
+  const {server, world, user, alice, bob, mainHall, helperBot, reqChat1, reqChat2, reqChat3, reqChat4} =
     await aliceWithContacts((world, {alice, bob}) => {
+      world.addCommunity({title: 'Writing group', creator: alice});
+      world.addCommunity({title: 'Book club', creator: bob, members: [alice]});
       const mainHall = world.addSupergroup({title: 'Main Hall', username: 'mainhall', creator: alice, members: [bob]});
       const extraChat = world.addSupergroup({title: 'Extra Lounge', username: 'extralounge', creator: alice, members: [bob]});
       world.send(alice.id, mainHall.peer, {text: 'Main hall live'});
@@ -11,9 +13,11 @@ it('creates a community, links chats and bots, handles pending requests with und
       const helperBot = world.addUser({firstName: 'HelperBot', username: 'helperbot', bot: true});
       helperBot.ownerId = alice.id;
       const reqChat1 = world.addSupergroup({title: 'Design Team', username: 'designteam', creator: bob});
-      const reqChat2 = world.addChannel({title: 'Release Notes', username: 'releasenotes', creator: bob});
-      const reqChat3 = world.addSupergroup({title: 'QA Room', username: 'qaroom', creator: bob});
-      return {mainHall, extraChat, helperBot, reqChat1, reqChat2, reqChat3};
+      const reqChat2 = world.addChannel({title: 'Release Notes', members: [alice], creator: bob});
+      const reqChat3 = world.addSupergroup({title: 'QA Room', forum: true, creator: bob});
+      const reqChat4 = world.addSupergroup({title: 'Planning', creator: bob});
+      world.send(bob.id, reqChat2.peer, {text: 'Current release'});
+      return {mainHall, extraChat, helperBot, reqChat1, reqChat2, reqChat3, reqChat4};
     });
 
   // 1. Open Main Hall -> Edit modal -> Create Community -> fail with CHANNELS_TOO_MUCH -> retry and succeed.
@@ -21,6 +25,8 @@ it('creates a community, links chats and bots, handles pending requests with und
   await openEditModal(user);
   await user.click('[data-testid="edit-peer-community"]');
   await user.see('[data-testid="community-add-group-tab"][data-ready="true"]');
+  const communities = await user.see('[data-testid="community-add-group-list"]', 'Book club');
+  expect(communities.textContent).toMatch(/Writing group.*Book club/);
   await user.click('[data-testid="community-add-group-create"]');
   await user.see('[data-testid="community-create-tab"]');
 
@@ -120,22 +126,67 @@ it('creates a community, links chats and bots, handles pending requests with und
   await closeSidebarTab(user, '[data-testid="chat-administrators-tab"]');
   await user.see('[data-testid="community-edit-administrators"]', '2');
 
+  await user.click('[data-testid="community-edit-removed"]');
+  await user.see('[data-testid="removed-users-tab"][data-ready="true"]');
+  await user.click('[data-testid="removed-users-add"]');
+  await user.click('[data-testid="pick-user-popup"] .chatlist-chat', 'Carol');
+  await user.see('.removed-users-container .chatlist-chat', 'Carol');
+  await user.see('[data-testid="community-edit-removed"]', '1');
+  await user.see('.toast.is-visible');
+  await user.click('body');
+  await user.gone('.toast.is-visible');
+  await user.contextMenu('.removed-users-container .chatlist-chat', 'Carol');
+  await user.click('.btn-menu.active .btn-menu-item', 'Delete');
+  await server.request('communities.toggleParticipantBanned', (p) => !!p.pFlags?.unban);
+  await user.gone('.removed-users-container .chatlist-chat', 'Carol');
+  await closeSidebarTab(user, '[data-testid="removed-users-tab"]');
+  await user.see('[data-testid="community-edit-removed"]', '0');
+
   // 4. Pending requests: live arrival -> Add + Undo -> Add + CHAT_ADMIN_REQUIRED -> retry succeed -> Decline All.
   community.peerLinkRequests = [
-    {peer: reqChat1.peer, requestedById: bob.id},
-    {peer: reqChat2.peer, requestedById: bob.id},
-    {peer: reqChat3.peer, requestedById: bob.id}
+    {peer: reqChat1.peer, requestedById: bob.id, visible: false},
+    {peer: reqChat2.peer, requestedById: bob.id, visible: false},
+    {peer: reqChat3.peer, requestedById: bob.id},
+    {peer: reqChat4.peer, requestedById: bob.id, visible: false}
   ];
   world.publish(alice.id, {
     _: 'updatePendingJoinRequests',
     peer: community.peer,
-    requests_pending: 3,
+    requests_pending: 4,
     recent_requesters: [bob.id]
   });
-  await user.see('[data-testid="community-edit-pending"]', '3');
+  await user.see('[data-testid="community-edit-pending"]', '4');
   await user.click('[data-testid="community-edit-pending"]');
   await user.see('[data-testid="community-pending-requests-tab"][data-ready="true"]');
   await user.see('[data-testid="community-pending-rows"]', 'Design Team');
+
+  const popup = '.popup-community-private-chat';
+  const actions = `${popup} .popup-footer-button`;
+  const openRequest = async(title) => {
+    await user.click('[data-testid="community-pending-request-row"]', title);
+    await user.see(`${popup} [data-testid="media-header"]`, title);
+    await user.see(`${popup} [data-icon="eye2"]`);
+  };
+  for(const title of ['Design Team', 'QA Room']) {
+    await openRequest(title);
+    expect(texts(actions)).toEqual(['Open Chat', 'Message Group Owner']);
+    await user.click(`${popup} .popup-close`);
+    await user.gone(popup);
+  }
+  await openRequest('Planning');
+  expect(texts(actions)).toEqual(['Message Group Owner']);
+  await user.see(popup, 'This group is invite-only');
+  await user.click(actions, 'Message Group Owner');
+  await user.gone(popup);
+  await user.see('.chat.active .bubble', 'Hello Alice');
+
+  await openRequest('Release Notes');
+  expect(texts(actions)).toEqual(['Open Channel', 'Message Channel Owner']);
+  await user.see(popup, 'This channel is invite-only');
+  await user.see(`${popup} .community-subtitle`, '2 subscribers');
+  await user.click(actions, 'Open Channel');
+  await user.gone(popup);
+  await user.see('.chat.active .bubble', 'Current release');
 
   // Stage Add on Design Team, then Undo in toast -> stays in list without calling togglePeerLinkRequestApproval.
   const designRow = await user.see('[data-testid="community-pending-request-row"]', 'Design Team');
@@ -171,6 +222,10 @@ it('creates a community, links chats and bots, handles pending requests with und
   await until(server, 'Design Team approved', () => server.requestsOf('communities.togglePeerLinkRequestApproval').some((r) => !r.error && !r.params.pFlags?.reject));
   await user.gone('.toast.is-visible');
 
+  await user.gone('[data-testid="community-pending-request-row"]', 'Design Team');
+  await user.see('[data-testid="community-pending-request-row"]', 'Release Notes');
+  await user.see('[data-testid="community-edit-pending"]', '3');
+
   // Decline All remaining pending requests.
   await user.click('[data-testid="community-pending-decline-all"]');
   await user.see('.popup-confirmation .popup-button.danger');
@@ -178,4 +233,6 @@ it('creates a community, links chats and bots, handles pending requests with und
   const declineAllReq = await server.request('communities.toggleAllPeerLinkRequestApproval', (p) => !!p.pFlags?.reject);
   expect(declineAllReq.params.pFlags.reject).toBe(true);
   await user.gone('[data-testid="community-pending-requests-tab"]');
+  await user.gone('[data-testid="community-edit-pending"]');
+  await user.see('[data-testid="community-edit-linked-peer"]', 'Design Team');
 });

@@ -66,6 +66,14 @@ it('browses a community from chat list, previews, joins, inherits mute, toggles 
   await user.see(`${communitySel} .dialog-subtitle-badge-unread.is-visible`, '2');
   expect(document.querySelector(`.chatlist-chat[data-peer-id="${-general.id}"]`)).toBeNull();
 
+  await user.see(`${communitySel} .dialog-subtitle`, 'Watercooler msg');
+  server.device(alice).read(general);
+  await user.see(`${communitySel} .dialog-subtitle-badge-unread.is-visible`, '1');
+  server.device(bob).send(general, 'Updated announcement');
+  await user.see(`${communitySel} .dialog-subtitle`, 'Updated announcement');
+  await user.see(`${communitySel} .dialog-subtitle`, 'General Updates');
+  await user.see(`${communitySel} .dialog-subtitle-badge-unread.is-visible`, '2');
+
   // 2. Pin community row via context menu (inputDialogPeerCommunity).
   await user.contextMenu(communitySel);
   await user.click('.btn-menu.active .btn-menu-item', 'Pin');

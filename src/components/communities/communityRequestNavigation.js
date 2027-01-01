@@ -14,12 +14,3 @@ export function isCommunityRequestPrivate(request) {
       backend.model.peer.isLeft(peer) &&
       !hasPublicUsername);
 }
-
-export function getCommunityRequestOpenPeerId(request) {
-  const peerId = backend.model.peer.peerId(request.peer);
-  const requestedBy = backend.model.peer.requestedByPeerId(request);
-  const requester = backend.peers.peek(requestedBy);
-  return isCommunityRequestPrivate(request) && requester ?
-    requestedBy :
-    peerId;
-}
