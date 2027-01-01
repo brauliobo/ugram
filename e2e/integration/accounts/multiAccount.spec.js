@@ -154,7 +154,12 @@ test('adds a second account, returns from sign-up back button, switches, receive
 
   await expect(page).not.toHaveURL(/[?&]account=/);
   await seeRealChat(page, 'Bob', 'Hello Alice');
-  expect(telegram.requestsOf('auth.logOut').length).toBeGreaterThan(0);
+  expect(telegram.requestsOf('auth.logOut').map((request) => request.userId)).toEqual([office.id]);
+  await page.locator('.chatlist-chat', {hasText: 'Bob'}).click();
+  await page.locator('.chat.active .input-message-input[data-peer-id]').fill('Still here');
+  await page.locator('.chat.active [data-testid="chat-composer-send"][data-mode="send"]').click();
+  await expect(page.locator('.bubble.is-out.is-sent .translatable-message')).toContainText('Still here');
+  expect(telegram.requestsOf('messages.sendMessage').at(-1).userId).toBe(alice.id);
   await openMenu(page);
   await expect(page.locator('.btn-menu-account-item')).toHaveCount(0);
 });

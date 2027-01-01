@@ -130,14 +130,7 @@ export default class AppStoriesManager extends AppManager {
             clearTimeout(this.hiddenStoriesTimer);
             this.hiddenStoriesTimer = setTimeout(() => {
                 this.hiddenStoriesTimer = undefined;
-                if (this.apiManager.loggingOut) {
-                    return;
-                }
-                this.getAllStories(false, undefined, true).catch((err) => {
-                    if (err?.type !== 'AUTH_KEY_UNREGISTERED') {
-                        throw err;
-                    }
-                });
+                this.getAllStories(false, undefined, true);
             }, 2e3);
         });
         setInterval(() => {

@@ -10,7 +10,7 @@ export async function chatWithBob(history = () => {}) {
   const alice = server.world.addUser({firstName: 'Alice', phone: '15550100001'});
   const bob = server.world.addUser({firstName: 'Bob', phone: '15550100002'});
   server.world.send(bob.id, peerUser(alice), {text: 'Hello Alice'});
-  history(server.world, alice, bob);
+  history(server.world, alice, bob, server);
   const {user} = await boot({server, accounts: [alice]});
   return {server, user, alice, bob};
 }

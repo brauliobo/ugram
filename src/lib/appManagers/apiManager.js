@@ -48,10 +48,8 @@ export class ApiManager extends ApiManagerMethods {
         super();
         this.name = 'API';
         this.cachedNetworkers = {};
-        this.cachedExportPromise = {};
         this.gettingNetworkers = {};
         this.baseDcId = 0;
-        this.afterMessageTempIds = {};
         this.transportType = Modes.transport;
         this.bootTimestamp = Date.now();
         this.bootGraceMs = OFFLINE_BOOT_GRACE_MS;
@@ -286,10 +284,10 @@ export class ApiManager extends ApiManagerMethods {
         }, (entry === null || entry === void 0 ? void 0 : entry.retryAt) !== undefined ? {retryAt: entry.retryAt} : {});
     }
     async logOut(migrateAccountTo) {
-        if (this.loggingOut) {
+        if(this.requestSession.loggingOut) {
             return;
         }
-        this.loggingOut = true;
+        this.requestSession.loggingOut = true;
         const totalAccounts = await AccountController.getTotalAccounts();
         const accountNumber = this.getAccountNumber();
         const accountData = await AccountController.get(accountNumber);
@@ -297,7 +295,7 @@ export class ApiManager extends ApiManagerMethods {
         for (let dcId = 1; dcId <= 5; dcId++) {
             const key = `dc${dcId}_auth_key`;
             if (accountData[key]) {
-                logoutPromises.push(this.invokeApi('auth.logOut', {}, { dcId, ignoreErrors: true }));
+                logoutPromises.push(this.invokeApi('auth.logOut', {}, {dcId, ignoreErrors: true}));
             }
         }
         let wasCleared = false; // Prevent double logout 2 accounts in a row
@@ -343,6 +341,7 @@ export class ApiManager extends ApiManagerMethods {
                 }
             }
             IDB.closeDatabases();
+            this.resetRequestSession();
             this.rootScope.dispatchEvent('logging_out', { accountNumber, migrateTo: migrateAccountTo });
         };
         setTimeout(clear, 1e3);
@@ -554,11 +553,23 @@ export class ApiManager extends ApiManagerMethods {
         this.networkerFactory.setUpdatesProcessor(callback);
     }
     invokeApi(method, params = {}, options = {}) {
-        // /////this.log('Invoke api', method, params, options);
-        /* if(!this.lol) {
-          networkerFactory.updatesProcessor({_: 'new_session_created'}, true);
-          this.lol = true;
-        } */
+        const session = this.requestSession;
+        const request = this.performApiRequest(method, params, options, session);
+        if(method === 'auth.logOut') {
+            return request;
+        }
+        const result = deferredPromise();
+        request.then(
+            (value) => {
+                if(!session.loggingOut) result.resolve(value);
+            },
+            (error) => {
+                if(!session.loggingOut) result.reject(error);
+            }
+        );
+        return result;
+    }
+    performApiRequest(method, params, options, session) {
         const deferred = deferredPromise();
         if(options.failIfOffline && this.isOffline()) {
             const err = makeError('OFFLINE');
@@ -602,6 +613,9 @@ export class ApiManager extends ApiManagerMethods {
             });
         }
         const rejectPromise = async(error) => {
+            if(session.loggingOut) {
+                throw error;
+            }
             if (!error) {
                 error = makeError('ERROR_EMPTY');
             }
@@ -621,7 +635,7 @@ export class ApiManager extends ApiManagerMethods {
             if (!options.noErrorBox) {
                 // error.stack = stack || (error.originalError && error.originalError.stack) || error.stack || (new Error()).stack;
                 setTimeout(() => {
-                    if (!error.handled) {
+                    if(!session.loggingOut && !error.handled) {
                         if (error.code === 401) {
                             this.logOut();
                         }
@@ -638,6 +652,9 @@ export class ApiManager extends ApiManagerMethods {
         let cachedNetworker;
         // const stack = (new Error()).stack || 'empty stack';
         const performRequest = () => {
+            if(session.loggingOut && method !== 'auth.logOut') {
+                return;
+            }
             if (afterMessageId) {
                 const after = this.afterMessageTempIds[afterMessageId];
                 if (after) {
@@ -653,7 +670,9 @@ export class ApiManager extends ApiManagerMethods {
             }
             return promise.catch((error) => {
                 var _a;
-                // if(!options.ignoreErrors) {
+                if(session.loggingOut) {
+                    throw error;
+                }
                 if (error.type !== 'FILE_REFERENCE_EXPIRED' && error.type !== 'FILE_REFERENCE_INVALID' /*  && error.type !== 'MSG_WAIT_FAILED' */) {
                     this.log.error('Error', error.code, error.type, this.baseDcId, dcId, method, params);
                 }

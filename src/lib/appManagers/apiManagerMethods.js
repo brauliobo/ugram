@@ -11,11 +11,17 @@ import makeError from '@helpers/makeError';
 export default class ApiManagerMethods extends AppManager {
     constructor() {
         super();
+        this.resetRequestSession();
+        this.afterMessageIdTemp = 0;
+    }
+    resetRequestSession() {
+        this.requestSession = {loggingOut: false};
+        this.cachedExportPromise = {};
+        this.afterMessageTempIds = {};
         this.hashes = {};
         this.apiPromisesSingleProcess = {};
         this.apiPromisesSingle = {};
         this.apiPromisesCacheable = {};
-        this.afterMessageIdTemp = 0;
     }
     after() {
         this.rootScope.addEventListener('managers_ready', async() => {
