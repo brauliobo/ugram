@@ -1,5 +1,7 @@
 export default function readAvailability(appConfig = {}) {
   return {
+    affiliateSetup: !!appConfig.starref_program_allowed,
+    affiliateJoin: !!appConfig.starref_connect_allowed,
     ageVerification: !!appConfig.need_age_video_verification,
     autoArchive: !!appConfig.autoarchive_setting_available,
     autoTranslate: appConfig.translations_auto_enabled === 'enabled',

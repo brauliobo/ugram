@@ -4,8 +4,6 @@ import showPickUserPopup from '@components/popups/pickUser';
 import Icon from '@components/icon';
 import appImManager from '@lib/appImManager';
 import {i18n} from '@lib/langPack';
-import paymentsWrapCurrencyAmount from '@helpers/paymentsWrapCurrencyAmount';
-import formatDuration from '@helpers/formatDuration';
 import {getStarsTransactionTitleKey} from '@helpers/starsTransactionTitleKey';
 import {createVuePopup} from './vuePopupLifecycle';
 import StarsPopup from './StarsPopup.vue';
@@ -87,11 +85,6 @@ export async function getStarsTransactionTitleAndMedia({transaction, photo} = {}
 
 export function prefetchStars() {
   return Promise.resolve();
-}
-
-// Revenue stays lazy because the regular balance popup does not need affiliate/statistics code.
-export function showStarsRevenuePopup(options = {}) {
-  return import('@components/popups/starsRevenue').then(({showStarsRevenuePopup: show}) => show(options));
 }
 
 export default class PopupStars {

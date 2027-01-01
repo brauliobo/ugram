@@ -107,12 +107,8 @@ function createPeerNavigation(slider) {
       return target.createTab(AppBoostsTab).open(chatId.toPeerId(true));
     },
     async openAffiliates(chatId) {
-      const {showStarsRevenuePopup} = await import('@components/popups/stars');
-      const controller = await showStarsRevenuePopup({
-        peerId: chatId.toPeerId(true)
-      });
-      controller?.loadTab?.('affiliates');
-      return controller;
+      const {showStarsRevenuePopup} = await import('@components/popups/starsRevenue');
+      return showStarsRevenuePopup({peerId: chatId.toPeerId(true), tab: 'affiliates'});
     },
     openStickers(chatId) {
       const target = getSidebar();

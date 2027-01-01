@@ -1,6 +1,7 @@
 <script setup>
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import EditBotAffiliate from '@components/vueTabs/EditBotAffiliate.vue';
 import EditBotAvatar from '@components/vueTabs/EditBotAvatar.vue';
 import EditBotCommunitySection from '@components/vueTabs/EditBotCommunitySection.vue';
 import EditBotUsernames from '@components/vueTabs/EditBotUsernames.vue';
@@ -230,6 +231,10 @@ onBeforeUnmount(() => {
           )
             Icon.button-icon(:name="action.icon" size="lg")
             | {{ t(action.text) }}
+    EditBotAffiliate(
+      v-if="data.affiliateSetup && backend.model.peer.isBotCanEdit(data.user)"
+      :bot-id="data.botId"
+    )
     EditBotCommunitySection(
       v-if="backend.model.peer.isBot(data.user) && backend.model.peer.isBotCanEdit(data.user)"
       :data="data"

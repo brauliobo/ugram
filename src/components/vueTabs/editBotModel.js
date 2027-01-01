@@ -4,14 +4,15 @@ import backend from '@backend';
 
 export async function loadEditBotData(payload) {
   const botId = payload.peerId.toUserId();
-  const [bioMaxLength, user, botInfo, joinedCommunities] = await Promise.all([
+  const [bioMaxLength, user, botInfo, joinedCommunities, availability] = await Promise.all([
     Promise.resolve(payload.bioMaxLength),
     backend.peers.get(payload.peerId),
     backend.bots.getInfo(botId),
-    backend.communities.getJoinedCommunities().catch(() => [])
+    backend.communities.getJoinedCommunities().catch(() => []),
+    backend.supports('payments.stars') && backend.session.getAvailability()
   ]);
 
-  return {botId, peerId: payload.peerId, bioMaxLength, user, botInfo, joinedCommunities};
+  return {affiliateSetup: availability.affiliateSetup, botId, peerId: payload.peerId, bioMaxLength, user, botInfo, joinedCommunities};
 }
 
 export function isEditBotProfileChanged(draft, data) {
