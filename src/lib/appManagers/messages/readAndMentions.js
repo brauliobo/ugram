@@ -769,6 +769,25 @@ export class MessagesReadAndMentionsMixin {
       });
   }
 
+  queueDeliveryReport(peerId, mid, until) {
+    if(until < tsNow(true) + this.timeManager.getServerTimeOffset()) return;
+    const pending = this.pendingDeliveries ??= new Map();
+    if(!pending.size) {
+      queueMicrotask(() => {
+        for(const [peer, ids] of pending) {
+          const mids = [...ids];
+          for(let start = 0; start < mids.length; start += 50) {
+            this.reportMessagesDelivery(peer, mids.slice(start, start + 50))
+            .catch((error) => this.log.warn('reportMessagesDelivery', error));
+          }
+        }
+        pending.clear();
+      });
+    }
+    if(!pending.has(peerId)) pending.set(peerId, new Set());
+    pending.get(peerId).add(mid);
+  }
+
   reportMessagesDelivery(peerId, mids, {push = false} = {}) {
       mids = (mids || []).filter((mid) => !this.isEphemeralMessageId(mid) &&
           !this.isEphemeralMessage(this.getMessageByPeer(peerId, mid)));

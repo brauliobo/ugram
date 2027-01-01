@@ -372,6 +372,16 @@ export default {
     };
   },
 
+  'messages.reportMessagesDelivery'({peer, id}, context) {
+    const target = peerOf(context, peer);
+    for(const mid of id) {
+      const message = context.world.message(context.me, target, mid);
+      message.delivered = true;
+      delete message.reportDeliveryUntil;
+    }
+    return true;
+  },
+
   'messages.editMessage'(params, context) {
     const {world, me, server, error} = context;
     const peer = peerOf(context, params.peer);

@@ -520,6 +520,7 @@ export class World extends Entities {
       ...(replyTo && {reply_to: replyTo}),
       ...(fwdFrom && {fwd_from: fwdFrom}),
       ...(viaBotId && {via_bot_id: viaBotId}),
+      ...(message.reportDeliveryUntil && {report_delivery_until_date: message.reportDeliveryUntil}),
       ...(richMessage && {rich_message: richMessage}),
       ...(reactions && {reactions})
     };
