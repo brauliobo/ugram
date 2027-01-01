@@ -772,5 +772,4 @@ users.getRequirementsToContact
 users.getSavedMusic
 users.getSavedMusicByID
 users.getUsers
-users.setSecureValueErrors
 users.suggestBirthday
