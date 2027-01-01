@@ -319,5 +319,19 @@ export default {
     }
     state.pinned = pinned;
     return true;
+  },
+
+  'channels.exportMessageLink'({channel, id}, {world, me, error}) {
+    const target = world.peerFromInput(me, channel, error);
+    const chat = world.chats.get(target.channel_id);
+    if(!chat) {
+      throw error('CHANNEL_INVALID');
+    }
+    const base = chat.username || `c/${chat.id}`;
+    return {
+      _: 'exportedMessageLink',
+      link: `https://t.me/${base}/${id}`,
+      html: `<a href="https://t.me/${base}/${id}">Link</a>`
+    };
   }
 };
