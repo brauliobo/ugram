@@ -5,10 +5,7 @@ import {REPLIES_HIDDEN_CHANNEL_ID, REPLIES_PEER_ID} from '@appManagers/constants
 import getDialogIndex from '@appManagers/utils/dialogs/getDialogIndex';
 import hasRights from '@appManagers/utils/chats/hasRights';
 import isObject from '@helpers/object/isObject';
-import LruCache from '@helpers/lruCache';
 import {clearAccountKeyedMap} from '@lib/apiManagerProxy/shared';
-
-export const FULL_PEERS_MIRROR_MAX_ENTRIES = 250;
 
 function computeUserStatusForSort(status) {
   if(status) {
@@ -145,17 +142,7 @@ export const cacheAndBatchingMethods = {
     if(!this.mirrors?.fullPeers) {
       return;
     }
-    this.fullPeersLru ??= new LruCache({
-      maxSize: FULL_PEERS_MIRROR_MAX_ENTRIES,
-      onEvict: (evictedKey) => {
-        if(this.mirrors?.fullPeers) {
-          delete this.mirrors.fullPeers[evictedKey];
-        }
-      }
-    });
-    const key = String(peerId);
     this.mirrors.fullPeers[peerId] = value;
-    this.fullPeersLru.set(key, true);
   },
 
   invalidateCachedFullPeerRpc(accountNumber, peerId, {keepMirror = false} = {}) {
@@ -164,12 +151,10 @@ export const cacheAndBatchingMethods = {
     const isCurrentAccount = accountNumber === undefined || accountNumber === getCurrentAccount();
     if(!keepMirror && isCurrentAccount && this.mirrors?.fullPeers) {
       if(peerId === undefined) {
-        this.fullPeersLru?.clear();
         for(const key of Object.keys(this.mirrors.fullPeers)) {
           delete this.mirrors.fullPeers[key];
         }
       } else {
-        this.fullPeersLru?.delete(String(peerId));
         delete this.mirrors.fullPeers[peerId];
       }
     }

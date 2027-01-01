@@ -281,6 +281,7 @@ const onTabConnect = (source) => {
                     managers[accountNumber].thumbsStorage.mirrorAll(source);
                     managers[accountNumber].appAvatarsManager.mirrorAll(source);
                     managers[accountNumber].appPeersManager.mirrorAllPeers(source);
+                    managers[accountNumber].appProfileManager.mirrorAllFullPeers(source);
                     managers[accountNumber].appMessagesManager.mirrorAllMessages(source);
                 } catch(err) {
                     log.error('onTabConnect mirror failed for account', accountNumber, err);

@@ -68,6 +68,7 @@ async function resolveOfflineFullPeer(manager, peerId) {
     } else {
       manager.chatsFull[peerId.toChatId()] = cached;
     }
+    manager.mirrorFullPeer(peerId, cached);
     return cached;
   }
   return synthesizeMinimalFullPeer(manager, peerId);
@@ -545,6 +546,23 @@ export class AppProfileManager extends AppManager {
             value: fullPeer,
             accountNumber: this.getAccountNumber()
         });
+    }
+    getFullPeersMirror() {
+        const fullPeers = {};
+        for(const userId in this.usersFull) {
+            fullPeers[Number(userId).toPeerId(false)] = this.usersFull[userId];
+        }
+        for(const chatId in this.chatsFull) {
+            fullPeers[Number(chatId).toPeerId(true)] = this.chatsFull[chatId];
+        }
+        return fullPeers;
+    }
+    mirrorAllFullPeers(port) {
+        MTProtoMessagePort.getInstance().invokeVoid('mirror', {
+            name: 'fullPeers',
+            value: this.getFullPeersMirror(),
+            accountNumber: this.getAccountNumber()
+        }, port);
     }
     mirrorCommunityFull(communityId) {
         const fullChat = this.chatsFull[communityId];

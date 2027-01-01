@@ -269,12 +269,17 @@ export function createProcessMirrorTaskMap(proxy) {
       if(payload.key) {
         const peerId = Number(payload.key);
         if(payload.value === undefined) {
-          proxy.fullPeersLru?.delete(String(peerId));
           if(proxy.mirrors?.fullPeers) {
             delete proxy.mirrors.fullPeers[peerId];
           }
         } else {
           proxy.setMirroredFullPeer(peerId, payload.value);
+        }
+      } else {
+        proxy.mirrors.fullPeers = {};
+        const snapshot = payload.value || {};
+        for(const key in snapshot) {
+          proxy.setMirroredFullPeer(Number(key), snapshot[key]);
         }
       }
       return false;
@@ -769,11 +774,7 @@ export const mirrorMethods = {
   },
 
   getCachedFullPeer(peerId) {
-    const value = this.mirrors.fullPeers?.[peerId];
-    if(value !== undefined) {
-      this.fullPeersLru?.touch(String(peerId));
-    }
-    return value;
+    return this.mirrors.fullPeers?.[peerId];
   },
 
   getState() {

@@ -22,7 +22,6 @@ import {createManagerService, getTelegramProxy, getTelegramRootScope, setTelegra
 import {uiEvents, UI_EVENTS} from '@/ui/uiEvents';
 import ListenerSetter from '@helpers/listenerSetter';
 import apiManagerProxy from '@lib/apiManagerProxy';
-import {FULL_PEERS_MIRROR_MAX_ENTRIES} from '@lib/apiManagerProxy/cacheAndBatching';
 import MTProtoMessagePort from '@lib/mainWorker/mainMessagePort';
 import rootScope from '@lib/rootScope';
 import {loadParser, ROOT} from '../../scripts/api-registry/extractor.mjs';
@@ -446,14 +445,25 @@ describe('backend contract & Telegram provider', () => {
     expect(seen).toEqual([]);
   });
 
-  it('bounds the fullPeers mirror with an LRU cap matching da7f214d9', () => {
+  it('retains fullPeers across snapshots, keeps entries beyond 250, and ignores background accounts', () => {
     apiManagerProxy.invalidateCachedFullPeerRpc(undefined, undefined);
-    for(let i = 1; i <= FULL_PEERS_MIRROR_MAX_ENTRIES + 5; ++i) {
+    for(let i = 1; i <= 260; ++i) {
       apiManagerProxy.setMirroredFullPeer(i, {id: i});
     }
-    expect(Object.keys(apiManagerProxy.mirrors.fullPeers).length).toBe(FULL_PEERS_MIRROR_MAX_ENTRIES);
+    expect(backend.profile.peekFull(1)).toEqual({id: 1});
+    expect(backend.profile.peekFull(260)).toEqual({id: 260});
+
+    apiManagerProxy.onMirrorTask({name: 'fullPeers', value: {42: {id: 42}}, accountNumber: 1});
     expect(backend.profile.peekFull(1)).toBeUndefined();
-    expect(backend.profile.peekFull(FULL_PEERS_MIRROR_MAX_ENTRIES + 5)).toEqual({id: FULL_PEERS_MIRROR_MAX_ENTRIES + 5});
+    expect(backend.profile.peekFull(42)).toEqual({id: 42});
+
+    apiManagerProxy.onMirrorTask({name: 'fullPeers', key: '99', value: {id: 99}, accountNumber: 2});
+    expect(backend.profile.peekFull(99)).toBeUndefined();
+
+    apiManagerProxy.onMirrorTask({name: 'fullPeers', value: {77: {id: 77}}, accountNumber: 2});
+    expect(backend.profile.peekFull(42)).toEqual({id: 42});
+    expect(backend.profile.peekFull(77)).toBeUndefined();
+
     apiManagerProxy.invalidateCachedFullPeerRpc(undefined, undefined);
   });
 
