@@ -14,7 +14,7 @@ it('starts a device-only chat, compares keys, exchanges text and deletes the cha
   await user.see('.secret-picture');
   await user.click('.secret-chat button', 'Back');
   await user.type('.secret-compose input:enabled', 'Just us');
-  await user.click('.secret-compose button:enabled');
+  await user.click('.secret-compose button[type=submit]:enabled');
   await user.see('.secret-message.out', 'Just us');
   expect(other.messages).toEqual([{ttl: 0, text: 'Just us'}]);
   expect(server.requestsOf('messages.sendMessage')).toHaveLength(0);
