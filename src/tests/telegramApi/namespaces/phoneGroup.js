@@ -285,5 +285,10 @@ export default {
     ++call.version;
     const updatesFor = (viewerId) => [{_: 'updateGroupCall', pFlags: {}, peer: call.chat.peer, call: gc.view(call, viewerId)}];
     return server.updates(me, updatesFor(me));
+  },
+
+  'phone.getGroupCallStars'({call: input}, context) {
+    callOf(input, context);
+    return {_: 'phone.groupCallStars', total_stars: 0, top_donors: [], chats: [], users: []};
   }
 };

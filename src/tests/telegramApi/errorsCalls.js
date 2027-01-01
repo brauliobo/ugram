@@ -88,5 +88,8 @@ export const CALL_ERRORS = {
   'phone.toggleGroupCallStartSubscription': {
     GROUPCALL_ALREADY_STARTED: 400,
     GROUPCALL_INVALID: 400
+  },
+  'phone.getGroupCallStars': {
+    GROUPCALL_INVALID: 400
   }
 };
