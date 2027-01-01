@@ -14,17 +14,21 @@ import ctx from '@environment/ctx';
 import assumeType from '@helpers/assumeType';
 import appTabsManager from '@appManagers/appTabsManager';
 import commonStateStorage from '@lib/commonStateStorage';
+function emptyPeerSettings() {
+  return {
+    notifyPeer:       {},
+    notifyCommunity:  {},
+    notifyUsers:      null,
+    notifyChats:      null,
+    notifyBroadcasts: null,
+    notifyForumTopic: {}
+  };
+}
+
 export class AppNotificationsManager extends AppManager {
     constructor() {
         super(...arguments);
-        this.peerSettings = {
-            notifyPeer: {},
-            notifyCommunity: {},
-            notifyUsers: null,
-            notifyChats: null,
-            notifyBroadcasts: null,
-            notifyForumTopic: {}
-        };
+        this.peerSettings = emptyPeerSettings();
         this.checkMuteUntil = () => {
             if (this.checkMuteUntilTimeout !== undefined) {
                 clearTimeout(this.checkMuteUntilTimeout);
@@ -204,22 +208,24 @@ export class AppNotificationsManager extends AppManager {
         };
         return this.apiManager.invokeApi('account.getNotifyExceptions', params).then((updates) => {
             this.apiUpdatesManager.processUpdateMessage(updates);
-            return updates;
+            return updates.updates.filter((update) => update._ === 'updateNotifySettings' && update.peer._ === 'notifyPeer')
+            .map((update) => ({
+                peerId: this.appPeersManager.getPeerId(update.peer.peer),
+                muted:  this.isMuted(update.notify_settings)
+            }));
         });
     }
     async resetNotifySettings() {
         const result = await this.apiManager.invokeApi('account.resetNotifySettings');
-        if (result && result._ === 'boolFalse') {
-            return result;
+        if(!result) throw new Error('Could not reset notifications');
+        for(const key of Object.keys(this.peerSettings.notifyPeer)) {
+            this.apiUpdatesManager.saveUpdate({
+                _: 'updateNotifySettings',
+                peer: {_: 'notifyPeer', peer: this.appPeersManager.getOutputPeer(key.toPeerId())},
+                notify_settings: {_: 'peerNotifySettings', pFlags: {}}
+            });
         }
-        this.peerSettings = {
-            notifyPeer: {},
-            notifyCommunity: {},
-            notifyUsers: null,
-            notifyChats: null,
-            notifyBroadcasts: null,
-            notifyForumTopic: {}
-        };
+        this.peerSettings = emptyPeerSettings();
         this.getNotifyPeerTypePromise = undefined;
         this.notifyContactsSignUp = undefined;
         this.reactionsNotifySettings = undefined;
@@ -288,12 +294,6 @@ export class AppNotificationsManager extends AppManager {
         });
         this.generateLocalNotifySettingsUpdate(inputNotifyPeer, settings);
     }
-    // public getNotifyExceptions() {
-    //   apiManager.invokeApi('account.getNotifyExceptions', {compare_sound: true})
-    //   .then((updates) => {
-    //     apiUpdatesManager.processUpdateMessage(updates);
-    //   });
-    // }
     getContactSignUpNotification() {
         if (this.notifyContactsSignUp)
             return this.notifyContactsSignUp;

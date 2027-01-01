@@ -1,4 +1,6 @@
 <script setup>import {computed, onBeforeUnmount, reactive, ref, shallowRef} from 'vue';
+import Row from '@/vue/common/layout/Row.vue';
+import confirmationPopup, {isConfirmationCanceled} from '@components/confirmationPopup';
 import IS_NOTIFICATION_SUPPORTED from '@environment/notificationSupport';
 import {getIconContent} from '@components/icon';
 import {toastNew} from '@components/toast';
@@ -264,11 +266,43 @@ subscribeToRootScopeEvent(BACKEND_EVENTS.NOTIFY_SETTINGS, (update) => {
     if(scope === NotifyScopeKind.USERS)
         syncStoriesDraft(settingsValue);
 }, lifecycle);
-void Promise.all([
-    ...NOTIFICATION_SCOPES.map((scope) => loadNotifySettings(scope)),
+const exceptions = shallowRef();
+const exceptionsFailed = ref(false);
+const resetting = ref(false);
+function loadSettings() {
+  return Promise.all([
+    ...NOTIFICATION_SCOPES.map(loadNotifySettings),
     loadReactionsSettings(),
     loadContactSetting()
-]);
+  ]);
+}
+async function resetNotifications() {
+  try {
+    await confirmationPopup({
+      titleLangKey: 'ResetAllNotifications',
+      descriptionLangKey: 'ResetNotificationsAlert',
+      button: {langKey: 'Reset', isDanger: true}
+    });
+    resetting.value = true;
+    await backend.account.resetNotifications();
+    for(const scope of NOTIFICATION_SCOPES) notifyDirty[scope] = false;
+    notifySettings.value = {};
+    storiesSettings.value = undefined;
+    await loadSettings();
+    exceptionsFailed.value = false;
+    exceptions.value = [];
+  } catch(error) {
+    if(!isConfirmationCanceled(error)) toastNew({langPackKey: 'Error.AnError'});
+  } finally {
+    resetting.value = false;
+  }
+}
+void loadSettings();
+if(backend.supports('account.notificationsExtra')) {
+  backend.account.getNotificationExceptions().then((items) => {
+    exceptions.value = items;
+  }, () => { exceptionsFailed.value = true; });
+}
 onBeforeUnmount(() => {
     NOTIFICATION_SCOPES.forEach((scope) => {
         saveNotifySettings(scope);
@@ -480,4 +514,11 @@ div.notifications-settings(data-testid="notifications-settings" :dir="isRTL ? 'r
                   input.checkbox-field-input(type="checkbox" data-testid="notifications-contact-joined" :checked="contactJoined" :aria-label="t('ContactJoined')" @change="contactJoined = getChecked($event)")
                   .checkbox-toggle
                     .checkbox-toggle-circle
+          template(v-if="backend.supports('account.notificationsExtra')")
+            .sidebar-left-h2.sidebar-left-section-name {{ t('Exceptions') }}
+            Row(v-if="exceptionsFailed" :title="t('Error.AnError')")
+            Row(v-else-if="!exceptions" :title="t('Loading')")
+            Row(v-else-if="!exceptions.length" :title="t('Permissions.NoExceptions')")
+            Row(v-for="item in exceptions" :key="item.peerId" test-id="notify-exception" :title="backend.model.peer.title(backend.peers.peek(item.peerId))" :value="t(item.muted ? 'NotificationsMuted' : 'NotificationsUnmuted')")
+            Row(clickable danger test-id="reset-notifications" :disabled="!notificationsReady || (!exceptions && !exceptionsFailed) || resetting" :title="t('ResetAllNotifications')" @click="resetNotifications")
 </template>

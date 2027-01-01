@@ -1580,6 +1580,8 @@ const lang = {
     'NotificationsPrivateChats': 'Private Chats',
     'NotificationsGroups': 'Groups',
     'NotificationsChannels': 'Channels',
+    'ResetAllNotifications': 'Reset All Notifications',
+    'ResetNotificationsAlert': 'Reset notification settings for all chats and remove all exceptions?',
     'NotificationsOther': 'Other',
     'MarkAsUnread': 'Mark as unread',
     'MarkAsRead': 'Mark as read',
