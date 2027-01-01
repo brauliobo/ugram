@@ -8,7 +8,7 @@ import mediaSizes from '@helpers/mediaSizes';
 import noop from '@helpers/noop';
 import indexOfAndSplice from '@helpers/array/indexOfAndSplice';
 import {getMiddleware} from '@helpers/middleware';
-import {getAppState} from '@stores/appStateSource';
+import {getAppState, setAppState} from '@stores/appStateSource';
 import callbackify from '@helpers/callbackify';
 import useStars from '@stores/stars';
 import namedPromises from '@helpers/namedPromises';
@@ -86,6 +86,7 @@ export default class Chat extends EventListenerBase {
       return this.starsAccessor();
     };
     this.appState = getAppState();
+    this.setAppState = setAppState;
     this.appSettings = appSettings;
     this.setAppSettings = setAppSettings;
     this.fullPeer = () => getFullPeerAccessor(this.peerIdSignal[0]()).getSnapshot();
