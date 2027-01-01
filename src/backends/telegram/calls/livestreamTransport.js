@@ -47,15 +47,9 @@ export function createTelegramLivestreamTransport(context) {
         entry.lastKnownTime = time;
       }
     });
-    let offDestroyed;
-    try {
-      offDestroyed = subscribeTelegramServicePortEvent('rtmpStreamDestroyed', (callId) => {
-        emitTelegramEvent(BACKEND_EVENTS.LIVESTREAM_UPDATED, {callId, streamDestroyed: true});
-      });
-    } catch(err) {
-      offTime();
-      throw err;
-    }
+    const offDestroyed = subscribeTelegramServicePortEvent('rtmpStreamDestroyed', (callId) => {
+      emitTelegramEvent(BACKEND_EVENTS.LIVESTREAM_UPDATED, {callId, streamDestroyed: true});
+    });
     unsubscribeEvents = () => {
       offTime();
       offDestroyed();
