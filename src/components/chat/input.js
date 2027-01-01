@@ -522,10 +522,6 @@ class ChatInput {
   async sendMessageWithDocument({ document, force = false, clearDraft = false, silent = false, target, ignoreNoPremium }) {
     return this.sendMessageWithDocumentImpl({document, force, clearDraft, silent, target, ignoreNoPremium});
   }
-
-  async watchDownloadProgress({ getDownloadPromise, getResult, middleware, cancel }) {
-    return this.watchDownloadProgressImpl({getDownloadPromise, getResult, middleware, cancel});
-  }
 }
 
 Object.assign(

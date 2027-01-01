@@ -150,12 +150,11 @@ export default class AppMediaViewer extends AppMediaViewerBase {
             if(chat?.peerId !== peerId) {
                 return;
             }
-            try {
-                await this.close();
-            } catch{
-                return;
-            }
-            chat.input.initMessageMediaEditing(mid);
+            await this.setMoverPromise;
+            await this.setMoverAnimationPromise;
+            if(this.closing || this.target.mid !== mid || this.target.peerId !== peerId) return;
+            await this.close();
+            if(chat.peerId === peerId) await chat.input.initMessageMediaEditing(mid);
         };
         this.onAlbumThumbSelect = (index) => {
             if(this.setMoverPromise) {
@@ -216,7 +215,12 @@ export default class AppMediaViewer extends AppMediaViewerBase {
             const media = backend.model.message.media(message, true, index);
             if (!media)
                 return;
-            appDownloadManager.downloadToDisc({ media, queueId: appImManager.chat.bubbles.lazyLoadQueue.queueId });
+            appDownloadManager.downloadToDisc({
+                media,
+                peerId: message.peerId,
+                mid: backend.model.message.id(message),
+                queueId: appImManager.chat.bubbles.lazyLoadQueue.queueId
+            });
         };
         this.onCopyMediaClick = () => {
             const { message, index } = this.target;
@@ -570,7 +574,6 @@ export default class AppMediaViewer extends AppMediaViewerBase {
             message.peerId.isAnyChat();
         const canOpenEditor = !this.local &&
             !isSponsored &&
-            canEditMessageMediaWithEditor(message) &&
             appImManager.chat?.peerId === message.peerId &&
             !!appImManager.chat.input?.messageInput;
         // Start with a conservative state, but do not put worker-proxy permission checks
@@ -590,7 +593,8 @@ export default class AppMediaViewer extends AppMediaViewerBase {
             isChatPhotoEdit ?
                 backend.peers.get(message.peerId).then((chat) => backend.model.peer.hasRights(chat, ChatRight.CHANGE_INFO)) :
                 canDeleteMessage(message),
-            canOpenEditor ? backend.messages.canEdit(message, 'text') : Promise.resolve(false)
+            canOpenEditor && canEditMessageMediaWithEditor(message)
+                .then(allowed => allowed && backend.messages.canEdit(message, 'text'))
         ]);
         this.removeTimestamps();
         this.setCaption(message);

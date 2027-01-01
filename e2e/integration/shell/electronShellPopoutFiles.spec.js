@@ -106,6 +106,14 @@ test('renders platform window controls, pops out chat and media views, and saves
   await page.keyboard.press('Escape');
   await expect(viewer).toHaveCount(0);
 
+  await photoBubble.locator('img.media-photo:not(.thumbnail)').click({button: 'right'});
+  const reveal = ctxMenu.locator('.btn-menu-item', {hasText: 'Show in Folder'});
+  await expect(reveal).toBeVisible();
+  await reveal.click();
+  await expect.poll(() => page.evaluate(() => window.__electronHostLog.openedFiles)).toEqual([
+    {action: 'showInFolder', filePath: savedFiles[0].filePath}
+  ]);
+
   // Opening chat popout URL hides sidebars/folders and shows the chat full-bleed
   const currentUrl = new URL(page.url());
   const chatPopoutUrl = new URL(currentUrl.href);

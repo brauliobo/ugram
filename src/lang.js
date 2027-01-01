@@ -499,6 +499,7 @@ const lang = {
     'Popup.Attach.RemoveSpoilers': 'Remove all spoilers',
     'TwoStepAuth.EmailCodeChangeEmail': 'Change Email',
     'MarkupTooltip.LinkPlaceholder': 'Enter URL...',
+    'ShowInFolder': 'Show in Folder',
     'MediaViewer.Context.Download': 'Download',
     'MediaViewer.Context.Copy': 'Copy Media',
     'MediaViewer.ProfilePublicPhoto': 'Public Photo',

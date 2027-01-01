@@ -63,7 +63,6 @@ import {
   setupMediaViewerContextMenu,
   setupSwipeHandler,
   setZoomValue,
-  showCurrentMediaInFolder,
   toggleZoom
 } from '@components/mediaViewer/base/zoomAndRotate';
 import {
@@ -481,10 +480,6 @@ class AppMediaViewerBase extends EventListenerBase {
 
   copyCurrentImage(e) {
     copyCurrentImage(this, e);
-  }
-
-  showCurrentMediaInFolder() {
-    return showCurrentMediaInFolder(this);
   }
 
   getContextMenuButtons() {

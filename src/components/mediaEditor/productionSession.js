@@ -121,7 +121,7 @@ export function createMediaEditorProductionSession(props, services) {
       }
       setOverlayActive(false);
       const hasVideoResult = exportResult.isVideo;
-      props.onEditFinish(exportResult);
+      await props.onEditFinish(exportResult);
       exportResult = undefined;
       await requestClose(true, hasVideoResult);
     } catch(error) {

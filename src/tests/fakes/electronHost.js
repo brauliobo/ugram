@@ -12,9 +12,11 @@ export function installElectronHostFake({platform = 'linux', isCustomWindow = pl
     contentProtection: []
   };
 
-  const saveRecord = async(kind, {fileName, displayName, mimeType, data}) => {
+  const history = [];
+  const saveRecord = async(kind, {fileName, displayName, mimeType, data, peerId, mid}) => {
     const filePath = `/tmp/downloads/${fileName}`;
     const size = data.byteLength;
+    history.unshift({fileName, displayName, filePath, peerId, mid, status: 'completed'});
     log.savedFiles.push({kind, fileName, displayName, mimeType, size, filePath});
     return {ok: true, canceled: false, filePath, fileName, size};
   };
@@ -60,6 +62,9 @@ export function installElectronHostFake({platform = 'linux', isCustomWindow = pl
       }
     },
     downloads: {
+      async getHistory() {
+        return structuredClone(history);
+      },
       async getDownloadsDir() {
         return '/tmp/downloads';
       },

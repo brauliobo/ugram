@@ -20,7 +20,7 @@ import wrapMessageForReply from '@components/wrappers/messageForReply';
 import contextMenuController from '@helpers/contextMenuController';
 import wrapReply from '@components/wrappers/reply';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
-import {ObjectURLScope} from '@helpers/objectUrl';
+import {pinObjectURL} from '@helpers/objectUrl';
 import Icon from '@components/icon';
 import deepEqual from '@helpers/object/deepEqual';
 import {numberThousandSplitterForStars} from '@helpers/number/numberThousandSplitter';
@@ -28,7 +28,6 @@ import {formatFullSentTime} from '@helpers/date';
 import {setPeerColorToElement} from '@components/peerColors';
 import appDownloadManager from '@lib/appDownloadManager';
 import {getOpenMediaPayload, getSourceSize} from '@components/chat/editMessageMedia';
-import pause from '@helpers/schedulers/pause';
 import compareUint8Arrays from '@helpers/bytes/compareUint8Arrays';
 import {appSettingsContract, resetWebPageState} from '@components/chat/input/shared';
 import backend from '@backend';
@@ -626,144 +625,79 @@ export const helperAndEditingMethods = {
       onAbort?.();
       return;
     }
-    const media = this.editMessage.media;
-    const mediaElement = await this.tryGetEditMediaElementFromChat();
-    const payload = getOpenMediaPayload(media);
+    const message = this.editMessage;
+    const payload = getOpenMediaPayload(message.media);
     if(!payload) {
       onAbort?.();
       return;
     }
     const middlewareHelper = this.getMiddleware().create();
     const middleware = middlewareHelper.get();
-    const objectURLs = new ObjectURLScope();
-    const abortEdit = () => {
-      objectURLs.dispose();
-      onAbort?.();
-    };
-    let downloadPromise;
-    let watched;
+    let unpin;
     try {
-      watched = await this.watchDownloadProgress({
-        getDownloadPromise: () => (downloadPromise = appDownloadManager.downloadMedia(payload.downloadOptions)),
-        getResult: async() => {
-          const mediaBlob = await downloadPromise;
-          const mediaUrl = objectURLs.create(mediaBlob);
-          let createdMediaElement;
-          try {
-            createdMediaElement = !mediaElement ? await payload.createCanvasSource(mediaUrl, middleware) : undefined;
-          } catch(err) {
-            void err;
-          }
-          return {mediaBlob, mediaUrl, createdMediaElement};
+      const [mediaSrc, mediaEditor, source] = await Promise.all([
+        this.loadEditorMedia(payload.downloadOptions, middlewareHelper),
+        import('@components/mediaEditor'),
+        this.tryGetEditMediaElementFromChat()
+      ]);
+      if(!middleware() || this.editMessage !== message) {
+        onAbort?.();
+        return;
+      }
+      unpin = pinObjectURL(mediaSrc);
+      const openEditor = source ? mediaEditor.openMediaEditorFromMedia : mediaEditor.openMediaEditorFromMediaRaw;
+      const getMediaBlob = () => appDownloadManager.downloadMedia(payload.downloadOptions);
+      let finished = false;
+      openEditor({
+        mediaSrc,
+        mediaType: payload.mediaType,
+        getMediaBlob,
+        rect: source?.getBoundingClientRect(),
+        animatedCanvasSize: source && getSourceSize(source),
+        source,
+        onClose: () => {
+          unpin();
+          if(!finished) onAbort?.();
         },
-        middleware,
-        cancel: () => middlewareHelper.destroy()
+        onEditFinish: async(editResult) => {
+          const blob = await getMediaBlob();
+          if(this.editMessage !== message) return;
+          const file = new File([blob], payload.fileName, {type: blob.type});
+          const popup = new PopupNewMedia(this.chat, [{file, editResult}], 'media');
+          finished = true;
+          popup.show(false);
+        },
+        canImageResultInGIF: !this.isEditingMediaFromAlbum()
       });
     } catch(error) {
-      abortEdit();
-      throw error;
-    }
-    const {result, waitBeforeCleanup} = watched;
-    if(!result || !middleware()) {
-      abortEdit();
-      return;
-    }
-    const {mediaBlob, mediaUrl, createdMediaElement} = result;
-    if(!mediaElement && !createdMediaElement) {
-      abortEdit();
-      return;
-    }
-    let mediaEditor;
-    try {
-      mediaEditor = await import('@components/mediaEditor');
-    } catch(error) {
-      abortEdit();
-      throw error;
-    }
-    if(!middleware()) {
-      abortEdit();
-      return;
-    }
-    const openEditor = mediaElement ?
-      mediaEditor.openMediaEditorFromMedia :
-      mediaEditor.openMediaEditorFromMediaNoAnimation;
-    const usedMediaElement = mediaElement || createdMediaElement;
-    waitBeforeCleanup().then(() => {
+      unpin?.();
+      onAbort?.();
+      if(middleware()) throw error;
+    } finally {
       middlewareHelper.destroy();
-    });
-    let finished = false;
-    openEditor({
-      mediaSrc: mediaUrl,
-      mediaType: payload.mediaType,
-      getMediaBlob: () => Promise.resolve(mediaBlob),
-      rect: usedMediaElement.getBoundingClientRect(),
-      animatedCanvasSize: getSourceSize(usedMediaElement),
-      source: usedMediaElement,
-      onClose: () => {
-        objectURLs.dispose();
-        if(!finished) {
-          onAbort?.();
-        }
-      },
-      onEditFinish: async(editResult) => {
-        finished = true;
-        const popup = new PopupNewMedia(this.chat, [{
-          file: new File([mediaBlob], payload.fileName, {type: mediaBlob.type}),
-          editResult
-        }], 'media');
-        popup.show(false);
-      },
-      canImageResultInGIF: !this.isEditingMediaFromAlbum()
-    });
+    }
   },
 
-  async watchDownloadProgressImpl({getDownloadPromise, getResult, middleware, cancel}) {
-    const minProgress = 0.1;
-    let result, wasLoading = false, timeout, waitBeforeCleanup = async() => {};
-    try {
-      const downloadPromise = getDownloadPromise();
-      middleware.onDestroy(() => {
-        downloadPromise.cancel?.();
-        if(!wasLoading) {
-          return;
-        }
-        this.composerControls.setAttachmentState({
-          isLoading: false,
-          loadingProgress: undefined,
-          onCancel: undefined
-        });
+  loadEditorMedia(options, middlewareHelper) {
+    const download = appDownloadManager.downloadMediaURL(options);
+    const middleware = middlewareHelper.get();
+    this.composerControls.setAttachmentState({
+      isLoading: true,
+      loadingProgress: 0,
+      onCancel: () => middlewareHelper.destroy()
+    });
+    middleware.onDestroy(() => {
+      if(!download.isFulfilled) download.cancel?.();
+      this.composerControls.setAttachmentState({
+        isLoading: false,
+        loadingProgress: undefined,
+        onCancel: undefined
       });
-      downloadPromise.addNotifyListener((details) => {
-        if(!middleware()) {
-          return;
-        }
-        this.composerControls.setAttachmentState({
-          loadingProgress: Math.max(minProgress, details.done / details.total) || minProgress
-        });
-      });
-      // Late start in case the media is cached
-      timeout = self.setTimeout(() => {
-        wasLoading = true;
-        this.composerControls.setAttachmentState({
-          isLoading: true,
-          loadingProgress: minProgress,
-          onCancel: () => {
-            cancel();
-          }
-        });
-      }, 120);
-      result = await getResult();
-    } finally {
-      self.clearTimeout(timeout);
-      if(wasLoading) {
-        this.composerControls.setAttachmentState({
-          loadingProgress: 1
-        });
-        await pause(150);
-        waitBeforeCleanup = () => pause(400);
-      }
-    }
-    return {result, waitBeforeCleanup};
+    });
+    download.addNotifyListener(({done, total}) => {
+      if(middleware() && total) this.composerControls.setAttachmentState({loadingProgress: done / total});
+    });
+    return download;
   },
 
   isEditingMediaFromAlbum() {

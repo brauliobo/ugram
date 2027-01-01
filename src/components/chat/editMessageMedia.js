@@ -7,12 +7,9 @@
  * the bubble context menu and the media viewer offer the same action.
  */
 
-import {MAX_EDITABLE_VIDEO_SIZE} from '@components/mediaEditor/support';
+import {MAX_EDITABLE_VIDEO_SIZE, supportsVideoEncoding} from '@components/mediaEditor/support';
 import {getMediaTypeForMessage} from '@components/chat/utils';
-import {renderImageFromUrlPromise} from '@helpers/dom/renderImageFromUrl';
-import deferredPromise from '@helpers/cancellablePromise';
 import {getFileNameByLocation} from '@backend/fileName';
-import onMediaLoad from '@helpers/onMediaLoad';
 import backend from '@backend';
 import {MediaKind} from '@backend/model';
 
@@ -23,10 +20,6 @@ export function getOpenMediaPayload(media) {
   if(mediaKind === MediaKind.DOCUMENT && backend.model.media.isDocument(media.document)) return getOpenMediaVideoPayload(media.document);
 }
 
-function canEditMediaWithEditor(media) {
-  return !!getOpenMediaPayload(media);
-}
-
 /**
  * Whether this message's own media can be reopened in the media editor and sent
  * back as a replacement. Photos and playable videos/gifs only — a file, a voice
@@ -35,8 +28,10 @@ function canEditMediaWithEditor(media) {
  * Says nothing about the right to edit the message itself: callers still have to
  * pass `appMessagesManager.canEditMessage`.
  */
-export function canEditMessageMediaWithEditor(message) {
-  return backend.supports('messages.editMedia') && getMediaTypeForMessage(message) === 'media' && canEditMediaWithEditor(message.media);
+export async function canEditMessageMediaWithEditor(message) {
+  if(!backend.supports('messages.editMedia') || getMediaTypeForMessage(message) !== 'media') return false;
+  const payload = getOpenMediaPayload(message.media);
+  return !!payload && (payload.mediaType === 'image' || await supportsVideoEncoding());
 }
 
 /** How every entry point into that flow labels itself. */
@@ -54,7 +49,6 @@ function getOpenMediaPhotoPayload(photo) {
   return {
     fileName: tryGetFileName(() => getFileNameByLocation(backend.model.media.photoDownloadOptions(photo, fullPhotoSize).location)),
     mediaType: 'image',
-    createCanvasSource: createImageSource,
     downloadOptions: {
       media: photo,
       thumb: fullPhotoSize
@@ -68,42 +62,11 @@ function getOpenMediaVideoPayload(document) {
   return {
     fileName: tryGetFileName(() => backend.model.media.documentName(document) || getFileNameByLocation(backend.model.media.documentDownloadOptions(document).location)),
     mediaType: 'video',
-    createCanvasSource: createVideoSource,
     downloadOptions: {
       media: document,
       thumb: undefined
     }
   };
-}
-
-async function createImageSource(url) {
-  const img = new Image();
-  await renderImageFromUrlPromise(img, url);
-  return img;
-}
-
-async function createVideoSource(url, middleware) {
-  // loaded here and not at the top so that merely ASKING whether a message can be
-  // edited does not drag the video/streaming stack into the caller's bundle
-  const {default: createVideo} = await import('@helpers/dom/createVideo');
-  const video = createVideo({middleware});
-
-  video.playsInline = true;
-  video.src = url;
-  video.controls = false;
-  video.muted = true;
-  video.preload = 'auto';
-
-  const deferred = deferredPromise();
-  video.requestVideoFrameCallback(() => {
-    deferred.resolve();
-  });
-
-  await onMediaLoad(video);
-
-  await deferred;
-
-  return video;
 }
 
 export function getSourceSize(source) {

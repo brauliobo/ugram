@@ -1,3 +1,4 @@
+import showInFolderButton from '@components/showInFolderButton';
 import {musicActions} from '@components/profile/musicActions';
 import {blockReplyAuthor} from '@components/popups/blockUser';
 import {editRichDocument} from '@components/chat/contextMenu/messageHandlers';
@@ -170,6 +171,8 @@ export function buildAvatarButtons(ctx) {
 }
 
 export function buildMessageButtons(ctx) {
+  const noForwards = backend.model.message.isEphemeral(ctx.message) ? false : ctx.noForwards;
+  const canDownload = () => canDownloadMessage(ctx.message, ctx.target, noForwards, ctx.chat.container);
   const track = ctx.message.media?.document;
   const music = track && !ctx.noForwards && backend.supports('profile.savedMusic') &&
     backend.model.media.documentKind(track) === DocumentKind.AUDIO && !backend.model.message.isEphemeral(ctx.message);
@@ -370,7 +373,7 @@ export function buildMessageButtons(ctx) {
       icon: 'brush',
       text: getEditMediaLangKey(ctx.message),
       onClick: ctx.onEditMediaClick,
-      verify: async() => canEditMessageMediaWithEditor(ctx.message) &&
+      verify: async() => await canEditMessageMediaWithEditor(ctx.message) &&
         !!ctx.chat.input.messageInput &&
         await backend.messages.canEdit(ctx.message, 'text')
     },
@@ -562,9 +565,13 @@ export function buildMessageButtons(ctx) {
     {
       icon: 'download',
       text: 'MediaViewer.Context.Download',
-      onClick: () => downloadMessageMedia(ctx.message, backend.model.message.isEphemeral(ctx.message) ? false : ctx.noForwards, ctx.chat.container),
-      verify: () => canDownloadMessage(ctx.message, ctx.target, backend.model.message.isEphemeral(ctx.message) ? false : ctx.noForwards, ctx.chat.container)
+      onClick: () => downloadMessageMedia(ctx.message, noForwards, ctx.chat.container),
+      verify: canDownload
     },
+    showInFolderButton(() => canDownload() && {
+      peerId: ctx.message.peerId,
+      mid: backend.model.message.id(ctx.message)
+    }),
     {
       icon: 'download',
       text: 'Message.Context.Selection.Download',

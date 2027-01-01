@@ -17,7 +17,7 @@ import {canWriteClipboardItem, writeClipboardItem} from '@helpers/clipboard';
 import canvasToBlob from '@helpers/canvas/canvasToBlob';
 import {toastNew} from '@components/toast';
 import appDownloadManager from '@lib/appDownloadManager';
-import downloadsRegistry from '@lib/downloadsRegistry';
+import showInFolderButton from '@components/showInFolderButton';
 import {MIME_TYPE_EXTENSION_MAP} from '@environment/mimeTypeMap';
 import {getPlatformDownloads} from '@/ugram/platform';
 import backend from '@backend';
@@ -398,31 +398,6 @@ export function resetFlip(viewer, noTransition = true) {
   viewer.updateVideoControlsLock();
 }
 
-function hasShowInFolderMethod(downloads) {
-  return !!downloads && (
-    typeof downloads.showInFolder === 'function' ||
-    typeof downloads.showItemInFolder === 'function' ||
-    typeof downloads.openFolder === 'function'
-  );
-}
-
-export function getPlatformDownloadsHelper() {
-  const downloads = getPlatformDownloads();
-  if(!downloads || typeof downloads !== 'object') {
-    return undefined;
-  }
-  if(
-    typeof downloads.saveFileAs === 'function' ||
-    typeof downloads.saveToDownloads === 'function' ||
-    hasShowInFolderMethod(downloads)
-  ) {
-    return downloads;
-  }
-  return undefined;
-}
-
-export {getPlatformDownloadsHelper as getElectronDownloadsHelper};
-
 function resolveTargetMedia(viewer) {
   const target = viewer.target;
   if(!target) {
@@ -448,39 +423,6 @@ function resolveExplicitMediaFileName(media) {
   const attrName = backend.model.media.fileName(media);
   if(typeof attrName === 'string' && attrName.trim()) {
     return attrName.trim();
-  }
-  return '';
-}
-
-function resolveMediaFilePathOrName(target, media) {
-  if(target?.filePath) {
-    return target.filePath;
-  }
-  if(target?.path) {
-    return target.path;
-  }
-  return resolveExplicitMediaFileName(media);
-}
-
-function isAbsolutePath(filePath) {
-  if(typeof filePath !== 'string') {
-    return false;
-  }
-  const trimmed = filePath.trim();
-  if(!trimmed) {
-    return false;
-  }
-  return trimmed.startsWith('/') ||
-    /^[a-zA-Z]:[\\/]/.test(trimmed) ||
-    trimmed.startsWith('\\\\');
-}
-
-function resolveDirectAbsolutePath(target) {
-  if(isAbsolutePath(target?.filePath)) {
-    return target.filePath.trim();
-  }
-  if(isAbsolutePath(target?.path)) {
-    return target.path.trim();
   }
   return '';
 }
@@ -644,93 +586,6 @@ async function resolveMediaBlobAndName(viewer) {
   return {blob, fileName, mimeType, media};
 }
 
-function isCompletedHistoryEntry(entry) {
-  if(!entry || !isAbsolutePath(entry.filePath)) {
-    return false;
-  }
-  if(entry.status && entry.status !== 'completed') {
-    return false;
-  }
-  if(entry.state && entry.state !== 'completed') {
-    return false;
-  }
-  return true;
-}
-
-function findMatchingEntryFilePath(entries, target, media) {
-  if(!Array.isArray(entries) || !entries.length) {
-    return '';
-  }
-  const hasPeerMid = target?.peerId !== undefined && target?.mid !== undefined;
-  const targetPeerId = hasPeerMid ? String(target.peerId) : '';
-  const targetMid = hasPeerMid ? Number(target.mid) : NaN;
-
-  if(hasPeerMid && Number.isFinite(targetMid)) {
-    const peerMatch = entries.find((entry) =>
-      isCompletedHistoryEntry(entry) &&
-      entry.peerId !== undefined &&
-      entry.mid !== undefined &&
-      String(entry.peerId) === targetPeerId &&
-      Number(entry.mid) === targetMid
-    );
-    if(peerMatch) {
-      return peerMatch.filePath.trim();
-    }
-  }
-
-  const candidateNames = new Set();
-  const explicitName = resolveExplicitMediaFileName(media);
-  if(explicitName) {
-    candidateNames.add(explicitName);
-  }
-  if(backend.model.media.isPhoto(media) && media.id !== undefined && media.id !== null) {
-    candidateNames.add(`photo_${String(media.id).trim()}.jpg`);
-  }
-  if(!candidateNames.size) {
-    return '';
-  }
-
-  const nameMatch = entries.find((entry) =>
-    isCompletedHistoryEntry(entry) && (
-      candidateNames.has(entry.displayName?.trim?.() || '') ||
-      candidateNames.has(entry.fileName?.trim?.() || '')
-    )
-  );
-  return nameMatch ? nameMatch.filePath.trim() : '';
-}
-
-function findRegisteredFilePath(target, media) {
-  const items = typeof downloadsRegistry?.getItems === 'function'
-    ? downloadsRegistry.getItems()
-    : downloadsRegistry?.getSnapshot?.()?.items;
-  return findMatchingEntryFilePath(items, target, media);
-}
-
-async function findHistoryFilePath(downloads, target, media) {
-  if(typeof downloads?.getHistory !== 'function') {
-    return '';
-  }
-  try {
-    const history = await downloads.getHistory();
-    return findMatchingEntryFilePath(history, target, media);
-  } catch{
-    return '';
-  }
-}
-
-function invokeShowInFolder(downloads, targetPath) {
-  if(typeof downloads.showInFolder === 'function') {
-    return downloads.showInFolder(targetPath);
-  }
-  if(typeof downloads.showItemInFolder === 'function') {
-    return downloads.showItemInFolder(targetPath);
-  }
-  if(typeof downloads.openFolder === 'function') {
-    return downloads.openFolder(targetPath);
-  }
-  return {ok: false, error: 'Show in folder unavailable'};
-}
-
 async function copyRenderedImageFallback(viewer) {
   const blob = await renderedElementToPngBlob(viewer);
   if(!blob) {
@@ -770,7 +625,7 @@ export function copyCurrentImage(viewer, e) {
 }
 
 async function saveCurrentMediaAs(viewer, e) {
-  const downloads = getPlatformDownloadsHelper();
+  const downloads = getPlatformDownloads();
   if(typeof downloads?.saveFileAs !== 'function') {
     viewer.onDownloadClick?.(e);
     return undefined;
@@ -809,69 +664,6 @@ async function saveCurrentMediaAs(viewer, e) {
   } catch{
     viewer.onDownloadClick?.(e);
     return undefined;
-  }
-}
-
-export async function showCurrentMediaInFolder(viewer) {
-  const downloads = getPlatformDownloadsHelper();
-  if(!hasShowInFolderMethod(downloads)) {
-    return false;
-  }
-
-  const media = resolveTargetMedia(viewer);
-  const existingPath = resolveDirectAbsolutePath(viewer.target) ||
-    findRegisteredFilePath(viewer.target, media) ||
-    await findHistoryFilePath(downloads, viewer.target, media);
-
-  if(existingPath) {
-    try {
-      const res = await invokeShowInFolder(downloads, existingPath);
-      if(res?.ok !== false) {
-        if(viewer.target) {
-          viewer.target.filePath = existingPath;
-        }
-        return true;
-      }
-    } catch{}
-    if(viewer.target?.filePath === existingPath) {
-      delete viewer.target.filePath;
-    }
-  }
-
-  if(typeof downloads.saveToDownloads === 'function') {
-    try {
-      const {blob, fileName, mimeType} = await resolveMediaBlobAndName(viewer);
-      if(!blob) {
-        return false;
-      }
-      const data = await blobToUint8Array(blob);
-      const saved = await downloads.saveToDownloads({
-        fileName,
-        displayName: fileName,
-        mimeType,
-        data,
-        ...(viewer.target?.peerId !== undefined ? {peerId: viewer.target.peerId} : {}),
-        ...(viewer.target?.mid !== undefined ? {mid: viewer.target.mid} : {})
-      });
-      if(saved?.ok !== false && saved?.filePath) {
-        if(viewer.target) {
-          viewer.target.filePath = saved.filePath;
-        }
-        const revealRes = await invokeShowInFolder(downloads, saved.filePath);
-        return revealRes?.ok !== false;
-      }
-    } catch{
-      return false;
-    }
-    return false;
-  }
-
-  try {
-    const fallbackTarget = resolveMediaFilePathOrName(viewer.target, media);
-    const res = await invokeShowInFolder(downloads, fallbackTarget);
-    return res?.ok !== false;
-  } catch{
-    return false;
   }
 }
 
@@ -929,20 +721,13 @@ export function buildMediaViewerContextMenuButtons(viewer) {
     verify: () => !viewer.live &&
       !viewer.wholeDiv.classList.contains('no-forwards') &&
       !viewer.buttons.download?.classList.contains('hide') &&
-      (typeof viewer.onDownloadClick === 'function' || typeof getPlatformDownloadsHelper()?.saveFileAs === 'function'),
+      (typeof viewer.onDownloadClick === 'function' || typeof getPlatformDownloads()?.saveFileAs === 'function'),
     onClick: (e) => {
       void saveCurrentMediaAs(viewer, e);
     }
   }, {
-    icon: 'folder',
-    regularText: 'Show in Folder',
-    className: 'media-viewer-context-show-in-folder',
-    verify: () => !viewer.live &&
-      !viewer.wholeDiv.classList.contains('no-forwards') &&
-      hasShowInFolderMethod(getPlatformDownloadsHelper()),
-    onClick: () => {
-      void showCurrentMediaInFolder(viewer);
-    }
+    ...showInFolderButton(() => !viewer.live && !viewer.wholeDiv.classList.contains('no-forwards') && viewer.target),
+    className: 'media-viewer-context-show-in-folder'
   }];
 }
 
