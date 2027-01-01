@@ -115,9 +115,9 @@ function patchServices(state) {
             },
             reloadCommunity: async() => {},
             getPeerLinkRequests: async() => ({
-                requests: [request()],
-                total_count: 1,
-                next_offset: ''
+                items: [request()],
+                total: 1,
+                nextCursor: undefined
             }),
             togglePeerLinkRequestApproval: async(options) => {
                 state.singleRequestCalls.push(options);

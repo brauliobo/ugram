@@ -96,9 +96,9 @@ describe('community management model', () => {
         mockBackend({
             communities: {
                 getPeerLinkRequests: vi.fn().mockResolvedValue({
-                    requests: [pending],
-                    total_count: 1,
-                    next_offset: ''
+                    items: [pending],
+                    total: 1,
+                    nextCursor: undefined
                 }),
                 togglePeerLinkRequestApproval: vi.fn().mockImplementation(async() => {
                     order.push('single');

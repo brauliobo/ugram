@@ -29,7 +29,16 @@ export const communitiesBindings = Object.freeze({
 
 export function createCommunitiesService(context) {
   const service = createManagerService(communitiesBindings, context);
+  const rawGetPeerLinkRequests = service.getPeerLinkRequests;
   return Object.assign(service, {
+    getPeerLinkRequests: async({communityId, cursor, limit} = {}) => {
+      const result = await rawGetPeerLinkRequests({communityId, offset: cursor, limit});
+      return {
+        items: Array.isArray(result?.requests) ? result.requests : [],
+        total: result?.total_count ?? 0,
+        nextCursor: result?.next_offset || undefined
+      };
+    },
     peekAllCommunityDialogs: () => requireTelegramProxy('communities.peekAllCommunityDialogs').mirrors.communityDialogs,
     peekAllCommunityFull: () => requireTelegramProxy('communities.peekAllCommunityFull').mirrors.communityFull,
     peekAllCommunityPeerLinkRequests: () =>

@@ -410,9 +410,9 @@ export function createCommunityPendingRequestsController(options) {
             community = nextCommunity;
             state = {
                 loaded: true,
-                totalCount: result.total_count,
-                requests: result.requests,
-                nextOffset: result.next_offset
+                totalCount: result.total,
+                requests: result.items,
+                nextOffset: result.nextCursor
             };
             snapshot = Object.assign(Object.assign({}, snapshot), { loading: false, retrying: false, loadFailed: false });
             emit();
@@ -443,18 +443,18 @@ export function createCommunityPendingRequestsController(options) {
                 try {
                     const result = await backend.communities.getPeerLinkRequests({
                         communityId: options.communityId,
-                        offset: state.nextOffset
+                        cursor: state.nextOffset
                     });
                     if (disposed)
                         return;
                     const known = new Set(state.requests.map((request) => backend.model.peer.peerId(request.peer)));
-                    state = Object.assign(Object.assign({}, state), { requests: state.requests.concat(result.requests.filter((request) => {
+                    state = Object.assign(Object.assign({}, state), { requests: state.requests.concat(result.items.filter((request) => {
                             const peerId = backend.model.peer.peerId(request.peer);
                             if (known.has(peerId))
                                 return false;
                             known.add(peerId);
                             return true;
-                        })), totalCount: result.total_count, nextOffset: result.next_offset });
+                        })), totalCount: result.total, nextOffset: result.nextCursor });
                 }
                 catch (error) {
                     if (!disposed) {
