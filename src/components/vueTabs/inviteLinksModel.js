@@ -1,10 +1,6 @@
-import {getUserFullName} from '@helpers/peerDisplayName';
 import {inviteTitle, isActiveInvite} from '@components/vueTabs/inviteLinkSharedModel';
 import backend from '@backend';
 import {PeerFullKind} from '@backend/model';
-function peerKey(peerId) {
-    return String(peerId);
-}
 function asChatInvite(value) {
     return backend.model.chatInvite.isExported(value) ? value : undefined;
 }
@@ -36,20 +32,6 @@ function getPrimaryInvite(chat, chatFull, adminId, invites) {
     if (backend.model.peer.activeUsernames(chat).length || backend.model.peer.fullKind(chatFull) === PeerFullKind.COMMUNITY)
         return undefined;
     return asChatInvite(backend.model.peer.primaryInvite(chatFull));
-}
-function createImporterRows(importers, users, requested) {
-    return importers.map((importer) => {
-        const peerId = backend.model.chatInvite.importerPeerId(importer);
-        const userId = peerId.toUserId();
-        const user = users.find((candidate) => String(candidate.id) === String(userId));
-        return {
-            peerId,
-            title: (user && !backend.model.peer.isEmpty(user) && getUserFullName(user)) || String(peerId),
-            username: user && !backend.model.peer.isEmpty(user) ? user.username : undefined,
-            date: importer.date,
-            requested
-        };
-    });
 }
 export function createChatInviteLinksController(options) {
     const listeners = new Set();
@@ -233,104 +215,6 @@ export function createChatInviteLinksController(options) {
                 revoked = [];
                 emit();
                 return true;
-            },
-        dispose() {
-            disposed = true;
-            listeners.clear();
-        }
-    };
-}
-export function createChatInviteLinkController(options) {
-    const listeners = new Set();
-    let disposed = false;
-    let rows = [];
-    let isLoading = false;
-    let isEnd = false;
-    let query = '';
-    let hasLoaded = false;
-    let actionPeerId;
-    let generation = 0;
-    const getSnapshot = () => ({rows: [...rows], isLoading, isEnd, query, actionPeerId});
-    const emit = () => {
-        if(disposed)
-            return;
-        const snapshot = getSnapshot();
-        listeners.forEach((listener) => listener(snapshot));
-    };
-    const load = async(nextQuery = query) => {
-        if(disposed)
-            return false;
-        const isNewQuery = nextQuery !== query;
-        if(isNewQuery) {
-            query = nextQuery;
-            generation++;
-        } else if(isLoading || isEnd) {
-            emit();
-            return false;
-        }
-        const currentGeneration = generation;
-        const isFreshFetch = isNewQuery || !hasLoaded;
-        isLoading = true;
-        emit();
-        try {
-            const lastRow = isFreshFetch ? undefined : rows[rows.length - 1];
-            const result = await backend.invites.getImporters({
-                peerId: options.payload.chatId.toPeerId(true),
-                link: options.payload.chatInvite.link,
-                requested: !!options.payload.chatInvite.requested,
-                query,
-                limit: 50,
-                offsetDate: lastRow?.date,
-                offsetPeerId: lastRow?.peerId
-            });
-            if(disposed || currentGeneration !== generation)
-                return false;
-            const nextRows = createImporterRows(result.items, result.users, !!options.payload.chatInvite.requested);
-            rows = isFreshFetch ? nextRows : rows.concat(nextRows);
-            hasLoaded = true;
-            isEnd = result.items.length < 50;
-            return true;
-        } catch(error) {
-            if(currentGeneration === generation) {
-                options.onError?.(error);
-            }
-            return false;
-        } finally {
-            if(currentGeneration === generation) {
-                isLoading = false;
-                emit();
-            }
-        }
-    };
-    return {
-        getSnapshot,
-        subscribe(listener) {
-            listeners.add(listener);
-            listener(getSnapshot());
-            return () => listeners.delete(listener);
-        },
-        load,
-        loadMore: () => load(query),
-        async toggleRequest(peerId, approved) {
-                var _a, _b, _c;
-                if (disposed || actionPeerId !== undefined || !rows.some((row) => peerKey(row.peerId) === peerKey(peerId)))
-                    return false;
-                actionPeerId = peerId;
-                emit();
-                try {
-                    await backend.invites.reviewJoinRequest({peerId: options.payload.chatId.toPeerId(true), userPeerId: peerId, approved});
-                    rows = rows.filter((row) => peerKey(row.peerId) !== peerKey(peerId));
-                    await ((_b = (_a = options.payload).onUpdate) === null || _b === void 0 ? void 0 : _b.call(_a, Object.assign(Object.assign({}, options.payload.chatInvite), { requested: Math.max(0, (options.payload.chatInvite.requested || 0) - 1) })));
-                    return true;
-                }
-                catch (error) {
-                    (_c = options.onError) === null || _c === void 0 ? void 0 : _c.call(options, error);
-                    return false;
-                }
-                finally {
-                    actionPeerId = undefined;
-                    emit();
-                }
             },
         dispose() {
             disposed = true;

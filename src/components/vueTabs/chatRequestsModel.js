@@ -5,7 +5,7 @@ const PAGE_SIZE = 50;
 function getUserUsername(user) {
     return user && !backend.model.peer.isEmpty(user) ? user.username : undefined;
 }
-function createRow(importer, users) {
+function createRow(importer, users, requested) {
     const peerId = backend.model.chatInvite.importerPeerId(importer);
     const userId = peerId.toUserId();
     const user = users.find((candidate) => String(candidate.id) === String(userId));
@@ -13,10 +13,13 @@ function createRow(importer, users) {
         peerId,
         title: (user && !backend.model.peer.isEmpty(user) && getUserFullName(user)) || String(peerId),
         username: getUserUsername(user),
+        requested,
         date: importer.date
     };
 }
 export function createChatRequestsController(options) {
+    const {chatId, invite, onUpdate} = options;
+    const requested = !invite || !!invite.requested;
     const listeners = new Set();
     let rows = [];
     let isLoading = false;
@@ -65,16 +68,17 @@ export function createChatRequestsController(options) {
         emit();
         try {
             const result = await backend.invites.getImporters({
-                peerId: options.chatId.toPeerId(true),
+                peerId: chatId.toPeerId(true),
                 limit: PAGE_SIZE,
                 offsetDate: lastRow?.date,
                 offsetPeerId: lastRow?.peerId,
                 query,
-                requested: true
+                link: invite?.link,
+                requested
             });
             if(disposed || requestGeneration !== generation)
                 return false;
-            const nextRows = result.items.map((importer) => createRow(importer, result.users));
+            const nextRows = result.items.map((importer) => createRow(importer, result.users, requested));
             rows = isFresh ? nextRows : rows.concat(nextRows);
             hasLoaded = true;
             isEnd = result.items.length < PAGE_SIZE;
@@ -105,20 +109,20 @@ export function createChatRequestsController(options) {
             return load(query);
         },
         async toggleRequest(peerId, approved) {
-                var _a;
                 if (disposed || actionPeerId !== undefined || !rows.some((row) => row.peerId === peerId)) {
                     return false;
                 }
                 actionPeerId = peerId;
                 emit();
                 try {
-                    await backend.invites.reviewJoinRequest({peerId: options.chatId.toPeerId(true), userPeerId: peerId, approved});
+                    await backend.invites.reviewJoinRequest({peerId: chatId.toPeerId(true), userPeerId: peerId, approved});
                     rows = rows.filter((row) => row.peerId !== peerId);
                     changedLength++;
+                    if(invite) await onUpdate?.({...invite, requested: invite.requested - changedLength});
                     return true;
                 }
                 catch (error) {
-                    (_a = options.onError) === null || _a === void 0 ? void 0 : _a.call(options, error);
+                    options.onError?.(error);
                     return false;
                 }
                 finally {

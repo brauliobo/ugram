@@ -9,7 +9,7 @@ import Row from '@/vue/common/layout/Row.vue';
 import SectionHeader from '@/vue/common/layout/SectionHeader.vue';
 import StateBlock from '@/vue/common/layout/StateBlock.vue';
 import SearchInput from '@/vue/common/inputs/SearchInput.vue';
-import {createChatInviteLinkController} from '@components/vueTabs/inviteLinksModel';
+import {createChatRequestsController} from '@components/vueTabs/chatRequestsModel';
 import {openPeerProfile} from '@components/chat/userProfileRouting';
 import backend from '@backend';
 const props = defineProps({
@@ -29,9 +29,10 @@ function t(key, args) {
     languageVersion.value;
     return i18nAdapter.t(key, args);
 }
-const controller = createChatInviteLinkController({
-    payload: props.payload,
-    navigation: props.navigation,
+const controller = createChatRequestsController({
+    chatId: props.payload.chatId,
+    invite: props.payload.chatInvite,
+    onUpdate: props.payload.onUpdate,
     onError: (error) => console.error('chat invite link error', error)
 });
 const isRequested = computed(() => !!props.payload.chatInvite.requested);
