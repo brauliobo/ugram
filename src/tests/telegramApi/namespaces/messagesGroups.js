@@ -86,12 +86,17 @@ export default {
     return inviteView(invite);
   },
 
+<<<<<<< HEAD
   'messages.getExportedChatInvites'({peer, admin_id, pFlags, limit = 50}, context) {
+=======
+  'messages.getExportedChatInvites'({pFlags, peer, admin_id}, context) {
+>>>>>>> 573d802 (tests: telegramApi: support getExportedChatInvites, getAdminsWithInvites and editExportedChatInvite)
     const {world, me, error} = context;
     const chat = chatOf(context, peer);
     if(!canAdminister(chat, me, 'invite_users')) {
       throw error('CHAT_ADMIN_REQUIRED');
     }
+<<<<<<< HEAD
     const adminId = userIdOf(context, admin_id);
     const revoked = !!pFlags?.revoked;
     const invites = (chat.invites ?? []).filter((invite) => invite.adminId === adminId && !!invite.revoked === revoked);
@@ -101,6 +106,81 @@ export default {
       count: invites.length,
       invites: slice.map(inviteView),
       users: [...new Set(slice.map((invite) => invite.adminId))].map((id) => world.userView(me, id))
+=======
+    const adminId = admin_id?._ === 'inputUserSelf' ? me : userIdOf(context, admin_id);
+    const revoked = !!pFlags?.revoked;
+    const list = (chat.invites || []).filter((invite) => invite.adminId === adminId && !!invite.revoked === revoked);
+    return {
+      _: 'messages.exportedChatInvites',
+      count: list.length,
+      invites: list.map(inviteView),
+      users: world.users.has(adminId) ? [world.userView(me, adminId)] : []
+    };
+  },
+
+  'messages.getAdminsWithInvites'({peer}, context) {
+    const {world, me, error} = context;
+    const chat = chatOf(context, peer);
+    if(!canAdminister(chat, me, 'invite_users')) {
+      throw error('CHAT_ADMIN_REQUIRED');
+    }
+    const byAdmin = new Map();
+    for(const invite of chat.invites || []) {
+      if(invite.adminId === me) {
+        continue;
+      }
+      const counts = byAdmin.get(invite.adminId) || {invitesCount: 0, revokedInvitesCount: 0};
+      if(invite.revoked) {
+        counts.revokedInvitesCount++;
+      } else {
+        counts.invitesCount++;
+      }
+      byAdmin.set(invite.adminId, counts);
+    }
+    const admins = [...byAdmin.entries()].map(([adminId, counts]) => ({
+      _: 'chatAdminWithInvites',
+      admin_id: adminId,
+      invites_count: counts.invitesCount,
+      revoked_invites_count: counts.revokedInvitesCount
+    }));
+    return {
+      _: 'messages.chatAdminsWithInvites',
+      admins,
+      users: admins.map((admin) => world.userView(me, admin.admin_id))
+    };
+  },
+
+  'messages.editExportedChatInvite'({pFlags, peer, link, expire_date, usage_limit, request_needed, title}, context) {
+    const {world, me, error} = context;
+    const chat = chatOf(context, peer);
+    if(!canAdminister(chat, me, 'invite_users')) {
+      throw error('CHAT_ADMIN_REQUIRED');
+    }
+    const target = (chat.invites || []).find((invite) => inviteView(invite).link === link);
+    if(!target) {
+      throw error('INVITE_HASH_INVALID');
+    }
+    if(expire_date !== undefined) target.expireDate = expire_date;
+    if(usage_limit !== undefined) target.usageLimit = usage_limit;
+    if(request_needed !== undefined) target.requestNeeded = request_needed;
+    if(title !== undefined) target.title = title;
+    const users = world.users.has(target.adminId) ? [world.userView(me, target.adminId)] : [];
+    if(pFlags?.revoked) {
+      target.revoked = true;
+      if(target.permanent) {
+        const replacement = exportInvite(world, chat, target.adminId, {permanent: true});
+        return {
+          _: 'messages.exportedChatInviteReplaced',
+          invite: inviteView(target),
+          new_invite: inviteView(replacement),
+          users
+        };
+      }
+    }
+    return {
+      _: 'messages.exportedChatInvite',
+      invite: inviteView(target),
+      users
     };
   }
 };
