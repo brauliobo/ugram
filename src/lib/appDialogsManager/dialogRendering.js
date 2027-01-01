@@ -658,7 +658,7 @@ export const dialogRenderingMethods = {
           }
         } else {
           promises.push(backend.users.getUserStatus(userId).then((status) => {
-            if(backend.model.peer.statusKind(status) === PeerStatusKind.ONLINE) {
+            if(status && backend.model.peer.statusKind(status) === PeerStatusKind.ONLINE) {
               this.xd.setOnlineStatus(dialogElement.dom.avatarEl.node, true);
             }
           }));

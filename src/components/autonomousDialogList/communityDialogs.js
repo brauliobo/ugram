@@ -146,7 +146,7 @@ export class AutonomousCommunityDialogList extends AutonomousDialogListBase {
             const status = await backend.users.getUserStatus(userId)
                 .catch(() => undefined);
             if (this.dialogElements.get(peerId) === dialogElement) {
-                (_b = this.appDialogsManager.xd) === null || _b === void 0 ? void 0 : _b.setOnlineStatus(dialogElement.dom.avatarEl.node, backend.model.peer.statusKind(status) === PeerStatusKind.ONLINE);
+                (_b = this.appDialogsManager.xd) === null || _b === void 0 ? void 0 : _b.setOnlineStatus(dialogElement.dom.avatarEl.node, Boolean(status) && backend.model.peer.statusKind(status) === PeerStatusKind.ONLINE);
             }
         })()));
         this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.CHAT_UPDATE, (chatId) => {

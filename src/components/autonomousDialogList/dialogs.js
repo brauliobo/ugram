@@ -127,7 +127,7 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
                 });
             }
             const status = await backend.users.getUserStatus(userId);
-            const online = backend.model.peer.statusKind(status) === PeerStatusKind.ONLINE;
+            const online = Boolean(status) && backend.model.peer.statusKind(status) === PeerStatusKind.ONLINE;
             this.setOnlineStatus(dialogElement.dom.avatarEl.node, online);
         }));
         this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.CHAT_UPDATE, async(chatId) => {
