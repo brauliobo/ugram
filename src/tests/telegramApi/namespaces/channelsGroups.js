@@ -398,14 +398,27 @@ export default {
   },
 
   'channels.deleteChannel'({channel}, context) {
-    const {me, server, error} = context;
+    const {world, me, server, error} = context;
     const chat = channelOf(context, channel);
-    if(chat.creatorId !== me) {
+    if(me !== chat.creatorId) {
       throw error('CHAT_ADMIN_REQUIRED');
     }
+    const members = [...chat.members];
+    for(const entry of chat.linkedPeers || []) {
+      if(entry.peer?._ === 'peerChannel') {
+        const linked = world.chats.get(entry.peer.channel_id);
+        if(linked?.linkedCommunityId === chat.id) linked.linkedCommunityId = undefined;
+      } else if(entry.peer?._ === 'peerUser') {
+        const linkedUser = world.users.get(entry.peer.user_id);
+        if(linkedUser?.linkedCommunityId === chat.id) linkedUser.linkedCommunityId = undefined;
+      }
+    }
+    chat.linkedPeers = [];
     chat.members.clear();
     chat.deleted = true;
     ++chat.pts;
-    return server.updates(me, [{_: 'updateChannel', channel_id: chat.id}]);
+    const update = {_: 'updateChannel', channel_id: chat.id};
+    members.forEach((id) => id !== me && world.publish(id, update));
+    return server.updates(me, [update]);
   }
 };

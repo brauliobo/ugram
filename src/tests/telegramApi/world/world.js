@@ -75,6 +75,9 @@ export class World extends Entities {
       if(item.peer?._ === 'peerChannel') {
         const linked = this.chats.get(item.peer.channel_id);
         if(linked) linked.linkedCommunityId = community.id;
+      } else if(item.peer?._ === 'peerUser') {
+        const linkedUser = this.users.get(item.peer.user_id);
+        if(linkedUser) linkedUser.linkedCommunityId = community.id;
       }
     }
     return community;

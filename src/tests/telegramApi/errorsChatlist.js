@@ -194,5 +194,36 @@ export const CHATLIST_ERRORS = {
   'messages.requestChatJoinWebView': {
     QUERY_ID_INVALID: 400,
     USER_BOT_INVALID: 400
+  },
+  'communities.create': {
+    CHANNELS_TOO_MUCH: 400,
+    CHAT_ABOUT_TOO_LONG: 400,
+    CHAT_ADMIN_REQUIRED: 400,
+    CHAT_TITLE_EMPTY: 400,
+    PEER_ID_INVALID: 400
+  },
+  'communities.togglePeerLink': {
+    CHANNEL_INVALID: 400,
+    CHAT_ADMIN_REQUIRED: 400,
+    COMMUNITY_PEERS_TOO_MUCH: 400,
+    COMMUNITY_REQUEST_CREATED: 400,
+    PEER_ID_INVALID: 400
+  },
+  'communities.togglePeerLinkRequestApproval': {
+    CHANNEL_INVALID: 400,
+    CHAT_ADMIN_REQUIRED: 400,
+    COMMUNITY_PEERS_TOO_MUCH: 400,
+    PEER_ID_INVALID: 400
+  },
+  'communities.toggleAllPeerLinkRequestApproval': {
+    CHANNEL_INVALID: 400,
+    CHAT_ADMIN_REQUIRED: 400,
+    COMMUNITY_PEERS_TOO_MUCH: 400
+  },
+  'communities.toggleParticipantBanned': {
+    CHANNEL_INVALID: 400,
+    CHAT_ADMIN_REQUIRED: 400,
+    PEER_ID_INVALID: 400,
+    USER_CREATOR: 400
   }
 };

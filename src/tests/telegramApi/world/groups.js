@@ -296,7 +296,7 @@ function invitees(world, userIds) {
 }
 
 export function canViewParticipants(chat, userId) {
-  if(chat.kind === 'channel') {
+  if(chat.kind === 'channel' || chat.kind === 'community') {
     return !!adminRights(chat, userId);
   }
   return !!adminRights(chat, userId) || (chat.members.has(userId) && !group(chat).participantsHidden);
@@ -654,8 +654,11 @@ export function editChatTitle(world, chat, actorId, nextTitle) {
   if(chat.kind === 'group') {
     ++chat.version;
   }
-  const service = announce(world, chat, actorId, {_: 'messageActionChatEditTitle', title: nextTitle});
   chat.members.forEach((memberId) => world.publish(memberId, update));
+  if(chat.kind === 'community') {
+    return [update];
+  }
+  const service = announce(world, chat, actorId, {_: 'messageActionChatEditTitle', title: nextTitle});
   return [update, service];
 }
 
@@ -679,8 +682,11 @@ export function editChatPhoto(world, chat, actorId, inputPhoto, error) {
     ++chat.version;
   }
   const update = isChannel(chat) ? {_: 'updateChannel', channel_id: chat.id} : {_: 'updateChat', chat_id: chat.id};
-  const service = announce(world, chat, actorId, action);
   chat.members.forEach((memberId) => world.publish(memberId, update));
+  if(chat.kind === 'community') {
+    return [update];
+  }
+  const service = announce(world, chat, actorId, action);
   return [update, service];
 }
 

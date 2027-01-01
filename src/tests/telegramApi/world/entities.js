@@ -97,7 +97,8 @@ export class Entities {
         }
       }),
       ...(user.sendPaidMessagesStars && {send_paid_messages_stars: user.sendPaidMessagesStars}),
-      ...(user.bot ? {bot_info_version: 1} : {status: user.status ?? {_: 'userStatusRecently', pFlags: {}}})
+      ...(user.bot ? {bot_info_version: 1} : {status: user.status ?? {_: 'userStatusRecently', pFlags: {}}}),
+      ...(user.linkedCommunityId && {linked_community_id: user.linkedCommunityId})
     };
   }
 

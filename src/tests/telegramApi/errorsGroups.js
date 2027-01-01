@@ -417,6 +417,11 @@ export const GROUP_ERRORS = {
     CHANNEL_PRIVATE: 406,
     USER_NOT_PARTICIPANT: 400
   },
+  'channels.deleteChannel': {
+    CHANNEL_INVALID: 400,
+    CHANNEL_PRIVATE: 406,
+    CHAT_ADMIN_REQUIRED: 400
+  },
   'messages.setHistoryTTL': {
     CHAT_ADMIN_REQUIRED: 400,
     CHAT_ID_INVALID: 400,
