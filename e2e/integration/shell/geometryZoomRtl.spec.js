@@ -288,7 +288,6 @@ test('keeps long names, forwarded media, avatars, badges and RTL text aligned at
       dateCenteredDelta: Math.abs((dateRect.left + dateRect.width / 2) - (innerRect.left + innerRect.width / 2)),
       barePortraitRatio: barePortraitRect.width / barePortraitRect.height,
       barePortraitTallerThanWide: barePortraitRect.height > barePortraitRect.width,
-      barePortraitPreservesRatio: Math.abs(barePortraitRect.width / barePortraitRect.height - 360 / 640) < 0.01,
       captionedTallerThanWide: captionedRect.height > captionedRect.width,
       captionedWiderThanBare: captionedBubbleWidth > bareBubbleWidth,
       captionedFitted,
@@ -350,10 +349,15 @@ test('keeps long names, forwarded media, avatars, badges and RTL text aligned at
   expect(desktop200.landscapeRatio).toBeCloseTo(640 / 360, 1);
   expect(desktop200.fwdRatio).toBeCloseTo(640 / 360, 1);
 
-  // 3. Responsive boundaries: desktop/tablet (926, 925, 768) & mobile (601, 600, 390, 320)
+  // Inspect the decoded portrait, whose box can be taller or wider than the fitted image.
   await page.evaluate(() => {
     document.documentElement.style.zoom = '1';
   });
+  const portrait = page.locator('.chat.active .bubble.photo.is-message-empty .attachment');
+  await portrait.scrollIntoViewIfNeeded();
+  const image = portrait.locator('img.media-photo:not(.thumbnail)');
+  await expect(image).toBeVisible();
+  await expect.poll(() => image.evaluate((img) => img.naturalWidth / img.naturalHeight)).toBeCloseTo(360 / 640, 2);
   for(const width of [926, 925, 768, 681, 680, 601, 600, 390, 320]) {
     await page.setViewportSize({width, height: 844});
     await expect.poll(() => page.evaluate((w) => document.documentElement.scrollWidth <= w + 1, width)).toBe(true);
@@ -363,7 +367,7 @@ test('keeps long names, forwarded media, avatars, badges and RTL text aligned at
     expect(snap.laneVar).toBeLessThanOrEqual(width + 1);
     expect(snap.landscapeRatio).toBeCloseTo(640 / 360, 1);
     expect(snap.barePortraitTallerThanWide).toBe(true);
-    expect(snap.barePortraitPreservesRatio).toBe(true);
+    await expect(image).toHaveCSS('object-fit', 'contain');
     expect(snap.rtlFitsLane).toBe(true);
   }
 
