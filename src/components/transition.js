@@ -131,6 +131,8 @@ const TransitionSlider = (options) => {
     let animationDeferred;
     // let animationStarted = 0;
     let from = null;
+    let onEndEvent;
+    let listenerName;
     const finishTransition = () => {
         if(!animationDeferred && isHeavy)
             return;
@@ -140,7 +142,7 @@ const TransitionSlider = (options) => {
         }
         onTransitionEnd === null || onTransitionEnd === void 0 ? void 0 : onTransitionEnd(selectTab.prevId());
         content.classList.remove('animating', 'backwards', 'disable-hover');
-        if(once) {
+        if(once && onEndEvent) {
             if(listenerSetter)
                 listenerSetter.removeManual(content, listenerName, onEndEvent);
             else
@@ -150,8 +152,8 @@ const TransitionSlider = (options) => {
         }
     };
     if (withAnimationListener) {
-        const listenerName = animationFunction ? 'transitionend' : 'animationend';
-        const onEndEvent = (e) => {
+        listenerName = animationFunction ? 'transitionend' : 'animationend';
+        onEndEvent = (e) => {
             cancelEvent(e);
             if (e.target.parentElement !== content) {
                 return;
