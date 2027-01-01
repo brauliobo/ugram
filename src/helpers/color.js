@@ -1,27 +1,4 @@
 import clamp from '@helpers/number/clamp';
-import backend from '@backend';
-/**
- * https://stackoverflow.com/a/54070620/6758968
- * r, g, b in [0, 255]
- * @returns h in [0,360) and s, v in [0,1]
- */
-export function rgbToHsv(r, g, b) {
-    r /= 255, g /= 255, b /= 255;
-    const v = Math.max(r, g, b), c = v - Math.min(r, g, b);
-    const h = c && ((v === r) ? (g - b) / c : ((v == g) ? 2 + (b - r) / c : 4 + (r - g) / c));
-    return [60 * (h < 0 ? h + 6 : h), v && c / v, v];
-}
-/**
- * https://stackoverflow.com/a/54024653/6758968
- * @param h [0, 360]
- * @param s [0, 1]
- * @param v [0, 1]
- * @returns r, g, b in [0, 255]
- */
-export function hsvToRgb(h, s, v) {
-    const f = (n, k = (n + h / 60) % 6) => Math.round((v - v * s * Math.max(Math.min(k, 4 - k, 1), 0)) * 255);
-    return [f(5), f(3), f(1)];
-}
 /**
  * @returns h [0, 360], s [0, 100], l [0, 100], a [0, 1]
  */
@@ -172,40 +149,6 @@ export function computePerceivedBrightness(color) {
 export function getAverageColor(color1, color2) {
     return color1.map((v, i) => Math.round((v + color2[i]) / 2));
 }
-export function getAccentColor(baseHsv, baseColor, elementColor) {
-    const hsvTemp3 = rgbToHsv(...baseColor);
-    const hsvTemp4 = rgbToHsv(...elementColor);
-    const dist = Math.min(1.5 * hsvTemp3[1] / baseHsv[1], 1);
-    hsvTemp3[0] = Math.min(360, hsvTemp4[0] - hsvTemp3[0] + baseHsv[0]);
-    hsvTemp3[1] = Math.min(1, hsvTemp4[1] * baseHsv[1] / hsvTemp3[1]);
-    hsvTemp3[2] = Math.min(1, (hsvTemp4[2] / hsvTemp3[2] + dist - 1) * baseHsv[2] / dist);
-    if (hsvTemp3[2] < 0.3) {
-        return elementColor;
-    }
-    return hsvToRgb(...hsvTemp3);
-}
-export function changeColorAccent(baseHsv, accentHsv, color, isDarkTheme) {
-    const colorHsv = rgbToHsv(...color);
-    const diffH = Math.min(Math.abs(colorHsv[0] - baseHsv[0]), Math.abs(colorHsv[0] - baseHsv[0] - 360));
-    if (diffH > 30) {
-        return color;
-    }
-    const dist = baseHsv[1] ? Math.min(1.5 * colorHsv[1] / baseHsv[1], 1) : 0;
-    colorHsv[0] = Math.min(360, colorHsv[0] + accentHsv[0] - baseHsv[0]);
-    colorHsv[1] = baseHsv[1] ? Math.min(1, colorHsv[1] * accentHsv[1] / baseHsv[1]) : 0;
-    colorHsv[2] = baseHsv[2] ? Math.min(1, colorHsv[2] * (1 - dist + dist * accentHsv[2] / baseHsv[2])) : 0;
-    let newColor = hsvToRgb(...colorHsv);
-    const origBrightness = computePerceivedBrightness(color);
-    const newBrightness = computePerceivedBrightness(newColor);
-    // We need to keep colors lighter in dark themes and darker in light themes
-    const needRevertBrightness = isDarkTheme ? origBrightness > newBrightness : origBrightness < newBrightness;
-    if (needRevertBrightness && newBrightness > 0) {
-        const amountOfNew = 0.6;
-        const fallbackAmount = (1 - amountOfNew) * origBrightness / newBrightness + amountOfNew;
-        newColor = changeBrightness(newColor, fallbackAmount);
-    }
-    return newColor;
-}
 export function changeBrightness(color, amount) {
     return color.map((v) => clamp(Math.round(v * amount), 0, 255));
 }
@@ -215,24 +158,6 @@ export function getHexColorFromTelegramColor(color) {
 }
 export function getRgbColorFromTelegramColor(color) {
     return hexToRgb(getHexColorFromTelegramColor(color));
-}
-// Telegram sends 1–4 gradient stops as flagged optional ints (absent ⇒ the field
-// is omitted ⇒ undefined; present ⇒ the value, which may be 0). The first stop,
-// background_color, is the base fill and is kept whenever present — even a pure
-// black 0 (so a solid-black wallpaper survives). A 0 in any LATER slot is a "no
-// further colour" sentinel, NOT a real black stop: every cloud *day* theme ships
-// its solid-white wallpaper as background_color 0xffffff + second_background_color
-// 0 (verified against the live default themes — their baseThemeDay entries carry
-// no pattern and no intensity). Keeping that trailing 0 paints a white→black
-// gradient instead of the intended flat white, so later zero stops are dropped.
-export function getWallPaperColors(wallPaper) {
-    const settings = wallPaper === null || wallPaper === void 0 ? void 0 : wallPaper.settings;
-    return backend.model.wallpaper.backgroundColors(settings)
-        .filter((color, index) => color != null && (index === 0 || color !== 0))
-        .map(getHexColorFromTelegramColor);
-}
-export function getColorsFromWallPaper(wallPaper) {
-    return getWallPaperColors(wallPaper).join(',');
 }
 export function rgbaToRgb(rgba, bg) {
     const a = rgba[3];
