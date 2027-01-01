@@ -2,6 +2,7 @@
 import {onBeforeUnmount, onMounted, ref} from 'vue';
 import Button from '@/vue/common/buttons/Button.vue';
 import Icon from '@/vue/common/display/Icon.vue';
+import Switch from '@/vue/common/inputs/Switch.vue';
 import Row from '@/vue/common/layout/Row.vue';
 import Section from '@/vue/common/layout/Section.vue';
 import Stack from '@/vue/common/layout/Stack.vue';
@@ -14,10 +15,7 @@ import {CHAT_AUTOMATION_RIGHT_GROUPS, createChatAutomationController, getChatAut
 const props = defineProps({
   tab: {type: Object, required: true},
   connectedBot: {type: Object, required: false},
-  navigation: {type: Object, required: true},
-  confirmPermissionWarning: {type: Function, required: false},
-  confirmPendingBot: {type: Function, required: false},
-  confirmUnsaved: {type: Function, required: false}
+  navigation: {type: Object, required: true}
 });
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
@@ -59,12 +57,11 @@ function confirmPermissionWarning(warningKey) {
 }
 
 function toggleGroup(group) {
-  void controller.toggleGroup(group, props.confirmPermissionWarning || confirmPermissionWarning);
+  void controller.toggleGroup(group, confirmPermissionWarning);
 }
 
-function toggleRight(key, event) {
-  const checked = event.target.checked;
-  void controller.toggleRight(key, checked, props.confirmPermissionWarning || confirmPermissionWarning);
+function toggleRight(key, checked) {
+  void controller.toggleRight(key, checked, confirmPermissionWarning);
 }
 
 function save() {
@@ -98,7 +95,7 @@ async function confirmUnsaved() {
 }
 
 function handleClose() {
-  return controller.confirmClose(props.confirmPendingBot || confirmPendingBot, props.confirmUnsaved || confirmUnsaved);
+  return controller.confirmClose(confirmPendingBot, confirmUnsaved);
 }
 
 function onBotInput(event) {
@@ -260,27 +257,28 @@ Stack.chat-automation-tab(gap="sm" data-testid="chat-automation-tab")
     data-testid="chat-automation-permissions"
   )
     .chat-automation-permission-group(v-for="group in CHAT_AUTOMATION_RIGHT_GROUPS" :key="group.id")
-      label.row.no-subtitle.row-clickable.hover-effect.row-with-toggle(:data-testid="'chat-automation-permission-group-' + group.id")
+      .row.no-subtitle.row-with-toggle(:data-testid="'chat-automation-permission-group-' + group.id")
         .row-title-row.row-row
           .row-title {{ t(group.title) }}
-          label.checkbox-field.checkbox-field-toggle
-            input.checkbox-field-input(type="checkbox" :checked="isGroupChecked(group)" :disabled="snapshot.confirmingPermissions" @change="toggleGroup(group)")
-            .checkbox-toggle
-              .checkbox-toggle-circle
-      label.row.no-subtitle.row-with-toggle(v-for="fixedRight in (group.fixedRights || [])" :key="fixedRight")
+          Switch(
+            :checked="isGroupChecked(group)"
+            :disabled="snapshot.confirmingPermissions"
+            :aria-label="t(group.title)"
+            @change="toggleGroup(group)"
+          )
+      .row.no-subtitle.row-with-toggle(v-for="fixedRight in (group.fixedRights || [])" :key="fixedRight")
         .row-title-row.row-row
           .row-title {{ t(fixedRight) }}
-          label.checkbox-field.checkbox-field-toggle.checkbox-disabled
-            input.checkbox-field-input(type="checkbox" checked disabled)
-            .checkbox-toggle
-              .checkbox-toggle-circle
-      label.row.no-subtitle.row-with-toggle(v-for="right in group.rights" :key="right.key" :data-testid="'chat-automation-permission-' + right.key")
+          Switch(checked disabled :aria-label="t(fixedRight)")
+      .row.no-subtitle.row-with-toggle(v-for="right in group.rights" :key="right.key" :data-testid="'chat-automation-permission-' + right.key")
         .row-title-row.row-row
           .row-title {{ t(right.title) }}
-          label.checkbox-field.checkbox-field-toggle
-            input.checkbox-field-input(type="checkbox" :checked="snapshot.rights[right.key]" :disabled="snapshot.confirmingPermissions" @change="toggleRight(right.key, $event)")
-            .checkbox-toggle
-              .checkbox-toggle-circle
+          Switch(
+            :checked="Boolean(snapshot.rights[right.key])"
+            :disabled="snapshot.confirmingPermissions"
+            :aria-label="t(right.title)"
+            @change="toggleRight(right.key, $event)"
+          )
   Section(v-if="snapshot.botId" variant="card" data-testid="chat-automation-remove")
     Button(
       variant="danger"

@@ -86,7 +86,7 @@ const ENTITY_TYPES = {
   chatParticipants: ['ChatParticipants', 'channels.ChannelParticipants'],
   adminLogEvent: ['ChannelAdminLogEvent'],
   adminLogAction: ['ChannelAdminLogEventAction'],
-  chatRights: ['ChatAdminRights', 'ChatBannedRights'],
+  chatRights: ['ChatAdminRights', 'ChatBannedRights', 'BusinessBotRights'],
   privacyRule: ['PrivacyRule', 'InputPrivacyRule'],
   privacyKey: ['PrivacyKey', 'InputPrivacyKey'],
   contactRequirement: ['RequirementToContact'],
