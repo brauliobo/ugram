@@ -8,6 +8,7 @@ import { formatFullSentTime } from '@helpers/date';
 import tsNow from '@helpers/tsNow';
 import PopupDeleteMegagroupMessages from '@components/popups/deleteMegagroupMessages';
 import namedPromises from '@helpers/namedPromises';
+import noop from '@helpers/noop';
 import backend from '@backend';
 import { ChatRight, MediaKind, ParticipantsFilterKind } from '@backend/model';
 export default class PopupDeleteMessages {
@@ -20,7 +21,6 @@ export default class PopupDeleteMessages {
         this.construct();
     }
     async construct() {
-        
             let { peerId, mids, type, onConfirm, threadId } = this;
             mids = mids.slice();
             const { peerTitleElement, peer, messages } = await namedPromises({
@@ -60,11 +60,11 @@ export default class PopupDeleteMessages {
                 else {
                     const needRevoke = !!checked.size || revoke;
                     if (peerId.isUser() && needRevoke && canRevoke.length !== mids.length) {
-                        backend.messages.delete({peerId, messageIds: canRevoke, forEveryone: true});
-                        backend.messages.delete({peerId, messageIds: mids.filter((mid) => !canRevoke.includes(mid)), forEveryone: false});
+                        void backend.messages.delete({peerId, messageIds: canRevoke, forEveryone: true}).catch(noop);
+                        void backend.messages.delete({peerId, messageIds: mids.filter((mid) => !canRevoke.includes(mid)), forEveryone: false}).catch(noop);
                     }
                     else {
-                        backend.messages.delete({peerId, messageIds: mids, forEveryone: needRevoke});
+                        void backend.messages.delete({peerId, messageIds: mids, forEveryone: needRevoke}).catch(noop);
                     }
                 }
             };

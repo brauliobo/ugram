@@ -168,7 +168,18 @@ export default class AppSelection extends EventListenerBase {
         }
         document.body.classList.remove('no-select');
         if(seen.size || (convertedNativeTextSelection && nativeTextAnchor)) {
-          attachClickEvent(activeWindow, cancelEvent, {capture: true, once: true, passive: false});
+          let detachCancelClick;
+          const cleanupCancelClick = () => {
+            detachCancelClick?.();
+            detachCancelClick = undefined;
+            activeWindow.removeEventListener('mousedown', cleanupCancelClick, true);
+          };
+          detachCancelClick = attachClickEvent(activeWindow, (e) => {
+            cleanupCancelClick();
+            cancelEvent(e);
+          }, {capture: true, once: true, passive: false, ignoreMove: true});
+          activeWindow.addEventListener('mousedown', cleanupCancelClick, {capture: true, once: true});
+          setTimeout(cleanupCancelClick, 0);
         }
         this.listenerSetter.removeManual(this.listenElement, 'mousemove', onMouseMove);
         if(seen.size || (convertedNativeTextSelection && nativeTextAnchor)) {
