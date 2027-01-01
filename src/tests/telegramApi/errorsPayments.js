@@ -72,5 +72,8 @@ export const PAYMENT_ERRORS = {
   'payments.editConnectedStarRefBot': {
     PEER_ID_INVALID: 400,
     STARREF_HASH_EXPIRED: 400
+  },
+  'payments.getStarsTransactions': {
+    PEER_ID_INVALID: 400
   }
 };

@@ -100,5 +100,9 @@ export default {
       throw error('USERNAME_INVALID');
     }
     throw error('USERNAME_NOT_OCCUPIED');
+  },
+
+  'contacts.getBlocked'() {
+    return {_: 'contacts.blocked', blocked: [], chats: [], users: []};
   }
 };

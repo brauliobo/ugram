@@ -119,6 +119,18 @@ export default {
     return {_: 'account.contentSettings', pFlags: {}};
   },
 
+  'account.getPrivacy'() {
+    return {_: 'account.privacyRules', rules: [{_: 'privacyValueAllowAll'}], chats: [], users: []};
+  },
+
+  'account.getAccountTTL'() {
+    return {_: 'accountDaysTTL', days: 180};
+  },
+
+  'account.getPasskeys'() {
+    return {_: 'account.passkeys', passkeys: []};
+  },
+
   'account.getTmpPassword'({password, period}, {world, me, session, error}) {
     const user = world.users.get(me);
     if(!user?.password) {
