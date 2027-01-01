@@ -33,8 +33,12 @@ function makePhoto(world) {
   };
 }
 
+function ledgerPeer(target) {
+  return typeof target === 'object' ? target : peerUser(target);
+}
+
 export class PaymentsWorld {
-  userLedgers = new Map();
+  ledgers = new Map();
   revenues = new Map();
   invoices = new Map();
   forms = new Map();
@@ -95,8 +99,9 @@ export class PaymentsWorld {
     ];
   }
 
-  ledger(userId) {
-    let state = this.userLedgers.get(userId);
+  ledger(target) {
+    const key = peerKey(ledgerPeer(target));
+    let state = this.ledgers.get(key);
     if(!state) {
       state = {
         starsBalance: 0,
@@ -108,7 +113,7 @@ export class PaymentsWorld {
         savedCredentials: [],
         savedGifts: []
       };
-      this.userLedgers.set(userId, state);
+      this.ledgers.set(key, state);
     }
     return state;
   }
@@ -128,8 +133,9 @@ export class PaymentsWorld {
     return state;
   }
 
-  creditStars(userId, amount, {title, description, peer = {_: 'starsTransactionPeerPremiumBot'}, gift, reaction, msgId, notify = true} = {}) {
-    const state = this.ledger(userId);
+  creditStars(target, amount, {title, description, peer = {_: 'starsTransactionPeerPremiumBot'}, gift, reaction, msgId, notify = true} = {}) {
+    const targetPeer = ledgerPeer(target);
+    const state = this.ledger(targetPeer);
     state.starsBalance += Number(amount);
     const tx = {
       id: `stx_${this.nextId++}`,
@@ -143,14 +149,15 @@ export class PaymentsWorld {
       msgId
     };
     state.starsTransactions.unshift(tx);
-    if(notify) {
-      this.world.publish(userId, {_: 'updateStarsBalance', balance: starsAmount(state.starsBalance)});
+    if(notify && targetPeer._ === 'peerUser') {
+      this.world.publish(targetPeer.user_id, {_: 'updateStarsBalance', balance: starsAmount(state.starsBalance)});
     }
     return tx;
   }
 
-  debitStars(userId, amount, {title, description, peer = {_: 'starsTransactionPeerPremiumBot'}, gift, reaction, msgId, notify = true} = {}, error) {
-    const state = this.ledger(userId);
+  debitStars(target, amount, {title, description, peer = {_: 'starsTransactionPeerPremiumBot'}, gift, reaction, msgId, notify = true} = {}, error) {
+    const targetPeer = ledgerPeer(target);
+    const state = this.ledger(targetPeer);
     if(state.starsBalance < Number(amount)) {
       throw error('BALANCE_TOO_LOW');
     }
@@ -167,14 +174,15 @@ export class PaymentsWorld {
       msgId
     };
     state.starsTransactions.unshift(tx);
-    if(notify) {
-      this.world.publish(userId, {_: 'updateStarsBalance', balance: starsAmount(state.starsBalance)});
+    if(notify && targetPeer._ === 'peerUser') {
+      this.world.publish(targetPeer.user_id, {_: 'updateStarsBalance', balance: starsAmount(state.starsBalance)});
     }
     return tx;
   }
 
-  creditTon(userId, nanoton, {title, description, peer = {_: 'starsTransactionPeerFragment'}, notify = true} = {}) {
-    const state = this.ledger(userId);
+  creditTon(target, nanoton, {title, description, peer = {_: 'starsTransactionPeerFragment'}, notify = true} = {}) {
+    const targetPeer = ledgerPeer(target);
+    const state = this.ledger(targetPeer);
     const delta = BigInt(nanoton);
     state.tonBalance += delta;
     const tx = {
@@ -186,8 +194,8 @@ export class PaymentsWorld {
       description
     };
     state.tonTransactions.unshift(tx);
-    if(notify) {
-      this.world.publish(userId, {_: 'updateStarsBalance', balance: tonAmount(state.tonBalance)});
+    if(notify && targetPeer._ === 'peerUser') {
+      this.world.publish(targetPeer.user_id, {_: 'updateStarsBalance', balance: tonAmount(state.tonBalance)});
     }
     return tx;
   }

@@ -108,7 +108,7 @@ export default {
   'payments.getStarsStatus'({pFlags, peer}, {world, me, error}) {
     const target = world.peerFromInput(me, peer, error);
     const ton = !!pFlags?.ton;
-    const ledger = paymentsWorld(world).ledger(target.user_id ?? me);
+    const ledger = paymentsWorld(world).ledger(target);
     return {
       _: 'payments.starsStatus',
       pFlags: {},
@@ -124,7 +124,7 @@ export default {
     const inbound = !!pFlags?.inbound;
     const outbound = !!pFlags?.outbound;
     const ascending = !!pFlags?.ascending;
-    const ledger = paymentsWorld(world).ledger(target.user_id ?? me);
+    const ledger = paymentsWorld(world).ledger(target);
     let items = ton ? ledger.tonTransactions : ledger.starsTransactions;
     if(inbound && !outbound) {
       items = items.filter((item) => BigInt(item.amount) > 0n);
@@ -149,7 +149,7 @@ export default {
   'payments.getStarsTransactionsByID'({pFlags, peer, id}, {world, me, error}) {
     const target = world.peerFromInput(me, peer, error);
     const ton = !!pFlags?.ton;
-    const ledger = paymentsWorld(world).ledger(target.user_id ?? me);
+    const ledger = paymentsWorld(world).ledger(target);
     const ids = new Set(id.map((item) => item.id));
     const items = (ton ? ledger.tonTransactions : ledger.starsTransactions).filter((tx) => ids.has(tx.id));
     const history = items.map((tx) => transactionView(tx, ton));
@@ -460,7 +460,7 @@ export default {
 
     if(form.kind === 'starsTopup') {
       const {purpose} = form;
-      const targetUserId = purpose.user_id ? userIdOf({world, me, error}, purpose.user_id) : me;
+      const targetUserId = purpose._ === 'inputStorePaymentStarsGift' ? userIdOf({world, me, error}, purpose.user_id) : me;
       pw.creditStars(targetUserId, purpose.stars, {
         title: 'Stars Top Up',
         peer: {_: 'starsTransactionPeerAppStore'},
