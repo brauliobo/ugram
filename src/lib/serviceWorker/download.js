@@ -47,7 +47,6 @@ const events = {
         //   onEnd();
         // });
         // const downloadPromise = writer.closed.catch(() => {throw DOWNLOAD_ERROR;});
-        const registeredPromise = invokeVoidAll('downloadRegistered', id).catch(() => {});
         const item = Object.assign(Object.assign({}, payload), {
             // transformStream,
             readableStream: readable,
@@ -55,11 +54,11 @@ const events = {
             // writer,
             // downloadPromise,
             promise,
-            registeredPromise,
             controller,
             log });
         downloadMap.set(id, item);
-        // return downloadPromise;
+        item.registeredPromise = invokeVoidAll('downloadRegistered', id);
+        item.registeredPromise.catch((error) => promise.reject(error));
         return promise.catch(() => { throw DOWNLOAD_ERROR; });
     },
     downloadChunk: ({ id, chunk }) => {
