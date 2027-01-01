@@ -1,3 +1,4 @@
+import {createMemoryAuth} from './services/auth';
 import {BACKEND_EVENTS} from '@backend/contract/events';
 import {memoryDialogModel} from './model/core';
 import {ConnectionState} from '@backend/model';
@@ -226,6 +227,7 @@ export function createMemoryStore(options, events) {
 
   return {
     myId,
+    auth: createMemoryAuth(myId, options.auth),
     connection: Object.freeze({status: ConnectionState.CONNECTED, offline: false}),
     users,
     chats,

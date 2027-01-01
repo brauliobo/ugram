@@ -7,7 +7,6 @@ import {createMemoryEvents} from './events';
 import memoryModel from './model/index';
 import {MEMORY_ENTITY_TYPE_CHECKS} from './model/entityTypes';
 import {createMemoryStore} from './store';
-import {createMemoryAuthService} from './services/auth';
 import {createMemoryAccountService} from './services/account';
 import {createMemorySessionService} from './services/session';
 import {createMemoryUsersService} from './services/users';
@@ -53,7 +52,6 @@ const CORE_SERVICE_FACTORIES = Object.freeze({
 export function createMemoryProvider(options = {}) {
   const events = createMemoryEvents();
   const store = createMemoryStore(options, events);
-  const authService = createMemoryAuthService(store, options.auth);
 
   function receiveMessage(msgSpec) {
     const msg = msgSpec.entityType ? deepFreeze(msgSpec) : makeMemoryMessage({
@@ -74,7 +72,7 @@ export function createMemoryProvider(options = {}) {
     id: options.id ?? 'memory',
     features: MEMORY_FEATURES,
     async start(host) {
-      const step = await authService.getStep();
+      const step = await store.auth.service.getStep();
       const kind = step.kind === AuthStepKind.AUTHENTICATED ? AuthStateKind.SIGNED_IN : AuthStateKind.SIGN_IN;
       return host.startLocal({
         history: createMemoryHistorySource(store),
@@ -89,7 +87,7 @@ export function createMemoryProvider(options = {}) {
     constants: Object.freeze({}),
     createService(domain, context) {
       if(domain === 'auth') {
-        return authService;
+        return store.auth.service;
       }
       const factory = CORE_SERVICE_FACTORIES[domain];
       if(!factory) {

@@ -1,6 +1,6 @@
 import {AuthAction, AuthErrorKind, AuthStepKind} from '@backend/contract/auth';
 
-export function createMemoryAuthService(store, options = {}) {
+export function createMemoryAuth(userId, options = {}) {
   const expectedIdentifier = options.expectedIdentifier ?? 'alice@memory.net';
   const expectedPassword = options.expectedPassword ?? 'memory-secret';
   const hint = options.hint ?? 'memory hint';
@@ -31,7 +31,7 @@ export function createMemoryAuthService(store, options = {}) {
   const makeAuthenticatedStep = () => Object.freeze({
     stepId: `mem-auth-${++stepCounter}`,
     kind: AuthStepKind.AUTHENTICATED,
-    userId: store.myId
+    userId
   });
 
   let currentStep = options.authenticated ? makeAuthenticatedStep() : makeIdentifierStep();
@@ -44,12 +44,12 @@ export function createMemoryAuthService(store, options = {}) {
     return currentStep;
   };
 
-  return Object.freeze({
+  const service = Object.freeze({
     async getStep() {
       return currentStep;
     },
     async start() {
-      if(options.authenticated) {
+      if(currentStep.kind === AuthStepKind.AUTHENTICATED) {
         return emit(makeAuthenticatedStep());
       }
       return emit(makeIdentifierStep());
@@ -87,4 +87,6 @@ export function createMemoryAuthService(store, options = {}) {
       };
     }
   });
+
+  return {service, logOut: () => emit(makeIdentifierStep())};
 }

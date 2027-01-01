@@ -522,6 +522,20 @@ describe('memory provider vertical slice & non-TL invariants', () => {
     unsubs.forEach((u) => u());
   });
 
+  it('publishes sign-out to all views and stays signed out when auth restarts', async({onTestFinished}) => {
+    const provider = registerProvider(createMemoryProvider({id: 'memory-session', auth: {authenticated: true}}));
+    onTestFinished(() => unregisterProvider(provider.id));
+    const view = backend.for(createAccountRef({providerId: provider.id, accountId: 1}));
+    const steps = [];
+    onTestFinished(view.auth.subscribe((step) => steps.push(step)));
+    expect((await view.auth.getStep()).kind).toBe('authenticated');
+    await view.acknowledged.session.logOut().result;
+    const signedOut = await view.auth.getStep();
+    expect(signedOut.kind).toBe('identifier');
+    expect(steps).toEqual([signedOut]);
+    expect((await view.auth.start()).kind).toBe('identifier');
+  });
+
   it('implements generic neutral auth flow (identifier -> password -> authenticated, and pre-authenticated option)', async() => {
     const provider = createMemoryProvider({
       myId: 1,

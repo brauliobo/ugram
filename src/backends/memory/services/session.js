@@ -25,7 +25,7 @@ export function createMemorySessionService(store, events, context) {
   return buildService('session', context, {
     start: () => setConnection(ConnectionState.CONNECTED),
     stop: () => setConnection(ConnectionState.CLOSED),
-    logOut: () => {},
+    logOut: store.auth.logOut,
     getMyId: () => store.myId,
     getPremium: () => Boolean(store.users.get(store.myId)?.flags?.premium),
     hasAnyAccountPremium: () => Boolean(store.users.get(store.myId)?.flags?.premium),
