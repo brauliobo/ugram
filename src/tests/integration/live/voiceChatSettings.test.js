@@ -33,6 +33,7 @@ test('Alice joins a scheduled voice chat as her channel, starts it, sets title a
   const joinReq = await server.request('phone.joinGroupCall');
   expect(joinReq.params.join_as._).toBe('inputPeerChannel');
   await server.request('phone.saveDefaultGroupCallJoinAs');
+  await user.gone('[data-testid="group-call-join-as-popup"]');
 
   await user.click('.topbar-call-title');
   await user.see(`${GROUP_CALL} h2`, 'Weekly Sync');
