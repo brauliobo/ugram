@@ -3,7 +3,7 @@ import GROUP_CALL_STATE from '@lib/calls/groupCallState';
 import userPreferences from '@lib/userPreferences';
 import backend from '@backend';
 
-export const PUSH_TO_TALK_NAMESPACE = 'pushToTalk';
+const PUSH_TO_TALK_NAMESPACE = 'pushToTalk';
 export const PTT_RELEASE_DELAY_OPTIONS = [0, 100, 200, 500];
 
 export const DEFAULT_PTT_SETTINGS = Object.freeze({
@@ -105,7 +105,7 @@ function normalizePrimaryKey(rawKey) {
   return trimmed;
 }
 
-export function normalizePttShortcut(shortcut) {
+function normalizePttShortcut(shortcut) {
   if(typeof shortcut !== 'string' || !shortcut.trim()) {
     return DEFAULT_PTT_SETTINGS.shortcut;
   }
@@ -137,7 +137,7 @@ export function normalizePttShortcut(shortcut) {
   return ordered.join('+');
 }
 
-export function normalizePttReleaseDelayMs(value) {
+function normalizePttReleaseDelayMs(value) {
   const num = Number(value);
   if(!Number.isFinite(num) || num < 0) {
     return DEFAULT_PTT_SETTINGS.releaseDelayMs;
@@ -155,7 +155,7 @@ export function normalizePttSettings(raw) {
   };
 }
 
-export function parsePttShortcut(shortcut) {
+function parsePttShortcut(shortcut) {
   const normalized = normalizePttShortcut(shortcut);
   const parts = normalized.split('+');
   const key = parts[parts.length - 1];
@@ -215,29 +215,29 @@ export function formatPttShortcut(shortcut) {
   return parts.join(' + ');
 }
 
-export function getPushToTalkSettings(prefs = userPreferences) {
-  const stored = prefs.getNamespace(PUSH_TO_TALK_NAMESPACE, {
+export function getPushToTalkSettings() {
+  const stored = userPreferences.getNamespace(PUSH_TO_TALK_NAMESPACE, {
     fallback: DEFAULT_PTT_SETTINGS
   });
   return normalizePttSettings(stored);
 }
 
-export function setPushToTalkSettings(patch, prefs = userPreferences) {
-  const current = getPushToTalkSettings(prefs);
+export function setPushToTalkSettings(patch) {
+  const current = getPushToTalkSettings();
   const next = normalizePttSettings({
     ...current,
     ...patch
   });
-  prefs.setNamespace(PUSH_TO_TALK_NAMESPACE, next);
+  userPreferences.setNamespace(PUSH_TO_TALK_NAMESPACE, next);
   return next;
 }
 
-export function resetPushToTalkShortcut(prefs = userPreferences) {
-  return setPushToTalkSettings({shortcut: DEFAULT_PTT_SETTINGS.shortcut}, prefs);
+export function resetPushToTalkShortcut() {
+  return setPushToTalkSettings({shortcut: DEFAULT_PTT_SETTINGS.shortcut});
 }
 
-export function subscribePushToTalkSettings(listener, prefs = userPreferences) {
-  return prefs.subscribeNamespace(PUSH_TO_TALK_NAMESPACE, (payload) => {
+export function subscribePushToTalkSettings(listener) {
+  return userPreferences.subscribeNamespace(PUSH_TO_TALK_NAMESPACE, (payload) => {
     listener(normalizePttSettings(payload?.value));
   });
 }
@@ -251,7 +251,7 @@ function eventMatchesPrimaryKey(event, expectedKey) {
   return Boolean(eventKey && eventKey === expectedKey);
 }
 
-export function matchesPttKeydown(event, parsedShortcut) {
+function matchesPttKeydown(event, parsedShortcut) {
   if(!event || !parsedShortcut) {
     return false;
   }
@@ -264,7 +264,7 @@ export function matchesPttKeydown(event, parsedShortcut) {
     Boolean(event.metaKey) === parsedShortcut.meta;
 }
 
-export function matchesPttKeyup(event, parsedShortcut) {
+function matchesPttKeyup(event, parsedShortcut) {
   if(!event || !parsedShortcut) {
     return false;
   }
@@ -296,17 +296,11 @@ function safeRead(getter, fallback) {
   }
 }
 
-export class PttController {
-  constructor(options = {}) {
-    this.groupCall = options.groupCall || options.groupCallInstance || null;
-    this.prefs = options.userPreferences || userPreferences;
-    this.target = options.target !== undefined ?
-      options.target :
-      (typeof window !== 'undefined' ? window : null);
-    this.onTalkingChange = options.onTalkingChange;
-    this.onSettingsChange = options.onSettingsChange;
-    this.talkingListeners = new Set();
-    this.settings = getPushToTalkSettings(this.prefs);
+class PttController {
+  constructor({groupCall, onTalkingChange}) {
+    this.groupCall = groupCall;
+    this.onTalkingChange = onTalkingChange;
+    this.settings = getPushToTalkSettings();
     this.parsedShortcut = parsePttShortcut(this.settings.shortcut);
     this._isTalking = false;
     this.releaseTimer = undefined;
@@ -322,7 +316,7 @@ export class PttController {
 
     this.unsubscribePrefs = subscribePushToTalkSettings((nextSettings) => {
       this.applySettings(nextSettings);
-    }, this.prefs);
+    });
 
     if(this.groupCall && typeof this.groupCall.addEventListener === 'function') {
       this.groupCall.addEventListener('state', this.handleCallState);
@@ -338,36 +332,13 @@ export class PttController {
     return this._isTalking;
   }
 
-  getSettings() {
-    return {...this.settings};
-  }
-
-  updateSettings(patch) {
-    if(this.destroyed) {
-      return this.getSettings();
-    }
-    const next = setPushToTalkSettings(patch, this.prefs);
-    this.applySettings(next);
-    return next;
-  }
-
-  subscribeTalking(listener) {
-    this.talkingListeners.add(listener);
-    return () => {
-      this.talkingListeners.delete(listener);
-    };
-  }
-
   setTalking(nextTalking) {
     const normalized = Boolean(nextTalking);
     if(this._isTalking === normalized) {
       return;
     }
     this._isTalking = normalized;
-    this.onTalkingChange?.(normalized);
-    for(const listener of this.talkingListeners) {
-      listener(normalized);
-    }
+    this.onTalkingChange(normalized);
   }
 
   clearReleaseTimer() {
@@ -378,23 +349,23 @@ export class PttController {
   }
 
   attachListeners() {
-    if(this.listenersAttached || this.destroyed || !this.target || typeof this.target.addEventListener !== 'function') {
+    if(this.listenersAttached || this.destroyed) {
       return;
     }
     this.listenersAttached = true;
-    this.target.addEventListener('keydown', this.handleKeydown);
-    this.target.addEventListener('keyup', this.handleKeyup);
-    this.target.addEventListener('blur', this.handleBlur);
+    window.addEventListener('keydown', this.handleKeydown);
+    window.addEventListener('keyup', this.handleKeyup);
+    window.addEventListener('blur', this.handleBlur);
   }
 
   detachListeners() {
-    if(!this.listenersAttached || !this.target || typeof this.target.removeEventListener !== 'function') {
+    if(!this.listenersAttached) {
       return;
     }
     this.listenersAttached = false;
-    this.target.removeEventListener('keydown', this.handleKeydown);
-    this.target.removeEventListener('keyup', this.handleKeyup);
-    this.target.removeEventListener('blur', this.handleBlur);
+    window.removeEventListener('keydown', this.handleKeydown);
+    window.removeEventListener('keyup', this.handleKeyup);
+    window.removeEventListener('blur', this.handleBlur);
   }
 
   isCallClosed() {
@@ -439,14 +410,9 @@ export class PttController {
     const prev = this.settings;
     const enabledChanged = prev.enabled !== normalized.enabled;
     const shortcutChanged = prev.shortcut !== normalized.shortcut;
-    const delayChanged = prev.releaseDelayMs !== normalized.releaseDelayMs;
 
     this.settings = normalized;
     this.parsedShortcut = parsePttShortcut(normalized.shortcut);
-
-    if(enabledChanged || shortcutChanged || delayChanged) {
-      this.onSettingsChange?.({...normalized});
-    }
 
     if(!normalized.enabled) {
       const wasTalking = this._isTalking;
@@ -617,7 +583,6 @@ export class PttController {
       this.groupCall.removeEventListener('state', this.handleCallState);
     }
     this.setTalking(false);
-    this.talkingListeners.clear();
     this.groupCall = null;
   }
 }
@@ -625,5 +590,3 @@ export class PttController {
 export function createPttController(options) {
   return new PttController(options);
 }
-
-export default PttController;

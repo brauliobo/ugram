@@ -38,14 +38,10 @@ export default class GroupCallInstance extends CallInstanceBase {
         this.cleanup();
       }
     });
-    const createPtt = options?.createPttController || getPttControllerPort();
+    const createPtt = getPttControllerPort();
     this.pttController = createPtt({
       groupCall: this,
-      ...(options?.pttOptions || {}),
-      onTalkingChange: (isTalking) => {
-        options?.pttOptions?.onTalkingChange?.(isTalking);
-        this.dispatchEvent('ptt', {isTalking});
-      }
+      onTalkingChange: (isTalking) => this.dispatchEvent('ptt', {isTalking})
     });
   }
 

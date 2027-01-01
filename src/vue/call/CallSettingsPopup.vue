@@ -7,7 +7,7 @@ import {toastNew} from '@components/toast';
 import {IS_NOISE_SUPPRESSION_SUPPORTED} from '@lib/calls/p2P/utils';
 import CallCameraSection from '@/vue/call/CallCameraSection.vue';
 import MicrophoneLevelMeter from '@/vue/call/MicrophoneLevelMeter.vue';
-import {showCallDevicePicker} from '@/vue/call/callDevicePicker';
+import showOutputDevicePopup from '@components/rtmp/outputDevicePopup';
 import {createCallSettingsController, createCallSettingsState} from '@components/call/callSettingsController';
 import '@components/call/settingsPopup.scss';
 import {showPickUser2Popup} from '@components/popups/pickUser';
@@ -16,14 +16,9 @@ import backend, {BACKEND_EVENTS} from '@backend';
 import {ChatRight} from '@backend/model';
 const props = defineProps({
     options: {type: Object, required: true},
-    onClose: {type: Function, required: true},
-    settingsAdapter: {type: Object, required: false},
-    eventSource: {type: Object, required: false},
-    mediaDevices: {type: Object, required: false},
-    toggleGroupCallSettings: {type: Function, required: false},
-    showDevicePicker: {type: Function, required: false}
+    onClose: {type: Function, required: true}
 });
-const {adapter: settingsAdapter, settings} = useAppSettings(props.settingsAdapter);
+const {adapter: settingsAdapter, settings} = useAppSettings();
 const i18nAdapter = createI18nAdapter();
 const lifecycle = createAdapterLifecycle();
 const state = reactive(createCallSettingsState(props.options, settings.value));
@@ -35,10 +30,7 @@ const controller = createCallSettingsController({
     options: props.options,
     state,
     settingsAdapter,
-    eventSource: props.eventSource || backend.events,
-    mediaDevices: props.mediaDevices,
-    lifecycle,
-    toggleGroupCallSettings: props.toggleGroupCallSettings || ((id, settings) => backend.calls.toggleGroupCallSettings(id, settings))
+    lifecycle
 });
 i18nAdapter.subscribe(() => {
     languageVersion.value += 1;
@@ -70,22 +62,22 @@ const scheduleLabel = computed(() => {
 const speakerLabel = computed(() => controller.getDeviceLabel('audiooutput', state.speakerId, t('CallSettings.DeviceDefault')));
 const microphoneLabel = computed(() => controller.getDeviceLabel('audioinput', state.microphoneId, t('CallSettings.DeviceDefault')));
 function openSpeakerPicker() {
-    showCallDevicePicker({
+    showOutputDevicePopup({
         kind: 'audiooutput',
         currentId: state.speakerId,
         titleLangKey: 'CallSettings.Speakers',
         onPick: (deviceId) => controller.setDevice('speaker', deviceId),
         onStaleCurrentId: () => controller.clearDevice('speaker')
-    }, props.showDevicePicker);
+    });
 }
 function openMicrophonePicker() {
-    showCallDevicePicker({
+    showOutputDevicePopup({
         kind: 'audioinput',
         currentId: state.microphoneId,
         titleLangKey: 'CallSettings.Microphone',
         onPick: (deviceId) => controller.setDevice('microphone', deviceId),
         onStaleCurrentId: () => controller.clearDevice('microphone')
-    }, props.showDevicePicker);
+    });
 }
 function onGroupCallUpdate(call) {
     if(!isGroupCall.value || String(call.id) !== String(props.options.instance.id)) return;
@@ -402,8 +394,6 @@ div.call-settings-popup-content(data-testid="call-settings-popup" :data-mode="is
 
   CallCameraSection(
     :settings-adapter="settingsAdapter"
-    :media-devices="mediaDevices"
-    :show-device-picker="showDevicePicker"
   )
 
   .call-settings-popup-section(v-if="isGroupCall" data-testid="call-settings-invite-section")

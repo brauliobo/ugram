@@ -1,16 +1,12 @@
 <script setup>import {computed, onBeforeUnmount, onMounted, reactive, ref, watch} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import useAppSettings from '@/vue/composables/useAppSettings';
-import applyDeviceToActiveCall from '@lib/calls/applyDeviceToActiveCall';
 import {createCallCameraSectionController, createCallCameraSectionState} from '@components/call/callCameraSectionController';
 import shouldMirrorVideoTrack from '@lib/calls/helpers/shouldMirrorVideoTrack';
-import {showCallDevicePicker} from '@/vue/call/callDevicePicker';
+import showOutputDevicePopup from '@components/rtmp/outputDevicePopup';
 import '@components/call/settingsPopup.scss';
 const props = defineProps({
-    settingsAdapter: {type: Object, required: false},
-    mediaDevices: {type: Object, required: false},
-    applyDeviceToActiveCall: {type: null, required: false},
-    showDevicePicker: {type: Function, required: false}
+    settingsAdapter: {type: Object, required: true}
 });
 const {adapter: settingsAdapter, settings} = useAppSettings(props.settingsAdapter);
 const i18nAdapter = createI18nAdapter();
@@ -21,9 +17,7 @@ const videoElement = ref();
 const controller = createCallCameraSectionController({
     state,
     settingsAdapter,
-    mediaDevices: props.mediaDevices,
-    lifecycle,
-    applyDeviceToActiveCall: props.applyDeviceToActiveCall
+    lifecycle
 });
 i18nAdapter.subscribe(() => {
     languageVersion.value += 1;
@@ -38,13 +32,13 @@ const isMirrored = computed(() => {
     return shouldMirrorVideoTrack((_a = state.previewStream) === null || _a === void 0 ? void 0 : _a.getVideoTracks()[0]);
 });
 function openCameraPicker() {
-    showCallDevicePicker({
+    showOutputDevicePopup({
         kind: 'videoinput',
         currentId: state.cameraId,
         titleLangKey: 'CallSettings.Camera',
         onPick: (deviceId) => controller.setCamera(deviceId),
         onStaleCurrentId: () => controller.clearCamera()
-    }, props.showDevicePicker);
+    });
 }
 onMounted(() => {
     controller.start();

@@ -1,4 +1,3 @@
-import { createAdapterLifecycle } from '@/vue/adapters/lifecycle';
 import { subscribeToRootScopeEvent } from '@/vue/adapters/rootScope';
 import { getDeviceLabel, getDeviceSettingKey } from '@components/vueTabs/speakersAndCameraModel';
 import backend, {BACKEND_EVENTS} from '@backend';
@@ -43,9 +42,8 @@ export function createCallSettingsState(options, settings) {
     };
 }
 export function createCallSettingsController(controllerOptions) {
-    const lifecycle = controllerOptions.lifecycle || createAdapterLifecycle();
-    const mediaDevices = controllerOptions.mediaDevices || (typeof navigator === 'undefined' ? undefined : navigator.mediaDevices);
-    const eventSource = controllerOptions.eventSource;
+    const lifecycle = controllerOptions.lifecycle;
+    const {mediaDevices} = navigator;
     const { options, state, settingsAdapter } = controllerOptions;
     let disposed = false;
     let started = false;
@@ -59,13 +57,13 @@ export function createCallSettingsController(controllerOptions) {
         state.noiseSuppression = (_d = (_c = settings.callDevices) === null || _c === void 0 ? void 0 : _c.noiseSuppression) !== null && _d !== void 0 ? _d : true;
         applyCallOutputVolume(options.instance, state.speakerVolume);
     };
-    if (options.mode === 'group' && eventSource) {
+    if(options.mode === 'group') {
         subscribeToRootScopeEvent(BACKEND_EVENTS.GROUP_CALL_UPDATE, (call) => {
             var _a;
             if (disposed || call.id !== options.instance.id)
                 return;
             state.joinMuted = backend.model.call.isJoinMuted(call);
-        }, lifecycle, eventSource);
+        }, lifecycle);
     }
     const persist = (kind, deviceId) => {
         const key = getDeviceSettingKey(kind);
@@ -138,11 +136,11 @@ export function createCallSettingsController(controllerOptions) {
         }
     };
     const toggleJoinMuted = async(enabled) => {
-        if (disposed || options.mode !== 'group' || !controllerOptions.toggleGroupCallSettings)
+        if (disposed || options.mode !== 'group')
             return;
         state.joinMuted = enabled;
         try {
-            await controllerOptions.toggleGroupCallSettings(options.instance.id, { joinMuted: enabled });
+            await backend.calls.toggleGroupCallSettings(options.instance.id, {joinMuted: enabled});
         }
         catch (error) {
             if (!disposed) {

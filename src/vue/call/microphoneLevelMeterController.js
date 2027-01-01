@@ -1,6 +1,6 @@
 import getAudioConstraints from '@lib/calls/helpers/getAudioConstraints';
 import acquireStream from '@lib/calls/helpers/acquireStream';
-export function getPeakAmplitude(buffer) {
+function getPeakAmplitude(buffer) {
     let peak = 0;
     for(let i = 0; i < buffer.length; i++) {
         if(buffer[i] > peak)
@@ -13,11 +13,8 @@ function createDefaultAudioContext() {
     return new AudioContextConstructor();
 }
 export function createMicrophoneLevelMeterController(options) {
-    const acquire = options.acquireStream || acquireStream;
-    const getConstraints = options.getAudioConstraints || getAudioConstraints;
-    const createContext = options.createAudioContext || createDefaultAudioContext;
-    const requestFrame = options.requestAnimationFrame || window.requestAnimationFrame.bind(window);
-    const cancelFrame = options.cancelAnimationFrame || window.cancelAnimationFrame.bind(window);
+    const requestFrame = window.requestAnimationFrame.bind(window);
+    const cancelFrame = window.cancelAnimationFrame.bind(window);
     let raf;
     let context;
     let source;
@@ -58,8 +55,8 @@ export function createMicrophoneLevelMeterController(options) {
             return;
         teardown();
         options.setError(undefined);
-        const current = acquisition = acquire({
-            audio: getConstraints(deviceId)
+        const current = acquisition = acquireStream({
+            audio: getAudioConstraints(deviceId)
         });
         let stream;
         try {
@@ -72,7 +69,7 @@ export function createMicrophoneLevelMeterController(options) {
         }
         if(!stream || disposed)
             return;
-        context = createContext();
+        context = createDefaultAudioContext();
         source = context.createMediaStreamSource(stream);
         analyser = context.createAnalyser();
         analyser.fftSize = 256;

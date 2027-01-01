@@ -1,5 +1,4 @@
 import {
-  DEFAULT_PTT_SETTINGS,
   PTT_RELEASE_DELAY_OPTIONS,
   getPushToTalkSettings,
   normalizePttSettings
@@ -21,11 +20,11 @@ export function getDeviceSettingKey(kind) {
   }
 }
 
-export function createSpeakersCameraState(settings, acceptCalls = true, pttSettings = getPushToTalkSettings()) {
+export function createSpeakersCameraState(settings) {
   const callDevices = settings.callDevices || {};
-  const ptt = normalizePttSettings(pttSettings || DEFAULT_PTT_SETTINGS);
+  const ptt = getPushToTalkSettings();
   return {
-    acceptCalls,
+    acceptCalls: true,
     acceptCallsSaving: false,
     authError: undefined,
     authLoading: true,

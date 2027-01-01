@@ -1,4 +1,3 @@
-import { createAdapterLifecycle } from '@/vue/adapters/lifecycle';
 import { getDeviceLabel } from '@components/vueTabs/speakersAndCameraModel';
 import applyDeviceToActiveCall from '@lib/calls/applyDeviceToActiveCall';
 import acquireStream from '@lib/calls/helpers/acquireStream';
@@ -13,11 +12,8 @@ export function createCallCameraSectionState(settings) {
     };
 }
 export function createCallCameraSectionController(controllerOptions) {
-    const lifecycle = controllerOptions.lifecycle || createAdapterLifecycle();
-    const mediaDevices = controllerOptions.mediaDevices || (typeof navigator === 'undefined' ? undefined : navigator.mediaDevices);
-    const acquire = controllerOptions.acquireStream || acquireStream;
-    const getConstraints = controllerOptions.getVideoConstraints || getVideoConstraints;
-    const applyDevice = controllerOptions.applyDeviceToActiveCall || applyDeviceToActiveCall;
+    const lifecycle = controllerOptions.lifecycle;
+    const {mediaDevices} = navigator;
     const { state, settingsAdapter } = controllerOptions;
     let acquisition;
     let pendingAcquisition;
@@ -57,8 +53,8 @@ export function createCallCameraSectionController(controllerOptions) {
         if(disposed)
             return;
         pendingAcquisition?.dispose();
-        const current = pendingAcquisition = acquire({
-            video: getConstraints(state.cameraId)
+        const current = pendingAcquisition = acquireStream({
+            video: getVideoConstraints(state.cameraId)
         });
         try {
             const stream = await current.promise;
@@ -96,7 +92,7 @@ export function createCallCameraSectionController(controllerOptions) {
         if (disposed)
             return;
         persistCamera(deviceId);
-        applyDevice('camera', state.cameraId);
+        applyDeviceToActiveCall('camera', state.cameraId);
         void startPreview();
     };
     const clearCamera = () => {

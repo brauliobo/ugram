@@ -32,7 +32,6 @@ export function makeSsrcFromParticipant(participant, type, source, endpoint) {
 export class GroupCallsController extends EventListenerBase {
     construct(options = {}) {
         this.audioAsset = options.audioAsset || (options.getAudioAsset || getGroupCallAudioAssetPort())();
-        this.createPttController = options.createPttController;
         this.log = logger('GCC');
         backend.events.on(BACKEND_EVENTS.GROUP_CALL_UPDATE, (groupCall) => {
             const { currentGroupCall } = this;
@@ -117,7 +116,6 @@ export class GroupCallsController extends EventListenerBase {
                 chatId,
                 id: groupCallId,
                 joinAsPeerId,
-                createPttController: this.createPttController,
                 onSsrcRecovery: (missing) => this.rejoinGroupCall(currentGroupCall, missing)
             });
             currentGroupCall.fixSafariAudio();
@@ -337,7 +335,6 @@ export class GroupCallsController extends EventListenerBase {
                 chatId: (_b = opts.chatId) !== null && _b !== void 0 ? _b : NULL_PEER_ID,
                 id: placeholderId,
                 joinAsPeerId,
-                createPttController: this.createPttController,
                 onSsrcRecovery: (missing) => this.rejoinGroupCall(instance, missing)
             });
             instance.conferenceRef = ref;

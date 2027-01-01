@@ -1,3 +1,4 @@
+import applyDeviceToActiveCall from '@lib/calls/applyDeviceToActiveCall';
 import acquireStream from '@lib/calls/helpers/acquireStream';
 import getVideoConstraints from '@lib/calls/helpers/getVideoConstraints';
 import {
@@ -19,10 +20,7 @@ function errorMessage(error) {
 }
 
 export function createSpeakersCameraController(options) {
-  const mediaDevices = options.mediaDevices || (typeof navigator === 'undefined' ? undefined : navigator.mediaDevices);
-  const acquire = options.acquireStream || acquireStream;
-  const getConstraints = options.getVideoConstraints || getVideoConstraints;
-  const applyDevice = options.applyDeviceToActiveCall || (() => {});
+  const {mediaDevices} = navigator;
   const {settingsAdapter, state} = options;
   let cameraAcquisition;
   let disposed = false;
@@ -44,7 +42,7 @@ export function createSpeakersCameraController(options) {
     const key = getDeviceSettingKey(kind);
     state[key] = deviceId;
     state.deviceSaveError = undefined;
-    applyDevice(kind, deviceId);
+    applyDeviceToActiveCall(kind, deviceId);
     if(kind === 'camera') void startCameraPreview();
     try {
       await settingsAdapter.setPath(['callDevices', key], deviceId);
@@ -96,8 +94,8 @@ export function createSpeakersCameraController(options) {
     stopCameraPreview();
     state.previewError = undefined;
     state.previewLoading = true;
-    const current = cameraAcquisition = acquire({
-      video: getConstraints(state.cameraId)
+    const current = cameraAcquisition = acquireStream({
+      video: getVideoConstraints(state.cameraId)
     });
     try {
       const stream = await current.promise;

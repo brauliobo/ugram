@@ -4,7 +4,6 @@ import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import appNavigationController from '@components/appNavigationController';
 import useAppSettings from '@/vue/composables/useAppSettings';
 import MicrophoneLevelMeter from '@/vue/call/MicrophoneLevelMeter.vue';
-import applyDeviceToActiveCall from '@lib/calls/applyDeviceToActiveCall';
 import callsController from '@lib/calls/callsController';
 import groupCallsController from '@lib/calls/groupCallsController';
 import shouldMirrorVideoTrack from '@lib/calls/helpers/shouldMirrorVideoTrack';
@@ -13,7 +12,6 @@ import {
   DEFAULT_PTT_SETTINGS,
   capturePttShortcut,
   formatPttShortcut,
-  getPushToTalkSettings,
   resetPushToTalkShortcut,
   setPushToTalkSettings,
   subscribePushToTalkSettings
@@ -29,28 +27,14 @@ import {
   getDeviceSettingKey
 } from '@components/vueTabs/speakersAndCameraModel';
 import '@components/call/settingsPopup.scss';
-const props = defineProps({
-  acquireStream: {type: Function, required: false},
-  applyDeviceToActiveCall: {type: Function, required: false},
-  getVideoConstraints: {type: Function, required: false},
-  i18nAdapter: {type: Object, required: false},
-  mediaDevices: {type: Object, required: false},
-  settingsAdapter: {type: Object, required: false},
-  userPreferences: {type: Object, required: false}
-});
-const {adapter: settingsAdapter, settings} = useAppSettings(props.settingsAdapter);
-const i18nAdapter = props.i18nAdapter || createI18nAdapter();
+const {adapter: settingsAdapter, settings} = useAppSettings();
+const i18nAdapter = createI18nAdapter();
 const lifecycle = createAdapterLifecycle();
-const pttPrefs = props.userPreferences;
-const state = reactive(createSpeakersCameraState(settings.value, true, getPushToTalkSettings(pttPrefs)));
+const state = reactive(createSpeakersCameraState(settings.value));
 const languageVersion = ref(0);
 const videoElement = ref();
 const microphoneMeterOptions = reactive({deviceId: state.microphoneId || undefined});
 const controller = createSpeakersCameraController({
-  acquireStream: props.acquireStream,
-  applyDeviceToActiveCall: props.applyDeviceToActiveCall || applyDeviceToActiveCall,
-  getVideoConstraints: props.getVideoConstraints,
-  mediaDevices: props.mediaDevices,
   settingsAdapter,
   state
 });
@@ -104,13 +88,13 @@ function onSpeakerVolumeInput(value) {
 
 function onPttEnabledChange(event) {
   const enabled = getChecked(event);
-  const next = setPushToTalkSettings({enabled}, pttPrefs);
+  const next = setPushToTalkSettings({enabled});
   applyPttSettingsToState(state, next);
 }
 
 function onPttDelayChange(value) {
   const releaseDelayMs = Number(value);
-  const next = setPushToTalkSettings({releaseDelayMs}, pttPrefs);
+  const next = setPushToTalkSettings({releaseDelayMs});
   applyPttSettingsToState(state, next);
 }
 
@@ -126,7 +110,7 @@ function onPttCaptureKeydown(event) {
   }
   const captured = capturePttShortcut(event);
   if(!captured) return;
-  const next = setPushToTalkSettings({shortcut: captured}, pttPrefs);
+  const next = setPushToTalkSettings({shortcut: captured});
   applyPttSettingsToState(state, next);
   stopPttCapture();
 }
@@ -160,13 +144,13 @@ function togglePttCapture() {
 
 function onResetPttShortcut() {
   stopPttCapture();
-  const next = resetPushToTalkShortcut(pttPrefs);
+  const next = resetPushToTalkShortcut();
   applyPttSettingsToState(state, next);
 }
 
 const unsubscribePtt = subscribePushToTalkSettings((next) => {
   applyPttSettingsToState(state, next);
-}, pttPrefs);
+});
 
 watch(settings, (nextSettings) => controller.syncSettings(nextSettings));
 watch(() => state.microphoneId, (deviceId) => {
