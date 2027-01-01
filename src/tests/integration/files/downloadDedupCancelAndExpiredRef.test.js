@@ -1,6 +1,7 @@
 import {TelegramServer} from '../../telegramApi/server';
 import {boot} from '../app';
 import {openChat, peerUser} from '../chat';
+import {all, until} from '../user';
 
 it('deduplicates concurrent document downloads, cancels in flight, and retries after expired file_reference', async() => {
   const server = new TelegramServer();
@@ -12,6 +13,7 @@ it('deduplicates concurrent document downloads, cancels in flight, and retries a
     mimeType: 'text/plain',
     text: 'Document payload body'
   });
+  server.world.files.media.sendDocument(bob.id, peerUser(alice), sent.message.media.document);
   const docId = String(sent.message.media.document.id);
   const forDoc = ({location}) => String(location?.id) === docId;
 
@@ -19,27 +21,21 @@ it('deduplicates concurrent document downloads, cancels in flight, and retries a
   const {user} = await boot({server, accounts: [alice]});
   await openChat(user, 'Bob');
   await user.see('.bubble .document', 'notes.txt');
-  await user.see('.bubble .document .preloader-container');
+  await until(server, 'both copies downloading', () => all('.bubble .document.downloading').length === 2);
 
-  // 1. Auto-download + duplicate click while held -> deduplicated to a single upload.getFile request for this doc
   const docGets = () => server.requestsOf('upload.getFile').filter((r) => forDoc(r.params));
-  await server.request('upload.getFile', (p) => forDoc(p));
-  await user.click('.bubble .document .document-ico');
+  await server.request('upload.getFile', forDoc);
   expect(docGets()).toHaveLength(1);
 
-  // 2. Cancel in flight
   await user.click('.bubble .document .preloader-container');
   await user.gone('.bubble .document.downloading');
   hold.release();
   expect(docGets()).toHaveLength(1);
 
-  // 3. Expire file_reference and retry -> refreshes via messages.getMessages and downloads cleanly
   server.world.files.media.expire(docId);
-  const secondGet = server.request('upload.getFile', (p) => forDoc(p) && docGets().length >= 2);
-  await user.see('.bubble .document .preloader-container.manual');
   await user.click('.bubble .document .preloader-container.manual');
 
-  await secondGet;
-  await user.gone('.bubble .document.downloading');
-  await expect.poll(() => server.requestsOf('messages.getMessages').length).toBeGreaterThanOrEqual(1);
+  await user.see('.bubble .document.downloaded');
+  expect(docGets()).toHaveLength(3);
+  expect(server.requestsOf('messages.getMessages').length).toBeGreaterThanOrEqual(1);
 });

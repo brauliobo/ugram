@@ -44,9 +44,11 @@ export class AppDownloadManager {
             download = this.downloads[fileName] = {
                 main: deferred
             };
+            const isUpload = type === undefined;
             deferred.cancel = () => {
-                if(backend.supports('files.downloadControl')) backend.files.cancelDownload(fileName);
-                deferred.reject(makeError('DOWNLOAD_CANCELED'));
+                const controlled = backend.supports('files.downloadControl');
+                if(controlled) backend.files.cancelDownload(fileName);
+                if(isUpload || !controlled) deferred.reject(makeError('DOWNLOAD_CANCELED'));
             };
             deferred.catch(() => {
                 this.clearDownload(fileName, type);
