@@ -70,12 +70,9 @@ test('V01: open photo and video in viewer, refresh expired reference, step, zoom
   await viewer.locator('.media-viewer-switcher-left').click();
   await expect(viewer.locator('.media-viewer-caption')).toContainText('First photo');
 
-  // Zoom (Ctrl+wheel + zoom-container button), flip, rotate, save via context menu.
+  // Zoom via topbar zoom-in button (proving viewer topbar sits above multimodal bar) + flip, rotate, save.
   const movers = viewer.locator('.media-viewer-movers');
-  await viewerImg.hover();
-  await page.keyboard.down('Control');
-  await page.mouse.wheel(0, -120);
-  await page.keyboard.up('Control');
+  await viewer.locator('.media-viewer-topbar .media-viewer-buttons > button').nth(-2).click();
   await expect.poll(() => movers.evaluate((el) => el.style.transform)).toContain('scale(');
   await expect(viewer.locator('.zoom-container.is-visible')).toBeVisible();
 
