@@ -191,7 +191,7 @@ export const listenersAndDndMethods = {
     const debug = false;
     const drops = [];
     const mediaDrops = [];
-    let mounted = false, lastDialogElement;
+    let drag, lastDialogElement;
     function clearLastDialogElement() {
       if(!lastDialogElement) {
         return;
@@ -199,26 +199,37 @@ export const listenersAndDndMethods = {
       lastDialogElement.classList.remove('is-dragover');
       lastDialogElement = undefined;
     }
-    const toggle = async(e, mount) => {
-      if(mount === mounted) {
-        return;
-      }
-      const isFiles = isDataTransferFiles(e.dataTransfer);
+    const hideDrops = () => {
+      counter = 0;
+      clearLastDialogElement();
+      if(!drag) return;
+      const {container, items} = drag;
+      drag = undefined;
+      getOverlayRoot().classList.remove('is-dragging');
+      SetTransition({
+        element: container,
+        className: 'is-visible',
+        forwards: false,
+        duration: 200,
+        onTransitionEnd: () => {
+          items.forEach((drop) => drop.destroy());
+          items.length = 0;
+        }
+      });
+    };
+    const showDrops = async(e) => {
+      if(drag || !isDataTransferFiles(e.dataTransfer)) return;
       const newMediaPopup = getCurrentNewMediaPopup();
-      const types = await getFilesFromEvent(e, true);
-      if(mount) {
-        if(!isFiles || (!(await this.canDrag()) && !newMediaPopup)) { // * skip dragging text case
-          mount = false;
-        }
-        if(mount === mounted) {
-          return;
-        }
-      }
-      const rights = await PopupNewMedia.canSend(Object.assign({}, this.chat.getMessageSendingParams(), {onlyVisible: true}));
       const _dropsContainer = newMediaPopup ? mediaDropsContainer : dropsContainer;
       const _drops = newMediaPopup ? mediaDrops : drops;
-      if(mount && !_drops.length) {
-        const force = isFiles && !types.length; // * can't get file items not from 'drop' on Safari
+      const current = {container: _dropsContainer, items: _drops};
+      drag = current;
+      const types = await getFilesFromEvent(e, true);
+      if(!newMediaPopup && !(await this.canDrag())) return;
+      const rights = await PopupNewMedia.canSend({...this.chat.getMessageSendingParams(), onlyVisible: true});
+      if(current !== drag) return;
+      if(!_drops.length) {
+        const force = !types.length; // * can't get file items not from 'drop' on Safari
         // * a .mov counts as media — it gets converted to mp4 in the send popup
         const [foundMedia, foundDocuments] = partition(types, (t) => MEDIA_MIME_TYPES_SUPPORTED.has(t) || t === 'video/quicktime');
         const [foundPhotos, foundVideos] = partition(foundMedia, (t) => IMAGE_MIME_TYPES_SUPPORTED.has(t));
@@ -244,7 +255,7 @@ export const listenersAndDndMethods = {
               header: 'Preview.Dragging.AddItems',
               headerArgs: [length],
               onDrop: (e) => {
-                toggle(e, false);
+                hideDrops();
                 log('drop', e);
                 this.onDocumentPaste(e, 'document');
               }
@@ -259,7 +270,7 @@ export const listenersAndDndMethods = {
               header: 'Chat.DropTitle',
               subtitle: 'Chat.DropAsFilesDesc',
               onDrop: (e) => {
-                toggle(e, false);
+                hideDrops();
                 log('drop', e);
                 this.onDocumentPaste(e, 'document');
               }
@@ -271,7 +282,7 @@ export const listenersAndDndMethods = {
               header: 'Chat.DropTitle',
               subtitle: 'Chat.DropQuickDesc',
               onDrop: (e) => {
-                toggle(e, false);
+                hideDrops();
                 log('drop', e);
                 this.onDocumentPaste(e, 'media');
               }
@@ -283,44 +294,21 @@ export const listenersAndDndMethods = {
       SetTransition({
         element: _dropsContainer,
         className: 'is-visible',
-        forwards: mount,
-        duration: 200,
-        onTransitionEnd: () => {
-          if(!mount) {
-            _drops.forEach((drop) => {
-              drop.destroy();
-            });
-            _drops.length = 0;
-          }
-        }
+        forwards: true,
+        duration: 200
       });
-      if(mount) {
-        _drops.forEach((drop) => {
-          drop.setPath();
-        });
-      } else {
-        counter = 0;
-        clearTimeout(dragTimeout);
-        clearLastDialogElement();
-      }
-      getOverlayRoot().classList.toggle('is-dragging', mount);
-      mounted = mount;
+      _drops.forEach((drop) => drop.setPath());
+      getOverlayRoot().classList.add('is-dragging');
     };
     let counter = 0;
-    let dragTimeout;
     bindActiveWindowListener((w) => w.document.body, 'dragenter', (e) => {
       debug && log('dragenter', e, counter);
       ++counter;
     });
     bindActiveWindowListener((w) => w.document.body, 'dragover', (e) => {
       debug && log('dragover', e);
-      toggle(e, true);
+      showDrops(e);
       cancelEvent(e);
-      clearTimeout(dragTimeout);
-      dragTimeout = window.setTimeout(() => {
-        counter = 0;
-        toggle(e, false);
-      }, 500);
       const target = e.target;
       const dialogElement = findUpClassName(target, 'chatlist-chat');
       if(dialogElement && !dialogElement.dataset.communityId) {
@@ -335,23 +323,21 @@ export const listenersAndDndMethods = {
     bindActiveWindowListener((w) => w.document.body, 'dragleave', (e) => {
       debug && log('dragleave', e, counter);
       if(--counter === 0) {
-        toggle(e, false);
+        hideDrops();
       }
       clearLastDialogElement();
     });
+    bindActiveWindowListener((w) => w.document.body, 'dragend', hideDrops);
     bindActiveWindowListener((w) => w.document.body, 'drop', async(e) => {
       debug && log('body drop', e, counter);
-      if(lastDialogElement) {
+      const dialog = lastDialogElement;
+      hideDrops();
+      if(dialog) {
         cancelEvent(e);
         const files = await getFilesFromEvent(e);
-        this.setPeer({
-          peerId: lastDialogElement.dataset.peerId.toPeerId()
-        }).then(() => {
-          this.onDocumentPaste(e, undefined, files);
-          clearLastDialogElement();
-        });
+        await this.setPeer({peerId: dialog.dataset.peerId.toPeerId()});
+        this.onDocumentPaste(e, undefined, files);
       }
-      toggle(e, false);
     });
     const dropsContainer = document.createElement('div');
     dropsContainer.classList.add('drops-container');

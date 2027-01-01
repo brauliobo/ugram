@@ -51,6 +51,7 @@ test('M10: paste a photo, pick a mixed album, drop a file and cancel an upload',
   const drop = async(name) => {
     await row.drop({files: {name, mimeType: 'text/plain', buffer: Buffer.from(name)}});
     await expect(popup).toContainText(name);
+    await expect(chat.locator('.drops-container.is-visible')).toHaveCount(0);
   };
   await drop('notes.txt');
   const notes = await send('Meeting notes');
