@@ -1,16 +1,10 @@
-import {animate} from '@helpers/animation';
-import deferredPromise from '@helpers/cancellablePromise';
 import {unwrapEasing} from '@helpers/easings';
 import themeController from '@helpers/themeController';
-import {logger} from '@lib/logger';
 import {drawImageFromSource} from '@components/messageSpoilerOverlay/drawImageFromSource';
 export const UnwrapEasing = unwrapEasing;
 export const UNWRAPPED_TIMEOUT_MS = 10e3;
 export const OVERLAY_HEIGHT_STEP = 256;
 const MAX_SPACE_BETWEEN_SPOILER_LINES = 2;
-const RESIZE_PAINT_CHECK_ATTEMPTS = 100;
-const RESIZE_PAINT_SKIP_FRAMES = 5;
-const GENEROUS_COMPARISON_ERROR = 0.1;
 export function getInnerCustomRect(parentRect, rect) {
     return {
         left: Math.floor(rect.left - parentRect.left),
@@ -59,28 +53,6 @@ export function isMouseCloseToAnySpoilerElement(e, parentElement, spanRects) {
 }
 export function getParticleColor() {
     return themeController.isNight() ? 'white' : '#101010';
-}
-const resizeLog = logger('resize-paint');
-// The element is not immediately the size we need after the resize callback was triggered, so we need to wait until the changes are applied in the DOM
-export async function waitResizeToBePainted(resizeEntry) {
-        const deferred = deferredPromise();
-        let attempts = 0;
-        let skip = -1;
-        const entryRect = resizeEntry.contentRect;
-        animate(() => {
-            skip = (skip + 1) % RESIZE_PAINT_SKIP_FRAMES;
-            if (skip)
-                return true;
-            const targetRect = resizeEntry.target.getBoundingClientRect();
-            if (Math.abs(targetRect.width - entryRect.width) < GENEROUS_COMPARISON_ERROR &&
-                Math.abs(targetRect.height - entryRect.height) < GENEROUS_COMPARISON_ERROR) {
-                deferred.resolve();
-                resizeLog('Resize was painted after attempts :>> ', attempts);
-                return;
-            }
-            return attempts++ < RESIZE_PAINT_CHECK_ATTEMPTS || deferred.reject();
-        });
-        return deferred;
 }
 function parseRgba(rgba) {
     var _a;

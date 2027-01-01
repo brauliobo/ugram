@@ -123,36 +123,6 @@ export function positionFloatingMenu(triggerBcr, menu, direction, offset = [0, 0
     menu.style.transformOrigin = `${originX} ${originY}`;
     return `${side}-${alignment}`;
 }
-export function getMenuTopPositionForStartDirection(triggerBcr, menu, offset) {
-    let top = triggerBcr.top + offset[1];
-    const bottom = top + menu.clientHeight;
-    if (bottom + DEFAULT_MENU_WINDOW_MARGIN > getAppWindow().innerHeight)
-        top -= bottom - getAppWindow().innerHeight + DEFAULT_MENU_WINDOW_MARGIN;
-    top = Math.max(top, DEFAULT_MENU_WINDOW_MARGIN);
-    return top;
-}
-export function canMenuFitDirection(triggerBcr, menu, direction, offset) {
-    if (direction === 'right') {
-        const left = triggerBcr.right + offset[0];
-        return left + menu.clientWidth + DEFAULT_MENU_WINDOW_MARGIN <= getAppWindow().innerWidth;
-    }
-    const right = triggerBcr.left - offset[0];
-    return right - menu.clientWidth - DEFAULT_MENU_WINDOW_MARGIN >= 0;
-}
-export function getMenuLeftPositionForDirection(triggerBcr, menu, direction, offset) {
-    if (direction === 'right') {
-        let left = triggerBcr.right + offset[0];
-        const right = left + menu.clientWidth;
-        if (right + DEFAULT_MENU_WINDOW_MARGIN > getAppWindow().innerWidth)
-            left -= right - getAppWindow().innerWidth + DEFAULT_MENU_WINDOW_MARGIN;
-        return left;
-    }
-    const right = triggerBcr.left - offset[0];
-    let left = right - menu.clientWidth;
-    if (left - DEFAULT_MENU_WINDOW_MARGIN < 0)
-        left = DEFAULT_MENU_WINDOW_MARGIN;
-    return left;
-}
 export default function positionMenu(e, elem, side, additionalPadding) {
     if (e.touches) {
         e = e.touches[0];
