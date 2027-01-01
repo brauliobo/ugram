@@ -222,7 +222,7 @@ export class GiftsWorld {
       upgrade_stars: upgradeStars,
       availability_remains: 10,
       availability_total: 100,
-      ...(auctionSlug && {auction_slug: auctionSlug})
+      ...(auctionSlug && {auction_slug: auctionSlug, gifts_per_round: 10, auction_start_date: this.world.now - 600})
     };
     const saved = {
       _: 'savedStarGift',
@@ -260,7 +260,9 @@ export class GiftsWorld {
         convert_stars: 80,
         availability_remains: giftsLeft,
         availability_total: 50,
-        auction_slug: slug
+        auction_slug: slug,
+        gifts_per_round: 10,
+        auction_start_date: this.world.now - 600
       },
       version: 1,
       startDate: this.world.now - 600,
@@ -351,8 +353,7 @@ export class GiftsWorld {
       pFlags: {transferred: true, saved: true},
       gift: transferred.gift,
       from_id: fromPeer,
-      peer: toPeer,
-      ...(transferred.saved_id !== undefined && {saved_id: transferred.saved_id})
+      ...(transferred.saved_id !== undefined && {peer: toPeer, saved_id: transferred.saved_id})
     };
     const msgTarget = toIsChannel ? toPeer : peerUser(me === toPeer.user_id ? fromPeer.user_id : toPeer.user_id);
     const sent = this.world.send(me, msgTarget, {action});

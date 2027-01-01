@@ -105,8 +105,7 @@ export function payGiftForm(form, pw, {world, me, server, error}) {
       pFlags: {upgrade: true, saved: true},
       gift: saved.gift,
       from_id: saved.from_id,
-      peer: ownerPeer,
-      ...(saved.saved_id !== undefined && {saved_id: saved.saved_id})
+      ...(saved.saved_id !== undefined && {peer: ownerPeer, saved_id: saved.saved_id})
     };
     const sent = world.send(me, ownerPeer, {action});
     const ledger = pw.ledger(me);
@@ -260,8 +259,7 @@ export default {
         pFlags: {upgrade: true, saved: true},
         gift: saved.gift,
         from_id: saved.from_id,
-        peer: ownerPeer,
-        ...(saved.saved_id !== undefined && {saved_id: saved.saved_id})
+        ...(saved.saved_id !== undefined && {peer: ownerPeer, saved_id: saved.saved_id})
       }
     });
     return server.updates(me, [{_: updateTypeFor(world, ownerPeer), message: sent.message, pts: sent.pts, pts_count: 1}]);
@@ -453,7 +451,7 @@ export default {
     }
     const crafted = gw.addUniqueGift(mePeer, {title: baseTitle, crafted: true});
     const sent = world.send(me, mePeer, {
-      action: {_: 'messageActionStarGiftUnique', pFlags: {craft: true, saved: true}, gift: crafted.gift, from_id: mePeer, peer: mePeer}
+      action: {_: 'messageActionStarGiftUnique', pFlags: {craft: true, saved: true}, gift: crafted.gift, from_id: mePeer}
     });
     return server.updates(me, [{_: 'updateNewMessage', message: sent.message, pts: sent.pts, pts_count: 1}]);
   },
