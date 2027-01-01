@@ -3,7 +3,7 @@ import {computed, nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import {i18n} from '@lib/langPack';
 import {getIconContent} from '@components/icon';
 import {wrapEmailPattern} from '@components/vueTabs/emailPattern';
-import {SimpleConfirmationPopup} from '@components/popups/simpleConfirmation';
+import showSimpleConfirmation from '@components/popups/simpleConfirmation';
 import {toastNew} from '@components/toast';
 import {wrapFormattedDuration} from '@components/wrappers/wrapDuration';
 import anchorCallback from '@helpers/dom/anchorCallback';
@@ -170,7 +170,7 @@ async function handleResetEmail() {
   if(disposed.value) return;
   if(next?.error) {
     if(next.error.kind === AuthErrorKind.RESET_EMAIL_NEED_PREMIUM) {
-      void SimpleConfirmationPopup.show({
+      void showSimpleConfirmation({
         titleLangKey: 'Login.ResetEmail.NeedPremium',
         descriptionLangKey: 'Login.ResetEmail.NeedPremiumText',
         button: {langKey: 'OK'}
@@ -200,7 +200,7 @@ function updatePendingEmail(step) {
   }
   if(step.resetAvailablePeriod != null) {
     setResetEmailContent(i18n('TroubleEmail', [anchorCallback(() => {
-      void SimpleConfirmationPopup.show({
+      void showSimpleConfirmation({
         titleLangKey: 'Login.ResetEmail.Title',
         descriptionLangKey: 'Login.ResetEmail.Text',
         descriptionArgs: [wrapFormattedDuration(formatDuration(step.resetAvailablePeriod, 2))],

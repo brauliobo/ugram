@@ -1,4 +1,4 @@
-import {createVuePopup, withCancelButton} from '@components/popups/vuePopupLifecycle';
+import {VuePopupLifecycle, withCancelButton} from '@components/popups/vuePopupLifecycle';
 import tsNow from '@helpers/tsNow';
 import './peer.scss';
 import '@components/popups/mute.scss';
@@ -16,9 +16,9 @@ export const MUTE_OPTIONS = [
   {value: -1, langPackKey: 'ChatList.Mute.Forever'}
 ];
 
-export default class PopupMute {
+export default class PopupMute extends VuePopupLifecycle {
   constructor(peerId, threadId, communityId, options = {}) {
-    this.popup = createVuePopup({
+    super({
       animateApp: options.animateApp,
       buttons: withCancelButton([{
         langKey: 'ChatList.Context.Mute',
@@ -44,26 +44,6 @@ export default class PopupMute {
       threadId,
       titleLangKey: 'Notifications'
     });
-    this.popup.show();
-  }
-
-  addEventListener(...args) {
-    return this.popup.addEventListener(...args);
-  }
-
-  show(...args) {
-    return this.popup.show(...args);
-  }
-
-  hide() {
-    this.popup.hide();
-  }
-
-  destroy() {
-    this.popup.destroy();
-  }
-
-  get destroyed() {
-    return this.popup.destroyed;
+    this.show();
   }
 }

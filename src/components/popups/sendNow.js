@@ -1,10 +1,10 @@
-import {createVuePopup, withCancelButton} from '@components/popups/vuePopupLifecycle';
+import {VuePopupLifecycle, withCancelButton} from '@components/popups/vuePopupLifecycle';
 import backend from '@backend';
 
-export default class PopupSendNow {
+export default class PopupSendNow extends VuePopupLifecycle {
   constructor(peerId, mids, onConfirm, options = {}) {
     const count = mids.length;
-    this.popup = createVuePopup({
+    super({
       animateApp: options.animateApp,
       buttons: withCancelButton([{
         langKey: 'Send',
@@ -21,26 +21,6 @@ export default class PopupSendNow {
       testId: options.testId || 'send-now-popup',
       title: `Send Message${count > 1 ? 's' : ''} Now`
     });
-    this.popup.show();
-  }
-
-  addEventListener(...args) {
-    return this.popup.addEventListener(...args);
-  }
-
-  show(...args) {
-    return this.popup.show(...args);
-  }
-
-  hide() {
-    this.popup.hide();
-  }
-
-  destroy() {
-    this.popup.destroy();
-  }
-
-  get destroyed() {
-    return this.popup.destroyed;
+    this.show();
   }
 }

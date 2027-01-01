@@ -2,7 +2,7 @@
 import {nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import {i18n} from '@lib/langPack';
 import {getIconContent} from '@components/icon';
-import {SimpleConfirmationPopup} from '@components/popups/simpleConfirmation';
+import showSimpleConfirmation from '@components/popups/simpleConfirmation';
 import {toastNew} from '@components/toast';
 import {wrapFormattedDuration} from '@components/wrappers/wrapDuration';
 import anchorCallback from '@helpers/dom/anchorCallback';
@@ -45,12 +45,12 @@ function t(key) {
 
 async function deleteForgottenAccount() {
   try {
-    await SimpleConfirmationPopup.show({
+    await showSimpleConfirmation({
       titleLangKey: 'Login.ResetPassword.Title',
       descriptionLangKey: 'Login.ResetPassword.NoEmailText',
       button: {langKey: 'Login.ResetPassword.ResetAccount', isDanger: true}
     });
-    await SimpleConfirmationPopup.show({
+    await showSimpleConfirmation({
       titleLangKey: 'Login.ResetAccount.Title',
       descriptionLangKey: 'Login.ResetAccount.Text',
       button: {langKey: 'Login.ResetPassword.ResetAccount', isDanger: true}
@@ -64,13 +64,13 @@ async function deleteForgottenAccount() {
   });
   if(disposed || !next?.error) return;
   if(next.error.kind === AuthErrorKind.RESET_RECENT_CONFIRM) {
-    void SimpleConfirmationPopup.show({
+    void showSimpleConfirmation({
       titleLangKey: 'Login.ResetAccountFail.Title',
       descriptionLangKey: 'Login.ResetAccountFail.TextCancelled',
       button: {langKey: 'OK'}
     });
   } else if(next.error.kind === AuthErrorKind.RESET_WAIT) {
-    void SimpleConfirmationPopup.show({
+    void showSimpleConfirmation({
       titleLangKey: 'Login.ResetAccountFail.Title',
       descriptionLangKey: 'Login.ResetAccountFail.TextWait',
       descriptionArgs: [wrapFormattedDuration(formatDuration(next.error.waitTime))],
