@@ -1,6 +1,7 @@
 <script setup>
 import {computed, onBeforeUnmount, ref, shallowRef} from 'vue';
 import Icon from '@/vue/common/display/Icon.vue';
+import DownloadPresets from '@components/vueTabs/DownloadPresets.vue';
 import StorageQuota from '@components/vueTabs/StorageQuota.vue';
 import {toastNew} from '@components/toast';
 import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter} from '@/vue/adapters';
@@ -194,6 +195,7 @@ div.data-storage-settings(data-testid="data-storage-settings" :dir="isRTL ? 'rtl
             .row-title-row.row-row
               .row-title {{ t('AutoDownloadFiles') }}
               .row-title.row-title-right.row-title-right-secondary {{ getSubtitle('file') }}
+          DownloadPresets(v-if="backend.supports('files.autoDownload')" :settings="settings.autoDownloadNew" :t="t" @apply="settingsAdapter.setPath(['autoDownloadNew'], $event)")
           button.btn-primary.btn-transparent.primary(type="button" data-testid="data-storage-reset" :disabled="autoDownloadResetDisabled" @click="resetAutomaticMediaDownload")
             Icon.button-icon(name="delete" size="lg")
             | {{ t('ResetAutomaticMediaDownload') }}

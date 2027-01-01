@@ -1,6 +1,10 @@
 import {createManagerService} from '../transport';
 
 export const filesBindings = Object.freeze({
+  getDownloadPresets: ['appAccountManager', 'getAutoDownloadSettings', undefined, ({low, medium, high}) => ({low, medium, high})],
+  saveDownloadPreset: ['appAccountManager', 'saveAutoDownloadSettings', (preset, settings) => [
+    settings, {low: preset === 'low', high: preset === 'high'}
+  ]],
   cancelDownload: ['apiFileManager', 'cancelDownload'],
   download: ['apiFileManager', 'download'],
   getMediaUrl: ['apiFileManager', 'downloadMediaURL'],
