@@ -1,5 +1,9 @@
 [
   {
+    "method": "users.setSecureValueErrors",
+    "reason": "Only bots can report Passport errors (core.telegram.org/method/users.setSecureValueErrors). User clients display the errors returned in the authorization form."
+  },
+  {
     "method": "auth.bindTempAuthKey",
     "reason": "MTProto temporary-key binding is a networker/key-binder primitive, not a user-facing API feature."
   },
