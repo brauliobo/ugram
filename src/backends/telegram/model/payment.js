@@ -6,7 +6,7 @@ import {
   TransactionPeerKind
 } from '@backend/model/kinds.js';
 import formatStarsAmount from '@appManagers/utils/payments/formatStarsAmount';
-import {peerRefFromId} from './values';
+import {peerRefFromId, userPeerId} from './values';
 
 const AMOUNT_KIND_MAP = Object.freeze({
   starsAmount: CurrencyAmountKind.STARS,
@@ -61,6 +61,51 @@ export default Object.freeze({
   transactionPeerKind: (peer) => (peer && TRANSACTION_PEER_KIND_MAP[peer._]) || TransactionPeerKind.UNKNOWN,
   formatStarsAmount,
   createDataJson: (data) => ({_: 'dataJSON', data}),
+  formDetails: (form) => form && {
+    formId: form.form_id,
+    invoice: form.invoice,
+    providerPeerId: userPeerId(form.provider_id),
+    url: form.url,
+    nativeProvider: form.native_provider,
+    nativeParams: form.native_params ? JSON.parse(form.native_params.data) : undefined,
+    savedInfo: form.saved_info || form.info,
+    savedCredentials: form.saved_credentials,
+    additionalMethods: form.additional_methods,
+    shipping: form.shipping,
+    tipAmount: form.tip_amount,
+    credentialsTitle: form.credentials_title,
+    title: form.title,
+    description: form.description
+  },
+  invoiceDetails: (invoice) => invoice && {
+    currency: invoice.currency,
+    prices: invoice.prices,
+    maxTipAmount: invoice.max_tip_amount,
+    suggestedTipAmounts: invoice.suggested_tip_amounts,
+    termsUrl: invoice.terms_url
+  },
+  requestedInfoDetails: (info) => info && {
+    name: info.name,
+    email: info.email,
+    phone: info.phone,
+    shippingAddress: info.shipping_address ? {
+      streetLine1: info.shipping_address.street_line1,
+      streetLine2: info.shipping_address.street_line2,
+      city: info.shipping_address.city,
+      state: info.shipping_address.state,
+      countryIso2: info.shipping_address.country_iso2,
+      postCode: info.shipping_address.post_code
+    } : undefined
+  },
+  validatedInfoDetails: (info) => info && {
+    id: info.id,
+    shippingOptions: info.shipping_options
+  },
+  temporaryPasswordDetails: (tmp) => tmp && {
+    tmpPassword: tmp.tmp_password,
+    validUntil: tmp.valid_until
+  },
+  invoiceMessageId: (inputInvoice) => inputInvoice?.msg_id,
   buildGiftStarsTransaction: ({date, id, isPrize, boostPeerId, peerUserId, stars, giveawayMsgId}) => ({
     _: 'starsTransaction',
     date,

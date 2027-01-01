@@ -6,7 +6,7 @@ import './payment.scss';
 import backend from '@backend';
 
 export default class PopupPaymentShipping {
-  constructor(paymentForm, inputInvoice, focus) {
+  constructor(paymentForm, inputInvoice, focus, savedInfo) {
     this.inputInvoice = inputInvoice;
     this.popup = createVuePopup({
       className: 'popup-payment popup-payment-shipping',
@@ -16,6 +16,7 @@ export default class PopupPaymentShipping {
         focus,
         inputInvoice,
         paymentForm,
+        savedInfo,
         onSubmit: (data) => this.submit(data)
       },
       mode: VueRegionMode.PURE_VAPOR,

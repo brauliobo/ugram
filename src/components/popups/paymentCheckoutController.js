@@ -101,31 +101,35 @@ export class PaymentCheckoutController {
   async load() {
     const {paymentForm, options} = this;
     const mediaInvoice = options.message?.media;
+    const formDetails = backend.model.payment.formDetails(paymentForm);
+    this.formDetails = formDetails;
     this.isReceipt = options.isReceipt ?? (mediaInvoice ? !!backend.model.media.receiptMessageId(mediaInvoice) || backend.model.media.extendedMediaKind(backend.model.media.extendedMedia(mediaInvoice)) === ExtendedMediaKind.FULL : backend.model.payment.receiptKind(paymentForm) === PaymentReceiptKind.REGULAR);
     this.isStars = backend.model.payment.formKind(paymentForm) === PaymentFormKind.STARS;
-    this.invoice = paymentForm.invoice;
-    this.currency = this.invoice.currency;
-    this.savedInfo = paymentForm.saved_info || paymentForm.info;
-    this.savedCredentials = paymentForm.saved_credentials?.[0];
-    const validation = !this.isReceipt && this.savedInfo ? backend.payments.validateRequestedInfo({invoice: this.inputInvoice, info: this.savedInfo}).catch(() => undefined) : undefined;
+    this.invoice = formDetails.invoice;
+    this.invoiceDetails = backend.model.payment.invoiceDetails(this.invoice);
+    this.currency = this.invoiceDetails.currency;
+    this.savedInfo = backend.model.payment.requestedInfoDetails(formDetails.savedInfo);
+    this.savedCredentials = formDetails.savedCredentials?.[0];
+    const validation = !this.isReceipt && formDetails.savedInfo ? backend.payments.validateRequestedInfo({invoice: this.inputInvoice, info: formDetails.savedInfo}).catch(() => undefined) : undefined;
     const password = this.savedCredentials ? backend.privacy.getTwoFactorState() : undefined;
-    const provider = !this.isStars && paymentForm.provider_id ? getPeerTitle({peerId: paymentForm.provider_id.toPeerId(), plainText: true}) : '';
+    const provider = !this.isStars && formDetails.providerPeerId ? getPeerTitle({peerId: formDetails.providerPeerId, plainText: true}) : '';
     [this.lastRequestedInfo, this.passwordState, this.providerTitle] = await Promise.all([validation, password, provider]);
-    this.providerTitle = this.providerTitle || paymentForm.credentials_title || '';
-    this.title = mediaInvoice?.title || paymentForm.title || '';
-    this.description = mediaInvoice?.description || paymentForm.description || '';
-    this.totalAmount = accumulate(this.invoice.prices.map(({amount}) => +amount), 0);
-    this.shippingOption = paymentForm.shipping;
-    this.shippingTitle = this.savedInfo?.shipping_address ? [this.savedInfo.shipping_address.city, this.savedInfo.shipping_address.street_line1, this.savedInfo.shipping_address.street_line2].filter(Boolean).join(', ') : '';
-    this.tipAmount = this.isReceipt ? +(paymentForm.tip_amount || 0) : 0;
+    this.providerTitle = this.providerTitle || formDetails.credentialsTitle || '';
+    this.title = mediaInvoice?.title || formDetails.title || '';
+    this.description = mediaInvoice?.description || formDetails.description || '';
+    this.totalAmount = accumulate(this.invoiceDetails.prices.map(({amount}) => +amount), 0);
+    this.shippingOption = formDetails.shipping;
+    const addr = this.savedInfo?.shippingAddress;
+    this.shippingTitle = addr ? [addr.city, addr.streetLine1, addr.streetLine2].filter(Boolean).join(', ') : '';
+    this.tipAmount = this.isReceipt ? +(formDetails.tipAmount || 0) : 0;
     this.rebuild();
   }
 
   wrapAmount(amount, skipSymbol = false) { return paymentsWrapCurrencyAmount(amount, this.currency, skipSymbol, USE_NATIVE_SYMBOL, true); }
 
   rebuild() {
-    const canTip = (this.invoice.max_tip_amount !== undefined && !this.isReceipt) || !!this.paymentForm.tip_amount;
-    const tips = canTip ? (this.invoice.suggested_tip_amounts || []).map((amount) => ({amount: +amount, label: this.wrapAmount(amount)})) : [];
+    const canTip = (this.invoiceDetails.maxTipAmount !== undefined && !this.isReceipt) || !!this.formDetails.tipAmount;
+    const tips = canTip ? (this.invoiceDetails.suggestedTipAmounts || []).map((amount) => ({amount: +amount, label: this.wrapAmount(amount)})) : [];
     const shippingAmount = accumulate(this.shippingOption?.prices?.map(({amount}) => +amount) || [], 0);
     const total = this.totalAmount + this.tipAmount + shippingAmount;
     this.update({
@@ -135,19 +139,19 @@ export class PaymentCheckoutController {
       receipt: this.isReceipt,
       test: backend.model.payment.isInvoiceTest(this.invoice),
       providerTitle: this.providerTitle,
-      prices: this.invoice.prices.map((price) => ({label: price.label, amount: this.wrapAmount(price.amount)})),
+      prices: this.invoiceDetails.prices.map((price) => ({label: price.label, amount: this.wrapAmount(price.amount)})),
       tips,
       tipAmount: this.tipAmount,
       total: this.wrapAmount(total),
       payLabel: this.isReceipt ? this.t('Done') : this.t('PaymentCheckoutPay', [this.wrapAmount(total)]),
       rows: createRows(this),
-      terms: !this.isReceipt && (backend.model.payment.isInvoiceRecurring(this.invoice) || this.invoice.terms_url),
+      terms: !this.isReceipt && (backend.model.payment.isInvoiceRecurring(this.invoice) || this.invoiceDetails.termsUrl),
       termsAccepted: false
     });
   }
 
   setTip(amount) {
-    this.tipAmount = Math.min(+amount || 0, +(this.invoice.max_tip_amount || 0));
+    this.tipAmount = Math.min(+amount || 0, +(this.invoiceDetails.maxTipAmount || 0));
     this.rebuild();
   }
   setTermsAccepted(value) { this.update({termsAccepted: !!value}); }
@@ -158,7 +162,7 @@ export class PaymentCheckoutController {
       import('./paymentMethods')
     ]);
     let popup;
-    if(this.paymentForm.additional_methods) {
+    if(this.formDetails.additionalMethods) {
       popup = await new PopupPaymentMethods(this.paymentForm, undefined, this.previousCardDetails).waitForMethodPopup();
       if(!popup) return;
     } else popup = new PopupPaymentCard(this.paymentForm, undefined, this.previousCardDetails);
@@ -175,17 +179,17 @@ export class PaymentCheckoutController {
   async chooseShipping(focus) {
     if(this.isReceipt) return;
     const {default: PopupPaymentShipping} = await import('./paymentShipping');
-    new PopupPaymentShipping(this.paymentForm, this.inputInvoice, focus).addEventListener('finish', ({shippingAddress, requestedInfo}) => {
+    new PopupPaymentShipping(this.paymentForm, this.inputInvoice, focus, this.savedInfo).addEventListener('finish', ({shippingAddress, requestedInfo}) => {
       this.lastRequestedInfo = requestedInfo;
-      this.savedInfo = shippingAddress;
-      this.paymentForm = {...this.paymentForm, saved_info: shippingAddress};
-      this.shippingTitle = shippingAddress.shipping_address ? [shippingAddress.shipping_address.city, shippingAddress.shipping_address.street_line1, shippingAddress.shipping_address.street_line2].filter(Boolean).join(', ') : '';
+      this.savedInfo = backend.model.payment.requestedInfoDetails(shippingAddress);
+      const addr = this.savedInfo?.shippingAddress;
+      this.shippingTitle = addr ? [addr.city, addr.streetLine1, addr.streetLine2].filter(Boolean).join(', ') : '';
       this.rebuild();
     });
   }
 
   async chooseShippingMethod() {
-    if(!this.lastRequestedInfo?.shipping_options) return;
+    if(!backend.model.payment.validatedInfoDetails(this.lastRequestedInfo)?.shippingOptions) return;
     const {default: PopupPaymentShippingMethods} = await import('./paymentShippingMethods');
     new PopupPaymentShippingMethods(this.paymentForm, this.lastRequestedInfo, this.shippingOption).addEventListener('finish', (option) => {
       this.shippingOption = option;
@@ -205,7 +209,7 @@ export class PaymentCheckoutController {
     if(this.isReceipt) return this.close('paid');
     if(this.snapshot.terms && !this.snapshot.termsAccepted) return false;
     if(backend.model.payment.isShippingAddressRequested(this.invoice) && !this.lastRequestedInfo) return this.chooseShipping();
-    if(backend.model.payment.isShippingAddressRequested(this.invoice) && !this.shippingOption && this.lastRequestedInfo?.shipping_options) return this.chooseShippingMethod();
+    if(backend.model.payment.isShippingAddressRequested(this.invoice) && !this.shippingOption && backend.model.payment.validatedInfoDetails(this.lastRequestedInfo)?.shippingOptions) return this.chooseShippingMethod();
     const missing = backend.model.payment.isNameRequested(this.invoice) && !this.savedInfo?.name ? 'name' : backend.model.payment.isEmailRequested(this.invoice) && !this.savedInfo?.email ? 'email' : backend.model.payment.isPhoneRequested(this.invoice) && !this.savedInfo?.phone ? 'phone' : undefined;
     if(missing) return this.chooseShipping(missing);
     if(!this.previousCardDetails && !this.lastTmpPassword) {
@@ -216,9 +220,10 @@ export class PaymentCheckoutController {
         this.passwordState = undefined;
         this.lastTmpPassword = tmpPassword;
         void this.submit();
+        const tmpDetails = backend.model.payment.temporaryPasswordDetails(tmpPassword);
         window.setTimeout(() => {
           if(this.lastTmpPassword === tmpPassword) this.lastTmpPassword = undefined;
-        }, Math.max(0, tmpPassword.valid_until - Math.floor(Date.now() / 1000) - 5) * 1000);
+        }, Math.max(0, tmpDetails.validUntil - Math.floor(Date.now() / 1000) - 5) * 1000);
       });
       return false;
     }
@@ -227,7 +232,7 @@ export class PaymentCheckoutController {
       backend.model.input.paymentCredentials({
         kind: PaymentCredentialsKind.SAVED,
         id: this.savedCredentials.id,
-        tmpPassword: this.lastTmpPassword.tmp_password
+        tmpPassword: backend.model.payment.temporaryPasswordDetails(this.lastTmpPassword).tmpPassword
       }) :
       backend.model.input.paymentCredentials({
         kind: PaymentCredentialsKind.NEW,
@@ -236,7 +241,14 @@ export class PaymentCheckoutController {
       });
     try {
       this.result = 'pending';
-      const paymentResult = await backend.payments.sendPaymentForm({invoice: this.inputInvoice, formId: this.paymentForm.form_id, requestedInfoId: this.lastRequestedInfo?.id, shippingOptionId: this.shippingOption?.id, credentials, tipAmount: this.tipAmount});
+      const paymentResult = await backend.payments.sendPaymentForm({
+        invoice: this.inputInvoice,
+        formId: this.formDetails.formId,
+        requestedInfoId: backend.model.payment.validatedInfoDetails(this.lastRequestedInfo)?.id,
+        shippingOptionId: this.shippingOption?.id,
+        credentials,
+        tipAmount: this.tipAmount
+      });
       if(backend.model.payment.resultKind(paymentResult) === PaymentResultKind.COMPLETED) return this.close('paid');
       await this.verify(paymentResult.url, !backend.model.media.extendedMedia(this.options.message?.media));
       return true;

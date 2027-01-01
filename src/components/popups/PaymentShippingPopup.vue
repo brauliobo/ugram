@@ -18,22 +18,22 @@ import Select from '@/vue/common/inputs/Select.vue';
 const props = defineProps({controller: {type: Object, required: true}, popupProps: {type: Object, required: true}});
 const i18n = createI18nAdapter();
 const languageVersion = ref(0);
-const invoice = computed(() => props.popupProps.paymentForm?.invoice || {});
-const saved = computed(() => props.popupProps.paymentForm?.saved_info || {});
+const invoice = computed(() => props.popupProps.paymentForm.invoice);
+const saved = computed(() => props.popupProps.savedInfo || backend.model.payment.requestedInfoDetails(backend.model.payment.formDetails(props.popupProps.paymentForm).savedInfo));
 const countries = computed(() => (I18n.countriesList || []).filter((item) => !backend.model.auth.isCountryHidden(item)));
 const countryOptions = computed(() => countries.value.map((item) => ({
   value: item.iso2,
   label: backend.model.auth.countryLabel(item)
 })));
-const name = ref(saved.value.name || '');
-const email = ref(saved.value.email || '');
-const phone = ref(saved.value.phone || '');
-const street1 = ref(saved.value.shipping_address?.street_line1 || '');
-const street2 = ref(saved.value.shipping_address?.street_line2 || '');
-const city = ref(saved.value.shipping_address?.city || '');
-const state = ref(saved.value.shipping_address?.state || '');
-const country = ref(saved.value.shipping_address?.country_iso2 || '');
-const postcode = ref(saved.value.shipping_address?.post_code || '');
+const name = ref(saved.value?.name || '');
+const email = ref(saved.value?.email || '');
+const phone = ref(saved.value?.phone || '');
+const street1 = ref(saved.value?.shippingAddress?.streetLine1 || '');
+const street2 = ref(saved.value?.shippingAddress?.streetLine2 || '');
+const city = ref(saved.value?.shippingAddress?.city || '');
+const state = ref(saved.value?.shippingAddress?.state || '');
+const country = ref(saved.value?.shippingAddress?.countryIso2 || '');
+const postcode = ref(saved.value?.shippingAddress?.postCode || '');
 const save = ref(true);
 const submitting = ref(false);
 const error = ref();

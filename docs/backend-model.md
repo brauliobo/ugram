@@ -667,6 +667,12 @@ What the interface reads from an entity by meaning. A value is undefined and a l
 | synthetic `starsTransaction` for gift/prize stars bubble | `backend.model.payment.buildGiftStarsTransaction` | TL `StarsTransaction` |
 | `starsTransactionPeer*` | `backend.model.payment.transactionPeerKind` | `TransactionPeerKind` |
 | `formatStarsAmount(amount, ton)` | `backend.model.payment.formatStarsAmount` | `number \| object` |
+| `paymentForm` / `paymentReceipt` details | `backend.model.payment.formDetails` | `{formId, invoice, providerPeerId, url, nativeProvider, nativeParams, savedInfo, savedCredentials, additionalMethods, shipping, tipAmount, credentialsTitle, title, description} \| undefined` |
+| `invoice` pricing/tip/terms fields | `backend.model.payment.invoiceDetails` | `{currency, prices, maxTipAmount, suggestedTipAmounts, termsUrl} \| undefined` |
+| `paymentRequestedInfo` fields | `backend.model.payment.requestedInfoDetails` | `{name, email, phone, shippingAddress} \| undefined` |
+| `payments.validatedRequestedInfo` fields | `backend.model.payment.validatedInfoDetails` | `{id, shippingOptions} \| undefined` |
+| `account.tmpPassword` | `backend.model.payment.temporaryPasswordDetails` | `{tmpPassword, validUntil} \| undefined` |
+| `inputInvoiceMessage.msg_id` | `backend.model.payment.invoiceMessageId` | `number \| undefined` |
 | `phoneCallRequested`, `phoneCallWaiting`, `phoneCallAccepted`, `phoneCall`, `phoneCallDiscarded`, `phoneCallEmpty` | `backend.model.call.kind` | `CallKind` |
 | `phoneCallDiscardReasonBusy`, `phoneCallDiscardReasonHangup`, `phoneCallDiscardReasonMissed`, `phoneCallDiscardReasonDisconnect` | `backend.model.call.discardReason` | `CallDiscardReason` |
 | `groupCall`, `groupCallDiscarded` | `backend.model.call.groupCallKind` | `GroupCallKind` |

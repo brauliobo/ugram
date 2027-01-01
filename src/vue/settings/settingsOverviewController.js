@@ -240,7 +240,7 @@ export function createSettingsOverviewController(options = {}) {
       if(paymentForm.invoice?.currency !== backend.constants.virtualCurrency && backend.model.payment.formKind(paymentForm) !== PaymentFormKind.STAR_GIFT) {
         throw new Error('This gift requires an external payment method');
       }
-      await backend.payments.sendStarsForm(invoice, paymentForm.form_id);
+      await backend.payments.sendStarsForm(invoice, backend.model.payment.formDetails(paymentForm).formId);
       if(disposed) return;
       publish({busy: false, view: undefined});
     }

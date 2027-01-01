@@ -9,7 +9,7 @@ export default class PopupPayment {
     let paymentForm = options.paymentForm;
     if(!paymentForm && !options.transaction && !options.noPaymentForm) {
       paymentForm = options.isReceipt ?
-        await backend.payments.getPaymentReceipt(options.message.peerId, backend.model.media.receiptMessageId(options.message.media) || options.inputInvoice.msg_id) :
+        await backend.payments.getPaymentReceipt(options.message.peerId, backend.model.media.receiptMessageId(options.message.media) || backend.model.payment.invoiceMessageId(options.inputInvoice)) :
         await backend.payments.getPaymentForm(options.inputInvoice);
     }
     const Constructor = options.noPaymentForm || options.transaction || options.giftAction ||

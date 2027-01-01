@@ -736,7 +736,13 @@ export const MODEL_SIGNATURES = {
     createDataJson: [],
     buildGiftStarsTransaction: [],
     subscriptionUntil: ['starsSubscription?'],
-    transactionSubscriptionPeriod: ['starsTransaction?']
+    transactionSubscriptionPeriod: ['starsTransaction?'],
+    formDetails: ['paymentForm|paymentReceipt?'],
+    invoiceDetails: ['invoice?'],
+    requestedInfoDetails: ['any?'],
+    validatedInfoDetails: ['any?'],
+    temporaryPasswordDetails: ['any?'],
+    invoiceMessageId: ['any?']
   },
 
   call: {

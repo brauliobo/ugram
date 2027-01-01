@@ -1,5 +1,6 @@
 <script setup>
 import {computed, onBeforeUnmount, ref} from 'vue';
+import backend from '@backend';
 import {createI18nAdapter} from '@/vue/adapters';
 import Icon from '@/vue/common/display/Icon.vue';
 import PopupLayout from '@/vue/common/layout/PopupLayout.vue';
@@ -9,14 +10,14 @@ import Stack from '@/vue/common/layout/Stack.vue';
 const props = defineProps({controller: {type: Object, required: true}, popupProps: {type: Object, required: true}});
 const i18n = createI18nAdapter();
 const languageVersion = ref(0);
-const paymentForm = computed(() => props.popupProps.paymentForm || {});
+const paymentForm = computed(() => props.popupProps.paymentForm);
 const savedCard = computed(() => props.popupProps.savedCard);
 const methods = computed(() => {
   const result = [{key: 'new-card', title: t('PaymentMethodNewCard'), checked: false, method: undefined}];
   if(savedCard.value) {
     result.push({key: 'saved-card', title: savedCard.value.title || savedCard.value.last4 || t('PaymentMethodSavedCard'), checked: true, method: undefined});
   }
-  for(const method of paymentForm.value.additional_methods || []) {
+  for(const method of backend.model.payment.formDetails(paymentForm.value).additionalMethods || []) {
     result.push({key: method.id || method.title, title: method.title || '', checked: false, method});
   }
   return result;

@@ -447,7 +447,8 @@ export const FEATURE_MODEL = {
       ],
       undefined: [
         'amountKind', 'formKind', 'receiptKind', 'resultKind', 'transactionPeerKind', 'subscriptionUntil',
-        'transactionSubscriptionPeriod'
+        'transactionSubscriptionPeriod', 'formDetails', 'invoiceDetails', 'requestedInfoDetails',
+        'validatedInfoDetails', 'temporaryPasswordDetails', 'invoiceMessageId'
       ],
       build: ['formatStarsAmount', 'createDataJson', 'buildGiftStarsTransaction']
     },

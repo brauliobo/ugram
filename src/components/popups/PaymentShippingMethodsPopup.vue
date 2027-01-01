@@ -1,5 +1,6 @@
 <script setup>
 import {computed, onBeforeUnmount, ref} from 'vue';
+import backend from '@backend';
 import accumulate from '@helpers/array/accumulate';
 import {formatCurrencyPlain} from '@helpers/paymentsWrapCurrencyAmount';
 import {createI18nAdapter} from '@/vue/adapters';
@@ -13,7 +14,7 @@ import Radio from '@/vue/common/inputs/Radio.vue';
 const props = defineProps({controller: {type: Object, required: true}, popupProps: {type: Object, required: true}});
 const i18n = createI18nAdapter();
 const languageVersion = ref(0);
-const options = computed(() => props.popupProps.requestedInfo?.shipping_options || []);
+const options = computed(() => backend.model.payment.validatedInfoDetails(props.popupProps.requestedInfo)?.shippingOptions || []);
 const selectedId = ref(props.popupProps.shippingOption?.id || options.value[0]?.id);
 const currency = computed(() => props.popupProps.paymentForm?.invoice?.currency || '');
 

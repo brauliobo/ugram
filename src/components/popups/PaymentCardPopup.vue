@@ -32,16 +32,11 @@ const error = ref();
 const iframeHost = ref();
 let webView;
 
-const form = computed(() => props.popupProps.paymentForm || {});
+const form = computed(() => props.popupProps.paymentForm);
+const formDetails = computed(() => backend.model.payment.formDetails(form.value));
 const canSaveCredentials = computed(() => backend.model.payment.canSaveCredentials(form.value));
-const native = computed(() => ['stripe', 'smartglocal'].includes(form.value.native_provider) && !props.popupProps.method);
-const nativeParams = computed(() => {
-  try {
-    return JSON.parse(form.value.native_params?.data || '{}');
-  } catch{
-    return {};
-  }
-});
+const native = computed(() => ['stripe', 'smartglocal'].includes(formDetails.value.nativeProvider) && !props.popupProps.method);
+const nativeParams = computed(() => formDetails.value.nativeParams || {});
 const countries = computed(() => (I18n.countriesList || []).filter((item) => !backend.model.auth.isCountryHidden(item)));
 const countryOptions = computed(() => countries.value.map((item) => ({
   value: item.iso2,
@@ -111,7 +106,7 @@ function handleIframeSubmit(event) {
 
 onMounted(() => {
   if(!native.value) {
-    webView = createVerificationIframe({url: props.popupProps.method?.url || form.value.url});
+    webView = createVerificationIframe({url: props.popupProps.method?.url || formDetails.value.url});
     webView.addEventListener('payment_form_submit', handleIframeSubmit);
     iframeHost.value?.append(webView.iframe);
     webView.onMount();

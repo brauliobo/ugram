@@ -68,7 +68,7 @@ export default class PopupStarsPay {
       } else {
         const balance = await (isTon ? backend.payments.getStarsStatusTon() : backend.payments.getStarsStatus());
         if(bigInt(balance.balance.amount).lt(itemPrice)) throw makeError('BALANCE_TOO_LOW');
-        await backend.payments.sendStarsForm(this.inputInvoice, paymentForm?.form_id || backend.model.chatInvite.subscriptionFormId(this.chatInvite));
+        await backend.payments.sendStarsForm(this.inputInvoice, backend.model.payment.formDetails(paymentForm)?.formId || backend.model.chatInvite.subscriptionFormId(this.chatInvite));
       }
       this.result = 'paid';
       this.hide();

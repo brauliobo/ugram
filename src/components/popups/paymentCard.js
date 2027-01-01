@@ -34,9 +34,10 @@ export default class PopupPaymentCard {
   }
 
   async submit(data) {
-    const nativeParams = JSON.parse(this.paymentForm.native_params.data);
+    const formDetails = backend.model.payment.formDetails(this.paymentForm);
+    const nativeParams = formDetails.nativeParams;
     let token;
-    if(this.paymentForm.native_provider === 'stripe') {
+    if(formDetails.nativeProvider === 'stripe') {
       const url = new URL('https://api.stripe.com/v1/tokens');
       url.search = new URLSearchParams({
         'card[number]': data.cardNumber,
@@ -56,7 +57,7 @@ export default class PopupPaymentCard {
         }
       });
       token = await response.json();
-    } else if(this.paymentForm.native_provider === 'smartglocal') {
+    } else if(formDetails.nativeProvider === 'smartglocal') {
       const response = await fetch(nativeParams.tokenize_url || 'https://tgb.smart-glocal.com/cds/v1/tokenize/card', {
         method: 'POST',
         headers: {
