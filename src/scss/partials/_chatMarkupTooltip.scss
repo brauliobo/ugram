@@ -132,6 +132,7 @@
 
 .emoji-tone-picker {
 	width: var(--ds-size-200);
+	z-index: calc(var(--ds-z-menu) + 1);
 	background: var(--menu-background-color);
 	backdrop-filter: var(--menu-backdrop-filter);
 	box-shadow: var(--menu-box-shadow);
