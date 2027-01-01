@@ -1,6 +1,7 @@
 import {
   addMembers,
   adminRights,
+  assertChannelLimit,
   canAdminister,
   canInvite,
   canViewParticipants,
@@ -347,12 +348,7 @@ export default {
   'channels.joinChannel'({channel}, context) {
     const {world, me, server, error} = context;
     const chat = channelOf(context, channel);
-    if(world.maxChannels !== undefined) {
-      const joined = [...world.chats.values()].filter((c) => !c.deleted && isChannel(c) && c.members.has(me)).length;
-      if(joined >= world.maxChannels) {
-        throw error('CHANNELS_TOO_MUCH');
-      }
-    }
+    assertChannelLimit(world, me, error);
     if(chat.joinRequest) {
       addJoinRequest(world, chat, me);
       world.publish(chat.creatorId, pendingRequestsUpdate(chat));

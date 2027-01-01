@@ -1,6 +1,7 @@
 import {
   addMembers,
   adminRights,
+  assertChannelLimit,
   canAdminister,
   canInvite,
   createGroup,
@@ -380,7 +381,7 @@ export default {
       },
       title: chat.title,
       ...(chat.about && {about: chat.about}),
-      photo: {_: 'photoEmpty', id: 0},
+      photo: chat.fullPhoto ?? (chat.photo?._ === 'photo' ? chat.photo : {_: 'photoEmpty', id: 0}),
       participants_count: members.length,
       ...(members.length && {participants: members.slice(0, 3).map((id) => world.userView(me, id))}),
       color: 0,
@@ -408,11 +409,8 @@ export default {
       world.publish(chat.creatorId, pendingRequestsUpdate(chat));
       throw error('INVITE_REQUEST_SENT');
     }
-    if(isChannel(chat) && world.maxChannels !== undefined) {
-      const joined = [...world.chats.values()].filter((c) => !c.deleted && isChannel(c) && c.members.has(me)).length;
-      if(joined >= world.maxChannels) {
-        throw error('CHANNELS_TOO_MUCH');
-      }
+    if(isChannel(chat)) {
+      assertChannelLimit(world, me, error);
     }
     group(chat);
     chat.members.add(me);
@@ -468,7 +466,7 @@ export default {
     const candidates = [...chat.members].filter((id) => id !== me);
     const candidateId = candidates.find((id) => !!adminRights(chat, id)) ?? candidates[0];
     if(!candidateId) {
-      throw error('USER_NOT_PARTICIPANT');
+      throw error('CHAT_ID_INVALID');
     }
     return world.userView(me, candidateId);
   },

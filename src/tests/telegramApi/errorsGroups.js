@@ -182,8 +182,7 @@ export const GROUP_ERRORS = {
   'messages.getFutureChatCreatorAfterLeave': {
     CHAT_ADMIN_REQUIRED: 400,
     CHAT_ID_INVALID: 400,
-    PEER_ID_INVALID: 400,
-    USER_NOT_PARTICIPANT: 400
+    PEER_ID_INVALID: 400
   },
   'channels.getParticipants': {
     CHANNEL_INVALID: 400,

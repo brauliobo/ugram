@@ -811,3 +811,13 @@ export function addMembers(world, chat, actorId, userIds) {
 
   return {missing, updates};
 }
+
+export function assertChannelLimit(world, userId, error) {
+  if(world.maxChannels === undefined) {
+    return;
+  }
+  const joined = [...world.chats.values()].filter((chat) => !chat.deleted && isChannel(chat) && chat.members.has(userId)).length;
+  if(joined >= world.maxChannels) {
+    throw error('CHANNELS_TOO_MUCH');
+  }
+}
