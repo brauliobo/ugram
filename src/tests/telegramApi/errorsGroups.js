@@ -416,5 +416,32 @@ export const GROUP_ERRORS = {
     PASSWORD_HASH_INVALID: 400,
     SRP_ID_INVALID: 400,
     USER_NOT_PARTICIPANT: 400
+  },
+  'channels.deleteParticipantHistory': {
+    CHANNEL_INVALID: 400,
+    CHANNEL_PRIVATE: 400,
+    CHAT_ADMIN_REQUIRED: 400,
+    CHAT_WRITE_FORBIDDEN: 403,
+    PARTICIPANT_ID_INVALID: 400,
+    MSG_ID_INVALID: 400
+  },
+  'channels.reportSpam': {
+    CHANNEL_INVALID: 400,
+    CHAT_ADMIN_REQUIRED: 400,
+    MSG_ID_INVALID: 400,
+    USER_ID_INVALID: 400
+  },
+  'channels.getAdminLog': {
+    CHANNEL_INVALID: 400,
+    CHANNEL_PRIVATE: 406,
+    CHAT_ADMIN_REQUIRED: 403,
+    MSG_ID_INVALID: 400
+  },
+  'messages.deleteParticipantReaction': {PEER_ID_INVALID: 400},
+  'messages.deleteParticipantReactions': {PEER_ID_INVALID: 400},
+  'messages.reportReaction': {
+    MSG_ID_INVALID: 400,
+    PEER_ID_INVALID: 400,
+    USER_ID_INVALID: 400
   }
 };

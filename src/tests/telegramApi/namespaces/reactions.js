@@ -1,6 +1,8 @@
 import {peerUser} from '../world/entities';
+import {canAdminister} from '../world/groups';
 import {
   clearUnreadReactions,
+  removeParticipantReactions,
   hasUnreadReaction,
   isReactionAllowed,
   reactToMessage,
@@ -17,6 +19,17 @@ function chatForPeer(world, peer) {
   if(peer._ === 'peerChat') return world.chats.get(peer.chat_id);
   if(peer._ === 'peerChannel') return world.chats.get(peer.channel_id);
   return undefined;
+}
+
+function moderationTarget(peer, participant, world, me, error) {
+  const target = world.peerFromInput(me, peer, error);
+  const chat = chatForPeer(world, target);
+  if(!chat || !canAdminister(chat, me, 'delete_messages')) {
+    throw error('PEER_ID_INVALID');
+  }
+  const participantPeer = world.peerFromInput(me, participant, error);
+  const participantId = participantPeer.user_id ?? participantPeer.channel_id;
+  return {target, participantId};
 }
 
 export default {
@@ -198,5 +211,31 @@ export default {
 
   'messages.getAvailableEffects'({hash}, {world}) {
     return hash === world.effects.hash ? {_: 'messages.availableEffectsNotModified'} : world.effects;
+  },
+
+  'messages.deleteParticipantReaction'({peer, msg_id, participant}, {world, me, server, error}) {
+    const {target, participantId} = moderationTarget(peer, participant, world, me, error);
+    const message = world.message(me, target, msg_id);
+    if(!message) return server.updates(me, []);
+    const update = removeParticipantReactions(world, me, target, message, participantId);
+    return server.updates(me, update ? [update] : []);
+  },
+
+  'messages.deleteParticipantReactions'({peer, participant}, {world, me, error}) {
+    const {target, participantId} = moderationTarget(peer, participant, world, me, error);
+    for(const message of world.history(me, target)) {
+      removeParticipantReactions(world, me, target, message, participantId);
+    }
+    return true;
+  },
+
+  'messages.reportReaction'({peer, id, reaction_peer}, {world, me, error}) {
+    const target = world.peerFromInput(me, peer, error);
+    const message = world.message(me, target, id);
+    if(!message) throw error('MSG_ID_INVALID');
+    const participantPeer = world.peerFromInput(me, reaction_peer, error);
+    world.reportedReactions ??= [];
+    world.reportedReactions.push({by: me, peer: target, msgId: id, reactionPeer: participantPeer});
+    return true;
   }
 };

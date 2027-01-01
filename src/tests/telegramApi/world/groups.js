@@ -1,3 +1,4 @@
+import {recordAdminLog} from './adminLog.js';
 import {peerUser} from './entities.js';
 import {mediaOf} from './media.js';
 
@@ -490,6 +491,13 @@ export function editChannelBanned(world, chat, actorId, userId, bannedRights) {
   };
   ++chat.pts;
   chat.log.push(update);
+  if(isChannel(chat)) {
+    recordAdminLog(world, chat, actorId, {
+      _: 'channelAdminLogEventActionParticipantToggleBan',
+      prev_participant: prevParticipant ?? {_: 'channelParticipantLeft', peer: peerUser(userId)},
+      new_participant: newParticipant
+    });
+  }
   chat.members.forEach((memberId) => world.publish(memberId, update));
   world.publish(userId, update);
   return [update, {_: 'updateChannel', channel_id: chat.id}];
@@ -562,6 +570,13 @@ export function editChannelAdmin(world, chat, actorId, userId, adminRightsObj, r
   };
   ++chat.pts;
   chat.log.push(update);
+  if(isChannel(chat)) {
+    recordAdminLog(world, chat, actorId, {
+      _: 'channelAdminLogEventActionParticipantToggleAdmin',
+      prev_participant: prevParticipant ?? {_: 'channelParticipantLeft', peer: peerUser(userId)},
+      new_participant: newParticipant
+    });
+  }
   chat.members.forEach((memberId) => world.publish(memberId, update));
   return [update, {_: 'updateChannel', channel_id: chat.id}];
 }
@@ -676,10 +691,17 @@ export function updatePaidMessagesPrice(world, chat, stars, broadcastAllowed) {
 
 export function editChatTitle(world, chat, actorId, nextTitle) {
   group(chat);
+  const prevTitle = chat.title;
   chat.title = nextTitle;
   const update = isChannel(chat) ? {_: 'updateChannel', channel_id: chat.id} : {_: 'updateChat', chat_id: chat.id};
   if(chat.kind === 'group') {
     ++chat.version;
+  } else {
+    recordAdminLog(world, chat, actorId, {
+      _: 'channelAdminLogEventActionChangeTitle',
+      prev_value: prevTitle,
+      new_value: nextTitle
+    });
   }
   chat.members.forEach((memberId) => world.publish(memberId, update));
   if(chat.kind === 'community') {

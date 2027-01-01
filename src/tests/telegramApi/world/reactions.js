@@ -247,6 +247,10 @@ export function reactToMessage(world, userId, peer, msgId, nextReactions, {unrea
   const updated = [...retained, ...added];
   reactionsOf(world).messages.set(message.uid, updated);
 
+  return publishReactions(world, userId, peer, message);
+}
+
+function publishReactions(world, userId, peer, message) {
   const recipients = world.isChannel(peer) ?
     [...world.chats.get(peer.channel_id).members] :
     world.recipients(userId, peer).map(([id]) => id);
@@ -359,6 +363,14 @@ export function togglePaidReactionPrivacyOnMessage(world, userId, peer, msgId, p
     entry.peer = resolved.peer;
   }
   return true;
+}
+
+export function removeParticipantReactions(world, userId, peer, message, participantId) {
+  const {messages} = reactionsOf(world);
+  const entries = messages.get(message.uid);
+  if(!entries?.some((entry) => entry.userId === participantId)) return;
+  messages.set(message.uid, entries.filter((entry) => entry.userId !== participantId));
+  return publishReactions(world, userId, peer, message);
 }
 
 export {peerKey};

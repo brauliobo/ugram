@@ -1,4 +1,5 @@
 import {adminRights, canAdminister, fullFields} from '../world/groups';
+import {deleteChannelMessages} from '../world/adminLog';
 import {channelOf} from './channelsGroups';
 
 export default {
@@ -68,7 +69,9 @@ export default {
   },
 
   'channels.deleteMessages'({channel, id}, context) {
-    const {pts, ptsCount} = context.world.deleteFromChannel(channelOf(context, channel).id, id);
+    const {world, me} = context;
+    const chat = channelOf(context, channel);
+    const {pts, ptsCount} = deleteChannelMessages(world, chat, me, id);
     return {_: 'messages.affectedMessages', pts, pts_count: ptsCount};
   },
 

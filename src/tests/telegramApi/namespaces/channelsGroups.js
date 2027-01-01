@@ -1,3 +1,4 @@
+import {deleteChannelMessages, queryAdminLogs} from '../world/adminLog';
 import {
   addMembers,
   adminRights,
@@ -420,5 +421,52 @@ export default {
     const update = {_: 'updateChannel', channel_id: chat.id};
     members.forEach((id) => id !== me && world.publish(id, update));
     return server.updates(me, [update]);
+  },
+
+  'channels.deleteParticipantHistory'({channel, participant}, context) {
+    const {world, me, error} = context;
+    const chat = channelOf(context, channel);
+    if(!canAdminister(chat, me, 'delete_messages')) {
+      throw error('CHAT_ADMIN_REQUIRED');
+    }
+    const target = world.peerFromInput(me, participant, error);
+    const participantId = target.user_id ?? target.channel_id;
+    const ids = chat.messages.filter((message) => message.fromId === participantId).map((message) => message.id);
+    const {pts, ptsCount} = deleteChannelMessages(world, chat, me, ids);
+    return {_: 'messages.affectedHistory', pts, pts_count: ptsCount, offset: 0};
+  },
+
+  'channels.reportSpam'({channel, participant, id}, context) {
+    const {world, me, error} = context;
+    const chat = channelOf(context, channel);
+    const target = world.peerFromInput(me, participant, error);
+    if(!canAdminister(chat, me, 'delete_messages')) throw error('CHAT_ADMIN_REQUIRED');
+    chat.reportedSpam ??= [];
+    chat.reportedSpam.push({by: me, participant: target, id});
+    return true;
+  },
+
+  'channels.getAdminLog'({channel, q, events_filter, admins, max_id, min_id, limit}, context) {
+    const {world, me, error} = context;
+    const chat = channelOf(context, channel);
+    if(!adminRights(chat, me)) {
+      throw error('CHAT_ADMIN_REQUIRED');
+    }
+    const adminIds = admins ? admins.map((input) => userIdOf(context, input)) : undefined;
+    const events = queryAdminLogs(world, chat, {q, eventsFilter: events_filter, adminIds, maxId: max_id, minId: min_id, limit});
+    const extraPeers = [];
+    for(const event of events) {
+      if(event.user_id) extraPeers.push(peerUser(event.user_id));
+      const {action} = event;
+      if(action?.prev_participant?.user_id) extraPeers.push(peerUser(action.prev_participant.user_id));
+      if(action?.new_participant?.user_id) extraPeers.push(peerUser(action.new_participant.user_id));
+      if(action?.prev_invite?.admin_id) extraPeers.push(peerUser(action.prev_invite.admin_id));
+      if(action?.new_invite?.admin_id) extraPeers.push(peerUser(action.new_invite.admin_id));
+    }
+    return {
+      _: 'channels.adminLogResults',
+      events,
+      ...world.peersIn(me, chat.peer, events, extraPeers)
+    };
   }
 };
