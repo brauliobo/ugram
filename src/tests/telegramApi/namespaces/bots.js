@@ -33,6 +33,13 @@ function login({peer, msg_id, button_id, url}, {world, me, error}) {
 }
 
 export default {
+  'bots.getRequestedWebViewButton'({bot, webapp_req_id}, {world, me, error}) {
+    const user = getBotUser(world, me, bot, error, 'BOT_ID_INVALID');
+    const button = user.chatRequests?.get(webapp_req_id);
+    if(!button) throw error('WEBAPP_REQ_ID_INVALID');
+    return button;
+  },
+
   'bots.canSendMessage'({bot}, {world, me, error}) {
     const user = getBotUser(world, me, bot, error, 'BOT_INVALID');
     return world.users.get(me).writeAccessBots.has(user.id);

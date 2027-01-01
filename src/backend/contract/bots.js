@@ -16,6 +16,7 @@ export const botsContract = defineDomainContract({
     getBotRecommendations: query({feature: 'bots.miniApps'}),
     getInlineResults: query({feature: 'bots.inline'}),
     getPopularAppBots: query({feature: 'bots.miniApps'}),
+    getChatRequest: query({feature: 'bots.miniApps'}),
     getPreparedMessage: query({feature: 'bots.inline'}),
     invokeWebViewCustomMethod: command({feature: 'bots.miniApps'}),
     prolongWebView: command({feature: 'bots.miniApps'}),

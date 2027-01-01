@@ -14,6 +14,7 @@ export const botsBindings = Object.freeze({
   getBotRecommendations: ['appBotsManager', 'getBotRecommendations'],
   getInlineResults: ['appInlineBotsManager', 'getInlineResults', ({peerId, botId, query, offset, geo}) => [peerId, botId, query, offset, geo]],
   getPopularAppBots: ['appAttachMenuBotsManager', 'getPopularAppBots'],
+  getChatRequest: ['appAttachMenuBotsManager', 'getRequestedWebViewButton'],
   getPreparedMessage: ['appBotsManager', 'getPreparedMessage'],
   invokeWebViewCustomMethod: ['appAttachMenuBotsManager', 'invokeWebViewCustomMethod', ({botId, customMethod, params}) => [botId, customMethod, params]],
   prolongWebView: ['appAttachMenuBotsManager', 'prolongWebView'],
