@@ -84,7 +84,7 @@ export default async function showCollectibleInfoPopup(options) {
       phone,
       formatted,
       ownerElement: owner.element,
-      purchaseDate: formatFullSentTime(info.purchase_date, false, true),
+      purchaseDate: formatFullSentTime(info.purchase_date, false, true).textContent,
       cryptoAmount: wrapAmount(info.crypto_amount, info.crypto_currency),
       fiat,
       url: info.url,

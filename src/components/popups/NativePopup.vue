@@ -228,7 +228,6 @@ onBeforeUnmount(() => {
   --popup-width: var(--ds-size-420);
   --popup-max-width: var(--ds-size-420);
   --popup-border-radius: var(--ds-radius-xl);
-  z-index: 100;
   padding: var(--ds-space-4);
 
   &.has-layout-component {
