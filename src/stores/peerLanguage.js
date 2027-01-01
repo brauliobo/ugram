@@ -4,8 +4,8 @@ import I18n from '@lib/langPack';
 import {createAppSettingsContract} from '@lib/appSettingsContract';
 
 // https://core.telegram.org/api/translation
-export const MIN_TOTAL_PROCESSED_MESSAGES = 8;
-export const MIN_FOREIGN_PERCENTAGE = 0.65;
+const MIN_TOTAL_PROCESSED_MESSAGES = 8;
+const MIN_FOREIGN_PERCENTAGE = 0.65;
 
 function haveSameArray(a, b) {
   if(a === b) return true;
@@ -64,7 +64,8 @@ function createDefaultSources() {
   };
 }
 
-export function createPeerLanguageController(sources = createDefaultSources()) {
+function createPeerLanguageController() {
+  const sources = createDefaultSources();
   const peerStates = new Map();
   const peerListeners = new Map();
   let started = false;
@@ -149,7 +150,7 @@ export function createPeerLanguageController(sources = createDefaultSources()) {
       }
       // * a chat is in the language the others write in: one's own messages, translated as theirs are, say nothing of it
       // * (a channel's posts are the channel's, whoever wrote them)
-      const myId = sources.getMyId ? sources.getMyId() : backend.session.peekMyId();
+      const myId = sources.getMyId();
       if(backend.model.message.isOwn(targetMessage, myId) && !backend.model.message.isPost(targetMessage)) {
         return;
       }

@@ -20,7 +20,7 @@ function createDefaultSources(peerId) {
   };
 }
 
-export function createPeerTranslationController(peerId, sources = createDefaultSources(peerId)) {
+function createPeerTranslationController(peerId, sources) {
   let started = false;
   let subscriberCount = 0;
   let unsubscribeSources = [];
@@ -72,7 +72,7 @@ export function createPeerTranslationController(peerId, sources = createDefaultS
     unsubscribeSources.forEach((unsubscribe) => unsubscribe());
     unsubscribeSources = [];
     started = false;
-    sources.onIdle?.();
+    sources.onIdle();
   };
   const start = () => {
     if(started) {
