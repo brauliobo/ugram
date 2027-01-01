@@ -85,9 +85,14 @@ export class CallPeer {
     this.hangUp({reason: 'phoneCallDiscardReasonBusy'});
   }
 
-  /** The next state of the call with this constructor, past or future. */
+  /** The state of the current call with this constructor, past or future. */
   state(constructor) {
-    return this.updates.next((call) => call._ === constructor);
+    return this.updates.next((call) => call._ === constructor && call.id === this.call?.id);
+  }
+
+  /** The app calls this side; `ring` is the other direction. */
+  incoming() {
+    return this.updates.next((call) => call._ === 'phoneCallRequested');
   }
 
   receive(update) {
