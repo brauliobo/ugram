@@ -47,6 +47,7 @@ export const accountBindings = Object.freeze({
     ]
   })],
   recordPremiumSelection: ['appAccountManager', 'saveAppLog', () => premiumEvent('accept', {_: 'jsonNull'})],
+  setNotificationLockDelay: ['appAccountManager', 'updateDeviceLocked'],
   acceptUrlAuth: ['appSeamlessLoginManager', 'acceptUrlAuth', ({url, peerId, messageId, buttonId, allowWrite, matchCode}) => [url, peerId, messageId, buttonId, allowWrite, matchCode]],
   updateSessionSettings: ['appAccountManager', 'changeAuthorizationSettings'],
   confirmSession: ['appAccountManager', 'confirmUnconfirmedAuthorization'],

@@ -89,11 +89,7 @@ export class PushSingleManager {
             no_muted: true
         };
         const promises = accounts.map(async({ managers }, idx) => {
-            return managers.apiManager.invokeApi('account.registerDevice', Object.assign(Object.assign({}, params), { secret: keys[idx].key })); /* .then(() => {
-              return managers.apiManager.invokeApi('account.updateDeviceLocked', {
-                period: 5
-              });
-            }); */
+            return managers.apiManager.invokeApi('account.registerDevice', Object.assign(Object.assign({}, params), { secret: keys[idx].key }));
         });
         await Promise.all(promises);
         if (this.registeredDevice !== tokenData) {

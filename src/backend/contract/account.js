@@ -18,6 +18,7 @@ export const accountContract = defineDomainContract({
     invalidateSharedCodes: command({feature: 'account.loginProtection'}),
     recordPremiumView: command({feature: 'account.premiumEvents'}),
     recordPremiumSelection: command({feature: 'account.premiumEvents'}),
+    setNotificationLockDelay: command({feature: 'account.deviceLock'}),
     acceptUrlAuth: command({feature: 'account.webAuth'}),
     updateSessionSettings: command({feature: 'account.sessions'}),
     confirmSession: command({feature: 'account.sessions'}),

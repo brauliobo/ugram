@@ -284,6 +284,11 @@ export default {
     return true;
   },
 
+  'account.updateDeviceLocked'({period}, {session}) {
+    session.notificationLockDelay = period;
+    return true;
+  },
+
   'account.getAccountTTL'(_, {world, me}) {
     const account = world.account(me);
     account.inactivityDays ??= 730;

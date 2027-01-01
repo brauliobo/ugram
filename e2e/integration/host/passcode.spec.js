@@ -29,6 +29,9 @@ test('enables passcode, locks across two tabs, stays locked on reload, and unloc
 
   // Enable passcode on Tab 1 through Settings -> Privacy and Security -> Passcode Lock.
   await enablePasscode(page);
+  await page.getByTestId('passcode-lock-auto-lock').click();
+  await page.locator('[data-testid=passcode-auto-lock-option][data-value="5"]').click();
+  await telegram.request('account.updateDeviceLocked', ({period}) => period === 300);
   await page.getByRole('navigation', {name: 'Main navigation'}).getByRole('button', {name: 'Chats'}).click();
   await expect(page.locator('.sidebar-lock-button')).toBeVisible();
 
@@ -69,6 +72,7 @@ test('enables passcode, locks across two tabs, stays locked on reload, and unloc
   const reload1 = page.waitForNavigation({waitUntil: 'domcontentloaded'});
   const reload2 = page2.waitForNavigation({waitUntil: 'domcontentloaded'});
   await page.locator('.sidebar-lock-button').click();
+  await telegram.request('account.updateDeviceLocked', ({period}) => period === 1);
   await Promise.all([reload1, reload2]);
   await expect(page.locator('[data-testid="passcode-lock-screen"]')).toBeVisible();
   await page2.bringToFront();
