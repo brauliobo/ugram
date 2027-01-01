@@ -170,7 +170,7 @@ export const chatParticipants = (chat) => ({
 });
 
 export function botInfoView(user) {
-  if(!user?.bot) return undefined;
+  if(!user.bot || !(user.botInfo || user.botMenuButton)) return undefined;
   return {
     _: 'botInfo',
     pFlags: {},
@@ -186,11 +186,10 @@ export function botInfoView(user) {
   };
 }
 
-export function chatBotInfos(world, chat) {
+function chatBotInfos(world, chat) {
   return [...chat.members]
-  .map((userId) => world.users.get(userId))
-  .filter((user) => user?.bot && (user.botInfo || user.botMenuButton))
-  .map(botInfoView);
+  .map((userId) => botInfoView(world.users.get(userId)))
+  .filter(Boolean);
 }
 
 /** The `full_chat` fields that depend on who asks. */
