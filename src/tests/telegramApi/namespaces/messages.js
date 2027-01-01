@@ -230,6 +230,11 @@ export default {
     return {_: 'messages.messageViews', views, chats: [], users: []};
   },
 
+  'messages.getSponsoredMessages'({peer}, context) {
+    peerOf(context, peer);
+    return {_: 'messages.sponsoredMessagesEmpty'};
+  },
+
   'messages.getInlineBotResults'({bot, peer, query, offset}, {world, me, error}) {
     const botPeer = world.peerFromInput(me, bot, error);
     if(peer && peer._ !== 'inputPeerEmpty') {
