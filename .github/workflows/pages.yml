@@ -39,14 +39,27 @@ jobs:
       - name: Lint and check file limits
         run: pnpm lint && pnpm run check-file-lines
 
-      - name: Run core routing & cold-start tests
-        run: pnpm exec vitest run src/tests/appRouter.test.js src/tests/overlayNavigation.test.js src/tests/avatarHeroTransition.test.js src/tests/idleSuspension.test.js src/ugram/coldStartSnapshot.test.js
+      - name: Install Chromium for integration tests
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Verify navigation, startup and Android updates
+        run: >-
+          pnpm run test:files
+          src/tests/integration/openChat.test.js
+          src/tests/integration/host/caches.test.js
+          src/tests/integration/avatarPreview.test.js
+          e2e/integration/shell/resizeOverlays.spec.js
+          e2e/integration/shell/idleMultiTab.spec.js
+          e2e/integration/shell/warmCacheReload.spec.js
+          e2e/integration/host/androidUpdate.spec.js
 
       - name: Build production bundle
         run: NO_SOURCEMAP=1 pnpm run build
 
       - name: Verify GitHub Pages SPA artifacts
-        run: test -f dist/index.html && test -f dist/404.html && test -f dist/.nojekyll
+        run: >-
+          test -f dist/index.html && test -f dist/404.html && test -f dist/.nojekyll &&
+          test -f dist/android-assets.json && test -f dist/sw-android.js
 
       - name: Configure Pages
         uses: actions/configure-pages@v5

@@ -20,6 +20,7 @@ import {createAppURLForAccount} from '@lib/accounts/createAppURLForAccount';
 import DeferredIsUsingPasscode from '@lib/passcode/deferredIsUsingPasscode';
 import Modes from '@config/modes';
 import {getNavigationPort} from '@lib/uiHostPort';
+import {androidWorker, isAndroidHost} from '@/ugram/androidUpdate';
 import {getAppBasePath} from '@helpers/appRouter';
 import {
   THREADED_WORKER_PROTOCOL_QUERY_PARAM,
@@ -107,11 +108,13 @@ export const workerMethods = {
   },
 
   _registerServiceWorker() {
-    const workerURL = new URL(ServiceWorkerURL, location.href);
-    if(import.meta.env.APP_ASSETS) workerURL.searchParams.set('build', new URL(import.meta.url).pathname);
+    const android = import.meta.env.APP_ASSETS && isAndroidHost();
+    const workerURL = android ? new URL(getAppBasePath() + androidWorker, location.origin) :
+      new URL(ServiceWorkerURL, location.href);
+    if(import.meta.env.APP_ASSETS && !android) workerURL.searchParams.set('build', new URL(import.meta.url).pathname);
     navigator.serviceWorker.register(
       workerURL.href,
-      {type: 'module', scope: './'}
+      {type: 'module', scope: android ? getAppBasePath() : './'}
     ).then((registration) => {
       if(!registration) {
         return;

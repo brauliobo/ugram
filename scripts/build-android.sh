@@ -18,8 +18,8 @@ fi
 
 export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$PATH"
 
-if [ ! -f "$DIST_DIR/index.html" ]; then
-  echo "[build-android] dist/index.html not found; running read-only web build..."
+if [ ! -f "$DIST_DIR/index.html" ] || [ ! -f "$DIST_DIR/sw-android.js" ] || [ ! -f "$DIST_DIR/android-assets.json" ]; then
+  echo "[build-android] Incomplete web build; running read-only web build..."
   (cd "$ROOT_DIR" && NO_SOURCEMAP=1 pnpm run build)
 fi
 

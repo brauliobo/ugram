@@ -1,8 +1,9 @@
+import {androidUpdatePath, androidWorker, isAndroidHost, isNewerBuild, pagesBase} from '@/ugram/androidUpdate';
 import {appAssetCache} from '@lib/constants';
 import {getAppBasePath} from '@helpers/appRouter';
 import {toastNew} from '@components/toast';
 
-export const REMOTE_VERSION_MANIFEST_URL = 'https://brauliobo.github.io/ugram/version.json';
+export const REMOTE_VERSION_MANIFEST_URL = pagesBase + 'version.json';
 export const DEFAULT_RELEASES_URL = 'https://github.com/brauliobo/ugram/releases';
 export const UPDATE_CHECK_INTERVAL_MS = 1800e3; // 30 minutes
 export const INITIAL_UPDATE_CHECK_DELAY_MS = 15000;
@@ -18,7 +19,7 @@ function isValidVersionManifest(data) {
 
 async function fetchJsonManifest(url) {
   try {
-    const res = await fetch(url, {cache: 'no-cache'});
+    const res = await fetch(url, {cache: 'no-store', redirect: 'error'});
     if(!res || !res.ok || res.status !== 200) {
       return null;
     }
@@ -40,7 +41,7 @@ export function detectUpdatePlatform() {
   if(typeof window.ugramDesktop?.updater?.check === 'function') {
     return 'electron';
   }
-  if(window.__ugramAndroidBridge) {
+  if(isAndroidHost()) {
     return 'android';
   }
   return 'web';
@@ -95,7 +96,8 @@ export function createUgramUpdateController({onUpdateAvailable} = {}) {
       return {available: false};
     }
 
-    const available = remote.commit.toLowerCase() !== local.commit.toLowerCase();
+    const available = platform === 'android' ? isNewerBuild(local, remote) :
+      remote.commit.toLowerCase() !== local.commit.toLowerCase();
     const result = {
       available,
       platform,
@@ -134,15 +136,23 @@ export function createUgramUpdateController({onUpdateAvailable} = {}) {
       }
 
       if(platform === 'android') {
-        const url = latestUpdate?.apkUrl || latestUpdate?.releaseUrl || DEFAULT_RELEASES_URL;
-        if(typeof window.__ugramAndroidBridge?.installUpdate === 'function') {
-          window.__ugramAndroidBridge.installUpdate(url);
-        } else if(typeof window.__ugramAndroidBridge?.openExternal === 'function') {
-          window.__ugramAndroidBridge.openExternal(url);
-        } else {
-          window.open(url, '_blank', 'noopener');
+        toastNew({langPackKey: 'Updating', langPackArguments: []});
+        try {
+          const base = getAppBasePath();
+          const worker = navigator.serviceWorker?.controller;
+          if(worker?.scriptURL !== new URL(base + androidWorker, location.origin).href || !latestUpdate) {
+            throw new Error('Android update worker unavailable');
+          }
+          const response = await fetch(base + androidUpdatePath, {method: 'POST', body: latestUpdate.latestCommit});
+          if(!response.ok) throw new Error('Failed to install Android web build');
+          location.reload();
+          return {ok: true, action: 'reloaded_android'};
+        } catch(error) {
+          console.error(error);
+          toastNew({langPackKey: 'Error.AnError', langPackArguments: []});
+          void checkForUpdate();
+          return {ok: false, reason: 'update_failed'};
         }
-        return {ok: true, action: 'opened_android_update', url};
       }
 
       // Web / PWA / GitHub Pages: refresh Service Worker, clear app-build, and reload cleanly at app base path

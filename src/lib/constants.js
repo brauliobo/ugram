@@ -6,6 +6,7 @@ export const cachedVideoChunksStorageNames = [
 export const cachedFilesStorageName = 'cachedFiles';
 export const encryptedMediaStores = [cachedFilesStorageName, ...cachedVideoChunksStorageNames];
 export const appAssetCache = 'app-build';
+export const androidBuildPrefix = 'app-build-android-';
 export const HTTPHeaderNames = {
     cachedTime: 'Time-Cached',
     contentLength: 'Content-Length',

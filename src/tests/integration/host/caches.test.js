@@ -6,11 +6,12 @@ it('drops legacy media and obsolete build caches when opening Settings', async()
   expect(await cache.match('/host-caches-probe.bin')).toBeDefined();
 
   await globalThis.caches.open('old-build');
+  await globalThis.caches.open('app-build-android-123abcd');
   const {user} = await chatWithBob();
 
   await user.click('.sidebar-header .btn-menu-toggle');
   await user.click('.btn-menu.active .btn-menu-item', 'Settings');
   await user.click('[data-testid="settings-row-data"]');
   await user.see('[data-testid="storage-quota-clear-files"]');
-  expect(await globalThis.caches.keys()).toEqual([]);
+  expect(await globalThis.caches.keys()).toEqual(['app-build-android-123abcd']);
 });

@@ -1,6 +1,7 @@
 import {logger, LogTypes} from '@lib/logger';
 import {appAssetCache} from '@lib/constants';
-import {requestCache} from '@lib/serviceWorker/cache';
+import {androidWorker} from '@/ugram/androidUpdate';
+import {handleAndroidBuild, requestCache} from '@lib/serviceWorker/cache';
 import onStreamFetch, {toggleStreamInUse} from '@lib/serviceWorker/stream';
 import {closeAllNotifications, fillPushObject, onPing, onShownNotification, resetPushAccounts} from '@lib/serviceWorker/push';
 import CacheStorageController from '@lib/files/cacheStorage';
@@ -190,7 +191,9 @@ routeMediaStore(request => {
     return serviceMessagePort.invoke('mediaStore', request, false, client);
 });
 watchMtprotoOnDev({connectedWindows, onWindowConnected});
+const isAndroidWorker = ctx.location.pathname.endsWith('/' + androidWorker);
 const onFetch = (event) => {
+    if(isAndroidWorker && handleAndroidBuild(event)) return;
     // Web manifests must reach the network so installed PWA metadata can update.
     if(import.meta.env.APP_ASSETS &&
         !IS_SAFARI &&

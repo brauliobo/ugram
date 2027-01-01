@@ -4,6 +4,7 @@ import {cp, readdir, readFile, writeFile} from 'node:fs/promises';
 import {createRequire} from 'node:module';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {writeAndroidAssets} from './android-assets.mjs';
 import {checkFontAssets} from './check-font-assets.mjs';
 import {checkBundleMangling} from './check-bundle-mangling.mjs';
 
@@ -89,15 +90,18 @@ async function writeVersionManifest(targetDir) {
     webUrl: 'https://brauliobo.github.io/ugram/'
   };
   await writeFile(path.join(targetDir, 'version.json'), JSON.stringify(manifest, null, 2) + '\n', 'utf8');
+  return manifest;
 }
 
-const [copiedEntries, fontCount, bundleResult] = await Promise.all([
+const [copiedEntries, fontCount, bundleResult, , version] = await Promise.all([
   copyStaticPublicAssets(path.join(projectRoot, 'public'), outputDir),
   checkFontAssets(outputDir, projectRoot),
   checkBundleMangling(outputDir),
   writeGitHubPagesHelpers(outputDir),
   writeVersionManifest(outputDir)
 ]);
+
+await writeAndroidAssets(outputDir, version);
 
 console.log(`copied ${copiedEntries} static public asset root(s) into ${path.relative(projectRoot, outputDir) || 'dist'}`);
 console.log(`checked ${fontCount} production fonts and the tgico font face`);

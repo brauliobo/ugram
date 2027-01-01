@@ -1,5 +1,5 @@
 import {mediaPath, placeMedia} from '@lib/files/mediaPath';
-import {appAssetCache, cachedFilesStorageName, cachedVideoChunksStorageNames, oneWeekInSeconds} from '@lib/constants';
+import {androidBuildPrefix, appAssetCache, cachedFilesStorageName, cachedVideoChunksStorageNames, oneWeekInSeconds} from '@lib/constants';
 
 export const OUTBOX = 'outboxFiles';
 export const defaultLimit = 1024 ** 3;
@@ -244,7 +244,7 @@ export function upgradeMediaStorage() {
 async function migrateCaches() {
   if(!globalThis.caches) return;
   for(const name of await caches.keys()) {
-    if(name === appAssetCache) continue;
+    if(name === appAssetCache || name.startsWith(androidBuildPrefix)) continue;
     if(name === OUTBOX || name === OUTBOX + '_test') {
       const cache = await caches.open(name);
       for(const request of await cache.keys()) {
