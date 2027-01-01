@@ -66,24 +66,16 @@ export class CallsController extends EventListenerBase {
         }
         instance.onCallSignal(signal);
       }),
-      backend.events.on(BACKEND_EVENTS.CALL_ENDED, ({callId, reason, needsDebug}) => {
+      backend.events.on(BACKEND_EVENTS.CALL_ENDED, ({callId, reason, feedback}) => {
         const instance = this.instances.get(callId);
         if(!instance) {
           return;
-        }
-        if(needsDebug && backend.supports('calls.debugReport')) {
-          const debug = instance.getDebugInfo?.();
-          if(debug) {
-            void backend.calls.sendDebugReport({callId, report: debug}).catch((error) => {
-              this.log.warn('sendDebugReport', error);
-            });
-          }
         }
         if(reason === CallDiscardReason.MIGRATE_CONFERENCE && IS_CONFERENCE_CALL_SUPPORTED) {
           this.migrateToConference(instance);
           return;
         }
-        void instance.hangUp(reason, true);
+        void instance.hangUp(reason, true, feedback);
       }),
       backend.events.on(BACKEND_EVENTS.CALL_INCOMPATIBLE, ({callId, peerId}) => {
         void this.instances.get(callId)?.hangUp('disconnect');
@@ -116,7 +108,7 @@ export class CallsController extends EventListenerBase {
   }
 
   createCallInstance(options) {
-    const call = new CallInstance(Object.assign({}, options));
+    const call = new CallInstance({...options, requestRating: (request) => this.dispatchEvent('rating', request)});
     call.addEventListener('state', (state) => {
       const currentCall = this.currentCall;
       if(state === CALL_STATE.CLOSED) {

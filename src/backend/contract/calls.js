@@ -14,6 +14,7 @@ export const callsContract = defineDomainContract({
     decodeSignal: query({feature: 'calls', description: '[page] Decode provider data-channel payload into neutral WebRTC signal'}),
     // Optional 1:1 features
     sendDebugReport: command({feature: 'calls.debugReport', description: 'Upload post-call diagnostic fields; the provider names its own call'}),
+    rate: command({feature: 'calls.rating'}),
     clearHistory: command({feature: 'calls.history'}),
     getCallHistory: query({feature: 'calls.history'}),
     getCall: query({feature: 'calls.history'}),

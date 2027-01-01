@@ -1,4 +1,5 @@
 import {randomBytes} from 'node:crypto';
+import {mediaOf} from '../world/media';
 import {callsOf} from '../world/calls';
 
 function phoneCall({server, world, me}, call) {
@@ -54,6 +55,15 @@ export default {
   },
   'phone.saveCallDebug'({peer, debug}, context) {
     callOf(peer, context).debugReports.push(JSON.parse(debug.data));
+    return !callsOf(context.server).requestLog;
+  },
+  'phone.setCallRating'({peer, rating, comment}, context) {
+    callOf(peer, context).feedback = {rating, comment};
+    return context.server.updates(context.me, []);
+  },
+  'phone.saveCallLog'({peer, file}, context) {
+    const call = callOf(peer, context);
+    call.log = mediaOf(context.world).assembleUpload(context.me, file, context.error);
     return true;
   }
 };

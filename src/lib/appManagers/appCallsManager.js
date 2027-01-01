@@ -246,6 +246,7 @@ export class AppCallsManager extends AppManager {
             connection_id: '0'
         });
         this.apiUpdatesManager.processUpdateMessage(updates);
+        return updates.updates?.find((update) => update._ === 'updatePhoneCall' && update.phone_call.id === callId)?.phone_call;
     }
     // ===== TdE2E conference call MTProto methods =====
     //
