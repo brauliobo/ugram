@@ -286,6 +286,12 @@ const lang = {
     'ConnectionStatus.Reconnecting': 'Reconnecting...',
     'ConnectionStatus.TimedOut': 'Request timed out, %s',
     'ConnectionStatus.Waiting': 'Waiting for network...',
+    'SuggestContacts': 'Suggest Frequent Contacts',
+    'SuggestContactsAlert': 'Stop suggesting frequent contacts and delete your suggestion history?',
+    'SuggestContactsRemove': 'Remove from Frequent',
+    'DeleteSyncedContacts': 'Delete Synced Contacts',
+    'DeleteSyncedContactsAlert': 'Delete all %s synced contacts from this account? Contacts on your devices will stay there and may sync again.',
+    'DeleteSyncedContactsDone': 'Synced contacts deleted.',
     'Contacts.Count': {
         'one_value': '%d contact',
         'other_value': '%d contacts'

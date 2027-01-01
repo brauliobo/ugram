@@ -1,11 +1,62 @@
 <script setup>
-import {ref} from 'vue';
+import {onMounted, ref} from 'vue';
+import confirmationPopup, {isConfirmationCanceled} from '@components/confirmationPopup';
+import {toastNew} from '@components/toast';
 import backend from '@backend';
 import showPickUserPopup from '@components/popups/pickUser';
 
 defineProps({t: {type: Function, required: true}});
 const emit = defineEmits(['blocked', 'error']);
 const busy = ref(false);
+const contacts = backend.supports('contacts');
+const suggestions = ref();
+
+onMounted(async() => {
+  if(!contacts) return;
+  try {
+    suggestions.value = await backend.contacts.getSuggestionsEnabled();
+  } catch(error) {
+    emit('error', error);
+  }
+});
+
+async function run(action) {
+  busy.value = true;
+  try {
+    await action();
+  } catch(error) {
+    if(!isConfirmationCanceled(error)) emit('error', error);
+  } finally {
+    busy.value = false;
+  }
+}
+
+function toggleSuggestions() {
+  return run(async() => {
+    const enabled = !suggestions.value;
+    if(!enabled) await confirmationPopup({
+      descriptionLangKey: 'SuggestContactsAlert',
+      button: {langKey: 'Disable', isDanger: true}
+    });
+    await backend.contacts.setSuggestionsEnabled(enabled);
+    suggestions.value = enabled;
+  });
+}
+
+function deleteSynced() {
+  return run(async() => {
+    const count = await backend.contacts.getSyncedCount();
+    await confirmationPopup({
+      titleLangKey: 'DeleteSyncedContacts',
+      descriptionLangKey: 'DeleteSyncedContactsAlert',
+      descriptionLangArgs: [count],
+      button: {langKey: 'Delete', isDanger: true}
+    });
+    await backend.contacts.deleteSynced();
+    toastNew({langPackKey: 'DeleteSyncedContactsDone'});
+  });
+}
+
 const rows = [
   {title: 'CloseFriends', friends: true, enabled: backend.supports('stories') && backend.supports('contacts')},
   {title: 'Stories.HideFrom', stories: true, enabled: backend.supports('stories') && backend.supports('users.block')},
@@ -23,8 +74,7 @@ async function getBlocked(stories) {
 }
 
 async function editList({title, friends, stories = false}) {
-  busy.value = true;
-  try {
+  return run(async() => {
     const initial = friends ? await backend.contacts.getCloseFriends() : await getBlocked(stories);
     showPickUserPopup({
       titleLangKey: title,
@@ -46,16 +96,12 @@ async function editList({title, friends, stories = false}) {
       },
       onError: (error) => emit('error', error)
     });
-  } catch(error) {
-    emit('error', error);
-  } finally {
-    busy.value = false;
-  }
+  });
 }
 </script>
 
 <template lang="pug">
-.sidebar-left-section-container(v-if="rows.length" data-testid="contact-privacy")
+.sidebar-left-section-container(v-if="contacts || rows.length" data-testid="contact-privacy")
   .sidebar-left
     .sidebar-left-section
       .sidebar-left-section-content
@@ -68,4 +114,25 @@ async function editList({title, friends, stories = false}) {
         )
           .row-title-row.row-row
             .row-title {{ t(row.title) }}
+        label.row.no-subtitle.row-clickable.hover-effect(v-if="suggestions !== undefined")
+          .row-title-row.row-row
+            .row-title {{ t('SuggestContacts') }}
+            .row-title.row-title-right
+              .checkbox-field.checkbox-field-toggle
+                input.checkbox-field-input(
+                  type="checkbox"
+                  :checked="suggestions"
+                  :disabled="busy"
+                  :aria-label="t('SuggestContacts')"
+                  @click.prevent="toggleSuggestions"
+                )
+                .checkbox-toggle
+                  .checkbox-toggle-circle
+        button.row.no-subtitle.row-clickable.hover-effect.danger(
+          v-if="contacts"
+          :disabled="busy"
+          @click="deleteSynced"
+        )
+          .row-title-row.row-row
+            .row-title {{ t('DeleteSyncedContacts') }}
 </template>

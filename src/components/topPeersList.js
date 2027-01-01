@@ -1,6 +1,8 @@
 import {TopPeerCategory} from '@backend/model';
 import appDialogsManager from '@lib/appDialogsManager';
 import { createSearchGroup } from '@components/searchGroup';
+import createContextMenu from '@helpers/dom/createContextMenu';
+import {toastNew} from '@components/toast';
 import backend from '@backend';
 export default function createTopPeersList({ middleware, onFound, group, modifyPeers, className }) {
     const autonomous = !group;
@@ -34,6 +36,23 @@ export default function createTopPeersList({ middleware, onFound, group, modifyP
                 withStories: true
             });
             dom.subtitleEl.remove();
+            createContextMenu({
+                listenTo: dom.containerEl,
+                middleware,
+                buttons: [{
+                    icon: 'delete',
+                    text: 'SuggestContactsRemove',
+                    onClick: async() => {
+                        try {
+                            await backend.contacts.removeSuggestion(peer.id);
+                            dom.containerEl.remove();
+                            group.toggle();
+                        } catch {
+                            toastNew({langPackKey: 'Error.AnError'});
+                        }
+                    }
+                }]
+            });
         });
         group.toggle();
     });

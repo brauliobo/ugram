@@ -175,6 +175,22 @@ export class UsersContactsMixin {
     });
   }
 
+  async deleteSyncedContacts() {
+    const contacts = await this.fillContacts().promise;
+    const byPhone = [];
+    const byId = [];
+    for(const id of contacts) {
+      (this.users[id].phone ? byPhone : byId).push(id);
+    }
+    if(byPhone.length) {
+      const deleted = await this.deleteContactsByPhones(byPhone.map((id) => this.users[id].phone));
+      if(!deleted) throw new Error('CONTACTS_NOT_DELETED');
+      byPhone.forEach((id) => this.onContactUpdated(id, false));
+    }
+    if(byId.length) await this.deleteContacts(byId);
+    if(!await this.resetSavedContacts()) throw new Error('CONTACTS_NOT_RESET');
+  }
+
   resetSavedContacts() {
     return this.apiManager.invokeApiSingle('contacts.resetSaved');
   }
@@ -361,6 +377,12 @@ export class UsersContactsMixin {
     });
   }
 
+  async getSuggestionsEnabled() {
+    await this.getTopPeers('correspondents');
+    const state = await this.appStateManager.getState();
+    return !state.topPeersCache.correspondents?.disabled;
+  }
+
   getTopPeers(type) {
     if(this.getTopPeersPromises[type])
       return this.getTopPeersPromises[type];
@@ -393,6 +415,7 @@ export class UsersContactsMixin {
           }
         }
         state.topPeersCache[type] = {
+          disabled: result._ === 'contacts.topPeersDisabled',
           peers: topPeers,
           cachedTime: Date.now()
         };
@@ -446,25 +469,25 @@ export class UsersContactsMixin {
     return this.apiManager.invokeApi('contacts.resetTopPeerRating', {
       category: topPeerCategory,
       peer: this.appPeersManager.getInputPeerById(peerId)
-    }).then((result) => {
-      if(result._ !== 'boolFalse') {
-        this.getTopPeersPromises = {};
-        this.rootScope.dispatchEvent('top_peers_update', {category: categoryName, peerId});
-      }
-      return result;
+    }).then(async(result) => {
+      if(!result) throw new Error('SUGGESTION_NOT_REMOVED');
+      const state = await this.appStateManager.getState();
+      const cached = state.topPeersCache[categoryName];
+      cached.peers = cached.peers.filter((peer) => peer.id !== peerId);
+      delete this.getTopPeersPromises[categoryName];
+      await this.appStateManager.pushToState('topPeersCache', state.topPeersCache);
+      this.rootScope.dispatchEvent('top_peers_update', {category: categoryName, peerId});
     });
   }
 
   async toggleTopPeers(enabled) {
     const result = await this.apiManager.invokeApi('contacts.toggleTopPeers', {enabled});
-    if(result._ !== 'boolFalse') {
-      this.getTopPeersPromises = {};
-      const state = await this.appStateManager.getState();
-      state.topPeersCache = {};
-      await this.appStateManager.pushToState('topPeersCache', state.topPeersCache);
-      this.rootScope.dispatchEvent('top_peers_toggle', enabled);
-    }
-    return result;
+    if(!result) throw new Error('SUGGESTIONS_NOT_CHANGED');
+    const state = await this.appStateManager.getState();
+    this.getTopPeersPromises = {};
+    state.topPeersCache = {};
+    await this.appStateManager.pushToState('topPeersCache', state.topPeersCache);
+    this.rootScope.dispatchEvent('top_peers_toggle', enabled);
   }
 
   getBlocked(offset = 0, limit, stories) {

@@ -17,7 +17,43 @@ export default {
     }));
   },
 
+  'contacts.getContactIDs'(params, {world, me}) {
+    const viewer = world.users.get(me);
+    return [...viewer.contacts, ...(viewer.savedContacts ?? []).map(() => 0)];
+  },
+
+  'contacts.resetSaved'(params, {world, me}) {
+    world.users.get(me).savedContacts = [];
+    return true;
+  },
+
+  'contacts.deleteByPhones'({phones}, {world, me}) {
+    const viewer = world.users.get(me);
+    for(const id of viewer.contacts) {
+      if(!phones.includes(world.userView(me, id).phone)) continue;
+      viewer.contacts.delete(id);
+      viewer.contactInfo.delete(id);
+      viewer.closeFriends.delete(id);
+    }
+    return true;
+  },
+
+  'contacts.toggleTopPeers'({enabled}, {world, me}) {
+    world.users.get(me).suggestionsDisabled = !enabled;
+    if(!enabled) topPeersOf(world, me).length = 0;
+    return true;
+  },
+
+  'contacts.resetTopPeerRating'({peer}, {world, me, error}) {
+    const target = world.peerFromInput(me, peer, error);
+    const peers = topPeersOf(world, me);
+    const index = peers.findIndex((item) => item.user_id === target.user_id);
+    if(index !== -1) peers.splice(index, 1);
+    return true;
+  },
+
   'contacts.getTopPeers'({pFlags}, {world, me}) {
+    if(world.users.get(me).suggestionsDisabled) return {_: 'contacts.topPeersDisabled'};
     const peers = pFlags?.correspondents ? topPeersOf(world, me) : [];
     if(!peers.length) {
       return {_: 'contacts.topPeers', categories: [], chats: [], users: []};

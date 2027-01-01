@@ -137,7 +137,6 @@ export class Entities {
       pFlags: {
         ...(self && {self: true}),
         ...(contact && {contact: true}),
-        ...(viewer.closeFriends?.has(id) && {close_friend: true}),
         ...(contact && user.contacts.has(viewerId) && {mutual_contact: true}),
         ...(user.bot && {bot: true}),
         ...(user.botBusiness && {bot_business: true}),
