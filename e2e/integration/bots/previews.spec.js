@@ -29,6 +29,8 @@ test('views previews in a mini app profile without editing rights', async({page,
   expect(telegram.requestsOf('bots.getPreviewMedias')[0].params.bot.user_id).toBe(bot.id);
   await expect(popup.getByText('Add photo or video')).toHaveCount(0);
   expect(telegram.requestsOf('bots.getPreviewInfo')).toHaveLength(0);
+  await popup.getByRole('button', {name: 'Close'}).click();
+  await expect(popup).toHaveCount(0);
 });
 
 test('publishes, moves, replaces and removes a localized app preview', async({page, telegram, boot}) => {

@@ -114,7 +114,6 @@ onMounted(() => refresh());
 onBeforeUnmount(() => {
   disposed = true;
   clearMedia();
-  i18n.dispose();
 });
 </script>
 
