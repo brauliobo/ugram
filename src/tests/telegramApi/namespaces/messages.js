@@ -302,13 +302,14 @@ export default {
     }
 
     const text = params.media ? (params.message ?? message.message) : textOf(context, params.message ?? message.message);
+    let editedMedia;
     if(params.media) {
-      applyTodoMediaEdit(world, me, message, params.media);
+      editedMedia = applyTodoMediaEdit(world, me, message, params.media);
     } else if(text === message.message && JSON.stringify(params.entities) === JSON.stringify(message.entities)) {
       throw error('MESSAGE_NOT_MODIFIED');
     }
 
-    const edited = world.edit(me, peer, params.id, {text, entities: params.entities});
+    const edited = world.edit(me, peer, params.id, {text, entities: params.entities, ...(editedMedia && {media: editedMedia})});
     const type = world.isChannel(peer) ? 'updateEditChannelMessage' : 'updateEditMessage';
     return server.updates(me, [{_: type, message: edited.message, pts: edited.pts, pts_count: 1}]);
   },

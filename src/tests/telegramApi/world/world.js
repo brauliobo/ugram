@@ -178,9 +178,14 @@ export class World extends Entities {
     chat.members.forEach((userId) => this.publish(userId, update));
   }
 
-  edit(userId, peer, id, {text, entities}) {
+  edit(userId, peer, id, {text, entities, media}) {
     const original = this.message(userId, peer, id);
-    const changes = {message: text, entities: entities?.length ? entities : undefined, editDate: ++this.now};
+    const changes = {
+      message: text,
+      entities: entities?.length ? entities : undefined,
+      ...(media !== undefined && {media}),
+      editDate: ++this.now
+    };
 
     if(this.isChannel(peer)) {
       const chat = this.chats.get(peer.channel_id);

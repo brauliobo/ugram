@@ -222,16 +222,16 @@ export function applyTodoMediaEdit(world, userId, message, mediaInput) {
     return true;
   }
   if(mediaInput?._ === 'inputMediaTodo') {
-    const completions = message.media?.completions || [];
-    message.media = {
+    const existingIds = new Set(mediaInput.todo.list.map((item) => item.id));
+    const completions = (message.media?.completions || []).filter((c) => existingIds.has(c.id));
+    return {
       _: 'messageMediaToDo',
       pFlags: {},
       todo: mediaInput.todo,
       ...(completions.length && {completions})
     };
-    return true;
   }
-  return false;
+  return undefined;
 }
 
 export {optionHex, peerKey};

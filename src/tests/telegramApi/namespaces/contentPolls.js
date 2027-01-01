@@ -191,7 +191,8 @@ export default {
         completions.push({_: 'todoCompletion', id, completed_by: peerUser(me), date: ++world.now});
       }
     }
-    const edited = world.edit(me, target, msg_id, {text: message.message, entities: message.entities});
+    const nextMedia = structuredClone(message.media);
+    const edited = world.edit(me, target, msg_id, {text: message.message, entities: message.entities, media: nextMedia});
     const type = world.isChannel(target) ? 'updateEditChannelMessage' : 'updateEditMessage';
     return server.updates(me, [{_: type, message: edited.message, pts: edited.pts, pts_count: 1}]);
   },
@@ -206,8 +207,9 @@ export default {
     if(!message || message.media?._ !== 'messageMediaToDo') {
       throw error('MESSAGE_ID_INVALID');
     }
-    message.media.todo.list.push(...list);
-    const edited = world.edit(me, target, msg_id, {text: message.message, entities: message.entities});
+    const nextMedia = structuredClone(message.media);
+    nextMedia.todo.list.push(...list);
+    const edited = world.edit(me, target, msg_id, {text: message.message, entities: message.entities, media: nextMedia});
     const type = world.isChannel(target) ? 'updateEditChannelMessage' : 'updateEditMessage';
     return server.updates(me, [{_: type, message: edited.message, pts: edited.pts, pts_count: 1}]);
   },
@@ -223,5 +225,24 @@ export default {
     const target = world.peerFromInput(me, peer, error);
     const saved = world.history(me, peerUser(me)).filter((m) => peerKey(m.saved_peer_id) === peerKey(target));
     return messagesResult({world, me}, target, pageWindow(saved, opts), saved.length);
+  },
+
+  'help.getPremiumPromo'() {
+    return {
+      _: 'help.premiumPromo',
+      status_text: '',
+      status_entities: [],
+      video_sections: [],
+      videos: [],
+      period_options: [{
+        _: 'premiumSubscriptionOption',
+        pFlags: {},
+        months: 1,
+        currency: 'USD',
+        amount: '499',
+        bot_url: 'https://t.me/PremiumBot'
+      }],
+      users: []
+    };
   }
 };
