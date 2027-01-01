@@ -153,8 +153,7 @@ export class UsersContactsMixin {
   importContactToken(token) {
     return this.apiManager.invokeApi('contacts.importContactToken', {token}).then((user) => {
       this.saveApiUser(user);
-      this.onContactUpdated(user.id, true);
-      return user;
+      return user.id.toPeerId();
     });
   }
 
@@ -163,23 +162,14 @@ export class UsersContactsMixin {
       id: this.getUserInput(userId)
     }).then((updates) => {
       this.apiUpdatesManager.processUpdateMessage(updates, {override: true});
-      this.onContactUpdated(userId, true);
-      return updates;
+      this.appProfileManager.modifyCachedPeerSettings(userId.toPeerId(), (settings) => delete settings.pFlags.share_contact);
     });
   }
 
   getStatuses() {
     return this.apiManager.invokeApiSingle('contacts.getStatuses').then((statuses) => {
-      statuses.forEach(({user_id: userId, status}) => {
-        const user = this.getUser(userId);
-        if(!user) {
-          return;
-        }
-        user.status = status;
-        this.saveUserStatus(status);
-        this.mirrorUser(user);
-        this.rootScope.dispatchEvent('user_update', userId);
-        this.setUserToStateIfNeeded(user);
+      statuses.forEach(({user_id, status}) => {
+        this.apiUpdatesManager.processLocalUpdate({_: 'updateUserStatus', user_id, status});
       });
       return statuses;
     });

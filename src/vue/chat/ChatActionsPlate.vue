@@ -6,6 +6,7 @@ import Icon from '@/vue/common/display/Icon.vue';
 import ripple from '@components/ripple';
 
 const LANG_KEY_MAP = {
+  [PeerActionKind.SHARE_PHONE]: 'NewContact.Exception.ShareMyPhoneNumber',
   [PeerActionKind.ADD_CONTACT]: 'AddContact',
   [PeerActionKind.UNARCHIVE]: 'Unarchive',
   [PeerActionKind.BLOCK]: 'BlockUser',

@@ -89,6 +89,7 @@ it('enforces premium locks, preserves paid-message and gift settings when hiding
   await closeActiveLeftTab(user);
 
   const lastSeenReq = await server.request('account.setPrivacy', (p) => p.key._ === 'inputPrivacyKeyStatusTimestamp');
+  await server.request('contacts.getStatuses');
   expect(lastSeenReq.params.rules.map((r) => r._)).toEqual(['inputPrivacyValueAllowContacts', 'inputPrivacyValueDisallowUsers']);
   const hideReadReq = await server.request('account.setGlobalPrivacySettings', (p) => !!p.settings?.pFlags?.hide_read_marks);
   expect(String(hideReadReq.params.settings.noncontact_peers_paid_stars)).toBe('250');

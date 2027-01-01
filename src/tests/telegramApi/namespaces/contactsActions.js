@@ -40,6 +40,17 @@ export default {
     return true;
   },
 
+  'contacts.acceptContact'({id}, context) {
+    const {world, me} = context;
+    const userId = userIdOf(context, id);
+    const viewer = world.users.get(me);
+    viewer.phonePrivacyExceptions ??= new Set();
+    viewer.phonePrivacyExceptions.add(userId);
+    const peer = peerUser(userId);
+    const settings = setPeerSettings(world, me, peerKey(peer), {});
+    return {_: 'updates', updates: [{_: 'updatePeerSettings', peer, settings}], users: [], chats: [], date: world.now, seq: 0};
+  },
+
   'contacts.addContact'(params, context) {
     const {world, me, error} = context;
     const userId = userIdOf(context, params.id);

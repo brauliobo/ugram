@@ -3,7 +3,9 @@ import {mountVueRegion, VueRegionMode} from '@/vue';
 import ChatActionsPlate from '@/vue/chat/ChatActionsPlate.vue';
 import fromLocalThenFetch from '@helpers/fromLocalThenFetch';
 import {getCachedPeerSettings, peerSettingsStore} from '@stores/chatQueries';
-import confirmationPopup from '@components/confirmationPopup';
+import PeerTitle from '@components/peerTitle';
+import {toastNew} from '@components/toast';
+import confirmationPopup, {ignoreConfirmationCancel} from '@components/confirmationPopup';
 import {createTopbarPlate} from '@components/chat/topbarPlate';
 import backend from '@backend';
 
@@ -34,13 +36,27 @@ export default function createChatActionsPlate(topbar, chat, peerSettingsConsume
     try {
       await promise;
     } catch(error) {
-      // The existing action surface intentionally leaves error presentation to the manager/toast layer.
+      toastNew({langPackKey: 'Error.AnError'});
     }
     disabled = false;
     publish();
   };
 
   const actions = [{
+    key: PeerActionKind.SHARE_PHONE,
+    available: () => backend.supports('contacts'),
+    onClick: () => {
+      const peerId = currentPeerId;
+      return confirmationPopup({
+        descriptionLangKey: 'Contact.SharePhoneConfirm',
+        descriptionLangArgs: [new PeerTitle({peerId}).element],
+        button: {langKey: 'NewContact.Exception.ShareMyPhoneNumber'}
+      }).then(() => freeze(backend.contacts.sharePhone(peerId).then(() => {
+        if(currentPeerId === peerId) unset(peerId);
+        toastNew({langPackKey: 'Contact.PhoneShared'});
+      })), ignoreConfirmationCancel);
+    }
+  }, {
     key: PeerActionKind.UNARCHIVE,
     onClick: () => freeze(backend.folders.movePeers([currentPeerId], 0))
   }, {
@@ -112,7 +128,8 @@ export default function createChatActionsPlate(topbar, chat, peerSettingsConsume
 
   const set = (peerId, settings) => {
     const peerSettingsCallback = peerSettingsConsumer?.set(peerId, settings);
-    const supportedActions = settings ? actions.filter((action) => backend.model.peer.supportsAction(settings, action.key)) : [];
+    const supportedActions = settings ? actions.filter((action) =>
+      (!action.available || action.available()) && backend.model.peer.supportsAction(settings, action.key)) : [];
     if(!supportedActions.length) {
       return () => {
         unsetOwn(peerId);

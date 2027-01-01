@@ -3,8 +3,18 @@ import {settingsState} from '../world/settings';
 import {topPeersOf} from '../world/shell';
 
 export default {
-  'contacts.getStatuses'() {
-    return [];
+  'contacts.importContactToken'({token}, {world, me}) {
+    for(const id of world.users.keys()) {
+      const link = settingsState(world, id).contactToken;
+      if(link?.expires > world.now && link.url.endsWith('/' + token)) return world.userView(me, id);
+    }
+    throw new Error('Unknown contact link');
+  },
+
+  'contacts.getStatuses'(params, {world, me}) {
+    return [...world.users.get(me).contacts].map((user_id) => ({
+      _: 'contactStatus', user_id, status: world.userView(me, user_id).status
+    }));
   },
 
   'contacts.getTopPeers'({pFlags}, {world, me}) {

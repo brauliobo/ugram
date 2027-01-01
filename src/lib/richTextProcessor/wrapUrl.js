@@ -31,6 +31,7 @@ export default function wrapUrl(url, safe) {
             switch (path[0]) {
                 case 'm':
                 case 'addlist':
+                case 'contact':
                 case 'joinchat':
                 case 'addstickers':
                 case 'addemoji':

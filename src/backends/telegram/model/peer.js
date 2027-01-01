@@ -609,6 +609,7 @@ function isBoostUnclaimed(boost) {
 const peerActionFlags = {
   [PeerActionKind.UNARCHIVE]: 'autoarchived',
   [PeerActionKind.BLOCK]: 'block_contact',
+  [PeerActionKind.SHARE_PHONE]: 'share_contact',
   [PeerActionKind.ADD_CONTACT]: 'add_contact',
   [PeerActionKind.REPORT_SPAM]: 'report_spam'
 };
