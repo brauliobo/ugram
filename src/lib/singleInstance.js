@@ -15,6 +15,7 @@ import { logger } from '@lib/logger';
 import rootScope from '@lib/rootScope';
 import sessionStorage from '@lib/sessionStorage';
 import backend from '@backend';
+import host from '@/host';
 const CHECK_INSTANCE_INTERVAL = 5000;
 const MULTI_TAB_BUILD_CHECK_INTERVAL = 60000;
 const DEACTIVATE_TIMEOUT = 30000;
@@ -113,7 +114,7 @@ export class SingleInstance extends EventListenerBase {
         this.listenOtherClients();
         this.reset();
         idleController.addEventListener('change', this.checkInstance);
-        backend.session.setWorkerInterval(
+        host.workers.setInterval(
             this.checkInstance,
             IS_MULTIPLE_TABS_SUPPORTED ? MULTI_TAB_BUILD_CHECK_INTERVAL : CHECK_INSTANCE_INTERVAL
         );

@@ -30,8 +30,6 @@ export const sessionBindings = Object.freeze({
 export function createSessionService(context) {
   const service = createManagerService(sessionBindings, context);
   return Object.assign(service, {
-    clearWorkerInterval: (intervalId) =>
-      requireTelegramProxy('session.clearWorkerInterval').clearInterval(intervalId),
     decryptPush: (payload, keyIdBase64) =>
       requireTelegramProxy('session.decryptPush').pushSingleManager.decryptPush(payload, keyIdBase64),
     fillPushObject: (notificationData) =>
@@ -57,19 +55,10 @@ export function createSessionService(context) {
     peekPremium: () => requireTelegramRootScope('session.peekPremium').premium,
     registerPushDevice: (tokenData) =>
       requireTelegramProxy('session.registerPushDevice').pushSingleManager.registerDevice(tokenData),
-    registerThreadedWorker: (options) =>
-      requireTelegramProxy('session.registerThreadedWorker').registerThreadedWorker(options),
     sendAccountState: (accountNumber, state) =>
       requireTelegramProxy('session.sendAccountState').sendAccountState(accountNumber, state),
     sendAllStates: (loadedStates, skipAccountNumber) =>
       requireTelegramProxy('session.sendAllStates').sendAllStates(loadedStates, skipAccountNumber),
-    sendEnvironment: () =>
-      requireTelegramProxy('session.sendEnvironment').sendEnvironment(),
-    setWorkerInterval: (callback, ms) =>
-      requireTelegramProxy('session.setWorkerInterval').setInterval(callback, ms),
-    toggleUninteruptableActivity: (payload) => {
-      requireTelegramProxy('session.toggleUninteruptableActivity').invokeVoid('toggleUninteruptableActivity', payload);
-    },
     unregisterPushDevice: (tokenData) =>
       requireTelegramProxy('session.unregisterPushDevice').pushSingleManager.unregisterDevice(tokenData)
   });

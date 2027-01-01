@@ -100,7 +100,7 @@ IMAGE_MIME_TYPES_SUPPORTED_PROMISE.then((mimeTypes) => {
         MEDIA_MIME_TYPES_SUPPORTED.add(mimeType);
     });
     console.log('Supported image mime types', IMAGE_MIME_TYPES_SUPPORTED);
-    backend.session.sendEnvironment();
+    host.workers.sendEnvironment();
 });
 // * Randomly choose a version if user came from a search engine
 function randomlyChooseVersionFromSearch() {

@@ -74,7 +74,7 @@ export class LottieLoader {
         return this.loadPromise = this.registerLottieWorkers();
     }
     async registerLottieWorkers() {
-        await backend.session.registerThreadedWorker({
+        await host.workers.registerThreaded({
             type: 'lottie',
             createWorker: () => {
                 return new Worker(new URL('./tlottie.worker.js', import.meta.url), {type: 'module'});

@@ -404,6 +404,8 @@ describe('backend contract & Telegram provider', () => {
       expect(() => host.tabs.peekState()).toThrow(/is not registered/i);
       expect(() => host.tabs.peekHasOpenFor(1)).toThrow(/is not registered/i);
       expect(() => host.tabs.peekPreviousAppVersion()).toThrow(/is not registered/i);
+      expect(() => host.workers.peekIsServiceWorkerOnline()).toThrow(/is not registered/i);
+      expect(() => host.workers.peekHasServiceWorkerDownloads()).toThrow(/is not registered/i);
     } finally {
       setHostProxy(prevProxy);
     }

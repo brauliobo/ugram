@@ -12,6 +12,7 @@ import { MIME_TYPE_EXTENSION_MAP } from '@environment/mimeTypeMap';
 import { isObjectURL } from '@helpers/objectUrlUtils';
 import downloadsRegistry from '@lib/downloadsRegistry';
 import backend, {BACKEND_EVENTS} from '@backend';
+import host from '@/host';
 export class AppDownloadManager {
     constructor() {
         this.downloads = {};
@@ -241,7 +242,7 @@ export class AppDownloadManager {
             options.thumb = media.sizes.slice().pop();
         }
         const hasNativeSaveToDownloads = typeof getPlatformDownloads()?.saveToDownloads === 'function';
-        const USE_SW = !hasNativeSaveToDownloads && !IS_MOBILE_SAFARI && backend.files.peekHasServiceWorkerDownloads();
+        const USE_SW = !hasNativeSaveToDownloads && !IS_MOBILE_SAFARI && host.workers.peekHasServiceWorkerDownloads();
         // const USE_SW = true;
         const getOutFileName = () => {
             if (options.fileName)
@@ -272,7 +273,7 @@ export class AppDownloadManager {
             const id = '' + (Math.random() * 0x7FFFFFFF | 0);
             url = `d/${id}`;
             options.downloadId = id;
-            pingPromise = backend.files.pingServiceWorker();
+            pingPromise = host.workers.pingServiceWorker();
             if (!justAttach) {
                 const { iframe: _iframe, onSuccess, onError } = this.createDownloadIframe(url);
                 iframe = _iframe;
@@ -286,7 +287,7 @@ export class AppDownloadManager {
                     unsubscribeRegistered = undefined;
                     onSuccess();
                 };
-                unsubscribeRegistered = backend.files.onDownloadRegistered((downloadId) => {
+                unsubscribeRegistered = host.workers.onDownloadRegistered((downloadId) => {
                     if (downloadId === id) {
                         openIframe();
                     }

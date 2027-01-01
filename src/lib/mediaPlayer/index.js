@@ -28,6 +28,7 @@ import {setupElectronPipSession} from '@lib/mediaPlayer/parts/electronPipSession
 import {buildControlsHtml, stylePlayerControls} from '@lib/mediaPlayer/parts/playerControls';
 import {getEffectiveMediaDuration} from '@lib/mediaPlayer/parts/codecFallback';
 import backend from '@backend';
+import host from '@/host';
 
 const VIDEO_PIP_FRAME_NAME = 'ugram-video-pip';
 const activeElectronPipRef = {current: null};
@@ -367,7 +368,7 @@ export default class VideoPlayer extends ControlsHover {
   }
 
   toggleActivity(active) {
-    backend.session.toggleUninteruptableActivity({
+    host.workers.setUninterruptibleActivity({
       activity: 'UsingVideoPlayer',
       active
     });

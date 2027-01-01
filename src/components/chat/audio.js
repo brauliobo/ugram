@@ -5,7 +5,7 @@ import {ChatType} from './chatType';
 import {createChatAudioModel} from './audioModel';
 import {attachAudioPlaylist} from './audioPlaylist';
 import {mountChatAudioPlate} from './audioVue';
-import backend from '@backend';
+import host from '@/host';
 
 export default function createChatAudio(appImManager) {
   const model = createChatAudioModel({
@@ -32,7 +32,7 @@ export default function createChatAudio(appImManager) {
         threadId: searchContext.threadId
       });
     },
-    toggleActivity: (active) => backend.session.toggleUninteruptableActivity({
+    toggleActivity: (active) => host.workers.setUninterruptibleActivity({
       activity: 'PlayingMedia',
       active
     })

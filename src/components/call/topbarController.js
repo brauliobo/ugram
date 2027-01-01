@@ -11,6 +11,7 @@ import groupCallsController from '@lib/calls/groupCallsController';
 import rtmpCallsController, {RtmpCallInstance} from '@lib/calls/rtmpCallsController';
 import {callPlateState, privateCallStatus} from './topbarModel';
 import backend, {BACKEND_EVENTS} from '@backend';
+import host from '@/host';
 
 const emptySnapshot = () => ({
   avatarPeers: [],
@@ -62,16 +63,16 @@ export function createCallTopbarController(options) {
     if(active) {
       if(activeActivityName === activity) return;
       if(activeActivityName) {
-        backend.session.toggleUninteruptableActivity({activity: activeActivityName, active: false});
+        host.workers.setUninterruptibleActivity({activity: activeActivityName, active: false});
       }
       activeActivityName = activity;
-      backend.session.toggleUninteruptableActivity({activity, active: true});
+      host.workers.setUninterruptibleActivity({activity, active: true});
       return;
     }
     const target = activity || activeActivityName;
     if(!target || activeActivityName !== target) return;
     activeActivityName = undefined;
-    backend.session.toggleUninteruptableActivity({activity: target, active: false});
+    host.workers.setUninterruptibleActivity({activity: target, active: false});
   };
 
   const kindOf = (value) => value instanceof GroupCallInstance ? 'group' :

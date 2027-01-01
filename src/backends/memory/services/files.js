@@ -13,8 +13,6 @@ export function createMemoryFilesService(store, _events, context) {
     getPhoto: (id) => store.files.get(id)
   }, {
     peekCacheContext: getCacheContext,
-    peekHasServiceWorkerDownloads: () => false,
-    peekIsServiceWorkerOnline: () => false,
     peekStickerCachedThumb: () => undefined
   });
 }

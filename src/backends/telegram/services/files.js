@@ -1,7 +1,6 @@
 import {
   createManagerService,
   requireTelegramProxy,
-  subscribeTelegramServicePortEvent,
   subscribeTelegramSharedObjectURLUpdate
 } from '../transport';
 
@@ -39,28 +38,17 @@ export function createFilesService(context) {
       requireTelegramProxy('files.createSharedObjectURL').invoke('createSharedObjectURL', payload),
     invalidateThumbURL: (media, thumbSize, failedUrl, options) =>
       requireTelegramProxy('files.invalidateThumbURL').invalidateThumbURL(media, thumbSize, failedUrl, options),
-    onDownloadRegistered: (listener) =>
-      subscribeTelegramServicePortEvent('downloadRegistered', listener),
     onSharedObjectURLUpdated: (listener) =>
       subscribeTelegramSharedObjectURLUpdate(listener),
     peekCacheContext: (media, thumbSize, key) =>
       requireTelegramProxy('files.peekCacheContext').getCacheContext(media, thumbSize, key),
-    peekHasServiceWorkerDownloads: () =>
-      Boolean(requireTelegramProxy('files.peekHasServiceWorkerDownloads').serviceMessagePort),
-    peekIsServiceWorkerOnline: () =>
-      requireTelegramProxy('files.peekIsServiceWorkerOnline').isServiceWorkerOnline(),
     peekStickerCachedThumb: (docId, toneIndex) =>
       requireTelegramProxy('files.peekStickerCachedThumb').getStickerCachedThumb(docId, toneIndex),
-    pingServiceWorker: () =>
-      requireTelegramProxy('files.pingServiceWorker').pingServiceWorkerWithIframe(),
     releaseSharedObjectURL: (payload) => {
       requireTelegramProxy('files.releaseSharedObjectURL').invokeVoid('releaseSharedObjectURL', payload);
     },
     setSharedObjectURL: (payload) => {
       requireTelegramProxy('files.setSharedObjectURL').invokeVoid('setSharedObjectURL', payload);
-    },
-    toggleStreamInUse: (payload) => {
-      requireTelegramProxy('files.toggleStreamInUse').serviceMessagePort.invokeVoid('toggleStreamInUse', payload);
     },
     touchSharedObjectURLs: (urls) => {
       requireTelegramProxy('files.touchSharedObjectURLs').invokeVoid('touchSharedObjectURLs', urls);

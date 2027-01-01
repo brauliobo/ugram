@@ -4,7 +4,6 @@ export const sessionContract = defineDomainContract({
   domain: 'session',
   methods: {
     attachUpdates: command({feature: 'core'}),
-    clearWorkerInterval: command({feature: 'core'}),
     decryptPush: command({feature: 'core'}),
     fillPushObject: command({feature: 'core'}),
     forceReconnect: command({feature: 'core'}),
@@ -32,17 +31,13 @@ export const sessionContract = defineDomainContract({
     peekPremium: peek({feature: 'session.premium'}),
     processUpdate: command({feature: 'core'}),
     registerPushDevice: command({feature: 'core'}),
-    registerThreadedWorker: command({feature: 'core'}),
     sendAccountState: command({feature: 'core'}),
     sendAllStates: command({feature: 'core'}),
-    sendEnvironment: command({feature: 'core'}),
     setLanguage: command({feature: 'core'}),
-    setWorkerInterval: command({feature: 'core'}),
     startAll: command({feature: 'core'}),
     stop: command({feature: 'core'}),
     subscribeToChannelUpdates: subscribe({feature: 'core'}),
     sync: command({feature: 'core'}),
-    toggleUninteruptableActivity: command({feature: 'core'}),
     unregisterPushDevice: command({feature: 'core'}),
     unsubscribeFromChannelUpdates: command({feature: 'core'})
   }

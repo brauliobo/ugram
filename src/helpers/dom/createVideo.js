@@ -2,10 +2,10 @@ import { getHeavyAnimationPromise } from '@hooks/useHeavyAnimationCheck';
 import { getCurrentAccount } from '@lib/accounts/getCurrentAccount';
 import { initVideoHls } from '@lib/hls/initVideoHls';
 import clearMediaElementSource from '@helpers/dom/clearMediaElementSource';
-import backend from '@backend';
+import host from '@/host';
 function updateStreamInUse(url, inUse) {
     if (url.includes('stream/')) {
-        backend.files.toggleStreamInUse({ url, inUse, accountNumber: getCurrentAccount() });
+        host.workers.toggleStreamInUse({ url, inUse, accountNumber: getCurrentAccount() });
     }
 }
 // const createdVideos: Set<HTMLVideoElement> = new Set();

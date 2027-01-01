@@ -33,6 +33,7 @@ import {
 } from '@components/mediaViewer/base/constants';
 import backend from '@backend';
 import {THUMB_TYPE_FULL} from '@backend/constants';
+import host from '@/host';
 
 export async function loadQualityLevelsDownloadOptions(viewer, doc, tempId = viewer.tempId) {
   viewer.removeQualityOptions();
@@ -258,7 +259,7 @@ export async function openMediaBase(viewer, {
     if(isLiveStream) {
       return {url: getRtmpStreamUrl(media)};
     }
-    if(isHlsStream && backend.files.peekIsServiceWorkerOnline()) {
+    if(isHlsStream && host.workers.peekIsServiceWorkerOnline()) {
       return {url: backend.model.media.documentUrl(media, {supportsHlsStreaming: true})};
     }
     return backend.files.getCacheContext(media, type);

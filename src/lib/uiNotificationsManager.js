@@ -766,9 +766,9 @@ export class UiNotificationsManager {
             document.title = I18n.format('Notifications.Count', true, [count]);
             return;
         }
-        const titleInterval = await backend.session.setWorkerInterval(this.onTitleInterval, 1000);
+        const titleInterval = await host.workers.setInterval(this.onTitleInterval, 1000);
         middleware.onClean(() => {
-            backend.session.clearWorkerInterval(titleInterval);
+            host.workers.clearInterval(titleInterval);
         });
     }
     setFavicon(href) {
