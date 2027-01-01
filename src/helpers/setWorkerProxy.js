@@ -2,7 +2,7 @@ import { CURRENT_ACCOUNT_QUERY_PARAM } from '@lib/accounts/constants';
 import { THREADED_WORKER_PROTOCOL_QUERY_PARAM } from '@lib/threadedWorkerTypes';
 export function makeWorkerURL(url) {
     if (!(url instanceof URL)) {
-        url = new URL(url + '', location.href);
+        url = new URL(url, document.baseURI);
     }
     if (location.search && url.protocol !== 'blob:') {
         const params = new URLSearchParams(location.search);
