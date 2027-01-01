@@ -110,7 +110,7 @@ export class ReactionsSavedTagsAndEffectsMixin {
 
   getAvailableEffect(effect) {
     return callbackify(this.getAvailableEffects(), (effects) => {
-      return effects.find((availableEffect) => availableEffect.id === effect);
+      return effects.find((availableEffect) => String(availableEffect.id) === String(effect));
     });
   }
 

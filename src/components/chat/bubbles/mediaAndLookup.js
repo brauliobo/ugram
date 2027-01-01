@@ -664,7 +664,8 @@ export const BubblesMediaAndLookupMixin = {
               setPeerPromise.then(() => {
                   if(!middleware())
                       return;
-                  const newMessage = this.chat.getMessageByPeer(message.peerId, message.mid);
+                  const currentMid = this.changedMids.get(message.mid) ?? message.mid;
+                  const newMessage = this.chat.getMessageByPeer(message.peerId, currentMid);
                   this.renderNewMessage(newMessage);
               });
           }
