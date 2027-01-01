@@ -233,6 +233,18 @@ export default {
     return {_: 'account.passkeys', passkeys: []};
   },
 
+  'stories.getPinnedStories'() {
+    return {_: 'stories.stories', pFlags: {}, count: 0, stories: [], chats: [], users: []};
+  },
+
+  'messages.getSavedHistory'() {
+    return {_: 'messages.messages', messages: [], topics: [], chats: [], users: []};
+  },
+
+  'messages.getSavedDialogs'() {
+    return {_: 'messages.savedDialogs', dialogs: [], messages: [], chats: [], users: []};
+  },
+
   'messages.checkChatInvite'({hash}, {world, me, error}) {
     if(!hash) {
       throw error('INVITE_HASH_EMPTY');
