@@ -147,7 +147,7 @@ async function openPersonalChannelPicker() {
     noSearch: true,
     onSelect: (chosen) => personalChannelId.value = chosen[0].peerId.toChatId(),
     footerButtonProps: personalChannelId.value ? {
-      color: 'danger',
+      variant: 'danger',
       langKey: 'EditProfile.PersonalChannel.Remove',
       callback: () => personalChannelId.value = 0
     } : undefined

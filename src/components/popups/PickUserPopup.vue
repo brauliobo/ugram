@@ -524,10 +524,10 @@ onBeforeUnmount(() => {
     Button.popup-footer-button.btn-primary(
       v-else=""
       :class="footerButton.class"
-      variant="primary"
+      :variant="footerButton.variant || 'primary'"
       size="lg"
       full-width
-      :disabled="popupProps.busy || (!selectedCount && !footerButton.emptyLangKey)"
+      :disabled="popupProps.busy || (!selectedCount && !footerButton.emptyLangKey && !footerButton.callback)"
       @click="controller.runDefaultAction($event)"
     ) {{ footerLabel() }}
 </template>

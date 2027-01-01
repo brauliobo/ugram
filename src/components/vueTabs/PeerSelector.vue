@@ -85,7 +85,7 @@ function updateLoadingIndicator(isLoading) {
 function getSubscribedEvents(peerTypes = ['contacts']) {
   const events = [];
   if(peerTypes.includes('channelParticipants') || peerTypes.includes('channelParticipantsContacts')) {
-    events.push(BACKEND_EVENTS.CHAT_PARTICIPANT);
+    events.push(BACKEND_EVENTS.CHAT_PARTICIPANT, BACKEND_EVENTS.CHAT_FULL_UPDATE);
   }
   if(peerTypes.includes('contacts') || peerTypes.includes('channelParticipantsContacts')) {
     events.push(BACKEND_EVENTS.CONTACTS_UPDATE);
@@ -140,6 +140,13 @@ onMounted(() => {
       if(event === BACKEND_EVENTS.CHAT_PARTICIPANT) {
         const details = backend.model.participant.updateDetails(payload);
         if(channelPeerId !== undefined && details?.chatPeerId !== undefined && details.chatPeerId !== channelPeerId) {
+          return;
+        }
+        void controller.refresh({preserveRows: true});
+        return;
+      }
+      if(event === BACKEND_EVENTS.CHAT_FULL_UPDATE) {
+        if(channelPeerId !== undefined && payload !== undefined && Number(payload).toPeerId(true) !== channelPeerId) {
           return;
         }
         void controller.refresh({preserveRows: true});

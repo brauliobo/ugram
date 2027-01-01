@@ -256,8 +256,9 @@ export default class Chat extends EventListenerBase {
       this.starsAmount = snapshot.starsAmount;
     } else if(this.starsAmountPeerId !== peerId) {
       this.starsAmountPeerId = peerId;
+      const middleware = this.middlewareHelper.get();
       void backend.peers.getStarsAmount(peerId).then((starsAmount) => {
-        if(this.peerId !== peerId) {
+        if(!middleware()) {
           return;
         }
         this.updateStarsAmount(starsAmount);

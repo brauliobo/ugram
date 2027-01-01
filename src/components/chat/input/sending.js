@@ -282,8 +282,12 @@ export const sendingMethods = {
   },
 
   async setStarsAmount(starsAmount) {
+    const middleware = this.chat.middlewareHelper.get();
     this.inputState.set({starsAmount});
-    const params = await this.getPlaceholderParams((await this.chat?.canSend(ChatRight.SEND_TEXT)) || true);
+    const params = await this.getPlaceholderParams();
+    if(!middleware()) {
+      return;
+    }
     this.updateMessageInputPlaceholder(params);
   },
 

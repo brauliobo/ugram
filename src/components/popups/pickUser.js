@@ -136,7 +136,7 @@ export default function showPickUserPopup(options) {
       },
       selectedCount: selected.length,
       selectionVersion,
-      showFooter: multiSelect !== 'disabled' || !!options.footer,
+      showFooter: multiSelect !== 'disabled' || !!options.footer || !!options.footerButtonProps,
       tabsContainer,
       titleLangKey: options.titleLangKey
     };

@@ -189,42 +189,39 @@ div.chat-type-tab(data-testid="chat-type-tab" :data-ready="snapshot.isReady ? 't
     .sidebar-left-section
       .sidebar-left-section-name {{ t('UsernamesProfileHeader') }}
       .sidebar-left-section-content.chat-type-usernames
-        Row(
+        .chat-type-username-row(
           v-for="(entry, index) in snapshot.usernames"
           :key="entry.username"
-          single-line
-          role="button"
-          tabindex="0"
-          :title="`@${entry.username}`"
-          :subtitle="usernameRowStatus(entry)"
-          :disabled="snapshot.busyUsername === entry.username"
-          :class="{'is-clickable': snapshot.busyUsername !== entry.username, 'is-disabled': snapshot.busyUsername === entry.username}"
-          :test-id="`chat-type-collectible-${entry.username}`"
-          @click="onCollectibleClick(entry)"
-          @keydown.enter.prevent="onCollectibleClick(entry)"
-          @keydown.space.prevent="onCollectibleClick(entry)"
         )
-          template(#leading="")
-            .chat-type-username-badge.avatar-gradient
-              Icon(name="link" size="lg")
-          template(v-if="entry.active && !entry.editable" #trailing="")
-            .chat-type-username-order
-              button.btn-icon(
-                type="button"
-                :disabled="index === 0"
-                :aria-label="`@${entry.username} ↑`"
-                :data-testid="`chat-type-collectible-up-${entry.username}`"
-                @click.stop="controller.moveCollectibleUsername(index, -1)"
-              )
-                span(aria-hidden="true") ↑
-              button.btn-icon(
-                type="button"
-                :disabled="index === snapshot.usernames.length - 1"
-                :aria-label="`@${entry.username} ↓`"
-                :data-testid="`chat-type-collectible-down-${entry.username}`"
-                @click.stop="controller.moveCollectibleUsername(index, 1)"
-              )
-                span(aria-hidden="true") ↓
+          Row(
+            clickable
+            single-line
+            :title="`@${entry.username}`"
+            :subtitle="usernameRowStatus(entry)"
+            :disabled="snapshot.busyUsername === entry.username"
+            :test-id="`chat-type-collectible-${entry.username}`"
+            @click="onCollectibleClick(entry)"
+          )
+            template(#leading="")
+              .chat-type-username-badge.avatar-gradient
+                Icon(name="link" size="lg")
+          .chat-type-username-order(v-if="entry.active && !entry.editable")
+            button.btn-icon(
+              type="button"
+              :disabled="index === 0"
+              :aria-label="`@${entry.username} ↑`"
+              :data-testid="`chat-type-collectible-up-${entry.username}`"
+              @click="controller.moveCollectibleUsername(index, -1)"
+            )
+              span(aria-hidden="true") ↑
+            button.btn-icon(
+              type="button"
+              :disabled="index === snapshot.usernames.length - 1"
+              :aria-label="`@${entry.username} ↓`"
+              :data-testid="`chat-type-collectible-down-${entry.username}`"
+              @click="controller.moveCollectibleUsername(index, 1)"
+            )
+              span(aria-hidden="true") ↓
       .sidebar-left-section-caption.sidebar-left-section-content {{ t('UsernamesChannelHelp') }}
   .sidebar-left-section-container(v-if="snapshot.joinToSendVisible || snapshot.joinRequestVisible")
     .sidebar-left-section
@@ -334,13 +331,20 @@ div.chat-type-tab(data-testid="chat-type-tab" :data-ready="snapshot.isReady ? 't
   color: var(--ds-color-white);
 }
 
+.chat-type-username-row {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-1-5);
+}
+
+.chat-type-username-row > .ds-row {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
 .chat-type-username-order {
   display: flex;
   flex: 0 0 auto;
-}
-
-.is-disabled {
-  pointer-events: none;
-  opacity: var(--ds-opacity-disabled);
+  padding-inline-end: var(--ds-space-2);
 }
 </style>

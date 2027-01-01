@@ -49,7 +49,7 @@ export function pickLanguage(multi, selected) {
         noPlaceholder: true,
         onClose: () => deferred.reject(),
         footerButtonProps: {
-            children: i18n('Save')
+            langKey: 'Save'
         }
     });
     // Only in multi-select: `addInitial` in single-select mode counts as a user

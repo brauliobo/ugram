@@ -94,16 +94,18 @@ export const initMethods = {
     this.bubbles.listenerSetter.own(backend.events.on(BACKEND_EVENTS.CHAT_UPDATE, async(chatId) => {
       const {peerId} = this;
       if(peerId.isAnyChat() && peerId.toChatId() === chatId) {
+        const middleware = this.middlewareHelper.get();
         const {starsAmount, isAnonymousSending, peer} = await namedPromises({
           starsAmount: backend.chats.getStarsAmount(chatId),
           isAnonymousSending: backend.messages.isAnonymousSending(peerId),
           peer: backend.peers.get(peerId)
         });
-        if(peerId === this.peerId) {
-          this.canManageDirectMessages = backend.model.peer.canManageDirectMessages(peer, backend.peers.peek);
-          this.isAnonymousSending = isAnonymousSending;
-          this.updateStarsAmount(starsAmount);
+        if(!middleware()) {
+          return;
         }
+        this.canManageDirectMessages = backend.model.peer.canManageDirectMessages(peer, backend.peers.peek);
+        this.isAnonymousSending = isAnonymousSending;
+        this.updateStarsAmount(starsAmount);
       }
     }));
     this.bubbles.listenerSetter.own(backend.events.on(BACKEND_EVENTS.BOTFORUM_PENDING_TOPIC_CREATED, ({peerId, tempId, newId}) => {
