@@ -118,6 +118,7 @@ export const BubblesRenderWebPageMixin = {
                                 openInstantViewInAppBrowser({
                                     webPageId: webPage.id,
                                     cachedPage: webPageDetails.instantView,
+                                    siteName: webPageDetails.siteName,
                                     anchor: new URL(wrapped.url).hash
                                 });
                             });

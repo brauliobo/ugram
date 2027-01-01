@@ -331,17 +331,17 @@ export function openCatalogueInAppBrowser() {
   return openInAppBrowser(createCataloguePage());
 }
 
-export async function openInstantViewInAppBrowser({webPageId, cachedPage: page, anchor, url = page?.url}) {
+export async function openInstantViewInAppBrowser({webPageId, cachedPage: page, siteName, anchor, url = page?.url}) {
   if(!page && url) {
     const result = await backend.messages.getWebPage(url);
     if(!result) return;
     webPageId = result.id;
-    page = backend.model.media.webPageDetails(result).instantView;
+    ({instantView: page, siteName} = backend.model.media.webPageDetails(result));
   }
   if(!page) return;
   if(!url) url = page.url;
   const titleBlock = page.blocks?.find((block) => backend.model.richDocument.blockKind(block) === RichBlockKind.TITLE);
-  const title = titleBlock ? limitSymbols(richTextToString(titleBlock.text), 20) : backend.model.media.webPageDetails(page).siteName || 'Instant View';
+  const title = titleBlock ? limitSymbols(richTextToString(titleBlock.text), 20) : siteName || 'Instant View';
   const content = InstantView({webPageId, page, anchor, collapse: () => lastContext?.toggleCollapsed(true)});
   const pageState = {
     title,
