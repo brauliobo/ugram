@@ -3,6 +3,7 @@ import {toTelegramRight} from '../rights';
 
 export const messagesBindings = Object.freeze({
   appendChecklist: ['appMessagesManager', 'appendTodo'],
+  canEditCaption: ['appMessagesManager', 'getMessageEditData', undefined, (result) => !!result.pFlags.caption],
   canEdit: ['appMessagesManager', 'canEditMessage'],
   canSend: ['appMessagesManager', 'canSendToPeer', ({peerId, threadId, action}) => [peerId, threadId, action === undefined ? undefined : toTelegramRight(action)]],
   canEditFactCheck: ['appMessagesManager', 'canUpdateFactCheck'],

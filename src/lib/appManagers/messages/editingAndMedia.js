@@ -50,11 +50,8 @@ export class MessagesEditingAndMediaMixin {
   }
 
   editMessage(message, text, options = {}) {
-      /* if(!this.canEditMessage(messageId)) {
-        return Promise.reject({type: 'MESSAGE_EDIT_FORBIDDEN'});
-      } */
       if(this.isEphemeralMessage(message)) {
-          return Promise.reject({type: 'MESSAGE_EDIT_FORBIDDEN'});
+          return this.editEphemeralMessageOnServer(message, text, options);
       }
       const {mid, peerId} = message;
       let entities = options.entities || [];
@@ -171,10 +168,6 @@ export class MessagesEditingAndMediaMixin {
   }
 
   getMessageEditData(peerId, mid) {
-      if(peerId && typeof peerId === 'object') {
-          mid = peerId.mid;
-          peerId = peerId.peerId;
-      }
       return this.apiManager.invokeApiSingle('messages.getMessageEditData', {
           peer: this.appPeersManager.getInputPeerById(peerId),
           id: getServerMessageId(mid)
@@ -416,7 +409,7 @@ export class MessagesEditingAndMediaMixin {
   async canEditMessage(message, kind = 'text') {
       var _a, _b;
       if(this.isEphemeralMessage(message)) {
-          return false;
+          return kind === 'text' && !!message.pFlags.out && !message.media;
       }
       if(!message || !this.canMessageBeEdited(message, kind)) {
           return false;

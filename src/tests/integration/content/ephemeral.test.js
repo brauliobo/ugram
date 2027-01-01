@@ -26,6 +26,14 @@ it('M20: keeps private bot commands and answers out of public group history', as
   expect(command.params.receiver_id.user_id).toBe(bot.id);
   expect(command.params.message).toBe('/plan@guidebot');
   await user.see('.bubble.is-out .ephemeral-badge', 'Only visible to');
+  await user.contextMenu('.bubble.is-ephemeral .message', '/plan@guidebot');
+  await user.click('.chat-contextmenu.active .btn-menu-item', 'Edit');
+  await user.see('.input-message-input[data-peer-id]', '/plan@guidebot');
+  await send(user, '/plan@guidebot lake');
+  await user.see('.bubble.is-out.is-ephemeral', '/plan@guidebot lake');
+  const edit = await server.request('ephemeral.editMessage');
+  expect(edit.params).toMatchObject({receiver_id: {user_id: bot.id}, message: '/plan@guidebot lake'});
+  expect(server.requestsOf('messages.editMessage')).toHaveLength(0);
   const answer = (text, fields) => sendEphemeral(world, alice.id, group.peer, bot.id, alice.id, text, fields).message;
   const first = answer('Lake path');
   const second = answer('Open map', {reply_markup: {

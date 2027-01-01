@@ -1455,6 +1455,7 @@ const lang = {
     'PremiumTierAnnual': 'Annual',
     'PremiumTierSemiannual': 'Semiannual',
     'PremiumTierMonthly': 'Monthly',
+    'EditMessageError': 'This message can no longer be edited.',
     'AccDescrEditing': 'Editing',
     'ActionCreateChannel': 'Channel created',
     'ActionCreateGroup': 'un1 created the group',
