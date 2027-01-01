@@ -48,23 +48,16 @@ export default class AppStoriesManager extends AppManager {
                 this.handleDeletedStory(cache, story.id);
                 return;
             }
-            if (cache.maxReadId === undefined) {
-                Promise.resolve(this.getPeerStories(peerId)).then((userStories) => {
+            const cacheType = this.isStoryExpired(story) ? undefined : this.getCacheTypeForPeerId(peerId);
+            const hadStoryBefore = cache.storiesMap.has(story.id);
+            story = this.saveStoryItems([story], cache, cacheType, true)[0];
+            if(cache.maxReadId === undefined && cacheType) {
+                this.getPeerStories(peerId).then((userStories) => {
                     this.rootScope.dispatchEvent('stories_stories', userStories);
-                    // * the peer's stories weren't cached yet (e.g. their very first story), so the
-                    // * normal path below was skipped — notify now that maxReadId is known. The guard
-                    // * inside notifyAboutStory drops it if it turns out to be already read.
-                    if (story._ === 'storyItem' &&
-                        !this.isStoryExpired(story) &&
-                        this.getCacheTypeForPeerId(peerId)) {
-                        this.notifyAboutStory(peerId, story, cache.maxReadId);
-                    }
+                    if(!hadStoryBefore) this.notifyAboutStory(peerId, story, cache.maxReadId);
                 });
                 return;
             }
-            const cacheType = this.isStoryExpired(story) ? undefined : this.getCacheTypeForPeerId(peerId);
-            const hadStoryBefore = cache.storiesMap.has(story.id);
-            story = this.saveStoryItems([update.story], cache, cacheType, true)[0];
             if (!hadStoryBefore && cacheType) {
                 this.rootScope.dispatchEvent('story_new', { peerId, story, cacheType, maxReadId: cache.maxReadId });
                 this.notifyAboutStory(peerId, story, cache.maxReadId);
@@ -649,24 +642,22 @@ export default class AppStoriesManager extends AppManager {
                 peer: this.appPeersManager.getInputPeerById(cache.peerId),
                 id: ids
             }, { floodMaxTimeout: Infinity });
-            const resolve = (storyItems) => {
-                const map = new Map(storyItems.map((storyItem) => [storyItem.id, storyItem]));
-                for (const id of ids) {
-                    const storyItem = map.get(id);
-                    if (!storyItem) {
-                        this.handleDeletedStory(cache, id);
-                    }
-                    const promise = cache.getStoriesPromises.get(id);
-                    cache.getStoriesPromises.delete(id);
-                    promise.resolve(storyItem);
+            promise.then((response) => {
+                const stories = this.saveStoriesStories(response, cache, undefined, true);
+                const byId = new Map(stories.map((story) => [story.id, story]));
+                for(const id of ids) {
+                    const story = byId.get(id);
+                    if(!story) this.handleDeletedStory(cache, id);
+                    cache.getStoriesPromises.get(id).resolve(story);
                 }
-            };
-            promise.then((storiesStories) => {
-                const storyItems = this.saveStoriesStories(storiesStories, cache, undefined, true);
-                resolve(storyItems);
-            }, () => {
-                resolve([]);
-            }).then(() => {
+            }, (error) => {
+                for(const id of ids) {
+                    const pending = cache.getStoriesPromises.get(id);
+                    if(error.type === 'STORY_ID_INVALID') pending.resolve(undefined);
+                    else pending.reject(error);
+                }
+            }).finally(() => {
+                for(const id of ids) cache.getStoriesPromises.delete(id);
                 cache.getStoriesPromise = undefined;
                 if (cache.getStoriesPromises.size) {
                     this.fetchSingleStories(cache);
