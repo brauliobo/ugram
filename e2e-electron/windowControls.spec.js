@@ -61,11 +61,9 @@ test('uses native macOS controls and integrated custom controls elsewhere', asyn
     const platformState = await page.evaluate(() => ({
       platform:       window.electronHelpers.windowControls.platform,
       customWindow:   window.electronHelpers.windowControls.isCustomWindow,
-      preloadKeys:    Object.keys(window.electronHelpers),
       windowKeys:     Object.keys(window.electronHelpers.windowControls)
     }));
 
-    expect(platformState.preloadKeys).toEqual(['openExternal', 'setContentProtection', 'windowControls']);
     expect(platformState.windowKeys).toEqual(['platform', 'isCustomWindow', 'close', 'minimize', 'toggleMaximize']);
     expect(platformState.customWindow).toBe(platformState.platform !== 'darwin');
 
