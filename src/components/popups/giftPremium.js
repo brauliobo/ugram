@@ -36,7 +36,7 @@ export default class PopupGiftPremium {
         kind: StorePaymentKind.PREMIUM_GIFT_CODE,
         amount: option.amount,
         currency: option.currency,
-        users: [await backend.users.resolveUserRef(this.peerId.toUserId())]
+        peerIds: [this.peerId]
       })
     });
     await PopupPayment.create({inputInvoice});

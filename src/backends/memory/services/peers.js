@@ -31,6 +31,7 @@ export function createMemoryPeersService(store, _events, context) {
     noForwards: (peerId) => hasFlag(peerId, 'noForwards'),
     canPinMessage: (peerId) => memoryPeerModel.isUser(peekPeer(peerId)) || hasFlag(peerId, 'creator'),
     canManageDirectMessages: () => false,
+    resolveFromMessage: ({peerId}) => store.getPeer(peerId),
     resolvePeerRef: (peerId) => makeMemoryPeerRef(peerId),
     resolveOutputPeer: (peerId) => makeMemoryPeerRef(peerId),
     subscribe: (listener) => {

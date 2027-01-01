@@ -91,7 +91,7 @@ export function getChosenMessagesPeers(chosenPeers) {
         users: chosenPeers.filter((peerId) => peerId.isUser())
     };
 }
-export async function createMessagesPrivacyRules(chosenPeers, getUserInput) {
+export async function createMessagesPrivacyRules(chosenPeers) {
         const { chats, users } = getChosenMessagesPeers(chosenPeers);
         const rules = getDefaultPrivacyRules();
         if(chats.length) {
@@ -103,7 +103,7 @@ export async function createMessagesPrivacyRules(chosenPeers, getUserInput) {
         if(users.length) {
             rules.push(backend.model.input.privacyRule({
                 kind: PrivacyRuleInputKind.ALLOW_USERS,
-                users: await Promise.all(users.map((userId) => getUserInput(userId)))
+                peerIds: users
             }));
         }
         return rules;
@@ -222,7 +222,7 @@ export class MessagesPrivacyController {
             this.emit();
         }
     async savePrivacyRules() {
-            const rules = await createMessagesPrivacyRules(this.draft.chosenPeers, (userId) => backend.users.resolveUserRef(userId));
+            const rules = await createMessagesPrivacyRules(this.draft.chosenPeers);
             return backend.privacy.setRule(privacyRulesInputKey, rules);
         }
     emit() {

@@ -80,6 +80,23 @@ export class AppPeersManager extends AppManager {
             this.appUsersManager.getUser(peerId.toUserId()) :
             this.appChatsManager.getChat(peerId.toChatId());
     }
+    resolveFromMessage({peerId, sourcePeerId, messageId}) {
+        const peer = this.getInputPeerById(sourcePeerId);
+        if (peerId.isUser()) {
+            return this.appUsersManager.getApiUsers([{
+                _: 'inputUserFromMessage',
+                peer,
+                msg_id: messageId,
+                user_id: peerId.toUserId()
+            }]);
+        }
+        return this.appChatsManager.resolveChannel({
+            _: 'inputChannelFromMessage',
+            peer,
+            msg_id: messageId,
+            channel_id: peerId.toChatId()
+        });
+    }
     getPeerId(peerId) {
         return getPeerId(peerId) || (isObject(peerId) && peerId._ === 'inputPeerSelf' && this.peerId) || NULL_PEER_ID;
     }

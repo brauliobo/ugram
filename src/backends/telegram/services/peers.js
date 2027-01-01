@@ -25,6 +25,7 @@ export const peersBindings = Object.freeze({
   isRegularUser: ['appPeersManager', 'isRegularUser'],
   isSavedDialog: ['appPeersManager', 'isSavedDialog'],
   noForwards: ['appPeersManager', 'noForwards'],
+  resolveFromMessage: ['appPeersManager', 'resolveFromMessage'],
   resolveOutputPeer: ['appPeersManager', 'getOutputPeer'],
   resolvePeerRef: ['appPeersManager', 'getInputPeerById']
 });

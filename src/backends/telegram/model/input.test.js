@@ -59,6 +59,35 @@ describe('telegram model: input builders', () => {
     expect(giftInv._).toBe('inputInvoiceStarGift');
     expect(giftInv.pFlags.hide_name).toBe(true);
 
+    const peerGiftCode = model.input.storePayment({
+      kind: StorePaymentKind.PREMIUM_GIFT_CODE,
+      peerIds: [101, 102],
+      currency: 'USD',
+      amount: 499
+    });
+    expect(peerGiftCode).toEqual({
+      _: 'inputStorePaymentPremiumGiftCode',
+      users: [101, 102],
+      currency: 'USD',
+      amount: 499
+    });
+
+    const starsGift = model.input.storePayment({
+      kind: StorePaymentKind.STARS_GIFT,
+      peerId: 101,
+      stars: 50,
+      currency: 'USD',
+      amount: 100
+    });
+    expect(starsGift.user_id).toBe(101);
+
+    const premiumStarsInv = model.input.invoice({
+      kind: InvoiceKind.PREMIUM_GIFT_STARS,
+      peerId: 101,
+      months: 3
+    });
+    expect(premiumStarsInv.user_id).toBe(101);
+
     const creds = model.input.paymentCredentials({
       kind: PaymentCredentialsKind.NEW,
       data: {id: 'tok_1', type: 'card'},
@@ -75,6 +104,10 @@ describe('telegram model: input builders', () => {
     expect(model.input.privacyRule({kind: PrivacyRuleInputKind.ALLOW_USERS, users: [{_: 'inputUserSelf'}]})).toEqual({
       _: 'inputPrivacyValueAllowUsers',
       users: [{_: 'inputUserSelf'}]
+    });
+    expect(model.input.privacyRule({kind: PrivacyRuleInputKind.ALLOW_USERS, peerIds: [101]})).toEqual({
+      _: 'inputPrivacyValueAllowUsers',
+      users: [101]
     });
   });
 

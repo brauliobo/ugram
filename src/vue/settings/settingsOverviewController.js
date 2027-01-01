@@ -225,7 +225,7 @@ export function createSettingsOverviewController(options = {}) {
           kind: InvoiceKind.PREMIUM_GIFT_STARS,
           message: undefined,
           months: gift.months,
-          user: await backend.users.resolveUserRef(recipient.peerId.toUserId())
+          peerId: recipient.peerId
         });
       }
       else {

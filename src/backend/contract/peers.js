@@ -6,6 +6,7 @@ export const peersContract = defineDomainContract({
     canManageDirectMessages: query({feature: 'core'}),
     canPinMessage: query({feature: 'core'}),
     get: query({feature: 'core'}),
+    resolveFromMessage: query({feature: 'core'}),
     getDeleteButtonText: query({feature: 'core'}),
     getDialogType: query({feature: 'core'}),
     getPeer: query({feature: 'core'}),

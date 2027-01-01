@@ -143,13 +143,12 @@ export default class PopupStars {
   }
 
   async topUp(option) {
-    const userId = this.giftPeerId?.toUserId();
-    const purpose = userId ? backend.model.input.storePayment({
+    const purpose = this.giftPeerId ? backend.model.input.storePayment({
       kind: StorePaymentKind.STARS_GIFT,
       amount: option.amount,
       currency: option.currency,
       stars: option.stars,
-      user: await backend.users.resolveUserRef(userId)
+      peerId: this.giftPeerId
     }) : backend.model.input.storePayment({
       kind: StorePaymentKind.STARS_TOPUP,
       amount: option.amount,

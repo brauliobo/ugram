@@ -102,11 +102,10 @@ export default class PopupSendGift {
         giftId: gift.raw.id
       });
     } else {
-      const inputUser = await backend.users.resolveUserRef(peerId.toUserId());
       if(payWithStars) {
         inputInvoice = backend.model.input.invoice({
           kind: InvoiceKind.PREMIUM_GIFT_STARS,
-          user: inputUser,
+          peerId,
           months: gift.months,
           message: text
         });
@@ -115,7 +114,7 @@ export default class PopupSendGift {
           kind: InvoiceKind.PREMIUM_GIFT_CODE,
           purpose: backend.model.input.storePayment({
             kind: StorePaymentKind.PREMIUM_GIFT_CODE,
-            users: [inputUser],
+            peerIds: [peerId],
             currency: gift.currency,
             amount: gift.price,
             message: text

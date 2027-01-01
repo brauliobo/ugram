@@ -83,9 +83,41 @@ export default class AppPaymentsManager extends AppManager {
             number: number.trim()
         });
     }
+    normalizeInputUser(userOrPeerId) {
+        if (typeof userOrPeerId === 'number') {
+            return this.appUsersManager.getUserInput(userOrPeerId.toUserId());
+        }
+        return userOrPeerId;
+    }
+    normalizeStorePayment(purpose) {
+        if (!purpose || typeof purpose !== 'object') {
+            return purpose;
+        }
+        const next = Object.assign({}, purpose);
+        if (Array.isArray(next.users)) {
+            next.users = next.users.map((entry) => this.normalizeInputUser(entry));
+        }
+        if (next.user_id !== undefined) {
+            next.user_id = this.normalizeInputUser(next.user_id);
+        }
+        return next;
+    }
+    normalizeInvoice(invoice) {
+        if (!invoice || typeof invoice !== 'object') {
+            return invoice;
+        }
+        const next = Object.assign({}, invoice);
+        if (next.purpose) {
+            next.purpose = this.normalizeStorePayment(next.purpose);
+        }
+        if (next.user_id !== undefined) {
+            next.user_id = this.normalizeInputUser(next.user_id);
+        }
+        return next;
+    }
     getPaymentForm(invoice) {
         return this.apiManager.invokeApi('payments.getPaymentForm', {
-            invoice,
+            invoice: this.normalizeInvoice(invoice),
             theme_params: this.apiManager.getThemeParams()
         }).then((paymentForm) => {
             if (paymentForm._ !== 'payments.paymentFormStarGift') {
@@ -111,14 +143,14 @@ export default class AppPaymentsManager extends AppManager {
     validateRequestedInfo(invoice, info, save) {
         return this.apiManager.invokeApi('payments.validateRequestedInfo', {
             save,
-            invoice,
+            invoice: this.normalizeInvoice(invoice),
             info
         });
     }
     sendPaymentForm(invoice, formId, requestedInfoId, shippingOptionId, credentials, tipAmount) {
         return this.apiManager.invokeApi('payments.sendPaymentForm', {
             form_id: formId,
-            invoice,
+            invoice: this.normalizeInvoice(invoice),
             requested_info_id: requestedInfoId,
             shipping_option_id: shippingOptionId,
             credentials,
@@ -135,7 +167,7 @@ export default class AppPaymentsManager extends AppManager {
         return this.apiManager.invokeApiSingle('payments.getSavedInfo');
     }
     canPurchaseStore(purpose) {
-        return this.apiManager.invokeApiSingle('payments.canPurchaseStore', {purpose});
+        return this.apiManager.invokeApiSingle('payments.canPurchaseStore', {purpose: this.normalizeStorePayment(purpose)});
     }
     assignAppStoreTransaction(receipt, purpose) {
         return this.apiManager.invokeApiSingle('payments.assignAppStoreTransaction', {
@@ -229,7 +261,7 @@ export default class AppPaymentsManager extends AppManager {
             params: {
                 peer: this.appPeersManager.getInputPeerById(peerId),
                 giveaway_id: id,
-                purpose
+                purpose: this.normalizeStorePayment(purpose)
             },
             processResult: (updates) => {
                 this.apiUpdatesManager.processUpdateMessage(updates);
@@ -330,13 +362,14 @@ export default class AppPaymentsManager extends AppManager {
         });
     }
     sendStarsForm(invoice, formId) {
+        const normalizedInvoice = this.normalizeInvoice(invoice);
         return this.apiManager.invokeApi('payments.sendStarsForm', {
             form_id: formId,
-            invoice
+            invoice: normalizedInvoice
         }).then((result) => {
             this.processPaymentResult(result);
-            if (invoice._ === 'inputInvoiceStarGiftTransfer') {
-                this.appGiftsManager.onPaidStarGiftTransfer(invoice);
+            if (normalizedInvoice._ === 'inputInvoiceStarGiftTransfer') {
+                this.appGiftsManager.onPaidStarGiftTransfer(normalizedInvoice);
             }
             return result;
         });

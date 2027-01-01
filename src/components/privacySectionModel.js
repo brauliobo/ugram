@@ -257,7 +257,7 @@ export default class PrivacySectionController {
                     if (peers.users.length) {
                         rules.push(backend.model.input.privacyRule({
                             kind: userRuleKind,
-                            users: await Promise.all(peers.users.map((userId) => backend.users.resolveUserRef(userId)))
+                            peerIds: peers.users
                         }));
                     }
                     if (this.options.allowMiniApps && this.extras[key].has('miniapps')) {

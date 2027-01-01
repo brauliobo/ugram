@@ -13,7 +13,7 @@ export function storePayment(spec) {
     case StorePaymentKind.PREMIUM_GIFT_CODE: {
       const out = {
         _: 'inputStorePaymentPremiumGiftCode',
-        users: spec.users,
+        users: spec.users ?? (spec.peerIds || []),
         currency: spec.currency,
         amount: spec.amount
       };
@@ -58,7 +58,7 @@ export function storePayment(spec) {
     case StorePaymentKind.STARS_GIFT:
       return {
         _: 'inputStorePaymentStarsGift',
-        user_id: spec.user,
+        user_id: spec.user ?? spec.peerId,
         stars: spec.stars,
         currency: spec.currency,
         amount: spec.amount
@@ -94,7 +94,7 @@ export function invoice(spec) {
     case InvoiceKind.PREMIUM_GIFT_STARS:
       return {
         _: 'inputInvoicePremiumGiftStars',
-        user_id: spec.user,
+        user_id: spec.user ?? spec.peerId,
         months: spec.months,
         message: spec.message
       };

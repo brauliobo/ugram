@@ -29,7 +29,6 @@ import {
   isInaccessibleChatError
 } from '@lib/appImManager/shared';
 import backend from '@backend';
-import {PeerFromMessageKind} from '@backend/model';
 import {NULL_PEER_ID} from '@backend/constants';
 
 export const chatSwitchingMethods = {
@@ -550,22 +549,13 @@ export const chatSwitchingMethods = {
     const {peerId} = options;
     // * replenish `min` peer
     if(peerId && options.stack) {
-      const peer = backend.peers.peekPeer(peerId);
-      const isMin = backend.model.peer.isMin(peer);
-      if(isMin && peerId.isUser()) {
-        await backend.users.fetchUsers([backend.model.input.peerFromMessage({
-          kind: PeerFromMessageKind.USER,
-          msgId: backend.model.message.serverId(options.stack.mid),
-          peer: await backend.peers.resolvePeerRef(options.stack.peerId),
-          userId: peerId.toUserId()
-        })]);
-      } else if(isMin) {
-        await backend.chats.resolveChannel(backend.model.input.peerFromMessage({
-          kind: PeerFromMessageKind.CHANNEL,
-          msgId: backend.model.message.serverId(options.stack.mid),
-          peer: await backend.peers.resolvePeerRef(options.stack.peerId),
-          channelId: peerId.toChatId()
-        }));
+      const peer = backend.peers.peek(peerId);
+      if(backend.model.peer.isMin(peer)) {
+        await backend.peers.resolveFromMessage({
+          peerId,
+          sourcePeerId: options.stack.peerId,
+          messageId: backend.model.message.serverId(options.stack.mid)
+        });
       }
     }
     let chat = this.chat;

@@ -24,11 +24,21 @@ export class AppPrivacyManager extends AppManager {
         });
     }
     setPrivacy(inputKey, rules) {
+        const normalizedRules = rules.map((inputRule) => {
+            if (Array.isArray(inputRule?.users)) {
+                return Object.assign({}, inputRule, {
+                    users: inputRule.users.map((entry) => typeof entry === 'number' ?
+                        this.appUsersManager.getUserInput(entry.toUserId()) :
+                        entry)
+                });
+            }
+            return inputRule;
+        });
         return this.apiManager.invokeApi('account.setPrivacy', {
             key: {
                 _: inputKey
             },
-            rules
+            rules: normalizedRules
         }).then((privacyRules) => {
             this.appUsersManager.saveApiUsers(privacyRules.users);
             this.appChatsManager.saveApiChats(privacyRules.chats);
@@ -37,7 +47,7 @@ export class AppPrivacyManager extends AppManager {
                 key: {
                     _: convertInputKeyToKey(inputKey)
                 },
-                rules: rules.map((inputRule) => {
+                rules: normalizedRules.map((inputRule) => {
                     const rule = {};
                     Object.assign(rule, inputRule);
                     rule._ = convertInputKeyToKey(rule._);

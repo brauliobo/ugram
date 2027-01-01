@@ -258,13 +258,12 @@ export class BoostsViaGiftsController {
 
   async createSpecificStoreInput() {
     const {amount, currency} = this.snapshot.durationOption;
-    const users = await Promise.all(this.snapshot.specificPeerIds.map((peerId) => backend.users.resolveUserRef(peerId.toUserId())));
     return backend.model.input.storePayment({
       kind: StorePaymentKind.PREMIUM_GIFT_CODE,
       amount,
       currency,
       boostPeer: await backend.peers.resolvePeerRef(this.peerId),
-      users
+      peerIds: this.snapshot.specificPeerIds
     });
   }
 
