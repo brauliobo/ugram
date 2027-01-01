@@ -25,7 +25,7 @@ import {
   getEffectiveMediaDuration
 } from '@lib/mediaPlayer/parts/codecFallback';
 
-export const VIDEO_FRAME_STEP_SECONDS = 1 / 30;
+const VIDEO_FRAME_STEP_SECONDS = 1 / 30;
 const FRAME_STEP_OSD_DURATION_MS = 900;
 
 function isEditableKeyboardTarget(target) {

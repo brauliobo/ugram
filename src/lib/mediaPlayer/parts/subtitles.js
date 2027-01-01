@@ -13,12 +13,12 @@ function stripBomAndNormalizeNewlines(text) {
     .replace(/\r/g, '\n');
 }
 
-export function isWebVtt(content) {
+function isWebVtt(content) {
   const normalized = stripBomAndNormalizeNewlines(content).trimStart();
   return /^WEBVTT(?:[ \t\n]|$)/.test(normalized);
 }
 
-export function convertSrtToVtt(srtText) {
+function convertSrtToVtt(srtText) {
   const normalized = stripBomAndNormalizeNewlines(srtText);
   if(!normalized.trim()) {
     return 'WEBVTT\n\n';

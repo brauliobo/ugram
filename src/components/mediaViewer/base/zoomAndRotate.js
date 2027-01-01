@@ -769,7 +769,7 @@ export function copyCurrentImage(viewer, e) {
   });
 }
 
-export async function saveCurrentMediaAs(viewer, e) {
+async function saveCurrentMediaAs(viewer, e) {
   const downloads = getPlatformDownloadsHelper();
   if(typeof downloads?.saveFileAs !== 'function') {
     viewer.onDownloadClick?.(e);
