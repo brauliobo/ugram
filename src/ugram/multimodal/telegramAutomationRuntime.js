@@ -6,30 +6,12 @@ import {ChatRight, DocumentKind, EntityKind, MediaKind} from '@backend/model';
 const RUNTIME_STATE_KEY = Symbol.for('ugram.telegramAutomationRuntime.state');
 const MAX_RECENT_INCOMING = 200;
 
-const defaultServices = Object.freeze({
-  async getAppImManager() {
-    return window.appImManager || (await import('@lib/appImManager')).default;
-  },
-  getAutomationApi() {
-    return getElectronAutomationApi();
-  }
-});
-
 const runtimeState = globalThis[RUNTIME_STATE_KEY] || (globalThis[RUNTIME_STATE_KEY] = {
-  services: defaultServices,
   initialized: false,
   shouldWatchIncoming: false,
   cleanups: [],
   recentIncomingKeys: new Set()
 });
-
-export function setTelegramAutomationServices(overrides) {
-  runtimeState.services = overrides ? Object.freeze({...defaultServices, ...overrides}) : defaultServices;
-}
-
-function getServices() {
-  return runtimeState.services || defaultServices;
-}
 
 function formatPeerTitle(peer, peerId, kind) {
   if(kind === 'saved') {
@@ -68,7 +50,7 @@ function classifyPeer(peer, peerId, myId) {
   return Number(peerId) < 0 ? 'group' : 'user';
 }
 
-export function canSendToPeer(peer, peerId, myId) {
+function canSendToPeer(peer, peerId, myId) {
   if(myId != null && String(peerId) === String(myId)) {
     return true;
   }
@@ -162,7 +144,7 @@ export async function listCachedTelegramPeers() {
   return peers;
 }
 
-export async function executeTelegramSend({peerId, text}) {
+async function executeTelegramSend({peerId, text}) {
   if(peerId === null || peerId === undefined || peerId === '') {
     throw new Error('Missing peerId for Telegram send');
   }
@@ -224,7 +206,7 @@ export async function openTelegramChat({peerId, msgId = null} = {}) {
     throw new Error('Missing peerId to open Telegram chat');
   }
 
-  const appImManager = await getServices().getAppImManager();
+  const appImManager = window.appImManager || (await import('@lib/appImManager')).default;
   if(!appImManager || typeof appImManager.setInnerPeer !== 'function') {
     throw new Error('Telegram chat manager is not ready');
   }
@@ -245,7 +227,7 @@ export async function openTelegramChat({peerId, msgId = null} = {}) {
   };
 }
 
-export async function executeTelegramForward({fromPeerId, targetPeerIds, mids, dropAuthor = false}) {
+async function executeTelegramForward({fromPeerId, targetPeerIds, mids, dropAuthor = false}) {
   if(fromPeerId === null || fromPeerId === undefined || fromPeerId === '') {
     throw new Error('Missing fromPeerId for Telegram forward');
   }
@@ -335,7 +317,7 @@ function classifyMessageMedia({media, document: doc}) {
   return {hasMedia: false, mediaType: 'text'};
 }
 
-export function extractIncomingTelegramMessage(rawMsg) {
+function extractIncomingTelegramMessage(rawMsg) {
   if(!rawMsg || typeof rawMsg !== 'object') {
     return null;
   }
@@ -395,8 +377,7 @@ export function destroyTelegramAutomationRuntime() {
 export async function initTelegramAutomationRuntime() {
   destroyTelegramAutomationRuntime();
 
-  const services = getServices();
-  const automationApi = services.getAutomationApi();
+  const automationApi = getElectronAutomationApi();
   if(!automationApi) {
     return {active: false};
   }
