@@ -1,5 +1,4 @@
-import {boot} from '../app';
-import {TelegramServer} from '../../telegramApi/server';
+import {chatWithBob} from '../chat';
 import {makeJpeg} from '../../telegramApi/world/mediaBytes';
 
 function withMockedFileInput(file, fn) {
@@ -21,9 +20,9 @@ function withMockedFileInput(file, fn) {
 }
 
 it('shows an optimistic wallpaper preview on upload, supports cancelling mid-upload, and installs a completed upload', async() => {
-  const server = new TelegramServer();
-  const alice = server.world.addUser({firstName: 'Alice', phone: '15550100001'});
-  const {user} = await boot({server, accounts: [alice]});
+  const {server, user} = await chatWithBob();
+  await user.see('.chatlist-chat', 'Bob');
+  await user.see('#folders-tabs .menu-horizontal-div-item.active, .folders-sidebar__folder-item--selected');
 
   await user.click('[data-navigation-id="settings"]');
   await user.click('[data-testid="settings-row-general"]');
