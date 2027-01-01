@@ -30,7 +30,7 @@ export class CommunityForumTab extends ForumTab {
     });
     this.openChat = (peerId) => appImManager.setPeer({peerId});
     this.openEdit = async() => {
-      if(!await backend.communities.canEditCommunity(this.peerId.toChatId())) return;
+      if(!await backend.communities.canEdit(this.peerId)) return;
       appSidebarLeft.createTab(AppEditCommunityTab).open({communityId: this.peerId.toChatId()});
     };
     this.toggleAsOne = async() => {

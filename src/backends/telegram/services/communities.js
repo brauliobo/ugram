@@ -62,8 +62,7 @@ function ensureRequestsMirrorSynced(operation) {
 }
 
 export const communitiesBindings = Object.freeze({
-  canEditCommunity: ['appCommunitiesManager', 'canEditCommunity'],
-  canManageLinkedPeers: ['appCommunitiesManager', 'canManageLinkedPeers'],
+  canEdit: ['appCommunitiesManager', 'canEditCommunity', (peerId) => [peerId.toChatId()]],
   createCommunity: ['appCommunitiesManager', 'createCommunity'],
   editDefaultBannedRightsMode: ['appCommunitiesManager', 'editDefaultBannedRightsMode'],
   getBotsToAdd: ['appCommunitiesManager', 'getBotsToAdd'],
@@ -91,11 +90,11 @@ export const communitiesBindings = Object.freeze({
   ],
   getPeerLinkedCommunityId: ['appCommunitiesManager', 'getPeerLinkedCommunityId'],
   getPeersLimit: ['appCommunitiesManager', 'getPeersLimit'],
-  hasRights: ['appCommunitiesManager', 'hasRights', (communityId, permission) => [communityId, toTelegramRight(permission)]],
+  can: ['appCommunitiesManager', 'hasRights', (peerId, right) => [peerId.toChatId(), toTelegramRight(right)]],
   isCommunityMuted: ['appCommunitiesManager', 'isCommunityMuted'],
   markCommunityRead: ['appCommunitiesManager', 'markCommunityRead'],
   muteCommunity: ['appCommunitiesManager', 'muteCommunity'],
-  reloadCommunity: ['appCommunitiesManager', 'reloadCommunity'],
+  get: ['appCommunitiesManager', 'getCommunity', (peerId, {force = false} = {}) => [peerId.toChatId(), force]],
   toggleAllPeerLinkRequestApproval: ['appCommunitiesManager', 'toggleAllPeerLinkRequestApproval'],
   toggleCollapsedInDialogs: ['appCommunitiesManager', 'toggleCollapsedInDialogs'],
   toggleCommunityPin: ['appCommunitiesManager', 'toggleCommunityPin'],

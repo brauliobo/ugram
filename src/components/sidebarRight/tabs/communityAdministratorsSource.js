@@ -8,7 +8,7 @@ import {ChatRight, ParticipantsFilterKind} from '@backend/model';
 
 export default async function createCommunityAdministratorsSource(options) {
   const {tab, communityId} = options;
-  const canAddAdmins = await backend.communities.hasRights(communityId, ChatRight.ADD_ADMINS);
+  const canAddAdmins = await backend.communities.can(communityId.toPeerId(true), ChatRight.ADD_ADMINS);
   let selector;
   return {
     canAddAdmins,

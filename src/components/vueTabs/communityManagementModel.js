@@ -173,11 +173,7 @@ export function createCommunityEditController(options) {
     let disposed = false;
     return {
         async load() {
-                let community = await backend.chats.getChat(options.communityId);
-                if(!backend.model.peer.isCommunity(community)) {
-                    await backend.communities.reloadCommunity(options.communityId, false);
-                    community = (await backend.chats.getChat(options.communityId));
-                }
+                const community = await backend.communities.get(options.communityId.toPeerId(true));
                 const full = await backend.profile.getFull({peerId: options.communityId.toPeerId(true)});
                 if(!backend.model.peer.isCommunity(community) || backend.model.peer.fullKind(full) !== PeerFullKind.COMMUNITY) {
                     throw new Error('Community data is unavailable');

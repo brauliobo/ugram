@@ -3,8 +3,7 @@ import {defineDomainContract, command, peek, query, subscribe} from './declare';
 export const communitiesContract = defineDomainContract({
   domain: 'communities',
   methods: {
-    canEditCommunity: query({feature: 'communities'}),
-    canManageLinkedPeers: query({feature: 'communities'}),
+    canEdit: query({feature: 'communities', params: ['peerId'], returns: 'boolean'}),
     createCommunity: command({feature: 'communities'}),
     editDefaultBannedRightsMode: command({feature: 'communities'}),
     getBotsToAdd: query({feature: 'communities'}),
@@ -15,7 +14,7 @@ export const communitiesContract = defineDomainContract({
     getPeerLinkedCommunityId: query({feature: 'communities'}),
     getPeerLinkRequests: query({feature: 'communities', params: ['{communityId, cursor?, limit?}'], returns: 'CommunityPeerLinkRequestsPage'}),
     getPeersLimit: query({feature: 'communities'}),
-    hasRights: query({feature: 'communities'}),
+    can: query({feature: 'communities', params: ['peerId', 'right'], returns: 'boolean'}),
     isCommunityMuted: query({feature: 'communities'}),
     markCommunityRead: command({feature: 'communities'}),
     muteCommunity: command({feature: 'communities'}),
@@ -25,7 +24,7 @@ export const communitiesContract = defineDomainContract({
     peekCommunityDialog: peek({feature: 'communities'}),
     peekCommunityFull: peek({feature: 'communities'}),
     peekCommunityPeerLinkRequests: peek({feature: 'communities'}),
-    reloadCommunity: command({feature: 'communities'}),
+    get: query({feature: 'communities', params: ['peerId', '{force?}?'], returns: 'Peer | undefined'}),
     subscribeCommunityDialogs: subscribe({feature: 'communities'}),
     subscribeCommunityFull: subscribe({feature: 'communities'}),
     subscribeCommunityPeerLinkRequests: subscribe({feature: 'communities'}),

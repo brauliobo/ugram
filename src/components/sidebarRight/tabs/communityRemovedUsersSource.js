@@ -16,7 +16,7 @@ const makeRemovedParticipant = (participantId) => backend.model.participant.crea
 });
 export default async function createCommunityRemovedUsersSource(options) {
         const { tab, communityId, middleware } = options;
-        const canChangePermissions = await backend.communities.hasRights(communityId, ChatRight.BAN_USERS);
+        const canChangePermissions = await backend.communities.can(communityId.toPeerId(true), ChatRight.BAN_USERS);
         let selector;
         let working = false;
         const syncParticipant = async(participantId, participant) => {
@@ -134,7 +134,7 @@ export default async function createCommunityRemovedUsersSource(options) {
                     participants: currentSelector.participants,
                     middleware,
                     bannedParticipantAdapter: {
-                        hasRights: () => backend.communities.hasRights(communityId, ChatRight.BAN_USERS),
+                        hasRights: () => backend.communities.can(communityId.toPeerId(true), ChatRight.BAN_USERS),
                         unban: unbanParticipant
                     }
                 });

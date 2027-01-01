@@ -499,17 +499,14 @@ export class AppCommunitiesManager extends AppManager {
         void Promise.resolve(this.appProfileManager.getChatFull(communityId, true)).catch(() => { });
         return communityId;
     }
-    async reloadCommunity(communityId, overwrite = true) {
-        var _a;
-        if (!this.rootScope.myId) {
-            return;
-        }
-        communityId = communityId.toChatId();
-        await this.getJoinedCommunities(overwrite);
-        if (!((_a = this.joinedCommunityIds) === null || _a === void 0 ? void 0 : _a.includes(communityId))) {
-            return;
-        }
-        await this.appProfileManager.getChatFull(communityId, overwrite);
+    async getCommunity(communityId, force) {
+        const cached = this.appChatsManager.getChat(communityId);
+        if(!force && this.appChatsManager.isCommunity(communityId)) return cached;
+        if(!this.rootScope.myId) return;
+        await this.getJoinedCommunities(force);
+        if(!this.joinedCommunityIds?.includes(communityId)) return;
+        await this.appProfileManager.getChatFull(communityId, force);
+        return this.appChatsManager.getChat(communityId);
     }
     getCachedFullCommunity(communityId) {
         const fullChat = this.appProfileManager.getCachedFullChat(communityId.toChatId());

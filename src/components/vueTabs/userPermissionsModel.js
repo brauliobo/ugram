@@ -614,12 +614,12 @@ export function createUserPermissionsController(options) {
     };
     const startCommunity = async() => {
         const payload = options.payload;
-        let loadedCommunity = await backend.chats.getChat(payload.communityId);
+        const peerId = payload.communityId.toPeerId(true);
+        let loadedCommunity = await backend.peers.get(peerId);
         if (disposed)
             return;
         if (!backend.model.peer.isCommunity(loadedCommunity) || backend.model.peer.isForbidden(loadedCommunity)) {
-            await backend.communities.reloadCommunity(payload.communityId);
-            loadedCommunity = await backend.chats.getChat(payload.communityId);
+            loadedCommunity = await backend.communities.get(peerId, {force: true});
         }
         if (disposed)
             return;

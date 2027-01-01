@@ -34,7 +34,7 @@ function getCommunityId(peerId) {
 async function getCommunityModerateOptions(peerId) {
   const communityId = await getCommunityId(peerId);
   const canBanFromCommunity = !!communityId &&
-    (await backend.communities.hasRights(communityId, ChatRight.BAN_USERS).catch(() => false));
+    (await backend.communities.can(communityId.toPeerId(true), ChatRight.BAN_USERS));
   if(!canBanFromCommunity) {
     return {};
   }

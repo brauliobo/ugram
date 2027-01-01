@@ -1,4 +1,5 @@
 <script setup>
+import {ChatRight} from '@backend/model';
 import {computed, onBeforeUnmount, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import Button from '@/vue/common/buttons/Button.vue';
@@ -79,7 +80,7 @@ async function save() {
       mode: mode.value,
       visibility: visibility.value,
       onSave: props.payload.onSave,
-      canManageLinkedPeers: (communityId) => backend.communities.canManageLinkedPeers(communityId),
+      canManageLinkedPeers: (communityId) => backend.communities.can(communityId.toPeerId(true), ChatRight.MANAGE_LINKED_PEERS),
       togglePeerLink: (options) => backend.communities.togglePeerLink(options),
       getPeersLimit: (isBot) => backend.communities.getPeersLimit(isBot),
       confirmSuggestion,
