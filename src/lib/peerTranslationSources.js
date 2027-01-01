@@ -1,13 +1,7 @@
 import {createAppSettingsContract} from '@lib/appSettingsContract';
 import I18n from '@lib/langPack';
-import rootScope from '@lib/rootScope';
 import {getCachedFullPeer, getFullPeerAccessor} from '@stores/fullPeers';
 import backend, {BACKEND_EVENTS} from '@backend';
-
-function subscribeRootScope(name, listener) {
-  rootScope.addEventListener(name, listener);
-  return () => rootScope.removeEventListener(name, listener);
-}
 
 export function createPeerTranslationSources() {
   const appSettings = createAppSettingsContract();
@@ -25,8 +19,8 @@ export function createPeerTranslationSources() {
       return getFullPeerAccessor(peerId).subscribe(listener);
     },
     subscribeLanguage: (listener) => I18n.subscribe(listener),
-    subscribePeer: (listener) => subscribeRootScope('peer_cache_update', listener),
-    subscribePremium: (listener) => subscribeRootScope('premium_toggle', listener),
-    subscribeSettings: (listener) => subscribeRootScope('settings_updated', listener)
+    subscribePeer: (listener) => backend.events.on(BACKEND_EVENTS.PEER_CACHE_UPDATE, listener),
+    subscribePremium: (listener) => backend.events.on(BACKEND_EVENTS.PREMIUM_TOGGLE, listener),
+    subscribeSettings: (listener) => backend.events.on(BACKEND_EVENTS.SETTINGS_UPDATED, listener)
   };
 }
