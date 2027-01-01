@@ -45,6 +45,10 @@ function t(key, args) {
   return i18nAdapter.t(key, args);
 }
 
+function vEmojiText(element, {value, oldValue}) {
+  if(value !== oldValue) element.replaceChildren(wrapEmojiText(value));
+}
+
 function setKey(set) {
   return String(set.id);
 }
@@ -234,7 +238,7 @@ Stack.group-stickers-tab(
           template(#leading="")
             .group-stickers-thumb(:data-testid="`group-stickers-thumb-${setKey(displayedSet)}`")
               StickerMedia(:set="displayedSet" :controller-factory="mediaControllerFactory" :size="36")
-          .group-stickers-title(v-html="wrapEmojiText(displayedSet.title)")
+          .group-stickers-title(v-emoji-text="displayedSet.title")
           .group-stickers-subtitle {{ t(isEmoji ? 'EmojiCount' : 'Stickers', [displayedSet.count]) }}
           template(#actions="")
             .group-stickers-set-action
@@ -283,7 +287,7 @@ Stack.group-stickers-tab(
         template(#leading="")
           .group-stickers-thumb(:data-testid="`group-stickers-own-thumb-${setKey(set)}`")
             StickerMedia(:set="set" :controller-factory="mediaControllerFactory" :size="36")
-        .group-stickers-title(v-html="wrapEmojiText(set.title)")
+        .group-stickers-title(v-emoji-text="set.title")
         .group-stickers-subtitle {{ t(isEmoji ? 'EmojiCount' : 'Stickers', [set.count]) }}
         template(#trailing="")
           .group-stickers-set-action
