@@ -6,11 +6,10 @@ import {createStoriesViewer} from '@components/stories/viewer';
 export default function StoriesList(props) {
   const host = document.createElement('div');
   host.className = 'stories-list-native';
-  const store = createStoriesStore(props);
+  const store = createStoriesStore();
   const syncEmptyState = (state) => {
     host.classList.toggle('is-empty', !state?.peers?.length);
   };
-  syncEmptyState(store.state);
   const unsubscribeEmpty = store.subscribe(syncEmptyState);
   const mount = mountVueRegion({
     component: StoriesRail,
@@ -19,14 +18,7 @@ export default function StoriesList(props) {
     props: {
       store,
       onSelect(peer, target) {
-        store.actions.resetIndexes();
-        store.actions.set({peer});
-        createStoriesViewer({
-          peers: store.state.peers,
-          index: store.state.index,
-          target,
-          onExit: () => target?.focus?.()
-        });
+        createStoriesViewer({...peer, target});
       }
     }
   });

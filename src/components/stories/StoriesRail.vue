@@ -1,11 +1,11 @@
 <script setup>
-import {onBeforeUnmount, onMounted, ref} from 'vue';
+import {onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 
 const props = defineProps({
   store: {type: Object, required: true},
   onSelect: {type: Function, required: true}
 });
-const snapshot = ref(props.store.state);
+const snapshot = shallowRef(props.store.state);
 const list = ref();
 let unsubscribe;
 
@@ -14,13 +14,12 @@ function select(peer) {
 }
 
 onMounted(() => {
-  unsubscribe = props.store.subscribe(next => snapshot.value = {...next, peers: next.peers.slice()});
-  void props.store.actions.load();
+  unsubscribe = props.store.subscribe(next => snapshot.value = {...next});
+  void props.store.load();
 });
 
 onBeforeUnmount(() => {
   unsubscribe?.();
-  props.store.dispose();
 });
 </script>
 
