@@ -944,3 +944,6 @@ What the interface reads from an entity by meaning. A value is undefined and a l
 | `{_: 'messageRange', min_id, max_id}` | `backend.model.message.createRange` | TL `MessageRange` |
 | `location.file_reference` | `backend.model.media.hasFileReference` | `boolean` |
 | `{_: 'chatlists.chatlistInviteAlready', ...}` | `backend.model.dialog.createChatlistInviteAlready` | TL `chatlists.ChatlistInviteAlready` |
+| `stickerSet.thumbs` (`'a'` / `'v'` / photo) | `backend.model.media.stickerSetThumbDownloadOptions` | `{fileName, downloadOptions} \| undefined` |
+| `storyItem` rights (`StoryRight`: `SEND`, `EDIT`, `DELETE`, `PIN`, `ARCHIVE`) | `backend.model.story.hasRights` | `boolean` |
+| selected stories modification capabilities | `backend.model.story.canModify` | `{cantPin: boolean, cantDelete: boolean}` |
