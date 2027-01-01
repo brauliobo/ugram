@@ -316,7 +316,7 @@ export class MessagesDeletionsAndFlushMixin {
               }
           }
       }
-      const config = await getOfflineSafeConfig(this.apiManager, this.appStateManager, this.rootScope);
+      const config = await getOfflineSafeConfig(this.apiManager, this.appStateManager);
       const forwardedCountMax = config.forwarded_count_max || 100;
       const overflowMids = mids.splice(forwardedCountMax, mids.length - forwardedCountMax);
       const serverMessageIds = mids.map((mid) => {

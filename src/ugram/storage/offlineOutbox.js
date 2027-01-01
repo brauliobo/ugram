@@ -1,5 +1,4 @@
 import CacheStorageController from '@lib/files/cacheStorage';
-import {ConnectionStatus} from '@lib/mtproto/connectionStatus';
 import {validateRecordCodec} from '@/ugram/storage/recordCodec';
 
 export const OFFLINE_OUTBOX_DB_PREFIX = 'ugram-offline-outbox-v1';
@@ -35,23 +34,11 @@ const outboxInstances = new Map();
 const memoryDbStores = new Map();
 const memoryAttachmentStores = new Map();
 
-export function isTransportOffline(apiManager, rootScope) {
-  if(typeof apiManager?.isOffline === 'function') {
-    return !!apiManager.isOffline();
-  }
-  if(typeof navigator !== 'undefined' && navigator.onLine === false) {
-    return true;
-  }
-  const dcId = apiManager?.baseDcId || 2;
-  const status = rootScope?.connectionStatus?.[`NET-${dcId}`]?.status;
-  return status === ConnectionStatus.Closed || status === ConnectionStatus.TimedOut;
-}
-
-export function getOfflineSafeConfig(apiManager, appStateManager, rootScope) {
+export function getOfflineSafeConfig(apiManager, appStateManager) {
   if(apiManager?.config) {
     return apiManager.config;
   }
-  if(!isTransportOffline(apiManager, rootScope) && typeof apiManager?.getConfig === 'function') {
+  if(!apiManager.isOffline() && typeof apiManager?.getConfig === 'function') {
     return apiManager.getConfig();
   }
   const cached = appStateManager?.state?.config;
@@ -61,19 +48,19 @@ export function getOfflineSafeConfig(apiManager, appStateManager, rootScope) {
   return Object.assign({}, OFFLINE_SAFE_CONFIG_DEFAULTS);
 }
 
-export function getOfflineSafeAppConfig(apiManager, appStateManager, rootScope) {
+export function getOfflineSafeAppConfig(apiManager, appStateManager) {
   if(apiManager?.appConfig) {
     return apiManager.appConfig;
   }
-  if(!isTransportOffline(apiManager, rootScope) && typeof apiManager?.getAppConfig === 'function') {
+  if(!apiManager.isOffline() && typeof apiManager?.getAppConfig === 'function') {
     return apiManager.getAppConfig();
   }
   const cached = appStateManager?.state?.appConfig;
   return cached && typeof cached === 'object' ? cached : {};
 }
 
-export function getOfflineSafeLimit(apiManager, appStateManager, rootScope, type, fallback) {
-  if(!isTransportOffline(apiManager, rootScope) && typeof apiManager?.getLimit === 'function') {
+export function getOfflineSafeLimit(apiManager, type, fallback) {
+  if(!apiManager.isOffline() && typeof apiManager?.getLimit === 'function') {
     return apiManager.getLimit(type);
   }
   if(apiManager?.appConfig && typeof apiManager?.getLimit === 'function') {

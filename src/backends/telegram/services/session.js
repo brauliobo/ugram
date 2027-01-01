@@ -1,3 +1,4 @@
+import {networkStatus} from '../connection';
 import {readAccountRef} from '@backend/accountRef';
 import {
   createManagerService,
@@ -35,7 +36,7 @@ export function createSessionService(context) {
     hasAnyAccountPremium: () =>
       requireTelegramProxy('session.hasAnyAccountPremium').hasSomeonePremium(),
     peekAvailability: () => requireTelegramProxy('session.peekAvailability').peekAvailability(),
-    peekConnectionStatus: () => requireTelegramRootScope('session.peekConnectionStatus').connectionStatus,
+    peekConnectionStatus: () => networkStatus(requireTelegramRootScope('session.peekConnectionStatus').connectionStatus),
     peekExternalLinkAction: (url) => requireTelegramProxy('session.peekExternalLinkAction').peekExternalLinkAction(url),
     peekFreeze: () => requireTelegramProxy('session.peekFreeze').peekFreeze(),
     peekIsTrustedWebPageUrl: (url) => requireTelegramProxy('session.peekIsTrustedWebPageUrl').peekIsTrustedWebPageUrl(url),

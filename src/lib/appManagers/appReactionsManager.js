@@ -23,8 +23,7 @@ import {ReactionsSavedTagsAndEffectsMixin} from '@appManagers/reactions/savedTag
 import {
   getOfflineSafeAppConfig,
   getOfflineSafeConfig,
-  getOfflineSafeLimit,
-  isTransportOffline
+  getOfflineSafeLimit
 } from '@/ugram/storage/offlineOutbox';
 
 const SAVE_DOC_KEYS = [
@@ -150,7 +149,7 @@ export class AppReactionsManager extends AppManager {
     getAvailableReactions() {
         if(this.availableReactions)
             return this.availableReactions;
-        if(isTransportOffline(this.apiManager, this.rootScope)) {
+        if(this.apiManager.isOffline()) {
             const cached = this.appStateManager?.state?.ugramAvailableReactions;
             if(Array.isArray(cached) && cached.length) {
                 return this.hydrateAvailableReactions(cached, false);
@@ -293,7 +292,7 @@ export class AppReactionsManager extends AppManager {
         if(this.reactions[type]) {
             return this.reactions[type];
         }
-        if(isTransportOffline(this.apiManager, this.rootScope)) {
+        if(this.apiManager.isOffline()) {
             const cached = this.availableReactions || this.appStateManager?.state?.ugramAvailableReactions || [];
             return cached
                 .filter((availableReaction) => !availableReaction.pFlags?.inactive)
@@ -388,7 +387,7 @@ export class AppReactionsManager extends AppManager {
         }
         return callbackifyAll([
             this.getAvailableReactionsForPeer(peerId, unshiftQuickReaction),
-            getOfflineSafeAppConfig(this.apiManager, this.appStateManager, this.rootScope)
+            getOfflineSafeAppConfig(this.apiManager, this.appStateManager)
         ], ([peerAvailableReactions, appConfig]) => {
             var _a, _b;
             const messageReactionsResults = (_a = message === null || message === void 0 ? void 0 : message.reactions) === null || _a === void 0 ? void 0 : _a.results;
@@ -407,7 +406,7 @@ export class AppReactionsManager extends AppManager {
     // }
     getQuickReaction() {
         return callbackifyAll([
-            getOfflineSafeConfig(this.apiManager, this.appStateManager, this.rootScope),
+            getOfflineSafeConfig(this.apiManager, this.appStateManager),
             this.getAvailableReactions()
         ], ([config, availableReactions]) => {
             const reaction = config.reactions_default;
@@ -440,8 +439,8 @@ export class AppReactionsManager extends AppManager {
         }
         const isPaidReaction = reaction._ === 'reactionPaid';
         const [limit, paidReactionPrivacy] = await Promise.all([
-            getOfflineSafeLimit(this.apiManager, this.appStateManager, this.rootScope, 'reactions', 3),
-            isPaidReaction && !isTransportOffline(this.apiManager, this.rootScope) && this.getPaidReactionPrivacy()
+            getOfflineSafeLimit(this.apiManager, 'reactions', 3),
+            isPaidReaction && !this.apiManager.isOffline() && this.getPaidReactionPrivacy()
         ]);
         message = this.appMessagesManager.getMessageByPeer(message.peerId, message.mid);
         // const lastSendingTimeKey = message.peerId + '_' + message.mid;
@@ -660,7 +659,7 @@ export class AppReactionsManager extends AppManager {
             return;
         }
         const msgId = getServerMessageId(mid);
-        if(isTransportOffline(this.apiManager, this.rootScope)) {
+        if(this.apiManager.isOffline()) {
             if(isPaidReaction) {
                 return;
             }

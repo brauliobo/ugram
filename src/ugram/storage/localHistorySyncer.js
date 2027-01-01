@@ -1,4 +1,3 @@
-import {ConnectionStatus} from '@lib/mtproto/connectionStatus';
 import {getCurrentAccount} from '@lib/accounts/getCurrentAccount';
 import idleController from '@helpers/idleController';
 import userPreferences from '@lib/userPreferences';
@@ -49,26 +48,8 @@ function isNetworkFailureError(error) {
   return /NETWORK_ERROR|OFFLINE|CONNECTION_CLOSED|ERR_INTERNET_DISCONNECTED|Failed to fetch/i.test(msg);
 }
 
-export function isAppOffline(connectionStatusMap = backend.session.peekConnectionStatus()) {
-  if(typeof navigator !== 'undefined' && navigator.onLine === false) {
-    return true;
-  }
-  if(!connectionStatusMap || typeof connectionStatusMap !== 'object') {
-    return false;
-  }
-  const netStatuses = Object.entries(connectionStatusMap)
-    .filter(([key]) => key.startsWith('NET-'))
-    .map(([, entry]) => entry?.status)
-    .filter((status) => status !== undefined);
-  if(!netStatuses.length) {
-    return false;
-  }
-  if(netStatuses.includes(ConnectionStatus.Connected)) {
-    return false;
-  }
-  return netStatuses.some(
-    (status) => status === ConnectionStatus.Closed || status === ConnectionStatus.TimedOut
-  );
+export function isAppOffline() {
+  return navigator.onLine === false || backend.session.peekConnectionStatus().offline;
 }
 
 export function subscribeConnectivity(listener) {

@@ -53,8 +53,8 @@ const SERIALIZABLE_SEND_OPTIONS = [
 export class MessagesSendTextAndOtherMixin {
   getCommonThingsForSending() {
       return namedPromises({
-          config: getOfflineSafeConfig(this.apiManager, this.appStateManager, this.rootScope),
-          appConfig: getOfflineSafeAppConfig(this.apiManager, this.appStateManager, this.rootScope)
+          config: getOfflineSafeConfig(this.apiManager, this.appStateManager),
+          appConfig: getOfflineSafeAppConfig(this.apiManager, this.appStateManager)
       });
   }
 

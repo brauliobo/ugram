@@ -46,7 +46,7 @@ export class MessagesForwardingAndSlowModeMixin {
       if(!mids.length) {
           return Promise.resolve();
       }
-      const config = await getOfflineSafeConfig(this.apiManager, this.appStateManager, this.rootScope);
+      const config = await getOfflineSafeConfig(this.apiManager, this.appStateManager);
       const forwardedCountMax = config.forwarded_count_max || 100;
       const overflowMids = mids.splice(forwardedCountMax, mids.length - forwardedCountMax);
       if(options.dropCaptions) {
@@ -456,7 +456,7 @@ export class MessagesForwardingAndSlowModeMixin {
       if(restricted) {
           return false;
       }
-      const appConfig = getOfflineSafeAppConfig(this.apiManager, this.appStateManager, this.rootScope);
+      const appConfig = getOfflineSafeAppConfig(this.apiManager, this.appStateManager);
       if(appConfig instanceof Promise || (appConfig && appConfig.freeze_since_date)) {
           return this.fetchCanSendToPeer(peerId, threadId, action);
       }
@@ -482,7 +482,7 @@ export class MessagesForwardingAndSlowModeMixin {
       if(await this.appPeersManager.isPeerRestricted(peerId)) {
           return false;
       }
-      const appConfig = await getOfflineSafeAppConfig(this.apiManager, this.appStateManager, this.rootScope);
+      const appConfig = await getOfflineSafeAppConfig(this.apiManager, this.appStateManager);
       if(appConfig.freeze_since_date) {
           const username = appConfig.freeze_appeal_url.split('/').pop();
           const peer = await this.appUsersManager.resolveUsername(username);

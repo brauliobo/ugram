@@ -532,7 +532,7 @@ export class MessagesDialogsMixin {
           else {
               limitType = filterId === FOLDER_ID_ARCHIVE ? 'folderPin' : 'pin';
           }
-          const max = await getOfflineSafeLimit(this.apiManager, this.appStateManager, this.rootScope, limitType, 5);
+          const max = await getOfflineSafeLimit(this.apiManager, limitType, 5);
           if(this.dialogsStorage.getVisiblePinnedCount(filterId) >= max) {
               throw makeError(!_isDialog ? 'PINNED_TOO_MUCH' : 'PINNED_DIALOGS_TOO_MUCH');
           }

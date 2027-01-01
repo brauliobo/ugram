@@ -12,7 +12,6 @@ import isEphemeralMessageId from '@appManagers/utils/messageId/isEphemeralMessag
 import draftsAreEqual from '@appManagers/utils/drafts/draftsAreEqual';
 import isObject from '@helpers/object/isObject';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
-import {isTransportOffline} from '@/ugram/storage/offlineOutbox';
 export class AppDraftsManager extends AppManager {
     constructor() {
         super(...arguments);
@@ -261,7 +260,7 @@ export class AppDraftsManager extends AppManager {
             force
         });
         if(saveOnServer) {
-            if(isTransportOffline(this.apiManager, this.rootScope)) {
+            if(this.apiManager.isOffline()) {
                 const threadKey = monoforumThreadId || threadId || 0;
                 const draftKey = this.getKey(peerId, monoforumThreadId || threadId);
                 this.unsyncedLocalDraftDates.set(draftKey, saveLocalDraft.date);

@@ -477,7 +477,7 @@ export class MessagesEditingAndMediaMixin {
               true) && message.pFlags.out;
       const cannotManageDirectMessages = this.appPeersManager.isMonoforum(message.peerId) && !this.appPeersManager.canManageDirectMessages(message.peerId);
       if(!canEditMessageInPeer || ((message.peer_id._ !== 'peerChannel' || cannotManageDirectMessages) &&
-          message.date < (tsNow(true) - ((await getOfflineSafeConfig(this.apiManager, this.appStateManager, this.rootScope)).edit_time_limit || 172800)) &&
+          message.date < (tsNow(true) - ((await getOfflineSafeConfig(this.apiManager, this.appStateManager)).edit_time_limit || 172800)) &&
           ((_b = message.media) === null || _b === void 0 ? void 0 : _b._) !== 'messageMediaPoll')) {
           return false;
       }

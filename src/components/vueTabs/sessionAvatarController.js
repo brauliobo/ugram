@@ -1,10 +1,9 @@
 import {getMiddleware} from '@helpers/middleware';
 import {pinObjectURL} from '@helpers/objectUrl';
 import {getPeerDisplayName} from '@helpers/peerDisplayName';
-import {ConnectionStatus} from '@lib/mtproto/connectionStatus';
 import getAbbreviation from '@lib/richTextProcessor/getAbbreviation';
 import backend, {BACKEND_EVENTS} from '@backend';
-import {SpecialPeerKind} from '@backend/model';
+import {ConnectionState, SpecialPeerKind} from '@backend/model';
 import host from '@/host';
 
 const MAX_IMAGE_RECOVERY_ATTEMPTS = 2;
@@ -598,7 +597,7 @@ export function createSessionAvatarController(options, dependencies = {}) {
     }
   };
   const onConnectionStatusChange = (status) => {
-    if(status?.status !== ConnectionStatus.Connected) {
+    if(status.status !== ConnectionState.CONNECTED) {
       return;
     }
     if(snapshot.hasPhoto && (!snapshot.imageUrl || snapshot.imageError || snapshot.error)) {

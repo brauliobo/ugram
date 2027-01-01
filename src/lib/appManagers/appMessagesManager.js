@@ -36,7 +36,6 @@ import {MessagesFeaturesAndActionsMixin} from '@appManagers/messages/featuresAnd
 import {ConnectionStatus} from '@lib/mtproto/connectionStatus';
 import {
   getOfflineOutbox,
-  isTransportOffline,
   MESSAGE_SEND_KINDS
 } from '@/ugram/storage/offlineOutbox';
 import {telegramRecordCodec} from '@/backends/telegram/storage/recordCodec';
@@ -392,7 +391,7 @@ export class AppMessagesManager extends AppManager {
   }
 
   isOffline() {
-      return isTransportOffline(this.apiManager, this.rootScope);
+      return this.apiManager.isOffline();
   }
 
   getOfflineOutbox() {
