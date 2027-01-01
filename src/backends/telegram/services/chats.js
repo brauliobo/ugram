@@ -11,6 +11,7 @@ function missingInvitees(invitees) {
 }
 
 export const chatsBindings = Object.freeze({
+  getOnlineCount: ['appProfileManager', 'getOnlines', (peerId) => [peerId.toChatId()]],
   addMembers: ['appChatsManager', 'addMembers', ({peerId, memberIds, historyLimit}) => [peerId.toChatId(), memberIds, historyLimit], missingInvitees],
   canTransferOwnership: ['appChatsManager', 'canTransferOwnership', (peerId) => [peerId.toChatId()]],
   clearMemberRestrictions: ['appChatsManager', 'clearChannelParticipantBannedRights', (peerId, member) => [peerId.toChatId(), toMember(member)]],
