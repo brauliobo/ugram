@@ -37,7 +37,7 @@ function parseSafeHttpUrl(rawUrl) {
   }
 }
 
-export function parseYouTubeTimestamp(raw) {
+function parseYouTubeTimestamp(raw) {
   if(raw === undefined || raw === null || raw === '') {
     return 0;
   }
@@ -72,7 +72,7 @@ function extractTimestampFromUrl(url) {
   return 0;
 }
 
-export function extractYouTubeVideoInfo(rawUrl) {
+function extractYouTubeVideoInfo(rawUrl) {
   const url = parseSafeHttpUrl(rawUrl);
   if(!url) {
     return null;
@@ -145,7 +145,7 @@ function resolveAspectRatio(details, ytInfo) {
  * `history_view_web_page.cpp`) and resolves a playable embed URL for YouTube and generic
  * embeddable video webpages when the webpage renders a photo thumbnail without a document.
  */
-export function resolveWebPageVideo(webPage) {
+function resolveWebPageVideo(webPage) {
   if(!backend.model.media.isWebPage(webPage)) {
     return null;
   }
@@ -233,7 +233,7 @@ export function decorateWebPageVideoPreview(preview, webPage) {
   return videoInfo;
 }
 
-export class PopupWebPageVideo extends PopupElement {
+class PopupWebPageVideo extends PopupElement {
   constructor(videoInfo) {
     super(`popup-webpage-video ${styles.popup}`, {
       closable: true,
