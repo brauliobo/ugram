@@ -1,3 +1,4 @@
+import {LOCAL_STATE_INIT} from '@/backends/shared/localState';
 import {AuthStateKind} from '@backend/model';
 import {AuthStepKind} from '@backend/contract/auth';
 import {createMemoryHistorySource} from './historySource';
@@ -124,7 +125,7 @@ export function createMemoryProvider(options = {}) {
       const kind = step.kind === AuthStepKind.AUTHENTICATED ? AuthStateKind.SIGNED_IN : AuthStateKind.SIGN_IN;
       return host.startLocal({
         history: createMemoryHistorySource(store),
-        authState: memoryModel.auth.createState(kind),
+        state: {...LOCAL_STATE_INIT, authState: memoryModel.auth.createState(kind), settings: memoryModel.localSettings.defaults()},
         downloads: {setQueue: (id) => store.downloadQueueId = id}
       });
     },

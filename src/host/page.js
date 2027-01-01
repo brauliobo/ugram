@@ -1,6 +1,5 @@
 import objectUrlRegistry from '@lib/mainWorker/objectUrlRegistry';
 import SharedObjectUrlCache, {SHARED_OBJECT_URL_CACHE_LIMITS, touchSharedObjectURLs} from '@lib/mainWorker/sharedObjectUrlCache';
-import {STATE_INIT, SETTINGS_INIT} from '@config/state';
 import tabId from '@config/tabId';
 import {getCurrentAccount} from '@lib/accounts/getCurrentAccount';
 import setDeepProperty, {splitDeepPath} from '@helpers/object/setDeepProperty';
@@ -25,8 +24,8 @@ function createPageObjectUrls() {
   };
 }
 
-function createPageState(authState) {
-  const state = structuredClone({...STATE_INIT, authState, settings: SETTINGS_INIT});
+function createPageState(initialState) {
+  const state = structuredClone(initialState);
   const changes = createObservableSnapshot();
   const settings = createObservableSnapshot();
   async function setByKey(key, value) {
@@ -70,13 +69,13 @@ export const pageHost = Object.freeze({
     setHostOperations(operations);
     connectHostEvents(source);
   },
-  startLocal({history, authState, downloads}) {
+  startLocal({history, state, downloads}) {
     setHistorySource(history);
     setHostOperations({
       downloads,
       events: localEventOperations,
       objectUrls: createPageObjectUrls(),
-      state: createPageState(authState),
+      state: createPageState(state),
       tabs: createPageTabs(),
       workers: {
         setInterval: window.setInterval.bind(window),
@@ -88,6 +87,6 @@ export const pageHost = Object.freeze({
         peekIsServiceWorkerOnline: () => Boolean(navigator.serviceWorker?.controller)
       }
     });
-    return {loadAccount: async() => ({authState})};
+    return {loadAccount: async() => ({authState: state.authState})};
   }
 });
