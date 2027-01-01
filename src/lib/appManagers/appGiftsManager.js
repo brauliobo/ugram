@@ -478,34 +478,26 @@ export default class AppGiftsManager extends AppManager {
             gift_id: params.giftId,
             sort_by_num: params.sort === 'num',
             sort_by_price: params.sort === 'price',
-            attributes: params.filters,
+            attributes: params.filters.map(({kind, id}) => {
+                if(kind === 'models') return {_: 'starGiftAttributeIdModel', document_id: id};
+                if(kind === 'patterns') return {_: 'starGiftAttributeIdPattern', document_id: id};
+                return {_: 'starGiftAttributeIdBackdrop', backdrop_id: id};
+            }),
             attributes_hash: params.attributesHash,
             offset: params.offset,
             limit: 51 // divisible by 3 for even grid
         });
         this.appPeersManager.saveApiPeers(res);
         const wrappedGifts = res.gifts.map((it) => this.saveGift(it));
-        const ownedGifts = wrappedGifts.filter((it) => getPeerId(it.raw.owner_id) === this.rootScope.myId);
-        if (ownedGifts.length > 0) {
-            const savedGifts = await this.apiManager.invokeApiSingle('payments.getSavedStarGift', {
-                stargift: ownedGifts.map((it) => it.input)
-            }).catch(() => null);
-            if (savedGifts) {
-                this.appPeersManager.saveApiPeers(savedGifts);
-                for (const it of ownedGifts) {
-                    const savedGift = savedGifts.gifts.find((it) => it.gift.slug === it.gift.slug);
-                    if (savedGift) {
-                        it.saved = savedGift;
-                    }
-                }
-            }
-        }
         return {
             items: wrappedGifts,
             next: res.next_offset,
             count: res.count,
             counters: res.counters,
-            attributes: res.attributes ? this.wrapAttributeList(res.attributes) : undefined,
+            attributes: res.attributes && Object.entries(this.wrapAttributeList(res.attributes)).map(([kind, items]) => ({
+                kind,
+                options: items.map((attr) => ({label: attr.name, value: attr.backdrop_id ?? attr.document.id}))
+            })),
             attributesHash: res.attributes_hash
         };
     }

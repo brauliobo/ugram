@@ -205,7 +205,7 @@ export function createSettingsOverviewController(options = {}) {
       if(!isCurrent(version)) return;
       const disallowed = backend.model.peer.disallowedGifts(profile);
       const allowedPremium = backend.model.privacy.isGiftDisallowed(profile, 'disallow_premium_gifts') ? [] : premiumOptions;
-      const allowedGifts = giftOptions.filter((gift) => backend.model.gift.sendPolicy(gift, disallowed).allowed);
+      const allowedGifts = giftOptions.filter((gift) => !gift.isResale && backend.model.gift.sendPolicy(gift, disallowed).allowed);
       publish({
         giftOptions: allowedGifts.map(presentGift),
         loading: false,

@@ -48,7 +48,6 @@ export class GiftsWorld {
   nextId = 1;
   nextNum = 10;
   auctions = new Map();
-  resaleGifts = [];
   uniqueGiftsBySlug = new Map();
   valueInfoBySlug = new Map();
 

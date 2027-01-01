@@ -13,6 +13,7 @@ export const paymentsContract = defineDomainContract({
     convertGift: command({feature: 'payments.gifts'}),
     setGiftNotifications: command({feature: 'payments.gifts'}),
     reorderGiftCollections: command({feature: 'payments.gifts'}),
+    getResaleGifts: query({feature: 'payments.gifts'}),
     craftStarGift: command({feature: 'payments.gifts'}),
     createCollection: command({feature: 'payments.gifts'}),
     createGiftOffer: command({feature: 'payments.gifts'}),

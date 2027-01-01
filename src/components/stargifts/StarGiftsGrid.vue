@@ -68,6 +68,7 @@ function t(key, args) {
 }
 
 function giftKey(item, index) {
+  if(item.isResale) return `resale-${item.raw.id}`;
   return item.raw?.slug || item.raw?.id || item.raw?.num || backend.model.gift.savedDetails(item.saved)?.messageId || String(index);
 }
 

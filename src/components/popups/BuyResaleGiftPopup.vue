@@ -87,8 +87,8 @@ onMounted(() => {
   }, lifecycle);
   if(isOtherRecipient.value && recipientId.value) {
     wrapPeerTitle({peerId: recipientId.value, plainText: true}).then((title) => {
-      recipientTitle.value = typeof title === 'string' ? title : (title?.textContent || '');
-    }).catch(() => {});
+      recipientTitle.value = title.textContent;
+    }).catch(() => errorText.value = t('Error.AnError'));
   }
 });
 
@@ -138,7 +138,7 @@ PopupLayout.buy-resale-popup(
       ) {{ t('Cancel') }}
       Button(
         variant="primary"
-        :disabled="submitting"
+        :disabled="submitting || (isOtherRecipient && !recipientTitle)"
         :loading="submitting"
         test-id="buy-resale-confirm"
         @click="handleConfirm"

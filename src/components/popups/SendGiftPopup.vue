@@ -15,6 +15,7 @@ import Checkbox from '@/vue/common/inputs/Checkbox.vue';
 import Textarea from '@/vue/common/inputs/Textarea.vue';
 import FloatingStarsBalance from '@components/popups/FloatingStarsBalance.vue';
 import StarGiftBadge from '@components/stargifts/StarGiftBadge.vue';
+import GiftMarket from '@components/stargifts/GiftMarket.vue';
 import StarGiftsGrid from '@components/stargifts/StarGiftsGrid.vue';
 import StarGiftSticker from '@components/stargifts/StarGiftSticker.vue';
 import {formatMonthsDuration} from '@helpers/date';
@@ -58,6 +59,7 @@ const filteredGiftOptions = computed(() => {
 });
 
 const headerTitle = computed(() => {
+  if(chosen.value?.isResale) return chosen.value.raw.title;
   if(chosen.value?.type === 'premium') return t('GiftPremium');
   return t(isToSelf.value ? 'StarGiftSendGiftSelf' : 'StarGiftSendGift');
 });
@@ -260,6 +262,12 @@ PopupLayout.send-gift-popup(
         :renderer-factory="props.popupProps.rendererFactory"
         :on-click="chooseStarGift"
       )
+  GiftMarket.send-gift-body(
+    v-else-if="chosen.isResale"
+    :gift-id="chosen.raw.id"
+    :recipient-id="props.popupProps.peerId"
+    :on-paid="() => props.controller.hide()"
+  )
   form.send-gift-form(v-else="" data-testid="send-gift-confirm-form" @submit.prevent="submit")
     p(v-if="paymentError" role="alert") {{ paymentError }}
     Stack.send-gift-preview(direction="column" align="center" gap="sm")

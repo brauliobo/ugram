@@ -11,6 +11,7 @@ export const paymentsBindings = Object.freeze({
   convertGift: ['appGiftsManager', 'convertGift'],
   setGiftNotifications: ['appGiftsManager', 'toggleChatStarGiftNotifications'],
   reorderGiftCollections: ['appGiftsManager', 'reorderStarGiftCollections'],
+  getResaleGifts: ['appGiftsManager', 'getResaleOptions'],
   craftStarGift: ['appGiftsManager', 'craftStarGift'],
   createCollection: ['appGiftsManager', 'createCollection'],
   createGiftOffer: ['appGiftsManager', 'createGiftOffer'],
