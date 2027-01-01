@@ -135,15 +135,25 @@ async function buildOnce(stageDir) {
       name: 'stub-worker-urls',
       enforce: 'pre',
       resolveId(id) {
-        if(/[?&](worker|sharedworker)\b/.test(id)) {
+        const match = /[?&](worker|sharedworker)\b/.exec(id);
+        if(match) {
+          const kind = /[?&]url\b/.test(id) ? 'url' : match[1];
           const base = id.split('?')[0].split('/').pop().replace(/\.[cm]?[jt]s$/, '.js');
-          return `\0noop-worker-url:${base}`;
+          return `\0noop-worker-${kind}:${base}`;
         }
       },
       load(id) {
         if(id.startsWith('\0noop-worker-url:')) {
           const name = id.slice('\0noop-worker-url:'.length);
           return `export default ${JSON.stringify('/' + name)}`;
+        }
+        if(id.startsWith('\0noop-worker-worker:')) {
+          const name = id.slice('\0noop-worker-worker:'.length);
+          return `export default function WorkerCtor(opts) { return new Worker(${JSON.stringify('/' + name)}, opts); }`;
+        }
+        if(id.startsWith('\0noop-worker-sharedworker:')) {
+          const name = id.slice('\0noop-worker-sharedworker:'.length);
+          return `export default function SharedWorkerCtor(opts) { return new SharedWorker(${JSON.stringify('/' + name)}, opts); }`;
         }
       },
       transform(code) {
