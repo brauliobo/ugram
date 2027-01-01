@@ -9,7 +9,7 @@ let workerRequestId = 1;
 const workerPendingRequests = new Map();
 const workerProviderByAccount = new Map();
 const workerInitializedAccounts = new Set();
-let customWorkerFactory = null;
+let workerFactory = null;
 
 export function setLocalCacheWorkerProvider(accountNumber, provider) {
   if(!provider || typeof provider !== 'string') {
@@ -48,7 +48,7 @@ function teardownWorker(reason) {
 
 export function setLocalCacheWorkerFactory(factory) {
   resetLocalCacheWorker();
-  customWorkerFactory = typeof factory === 'function' ? factory : null;
+  workerFactory = typeof factory === 'function' ? factory : null;
 }
 
 export function resetLocalCacheWorker() {
@@ -63,14 +63,12 @@ export function getLocalCacheWorker() {
   if(workerInstance) {
     return workerInstance;
   }
-  if(!customWorkerFactory && typeof Worker === 'undefined') {
+  if(!workerFactory) {
     workerFailed = true;
     return null;
   }
   try {
-    const worker = customWorkerFactory ?
-      customWorkerFactory() :
-      new Worker(new URL('./localCache.worker.js', import.meta.url), {type: 'module'});
+    const worker = workerFactory();
     if(!worker || typeof worker.postMessage !== 'function') {
       workerFailed = true;
       return null;
