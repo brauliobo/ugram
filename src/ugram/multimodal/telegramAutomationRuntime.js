@@ -31,24 +31,22 @@ function getServices() {
   return runtimeState.services || defaultServices;
 }
 
-function extractPeerUsername(peer) {
+function formatPeerTitle(peer, peerId, kind) {
+  if(kind === 'saved') {
+    return 'Saved Messages';
+  }
   if(!peer || typeof peer !== 'object') {
-    return '';
+    return `Chat ${peerId}`;
   }
-  if(typeof peer.username === 'string' && peer.username.trim()) {
-    return peer.username.trim();
+  const fullName = backend.model.peer.title(peer).trim();
+  if(fullName) {
+    return fullName;
   }
-  if(Array.isArray(peer.usernames)) {
-    const active = peer.usernames.find((u) => u?.active && typeof u.username === 'string' && u.username.trim());
-    if(active) {
-      return active.username.trim();
-    }
-    const first = peer.usernames.find((u) => typeof u?.username === 'string' && u.username.trim());
-    if(first) {
-      return first.username.trim();
-    }
+  const username = backend.model.peer.activeUsernames(peer)[0] || '';
+  if(username) {
+    return `@${username}`;
   }
-  return '';
+  return `Chat ${peerId}`;
 }
 
 function classifyPeer(peer, peerId, myId) {
@@ -68,30 +66,6 @@ function classifyPeer(peer, peerId, myId) {
     return 'group';
   }
   return Number(peerId) < 0 ? 'group' : 'user';
-}
-
-function formatPeerTitle(peer, peerId, kind) {
-  if(kind === 'saved') {
-    return 'Saved Messages';
-  }
-  if(!peer || typeof peer !== 'object') {
-    return `Chat ${peerId}`;
-  }
-  if(typeof peer.title === 'string' && peer.title.trim()) {
-    return peer.title.trim();
-  }
-  const fullName = [peer.first_name, peer.last_name]
-    .filter((part) => typeof part === 'string' && part.trim())
-    .map((part) => part.trim())
-    .join(' ');
-  if(fullName) {
-    return fullName;
-  }
-  const username = extractPeerUsername(peer);
-  if(username) {
-    return `@${username}`;
-  }
-  return `Chat ${peerId}`;
 }
 
 export function canSendToPeer(peer, peerId, myId) {
@@ -116,7 +90,7 @@ export function canSendToPeer(peer, peerId, myId) {
     return Boolean(backend.model.peer.isCreator(peer) || backend.model.peer.hasAdminRight(peer, ChatRight.POST_MESSAGES));
   }
   if(backend.model.peer.isAnyGroup(peer)) {
-    if(backend.model.peer.isCreator(peer) || peer.admin_rights) {
+    if(backend.model.peer.isCreator(peer) || backend.model.participant.adminRights(peer)) {
       return true;
     }
     if(backend.model.peer.hasBannedRight(peer, ChatRight.SEND_MESSAGES) || backend.model.peer.hasDefaultBannedRight(peer, ChatRight.SEND_MESSAGES)) {
@@ -171,7 +145,7 @@ export async function listCachedTelegramPeers() {
       }
 
       const kind = classifyPeer(peer, peerId, myId);
-      const username = extractPeerUsername(peer);
+      const username = backend.model.peer.activeUsernames(peer)[0] || '';
       const title = formatPeerTitle(peer, peerId, kind);
       const canSend = canSendToPeer(peer, peerId, myId);
 
@@ -217,8 +191,9 @@ export async function executeTelegramSend({peerId, text}) {
   if(capturedMid === null) {
     try {
       const dialog = await backend.dialogs.getDialogOnly(peerId);
-      if(dialog?.top_message) {
-        capturedMid = dialog.top_message;
+      const topMessageId = backend.model.dialog.topMessageId(dialog);
+      if(topMessageId) {
+        capturedMid = topMessageId;
       }
     } catch(err) {
       // Optional fallback
@@ -352,7 +327,7 @@ function classifyMessageMedia(media) {
   if(mediaKind === MediaKind.DOCUMENT && media.document) {
     const doc = media.document;
     const docType = typeof doc.type === 'string' ? doc.type.toLowerCase() : '';
-    const mime = typeof doc.mime_type === 'string' ? doc.mime_type.toLowerCase() : '';
+    const mime = (backend.model.media.mimeType(doc) || '').toLowerCase();
     if(docType === 'video' || docType === 'gif' || docType === 'round' || mime.startsWith('video/')) {
       return {hasMedia: true, mediaType: 'video'};
     }
@@ -392,17 +367,20 @@ export function extractIncomingTelegramMessage(rawMsg) {
   const peer = backend.peers.peek(peerId);
   const peerTitle = peer ? formatPeerTitle(peer, peerId, classifyPeer(peer, peerId, null)) : '';
 
+  const groupedId = backend.model.message.groupedId(rawMsg);
+  const postAuthor = backend.model.message.postAuthor(rawMsg);
+
   return {
     peerId,
     mid,
-    groupedId: rawMsg.grouped_id ? String(rawMsg.grouped_id) : null,
+    groupedId: groupedId ? String(groupedId) : null,
     text,
     url,
     peerTitle,
-    author: typeof rawMsg.post_author === 'string' && rawMsg.post_author.trim() ? rawMsg.post_author.trim() : peerTitle,
+    author: typeof postAuthor === 'string' && postAuthor.trim() ? postAuthor.trim() : peerTitle,
     hasMedia,
     mediaType,
-    replyToMsgId: rawMsg.reply_to?.reply_to_msg_id ?? rawMsg.replyToMsgId ?? null,
+    replyToMsgId: backend.model.message.replyInfo(rawMsg)?.messageId ?? null,
     date: Number(rawMsg.date) || Math.floor(Date.now() / 1000),
     isOutgoing: false,
     isService: false

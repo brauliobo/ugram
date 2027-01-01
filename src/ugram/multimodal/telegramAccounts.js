@@ -69,36 +69,13 @@ function getServices() {
   return accountsState.services || defaultServices;
 }
 
-function extractUsername(user) {
-  if(!user || typeof user !== 'object') {
-    return '';
-  }
-  if(typeof user.username === 'string' && user.username.trim()) {
-    return user.username.trim();
-  }
-  if(Array.isArray(user.usernames)) {
-    const active = user.usernames.find((u) => u && u.active && typeof u.username === 'string' && u.username.trim());
-    if(active) {
-      return active.username.trim();
-    }
-    const first = user.usernames.find((u) => u && typeof u.username === 'string' && u.username.trim());
-    if(first) {
-      return first.username.trim();
-    }
-  }
-  return '';
-}
-
 export function formatTelegramUserLabel(user, accountNumber) {
   const fallbackLabel = `Account ${accountNumber}`;
   if(!user || typeof user !== 'object') {
     return {label: fallbackLabel, subtitle: ''};
   }
-  const fullName = [user.first_name, user.last_name]
-    .filter((part) => typeof part === 'string' && part.trim())
-    .map((part) => part.trim())
-    .join(' ');
-  const username = extractUsername(user);
+  const fullName = backend.model.peer.title(user);
+  const username = backend.model.peer.activeUsernames(user)[0] || '';
   const handle = username ? `@${username}` : '';
 
   if(fullName) {
@@ -201,10 +178,6 @@ async function resolveUserForAccount({
     if(resolved && typeof resolved === 'object') {
       return resolved;
     }
-  }
-
-  if(accountData && (accountData.first_name || accountData.last_name || accountData.username)) {
-    return accountData;
   }
 
   return null;
