@@ -21,9 +21,9 @@ import {createQualityLevelsSwitchButton} from '@lib/mediaPlayer/qualityLevelsSwi
 import {createPreview} from '@lib/mediaPlayer/preview';
 import {
   computeElectronPipSize,
-  isElectronPipSupported,
   resolveVideoPipTitle
 } from '@lib/mediaPlayer/parts/pipTitle';
+import {isElectronPipSupported} from '@/ugram/platform';
 import {setupElectronPipSession} from '@lib/mediaPlayer/parts/electronPipSession';
 import {buildControlsHtml, stylePlayerControls} from '@lib/mediaPlayer/parts/playerControls';
 import {getEffectiveMediaDuration} from '@lib/mediaPlayer/parts/codecFallback';

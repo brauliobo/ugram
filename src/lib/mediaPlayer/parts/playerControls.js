@@ -18,7 +18,7 @@ import clamp from '@helpers/number/clamp';
 import setCurrentTime from '@helpers/dom/setCurrentTime';
 import {createPlaybackRateButton} from '@lib/mediaPlayer/playbackRateButton';
 import {createSpeedDragHandler} from '@lib/mediaPlayer/speedDragHandler';
-import {isElectronPipSupported} from '@lib/mediaPlayer/parts/pipTitle';
+import {isElectronPipSupported} from '@/ugram/platform';
 import {createSubtitlesButton, createSubtitlesController} from '@lib/mediaPlayer/parts/subtitles';
 import {
   getEffectiveMediaCurrentTime,

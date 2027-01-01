@@ -91,6 +91,11 @@ export function getPlatformAutomation(win) {
   return getPlatformHost(win).automation;
 }
 
+export function isElectronPipSupported() {
+  const host = getPlatformHost();
+  return Boolean(host.isNative && host.isDesktop && host.pip?.supported);
+}
+
 export function getPlatformPip(win) {
   return getPlatformHost(win).pip;
 }
