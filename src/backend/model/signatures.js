@@ -688,8 +688,8 @@ export const MODEL_SIGNATURES = {
 
   payment: {
     amountKind: ['starsAmount?'],
-    formKind: ['paymentForm?'],
-    receiptKind: ['paymentReceipt?'],
+    formKind: ['paymentForm|paymentReceipt?'],
+    receiptKind: ['paymentReceipt|paymentForm?'],
     resultKind: ['paymentResult?'],
     canSaveCredentials: ['paymentForm?'],
     isInvoiceTest: ['invoice|messageMedia?'],
