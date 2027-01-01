@@ -1,5 +1,4 @@
 import deepEqual from '@helpers/object/deepEqual';
-import isObject from '@helpers/object/isObject';
 import getParticipantPeerId from '@appManagers/utils/chats/getParticipantPeerId';
 import tsNow from '@helpers/tsNow';
 import makeError from '@helpers/makeError';
@@ -321,21 +320,16 @@ export class ChatsAdminAndModerationMixin {
     });
   }
 
-  kickFromChannel(id, participant) {
-    return this.editBanned(id, participant, {
-      _: 'chatBannedRights',
-      until_date: 0,
-      pFlags: {
-        view_messages: true
-      }
-    });
-  }
-
-  kickFromChat(id, participant) {
-    if(this.isChannel(id))
-      return this.kickFromChannel(id, participant);
-    else
-      return this.deleteChatUser(id, isObject(participant) ? getParticipantPeerId(participant) : participant.toUserId());
+  async removeMember(id, participant) {
+    if(this.isChannel(id)) {
+      await this.editBanned(id, participant, {
+        _: 'chatBannedRights',
+        until_date: 0,
+        pFlags: {view_messages: true}
+      });
+    } else {
+      await this.deleteChatUser(id, getParticipantPeerId(participant).toUserId());
+    }
   }
 
   setChatAvailableReactions(id, reactions, options) {

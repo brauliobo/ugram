@@ -27,7 +27,7 @@ export default async function createChatRemovedUsersSource(options) {
                     peerId,
                     onSelect: (chosen) => {
                         const participant = popup.selector.participants.get(chosen[0].peerId);
-                        return backend.chats.kickFromChat(chatId, participant);
+                        return backend.chats.removeMember(peerId, participant);
                     },
                     placeholder: 'SearchPlaceholder'
                 });

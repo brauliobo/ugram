@@ -117,7 +117,7 @@ async function onAction(action, row) {
   if(action === 'promote') return openPermissions(row, true);
   if(action === 'restrict') return openPermissions(row, false);
   if(action === 'remove') {
-    await backend.chats.kickFromChat(props.chatId, row.peerId);
+    await backend.chats.removeMember(props.chatId.toPeerId(true), row.peerId);
     selector.value?.controller.removeRow(row.peerId);
   }
 }

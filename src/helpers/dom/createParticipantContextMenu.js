@@ -23,7 +23,7 @@ export default function createParticipantContextMenu(options) {
                 text: isBroadcast ? 'AddToChannel' : 'AddToGroup',
                 onClick: () => {
                     if (isBanned) {
-                        backend.chats.addToChat(chatId, participantPeerId)
+                        backend.chats.addMembers({peerId: chatId.toPeerId(true), memberIds: [participantPeerId]})
                             .then((missingInvitees) => {
                             handleMissingInvitees(chatId, missingInvitees);
                         });
@@ -82,7 +82,7 @@ export default function createParticipantContextMenu(options) {
                 icon: 'delete',
                 text: 'KickFromGroup',
                 onClick: () => {
-                    backend.chats.kickFromChat(chatId, participantPeerId);
+                    backend.chats.removeMember(chatId.toPeerId(true), participantPeerId);
                 },
                 verify: () => !bannedParticipantAdapter &&
                     canChangePermissions &&

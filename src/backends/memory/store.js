@@ -16,6 +16,7 @@ export function createMemoryStore(options = {}) {
   const myId = options.myId ?? 1;
   const users = new Map();
   const chats = new Map();
+  const members = new Map();
   const fullPeers = new Map();
   const dialogs = new Map();
   const messagesByPeer = new Map();
@@ -62,7 +63,11 @@ export function createMemoryStore(options = {}) {
     const chat = spec.entityType ? deepFreeze(spec) : makeMemoryChat(spec);
     const peerId = -Math.abs(chat.id);
     chats.set(chat.id, chat);
-    if(!fullPeers.has(peerId)) {
+    if(!members.has(peerId)) members.set(peerId, new Map());
+    const full = fullPeers.get(peerId);
+    if(full) {
+      fullPeers.set(peerId, deepFreeze({...full, memberCount: chat.memberCount}));
+    } else {
       fullPeers.set(peerId, makeMemoryFullPeer({
         id: chat.id,
         isUser: false,
@@ -180,6 +185,7 @@ export function createMemoryStore(options = {}) {
     connection: Object.freeze({status: ConnectionState.CONNECTED, offline: false}),
     users,
     chats,
+    members,
     fullPeers,
     dialogs,
     messagesByPeer,

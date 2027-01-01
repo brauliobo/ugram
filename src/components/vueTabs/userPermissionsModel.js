@@ -818,7 +818,7 @@ export function createUserPermissionsController(options) {
                 return;
             const payload = options.payload;
             await ((_a = actions.confirm) === null || _a === void 0 ? void 0 : _a.call(actions, 'remove-from-chat'));
-            await backend.chats.kickFromChat(payload.chatId, participant);
+            await backend.chats.removeMember(payload.chatId.toPeerId(true), participant);
         }, true),
         dispose() {
             disposed = true;

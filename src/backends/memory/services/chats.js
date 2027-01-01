@@ -1,12 +1,30 @@
 import {BACKEND_EVENTS} from '@backend/contract/events';
 import {buildService} from './helpers';
-import {makeMemoryChat} from '../entities';
+import {makeMemoryChat, makeMemoryParticipant} from '../entities';
 import {memoryPeerModel} from '../model/core';
 
 export function createMemoryChatsService(store, events, context) {
   const getChat = (chatId) => store.chats.get(Math.abs(Number(chatId)));
 
   return buildService('chats', context, {
+    addMembers: ({peerId, memberIds}) => {
+      const members = store.members.get(peerId);
+      const chat = store.getPeer(peerId);
+      const before = members.size;
+      const missing = [];
+      for(const id of memberIds) {
+        if(!store.users.has(id)) {
+          missing.push({peerId: id, premiumRequiredForPm: false, premiumWouldAllowInvite: false});
+        } else if(!members.has(id)) {
+          members.set(id, makeMemoryParticipant({peerId: id, flags: {self: id === store.myId}}));
+        }
+      }
+      if(members.size !== before) {
+        store.putChat({...chat, memberCount: chat.memberCount + members.size - before});
+        events.dispatch(BACKEND_EVENTS.CHAT_UPDATE, chat.id);
+      }
+      return missing;
+    },
     getChat,
     hasChat: (chatId) => store.chats.has(Math.abs(Number(chatId))),
     isBroadcast: (chatId) => memoryPeerModel.isBroadcast(getChat(chatId)),

@@ -22,7 +22,7 @@ export async function handleMissingInvitees(chatId, missingInvitees) {
         const premiumRequireIds = new Set();
         const canInviteAsPremiumIds = new Set();
         const missingInviteeIds = missingInvitees.map((invitee) => {
-            const peerId = backend.model.participant.peerId(invitee);
+            const peerId = invitee.peerId;
             if (backend.model.privacy.isPremiumRequiredForPm(invitee)) {
                 premiumRequireIds.add(peerId);
             }
@@ -175,9 +175,11 @@ export default async function addChatUsers({ peerId, slider, skippable = false }
             skippable,
             takeOut: (peerIds) => {
                 showConfirmation(peerIds, (e, checked) => {
-                    const promise = isChannel ?
-                        backend.chats.inviteToChannel(id, peerIds) :
-                        backend.chats.addChatUser(id, peerIds, checked.size ? undefined : 0);
+                    const promise = backend.chats.addMembers({
+                        peerId,
+                        memberIds: peerIds,
+                        historyLimit: isChannel || checked.size ? undefined : 0
+                    });
                     promise.then((missingInvitees) => handleMissingInvitees(id, missingInvitees), onError);
                     tab.payload.attachToPromise(promise);
                 });

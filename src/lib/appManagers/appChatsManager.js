@@ -534,25 +534,17 @@ export class AppChatsManager extends AppManager {
             }
         });
     }
-    editChatCreator(id, userId, password) {
-        if (!this.canTransferOwnership(id)) {
-            return Promise.reject(makeError('CHAT_CREATOR_REQUIRED'));
+    async transferOwnership(id, userId, password, leave) {
+        if(!this.canTransferOwnership(id)) {
+            throw makeError('CHAT_CREATOR_REQUIRED');
         }
-        const inputUser = isObject(userId) && String(userId._).startsWith('inputUser') ?
-            userId :
-            this.appUsersManager.getUserInput(isObject(userId) ? userId.id : userId && userId.isUser() ? userId.toUserId() : userId);
-        return this.apiManager.invokeApi('messages.editChatCreator', {
+        const updates = await this.apiManager.invokeApi('messages.editChatCreator', {
             peer: this.getInputPeer(id),
-            user_id: inputUser,
+            user_id: this.appUsersManager.getUserInput(userId),
             password
-        }).then((updates) => {
-            this.onChatUpdated(id, updates);
-            return updates;
         });
-    }
-    async transferChatOwnershipAndLeave(id, userId, password) {
-        await this.editChatCreator(id, userId, password);
-        return this.leave(id);
+        this.onChatUpdated(id, updates);
+        if(leave) await this.leave(id);
     }
     // Layer 228 splits guard-bot joins into an initial query and a separate WebView request.
     // Cache the bot before the UI asks for confirmation, matching the official clients.
@@ -580,11 +572,8 @@ export class AppChatsManager extends AppManager {
             this.onChatUpdated(id, processed);
         });
     }
-    addToChat(id, userId) {
-        if (this.isChannel(id))
-            return this.inviteToChannel(id, [userId].flat());
-        else
-            return this.addChatUser(id, userId);
+    addMembers(id, userIds, historyLimit) {
+        return this.isChannel(id) ? this.inviteToChannel(id, userIds) : this.addChatUser(id, userIds, historyLimit);
     }
     addChatUser(id, userId, fwdLimit = 100) {
         if (Array.isArray(userId)) {

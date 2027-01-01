@@ -181,7 +181,7 @@ export const topbarActionMethods = {
     const promise = handleChannelsTooMuch(() => {
       return isChannel ?
         backend.channels.join(chatId.toPeerId(true)) :
-        backend.chats.addChatUser(chatId, backend.session.peekMyId());
+        backend.chats.addMembers({peerId: this.peerId, memberIds: [backend.session.peekMyId()]});
     });
     promise.then((result) => {
       if(backend.model.chatInvite.kind(result) === ChatInviteKind.WEB_VIEW) {

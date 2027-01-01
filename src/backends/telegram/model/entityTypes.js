@@ -94,7 +94,6 @@ const ENTITY_TYPES = {
   globalPrivacy: ['GlobalPrivacySettings'],
   contentSettings: ['account.ContentSettings'],
   autoDownloadSettings: ['AutoDownloadSettings'],
-  missingInvitee: ['MissingInvitee'],
   story: ['StoryItem'],
   storiesResult: ['stories.AllStories', 'stories.Stories', 'stories.PeerStories'],
   gift: ['StarGift'],
@@ -180,6 +179,7 @@ export function buildTelegramEntityTypes() {
 
   const checks = {
     any: isObject,
+    missingInvitee: (value) => value?.peerId !== undefined && typeof value.premiumRequiredForPm === 'boolean',
     // * the app's own wrapper around a StarGift
     myStarGift: (value) => Boolean(value?.raw)
   };

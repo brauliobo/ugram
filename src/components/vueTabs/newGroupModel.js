@@ -37,30 +37,24 @@ export function createNewGroupController(options) {
         const title = submission.title.trim();
         const userIds = submission.userIds;
         let result;
-        if(submission.isGeoChat) {
-          const chatId = await options.handleChannelsTooMuch(() => backend.channels.create({
-            title,
-            about: '',
+        if(submission.isGeoChat || submission.asChannel) {
+          const location = submission.isGeoChat ? {
             geoPoint: backend.model.input.geoPoint({
               lat: submission.latitude,
               long: submission.longitude
             }),
-            address: submission.address.trim(),
-            megagroup: true
-          }));
-          const missingInvitees = userIds.length ?
-            await backend.chats.inviteToChannel(chatId, userIds.map((userId) => userId.toPeerId(false))) :
-            [];
-          result = {chatId, missingInvitees};
-        } else if(submission.asChannel) {
+            address: submission.address.trim()
+          } : undefined;
           const chatId = await options.handleChannelsTooMuch(() => backend.channels.create({
-            megagroup: true,
             title,
-            about: ''
+            about: '',
+            megagroup: true,
+            ...location
           }));
-          const missingInvitees = userIds.length ?
-            await backend.chats.inviteToChannel(chatId, userIds.map((userId) => userId.toPeerId(false))) :
-            [];
+          const missingInvitees = userIds.length ? await backend.chats.addMembers({
+            peerId: chatId.toPeerId(true),
+            memberIds: userIds.map((userId) => userId.toPeerId(false))
+          }) : [];
           result = {chatId, missingInvitees};
         } else {
           result = await backend.chats.create(title, userIds);
@@ -75,7 +69,7 @@ export function createNewGroupController(options) {
         options.close();
         if(options.openAfter)
           await options.navigation?.openChat(result.chatId);
-        await options.handleMissingInvitees(result.chatId, result.missingInvitees || []);
+        await options.handleMissingInvitees(result.chatId, result.missingInvitees);
         return true;
       });
     },

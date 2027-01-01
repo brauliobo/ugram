@@ -69,9 +69,9 @@ export async function transferChatOwnership({chatId, userId, leave = false}) {
       descriptionLangArgs: [peerTitle],
       descriptionLangKey: 'ChatOwnershipPasswordDescription',
       titleLangKey: 'ChatOwnershipPasswordTitle',
-      callback: (password) => leave ?
-        backend.chats.transferChatOwnershipAndLeave(chatId, userId, password) :
-        backend.chats.editChatCreator(chatId, userId, password)
+      callback: (password) => backend.chats.transferOwnership({
+        peerId: chatId.toPeerId(true), newOwnerPeerId: userId.toPeerId(false), password, leave
+      })
     });
   } catch(error) {
     if(error === undefined) return false;

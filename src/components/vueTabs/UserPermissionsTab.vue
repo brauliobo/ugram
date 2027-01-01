@@ -199,7 +199,9 @@ async function transferOwnership({chatId, userId}) {
         descriptionLangArgs: [peerTitle],
         descriptionLangKey: 'ChatOwnershipPasswordDescription',
         titleLangKey: 'ChatOwnershipPasswordTitle',
-        callback: (password) => backend.chats.editChatCreator(chatId, userId, password)
+        callback: (password) => backend.chats.transferOwnership({
+            peerId: chatId.toPeerId(true), newOwnerPeerId: userId.toPeerId(false), password
+        })
     });
 }
 const actions = Object.assign(Object.assign({}, props.actions), {confirm: ((_b = props.actions) === null || _b === void 0 ? void 0 : _b.confirm) || confirm, limit: ((_c = props.actions) === null || _c === void 0 ? void 0 : _c.limit) || ((callback) => handleChannelsTooMuch(callback)), onPeerOpen: ((_d = props.actions) === null || _d === void 0 ? void 0 : _d.onPeerOpen) || ((peerId) => appImManager.setInnerPeer({peerId})), setInnerPeer: ((_e = props.actions) === null || _e === void 0 ? void 0 : _e.setInnerPeer) || ((peerId) => appImManager.setInnerPeer({peerId})), onError: ((_f = props.actions) === null || _f === void 0 ? void 0 : _f.onError) || ((error) => {

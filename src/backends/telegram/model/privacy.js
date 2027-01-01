@@ -91,8 +91,8 @@ export default Object.freeze({
   isDisplayGiftsButton: (settings) => !!settings?.pFlags?.display_gifts_button,
   isSensitiveEnabled: (contentSettings) => !!contentSettings?.pFlags?.sensitive_enabled,
   canChangeSensitive: (contentSettings) => !!contentSettings?.pFlags?.sensitive_can_change,
-  isPremiumRequiredForPm: (invitee) => !!invitee?.pFlags?.premium_required_for_pm,
-  isPremiumWouldAllowInvite: (invitee) => !!invitee?.pFlags?.premium_would_allow_invite,
+  isPremiumRequiredForPm: (invitee) => !!invitee?.premiumRequiredForPm,
+  isPremiumWouldAllowInvite: (invitee) => !!invitee?.premiumWouldAllowInvite,
   toGlobalPrivacyDraft: (settings) => ({
     archiveAndMuteNonContacts: !!settings?.pFlags?.archive_and_mute_new_noncontact_peers,
     keepArchivedUnmuted: !!settings?.pFlags?.keep_archived_unmuted,

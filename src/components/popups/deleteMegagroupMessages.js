@@ -119,7 +119,7 @@ export default class PopupDeleteMegagroupMessages extends PopupElement {
         const rights = this.chatPermissions.takeOut();
         promises.push(backend.chats.editBanned({peerId, memberPeerId: fromId, bannedRights: rights}));
       } else if(actions.has('ban')) {
-        promises.push(backend.chats.kickFromChannel(peerId.toChatId(), fromId));
+        promises.push(backend.chats.removeMember(peerId, fromId));
       }
       if(actions.has('report')) {
         if(this.reaction && this.reportReaction && fromId === this.reaction.participantPeerId) {
