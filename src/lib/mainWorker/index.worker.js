@@ -268,7 +268,7 @@ appTabsManager.onTabStateChange = () => {
     autoLockControls.setAreAllIdle(areAllIdle);
     callbackify(appManagersManager.getManagersByAccount(), (managers) => {
         for(const key in managers) {
-            managers[key]?.apiUpdatesManager?.syncChannelSubscriptions?.(tabs);
+            managers[key].apiUpdatesManager.syncChannelSubscriptions(tabs);
         }
     });
     if (!tabs.length && DeferredIsUsingPasscode.isUsingPasscodeUndeferred()) {

@@ -395,7 +395,7 @@ class ApiUpdatesManager {
             syncLoading: null
         });
         if (!existed) {
-            Promise.resolve().then(() => this.syncChannelSubscriptions());
+            this.syncChannelSubscriptions();
         }
         return state;
     }
@@ -597,24 +597,23 @@ class ApiUpdatesManager {
         }
     }
     syncChannelSubscriptions(tabs = appTabsManager.getTabs()) {
-        var _a;
-        const accountNumber = typeof this.getAccountNumber === 'function' ? this.getAccountNumber() : undefined;
+        const accountNumber = this.getAccountNumber();
         const wanted = new Set();
         for (const tab of tabs || []) {
             const state = tab === null || tab === void 0 ? void 0 : tab.state;
             if (!state || state.idleStartTime) {
                 continue;
             }
-            if (accountNumber !== undefined && state.accountNumber !== undefined && state.accountNumber !== accountNumber) {
+            if (state.accountNumber !== undefined && state.accountNumber !== accountNumber) {
                 continue;
             }
             const peerIds = [...(state.chatPeerIds || []), ...(state.forumPeerId ? [state.forumPeerId] : [])];
             for (const peerId of peerIds) {
-                if (!peerId || typeof peerId !== 'number' || peerId.isUser()) {
+                if (!peerId || peerId.isUser()) {
                     continue;
                 }
                 const channelId = peerId.toChatId();
-                if (this.channelStates[channelId] && ((_a = this.appMessagesManager) === null || _a === void 0 ? void 0 : _a.isFetchIntervalNeeded?.(peerId))) {
+                if (this.channelStates[channelId] && this.appMessagesManager.isFetchIntervalNeeded(peerId)) {
                     wanted.add(channelId);
                 }
             }
