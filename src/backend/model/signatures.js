@@ -711,7 +711,10 @@ export const MODEL_SIGNATURES = {
     collectionId: ['giftCollection?'],
     backdropColors: ['giftAttribute|emojiStatus?'],
     giveawayStatus: ['giveawayInfo?'],
-    checkedCodeDetails: ['checkedGiftCode?']
+    checkedCodeDetails: ['checkedGiftCode?'],
+    valueDetails: ['starGiftValue?'],
+    auctionStateDetails: ['any?'],
+    upgradePreviewDetails: ['any?']
   },
 
   payment: {

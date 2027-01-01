@@ -1,5 +1,6 @@
 <script setup>
 import {computed, onBeforeUnmount, ref} from 'vue';
+import backend from '@backend';
 import {createI18nAdapter} from '@/vue/adapters';
 import Button from '@/vue/common/buttons/Button.vue';
 import PopupLayout from '@/vue/common/layout/PopupLayout.vue';
@@ -12,9 +13,9 @@ const props = defineProps({controller: {type: Object, required: true}, popupProp
 const i18n = createI18nAdapter();
 const languageVersion = ref(0);
 const keepInfo = ref(true);
-const preview = computed(() => props.popupProps.preview || {});
-const prices = computed(() => preview.value.next_prices || []);
-const price = computed(() => prices.value.at(-1)?.upgrade_stars || 0);
+const preview = computed(() => backend.model.gift.upgradePreviewDetails(props.popupProps.preview));
+const prices = computed(() => preview.value?.nextPrices || []);
+const price = computed(() => prices.value.at(-1)?.upgradeStars || 0);
 const titleKey = computed(() => props.popupProps.descriptionForPeerId ? 'StarGiftUpgradeTitleFor' : 'StarGiftUpgradeTitle');
 const subtitleKey = computed(() => props.popupProps.descriptionForPeerId ? 'StarGiftUpgradeSubtitleFor' : 'StarGiftUpgradeSubtitle');
 const confirmKey = computed(() => props.popupProps.freeUpgrade ? 'StarGiftUpgradeFree' : props.popupProps.descriptionForPeerId ? 'StarGiftUpgradePrepaid' : 'StarGiftUpgrade');

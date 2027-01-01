@@ -18,31 +18,33 @@ const props = defineProps({controller: {type: Object, required: true}, popupProp
 const i18n = createI18nAdapter();
 const languageVersion = ref(0);
 const gift = computed(() => props.popupProps.gift?.raw || {});
-const value = computed(() => props.popupProps.value || {});
+const value = computed(() => props.popupProps.value);
+const valueDetails = computed(() => backend.model.gift.valueDetails(value.value));
 const title = computed(() => gift.value.title || i18n.t('StarGift'));
-const valueText = computed(() => currency(value.value.value, value.value.currency));
-const resaleUrl = computed(() => value.value.fragment_listed_url || '');
-const listedCount = computed(() => value.value.listed_count || 0);
-const fragmentListedCount = computed(() => value.value.fragment_listed_count || 0);
+const valueText = computed(() => currency(valueDetails.value?.value, valueDetails.value?.currency));
+const resaleUrl = computed(() => valueDetails.value?.fragmentListedUrl || '');
+const listedCount = computed(() => valueDetails.value?.listedCount || 0);
+const fragmentListedCount = computed(() => valueDetails.value?.fragmentListedCount || 0);
 const aboutKey = computed(() => backend.model.peer.isStatsValueAverage(value.value) ? 'StarGiftValueAboutAverage' : backend.model.gift.isLastSaleOnFragment(value.value) ? 'StarGiftValueAboutLastFragment' : 'StarGiftValueAboutLastTelegram');
 
 const rows = computed(() => {
   languageVersion.value;
-  const current = value.value;
+  const current = valueDetails.value;
+  if(!current) return [];
   const result = [];
-  if(current.initial_sale_date) result.push({label: t('StarGiftInitialSale'), value: toPlainText(formatFullSentTime(current.initial_sale_date))});
+  if(current.initialSaleDate) result.push({label: t('StarGiftInitialSale'), value: toPlainText(formatFullSentTime(current.initialSaleDate))});
   result.push({
     label: t('StarGiftInitialPrice'),
-    value: `${numberThousandSplitterForStars(current.initial_sale_stars)} · ${currency(current.initial_sale_price, current.currency)}`
+    value: `${numberThousandSplitterForStars(current.initialSaleStars)} · ${currency(current.initialSalePrice, current.currency)}`
   });
-  if(current.last_sale_date) result.push({label: t('StarGiftLastSale'), value: toPlainText(formatFullSentTime(current.last_sale_date))});
-  if(current.last_sale_price) {
-    const initial = Number(current.initial_sale_price) || 1;
-    const diff = Math.round((Number(current.last_sale_price) - initial) * 100 / initial);
-    result.push({label: t('StarGiftLastPrice'), value: currency(current.last_sale_price, current.currency), suffix: `${diff > 0 ? '+' : ''}${diff}%`});
+  if(current.lastSaleDate) result.push({label: t('StarGiftLastSale'), value: toPlainText(formatFullSentTime(current.lastSaleDate))});
+  if(current.lastSalePrice) {
+    const initial = Number(current.initialSalePrice) || 1;
+    const diff = Math.round((Number(current.lastSalePrice) - initial) * 100 / initial);
+    result.push({label: t('StarGiftLastPrice'), value: currency(current.lastSalePrice, current.currency), suffix: `${diff > 0 ? '+' : ''}${diff}%`});
   }
-  if(current.floor_price) result.push({label: t('StarGiftMinimumPrice'), value: currency(current.floor_price, current.currency)});
-  if(current.average_price) result.push({label: t('StarGiftAveragePrice'), value: currency(current.average_price, current.currency)});
+  if(current.floorPrice) result.push({label: t('StarGiftMinimumPrice'), value: currency(current.floorPrice, current.currency)});
+  if(current.averagePrice) result.push({label: t('StarGiftAveragePrice'), value: currency(current.averagePrice, current.currency)});
   return result;
 });
 

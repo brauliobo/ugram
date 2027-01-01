@@ -662,6 +662,24 @@ describe('backend contract & Telegram provider', () => {
       messages: [{id: 10, message: 'Hi'}]
     });
 
+    invokeSpy.mockResolvedValueOnce({
+      _: 'fragment.collectibleInfo',
+      purchase_date: 1700000000,
+      crypto_amount: '5000000000',
+      crypto_currency: 'TON',
+      amount: 1000,
+      currency: 'USD',
+      url: 'https://fragment.com/username/ada'
+    });
+    await expect(backend.usernames.getCollectibleInfo({_: 'inputCollectibleUsername', username: 'ada'})).resolves.toEqual({
+      purchaseDate: 1700000000,
+      cryptoAmount: '5000000000',
+      cryptoCurrency: 'TON',
+      amount: 1000,
+      currency: 'USD',
+      url: 'https://fragment.com/username/ada'
+    });
+
     const listeners = new Map();
     const fakeRootScope = {
       addEventListener: (name, fn) => listeners.set(name, fn),

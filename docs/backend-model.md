@@ -646,6 +646,9 @@ What the interface reads from an entity by meaning. A value is undefined and a l
 | `getCollectibleName(gift)` | `backend.model.gift.collectibleName` | `string` |
 | `getStarGiftSendPolicy(gift, disallowedGifts)` | `backend.model.gift.sendPolicy` | `{allowed, reason}` |
 | `savedStarGift.pFlags` (presence) | `backend.model.gift.isSaved` | `boolean` |
+| `payments.uniqueStarGiftValueInfo` fields | `backend.model.gift.valueDetails` | `{value, currency, fragmentListedUrl, listedCount, fragmentListedCount, initialSaleDate, initialSaleStars, initialSalePrice, lastSaleDate, lastSalePrice, floorPrice, averagePrice} \| undefined` |
+| `payments.starGiftAuctionState` fields | `backend.model.gift.auctionStateDetails` | `{gift, state, userState} \| undefined` |
+| `payments.starGiftUpgradePreview` fields | `backend.model.gift.upgradePreviewDetails` | `{prices, nextPrices} \| undefined` |
 | `starsAmount`, `starsTonAmount` | `backend.model.payment.amountKind` | `CurrencyAmountKind` |
 | `payments.paymentForm`, `payments.paymentFormStars`, `payments.paymentFormStarGift` | `backend.model.payment.formKind` | `PaymentFormKind` |
 | `payments.paymentReceipt`, `payments.paymentReceiptStars` | `backend.model.payment.receiptKind` | `PaymentReceiptKind` |

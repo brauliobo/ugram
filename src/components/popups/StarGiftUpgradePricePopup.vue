@@ -1,5 +1,6 @@
 <script setup>
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
+import backend from '@backend';
 import {createI18nAdapter} from '@/vue/adapters';
 import Button from '@/vue/common/buttons/Button.vue';
 import PopupLayout from '@/vue/common/layout/PopupLayout.vue';
@@ -14,22 +15,22 @@ const i18n = createI18nAdapter();
 const languageVersion = ref(0);
 const now = ref(Math.floor(Date.now() / 1000));
 let timer;
-const preview = computed(() => props.popupProps.preview || {prices: [], next_prices: []});
-const prices = computed(() => preview.value.prices || []);
-const nextPrices = computed(() => preview.value.next_prices || []);
-const minPrice = computed(() => Math.min(...prices.value.map(price => Number(price.upgrade_stars)), 0));
-const maxPrice = computed(() => Math.max(...prices.value.map(price => Number(price.upgrade_stars)), 0));
+const preview = computed(() => backend.model.gift.upgradePreviewDetails(props.popupProps.preview));
+const prices = computed(() => preview.value.prices);
+const nextPrices = computed(() => preview.value.nextPrices);
+const minPrice = computed(() => Math.min(...prices.value.map(price => Number(price.upgradeStars)), 0));
+const maxPrice = computed(() => Math.max(...prices.value.map(price => Number(price.upgradeStars)), 0));
 const currentIndex = computed(() => {
   for(let index = nextPrices.value.length - 1; index >= 0; index--) {
     if(nextPrices.value[index].date <= now.value) return index;
   }
   return 0;
 });
-const currentPrice = computed(() => nextPrices.value[currentIndex.value] || prices.value[0] || {upgrade_stars: 0});
+const currentPrice = computed(() => nextPrices.value[currentIndex.value] || prices.value[0] || {upgradeStars: 0});
 const futurePrices = computed(() => prices.value.slice(currentIndex.value));
 const progress = computed(() => {
   if(maxPrice.value <= minPrice.value) return 100;
-  const value = Number(currentPrice.value.upgrade_stars);
+  const value = Number(currentPrice.value.upgradeStars);
   return Math.max(0, Math.min(100, (value - minPrice.value) * 100 / (maxPrice.value - minPrice.value)));
 });
 
@@ -74,7 +75,7 @@ PopupLayout.upgrade-price-popup(
   Stack.upgrade-price-content(direction="column" gap="md")
     .upgrade-price-progress
       .upgrade-price-progress-bar(:style="{width: progress + '%'}")
-      strong.upgrade-price-progress-value {{ numberThousandSplitterForStars(currentPrice.upgrade_stars) }}
+      strong.upgrade-price-progress-value {{ numberThousandSplitterForStars(currentPrice.upgradeStars) }}
     h2.upgrade-price-title {{ t('StarGiftUpgradePriceTitle') }}
     p.upgrade-price-subtitle {{ t('StarGiftUpgradePriceSubtitle') }}
     Section.upgrade-price-table(variant="subtle" :padded="false" gap="none")
@@ -84,7 +85,7 @@ PopupLayout.upgrade-price-popup(
         compact
         bordered
         :title="`${timeText(price.date)}, ${dateText(price.date)}`"
-        :value="numberThousandSplitterForStars(price.upgrade_stars)"
+        :value="numberThousandSplitterForStars(price.upgradeStars)"
       )
     p.upgrade-price-about {{ t('StarGiftUpgradePriceAbout') }}
   template(#footer="")

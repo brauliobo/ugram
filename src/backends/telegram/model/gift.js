@@ -7,6 +7,8 @@ import {updateStarGift} from '@appManagers/utils/gifts/updateStarGift';
 import setBooleanFlag from '@helpers/object/setBooleanFlag';
 import {refPeerId} from './values';
 
+const mapUpgradePrice = (price) => ({date: price.date, upgradeStars: price.upgrade_stars});
+
 const GIFT_KIND_MAP = Object.freeze({
   starGift: GiftKind.REGULAR,
   starGiftUnique: GiftKind.UNIQUE
@@ -91,5 +93,36 @@ export default Object.freeze({
     fromPeerId: refPeerId(code.from_id),
     toPeerId: refPeerId(code.to_id),
     usedAt: code.used_date
+  },
+  valueDetails: (info) => info && {
+    value: info.value,
+    currency: info.currency,
+    fragmentListedUrl: info.fragment_listed_url || '',
+    listedCount: info.listed_count || 0,
+    fragmentListedCount: info.fragment_listed_count || 0,
+    initialSaleDate: info.initial_sale_date,
+    initialSaleStars: info.initial_sale_stars,
+    initialSalePrice: info.initial_sale_price,
+    lastSaleDate: info.last_sale_date,
+    lastSalePrice: info.last_sale_price,
+    floorPrice: info.floor_price,
+    averagePrice: info.average_price
+  },
+  auctionStateDetails: (result) => result && {
+    gift: result.gift,
+    state: result.state ? {
+      version: result.state.version,
+      startDate: result.state.start_date,
+      endDate: result.state.end_date,
+      giftsLeft: result.state.gifts_left,
+      nextRoundAt: result.state.next_round_at
+    } : undefined,
+    userState: result.user_state ? {
+      bidAmount: result.user_state.bid_amount
+    } : undefined
+  },
+  upgradePreviewDetails: (preview) => preview && {
+    prices: preview.prices.map(mapUpgradePrice),
+    nextPrices: preview.next_prices.map(mapUpgradePrice)
   }
 });

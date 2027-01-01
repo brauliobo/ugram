@@ -435,7 +435,8 @@ export const FEATURE_MODEL = {
       ],
       undefined: [
         'kind', 'collectibleName', 'sendPolicy', 'messageTextDetails', 'details', 'savedDetails', 'collectionId',
-        'backdropColors', 'giveawayStatus', 'checkedCodeDetails'
+        'backdropColors', 'giveawayStatus', 'checkedCodeDetails', 'valueDetails', 'auctionStateDetails',
+        'upgradePreviewDetails'
       ],
       build: ['applyUpdate', 'withSavedPinned']
     },

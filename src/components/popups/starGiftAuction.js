@@ -39,7 +39,10 @@ export default class PopupStarGiftAuction {
   async load() {
     this.update({error: undefined, loading: true});
     try {
-      const result = await backend.payments.getStarGiftAuctionState(this.options.auction, this.state.result?.state?.version || 0);
+      const result = await backend.payments.getStarGiftAuctionState(
+        this.options.auction,
+        backend.model.gift.auctionStateDetails(this.state.result)?.state.version || 0
+      );
       this.update({loading: false, result});
       return result;
     } catch(error) {
@@ -49,14 +52,14 @@ export default class PopupStarGiftAuction {
   }
 
   async bid(amount, hideName) {
-    const result = this.state.result;
-    const gift = result?.gift?.raw || result?.gift;
+    const details = backend.model.gift.auctionStateDetails(this.state.result);
+    const gift = details?.gift?.raw || details?.gift;
     if(!gift?.id || !amount || Number(amount) <= 0)
       return;
     const invoice = backend.model.input.invoice({
       kind: InvoiceKind.STAR_GIFT_AUCTION_BID,
       hideName,
-      updateBid: result.user_state?.bid_amount !== undefined,
+      updateBid: details.userState?.bidAmount !== undefined,
       giftId: gift.id,
       bidAmount: String(amount)
     });

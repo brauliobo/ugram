@@ -1,5 +1,6 @@
 <script setup>
 import {computed, onBeforeUnmount, ref} from 'vue';
+import backend from '@backend';
 import {createI18nAdapter} from '@/vue/adapters';
 import Button from '@/vue/common/buttons/Button.vue';
 import Grid from '@/vue/common/layout/Grid.vue';
@@ -14,10 +15,10 @@ const languageVersion = ref(0);
 const amount = ref('');
 const hideName = ref(false);
 const bidding = ref(false);
-const result = computed(() => props.popupProps.result || {});
-const gift = computed(() => result.value.gift?.raw || result.value.gift || {});
-const state = computed(() => result.value.state || {});
-const userState = computed(() => result.value.user_state || {});
+const details = computed(() => backend.model.gift.auctionStateDetails(props.popupProps.result));
+const gift = computed(() => details.value?.gift?.raw || details.value?.gift);
+const state = computed(() => details.value?.state);
+const userState = computed(() => details.value?.userState);
 
 function t(key, args) {
   languageVersion.value;
@@ -63,22 +64,22 @@ PopupLayout.auction-popup(
   Stack(v-else-if="props.popupProps.error" direction="column" gap="md" role="alert")
     p.auction-hint {{ props.popupProps.error.message || t('Error.AnError') }}
     Button(variant="secondary" @click="props.popupProps.onReload?.()") {{ t('Retry') }}
-  Stack(v-else="" direction="column" gap="md")
-    h3.auction-gift-title {{ gift.title || gift.slug || t('StarGiftAuction') }}
+  Stack(v-else-if="details" direction="column" gap="md")
+    h3.auction-gift-title {{ gift?.title || gift?.slug || t('StarGiftAuction') }}
     Grid.auction-details(:columns="2" gap="sm")
-      .auction-detail-card(v-if="state.start_date")
+      .auction-detail-card(v-if="state.startDate")
         span.auction-detail-label {{ t('Start') }}
-        strong.auction-detail-value {{ formatDate(state.start_date) }}
-      .auction-detail-card(v-if="state.end_date")
+        strong.auction-detail-value {{ formatDate(state.startDate) }}
+      .auction-detail-card(v-if="state.endDate")
         span.auction-detail-label {{ t('End') }}
-        strong.auction-detail-value {{ formatDate(state.end_date) }}
-      .auction-detail-card(v-if="state.gifts_left !== undefined")
+        strong.auction-detail-value {{ formatDate(state.endDate) }}
+      .auction-detail-card(v-if="state.giftsLeft !== undefined")
         span.auction-detail-label {{ t('StarGiftAuctionGiftsLeft') }}
-        strong.auction-detail-value {{ state.gifts_left }}
-      .auction-detail-card(v-if="userState.bid_amount !== undefined")
+        strong.auction-detail-value {{ state.giftsLeft }}
+      .auction-detail-card(v-if="userState?.bidAmount !== undefined")
         span.auction-detail-label {{ t('StarGiftAuctionCurrentBid') }}
-        strong.auction-detail-value ⭐ {{ userState.bid_amount }}
-    p.auction-hint(v-if="state.next_round_at") {{ t('StarGiftAuctionNextRound') }}: {{ formatDate(state.next_round_at) }}
+        strong.auction-detail-value ⭐ {{ userState.bidAmount }}
+    p.auction-hint(v-if="state.nextRoundAt") {{ t('StarGiftAuctionNextRound') }}: {{ formatDate(state.nextRoundAt) }}
     label.auction-field
       span {{ t('StarGiftAuctionBid') }}
       input.auction-input(
