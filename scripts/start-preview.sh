@@ -76,7 +76,7 @@ if [ ! -f "$SEED" ]; then
   # vitest can exit non-zero on a harmless transport-teardown race even when the
   # test passed; the real success signal is whether the seed file was written.
   TG_API_TEST=1 TG_API_PROD_DC=1 TG_API_SEED="$MASTER_SEED" PREVIEW_SEED_OUT="$SEED" \
-    pnpm test src/tests/api/previewAuth || true
+    pnpm run test:api src/tests/api/previewAuth.test.js || true
   rmdir "$LOCK" 2>/dev/null || true
   trap - EXIT
   if [ ! -f "$SEED" ]; then echo "[start-preview] mint failed — $SEED not produced" >&2; exit 1; fi

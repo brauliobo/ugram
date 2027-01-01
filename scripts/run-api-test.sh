@@ -1,7 +1,7 @@
 #!/bin/bash
 # Helper: run a single MTProto api test file with the seed harness.
 # Usage: bash scripts/run-api-test.sh <test-path> [seed-path]
-#   <test-path>  e.g. src/tests/api/previewAuth
+#   <test-path>  e.g. src/tests/api/previewAuth.test.js
 #   [seed-path]  master seed; default ./tmp/seed.json
 set -u
 cd "$(dirname "$0")/.."
@@ -12,4 +12,4 @@ export TG_API_PROD_DC=1
 export TG_API_SEED="$SEED_PATH"
 export TG_API_DEBUG=1
 export TG_API_PRINT=1
-pnpm test "$TEST_PATH"
+pnpm run test:api "${TEST_PATH%.test.js}.test.js"

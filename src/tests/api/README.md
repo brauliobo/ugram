@@ -48,14 +48,13 @@ Save the output as `tmp/seed.json` (gitignored).
 ## Running
 
 ```bash
-TG_API_TEST=1 TG_API_SEED=./tmp/seed.json pnpm test src/tests/api
+TG_API_TEST=1 TG_API_SEED=./tmp/seed.json pnpm run test:api src/tests/api/getDialogs.test.js
 ```
 
 By default the harness flips `Modes.test = true`. To talk to production DCs
 instead, also set `TG_API_PROD_DC=1` and use a production seed.
 
-When `TG_API_TEST` is unset the api tests are skipped, so `pnpm test` keeps
-working in environments without credentials.
+The live harness is separate from `pnpm test`. Without `TG_API_TEST` the API tests are skipped.
 
 ## Writing your own test
 
