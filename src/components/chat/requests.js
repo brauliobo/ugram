@@ -131,7 +131,7 @@ export default function createChatRequestsPlate(topbar, chat) {
     const apply = (peerFull) => {
       const joinRequests = backend.model.peer.joinRequests(peerFull);
       const hidden = chat.appState.hideChatJoinRequests[peerId];
-      if(joinRequests && (!hidden || Date.now() - hidden >= ONE_DAY)) {
+      if(joinRequests && (!hidden || Date.now() - hidden >= ONE_DAY * 1000)) {
         return set(peerId, joinRequests.recentPeerIds.slice(0, 3), joinRequests.count);
       }
       return set(peerId, [], 0);
