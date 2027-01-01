@@ -194,7 +194,7 @@ function createChatHistoryDownloader() {
         try {
           pageResult = await backend.messages.getHistory({
             peerId,
-            offsetId,
+            beforeId: offsetId,
             limit: DEFAULT_HISTORY_DOWNLOAD_PAGE_SIZE
           });
           status.floodWaitUntil = 0;

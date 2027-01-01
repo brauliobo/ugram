@@ -821,8 +821,10 @@ export default class ChatTopbar {
           if(!middleware()) {
             return;
           }
+          const {inputFilter, ...query} = this.chat.requestHistoryOptionsPart;
           void backend.messages.getHistory({
-            ...this.chat.requestHistoryOptionsPart,
+            ...query,
+            filter: inputFilter,
             fetchIfWasNotFetched: true,
             limit: 1
           }).then((result) => {

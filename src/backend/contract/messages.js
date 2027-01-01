@@ -34,7 +34,11 @@ export const messagesContract = defineDomainContract({
     getGroupedText: query({feature: 'messages.albums'}),
     getGroupsFirstMessage: query({feature: 'messages.albums'}),
     get: query({feature: 'core', params: ['{peerId, messageId?, messageIds?, fresh?}'], returns: 'Message? | Message[]'}),
-    getHistory: query({feature: 'core'}),
+    getHistory: query({
+      feature: 'core',
+      params: ['{peerId, threadId?, beforeId?, afterId?, aroundId?, inclusive?, offsetDate?, oldestFirst?, limit?, query?, filter?}'],
+      returns: 'HistoryPage'
+    }),
     getAuthor: query({feature: 'chats.admin'}),
     getReactionsAndReadParticipants: query({feature: 'messages.readReceipts'}),
     getReadState: query({feature: 'core', params: ['{peerId, threadId?}'], returns: 'ReadState'}),
@@ -82,7 +86,6 @@ export const messagesContract = defineDomainContract({
     reportSpam: command({feature: 'messages.report'}),
     reportSpamMessages: command({feature: 'messages.report'}),
     reportSponsored: command({feature: 'ads'}),
-    requestHistory: command({feature: 'messages.search'}),
     retryEphemeral: command({feature: 'messages.ephemeral'}),
     saveLogsMessage: command({feature: 'chats.admin'}),
     saveMessages: command({feature: 'core'}),

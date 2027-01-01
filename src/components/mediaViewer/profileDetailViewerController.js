@@ -423,7 +423,7 @@ export function createProfileDetailViewerController(options = {}, dependencies =
       try {
         const result = await backend.messages.getHistory({
           peerId: options.peerId,
-          inputFilter: backend.model.input.searchFilter(SearchFilterKind.CHAT_PHOTOS),
+          filter: backend.model.input.searchFilter(SearchFilterKind.CHAT_PHOTOS),
           limit: 20
         });
         if(disposed || version !== requestVersion) return;

@@ -307,7 +307,8 @@ export function createSearchController(props, inputSearch, results) {
       const shouldRunLocal = isFirstPage && (isScopedThisChat || Boolean(requestHistoryOptions.query?.trim()));
       const localPromise = shouldRunLocal ? runLocalSearch() : Promise.resolve(null);
       try {
-        result = await backend.messages.getHistory(requestHistoryOptions);
+        const {inputFilter, offsetId, ...query} = requestHistoryOptions;
+        result = await backend.messages.getHistory({...query, filter: inputFilter, beforeId: offsetId});
       } catch(_err) {
         result = null;
       } finally {

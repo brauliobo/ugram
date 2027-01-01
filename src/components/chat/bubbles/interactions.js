@@ -665,8 +665,7 @@ export const BubblesInteractionsMixin = {
                             peerId: replyToPeerId,
                             threadId: this.chat.threadId,
                             limit: 1,
-                            offsetId: 1,
-                            addOffset: -1
+                            oldestFirst: true
                         });
                         const message = this.chat.getMessageByPeer(replyToPeerId, historyResult.history[0]);
                         const fwdInfo = msgModel.forwardInfo(message);

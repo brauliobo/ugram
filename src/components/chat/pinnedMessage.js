@@ -273,10 +273,9 @@ export default function createChatPinnedMessage(topbar, chat) {
             const promises = [
                 backend.messages.getHistory({
                     peerId: chat.peerId,
-                    inputFilter: backend.model.input.searchFilter(SearchFilterKind.PINNED),
-                    offsetId: mid,
-                    limit: LOAD_COUNT,
-                    backLimit: LOAD_COUNT,
+                    filter: backend.model.input.searchFilter(SearchFilterKind.PINNED),
+                    aroundId: mid,
+                    limit: LOAD_COUNT * 2,
                     threadId: chat.threadId,
                     needRealOffsetIdOffset: true
                 }).then((r) => {

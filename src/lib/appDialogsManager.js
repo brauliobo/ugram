@@ -406,9 +406,8 @@ export class AppDialogsManager {
         0;
       void backend.messages.getHistory({
         peerId,
-        offsetId: unreadOffsetId,
-        limit: unreadOffsetId ? 12 : 16,
-        backLimit: unreadOffsetId ? 12 : 0
+        aroundId: unreadOffsetId || undefined,
+        limit: unreadOffsetId ? 24 : 16
       }).catch(noop);
     };
 

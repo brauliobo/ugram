@@ -18,18 +18,16 @@ export default class SearchListLoader extends ListLoader {
     super({
       ...options,
       loadMore: (anchor, older, loadCount) => {
-        const backLimit = older ? 0 : loadCount;
-        const offsetId = anchor?.mid ?? this.searchContext.maxId;
-
-        const peerId = this.searchContext.peerId || anchor?.peerId;
+        const {inputFilter, ...query} = this.searchContext;
+        const offsetId = anchor?.mid ?? query.maxId;
+        const peerId = query.peerId || anchor?.peerId;
         return backend.messages.getHistory({
-          ...this.searchContext,
+          ...query,
           peerId,
-          offsetId,
-          includeOffset: !older,
+          filter: inputFilter,
+          ...(older ? {beforeId: offsetId} : {afterId: offsetId}),
           offsetPeerId: !peerId ? anchor?.peerId : undefined,
-          limit: backLimit ? 0 : loadCount,
-          backLimit
+          limit: loadCount
         }).then((value) => {
           if(!value.messages) {
             value.messages = value.history.map((mid) => backend.messages.peek(peerId, mid));
@@ -225,13 +223,14 @@ export default class SearchListLoader extends ListLoader {
 
   async loadPositionAnchor(item) {
     const {searchContext, reverse} = this;
+    const {inputFilter, ...query} = searchContext;
     const generation = this.positionGeneration;
     const [result, rangeRead] = await Promise.all([
       backend.messages.getHistory({
-        ...searchContext,
-        offsetId: item.mid,
-        limit: 1,
-        backLimit: 1,
+        ...query,
+        filter: inputFilter,
+        aroundId: item.mid,
+        limit: 2,
         needRealOffsetIdOffset: true
       }).catch(() => undefined),
       this.readGivenRange(item).catch(() => undefined)
@@ -264,13 +263,15 @@ export default class SearchListLoader extends ListLoader {
       return true;
     }
 
+    const {inputFilter, ...query} = this.searchContext;
     const oldest = Math.min(...mids);
     let offsetId = Math.max(...mids);
     for(let pages = 0; pages < GIVEN_RANGE_PAGES; ++pages) {
       const page = await backend.messages.getHistory({
-        ...this.searchContext,
-        offsetId,
-        includeOffset: pages === 0,
+        ...query,
+        filter: inputFilter,
+        beforeId: offsetId,
+        inclusive: pages === 0,
         limit: GIVEN_RANGE_PAGE
       });
 

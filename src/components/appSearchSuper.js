@@ -682,7 +682,8 @@ export default class AppSearchSuper {
         ),
         type === 'saved' ? {inputFilter: undefined, peerId: backend.session.peekMyId(), threadId: this.searchContext.peerId} : {}
       );
-      const value = await backend.messages.getHistory(reqOptions);
+      const {inputFilter: filter, offsetId: beforeId, ...query} = reqOptions;
+      const value = await backend.messages.getHistory({...query, filter, beforeId});
       let messages = value.messages;
       if(!messages && value.history) {
         messages = value.history.map((mid) => backend.messages.peek(reqOptions.peerId, mid));

@@ -9,14 +9,26 @@ export function createMemoryMessagesService(store, events, context) {
   const getMessageByPeer = (peerId, mid) => store.messagesByPeer.get(peerId)?.get(mid);
 
   return buildService('messages', context, {
-    getHistory: ({peerId, offsetId = 0, includeOffset, limit = 50} = {}) => {
+    getHistory: ({peerId, beforeId, afterId, aroundId, inclusive, oldestFirst, offsetDate, limit = 50}) => {
       const all = store.getOrderedMessages(peerId);
-      const filtered = offsetId ? all.filter((m) => includeOffset ? m.id <= offsetId : m.id < offsetId) : all;
-      const messages = filtered.slice(0, limit);
+      const anchor = aroundId ?? afterId ?? beforeId;
+      let start = 0;
+      if(oldestFirst) start = all.length - limit;
+      else if(offsetDate !== undefined) {
+        start = all.filter((msg) => msg.sentAt >= offsetDate).length - Math.floor(limit / 2);
+      } else if(anchor) {
+        const position = all.filter((msg) => msg.id > anchor).length;
+        const past = position + Number(all[position]?.id === anchor);
+        if(aroundId !== undefined) start = past - Math.floor(limit / 2);
+        else if(afterId !== undefined) start = (inclusive ? past : position) - limit;
+        else start = inclusive ? position : past;
+      }
+      const messages = all.slice(Math.max(0, start), Math.max(0, start + limit));
       return {
         messages,
+        history: messages.map(({id}) => id),
         count: all.length,
-        isEnd: {top: messages.length >= filtered.length, bottom: true}
+        isEnd: {top: start + limit >= all.length, bottom: start <= 0}
       };
     },
     getReplyTarget: ({peerId, replyTo}) => replyTo && getMessageByPeer(replyTo.peerId ?? peerId, replyTo.messageId),

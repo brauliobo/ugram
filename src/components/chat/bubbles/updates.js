@@ -113,7 +113,8 @@ export const BubblesUpdatesMixin = {
         };
         this.onDatePick = (timestampSeconds) => {
             const peerId = this.peerId;
-            backend.messages.requestHistory(Object.assign(Object.assign({}, this.chat.requestHistoryOptionsPart), {offsetId: 0, limit: 2, addOffset: -1, offsetDate: timestampSeconds})).then((history) => {
+            const {inputFilter, ...query} = this.chat.requestHistoryOptionsPart;
+            backend.messages.getHistory({...query, filter: inputFilter, limit: 2, offsetDate: timestampSeconds}).then((history) => {
                 var _a;
                 if(!((_a = history === null || history === void 0 ? void 0 : history.messages) === null || _a === void 0 ? void 0 : _a.length)) {
                     this.log.error('no history!');

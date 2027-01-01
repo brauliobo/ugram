@@ -122,8 +122,8 @@ export function createGlobalPostsSearchController(options = {}) {
     try {
       const response = await backend.messages.getHistory({
         peerId: NULL_PEER_ID,
-        inputFilter: backend.model.input.searchFilter(SearchFilterKind.EMPTY),
-        offsetId,
+        filter: backend.model.input.searchFilter(SearchFilterKind.EMPTY),
+        beforeId: offsetId,
         offsetPeerId,
         nextRate: requestNextRate,
         limit: PAGE_SIZE,

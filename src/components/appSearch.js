@@ -90,8 +90,8 @@ export default class AppSearch {
         return this.searchPromise = backend.messages.getHistory({
             peerId: this.peerId,
             query,
-            inputFilter: backend.model.input.searchFilter(SearchFilterKind.EMPTY),
-            offsetId,
+            filter: backend.model.input.searchFilter(SearchFilterKind.EMPTY),
+            beforeId: offsetId,
             limit: 20,
             threadId: this.threadId
         }).then((res) => {

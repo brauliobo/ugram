@@ -119,8 +119,8 @@ export function createPrivateSearchController(options) {
       const result = await backend.messages.getHistory({
         peerId: options.peerId,
         query,
-        inputFilter: backend.model.input.searchFilter(SearchFilterKind.EMPTY),
-        offsetId: append ? snapshot.results.at(-1)?.mid || 0 : 0,
+        filter: backend.model.input.searchFilter(SearchFilterKind.EMPTY),
+        beforeId: append ? snapshot.results.at(-1)?.mid || 0 : 0,
         limit: options.pageSize || PRIVATE_SEARCH_PAGE_SIZE,
         threadId: options.threadId || 0
       });

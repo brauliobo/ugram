@@ -32,7 +32,6 @@ export const messagesBindings = Object.freeze({
   getFirstMessageToEdit: ['appMessagesManager', 'getFirstMessageToEdit'],
   getGroupedText: ['appMessagesManager', 'getGroupedText'],
   getGroupsFirstMessage: ['appMessagesManager', 'getGroupsFirstMessage'],
-  getHistory: ['appMessagesManager', 'getHistory'],
   getAuthor: ['appMessagesManager', 'getMessageAuthor', (peerId, messageId) => [peerId.toChatId(), messageId]],
   getReactionsAndReadParticipants: ['appMessagesManager', 'getMessageReactionsListAndReadParticipants', ({message, limit, reaction, cursor, skipReadParticipants, skipReactions}) => [message, limit, reaction, cursor, skipReadParticipants, skipReactions]],
   getReadState: ['appMessagesManager', 'getReadState'],
@@ -64,7 +63,6 @@ export const messagesBindings = Object.freeze({
   reportSpam: ['appMessagesManager', 'reportSpam'],
   reportSpamMessages: ['appMessagesManager', 'reportSpamMessages', ({peerId, participantPeerId, messageIds}) => [peerId, participantPeerId, messageIds]],
   reportSponsored: ['appMessagesManager', 'reportSponsoredMessage'],
-  requestHistory: ['appMessagesManager', 'requestHistory'],
   retryEphemeral: ['appMessagesManager', 'retryEphemeralMessage'],
   saveLogsMessage: ['appMessagesManager', 'saveLogsMessage'],
   saveMessages: ['appMessagesManager', 'saveMessages'],
@@ -92,6 +90,18 @@ export const messagesBindings = Object.freeze({
 export function createMessagesService(context) {
   const service = createManagerService(messagesBindings, context);
   return Object.assign(service, {
+    getHistory({beforeId, afterId, aroundId, inclusive, oldestFirst, filter, limit = 50, ...query}) {
+      const options = {...query, limit, inputFilter: filter};
+      if(query.offsetDate !== undefined) {
+        options.addOffset = -Math.floor(limit / 2);
+        return invokeTelegramManager('appMessagesManager', 'requestHistory', [options], context);
+      }
+      options.offsetId = oldestFirst ? 1 : aroundId ?? afterId ?? beforeId;
+      options.includeOffset = afterId !== undefined ? !inclusive : inclusive;
+      if(oldestFirst || afterId !== undefined) options.addOffset = -limit;
+      else if(aroundId !== undefined) options.addOffset = -Math.floor(limit / 2);
+      return invokeTelegramManager('appMessagesManager', 'getHistory', [options], context);
+    },
     clearHistory(options) {
       const method = options.participantPeerId === undefined ? 'flushHistory' : 'doFlushHistory';
       return invokeTelegramManager('appMessagesManager', method, [options], context);

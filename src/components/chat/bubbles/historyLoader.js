@@ -434,13 +434,20 @@ export const BubblesHistoryLoaderMixin = {
               })
           });
       }
-      else if([ChatType.Chat, ChatType.Discussion, ChatType.Saved, ChatType.Search].includes(this.chat.type)) {
-          const options = Object.assign(Object.assign({}, this.chat.requestHistoryOptionsPart), {offsetPeerId, offsetId, limit, backLimit});
-          return paintHistoryResult(readLocalHistoryForRequest(this.chat.getHistoryStorage(), {backLimit, limit, offsetId}), (localHit) => backend.messages.getHistory(Object.assign(Object.assign({}, options), {fetchIfWasNotFetched: !!localHit})));
-      }
-      else if(this.chat.type === ChatType.Pinned) {
-          const options = {peerId: this.peerId, inputFilter: backend.model.input.searchFilter(SearchFilterKind.PINNED), offsetPeerId, offsetId, limit, backLimit};
-          return paintHistoryResult(readLocalHistoryForRequest(this.chat.getHistoryStorage(), {backLimit, limit, offsetId}), (localHit) => backend.messages.getHistory(Object.assign(Object.assign({}, options), {fetchIfWasNotFetched: !!localHit})));
+      else if([ChatType.Chat, ChatType.Discussion, ChatType.Saved, ChatType.Search, ChatType.Pinned].includes(this.chat.type)) {
+          const {inputFilter, ...query} = this.chat.type === ChatType.Pinned ?
+              {peerId: this.peerId, inputFilter: backend.model.input.searchFilter(SearchFilterKind.PINNED)} :
+              this.chat.requestHistoryOptionsPart;
+          const cursor = !backLimit ? {beforeId: offsetId} : limit ? {aroundId: offsetId} : {afterId: offsetId, inclusive: true};
+          const local = readLocalHistoryForRequest(this.chat.getHistoryStorage(), {backLimit, limit, offsetId});
+          return paintHistoryResult(local, (localHit) => backend.messages.getHistory({
+              ...query,
+              ...cursor,
+              filter: inputFilter,
+              offsetPeerId,
+              limit: limit + backLimit,
+              fetchIfWasNotFetched: !!localHit
+          }));
       }
       else if(this.chat.type === ChatType.Scheduled) {
           return paintScheduledHistory(getCachedScheduledMessages(this.peerId), () => scheduledMessagesStore.request(this.peerId));

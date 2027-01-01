@@ -626,12 +626,7 @@ export const dialogRenderingMethods = {
           };
           const {unreadCursor: readMaxId} = await backend.messages.getReadState({peerId: options.peerId, threadId: options.threadId});
           if(readMaxId) {
-            const limit = Math.floor(getHistoryOptions.limit / 2);
-            await backend.messages.getHistory(Object.assign({}, getHistoryOptions, {
-              offsetId: readMaxId || undefined,
-              backLimit: readMaxId ? limit : undefined,
-              limit
-            }));
+            await backend.messages.getHistory({...getHistoryOptions, aroundId: readMaxId});
           }
           return backend.messages.getHistory(getHistoryOptions);
         }
