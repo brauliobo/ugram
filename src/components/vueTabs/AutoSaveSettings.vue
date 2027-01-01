@@ -19,7 +19,7 @@ const failed = ref(false);
 const scope = ref('private');
 const peerId = ref();
 const scopes = computed(() => [
-  {value: 'private', label: props.t('AutoDownloadPm')},
+  {value: 'private', label: props.t('AutodownloadPrivateChats')},
   {value: 'groups', label: props.t('AutoDownloadGroups')},
   {value: 'channels', label: props.t('AutoDownloadChannels')}
 ]);
@@ -84,7 +84,7 @@ void load();
         .sidebar-left-h2.sidebar-left-section-name {{ t('SaveToGallery') }}
         Row(:title="t('SaveToGalleryDevice')")
           template(#trailing)
-            Switch(test-id="auto-save-device" :checked="enabled" :label="t('SaveToGalleryDevice')" @change="emit('enable', $event)")
+            Switch(test-id="auto-save-device" :checked="enabled" :aria-label="t('SaveToGalleryDevice')" @change="emit('enable', $event)")
         Row(v-if="failed" clickable :title="t('Error.AnError')" @click="load")
         Row(v-else-if="!settings" :title="t('Loading')")
         template(v-else-if="enabled")
@@ -92,7 +92,7 @@ void load();
           Select(v-else v-model="scope" :options="scopes" :aria-label="t('SaveToGallery')" full-width)
           Row(v-for="kind in ['photos', 'videos']" :key="kind" :title="t(kind === 'photos' ? 'AutoDownloadPhotos' : 'AutoDownloadVideos')")
             template(#trailing)
-              Switch(:test-id="'auto-save-' + kind" :checked="current[kind]" :disabled="busy" :label="t(kind === 'photos' ? 'AutoDownloadPhotos' : 'AutoDownloadVideos')" @change="save({[kind]: $event})")
+              Switch(:test-id="'auto-save-' + kind" :checked="current[kind]" :disabled="busy" :aria-label="t(kind === 'photos' ? 'AutoDownloadPhotos' : 'AutoDownloadVideos')" @change="save({[kind]: $event})")
           Row(v-if="current.videos" :title="t('SaveToGalleryLimit')")
             template(#trailing)
               Select(:model-value="current.videoLimit" :options="limits" :disabled="busy" :aria-label="t('SaveToGalleryLimit')" compact variant="inline" @change="save({videoLimit: $event})")

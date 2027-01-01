@@ -1,5 +1,6 @@
 <script setup>
 import {computed, onBeforeUnmount, ref, shallowRef} from 'vue';
+import parseArticleUrl from '@helpers/string/parseArticleUrl';
 import backend, {BACKEND_EVENTS} from '@backend';
 import confirmationPopup, {isConfirmationCanceled} from '@components/confirmationPopup';
 import {toastNew} from '@components/toast';
@@ -13,8 +14,7 @@ const busy = ref(false);
 const address = ref('');
 const origin = computed(() => {
   const value = address.value.trim();
-  const url = URL.parse(value.includes('://') ? value : 'https://' + value);
-  if(url && ['https:', 'http:'].includes(url.protocol) && !url.username && !url.password) return url.origin;
+  return parseArticleUrl(value.includes('://') ? value : 'https://' + value)?.origin;
 });
 let revision = 0;
 async function apply(request) {
@@ -67,10 +67,10 @@ void load();
         template(v-else)
           Row(:title="t('WebBrowser.Use')")
             template(#trailing)
-              Switch(test-id="browser-use" :label="t('WebBrowser.Use')" :checked="!settings.openExternalBrowser" :disabled="busy" @change="update({openExternalBrowser: !$event})")
+              Switch(test-id="browser-use" :aria-label="t('WebBrowser.Use')" :checked="!settings.openExternalBrowser" :disabled="busy" @change="update({openExternalBrowser: !$event})")
           Row(v-if="!settings.openExternalBrowser" :title="t('WebBrowser.Close')")
             template(#trailing)
-              Switch(test-id="browser-close" :label="t('WebBrowser.Close')" :checked="settings.displayCloseButton" :disabled="busy" @change="update({displayCloseButton: $event})")
+              Switch(test-id="browser-close" :aria-label="t('WebBrowser.Close')" :checked="settings.displayCloseButton" :disabled="busy" @change="update({displayCloseButton: $event})")
           .sidebar-left-h2.sidebar-left-section-name {{ t('Exceptions') }}
           Row(v-if="!settings.exceptions.length" :title="t('Permissions.NoExceptions')")
           Row(v-for="item in settings.exceptions" :key="item.domain" :title="item.domain" :subtitle="t(item.external ? 'WebBrowser.External' : 'WebBrowser')" :value="t('Delete')" clickable :disabled="busy" @click="apply(backend.account.setBrowserException(item.url))")

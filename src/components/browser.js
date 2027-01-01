@@ -17,6 +17,7 @@ import {INTERNAL_LINK_TYPE} from '@lib/internalLink';
 import {appendContent} from '@components/sharedMedia/dom';
 import showForwardPopup from '@components/popups/forward';
 import internalLinkProcessor from '@lib/internalLinkProcessor';
+import parseArticleUrl from '@helpers/string/parseArticleUrl';
 import backend from '@backend';
 import {TopPeerCategory, RichBlockKind} from '@backend/model';
 
@@ -127,7 +128,8 @@ function createBrowserContext() {
     },
     render() {
       root.classList.toggle(styles.collapsed, this.collapsed);
-      back.hidden = !!this.pages[this.index]?.hideBack;
+      const icon = this.pages[this.index]?.displayCloseButton ? 'close' : 'back';
+      back.querySelector('.button-icon')?.replaceWith(Icon(icon, 'button-icon'));
       tabs.replaceChildren();
       this.pages.forEach((page, index) => {
         const tab = document.createElement('div');
@@ -341,20 +343,20 @@ export async function openInstantViewInAppBrowser({webPageId, cachedPage: page, 
   }
   if(!page) return;
   if(!url) url = page.url;
-  let hideBack = false;
-  if(webPageId && url && backend.supports('account.browser')) {
+  const article = parseArticleUrl(url);
+  let displayCloseButton = false;
+  if(webPageId && article && backend.supports('account.browser')) {
     const settings = await backend.account.getBrowserSettings();
-    const host = new URL(url).hostname;
-    const preference = settings.exceptions.find(({domain}) => domain === host);
+    const preference = settings.exceptions.find(({domain}) => domain === article.hostname);
     if(preference?.external ?? settings.openExternalBrowser) return safeWindowOpen(url);
-    hideBack = !settings.displayCloseButton;
+    displayCloseButton = settings.displayCloseButton;
   }
   const titleBlock = page.blocks?.find((block) => backend.model.richDocument.blockKind(block) === RichBlockKind.TITLE);
   const title = titleBlock ? limitSymbols(richTextToString(titleBlock.text), 20) : siteName || 'Instant View';
   const content = InstantView({webPageId, page, anchor, collapse: () => lastContext?.toggleCollapsed(true)});
   const pageState = {
     title,
-    hideBack,
+    displayCloseButton,
     icon: Icon('boostcircle'),
     content,
     url,
@@ -363,7 +365,7 @@ export async function openInstantViewInAppBrowser({webPageId, cachedPage: page, 
       target?.scrollIntoView({behavior: 'smooth', block: 'start'});
     },
     menuButtons: [
-      {icon: 'newtab', text: 'OpenInNewTab', onClick: () => safeWindowOpen(url), verify: () => !!url},
+      {icon: 'newtab', text: 'OpenInNewTab', onClick: () => safeWindowOpen(url), verify: () => !!article},
       {icon: 'copy', text: 'CopyLink', onClick: async() => {
         copyTextToClipboard(url);
         const {toastNew} = await import('@components/toast');

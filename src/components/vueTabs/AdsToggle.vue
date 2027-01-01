@@ -32,5 +32,5 @@ async function toggle(disabled) {
 <template lang="pug">
 Row(v-if="enabled !== undefined" :title="t('MonetizationSwitchOff')")
   template(#trailing)
-    Switch(test-id="disable-ads" :label="t('MonetizationSwitchOff')" :checked="!enabled" :disabled="busy" @change="toggle")
+    Switch(test-id="disable-ads" :aria-label="t('MonetizationSwitchOff')" :checked="!enabled" :disabled="busy" @change="toggle")
 </template>
