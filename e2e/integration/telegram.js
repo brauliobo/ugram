@@ -72,11 +72,22 @@ export const test = base.extend({
     const sessionsMod = await import(pathToFileURL(join(bundleDir, 'node/sessions.mjs')).href);
     const httpApp = await serveBuiltApp(bundleDir);
     await use({
+      bundleDir,
       origin: httpApp.origin,
       TelegramServer: serverMod.TelegramServer,
       loggedInSession: sessionsMod.loggedInSession
     });
     await httpApp.close();
+  }, {scope: 'worker'}],
+
+  vite: [async({bundle}, use) => {
+    const nodeRoot = join(bundle.bundleDir, 'node');
+    await use({
+      ssrLoadModule(specifier) {
+        const clean = specifier.replace(/^\/+/, '').replace(/^src\/tests\/telegramApi\//, '').replace(/\.js$/, '.mjs');
+        return import(pathToFileURL(join(nodeRoot, clean)).href);
+      }
+    });
   }, {scope: 'worker'}],
 
   telegram: async({bundle}, use) => {

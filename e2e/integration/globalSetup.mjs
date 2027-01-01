@@ -157,6 +157,13 @@ async function buildOnce(stageDir) {
     }
   };
 
+  const worldDir = resolve(rootDir, 'src/tests/telegramApi/world');
+  const worldEntries = Object.fromEntries(
+    readdirSync(worldDir)
+      .filter((name) => name.endsWith('.js'))
+      .map((name) => [`world/${name.slice(0, -3)}`, join(worldDir, name)])
+  );
+
   collectConfigFiles(recordedInputs);
 
   await Promise.all([
@@ -208,7 +215,8 @@ async function buildOnce(stageDir) {
         lib: {
           entry: {
             server: resolve(rootDir, 'src/tests/telegramApi/server.js'),
-            sessions: resolve(rootDir, 'src/tests/telegramApi/sessions.js')
+            sessions: resolve(rootDir, 'src/tests/telegramApi/sessions.js'),
+            ...worldEntries
           },
           formats: ['es']
         },
