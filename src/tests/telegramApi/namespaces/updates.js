@@ -4,27 +4,22 @@ export default {
     return {_: 'updates.state', pts: world.account(me).pts, qts: 0, date: world.now, seq: session.seq, unread_count: unread};
   },
 
-  'updates.getDifference'({pts, date}, context) {
+  'updates.getDifference'({pts}, context) {
     const {world, me, server, session} = context;
     const missed = world.account(me).log.filter((update) => update.pts > pts);
-    const channelUpdates = date ? [...world.chats.values()]
-    .filter((chat) => chat.kind !== 'group' && chat.members.has(me) &&
-      chat.log.some((update) => (update.message?.editDate ?? update.message?.date ?? 0) > date))
-    .map((chat) => ({_: 'updateChannelTooLong', pFlags: {}, channel_id: chat.id, pts: chat.pts})) : [];
-    if(!missed.length && !channelUpdates.length) {
+    if(!missed.length) {
       return {_: 'updates.differenceEmpty', date: world.now, seq: session.seq};
     }
 
     const isNew = (update) => update._ === 'updateNewMessage';
     const messages = missed.filter(isNew).map((update) => world.messageView(me, update.message));
-    const other = server.updates(me, [...missed.filter((update) => !isNew(update)), ...channelUpdates]);
-    const channels = channelUpdates.map((update) => ({_: 'peerChannel', channel_id: update.channel_id}));
+    const other = server.updates(me, missed.filter((update) => !isNew(update)));
     return {
       _: 'updates.difference',
       new_messages: messages,
       new_encrypted_messages: [],
       other_updates: other.updates,
-      ...world.peersIn(me, messages, other.updates, channels),
+      ...world.peersIn(me, messages, other.updates),
       state: server.handlers['updates.getState']({}, context)
     };
   },
