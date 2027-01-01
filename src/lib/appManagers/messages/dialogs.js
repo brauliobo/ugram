@@ -1,3 +1,5 @@
+import {moveKeyedItemByOffset} from '@helpers/array/keyedOrder';
+import {extractPinnedOrderFromDialogs, isSamePinnedOrder} from '@appManagers/utils/dialogs/getDialogPinnedIndex';
 import deferredPromise from '@helpers/cancellablePromise';
 import {nextRandomUint} from '@helpers/random';
 import {GLOBAL_FOLDER_ID, FilterType} from '@lib/storages/dialogs';
@@ -97,6 +99,13 @@ export class MessagesDialogsMixin {
           }
           else if(result._ === 'messages.savedDialogs' || result._ === 'messages.savedDialogsSlice') {
               items = result.dialogs;
+              if(!offsetDate) {
+                  const order = extractPinnedOrderFromDialogs(items.filter((dialog) => dialog.pFlags.pinned), {
+                      isSaved: true,
+                      getPeerId: (peer) => this.appPeersManager.getPeerId(peer)
+                  });
+                  this.dialogsStorage.handleDialogsPinned(peerId, order, {skipMissingReload: true});
+              }
           }
           else {
               items = this.dialogsStorage.filterDialogsForStorage(result.dialogs, shouldResetPinnedOrder ? (order) => {
@@ -643,49 +652,26 @@ export class MessagesDialogsMixin {
       });
   }
 
-  reorderPinnedDialogs({folderId = 0, order, force = true} = {}) {
-      if(!Array.isArray(order)) {
-          return Promise.reject(makeError('MESSAGE_ID_INVALID'));
+  async movePinnedDialog({folderId, peerId, offset}) {
+      const current = this.dialogsStorage.getPinnedOrders(folderId).slice();
+      const order = moveKeyedItemByOffset(current, peerId, offset);
+      if(isSamePinnedOrder(current, order)) return;
+      const input = order.map((id) => this.appPeersManager.getInputDialogPeerById(id));
+      const saved = folderId === this.appPeersManager.peerId;
+      const applied = saved ? await this.reorderPinnedSavedDialogs(input) : await this.reorderPinnedDialogs(folderId, input);
+      if(!applied) throw makeError('UNKNOWN');
+      if(isSamePinnedOrder(current, this.dialogsStorage.getPinnedOrders(folderId))) {
+          this.dialogsStorage.handleDialogsPinned(folderId, order);
+          if(!saved) this.appCommunitiesManager.handlePinnedDialogsOrder(folderId);
       }
-      const inputOrder = order.map((item) => {
-          if(typeof item === 'number' || typeof item === 'bigint' || item && typeof item.toPeerId === 'function') {
-              return this.appPeersManager.getInputDialogPeerById(item);
-          }
-          if(item && item.folderId !== undefined) {
-              return {_: 'inputDialogPeerFolder', folder_id: item.folderId};
-          }
-          return item;
-      });
-      return this.apiManager.invokeApi('messages.reorderPinnedDialogs', {
-          flags: force ? 1 : 0,
-          force: force || undefined,
-          folder_id: folderId,
-          order: inputOrder
-      }).then((result) => {
-          if(result && this.dialogsStorage && folderId !== undefined) {
-              const localOrder = order
-                  .filter((item) => typeof item === 'number' || typeof item === 'bigint' || item && typeof item.toPeerId === 'function')
-                  .map((item) => item);
-              this.dialogsStorage.handleDialogsPinned(folderId, localOrder);
-          }
-          this.rootScope.dispatchEvent('pinned_dialogs_reordered', {folderId, order, result});
-          return result;
-      });
   }
 
-  reorderPinnedSavedDialogs({order, force = true} = {}) {
-      if(!Array.isArray(order)) {
-          return Promise.reject(makeError('MESSAGE_ID_INVALID'));
-      }
-      const inputOrder = order.map((item) => this.appPeersManager.getInputDialogPeerById(item));
-      return this.apiManager.invokeApi('messages.reorderPinnedSavedDialogs', {
-          flags: force ? 1 : 0,
-          force: force || undefined,
-          order: inputOrder
-      }).then((result) => {
-          this.rootScope.dispatchEvent('saved_dialogs_reordered', {order, result});
-          return result;
-      });
+  reorderPinnedDialogs(folderId, order) {
+      return this.apiManager.invokeApi('messages.reorderPinnedDialogs', {folder_id: folderId, force: true, order});
+  }
+
+  reorderPinnedSavedDialogs(order) {
+      return this.apiManager.invokeApi('messages.reorderPinnedSavedDialogs', {force: true, order});
   }
 
   toggleDialogFilterTags(enabled) {

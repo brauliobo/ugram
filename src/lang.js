@@ -1413,6 +1413,7 @@ const lang = {
     // * android
     'GroupsAndChannelsLimitTitle': 'Groups and Channels',
     'GroupsAndChannelsLimitSubtitle': 'Join up to %d channels and large groups',
+    'ReorderPinnedChat': 'Drag or use the up and down arrow keys to move this pinned chat',
     'PinChatsLimitTitle': 'Pinned Chats',
     'PinChatsLimitSubtitle': 'Pin up to %d chats in your main chat list',
     'PublicLinksLimitTitle': 'Public Links',

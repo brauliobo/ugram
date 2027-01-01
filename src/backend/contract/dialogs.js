@@ -3,6 +3,7 @@ import {defineDomainContract, command, peek, query, subscribe} from './declare';
 export const dialogsContract = defineDomainContract({
   domain: 'dialogs',
   methods: {
+    movePin: command({feature: 'dialogs.reorder', params: ['{folderId, peerId, offset}']}),
     get: query({feature: 'core', params: ['{peerId, threadId?}'], returns: 'Dialog?'}),
     list: query({
       feature: 'core',

@@ -1,4 +1,5 @@
 import backend from '@backend';
+import {REAL_FOLDERS} from '@backend/constants';
 import appImManager from '@lib/appImManager';
 import Button from '@components/button';
 import SetTransition from '@components/singleTransition';
@@ -275,7 +276,19 @@ export class DialogElement extends Row {
       'pinnedBadge',
       `dialog-subtitle-badge badge badge-icon badge-${BADGE_SIZE} dialog-subtitle-badge-pinned`,
       this.getBadgeHost(),
-      (badge) => badge.append(Icon('pinnedchat_filled'))
+      (badge) => {
+        badge.append(Icon('pinnedchat_filled'));
+        const {peerId, threadId} = this.dom.listEl.dataset;
+        const saved = threadId && peerId.toPeerId() === backend.session.peekMyId();
+        if(backend.supports('dialogs.reorder') && (saved || REAL_FOLDERS.has(this.filterId))) {
+          badge.dataset.dialogListAction = 'true';
+          badge.classList.add('pin-handle');
+          badge.tabIndex = 0;
+          badge.title = I18n.format('ReorderPinnedChat', true);
+          badge.setAttribute('aria-label', badge.title);
+          badge.setAttribute('aria-keyshortcuts', 'ArrowUp ArrowDown');
+        }
+      }
     );
   }
 
