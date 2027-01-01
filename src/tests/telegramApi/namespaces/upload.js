@@ -1,9 +1,19 @@
+import {groupCallsOf} from '../world/groupCalls';
 import {mediaOf} from '../world/media';
 
 const KB = 1024;
 
 export default {
-  'upload.getFile'({location, offset, limit}, {world, me, error}) {
+  'upload.getFile'({location, offset, limit}, {server, world, me, error}) {
+    if(location?._ === 'inputGroupCallStream') {
+      return {
+        _: 'upload.file',
+        type: {_: 'storage.fileMp4'},
+        mtime: world.now,
+        bytes: groupCallsOf(server).readStreamPart(location, me, error)
+      };
+    }
+
     const {bytes, fileType} = world.files.readWithType(location, error, me);
     if(Number(offset) < 0 || Number(offset) % KB) {
       throw error('OFFSET_INVALID');

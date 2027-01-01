@@ -91,5 +91,42 @@ export const CALL_ERRORS = {
   },
   'phone.getGroupCallStars': {
     GROUPCALL_INVALID: 400
+  },
+  'phone.createConferenceCall': {
+    CONF_WRITE_CHAIN_INVALID: 400,
+    GROUPCALL_INVALID: 400
+  },
+  'phone.inviteConferenceCallParticipant': {
+    GROUPCALL_FORBIDDEN: 403,
+    GROUPCALL_INVALID: 400,
+    USER_ALREADY_INVITED: 400,
+    USER_ID_INVALID: 400
+  },
+  'phone.declineConferenceCallInvite': {
+    MESSAGE_ID_INVALID: 400
+  },
+  'phone.deleteConferenceCallParticipants': {
+    CONF_WRITE_CHAIN_INVALID: 400,
+    GROUPCALL_FORBIDDEN: 403,
+    GROUPCALL_INVALID: 400
+  },
+  'phone.sendConferenceCallBroadcast': {
+    GROUPCALL_INVALID: 400
+  },
+  'phone.getGroupCallChainBlocks': {
+    GROUPCALL_FORBIDDEN: 403,
+    GROUPCALL_INVALID: 400
+  },
+  'phone.sendGroupCallEncryptedMessage': {
+    GROUPCALL_FORBIDDEN: 403,
+    GROUPCALL_INVALID: 400
+  },
+  'phone.getGroupCallStreamRtmpUrl': {
+    CHAT_ADMIN_REQUIRED: 400,
+    PEER_ID_INVALID: 400
+  },
+  'phone.getGroupCallStreamChannels': {
+    GROUPCALL_INVALID: 400,
+    GROUPCALL_JOIN_MISSING: 400
   }
 };

@@ -85,7 +85,7 @@ export default {
     };
   },
 
-  'phone.joinGroupCall'({pFlags, call: input, join_as, params}, context) {
+  'phone.joinGroupCall'({pFlags, call: input, join_as, block, params}, context) {
     const {server, world, me, error} = context;
     const gc = groupCallsOf(server);
     const call = callOf(input, context);
@@ -94,6 +94,17 @@ export default {
     }
     const joinAsPeer = world.peerFromInput(me, join_as, error);
     const data = params?.data ? JSON.parse(params.data) : {};
+    let blockUpdate;
+    if(block) {
+      const {serverBlock, nextOffset} = gc.appendBlock(call, 0, block);
+      blockUpdate = {
+        _: 'updateGroupCallChainBlocks',
+        call: gc.input(call, me),
+        sub_chain_id: 0,
+        blocks: [serverBlock],
+        next_offset: nextOffset
+      };
+    }
     const {updatesFor} = gc.join(call, me, joinAsPeer, {
       source: data.ssrc,
       data,
@@ -103,9 +114,9 @@ export default {
     const connectionUpdate = {
       _: 'updateGroupCallConnection',
       pFlags: {},
-      params: {_: 'dataJSON', data: JSON.stringify(gc.sfuParams(data))}
+      params: {_: 'dataJSON', data: JSON.stringify(call.rtmpStream ? {rtmp: true} : gc.sfuParams(data))}
     };
-    return server.updates(me, [connectionUpdate, ...updatesFor(me)]);
+    return server.updates(me, [connectionUpdate, ...updatesFor(me), ...(blockUpdate ? [blockUpdate] : [])]);
   },
 
   'phone.leaveGroupCall'({call: input, source}, context) {
@@ -121,7 +132,9 @@ export default {
     const {server, me, error} = context;
     const gc = groupCallsOf(server);
     const call = callOf(input, context);
-    requireManageCall(call.chat, me, error);
+    if(call.chat) {
+      requireManageCall(call.chat, me, error);
+    }
     if(call.discarded) {
       throw error('GROUPCALL_ALREADY_DISCARDED');
     }
@@ -290,5 +303,136 @@ export default {
   'phone.getGroupCallStars'({call: input}, context) {
     callOf(input, context);
     return {_: 'phone.groupCallStars', total_stars: 0, top_donors: [], chats: [], users: []};
+  },
+
+  'phone.createConferenceCall'({pFlags, block, params}, context) {
+    const {server, me} = context;
+    const gc = groupCallsOf(server);
+    const call = gc.createConference(me);
+    const updates = [{_: 'updateGroupCall', pFlags: {}, call: gc.view(call, me)}];
+    if(pFlags?.join && block) {
+      const data = params?.data ? JSON.parse(params.data) : {};
+      const {serverBlock, nextOffset} = gc.appendBlock(call, 0, block);
+      const {updatesFor} = gc.join(call, me, peerUser(me), {
+        source: data.ssrc,
+        data,
+        muted: !!pFlags?.muted,
+        videoStopped: !!pFlags?.video_stopped
+      });
+      updates.push(
+        {_: 'updateGroupCallConnection', pFlags: {}, params: {_: 'dataJSON', data: JSON.stringify(gc.sfuParams(data))}},
+        ...updatesFor(me),
+        {_: 'updateGroupCallChainBlocks', call: gc.input(call, me), sub_chain_id: 0, blocks: [serverBlock], next_offset: nextOffset}
+      );
+    }
+    return server.updates(me, updates);
+  },
+
+  'phone.inviteConferenceCallParticipant'({pFlags, call: input, user_id}, context) {
+    const {server, world, me, error} = context;
+    const gc = groupCallsOf(server);
+    const call = callOf(input, context);
+    const targetId = world.peerFromInput(me, user_id, error).user_id;
+    call.invitedUsers.add(targetId);
+    const otherParticipants = [...call.participants.values()].map((p) => p.peer);
+    const {message, pts} = world.send(me, peerUser(targetId), {
+      action: {
+        _: 'messageActionConferenceCall',
+        pFlags: {active: true, ...(pFlags?.video && {video: true})},
+        call_id: call.id,
+        ...(otherParticipants.length && {other_participants: otherParticipants})
+      }
+    });
+    return server.updates(me, [
+      {_: 'updateGroupCall', pFlags: {}, call: gc.view(call, me)},
+      {_: 'updateNewMessage', message, pts, pts_count: 1}
+    ]);
+  },
+
+  'phone.declineConferenceCallInvite'({msg_id}, context) {
+    const {server, world, me, error} = context;
+    const msg = world.account(me).messages.find((m) => m.id === msg_id);
+    if(!msg?.action || msg.action._ !== 'messageActionConferenceCall') {
+      throw error('MESSAGE_ID_INVALID');
+    }
+    msg.action = {...msg.action, pFlags: {missed: true}};
+    return server.updates(me, []);
+  },
+
+  'phone.deleteConferenceCallParticipants'({call: input, ids, block}, context) {
+    const {server, me} = context;
+    const gc = groupCallsOf(server);
+    const call = callOf(input, context);
+    const {serverBlock, nextOffset} = gc.appendBlock(call, 0, block);
+    const updates = [
+      {_: 'updateGroupCallChainBlocks', call: gc.input(call, me), sub_chain_id: 0, blocks: [serverBlock], next_offset: nextOffset}
+    ];
+    for(const id of ids) {
+      const {updatesFor} = gc.leave(call, peerUser(id));
+      updates.push(...updatesFor(me));
+    }
+    return server.updates(me, updates);
+  },
+
+  'phone.sendConferenceCallBroadcast'({call: input, block}, context) {
+    const {server, me} = context;
+    const gc = groupCallsOf(server);
+    const call = callOf(input, context);
+    const {serverBlock, nextOffset} = gc.appendBlock(call, 1, block);
+    return server.updates(me, [{
+      _: 'updateGroupCallChainBlocks',
+      call: gc.input(call, me),
+      sub_chain_id: 1,
+      blocks: [serverBlock],
+      next_offset: nextOffset
+    }]);
+  },
+
+  'phone.getGroupCallChainBlocks'({call: input, sub_chain_id, offset, limit}, context) {
+    const {server, me} = context;
+    const gc = groupCallsOf(server);
+    const call = callOf(input, context);
+    const chain = call.chains[sub_chain_id] || [];
+    const blocks = offset < 0 ? (limit > 0 ? chain.slice(-limit) : []) : chain.slice(offset, offset + limit);
+    const nextOffset = offset < 0 ? chain.length : offset + blocks.length;
+    return server.updates(me, [{
+      _: 'updateGroupCallChainBlocks',
+      call: gc.input(call, me),
+      sub_chain_id,
+      blocks,
+      next_offset: nextOffset
+    }]);
+  },
+
+  'phone.sendGroupCallEncryptedMessage'({call: input, encrypted_message}, context) {
+    const {server, world, me} = context;
+    const gc = groupCallsOf(server);
+    const call = callOf(input, context);
+    for(const p of call.participants.values()) {
+      if(p.ownerId === me) continue;
+      world.publish(p.ownerId, {
+        _: 'updateGroupCallEncryptedMessage',
+        call: gc.input(call, p.ownerId),
+        from_id: peerUser(me),
+        encrypted_message
+      });
+    }
+    return true;
+  },
+
+  'phone.getGroupCallStreamRtmpUrl'({peer, revoke}, context) {
+    const {server, me, error} = context;
+    const chat = chatOf(context, peer);
+    if(!canAdminister(chat, me, 'manage_call')) {
+      throw error('CHAT_ADMIN_REQUIRED');
+    }
+    const {url, key} = groupCallsOf(server).rtmpUrlFor(chat, !!revoke);
+    return {_: 'phone.groupCallStreamRtmpUrl', url, key};
+  },
+
+  'phone.getGroupCallStreamChannels'({call: input}, context) {
+    const {server} = context;
+    const call = callOf(input, context);
+    return {_: 'phone.groupCallStreamChannels', channels: groupCallsOf(server).streamChannels(call)};
   }
 };

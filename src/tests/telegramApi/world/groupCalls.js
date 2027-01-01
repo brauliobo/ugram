@@ -1,8 +1,18 @@
 import {peerKey, peerUser} from './entities';
 import {canAdminister, group, isChannel} from './groups';
+import {buildRtmpStreamChunk} from './rtmpStream';
 
 const registries = new WeakMap();
 const SFU_FINGERPRINT = Array.from({length: 32}, (_, i) => (i + 16).toString(16).padStart(2, '0').toUpperCase()).join(':');
+
+function bumpBlockMagic(localBytes) {
+  const bytes = new Uint8Array(localBytes);
+  if(bytes.length >= 4) {
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    view.setUint32(0, (view.getUint32(0, true) + 1) >>> 0, true);
+  }
+  return bytes;
+}
 
 /** Group call / voice chat state of one mock network. */
 export function groupCallsOf(server) {
@@ -44,6 +54,22 @@ class GroupCalls {
   }
 
   find(input, viewerId, error) {
+    if(input?._ === 'inputGroupCallInviteMessage') {
+      const msg = this.world.account(viewerId).messages.find((m) => m.id === input.msg_id);
+      const callId = msg?.action?.call_id;
+      const call = callId !== undefined ? this.list.get(String(callId)) : undefined;
+      if(!call) {
+        throw error('GROUPCALL_INVALID');
+      }
+      return call;
+    }
+    if(input?._ === 'inputGroupCallSlug') {
+      const call = [...this.list.values()].find((c) => c.inviteHash === input.slug);
+      if(!call) {
+        throw error('GROUPCALL_INVALID');
+      }
+      return call;
+    }
     const call = input?._ === 'inputGroupCall' ? this.list.get(String(input.id)) : undefined;
     if(!call || String(input.access_hash) !== this.world.accessHash(viewerId, call.id)) {
       throw error('GROUPCALL_INVALID');
@@ -67,6 +93,7 @@ class GroupCalls {
         ...(call.joinMuted && {join_muted: true}),
         can_change_join_muted: true,
         can_start_video: true,
+        ...(call.conference && {conference: true}),
         ...(call.messagesEnabled && {messages_enabled: true}),
         can_change_messages_enabled: true,
         ...(call.subscribedUsers.has(viewerId) && {schedule_start_subscribed: true}),
@@ -78,6 +105,7 @@ class GroupCalls {
       access_hash: this.world.accessHash(viewerId, call.id),
       participants_count: call.participants.size,
       ...(call.title && {title: call.title}),
+      ...(call.rtmpStream && {stream_dc_id: 2}),
       ...(call.recordStartDate && {record_start_date: call.recordStartDate}),
       ...(call.scheduleDate && {schedule_date: call.scheduleDate}),
       unmuted_video_limit: 5,
@@ -115,7 +143,10 @@ class GroupCalls {
   }
 
   publishToChat(call, buildUpdates) {
-    for(const memberId of call.chat.members) {
+    const members = call.chat ?
+      call.chat.members :
+      new Set([...[...call.participants.values()].map((p) => p.ownerId), ...call.invitedUsers]);
+    for(const memberId of members) {
       for(const update of buildUpdates(memberId)) {
         this.world.publish(memberId, update);
       }
@@ -132,6 +163,9 @@ class GroupCalls {
       title,
       scheduleDate,
       rtmpStream: !!rtmpStream,
+      rtmpLive: !!rtmpStream,
+      rtmpTimestampMs: 5000,
+      conference: false,
       joinMuted: false,
       messagesEnabled: true,
       recordStartDate: undefined,
@@ -142,6 +176,8 @@ class GroupCalls {
       participants: new Map(),
       activeSources: new Set(),
       subscribedUsers: new Set(),
+      invitedUsers: new Set(),
+      chains: {0: [], 1: []},
       inputFor: (viewerId) => this.input(call, viewerId)
     };
     this.list.set(String(id), call);
@@ -158,6 +194,83 @@ class GroupCalls {
     ];
     this.publishToChat(call, updatesFor);
     return {call, sent, updatesFor};
+  }
+
+  createConference(creatorId) {
+    const id = this.nextId++;
+    const call = {
+      id,
+      chat: undefined,
+      creatorId,
+      conference: true,
+      rtmpStream: false,
+      joinMuted: false,
+      messagesEnabled: true,
+      discarded: false,
+      duration: 0,
+      version: 1,
+      inviteHash: `conf-${id}`,
+      participants: new Map(),
+      activeSources: new Set(),
+      subscribedUsers: new Set(),
+      invitedUsers: new Set([creatorId]),
+      chains: {0: [], 1: []},
+      inputFor: (viewerId) => this.input(call, viewerId)
+    };
+    this.list.set(String(id), call);
+    return call;
+  }
+
+  appendBlock(call, subChainId, localBytes, {relay = true, skipUserId} = {}) {
+    const serverBlock = bumpBlockMagic(localBytes);
+    const chain = call.chains[subChainId] ||= [];
+    chain.push(serverBlock);
+    const nextOffset = chain.length;
+    if(relay) {
+      const members = new Set([...[...call.participants.values()].map((p) => p.ownerId), ...call.invitedUsers]);
+      for(const memberId of members) {
+        if(memberId === skipUserId) continue;
+        this.world.publish(memberId, {
+          _: 'updateGroupCallChainBlocks',
+          call: this.input(call, memberId),
+          sub_chain_id: subChainId,
+          blocks: [serverBlock],
+          next_offset: nextOffset
+        });
+      }
+    }
+    return {serverBlock, nextOffset};
+  }
+
+  rtmpUrlFor(chat, revoke = false) {
+    chat.rtmpKeySeq ??= 1;
+    if(!chat.rtmpKey || revoke) {
+      chat.rtmpKey = `rtmp-key-${chat.id}-${chat.rtmpKeySeq++}`;
+    }
+    return {url: 'rtmps://dc2-1.rtmp.t.me/s/', key: chat.rtmpKey};
+  }
+
+  streamChannels(call) {
+    if(!call.rtmpLive || call.discarded) {
+      return [];
+    }
+    return [{
+      _: 'groupCallStreamChannel',
+      channel: 1,
+      scale: 0,
+      last_timestamp_ms: String(call.rtmpTimestampMs)
+    }];
+  }
+
+  readStreamPart(location, viewerId, error) {
+    const call = this.find(location.call, viewerId, error);
+    if(!call.rtmpLive || call.discarded) {
+      throw error('TIME_TOO_BIG');
+    }
+    if(![...call.participants.values()].some((p) => p.ownerId === viewerId)) {
+      throw error('GROUPCALL_JOIN_MISSING');
+    }
+    return buildRtmpStreamChunk();
   }
 
   sfuParams(data) {
@@ -206,8 +319,8 @@ class GroupCalls {
     const audioSsrc = source ?? data?.ssrc ?? this.nextSsrc++;
     const key = peerKey(joinAsPeer);
     const existing = call.participants.get(key);
-    const isAdmin = canAdminister(call.chat, ownerId, 'manage_call');
-    const canSelfUnmute = existing?.canSelfUnmute ?? (!call.joinMuted || isAdmin);
+    const isAdmin = call.chat ? canAdminister(call.chat, ownerId, 'manage_call') : call.creatorId === ownerId;
+    const canSelfUnmute = existing?.canSelfUnmute ?? (call.conference || !call.joinMuted || isAdmin);
     const videoGroups = !videoStopped && data?.['ssrc-groups']?.length ? data['ssrc-groups'] : undefined;
     const participant = {
       ownerId,
@@ -225,14 +338,14 @@ class GroupCalls {
     ++call.version;
 
     const updatesFor = (viewerId) => [
-      {_: 'updateGroupCall', pFlags: {}, peer: call.chat.peer, call: this.view(call, viewerId)},
+      {_: 'updateGroupCall', pFlags: {}, ...(call.chat && {peer: call.chat.peer}), call: this.view(call, viewerId)},
       {
         _: 'updateGroupCallParticipants',
         call: this.input(call, viewerId),
         participants: [this.participantView(participant, viewerId)],
         version: call.version
       },
-      this.chatSyncUpdate(call.chat)
+      ...(call.chat ? [this.chatSyncUpdate(call.chat)] : [])
     ];
     this.publishToChat(call, updatesFor);
     return {participant, updatesFor};
@@ -374,14 +487,14 @@ class GroupCalls {
 
     const leftSnapshot = {...p, left: true};
     const updatesFor = (viewerId) => [
-      {_: 'updateGroupCall', pFlags: {}, peer: call.chat.peer, call: this.view(call, viewerId)},
+      {_: 'updateGroupCall', pFlags: {}, ...(call.chat && {peer: call.chat.peer}), call: this.view(call, viewerId)},
       {
         _: 'updateGroupCallParticipants',
         call: this.input(call, viewerId),
         participants: [this.participantView(leftSnapshot, viewerId)],
         version: call.version
       },
-      this.chatSyncUpdate(call.chat)
+      ...(call.chat ? [this.chatSyncUpdate(call.chat)] : [])
     ];
     this.publishToChat(call, updatesFor);
     return {updatesFor};
@@ -392,14 +505,16 @@ class GroupCalls {
     call.duration = 10;
     call.participants.clear();
     call.activeSources.clear();
-    call.chat.call = undefined;
-    this.world.send(actorId, call.chat.peer, {
-      action: {_: 'messageActionGroupCall', pFlags: {}, call: this.input(call, actorId), duration: call.duration}
-    });
+    if(call.chat) {
+      call.chat.call = undefined;
+      this.world.send(actorId, call.chat.peer, {
+        action: {_: 'messageActionGroupCall', pFlags: {}, call: this.input(call, actorId), duration: call.duration}
+      });
+    }
 
     const updatesFor = (viewerId) => [
-      {_: 'updateGroupCall', pFlags: {}, peer: call.chat.peer, call: this.view(call, viewerId)},
-      this.chatSyncUpdate(call.chat)
+      {_: 'updateGroupCall', pFlags: {}, ...(call.chat && {peer: call.chat.peer}), call: this.view(call, viewerId)},
+      ...(call.chat ? [this.chatSyncUpdate(call.chat)] : [])
     ];
     this.publishToChat(call, updatesFor);
     return {updatesFor};
