@@ -705,7 +705,7 @@ export default function initSharedMedia(tab) {
         animatedCloseIcon.classList.remove('state-back');
         tab.container.classList.remove('header-filled');
       }
-    } else if(!tab.scrollable.isHeavyAnimationInProgress) {
+    } else {
       tab.slider.onCloseBtnClick();
     }
   }, {listenerSetter: tab.listenerSetter});
