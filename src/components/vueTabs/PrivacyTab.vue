@@ -143,7 +143,7 @@ function isPhoneCaption(caption) {
     return !!caption && typeof caption !== 'string' && caption.kind === 'phone';
 }
 function richCaptionParts(caption) {
-    return isPremiumCaption(caption) ? t(caption.key).split('\n\n') : [];
+    return isPremiumCaption(caption) ? t(caption.key, ['']).split('\n\n') : [];
 }
 function plainCaption(caption) {
     if(!caption || typeof caption !== 'string')

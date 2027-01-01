@@ -116,11 +116,16 @@ export class ProfileActionsAndSettingsMixin {
       }
       this.appUsersManager.saveApiUsers(updateResult.users);
       const peerId = botId ? botId.toPeerId() : this.appPeersManager.peerId;
-      this.appPhotosManager.savePhoto(updateResult.photo, {
+      const savedPhoto = this.appPhotosManager.savePhoto(updateResult.photo, {
         type: 'profilePhoto',
         peerId
       });
       const userId = peerId.toUserId();
+      if(fallback) {
+        this.modifyCachedFullUser(userId, (userFull) => {
+          userFull.fallback_photo = savedPhoto;
+        });
+      }
       this.apiUpdatesManager.processLocalUpdate({
         _: 'updateUser',
         user_id: userId

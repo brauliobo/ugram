@@ -4,7 +4,7 @@ import host from '@/host';
 import {PrivacyKeyKind} from '@backend/model';
 export const PRIVACY_AND_SECURITY_ROWS = [
     { key: PrivacyKeyKind.PHONE_NUMBER, title: 'PrivacyPhoneTitle', icon: 'phone' },
-    { key: PrivacyKeyKind.STATUS_TIMESTAMP, title: 'LastSeenTitle', icon: 'clock' },
+    { key: PrivacyKeyKind.STATUS_TIMESTAMP, title: 'LastSeenTitle', icon: 'clock', global: true },
     { key: PrivacyKeyKind.PROFILE_PHOTO, title: 'PrivacyProfilePhotoTitle', icon: 'user' },
     { key: PrivacyKeyKind.ABOUT, title: 'Privacy.BioRow', icon: 'info' },
     { key: PrivacyKeyKind.PHONE_CALL, title: 'WhoCanCallMe', icon: 'phone' },
