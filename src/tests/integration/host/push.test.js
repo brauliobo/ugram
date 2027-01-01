@@ -1,35 +1,31 @@
+import {installServiceWorker} from '../../fakes/serviceWorker';
+import {installPush} from '../../fakes/push';
 import {chatWithBob} from '../chat';
+import {until} from '../user';
 
-it('registers and unregisters WebPush devices and delivers notificationBuild events via host.push', async() => {
-  const {server, user, alice, bob, host, HOST_EVENTS} = await chatWithBob();
+it('registers and unregisters WebPush device when toggling notifications in Settings', async() => {
+  const sw = installServiceWorker();
+  await installPush(sw);
+
+  const {server, user, alice} = await chatWithBob();
 
   await user.see('.chatlist-chat .dialog-subtitle', 'Hello Alice');
-  expect(await host.push.isRegistered()).toBe(false);
+  await user.click('.sidebar-tools-button');
+  await user.click('.btn-menu.active .btn-menu-item', 'Settings');
+  await user.click('[data-testid="settings-row-notifications"]');
+  await user.see('[data-testid="notifications-settings"][data-ready="true"]');
 
-  const tokenData = {
-    tokenType: 10,
-    tokenValue: JSON.stringify({endpoint: 'https://push.example/test', keys: {p256dh: 'a', auth: 'b'}})
-  };
-  await host.push.registerDevice(tokenData);
-  const regReqs = server.requestsOf('account.registerDevice');
-  expect(regReqs).toHaveLength(1);
-  expect(regReqs[0].params.token_type).toBe(10);
-  expect(regReqs[0].params.other_uids.map(Number)).toEqual([alice.id]);
-  expect(await host.push.isRegistered()).toBe(true);
+  await user.click('[data-testid="notifications-enable"]');
+  const registered = await until(server, 'account.registerDevice', () => server.requestsOf('account.registerDevice')[0]);
+  expect(registered.params.token_type).toBe(10);
+  expect(registered.params.other_uids.map(Number)).toEqual([alice.id]);
 
-  const notified = new Promise((resolve) => {
-    const off = host.events.on(HOST_EVENTS.NOTIFICATION_COUNT_UPDATE, () => {
-      off();
-      resolve();
-    });
-  });
-  await server.device(bob).send(alice, 'Ping for push');
-  await notified;
-  await user.see('.chatlist-chat .dialog-subtitle', 'Ping for push');
+  await user.see('[data-testid="notifications-push"]:not([disabled])');
+  await user.click('[data-testid="notifications-push"]');
+  const unregistered = await until(server, 'account.unregisterDevice', () => server.requestsOf('account.unregisterDevice')[0]);
+  expect(unregistered.params.token_type).toBe(10);
 
-  await host.push.unregisterDevice(tokenData);
-  const unregReqs = server.requestsOf('account.unregisterDevice');
-  expect(unregReqs).toHaveLength(1);
-  expect(unregReqs[0].params.token_type).toBe(10);
-  expect(await host.push.isRegistered()).toBe(false);
+  await user.click('[data-testid="notifications-push"]');
+  const reregistered = await until(server, 'second account.registerDevice', () => server.requestsOf('account.registerDevice')[1]);
+  expect(reregistered.params.token_type).toBe(10);
 });

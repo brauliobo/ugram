@@ -1,6 +1,6 @@
 import {expect, test} from '../telegram';
 
-test('syncs state changes across two tabs and persists across reload via host.state', async({page, telegram, boot}) => {
+test('changes a setting, syncs to a second tab live, and keeps it after restarting both tabs', async({page, telegram, boot}) => {
   const alice = telegram.world.addUser({firstName: 'Alice', phone: '15550100001'});
   const bob = telegram.world.addUser({firstName: 'Bob', phone: '15550100002'});
   telegram.world.send(bob.id, {_: 'peerUser', user_id: alice.id}, {text: 'Hello Alice'});
@@ -27,7 +27,7 @@ test('syncs state changes across two tabs and persists across reload via host.st
   await expect(page.locator('[data-testid="ugram-ghost-hide-online"]')).toBeChecked();
   await expect(page2.locator('[data-testid="ugram-ghost-hide-online"]')).toBeChecked();
 
-  // Navigate Tab 2 back to Chats, reload, wait for live hydration (cold-start snapshot cleared), and verify persisted toggle.
+  // Restart Tab 2 and Tab 1 -> persisted setting remains enabled on both.
   await page2.getByRole('navigation', {name: 'Main navigation'}).getByRole('button', {name: 'Chats'}).click();
   await page2.reload();
   await expect(page2.locator('body')).not.toHaveAttribute('data-ugram-cold-snapshot', '1');
@@ -38,4 +38,12 @@ test('syncs state changes across two tabs and persists across reload via host.st
   await expect(page2.locator('[data-testid="ugram-ghost-hide-online"]')).toBeChecked();
 
   await page2.close();
+
+  await page.getByRole('navigation', {name: 'Main navigation'}).getByRole('button', {name: 'Chats'}).click();
+  await page.reload();
+  await expect(page.locator('body')).not.toHaveAttribute('data-ugram-cold-snapshot', '1');
+  await page.locator('.sidebar-tools-button').click();
+  await page.locator('.btn-menu.active .btn-menu-item', {hasText: 'Settings'}).click();
+  await page.locator('[data-testid="settings-row-privacy"]').click();
+  await expect(page.locator('[data-testid="ugram-ghost-hide-online"]')).toBeChecked();
 });
