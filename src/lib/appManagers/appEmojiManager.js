@@ -305,12 +305,13 @@ export class AppEmojiManager extends AppManager {
             do {
                 const ids = allIds.splice(0, 100);
                 const promise = this.getCustomEmojiDocuments(ids).then((docs) => {
-                    docs.forEach((doc, idx) => {
-                        const docId = ids[idx];
+                    const byId = new Map(docs.filter(Boolean).map((doc) => [String(doc.id), doc]));
+                    for(const docId of ids) {
                         const deferred = this.getCustomEmojiDocumentPromises.get(docId);
+                        if(!deferred) continue;
                         this.getCustomEmojiDocumentPromises.delete(docId);
-                        deferred.resolve(doc);
-                    });
+                        deferred.resolve(byId.get(String(docId)));
+                    }
                 });
                 promises.push(promise);
             } while (allIds.length);

@@ -266,13 +266,24 @@ const TransitionSlider = (options) => {
                 _from.classList.remove('active', 'from');
                 onTransitionEndCallback === null || onTransitionEndCallback === void 0 ? void 0 : onTransitionEndCallback();
                 onTransitionEndCallbacks.delete(_from);
+                if (to && from === to && onTransitionEndCallbacks.has(to)) {
+                    const finishTo = onTransitionEndCallbacks.get(to);
+                    finishTo === null || finishTo === void 0 ? void 0 : finishTo();
+                    if (animationDeferred) {
+                        animationDeferred.resolve();
+                        animationDeferred = undefined;
+                    }
+                    onTransitionEnd === null || onTransitionEnd === void 0 ? void 0 : onTransitionEnd(selectTab.prevId());
+                    content.classList.remove('animating', 'backwards', 'disable-hover');
+                }
             };
+            const fallbackDelay = (transitionTime || 200) + 100;
             if (to) {
-                timeout = window.setTimeout(callback, transitionTime + 100); // something happened to container
+                timeout = window.setTimeout(callback, fallbackDelay); // something happened to container
                 onTransitionEndCallbacks.set(_from, callback);
             }
             else {
-                timeout = window.setTimeout(callback, transitionTime + 100);
+                timeout = window.setTimeout(callback, fallbackDelay);
                 onTransitionEndCallbacks.set(_from, () => {
                     clearTimeout(timeout);
                     onTransitionEndCallbacks.delete(_from);
@@ -284,7 +295,7 @@ const TransitionSlider = (options) => {
                     animationDeferred = deferredPromise();
                     // animationStarted = performance.now();
                 }
-                dispatchHeavyAnimationEvent(animationDeferred, transitionTime * 2);
+                dispatchHeavyAnimationEvent(animationDeferred, (transitionTime || 200) * 2);
             }
         }
         from = to;

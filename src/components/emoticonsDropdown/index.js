@@ -288,6 +288,7 @@ export class EmoticonsDropdown extends DropdownHover {
         this.selectTabTransition = TransitionSlider({
             content: this.container,
             type: 'tabs',
+            transitionTime: 200,
             listenerSetter: this.listenerSetter,
             onTransitionEnd: () => {
                 var _a;
