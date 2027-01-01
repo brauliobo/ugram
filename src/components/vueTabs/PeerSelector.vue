@@ -137,16 +137,11 @@ onMounted(() => {
   const channelPeerId = props.options.channelPeerId;
   for(const event of getSubscribedEvents(peerTypes)) {
     const listener = (payload) => {
-      if(event === BACKEND_EVENTS.CHAT_PARTICIPANT) {
-        const details = backend.model.participant.updateDetails(payload);
-        if(channelPeerId !== undefined && details?.chatPeerId !== undefined && details.chatPeerId !== channelPeerId) {
-          return;
-        }
-        void controller.refresh({preserveRows: true});
-        return;
-      }
-      if(event === BACKEND_EVENTS.CHAT_FULL_UPDATE) {
-        if(channelPeerId !== undefined && payload !== undefined && Number(payload).toPeerId(true) !== channelPeerId) {
+      if(event === BACKEND_EVENTS.CHAT_PARTICIPANT || event === BACKEND_EVENTS.CHAT_FULL_UPDATE) {
+        const changedPeerId = event === BACKEND_EVENTS.CHAT_PARTICIPANT ?
+          backend.model.participant.updateDetails(payload)?.chatPeerId :
+          payload.toPeerId(true);
+        if(channelPeerId !== undefined && changedPeerId !== undefined && changedPeerId !== channelPeerId) {
           return;
         }
         void controller.refresh({preserveRows: true});
