@@ -3,6 +3,8 @@ import {defineDomainContract, command, query} from './declare';
 export const accountContract = defineDomainContract({
   domain: 'account',
   methods: {
+    getInactivityDays: query({feature: 'account.inactivity'}),
+    setInactivityDays: command({feature: 'account.inactivity'}),
     acceptUrlAuth: command({feature: 'account.webAuth'}),
     updateSessionSettings: command({feature: 'account.sessions'}),
     confirmSession: command({feature: 'account.sessions'}),

@@ -235,8 +235,15 @@ export default {
     return true;
   },
 
-  'account.getAccountTTL'() {
-    return {_: 'accountDaysTTL', days: 180};
+  'account.getAccountTTL'(_, {world, me}) {
+    const account = world.account(me);
+    account.inactivityDays ??= 730;
+    return {_: 'accountDaysTTL', days: account.inactivityDays};
+  },
+
+  'account.setAccountTTL'({ttl}, {world, me}) {
+    world.account(me).inactivityDays = ttl.days;
+    return true;
   },
 
   'account.getSavedMusicIds'(params, {world, me}) {

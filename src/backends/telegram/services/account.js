@@ -1,6 +1,8 @@
 import {createManagerService, invokeTelegramManager} from '../transport';
 
 export const accountBindings = Object.freeze({
+  getInactivityDays: ['appAccountManager', 'getAccountTTL', undefined, ({days}) => days],
+  setInactivityDays: ['appAccountManager', 'setAccountTTL'],
   acceptUrlAuth: ['appSeamlessLoginManager', 'acceptUrlAuth', ({url, peerId, messageId, buttonId, allowWrite}) => [url, peerId, messageId, buttonId, allowWrite]],
   updateSessionSettings: ['appAccountManager', 'changeAuthorizationSettings'],
   confirmSession: ['appAccountManager', 'confirmUnconfirmedAuthorization'],
