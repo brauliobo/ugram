@@ -72,6 +72,10 @@ export default function onMediaLoad(media, readyState = media.HAVE_METADATA, use
             resolve();
             return;
         }
+        if (media.error) {
+            reject(media.error);
+            return;
+        }
         const loadEventName = IS_APPLE_MOBILE && !useCanplayOnIos ? 'loadeddata' : 'canplay';
         const errorEventName = 'error';
         const cleanup = () => {
@@ -91,34 +95,5 @@ export default function onMediaLoad(media, readyState = media.HAVE_METADATA, use
         };
         media.addEventListener(loadEventName, onLoad, { once: true });
         media.addEventListener(errorEventName, onError);
-    });
-}
-
-export function waitForMediaMetadata(media, readyState = media.HAVE_METADATA, useCanplayOnIos) {
-    if (media.readyState >= readyState) {
-        return Promise.resolve(true);
-    }
-    if (media.error) {
-        return Promise.resolve(false);
-    }
-    return new Promise((resolve) => {
-        const loadEventName = IS_APPLE_MOBILE && !useCanplayOnIos ? 'loadeddata' : 'canplay';
-        const cleanup = () => {
-            media.removeEventListener(loadEventName, onLoad);
-            media.removeEventListener('error', onError);
-        };
-        const onLoad = () => {
-            cleanup();
-            resolve(true);
-        };
-        const onError = (e) => {
-            if (shouldIgnoreVideoError(e)) {
-                return;
-            }
-            cleanup();
-            resolve(false);
-        };
-        media.addEventListener(loadEventName, onLoad, { once: true });
-        media.addEventListener('error', onError);
     });
 }
