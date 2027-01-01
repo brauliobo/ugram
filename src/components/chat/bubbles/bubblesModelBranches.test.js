@@ -110,7 +110,7 @@ describe('W2a backend.model branch coverage', () => {
       const withDoc = backend.model.message.buildLocal({
         id: 0,
         mid: 0,
-        peer: {_: 'peerUser', user_id: 9},
+        peerId: 9,
         text: 'Bot bio',
         mediaDocument: doc
       });
@@ -120,7 +120,7 @@ describe('W2a backend.model branch coverage', () => {
       const withBoth = backend.model.message.buildLocal({
         id: 0,
         mid: 0,
-        peer: {_: 'peerUser', user_id: 9},
+        peerId: 9,
         text: 'Bot bio',
         mediaDocument: doc,
         mediaPhoto: photo
@@ -187,11 +187,11 @@ describe('W2a backend.model branch coverage', () => {
       };
 
       const sponsored = backend.model.message.buildLocal({
-        id: -1, mid: -1, peer: {_: 'peerChannel', channel_id: 1}, sponsored: true, fromUserId: NULL_PEER_ID,
+        id: -1, mid: -1, peerId: -1, peerEntity: {_: 'channel', id: 1}, sponsored: true, fromUserId: NULL_PEER_ID,
         sponsoredMessage: {message: 'Ad', entities: []}
       });
       const botBio = backend.model.message.buildLocal({
-        id: 0, mid: 0, peer: {_: 'peerUser', user_id: 2}, text: 'Bot description'
+        id: 0, mid: 0, peerId: 2, text: 'Bot description'
       });
       const outgoingSending = {_: 'message', id: 10, mid: 10.1, message: 'sending...', pFlags: {out: true, is_outgoing: true}};
       const streamingBot = {_: 'message', id: 11, mid: 11, message: 'streaming...', pFlags: {currentlyTyping: true}};

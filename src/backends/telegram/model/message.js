@@ -382,7 +382,6 @@ export default Object.freeze({
     service = false,
     id,
     mid,
-    peer,
     peerEntity,
     peerId,
     fromId,
@@ -395,14 +394,16 @@ export default Object.freeze({
     mediaDocument,
     mediaPhoto
   }) => {
-    let resolvedPeer = peer;
-    if(resolvedPeer === undefined && peerId !== undefined) {
+    let resolvedPeer;
+    if(peerId !== undefined) {
       if(peerId > 0) {
         resolvedPeer = {_: 'peerUser', user_id: Number(peerId)};
-      } else if(peerEntity?._ === 'chat') {
+      } else if(peerEntity?._ === 'chat' || peerEntity?._ === 'chatForbidden') {
         resolvedPeer = {_: 'peerChat', chat_id: Math.abs(Number(peerId))};
-      } else {
+      } else if(peerEntity?._ === 'channel' || peerEntity?._ === 'channelForbidden') {
         resolvedPeer = {_: 'peerChannel', channel_id: Math.abs(Number(peerId))};
+      } else {
+        throw new Error(`message.buildLocal: peerEntity is required for non-user peerId (${peerId})`);
       }
     }
     const message = {

@@ -144,7 +144,7 @@ const isRegular = (msg) => msg?.entityType === MEMORY_ENTITY_TYPES.MESSAGE;
 const isOutgoing = (msg) => Boolean(msg?.flags?.outgoing);
 const senderPeerId = (msg) => msg?.senderId ?? msg?.peerId;
 
-function buildLocal({service, id, mid, peer, peerId = resolvePeerId(peer), fromId, date, text, mediaDocument, mediaPhoto}) {
+function buildLocal({service, id, mid, peerId, fromId, date, text, mediaDocument, mediaPhoto}) {
   const spec = {id: mid ?? id, peerId, senderId: fromId, sentAt: date, flags: {local: true}};
   if(service) return makeMemoryServiceMessage({...spec, actionType: null});
   const asset = mediaDocument || mediaPhoto;

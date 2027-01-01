@@ -182,13 +182,19 @@ describe('telegram model: message', () => {
     expect(model.message.isSensitive({_: 'message', restriction_reason: [{reason: 'sensitive', platform: 'all', text: 'x'}]})).toBe(true);
     expect(model.message.isSensitive({_: 'message'})).toBe(false);
 
-    const localSvc = model.message.buildLocal({service: true, id: 0, mid: 0, peer: {_: 'peerUser', user_id: 1}});
-    expect(localSvc).toEqual({_: 'messageService', date: 0, id: 0, mid: 0, peer_id: {_: 'peerUser', user_id: 1}, pFlags: {local: true}});
+    const localSvc = model.message.buildLocal({service: true, id: 0, mid: 0, peerId: 1});
+    expect(localSvc).toEqual({_: 'messageService', date: 0, id: 0, mid: 0, peerId: 1, peer_id: {_: 'peerUser', user_id: 1}, pFlags: {local: true}});
+
+    const chatLocal = model.message.buildLocal({id: 1, mid: 1, peerId: -5, peerEntity: {_: 'chat', id: 5}, text: 'hi'});
+    expect(chatLocal.peer_id).toEqual({_: 'peerChat', chat_id: 5});
+
+    expect(() => model.message.buildLocal({id: 1, mid: 1, peerId: -5, text: 'hi'})).toThrow(/peerEntity/);
 
     const sponsored = model.message.buildLocal({
       id: -10,
       mid: -10,
-      peer: {_: 'peerChannel', channel_id: 9},
+      peerId: -9,
+      peerEntity: {_: 'channel', id: 9},
       sponsored: true,
       fromUserId: 0,
       sponsoredMessage: {message: 'Ad', entities: [], media: {photo: {_: 'photo', id: '1'}}}
