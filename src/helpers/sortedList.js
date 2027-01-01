@@ -62,26 +62,20 @@ export class BatchProcessor {
                 log('have new items to render');
                 return processQueue();
             }
-            else {
-                log('end');
-            }
+            releaseQueue();
+            log('end');
+        };
+        const releaseQueue = () => {
+            if(this.promise === promise) this.promise = undefined;
         };
         log('setting microtask');
         const promise = this.promise = m(new Promise((resolve) => queueMicrotask(resolve)))
-            .then(() => processQueue().catch((err) => {
-            if (err !== this.possibleError) {
-                log.error('process queue error', err);
-            }
-            throw err;
-        }), (err) => {
-            log('pause has been cleared');
-            throw err;
-        })
-            .finally(() => {
-            if (this.promise === promise) {
-                this.promise = undefined;
-            }
-        });
+            .then(processQueue)
+            .catch((err) => {
+                releaseQueue();
+                if(err !== this.possibleError) log.error('process queue error', err);
+                throw err;
+            });
         return promise;
     }
 }
