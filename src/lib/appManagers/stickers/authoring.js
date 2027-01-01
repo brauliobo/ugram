@@ -42,28 +42,12 @@ export class StickersAuthoringMixin {
     if(this.myStickerSetsPromise && !overwrite) {
       return this.myStickerSetsPromise;
     }
-    const promise = (async() => {
-      const allSets = [];
-      let count = 0;
-      let nextOffsetId = offsetId;
-      do {
-        const page = await this.getMyStickerSetsPage({offsetId: nextOffsetId, limit});
-        count = page.count;
-        allSets.push(...page.sets);
-        const lastSet = page.sets.at(-1)?.set;
-        const next = lastSet?.id;
-        if(!page.sets.length || allSets.length >= count || next === undefined || String(next) === String(nextOffsetId)) {
-          break;
-        }
-        nextOffsetId = next;
-      } while(true);
-      const result = {count, sets: allSets};
-      this.myStickerSets = result;
-      return result;
-    })();
+    const promise = this.collectStickerSets((offsetId) => this.getMyStickerSetsPage({offsetId, limit}), offsetId);
     this.myStickerSetsPromise = promise;
     try {
-      return await promise;
+      const result = await promise;
+      if(this.myStickerSetsPromise === promise) this.myStickerSets = result;
+      return result;
     } finally {
       if(this.myStickerSetsPromise === promise) {
         this.myStickerSetsPromise = undefined;
@@ -100,8 +84,8 @@ export class StickersAuthoringMixin {
         file,
         mime_type: blob.type,
         attributes: [
-          {_: 'documentAttributeSticker', pFlags: {}, alt: emoji, stickerset: {_: 'inputStickerSetEmpty'}},
-          {_: 'documentAttributeImageSize', w: width, h: height}
+          {_: 'documentAttributeImageSize', w: width, h: height},
+          {_: 'documentAttributeSticker', pFlags: {}, alt: emoji, stickerset: {_: 'inputStickerSetEmpty'}}
         ]
       }
     });

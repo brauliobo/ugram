@@ -206,20 +206,21 @@ export class StickersCatalogMixin {
     return result.sets;
   }
 
-  async getAllArchivedStickers(options = {}) {
+  async collectStickerSets(loadPage, offsetId = 0) {
     const sets = [];
-    let offsetId = options.offsetId || 0;
-    let count = 0;
-    do {
-      const page = await this.getArchivedStickers(Object.assign({}, options, {offsetId}));
-      count = page.count || 0;
-      sets.push(...(page.sets || []));
-      if(!page.has_more || page.next_offset_id === undefined || String(page.next_offset_id) === String(offsetId)) {
-        break;
+    while(true) {
+      const page = await loadPage(offsetId);
+      sets.push(...page.sets);
+      const next = page.sets.at(-1)?.set.id;
+      if(sets.length >= page.count || next === undefined || String(next) === String(offsetId)) {
+        return {count: page.count, sets};
       }
-      offsetId = page.next_offset_id;
-    } while(sets.length < count);
-    return {count, sets};
+      offsetId = next;
+    }
+  }
+
+  getAllArchivedStickers(options = {}) {
+    return this.collectStickerSets((offsetId) => this.getArchivedStickers({...options, offsetId}), options.offsetId);
   }
 
   async getMaskStickers({hash = 0, overwrite = false} = {}) {

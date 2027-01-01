@@ -1,4 +1,3 @@
-import {filterStickerSets} from '@components/vueTabs/stickersModel';
 import backend, {BACKEND_EVENTS} from '@backend';
 import {StickerSetRefKind} from '@backend/model';
 
@@ -73,7 +72,7 @@ export function createStickersController(options) {
         const coveredSets = query ? await backend.stickers.searchStickerSets(query, false) : await backend.stickers.getFeaturedStickers();
         if(disposed || currentRequest !== requestId)
           return false;
-        const sets = filterStickerSets(coveredSets, query);
+        const sets = coveredSets.map(({set}) => set);
         const nextDocuments = {};
         for(const set of sets) {
           const key = String(set.id);
