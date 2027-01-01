@@ -29,10 +29,7 @@ export function updateForwardSelection(selected, item, adding) {
 export function getForwardSelectionPeerIds(selected) {
     return [...new Set(selected.map(({ peerId }) => peerId))];
 }
-export function getForwardForumParentPeerIds(keys) {
-    return [...new Set(keys.map((key) => Number(('' + key).split('_')[0])))];
-}
-export function getForwardFooterMode(options) {
+function getForwardFooterMode(options) {
     if (options.canCopyLink && !options.hasSelection && !options.hasMessage) {
         return 'copy-link';
     }
@@ -148,85 +145,5 @@ export function createForwardFooterController(options) {
             return () => listeners.delete(listener);
         },
         updateStars: notify
-    };
-}
-export function createForwardShareSelectionController(options) {
-    const useTopics = options.useTopics !== false;
-    const recipients = options.recipients || [];
-    const topicsByPeerId = options.topicsByPeerId || {};
-    let activeForumPeerId;
-    let selected = [];
-    let sending = false;
-    let closed = false;
-    const findRecipient = (peerId) => recipients.find((recipient) => recipient.peerId === peerId);
-    const getSnapshot = () => ({
-        activeForumPeerId,
-        closed,
-        recipients,
-        selected: selected.map((item) => Object.assign({}, item)),
-        sending,
-        topics: activeForumPeerId === undefined ? [] : topicsByPeerId[activeForumPeerId] || [],
-        view: activeForumPeerId === undefined ? 'recipients' : 'topics'
-    });
-    const notify = () => {
-        var _a;
-        (_a = options.onChange) === null || _a === void 0 ? void 0 : _a.call(options, getSnapshot());
-    };
-    const toggle = (item) => {
-        const adding = !selected.some(({key}) => key === item.key);
-        selected = updateForwardSelection(selected, item, adding);
-        notify();
-    };
-    return {
-        activateRecipient(peerId) {
-            const recipient = findRecipient(peerId);
-            if(!recipient) {
-                throw new Error(`Unknown forward recipient: ${peerId}`);
-            }
-            if(shouldOpenForumTopicSelector({
-                useTopics,
-                isForum: !!recipient.isForum,
-                isBotforum: !!recipient.isBotforum,
-                isMonoforum: !!recipient.isMonoforum
-            })) {
-                activeForumPeerId = peerId;
-                notify();
-                return;
-            }
-            toggle({key: `${peerId}`, peerId});
-        },
-        activateTopic(threadId) {
-            if(activeForumPeerId === undefined) {
-                throw new Error('A forum must be active before selecting a topic');
-            }
-            const topics = topicsByPeerId[activeForumPeerId] || [];
-            if(!topics.some((topic) => topic.threadId === threadId)) {
-                throw new Error(`Unknown forum topic: ${threadId}`);
-            }
-            toggle({
-                key: `${activeForumPeerId}_${threadId}`,
-                peerId: activeForumPeerId,
-                threadId
-            });
-        },
-        back() {
-            activeForumPeerId = undefined;
-            notify();
-        },
-        getSnapshot,
-        async send() {
-            if(sending || !selected.length) {
-                return;
-            }
-            sending = true;
-            notify();
-            const payload = selected.map((item) => Object.assign({}, item));
-            await options.onSend(payload);
-            closed = true;
-            sending = false;
-            notify();
-            options.onClose();
-            return payload;
-        }
     };
 }
