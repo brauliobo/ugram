@@ -39,7 +39,7 @@ export default class PopupSharedFolderInvite extends PopupElement {
             const missingPeers = backend.model.dialog.chatlistMissingPeers(chatlistInvite);
             const isAlready = backend.model.dialog.isChatlistInviteAlready(chatlistInvite);
             const isJoining = isAlready && !!missingPeers.length;
-            const filter = (_a = this.filter) !== null && _a !== void 0 ? _a : (this.filter = isAlready ? await backend.dialogs.getFilter(inviteDetails.filterId) : undefined);
+            const filter = (_a = this.filter) !== null && _a !== void 0 ? _a : (this.filter = isAlready ? await backend.folders.get(inviteDetails.filterId) : undefined);
             this.title.append(i18n(deleting ? 'SharedFolder.Link.TitleRemove' : (isJoining ? 'SharedFolder.Link.TitleAdd' : 'SharedFolder.Link.Title')));
             let leaveSuggestionsPeerIds;
             if (deleting) {

@@ -17,7 +17,7 @@ async function getFolderItemsInOrder(folderItems) {
   const filters = new Map();
   const filtersPromises = folderItems
   .filter((item) => item.id)
-  .map((item) => backend.dialogs.getFilter(item.id));
+  .map((item) => backend.folders.get(item.id));
   const filtersArr = (await Promise.all(filtersPromises)).filter(Boolean);
   for(const filter of filtersArr) {
     filters.set(filter.id, filter);

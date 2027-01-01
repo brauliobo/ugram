@@ -33,7 +33,6 @@ export const messagesContract = defineDomainContract({
     getEphemeralHistory: query({feature: 'messages.ephemeral'}),
     getExtendedMedia: query({feature: 'messages.paidMedia'}),
     getFactCheck: query({feature: 'messages.factCheck'}),
-    getFilter: query({feature: 'dialogs.folders'}),
     getFirstMessageToEdit: query({feature: 'core'}),
     getGroupedText: query({feature: 'messages.albums'}),
     getGroupsFirstMessage: query({feature: 'messages.albums'}),

@@ -2,14 +2,12 @@ import {createManagerService, requireTelegramProxy, subscribeTelegramMirror} fro
 
 export const dialogsBindings = Object.freeze({
   canManageTopic: ['dialogsStorage', 'canManageTopic'],
-  createDialogFilter: ['filtersStorage', 'createDialogFilter'],
   getAnyDialog: ['dialogsStorage', 'getAnyDialog'],
   getCachedDialogs: ['dialogsStorage', 'getCachedDialogs'],
   getDialogIndex: ['dialogsStorage', 'getDialogIndex'],
   getDialogIndexKeyByFilterId: ['dialogsStorage', 'getDialogIndexKeyByFilterId'],
   getDialogOnly: ['dialogsStorage', 'getDialogOnly'],
   getDialogs: ['dialogsStorage', 'getDialogs'],
-  getFilter: ['filtersStorage', 'getFilter'],
   getFolderDialogs: ['dialogsStorage', 'getFolderDialogs'],
   getForumTopic: ['dialogsStorage', 'getForumTopic'],
   getForumTopicById: ['dialogsStorage', 'getForumTopicById'],

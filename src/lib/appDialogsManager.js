@@ -114,7 +114,7 @@ export class AppDialogsManager {
         this.xd.onChatsScroll();
       if(!REAL_FOLDERS.has(filterId)) {
         Promise.all([
-          backend.dialogs.getFilter(filterId),
+          backend.folders.get(filterId),
           backend.session.getLimits()
         ]).then(([filter, limits]) => {
           if(TEST_TOP_NOTIFICATION ? false : backend.model.dialog.folderKind(filter) !== FolderKind.CHATLIST || this.filterId !== filterId) {
@@ -584,7 +584,7 @@ export class AppDialogsManager {
       const r = await Promise.all(order.map(async(filterId) => {
         const [indexKey, filter] = await Promise.all([
           backend.dialogs.getDialogIndexKeyByFilterId(filterId),
-          backend.dialogs.getFilter(filterId)
+          backend.folders.get(filterId)
         ]);
         return {indexKey, filter};
       }));

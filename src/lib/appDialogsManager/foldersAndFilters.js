@@ -583,7 +583,7 @@ export const foldersAndFiltersMethods = {
         icon: 'settings'
       });
       attachClickEvent(button, isUnread ? () => this.showAllChatsFrom(button) : async() => {
-        const filter = await backend.dialogs.getFilter(this.filterId);
+        const filter = await backend.folders.get(this.filterId);
         appSidebarLeft.createTab(AppEditFolderTab).open(Object.assign({}, AppEditFolderTab.getInitArgs(), {initFilter: filter}));
       });
       placeholderContainer.append(button);

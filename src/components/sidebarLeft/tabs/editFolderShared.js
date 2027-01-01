@@ -13,7 +13,7 @@ export function getEditFolderInitArgs() {
 }
 
 export async function deleteFolder(filterId) {
-  const filter = await backend.dialogs.getFilter(filterId);
+  const filter = await backend.folders.get(filterId);
   if(backend.model.dialog.folderKind(filter) === FolderKind.CHATLIST && !backend.model.dialog.hasFolderMyInvites(filter)) {
     PopupElement.createPopup(PopupSharedFolderInvite, {
       filter,

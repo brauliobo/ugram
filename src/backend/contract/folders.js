@@ -4,9 +4,11 @@ export const foldersContract = defineDomainContract({
   domain: 'folders',
   methods: {
     checkInvite: query({feature: 'dialogs.folders'}),
+    create: command({feature: 'dialogs.folders', params: ['{folder, prepend?}'], returns: 'Folder'}),
     deleteInvite: command({feature: 'dialogs.folders'}),
     editInvite: command({feature: 'dialogs.folders'}),
     exportInvite: command({feature: 'dialogs.folders'}),
+    get: query({feature: 'dialogs.folders', params: ['folderId'], returns: 'Folder?'}),
     getUpdates: query({feature: 'dialogs.folders'}),
     list: query({feature: 'dialogs.folders'}),
     getInvites: query({feature: 'dialogs.folders'}),

@@ -148,7 +148,7 @@ export function createChatFoldersController(options) {
                 item.isAdding = true;
                 emit();
                 try {
-                    await backend.dialogs.createDialogFilter(clearSuggestedPeers(item.filter), true);
+                    await backend.folders.create({folder: clearSuggestedPeers(item.filter), prepend: true});
                     suggested = suggested.filter((current) => current !== item);
                     await updateCanCreate();
                     emit();

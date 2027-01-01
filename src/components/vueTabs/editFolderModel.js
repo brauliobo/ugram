@@ -54,7 +54,7 @@ export function createEditFolderController(options) {
         setBusy(true, false);
         try {
             const saved = await (isNew ?
-                backend.dialogs.createDialogFilter(filter) :
+                backend.folders.create({folder: filter}) :
                 backend.folders.update({folder: filter}));
             filter = copy(saved || filter);
             originalFilter = copy(filter);

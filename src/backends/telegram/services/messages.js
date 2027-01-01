@@ -33,7 +33,6 @@ export const messagesBindings = Object.freeze({
   getEphemeralHistory: ['appMessagesManager', 'getEphemeralHistory'],
   getExtendedMedia: ['appMessagesManager', 'getExtendedMedia'],
   getFactCheck: ['appMessagesManager', 'getFactCheck'],
-  getFilter: ['appMessagesManager', 'getFilter'],
   getFirstMessageToEdit: ['appMessagesManager', 'getFirstMessageToEdit'],
   getGroupedText: ['appMessagesManager', 'getGroupedText'],
   getGroupsFirstMessage: ['appMessagesManager', 'getGroupsFirstMessage'],

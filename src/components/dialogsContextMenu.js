@@ -418,7 +418,7 @@ export default class DialogsContextMenu {
                         return false;
                     }
                     const isPinned = this.filterId !== undefined && this.filterId > 1 ?
-                        (await backend.messages.getFilter(this.filterId)).pinnedPeerIds.includes(this.dialog.peerId) :
+                        (await backend.folders.get(this.filterId)).pinnedPeerIds.includes(this.dialog.peerId) :
                         backend.model.dialog.isPinned(this.dialog);
                     return !isPinned;
                 })()
@@ -443,7 +443,7 @@ export default class DialogsContextMenu {
                         return false;
                     }
                     const isPinned = this.filterId !== undefined && this.filterId > 1 ?
-                        (await backend.messages.getFilter(this.filterId)).pinnedPeerIds.includes(this.dialog.peerId) :
+                        (await backend.folders.get(this.filterId)).pinnedPeerIds.includes(this.dialog.peerId) :
                         backend.model.dialog.isPinned(this.dialog);
                     return isPinned;
                 })()

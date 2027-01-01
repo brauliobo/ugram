@@ -7,7 +7,7 @@ export default function createFolderContextMenu({appSidebarLeft, appDialogsManag
     async function openSettingsForFilter(filterId) {
         if (REAL_FOLDERS.has(filterId))
             return;
-        const filter = await backend.dialogs.getFilter(filterId);
+        const filter = await backend.folders.get(filterId);
         appSidebarLeft.closeTabsBefore(() => {
             appSidebarLeft.createTab(_AppEditFolderTab).open(Object.assign(Object.assign({}, _AppEditFolderTab.getInitArgs()), { initFilter: filter }));
         });
