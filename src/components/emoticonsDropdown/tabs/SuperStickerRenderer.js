@@ -39,7 +39,7 @@ export default class SuperStickerRenderer {
             if (this.playOnHover) {
                 promise.then(renderer => {
                     this.rendererByElement.set(element, renderer);
-                });
+                }, noop);
             }
             /* let timeout = window.setTimeout(() => {
               console.error('processVisibleDiv timeout', div, doc);
