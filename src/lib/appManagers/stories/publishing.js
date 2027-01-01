@@ -105,57 +105,6 @@ export class StoriesPublishingMixin {
     return availability.allowed;
   }
 
-  // Refresh server read cursors after reconnect without touching the chat-open path.
-  refreshReadStories() {
-    return this.apiManager.invokeApiSingleProcess({
-      method: 'stories.getAllReadPeerStories',
-      params: {},
-      processResult: processStoryUpdates(this)
-    });
-  }
-
-  getPeerMaxStoryIds(peerIds) {
-    peerIds = toArray(peerIds).filter(Boolean);
-    if(!peerIds.length) {
-      return Promise.resolve([]);
-    }
-    return this.apiManager.invokeApiSingleProcess({
-      method: 'stories.getPeerMaxIDs',
-      params: {
-        id: peerIds.map((peerId) => this.appPeersManager.getInputPeerById(peerId))
-      },
-      processResult: (recentStories) => recentStories.map((recentStory, index) => ({
-        peerId: peerIds[index],
-        maxId: recentStory.max_id || 0,
-        live: !!recentStory.pFlags?.live
-      }))
-    });
-  }
-
-  searchPosts({hashtag, area, peerId, offset = '', limit = 30} = {}) {
-    const normalizedHashtag = hashtag?.replace(/^#/, '');
-    const flags = (normalizedHashtag ? 1 : 0) | (area ? 2 : 0) | (peerId ? 4 : 0);
-    return this.apiManager.invokeApiSingleProcess({
-      method: 'stories.searchPosts',
-      params: {
-        flags,
-        hashtag: normalizedHashtag,
-        area,
-        peer: peerId ? this.appPeersManager.getInputPeerById(peerId) : undefined,
-        offset,
-        limit
-      },
-      processResult: (result) => {
-        this.appPeersManager.saveApiPeers(result);
-        return {
-          count: result.count,
-          stories: result.stories || [],
-          nextOffset: result.next_offset
-        };
-      }
-    });
-  }
-
   // Uploads reuse the message media path so editor-produced blobs follow one pipeline.
   async uploadStoryMedia({peerId, file, uploadingFileName, fileType, apiFileName, attachType, attributes, thumb, spoiler, actionName, duration, width, height, isAnimated, onUploadDeferred, onThumbnailUploadDeferred}) {
     if(!file) {
@@ -322,28 +271,6 @@ export class StoriesPublishingMixin {
           this.saveStoryItem(storyItem, cache, StoriesCacheType.Pinned);
         });
       }
-    });
-  }
-
-  startLive(options = {}) {
-    const peerId = options.peerId || this.appPeersManager.peerId;
-    const noforwards = options.noforwards !== undefined ? options.noforwards : options.noForwards;
-    const rtmpStream = options.rtmpStream !== undefined ? options.rtmpStream : options.rtmp;
-    return this.apiManager.invokeApiSingleProcess({
-      method: 'stories.startLive',
-      params: {
-        pinned: options.pinned,
-        noforwards,
-        rtmp_stream: rtmpStream,
-        peer: this.appPeersManager.getInputPeerById(peerId),
-        caption: options.caption,
-        entities: options.entities,
-        privacy_rules: options.privacyRules || [],
-        random_id: options.randomId || randomLong(),
-        messages_enabled: options.messagesEnabled,
-        send_paid_messages_stars: options.sendPaidMessagesStars
-      },
-      processResult: processStoryUpdates(this)
     });
   }
 

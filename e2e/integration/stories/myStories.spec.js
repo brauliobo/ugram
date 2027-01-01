@@ -117,6 +117,10 @@ test('T02a: handles retry and empty states, publish flood error, photo publishin
       entities: [],
       privacy_rules: [{_: rule}]
     });
+    await page.keyboard.press('Escape');
+    await expect(viewer).toHaveCount(0);
+    await gridItem.click();
+    await expect(viewer.getByTestId('story-viewer-caption')).toHaveText('Sunset caption');
     previous = label;
   }
   expect(telegram.requestsOf('stories.editStory')).toHaveLength(choices.length);
@@ -227,10 +231,16 @@ test('T02b: paginates My Stories and Archive, checks pin limits with STORIES_TOO
   await page.getByTestId('my-stories-delete').click();
   const confirmPopup = page.locator('.popup-confirmation');
   await expect(confirmPopup).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(confirmPopup).toHaveCount(0);
+  expect(telegram.requestsOf('stories.deleteStories')).toHaveLength(0);
+  await expect(tab.getByTestId('my-story-29')).toBeVisible();
+  await page.getByTestId('my-stories-delete').click();
   await confirmPopup.locator('.popup-button.danger').click();
   await expect(confirmPopup).toHaveCount(0);
   await expect(tab.getByTestId('my-story-29')).toHaveCount(0);
   await expect(items).toHaveCount(31);
+  expect((await telegram.request('stories.deleteStories')).params.id).toEqual([29]);
 
   // Open Archive tab -> shows archive caption, includes newly archived story 30, paginates 30 -> 33, unarchive moves it back.
   await page.getByTestId('my-stories-menu').click();

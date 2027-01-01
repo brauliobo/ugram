@@ -1,4 +1,4 @@
-import {peerId, peerUser} from '../world/entities';
+import {peerUser} from '../world/entities';
 import {mediaOf} from '../world/media';
 import {privacyFlagsFromRules, toOutputPrivacyRules} from '../world/stories';
 
@@ -54,34 +54,6 @@ export default {
       stories: peerStories,
       ...world.peersIn(me, peerStories)
     };
-  },
-
-  'stories.getAllReadPeerStories'(params, {world, me}) {
-    const sw = world.stories;
-    const updates = [];
-    for(const [userId] of world.accounts) {
-      const peer = peerUser(userId);
-      const maxRead = sw.maxReadId(me, peer);
-      if(maxRead) {
-        updates.push({_: 'updateReadStories', peer, max_id: maxRead});
-      }
-    }
-    return {_: 'updates', updates, users: [], chats: [], date: world.now, seq: 0};
-  },
-
-  'stories.getPeerMaxIDs'({id}, {world, me, error}) {
-    const sw = world.stories;
-    return id.map((input) => {
-      const target = world.peerFromInput(me, input, error);
-      const {record} = sw.store(target);
-      const active = activeStoriesOf(record, world.now);
-      const latest = active[active.length - 1];
-      return {
-        _: 'recentStory',
-        pFlags: {...(latest?.pFlags?.live && {live: true})},
-        ...(latest ? {max_id: latest.id} : {})
-      };
-    });
   },
 
   'stories.getStoriesByID'({peer, id}, {world, me, error}) {
@@ -267,18 +239,6 @@ export default {
     return server.updates(me, [update]);
   },
 
-  'stories.exportStoryLink'({peer, id}, {world, me, error}) {
-    const sw = world.stories;
-    const target = world.peerFromInput(me, peer, error);
-    const {record} = sw.store(target);
-    if(!record.stories.some((s) => s.id === id)) {
-      throw error('STORY_ID_INVALID');
-    }
-    const entity = target._ === 'peerUser' ? world.users.get(peerId(target)) : record;
-    const slug = entity.username ?? 'c/' + peerId(target);
-    return {_: 'exportedStoryLink', link: `https://t.me/${slug}/s/${id}`};
-  },
-
   'stories.report'({peer, id, option, message}, {world, me, error}) {
     const target = world.peerFromInput(me, peer, error);
     const account = world.account(me);
@@ -290,11 +250,6 @@ export default {
   'stories.togglePeerStoriesHidden'({peer, hidden}, {world, me, error}) {
     const target = world.peerFromInput(me, peer, error);
     world.stories.setHidden(me, target, !!hidden);
-    return true;
-  },
-
-  'stories.toggleAllStoriesHidden'({hidden}, {world, me}) {
-    world.stories.viewerState(me).allStoriesHidden = !!hidden;
     return true;
   },
 
