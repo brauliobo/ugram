@@ -43,7 +43,13 @@ function resolveStaticFile(webDir, pathname) {
       return publicPath;
     }
   }
-  return join(webDir, 'index.html');
+  return extname(rel) ? undefined : join(webDir, 'index.html');
+}
+
+/** Relative URLs resolve from the root on nested routes (`/chats/:id`), as on the real servers. */
+function readStaticFile(filePath) {
+  const body = readFileSync(filePath);
+  return extname(filePath) === '.html' ? body.toString().replace(/<head\b[^>]*>/i, '$&<base href="/">') : body;
 }
 
 async function serveBuiltApp(bundleDir) {
@@ -51,9 +57,13 @@ async function serveBuiltApp(bundleDir) {
   const httpServer = createServer((req, res) => {
     const {pathname} = new URL(req.url, 'http://127.0.0.1');
     const filePath = resolveStaticFile(webDir, pathname);
+    if(!filePath) {
+      res.writeHead(404).end();
+      return;
+    }
     const mime = MIME_TYPES[extname(filePath)] || 'application/octet-stream';
     res.writeHead(200, {'Content-Type': mime});
-    res.end(readFileSync(filePath));
+    res.end(readStaticFile(filePath));
   });
   await new Promise((resolveListen) => httpServer.listen(0, '127.0.0.1', resolveListen));
   const {port} = httpServer.address();
