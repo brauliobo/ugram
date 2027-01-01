@@ -52,7 +52,9 @@ test('switches quickly between cold and visited chats keeping header, pinned pla
   await expect(page.locator('.chat.active .bubble .translatable-message', {hasText: 'Design pinned notice'})).toBeVisible();
   await expect(activeInput).toHaveAttribute('data-peer-id', String(-team.id));
 
-  // 4. Switch quickly back to Bob (already visited): instant paint, no skeleton, no leaked pinned plate or draft.
+  // 4. Switch quickly back to Bob (already visited): instant paint, no skeleton, no leaked pinned plate or draft, and no repeated fetches.
+  const bobHistoryBefore = telegram.requestsOf('messages.getHistory').filter((r) => r.params.peer?.user_id === bob.id).length;
+  const bobFullBefore = telegram.requestsOf('users.getFullUser').filter((r) => r.params.id?.user_id === bob.id).length;
   await page.locator('.chatlist-chat', {hasText: 'Bob'}).click();
   await expect(activeTitle).toHaveText('Bob');
   await expect(page.locator('.chat.active .history-skeleton-canvas.is-visible')).toHaveCount(0);
@@ -60,6 +62,8 @@ test('switches quickly between cold and visited chats keeping header, pinned pla
   await expect(activePinned).toBeHidden();
   await expect(activeInput).toHaveAttribute('data-peer-id', String(bob.id));
   await expect(activeInput).toHaveText('');
+  expect(telegram.requestsOf('messages.getHistory').filter((r) => r.params.peer?.user_id === bob.id).length).toBe(bobHistoryBefore);
+  expect(telegram.requestsOf('users.getFullUser').filter((r) => r.params.id?.user_id === bob.id).length).toBe(bobFullBefore);
 
   // 5. Switch back to Carol and verify Carol's draft belongs to Carol.
   await page.locator('.chatlist-chat', {hasText: 'Carol'}).click();
