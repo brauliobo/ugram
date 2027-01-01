@@ -564,6 +564,16 @@ export class MediaStore {
         const {force_large_media, force_small_media} = pFlags;
         return {_: 'messageMediaWebPage', pFlags: {force_large_media, force_small_media}, webpage};
       }
+      case 'inputMediaPaidMedia': {
+        return {
+          _: 'messageMediaPaidMedia',
+          stars_amount: inputMedia.stars_amount,
+          extended_media: inputMedia.extended_media.map((item) => ({
+            _: 'messageExtendedMedia',
+            media: this.materializeInputMedia(userId, item, error)
+          }))
+        };
+      }
       case 'inputMediaUploadedPhoto': {
         const bytes = this.assembleUpload(userId, inputMedia.file, error);
         const dims = sniffImageDimensions(bytes) ?? {w: 160, h: 120};

@@ -261,6 +261,7 @@ export function fullFields(chat, viewerId, world) {
       ...(chat.hiddenPrehistory && {hidden_prehistory: true}),
       ...(chat.antispam && {antispam: true}),
       ...(chat.paidMessageStars > 0 && {paid_messages_available: true}),
+      ...(chat.paidMediaAllowed && {paid_media_allowed: true}),
       ...(chat.paidReactionsAvailable && {paid_reactions_available: true}),
       ...(chat.stargiftsAvailable && {stargifts_available: true})
     },
