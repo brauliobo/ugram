@@ -101,7 +101,7 @@ function computePermissionsSummary(chat, isBroadcast) {
 }
 
 function computeDirectMessagesState(chat, chatFull, linkedMonoforumChat) {
-  const linkedPeerId = backend.model.peer.linkedMonoforumPeerId(chat) || backend.model.peer.linkedMonoforumPeerId(chatFull);
+  const linkedPeerId = backend.model.peer.linkedMonoforumPeerId(chat);
   const disabled = backend.model.peer.isMonoforumDisabled(linkedMonoforumChat);
   const enabled = !!linkedPeerId && !disabled;
   const rawStars = Number(
@@ -429,7 +429,7 @@ export function createEditChatController(options) {
             })
           );
         }
-        const monoforumPeerId = backend.model.peer.linkedMonoforumPeerId(chat) || backend.model.peer.linkedMonoforumPeerId(chatFull);
+        const monoforumPeerId = backend.model.peer.linkedMonoforumPeerId(chat);
         if(monoforumPeerId) {
           extraRequests.push(
             Promise.resolve(backend.chats.getChat(monoforumPeerId.toChatId())).then((monoChat) => {
