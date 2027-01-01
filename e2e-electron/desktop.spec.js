@@ -112,7 +112,7 @@ test('only approved quick shares reach the selected Telegram chat once', async({
 });
 
 test('keeps both copies of a download and remembers desktop preferences after restart', async({desktop, page, telegram, boot}) => {
-  const {alice, url} = await startChat(telegram, boot);
+  const {alice, bob, url} = await startChat(telegram, boot);
   await expect(page.locator('.chatlist-chat', {hasText: 'Bob'})).toContainText('Hello Alice');
   const dir = join(desktop.profile, 'downloads');
   await mkdir(dir);
@@ -154,7 +154,11 @@ test('keeps both copies of a download and remembers desktop preferences after re
   await expect(desktop.page.getByTestId('active-sessions-current-section')).toContainText('Telegram Web');
   expect((await telegram.request('account.getAuthorizations')).userId).toBe(alice.id);
   await navigation.getByRole('button', {name: 'Chats'}).click();
-  await expect(desktop.page.locator('.chatlist-chat', {hasText: 'Bob'})).toContainText('Hello Alice');
+  telegram.device(bob).send(alice, 'Welcome back');
+  const chat = desktop.page.locator('.chatlist-chat', {hasText: 'Bob'});
+  await expect(chat).toContainText('Welcome back');
+  await chat.click();
+  await expect(desktop.page.locator('.bubble .translatable-message', {hasText: 'Hello Alice'})).toBeVisible();
   const prefs = await desktop.shell.evaluate(async() => {
     const {proxy, spellcheck, desktopPrefs, downloads} = window.electronHelpers;
     return {
