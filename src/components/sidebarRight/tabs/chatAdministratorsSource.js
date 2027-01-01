@@ -16,7 +16,7 @@ export default async function createChatAdministratorsSource(options) {
             backend.session.getAppConfig()
         ]);
         const canSeeAntiSpam = !isBroadcast &&
-            chat.participants_count >= appConfig.telegram_antispam_group_size_min;
+            backend.model.peer.reportedParticipantsCount(chat) >= appConfig.telegram_antispam_group_size_min;
         return {
             canAddAdmins: backend.model.peer.hasRights(chat, 'add_admins'),
             antiSpam: canSeeAntiSpam ? {

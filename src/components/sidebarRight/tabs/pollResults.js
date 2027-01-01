@@ -39,7 +39,7 @@ export default class AppPollResultsTab extends SliderSuperTab {
     title.textContent = this.title?.textContent || '';
     const subtitle = document.createElement('div');
     subtitle.className = 'sidebar-header__subtitle';
-    subtitle.textContent = i18n('Chat.Poll.MembersVoted', [poll.results.total_voters]).textContent;
+    subtitle.textContent = i18n('Chat.Poll.MembersVoted', [backend.model.poll.totalVoters(poll.results)]).textContent;
     header.append(title, subtitle);
     this.header.append(header);
     const content = document.createElement('div');

@@ -60,13 +60,13 @@ export function getImportersLoader({ chatId, link, requested }) {
             link,
             requested,
             offsetDate: lastImporter === null || lastImporter === void 0 ? void 0 : lastImporter.date,
-            offsetPeerId: lastImporter === null || lastImporter === void 0 ? void 0 : lastImporter.user_id,
+            offsetPeerId: backend.model.chatInvite.importerPeerId(lastImporter),
             query: q
         });
         importers.push(...result.importers);
         return {
             result: result.importers.map((importer) => {
-                const peerId = importer.user_id.toPeerId(false);
+                const peerId = backend.model.chatInvite.importerPeerId(importer);
                 importersMap.set(peerId, importer);
                 return peerId;
             }),
@@ -74,7 +74,7 @@ export function getImportersLoader({ chatId, link, requested }) {
         };
     };
     const deleteImporter = (peerId) => {
-        importers.splice(importers.findIndex((importer) => importer.user_id.toPeerId(false) === peerId), 1);
+        importers.splice(importers.findIndex((importer) => backend.model.chatInvite.importerPeerId(importer) === peerId), 1);
         importersMap.delete(peerId);
     };
     return {

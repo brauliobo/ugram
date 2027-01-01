@@ -67,7 +67,7 @@ function t(key, args) {
 }
 
 function giftKey(item, index) {
-  return item.raw?.slug || item.raw?.id || item.raw?.num || item.saved?.msg_id || String(index);
+  return item.raw?.slug || item.raw?.id || item.raw?.num || backend.model.gift.savedDetails(item.saved)?.messageId || String(index);
 }
 
 function itemForKey(key) {
@@ -95,15 +95,15 @@ function isRegularGift(item) {
 }
 
 function isPremium(item) {
-  return props.view === 'list' && backend.model.gift.isRegular(item.raw) && backend.model.gift.isRequirePremium(item.raw) && item.raw.availability_remains > 0;
+  return props.view === 'list' && backend.model.gift.isRegular(item.raw) && backend.model.gift.isRequirePremium(item.raw) && backend.model.gift.details(item.raw)?.availability?.remains > 0;
 }
 
 function isLocked(item) {
-  return props.view === 'list' && backend.model.gift.isRegular(item.raw) && item.raw.locked_until_date > tsNow(true);
+  return props.view === 'list' && backend.model.gift.isRegular(item.raw) && backend.model.gift.details(item.raw)?.lockedUntil > tsNow(true);
 }
 
 function itemStyle(item) {
-  const color = item.collectibleAttributes?.backdrop?.edge_color || 0;
+  const color = backend.model.gift.backdropColors(item.collectibleAttributes?.backdrop)?.edge || 0;
   return {'--overlay-color': rgbaToHexa(changeBrightness(getRgbColorFromTelegramColor(color), 0.9))};
 }
 
@@ -111,19 +111,20 @@ function limitedBadge(item) {
   const gift = item.raw;
   if(!gift)
     return;
+  const availability = backend.model.gift.details(gift)?.availability;
   if(!backend.model.gift.isRegular(gift)) {
     if(props.view === 'profile' && item.resellPriceStars)
       return {key: 'StarGiftResaleBadgeProfile', class: 'stargifts-badge--resale'};
-    return {text: isPinned(item) || props.view === 'resale' ? `#${gift.num}` : t('StarGiftLimitedBadgeNum', [gift.availability_total]), class: 'stargifts-badge--unique', backdropAttr: item.collectibleAttributes?.backdrop};
+    return {text: isPinned(item) || props.view === 'resale' ? `#${gift.num}` : t('StarGiftLimitedBadgeNum', [availability?.total]), class: 'stargifts-badge--unique', backdropAttr: item.collectibleAttributes?.backdrop};
   }
   if(props.view === 'list' && item.isResale)
     return {key: 'StarGiftResaleBadge', class: 'stargifts-badge--resale'};
   if(isPremium(item))
     return {key: 'StarGiftPremiumBadge', class: 'stargifts-badge--premium'};
-  if(props.view === 'list' && gift.availability_remains === 0)
+  if(props.view === 'list' && availability?.remains === 0)
     return {key: 'StarGiftSoldOutBadge', class: 'stargifts-badge--soldout'};
-  if(gift.availability_total)
-    return {text: props.view === 'list' ? t('StarGiftLimitedBadge') : t('StarGiftLimitedBadgeNum', [gift.availability_total])};
+  if(availability?.total)
+    return {text: props.view === 'list' ? t('StarGiftLimitedBadge') : t('StarGiftLimitedBadgeNum', [availability.total])};
 }
 
 function buildGiftMenu(item, element, key) {
@@ -177,8 +178,10 @@ function buildGiftMenu(item, element, key) {
       createSubmenu: () => {
         if(!saved || !item.input || !props.profileCollections.length)
           return ButtonMenuSync({buttons: []});
+        const savedCollectionIds = backend.model.gift.savedDetails(saved)?.collectionIds;
         const submenuButtons = props.profileCollections.map((collection) => {
-          const checkboxField = new CheckboxField({checked: !!saved.collection_id?.includes(collection.collection_id)});
+          const collectionId = backend.model.gift.collectionId(collection);
+          const checkboxField = new CheckboxField({checked: !!savedCollectionIds?.includes(collectionId)});
           return {
             regularText: collection.title,
             checkboxField,
@@ -190,7 +193,7 @@ function buildGiftMenu(item, element, key) {
               try {
                 await props.giftActions?.updateGiftCollection({
                   peerId: props.profilePeerId,
-                  collectionId: collection.collection_id,
+                  collectionId,
                   [wasChecked ? 'delete' : 'add']: [item.input]
                 });
               } catch{
@@ -248,7 +251,7 @@ function hydrateItems() {
     }
     const avatarMount = element.querySelector('[data-stargift-avatar]');
     if(avatarMount && !avatars.has(key)) {
-      const peerId = item.saved?.from_id ? backend.model.peer.peerId(item.saved.from_id) : undefined;
+      const peerId = backend.model.gift.savedDetails(item.saved)?.fromPeerId;
       if(peerId !== undefined) {
         const avatar = createAvatar({peerId, size: 20, middleware: middlewareHelper.get()});
         avatarMount.append(avatar.element);
@@ -309,13 +312,13 @@ onBeforeUnmount(() => {
       span.stargifts-item-sticker(data-stargift-sticker)
       .stargifts-item-price(v-if="props.view === 'list' && isRegularGift(item)")
         Icon(name="star" size="xs")
-        span {{ item.isResale && item.raw.resell_min_stars ? `${numberThousandSplitterForStars(item.raw.resell_min_stars)}+` : numberThousandSplitterForStars(item.raw.stars) }}
+        span {{ item.isResale && backend.model.gift.details(item.raw)?.resellMinStars ? `${numberThousandSplitterForStars(backend.model.gift.details(item.raw).resellMinStars)}+` : numberThousandSplitterForStars(item.raw.stars) }}
       .stargifts-item-price(v-if="item.resellPriceStars && props.view !== 'transfer'")
         Icon(name="star" size="xs")
         span {{ numberThousandSplitterForStars(item.resellPriceStars) }}
       .stargifts-item-price(v-if="props.view === 'transfer'") {{ t('StarGiftTransferFull') }}
       span.stargifts-item-from(v-if="props.view === 'profile' && isRegularGift(item) && !props.selected")
-        span(v-if="item.saved?.from_id && !isNameHidden(item)" data-stargift-avatar)
+        span(v-if="backend.model.gift.savedDetails(item.saved)?.fromPeerId && !isNameHidden(item)" data-stargift-avatar)
         span.stargifts-item-from-anon(v-else="")
           img(:src="'assets/img/anon_paid_reaction.png'" alt="Anonymous")
       StarGiftBadge(

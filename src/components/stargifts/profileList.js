@@ -8,6 +8,7 @@ import {toastNew} from '@components/toast';
 import createButtonMenuCheckboxFilters from '@components/buttonMenuCheckboxFilters';
 import {ALL_COLLECTIONS_ID, createProfileGiftsStore} from '@components/stargifts/profileStore';
 import StarGiftsProfileTabSurface from '@components/stargifts/StarGiftsProfileTab.vue';
+import backend from '@backend';
 
 async function openCreateCollectionPopup({actions, peerId}) {
   const inputField = new InputField({
@@ -113,24 +114,25 @@ export function profileStarGiftsButtonMenu(props) {
 }
 
 function createCollectionMenu({actions, canManageGifts, collection, peerId}) {
+  const collectionId = backend.model.gift.collectionId(collection);
   const buttons = [{
     icon: 'link',
     text: 'CopyLink',
     onClick: async() => {
-      const link = await actions.getCollectionLink(collection.collection_id, peerId);
+      const link = await actions.getCollectionLink(collectionId, peerId);
       if(!link)
         return;
       copyTextToClipboard(link);
       toastNew({langPackKey: 'LinkCopied'});
     },
-    verify: async() => !!await actions.getCollectionLink(collection.collection_id, peerId)
+    verify: async() => !!await actions.getCollectionLink(collectionId, peerId)
   }];
   if(canManageGifts) {
     buttons.push(
       {
         icon: 'add',
         text: 'StarGiftCollectionsAddGifts',
-        onClick: () => openAddGiftsPopup({actions, collectionId: collection.collection_id, peerId})
+        onClick: () => openAddGiftsPopup({actions, collectionId, peerId})
       },
       {
         icon: 'edit',
@@ -151,7 +153,7 @@ function createCollectionMenu({actions, canManageGifts, collection, peerId}) {
           } catch {
             return;
           }
-          await actions.deleteCollection(collection.collection_id, peerId);
+          await actions.deleteCollection(collectionId, peerId);
         }
       }
     );

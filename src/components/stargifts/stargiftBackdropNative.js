@@ -1,6 +1,7 @@
 import {rgbIntToHex} from '@helpers/color';
 import classNames from '@helpers/string/classNames';
 import wrapEmojiPattern from '@components/wrappers/emojiPattern';
+import backend from '@backend';
 import styles from '@components/stargifts/stargiftBackdrop.module.scss';
 
 const MIN_OPACITY = 0.1;
@@ -44,16 +45,18 @@ const POSITIONS_SMALL = [
 ];
 
 export function applyStarGiftBackdropStyle(element, backdrop) {
-  element.style.setProperty('--stargift-backdrop-edge-color', rgbIntToHex(backdrop.edge_color));
-  element.style.setProperty('--stargift-backdrop-center-color', rgbIntToHex(backdrop.center_color));
+  const colors = backend.model.gift.backdropColors(backdrop);
+  element.style.setProperty('--stargift-backdrop-edge-color', rgbIntToHex(colors.edge));
+  element.style.setProperty('--stargift-backdrop-center-color', rgbIntToHex(colors.center));
 }
 
 export async function renderStarGiftBackdropCanvas({backdrop, canvasClass, middleware, patternEmoji, small}) {
   if(!patternEmoji) return;
+  const colors = backend.model.gift.backdropColors(backdrop);
   const canvas = await wrapEmojiPattern({
     canvasHeight: small ? SMALL_CANVAS_HEIGHT : CANVAS_HEIGHT,
     canvasWidth: small ? SMALL_CANVAS_WIDTH : CANVAS_WIDTH,
-    color: rgbIntToHex(backdrop.pattern_color),
+    color: rgbIntToHex(colors.pattern),
     docId: patternEmoji,
     emojiSize: 24,
     middleware,

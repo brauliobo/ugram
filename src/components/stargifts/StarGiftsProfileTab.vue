@@ -10,6 +10,7 @@ import {getMiddleware} from '@helpers/middleware';
 import wrapSticker from '@components/wrappers/sticker';
 import StarGiftsGrid from '@components/stargifts/StarGiftsGrid.vue';
 import {ALL_COLLECTIONS_ID} from '@components/stargifts/profileStore';
+import backend from '@backend';
 
 const props = defineProps({
   controller: {type: Object, required: true},
@@ -40,8 +41,8 @@ function setCollection(id) {
   if(id === current)
     return;
   const collections = snapshot.value.collections || [];
-  const oldIndex = current === ALL_COLLECTIONS_ID ? -1 : collections.findIndex((item) => item.collection_id === current);
-  const newIndex = id === ALL_COLLECTIONS_ID ? -1 : collections.findIndex((item) => item.collection_id === id);
+  const oldIndex = current === ALL_COLLECTIONS_ID ? -1 : collections.findIndex((item) => backend.model.gift.collectionId(item) === current);
+  const newIndex = id === ALL_COLLECTIONS_ID ? -1 : collections.findIndex((item) => backend.model.gift.collectionId(item) === id);
   const scrollable = props.controller.scrollParent || props.scrollParent;
   const oldScrollTop = scrollable?.scrollTop || 0;
   const oldScroll = Math.max(0, oldScrollTop - 56);
@@ -55,7 +56,7 @@ function setCollection(id) {
 }
 
 function collectionIcon(collection) {
-  return collection.icon ? String(collection.collection_id) : '';
+  return collection.icon ? String(backend.model.gift.collectionId(collection)) : '';
 }
 
 function renderCollectionIcons() {
@@ -86,7 +87,7 @@ function attachCollectionMenu() {
     findElement: (event) => event.target.closest('[data-collection-id]'),
     onOpen: (event, target) => {
       const id = Number(target?.dataset.collectionId);
-      activeCollection = (snapshot.value.collections || []).find((item) => item.collection_id === id);
+      activeCollection = (snapshot.value.collections || []).find((item) => backend.model.gift.collectionId(item) === id);
     },
     buttons: [],
     filterButtons: async(buttons) => {
@@ -140,14 +141,14 @@ Stack.stargifts-profile-tab(
     )
     TogglePill.stargift-collection-chip(
       v-for="collection in snapshot.collections"
-      :key="collection.collection_id"
+      :key="backend.model.gift.collectionId(collection)"
       variant="subtle"
       role="tab"
-      :data-collection-id="collection.collection_id"
-      :active="snapshot.chosenCollection === collection.collection_id"
-      :class="{active: snapshot.chosenCollection === collection.collection_id}"
-      :aria-selected="String(snapshot.chosenCollection === collection.collection_id)"
-      @click="setCollection(collection.collection_id)"
+      :data-collection-id="backend.model.gift.collectionId(collection)"
+      :active="snapshot.chosenCollection === backend.model.gift.collectionId(collection)"
+      :class="{active: snapshot.chosenCollection === backend.model.gift.collectionId(collection)}"
+      :aria-selected="String(snapshot.chosenCollection === backend.model.gift.collectionId(collection))"
+      @click="setCollection(backend.model.gift.collectionId(collection))"
     )
       span.stargift-collection-icon(v-if="collection.icon" :data-collection-icon="collectionIcon(collection)" aria-hidden="true")
       span {{ collection.title }}

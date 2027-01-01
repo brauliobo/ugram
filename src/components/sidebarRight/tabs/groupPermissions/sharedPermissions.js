@@ -26,9 +26,9 @@ export class ChatPermissions extends CheckboxFields {
             const peerId = options.chatId.toPeerId(true);
             const chat = this.chat = backend.chats.peekChat(options.chatId);
             const isForum = backend.peers.peekIsForum(peerId);
-            const defaultBannedRights = this.defaultBannedRights = chat.default_banned_rights;
-            const rights = this.rights = options.participant ? backend.model.participant.combineBannedRights(chat, options.participant.banned_rights) : defaultBannedRights;
-            this.untilDate = rights.until_date || BANNED_RIGHTS_UNTIL_FOREVER;
+            const defaultBannedRights = this.defaultBannedRights = backend.model.peer.defaultBannedRights(chat);
+            const rights = this.rights = options.participant ? backend.model.participant.combineBannedRights(chat, backend.model.participant.bannedRights(options.participant)) : defaultBannedRights;
+            this.untilDate = backend.model.participant.bannedUntil(rights) || BANNED_RIGHTS_UNTIL_FOREVER;
             const mediaNested = [
                 { flags: ['send_photos'], text: 'UserRestrictionsSendPhotos', exceptionText: 'UserRestrictionsNoSendPhotos' },
                 { flags: ['send_videos'], text: 'UserRestrictionsSendVideos', exceptionText: 'UserRestrictionsNoSendVideos' },
@@ -130,7 +130,7 @@ export class ChatAdministratorRights extends CheckboxFields {
         const chat = options.chat;
         const isBroadcast = backend.model.peer.isBroadcast(chat);
         const isForum = backend.model.peer.isForum(chat);
-        const rights = this.rights = (_a = options.rights) !== null && _a !== void 0 ? _a : (options.participant ? options.participant.admin_rights : undefined);
+        const rights = this.rights = (_a = options.rights) !== null && _a !== void 0 ? _a : (options.participant ? backend.model.participant.adminRights(options.participant) : undefined);
         const manageMessagesNested = isBroadcast && [
             { flags: ['post_messages'], text: 'EditAdminPostMessages' },
             { flags: ['edit_messages'], text: 'EditAdminEditMessages' },

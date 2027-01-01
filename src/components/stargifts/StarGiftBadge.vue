@@ -1,6 +1,7 @@
 <script setup>
 import {useAttrs} from 'vue';
 import {rgbIntToHex} from '@helpers/color';
+import backend from '@backend';
 
 const props = defineProps({
   backdropAttr: {type: Object, default: undefined},
@@ -9,8 +10,8 @@ const props = defineProps({
 const attrs = useAttrs();
 
 function badgeStyle() {
-  const backdrop = props.backdropAttr;
-  return backdrop ? {background: `linear-gradient(180deg, ${rgbIntToHex(backdrop.center_color)} 0%, ${rgbIntToHex(backdrop.edge_color)} 100%)`} : undefined;
+  const colors = backend.model.gift.backdropColors(props.backdropAttr);
+  return colors ? {background: `linear-gradient(180deg, ${rgbIntToHex(colors.center)} 0%, ${rgbIntToHex(colors.edge)} 100%)`} : undefined;
 }
 </script>
 

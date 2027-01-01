@@ -209,7 +209,7 @@ export default function initSharedMedia(tab) {
               openAvatar: () => openAvatarPhotoViewer({peerId: tab.peerId}),
               openBotApp: () => appImManager.setInnerPeer({peerId: tab.peerId}),
               openBotPrivacy: (botInfo) => {
-                const url = botInfo?.privacy_policy_url;
+                const url = backend.model.peer.botProfile(botInfo)?.privacyPolicyUrl;
                 if(url) {
                   safeWindowOpen(url);
                 }
@@ -235,7 +235,7 @@ export default function initSharedMedia(tab) {
               openStories: () => focusSearchTab('stories'),
               openStory: () => focusSearchTab('stories'),
               rating: (_value, profile) => {
-                if(profile?.fullPeer?.stars_rating) {
+                if(backend.model.peer.starsRating(profile?.fullPeer)) {
                   showStarsRatingPopup({user: profile.peer, userFull: profile.fullPeer});
                 }
               },
@@ -320,9 +320,9 @@ export default function initSharedMedia(tab) {
       let filtered;
       if(mediaTab.type === 'saved') {
         filtered = [message].filter((message) => {
-          const savedPeerId = message.saved_peer_id;
+          const savedPeerId = backend.model.message.savedPeerId(message);
           return savedPeerId &&
-            backend.model.peer.peerId(savedPeerId) === tab.searchSuper.searchContext.peerId &&
+            savedPeerId === tab.searchSuper.searchContext.peerId &&
             !history.some((m) => m.mid === message.mid);
         });
       } else {

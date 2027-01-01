@@ -196,7 +196,7 @@ export function createProfileGiftsStore(props) {
         renameCollection: async(collection, title, peerId = props.peerId) => {
             const next = await backend.payments.updateCollection({
                 peerId,
-                collectionId: collection.collection_id,
+                collectionId: backend.model.gift.collectionId(collection),
                 title
             });
             actions.updateCollection(next, {switch: false, reload: false});
@@ -219,7 +219,7 @@ export function createProfileGiftsStore(props) {
             });
             collectionCache.delete(collectionId);
             const deletingChosenCollection = state.chosenCollection === collectionId;
-            state.collections = (state.collections || []).filter((it) => it.collection_id !== collectionId);
+            state.collections = (state.collections || []).filter((it) => backend.model.gift.collectionId(it) !== collectionId);
             if(deletingChosenCollection)
                 state.chosenCollection = ALL_COLLECTIONS_ID;
             publish();
@@ -227,18 +227,19 @@ export function createProfileGiftsStore(props) {
                 reload();
         },
         updateCollection: (collection, options) => {
-            collectionCache.delete(collection.collection_id);
+            const collectionId = backend.model.gift.collectionId(collection);
+            collectionCache.delete(collectionId);
             const needSwitch = options?.switch ?? true;
             let needReload = options?.reload ?? needSwitch;
             const newArray = (state.collections || []).slice();
-            const idx = newArray.findIndex((it) => it.collection_id === collection.collection_id);
+            const idx = newArray.findIndex((it) => backend.model.gift.collectionId(it) === collectionId);
             if(idx !== -1)
                 newArray[idx] = collection;
             else
                 newArray.push(collection);
             state.collections = newArray;
             if(needSwitch) {
-                state.chosenCollection = collection.collection_id;
+                state.chosenCollection = collectionId;
                 needReload = true;
             }
             publish();
@@ -250,11 +251,11 @@ export function createProfileGiftsStore(props) {
                 return false;
             const direction = xDiff > 0 ? 1 : -1;
             const collections = state.collections;
-            const currentIndex = state.chosenCollection === ALL_COLLECTIONS_ID ? -1 : collections.findIndex((it) => it.collection_id === state.chosenCollection);
+            const currentIndex = state.chosenCollection === ALL_COLLECTIONS_ID ? -1 : collections.findIndex((it) => backend.model.gift.collectionId(it) === state.chosenCollection);
             const newIndex = currentIndex + direction;
             if(newIndex < -1 || newIndex >= collections.length)
                 return false;
-            const newCollectionId = newIndex === -1 ? ALL_COLLECTIONS_ID : collections[newIndex].collection_id;
+            const newCollectionId = newIndex === -1 ? ALL_COLLECTIONS_ID : backend.model.gift.collectionId(collections[newIndex]);
             if(setCollectionOverride)
                 setCollectionOverride(newCollectionId);
             else

@@ -106,12 +106,24 @@ const simpleActions = {
 };
 
 const resolvers = {
-  channelAdminLogEventActionChangeTitle: ({action, isBroadcast}) => ['info', isBroadcast ? 'AdminRecentActionMessage.ChangeTitleChannel' : 'AdminRecentActionMessage.ChangeTitleGroup', [diff(plain(action.new_value), plain(action.prev_value))]],
-  channelAdminLogEventActionChangeAbout: ({action, isBroadcast}) => ['info', isBroadcast ? 'AdminRecentActionMessage.ChangeAboutChannel' : 'AdminRecentActionMessage.ChangeAboutGroup', [diff(plain(action.new_value), plain(action.prev_value))]],
-  channelAdminLogEventActionChangeUsername: ({action, isBroadcast}) => ['identity', isBroadcast ? 'AdminRecentActionMessage.ChangeUsernameChannel' : 'AdminRecentActionMessage.ChangeUsernameGroup', [diff(plain(action.new_value), plain(action.prev_value))]],
-  channelAdminLogEventActionChangePhoto: ({action, isBroadcast, isForum}) => ['media', isBroadcast ? 'AdminRecentActionMessage.ChangePhotoChannel' : 'AdminRecentActionMessage.ChangePhotoGroup', [diff(photo(action.new_photo, {rounded: true, isForum}), photo(action.prev_photo, {rounded: true, isForum}), true)]],
-  channelAdminLogEventActionToggleInvites: ({action}) => ['invites', 'AdminRecentActionMessage.ToggleInvites', [booleanValue(action.new_value)]],
-  channelAdminLogEventActionToggleSignatures: ({action}) => ['identity', 'AdminRecentActionMessage.ToggleSignatures', [booleanValue(action.new_value)]],
+  channelAdminLogEventActionChangeTitle: ({action, isBroadcast}) => {
+    const {previous, next} = backend.model.participant.adminLogChange(action);
+    return ['info', isBroadcast ? 'AdminRecentActionMessage.ChangeTitleChannel' : 'AdminRecentActionMessage.ChangeTitleGroup', [diff(plain(next), plain(previous))]];
+  },
+  channelAdminLogEventActionChangeAbout: ({action, isBroadcast}) => {
+    const {previous, next} = backend.model.participant.adminLogChange(action);
+    return ['info', isBroadcast ? 'AdminRecentActionMessage.ChangeAboutChannel' : 'AdminRecentActionMessage.ChangeAboutGroup', [diff(plain(next), plain(previous))]];
+  },
+  channelAdminLogEventActionChangeUsername: ({action, isBroadcast}) => {
+    const {previous, next} = backend.model.participant.adminLogChange(action);
+    return ['identity', isBroadcast ? 'AdminRecentActionMessage.ChangeUsernameChannel' : 'AdminRecentActionMessage.ChangeUsernameGroup', [diff(plain(next), plain(previous))]];
+  },
+  channelAdminLogEventActionChangePhoto: ({action, isBroadcast, isForum}) => {
+    const {previous, next} = backend.model.participant.adminLogChange(action);
+    return ['media', isBroadcast ? 'AdminRecentActionMessage.ChangePhotoChannel' : 'AdminRecentActionMessage.ChangePhotoGroup', [diff(photo(next, {rounded: true, isForum}), photo(previous, {rounded: true, isForum}), true)]];
+  },
+  channelAdminLogEventActionToggleInvites: ({action}) => ['invites', 'AdminRecentActionMessage.ToggleInvites', [booleanValue(backend.model.participant.adminLogChange(action).next)]],
+  channelAdminLogEventActionToggleSignatures: ({action}) => ['identity', 'AdminRecentActionMessage.ToggleSignatures', [booleanValue(backend.model.participant.adminLogChange(action).next)]],
   channelAdminLogEventActionUpdatePinned: ({action, channelId}) => {
     const pinned = backend.model.message.isRegular(action.message) && backend.model.message.isPinned(action.message);
     const messagePhoto = getPhoto(action.message);
@@ -121,7 +133,10 @@ const resolvers = {
       preview(channelId, action.message, pinned ? 'added' : 'removed', pinned ? 'AdminRecentActions.ViewPinned' : 'AdminRecentActions.ViewUnpinned')
     )];
   },
-  channelAdminLogEventActionEditMessage: ({action, channelId}) => ['messages', 'AdminRecentActionMessage.EditedMessage', messageDiff(channelId, action.prev_message, action.new_message, {nextLabel: 'AdminRecentActions.ViewUpdatedMessage', previousLabel: 'AdminRecentActions.ViewPreviousMessage'})],
+  channelAdminLogEventActionEditMessage: ({action, channelId}) => {
+    const {previous, next} = backend.model.participant.adminLogChange(action);
+    return ['messages', 'AdminRecentActionMessage.EditedMessage', messageDiff(channelId, previous, next, {nextLabel: 'AdminRecentActions.ViewUpdatedMessage', previousLabel: 'AdminRecentActions.ViewPreviousMessage'})];
+  },
   channelAdminLogEventActionDeleteMessage: ({action, channelId}) => {
     const removed = backend.model.message.cloneWithClosedPoll(action.message);
     return ['messages', 'AdminRecentActionMessage.DeletedMessage', stack(
@@ -134,17 +149,18 @@ const resolvers = {
   channelAdminLogEventActionParticipantLeave: ({isBroadcast}) => ['leave', isBroadcast ? 'AdminRecentActionMessage.ParticipantLeftChannel' : 'AdminRecentActionMessage.ParticipantLeftGroup'],
   channelAdminLogEventActionParticipantInvite: ({action}) => ['invites', 'AdminRecentActionMessage.ParticipantInvited', [peer(backend.model.participant.peerId(action.participant))]],
   channelAdminLogEventActionParticipantToggleBan: ({action, channel}) => {
-    const previous = backend.model.participant.isBannedRecord(action.prev_participant) ? action.prev_participant : undefined;
-    const next = backend.model.participant.isBannedRecord(action.new_participant) ? action.new_participant : undefined;
+    const {previous: prevParticipant, next: nextParticipant} = backend.model.participant.adminLogChange(action);
+    const previous = backend.model.participant.isBannedRecord(prevParticipant) ? prevParticipant : undefined;
+    const next = backend.model.participant.isBannedRecord(nextParticipant) ? nextParticipant : undefined;
     const isActiveChannel = backend.model.peer.isChannel(channel) && !backend.model.peer.isForbidden(channel);
     const normalize = (rights) => isActiveChannel && rights ? backend.model.participant.removeChatBannedRights(channel, rights) : rights;
     const changed = diffFlags(
-      backend.model.participant.rightsFlags(normalize(previous?.banned_rights)),
-      backend.model.participant.rightsFlags(normalize(next?.banned_rights))
+      backend.model.participant.rightsFlags(normalize(backend.model.participant.bannedRights(previous))),
+      backend.model.participant.rightsFlags(normalize(backend.model.participant.bannedRights(next)))
     );
-    const isBanned = backend.model.participant.isBanned(action.new_participant);
+    const isBanned = backend.model.participant.isBanned(nextParticipant);
     return ['permissions', isBanned ? 'AdminRecentActionMessage.ParticipantBanned' : 'AdminRecentActionMessage.ParticipantPermissionsToggled', stack(
-      peer(backend.model.participant.peerId(action.prev_participant || action.new_participant)),
+      peer(backend.model.participant.peerId(prevParticipant || nextParticipant)),
       !isBanned && diff(
         changed.old.map((key) => participantRightsMap[key]).filter(Boolean).map(text),
         changed.new.map((key) => participantRightsMap[key]).filter(Boolean).map(text)
@@ -152,39 +168,61 @@ const resolvers = {
     )];
   },
   channelAdminLogEventActionParticipantToggleAdmin: ({action, isBroadcast}) => {
-    const previous = 'admin_rights' in action.prev_participant ? action.prev_participant.admin_rights : null;
-    const next = 'admin_rights' in action.new_participant ? action.new_participant.admin_rights : null;
+    const {previous: prevParticipant, next: nextParticipant} = backend.model.participant.adminLogChange(action);
+    const previous = backend.model.participant.adminRights(prevParticipant) ?? null;
+    const next = backend.model.participant.adminRights(nextParticipant) ?? null;
     return ['permissions', 'AdminRecentActionMessage.AdminToggled', stack(
-      peer(backend.model.participant.peerId(action.prev_participant || action.new_participant), 'AdminRecentActions.ChangedPermissionsToUser'),
+      peer(backend.model.participant.peerId(prevParticipant || nextParticipant), 'AdminRecentActions.ChangedPermissionsToUser'),
       rightsDiff(backend.model.participant.rightsFlags(previous), backend.model.participant.rightsFlags(next), (key) => resolveAdminRightFlagI18n(key, {isBroadcast}))
     )];
   },
-  channelAdminLogEventActionDefaultBannedRights: ({action}) => ['permissions', 'AdminRecentActionMessage.DefaultBannedRightsChanged', [rightsDiff(backend.model.participant.rightsFlags(action.new_banned_rights), backend.model.participant.rightsFlags(action.prev_banned_rights), (key) => participantRightsMap[key])]],
+  channelAdminLogEventActionDefaultBannedRights: ({action}) => {
+    const {previous, next} = backend.model.participant.adminLogChange(action);
+    return ['permissions', 'AdminRecentActionMessage.DefaultBannedRightsChanged', [rightsDiff(backend.model.participant.rightsFlags(next), backend.model.participant.rightsFlags(previous), (key) => participantRightsMap[key])]];
+  },
   channelAdminLogEventActionStopPoll: ({action, channelId}) => ['messages', 'AdminRecentActionMessage.PollStopped', [preview(channelId, action.message, 'removed', 'AdminRecentActions.ViewStopped')]],
-  channelAdminLogEventActionChangeLinkedChat: ({action}) => ['links', 'AdminRecentActionMessage.ChangeLinkedChat', [keyValue(text('DiscussionController.Channel.Title'), action.new_value ? ({kind: 'peer-title', peerId: action.new_value.toPeerId(true)}) : text('AdminRecentActions.Disabled'))]],
-  channelAdminLogEventActionChangeLocation: ({action, isBroadcast}) => ['location', isBroadcast ? 'AdminRecentActionMessage.ChangeLocationChannel' : 'AdminRecentActionMessage.ChangeLocationGroup', [diff(plain(backend.model.peer.isChannelLocation(action.new_value) && action.new_value.address), plain(backend.model.peer.isChannelLocation(action.prev_value) && action.prev_value.address))]],
-  channelAdminLogEventActionToggleSlowMode: ({action}) => ['permissions', 'AdminRecentActionMessage.ToggleSlowMode', [keyValue(text('AdminRecentActions.SlowModeDuration'), action.new_value ? duration(action.new_value) : text('AdminRecentActions.Disabled'))]],
+  channelAdminLogEventActionChangeLinkedChat: ({action}) => {
+    const nextValue = backend.model.participant.adminLogChange(action).next;
+    return ['links', 'AdminRecentActionMessage.ChangeLinkedChat', [keyValue(text('DiscussionController.Channel.Title'), nextValue ? ({kind: 'peer-title', peerId: nextValue.toPeerId(true)}) : text('AdminRecentActions.Disabled'))]];
+  },
+  channelAdminLogEventActionChangeLocation: ({action, isBroadcast}) => {
+    const {previous, next} = backend.model.participant.adminLogChange(action);
+    return ['location', isBroadcast ? 'AdminRecentActionMessage.ChangeLocationChannel' : 'AdminRecentActionMessage.ChangeLocationGroup', [diff(plain(backend.model.peer.isChannelLocation(next) && next.address), plain(backend.model.peer.isChannelLocation(previous) && previous.address))]];
+  },
+  channelAdminLogEventActionToggleSlowMode: ({action}) => {
+    const nextValue = backend.model.participant.adminLogChange(action).next;
+    return ['permissions', 'AdminRecentActionMessage.ToggleSlowMode', [keyValue(text('AdminRecentActions.SlowModeDuration'), nextValue ? duration(nextValue) : text('AdminRecentActions.Disabled'))]];
+  },
   channelAdminLogEventActionParticipantMute: ({action}) => ['calls', 'AdminRecentActionMessage.ParticipantMuted', [peer(backend.model.peer.peerId(action.participant?.peer))]],
   channelAdminLogEventActionParticipantUnmute: ({action}) => ['calls', 'AdminRecentActionMessage.ParticipantUnmuted', [peer(backend.model.peer.peerId(action.participant?.peer))]],
-  channelAdminLogEventActionToggleGroupCallSetting: ({action}) => ['calls', 'AdminRecentActionMessage.ToggleGroupCallSetting', [booleanValue(action.join_muted, text('AdminRecentActions.JoinMuted'))]],
+  channelAdminLogEventActionToggleGroupCallSetting: ({action}) => ['calls', 'AdminRecentActionMessage.ToggleGroupCallSetting', [booleanValue(backend.model.participant.adminLogChange(action).joinMuted, text('AdminRecentActions.JoinMuted'))]],
   channelAdminLogEventActionParticipantJoinByInvite: ({action}) => ['join', 'AdminRecentActionMessage.ParticipantJoinedByInvite', [invite(action.invite)]],
   channelAdminLogEventActionExportedInviteDelete: ({action}) => ['invites', 'AdminRecentActionMessage.ExportedInviteDeleted', [invite(action.invite)]],
   channelAdminLogEventActionExportedInviteRevoke: ({action}) => ['invites', 'AdminRecentActionMessage.ExportedInviteRevoked', [invite(action.invite)]],
-  channelAdminLogEventActionExportedInviteEdit: ({action}) => ['invites', 'AdminRecentActionMessage.ExportedInviteEdited', [invite(action.new_invite)]],
+  channelAdminLogEventActionExportedInviteEdit: ({action}) => ['invites', 'AdminRecentActionMessage.ExportedInviteEdited', [invite(backend.model.participant.adminLogChange(action).next)]],
   channelAdminLogEventActionParticipantVolume: ({action}) => ['calls', 'AdminRecentActionMessage.ParticipantVolumeChanged', [peer(backend.model.peer.peerId(action.participant?.peer))]],
-  channelAdminLogEventActionChangeHistoryTTL: ({action}) => ['messages', 'AdminRecentActionMessage.ChangeHistoryTTL', [keyValue(text('AdminRecentActions.AutoDeleteTimer'), action.new_value ? duration(action.new_value) : text('AdminRecentActions.Disabled'))]],
-  channelAdminLogEventActionParticipantJoinByRequest: ({action}) => ['participants', 'AdminRecentActionMessage.ParticipantJoinedByRequest', [peer(action.approved_by.toPeerId(), 'AdminRecentActions.ApprovedBy')]],
-  channelAdminLogEventActionToggleNoForwards: ({action}) => ['permissions', action.new_value ? 'AdminRecentActionMessage.ToggleNoForwardsEnabled' : 'AdminRecentActionMessage.ToggleNoForwardsDisabled'],
+  channelAdminLogEventActionChangeHistoryTTL: ({action}) => {
+    const nextValue = backend.model.participant.adminLogChange(action).next;
+    return ['messages', 'AdminRecentActionMessage.ChangeHistoryTTL', [keyValue(text('AdminRecentActions.AutoDeleteTimer'), nextValue ? duration(nextValue) : text('AdminRecentActions.Disabled'))]];
+  },
+  channelAdminLogEventActionParticipantJoinByRequest: ({action}) => ['participants', 'AdminRecentActionMessage.ParticipantJoinedByRequest', [peer(backend.model.participant.adminLogChange(action).approvedByPeerId, 'AdminRecentActions.ApprovedBy')]],
+  channelAdminLogEventActionToggleNoForwards: ({action}) => ['permissions', backend.model.participant.adminLogChange(action).next ? 'AdminRecentActionMessage.ToggleNoForwardsEnabled' : 'AdminRecentActionMessage.ToggleNoForwardsDisabled'],
   channelAdminLogEventActionSendMessage: ({action, channelId}) => ['messages', 'AdminRecentActionMessage.MessageSent', [preview(channelId, action.message, 'added', 'AdminRecentActions.ViewSentMessage')]],
-  channelAdminLogEventActionToggleForum: ({action}) => ['forum', 'AdminRecentActionMessage.ToggleForum', [booleanValue(action.new_value)]],
+  channelAdminLogEventActionToggleForum: ({action}) => ['forum', 'AdminRecentActionMessage.ToggleForum', [booleanValue(backend.model.participant.adminLogChange(action).next)]],
   channelAdminLogEventActionCreateTopic: ({action}) => ['topics', 'AdminRecentActionMessage.TopicCreated', [diff(topic(action.topic), null)]],
-  channelAdminLogEventActionEditTopic: ({action}) => ['topics', 'AdminRecentActionMessage.TopicEdited', [diff(topic(action.new_topic), topic(action.prev_topic))]],
+  channelAdminLogEventActionEditTopic: ({action}) => {
+    const {previous, next} = backend.model.participant.adminLogChange(action);
+    return ['topics', 'AdminRecentActionMessage.TopicEdited', [diff(topic(next), topic(previous))]];
+  },
   channelAdminLogEventActionDeleteTopic: ({action}) => ['topics', 'AdminRecentActionMessage.TopicDeleted', [diff(null, topic(action.topic))]],
-  channelAdminLogEventActionPinTopic: ({action}) => ['topics', action.new_topic ? 'AdminRecentActionMessage.TopicPinned' : 'AdminRecentActionMessage.TopicUnpinned', [diff(topic(action.new_topic), topic(action.prev_topic))]],
-  channelAdminLogEventActionToggleAntiSpam: ({action}) => ['permissions', 'AdminRecentActionMessage.ToggleAntiSpam', [booleanValue(action.new_value)]],
-  channelAdminLogEventActionToggleSignatureProfiles: ({action}) => ['identity', 'AdminRecentActionMessage.ToggleSignatureProfiles', [booleanValue(action.new_value)]],
-  channelAdminLogEventActionParticipantSubExtend: ({action}) => ['participants', 'AdminRecentActionMessage.ParticipantSubscriptionExtended', [peer(backend.model.participant.peerId(action.new_participant))]],
-  channelAdminLogEventActionToggleAutotranslation: ({action}) => ['translations', 'AdminRecentActionMessage.ToggleAutoTranslation', [booleanValue(action.new_value)]]
+  channelAdminLogEventActionPinTopic: ({action}) => {
+    const {previous, next} = backend.model.participant.adminLogChange(action);
+    return ['topics', next ? 'AdminRecentActionMessage.TopicPinned' : 'AdminRecentActionMessage.TopicUnpinned', [diff(topic(next), topic(previous))]];
+  },
+  channelAdminLogEventActionToggleAntiSpam: ({action}) => ['permissions', 'AdminRecentActionMessage.ToggleAntiSpam', [booleanValue(backend.model.participant.adminLogChange(action).next)]],
+  channelAdminLogEventActionToggleSignatureProfiles: ({action}) => ['identity', 'AdminRecentActionMessage.ToggleSignatureProfiles', [booleanValue(backend.model.participant.adminLogChange(action).next)]],
+  channelAdminLogEventActionParticipantSubExtend: ({action}) => ['participants', 'AdminRecentActionMessage.ParticipantSubscriptionExtended', [peer(backend.model.participant.peerId(backend.model.participant.adminLogChange(action).next))]],
+  channelAdminLogEventActionToggleAutotranslation: ({action}) => ['translations', 'AdminRecentActionMessage.ToggleAutoTranslation', [booleanValue(backend.model.participant.adminLogChange(action).next)]]
 };
 
 export const supportedAdminLogActionTypes = Object.freeze([
@@ -213,7 +251,7 @@ export function resolveAdminLogEntryModel({channelId, event, isBroadcast = false
     channel
   });
   if(!resolved) return null;
-  const actorPeerId = event.user_id?.toPeerId ? event.user_id.toPeerId() : event.user_id;
+  const actorPeerId = backend.model.participant.peerId(event);
   const actorIntent = {type: 'open-participant-permissions', channelId, peerId: actorPeerId};
   const model = {
     id: event.id,
