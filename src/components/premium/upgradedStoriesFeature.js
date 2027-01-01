@@ -1,3 +1,4 @@
+import backend from '@backend';
 import Row from '@components/row';
 import { avatarNew } from '@components/avatarNew';
 export default class UpgradedStoriesFeature {
@@ -7,7 +8,7 @@ export default class UpgradedStoriesFeature {
             size: 84,
             isBig: true,
             withStories: true,
-            peerId: options.premiumPromo.users[0].id.toPeerId(false)
+            peerId: backend.session.peekMyId()
         });
         const features = document.createElement('div');
         features.classList.add('story-features-list');

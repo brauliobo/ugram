@@ -40,3 +40,27 @@ test('likes a public story, copies it, enables stealth mode and shares to a cont
   await expect(page.locator('.toast')).toContainText('Story sent');
   expect(telegram.requestsOf('messages.sendMedia')[0].params.media).toMatchObject({_: 'inputMediaStory', id: story.id});
 });
+
+for(const premium of [false, true]) {
+  test(premium ? 'shows the stealth cooldown' : 'offers Premium for stealth viewing', async({page, telegram, boot}) => {
+    const {world} = telegram;
+    const alice = world.addUser({firstName: 'Alice', premium});
+    const bob = world.addUser({firstName: 'Bob'});
+    world.addContact(alice, bob);
+    world.stories.addStory(peerUser(bob.id), {notify: false});
+    if(premium) world.stories.viewerState(alice.id).stealthMode.cooldown_until_date = Math.floor(Date.now() / 1000) + 3600;
+    await boot([alice]);
+    await page.locator('.stories-rail-item').first().click();
+    await page.getByTestId('story-more').click();
+    await page.getByTestId('story-viewer').getByText('Stealth Mode').click();
+    if(premium) {
+      await expect(page.getByTestId('stories-stealth-mode-cooldown')).toContainText('Available in');
+    } else {
+      const unlock = page.getByTestId('stories-stealth-mode-action');
+      await expect(unlock).toHaveText('UNLOCK STEALTH MODE');
+      await unlock.click();
+      await expect(page.locator('.popup-premium .story-features-list')).toBeVisible();
+    }
+    expect(telegram.requestsOf('stories.activateStealthMode')).toHaveLength(0);
+  });
+}
