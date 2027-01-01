@@ -13,3 +13,10 @@ const [{registerProvider}, {createTelegramProvider}] = await Promise.all([
   import('@/backends/telegram/index')
 ]);
 registerProvider(createTelegramProvider(), {activate: true});
+
+const [{pageHost}, {default: createHostOperations}, {default: rootScope}] = await Promise.all([
+  import('@/host/page'),
+  import('@/backends/telegram/hostOperations'),
+  import('@lib/rootScope')
+]);
+pageHost.startRemote(createHostOperations(rootScope), rootScope);
