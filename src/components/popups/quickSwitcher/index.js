@@ -16,28 +16,28 @@ let activePopup = null;
 
 async function runDefaultAction(actionId) {
   const sidebar = await getAppSidebarLeft();
+  if(!sidebar) {
+    return;
+  }
   if(actionId === 'settings') {
-    sidebar?.createTab(AppSettingsTab).open();
+    sidebar.createTab(AppSettingsTab).open();
     return;
   }
   if(actionId === 'downloads') {
-    sidebar?.createTab(AppDownloadsTab).open();
+    sidebar.createTab(AppDownloadsTab).open();
     return;
   }
   if(actionId === 'keyboard_shortcuts') {
-    sidebar?.createTab(AppKeyboardShortcutsTab).open();
+    sidebar.createTab(AppKeyboardShortcutsTab).open();
     return;
   }
   if(actionId === 'new_group') {
-    void import('@components/sidebarLeft/tabs/createNewGroupTab').then(({default: openNewGroupTab}) => {
-      if(sidebar) {
-        openNewGroupTab(sidebar);
-      }
-    });
+    const {default: openNewGroupTab} = await import('@components/sidebarLeft/tabs/createNewGroupTab');
+    openNewGroupTab(sidebar);
     return;
   }
   if(actionId === 'export_data') {
-    sidebar?.createTab(AppDataAndStorageTab).open();
+    sidebar.createTab(AppDataAndStorageTab).open();
   }
 }
 

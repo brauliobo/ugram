@@ -131,7 +131,8 @@ export const AppDownloadsTab = scaffoldVueTab({
 });
 AppDownloadsTab.noSame = true;
 
-export function openDownloadsTab(slider = getAppSidebarLeft()) {
+export async function openDownloadsTab(sliderPromise = getAppSidebarLeft()) {
+  const slider = await sliderPromise;
   if(!slider) {
     return null;
   }

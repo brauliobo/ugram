@@ -1,5 +1,4 @@
 import {getAppSidebarLeft} from '@components/sidebarLeft/getAppSidebarLeft';
-import {tabRegistry} from '@components/solidJsTabs/tabRegistry';
 import {bindActiveWindowListener} from '@helpers/appWindow';
 import overlayCounter from '@helpers/overlayCounter';
 import {foldersSource} from '@stores/folders';
@@ -437,17 +436,21 @@ async function defaultOpenGlobalSearch() {
     sidebar.openGlobalSearch();
     return;
   }
-  sidebar.initSearch?.().open?.();
+  sidebar.initSearch().open();
 }
 
 async function defaultOpenSettings() {
   const sidebar = await getAppSidebarLeft();
-  sidebar?.openSettingsTab?.();
+  if(sidebar) {
+    sidebar.openSettingsTab();
+  }
 }
 
 async function defaultOpenContacts() {
   const sidebar = await getAppSidebarLeft();
-  sidebar?.openContactsTab?.();
+  if(sidebar) {
+    sidebar.openContactsTab();
+  }
 }
 
 async function defaultOpenShortcuts() {
@@ -455,9 +458,8 @@ async function defaultOpenShortcuts() {
   if(!sidebar) {
     return;
   }
-  const AppKeyboardShortcutsTab = tabRegistry.AppKeyboardShortcutsTab ||
-    (await import('@components/solidJsTabs/tabs')).AppKeyboardShortcutsTab;
-  if(!AppKeyboardShortcutsTab || sidebar.hasTab?.(AppKeyboardShortcutsTab)) {
+  const {AppKeyboardShortcutsTab} = await import('@components/solidJsTabs/tabs');
+  if(sidebar.hasTab(AppKeyboardShortcutsTab)) {
     return;
   }
   sidebar.createTab(AppKeyboardShortcutsTab).open();

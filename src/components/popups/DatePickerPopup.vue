@@ -209,6 +209,7 @@ function handleKeydown(event) {
 async function confirm() {
   if(confirmDisabled.value) return;
   props.controller.setLoading(true);
+  let shouldHide = false;
   try {
     let result;
     if(multiSelect.value) {
@@ -217,14 +218,14 @@ async function confirm() {
       else if(options.onPickRange) result = await options.onPickRange(range.from, range.to);
       else result = await options.onPick(range.from);
     } else result = await options.onPick(Math.floor(selectedTimestamp.value.getTime() / 1000));
-    if(result !== false) {
-      props.controller.setLoading(false);
-      props.controller.hide();
-    }
+    shouldHide = result !== false;
   } catch(error) {
     props.controller.setError(error);
   } finally {
     if(!props.controller.destroyed) props.controller.setLoading(false);
+  }
+  if(shouldHide) {
+    props.controller.hide();
   }
 }
 
@@ -235,16 +236,17 @@ function chooseDanger() {
 
 async function runFooterAction(action) {
   props.controller.setLoading(true);
+  let shouldHide = false;
   try {
     const result = await action.callback();
-    if(result !== false) {
-      props.controller.setLoading(false);
-      props.controller.hide();
-    }
+    shouldHide = result !== false;
   } catch(error) {
     props.controller.setError(error);
   } finally {
     if(!props.controller.destroyed) props.controller.setLoading(false);
+  }
+  if(shouldHide) {
+    props.controller.hide();
   }
 }
 

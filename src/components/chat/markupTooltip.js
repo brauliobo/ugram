@@ -397,7 +397,9 @@ class MarkupTooltip {
         // return;
         if (this.init)
             return;
-        this.input = undefined;
+        if (getAppWindow().document.activeElement !== this.input) {
+            this.input = undefined;
+        }
         this.container.classList.remove('is-visible');
         // document.removeEventListener('mouseup', this.onMouseUp);
         document.removeEventListener('mouseup', this.onMouseUpSingle);
@@ -517,14 +519,6 @@ class MarkupTooltip {
         if (this.container.classList.contains('is-visible')) {
             return;
         }
-        if (!this.input) {
-            const activeElement = getAppWindow().document.activeElement;
-            if (!activeElement || !this.canFormatInput(activeElement)) {
-                this.hide();
-                return;
-            }
-            this.input = activeElement;
-        }
         this.container.classList.toggle('night', overlayCounter.isDarkOverlayActive);
         this.setActiveMarkupButton();
         const canFormat = this.input.getAttribute('can-format');
@@ -589,6 +583,26 @@ class MarkupTooltip {
         this.addedListener = true;
         // selectionchange/beforeinput are document-level — follow the active window so text-selection
         // formatting works in a Document PiP window (the events fire on the PiP document there).
+        const syncActiveInput = () => {
+            const doc = getAppWindow().document;
+            const activeElement = doc.activeElement;
+            if (activeElement === this.linkInput) {
+                return true;
+            }
+            if (!activeElement || !this.canFormatInput(activeElement)) {
+                this.input = undefined;
+                this.hide();
+                return false;
+            }
+            if (this.input && this.input !== activeElement) {
+                this.hide();
+            }
+            this.input = activeElement;
+            return true;
+        };
+        bindActiveWindowListener((w) => w.document, 'focusin', () => {
+            syncActiveInput();
+        });
         bindActiveWindowListener((w) => w.document, 'selectionchange', (e) => {
             const doc = getAppWindow().document;
             if (this.linkInputFocusTimeout) { // * if it soon will be focused, ignore the event because of click event
@@ -598,9 +612,7 @@ class MarkupTooltip {
             if (doc.activeElement === this.linkInput) {
                 return;
             }
-            const activeElement = doc.activeElement;
-            if (this.input ? activeElement !== this.input : !this.canFormatInput(activeElement)) {
-                this.hide();
+            if (!syncActiveInput()) {
                 return;
             }
             const selection = doc.getSelection();
@@ -608,7 +620,6 @@ class MarkupTooltip {
                 this.hide();
                 return;
             }
-            this.input = activeElement;
             if (IS_TOUCH_SUPPORTED) {
                 if (IS_APPLE) {
                     this.show();
