@@ -1,5 +1,9 @@
 import {expect, test} from '../telegram';
 
+test.use({
+  launchOptions: {args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream']}
+});
+
 test('pauses videos while a second tab is active, syncs live chats and app settings across tabs, and resumes on return', async({page, telegram, boot}) => {
   const {world} = telegram;
   const alice = world.addUser({firstName: 'Alice', phone: '15550100001'});
@@ -7,6 +11,10 @@ test('pauses videos while a second tab is active, syncs live chats and app setti
   const carol = world.addUser({firstName: 'Carol', username: 'carolidle', phone: '15550100003'});
 
   world.send(carol.id, {_: 'peerUser', user_id: alice.id}, {text: 'Carol note'});
+  world.send(bob.id, {_: 'peerUser', user_id: alice.id}, {
+    action: {_: 'messageActionConferenceCall', pFlags: {active: true}, call_id: '98765', other_participants: []}
+  });
+  const [invite] = world.history(alice.id, {_: 'peerUser', user_id: bob.id});
   world.files.media.sendGif(bob, alice, {caption: 'Looping GIF', width: 64, height: 64, duration: 2, frames: 4});
 
   await boot([alice]);
@@ -84,5 +92,11 @@ test('pauses videos while a second tab is active, syncs live chats and app setti
   expect(statusUpdatesSinceTab2.some((r) => Boolean(r.params.offline))).toBe(true);
   expect(statusUpdatesSinceTab2.some((r) => !r.params.offline)).toBe(true);
 
+  await page.locator('.chat.active .anchor-join-conference').click();
+  await expect(page.locator('.toast.is-visible')).toContainText('Unfortunately, you can\'t access this message');
+  await expect(tab2.locator('.toast.is-visible')).toHaveCount(0);
+  const attempts = telegram.requestsOf('phone.getGroupCallChainBlocks');
+  expect(attempts[0].params.call).toEqual({_: 'inputGroupCallInviteMessage', msg_id: invite.id});
+  expect(attempts.map(({error}) => error?.type)).toEqual(['GROUPCALL_INVALID']);
   await tab2.close();
 });
