@@ -6,7 +6,7 @@ import {toastNew} from '@components/toast';
 import preloadAnimatedEmojiSticker from '@helpers/preloadAnimatedEmojiSticker';
 import {appImManager} from '@lib/appImManagerInstance';
 import backend from '@backend';
-import {ReportResultKind} from '@backend/model';
+import {BackendErrorKind, ReportResultKind} from '@backend/model';
 
 const STICKER_EMOJI = '👮‍♀️';
 
@@ -103,7 +103,7 @@ export function showPeerReport(peerId) {
     (option, text) => backend.messages.report({peerId, messageIds: [], option, comment: text}),
     undefined,
     (err, option, text) => {
-      if(err?.type !== 'MESSAGE_ID_REQUIRED') {
+      if(backend.model.error.kind(err) !== BackendErrorKind.MESSAGE_REQUIRED) {
         return false;
       }
       // * the server wants specific messages for this report option,

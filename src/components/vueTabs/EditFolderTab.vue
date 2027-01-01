@@ -1,4 +1,5 @@
 <script setup>var _a;
+import {BackendErrorKind} from '@backend/model';
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import Button from '@/vue/common/buttons/Button.vue';
 import Icon from '@/vue/common/display/Icon.vue';
@@ -131,7 +132,8 @@ async function createInvite() {
         }
         openSharedFolder(invite);
     } catch(error) {
-        if(error?.type === 'CHATLISTS_TOO_MUCH' || error?.type === 'CHATLIST_INVITES_TOO_MUCH') {
+        const kind = backend.model.error.kind(error);
+        if(kind === BackendErrorKind.FOLDER_LIMIT || kind === BackendErrorKind.INVITE_LINK_LIMIT) {
             void showChatlistLimit();
         } else {
             toastNew({langPackKey: 'Error.AnError'});

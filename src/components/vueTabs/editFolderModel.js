@@ -4,7 +4,7 @@ import trimRichText from '@lib/richTextProcessor/trimRichText';
 import {createEmptyFolder} from '@components/vueTabs/chatFoldersModel';
 import {normalizeFolderEmoticon} from '@components/sidebarLeft/foldersSidebarContent/utils';
 import backend from '@backend';
-import {FolderKind} from '@backend/model';
+import {BackendErrorKind, FolderKind} from '@backend/model';
 const INCLUDE_CATEGORIES = ['contacts', 'non_contacts', 'groups', 'broadcasts', 'bots'];
 const EXCLUDE_CATEGORIES = ['exclude_muted', 'exclude_archived', 'exclude_read'];
 function getDialogFilter(filter) {
@@ -121,7 +121,7 @@ export function createEditFolderController(options) {
                     backend.folders.resolveMissingPeers(filter.id, 'excludePeerIds')
                 ];
                 const invitesPromise = Promise.resolve(backend.folders.getInvites(filter.id)).catch((error) => {
-                    if (error.type === 'FILTER_NOT_SUPPORTED')
+                    if (backend.model.error.kind(error) === BackendErrorKind.FOLDER_UNSHAREABLE)
                         return [];
                     throw error;
                 });

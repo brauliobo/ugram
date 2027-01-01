@@ -58,7 +58,7 @@ import {
   stashFlightSource
 } from '@components/chat/reaction/flightSource';
 import backend from '@backend';
-import {PhotoSizeKind} from '@backend/model';
+import {BackendErrorKind, PhotoSizeKind} from '@backend/model';
 
 export {
   ReactionLayoutType,
@@ -215,7 +215,7 @@ export default class ReactionElement extends HTMLElement {
       middleware: this.middleware,
       needFadeIn: false
     }).then(({render}) => render).catch((error) => {
-      if(error.type !== 'OFFLINE') return ignoreMiddlewareError(error);
+      if(backend.model.error.kind(error) !== BackendErrorKind.OFFLINE) return ignoreMiddlewareError(error);
       if(this.middleware()) this.stickerContainer.textContent = emoticon;
     }).finally(() => {
       if(this.wrapStickerPromise === wrapPromise) {

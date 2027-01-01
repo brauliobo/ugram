@@ -1,3 +1,4 @@
+import {BackendErrorKind} from '@backend/model';
 import {mainAlbumMessage} from '@/ui/messages/album';
 import IS_TOUCH_SUPPORTED from '@environment/touchSupport';
 import {IS_APPLE, IS_MOBILE} from '@environment/userAgent';
@@ -125,7 +126,7 @@ export async function hydrateViewsButton(ctx, viewsButton) {
       if(!middleware()) {
         return;
       }
-      if(err.type !== 'YOUR_PRIVACY_RESTRICTED') {
+      if(backend.model.error.kind(err) !== BackendErrorKind.READ_RECEIPTS_PRIVATE) {
         delimiter.remove();
         viewsButton.element.remove();
         return;

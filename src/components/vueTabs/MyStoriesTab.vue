@@ -1,4 +1,5 @@
 <script setup>
+import {BackendErrorKind} from '@backend/model';
 import {nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import Button from '@/vue/common/buttons/Button.vue';
 import Icon from '@/vue/common/display/Icon.vue';
@@ -167,7 +168,7 @@ async function pinSelected() {
     await controller.pinSelected(true);
   }
   catch(error) {
-    if(error.type === 'STORY_ID_TOO_MANY')
+    if(backend.model.error.kind(error) === BackendErrorKind.STORY_LIMIT)
       toastNew({langPackKey: 'StoriesPinLimit', langPackArguments: [+error.message]});
     else
       toastNew({langPackKey: 'Error.AnError'});

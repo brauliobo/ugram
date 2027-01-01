@@ -25,7 +25,7 @@ import PaidMessagesInterceptor, {PAYMENT_REJECTED} from '@components/chat/paidMe
 import {recordRecentHashtags} from '@components/chat/hashtagsStore';
 import {PEER_EXCEPTIONS, POSTING_NOT_ALLOWED_MAP, resetWebPageState} from '@components/chat/input/shared';
 import backend from '@backend';
-import {ChatRight, EntityKind, InputMediaKind} from '@backend/model';
+import {BackendErrorKind, ChatRight, EntityKind, InputMediaKind} from '@backend/model';
 
 export async function showSlowModeTooltipIfNeededImpl({peerId, element, container, sendingFew, textOverflow, emoticonsDropdown: _emoticonsDropdown}) {
   if(!peerId || peerId.isUser()) {
@@ -126,7 +126,7 @@ export async function sendMessageWithForwardImpl(ChatInputClass, {
       fromPeerId: fromPeerId.toPeerId(),
       mids
     }).catch(async(err) => {
-      if(err.type === 'VOICE_MESSAGES_FORBIDDEN') {
+      if(backend.model.error.kind(err) === BackendErrorKind.VOICE_RESTRICTED) {
         toastNew({
           langPackKey: 'Chat.SendVoice.PrivacyError',
           langPackArguments: [await wrapPeerTitle({peerId: sendingParams.peerId})]

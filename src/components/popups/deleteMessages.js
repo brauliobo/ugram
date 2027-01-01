@@ -10,7 +10,7 @@ import PopupDeleteMegagroupMessages from '@components/popups/deleteMegagroupMess
 import namedPromises from '@helpers/namedPromises';
 import {toastNew} from '@components/toast';
 import backend from '@backend';
-import { ChatRight, MediaKind, ParticipantsFilterKind } from '@backend/model';
+import {BackendErrorKind,  ChatRight, MediaKind, ParticipantsFilterKind } from '@backend/model';
 export default class PopupDeleteMessages {
     constructor(peerId, mids, type, onConfirm, threadId) {
         this.peerId = peerId;
@@ -65,7 +65,7 @@ export default class PopupDeleteMessages {
                         ]) :
                         remove(mids, needRevoke);
                     deletion.catch((error) => {
-                        if(error.type !== 'MESSAGE_DELETE_FORBIDDEN') throw error;
+                        if(backend.model.error.kind(error) !== BackendErrorKind.DELETE_RESTRICTED) throw error;
                         toastNew({langPackKey: 'Error.AnError'});
                     });
                 }

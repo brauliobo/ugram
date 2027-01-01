@@ -39,7 +39,7 @@ import wrapRichText from '@lib/richTextProcessor/wrapRichText';
 import wrapTextWithEntities from '@lib/richTextProcessor/wrapTextWithEntities';
 import {BIG_EMOJI_SIZES, BIG_EMOJI_SIZES_LENGTH, SERVICE_AS_REGULAR, appendBubbleTime, makeFullMid} from '@components/chat/bubbles/shared';
 import backend from '@backend';
-import {EntityKind, KeyboardMarkupKind, MediaKind, MessageActionKind, MessageKind, ReplyHeaderKind, SpecialPeerKind} from '@backend/model';
+import {BackendErrorKind, EntityKind, KeyboardMarkupKind, MediaKind, MessageActionKind, MessageKind, ReplyHeaderKind, SpecialPeerKind} from '@backend/model';
 
 export const BubblesRenderMessageMixin = {
   async renderMessage({message, originalMessage, colorOriginalMessagePeerId, fakeServiceContent, additionalPromises = [], reverse = false, logId, bubble, middleware, previewOnly = false}) {
@@ -370,7 +370,7 @@ export const BubblesRenderMessageMixin = {
               return fragment;
           },
           onError: (error) => {
-              if(error.type === 'SUMMARY_FLOOD_PREMIUM') {
+              if(backend.model.error.kind(error) === BackendErrorKind.SUMMARY_QUOTA) {
                   const {hide} = showChatToast({
                       icon: 'premium_speed',
                       title: i18n('Summary.Limited'),

@@ -1,3 +1,4 @@
+import {BackendErrorKind} from '@backend/model';
 import appDialogsManager, { findDialogListElement } from '@lib/appDialogsManager';
 import {useAppSettings} from '@stores/appSettings';
 import PopupDeleteDialog from '@components/popups/deleteDialog';
@@ -79,7 +80,7 @@ export default class DialogsContextMenu {
         })();
         this.editTopic = (changes) => {
             backend.forums.editTopic({peerId: this.peerId, topicId: this.threadId, ...changes}).catch((error) => {
-                if(error.type !== 'TOPIC_NOT_MODIFIED') toastNew({langPackKey: 'Error.AnError'});
+                if(backend.model.error.kind(error) !== BackendErrorKind.UNCHANGED) toastNew({langPackKey: 'Error.AnError'});
             });
         };
         this.onHideTopicClick = () => {
@@ -103,8 +104,7 @@ export default class DialogsContextMenu {
             const { peerId, filterId, threadId, dialog } = this;
             if (this.isCommunityDialog) {
                 backend.communities.toggleCommunityPin(this.communityId, pinned).catch((err) => {
-                    if (err.type === 'PINNED_DIALOGS_TOO_MUCH' ||
-                        err.type === 'PINNED_TOO_MUCH') {
+                    if (backend.model.error.kind(err) === BackendErrorKind.PIN_LIMIT) {
                         showLimitPopup('pin');
                     }
                 });
@@ -112,7 +112,7 @@ export default class DialogsContextMenu {
             }
             const isSaved = backend.model.dialog.isSavedDialog(dialog);
             backend.dialogs.setPinned({peerId, pinned, folderId: filterId, threadId}).catch((err) => (async() => {
-                if (err.type === 'PINNED_DIALOGS_TOO_MUCH' || err.type === 'PINNED_TOO_MUCH') {
+                if (backend.model.error.kind(err) === BackendErrorKind.PIN_LIMIT) {
                     if (isSaved) {
                         showLimitPopup('savedPin');
                     }

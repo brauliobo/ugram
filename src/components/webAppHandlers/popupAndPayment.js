@@ -6,7 +6,7 @@ import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import {debouncePopupMethod, dispatchWebViewEvent} from './helpers';
 import '@components/popups/confirmation.scss';
 import backend from '@backend';
-import {InvoiceKind} from '@backend/model';
+import {BackendErrorKind, InvoiceKind} from '@backend/model';
 
 const INVOICE_STATUSES = new Set(['paid', 'cancelled', 'failed', 'pending']);
 
@@ -81,7 +81,7 @@ export function createPopupAndPaymentHandlers(webApp) {
         });
       });
     } catch(err) {
-      if(err?.type === 'SLUG_INVALID') {
+      if(backend.model.error.kind(err) === BackendErrorKind.INVALID_INVOICE) {
         toastNew({langPackKey: 'PaymentInvoiceLinkInvalid'});
       }
       dispatchWebViewEvent(webApp, 'invoice_closed', {slug, status: 'failed'});

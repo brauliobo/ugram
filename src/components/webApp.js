@@ -24,7 +24,7 @@ import {showPeerReport} from '@components/popups/reportAd';
 import {attachWebAppEventBridge} from '@components/webAppHandlers';
 import '@/scss/partials/_webApp.scss';
 import backend, {BACKEND_EVENTS} from '@backend';
-import {JoinChatBotResultKind} from '@backend/model';
+import {BackendErrorKind, JoinChatBotResultKind} from '@backend/model';
 
 const SANDBOX_ATTRIBUTES = [
   'allow-scripts',
@@ -360,7 +360,7 @@ export default class WebApp {
     backend.bots.prolongWebView({queryId: backend.model.keyboard.webViewQueryId(this.webViewResultUrl), ...this.webViewOptions}).then(() => {
       if(!this.destroyed) this.prolongTimeout = setTimeout(() => this.prolongWebView(), 50_000);
     }, (error) => {
-      if(error?.type === 'QUERY_ID_INVALID') this.forceHide();
+      if(backend.model.error.kind(error) === BackendErrorKind.REQUEST_EXPIRED) this.forceHide();
     });
   }
 

@@ -1,3 +1,4 @@
+import {BackendErrorKind} from '@backend/model';
 import IS_TOUCH_SUPPORTED from '@environment/touchSupport';
 import {toastNew} from '@components/toast';
 import confirmationPopup from '@components/confirmationPopup';
@@ -110,7 +111,7 @@ export class StoriesSelection {
     const result = backend.stories.toggleStoryPinnedToTop(peerId, ids, pin);
     this.cancelSelection();
     return result.catch(error => {
-      if(error.type === 'STORY_ID_TOO_MANY')
+      if(backend.model.error.kind(error) === BackendErrorKind.STORY_LIMIT)
         toastNew({langPackKey: 'StoriesPinLimit', langPackArguments: [+error.message]});
       throw error;
     });

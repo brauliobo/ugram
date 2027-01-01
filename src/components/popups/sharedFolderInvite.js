@@ -1,4 +1,5 @@
 
+import {BackendErrorKind} from '@backend/model';
 import PopupElement from '.';
 import filterUnique from '@helpers/array/filterUnique';
 import { attachClickEvent } from '@helpers/dom/clickEvent';
@@ -197,7 +198,7 @@ export default class PopupSharedFolderInvite extends PopupElement {
                 }
                 else if (chatlistInvite) {
                     promise = backend.folders.joinInvite(this.slug, peerIds).catch((error) => {
-                        if (error.type === 'DIALOG_FILTERS_TOO_MUCH' || error.type === 'CHATLISTS_TOO_MUCH') {
+                        if (backend.model.error.kind(error) === BackendErrorKind.FOLDER_LIMIT) {
                             showLimitPopup('folders');
                             this.hide();
                         }
