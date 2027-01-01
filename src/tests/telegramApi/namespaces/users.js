@@ -65,6 +65,7 @@ export default {
         ...userFullSettings(world, userId),
         ...(user.birthday && {birthday: user.birthday}),
         ...(contactNote && {note: contactNote}),
+        ...(user.program && {starref_program: user.program}),
         ...(botInfo && {bot_info: botInfo}),
         ...(user.savedMusicList?.length && {saved_music: user.savedMusicList[0]}),
         ...(user.mainTab && {main_tab: user.mainTab}),

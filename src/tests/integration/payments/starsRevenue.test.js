@@ -8,6 +8,7 @@ it('loads channel Stars revenue stats, pages transactions, and connects and revo
   const server = new TelegramServer();
   const {world} = server;
   const pw = paymentsWorld(world);
+  world.appConfig = {starref_connect_allowed: true};
   const alice = world.addUser({firstName: 'Alice', phone: '15550100001'});
   const helperBot = world.addUser({firstName: 'HelperBot', username: 'helper_bot', bot: true});
   const partnerBot = world.addUser({firstName: 'PartnerBot', username: 'partner_bot', bot: true});
@@ -45,9 +46,14 @@ it('loads channel Stars revenue stats, pages transactions, and connects and revo
   expect(!!statsReq.params.pFlags?.ton).toBe(false);
 
   // Affiliates tab: connect suggested bot and revoke existing link.
-  await user.click('[data-testid="stars-revenue-popup"] [role="tab"]', 'Affiliates');
+  await user.see('[data-testid="stars-revenue-popup"] [role="tab"][aria-selected="true"]', 'Affiliates');
   await user.see('[data-testid="stars-revenue-popup"] .stars-revenue-row', 'HelperBot');
   await user.see('[data-testid="stars-revenue-popup"] .stars-revenue-row', 'PartnerBot');
+  await user.click('.stars-revenue-row button', 'HelperBot');
+  await user.see('.stars-revenue-link', helperEntry.url);
+  const lookup = await server.request('payments.getConnectedStarRefBot');
+  expect(lookup.params.bot.user_id).toBe(helperBot.id);
+  expect(lookup.params.peer.channel_id).toBe(channel.id);
   await user.click('[data-testid="stars-revenue-popup"] button', 'Add');
   await user.see('[data-testid="stars-revenue-popup"] section:first-of-type .stars-revenue-row', 'PartnerBot');
 
