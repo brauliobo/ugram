@@ -1,0 +1,30 @@
+import {dismissToast} from '../settings/helpers';
+import {chatWithBob} from '../chat';
+
+it('creates and renames a cloud theme from General Settings', async() => {
+  const {server, user} = await chatWithBob();
+  await user.see('.chatlist-chat', 'Bob');
+  await user.click('[data-navigation-id="settings"]');
+  await user.click('[data-testid="settings-row-general"]');
+  await user.click('.general-cloud-themes button', 'Manage cloud themes');
+  await user.click('.cloud[aria-busy="false"] button', 'Create theme');
+  const input = document.querySelector('.cloud input[type=file]');
+  const file = new File(['windowBg: #258ACE;'], 'ocean.tdesktop-theme');
+  Object.defineProperty(input, 'files', {value: [file]});
+  input.dispatchEvent(new Event('change', {bubbles: true}));
+  await user.type('[data-testid="theme-title"]', 'Ocean');
+  await user.type('[data-testid="theme-slug"]', 'ocean_blue');
+  await user.click('.cloud[aria-busy="false"] button:not(:disabled)', 'Save');
+  await user.see('.cloud strong', 'Ocean');
+  await dismissToast(user, 'Theme saved');
+  const upload = await server.request('account.uploadTheme');
+  expect(upload.params.mime_type).toBe('application/x-tgtheme-tdesktop');
+  const creation = await server.request('account.createTheme');
+  expect(creation.params.document.id).toBeDefined();
+  expect(creation.params.slug).toBe('ocean_blue');
+  await user.click('.cloud[aria-busy="false"] button:not(:disabled)', 'Edit theme');
+  await user.type('[data-testid="theme-title"]', 'Lagoon');
+  await user.click('.cloud[aria-busy="false"] button:not(:disabled)', 'Save');
+  await user.see('.cloud strong', 'Lagoon');
+  expect((await server.request('account.updateTheme')).params.title).toBe('Lagoon');
+});
