@@ -211,6 +211,7 @@ What the interface reads from an entity by meaning. A value is undefined and a l
 | `backend.model.auth.needsCountriesRefresh` | countries.hash | boolean |
 | `backend.model.auth.resetPasswordDetails` | until_date, retry_date | {untilDate, retryDate} |
 | `backend.model.peer.photoId` | photo_id | photo id |
+| `backend.model.peer.timezoneOffsetMinutes` | utc_offset | minutes |
 | `backend.model.peer.businessScheduleDetails` | start_date, end_date | {startDate, endDate} |
 | `backend.model.peer.channelLocationDetails` | geo_point, address | {address, point} |
 | `backend.model.entity.mentionPeerId` | user_id | peer id |
@@ -708,7 +709,7 @@ What the interface reads from an entity by meaning. A value is undefined and a l
 | `premium.myBoosts` entries | `backend.model.payment.myBoostsList` | `Array<{slot, peerId, expires, cooldownUntilDate}>` |
 | `payments.starsGiveawayOptions` item | `backend.model.payment.starsGiveawayOptionDetails` | `{stars, amount, currency, yearlyBoosts, winners} \| undefined` |
 | `help.premiumPromo` details | `backend.model.payment.premiumPromoDetails` | `{videoSections, videos, statusText, statusEntities, periodOptions} \| undefined` |
-| Group call camera or screen share | `backend.model.call.participantVideo(participant, type)` | `{audioSource, sourceGroups, endpoint} \| undefined` |
+| Group call camera or screen share | `backend.model.call.participantVideo` | `{audioSource, sourceGroups, endpoint} \| undefined` |
 | `phone.groupCallStars` / top donors | `backend.model.call.groupCallStarsDetails` | `{totalStars, topDonors} \| undefined` |
 | `phoneCallRequested`, `phoneCallWaiting`, `phoneCallAccepted`, `phoneCall`, `phoneCallDiscarded`, `phoneCallEmpty` | `backend.model.call.kind` | `CallKind` |
 | `phoneCallDiscardReasonBusy`, `phoneCallDiscardReasonHangup`, `phoneCallDiscardReasonMissed`, `phoneCallDiscardReasonDisconnect` | `backend.model.call.discardReason` | `CallDiscardReason` |
