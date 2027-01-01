@@ -6,7 +6,7 @@ const createDetails = () => ({
     onCleanCallbacks: []
 });
 const MIDDLEWARE_ERROR = makeError('MIDDLEWARE');
-export const isMiddlewareError = (err) => err?.type === 'MIDDLEWARE';
+export const isMiddlewareError = (err) => err?.type === MIDDLEWARE_ERROR.type;
 export const ignoreMiddlewareError = (err) => {
     if(!isMiddlewareError(err)) {
         throw err;

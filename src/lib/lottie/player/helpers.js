@@ -1,13 +1,14 @@
 import {IS_ANDROID, IS_APPLE} from '@environment/userAgent';
 import mediaSizes from '@helpers/mediaSizes';
 import clamp from '@helpers/number/clamp';
+import {LOTTIE_ITEM_DESTROYED} from '@lib/lottie/lottieMessagePort';
 
 // doubleRaf cycles ensurePresented waits after the present ack before reporting the frame on screen
 // (see ensurePresented). Empirically tuned against the no-blink e2e test.
 export const PRESENT_PAINT_WAITS = 3;
 
 export function isLottieTeardownError(error) {
-  return error?.type === 'ITEM_DESTROYED';
+  return error?.type === LOTTIE_ITEM_DESTROYED;
 }
 
 // Wall-clock frame advance matching tdesktop's Ui::AnimatedIcon / Lottie::Player:

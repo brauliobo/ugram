@@ -17,7 +17,7 @@ import applyColorOnContext, {paintFrameTinted} from '@helpers/canvas/applyColorO
 import listenMessagePort from '@helpers/listenMessagePort';
 import makeError from '@helpers/makeError';
 import safeAssign from '@helpers/object/safeAssign';
-import lottieMessagePort from '@lib/lottie/lottieMessagePort';
+import lottieMessagePort, {LOTTIE_ITEM_DESTROYED} from '@lib/lottie/lottieMessagePort';
 import loadTLottieWasm from '@lib/lottie/tlottieWasm';
 import SuperMessagePort from '@lib/superMessagePort';
 const framesCacheByName = new Map();
@@ -128,7 +128,7 @@ class TLottieItem {
     }
     init(json, tlottie, fitzModifier) {
         if(this.dead) {
-            throw makeError('ITEM_DESTROYED');
+            throw makeError(LOTTIE_ITEM_DESTROYED);
         }
         this.tlottie = tlottie;
         // this.context = canvas.getContext('2d');
@@ -158,7 +158,7 @@ class TLottieItem {
     }
     assertRenderable(frameNo) {
         if(this.dead || this.handle === undefined) {
-            throw makeError('ITEM_DESTROYED');
+            throw makeError(LOTTIE_ITEM_DESTROYED);
         }
         if(this.frameCount < frameNo || frameNo < 0) {
             throw makeError('FRAME_OUT_OF_RANGE');
@@ -171,7 +171,7 @@ class TLottieItem {
         this.imageData.data.set(data);
         return createImageBitmap(this.imageData).then((bitmap) => {
             if(this.dead) {
-                throw makeError('ITEM_DESTROYED');
+                throw makeError(LOTTIE_ITEM_DESTROYED);
             }
             return bitmap;
         });

@@ -1,5 +1,7 @@
 import SuperMessagePort from '@lib/superMessagePort';
 import { MOUNT_CLASS_TO } from '@config/debug';
+export const LOTTIE_ITEM_DESTROYED = 'ITEM_DESTROYED';
+
 export class LottieMessagePort extends SuperMessagePort {
     constructor() {
         super('LOTTIE');

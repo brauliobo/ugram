@@ -3,6 +3,7 @@ import appSidebarRight, {RIGHT_COLUMN_ACTIVE_CLASSNAME} from '@components/sideba
 import mediaSizes, {ScreenSize} from '@helpers/mediaSizes';
 import {getPeer} from '@stores/peers';
 import Chat from '@components/chat/chat';
+import {PEER_CHANGED_ERROR} from '@components/chat/bubbles/shared';
 import {ChatType} from '@components/chat/chatType';
 import {doubleRaf, fastRaf, scheduleIdle} from '@helpers/schedulers';
 import {dispatchHeavyAnimationEvent} from '@hooks/useHeavyAnimationCheck';
@@ -689,7 +690,7 @@ export const chatSwitchingMethods = {
         this.selectTab(APP_TABS.CHAT, animate);
       };
       const handleSetPeerError = (err) => {
-        if(!err || err.message === 'peer changed' || err.type === 'PEER_CHANGED') {
+        if(!err || err === PEER_CHANGED_ERROR) {
           return;
         }
         this.log?.error?.('chat.setPeer error', err);

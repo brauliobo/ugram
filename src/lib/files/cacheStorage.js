@@ -9,6 +9,8 @@ import DeferredIsUsingPasscode from '@lib/passcode/deferredIsUsingPasscode';
 import MemoryWriter from '@lib/files/memoryWriter';
 import pause from '@helpers/schedulers/pause';
 import { HTTPHeaderNames } from '@lib/constants';
+export const CACHE_MISS = 'NO_ENTRY_FOUND';
+
 const cacheStorageDbConfig = {
     cachedAssets: {
         encryptable: false
@@ -202,7 +204,7 @@ class CacheStorageController {
         return this.get(fileName).then((response) => {
             if (!response) {
                 // console.warn('getFile:', response, fileName);
-                throw makeError('NO_ENTRY_FOUND');
+                throw makeError(CACHE_MISS);
             }
             const promise = response[method]();
             // promise.then(() => {

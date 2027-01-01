@@ -1,6 +1,6 @@
 import { DEFAULT_BACKGROUND_SLUG } from '@config/app';
 import blur from '@helpers/blur';
-import CacheStorageController from '@lib/files/cacheStorage';
+import CacheStorageController, {CACHE_MISS} from '@lib/files/cacheStorage';
 import StaticUtilityClass from '@lib/staticUtilityClass';
 import { getCurrentAccount } from '@lib/accounts/getCurrentAccount';
 import { addSharedObjectURLUpdateListener, createSharedObjectURL, pinObjectURL, releaseSharedObjectURL, setSharedObjectURL } from '@helpers/objectUrl';
@@ -59,7 +59,7 @@ class ChatBackgroundStore extends StaticUtilityClass {
             }
             return this.backgroundPromises[owner] = url;
         }, canReallyDownload ? async(err) => {
-            if (err.type !== 'NO_ENTRY_FOUND') {
+            if (err.type !== CACHE_MISS) {
                 throw err;
             }
             const wallPaper = await backend.themes.getWallpaperBySlug(slug);
