@@ -2,24 +2,6 @@
   "e2e/activeSessionsVue.spec.js": {
     "location": 1
   },
-  "e2e/aiEditorVue.spec.js": {
-    "location": 1
-  },
-  "e2e/authenticatedUgramSettings.spec.js": {
-    "location": 1
-  },
-  "e2e/chatTranslationVue.spec.js": {
-    "location": 1
-  },
-  "e2e/contactsBlockedUsersVue.spec.js": {
-    "location": 1
-  },
-  "e2e/editContactVue.spec.js": {
-    "location": 1
-  },
-  "e2e/inputFieldMessageAiVue.spec.js": {
-    "location": 1
-  },
   "e2e/passcodeLockVue.spec.js": {
     "location": 1
   },
@@ -38,16 +20,6 @@
   "e2e/twoFactorAuthVue.spec.js": {
     "location": 1
   },
-  "e2e/ugramSettingsHarness.spec.js": {
-    "location": 1
-  },
-  "scripts/electron-dev.test.mjs": {
-    "location": 1
-  },
-  "scripts/font-assets-plugin.test.mjs": {
-    "location": 1,
-    "sourceText": 1
-  },
   "scripts/ugram-live-audit.test.mjs": {
     "location": 1
   },
@@ -63,53 +35,13 @@
     "location": 1,
     "sourceText": 1
   },
-  "src/backends/telegram/storage/recordCodec.test.js": {
-    "location": 1
-  },
-  "src/components/chat/bubbles/chatBackground.test.js": {
-    "location": 1
-  },
-  "src/components/chat/composerAiEditorModel.test.js": {
-    "location": 1
-  },
-  "src/components/chat/history/chatHistoryModal.test.js": {
-    "location": 1,
-    "moduleMock": 7,
-    "fakeService": 3,
-    "sourceText": 1
-  },
-  "src/components/chat/inputState/aiEditorButtonController.test.js": {
-    "location": 1
-  },
-  "src/components/chat/translationModel.test.js": {
-    "location": 1
-  },
   "src/components/passcodeLock/passcodeLockScreenModel.test.js": {
     "location": 1
-  },
-  "src/components/popups/aiEditorPopup/model.test.js": {
-    "location": 1
-  },
-  "src/components/popups/exportData/exportDataController.test.js": {
-    "location": 1,
-    "moduleMock": 1,
-    "fakeService": 3
-  },
-  "src/components/popups/translate/translatePopupController.test.js": {
-    "location": 1,
-    "fakeService": 3,
-    "moduleMock": 2
   },
   "src/components/sidebarLeft/newAuthorizationController.test.js": {
     "location": 1,
     "moduleMock": 1,
     "fakeService": 3
-  },
-  "src/components/sidebarLeft/tabs/blockedUsersController.test.js": {
-    "location": 1
-  },
-  "src/components/sidebarLeft/tabs/contactsController.test.js": {
-    "location": 1
   },
   "src/components/vueTabs/SessionAvatar.test.js": {
     "location": 1,
@@ -123,10 +55,6 @@
     "location": 1
   },
   "src/components/vueTabs/activeWebSessionsController.test.js": {
-    "location": 1,
-    "fakeService": 2
-  },
-  "src/components/vueTabs/editContactModel.test.js": {
     "location": 1,
     "fakeService": 2
   },
@@ -145,20 +73,6 @@
   "src/components/vueTabs/twoFactorAuthModel.test.js": {
     "location": 1,
     "fakeService": 2
-  },
-  "src/hooks/usePeerTranslation.test.js": {
-    "location": 1,
-    "moduleMock": 2,
-    "sourceText": 1
-  },
-  "src/lib/calls/callsContractFakeProvider.test.js": {
-    "location": 1,
-    "moduleMock": 2,
-    "fakeService": 1
-  },
-  "src/stores/peerLanguage.test.js": {
-    "location": 1,
-    "moduleMock": 5
   },
   "src/tests/api/_burstSend.test.js": {
     "timer": 1
@@ -198,55 +112,9 @@
     "location": 1,
     "fakeService": 3
   },
-  "src/tests/appAttachMenuBotsManagerToggle.test.js": {
-    "location": 1
-  },
-  "src/tests/appExportManager.test.js": {
-    "location": 1,
-    "fakeService": 3
-  },
-  "src/tests/appMessagesManagerTranscription.test.js": {
-    "location": 1,
-    "fakeService": 3
-  },
-  "src/tests/appUsersManagerDiscovery.test.js": {
-    "location": 1,
-    "fakeService": 3
-  },
-  "src/tests/archiveAndStoriesListRegression.test.js": {
-    "location": 1,
-    "moduleMock": 8,
-    "fakeService": 3,
-    "timer": 1,
-    "sourceText": 2
-  },
-  "src/tests/automationRuntime.test.js": {
-    "location": 1,
-    "fakeService": 4
-  },
-  "src/tests/automationUiVapor.test.js": {
-    "location": 1,
-    "sourceText": 1
-  },
   "src/tests/backendContract.test.js": {
     "sourceText": 2,
     "fakeService": 18
-  },
-  "src/tests/chatHistoryStorage.test.js": {
-    "location": 1,
-    "moduleMock": 1,
-    "fakeService": 4
-  },
-  "src/tests/collapsedErrorDeletedBubbles.test.js": {
-    "location": 1,
-    "moduleMock": 1,
-    "fakeService": 2,
-    "sourceText": 1
-  },
-  "src/tests/deletedContentAndSelectionHover.test.js": {
-    "location": 1,
-    "moduleMock": 7,
-    "sourceText": 4
   },
   "src/tests/fixtures/ephemeralBot/allowlist.test.mjs": {
     "location": 1
@@ -260,15 +128,6 @@
   "src/tests/fixtures/ephemeralBot/polling.test.mjs": {
     "location": 1
   },
-  "src/tests/fullDataExport.test.js": {
-    "location": 1,
-    "moduleMock": 1,
-    "fakeService": 17
-  },
-  "src/tests/localCacheDb.test.js": {
-    "location": 1,
-    "timer": 1
-  },
   "src/tests/lockScreenShortcut.test.js": {
     "location": 1,
     "fakeService": 4,
@@ -278,62 +137,14 @@
     "location": 1,
     "moduleMock": 2
   },
-  "src/tests/offlineOutbox.test.js": {
-    "location": 1,
-    "fakeService": 14
-  },
-  "src/tests/offlineSearchAndReading.test.js": {
-    "location": 1,
-    "fakeService": 23
-  },
-  "src/tests/offlineSyncAndUi.test.js": {
-    "location": 1,
-    "fakeService": 6
-  },
   "src/tests/sessionTtlAndProxy.test.js": {
     "location": 1,
     "moduleMock": 3,
     "fakeService": 2
   },
-  "src/tests/telegramWebViewOrigin.test.js": {
-    "location": 1
-  },
-  "src/tests/ugramAutoUpdateAndDeletedOrder.test.js": {
-    "location": 1
-  },
-  "src/tests/ugramAyugramParity.test.js": {
-    "location": 1,
-    "moduleMock": 2,
-    "fakeService": 2,
-    "sourceText": 1,
-    "timer": 1
-  },
-  "src/tests/ugramFeatures.test.js": {
-    "location": 1
-  },
-  "src/tests/ugramHistoryBadges.test.js": {
-    "location": 1,
-    "moduleMock": 2,
-    "fakeService": 5,
-    "timer": 1
-  },
-  "src/tests/ugramSettingsIntegration.test.js": {
-    "location": 1,
-    "moduleMock": 4,
-    "fakeService": 2
-  },
   "src/tests/unconfirmedAuthorizationsSource.test.js": {
     "location": 1,
     "sourceText": 1
-  },
-  "src/tests/webAppEventBridge.test.js": {
-    "location": 1,
-    "fakeService": 15,
-    "moduleMock": 19,
-    "timer": 1
-  },
-  "src/vue/chat/chatThemesPickerModel.test.js": {
-    "location": 1
   },
   "src/vue/sidebar/lockButtonModel.test.js": {
     "location": 1

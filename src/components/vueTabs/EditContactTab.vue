@@ -22,14 +22,11 @@ import {
 import backend, {BACKEND_EVENTS} from '@backend';
 
 const props = defineProps({
-  actions: {type: Object, required: false},
-  avatarControllerFactory: {type: Function, required: false},
-  eventSource: {type: Object, required: false},
   payload: {type: Number, required: true},
   tab: {type: Object, required: true}
 });
 
-const actions = props.actions || createEditContactActions();
+const actions = createEditContactActions();
 const lifecycle = createAdapterLifecycle();
 const i18n = createI18nAdapter();
 const data = shallowRef();
@@ -226,14 +223,14 @@ onMounted(() => {
     if(!data.value || !backend.model.notification.isNotifyPeer(update.peer) || backend.model.peer.peerId(update.peer.peer) !== props.payload)
       return;
     notificationsEnabled.value = !backend.model.notification.isMuted(backend.model.notification.notifySettings(update));
-  }, lifecycle, props.eventSource);
+  }, lifecycle);
   subscribeToRootScopeEvent(BACKEND_EVENTS.PEER_TITLE_EDIT, async({peerId}) => {
     if(peerId !== props.payload || !controller)
       return;
     const user = await controller.refreshUser();
     if(user && !lifecycle.disposed)
       data.value = {...data.value, user};
-  }, lifecycle, props.eventSource);
+  }, lifecycle);
   void initialize();
 });
 onBeforeUnmount(() => {
@@ -254,7 +251,6 @@ onBeforeUnmount(() => {
   template(v-if="data")
     section.edit-contact-profile(aria-labelledby="edit-contact-profile-name")
       SessionAvatar(
-        :controller-factory="avatarControllerFactory"
         :peer-id="payload"
         :size="120"
         :middleware="middleware"

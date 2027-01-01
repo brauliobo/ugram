@@ -3,7 +3,7 @@ import { subscribeToRootScopeEvent } from '@/vue/adapters/rootScope';
 import backend, {BACKEND_EVENTS} from '@backend';
 export function createBlockedUsersController(options) {
     const lifecycle = createAdapterLifecycle();
-    const loadCount = options.loadCount || 50;
+    const loadCount = 50;
     let loading = false;
     let canLoadMore = true;
     const add = (peerId, append) => {
