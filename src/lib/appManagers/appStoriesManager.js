@@ -91,6 +91,7 @@ export default class AppStoriesManager extends AppManager {
             updateStory: this.onUpdateStory,
             updateReadStories: this.onUpdateReadStories,
             updateStoriesStealthMode: this.onUpdateStoriesStealthMode,
+            updateSentStoryReaction: update => this.onUpdateSentStoryReaction(update),
             updateNewStoryReaction: this.onUpdateNewStoryReaction
         });
         this.rootScope.addEventListener('app_config', this.setChangelogPeerIdFromAppConfig);

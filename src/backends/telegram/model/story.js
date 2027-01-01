@@ -41,6 +41,7 @@ export default Object.freeze({
     ...(storyId === undefined ? {} : {story_id: String(storyId)})
   }),
   kind: (story) => (story && STORY_KIND_MAP[story._]) || StoryKind.EMPTY,
+  hasReaction: story => !!story?.sent_reaction,
   isItem: (story) => story?._ === 'storyItem',
   isDeleted: (story) => story?._ === 'storyItemDeleted',
   isSkipped: (story) => story?._ === 'storyItemSkipped',

@@ -164,6 +164,8 @@ test('T01: watches stories from the ribbon, chat bubble and notification; hydrat
   await expect(viewer).toBeVisible();
   await expect(viewer.getByTestId('story-viewer-caption')).toHaveText('Alice outgoing story');
 
+  await expect(viewer.getByTestId('story-viewer-viewers')).toContainText('1');
+  expect(telegram.requestsOf('stories.getStoriesViews')[0].params.id).toEqual([aliceStory1.id]);
   expect(telegram.requestsOf('stories.getStoryViewsList')).toHaveLength(0);
   expect(telegram.requestsOf('stories.getStoryReactionsList')).toHaveLength(0);
   await viewer.getByTestId('story-viewer-viewers').click();

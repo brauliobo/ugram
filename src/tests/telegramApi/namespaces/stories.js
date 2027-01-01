@@ -221,6 +221,15 @@ export default {
     };
   },
 
+  'stories.exportStoryLink'({peer, id}, {world, me, error}) {
+    const target = world.peerFromInput(me, peer, error);
+    const {record} = world.stories.store(target);
+    const story = record.stories.find(item => item.id === id);
+    if(!story?.pFlags.public) throw error('STORY_ID_INVALID');
+    const owner = world.isChannel(target) ? world.chatView(me, target.channel_id) : world.userView(me, target.user_id);
+    return {_: 'exportedStoryLink', link: 'https://example.com/' + owner.username + '/s/' + id};
+  },
+
   'stories.sendReaction'({peer, story_id, reaction}, {server, world, me, error}) {
     const sw = world.stories;
     const target = world.peerFromInput(me, peer, error);
@@ -258,8 +267,8 @@ export default {
     const stealth = {
       _: 'storiesStealthMode',
       pFlags: {},
-      ...(pFlags?.past && {active_until_date: world.now + 300}),
-      ...(pFlags?.future && {cooldown_until_date: world.now + 1500})
+      ...(pFlags.future && {active_until_date: Math.floor(Date.now() / 1000) + 1500}),
+      cooldown_until_date: Math.floor(Date.now() / 1000) + 10800
     };
     sw.viewerState(me).stealthMode = stealth;
     return server.updates(me, [{_: 'updateStoriesStealthMode', stealth_mode: stealth}]);

@@ -1,8 +1,9 @@
 <script setup>
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
-import {slowModeTimer} from '@components/chat/utils';
-import {wrapStoriesStealthModeDuration} from '@components/wrappers/wrapDuration';
+import eachSecond from '@helpers/eachSecond';
+import {toastNew} from '@components/toast';
+import {wrapSlowModeLeftDuration, wrapStoriesStealthModeDuration} from '@components/wrappers/wrapDuration';
 import tsNow from '@helpers/tsNow';
 import {i18n} from '@lib/langPack';
 import Button from '@/vue/common/buttons/Button.vue';
@@ -15,6 +16,7 @@ const props = defineProps({
   isPremium: {type: Boolean, required: true},
   pastPeriod: {type: Number, required: true},
   futurePeriod: {type: Number, required: true},
+  activeUntilDate: {type: Number, default: 0},
   cooldownUntilDate: {type: Number, default: 0},
   onUnlock: {type: Function, required: true},
   onActivate: {type: Function, required: true},
@@ -29,10 +31,9 @@ const row2SubtitleRef = ref(null);
 const cooldownButtonRef = ref(null);
 const busy = ref(false);
 
-let disposeCooldownTimer;
-
-const getLeftCooldown = () => (props.cooldownUntilDate || 0) - tsNow(true);
-const isOnCooldown = computed(() => props.isPremium && getLeftCooldown() > 0);
+const now = ref(tsNow(true));
+const active = computed(() => props.activeUntilDate > now.value);
+const isOnCooldown = computed(() => props.isPremium && (active.value || props.cooldownUntilDate > now.value));
 
 function t(key) {
   languageVersion.value;
@@ -65,10 +66,9 @@ function renderSubtitles() {
 
 function renderCooldownButton() {
   if(!cooldownButtonRef.value || !isOnCooldown.value) return;
-  disposeCooldownTimer?.();
-  const {element, dispose} = slowModeTimer(getLeftCooldown);
-  disposeCooldownTimer = dispose;
-  cooldownButtonRef.value.replaceChildren(i18n('Stories.StealthMode.Cooldown', [element]));
+  const until = active.value ? props.activeUntilDate : props.cooldownUntilDate;
+  const label = active.value ? 'Stories.StealthMode.Placeholder' : 'Stories.StealthMode.Cooldown';
+  cooldownButtonRef.value.replaceChildren(i18n(label, [wrapSlowModeLeftDuration(until - now.value)]));
 }
 
 async function handleAction() {
@@ -86,6 +86,8 @@ async function handleAction() {
   try {
     await props.onActivate();
     props.onClose();
+  } catch{
+    toastNew({langPackKey: 'Error.AnError'});
   } finally {
     busy.value = false;
   }
@@ -97,13 +99,17 @@ i18nAdapter.subscribe(() => {
   renderCooldownButton();
 }, lifecycle);
 
+let disposeCountdown;
 onMounted(() => {
   renderSubtitles();
-  renderCooldownButton();
+  if(isOnCooldown.value) disposeCountdown = eachSecond(() => {
+    now.value = tsNow(true);
+    renderCooldownButton();
+  });
 });
 
 onBeforeUnmount(() => {
-  disposeCooldownTimer?.();
+  disposeCountdown?.();
   lifecycle.dispose();
 });
 </script>

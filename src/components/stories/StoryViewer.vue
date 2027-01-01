@@ -1,15 +1,20 @@
 <script setup>
-import {onBeforeUnmount, onMounted, ref} from 'vue';
+import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
 import Icon from '@/vue/common/display/Icon.vue';
 import StateBlock from '@/vue/common/layout/StateBlock.vue';
+import PopupElement from '@components/popups';
+import {toastNew} from '@components/toast';
+import showStoriesStealthModePopup from '@components/popups/storiesStealthMode';
+import {handleShareStory} from '@components/stories/share';
+import {copyTextToClipboard} from '@helpers/clipboard';
 import backend from '@backend';
 
 const props = defineProps({
   controller: {type: Object, required: true}
 });
 
-const snapshot = ref(props.controller.getSnapshot());
+const snapshot = shallowRef(props.controller.getSnapshot());
 const mediaHost = ref();
 const i18n = createI18nAdapter();
 const languageVersion = ref(0);
@@ -24,7 +29,47 @@ function close() {
   props.controller.close();
 }
 
+const menuOpen = ref(false);
+const busy = ref(false);
+const story = computed(() => snapshot.value.story);
+const peer = computed(() => backend.peers.peek(snapshot.value.peerId));
+const liked = computed(() => backend.model.story.hasReaction(story.value));
+const incoming = computed(() => !backend.model.story.isOut(story.value));
+const isPublic = computed(() => backend.model.story.isPublic(story.value));
+const canShare = computed(() => isPublic.value && !backend.model.story.isNoForwards(story.value));
+const canCopy = computed(() => isPublic.value && backend.model.peer.activeUsernames(peer.value).length);
+
+async function act(action) {
+  menuOpen.value = false;
+  busy.value = true;
+  const {peerId, story} = snapshot.value;
+  try {
+    if(action === 'share') handleShareStory({peerId, story});
+    if(action === 'copy') {
+      await copyTextToClipboard(await backend.stories.exportStoryLink(peerId, story.id));
+      toastNew({langPackKey: 'LinkCopied'});
+    }
+    if(action === 'like') await backend.stories.setLiked({peerId, storyId: story.id, liked: !liked.value});
+    if(action === 'stealth') await showStoriesStealthModePopup({
+      onActivate: () => toastNew({langPackKey: 'Stories.StealthMode.Activated.Title'})
+    });
+  } catch{
+    toastNew({langPackKey: 'Error.AnError'});
+  } finally {
+    busy.value = false;
+  }
+}
+
 function onKeydown(event) {
+  if(PopupElement.getPopups(PopupElement).length) return;
+  if(menuOpen.value) {
+    if(event.key === 'Escape') {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      menuOpen.value = false;
+    }
+    return;
+  }
   props.controller.handleKeydown(event);
 }
 
@@ -80,8 +125,23 @@ onBeforeUnmount(() => {
       span.story-viewer-counter(data-testid="story-viewer-counter") {{ snapshot.index + 1 }} / {{ snapshot.total }}
       .story-viewer-actions
         button.story-viewer-action(v-if="snapshot.canEdit" type="button" data-testid="story-viewer-edit" @click="edit") {{ t('Edit') }}
-        button.story-viewer-action(v-if="snapshot.canViewers" type="button" data-testid="story-viewer-viewers" @click="props.controller.toggleViewers()") {{ t(snapshot.viewersVisible ? 'Close' : 'StoryViewers') }}
+        button.story-viewer-action(v-if="snapshot.canViewers" type="button" data-testid="story-viewer-viewers" @click="props.controller.toggleViewers()") {{ t(snapshot.viewersVisible ? 'Close' : 'StoryViewers') }} {{ snapshot.viewersCount }}
         button.story-viewer-action(v-if="snapshot.canViewers" type="button" data-testid="story-viewer-reactions" @click="props.controller.toggleReactions()") {{ t('Reactions') }}
+        button.story-viewer-close(
+          v-if="incoming && !snapshot.loading && !snapshot.error"
+          type="button" :aria-label="t(liked ? 'Story.Unlike' : 'Story.Like')" :aria-pressed="liked"
+          :disabled="busy" data-testid="story-like" @click="act('like')"
+        ) {{ liked ? '❤️' : '♡' }}
+        .story-menu(v-if="incoming || canShare || canCopy" @focusout="!$event.currentTarget.contains($event.relatedTarget) && (menuOpen = false)")
+          button.story-viewer-close(
+            type="button" :aria-label="t('More')" :aria-expanded="menuOpen"
+            :disabled="busy" data-testid="story-more" @click="menuOpen = !menuOpen"
+          )
+            Icon(name="more" size="lg")
+          .btn-menu.bottom-left.active(v-if="menuOpen" role="menu")
+            button.btn-menu-item(v-if="canShare" type="button" @click="act('share')") {{ t('Share') }}
+            button.btn-menu-item(v-if="canCopy" type="button" @click="act('copy')") {{ t('CopyLink') }}
+            button.btn-menu-item(v-if="incoming" type="button" @click="act('stealth')") {{ t('Stories.StealthMode.Title') }}
         button.story-viewer-close(type="button" :aria-label="t('Close')" data-testid="story-viewer-close" @click="close")
           Icon(name="close" size="lg")
     main.story-viewer-stage
@@ -181,10 +241,17 @@ onBeforeUnmount(() => {
   width: min(100%, var(--ds-size-1024));
   height: min(100%, var(--ds-size-960));
   grid-template-rows: auto minmax(0, 1fr);
-  padding: var(--ds-space-4) var(--ds-space-6) var(--ds-space-6);
+  padding: var(--ds-space-10) var(--ds-space-6) var(--ds-space-6);
+}
+
+.story-menu {
+  position: relative;
+  z-index: 4;
+  color: var(--primary-text-color);
 }
 
 .story-viewer-toolbar {
+  flex-wrap: wrap;
   display: flex;
   min-height: var(--ds-space-12);
   align-items: center;
@@ -211,6 +278,8 @@ onBeforeUnmount(() => {
 }
 
 .story-viewer-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
   display: flex;
   align-items: center;
   gap: var(--ds-space-2);

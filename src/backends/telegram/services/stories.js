@@ -27,6 +27,12 @@ function reactionPage({reactions, count, nextOffset}) {
 }
 
 export const storiesBindings = Object.freeze({
+  setLiked: ['appStoriesManager', 'sendReaction', ({peerId, storyId, liked}) => [
+    peerId, storyId, liked ? {_: 'reactionEmoji', emoticon: '❤'} : undefined
+  ]],
+  getViewCounts: ['appStoriesManager', 'getStoriesViews', undefined, views => views.map(view => view.views_count)],
+  incrementStoryViews: ['appStoriesManager', 'incrementStoryViews'],
+  exportStoryLink: ['appStoriesManager', 'exportStoryLink'],
   activateStealthMode: ['appStoriesManager', 'activateStealthMode'],
   deleteStories: ['appStoriesManager', 'deleteStories'],
   editStory: ['appStoriesManager', 'editStory'],

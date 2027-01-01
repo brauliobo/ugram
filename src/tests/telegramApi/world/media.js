@@ -584,6 +584,13 @@ export class MediaStore {
           photo
         };
       }
+      case 'inputMediaStory': {
+        const peer = this.world.peerFromInput(userId, inputMedia.peer, error);
+        const {record} = this.world.stories.store(peer);
+        const story = record.stories.find(item => item.id === inputMedia.id);
+        if(!story?.pFlags.public || story.pFlags.noforwards) throw error('MEDIA_INVALID');
+        return {_: 'messageMediaStory', pFlags: {}, peer, id: story.id};
+      }
       case 'inputMediaPhoto': {
         const record = this.photos.get(String(inputMedia.id?.id));
         if(!record || String(record.access_hash) !== String(inputMedia.id?.access_hash)) {

@@ -675,6 +675,7 @@ export const MODEL_SIGNATURES = {
     linkTarget: ['any'],
     linkParams: ['any'],
     kind: ['story?'],
+    hasReaction: ['story?'],
     isItem: ['story?'],
     isDeleted: ['story?'],
     isSkipped: ['story?'],
