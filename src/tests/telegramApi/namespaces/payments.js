@@ -1,5 +1,6 @@
 import {checkPassword} from '../world/srp';
 import {paymentsWorld, peerUser, peerUsersFor, starGiftView, starsAmount, tonAmount, transactionView} from '../world/payments';
+import {getGiftPaymentForm, payGiftForm} from './gifts';
 
 function paginate(items, offset, limit) {
   const start = offset ? Number(offset) : 0;
@@ -59,19 +60,6 @@ function starGiftOptionsSum(pw, invoice) {
 }
 
 export default {
-  'payments.getSavedStarGifts'({peer}, {world, me, error}) {
-    const target = world.peerFromInput(me, peer, error);
-    const user = target._ === 'peerUser' ? world.users.get(target.user_id) : undefined;
-    const gifts = user?.savedGifts || [];
-    return {
-      _: 'payments.savedStarGifts',
-      pFlags: {},
-      count: gifts.length,
-      gifts,
-      ...world.peersIn(me, target, gifts)
-    };
-  },
-
   'payments.getPremiumGiftCodeOptions'() {
     return [
       {_: 'premiumGiftCodeOption', pFlags: {}, users: 1, months: 3, currency: 'USD', amount: 1199},
@@ -422,6 +410,9 @@ export default {
       };
     }
 
+    const giftForm = getGiftPaymentForm(invoice, pw, {world, me, formId, error});
+    if(giftForm) return giftForm;
+
     throw error('INVOICE_INVALID');
   },
 
@@ -687,6 +678,9 @@ export default {
         ])
       };
     }
+
+    const giftResult = payGiftForm(form, pw, {world, me, server, error});
+    if(giftResult) return giftResult;
 
     throw error('INVOICE_INVALID');
   },

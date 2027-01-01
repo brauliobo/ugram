@@ -75,5 +75,19 @@ export const PAYMENT_ERRORS = {
   },
   'payments.getStarsTransactions': {
     PEER_ID_INVALID: 400
+  },
+  'payments.upgradeStarGift': {
+    STARGIFT_ALREADY_UPGRADED: 400,
+    STARGIFT_NOT_FOUND: 400
+  },
+  'payments.transferStarGift': {
+    STARGIFT_NOT_FOUND: 400,
+    STARGIFT_TRANSFER_TOO_EARLY_60: 400
+  },
+  'payments.getUniqueStarGift': {
+    STARGIFT_NOT_FOUND: 400
+  },
+  'payments.getStarGiftAuctionState': {
+    STARGIFT_NOT_FOUND: 400
   }
 };

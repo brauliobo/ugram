@@ -58,5 +58,12 @@ export default {
   'channels.deleteMessages'({channel, id}, context) {
     const {pts, ptsCount} = context.world.deleteFromChannel(channelOf(context, channel).id, id);
     return {_: 'messages.affectedMessages', pts, pts_count: ptsCount};
+  },
+
+  'channels.updateEmojiStatus'({channel, emoji_status}, context) {
+    const {world, me, server} = context;
+    const chat = channelOf(context, channel);
+    chat.emojiStatus = emoji_status;
+    return server.updates(me, [{_: 'updateChannel', channel_id: chat.id}]);
   }
 };

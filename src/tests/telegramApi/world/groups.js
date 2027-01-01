@@ -118,6 +118,7 @@ export function groupView(world, viewerId, chat, view) {
     },
     photo: chatPhotoView(chat.photo),
     ...(admin && {admin_rights: admin}),
+    ...(chat.emojiStatus && {emoji_status: chat.emojiStatus}),
     ...(chat.kind !== 'channel' && {default_banned_rights: chat.defaultRights}),
     ...(banned && {banned_rights: banned.rights}),
     ...(chat.paidMessageStars > 0 && {send_paid_messages_stars: chat.paidMessageStars})
@@ -191,6 +192,7 @@ export function fullFields(chat, viewerId) {
     ...common,
     ...(admin && chat.statsDc && {stats_dc: chat.statsDc}),
     participants_count: chat.members.size,
+    ...(chat.savedGifts?.length && {stargifts_count: chat.savedGifts.length}),
     pts: chat.pts,
     ...(chat.ttlPeriod !== undefined && {ttl_period: chat.ttlPeriod}),
     ...(chat.migratedFrom && {
