@@ -214,16 +214,14 @@ export default {
     return affected(context.world.read(context.me, peerOf(context, peer), max_id));
   },
 
-  'messages.getMessagesViews'({peer, id}, context) {
+  'messages.getMessagesViews'({peer, id, increment}, context) {
     const target = peerOf(context, peer);
-    return {
-      _: 'messages.messageViews',
-      views: id.map((msgId) => {
-        const message = context.world.message(context.me, target, msgId);
-        return {_: 'messageViews', pFlags: {}, ...(message?.post && {views: 1, forwards: 0})};
-      }),
-      chats: [],
-      users: []
-    };
+    const views = id.map((msgId) => {
+      const msg = context.world.message(context.me, target, msgId);
+      if(!msg?.post) return {_: 'messageViews', pFlags: {}};
+      const count = msg.views = (msg.views ?? 1) + (increment ? 1 : 0);
+      return {_: 'messageViews', pFlags: {}, views: count, forwards: msg.forwards ?? 0};
+    });
+    return {_: 'messages.messageViews', views, chats: [], users: []};
   }
 };

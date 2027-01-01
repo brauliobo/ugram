@@ -84,5 +84,23 @@ export default {
       usageLimit: params.usage_limit
     });
     return inviteView(invite);
+  },
+
+  'messages.getExportedChatInvites'({peer, admin_id, pFlags, limit = 50}, context) {
+    const {world, me, error} = context;
+    const chat = chatOf(context, peer);
+    if(!canAdminister(chat, me, 'invite_users')) {
+      throw error('CHAT_ADMIN_REQUIRED');
+    }
+    const adminId = userIdOf(context, admin_id);
+    const revoked = !!pFlags?.revoked;
+    const invites = (chat.invites ?? []).filter((invite) => invite.adminId === adminId && !!invite.revoked === revoked);
+    const slice = invites.slice(0, limit);
+    return {
+      _: 'messages.exportedChatInvites',
+      count: invites.length,
+      invites: slice.map(inviteView),
+      users: [...new Set(slice.map((invite) => invite.adminId))].map((id) => world.userView(me, id))
+    };
   }
 };

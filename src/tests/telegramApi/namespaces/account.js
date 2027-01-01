@@ -43,6 +43,14 @@ export default {
     };
   },
 
+  'account.getWebAuthorizations'() {
+    return {_: 'account.webAuthorizations', authorizations: [], users: []};
+  },
+
+  'account.getConnectedBots'() {
+    return {_: 'account.connectedBots', connected_bots: [], users: []};
+  },
+
   'account.getGlobalPrivacySettings'() {
     return {_: 'globalPrivacySettings', pFlags: {}};
   },

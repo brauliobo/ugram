@@ -397,6 +397,10 @@ export function starGiftView(gift) {
       availability_remains: gift.availabilityRemains,
       availability_total: gift.availabilityTotal
     }),
+    ...(gift.soldOut && {
+      first_sale_date: gift.firstSaleDate ?? 1700000000,
+      last_sale_date: gift.lastSaleDate ?? 1700001000
+    }),
     ...(gift.upgradeStars !== undefined && {upgrade_stars: gift.upgradeStars}),
     ...(gift.title && {title: gift.title})
   };
