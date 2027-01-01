@@ -331,24 +331,17 @@ export class PaymentsWorld {
   }
 
   addInvoiceMessage(botId, peer, options) {
-    const {
-      title,
-      description,
-      currency = 'USD',
-      prices,
-      test = true,
-      shippingAddressRequested = false,
-      buttonText = 'Pay'
-    } = options;
-    const totalAmount = prices.reduce((sum, item) => sum + Number(item.amount), 0);
+    const entry = this.createInvoiceEntry(botId, options);
+    const {currency, prices, pFlags} = entry.invoice;
+    const totalAmount = prices.reduce((sum, item) => sum + item.amount, 0);
     const media = {
       _: 'messageMediaInvoice',
       pFlags: {
-        ...(shippingAddressRequested && {shipping_address_requested: true}),
-        ...(test && {test: true})
+        ...(pFlags.shipping_address_requested && {shipping_address_requested: true}),
+        ...(pFlags.test && {test: true})
       },
-      title,
-      description,
+      title: entry.title,
+      description: entry.description,
       currency,
       total_amount: totalAmount,
       start_param: `inv_${this.nextId++}`
@@ -357,12 +350,12 @@ export class PaymentsWorld {
       _: 'replyInlineMarkup',
       rows: [{
         _: 'keyboardButtonRow',
-        buttons: [{_: 'keyboardButtonBuy', text: buttonText}]
+        buttons: [{_: 'keyboardButtonBuy', text: options.buttonText ?? 'Pay'}]
       }]
     };
     const sent = this.world.send(botId, peer, {media, replyMarkup});
     this.invoices.set(sent.message.uid, {
-      ...this.createInvoiceEntry(botId, options),
+      ...entry,
       peer: peer._ === 'peerUser' ? peerUser(botId) : peer
     });
     return sent.message;
