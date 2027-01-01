@@ -1,6 +1,6 @@
+import {MINIMAL_TGS} from '../world/reactions';
 import {stickersOf} from '../world/stickers';
 
-/** The sets every account has for animated emoji; this server holds no stickers in them. */
 const SYSTEM_SETS = [
   'inputStickerSetAnimatedEmoji',
   'inputStickerSetAnimatedEmojiAnimations',
@@ -77,6 +77,24 @@ export default {
     const documents = stickerset._ === 'inputStickerSetEmojiDefaultTopicIcons' && world.defaultTopicIcons ?
       world.defaultTopicIcons :
       [];
+    if(stickerset._ === 'inputStickerSetAnimatedEmoji') {
+      const doc = world.files.document({
+        mimeType: 'application/x-tgsticker',
+        bytes: MINIMAL_TGS,
+        attributes: [
+          {_: 'documentAttributeImageSize', w: 512, h: 512},
+          {_: 'documentAttributeSticker', pFlags: {}, alt: '🏠', stickerset: {_: 'inputStickerSetEmpty'}},
+          {_: 'documentAttributeFilename', file_name: 'AnimatedSticker.tgs'}
+        ]
+      });
+      return {
+        _: 'messages.stickerSet',
+        set: {_: 'stickerSet', pFlags: {}, id: index + 1, access_hash: index + 1, title: name, short_name: name, count: 1, hash: 0},
+        packs: [{_: 'stickerPack', emoticon: '🏠', documents: [doc.id]}],
+        keywords: [],
+        documents: [doc]
+      };
+    }
     return {
       _: 'messages.stickerSet',
       set: {_: 'stickerSet', pFlags: {}, id: index + 1, access_hash: index + 1, title: name, short_name: name, count: documents.length, hash: 0},
