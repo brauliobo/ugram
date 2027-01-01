@@ -78,6 +78,7 @@ export function createTelegramE2eManager(context) {
 
     const statusListeners = new Set();
     const failedListeners = new Set();
+    let groupState;
     let statusSnapshot = {verified: false, emojis: [], memberPeerIds: []};
 
     function setGroupCall(groupCall) {
@@ -120,8 +121,10 @@ export function createTelegramE2eManager(context) {
       if(closed) return;
       const hash = ev.status?.verification?.emojiHash;
       const emojis = hash ? emojiFingerprint(hash) : [];
-      const memberPeerIds = (ev.status?.groupState?.participants || []).map((p) => Number(p.userId));
+      groupState = ev.status?.groupState;
+      const memberPeerIds = (groupState?.participants || []).map((p) => Number(p.userId));
       statusSnapshot = {
+        canRemoveMembers: !!groupState?.participants.find((p) => p.userId === selfUserId)?.canRemoveUsers,
         verified: emojis.length > 0,
         emojis,
         memberPeerIds
@@ -222,6 +225,17 @@ export function createTelegramE2eManager(context) {
         if(nextCall) {
           setGroupCall(nextCall);
         }
+      },
+      async removeMember(peerId) {
+        const target = BigInt(peerId);
+        if(!statusSnapshot.canRemoveMembers || target === selfUserId || !statusSnapshot.memberPeerIds.includes(peerId)) {
+          throw new Error('Cannot remove this conference member');
+        }
+        const participants = groupState.participants.filter((participant) => participant.userId !== target);
+        const block = await worker.buildChangeStateBlock({newGroupState: {...groupState, participants}});
+        await callInvoke('appCallsManager', 'deleteConferenceCallParticipants', [{
+          call: currentRef, ids: [peerId], kick: true, block
+        }]);
       },
       getJoinArgs: joinBlock.getJoinArgs,
       handleChainBlocksPush: chainSync.handleChainBlocksPush,

@@ -398,12 +398,16 @@ export class AppGroupCallsManager extends AppManager {
     }
 
     // Persist the sender identity for plain group-call messages.
-    saveDefaultGroupCallSendAs(id, sendAsPeerId) {
+    async saveDefaultGroupCallSendAs(id, sendAsPeerId) {
         const sendAs = getPeerId(sendAsPeerId);
-        return this.apiManager.invokeApiSingle('phone.saveDefaultSendAs', {
+        const saved = await this.apiManager.invokeApiSingle('phone.saveDefaultSendAs', {
             call: this.getGroupCallInput(id),
             send_as: sendAs === this.appPeersManager.peerId ? this.appPeersManager.getInputPeerSelf() : this.appPeersManager.getInputPeerById(sendAs)
         });
+        if(!saved) throw new Error('Could not save call sender');
+        const call = this.getGroupCall(id);
+        call.default_send_as = this.appPeersManager.getOutputPeer(sendAs);
+        this.rootScope.dispatchEvent('group_call_update', call);
     }
 
     // Send text/entities over the server-backed group-call chat.

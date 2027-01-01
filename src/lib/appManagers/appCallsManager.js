@@ -1,3 +1,4 @@
+import getServerMessageId from '@appManagers/utils/messageId/getServerMessageId';
 import { getEnvironment } from '@environment/utils';
 import safeReplaceObject from '@helpers/object/safeReplaceObject';
 import { nextRandomUint } from '@helpers/random';
@@ -303,7 +304,7 @@ export class AppCallsManager extends AppManager {
     async declineConferenceCallInvite(msgId) {
         this.log('declineConferenceCallInvite', msgId);
         const updates = await this.apiManager.invokeApi('phone.declineConferenceCallInvite', {
-            msg_id: msgId
+            msg_id: getServerMessageId(msgId)
         });
         this.apiUpdatesManager.processUpdateMessage(updates);
         return updates;

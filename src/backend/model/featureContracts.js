@@ -110,7 +110,7 @@ export const FEATURE_MODEL = {
     peer: {
       false: ['hasPhoneCallsAvailable', 'hasPhoneCallsPrivate', 'hasVideoCallsAvailable', 'isCallRequestsDisabled']
     },
-    message: {false: ['isActionMissed', 'isActionVideo'], build: ['buildCallMedia']},
+    message: {false: ['isActionMissed', 'isActionVideo', 'isActiveConference'], build: ['buildCallMedia']},
     call: {
       false: [
         'isPhoneCall', 'isRequested', 'isAccepted', 'isDiscarded', 'isP2pAllowed', 'needsDebug',
@@ -130,7 +130,7 @@ export const FEATURE_MODEL = {
       ],
       undefined: [
         'groupCallKind', 'inputGroupCallAccessHash', 'participantsCount', 'recordingStartedAt', 'scheduledAt',
-        'messageSenderPeerId', 'groupCallStarsDetails', 'participantVideo', 'linkTarget'
+        'messageSenderPeerId', 'defaultSender', 'groupCallStarsDetails', 'participantVideo', 'linkTarget'
       ],
       build: ['cloneGroupCall', 'joinUrl']
     },

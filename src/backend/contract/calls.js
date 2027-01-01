@@ -20,6 +20,7 @@ export const callsContract = defineDomainContract({
     getCall: query({feature: 'calls.history'}),
     // Optional E2E verification & frame crypto
     getVerificationEmojis: query({feature: 'calls.e2e', description: 'Derive SAS verification emojis for an active call'}),
+    removeConferenceMember: command({feature: 'calls.e2e'}),
     openFrameCrypto: command({feature: 'calls.e2e', description: '[page] Open page-side conference E2E encryption session'}),
     // Group calls (core)
     createGroup: command({feature: 'calls.group', description: '[page] Create a group call or conference call'}),
@@ -42,6 +43,8 @@ export const callsContract = defineDomainContract({
     // Granular group sub-features
     getGroupCallJoinAs: query({feature: 'calls.group.joinAs'}),
     getPreferredGroupCallJoinAs: query({feature: 'calls.group.joinAs'}),
+    setGroupSender: command({feature: 'calls.group.messages'}),
+    declineConferenceInvite: command({feature: 'calls.e2e'}),
     saveDefaultGroupCallJoinAs: command({feature: 'calls.group.joinAs'}),
     exportGroupCallInvite: query({feature: 'calls.group.inviteLink'}),
     editGroupCallTitle: command({feature: 'calls.group.title'}),

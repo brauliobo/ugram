@@ -41,6 +41,7 @@ export default Object.freeze({
   isP2pAllowed: (call) => !!call?.pFlags?.p2p_allowed,
   needsDebug: (call) => !!call?.pFlags?.need_debug,
   isRecordVideoActive: (call) => !!call?.pFlags?.record_video_active,
+  defaultSender: (call) => refPeerId(call?.default_send_as),
   areMessagesEnabled: (call) => !!call?.pFlags?.messages_enabled,
   canChangeMessagesEnabled: (call) => !!call?.pFlags?.can_change_messages_enabled,
   isScheduleStartSubscribed: (call) => !!call?.pFlags?.schedule_start_subscribed,

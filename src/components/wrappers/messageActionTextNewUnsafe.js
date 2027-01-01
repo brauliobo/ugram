@@ -1,3 +1,4 @@
+import {toastNew} from '@components/toast';
 import indexOfAndSplice from '@helpers/array/indexOfAndSplice';
 import {formatTime, ONE_DAY} from '@helpers/date';
 import htmlToSpan from '@helpers/dom/htmlToSpan';
@@ -370,6 +371,27 @@ export default async function wrapMessageActionTextNewUnsafe(options) {
     return I18n.format(langPackKey, true, waited);
   }
   const res = _i18n(element, langPackKey, waited);
+  if(!noLinks && accountBackend.model.message.isActiveConference(action) &&
+    !accountBackend.model.message.isOut(message) && accountBackend.supports('calls.e2e')) {
+    const invitation = document.createElement('span');
+    const decline = document.createElement('button');
+    decline.type = 'button';
+    decline.className = 'btn-transparent anchor-decline-conference';
+    decline.append(i18n('Decline'));
+    decline.onclick = async(event) => {
+      event.stopPropagation();
+      decline.disabled = true;
+      try {
+        await accountBackend.calls.declineConferenceInvite(accountBackend.model.message.id(message));
+        invitation.replaceChildren(i18n('Chat.Service.ConferenceCall.Missed'));
+      } catch{
+        decline.disabled = false;
+        toastNew({langPackKey: 'Error.AnError'});
+      }
+    };
+    invitation.append(res, ' ', decline);
+    return invitation;
+  }
   if(icon) {
     icon.classList.add('message-action-icon');
     res.prepend(icon);

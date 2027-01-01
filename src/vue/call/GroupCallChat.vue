@@ -21,6 +21,31 @@ const messages = ref([]);
 const draft = ref('');
 const sending = ref(false);
 const canManage = ref(false);
+const senders = ref([]);
+const sender = ref(backend.model.call.defaultSender(props.instance.groupCall) || backend.session.peekMyId());
+
+async function loadSenders() {
+  const {peerIds} = await backend.calls.getGroupCallJoinAs(props.instance.chatId.toPeerId(true));
+  senders.value = peerIds;
+  if(peerIds.length > 1) await loadPeerTitle(sender.value);
+}
+
+async function chooseSender() {
+  try {
+    const {default: choose} = await import('@components/groupCall/joinAsPopup');
+    const selected = await choose({
+      peers: senders.value,
+      selectedPeerId: sender.value,
+      titleLangKey: 'VoiceChat.SendAs.Title',
+      aboutLangKey: 'VoiceChat.SendAs.About'
+    });
+    if(selected.remember) await backend.calls.setGroupSender(props.instance.id, selected.peerId);
+    sender.value = selected.peerId;
+    await loadPeerTitle(sender.value);
+  } catch(reason) {
+    if(reason) error.value = t('Error.AnError');
+  }
+}
 const error = ref('');
 const peerTitles = ref(new Map());
 const stars = ref();
@@ -156,6 +181,7 @@ async function send() {
     const amount = canSendStars.value ? Math.max(0, Number(starsAmount.value) || 0) : 0;
     const textWithEntities = backend.model.entity.createTextWithEntities(message, entities);
     await backend.calls.sendGroupCallMessage(props.instance.id, {
+      sendAsPeerId: senders.value.length > 1 ? sender.value : undefined,
       allowPaidStars: amount || undefined,
       message: textWithEntities
     });
@@ -208,6 +234,9 @@ onMounted(() => {
   lifecycle.onDispose(backend.events.on(BACKEND_EVENTS.GROUP_CALL_MESSAGES_DELETED, onDeleted));
   void load();
   void loadPermissions();
+  if(!isEncrypted.value && props.instance.chatId && backend.supports('calls.group.joinAs')) {
+    loadSenders().catch(() => error.value = t('Error.AnError'));
+  }
   void loadStars();
 });
 
@@ -248,6 +277,9 @@ section.group-call-chat(aria-label="Group call chat")
       button.btn-icon.group-call-chat__delete-all(v-if="canManage && !isEncrypted && backend.model.call.messageSenderPeerId(message)" type="button" :aria-label="t('VoiceChat.Chat.DeleteAll')" @click="deleteParticipantMessages(message)")
         Icon(name="delete")
   p.group-call-chat__error(v-if="error" role="alert") {{ error }}
+  button.group-call-chat__stars-toggle(v-if="senders.length > 1" type="button" @click="chooseSender" data-testid="call-sender")
+    Icon(name="user")
+    span {{ t('VoiceChat.SendAs.Title') }} {{ peerTitles.get(String(sender)) }}
   form.group-call-chat__composer(@submit.prevent="send")
     input(type="text" v-model="draft" :disabled="sending" :placeholder="t('VoiceChat.Chat.Placeholder')" :aria-label="t('VoiceChat.Chat.Placeholder')")
     input.group-call-chat__stars-input(v-if="canSendStars" type="number" min="0" step="1" inputmode="numeric" v-model="starsAmount" :disabled="sending" :placeholder="t('VoiceChat.Stars.Amount')" :aria-label="t('VoiceChat.Stars.Amount')")
