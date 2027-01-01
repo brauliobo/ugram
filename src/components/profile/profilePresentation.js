@@ -1,10 +1,11 @@
 import {getHexColorFromTelegramColor} from '@helpers/color';
-import {formatSystemDate, formatSystemTimestamp, getSystemDateTimeFormat} from '@helpers/date';
+import {ONE_DAY_MINUTES, ONE_WEEK_MINUTES, formatSystemDate, formatSystemTimestamp, getSystemDateTimeFormat} from '@helpers/date';
 import {isDeletedOrEmptyPeer} from '@helpers/isDeletedOrUnavailableError';
 import {
-  formatWorkHoursSummary,
-  timeStringToMinutes,
-  workHoursToDaysModel
+  BUSINESS_WEEKDAYS,
+  detectLocalTimezone,
+  minutesToTimeString,
+  timeStringToMinutes
 } from '@components/vueTabs/business/businessModel';
 import backend from '@backend';
 import {EmojiStatusKind, EntityKind, PeerStatusKind, SearchFilterKind} from '@backend/model';
@@ -85,11 +86,12 @@ export function isAnonymousPhoneNumber(phone, prefixes = ['888']) {
  * matching official Telegram clients (center_color inside -> edge_color outside).
  */
 export function getProfileHeaderStyle(peer) {
-  const emojiStatus = peer?.emoji_status;
+  const emojiStatus = backend.model.peer.emojiStatus(peer);
   if(backend.model.peer.emojiStatusKind(emojiStatus) !== EmojiStatusKind.COLLECTIBLE) return;
-  if(emojiStatus.center_color === undefined || emojiStatus.edge_color === undefined) return;
-  const center = getHexColorFromTelegramColor(emojiStatus.center_color);
-  const edge = getHexColorFromTelegramColor(emojiStatus.edge_color);
+  const colors = backend.model.gift.backdropColors(emojiStatus);
+  if(!colors || colors.center === undefined || colors.edge === undefined) return;
+  const center = getHexColorFromTelegramColor(colors.center);
+  const edge = getHexColorFromTelegramColor(colors.edge);
   return {
     background: `radial-gradient(farthest-side at 50% var(--profile-avatar-center-y, 92px), ${center}, ${edge})`
   };
@@ -101,13 +103,13 @@ export function getTelegramDcLocation(dcId) {
 
 export function resolveProfileDcId(peer, fullPeer) {
   const photo = backend.model.peer.photo(peer);
+  const photos = backend.model.peer.profilePhotos(fullPeer);
   if(backend.model.peer.isPhotoPersonal(photo)) {
-    return fullPeer?.profile_photo?.dc_id || fullPeer?.fallback_photo?.dc_id;
+    return backend.model.peer.dataCenterId(photos?.main) || backend.model.peer.dataCenterId(photos?.fallback);
   }
-  return photo?.dc_id ||
-    fullPeer?.chat_photo?.dc_id ||
-    fullPeer?.profile_photo?.dc_id ||
-    fullPeer?.fallback_photo?.dc_id;
+  return backend.model.peer.dataCenterId(photo) ||
+    backend.model.peer.dataCenterId(photos?.main) ||
+    backend.model.peer.dataCenterId(photos?.fallback);
 }
 
 export function formatProfilePeerDisplayId(numericId, peer) {
@@ -163,7 +165,7 @@ export function getProfileStatus(peer, fullPeer) {
   const isActiveChat = backend.model.peer.isChat(peer) && !backend.model.peer.isForbidden(peer);
   if(isActiveChannel || isActiveChat) {
     if(backend.model.peer.isDeactivated(peer)) return '';
-    const count = Number(fullPeer?.participants_count ?? peer.participants_count ?? 0);
+    const count = Number(backend.model.peer.reportedParticipantsCount(fullPeer) ?? backend.model.peer.reportedParticipantsCount(peer) ?? 0);
     if(!count || count <= 0) return '';
     const formattedCount = new Intl.NumberFormat().format(count);
     const isBroadcast = isActiveChannel && backend.model.peer.isBroadcast(peer);
@@ -171,7 +173,7 @@ export function getProfileStatus(peer, fullPeer) {
       return `${formattedCount} ${count === 1 ? 'subscriber' : 'subscribers'}`;
     }
     const base = `${formattedCount} ${count === 1 ? 'member' : 'members'}`;
-    const online = Number(fullPeer?.online_count ?? 0);
+    const online = Number(backend.model.peer.onlineCount(fullPeer) ?? 0);
     return online > 0 ? `${base}, ${new Intl.NumberFormat().format(online)} online` : base;
   }
   if(!backend.model.peer.isUser(peer)) return '';
@@ -188,7 +190,7 @@ export function getProfileStatus(peer, fullPeer) {
     case PeerStatusKind.LAST_MONTH:
       return 'last seen within a month';
     case PeerStatusKind.OFFLINE: {
-      const date = peer.status.was_online;
+      const date = backend.model.peer.lastSeenAt(peer);
       if(!date) return 'last seen a long time ago';
       return `last seen ${formatSystemTimestamp(date)}`;
     }
@@ -239,9 +241,10 @@ export function getProfilePinnedGifts(gifts) {
 
 export function getProfileStoryItems(peerStories) {
   const stories = peerStories?.stories || [];
+  const maxReadId = backend.model.story.maxReadId(peerStories) || peerStories?.maxReadId || 0;
   return stories.slice(-3).reverse().map((story) => ({
     id: story.id,
-    isUnread: story.id > (peerStories.max_read_id || peerStories.maxReadId || 0),
+    isUnread: story.id > maxReadId,
     media: story.media
   }));
 }
@@ -278,8 +281,8 @@ export function buildChatManagementSummary(peer, fullPeer) {
   const isLeft = backend.model.peer.isLeft(peer);
   const isKicked = backend.model.peer.isKicked(peer);
   const isDeactivated = backend.model.peer.isDeactivated(peer);
-  const participantsCount = Number(fullPeer?.participants_count ?? peer.participants_count ?? 0);
-  const adminsCount = Number(fullPeer?.admins_count ?? 0);
+  const participantsCount = Number(backend.model.peer.reportedParticipantsCount(fullPeer) ?? backend.model.peer.reportedParticipantsCount(peer) ?? 0);
+  const adminsCount = Number(backend.model.peer.adminsCount(fullPeer) ?? 0);
   const isAdmin = backend.model.peer.hasRights(peer, 'just_admin') || backend.model.peer.hasRights(peer, 'add_admins');
   const canManage = !isLeft && !isKicked && !isDeactivated && (
     isActiveChannel ?
@@ -335,14 +338,45 @@ export function getCurrentBusinessDayAndMinutes(timezoneId, now = new Date()) {
 }
 
 export function getProfileBusinessWorkHours(workHours, now = new Date()) {
-  if(!workHours?.weekly_open.length) {
+  const weekly = workHours?.weekly;
+  if(!weekly?.length) {
     return undefined;
   }
-  const model = workHoursToDaysModel(workHours);
-  if(!model.enabled) return undefined;
-  const summary = formatWorkHoursSummary(workHours);
-  const {dayIndex, minutes} = getCurrentBusinessDayAndMinutes(model.timezoneId, now);
-  const today = model.days[dayIndex];
+  const timezoneId = workHours.timezoneId || detectLocalTimezone();
+  const perDay = BUSINESS_WEEKDAYS.map((day) => ({
+    dayIndex: day.index,
+    key: day.key,
+    label: day.label,
+    short: day.short,
+    enabled: false,
+    intervals: []
+  }));
+  const openDays = new Set();
+  let totalMinutes = 0;
+  for(const {startMinute, endMinute} of weekly) {
+    if(endMinute < startMinute) {
+      continue;
+    }
+    const dayIndex = Math.max(0, Math.min(6, Math.floor((startMinute / ONE_DAY_MINUTES) % 7)));
+    const dayOffset = dayIndex * ONE_DAY_MINUTES;
+    const localStart = Math.max(0, Math.min(ONE_DAY_MINUTES - 1, startMinute - dayOffset));
+    const localEnd = Math.max(localStart + 1, Math.min(ONE_DAY_MINUTES - 1, endMinute - dayOffset));
+    perDay[dayIndex].enabled = true;
+    perDay[dayIndex].intervals.push({
+      start: minutesToTimeString(localStart),
+      end: minutesToTimeString(localEnd)
+    });
+    openDays.add(dayIndex);
+    totalMinutes += Math.max(0, endMinute - startMinute + 1);
+  }
+  for(const day of perDay) {
+    if(!day.intervals.length) {
+      day.intervals.push({start: '09:00', end: '17:00'});
+    }
+  }
+  const summary = totalMinutes >= ONE_WEEK_MINUTES - 7 ? '24/7' : `${openDays.size}/7 days`;
+  const {dayIndex, minutes} = getCurrentBusinessDayAndMinutes(timezoneId, now);
+  const today = perDay[dayIndex];
   const isOpenNow = Boolean(
     today?.enabled &&
     today.intervals.some((interval) => {
@@ -352,7 +386,7 @@ export function getProfileBusinessWorkHours(workHours, now = new Date()) {
     })
   );
   return {
-    days: model.days.map((day) => ({
+    days: perDay.map((day) => ({
       enabled: day.enabled,
       hours: day.enabled ? day.intervals.map((interval) => `${interval.start} – ${interval.end}`).join(', ') : '',
       isToday: day.dayIndex === dayIndex,
@@ -362,7 +396,7 @@ export function getProfileBusinessWorkHours(workHours, now = new Date()) {
     })),
     isOpenNow,
     summary,
-    timezoneId: model.timezoneId
+    timezoneId
   };
 }
 
@@ -429,7 +463,7 @@ export function buildProfileHeaderActions(snapshot) {
 
   if(isBroadcast) {
     const actions = [muteAction];
-    if(fullPeer?.linked_chat_id) {
+    if(backend.model.peer.linkedDiscussionPeerId(fullPeer)) {
       actions.push({
         action: 'openDiscussion',
         disabled: hasError || capabilities.discuss === false,
@@ -516,7 +550,7 @@ export function getRecommendedBotPeerId(bot) {
 }
 
 export function getRecommendedBotName(bot, fallbackLabel = '') {
-  const name = [bot?.first_name, bot?.last_name].filter(Boolean).join(' ');
+  const name = [backend.model.peer.firstName(bot), backend.model.peer.lastName(bot)].filter(Boolean).join(' ');
   return name || (bot?.username ? `@${bot.username}` : fallbackLabel);
 }
 

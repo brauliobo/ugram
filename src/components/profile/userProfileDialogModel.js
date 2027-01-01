@@ -1,15 +1,10 @@
-import {
-  formatWorkHoursSummary,
-  timeStringToMinutes,
-  workHoursToDaysModel
-} from '@components/vueTabs/business/businessModel';
 import backend from '@backend';
 import {isDeletedOrEmptyPeer} from '@helpers/isDeletedOrUnavailableError';
 import {appSettings as defaultAppSettings} from '@stores/appSettings';
 import {
   asProfileText,
-  getCurrentBusinessDayAndMinutes,
   getProfileBirthdayDetails,
+  getProfileBusinessWorkHours,
   getProfileHeaderStyle,
   getProfileMusicDetails,
   getProfilePeerIdDetails,
@@ -25,34 +20,7 @@ export const ProfileDialogSection = Object.freeze({
 });
 
 export function formatProfileBusinessWorkHours(workHours, now = new Date()) {
-  if(!workHours?.weekly_open.length) {
-    return undefined;
-  }
-  const model = workHoursToDaysModel(workHours);
-  if(!model.enabled) return undefined;
-  const summary = formatWorkHoursSummary(workHours);
-  const {dayIndex, minutes} = getCurrentBusinessDayAndMinutes(model.timezoneId, now);
-  const today = model.days[dayIndex];
-  const isOpenNow = Boolean(
-    today?.enabled &&
-    today.intervals.some((interval) => {
-      const start = timeStringToMinutes(interval.start, -1);
-      const end = timeStringToMinutes(interval.end, -1);
-      return start >= 0 && end >= start && minutes >= start && minutes <= end;
-    })
-  );
-  return {
-    days: model.days.map((day) => ({
-      enabled: day.enabled,
-      hours: day.enabled ? day.intervals.map((interval) => `${interval.start} – ${interval.end}`).join(', ') : '',
-      key: day.key,
-      label: day.label,
-      short: day.short
-    })),
-    isOpenNow,
-    summary,
-    timezoneId: model.timezoneId
-  };
+  return getProfileBusinessWorkHours(workHours, now);
 }
 
 export function getUserProfileDialogCapabilities({
@@ -96,7 +64,7 @@ export function getUserProfileDialogCapabilities({
 export function getUserProfileDialogEntries({fullUser, mediaCount}) {
   const storiesCount = fullUser?.stories?.stories?.length || 0;
   const hasPosts = storiesCount > 0 || backend.model.peer.hasStoriesPinnedAvailable(fullUser);
-  const commonGroupsCount = fullUser?.common_chats_count || 0;
+  const commonGroupsCount = backend.model.peer.commonChatsCount(fullUser) || 0;
 
   return [{
     count: storiesCount,
@@ -114,7 +82,8 @@ export function getUserProfileDialogEntries({fullUser, mediaCount}) {
 }
 
 export function getUserProfileDataCenter(user, fullUser) {
-  return fullUser?.profile_photo?.dc_id || user?.photo?.dc_id;
+  return backend.model.peer.dataCenterId(backend.model.peer.profilePhotos(fullUser)?.main) ||
+    backend.model.peer.dataCenterId(backend.model.peer.photo(user));
 }
 
 export function getUserProfileDialogSnapshot({
@@ -140,14 +109,15 @@ export function getUserProfileDialogSnapshot({
   const isUnavailable = !!(unavailable || deleted);
   const usernames = backend.model.peer.activeUsernames(user);
   const stories = getProfileStoryItems(fullUser?.stories);
-  const music = getProfileMusicDetails(fullUser?.saved_music);
+  const businessProfile = !isUnavailable ? backend.model.peer.businessProfile(fullUser) : undefined;
+  const music = getProfileMusicDetails(!isUnavailable ? backend.model.peer.savedMusic(fullUser) : undefined);
   const link = !isUnavailable && usernames[0] ? `t.me/${usernames[0]}` : undefined;
   return {
     about: isUnavailable ? '' : asProfileText(fullUser?.about),
     birthday: isUnavailable ? undefined : getProfileBirthdayDetails(fullUser?.birthday),
     bot: !isUnavailable && backend.model.peer.isBot(user),
-    botInfo: isUnavailable ? undefined : fullUser?.bot_info,
-    businessWorkHours: isUnavailable ? undefined : formatProfileBusinessWorkHours(fullUser?.business_work_hours),
+    botInfo: isUnavailable ? undefined : backend.model.peer.botInfos(fullUser)[0],
+    businessWorkHours: isUnavailable ? undefined : formatProfileBusinessWorkHours(businessProfile?.workHours),
     capabilities: getUserProfileDialogCapabilities({
       peerId,
       myId,
@@ -167,7 +137,7 @@ export function getUserProfileDialogSnapshot({
     isDeleted: deleted,
     isMe: isProfileSelf(peerId, myId),
     link,
-    location: isUnavailable ? undefined : (fullUser?.business_location?.address || fullUser?.location?.address),
+    location: isUnavailable ? undefined : (businessProfile?.location?.address || fullUser?.location?.address),
     music: isUnavailable ? undefined : music,
     muted: !!muted,
     name,
@@ -179,7 +149,7 @@ export function getUserProfileDialogSnapshot({
     phone: isUnavailable ? undefined : phone,
     pinnedGifts: isUnavailable ? [] : getProfilePinnedGifts(pinnedGifts ?? fullUser?.pinned_gifts),
     postsCount: isUnavailable ? 0 : (fullUser?.stories?.count || stories.length),
-    starsRating: isUnavailable ? undefined : fullUser?.stars_rating,
+    starsRating: isUnavailable ? undefined : backend.model.peer.starsRating(fullUser),
     status,
     stories: isUnavailable ? [] : stories,
     unavailable: isUnavailable,

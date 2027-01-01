@@ -21,7 +21,7 @@ function translate(key, args) {
   return i18nAdapter.t(key, args);
 }
 
-const isBotVerified = computed(() => Boolean(props.peer?.bot_verification_icon));
+const isBotVerified = computed(() => Boolean(backend.model.peer.verificationIconId(props.peer)));
 const isVerified = computed(() => backend.model.peer.isVerified(props.peer));
 const isPremium = computed(() => backend.model.peer.isPremium(props.peer));
 const isScam = computed(() => backend.model.peer.isScam(props.peer));

@@ -209,7 +209,7 @@ export function createPeerProfileModalActions({
       return appImManager.setInnerPeer({peerId});
     },
     openBotPrivacy: (botInfo) => {
-      const url = botInfo?.privacy_policy_url;
+      const url = backend.model.peer.botProfile(botInfo)?.privacyPolicyUrl;
       if(url) {
         safeWindowOpen(url);
       }
@@ -221,10 +221,9 @@ export function createPeerProfileModalActions({
       return appImManager.setInnerPeer({peerId: community.peerId});
     },
     openDiscussion: async(_value, profile) => {
-      const linkedChatId = profile?.fullPeer?.linked_chat_id;
-      if(!linkedChatId) return;
+      const targetPeerId = backend.model.peer.linkedDiscussionPeerId(profile?.fullPeer);
+      if(!targetPeerId) return;
       closeImmediate();
-      const targetPeerId = linkedChatId.toPeerId ? linkedChatId.toPeerId(true) : -Math.abs(Number(linkedChatId));
       const appImManager = await getAppImManager();
       return appImManager.setInnerPeer({peerId: targetPeerId});
     },
@@ -264,7 +263,7 @@ export function createPeerProfileModalActions({
       return openQrCodePopup(peerId);
     },
     rating: (_value, profile) => {
-      if(!profile?.fullPeer?.stars_rating) return;
+      if(!backend.model.peer.starsRating(profile?.fullPeer)) return;
       closeImmediate();
       return openStarsRatingPopup({user: profile.peer, userFull: profile.fullPeer});
     },

@@ -10,6 +10,7 @@ import Switch from '@/vue/common/inputs/Switch.vue';
 import PeerProfileAvatar from './PeerProfileAvatar.vue';
 import ProfileAboutText from './ProfileAboutText.vue';
 import ProfileBadges from './ProfileBadges.vue';
+import backend from '@backend';
 import {
   getProfileAboutLabelKey,
   getRecommendedBotName,
@@ -158,7 +159,7 @@ onBeforeUnmount(() => {
         h1.profile-name {{ displayName }}
         ProfileBadges(v-if="!isUnavailable" :peer="snapshot.peer" :t="t")
       p.profile-subtitle(v-if="displayStatus") {{ displayStatus }}
-      Button.profile-rating(v-if="snapshot.fullPeer?.stars_rating" variant="subtle" size="xs" icon="star" icon-size="sm" @click="runAction('rating')") {{ snapshot.fullPeer.stars_rating.level }}
+      Button.profile-rating(v-if="snapshot.starsRating" variant="subtle" size="xs" icon="star" icon-size="sm" @click="runAction('rating')") {{ snapshot.starsRating.level }}
     .profile-header-actions(v-if="!isUnavailable" data-testid="peer-profile-actions")
       Button.profile-primary-action(
         v-for="item in primaryHeaderActions"
@@ -414,15 +415,15 @@ onBeforeUnmount(() => {
     section.profile-section.profile-section-gifts(v-if="snapshot.pinnedGifts.length" data-testid="peer-profile-pinned-gifts")
       SectionHeader(variant="muted" uppercase :title="t('Profile.PinnedGifts')")
       .profile-pinned-gifts
-        button.profile-pinned-gift(v-for="gift in snapshot.pinnedGifts" :key="gift.saved?.msg_id || gift.id" type="button" :aria-label="`${t('Gift')} ${gift.id || ''}`" @click="runAction('openGift', gift)")
+        button.profile-pinned-gift(v-for="gift in snapshot.pinnedGifts" :key="backend.model.gift.savedDetails(gift.saved)?.messageId || gift.id" type="button" :aria-label="`${t('Gift')} ${gift.id || ''}`" @click="runAction('openGift', gift)")
           Icon(name="gift")
 
     section.profile-section.profile-section-bot(v-if="snapshot.botInfo || snapshot.bot")
-      Button.profile-row(v-if="snapshot.botInfo?.privacy_policy_url" variant="subtle" size="md" full-width @click="runAction('openBotPrivacy', snapshot.botInfo)")
+      Button.profile-row(v-if="backend.model.peer.botProfile(snapshot.botInfo)?.privacyPolicyUrl" variant="subtle" size="md" full-width @click="runAction('openBotPrivacy', snapshot.botInfo)")
         Icon.profile-row-icon(name="privacypolicy")
         span.profile-row-copy
           strong {{ t('BotPrivacyPolicy') }}
-      Button.profile-row(v-if="snapshot.botInfo?.menu_button" variant="subtle" size="md" full-width @click="runAction('openBotApp')")
+      Button.profile-row(v-if="backend.model.peer.botProfile(snapshot.botInfo)?.menuButton" variant="subtle" size="md" full-width @click="runAction('openBotApp')")
         Icon.profile-row-icon(name="bots")
         span.profile-row-copy
           strong {{ t('PeerInfo.AppFooter') }}

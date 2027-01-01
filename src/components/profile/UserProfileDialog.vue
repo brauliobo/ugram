@@ -75,7 +75,7 @@ const hasNavigationSection = computed(() => !!(
 ));
 
 const canLaunchBotApp = computed(() => Boolean(
-  snapshot.value.botInfo?.menu_button ||
+  backend.model.peer.botProfile(snapshot.value.botInfo)?.menuButton ||
   snapshot.value.botInfo?.main_app ||
   backend.model.peer.isBotHasMainApp(snapshot.value.user)
 ));
@@ -114,7 +114,7 @@ function storyKey(story) {
 }
 
 function giftKey(gift) {
-  return `gift:${gift?.saved?.msg_id || gift?.id}`;
+  return `gift:${backend.model.gift.savedDetails(gift?.saved)?.messageId || gift?.id}`;
 }
 
 function storyThumbUrl(story) {
@@ -127,11 +127,12 @@ function giftThumbUrl(gift) {
 
 function giftBackdropStyle(gift) {
   const backdrop = gift?.collectibleAttributes?.backdrop;
-  if(!backdrop || backdrop.center_color === undefined || backdrop.edge_color === undefined) {
+  const colors = backend.model.gift.backdropColors(backdrop);
+  if(!colors || colors.center === undefined || colors.edge === undefined) {
     return undefined;
   }
   return {
-    background: `radial-gradient(circle at center, ${rgbIntToHex(backdrop.center_color)}, ${rgbIntToHex(backdrop.edge_color)})`
+    background: `radial-gradient(circle at center, ${rgbIntToHex(colors.center)}, ${rgbIntToHex(colors.edge)})`
   };
 }
 
@@ -448,7 +449,7 @@ onBeforeUnmount(() => {
           .user-profile-dialog-title {{ snapshot.link }}
           .user-profile-dialog-subtitle {{ t('SetUrlPlaceholder') }}
         Icon(name="next")
-      Button.user-profile-dialog-row(v-if="snapshot.hasSavedMusic" variant="subtle" size="md" full-width test-id="user-profile-dialog-open-saved-music" @click="runAction('openSavedMusic', snapshot.fullUser?.saved_music)")
+      Button.user-profile-dialog-row(v-if="snapshot.hasSavedMusic" variant="subtle" size="md" full-width test-id="user-profile-dialog-open-saved-music" @click="runAction('openSavedMusic', backend.model.peer.savedMusic(snapshot.fullUser))")
         Icon(name="note")
         .user-profile-dialog-copy
           .user-profile-dialog-title {{ snapshot.music?.label || t('SavedMusic') }}
@@ -466,7 +467,7 @@ onBeforeUnmount(() => {
       .user-profile-dialog-gifts
         button.user-profile-dialog-gift(
           v-for="gift in snapshot.pinnedGifts"
-          :key="gift.saved?.msg_id || gift.id"
+          :key="backend.model.gift.savedDetails(gift.saved)?.messageId || gift.id"
           type="button"
           :style="giftBackdropStyle(gift)"
           :aria-label="`${t('Gift')} ${gift.id || ''}`"
@@ -481,7 +482,7 @@ onBeforeUnmount(() => {
           Icon(v-if="!giftThumbUrl(gift)" name="gift")
 
     section.user-profile-dialog-section(v-if="snapshot.botInfo || snapshot.bot")
-      Button.user-profile-dialog-row(v-if="snapshot.botInfo?.privacy_policy_url" variant="subtle" size="md" full-width @click="runAction('openBotPrivacy', snapshot.botInfo)")
+      Button.user-profile-dialog-row(v-if="backend.model.peer.botProfile(snapshot.botInfo)?.privacyPolicyUrl" variant="subtle" size="md" full-width @click="runAction('openBotPrivacy', snapshot.botInfo)")
         Icon(name="privacypolicy")
         .user-profile-dialog-copy
           .user-profile-dialog-title {{ t('BotPrivacyPolicy') }}

@@ -65,7 +65,7 @@ function resolveCachedUser(peerId) {
 
 async function openSavedMusicPlayback(peerId, savedMusic) {
   const doc = savedMusic ||
-    (await backend.profile.getProfileByPeerId(peerId).catch(() => undefined))?.saved_music;
+    backend.model.peer.savedMusic(await backend.profile.getProfileByPeerId(peerId).catch(() => undefined));
   if(backend.model.media.isDocument(doc) && doc?.id) {
     try {
       const [{default: appMediaPlaybackController}, peer] = await Promise.all([
@@ -106,7 +106,7 @@ async function openSavedMusicPlayback(peerId, savedMusic) {
 async function openBotMainApp(peerId, botInfo) {
   const user = resolveCachedUser(peerId);
   const botId = peerId?.toUserId?.() ?? peerId;
-  const menuButton = botInfo?.menu_button;
+  const menuButton = backend.model.peer.botProfile(botInfo)?.menuButton;
   const hasMenuWebApp = backend.model.keyboard.isBotMenuButton(menuButton) && !!menuButton.url;
   const hasMainApp = backend.model.peer.isBotHasMainApp(user) || !!botInfo?.main_app;
   if(typeof appImManager?.openWebApp === 'function' && (hasMenuWebApp || hasMainApp)) {
@@ -175,7 +175,10 @@ function createProductionActionController(peerId, close) {
       },
       openSection: (_peerId, section) => openProfileSection(peerId, section),
       openBotApp: (_peerId, botInfo) => openBotMainApp(peerId, botInfo),
-      openBotPrivacy: (_peerId, botInfo) => botInfo?.privacy_policy_url && safeWindowOpen(botInfo.privacy_policy_url),
+      openBotPrivacy: (_peerId, botInfo) => {
+        const url = backend.model.peer.botProfile(botInfo)?.privacyPolicyUrl;
+        return url && safeWindowOpen(url);
+      },
       openCommunity: (_peerId, community) => appImManager.setInnerPeer({peerId: community.peerId}),
       openAvatar: () => openAvatarPhotoViewer({peerId}),
       openGift: (_peerId, gift) => openPinnedGiftViewer({gift, peerId}),
@@ -189,7 +192,7 @@ function createProductionActionController(peerId, close) {
         return showMyQrCodePopup(peerId);
       },
       rating: async(_peerId, details) => {
-        if(!details?.userFull?.stars_rating) return;
+        if(!backend.model.peer.starsRating(details?.userFull)) return;
         const {default: showStarsRatingPopup} = await import('@components/popups/starsRating');
         return showStarsRatingPopup({user: details.user, userFull: details.userFull});
       },
@@ -244,7 +247,7 @@ export async function loadProductionUserProfileSnapshot(peerId, {
   const unavailable = isDeleted;
 
   let pinnedGifts;
-  if(!unavailable && fullUser?.stargifts_count > 0) {
+  if(!unavailable && backend.model.peer.giftsCount(fullUser) > 0) {
     try {
       pinnedGifts = await backend.payments.getPinnedGifts(peerId);
     } catch{
@@ -259,7 +262,7 @@ export async function loadProductionUserProfileSnapshot(peerId, {
   const muted = mutedResult.status === 'fulfilled' ? !!mutedResult.value : false;
 
   const username = !unavailable && user ? backend.model.peer.activeUsernames(user)[0] : undefined;
-  const personalChannelPeerId = !unavailable ? fullUser?.personal_channel_id?.toPeerId?.(true) : undefined;
+  const personalChannelPeerId = !unavailable ? backend.model.peer.personalChannel(fullUser)?.peerId : undefined;
   const personalChannelPeer = personalChannelPeerId && getCachedPeer(personalChannelPeerId);
   const name = isDeleted ?
     (getProfilePeerName(user) || translate('HiddenName')) :

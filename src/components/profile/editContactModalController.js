@@ -50,7 +50,7 @@ export function createEditContactModalController(options) {
     const validation = validateEditContactDraft(draft);
     const isDirty = !!data && isEditContactDirty(draft, data);
     const isNew = !!data?.isNew;
-    const hasPersonalPhoto = !!data?.fullUser?.personal_photo;
+    const hasPersonalPhoto = !!backend.model.peer.profilePhotos(data?.fullUser)?.personal;
     const showSharePhone = !!data && isNew && shouldSharePhone(data);
     const profileName = getUserFullName(data?.user);
     const phoneTitle = data?.user?.phone ? (formattedPhone || data.user.phone) : t('MobileHidden');
@@ -129,8 +129,8 @@ export function createEditContactModalController(options) {
         return false;
       }
       data = loaded;
-      firstName = loaded.user.first_name || '';
-      lastName = loaded.user.last_name || '';
+      firstName = backend.model.peer.firstName(loaded.user);
+      lastName = backend.model.peer.lastName(loaded.user);
       noteText = loaded.fullUser?.note?.text || '';
       formattedPhone = loaded.user.phone ? formatUserPhone(loaded.user.phone) : '';
       sharePhone = true;
@@ -176,7 +176,7 @@ export function createEditContactModalController(options) {
           if(!data || !backend.model.notification.isNotifyPeer(update.peer) || backend.model.peer.peerId(update.peer.peer) !== options.peerId) {
             return;
           }
-          const muted = await backend.account.isMuted(update.notify_settings);
+          const muted = await backend.account.isMuted(backend.model.notification.notifySettings(update));
           if(!lifecycle.disposed) {
             notificationsEnabled = !muted;
             emit();
