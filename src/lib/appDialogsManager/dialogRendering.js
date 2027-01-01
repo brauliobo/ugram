@@ -189,6 +189,9 @@ export const dialogRenderingMethods = {
     }
     const midtitle = document.createElement('div');
     midtitle.className = 'row-midtitle dialog-recent-topics';
+    if(line.dataset?.testid) {
+      midtitle.dataset.testid = line.dataset.testid;
+    }
     midtitle.replaceChildren(...line.childNodes);
     const previousSpan = dom.recentTopicsSpan;
     const previousMiddlewareHelper = dom.recentTopicsMiddlewareHelper;
@@ -437,7 +440,15 @@ export const dialogRenderingMethods = {
           const topics = getForumTopics(peerId);
           const localCount = topics.length ? readForumUnreadCount(topics) : {count: 0, hasUnmuted: false};
           void backend.forums.getUnreadCount(peerId, true).then((fresh) => {
-            if(!fresh || (fresh.count === localCount.count && fresh.hasUnmuted === localCount.hasUnmuted)) {
+            if(!fresh) {
+              return;
+            }
+            if(!topics.length && !dom.recentTopicsSpan && !dom.recentTopicsRefreshed && !isTopic && !mediaSizes.isLessThanFloatingLeftSidebar) {
+              dom.recentTopicsRefreshed = true;
+              void this.setLastMessageN({dialog, dialogElement, setUnread: true});
+              return;
+            }
+            if(fresh.count === localCount.count && fresh.hasUnmuted === localCount.hasUnmuted) {
               return;
             }
             this.setUnreadMessagesN({dialog, dialogElement, forumUnreadCount: fresh});

@@ -82,6 +82,10 @@ export default class DialogsContextMenu {
                 peerId: this.peerId,
                 topicId: this.threadId,
                 hidden: true
+            }).catch((error) => {
+                if(error?.type !== 'TOPIC_NOT_MODIFIED') {
+                    toastNew({langPackKey: 'Error.AnError'});
+                }
             });
         };
         this.onToggleTopicClick = () => {
@@ -89,6 +93,10 @@ export default class DialogsContextMenu {
                 peerId: this.peerId,
                 topicId: this.threadId,
                 closed: !backend.model.dialog.isClosed(this.dialog)
+            }).catch((error) => {
+                if(error?.type !== 'TOPIC_NOT_MODIFIED') {
+                    toastNew({langPackKey: 'Error.AnError'});
+                }
             });
         };
         this.onPinClick = () => {

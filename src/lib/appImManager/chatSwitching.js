@@ -625,7 +625,7 @@ export const chatSwitchingMethods = {
       }
     } else if(chatIndex > 0 && chat.peerId && !isSamePeer) {
       const spliced = this.chats.splice(1, this.chats.length - 1);
-      if(this.chat.peerId === peerId) {
+      if(this.isSamePeer(this.chat, options)) {
         this.spliceChats(0, true, true, spliced);
         this.closeFloatingLeftSidebar(animate);
         return;

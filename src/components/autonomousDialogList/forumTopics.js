@@ -123,12 +123,14 @@ export class AutonomousForumTopicList extends AutonomousDialogListBase {
                 }
                 const topics = result?.dialogs || [];
                 const nextKeys = new Set(topics.map((topic) => this.getDialogKey(topic)));
+                this.cursorFetcher.reset();
+                this.sortedList.totalCount = 0;
+                this.sortedList.updateTotalCount();
                 for(const existingKey of [...this.sortedList.getAllDialogElementsMap().keys()]) {
                     if(!nextKeys.has(existingKey)) {
                         this.sortedList.delete(existingKey, false);
                     }
                 }
-                this.cursorFetcher.reset();
                 if(topics.length) {
                     await this.reconcileFetchedDialogs(topics, result.count);
                 } else {

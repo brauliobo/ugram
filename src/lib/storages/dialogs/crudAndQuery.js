@@ -529,6 +529,11 @@ export const crudAndQueryMethods = {
     const isIconChanged = topic.icon_emoji_id !== oldTopic.icon_emoji_id;
     const isTitleChanged = topic.title !== oldTopic.title;
     const isChanged = isIconChanged || isTitleChanged;
+    if(isTitleChanged) {
+      this.getForumTopicsCache(peerId)?.index?.indexObject(threadId, topic.title);
+    }
+    this.mirrorDialogList?.('topics', `${peerId}_${threadId}`, topic);
+    this.flushMirroredDialogLists?.();
     if(isIconChanged) {
       this.rootScope.dispatchEvent('avatar_update', {peerId, threadId});
     }
@@ -655,11 +660,17 @@ export const crudAndQueryMethods = {
       limit,
       folderId: realFolderId,
       query,
-      offsetTopic: isForum || isBotforum ? curDialogStorage[curDialogStorage.length - 1] : undefined,
+      offsetTopic: (isForum || isBotforum) && (!query || offsetIndex !== undefined) ? curDialogStorage[curDialogStorage.length - 1] : undefined,
       excludeCommunityDialogs: filterType === FilterType.Folder && filterId === FOLDER_ID_ALL
     }).then((result) => {
       if(query) {
-        return this.getDialogs(Object.assign({}, options, {forceLocal: true, recursion: true}));
+        const searchResult = this.getDialogs(Object.assign({}, options, {forceLocal: true, recursion: true}));
+        const finishSearchResult = (res) => ({
+          ...res,
+          count: result.count,
+          isEnd: result.isEnd && res.dialogs[res.dialogs.length - 1] === this.cachedResults.dialogs[this.cachedResults.dialogs.length - 1]
+        });
+        return searchResult instanceof Promise ? searchResult.then(finishSearchResult) : finishSearchResult(searchResult);
       }
       const folder = this.getFolder(filterId);
       folder.count = result.count;

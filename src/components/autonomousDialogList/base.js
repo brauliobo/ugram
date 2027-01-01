@@ -348,6 +348,13 @@ export class AutonomousDialogListBase {
             this.sortedList.updateItems(indexUpdates);
         }
         if(dialogsToAdd.length) {
+            const tentativeLastIndex = dialogsToAdd.reduce((min, dialog) => {
+                const idx = backend.model.dialog.getIndex(dialog, this.indexKey);
+                return idx !== undefined && idx < min ? idx : min;
+            }, this.cursorFetcher?.cursor ?? Infinity);
+            if(tentativeLastIndex !== Infinity) {
+                this.cursorFetcher?.setCursor(tentativeLastIndex);
+            }
             await this.addDialogsToSortedList(dialogsToAdd, {
                 canFinish: () => !!this.sortedList
             });
@@ -360,9 +367,12 @@ export class AutonomousDialogListBase {
         const sortedItems = this.sortedList.getSortedItems();
         const last = sortedItems[sortedItems.length - 1];
         this.cursorFetcher?.setFetchedItemsCount(sortedItems.length);
-        this.cursorFetcher?.setNeededCount(Math.max(sortedItems.length, this.guessLoadCount()));
+        this.cursorFetcher?.setNeededCount(Math.max(this.cursorFetcher?.neededCount || 0, sortedItems.length, this.guessLoadCount()));
         if(last) {
             this.cursorFetcher?.setCursor(last.index);
+        }
+        if(this.cursorFetcher && sortedItems.length < this.cursorFetcher.neededCount) {
+            this.cursorFetcher.triggerFetching();
         }
     }
     async refreshFromStorage() {

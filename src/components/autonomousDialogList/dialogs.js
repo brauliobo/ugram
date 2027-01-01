@@ -215,11 +215,23 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
             (_b = (_a = this.appDialogsManager).processContact) === null || _b === void 0 ? void 0 : _b.call(_a, dialog.peerId);
         }));
         this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.DIALOG_UNREAD, ({ dialog }) => {
-            if (!backend.model.dialog.isDialog(dialog)) {
+            const isTopic = backend.model.dialog.isForumTopic(dialog);
+            if (!backend.model.dialog.isDialog(dialog) && !isTopic) {
                 return;
             }
             if (!this.isActive) {
                 this.needsRefreshOnActivate = true;
+                return;
+            }
+            if (isTopic) {
+                const dialogElement = this.getDialogElement(dialog.peerId);
+                if (dialogElement) {
+                    void backend.dialogs.getDialogOnly(dialog.peerId).then((parentDialog) => {
+                        if (parentDialog) {
+                            this.appDialogsManager.setLastMessageN({ dialog: parentDialog, dialogElement, setUnread: true });
+                        }
+                    });
+                }
                 return;
             }
             this.updateDialog(dialog);
