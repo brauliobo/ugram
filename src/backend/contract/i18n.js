@@ -7,6 +7,6 @@ export const i18nContract = defineDomainContract({
     getLangDifference: query({feature: 'i18n.remoteLangPack'}),
     getLangPack: query({feature: 'i18n.remoteLangPack'}),
     getLangStrings: query({feature: 'i18n.remoteLangPack'}),
-    getLanguages: query({feature: 'i18n.remoteLangPack'})
+    getLanguages: query({feature: 'i18n.remoteLangPack', returns: 'LanguageInfo[]'})
   }
 });

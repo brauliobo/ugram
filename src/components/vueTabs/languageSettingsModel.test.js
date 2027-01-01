@@ -20,9 +20,9 @@ describe('languageSettingsModel', () => {
     });
     it('maps the server catalog while preserving official metadata', () => {
         const options = createLanguageOptionsFromCatalog((key) => key, [
-            {lang_code: 'pt-br', name: 'Portuguese (Brazil)', native_name: 'Português (Brasil)', pFlags: {rtl: false, official: true}},
-            {lang_code: 'ar', name: 'Arabic', native_name: 'العربية', rtl: true},
-            {lang_code: 'pt-br', name: 'Duplicate', native_name: 'Duplicate'}
+            {code: 'pt-br', name: 'Portuguese (Brazil)', nativeName: 'Português (Brasil)', rtl: false, official: true},
+            {code: 'ar', name: 'Arabic', nativeName: 'العربية', rtl: true},
+            {code: 'pt-br', name: 'Duplicate', nativeName: 'Duplicate'}
         ]);
         expect(options).toEqual([
             {code: 'pt-br', name: 'Portuguese (Brazil)', nativeName: 'Português (Brasil)', rtl: false, official: true, beta: false, translationsUrl: undefined},
