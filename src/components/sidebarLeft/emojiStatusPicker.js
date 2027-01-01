@@ -6,6 +6,7 @@ import {EmoticonsDropdown} from '@components/emoticonsDropdown';
 import EmojiTab from '@components/emoticonsDropdown/tabs/emoji';
 import Icon, {getIconContent} from '@components/icon';
 import backend from '@backend';
+import {StickerSetRefKind} from '@backend/model';
 
 const openPickers = new WeakMap();
 
@@ -20,7 +21,7 @@ export function openEmojiStatusPicker(options) {
   const emojiTab = new EmojiTab({
     noRegularEmoji: true,
     mainSets: () => {
-      const defaultStatuses = backend.stickers.getLocalStickerSet('inputStickerSetEmojiDefaultStatuses')
+      const defaultStatuses = backend.stickers.getLocalStickerSet(StickerSetRefKind.EMOJI_DEFAULT_STATUSES)
         .then((stickerSet) => stickerSet.documents.map((doc) => doc.id));
 
       const convertEmojiStatuses = (emojiStatuses) => {

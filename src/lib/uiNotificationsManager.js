@@ -378,7 +378,7 @@ export class UiNotificationsManager {
         if ('story' in payload) {
             return this.buildStoryNotification(payload);
         }
-        if ('storyReaction' in payload) {
+        if (payload?.storyReaction) {
             return this.buildStoryReactionNotification(payload);
         }
         const { fwdCount, peerReaction, peerTypeNotifySettings, isOtherTabActive, accountNumber } = payload;

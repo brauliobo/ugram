@@ -12,6 +12,7 @@ import {
   getBotTitleText
 } from './helpers';
 import backend from '@backend';
+import {StickerSetRefKind} from '@backend/model';
 
 function waitPermissionPopup(popup) {
   return new Promise((resolve) => {
@@ -79,7 +80,7 @@ export function createPermissionsAndEmojiHandlers(webApp) {
       return;
     }
 
-    const defaultEmojis = await backend.stickers.getLocalStickerSet('inputStickerSetEmojiDefaultStatuses')
+    const defaultEmojis = await backend.stickers.getLocalStickerSet(StickerSetRefKind.EMOJI_DEFAULT_STATUSES)
       .catch(() => undefined);
     const popup = new PopupWebAppEmojiStatusAccess({
       botId: botPeerId,
