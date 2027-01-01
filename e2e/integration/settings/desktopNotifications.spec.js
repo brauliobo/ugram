@@ -45,9 +45,7 @@ test('shows desktop notifications with previews, avatars, mute, badge and favico
   await page.locator('.chatlist-chat', {hasText: 'Dave'}).click();
   await expect(page.locator('.chat.active .topbar .peer-title')).toHaveText('Dave');
 
-  const otherTab = await page.context().newPage();
-  await otherTab.goto('about:blank');
-  await otherTab.bringToFront();
+  await page.evaluate(() => window.dispatchEvent(new FocusEvent('blur')));
 
   // 1. Incoming private message from Bob (has profile photo downloaded via upload.getFile -> data: URL).
   world.send(bob.id, peerUser(alice), {text: 'Review the build'});
@@ -117,12 +115,11 @@ test('shows desktop notifications with previews, avatars, mute, badge and favico
   expect(afterNoPreview.notifications[3].body).toBe('New notification');
 
   // 7. Clicking the Team Room notification focuses back and opens Team Room chat, clearing pending notifications and favicon/title.
-  await otherTab.close();
   await page.evaluate(() => {
     const target = Notification.shown.find((n) => n.title === 'Bob @ Team Room');
     target.click();
   });
-  await page.bringToFront();
+  await page.evaluate(() => window.dispatchEvent(new FocusEvent('focus')));
 
   await expect(page.locator('.chat.active .topbar .peer-title')).toHaveText('Team Room');
   await expect(page.locator('.chat.active .bubble .translatable-message', {hasText: 'Deploy v2 now'})).toBeVisible();
