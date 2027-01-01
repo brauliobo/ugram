@@ -119,7 +119,9 @@ export const test = base.extend({
         }
       }
 
-      await page.goto(`${origin}?telegramApi=${bridge.port}`);
+      const url = `${origin}?telegramApi=${bridge.port}`;
+      await page.goto(url);
+      return url;
     });
     bridge.close();
   }

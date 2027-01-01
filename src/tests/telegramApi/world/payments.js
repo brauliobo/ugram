@@ -3,7 +3,6 @@ import {canAdminister} from './groups';
 
 const BASE_PIXEL_WEBP = 'UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA==';
 const fromBase64 = (data) => Uint8Array.from(atob(data), (char) => char.charCodeAt(0));
-const ledgers = new WeakMap();
 
 function starsAmount(amount) {
   return {_: 'starsAmount', amount: Number(amount), nanos: 0};
@@ -527,10 +526,10 @@ export class PaymentsWorld {
 }
 
 export function paymentsWorld(world) {
-  let instance = ledgers.get(world);
+  let instance = world._payments;
   if(!instance) {
     instance = new PaymentsWorld(world);
-    ledgers.set(world, instance);
+    world._payments = instance;
   }
   return instance;
 }
