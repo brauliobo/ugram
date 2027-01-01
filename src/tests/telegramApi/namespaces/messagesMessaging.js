@@ -79,11 +79,6 @@ export default {
     return {_: 'chatOnlines', onlines: chat ? chat.members.size : 1};
   },
 
-  'messages.hidePeerSettingsBar'({peer}, context) {
-    peerOf(context, peer);
-    return true;
-  },
-
   'messages.getMessageEditData'({peer, id}, context) {
     const target = peerOf(context, peer);
     const message = context.world.message(context.me, target, id);

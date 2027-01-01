@@ -70,7 +70,8 @@ export default {
     const target = dialogPeer(context, peer);
     const state = world.dialogState(me, target);
     const pinned = !!pFlags?.pinned;
-    if(pinned && !state.pinned && pinnedOrder(world, me, state.folderId).length >= MAX_PINNED_DIALOGS) {
+    const limit = state.folderId ? MAX_PINNED_DIALOGS : (world.appConfig?.dialogs_pinned_limit_default ?? MAX_PINNED_DIALOGS);
+    if(pinned && !state.pinned && pinnedOrder(world, me, state.folderId).length >= limit) {
       throw error('PINNED_DIALOGS_TOO_MUCH');
     }
     setPinned(world, me, target, pinned);

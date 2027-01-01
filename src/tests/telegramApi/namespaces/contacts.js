@@ -12,7 +12,7 @@ export default {
   },
 
   'contacts.search'({q = '', limit = 50, pFlags}, {world, me}) {
-    const query = q.trim().toLowerCase();
+    const query = q.trim().toLowerCase().replace(/^@/, '');
     const matches = (text) => !query || (text || '').toLowerCase().includes(query);
     const viewer = world.users.get(me);
     const myResults = [];
@@ -57,8 +57,12 @@ export default {
   },
 
   'contacts.resolveUsername'({username}, {world, me, error}) {
-    const clean = (username || '').replace(/^@/, '').toLowerCase();
-    const user = [...world.users.values()].find((candidate) => candidate.username?.toLowerCase() === clean);
+    const clean = (username || '').replace(/^@/, '');
+    if(!/^[a-zA-Z][\w]{4,31}$/.test(clean)) {
+      throw error('USERNAME_INVALID');
+    }
+    const cleanLower = clean.toLowerCase();
+    const user = [...world.users.values()].find((candidate) => candidate.username?.toLowerCase() === cleanLower);
     if(user) {
       return {
         _: 'contacts.resolvedPeer',
@@ -67,7 +71,7 @@ export default {
         users: [world.userView(me, user.id)]
       };
     }
-    const chat = [...world.chats.values()].find((candidate) => candidate.username?.toLowerCase() === clean);
+    const chat = [...world.chats.values()].find((candidate) => candidate.username?.toLowerCase() === cleanLower);
     if(chat) {
       return {
         _: 'contacts.resolvedPeer',
@@ -77,13 +81,5 @@ export default {
       };
     }
     throw error('USERNAME_NOT_OCCUPIED');
-  },
-
-  'contacts.block'({id}, {world, me, error}) {
-    const target = world.peerFromInput(me, id, error);
-    if(target.user_id) {
-      (world.users.get(me).blocked ??= new Set()).add(target.user_id);
-    }
-    return true;
   }
 };

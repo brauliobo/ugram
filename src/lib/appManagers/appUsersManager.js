@@ -327,6 +327,9 @@ export class AppUsersManager extends AppManager {
             }
         }
         this.checkPremium(user, oldUser);
+        if (user.pFlags.self) {
+            this.contactsIndex.indexObject(userId, this.getUserSearchText(userId));
+        }
         this.setUserToStateIfNeeded(user);
         const communityId = (_j = user.linked_community_id) === null || _j === void 0 ? void 0 : _j.toChatId();
         if (String(previousCommunityId || '') !== String(communityId || '')) {

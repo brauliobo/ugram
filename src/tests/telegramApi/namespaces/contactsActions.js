@@ -112,73 +112,11 @@ export default {
     };
   },
 
-  'contacts.search'({q = '', limit = 20}, {world, me}) {
-    const term = q.trim().toLowerCase().replace(/^@/, '');
-    const viewer = world.users.get(me);
-    const my_results = [];
-    const results = [];
-    for(const user of world.users.values()) {
-      if(user.id === me) continue;
-      const haystack = `${user.firstName || ''} ${user.lastName || ''} ${user.username || ''}`.toLowerCase();
-      if(!term || haystack.includes(term)) {
-        const peer = peerUser(user.id);
-        if(viewer.contacts.has(user.id)) my_results.push(peer);
-        else results.push(peer);
-      }
-    }
-    for(const chat of world.chats.values()) {
-      const haystack = `${chat.title || ''} ${chat.username || ''}`.toLowerCase();
-      if(!term || haystack.includes(term)) {
-        if(chat.members.has(me)) my_results.push(chat.peer);
-        else results.push(chat.peer);
-      }
-    }
-    const slicedMy = my_results.slice(0, limit);
-    const slicedRest = results.slice(0, limit);
-    return {
-      _: 'contacts.found',
-      my_results: slicedMy,
-      results: slicedRest,
-      ...world.peersIn(me, slicedMy, slicedRest)
-    };
-  },
-
   'messages.hidePeerSettingsBar'({peer}, context) {
     const {world, me, error} = context;
     const target = world.peerFromInput(me, peer, error);
     setPeerSettings(world, me, peerKey(target), {});
     return true;
-  },
-
-  'messages.getSponsoredMessages'() {
-    return {_: 'messages.sponsoredMessagesEmpty'};
-  },
-
-  'messages.getMessagesViews'({peer, id, increment}, context) {
-    const {world, me, error} = context;
-    const target = world.peerFromInput(me, peer, error);
-    const views = id.map((msgId) => {
-      const msg = world.message(me, target, msgId);
-      const count = msg ? (msg.views ?? 1) + (increment ? 1 : 0) : 0;
-      if(msg && increment) msg.views = count;
-      return {_: 'messageViews', pFlags: {}, views: count, forwards: 0};
-    });
-    return {
-      _: 'messages.messageViews',
-      views,
-      chats: [],
-      users: []
-    };
-  },
-
-  'stories.getPeerStories'({peer}, context) {
-    const {world, me, error} = context;
-    const target = world.peerFromInput(me, peer, error);
-    return {
-      _: 'stories.peerStories',
-      stories: {_: 'peerStories', pFlags: {}, peer: target, stories: []},
-      ...world.peersIn(me, target)
-    };
   },
 
   'account.getPrivacy'() {
@@ -187,23 +125,6 @@ export default {
       rules: [{_: 'privacyValueAllowAll'}],
       chats: [],
       users: []
-    };
-  },
-
-  'contacts.resolveUsername'({username}, {world, me, error}) {
-    const clean = (username || '').replace(/^@/, '');
-    if(!isValidUsernameFormat(clean)) {
-      throw error('USERNAME_INVALID');
-    }
-    const found = findByUsername(world, clean);
-    if(!found) {
-      throw error('USERNAME_NOT_OCCUPIED');
-    }
-    const peer = found.kind === 'user' ? peerUser(found.entity.id) : found.entity.peer;
-    return {
-      _: 'contacts.resolvedPeer',
-      peer,
-      ...world.peersIn(me, peer)
     };
   },
 
@@ -237,45 +158,6 @@ export default {
     return world.userView(me, me);
   },
 
-  'messages.getInlineBotResults'() {
-    return {
-      _: 'messages.botResults',
-      pFlags: {},
-      query_id: 1,
-      results: [],
-      cache_time: 60,
-      users: []
-    };
-  },
-
-  'messages.getEmojiGroups'() {
-    return {_: 'messages.emojiGroups', hash: 0, groups: []};
-  },
-
-  'messages.getEmojiStickerGroups'() {
-    return {_: 'messages.emojiGroups', hash: 0, groups: []};
-  },
-
-  'account.getWebAuthorizations'() {
-    return {_: 'account.webAuthorizations', authorizations: [], users: []};
-  },
-
-  'account.getConnectedBots'() {
-    return {_: 'account.connectedBots', connected_bots: [], users: []};
-  },
-
-  'payments.getStarsStatus'(params) {
-    return {
-      _: 'payments.starsStatus',
-      pFlags: {},
-      balance: params?.pFlags?.ton ?
-        {_: 'starsTonAmount', amount: 0} :
-        {_: 'starsAmount', amount: 0, nanos: 0},
-      chats: [],
-      users: []
-    };
-  },
-
   'account.getPaidMessagesRevenue'() {
     return {_: 'account.paidMessagesRevenue', stars_amount: 0};
   },
@@ -297,27 +179,6 @@ export default {
 
   'account.updateEmojiStatus'({emoji_status}, {world, me}) {
     world.users.get(me).emojiStatus = emoji_status;
-    return true;
-  },
-
-  'messages.toggleDialogPin'({peer: dialogPeer, pFlags}, {world, me, error}) {
-    const inputPeer = dialogPeer?._ === 'inputDialogPeer' ? dialogPeer.peer : dialogPeer;
-    const target = world.peerFromInput(me, inputPeer, error);
-    const state = world.dialogState(me, target);
-    const pinned = !!pFlags?.pinned;
-    if(pinned && !state.pinned) {
-      const limit = world.appConfig?.dialogs_pinned_limit_default ?? 5;
-      let count = 0;
-      for(const dialog of world.account(me).dialogs.values()) {
-        if(!dialog.folderId && dialog.pinned) {
-          count += 1;
-        }
-      }
-      if(count >= limit) {
-        throw error('PINNED_DIALOGS_TOO_MUCH');
-      }
-    }
-    state.pinned = pinned;
     return true;
   },
 

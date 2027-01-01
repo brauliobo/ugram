@@ -69,7 +69,7 @@ export class ApiManagerProxy extends MTProtoMessagePort {
     this.onLanguageChange = (language) => {
       rootScope.managers.all.networkerFactory.setLanguage(language);
       rootScope.managers.appAttachMenuBotsManager.onLanguageChange();
-      if(rootScope.myId && this.mirrors?.peers?.[rootScope.myId]) {
+      if(rootScope.myId && this.mirrors.peers[rootScope.myId]) {
         rootScope.managers.appUsersManager.indexMyself();
       }
     };
