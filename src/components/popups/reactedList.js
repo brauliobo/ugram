@@ -52,7 +52,7 @@ export async function processDialogElementForReaction({
     if(backend.model.reaction.isEmoji(reaction)) {
       const availableReaction = await backend.reactions.getReaction(reaction.emoticon);
       wrapSticker({
-        doc: availableReaction.static_icon,
+        doc: backend.model.reaction.assets(availableReaction)?.staticIcon,
         div: stickerContainer,
         width: 24,
         height: 24,
@@ -60,7 +60,7 @@ export async function processDialogElementForReaction({
       });
     } else if(backend.model.reaction.isCustomEmoji(reaction)) {
       stickerContainer.append(wrapCustomEmoji({
-        docIds: [reaction.document_id],
+        docIds: [backend.model.media.customEmojiId(reaction)],
         customEmojiSize: customMediaSize,
         middleware
       }));
@@ -294,10 +294,10 @@ export default class PopupReactedList extends VuePopupLifecycle {
   async fetchReactionDocument(reaction) {
     if(backend.model.reaction.isEmoji(reaction)) {
       const available = await backend.reactions.getReaction(reaction.emoticon);
-      return available?.static_icon;
+      return backend.model.reaction.assets(available)?.staticIcon;
     }
     if(backend.model.reaction.isCustomEmoji(reaction)) {
-      const [document] = await backend.stickers.getCustomEmojisByIds([reaction.document_id]);
+      const [document] = await backend.stickers.getCustomEmojisByIds([backend.model.media.customEmojiId(reaction)]);
       return document;
     }
   }

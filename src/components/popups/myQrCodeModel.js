@@ -69,7 +69,9 @@ export function pickThemeSettingsForBase(theme, baseTheme) {
   if(!theme?.settings?.length)
     return undefined;
   const targetKind = BASE_THEME_TO_KIND[baseTheme] || baseTheme;
-  return theme.settings.find((settings) => backend.model.wallpaper.baseThemeKind(settings.base_theme) === targetKind) || theme.settings[0];
+  return theme.settings.find((settings) => (
+    backend.model.wallpaper.baseThemeKind(backend.model.wallpaper.themeSettings(settings)?.baseTheme) === targetKind
+  )) || theme.settings[0];
 }
 
 export function darkenQrInkStops(stops) {

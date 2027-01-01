@@ -94,7 +94,7 @@ export default async function showForwardPopup(peerIdMids, _onSelect, noTopics, 
   const initialDropCaptions = defaultForwardMode === 'dropCaptions';
   const initialDropAuthor = initialDropCaptions || defaultForwardMode === 'hideSender';
 
-  const {message_length_max: MAX_MESSAGE_LENGTH} = await backend.session.getConfig();
+  const {messageLength: MAX_MESSAGE_LENGTH} = await backend.session.getLimits();
   const sendMenuMiddleware = getMiddleware();
   let handle;
   let sendMenu;

@@ -29,14 +29,16 @@ function normalizeSearchText(value) {
 function mapTopicDialog(topic, peerId, isMonoforum) {
   const threadId = topic.id ?? topic.peerId;
   const title = topicTitle(topic, `Topic ${threadId}`);
+  const topicIcon = backend.model.dialog.topicIcon(topic);
   return {
     key: `${peerId}_${threadId}`,
     id: threadId,
     peerId,
     threadId,
     title,
-    icon_color: topic.icon_color,
-    icon_emoji_id: topic.icon_emoji_id,
+    iconColor: topicIcon?.color,
+    iconEmojiId: topicIcon?.emojiId,
+    source: topic,
     isMonoforum,
     monoforumPeerId: isMonoforum ? topic.peerId : undefined
   };
@@ -123,12 +125,14 @@ export function createForwardPickerController(options) {
     }
     const cachedTopic = getForumTopic(peerId, selectedItem.threadId);
     if(cachedTopic) {
+      const topicIcon = backend.model.dialog.topicIcon(cachedTopic);
       return {
         id: cachedTopic.id ?? selectedItem.threadId,
         threadId: selectedItem.threadId,
         title: topicTitle(cachedTopic, `Topic ${selectedItem.threadId}`),
-        icon_color: cachedTopic.icon_color,
-        icon_emoji_id: cachedTopic.icon_emoji_id,
+        iconColor: topicIcon?.color,
+        iconEmojiId: topicIcon?.emojiId,
+        source: cachedTopic,
         isMonoforum: false,
         monoforumPeerId: undefined
       };
@@ -137,8 +141,9 @@ export function createForwardPickerController(options) {
       id: selectedItem.threadId,
       threadId: selectedItem.threadId,
       title: `Topic ${selectedItem.threadId}`,
-      icon_color: undefined,
-      icon_emoji_id: undefined,
+      iconColor: undefined,
+      iconEmojiId: undefined,
+      source: undefined,
       isMonoforum: false,
       monoforumPeerId: undefined
     };
@@ -396,8 +401,9 @@ export function createForwardPickerController(options) {
       id: topic.id ?? topic.threadId,
       threadId: topic.threadId,
       title: topic.title,
-      icon_color: topic.icon_color,
-      icon_emoji_id: topic.icon_emoji_id,
+      iconColor: topic.iconColor,
+      iconEmojiId: topic.iconEmojiId,
+      source: topic.source,
       isMonoforum: !!topic.isMonoforum,
       monoforumPeerId: topic.monoforumPeerId
     });

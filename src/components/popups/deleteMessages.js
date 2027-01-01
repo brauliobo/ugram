@@ -157,10 +157,11 @@ export default class PopupDeleteMessages {
                             !message.fwdFromId &&
                             (foundGiveaway = message.media);
                     });
-                    if (foundGiveaway && foundGiveaway.until_date >= tsNow(true)) {
+                    const untilDate = backend.model.media.giveawayDetails(foundGiveaway)?.untilDate;
+                    if (untilDate >= tsNow(true)) {
                         title = 'BoostingGiveawayDeleteMsgTitle';
                         description = 'BoostingGiveawayDeleteMsgText';
-                        descriptionArgs = [formatFullSentTime(foundGiveaway.until_date, undefined, true)];
+                        descriptionArgs = [formatFullSentTime(untilDate, undefined, true)];
                     }
                     buttons[0].callback = (e, checked) => callback(e, checked, true);
                 }

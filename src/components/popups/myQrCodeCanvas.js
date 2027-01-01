@@ -242,7 +242,7 @@ export function paintQrCard(options) {
       layout.qrSize
     );
   }
-  const text = username ? `@${username.toUpperCase()}` : peer.first_name || peer.title || '';
+  const text = username ? `@${username.toUpperCase()}` : backend.model.peer.firstName(peer) || backend.model.peer.title(peer) || '';
   if(!text)
     return;
   context.save();

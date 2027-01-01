@@ -44,7 +44,7 @@ async function getCommunityModerateOptions(peerId) {
   return {
     communityId,
     communityChatsCount: backend.model.peer.fullKind(communityFull) === PeerFullKind.COMMUNITY ?
-      communityFull.linked_peers.length :
+      backend.model.peer.communityLinkedPeers(communityFull).length :
       undefined
   };
 }
@@ -234,7 +234,7 @@ export default class PopupDeleteMegagroupMessages extends PopupElement {
     if(participantPeerId.isAnyChat()) {
       const participantFull = await backend.profile.getChatFull(participantPeerId.toChatId())
         .catch(() => undefined);
-      if(participantFull?.linked_chat_id === chatId) {
+      if(backend.model.peer.linkedDiscussionPeerId(participantFull) === peerId) {
         return getNoModerateOptions();
       }
     }

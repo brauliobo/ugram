@@ -111,10 +111,10 @@ export function filterMessagesByThread(messages, threadId) {
   return messages.filter((message) => {
     if(!message) return false;
     if(Number(message.id) === normalizedThreadId) return true;
-    const replyTo = message.reply_to;
-    if(!replyTo) return false;
-    if(Number(replyTo.reply_to_top_id) === normalizedThreadId) return true;
-    if(backend.model.message.isForumTopicReply(replyTo) && Number(replyTo.reply_to_msg_id) === normalizedThreadId) return true;
+    const replyInfo = backend.model.message.replyInfo(message);
+    if(!replyInfo) return false;
+    if(Number(replyInfo.topId) === normalizedThreadId) return true;
+    if(backend.model.message.isForumTopicReply(message) && Number(replyInfo.messageId) === normalizedThreadId) return true;
     return false;
   });
 }
@@ -140,7 +140,7 @@ export function extractMediaMetadata(message, mediaOptions = DEFAULT_MEDIA_OPTIO
 
 export function normalizeExportMessage(message, mediaOptions = DEFAULT_MEDIA_OPTIONS) {
   const date = Number(message?.date || 0);
-  const fromId = message?.from_id?.user_id || message?.from_id?.channel_id || message?.from_id?.chat_id || message?.fromId;
+  const fromId = backend.model.message.senderPeerId(message);
   const media = extractMediaMetadata(message, mediaOptions);
   const entry = {
     id: message?.id,
@@ -309,7 +309,7 @@ async function resolveAccountPeerTargets(state, explicitPeerIds) {
     const dialogs = Array.isArray(result) ? result : (result?.dialogs || []);
     const targets = [];
     for(const dialog of dialogs) {
-      const peerId = dialog?.peerId ?? dialog?.peer?.user_id ?? dialog?.peer?.chat_id ?? dialog?.peer?.channel_id;
+      const peerId = dialog?.peerId ?? backend.model.peer.peerId(dialog?.peer);
       if(peerId === undefined || peerId === null) continue;
       targets.push({peerId, title: dialog?.title || String(peerId)});
     }

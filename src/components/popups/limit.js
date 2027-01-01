@@ -4,6 +4,14 @@ import LimitLine from '@components/limit';
 import PopupPremium from '@components/popups/premium';
 import '@components/popups/limit.scss';
 import backend from '@backend';
+const LIMIT_KEY_MAP = {
+    pin: 'pinnedDialogs',
+    folders: 'folders',
+    folderPeers: 'chatsPerFolder',
+    chatlistInvites: 'folderInviteLinks',
+    savedPin: 'pinnedSavedDialogs',
+    channels: 'joinedChannels'
+};
 const a = {
     pin: {
         title: 'LimitReached',
@@ -101,10 +109,14 @@ export default async function showLimitPopup(type, popupRef) {
         //   chatlistInvites: 'double_limits'
         // };
         const feature = 'double_limits';
-        const [appConfig, limit, limitPremium] = await Promise.all([
+        const limitKey = LIMIT_KEY_MAP[type];
+        const [appConfig, defaultLimits, premiumLimits] = await Promise.all([
             backend.session.getAppConfig(),
-            ...[false, true].map((v) => backend.session.getLimit(type, v))
+            backend.session.getLimits({premium: false}),
+            backend.session.getLimits({premium: true})
         ]);
+        const limit = defaultLimits?.[limitKey];
+        const limitPremium = premiumLimits?.[limitKey];
         const isLocked = appConfig.premium_purchase_blocked;
         const popup = new P({
             isPremium: isLocked ? undefined : backend.session.peekPremium(),

@@ -116,7 +116,7 @@ export function createChatPreviewSession({backgroundHost, chatHost, controller, 
       getCachedDialog(options.peerId) :
       undefined;
     if(cachedDialog) {
-      const initialUnread = !!(cachedDialog.unread_count || backend.model.dialog.isUnreadMark(cachedDialog));
+      const initialUnread = !!(backend.model.dialog.unreadCount(cachedDialog) || backend.model.dialog.isUnreadMark(cachedDialog));
       setLabel(initialUnread ? 'MarkAsRead' : 'MarkAsUnread');
     }
     void refresh();

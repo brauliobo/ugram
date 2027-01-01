@@ -12,6 +12,7 @@ export default async function showStoriesStealthModePopup(props = {}) {
   const appConfig = useAppConfig();
   const isPremium = usePremium();
   const stealthMode = await backend.stories.getStealthMode();
+  const stealth = backend.model.story.stealthMode(stealthMode);
 
   const popup = new PopupElement('popup-feature-details popup-stories-stealth-mode', {
     closable: false,
@@ -30,12 +31,12 @@ export default async function showStoriesStealthModePopup(props = {}) {
       isPremium: !!isPremium(),
       pastPeriod: appConfig.stories_stealth_past_period,
       futurePeriod: appConfig.stories_stealth_future_period,
-      cooldownUntilDate: stealthMode.cooldown_until_date || 0,
+      cooldownUntilDate: stealth?.cooldownUntil || 0,
       onUnlock: () => {
         PopupPremium.show({feature: 'stories'});
       },
       onActivate: async() => {
-        const needToActivate = (stealthMode.active_until_date || 0) <= tsNow(true);
+        const needToActivate = (stealth?.activeUntil || 0) <= tsNow(true);
         if(needToActivate) {
           await backend.stories.activateStealthMode();
         }

@@ -6,7 +6,7 @@ export const REACTED_LIST_READ = 'read';
 export function reactedListReactionKey(reaction) {
   if(!reaction) return 'read';
   if(backend.model.reaction.isEmoji(reaction)) return `emoji:${reaction.emoticon}`;
-  if(backend.model.reaction.isCustomEmoji(reaction)) return `custom:${String(reaction.document_id)}`;
+  if(backend.model.reaction.isCustomEmoji(reaction)) return `custom:${String(backend.model.media.customEmojiId(reaction))}`;
   return String(backend.model.reaction.kind(reaction));
 }
 

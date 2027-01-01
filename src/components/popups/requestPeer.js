@@ -14,7 +14,7 @@ import { RequestPeerKind } from '@backend/model';
 // by the caller — this only covers the user/group/channel selection flow.
 export default async function selectRequestPeers({ button, requestingPeerId }) {
     
-        const peerType = button.peer_type;
+        const {peerType, maxQuantity} = backend.model.keyboard.buttonDetails(button) || {};
         const peerTypeKind = backend.model.keyboard.requestPeerKind(peerType);
         if (peerTypeKind === RequestPeerKind.CREATE_BOT) {
             throw new Error('REQUEST_PEER_CREATE_BOT_UNSUPPORTED');
@@ -45,6 +45,7 @@ export default async function selectRequestPeers({ button, requestingPeerId }) {
                 const messagesChats = await backend.contacts.getCommonChats({peerId: requestingPeerId, limit: 100});
                 commonChatIds = messagesChats.chats.map((chat) => chat.id);
             }
+            const rules = backend.model.keyboard.requestPeerRules(peerType);
             filterPeerTypeBy = (peer) => {
                 if (backend.model.peer.isForbidden(peer) || (!backend.model.peer.isChannel(peer) && (isRequestingChannel ? true : !backend.model.peer.isChat(peer)))) {
                     return false;
@@ -55,15 +56,15 @@ export default async function selectRequestPeers({ button, requestingPeerId }) {
                 if (backend.model.keyboard.isRequestPeerCreatorOnly(peerType) && !backend.model.peer.isCreator(peer)) {
                     return false;
                 }
-                if (peerType.has_username !== undefined && !!backend.model.peer.activeUsernames(peer)[0] !== !!peerType.has_username) {
+                if (rules?.hasUsername !== undefined && !!backend.model.peer.activeUsernames(peer)[0] !== !!rules.hasUsername) {
                     return false;
                 }
                 if (peerType.forum !== undefined &&
                     peerType.forum !== backend.model.peer.isForum(peer)) {
                     return false;
                 }
-                if (peerType.user_admin_rights) {
-                    for (const action of backend.model.peer.adminRightsKeys(peerType.user_admin_rights)) {
+                if (rules?.userAdminRights) {
+                    for (const action of backend.model.peer.adminRightsKeys(rules.userAdminRights)) {
                         if (!backend.model.peer.hasRights(peer, action)) {
                             return false;
                         }
@@ -81,12 +82,12 @@ export default async function selectRequestPeers({ button, requestingPeerId }) {
             peerType: _peerType,
             filterPeerTypeBy,
             multiSelect: true,
-            limit: button.max_quantity,
+            limit: maxQuantity,
             limitCallback: () => {
                 toastNew({
                     langPackKey: 'RequestPeer.MultipleLimit',
                     langPackArguments: [
-                        i18n(isRequestingUser ? 'RequestPeer.MultipleLimit.Users' : (isRequestingChannel ? 'RequestPeer.MultipleLimit.Channels' : 'RequestPeer.MultipleLimit.Groups'), [button.max_quantity])
+                        i18n(isRequestingUser ? 'RequestPeer.MultipleLimit.Users' : (isRequestingChannel ? 'RequestPeer.MultipleLimit.Channels' : 'RequestPeer.MultipleLimit.Groups'), [maxQuantity])
                     ]
                 });
             },

@@ -59,17 +59,16 @@ export async function wrapChatInviteTitle(chatInvite, middleware) {
     
 }
 export async function wrapChatInviteAvatar(chatInvite, middleware, size) {
-    
-        var _a;
+        const isSubscribed = !!backend.model.chatInvite.linkDetails(chatInvite)?.subscription;
         const avatarElem = avatarNew({
             middleware,
             size,
             isDialog: false,
-            isSubscribed: !!chatInvite.subscription_pricing || undefined
+            isSubscribed: isSubscribed || undefined
         });
         if (backend.model.media.isPhoto(chatInvite.photo)) {
             await wrapPhotoToAvatar(avatarElem, chatInvite.photo);
-            if (chatInvite.subscription_pricing) {
+            if (isSubscribed) {
                 avatarElem.setIsSubscribed(true);
             }
         }
@@ -165,7 +164,7 @@ export default class PopupJoinChatInvite extends PopupPeer {
                 this.description = undefined;
             }
             const isBroadcast = backend.model.chatInvite.isBroadcast(chatInvite);
-            const peopleCount = i18n(isBroadcast ? 'Subscribers' : 'Members', [numberThousandSplitter(chatInvite.participants_count)]);
+            const peopleCount = i18n(isBroadcast ? 'Subscribers' : 'Members', [numberThousandSplitter(backend.model.chatInvite.participantsCount(chatInvite))]);
             peopleCount.classList.add('chat-participants-count');
             this.body.append(...[avatarElem.node, title, peopleCount, this.description].filter(Boolean));
             if (backend.model.chatInvite.isRequestNeeded(chatInvite)) {

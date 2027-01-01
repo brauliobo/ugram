@@ -84,9 +84,9 @@ const updateButton = () => {
   if(sets.length === 1) {
     const firstSet = sets[0];
     buttonAppend = i18n(isEmojis ? 'EmojiCount' : 'Stickers', [firstSet.count]);
-    add = !firstSet.installed_date;
+    add = !backend.model.media.stickerSetDetails(firstSet)?.installedDate;
   } else {
-    const installed = sets.filter((set) => set.installed_date);
+    const installed = sets.filter((set) => backend.model.media.stickerSetDetails(set)?.installedDate);
     let count;
     if(sets.length === installed.length) {
       add = false;
@@ -105,7 +105,7 @@ const onStickerSetUpdate = (set) => {
   const idx = sets.findIndex((s) => s.id === set.id);
   if(idx === -1) return;
   sets[idx] = set;
-  updateAddedMap[set.id]?.(!!set.installed_date);
+  updateAddedMap[set.id]?.(!!backend.model.media.stickerSetDetails(set)?.installedDate);
   updateButton();
 };
 
@@ -124,7 +124,7 @@ const createStickerSetElements = (set) => {
       headerRow.buttonRight.replaceChildren(i18n(added ? 'Stickers.SearchAdded' : 'Stickers.SearchAdd'));
       headerRow.buttonRight.classList.toggle('active', added);
     };
-    setUpdateAdded(!!set.installed_date);
+    setUpdateAdded(!!backend.model.media.stickerSetDetails(set)?.installedDate);
     container.append(headerRow.container);
   }
   const itemsContainer = document.createElement('div');
@@ -271,7 +271,7 @@ const loadStickerSet = async() => {
       text: 'CopyLink',
       onClick: () => {
         const prefix = `https://t.me/${isEmojis ? 'addemoji' : 'addstickers'}/`;
-        const text = rawSets.map((set) => prefix + set.set.short_name).join('\n');
+        const text = rawSets.map((set) => prefix + backend.model.media.stickerSetDetails(set.set)?.shortName).join('\n');
         copyTextToClipboard(text);
       }
     }];

@@ -1,3 +1,5 @@
+import backend from '@backend';
+
 export const CHAT_PREVIEW_WIDTH = 432;
 export const CHAT_PREVIEW_HEIGHT = 540;
 export const CHAT_PREVIEW_MARGIN = 8;
@@ -72,7 +74,7 @@ export function applyChatPreviewGeometry(container, geometry) {
 export function resolveChatPreviewBackground(fullPeer, accountThemes) {
   if(!fullPeer) return {};
   let wallPaper = fullPeer.wallpaper;
-  const emoticon = fullPeer.theme_emoticon || fullPeer.theme?.emoticon || wallPaper?.settings?.emoticon;
+  const emoticon = backend.model.peer.chatThemeEmoji(fullPeer) || fullPeer.theme?.emoticon || wallPaper?.settings?.emoticon;
   const theme = emoticon && accountThemes?.themes?.find((candidate) => candidate.emoticon === emoticon);
   if(theme) wallPaper = undefined;
   return {theme, wallPaper};
@@ -83,8 +85,9 @@ export function getChatPreviewUnreadAction({dialog, isUnread, monoforumThreadId,
     return {method: 'markDialogUnread', params: {peerId, monoforumThreadId, read: isUnread}};
   }
   if(isUnread && !threadId) return {method: 'markDialogUnread', params: {peerId, read: true}};
-  if(isUnread && dialog?.top_message) {
-    return {method: 'readHistory', params: {peerId, maxId: dialog.top_message, threadId}};
+  const topMessageId = backend.model.dialog.topMessageId(dialog);
+  if(isUnread && topMessageId) {
+    return {method: 'readHistory', params: {peerId, maxId: topMessageId, threadId}};
   }
   if(!isUnread && !threadId) return {method: 'markDialogUnread', params: {peerId}};
 }

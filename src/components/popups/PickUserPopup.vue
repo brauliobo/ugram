@@ -385,7 +385,7 @@ onBeforeUnmount(() => {
               )
               TopicIcon.popup-forward-avatar-topic-glyph(
                 v-else=""
-                :topic="row.selectedTopic"
+                :topic="row.selectedTopic.source"
                 :middleware="controller.middleware"
               )
             CheckCircle.popup-forward-selection(v-if="row.selected" checked size="md")
@@ -434,7 +434,7 @@ onBeforeUnmount(() => {
               )
               TopicIcon.popup-forward-avatar-topic-glyph(
                 v-else=""
-                :topic="row.selectedTopic"
+                :topic="row.selectedTopic.source"
                 :middleware="controller.middleware"
               )
             CheckCircle.popup-forward-selection(v-if="row.selected" checked size="md")
@@ -469,7 +469,7 @@ onBeforeUnmount(() => {
         )
         TopicIcon.popup-forward-topic-icon(
           v-else=""
-          :topic="topic"
+          :topic="topic.source"
           :middleware="controller.middleware"
         )
         span.popup-forward-topic-title {{ topic.title }}
@@ -500,7 +500,7 @@ onBeforeUnmount(() => {
         )
         TopicIcon.popup-forward-topic-icon(
           v-else=""
-          :topic="topic"
+          :topic="topic.source"
           :middleware="controller.middleware"
         )
         span.popup-forward-topic-title {{ topic.title }}

@@ -84,7 +84,7 @@ export default function showReportAdPopup(type, report, onAdHide, onError, initi
 export function showAdReport(sponsoredMessage, onAdHide) {
   showReportAdPopup(
     'ad',
-    (option) => backend.messages.reportSponsored(sponsoredMessage.random_id, option),
+    (option) => backend.messages.reportSponsored(backend.model.message.sponsoredDetails(sponsoredMessage)?.id, option),
     onAdHide
   );
 }

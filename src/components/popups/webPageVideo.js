@@ -128,9 +128,9 @@ function normalizeGenericEmbedUrl(rawEmbedUrl) {
   return url.toString();
 }
 
-function resolveAspectRatio(webPage, ytInfo) {
-  const width = Number(webPage?.embed_width);
-  const height = Number(webPage?.embed_height);
+function resolveAspectRatio(details, ytInfo) {
+  const width = Number(details?.embed?.width);
+  const height = Number(details?.embed?.height);
   if(Number.isFinite(width) && Number.isFinite(height) && width > 0 && height > 0) {
     return Math.min(21 / 9, Math.max(9 / 16, width / height));
   }
@@ -153,17 +153,19 @@ export function resolveWebPageVideo(webPage) {
     return null;
   }
 
-  const ytFromEmbed = extractYouTubeVideoInfo(webPage.embed_url);
+  const details = backend.model.media.webPageDetails(webPage);
+  const embedUrlRaw = details?.embed?.url;
+  const ytFromEmbed = extractYouTubeVideoInfo(embedUrlRaw);
   const ytFromUrl = extractYouTubeVideoInfo(webPage.url);
   const ytInfo = ytFromEmbed || ytFromUrl;
-  const genericEmbedUrl = !ytInfo ? normalizeGenericEmbedUrl(webPage.embed_url) : null;
+  const genericEmbedUrl = !ytInfo ? normalizeGenericEmbedUrl(embedUrlRaw) : null;
   const isVideoType = webPage.type === 'video' || webPage.type === 'gif';
 
   if(!ytInfo && !genericEmbedUrl && !isVideoType) {
     return null;
   }
 
-  const isYouTube = !!(ytInfo || (typeof webPage.site_name === 'string' && webPage.site_name.toLowerCase() === 'youtube'));
+  const isYouTube = !!(ytInfo || (typeof details?.siteName === 'string' && details.siteName.toLowerCase() === 'youtube'));
   let embedUrl = null;
   if(ytInfo) {
     embedUrl = buildYouTubeEmbedUrl({
@@ -185,9 +187,9 @@ export function resolveWebPageVideo(webPage) {
     isYouTube,
     duration,
     durationText,
-    aspectRatio: resolveAspectRatio(webPage, ytInfo),
+    aspectRatio: resolveAspectRatio(details, ytInfo),
     title: webPage.title || '',
-    siteName: webPage.site_name || (isYouTube ? 'YouTube' : '')
+    siteName: details?.siteName || (isYouTube ? 'YouTube' : '')
   };
 }
 

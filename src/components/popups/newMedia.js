@@ -227,7 +227,7 @@ export default class PopupNewMedia extends PopupElement {
       sendFileDetails: [],
       group: true
     };
-    const captionMaxLength = await backend.session.getLimit('caption');
+    const {captionLength: captionMaxLength} = await backend.session.getLimits();
     this.captionLengthMax = captionMaxLength;
     const canSend = await PopupNewMedia.canSend(Object.assign(
       Object.assign({}, this.chat.getMessageSendingParams()),
@@ -310,7 +310,7 @@ export default class PopupNewMedia extends PopupElement {
                 this.chat.input.scheduleSending(
                   () => this.send(true),
                   editMessage?.date ? makeDateFromTimestamp(editMessage.date) : undefined,
-                  editMessage?.schedule_repeat_period
+                  backend.model.message.scheduleRepeatPeriod(editMessage)
                 );
               }
             }],
@@ -918,7 +918,7 @@ export default class PopupNewMedia extends PopupElement {
   }
 
   isEditingMediaFromAlbum() {
-    return !!this.chat?.input?.editMessage?.grouped_id;
+    return !!backend.model.message.groupedId(this.chat?.input?.editMessage);
   }
 
   canHaveMultipleFiles() {

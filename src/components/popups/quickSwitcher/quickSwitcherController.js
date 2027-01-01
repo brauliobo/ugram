@@ -311,7 +311,7 @@ export function createQuickSwitcherController({
           peerId,
           title: title || String(peerId),
           username,
-          unreadCount: dialog.unread_count || 0,
+          unreadCount: backend.model.dialog.unreadCount(dialog) || 0,
           pinned: backend.model.dialog.isPinned(dialog)
         }, index);
       }));
