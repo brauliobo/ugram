@@ -71,11 +71,22 @@ function isUserParticipant(participant) {
   return !!participant.peerId?.isUser?.();
 }
 
+async function runAction(action) {
+  try {
+    await action();
+  }
+  catch(error) {
+    if(error) toastNew({langPackKey: 'Error.AnError'});
+  }
+}
+
 async function toggleParticipantMute(participant) {
   if(!canManage.value || participant.self) return;
   const nextMuted = participant.mutedState === 'unmuted';
-  const apiParticipant = await props.instance.getParticipantByPeerId(participant.peerId);
-  if(apiParticipant) await props.instance.changeUserMuted(participant.peerId, nextMuted);
+  await runAction(async() => {
+    const apiParticipant = await props.instance.getParticipantByPeerId(participant.peerId);
+    if(apiParticipant) await props.instance.changeUserMuted(participant.peerId, nextMuted);
+  });
 }
 
 async function removeParticipant(participant, block = false) {
@@ -211,11 +222,11 @@ onBeforeUnmount(() => {
         )
       GroupCallChat(v-if="instance.e2e || messagesEnabled" :instance="instance")
   footer.group-call-buttons(aria-label="Call controls")
-    button.group-call-button(type="button" :class="{active: snapshot.videoSharing}" :aria-pressed="snapshot.videoSharing" :aria-label="t('Call.Camera')" @click="controller.toggleVideo")
+    button.group-call-button(type="button" :class="{active: snapshot.videoSharing}" :aria-pressed="snapshot.videoSharing" :aria-label="t('Call.Camera')" @click="runAction(controller.toggleVideo)")
       Icon(name="videocamera_filled")
-    button.group-call-button(v-if="IS_SCREEN_SHARING_SUPPORTED" type="button" :class="{active: snapshot.screenSharing}" :aria-pressed="snapshot.screenSharing" :aria-label="t('Call.Screen')" @click="controller.toggleScreen")
+    button.group-call-button(v-if="IS_SCREEN_SHARING_SUPPORTED" type="button" :class="{active: snapshot.screenSharing}" :aria-pressed="snapshot.screenSharing" :aria-label="t('Call.Screen')" @click="runAction(controller.toggleScreen)")
       Icon(name="sharescreen_filled")
-    button.group-call-button.group-call-microphone-button(type="button" :aria-label="t(snapshot.micState === 'unmuted' ? 'Call.Mute' : 'VoipUnmute')" @click="controller.toggleMute")
+    button.group-call-button.group-call-microphone-button(type="button" :aria-label="t(snapshot.micState === 'unmuted' ? 'Call.Mute' : 'VoipUnmute')" @click="runAction(controller.toggleMute)")
       Icon(:name="micIcon()")
     button.group-call-button(type="button" :aria-label="t('CallSettings.Title')" @click="onOpenSettings")
       Icon(name="settings_filled")
