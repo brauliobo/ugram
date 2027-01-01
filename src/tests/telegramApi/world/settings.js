@@ -44,6 +44,7 @@ export function settingsState(world, userId) {
       },
       contactSignUpSilent: false,
       savedRingtones: [],
+      registeredDevices: [],
       defaultHistoryTTL: 0,
       dialogFilters: [{_: 'dialogFilterDefault'}],
       suggestedDialogFilters: [],
@@ -142,7 +143,11 @@ export function notifyPeerKey(peer) {
   if(!peer) return 'inputNotifyUsers';
   if(peer._ === 'inputNotifyPeer') {
     const p = peer.peer;
-    return p ? `peer:${p._}:${p.user_id ?? p.chat_id ?? p.channel_id ?? 'self'}` : 'inputNotifyPeer';
+    if(!p) return 'inputNotifyPeer';
+    if(p.user_id) return `peer:user:${p.user_id}`;
+    if(p.chat_id) return `peer:chat:${p.chat_id}`;
+    if(p.channel_id) return `peer:channel:${p.channel_id}`;
+    return 'peer:self';
   }
   if(peer._ === 'inputNotifyForumTopic') {
     return `topic:${peer.peer?.channel_id}:${peer.top_msg_id}`;

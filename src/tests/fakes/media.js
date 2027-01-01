@@ -155,8 +155,25 @@ export function installMedia() {
   HTMLCanvasElement.prototype.captureStream = () => new MediaStream([new MediaStreamTrack('video', 'canvas')]);
   Object.defineProperties(HTMLMediaElement.prototype, {
     srcObject: {configurable: true, writable: true, value: null},
+    duration: {configurable: true, writable: true, value: 2},
     play: {configurable: true, writable: true, value: () => Promise.resolve()},
     pause: {configurable: true, writable: true, value: () => {}},
     load: {configurable: true, writable: true, value: () => {}}
   });
+  const mediaSrc = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'src');
+  if(mediaSrc?.set) {
+    Object.defineProperty(HTMLMediaElement.prototype, 'src', {
+      ...mediaSrc,
+      set(value) {
+        mediaSrc.set.call(this, value);
+        if(value) {
+          queueMicrotask(() => {
+            const ev = new Event('loadedmetadata');
+            this.onloadedmetadata?.(ev);
+            this.dispatchEvent(ev);
+          });
+        }
+      }
+    });
+  }
 }

@@ -44,5 +44,13 @@ export const SETTINGS_ERRORS = {
   'contacts.resolveUsername': {
     USERNAME_INVALID: 400,
     USERNAME_NOT_OCCUPIED: 400
+  },
+  'account.updateNotifySettings': {
+    PEER_ID_INVALID: 400
+  },
+  'account.uploadRingtone': {
+    RINGTONE_DURATION_TOO_LONG: 400,
+    RINGTONE_MIME_INVALID: 400,
+    RINGTONE_SIZE_TOO_BIG: 400
   }
 };

@@ -56,6 +56,31 @@ function toOutputPrivacyRules(world, me, rules, error) {
   });
 }
 
+function toOutputNotifyPeer(world, me, input, error) {
+  switch(input?._) {
+    case 'inputNotifyUsers': return {_: 'notifyUsers'};
+    case 'inputNotifyChats': return {_: 'notifyChats'};
+    case 'inputNotifyBroadcasts': return {_: 'notifyBroadcasts'};
+    case 'inputNotifyPeer': return {_: 'notifyPeer', peer: world.peerFromInput(me, input.peer, error)};
+    case 'inputNotifyForumTopic': return {_: 'notifyForumTopic', peer: world.peerFromInput(me, input.peer, error), top_msg_id: input.top_msg_id};
+    default: throw error('PEER_ID_INVALID');
+  }
+}
+
+function toPeerNotifySettings(settings = {}) {
+  return {
+    _: 'peerNotifySettings',
+    pFlags: {},
+    ...(settings.show_previews !== undefined && {show_previews: settings.show_previews}),
+    ...(settings.silent !== undefined && {silent: settings.silent}),
+    ...(settings.mute_until !== undefined && {mute_until: settings.mute_until}),
+    ...(settings.sound && {other_sound: settings.sound, ios_sound: settings.sound, android_sound: settings.sound}),
+    ...(settings.stories_muted !== undefined && {stories_muted: settings.stories_muted}),
+    ...(settings.stories_hide_sender !== undefined && {stories_hide_sender: settings.stories_hide_sender}),
+    ...(settings.stories_sound && {stories_other_sound: settings.stories_sound})
+  };
+}
+
 function activeUsernamesPayload(user) {
   if(user.usernames?.length) {
     return user.usernames;
@@ -122,6 +147,100 @@ export default {
   'account.getNotifySettings'({peer}, {world, me}) {
     const key = notifyPeerKey(peer);
     return settingsState(world, me).notifySettings.get(key) ?? {_: 'peerNotifySettings', pFlags: {}};
+  },
+
+  'account.updateNotifySettings'({peer, settings}, {world, me, error}) {
+    const outputPeer = toOutputNotifyPeer(world, me, peer, error);
+    const stored = toPeerNotifySettings(settings);
+    const state = settingsState(world, me);
+    state.notifySettings.set(notifyPeerKey(peer), stored);
+    if(outputPeer._ === 'notifyPeer') {
+      state.notifyExceptionPeers ??= new Map();
+      state.notifyExceptionPeers.set(notifyPeerKey(peer), outputPeer);
+    }
+    world.publish(me, {_: 'updateNotifySettings', peer: outputPeer, notify_settings: stored});
+    return true;
+  },
+
+  'account.getNotifyExceptions'(params, {world, me, server}) {
+    const state = settingsState(world, me);
+    const updates = [];
+    for(const [key, peer] of state.notifyExceptionPeers ?? []) {
+      const notify_settings = state.notifySettings.get(key);
+      if(notify_settings) {
+        updates.push({_: 'updateNotifySettings', peer, notify_settings});
+      }
+    }
+    return server.updates(me, updates);
+  },
+
+  'account.resetNotifySettings'(params, {world, me}) {
+    const state = settingsState(world, me);
+    state.notifySettings.clear();
+    state.notifyExceptionPeers?.clear();
+    state.contactSignUpSilent = false;
+    state.reactionsNotifySettings = {
+      _: 'reactionsNotifySettings',
+      pFlags: {},
+      messages_notify_from: {_: 'reactionNotificationsFromContacts'},
+      stories_notify_from: {_: 'reactionNotificationsFromContacts'},
+      sound: {_: 'notificationSoundDefault'},
+      show_previews: true
+    };
+    return true;
+  },
+
+  'account.setReactionsNotifySettings'({settings}, {world, me}) {
+    const state = settingsState(world, me);
+    state.reactionsNotifySettings = settings;
+    return state.reactionsNotifySettings;
+  },
+
+  'account.setContactSignUpNotification'({silent}, {world, me}) {
+    settingsState(world, me).contactSignUpSilent = !!silent;
+    return true;
+  },
+
+  'account.uploadRingtone'({file, file_name, mime_type}, {world, me, error}) {
+    if(!String(mime_type || '').startsWith('audio/')) {
+      throw error('RINGTONE_MIME_INVALID');
+    }
+    const state = settingsState(world, me);
+    const bytes = assembleUploadedParts(state, file?.id);
+    const doc = world.files.document({
+      mimeType: mime_type || 'audio/ogg',
+      bytes,
+      attributes: [
+        {_: 'documentAttributeFilename', file_name: file_name || 'ringtone.mp3'},
+        {_: 'documentAttributeAudio', pFlags: {}, duration: 2}
+      ]
+    });
+    state.savedRingtones.unshift(doc);
+    world.publish(me, {_: 'updateSavedRingtones'});
+    return doc;
+  },
+
+  'account.saveRingtone'({id, unsave}, {world, me}) {
+    const state = settingsState(world, me);
+    if(unsave) {
+      state.savedRingtones = state.savedRingtones.filter((doc) => String(doc.id) !== String(id?.id));
+      world.publish(me, {_: 'updateSavedRingtones'});
+    }
+    return {_: 'account.savedRingtone'};
+  },
+
+  'account.registerDevice'({token}, {world, me}) {
+    const state = settingsState(world, me);
+    if(!state.registeredDevices.includes(token)) {
+      state.registeredDevices.push(token);
+    }
+    return true;
+  },
+
+  'account.unregisterDevice'({token}, {world, me}) {
+    const state = settingsState(world, me);
+    state.registeredDevices = state.registeredDevices.filter((item) => item !== token);
+    return true;
   },
 
   'account.getThemes'(params, {world, me}) {
