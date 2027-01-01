@@ -7,7 +7,7 @@ import StateBlock from '@/vue/common/layout/StateBlock.vue';
 import backend from '@backend';
 import confirmationPopup, {ignoreConfirmationCancel} from '@components/confirmationPopup';
 import {ObjectURLScope, pinObjectURL} from '@helpers/objectUrl';
-import preloadVideo from '@helpers/preloadVideo';
+import preloadVideo from '@helpers/dom/preloadVideo';
 import Languages from '@lib/tinyld/languages';
 
 const props = defineProps({botId: {required: true}, editable: Boolean});
