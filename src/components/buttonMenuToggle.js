@@ -72,32 +72,28 @@ export default function ButtonMenuToggle({ buttonOptions, listenerSetter: attach
     const previousButtons = buttons.slice();
     let element, closeTimeout, tempId = 0;
     const destroyClosedMenu = () => {
-        onCloseAfter === null || onCloseAfter === void 0 ? void 0 : onCloseAfter();
+        onCloseAfter?.();
         closeTimeout = undefined;
         listenerSetter.removeAll();
         buttons.forEach((button) => {
-            var _a;
-            try {
-                (_a = button.dispose) === null || _a === void 0 ? void 0 : _a.call(button);
-            }
-            catch (_b) { }
+            button.dispose?.();
             button.element = undefined;
         });
         canDeleteTextElementsOnClose.forEach((button) => delete button.textElement);
-        element === null || element === void 0 ? void 0 : element.remove();
+        element.remove();
         element = undefined;
     };
     ButtonMenuToggleHandler({
         el: button,
         onOpen: async (e) => {
             const _tempId = ++tempId;
-            await (onOpenBefore === null || onOpenBefore === void 0 ? void 0 : onOpenBefore(e));
-            if(_tempId !== tempId)
-                return;
             if(closeTimeout) {
                 clearCloseTimeout();
                 destroyClosedMenu();
             }
+            await (onOpenBefore === null || onOpenBefore === void 0 ? void 0 : onOpenBefore(e));
+            if(_tempId !== tempId)
+                return;
             const filteredButtons = await filterButtonMenuItems(buttons);
             if (_tempId !== tempId)
                 return;
