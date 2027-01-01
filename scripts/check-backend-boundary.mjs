@@ -15,7 +15,7 @@ import {createRequestVisitor} from './backend-boundary/requests.mjs';
 import {createRightNameVisitor, templateRightNames} from './backend-boundary/rightNames.mjs';
 import {createConstructorNameVisitor, loadTlConstructorNames, templateConstructorNames} from './backend-boundary/constructorNames.mjs';
 import {createLayerCheck, isLayerSource, moduleSpecifier, sourceLayer, styleImports} from './backend-boundary/layers.mjs';
-import {resolveImport} from './check-worker-boundary.mjs';
+import {discoverWorkerEntries, extractImportSpecifiers, resolveImport} from './check-worker-boundary.mjs';
 
 const LAYER_BASELINE = join(ROOT, 'scripts', 'backend-boundary', 'layer-baseline.json');
 export const BASELINE_PATH = join(ROOT, 'scripts', 'backend-boundary-baseline.json');
@@ -637,7 +637,7 @@ export function scanRepository(root = ROOT) {
   const submodulePaths = readSubmodulePaths(root);
   const prodFiles = listProductionFiles(join(root, 'src'), root);
   const {testFiles, inventory, styles} = listAdditionalFiles(join(root, 'src'), root, submodulePaths);
-  const {check, edges} = createLayerCheck(inventory, readFileSync(join(root, 'vite.config.mjs'), 'utf8'));
+  const {check, edges, reachableFrom} = createLayerCheck(inventory, readFileSync(join(root, 'vite.config.mjs'), 'utf8'));
   for(const file of styles) {
     for(const spec of styleImports(readFileSync(join(root, file), 'utf8'))) check(file, spec);
   }
@@ -668,7 +668,25 @@ export function scanRepository(root = ROOT) {
     }
   }
 
-  return {counts, findings, layerEdges: [...edges].sort(), scannedFiles: prodFiles.length + testFiles.length + styles.length};
+  const entries = [
+    'src/startup/main.js',
+    'src/startup/shellHost.js',
+    'src/startup/provider.mjs',
+    'src/backends/memory/index.js',
+    ...discoverWorkerEntries(root)
+  ];
+  if(entries.includes('sw.js')) {
+    const serviceWorker = readFileSync(join(root, 'sw.js'), 'utf8');
+    for(const spec of extractImportSpecifiers(serviceWorker, 'sw.js', parser)) check('sw.js', spec);
+  }
+  const reached = reachableFrom(entries);
+  const unreachable = [...prodFiles.map(file => relativePosix(root, file)), ...styles]
+    .filter(file => isLayerSource(file) && !reached.has(file) && sourceLayer(file)).sort();
+  return {
+    counts, findings, unreachable,
+    layerEdges: [...edges].sort(),
+    scannedFiles: prodFiles.length + testFiles.length + styles.length
+  };
 }
 
 export function evaluateBaseline(counts, baseline) {
@@ -678,7 +696,7 @@ export function evaluateBaseline(counts, baseline) {
 export function run(argv = process.argv.slice(2)) {
   const updateBaseline = argv.includes('--update-baseline');
   const json = argv.includes('--json');
-  const {counts, findings, layerEdges, scannedFiles} = scanRepository(ROOT);
+  const {counts, findings, layerEdges, scannedFiles, unreachable} = scanRepository(ROOT);
   const allowed = JSON.parse(readFileSync(LAYER_BASELINE, 'utf8'));
   const added = layerEdges.filter(edge => !allowed.includes(edge));
   const removed = allowed.filter(edge => !layerEdges.includes(edge));
@@ -715,12 +733,16 @@ export function run(argv = process.argv.slice(2)) {
   if(removed.length) {
     process.stderr.write('Remove obsolete layer exceptions with --update-baseline:\n' + removed.join('\n') + '\n');
   }
-  if(added.length || removed.length) evaluation.ok = false;
+  if(added.length || removed.length || (argv.includes('--fail-unreachable') && unreachable.length)) evaluation.ok = false;
   if(json) {
-    process.stdout.write(`${JSON.stringify({scannedFiles, counts, baseline, layerEdges, added, removed, ...evaluation}, null, 2)}\n`);
+    process.stdout.write(`${JSON.stringify({scannedFiles, counts, baseline, layerEdges, added, removed, unreachable, ...evaluation}, null, 2)}\n`);
   } else {
     process.stdout.write(`backend-boundary (${scannedFiles} files scanned):\n`);
     process.stdout.write(`  layer imports: ${layerEdges.length} / ${allowed.length}\n`);
+    if(unreachable.length) {
+      process.stdout.write(`  Unreachable source files (${unreachable.length}). Connect their entry points or remove replaced code.\n`);
+      for(const file of unreachable) process.stdout.write(`    ${file}\n`);
+    }
     for(const rule of RULES) {
       const current = counts[rule];
       const expected = baseline[rule] ?? 0;

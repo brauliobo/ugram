@@ -1,3 +1,4 @@
+import {providerRoot} from '../../src/startup/provider.mjs';
 import {basename, dirname, join} from 'node:path';
 
 const UI_MODULES = new Set(`
@@ -33,7 +34,7 @@ lib/richTextProcessor/wrapDraftText lib/richTextProcessor/wrapEmojiText lib/rich
 lib/richTextProcessor/wrapPlainText lib/richTextProcessor/wrapRichText lib/richTextProcessor/wrapSingleEmoji
 lib/richTextProcessor/wrapTelegramRichText lib/richTextProcessor/wrapTelegramUrlToAnchor
 lib/richTextProcessor/wrapTextWithEntities lib/richTextProcessor/wrapTopicThreadAnchor
-lib/richTextProcessor/wrapUrl lib/singleInstance ugram/storage/chatHistoryDownloader ugram/storage/index
+lib/richTextProcessor/wrapUrl lib/singleInstance ugram/storage/chatHistoryDownloader
 ugram/storage/localHistorySyncer
 `.trim().split(/\s+/));
 
@@ -64,7 +65,7 @@ function legacyLayer(file) {
     if(name === 'files' && /^download(Storage|Writer)\./.test(part)) return telegram;
     if(name === 'hls' && /^(onHls|fetchAndConcat)/.test(part)) return telegram;
     if(name === 'serviceWorker' && /^(push|watchMtprotoOnDev|index\.service|share|rtmp|stream|download)\./.test(part)) return telegram;
-    if(name === 'lottie' && /^(lottieIcon|lottieLoader|lottiePlayer|player)\b/.test(part)) return 'ui';
+    if(name === 'lottie' && /^(lottieLoader|lottiePlayer|player)\b/.test(part)) return 'ui';
     if(/^(customEmoji|appImManager.*|appDialogsManager.*|appDownloadManager\.js|internalLink.*|uiNotifications.*|mediaPlayer|chatBackgroundStore\.js|langPack\.js|desktopShortcuts.*|cropper\.js|export|subscribeToRootScopeEvent\.js)$/.test(name)) return 'ui';
     return 'host';
   }
@@ -79,7 +80,7 @@ export function sourceLayer(file) {
   const [, top, provider] = file.split('/');
   if(top === 'backends') return 'backends/' + provider;
   if(['backend', 'host', 'ui'].includes(top)) return top;
-  if(top === 'startup' || top === 'index.js') return 'composition';
+  if(file === 'sw.js' || top === 'startup' || top === 'index.js') return 'composition';
   if(/^(tests|vendor|mock|langPackLocalVersion\.example\.js|test_.*)$/.test(top)) return;
   return legacyLayer(file);
 }
@@ -107,7 +108,8 @@ export function moduleSpecifier(node, file) {
 
 export function styleImports(text) {
   const styles = text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
-  return [...styles.matchAll(/@(?:use|forward|import)\s*['"]([^'"]+)['"]/g)].map(match => match[1]);
+  return [...styles.matchAll(/(?:@(?:use|forward|import)|@include\s+meta\.load-css\()\s*['"]([^'"]+)['"]/g)]
+    .map(([, path]) => /^[.@/]|^sass:/.test(path) ? path : './' + path);
 }
 
 export function viteAliases(config) {
@@ -132,16 +134,26 @@ export function lookupModule(path, inventory) {
 }
 
 export function createLayerCheck(inventory, config) {
-  const aliases = viteAliases(config);
+  const aliases = {...viteAliases(config), '@provider': providerRoot};
   if(aliases['@'] !== 'src' || !aliases['@backend']) throw new Error('Review layer resolution against Vite aliases');
   const edges = new Set();
+  const imports = new Map();
   function check(file, specifier) {
     const path = localPath(file, specifier.split(/[?#]/)[0], aliases);
     const target = lookupModule(path, inventory);
     if(!target) return;
+    if(!imports.has(file)) imports.set(file, new Set());
+    imports.get(file).add(target);
     const from = sourceLayer(file);
     const to = sourceLayer(target);
     if(!allowsImport(from, to)) edges.add(file + ' -> ' + target);
   }
-  return {check, edges};
+  function reachableFrom(entries) {
+    const reached = new Set(entries);
+    for(const file of reached) {
+      for(const target of imports.get(file) ?? []) reached.add(target);
+    }
+    return reached;
+  }
+  return {check, edges, reachableFrom};
 }
