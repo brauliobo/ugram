@@ -4,6 +4,7 @@ import {stickersOf} from './stickers';
 import {replyHeaderView} from './topics';
 import {groupView} from './groups';
 import {reactionsView, unreadReactionsCount} from './contentReactions';
+import {pollMediaView} from './contentPolls';
 
 /**
  * The account state of the whole network: entities, per-account message boxes for private
@@ -366,7 +367,8 @@ export class World extends Entities {
   }
 
   messageView(viewerId, message) {
-    const {id, peer, fromId, date, post, action, media, entities, editDate, groupedId, fwdFrom, replyMarkup} = message;
+    const {id, peer, fromId, date, post, action, entities, editDate, groupedId, fwdFrom, replyMarkup} = message;
+    const media = pollMediaView(this, viewerId, message);
     const replyTo = replyHeaderView(message);
     const reactions = reactionsView(this, viewerId, message);
     const out = fromId === viewerId && !post;

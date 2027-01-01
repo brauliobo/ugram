@@ -1,11 +1,9 @@
 import {dialogsPage, messagesResult, orderedDialogPeers, samePeer, window} from './pages';
 import {peerKey, peerUser} from '../world/entities';
 import {destination} from '../world/topics';
-<<<<<<< HEAD
 import {getPeerSettings} from '../world/contacts';
-=======
 import {chargeStars} from '../world/contentReactions';
->>>>>>> e92e58a (tests: add mock Telegram paid reaction, stars balance, and paid message handlers)
+import {applyTodoMediaEdit} from '../world/contentPolls';
 
 const MAX_LENGTH = 4096;
 
@@ -303,8 +301,10 @@ export default {
       throw error('MESSAGE_AUTHOR_REQUIRED');
     }
 
-    const text = textOf(context, params.message ?? message.message);
-    if(text === message.message && JSON.stringify(params.entities) === JSON.stringify(message.entities)) {
+    const text = params.media ? (params.message ?? message.message) : textOf(context, params.message ?? message.message);
+    if(params.media) {
+      applyTodoMediaEdit(world, me, message, params.media);
+    } else if(text === message.message && JSON.stringify(params.entities) === JSON.stringify(message.entities)) {
       throw error('MESSAGE_NOT_MODIFIED');
     }
 
