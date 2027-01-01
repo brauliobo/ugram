@@ -52,7 +52,7 @@ export function StarsChange({stars, ton, isRefund, noSign} = {}) {
 }
 
 export function getStarsTransactionTitle(transaction) {
-  if(transaction?.subscription_period) return i18n('Stars.Subscription.Title');
+  if(backend.model.payment.transactionSubscriptionPeriod(transaction)) return i18n('Stars.Subscription.Title');
   if(backend.model.payment.isTransactionGift(transaction)) return i18n('StarsGiftReceived');
   const map = {
     [TransactionPeerKind.FRAGMENT]: 'Stars.Via.Fragment',

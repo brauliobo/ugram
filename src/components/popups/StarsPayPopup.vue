@@ -76,7 +76,7 @@ PopupLayout.stars-pay-popup(
     h2.stars-pay-title {{ t(titleKey) }}
     p.stars-pay-subtitle {{ t(isReceipt ? 'Stars.TransactionTOS' : 'StarsConfirmPurchaseText', [numberThousandSplitterForStars(amount)]) }}
     Section.stars-pay-details(v-if="transaction || subscription" variant="subtle" :padded="false" gap="none")
-      Row(compact bordered :title="t('StarsTransactionDate')" :value="transaction?.date || subscription?.until_date || ''")
+      Row(compact bordered :title="t('StarsTransactionDate')" :value="transaction?.date || backend.model.payment.subscriptionUntil(subscription) || ''")
       Row(v-if="transaction?.id" compact bordered :title="t('StarsTransactionID')" :value="transaction.id")
   template(#footer="")
     Stack(direction="row" justify="center" full-width)
