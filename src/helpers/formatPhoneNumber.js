@@ -1,18 +1,20 @@
 import I18n from '@lib/langPack';
+import backend from '@backend';
 const prefixes = new Map();
 // country calling code (e.g. '7') -> a representative country/code, for grouping a
 // number as a national number of a known country (see `defaultCountryCode` below).
 const byCountryCode = new Map();
 let maxPrefixLength = 0;
 const setPrefix = (country, code, prefix = '') => {
-    prefix = code.country_code + prefix;
+    const dialCode = backend.model.auth.countryDialCode(code);
+    prefix = dialCode + prefix;
     /* if(prefixes.has(prefix)) {
       console.error('asdasdasd', prefixes.get(prefix), country, code);
     } */
     maxPrefixLength = Math.max(maxPrefixLength, prefix.length);
     prefixes.set(prefix, { country, code });
-    if (!byCountryCode.has(code.country_code)) {
-        byCountryCode.set(code.country_code, { country, code });
+    if (!byCountryCode.has(dialCode)) {
+        byCountryCode.set(dialCode, { country, code });
     }
 };
 // Group the raw digits `str` according to `code`'s national patterns.
@@ -20,8 +22,9 @@ const setPrefix = (country, code, prefix = '') => {
 // country code is NOT prepended to the result; otherwise `str` is expected to start
 // with the country code (the international form), which is kept in the output.
 function applyPattern(code, str, national) {
+    const dialCode = backend.model.auth.countryDialCode(code);
     const patterns = code.patterns || [];
-    const searchForPattern = national ? str : str.slice(code.country_code.length); // splice country code
+    const searchForPattern = national ? str : str.slice(dialCode.length); // splice country code
     let pattern = '', mostMatchedPatternMatches = 0, mostMatchedPattern = '';
     for (let i = patterns.length - 1; i >= 0; --i) {
         pattern = patterns[i];
@@ -47,7 +50,7 @@ function applyPattern(code, str, national) {
     pattern = mostMatchedPattern || pattern;
     pattern = pattern.replace(/\d/g, 'X');
     if (!national) {
-        pattern = code.country_code + ' ' + pattern;
+        pattern = dialCode + ' ' + pattern;
     }
     // let pattern = country.pattern || country.phoneCode;
     pattern.split('').forEach((symbol, idx) => {
