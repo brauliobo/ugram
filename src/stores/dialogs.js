@@ -166,7 +166,7 @@ export function createDialogsStore(options = {}) {
         for(const peerId in dialogs) {
           const dialog = dialogs[peerId];
           if(isRealFolder ?
-            (dialog.folder_id ?? FOLDER_ID_ALL) === folderId :
+            (backend.model.dialog.folderId(dialog) ?? FOLDER_ID_ALL) === folderId :
             backend.model.dialog.getIndex(dialog, indexKey) !== undefined) {
             items.push(dialog);
           }

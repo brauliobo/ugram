@@ -54,8 +54,7 @@ export function readNoForwards(peer, fullPeer) {
 }
 
 export function readStarsAmount(peer, fullPeer) {
-  const stars = fullPeer?.send_paid_messages_stars ?? peer?.send_paid_messages_stars;
-  return stars ? +stars : undefined;
+  return backend.model.peer.paidMessagesStars(peer, fullPeer);
 }
 
 export function isPremiumRequiredFromPeer(peer, fullPeer, premium) {

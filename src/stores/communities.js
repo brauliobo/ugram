@@ -55,7 +55,7 @@ export function createCommunitiesStore(options) {
       knownCommunityPeerIds.delete(key);
       return true;
     }
-    if(peer?.linked_community_id !== undefined) {
+    if(backend.model.peer.linkedCommunityId(peer) !== undefined) {
       return true;
     }
     const numericPeerId = Number(peerId);
@@ -142,7 +142,9 @@ export function createCommunitiesStore(options) {
     useCommunityPeerLinkRequests: (id) => accessor((snapshot) => snapshot.requests[read(id)]),
     useCommunityPendingRequestsCount: (id) => accessor((snapshot) => {
       const communityId = read(id);
-      return snapshot.requests[communityId]?.totalCount ?? snapshot.fulls[communityId]?.peer_link_requests_pending ?? 0;
+      return snapshot.requests[communityId]?.totalCount ??
+        backend.model.peer.pendingLinkRequestsCount(snapshot.fulls[communityId]) ??
+        0;
     }),
     useJoinedCommunities: () => accessor(selectJoinedCommunities, {
       shouldNotify: (_snapshot, previous, next) => previous !== next

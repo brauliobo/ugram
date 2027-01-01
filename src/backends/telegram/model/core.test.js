@@ -92,7 +92,7 @@ describe('telegram model: peer', () => {
       expect(model.peer.canPinMessage(p)).toBe(canPinMessagePeer(p));
       expect(model.peer.hasNoForwards(p, undefined)).toBe(readNoForwards(p, undefined));
       expect(model.peer.isPremiumRequired(p, undefined, false)).toBe(isPremiumRequiredFromPeer(p, undefined, false));
-      expect(model.peer.paidMessagesStars(p, {send_paid_messages_stars: '15'})).toBe(readStarsAmount(p, {send_paid_messages_stars: '15'}));
+      expect(model.peer.paidMessagesStars(p, {_: 'userFull', send_paid_messages_stars: '15'})).toBe(readStarsAmount(p, {_: 'userFull', send_paid_messages_stars: '15'}));
     }
   });
 
