@@ -219,7 +219,7 @@ onBeforeUnmount(() => {
     }
 
     &-body {
-      margin: 0 calc(var(--ds-space-4) * -1);
+      margin: 0;
     }
 
     &-close {
@@ -246,7 +246,7 @@ onBeforeUnmount(() => {
   }
 
   &-tab {
-    width: var(--ds-size-360);
+    width: min(var(--ds-size-360), 100%);
     background-color: var(--surface-color) !important;
     padding-bottom: var(--ds-space-4);
 
@@ -277,8 +277,6 @@ onBeforeUnmount(() => {
     display: flex;
     font-size: var(--ds-text-3xl);
     color: var(--secondary-color);
-    margin-inline-end: calc(var(--ds-space-3) * -1);
-    // margin-inline-start: .125rem;
   }
 
   .sidebar-left-section-caption {

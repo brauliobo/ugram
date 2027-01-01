@@ -1,3 +1,4 @@
+import {captureThemes} from './helpers';
 import {test, expect} from '../telegram';
 import {worldModule} from '../settings/helpers';
 
@@ -21,9 +22,5 @@ test('shows admins a member’s boosts on narrow screens in both themes', async(
   await page.locator('.btn-menu.active .btn-menu-item', {hasText: 'Boost Channel'}).click();
   await page.locator('.boosts-user-row', {hasText: 'Bob'}).first().click();
   await expect(page.locator('.boosts-user-details > div')).toHaveCount(3);
-  for(const colorScheme of ['light', 'dark']) {
-    await page.emulateMedia({colorScheme});
-    if(colorScheme === 'dark') await expect(page.locator('html')).toHaveClass(/night/);
-    await page.screenshot({path: info.outputPath(colorScheme + '-boosts.png'), animations: 'disabled'});
-  }
+  await captureThemes(page, info, 'boosts');
 });
