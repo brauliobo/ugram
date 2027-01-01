@@ -11,7 +11,7 @@
   top: 100%;
 
   &-submenu {
-    z-index: $btn-menu-z-index + 1;
+    z-index: calc(#{$btn-menu-z-index} + 1);
   }
   // transform: scale(.8) !important;
   font-size: var(--ds-text-xl);
