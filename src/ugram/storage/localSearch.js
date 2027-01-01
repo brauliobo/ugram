@@ -110,11 +110,11 @@ export function extractQueryTokens(query, options = {}) {
   return out;
 }
 
-function normalizeTimestampSeconds(ts) {
+export function normalizeTimestampSeconds(ts) {
   if(!ts || typeof ts !== 'number') {
     return 0;
   }
-  return ts > 1e11 ? Math.floor(ts / 1000) : ts;
+  return ts > 1e11 ? Math.floor(ts / 1000) : Math.floor(ts);
 }
 
 export function matchesLocalSearch(message, options = {}, codec) {

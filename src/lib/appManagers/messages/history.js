@@ -18,6 +18,7 @@ import {mergePreservedHistory} from '@/ugram/features/messageHistory';
 import {passHistoryStorageProperties, HistoryType, FETCH_TARGETED_MESSAGE} from '@appManagers/messages/shared';
 import {readCachedMessagesPage, searchCachedMessages} from '@/ugram/storage/localCacheHydrator';
 import {isOfflineError} from '@lib/mtproto/offlineError';
+import {normalizeTimestampSeconds} from '@/ugram/storage/localSearch';
 import {runOfflineMessageSearch} from '@/backends/telegram/storage/messageSearch';
 
 function createEmptyHistoryResult(historyStorage) {
@@ -823,8 +824,8 @@ export class MessagesHistoryMixin {
       offsetPeerId !== null && offsetPeerId !== void 0 ? offsetPeerId : (offsetPeerId = offsetMessage === null || offsetMessage === void 0 ? void 0 : offsetMessage.peerId);
       offsetId = getServerMessageId(offsetId) || 0;
       threadId = historyType === HistoryType.Saved ? threadId : (getServerMessageId(threadId) || 0);
-      minDate = minDate ? minDate / 1000 | 0 : 0;
-      maxDate = maxDate ? maxDate / 1000 | 0 : 0;
+      minDate = normalizeTimestampSeconds(minDate);
+      maxDate = normalizeTimestampSeconds(maxDate);
       let options;
       let method;
       const commonOptions = {
@@ -841,9 +842,9 @@ export class MessagesHistoryMixin {
           inputFilter !== null && inputFilter !== void 0 ? inputFilter : (inputFilter = {_: 'inputMessagesFilterEmpty'});
       }
       if(isPublicHashtag || isPublicPosts) {
-          const searchOptions = Object.assign(Object.assign({}, commonOptions), {offset_rate: nextRate, offset_peer: this.appPeersManager.getInputPeerById(offsetPeerId)});
+          const searchOptions = Object.assign(Object.assign({}, commonOptions), {offset_rate: nextRate ?? 0, offset_peer: this.appPeersManager.getInputPeerById(offsetPeerId)});
           if(isPublicHashtag) {
-              searchOptions.hashtag = query.slice(1);
+              searchOptions.hashtag = (query || '').slice(1);
           }
           else {
               searchOptions.query = query;

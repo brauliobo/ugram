@@ -105,7 +105,7 @@ export function createSearchController(props, inputSearch, results) {
     const searchType = state.searchType;
     appImManager.chat.setMessageId({
       query: searchType && query || undefined,
-      isPublicHashtag: searchType === 'public' || undefined,
+      isPublicHashtag: Boolean(query && searchType === 'public') || undefined,
       isCacheableSearch: !!searchType || undefined,
       inputFilter: query && searchType ? backend.model.input.searchFilter(SearchFilterKind.EMPTY) : undefined,
       type: query && searchType ? ChatType.Search : props.chatType,
