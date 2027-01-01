@@ -118,14 +118,14 @@ export async function addIceCandidate(log, connection, candidate) {
     }
 }
 export async function tryAddCandidate(log, connection, candidate) {
-    const sdpString = normalizeCandidateComponent(candidate.sdpString);
+    const sdpString = normalizeCandidateComponent(candidate.sdp);
     if (!sdpString) {
         return;
     }
     const rtcCandidate = {
         candidate: sdpString,
-        sdpMid: candidate.sdpMid,
-        sdpMLineIndex: candidate.sdpMLineIndex,
+        sdpMid: candidate.mid,
+        sdpMLineIndex: candidate.lineIndex,
         usernameFragment: getCandidateUfrag(candidate)
     };
     if (!rtcCandidate.sdpMid &&
@@ -143,7 +143,7 @@ export async function tryAddCandidate(log, connection, candidate) {
     await addIceCandidate(log, connection, rtcCandidate);
 }
 export function getCandidateUfrag(candidate) {
-    return candidate.ufrag || candidate.usernameFragment || undefined;
+    return candidate.ufrag || undefined;
 }
 export function getRemoteDescriptionUfrags(connection) {
     var _a;
@@ -289,10 +289,10 @@ export function parseInitialSetup(sdp) {
         throw Error('Failed parsing SDP transport setup');
     }
     return {
-        '@type': 'InitialSetup',
+        kind: 'transport',
         ufrag,
         pwd,
-        'renomination': Boolean(iceOptions === null || iceOptions === void 0 ? void 0 : iceOptions.split(' ').includes('renomination')),
+        renomination: Boolean(iceOptions === null || iceOptions === void 0 ? void 0 : iceOptions.split(' ').includes('renomination')),
         fingerprints
     };
 }

@@ -75,8 +75,8 @@ export const p2pNegotiationMethods = {
     this.sendLocalSetup(description);
     this.p2p.pendingLocalExchangeId = localExchangeId;
     this.sendCallSignalingData({
-      '@type': 'NegotiateChannels',
-      'exchangeId': localExchangeId,
+      kind: 'channels',
+      exchangeId: localExchangeId,
       contents
     });
   },
@@ -103,7 +103,7 @@ export const p2pNegotiationMethods = {
       transceivers: this.summarizeTransceivers()
     });
     this.sendCallSignalingData({
-      '@type': 'NegotiateChannels',
+      kind: 'channels',
       exchangeId,
       contents
     });
@@ -240,8 +240,8 @@ export const p2pNegotiationMethods = {
         });
         this.sendLocalSetup(localDescription);
         this.sendCallSignalingData({
-          '@type': 'NegotiateChannels',
-          'exchangeId': pendingRemoteNegotiation.exchangeId,
+          kind: 'channels',
+          exchangeId: pendingRemoteNegotiation.exchangeId,
           contents
         });
         if(this.shouldSendLocalOfferAfterRemoteAnswer()) {
@@ -365,8 +365,8 @@ export const p2pNegotiationMethods = {
       return;
     }
     const remoteVideoCount = contents.filter((content) => content.type === 'video').length;
-    this.p2p.remoteMediaState.videoState = remoteVideoCount >= 1 ? 'active' : 'inactive';
-    this.p2p.remoteMediaState.screencastState = remoteVideoCount >= 2 ? 'active' : 'inactive';
+    this.p2p.remoteMediaState.video = remoteVideoCount >= 1 ? 'active' : 'inactive';
+    this.p2p.remoteMediaState.screen = remoteVideoCount >= 2 ? 'active' : 'inactive';
     this.updateStreams();
   },
 

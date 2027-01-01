@@ -7,6 +7,7 @@ import backend, {
   unregisterProvider
 } from '@backend';
 import {BACKEND_CONTRACT, BACKEND_DOMAINS} from '@backend/contract';
+import {MODEL_FEATURES} from '@backend/model/contract';
 import {BACKEND_PROVIDER_CONSTANT_KEYS} from '@backend/constants';
 import telegramModel from '@/backends/telegram/model';
 import CALL_STATE from '@lib/calls/callState';
@@ -22,6 +23,24 @@ function makeAudioAsset() {
     playIfDifferent: vi.fn(),
     stop: vi.fn()
   };
+}
+
+function pickModelFeatures(sourceModel, features) {
+  const picked = {};
+  for(const feature of features) {
+    const featureDomains = MODEL_FEATURES[feature];
+    if(!featureDomains) continue;
+    for(const [domain, names] of Object.entries(featureDomains)) {
+      if(!sourceModel[domain]) continue;
+      picked[domain] ||= {};
+      for(const name of names) {
+        if(typeof sourceModel[domain][name] === 'function') {
+          picked[domain][name] = sourceModel[domain][name];
+        }
+      }
+    }
+  }
+  return picked;
 }
 
 /**
@@ -72,15 +91,18 @@ function createMinimalCallsOnlyProvider() {
     }),
     sendSignal: vi.fn(async({callId, signal}) => {
       callsLog.push({op: 'sendSignal', callId, signal});
-    })
+    }),
+    encodeSignal: vi.fn(({signal}) => JSON.stringify(signal)),
+    decodeSignal: vi.fn(({payload}) => JSON.parse(payload))
   };
 
   const constants = Object.fromEntries(BACKEND_PROVIDER_CONSTANT_KEYS.map((k) => [k, 0]));
 
+  const features = ['core', 'calls'];
   const provider = {
     id: 'fake-calls-only',
-    features: ['core', 'calls'],
-    model: telegramModel,
+    features,
+    model: pickModelFeatures(telegramModel, features),
     events,
     constants,
     createService(domain) {
@@ -184,19 +206,19 @@ describe('C1 contract test: minimal provider declaring ONLY `calls` feature', ()
     });
     expect(joinPhoneCallSpy).toHaveBeenCalledWith([], true, true);
 
-    await call.sendCallSignalingData({type: 'offer', sdp: 'v=0...'});
+    await call.sendCallSignalingData({kind: 'channels', exchangeId: '1', contents: []});
     expect(callsImpl.sendSignal).toHaveBeenCalledWith({
       callId: 'wa-call-1',
-      signal: {type: 'offer', sdp: 'v=0...'}
+      signal: {kind: 'channels', exchangeId: '1', contents: []}
     });
 
     emit(BACKEND_EVENTS.CALL_SIGNAL, {
       callId: 'wa-call-1',
-      signal: {type: 'answer', sdp: 'v=0...'}
+      signal: {kind: 'channels', exchangeId: '1', contents: []}
     });
-    expect(processSignalSpy).toHaveBeenCalledWith({type: 'answer', sdp: 'v=0...'});
+    expect(processSignalSpy).toHaveBeenCalledWith({kind: 'channels', exchangeId: '1', contents: []});
 
-    call.onUpdate({'@type': 'updatePhoneCallConnectionState', connectionState: 'connected'});
+    call.onConnectionStateChange('connected');
     expect(call.connectionState).toBe(CALL_STATE.CONNECTED);
 
     // E2E emojis gracefully resolve undefined without calling calls.getVerificationEmojis

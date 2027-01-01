@@ -9,7 +9,9 @@ export const callsContract = defineDomainContract({
     announceCall: command({feature: 'calls', description: '[page] Deliver a pending call to this tab only'}),
     accept: command({feature: 'calls', description: '[page] Accept an incoming 1:1 call'}),
     end: command({feature: 'calls', description: '[page] Decline, cancel (during start/accept), or hang up a 1:1 call'}),
-    sendSignal: command({feature: 'calls', description: '[page] Send a neutral WebRTC signal (offer/answer/candidates/media_state)'}),
+    sendSignal: command({feature: 'calls', description: '[page] Send a neutral WebRTC signal (transport/channels/candidates/mediaState)'}),
+    encodeSignal: query({feature: 'calls', description: '[page] Encode neutral WebRTC signal into provider data-channel payload'}),
+    decodeSignal: query({feature: 'calls', description: '[page] Decode provider data-channel payload into neutral WebRTC signal'}),
     // Optional 1:1 features
     sendDebugReport: command({feature: 'calls.debugReport', description: 'Upload post-call diagnostic fields; the provider names its own call'}),
     getCallHistory: query({feature: 'calls.history'}),

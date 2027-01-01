@@ -6,6 +6,7 @@ import getCallProtocol from './p2P/getCallProtocol';
 import P2PEncryptor from './p2P/p2PEncryptor';
 import ByteBuf from './p2P/byteBuf';
 import {isSctpPacket, SctpSignaling} from './p2P/sctpSignaling';
+import {decodeSignal, encodeSignal} from './signalingCodec';
 import {BACKEND_EVENTS} from '@/backend/contract/events';
 import {CallDiscardReason} from '@/backend/model/kinds';
 import {DISCARD_REASON_MAP} from '../model/call';
@@ -180,10 +181,13 @@ export function createTelegramPrivateCallTransport() {
           });
           continue;
         }
-        emitTelegramEvent(BACKEND_EVENTS.CALL_SIGNAL, {
-          callId: entry.localId,
-          signal: signalingData
-        });
+        const signal = decodeSignal(signalingData);
+        if(signal) {
+          emitTelegramEvent(BACKEND_EVENTS.CALL_SIGNAL, {
+            callId: entry.localId,
+            signal
+          });
+        }
       }
     }
     await drainSctp(entry);
@@ -465,7 +469,7 @@ export function createTelegramPrivateCallTransport() {
     if(!entry || entry.ended || !entry.encryptor) {
       return;
     }
-    const json = JSON.stringify(signal);
+    const json = JSON.stringify(encodeSignal(signal));
     const gzipped = gzipSync(new TextEncoder().encode(json));
     const {bytes} = await entry.encryptor.encryptRawPacket(gzipped);
     if(entry.sctp) {
@@ -477,6 +481,14 @@ export function createTelegramPrivateCallTransport() {
     } else {
       await sendSignalingRaw(entry, bytes);
     }
+  }
+
+  function encodeSignalPayload({signal}) {
+    return JSON.stringify(encodeSignal(signal));
+  }
+
+  function decodeSignalPayload({payload}) {
+    return decodeSignal(JSON.parse(payload));
   }
 
   async function sendDebugReport({callId, report}) {
@@ -511,6 +523,8 @@ export function createTelegramPrivateCallTransport() {
     accept,
     end,
     sendSignal,
+    encodeSignalPayload,
+    decodeSignalPayload,
     sendDebugReport,
     getVerificationEmojis
   };

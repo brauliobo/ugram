@@ -193,36 +193,19 @@ export default class CallInstance extends CallInstanceBase {
     });
   }
 
-  onUpdate(update) {
-    switch(update['@type']) {
-      case 'updatePhoneCallConnectionState': {
-        if(update.connectionState === 'failed') {
-          void this.hangUp('disconnect');
-          this.p2pConnectionState = update.connectionState;
-          break;
-        }
-        this.p2pConnectionState = update.connectionState;
-        if(update.connectionState === 'connected' && this.connectedAt === undefined) {
-          this.connectedAt = Date.now();
-        }
-        // a live engine state supersedes the EXCHANGING_KEYS override
-        this._connectionState = undefined;
-        this.dispatchEvent('state', this.connectionState);
-        break;
-      }
-      case 'updatePhoneCallMediaState': {
-        this.setMediaState({
-          '@type': 'MediaState',
-          type: 'output',
-          muted: update.isMuted,
-          lowBattery: update.isBatteryLow,
-          screencastState: update.screencastState === 'active' ? 'active' : 'inactive',
-          videoRotation: update.videoRotation || 0,
-          videoState: update.videoState === 'active' ? 'active' : 'inactive'
-        });
-        break;
-      }
+  onConnectionStateChange(connectionState) {
+    if(connectionState === 'failed') {
+      void this.hangUp('disconnect');
+      this.p2pConnectionState = connectionState;
+      return;
     }
+    this.p2pConnectionState = connectionState;
+    if(connectionState === 'connected' && this.connectedAt === undefined) {
+      this.connectedAt = Date.now();
+    }
+    // a live engine state supersedes the EXCHANGING_KEYS override
+    this._connectionState = undefined;
+    this.dispatchEvent('state', this.connectionState);
   }
 
   async hangUp(discardReason = 'hangup', discardedByOtherParty = false) {

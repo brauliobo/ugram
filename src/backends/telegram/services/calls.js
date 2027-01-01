@@ -56,6 +56,8 @@ export function createCallsService(context, privateTransport) {
     announceCall: (callId) => privateTransport.announceCall(callId),
     end: (options) => privateTransport.end(options),
     sendSignal: (options) => privateTransport.sendSignal(options),
+    encodeSignal: (options) => privateTransport.encodeSignalPayload(options),
+    decodeSignal: (options) => privateTransport.decodeSignalPayload(options),
     sendDebugReport: (options) => privateTransport.sendDebugReport(options),
     getPeerSupport: (options) => privateTransport.getPeerSupport(options),
     getVerificationEmojis: (options) => privateTransport.getVerificationEmojis(options),

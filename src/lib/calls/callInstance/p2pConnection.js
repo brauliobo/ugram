@@ -1,3 +1,4 @@
+import backend from '@backend';
 import {black, silence} from '@lib/calls/p2P/fallbackMedia';
 import {
   buildIceServers,
@@ -67,11 +68,11 @@ export const p2pConnectionMethods = {
         ownPresentation: blackPresentation
       },
       remoteMediaState: {
-        isBatteryLow: false,
-        screencastState: 'inactive',
-        videoState: 'inactive',
-        videoRotation: 0,
-        isMuted: true
+        batteryLow: false,
+        screen: 'inactive',
+        video: 'inactive',
+        rotation: 0,
+        muted: true
       },
       blackVideo,
       blackPresentation,
@@ -95,14 +96,14 @@ export const p2pConnectionMethods = {
         return;
       }
       this.sendCallSignalingData({
-        '@type': 'Candidates',
-        'exchangeId': this.p2p.pendingLocalExchangeId || this.p2p.localCandidateExchangeId,
-        'ufrag': serializedCandidate.usernameFragment || undefined,
-        'candidates': [{
-          sdpString,
-          sdpMid: serializedCandidate.sdpMid || undefined,
-          sdpMLineIndex: serializedCandidate.sdpMLineIndex ?? undefined,
-          usernameFragment: serializedCandidate.usernameFragment || undefined
+        kind: 'candidates',
+        exchangeId: this.p2p.pendingLocalExchangeId || this.p2p.localCandidateExchangeId,
+        ufrag: serializedCandidate.usernameFragment || undefined,
+        candidates: [{
+          sdp: sdpString,
+          mid: serializedCandidate.sdpMid || undefined,
+          lineIndex: serializedCandidate.sdpMLineIndex ?? undefined,
+          ufrag: serializedCandidate.usernameFragment || undefined
         }]
       });
     };
@@ -112,20 +113,14 @@ export const p2pConnectionMethods = {
         iceConnectionState: conn.iceConnectionState,
         signalingState: conn.signalingState
       });
-      this.onUpdate({
-        '@type': 'updatePhoneCallConnectionState',
-        'connectionState': conn.connectionState
-      });
+      this.onConnectionStateChange(conn.connectionState);
     };
     conn.ontrack = (event) => {
       if(!this.p2p) {
         return;
       }
       if(conn.iceConnectionState === 'connected' || conn.iceConnectionState === 'completed') {
-        this.onUpdate({
-          '@type': 'updatePhoneCallConnectionState',
-          'connectionState': 'connected'
-        });
+        this.onConnectionStateChange('connected');
       }
       const stream = event.streams[0] || new MediaStream([event.track]);
       if(event.track.kind === 'audio') {
@@ -154,12 +149,12 @@ export const p2pConnectionMethods = {
         this.p2p.streams.audio = stream;
       } else if(event.transceiver === this.p2p.transceivers.remoteVideo || this.isRemoteContentTransceiver(event.transceiver, false)) {
         this.p2p.transceivers.remoteVideo = event.transceiver;
-        this.p2p.remoteMediaState.videoState = 'active';
+        this.p2p.remoteMediaState.video = 'active';
         this.p2p.streams.video = stream;
       } else if(event.transceiver === this.p2p.transceivers.remotePresentation ||
         this.isRemoteContentTransceiver(event.transceiver, true)) {
         this.p2p.transceivers.remotePresentation = event.transceiver;
-        this.p2p.remoteMediaState.screencastState = 'active';
+        this.p2p.remoteMediaState.screen = 'active';
         this.p2p.streams.presentation = stream;
       } else {
         this.log('remote video track ignored: unknown transceiver', {
@@ -171,10 +166,7 @@ export const p2pConnectionMethods = {
     };
     conn.oniceconnectionstatechange = () => {
       if(conn.iceConnectionState === 'connected' || conn.iceConnectionState === 'completed') {
-        this.onUpdate({
-          '@type': 'updatePhoneCallConnectionState',
-          'connectionState': 'connected'
-        });
+        this.onConnectionStateChange('connected');
       }
       if(!this.p2p || !isOutgoing || conn.iceConnectionState !== 'failed') {
         return;
@@ -251,30 +243,24 @@ export const p2pConnectionMethods = {
         });
         return;
       }
-      let message;
-      try {
-        message = JSON.parse(event.data);
-      } catch(err) {
-        this.log('data channel message parse failed', {
-          dataLength: event.data.length,
-          dataType: typeof event.data,
-          error: err instanceof Error ? err.message : String(err)
-        });
-        return;
-      }
-      this.enqueueDataChannelSignalingMessage(message).catch((err) => {
+      this.enqueueDataChannelSignalingMessage(event.data).catch((err) => {
         this.log('data channel signaling message failed', {
-          error: err instanceof Error ? err.message : String(err),
-          messageType: message['@type']
+          dataLength: event.data.length,
+          error: err instanceof Error ? err.message : String(err)
         });
       });
     };
   },
 
-  enqueueDataChannelSignalingMessage(message) {
+  enqueueDataChannelSignalingMessage(payload) {
     this.dataChannelSignalingMessagePromise = this.dataChannelSignalingMessagePromise
       .catch(() => {})
-      .then(() => this.processSignalingMessage(message));
+      .then(async() => {
+        const signal = await backend.calls.decodeSignal({callId: this.id, payload});
+        if(signal) {
+          await this.processSignalingMessage(signal);
+        }
+      });
     return this.dataChannelSignalingMessagePromise;
   },
 
@@ -285,82 +271,92 @@ export const p2pConnectionMethods = {
     const ownAudioTrack = getStreamTrack(this.p2p.streams.ownAudio);
     const ownVideoTrack = getStreamTrack(this.p2p.streams.ownVideo);
     const ownPresentationTrack = getStreamTrack(this.p2p.streams.ownPresentation);
-    const message = {
-      '@type': 'MediaState',
-      'videoRotation': 0,
-      'muted': !ownAudioTrack?.enabled,
-      'lowBattery': false,
-      'videoState': ownVideoTrack?.enabled ? 'active' : 'inactive',
-      'screencastState': ownPresentationTrack?.enabled ? 'active' : 'inactive'
+    const signal = {
+      kind: 'mediaState',
+      direction: 'input',
+      muted: !ownAudioTrack?.enabled,
+      batteryLow: false,
+      video: ownVideoTrack?.enabled ? 'active' : 'inactive',
+      screen: ownPresentationTrack?.enabled ? 'active' : 'inactive',
+      rotation: 0
     };
-    this.p2p.dataChannel.send(JSON.stringify(message));
-  },
-
-  async processSignalingMessage(message) {
-    if(!this.p2p || !message) {
+    const encoded = backend.calls.encodeSignal({callId: this.id, signal});
+    if(typeof encoded === 'string') {
+      this.p2p.dataChannel.send(encoded);
       return;
     }
-    switch(message['@type']) {
-      case 'MediaState': {
-        const videoState = message.videoState === 'inactive' && hasLiveTrack(this.p2p.streams.video) ?
-          'active' : message.videoState;
-        const screencastState = message.screencastState === 'inactive' && hasLiveTrack(this.p2p.streams.presentation) ?
-          'active' : message.screencastState;
+    void Promise.resolve(encoded).then((payload) => {
+      if(this.p2p?.dataChannel?.readyState === 'open' && typeof payload === 'string') {
+        this.p2p.dataChannel.send(payload);
+      }
+    });
+  },
+
+  async processSignalingMessage(signal) {
+    if(!this.p2p || !signal) {
+      return;
+    }
+    switch(signal.kind) {
+      case 'mediaState': {
+        const video = signal.video === 'inactive' && hasLiveTrack(this.p2p.streams.video) ?
+          'active' : signal.video;
+        const screen = signal.screen === 'inactive' && hasLiveTrack(this.p2p.streams.presentation) ?
+          'active' : signal.screen;
         this.p2p.remoteMediaState = {
-          isMuted: message.muted,
-          isBatteryLow: message.lowBattery,
-          videoState,
-          videoRotation: message.videoRotation,
-          screencastState
+          muted: signal.muted,
+          batteryLow: signal.batteryLow,
+          video,
+          rotation: signal.rotation,
+          screen
         };
         this.updateStreams();
         break;
       }
-      case 'Candidates': {
+      case 'candidates': {
         this.log('received ICE candidates', {
-          exchangeId: message.exchangeId,
-          ufrag: message.ufrag,
+          exchangeId: signal.exchangeId,
+          ufrag: signal.ufrag,
           pendingRemoteExchangeId: this.p2p.pendingRemoteNegotiation?.exchangeId,
           remoteDescriptionMids: getRemoteDescriptionMids(this.p2p.connection),
-          count: message.candidates.length
+          count: signal.candidates.length
         });
-        this.p2p.pendingCandidates.push(...message.candidates.map((candidate) => Object.assign({}, candidate, {
-          exchangeId: message.exchangeId,
-          ufrag: message.ufrag || candidate.usernameFragment
+        this.p2p.pendingCandidates.push(...signal.candidates.map((candidate) => Object.assign({}, candidate, {
+          exchangeId: signal.exchangeId,
+          ufrag: signal.ufrag || candidate.ufrag
         })));
         await this.commitPendingIceCandidates();
         break;
       }
-      case 'InitialSetup': {
-        this.p2p.remoteSetup = message;
+      case 'transport': {
+        this.p2p.remoteSetup = signal;
         await this.applyRemoteNegotiation();
         break;
       }
-      case 'NegotiateChannels': {
-        if(this.p2p.handledRemoteExchangeIds.has(message.exchangeId)) {
+      case 'channels': {
+        if(this.p2p.handledRemoteExchangeIds.has(signal.exchangeId)) {
           this.log('ignore duplicate remote negotiation', {
-            exchangeId: message.exchangeId
+            exchangeId: signal.exchangeId
           });
           return;
         }
-        if(this.p2p.isApplyingRemoteNegotiation && this.p2p.pendingRemoteNegotiation?.exchangeId === message.exchangeId) {
+        if(this.p2p.isApplyingRemoteNegotiation && this.p2p.pendingRemoteNegotiation?.exchangeId === signal.exchangeId) {
           this.log('ignore in-flight duplicate remote negotiation', {
-            exchangeId: message.exchangeId
+            exchangeId: signal.exchangeId
           });
           return;
         }
-        if(this.p2p.pendingLocalExchangeId && message.exchangeId !== this.p2p.pendingLocalExchangeId) {
+        if(this.p2p.pendingLocalExchangeId && signal.exchangeId !== this.p2p.pendingLocalExchangeId) {
           if(this.isOutgoing) {
-            this.p2p.queuedRemoteNegotiation = message;
+            this.p2p.queuedRemoteNegotiation = signal;
             this.log('queue remote offer until local answer is applied', {
-              exchangeId: message.exchangeId,
+              exchangeId: signal.exchangeId,
               pendingLocalExchangeId: this.p2p.pendingLocalExchangeId
             });
             return;
           }
           this.p2p.pendingLocalExchangeId = undefined;
         }
-        this.p2p.pendingRemoteNegotiation = message;
+        this.p2p.pendingRemoteNegotiation = signal;
         await this.applyRemoteNegotiation();
         break;
       }

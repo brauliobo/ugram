@@ -323,11 +323,11 @@ describe('Call signaling characterization suite (guards C1 transport extraction)
     const dropped = await controller.startCallInternal(301, false);
     vi.spyOn(dropped, 'stopPhoneCall').mockImplementation(() => {});
     await flushMicrotasks();
-    dropped.onUpdate({'@type': 'updatePhoneCallConnectionState', connectionState: 'connected'});
+    dropped.onConnectionStateChange('connected');
     expect(dropped.connectionState).toBe(CALL_STATE.CONNECTED);
     expect(dropped.connectedAt).toBeDefined();
 
-    dropped.onUpdate({'@type': 'updatePhoneCallConnectionState', connectionState: 'failed'});
+    dropped.onConnectionStateChange('failed');
     await flushMicrotasks();
     expect(dropped.connectionState).toBe(CALL_STATE.CLOSED);
     expect(discardCall).toHaveBeenCalledWith('drop-1', expect.any(Number), {_: 'phoneCallDiscardReasonDisconnect'}, false);

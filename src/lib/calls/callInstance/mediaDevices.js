@@ -140,18 +140,18 @@ export const mediaDeviceMethods = {
     return !!stream?.getTracks()[0]?.enabled;
   },
 
-  getMediaState(type) {
-    if(type === 'output') {
+  getMediaState(direction) {
+    if(direction === 'output') {
       return this.outputMediaState;
     }
     return {
-      '@type': 'MediaState',
-      'type': 'input',
-      'muted': this.isMuted,
-      'lowBattery': false,
-      'screencastState': this.isSharingScreen ? 'active' : 'inactive',
-      'videoRotation': 0,
-      'videoState': this.isSharingVideo ? 'active' : 'inactive'
+      kind: 'mediaState',
+      direction,
+      muted: this.isMuted,
+      batteryLow: false,
+      screen: this.isSharingScreen ? 'active' : 'inactive',
+      rotation: 0,
+      video: this.isSharingVideo ? 'active' : 'inactive'
     };
   },
 
@@ -168,7 +168,16 @@ export const mediaDeviceMethods = {
     if(!this.p2p) {
       return;
     }
-    this.onUpdate(Object.assign({}, this.p2p.remoteMediaState, {'@type': 'updatePhoneCallMediaState'}));
+    const remote = this.p2p.remoteMediaState;
+    this.setMediaState({
+      kind: 'mediaState',
+      direction: 'output',
+      muted: Boolean(remote.muted),
+      batteryLow: Boolean(remote.batteryLow),
+      screen: remote.screen === 'active' ? 'active' : 'inactive',
+      rotation: remote.rotation || 0,
+      video: remote.video === 'active' ? 'active' : 'inactive'
+    });
   },
 
   getSender(streamType) {

@@ -53,7 +53,7 @@ export function createPrivateCallController(options) {
       const mediaState = instance.getMediaState(type);
       const video = instance.getVideoElement(type);
       snapshot.videos[type] = video && mediaState && (
-        mediaState.videoState === 'active' || mediaState.screencastState === 'active'
+        mediaState.video === 'active' || mediaState.screen === 'active'
       ) ? video : undefined;
     }
     emit();
