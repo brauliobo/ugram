@@ -275,7 +275,7 @@ function createMyStoriesNavigation(tab) {
       middleware: tab.middlewareHelper.get()
     }),
     getArchiveCaption: async(chatId) => {
-      return (await backend.chats.isBroadcast(chatId)) ?
+      return (backend.model.peer.isBroadcastChannel(await backend.peers.get(chatId.toPeerId(true)))) ?
         'ProfileStoriesArchiveChannelHint' :
         'ProfileStoriesArchiveGroupHint';
     }

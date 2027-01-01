@@ -314,10 +314,8 @@ export function createChatTypeController(options) {
   }
 
   async function load() {
-    const [currentChat, broadcast] = await Promise.all([
-      backend.chats.getChat(payload.chatId),
-      backend.chats.isBroadcast(payload.chatId)
-    ]);
+    const currentChat = await backend.peers.get(payload.chatId.toPeerId(true));
+    const broadcast = backend.model.peer.isBroadcastChannel(currentChat);
     if(disposed) {
       return;
     }
@@ -539,7 +537,7 @@ export function createChatTypeController(options) {
       return;
     }
     try {
-      const nextChat = await backend.chats.getChat(payload.chatId);
+      const nextChat = await backend.peers.get(payload.chatId.toPeerId(true));
       if(!disposed && nextChat) {
         update(applyChatFlags(nextChat));
       }

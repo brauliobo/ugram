@@ -27,11 +27,6 @@ function isUserPeerId(peerId) {
   return Number(peerId) > 0;
 }
 
-function toChatId(peerId) {
-  if(typeof peerId?.toChatId === 'function') return peerId.toChatId();
-  return Math.abs(Number(peerId));
-}
-
 function isSelfPeer(peerId, myId) {
   return myId !== undefined &&
     myId !== null &&
@@ -266,7 +261,7 @@ export function createProfileDetailViewerController(options = {}, dependencies =
     }
     if(!isUserPeerId(options.peerId)) {
       try {
-        return !!(await backend.chats.hasRights(toChatId(options.peerId), ChatRight.CHANGE_INFO));
+        return !!(backend.model.peer.hasRights(await backend.peers.get(options.peerId), ChatRight.CHANGE_INFO));
       } catch{
         return false;
       }
@@ -611,7 +606,7 @@ export function createProfileDetailViewerController(options = {}, dependencies =
       if(isUserPeerId(options.peerId)) {
         await backend.profile.deletePhotos([currentPhoto.id]);
       } else {
-        await backend.chats.editPhoto(toChatId(options.peerId).toPeerId(true));
+        await backend.chats.editPhoto(options.peerId);
       }
       if(disposed) return true;
       avatarItems.splice(avatarIndex, 1);

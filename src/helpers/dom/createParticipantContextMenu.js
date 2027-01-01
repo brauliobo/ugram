@@ -107,12 +107,10 @@ export default function createParticipantContextMenu(options) {
                 canManageAdmins = false;
             }
             else {
-                [chat, isBroadcast, canChangePermissions, canManageAdmins] = await Promise.all([
-                    backend.chats.getChat(chatId),
-                    backend.chats.isBroadcast(chatId),
-                    backend.chats.hasRights(chatId, ChatRight.CHANGE_PERMISSIONS),
-                    backend.chats.hasRights(chatId, ChatRight.CHANGE_PERMISSIONS)
-                ]);
+                chat = await backend.peers.get(chatId.toPeerId(true));
+                isBroadcast = backend.model.peer.isBroadcastChannel(chat);
+                canChangePermissions = backend.model.peer.hasRights(chat, ChatRight.CHANGE_PERMISSIONS);
+                canManageAdmins = canChangePermissions;
             }
             target.classList.add('menu-open');
             isBanned = canChangePermissions && backend.model.participant.isBanned(participant);

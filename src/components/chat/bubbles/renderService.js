@@ -232,7 +232,7 @@ export const BubblesRenderServiceMixin = {
                 else if(actionKind === MessageActionKind.CHANGE_COMMUNITY &&
                     actionDetails.communityPeerId) {
                     const communityId = actionDetails.communityPeerId.toChatId();
-                    const community = await backend.chats.getChat(communityId);
+                    const community = await backend.peers.get(communityId.toPeerId(true));
                     const text = await wrapMessageActionTextNew(Object.assign(Object.assign({message}, wrapOptions), {noLinks: !!(community === null || community === void 0 ? void 0 : community.title)}));
                     createCommunityChangedServiceBubble({
                         communityId,

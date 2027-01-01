@@ -1,7 +1,7 @@
 /** What every chat network needs for its chat list, conversations, profiles, members and attachments. */
 export const CORE_MODEL = {
   peer: [
-    'kind', 'refKind', 'fullKind', 'id', 'peerId', 'isEmpty', 'isUser', 'isChat', 'isChannel', 'isBroadcast',
+    'kind', 'refKind', 'fullKind', 'id', 'peerId', 'isEmpty', 'isUser', 'isChat', 'isChannel', 'isBroadcast', 'isBroadcastChannel', 'isForum',
     'isAnyGroup', 'isSelf', 'isDeleted', 'isForbidden', 'isUnavailable', 'isRegularUser', 'canSend', 'title', 'firstName', 'lastName',
     'activeUsernames', 'hasPhoto', 'photo', 'avatarColor', 'participantsCount', 'hasRights', 'canViewParticipants',
     'canClearHistory', 'isLikeGroup', 'isLeft', 'isKicked', 'hasSettingFlag', 'colorIndex', 'defaultColorIndex',

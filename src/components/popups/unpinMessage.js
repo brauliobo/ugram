@@ -68,7 +68,7 @@ export default class PopupPinMessage {
                         langKey: pinButtonText,
                         callback: (e, checked) => callback(e, checked, false, !checked.size)
                     });
-                    if (await backend.chats.isBroadcast(peerId.toChatId())) {
+                    if (backend.model.peer.isBroadcastChannel(await backend.peers.get(peerId))) {
                         description = 'PinMessageAlertChannel';
                     }
                     else {

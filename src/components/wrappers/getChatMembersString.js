@@ -18,7 +18,7 @@ function _getChatMembersString(chat, chatFull) {
     return i18n(key, [numberThousandSplitter(count)]);
 }
 export default function getChatMembersString(chatId, chat, onlySync, chatFull) {
-    chat !== null && chat !== void 0 ? chat : (chat = backend.chats.peekChat(chatId));
+    chat !== null && chat !== void 0 ? chat : (chat = backend.peers.peek(chatId.toPeerId(true)));
     if (backend.model.peer.isChat(chat) && backend.model.peer.isForbidden(chat)) {
         return i18n('YouWereKicked');
     }

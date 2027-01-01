@@ -5,6 +5,6 @@ export async function getCanManagePeerGifts(peerId) {
     
         if (peerId === backend.session.peekMyId())
             return true;
-        return peerId.isAnyChat() && backend.chats.hasRights(peerId.toChatId(), ChatRight.POST_MESSAGES);
+        return peerId.isAnyChat() && backend.peers.get(peerId).then((chat) => backend.model.peer.hasRights(chat, ChatRight.POST_MESSAGES));
     
 }

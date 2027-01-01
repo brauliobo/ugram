@@ -76,7 +76,7 @@ export default function initSharedMedia(tab) {
     const isAnyChat = tab.peerId.isAnyChat();
     const [canViewMembers, hasInviteRights] = await Promise.all([
       isAnyChat ? tab.searchSuper.canViewMembers() : false,
-      isAnyChat ? backend.chats.hasRights(tab.peerId.toChatId(), ChatRight.INVITE_USERS) : false
+      isAnyChat ? backend.peers.get(tab.peerId).then((chat) => backend.model.peer.hasRights(chat, ChatRight.INVITE_USERS)) : false
     ]);
     return () => {
       editBtn.classList.add('hide');
@@ -139,7 +139,7 @@ export default function initSharedMedia(tab) {
       }
     } else {
       const chatId = peerId.toChatId();
-      const chat = backend.chats.peekChat(chatId);
+      const chat = backend.peers.peek(chatId.toPeerId(true));
       const isTopic = tab.threadId && backend.model.peer.isForum(chat);
       if(isTopic) {
         const topic = await backend.forums.getTopic({peerId, topicId: tab.threadId, cachedOnly: true});
@@ -572,7 +572,7 @@ export default function initSharedMedia(tab) {
       canEdit: () => {
         if(tab.peerId === backend.session.peekMyId()) return true;
         if(tab.peerId.isAnyChat()) {
-          return backend.chats.hasRights(tab.peerId.toChatId(), ChatRight.EDIT_STORIES);
+          return backend.peers.get(tab.peerId).then((chat) => backend.model.peer.hasRights(chat, ChatRight.EDIT_STORIES));
         }
         return false;
       }
@@ -849,7 +849,7 @@ export default function initSharedMedia(tab) {
     }
     let isEditableBroadcast = false;
     if(tab.peerId.isAnyChat()) {
-      const chat = backend.chats.peekChat(tab.peerId.toChatId());
+      const chat = backend.peers.peek(tab.peerId);
       isEditableBroadcast = backend.model.peer.isChannel(chat) &&
         !backend.model.peer.isForbidden(chat) &&
         backend.model.peer.isBroadcast(chat) &&

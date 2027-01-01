@@ -68,12 +68,12 @@ export default class PopupGroupCall extends PopupElement {
   }
 
   async openSettings() {
-    const canManage = await backend.chats.hasRights(this.instance.chatId, ChatRight.MANAGE_CALL);
+    const canManage = backend.model.peer.hasRights(await backend.peers.get(this.instance.chatId.toPeerId(true)), ChatRight.MANAGE_CALL);
     showCallSettingsPopup({canManage, instance: this.instance, mode: 'group'});
   }
 
   async leave() {
-    const canManage = await backend.chats.hasRights(this.instance.chatId, ChatRight.MANAGE_CALL);
+    const canManage = backend.model.peer.hasRights(await backend.peers.get(this.instance.chatId.toPeerId(true)), ChatRight.MANAGE_CALL);
     if(!canManage) {
       this.instance.hangUp(false);
       return;

@@ -207,16 +207,12 @@ export default class PopupNewMedia extends PopupElement {
       ChatRight.SEND_AUDIOS,
       ChatRight.SEND_GIFS
     ];
-    const actionsPromises = actions.map((action) => {
-      return peerId.isAnyChat() && !onlyVisible ?
-        backend.chats.hasRights(peerId.toChatId(), action, undefined, threadId ? true : undefined) :
-        true;
-    });
+    const check = peerId.isAnyChat() && !onlyVisible;
+    const chat = check && await backend.peers.get(peerId);
     const out = {};
-    const results = await Promise.all(actionsPromises);
-    actions.forEach((action, idx) => {
-      out[action] = results[idx];
-    });
+    for(const action of actions) {
+      out[action] = !check || backend.model.peer.hasRights(chat, action, undefined, !!threadId);
+    }
     return out;
   }
 

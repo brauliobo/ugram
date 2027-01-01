@@ -48,7 +48,7 @@ export default class GroupSetController {
     async resolve(chatId) {
         const [chatFull, chat] = await Promise.all([
             backend.profile.getFull({peerId: chatId.toPeerId(true)}),
-            backend.chats.getChat(chatId)
+            backend.peers.get(chatId.toPeerId(true))
         ]);
         const set = backend.model.peer.groupStickerSet(chatFull, this.options.isEmoji);
         // a sticker set is the server's call (it reports when the group is big enough), an emoji

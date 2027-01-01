@@ -76,7 +76,7 @@ onMounted(() => {
   };
   props.tab.eventListener.addEventListener('close', onClose, {once: true});
   lifecycle.onDispose(() => props.tab.eventListener.removeEventListener('close', onClose));
-  void backend.chats.isBroadcast(props.chatId).then((value) => {
+  void backend.peers.get(props.chatId.toPeerId(true)).then(backend.model.peer.isBroadcastChannel).then((value) => {
     if(lifecycle.disposed) return;
     isBroadcast.value = value;
     props.tab.title.replaceChildren(document.createTextNode(t(value ? 'SubscribeRequests' : 'MemberRequests')));

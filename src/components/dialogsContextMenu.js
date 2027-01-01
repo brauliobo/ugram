@@ -170,7 +170,7 @@ export default class DialogsContextMenu {
             var _a, _b;
             if (!this.monoforumParentPeerId || !backend.model.dialog.isMonoforumDialog(this.dialog))
                 return false;
-            const chat = await backend.chats.getChat(this.monoforumParentPeerId.toChatId());
+            const chat = await backend.peers.get(this.monoforumParentPeerId);
             console.log('my-debug', { chat, requirePayment });
             if (!backend.model.peer.isChannel(chat) || !backend.model.peer.paidMessagesStars(chat))
                 return false;
@@ -247,7 +247,7 @@ export default class DialogsContextMenu {
                     backend.communities.peekCommunityDialog(this.communityId) :
                     undefined;
                 this.isCommunityCollapsed = !!this.communityChatKind &&
-                    isCollapsedCommunityPeer(backend.chats.peekChat(this.communityId));
+                    isCollapsedCommunityPeer(backend.peers.peek(this.communityId.toPeerId(true)));
                 this.threadId = +li.dataset.threadId || undefined;
                 this.monoforumParentPeerId = +li.dataset.monoforumParentPeerId || undefined;
                 if (li.dataset.isAllChats) {
@@ -264,7 +264,7 @@ export default class DialogsContextMenu {
                     undefined;
                 this.canDelete = await this.checkIfCanDelete();
                 this.canRemoveFromCommunity = !!this.communityId &&
-                    backend.model.peer.canRemoveCommunityPeer(backend.chats.peekChat(this.communityId), backend.peers.peek(this.peerId));
+                    backend.model.peer.canRemoveCommunityPeer(backend.peers.peek(this.communityId.toPeerId(true)), backend.peers.peek(this.peerId));
             })(),
             onOpenBefore: () => (async() => {
                 var _a;
@@ -468,7 +468,7 @@ export default class DialogsContextMenu {
                 className: 'danger',
                 text: 'Community.Leave',
                 onClick: this.onLeaveCommunityClick,
-                verify: () => this.isCommunityDialog && canLeaveCommunity(backend.chats.peekChat(this.communityId))
+                verify: () => this.isCommunityDialog && canLeaveCommunity(backend.peers.peek(this.communityId.toPeerId(true)))
             }, CAN_HIDE_TOPIC ? {
                 icon: 'hide',
                 text: 'Hide',
@@ -559,7 +559,7 @@ export default class DialogsContextMenu {
             if(!this.dialog || (!this.threadId && this.peerId.isAnyChat() && !backend.supports('chats.groups'))) {
                 return false;
             }
-            const chat = await backend.chats.getChat(this.peerId.toChatId());
+            const chat = await backend.peers.get(this.peerId);
             if (backend.model.peer.isMonoforum(chat) && (backend.model.peer.isLeft(chat) || backend.model.peer.isCreator(chat)))
                 return false;
             if (this.threadId) {

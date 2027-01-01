@@ -584,7 +584,7 @@ export default class AppMediaViewer extends AppMediaViewerBase {
             })(),
             !backend.supports('messages.forward') || isServiceMessage || noAuthor ? Promise.resolve(false) : backend.messages.canForward(message),
             isChatPhotoEdit ?
-                backend.chats.hasRights(message.peerId.toChatId(), ChatRight.CHANGE_INFO) :
+                backend.peers.get(message.peerId).then((chat) => backend.model.peer.hasRights(chat, ChatRight.CHANGE_INFO)) :
                 backend.messages.canDeleteMessage(message),
             canOpenEditor ? backend.messages.canEdit(message, 'text') : Promise.resolve(false)
         ]);

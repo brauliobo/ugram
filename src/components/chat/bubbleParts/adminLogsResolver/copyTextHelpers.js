@@ -25,7 +25,7 @@ export function extractBanChanges(action, channelId) {
     const isBanned = partModel.isBanned(newParticipant);
     const prevBannedParticipant = partModel.isBannedRecord(prevParticipant) ? prevParticipant : undefined;
     const newBannedParticipant = partModel.isBannedRecord(newParticipant) ? newParticipant : undefined;
-    const channel = backend.chats.peekChat(channelId);
+    const channel = backend.peers.peek(channelId.toPeerId(true));
     const isRealChannel = backend.model.peer.isChannel(channel) && !backend.model.peer.isForbidden(channel);
     const removeDefaultRights = (rights) => isRealChannel && rights ?
         partModel.removeChatBannedRights(channel, rights) :

@@ -89,7 +89,7 @@ export default class AppMediaViewerAvatar extends AppMediaViewerBase {
             if (this.peerId === backend.session.peekMyId())
                 return true;
             if (this.peerId.isAnyChat()) {
-                return backend.chats.hasRights(this.peerId.toChatId(), ChatRight.CHANGE_INFO);
+                return backend.peers.get(this.peerId).then((chat) => backend.model.peer.hasRights(chat, ChatRight.CHANGE_INFO));
             }
             return false;
     }

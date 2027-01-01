@@ -264,7 +264,7 @@ export function createGroupPermissionsController(options) {
     update({isLoading: !wasReady, error: undefined});
     try {
       const [chat, chatFull, limits] = await Promise.all([
-        backend.chats.getChat(currentChatId),
+        backend.peers.get(currentChatId.toPeerId(true)),
         backend.profile.getFull({peerId: currentChatId.toPeerId(true)}),
         backend.session.getLimits()
       ]);

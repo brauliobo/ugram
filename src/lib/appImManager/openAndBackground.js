@@ -69,14 +69,8 @@ export const openAndBackgroundMethods = {
   },
 
   async open(options) {
-    const community = !options.peerId.isUser() ?
-      backend.chats.peekChat(options.peerId.toChatId()) :
-      undefined;
-    return this.op(Object.assign({}, options, {
-      peer: community ||
-        backend.peers.peek(options.peerId) ||
-        (await backend.peers.get(options.peerId))
-    }));
+    const peer = backend.peers.peek(options.peerId) || await backend.peers.get(options.peerId);
+    return this.op({...options, peer});
   },
 
   async op(options) {
@@ -103,8 +97,7 @@ export const openAndBackgroundMethods = {
     }));
     const migratedPeerId = backend.model.peer.migratedToPeerId(options.peer);
     if(migratedPeerId) {
-      const channelId = migratedPeerId.toChatId();
-      options.peer = await backend.chats.getChat(channelId);
+      options.peer = await backend.peers.get(migratedPeerId);
       peerId = migratedPeerId;
     }
     let {commentId, threadId, lastMsgId} = options;

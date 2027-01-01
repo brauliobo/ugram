@@ -176,11 +176,10 @@ export const topbarActionMethods = {
   async onJoinClick(button) {
     const middleware = this.chat.bubbles.getMiddleware();
     button.setAttribute('disabled', 'true');
-    const chatId = this.peerId.toChatId();
-    const isChannel = await backend.chats.isChannel(chatId);
+    const isChannel = backend.model.peer.isChannel(await backend.peers.get(this.peerId));
     const promise = handleChannelsTooMuch(() => {
       return isChannel ?
-        backend.channels.join(chatId.toPeerId(true)) :
+        backend.channels.join(this.peerId) :
         backend.chats.addMembers({peerId: this.peerId, memberIds: [backend.session.peekMyId()]});
     });
     promise.then((result) => {

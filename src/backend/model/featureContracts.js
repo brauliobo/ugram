@@ -178,7 +178,7 @@ export const FEATURE_MODEL = {
   },
   'chats.channels': {
     peer: {
-      false: ['isMegagroup', 'isBroadcastChannel', 'isBroadcastGroup', 'isDeactivated'],
+      false: ['isMegagroup', 'isBroadcastGroup', 'isDeactivated'],
       undefined: ['linkedDiscussionPeerId', 'migratedToPeerId', 'defaultSendAsPeerId', 'onlineCount']
     },
     message: {
@@ -269,7 +269,7 @@ export const FEATURE_MODEL = {
     }
   },
   forums: {
-    peer: {false: ['isForum', 'isForumTabs', 'isBotForumView', 'canManageBotforumTopics']},
+    peer: {false: ['isForumTabs', 'isBotForumView', 'canManageBotforumTopics']},
     message: {false: ['isForumTopicReply']},
     dialog: {
       false: ['isForumTopic', 'isForumTopicDeleted', 'isHidden', 'isClosed', 'isViewForumAsMessages', 'canManageTopic'],

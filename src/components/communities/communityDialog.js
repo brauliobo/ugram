@@ -16,7 +16,7 @@ export function createCommunityDialogListElement(manager, communityId) {
     avatarElement: avatar.element,
     controlled: true,
     dontSetActive: true,
-    fromName: backend.chats.peekChat(communityId)?.title || '',
+    fromName: backend.peers.peek(communityId.toPeerId(true))?.title || '',
     isMainList: true,
     wrapOptions: {}
   });

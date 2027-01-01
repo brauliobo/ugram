@@ -108,8 +108,9 @@ export async function handleMissingInvitees(chatId, missingInvitees) {
 export default async function addChatUsers({ peerId, slider, skippable = false }) {
 
         const id = peerId.toChatId();
-        const isChannel = await backend.chats.isChannel(id);
-        const isBroadcast = await backend.chats.isBroadcast(id);
+        const chat = await backend.peers.get(peerId);
+        const isChannel = backend.model.peer.isChannel(chat);
+        const isBroadcast = backend.model.peer.isBroadcastChannel(chat);
         const showConfirmation = async (peerIds, callback) => {
             let titleLangKey, titleLangArgs, descriptionLangKey, descriptionLangArgs, checkboxes;
             if (peerIds.length > 1) {

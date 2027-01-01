@@ -138,7 +138,7 @@ i18nAdapter.subscribe(() => {
 onMounted(() => {
   props.tab.container.classList.add('admin-recent-actions-container');
   props.tab.scrollable.container.addEventListener('scroll', onScroll, {passive: true});
-  void backend.chats.isForum(props.payload.channelId).then((value) => {
+  void backend.peers.get(props.payload.channelId.toPeerId(true)).then(backend.model.peer.isForum).then((value) => {
     isForum.value = value;
   });
   unsubscribe = controller.subscribe((nextSnapshot) => {

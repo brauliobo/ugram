@@ -398,7 +398,7 @@ export function createCommunityPendingRequestsController(options) {
         emit();
         try {
             const [nextCommunity, result] = await Promise.all([
-                community ? Promise.resolve(community) : backend.chats.getChat(options.communityId),
+                community ? Promise.resolve(community) : backend.peers.get(options.communityId.toPeerId(true)),
                 backend.communities.getPeerLinkRequests({ communityId: options.communityId })
             ]);
             if (disposed)

@@ -6,7 +6,7 @@ import backend from '@backend';
 export function toastStoryPinnedToProfile(peerId, pin) {
   if(peerId.isUser())
     return toastNew({langPackKey: pin ? 'StoryPinnedToProfile' : 'StoryArchivedFromProfile'});
-  return backend.chats.isBroadcast(peerId.toChatId()).then(isBroadcast => toastNew({
+  return backend.peers.get(peerId).then(backend.model.peer.isBroadcastChannel).then(isBroadcast => toastNew({
     langPackKey: isBroadcast ? (pin ? 'StoryPinnedToChannel' : 'StoryArchivedFromChannel') : (pin ? 'StoryPinnedToGroup' : 'StoryArchivedFromGroup')
   }));
 }

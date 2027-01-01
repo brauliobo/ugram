@@ -60,11 +60,8 @@ export default class Chat extends EventListenerBase {
       if(this.peerId.isUser()) {
         return true;
       }
-      const {chat, isMonoforum} = await namedPromises({
-        chat: backend.chats.getChat(this.peerId.toChatId()),
-        isMonoforum: backend.chats.isMonoforum(this.peerId.toChatId())
-      });
-      return !isMonoforum && backend.model.peer.hasRights(chat, ChatRight.CHANGE_INFO);
+      const chat = await backend.peers.get(this.peerId);
+      return !backend.model.peer.isMonoforum(chat) && backend.model.peer.hasRights(chat, ChatRight.CHANGE_INFO);
     };
     this.log = logger('CHAT', LogTypes.Log | LogTypes.Warn | LogTypes.Debug | LogTypes.Error);
     this.log.warn('constructor');

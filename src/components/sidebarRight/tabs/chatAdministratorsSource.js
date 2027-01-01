@@ -9,12 +9,12 @@ export default async function createChatAdministratorsSource(options) {
         var _a;
         const { tab, chatId, middleware } = options;
         const peerId = chatId.toPeerId(true);
-        const [chat, isBroadcast, chatFull, limits] = await Promise.all([
-            backend.chats.getChat(chatId),
-            backend.chats.isBroadcast(chatId),
+        const [chat, chatFull, limits] = await Promise.all([
+            backend.peers.get(peerId),
             backend.profile.getFull({peerId}),
             backend.session.getLimits()
         ]);
+        const isBroadcast = backend.model.peer.isBroadcastChannel(chat);
         const canSeeAntiSpam = !isBroadcast &&
             backend.model.peer.reportedParticipantsCount(chat) >= limits.antiSpamMinGroupSize;
         return {

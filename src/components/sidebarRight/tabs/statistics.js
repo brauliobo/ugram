@@ -416,7 +416,7 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
         if(mid) {
           return backend.statistics.getMessageStats({peerId, mid, dark});
         }
-        const isBroadcast = await backend.chats.isBroadcast(chatId);
+        const isBroadcast = backend.model.peer.isBroadcastChannel(await backend.peers.get(chatId.toPeerId(true)));
         if(!middleware()) return;
         statsMode = isBroadcast ? 'broadcast' : 'megagroup';
         this.setTitle(isBroadcast ? 'Statistics' : 'GroupStats.Title');

@@ -172,7 +172,7 @@ class AppSelectPeers {
           return false;
         }
         if(options.excludeMonoforums) {
-          const chat = backend.chats.peekChat(peerId.toChatId());
+          const chat = backend.peers.peek(peerId);
           if(backend.model.peer.isMonoforum(chat)) {
             return false;
           }

@@ -176,7 +176,7 @@ export const listenersAndDndMethods = {
         if(peerId.isUser()) {
           langPackKey = 'CopyRestricted.User';
         } else {
-          const chat = backend.chats.peekChat(peerId.toChatId());
+          const chat = backend.peers.peek(peerId);
           langPackKey = backend.model.peer.isBroadcast(chat) ?
             'CopyRestricted.Channel' :
             'CopyRestricted.Group';

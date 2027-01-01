@@ -25,14 +25,6 @@ export function createMemoryChatsService(store, events, context) {
       }
       return missing;
     },
-    getChat,
-    hasChat: (chatId) => store.chats.has(Math.abs(Number(chatId))),
-    isBroadcast: (chatId) => memoryPeerModel.isBroadcast(getChat(chatId)),
-    isChannel: (chatId) => memoryPeerModel.isChannel(getChat(chatId)),
-    isForum: (chatId) => Boolean(getChat(chatId)?.flags.forum),
-    isMonoforum: () => false,
-    isPublic: (chatId) => Boolean(getChat(chatId)?.handle),
-    hasRights: (chatId) => Boolean(getChat(chatId)?.flags?.creator),
     editTitle: (chatId, title) => {
       const existing = getChat(chatId);
       if(!existing) throw new Error(`Memory chat ${chatId} not found`);
@@ -52,7 +44,5 @@ export function createMemoryChatsService(store, events, context) {
       events.dispatch(BACKEND_EVENTS.PEER_TITLE_EDIT, {peerId: -updated.id});
       return updated;
     }
-  }, {
-    peekChat: (chatId) => getChat(chatId)
   });
 }

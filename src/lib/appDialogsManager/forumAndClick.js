@@ -122,7 +122,7 @@ export const forumAndClickMethods = {
       return;
     }
     const chat = !peerId.isUser() ?
-      backend.chats.peekChat(peerId.toChatId()) :
+      backend.peers.peek(peerId) :
       undefined;
     const community = backend.model.peer.isCommunity(chat) ? chat : undefined;
     const isCommunity = !!community;
@@ -308,7 +308,7 @@ export const forumAndClickMethods = {
         return;
       }
       const community = !peerId.isUser() ?
-        backend.chats.peekChat(peerId.toChatId()) :
+        backend.peers.peek(peerId) :
         undefined;
       if(
         backend.model.peer.isCommunity(community) &&

@@ -579,7 +579,7 @@ export function initSidebarSearch(sidebar) {
   searchSuper.nav.parentElement.append(helper);
 
   const getCommunityByPeerId = (peerId) => {
-    const chat = peerId.isAnyChat() ? backend.chats.peekChat(peerId.toChatId()) : undefined;
+    const chat = peerId.isAnyChat() ? backend.peers.peek(peerId) : undefined;
     return backend.model.peer.isCommunity(chat) ? chat : undefined;
   };
 

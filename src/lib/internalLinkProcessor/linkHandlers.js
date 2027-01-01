@@ -78,7 +78,7 @@ export function createLinkHandlers(processor) {
       const chatId = link.channel.toChatId();
       const userId = link.channel.toUserId();
       const {chat, user} = await namedPromises({
-        chat: backend.chats.getChat(chatId),
+        chat: backend.peers.get(chatId.toPeerId(true)),
         user: backend.peers.get(userId.toPeerId(false))
       });
       const isBotforum = backend.model.peer.isBotForumView(user);

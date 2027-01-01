@@ -123,7 +123,7 @@ async function load() {
   const [reactions, chatFull, broadcast] = await Promise.all([
     backend.reactions.getActiveAvailableReactions(),
     backend.profile.getFull({peerId: props.chatId.toPeerId(true)}),
-    backend.chats.isBroadcast(props.chatId)
+    backend.peers.get(props.chatId.toPeerId(true)).then(backend.model.peer.isBroadcastChannel)
   ]);
   if(lifecycle.disposed) {
     return;

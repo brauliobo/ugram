@@ -9,8 +9,8 @@ async function getTitleIfMonoforum(chat, activeBackend, useAsync) {
   if(!peerId || !peerModel.isMonoforum(chat))
     return;
   const linkedChannel = useAsync ?
-    await activeBackend.chats.getChat(peerId.toChatId()) :
-    activeBackend.chats.peekChat(peerId.toChatId());
+    await activeBackend.peers.get(peerId) :
+    activeBackend.peers.peek(peerId);
   return peerModel.title(linkedChannel) || undefined;
 }
 
@@ -56,8 +56,8 @@ export default async function getPeerTitle(options) {
     }
     if(!title) {
       const chat = useAsync ?
-        await accountBackend.chats.getChat(peerId.toChatId()) :
-        accountBackend.chats.peekChat(peerId.toChatId());
+        await accountBackend.peers.get(peerId) :
+        accountBackend.peers.peek(peerId);
       if(username) {
         const activeUsername = peerModel.activeUsernames(chat)[0] || '';
         if(activeUsername)

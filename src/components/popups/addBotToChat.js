@@ -73,7 +73,7 @@ export default async function showAddBotToChat(options) {
             onSelect: async (chosen) => {
                 const peerId = chosen[0].peerId;
                 const chatId = peerId.toChatId();
-                const chat = backend.chats.peekChat(chatId);
+                const chat = backend.peers.peek(chatId.toPeerId(true));
                 const rights = getRights(chat);
                 const canAddAsAdmin = backend.model.peer.hasBotAdminRights(rights) && backend.model.peer.hasRights(chat, ChatRight.ADD_ADMINS);
                 if (canAddAsAdmin) {

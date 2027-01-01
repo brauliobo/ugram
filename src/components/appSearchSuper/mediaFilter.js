@@ -414,14 +414,11 @@ export function canViewMembers(searchSuper) {
   if(!backend.supports('chats.groups') || !peerId.isAnyChat() || !searchSuper.mediaTabsMap.has('members')) {
     return Promise.resolve(false);
   }
-  const chatId = peerId.toChatId();
-  return Promise.all([
-    backend.chats.isBroadcast(chatId),
-    backend.chats.hasRights(chatId, ChatRight.VIEW_PARTICIPANTS),
-    backend.chats.isForum(chatId)
-  ]).then(([isBroadcast, hasRights, isForum]) => {
-    return !isBroadcast && hasRights && (!searchSuper.searchContext.threadId || !isForum);
-  });
+  return backend.peers.get(peerId).then((chat) =>
+    !backend.model.peer.isBroadcastChannel(chat) &&
+    backend.model.peer.hasRights(chat, ChatRight.VIEW_PARTICIPANTS) &&
+    (!searchSuper.searchContext.threadId || !backend.model.peer.isForum(chat))
+  );
 }
 
 export async function canViewGroups(searchSuper) {

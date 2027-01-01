@@ -1,6 +1,7 @@
 import {createManagerService, requireTelegramProxy, subscribeTelegramMirror} from '../transport';
 
 export const peersBindings = Object.freeze({
+  canManageDirectMessages: ['appPeersManager', 'canManageDirectMessages'],
   get: ['appPeersManager', 'getPeer'],
   resolveFromMessage: ['appPeersManager', 'resolveFromMessage']
 });

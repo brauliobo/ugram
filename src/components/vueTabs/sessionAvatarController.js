@@ -307,7 +307,7 @@ export function createSessionAvatarController(options, dependencies = {}) {
     const monoforumPeerId = backend.model.peer.isMonoforum(peer) ? backend.model.peer.linkedMonoforumPeerId(peer) : undefined;
     if(monoforumPeerId) {
       try {
-        photoPeer = await backend.chats.getChat(monoforumPeerId.toChatId());
+        photoPeer = await backend.peers.get(monoforumPeerId);
       } catch{
         photoPeer = peer;
       }

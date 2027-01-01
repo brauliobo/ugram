@@ -569,7 +569,7 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
         }
         const communityDialog = backend.communities.peekCommunityDialog(communityId);
         return communityDialog &&
-            isCollapsedCommunityPeer(backend.chats.peekChat(communityId)) ?
+            isCollapsedCommunityPeer(backend.peers.peek(communityId.toPeerId(true))) ?
             communityId :
             undefined;
     }
@@ -865,7 +865,7 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
             dom = this.getDialogDom(peerId);
         if (!dom)
             return;
-        const chat = backend.chats.peekChat(peerId.toChatId());
+        const chat = backend.peers.peek(peerId);
         this.setCallStatus(dom, backend.model.peer.hasCallActive(chat) && backend.model.peer.hasCallNotEmpty(chat));
     }
     onScrolledBottom() {

@@ -130,13 +130,10 @@ onMounted(() => {
   controller.start();
   lifecycle.onDispose(backend.events.on(BACKEND_EVENTS.GROUP_CALL_UPDATE, onGroupCallUpdate));
   if(props.instance.chatId !== undefined) {
-    void Promise.all([
-      backend.chats.hasRights(props.instance.chatId, ChatRight.MANAGE_CALL),
-      backend.chats.hasRights(props.instance.chatId, ChatRight.BAN_USERS)
-    ])
-      .then(([manage, ban]) => {
-        canManage.value = !!manage;
-        canBan.value = !!ban;
+    void backend.peers.get(props.instance.chatId.toPeerId(true))
+      .then((chat) => {
+        canManage.value = backend.model.peer.hasRights(chat, ChatRight.MANAGE_CALL);
+        canBan.value = backend.model.peer.hasRights(chat, ChatRight.BAN_USERS);
       })
       .catch(() => {
         canManage.value = false;

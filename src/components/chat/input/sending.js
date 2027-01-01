@@ -32,7 +32,7 @@ export async function showSlowModeTooltipIfNeededImpl({peerId, element, containe
     return false;
   }
   const chatId = peerId.toChatId();
-  const chat = await backend.chats.getChat(chatId);
+  const chat = await backend.peers.get(chatId.toPeerId(true));
   if(!backend.model.peer.isSlowmodeEnabled(chat)) {
     return false;
   }

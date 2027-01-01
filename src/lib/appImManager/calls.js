@@ -96,7 +96,7 @@ export const callMethods = {
 
   async joinGroupCall(peerId, groupCallId) {
     const chatId = peerId.toChatId();
-    const hasRights = await backend.chats.hasRights(chatId, ChatRight.MANAGE_CALL);
+    const hasRights = backend.model.peer.hasRights(await backend.peers.get(chatId.toPeerId(true)), ChatRight.MANAGE_CALL);
     const next = async() => {
       const chatFull = await backend.profile.getFull({peerId});
       if(backend.model.peer.fullKind(chatFull) === PeerFullKind.COMMUNITY) {

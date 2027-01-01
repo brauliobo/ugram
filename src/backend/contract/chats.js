@@ -1,4 +1,4 @@
-import {defineDomainContract, command, peek, query} from './declare';
+import {defineDomainContract, command, query} from './declare';
 
 export const chatsContract = defineDomainContract({
   domain: 'chats',
@@ -18,19 +18,10 @@ export const chatsContract = defineDomainContract({
     editPhoto: command({feature: 'chats.admin'}),
     editTitle: command({feature: 'core'}),
     getAdminLogs: query({feature: 'chats.admin'}),
-    getChat: query({feature: 'core'}),
     getNextOwnerOnLeave: query({feature: 'chats.admin'}),
-    hasChat: query({feature: 'core'}),
-    hasRights: query({feature: 'core'}),
-    isBroadcast: query({feature: 'core'}),
-    isChannel: query({feature: 'core'}),
-    isForum: query({feature: 'core'}),
-    isMonoforum: query({feature: 'core'}),
-    isPublic: query({feature: 'core'}),
     removeMember: command({feature: 'chats.admin', params: ['peerId', 'member'], returns: 'void'}),
     leave: command({feature: 'chats.groups'}),
     migrateToSupergroup: command({feature: 'chats.admin'}),
-    peekChat: peek({feature: 'core'}),
     resolveChannel: query({feature: 'chats.channels'}),
     setBoostsToUnblock: command({feature: 'chats.admin'}),
     setAvailableReactions: command({feature: 'chats.admin'}),

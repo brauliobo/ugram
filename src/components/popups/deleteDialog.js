@@ -95,7 +95,7 @@ export default class PopupDeleteDialog {
 
     switch(peerType) {
       case 'channel': {
-        if(backend.supports('chats.admin') && await backend.chats.hasRights(peerId.toChatId(), ChatRight.DELETE_CHAT)) {
+        if(backend.supports('chats.admin') && backend.model.peer.hasRights(await backend.peers.get(peerId), ChatRight.DELETE_CHAT)) {
           title = 'ChannelDeleteMenu';
           description = 'AreYouSureDeleteAndExitChannel';
           buttons = [{
@@ -187,7 +187,7 @@ export default class PopupDeleteDialog {
             isDanger: true,
             callback: callbackDelete
           }];
-        } else if(backend.supports('chats.admin') && await backend.chats.hasRights(peerId.toChatId(), ChatRight.DELETE_CHAT)) {
+        } else if(backend.supports('chats.admin') && backend.model.peer.hasRights(await backend.peers.get(peerId), ChatRight.DELETE_CHAT)) {
           title = 'DeleteMegaMenu';
           description = 'AreYouSureDeleteAndExit';
           buttons = [{

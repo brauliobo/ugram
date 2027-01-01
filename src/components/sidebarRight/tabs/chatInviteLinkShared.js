@@ -90,7 +90,7 @@ export function getChatInviteLinksInitArgs(chatId, adminId) {
         animationData: !adminId && lottieLoader.loadAnimationFromURLManually('UtyanLinks'),
         invites: backend.invites.list({ peerId: chatId.toPeerId(true), adminPeerId: adminId }),
         invitesRevoked: backend.invites.list({ peerId: chatId.toPeerId(true), adminPeerId: adminId, revoked: true }),
-        adminsInvites: !adminId && backend.model.peer.hasRights(backend.chats.peekChat(chatId), ChatRight.CHANGE_TYPE) && backend.invites.getAdmins(chatId.toPeerId(true)),
+        adminsInvites: !adminId && backend.model.peer.hasRights(backend.peers.peek(chatId.toPeerId(true)), ChatRight.CHANGE_TYPE) && backend.invites.getAdmins(chatId.toPeerId(true)),
         chatFull: backend.profile.getFull({peerId: chatId.toPeerId(true)})
     };
 }

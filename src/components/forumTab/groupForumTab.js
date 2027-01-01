@@ -140,7 +140,7 @@ export class GroupForumTab extends ForumTab {
                         appSidebarLeft.createTab(AppEditTopicTab).open({ peerId: this.peerId });
                     },
                     separatorDown: true,
-                    verify: () => backend.chats.hasRights(this.peerId.toChatId(), ChatRight.MANAGE_TOPICS)
+                    verify: () => backend.peers.get(this.peerId).then((chat) => backend.model.peer.hasRights(chat, ChatRight.MANAGE_TOPICS))
                 }, {
                     icon: 'info',
                     text: 'ForumTopic.Context.Info',
@@ -155,11 +155,6 @@ export class GroupForumTab extends ForumTab {
                         const chat = appImManager.chat;
                         return !chat || !appImManager.isSamePeer(chat, this.getOptionsForMessages());
                     }
-                }, {
-                    icon: 'adduser',
-                    text: 'ForumTopic.Context.AddMember',
-                    onClick: () => { },
-                    verify: () => false && backend.chats.hasRights(this.peerId.toChatId(), ChatRight.INVITE_USERS)
                 }, {
                     icon: 'logout',
                     danger: true,
@@ -193,7 +188,7 @@ export class GroupForumTab extends ForumTab {
             if (this.peerId !== chatId.toPeerId(true)) {
                 return;
             }
-            const chat = backend.chats.peekChat(chatId);
+            const chat = backend.peers.peek(chatId.toPeerId(true));
             if(!backend.model.peer.isForum(chat)) {
                 appDialogsManager.toggleForumTab(undefined, this);
             }
@@ -222,7 +217,7 @@ export class GroupForumTab extends ForumTab {
     }
     async canReorderTopics() {
         try {
-            return !!(await backend.chats.hasRights(this.peerId.toChatId(), ChatRight.MANAGE_TOPICS));
+            return !!(backend.model.peer.hasRights(await backend.peers.get(this.peerId), ChatRight.MANAGE_TOPICS));
         }
         catch(error) {
             return false;

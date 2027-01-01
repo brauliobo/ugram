@@ -285,7 +285,8 @@ export const BubblesPeerSetupMixin = {
           this.canShowRanks = false;
           let canShowRanks = this.chat.isMegagroup, chatId = this.peerId.toChatId();
           if(this.chat.type === ChatType.Saved && !this.chat.threadId.isUser()) {
-              const chat = backend.chats.peekChat(chatId = this.chat.threadId.toChatId());
+              chatId = this.chat.threadId.toChatId();
+              const chat = backend.peers.peek(this.chat.threadId);
               canShowRanks = backend.model.peer.isChannel(chat) && !backend.model.peer.isForbidden(chat);
           }
           if(canShowRanks && backend.supports('chats.admin') && backend.supports('chats.groups')) {

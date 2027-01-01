@@ -173,7 +173,7 @@ export async function resolveModernMessageAction(options, action) {
       return {handled: true, langPackKey, args, icon};
     }
     case MessageActionKind.PAID_MESSAGES_PRICE: {
-      const isBroadcast = await accountBackend.chats.isBroadcast(message.fromId?.toChatId());
+      const isBroadcast = backend.model.peer.isBroadcastChannel(message.fromId && await accountBackend.peers.get(message.fromId));
       const result = await getPriceChangedActionMessageLangParams(action, isBroadcast, () => getNameDivHTML(message.fromId, plain, options.accountBackend));
       return {handled: true, langPackKey: result.langPackKey, args: result.args, icon};
     }
@@ -282,7 +282,7 @@ export async function resolveModernMessageAction(options, action) {
       return {handled: true, langPackKey, args, icon};
     }
     case MessageActionKind.CHANNEL_CREATE: {
-      const chat = message?.peerId ? backend.chats.peekChat(message.peerId) : undefined;
+      const chat = message?.peerId ? backend.peers.peek(message.peerId) : undefined;
       if(backend.model.peer.isMonoforum(chat)) {
         langPackKey = 'ActionCreateDirectMessages';
       }
@@ -426,7 +426,7 @@ export async function resolveModernMessageAction(options, action) {
     case MessageActionKind.CHANGE_COMMUNITY: {
       const {communityPeerId} = backend.model.message.actionDetails(action);
       const communityId = communityPeerId ? communityPeerId.toChatId() : undefined;
-      const community = communityId ? backend.chats.peekChat(communityId) : undefined;
+      const community = communityId ? backend.peers.peek(communityId.toPeerId(true)) : undefined;
       const communityTitle = getCommunityServiceTitle(community);
       const peer = backend.peers.peek(message.peerId);
       const peerKind = message.peerId.isUser() ?

@@ -69,7 +69,7 @@ export function createChatDiscussionController(options) {
     const updateLinkedRow = async(chatId) => {
         if (hasRow(rows, chatId))
             return;
-        const chat = await backend.chats.getChat(chatId);
+        const chat = await backend.peers.get(chatId.toPeerId(true));
         if (disposed)
             return;
         rows = [...rows, createRow(chat)];
@@ -117,13 +117,13 @@ export function createChatDiscussionController(options) {
             emit();
         }
         try {
-            const [isBroadcast, chat, linkedChat] = await Promise.all([
-                backend.chats.isBroadcast(options.payload.chatId),
-                backend.chats.getChat(options.payload.chatId),
-                linkedChatId ? backend.chats.getChat(linkedChatId) : Promise.resolve(undefined)
+            const [chat, linkedChat] = await Promise.all([
+                backend.peers.get(options.payload.chatId.toPeerId(true)),
+                linkedChatId ? backend.peers.get(linkedChatId.toPeerId(true)) : Promise.resolve(undefined)
             ]);
             if (disposed)
                 return false;
+            const isBroadcast = backend.model.peer.isBroadcastChannel(chat);
             const groups = isBroadcast ? await backend.channels.getDiscussionCandidates() : [];
             if (disposed)
                 return false;
@@ -148,13 +148,14 @@ export function createChatDiscussionController(options) {
         busyAction = 'link';
         emit();
         try {
-            if (await backend.chats.isForum(groupId))
-                return 'forbidden';
-            const [isPublicGroup, isPublicChannel, groupChatFull] = await Promise.all([
-                backend.chats.isPublic(groupId),
-                backend.chats.isPublic(options.payload.chatId),
+            const group = await backend.peers.get(groupId.toPeerId(true));
+            if(backend.model.peer.isForum(group)) return 'forbidden';
+            const isPublicGroup = backend.model.peer.activeUsernames(group).length > 0;
+            const [channel, groupChatFull] = await Promise.all([
+                backend.peers.get(options.payload.chatId.toPeerId(true)),
                 backend.profile.getFull({peerId: groupId.toPeerId(true)})
             ]);
+            const isPublicChannel = backend.model.peer.activeUsernames(channel).length > 0;
             if (disposed)
                 return 'cancelled';
             const confirmed = (_b = await ((_a = options.confirmLink) === null || _a === void 0 ? void 0 : _a.call(options, {

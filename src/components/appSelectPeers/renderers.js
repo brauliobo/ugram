@@ -75,7 +75,7 @@ export function decorateContactRequirements(selector, peerIds) {
     const {requirement, starsAmount, canManageDirectMessages} = await namedPromises({
       requirement: backend.supports('payments.stars') ? backend.payments.getContactRequirement(userId) : undefined,
       starsAmount: backend.supports('payments.stars') ? backend.payments.getPeerStarsAmount({peerId}) : undefined,
-      canManageDirectMessages: backend.model.peer.canManageDirectMessages(backend.peers.peek(peerId), backend.peers.peek)
+      canManageDirectMessages: backend.supports('monoforums') && peerId.isAnyChat() && backend.peers.canManageDirectMessages(peerId)
     });
     return {peerId, userId, requirement, requiredStars: starsAmount, canManageDirectMessages};
   })).then((result) => {

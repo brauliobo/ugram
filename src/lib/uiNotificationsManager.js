@@ -333,20 +333,9 @@ export class UiNotificationsManager {
                     appImManager.openStoriesForPeer(self.id.toPeerId(), target.storyId);
                     return;
                 }
-                const chatId = peerId.isAnyChat() ? peerId.toChatId() : undefined;
-                let channelId;
-                if (chatId) {
-                    if (!(await backend.chats.hasChat(chatId))) {
-                        return;
-                    }
-                    channelId = (await backend.chats.isChannel(chatId)) ? chatId : undefined;
-                }
-                if (!chatId) {
-                    const user = await backend.peers.get(peerId);
-                    if (!user || backend.model.peer.isMin(user)) {
-                        return;
-                    }
-                }
+                const peer = await backend.peers.get(peerId);
+                if(!peer || backend.model.peer.isMin(peer)) return;
+                const channelId = backend.model.peer.isChannel(peer) ? peerId.toChatId() : undefined;
                 if (target.story) {
                     appImManager.openStoriesForPeer(peerId);
                     return;

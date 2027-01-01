@@ -132,7 +132,7 @@ export default class PopupDeleteMessages {
                 }
             }
             else {
-                const chat = await backend.chats.getChat(peerId.toChatId());
+                const chat = await backend.peers.get(peerId);
                 const _hasRights = backend.model.peer.hasRights(chat, ChatRight.DELETE_MESSAGES);
                 if (backend.model.peer.isChat(chat) && !backend.model.peer.isForbidden(chat)) {
                     canRevoke = _hasRights ? canRevoke : canRevoke.filter((mid, idx) => {

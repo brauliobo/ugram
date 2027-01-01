@@ -390,7 +390,7 @@ export class AppMediaViewerRtmp extends AppMediaViewerBase {
     }
     static async getShareUrl(chatId) {
             var _a;
-            const chat = backend.chats.peekChat(chatId);
+            const chat = backend.peers.peek(chatId.toPeerId(true));
             if (!backend.model.peer.activeUsernames(chat)[0]) {
                 const chatFull = await backend.profile.getFull({peerId: chatId.toPeerId(true)});
                 return backend.model.peer.fullKind(chatFull) === PeerFullKind.COMMUNITY ?

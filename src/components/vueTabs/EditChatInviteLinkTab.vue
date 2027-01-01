@@ -66,7 +66,7 @@ async function load() {
     requestNeeded.value = initial.requestNeeded;
     paid.value = !!initial.stars;
     stars.value = initial.stars ? String(initial.stars) : '500';
-    isBroadcast.value = await backend.chats.isBroadcast(props.payload.chatId);
+    isBroadcast.value = backend.model.peer.isBroadcastChannel(await backend.peers.get(props.payload.chatId.toPeerId(true)));
     if(!lifecycle.disposed) {
         isLoading.value = false;
     }

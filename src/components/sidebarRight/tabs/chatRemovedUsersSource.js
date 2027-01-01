@@ -7,10 +7,8 @@ import {ChatRight, ParticipantsFilterKind} from '@backend/model';
 export default async function createChatRemovedUsersSource(options) {
         const { tab, chatId, middleware } = options;
         const peerId = chatId.toPeerId(true);
-        const [chat, isBroadcast] = await Promise.all([
-            backend.chats.getChat(chatId),
-            backend.chats.isBroadcast(chatId)
-        ]);
+        const chat = await backend.peers.get(peerId);
+        const isBroadcast = backend.model.peer.isBroadcastChannel(chat);
         let selector;
         return {
             canChangePermissions: backend.model.peer.hasRights(chat, ChatRight.CHANGE_PERMISSIONS),

@@ -5,7 +5,7 @@ export function checkIfNotMePosted({ peerId, message, canManageDirectMessages })
         return message.fromId !== backend.session.peekMyId();
     if (backend.model.message.isRegular(message))
         return !backend.model.message.isOut(message);
-    const chat = backend.chats.peekChat(peerId);
+    const chat = backend.peers.peek(peerId);
     const linkedPeerId = backend.model.peer.isMonoforum(chat) ?
         backend.model.peer.linkedMonoforumPeerId(chat) : undefined;
     return message.fromId !== linkedPeerId;

@@ -296,7 +296,7 @@ export async function loadMembers(searchSuper, {mediaTab}) {
           void renderParticipants([participant]);
           searchSuper.setCounter(mediaTab.type, searchSuper.counters[mediaTab.type] + 1);
         };
-        if(backend.model.peer.isChat(backend.chats.peekChat(chatId))) {
+        if(backend.model.peer.isChat(backend.peers.peek(chatId.toPeerId(true)))) {
           const onChatFullUpdate = async(_chatId) => {
             if(chatId !== _chatId) {
               return;
@@ -397,7 +397,7 @@ export async function loadMembers(searchSuper, {mediaTab}) {
       return renderRows(messagesChats.chats.map((chat) => ({peerId: chat.id.toPeerId(true)})));
     });
   }
-  if(await backend.chats.isChannel(chatId)) {
+  if(backend.model.peer.isChannel(await backend.peers.get(chatId.toPeerId(true)))) {
     const LOAD_COUNT = !searchSuper.membersList ? 50 : 200;
     return backend.profile.getChannelParticipants({
       id: chatId,

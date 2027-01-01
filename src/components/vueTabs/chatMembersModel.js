@@ -75,14 +75,12 @@ export function createChatMembersController(options) {
         async load() {
                 if (disposed)
                     return;
-                const chat = await backend.chats.getChat(options.chatId);
-                const isBroadcast = await backend.chats.isBroadcast(options.chatId);
+                const chat = await backend.peers.get(options.chatId.toPeerId(true));
+                const isBroadcast = backend.model.peer.isBroadcastChannel(chat);
                 const channelFull = await Promise.resolve(backend.profile.getFull({peerId: options.chatId.toPeerId(true)})).catch(() => undefined);
-                const [limits, canChangePermissions, canManageAdmins] = await Promise.all([
-                    backend.session.getLimits(),
-                    backend.chats.hasRights(options.chatId, ChatRight.CHANGE_PERMISSIONS),
-                    backend.chats.hasRights(options.chatId, ChatRight.ADD_ADMINS)
-                ]);
+                const limits = await backend.session.getLimits();
+                const canChangePermissions = backend.model.peer.hasRights(chat, ChatRight.CHANGE_PERMISSIONS);
+                const canManageAdmins = backend.model.peer.hasRights(chat, ChatRight.ADD_ADMINS);
                 if (disposed)
                     return;
                 if(!isChatMembersChat(chat)) {

@@ -238,12 +238,10 @@ export default class PopupDeleteMegagroupMessages extends PopupElement {
         return getNoModerateOptions();
       }
     }
-    const [chat, canDeleteMessages, canBanUsers, isPublic] = await Promise.all([
-      backend.chats.getChat(chatId),
-      backend.chats.hasRights(chatId, ChatRight.DELETE_MESSAGES),
-      backend.chats.hasRights(chatId, ChatRight.BAN_USERS),
-      backend.chats.isPublic(chatId)
-    ]);
+    const chat = await backend.peers.get(peerId);
+    const canDeleteMessages = backend.model.peer.hasRights(chat, ChatRight.DELETE_MESSAGES);
+    const canBanUsers = backend.model.peer.hasRights(chat, ChatRight.BAN_USERS);
+    const isPublic = backend.model.peer.activeUsernames(chat).length > 0;
     const isChannel = backend.model.peer.isChannel(chat) && !backend.model.peer.isForbidden(chat);
     const isMegagroup = isChannel && backend.model.peer.isMegagroup(chat);
     let banOrRestrict = false;

@@ -113,7 +113,7 @@ async function load() {
 async function loadPermissions() {
   if(props.instance.chatId === undefined) return;
   try {
-    canManage.value = !!await backend.chats.hasRights(props.instance.chatId, ChatRight.MANAGE_CALL);
+    canManage.value = !!backend.model.peer.hasRights(await backend.peers.get(props.instance.chatId.toPeerId(true)), ChatRight.MANAGE_CALL);
   }
   catch(error) {
     canManage.value = false;

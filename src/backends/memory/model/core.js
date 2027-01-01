@@ -105,7 +105,9 @@ export const memoryPeerModel = Object.freeze({
   isUser: (peer) => peer?.entityType === MEMORY_ENTITY_TYPES.USER,
   isChat: (peer) => peer?.entityType === MEMORY_ENTITY_TYPES.GROUP,
   isChannel,
-  isBroadcast: (peer) => isChannel(peer) && !peer.flags.megagroup,
+  isBroadcast: (peer) => !!peer?.flags?.broadcast,
+  isBroadcastChannel: (peer) => isChannel(peer) && !peer.flags.megagroup,
+  isForum: (peer) => !!peer?.flags?.forum,
   isAnyGroup,
   isLikeGroup: isAnyGroup,
   isLeft: (peer) => Boolean(peer?.flags?.left),
@@ -117,7 +119,8 @@ export const memoryPeerModel = Object.freeze({
   isUnavailable: (peer) => Boolean(peer) &&
     (peer.entityType === MEMORY_ENTITY_TYPES.EMPTY_PEER || isDeleted(peer) || isForbidden(peer)),
   canSend,
-  hasRights: (peer, action = ChatRight.SEND_MESSAGES) => SEND_CHAT_RIGHTS.has(action) && canSend(peer),
+  hasRights: (peer, action = ChatRight.SEND_MESSAGES) =>
+    SEND_CHAT_RIGHTS.has(action) ? canSend(peer) : !!peer?.flags?.creator,
   canViewParticipants: (full) => Boolean(full?.flags?.canViewParticipants),
   canClearHistory: (peer) => Boolean(peer && !isForbidden(peer)),
   hasSettingFlag: (settings, key) => Boolean(settings?.flags?.[key]),

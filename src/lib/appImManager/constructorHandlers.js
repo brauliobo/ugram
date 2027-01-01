@@ -140,18 +140,7 @@ export function createConstructorHandlers(manager) {
       if(!params.call && !appRoute.messageId && !appRoute.threadId && manager.chat?.peerId === peerId && !manager.chat.threadId && !manager.chat.monoforumThreadId && manager.chat.type === ChatType.Chat) {
         return;
       }
-      const cachedCommunity = !peerId.isUser() ?
-        backend.chats.peekChat(peerId.toChatId()) :
-        undefined;
-      const peerPromise = cachedCommunity ?
-        Promise.resolve(cachedCommunity) :
-        Promise.all([
-          backend.peers.get(peerId),
-          !peerId.isUser() ?
-            backend.chats.getChat(peerId.toChatId()) :
-            undefined
-        ]).then(([peer, community]) => community || peer);
-      peerPromise.then((peer) => {
+      backend.peers.get(peerId).then((peer) => {
         manager.op({
           peer,
           lastMsgId: appRoute.messageId,
@@ -212,18 +201,7 @@ export function createConstructorHandlers(manager) {
             if(!params.call && !messageId && !threadId && manager.chat?.peerId === peerId && !manager.chat.threadId && !manager.chat.monoforumThreadId && manager.chat.type === ChatType.Chat) {
               break;
             }
-            const cachedCommunity = !peerId.isUser() ?
-              backend.chats.peekChat(peerId.toChatId()) :
-              undefined;
-            const peerPromise = cachedCommunity ?
-              Promise.resolve(cachedCommunity) :
-              Promise.all([
-                backend.peers.get(peerId),
-                !peerId.isUser() ?
-                  backend.chats.getChat(peerId.toChatId()) :
-                  undefined
-              ]).then(([peer, community]) => community || peer);
-            peerPromise.then((peer) => {
+            backend.peers.get(peerId).then((peer) => {
               manager.op({
                 peer,
                 lastMsgId: messageId,

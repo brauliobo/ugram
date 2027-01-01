@@ -1,5 +1,4 @@
-import {createManagerService, requireTelegramProxy} from '../transport';
-import {toTelegramRight} from '../rights';
+import {createManagerService} from '../transport';
 
 function missingInvitees(invitees) {
   return invitees.map(({user_id, pFlags}) => ({
@@ -25,15 +24,7 @@ export const chatsBindings = Object.freeze({
   editPhoto: ['appChatsManager', 'editPhoto', (peerId, photo) => [peerId.toChatId(), photo]],
   editTitle: ['appChatsManager', 'editTitle', (peerId, title) => [peerId.toChatId(), title]],
   getAdminLogs: ['appChatsManager', 'getAdminLogs', ({peerId, query, filter, adminPeerIds, cursor, ...rest}) => [{...rest, channelId: peerId.toChatId(), search: query, flags: filter, admins: adminPeerIds, offsetId: cursor}]],
-  getChat: ['appChatsManager', 'getChat'],
   getNextOwnerOnLeave: ['appChatsManager', 'getFutureChatCreatorAfterLeave', (peerId) => [peerId.toChatId()]],
-  hasChat: ['appChatsManager', 'hasChat'],
-  hasRights: ['appChatsManager', 'hasRights', (chatId, action, ...rest) => [chatId, toTelegramRight(action), ...rest]],
-  isBroadcast: ['appChatsManager', 'isBroadcast'],
-  isChannel: ['appChatsManager', 'isChannel'],
-  isForum: ['appChatsManager', 'isForum'],
-  isMonoforum: ['appChatsManager', 'isMonoforum'],
-  isPublic: ['appChatsManager', 'isPublic'],
   removeMember: ['appChatsManager', 'removeMember', (peerId, member) => [peerId.toChatId(), member]],
   leave: ['appChatsManager', 'leave', (peerId) => [peerId.toChatId()]],
   migrateToSupergroup: ['appChatsManager', 'migrateChat', (peerId) => [peerId.toChatId()]],
@@ -53,7 +44,5 @@ export const chatsBindings = Object.freeze({
 });
 
 export function createChatsService(context) {
-  const service = createManagerService(chatsBindings, context);
-  service.peekChat = (chatId) => requireTelegramProxy('chats.peekChat').getChat(chatId);
-  return service;
+  return createManagerService(chatsBindings, context);
 }

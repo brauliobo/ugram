@@ -8,7 +8,7 @@ export function getRtmpStreamUrl(call) {
 }
 export function getRtmpShareUrl(peerId) {
     var _a;
-    const chat = backend.chats.peekChat(peerId);
+    const chat = backend.peers.peek(peerId);
     if (chat._ !== 'channel')
         throw new Error('Not a channel');
     if (chat.username || ((_a = chat.usernames) === null || _a === void 0 ? void 0 : _a.length)) {

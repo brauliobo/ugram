@@ -389,17 +389,16 @@ export function createEditChatController(options) {
         emit();
       }
       try {
-        const [loadedChat, loadedFull, broadcast] = await Promise.all([
-          backend.chats.getChat(options.payload.chatId),
-          backend.profile.getFull({peerId: options.payload.chatId.toPeerId(true), fresh: true}),
-          backend.chats.isBroadcast(options.payload.chatId)
+        const [loadedChat, loadedFull] = await Promise.all([
+          backend.peers.get(options.payload.chatId.toPeerId(true)),
+          backend.profile.getFull({peerId: options.payload.chatId.toPeerId(true), fresh: true})
         ]);
         if(disposed) {
           return false;
         }
         chat = loadedChat;
         chatFull = loadedFull;
-        isBroadcastValue = broadcast;
+        isBroadcastValue = backend.model.peer.isBroadcastChannel(chat);
         title = chat.title;
         about = chatFull.about || '';
         channelColor = extractPeerColor(chat?.color);
@@ -424,7 +423,7 @@ export function createEditChatController(options) {
         const linkedDiscussionPeerId = backend.model.peer.linkedDiscussionPeerId(chatFull);
         if(linkedDiscussionPeerId) {
           extraRequests.push(
-            Promise.resolve(backend.chats.getChat(linkedDiscussionPeerId.toChatId())).then((linkedChat) => {
+            Promise.resolve(backend.peers.get(linkedDiscussionPeerId)).then((linkedChat) => {
               if(!disposed && linkedChat?.title) {
                 linkedChatTitle = linkedChat.title;
               }
@@ -434,7 +433,7 @@ export function createEditChatController(options) {
         const monoforumPeerId = backend.model.peer.linkedMonoforumPeerId(chat);
         if(monoforumPeerId) {
           extraRequests.push(
-            Promise.resolve(backend.chats.getChat(monoforumPeerId.toChatId())).then((monoChat) => {
+            Promise.resolve(backend.peers.get(monoforumPeerId)).then((monoChat) => {
               if(!disposed && monoChat) {
                 linkedMonoforumChat = monoChat;
               }
@@ -444,7 +443,7 @@ export function createEditChatController(options) {
         const linkedCommunityId = backend.model.peer.linkedCommunityId(chat);
         if(linkedCommunityId) {
           extraRequests.push(
-            Promise.resolve(backend.chats.getChat(linkedCommunityId)).then((community) => {
+            Promise.resolve(backend.peers.get(linkedCommunityId.toPeerId(true))).then((community) => {
               if(!disposed && community?.title) {
                 linkedCommunityTitle = community.title;
               }
