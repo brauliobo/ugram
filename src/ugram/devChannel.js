@@ -543,29 +543,6 @@ function bindTransports() {
   }
 }
 
-export function resetDevChannelForTests() {
-  if(channelState.broadcastChannel) {
-    try {
-      channelState.broadcastChannel.close();
-    } catch(err) {
-      // Ignore
-    }
-    channelState.broadcastChannel = null;
-  }
-  if(channelState.postMessageHandler && typeof window !== 'undefined') {
-    window.removeEventListener('message', channelState.postMessageHandler);
-    channelState.postMessageHandler = null;
-  }
-  channelState.hmrRevision = 0;
-  channelState.initialized = false;
-  channelState.events = [];
-  channelState.eventListeners.clear();
-  channelState.impl = null;
-  if(typeof window !== 'undefined') {
-    delete window.__ugram;
-  }
-}
-
 export function initUgramDevChannel() {
   channelState.impl = buildImplementation();
   channelState.hmrRevision = (channelState.hmrRevision || 0) + 1;
