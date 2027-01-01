@@ -23,7 +23,7 @@ export default function StoriesList(props) {
         store.actions.set({peer});
         createStoriesViewer({
           peers: store.state.peers,
-          index: store.state.peers.indexOf(peer),
+          index: store.state.index,
           target,
           onExit: () => target?.focus?.()
         });

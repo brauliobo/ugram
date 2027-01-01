@@ -1,3 +1,4 @@
+import {getPeerDisplayName} from '@helpers/peerDisplayName';
 import backend, {BACKEND_EVENTS} from '@backend';
 
 export const STORY_DURATION = 5000;
@@ -21,6 +22,7 @@ function toPeerView(peer, prevIndex) {
   const stories = Array.isArray(peer?.stories) ? peer.stories.slice() : [];
   const view = {
     ...peer,
+    title: getPeerDisplayName(backend.peers.peek(peer.peerId)),
     stories
   };
   view.index = prevIndex !== undefined ? prevIndex : (peer.index ?? getInitialIndex(view));
@@ -138,9 +140,9 @@ export function createStoriesStore(props = {}) {
           const previousLoadState = loadState;
           const result = await backend.stories.getAllStories({next: reload ? true : undefined, state: loadState, hidden: props.archive});
           loadState = result.state;
-          addPeers(result.peer_stories || []);
+          addPeers(result.peers);
           state.ready = true;
-          state.loaded = !backend.model.story.hasMore(result) || loadState === previousLoadState;
+          state.loaded = !result.hasMore || loadState === previousLoadState;
         }
         props.onLoad?.(state.loaded);
         return state.loaded;
@@ -161,7 +163,7 @@ export function createStoriesStore(props = {}) {
         state.ended = true;
       }
       else {
-        const index = state.peers.indexOf(params.peer);
+        const index = getPeerIndex(params.peer.peerId);
         if(index !== -1) {
           state.index = index;
           if(params.index !== undefined)
@@ -233,32 +235,48 @@ export function createStoriesStore(props = {}) {
     getPeerIndex,
     positions: state.positions
   };
-  const onUpdate = update => {
-    if(disposed)
-      return;
-    if(update?.peerId && update.story) {
-      const peer = state.peers.find(item => item.peerId === update.peerId);
-      if(peer) {
-        const index = peer.stories.findIndex(story => story.id === update.story.id);
-        if(index === -1)
-          peer.stories.push(update.story);
-        else
-          peer.stories[index] = update.story;
-        emit();
-      }
-    }
+  const onUpdate = ({peerId, story}) => {
+    const index = getPeerIndex(peerId);
+    if(index === -1) return;
+    const peer = state.peers[index];
+    const stories = peer.stories.slice();
+    const item = stories.findIndex(entry => entry.id === story.id);
+    if(item === -1) return;
+    stories[item] = story;
+    state.peers[index] = {...peer, stories};
+    emit();
+  };
+  const onNew = ({peerId, story, maxReadId}) => {
+    const index = getPeerIndex(peerId);
+    const peer = state.peers[index];
+    if(peer)
+      state.peers[index] = {...peer, stories: [...peer.stories, story]};
+    else if(!props.peerId || props.peerId === peerId)
+      addPeers([{peerId, maxReadId, stories: [story]}]);
+    emit();
   };
   const onDelete = ({peerId, id}) => {
-    const peer = state.peers.find(item => item.peerId === peerId);
-    if(!peer)
-      return;
-    peer.stories = peer.stories.filter(story => story.id !== id);
+    const index = getPeerIndex(peerId);
+    if(index === -1) return;
+    const peer = state.peers[index];
+    const stories = peer.stories.filter(story => story.id !== id);
+    if(stories.length)
+      state.peers[index] = {...peer, stories};
+    else
+      state.peers.splice(index, 1);
+    emit();
+  };
+  const onRead = ({peerId, maxReadId}) => {
+    const index = getPeerIndex(peerId);
+    if(index === -1) return;
+    state.peers[index] = {...state.peers[index], maxReadId};
     emit();
   };
   cleanups.push(
-    backend.events.on(BACKEND_EVENTS.STORY_NEW, onUpdate),
+    backend.events.on(BACKEND_EVENTS.STORY_NEW, onNew),
     backend.events.on(BACKEND_EVENTS.STORY_UPDATE, onUpdate),
-    backend.events.on(BACKEND_EVENTS.STORY_DELETED, onDelete)
+    backend.events.on(BACKEND_EVENTS.STORY_DELETED, onDelete),
+    backend.events.on(BACKEND_EVENTS.STORIES_READ, onRead)
   );
   const store = {
     state,

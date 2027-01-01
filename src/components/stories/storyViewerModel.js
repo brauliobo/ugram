@@ -106,7 +106,7 @@ export function createStoryViewerController(options) {
         authorName = nextName;
         emit();
       }
-    }).catch(() => {});
+    });
   }
 
   const emit = () => {
@@ -143,6 +143,11 @@ export function createStoryViewerController(options) {
     reactionsLoaded = false;
   };
 
+  const describeViewer = async({peerId, date, reaction}) => {
+    const peer = await backend.peers.get(peerId);
+    return {peerId, date, reaction, title: getPeerDisplayName(peer, {fallback: String(peerId)})};
+  };
+
   const loadViewers = async(force = false) => {
     const story = stories[index];
     if(!story || !options.peerId || (!force && viewersLoaded && viewersStoryId === story.id))
@@ -167,17 +172,7 @@ export function createStoryViewerController(options) {
       );
       if(disposed || generation !== viewersGeneration || stories[index]?.id !== story.id)
         return;
-      const nextViewers = await Promise.all(result.views.map(async(view) => {
-        const userId = view.user_id;
-        const peerId = userId?.toPeerId ? userId.toPeerId(false) : undefined;
-        const peer = peerId ? await backend.peers.get(peerId) : undefined;
-        return {
-          date: view.date,
-          peerId,
-          reaction: view.reaction,
-          title: getPeerDisplayName(peer, {fallback: String(userId)})
-        };
-      }));
+      const nextViewers = await Promise.all(result.views.map(describeViewer));
       if(disposed || generation !== viewersGeneration || stories[index]?.id !== story.id)
         return;
       viewers = nextViewers;
@@ -219,17 +214,7 @@ export function createStoryViewerController(options) {
       );
       if(disposed || generation !== reactionsGeneration || stories[index]?.id !== story.id)
         return;
-      const nextReactions = await Promise.all((result.reactions || []).map(async(reaction) => {
-        const userId = reaction.user_id;
-        const peerId = userId?.toPeerId ? userId.toPeerId(false) : undefined;
-        const peer = peerId ? await backend.peers.get(peerId) : undefined;
-        return {
-          date: reaction.date,
-          peerId,
-          reaction: reaction.reaction,
-          title: getPeerDisplayName(peer, {fallback: String(userId)})
-        };
-      }));
+      const nextReactions = await Promise.all(result.reactions.map(describeViewer));
       if(disposed || generation !== reactionsGeneration || stories[index]?.id !== story.id)
         return;
       reactions = nextReactions;
@@ -302,7 +287,7 @@ export function createStoryViewerController(options) {
       mediaHost.replaceChildren(mediaController.container);
       previousController?.dispose();
       if(options.peerId && storyId && !backend.model.story.isOut(story)) {
-        Promise.resolve(backend.stories.readStories(options.peerId, storyId)).catch(() => {});
+        void backend.stories.readStories(options.peerId, storyId);
       }
     }
     catch(nextError) {
@@ -422,7 +407,7 @@ export function createStoryViewerController(options) {
           });
         }
         emit();
-      }).catch(() => {});
+      });
       return true;
     },
     dispose() {

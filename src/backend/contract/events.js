@@ -341,7 +341,7 @@ export const BACKEND_EVENT_PAYLOADS = Object.freeze({
   [BACKEND_EVENTS.PEER_STORIES]: '{peerId: PeerId, available: boolean}',
   [BACKEND_EVENTS.STORIES_DOWNLOADED]: '{peerId: PeerId, ids: number[]}',
   [BACKEND_EVENTS.STORIES_POSITION]: '{peerId: PeerId, position: number}',
-  [BACKEND_EVENTS.STORIES_READ]: '{peerId: PeerId, maxId: number}',
+  [BACKEND_EVENTS.STORIES_READ]: '{peerId: PeerId, maxReadId: number}',
   [BACKEND_EVENTS.STORY_DELETED]: '{peerId: PeerId, id: number}',
   [BACKEND_EVENTS.STORY_NEW]: '{peerId: PeerId, story: StoryItem, cacheType: string, maxReadId: number}',
   [BACKEND_EVENTS.STORY_UPDATE]: '{peerId: PeerId, story: StoryItem, modifiedPinned?: boolean}',
