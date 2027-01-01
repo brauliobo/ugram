@@ -96,9 +96,7 @@ export const AppPasscodeLockTab = scaffoldVueTab({
     return {tab, actions};
   },
   onOpenAfterTimeout: async function() {
-    if(this.slider.getHistory().at(-1) === this) {
-      this.slider.sliceTabsUntilTab(tabRegistry.AppPrivacyAndSecurityTab, this);
-    }
+    this.slider.sliceTabsUntilTab(tabRegistry.AppPrivacyAndSecurityTab, this);
   }
 });
 

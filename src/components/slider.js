@@ -197,11 +197,13 @@ export default class SidebarSlider {
         return this.closeTabsNaturallyUntil(target);
     }
     sliceTabsUntilTab(tabConstructor, preserveTab) {
-        for (let i = this.historyTabIds.length - 1; i >= 0; --i) {
+        const preserveIndex = this.historyTabIds.indexOf(preserveTab);
+        if (preserveIndex === -1) {
+            return;
+        }
+        for (let i = preserveIndex - 1; i >= 0; --i) {
             const tab = this.historyTabIds[i];
-            if (tab === preserveTab)
-                continue;
-            else if (tab instanceof tabConstructor) {
+            if (tab instanceof tabConstructor) {
                 break;
             }
             this.removeTabFromHistory(tab);
