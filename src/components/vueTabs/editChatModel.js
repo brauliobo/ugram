@@ -608,7 +608,7 @@ export function createEditChatController(options) {
       emojiStatus = value && backend.model.peer.emojiStatusKind(value) === EmojiStatusKind.EMPTY ? undefined : value;
       emit();
       return runToggle(
-        () => Promise.resolve(backend.chats.updateEmojiStatus(options.payload.chatId, value)),
+        () => backend.profile.setEmojiStatus({peerId: options.payload.chatId.toPeerId(true), emojiStatus: value}),
         () => emojiStatus = previous
       );
     },

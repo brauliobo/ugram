@@ -9,11 +9,12 @@ export default class AppUsernamesManager extends AppManager {
         }
         return this.appUsersManager.checkUsername(username);
     }
-    updateUsername({ username, peerId }) {
+    async updateUsername({username, peerId}) {
         if (peerId && peerId.isAnyChat()) {
-            return this.appChatsManager.updateUsername(peerId.toChatId(), username);
+            await this.appChatsManager.updateUsername(peerId.toChatId(), username);
+        } else {
+            await this.appUsersManager.updateUsername(username);
         }
-        return this.appUsersManager.updateUsername(username);
     }
     toggleUsername({ username, active, peerId }) {
         if (!peerId || peerId === this.appUsersManager.userId) {

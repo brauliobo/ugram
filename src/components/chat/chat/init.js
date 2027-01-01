@@ -97,7 +97,7 @@ export const initMethods = {
       if(peerId.isAnyChat() && peerId.toChatId() === chatId) {
         const middleware = this.middlewareHelper.get();
         const {starsAmount, peer} = await namedPromises({
-          starsAmount: backend.chats.getStarsAmount(chatId),
+          starsAmount: backend.supports('payments.stars') ? backend.payments.getPeerStarsAmount({peerId}) : undefined,
           peer: backend.peers.get(peerId)
         });
         if(!middleware()) {

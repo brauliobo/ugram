@@ -5,7 +5,6 @@ export const chatsContract = defineDomainContract({
   methods: {
     addMembers: command({feature: 'chats.groups', params: ['{peerId, memberIds, historyLimit?}'], returns: 'MissingInvitee[]'}),
     canTransferOwnership: query({feature: 'chats.admin'}),
-    checkUsername: query({feature: 'users.usernames'}),
     clearMemberRestrictions: command({feature: 'chats.admin'}),
     create: command({feature: 'chats.groups'}),
     delete: command({feature: 'chats.admin'}),
@@ -21,7 +20,6 @@ export const chatsContract = defineDomainContract({
     getAdminLogs: query({feature: 'chats.admin'}),
     getChat: query({feature: 'core'}),
     getNextOwnerOnLeave: query({feature: 'chats.admin'}),
-    getStarsAmount: query({feature: 'payments.stars'}),
     hasChat: query({feature: 'core'}),
     hasRights: query({feature: 'core'}),
     isBroadcast: query({feature: 'core'}),
@@ -44,8 +42,6 @@ export const chatsContract = defineDomainContract({
     setSignatures: command({feature: 'chats.admin'}),
     setSlowMode: command({feature: 'chats.admin'}),
     setColor: command({feature: 'chats.admin'}),
-    updateEmojiStatus: command({feature: 'users.emojiStatus'}),
-    updateUsername: command({feature: 'users.usernames'}),
     getMigratedTo: query({feature: 'chats.admin'}),
     getPrimaryInviteLink: query({feature: 'chats.invites'})
   }

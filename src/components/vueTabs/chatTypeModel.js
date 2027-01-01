@@ -234,7 +234,7 @@ export function createChatTypeController(options) {
   const usernameController = createChatTypeUsernameController({
     originalValue: '',
     debounceMs: options.debounceMs ?? payload.usernameDebounceMs,
-    checkUsername: (value) => backend.chats.checkUsername(payload.chatId, value)
+    checkUsername: (value) => backend.usernames.check({peerId: payload.chatId.toPeerId(true), username: value})
   });
 
   function buildDraft(current = state) {
@@ -488,7 +488,7 @@ export function createChatTypeController(options) {
             return false;
           }
           if(draft.username !== original.username) {
-            const available = await backend.chats.checkUsername(targetChatId, draft.username);
+            const available = await backend.usernames.check({peerId: targetChatId.toPeerId(true), username: draft.username});
             if(!available) {
               usernameController.markTaken();
               return false;
@@ -509,7 +509,7 @@ export function createChatTypeController(options) {
           }
         }
         if(draft.username) {
-          await backend.chats.updateUsername(targetChatId, draft.username);
+          await backend.usernames.update({peerId: targetChatId.toPeerId(true), username: draft.username});
         } else {
           await backend.channels.makePrivate(targetChatId.toPeerId(true));
         }

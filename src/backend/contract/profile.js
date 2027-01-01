@@ -23,7 +23,7 @@ export const profileContract = defineDomainContract({
     peekIsAvatarCached: peek({feature: 'core'}),
     setMainTab: command({feature: 'profile.edit'}),
     setBirthday: command({feature: 'profile.edit'}),
-    setEmojiStatus: command({feature: 'users.emojiStatus'}),
+    setEmojiStatus: command({feature: 'users.emojiStatus', params: ['{emojiStatus, peerId?}'], returns: 'void'}),
     suggestBirthday: command({feature: 'profile.edit'}),
     setNoForwards: command({feature: 'profile.edit'}),
     setPersonalChannel: command({feature: 'profile.edit'}),
