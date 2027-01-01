@@ -598,6 +598,7 @@ export const BubblesRenderHeaderAndFooterMixin = {
       const spoilerOverlay = createNativeMessageSpoilerOverlay({
           mid: mid,
           messageElement: messageDiv,
+          parentElement: messageDiv,
           animationGroup: this.chat.animationGroup,
           middleware
       });
