@@ -26,6 +26,7 @@ import premium from './premium';
 import reactions from './reactions';
 import richText from './richText';
 import saved from './saved';
+import settings from './settings';
 import shell from './shell';
 import stats from './stats';
 import stickers from './stickers';
@@ -35,4 +36,4 @@ import updates from './updates';
 import upload from './upload';
 import users from './users';
 
-export const namespaces = [account, aicompose, auth, bots, channels, channelsGroups, chatlist, chatlists, communities, contacts, contactsActions, fragment, gifts, help, hostSettings, langpack, media, messages, messagesGroups, messagesMessaging, payments, phone, phoneGroup, polls, premium, reactions, richText, saved, shell, stats, stickers, stories, topics, updates, upload, users];
+export const namespaces = [account, aicompose, auth, bots, channels, channelsGroups, chatlist, chatlists, communities, contacts, contactsActions, fragment, gifts, help, hostSettings, langpack, media, messages, messagesGroups, messagesMessaging, payments, phone, phoneGroup, polls, premium, reactions, richText, saved, settings, shell, stats, stickers, stories, topics, updates, upload, users];

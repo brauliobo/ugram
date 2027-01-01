@@ -1,0 +1,162 @@
+const DEFAULT_AUTO_DOWNLOAD = {
+  _: 'autoDownloadSettings',
+  pFlags: {},
+  photo_size_max: 10485760,
+  video_size_max: 10485760,
+  file_size_max: 3145728,
+  video_upload_maxbitrate: 100,
+  small_queue_active_operations_max: 2,
+  large_queue_active_operations_max: 2
+};
+
+/** Per-account settings, privacy, notifications, stars and business state (stored on `world.account(userId)`). */
+export function settingsState(world, userId) {
+  const account = world.account(userId);
+  let state = account.settings;
+  if(!state) {
+    state = {
+      about: '',
+      birthday: undefined,
+      personalChannelId: undefined,
+      starsBalance: 0,
+      starsTransactions: [],
+      starsTonBalance: 0,
+      starsTonTransactions: [],
+      authorizations: [],
+      authorizationTtlDays: 180,
+      webAuthorizations: [],
+      passkeys: [],
+      blocked: [],
+      privacy: new Map(),
+      globalPrivacy: {_: 'globalPrivacySettings', pFlags: {}},
+      contentSettings: {_: 'account.contentSettings', pFlags: {}},
+      notifySettings: new Map(),
+      reactionsNotifySettings: {
+        _: 'reactionsNotifySettings',
+        pFlags: {},
+        messages_notify_from: {_: 'reactionNotificationsFromContacts'},
+        stories_notify_from: {_: 'reactionNotificationsFromContacts'},
+        sound: {_: 'notificationSoundDefault'},
+        show_previews: true
+      },
+      contactSignUpSilent: false,
+      savedRingtones: [],
+      defaultHistoryTTL: 0,
+      dialogFilters: [{_: 'dialogFilterDefault'}],
+      suggestedDialogFilters: [],
+      themes: [],
+      wallPapers: [],
+      stickerSets: [],
+      myStickers: [],
+      quickReplies: [],
+      quickReplyMessages: new Map(),
+      businessChatLinks: [],
+      connectedBot: undefined,
+      businessIntro: undefined,
+      businessWorkHours: undefined,
+      businessLocation: undefined,
+      businessGreetingMessage: undefined,
+      businessAwayMessage: undefined,
+      contactToken: undefined,
+      premiumPromo: {
+        status_text: 'Upgrade to Telegram Premium',
+        status_entities: [],
+        video_sections: [],
+        videos: [],
+        period_options: [{
+          _: 'premiumSubscriptionOption',
+          pFlags: {},
+          months: 12,
+          currency: 'USD',
+          amount: 3599,
+          bot_url: 'https://t.me/PremiumBot'
+        }],
+        users: []
+      },
+      autoDownloadSettings: {
+        _: 'account.autoDownloadSettings',
+        low: {...DEFAULT_AUTO_DOWNLOAD},
+        medium: {...DEFAULT_AUTO_DOWNLOAD},
+        high: {...DEFAULT_AUTO_DOWNLOAD}
+      }
+    };
+    account.settings = state;
+  }
+  return state;
+}
+
+export function setPrivacyRule(world, userId, key, rules) {
+  settingsState(world, userId).privacy.set(key, rules);
+}
+
+export function defaultSampleThemes() {
+  return [{
+    _: 'theme',
+    pFlags: {default: true},
+    id: 101,
+    access_hash: 101,
+    slug: 'ocean',
+    title: 'Ocean',
+    settings: [{
+      _: 'themeSettings',
+      pFlags: {},
+      base_theme: {_: 'baseThemeClassic'},
+      accent_color: 0x2481cc,
+      wallpaper: {
+        _: 'wallPaperNoFile',
+        id: 1011,
+        pFlags: {default: true},
+        settings: {
+          _: 'wallPaperSettings',
+          pFlags: {},
+          background_color: 0xd4e6f1,
+          second_background_color: 0xaed6f1,
+          rotation: 0
+        }
+      }
+    }, {
+      _: 'themeSettings',
+      pFlags: {},
+      base_theme: {_: 'baseThemeNight'},
+      accent_color: 0x64b5f6,
+      wallpaper: {
+        _: 'wallPaperNoFile',
+        id: 1012,
+        pFlags: {default: true, dark: true},
+        settings: {
+          _: 'wallPaperSettings',
+          pFlags: {},
+          background_color: 0x102027,
+          second_background_color: 0x1c313a,
+          rotation: 0
+        }
+      }
+    }]
+  }];
+}
+
+export function notifyPeerKey(peer) {
+  if(!peer) return 'inputNotifyUsers';
+  if(peer._ === 'inputNotifyPeer') {
+    const p = peer.peer;
+    return p ? `peer:${p._}:${p.user_id ?? p.chat_id ?? p.channel_id ?? 'self'}` : 'inputNotifyPeer';
+  }
+  if(peer._ === 'inputNotifyForumTopic') {
+    return `topic:${peer.peer?.channel_id}:${peer.top_msg_id}`;
+  }
+  return peer._;
+}
+
+export function userFullSettings(world, userId) {
+  const state = settingsState(world, userId);
+  return {
+    ...(state.about && {about: state.about}),
+    ...(state.birthday && {birthday: state.birthday}),
+    ...(state.personalChannelId && {personal_channel_id: state.personalChannelId}),
+    ...(state.businessIntro && {business_intro: state.businessIntro}),
+    ...(state.businessWorkHours && {business_work_hours: state.businessWorkHours}),
+    ...(state.businessLocation && {business_location: state.businessLocation}),
+    ...(state.businessGreetingMessage && {business_greeting_message: state.businessGreetingMessage}),
+    ...(state.businessAwayMessage && {business_away_message: state.businessAwayMessage})
+  };
+}
