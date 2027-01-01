@@ -42,7 +42,13 @@ const isLocating = ref(false);
 const locationError = ref('');
 const memberLoadError = ref(false);
 const snapshot = ref({submitting: false, error: undefined});
+let titleDirty = false;
 let unsubscribe;
+
+function onTitleInput() {
+  titleDirty = true;
+  controller.clearError();
+}
 
 function t(key, args) {
   languageVersion.value;
@@ -153,12 +159,16 @@ async function loadMembers() {
     if(props.payload.title || !members.value.length || members.value.length >= 5)
       return;
     const self = await backend.users.getSelf();
+    if(lifecycle.disposed || titleDirty || props.payload.title || title.value)
+      return;
     const names = members.value
       .map((user) => [backend.model.peer.firstName(user), backend.model.peer.lastName(user), user.username].find(Boolean))
       .filter(Boolean);
     title.value = names.length ? `${backend.model.peer.firstName(self)} & ${names.join(', ')}` : '';
     await nextTick();
-    titleInput.value?.select();
+    if(!lifecycle.disposed && !titleDirty) {
+      titleInput.value?.select();
+    }
   } catch(error) {
     memberLoadError.value = true;
     console.error('new group members error', error);
@@ -207,7 +217,7 @@ div.new-group-tab(:class="creationStyles.root" data-testid="new-group-tab" :aria
               v-model="title"
               :class="{'is-empty': !title, error: title && !validation.titleValid}"
               :aria-invalid="!!title && !validation.titleValid"
-              @input="controller.clearError()"
+              @input="onTitleInput"
               @keydown.enter.prevent="submit"
             )
             .input-field-border
