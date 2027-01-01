@@ -65,7 +65,7 @@ export function isMultimodalStateBackgrounded(state, currentAccountNumber) {
   return false;
 }
 
-export function isWindowForeground(win) {
+function isWindowForeground(win) {
   if(!win) {
     return false;
   }

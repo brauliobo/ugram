@@ -3,8 +3,8 @@ import backend from '@backend';
 import {DEFAULT_SESSION_LIMITS} from '@backend/constants';
 import {NotificationSoundKind} from '@backend/model';
 
-export const DEFAULT_RINGTONE_MAX_DURATION = DEFAULT_SESSION_LIMITS.ringtoneDuration;
-export const DEFAULT_RINGTONE_MAX_SIZE = DEFAULT_SESSION_LIMITS.ringtoneSize;
+const DEFAULT_RINGTONE_MAX_DURATION = DEFAULT_SESSION_LIMITS.ringtoneDuration;
+const DEFAULT_RINGTONE_MAX_SIZE = DEFAULT_SESSION_LIMITS.ringtoneSize;
 export const DEFAULT_RINGTONE_MAX_COUNT = DEFAULT_SESSION_LIMITS.ringtonesSaved;
 
 export const ALLOWED_RINGTONE_MIME_TYPES = new Set([
@@ -31,7 +31,7 @@ export const ALLOWED_RINGTONE_EXTENSIONS = new Set([
   'flac'
 ]);
 
-export function getRingtoneLimits(limits = DEFAULT_SESSION_LIMITS) {
+function getRingtoneLimits(limits = DEFAULT_SESSION_LIMITS) {
   const maxDuration = Number(limits.ringtoneDuration);
   const maxSize = Number(limits.ringtoneSize);
   const maxCount = Number(limits.ringtonesSaved);
@@ -61,7 +61,7 @@ export function isAllowedRingtoneFile(file) {
   return ALLOWED_RINGTONE_EXTENSIONS.has(name.slice(dotIdx + 1));
 }
 
-export function validateRingtoneFile(file, limits = getRingtoneLimits(), durationSeconds) {
+function validateRingtoneFile(file, limits = getRingtoneLimits(), durationSeconds) {
   if(!file || !file.size) {
     return {ok: false, code: 'empty_file'};
   }
@@ -154,7 +154,7 @@ export function keyToSound(key) {
   return backend.model.notification.createSound({kind: NotificationSoundKind.DEFAULT});
 }
 
-export function mapRingtoneApiError(error, limits = getRingtoneLimits()) {
+function mapRingtoneApiError(error, limits = getRingtoneLimits()) {
   const type = error?.type || error?.message || '';
   if(type === 'RINGTONE_DURATION_TOO_LONG') {
     return {code: 'duration_too_long', maxDuration: limits.maxDuration};
