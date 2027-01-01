@@ -37,6 +37,9 @@ it('M19b: sends paid messages and confirms a server price change before resendin
 
   await user.see('[data-testid="price-change-resend"]');
   await user.see('.input-field-placeholder', '12');
+  const attempts = () => server.requestsOf('messages.sendMessage').filter(({params}) => params.message === 'Price change msg');
+  expect(attempts().map(({error}) => error?.type)).toEqual(['ALLOW_PAYMENT_REQUIRED_12']);
+  expect(starsBalance(server.world, alice.id)).toBe(20);
   await user.click('[data-testid="price-change-resend"]');
   await user.see('.popup-confirmation .popup-button.btn.primary');
   await user.click('.popup-confirmation .popup-button.btn.primary');
@@ -45,4 +48,7 @@ it('M19b: sends paid messages and confirms a server price change before resendin
   const acceptedMsg = await server.request('messages.sendMessage', (p) => p.message === 'Price change msg' && p.allow_paid_stars === 12);
   expect(acceptedMsg.params.allow_paid_stars).toBe(12);
   expect(starsBalance(server.world, alice.id)).toBe(8);
+  expect(attempts().map(({params}) => params.allow_paid_stars)).toEqual([5, 12]);
+  const history = server.world.history(bob.id, peerUser(alice));
+  expect(history.filter((item) => item.message === 'Price change msg')).toHaveLength(1);
 });
