@@ -1,26 +1,16 @@
 import {expect, test} from '../telegram';
 import {setDialogFilter} from '../../../src/tests/telegramApi/world/chatlist';
 
-async function box(locator) {
-  const b = await locator.boundingBox();
-  expect(b).not.toBeNull();
-  return {...b, right: b.x + b.width, bottom: b.y + b.height};
-}
-
 async function expectInsideViewport(locator, {width, height}) {
-  let lastBox;
+  let bounds;
   await expect.poll(async() => {
-    const b = await locator.boundingBox();
-    if(!b) {
-      lastBox = null;
-      return false;
-    }
-    lastBox = {...b, right: b.x + b.width, bottom: b.y + b.height};
-    return lastBox.x >= -1 && lastBox.y >= -1 && lastBox.right <= width + 1 && lastBox.bottom <= height + 1;
-  }, {
-    message: () => `Expected element inside ${width}x${height}, got ${JSON.stringify(lastBox)}`
-  }).toBe(true);
-  return lastBox;
+    const box = await locator.boundingBox();
+    if(!box) return null;
+    bounds = {...box, right: box.x + box.width, bottom: box.y + box.height};
+    const {x, y, right, bottom} = bounds;
+    return x >= -1 && y >= -1 && right <= width + 1 && bottom <= height + 1 ? 'inside' : bounds;
+  }, {message: `Expected ${locator} inside ${width}x${height}`}).toBe('inside');
+  return bounds;
 }
 
 test('resizes desktop to tablet to phone, unwinds nested overlays newest first, and preserves chat on settings return', async({page, telegram, boot}) => {
@@ -68,7 +58,6 @@ test('resizes desktop to tablet to phone, unwinds nested overlays newest first, 
   // Opening right info sidebar docks cleanly alongside the chat and closes with Escape
   await page.getByRole('button', {name: 'Toggle info sidebar'}).click();
   await expect(page.locator('body')).toHaveClass(/is-right-column-shown/);
-  await expect.poll(async() => (await box(page.locator('#column-right'))).right).toBeLessThanOrEqual(1281);
   const centerWithRight = await expectInsideViewport(page.locator('#column-center'), {width: 1280, height: 800});
   const rightPane = await expectInsideViewport(page.locator('#column-right'), {width: 1280, height: 800});
   expect(centerWithRight.right).toBeLessThanOrEqual(rightPane.x + 1);
@@ -136,7 +125,6 @@ test('resizes desktop to tablet to phone, unwinds nested overlays newest first, 
   // Open floating drawer from topbar back button on tablet, verify header menu & bounds, then dismiss via scrim overlay
   await page.locator('.chat.active .topbar').getByRole('button', {name: /Back|Close/}).click();
   await expect(page.locator('body')).toHaveClass(/is-left-column-shown/);
-  await expect.poll(async() => (await box(page.locator('#column-left'))).x).toBeGreaterThanOrEqual(-1);
   await expect(page.locator('#column-left .sidebar-tools-button').first()).toBeVisible();
   await expectInsideViewport(page.locator('#column-left'), {width: 660, height: 800});
   await page.locator('.sidebar-left-overlay').click({position: {x: 550, y: 400}});
@@ -163,7 +151,6 @@ test('resizes desktop to tablet to phone, unwinds nested overlays newest first, 
 
   await page.locator('.chat.active .topbar').getByRole('button', {name: /Back|Close/}).click();
   await expect(page.locator('#column-left')).toBeVisible();
-  await expect.poll(async() => (await box(page.locator('#column-left'))).x).toBeGreaterThanOrEqual(-1);
   await expectInsideViewport(page.locator('#column-left'), {width: 390, height: 844});
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 
