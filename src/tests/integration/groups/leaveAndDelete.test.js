@@ -32,13 +32,19 @@ it('leaves and deletes groups and channels, showing creator leave ownership warn
   });
   giveViewportHeight();
 
-  // 1. Leave joined channel via context menu
+  // 1. Leave joined channel via context menu: failNext shows error and keeps chat; retry succeeds
+  server.failNext('channels.leaveChannel', 'CHANNEL_INVALID');
   await user.contextMenu('.chatlist-chat', 'Tech Digest');
   await user.click('.btn-menu.active .btn-menu-item.danger');
   await user.see('[data-testid="delete-dialog-popup"]', 'leave Tech Digest');
   await user.click('[data-testid="delete-dialog-popup"] button', 'Leave Channel');
+  const failedLeave = await server.request('channels.leaveChannel', (params) => params.channel.channel_id === publicChan.id);
+  expect(failedLeave.error?.type).toBe('CHANNEL_INVALID');
+  await user.see('[data-testid="delete-dialog-popup"]', 'CHANNEL_INVALID');
+  await user.see('.chatlist-chat', 'Tech Digest');
+
+  await user.click('[data-testid="delete-dialog-popup"] button', 'Leave Channel');
   await user.gone('[data-testid="delete-dialog-popup"]');
-  await server.request('channels.leaveChannel', (params) => params.channel.channel_id === publicChan.id);
   await user.gone('.chatlist-chat', 'Tech Digest');
 
   // 2. Non-creator leaves basic group -> deleteChatUser(me) + deleteHistory (former member addresses inputPeerChat)
@@ -56,12 +62,11 @@ it('leaves and deletes groups and channels, showing creator leave ownership warn
   await user.gone('.chatlist-chat', 'Old crew');
   expect(world.history(aliceId, memberBasic.peer)).toHaveLength(0);
 
-  // 3. Creator leave warning (messages.getFutureChatCreatorAfterLeave) then delete supergroup & basic group for all
+  // 3. Creator leave warning (messages.getFutureChatCreatorAfterLeave) then cancel picker keeps chat without requests
   await user.contextMenu('.chatlist-chat', 'Town hall');
   await user.click('.btn-menu.active .btn-menu-item.danger');
   await user.see('[data-testid="delete-dialog-popup"]');
   await user.click('[data-testid="delete-dialog-popup"] button.danger');
-  await user.gone('[data-testid="delete-dialog-popup"]');
   const futureOwnerReq = await server.request(
     'messages.getFutureChatCreatorAfterLeave',
     (params) => params.peer.channel_id === ownedSupergroup.id
@@ -71,6 +76,12 @@ it('leaves and deletes groups and channels, showing creator leave ownership warn
   await user.see('[data-testid="pick-user-popup"] .chatlist-chat', 'Bob');
   await user.click('[data-testid="pick-user-popup"] .popup-close');
   await user.gone('[data-testid="pick-user-popup"]');
+  await user.see('[data-testid="delete-dialog-popup"][aria-busy="false"]');
+  await user.click('[data-testid="delete-dialog-popup"] button.is-cancel');
+  await user.gone('[data-testid="delete-dialog-popup"]');
+  await user.see('.chatlist-chat', 'Town hall');
+  expect(server.requestsOf('messages.deleteHistory').some((req) => req.params.peer.channel_id === ownedSupergroup.id)).toBe(false);
+  expect(server.requestsOf('channels.leaveChannel').some((req) => req.params.channel.channel_id === ownedSupergroup.id)).toBe(false);
 
   await user.contextMenu('.chatlist-chat', 'Town hall');
   await user.click('.btn-menu.active .btn-menu-item.danger');
