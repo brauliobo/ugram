@@ -19,7 +19,7 @@ export function createAdminStreamController({peerId, onError}) {
     snapshot = {...snapshot, isLoading: true, error: undefined};
     emit();
     try {
-      const data = await backend.calls.fetchRtmpUrl(peerId);
+      const data = await backend.calls.getLivestreamCredentials({peerId});
       if(disposed) {
         return;
       }

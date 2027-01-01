@@ -1,18 +1,12 @@
-import {
-  createManagerService,
-  requireTelegramProxy,
-  subscribeTelegramServicePortEvent
-} from '../transport';
+import {createManagerService} from '../transport';
 import {createTelegramGroupCallTransport} from '../calls/groupCallTransport';
+import {createTelegramLivestreamTransport} from '../calls/livestreamTransport';
 
 export const callsBindings = Object.freeze({
   deleteGroupCallMessages: ['appGroupCallsManager', 'deleteGroupCallMessages'],
   deleteGroupCallParticipantMessages: ['appGroupCallsManager', 'deleteGroupCallParticipantMessages'],
   editGroupCallTitle: ['appGroupCallsManager', 'editGroupCallTitle'],
   exportGroupCallInvite: ['appGroupCallsManager', 'exportGroupCallInvite'],
-  fetchRtmpPart: ['appGroupCallsManager', 'fetchRtmpPart'],
-  fetchRtmpState: ['appGroupCallsManager', 'fetchRtmpState'],
-  fetchRtmpUrl: ['appGroupCallsManager', 'fetchRtmpUrl'],
   getCachedGroupCallMessages: ['appGroupCallsManager', 'getCachedGroupCallMessages'],
   getCachedParticipants: ['appGroupCallsManager', 'getCachedParticipants'],
   getCall: ['appCallsManager', 'getCall'],
@@ -36,6 +30,7 @@ export const callsBindings = Object.freeze({
 export function createCallsService(context, privateTransport) {
   const service = createManagerService(callsBindings, context);
   const groupTransport = createTelegramGroupCallTransport(context);
+  const livestreamTransport = createTelegramLivestreamTransport(context);
   return Object.assign(service, {
     start: (options) => privateTransport.start(options),
     accept: (options) => privateTransport.accept(options),
@@ -56,11 +51,10 @@ export function createCallsService(context, privateTransport) {
     updateParticipant: (options) => groupTransport.updateParticipant(options),
     leavePresentation: (options) => groupTransport.leavePresentation(options),
     watchGroupLiveness: (options) => groupTransport.watchGroupLiveness(options),
-    leaveRtmpCallStream: (callId, isEnd) =>
-      requireTelegramProxy('calls.leaveRtmpCallStream').serviceMessagePort.invoke('leaveRtmpCall', [callId, isEnd]),
-    onRtmpStreamDestroyed: (listener) =>
-      subscribeTelegramServicePortEvent('rtmpStreamDestroyed', listener),
-    onRtmpStreamTime: (listener) =>
-      subscribeTelegramServicePortEvent('rtmpStreamTime', listener)
+    joinLivestream: (options) => livestreamTransport.joinLivestream(options),
+    leaveLivestream: (options) => livestreamTransport.leaveLivestream(options),
+    getLivestreamState: (options) => livestreamTransport.getLivestreamState(options),
+    getLivestreamCredentials: (options) => livestreamTransport.getLivestreamCredentials(options),
+    getLivestreamUrl: (options) => livestreamTransport.getLivestreamUrl(options)
   });
 }

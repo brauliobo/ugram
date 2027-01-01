@@ -50,11 +50,10 @@ export const callsContract = defineDomainContract({
     getCachedGroupCallMessages: query({feature: 'calls.group.messages'}),
     sendGroupCallMessage: command({feature: 'calls.group.messages', description: '[page] Send a group-call or encrypted conference message'}),
     // Livestream (RTMP)
-    fetchRtmpPart: query({feature: 'calls.livestream'}),
-    fetchRtmpState: query({feature: 'calls.livestream'}),
-    fetchRtmpUrl: query({feature: 'calls.livestream'}),
-    leaveRtmpCallStream: command({feature: 'calls.livestream'}),
-    onRtmpStreamDestroyed: subscribe({feature: 'calls.livestream'}),
-    onRtmpStreamTime: subscribe({feature: 'calls.livestream'})
+    joinLivestream: command({feature: 'calls.livestream', description: '[page] Join or rejoin a livestream broadcast'}),
+    leaveLivestream: command({feature: 'calls.livestream', description: '[page] Leave or discard an active livestream'}),
+    getLivestreamState: query({feature: 'calls.livestream', description: '[page] Poll livestream channel availability and liveness'}),
+    getLivestreamCredentials: query({feature: 'calls.livestream', description: 'Fetch or revoke livestream ingest URL and stream key'}),
+    getLivestreamUrl: query({feature: 'calls.livestream', description: '[page] Build playback URL for an active livestream'})
   }
 });

@@ -5,7 +5,7 @@ import { videoToImage } from '@helpers/dom/videoToImage';
 import ListLoader from '@helpers/listLoader';
 import ListenerSetter from '@helpers/listenerSetter';
 import rtmpCallsController from '@lib/calls/rtmpCallsController';
-import { getRtmpShareUrl, getRtmpStreamUrl } from '@lib/rtmp/url';
+import { getRtmpShareUrl } from '@lib/rtmp/url';
 import AppMediaViewerBase from '@components/mediaViewer/base';
 import showRtmpStartStreamPopup from '@components/rtmp/adminPopup';
 import showOutputDevicePopup from '@components/rtmp/outputDevicePopup';
@@ -20,7 +20,7 @@ import ProgressivePreloader from '@components/preloader';
 import RTMP_STATE from '@lib/calls/rtmpState';
 import rootScope from '@lib/rootScope';
 import shareUrlToPeers from '@components/popups/shareUrl';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 import {PeerFullKind} from '@backend/model';
 import {NULL_PEER_ID} from '@backend/constants';
 const REJOIN_INTERVAL = 15000;
@@ -86,9 +86,9 @@ export class AppMediaViewerRtmp extends AppMediaViewerBase {
     setListeners() {
         super.setListeners();
         attachClickEvent(this.buttons.forward, this.onForward, { listenerSetter: this.listenerSetter });
-        this.listenerSetter.own(backend.calls.onRtmpStreamDestroyed((callId) => {
+        this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.LIVESTREAM_UPDATED, ({callId, streamDestroyed}) => {
             var _a;
-            if (((_a = rtmpCallsController.currentCall) === null || _a === void 0 ? void 0 : _a.call.id) === callId) {
+            if (streamDestroyed && ((_a = rtmpCallsController.currentCall) === null || _a === void 0 ? void 0 : _a.call.id) === callId) {
                 this.retryLoadStream(this.videoPlayer.video, 'was destroyed');
             }
         }));
@@ -145,7 +145,7 @@ export class AppMediaViewerRtmp extends AppMediaViewerBase {
                                 text: 'Rtmp.MediaViewer.Menu.StopRecording',
                                 verify: () => { var _a; return ((_a = getCall()) === null || _a === void 0 ? void 0 : _a.admin) && backend.model.call.isRecordVideoActive(getCall().call); },
                                 onClick: () => {
-                                    backend.calls.stopRecording(getCall().inputCall).catch(() => {
+                                    backend.calls.stopRecording(getCall().call.id).catch(() => {
                                         toastNew({
                                             langPackKey: 'Error.AnError'
                                         });
@@ -281,7 +281,7 @@ export class AppMediaViewerRtmp extends AppMediaViewerBase {
                 return;
             }
             clearTimeout(this.retryTimeout);
-            rtmpCallsController.isCurrentCallDead(checkJoined).then((empty) => {
+            rtmpCallsController.isCurrentCallDead(checkJoined).then(async(empty) => {
                 var _a, _b, _c;
                 if (((_a = rtmpCallsController.currentCall) === null || _a === void 0 ? void 0 : _a.call.id) !== myCallId || !check()) {
                     // destroyed
@@ -297,7 +297,7 @@ export class AppMediaViewerRtmp extends AppMediaViewerBase {
                         }
                         if (IS_SAFARI) {
                             // если не сделать этого то сафари продолжит пытаться достучаться
-                            backend.calls.leaveRtmpCallStream(rtmpCallsController.currentCall.call.id, false);
+                            void backend.calls.leaveLivestream({callId: rtmpCallsController.currentCall.call.id, streamOnly: true});
                         }
                     }
                     isFirst = false;
@@ -307,7 +307,7 @@ export class AppMediaViewerRtmp extends AppMediaViewerBase {
                 if ((_c = rtmpCallsController.currentCall) === null || _c === void 0 ? void 0 : _c.admin) {
                     this.toggleAdminPanel(false);
                 }
-                const url = getRtmpStreamUrl(rtmpCallsController.currentCall.inputCall);
+                const url = await rtmpCallsController.getStreamUrl();
                 if (video.getAttribute('src') !== url) {
                     video.src = url;
                     video.load();

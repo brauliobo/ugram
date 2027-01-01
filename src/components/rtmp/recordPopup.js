@@ -12,7 +12,7 @@ export function showRtmpRecordPopup() {
     bodyProps: {
       onSubmit: (params) => {
         popup.forceHide();
-        backend.calls.startRecording(rtmpCallsController.currentCall.inputCall, params).catch(() => {
+        backend.calls.startRecording(rtmpCallsController.currentCall.call.id, params).catch(() => {
           toastNew({langPackKey: 'Rtmp.RecordPopup.Failed'});
         });
       }

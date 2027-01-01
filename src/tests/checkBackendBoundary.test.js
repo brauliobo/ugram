@@ -382,7 +382,7 @@ describe('check-backend-boundary', () => {
       passwordManager.getPasswordState();
       users.getUser(1);
       map.history.clearLocalHistory();
-      callsSvc.fetchRtmpUrl();
+      callsSvc.getLivestreamCredentials({peerId: 1});
     `;
     const aliasFindings = analyzeSource(sample, 'src/components/aliasExample.js')
       .filter((f) => f.rule === 'ui_backend_domain_alias');

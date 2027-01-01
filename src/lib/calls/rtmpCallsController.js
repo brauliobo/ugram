@@ -1,175 +1,127 @@
-import { MOUNT_CLASS_TO } from '@config/debug';
+import {MOUNT_CLASS_TO} from '@config/debug';
 import EventListenerBase from '@helpers/eventListenerBase';
-import { nextRandomUint } from '@helpers/random';
-import { RTMP_UNIFIED_CHANNEL_ID, RTMP_UNIFIED_QUALITY } from '@lib/calls/constants';
 import RTMP_STATE from '@lib/calls/rtmpState';
-import { logger } from '@lib/logger';
+import {logger} from '@lib/logger';
 import backend, {BACKEND_EVENTS} from '@backend';
-import { GroupCallRefKind, PeerFullKind } from '@backend/model';
+
 const log = logger('RTMP');
+
 export class RtmpCallInstance extends EventListenerBase {
-    constructor(params) {
-        super(false);
-        Object.assign(this, params);
-        this._state = RTMP_STATE.CONNECTING;
-    }
-    cleanup() {
-        super.cleanup();
-    }
-    get state() {
-        return this._state;
-    }
-    set state(value) {
-        this._state = value;
-        this.dispatchEvent('state', value);
-    }
+  constructor(params) {
+    super(false);
+    Object.assign(this, params);
+    this._state = RTMP_STATE.CONNECTING;
+  }
+
+  cleanup() {
+    super.cleanup();
+  }
+
+  get state() {
+    return this._state;
+  }
+
+  set state(value) {
+    this._state = value;
+    this.dispatchEvent('state', value);
+  }
 }
+
 export class RtmpCallsController extends EventListenerBase {
-    constructor() {
-        super(...arguments);
-        this.onGroupCallUpdate = (update) => {
-            var _a;
-            if (update.id !== ((_a = this.currentCall) === null || _a === void 0 ? void 0 : _a.call.id))
-                return;
-            if (backend.model.call.isGroupCallDiscarded(update)) {
-                this.currentCall = undefined;
-                return;
-            }
-            this.currentCall.call = update;
-            this.dispatchEvent('currentCallChanged', this.currentCall);
-        };
-    }
-    construct() {
-        backend.events.on(BACKEND_EVENTS.GROUP_CALL_UPDATE, this.onGroupCallUpdate);
-        backend.calls.onRtmpStreamTime(({ callId, time }) => {
-            var _a;
-            if (((_a = this.currentCall) === null || _a === void 0 ? void 0 : _a.call.id) === callId) {
-                this.currentCall.lastKnownTime = time;
-            }
-        });
-    }
-    get currentCall() {
-        return this._currentCall;
-    }
-    set currentCall(value) {
-        var _a;
-        if (this.currentCall === value) {
-            return;
-        }
-        (_a = this._currentCall) === null || _a === void 0 ? void 0 : _a.cleanup();
-        this.dispatchEvent('currentCallChanged', this._currentCall = value);
-    }
-    randomSsrc() {
-        // random signed int32
-        return (Math.random() < 0.5 ? -1 : 1) * nextRandomUint(16);
-    }
-    getJoinPayload(ssrc) {
-        return {
-            fingerprints: [],
-            pwd: '',
-            ssrc,
-            'ssrc-groups': [],
-            ufrag: ''
-        };
-    }
-    async joinCall(chatId) {
-        var _a, _b;
-        if (this.currentCall) {
-            throw new Error('Already in rtmp call');
-        }
-        const peerId = chatId.toPeerId(true);
-        this.dispatchEvent('startedJoining', peerId);
-        const ssrc = this.randomSsrc();
-        const data = this.getJoinPayload(ssrc);
-        const chat = await backend.profile.getChatFull(chatId);
-        if (backend.model.peer.fullKind(chat) !== PeerFullKind.CHANNEL) {
-            throw new Error('Not a chat');
-        }
-        const callId = (_a = chat.call) === null || _a === void 0 ? void 0 : _a.id;
-        if (!callId) {
-            throw new Error('No call id');
-        }
-        const call = await backend.calls.getGroupCallFull(callId);
-        if (!backend.model.call.isGroupCall(call)) {
-            throw new Error('Not a group call');
-        }
-        const joined = await backend.calls.joinGroup({
-            callId,
-            channel: 'main',
-            transport: data
-        });
-        if (joined.transport.rtmp !== true) {
-            throw new Error('Not an rtmp call');
-        }
-        this.currentCall = new RtmpCallInstance({
-            call,
-            inputCall: backend.model.input.groupCallRef({
-                kind: GroupCallRefKind.CALL,
-                call
-            }),
-            chatId,
-            peerId,
-            ssrc,
-            pip: false,
-            admin: backend.model.peer.canDeleteChannel(chat),
-            lastKnownTime: '0'
-        });
-    }
-    async leaveCall(discard = false) {
-        if (!this.currentCall)
-            return;
-        const currentCall = this.currentCall;
+  constructor() {
+    super(...arguments);
+    this.onGroupCallUpdate = (update) => {
+      if(update.id !== this.currentCall?.call?.id) {
+        return;
+      }
+      if(backend.model.call.isGroupCallDiscarded(update)) {
         this.currentCall = undefined;
-        await backend.calls.leaveRtmpCallStream(currentCall.call.id, true);
-        await backend.calls.hangUp(currentCall.call.id, discard ? true : currentCall.ssrc);
+        return;
+      }
+      this.currentCall.call = update;
+      this.dispatchEvent('currentCallChanged', this.currentCall);
+    };
+  }
+
+  construct() {
+    backend.events.on(BACKEND_EVENTS.GROUP_CALL_UPDATE, this.onGroupCallUpdate);
+  }
+
+  get currentCall() {
+    return this._currentCall;
+  }
+
+  set currentCall(value) {
+    if(this.currentCall === value) {
+      return;
     }
-    async isCurrentCallDead(checkJoined = false, triedRejoin = false) {
-        if (!this.currentCall)
-            return 'dead';
-        const state = await backend.calls.fetchRtmpState(this.currentCall.inputCall);
-        if (!checkJoined)
-            return state.channels.length === 0 ? 'dead' : 'alive';
-        // check if we are joined by trying to fetch a part
-        const unified = state.channels.find((it) => it.channel === RTMP_UNIFIED_CHANNEL_ID);
-        if (!unified)
-            return 'dead';
-        try {
-            const time = this.currentCall.lastKnownTime === '0' ? unified.last_timestamp_ms : this.currentCall.lastKnownTime;
-            await backend.calls.fetchRtmpPart(backend.model.input.groupCallRef({
-                kind: GroupCallRefKind.STREAM,
-                call: this.currentCall.inputCall,
-                videoChannel: RTMP_UNIFIED_CHANNEL_ID,
-                videoQuality: RTMP_UNIFIED_QUALITY,
-                scale: unified.scale,
-                timeMs: time
-            }), state.dcId);
-            return 'alive';
-        }
-        catch (e) {
-            if (e.type === 'GROUPCALL_JOIN_MISSING' && !triedRejoin) {
-                try {
-                    await this.rejoinCall();
-                    return await this.isCurrentCallDead(true, true);
-                }
-                catch (err) {
-                    log.error('rejoinCall failed during dead-call check', err);
-                }
-            }
-        }
-        return 'dying';
+    this._currentCall?.cleanup();
+    this.dispatchEvent('currentCallChanged', this._currentCall = value);
+  }
+
+  async joinCall(chatId) {
+    if(this.currentCall) {
+      throw new Error('Already in rtmp call');
     }
-    async rejoinCall() {
-        if (!this.currentCall)
-            return;
-        this.currentCall.ssrc = this.randomSsrc();
-        const data = this.getJoinPayload(this.currentCall.ssrc);
-        await backend.calls.joinGroup({
-            callId: this.currentCall.call.id,
-            channel: 'main',
-            transport: data
-        });
+    const peerId = chatId.toPeerId(true);
+    this.dispatchEvent('startedJoining', peerId);
+    const joined = await backend.calls.joinLivestream({peerId});
+    this.currentCall = new RtmpCallInstance({
+      call: joined.call,
+      inputCall: joined.ref,
+      chatId,
+      peerId: joined.peerId ?? peerId,
+      pip: false,
+      admin: joined.isAdmin
+    });
+  }
+
+  async leaveCall(discard = false) {
+    if(!this.currentCall) {
+      return;
     }
+    const currentCall = this.currentCall;
+    this.currentCall = undefined;
+    await backend.calls.leaveLivestream({
+      callId: currentCall.call.id,
+      discard
+    });
+  }
+
+  async isCurrentCallDead(checkJoined = false) {
+    if(!this.currentCall) {
+      return 'dead';
+    }
+    try {
+      const state = await backend.calls.getLivestreamState({
+        callId: this.currentCall.call.id,
+        checkJoined
+      });
+      return state.status;
+    } catch(err) {
+      log.error('getLivestreamState failed', err);
+      return 'dying';
+    }
+  }
+
+  async rejoinCall() {
+    if(!this.currentCall) {
+      return;
+    }
+    await backend.calls.joinLivestream({
+      callId: this.currentCall.call.id,
+      rejoin: true
+    });
+  }
+
+  getStreamUrl() {
+    if(!this.currentCall) {
+      return '';
+    }
+    return backend.calls.getLivestreamUrl({callId: this.currentCall.call.id});
+  }
 }
+
 const rtmpCallsController = new RtmpCallsController();
 MOUNT_CLASS_TO && (MOUNT_CLASS_TO.rtmpCallsController = rtmpCallsController);
 export default rtmpCallsController;

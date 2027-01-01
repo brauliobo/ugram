@@ -24,7 +24,7 @@ export function showRtmpStartStreamPopup(options = {}) {
     data = {...data, loading: true};
     updateBody();
     try {
-      const result = await backend.calls.fetchRtmpUrl(options.peerId, revoke);
+      const result = await backend.calls.getLivestreamCredentials({peerId: options.peerId, revoke});
       data = {url: result.url, streamKey: result.key, loading: false};
       updateBody();
     } catch(error) {
