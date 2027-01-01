@@ -9,11 +9,13 @@ import {ResizeObserverMock} from '../mocks/resizeObserver';
 import {matchMedia} from '../fakes/matchMedia';
 import {CacheStorage} from '../fakes/cacheStorage';
 import {installCanvas} from '../fakes/canvas';
+import {installClipboard} from '../fakes/clipboard';
 import {installContentEditable} from '../fakes/contentEditable';
 import {FileReader} from '../fakes/fileReader';
 import {installAnimations} from '../fakes/animations';
 import {installImages} from '../fakes/images';
 import {LockManager} from '../fakes/locks';
+import {installMediaPlayback} from '../fakes/media';
 
 vi.stubGlobal('IntersectionObserver', IntersectionObserver);
 vi.stubGlobal('ResizeObserver', ResizeObserverMock);
@@ -36,9 +38,11 @@ URL.createObjectURL = NodeURL.createObjectURL.bind(NodeURL);
 URL.revokeObjectURL = NodeURL.revokeObjectURL.bind(NodeURL);
 vi.stubGlobal('crypto', webcrypto);
 installCanvas();
+const clipboard = installClipboard();
 installContentEditable();
 installAnimations();
 installImages();
+installMediaPlayback();
 Object.defineProperty(navigator, 'locks', {configurable: true, value: new LockManager()});
 
 const html = readFileSync(resolve(process.cwd(), 'index.html'), 'utf8');
@@ -92,6 +96,7 @@ export function onClosePage(cleanup) {
 export function openPage() {
   pageClosed = false;
   IntersectionObserver.closed = false;
+  clipboard.clear();
 }
 
 export function closePage() {

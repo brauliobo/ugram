@@ -134,6 +134,10 @@ export default {
       stars_suggested_post_commission_permille: 850,
       stars_suggested_post_age_min: 86400,
       stars_usd_withdraw_rate_x1000: 1300,
+      pm_read_date_expire_period: 604800,
+      chat_read_mark_size_threshold: 100,
+      chat_read_mark_expire_period: 604800,
+      quote_length_max: 1024,
       ...(world.appConfig || {})
     };
     return {

@@ -125,10 +125,16 @@ export default {
 
   'messages.getPeerSettings'({peer}, context) {
     const target = peerOf(context, peer);
-    const base = getPeerSettings(context.world, context.me, peerKey(target));
-    const bot = connectedBotPeerSettings(context.world, context.me, target);
-    const settings = {...base, ...bot, pFlags: {...base.pFlags, ...bot.pFlags}};
-    return {_: 'messages.peerSettings', settings, ...context.world.peersIn(context.me, target)};
+    const {world, me} = context;
+    const settings = getPeerSettings(world, me, peerKey(target));
+    const entity = target._ === 'peerUser' ?
+      world.users.get(target.user_id) :
+      world.chats.get(target.channel_id ?? target.chat_id);
+    const pFlags = {
+      ...settings.pFlags,
+      ...(entity?.reportSpam && {report_spam: true, ...(target._ === 'peerUser' && {block_contact: true})})
+    };
+    return {_: 'messages.peerSettings', settings: {...settings, pFlags}, ...world.peersIn(me, target)};
   },
 
   'messages.setTyping'(params, context) {
@@ -610,5 +616,96 @@ export default {
       query_id: String(query_id),
       url: 'https://guard.example/join'
     };
+  },
+
+  'messages.getOutboxReadDate'({peer, msg_id}, context) {
+    const {world, me, error} = context;
+    const target = peerOf(context, peer);
+    const message = world.message(me, target, msg_id);
+    if(!message) {
+      throw error('MESSAGE_ID_INVALID');
+    }
+    if(world.now - message.date > 604800) {
+      throw error('MESSAGE_TOO_OLD');
+    }
+    const state = target._ === 'peerUser' ? world.dialogState(target.user_id, {_: 'peerUser', user_id: me}) : undefined;
+    if(!state || state.readInbox < msg_id) {
+      throw error('USER_PRIVACY_RESTRICTED');
+    }
+    return {_: 'outboxReadDate', date: world.now};
+  },
+
+  'messages.report'({peer, id, option, message}, context) {
+    peerOf(context, peer);
+    const encoder = new TextEncoder();
+    const decoder = new TextDecoder();
+    const chosen = option?.length ? decoder.decode(option) : '';
+    if(!chosen) {
+      return {
+        _: 'reportResultChooseOption',
+        title: 'Report',
+        options: [
+          {_: 'messageReportOption', text: 'Spam', option: encoder.encode('spam')},
+          {_: 'messageReportOption', text: 'Violence', option: encoder.encode('violence')}
+        ]
+      };
+    }
+    if(chosen === 'spam' && !message) {
+      return {
+        _: 'reportResultAddComment',
+        pFlags: {optional: true},
+        option: encoder.encode('spam')
+      };
+    }
+    return {_: 'reportResultReported'};
+  },
+
+  'messages.reportSpam'({peer}, context) {
+    peerOf(context, peer);
+    return true;
+  },
+
+  'messages.getFactCheck'({peer, msg_id}, context) {
+    const {world, me} = context;
+    const target = peerOf(context, peer);
+    return msg_id.map((id) => {
+      const msg = world.message(me, target, id);
+      if(msg?.factcheck?.pFlags?.need_check) {
+        msg.factcheck = {
+          _: 'factCheck',
+          pFlags: {},
+          country: 'US',
+          text: {_: 'textWithEntities', text: 'Fetched fact check', entities: []},
+          hash: 1
+        };
+      }
+      return msg?.factcheck ?? {_: 'factCheck', pFlags: {}, hash: 0};
+    });
+  },
+
+  'messages.editFactCheck'({peer, msg_id, text}, context) {
+    const {world, me, server, error} = context;
+    const target = peerOf(context, peer);
+    const msg = world.message(me, target, msg_id);
+    if(!msg) {
+      throw error('MESSAGE_ID_INVALID');
+    }
+    msg.factcheck = {_: 'factCheck', pFlags: {}, country: 'US', text, hash: 1};
+    const updateType = world.isChannel(target) ? 'updateEditChannelMessage' : 'updateEditMessage';
+    const pts = world.isChannel(target) ? ++world.chats.get(target.channel_id).pts : ++world.account(me).pts;
+    return server.updates(me, [{_: updateType, message: msg, pts, pts_count: 1}]);
+  },
+
+  'messages.deleteFactCheck'({peer, msg_id}, context) {
+    const {world, me, server, error} = context;
+    const target = peerOf(context, peer);
+    const msg = world.message(me, target, msg_id);
+    if(!msg) {
+      throw error('MESSAGE_ID_INVALID');
+    }
+    msg.factcheck = undefined;
+    const updateType = world.isChannel(target) ? 'updateEditChannelMessage' : 'updateEditMessage';
+    const pts = world.isChannel(target) ? ++world.chats.get(target.channel_id).pts : ++world.account(me).pts;
+    return server.updates(me, [{_: updateType, message: msg, pts, pts_count: 1}]);
   }
 };

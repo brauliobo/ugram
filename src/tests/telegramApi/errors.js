@@ -226,6 +226,42 @@ const METHOD_ERRORS = {
     CHANNEL_PRIVATE: 400,
     MESSAGE_ID_INVALID: 400
   },
+  'messages.getOutboxReadDate': {
+    MESSAGE_ID_INVALID: 400,
+    MESSAGE_TOO_OLD: 400,
+    PEER_ID_INVALID: 400,
+    USER_ID_INVALID: 400,
+    USER_PRIVACY_RESTRICTED: 403,
+    YOUR_PRIVACY_RESTRICTED: 403
+  },
+  'messages.report': {
+    MESSAGE_ID_INVALID: 400,
+    OPTION_INVALID: 400,
+    PEER_ID_INVALID: 400
+  },
+  'messages.reportSpam': {
+    PEER_ID_INVALID: 400
+  },
+  'channels.reportSpam': {
+    CHANNEL_INVALID: 400,
+    CHANNEL_PRIVATE: 400,
+    CHAT_ADMIN_REQUIRED: 400,
+    USER_ID_INVALID: 400
+  },
+  'messages.getFactCheck': {
+    MESSAGE_ID_INVALID: 400,
+    PEER_ID_INVALID: 400
+  },
+  'messages.editFactCheck': {
+    CHAT_ADMIN_REQUIRED: 400,
+    MESSAGE_ID_INVALID: 400,
+    PEER_ID_INVALID: 400
+  },
+  'messages.deleteFactCheck': {
+    CHAT_ADMIN_REQUIRED: 400,
+    MESSAGE_ID_INVALID: 400,
+    PEER_ID_INVALID: 400
+  },
   'channels.deleteMessages': {
     CHANNEL_INVALID: 400,
     CHANNEL_PRIVATE: 400,

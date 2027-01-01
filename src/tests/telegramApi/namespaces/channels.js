@@ -88,5 +88,11 @@ export default {
     const ids = chat.messages.filter((m) => !max_id || m.id <= max_id).map((m) => m.id);
     const {pts, ptsCount} = ids.length ? world.deleteFromChannel(chat.id, ids) : {pts: chat.pts, ptsCount: 0};
     return server.updates(me, [{_: 'updateDeleteChannelMessages', channel_id: chat.id, messages: ids, pts, pts_count: ptsCount}]);
+  },
+
+  'channels.reportSpam'({channel, participant}, context) {
+    channelOf(context, channel);
+    context.world.peerFromInput(context.me, participant, context.error);
+    return true;
   }
 };

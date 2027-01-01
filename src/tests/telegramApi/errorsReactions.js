@@ -51,6 +51,8 @@ export const REACTION_ERRORS = {
     PEER_ID_INVALID: 400
   },
   'messages.getMessageReadParticipants': {
+    CHAT_TOO_BIG: 400,
+    MESSAGE_TOO_OLD: 400,
     CHAT_ID_INVALID: 400,
     MESSAGE_ID_INVALID: 400,
     PEER_ID_INVALID: 400,

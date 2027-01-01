@@ -91,6 +91,12 @@ export function installContentEditable() {
 
   if(!document.execCommand) {
     document.execCommand = function(commandId, _showUI, value) {
+      if(commandId === 'copy') {
+        const active = this.activeElement;
+        const text = active && ('value' in active) ? String(active.value) : (this.getSelection()?.toString() || '');
+        void navigator.clipboard?.writeText?.(text);
+        return true;
+      }
       if(commandId !== 'insertHTML') {
         return false;
       }

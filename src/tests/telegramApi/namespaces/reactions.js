@@ -114,6 +114,8 @@ export default {
     if(!message) throw error('MESSAGE_ID_INVALID');
     const chat = chatForPeer(world, target);
     if(!chat) return [];
+    if(chat.members.size > 100) throw error('CHAT_TOO_BIG');
+    if(world.now - message.date > 604800) throw error('MESSAGE_TOO_OLD');
     const dates = [];
     for(const memberId of chat.members) {
       if(memberId === me) continue;

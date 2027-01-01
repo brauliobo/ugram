@@ -138,7 +138,7 @@ export class World extends Entities {
   }
 
   /** Returns the sender's copy and the pts its box or channel reached. */
-  send(fromId, peer, {text = '', entities, media, richMessage, replyTo, quoteText, quoteEntities, quoteOffset, topicId, groupedId, action, fwdFrom, replyMarkup, savedPeerId, suggestedPost, mentioned = false, date} = {}) {
+  send(fromId, peer, {text = '', entities, media, richMessage, replyTo, quoteText, quoteEntities, quoteOffset, topicId, groupedId, action, fwdFrom, replyMarkup, savedPeerId, suggestedPost, mentioned = false, date, factcheck} = {}) {
     const content = {
       uid: this.nextUid++,
       fromId,
@@ -157,7 +157,8 @@ export class World extends Entities {
       ...(replyMarkup && {replyMarkup}),
       ...(savedPeerId && {savedPeerId}),
       ...(suggestedPost && {suggestedPost}),
-      ...(mentioned && {mentioned: true})
+      ...(mentioned && {mentioned: true}),
+      ...(factcheck && {factcheck})
     };
     const reply = replyTo && this.replyHeader(fromId, peer, replyTo);
 
@@ -418,7 +419,7 @@ export class World extends Entities {
   }
 
   messageView(viewerId, message) {
-    const {id, peer, fromId, date, post, action, entities, editDate, groupedId, fwdFrom, replyMarkup, richMessage, savedPeerId, suggestedPost, ttlPeriod} = message;
+    const {id, peer, fromId, date, post, action, entities, editDate, groupedId, fwdFrom, replyMarkup, richMessage, savedPeerId, suggestedPost, factcheck} = message;
     const media = pollMediaView(this, viewerId, message);
     const replyTo = replyHeaderView(message);
     const reactions = reactionsView(this, viewerId, message);
@@ -452,7 +453,7 @@ export class World extends Entities {
       ...(groupedId && {grouped_id: groupedId}),
       ...(replyMarkup && {reply_markup: replyMarkup}),
       ...(suggestedPost && {suggested_post: suggestedPost}),
-      ...(ttlPeriod && {ttl_period: ttlPeriod}),
+      ...(factcheck && {factcheck}),
       ...(post && {views: 1, forwards: 0})
     };
   }
