@@ -128,7 +128,7 @@ export function horizontalMenu(tabs, content, onClick, onTransitionEnd, transiti
                 id = +args[0];
                 el = (tabs.querySelector(`[data-tab="${id}"]`) || tabs.children[id]);
             }
-            _selectTarget(el, id, animate);
+            return _selectTarget(el, id, animate);
         }
     });
     attachClickEvent(tabs, (e) => {

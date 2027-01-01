@@ -11,7 +11,7 @@ import appSidebarLeft from '@components/sidebarLeft';
 import ConnectionStatusComponent from '@components/connectionStatus';
 import SortedUserList from '@components/sortedUserList';
 import IS_TOUCH_SUPPORTED from '@environment/touchSupport';
-import handleTabSwipe from '@helpers/dom/handleTabSwipe';
+import bindFolderSwipe from '@lib/appDialogsManager/folderSwipe';
 import windowSize from '@helpers/windowSize';
 import mediaSizes from '@helpers/mediaSizes';
 import appMediaPlaybackController from '@components/appMediaPlaybackController';
@@ -39,7 +39,6 @@ import {useAppState} from '@stores/appState';
 import {fillForumTabRegister} from '@components/forumTab/fillRegister';
 import LazyLoadQueue from '@components/lazyLoadQueue';
 import FoldersTabs from '@components/foldersTabs';
-import clamp from '@helpers/number/clamp';
 import {foldersSource} from '@stores/folders';
 import {observeFolderTags} from '@lib/appDialogsManager/folderTags';
 import LruCache from '@helpers/lruCache';
@@ -289,17 +288,7 @@ export class AppDialogsManager {
     this.forumsSlider.classList.add('topics-slider');
     this.chatsContainer.parentElement.parentElement.append(this.forumsSlider);
     if(IS_TOUCH_SUPPORTED) {
-      handleTabSwipe({
-        element: this.folders.container,
-        onSwipe: (xDiff) => {
-          const {selectedFolderIndex, folderItems, onClick} = foldersSource.getSnapshot();
-          const newIndex = clamp(xDiff < 0 ? selectedFolderIndex + 1 : selectedFolderIndex - 1, 0, folderItems.length - 1);
-          onClick?.(newIndex);
-        },
-        verifyTouchTarget: () => {
-          return !this.forumTab;
-        }
-      });
+      bindFolderSwipe(this);
     }
     this.allChatsIntlElement = new I18n.IntlElement({
       key: 'FilterAllChatsShort'
@@ -649,8 +638,9 @@ export class AppDialogsManager {
   }
 
   ensureAllChatsContainerActive() {
-    this.filtersRendered[FOLDER_ID_ALL]?.container?.classList.add('active');
-    this.xds[FOLDER_ID_ALL]?.scrollable?.container?.classList.add('active');
+    const pane = this.ensureFolderView(FOLDER_ID_ALL).scrollable.container;
+    pane.classList.add('active');
+    foldersSource.getSnapshot().onClick.setFrom(pane);
   }
 
   async onStateLoaded(state) {

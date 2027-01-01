@@ -437,6 +437,7 @@
     flex: 1 1 auto;
 
     .folders-scrollable {
+      touch-action: pan-y pinch-zoom;
       background-color: transparent;
       position: absolute;
       border-bottom: none !important;
