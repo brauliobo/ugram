@@ -40,13 +40,7 @@ export class UsernameInputField extends InputField {
         if (this.checkUsernamePromise)
             return;
         this.error = undefined;
-        let checkPromise;
-        if (this.options.peerId) {
-            checkPromise = backend.chats.checkUsername(this.options.peerId.toChatId(), username);
-        }
-        else {
-            checkPromise = backend.users.checkUsername(username);
-        }
+        const checkPromise = backend.usernames.check({username, peerId: this.options.peerId});
         const promise = this.checkUsernamePromise = checkPromise.then((available) => {
             if (this.getValue() !== username)
                 return;

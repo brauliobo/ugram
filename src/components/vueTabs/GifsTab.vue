@@ -36,7 +36,7 @@ async function search(query, newSearch = true) {
         return;
     state.inFlight = true;
     if(!gifBotPeerId) {
-        const user = await backend.users.resolveUsername('gif');
+        const user = await backend.usernames.resolve({username: 'gif'});
         if(!user || !user.id) {
             state.inFlight = false;
             return;

@@ -47,7 +47,7 @@ export default class InlineHelper extends AutocompleteHelper {
             const controllerMiddleware = this.controller.getMiddleware();
             const middleware = this.getMiddleware();
             const isCurrent = () => controllerMiddleware() && middleware();
-            const peer = await backend.users.resolveUsername(username);
+            const peer = await backend.usernames.resolve({username});
             if(!isCurrent()) {
                 throw 'PEER_CHANGED';
             }

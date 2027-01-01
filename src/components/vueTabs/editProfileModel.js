@@ -227,7 +227,7 @@ export function createEditProfileController(options) {
                         }));
                     }
                     if (saveOptions.usernameChanged) {
-                        operations.push(backend.users.updateUsername(saveOptions.username));
+                        operations.push(backend.usernames.update({username: saveOptions.username}));
                     }
                     if (personalChannelChanged) {
                         operations.push(backend.profile.setPersonalChannel((saveOptions.personalChannelId || undefined)?.toPeerId(true)));

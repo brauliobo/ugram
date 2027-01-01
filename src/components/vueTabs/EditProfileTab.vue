@@ -287,7 +287,7 @@ function focusRequestedField() {
 function initializeUsernames(user) {
   usernameController = createEditProfileUsernameController({
     original: backend.model.peer.editableUsername(user) || '',
-    checkUsername: (value) => backend.users.checkUsername(value),
+    checkUsername: (value) => backend.usernames.check({username: value}),
     isValid: isUsernameValid,
     delay: props.actions?.usernameCheckDelay
   });

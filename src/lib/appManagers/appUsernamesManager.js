@@ -1,5 +1,20 @@
 import { AppManager } from '@appManagers/manager';
 export default class AppUsernamesManager extends AppManager {
+    resolveUsername({ username }) {
+        return this.appUsersManager.resolveUsername(username);
+    }
+    checkUsername({ username, peerId }) {
+        if (peerId?.isAnyChat?.()) {
+            return this.appChatsManager.checkUsername(peerId.toChatId(), username);
+        }
+        return this.appUsersManager.checkUsername(username);
+    }
+    updateUsername({ username, peerId }) {
+        if (peerId?.isAnyChat?.()) {
+            return this.appChatsManager.updateUsername(peerId.toChatId(), username);
+        }
+        return this.appUsersManager.updateUsername(username);
+    }
     toggleUsername({ username, active, peerId }) {
         if (!peerId || peerId === this.appUsersManager.userId) {
             return this.apiManager.invokeApi('account.toggleUsername', { username, active });

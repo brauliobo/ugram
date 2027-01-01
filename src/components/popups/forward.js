@@ -307,9 +307,9 @@ export default async function showForwardPopup(peerIdMids, _onSelect, noTopics, 
   const frozenOptions = useIsFrozen() ? {
     getMoreCustom: async() => {
       const appConfig = useAppConfig();
-      const peer = await backend.users.resolveUsername(
-        appConfig.freeze_appeal_url.split('/').pop()
-      );
+      const peer = await backend.usernames.resolve({
+        username: appConfig.freeze_appeal_url.split('/').pop()
+      });
       return {
         result: [peer.id.toPeerId(!backend.model.peer.isUser(peer))],
         isEnd: true

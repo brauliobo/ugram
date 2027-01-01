@@ -123,7 +123,7 @@ async function load() {
     username.value = backend.model.peer.editableUsername(loaded.user) || '';
     usernameController = createEditBotUsernameController({
       originalValue: username.value,
-      checkUsername: (value) => backend.users.checkUsername(value),
+      checkUsername: (value) => backend.usernames.check({username: value}),
       debounceMs: props.payload.usernameDebounceMs
     });
     lifecycle.onDispose(usernameController.subscribe((snapshot) => usernameSnapshot.value = snapshot));

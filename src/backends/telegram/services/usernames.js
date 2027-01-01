@@ -1,9 +1,12 @@
 import {createManagerService} from '../transport';
 
 export const usernamesBindings = Object.freeze({
+  check: ['appUsernamesManager', 'checkUsername'],
   getCollectibleInfo: ['appUsernamesManager', 'getCollectibleInfo'],
   reorder: ['appUsernamesManager', 'reorderUsernames'],
-  toggle: ['appUsernamesManager', 'toggleUsername']
+  resolve: ['appUsernamesManager', 'resolveUsername'],
+  toggle: ['appUsernamesManager', 'toggleUsername'],
+  update: ['appUsernamesManager', 'updateUsername']
 });
 
 export function createUsernamesService(context) {

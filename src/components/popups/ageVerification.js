@@ -69,7 +69,8 @@ export class AgeVerificationPopup {
   async verify() {
     if(!this.appConfig) return false;
     const username = this.appConfig.verify_age_bot_username || 'TelegramAge';
-    const bot = await backend.users.resolveUserByUsername(username);
+    const peer = await backend.usernames.resolve({username});
+    const bot = backend.model.peer.isUser(peer) ? peer : undefined;
     this._switchedToWebApp = true;
     this.destroy();
     (this.options.appImManager || appImManager).openWebApp({

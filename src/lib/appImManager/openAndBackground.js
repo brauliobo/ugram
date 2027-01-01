@@ -151,7 +151,7 @@ export const openAndBackgroundMethods = {
 
   openUsername(options) {
     const {userName} = options;
-    return backend.users.resolveUsername(userName).then((peer) => {
+    return backend.usernames.resolve({username: userName}).then((peer) => {
       return this.op(Object.assign({peer}, options));
     }, (err) => {
       if(err.type === 'USERNAME_NOT_OCCUPIED') {
@@ -289,7 +289,7 @@ export const openAndBackgroundMethods = {
 
   async initGifting() {
     const appConfig = await backend.session.getAppConfig();
-    const user = await backend.users.resolveUsername(appConfig.premium_bot_username);
+    const user = await backend.usernames.resolve({username: appConfig.premium_bot_username});
     const peerId = user.id.toPeerId(false);
     backend.messages.sendText({peerId, text: '/gift'});
     this.setInnerPeer({peerId});

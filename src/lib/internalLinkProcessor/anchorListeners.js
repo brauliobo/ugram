@@ -81,7 +81,7 @@ export function registerAnchorListeners(processor) {
         query: search.query + ' ',
         username: search.username,
         activateSearch: (query) => appImManager.chat.initSearch({query}),
-        resolveUsername: (username) => backend.users.resolveUsername(username),
+        resolveUsername: (username) => backend.usernames.resolve({username}),
         openPeer: (peer) => appImManager.setInnerPeer({
           peerId: peer.id.toPeerId(!backend.model.peer.isUser(peer))
         }),

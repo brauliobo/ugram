@@ -247,7 +247,7 @@ export function createEditBotController(options) {
         }));
       }
       if(saveOptions.usernameChanged) {
-        operations.push(backend.users.updateUsername(saveOptions.username));
+        operations.push(backend.usernames.update({username: saveOptions.username}));
       }
       try {
         await Promise.all(operations);

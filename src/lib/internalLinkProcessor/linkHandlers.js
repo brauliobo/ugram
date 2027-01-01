@@ -39,7 +39,7 @@ export function createLinkHandlers(processor) {
       if(link.startgroup !== undefined || link.startchannel !== undefined) {
         const requestedRights = parseBotAdminRights(link.admin);
         const scope = getBotAddToChatScope(link, requestedRights);
-        return backend.users.resolveUsername(link.domain).then(async(peer) => {
+        return backend.usernames.resolve({username: link.domain}).then(async(peer) => {
           if(backend.model.peer.isBot(peer)) {
             await showAddBotToChat({
               botId: peer.id,
@@ -57,7 +57,7 @@ export function createLinkHandlers(processor) {
       if(isBarePeerMessageLink(link)) {
         return openPeerProfileByUsername({
           username: link.domain,
-          resolveUsername: (username) => backend.users.resolveUsername(username),
+          resolveUsername: (username) => backend.usernames.resolve({username}),
           onError: (err) => processor.showUsernameResolveError(err)
         });
       }
@@ -150,7 +150,7 @@ export function createLinkHandlers(processor) {
         }
       };
       if(link.livestream !== undefined) {
-        const peer = await backend.users.resolveUsername(link.domain);
+        const peer = await backend.usernames.resolve({username: link.domain});
         const peerId = peer.id.toPeerId(true);
         await openPeerId(peerId);
         return appImManager.joinLiveStream(peerId);
@@ -205,7 +205,8 @@ export function createLinkHandlers(processor) {
 
     processAttachMenuBotLink: async(link) => {
       const botUsername = link.attach || link.domain || link.nestedLink.domain;
-      const user = await backend.users.resolveUserByUsername(botUsername).catch(() => undefined);
+      const resolvedAttachPeer = await backend.usernames.resolve({username: botUsername}).catch(() => undefined);
+      const user = backend.model.peer.isUser(resolvedAttachPeer) ? resolvedAttachPeer : undefined;
       let processInternalLinkResult;
       if(link.attach !== undefined) {
         processInternalLinkResult = processor.processInternalLink(link.nestedLink);
@@ -232,7 +233,8 @@ export function createLinkHandlers(processor) {
     },
 
     processWebAppLink: async(link) => {
-      const user = await backend.users.resolveUserByUsername(link.domain).catch(() => undefined);
+      const resolvedWebAppPeer = await backend.usernames.resolve({username: link.domain}).catch(() => undefined);
+      const user = backend.model.peer.isUser(resolvedWebAppPeer) ? resolvedWebAppPeer : undefined;
       if(!user) {
         toastNew({langPackKey: 'Alert.UserDoesntExists'});
         return;
@@ -313,7 +315,7 @@ export function createLinkHandlers(processor) {
       }
       let peer;
       try {
-        peer = await backend.users.resolveUsername(link.domain);
+        peer = await backend.usernames.resolve({username: link.domain});
       } catch(err) {
         if(err.type === 'USERNAME_NOT_OCCUPIED') {
           toastNew({langPackKey: 'NoUsernameFound'});
@@ -337,7 +339,7 @@ export function createLinkHandlers(processor) {
     processBoostLink: async(link) => {
       let peerId = link.channel ? link.channel.toPeerId(true) : undefined;
       if(peerId === undefined) {
-        const chat = await backend.users.resolveUsername(link.domain);
+        const chat = await backend.usernames.resolve({username: link.domain});
         peerId = chat.id.toPeerId(true);
       }
       PopupElement.createPopup(PopupBoost, peerId);
@@ -416,7 +418,7 @@ export function createLinkHandlers(processor) {
     },
 
     processStarGiftCollectionLink: async(link) => {
-      const peer = await backend.users.resolveUsername(link.domain);
+      const peer = await backend.usernames.resolve({username: link.domain});
       const peerId = peer.id.toPeerId(!backend.model.peer.isUser(peer));
       if(appImManager.chat.peerId !== peerId) {
         await appImManager.setInnerPeer({peerId});
@@ -428,7 +430,7 @@ export function createLinkHandlers(processor) {
     },
 
     processStoryAlbumLink: async(link) => {
-      const peer = await backend.users.resolveUsername(link.domain);
+      const peer = await backend.usernames.resolve({username: link.domain});
       const peerId = peer.id.toPeerId(!backend.model.peer.isUser(peer));
       const albumId = +link.id;
       if(peerId === backend.session.peekMyId()) {
