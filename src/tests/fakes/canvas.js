@@ -36,6 +36,7 @@ export function installCanvas() {
   // As current browsers, it encodes the type asked for, WebP included.
   HTMLCanvasElement.prototype.toDataURL = (type = 'image/png') => `data:${type};base64,`;
   HTMLCanvasElement.prototype.toBlob = function(callback, type = 'image/png') {
-    queueMicrotask(() => callback(new Blob([], {type})));
+    const bytes = new Uint8Array([0xff, 0xd8, 0xff, 0xd9]);
+    queueMicrotask(() => callback(new Blob([bytes], {type})));
   };
 }
