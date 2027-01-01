@@ -561,24 +561,16 @@ export const BubblesHistoryLoaderMixin = {
           // additionMsgID = 0;
       }
       this.isFirstLoad = false;
-      const processResult = async(historyResult) => {
-          // if((historyResult as HistoryResult).isEnd?.top) {
-          //   // * synchronize bot placeholder & user premium appearance
-          //   await this.managers.appProfileManager.getProfileByPeerId(peerId);
-          //   // await this.setLoaded('top', true);
-          // }
-      };
-      const sup = (historyResult) => {
-          const waitForAnimation = isInitialOpen && result.cached ?
-              Promise.resolve() :
-              getHeavyAnimationPromise();
-          return waitForAnimation.then(() => {
-              return processResult(historyResult);
-          }).then(() => {
-              const added = !isAdditionRender && additionalFullMid;
-              const history = added ? [splitFullMid(additionalFullMid).mid, ...historyResult.history] : historyResult.history;
-              return this.performHistoryResult({...historyResult, history}, reverse, true);
-          });
+      const renderHistory = async(historyResult) => {
+          if(!isInitialOpen || !result.cached) {
+              await getHeavyAnimationPromise();
+          }
+          if(!middleware()) {
+              throw PEER_CHANGED_ERROR;
+          }
+          const added = !isAdditionRender && additionalFullMid;
+          const history = added ? [splitFullMid(additionalFullMid).mid, ...historyResult.history] : historyResult.history;
+          return this.performHistoryResult({...historyResult, history}, reverse, true);
       };
       const processPromise = (_promise) => {
           const promise = Promise.resolve(_promise).then((result) => {
@@ -593,7 +585,7 @@ export const BubblesHistoryLoaderMixin = {
                   // });
                   return;
               }
-              return sup(result);
+              return renderHistory(result);
           }, (err) => {
               this.log.error('getHistory error:', err);
               throw err;
@@ -612,7 +604,7 @@ export const BubblesHistoryLoaderMixin = {
       }
       else {
           cached = true;
-          promise = sup(await result.result);
+          promise = renderHistory(await result.result);
       }
       const waitPromise = isAdditionRender ? processPromise(resultPromise) : promise;
       this.messagesQueueOnRenderAdditional = undefined;
