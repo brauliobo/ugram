@@ -9,27 +9,6 @@ function sessionDevices(world, session) {
 }
 
 export default {
-  'account.getContactSignUpNotification'() {
-    return false;
-  },
-
-  'account.getReactionsNotifySettings'() {
-    return {
-      _: 'reactionsNotifySettings',
-      pFlags: {},
-      sound: {_: 'notificationSoundDefault'},
-      show_previews: true
-    };
-  },
-
-  'account.getSavedRingtones'() {
-    return {
-      _: 'account.savedRingtones',
-      hash: '0',
-      ringtones: []
-    };
-  },
-
   'account.registerDevice'({pFlags, token_type, token, app_sandbox, secret, other_uids = []}, {world, me, session}) {
     sessionDevices(world, session).set(`${token_type}:${token}`, {
       userId: me,

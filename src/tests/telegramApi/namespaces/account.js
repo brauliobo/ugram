@@ -171,6 +171,7 @@ export default {
   'account.getReactionsNotifySettings'() {
     return {
       _: 'reactionsNotifySettings',
+      pFlags: {},
       sound: {_: 'notificationSoundDefault'},
       show_previews: true
     };
