@@ -8,7 +8,9 @@ export function extrasFor(world) {
       notifySettingsByUser: new Map(),
       tones: new Map(),
       savedTonesByUser: new Map(),
-      storiesByPeer: new Map()
+      storiesByPeer: new Map(),
+      stickerSets: new Map(),
+      recentStickersByUser: new Map()
     };
     worldExtras.set(world, state);
   }
@@ -105,4 +107,47 @@ export function addStory(world, peerId, {
   };
   map.set(id, story);
   return story;
+}
+
+export function addStickerSet(world, {
+  id = 9001,
+  shortName = 'party_pack',
+  title = 'Party Pack',
+  emoji = '🎉',
+  installed = true
+} = {}) {
+  const doc = world.files.sticker(emoji);
+  const set = {
+    _: 'stickerSet',
+    pFlags: installed ? {installed_date: world.now} : {},
+    ...(installed ? {installed_date: world.now} : {}),
+    id,
+    access_hash: id * 31,
+    title,
+    short_name: shortName,
+    count: 1,
+    hash: 1,
+    thumbs: [],
+    thumb_dc_id: 2,
+    thumb_version: 1
+  };
+  const full = {
+    _: 'messages.stickerSet',
+    set,
+    packs: [{_: 'stickerPack', emoticon: emoji, documents: [doc.id]}],
+    keywords: [],
+    documents: [doc]
+  };
+  extrasFor(world).stickerSets.set(String(id), full);
+  return full;
+}
+
+export function recentStickersFor(world, userId) {
+  const state = extrasFor(world);
+  let list = state.recentStickersByUser.get(userId);
+  if(!list) {
+    list = [];
+    state.recentStickersByUser.set(userId, list);
+  }
+  return list;
 }
