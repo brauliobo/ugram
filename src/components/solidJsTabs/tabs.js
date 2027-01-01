@@ -387,8 +387,19 @@ export const AppArchivedTab = scaffoldVueTab({
 });
 
 // ── 2FA wizard ──────────────────────────────────────────────────────────────
-function createTwoFactorTabBridge(tab) {
-  return createTabBridge(tab, {container: tab.container});
+function scaffoldTwoFactorTab(title, getComponentModule) {
+  return scaffoldVueTab({
+    title,
+    vapor: true,
+    getComponentModule,
+    getComponentProps(payload) {
+      return {
+        tab: createTabBridge(this, {container: this.container}),
+        payload,
+        navigation: createTwoFactorNavigation(this)
+      };
+    }
+  });
 }
 
 function createTwoFactorNavigation(tab) {
@@ -419,98 +430,42 @@ function createTwoFactorNavigation(tab) {
   };
 }
 
-export const AppTwoStepVerificationSetTab = scaffoldVueTab({
-  title: (p) => p.messageFor === 'password' ? 'TwoStepVerificationPasswordSet' : 'TwoStepVerificationEmailSet',
-  vapor: true,
-  getComponentModule: () => import('../vueTabs/TwoFactorVerificationSetTab.vue'),
-  getComponentProps: function(payload) {
-    return {
-      tab: createTwoFactorTabBridge(this),
-      payload,
-      navigation: createTwoFactorNavigation(this)
-    };
-  }
-});
+export const AppTwoStepVerificationSetTab = scaffoldTwoFactorTab(
+  (p) => p.messageFor === 'password' ? 'TwoStepVerificationPasswordSet' : 'TwoStepVerificationEmailSet',
+  () => import('../vueTabs/TwoFactorVerificationSetTab.vue')
+);
 
-export const AppTwoStepVerificationTab = scaffoldVueTab({
-  title: 'TwoStepVerificationTitle',
-  vapor: true,
-  getComponentModule: () => import('../vueTabs/TwoFactorVerificationTab.vue'),
-  getComponentProps: function(payload) {
-    return {
-      tab: createTwoFactorTabBridge(this),
-      payload,
-      navigation: createTwoFactorNavigation(this)
-    };
-  }
-});
+export const AppTwoStepVerificationTab = scaffoldTwoFactorTab(
+  'TwoStepVerificationTitle',
+  () => import('../vueTabs/TwoFactorVerificationTab.vue')
+);
 tabRegistry.AppTwoStepVerificationTab = AppTwoStepVerificationTab;
 
-export const AppTwoStepVerificationEnterPasswordTab = scaffoldVueTab({
-  title: (p) => (!backend.model.auth.hasPassword(p.state) || p.plainPassword) ? 'PleaseEnterFirstPassword' : 'PleaseEnterCurrentPassword',
-  vapor: true,
-  getComponentModule: () => import('../vueTabs/TwoFactorVerificationEnterPasswordTab.vue'),
-  getComponentProps: function(payload) {
-    return {
-      tab: createTwoFactorTabBridge(this),
-      payload,
-      navigation: createTwoFactorNavigation(this)
-    };
-  }
-});
+export const AppTwoStepVerificationEnterPasswordTab = scaffoldTwoFactorTab(
+  (p) => (!backend.model.auth.hasPassword(p.state) || p.plainPassword) ? 'PleaseEnterFirstPassword' : 'PleaseEnterCurrentPassword',
+  () => import('../vueTabs/TwoFactorVerificationEnterPasswordTab.vue')
+);
 tabRegistry.AppTwoStepVerificationEnterPasswordTab = AppTwoStepVerificationEnterPasswordTab;
 
-export const AppTwoStepVerificationReEnterPasswordTab = scaffoldVueTab({
-  title: 'PleaseReEnterPassword',
-  vapor: true,
-  getComponentModule: () => import('../vueTabs/TwoFactorVerificationReEnterPasswordTab.vue'),
-  getComponentProps: function(payload) {
-    return {
-      tab: createTwoFactorTabBridge(this),
-      payload,
-      navigation: createTwoFactorNavigation(this)
-    };
-  }
-});
+export const AppTwoStepVerificationReEnterPasswordTab = scaffoldTwoFactorTab(
+  'PleaseReEnterPassword',
+  () => import('../vueTabs/TwoFactorVerificationReEnterPasswordTab.vue')
+);
 
-export const AppTwoStepVerificationHintTab = scaffoldVueTab({
-  title: 'TwoStepAuth.SetupHintTitle',
-  vapor: true,
-  getComponentModule: () => import('../vueTabs/TwoFactorVerificationHintTab.vue'),
-  getComponentProps: function(payload) {
-    return {
-      tab: createTwoFactorTabBridge(this),
-      payload,
-      navigation: createTwoFactorNavigation(this)
-    };
-  }
-});
+export const AppTwoStepVerificationHintTab = scaffoldTwoFactorTab(
+  'TwoStepAuth.SetupHintTitle',
+  () => import('../vueTabs/TwoFactorVerificationHintTab.vue')
+);
 
-export const AppTwoStepVerificationEmailTab = scaffoldVueTab({
-  title: 'RecoveryEmailTitle',
-  vapor: true,
-  getComponentModule: () => import('../vueTabs/TwoFactorVerificationEmailTab.vue'),
-  getComponentProps: function(payload) {
-    return {
-      tab: createTwoFactorTabBridge(this),
-      payload,
-      navigation: createTwoFactorNavigation(this)
-    };
-  }
-});
+export const AppTwoStepVerificationEmailTab = scaffoldTwoFactorTab(
+  'RecoveryEmailTitle',
+  () => import('../vueTabs/TwoFactorVerificationEmailTab.vue')
+);
 
-export const AppTwoStepVerificationEmailConfirmationTab = scaffoldVueTab({
-  title: 'TwoStepAuth.RecoveryTitle',
-  vapor: true,
-  getComponentModule: () => import('../vueTabs/TwoFactorVerificationEmailConfirmationTab.vue'),
-  getComponentProps: function(payload) {
-    return {
-      tab: createTwoFactorTabBridge(this),
-      payload,
-      navigation: createTwoFactorNavigation(this)
-    };
-  }
-});
+export const AppTwoStepVerificationEmailConfirmationTab = scaffoldTwoFactorTab(
+  'TwoStepAuth.RecoveryTitle',
+  () => import('../vueTabs/TwoFactorVerificationEmailConfirmationTab.vue')
+);
 tabRegistry.AppTwoStepVerificationEmailConfirmationTab = AppTwoStepVerificationEmailConfirmationTab;
 
 export const AppPrivateSearchTab = scaffoldVueTab({
