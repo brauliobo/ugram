@@ -55,7 +55,6 @@
  * (viewport too narrow to fit left + chat + right + paddings side-by-side).
  */
 import mediaSizes from '@helpers/mediaSizes';
-import {RESPONSIVE_BREAKPOINTS} from '@config/responsive';
 import throttle from '@helpers/schedulers/throttle';
 import { getAppWindow } from '@helpers/appWindow';
 import userPreferences from '@lib/userPreferences';
@@ -226,48 +225,6 @@ export function setFoldersSidebarShown(value) {
     foldersSidebarShown = value;
     updateColumnWidths();
 }
-function computeVisualLeftWidth() {
-    const vw = getAppWindow().innerWidth;
-    const isMobile = getShellScreen(vw) === 'mobile';
-    const isFloatingLeft = vw <= RESPONSIVE_BREAKPOINTS.floatingSidebarMax && !isMobile;
-    const defaultColumnWidth = Math.min(vw, DEFAULT_COLUMN_WIDTH);
-    // mobile — SCSS handhelds rule fills the parent grid cell regardless
-    // (width: auto; max-width: none). The variable is still consistent.
-    if (isMobile)
-        return vw;
-    // 601-925px — drawer over the chat, fixed at default.
-    if (isFloatingLeft)
-        return defaultColumnWidth;
-    // Collapsed AND no tabs open → narrow strip. Tabs-open swaps this to the
-    // full width; the CSS transition on .is-collapsed animates the change.
-    if (userPreferredLeftCollapsed && !openTabsLeftSidebar)
-        return SIDEBAR_COLLAPSED_WIDTH;
-    // Steady state: user preference, or default if none.
-    return userPreferredLeftWidth !== null && userPreferredLeftWidth !== void 0 ? userPreferredLeftWidth : defaultColumnWidth;
-}
-// Width the left column reserves in the layout flow. Equals the visual width
-// in most states, but when the sidebar is collapsed and pops out for open
-// tabs, it stays at the collapsed width — the expanded sidebar overlays the
-// chat instead of pushing it.
-function computeLayoutLeftWidth() {
-    const vw = getAppWindow().innerWidth;
-    const isMobile = getShellScreen(vw) === 'mobile';
-    const isFloatingLeft = vw <= RESPONSIVE_BREAKPOINTS.floatingSidebarMax && !isMobile;
-    const defaultColumnWidth = Math.min(vw, DEFAULT_COLUMN_WIDTH);
-    if (isMobile)
-        return vw;
-    if (isFloatingLeft)
-        return defaultColumnWidth;
-    if (userPreferredLeftCollapsed)
-        return SIDEBAR_COLLAPSED_WIDTH;
-    return userPreferredLeftWidth !== null && userPreferredLeftWidth !== void 0 ? userPreferredLeftWidth : defaultColumnWidth;
-}
-function computeRightWidth() {
-    const vw = getAppWindow().innerWidth;
-    if (getShellScreen(vw) === 'mobile')
-        return vw;
-    return userPreferredRightWidth !== null && userPreferredRightWidth !== void 0 ? userPreferredRightWidth : Math.min(vw, DEFAULT_COLUMN_WIDTH);
-}
 export function shouldRightColumnFloat({
     availableWidth,
     foldersOffset = 0,
@@ -321,14 +278,16 @@ export default function updateColumnWidths() {
     const safeAreaPaddingX = (parseFloat(rootStyle.paddingLeft) || 0) + (parseFloat(rootStyle.paddingRight) || 0);
     const availableWidth = vw - safeAreaPaddingX;
     const defaultColumnWidth = Math.min(vw, DEFAULT_COLUMN_WIDTH);
-    const visualLeftWidth = computeVisualLeftWidth();
-    const layoutLeftWidth = computeLayoutLeftWidth();
-    const rightWidth = computeRightWidth();
+    const isFloatingLeft = screen === 'tablet';
+    const collapsed = screen === 'desktop' && userPreferredLeftCollapsed;
+    const leftWidth = isMobile ? vw : isFloatingLeft ? defaultColumnWidth : userPreferredLeftWidth ?? defaultColumnWidth;
+    const visualLeftWidth = collapsed && !openTabsLeftSidebar ? SIDEBAR_COLLAPSED_WIDTH : leftWidth;
+    const layoutLeftWidth = collapsed ? SIDEBAR_COLLAPSED_WIDTH : leftWidth;
+    const rightWidth = isMobile ? vw : userPreferredRightWidth ?? defaultColumnWidth;
     // Whether the right column can dock side-by-side and shrink the chat pane
     // (like tdesktop) instead of floating over the chat. Dock whenever left +
     // right + minimum usable conversation width fit inside the viewport.
     const foldersOffset = foldersSidebarShown ? FOLDERS_SIDEBAR_OFFSET : 0;
-    const isFloatingLeft = vw <= RESPONSIVE_BREAKPOINTS.floatingSidebarMax && !isMobile;
     const floats = shouldRightColumnFloat({
         availableWidth,
         foldersOffset,
