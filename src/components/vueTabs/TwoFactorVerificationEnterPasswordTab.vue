@@ -9,13 +9,13 @@ import backend from '@backend';
 const props = defineProps({
     tab: {type: Object, required: true},
     payload: {type: Object, required: true},
-    navigation: {type: Object, required: true},
-    staticVisuals: {type: Boolean, required: false}
+    navigation: {type: Object, required: true}
 });
 const i18nAdapter = createI18nAdapter();
 const languageVersion = ref(0);
 const state = ref(props.payload.state);
 let latestState = props.payload.state;
+let refreshing;
 const password = ref('');
 const error = ref();
 const submitting = ref(false);
@@ -48,7 +48,11 @@ function hasPasswordUiStateChanged(previous, next) {
         backend.model.auth.hasPassword(previous) !== backend.model.auth.hasPassword(next) ||
         !backend.model.auth.samePasswordAlgo(previous, next);
 }
-async function refreshState() {
+function refreshState() {
+    refreshing ??= loadState().finally(() => refreshing = undefined);
+    return refreshing;
+}
+async function loadState() {
     try {
         const nextState = await backend.privacy.getTwoFactorState();
         latestState = nextState;
@@ -74,6 +78,7 @@ async function submit() {
             controller.openNewPassword(password.value, props.payload);
             return;
         }
+        await refreshing;
         const result = await controller.checkCurrentPassword(password.value, latestState);
         if(result.status === 'rejected') {
             error.value = 'PASSWORD_HASH_INVALID';
@@ -93,7 +98,7 @@ onMounted(() => {
     if(!isNew) {
         void refreshState();
         getStateInterval = window.setInterval(() => {
-            void refreshState();
+            if(!submitting.value) void refreshState();
         }, 10e3);
     }
     focusTimeout = window.setTimeout(() => {

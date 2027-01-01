@@ -7,9 +7,7 @@ const props = defineProps({
     state: {type: Object, required: true},
     navigation: {type: Object, required: true},
     forEmail: {type: Boolean, required: true},
-    allowReset: {type: Boolean, required: true},
-    confirmReset: {type: Function, required: false},
-    onToast: {type: Function, required: false}
+    allowReset: {type: Boolean, required: true}
 });
 const view = ref({
     mode: 'forgot'
@@ -54,7 +52,7 @@ function resetText() {
     return `${seconds}s`;
 }
 function pendingText() {
-    return t('ResetPassword.RequestPending', [resetText()]);
+    return t('ResetPassword.RequestPending', [resetText(), '']);
 }
 async function handleClick() {
     await controller.reset();
@@ -69,8 +67,8 @@ onMounted(() => {
         navigation: props.navigation,
         forEmail: props.forEmail,
         allowReset: props.allowReset,
-        confirmReset: props.confirmReset || defaultConfirmReset,
-        onToast: props.onToast || defaultToast
+        confirmReset: defaultConfirmReset,
+        onToast: defaultToast
     });
     unsubscribe = controller.subscribe((nextState) => view.value = nextState);
 });
@@ -85,5 +83,5 @@ div.two-factor-forgot(data-testid="two-factor-forgot")
   template(v-if="view.mode === 'pending'")
     span {{ pendingText() }}
     button.two-factor-link(type="button" data-testid="two-factor-forgot-cancel" @click="handleCancel") {{ t('Cancel') }}
-  button.two-factor-link(v-else type="button" data-testid="two-factor-forgot-reset" @click="handleClick") {{ t(labelKey) }}
+  button.two-factor-link(v-else type="button" data-testid="two-factor-forgot-reset" @click="handleClick") {{ t(labelKey, ['']) }}
 </template>
