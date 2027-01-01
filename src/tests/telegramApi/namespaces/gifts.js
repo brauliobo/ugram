@@ -1,6 +1,6 @@
 import {peerUser} from '../world/entities';
 import {giftsWorld, resolveOwnerEntity, savedInputMatches} from '../world/gifts';
-import {paymentsWorld, starsAmount} from '../world/payments';
+import {paymentsWorld, starsAmount, tonAmount} from '../world/payments';
 import {checkPassword} from '../world/srp';
 
 function paginate(items, offset, limit) {
@@ -65,8 +65,8 @@ export function getGiftPaymentForm(invoice, pw, {world, me, formId, error}) {
     const ton = !!invoice.pFlags?.ton;
     const priceObj = saved.gift.resell_amount?.find((a) => ton ? a._ === 'starsTonAmount' : a._ === 'starsAmount');
     if(!priceObj) throw error('STARGIFT_NOT_FOUND');
-    const stars = Number(priceObj.amount);
-    pw.forms.set(String(formId), {kind: 'starGiftResale', saved, toPeer, stars, ton});
+    const {amount} = priceObj;
+    pw.forms.set(String(formId), {kind: 'starGiftResale', saved, toPeer, amount, ton});
     return {
       _: 'payments.paymentFormStarGift',
       form_id: formId,
@@ -74,7 +74,7 @@ export function getGiftPaymentForm(invoice, pw, {world, me, formId, error}) {
         _: 'invoice',
         pFlags: {},
         currency: ton ? 'TON' : 'XTR',
-        prices: [{_: 'labeledPrice', label: saved.gift.title || 'Resale Gift', amount: stars}]
+        prices: [{_: 'labeledPrice', label: saved.gift.title, amount}]
       }
     };
   }
@@ -92,6 +92,17 @@ export function getGiftPaymentForm(invoice, pw, {world, me, formId, error}) {
   }
 
   return undefined;
+}
+
+function chargeGift(pw, me, price, title, error) {
+  const ledger = pw.ledger(me);
+  if(price._ === 'starsTonAmount') {
+    if(ledger.tonBalance < BigInt(price.amount)) throw error('BALANCE_TOO_LOW');
+    pw.creditTon(me, -BigInt(price.amount), {title, notify: false});
+    return tonAmount(ledger.tonBalance);
+  }
+  pw.debitStars(me, Number(price.amount), {title, gift: true, notify: false}, error);
+  return starsAmount(ledger.starsBalance);
 }
 
 export function payGiftForm(form, pw, {world, me, server, error}) {
@@ -134,16 +145,17 @@ export function payGiftForm(form, pw, {world, me, server, error}) {
   }
 
   if(form.kind === 'starGiftResale') {
-    pw.debitStars(me, form.stars, {title: 'Resale Gift', gift: true, notify: false}, error);
+    const price = form.saved.gift.resell_amount?.find((item) => item._ === (form.ton ? 'starsTonAmount' : 'starsAmount'));
+    if(!price || BigInt(price.amount) !== BigInt(form.amount)) throw error('FORM_EXPIRED');
+    const balance = chargeGift(pw, me, price, 'Resale Gift', error);
     const fromPeer = form.saved.gift.owner_id;
     delete form.saved.gift.resell_amount;
     delete form.saved.gift.pFlags.resale_ton_only;
     const {sent} = gw.transferGift(fromPeer, form.saved, form.toPeer, me);
-    const ledger = pw.ledger(me);
     return {
       _: 'payments.paymentResult',
       updates: server.updates(me, [
-        {_: 'updateStarsBalance', balance: starsAmount(ledger.starsBalance)},
+        {_: 'updateStarsBalance', balance},
         {_: updateTypeFor(world, sent.message.peer), message: sent.message, pts: sent.pts, pts_count: 1}
       ])
     };
@@ -383,6 +395,7 @@ export default {
     const target = world.peerFromInput(me, peer, error);
     const saved = giftsWorld(world).uniqueGiftsBySlug.get(slug);
     if(!saved) throw error('STARGIFT_SLUG_INVALID');
+    const balance = chargeGift(paymentsWorld(world), me, price, 'Gift offer', error);
     const sent = world.send(me, target, {
       action: {
         _: 'messageActionStarGiftPurchaseOffer',
@@ -392,7 +405,10 @@ export default {
         expires_at: world.now + duration
       }
     });
-    return server.updates(me, [{_: updateTypeFor(world, target), message: sent.message, pts: sent.pts, pts_count: 1}]);
+    return server.updates(me, [
+      {_: 'updateStarsBalance', balance},
+      {_: updateTypeFor(world, target), message: sent.message, pts: sent.pts, pts_count: 1}
+    ]);
   },
 
   'payments.resolveStarGiftOffer'({pFlags, offer_msg_id}, {world, me, server, error}) {

@@ -3539,6 +3539,7 @@ const lang = {
     'StarGiftConvertTitle': 'Convert gift to Stars?',
     'StarGiftConvertConfirm': 'This permanently removes the gift. You can convert it until %s.',
     'StarGiftExpired': 'The conversion period has ended.',
+    'StarGiftBalanceLow': 'Your balance is too low for this gift.',
     'StarGiftPriceChanged': 'The price changed. Reopen the gift to review the new price.',
     'StarGiftActiveAuctions': 'Active gift auctions',
     'StarGiftAuctionWon': 'Gifts won',

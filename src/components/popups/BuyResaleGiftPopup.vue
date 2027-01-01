@@ -12,7 +12,7 @@ import wrapPeerTitle from '@components/wrappers/peerTitle';
 import numberThousandSplitter from '@helpers/number/numberThousandSplitter';
 import {formatCurrencyPlain} from '@helpers/paymentsWrapCurrencyAmount';
 import backend from '@backend';
-import {InvoiceKind} from '@backend/model';
+import {BackendErrorKind, InvoiceKind} from '@backend/model';
 
 const props = defineProps({
   controller: {type: Object, required: true},
@@ -71,7 +71,8 @@ async function handleConfirm() {
     props.popupProps.onFinish();
     props.controller.hide();
   } catch(error) {
-    errorText.value = error.message || t('Error.AnError');
+    errorText.value = backend.model.error.kind(error) === BackendErrorKind.INSUFFICIENT_FUNDS ?
+      t('StarGiftBalanceLow') : error.message || t('Error.AnError');
   } finally {
     submitting.value = false;
   }

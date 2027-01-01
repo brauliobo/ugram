@@ -1,18 +1,12 @@
-import {join} from 'node:path';
-import {pathToFileURL} from 'node:url';
+import {giftAccount, openGiftPicker} from './setup';
 import {expect, test} from '../telegram';
 
 test('sorts and filters resale listings and confirms a purchase for a friend', async({page, bundle, telegram, boot}) => {
   const {world} = telegram;
-  const {paymentsWorld} = await import(pathToFileURL(join(bundle.bundleDir, 'node/world/payments.mjs')).href);
-  const {giftsWorld} = await import(pathToFileURL(join(bundle.bundleDir, 'node/world/gifts.mjs')).href);
-  const pw = paymentsWorld(world);
-  const gw = giftsWorld(world);
-  const alice = world.addUser({firstName: 'Alice', phone: '15550100001'});
-  const bob = world.addUser({firstName: 'Bob', phone: '15550100002'});
+  const {alice, bob, self, gw, pw} = await giftAccount(bundle, world);
   const carol = world.addUser({firstName: 'Carol', phone: '15550100003'});
   const owner = {_: 'peerUser', user_id: carol.id};
-  world.send(bob.id, {_: 'peerUser', user_id: alice.id}, {text: 'Hello'});
+  world.send(bob.id, self, {text: 'Hello'});
   pw.creditStars(alice.id, 500, {title: 'Balance', notify: false});
   const gift = pw.starGifts.find((item) => item.id === '1002');
   gift.resaleCount = 2;
@@ -20,9 +14,7 @@ test('sorts and filters resale listings and confirms a purchase for a friend', a
   gw.addUniqueGift(owner, {giftId: gift.id, title: 'Silver', slug: 'Silver-1', num: 1, resellStars: 120});
   gw.addUniqueGift(owner, {giftId: gift.id, title: 'Gold', slug: 'Gold-2', num: 2, resellStars: 100});
   await boot([alice]);
-  await page.locator('#column-left .chatlist-chat', {hasText: 'Bob'}).click();
-  await page.locator('.chat.active .topbar .chat-utils > .btn-menu-toggle:last-child').click();
-  await page.locator('.btn-menu.active .btn-menu-item', {hasText: 'Send a Gift'}).click();
+  await openGiftPicker(page);
   await page.locator('[data-stargift-grid-item="resale-1002"]').click();
   const items = page.getByTestId('gift-market').getByTestId('stargift-grid-item');
   await expect(items).toHaveCount(2);

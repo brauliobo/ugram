@@ -64,14 +64,14 @@ function t(key, args) {
 const limits = computed(() => {
   const cfg = limitsSnapshot.value;
   const minStars = giftDetails.value?.offerMinStars || 0;
-  const maxStars = Math.max(minStars * 2, cfg.giftResaleStarsMax);
+  const maxStars = cfg.giftResaleStarsMax;
   const minStarsUsd = cfg.starsUsdSellRate * minStars;
   const minTonFromStars = parseNanotonFromDecimal(
     String(cfg.tonUsdRate ? minStarsUsd / cfg.tonUsdRate : 0)
   );
   const minTonFromConfig = bigInt(cfg.giftResaleTonMin);
   const minTon = bigInt.max(minTonFromStars, minTonFromConfig);
-  const maxTon = bigInt.max(minTon.multiply(2), cfg.giftResaleTonMax);
+  const maxTon = bigInt(cfg.giftResaleTonMax);
   return {minStars, maxStars, minTon, maxTon};
 });
 
@@ -131,9 +131,6 @@ async function handleSubmit() {
       PopupElement.createPopup(PopupStars, {
         itemPrice: starsAmount.amount,
         ton: ton.value,
-        onTopup: async() => {
-          await handleSubmit();
-        },
         purpose: 'stargift'
       });
     } else {

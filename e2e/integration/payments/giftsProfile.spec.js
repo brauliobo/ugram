@@ -198,6 +198,9 @@ test('Y04: manages profile gifts across collections, pin, upgrade, auction, craf
   await infoPopup.locator('button', {hasText: /upgrade/i}).click();
   const upgradePopup = page.getByTestId('star-gift-upgrade-popup-content');
   await expect(upgradePopup).toBeVisible();
+  await expect(upgradePopup.getByTestId('star-gift-upgrade-confirm')).toContainText('25 Stars');
+  await upgradePopup.getByRole('button', {name: 'Possible upgrade attributes'}).click();
+  await expect(upgradePopup).toContainText('Sapphire');
   await assertNoObjectLeak(upgradePopup);
   await upgradePopup.getByTestId('star-gift-upgrade-confirm').click();
   await expect(upgradePopup).toHaveCount(0);

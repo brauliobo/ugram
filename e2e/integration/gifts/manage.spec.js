@@ -1,16 +1,10 @@
-import {join} from 'node:path';
-import {pathToFileURL} from 'node:url';
+import {giftAccount} from './setup';
 import {expect, test} from '../telegram';
 import {closeRightSidebar, openGiftsTab} from './profile';
 
 test('reorders collections, converts only unexpired gifts and switches channel gift notifications', async({page, bundle, telegram, boot}) => {
   const {world} = telegram;
-  const {giftsWorld} = await import(pathToFileURL(join(bundle.bundleDir, 'node/world/gifts.mjs')).href);
-  const gw = giftsWorld(world);
-  const alice = world.addUser({firstName: 'Alice', phone: '15550100001'});
-  const bob = world.addUser({firstName: 'Bob', phone: '15550100002'});
-  const self = {_: 'peerUser', user_id: alice.id};
-  const peer = {_: 'peerUser', user_id: bob.id};
+  const {alice, bob, self, peer, gw} = await giftAccount(bundle, world);
   const channel = world.addChannel({title: 'Creators', creator: alice, members: [bob]});
   world.send(alice.id, channel.peer, {text: 'Welcome'});
   channel.giftNotificationsEnabled = false;

@@ -105,14 +105,13 @@ PopupLayout.gift-info-popup(
       h2.gift-info-heading {{ statusTitle() }}
       p.gift-info-meta(v-if="date()") {{ date() }}
   Stack.gift-info-body(direction="column" gap="md")
-    .gift-info-title(v-if="isUnique") {{ props.popupProps.title }}
     Stack.gift-info-price(v-if="!isUnique && raw?.stars" direction="row" align="center" justify="center" gap="xs")
       Icon(name="star" size="md")
       span {{ numberThousandSplitterForStars(raw.stars) }}
-    p.gift-info-meta.is-centered(v-if="isUnique && raw?.num") {{ t('StarGiftCollectibleNum', [raw.num]) }}
     Stack.gift-info-details(direction="column" gap="none")
       Row.gift-info-row(v-if="modelName" compact bordered :title="t('StarGiftModel')" :value="modelName")
       Row.gift-info-row(v-if="backdropName" compact bordered :title="t('StarGiftBackdrop')" :value="backdropName")
+      Row.gift-info-row(v-if="props.popupProps.listed" compact bordered :title="t('StarGiftResaleSortPriceShort')" :value="price")
       Row.gift-info-row(v-if="formattedValue" compact bordered :title="t('StarGiftValue')" :value="formattedValue")
     p(v-if="expired" role="alert") {{ t('StarGiftExpired') }}
     Stack(v-else-if="canConvert" direction="column" gap="sm")
@@ -188,19 +187,11 @@ PopupLayout.gift-info-popup(
   color: var(--ds-white-68);
 }
 
-.gift-info-meta.is-centered {
-  text-align: center;
-}
 
 .gift-info-body {
   padding: var(--ds-space-5);
 }
 
-.gift-info-title {
-  font-size: var(--ds-text-2xl);
-  font-weight: var(--ds-weight-semibold);
-  text-align: center;
-}
 
 .gift-info-price {
   font-size: var(--ds-text-xl-lg);

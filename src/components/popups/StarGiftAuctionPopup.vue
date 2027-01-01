@@ -38,7 +38,8 @@ async function submit() {
   bidding.value = true;
   paymentError.value = '';
   try {
-    await props.popupProps.onBid?.(amount.value, hideName.value);
+    await props.popupProps.onBid(amount.value, hideName.value);
+    amount.value = '';
   } catch(error) {
     paymentError.value = error.message || t('Error.AnError');
   } finally {
@@ -92,7 +93,8 @@ PopupLayout.auction-popup(
     GiftAttributes(:gift-id="gift.id")
     p(v-if="paymentError" role="alert") {{ paymentError }}
     label.auction-field(v-if="!state.finished")
-      span {{ t('StarGiftAuctionBid') }} · {{ t('StarsCount', [+amount]) }}
+      span {{ t('StarGiftAuctionBid') }}
+      strong(v-if="amount") {{ t('StarsCount', [+amount]) }}
       input.auction-input(
         v-model="amount"
         type="number"

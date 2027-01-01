@@ -142,7 +142,7 @@ Stack.stargifts-profile-tab(
   :class="{'has-collections': snapshot.hasCollections}"
   data-testid="stargifts-profile-tab"
 )
-  Checkbox(
+  Checkbox.gift-notifications(
     v-if="snapshot.canManageGifts && snapshot.notifications !== undefined && backend.supports('payments.gifts')"
     variant="toggle"
     input-test-id="gift-notifications"
@@ -211,6 +211,10 @@ Stack.stargifts-profile-tab(
 .stargifts-profile-tab {
   background-color: var(--background-color);
   height: 100%;
+}
+
+.gift-notifications {
+  margin: var(--ds-space-3) var(--ds-space-4);
 }
 
 .stargifts-profile-content {

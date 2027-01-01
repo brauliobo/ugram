@@ -1,23 +1,16 @@
-import {join} from 'node:path';
-import {pathToFileURL} from 'node:url';
+import {giftAccount, openGiftPicker} from './setup';
 import {expect, test} from '../telegram';
 
 test('opens an active auction, reviews winnings and previews possible upgrade attributes', async({page, bundle, telegram, boot}) => {
   const {world} = telegram;
-  const {giftsWorld} = await import(pathToFileURL(join(bundle.bundleDir, 'node/world/gifts.mjs')).href);
-  const gw = giftsWorld(world);
-  const alice = world.addUser({firstName: 'Alice', phone: '15550100001'});
-  const bob = world.addUser({firstName: 'Bob', phone: '15550100002'});
-  const self = {_: 'peerUser', user_id: alice.id};
+  const {alice, bob, self, gw} = await giftAccount(bundle, world);
   world.send(bob.id, self, {text: 'Hello'});
   const auction = gw.addAuction('crown', {title: 'Crown Auction'});
   auction.winnings.push({
     _: 'starGiftAuctionAcquiredGift', pFlags: {}, peer: self, date: world.now, bid_amount: 125, round: 1, pos: 1, gift_num: 19
   });
   await boot([alice]);
-  await page.locator('#column-left .chatlist-chat', {hasText: 'Bob'}).click();
-  await page.locator('.chat.active .topbar .chat-utils > .btn-menu-toggle:last-child').click();
-  await page.locator('.btn-menu.active .btn-menu-item', {hasText: 'Send a Gift'}).click();
+  await openGiftPicker(page);
   await page.getByRole('button', {name: 'Active gift auctions'}).click();
   await page.getByRole('button', {name: 'Crown Auction'}).click();
   const popup = page.getByTestId('star-gift-auction-popup-content');

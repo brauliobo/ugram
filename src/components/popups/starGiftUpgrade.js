@@ -1,5 +1,5 @@
 import {VueRegionMode} from '@/vue';
-import PopupPayment from '@components/popups/payment';
+import {payForGift} from '@components/stargifts/payForGift';
 import {createVuePopup} from './vuePopupLifecycle';
 import StarGiftUpgradePopup from './StarGiftUpgradePopup.vue';
 import backend from '@backend';
@@ -15,8 +15,7 @@ export default class PopupStarGiftUpgrade {
       layoutProps: {
         ...options,
         loading: true,
-        onKeepInfo: (value) => this.keepInfo = value,
-        onSubmit: () => this.upgrade(),
+        onSubmit: (keepInfo, amount) => this.upgrade(keepInfo, amount),
         onPriceDetails: () => this.openPriceDetails()
       },
       mode: VueRegionMode.PURE_VAPOR,
@@ -41,9 +40,8 @@ export default class PopupStarGiftUpgrade {
         preview,
         freeUpgrade: this.freeUpgrade,
         canPrepay: this.canPrepay,
-        onKeepInfo: (value) => this.keepInfo = value,
         peerName: backend.model.peer.firstName(peer) || backend.model.peer.title(peer) || '',
-        onSubmit: () => this.upgrade(),
+        onSubmit: (keepInfo, amount) => this.upgrade(keepInfo, amount),
         onPriceDetails: () => this.openPriceDetails()
       });
       this.popup.show();
@@ -55,9 +53,8 @@ export default class PopupStarGiftUpgrade {
     }
   }
 
-  async upgrade() {
+  async upgrade(keepInfo, amount) {
     const gift = this.options.gift;
-    const keepInfo = this.keepInfo !== false;
     if(this.options.descriptionForPeerId && !this.canPrepay) {
       this.popup.hide();
       return;
@@ -76,10 +73,8 @@ export default class PopupStarGiftUpgrade {
       savedGiftInput: gift.input,
       keepOriginalDetails: keepInfo
     });
-    const payment = await PopupPayment.create({inputInvoice, noShowIfStars: true});
-    payment.addEventListener('finish', (result) => {
-      if(result === 'paid' || result === 'pending') this.popup.hide();
-    });
+    await payForGift(inputInvoice, amount);
+    this.popup.hide();
   }
 
   openPriceDetails() {
