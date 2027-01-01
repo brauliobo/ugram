@@ -248,6 +248,7 @@
   font-family: inherit;
   font-size: var(--ds-text-xs);
   cursor: pointer;
+  pointer-events: auto;
   flex: 0 0 auto;
   box-sizing: border-box;
   user-select: none;

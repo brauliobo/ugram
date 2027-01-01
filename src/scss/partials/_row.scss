@@ -512,7 +512,8 @@ button.row {
     background-color: var(--ds-hover-surface-strong);
   }
 
-  &.accordion-toggler {
+  &.accordion-toggler,
+  &.accordion-row {
     .checkbox-field-toggle {
       pointer-events: all !important;
     }

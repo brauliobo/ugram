@@ -70,7 +70,10 @@ export function createChatThemesPickerController(options) {
         }
         if(item.player.paused)
             item.player.stop(true);
-        item.player.el[0].style.transform = 'scale(1.25)';
+        const playerEl = Array.isArray(item.player.el) ? item.player.el[0] : item.player.el;
+        if(!playerEl?.style)
+            return;
+        playerEl.style.transform = 'scale(1.25)';
         let resetTimer;
         const onFrameNo = lastOnFrameNo = (frameNo) => {
             if(item.player.maxFrame === frameNo || frameNo === -1) {
@@ -79,7 +82,7 @@ export function createChatThemesPickerController(options) {
                     animationTimeouts.delete(resetTimer);
                     resetTimer = undefined;
                 }
-                item.player.el[0].style.transform = '';
+                playerEl.style.transform = '';
                 item.player.removeEventListener('enterFrame', onFrameNo);
                 if(lastOnFrameNo === onFrameNo)
                     lastOnFrameNo = undefined;

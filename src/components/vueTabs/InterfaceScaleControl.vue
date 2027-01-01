@@ -48,10 +48,10 @@ function onScaleChange(nextValue) {
       .row-title {{ t('Settings.DefaultInterfaceScale') }}
       .row-title.row-title-right
         Switch(
-          :model-value="isDefaultScale"
-          :input-test-id="toggleTestId"
+          :checked="isDefaultScale"
+          :test-id="toggleTestId"
           :aria-label="t('Settings.DefaultInterfaceScale')"
-          @update:model-value="onToggleDefaultScale"
+          @change="onToggleDefaultScale"
         )
     Icon.row-icon(name="eye")
   .range-setting-selector.interface-scale-slider-wrap
