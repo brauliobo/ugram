@@ -336,6 +336,7 @@ export async function openInstantViewInAppBrowser({webPageId, cachedPage, anchor
   let page = typeof cachedPage === 'string' ? undefined : cachedPage?.cached_page || cachedPage;
   if(!page && url) {
     const result = await backend.messages.getWebPage(url);
+    if(!result) return;
     webPageId = result.id;
     page = result.cached_page;
   }

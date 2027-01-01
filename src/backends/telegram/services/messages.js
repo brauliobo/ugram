@@ -1,4 +1,4 @@
-import {createManagerService, requireTelegramProxy} from '../transport';
+import {createManagerService, invokeTelegramManager, requireTelegramProxy} from '../transport';
 import {toTelegramRight} from '../rights';
 import {toTelegramSearchFilter} from '../model/input/search';
 
@@ -64,7 +64,6 @@ export const messagesBindings = Object.freeze({
   getTopMessages: ['appMessagesManager', 'getTopMessages'],
   getTranscriptionState: ['appMessagesManager', 'getTranscriptionState'],
   getUploadPromise: ['appMessagesManager', 'getUploadPromise'],
-  getWebPage: ['appWebPagesManager', 'getWebPage'],
   getWebPagePreview: ['appWebPagesManager', 'getWebPagePreview'],
   hidePinnedBar: ['appMessagesManager', 'hidePinnedMessages'],
   incrementMessageId: ['appMessagesIdsManager', 'incrementMessageId'],
@@ -118,6 +117,14 @@ export const messagesBindings = Object.freeze({
 export function createMessagesService(context) {
   const service = createManagerService(messagesBindings, context);
   return Object.assign(service, {
+    async getWebPage(url) {
+      try {
+        return await invokeTelegramManager('appWebPagesManager', 'getWebPage', [url], context);
+      } catch(error) {
+        if(error.type !== 'WEBPAGE_NOT_FOUND') throw error;
+        return undefined;
+      }
+    },
     peekGroupsFirstMessage: (message) =>
       requireTelegramProxy('messages.peekGroupsFirstMessage').getGroupsFirstMessage(message),
     peekMessageById: (messageId) =>

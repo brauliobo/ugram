@@ -348,9 +348,7 @@ export const composerAndAutocompleteMethods = {
     this.lastUrl = foundUrl;
     const oldWebPage = webPageUrl;
     const promise = this.getWebPagePromise = Promise.all([
-      backend.messages.getWebPage(foundUrl).catch((err) => {
-        if(err.type !== 'WEBPAGE_NOT_FOUND') throw err;
-      }),
+      backend.messages.getWebPage(foundUrl),
       this.chat.canSend(ChatRight.EMBED_LINKS)
     ]).then(([webPage, canEmbedLinks]) => {
       if(this.getWebPagePromise === promise) {

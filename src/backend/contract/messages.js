@@ -64,7 +64,11 @@ export const messagesContract = defineDomainContract({
     getTopMessages: query({feature: 'core'}),
     getTranscriptionState: query({feature: 'messages.paidMedia'}),
     getUploadPromise: query({feature: 'core'}),
-    getWebPage: query({feature: 'messages.links'}),
+    getWebPage: query({
+      feature: 'messages.links',
+      params: ['url'],
+      returns: 'WebPage | undefined when the link has no preview'
+    }),
     getWebPagePreview: query({feature: 'messages.links'}),
     hidePinnedBar: command({feature: 'messages.pin'}),
     incrementMessageId: command({feature: 'core'}),
