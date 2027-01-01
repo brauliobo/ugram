@@ -8,12 +8,13 @@ import {installWorkers} from '../fakes/workers';
 import {closePage} from './browser';
 import {user, waiting} from './user';
 
-function wireWorkers({connectInProcessTab, cryptoPort, handleLocalCacheWorkerMessage}) {
+function wireWorkers({connectInProcessTab, cryptoPort, handleLocalCacheWorkerMessage, attachEncryptWorkerPort}) {
   installWorkers({
     'index.worker.js': connectInProcessTab,
     'localCache.worker.js': (port) => {
       port.onmessage = async({data}) => port.postMessage(await handleLocalCacheWorkerMessage(data));
     },
+    'encryptWorker.js': (port) => attachEncryptWorkerPort(port),
     // What `crypto.worker` does on `connect`: it offers a second port for the MTProto worker.
     'crypto.worker.js': (port) => {
       const {port1, port2} = new MessageChannel();

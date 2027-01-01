@@ -6,6 +6,8 @@
 export function installWorkers(scripts) {
   const connect = (url) => {
     const {port1, port2} = new MessageChannel();
+    port1.start();
+    port2.start();
     scripts[new URL(url, location.href).pathname.split('/').pop()]?.(port2);
     return port1;
   };
