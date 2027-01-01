@@ -1,26 +1,28 @@
 import I18n from '@lib/langPack';
 import capitalizeFirstLetter from '@helpers/string/capitalizeFirstLetter';
-export default function formatFormattedDate(timestampSec, pFlags) {
+import backend from '@backend';
+export default function formatFormattedDate(timestampSec, entity) {
     const date = new Date(timestampSec * 1000);
     const options = {};
-    if (pFlags.short_date) {
+    const entityModel = backend.model.entity;
+    if (entityModel.isShortDate(entity)) {
         options.year = '2-digit';
         options.month = 'numeric';
         options.day = 'numeric';
     }
-    if (pFlags.long_date) {
+    if (entityModel.isLongDate(entity)) {
         options.year = 'numeric';
         options.month = 'long';
         options.day = 'numeric';
     }
-    if (pFlags.day_of_week) {
+    if (entityModel.isDayOfWeek(entity)) {
         options.weekday = 'long';
     }
-    if (pFlags.short_time) {
+    if (entityModel.isShortTime(entity)) {
         options.hour = '2-digit';
         options.minute = '2-digit';
     }
-    if (pFlags.long_time) {
+    if (entityModel.isLongTime(entity)) {
         options.hour = '2-digit';
         options.minute = '2-digit';
         options.second = '2-digit';

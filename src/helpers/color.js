@@ -1,4 +1,5 @@
 import clamp from '@helpers/number/clamp';
+import backend from '@backend';
 /**
  * https://stackoverflow.com/a/54070620/6758968
  * r, g, b in [0, 255]
@@ -226,14 +227,7 @@ export function getRgbColorFromTelegramColor(color) {
 // gradient instead of the intended flat white, so later zero stops are dropped.
 export function getWallPaperColors(wallPaper) {
     const settings = wallPaper === null || wallPaper === void 0 ? void 0 : wallPaper.settings;
-    if (!settings)
-        return [];
-    return [
-        settings.background_color,
-        settings.second_background_color,
-        settings.third_background_color,
-        settings.fourth_background_color
-    ]
+    return backend.model.wallpaper.backgroundColors(settings)
         .filter((color, index) => color != null && (index === 0 || color !== 0))
         .map(getHexColorFromTelegramColor);
 }

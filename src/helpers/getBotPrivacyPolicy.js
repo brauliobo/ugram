@@ -4,6 +4,7 @@
  * https://github.com/morethanwords/tweb/blob/master/LICENSE
  */
 import safeWindowOpen from '@helpers/dom/safeWindowOpen';
+import backend from '@backend';
 // Hardcoded default URL, matching tdesktop (lng_profile_bot_privacy_url) and
 // Android (BotDefaultPrivacyPolicy). Not an appConfig key.
 export const BOT_DEFAULT_PRIVACY_POLICY_URL = 'https://telegram.org/privacy-tpa';
@@ -18,8 +19,9 @@ export function botHasPrivacyCommand(botInfo) {
  * 3) else (has /privacy command) -> send /privacy in the bot chat.
  */
 export function resolveBotPrivacyPolicy(botInfo) {
-    if (botInfo.privacy_policy_url)
-        return { url: botInfo.privacy_policy_url };
+    const privacyPolicyUrl = backend.model.peer.botProfile(botInfo)?.privacyPolicyUrl;
+    if (privacyPolicyUrl)
+        return { url: privacyPolicyUrl };
     if (!botHasPrivacyCommand(botInfo))
         return { url: BOT_DEFAULT_PRIVACY_POLICY_URL };
     return { sendCommand: true };

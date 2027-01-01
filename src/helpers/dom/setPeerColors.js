@@ -1,16 +1,18 @@
 import {getHexColorFromTelegramColor, hexToRgb} from '@helpers/color';
 import themeController from '@helpers/themeController';
 import {DEFAULT_DIALOG_COLORS_FG, DialogColorsFg, getPeerColorsByPeer} from '@appManagers/utils/peers/getPeerColorById';
+import backend from '@backend';
 
 function replaceColors(writeIn, peerColorOptions, dark) {
   for(const peerColorOption of peerColorOptions) {
-    const colorSet = dark ? peerColorOption.dark_colors : peerColorOption.colors;
+    const details = backend.model.peer.colorDetails(peerColorOption);
+    const colorSet = dark ? details?.darkColors : details?.colors;
     const colors = colorSet?.colors;
     if(!colors?.length) {
       continue;
     }
     const c = colors.map((color) => getHexColorFromTelegramColor(color));
-    writeIn[peerColorOption.color_id] = c;
+    writeIn[details.colorId] = c;
   }
   return writeIn;
 }

@@ -1,7 +1,7 @@
 import backend from '@backend';
 export default function shouldDisplayGiftCodeAsGift(action) {
     if (backend.model.gift.isCheckedGiftCode(action)) {
-        return !action.from_id;
+        return !backend.model.gift.checkedCodeDetails(action)?.fromPeerId;
     }
-    return (action.amount || action.crypto_amount) !== undefined;
+    return (action.amount || backend.model.message.actionDetails(action)?.cryptoAmount) !== undefined;
 }

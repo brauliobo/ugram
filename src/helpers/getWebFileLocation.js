@@ -1,16 +1,13 @@
+import backend from '@backend';
+import {WebFileKind} from '@backend/model';
+
 export default function getWebFileLocation(geo, width, height, zoom) {
-    return {
-        _: 'inputWebFileGeoPointLocation',
-        access_hash: geo.access_hash,
-        geo_point: {
-            _: 'inputGeoPoint',
-            lat: geo.lat,
-            long: geo.long,
-            accuracy_radius: geo.accuracy_radius
-        },
-        w: width,
-        h: height,
-        scale: window.devicePixelRatio,
-        zoom
-    };
+    return backend.model.input.webFileLocation({
+        kind: WebFileKind.GEO_POINT,
+        geo,
+        width,
+        height,
+        zoom,
+        scale: window.devicePixelRatio
+    });
 }

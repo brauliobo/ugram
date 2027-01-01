@@ -2,6 +2,7 @@ import { makeMediaSize } from '@helpers/mediaSize';
 import {getCurrentMessageTargets} from '@helpers/mediaSizes';
 import {getMessageTargets} from '@/ugram/ux/messageGeometry';
 import backend from '@backend';
+import {SpecialPeerKind} from '@backend/model';
 export function getStoryAttachmentSize(storySize, withReplies = false) {
     if (!withReplies) {
         return storySize;
@@ -65,7 +66,7 @@ export default function setAttachmentSize({ photo, element, boxWidth, boxHeight,
                 message.factcheck ||
                 message.reply_to_mid ||
                 message.media.webpage ||
-                (backend.model.message.hasComments(message) && message.replies.channel_id.toChatId() !== backend.constants.repliesHiddenChannelId))) { // make sure that bubble block is human-readable
+                (backend.model.message.hasComments(message) && backend.model.peer.specialKind(backend.model.message.repliesInfo(message)?.discussionPeerId) !== SpecialPeerKind.HIDDEN_REPLIES))) { // make sure that bubble block is human-readable
             const captionMin = Math.min(targets.captionMin, boxWidth);
             if (boxSize.width < captionMin) {
                 boxSize = makeMediaSize(captionMin, boxSize.height);

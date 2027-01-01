@@ -53,7 +53,7 @@ export default function BusinessHours(props = {}) {
   });
 
   const getUtcOffset = (hours, timezones) => {
-    const timezone = timezones?.find((entry) => entry.id === hours.timezone_id);
+    const timezone = timezones?.find((entry) => entry.id === hours.timezoneId);
     return -new Date().getTimezoneOffset() - (timezone?.utc_offset || 0) / 60;
   };
 
@@ -69,7 +69,7 @@ export default function BusinessHours(props = {}) {
     const timezones = read(props.timezones);
     if(!hours || !timezones) return;
     is24x7 = OpeningHours.is24x7(hours);
-    const weeklyOpen = hours.weekly_open;
+    const weeklyOpen = hours.weekly;
     const utcOffset = getUtcOffset(hours, timezones);
     const differentTimezone = !!utcOffset;
     if(!differentTimezone) showInMyTimezone = undefined;
@@ -83,12 +83,12 @@ export default function BusinessHours(props = {}) {
       if(!index && !openNow && !expanded) {
         let opensPeriodTime = -1;
         for(const weekly of adaptedWeeklyOpen) {
-          if(nowPeriodTime < weekly.start_minute) {
-            opensPeriodTime = weekly.start_minute;
+          if(nowPeriodTime < weekly.startMinute) {
+            opensPeriodTime = weekly.startMinute;
             break;
           }
         }
-        if(opensPeriodTime === -1 && adaptedWeeklyOpen.length) opensPeriodTime = adaptedWeeklyOpen[0].start_minute;
+        if(opensPeriodTime === -1 && adaptedWeeklyOpen.length) opensPeriodTime = adaptedWeeklyOpen[0].startMinute;
         if(opensPeriodTime === -1) return [I18n.format('BusinessHoursProfileClose', true)];
         const diff = opensPeriodTime < nowPeriodTime ? opensPeriodTime + ONE_WEEK_MINUTES - nowPeriodTime : opensPeriodTime - nowPeriodTime;
         if(diff < 60) return [I18n.format('BusinessHoursProfileOpensInMinutes', true, [diff])];

@@ -31,46 +31,46 @@ class OpeningHours {
             const weekly = array[i];
             let newWeekly = Object.assign({}, weekly);
             if (utcOffset !== 0) {
-                const start = weekly.start_minute % ONE_DAY_MINUTES;
-                const end = start + (weekly.end_minute - weekly.start_minute);
+                const start = weekly.startMinute % ONE_DAY_MINUTES;
+                const end = start + (weekly.endMinute - weekly.startMinute);
                 if (start === 0 && (end === ONE_DAY_MINUTES || end === (ONE_DAY_MINUTES - 1))) {
-                    newWeekly.start_minute = weekly.start_minute;
-                    newWeekly.end_minute = weekly.end_minute;
+                    newWeekly.startMinute = weekly.startMinute;
+                    newWeekly.endMinute = weekly.endMinute;
                     array2.push(newWeekly);
                     continue;
                 }
             }
-            newWeekly.start_minute = weekly.start_minute + utcOffset;
-            newWeekly.end_minute = weekly.end_minute + utcOffset;
+            newWeekly.startMinute = weekly.startMinute + utcOffset;
+            newWeekly.endMinute = weekly.endMinute + utcOffset;
             array2.push(newWeekly);
-            if (newWeekly.start_minute < 0) {
-                if (newWeekly.end_minute < 0) {
-                    newWeekly.start_minute += ONE_WEEK_MINUTES;
-                    newWeekly.end_minute += ONE_WEEK_MINUTES;
+            if (newWeekly.startMinute < 0) {
+                if (newWeekly.endMinute < 0) {
+                    newWeekly.startMinute += ONE_WEEK_MINUTES;
+                    newWeekly.endMinute += ONE_WEEK_MINUTES;
                 }
                 else {
-                    newWeekly.start_minute = 0;
+                    newWeekly.startMinute = 0;
                     newWeekly = Object.assign({}, weekly);
-                    newWeekly.start_minute = ONE_WEEK_MINUTES + weekly.start_minute + utcOffset;
-                    newWeekly.end_minute = (ONE_WEEK_MINUTES - 1);
+                    newWeekly.startMinute = ONE_WEEK_MINUTES + weekly.startMinute + utcOffset;
+                    newWeekly.endMinute = (ONE_WEEK_MINUTES - 1);
                     array2.push(newWeekly);
                 }
             }
-            else if (newWeekly.end_minute > ONE_WEEK_MINUTES) {
-                if (newWeekly.start_minute > ONE_WEEK_MINUTES) {
-                    newWeekly.start_minute -= ONE_WEEK_MINUTES;
-                    newWeekly.end_minute -= ONE_WEEK_MINUTES;
+            else if (newWeekly.endMinute > ONE_WEEK_MINUTES) {
+                if (newWeekly.startMinute > ONE_WEEK_MINUTES) {
+                    newWeekly.startMinute -= ONE_WEEK_MINUTES;
+                    newWeekly.endMinute -= ONE_WEEK_MINUTES;
                 } /*  else {
-                  newWeekly.end_minute = ONE_WEEK_MINUTES - 1;
+                  newWeekly.endMinute = ONE_WEEK_MINUTES - 1;
         
                   newWeekly = {...weekly};
-                  newWeekly.start_minute = 0;
-                  newWeekly.end_minute = weekly.end_minute + utcOffset - (ONE_WEEK_MINUTES - 1);
+                  newWeekly.startMinute = 0;
+                  newWeekly.endMinute = weekly.endMinute + utcOffset - (ONE_WEEK_MINUTES - 1);
                   array2.push(newWeekly);
                 } */
             }
         }
-        array2.sort((a, b) => a.start_minute - b.start_minute);
+        array2.sort((a, b) => a.startMinute - b.startMinute);
         return array2;
     }
     /**
@@ -83,9 +83,9 @@ class OpeningHours {
         }
         for (let i = 0; i < hours.length; ++i) {
             const period = hours[i];
-            const day = Math.floor((period.start_minute / ONE_DAY_MINUTES) % 7);
-            const start = period.start_minute % ONE_DAY_MINUTES;
-            const end = start + (period.end_minute - period.start_minute);
+            const day = Math.floor((period.startMinute / ONE_DAY_MINUTES) % 7);
+            const start = period.startMinute % ONE_DAY_MINUTES;
+            const end = start + (period.endMinute - period.startMinute);
             days[day].push(new Period(start, end));
         }
         for (let i = 0; i < 7; ++i) {
@@ -94,8 +94,8 @@ class OpeningHours {
             let m = start;
             for (let j = 0; j < hours.length; ++j) {
                 const period = hours[j];
-                if (period.start_minute <= m && period.end_minute >= m) {
-                    m = period.end_minute + 1;
+                if (period.startMinute <= m && period.endMinute >= m) {
+                    m = period.endMinute + 1;
                 }
             }
             const isFull = m >= end;
@@ -122,29 +122,29 @@ class OpeningHours {
         return days;
     }
     static is24x7(hours) {
-        if (!hours || !hours.weekly_open.length)
+        if (!hours || !hours.weekly.length)
             return false;
         let last = 0;
-        for (let i = 0; i < hours.weekly_open.length; ++i) {
-            const period = hours.weekly_open[i];
-            if (period.start_minute > last + 1)
+        for (let i = 0; i < hours.weekly.length; ++i) {
+            const period = hours.weekly[i];
+            if (period.startMinute > last + 1)
                 return false;
-            last = period.end_minute;
+            last = period.endMinute;
         }
         return last >= ONE_WEEK_MINUTES - 1;
     }
-    static isOpenNow(adapted_weekly_open) {
+    static isOpenNow(adaptedWeeklyOpen) {
         const date = new Date();
         const nowWeekday = (7 + date.getDay() - 1) % 7;
         const nowHours = date.getHours();
         const nowMinutes = date.getMinutes();
         let openNow = false;
         const nowPeriodTime = nowMinutes + nowHours * 60 + nowWeekday * ONE_DAY_MINUTES;
-        for (let i = 0; i < adapted_weekly_open.length; ++i) {
-            const weeklyPeriod = adapted_weekly_open[i];
-            if (nowPeriodTime >= weeklyPeriod.start_minute && nowPeriodTime <= weeklyPeriod.end_minute ||
-                (nowPeriodTime + ONE_WEEK_MINUTES) >= weeklyPeriod.start_minute && (nowPeriodTime + ONE_WEEK_MINUTES) <= weeklyPeriod.end_minute ||
-                (nowPeriodTime - ONE_WEEK_MINUTES) >= weeklyPeriod.start_minute && (nowPeriodTime - ONE_WEEK_MINUTES) <= weeklyPeriod.end_minute) {
+        for (let i = 0; i < adaptedWeeklyOpen.length; ++i) {
+            const weeklyPeriod = adaptedWeeklyOpen[i];
+            if (nowPeriodTime >= weeklyPeriod.startMinute && nowPeriodTime <= weeklyPeriod.endMinute ||
+                (nowPeriodTime + ONE_WEEK_MINUTES) >= weeklyPeriod.startMinute && (nowPeriodTime + ONE_WEEK_MINUTES) <= weeklyPeriod.endMinute ||
+                (nowPeriodTime - ONE_WEEK_MINUTES) >= weeklyPeriod.startMinute && (nowPeriodTime - ONE_WEEK_MINUTES) <= weeklyPeriod.endMinute) {
                 openNow = true;
                 break;
             }

@@ -545,7 +545,7 @@ export class ThemeController {
         const themes = appSettings.themes.slice();
         const wpModel = backend.model.wallpaper;
         const fallbackBaseKind = isNight ? BaseThemeKind.NIGHT : BaseThemeKind.CLASSIC;
-        const themeSettings = (_a = theme.settings.find((s) => wpModel.baseThemeKind(s.base_theme) === baseThemeKind)) !== null && _a !== void 0 ? _a : theme.settings.find((s) => wpModel.baseThemeKind(s.base_theme) === fallbackBaseKind);
+        const themeSettings = (_a = theme.settings.find((s) => wpModel.baseThemeKind(wpModel.themeSettings(s)?.baseTheme) === baseThemeKind)) !== null && _a !== void 0 ? _a : theme.settings.find((s) => wpModel.baseThemeKind(wpModel.themeSettings(s)?.baseTheme) === fallbackBaseKind);
         // Wallpaper handling on tinted (Dark Blue):
         // - Curated sources (factory reset DEFAULT_THEME, accent-color picker presets) ship pre-dark
         //   gradients designed for the tinted palette — pass through verbatim.
@@ -560,17 +560,18 @@ export class ThemeController {
         // (accent preset). Server cloud themes carry numeric/hash ids.
         const themeId = String((_b = theme.id) !== null && _b !== void 0 ? _b : '');
         const isCurated = themeId === '' || themeId.startsWith('preset:');
+        const ts = wpModel.themeSettings(themeSettings);
         let effectiveWallpaper = themeSettings.wallpaper;
         if (themeName === 'tinted' && !isCurated && effectiveWallpaper) {
-            effectiveWallpaper = blendWallpaperForTinted(effectiveWallpaper, themeSettings.accent_color);
+            effectiveWallpaper = blendWallpaperForTinted(effectiveWallpaper, ts.accentColor);
         }
         // Preserve every base entry from the cloud theme (mirrors iOS' `[TelegramThemeSettings]`).
         // Only the entry matching the current base gets the (optionally tinted-blended) wallpaper.
         // The matching entry is the same object that setBackgroundDocument will mutate to fill in
         // `highlightingColor` once the wallpaper's average color is computed.
-        const targetBaseKind = wpModel.baseThemeKind(themeSettings.base_theme);
-        const newSettings = theme.settings.map((s) => (Object.assign(Object.assign({}, s), { wallpaper: wpModel.baseThemeKind(s.base_theme) === targetBaseKind ? effectiveWallpaper : s.wallpaper, highlightingColor: '' })));
-        const targetSettings = newSettings.find((s) => wpModel.baseThemeKind(s.base_theme) === targetBaseKind);
+        const targetBaseKind = wpModel.baseThemeKind(ts.baseTheme);
+        const newSettings = theme.settings.map((s) => (Object.assign(Object.assign({}, s), { wallpaper: wpModel.baseThemeKind(wpModel.themeSettings(s)?.baseTheme) === targetBaseKind ? effectiveWallpaper : s.wallpaper, highlightingColor: '' })));
+        const targetSettings = newSettings.find((s) => wpModel.baseThemeKind(wpModel.themeSettings(s)?.baseTheme) === targetBaseKind);
         const newAppTheme = Object.assign(Object.assign({}, theme), { name: themeName, settings: newSettings });
         await this.AppBackgroundTab.setBackgroundDocument(effectiveWallpaper, targetSettings);
         let idx = themes.indexOf(currentTheme);
@@ -606,7 +607,7 @@ export class ThemeController {
         const baseThemeKind = this.getBaseThemeKindForName(themeName);
         const wpModel = backend.model.wallpaper;
         const fallbackBaseKind = (isNight !== null && isNight !== void 0 ? isNight : this.isNightThemeName(themeName)) ? BaseThemeKind.NIGHT : BaseThemeKind.CLASSIC;
-        return (_a = theme.settings.find((s) => wpModel.baseThemeKind(s.base_theme) === baseThemeKind)) !== null && _a !== void 0 ? _a : theme.settings.find((s) => wpModel.baseThemeKind(s.base_theme) === fallbackBaseKind);
+        return (_a = theme.settings.find((s) => wpModel.baseThemeKind(wpModel.themeSettings(s)?.baseTheme) === baseThemeKind)) !== null && _a !== void 0 ? _a : theme.settings.find((s) => wpModel.baseThemeKind(wpModel.themeSettings(s)?.baseTheme) === fallbackBaseKind);
     }
     // Persist a wallpaper pick (Chat Wallpaper tab grid click / upload) onto the *current*
     // AppTheme's matching base-theme settings entry. Must go through the appSettings store
@@ -630,9 +631,9 @@ export class ThemeController {
             const themeName = this.getThemeName(t);
             const baseThemeKind = this.getBaseThemeKindForName(themeName);
             const wpModel = backend.model.wallpaper;
-            let sIdx = t.settings.findIndex((s) => wpModel.baseThemeKind(s.base_theme) === baseThemeKind);
+            let sIdx = t.settings.findIndex((s) => wpModel.baseThemeKind(wpModel.themeSettings(s)?.baseTheme) === baseThemeKind);
             if (sIdx < 0)
-                sIdx = t.settings.findIndex((s) => wpModel.baseThemeKind(s.base_theme) === (this.isNightThemeName(themeName) ? BaseThemeKind.NIGHT : BaseThemeKind.CLASSIC));
+                sIdx = t.settings.findIndex((s) => wpModel.baseThemeKind(wpModel.themeSettings(s)?.baseTheme) === (this.isNightThemeName(themeName) ? BaseThemeKind.NIGHT : BaseThemeKind.CLASSIC));
             if (sIdx < 0)
                 sIdx = 0;
             settings = t.settings.map((s, i) => i === sIdx ? Object.assign(Object.assign({}, s), { wallpaper, highlightingColor }) : s);
@@ -650,9 +651,10 @@ export class ThemeController {
         const themeName = this.getThemeName(theme);
         const isNight = this.isNightThemeName(themeName);
         const themeSettings = this.getThemeSettings(theme, isNight);
+        const ts = backend.model.wallpaper.themeSettings(themeSettings);
         const baseColors = colorMap[themeName] || colorMap[isNight ? 'night' : 'day'];
         let hsvTemp1 = rgbToHsv(...hexToRgb(baseColors['primary-color'])); // primary base
-        let hsvTemp2 = rgbToHsv(...getRgbColorFromTelegramColor(themeSettings.accent_color)); // new primary
+        let hsvTemp2 = rgbToHsv(...getRgbColorFromTelegramColor(ts.accentColor)); // new primary
         // For 'tinted' (Dark Blue / iOS nightAccent) the surface palette is *fully* derived from the
         // accent via iOS `UIColor.withMultiplied(hue:, saturation:, brightness:)` — see
         // submodules/TelegramPresentationData/Sources/DefaultDarkTintedPresentationTheme.swift, lines
@@ -676,7 +678,7 @@ export class ThemeController {
             // accents don't collapse the whole palette to black. We don't pipe through tweb's
             // `changeColorAccent` here — that's a tweb-only adapter for the global --primary-color and
             // would leave surfaces drifting away from the iOS-derived values.
-            const rawAccentRgb = getRgbColorFromTelegramColor(themeSettings.accent_color);
+            const rawAccentRgb = getRgbColorFromTelegramColor(ts.accentColor);
             const accHsv = rgbToHsv(...rawAccentRgb);
             const clampedV = Math.max(accHsv[2], 0.18);
             tintedAccentRgb = hsvToRgb(accHsv[0], accHsv[1], clampedV);
@@ -753,7 +755,8 @@ export class ThemeController {
             applyAppColor({ name: 'input-search-background-color', hex: inputBackgroundColor });
             applyAppColor({ name: 'border-color', hex: mainSeparatorColor });
         }
-        if (!((_a = themeSettings.message_colors) === null || _a === void 0 ? void 0 : _a.length)) {
+        const messageColors = ts.messageColors;
+        if (!messageColors.length) {
             finalize();
             return;
         }
@@ -764,11 +767,11 @@ export class ThemeController {
         // computations sit on the same surface as the chat panels.
         const surfaceForMessage = tintedSurfaceRgb !== null && tintedSurfaceRgb !== void 0 ? tintedSurfaceRgb : hexToRgb(baseColors['surface-color']);
         const baseMessageOutBackgroundColor = mixColors(baseMessageColor, surfaceForMessage, messageLightenAlpha);
-        const firstColor = getRgbColorFromTelegramColor(themeSettings.message_colors[0]);
+        const firstColor = getRgbColorFromTelegramColor(messageColors[0]);
         let myMessagesAccent = firstColor;
-        if (themeSettings.message_colors.length > 1) {
+        if (messageColors.length > 1) {
             // const w = getAccentColor(hsvTemp1, baseMessageOutBackgroundColor, myMessagesAccent);
-            themeSettings.message_colors.slice(1).forEach((nextColor) => {
+            messageColors.slice(1).forEach((nextColor) => {
                 myMessagesAccent = getAverageColor(myMessagesAccent, getRgbColorFromTelegramColor(nextColor));
             });
             myMessagesAccent = getAccentColor(hsvTemp1, baseMessageOutBackgroundColor, myMessagesAccent);
@@ -782,7 +785,7 @@ export class ThemeController {
         //   baseMessageOutBackgroundColor
         // );
         // console.log(o, c, rgbaToHexa(o), rgbaToHexa(c));
-        const accentColor2 = themeSettings.outbox_accent_color !== undefined && rgbToHsv(...getRgbColorFromTelegramColor(themeSettings.outbox_accent_color));
+        const accentColor2 = ts.outboxAccentColor !== undefined && rgbToHsv(...getRgbColorFromTelegramColor(ts.outboxAccentColor));
         let newMessageOutBackgroundColor = mixColors(myMessagesAccent, surfaceForMessage, messageLightenAlpha);
         if (!isNight /*  || true */) {
             const messageOutBackgroundColorHsl = rgbaToHsla(...newMessageOutBackgroundColor);

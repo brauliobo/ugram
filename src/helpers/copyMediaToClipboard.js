@@ -7,7 +7,7 @@ import backend from '@backend';
 const CLIPBOARD_MIME_TYPE = 'image/png';
 export function canCopyMediaToClipboard(media) {
     if (!media || (!backend.model.media.isPhoto(media) &&
-        (!backend.model.media.isDocument(media) || !IMAGE_MIME_TYPES_SUPPORTED.has(media.mime_type)))) {
+        (!backend.model.media.isDocument(media) || !IMAGE_MIME_TYPES_SUPPORTED.has(backend.model.media.mimeType(media))))) {
         return false;
     }
     return canWriteClipboardItem(CLIPBOARD_MIME_TYPE);

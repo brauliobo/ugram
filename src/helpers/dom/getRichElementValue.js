@@ -284,7 +284,7 @@ export default function getRichElementValue(node, lines, line, selNode, selOffse
         }
         if (stickerEmoji && entities) {
             entities.push(backend.model.entity.create(EntityKind.CUSTOM_EMOJI, {
-                document_id: node.dataset.docId,
+                customEmojiId: node.dataset.docId,
                 offset: offset.offset,
                 length: alt.length
             }));

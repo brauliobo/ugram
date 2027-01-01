@@ -1,3 +1,5 @@
+import backend from '@backend';
+
 const IMAGE_EXTENSIONS = new Set([
   'png', 'jpg', 'jpeg', 'webp', 'gif', 'avif', 'bmp', 'svg'
 ]);
@@ -37,7 +39,7 @@ export const MAX_AUTO_DOWNLOAD_SIZE = 10 * 1024 * 1024;
 export const MAX_TEXT_PREVIEW_SIZE = 2 * 1024 * 1024;
 
 export function getDocumentExtension(doc) {
-  const fileName = doc?.file_name;
+  const fileName = backend.model.media.documentName(doc);
   if(!fileName || typeof fileName !== 'string') {
     return '';
   }
@@ -53,7 +55,7 @@ export function classifyDocumentThumbnailKind(doc) {
     return null;
   }
 
-  const mime = String(doc.mime_type || '').toLowerCase().split(';', 1)[0].trim();
+  const mime = String(backend.model.media.mimeType(doc) || '').toLowerCase().split(';', 1)[0].trim();
   const ext = getDocumentExtension(doc);
 
   if(mime === 'application/pdf' || ext === 'pdf') {

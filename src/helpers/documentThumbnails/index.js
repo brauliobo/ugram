@@ -138,7 +138,7 @@ async function generateFromPayload({doc, kind, payload, size}) {
   if(kind === 'image') {
     return blobToThumbnailDataUrl(blob, size, {
       align: 'center',
-      mimeType: doc.mime_type || blob.type || 'image/jpeg'
+      mimeType: backend.model.media.mimeType(doc) || blob.type || 'image/jpeg'
     });
   }
 
@@ -149,7 +149,7 @@ async function generateFromPayload({doc, kind, payload, size}) {
     const lines = decoded.split(/\r?\n/).slice(0, 14);
     const ext = getDocumentExtension(doc);
     return renderTextCardThumbnail({
-      title: doc.file_name || '',
+      title: backend.model.media.documentName(doc) || '',
       lines,
       badge: ext || 'TXT',
       size

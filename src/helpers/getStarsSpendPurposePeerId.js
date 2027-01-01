@@ -12,9 +12,7 @@ export default function getStarsSpendPurposePeerId(peerId) {
         return;
     }
     if (backend.model.peer.isChannel(peer) && !backend.model.peer.isForbidden(peer)) {
-        return backend.model.peer.isMonoforum(peer) && peer.linked_monoforum_id ?
-            peer.linked_monoforum_id.toPeerId(true) :
-            peerId;
+        return (backend.model.peer.isMonoforum(peer) && backend.model.peer.linkedMonoforumPeerId(peer)) || peerId;
     }
     return backend.model.peer.isBot(peer) ? peerId : undefined;
 }
