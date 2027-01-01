@@ -1,4 +1,4 @@
-import {amount, chatPeerId, EMPTY_LIST, refPeerId, userPeerId} from './values';
+import {chatPeerId, EMPTY_LIST, refPeerId, userPeerId} from './values';
 
 const point = (geo) => (geo?._ === 'geoPoint' ? {latitude: geo.lat, longitude: geo.long} : undefined);
 
@@ -41,7 +41,7 @@ function starsRating(full) {
     level: rating.level,
     stars: +rating.stars,
     currentLevelStars: +rating.current_level_stars,
-    nextLevelStars: amount(rating.next_level_stars),
+    nextLevelStars: rating.next_level_stars,
     pending: pending && {level: pending.level, stars: +pending.stars, date: full.stars_my_pending_rating_date}
   };
 }
@@ -66,7 +66,7 @@ export default {
   notifySettings: (full) => full?.notify_settings,
   restrictionReasons: (peer) => peer?.restriction_reason || EMPTY_LIST,
   subscriptionUntil: (chat) => chat?.subscription_until_date,
-  chargedMessageStars: (settings) => amount(settings?.charge_paid_message_stars),
+  chargedMessageStars: (settings) => settings?.charge_paid_message_stars,
   dataCenterId: (photo) => photo?.dc_id,
   profilePhotos: (full) => full && {
     main: full.profile_photo || full.chat_photo,

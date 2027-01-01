@@ -7,7 +7,6 @@ import {
   KeyboardMarkupKind,
   RequestPeerKind
 } from '@backend/model/kinds.js';
-import {toggled} from './values';
 
 const MARKUP_KIND_MAP = Object.freeze({
   replyInlineMarkup: KeyboardMarkupKind.INLINE,
@@ -94,10 +93,11 @@ export default Object.freeze({
     buttonId: button.button_id,
     copyText: button.copy_text,
     maxQuantity: button.max_quantity,
-    peerType: button.peer_type
+    peerType: button.peer_type,
+    peerTypes: button.peer_types
   },
   requestPeerRules: (peerType) => peerType && {
-    hasUsername: toggled(peerType.has_username),
+    hasUsername: peerType.has_username,
     userAdminRights: peerType.user_admin_rights,
     suggestedName: peerType.suggested_name,
     suggestedUsername: peerType.suggested_username

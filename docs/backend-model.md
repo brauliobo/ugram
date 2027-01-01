@@ -106,6 +106,7 @@ What the interface reads from an entity by meaning. A value is undefined and a l
 | `backend.model.message.effectDetails` | effect_sticker_id, effect_animation_id, static_icon_id | {stickerDocId, animationDocId, staticIconDocId} |
 | `backend.model.media.mimeType` | mime_type | string |
 | `backend.model.media.customEmojiId` | document_id | document id |
+| `backend.model.media.documentName` | file_name | the name the app keeps on a document |
 | `backend.model.media.contact` | phone_number, first_name, last_name, vcard, user_id | {phoneNumber, firstName, lastName, vcard, userPeerId} |
 | `backend.model.media.todoCompletedByPeerId` | completed\_by | peer id |
 | `backend.model.media.selfDestructSeconds` | ttl_seconds | seconds |
@@ -175,7 +176,7 @@ What the interface reads from an entity by meaning. A value is undefined and a l
 | `backend.model.story.maxReadId` | max_read_id | story id |
 | `backend.model.wallpaper.themeSettings` | base_theme, accent_color, outbox_accent_color, message_colors | {baseTheme, accentColor, outboxAccentColor, messageColors} |
 | `backend.model.wallpaper.backgroundColors` | background_color, second_, third_, fourth_ | list of four |
-| `backend.model.keyboard.buttonDetails` | button_id, copy_text, max_quantity, peer_type | {buttonId, copyText, maxQuantity, peerType} |
+| `backend.model.keyboard.buttonDetails` | button_id, copy_text, max_quantity, peer_type, peer_types | {buttonId, copyText, maxQuantity, peerType, peerTypes} |
 | `backend.model.keyboard.requestPeerRules` | has_username, user_admin_rights, suggested_\* | {hasUsername, userAdminRights, suggestedName, suggestedUsername} |
 | `backend.model.auth.sessionDetails` | date_\*, device_model, system_version, app_\* | {createdAt, activeAt, deviceModel, systemVersion, appName, appVersion, callRequestsDisabled} |
 | `backend.model.auth.passkeyDetails` | software_emoji_id, last_usage_date | {emojiId, lastUsedAt} |

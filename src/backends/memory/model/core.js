@@ -233,6 +233,7 @@ export const memoryMediaModel = Object.freeze({
   dimensions: (asset) => (asset?.width && asset.height ? {w: asset.width, h: asset.height} : undefined),
   duration: (doc) => doc?.duration,
   fileName: (asset) => asset?.fileName,
+  documentName: (asset) => asset?.fileName,
   isSpoiler: (media) => Boolean(media?.flags?.spoiler),
   previewLabel,
   isAnimated: (doc) => documentKind(doc) === DocumentKind.ANIMATED,

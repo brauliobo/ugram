@@ -20,7 +20,7 @@ import generatePhotoForExtendedMediaPreview from '@appManagers/utils/photos/gene
 import getStickerEffectThumb from '@appManagers/utils/stickers/getStickerEffectThumb';
 import isWebDocument from '@appManagers/utils/webDocs/isWebDocument';
 import isWebFileLocation from '@appManagers/utils/webFiles/isWebFileLocation';
-import {amount, chatPeerId, EMPTY_LIST, refPeerId, userPeerId} from './values';
+import {chatPeerId, EMPTY_LIST, refPeerId, userPeerId} from './values';
 
 const MEDIA_KIND_MAP = Object.freeze({
   messageMediaPhoto: MediaKind.PHOTO,
@@ -291,6 +291,7 @@ export default Object.freeze({
   isWebPage: (entity) => entity?._ === 'webPage',
   previewLabel,
   fileName,
+  documentName: (asset) => asset?.file_name,
   duration,
   dimensions,
   isStickerSetIdRef: (ref) => ref?._ === 'inputStickerSetID',
@@ -405,7 +406,7 @@ export default Object.freeze({
   extendedMedia: (media) => media?.extended_media,
   extendedDuration: (extendedMedia) => extendedMedia?.video_duration,
   receiptMessageId: (media) => media?.receipt_msg_id,
-  paidStars: (media) => amount(media?.stars_amount),
+  paidStars: (media) => media?.stars_amount,
   gameOutcome: (media) => media?.game_outcome && {
     tonAmount: +media.game_outcome.ton_amount,
     stakeTonAmount: +media.game_outcome.stake_ton_amount

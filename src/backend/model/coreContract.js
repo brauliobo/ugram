@@ -17,7 +17,7 @@ export const CORE_MODEL = {
   ],
   media: [
     'kind', 'isEmpty', 'isUnsupported', 'isPhoto', 'isDocument', 'documentKind', 'isVideo', 'isAudio', 'isVoice',
-    'isRound', 'hasVideo', 'dimensions', 'duration', 'fileName', 'isSpoiler', 'previewLabel', 'choosePhotoSize',
+    'isRound', 'hasVideo', 'dimensions', 'duration', 'fileName', 'documentName', 'isSpoiler', 'previewLabel', 'choosePhotoSize',
     'photoSizeKind', 'createPhotoSize', 'createStrippedPhoto', 'canVideoBeAnimated', 'createPreviewDocumentMessage',
     'documentUrl', 'downloadDetails', 'photoDownloadOptions', 'documentDownloadOptions', 'fileLocationKind',
     'isAnimated', 'isLocationBig', 'isSticker', 'isCustomEmoji', 'mimeType'

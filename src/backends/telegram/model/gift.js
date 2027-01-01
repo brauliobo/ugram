@@ -5,7 +5,7 @@ import getStarGiftSendPolicy from '@appManagers/utils/gifts/getStarGiftSendPolic
 import {inputStarGiftEquals} from '@appManagers/utils/gifts/inputStarGiftEquals';
 import {updateStarGift} from '@appManagers/utils/gifts/updateStarGift';
 import setBooleanFlag from '@helpers/object/setBooleanFlag';
-import {amount, refPeerId} from './values';
+import {refPeerId} from './values';
 
 const GIFT_KIND_MAP = Object.freeze({
   starGift: GiftKind.REGULAR,
@@ -50,11 +50,11 @@ export default Object.freeze({
       remains: gift.availability_remains,
       total: gift.availability_total
     },
-    upgradeStars: amount(gift.upgrade_stars),
-    convertStars: amount(gift.convert_stars),
+    upgradeStars: gift.upgrade_stars,
+    convertStars: gift.convert_stars,
     value: gift.value_amount === undefined ? undefined : {amount: +gift.value_amount, currency: gift.value_currency},
     offerMinStars: gift.offer_min_stars,
-    resellMinStars: amount(gift.resell_min_stars),
+    resellMinStars: gift.resell_min_stars,
     lockedUntil: gift.locked_until_date,
     lastSaleDate: gift.last_sale_date,
     auctionSlug: gift.auction_slug,
@@ -63,9 +63,9 @@ export default Object.freeze({
   savedDetails: (saved) => saved && {
     messageId: saved.msg_id,
     collectionIds: saved.collection_id,
-    upgradeStars: amount(saved.upgrade_stars),
-    convertStars: amount(saved.convert_stars),
-    transferStars: amount(saved.transfer_stars),
+    upgradeStars: saved.upgrade_stars,
+    convertStars: saved.convert_stars,
+    transferStars: saved.transfer_stars,
     canExportAt: saved.can_export_at,
     canTransferAt: saved.can_transfer_at,
     prepaidUpgradeHash: saved.prepaid_upgrade_hash

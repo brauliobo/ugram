@@ -34,7 +34,7 @@ import isMessageRestricted, {isMessageSensitive} from '@appManagers/utils/messag
 import isOwnMessage from '@appManagers/utils/messages/isOwnMessage';
 import createHistoryStorage from '@appManagers/utils/messages/createHistoryStorage';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
-import {amount, chatPeerId, EMPTY_LIST, refPeerId, userPeerId} from './values';
+import {chatPeerId, EMPTY_LIST, refPeerId, userPeerId} from './values';
 
 const REVERSE_FILTER_MAP = Object.freeze(
   Object.fromEntries(Object.entries(FILTER_MAP).map(([kind, tl]) => [tl, kind]))
@@ -183,7 +183,8 @@ function actionKind(actionOrMessage) {
   return ACTION_KIND_MAP[action._] || MessageActionKind.UNKNOWN;
 }
 
-function replyHeaderKind(replyTo) {
+function replyHeaderKind(source) {
+  const replyTo = source?.reply_to || source;
   if(!replyTo) return ReplyHeaderKind.NONE;
   return REPLY_HEADER_KIND_MAP[replyTo._] || ReplyHeaderKind.NONE;
 }
@@ -250,17 +251,17 @@ function actionDetails(source) {
     scheduleDate: action.schedule_date,
     expiresAt: action.expires_at,
     subscriptionUntil: action.subscription_until_date,
-    totalAmount: amount(action.total_amount),
-    cryptoAmount: amount(action.crypto_amount),
+    totalAmount: action.total_amount,
+    cryptoAmount: action.crypto_amount,
     cryptoCurrency: action.crypto_currency,
     transactionId: action.transaction_id,
     winnersCount: action.winners_count,
     unclaimedCount: action.unclaimed_count,
     giveawayMessageId: action.giveaway_msg_id,
     upgradeMessageId: action.upgrade_msg_id,
-    upgradeStars: amount(action.upgrade_stars),
-    convertStars: amount(action.convert_stars),
-    transferStars: amount(action.transfer_stars),
+    upgradeStars: action.upgrade_stars,
+    convertStars: action.convert_stars,
+    transferStars: action.transfer_stars,
     resaleAmount: action.resale_amount,
     canExportAt: action.can_export_at,
     canTransferAt: action.can_transfer_at,
@@ -518,7 +519,7 @@ export default Object.freeze({
   richDocument: (msg) => msg?.rich_message,
   restrictionReasons: (msg) => msg?.restriction_reason || EMPTY_LIST,
   autoDeletePeriod: (msg) => msg?.ttl_period,
-  paidStars: (msg) => amount(msg?.paid_message_stars),
+  paidStars: (msg) => msg?.paid_message_stars,
   summaryLanguage: (msg) => msg?.summary_from_language,
   viaBusinessBotPeerId: (msg) => userPeerId(msg?.via_business_bot_id),
   isViaGuestChat: (msg) => !!msg?.guestchat_via_from,

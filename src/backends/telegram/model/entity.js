@@ -90,12 +90,12 @@ function sameDateFormat(entity1, entity2) {
     !!a?.day_of_week === !!b?.day_of_week;
 }
 
-function create(kind, fields) {
+function create(kind, {customEmojiId, ...fields} = {}) {
   const tl = KIND_TO_ENTITY_TL[kind];
   if(!tl) {
     throw new Error(`Unknown EntityKind: ${kind}`);
   }
-  return fields ? Object.assign({_: tl}, fields) : {_: tl};
+  return customEmojiId === undefined ? {_: tl, ...fields} : {_: tl, ...fields, document_id: customEmojiId};
 }
 
 export default Object.freeze({

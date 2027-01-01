@@ -2,7 +2,6 @@ import {ContactRequirementKind, PrivacyRuleKind} from '@backend/model/kinds.js';
 import convertKeyToInputKey from '@helpers/string/convertKeyToInputKey';
 import autoDownload from '@helpers/localSettings/autoDownload';
 import getPrivacyRulesDetails from '@appManagers/utils/privacy/getPrivacyRulesDetails';
-import {amount} from './values';
 
 const PRIVACY_RULE_MAP = Object.freeze({
   privacyValueAllowAll: PrivacyRuleKind.ALLOW_ALL,
@@ -104,10 +103,10 @@ export default Object.freeze({
   applyGlobalSettings,
   ...autoDownload,
   privacyKeyInputName: (key) => (key?._ ? convertKeyToInputKey(key._) : ''),
-  nonContactPaidStars: (settings) => amount(settings?.noncontact_peers_paid_stars),
+  nonContactPaidStars: (settings) => settings?.noncontact_peers_paid_stars,
   autoDownloadLimits: (settings) => settings && {
     photoSize: settings.photo_size_max,
-    videoSize: amount(settings.video_size_max),
-    fileSize: amount(settings.file_size_max)
+    videoSize: settings.video_size_max,
+    fileSize: settings.file_size_max
   }
 });
