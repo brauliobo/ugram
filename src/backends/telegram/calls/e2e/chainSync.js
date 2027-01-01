@@ -135,7 +135,10 @@ export function createE2eChainSync({worker, invoke, log, getCallId, getGroupCall
       return;
     }
     if(!getGroupCall()) {
-      const cached = await invoke('appGroupCallsManager', 'getGroupCall', [getCallId()]).catch(() => undefined);
+      const cached = await invoke('appGroupCallsManager', 'getGroupCall', [getCallId()]).catch((err) => {
+        log.warn('pollE2eChain: getGroupCall failed', err);
+        return undefined;
+      });
       if(cached && cached._ === 'groupCall') {
         setGroupCall(cached);
       }

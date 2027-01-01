@@ -352,7 +352,10 @@ export class GroupCallsController extends EventListenerBase {
             });
             if (backend.model.call.isInputGroupCall(ref)) {
                 instance.groupCall = await backend.calls.getGroupCallFull(ref.id)
-                    .catch(() => undefined);
+                    .catch((error) => {
+                    this.log.warn('joinConference: getGroupCallFull failed', error);
+                    return undefined;
+                });
             }
             const connectionInstance = instance.createConnectionInstance({
                 streamManager,

@@ -1,10 +1,7 @@
 import {MOUNT_CLASS_TO} from '@config/debug';
 import EventListenerBase from '@helpers/eventListenerBase';
 import RTMP_STATE from '@lib/calls/rtmpState';
-import {logger} from '@lib/logger';
 import backend, {BACKEND_EVENTS} from '@backend';
-
-const log = logger('RTMP');
 
 export class RtmpCallInstance extends EventListenerBase {
   constructor(params) {
@@ -92,16 +89,11 @@ export class RtmpCallsController extends EventListenerBase {
     if(!this.currentCall) {
       return 'dead';
     }
-    try {
-      const state = await backend.calls.getLivestreamState({
-        callId: this.currentCall.call.id,
-        checkJoined
-      });
-      return state.status;
-    } catch(err) {
-      log.error('getLivestreamState failed', err);
-      return 'dying';
-    }
+    const state = await backend.calls.getLivestreamState({
+      callId: this.currentCall.call.id,
+      checkJoined
+    });
+    return state.status;
   }
 
   async rejoinCall() {

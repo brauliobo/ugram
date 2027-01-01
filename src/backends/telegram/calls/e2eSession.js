@@ -196,7 +196,10 @@ export function createTelegramE2eManager(invoke, {createWorker} = {}) {
     }
 
     if(isDirectGroupCallInput(ref)) {
-      cachedGroupCall = await callInvoke('appGroupCallsManager', 'getGroupCallFull', [ref.id]).catch(() => undefined);
+      cachedGroupCall = await callInvoke('appGroupCallsManager', 'getGroupCallFull', [ref.id]).catch((err) => {
+        log.warn('openFrameCrypto: getGroupCallFull failed', err);
+        return undefined;
+      });
     }
 
     const session = {

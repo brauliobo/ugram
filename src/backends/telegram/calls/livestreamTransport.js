@@ -1,4 +1,3 @@
-import {logger} from '@lib/logger';
 import {nextRandomUint} from '@helpers/random';
 import {RTMP_UNIFIED_CHANNEL_ID, RTMP_UNIFIED_QUALITY} from '@lib/calls/constants';
 import {getRtmpStreamUrl} from '@lib/rtmp/url';
@@ -11,8 +10,6 @@ import {
   requireTelegramProxy,
   subscribeTelegramServicePortEvent
 } from '../transport';
-
-const log = logger('TG-LIVESTREAM-TRANSPORT');
 
 function randomSsrc() {
   return (Math.random() < 0.5 ? -1 : 1) * nextRandomUint(16);
@@ -29,6 +26,28 @@ function createRtmpJoinDataJson(ssrc) {
       ufrag: ''
     })
   };
+}
+
+const DEAD_STREAM_ERRORS = new Set([
+  'GROUPCALL_INVALID',
+  'GROUPCALL_FORBIDDEN'
+]);
+const DYING_PART_ERRORS = new Set([
+  'GROUPCALL_JOIN_MISSING',
+  'TIME_TOO_BIG',
+  'TIME_INVALID'
+]);
+
+function isDeadStreamError(error) {
+  return error?.message === 'Group call discarded' || DEAD_STREAM_ERRORS.has(error?.type);
+}
+
+function projectChannels(channels) {
+  return (channels || []).map((channel) => ({
+    id: channel.channel,
+    scale: channel.scale,
+    lastTimestampMs: String(channel.last_timestamp_ms)
+  }));
 }
 
 export function createTelegramLivestreamTransport(defaultContext = {}) {
@@ -173,13 +192,33 @@ export function createTelegramLivestreamTransport(defaultContext = {}) {
     await invoke('appGroupCallsManager', 'hangUp', [callId, discard ? true : entry?.ssrc], context ?? entry?.context);
   }
 
+  async function fetchRtmpStateSafe(entry, callContext, triedRejoin = false) {
+    try {
+      return await invoke('appGroupCallsManager', 'fetchRtmpState', [entry.inputCall], callContext);
+    } catch(e) {
+      if(isDeadStreamError(e)) {
+        return {dead: true};
+      }
+      if(e?.type === 'GROUPCALL_JOIN_MISSING' && !triedRejoin) {
+        await joinLivestream({callId: entry.call.id, rejoin: true}, callContext);
+        return fetchRtmpStateSafe(entry, callContext, true);
+      }
+      if(e?.type === 'GROUPCALL_JOIN_MISSING') {
+        return {dying: true};
+      }
+      throw e;
+    }
+  }
+
   async function fetchJoinedStreamState(entry, callContext, triedRejoin = false) {
-    const state = await invoke('appGroupCallsManager', 'fetchRtmpState', [entry.inputCall], callContext);
-    const channels = (state.channels || []).map((channel) => ({
-      id: channel.channel,
-      scale: channel.scale,
-      lastTimestampMs: String(channel.last_timestamp_ms)
-    }));
+    const state = await fetchRtmpStateSafe(entry, callContext, triedRejoin);
+    if(state.dead) {
+      return {status: 'dead', channels: []};
+    }
+    if(state.dying) {
+      return {status: 'dying', channels: []};
+    }
+    const channels = projectChannels(state.channels);
     const unified = state.channels.find((it) => it.channel === RTMP_UNIFIED_CHANNEL_ID);
     if(!unified) {
       return {status: 'dead', channels};
@@ -199,15 +238,17 @@ export function createTelegramLivestreamTransport(defaultContext = {}) {
       ], callContext);
       return {status: 'alive', channels};
     } catch(e) {
-      if(e?.type === 'GROUPCALL_JOIN_MISSING' && !triedRejoin) {
-        try {
-          await joinLivestream({callId: entry.call.id, rejoin: true}, callContext);
-          return await fetchJoinedStreamState(entry, callContext, true);
-        } catch(err) {
-          log.error('rejoinCall failed during dead-call check', err);
-        }
+      if(isDeadStreamError(e)) {
+        return {status: 'dead', channels};
       }
-      return {status: 'dying', channels};
+      if(e?.type === 'GROUPCALL_JOIN_MISSING' && !triedRejoin) {
+        await joinLivestream({callId: entry.call.id, rejoin: true}, callContext);
+        return fetchJoinedStreamState(entry, callContext, true);
+      }
+      if(DYING_PART_ERRORS.has(e?.type)) {
+        return {status: 'dying', channels};
+      }
+      throw e;
     }
   }
 
@@ -220,12 +261,14 @@ export function createTelegramLivestreamTransport(defaultContext = {}) {
     if(checkJoined) {
       return fetchJoinedStreamState(entry, callContext);
     }
-    const state = await invoke('appGroupCallsManager', 'fetchRtmpState', [entry.inputCall], callContext);
-    const channels = (state.channels || []).map((channel) => ({
-      id: channel.channel,
-      scale: channel.scale,
-      lastTimestampMs: String(channel.last_timestamp_ms)
-    }));
+    const state = await fetchRtmpStateSafe(entry, callContext);
+    if(state.dead) {
+      return {status: 'dead', channels: []};
+    }
+    if(state.dying) {
+      return {status: 'dying', channels: []};
+    }
+    const channels = projectChannels(state.channels);
     return {
       status: channels.length === 0 ? 'dead' : 'alive',
       channels

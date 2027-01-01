@@ -64,7 +64,9 @@ export default class GroupCallInstance extends CallInstanceBase {
     this.unsubFrameCryptoFailed?.();
     this.unsubFrameCryptoFailed = undefined;
     if(this.frameCrypto) {
-      void this.frameCrypto.dispose().catch(() => undefined);
+      void this.frameCrypto.dispose().catch((err) => {
+        this.log.warn('frameCrypto.dispose failed', err);
+      });
       this.frameCrypto = undefined;
     }
     this.e2e = false;
