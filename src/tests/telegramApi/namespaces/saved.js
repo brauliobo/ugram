@@ -24,54 +24,56 @@ function monoforumOf({world, me, error}, input) {
   return {peer, chat};
 }
 
-function savedDialogsResponse(world, me, dialogs, limit, parentMono) {
-  const sliced = dialogs.slice(0, limit);
-  const messages = sliced
-  .map((d) => parentMono ?
-    monoforumMessagesForPeer(world, parentMono, d.peer)[0] :
-    savedMessagesForPeer(world, me, d.peer)[0])
-  .filter(Boolean)
-  .map((m) => world.messageView(me, m));
-  const extra = parentMono ? [parentMono.peer] : [];
-  const base = {...world.peersIn(me, extra, sliced, messages)};
-  return sliced.length === dialogs.length ?
-    {_: 'messages.savedDialogs', dialogs: sliced, messages, ...base} :
-    {_: 'messages.savedDialogsSlice', count: dialogs.length, dialogs: sliced, messages, ...base};
+function savedDialogsResponse({world, me}, entries, mono, count = entries.length) {
+  const dialogs  = entries.map(({dialog}) => dialog);
+  const messages = entries.map(({topMessage}) => world.messageView(me, topMessage));
+  const peers    = world.peersIn(me, mono ? [mono.peer] : [], dialogs, messages);
+  return dialogs.length === count ?
+    {_: 'messages.savedDialogs', dialogs, messages, ...peers} :
+    {_: 'messages.savedDialogsSlice', count, dialogs, messages, ...peers};
+}
+
+function savedDialogs(context, parent) {
+  const {world, me} = context;
+  const mono = parent && parent._ !== 'inputPeerEmpty' ? monoforumOf(context, parent).chat : undefined;
+  const entries = mono ? monoforumDialogsList(world, me, mono) : savedDialogsList(world, me);
+  return {mono, entries};
+}
+
+function afterOffset({world, me, error}, entries, {offset_date, offset_id, offset_peer}) {
+  if(offset_peer._ !== 'inputPeerEmpty') {
+    const key = peerKey(world.peerFromInput(me, offset_peer, error));
+    const index = entries.findIndex(({dialog, topMessage}) => peerKey(dialog.peer) === key &&
+      (!offset_id || topMessage.id === offset_id) && (!offset_date || topMessage.date === offset_date));
+    if(index !== -1) return entries.slice(index + 1);
+  }
+  if(!offset_date && !offset_id) return entries;
+  return entries.filter(({dialog, topMessage}) => {
+    if(dialog.pFlags.pinned) return false;
+    if(offset_date && topMessage.date !== offset_date) return topMessage.date < offset_date;
+    return topMessage.id < offset_id;
+  });
 }
 
 export default {
-  'messages.getSavedDialogs'({parent_peer, limit = 100, pFlags}, context) {
-    const {world, me} = context;
-    if(parent_peer && parent_peer._ !== 'inputPeerEmpty') {
-      const {chat: mono} = monoforumOf(context, parent_peer);
-      const list = monoforumDialogsList(world, me, mono);
-      return savedDialogsResponse(world, me, list, limit, mono);
-    }
-    let list = savedDialogsList(world, me);
-    if(pFlags?.exclude_pinned) {
-      list = list.filter((d) => !d.pFlags.pinned);
-    }
-    return savedDialogsResponse(world, me, list, limit);
+  'messages.getSavedDialogs'(params, context) {
+    const {mono, entries} = savedDialogs(context, params.parent_peer);
+    const list = params.pFlags?.exclude_pinned ? entries.filter(({dialog}) => !dialog.pFlags.pinned) : entries;
+    const page = afterOffset(context, list, params).slice(0, params.limit);
+    return savedDialogsResponse(context, page, mono, list.length);
   },
 
-  'messages.getSavedDialogsByID'({parent_peer, ids = []}, context) {
+  'messages.getSavedDialogsByID'({parent_peer, ids}, context) {
     const {world, me, error} = context;
-    if(!ids.length) {
-      throw error('SAVED_ID_EMPTY');
-    }
-    const targetKeys = new Set(ids.map((input) => peerKey(world.peerFromInput(me, input, error))));
-    if(parent_peer && parent_peer._ !== 'inputPeerEmpty') {
-      const {chat: mono} = monoforumOf(context, parent_peer);
-      const list = monoforumDialogsList(world, me, mono).filter((d) => targetKeys.has(peerKey(d.peer)));
-      return savedDialogsResponse(world, me, list, list.length || 1, mono);
-    }
-    const list = savedDialogsList(world, me).filter((d) => targetKeys.has(peerKey(d.peer)));
-    return savedDialogsResponse(world, me, list, list.length || 1);
+    if(!ids.length) throw error('SAVED_ID_EMPTY');
+    const keys = new Set(ids.map((input) => peerKey(world.peerFromInput(me, input, error))));
+    const {mono, entries} = savedDialogs(context, parent_peer);
+    return savedDialogsResponse(context, entries.filter(({dialog}) => keys.has(peerKey(dialog.peer))), mono);
   },
 
-  'messages.getPinnedSavedDialogs'(params, {world, me}) {
-    const list = savedDialogsList(world, me).filter((d) => d.pFlags.pinned);
-    return savedDialogsResponse(world, me, list, list.length || 1);
+  'messages.getPinnedSavedDialogs'(params, context) {
+    const entries = savedDialogsList(context.world, context.me).filter(({dialog}) => dialog.pFlags.pinned);
+    return savedDialogsResponse(context, entries);
   },
 
   'messages.toggleSavedDialogPin'({pFlags, peer}, {world, me, error}) {

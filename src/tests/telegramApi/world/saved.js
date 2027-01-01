@@ -93,6 +93,10 @@ export function monoforumMessagesForPeer(world, mono, threadPeer) {
   .sort((a, b) => b.id - a.id);
 }
 
+function newestFirst(a, b) {
+  return b.topMessage.date - a.topMessage.date || b.topMessage.id - a.topMessage.id;
+}
+
 export function savedDialogsList(world, userId) {
   const byKey = new Map();
   for(const m of world.history(userId, peerUser(userId))) {
@@ -116,13 +120,16 @@ export function savedDialogsList(world, userId) {
     const bp = pinned.includes(bk) ? 1 : 0;
     if(ap !== bp) return bp - ap;
     if(ap) return rank(ak) - rank(bk);
-    return b.topMessage.date - a.topMessage.date;
+    return newestFirst(a, b);
   })
-  .map(([pk, entry]) => ({
-    _: 'savedDialog',
-    pFlags: {...(pinned.includes(pk) && {pinned: true})},
-    peer: entry.peer,
-    top_message: entry.topMessage.id
+  .map(([pk, {peer, topMessage}]) => ({
+    topMessage,
+    dialog: {
+      _: 'savedDialog',
+      pFlags: {...(pinned.includes(pk) && {pinned: true})},
+      peer,
+      top_message: topMessage.id
+    }
   }));
 }
 
@@ -138,12 +145,12 @@ export function monoforumDialogsList(world, viewerId, mono) {
     }
   }
   return [...byKey.values()]
-  .sort((a, b) => b.topMessage.date - a.topMessage.date)
+  .sort(newestFirst)
   .map((entry) => {
     const state = monoforumThreadReadState(mono, viewerId, entry.peer);
     const threadMsgs = monoforumMessagesForPeer(world, mono, entry.peer);
     const unreadCount = threadMsgs.filter((m) => m.id > state.readInbox && m.fromId !== viewerId && !m.action).length;
-    return {
+    const dialog = {
       _: 'monoForumDialog',
       pFlags: {...(state.unreadMark && {unread_mark: true})},
       peer: entry.peer,
@@ -153,5 +160,6 @@ export function monoforumDialogsList(world, viewerId, mono) {
       unread_count: unreadCount,
       unread_reactions_count: 0
     };
+    return {dialog, topMessage: entry.topMessage};
   });
 }
