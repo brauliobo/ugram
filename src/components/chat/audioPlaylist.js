@@ -772,7 +772,7 @@ export function attachAudioPlaylist({host, model}) {
     currentOpen = isOpen;
     unregisterEscape?.();
     unregisterEscape = undefined;
-    if(isOpen && typeof appNavigationController?.registerEscapeHandler === 'function') {
+    if(isOpen) {
       unregisterEscape = appNavigationController.registerEscapeHandler(() => {
         if(!currentOpen || disposed) {
           return true;

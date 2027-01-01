@@ -40,7 +40,6 @@ function detachMenuListeners() {
   unregisterEscape = undefined;
   if(listenerDoc) {
     listenerDoc.removeEventListener('pointerdown', onPointerDown, true);
-    listenerDoc.removeEventListener('keydown', onKeydown, true);
     listenerDoc = undefined;
   }
   if(listenerWin) {
@@ -54,15 +53,12 @@ function attachMenuListeners(ownerDoc) {
   listenerDoc = ownerDoc;
   listenerWin = ownerDoc.defaultView;
   listenerDoc.addEventListener('pointerdown', onPointerDown, true);
-  listenerDoc.addEventListener('keydown', onKeydown, true);
   listenerWin?.addEventListener('resize', reposition);
-  if(typeof appNavigationController?.registerEscapeHandler === 'function') {
-    unregisterEscape = appNavigationController.registerEscapeHandler(() => {
-      if(!open.value) return true;
-      close(true);
-      return false;
-    });
-  }
+  unregisterEscape = appNavigationController.registerEscapeHandler(() => {
+    if(!open.value) return true;
+    close(true);
+    return false;
+  });
 }
 
 function reposition() {
@@ -106,14 +102,6 @@ function onPointerDown(event) {
   if(open.value &&
     !button.value?.contains(event.target) &&
     !menu.value?.getElement()?.contains(event.target)) close();
-}
-
-function onKeydown(event) {
-  if(event.key === 'Escape' && open.value) {
-    event.preventDefault();
-    event.stopPropagation();
-    close(true);
-  }
 }
 
 onMounted(() => {
