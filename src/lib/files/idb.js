@@ -275,9 +275,6 @@ class IDBStorage {
             }
             const results = requests.map((r) => r.result);
             resolve(isArray ? results : results[0]);
-            if (log) {
-                this.log(log + ': resolved', isArray ? results : results[0]);
-            }
         };
         transaction.onerror = onError;
         // * have to wait while clearing or setting something
