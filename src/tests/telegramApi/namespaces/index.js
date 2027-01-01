@@ -1,4 +1,6 @@
 import account from './account';
+import accountOthers from './accountOthers';
+import aicompose from './aicompose';
 import auth from './auth';
 import bots from './bots';
 import channels from './channels';
@@ -31,4 +33,4 @@ import updates from './updates';
 import upload from './upload';
 import users from './users';
 
-export const namespaces = [account, auth, bots, channels, channelsGroups, chatlist, communities, contacts, contactsActions, gifts, help, hostSettings, langpack, media, messages, messagesGroups, messagesMessaging, payments, phone, phoneGroup, polls, premium, reactions, richText, shell, stats, stickers, stories, topics, updates, upload, users];
+export const namespaces = [account, accountOthers, aicompose, auth, bots, channels, channelsGroups, chatlist, communities, contacts, contactsActions, gifts, help, hostSettings, langpack, media, messages, messagesGroups, messagesMessaging, payments, phone, phoneGroup, polls, premium, reactions, richText, shell, stats, stickers, stories, topics, updates, upload, users];
