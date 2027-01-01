@@ -22,7 +22,7 @@ export function createCommunityForumModel(options) {
     const requests = adapter.getCommunityPeerLinkRequests(options.communityId);
     const linked = (full?.linked_peers || []).map((entry, order) => {
       const peerId = backend.model.peer.peerId(entry.peer);
-      const peer = backend.peers.peekPeer(peerId);
+      const peer = backend.peers.peek(peerId);
       const kind = getCommunityLinkedChatKind(peer, entry, undefined);
       return {
         entry,
