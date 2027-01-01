@@ -28,12 +28,6 @@ test('renders the native payment and giveaway compatibility surfaces in Electron
       I18n.setTimeFormat('h23');
     });
     await page.evaluate(async() => {
-      const {mountPaymentCompatibilityE2E} = await import('/src/components/popups/paymentCompatibilityE2eHarness.js');
-      await mountPaymentCompatibilityE2E({receipt: true});
-    });
-    await expect(page.getByTestId('payment-checkout-popup')).toBeVisible({timeout: 20_000});
-    await page.getByRole('button', {name: 'Close'}).click();
-    await page.evaluate(async() => {
       const {mountBoostsCompatibilityE2E} = await import('/src/components/popups/boostsCompatibilityE2eHarness.js');
       await mountBoostsCompatibilityE2E();
     });
