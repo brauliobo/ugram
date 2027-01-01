@@ -402,14 +402,22 @@ export async function openMediaBase(viewer, {
         setupPlayer?.(viewer.videoPlayer, readyPromise);
       };
 
+      const playerPromise = isLiveStream ? createPlayer() : undefined;
+
       if(supportsStreaming || isLiveStream) {
         let attachedCanPlay = false;
         let buffering = false;
-        const _onBuffering = (noCanPlay) => {
+        const _onBuffering = async(noCanPlay) => {
           if(buffering || viewer.tempId !== tempId) {
             return;
           }
           buffering = true;
+          if(playerPromise) {
+            await playerPromise;
+            if(!buffering || viewer.tempId !== tempId) {
+              return;
+            }
+          }
           onBuffering?.();
           !noCanPlay && attachCanPlay();
           preloader?.attach(mover, true);
@@ -420,7 +428,7 @@ export async function openMediaBase(viewer, {
             return;
           }
           if(video.readyState < video.HAVE_FUTURE_DATA) {
-            _onBuffering(true);
+            void _onBuffering(true);
           }
         });
         const attachCanPlay = () => {
@@ -428,12 +436,18 @@ export async function openMediaBase(viewer, {
             return;
           }
           attachedCanPlay = true;
-          video.addEventListener('canplay', () => {
+          video.addEventListener('canplay', async() => {
             if(viewer.tempId !== tempId) {
               return;
             }
             attachedCanPlay = false;
             buffering = false;
+            if(playerPromise) {
+              await playerPromise;
+              if(viewer.tempId !== tempId) {
+                return;
+              }
+            }
             onCanPlay?.();
             preloader?.detach();
             video.parentElement.classList.remove('is-buffering');
@@ -556,7 +570,6 @@ export async function openMediaBase(viewer, {
           viewer.updateMediaSource(target, url, 'video');
           if(isLiveStream) {
             attachController();
-            createPlayer();
           } else {
             mediaLoadedPromise.then((loaded) => {
               if(!loaded || viewer.tempId !== tempId) {

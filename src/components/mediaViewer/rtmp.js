@@ -308,6 +308,9 @@ export class AppMediaViewerRtmp extends AppMediaViewerBase {
                     this.toggleAdminPanel(false);
                 }
                 const url = await rtmpCallsController.getStreamUrl();
+                if (((_a = rtmpCallsController.currentCall) === null || _a === void 0 ? void 0 : _a.call.id) !== myCallId || !check()) {
+                    return;
+                }
                 if (video.getAttribute('src') !== url) {
                     video.src = url;
                     video.load();

@@ -540,6 +540,18 @@ class GroupCalls {
     call.activeSources.delete(Number(source) >>> 0);
   }
 
+  /** Simulates the server dropping a participant so stream fetches answer GROUPCALL_JOIN_MISSING until rejoin. */
+  dropViewer(call, ownerId) {
+    for(const [key, participant] of [...call.participants]) {
+      if(participant.ownerId !== ownerId) continue;
+      call.participants.delete(key);
+      call.activeSources.delete(participant.source >>> 0);
+      if(participant.presentation?.audio_source !== undefined) {
+        call.activeSources.delete(participant.presentation.audio_source >>> 0);
+      }
+    }
+  }
+
   peerViewsFor(call, viewerId) {
     const participants = [...call.participants.values()].map((p) => {
       const view = this.participantView(p, viewerId);
