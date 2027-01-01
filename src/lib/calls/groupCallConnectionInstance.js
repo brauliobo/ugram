@@ -163,6 +163,9 @@ export default class GroupCallConnectionInstance extends CallConnectionInstanceB
         const log = this.log.bindPrefix('startNegotiation');
         log('start');
         const originalOffer = await connection.createOffer({ iceRestart: false });
+        if (connection.signalingState === 'closed') {
+            return;
+        }
         if (isNewConnection && this.dataChannel) {
             const dataChannelEntry = description.createEntry('application');
             dataChannelEntry.setDirection('sendrecv');
@@ -173,6 +176,9 @@ export default class GroupCallConnectionInstance extends CallConnectionInstanceB
         });
         log('[sdp] setLocalDescription', offer.sdp);
         await connection.setLocalDescription(offer);
+        if (connection.signalingState === 'closed') {
+            return;
+        }
         const mainChannels = localSdp.media.filter((media) => {
             return media.mediaType !== 'application' && media.isSending;
         });
@@ -183,6 +189,9 @@ export default class GroupCallConnectionInstance extends CallConnectionInstanceB
             catch (e) {
                 this.log.error('[tdweb] joinGroupCall error', e);
             }
+        }
+        if (connection.signalingState === 'closed') {
+            return;
         }
         /* if(!data) {
           log('abort 0');

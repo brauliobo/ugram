@@ -26,6 +26,9 @@ export default function createTopbarCall() {
   let visible = false;
 
   const open = () => {
+    if(!controller.getSnapshot().visible) {
+      return;
+    }
     const instance = controller.getInstance();
     if(instance instanceof RtmpCallInstance) {
       AppMediaViewerRtmp.closeActivePip();
