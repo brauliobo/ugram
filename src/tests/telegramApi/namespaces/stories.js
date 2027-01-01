@@ -31,6 +31,26 @@ function storyPeers(world) {
 }
 
 export default {
+  'stories.searchPosts'({hashtag, area, offset, limit}, {world, me}) {
+    const results = [];
+    for(const peer of storyPeers(world)) {
+      const {record} = world.stories.store(peer);
+      for(const story of record.stories) {
+        if(!story.pFlags.public || (!story.pFlags.pinned && story.expire_date <= world.now)) continue;
+        if(hashtag && !story.caption?.toLowerCase().split(/\s+/).includes('#' + hashtag.toLowerCase())) continue;
+        if(area && !story.areas?.some(item => item.geo.lat === area.geo.lat && item.geo.long === area.geo.long)) continue;
+        results.push({_: 'foundStory', peer, story: world.stories.storyView(me, peer, story)});
+      }
+    }
+    const start = Number(offset);
+    const stories = results.slice(start, start + limit);
+    return {
+      _: 'stories.foundStories', pFlags: {}, stories, count: results.length,
+      next_offset: start + limit < results.length ? String(start + limit) : undefined,
+      ...world.peersIn(me, stories)
+    };
+  },
+
   'stories.getAllReadPeerStories'(_, {world, me, server}) {
     const updates = storyPeers(world).map(peer => ({
       _: 'updateReadStories', peer, max_id: world.stories.maxReadId(me, peer)

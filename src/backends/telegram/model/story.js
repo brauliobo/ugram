@@ -41,6 +41,11 @@ export default Object.freeze({
     ...(storyId === undefined ? {} : {story_id: String(storyId)})
   }),
   kind: (story) => (story && STORY_KIND_MAP[story._]) || StoryKind.EMPTY,
+  place(story) {
+    const area = story?.media_areas?.find(item => item._ === 'mediaAreaVenue' || item._ === 'mediaAreaGeoPoint');
+    if(!area) return;
+    return {title: area.title || area.address?.city || area.address?.street, reference: area};
+  },
   hasReaction: story => !!story?.sent_reaction,
   isItem: (story) => story?._ === 'storyItem',
   isDeleted: (story) => story?._ === 'storyItemDeleted',

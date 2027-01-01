@@ -72,7 +72,7 @@ function deduplicateTags(tags, limit = Infinity) {
  * Extracts valid Unicode hashtags from free text without the leading `#`,
  * preserving original casing and deduplicating case/diacritic-insensitively.
  */
-function extractHashtagsFromText(text) {
+export function extractHashtagsFromText(text) {
   if(typeof text !== 'string' || !text.includes('#')) {
     return [];
   }

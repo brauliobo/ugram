@@ -157,6 +157,7 @@ export class StoriesWorld {
       ...(story.caption !== undefined && {caption: story.caption}),
       ...(story.entities?.length && {entities: story.entities}),
       media: story.media,
+      media_areas: story.areas,
       ...(story.privacy?.length && {privacy: story.privacy}),
       ...(views && {views}),
       ...(myReaction && {sent_reaction: myReaction}),
@@ -167,6 +168,7 @@ export class StoriesWorld {
   addStory(owner, {
     id,
     media,
+    areas,
     video = false,
     caption,
     entities,
@@ -204,6 +206,7 @@ export class StoriesWorld {
       expire_date: expireDate ?? (createdAt + period),
       ...(caption !== undefined && {caption}),
       ...(entities?.length && {entities}),
+      areas,
       media: resolvedMedia,
       privacy: outputPrivacy,
       _skippedFor: new Set(skippedFor)

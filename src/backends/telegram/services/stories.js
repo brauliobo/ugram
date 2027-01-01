@@ -27,6 +27,9 @@ function reactionPage({reactions, count, nextOffset}) {
 }
 
 export const storiesBindings = Object.freeze({
+  searchPublic: ['appStoriesManager', 'searchPosts', ({hashtag, place, offset}) => [{
+    hashtag, area: place, offset
+  }]],
   deleteAlbum: ['appStoriesManager', 'deleteAlbum'],
   updateAlbum: ['appStoriesManager', 'updateAlbum', ({peerId, albumId, ...changes}) => [peerId, albumId, changes]],
   createAlbum: ['appStoriesManager', 'createAlbum', ({peerId, title, storyIds}) => [peerId, title, storyIds]],

@@ -3,9 +3,11 @@ import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
 import Icon from '@/vue/common/display/Icon.vue';
 import StateBlock from '@/vue/common/layout/StateBlock.vue';
-import PopupElement from '@components/popups';
+import overlayCounter from '@helpers/overlayCounter';
 import {toastNew} from '@components/toast';
 import showStoriesStealthModePopup from '@components/popups/storiesStealthMode';
+import {extractHashtagsFromText} from '@components/chat/hashtagsStore';
+import {searchStories} from '@components/stories/search';
 import {handleShareStory} from '@components/stories/share';
 import {copyTextToClipboard} from '@helpers/clipboard';
 import backend from '@backend';
@@ -33,6 +35,8 @@ const menuOpen = ref(false);
 const busy = ref(false);
 const story = computed(() => snapshot.value.story);
 const peer = computed(() => backend.peers.peek(snapshot.value.peerId));
+const tags = computed(() => extractHashtagsFromText(snapshot.value.caption));
+const place = computed(() => backend.model.story.place(story.value));
 const liked = computed(() => backend.model.story.hasReaction(story.value));
 const incoming = computed(() => !backend.model.story.isOut(story.value));
 const isPublic = computed(() => backend.model.story.isPublic(story.value));
@@ -61,7 +65,7 @@ async function act(action) {
 }
 
 function onKeydown(event) {
-  if(PopupElement.getPopups(PopupElement).length) return;
+  if(overlayCounter.isOverlayActive) return;
   if(menuOpen.value) {
     if(event.key === 'Escape') {
       event.preventDefault();
@@ -191,6 +195,9 @@ onBeforeUnmount(() => {
               @action="retry"
             )
         p.story-viewer-caption(v-if="snapshot.caption" data-testid="story-viewer-caption") {{ snapshot.caption }}
+        .story-search-actions(v-if="tags.length || place")
+          button.story-viewer-action(v-for="tag in tags" :key="tag" type="button" @click="searchStories({hashtag: tag})") {{ '#' + tag }}
+          button.story-viewer-action(v-if="place" type="button" @click="searchStories({place})") {{ place.title || t('StoryViewLocation') }}
         aside.story-viewer-viewers-panel(v-if="snapshot.viewersVisible" data-testid="story-viewer-viewers-panel" aria-live="polite")
           StateBlock.story-viewer-state(v-if="snapshot.viewersLoading" kind="loading" compact :message="t('Loading')")
           StateBlock.story-viewer-state(v-else-if="snapshot.viewersError" kind="error" compact :message="t('Error.AnError')")
@@ -465,6 +472,13 @@ onBeforeUnmount(() => {
 .story-viewer-state {
   --secondary-text-color: var(--ds-viewer-text-secondary);
   --danger-color: var(--ds-color-red-pastel);
+}
+
+.story-search-actions {
+  display: flex;
+  overflow-x: auto;
+  gap: var(--ds-space-2);
+  padding: var(--ds-space-2);
 }
 
 .story-viewer-caption {

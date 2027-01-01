@@ -148,7 +148,10 @@ export class StoriesPublishingMixin {
         this.appPeersManager.saveApiPeers(result);
         return {
           count: result.count,
-          stories: result.stories,
+          entries: result.stories.map(({peer, story}) => {
+            const peerId = this.appPeersManager.getPeerId(peer);
+            return {peerId, story: this.saveStoryItem(story, this.getPeerStoriesCache(peerId))};
+          }),
           nextOffset: result.next_offset
         };
       }
