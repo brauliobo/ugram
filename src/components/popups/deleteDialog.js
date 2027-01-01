@@ -61,6 +61,7 @@ export default class PopupDeleteDialog {
         }
         if(flush) await backend.messages.flushHistory({peerId});
       })();
+      promise.catch(() => {});
       onSelect?.(promise);
     };
     const callbackDelete = (event, checked) => {
@@ -90,6 +91,7 @@ export default class PopupDeleteDialog {
       } else {
         return callbackLeave(event, checked);
       }
+      promise?.catch(() => {});
       onSelect?.(promise);
     };
 
