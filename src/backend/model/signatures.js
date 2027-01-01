@@ -192,7 +192,7 @@ export const MODEL_SIGNATURES = {
     autoDeletePeriod: ['fullPeer?'],
     privateForwardName: ['fullPeer?'],
     pinnedMessageId: ['fullPeer?'],
-    linkedMonoforumPeerId: ['peer|fullPeer?'],
+    linkedMonoforumPeerId: ['peer?'],
     subscriptionUntil: ['peer?'],
     chargedMessageStars: ['peerSettings?'],
     giftsCount: ['fullPeer?'],

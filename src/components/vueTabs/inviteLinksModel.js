@@ -134,10 +134,10 @@ export function createChatInviteLinksController(options) {
                     active = allActive.filter((invite) => invite.link !== (primaryInvite === null || primaryInvite === void 0 ? void 0 : primaryInvite.link));
                     revoked = allRevoked;
                     const loadedAdmins = adminResponse;
-                    admins = (Array.isArray(loadedAdmins) ? loadedAdmins : []).map((admin) => ({
+                    admins = loadedAdmins ? loadedAdmins.map((admin) => ({
                         id: admin.peerId,
                         invitesCount: admin.invitesCount
-                    }));
+                    })) : [];
                     isLoading = false;
                     emit();
                     return true;
@@ -202,8 +202,8 @@ export function createChatInviteLinksController(options) {
                     link: invite.link,
                     revoked: true
                 }));
-                const revokedInvite = asChatInvite(result?.invite);
-                const replacement = asChatInvite(result?.replacement);
+                const revokedInvite = asChatInvite(result.invite);
+                const replacement = asChatInvite(result.replacement);
                 if (revokedInvite) {
                     active = active.filter((candidate) => candidate.link !== invite.link);
                     revoked = [revokedInvite, ...revoked.filter((candidate) => candidate.link !== invite.link)];

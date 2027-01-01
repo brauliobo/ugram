@@ -11,7 +11,16 @@ export const communitiesBindings = Object.freeze({
   getJoinedCommunities: ['appCommunitiesManager', 'getJoinedCommunities'],
   getParticipantCandidates: ['appCommunitiesManager', 'getParticipantCandidates'],
   getParticipantJoinedChats: ['appCommunitiesManager', 'getParticipantJoinedChats'],
-  getPeerLinkRequests: ['appCommunitiesManager', 'getPeerLinkRequests'],
+  getPeerLinkRequests: [
+    'appCommunitiesManager',
+    'getPeerLinkRequests',
+    ({communityId, cursor, limit} = {}) => [{communityId, offset: cursor, limit}],
+    (result) => ({
+      items: result.requests,
+      total: result.total_count,
+      nextCursor: result.next_offset || undefined
+    })
+  ],
   getPeerLinkedCommunityId: ['appCommunitiesManager', 'getPeerLinkedCommunityId'],
   getPeersLimit: ['appCommunitiesManager', 'getPeersLimit'],
   hasRights: ['appCommunitiesManager', 'hasRights', (communityId, permission) => [communityId, toTelegramRight(permission)]],
@@ -29,16 +38,7 @@ export const communitiesBindings = Object.freeze({
 
 export function createCommunitiesService(context) {
   const service = createManagerService(communitiesBindings, context);
-  const rawGetPeerLinkRequests = service.getPeerLinkRequests;
   return Object.assign(service, {
-    getPeerLinkRequests: async({communityId, cursor, limit} = {}) => {
-      const result = await rawGetPeerLinkRequests({communityId, offset: cursor, limit});
-      return {
-        items: Array.isArray(result?.requests) ? result.requests : [],
-        total: result?.total_count ?? 0,
-        nextCursor: result?.next_offset || undefined
-      };
-    },
     peekAllCommunityDialogs: () => requireTelegramProxy('communities.peekAllCommunityDialogs').mirrors.communityDialogs,
     peekAllCommunityFull: () => requireTelegramProxy('communities.peekAllCommunityFull').mirrors.communityFull,
     peekAllCommunityPeerLinkRequests: () =>

@@ -400,7 +400,7 @@ export async function loadMembers(searchSuper, {mediaTab}) {
     return backend.profile.getChannelParticipants({
       id: chatId,
       limit: LOAD_COUNT,
-      offset: searchSuper.nextRates[mediaTab.type]
+      offset: searchSuper.nextRates[mediaTab.type] ?? 0
     }).then((participants) => {
       if(!middleware()) {
         return;

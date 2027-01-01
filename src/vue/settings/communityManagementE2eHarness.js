@@ -305,7 +305,7 @@ export function mountCommunityManagementE2E(kind) {
                 loaded: true,
                 totalCount: 2,
                 requests: [request(), request(207, false)],
-                nextOffset: ''
+                nextCursor: undefined
             };
             break;
     }

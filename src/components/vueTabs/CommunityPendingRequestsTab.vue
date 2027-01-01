@@ -119,7 +119,7 @@ function onIntersect(entries) {
 
 function updateObserver() {
   observer?.disconnect();
-  if(!loadMoreSentinel.value || !snapshot.value.state?.nextOffset || !window.IntersectionObserver) return;
+  if(!loadMoreSentinel.value || !snapshot.value.state?.nextCursor || !window.IntersectionObserver) return;
   observer = new IntersectionObserver(onIntersect, {
     root: props.tab.scrollable.container,
     rootMargin: '200px 0px'
@@ -131,14 +131,19 @@ function updateScrollableClass() {
   props.tab.scrollable.container.classList.toggle(BULK_ACTIONS_SCROLLABLE_CLASS, hasBulkActions.value);
 }
 
-watch([() => snapshot.value.state?.nextOffset, () => snapshot.value.state?.loaded], updateObserver, {flush: 'post'});
+watch([() => snapshot.value.state?.nextCursor, () => snapshot.value.state?.loaded], updateObserver, {flush: 'post'});
 watch(hasBulkActions, updateScrollableClass, {flush: 'post'});
 i18n.subscribe(() => languageVersion.value++, lifecycle);
 onMounted(async() => {
+  const mirroredRequests = communitySource.requests.value;
+  const initialState = props.initialState || (mirroredRequests && {
+    ...mirroredRequests,
+    nextCursor: mirroredRequests.nextOffset
+  });
   const nextController = createCommunityPendingRequestsController({
     communityId: props.payload.communityId,
     initialCommunity: props.initialCommunity || communitySource.community.value,
-    initialState: props.initialState || communitySource.requests.value,
+    initialState,
     confirmAll,
     showUndo: props.showUndo || showCommunityPendingRequestUndo,
     showError,

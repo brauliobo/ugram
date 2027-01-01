@@ -18,7 +18,7 @@ import backend, {
 import {BACKEND_PROVIDER_CONSTANT_KEYS, NULL_PEER_ID} from '@backend/constants';
 import {MODEL_FEATURES} from '@backend/model/contract.js';
 import {createTelegramAccountRef, createTelegramProvider, TELEGRAM_FEATURES, TELEGRAM_SERVICE_BINDINGS} from '@/backends/telegram/index';
-import {getTelegramProxy, getTelegramRootScope, setTelegramProxy, setTelegramRootScope} from '@/backends/telegram/transport';
+import {createManagerService, getTelegramProxy, getTelegramRootScope, setTelegramProxy, setTelegramRootScope} from '@/backends/telegram/transport';
 import {uiEvents, UI_EVENTS} from '@/ui/uiEvents';
 import ListenerSetter from '@helpers/listenerSetter';
 import apiManagerProxy from '@lib/apiManagerProxy';
@@ -559,6 +559,30 @@ describe('backend contract & Telegram provider', () => {
       method: 'getPeer',
       args: [789],
       accountNumber: 3
+    }, false);
+  });
+
+  it('maps manager arguments and results through createManagerService bindings', async() => {
+    const invokeSpy = vi.spyOn(MTProtoMessagePort.prototype, 'invoke').mockResolvedValue({raw: 'value'});
+    const service = createManagerService({
+      withoutArgMapper: ['appPeersManager', 'getPeer', undefined, (res) => ({mapped: res.raw})],
+      withArgMapper: ['appMessagesManager', 'getHistory', ({id}) => [id, 10], (res) => [res.raw]]
+    }, {accountNumber: 1, all: false, ack: false});
+
+    await expect(service.withoutArgMapper(42)).resolves.toEqual({mapped: 'value'});
+    expect(invokeSpy).toHaveBeenNthCalledWith(1, 'manager', {
+      name: 'appPeersManager',
+      method: 'getPeer',
+      args: [42],
+      accountNumber: 1
+    }, false);
+
+    await expect(service.withArgMapper({id: 99})).resolves.toEqual(['value']);
+    expect(invokeSpy).toHaveBeenNthCalledWith(2, 'manager', {
+      name: 'appMessagesManager',
+      method: 'getHistory',
+      args: [99, 10],
+      accountNumber: 1
     }, false);
   });
 });
