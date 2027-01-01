@@ -8,6 +8,7 @@ import {
   PENDING_PAID_REACTIONS
 } from '@components/chat/reactions';
 import uiEvents, {UI_EVENTS} from '@/ui/uiEvents';
+import {toastNew} from '@components/toast';
 import showUndoablePaidTooltip, {paidReactionLangKeys} from '@components/chat/undoablePaidTooltip.js';
 import {getCurrentNewMediaPopup} from '@components/popups/newMedia';
 import {readChatChromeSnapshot} from '@components/chat/chatChrome';
@@ -105,6 +106,7 @@ export const actionMethods = {
         void backend.reactions.sendReaction({...options, count: pendingCount}).catch(() => {
           setReservedStars((reservedStars) => Math.max(0, reservedStars - pendingCount));
           this.showReactionsPreview(options.message, []);
+          toastNew({langPackKey: 'Error.AnError'});
         });
       }, SEND_PAID_WITH_STARS_DELAY);
       setReservedStars((reservedStars) => reservedStars + count);
