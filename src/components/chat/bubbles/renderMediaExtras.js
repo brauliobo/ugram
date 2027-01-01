@@ -81,7 +81,9 @@ export const BubblesRenderMediaExtrasMixin = {
                             loadPromises,
                             middleware,
                             controls: context.pollMessageContentControls = {},
-                            uploadingFileNames: await backend.polls.getUploadingFileNamesForPoll(context.messageMedia.poll.id)
+                            uploadingFileNames: message.uploadingFileName?.length ?
+                              await backend.polls.getUploadingFileNamesForPoll(context.messageMedia.poll.id) :
+                              undefined
                         });
                         this.updateLocalOnEdit.set(bubble, msg => pollController.update(msg));
                         middleware.onDestroy(() => {

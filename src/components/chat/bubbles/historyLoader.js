@@ -28,8 +28,21 @@ export const BubblesHistoryLoaderMixin = {
             const filterQueue = (queue) => {
                 return queue.filter((details) => {
                     // message can be deleted during rendering
-                    return details &&
-                        this.getBubble(this.makeFullMid(details.message)) === details.bubble &&
+                    if(!details) {
+                        return false;
+                    }
+                    const mid = getMid(details.message);
+                    const changedMid = this.changedMids.get(mid);
+                    if(changedMid !== undefined && isMessage(details.message)) {
+                        const resolved = this.chat.getMessage(makeFullMid(details.message.peerId, changedMid));
+                        if(resolved) {
+                            details.message = resolved;
+                            details.bubble._ugramMessage = resolved;
+                            this.bubbleGroups.changeBubbleMessage(details.bubble, resolved);
+                            this.updateLocalOnEdit.get(details.bubble)?.(resolved);
+                        }
+                    }
+                    return this.getBubble(this.makeFullMid(details.message)) === details.bubble &&
                         !this.changedMids.has(getMid(details.message));
                 });
             };
