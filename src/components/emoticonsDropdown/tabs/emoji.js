@@ -418,14 +418,18 @@ export default class EmojiTab extends EmoticonsTabC {
       const recentCategory = this.categories[EMOJI_RECENT_ID];
       const recentCustomCategory = this.categories[CUSTOM_EMOJI_RECENT_ID];
       if(!this.noRegularEmoji) {
-        const recentPairs = [
-          recentCategory && [recentCategory, recent],
-          recentCustomCategory && [recentCustomCategory, recentCustom]
-        ];
-        recentPairs.filter(Boolean).forEach(([category, list]) => {
-          category.limit = RECENT_MAX_LENGTH;
-          list.splice(RECENT_MAX_LENGTH, list.length - RECENT_MAX_LENGTH);
-        });
+        if(recentCategory) {
+          recentCategory.limit = RECENT_MAX_LENGTH;
+        }
+        if(recentCustomCategory) {
+          recentCustomCategory.limit = RECENT_MAX_LENGTH;
+        }
+        if(recentEmojis && recentEmojis.length > RECENT_MAX_LENGTH) {
+          recentEmojis = recentEmojis.slice(0, RECENT_MAX_LENGTH);
+        }
+        if(recentCustomEmojis && recentCustomEmojis.length > RECENT_MAX_LENGTH) {
+          recentCustomEmojis = recentCustomEmojis.slice(0, RECENT_MAX_LENGTH);
+        }
       }
       if(recentCategory) {
         this.createEmojiRendererForCategory(recentCategory);

@@ -59,6 +59,31 @@ export class Files {
     });
   }
 
+  customEmoji(id) {
+    const key = String(id);
+    const existing = this.files.get(key);
+    if(existing) {
+      return existing.document;
+    }
+    const bytes = fromBase64(ONE_PIXEL_WEBP);
+    const document = {
+      _: 'document',
+      id,
+      access_hash: '1',
+      file_reference: encoder.encode(`reference-${key}`),
+      date: this.world.now,
+      mime_type: 'image/webp',
+      size: bytes.length,
+      dc_id: DC_ID,
+      attributes: [
+        {_: 'documentAttributeImageSize', w: 100, h: 100},
+        {_: 'documentAttributeCustomEmoji', pFlags: {}, alt: '⭐', stickerset: {_: 'inputStickerSetEmpty'}}
+      ]
+    };
+    this.files.set(key, {document, bytes, refVersion: 1, expiredRefs: new Set()});
+    return document;
+  }
+
   expire(target) {
     const id = target?.media?.document?.id ?? target?.media?.photo?.id ?? target?.id ?? target;
     const file = this.files.get(Number(id));
@@ -74,7 +99,7 @@ export class Files {
   /** The bytes and storage file type at `location`, checked as `upload.getFile` checks them. */
   readWithType(location, error, viewerId) {
     if(location._ === 'inputDocumentFileLocation') {
-      const file = this.files.get(Number(location.id));
+      const file = this.files.get(Number(location.id)) || this.files.get(String(location.id));
       if(file) {
         if(String(file.document.access_hash) !== String(location.access_hash)) {
           throw error('FILE_ID_INVALID');

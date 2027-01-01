@@ -103,8 +103,8 @@ onMounted(async() => {
     const groups = await backend.stickers.getEmojiGroups(
       props.type === 'stickers' ? 'stickers' : 'esg'
     );
-    if(mounted) emojiGroups.value = groups.filter((group) =>
-      props.type === 'stickers' || backend.model.peer.emojiGroupKind(group) !== EmojiGroupKind.PREMIUM
+    if(mounted) emojiGroups.value = groups.filter((entry) =>
+      entry.document && (props.type === 'stickers' || backend.model.peer.emojiGroupKind(entry.group) !== EmojiGroupKind.PREMIUM)
     );
   }
 });

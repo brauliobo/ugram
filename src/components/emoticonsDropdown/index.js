@@ -64,9 +64,11 @@ export class EmoticonsDropdown extends DropdownHover {
         this.tabsToRender = [];
         this.checkRights = async() => {
             const { peerId, threadId } = this.chatInput.chat;
-            await this.shellController.refreshRights((action) => {
+            const promise = this.shellController.refreshRights((action) => {
                 return backend.messages.canSend({peerId, threadId, action});
             }, {reconcile: false});
+            this.checkRightsPromise = promise;
+            await promise;
             if (this.init) {
                 return;
             }
@@ -142,6 +144,7 @@ export class EmoticonsDropdown extends DropdownHover {
                 animationIntersector.lockIntersectionGroup(this.animationGroup);
                 const tab = this.tab;
                 (_a = tab.onOpen) === null || _a === void 0 ? void 0 : _a.call(tab);
+                await this.checkRightsPromise;
             },
             onOpenAfterLayout: () => {
                 if (options.getOpenPosition) {

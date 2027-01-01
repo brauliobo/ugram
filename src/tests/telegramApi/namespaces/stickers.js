@@ -30,7 +30,7 @@ export default {
   },
 
   'messages.getCustomEmojiDocuments'({document_id}, {world}) {
-    return document_id.map((id) => world.files.files.get(Number(id))?.document ?? {_: 'documentEmpty', id});
+    return document_id.map((id) => world.files.files.get(Number(id))?.document ?? world.files.customEmoji(id));
   },
 
   'messages.getEmojiStickers'() {
