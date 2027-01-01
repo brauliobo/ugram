@@ -30,6 +30,7 @@ import {
   unique
 } from './api-registry/extractor.mjs';
 import {
+  checkSupportedMethods,
   extractMethodBody,
   findHotPathManagerReadAwaits,
   findUiAcknowledgedReads,
@@ -308,7 +309,7 @@ function printHelp() {
     `  --markdown             Print the registry as Markdown\n` +
     `  --contexts             Print contexts grouped by owning class/module\n` +
     `  --diff PATH            Compare the current registry with a prior JSON registry\n` +
-    `  --check                Validate unknown methods, exclusions, and UI raw calls\n` +
+    `  --check                Validate supported methods, exclusions, and UI raw calls\n` +
     `  --references PATH      Read api-coverage.json or client-extracts.json reference data\n` +
     `  --exclude PATH         Read a JSON array/object of intentionally excluded methods\n` +
     `  --schema PATH          Override src/scripts/out/schema.json\n` +
@@ -461,6 +462,7 @@ export function run(argv = process.argv.slice(2)) {
   else if(!options.check) process.stdout.write(`${markdown(registry)}\n`);
   const failures = options.check ? validateRegistry(registry) : [];
   if(options.check) {
+    failures.push(...checkSupportedMethods(registry));
     const hotPath = findHotPathManagerReadAwaits();
     if(hotPath.length) {
       failures.push(`chat-open manager read awaits: ${hotPath.map(site => `${site.file}:${site.method}`).join(', ')}`);

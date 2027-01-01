@@ -89,3 +89,20 @@ export function validateRegistry(registry) {
   }
   return failures;
 }
+
+export function checkSupportedMethods(registry) {
+  const path = 'scripts/api-registry/supported-methods.txt';
+  const recorded = new Set(readFileSync(join(ROOT, path), 'utf8').trim().split('\n'));
+  const supported = new Set(registry.methods.filter(entry => entry.status === 'used').map(entry => entry.method));
+  const missing = [...recorded].filter(method => !supported.has(method));
+  const added = [...supported].filter(method => !recorded.has(method));
+  const failures = [];
+  if(missing.length) {
+    failures.push(
+      `lost API support for ${missing.join(', ')}. Restore the request in its manager or ` +
+      `explicitly remove it from ${path} and explain why in the commit.`
+    );
+  }
+  if(added.length) failures.push(`record new API support for ${added.join(', ')} in ${path}`);
+  return failures;
+}

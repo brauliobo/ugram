@@ -37,7 +37,7 @@
     "apply-new-lang": "node ./src/scripts/apply_new_lang.js",
     "watch-lang": "node watch-lang.js",
     "lint": "oxlint src && pnpm run lint:contracts && pnpm run lint:tests",
-    "lint:contracts": "node scripts/check-source-contracts.mjs && node src/scripts/generate_emoji_skin_tones.js --check",
+    "lint:contracts": "node scripts/check-source-contracts.mjs && node src/scripts/generate_emoji_skin_tones.js --check && pnpm run api-registry:check",
     "lint:tests": "node scripts/check-tests.mjs",
     "lint:fix": "oxlint src --fix",
     "lint:worker": "node scripts/check-worker-boundary.mjs",
