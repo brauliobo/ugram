@@ -427,6 +427,24 @@ const METHOD_ERRORS = {
     BOT_WEBVIEW_DISABLED: 400,
     PEER_ID_INVALID: 400,
     URL_INVALID: 400
+  },
+  'messages.getPreparedInlineMessage': {
+    BOT_INVALID: 400,
+    MESSAGE_ID_INVALID: 400,
+    USER_BOT_INVALID: 400
+  },
+  'messages.sendInlineBotResult': {
+    BOT_INLINE_DISABLED: 400,
+    PEER_ID_INVALID: 400,
+    QUERY_ID_INVALID: 400,
+    RESULT_ID_EXPIRED: 400
+  },
+  'messages.requestMainWebView': {
+    BOT_INVALID: 400,
+    PEER_ID_INVALID: 400
+  },
+  'messages.getAttachMenuBot': {
+    BOT_INVALID: 400
   }
 };
 

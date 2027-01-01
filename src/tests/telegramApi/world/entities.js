@@ -12,7 +12,7 @@ export class Entities {
   nextChannelId = 500001;
 
   addUser({
-    firstName, lastName, username, usernames, phone, bot, botMenuButton, premium, photo, status, support, verified,
+    firstName, lastName, username, usernames, phone, bot, botMenuButton, botHasMainApp, premium, photo, status, support, verified,
     deleted, about, birthday, callsPrivate, peerSettings, requirementToContact, botInfo, botRecommendations,
     botInlinePlaceholder, botNoChats, botForumView, botGroupAdminRights, botBroadcastAdminRights, botInfoVersion,
     savedMusicList, mainTab, savedGifts, stargiftsAvailable, starsRating
@@ -33,6 +33,7 @@ export class Entities {
       botGroupAdminRights,
       botBroadcastAdminRights,
       botInfoVersion,
+      botHasMainApp,
       premium,
       photo,
       status,
@@ -141,6 +142,7 @@ export class Entities {
         ...(user.botCanEdit && {bot_can_edit: true}),
         ...(user.botNoChats && {bot_nochats: true}),
         ...(user.botForumView && {bot_forum_view: true}),
+        ...(user.botHasMainApp && {bot_has_main_app: true}),
         ...(user.premium && {premium: true}),
         ...(user.support && {support: true}),
         ...(user.verified && {verified: true}),

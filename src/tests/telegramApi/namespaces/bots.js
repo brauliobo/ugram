@@ -263,5 +263,66 @@ export default {
   'messages.declineUrlAuth'({url}, {error}) {
     if(!url) throw error('URL_AUTH_INVALID');
     return true;
+  },
+
+  'messages.getAttachMenuBot'({bot}, {world, me, error}) {
+    world.peerFromInput(me, bot, error);
+    throw error('BOT_INVALID');
+  },
+
+  'messages.requestMainWebView'({peer, bot}, {world, me, error}) {
+    world.peerFromInput(me, peer, error);
+    const targetBot = world.peerFromInput(me, bot, error);
+    const botUser = world.users.get(targetBot.user_id);
+    if(!botUser?.bot) {
+      throw error('BOT_INVALID');
+    }
+    world.webViewSeq ??= 9000;
+    const queryId = String(++world.webViewSeq);
+    return {
+      _: 'webViewResultUrl',
+      pFlags: {},
+      query_id: queryId,
+      url: world.mainWebViewUrl || 'https://shop.example/app'
+    };
+  },
+
+  'messages.prolongWebView'() {
+    return true;
+  },
+
+  'messages.getPreparedInlineMessage'({bot, id}, {world, me, error}) {
+    const botPeer = world.peerFromInput(me, bot, error);
+    const prepared = world.preparedInlineMessages?.get(`${botPeer.user_id}:${id}`) || world.preparedInlineMessages?.get(id);
+    if(!prepared) {
+      throw error('MESSAGE_ID_INVALID');
+    }
+    return {
+      _: 'messages.preparedInlineMessage',
+      query_id: String(prepared.queryId),
+      result: prepared.result,
+      peer_types: prepared.peerTypes,
+      cache_time: 300,
+      users: [world.userView(me, botPeer.user_id)]
+    };
+  },
+
+  'messages.sendInlineBotResult'(params, context) {
+    const {world, me, server, error} = context;
+    const peer = world.peerFromInput(me, params.peer, error);
+    const prepared = [...(world.preparedInlineMessages?.values() || [])].find((item) =>
+      String(item.queryId) === String(params.query_id) && item.result.id === params.id
+    );
+    if(!prepared) {
+      throw error('QUERY_ID_INVALID');
+    }
+    const text = prepared.result.send_message?.message || prepared.result.title || '';
+    const sent = world.send(me, peer, {text});
+    params.pFlags?.clear_draft && world.saveDraft(me, peer, {});
+    const message = world.messageView(me, sent.message);
+    return server.updates(me, [
+      {_: 'updateMessageID', id: message.id, random_id: params.random_id},
+      {_: 'updateNewMessage', message: sent.message, pts: sent.pts, pts_count: 1}
+    ]);
   }
 };
