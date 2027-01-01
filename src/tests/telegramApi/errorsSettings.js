@@ -1,5 +1,11 @@
 /** Documented errors of the settings, privacy, notifications, business and bot methods (core.telegram.org/api/errors). */
 export const SETTINGS_ERRORS = {
+  'bots.getPreviewMedias': {BOT_INVALID: 400},
+  'bots.getPreviewInfo': {BOT_INVALID: 400},
+  'bots.addPreviewMedia': {BOT_INVALID: 400},
+  'bots.editPreviewMedia': {BOT_INVALID: 400},
+  'bots.deletePreviewMedia': {BOT_INVALID: 400},
+  'bots.reorderPreviewMedias': {BOT_INVALID: 400},
   'bots.canSendMessage': {BOT_INVALID: 400},
   'bots.allowSendMessage': {BOT_INVALID: 400},
   'account.changeAuthorizationSettings': {HASH_INVALID: 400},

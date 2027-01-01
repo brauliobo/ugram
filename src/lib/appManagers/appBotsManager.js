@@ -1,9 +1,17 @@
+import {buildUploadedInputMedia} from '@appManagers/messages/shared';
+import {makeMessageMediaInput} from '@appManagers/utils/messages/makeMessageMediaInput';
+import getPhotoMediaInput from '@appManagers/utils/photos/getPhotoMediaInput';
+import getDocumentMediaInput from '@appManagers/utils/docs/getDocumentMediaInput';
 import { getDatabaseState } from '@config/databases/state';
 import AppStorage from '@lib/storage';
 import { AppManager } from '@appManagers/manager';
 import { getFloodWaitTime } from './utils/getFloodWaitTime';
 const DEVICE_STORAGE_QUOTA_SIZE = 5 * 1024 * 1024; // 5 MB
 const DEVICE_STORAGE_QUOTA_KEYS = 10;
+function previewInput({video, file}) {
+    return video ? getDocumentMediaInput(file) : getPhotoMediaInput(file);
+}
+
 export default class AppBotsManager extends AppManager {
     after() {
         this.webAppStorage = new AppStorage(getDatabaseState(this.getAccountNumber()), 'webapp');
@@ -174,7 +182,9 @@ export default class AppBotsManager extends AppManager {
         } else if (media?._ === 'messageMediaPhoto') {
             media.photo = this.appPhotosManager.savePhoto(media.photo, {type: 'botPreviewMedia'});
         }
-        return previewMedia;
+        const video = media._ === 'messageMediaDocument';
+        const file = video ? media.document : media.photo;
+        return {video, file, key: (video ? 'video-' : 'photo-') + file.id};
     }
     getBotPreviewInfo(botId, langCode = '') {
         return this.apiManager.invokeApiSingleProcess({
@@ -183,21 +193,35 @@ export default class AppBotsManager extends AppManager {
                 bot: this.appUsersManager.getUserInput(botId),
                 lang_code: langCode
             },
-            processResult: (result) => {
-                (result.media || []).forEach((item) => this.savePreviewMedia(item));
-                return result;
-            }
+            processResult: async(result) => ({
+                items: result.media.map((item) => this.savePreviewMedia(item)),
+                languages: result.lang_codes,
+                limit: (await this.apiManager.getAppConfig()).bot_preview_medias_max ?? 10
+            })
         });
     }
     getBotPreviewMedias(botId) {
         return this.apiManager.invokeApiSingleProcess({
             method: 'bots.getPreviewMedias',
             params: {bot: this.appUsersManager.getUserInput(botId)},
-            processResult: (result) => {
-                result.forEach((item) => this.savePreviewMedia(item));
-                return result;
-            }
+            processResult: (result) => ({items: result.map((item) => this.savePreviewMedia(item))})
         });
+    }
+    async saveBotPreview({botId, language, file, video, previous}) {
+        const inputFile = await this.apiFileManager.upload({file});
+        const uploaded = await this.apiManager.invokeApi('messages.uploadMedia', {
+            peer: this.appPeersManager.getInputPeerById(botId.toPeerId()),
+            media: buildUploadedInputMedia({
+                attachType: video ? 'video' : 'photo',
+                inputFile,
+                fileType: file.type,
+                attributes: video && [{_: 'documentAttributeVideo', pFlags: {supports_streaming: true}, ...video}]
+            })
+        });
+        const media = makeMessageMediaInput(uploaded);
+        return previous ?
+            this.editBotPreviewMedia({botId, langCode: language, media: previewInput(previous), newMedia: media}) :
+            this.addBotPreviewMedia({botId, langCode: language, media});
     }
     addBotPreviewMedia({botId, langCode = '', media} = {}) {
         return this.apiManager.invokeApiSingleProcess({
@@ -222,23 +246,23 @@ export default class AppBotsManager extends AppManager {
             processResult: (result) => this.savePreviewMedia(result)
         });
     }
-    deleteBotPreviewMedia({botId, langCode = '', media} = {}) {
+    deleteBotPreviewMedia({botId, language, items}) {
         return this.apiManager.invokeApiSingleProcess({
             method: 'bots.deletePreviewMedia',
             params: {
                 bot: this.appUsersManager.getUserInput(botId),
-                lang_code: langCode,
-                media
+                lang_code: language,
+                media: items.map(previewInput)
             }
         });
     }
-    reorderBotPreviewMedias({botId, langCode = '', order} = {}) {
+    reorderBotPreviewMedias({botId, language, items}) {
         return this.apiManager.invokeApiSingleProcess({
             method: 'bots.reorderPreviewMedias',
             params: {
                 bot: this.appUsersManager.getUserInput(botId),
-                lang_code: langCode,
-                order
+                lang_code: language,
+                order: items.map(previewInput)
             }
         });
     }
