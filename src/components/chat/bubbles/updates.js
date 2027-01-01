@@ -58,6 +58,8 @@ export const BubblesUpdatesMixin = {
                         this.chat.getMessage(fullMid),
                         replyMid && backend.messages.getMessageByPeer(replyToPeerId, replyMid)
                     ]);
+                    if(!message)
+                        return;
                     callbacks.push(async() => {
                         const promise = MessageRender.setReply({
                             chat: this.chat,
