@@ -67,13 +67,13 @@ export const SHARED_MEDIA_TAB = '#column-right .shared-media-container.active';
 
 /** Closes the active right-sidebar tab `tabSelector` via its back/close button. */
 export async function closeSidebarTab(user, tabSelector) {
-  await user.gone('#column-right .tabs-tab.active.from');
+  await user.gone('#column-right .sidebar-slider-item.tabs-tab.active.from');
   const target = await user.see(tabSelector);
-  const activeTab = await user.see('#column-right .tabs-tab.active');
+  const activeTab = await user.see('#column-right .sidebar-slider-item.tabs-tab.active');
   if(activeTab !== target && !activeTab.contains(target)) {
     throw new Error(`Expected active right-sidebar tab to match ${tabSelector}`);
   }
-  await user.click('#column-right .tabs-tab.active .sidebar-close-button');
+  await user.click('#column-right .sidebar-slider-item.tabs-tab.active .sidebar-close-button');
   await user.gone(tabSelector);
 }
 
