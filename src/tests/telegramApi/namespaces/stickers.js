@@ -27,6 +27,30 @@ export default {
     };
   },
 
+  'messages.saveRecentSticker'({id, pFlags}, {world, me, server}) {
+    const docId = id?.id;
+    if(docId !== undefined) {
+      stickersOf(world).saveRecent(docId, !!pFlags?.unsave);
+      world.publish(me, {_: 'updateRecentStickers'});
+    }
+    return true;
+  },
+
+  'messages.clearRecentStickers'(params, {world, me}) {
+    stickersOf(world).clearRecent();
+    world.publish(me, {_: 'updateRecentStickers'});
+    return true;
+  },
+
+  'messages.faveSticker'({id, unfave}, {world, me}) {
+    const docId = id?.id;
+    if(docId !== undefined) {
+      stickersOf(world).fave(docId, !!unfave);
+      world.publish(me, {_: 'updateFavedStickers'});
+    }
+    return true;
+  },
+
   'messages.getStickerSet'({stickerset}, {world, error}) {
     const custom = stickersOf(world).getByInput(stickerset);
     if(custom) {
@@ -65,6 +89,21 @@ export default {
     return {_: 'messages.foundStickers', pFlags: {}, hash: stickers.length, stickers};
   },
 
+  'messages.searchStickerSets'({q = ''}, {world}) {
+    const sets = stickersOf(world).searchSets(q, {emojis: false});
+    return {_: 'messages.foundStickerSets', hash: sets.length, sets};
+  },
+
+  'messages.searchEmojiStickerSets'({q = ''}, {world}) {
+    const sets = stickersOf(world).searchSets(q, {emojis: true});
+    return {_: 'messages.foundStickerSets', hash: sets.length, sets};
+  },
+
+  'messages.searchCustomEmoji'({emoticon = ''}, {world}) {
+    const document_id = stickersOf(world).searchCustomEmojis(emoticon);
+    return {_: 'emojiList', hash: document_id.length, document_id};
+  },
+
   'messages.getCustomEmojiDocuments'({document_id}, {world}) {
     const stickers = stickersOf(world);
     return document_id.map((id) => world.files.files.get(Number(id))?.document ?? stickers.findDocument(id) ?? world.files.customEmoji(id));
@@ -75,16 +114,65 @@ export default {
     return {_: 'messages.allStickers', hash: sets.length, sets};
   },
 
-  'messages.getEmojiKeywords'({lang_code}) {
-    return {_: 'emojiKeywordsDifference', lang_code, from_version: 0, version: 1, keywords: []};
+  'messages.getFeaturedStickers'(params, {world}) {
+    const sets = stickersOf(world).featuredSets({emojis: false});
+    return {_: 'messages.featuredStickers', pFlags: {}, hash: sets.length, count: sets.length, sets, unread: []};
   },
 
-  'messages.getFavedStickers'() {
-    return {_: 'messages.favedStickers', hash: 0, packs: [], stickers: []};
+  'messages.getFeaturedEmojiStickers'(params, {world}) {
+    const sets = stickersOf(world).featuredSets({emojis: true});
+    return {_: 'messages.featuredStickers', pFlags: {}, hash: sets.length, count: sets.length, sets, unread: []};
   },
 
-  'messages.getSavedGifs'() {
-    return {_: 'messages.savedGifs', hash: 0, gifs: []};
+  'messages.readFeaturedStickers'() {
+    return true;
+  },
+
+  'messages.getEmojiGroups'(params, {world}) {
+    const groups = stickersOf(world).emojiGroupDefs;
+    return {_: 'messages.emojiGroups', hash: groups.length, groups};
+  },
+
+  'messages.getEmojiStickerGroups'(params, {world}) {
+    const groups = stickersOf(world).emojiGroupDefs;
+    return {_: 'messages.emojiGroups', hash: groups.length, groups};
+  },
+
+  'messages.getEmojiURL'({lang_code}) {
+    return {_: 'emojiURL', url: `https://example.com/emoji/${lang_code}`};
+  },
+
+  'messages.getEmojiKeywords'({lang_code}, {world}) {
+    const keywords = stickersOf(world).emojiKeywords();
+    return {_: 'emojiKeywordsDifference', lang_code, from_version: 0, version: 1, keywords};
+  },
+
+  'messages.getEmojiKeywordsDifference'({lang_code, from_version = 0}, {world}) {
+    const keywords = from_version === 0 ? stickersOf(world).emojiKeywords() : [];
+    return {_: 'emojiKeywordsDifference', lang_code, from_version, version: Math.max(1, from_version), keywords};
+  },
+
+  'messages.getEmojiKeywordsLanguages'() {
+    return [{_: 'emojiLanguage', lang_code: 'en'}];
+  },
+
+  'messages.getFavedStickers'(params, {world}) {
+    const stickers = stickersOf(world).favedStickers();
+    return {_: 'messages.favedStickers', hash: stickers.length, packs: [], stickers};
+  },
+
+  'messages.getSavedGifs'(params, {world}) {
+    const gifs = stickersOf(world).savedGifs();
+    return {_: 'messages.savedGifs', hash: gifs.length, gifs};
+  },
+
+  'messages.saveGif'({id, unsave}, {world, me}) {
+    const docId = id?.id;
+    if(docId !== undefined) {
+      stickersOf(world).saveGif(docId, !!unsave);
+      world.publish(me, {_: 'updateSavedGifs'});
+    }
+    return true;
   },
 
   'messages.getSavedReactionTags'() {
@@ -93,17 +181,5 @@ export default {
 
   'messages.getAttachMenuBots'() {
     return {_: 'attachMenuBots', hash: 0, bots: [], users: []};
-  },
-
-  'messages.getEmojiGroups'() {
-    return {_: 'messages.emojiGroups', hash: 0, groups: []};
-  },
-
-  'messages.getEmojiStickerGroups'() {
-    return {_: 'messages.emojiGroups', hash: 0, groups: []};
-  },
-
-  'messages.getFeaturedStickers'() {
-    return {_: 'messages.featuredStickers', pFlags: {}, hash: 0, count: 0, sets: [], unread: []};
   }
 };

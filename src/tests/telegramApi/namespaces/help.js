@@ -48,6 +48,7 @@ export default {
       me_url_prefix: 'https://t.me/',
       caption_length_max: 1024,
       message_length_max: 4096,
+      gif_search_username: 'gif',
       webfile_dc_id: DC_ID
     };
   },
@@ -67,6 +68,10 @@ export default {
   'help.getAppConfig'(params, {world}) {
     const entries = {
       stargifts_pinned_to_top_limit: 6,
+      stickers_faved_limit_default: 5,
+      stickers_faved_limit_premium: 10,
+      saved_gifs_limit_default: 200,
+      saved_gifs_limit_premium: 400,
       dialog_filters_enabled: true,
       dialog_filters_limit_default: 10,
       dialog_filters_limit_premium: 30,

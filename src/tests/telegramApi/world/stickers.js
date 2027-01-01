@@ -14,11 +14,147 @@ export class StickerStore {
   archivedIds = new Set();
   recentIds = [];
   favedIds = [];
-  savedGifs = [];
+  gifs = [];
+  savedGifIds = [];
+  emojiGroupDefs = [];
+  extraCustomEmojis = new Map();
+  emojiKeywordMap = new Map();
   nextSetId = 500001;
 
   constructor(world) {
     this.world = world;
+  }
+
+  addGif({keywords = ['happy'], saved = false, width = 120, height = 90} = {}) {
+    let gifBot = [...this.world.users.values()].find((u) => (u.username || '').toLowerCase() === 'gif');
+    if(!gifBot) {
+      gifBot = this.world.addUser({firstName: 'Tenor', username: 'gif', bot: true});
+    }
+    if(!this._gifInlineHooked) {
+      this._gifInlineHooked = true;
+      const prevInlineBotResults = this.world.inlineBotResults;
+      this.world.inlineBotResults = (params) => {
+        if(params.botId === gifBot.id) {
+          const docs = this.searchGifs(params.query);
+          return {
+            results: docs.map((document) => ({
+              _: 'botInlineMediaResult',
+              pFlags: {},
+              id: `gif_${document.id}`,
+              type: 'gif',
+              document,
+              send_message: {_: 'botInlineMessageMediaAuto', pFlags: {}, message: ''}
+            }))
+          };
+        }
+        return prevInlineBotResults?.(params);
+      };
+    }
+    const doc = mediaOf(this.world).gif({width, height});
+    this.gifs.push({doc, keywords});
+    if(saved) {
+      this.savedGifIds.unshift(String(doc.id));
+    }
+    return doc;
+  }
+
+  addEmojiGroup({title = 'Mood', emoticons = ['😀']} = {}) {
+    const doc = mediaOf(this.world).registerDocument({
+      mimeType: 'image/webp',
+      bytes: makeWebp({width: 64, height: 64}),
+      width: 64,
+      height: 64,
+      thumb: true,
+      stripped: true,
+      attributes: [
+        {_: 'documentAttributeImageSize', w: 64, h: 64},
+        {_: 'documentAttributeFilename', file_name: 'emoji_group.webp'},
+        {_: 'documentAttributeCustomEmoji', pFlags: {}, alt: emoticons[0] || '😀', stickerset: {_: 'inputStickerSetEmpty'}}
+      ]
+    });
+    this.extraCustomEmojis.set(String(doc.id), doc);
+    const group = {_: 'emojiGroup', title, icon_emoji_id: String(doc.id), emoticons};
+    this.emojiGroupDefs.push(group);
+    return group;
+  }
+
+  fave(id, unfave = false) {
+    const target = String(id);
+    this.favedIds = this.favedIds.filter((entry) => entry !== target);
+    if(!unfave) {
+      this.favedIds.unshift(target);
+    }
+  }
+
+  saveRecent(id, unsave = false) {
+    const target = String(id);
+    this.recentIds = this.recentIds.filter((entry) => entry !== target);
+    if(!unsave) {
+      this.recentIds.unshift(target);
+    }
+  }
+
+  clearRecent() {
+    this.recentIds = [];
+  }
+
+  saveGif(id, unsave = false) {
+    const target = String(id);
+    this.savedGifIds = this.savedGifIds.filter((entry) => entry !== target);
+    if(!unsave) {
+      this.savedGifIds.unshift(target);
+    }
+  }
+
+  favedStickers() {
+    return this.favedIds.map((id) => this.findDocument(id)).filter(Boolean);
+  }
+
+  savedGifs() {
+    return this.savedGifIds
+      .map((id) => this.gifs.find((g) => String(g.doc.id) === id)?.doc ?? mediaOf(this.world).documents.get(id)?.meta)
+      .filter(Boolean);
+  }
+
+  searchGifs(query = '') {
+    const q = query.trim().toLowerCase();
+    return this.gifs
+      .filter(({keywords}) => !q || keywords.some((kw) => kw.toLowerCase().includes(q) || q.includes(kw.toLowerCase())))
+      .map(({doc}) => doc);
+  }
+
+  featuredSets({emojis = false} = {}) {
+    return [...this.sets.values()]
+      .filter((entry) => !this.installedIds.includes(entry.set.id) && !this.archivedIds.has(entry.set.id))
+      .filter((entry) => Boolean(entry.set.pFlags?.emojis) === emojis)
+      .map((entry) => ({_: 'stickerSetCovered', set: entry.set, cover: entry.documents[0]}))
+      .filter((c) => Boolean(c.cover));
+  }
+
+  searchSets(q = '', {emojis = false} = {}) {
+    const query = q.trim().toLowerCase();
+    return [...this.sets.values()]
+      .filter((entry) => Boolean(entry.set.pFlags?.emojis) === emojis)
+      .filter((entry) => !query || entry.set.title.toLowerCase().includes(query) || entry.set.short_name.toLowerCase().includes(query))
+      .map((entry) => ({_: 'stickerSetCovered', set: entry.set, cover: entry.documents[0]}))
+      .filter((c) => Boolean(c.cover));
+  }
+
+  searchCustomEmojis(emoticon = '') {
+    const needle = emoticon.trim();
+    const ids = [];
+    for(const entry of this.sets.values()) {
+      if(!entry.set.pFlags?.emojis) {
+        continue;
+      }
+      for(const doc of entry.documents) {
+        const attr = doc.attributes?.find((a) => a._ === 'documentAttributeCustomEmoji');
+        if(!needle || (attr?.alt && needle.includes(attr.alt))) {
+          ids.push(doc.id);
+        }
+      }
+    }
+    return ids;
   }
 
   addSet({
@@ -73,6 +209,16 @@ export class StickerStore {
 
       if(item.keywords?.length) {
         keywords.push({_: 'stickerKeyword', document_id: doc.id, keyword: item.keywords});
+        for(const kw of item.keywords) {
+          const normalized = kw.trim().toLowerCase();
+          if(!normalized) continue;
+          let set = this.emojiKeywordMap.get(normalized);
+          if(!set) {
+            set = new Set();
+            this.emojiKeywordMap.set(normalized, set);
+          }
+          set.add(alt);
+        }
       }
     }
 
@@ -148,6 +294,9 @@ export class StickerStore {
 
   findDocument(id) {
     const target = String(id);
+    if(this.extraCustomEmojis.has(target)) {
+      return this.extraCustomEmojis.get(target);
+    }
     for(const entry of this.sets.values()) {
       const doc = entry.documents.find((d) => String(d.id) === target);
       if(doc) {
@@ -159,6 +308,14 @@ export class StickerStore {
 
   recentStickers() {
     return this.recentIds.map((id) => this.findDocument(id)).filter(Boolean);
+  }
+
+  emojiKeywords() {
+    return [...this.emojiKeywordMap.entries()].map(([keyword, set]) => ({
+      _: 'emojiKeyword',
+      keyword,
+      emoticons: [...set]
+    }));
   }
 
   searchStickers({q = '', emoticon = ''} = {}) {
@@ -173,7 +330,7 @@ export class StickerStore {
         const attr = doc.attributes?.find((a) => a._ === 'documentAttributeSticker');
         const alt = attr?.alt || '';
         const kws = kwById.get(String(doc.id)) || [];
-        const matchesEmoticon = !emoticon || alt === emoticon;
+        const matchesEmoticon = !emoticon || (alt && (emoticon === alt || emoticon.includes(alt)));
         const matchesQuery = !query ||
           alt.includes(query) ||
           entry.set.title.toLowerCase().includes(query) ||
