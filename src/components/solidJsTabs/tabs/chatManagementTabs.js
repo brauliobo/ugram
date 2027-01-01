@@ -395,9 +395,7 @@ export const AppEditChatTab = scaffoldVueTab({
         openReactions: (chatId) => this.slider.createTab(AppChatReactionsTab).open({chatId})
       },
       onDelete: async() => {
-        PopupElement.createPopup(PopupDeleteDialog, payload.chatId.toPeerId(true), undefined, (promise) => {
-          promise.then(() => this.close());
-        });
+        PopupElement.createPopup(PopupDeleteDialog, payload.chatId.toPeerId(true), undefined, () => this.close());
       }
     };
   }

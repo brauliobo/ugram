@@ -144,9 +144,7 @@ export function openEditPeerModal({chatId, slider} = {}) {
       navigation: createPeerNavigation(slider),
       pickPhoto: pickPeerPhoto,
       onDelete: ({chatId: deleteChatId, close: closeModal}) => {
-        PopupElement.createPopup(PopupDeleteDialog, deleteChatId.toPeerId(true), undefined, (promise) => {
-          promise.then(() => closeModal());
-        });
+        PopupElement.createPopup(PopupDeleteDialog, deleteChatId.toPeerId(true), undefined, () => closeModal());
       },
       onClose: close
     })

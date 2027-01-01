@@ -60,7 +60,7 @@ export default class PopupDeleteDialog {
         await backend.chats.leave(chatId.toPeerId(true));
       }
       if(flush) await backend.messages.flushHistory({peerId});
-      onSelect?.(Promise.resolve());
+      onSelect?.();
       return true;
     };
     const callbackDelete = async(event, checked) => {
@@ -89,7 +89,7 @@ export default class PopupDeleteDialog {
       } else {
         return callbackLeave(event, checked);
       }
-      onSelect?.(Promise.resolve());
+      onSelect?.();
       return true;
     };
 

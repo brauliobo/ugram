@@ -165,9 +165,7 @@ export class GroupForumTab extends ForumTab {
                     danger: true,
                     text: 'LeaveMegaMenu',
                     onClick: () => {
-                        PopupElement.createPopup(PopupDeleteDialog, this.peerId, undefined, (promise) => {
-                            this._close();
-                        });
+                        PopupElement.createPopup(PopupDeleteDialog, this.peerId, undefined, () => this._close());
                     },
                     separator: true,
                     verify: async() => { return !!(await backend.messages.getDialogOnly(this.peerId)); }
