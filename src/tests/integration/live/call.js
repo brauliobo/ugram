@@ -12,12 +12,22 @@ export async function withBob(history) {
   return {...app, bobPhone: new CallPeer(app.server, app.bob)};
 }
 
+/** A finished call in the history of both sides, as the server records it. */
+export function pastCall(world, from, to, {duration, reason = 'Hangup', video}) {
+  const call_id = '' + world.account(from.id).messages.length + 1;
+  const action = {_: 'messageActionPhoneCall', pFlags: video ? {video: true} : {}, call_id, reason: {_: `phoneCallDiscardReason${reason}`}, duration};
+  world.send(from.id, peerUser(to), {action});
+}
+
+export async function openCallsTab(user) {
+  await user.click('[data-navigation-id="calls"]');
+}
+
 /** As `withBob`, with an earlier call from Bob in the open chat, which Alice can click to call back. */
 export async function chatWithPastCall(prepare) {
   const app = await withBob((world, alice, bob) => {
     prepare?.(bob);
-    const action = {_: 'messageActionPhoneCall', pFlags: {}, call_id: '1', reason: {_: 'phoneCallDiscardReasonHangup'}, duration: 65};
-    world.send(bob.id, peerUser(alice), {action});
+    pastCall(world, bob, alice, {duration: 65});
   });
   await openChat(app.user, 'Bob');
   return app;

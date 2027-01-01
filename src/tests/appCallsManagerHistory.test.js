@@ -34,12 +34,4 @@ describe('AppCallsManager call history', () => {
     expect(manager.apiManager.invokeApiSingle).toHaveBeenCalledWith('messages.search', expect.objectContaining({offset_id: 100, limit: 20}), {noErrorBox: true});
     expect(manager.appPeersManager.saveApiPeers).toHaveBeenCalledWith(result);
   });
-
-  it('ends concrete and empty history responses deterministically', async() => {
-    const complete = createManager({_: 'messages.messages', chats: [], messages: [callMessage(10)], users: []});
-    const emptySlice = createManager({_: 'messages.messagesSlice', chats: [], count: 1, messages: [], users: []});
-
-    await expect(AppCallsManager.prototype.getCallHistory.call(complete)).resolves.toMatchObject({isEnd: true, nextOffsetId: 10});
-    await expect(AppCallsManager.prototype.getCallHistory.call(emptySlice)).resolves.toEqual({messages: [], isEnd: true, nextOffsetId: undefined});
-  });
 });

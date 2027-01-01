@@ -141,31 +141,3 @@ export function mountCallsTabE2E() {
   });
   return mountCallsSurface(controller, state);
 }
-
-export function mountCallsStatesE2E() {
-  let rejectInitial;
-  let historyRequests = 0;
-  const controller = createCallsController({
-    getCallHistory: async(offsetId) => {
-      historyRequests++;
-      if(historyRequests === 1)
-        return new Promise((resolve, reject) => rejectInitial = reject);
-      if(!offsetId)
-        return {messages: [callFixtures[0]], isEnd: false, nextOffsetId: callFixtures[0].id};
-      return {messages: [], isEnd: true};
-    },
-    pickContact: showRecipientPicker,
-    startCall: () => {}
-  });
-  const state = {failInitialLoad: () => rejectInitial(new Error('offline'))};
-  Object.defineProperty(state, 'historyRequests', {get: () => historyRequests});
-  return mountCallsSurface(controller, state);
-}
-
-export function mountEmptyCallsE2E() {
-  return mountCallsSurface(createCallsController({
-    getCallHistory: async() => ({messages: [], isEnd: true}),
-    pickContact: showRecipientPicker,
-    startCall: () => {}
-  }));
-}

@@ -47,29 +47,3 @@ test('renders deterministic call history and completes redial and create-call fl
     await expect(page.locator('.calls-tab-e2e-host')).toHaveCount(0);
     expect(runtimeErrors).toEqual([]);
 });
-
-test('renders retryable loading, pagination, and empty states', async({page, runtimeErrors}) => {
-    await page.goto('/?vueSmoke=1', {waitUntil: 'domcontentloaded'});
-    await page.evaluate(async(modulePath) => {
-        const {mountCallsStatesE2E} = await import(modulePath);
-        mountCallsStatesE2E();
-    }, '/src/components/sidebarLeft/tabs/callsE2eHarness.js');
-    await expect(page.getByTestId('calls-loading')).toBeVisible();
-    await page.evaluate(() => window.__callsTabVueE2E.failInitialLoad());
-    await expect(page.getByTestId('calls-error')).toBeVisible();
-    await page.getByRole('button', {name: 'Try again'}).click();
-    await expect(page.getByTestId('call-row')).toHaveCount(1);
-    await expect(page.getByTestId('calls-load-more')).toBeVisible();
-    await page.getByTestId('calls-load-more').click();
-    await expect(page.getByTestId('calls-load-more')).toHaveCount(0);
-    await expect.poll(() => page.evaluate(() => window.__callsTabVueE2E.historyRequests)).toBe(3);
-    await page.evaluate(() => window.__callsTabVueE2E.destroy());
-
-    await page.evaluate(async(modulePath) => {
-        const {mountEmptyCallsE2E} = await import(modulePath);
-        mountEmptyCallsE2E();
-    }, '/src/components/sidebarLeft/tabs/callsE2eHarness.js');
-    await expect(page.getByTestId('calls-empty')).toBeVisible();
-    await page.evaluate(() => window.__callsTabVueE2E.destroy());
-    expect(runtimeErrors).toEqual([]);
-});
