@@ -117,7 +117,10 @@ export default {
     const dates = [];
     for(const memberId of chat.members) {
       if(memberId === me) continue;
-      if(world.dialogState(memberId, target).readInbox >= msg_id) {
+      const memberMsgId = world.isChannel(target) ?
+        msg_id :
+        world.account(memberId).messages.find((m) => m.uid === message.uid)?.id;
+      if(memberMsgId !== undefined && world.dialogState(memberId, target).readInbox >= memberMsgId) {
         dates.push({_: 'readParticipantDate', user_id: memberId, date: message.date + 1});
       }
     }
