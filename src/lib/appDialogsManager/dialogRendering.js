@@ -493,7 +493,7 @@ export const dialogRenderingMethods = {
       const hasPollVotesBadge = isSaved || isMonoforumThread ? false : !!backend.model.dialog.unreadPollVotesCount(dialog);
       // * a bot's main mini app opens right from its row in the chat list, as in the official apps -
       // * where the row has nothing unread to show in its place
-      dialogElement.hasBotMainApp = peerId.isUser() && backend.model.peer.isBotHasMainApp(backend.users.peekUser(peerId.toUserId()));
+      dialogElement.hasBotMainApp = peerId.isUser() && backend.model.peer.isBotHasMainApp(backend.peers.peek(peerId));
       const hasBotAppButton = !!dialogElement.isMainList &&
         dialogElement.hasBotMainApp &&
         !hasUnreadBadge &&
@@ -647,7 +647,7 @@ export const dialogRenderingMethods = {
       }
       if(peerId !== backend.session.peekMyId() && isUser) {
         const userId = peerId.toUserId();
-        const cachedUser = backend.users.peekUser(userId);
+        const cachedUser = backend.peers.peek(peerId);
         if(cachedUser) {
           const isRegular = !backend.model.peer.isBot(cachedUser) &&
             !backend.model.peer.isSupport(cachedUser) &&

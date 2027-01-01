@@ -5,6 +5,7 @@ export const peersContract = defineDomainContract({
   methods: {
     canManageDirectMessages: query({feature: 'core'}),
     canPinMessage: query({feature: 'core'}),
+    get: query({feature: 'core'}),
     getDeleteButtonText: query({feature: 'core'}),
     getDialogType: query({feature: 'core'}),
     getPeer: query({feature: 'core'}),
@@ -26,6 +27,7 @@ export const peersContract = defineDomainContract({
     isRegularUser: query({feature: 'core'}),
     isSavedDialog: query({feature: 'core'}),
     noForwards: query({feature: 'core'}),
+    peek: peek({feature: 'core'}),
     peekAll: peek({feature: 'core'}),
     peekCanManageBotforumTopics: peek({feature: 'core'}),
     peekCanManageDirectMessages: peek({feature: 'core'}),

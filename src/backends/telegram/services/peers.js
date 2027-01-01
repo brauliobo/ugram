@@ -3,6 +3,7 @@ import {createManagerService, requireTelegramProxy, subscribeTelegramMirror} fro
 export const peersBindings = Object.freeze({
   canManageDirectMessages: ['appPeersManager', 'canManageDirectMessages'],
   canPinMessage: ['appPeersManager', 'canPinMessage'],
+  get: ['appPeersManager', 'getPeer'],
   getDeleteButtonText: ['appPeersManager', 'getDeleteButtonText'],
   getDialogType: ['appPeersManager', 'getDialogType'],
   getPeer: ['appPeersManager', 'getPeer'],
@@ -31,6 +32,7 @@ export const peersBindings = Object.freeze({
 export function createPeersService(context) {
   const service = createManagerService(peersBindings, context);
   return Object.assign(service, {
+    peek: (peerId) => requireTelegramProxy('peers.peek').getPeer(peerId),
     peekAll: () => requireTelegramProxy('peers.peekAll').mirrors.peers,
     peekCanManageBotforumTopics: (peerId) => requireTelegramProxy('peers.peekCanManageBotforumTopics').canManageBotforumTopics(peerId),
     peekCanManageDirectMessages: (peerId) => requireTelegramProxy('peers.peekCanManageDirectMessages').canManageDirectMessages(peerId),

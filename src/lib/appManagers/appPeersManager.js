@@ -76,6 +76,9 @@ export class AppPeersManager extends AppManager {
         return getPeerActiveUsernames(peer);
     }
     getPeer(peerId) {
+        if (!peerId) {
+            return undefined;
+        }
         return peerId.isUser() ?
             this.appUsersManager.getUser(peerId.toUserId()) :
             this.appChatsManager.getChat(peerId.toChatId());

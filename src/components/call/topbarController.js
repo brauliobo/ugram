@@ -29,7 +29,7 @@ const emptySnapshot = () => ({
 async function loadPeerTitle(peerId) {
   const isUser = peerId.isUser();
   const peer = isUser ?
-    await backend.users.getUser(peerId.toUserId()) :
+    await backend.peers.get(peerId) :
     await backend.chats.getChat(peerId.toChatId());
   return getPeerDisplayName(peer, {includeUsername: isUser});
 }

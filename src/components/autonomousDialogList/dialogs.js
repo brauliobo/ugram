@@ -120,7 +120,7 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
             // * the row offers its bot's main mini app only while the bot has one (setUnreadMessages)
             if(
                 dialogElement.hasBotMainApp !== undefined &&
-                dialogElement.hasBotMainApp !== backend.model.peer.isBotHasMainApp(backend.users.peekUser(userId))
+                dialogElement.hasBotMainApp !== backend.model.peer.isBotHasMainApp(backend.peers.peek(peerId))
             ) {
                 backend.messages.getDialogOnly(peerId).then((dialog) => {
                     if(dialog) this.appDialogsManager.setUnreadMessagesN({dialog, dialogElement});

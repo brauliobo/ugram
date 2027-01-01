@@ -43,7 +43,7 @@ export async function loadEditContactData(peerId) {
   const [isContact, phonePrivacy, user, fullUser] = await Promise.all([
     backend.users.isContact(userId),
     backend.privacy.getRule('inputPrivacyKeyPhoneNumber'),
-    backend.users.getUser(userId),
+    backend.peers.get(peerId),
     backend.profile.getFull({peerId})
   ]);
   const isNew = !isContact;
@@ -138,7 +138,7 @@ export function createEditContactController(options) {
     async refreshUser() {
       if(disposed)
         return;
-      return backend.users.getUser(options.data.userId);
+      return backend.peers.get(options.data.peerId);
     },
     dispose() {
       disposed = true;

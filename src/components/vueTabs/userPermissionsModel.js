@@ -530,7 +530,7 @@ export function createUserPermissionsController(options) {
             backend.chats.getChat(payload.chatId),
             backend.chats.isChannel(payload.chatId),
             backend.peers.isAnyGroup(payload.chatId.toPeerId(true)),
-            backend.users.getUser(payload.userId)
+            backend.peers.get(payload.userId.toPeerId(false))
         ]);
         if (disposed)
             return;
@@ -627,7 +627,7 @@ export function createUserPermissionsController(options) {
         }
         community = loadedCommunity;
         const userId = payload.participantId.toUserId();
-        const user = await backend.users.getUser(userId);
+        const user = await backend.peers.get(payload.participantId);
         if (disposed)
             return;
         chat = community;

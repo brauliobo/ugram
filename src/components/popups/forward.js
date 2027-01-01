@@ -200,7 +200,7 @@ export default async function showForwardPopup(peerIdMids, _onSelect, noTopics, 
         if(!(await backend.users.isUserOnlineVisible(peerId.toUserId()))) {
           return false;
         }
-        const user = await backend.users.getUser(peerId.toUserId());
+        const user = await backend.peers.get(peerId);
         if(backend.model.peer.isBot(user)) return false;
         return backend.model.peer.statusKind(user?.status) !== PeerStatusKind.ONLINE;
       },

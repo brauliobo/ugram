@@ -52,7 +52,7 @@ export class BotforumTab extends ForumTab {
           if(this.peerId !== userId.toPeerId()) {
             return;
           }
-          const user = backend.users.peekUser(userId);
+          const user = backend.peers.peek(userId.toPeerId(false));
           if(backend.model.peer.isUser(user) && !backend.model.peer.isBotForumView(user)) {
             appDialogsManager.toggleForumTab(undefined, this);
           }

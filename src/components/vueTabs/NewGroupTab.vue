@@ -149,7 +149,7 @@ async function submit() {
 
 async function loadMembers() {
   try {
-    members.value = await Promise.all(peerIds.map((peerId) => backend.users.getUser(peerId.toUserId())));
+    members.value = await Promise.all(peerIds.map((peerId) => backend.peers.get(peerId)));
     if(props.payload.title || !members.value.length || members.value.length >= 5)
       return;
     const self = await backend.users.getSelf();

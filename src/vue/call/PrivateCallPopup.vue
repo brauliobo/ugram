@@ -54,7 +54,7 @@ function syncVideos() {
 }
 
 async function loadTitle() {
-  const user = await backend.users.getUser(props.instance.interlocutorUserId);
+  const user = await backend.peers.get(props.instance.interlocutorUserId.toPeerId(false));
   if(!user) {
     title.value = String(peerId);
     return;

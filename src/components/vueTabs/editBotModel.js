@@ -5,7 +5,7 @@ export async function loadEditBotData(payload) {
   const botId = payload.peerId.toUserId();
   const [bioMaxLength, user, botInfo, joinedCommunities] = await Promise.all([
     Promise.resolve(payload.bioMaxLength),
-    backend.users.getUser(botId),
+    backend.peers.get(payload.peerId),
     backend.bots.getInfo(botId),
     backend.communities.getJoinedCommunities().catch(() => [])
   ]);

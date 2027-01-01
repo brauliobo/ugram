@@ -178,8 +178,8 @@ export function createGroupPermissionsController(options) {
     const userId = peerId.toUserId();
     const restrictedById = restrictedByPeerId?.toUserId();
     const [user, restrictedBy] = await Promise.all([
-      users.get(userId) || backend.users.getUser(userId),
-      restrictedById ? users.get(restrictedById) || backend.users.getUser(restrictedById) : undefined
+      users.get(userId) || backend.peers.get(peerId),
+      restrictedById ? users.get(restrictedById) || backend.peers.get(restrictedByPeerId) : undefined
     ]);
     return {
       peerId,

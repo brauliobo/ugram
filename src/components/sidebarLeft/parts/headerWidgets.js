@@ -53,7 +53,7 @@ export function setupHeaderWidgets(sidebar, sidebarHeader) {
   });
 
   const wrapStatus = async(middleware) => {
-    const user = backend.users.peekUser(backend.session.peekMyId().toUserId());
+    const user = backend.peers.peek(backend.session.peekMyId());
     const emojiStatus = backend.model.peer.emojiStatus(user);
     if(!emojiStatus) {
       statusBtnIcon.replaceChildren();

@@ -276,13 +276,13 @@ function createCataloguePage() {
     const query = rawQuery.trim().toLocaleLowerCase();
     list.replaceChildren();
     peers.filter((peerId) => {
-      const peer = backend.users.peekUser(peerId.toUserId?.() || peerId);
+      const peer = backend.peers.peek(peerId);
       const names = [getUserFullName(peer), ...backend.model.peer.activeUsernames(peer)].filter(Boolean).join(' ').toLocaleLowerCase();
       return !query || names.includes(query);
     }).forEach((peerId) => {
       const button = document.createElement('button');
       button.className = 'similar-channels-channel';
-      const peer = backend.users.peekUser(peerId.toUserId?.() || peerId);
+      const peer = backend.peers.peek(peerId);
       button.textContent = getPeerDisplayName(peer, {fallback: String(peerId), includeUsername: false});
       button.addEventListener('click', async() => {
         internalLinkProcessor.processWebAppLink({type: INTERNAL_LINK_TYPE.WEB_APP, appname: '', domain: backend.model.peer.activeUsernames(peer)[0]});

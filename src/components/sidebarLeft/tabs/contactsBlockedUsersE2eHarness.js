@@ -47,7 +47,7 @@ function patchUsersService() {
     ]);
     const originalContactsList = backend.contacts.list;
     const originalIsContact = backend.users.isContact;
-    const originalGetUser = backend.users.getUser;
+    const originalGetUser = backend.peers.get;
     const originalGetUserStatusForSort = backend.users.getUserStatusForSort;
     const originalGetBlocked = backend.users.getBlocked;
     const originalSetBlocked = backend.users.setBlocked;
@@ -57,7 +57,7 @@ function patchUsersService() {
       return [users.get(11), users.get(12), users.get(13)];
     };
     backend.users.isContact = async(userId) => userId === 11 || userId === 12 || userId === 13;
-    backend.users.getUser = async(userId) => users.get(Number(userId));
+    backend.peers.get = async(userId) => users.get(Number(userId));
     backend.users.getUserStatusForSort = () => 1;
     backend.users.getBlocked = async() => ({count: 2, peerIds: [22]});
     backend.users.setBlocked = async({peerId, blocked}) => {
@@ -66,7 +66,7 @@ function patchUsersService() {
     return () => {
       backend.contacts.list = originalContactsList;
       backend.users.isContact = originalIsContact;
-      backend.users.getUser = originalGetUser;
+      backend.peers.get = originalGetUser;
       backend.users.getUserStatusForSort = originalGetUserStatusForSort;
       backend.users.getBlocked = originalGetBlocked;
       backend.users.setBlocked = originalSetBlocked;

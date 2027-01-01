@@ -192,7 +192,7 @@ async function resolveUserForAccount({
     accountNumber === currentAccount ?
       () => targetBackend.users.getSelf() :
       () => targetBackend.forAccount(accountNumber).users.getSelf(),
-    userId ? () => targetBackend.users.getUser(userId) : null,
+    userId ? () => targetBackend.peers.get(userId.toPeerId(false)) : null,
     userId ? () => apiManagerProxy?.getUser?.(userId) : null
   ];
 

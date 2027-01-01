@@ -6,7 +6,6 @@ export function createMemoryUsersService(store, _events, context) {
 
   return buildService('users', context, {
     getSelf: () => store.users.get(store.myId),
-    getUser,
     hasUser: (userId) => store.users.has(Number(userId)),
     fetchUsers: (ids = []) => ids.map((id) => getUser(id)).filter(Boolean),
     isBot: (userId) => Boolean(getUser(userId)?.flags?.bot),
@@ -31,7 +30,5 @@ export function createMemoryUsersService(store, _events, context) {
         [...store.chats.values()].find((c) => c.handle.toLowerCase() === normalized);
     },
     resolveUserRef: (userId) => makeMemoryPeerRef(Number(userId))
-  }, {
-    peekUser: (userId) => getUser(userId)
   });
 }

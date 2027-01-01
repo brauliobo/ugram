@@ -177,7 +177,7 @@ export function createChatAutomationController(options) {
         search = Object.assign(Object.assign({}, search), { searching: false, searchFinished: false, searchResults: [], unsupportedUserId: undefined, searchFailed: false });
     };
     const loadBotUsername = (userId, onlyIfEmpty) => {
-        void backend.users.getUser(userId).then((user) => {
+        void backend.peers.get(userId.toPeerId(false)).then((user) => {
             if(disposed || !isSameUserId(state.botId, userId) || (onlyIfEmpty && search.query) || !backend.model.peer.isUser(user))
                 return;
             if (user.username) {

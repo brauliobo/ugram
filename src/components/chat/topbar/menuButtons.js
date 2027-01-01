@@ -203,7 +203,7 @@ export function buildTopbarMenuButtons(topbar) {
         appImManager: topbar.chat.appImManager
       });
     },
-    verify: async() => backend.session.peekMyId() !== topbar.peerId && topbar.peerId.isUser() && (await backend.peers.isContact(topbar.peerId)) && !!(await backend.users.getUser(topbar.peerId.toUserId())).phone
+    verify: async() => backend.session.peekMyId() !== topbar.peerId && topbar.peerId.isUser() && (await backend.peers.isContact(topbar.peerId)) && !!(await backend.peers.get(topbar.peerId)).phone
   }, {
     icon: 'gift',
     text: 'Chat.Menu.SendGift',

@@ -76,7 +76,7 @@ export async function processDialogElementForReaction({
     fragment.append(status, time);
     replaceContent(dom.lastMessageSpan, fragment);
   } else if(peerId.isUser()) {
-    const user = await backend.users.getUser(peerId.toUserId());
+    const user = await backend.peers.get(peerId);
     replaceContent(dom.lastMessageSpan, getUserStatusString(user));
   } else if(date) {
     replaceContent(dom.lastMessageSpan, formatFullSentTime(date, false));

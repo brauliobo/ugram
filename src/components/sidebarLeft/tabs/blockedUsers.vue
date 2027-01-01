@@ -58,7 +58,7 @@ const listAdapter = {
     }
 };
 async function updateSubtitle(dialogElement, peerId) {
-    const user = await backend.users.getUser(peerId.toUserId());
+    const user = await backend.peers.get(peerId);
     if(!user || lifecycle.disposed)
         return;
     const usernames = backend.model.peer.activeUsernames(user);

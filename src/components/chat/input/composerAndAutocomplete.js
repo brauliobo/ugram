@@ -207,7 +207,7 @@ export const composerAndAutocompleteMethods = {
         continue;
       }
       const botId = botPeerId.toUserId();
-      const bot = backend.users.peekUser(botId);
+      const bot = backend.peers.peek(botPeerId);
       candidates.push({
         botId,
         commands: botInfo.commands,

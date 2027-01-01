@@ -21,8 +21,8 @@ export default async function getPeerTitle(options) {
   let title = '';
   if(peerId.isUser()) {
     const user = useAsync ?
-      await accountBackend.users.getUser(peerId.toUserId()) :
-      accountBackend.users.peekUser(peerId.toUserId());
+      await accountBackend.peers.get(peerId) :
+      accountBackend.peers.peek(peerId);
     if(user) {
       if(threadId && peerModel.isBotForumView(user)) {
         const topic = await accountBackend.dialogs.getForumTopic(peerId, threadId);

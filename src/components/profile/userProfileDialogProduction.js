@@ -59,8 +59,7 @@ async function openProfileSection(peerId, section) {
 }
 
 function resolveCachedUser(peerId) {
-  const userId = peerId?.toUserId?.() ?? peerId;
-  return backend.users.peekUser(userId) || backend.peers.peekPeer(peerId);
+  return backend.peers.peek(peerId);
 }
 
 async function openSavedMusicPlayback(peerId, savedMusic) {
@@ -153,7 +152,7 @@ function createProductionActionController(peerId, close) {
           peerId,
           titleLangKey: 'BlockUser',
           descriptionLangKey: 'AreYouSureBlockContact2',
-          descriptionLangArgs: [getProfileName(backend.users.peekUser(peerId.toUserId()))],
+          descriptionLangArgs: [getProfileName(backend.peers.peek(peerId))],
           button: {langKey: 'BlockUser', isDanger: true}
         });
         await backend.users.setBlocked({peerId, blocked: true});

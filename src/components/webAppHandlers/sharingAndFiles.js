@@ -163,7 +163,7 @@ export function createSharingAndFilesHandlers(webApp) {
   const switchInlineQuery = async(payload = {}) => {
     const {query = '', chat_types} = payload;
     const botId = getBotId(webApp);
-    const user = await backend.users.getUser(botId);
+    const user = await backend.peers.get(botId.toPeerId(false));
     if(!user || user.bot_inline_placeholder === undefined) {
       return;
     }

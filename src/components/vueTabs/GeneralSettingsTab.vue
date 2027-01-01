@@ -58,7 +58,7 @@ const PEER_NAME_COLOR_IDS = [0, 1, 2, 3, 4, 5, 6];
 let cancelTimeUpdates;
 
 function readSelfProfile() {
-  const peer = backend.session.peekMyId() ? backend.users.peekUser(backend.session.peekMyId()) : null;
+  const peer = backend.session.peekMyId() ? backend.peers.peek(backend.session.peekMyId()) : null;
   const name = getPeerDisplayName(peer, {fallback: 'You'});
   const colorId = peer?.color?.color ?? (backend.session.peekMyId() ? Math.abs(Number(backend.session.peekMyId())) % 7 : 0);
   return {name, colorId};

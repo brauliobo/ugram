@@ -452,7 +452,7 @@ export function createEditChatController(options) {
         const guardBotPeerId = backend.model.peer.guardBotPeerId(chatFull);
         if(guardBotPeerId) {
           extraRequests.push(
-            Promise.resolve(backend.users.getUser(guardBotPeerId.toUserId())).then((guardBot) => {
+            Promise.resolve(backend.peers.get(guardBotPeerId)).then((guardBot) => {
               if(!disposed && guardBot) {
                 guardBotTitle = guardBot.username ? `@${guardBot.username}` : (backend.model.peer.firstName(guardBot) || undefined);
               }

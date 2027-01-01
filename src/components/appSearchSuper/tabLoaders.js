@@ -56,7 +56,7 @@ export function loadChats(searchSuper) {
       }
       let username = await backend.peers.getPeerUsername(peerId);
       if(!username) {
-        const user = await backend.users.getUser(peerId);
+        const user = await backend.peers.get(peerId);
         if(user?.phone) {
           username = '+' + formatPhoneNumber(user.phone).formatted;
         }
@@ -200,7 +200,7 @@ export function loadChats(searchSuper) {
         elements.push(dom.containerEl);
         void (async() => {
           dom.lastMessageSpan.append(await (peerId.isUser() ?
-            Promise.resolve(getUserStatusString(await backend.users.getUser(peerId.toUserId()))) :
+            Promise.resolve(getUserStatusString(await backend.peers.get(peerId))) :
             getChatMembersString(peerId.toChatId())));
         })();
       }

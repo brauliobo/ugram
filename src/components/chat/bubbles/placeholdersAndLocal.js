@@ -610,7 +610,7 @@ export const BubblesPlaceholdersAndLocalMixin = {
   async renderUnknownUserPlaceholder() {
       const middleware = this.getMiddleware();
       const [user, userFull] = await Promise.all([
-          backend.users.getUser(this.peerId.toUserId()),
+          backend.peers.get(this.peerId),
           backend.profile.getFull({peerId: this.peerId})
       ]);
       if(!middleware())

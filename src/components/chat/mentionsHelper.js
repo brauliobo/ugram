@@ -18,7 +18,7 @@ export default class MentionsHelper extends AutocompletePeerHelper {
             peerIds = peerIds.filter((peerId) => peerId !== backend.session.peekMyId());
             // const username = trimmed.slice(1).toLowerCase();
             const p = peerIds.map(async(peerId) => {
-                const user = await backend.users.getUser(peerId);
+                const user = await backend.peers.get(peerId);
                 const usernames = backend.model.peer.activeUsernames(user);
                 // if(usernames.length && usernames.some((_username) => _username.toLowerCase() === username)) { // hide full matched suggestion
                 //   return;

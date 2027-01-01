@@ -377,7 +377,7 @@ describe('backend contract & Telegram provider', () => {
       setTelegramProxy(prevProxy);
       setTelegramRootScope(prevRootScope);
       expect(backend.peers.peekPeer(999999999)).toBeUndefined();
-      expect(backend.users.peekUser(999999999)).toBeUndefined();
+      expect(backend.peers.peek(999999999)).toBeUndefined();
       expect(backend.chats.peekChat(999999999)).toBeUndefined();
       expect(backend.dialogs.peek(999999999)).toBeUndefined();
       expect(backend.profile.peekFull(999999999)).toBeUndefined();

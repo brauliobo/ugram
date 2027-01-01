@@ -25,7 +25,7 @@ class SortedUserList extends SortedList {
                     replaceContent(element.dom.lastMessageSpan, status);
                 }
                 else {
-                    const status = getUserStatusString(await backend.users.getUser(element.id));
+                    const status = getUserStatusString(await backend.peers.get(element.id));
                     replaceContent(element.dom.lastMessageSpan, status);
                     const rank = this.ranks.get(element.id);
                     element.dialogElement.titleRight.replaceChildren(...(rank ? [wrapParticipantRank(rank)] : []));

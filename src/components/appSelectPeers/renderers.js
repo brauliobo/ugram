@@ -202,5 +202,5 @@ export async function wrapSelectPeerSubtitle(selector, peerId) {
   if(peerId === backend.session.peekMyId()) {
     return i18n(selector.selfPresence);
   }
-  return getUserStatusString(await backend.users.getUser(peerId.toUserId()));
+  return getUserStatusString(await backend.peers.get(peerId));
 }

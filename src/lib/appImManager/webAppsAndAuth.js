@@ -166,7 +166,7 @@ export const webAppsAndAuthMethods = {
             await this.pushBotIdAsConfirmed(options.botId);
           }
         } else {
-          const user = backend.users.peekUser(options.botId);
+          const user = backend.peers.peek(options.botId.toPeerId(false));
           needDisclaimer = backend.model.peer.isBotAttachMenu(user) && backend.model.peer.isAttachMenuBotInactive(attachMenuBot);
         }
         if(needDisclaimer) {
@@ -450,7 +450,7 @@ export const webAppsAndAuthMethods = {
   handlePeerColors() {
     let lastHelpPeerColors;
     const onHelpPeerColors = (helpPeerColors = lastHelpPeerColors) => {
-      const user = backend.users.peekUser(backend.session.peekMyId().toUserId());
+      const user = backend.peers.peek(backend.session.peekMyId());
       setPeerColors(helpPeerColors.colors, user);
       lastHelpPeerColors = helpPeerColors;
     };

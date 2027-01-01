@@ -83,7 +83,7 @@ export function createLinkHandlers(processor) {
       const {chat, isBotforum, user} = await namedPromises({
         chat: backend.chats.getChat(chatId),
         isBotforum: backend.users.isBotforum(userId),
-        user: backend.users.getUser(userId)
+        user: backend.peers.get(userId.toPeerId(false))
       });
       if(!chat && !isBotforum) {
         try {

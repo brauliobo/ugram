@@ -6,6 +6,7 @@ export function createMemoryPeersService(store, _events, context) {
   const peekPeer = (peerId) => store.getPeer(peerId);
   const hasFlag = (peerId, flag) => Boolean(peekPeer(peerId)?.flags[flag]);
   return buildService('peers', context, {
+    get: (peerId) => peekPeer(peerId),
     getPeer: (peerId) => peekPeer(peerId),
     getPeerId: (ref) => memoryPeerModel.peerId(ref),
     getPeerPhoto: (peerId) => peekPeer(peerId)?.avatar ?? undefined,
@@ -37,6 +38,7 @@ export function createMemoryPeersService(store, _events, context) {
       return () => store.peerSubscribers.delete(listener);
     }
   }, {
+    peek: peekPeer,
     peekPeer,
     peekAll: () => {
       const all = {};
