@@ -15,6 +15,7 @@ export const profileContract = defineDomainContract({
     getParticipant: query({feature: 'core'}),
     getParticipants: query({feature: 'core'}),
     getPeerSettings: query({feature: 'profile.edit'}),
+    getPhotos: query({feature: 'profile.photos'}),
     getSavedMusic: query({feature: 'profile.savedMusic'}),
     dismissPeerSettingsBar: command({feature: 'profile.edit'}),
     peekAvatarURL: peek({feature: 'core'}),

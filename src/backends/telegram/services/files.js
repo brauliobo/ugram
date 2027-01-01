@@ -10,7 +10,6 @@ export const filesBindings = Object.freeze({
   getAltDocuments: ['appDocsManager', 'getAltDocsByDocument'],
   getDocument: ['appDocsManager', 'getDoc'],
   getPhoto: ['appPhotosManager', 'getPhoto'],
-  getUserPhotos: ['appPhotosManager', 'getUserPhotos'],
   isDownloading: ['apiFileManager', 'isDownloading'],
   prepareWallPaperUpload: ['appDocsManager', 'prepareWallPaperUpload'],
   upload: ['apiFileManager', 'upload'],

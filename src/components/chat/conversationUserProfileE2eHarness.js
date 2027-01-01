@@ -33,10 +33,8 @@ function stubDeterministicBackend(fullUser, state) {
         getPeerPhoto: () => Promise.resolve(),
         isContact: () => state.isContact
     });
-    Object.assign(backend.files, {
-        getUserPhotos: () => Promise.resolve({count: 0, photos: []})
-    });
     Object.assign(backend.profile, {
+        getPhotos: () => Promise.resolve({count: 0, photos: []}),
         getProfileByPeerId: () => Promise.resolve({
             ...fullUser,
             pFlags: {...fullUser.pFlags, blocked: state.blocked}

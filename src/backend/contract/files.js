@@ -12,7 +12,6 @@ export const filesContract = defineDomainContract({
     getAltDocuments: query({feature: 'files.altMedia'}),
     getDocument: query({feature: 'files.lookup'}),
     getPhoto: query({feature: 'files.lookup'}),
-    getUserPhotos: query({feature: 'profile.photos'}),
     isDownloading: query({feature: 'core'}),
     prepareWallPaperUpload: query({feature: 'themes'}),
     upload: command({feature: 'core'}),

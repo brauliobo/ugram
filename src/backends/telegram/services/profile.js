@@ -13,6 +13,7 @@ export const profileBindings = Object.freeze({
   getParticipant: ['appProfileManager', 'getParticipant'],
   getParticipants: ['appProfileManager', 'getParticipants'],
   getPeerSettings: ['appProfileManager', 'getPeerSettings', ({peerId, fresh}) => [peerId, fresh]],
+  getPhotos: ['appPhotosManager', 'getUserPhotos', ({peerId, cursor = '0', limit = 20} = {}) => [peerId, cursor, limit]],
   getSavedMusic: ['appProfileManager', 'getSavedMusic', ({peerId, offset, limit}) => [peerId, offset, limit]],
   dismissPeerSettingsBar: ['appProfileManager', 'hidePeerSettingsBar'],
   invalidateAvatar: ['appAvatarsManager', 'invalidateAvatar'],

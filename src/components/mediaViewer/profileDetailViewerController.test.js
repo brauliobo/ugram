@@ -40,11 +40,11 @@ function createDependencies() {
   };
   mockBackend({
     files: {
-      getPhoto: (...a) => managers.appPhotosManager.getPhoto?.(...a),
-      getUserPhotos: (...a) => managers.appPhotosManager.getUserPhotos?.(...a)
+      getPhoto: (...a) => managers.appPhotosManager.getPhoto?.(...a)
     },
     profile: {
       getFullPhoto: (...a) => managers.appProfileManager.getFullPhoto?.(...a),
+      getPhotos: ({cursor, limit} = {}) => managers.appPhotosManager.getUserPhotos?.(undefined, cursor, limit),
       deletePhotos: (...a) => managers.appProfileManager.deletePhotos?.(...a),
       updateProfilePhoto: (...a) => managers.appProfileManager.updateProfilePhoto?.(...a)
     },

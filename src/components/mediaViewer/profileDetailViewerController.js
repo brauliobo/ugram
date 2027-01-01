@@ -27,11 +27,6 @@ function isUserPeerId(peerId) {
   return Number(peerId) > 0;
 }
 
-function toUserId(peerId) {
-  if(typeof peerId?.toUserId === 'function') return peerId.toUserId();
-  return peerId;
-}
-
 function toChatId(peerId) {
   if(typeof peerId?.toChatId === 'function') return peerId.toChatId();
   return Math.abs(Number(peerId));
@@ -412,7 +407,7 @@ export function createProfileDetailViewerController(options = {}, dependencies =
     if(avatarIndex === -1) avatarIndex = 0;
     if(avatarItems.length === 1 && isUserPeerId(options.peerId)) {
       try {
-        const result = await backend.files.getUserPhotos(toUserId(options.peerId), '0', 20);
+        const result = await backend.profile.getPhotos({peerId: options.peerId, cursor: '0', limit: 20});
         if(disposed || version !== requestVersion) return;
         const ids = result?.photos || [];
         const loaded = ids.map((photoId) => normalizeTarget({photoId})).filter(Boolean);

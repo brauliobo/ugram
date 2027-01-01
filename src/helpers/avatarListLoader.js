@@ -13,7 +13,7 @@ export default class AvatarListLoader extends ListLoader {
                     const count = this.previous.length + (this.current ? 1 : 0) + this.next.length;
                     return Promise.resolve({ count, items: [] });
                 }
-                return backend.files.getUserPhotos(this.peerId, maxId, loadCount).then((value) => {
+                return backend.profile.getPhotos({peerId: this.peerId, cursor: maxId, limit: loadCount}).then((value) => {
                     const items = value.photos
                         .filter((photoId) => photoId !== this.fallbackPhotoId)
                         .map((photoId) => {
