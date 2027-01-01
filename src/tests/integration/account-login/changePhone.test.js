@@ -17,6 +17,7 @@ it('moves an account to a free number only after verifying the SMS', async() => 
   await user.type('.popup-phone-code input', '12345');
   await user.click('.popup-phone-code .popup-button', 'Confirm');
   await user.see('.toast', 'Phone number changed');
+  await user.see('[data-testid=settings-profile-phone]', '15550100003');
   expect(server.requestsOf('account.changePhone')).toHaveLength(2);
   expect(alice.phone).toBe('15550100003');
 });
