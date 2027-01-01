@@ -17,7 +17,7 @@ export default function createChatLivePlate(topbar, chat) {
     render: () => host
   });
   const unsubscribe = controller.subscribe((snapshot) => {
-    plate.setHidden(snapshot.hidden ?? true);
+    plate.setHidden(snapshot.hidden);
   });
   const mountHandle = mountVueRegion({
     component: TopbarLive,
