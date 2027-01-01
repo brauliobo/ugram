@@ -1,3 +1,4 @@
+import backend from '@backend';
 import {mountVueRegion, VueRegionMode} from '@/vue';
 import ChatRequestsPlate from '@/vue/chat/ChatRequestsPlate.vue';
 import StackedAvatars from '@components/stackedAvatars';
@@ -128,10 +129,10 @@ export default function createChatRequestsPlate(topbar, chat) {
   const setPeerId = (peerId) => {
     clearPendingMiddleware();
     const apply = (peerFull) => {
-      const recentRequesters = peerFull?.recent_requesters;
+      const joinRequests = backend.model.peer.joinRequests(peerFull);
       const hidden = chat.appState.hideChatJoinRequests[peerId];
-      if(recentRequesters && (!hidden || Date.now() - hidden >= ONE_DAY)) {
-        return set(peerId, recentRequesters.slice(0, 3).map((userId) => userId.toPeerId(false)), peerFull.requests_pending);
+      if(joinRequests && (!hidden || Date.now() - hidden >= ONE_DAY)) {
+        return set(peerId, joinRequests.recentPeerIds.slice(0, 3), joinRequests.count);
       }
       return set(peerId, [], 0);
     };

@@ -348,7 +348,7 @@ export default class ChatTopbar {
       callback();
     }));
     this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.CHAT_AUTOMATION_UPDATE, (connectedBot) => {
-      this.plates.automation.handleConnectedBotUpdate(connectedBot?.bot_id);
+      this.plates.automation.handleConnectedBotUpdate(backend.model.peer.connectedBot(connectedBot)?.peerId?.toUserId());
     }));
     this.listenerSetter.own(uiEvents.on(UI_EVENTS.RIGHT_SIDEBAR_TOGGLE, () => {
       this.setFloating(); // * to calculate sponsored height
@@ -526,7 +526,9 @@ export default class ChatTopbar {
       }
       if(!extras.setTitleCallback) {
         const peer = snapshot.peer;
-        const fallbackTitle = peer?.first_name || peer?.title || '';
+        const fallbackTitle = (backend.model.peer.isUser(peer) ?
+          backend.model.peer.firstName(peer) :
+          backend.model.peer.title(peer)) || '';
         if(isInitialApply || fallbackTitle !== appliedFallbackTitle) {
           appliedFallbackTitle = fallbackTitle;
           replaceContent(this.title, fallbackTitle);
@@ -825,7 +827,7 @@ export default class ChatTopbar {
         if(message.peerId !== this.chat.peerId) {
           return;
         }
-        if(this.chat.monoforumThreadId && backend.model.peer.peerId(message?.saved_peer_id) !== this.chat.monoforumThreadId) {
+        if(this.chat.monoforumThreadId && backend.model.message.savedPeerId(message) !== this.chat.monoforumThreadId) {
           return;
         }
         refreshMessagesCount();

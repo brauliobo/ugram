@@ -182,7 +182,7 @@ export function resolvePlaylistTracks({
       peerId: item.peerId,
       mid: item.mid,
       docId: doc?.id,
-      title: audioAttr?.title || doc?.file_name || (isVoice ? 'Voice message' : `Track ${index + 1}`),
+      title: audioAttr?.title || backend.model.media.documentName(doc) || (isVoice ? 'Voice message' : `Track ${index + 1}`),
       performer: audioAttr?.performer || '',
       duration: Number.isFinite(media?.duration) && media.duration > 0 ? media.duration : (doc?.duration || audioAttr?.duration || 0),
       isVoice,

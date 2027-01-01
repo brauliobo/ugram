@@ -414,7 +414,7 @@ function resolveExistingEditCount(bubble, message) {
     if(edits > 0) {
         return edits;
     }
-    const hasMessageEditDate = Boolean(message?.edit_date && !backend.model.message.isEditHide(message));
+    const hasMessageEditDate = Boolean(backend.model.message.editDate(message) && !backend.model.message.isEditHide(message));
     const hasNativeEditedUi = Boolean(
         bubble?.classList?.contains('is-edited') ||
         bubble?.classList?.contains('has-ugram-edit') ||
@@ -623,7 +623,7 @@ export function decorateUgramHistoryBadge(options) {
             return;
         }
         const normalized = normalizeHistorySummary(summary);
-        if(normalized.deletions && !normalized.edits && message?.edit_date && !backend.model.message.isEditHide(message)) {
+        if(normalized.deletions && !normalized.edits && backend.model.message.editDate(message) && !backend.model.message.isEditHide(message)) {
             normalized.edits = 1;
         }
         applyUgramHistoryBadge(bubble, timeSpan, normalized, {message});
@@ -633,7 +633,7 @@ export function decorateUgramHistoryBadge(options) {
     if(bubble?._ugramHistorySummary?.edits || bubble?._ugramHistorySummary?.deletions) {
         applyIfRelevant(bubble._ugramHistorySummary);
     } else if(
-        message?.edit_date &&
+        backend.model.message.editDate(message) &&
         !backend.model.message.isEditHide(message) &&
         (!historySettings || historySettings.keepEditHistory !== false)
     ) {

@@ -46,7 +46,7 @@ async function renderHistoryResult({peerId, threadId, fromSavedDialog, messages,
       query,
       wrapOptions: {middleware},
       loadPromises,
-      threadId: fromSavedDialog ? (message.saved_peer_id ? backend.model.peer.peerId(message.saved_peer_id) : backend.session.peekMyId()) : undefined,
+      threadId: fromSavedDialog ? (backend.model.message.savedPeerId(message) || backend.session.peekMyId()) : undefined,
       autonomous: true
     });
     await Promise.all(loadPromises);
@@ -203,7 +203,7 @@ export function createSearchController(props, inputSearch, results) {
         if(!senderId || seenPeers.has(senderId)) continue;
         const peer = backend.peers.peekPeer(senderId);
         if(lowerQ && peer) {
-          const hay = [peer.first_name, peer.last_name, peer.title, ...backend.model.peer.activeUsernames(peer)].filter(Boolean).join(' ').toLowerCase();
+          const hay = [backend.model.peer.title(peer), ...backend.model.peer.activeUsernames(peer)].filter(Boolean).join(' ').toLowerCase();
           if(!hay.includes(lowerQ)) continue;
         }
         seenPeers.add(senderId);

@@ -58,7 +58,7 @@ export function createChatGroupCallPlateController(options) {
     publish({
       hidden: !visible,
       participantPeerIds: visible ? preview.peerIds || [] : [],
-      participantsCount: visible ? call.participants_count : 0,
+      participantsCount: visible ? backend.model.call.participantsCount(call) : 0,
       title: visible ? call.title || '' : ''
     });
   };

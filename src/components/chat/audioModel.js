@@ -174,7 +174,7 @@ export function createChatAudioModel(options) {
         if (!isMusic) {
             const title = new PeerTitle({
                 peerId: message.fromId,
-                fromName: backend.model.message.fwdFromName(message.fwd_from)
+                fromName: backend.model.message.fwdFromName(backend.model.message.forwardInfo(message))
             });
             titleHtml = title.element.outerHTML;
             void title.update().then(() => {
@@ -186,7 +186,7 @@ export function createChatAudioModel(options) {
         }
         else {
             const audioAttribute = getDocumentAudioAttribute(doc);
-            titleHtml = serializeContent(wrapEmojiText((_a = audioAttribute === null || audioAttribute === void 0 ? void 0 : audioAttribute.title) !== null && _a !== void 0 ? _a : doc.file_name));
+            titleHtml = serializeContent(wrapEmojiText((_a = audioAttribute === null || audioAttribute === void 0 ? void 0 : audioAttribute.title) !== null && _a !== void 0 ? _a : backend.model.media.documentName(doc)));
             subtitleHtml = serializeContent((audioAttribute === null || audioAttribute === void 0 ? void 0 : audioAttribute.performer) ?
                 wrapEmojiText(audioAttribute.performer) :
                 i18n('AudioUnknownArtist'));

@@ -85,13 +85,13 @@ export default class SendMenu {
                             if (!reaction) {
                                 return;
                             }
-                            const stickerDocId = reaction.document_id;
+                            const stickerDocId = backend.model.media.customEmojiId(reaction);
                             if (!backend.session.peekPremium() && !reactionsMenu.freeCustomEmoji.has(stickerDocId)) {
                                 PopupPremium.show({ feature: 'premium_stickers' });
                                 return;
                             }
                             const availableEffects = await backend.reactions.getAvailableEffects();
-                            const availableEffect = availableEffects.find((effect) => effect.effect_sticker_id === stickerDocId);
+                            const availableEffect = availableEffects.find((effect) => backend.model.message.effectDetails(effect).stickerDocId === stickerDocId);
                             this.options.onEffect(availableEffect.id);
                         },
                         getOpenPosition: (hasMenu) => ChatContextMenu.getReactionsOpenPosition(reactionsMenu, hasMenu),

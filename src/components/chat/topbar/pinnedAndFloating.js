@@ -1,3 +1,4 @@
+import backend from '@backend';
 import createChatPinnedMessage from '@components/chat/pinnedMessage';
 import {ChatType} from '@components/chat/chatType';
 import {getTopbarIdentity} from '@components/chat/topbarShellModel';
@@ -73,9 +74,7 @@ export const topbarPinnedAndFloatingMethods = {
       newPlate.setUserHidden(!!this.chat.appState.hiddenPinnedMessages[peerId]);
       const savedPosition = this.chat.appImManager.getChatSavedPosition(this.chat);
       const cachedFull = this.chat.fullPeer();
-      const pinnedMessageId = cachedFull && 'pinned_msg_id' in cachedFull ?
-        cachedFull.pinned_msg_id :
-        undefined;
+      const pinnedMessageId = backend.model.peer.pinnedMessageId(cachedFull);
       const hint = savedPosition?.pinnedMessages ||
         (pinnedMessageId ? {mid: pinnedMessageId, index: 0, count: 1} : undefined);
       if(hint) {

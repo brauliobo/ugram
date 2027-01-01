@@ -1,3 +1,4 @@
+import backend from '@backend';
 import {SliceEnd} from '@helpers/slicedArray';
 import {historyStoragesStore} from '@stores/historyStorages';
 
@@ -48,9 +49,9 @@ export function readLocalHistoryForRequest(historyStorage, options = {}) {
 
 export function readUnreadFromDialog(dialog, historyStorage) {
   if(!dialog) return {dialog, readMaxId: 0};
-  const readMaxId = dialog.read_inbox_max_id || 0;
-  const maxId = historyStorage?.maxId || dialog.top_message || 0;
-  if((dialog.unread_count || 0) > 1 && readMaxId && readMaxId < maxId) {
+  const readMaxId = backend.model.dialog.readInboxMaxId(dialog) || 0;
+  const maxId = historyStorage?.maxId || backend.model.dialog.topMessageId(dialog) || 0;
+  if((backend.model.dialog.unreadCount(dialog) || 0) > 1 && readMaxId && readMaxId < maxId) {
     return {dialog, readMaxId};
   }
   return {dialog, readMaxId: 0};

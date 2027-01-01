@@ -1,3 +1,4 @@
+import backend from '@backend';
 import {hostEvents, HOST_EVENTS} from '@/host';
 import themeController from '@helpers/themeController';
 import noop from '@helpers/noop';
@@ -129,7 +130,7 @@ export const backgroundMethods = {
       let theme;
       if(_fullPeer) {
         wallPaper = _fullPeer.wallpaper;
-        const emoticon = _fullPeer.theme_emoticon ||
+        const emoticon = backend.model.peer.chatThemeEmoji(_fullPeer) ||
           _fullPeer.theme?.emoticon ||
           wallPaper?.settings?.emoticon;
         theme = getThemeByEmoticon(emoticon);

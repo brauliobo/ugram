@@ -58,7 +58,8 @@ async function createPeer({chat, count, defaultLimit, isLast, middleware, premiu
     context.drawImage(image, 0, 0, canvas.width, canvas.height);
     badge.style.backgroundImage = `url(${computeLockColor(canvas)})`;
   });
-  const hasBadge = !backend.model.peer.isUser(peer) || peer.bot_active_users !== undefined;
+  const botActiveUsers = backend.model.peer.botActiveUsers(peer);
+  const hasBadge = !backend.model.peer.isUser(peer) || botActiveUsers !== undefined;
   element.className = ['similar-channels-channel', isLast && 'is-last', !hasBadge && 'no-badge'].filter(Boolean).join(' ');
   if(isLast) {
     const stack = document.createElement('div');
@@ -82,7 +83,7 @@ async function createPeer({chat, count, defaultLimit, isLast, middleware, premiu
         badge.append(badgeIcon);
     }
     else {
-      badge.append(badgeIcon, formatNumber(peer.bot_active_users || peer.participants_count || 1, 1));
+      badge.append(badgeIcon, formatNumber(botActiveUsers || backend.model.peer.reportedParticipantsCount(peer) || 1, 1));
     }
     element.append(badge);
   }
@@ -120,7 +121,8 @@ export function SimilarPeer(props) {
     peerId: props.peerId,
     size: props.avatarSize || 64
   });
-  const hasBadge = !backend.model.peer.isUser(peer) || peer.bot_active_users !== undefined;
+  const botActiveUsers = backend.model.peer.botActiveUsers(peer);
+  const hasBadge = !backend.model.peer.isUser(peer) || botActiveUsers !== undefined;
   element.className = ['similar-channels-channel', props.isLast && 'is-last', !hasBadge && 'no-badge'].filter(Boolean).join(' ');
   if(props.isLast) {
     const stack = document.createElement('div');
@@ -141,7 +143,7 @@ export function SimilarPeer(props) {
       badge.append(`+${props.count - props.defaultLimit}`);
       if(!props.premium) badge.append(badgeIcon);
     } else {
-      badge.append(badgeIcon, formatNumber(peer.bot_active_users || peer.participants_count || 1, 1));
+      badge.append(badgeIcon, formatNumber(botActiveUsers || backend.model.peer.reportedParticipantsCount(peer) || 1, 1));
     }
     element.append(badge);
   }

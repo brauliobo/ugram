@@ -478,7 +478,7 @@ export default function createChatPinnedMessage(topbar, chat) {
         updatePlateClasses();
     }
     function getSingleInlineButton(message) {
-        const replyMarkup = message === null || message === void 0 ? void 0 : message.reply_markup;
+        const replyMarkup = backend.model.message.replyMarkup(message);
         if(backend.model.keyboard.markupKind(replyMarkup) !== KeyboardMarkupKind.INLINE)
             return;
         const rows = replyMarkup.rows;

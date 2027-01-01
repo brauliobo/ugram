@@ -135,7 +135,7 @@ export default class InlineHelper extends AutocompleteHelper {
                     }
                     if(backend.model.keyboard.inlineResultKind(item) === InlineResultKind.ARTICLE) {
                         // (preview || container).style.backgroundColor = '#ff00ff';
-                        if(item.thumb && item.thumb.mime_type.indexOf('image/') === 0) {
+                        if(item.thumb && backend.model.media.mimeType(item.thumb).indexOf('image/') === 0) {
                             let mediaContainer;
                             if(preview) {
                                 mediaContainer = document.createElement('div');
@@ -159,7 +159,7 @@ export default class InlineHelper extends AutocompleteHelper {
                                             webDocument: item.thumb
                                         }),
                                         size: item.thumb.size,
-                                        mimeType: item.thumb.mime_type
+                                        mimeType: backend.model.media.mimeType(item.thumb)
                                     }).then((blob) => {
                                         if(!middleware()) {
                                             return;

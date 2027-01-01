@@ -238,7 +238,7 @@ export default class ChatSendAs {
         }
         const full = getCachedFullPeer(this.peerId);
         void fullPeersStore.request(this.peerId);
-        return full?.default_send_as ? backend.model.peer.peerId(full.default_send_as) : undefined;
+        return backend.model.peer.defaultSendAsPeerId(full);
     }
     async updateManual(skipAnimation) {
         const peerId = this.peerId;
@@ -257,7 +257,7 @@ export default class ChatSendAs {
         const { container } = this;
         const chatId = peerId.toChatId();
         const sendAsPeerId = this.getDefaultSendAsPeerId();
-        const result = sendAsPeerId === undefined ? fullPeersStore.request(this.peerId).then((full) => full?.default_send_as ? backend.model.peer.peerId(full.default_send_as) : undefined) : sendAsPeerId;
+        const result = sendAsPeerId === undefined ? fullPeersStore.request(this.peerId).then((full) => backend.model.peer.defaultSendAsPeerId(full)) : sendAsPeerId;
         const wasSkippingAnimation = skipAnimation;
         if (result instanceof Promise) {
             skipAnimation = undefined;

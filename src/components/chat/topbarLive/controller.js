@@ -50,7 +50,7 @@ export function createChatLivePlateController({eventSource}) {
     const visible = backend.model.call.isGroupCall(fullCall) && backend.model.call.isRtmpStream(fullCall) && currentCall?.peerId !== currentPeerId;
     publish({
       hidden: !visible,
-      watching: visible ? fullCall.participants_count : undefined
+      watching: visible ? backend.model.call.participantsCount(fullCall) : undefined
     });
   }
 

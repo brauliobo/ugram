@@ -24,7 +24,7 @@ export function computeMessageForwardability({message, getFullPeer, getPeer}) {
   if(!backend.model.message.isRegular(message) || backend.model.message.isNoForwards(message) || backend.model.message.isEphemeral(message)) {
     return false;
   }
-  if(message.media?.ttl_seconds) {
+  if(backend.model.media.selfDestructSeconds(message.media)) {
     return false;
   }
   if(message.peerId.isUser()) {

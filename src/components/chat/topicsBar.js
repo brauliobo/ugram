@@ -213,11 +213,12 @@ export default class ChatTopicsBar {
 
       btn.append(iconWrap, label);
 
-      const unread = topic.unread_count || 0;
+      const unread = backend.model.dialog.unreadCount(topic) || 0;
       if(unread > 0) {
         const badge = document.createElement('span');
         badge.className = styles.badge;
-        const isMuted = Boolean(topic.notify_settings?.mute_until > Math.floor(Date.now() / 1000));
+        const muteUntil = backend.model.notification.mutedUntil(backend.model.dialog.notifySettings(topic));
+        const isMuted = Boolean(muteUntil > Math.floor(Date.now() / 1000));
         if(isMuted) badge.classList.add(styles.isMuted);
         badge.textContent = unread > 999 ? '999+' : String(unread);
         btn.append(badge);

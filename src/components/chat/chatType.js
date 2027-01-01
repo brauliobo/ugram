@@ -68,9 +68,10 @@ export function isHistoryMessage(type, message) {
  * of one's own stays as written: a translated one cannot be ticked.
  */
 export function translatesOwnMessage(type, message) {
+  const richMessage = backend.model.message.richDocument(message);
   return type !== ChatType.Search &&
     isHistoryMessage(type, message) &&
-    !(message?.rich_message && hasCheckboxBlocks(message.rich_message.blocks));
+    !(richMessage && hasCheckboxBlocks(richMessage.blocks));
 }
 
 /** Whether a message a chat of this type quotes, pins or acts on is shown translated, as its bubble is */

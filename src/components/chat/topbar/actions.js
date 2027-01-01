@@ -148,7 +148,7 @@ export const topbarActionMethods = {
       chat: this.chat.peer,
       dialog: backend.monoforums.getDialogByParent(this.peerId, this.chat.monoforumThreadId)
     });
-    if(!backend.model.peer.isChannel(chat) || backend.model.peer.isForbidden(chat) || !chat?.send_paid_messages_stars) {
+    if(!backend.model.peer.isChannel(chat) || backend.model.peer.isForbidden(chat) || !backend.model.peer.paidMessagesStars(chat)) {
       return false;
     }
     const isExempt = backend.model.dialog.hasNoPaidMessagesException(dialog);
@@ -193,8 +193,8 @@ export const topbarActionMethods = {
       if(handleCommunityChatJoinError({
         error: err,
         isBroadcast,
-        communityId: backend.model.peer.isChannel(chat) && !backend.model.peer.isForbidden(chat) && chat.linked_community_id ?
-          chat.linked_community_id.toChatId() :
+        communityId: backend.model.peer.isChannel(chat) && !backend.model.peer.isForbidden(chat) ?
+          backend.model.peer.linkedCommunityId(chat) :
           undefined
       })) {
         return;
@@ -219,7 +219,7 @@ export const topbarActionMethods = {
       return;
     }
     appImManager.setInnerPeer({
-      peerId: chat.linked_monoforum_id.toPeerId(true)
+      peerId: backend.model.peer.linkedMonoforumPeerId(chat)
     });
   },
 

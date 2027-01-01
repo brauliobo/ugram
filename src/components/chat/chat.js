@@ -29,6 +29,7 @@ import {backgroundMethods} from '@components/chat/chat/backgrounds';
 import {initMethods} from '@components/chat/chat/init';
 import {actionMethods} from '@components/chat/chat/actions';
 import backend from '@backend';
+import {SpecialPeerKind} from '@backend/model';
 import {NULL_PEER_ID} from '@backend/constants';
 import uiEvents, {UI_EVENTS} from '@/ui/uiEvents';
 
@@ -52,15 +53,7 @@ export default class Chat extends EventListenerBase {
     this.chatInputSurplusPx = 0;
     this.pinnedFloatingHeightPx = 0;
     this.canManageAutoDelete = async() => {
-      const specialChats = [
-        backend.constants.repliesPeerId,
-        backend.constants.repliesHiddenChannelId.toPeerId(),
-        backend.constants.verificationCodesPeerId,
-        backend.constants.hiddenForwardPeerId,
-        backend.constants.servicePeerId,
-        backend.session.peekMyId()
-      ];
-      if(specialChats.includes(this.peerId)) {
+      if(backend.model.peer.specialKind(this.peerId) !== undefined || this.peerId === backend.session.peekMyId()) {
         return false;
       }
       if(this.peerId.isUser()) {
@@ -180,7 +173,7 @@ export default class Chat extends EventListenerBase {
   }
 
   get isSensitive() {
-    return isSensitive(this.peer.restriction_reason || []);
+    return isSensitive(backend.model.peer.restrictionReasons(this.peer));
   }
 
   onChangePeer(options, m) {
@@ -229,8 +222,8 @@ export default class Chat extends EventListenerBase {
       this.sharedMediaTab = appSidebarRight.createSharedMediaTab();
       this.sharedMediaTabs.push(this.sharedMediaTab);
       const chat = this.peer;
-      const linkedMonoforumId = backend.model.peer.isMonoforum(chat) && chat.linked_monoforum_id ?
-        chat.linked_monoforum_id.toPeerId(true) :
+      const linkedMonoforumId = backend.model.peer.isMonoforum(chat) ?
+        backend.model.peer.linkedMonoforumPeerId(chat) :
         undefined;
       this.sharedMediaTab.setPeer(this.monoforumThreadId || linkedMonoforumId || peerId, threadId);
     }
@@ -516,7 +509,7 @@ export default class Chat extends EventListenerBase {
     if(peerId === backend.session.peekMyId()) {
       return true;
     }
-    if(peerId === backend.constants.repliesPeerId) {
+    if(backend.model.peer.specialKind(peerId) === SpecialPeerKind.REPLIES) {
       return true;
     }
     if(this.type === ChatType.Search && this.hashtagType !== 'this') {
@@ -605,8 +598,8 @@ export default class Chat extends EventListenerBase {
   }
 
   isOutMessage(message) {
-    const fwdFrom = message.fwd_from;
-    const isOut = this.isOurMessage(message) && (!fwdFrom || this.peerId !== backend.session.peekMyId() || this.threadId);
+    const isForwarded = backend.model.message.isForwarded(message);
+    const isOut = this.isOurMessage(message) && (!isForwarded || this.peerId !== backend.session.peekMyId() || this.threadId);
     return !!isOut;
   }
 
@@ -616,12 +609,11 @@ export default class Chat extends EventListenerBase {
 
   isForwardOfForward(message) {
     let is = backend.model.message.isForwardOfForward(message);
-    const fwdFrom = message.fwd_from;
-    if(is &&
-      fwdFrom.saved_from_id &&
-      (this.type === ChatType.Saved ? backend.model.peer.peerId(fwdFrom.saved_from_id) === this.threadId : false)
-    ) {
-      is = false;
+    if(is && this.type === ChatType.Saved) {
+      const fwdInfo = backend.model.message.forwardInfo(message);
+      if(fwdInfo?.savedSenderPeerId === this.threadId) {
+        is = false;
+      }
     }
     return is;
   }
@@ -630,12 +622,12 @@ export default class Chat extends EventListenerBase {
     if(this.isLikeGroup) {
       return;
     }
-    const fwdFrom = message.fwd_from;
-    const isPost = !!(backend.model.message.isPost(message) || (fwdFrom?.post_author && !this.isOutMessage(message)));
+    const fwdPostAuthor = backend.model.message.forwardInfo(message)?.postAuthor;
+    const isPost = !!(backend.model.message.isPost(message) || (fwdPostAuthor && !this.isOutMessage(message)));
     if(!isPost) {
       return;
     }
-    return message.post_author || fwdFrom?.post_author;
+    return backend.model.message.postAuthor(message) || fwdPostAuthor;
   }
 }
 

@@ -1,9 +1,7 @@
+import backend from '@backend';
 import SearchIndex from '@lib/searchIndex';
 export default function processPeerFullForCommands(peerId, full, query) {
-    const botInfo = 'bot_info' in full ? full.bot_info : undefined;
-    const botInfos = botInfo ?
-        (Array.isArray(botInfo) ? botInfo : [botInfo]) :
-        [];
+    const botInfos = backend.model.peer.botInfos(full);
     let index;
     if (query !== undefined) {
         index = new SearchIndex({
@@ -15,11 +13,12 @@ export default function processPeerFullForCommands(peerId, full, query) {
         if (!botInfo.commands) {
             return;
         }
+        const botPeerId = backend.model.peer.botProfile(botInfo)?.peerId;
         botInfo.commands.forEach(({ command, description, pFlags }) => {
             const c = '/' + command;
             const commandIndex = commands.length;
             commands.push({
-                peerId: botInfo.user_id ? botInfo.user_id.toPeerId(false) : peerId,
+                peerId: botPeerId || peerId,
                 command: command,
                 name: c,
                 description: description,

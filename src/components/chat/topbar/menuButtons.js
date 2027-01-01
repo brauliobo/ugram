@@ -88,16 +88,17 @@ export function buildTopbarMenuButtons(topbar) {
     onClick: () => {
       const middleware = topbar.chat.bubbles.getMiddleware();
       Promise.resolve(backend.profile.getChannelFull(topbar.peerId.toChatId())).then((channelFull) => {
-        if(middleware() && channelFull.linked_chat_id) {
+        const linkedPeerId = backend.model.peer.linkedDiscussionPeerId(channelFull);
+        if(middleware() && linkedPeerId) {
           topbar.chat.appImManager.setInnerPeer({
-            peerId: channelFull.linked_chat_id.toPeerId(true)
+            peerId: linkedPeerId
           });
         }
       });
     },
     verify: async() => {
       const chatFull = await backend.profile.getCachedFullChat(topbar.peerId.toChatId());
-      return topbar.chat.type === ChatType.Chat && !!chatFull?.linked_chat_id;
+      return topbar.chat.type === ChatType.Chat && !!backend.model.peer.linkedDiscussionPeerId(chatFull);
     }
   }, {
     icon: 'phone',
@@ -214,7 +215,7 @@ export function buildTopbarMenuButtons(topbar) {
     icon: 'message',
     text: 'ChannelDirectMessages.Manage',
     onClick: () => topbar.onDirectMessagesClick(),
-    verify: () => topbar.chat.isChannel && topbar.chat.canManageDirectMessages && !topbar.chat.isMonoforum && !!topbar.chat.peer.linked_monoforum_id && topbar.chat.type !== ChatType.Logs
+    verify: () => topbar.chat.isChannel && topbar.chat.canManageDirectMessages && !topbar.chat.isMonoforum && !!backend.model.peer.linkedMonoforumPeerId(topbar.chat.peer) && topbar.chat.type !== ChatType.Logs
   }, {
     icon: 'statistics',
     text: 'Statistics',

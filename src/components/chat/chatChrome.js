@@ -32,7 +32,7 @@ export function readChatChromeSnapshot(peerId, dependencies = {}) {
   return {
     ...flags,
     appConfig,
-    autoDeletePeriod: dialog?.ttl_period ?? (fullPeer && 'ttl_period' in fullPeer ? fullPeer.ttl_period : undefined),
+    autoDeletePeriod: backend.model.dialog.autoDeletePeriod(dialog) ?? backend.model.peer.autoDeletePeriod(fullPeer),
     canManageDirectMessages: canManageDirectMessagesFromPeer(peer, getPeerValue),
     canSend: peer ? canSendFromPeer(peer, 'send_messages', sendOptions) : true,
     canSendPlain: peer ? canSendFromPeer(peer, 'send_plain', sendOptions) : true,
@@ -43,7 +43,7 @@ export function readChatChromeSnapshot(peerId, dependencies = {}) {
     isUserBlocked: backend.model.peer.isBlocked(fullPeer),
     noForwards: readNoForwards(peer, fullPeer),
     peer,
-    peerMuted: backend.model.notification.isMuted(dialog?.notify_settings),
+    peerMuted: backend.model.notification.isMuted(backend.model.dialog.notifySettings(dialog)),
     peerSettings,
     scheduledMids: getScheduled(peerId),
     starsAmount: readStarsAmount(peer, fullPeer)

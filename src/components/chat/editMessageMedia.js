@@ -66,7 +66,7 @@ function getOpenMediaVideoPayload(document) {
   if(!document.size || document.size > MAX_EDITABLE_VIDEO_SIZE) return;
 
   return {
-    fileName: tryGetFileName(() => document.file_name || getFileNameByLocation(backend.model.media.documentDownloadOptions(document).location)),
+    fileName: tryGetFileName(() => backend.model.media.documentName(document) || getFileNameByLocation(backend.model.media.documentDownloadOptions(document).location)),
     mediaType: 'video',
     createCanvasSource: createVideoSource,
     downloadOptions: {

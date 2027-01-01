@@ -34,17 +34,17 @@ export function createChatAutomationPlateController(options) {
       return () => listeners.delete(listener);
     },
     set(peerId, settings) {
-      const botId = settings?.business_bot_id;
-      if(!peerId.isUser() || !botId)
+      const connected = peerId.isUser() ? backend.model.peer.connectedBot(settings) : undefined;
+      if(!connected)
         return unset;
       return () => {
         ++generation;
         update({
           peerId,
-          botId,
+          botId: connected.peerId.toUserId(),
           paused: backend.model.peer.isBusinessBotPaused(settings),
           canReply: backend.model.peer.isBusinessBotCanReply(settings),
-          manageUrl: settings.business_bot_manage_url,
+          manageUrl: connected.manageUrl,
           hidden: false,
           busy: false
         });

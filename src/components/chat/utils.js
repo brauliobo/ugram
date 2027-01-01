@@ -2,21 +2,22 @@ import { wrapSlowModeLeftDuration } from '@components/wrappers/wrapDuration';
 import { formatFullSentTimeRaw, formatTime } from '@helpers/date';
 import eachSecond from '@helpers/eachSecond';
 import backend from '@backend';
-import {MediaKind} from '@backend/model';
+import {MediaKind, SpecialPeerKind} from '@backend/model';
 export function isMessageForVerificationBot(message) {
-    const isCorrectPeer = message.fromId === backend.constants.verificationCodesPeerId || backend.model.peer.peerId(message.peer_id) === backend.constants.verificationCodesPeerId;
+    const isCorrectPeer = backend.model.peer.specialKind(message.fromId) === SpecialPeerKind.VERIFICATION_CODES ||
+        backend.model.peer.specialKind(message.peerId) === SpecialPeerKind.VERIFICATION_CODES;
     return isCorrectPeer && backend.model.message.isRegular(message);
 }
 export function isVerificationBot(peerId) {
-    return peerId === backend.constants.verificationCodesPeerId;
+    return backend.model.peer.specialKind(peerId) === SpecialPeerKind.VERIFICATION_CODES;
 }
 // * a guest-chat message (a guest bot's reply routed into this chat) carries guestchat_via_from —
 // * the visitor (the user who invoked the bot); message.fromId stays the bot itself
 export function isGuestChatMessage(message) {
-    return backend.model.message.isRegular(message) && !!message.guestchat_via_from;
+    return backend.model.message.isRegular(message) && backend.model.message.isViaGuestChat(message);
 }
 export function getGuestChatViaFromId(message) {
-    return backend.model.message.isRegular(message) && message.guestchat_via_from ? backend.model.peer.peerId(message.guestchat_via_from) : undefined;
+    return backend.model.message.isRegular(message) ? backend.model.message.guestChatViaPeerId(message) : undefined;
 }
 export function getMid(message) {
     if (backend.model.participant.isAdminLogEvent(message))
@@ -63,7 +64,7 @@ const documentAsMediaTypes = ['gif', 'video'];
 export const canUploadAsWhenEditing = ({ asWhat, message }) => {
     if (!message || !message.media)
         return true;
-    const isGrouped = !!message.grouped_id;
+    const isGrouped = !!backend.model.message.groupedId(message);
     if (!isGrouped)
         return true;
     const currentMediaType = getMediaTypeForMessage(message);
