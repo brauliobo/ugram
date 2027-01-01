@@ -17,19 +17,10 @@
   "e2e/chatReactionsVue.spec.js": {
     "location": 1
   },
-  "e2e/chatTopbarVue.spec.js": {
-    "location": 1
-  },
   "e2e/chatTranslationVue.spec.js": {
     "location": 1
   },
-  "e2e/checklistBubbleVue.spec.js": {
-    "location": 1
-  },
   "e2e/contactsBlockedUsersVue.spec.js": {
-    "location": 1
-  },
-  "e2e/createPollVue.spec.js": {
     "location": 1
   },
   "e2e/directMessagesGifsVue.spec.js": {
@@ -57,12 +48,6 @@
     "location": 1
   },
   "e2e/privacyFeatureFlowsVue.spec.js": {
-    "location": 1
-  },
-  "e2e/quickReactionVue.spec.js": {
-    "location": 1
-  },
-  "e2e/reactedListVue.spec.js": {
     "location": 1
   },
   "e2e/sessionAvatarVue.spec.js": {
@@ -102,32 +87,10 @@
   "src/backends/telegram/storage/recordCodec.test.js": {
     "location": 1
   },
-  "src/components/chat/bubbleParts/pollMessageContent/pollMessageContentNative.test.js": {
-    "location": 1,
-    "moduleMock": 14,
-    "fakeService": 2
-  },
-  "src/components/chat/bubbleStateControllers.test.js": {
-    "location": 1
-  },
-  "src/components/chat/bubbles/bubblesModelBranches.test.js": {
-    "location": 1
-  },
   "src/components/chat/bubbles/chatBackground.test.js": {
     "location": 1
   },
-  "src/components/chat/bubbles/richMessage.test.js": {
-    "location": 1,
-    "fakeService": 2,
-    "moduleMock": 11
-  },
-  "src/components/chat/chatChrome.test.js": {
-    "location": 1
-  },
   "src/components/chat/composerAiEditorModel.test.js": {
-    "location": 1
-  },
-  "src/components/chat/contextMenuDeleteOptionText.test.js": {
     "location": 1
   },
   "src/components/chat/history/chatHistoryModal.test.js": {
@@ -139,53 +102,8 @@
   "src/components/chat/inputState/aiEditorButtonController.test.js": {
     "location": 1
   },
-  "src/components/chat/localHistory.test.js": {
-    "location": 1
-  },
-  "src/components/chat/pendingUndoableMessage.test.js": {
-    "location": 1,
-    "moduleMock": 1
-  },
-  "src/components/chat/requestHistoryPaint.test.js": {
-    "location": 1
-  },
   "src/components/chat/translationModel.test.js": {
     "location": 1
-  },
-  "src/components/dotRendererCore.test.js": {
-    "location": 1
-  },
-  "src/components/dotRendererLifecycle.test.js": {
-    "location": 1
-  },
-  "src/components/mediaEditor/canvas/sceneController.test.js": {
-    "location": 1,
-    "moduleMock": 5
-  },
-  "src/components/mediaEditor/controller.test.js": {
-    "location": 1
-  },
-  "src/components/mediaEditor/finalRender/exportSession.test.js": {
-    "location": 1,
-    "sourceText": 1
-  },
-  "src/components/mediaEditor/productionSession.test.js": {
-    "location": 1,
-    "moduleMock": 4,
-    "fakeService": 2
-  },
-  "src/components/mediaEditor/state.test.js": {
-    "location": 1
-  },
-  "src/components/mediaEditor/toolController.test.js": {
-    "location": 1,
-    "moduleMock": 1
-  },
-  "src/components/mediaViewer/profileDetailViewerController.test.js": {
-    "location": 1,
-    "moduleMock": 3,
-    "fakeService": 6,
-    "timer": 5
   },
   "src/components/passcodeLock/passcodeLockScreenModel.test.js": {
     "location": 1
@@ -193,16 +111,10 @@
   "src/components/popups/aiEditorPopup/model.test.js": {
     "location": 1
   },
-  "src/components/popups/createPoll/model.test.js": {
-    "location": 1
-  },
   "src/components/popups/exportData/exportDataController.test.js": {
     "location": 1,
     "moduleMock": 1,
     "fakeService": 3
-  },
-  "src/components/popups/reactedListModel.test.js": {
-    "location": 1
   },
   "src/components/popups/translate/translatePopupController.test.js": {
     "location": 1,
@@ -296,12 +208,6 @@
     "location": 1,
     "fakeService": 4
   },
-  "src/components/vueTabs/quickReactionModel.test.js": {
-    "location": 1
-  },
-  "src/components/vueTabs/storageQuotaModel.test.js": {
-    "location": 1
-  },
   "src/components/vueTabs/twoFactorAuthModel.test.js": {
     "location": 1,
     "fakeService": 2
@@ -316,19 +222,9 @@
     "moduleMock": 2,
     "fakeService": 1
   },
-  "src/lib/mediaPlayer/qualityLevelsSwitchButton.test.js": {
-    "location": 1
-  },
-  "src/stores/historyStorages.test.js": {
-    "location": 1,
-    "sourceText": 3
-  },
   "src/stores/peerLanguage.test.js": {
     "location": 1,
     "moduleMock": 5
-  },
-  "src/tests/androidNativeFilesAndShare.test.js": {
-    "location": 1
   },
   "src/tests/api/_burstSend.test.js": {
     "timer": 1
@@ -360,9 +256,6 @@
   "src/tests/api/unreadRace.test.js": {
     "timer": 6
   },
-  "src/tests/apiFileManagerCdn.test.js": {
-    "location": 1
-  },
   "src/tests/appAccountManagerAuthorizations.test.js": {
     "location": 1,
     "fakeService": 3
@@ -378,11 +271,6 @@
   "src/tests/appAttachMenuBotsManagerToggle.test.js": {
     "location": 1
   },
-  "src/tests/appAvatarsManagerObjectUrls.test.js": {
-    "location": 1,
-    "moduleMock": 2,
-    "fakeService": 2
-  },
   "src/tests/appChatsManagerGroupFeatures.test.js": {
     "location": 1,
     "fakeService": 5
@@ -390,9 +278,6 @@
   "src/tests/appExportManager.test.js": {
     "location": 1,
     "fakeService": 3
-  },
-  "src/tests/appGamesManagerCatalog.test.js": {
-    "location": 1
   },
   "src/tests/appMessagesManagerGroupFeatures.test.js": {
     "location": 1,
@@ -429,81 +314,16 @@
     "sourceText": 2,
     "fakeService": 18
   },
-  "src/tests/bluffSpoilerCanvas.test.js": {
-    "location": 1,
-    "moduleMock": 2
-  },
-  "src/tests/bubbleSenderAndForwardHeader.test.js": {
-    "location": 1,
-    "moduleMock": 1,
-    "sourceText": 1
-  },
-  "src/tests/chatBackgroundStoreObjectUrls.test.js": {
-    "location": 1,
-    "moduleMock": 3,
-    "fakeService": 2
-  },
-  "src/tests/chatClickAndWorkerOffload.test.js": {
-    "location": 1,
-    "fakeService": 5,
-    "moduleMock": 3,
-    "sourceText": 1
-  },
-  "src/tests/chatEditNoFlicker.test.js": {
-    "location": 1,
-    "moduleMock": 3,
-    "fakeService": 2
-  },
-  "src/tests/chatFirstClickFlicker.test.js": {
-    "location": 1,
-    "moduleMock": 3,
-    "fakeService": 6,
-    "sourceText": 1
-  },
   "src/tests/chatHistoryStorage.test.js": {
     "location": 1,
     "moduleMock": 1,
     "fakeService": 4
-  },
-  "src/tests/chatNativePerf.test.js": {
-    "location": 1,
-    "moduleMock": 1,
-    "fakeService": 3
-  },
-  "src/tests/chatOpenAnimationConsistency.test.js": {
-    "location": 1,
-    "moduleMock": 3
-  },
-  "src/tests/chatScrollToEnd.test.js": {
-    "location": 1,
-    "moduleMock": 5,
-    "fakeService": 3
-  },
-  "src/tests/chatSwitchSmoothness.test.js": {
-    "location": 1,
-    "moduleMock": 3,
-    "fakeService": 2
-  },
-  "src/tests/chatSwrInputRegression.test.js": {
-    "location": 1,
-    "moduleMock": 1,
-    "sourceText": 5
-  },
-  "src/tests/clearMediaElementSource.test.js": {
-    "location": 1,
-    "moduleMock": 3
   },
   "src/tests/collapsedErrorDeletedBubbles.test.js": {
     "location": 1,
     "moduleMock": 1,
     "fakeService": 2,
     "sourceText": 1
-  },
-  "src/tests/composerAndSelectionParity.test.js": {
-    "location": 1,
-    "moduleMock": 16,
-    "fakeService": 3,
-    "timer": 2
   },
   "src/tests/deleteMegagroupMessages.test.js": {
     "location": 1,
@@ -514,9 +334,6 @@
     "location": 1,
     "moduleMock": 7,
     "sourceText": 4
-  },
-  "src/tests/filterReactionsAtUniqCap.test.js": {
-    "location": 1
   },
   "src/tests/fixtures/ephemeralBot/allowlist.test.mjs": {
     "location": 1
@@ -530,23 +347,10 @@
   "src/tests/fixtures/ephemeralBot/polling.test.mjs": {
     "location": 1
   },
-  "src/tests/flickerAndListenerFixes.test.js": {
-    "location": 1,
-    "fakeService": 6,
-    "moduleMock": 11,
-    "timer": 1
-  },
   "src/tests/fullDataExport.test.js": {
     "location": 1,
     "moduleMock": 1,
     "fakeService": 17
-  },
-  "src/tests/hashtagAutocomplete.test.js": {
-    "location": 1,
-    "moduleMock": 5
-  },
-  "src/tests/loadedUrlCache.test.js": {
-    "location": 1
   },
   "src/tests/localCacheDb.test.js": {
     "location": 1,
@@ -557,38 +361,9 @@
     "fakeService": 4,
     "moduleMock": 6
   },
-  "src/tests/mediaMetadataObjectURLPins.test.js": {
-    "location": 1,
-    "moduleMock": 1
-  },
-  "src/tests/mediaViewerAndPlayerParity.test.js": {
-    "location": 1,
-    "moduleMock": 3,
-    "timer": 1
-  },
-  "src/tests/messageForReplyFormatting.test.js": {
-    "location": 1,
-    "moduleMock": 5,
-    "fakeService": 2
-  },
-  "src/tests/nativeDownloadsAndSearch.test.js": {
-    "location": 1,
-    "moduleMock": 1
-  },
   "src/tests/newAuthorization.test.js": {
     "location": 1,
     "moduleMock": 2
-  },
-  "src/tests/objectUrlKillSwitch.test.js": {
-    "location": 1,
-    "moduleMock": 2
-  },
-  "src/tests/objectUrlMirror.test.js": {
-    "location": 1
-  },
-  "src/tests/objectUrlScope.test.js": {
-    "location": 1,
-    "moduleMock": 1
   },
   "src/tests/offlineOutbox.test.js": {
     "location": 1,
@@ -602,38 +377,6 @@
     "location": 1,
     "fakeService": 6
   },
-  "src/tests/onMediaLoadObjectUrl.test.js": {
-    "location": 1,
-    "moduleMock": 2,
-    "fakeService": 2,
-    "timer": 1
-  },
-  "src/tests/pollRestrictions.test.js": {
-    "location": 1
-  },
-  "src/tests/pollStatistics.test.js": {
-    "location": 1
-  },
-  "src/tests/pollVoteRestriction.test.js": {
-    "location": 1
-  },
-  "src/tests/pollWebPageManagers.test.js": {
-    "location": 1,
-    "fakeService": 14
-  },
-  "src/tests/reactionContextMenu.test.js": {
-    "location": 1,
-    "moduleMock": 17,
-    "fakeService": 6
-  },
-  "src/tests/reactionsUpdateReliability.test.js": {
-    "location": 1,
-    "fakeService": 2
-  },
-  "src/tests/richTextProcessorCharacterization.test.js": {
-    "location": 1,
-    "moduleMock": 5
-  },
   "src/tests/sessionTtlAndProxy.test.js": {
     "location": 1,
     "moduleMock": 3,
@@ -641,10 +384,6 @@
   },
   "src/tests/telegramWebViewOrigin.test.js": {
     "location": 1
-  },
-  "src/tests/thumbsStorageObjectUrl.test.js": {
-    "location": 1,
-    "moduleMock": 2
   },
   "src/tests/ugramAutoUpdateAndDeletedOrder.test.js": {
     "location": 1
@@ -674,34 +413,14 @@
     "location": 1,
     "sourceText": 1
   },
-  "src/tests/videoCodecFallback.test.js": {
-    "location": 1
-  },
-  "src/tests/videoPipAndSpeedMenu.test.js": {
-    "location": 1,
-    "sourceText": 3
-  },
   "src/tests/webAppEventBridge.test.js": {
     "location": 1,
     "fakeService": 15,
     "moduleMock": 19,
     "timer": 1
   },
-  "src/tests/wrapRichTextElectronLinks.test.js": {
-    "location": 1,
-    "moduleMock": 1
-  },
   "src/vue/chat/chatThemesPickerModel.test.js": {
     "location": 1
-  },
-  "src/vue/mediaEditor/mediaEditorCanvas.test.js": {
-    "location": 1,
-    "moduleMock": 1,
-    "sourceText": 1
-  },
-  "src/vue/mediaEditor/mediaEditorChrome.test.js": {
-    "location": 1,
-    "moduleMock": 2
   },
   "src/vue/sidebar/lockButtonModel.test.js": {
     "location": 1
