@@ -41,6 +41,7 @@ export default {
       throw error('AUTH_KEY_UNREGISTERED');
     }
     const challenge = passwordChallenge(session, user.password);
+    if(world.account(user.id).passport?.size) challenge.pFlags.has_secure_values = true;
     if(user.pendingPassword) challenge.email_unconfirmed_pattern = user.pendingPassword.email;
     if(user.loginEmail) challenge.login_email_pattern = user.loginEmail.pattern;
     return challenge;
@@ -50,6 +51,7 @@ export default {
     const user = world.users.get(me);
     if(user.password) checkPassword(session, user.password, password, error);
     else if(password._ !== 'inputCheckPasswordEmpty') throw error('PASSWORD_HASH_INVALID');
+    if(settings.new_secure_settings) user.secureSettings = settings.new_secure_settings;
     if(settings.new_password_hash) {
       const email = settings.email ?? user.password?.email;
       const next = settings.new_password_hash.length ? passwordFromSettings(settings, email) : undefined;
@@ -196,7 +198,8 @@ export default {
     if(verification.code !== '123456') throw error('CODE_INVALID');
     const {email} = session.emailChange;
     delete session.emailChange;
-    world.users.get(me).loginEmail = {pattern: email, resetPeriod: 86400};
+    if(purpose._ === 'emailVerifyPurposePassport') session.passportEmail = email;
+    else world.users.get(me).loginEmail = {pattern: email, resetPeriod: 86400};
     return {_: 'account.emailVerified', email};
   },
 
