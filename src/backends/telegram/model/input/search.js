@@ -16,11 +16,15 @@ export const FILTER_MAP = Object.freeze({
   [SearchFilterKind.PINNED]: 'inputMessagesFilterPinned'
 });
 
-export function searchFilter(kind = SearchFilterKind.EMPTY, options) {
-  const _ = FILTER_MAP[kind];
-  if(!_) {
-    throw new Error(`Unknown search filter kind: ${kind}`);
+export function toTelegramSearchFilter(kind) {
+  if(!Object.hasOwn(FILTER_MAP, kind)) {
+    throw new Error(`Unknown search filter kind: ${String(kind)}`);
   }
+  return FILTER_MAP[kind];
+}
+
+export function searchFilter(kind = SearchFilterKind.EMPTY, options) {
+  const _ = toTelegramSearchFilter(kind);
   if(kind === SearchFilterKind.PHONE_CALLS && options?.missed) {
     return {_, pFlags: {missed: true}};
   }

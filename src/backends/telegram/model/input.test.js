@@ -17,6 +17,7 @@ import {
   WebFileKind
 } from '@backend/model/input.js';
 import {CurrencyAmountKind, TypingActionKind} from '@backend/model/kinds.js';
+import {toTelegramSearchFilter} from './input/search.js';
 import model from './index.js';
 
 describe('telegram model: input builders', () => {
@@ -28,6 +29,10 @@ describe('telegram model: input builders', () => {
       pFlags: {missed: true}
     });
     expect(() => model.input.searchFilter('bogus')).toThrow();
+    expect(toTelegramSearchFilter(SearchFilterKind.PHOTOS)).toBe('inputMessagesFilterPhotos');
+    expect(() => toTelegramSearchFilter(SearchFilterKind.UNKNOWN)).toThrow();
+    expect(() => toTelegramSearchFilter('toString')).toThrow();
+    expect(() => toTelegramSearchFilter(undefined)).toThrow();
   });
 
   it('builds store payments, invoices, and payment credentials', () => {

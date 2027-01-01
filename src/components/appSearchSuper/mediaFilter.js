@@ -31,7 +31,11 @@ export function filterSearchSuperMessagesByType(messages, type) {
       return doc?.type === 'gif' || backend.model.media.isAnimated(doc);
     });
   }
-  return filterMessagesByInputFilter({inputFilter: type, messages, limit: messages.length});
+  return filterMessagesByInputFilter({
+    inputFilter: backend.model.message.searchFilterType(backend.model.input.searchFilter(type)),
+    messages,
+    limit: messages.length
+  });
 }
 
 export function updateMediaFilterBarActive(searchSuper, inputFilter) {

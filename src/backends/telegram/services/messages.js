@@ -1,5 +1,6 @@
 import {createManagerService, requireTelegramProxy} from '../transport';
 import {toTelegramRight} from '../rights';
+import {toTelegramSearchFilter} from '../model/input/search';
 
 export const messagesBindings = Object.freeze({
   appendChecklist: ['appMessagesManager', 'appendTodo'],
@@ -22,7 +23,7 @@ export const messagesBindings = Object.freeze({
   exportLink: ['appMessagesManager', 'exportMessageLink', ({messageId, ...rest}) => [{...rest, mid: messageId}]],
   getReplyTarget: ['appMessagesManager', 'fetchMessageReplyTo'],
   fillConversations: ['appMessagesManager', 'fillConversations'],
-  filterCachedMessages: ['appMessagesManager', 'filterMessagesByInputFilterFromStorage'],
+  filterCachedMessages: ['appMessagesManager', 'filterMessagesByInputFilterFromStorage', (kind, history, storage, limit) => [toTelegramSearchFilter(kind), history, storage, limit]],
   flushHistory: ['appMessagesManager', 'flushHistory'],
   forward: ['appMessagesManager', 'forwardMessages'],
   generateFakeAvatarMessage: ['appMessagesManager', 'generateFakeAvatarMessage'],
