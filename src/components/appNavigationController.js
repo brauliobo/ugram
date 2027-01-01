@@ -249,6 +249,10 @@ export class AppNavigationController {
             }
         });
     }
+    consumeHash() {
+        this.currentHash = this.overriddenHash = '';
+        this.replaceState();
+    }
     overrideHash(hash = '', forceReplace) {
         // Preserve special deep-link query hashes (e.g. #?tgaddr=...) verbatim,
         // and route standard chat/home hashes through Rails-style URLs.

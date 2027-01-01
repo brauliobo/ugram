@@ -52,9 +52,8 @@ export function createConstructorHandlers(manager) {
     }
     const splitted = hash.split('?');
     const params = parseUriParams(hash, splitted);
-    manager.log('hashchange', hash, location.pathname, splitted[0], params);
     if(params.tgaddr) {
-      appNavigationController.replaceState();
+      appNavigationController.consumeHash();
       manager.openUrl(params.tgaddr);
       return;
     }
