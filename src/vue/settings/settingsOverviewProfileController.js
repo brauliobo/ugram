@@ -10,7 +10,7 @@ export const SETTINGS_OVERVIEW_PROFILE_ACTIONS = Object.freeze({
 });
 
 function getName(peer) {
-  const name = [peer?.first_name, peer?.last_name].filter(Boolean).join(' ');
+  const name = [backend.model.peer.firstName(peer), backend.model.peer.lastName(peer)].filter(Boolean).join(' ');
   return name || peer?.title || peer?.username || '';
 }
 
@@ -23,7 +23,7 @@ function getStatus(peer) {
     case PeerStatusKind.ONLINE:
       return {expires: status.expires, kind: 'online'};
     case PeerStatusKind.OFFLINE:
-      return {kind: 'offline', wasOnline: status.was_online};
+      return {kind: 'offline', wasOnline: backend.model.peer.lastSeenAt(peer)};
     case PeerStatusKind.RECENTLY:
       return {kind: 'recently'};
     case PeerStatusKind.LAST_WEEK:
@@ -36,7 +36,7 @@ function getStatus(peer) {
 }
 
 function getInitials(peer) {
-  return [peer?.first_name, peer?.last_name]
+  return [backend.model.peer.firstName(peer), backend.model.peer.lastName(peer)]
     .filter(Boolean)
     .slice(0, 2)
     .map((part) => part[0])
@@ -70,7 +70,7 @@ export function createSettingsOverviewProfileController(options) {
     const fullPeer = fullPeerAccessor();
     const settings = settingsSource.getSnapshot();
     const usernames = backend.model.peer.activeUsernames(peer);
-    const photo = fullPeer?.profile_photo || peer?.photo;
+    const photo = backend.model.peer.profilePhotos(fullPeer)?.main || peer?.photo;
 
     return {
       account: {

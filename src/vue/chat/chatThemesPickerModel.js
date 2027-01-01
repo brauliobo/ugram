@@ -20,11 +20,12 @@ export const BASE_THEME_TO_THEME_NAME = {
 };
 
 export function getThemePreview(theme, baseTheme) {
+  const wallpaperModel = backend.model.wallpaper;
   const isNight = baseTheme === 'baseThemeNight' || baseTheme === 'baseThemeTinted';
-  const entry = theme.settings?.find((settings) => settings.base_theme._ === baseTheme) ??
-    theme.settings?.find((settings) => settings.base_theme._ === (isNight ? 'baseThemeNight' : 'baseThemeClassic')) ??
+  const entry = theme.settings?.find((settings) => wallpaperModel.themeSettings(settings)?.baseTheme?._ === baseTheme) ??
+    theme.settings?.find((settings) => wallpaperModel.themeSettings(settings)?.baseTheme?._ === (isNight ? 'baseThemeNight' : 'baseThemeClassic')) ??
     theme.settings?.[0];
-  const effectiveBase = entry?.base_theme._ ?? baseTheme;
+  const effectiveBase = wallpaperModel.themeSettings(entry)?.baseTheme?._ ?? baseTheme;
   const virtualTheme = Object.assign({}, theme, {
     name: BASE_THEME_TO_THEME_NAME[effectiveBase] ?? (isNight ? 'night' : 'day'),
     settings: entry ? [entry] : theme.settings
@@ -37,21 +38,22 @@ export function getThemeWallpaperPreviews(theme) {
   const themeId = String(theme.id ?? '');
   const isCurated = themeId === '' || themeId.startsWith('preset:');
   const previews = theme.settings
-    .filter((settings) => AVAILABLE_BASE_THEMES.has(settings.base_theme._))
+    .filter((settings) => AVAILABLE_BASE_THEMES.has(wallpaperModel.themeSettings(settings)?.baseTheme?._))
     .map((settings) => {
-      const kind = wallpaperModel.baseThemeKind(settings.base_theme);
+      const ts = wallpaperModel.themeSettings(settings);
+      const kind = wallpaperModel.baseThemeKind(ts?.baseTheme);
       const shouldBlend = kind === BaseThemeKind.TINTED && !isCurated && settings.wallpaper;
       const wallpaper = shouldBlend ?
-        blendWallpaperForTinted(settings.wallpaper, settings.accent_color) :
+        blendWallpaperForTinted(settings.wallpaper, ts?.accentColor) :
         settings.wallpaper;
-      return {baseTheme: settings.base_theme._, wallpaper};
+      return {baseTheme: ts?.baseTheme._, wallpaper};
     });
   if(!previews.some(({baseTheme}) => baseTheme === 'baseThemeTinted') && !isCurated) {
-    const nightEntry = theme.settings.find((settings) => wallpaperModel.baseThemeKind(settings.base_theme) === BaseThemeKind.NIGHT);
+    const nightEntry = theme.settings.find((settings) => wallpaperModel.baseThemeKind(wallpaperModel.themeSettings(settings)?.baseTheme) === BaseThemeKind.NIGHT);
     if(nightEntry?.wallpaper) {
       previews.push({
         baseTheme: 'baseThemeTinted',
-        wallpaper: blendWallpaperForTinted(nightEntry.wallpaper, nightEntry.accent_color)
+        wallpaper: blendWallpaperForTinted(nightEntry.wallpaper, wallpaperModel.themeSettings(nightEntry)?.accentColor)
       });
     }
   }

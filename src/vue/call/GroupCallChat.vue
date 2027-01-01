@@ -64,7 +64,7 @@ function renderMessage(target, message) {
 }
 
 function senderTitle(message) {
-  const id = message.from_id && backend.model.peer.peerId(message.from_id);
+  const id = backend.model.call.messageSenderPeerId(message);
   if(!id) return t('VoiceChat.Status.You');
   return peerTitles.value.get(String(id)) || String(id);
 }
@@ -87,7 +87,7 @@ async function loadPeerTitle(peerId) {
 }
 
 function loadMessagePeerTitle(message) {
-  const fromId = message.from_id && backend.model.peer.peerId(message.from_id);
+  const fromId = backend.model.call.messageSenderPeerId(message);
   if(fromId) void loadPeerTitle(fromId);
 }
 
@@ -172,7 +172,7 @@ async function send() {
 }
 
 async function deleteMessage(message) {
-  const fromId = message.from_id && backend.model.peer.peerId(message.from_id);
+  const fromId = backend.model.call.messageSenderPeerId(message);
   const selfId = await backend.session.getMyId();
   if(!canManage.value && (!fromId || !selfId || String(fromId) !== String(selfId))) return;
   error.value = '';
@@ -185,7 +185,8 @@ async function deleteMessage(message) {
 }
 
 async function deleteParticipantMessages(message) {
-  if(!canManage.value || isEncrypted.value || !message.from_id) return;
+  const fromId = backend.model.call.messageSenderPeerId(message);
+  if(!canManage.value || isEncrypted.value || !fromId) return;
   error.value = '';
   try {
     const {default: confirmationPopup} = await import('@components/confirmationPopup');
@@ -194,7 +195,7 @@ async function deleteParticipantMessages(message) {
       descriptionLangKey: 'VoiceChat.Chat.DeleteAllConfirm',
       button: {langKey: 'Delete', isDanger: true}
     });
-    await backend.calls.deleteGroupCallParticipantMessages(props.instance.id, backend.model.peer.peerId(message.from_id));
+    await backend.calls.deleteGroupCallParticipantMessages(props.instance.id, fromId);
   }
   catch(err) {
     if(!err) return;
@@ -246,7 +247,7 @@ section.group-call-chat(aria-label="Group call chat")
         div.group-call-chat__rich-text(dir="auto" :ref="(element) => renderMessage(element, message)")
       button.btn-icon.group-call-chat__delete(v-if="!isEncrypted" type="button" :aria-label="t('VoiceChat.Chat.Delete')" @click="deleteMessage(message)")
         Icon(name="delete")
-      button.btn-icon.group-call-chat__delete-all(v-if="canManage && !isEncrypted && message.from_id" type="button" :aria-label="t('VoiceChat.Chat.DeleteAll')" @click="deleteParticipantMessages(message)")
+      button.btn-icon.group-call-chat__delete-all(v-if="canManage && !isEncrypted && backend.model.call.messageSenderPeerId(message)" type="button" :aria-label="t('VoiceChat.Chat.DeleteAll')" @click="deleteParticipantMessages(message)")
         Icon(name="delete")
   p.group-call-chat__error(v-if="error" role="alert") {{ error }}
   form.group-call-chat__composer(@submit.prevent="send")

@@ -58,7 +58,7 @@ async function loadTitle() {
     title.value = String(peerId);
     return;
   }
-  title.value = [user.first_name, user.last_name].filter(Boolean).join(' ') || user.username || String(peerId);
+  title.value = [backend.model.peer.firstName(user), backend.model.peer.lastName(user)].filter(Boolean).join(' ') || user.username || String(peerId);
 }
 
 onMounted(() => {

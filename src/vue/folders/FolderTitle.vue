@@ -21,7 +21,7 @@ function getTitleSignature(title, textColor) {
   const text = title?.text || '';
   const entities = Array.isArray(title?.entities) ? title.entities : [];
   const entitySignature = entities.map((entity) => (
-    `${backend.model.entity.kind(entity)}:${entity.offset ?? ''}:${entity.length ?? ''}:${entity.document_id ?? ''}:${entity.url ?? ''}`
+    `${backend.model.entity.kind(entity)}:${entity.offset ?? ''}:${entity.length ?? ''}:${backend.model.media.customEmojiId(entity) ?? ''}:${entity.url ?? ''}`
   )).join(',');
   return `${textColor}\0${text}\0${entitySignature}`;
 }

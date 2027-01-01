@@ -22,7 +22,7 @@ const EMPTY_STATE = Object.freeze({
 });
 
 function getPeerName(peer) {
-  return [peer?.first_name, peer?.last_name].filter(Boolean).join(' ') || peer?.title || peer?.username || '';
+  return [backend.model.peer.firstName(peer), backend.model.peer.lastName(peer)].filter(Boolean).join(' ') || peer?.title || peer?.username || '';
 }
 
 function getErrorMessage(error) {
@@ -42,7 +42,7 @@ function presentGift(gift) {
   const raw = gift.raw || {};
   const stars = gift.type === 'premium' ? gift.priceStars : raw.stars;
   return {
-    available: raw.availability_remains,
+    available: gift.type === 'premium' ? undefined : backend.model.gift.details(gift.raw)?.availability?.remains,
     id: getGiftId(gift),
     raw: gift,
     stars,
@@ -196,7 +196,7 @@ export function createSettingsOverviewController(options = {}) {
         isUser ? backend.profile.getProfile(recipient.peerId.toUserId()).catch(() => undefined) : undefined
       ]);
       if(!isCurrent(version)) return;
-      const disallowed = profile?.disallowed_gifts;
+      const disallowed = backend.model.peer.disallowedGifts(profile);
       const allowedPremium = backend.model.privacy.isGiftDisallowed(profile, 'disallow_premium_gifts') ? [] : premiumOptions;
       const allowedGifts = giftOptions.filter((gift) => backend.model.gift.sendPolicy(gift, disallowed).allowed);
       publish({

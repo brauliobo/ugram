@@ -55,13 +55,13 @@ const groupCall = ref(isGroupCall.value ? props.options.instance.groupCall : und
 const titleDraft = ref(groupCall.value?.title || '');
 const actionBusy = ref(false);
 const invitedCount = ref(0);
-const isRecording = computed(() => !!groupCall.value?.record_start_date);
-const isScheduled = computed(() => !!groupCall.value?.schedule_date && !backend.model.call.isCallActive(groupCall.value));
+const isRecording = computed(() => !!backend.model.call.recordingStartedAt(groupCall.value));
+const isScheduled = computed(() => !!backend.model.call.scheduledAt(groupCall.value) && !backend.model.call.isCallActive(groupCall.value));
 const isScheduleSubscribed = computed(() => backend.model.call.isScheduleStartSubscribed(groupCall.value));
 const canChangeMessagesEnabled = computed(() => backend.model.call.canChangeMessagesEnabled(groupCall.value));
 const messagesEnabled = computed(() => backend.model.call.areMessagesEnabled(groupCall.value));
 const scheduleLabel = computed(() => {
-    const date = Number(groupCall.value?.schedule_date || 0);
+    const date = Number(backend.model.call.scheduledAt(groupCall.value) || 0);
     if(!date) return '';
     return formatSystemTimestamp(date);
 });

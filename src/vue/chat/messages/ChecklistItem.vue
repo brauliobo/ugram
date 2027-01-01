@@ -17,7 +17,7 @@ const props = defineProps({
   readonly: Boolean
 });
 const emit = defineEmits(['toggle']);
-const completedById = computed(() => props.completion ? backend.model.peer.peerId(props.completion.completed_by) : 0);
+const completedById = computed(() => backend.model.media.todoCompletedByPeerId(props.completion) || 0);
 
 function activate(event) {
   cancelEvent(event);
