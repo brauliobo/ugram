@@ -125,65 +125,14 @@ function subscribeEventsImpl(fn) {
 }
 
 async function listDialogsImpl(limit = 20) {
-  const max = Math.max(1, Number(limit) || 20);
-  const results = [];
-
-  try {
-    const appDialogsManager = typeof window !== 'undefined' ? window.appDialogsManager : null;
-    const sortedList = appDialogsManager?.xd?.sortedList;
-    if(sortedList && sortedList.elements instanceof Map) {
-      for(const [peerId, item] of sortedList.elements.entries()) {
-        if(results.length >= max) break;
-        const dom = item?.dom;
-        const title = (dom?.titleSpan?.textContent || dom?.listEl?.querySelector?.('.peer-title')?.textContent || '').trim();
-        const unreadText = (dom?.unreadBadge?.textContent || '').trim();
-        results.push({
-          peerId,
-          title,
-          unreadCount: Number.parseInt(unreadText, 10) || 0
-        });
-      }
-      if(results.length) {
-        return results;
-      }
-    }
-  } catch(err) {
-    // Fall through to manager or DOM lookup
-  }
-
-  try {
-    const rootScope = typeof window !== 'undefined' ? window.rootScope : null;
-    if(rootScope) {
-      const response = await backend.dialogs.list({folderId: 0, limit: max});
-      const dialogs = Array.isArray(response?.dialogs) ? response.dialogs : (Array.isArray(response) ? response : []);
-      if(dialogs.length) {
-        return dialogs.slice(0, max).map((dialog) => ({
-          peerId: dialog.peerId,
-          title: dialog.title || '',
-          unreadCount: backend.model.dialog.unreadCount(dialog) || 0,
-          topMessage: backend.model.dialog.topMessageId(dialog) || null
-        }));
-      }
-    }
-  } catch(err) {
-    // Fall through to DOM inspection when unauthenticated
-  }
-
-  if(typeof document !== 'undefined') {
-    const rows = document.querySelectorAll('#chatlist-container .chatlist-chat, .chatlist .chatlist-chat');
-    for(const row of Array.from(rows).slice(0, max)) {
-      const peerId = row.getAttribute('data-peer-id') || null;
-      const title = (row.querySelector('.peer-title')?.textContent || '').trim();
-      const unreadText = (row.querySelector('.dialog-subtitle-badge')?.textContent || '').trim();
-      results.push({
-        peerId: peerId && /^-?\d+$/.test(peerId) ? Number(peerId) : peerId,
-        title,
-        unreadCount: Number.parseInt(unreadText, 10) || 0
-      });
-    }
-  }
-
-  return results;
+  if(!getAuthSnapshot().isSignedIn) return [];
+  const {dialogs} = await backend.dialogs.list({folderId: 0, limit: Math.max(1, Number(limit) || 20)});
+  return dialogs.map((dialog) => ({
+    peerId: dialog.peerId,
+    title: backend.model.peer.title(backend.peers.peek(dialog.peerId)),
+    unreadCount: backend.model.dialog.unreadCount(dialog),
+    topMessage: backend.model.dialog.topMessageId(dialog)
+  }));
 }
 
 async function openPeerImpl(peerId, opts = {}) {
