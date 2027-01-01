@@ -19,7 +19,7 @@ function videoObject(sourceGroups, endpoint = 'ep-video', audioSource, paused = 
     source_groups: sourceGroups.map((g) => ({
       _: 'groupCallParticipantVideoSourceGroup',
       semantics: g.semantics,
-      sources: g.sources.map((s) => Number(s) | 0)
+      sources: (g.sources ?? g.ssrcs).map((s) => Number(s) | 0)
     })),
     ...(audioSource !== undefined && {audio_source: Number(audioSource) | 0})
   };
@@ -314,8 +314,8 @@ class GroupCalls {
     const audioSsrc = data?.ssrc ?? this.nextSsrc++;
     const groups = data?.['ssrc-groups']?.length ?
       data['ssrc-groups'] :
-      [{semantics: 'FID', ssrcs: [audioSsrc + 1, audioSsrc + 2]}];
-    const sources = groups.map((g) => ({semantics: g.semantics, sources: g.ssrcs}));
+      [{semantics: 'FID', sources: [audioSsrc + 1, audioSsrc + 2]}];
+    const sources = groups.map((g) => ({semantics: g.semantics, sources: g.sources ?? g.ssrcs}));
     p.presentation = videoObject(sources, `pres-${audioSsrc}`, audioSsrc);
     call.activeSources.add((Number(audioSsrc) | 0) >>> 0);
     ++call.version;
