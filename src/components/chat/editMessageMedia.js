@@ -23,7 +23,7 @@ export function getOpenMediaPayload(media) {
   if(mediaKind === MediaKind.DOCUMENT && backend.model.media.isDocument(media.document)) return getOpenMediaVideoPayload(media.document);
 }
 
-export function canEditMediaWithEditor(media) {
+function canEditMediaWithEditor(media) {
   return !!getOpenMediaPayload(media);
 }
 

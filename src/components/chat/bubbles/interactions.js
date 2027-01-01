@@ -3,7 +3,7 @@ import showChatToast from '@components/chat/chatToast';
 import {ChatType} from '@components/chat/chatType';
 import {fireMessageEffectByBubble} from '@components/chat/messageRender';
 import {ReactionLayoutType, stashFlightSource, warmUpReactionEffect} from '@components/chat/reaction';
-import {getConversationUserProfilePresentation, openInConversationUserProfile, routeConversationSenderAvatarTarget, tryOpenInConversationUserProfile} from '@components/chat/userProfileRouting';
+import {openPeerProfile} from '@components/chat/userProfileRouting';
 import confirmationPopup from '@components/confirmationPopup';
 import PopupElement from '@components/popups';
 import PopupBoost from '@components/popups/boost';
@@ -34,7 +34,6 @@ import findUpClassName from '@helpers/dom/findUpClassName';
 import findUpTag from '@helpers/dom/findUpTag';
 import onQuoteClick from '@helpers/dom/onQuoteClick';
 import {ChatRight} from '@backend/model';
-import mediaSizes from '@helpers/mediaSizes';
 import noop from '@helpers/noop';
 import overlayCounter from '@helpers/overlayCounter';
 import pause from '@helpers/schedulers/pause';
@@ -215,23 +214,11 @@ export const BubblesInteractionsMixin = {
                 if(!avatar) {
                     return;
                 }
-                // const sponsoredContainer = findUpClassName(target, 'bubbles-group-sponsored');
-                // if(sponsoredContainer) {
-                //   if(sponsoredContainer.dataset.toCallback) {
-                //     sponsoredContainer.querySelector<HTMLElement>('.webpage').click();
-                //   }
-                //   return;
-                // }
-                const route = routeConversationSenderAvatarTarget({
-                    target: avatar,
-                    presentation: getConversationUserProfilePresentation(mediaSizes.activeScreen),
-                    openProfile: openInConversationUserProfile,
-                    openConversation: (peerId) => {
-                        this.chat.appImManager.setInnerPeer(Object.assign(Object.assign({}, additionalSetPeerProps), {peerId}));
-                    },
-                    showHiddenAccount: () => toastNew({langPackKey: 'HidAccount'})
-                });
-                if(route === 'profile') {
+                const peerId = avatar.dataset.peerId.toPeerId();
+                if(peerId === NULL_PEER_ID) {
+                    toastNew({langPackKey: 'HidAccount'});
+                } else {
+                    openPeerProfile(peerId, {sourceAvatarEl: avatar});
                     cancelEvent(e);
                 }
                 return;
@@ -512,12 +499,8 @@ export const BubblesInteractionsMixin = {
                             const isPeerModalTarget = nameDiv === peerIdentity ||
                                 Boolean(target.dataset.follow) ||
                                 nameDiv.classList.contains('forwarded-header-source');
-                            if(tryOpenInConversationUserProfile({
-                                peerId,
-                                presentation: getConversationUserProfilePresentation(mediaSizes.activeScreen),
-                                isPeerIdentity: isPeerModalTarget,
-                                openProfile: openInConversationUserProfile
-                            })) {
+                            if(isPeerModalTarget) {
+                                openPeerProfile(peerId);
                                 return;
                             }
                             const chat = this.chat.peer;

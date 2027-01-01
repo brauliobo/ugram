@@ -2,7 +2,7 @@ import {i18n} from '@lib/langPack';
 import {attachClickEvent} from '@helpers/dom/clickEvent';
 import backend from '@backend';
 
-export const FILE_TYPE_FILTERS = [
+const FILE_TYPE_FILTERS = [
   {id: 'all', label: 'All', langKey: 'Chart.Tooltip.All'},
   {id: 'pdf', label: 'PDF'},
   {id: 'documents', label: 'Docs'},
@@ -80,7 +80,7 @@ const MEDIA_DOC_TYPES = new Set(['photo', 'video', 'audio', 'gif', 'voice', 'rou
 const MIN_VISIBLE_FILTERED_FILES = 10;
 const MAX_AUTO_LOAD_PAGES = 5;
 
-export function getDocumentFileName(doc) {
+function getDocumentFileName(doc) {
   if(!doc) return '';
   const direct = backend.model.media.documentName(doc);
   if(typeof direct === 'string' && direct) {
@@ -89,7 +89,7 @@ export function getDocumentFileName(doc) {
   return backend.model.media.fileName(doc) || '';
 }
 
-export function getFileExtension(fileName) {
+function getFileExtension(fileName) {
   if(!fileName || typeof fileName !== 'string') return '';
   const trimmed = fileName.trim();
   const base = trimmed.split(/[\\/]/).pop() || '';
@@ -136,15 +136,6 @@ export function classifyDocumentFileType(doc) {
     return 'media';
   }
   return 'other';
-}
-
-export function getDocumentFromMessage(message) {
-  return message?.media?.document;
-}
-
-export function matchesFileTypeFilter(message, filterId) {
-  if(!filterId || filterId === 'all') return true;
-  return classifyDocumentFileType(getDocumentFromMessage(message)) === filterId;
 }
 
 export function createFilterPillElement({id, label, langKey, active}) {
@@ -200,7 +191,7 @@ export function syncFilesFilterDOM(searchSuper) {
   return visibleCount;
 }
 
-export function updateFilesFilterBarActive(searchSuper) {
+function updateFilesFilterBarActive(searchSuper) {
   const bar = searchSuper.filesFilterBar;
   if(!bar) return;
   const activeId = searchSuper.activeFileTypeFilter || 'all';
@@ -227,7 +218,7 @@ function setFilesFilterLoading(searchSuper, loading) {
   }
 }
 
-export async function setFilesTypeFilter(searchSuper, filterId) {
+async function setFilesTypeFilter(searchSuper, filterId) {
   const nextFilter = filterId || 'all';
   searchSuper.activeFileTypeFilter = nextFilter;
   const loadToken = ++searchSuper.filesFilterLoadToken;

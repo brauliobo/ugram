@@ -9,19 +9,11 @@ export function createPeerProfileMount(options) {
   host.dataset.vueMountOwner = 'peer-profile';
   const middlewareHelper = getMiddleware();
   const middleware = middlewareHelper.get();
-  const controller = createPeerProfileController(options, {
-    eventSource: options.eventSource,
-    fullPeerAccessor: options.fullPeerAccessor,
-    myId: options.myId,
-    peerAccessor: options.peerAccessor,
-    peer: options.peer,
-    fullPeer: options.fullPeer
-  });
+  const controller = createPeerProfileController(options);
   const mount = mountVueRegion({
     component: PeerProfile,
     mode: VueRegionMode.PURE_VAPOR,
     props: {
-      avatarControllerFactory: options.avatarControllerFactory,
       controller,
       middleware
     },
@@ -42,10 +34,6 @@ export function createPeerProfileMount(options) {
   return {
     controller,
     dispose,
-    element: host,
-    ready: Promise.resolve(),
-    unmount: dispose
+    element: host
   };
 }
-
-export default createPeerProfileMount;

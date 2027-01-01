@@ -9,9 +9,6 @@ import backend from '@backend';
 const props = defineProps({
   controller: {type: Object, required: true},
   middleware: {type: [Function, Object], required: true},
-  avatarControllerFactory: {type: Function, required: false},
-  canEdit: {type: Boolean, default: undefined},
-  onEdit: {type: Function, required: false},
   onClose: {type: Function, required: true}
 });
 
@@ -45,16 +42,11 @@ const modalTitleKey = computed(() => {
 const modalTitle = computed(() => t(modalTitleKey.value));
 
 const isEditable = computed(() => {
-  if(typeof props.canEdit === 'boolean') return props.canEdit;
   if(isUnavailable.value || snapshot.value.error) return false;
   return Boolean(snapshot.value.capabilities?.manage || snapshot.value.capabilities?.editContact);
 });
 
 function onEditClick() {
-  if(typeof props.onEdit === 'function') {
-    props.onEdit(snapshot.value);
-    return;
-  }
   const action = snapshot.value.capabilities?.manage ? 'manage' : 'edit';
   void props.controller.runAction(action);
 }
@@ -110,7 +102,6 @@ onBeforeUnmount(() => {
       )
     .edit-modal-body.peer-profile-modal-body(data-testid="peer-profile-modal-body")
       PeerProfile(
-        :avatar-controller-factory="avatarControllerFactory"
         :controller="controller"
         :in-modal="true"
         :middleware="middleware"

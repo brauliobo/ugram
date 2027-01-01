@@ -8,9 +8,7 @@ import {mountOverlayEditModal} from './editModalOverlay';
 import {createPeerProfileController} from './peerProfileController';
 import backend from '@backend';
 
-export async function openSharedMediaInSidebar({sidebar, peerId, threadId, mediaTab, mediaFilter} = {}) {
-  const targetSidebar = sidebar || await getAppSidebarRight();
-
+async function openSharedMediaInSidebar({sidebar: targetSidebar, peerId, threadId, mediaTab, mediaFilter}) {
   const existingTab = targetSidebar.sharedMediaTab;
   let tab;
   if(existingTab && existingTab.peerId === peerId && existingTab.threadId === threadId) {
@@ -84,35 +82,28 @@ function readSeedSharedMediaCounters(sidebar, peerId, threadId) {
   };
 }
 
-export function createPeerProfileModalActions({
-  peerId,
-  threadId,
-  close = () => {},
-  sidebar,
-  deps = {}
-} = {}) {
+function createPeerProfileModalActions({peerId, threadId, close, sidebar}) {
   const getSidebar = () => sidebar || getAppSidebarRight();
-  const getAppImManager = deps.getAppImManager || (() => import('@lib/appImManager').then((m) => m.default));
-  const openEditPeer = deps.openEditPeerModal || ((opts) => import('./editPeerModalMount').then((m) => m.openEditPeerModal(opts)));
-  const openEditContact = deps.openEditContactModal || ((opts) => import('./editContactModalMount').then((m) => m.openEditContactModal(opts)));
-  const openAvatarViewer = deps.openAvatarPhotoViewer || ((opts) => import('@components/mediaViewer/profileDetailViewerMount').then((m) => m.openAvatarPhotoViewer(opts)));
-  const openGiftViewer = deps.openPinnedGiftViewer || ((opts) => import('@components/mediaViewer/profileDetailViewerMount').then((m) => m.openPinnedGiftViewer(opts)));
-  const getChatManagementTabs = deps.getChatManagementTabs || (() => import('@components/solidJsTabs/tabs/chatManagementTabs'));
-  const getSolidTabs = deps.getSolidTabs || (() => import('@components/solidJsTabs/tabs'));
-  const runAddChatUsers = deps.addChatUsers || ((opts) => import('@components/addChatUsers').then((m) => m.default(opts)));
-  const openDeleteDialog = deps.openDeleteDialog || (async(targetPeerId) => {
+  const getAppImManager = () => import('@lib/appImManager').then((m) => m.default);
+  const openEditPeer = (opts) => import('./editPeerModalMount').then((m) => m.openEditPeerModal(opts));
+  const openEditContact = (opts) => import('./editContactModalMount').then((m) => m.openEditContactModal(opts));
+  const openAvatarViewer = (opts) => import('@components/mediaViewer/profileDetailViewerMount').then((m) => m.openAvatarPhotoViewer(opts));
+  const openGiftViewer = (opts) => import('@components/mediaViewer/profileDetailViewerMount').then((m) => m.openPinnedGiftViewer(opts));
+  const getChatManagementTabs = () => import('@components/solidJsTabs/tabs/chatManagementTabs');
+  const getSolidTabs = () => import('@components/solidJsTabs/tabs');
+  const runAddChatUsers = (opts) => import('@components/addChatUsers').then((m) => m.default(opts));
+  const openDeleteDialog = async(targetPeerId) => {
     const [{default: PopupElement}, {default: PopupDeleteDialog}] = await Promise.all([
       import('@components/popups'),
       import('@components/popups/deleteDialog')
     ]);
     return PopupElement.createPopup(PopupDeleteDialog, targetPeerId);
-  });
-  const openBirthdayPopup = deps.showBirthdayPopup || ((opts) => import('@components/popups/birthday').then((m) => m.default(opts)));
-  const openStarsRatingPopup = deps.showStarsRatingPopup || ((opts) => import('@components/popups/starsRating').then((m) => m.default(opts)));
-  const openPeerReport = deps.showPeerReport || ((targetPeerId) => import('@components/popups/reportAd').then((m) => m.showPeerReport(targetPeerId)));
-  const openShareContact = deps.showShareContactPicker || ((opts) => import('./shareContact').then((m) => m.default(opts)));
-  const openQrCodePopup = deps.showMyQrCodePopup || ((targetPeerId) => import('@components/popups/myQrCode').then((m) => m.default(targetPeerId)));
-  const openSharedMedia = deps.openSharedMediaInSidebar || openSharedMediaInSidebar;
+  };
+  const openBirthdayPopup = (opts) => import('@components/popups/birthday').then((m) => m.default(opts));
+  const openStarsRatingPopup = (opts) => import('@components/popups/starsRating').then((m) => m.default(opts));
+  const openPeerReport = (targetPeerId) => import('@components/popups/reportAd').then((m) => m.showPeerReport(targetPeerId));
+  const openShareContact = (opts) => import('./shareContact').then((m) => m.default(opts));
+  const openQrCodePopup = (targetPeerId) => import('@components/popups/myQrCode').then((m) => m.default(targetPeerId));
 
   const closeImmediate = () => close({immediate: true});
 
@@ -123,7 +114,7 @@ export function createPeerProfileModalActions({
 
   const openMediaSection = async(mediaTab, mediaFilter) => {
     closeImmediate();
-    return openSharedMedia({
+    return openSharedMediaInSidebar({
       sidebar: await getSidebar(),
       peerId,
       threadId,
@@ -277,18 +268,7 @@ export function createPeerProfileModalActions({
   };
 }
 
-export function openPeerProfileModal({
-  peerId,
-  threadId,
-  sidebar,
-  actions,
-  avatarControllerFactory,
-  canEdit,
-  onEdit,
-  sourceAvatarEl,
-  dependencies,
-  deps
-} = {}) {
+export function openPeerProfileModal({peerId, threadId, sidebar, sourceAvatarEl}) {
   const targetSidebar = sidebar || peekAppSidebarRight();
   return mountOverlayEditModal({
     component: PeerProfileModal,
@@ -297,27 +277,15 @@ export function openPeerProfileModal({
     sourceAvatarEl,
     targetAvatarSelector: '.profile-avatar-button',
     createProps: ({close, middleware}) => {
-      const modalActions = createPeerProfileModalActions({
-        peerId,
-        threadId,
-        close,
-        sidebar,
-        deps
-      });
       const controller = createPeerProfileController({
-        actions: {...modalActions, ...(actions || {})},
+        actions: createPeerProfileModalActions({peerId, threadId, close, sidebar}),
         initialSharedMediaCounters: readSeedSharedMediaCounters(targetSidebar, peerId, threadId),
         peerId,
         threadId
-      }, {
-        ...(dependencies || {})
       });
       return {
-        avatarControllerFactory,
-        canEdit,
         controller,
         middleware,
-        onEdit,
         onClose: () => {
           controller.dispose();
           close();

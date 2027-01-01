@@ -7,14 +7,14 @@ export const ALBUM_THUMBS_CLASSNAME = 'media-viewer-album-thumbs';
 
 // * tdesktop's GroupThumbs (80px thumbs, 56 wide, up to 160 for the current one, 6px apart and 15px around
 // * the current one), brought to the web viewer's scale; handhelds get iOS's denser strip
-export const ALBUM_THUMBS_DESKTOP = {height: 48, width: 34, maxWidth: 96, gap: 4, gapCurrent: 10, box: 72};
-export const ALBUM_THUMBS_MOBILE = {height: 36, width: 24, maxWidth: 72, gap: 2, gapCurrent: 8, box: 52};
+const ALBUM_THUMBS_DESKTOP = {height: 48, width: 34, maxWidth: 96, gap: 4, gapCurrent: 10, box: 72};
+const ALBUM_THUMBS_MOBILE = {height: 36, width: 24, maxWidth: 72, gap: 2, gapCurrent: 8, box: 52};
 
 export function getAlbumThumbsHeight() {
   return (mediaSizes.isMobile ? ALBUM_THUMBS_MOBILE : ALBUM_THUMBS_DESKTOP).box;
 }
 
-export function computeAlbumThumbsLayout(fullWidths, current, sizes = ALBUM_THUMBS_DESKTOP) {
+function computeAlbumThumbsLayout(fullWidths, current, sizes = ALBUM_THUMBS_DESKTOP) {
   const {width, maxWidth, gap, gapCurrent} = sizes;
   const widths = fullWidths.map((fullWidth, index) => {
     return index === current ? Math.min(maxWidth, Math.max(width, fullWidth)) : width;

@@ -1,16 +1,6 @@
 import findUpClassName from '@helpers/dom/findUpClassName';
-import {ScreenSize} from '@helpers/mediaSizes';
 import backend from '@backend';
 import {NULL_PEER_ID} from '@backend/constants';
-
-export const ConversationUserProfilePresentation = Object.freeze({
-  modal: 'modal',
-  navigation: 'navigation'
-});
-
-export function getConversationUserProfilePresentation() {
-  return ConversationUserProfilePresentation.modal;
-}
 
 export function openPeerProfile(peerId, options) {
   if(!peerId || peerId === NULL_PEER_ID) {
@@ -21,8 +11,6 @@ export function openPeerProfile(peerId, options) {
     openPeerProfileModal({peerId, sourceAvatarEl});
   });
 }
-
-export const openInConversationUserProfile = openPeerProfile;
 
 export function isBarePeerMessageLink(link) {
   if(!link || typeof link !== 'object' || !link.domain) {
@@ -42,7 +30,6 @@ export function isBarePeerMessageLink(link) {
 export async function openPeerProfileByUsername({
   username,
   resolveUsername,
-  openProfile = openPeerProfile,
   onError
 }) {
   if(!username || typeof resolveUsername !== 'function') {
@@ -54,57 +41,12 @@ export async function openPeerProfileByUsername({
       return;
     }
     const peerId = peer.id.toPeerId(!backend.model.peer.isUser(peer));
-    openProfile(peerId);
+    openPeerProfile(peerId);
     return peerId;
   } catch(err) {
     onError?.(err);
     return undefined;
   }
-}
-
-export function tryOpenInConversationUserProfile({
-  peerId,
-  presentation,
-  isPeerIdentity,
-  sourceAvatarEl,
-  openProfile = openPeerProfile
-}) {
-  if(presentation !== ConversationUserProfilePresentation.modal || !isPeerIdentity || !peerId || peerId === NULL_PEER_ID) {
-    return false;
-  }
-  if(sourceAvatarEl && openProfile === openPeerProfile) {
-    openPeerProfile(peerId, {sourceAvatarEl});
-  } else {
-    openProfile(peerId);
-  }
-  return true;
-}
-
-export function routeInConversationSenderAvatar({
-  peerId,
-  presentation,
-  openConversation,
-  sourceAvatarEl,
-  openProfile = openPeerProfile,
-  showHiddenAccount
-}) {
-  if(peerId === NULL_PEER_ID) {
-    showHiddenAccount();
-    return 'hidden';
-  }
-
-  if(tryOpenInConversationUserProfile({
-    peerId,
-    presentation,
-    isPeerIdentity: true,
-    sourceAvatarEl,
-    openProfile
-  })) {
-    return 'profile';
-  }
-
-  openConversation(peerId);
-  return 'conversation';
 }
 
 export function configureConversationSenderAvatar(avatar, accessibleName) {
@@ -113,19 +55,6 @@ export function configureConversationSenderAvatar(avatar, accessibleName) {
   avatar.tabIndex = 0;
   avatar.setAttribute('aria-label', accessibleName);
   return avatar;
-}
-
-export function routeConversationSenderAvatarTarget({target, ...options}) {
-  const avatar = findUpClassName(target, 'bubbles-group-avatar');
-  if(!avatar) {
-    return;
-  }
-
-  return routeInConversationSenderAvatar({
-    ...options,
-    sourceAvatarEl: avatar,
-    peerId: avatar.dataset.peerId.toPeerId()
-  });
 }
 
 export function activateConversationSenderAvatarFromKeyboard(event) {

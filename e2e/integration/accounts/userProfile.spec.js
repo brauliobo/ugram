@@ -23,7 +23,7 @@ test('opens user profile from a message: message, add contact, share, block/unbl
       registration_month: '02.2024'
     }
   });
-  const carol = world.addUser({firstName: 'Carol', phone: '15550100003'});
+  const carol = world.addUser({firstName: 'Carol', phone: '15550100003', callsPrivate: true, about: 'Text only.'});
   const ghost = world.addUser({deleted: true, firstName: 'Ghost'});
   world.addContact(alice, carol);
 
@@ -113,6 +113,13 @@ test('opens user profile from a message: message, add contact, share, block/unbl
     (r) => r.params.media?._ === 'inputMediaContact'
   )).toBe(true);
   await expect(page.locator('.chat.active .top .user-title')).toContainText('Carol');
+
+  await topbarInfo.click();
+  await expect(modal).toContainText('Text only.');
+  await expect(modal.locator('[data-profile-action="call"]')).toHaveCount(0);
+  await expect(modal.locator('[data-profile-action="share"]')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(modal).toHaveCount(0);
 
   // Open Bob via Design club again -> Block user, then Unblock
   await page.locator('#column-left .chatlist-chat', {hasText: 'Design club'}).click();

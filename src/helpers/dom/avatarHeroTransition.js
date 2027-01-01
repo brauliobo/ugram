@@ -44,7 +44,7 @@ export function hasMeasurableRect(rect) {
  * back to `fromRect` (transform-origin: top left) so GPU-composited `transform`
  * animates smoothly between any two viewport coordinates and sizes.
  */
-export function computeAvatarFlipTransform(fromRect, toRect) {
+function computeAvatarFlipTransform(fromRect, toRect) {
   const dx = fromRect.left - toRect.left;
   const dy = fromRect.top - toRect.top;
   const sx = fromRect.width / toRect.width;

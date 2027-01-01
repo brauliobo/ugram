@@ -46,7 +46,7 @@ export function toggleMediaSpoiler(options) {
 
 // * the media under the spoiler as it is shown: the largest picture of it there is - the blurred fill beside a fitted
 // * photo (wrapPhoto) and a thumbnail still in place are small ones
-export function getRevealSource(mediaSpoiler) {
+function getRevealSource(mediaSpoiler) {
   const parent = mediaSpoiler.parentElement;
   if(!parent) return;
 

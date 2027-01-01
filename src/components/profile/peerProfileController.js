@@ -11,7 +11,6 @@ import {getCachedFullPeer, getFullPeerAccessor} from '@stores/fullPeers';
 import {getPeer, getPeerAccessor} from '@stores/peers';
 import {communitiesStore} from '@stores/communities';
 import showMyQrCodePopup from '@components/popups/myQrCode';
-import {getUserProfileDialogMoreActions} from './userProfileDialogController';
 import {
   asProfileText,
   buildChatManagementSummary,
@@ -57,7 +56,7 @@ function getTargetChatId(targetPeerId) {
   return undefined;
 }
 
-export function matchesProfilePeerId(targetPeerId, candidatePeerId, currentPeer) {
+function matchesProfilePeerId(targetPeerId, candidatePeerId, currentPeer) {
   if(candidatePeerId === undefined || candidatePeerId === null) return false;
   if(candidatePeerId === targetPeerId) return true;
   if(String(candidatePeerId) === String(targetPeerId)) return true;
@@ -81,7 +80,7 @@ export function matchesProfilePeerId(targetPeerId, candidatePeerId, currentPeer)
 
 const RELEVANT_PROFILE_SETTINGS_KEYS = new Set(['showPeerIds', 'timeFormat', 'ugram']);
 
-export function isRelevantProfileSettingsUpdate(update) {
+function isRelevantProfileSettingsUpdate(update) {
   const keys = update?.keys;
   if(!Array.isArray(keys) || !keys.length) return true;
   return RELEVANT_PROFILE_SETTINGS_KEYS.has(keys[0]);
@@ -125,12 +124,13 @@ export function matchesProfilePeerEvent(eventName, payload, {currentPeer, myId, 
   return false;
 }
 
-export function buildPeerProfileMoreItems(capabilities = {}) {
-  const items = getUserProfileDialogMoreActions()
-    .filter((item) => capabilities[item.capability])
-    .map((item) => ({action: item.action, icon: item.icon, label: item.text}));
-  if(capabilities.openChannel) items.unshift({action: 'message', icon: 'message', label: 'Open'});
-  if(capabilities.addContact) items.unshift({action: 'addContact', icon: 'adduser', label: 'AddContact'});
+function buildPeerProfileMoreItems(capabilities) {
+  const items = [];
+  if(capabilities.addContact) items.push({action: 'addContact', icon: 'adduser', label: 'AddContact'});
+  if(capabilities.openChannel) items.push({action: 'message', icon: 'message', label: 'Open'});
+  if(capabilities.editContact) items.push({action: 'edit', icon: 'edit', label: 'Edit'});
+  if(capabilities.shareContact) items.push({action: 'share', icon: 'forward', label: 'ShareContact'});
+  if(capabilities.report) items.push({action: 'report', icon: 'flag', label: 'ReportChat'});
   if(capabilities.qr) items.push({action: 'qr', icon: 'qr', label: 'QRCode.Title'});
   if(capabilities.block || capabilities.unblock) items.push({
     action: capabilities.block ? 'block' : 'unblock',
@@ -202,7 +202,7 @@ function createEmptySnapshot(peerId) {
   };
 }
 
-export function createPeerProfileActions({actions = {}, peerId, threadId} = {}) {
+function createPeerProfileActions({actions = {}, peerId, threadId} = {}) {
   const openCollectibleInfo = (profile, fallback, details) =>
     import('@components/popups/collectibleInfo').then(({default: showCollectibleInfoPopup}) =>
       showCollectibleInfoPopup({peerId: profile.peerId || peerId, ...details, onFail: fallback})
@@ -281,13 +281,12 @@ export function createPeerProfileActions({actions = {}, peerId, threadId} = {}) 
   return {...defaults, ...actions};
 }
 
-export function createPeerProfileController(options, dependencies = {}) {
+export function createPeerProfileController(options) {
   const peerId = options.peerId;
   const threadId = options.threadId;
-  const myId = dependencies.myId || backend.session.peekMyId();
-  const eventSource = dependencies.eventSource || backend.events;
-  const peerSource = dependencies.peerAccessor || getPeerAccessor(peerId);
-  const fullPeerSource = dependencies.fullPeerAccessor || getFullPeerAccessor(peerId);
+  const myId = backend.session.peekMyId();
+  const peerSource = getPeerAccessor(peerId);
+  const fullPeerSource = getFullPeerAccessor(peerId);
   const actions = createPeerProfileActions({
     actions: options.actions,
     peerId,
@@ -301,8 +300,8 @@ export function createPeerProfileController(options, dependencies = {}) {
   let inFlightRefreshVersion = 0;
   let requestVersion = 0;
   let extrasRequestVersion = 0;
-  let peer = dependencies.peer || peerSource?.() || getPeer(peerId) || backend.peers.peek(peerId);
-  let fullPeer = dependencies.fullPeer || fullPeerSource?.() || getCachedFullPeer(peerId);
+  let peer = peerSource() || getPeer(peerId) || backend.peers.peek(peerId);
+  let fullPeer = fullPeerSource() || getCachedFullPeer(peerId);
   let muted = false;
   let isContact = false;
   let loadError;
@@ -522,8 +521,8 @@ export function createPeerProfileController(options, dependencies = {}) {
     const showLoading = !hasLoaded;
     loadError = undefined;
     unavailable = false;
-    peer = peerSource?.() || getPeer(peerId) || backend.peers.peek(peerId) || peer;
-    fullPeer = fullPeerSource?.() || getCachedFullPeer(peerId) || fullPeer;
+    peer = peerSource() || getPeer(peerId) || backend.peers.peek(peerId) || peer;
+    fullPeer = fullPeerSource() || getCachedFullPeer(peerId) || fullPeer;
     if(showLoading) {
       updateSnapshot(true);
     }
@@ -547,7 +546,7 @@ export function createPeerProfileController(options, dependencies = {}) {
       ]);
       if(disposed || version !== requestVersion) return;
 
-      peer = peerSource?.() || getPeer(peerId) || backend.peers.peek(peerId) || peer;
+      peer = peerSource() || getPeer(peerId) || backend.peers.peek(peerId) || peer;
       if(profileResult.status === 'fulfilled' && profileResult.value) {
         fullPeer = profileResult.value;
       } else if(profileResult.status === 'rejected') {
@@ -596,7 +595,7 @@ export function createPeerProfileController(options, dependencies = {}) {
   }
 
   function listen(name, callback) {
-    rootListeners.push(eventSource.on(name, callback));
+    rootListeners.push(backend.events.on(name, callback));
   }
 
   const EXTRAS_REFRESH_EVENTS = new Set([
@@ -635,7 +634,7 @@ export function createPeerProfileController(options, dependencies = {}) {
       unsubscribeFullPeer = undefined;
       return;
     }
-    if(unsubscribeFullPeer || !fullPeerSource?.subscribe) return;
+    if(unsubscribeFullPeer) return;
     unsubscribeFullPeer = fullPeerSource.subscribe((nextFullPeer) => {
       if(nextFullPeer) fullPeer = nextFullPeer;
       updateSnapshot(false);
@@ -644,7 +643,7 @@ export function createPeerProfileController(options, dependencies = {}) {
       }
     });
   };
-  const unsubscribePeer = peerSource?.subscribe?.((nextPeer) => {
+  const unsubscribePeer = peerSource.subscribe((nextPeer) => {
     if(nextPeer) peer = nextPeer;
     syncFullPeerSubscription();
     updateSnapshot(false);
@@ -662,7 +661,7 @@ export function createPeerProfileController(options, dependencies = {}) {
     disposed = true;
     requestVersion++;
     extrasRequestVersion++;
-    unsubscribePeer?.();
+    unsubscribePeer();
     unsubscribeFullPeer?.();
     unsubscribeFullPeer = undefined;
     unsubscribeSettings?.();

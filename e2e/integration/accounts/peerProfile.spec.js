@@ -141,10 +141,16 @@ test('opens group, channel, and bot profiles and browses media, filters, gifts, 
   await menuBtn.click();
   const filterMenu = page.locator('.btn-menu.active');
   await expect(filterMenu).toBeVisible();
-  await filterMenu.locator('.btn-menu-item', {hasText: /Video/i}).click();
+  const videos = filterMenu.locator('.btn-menu-item', {hasText: /Video/i});
+  const photos = filterMenu.locator('.btn-menu-item', {hasText: /Photo/i});
+  await videos.click();
   await expect.poll(() => telegram.requestsOf('messages.search').some(
     (r) => r.params.filter?._ === 'inputMessagesFilterPhotos'
   )).toBe(true);
+  await expect(videos.locator('input')).not.toBeChecked();
+  await photos.click();
+  await expect(videos.locator('input')).toBeChecked();
+  await expect(photos.locator('input')).not.toBeChecked();
   await page.keyboard.press('Escape');
 
   await page.locator('.chat.active').getByRole('button', {name: 'Toggle info sidebar'}).click();

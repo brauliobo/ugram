@@ -97,11 +97,11 @@ export function getProfileHeaderStyle(peer) {
   };
 }
 
-export function getTelegramDcLocation(dcId) {
+function getTelegramDcLocation(dcId) {
   return TELEGRAM_DC_LOCATIONS[Number(dcId)] || '';
 }
 
-export function resolveProfileDcId(peer, fullPeer) {
+function resolveProfileDcId(peer, fullPeer) {
   const photo = backend.model.peer.photo(peer);
   const photos = backend.model.peer.profilePhotos(fullPeer);
   if(backend.model.peer.isPhotoPersonal(photo)) {
@@ -112,7 +112,7 @@ export function resolveProfileDcId(peer, fullPeer) {
     backend.model.peer.dataCenterId(photos?.fallback);
 }
 
-export function formatProfilePeerDisplayId(numericId, peer) {
+function formatProfilePeerDisplayId(numericId, peer) {
   if(numericId === undefined || numericId === null || numericId === '') return '';
   const clean = String(numericId).replace(/^-/, '');
   if(backend.model.peer.isChannel(peer) && !backend.model.peer.isForbidden(peer)) return `-100${clean}`;
@@ -124,7 +124,7 @@ export function formatProfilePeerDisplayId(numericId, peer) {
  * Formats the peer ID and optional data center ID shown in profiles when
  * `settings.showPeerIds` is enabled.
  */
-export function getProfilePeerIdDetails(peerId, peer, fullPeer, {showPeerIds, isTopic} = {}) {
+function getProfilePeerIdDetails(peerId, peer, fullPeer, {showPeerIds, isTopic} = {}) {
   if(!showPeerIds || isTopic || peerId === undefined || peerId === null) return;
   let numericId;
   if(typeof peerId === 'number') {

@@ -20,7 +20,6 @@ import {
 const props = defineProps({
   controller: {type: Object, required: true},
   middleware: {type: [Function, Object], required: true},
-  avatarControllerFactory: {type: Function, required: false},
   inModal: {type: Boolean, default: false}
 });
 
@@ -148,7 +147,6 @@ onBeforeUnmount(() => {
       @click="runAction('openAvatar')"
     )
       PeerProfileAvatar(
-        :controller-factory="avatarControllerFactory"
         :deleted="isUnavailable"
         :middleware="middleware"
         :peer-id="snapshot.peerId"

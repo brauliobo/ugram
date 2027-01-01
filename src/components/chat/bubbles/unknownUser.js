@@ -16,12 +16,12 @@ import stylesCommon from '@components/chat/bubbles/service.module.scss';
 import styles from '@components/chat/bubbles/unknownUser.module.scss';
 import backend from '@backend';
 
-export function getUnknownUserCountryName(phoneCountry) {
+function getUnknownUserCountryName(phoneCountry) {
   const country = I18n.countriesList.find(value => value.iso2 === phoneCountry);
   return backend.model.auth.countryLabel(country) || undefined;
 }
 
-export function formatUnknownUserRegistrationDate(registrationMonth) {
+function formatUnknownUserRegistrationDate(registrationMonth) {
   const match = registrationMonth.match(/^(\d{2})\.(\d{4})$/);
   if(!match) return registrationMonth;
 
