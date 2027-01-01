@@ -131,6 +131,10 @@ export default {
     return true;
   },
 
+  'messages.getSponsoredMessages'() {
+    return {_: 'messages.sponsoredMessagesEmpty'};
+  },
+
   'messages.getMessagesViews'({peer, id, increment}, context) {
     const {world, me, error} = context;
     const target = world.peerFromInput(me, peer, error);
