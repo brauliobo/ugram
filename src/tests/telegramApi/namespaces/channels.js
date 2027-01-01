@@ -1,4 +1,6 @@
-import {adminRights, fullFields, role} from '../world/groups';
+import {adminRights, canAdminister, fullFields, role} from '../world/groups';
+import {peerUser} from '../world/entities';
+import {groupCallsOf} from '../world/groupCalls';
 import {channelOf} from './channelsGroups';
 
 export default {
@@ -77,6 +79,34 @@ export default {
   'channels.deleteMessages'({channel, id}, context) {
     const {pts, ptsCount} = context.world.deleteFromChannel(channelOf(context, channel).id, id);
     return {_: 'messages.affectedMessages', pts, pts_count: ptsCount};
+  },
+
+  'channels.editBanned'({channel, participant, banned_rights}, context) {
+    const {server, world, me, error} = context;
+    const chat = channelOf(context, channel);
+    if(!canAdminister(chat, me, 'ban_users')) {
+      throw error('CHAT_ADMIN_REQUIRED');
+    }
+    const target = world.peerFromInput(me, participant, error);
+    const updates = [];
+    if(target.user_id) {
+      if(banned_rights?.pFlags?.view_messages) {
+        chat.banned.set(target.user_id, {rights: banned_rights, bannedBy: me, date: world.now});
+        chat.members.delete(target.user_id);
+        chat.roles.delete(target.user_id);
+        if(chat.call && !chat.call.discarded) {
+          const {updatesFor} = groupCallsOf(server).leave(chat.call, peerUser(target.user_id));
+          updates.push(...updatesFor(me));
+        }
+      } else {
+        chat.banned.delete(target.user_id);
+      }
+      ++chat.version;
+    }
+    if(!updates.length) {
+      updates.push({_: 'updateChannel', channel_id: chat.id});
+    }
+    return server.updates(me, updates);
   },
 
   'channels.getParticipants'({channel, filter, offset, limit}, context) {

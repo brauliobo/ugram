@@ -77,5 +77,13 @@ export default {
       };
     }
     throw error('USERNAME_NOT_OCCUPIED');
+  },
+
+  'contacts.block'({id}, {world, me, error}) {
+    const target = world.peerFromInput(me, id, error);
+    if(target.user_id) {
+      (world.users.get(me).blocked ??= new Set()).add(target.user_id);
+    }
+    return true;
   }
 };

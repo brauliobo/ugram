@@ -173,6 +173,8 @@ class GroupCalls {
       duration: 0,
       version: 1,
       inviteHash: `gc-${id}`,
+      messages: [],
+      nextMessageId: 1,
       participants: new Map(),
       activeSources: new Set(),
       subscribedUsers: new Set(),
@@ -210,6 +212,8 @@ class GroupCalls {
       duration: 0,
       version: 1,
       inviteHash: `conf-${id}`,
+      messages: [],
+      nextMessageId: 1,
       participants: new Map(),
       activeSources: new Set(),
       subscribedUsers: new Set(),
@@ -548,5 +552,62 @@ class GroupCalls {
 
   defaultPeerFor(call, userId) {
     return call.chat.defaultJoinAs?.get(userId) ?? peerUser(userId);
+  }
+
+  publishToParticipants(call, buildUpdates) {
+    const memberIds = new Set([...call.participants.values()].map((p) => p.ownerId));
+    for(const memberId of memberIds) {
+      for(const update of buildUpdates(memberId)) {
+        this.world.publish(memberId, update);
+      }
+    }
+  }
+
+  sendMessage(call, fromPeer, message, {allowPaidStars, fromAdmin} = {}) {
+    call.messages ??= [];
+    call.nextMessageId ??= 1;
+    const id = call.nextMessageId++;
+    const msg = {
+      _: 'groupCallMessage',
+      pFlags: {...(fromAdmin && {from_admin: true})},
+      id,
+      from_id: fromPeer,
+      date: ++this.world.now,
+      message,
+      ...(allowPaidStars ? {paid_message_stars: String(allowPaidStars)} : {})
+    };
+    call.messages.push(msg);
+    const updatesFor = (viewerId) => [{
+      _: 'updateGroupCallMessage',
+      call: this.input(call, viewerId),
+      message: msg
+    }];
+    this.publishToParticipants(call, updatesFor);
+    return {msg, updatesFor};
+  }
+
+  deleteMessages(call, messageIds) {
+    const targetIds = new Set((messageIds || []).map((id) => Number(id)));
+    call.messages ??= [];
+    const deletedIds = call.messages.filter((m) => targetIds.has(m.id)).map((m) => m.id);
+    if(!deletedIds.length) {
+      return {deletedIds: [], updatesFor: () => []};
+    }
+    const deletedSet = new Set(deletedIds);
+    call.messages = call.messages.filter((m) => !deletedSet.has(m.id));
+    const updatesFor = (viewerId) => [{
+      _: 'updateDeleteGroupCallMessages',
+      call: this.input(call, viewerId),
+      messages: deletedIds
+    }];
+    this.publishToParticipants(call, updatesFor);
+    return {deletedIds, updatesFor};
+  }
+
+  deleteParticipantMessages(call, targetPeer) {
+    const targetKey = peerKey(targetPeer);
+    call.messages ??= [];
+    const deletedIds = call.messages.filter((m) => peerKey(m.from_id) === targetKey).map((m) => m.id);
+    return this.deleteMessages(call, deletedIds);
   }
 }

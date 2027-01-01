@@ -434,5 +434,46 @@ export default {
     const {server} = context;
     const call = callOf(input, context);
     return {_: 'phone.groupCallStreamChannels', channels: groupCallsOf(server).streamChannels(call)};
+  },
+
+  'phone.sendGroupCallMessage'({call: input, message, allow_paid_stars, send_as}, context) {
+    const {server, world, me, error} = context;
+    const gc = groupCallsOf(server);
+    const call = callOf(input, context);
+    if(!call.messagesEnabled) {
+      throw error('GROUPCALL_FORBIDDEN');
+    }
+    const fromPeer = send_as ? world.peerFromInput(me, send_as, error) : peerUser(me);
+    const fromAdmin = !!(call.chat && canAdminister(call.chat, me, 'manage_call'));
+    const {updatesFor} = gc.sendMessage(call, fromPeer, message, {allowPaidStars: allow_paid_stars, fromAdmin});
+    return server.updates(me, updatesFor(me));
+  },
+
+  'phone.deleteGroupCallMessages'({call: input, messages}, context) {
+    const {server, me, error} = context;
+    const gc = groupCallsOf(server);
+    const call = callOf(input, context);
+    const canAdmin = !!(call.chat && canAdminister(call.chat, me, 'manage_call'));
+    if(!canAdmin) {
+      const targetIds = new Set((messages || []).map((id) => Number(id)));
+      const hasOthers = (call.messages || []).some((m) => targetIds.has(m.id) && m.from_id?.user_id !== me);
+      if(hasOthers) {
+        throw error('MESSAGE_DELETE_FORBIDDEN');
+      }
+    }
+    const {updatesFor} = gc.deleteMessages(call, messages);
+    return server.updates(me, updatesFor(me));
+  },
+
+  'phone.deleteGroupCallParticipantMessages'({call: input, participant}, context) {
+    const {server, world, me, error} = context;
+    const gc = groupCallsOf(server);
+    const call = callOf(input, context);
+    if(call.chat) {
+      requireManageCall(call.chat, me, error);
+    }
+    const targetPeer = world.peerFromInput(me, participant, error);
+    const {updatesFor} = gc.deleteParticipantMessages(call, targetPeer);
+    return server.updates(me, updatesFor(me));
   }
 };

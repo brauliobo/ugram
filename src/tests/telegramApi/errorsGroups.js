@@ -82,5 +82,16 @@ export const GROUP_ERRORS = {
   'messages.getFullChat': {
     CHAT_ID_INVALID: 400,
     PEER_ID_INVALID: 400
+  },
+  'channels.editBanned': {
+    CHANNEL_INVALID: 400,
+    CHANNEL_PRIVATE: 400,
+    CHAT_ADMIN_REQUIRED: 403,
+    USER_ID_INVALID: 400
+  },
+  'contacts.block': {
+    CONTACT_ID_INVALID: 400,
+    PEER_ID_INVALID: 400,
+    USER_ID_INVALID: 400
   }
 };

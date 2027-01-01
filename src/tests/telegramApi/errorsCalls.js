@@ -128,5 +128,20 @@ export const CALL_ERRORS = {
   'phone.getGroupCallStreamChannels': {
     GROUPCALL_INVALID: 400,
     GROUPCALL_JOIN_MISSING: 400
+  },
+  'phone.sendGroupCallMessage': {
+    GROUPCALL_FORBIDDEN: 403,
+    GROUPCALL_INVALID: 400,
+    MESSAGE_EMPTY: 400,
+    MESSAGE_TOO_LONG: 400
+  },
+  'phone.deleteGroupCallMessages': {
+    GROUPCALL_FORBIDDEN: 403,
+    GROUPCALL_INVALID: 400,
+    MESSAGE_DELETE_FORBIDDEN: 403
+  },
+  'phone.deleteGroupCallParticipantMessages': {
+    GROUPCALL_FORBIDDEN: 403,
+    GROUPCALL_INVALID: 400
   }
 };

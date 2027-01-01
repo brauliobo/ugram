@@ -72,6 +72,18 @@ test('Alice sees her real muted state and an error message when the server refus
     await user.click(`${GROUP_CALL} button[aria-label="Screen"]`);
     await user.see('.toast.is-visible', 'An error occurred');
     await user.see(`${GROUP_CALL} button[aria-label="Screen"]:not(.active)`);
+    await user.click(GROUP_CALL);
+    await user.gone('.toast.is-visible');
+
+    // Server refusal when stopping screen share shows an error toast.
+    navigator.mediaDevices.getDisplayMedia = origGetDisplayMedia;
+    await user.click(`${GROUP_CALL} button[aria-label="Screen"]`);
+    await server.request('phone.joinGroupCallPresentation');
+    await user.see(`${GROUP_CALL} button[aria-label="Screen"].active`);
+    server.failNext('phone.leaveGroupCallPresentation', 'GROUPCALL_INVALID');
+    await user.click(`${GROUP_CALL} button[aria-label="Screen"]`);
+    await server.request('phone.leaveGroupCallPresentation');
+    await user.see('.toast.is-visible', 'An error occurred');
   } finally {
     navigator.mediaDevices.getUserMedia = origGetUserMedia;
     navigator.mediaDevices.getDisplayMedia = origGetDisplayMedia;

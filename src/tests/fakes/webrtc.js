@@ -10,6 +10,9 @@ import {MediaStream, MediaStreamTrack} from './media';
 export const peerConnections = [];
 
 let nextSsrc = 1000;
+export function setNextSsrc(value) {
+  nextSsrc = value >>> 0;
+}
 const FINGERPRINT = Array.from({length: 32}, (_, i) => i.toString(16).padStart(2, '0').toUpperCase()).join(':');
 const CODECS = {
   audio: {payload: 111, lines: ['a=rtpmap:111 opus/48000/2', 'a=fmtp:111 minptime=10;useinbandfec=1']},
