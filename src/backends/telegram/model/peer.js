@@ -6,12 +6,13 @@ import limitBotAdminRightsUtil from '@appManagers/utils/bots/limitBotAdminRights
 import mergeBotAdminRights from '@appManagers/utils/bots/mergeBotAdminRights';
 import getBotAddToChatScopeUtil from '@appManagers/utils/bots/getBotAddToChatScope';
 import parseBotAdminRightsUtil from '@appManagers/utils/bots/parseBotAdminRights';
-import combineParticipantBannedRights from '@appManagers/utils/chats/combineParticipantBannedRights';
 import canRemoveCommunityPeerUtil from '@appManagers/utils/communities/canRemovePeer';
-import {CHAT_LEGACY_ADMIN_RIGHTS} from '@appManagers/utils/chats/constants';
-import deepEqual from '@helpers/object/deepEqual';
+import {combineBannedRights} from './participant';
+import {toMember} from '../participants';
 import {
-  fromTelegramRight,
+  fromAdminRights,
+  toAdminRights,
+  toRestrictions,
   mapRightFlagsToTelegram,
   toTelegramBusinessBotRight,
   toTelegramRight
@@ -449,7 +450,8 @@ function displayGiftsButton(fullPeer) {
 
 function safeHasRights(peer, action, rights, isThread) {
   if(!peer || !peer.pFlags) return false;
-  return !!hasRights(peer, toTelegramRight(action), rights, isThread);
+  const permissions = rights?.kind === 'admin' ? toAdminRights(rights) : toRestrictions(rights);
+  return !!hasRights(peer, toTelegramRight(action), permissions, isThread);
 }
 
 function canPinMessage(peer) {
@@ -785,15 +787,17 @@ export default Object.freeze({
   attachMenuPeerKind: (peerType) => (peerType && ATTACH_MENU_PEER_KIND_MAP[peerType._]) || AttachMenuPeerKind.UNKNOWN,
   colors: (peer) => getPeerColorsByPeer(peer),
   isColorCollectible: (color) => color?._ === 'peerColorCollectible',
-  adminRightsKeys: (rights) => (rights?.pFlags ? Object.keys(rights.pFlags).map(fromTelegramRight) : []),
+  adminRightsKeys: (rights) => rights ? Object.keys(rights.flags) : [],
   canOpenBotAdminEditor,
-  botAdminRightsForChat: getBotAdminRightsForChat,
-  botExistingAdminRights: getBotExistingAdminRights,
-  hasBotAdminRights,
-  mergeBotAdminRights,
-  botAddToChatScope: (link, requestedRights) => getBotAddToChatScopeUtil(link, requestedRights),
-  parseBotAdminRights: (value) => parseBotAdminRightsUtil(value),
+  botAddToChatScope: (link, requestedRights) => getBotAddToChatScopeUtil(link, toAdminRights(requestedRights)),
+  parseBotAdminRights: (value) => fromAdminRights(parseBotAdminRightsUtil(value)),
   canRemoveCommunityPeer: (community, peer) => !!(community && peer && canRemoveCommunityPeerUtil(community, peer)),
+  botAdminRightsForChat: (options) => fromAdminRights(getBotAdminRightsForChat({
+    ...options, requestedRights: toAdminRights(options.requestedRights)
+  })),
+  botExistingAdminRights: (chat, member) => fromAdminRights(getBotExistingAdminRights(chat, toMember(member))),
+  hasBotAdminRights: (rights) => hasBotAdminRights(toAdminRights(rights)),
+  mergeBotAdminRights: (...rights) => fromAdminRights(mergeBotAdminRights(...rights.map(toAdminRights))),
   areAllGiftsDisallowed: (userFull) => {
     const disallowed = userFull?.disallowed_gifts?.pFlags;
     return !!disallowed &&
@@ -820,40 +824,24 @@ export default Object.freeze({
     }
   },
   hasSettingFlag: (settings, key) => !!(settings?.pFlags && key && settings.pFlags[key]),
-  hasRightsFlag: (rights, flag) => {
-    const tlFlag = flag && toTelegramRight(flag);
-    return !!(rights?.pFlags && tlFlag && rights.pFlags[tlFlag]);
-  },
+  hasRightsFlag: (rights, flag) => !!rights?.flags[flag],
   hasBusinessBotRight: (rights, flag) => {
     const tlFlag = flag && toTelegramBusinessBotRight(flag);
     return !!(rights?.pFlags && tlFlag && rights.pFlags[tlFlag]);
   },
-  combineBannedRights: (chat, bannedRights) => combineParticipantBannedRights(chat, bannedRights),
-  limitBotAdminRights: (chat, rights) => limitBotAdminRightsUtil(chat, rights),
+  combineBannedRights,
+  limitBotAdminRights: (chat, rights) => fromAdminRights(limitBotAdminRightsUtil(chat, toAdminRights(rights))),
   areParticipantsHidden: (chatFull) => !!chatFull?.pFlags?.participants_hidden,
-  buildAdminRights: ({chat, flags = [], visibleFlags, originalRights, preserveUnhandledRights = false} = {}) => {
-    let rights = {
-      _: 'chatAdminRights',
-      pFlags: preserveUnhandledRights && originalRights?.pFlags ? {...originalRights.pFlags} : {}
-    };
-    const visible = visibleFlags ? new Set(Array.from(visibleFlags, toTelegramRight)) : new Set();
-    for(const flag of visible) {
-      delete rights.pFlags[flag];
+  buildAdminRights: ({flags, visibleFlags, originalRights, preserveUnhandledRights}) => {
+    const enabled = preserveUnhandledRights ? {...originalRights?.flags} : {};
+    const visible = new Set(visibleFlags);
+    for(const flag of visible) delete enabled[flag];
+    for(const flag of flags) enabled[flag] = true;
+    if(originalRights?.flags[ChatRight.MANAGE_LINKED_PEERS] && !visible.has(ChatRight.MANAGE_LINKED_PEERS)) {
+      enabled[ChatRight.MANAGE_LINKED_PEERS] = true;
     }
-    for(const flag of flags) {
-      rights.pFlags[toTelegramRight(flag)] = true;
-    }
-    if(originalRights?.pFlags?.manage_linked_peers && !visible.has('manage_linked_peers')) {
-      rights.pFlags.manage_linked_peers = true;
-    }
-    if(chat?._ === 'chat' && deepEqual(rights, CHAT_LEGACY_ADMIN_RIGHTS)) {
-      rights = {
-        _: 'chatAdminRights',
-        pFlags: {...CHAT_LEGACY_ADMIN_RIGHTS.pFlags}
-      };
-    }
-    rights.pFlags.other = true;
-    return rights;
+    enabled[ChatRight.OTHER] = true;
+    return {kind: 'admin', flags: enabled};
   },
   canDeleteChannel: (fullPeer) => !!fullPeer?.pFlags?.can_delete_channel,
   isUsernameDisabled: (username) => !!username?.pFlags?.disabled,

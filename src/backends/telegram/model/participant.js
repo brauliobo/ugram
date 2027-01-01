@@ -1,13 +1,8 @@
-import {AdminLogActionKind, ParticipantRole} from '@backend/model/kinds.js';
-import canEditAdmin from '@appManagers/utils/chats/canEditAdmin';
-import combineParticipantBannedRights from '@appManagers/utils/chats/combineParticipantBannedRights';
-import getParticipantPeerId from '@appManagers/utils/chats/getParticipantPeerId';
-import getParticipantRank from '@appManagers/utils/chats/getParticipantRank';
-import {isBannedParticipant} from '@appManagers/utils/chats/isBannedParticipant';
-import {isParticipantAdmin, isParticipantCreator} from '@appManagers/utils/chats/isParticipantAdmin';
+import {AdminLogActionKind, ChatRight, ParticipantRole} from '@backend/model/kinds.js';
+import {userPeerId} from './values';
+import {fromRestrictions, toRestrictions} from '../rights';
 import removeChatBannedRightsFromParticipant from '@appManagers/utils/chats/removeChatBannedRightsFromParticipant';
-import {chatPeerId, userPeerId} from './values';
-import {mapRightFlagsFromTelegram, toTelegramRight} from '../rights';
+import combineParticipantBannedRights from '@appManagers/utils/chats/combineParticipantBannedRights';
 
 const ADMIN_LOG_ACTION_MAP = Object.freeze({
   channelAdminLogEventActionChangeAbout: AdminLogActionKind.CHANGE_ABOUT,
@@ -64,106 +59,65 @@ const ADMIN_LOG_ACTION_MAP = Object.freeze({
   channelAdminLogEventActionUpdatePinned: AdminLogActionKind.UPDATE_PINNED
 });
 
-function role(participant) {
-  if(!participant) return ParticipantRole.EMPTY;
-  switch(participant._) {
-    case 'channelParticipantCreator':
-    case 'chatParticipantCreator':
-      return ParticipantRole.CREATOR;
-    case 'channelParticipantAdmin':
-    case 'chatParticipantAdmin':
-      return ParticipantRole.ADMIN;
-    case 'channelParticipantBanned':
-      return ParticipantRole.BANNED;
-    case 'channelParticipantLeft':
-      return ParticipantRole.LEFT;
-    case 'channelParticipant':
-    case 'channelParticipantSelf':
-    case 'chatParticipant':
-      return ParticipantRole.MEMBER;
-    default:
-      return ParticipantRole.EMPTY;
-  }
+const isCreator = (member) => member?.role === ParticipantRole.CREATOR;
+const isAdmin = (member) => isCreator(member) || member?.role === ParticipantRole.ADMIN;
+const isBannedRecord = (member) => member?.role === ParticipantRole.BANNED;
+const isRegularMember = (member) => member?.role === ParticipantRole.MEMBER && !member.self;
+
+export function combineBannedRights(chat, rights) {
+  return fromRestrictions(combineParticipantBannedRights(chat, toRestrictions(rights)));
 }
 
 export default Object.freeze({
-  role,
-  isCreator: (participant) => isParticipantCreator(participant),
-  isAdmin: (participant) => isParticipantAdmin(participant),
-  isBanned: (participant) => !!isBannedParticipant(participant),
-  isLeft: (participant) => participant?._ === 'channelParticipantLeft' || !!participant?.pFlags?.left,
-  isSelf: (participant) => participant?._ === 'channelParticipantSelf' || !!participant?.pFlags?.self,
-  canEdit: (participant) => !!participant?.pFlags?.can_edit,
-  isParticipantsForbidden: (participants) => participants?._ === 'chatParticipantsForbidden',
-  isViewMessagesBanned: (participant) => !!participant?.banned_rights?.pFlags?.view_messages,
-  peerId: (participant) => (participant ? getParticipantPeerId(participant) : undefined),
-  rank: (participant) => (participant ? getParticipantRank(participant) : undefined),
+  role: (member) => member?.role ?? ParticipantRole.EMPTY,
+  isCreator,
+  isAdmin,
+  isBanned: (member) => isBannedRecord(member) && !!member.left,
+  isLeft: (member) => !!member?.left,
+  isSelf: (member) => !!member?.self,
+  canEdit: (member) => !!member?.canEdit,
+  isParticipantsForbidden: (participants) => !!participants?.forbidden,
+  isViewMessagesBanned: (member) => !!member?.restrictions?.flags[ChatRight.VIEW_MESSAGES],
+  peerId: (member) => member?.peerId,
+  rank: (member) => member?.rank || (isCreator(member) ? 1 : isAdmin(member) ? 2 : undefined),
   adminLogActionKind: (actionOrEvent) => {
     const action = actionOrEvent?.action || actionOrEvent;
     return (action && ADMIN_LOG_ACTION_MAP[action._]) || AdminLogActionKind.UNKNOWN;
   },
   isAdminLogEvent: (event) => event?._ === 'channelAdminLogEvent',
-  canEditAdmin: (chat, participant, myId) => !!(chat && canEditAdmin(chat, participant, myId)),
-  createMissing: (chat, userId, inviterId, date) => (chat?._ === 'channel' ? {
-    _: 'channelParticipant',
-    user_id: userId,
-    date
-  } : {
-    _: 'chatParticipant',
-    user_id: userId,
-    inviter_id: inviterId,
-    date
-  }),
-  isChannelParticipant: (participant) => !!participant && typeof participant === 'object' && String(participant._).startsWith('channelParticipant'),
-  isBannedRecord: (participant) => participant?._ === 'channelParticipantBanned',
-  isRegularChannelMember: (participant) => participant?._ === 'channelParticipant',
-  isRegularMember: (participant) => participant?._ === 'channelParticipant' || participant?._ === 'chatParticipant',
-  promotedByUserId: (participant) => {
-    if(participant?._ === 'channelParticipantAdmin') return participant.promoted_by;
-    if(participant?._ === 'chatParticipantAdmin') return participant.inviter_id;
-    return undefined;
+  canEditAdmin: (chat, member, myId) => {
+    const promotedBy = member?.promotedBy ?? member?.invitedBy;
+    return !!chat && (chat.pFlags.creator || (!isCreator(member) && (!promotedBy || promotedBy === myId)));
   },
-  createAdmin: ({userId, promotedBy, date, rights, canEdit = true}) => ({
-    _: 'channelParticipantAdmin',
-    pFlags: canEdit ? {can_edit: true} : {},
-    user_id: userId,
-    promoted_by: promotedBy,
-    date,
-    admin_rights: rights
+  createMissing: (chat, userId, inviterId, date) => ({
+    role: ParticipantRole.MEMBER, peerId: userPeerId(userId), date, channel: chat?._ === 'channel',
+    invitedBy: chat?._ === 'channel' ? undefined : userPeerId(inviterId)
   }),
-  createMember: ({userId, date}) => ({
-    _: 'channelParticipant',
-    user_id: userId,
-    date
-  }),
-  removeChatBannedRights: (channel, rights) => (channel && rights ? removeChatBannedRightsFromParticipant(channel, rights) : rights),
-  rightsFlags: (rights) => (rights?.pFlags ? mapRightFlagsFromTelegram(rights.pFlags) : undefined),
-  combineBannedRights: (chat, rights) => combineParticipantBannedRights(chat, rights),
-  hasRightFlag: (rights, key) => !!rights?.pFlags?.[toTelegramRight(key)],
+  isChannelParticipant: (member) => !!member?.channel,
+  isBannedRecord,
+  isRegularChannelMember: (member) => isRegularMember(member) && !!member.channel,
+  isRegularMember,
+  promotedByUserId: (member) => member?.role === ParticipantRole.ADMIN ?
+    (member.channel ? member.promotedBy : member.invitedBy)?.toUserId() : undefined,
+  removeChatBannedRights: (channel, rights) => channel && rights ?
+    fromRestrictions(removeChatBannedRightsFromParticipant(channel, toRestrictions(rights))) : rights,
+  rightsFlags: (rights) => rights?.flags,
+  combineBannedRights,
+  hasRightFlag: (rights, key) => !!rights?.flags[key],
   createBanned: ({userId, kickedBy, date}) => ({
-    _: 'channelParticipantBanned',
-    pFlags: {left: true},
-    peer: {
-      _: 'peerUser',
-      user_id: userId
-    },
-    kicked_by: kickedBy,
-    date,
-    banned_rights: {
-      _: 'chatBannedRights',
-      pFlags: {view_messages: true},
-      until_date: 0
-    }
+    role: ParticipantRole.BANNED, peerId: userPeerId(userId), channel: true, left: true, date,
+    removedBy: userPeerId(kickedBy),
+    restrictions: {kind: 'restrictions', flags: {[ChatRight.VIEW_MESSAGES]: true}, untilDate: 0}
   }),
   adminLogActionType: (actionOrEvent) => {
     const action = actionOrEvent?.action || actionOrEvent;
     return action?._;
   },
-  adminRights: (participant) => participant?.admin_rights,
-  bannedRights: (participant) => participant?.banned_rights,
-  bannedUntil: (rights) => rights?.until_date,
-  removedByPeerId: (participant) => userPeerId(participant?.kicked_by),
-  subscriptionUntil: (participant) => participant?.subscription_until_date,
+  adminRights: (member) => member?.adminRights,
+  bannedRights: (member) => member?.restrictions,
+  bannedUntil: (rights) => rights?.untilDate,
+  removedByPeerId: (member) => member?.removedBy,
+  subscriptionUntil: (member) => member?.subscriptionUntil,
   adminLogChange: (actionOrEvent) => {
     const action = actionOrEvent?.action || actionOrEvent;
     return action && {
@@ -175,11 +129,5 @@ export default Object.freeze({
       approvedByPeerId: userPeerId(action.approved_by),
       joinMuted: action.join_muted
     };
-  },
-  updateDetails: (update) => update && {
-    chatPeerId: chatPeerId(update.channel_id ?? update.chat_id),
-    userPeerId: userPeerId(update.user_id),
-    previous: update.prev_participant,
-    next: update.new_participant
   }
 });

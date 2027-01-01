@@ -173,14 +173,12 @@ export function createGroupPermissionsController(options) {
         !backend.model.peer.hasRightsFlag(originalRights, flag) ? [field.exceptionText] : [];
     });
   };
-  const buildException = async(participant, users = new Map()) => {
-    const peerId = backend.model.peer.peerId(participant.peer);
+  const buildException = async(participant) => {
+    const peerId = backend.model.participant.peerId(participant);
     const restrictedByPeerId = backend.model.participant.removedByPeerId(participant);
-    const userId = peerId.toUserId();
-    const restrictedById = restrictedByPeerId?.toUserId();
     const [user, restrictedBy] = await Promise.all([
-      users.get(userId) || backend.peers.get(peerId),
-      restrictedById ? users.get(restrictedById) || backend.peers.get(restrictedByPeerId) : undefined
+      backend.peers.get(peerId),
+      restrictedByPeerId && backend.peers.get(restrictedByPeerId)
     ]);
     return {
       peerId,
@@ -194,17 +192,16 @@ export function createGroupPermissionsController(options) {
       return loadingPromise || Promise.resolve(false);
     }
     update({exceptionsLoading: true, exceptionsError: undefined});
-    loadingPromise = Promise.resolve(backend.profile.getChannelParticipants({
-      id: currentChatId,
+    loadingPromise = Promise.resolve(backend.chats.getParticipants({
+      peerId: currentChatId.toPeerId(true),
       filter: backend.model.input.participantsFilter(ParticipantsFilterKind.BANNED, ''),
       limit: EXCEPTIONS_PAGE_SIZE,
       offset: exceptionsOffset
     })).then(async(result) => {
       if(!isAlive()) return false;
-      const users = new Map(result.users.map((user) => [user.id, user]));
       const loaded = result.participants.filter(isExceptionParticipant);
-      loaded.forEach((participant) => participants.set(backend.model.peer.peerId(participant.peer), participant));
-      const rows = await Promise.all(loaded.map((participant) => buildException(participant, users)));
+      loaded.forEach((participant) => participants.set(backend.model.participant.peerId(participant), participant));
+      const rows = await Promise.all(loaded.map(buildException));
       if(!isAlive()) return false;
       exceptionsOffset += result.participants.length;
       update({
@@ -237,8 +234,7 @@ export function createGroupPermissionsController(options) {
     });
     void loadMoreExceptions();
   };
-  const handleParticipant = async(updateEvent) => {
-    const details = backend.model.participant.updateDetails(updateEvent);
+  const handleParticipant = async(details) => {
     if(details?.chatPeerId !== currentChatId.toPeerId(true) || !isAlive()) return;
     const previousParticipant = details.previous;
     const participant = details.next;
@@ -341,7 +337,7 @@ export function createGroupPermissionsController(options) {
       let participant = participants.get(peerId);
       if(!participant) {
         try {
-          participant = await backend.profile.getParticipant(currentChatId, peerId);
+          participant = await backend.chats.getParticipant(currentChatId.toPeerId(true), peerId);
         } catch(_) {
           return false;
         }

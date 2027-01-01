@@ -1,3 +1,4 @@
+import {fromRestrictions} from '../rights';
 import {chatPeerId, EMPTY_LIST, refPeerId, userPeerId} from './values';
 
 const point = (geo) => (geo?._ === 'geoPoint' ? {latitude: geo.lat, longitude: geo.long} : undefined);
@@ -142,7 +143,7 @@ export default {
     shortName: attachMenuBot.short_name,
     peerTypes: attachMenuBot.peer_types || EMPTY_LIST
   },
-  defaultBannedRights: (chat) => chat?.default_banned_rights,
+  defaultBannedRights: (chat) => fromRestrictions(chat?.default_banned_rights),
   emojiStatus: (peer) => peer?.emoji_status,
   verificationIconId: (peer) => peer?.bot_verification_icon,
   verificationDescription: (full) => full?.bot_verification?.description,

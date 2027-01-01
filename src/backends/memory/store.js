@@ -87,6 +87,12 @@ export function createMemoryStore(options = {}) {
     return chats.get(Math.abs(numeric));
   }
 
+  function dropDialog(peerId) {
+    const dialog = dialogs.get(peerId);
+    if(dialogs.delete(peerId)) notifyDialogs(peerId);
+    return dialog;
+  }
+
   function putDialog(spec) {
     const dialog = spec.entityType ? deepFreeze(spec) : makeMemoryDialog(spec);
     dialogs.set(dialog.peerId, dialog);
@@ -206,6 +212,7 @@ export function createMemoryStore(options = {}) {
     putChat,
     getPeer,
     putDialog,
+    dropDialog,
     ensureDialog,
     getMessagesMap,
     allocateMessageId,

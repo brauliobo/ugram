@@ -36,8 +36,8 @@ export default class PopupDeleteMessages {
             const isEphemeral = !!messages.length && messages.every((message) => backend.model.message.isEphemeral(message));
             const isMegagroup = backend.model.peer.isMegagroup(peer);
             if(backend.supports('chats.admin') && backend.supports('chats.groups') && !isEphemeral && isMegagroup && !messages.some((message) => backend.model.message.isOut(message))) {
-                const participants = await backend.profile.getParticipants({
-                    id: peerId.toChatId(),
+                const participants = await backend.chats.getParticipants({
+                    peerId,
                     filter: backend.model.input.participantsFilter(ParticipantsFilterKind.ADMINS),
                     limit: 100
                 });

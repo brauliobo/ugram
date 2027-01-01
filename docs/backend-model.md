@@ -6,6 +6,13 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 - Contract & kind constants: `src/backend/model/` (`kinds.js`, `input.js`, `coreContract.js`, `featureContracts.js`)
 - Telegram implementation: `src/backends/telegram/model/`
 
+## Participants and permissions
+
+`chats.getParticipant` and `chats.getParticipants` return members with a `peerId`, a `ParticipantRole`, and optional
+`adminRights` and `restrictions`. Participant updates carry `{chatPeerId, userPeerId, previous?, next?}`.
+`AdminRights` uses `{kind: 'admin', flags}` and `Restrictions` uses `{kind: 'restrictions', flags, untilDate}`.
+Both use `ChatRight` keys. Pass the member when available so local changes include its previous permissions.
+
 ## Networks without a feature
 
 A provider implements every function of the features it declares and none of the others; registration refuses both gaps and extras. `featureContracts.js` says what the rest mean on such a network:
@@ -154,8 +161,8 @@ What the interface reads from an entity by meaning. A value is undefined and a l
 | `backend.model.reaction.topReactors` | top_reactors | list |
 | `backend.model.reaction.isChosen` | chosen_order | boolean |
 | `backend.model.reaction.assets` | center_icon, static_icon, \*_animation | {centerIcon, staticIcon, selectAnimation, aroundAnimation, appearAnimation} |
-| `backend.model.participant.adminRights` | admin_rights | rights |
-| `backend.model.participant.bannedRights` | banned_rights | rights |
+| `backend.model.participant.adminRights` | admin_rights | `AdminRights` |
+| `backend.model.participant.bannedRights` | banned_rights | `Restrictions` |
 | `backend.model.participant.removedByPeerId` | kicked_by | peer id |
 | `backend.model.participant.subscriptionUntil` | subscription_until_date | timestamp |
 | `backend.model.participant.adminLogChange` | prev_\*, new_\*, approved_by, join_muted | {previous, next, userPeerId, approvedByPeerId, joinMuted} |
@@ -207,7 +214,6 @@ What the interface reads from an entity by meaning. A value is undefined and a l
 | `backend.model.peer.businessScheduleDetails` | start_date, end_date | {startDate, endDate} |
 | `backend.model.peer.channelLocationDetails` | geo_point, address | {address, point} |
 | `backend.model.entity.mentionPeerId` | user_id | peer id |
-| `backend.model.participant.updateDetails` | channel_id, chat_id, user_id, prev_participant, new_participant | {chatPeerId, userPeerId, previous, next} |
 | `backend.model.participant.bannedUntil` | until_date | timestamp |
 | `backend.model.peer.primaryInvite` | exported_invite | invite object |
 | `backend.model.chatInvite.importerPeerId` | user_id | peer id |
@@ -351,10 +357,10 @@ What the interface reads from an entity by meaning. A value is undefined and a l
 | `sendAsPeer.pFlags.premium_required` | `backend.model.peer.isSendAsPremiumRequired` | `boolean` |
 | `Object.keys(rights.pFlags)` | `backend.model.peer.adminRightsKeys` | `string[]` |
 | `canOpenBotAdminEditor(chat, missing)` | `backend.model.peer.canOpenBotAdminEditor` | `boolean` |
-| `getBotAdminRightsForChat(options)` | `backend.model.peer.botAdminRightsForChat` | `ChatAdminRights \| undefined` |
-| `getBotExistingAdminRights(chat, participant)` | `backend.model.peer.botExistingAdminRights` | `ChatAdminRights \| undefined` |
+| `getBotAdminRightsForChat(options)` | `backend.model.peer.botAdminRightsForChat` | `AdminRights \| undefined` |
+| `getBotExistingAdminRights(chat, participant)` | `backend.model.peer.botExistingAdminRights` | `AdminRights \| undefined` |
 | `hasBotAdminRights(rights)` | `backend.model.peer.hasBotAdminRights` | `boolean` |
-| `mergeBotAdminRights(rights, existing)` | `backend.model.peer.mergeBotAdminRights` | `ChatAdminRights` |
+| `mergeBotAdminRights(rights, existing)` | `backend.model.peer.mergeBotAdminRights` | `AdminRights` |
 | `userFull.pFlags.noforwards_peer_enabled` | `backend.model.peer.isNoForwardsPeerEnabled` | `boolean` |
 | `canClearHistory(peer)` | `backend.model.peer.canClearHistory` | `boolean` |
 | `canReportBot(peerId, peer)` | `backend.model.peer.canReportBot` | `boolean` |
@@ -610,9 +616,9 @@ What the interface reads from an entity by meaning. A value is undefined and a l
 | `getParticipantRank(participant)` | `backend.model.participant.rank` | `string \| undefined` |
 | `channelAdminLogEventAction*` (all 19 action constructors) | `backend.model.participant.adminLogActionKind` | `AdminLogActionKind` |
 | `channelAdminLogEvent` | `backend.model.participant.isAdminLogEvent` | `boolean` |
-| `removeChatBannedRightsFromParticipant(channel, rights)` | `backend.model.participant.removeChatBannedRights` | TL `ChatBannedRights` |
+| `removeChatBannedRightsFromParticipant(channel, rights)` | `backend.model.participant.removeChatBannedRights` | `Restrictions` |
 | `rights.pFlags` | `backend.model.participant.rightsFlags` | `Record<string, boolean> \| undefined` |
-| synthetic `channelParticipant` / `chatParticipant` | `backend.model.participant.createMissing` | TL `ChannelParticipant \| ChatParticipant` |
+| synthetic `channelParticipant` / `chatParticipant` | `backend.model.participant.createMissing` | `Participant` |
 | `privacyValue*` (all 10 rule constructors) | `backend.model.privacy.ruleKind` | `PrivacyRuleKind` |
 | `requirementToContactEmpty`, `requirementToContactPremium`, `requirementToContactPaidMessages` | `backend.model.privacy.contactRequirementKind` | `ContactRequirementKind` |
 | `globalPrivacySettings.pFlags.archive_and_mute_new_noncontact_peers` | `backend.model.privacy.isArchiveAndMuteNonContacts` | `boolean` |
@@ -838,7 +844,7 @@ What the interface reads from an entity by meaning. A value is undefined and a l
 | `inputEmojiStatusCollectible` | `backend.model.input.emojiStatusCollectible` | TL `InputEmojiStatus` |
 | `inputUserFromMessage`, `inputChannelFromMessage` | `backend.model.input.peerFromMessage` | TL `InputUser` / `InputChannel` |
 | `inputPeerEmpty` | `backend.model.input.emptyPeer` | TL `InputPeer.inputPeerEmpty` |
-| `channelParticipants*` (admins, recent, search, kicked, banned, bots, mentions) | `backend.model.input.participantsFilter` | TL `ChannelParticipantsFilter` |
+| `channelParticipants*` (admins, recent, search, kicked, banned, bots, mentions) | `backend.model.input.participantsFilter` | `{filterKind, query?}` |
 | `paymentRequestedInfo`, `postAddress` | `backend.model.input.paymentRequestedInfo` | TL `PaymentRequestedInfo` |
 | `starsAmount`, `starsTonAmount` | `backend.model.input.currencyAmount` | TL `StarsAmount` |
 | `textWithEntities` | `backend.model.input.textWithEntities` | TL `TextWithEntities` |
@@ -892,7 +898,7 @@ What the interface reads from an entity by meaning. A value is undefined and a l
 | `{_: 'dataJSON', data}` | `backend.model.payment.createDataJson` | TL `DataJSON` |
 | `{_: 'theme', id, settings, ...}` | `backend.model.wallpaper.createSyntheticTheme` | TL `Theme` |
 | `inputDocument` | `backend.model.input.document` | TL `InputDocument` |
-| `chatBannedRights` | `backend.model.input.chatBannedRights` | TL `ChatBannedRights` |
+| `chatBannedRights` | `backend.model.input.chatBannedRights` | `Restrictions` |
 | `emojiStatus` | `backend.model.input.emojiStatus` | TL `EmojiStatus` |
 | `globalPrivacySettings.disallowed_gifts.pFlags.<flag>` | `backend.model.privacy.isGiftDisallowed` | `boolean` |
 | `getPrivacyRulesDetails(rules)` | `backend.model.privacy.rulesDetails` | `PrivacyRulesDetails` |
@@ -902,18 +908,16 @@ What the interface reads from an entity by meaning. A value is undefined and a l
 | `emailVerifyPurposeLoginChange` / `LoginSetup` | `backend.model.input.emailVerifyPurpose` | TL `EmailVerifyPurpose` |
 | `getInputPasskeyCredential(credential)` | `backend.model.input.passkeyCredential` | TL `InputPasskeyCredential` |
 | `rights.pFlags.<flag>` | `backend.model.peer.hasRightsFlag` | `boolean` |
-| `combineParticipantBannedRights(chat, rights)` | `backend.model.peer.combineBannedRights` | TL `ChatBannedRights` |
-| `limitBotAdminRights(chat, rights)` | `backend.model.peer.limitBotAdminRights` | TL `ChatAdminRights` |
+| `combineParticipantBannedRights(chat, rights)` | `backend.model.peer.combineBannedRights` | `Restrictions` |
+| `limitBotAdminRights(chat, rights)` | `backend.model.peer.limitBotAdminRights` | `AdminRights` |
 | `channelFull.pFlags.participants_hidden` | `backend.model.peer.areParticipantsHidden` | `boolean` |
-| build `chatAdminRights` from neutral flags | `backend.model.peer.buildAdminRights` | TL `ChatAdminRights` |
+| build `chatAdminRights` from neutral flags | `backend.model.peer.buildAdminRights` | `AdminRights` |
 | `channelParticipant*` check | `backend.model.participant.isChannelParticipant` | `boolean` |
 | `channelParticipantBanned` | `backend.model.participant.isBannedRecord` | `boolean` |
 | `channelParticipant` | `backend.model.participant.isRegularChannelMember` | `boolean` |
 | `channelParticipant` / `chatParticipant` | `backend.model.participant.isRegularMember` | `boolean` |
 | admin `promoted_by` / `inviter_id` | `backend.model.participant.promotedByUserId` | `UserId \| undefined` |
-| synthetic `channelParticipantAdmin` | `backend.model.participant.createAdmin` | TL `ChannelParticipantAdmin` |
-| synthetic `channelParticipant` | `backend.model.participant.createMember` | TL `ChannelParticipant` |
-| `chatAdminRights` | `backend.model.input.chatAdminRights` | TL `ChatAdminRights` |
+| `chatAdminRights` | `backend.model.input.chatAdminRights` | `AdminRights` |
 | `getPeerEditableUsername(peer)` | `backend.model.peer.editableUsername` | `string \| undefined` |
 | `{_: 'channelLocation', geo_point, address}` | `backend.model.peer.createChannelLocation` | TL `ChannelLocation` |
 | `dialogFilter.pFlags.<key>` | `backend.model.dialog.hasFolderFlag` | `boolean` |
@@ -963,9 +967,9 @@ What the interface reads from an entity by meaning. A value is undefined and a l
 | `chatFull.pFlags.antispam` | `backend.model.peer.isAntispam` | `boolean` |
 | `isCommunityAdminCandidate(peer)` | `backend.model.peer.isCommunityAdminCandidate` | `boolean` |
 | `{_: 'statsAbsValueAndPrev', current, previous: 0, approximate}` | `backend.model.peer.createAbsStats` | TL `StatsAbsValueAndPrev` |
-| `combineParticipantBannedRights(chat, rights)` | `backend.model.participant.combineBannedRights` | TL `ChatBannedRights` |
+| `combineParticipantBannedRights(chat, rights)` | `backend.model.participant.combineBannedRights` | `Restrictions` |
 | `rights.pFlags[key]` | `backend.model.participant.hasRightFlag` | `boolean` |
-| `{_: 'channelParticipantBanned', ...}` | `backend.model.participant.createBanned` | TL `ChannelParticipantBanned` |
+| `{_: 'channelParticipantBanned', ...}` | `backend.model.participant.createBanned` | `Participant` |
 | clone `message` and mark embedded poll closed | `backend.model.message.cloneWithClosedPoll` | TL `Message` |
 | `isCollectibleUsername(peer, username)` | `backend.model.peer.isCollectibleUsername` | `boolean` |
 | `getPeerPhoto(peer)` | `backend.model.peer.photo` | `ChatPhoto \| UserProfilePhoto \| undefined` |
@@ -990,7 +994,7 @@ What the interface reads from an entity by meaning. A value is undefined and a l
 | `updateJoinChatWebViewDecision` | `backend.model.chatInvite.joinWebViewDecisionDetails` | `{queryId, peerId, result, url} \| undefined` |
 | `canRemoveCommunityPeer(community, peer)` | `backend.model.peer.canRemoveCommunityPeer` | `boolean` |
 | `getBotAddToChatScope(link, rights)` | `backend.model.peer.botAddToChatScope` | `string \| undefined` |
-| `parseBotAdminRights(value)` | `backend.model.peer.parseBotAdminRights` | TL `ChatAdminRights` |
+| `parseBotAdminRights(value)` | `backend.model.peer.parseBotAdminRights` | `AdminRights` |
 | `location.file_reference` | `backend.model.media.hasFileReference` | `boolean` |
 | `{_: 'langPackDifference', lang_code, version, from_version, strings}` | `backend.model.auth.createLangPack` | TL `LangPackDifference` |
 | `langPackDifference` fields | `backend.model.auth.langPackDetails` | `{langCode, fromVersion, version, strings, countries}` |

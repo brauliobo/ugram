@@ -138,7 +138,7 @@ export const MODEL_SIGNATURES = {
     botExistingAdminRights: ['peer?', 'participant?'],
     hasBotAdminRights: ['chatRights?'],
     mergeBotAdminRights: ['chatRights?', 'chatRights?'],
-    botAddToChatScope: [],
+    botAddToChatScope: [null, 'chatRights?'],
     parseBotAdminRights: [],
     canRemoveCommunityPeer: ['peer?', 'peer?'],
     areAllGiftsDisallowed: ['fullPeer?'],
@@ -625,20 +625,17 @@ export const MODEL_SIGNATURES = {
     isRegularChannelMember: ['participant?'],
     isRegularMember: ['participant?'],
     promotedByUserId: ['participant?'],
-    createAdmin: [],
-    createMember: [],
     removeChatBannedRights: ['peer?', 'chatRights?'],
     rightsFlags: ['chatRights?'],
     combineBannedRights: ['peer', 'chatRights?'],
     hasRightFlag: ['chatRights?'],
     createBanned: [],
-    adminRights: ['participant|peer?'],
-    bannedRights: ['participant|peer?'],
+    adminRights: ['participant?'],
+    bannedRights: ['participant?'],
     bannedUntil: ['chatRights?'],
     removedByPeerId: ['participant?'],
     adminLogChange: ['adminLogAction|adminLogEvent?'],
-    subscriptionUntil: ['participant?'],
-    updateDetails: ['participantUpdate?']
+    subscriptionUntil: ['participant?']
   },
 
   privacy: {

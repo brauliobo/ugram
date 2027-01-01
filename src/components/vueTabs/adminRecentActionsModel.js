@@ -142,15 +142,15 @@ export function createAdminRecentActionsController(options) {
         isFiltersLoading = true;
         emit();
         try {
-            const result = await backend.profile.getChannelParticipants({
-                id: options.payload.channelId,
+            const result = await backend.chats.getParticipants({
+                peerId: options.payload.channelId.toPeerId(true),
                 filter: backend.model.input.participantsFilter(ParticipantsFilterKind.ADMINS),
                 offset: 0,
                 limit: adminsFetchLimit
             });
             if (disposed)
                 return;
-            admins = (result.participants || [])
+            admins = result.participants
                 .filter((participant) => !backend.model.participant.isBannedRecord(participant) && !backend.model.participant.isLeft(participant))
                 .map((participant) => backend.model.participant.peerId(participant));
             adminCount = result.count || admins.length;

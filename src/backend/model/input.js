@@ -132,3 +132,7 @@ export const ParticipantsFilterKind = Object.freeze({
   MENTIONS: 'mentions',
   CONTACTS: 'contacts'
 });
+
+export function participantsFilter(filterKind, query) {
+  return {filterKind, query};
+}

@@ -49,7 +49,7 @@ export class ChatsAdminAndModerationMixin {
     });
   }
 
-  async editAdmin(id, participant, rights, rank = '', returnParticipant = false) {
+  async editAdmin(id, participant, rights, rank = '') {
     const wasChannel = this.isChannel(id) || this.isCommunity(id);
     const peerId = getParticipantPeerId(participant);
     const userId = peerId.toUserId();
@@ -80,7 +80,7 @@ export class ChatsAdminAndModerationMixin {
         is_admin: makingAdmin,
         version: 0
       });
-      return id;
+      return {id};
     }
     id = await this.migrateChat(id);
     const updates = await this.apiManager.invokeApi('channels.editAdmin', {
@@ -117,7 +117,7 @@ export class ChatsAdminAndModerationMixin {
     }
     this.apiUpdatesManager.processLocalUpdate(update);
     this.onChatUpdatedForce(id, updates);
-    return returnParticipant ? update.new_participant : id;
+    return {id, participant: update.new_participant};
   }
 
   editParticipantRank(id, participant, rank) {
@@ -153,7 +153,6 @@ export class ChatsAdminAndModerationMixin {
         peerId: participantPeerId.toPeerId(false),
         rank: nextRank
       });
-      return updates;
     });
   }
 
@@ -279,7 +278,7 @@ export class ChatsAdminAndModerationMixin {
       actor_id: undefined,
       qts: undefined,
       user_id: peerId,
-      prev_participant: wasChannel ? prevParticipant : undefined,
+      prev_participant: wasChannel && typeof prevParticipant === 'object' ? prevParticipant : undefined,
       new_participant: newParticipant,
       pFlags: {}
     };

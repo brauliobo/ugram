@@ -1,3 +1,4 @@
+import {fromAdminRights} from '../rights';
 import generateQId from '@appManagers/utils/inlineBots/generateQId';
 import resolveEphemeralCommand from '@appManagers/utils/bots/resolveEphemeralCommand';
 import {
@@ -119,7 +120,7 @@ export default Object.freeze({
   },
   requestPeerRules: (peerType) => peerType && {
     hasUsername: peerType.has_username,
-    userAdminRights: peerType.user_admin_rights,
+    userAdminRights: fromAdminRights(peerType.user_admin_rights),
     suggestedName: peerType.suggested_name,
     suggestedUsername: peerType.suggested_username
   },

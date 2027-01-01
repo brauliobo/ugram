@@ -36,7 +36,7 @@ export default async function createCommunityRemovedUsersSource(options) {
         };
         const getParticipant = async(participantId) => {
             try {
-                return await backend.profile.getChannelParticipant(communityId, participantId);
+                return await backend.chats.getParticipant(communityId.toPeerId(true), participantId);
             }
             catch (_a) {
                 return;

@@ -292,8 +292,8 @@ export const BubblesPeerSetupMixin = {
           if(canShowRanks && backend.supports('chats.admin') && backend.supports('chats.groups')) {
               this.canShowRanks = true;
               const processRanks = this.processRanks = new Set();
-              const setRanksPromise = backend.profile.getParticipants({
-                  id: chatId,
+              const setRanksPromise = backend.chats.getParticipants({
+                  peerId: chatId.toPeerId(true),
                   filter: backend.model.input.participantsFilter(ParticipantsFilterKind.ADMINS),
                   limit: 100
               }).then((channelParticipants) => {

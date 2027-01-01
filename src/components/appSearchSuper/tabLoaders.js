@@ -333,8 +333,7 @@ export async function loadMembers(searchSuper, {mediaTab}) {
           };
           listMiddleware.onClean(backend.events.on(BACKEND_EVENTS.CHAT_FULL_UPDATE, onChatFullUpdate));
         } else {
-          const onParticipantUpdate = (update) => {
-            const details = backend.model.participant.updateDetails(update);
+          const onParticipantUpdate = (details) => {
             if(details?.chatPeerId?.toChatId() !== chatId) {
               return;
             }
@@ -399,8 +398,8 @@ export async function loadMembers(searchSuper, {mediaTab}) {
   }
   if(backend.model.peer.isChannel(await backend.peers.get(chatId.toPeerId(true)))) {
     const LOAD_COUNT = !searchSuper.membersList ? 50 : 200;
-    return backend.profile.getChannelParticipants({
-      id: chatId,
+    return backend.chats.getParticipants({
+      peerId: chatId.toPeerId(true),
       limit: LOAD_COUNT,
       offset: searchSuper.nextRates[mediaTab.type] ?? 0
     }).then((participants) => {

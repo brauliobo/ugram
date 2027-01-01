@@ -217,7 +217,7 @@ export const BACKEND_EVENT_PAYLOADS = Object.freeze({
   [BACKEND_EVENTS.CHANNEL_UPDATE]: 'chatId: ChatId',
   [BACKEND_EVENTS.CHAT_AUTOMATION_UPDATE]: 'connected bot entity',
   [BACKEND_EVENTS.CHAT_FULL_UPDATE]: 'chatId: ChatId',
-  [BACKEND_EVENTS.CHAT_PARTICIPANT]: 'chat participant update entity',
+  [BACKEND_EVENTS.CHAT_PARTICIPANT]: '{chatPeerId, userPeerId, previous?: Participant, next?: Participant}',
   [BACKEND_EVENTS.CHAT_REQUESTS]: '{peerId: PeerId, recentRequesters: number[], requestsPending: number}',
   [BACKEND_EVENTS.CHAT_UPDATE]: 'chatId: ChatId',
   [BACKEND_EVENTS.CONNECTION_STATUS_CHANGE]: '{status: ConnectionState}',

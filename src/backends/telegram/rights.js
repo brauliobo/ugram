@@ -107,3 +107,19 @@ export function mapRightFlagsFromTelegram(pFlags) {
   }
   return out;
 }
+
+export function fromAdminRights(rights) {
+  return rights && {kind: 'admin', flags: mapRightFlagsFromTelegram(rights.pFlags)};
+}
+
+export function fromRestrictions(rights) {
+  return rights && {kind: 'restrictions', flags: mapRightFlagsFromTelegram(rights.pFlags), untilDate: rights.until_date};
+}
+
+export function toAdminRights(rights) {
+  return rights && {_: 'chatAdminRights', pFlags: mapRightFlagsToTelegram(rights.flags)};
+}
+
+export function toRestrictions(rights) {
+  return rights && {_: 'chatBannedRights', pFlags: mapRightFlagsToTelegram(rights.flags), until_date: rights.untilDate};
+}

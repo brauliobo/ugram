@@ -148,8 +148,8 @@ export async function getMoreChannelParticipants(selector) {
     filter = backend.model.input.participantsFilter(ParticipantsFilterKind.SEARCH, selector.query);
   }
   const {middleware} = selector.getTempId('channelParticipants');
-  const promise = backend.profile.getParticipants({
-    id: selector.peerId.toChatId(),
+  const promise = backend.chats.getParticipants({
+    peerId: selector.peerId,
     filter,
     limit: pageCount,
     offset: selector.list.childElementCount
@@ -171,7 +171,7 @@ export async function getMoreChannelParticipants(selector) {
     return peerId;
   });
   await selector.renderResultsFunc(peerIds);
-  const count = chatParticipants.count ?? participants.length;
+  const count = chatParticipants.count;
   if(selector.list.childElementCount >= count || participants.length < pageCount) {
     selector.loadedWhat.channelParticipants = true;
   }

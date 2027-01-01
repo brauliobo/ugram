@@ -363,8 +363,7 @@ class AppSelectPeers {
     };
 
     if(this.channelParticipantsUpdateFilter) {
-      this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.CHAT_PARTICIPANT, (update) => {
-        const details = backend.model.participant.updateDetails(update);
+      this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.CHAT_PARTICIPANT, (details) => {
         if(details.chatPeerId !== (this.channelParticipantsUpdatePeerId ?? this.peerId)) {
           return;
         }

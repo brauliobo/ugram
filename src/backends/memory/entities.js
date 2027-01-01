@@ -41,7 +41,6 @@ export const MEMORY_ENTITY_TYPES = Object.freeze({
   FILE_LOCATION: 'mem:fileLocation',
   REPLY_HEADER: 'mem:replyHeader',
   SEARCH_FILTER: 'mem:searchFilter',
-  PARTICIPANTS_FILTER: 'mem:participantsFilter',
   INPUT_MEDIA: 'mem:inputMedia',
   DRAFT: 'mem:draft',
   NOTIFY_TARGET: 'mem:notifyTarget',

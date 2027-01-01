@@ -11,7 +11,7 @@ import backend from '@backend';
 const appSettingsContract = createAppSettingsContract();
 
 export function openParticipantPermissions(owner, channelId, peerId) {
-  return backend.profile.getParticipant(channelId, peerId).then((participant) => {
+  return backend.chats.getParticipant(channelId.toPeerId(true), peerId).then((participant) => {
     if(!participant) throw new Error('Participant is no longer available');
     openUserPermissionsTab(owner.slider, channelId, participant, backend.model.participant.isAdmin(participant));
     return pause(200);

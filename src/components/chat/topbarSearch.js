@@ -169,8 +169,8 @@ export function createSearchController(props, inputSearch, results) {
     const q = state.query.trim();
     let result;
     try {
-      result = await backend.profile.getParticipants({
-        id: peerId.toChatId(),
+      result = await backend.chats.getParticipants({
+        peerId,
         filter: q ?
           backend.model.input.participantsFilter(ParticipantsFilterKind.SEARCH, q) :
           backend.model.input.participantsFilter(ParticipantsFilterKind.RECENT),

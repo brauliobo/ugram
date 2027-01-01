@@ -2,7 +2,6 @@ import {
   CollectibleKind,
   GroupCallRefKind,
   NotifyScopeKind,
-  ParticipantsFilterKind,
   PeerFromMessageKind,
   StickerSetRefKind,
   WebFileKind
@@ -11,18 +10,6 @@ import getDocumentInput from '@appManagers/utils/docs/getDocumentInput';
 import {getInputPasskeyCredential} from '@appManagers/utils/account/getInputPasskeyResponse';
 import {getStickerSetInputByStickerSet} from '@appManagers/utils/stickers/getStickerSetInput';
 import {ProfileTabKind, ReactionKind, TypingActionKind} from '@backend/model/kinds.js';
-import {mapRightFlagsToTelegram} from '../../rights';
-
-const PARTICIPANTS_FILTER_MAP = Object.freeze({
-  [ParticipantsFilterKind.ADMINS]: 'channelParticipantsAdmins',
-  [ParticipantsFilterKind.RECENT]: 'channelParticipantsRecent',
-  [ParticipantsFilterKind.SEARCH]: 'channelParticipantsSearch',
-  [ParticipantsFilterKind.KICKED]: 'channelParticipantsKicked',
-  [ParticipantsFilterKind.BANNED]: 'channelParticipantsBanned',
-  [ParticipantsFilterKind.BOTS]: 'channelParticipantsBots',
-  [ParticipantsFilterKind.MENTIONS]: 'channelParticipantsMentions',
-  [ParticipantsFilterKind.CONTACTS]: 'channelParticipantsContacts'
-});
 
 const NOTIFY_SCOPE_MAP = Object.freeze({
   [NotifyScopeKind.USERS]: 'inputNotifyUsers',
@@ -252,13 +239,7 @@ export function textWithEntities(text, entities = []) {
   };
 }
 
-export function participantsFilter(kind, q) {
-  const _ = PARTICIPANTS_FILTER_MAP[kind];
-  if(!_) {
-    throw new Error(`Unknown participantsFilter kind: ${kind}`);
-  }
-  return q !== undefined ? {_, q} : {_};
-}
+export {participantsFilter} from '@backend/model/input.js';
 
 export function reaction(spec) {
   if(!spec || !spec.kind) {
@@ -296,12 +277,8 @@ export function document(doc) {
   return getDocumentInput(doc);
 }
 
-export function chatBannedRights({untilDate = 0, flags} = {}) {
-  return {
-    _: 'chatBannedRights',
-    pFlags: flags ? mapRightFlagsToTelegram(flags) : {},
-    until_date: untilDate
-  };
+export function chatBannedRights({untilDate = 0, flags = {}} = {}) {
+  return {kind: 'restrictions', flags, untilDate};
 }
 
 export function emojiStatus({documentId, until, empty} = {}) {
@@ -410,11 +387,8 @@ export function passkeyCredential(credential) {
   return getInputPasskeyCredential(credential);
 }
 
-export function chatAdminRights(flags) {
-  return {
-    _: 'chatAdminRights',
-    pFlags: flags ? mapRightFlagsToTelegram(flags) : {}
-  };
+export function chatAdminRights(flags = {}) {
+  return {kind: 'admin', flags};
 }
 
 export function stickerSetBySet(set) {

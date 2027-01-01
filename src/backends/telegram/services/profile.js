@@ -1,17 +1,27 @@
+import {fromParticipant} from '../participants';
 import {createManagerService, requireTelegramProxy} from '../transport';
+
+const fullGroups = new WeakMap();
+
+function fullPeer(full) {
+  if(full?._ !== 'chatFull') return full;
+  if(!fullGroups.has(full)) {
+    const list = full.participants;
+    const forbidden = list._ === 'chatParticipantsForbidden';
+    const participants = forbidden ? [] : list.participants.map(fromParticipant);
+    fullGroups.set(full, {...full, participants: {forbidden, participants}});
+  }
+  return fullGroups.get(full);
+}
 
 export const profileBindings = Object.freeze({
   clearFallbackPhoto: ['appProfileManager', 'clearFallbackProfilePhoto'],
   deletePhotos: ['appProfileManager', 'deletePhotos'],
   downloadAvatar: ['appAvatarsManager', 'downloadAvatar', ({peerId, photo, size}) => [peerId, photo, size]],
-  getFull: ['appProfileManager', 'getFullPeer'],
+  getFull: ['appProfileManager', 'getFullPeer', undefined, fullPeer],
   getPersonalChannelCandidates: ['appProfileManager', 'getAdminedPersonalChannels'],
   getAvatarVideoStartTs: ['appAvatarsManager', 'getAvatarVideoStartTs', ({peerId, photo, full}) => [peerId, photo, full]],
-  getChannelParticipant: ['appProfileManager', 'getChannelParticipant'],
-  getChannelParticipants: ['appProfileManager', 'getChannelParticipants'],
   getFullPhoto: ['appProfileManager', 'getFullPhoto'],
-  getParticipant: ['appProfileManager', 'getParticipant'],
-  getParticipants: ['appProfileManager', 'getParticipants'],
   getPeerSettings: ['appProfileManager', 'getPeerSettings', ({peerId, fresh}) => [peerId, fresh]],
   getPhotos: ['appPhotosManager', 'getUserPhotos', ({peerId, cursor = '0', limit = 20} = {}) => [peerId, cursor, limit]],
   getSavedMusic: ['appProfileManager', 'getSavedMusic', ({peerId, offset, limit}) => [peerId, offset, limit]],
@@ -37,7 +47,7 @@ export function createProfileService(context) {
   return Object.assign(service, {
     peekAvatarURL: (peerId, photo, size) =>
       requireTelegramProxy('profile.peekAvatarURL').getCachedAvatarURL(peerId, photo, size),
-    peekFull: (peerId) => requireTelegramProxy('profile.peekFull').getCachedFullPeer(peerId),
+    peekFull: (peerId) => fullPeer(requireTelegramProxy('profile.peekFull').getCachedFullPeer(peerId)),
     peekIsAvatarCached: (peerId, size) => requireTelegramProxy('profile.peekIsAvatarCached').isAvatarCached(peerId, size)
   });
 }

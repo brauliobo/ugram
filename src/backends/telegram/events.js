@@ -1,4 +1,5 @@
 import {connectionState} from './connection';
+import {fromParticipantUpdate} from './participants';
 import {BACKEND_EVENTS} from '../../backend/contract/events';
 import {
   addTelegramRootScopeListener,
@@ -164,6 +165,7 @@ const EVENT_PAYLOAD_MAPPERS = Object.freeze({
   [BACKEND_EVENTS.CONNECTION_STATUS_CHANGE]: ({status}) => ({status: connectionState(status)}),
   [BACKEND_EVENTS.LANGPACK_UPDATE]: ({difference}) => difference,
   [BACKEND_EVENTS.LANGPACK_UPDATE_TOO_LONG]: ({lang_code}) => lang_code,
+  [BACKEND_EVENTS.CHAT_PARTICIPANT]: fromParticipantUpdate,
   [BACKEND_EVENTS.QUICK_REPLIES_UPDATE]: (replies) => replies.map(toNeutralQuickReply),
   [BACKEND_EVENTS.NOTIFY_PEER_TYPE_SETTINGS]: ({key, settings}) => {
     if(!Object.hasOwn(NOTIFY_PEER_SCOPE_MAP, key)) {

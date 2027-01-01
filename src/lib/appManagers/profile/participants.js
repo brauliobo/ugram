@@ -46,7 +46,7 @@ export class ProfileParticipantsMixin {
       if(query === null || query === void 0 ? void 0 : query.trim()) {
         participants = this.filterParticipantsByQuery(participants, query);
       }
-      return Object.assign(Object.assign({}, chatParticipants), {participants});
+      return {participants, count: participants.length};
     });
   }
 

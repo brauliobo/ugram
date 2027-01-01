@@ -325,7 +325,7 @@ describe('model of a network without a feature', () => {
   it('refuses a provider that implements a feature it does not declare', () => {
     const telegram = createTelegramProvider();
     const features = telegram.features.filter((feature) => feature !== 'forums');
-    expect(() => validateProvider({...telegram, features})).toThrow(/functions of undeclared features:[\s\S]*peer\.isForum \(feature "forums"\)/);
+    expect(() => validateProvider({...telegram, features})).toThrow(/functions of undeclared features:[\s\S]*peer\.isForumTabs \(feature "forums"\)/);
   });
 
   it('answers the questions every network has', () => {
@@ -473,6 +473,17 @@ describe('memory provider vertical slice & non-TL invariants', () => {
     expect(receivedEvents).toContainEqual(['delete', [sent.id]]);
     expect(receivedEvents).toContainEqual(['unread', 0]);
     expect(receivedEvents).toContainEqual(['typing', 101]);
+
+    const chats = provider.createService('chats', ctx);
+    const {chatId} = await chats.create('Group', []);
+    const peerId = -chatId;
+    expect((await chats.getParticipant(peerId, 1)).role).toBe(ParticipantRole.CREATOR);
+    expect(await chats.addMembers({peerId, memberIds: [101, 101, 102]})).toMatchObject([{peerId: 102}]);
+    const page = await chats.getParticipants({peerId, offset: 1, limit: 1});
+    expect(page).toMatchObject({count: 2, participants: [{peerId: 101, role: ParticipantRole.MEMBER}]});
+    await chats.leave(peerId);
+    expect(dialogs.peek(peerId)).toBeUndefined();
+    expect((await chats.getParticipants({peerId})).count).toBe(1);
 
     unsubs.forEach((u) => u());
   });

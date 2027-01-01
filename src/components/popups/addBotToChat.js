@@ -16,7 +16,7 @@ async function getParticipantOrMissing(chat, botId) {
     
         try {
             return {
-                participant: await backend.profile.getParticipant(chat.id, botId.toPeerId(false)),
+                participant: await backend.chats.getParticipant(chat.id.toPeerId(true), botId.toPeerId(false)),
                 missing: false
             };
         }

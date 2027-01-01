@@ -32,7 +32,7 @@ import {
   makeMemoryUser
 } from './entities';
 
-export const MEMORY_FEATURES = Object.freeze(['core', 'users.presence', 'dialogs.pin', 'dialogs.unreadMark']);
+export const MEMORY_FEATURES = Object.freeze(['core', 'chats.groups', 'users.presence', 'dialogs.pin', 'dialogs.unreadMark']);
 
 const CORE_SERVICE_FACTORIES = Object.freeze({
   account: createMemoryAccountService,

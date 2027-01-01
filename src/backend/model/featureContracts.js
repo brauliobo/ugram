@@ -160,10 +160,10 @@ export const FEATURE_MODEL = {
       ],
       undefined: [
         'rank', 'adminLogActionKind', 'promotedByUserId', 'rightsFlags', 'adminLogActionType', 'adminRights',
-        'bannedRights', 'bannedUntil', 'removedByPeerId', 'adminLogChange', 'updateDetails'
+        'bannedRights', 'bannedUntil', 'removedByPeerId', 'adminLogChange'
       ],
       build: [
-        'createMissing', 'createAdmin', 'createMember', 'removeChatBannedRights', 'combineBannedRights',
+        'createMissing', 'removeChatBannedRights', 'combineBannedRights',
         'createBanned'
       ]
     },

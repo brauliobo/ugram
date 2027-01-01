@@ -10,8 +10,8 @@ export default function createCommunityParticipantsLoader(options) {
             query = nextQuery;
             offset = 0;
         }
-        const result = await backend.profile.getChannelParticipants({
-            id: options.communityId,
+        const result = await backend.chats.getParticipants({
+            peerId: options.communityId.toPeerId(true),
             filter: options.filter(query),
             offset,
             limit

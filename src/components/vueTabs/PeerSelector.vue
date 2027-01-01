@@ -139,7 +139,7 @@ onMounted(() => {
     const listener = (payload) => {
       if(event === BACKEND_EVENTS.CHAT_PARTICIPANT || event === BACKEND_EVENTS.CHAT_FULL_UPDATE) {
         const changedPeerId = event === BACKEND_EVENTS.CHAT_PARTICIPANT ?
-          backend.model.participant.updateDetails(payload)?.chatPeerId :
+          payload?.chatPeerId :
           payload.toPeerId(true);
         if(channelPeerId !== undefined && changedPeerId !== undefined && changedPeerId !== channelPeerId) {
           return;

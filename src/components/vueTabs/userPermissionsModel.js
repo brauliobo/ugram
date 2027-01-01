@@ -299,7 +299,6 @@ export function takeOutAdminRights(fields, options) {
         });
     });
     return backend.model.peer.buildAdminRights({
-        chat: options.chat,
         flags: enabledFlags,
         visibleFlags,
         originalRights: options.originalRights,
@@ -354,9 +353,6 @@ const defaultSnapshot = (kind) => ({
     hasChanges: false,
     isSaving: false
 });
-function isChannelParticipant(value) {
-    return backend.model.participant.isChannelParticipant(value);
-}
 export function createUserPermissionsController(options) {
     const listeners = new Set();
     const actions = options.actions || {};
@@ -379,7 +375,6 @@ export function createUserPermissionsController(options) {
     const currentDraft = () => ({
         rights: snapshot.isAdminMode ?
             takeOutAdminRights(snapshot.fields, {
-                chat: chat,
                 originalRights,
                 preserveUnhandledRights: kind === 'community'
             }) :
@@ -441,7 +436,7 @@ export function createUserPermissionsController(options) {
         }
     };
     const saveAdmin = async() => {
-        var _a, _b, _c, _d, _e, _f;
+        var _a, _c, _d, _e, _f;
         if (kind === 'community') {
             const payload = options.payload;
             if (!snapshot.canEdit)
@@ -450,19 +445,16 @@ export function createUserPermissionsController(options) {
                 await ((_a = actions.confirm) === null || _a === void 0 ? void 0 : _a.call(actions, 'community-promote'));
             }
             const rights = takeOutAdminRights(snapshot.fields, {
-                chat: community,
                 originalRights,
                 preserveUnhandledRights: true
             });
-            const result = await backend.chats.editAdmin({peerId: payload.communityId.toPeerId(true), memberPeerId: participant || payload.participantId, rights, rank: backend.model.participant.role(participant) === ParticipantRole.ADMIN ? participant.rank || '' : '', returnParticipant: true});
-            const updatedParticipant = isChannelParticipant(result) ? result : isChannelParticipant(participant) ? participant : backend.model.participant.createAdmin({
-                canEdit: true,
-                userId: payload.participantId.toUserId(),
-                promotedBy: myId.toUserId(),
-                date: Math.floor(Date.now() / 1000),
-                rights
+            const result = await backend.chats.editAdmin({
+                peerId: payload.communityId.toPeerId(true),
+                member: participant || payload.participantId,
+                rights,
+                rank: participant?.rank
             });
-            await ((_b = payload.onUpdated) === null || _b === void 0 ? void 0 : _b.call(payload, updatedParticipant));
+            await payload.onUpdated?.(result.participant);
             return;
         }
         const payload = options.payload;
@@ -470,7 +462,6 @@ export function createUserPermissionsController(options) {
             return;
         await confirmGuardChange();
         let rights = takeOutAdminRights(snapshot.fields, {
-            chat: chat,
             originalRights,
             preserveUnhandledRights: false
         });
@@ -485,23 +476,23 @@ export function createUserPermissionsController(options) {
                 await ((_d = actions.confirm) === null || _d === void 0 ? void 0 : _d.call(actions, 'add-bot'));
             }
         }
-        const result = await backend.chats.editAdmin({peerId: payload.chatId.toPeerId(true), memberPeerId: participant, rights, rank: snapshot.rank});
-        const targetChatId = typeof result === 'number' ? result : payload.chatId;
+        const result = await backend.chats.editAdmin({peerId: payload.chatId.toPeerId(true), member: participant, rights, rank: snapshot.rank});
+        const targetPeerId = result.peerId;
         await applyGuardChange();
         if (((_e = payload.addingBot) === null || _e === void 0 ? void 0 : _e.sendStartAfterAdmin) && payload.addingBot.startParam) {
-            await backend.bots.start({botPeerId: payload.userId, chatPeerId: targetChatId?.toPeerId(true), startParam: payload.addingBot.startParam});
+            await backend.bots.start({botPeerId: payload.userId, chatPeerId: targetPeerId, startParam: payload.addingBot.startParam});
         }
         if (payload.addingBot) {
-            (_f = actions.setInnerPeer) === null || _f === void 0 ? void 0 : _f.call(actions, targetChatId.toPeerId(true));
+            (_f = actions.setInnerPeer) === null || _f === void 0 ? void 0 : _f.call(actions, targetPeerId);
         }
     };
     const saveRestriction = async() => {
         const payload = options.payload;
         const previousRank = (participant === null || participant === void 0 ? void 0 : participant.rank) || '';
         const nextRank = snapshot.memberRank.trim();
-        await backend.chats.editBanned({peerId: payload.chatId.toPeerId(true), memberPeerId: participant, bannedRights: takeOutBannedRights(snapshot.fields, snapshot.duration, originalBannedRights)});
+        await backend.chats.editBanned({peerId: payload.chatId.toPeerId(true), member: participant, restrictions: takeOutBannedRights(snapshot.fields, snapshot.duration, originalBannedRights)});
         if (snapshot.memberRankEnabled && nextRank !== previousRank) {
-            await backend.chats.editMemberRank({peerId: payload.chatId.toPeerId(true), memberPeerId: participant, rank: nextRank});
+            await backend.chats.editMemberRank({peerId: payload.chatId.toPeerId(true), memberPeerId: participant.peerId, rank: nextRank});
         }
     };
     const runSave = async(callback, force = false) => {
@@ -638,10 +629,8 @@ export function createUserPermissionsController(options) {
         const isSelf = (!!existingAdmin && backend.model.participant.isSelf(existingAdmin)) || payload.participantId === myId;
         const currentUserCanAct = !backend.model.peer.isLeft(community);
         const currentUserIsCreator = currentUserCanAct && backend.model.peer.isCreator(community);
-        const currentRights = currentUserCanAct ? backend.model.participant.adminRights(community) : undefined;
-        const canGrant = (permission) => {
-            return currentUserIsCreator || backend.model.peer.hasRightsFlag(currentRights, permission);
-        };
+        const canGrant = (permission) => currentUserIsCreator ||
+            (currentUserCanAct && backend.model.peer.hasAdminRight(community, permission));
         const canEditParticipant = !backend.model.participant.isCreator(participant) &&
             !isSelf &&
             canGrant(ChatRight.ADD_ADMINS) &&
@@ -788,21 +777,22 @@ export function createUserPermissionsController(options) {
             }));
         }, true),
         dismiss: () => runSave(async() => {
-            var _a, _b;
+            var _a;
             if (!snapshot.canDismiss)
                 return;
             if (kind === 'community') {
                 const payload = options.payload;
                 await ((_a = actions.confirm) === null || _a === void 0 ? void 0 : _a.call(actions, 'community-dismiss'));
-                const result = await backend.chats.editAdmin({peerId: payload.communityId.toPeerId(true), memberPeerId: participant || payload.participantId, rights: backend.model.input.chatAdminRights(), rank: '', returnParticipant: true});
-                await ((_b = payload.onUpdated) === null || _b === void 0 ? void 0 : _b.call(payload, isChannelParticipant(result) ? result : backend.model.participant.createMember({
-                    userId: payload.participantId.toUserId(),
-                    date: Math.floor(Date.now() / 1000)
-                })));
+                const result = await backend.chats.editAdmin({
+                    peerId: payload.communityId.toPeerId(true),
+                    member: participant || payload.participantId,
+                    rights: backend.model.input.chatAdminRights()
+                });
+                await payload.onUpdated?.(result.participant);
             }
             else {
                 const payload = options.payload;
-                await backend.chats.editAdmin({peerId: payload.chatId.toPeerId(true), memberPeerId: participant, rights: backend.model.input.chatAdminRights(), rank: ''});
+                await backend.chats.editAdmin({peerId: payload.chatId.toPeerId(true), member: participant, rights: backend.model.input.chatAdminRights(), rank: ''});
             }
         }, true),
         clearException: () => runSave(async() => {

@@ -167,18 +167,18 @@ export function createPeerSelectorController(options) {
   async function loadParticipantsContacts(requestRevision, targetState = state) {
     if(!options.channelPeerId) return {isEnd: true, rows: []};
     try {
-      const result = await backend.profile.getParticipants({
+      const result = await backend.chats.getParticipants({
         filter: backend.model.input.participantsFilter(ParticipantsFilterKind.CONTACTS, query),
-        id: options.channelPeerId.toChatId(),
+        peerId: options.channelPeerId,
         limit: PAGE_SIZE,
         offset: targetState.contactsParticipantsOffset
       });
       if(!isCurrent(requestRevision)) return;
-      const raw = result?.participants || [];
+      const raw = result.participants;
       const participants = raw.filter((participant) => options.participantFilterResult?.(participant) ?? true);
       targetState.contactsParticipantsOffset += raw.length;
       return {
-        isEnd: targetState.contactsParticipantsOffset >= (result?.count ?? targetState.contactsParticipantsOffset) || raw.length < PAGE_SIZE,
+        isEnd: targetState.contactsParticipantsOffset >= result.count || raw.length < PAGE_SIZE,
         rows: participants.map((participant) => ({
           participant,
           peerId: backend.model.participant.peerId(participant),
@@ -194,19 +194,19 @@ export function createPeerSelectorController(options) {
     const defaultFilter = query ?
       backend.model.input.participantsFilter(ParticipantsFilterKind.SEARCH, query) :
       backend.model.input.participantsFilter(ParticipantsFilterKind.RECENT);
-    const result = await backend.profile.getParticipants({
+    const result = await backend.chats.getParticipants({
       filter: options.participantFilter?.(query) || defaultFilter,
-      id: options.channelPeerId.toChatId(),
+      peerId: options.channelPeerId,
       limit: PAGE_SIZE,
       offset: targetState.participantOffset
     });
     if(!isCurrent(requestRevision)) return;
-    const raw = result.participants || [];
+    const raw = result.participants;
     const participants = raw.filter((participant) => options.participantFilterResult?.(participant) ?? true);
     targetState.participantOffset += raw.length;
     const hasContactsSection = peerTypes.includes(PEER_SOURCE.CONTACT_MEMBERS);
     return {
-      isEnd: targetState.participantOffset >= (result.count ?? targetState.participantOffset) || raw.length < PAGE_SIZE,
+      isEnd: targetState.participantOffset >= result.count || raw.length < PAGE_SIZE,
       rows: participants.map((participant) => ({
         participant,
         peerId: backend.model.participant.peerId(participant),

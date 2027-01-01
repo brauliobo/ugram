@@ -24,7 +24,7 @@ import {
   SEND_CHAT_RIGHTS,
   TypingActionKind
 } from '@backend/model/kinds.js';
-import {NotifyScopeKind, ReplyTargetKind, SearchFilterKind} from '@backend/model/input.js';
+import {NotifyScopeKind, ReplyTargetKind, SearchFilterKind, participantsFilter} from '@backend/model/input.js';
 import {
   MEMORY_ENTITY_TYPES,
   deepFreeze,
@@ -392,5 +392,5 @@ export const memoryInputModel = Object.freeze({
   }),
   draft: (fields) => entity(MEMORY_ENTITY_TYPES.DRAFT, fields),
   media: (spec) => entity(MEMORY_ENTITY_TYPES.INPUT_MEDIA, spec),
-  participantsFilter: (filterKind, query) => entity(MEMORY_ENTITY_TYPES.PARTICIPANTS_FILTER, {filterKind, query})
+  participantsFilter
 });

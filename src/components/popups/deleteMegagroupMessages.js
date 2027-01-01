@@ -117,7 +117,7 @@ export default class PopupDeleteMegagroupMessages extends PopupElement {
       const promises = [];
       if(actions.has('ban') && restricting) {
         const rights = this.chatPermissions.takeOut();
-        promises.push(backend.chats.editBanned({peerId, memberPeerId: fromId, bannedRights: rights}));
+        promises.push(backend.chats.editBanned({peerId, member: fromId, restrictions: rights}));
       } else if(actions.has('ban')) {
         promises.push(backend.chats.removeMember(peerId, fromId));
       }
@@ -249,7 +249,7 @@ export default class PopupDeleteMegagroupMessages extends PopupElement {
       if(backend.model.peer.isCreator(chat)) {
         banOrRestrict = true;
       } else {
-        const participant = await backend.profile.getParticipant(chatId, participantPeerId)
+        const participant = await backend.chats.getParticipant(chatId.toPeerId(true), participantPeerId)
           .catch(() => undefined);
         banOrRestrict = !!participant && backend.model.participant.canEditAdmin(chat, participant, backend.session.peekMyId());
       }

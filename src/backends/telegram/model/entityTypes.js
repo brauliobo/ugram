@@ -83,11 +83,8 @@ const ENTITY_TYPES = {
   paidReactionPrivacy: ['PaidReactionPrivacy'],
   messagePeerReaction: ['MessagePeerReaction', 'ReactionCount', 'MessageReactor'],
   availableEffect: ['AvailableEffect'],
-  participant: ['ChatParticipant', 'ChannelParticipant'],
-  chatParticipants: ['ChatParticipants', 'channels.ChannelParticipants'],
   adminLogEvent: ['ChannelAdminLogEvent'],
   adminLogAction: ['ChannelAdminLogEventAction'],
-  chatRights: ['ChatAdminRights', 'ChatBannedRights', 'BusinessBotRights'],
   privacyRule: ['PrivacyRule', 'InputPrivacyRule'],
   privacyKey: ['PrivacyKey', 'InputPrivacyKey'],
   contactRequirement: ['RequirementToContact'],
@@ -159,7 +156,6 @@ const ENTITY_TYPES = {
   themeSettings: ['ThemeSettings'],
   peerColorOption: ['help.PeerColorOption'],
   checkedGiftCode: ['payments.CheckedGiftCode'],
-  participantUpdate: ['Update'],
   notifySettingsUpdate: ['Update'],
   joinWebViewUpdate: ['Update'],
   chatInviteImporter: ['ChatInviteImporter']
@@ -179,6 +175,9 @@ export function buildTelegramEntityTypes() {
 
   const checks = {
     any: isObject,
+    participant: (value) => value?.peerId !== undefined && !!value.role,
+    chatParticipants: (value) => Array.isArray(value?.participants),
+    chatRights: (value) => value?.kind === 'admin' || value?.kind === 'restrictions',
     missingInvitee: (value) => value?.peerId !== undefined && typeof value.premiumRequiredForPm === 'boolean',
     // * the app's own wrapper around a StarGift
     myStarGift: (value) => Boolean(value?.raw)

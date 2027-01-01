@@ -1,3 +1,5 @@
+import {fromAdminLogs, fromParticipant, toMember, toParticipantsFilter} from '../participants';
+import {toAdminRights, toRestrictions} from '../rights';
 import {createManagerService} from '../transport';
 
 function missingInvitees(invitees) {
@@ -11,21 +13,45 @@ function missingInvitees(invitees) {
 export const chatsBindings = Object.freeze({
   addMembers: ['appChatsManager', 'addMembers', ({peerId, memberIds, historyLimit}) => [peerId.toChatId(), memberIds, historyLimit], missingInvitees],
   canTransferOwnership: ['appChatsManager', 'canTransferOwnership', (peerId) => [peerId.toChatId()]],
-  clearMemberRestrictions: ['appChatsManager', 'clearChannelParticipantBannedRights', (peerId, memberPeerId) => [peerId.toChatId(), memberPeerId]],
+  clearMemberRestrictions: ['appChatsManager', 'clearChannelParticipantBannedRights', (peerId, member) => [peerId.toChatId(), toMember(member)]],
   create: ['appChatsManager', 'createChat', undefined, ({chatId, missingInvitees: missing}) => ({chatId, missingInvitees: missingInvitees(missing)})],
   delete: ['appChatsManager', 'delete', (peerId) => [peerId.toChatId()]],
   editAbout: ['appChatsManager', 'editAbout', (peerId, about) => [peerId.toChatId(), about]],
-  editAdmin: ['appChatsManager', 'editAdmin', ({peerId, memberPeerId, rights, rank, returnParticipant}) => [peerId.toChatId(), memberPeerId, rights, rank, returnParticipant]],
-  editBanned: ['appChatsManager', 'editBanned', ({peerId, memberPeerId, bannedRights}) => [peerId.toChatId(), memberPeerId, bannedRights]],
+  editAdmin: [
+    'appChatsManager', 'editAdmin',
+    ({peerId, member, rights, rank}) => [peerId.toChatId(), toMember(member), toAdminRights(rights), rank],
+    ({id, participant}) => ({peerId: id.toPeerId(true), participant: fromParticipant(participant)})
+  ],
+  editBanned: ['appChatsManager', 'editBanned', ({peerId, member, restrictions}) => [peerId.toChatId(), toMember(member), toRestrictions(restrictions)]],
   transferOwnership: ['appChatsManager', 'transferOwnership', ({peerId, newOwnerPeerId, password, leave}) => [peerId.toChatId(), newOwnerPeerId.toUserId(), password, leave]],
-  editDefaultPermissions: ['appChatsManager', 'editChatDefaultBannedRights', (peerId, bannedRights) => [peerId.toChatId(), bannedRights]],
+  editDefaultPermissions: ['appChatsManager', 'editChatDefaultBannedRights', (peerId, restrictions) => [peerId.toChatId(), toRestrictions(restrictions)]],
   editLocation: ['appChatsManager', 'editLocation', (peerId, location) => [peerId.toChatId(), location]],
   editMemberRank: ['appChatsManager', 'editParticipantRank', ({peerId, memberPeerId, rank}) => [peerId.toChatId(), memberPeerId, rank]],
   editPhoto: ['appChatsManager', 'editPhoto', (peerId, photo) => [peerId.toChatId(), photo]],
   editTitle: ['appChatsManager', 'editTitle', (peerId, title) => [peerId.toChatId(), title]],
-  getAdminLogs: ['appChatsManager', 'getAdminLogs', ({peerId, query, filter, adminPeerIds, cursor, ...rest}) => [{...rest, channelId: peerId.toChatId(), search: query, flags: filter, admins: adminPeerIds, offsetId: cursor}]],
+  getAdminLogs: [
+    'appChatsManager', 'getAdminLogs',
+    ({peerId, query, filter, adminPeerIds, cursor, limit, backLimit}) => [{
+      channelId: peerId.toChatId(), search: query, flags: filter, admins: adminPeerIds, offsetId: cursor, limit, backLimit
+    }],
+    fromAdminLogs
+  ],
+  getParticipant: [
+    'appProfileManager', 'getParticipant',
+    (peerId, memberPeerId) => [peerId.toChatId(), memberPeerId],
+    fromParticipant
+  ],
+  getParticipants: [
+    'appProfileManager', 'getParticipants',
+    ({peerId, filter, ...options}) => [{
+      id: peerId.toChatId(),
+      ...options,
+      ...filter && {filter: toParticipantsFilter(filter)}
+    }],
+    ({participants, count}) => ({participants: participants.map(fromParticipant), count})
+  ],
   getNextOwnerOnLeave: ['appChatsManager', 'getFutureChatCreatorAfterLeave', (peerId) => [peerId.toChatId()]],
-  removeMember: ['appChatsManager', 'removeMember', (peerId, member) => [peerId.toChatId(), member]],
+  removeMember: ['appChatsManager', 'removeMember', (peerId, member) => [peerId.toChatId(), toMember(member)]],
   leave: ['appChatsManager', 'leave', (peerId) => [peerId.toChatId()]],
   migrateToSupergroup: ['appChatsManager', 'migrateChat', (peerId) => [peerId.toChatId()]],
   resolveChannel: ['appChatsManager', 'resolveChannel'],
