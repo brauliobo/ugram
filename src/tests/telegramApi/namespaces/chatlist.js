@@ -1,4 +1,4 @@
-import {pinnedOrder, reorderPinned, setNotifySettings, setPinned, setUnreadMark} from '../world/chatlist';
+import {moveToFolder, pinnedOrder, reorderPinned, setGlobalPrivacy, setNotifySettings, setPinned, setUnreadMark} from '../world/chatlist';
 
 const MAX_PINNED_DIALOGS = 5;
 
@@ -41,5 +41,20 @@ export default {
     const target = dialogPeer(context, peer);
     setUnreadMark(context.world, context.me, target, !!pFlags?.unread);
     return true;
+  },
+
+  'folders.editPeerFolders'({folder_peers = []}, {server, world, me, error}) {
+    const updates = folder_peers.map(({peer, folder_id}) => {
+      if(folder_id !== 0 && folder_id !== 1) {
+        throw error('FOLDER_ID_INVALID');
+      }
+      return moveToFolder(world, me, world.peerFromInput(me, peer, error), folder_id, {notify: false});
+    });
+    updates.forEach((update) => world.publish(me, update));
+    return server.updates(me, updates);
+  },
+
+  'account.setGlobalPrivacySettings'({settings}, {world, me}) {
+    return setGlobalPrivacy(world, me, settings);
   }
 };

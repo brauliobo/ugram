@@ -126,3 +126,68 @@ export function setUnreadMark(world, userId, peer, unread, {notify = true} = {})
     });
   }
 }
+
+export function moveToFolder(world, userId, peer, folderId, {notify = true} = {}) {
+  const state = world.dialogState(userId, peer);
+  const oldFolderId = state.folderId ?? 0;
+  if(oldFolderId !== folderId) {
+    const oldOrder = pinnedOrder(world, userId, oldFolderId);
+    const idx = oldOrder.indexOf(peerKey(peer));
+    if(idx !== -1) {
+      oldOrder.splice(idx, 1);
+    }
+    state.pinned = false;
+  }
+  state.folderId = folderId;
+  const account = world.account(userId);
+  const update = world.log(userId, {
+    _: 'updateFolderPeers',
+    folder_peers: [{_: 'folderPeer', peer, folder_id: folderId}],
+    pts: ++account.pts,
+    pts_count: 1
+  });
+  if(notify) {
+    world.publish(userId, update);
+  }
+  return update;
+}
+
+export function globalPrivacy(world, userId) {
+  const account = world.account(userId);
+  account.globalPrivacy ??= {_: 'globalPrivacySettings', pFlags: {}};
+  return account.globalPrivacy;
+}
+
+export function setGlobalPrivacy(world, userId, settings) {
+  const account = world.account(userId);
+  account.globalPrivacy = {
+    _: 'globalPrivacySettings',
+    pFlags: {...(settings?.pFlags || {})},
+    ...(settings?.noncontact_peers_paid_stars !== undefined && {noncontact_peers_paid_stars: settings.noncontact_peers_paid_stars}),
+    ...(settings?.disallowed_gifts !== undefined && {disallowed_gifts: settings.disallowed_gifts})
+  };
+  return account.globalPrivacy;
+}
+
+export function addStory(world, author, {notify = true} = {}) {
+  const account = world.account(author.id);
+  account.stories ??= [];
+  const story = {
+    _: 'storyItem',
+    pFlags: {},
+    id: account.stories.length + 1,
+    date: ++world.now,
+    expire_date: world.now + 86400,
+    media: {_: 'messageMediaPhoto', pFlags: {}, photo: {_: 'photoEmpty', id: 0}}
+  };
+  account.stories.push(story);
+  if(notify) {
+    const peer = peerUser(author.id);
+    world.accounts.forEach((_, accountId) => {
+      if(accountId !== author.id) {
+        world.publish(accountId, {_: 'updateStory', peer, story});
+      }
+    });
+  }
+  return story;
+}

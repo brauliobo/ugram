@@ -1,5 +1,6 @@
 import {randomBytes} from 'node:crypto';
 import {checkPassword, passwordChallenge} from '../world/srp';
+import {globalPrivacy} from '../world/chatlist';
 
 export default {
   'account.getPassword'(params, {world, me, session, error}) {
@@ -43,6 +44,7 @@ export default {
     };
   },
 
+<<<<<<< HEAD
   'account.getWebAuthorizations'() {
     return {_: 'account.webAuthorizations', authorizations: [], users: []};
   },
@@ -51,8 +53,8 @@ export default {
     return {_: 'account.connectedBots', connected_bots: [], users: []};
   },
 
-  'account.getGlobalPrivacySettings'() {
-    return {_: 'globalPrivacySettings', pFlags: {}};
+  'account.getGlobalPrivacySettings'(params, {world, me}) {
+    return globalPrivacy(world, me);
   },
 
   'account.getNotifySettings'({peer}, {world, me, error}) {
