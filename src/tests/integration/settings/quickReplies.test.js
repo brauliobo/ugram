@@ -39,7 +39,8 @@ it('lists, creates, renames, reorders, deletes quick replies, and sends a multi-
           id: multi1Id,
           peer_id: {_: 'peerUser', user_id: alice.id},
           date: world.now,
-          message: 'First line'
+          message: '',
+          media: {_: 'messageMediaPhoto', pFlags: {}, photo: world.files.media.photo()}
         },
         {
           _: 'message',
@@ -76,11 +77,12 @@ it('lists, creates, renames, reorders, deletes quick replies, and sends a multi-
   await user.click('[data-testid="quick-reply-edit-10"]');
   const item = '[data-testid="quick-reply-item-10"]';
   await user.see(item, 'Old line');
+  await user.see(item + ' .business-item-subtitle', 'Photo');
   await user.click(item + ' button[aria-label="Delete message"]');
   await user.click('.popup-confirmation .popup-button', 'Delete');
   const deleted = await server.request('messages.deleteQuickReplyMessages');
   expect(deleted.params).toMatchObject({shortcut_id: 10, id: [multi1Id]});
-  await user.gone(item + ' .business-item-subtitle', 'First line');
+  await user.gone(item + ' .business-item-subtitle', 'Photo');
   await user.click(item + ' button', 'Cancel');
   await user.see(item, 'Old line');
 

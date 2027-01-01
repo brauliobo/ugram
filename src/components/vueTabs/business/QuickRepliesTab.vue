@@ -332,7 +332,8 @@ Stack.quick-replies-tab(gap="md" data-testid="quick-replies-tab")
           ) {{ t('Cancel') }}
         StateBlock(v-if="busy" kind="loading" :message="t('Loading')" compact)
         Stack(v-for="message in shortcutMessages" :key="backend.model.message.id(message)" direction="row" align="center")
-          .business-item-meta.business-item-subtitle {{ backend.model.message.text(message) || t('Media') }}
+          .business-item-meta.business-item-subtitle
+            | {{ backend.model.message.text(message) || backend.model.media.previewLabel(message.media) }}
           Button(
             v-if="shortcutMessages.length > 1"
             variant="danger"
