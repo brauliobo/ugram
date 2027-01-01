@@ -301,7 +301,7 @@ export default class AppSearchSuper {
           }
         }
       }
-      if(this.prevTabId !== -1 && !newMediaTab.itemsTab.childElementCount) {
+      if((this.prevTabId !== -1 || !this.firstLoad) && !newMediaTab.itemsTab.childElementCount) {
         this.load(true);
       }
       this.prevTabId = id;
