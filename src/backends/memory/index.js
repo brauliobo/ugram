@@ -51,8 +51,8 @@ const CORE_SERVICE_FACTORIES = Object.freeze({
 });
 
 export function createMemoryProvider(options = {}) {
-  const store = createMemoryStore(options);
   const events = createMemoryEvents();
+  const store = createMemoryStore(options, events);
   const authService = createMemoryAuthService(store, options.auth);
 
   function receiveMessage(msgSpec) {
@@ -60,54 +60,7 @@ export function createMemoryProvider(options = {}) {
       id: msgSpec.id ?? store.allocateMessageId(),
       ...msgSpec
     });
-    store.putMessage(msg);
-    events.dispatch(BACKEND_EVENTS.HISTORY_APPEND, {
-      storageKey: `memory:${msg.peerId}`,
-      peerId: msg.peerId,
-      mid: msg.id,
-      message: msg
-    });
-    return msg;
-  }
-
-  function receiveEdit(peerId, mid, nextBody, extra = {}) {
-    const existing = store.getMessagesMap(peerId).get(mid);
-    if(!existing) throw new Error(`Memory message ${peerId}:${mid} not found`);
-    const updated = makeMemoryMessage({
-      id: existing.id,
-      peerId: existing.peerId,
-      senderId: existing.senderId,
-      sentAt: existing.sentAt,
-      replyTo: existing.replyTo,
-      editedAt: extra.editedAt ?? Math.floor(Date.now() / 1000),
-      body: nextBody,
-      formatRuns: extra.formatRuns ?? existing.formatRuns,
-      attachment: existing.attachment,
-      flags: existing.flags
-    });
-    store.getMessagesMap(peerId).set(mid, updated);
-    events.dispatch(BACKEND_EVENTS.HISTORY_EDIT, {peerId, mid, message: updated});
-    events.dispatch(BACKEND_EVENTS.MESSAGE_EDIT, {
-      storageKey: `memory:${peerId}`,
-      peerId,
-      mid,
-      message: updated
-    });
-    return updated;
-  }
-
-  function receiveDelete(peerId, mids = []) {
-    const map = store.getMessagesMap(peerId);
-    const deleted = new Set();
-    for(const mid of mids) {
-      if(map.delete(mid)) deleted.add(mid);
-    }
-    if(deleted.size) {
-      const remaining = store.getOrderedMessages(peerId);
-      store.ensureDialog(peerId, {topMessageId: remaining[0]?.id ?? 0});
-      events.dispatch(BACKEND_EVENTS.HISTORY_DELETE, {peerId, msgs: deleted});
-    }
-    return deleted;
+    return store.appendMessage(msg);
   }
 
   function receiveTyping(peerId, userId, actionKind = 'typing') {
@@ -147,8 +100,8 @@ export function createMemoryProvider(options = {}) {
     // Test / fixture helpers (never part of the UI backend contract)
     store,
     receiveMessage,
-    receiveEdit,
-    receiveDelete,
+    receiveEdit: store.editMessage,
+    receiveDelete: store.deleteMessages,
     receiveTyping
   };
 }

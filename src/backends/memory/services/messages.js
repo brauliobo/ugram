@@ -70,21 +70,7 @@ export function createMemoryMessagesService(store, events, context) {
         formatRuns: entities,
         flags: {outgoing: true, unread: false}
       });
-      store.putMessage(msg);
-      events.dispatch(BACKEND_EVENTS.HISTORY_APPEND, {
-        storageKey: `memory:${peerId}`,
-        peerId,
-        mid: id,
-        message: msg
-      });
-      events.dispatch(BACKEND_EVENTS.MESSAGE_SENT, {
-        storageKey: `memory:${peerId}`,
-        peerId,
-        tempId: id,
-        mid: id,
-        message: msg
-      });
-      return msg;
+      return store.appendMessage(msg);
     },
     sendMedia: ({peerId, caption = '', files: [photo]}) => {
       const id = store.allocateMessageId();
@@ -104,63 +90,10 @@ export function createMemoryMessagesService(store, events, context) {
         attachment,
         flags: {outgoing: true, unread: false}
       });
-      store.putMessage(msg);
-      events.dispatch(BACKEND_EVENTS.HISTORY_APPEND, {
-        storageKey: `memory:${peerId}`,
-        peerId,
-        mid: id,
-        message: msg
-      });
-      events.dispatch(BACKEND_EVENTS.MESSAGE_SENT, {
-        storageKey: `memory:${peerId}`,
-        peerId,
-        tempId: id,
-        mid: id,
-        message: msg
-      });
-      return msg;
+      return store.appendMessage(msg);
     },
-    edit: ({peerId, messageId: mid, text, entities}) => {
-      const existing = getMessageByPeer(peerId, mid);
-      if(!existing) {
-        throw new Error(`Memory message ${peerId}:${mid} not found`);
-      }
-      const updated = makeMemoryMessage({
-        id: existing.id,
-        peerId: existing.peerId,
-        senderId: existing.senderId,
-        sentAt: existing.sentAt,
-        replyTo: existing.replyTo,
-        editedAt: Math.floor(Date.now() / 1000),
-        body: text,
-        formatRuns: entities ?? existing.formatRuns,
-        attachment: existing.attachment,
-        flags: existing.flags
-      });
-      store.getMessagesMap(peerId).set(mid, updated);
-      events.dispatch(BACKEND_EVENTS.HISTORY_EDIT, {peerId, mid, message: updated});
-      events.dispatch(BACKEND_EVENTS.MESSAGE_EDIT, {
-        storageKey: `memory:${peerId}`,
-        peerId,
-        mid,
-        message: updated
-      });
-      return updated;
-    },
-    delete: ({peerId, messageIds: mids = []}) => {
-      const map = store.getMessagesMap(peerId);
-      const deleted = new Set();
-      for(const mid of mids) {
-        if(map.delete(mid)) deleted.add(mid);
-      }
-      if(deleted.size) {
-        const remaining = store.getOrderedMessages(peerId);
-        const topMessageId = remaining[0]?.id ?? 0;
-        store.ensureDialog(peerId, {topMessageId});
-        events.dispatch(BACKEND_EVENTS.HISTORY_DELETE, {peerId, msgs: deleted});
-      }
-      return [...deleted];
-    },
+    edit: ({peerId, messageId, text, entities}) => store.editMessage(peerId, messageId, text, {formatRuns: entities}),
+    delete: ({peerId, messageIds}) => [...store.deleteMessages(peerId, messageIds)],
     markRead: ({peerId, maxMessageId, messageIds}) => readMemoryHistory(store, events, peerId, maxMessageId, messageIds),
     setTyping: ({peerId, action = {entityType: MEMORY_ENTITY_TYPES.TYPING_ACTION, actionKind: 'typing'}}) => {
       const list = deepFreeze([{userId: store.myId, action}]);

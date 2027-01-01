@@ -411,6 +411,36 @@ describe('memory provider vertical slice & non-TL invariants', () => {
     validateProvider(provider);
   });
 
+  it('keeps the dialog and history in sync for local and remote changes', async({onTestFinished}) => {
+    const provider = registerProvider(createMemoryProvider({id: 'memory-history'}));
+    onTestFinished(() => unregisterProvider(provider.id));
+    const {messages, dialogs, events} = backend.for(createAccountRef({providerId: provider.id, accountId: 1}));
+    const changes = [];
+    const replacements = [];
+    const edits = [];
+    const deletions = [];
+    createMemoryHistorySource(provider.store).subscribeStorages((peerId) => changes.push(peerId));
+    events.on(BACKEND_EVENTS.MESSAGE_SENT, (event) => replacements.push(event));
+    events.on(BACKEND_EVENTS.MESSAGE_EDIT, ({message}) => edits.push(message.body));
+    events.on(BACKEND_EVENTS.HISTORY_DELETE, ({msgs}) => deletions.push([...msgs]));
+
+    const peerId = 101;
+    const sent = await messages.sendText({peerId, text: 'First'});
+    const reply = provider.receiveMessage({peerId, senderId: peerId, body: 'Second', flags: {unread: true}});
+    expect(replacements).toEqual([]);
+    await messages.edit({peerId, messageId: sent.id, text: 'Edited'});
+    provider.receiveEdit(peerId, reply.id, 'Updated');
+    expect(edits).toEqual(['Edited', 'Updated']);
+    expect(messages.peek(peerId, reply.id).body).toBe('Updated');
+    expect(dialogs.peek(peerId).unreadCount).toBe(1);
+    provider.receiveDelete(peerId, [reply.id, reply.id]);
+    expect(dialogs.peek(peerId)).toMatchObject({topMessageId: sent.id, unreadCount: 0});
+    await messages.delete({peerId, messageIds: [sent.id, reply.id]});
+    expect(dialogs.peek(peerId).topMessageId).toBe(0);
+    expect(deletions).toEqual([[reply.id], [sent.id]]);
+    expect(changes).toEqual(Array(6).fill(peerId));
+  });
+
   it('supports core slice (session, users, peers, chats, dialogs, messages, profile, files) and events', async() => {
     const provider = createMemoryProvider({myId: 1});
     const ctx = Object.freeze({accountNumber: 1, all: false, ack: false});
@@ -453,7 +483,11 @@ describe('memory provider vertical slice & non-TL invariants', () => {
     const incoming = provider.receiveMessage({peerId: 101, senderId: 101, body: 'Reply', flags: {unread: true}});
     expect(dialogs.peek(101)?.unreadCount).toBe(1);
 
+    const isUnread = async(peerId) => provider.model.message.isUnread(await messages.get({peerId, messageId: incoming.id}));
+    expect(await isUnread(101)).toBe(true);
+    expect(await isUnread(102)).toBe(false);
     await messages.markRead({peerId: 101, maxMessageId: incoming.id});
+    expect(await isUnread(101)).toBe(false);
     expect(dialogs.peek(101)?.unreadCount).toBe(0);
 
     await messages.edit({peerId: 101, messageId: sent.id, text: 'Edited hello'});

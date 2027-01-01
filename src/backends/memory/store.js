@@ -1,3 +1,4 @@
+import {BACKEND_EVENTS} from '@backend/contract/events';
 import {memoryDialogModel} from './model/core';
 import {ConnectionState} from '@backend/model';
 import {
@@ -12,7 +13,7 @@ import {
   memoryDialogIndex
 } from './entities';
 
-export function createMemoryStore(options = {}) {
+export function createMemoryStore(options, events) {
   const myId = options.myId ?? 1;
   const users = new Map();
   const chats = new Map();
@@ -149,6 +150,43 @@ export function createMemoryStore(options = {}) {
     return frozen;
   }
 
+  function appendMessage(message) {
+    const {peerId, id: mid} = putMessage(message);
+    events.dispatch(BACKEND_EVENTS.HISTORY_APPEND, {storageKey: `memory:${peerId}`, peerId, mid, message});
+    return message;
+  }
+
+  function editMessage(peerId, mid, body, {editedAt = Math.floor(Date.now() / 1000), formatRuns} = {}) {
+    const messages = messagesByPeer.get(peerId);
+    const existing = messages?.get(mid);
+    if(!existing) throw new Error(`Memory message ${peerId}:${mid} not found`);
+    const message = makeMemoryMessage({...existing, body, editedAt, formatRuns: formatRuns ?? existing.formatRuns});
+    messages.set(mid, message);
+    notifyHistory(peerId);
+    events.dispatch(BACKEND_EVENTS.HISTORY_EDIT, {peerId, mid, message});
+    events.dispatch(BACKEND_EVENTS.MESSAGE_EDIT, {storageKey: `memory:${peerId}`, peerId, mid, message});
+    return message;
+  }
+
+  function deleteMessages(peerId, mids) {
+    const messages = messagesByPeer.get(peerId);
+    const deleted = new Set();
+    let unreadCount = dialogs.get(peerId)?.unreadCount;
+    for(const mid of mids) {
+      const message = messages?.get(mid);
+      if(!message) continue;
+      if(!message.flags.outgoing && message.flags.unread) --unreadCount;
+      messages.delete(mid);
+      deleted.add(mid);
+    }
+    if(deleted.size) {
+      ensureDialog(peerId, {topMessageId: getOrderedMessages(peerId)[0]?.id ?? 0, unreadCount});
+      notifyHistory(peerId);
+      events.dispatch(BACKEND_EVENTS.HISTORY_DELETE, {peerId, msgs: deleted});
+    }
+    return deleted;
+  }
+
   function getOrderedMessages(peerId) {
     const map = messagesByPeer.get(peerId);
     if(!map) return [];
@@ -217,6 +255,9 @@ export function createMemoryStore(options = {}) {
     getMessagesMap,
     allocateMessageId,
     putMessage,
+    appendMessage,
+    editMessage,
+    deleteMessages,
     getOrderedMessages,
     getOrderedDialogs,
     getDialogs: ({folderId, query, cursor, limit, unreadOnly, cachedOnly, keepPeerIds = []} = {}) => {
