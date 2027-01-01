@@ -18,10 +18,10 @@ function getPeerCount(filter) {
     return dialogFilter.includePeerIds?.length || backend.model.dialog.folderPeers(dialogFilter)?.included.length || 0;
 }
 function normalizeFilterForCompare(filter) {
-    const normalized = Object.assign(Object.assign({}, filter), {updatedTime: 0, localId: 0});
-    delete normalized.include_peers;
-    delete normalized.exclude_peers;
-    delete normalized.pinned_peers;
+    const normalized = backend.model.dialog.withFolderPeers(
+        Object.assign(Object.assign({}, filter), {updatedTime: 0, localId: 0}),
+        {pinned: [], included: [], excluded: []}
+    );
     const emoticon = normalizeFolderEmoticon(normalized.emoticon);
     if(emoticon)
         normalized.emoticon = emoticon;

@@ -294,8 +294,9 @@ export default class FiltersStorage extends AppManager {
         return this.updateDialogFilter(filter, undefined, prepend);
     }
     updateDialogFilter(filter, remove = false, prepend = false) {
+        const nextFilter = remove ? undefined : this.getOutputDialogFilter(filter);
         if (this.appUgramManager.isLocalDialogFilterId(filter.id)) {
-            return this.appUgramManager.updateLocalDialogFilter(filter, remove).then((next) => {
+            return this.appUgramManager.updateLocalDialogFilter(nextFilter || filter, remove).then((next) => {
                 this.onUpdateDialogFilter({
                     _: 'updateDialogFilter',
                     id: next.id,
@@ -306,12 +307,12 @@ export default class FiltersStorage extends AppManager {
         }
         return this.apiManager.invokeApi('messages.updateDialogFilter', {
             id: filter.id,
-            filter: remove ? undefined : this.getOutputDialogFilter(filter)
+            filter: nextFilter
         }).then(() => {
             this.onUpdateDialogFilter({
                 _: 'updateDialogFilter',
                 id: filter.id,
-                filter: remove ? undefined : filter
+                filter: nextFilter
             });
             if (prepend) {
                 const f = Object.values(this.filters);
@@ -324,7 +325,7 @@ export default class FiltersStorage extends AppManager {
                     order
                 });
             }
-            return filter;
+            return nextFilter || filter;
         });
     }
     updateDialogFiltersOrder(order) {

@@ -61,7 +61,7 @@ export function createAdminRecentActionsPresentation(options = {}) {
     },
     formatTimestamp,
     getPeer(peerId) {
-      const peer = peers.get(peerId);
+      const peer = peers.getPeer(peerId);
       const fullPeer = fullPeers.getCached(peerId);
       return {
         fullPeer,
