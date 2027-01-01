@@ -15,7 +15,8 @@ defineProps({
 });
 
 function messageKey(message) {
-  return `${backend.model.peer.refKind(message.peer_id)}-${message.id}`;
+  const peerId = backend.model.message.peerId(message);
+  return `${peerId?.isUser?.() ? 'user' : 'peer'}-${message.id}`;
 }
 </script>
 

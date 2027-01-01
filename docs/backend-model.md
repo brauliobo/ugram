@@ -834,6 +834,12 @@ What the interface reads from an entity by meaning. A value is undefined and a l
 | `{_: 'photoSize', w, h, size, type}` | `backend.model.media.createPhotoSize` | TL `PhotoSize` |
 | `{_: 'document', id, attributes: []}` | `backend.model.media.createPlaceholderDocument` | TL `Document` |
 | `canSaveMessageMedia(message, noForwards)` | `backend.model.message.canSaveMedia` | `boolean` |
+| `message.peerId ?? getPeerId(message.peer_id)` | `backend.model.message.peerId` | `PeerId \| undefined` |
+| `searchPostsFlood` | `backend.model.message.searchPostsFloodDetails` | `{remains, totalDaily, waitTill, starsAmount}` |
+| `businessRecipients` | `backend.model.peer.businessRecipientsDetails` | `{users, excludeUsers}` |
+| `boost` | `backend.model.peer.boostDetails` | `{peerId, stars, multiplier, expires}` |
+| `boostsStatus` | `backend.model.peer.boostsStatusDetails` | `{level, boosts, nextLevelBoosts, boostUrl}` |
+| `stats*` | `backend.model.peer.statsDetails` | `{period, minDate, maxDate, ...}` |
 | `getMessageSenderPeerIdOrName(message)` | `backend.model.message.senderPeerIdOrName` | `{peerId} \| {fromName} \| undefined` |
 | `inputMessagesFilter*` -> `SearchFilterKind` | `backend.model.message.searchFilterKind` | `SearchFilterKind` |
 | `messages, SearchFilterKind` | `backend.model.message.filterMessages` | `message[]` |
@@ -890,7 +896,7 @@ What the interface reads from an entity by meaning. A value is undefined and a l
 | `{_: 'businessBotRights', pFlags}` | `backend.model.peer.createBusinessBotRights` | TL `BusinessBotRights` |
 | `connectedBot.rights.pFlags.<flag>` | `backend.model.peer.hasBusinessBotRight` | `boolean` |
 | `message.action._` human label | `backend.model.message.serviceActionLabel` | `string` |
-| `convertKeyToInputKey(privacyKey._)` | `backend.model.privacy.privacyKeyInputName` | `string` |
+| `privacyKey._` | `backend.model.privacy.privacyKeyKind` | `PrivacyKeyKind \| undefined` |
 | `notifyUsers` / `notifyChats` / `notifyBroadcasts` | `backend.model.notification.notifyScopeKind` | `NotifyScopeKind \| undefined` |
 | `userEmpty`, `chatEmpty`, `chatForbidden`, `channelForbidden`, `pFlags.deleted` | `backend.model.peer.isUnavailable` | `boolean` |
 | `getLinkedCommunityId(peer)` | `backend.model.peer.linkedCommunityId` | `ChatId \| undefined` |

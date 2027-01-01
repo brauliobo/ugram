@@ -51,7 +51,7 @@ export function createGlobalPostsSearchController(options = {}) {
   };
   const updateResetLabel = () => {
     const flood = observable.getSnapshot().flood;
-    const seconds = flood?.wait_till ? flood.wait_till - tsNow(true) : 0;
+    const seconds = flood?.waitTill ? flood.waitTill - tsNow(true) : 0;
     if(seconds <= 0) {
       stopResetInterval();
     }
@@ -63,7 +63,7 @@ export function createGlobalPostsSearchController(options = {}) {
   };
   const syncResetInterval = () => {
     const flood = observable.getSnapshot().flood;
-    if(flood?.wait_till && flood.wait_till > tsNow(true)) {
+    if(flood?.waitTill && flood.waitTill > tsNow(true)) {
       if(resetInterval === undefined) {
         resetInterval = window.setInterval(updateResetLabel, 1000);
       }
@@ -129,13 +129,14 @@ export function createGlobalPostsSearchController(options = {}) {
         limit: PAGE_SIZE,
         isPublicPosts: true,
         query,
-        allowStars: allowPaid ? state.flood?.stars_amount || 0 : 0
+        allowStars: allowPaid ? state.flood?.starsAmount || 0 : 0
       });
       if(disposed || version !== requestVersion || query !== observable.getSnapshot().query) return;
 
-      if(allowPaid && response.flood && backend.model.message.isSearchQueryPaid(response.flood)) {
+      const floodDetails = backend.model.message.searchPostsFloodDetails(response.flood);
+      if(allowPaid && floodDetails && backend.model.message.isSearchQueryPaid(response.flood)) {
         options.notifyStarsSpent?.(paymentsWrapCurrencyAmount(
-            response.flood.stars_amount,
+            floodDetails.starsAmount,
             backend.constants.virtualCurrency,
             false,
             false,
@@ -166,7 +167,7 @@ export function createGlobalPostsSearchController(options = {}) {
         nextRate = hasProgress ? responseRate : 0;
         update({
           error: false,
-          flood: response.flood || observable.getSnapshot().flood,
+          flood: floodDetails || observable.getSnapshot().flood,
           hasMore: hasProgress && messages.length >= PAGE_SIZE,
           loading: false,
           placeholder: false,
@@ -178,7 +179,7 @@ export function createGlobalPostsSearchController(options = {}) {
         nextRate = hasProgress ? responseRate : nextRate;
         update({
           error: false,
-          flood: response.flood || observable.getSnapshot().flood,
+          flood: floodDetails || observable.getSnapshot().flood,
           hasMore: hasProgress && messages.length >= PAGE_SIZE,
           loading: false,
           placeholder: false,
@@ -201,9 +202,9 @@ export function createGlobalPostsSearchController(options = {}) {
         update({
           flood: {
             remains: 0,
-            total_daily: state.flood?.total_daily || 0,
-            wait_till: tsNow(true) + Number(match[1]),
-            stars_amount: Number(match[2])
+            totalDaily: state.flood?.totalDaily || 0,
+            waitTill: tsNow(true) + Number(match[1]),
+            starsAmount: Number(match[2])
           },
           loading: false,
           ...(refetch ? {placeholder: true, results: []} : {})
@@ -232,9 +233,10 @@ export function createGlobalPostsSearchController(options = {}) {
     const version = requestVersion;
     update({loading: true});
     try {
-      const flood = await backend.messages.checkGlobalPostSearchQuota(query);
+      const rawFlood = await backend.messages.checkGlobalPostSearchQuota(query);
       if(disposed || version !== requestVersion || query !== observable.getSnapshot().query) return;
-      if(!backend.model.message.isSearchQueryPaid(flood)) {
+      const flood = backend.model.message.searchPostsFloodDetails(rawFlood);
+      if(!backend.model.message.isSearchQueryPaid(rawFlood)) {
         update({canShowButtonAfterEmpty: true, flood});
         updateResetLabel();
         syncResetInterval();

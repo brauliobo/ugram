@@ -364,9 +364,10 @@ export function formatPercentMetric(value) {
 }
 
 export function formatPeriod(period) {
-  if(!period?.min_date || !period?.max_date) return '';
+  const details = backend.model.peer.statsDetails(period);
+  if(!details?.minDate || !details?.maxDate) return '';
   const options = {day: 'numeric', month: 'short', year: 'numeric'};
-  return `${formatSystemDateTimestamp(period.min_date, options)} – ${formatSystemDateTimestamp(period.max_date, options)}`;
+  return `${formatSystemDateTimestamp(details.minDate, options)} – ${formatSystemDateTimestamp(details.maxDate, options)}`;
 }
 
 export function formatOverviewMetric(key, titleKey, value) {
@@ -419,7 +420,8 @@ export function buildOverviewMetrics(stats, {isPoll = false} = {}) {
 
   let specs;
   const statsKind = backend.model.peer.statsKind(stats);
-  if(statsKind === StatsKind.BROADCAST || stats.followers || stats.views_per_post || stats.enabled_notifications) {
+  const statsDetails = backend.model.peer.statsDetails(stats);
+  if(statsKind === StatsKind.BROADCAST || stats.followers || statsDetails?.viewsPerPost || statsDetails?.enabledNotifications) {
     specs = [
       ['followers', 'FollowersChartTitle'],
       ['enabled_notifications', 'EnabledNotifications'],
@@ -563,7 +565,7 @@ export async function mountStatisticsChart({
   colors
 }) {
   const TChart = await ensureTChart();
-  const zoomToken = statsGraph?.zoom_token;
+  const zoomToken = backend.model.peer.statsDetails(statsGraph)?.zoomToken;
   const xOnZoom = zoomToken && typeof loadAsyncGraph === 'function' ? async(x) => {
     const zoomedGraph = await loadAsyncGraph(zoomToken, x, dcId);
     if(!zoomedGraph || backend.model.peer.statsKind(zoomedGraph) !== StatsKind.GRAPH) {

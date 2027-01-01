@@ -23,7 +23,7 @@ const titleKey = computed(() => {
 const description = computed(() => {
   languageVersion.value;
   return state.value.isPremium && state.value.flood?.remains === 0 ?
-    i18n.t('PostsSearch.DescriptionLimited', [String(state.value.flood.total_daily)]) :
+    i18n.t('PostsSearch.DescriptionLimited', [String(state.value.flood.totalDaily)]) :
     i18n.t('PostsSearch.Description');
 });
 const buttonMode = computed(() => {
@@ -32,7 +32,7 @@ const buttonMode = computed(() => {
   return state.value.remainingUntilReset ? 'paid' : 'search';
 });
 const paidAmount = computed(() => paymentsWrapCurrencyAmount(
-  state.value.flood?.stars_amount || 0,
+  state.value.flood?.starsAmount || 0,
   backend.constants.virtualCurrency,
   false,
   false,

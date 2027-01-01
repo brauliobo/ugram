@@ -30,13 +30,11 @@ export function openEmojiStatusPicker(options) {
           .filter(Boolean);
       };
 
-      const convertEmojiList = (emojiList) => emojiList.document_id || [];
-
       const channelDefaultStatuses = peerId ?
         backend.account.getChannelEmojiStatuses().then(convertEmojiStatuses) :
         Promise.resolve([]);
       const channelRestrictedStatuses = peerId ?
-        backend.account.getRestrictedChannelEmojiStatuses().then(convertEmojiList) :
+        backend.account.getRestrictedChannelEmojiStatuses() :
         Promise.resolve([]);
 
       return [

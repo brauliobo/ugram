@@ -300,6 +300,12 @@ export default Object.freeze({
   showSponsoredPeerPhoto: (msg) => !!msg?.pFlags?.show_peer_photo,
   hasSponsoredMessages: (res) => !!res && res._ !== 'messages.sponsoredMessagesEmpty',
   isSearchQueryPaid: (flood) => !!flood && !flood.pFlags?.query_is_free,
+  searchPostsFloodDetails: (flood) => flood && {
+    remains: flood.remains,
+    totalDaily: flood.total_daily,
+    waitTill: flood.wait_till,
+    starsAmount: flood.stars_amount
+  },
   isComposeTone: (entity) => entity?._ === 'aiComposeTone',
   isClientOnly: (msg) => !!msg?.pFlags?.local,
   isPending: (msg) => !!isLocalMessage(msg),
@@ -347,6 +353,10 @@ export default Object.freeze({
   fwdFromName: (source) => {
     const fwd = source?._ === 'messageFwdHeader' ? source : source?.fwd_from;
     return fwd ? getFwdFromName(fwd) : undefined;
+  },
+  peerId: (msg) => {
+    if(!msg) return undefined;
+    return msg.peerId ?? (msg.peer_id ? getPeerId(msg.peer_id) : undefined);
   },
   senderPeerId: (msg) => {
     if(!msg) return undefined;

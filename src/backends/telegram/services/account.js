@@ -24,7 +24,7 @@ export const accountBindings = Object.freeze({
     })
   ],
   getChannelEmojiStatuses: ['appAccountManager', 'getChannelDefaultEmojiStatuses'],
-  getRestrictedChannelEmojiStatuses: ['appAccountManager', 'getChannelRestrictedStatusEmojis'],
+  getRestrictedChannelEmojiStatuses: ['appAccountManager', 'getChannelRestrictedStatusEmojis', undefined, (emojiList) => emojiList?.document_id || []],
   getContactBirthdays: ['appPromoManager', 'getContactBirthdays'],
   getContactJoinedNotify: ['appNotificationsManager', 'getContactSignUpNotification'],
   getExportHistory: ['appExportManager', 'getTakeoutHistory'],

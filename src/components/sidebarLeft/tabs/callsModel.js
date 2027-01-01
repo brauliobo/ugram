@@ -9,7 +9,7 @@ export function getCallAction(message) {
 }
 
 export function getCallPeerId(message) {
-  return backend.model.peer.peerId(message.peer_id);
+  return backend.model.message.peerId(message);
 }
 
 export function getCallStatus(message) {

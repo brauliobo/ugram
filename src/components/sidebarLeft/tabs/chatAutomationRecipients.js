@@ -32,7 +32,7 @@ export function makeChatAutomationRecipientsDraft(recipients) {
     contacts: backend.model.peer.isBusinessRecipientsContacts(recipients),
     nonContacts: backend.model.peer.isBusinessRecipientsNonContacts(recipients)
   };
-  const excludedUserIds = [...(recipients?.exclude_users || [])];
+  const excludedUserIds = [...(backend.model.peer.businessRecipientsDetails(recipients)?.excludeUsers || [])];
   const userIds = excludeChatAutomationUserIds([...(recipients?.users || [])], excludedUserIds);
   return {
     excludeSelected,

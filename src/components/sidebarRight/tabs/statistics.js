@@ -209,6 +209,7 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
       mediaEl.className = 'statistics-post-media';
       row.applyMediaElement(mediaEl, 'abitbigger');
 
+      const itemDetails = backend.model.peer.statsDetails(item);
       if(isStory) {
         row.title.textContent = i18n('Story').textContent;
         const avatar = avatarNew({middleware, peerId, size: 42});
@@ -218,23 +219,23 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
           createStoriesViewerWithPeer({
             target: () => mediaEl,
             peerId,
-            id: item.story_id
+            id: itemDetails.storyId
           });
         };
-        void backend.stories.getStoryById(peerId, item.story_id).then((storyItem) => {
+        void backend.stories.getStoryById(peerId, itemDetails.storyId).then((storyItem) => {
           if(!middleware() || !storyItem?.date) return;
           row.subtitle.replaceChildren(formatFullSentTime(storyItem.date));
         }).catch(() => undefined);
       } else {
-        const serverId = backend.model.message.serverId(item.msg_id);
+        const serverId = backend.model.message.serverId(itemDetails.msgId);
         row.title.textContent = `Post #${serverId}`;
         row.container.onclick = () => {
           appImManager.setInnerPeer({
             peerId,
-            lastMsgId: item.msg_id
+            lastMsgId: itemDetails.msgId
           });
         };
-        void this.populateRecentPostRow({peerId, msgId: item.msg_id, row, mediaEl, middleware});
+        void this.populateRecentPostRow({peerId, msgId: itemDetails.msgId, row, mediaEl, middleware});
       }
 
       list.append(row.container);
@@ -290,7 +291,8 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
   }
 
   createTopPeerRow(item, middleware) {
-    const userPeerId = item.user_id?.toPeerId ? item.user_id.toPeerId(false) : item.user_id;
+    const itemDetails = backend.model.peer.statsDetails(item);
+    const userPeerId = itemDetails?.peerId;
     const row = new Row({
       title: true,
       subtitle: true,
@@ -321,7 +323,7 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
     if(itemKind === StatsKind.TOP_POSTER) {
       parts = [
         item.messages && i18n('messages', [item.messages]),
-        item.avg_chars && i18n('CharactersPerMessage', [i18n('Characters', [item.avg_chars])])
+        itemDetails.avgChars && i18n('CharactersPerMessage', [i18n('Characters', [itemDetails.avgChars])])
       ];
     } else if(itemKind === StatsKind.TOP_ADMIN) {
       parts = [
@@ -344,10 +346,11 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
   }
 
   renderTopPeersSections({stats, periodText, middleware}) {
+    const statsDetails = backend.model.peer.statsDetails(stats);
     const groups = [
-      ['TopMembers', stats.top_posters],
-      ['TopAdmins', stats.top_admins],
-      ['TopInviters', stats.top_inviters]
+      ['TopMembers', statsDetails?.topPosters],
+      ['TopAdmins', statsDetails?.topAdmins],
+      ['TopInviters', statsDetails?.topInviters]
     ];
     const sections = [];
     for(const [titleKey, items] of groups) {
@@ -637,7 +640,7 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
 
       const recentPostsSection = this.renderRecentPostsSection({
         peerId,
-        items: stats.recent_posts_interactions,
+        items: backend.model.peer.statsDetails(stats)?.recentPostsInteractions,
         middleware
       });
       if(recentPostsSection) {

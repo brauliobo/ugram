@@ -12,7 +12,7 @@ export const paymentsBindings = Object.freeze({
   createGiftOffer: ['appGiftsManager', 'createGiftOffer'],
   deleteCollection: ['appGiftsManager', 'deleteCollection'],
   editConnectedStarRefBot: ['appPaymentsManager', 'editConnectedStarRefBot', ({peerId, link, revoked}) => [peerId, link, revoked]],
-  getBoostsList: ['appBoostsManager', 'getBoostsList'],
+  getBoostsList: ['appBoostsManager', 'getBoostsList', undefined, (res) => res && ({boosts: res.boosts, nextOffset: res.next_offset})],
   getBoostsStatus: ['appBoostsManager', 'getBoostsStatus'],
   getConnectedStarRefBots: ['appPaymentsManager', 'getConnectedStarRefBots'],
   getCraftStarGifts: ['appGiftsManager', 'getCraftStarGifts'],

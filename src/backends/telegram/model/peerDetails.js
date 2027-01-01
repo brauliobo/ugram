@@ -165,6 +165,38 @@ export default {
     startDate: schedule.start_date,
     endDate: schedule.end_date
   },
+  businessRecipientsDetails: (recipients) => recipients && {
+    users: recipients.users || EMPTY_LIST,
+    excludeUsers: recipients.exclude_users || EMPTY_LIST
+  },
+  boostDetails: (boost) => boost && {
+    peerId: userPeerId(boost.user_id),
+    stars: boost.stars,
+    multiplier: boost.multiplier,
+    expires: boost.expires
+  },
+  boostsStatusDetails: (status) => status && {
+    level: status.level,
+    boosts: status.boosts,
+    nextLevelBoosts: status.next_level_boosts,
+    boostUrl: status.boost_url
+  },
+  statsDetails: (stats) => stats && {
+    period: stats.period,
+    minDate: stats.min_date,
+    maxDate: stats.max_date,
+    topPosters: stats.top_posters,
+    topAdmins: stats.top_admins,
+    topInviters: stats.top_inviters,
+    recentPostsInteractions: stats.recent_posts_interactions,
+    viewsPerPost: stats.views_per_post,
+    enabledNotifications: stats.enabled_notifications,
+    zoomToken: stats.zoom_token,
+    storyId: stats.story_id,
+    msgId: stats.msg_id,
+    peerId: userPeerId(stats.user_id),
+    avgChars: stats.avg_chars
+  },
   channelLocationDetails: (location) => location && {
     address: location.address,
     point: point(location.geo_point)

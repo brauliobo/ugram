@@ -74,7 +74,7 @@ export default class AppPollResultsTab extends SliderSuperTab {
           const votes = await backend.polls.getVotes({message, option: answer.option, offset, limit: offset ? 20 : 4});
           if(!middleware())
             return;
-          offset = votes.next_offset;
+          offset = votes.nextOffset;
           const elements = votes.votes.map((vote) => {
             const {dom} = appDialogsManager.addDialogNew({peerId: backend.model.peer.peerId(vote.peer), container: false, rippleEnabled: false, meAsSaved: false, avatarSize: 'small', withStories: false, wrapOptions: {middleware}, dontSetActive: true});
             dom.lastMessageSpan?.parentElement?.remove();
