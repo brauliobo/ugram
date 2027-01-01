@@ -13,8 +13,10 @@ import {analyzeKindEnumsInAst, scanVueTemplateKindEnums} from './backend-boundar
 import {createFieldNameVisitor, loadTlFieldNames, templateFieldNames} from './backend-boundary/fieldNames.mjs';
 import {createRightNameVisitor, templateRightNames} from './backend-boundary/rightNames.mjs';
 import {createConstructorNameVisitor, loadTlConstructorNames, templateConstructorNames} from './backend-boundary/constructorNames.mjs';
+import {createLayerCheck, isLayerSource, moduleSpecifier, styleImports} from './backend-boundary/layers.mjs';
 import {resolveImport} from './check-worker-boundary.mjs';
 
+const LAYER_BASELINE = join(ROOT, 'scripts', 'backend-boundary', 'layer-baseline.json');
 export const BASELINE_PATH = join(ROOT, 'scripts', 'backend-boundary-baseline.json');
 export const COMPOSITION_ROOT = 'src/backend/composition.js';
 
@@ -389,7 +391,7 @@ export function analyzeSource(source, file, parser = loadParser(ROOT), schema = 
       }
     }
 
-    if(!isUi && !isBackendContract && !isBackendProvider && !isBackendLib && !isHost) {
+    if(!options.checkLayer && !isUi && !isBackendContract && !isBackendProvider && !isBackendLib && !isHost) {
       continue;
     }
 
@@ -448,14 +450,10 @@ export function analyzeSource(source, file, parser = loadParser(ROOT), schema = 
       createConstructorNameVisitor(loadTlConstructorNames(root), (node, detail) => push('ui_tl_constructor_name', node, detail));
 
     walk(ast, (node, ancestors) => {
-      if(node.type === 'ImportDeclaration' || node.type === 'ExportNamedDeclaration' || node.type === 'ExportAllDeclaration') {
-        if(node.source?.value) checkImportSpecifier(node.source.value, node);
-      }
-      if(node.type === 'ImportExpression' && node.source?.type === 'StringLiteral') {
-        checkImportSpecifier(node.source.value, node);
-      }
-      if(node.type === 'CallExpression' && node.callee?.type === 'Import' && node.arguments[0]?.type === 'StringLiteral') {
-        checkImportSpecifier(node.arguments[0].value, node);
+      const spec = moduleSpecifier(node, file);
+      if(spec) {
+        options.checkLayer?.(file, spec);
+        checkImportSpecifier(spec, node);
       }
 
       if(!isUi) return;
@@ -595,8 +593,10 @@ export function analyzeSource(source, file, parser = loadParser(ROOT), schema = 
 
 const TEST_SOURCE_EXTS = new Set(['.js', '.jsx', '.mjs', '.cjs', '.ts', '.tsx', '.vue']);
 
-function listTestFiles(srcDir, root, submodulePaths = readSubmodulePaths(root)) {
-  const out = [];
+function listAdditionalFiles(srcDir, root, submodulePaths) {
+  const inventory = new Set();
+  const styles = [];
+  const testFiles = [];
   const visit = (dir) => {
     for(const entry of readdirSync(dir, {withFileTypes: true})) {
       const abs = join(dir, entry.name);
@@ -610,15 +610,17 @@ function listTestFiles(srcDir, root, submodulePaths = readSubmodulePaths(root)) 
         visit(abs);
       } else {
         const rel = relativePosix(root, abs);
+        inventory.add(rel);
+        if(/\.(?:s?css|sass)$/.test(rel) && isLayerSource(rel)) styles.push(rel);
         if(!TEST_SOURCE_EXTS.has(extname(abs).toLowerCase()) || abs.endsWith('.d.ts')) continue;
         if(rel.startsWith('src/tests/') || /(?:^|\/)[^/]+\.(?:test|spec)\.[^.]+$/.test(rel)) {
-          out.push(abs);
+          testFiles.push(abs);
         }
       }
     }
   };
   visit(srcDir);
-  return out.sort();
+  return {testFiles: testFiles.sort(), inventory, styles};
 }
 
 export function scanRepository(root = ROOT) {
@@ -626,14 +628,22 @@ export function scanRepository(root = ROOT) {
   const schema = loadBackendSchema(root, parser);
   const submodulePaths = readSubmodulePaths(root);
   const prodFiles = listProductionFiles(join(root, 'src'), root);
-  const testFiles = listTestFiles(join(root, 'src'), root, submodulePaths);
+  const {testFiles, inventory, styles} = listAdditionalFiles(join(root, 'src'), root, submodulePaths);
+  const {check, edges} = createLayerCheck(inventory, readFileSync(join(root, 'vite.config.mjs'), 'utf8'));
+  for(const file of styles) {
+    for(const spec of styleImports(readFileSync(join(root, file), 'utf8'))) check(file, spec);
+  }
   const findings = [];
   const counts = Object.fromEntries(RULES.map((rule) => [rule, 0]));
 
   for(const abs of prodFiles) {
     const rel = relativePosix(root, abs);
     const source = readFileSync(abs, 'utf8');
-    const fileFindings = analyzeSource(source, rel, parser, schema, {root});
+    const checkLayer = isLayerSource(rel) ? check : undefined;
+    if(checkLayer && rel.endsWith('.vue')) {
+      for(const spec of styleImports(source)) check(rel, spec);
+    }
+    const fileFindings = analyzeSource(source, rel, parser, schema, {root, checkLayer});
     for(const finding of fileFindings) {
       findings.push(finding);
       counts[finding.rule] = (counts[finding.rule] || 0) + 1;
@@ -650,7 +660,7 @@ export function scanRepository(root = ROOT) {
     }
   }
 
-  return {counts, findings, scannedFiles: prodFiles.length + testFiles.length};
+  return {counts, findings, layerEdges: [...edges].sort(), scannedFiles: prodFiles.length + testFiles.length + styles.length};
 }
 
 export function evaluateBaseline(counts, baseline) {
@@ -660,17 +670,12 @@ export function evaluateBaseline(counts, baseline) {
 export function run(argv = process.argv.slice(2)) {
   const updateBaseline = argv.includes('--update-baseline');
   const json = argv.includes('--json');
-  const {counts, findings, scannedFiles} = scanRepository(ROOT);
-
-  if(updateBaseline) {
-    const nextBaseline = {};
-    for(const rule of RULES) {
-      if(ZERO_BASELINE_RULES.has(rule)) continue;
-      nextBaseline[rule] = counts[rule] ?? 0;
-    }
-    writeBaseline(BASELINE_PATH, nextBaseline);
-    process.stdout.write(`Updated ${relativePosix(ROOT, BASELINE_PATH)}:\n${JSON.stringify(nextBaseline, null, 2)}\n`);
-    return 0;
+  const {counts, findings, layerEdges, scannedFiles} = scanRepository(ROOT);
+  const allowed = JSON.parse(readFileSync(LAYER_BASELINE, 'utf8'));
+  const added = layerEdges.filter(edge => !allowed.includes(edge));
+  const removed = allowed.filter(edge => !layerEdges.includes(edge));
+  if(added.length) {
+    process.stderr.write('New layer imports. Move the operation to its owner or inject a neutral port:\n' + added.join('\n') + '\n');
   }
 
   if(!existsSync(BASELINE_PATH)) {
@@ -681,10 +686,33 @@ export function run(argv = process.argv.slice(2)) {
   const baseline = JSON.parse(readFileSync(BASELINE_PATH, 'utf8'));
   const evaluation = evaluateBaseline(counts, baseline);
 
+  if(updateBaseline) {
+    if(added.length) return 1;
+    if(evaluation.regressions.length) {
+      process.stderr.write('Resolve boundary regressions before lowering the baseline: ' +
+        evaluation.regressions.map(item => item.rule).join(', ') + '\n');
+      return 1;
+    }
+    writeBaseline(LAYER_BASELINE, layerEdges);
+    const nextBaseline = {};
+    for(const rule of RULES) {
+      if(ZERO_BASELINE_RULES.has(rule)) continue;
+      nextBaseline[rule] = counts[rule] ?? 0;
+    }
+    writeBaseline(BASELINE_PATH, nextBaseline);
+    process.stdout.write(`Updated ${relativePosix(ROOT, BASELINE_PATH)}:\n${JSON.stringify(nextBaseline, null, 2)}\n`);
+    return 0;
+  }
+
+  if(removed.length) {
+    process.stderr.write('Remove obsolete layer exceptions with --update-baseline:\n' + removed.join('\n') + '\n');
+  }
+  if(added.length || removed.length) evaluation.ok = false;
   if(json) {
-    process.stdout.write(`${JSON.stringify({scannedFiles, counts, baseline, ...evaluation}, null, 2)}\n`);
+    process.stdout.write(`${JSON.stringify({scannedFiles, counts, baseline, layerEdges, added, removed, ...evaluation}, null, 2)}\n`);
   } else {
     process.stdout.write(`backend-boundary (${scannedFiles} files scanned):\n`);
+    process.stdout.write(`  layer imports: ${layerEdges.length} / ${allowed.length}\n`);
     for(const rule of RULES) {
       const current = counts[rule];
       const expected = baseline[rule] ?? 0;

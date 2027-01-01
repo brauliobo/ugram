@@ -1,0 +1,4 @@
+[
+  "src/components/sidebarLeft/tabs/contactsBlockedUsersE2eHarness.js -> src/lib/rootScope.js",
+  "src/ugram/shellHost.js -> src/backends/telegram/register.js"
+]
