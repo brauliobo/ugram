@@ -191,7 +191,7 @@ export class UiNotificationsManager {
     async getNotificationsCountForAllAccountsForTitle() {
         const notificationsCount = await this.getNotificationsCountForAllAccounts();
         const shouldCount = (accountNumber) => accountNumber === getCurrentAccount() ||
-            (SHOW_NOTIFICATIONS_FOR_OTHER_ACCOUNT && !backend.session.peekHasTabOpenFor(accountNumber));
+            (SHOW_NOTIFICATIONS_FOR_OTHER_ACCOUNT && !host.tabs.peekHasOpenFor(accountNumber));
         const count = Object.entries(notificationsCount).reduce((prev, [accountNumber, count]) => prev + (shouldCount(+accountNumber) ? count : 0) || 0, 0);
         return count;
     }
@@ -679,7 +679,7 @@ export class UiNotificationsManager {
             }
             if (!idle) {
                 for (const accountNumber of this.accounts.keys()) {
-                    if ((SHOW_NOTIFICATIONS_FOR_OTHER_ACCOUNT && !backend.session.peekHasTabOpenFor(accountNumber)) ||
+                    if ((SHOW_NOTIFICATIONS_FOR_OTHER_ACCOUNT && !host.tabs.peekHasOpenFor(accountNumber)) ||
                         accountNumber === getCurrentAccount()) {
                         this.clear(accountNumber);
                     }

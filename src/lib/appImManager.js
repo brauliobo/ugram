@@ -231,7 +231,7 @@ export class AppImManager extends EventListenerBase {
     });
     themeController.AppBackgroundTab = AppBackgroundTab;
     themeController.appChatBackground = appChatBackground;
-    if(IS_FIREFOX && backend.session.peekOldVersion() && compareVersion(backend.session.peekOldVersion(), '1.4.3') === -1) {
+    if(IS_FIREFOX && host.tabs.peekPreviousAppVersion() && compareVersion(host.tabs.peekPreviousAppVersion(), '1.4.3') === -1) {
       this.deleteFilesIterative((response) => {
         return response.headers.get('Content-Type') === 'image/svg+xml';
       }).then(() => {
@@ -598,7 +598,7 @@ export class AppImManager extends EventListenerBase {
       document.body.classList.toggle('has-chat', !!peerId);
       emojiAnimationContainer.textContent = '';
       this.overrideHash(peerId);
-      backend.session.updateTabState('chatPeerIds', this.chats.map((chat) => chat.peerId).filter(Boolean));
+      host.tabs.updateState('chatPeerIds', this.chats.map((chat) => chat.peerId).filter(Boolean));
     });
     this.chatPositions = {};
     if(IS_CALL_SUPPORTED || IS_GROUP_CALL_SUPPORTED) {
@@ -615,8 +615,8 @@ export class AppImManager extends EventListenerBase {
       if(!appSettings.notifications.sentMessageSound) {
         return;
       }
-      const currentTab = backend.session.peekTabState();
-      const accountOtherTabs = backend.session.peekAllTabStates().filter(
+      const currentTab = host.tabs.peekState();
+      const accountOtherTabs = host.tabs.peekAllStates().filter(
         (tab) => tab.accountNumber === currentTab.accountNumber && tab.id !== currentTab.id
       );
       if(

@@ -19,6 +19,8 @@ import {BACKEND_PROVIDER_CONSTANT_KEYS, NULL_PEER_ID} from '@backend/constants';
 import {MODEL_FEATURES} from '@backend/model/contract.js';
 import {createTelegramAccountRef, createTelegramProvider, TELEGRAM_FEATURES, TELEGRAM_SERVICE_BINDINGS} from '@/backends/telegram/index';
 import {createManagerService, getTelegramProxy, getTelegramRootScope, setTelegramProxy, setTelegramRootScope} from '@/backends/telegram/transport';
+import host from '@/host';
+import {getHostProxy, setHostProxy} from '@/host/runtime';
 import {uiEvents, UI_EVENTS} from '@/ui/uiEvents';
 import ListenerSetter from '@helpers/listenerSetter';
 import apiManagerProxy from '@lib/apiManagerProxy';
@@ -382,14 +384,28 @@ describe('backend contract & Telegram provider', () => {
       expect(backend.profile.peekFull(999999999)).toBeUndefined();
       expect(backend.messages.peek(999999999, 1)).toBeUndefined();
       expect(() => backend.messages.peekGroupsFirstMessage({mid: 1, grouped_id: 'missing-group'})).toThrow();
-      expect(backend.session.peekAllTabStates()).toEqual([]);
-      expect(backend.session.peekOpenTabsCount()).toBe(0);
+      expect(host.tabs.peekAllStates()).toEqual([]);
+      expect(host.tabs.peekOpenCount()).toBe(0);
       expect(backend.session.peekMyId()).toBe(NULL_PEER_ID);
       expect(backend.session.peekPremium()).toBe(false);
       expect(backend.session.peekConnectionStatus()).toEqual({});
     } finally {
       setTelegramProxy(prevProxy);
       setTelegramRootScope(prevRootScope);
+    }
+  });
+
+  it('throws on host peeks when host proxy is unregistered', () => {
+    const prevProxy = getHostProxy();
+    try {
+      setHostProxy(null);
+      expect(() => host.tabs.peekAllStates()).toThrow(/is not registered/i);
+      expect(() => host.tabs.peekOpenCount()).toThrow(/is not registered/i);
+      expect(() => host.tabs.peekState()).toThrow(/is not registered/i);
+      expect(() => host.tabs.peekHasOpenFor(1)).toThrow(/is not registered/i);
+      expect(() => host.tabs.peekPreviousAppVersion()).toThrow(/is not registered/i);
+    } finally {
+      setHostProxy(prevProxy);
     }
   });
 

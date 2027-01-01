@@ -30,6 +30,7 @@ import AccountController from '@lib/accounts/accountController';
 import {MAX_ACCOUNTS, MAX_ACCOUNTS_FREE} from '@lib/accounts/constants';
 import {getCurrentAccount} from '@lib/accounts/getCurrentAccount';
 import backend from '@backend';
+import host from '@/host';
 import limitSymbols from '@helpers/string/limitSymbols';
 import filterAsync from '@helpers/array/filterAsync';
 import pause from '@helpers/schedulers/pause';
@@ -56,7 +57,7 @@ export async function addAccount(e) {
   }
   await rememberPreviousAccount(getCurrentAccount());
   const isUsingPasscode = await DeferredIsUsingPasscode.isUsingPasscode();
-  const openTabs = backend.session.peekOpenTabsCount();
+  const openTabs = host.tabs.peekOpenCount();
   const hasNativeAccountSwitch = supportsNativeTelegramAccountSwitch();
   const newTab = e.ctrlKey || e.metaKey || (!hasNativeAccountSwitch && openTabs <= 1 && isUsingPasscode);
   if(!newTab) {
@@ -80,7 +81,7 @@ export async function saveEncryptionKeyBeforeSwitchingAccounts() {
   if(!isUsingPasscode) {
     return;
   }
-  const openTabs = backend.session.peekOpenTabsCount();
+  const openTabs = host.tabs.peekOpenCount();
   openTabs <= 1 && (await saveEncryptionKeyForHandoff());
 }
 

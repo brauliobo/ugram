@@ -54,11 +54,6 @@ export function createMemorySessionService(store, _events, context) {
     peekLimits: () => limits,
     peekConnectionStatus: () => connectionStatus,
     peekPremiumFeaturesHidden: () => true,
-    peekPremiumPurchaseBlocked: () => true,
-    peekOpenTabsCount: () => 1,
-    peekAllTabStates: () => Object.freeze([]),
-    peekTabState: () => undefined,
-    peekHasTabOpenFor: () => false,
-    peekOldVersion: () => undefined
+    peekPremiumPurchaseBlocked: () => true
   });
 }

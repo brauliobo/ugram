@@ -15,6 +15,7 @@ import {forgetLoadedURL} from '@helpers/dom/loadedUrlCache';
 import {getCurrentAccount} from '@lib/accounts/getCurrentAccount';
 import getProxiedManagers, {createProxiedManagersForAccount} from '@lib/getProxiedManagers';
 import {setTelegramInvoker, setTelegramProxy, setTelegramRootScope} from '@/backends/telegram/transport';
+import {setHostProxy} from '@/host/runtime';
 import {freezeInvokeResultForDev} from '@/backends/telegram/devFreeze';
 import noop from '@helpers/noop';
 import AccountController from '@lib/accounts/accountController';
@@ -466,6 +467,7 @@ Object.assign(
 const apiManagerProxy = new ApiManagerProxy();
 setTelegramInvoker((payload, ack) => apiManagerProxy.invokeForBackend(payload, ack));
 setTelegramProxy(apiManagerProxy);
+setHostProxy(apiManagerProxy);
 setTelegramRootScope(rootScope);
 MOUNT_CLASS_TO.apiManagerProxy = apiManagerProxy;
 export default apiManagerProxy;

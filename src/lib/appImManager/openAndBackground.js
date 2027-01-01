@@ -31,7 +31,7 @@ export const openAndBackgroundMethods = {
   },
 
   async checkForShare() {
-    const share = await backend.session.consumePendingShare();
+    const share = await host.tabs.consumePendingShare();
     if(share) {
       showForwardPopup(undefined, async(peerId, threadId) => {
         await this.setPeer({peerId, threadId});

@@ -32,12 +32,6 @@ export function createSessionService(context) {
   return Object.assign(service, {
     clearWorkerInterval: (intervalId) =>
       requireTelegramProxy('session.clearWorkerInterval').clearInterval(intervalId),
-    consumePendingShare: () => {
-      const proxy = requireTelegramProxy('session.consumePendingShare');
-      const share = proxy.share;
-      proxy.share = undefined;
-      return share;
-    },
     decryptPush: (payload, keyIdBase64) =>
       requireTelegramProxy('session.decryptPush').pushSingleManager.decryptPush(payload, keyIdBase64),
     fillPushObject: (notificationData) =>
@@ -52,20 +46,15 @@ export function createSessionService(context) {
       requireTelegramProxy('session.loadCurrentAccountState').loadCurrentAccountState(),
     onNotificationBuild: (listener) =>
       subscribeTelegramProxyEvent('notificationBuild', listener),
-    peekAllTabStates: () => requireTelegramProxy('session.peekAllTabStates').getAllTabStates(),
     peekAppConfig: (overwrite) => requireTelegramProxy('session.peekAppConfig').getAppConfig(overwrite),
     peekConnectionStatus: () => requireTelegramRootScope('session.peekConnectionStatus').connectionStatus,
-    peekHasTabOpenFor: (accountNumber) => requireTelegramProxy('session.peekHasTabOpenFor').hasTabOpenFor(accountNumber),
     peekLimits: (options) => requireTelegramProxy('session.peekLimits').peekLimits(options),
     peekPremiumFeaturesHidden: () =>
       requireTelegramProxy('session.peekPremiumFeaturesHidden').isPremiumFeaturesHidden(),
     peekPremiumPurchaseBlocked: () =>
       requireTelegramProxy('session.peekPremiumPurchaseBlocked').isPremiumPurchaseBlocked(),
     peekMyId: () => requireTelegramRootScope('session.peekMyId').myId,
-    peekOldVersion: () => requireTelegramProxy('session.peekOldVersion').oldVersion,
-    peekOpenTabsCount: () => requireTelegramProxy('session.peekOpenTabsCount').getOpenTabsCount(),
     peekPremium: () => requireTelegramRootScope('session.peekPremium').premium,
-    peekTabState: () => requireTelegramProxy('session.peekTabState').getTabState(),
     registerPushDevice: (tokenData) =>
       requireTelegramProxy('session.registerPushDevice').pushSingleManager.registerDevice(tokenData),
     registerThreadedWorker: (options) =>
@@ -82,8 +71,6 @@ export function createSessionService(context) {
       requireTelegramProxy('session.toggleUninteruptableActivity').invokeVoid('toggleUninteruptableActivity', payload);
     },
     unregisterPushDevice: (tokenData) =>
-      requireTelegramProxy('session.unregisterPushDevice').pushSingleManager.unregisterDevice(tokenData),
-    updateTabState: (key, value) =>
-      requireTelegramProxy('session.updateTabState').updateTabState(key, value)
+      requireTelegramProxy('session.unregisterPushDevice').pushSingleManager.unregisterDevice(tokenData)
   });
 }

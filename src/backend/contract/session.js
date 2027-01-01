@@ -5,7 +5,6 @@ export const sessionContract = defineDomainContract({
   methods: {
     attachUpdates: command({feature: 'core'}),
     clearWorkerInterval: command({feature: 'core'}),
-    consumePendingShare: command({feature: 'core'}),
     decryptPush: command({feature: 'core'}),
     fillPushObject: command({feature: 'core'}),
     forceReconnect: command({feature: 'core'}),
@@ -24,18 +23,13 @@ export const sessionContract = defineDomainContract({
     loadCurrentAccountState: query({feature: 'core'}),
     logOut: command({feature: 'core'}),
     onNotificationBuild: subscribe({feature: 'core'}),
-    peekAllTabStates: peek({feature: 'core'}),
     peekAppConfig: peek({feature: 'session.config'}),
     peekConnectionStatus: peek({feature: 'core'}),
-    peekHasTabOpenFor: peek({feature: 'core'}),
     peekLimits: peek({feature: 'core'}),
     peekPremiumFeaturesHidden: peek({feature: 'session.premium'}),
     peekPremiumPurchaseBlocked: peek({feature: 'session.premium'}),
     peekMyId: peek({feature: 'core'}),
-    peekOldVersion: peek({feature: 'core'}),
-    peekOpenTabsCount: peek({feature: 'core'}),
     peekPremium: peek({feature: 'session.premium'}),
-    peekTabState: peek({feature: 'core'}),
     processUpdate: command({feature: 'core'}),
     registerPushDevice: command({feature: 'core'}),
     registerThreadedWorker: command({feature: 'core'}),
@@ -50,7 +44,6 @@ export const sessionContract = defineDomainContract({
     sync: command({feature: 'core'}),
     toggleUninteruptableActivity: command({feature: 'core'}),
     unregisterPushDevice: command({feature: 'core'}),
-    unsubscribeFromChannelUpdates: command({feature: 'core'}),
-    updateTabState: command({feature: 'core'})
+    unsubscribeFromChannelUpdates: command({feature: 'core'})
   }
 });
