@@ -1,8 +1,68 @@
+import {peerKey} from '../world/entities';
+import {checkPassword} from '../world/srp';
+import {paymentsWorld, peerUser, peerUsersFor, starGiftView, starsAmount, tonAmount, transactionView} from '../world/payments';
+
+const invoiceKey = (peer, msgId) => `${peerKey(peer)}:${msgId}`;
+
+function paginate(items, offset, limit) {
+  const start = offset ? Number(offset) : 0;
+  const slice = items.slice(start, start + limit);
+  const nextOffset = start + slice.length < items.length ? String(start + slice.length) : undefined;
+  return {slice, nextOffset};
+}
+
+function statsGraph() {
+  return {_: 'statsGraph', pFlags: {}, json: {_: 'dataJSON', data: '{}'}};
+}
+
+function revenueStatusView(bucket, ton) {
+  const wrap = ton ? tonAmount : starsAmount;
+  return {
+    _: 'starsRevenueStatus',
+    pFlags: {...(bucket.withdrawalEnabled && {withdrawal_enabled: true})},
+    current_balance: wrap(bucket.currentBalance),
+    available_balance: wrap(bucket.availableBalance),
+    overall_revenue: wrap(bucket.overallRevenue),
+    ...(bucket.nextWithdrawalAt && {next_withdrawal_at: bucket.nextWithdrawalAt})
+  };
+}
+
+function connectedBotView(bot) {
+  return {
+    _: 'connectedBotStarRef',
+    pFlags: {...(bot.revoked && {revoked: true})},
+    url: bot.url,
+    date: bot.date,
+    bot_id: bot.botId,
+    commission_permille: bot.commissionPermille,
+    ...(bot.durationMonths && {duration_months: bot.durationMonths}),
+    participants: bot.participants,
+    revenue: bot.revenue
+  };
+}
+
+function connectedBotsResponse(world, me, rev) {
+  const active = rev.connectedBots.filter((bot) => !bot.revoked);
+  return {
+    _: 'payments.connectedStarRefBots',
+    count: active.length,
+    connected_bots: active.map(connectedBotView),
+    users: active.map((bot) => world.userView(me, bot.botId))
+  };
+}
+
+function userIdOf({world, me, error}, input) {
+  return world.peerFromInput(me, input, error).user_id;
+}
+
+function starGiftOptionsSum(pw, invoice) {
+  const gift = pw.starGifts.find((item) => String(item.id) === String(invoice.gift_id));
+  if(!gift) return undefined;
+  return gift.stars + (invoice.pFlags?.include_upgrade ? (gift.upgradeStars || 0) : 0);
+}
+
 export default {
   'payments.getPremiumGiftCodeOptions'() {
-    return [];
-  },
-
   'payments.getSavedStarGifts'({peer}, {world, me, error}) {
     const target = world.peerFromInput(me, peer, error);
     const user = target._ === 'peerUser' ? world.users.get(target.user_id) : undefined;
@@ -14,5 +74,649 @@ export default {
       gifts,
       ...world.peersIn(me, target, gifts)
     };
+  },
+
+  'payments.getPremiumGiftCodeOptions'() {
+    return [
+      {_: 'premiumGiftCodeOption', pFlags: {}, users: 1, months: 3, currency: 'USD', amount: 1199},
+      {_: 'premiumGiftCodeOption', pFlags: {}, users: 1, months: 3, currency: 'XTR', amount: 1000},
+      {_: 'premiumGiftCodeOption', pFlags: {}, users: 1, months: 6, currency: 'USD', amount: 1999},
+      {_: 'premiumGiftCodeOption', pFlags: {}, users: 1, months: 6, currency: 'XTR', amount: 1700},
+      {_: 'premiumGiftCodeOption', pFlags: {}, users: 1, months: 12, currency: 'USD', amount: 2999},
+      {_: 'premiumGiftCodeOption', pFlags: {}, users: 1, months: 12, currency: 'XTR', amount: 2500}
+    ];
+  },
+
+  'payments.getStarsTopupOptions'(params, {world}) {
+    return paymentsWorld(world).topupOptions.map((option) => ({
+      _: 'starsTopupOption',
+      pFlags: {...(option.extended && {extended: true})},
+      stars: option.stars,
+      store_product: option.storeProduct,
+      currency: option.currency,
+      amount: option.amount
+    }));
+  },
+
+  'payments.getStarsGiftOptions'(params, {world}) {
+    return paymentsWorld(world).starsGiftOptions.map((option) => ({
+      _: 'starsGiftOption',
+      pFlags: {...(option.extended && {extended: true})},
+      stars: option.stars,
+      store_product: option.storeProduct,
+      currency: option.currency,
+      amount: option.amount
+    }));
+  },
+
+  'payments.getStarsStatus'({pFlags, peer}, {world, me, error}) {
+    const target = world.peerFromInput(me, peer, error);
+    const ton = !!pFlags?.ton;
+    const ledger = paymentsWorld(world).ledger(target.user_id ?? me);
+    return {
+      _: 'payments.starsStatus',
+      pFlags: {},
+      balance: ton ? tonAmount(ledger.tonBalance) : starsAmount(ledger.starsBalance),
+      chats: [],
+      users: []
+    };
+  },
+
+  'payments.getStarsTransactions'({pFlags, peer, offset = '', limit = 30}, {world, me, error}) {
+    const target = world.peerFromInput(me, peer, error);
+    const ton = !!pFlags?.ton;
+    const inbound = !!pFlags?.inbound;
+    const outbound = !!pFlags?.outbound;
+    const ascending = !!pFlags?.ascending;
+    const ledger = paymentsWorld(world).ledger(target.user_id ?? me);
+    let items = ton ? ledger.tonTransactions : ledger.starsTransactions;
+    if(inbound && !outbound) {
+      items = items.filter((item) => BigInt(item.amount) > 0n);
+    } else if(outbound && !inbound) {
+      items = items.filter((item) => BigInt(item.amount) < 0n);
+    }
+    if(ascending) {
+      items = items.slice().reverse();
+    }
+    const {slice, nextOffset} = paginate(items, offset, limit);
+    const history = slice.map((item) => transactionView(item, ton));
+    return {
+      _: 'payments.starsStatus',
+      pFlags: {},
+      balance: ton ? tonAmount(ledger.tonBalance) : starsAmount(ledger.starsBalance),
+      history,
+      ...(nextOffset && {next_offset: nextOffset}),
+      ...world.peersIn(me, history)
+    };
+  },
+
+  'payments.getStarsTransactionsByID'({pFlags, peer, id}, {world, me, error}) {
+    const target = world.peerFromInput(me, peer, error);
+    const ton = !!pFlags?.ton;
+    const ledger = paymentsWorld(world).ledger(target.user_id ?? me);
+    const ids = new Set(id.map((item) => item.id));
+    const items = (ton ? ledger.tonTransactions : ledger.starsTransactions).filter((tx) => ids.has(tx.id));
+    const history = items.map((tx) => transactionView(tx, ton));
+    return {
+      _: 'payments.starsStatus',
+      pFlags: {},
+      balance: ton ? tonAmount(ledger.tonBalance) : starsAmount(ledger.starsBalance),
+      history,
+      ...world.peersIn(me, history)
+    };
+  },
+
+  'payments.getStarsRevenueStats'({pFlags, peer}, {world, me, error}) {
+    const pw = paymentsWorld(world);
+    const target = world.peerFromInput(me, peer, error);
+    pw.ensureRevenueAccess(target, me, error);
+    const ton = !!pFlags?.ton;
+    const rev = pw.revenue(target);
+    const bucket = ton ? rev.ton : rev.stars;
+    return {
+      _: 'payments.starsRevenueStats',
+      pFlags: {},
+      revenue_graph: statsGraph(),
+      status: revenueStatusView(bucket, ton),
+      usd_rate: bucket.usdRate
+    };
+  },
+
+  'payments.getStarsRevenueWithdrawalUrl'({pFlags, peer, amount, password}, {world, me, session, error}) {
+    const pw = paymentsWorld(world);
+    const target = world.peerFromInput(me, peer, error);
+    pw.ensureRevenueAccess(target, me, error);
+    const ton = !!pFlags?.ton;
+    const bucket = ton ? pw.revenue(target).ton : pw.revenue(target).stars;
+    if(amount !== undefined && BigInt(amount) > BigInt(bucket.availableBalance)) {
+      throw error('BALANCE_TOO_LOW');
+    }
+    if(password && password._ !== 'inputCheckPasswordEmpty') {
+      const user = world.users.get(me);
+      checkPassword(session, user.password, password, error);
+    }
+    return {_: 'payments.starsRevenueWithdrawalUrl', url: 'https://fragment.com/withdraw/test'};
+  },
+
+  'payments.getStarsRevenueAdsAccountUrl'({peer}, {world, me, error}) {
+    const pw = paymentsWorld(world);
+    const target = world.peerFromInput(me, peer, error);
+    pw.ensureRevenueAccess(target, me, error);
+    return {_: 'payments.starsRevenueAdsAccountUrl', url: 'https://ads.telegram.org/account/test'};
+  },
+
+  'payments.getConnectedStarRefBots'({peer}, {world, me, error}) {
+    const pw = paymentsWorld(world);
+    const target = world.peerFromInput(me, peer, error);
+    pw.ensureRevenueAccess(target, me, error);
+    return connectedBotsResponse(world, me, pw.revenue(target));
+  },
+
+  'payments.getConnectedStarRefBot'({peer, bot}, {world, me, error}) {
+    const pw = paymentsWorld(world);
+    const target = world.peerFromInput(me, peer, error);
+    pw.ensureRevenueAccess(target, me, error);
+    const botId = userIdOf({world, me, error}, bot);
+    const found = pw.revenue(target).connectedBots.filter((item) => item.botId === botId && !item.revoked);
+    return {
+      _: 'payments.connectedStarRefBots',
+      count: found.length,
+      connected_bots: found.map(connectedBotView),
+      users: found.map((item) => world.userView(me, item.botId))
+    };
+  },
+
+  'payments.getSuggestedStarRefBots'({pFlags, peer, offset = '', limit = 50}, {world, me, error}) {
+    const pw = paymentsWorld(world);
+    const target = world.peerFromInput(me, peer, error);
+    pw.ensureRevenueAccess(target, me, error);
+    const rev = pw.revenue(target);
+    const connectedIds = new Set(rev.connectedBots.filter((b) => !b.revoked).map((b) => b.botId));
+    let list = rev.suggestedBots.filter((item) => !connectedIds.has(item.botId));
+    if(pFlags?.order_by_revenue) {
+      list = list.slice().sort((a, b) => b.dailyRevenueStars - a.dailyRevenueStars);
+    }
+    const {slice, nextOffset} = paginate(list, offset, limit);
+    return {
+      _: 'payments.suggestedStarRefBots',
+      pFlags: {},
+      count: list.length,
+      suggested_bots: slice.map((item) => ({
+        _: 'starRefProgram',
+        pFlags: {},
+        bot_id: item.botId,
+        commission_permille: item.commissionPermille,
+        duration_months: item.durationMonths,
+        daily_revenue_per_user: starsAmount(item.dailyRevenueStars)
+      })),
+      users: slice.map((item) => world.userView(me, item.botId)),
+      ...(nextOffset && {next_offset: nextOffset})
+    };
+  },
+
+  'payments.connectStarRefBot'({peer, bot}, {world, me, error}) {
+    const pw = paymentsWorld(world);
+    const target = world.peerFromInput(me, peer, error);
+    pw.ensureRevenueAccess(target, me, error);
+    const botId = userIdOf({world, me, error}, bot);
+    const botUser = world.users.get(botId);
+    if(!botUser?.bot) {
+      throw error('BOT_INVALID');
+    }
+    const rev = pw.revenue(target);
+    const program = rev.suggestedBots.find((item) => item.botId === botId);
+    const existing = rev.connectedBots.find((item) => item.botId === botId);
+    if(existing) {
+      existing.revoked = false;
+    } else {
+      pw.addConnectedAffiliate(target, botUser, {
+        commissionPermille: program?.commissionPermille ?? 150,
+        durationMonths: program?.durationMonths ?? 12,
+        participants: 0,
+        revenue: 0
+      });
+    }
+    return connectedBotsResponse(world, me, rev);
+  },
+
+  'payments.editConnectedStarRefBot'({pFlags, peer, link}, {world, me, error}) {
+    const pw = paymentsWorld(world);
+    const target = world.peerFromInput(me, peer, error);
+    pw.ensureRevenueAccess(target, me, error);
+    const rev = pw.revenue(target);
+    const entry = rev.connectedBots.find((item) => item.url === link && !item.revoked);
+    if(!entry) {
+      throw error('STARREF_HASH_EXPIRED');
+    }
+    if(pFlags?.revoked) {
+      entry.revoked = true;
+    }
+    return connectedBotsResponse(world, me, rev);
+  },
+
+  'payments.getStarGifts'(params, {world}) {
+    const pw = paymentsWorld(world);
+    return {
+      _: 'payments.starGifts',
+      hash: 1,
+      gifts: pw.starGifts.map(starGiftView),
+      chats: [],
+      users: []
+    };
+  },
+
+  'payments.checkCanSendGift'({gift_id}, {world, error}) {
+    const gift = paymentsWorld(world).starGifts.find((item) => String(item.id) === String(gift_id));
+    if(!gift) {
+      throw error('STARGIFT_INVALID');
+    }
+    if(gift.soldOut || gift.availabilityRemains === 0) {
+      return {
+        _: 'payments.checkCanSendGiftResultFail',
+        reason: {_: 'textWithEntities', text: 'Sold out', entities: []}
+      };
+    }
+    return {_: 'payments.checkCanSendGiftResultOk'};
+  },
+
+  'payments.getPaymentForm'({invoice}, {world, me, error}) {
+    const pw = paymentsWorld(world);
+    const formId = pw.nextId++;
+    const ledger = pw.ledger(me);
+
+    if(invoice._ === 'inputInvoiceMessage') {
+      const peer = world.peerFromInput(me, invoice.peer, error);
+      const key = invoiceKey(peer, invoice.msg_id);
+      const pm = pw.paidMedia.get(key);
+      if(pm) {
+        const form = {kind: 'paidMedia', key, pm};
+        pw.forms.set(String(formId), form);
+        return {
+          _: 'payments.paymentFormStars',
+          pFlags: {},
+          form_id: formId,
+          bot_id: pm.senderId,
+          title: 'Paid Media',
+          description: '',
+          invoice: {
+            _: 'invoice',
+            pFlags: {},
+            currency: 'XTR',
+            prices: [{_: 'labeledPrice', label: 'Paid Media', amount: pm.stars}]
+          },
+          users: [world.userView(me, pm.senderId)]
+        };
+      }
+      const inv = pw.invoices.get(key);
+      if(!inv) {
+        throw error('MESSAGE_ID_INVALID');
+      }
+      pw.forms.set(String(formId), {kind: 'invoice', key, inv});
+      return {
+        _: 'payments.paymentForm',
+        pFlags: {can_save_credentials: true},
+        form_id: formId,
+        bot_id: inv.botId,
+        title: inv.title,
+        description: inv.description,
+        invoice: inv.invoice,
+        provider_id: inv.providerId,
+        url: inv.url,
+        ...(ledger.savedInfo && {saved_info: ledger.savedInfo}),
+        ...(ledger.savedCredentials.length && {saved_credentials: ledger.savedCredentials}),
+        users: [world.userView(me, inv.botId)]
+      };
+    }
+
+    if(invoice._ === 'inputInvoiceStars') {
+      const {purpose} = invoice;
+      pw.forms.set(String(formId), {kind: 'starsTopup', purpose});
+      return {
+        _: 'payments.paymentForm',
+        pFlags: {},
+        form_id: formId,
+        bot_id: me,
+        title: 'Telegram Stars',
+        description: `${purpose.stars} Stars`,
+        invoice: {
+          _: 'invoice',
+          pFlags: {test: true},
+          currency: purpose.currency,
+          prices: [{_: 'labeledPrice', label: `${purpose.stars} Stars`, amount: Number(purpose.amount)}]
+        },
+        provider_id: me,
+        url: 'about:blank',
+        users: [world.userView(me, me)]
+      };
+    }
+
+    if(invoice._ === 'inputInvoiceStarGift') {
+      const recipient = world.peerFromInput(me, invoice.peer, error);
+      const gift = pw.starGifts.find((item) => String(item.id) === String(invoice.gift_id));
+      if(!gift) throw error('STARGIFT_NOT_FOUND');
+      if(gift.soldOut || gift.availabilityRemains === 0) throw error('STARGIFT_USAGE_LIMITED');
+      const stars = starGiftOptionsSum(pw, invoice);
+      pw.forms.set(String(formId), {kind: 'starGift', gift, recipient, invoice});
+      return {
+        _: 'payments.paymentFormStarGift',
+        form_id: formId,
+        invoice: {
+          _: 'invoice',
+          pFlags: {},
+          currency: 'XTR',
+          prices: [{_: 'labeledPrice', label: gift.title || 'Star Gift', amount: stars}]
+        }
+      };
+    }
+
+    if(invoice._ === 'inputInvoicePremiumGiftStars') {
+      const recipientId = userIdOf({world, me, error}, invoice.user_id);
+      const option = pw.premiumGiftCodeOptions.find((item) => item.months === invoice.months && item.currency === 'XTR');
+      if(!option) throw error('INVOICE_INVALID');
+      pw.forms.set(String(formId), {kind: 'premiumGiftStars', option, recipientId, invoice});
+      return {
+        _: 'payments.paymentFormStarGift',
+        form_id: formId,
+        invoice: {
+          _: 'invoice',
+          pFlags: {},
+          currency: 'XTR',
+          prices: [{_: 'labeledPrice', label: `${option.months} months Premium`, amount: option.amount}]
+        }
+      };
+    }
+
+    throw error('INVOICE_INVALID');
+  },
+
+  'payments.validateRequestedInfo'({pFlags, invoice, info}, {world, me, error}) {
+    const pw = paymentsWorld(world);
+    const peer = world.peerFromInput(me, invoice.peer, error);
+    const inv = pw.invoices.get(invoiceKey(peer, invoice.msg_id));
+    if(!inv) throw error('MESSAGE_ID_INVALID');
+    if(pFlags?.save) {
+      pw.ledger(me).savedInfo = info;
+    }
+    return {
+      _: 'payments.validatedRequestedInfo',
+      pFlags: {},
+      id: `req_${pw.nextId++}`,
+      ...(inv.shippingOptions.length && {shipping_options: inv.shippingOptions})
+    };
+  },
+
+  'payments.sendPaymentForm'({form_id, shipping_option_id, credentials, tip_amount}, {world, me, server, session, error}) {
+    const pw = paymentsWorld(world);
+    const form = pw.forms.get(String(form_id));
+    if(!form) throw error('FORM_EXPIRED');
+
+    if(credentials._ === 'inputPaymentCredentialsSaved') {
+      const valid = session.tmpPasswords?.some((item) => {
+        return item.validUntil >= world.now && Buffer.from(item.bytes).equals(Buffer.from(credentials.tmp_password));
+      });
+      if(!valid) {
+        throw error('TMP_PASSWORD_INVALID');
+      }
+    }
+
+    pw.forms.delete(String(form_id));
+
+    if(form.kind === 'starsTopup') {
+      const {purpose} = form;
+      const targetUserId = purpose.user_id ? userIdOf({world, me, error}, purpose.user_id) : me;
+      pw.creditStars(targetUserId, purpose.stars, {
+        title: 'Stars Top Up',
+        peer: {_: 'starsTransactionPeerAppStore'},
+        notify: false
+      });
+      const ledger = pw.ledger(targetUserId);
+      return {
+        _: 'payments.paymentResult',
+        updates: server.updates(me, [{_: 'updateStarsBalance', balance: starsAmount(ledger.starsBalance)}])
+      };
+    }
+
+    const {inv} = form;
+    const baseAmount = inv.invoice.prices.reduce((sum, p) => sum + Number(p.amount), 0);
+    const shipping = shipping_option_id ? inv.shippingOptions.find((opt) => opt.id === shipping_option_id) : undefined;
+    const shippingAmount = shipping ? shipping.prices.reduce((sum, p) => sum + Number(p.amount), 0) : 0;
+    const tipAmount = Number(tip_amount || 0);
+    const totalAmount = baseAmount + shippingAmount + tipAmount;
+
+    const origMsg = world.message(me, inv.peer, inv.msgId);
+    const receiptSent = world.send(me, inv.peer, {
+      replyTo: inv.msgId,
+      action: {
+        _: 'messageActionPaymentSent',
+        pFlags: {...(inv.invoice.pFlags?.recurring && {recurring_init: true})},
+        currency: inv.invoice.currency,
+        total_amount: totalAmount,
+        invoice_slug: inv.title
+      }
+    });
+    if(origMsg?.media) {
+      origMsg.media = {...origMsg.media, receipt_msg_id: receiptSent.message.id};
+    }
+
+    const credTitle = credentials._ === 'inputPaymentCredentialsSaved' ?
+      (pw.ledger(me).savedCredentials.find((c) => c.id === credentials.id)?.title || 'Saved Card') :
+      (JSON.parse(credentials.data?.data || '{}').title || 'Visa *4242');
+
+    if(credentials._ === 'inputPaymentCredentials' && credentials.pFlags?.save) {
+      pw.ledger(me).savedCredentials.push({_: 'paymentSavedCredentialsCard', id: `card_${pw.nextId++}`, title: credTitle});
+    }
+
+    const receipt = {
+      _: 'payments.paymentReceipt',
+      pFlags: {},
+      date: world.now,
+      bot_id: inv.botId,
+      provider_id: inv.providerId,
+      title: inv.title,
+      description: inv.description,
+      invoice: inv.invoice,
+      ...(pw.ledger(me).savedInfo && {info: pw.ledger(me).savedInfo}),
+      ...(shipping && {shipping}),
+      ...(tipAmount && {tip_amount: tipAmount}),
+      currency: inv.invoice.currency,
+      total_amount: totalAmount,
+      credentials_title: credTitle,
+      users: [world.userView(me, inv.botId)]
+    };
+    pw.receipts.set(invoiceKey(inv.peer, receiptSent.message.id), receipt);
+    pw.receipts.set(invoiceKey(inv.peer, inv.msgId), receipt);
+
+    const account = world.account(me);
+    const updates = [
+      {_: 'updateEditMessage', message: origMsg, pts: ++account.pts, pts_count: 1},
+      {_: 'updateNewMessage', message: receiptSent.message, pts: receiptSent.pts, pts_count: 1}
+    ];
+    return {
+      _: 'payments.paymentResult',
+      updates: server.updates(me, updates)
+    };
+  },
+
+  'payments.sendStarsForm'({form_id, invoice}, {world, me, server, error}) {
+    const pw = paymentsWorld(world);
+    const form = pw.forms.get(String(form_id));
+    if(!form) throw error('FORM_EXPIRED');
+    pw.forms.delete(String(form_id));
+
+    if(form.kind === 'paidMedia') {
+      const {pm, key} = form;
+      const tx = pw.debitStars(me, pm.stars, {
+        title: 'Paid Media',
+        peer: {_: 'starsTransactionPeer', peer: pm.peer},
+        msgId: pm.msgId,
+        notify: false
+      }, error);
+
+      const unlockedExtended = [{_: 'messageExtendedMedia', media: pm.unlockedMedia}];
+      const targetMsg = world.message(me, pm.peer, pm.msgId);
+      if(targetMsg?.media) {
+        targetMsg.media = {...targetMsg.media, extended_media: unlockedExtended};
+      }
+      const receiptMsg = world.send(me, pm.peer, {
+        replyTo: pm.msgId,
+        action: {
+          _: 'messageActionPaymentSent',
+          pFlags: {},
+          currency: 'XTR',
+          total_amount: pm.stars
+        }
+      });
+      const starsReceipt = {
+        _: 'payments.paymentReceiptStars',
+        pFlags: {},
+        date: world.now,
+        bot_id: pm.senderId,
+        title: 'Paid Media',
+        description: '',
+        invoice: {
+          _: 'invoice',
+          pFlags: {},
+          currency: 'XTR',
+          prices: [{_: 'labeledPrice', label: 'Paid Media', amount: pm.stars}]
+        },
+        currency: 'XTR',
+        total_amount: pm.stars,
+        transaction_id: tx.id,
+        users: [world.userView(me, pm.senderId)]
+      };
+      pw.receipts.set(key, starsReceipt);
+      pw.receipts.set(invoiceKey(pm.peer, receiptMsg.message.id), starsReceipt);
+
+      const ledger = pw.ledger(me);
+      const isChannel = world.isChannel(pm.peer);
+      const updates = [{_: 'updateStarsBalance', balance: starsAmount(ledger.starsBalance)}];
+      if(isChannel) {
+        const chat = world.chats.get(pm.peer.channel_id);
+        updates.push({_: 'updateEditChannelMessage', message: targetMsg, pts: ++chat.pts, pts_count: 1});
+        updates.push({_: 'updateNewChannelMessage', message: receiptMsg.message, pts: receiptMsg.pts, pts_count: 1});
+      } else {
+        const account = world.account(me);
+        updates.push({_: 'updateEditMessage', message: targetMsg, pts: ++account.pts, pts_count: 1});
+        updates.push({_: 'updateNewMessage', message: receiptMsg.message, pts: receiptMsg.pts, pts_count: 1});
+      }
+      return {_: 'payments.paymentResult', updates: server.updates(me, updates)};
+    }
+
+    if(form.kind === 'starGift') {
+      const {gift, recipient, invoice: reqInvoice} = form;
+      if(recipient._ === 'peerUser') {
+        const targetUser = world.users.get(recipient.user_id);
+        const disallowed = targetUser?.disallowedGifts;
+        if(disallowed && ((gift.limited && disallowed.disallow_limited_stargifts) || (!gift.limited && disallowed.disallow_unlimited_stargifts))) {
+          throw error('USER_DISALLOWED_STARGIFTS');
+        }
+      }
+      if(gift.soldOut || gift.availabilityRemains === 0) {
+        throw error('STARGIFT_USAGE_LIMITED');
+      }
+      const stars = starGiftOptionsSum(pw, reqInvoice);
+      pw.debitStars(me, stars, {
+        title: gift.title || 'Star Gift',
+        peer: {_: 'starsTransactionPeer', peer: recipient},
+        gift: true,
+        notify: false
+      }, error);
+      if(gift.limited && gift.availabilityRemains > 0) {
+        gift.availabilityRemains -= 1;
+        if(gift.availabilityRemains === 0) gift.soldOut = true;
+      }
+      const messageText = reqInvoice.message;
+      const sent = world.send(me, recipient, {
+        action: {
+          _: 'messageActionStarGift',
+          pFlags: {
+            ...(reqInvoice.pFlags?.hide_name && {name_hidden: true}),
+            ...(reqInvoice.pFlags?.include_upgrade && {can_upgrade: true, prepaid_upgrade: true}),
+            saved: true
+          },
+          gift: starGiftView(gift),
+          ...(messageText && {message: messageText}),
+          convert_stars: gift.convertStars,
+          ...(reqInvoice.pFlags?.include_upgrade && {upgrade_stars: gift.upgradeStars}),
+          from_id: peerUser(me),
+          peer: recipient,
+          saved_id: pw.nextId++
+        }
+      });
+      const ledger = pw.ledger(me);
+      const updateType = world.isChannel(recipient) ? 'updateNewChannelMessage' : 'updateNewMessage';
+      return {
+        _: 'payments.paymentResult',
+        updates: server.updates(me, [
+          {_: 'updateStarsBalance', balance: starsAmount(ledger.starsBalance)},
+          {_: updateType, message: sent.message, pts: sent.pts, pts_count: 1}
+        ])
+      };
+    }
+
+    if(form.kind === 'premiumGiftStars') {
+      const {option, recipientId, invoice: reqInvoice} = form;
+      const recipientUser = world.users.get(recipientId);
+      if(recipientUser?.disallowedGifts?.disallow_premium_gifts) {
+        throw error('USER_DISALLOWED_STARGIFTS');
+      }
+      pw.debitStars(me, option.amount, {
+        title: 'Gift Premium',
+        peer: {_: 'starsTransactionPeer', peer: peerUser(recipientId)},
+        gift: true,
+        notify: false
+      }, error);
+      const sent = world.send(me, peerUser(recipientId), {
+        action: {
+          _: 'messageActionGiftPremium',
+          pFlags: {},
+          currency: 'XTR',
+          amount: option.amount,
+          days: option.months * 30,
+          ...(reqInvoice.message && {message: reqInvoice.message})
+        }
+      });
+      const ledger = pw.ledger(me);
+      return {
+        _: 'payments.paymentResult',
+        updates: server.updates(me, [
+          {_: 'updateStarsBalance', balance: starsAmount(ledger.starsBalance)},
+          {_: 'updateNewMessage', message: sent.message, pts: sent.pts, pts_count: 1}
+        ])
+      };
+    }
+
+    throw error('INVOICE_INVALID');
+  },
+
+  'payments.getPaymentReceipt'({peer, msg_id}, {world, me, error}) {
+    const target = world.peerFromInput(me, peer, error);
+    const receipt = paymentsWorld(world).receipts.get(invoiceKey(target, msg_id));
+    if(!receipt) {
+      throw error('MESSAGE_ID_INVALID');
+    }
+    return receipt;
+  },
+
+  'payments.getSavedInfo'(params, {world, me}) {
+    const ledger = paymentsWorld(world).ledger(me);
+    return {
+      _: 'payments.savedInfo',
+      pFlags: {...(ledger.savedCredentials.length && {has_saved_credentials: true})},
+      ...(ledger.savedInfo && {saved_info: ledger.savedInfo})
+    };
+  },
+
+  'payments.clearSavedInfo'({pFlags}, {world, me}) {
+    const ledger = paymentsWorld(world).ledger(me);
+    if(pFlags?.info) ledger.savedInfo = undefined;
+    if(pFlags?.credentials) ledger.savedCredentials = [];
+    return true;
+  },
+
+  'payments.getBankCardData'({number}) {
+    const clean = number.replace(/\s+/g, '');
+    const title = clean.startsWith('4') ? 'Visa' : clean.startsWith('5') ? 'Mastercard' : 'Bank Card';
+    return {_: 'payments.bankCardData', title, open_urls: []};
   }
 };
