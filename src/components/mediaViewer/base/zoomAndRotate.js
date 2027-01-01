@@ -879,7 +879,7 @@ export function attachedPacksButton(viewer) {
   return {
     icon: 'stickers_face',
     text: 'Context.ViewStickerSet',
-    verify: () => backend.model.media.hasAttachedPacks(resolveTargetMedia(viewer)),
+    verify: () => backend.supports('stickers') && backend.model.media.hasAttachedPacks(resolveTargetMedia(viewer)),
     onClick: async() => {
       const media = resolveTargetMedia(viewer);
       try {

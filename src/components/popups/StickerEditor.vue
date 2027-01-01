@@ -9,13 +9,13 @@ import StickerMedia from '@components/vueTabs/StickerMedia.vue';
 import StickerPackRows from '@components/vueTabs/StickerPackRows.vue';
 import {canEditPack} from '@components/popups/stickerEditor';
 import confirmationPopup, {isConfirmationCanceled} from '@components/confirmationPopup';
-import {toastNew} from '@components/toast';
 import {getFileAndOpenEditor} from '@helpers/getFileAndOpenEditor';
 import calcImageInBox from '@helpers/calcImageInBox';
 import canvasToBlob from '@helpers/canvas/canvasToBlob';
 import emojiPattern from '@vendor/emoji/regex';
 
-const props = defineProps({set: Object, source: Object, close: Function});
+const PACK_LIMIT = 120;
+const props = defineProps({set: Object, source: Object, close: Function, setTitle: Function});
 const {t} = createI18nAdapter();
 const pack = shallowRef();
 const choices = shallowRef([]);
@@ -31,6 +31,8 @@ const emojiChoices = ref([]);
 const query = ref('');
 const busy = ref(false);
 const failed = ref(false);
+const searching = ref(false);
+const coverSaved = ref(false);
 const validEmoji = new RegExp('^(?:' + emojiPattern + ')$');
 const position = computed(() => pack.value?.documents.indexOf(selected.value));
 const creating = computed(() => screen.value === 'create');
@@ -41,7 +43,7 @@ let searchId = 0;
 async function run(action) {
   if(busy.value) return;
   busy.value = true;
-  failed.value = false;
+  failed.value = coverSaved.value = false;
   try {
     await action();
   } catch(error) {
@@ -57,17 +59,22 @@ function viewPack(full) {
   title.value = full.set.title;
   selected.value = source.value = undefined;
   screen.value = 'pack';
+  props.setTitle('EditStickerPack');
 }
 
 async function search(value) {
   query.value = value;
   const id = ++searchId;
   documents.value = [];
+  searching.value = true;
+  failed.value = false;
   try {
     const results = value ? await backend.stickers.searchStickers(value) : await backend.stickers.getRecentStickersStickers();
     if(id === searchId) documents.value = results;
   } catch{
     if(id === searchId) failed.value = true;
+  } finally {
+    if(id === searchId) searching.value = false;
   }
 }
 
@@ -78,6 +85,7 @@ function choose(doc) {
 
 function pick(mode) {
   screen.value = mode;
+  if(mode === 'create') props.setTitle('NewStickerPack');
   if(!source.value) {
     emoji.value = selected.value?.stickerEmojiRaw || '';
     return search('');
@@ -93,6 +101,7 @@ function openItem(doc) {
 async function check(name) {
   shortName.value = name;
   availability.value = '';
+  failed.value = false;
   if(!name) return;
   if(!/^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(name) || name.includes('__')) {
     availability.value = 'invalid';
@@ -166,7 +175,7 @@ function editImage(cover) {
       const doc = await backend.stickers.prepareStickerImage({blob: webp, width: side, height: side, emoji: emoji.value});
       if(cover) {
         viewPack(await backend.stickers.setPackCover({stickerSet: pack.value.set, thumb: doc}));
-        toastNew({langPackKey: 'StickerCoverSaved'});
+        coverSaved.value = true;
       } else {
         source.value = doc;
       }
@@ -175,12 +184,12 @@ function editImage(cover) {
 }
 
 onMounted(() => run(async() => {
-  emojiChoices.value = await backend.stickers.searchEmojis({q: '', limit: 8, addCustom: false});
+  if(backend.supports('stickers.emoji')) emojiChoices.value = await backend.stickers.searchEmojis({q: '', limit: 8, addCustom: false});
   if(props.set) {
     viewPack(await backend.stickers.getStickerSet(backend.model.input.stickerSetBySet(toRaw(props.set))));
   } else if(props.source) {
     const {sets} = await backend.stickers.getMyStickerSets();
-    choices.value = sets.map(({set}) => set).filter((set) => canEditPack(set) && set.count < 120);
+    choices.value = sets.map(({set}) => set).filter((set) => canEditPack(set) && set.count < PACK_LIMIT);
   } else {
     await pick('create');
   }
@@ -208,20 +217,27 @@ async function destination(set) {
         span(v-if="availability" role="status") {{ t(({available: 'StickerPackAvailable', invalid: 'StickerPackInvalid', taken: 'StickerPackTaken'})[availability]) }}
       template(v-else-if="pack")
         button.btn-primary(v-if="title.trim() !== pack.set.title" type="button" :disabled="!title.trim()" data-testid="rename-pack" @click="run(save)") {{ t('Save') }}
-        .grid
-          button.tile(v-for="doc in pack.documents" :key="doc.id" type="button" :aria-label="doc.stickerEmojiRaw" :data-testid="'edit-sticker-' + doc.id" @click="openItem(doc)")
-            StickerMedia(:document="doc" :size="56")
-        Row(v-if="pack.set.count < 120" clickable single-line test-id="add-sticker" @click="pick('add')") {{ t('StickerAdd') }}
-        Row(clickable single-line test-id="pack-cover" @click="editImage(true)") {{ t('StickerCover') }}
-        Row(clickable single-line danger test-id="delete-pack" @click="run(remove)") {{ t('Delete') }}
     template(v-if="picking")
       Row(clickable single-line test-id="sticker-image" @click="editImage(false)") {{ t('StickerImage') }}
       template(v-if="!source")
         SearchInput(:model-value="query" input-test-id="sticker-query" :placeholder="t('SearchStickers')" @update:model-value="search")
-        .grid
-          button.tile(v-for="doc in documents" :key="doc.id" type="button" :aria-label="doc.stickerEmojiRaw" :data-testid="'choose-sticker-' + doc.id" @click="choose(doc)")
-            StickerMedia(:document="doc" :size="56")
-        span(v-if="!busy && !documents.length") {{ t('NoStickersFound') }}
+        span(v-if="searching && !busy" role="status") {{ t('Loading') }}
+        span(v-else-if="!busy && !failed && !documents.length") {{ t('NoStickersFound') }}
+    .grid(v-if="(screen === 'pack' && pack) || (picking && !source)")
+      button.tile(
+        v-for="doc in (picking ? documents : pack.documents)"
+        :key="doc.id"
+        type="button"
+        :aria-label="doc.stickerEmojiRaw"
+        :data-testid="(picking ? 'choose-sticker-' : 'edit-sticker-') + doc.id"
+        @click="picking ? choose(doc) : openItem(doc)"
+      )
+        StickerMedia(:document="doc" :size="56")
+    template(v-if="screen === 'pack' && pack")
+      Row(v-if="pack.set.count < PACK_LIMIT" clickable single-line test-id="add-sticker" @click="pick('add')") {{ t('StickerAdd') }}
+      Row(clickable single-line test-id="pack-cover" @click="editImage(true)") {{ t('StickerCover') }}
+      span(v-if="coverSaved" role="status") {{ t('StickerCoverSaved') }}
+      Row(clickable single-line danger test-id="delete-pack" @click="run(remove)") {{ t('Delete') }}
     template(v-if="editing || (picking && source)")
       .chosen
         StickerMedia(:document="source || selected" :size="80")
@@ -254,7 +270,7 @@ fieldset {
 }
 .grid, .emojis {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(56px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
   max-height: 22dvh;
   overflow: auto;
 }
@@ -273,6 +289,10 @@ fieldset {
   border: none;
   color: var(--primary-color);
   cursor: pointer;
+}
+.tile {
+  display: grid;
+  place-items: center;
 }
 .tile:hover, .link:hover {
   background: var(--ds-hover-surface);
