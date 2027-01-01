@@ -1,8 +1,9 @@
+import {BackendErrorKind} from '@backend/model';
 import { toastNew } from '@components/toast';
 import backend from '@backend';
 export default function handleCommunityChatJoinError(options) {
-    switch (options.error.type) {
-        case 'INVITE_REQUEST_SENT': {
+    switch(backend.model.error.kind(options.error)) {
+        case BackendErrorKind.INVITE_PENDING: {
             toastNew({
                 langPackKey: options.isBroadcast ?
                     'Community.ChannelRequestSent' :
@@ -10,22 +11,18 @@ export default function handleCommunityChatJoinError(options) {
             });
             return true;
         }
-        case 'USERS_TOO_MUCH':
-        case 'GROUP_FULL': {
+        case BackendErrorKind.MEMBER_LIMIT: {
             toastNew({ langPackKey: 'Community.GroupFull' });
             return true;
         }
-        case 'CHANNEL_PRIVATE':
-        case 'CHANNEL_PUBLIC_GROUP_NA':
-        case 'USER_BANNED_IN_CHANNEL':
-        case 'ACCESS_DENIED': {
+        case BackendErrorKind.INACCESSIBLE: {
             toastNew({
                 langPackKey: options.isBroadcast ?
                     'Community.ChannelNotAccessible' :
                     'Community.GroupNotAccessible'
             });
             if (options.communityId) {
-                void Promise.resolve(backend.profile.getFull({peerId: options.communityId.toPeerId(true), fresh: true})).catch(() => { });
+                void backend.profile.getFull({peerId: options.communityId.toPeerId(true), fresh: true}).catch(console.error);
             }
             return true;
         }

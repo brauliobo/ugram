@@ -1,8 +1,9 @@
+import {BackendErrorKind} from '@backend/model';
 import {toastNew} from '@components/toast';
 import backend from '@backend';
 
 export default async function showCommunityRequestError(options) {
-  if(options.error.type === 'COMMUNITY_PEERS_TOO_MUCH') {
+  if(backend.model.error.kind(options.error) === BackendErrorKind.COMMUNITY_LIMIT) {
     try {
       const isBot = !!options.peerId?.isUser();
       const limit = await backend.communities.getPeersLimit(isBot);
@@ -16,7 +17,7 @@ export default async function showCommunityRequestError(options) {
     }
   }
   toastNew({
-    langPackKey: options.error.type === 'CHAT_ADMIN_REQUIRED' ?
+    langPackKey: backend.model.error.kind(options.error) === BackendErrorKind.ADMIN_REQUIRED ?
       'Community.AdminRequired' :
       'Community.RequestFailed'
   });

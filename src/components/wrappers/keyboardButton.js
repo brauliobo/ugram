@@ -17,7 +17,7 @@ import confirmationPopup from '@components/confirmationPopup';
 import { wrapFormattedDuration } from './wrapDuration';
 import formatDuration from '@helpers/formatDuration';
 import backend from '@backend';
-import {ChatRight, EntityKind, InlineQueryPeerKind, KeyboardButtonKind, MediaKind, RequestPeerKind} from '@backend/model';
+import {BackendErrorKind, ChatRight, EntityKind, InlineQueryPeerKind, KeyboardButtonKind, MediaKind, RequestPeerKind} from '@backend/model';
 export function getKeyboardButtonHandler({ button, chat, message, replyMarkup, wrapOptions, className }) {
     var _a;
     let text = wrapRichText(button.text, { noLinks: true, noLinebreaks: true });
@@ -236,7 +236,7 @@ export function getKeyboardButtonHandler({ button, chat, message, replyMarkup, w
                     return;
                 }
                 backend.bots.sendRequestedPeer({peerId, buttonId, requestedPeerIds, source: { mid: messageMid }}).catch((err) => {
-                    if (err.type === 'CHAT_ADMIN_INVITE_REQUIRED') {
+                    if (backend.model.error.kind(err) === BackendErrorKind.INVITE_PERMISSION_REQUIRED) {
                         toastNew({
                             langPackKey: peerTypeKind === RequestPeerKind.BROADCAST ? 'Error.RequestPeer.NoRights.Channel' : 'Error.RequestPeer.NoRights.Group'
                         });

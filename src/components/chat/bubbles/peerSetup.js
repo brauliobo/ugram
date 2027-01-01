@@ -17,7 +17,7 @@ import noop from '@helpers/noop';
 import {getDialog} from '@stores/dialogs';
 import {EMPTY_FULL_MID, PEER_CHANGED_ERROR, getBubbleFullMid, makeFullMid, nextQueueId, shouldShowUnknownUserPlaceholder, splitFullMid} from '@components/chat/bubbles/shared';
 import backend from '@backend';
-import {ParticipantsFilterKind} from '@backend/model';
+import {BackendErrorKind, ParticipantsFilterKind} from '@backend/model';
 import {BOT_START_PARAM} from '@backend/constants';
 import host from '@/host';
 
@@ -315,7 +315,7 @@ export const BubblesPeerSetupMixin = {
                       this.processRanks = undefined;
                   });
               }, (err) => {
-                  if(err.type !== 'CHAT_ADMIN_REQUIRED') {
+                  if(backend.model.error.kind(err) !== BackendErrorKind.ADMIN_REQUIRED) {
                       this.log.error('ranks error', err);
                   }
                   this.ranks = new Map();

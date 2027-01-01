@@ -1,6 +1,6 @@
 import {canSaveCommunityEdit, hasCommunityEditChanges, saveCurrentCommunityAvatar} from '@components/communities/communityEditState';
 import backend from '@backend';
-import {ChatRight, PeerFullKind} from '@backend/model';
+import {BackendErrorKind, ChatRight, PeerFullKind} from '@backend/model';
 export function getCommunityPeerKind(peer) {
     if(backend.model.peer.isBot(peer)) {
         return 'bot';
@@ -63,7 +63,7 @@ export async function saveCommunityChatSettings(options) {
             return true;
         }
         catch (error) {
-            if (error.type === 'COMMUNITY_PEERS_TOO_MUCH') {
+            if (backend.model.error.kind(error) === BackendErrorKind.COMMUNITY_LIMIT) {
                 try {
                     const limit = await options.getPeersLimit(options.peerId.isUser());
                     options.showPeersLimit(limit, options.peerId.isUser());

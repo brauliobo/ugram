@@ -11,7 +11,7 @@ import { toastNew } from '@components/toast';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import '@components/popups/giftPremium.scss';
 import backend from '@backend';
-import {ChatRight} from '@backend/model';
+import {BackendErrorKind, ChatRight} from '@backend/model';
 export async function handleMissingInvitees(groupPeerId, missingInvitees) {
 
         if (!missingInvitees.length) {
@@ -159,11 +159,9 @@ export default async function addChatUsers({ peerId, slider, skippable = false }
             }).show();
         };
         const onError = (err) => {
-            if (err.type === 'USER_PRIVACY_RESTRICTED') {
+            if (backend.model.error.kind(err) === BackendErrorKind.INVITE_RESTRICTED) {
                 toastNew({ langPackKey: 'InviteToGroupError' });
-            } /*  else if(err.type === 'USER_NOT_MUTUAL_CONTACT') {
-              toastNew({langPackKey: 'InviteToGroupError'});
-            }  */
+            }
             else {
                 throw err;
             }

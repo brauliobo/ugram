@@ -8,7 +8,7 @@ import { toastNew } from '@components/toast';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import tsNow from '@helpers/tsNow';
 import backend from '@backend';
-import {ChatRight} from '@backend/model';
+import {BackendErrorKind, ChatRight} from '@backend/model';
 function makeMissingParticipant(chat, botId) {
     return backend.model.participant.createMissing(chat, botId, backend.session.peekMyId().toUserId(), tsNow(true));
 }
@@ -21,7 +21,7 @@ async function getParticipantOrMissing(chat, botId) {
             };
         }
         catch (err) {
-            if ((err === null || err === void 0 ? void 0 : err.type) !== 'USER_NOT_PARTICIPANT') {
+            if (backend.model.error.kind(err) !== BackendErrorKind.NOT_MEMBER) {
                 throw err;
             }
             return {

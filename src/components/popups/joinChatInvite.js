@@ -11,7 +11,7 @@ import { toastNew } from '@components/toast';
 import PopupPeer from '@components/popups/peer';
 import '@components/popups/joinChatInvite.scss';
 import backend from '@backend';
-import { ChatInviteKind } from '@backend/model';
+import {BackendErrorKind,  ChatInviteKind } from '@backend/model';
 import {NULL_PEER_ID} from '@backend/constants';
 // const FAKE_CHAT_ID = Number.MAX_SAFE_INTEGER - 0x1000;
 const getJoinLangKey = (chatInvite) => {
@@ -115,7 +115,7 @@ export default class PopupJoinChatInvite extends PopupPeer {
                 this.openChat(result);
             }
         }, (error) => {
-            if (error.type === 'INVITE_REQUEST_SENT') {
+            if (backend.model.error.kind(error) === BackendErrorKind.INVITE_PENDING) {
                 toastNew({ langPackKey: 'RequestToJoinSent' });
             }
         });
