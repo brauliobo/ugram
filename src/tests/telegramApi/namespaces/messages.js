@@ -398,6 +398,14 @@ export default {
     return {_: 'messages.sponsoredMessagesEmpty', pFlags: {}};
   },
 
+  'messages.viewSponsoredMessage'() {
+    return true;
+  },
+
+  'messages.clickSponsoredMessage'() {
+    return true;
+  },
+
   'messages.getCommonChats'({user_id, max_id = 0, limit = 100}, {world, me, error}) {
     const targetUserId = world.peerFromInput(me, user_id, error).user_id;
     const chats = [...world.chats.values()]

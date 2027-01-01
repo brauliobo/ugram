@@ -171,6 +171,7 @@ export class Entities {
         const linkedId = this.chats.get(value.channel_id)?.linkedMonoforumId;
         if(linkedId) chats.add(linkedId);
       }
+      else if(value._ === 'messageActionChangeCommunity' && value.community_id) chats.add(Number(value.community_id));
       else Object.values(value).forEach(visit);
     };
     values.forEach(visit);
