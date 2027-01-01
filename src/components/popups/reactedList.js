@@ -10,7 +10,6 @@ import {
   reactedListReactionKey
 } from '@components/popups/reactedListModel';
 import getUserStatusString from '@components/wrappers/getUserStatusString';
-import wrapCustomEmoji from '@components/wrappers/customEmoji';
 import deleteParticipantReaction from '@components/chat/deleteParticipantReaction';
 import cancelEvent from '@helpers/dom/cancelEvent';
 import {formatFullSentTime} from '@helpers/date';
@@ -19,69 +18,8 @@ import positionMenu from '@helpers/positionMenu';
 import {openPeerProfile} from '@components/chat/userProfileRouting';
 import backend from '@backend';
 
-const size = 24;
-
 function getContentText(content) {
   return content?.textContent?.trim() || '';
-}
-
-export async function processDialogElementForReaction({
-  peerId,
-  dialogElement,
-  reaction,
-  middleware,
-  isMine,
-  date,
-  mediaSize: customMediaSize
-}) {
-  const [
-    {default: Icon},
-    {default: wrapSticker},
-    {default: replaceContent},
-    {makeMediaSize}
-  ] = await Promise.all([
-    import('@components/icon'),
-    import('@components/wrappers/sticker'),
-    import('@helpers/dom/replaceContent'),
-    import('@helpers/mediaSize')
-  ]);
-  customMediaSize ||= makeMediaSize(size, size);
-  const {dom} = dialogElement;
-  if(reaction) {
-    const stickerContainer = document.createElement('div');
-    stickerContainer.classList.add('reacted-list-reaction-icon');
-    if(backend.model.reaction.isEmoji(reaction)) {
-      const availableReaction = await backend.reactions.getReaction(reaction.emoticon);
-      wrapSticker({
-        doc: backend.model.reaction.assets(availableReaction)?.staticIcon,
-        div: stickerContainer,
-        width: 24,
-        height: 24,
-        middleware
-      });
-    } else if(backend.model.reaction.isCustomEmoji(reaction)) {
-      stickerContainer.append(wrapCustomEmoji({
-        docIds: [backend.model.media.customEmojiId(reaction)],
-        customEmojiSize: customMediaSize,
-        middleware
-      }));
-    }
-    dom.listEl.append(stickerContainer);
-  }
-  if(date && isMine) {
-    const time = document.createElement('span');
-    dom.lastMessageSpan.style.cssText = 'display: flex !important; align-items: center;';
-    const status = Icon(reaction ? 'reactions' : 'checks', 'reacted-list-checks');
-    const fragment = document.createDocumentFragment();
-    time.append(formatFullSentTime(date, false));
-    fragment.append(status, time);
-    replaceContent(dom.lastMessageSpan, fragment);
-  } else if(peerId.isUser()) {
-    const user = await backend.peers.get(peerId);
-    replaceContent(dom.lastMessageSpan, getUserStatusString(user));
-  } else if(date) {
-    replaceContent(dom.lastMessageSpan, formatFullSentTime(date, false));
-  }
 }
 
 export default class PopupReactedList extends VuePopupLifecycle {

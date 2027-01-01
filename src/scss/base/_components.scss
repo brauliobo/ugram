@@ -316,25 +316,6 @@
   }
 }
 
-.reacted-list {
-  &-reaction-icon {
-    --size: var(--ds-space-6);
-    --custom-emoji-size: var(--size);
-    display: flex;
-    width: var(--size);
-    height: var(--size);
-    position: absolute;
-    top: var(--ds-pct-50);
-    inset-inline-end: var(--ds-space-4);
-    transform: translateY(var(--ds-pct-neg-50));
-  }
-
-  &-checks {
-    margin-inline-end: var(--ds-space-1);
-    font-size: var(--ds-text-xl-lg);
-  }
-}
-
 .force-reconnect {
   pointer-events: all;
   color: currentColor;

@@ -102,67 +102,6 @@ async function createPeer({chat, count, defaultLimit, isLast, middleware, premiu
   return {destroy: avatar.destroy, element};
 }
 
-export function SimilarPeer(props) {
-  const element = document.createElement('div');
-  const peer = backend.peers.peek(props.peerId);
-  const badge = document.createElement('span');
-  const badgeIcon = Icon(props.isLast ? 'premium_lock' : 'newprivate_filled', 'similar-channels-channel-badge-icon');
-  const canvas = document.createElement('canvas');
-  const context = canvas.getContext('2d', {alpha: false, willReadFrequently: true});
-  canvas.width = canvas.height = 20;
-  const avatar = createSessionAvatarElement({
-    className: 'similar-channels-channel-avatar',
-    middleware: props.middleware,
-    onImageLoad: (image) => {
-      if(image.naturalWidth < 100) return;
-      context.drawImage(image, 0, 0, canvas.width, canvas.height);
-      badge.style.backgroundImage = `url(${computeLockColor(canvas)})`;
-    },
-    peerId: props.peerId,
-    size: props.avatarSize || 64
-  });
-  const botActiveUsers = backend.model.peer.botActiveUsers(peer);
-  const hasBadge = !backend.model.peer.isUser(peer) || botActiveUsers !== undefined;
-  element.className = ['similar-channels-channel', props.isLast && 'is-last', !hasBadge && 'no-badge'].filter(Boolean).join(' ');
-  if(props.isLast) {
-    const stack = document.createElement('div');
-    const middle = document.createElement('div');
-    const last = document.createElement('div');
-    stack.className = 'similar-channels-channel-avatar-stack';
-    avatar.element.classList.add('similar-channels-channel-avatar-stack-first');
-    middle.className = 'similar-channels-channel-avatar-stack-middle';
-    last.className = 'similar-channels-channel-avatar-stack-last';
-    stack.append(avatar.element, middle, last);
-    element.append(stack);
-  } else {
-    element.append(avatar.element);
-  }
-  if(hasBadge) {
-    badge.className = 'similar-channels-channel-badge';
-    if(props.isLast) {
-      badge.append(`+${props.count - props.defaultLimit}`);
-      if(!props.premium) badge.append(badgeIcon);
-    } else {
-      badge.append(badgeIcon, formatNumber(botActiveUsers || backend.model.peer.reportedParticipantsCount(peer) || 1, 1));
-    }
-    element.append(badge);
-  }
-  const promises = [avatar.refresh()];
-  if(props.isLast) {
-    const title = i18n('MoreSimilar');
-    title.classList.add('similar-channels-channel-name');
-    element.append(title);
-  } else {
-    const peerTitle = new PeerTitle();
-    peerTitle.element.classList.add('similar-channels-channel-name');
-    element.append(peerTitle.element);
-    promises.push(peerTitle.update({peerId: props.peerId}));
-  }
-  props.promises?.push(...promises);
-  props.ref?.(element);
-  return element;
-}
-
 async function openMoreChannels({messagesChats, premium, target, premiumLimit}) {
   if(premium) {
     showPickUserPopup({
