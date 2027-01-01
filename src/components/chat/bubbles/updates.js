@@ -794,6 +794,7 @@ export const BubblesUpdatesMixin = {
             this.isHeavyAnimationInProgress = false;
             if(middleware === null || middleware === void 0 ? void 0 : middleware()) {
                 this.lazyLoadQueue.unlockAndRefresh();
+                this.reobserveAllUnreadContent();
                 // if(this.sliceViewportDebounced) {
                 //   this.sliceViewportDebounced();
                 // }

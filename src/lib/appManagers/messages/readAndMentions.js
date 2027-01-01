@@ -461,8 +461,8 @@ export class MessagesReadAndMentionsMixin {
       // reporting the old badge — exactly what issue #380 describes.
       const isForum = this.appPeersManager.isForum(peerId);
       const isBotforum = this.appPeersManager.isBotforum(peerId);
-      let hasMention = false;
-      let hasUnreadReaction = false;
+      let mentionsRead = 0;
+      let reactionsRead = 0;
       // For a forum/botforum these reads happen inside a single topic; derive its
       // id from the messages so the server-side reset is scoped to that topic.
       let threadId;
@@ -471,9 +471,9 @@ export class MessagesReadAndMentionsMixin {
           if(!message)
               continue;
           if(isMentionUnread(message))
-              hasMention = true;
+              ++mentionsRead;
           if(getUnreadReactions(message))
-              hasUnreadReaction = true;
+              ++reactionsRead;
           if((isForum || isBotforum) && !threadId) {
               threadId = getMessageThreadId(message, {isForum, isBotforum});
           }
@@ -485,8 +485,11 @@ export class MessagesReadAndMentionsMixin {
       // parent channel dialog tracks them per-topic, not aggregated), so read the
       // badge from the topic — otherwise reactions in topics never get reset.
       const dialog = this.dialogsStorage.getAnyDialog(peerId, threadId);
-      const hadUnreadMentions = !!(dialog === null || dialog === void 0 ? void 0 : dialog.unread_mentions_count);
-      const hadUnreadReactions = !!(dialog === null || dialog === void 0 ? void 0 : dialog.unread_reactions_count);
+      // The chat-wide reset reads every mention / reaction of the chat, so it only follows when
+      // these messages are the last unread ones — otherwise it would also read the ones the user
+      // has not reached yet (jumping to the oldest unread reaction must keep the newer ones unread).
+      const resetMentions = !!mentionsRead && dialog?.unread_mentions_count > 0 && dialog.unread_mentions_count <= mentionsRead;
+      const resetReactions = !!reactionsRead && dialog?.unread_reactions_count > 0 && dialog.unread_reactions_count <= reactionsRead;
       const suppressServerRead = this.appUgramManager.shouldSuppressReadReceipts();
       msgIds = msgIds.map((mid) => getServerMessageId(mid));
       let promise, update;
@@ -519,12 +522,12 @@ export class MessagesReadAndMentionsMixin {
           });
       }
       this.apiUpdatesManager.processLocalUpdate(update);
-      if(hasMention || hasUnreadReaction) {
+      if(resetMentions || resetReactions) {
           const followUps = [promise];
-          if(hasMention && hadUnreadMentions) {
+          if(resetMentions) {
               followUps.push(this.readMentions(peerId, threadId).catch(noop));
           }
-          if(hasUnreadReaction && hadUnreadReactions) {
+          if(resetReactions) {
               followUps.push(this.readMentions(peerId, threadId, true).catch(noop));
           }
           promise = Promise.all(followUps).then(() => { });

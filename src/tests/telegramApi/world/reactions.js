@@ -201,22 +201,21 @@ export function unreadReactionsCount(world, userId, peer) {
   return world.history(userId, peer).filter((message) => hasUnreadReaction(world, userId, message)).length;
 }
 
-export function clearUnreadReactions(world, userId, peer) {
-  let cleared = 0;
-  for(const message of world.history(userId, peer)) {
-    if(message.fromId !== userId) continue;
-    const entries = reactionsOf(world).messages.get(message.uid);
-    if(!entries) continue;
-    let changed = false;
-    for(const entry of entries) {
-      if(entry.unread && entry.userId !== userId) {
-        entry.unread = false;
-        changed = true;
-      }
+/** Reading a message's contents also reads the reactions to it. */
+export function readMessageReactions(world, userId, message) {
+  if(message.fromId !== userId) return false;
+  let changed = false;
+  for(const entry of reactionsOf(world).messages.get(message.uid) ?? []) {
+    if(entry.unread && entry.userId !== userId) {
+      entry.unread = false;
+      changed = true;
     }
-    if(changed) cleared++;
   }
-  return cleared;
+  return changed;
+}
+
+export function clearUnreadReactions(world, userId, peer) {
+  return world.history(userId, peer).filter((message) => readMessageReactions(world, userId, message)).length;
 }
 
 export function isReactionAllowed(world, chat, reaction) {

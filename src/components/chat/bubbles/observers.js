@@ -31,7 +31,9 @@ export const BubblesObserversMixin = {
             }
         };
         this.unreadedContentObserverCallback = (entry) => {
-            if(entry.isIntersecting) {
+            // * bubbles only passed by an animated scroll (jump to a mention or reaction) are not seen;
+            // * whatever is still visible when the scroll settles is reobserved then
+            if(entry.isIntersecting && !this.isHeavyAnimationInProgress) {
                 const target = entry.target;
                 const mid = this.unreadedContent.get(target);
                 this.onUnreadedInViewport('content', target, mid);
@@ -549,6 +551,13 @@ export const BubblesObserversMixin = {
       // this.log('not our message', message, message.pFlags.unread);
       this.observer.observe(element, type === 'history' ? this.unreadedObserverCallback : this.unreadedContentObserverCallback);
       (type === 'history' ? this.unreaded : this.unreadedContent).set(element, mid);
+  },
+  reobserveAllUnreadContent() {
+      if(!this.observer)
+          return;
+      for(const element of this.unreadedContent.keys()) {
+          this.observer.reobserve(element);
+      }
   },
   reobserveUnreadContent(peerId, mid) {
       if(!this.observer)

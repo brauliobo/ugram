@@ -1,6 +1,7 @@
 import {destination} from '../world/topics';
 import {sendPollOrTodoMedia} from '../world/polls';
 import {mediaOf} from '../world/media';
+import {readMessageReactions} from '../world/reactions';
 import {sniffImageDimensions} from '../world/mediaBytes';
 
 const MAX_CAPTION = 1024;
@@ -84,7 +85,9 @@ export default {
     const account = world.account(me);
     const readIds = [];
     for(const message of account.messages) {
-      if(id.includes(message.id) && message.mediaUnread) {
+      if(!id.includes(message.id)) continue;
+      const reactionsRead = readMessageReactions(world, me, message);
+      if(message.mediaUnread || reactionsRead) {
         message.mediaUnread = false;
         readIds.push(message.id);
       }
@@ -102,9 +105,9 @@ export default {
       throw error('CHANNEL_INVALID');
     }
     for(const message of chat.messages) {
-      if(id.includes(message.id) && message.mediaUnread) {
-        message.mediaUnread = false;
-      }
+      if(!id.includes(message.id)) continue;
+      readMessageReactions(world, me, message);
+      message.mediaUnread = false;
     }
     return true;
   },
