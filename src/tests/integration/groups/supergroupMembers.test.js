@@ -1,10 +1,11 @@
 import {
   aliceWithContacts,
   clickRowMenuAction,
-  closeRightSidebar,
+  closeSidebarTab,
   openDialog,
   openEditModal,
-  openProfile
+  openProfile,
+  SHARED_MEDIA_TAB
 } from './setup';
 import {rights} from '../../telegramApi/world/groups';
 
@@ -72,7 +73,8 @@ it('pages, searches, hides, bans and unbans supergroup members and handles CHAT_
   expect(banReq.params.banned_rights.pFlags.view_messages).toBe(true);
   expect(hall.pts).toBeGreaterThan(ptsBeforeBan);
   await user.gone('[data-testid="chat-members-tab"] .peer-selector-row', 'Carol');
-  await closeRightSidebar(server, user);
+  await closeSidebarTab(user, '[data-testid="chat-members-tab"]');
+  await user.gone('body.is-right-column-shown');
 
   // Open Removed Users -> see Carol -> ban Zed01 -> unban Carol
   await openEditModal(user);
@@ -96,7 +98,9 @@ it('pages, searches, hides, bans and unbans supergroup members and handles CHAT_
   );
   expect(unbanReq.params.banned_rights.pFlags?.view_messages).toBeFalsy();
   await user.gone('.removed-users-container .chatlist-chat', 'Carol');
-  await closeRightSidebar(server, user);
+  await closeSidebarTab(user, '[data-testid="removed-users-tab"]');
+  await closeSidebarTab(user, SHARED_MEDIA_TAB);
+  await user.gone('body.is-right-column-shown');
 
   // 2. Regular member in hidden-members supergroup sees CHAT_ADMIN_REQUIRED error handled
   await openDialog(user, 'Secret club');

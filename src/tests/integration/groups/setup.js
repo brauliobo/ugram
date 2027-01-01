@@ -63,25 +63,18 @@ export async function clickRowMenuAction(server, user, container, name, actionTe
   await user.click(`${container} .ds-action-menu__item`, actionText);
 }
 
-/** Closes the right sidebar if open. */
-export async function closeRightSidebar(server, user) {
-  let guard = 0;
-  while(document.body.classList.contains('is-right-column-shown') && guard++ < 10) {
-    const before = document.querySelectorAll('#column-right .tabs-tab').length;
-    const navBefore = window.appNavigationController?.navigations?.length ?? 0;
-    window.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true, cancelable: true}));
-    await until(
-      server,
-      'right sidebar close',
-      () => !document.body.classList.contains('is-right-column-shown') ||
-        document.querySelectorAll('#column-right .tabs-tab').length !== before ||
-        (window.appNavigationController?.navigations?.length ?? 0) !== navBefore
-    );
+export const SHARED_MEDIA_TAB = '#column-right .shared-media-container.active';
+
+/** Closes the active right-sidebar tab `tabSelector` via its back/close button. */
+export async function closeSidebarTab(user, tabSelector) {
+  await user.gone('#column-right .tabs-tab.active.from');
+  const target = await user.see(tabSelector);
+  const activeTab = await user.see('#column-right .tabs-tab.active');
+  if(activeTab !== target && !activeTab.contains(target)) {
+    throw new Error(`Expected active right-sidebar tab to match ${tabSelector}`);
   }
-  await user.gone('body.is-right-column-shown');
-  await user.gone('[data-testid="chat-members-tab"]');
-  await user.gone('[data-testid="removed-users-tab"]');
-  await user.gone('[data-testid="add-members-tab"]');
+  await user.click('#column-right .tabs-tab.active .sidebar-close-button');
+  await user.gone(tabSelector);
 }
 
 /** Provides the next `<input type="file">` clicked by the app with `file` and emits `change`. */

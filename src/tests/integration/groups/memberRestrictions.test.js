@@ -1,4 +1,4 @@
-import {aliceWithContacts, closeRightSidebar, openDialog, openEditModal} from './setup';
+import {aliceWithContacts, closeSidebarTab, openDialog, openEditModal, SHARED_MEDIA_TAB} from './setup';
 
 it('restricts a member, edits their member rank, and clears the exception', async() => {
   const {server, user, carol, hall} =
@@ -52,5 +52,7 @@ it('restricts a member, edits their member rank, and clears the exception', asyn
   );
   expect(clearReq.params.banned_rights.pFlags?.send_photos).toBeFalsy();
   await user.gone('[data-testid="group-permissions-exceptions-list"] .group-permissions-exception-row', 'Carol');
-  await closeRightSidebar(server, user);
+  await closeSidebarTab(user, '[data-testid="group-permissions-tab"]');
+  await closeSidebarTab(user, SHARED_MEDIA_TAB);
+  await user.gone('body.is-right-column-shown');
 });

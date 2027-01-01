@@ -1,4 +1,4 @@
-import {aliceWithContacts, closeRightSidebar, openDialog, openEditModal} from './setup';
+import {aliceWithContacts, closeSidebarTab, openDialog, openEditModal, SHARED_MEDIA_TAB} from './setup';
 
 it('upgrades a basic group from ChatTypeTab with inputChannelEmpty check, prehistory and public limit retry', async() => {
   const {server, user, club, hall} =
@@ -29,10 +29,14 @@ it('upgrades a basic group from ChatTypeTab with inputChannelEmpty check, prehis
     (params) => params.channel.channel_id === hall.id && params.username === 'town_hall_pub'
   );
   expect(failedPubReq.error?.type).toBe('CHANNELS_ADMIN_PUBLIC_TOO_MUCH');
+  await user.see('.toast');
+  await user.click('body');
+  await user.gone('.toast');
   await user.see('[data-testid="chat-type-apply"]:not(.hide):not([disabled])');
   await user.click('[data-testid="chat-type-apply"]:not(.hide)');
   await user.gone('[data-testid="chat-type-tab"]');
-  await closeRightSidebar(server, user);
+  await closeSidebarTab(user, SHARED_MEDIA_TAB);
+  await user.gone('body.is-right-column-shown');
   const okHallPubReq = server.requestsOf('channels.updateUsername')
   .find((req) => req.params.channel.channel_id === hall.id && req.params.username === 'town_hall_pub' && !req.error);
   expect(okHallPubReq?.params.username).toBe('town_hall_pub');
@@ -60,7 +64,8 @@ it('upgrades a basic group from ChatTypeTab with inputChannelEmpty check, prehis
   const migrateReq = await server.request('messages.migrateChat', (params) => params.chat_id === club.id);
   expect(migrateReq.params.chat_id).toBe(club.id);
   await user.gone('[data-testid="chat-type-tab"]');
-  await closeRightSidebar(server, user);
+  await closeSidebarTab(user, SHARED_MEDIA_TAB);
+  await user.gone('body.is-right-column-shown');
   const okClubPubReq = server.requestsOf('channels.updateUsername')
   .find((req) => req.params.username === 'book_club_pub' && !req.error);
   expect(okClubPubReq?.params.username).toBe('book_club_pub');

@@ -1,4 +1,4 @@
-import {aliceWithContacts, closeRightSidebar, openDialog, openEditModal} from './setup';
+import {aliceWithContacts, closeSidebarTab, openDialog, openEditModal, SHARED_MEDIA_TAB} from './setup';
 
 it('edits default permissions with dependencies, slowmode, boosters, paid stars and switches chats safely', async() => {
   const {server, user, hall} =
@@ -70,7 +70,8 @@ it('edits default permissions with dependencies, slowmode, boosters, paid stars 
   expect(paidReq.params.send_paid_messages_stars).toBeGreaterThan(0);
 
   // Immediately switch chats after paid-messages update to verify setStarsAmount handles chat switching cleanly
-  await closeRightSidebar(server, user);
+  await closeSidebarTab(user, SHARED_MEDIA_TAB);
+  await user.gone('body.is-right-column-shown');
   await openDialog(user, 'Bob');
   await user.see('.chat.active .chat-info .peer-title', 'Bob');
 });

@@ -1,7 +1,7 @@
 import {
   aliceWithContacts,
   clickRowMenuAction,
-  closeRightSidebar,
+  closeSidebarTab,
   openDialog,
   openProfile,
   pickMembers
@@ -38,5 +38,6 @@ it('adds and removes basic group members and updates participant versions', asyn
   expect(delReq.params.chat_id).toBe(club.id);
   await user.gone('[data-testid="chat-members-tab"] .peer-selector-row', 'Carol');
   expect(club.version).toBe(3);
-  await closeRightSidebar(server, user);
+  await closeSidebarTab(user, '[data-testid="chat-members-tab"]');
+  await user.gone('body.is-right-column-shown');
 });

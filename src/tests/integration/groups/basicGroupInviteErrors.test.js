@@ -1,6 +1,6 @@
 import {
   aliceWithContacts,
-  closeRightSidebar,
+  closeSidebarTab,
   openDialog,
   openProfile,
   pickMembers
@@ -62,5 +62,9 @@ it('handles basic group member search and invite errors with forward limit', asy
   await user.click('.popup-add-members button', 'Add');
   await user.gone('.popup-add-members');
   await user.see('.toast', 'privacy settings');
-  await closeRightSidebar(server, user);
+  await user.click('body');
+  await user.gone('.toast');
+  await closeSidebarTab(user, '[data-testid="add-members-tab"]');
+  await closeSidebarTab(user, '[data-testid="chat-members-tab"]');
+  await user.gone('body.is-right-column-shown');
 });

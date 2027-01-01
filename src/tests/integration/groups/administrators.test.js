@@ -1,7 +1,7 @@
 import {
   aliceWithContacts,
   clickRowMenuAction,
-  closeRightSidebar,
+  closeSidebarTab,
   openDialog,
   openProfile
 } from './setup';
@@ -52,5 +52,6 @@ it('uses editChatAdmin to dismiss a legacy admin and migrates a basic group when
     (params) => params.user_id.user_id === carol.id
   );
   expect(migratedAdminReq.params.rank).toBe('Steward');
-  await closeRightSidebar(server, user);
+  await closeSidebarTab(user, '[data-testid="chat-members-tab"]');
+  await user.gone('body.is-right-column-shown');
 });

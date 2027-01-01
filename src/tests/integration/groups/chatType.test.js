@@ -1,4 +1,4 @@
-import {aliceWithContacts, closeRightSidebar, openDialog, openEditModal} from './setup';
+import {aliceWithContacts, closeSidebarTab, openDialog, openEditModal, SHARED_MEDIA_TAB} from './setup';
 
 it('manages channel visibility, username checks, collectibles, join requests and no-forwards', async() => {
   const {server, user, news} =
@@ -61,7 +61,8 @@ it('manages channel visibility, username checks, collectibles, join requests and
   expect(jrReq.params.enabled).toBe(true);
 
   // Switch back to Private -> confirms and calls deactivateAllUsernames
-  await closeRightSidebar(server, user);
+  await closeSidebarTab(user, SHARED_MEDIA_TAB);
+  await user.gone('body.is-right-column-shown');
   await openEditModal(user);
   await user.click('[data-testid="edit-peer-type"]');
   await user.see('[data-testid="chat-type-tab"][data-ready="true"]');
@@ -72,5 +73,6 @@ it('manages channel visibility, username checks, collectibles, join requests and
   await user.gone('.popup-peer');
   await user.gone('[data-testid="chat-type-tab"]');
   await server.request('channels.deactivateAllUsernames', (params) => params.channel.channel_id === news.id);
-  await closeRightSidebar(server, user);
+  await closeSidebarTab(user, SHARED_MEDIA_TAB);
+  await user.gone('body.is-right-column-shown');
 });

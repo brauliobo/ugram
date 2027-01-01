@@ -1,9 +1,10 @@
 import {
   aliceWithContacts,
-  closeRightSidebar,
+  closeSidebarTab,
   openDialog,
   openProfile,
-  pickMembers
+  pickMembers,
+  SHARED_MEDIA_TAB
 } from './setup';
 
 it('updates open channel subscriber count after adding members and sends invite links to missing invitees', async() => {
@@ -27,5 +28,9 @@ it('updates open channel subscriber count after adding members and sends invite 
   const inviteLinkMsg = await server.request('messages.sendMessage', (params) => params.peer.user_id === dave.id);
   expect(inviteLinkMsg.params.message).toMatch(/^https:\/\/t\.me\/\+/);
   await user.see('.chat.active .chat-info', '2 subscribers');
-  await closeRightSidebar(server, user);
+  await user.see('.toast');
+  await user.click('body');
+  await user.gone('.toast');
+  await closeSidebarTab(user, SHARED_MEDIA_TAB);
+  await user.gone('body.is-right-column-shown');
 });

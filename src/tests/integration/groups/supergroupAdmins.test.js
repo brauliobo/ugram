@@ -1,4 +1,4 @@
-import {aliceWithContacts, closeRightSidebar, openDialog, openEditModal} from './setup';
+import {aliceWithContacts, closeSidebarTab, openDialog, openEditModal, SHARED_MEDIA_TAB} from './setup';
 import {rights} from '../../telegramApi/world/groups';
 
 it('manages supergroup administrators, anti-spam, creator protection and admin errors', async() => {
@@ -68,5 +68,7 @@ it('manages supergroup administrators, anti-spam, creator protection and admin e
   await user.gone('[data-testid="user-permissions-tab"]');
   await user.see('.chat-administrators-container .chatlist-chat', 'Carol');
 
-  await closeRightSidebar(server, user);
+  await closeSidebarTab(user, '[data-testid="chat-administrators-tab"]');
+  await closeSidebarTab(user, SHARED_MEDIA_TAB);
+  await user.gone('body.is-right-column-shown');
 });
