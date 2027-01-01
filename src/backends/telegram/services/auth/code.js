@@ -85,7 +85,10 @@ export function createEmailRecoveryCodeStep(machine, emailPattern, error) {
 export async function submitCodeStep(machine, context, payload = {}, transitions) {
   const code = payload.code ?? '';
   if(machine.internal.isPasswordRecovery) {
+    const step = machine.currentStep;
     try {
+      await invokeTelegramManager('appAccountManager', 'checkRecoveryPassword', [code], context);
+      if(machine.currentStep !== step) return machine.currentStep;
       await invokeTelegramManager('passwordManager', 'confirmPasswordResetEmail', [code], context);
       return machine.setAuthenticated();
     } catch(error) {

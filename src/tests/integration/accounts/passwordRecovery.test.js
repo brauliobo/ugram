@@ -15,5 +15,6 @@ it('recovers a forgotten two-step password with the code sent by email', async()
   await user.type('[data-testid=auth-email-recover-code-input]', '123456');
 
   await seeChats(user);
-  expect(paramsOf(server, 'auth.recoverPassword').map(({code}) => code)).toEqual(['000000', '123456']);
+  expect(paramsOf(server, 'auth.checkRecoveryPassword').map(({code}) => code)).toEqual(['000000', '123456']);
+  expect(paramsOf(server, 'auth.recoverPassword').map(({code}) => code)).toEqual(['123456']);
 });

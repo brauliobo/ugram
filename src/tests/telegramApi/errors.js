@@ -96,6 +96,7 @@ const METHOD_ERRORS = {
     PASSWORD_EMPTY: 400,
     PASSWORD_RECOVERY_NA: 400
   },
+  'auth.checkRecoveryPassword': {CODE_INVALID: 400},
   'auth.recoverPassword': {
     CODE_EMPTY: 400,
     CODE_INVALID: 400,

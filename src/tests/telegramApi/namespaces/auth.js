@@ -154,6 +154,12 @@ export default {
     return {_: 'auth.passwordRecovery', email_pattern: password.email};
   },
 
+  'auth.checkRecoveryPassword'({code}, context) {
+    passwordOwner(context);
+    if(code !== context.session.recoveryCode) throw context.error('CODE_INVALID');
+    return true;
+  },
+
   'auth.recoverPassword'({code}, context) {
     const user = passwordOwner(context);
     if(code !== context.session.recoveryCode) {
