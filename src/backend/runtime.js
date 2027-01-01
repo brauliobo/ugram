@@ -2,16 +2,16 @@ import {BACKEND_CONTRACT, BACKEND_DOMAINS} from './contract/index';
 import {resolveProviderModel} from './model/checked.js';
 import {MODEL_CONTRACT} from './model/contract.js';
 import {FEATURE_MODEL} from './model/featureContracts.js';
-import {createAccountRef, readAccountRef} from './accountRef';
+import {readAccountRef} from './accountRef';
 import {
   getActiveProvider,
   getProvider,
-  getProviderFeatureSet,
-  onProviderChange
+  getProviderFeatureSet
 } from './registry';
 
 const providerViews = new WeakMap();
-const activeAccountRefs = new Map();
+const DEFAULT_ACCOUNT = Symbol('default');
+const ALL_ACCOUNTS = Symbol('all');
 
 const EMPTY_LIST = Object.freeze([]);
 const LOCKED_STORY = Object.freeze({cantPin: true, cantDelete: true});
@@ -58,9 +58,9 @@ function buildDomainService(providerId, domain, contract, featureSet, rawService
   return service;
 }
 
-function buildProviderView(provider, {accountNumber, all, ack}) {
+function buildProviderView(provider, {accountNumber, all}) {
   const featureSet = getProviderFeatureSet(provider);
-  const context = Object.freeze({accountNumber, all, ack});
+  const context = Object.freeze({accountNumber, all});
   const events = typeof provider.createEvents === 'function'
     ? provider.createEvents(context)
     : provider.events;
@@ -91,39 +91,26 @@ function buildProviderView(provider, {accountNumber, all, ack}) {
     });
   }
 
-  if(!ack) {
-    let cachedAck = null;
-    Object.defineProperty(view, 'acknowledged', {
-      enumerable: true,
-      get() {
-        if(!cachedAck) {
-          cachedAck = getProviderView(provider, {accountNumber, all, ack: true});
-        }
-        return cachedAck;
-      }
-    });
-  }
-
   return view;
 }
 
-function getProviderView(provider, {accountNumber, all = false, ack = false}) {
+function getProviderView(provider, {accountNumber, all = false}) {
   let byKey = providerViews.get(provider);
   if(!byKey) {
     byKey = new Map();
     providerViews.set(provider, byKey);
   }
-  const key = `${all ? 'all' : (accountNumber === undefined ? 'default' : accountNumber)}:${ack ? 1 : 0}`;
+  const key = all ? ALL_ACCOUNTS : accountNumber === undefined ? DEFAULT_ACCOUNT : accountNumber;
   let view = byKey.get(key);
   if(!view) {
-    view = buildProviderView(provider, {accountNumber, all, ack});
+    view = buildProviderView(provider, {accountNumber, all});
     byKey.set(key, view);
   }
   return view;
 }
 
-function getActiveView(ack = false) {
-  return getProviderView(getActiveProvider(), {accountNumber: undefined, all: false, ack});
+function getActiveView() {
+  return getProviderView(getActiveProvider(), {});
 }
 
 function forRef(ref) {
@@ -132,22 +119,11 @@ function forRef(ref) {
   if(!provider) {
     throw new Error(`Backend provider "${providerId}" is not registered`);
   }
-  return getProviderView(provider, {accountNumber: accountId, all, ack: false});
+  return getProviderView(provider, {accountNumber: accountId, all});
 }
 
 function forAccount(accountNumber) {
-  const providerId = getActiveProvider().id;
-  const cacheKey = `${providerId}:${accountNumber === undefined ? 'all' : accountNumber}`;
-  let ref = activeAccountRefs.get(cacheKey);
-  if(!ref) {
-    ref = createAccountRef({
-      providerId,
-      accountId: accountNumber,
-      all: accountNumber === undefined
-    });
-    activeAccountRefs.set(cacheKey, ref);
-  }
-  return forRef(ref);
+  return getProviderView(getActiveProvider(), {accountNumber, all: accountNumber === undefined});
 }
 
 export const backend = {
@@ -168,9 +144,6 @@ export const backend = {
   get constants() {
     return getActiveView().constants;
   },
-  get acknowledged() {
-    return getActiveView(true);
-  },
   get all() {
     return forAccount(undefined);
   }
@@ -184,9 +157,5 @@ for(const domain of BACKEND_DOMAINS) {
     }
   });
 }
-
-onProviderChange(() => {
-  activeAccountRefs.clear();
-});
 
 export default backend;

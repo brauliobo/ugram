@@ -123,13 +123,12 @@ export function invokeTelegramManager(managerName, methodName, args, context) {
     throw new Error(`Telegram transport invoker is not registered (called ${managerName}.${methodName})`);
   }
   const accountNumber = context.all ? undefined : (context.accountNumber ?? getCurrentAccount());
-  const ack = Boolean(context.ack);
   return telegramInvoker({
     name: managerName,
     method: methodName,
     args,
     accountNumber
-  }, ack);
+  });
 }
 
 export function createManagerService(bindings, context) {

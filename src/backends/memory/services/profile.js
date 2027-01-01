@@ -1,9 +1,9 @@
 import {buildService} from './helpers';
 
-export function createMemoryProfileService(store, _events, context) {
+export function createMemoryProfileService(store) {
   const peekFull = (peerId) => store.fullPeers.get(Number(peerId));
 
-  return buildService(context, {
+  return buildService({
     getFull: ({peerId} = {}) => peekFull(peerId),
     downloadAvatar: ({peerId}) => store.getPeer(peerId)?.avatar?.url ?? null
   }, {

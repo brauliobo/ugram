@@ -2,7 +2,7 @@ import {BACKEND_EVENTS} from '@backend/contract/events';
 import {buildService, subscribeByPeer} from './helpers';
 import {readMemoryHistory} from './readHistory';
 
-export function createMemoryDialogsService(store, events, context) {
+export function createMemoryDialogsService(store, events) {
   function patchFlags(peerId, patch) {
     const flags = {...store.dialogs.get(peerId).flags, ...patch};
     const dialog = store.ensureDialog(peerId, {flags});
@@ -10,7 +10,7 @@ export function createMemoryDialogsService(store, events, context) {
     return dialog;
   }
 
-  return buildService(context, {
+  return buildService({
     list: store.getDialogs,
     get: ({peerId}) => store.dialogs.get(peerId),
     getNext: ({currentPeerId, forward, folderId, visiblePeerIds}) => {

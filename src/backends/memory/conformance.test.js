@@ -514,12 +514,11 @@ describe('memory provider vertical slice & non-TL invariants', () => {
 
   it('supports core slice (session, users, peers, chats, dialogs, messages, profile, files) and events', async() => {
     const provider = createMemoryProvider({myId: 1});
-    const ctx = Object.freeze({accountNumber: 1, all: false, ack: false});
+    const ctx = Object.freeze({accountNumber: 1, all: false});
     const session = provider.createService('session', ctx);
     const peers = provider.createService('peers', ctx);
     const dialogs = provider.createService('dialogs', ctx);
     const messages = provider.createService('messages', ctx);
-    const messagesAck = provider.createService('messages', {accountNumber: 1, all: false, ack: true});
     const profile = provider.createService('profile', ctx);
     const files = provider.createService('files', ctx);
 
@@ -569,9 +568,7 @@ describe('memory provider vertical slice & non-TL invariants', () => {
     await messages.delete({peerId: 101, messageIds: [sent.id]});
     expect(messages.peek(101, sent.id)).toBeUndefined();
 
-    const ack = messagesAck.getHistory({peerId: 101});
-    expect(ack.cached).toBe(false);
-    const history = await ack.result;
+    const history = await messages.getHistory({peerId: 101});
     expect(history.messages.length).toBe(2);
 
     expect(receivedEvents).toContainEqual(['append', sent.id]);

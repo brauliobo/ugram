@@ -4,7 +4,7 @@ import {buildService} from './helpers';
 import {MEMORY_ENTITY_TYPES, deepFreeze, makeMemoryMessage} from '../entities';
 import {prepareAttachment} from './attachment';
 
-export function createMemoryMessagesService(store, events, context) {
+export function createMemoryMessagesService(store, events) {
   const canEdit = (msg) => msg?.entityType === MEMORY_ENTITY_TYPES.MESSAGE && msg.flags.outgoing;
   const getMessageByPeer = (peerId, mid) => store.messagesByPeer.get(peerId)?.get(mid);
 
@@ -21,7 +21,7 @@ export function createMemoryMessagesService(store, events, context) {
     }));
   }
 
-  return buildService(context, {
+  return buildService({
     getHistory: ({peerId, beforeId, afterId, aroundId, inclusive, oldestFirst, offsetDate, limit = 50}) => {
       const all = store.getOrderedMessages(peerId);
       const anchor = aroundId ?? afterId ?? beforeId;

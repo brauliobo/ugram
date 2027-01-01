@@ -2,8 +2,8 @@ import {BACKEND_EVENTS} from '@backend/contract/events';
 import {makeMemoryUser} from '../entities';
 import {buildService} from './helpers';
 
-export function createMemoryUsersService(store, events, context) {
-  return buildService(context, {
+export function createMemoryUsersService(store, events) {
+  return buildService({
     setOnline: (offline) => {
       const user = makeMemoryUser({...store.users.get(store.myId), status: offline ? 'offline' : 'online'});
       store.putUser(user);

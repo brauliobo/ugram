@@ -3,7 +3,7 @@ import {BACKEND_EVENTS} from '@backend/contract/events';
 import {ConnectionState} from '@backend/model';
 import {buildService} from './helpers';
 
-export function createMemorySessionService(store, events, context) {
+export function createMemorySessionService(store, events) {
   function setConnection(status) {
     const connection = Object.freeze({status, offline: status === ConnectionState.CLOSED});
     store.connection = connection;
@@ -22,7 +22,7 @@ export function createMemorySessionService(store, events, context) {
     reactionsPerMessage: 11
   });
 
-  return buildService(context, {
+  return buildService({
     start: () => setConnection(ConnectionState.CONNECTED),
     stop: () => setConnection(ConnectionState.CLOSED),
     logOut: store.auth.logOut,

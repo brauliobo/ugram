@@ -49,7 +49,7 @@ describe('backend contract & Telegram provider', () => {
     expect(backend.messages.nonExistentMethod).toBeUndefined();
   });
 
-  it('routes default, forAccount, acknowledged and all calls with identical worker payloads', async() => {
+  it('routes default, forAccount and all calls with identical worker payloads', async() => {
     const invokeSpy = vi.spyOn(MTProtoMessagePort.prototype, 'invoke').mockResolvedValue('ok');
 
     await backend.messages.get({peerId: 123, messageId: 456});
@@ -60,14 +60,6 @@ describe('backend contract & Telegram provider', () => {
       accountNumber: 1
     }, false);
 
-    await backend.acknowledged.messages.get({peerId: 123, messageId: 456});
-    expect(invokeSpy).toHaveBeenLastCalledWith('manager', {
-      name: 'appMessagesManager',
-      method: 'getMessageByPeer',
-      args: [123, 456],
-      accountNumber: 1
-    }, true);
-
     await backend.forAccount(3).peers.get(789);
     expect(invokeSpy).toHaveBeenLastCalledWith('manager', {
       name: 'appPeersManager',
@@ -75,14 +67,6 @@ describe('backend contract & Telegram provider', () => {
       args: [789],
       accountNumber: 3
     }, false);
-
-    await backend.forAccount(2).acknowledged.peers.get(789);
-    expect(invokeSpy).toHaveBeenLastCalledWith('manager', {
-      name: 'appPeersManager',
-      method: 'getPeer',
-      args: [789],
-      accountNumber: 2
-    }, true);
 
     await backend.all.session.stop();
     expect(invokeSpy).toHaveBeenLastCalledWith('manager', {
@@ -101,12 +85,15 @@ describe('backend contract & Telegram provider', () => {
     const first = backend.messages;
     const second = backend.messages;
     expect(first).toBe(second);
-    expect(createService).toHaveBeenCalledExactlyOnceWith('messages', {accountNumber: undefined, all: false, ack: false});
+    expect(createService).toHaveBeenCalledExactlyOnceWith('messages', {accountNumber: undefined, all: false});
 
     const acct2 = backend.forAccount(2).messages;
     expect(acct2).not.toBe(first);
     expect(createService).toHaveBeenCalledTimes(2);
-    expect(createService).toHaveBeenLastCalledWith('messages', {accountNumber: 2, all: false, ack: false});
+    expect(createService).toHaveBeenLastCalledWith('messages', {accountNumber: 2, all: false});
+    expect(backend.forAccount('default').messages).not.toBe(first);
+    expect(backend.forAccount('all')).not.toBe(backend.all);
+    expect(backend.forAccount('1')).not.toBe(backend.forAccount(1));
   });
 
   it('rejects missing core methods, declared feature methods and peeks', () => {
@@ -327,7 +314,7 @@ describe('backend contract & Telegram provider', () => {
     const service = createManagerService({
       withoutArgMapper: ['appPeersManager', 'getPeer', undefined, (res) => ({mapped: res.raw})],
       withArgMapper: ['appMessagesManager', 'getHistory', ({id}) => [id, 10], (res) => [res.raw]]
-    }, {accountNumber: 1, all: false, ack: false});
+    }, {accountNumber: 1, all: false});
 
     await expect(service.withoutArgMapper(42)).resolves.toEqual({mapped: 'value'});
     expect(invokeSpy).toHaveBeenNthCalledWith(1, 'manager', {

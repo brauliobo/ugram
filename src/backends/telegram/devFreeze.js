@@ -34,19 +34,12 @@ export function freezeForDev(value) {
   return Object.freeze(value);
 }
 
-export function freezeInvokeResultForDev(result, ack) {
+export function freezeInvokeResultForDev(result) {
   if(!result || typeof result !== 'object') {
     return result;
   }
   if(typeof result.then === 'function') {
     return result.then(freezeForDev);
-  }
-  if(ack && 'result' in result) {
-    const inner = result.result;
-    if(inner && typeof inner.then === 'function') {
-      return Object.assign({}, result, {result: inner.then(freezeForDev)});
-    }
-    return Object.assign({}, result, {result: freezeForDev(inner)});
   }
   return freezeForDev(result);
 }

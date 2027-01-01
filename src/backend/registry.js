@@ -4,7 +4,6 @@ import {validateModel} from './model/contract.js';
 
 const providers = new Map();
 const providerFeatureSets = new WeakMap();
-const changeListeners = new Set();
 let activeProviderId = null;
 
 export function normalizeProviderFeatures(features, providerId = 'unknown') {
@@ -38,12 +37,6 @@ export function getProviderFeatureSet(provider) {
     providerFeatureSets.set(provider, set);
   }
   return set;
-}
-
-function notifyProviderChange() {
-  for(const listener of changeListeners) {
-    listener();
-  }
 }
 
 export function validateProvider(provider) {
@@ -81,7 +74,7 @@ export function validateProvider(provider) {
     }
   }
 
-  const validationContext = Object.freeze({accountNumber: 1, all: false, ack: false});
+  const validationContext = Object.freeze({accountNumber: 1, all: false});
   const errors = [];
 
   for(const domain of BACKEND_DOMAINS) {
@@ -144,7 +137,6 @@ export function registerProvider(provider, {activate = false} = {}) {
   providers.set(provider.id, provider);
   if(activate) {
     activeProviderId = provider.id;
-    notifyProviderChange();
   }
   return provider;
 }
@@ -153,10 +145,7 @@ export function setActiveProvider(id) {
   if(!providers.has(id)) {
     throw new Error(`Backend provider "${id}" is not registered`);
   }
-  if(activeProviderId !== id) {
-    activeProviderId = id;
-    notifyProviderChange();
-  }
+  activeProviderId = id;
   return providers.get(id);
 }
 
@@ -183,7 +172,6 @@ export function unregisterProvider(id) {
   const removed = providers.delete(id);
   if(activeProviderId === id) {
     activeProviderId = null;
-    notifyProviderChange();
   }
   return removed;
 }
@@ -191,12 +179,4 @@ export function unregisterProvider(id) {
 export function resetProviders() {
   providers.clear();
   activeProviderId = null;
-  notifyProviderChange();
-}
-
-export function onProviderChange(listener) {
-  changeListeners.add(listener);
-  return () => {
-    changeListeners.delete(listener);
-  };
 }

@@ -7,10 +7,10 @@ export function createMemoryCacheReader(store) {
   };
 }
 
-export function createMemoryFilesService(store, _events, context) {
+export function createMemoryFilesService(store) {
   const getCacheContext = createMemoryCacheReader(store);
 
-  return buildService(context, {
+  return buildService({
     getMediaUrl: ({media} = {}) => getCacheContext(media).url,
     download: ({media, output} = {}) => (output === 'void' ? undefined : getCacheContext(media).url)
   });

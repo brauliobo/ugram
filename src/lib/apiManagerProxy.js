@@ -313,13 +313,13 @@ export class ApiManagerProxy extends MTProtoMessagePort {
    * A manager call of the backend. In development what the worker answers is frozen;
    * what the tab answers from its own mirrors stays theirs to update.
    */
-  invokeForBackend(payload, ack) {
-    const answer = ack ? undefined : this.answerFromTab(payload);
+  invokeForBackend(payload) {
+    const answer = this.answerFromTab(payload);
     if(answer !== undefined) {
       return answer;
     }
-    const result = super.invoke('manager', payload, ack);
-    return import.meta.env.PROD ? result : freezeInvokeResultForDev(result, ack);
+    const result = super.invoke('manager', payload, false);
+    return import.meta.env.PROD ? result : freezeInvokeResultForDev(result);
   }
 
   setAppConfig(appConfig) {
@@ -472,7 +472,7 @@ export function createTelegramHistorySource(proxy) {
 }
 
 const apiManagerProxy = new ApiManagerProxy();
-setTelegramInvoker((payload, ack) => apiManagerProxy.invokeForBackend(payload, ack));
+setTelegramInvoker((payload) => apiManagerProxy.invokeForBackend(payload));
 setTelegramProxy(apiManagerProxy);
 setHostProxy(apiManagerProxy);
 setHistorySource(createTelegramHistorySource(apiManagerProxy));

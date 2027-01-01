@@ -78,7 +78,7 @@ export function createMemoryProvider(options = {}) {
     entityTypes: MEMORY_ENTITY_TYPE_CHECKS,
     events: events.subscriptions,
     constants: Object.freeze({}),
-    createService(domain, context) {
+    createService(domain) {
       if(domain === 'auth') {
         return store.auth.service;
       }
@@ -86,7 +86,7 @@ export function createMemoryProvider(options = {}) {
       if(!factory) {
         throw new Error(`Memory provider does not support domain "${domain}"`);
       }
-      return factory(store, events, context);
+      return factory(store, events);
     },
     // Test / fixture helpers (never part of the UI backend contract)
     store,

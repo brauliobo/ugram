@@ -4,7 +4,7 @@ import {buildService} from './helpers';
 import {makeMemoryChat, makeMemoryParticipant} from '../entities';
 import {memoryPeerModel} from '../model/core';
 
-export function createMemoryChatsService(store, events, context) {
+export function createMemoryChatsService(store, events) {
   const getChat = (chatId) => store.chats.get(Math.abs(Number(chatId)));
 
   const addMembers = ({peerId, memberIds}) => {
@@ -28,7 +28,7 @@ export function createMemoryChatsService(store, events, context) {
     return missing;
   };
 
-  return buildService(context, {
+  return buildService({
     getParticipant: (peerId, memberPeerId) => {
       const participant = store.members.get(peerId).get(memberPeerId);
       if(!participant) throw new Error('Not a member');
