@@ -1,8 +1,5 @@
 /** Documented errors of the phone group-call methods (core.telegram.org/method/phone.*). */
 export const CALL_ERRORS = {
-  'account.changeAuthorizationSettings': {
-    HASH_INVALID: 400
-  },
   'phone.requestCall': {
     USER_PRIVACY_RESTRICTED: 403
   },

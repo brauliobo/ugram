@@ -26,6 +26,7 @@ export const BOT_ERRORS = {
     USER_ID_INVALID: 400
   },
   'messages.sendInlineBotResult': {
+    BOT_INLINE_DISABLED: 400,
     BOT_RESPONSE_TIMEOUT: 503,
     CHAT_WRITE_FORBIDDEN: 403,
     MEDIA_EMPTY: 400,
@@ -33,6 +34,7 @@ export const BOT_ERRORS = {
     PEER_ID_INVALID: 400,
     QUERY_ID_INVALID: 400,
     RESULT_ID_EMPTY: 400,
+    RESULT_ID_EXPIRED: 400,
     RESULT_ID_INVALID: 400
   },
   'messages.requestUrlAuth': {

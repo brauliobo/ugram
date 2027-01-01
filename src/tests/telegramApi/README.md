@@ -47,7 +47,8 @@ An unanswered method fails the test and prints its name and parameters. Add a ha
 
 ## Add a scenario
 
-One `*.test.js` per Vitest scenario or `*.spec.js` per browser scenario, one `boot` per file.
+One `*.test.js` with one `boot` per Vitest scenario, because its page lives as long as the file. A
+`*.spec.js` may hold related browser scenarios: each gets its own page.
 
 ```js
 import {chatWithBob, openChat, send} from './chat';

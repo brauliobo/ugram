@@ -45,5 +45,22 @@ export function checkHandlers(parser) {
       });
     }
   }
-  return {issues, count: handlers.size};
+  return {issues: issues.concat(duplicateErrorEntries(parser, methods)), count: handlers.size};
+}
+
+function duplicateErrorEntries(parser, methods) {
+  const dir = 'src/tests/telegramApi';
+  const entries = new Map();
+  const issues = [];
+  for(const file of readdirSync(join(ROOT, dir)).filter((file) => /^errors\w*\.js$/.test(file)).sort()) {
+    const path = join(dir, file);
+    walk(parseSource(readFileSync(join(ROOT, path), 'utf8'), path, parser), (node) => {
+      const method = node.type === 'ObjectProperty' && node.key.value;
+      if(!methods.has(method)) return;
+      const location = `${path}:${node.loc.start.line}`;
+      if(entries.has(method)) issues.push(`${location}: duplicate error table for ${method}. Extend ${entries.get(method)}.`);
+      entries.set(method, location);
+    });
+  }
+  return issues;
 }

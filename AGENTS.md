@@ -339,8 +339,8 @@ Pass multiple paths to include contract tests or browser scenarios. Run `pnpm li
 The coordinator runs `pnpm test` once at integration (contracts, Vitest, Playwright).
 The live account harness has a separate manual command, `pnpm run test:api`.
 
-Write one scenario and one boot per file in `src/tests/integration/*.test.js` or
-`e2e/integration/*.spec.js`. Use the real app against the schema-checked Telegram API mock.
+Write one scenario and one boot per file in `src/tests/integration/*.test.js`, or browser scenarios
+in `e2e/integration/*.spec.js`. Use the real app against the schema-checked Telegram API mock.
 Replace only the transport below `ApiManager`. Use stateful handlers with documented errors,
 no default answers or hand-made app entities. Exercise user actions, visible results and server
 requests. Wait for those events.

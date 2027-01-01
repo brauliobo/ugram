@@ -62,13 +62,14 @@ export default {
     };
   },
 
-  'account.changeAuthorizationSettings'({hash, encrypted_requests_disabled, call_requests_disabled}, {world, me, error}) {
+  'account.changeAuthorizationSettings'({pFlags, hash, encrypted_requests_disabled, call_requests_disabled}, {world, me, error}) {
     const account = accountSessions(world, me);
     const auth = account.authorizations.find((entry) => String(entry.hash) === String(hash));
     if(!auth) {
       throw error('HASH_INVALID');
     }
-    auth.pFlags = {...(auth.pFlags || {})};
+    auth.pFlags = {...auth.pFlags};
+    if(pFlags?.confirmed) delete auth.pFlags.unconfirmed;
     if(encrypted_requests_disabled !== undefined) {
       if(encrypted_requests_disabled) auth.pFlags.encrypted_requests_disabled = true;
       else delete auth.pFlags.encrypted_requests_disabled;
@@ -99,13 +100,6 @@ export default {
   'auth.resetAuthorizations'(params, {world, me}) {
     const account = accountSessions(world, me);
     account.authorizations = account.authorizations.filter((auth) => !!auth.pFlags?.current);
-    return true;
-  },
-
-  'account.changeAuthorizationSettings'({pFlags, hash}, {world, me, error}) {
-    const item = accountSessions(world, me).authorizations.find((auth) => String(auth.hash) === String(hash));
-    if(!item) throw error('HASH_INVALID');
-    if(pFlags.confirmed) delete item.pFlags.unconfirmed;
     return true;
   },
 

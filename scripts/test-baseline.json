@@ -1,47 +1,4 @@
 {
-  "e2e-electron/applicationRender.spec.js": {
-    "location": 1
-  },
-  "e2e-electron/electronDevWrapper.spec.js": {
-    "location": 1,
-    "sourceText": 1,
-    "timer": 4
-  },
-  "e2e-electron/emoticonsMediaIntegration.spec.js": {
-    "location": 1
-  },
-  "e2e-electron/finalVdomCallers.spec.js": {
-    "location": 1
-  },
-  "e2e-electron/forwardShareModal.spec.js": {
-    "location": 1
-  },
-  "e2e-electron/messageMediaGeometry.spec.js": {
-    "location": 1
-  },
-  "e2e-electron/residualCompatibility.spec.js": {
-    "location": 1
-  },
-  "e2e-electron/richTextHotReload.spec.js": {
-    "location": 1
-  },
-  "e2e-electron/sharedContentMedia.spec.js": {
-    "location": 1
-  },
-  "e2e-electron/shellGeometryRegression.spec.js": {
-    "location": 1
-  },
-  "e2e-electron/sidebarCompatibilityVue.spec.js": {
-    "location": 1
-  },
-  "e2e-electron/storySidebarNative.spec.js": {
-    "location": 1
-  },
-  "e2e-electron/windowControls.spec.js": {
-    "location": 1,
-    "sourceText": 2,
-    "timer": 1
-  },
   "e2e/activeSessionsVue.spec.js": {
     "location": 1
   },
@@ -51,42 +8,10 @@
   "e2e/aiEditorVue.spec.js": {
     "location": 1
   },
-  "e2e/anonymizedAppUiUx.spec.js": {
-    "location": 1,
-    "timer": 15,
-    "fakeService": 1
-  },
-  "e2e/appSettingsContractVue.spec.js": {
-    "location": 1
-  },
-  "e2e/appStateContractVue.spec.js": {
-    "location": 1
-  },
-  "e2e/authenticatedForwardShareModal.spec.js": {
-    "location": 1
-  },
-  "e2e/authenticatedMacosShell.spec.js": {
-    "location": 1
-  },
-  "e2e/authenticatedSpeakersAndCamera.spec.js": {
-    "location": 1
-  },
   "e2e/authenticatedStickersAndEmoji.spec.js": {
     "location": 1
   },
   "e2e/authenticatedUgramSettings.spec.js": {
-    "location": 1
-  },
-  "e2e/authenticatedWebPagePreview.spec.js": {
-    "location": 1
-  },
-  "e2e/callSettingsVue.spec.js": {
-    "location": 1
-  },
-  "e2e/callsTabVue.spec.js": {
-    "location": 1
-  },
-  "e2e/chatComposerVue.spec.js": {
     "location": 1
   },
   "e2e/chatDiscussionVue.spec.js": {
@@ -95,18 +20,10 @@
   "e2e/chatReactionsVue.spec.js": {
     "location": 1
   },
-  "e2e/chatSelection.spec.js": {
-    "location": 1,
-    "fakeService": 2,
-    "timer": 3
-  },
   "e2e/chatTopbarVue.spec.js": {
     "location": 1
   },
   "e2e/chatTranslationVue.spec.js": {
-    "location": 1
-  },
-  "e2e/chatTypography.spec.js": {
     "location": 1
   },
   "e2e/checklistBubbleVue.spec.js": {
@@ -127,35 +44,11 @@
   "e2e/emoticonsDropdownVue.spec.js": {
     "location": 1
   },
-  "e2e/forwardShareModal.spec.js": {
-    "location": 1
-  },
-  "e2e/genericPopupsVue.spec.js": {
-    "location": 1
-  },
   "e2e/groupStickersVue.spec.js": {
-    "location": 1
-  },
-  "e2e/identityGeometry.spec.js": {
     "location": 1
   },
   "e2e/inputFieldMessageAiVue.spec.js": {
     "location": 1
-  },
-  "e2e/integration/accounts/multiAccount.spec.js": {
-    "extraBoot": 4
-  },
-  "e2e/integration/host/passcode.spec.js": {
-    "extraBoot": 1
-  },
-  "e2e/integration/liveStream.spec.js": {
-    "extraBoot": 1
-  },
-  "e2e/integration/start.spec.js": {
-    "extraBoot": 1
-  },
-  "e2e/integration/stories/myStories.spec.js": {
-    "extraBoot": 1
   },
   "e2e/lottieColorReplacements.spec.js": {
     "location": 1,
@@ -173,15 +66,6 @@
   "e2e/lottieRender.spec.js": {
     "location": 1
   },
-  "e2e/macosShellVue.spec.js": {
-    "location": 1
-  },
-  "e2e/messageGeometry.spec.js": {
-    "location": 1
-  },
-  "e2e/microphoneLevelMeterVue.spec.js": {
-    "location": 1
-  },
   "e2e/newChannelVue.spec.js": {
     "location": 1
   },
@@ -194,17 +78,7 @@
   "e2e/passkeysVue.spec.js": {
     "location": 1
   },
-  "e2e/pickUserVue.spec.js": {
-    "location": 1,
-    "timer": 1
-  },
-  "e2e/popupBatch2Vue.spec.js": {
-    "location": 1
-  },
   "e2e/privacyFeatureFlowsVue.spec.js": {
-    "location": 1
-  },
-  "e2e/privateSearchVue.spec.js": {
     "location": 1
   },
   "e2e/quickReactionVue.spec.js": {
@@ -213,25 +87,10 @@
   "e2e/reactedListVue.spec.js": {
     "location": 1
   },
-  "e2e/residualCompatibility.spec.js": {
-    "location": 1
-  },
-  "e2e/richTextHotReload.spec.js": {
-    "location": 1
-  },
-  "e2e/savedAvatarVue.spec.js": {
-    "location": 1
-  },
   "e2e/sessionAvatarVue.spec.js": {
     "location": 1
   },
-  "e2e/sharedContentMedia.spec.js": {
-    "location": 1
-  },
   "e2e/sidebarLockButtonVue.spec.js": {
-    "location": 1
-  },
-  "e2e/speakersAndCameraVue.spec.js": {
     "location": 1
   },
   "e2e/stickersAndEmojiVue.spec.js": {
@@ -240,19 +99,7 @@
   "e2e/stickersVue.spec.js": {
     "location": 1
   },
-  "e2e/storySidebarNative.spec.js": {
-    "location": 1
-  },
-  "e2e/topbarCallVue.spec.js": {
-    "location": 1
-  },
   "e2e/twoFactorAuthVue.spec.js": {
-    "location": 1
-  },
-  "e2e/typography.spec.js": {
-    "location": 1
-  },
-  "e2e/ugramControlPlane.spec.js": {
     "location": 1
   },
   "e2e/ugramSettingsHarness.spec.js": {
@@ -261,67 +108,6 @@
   "e2e/videoRecordingPanelVue.spec.js": {
     "location": 1,
     "timer": 1
-  },
-  "e2e/vueCoexistence.spec.js": {
-    "location": 1
-  },
-  "electron/automationEngine.test.js": {
-    "location": 1,
-    "sourceText": 1
-  },
-  "electron/desktopCore.test.js": {
-    "location": 1,
-    "timer": 1,
-    "sourceText": 4
-  },
-  "electron/devControl.test.js": {
-    "location": 1,
-    "sourceText": 5
-  },
-  "electron/displayBackend.test.js": {
-    "location": 1
-  },
-  "electron/multimodalShell.test.js": {
-    "location": 1,
-    "sourceText": 1
-  },
-  "electron/nativeDownloads.test.js": {
-    "location": 1,
-    "sourceText": 4
-  },
-  "electron/pipWindow.test.js": {
-    "location": 1
-  },
-  "electron/popoutWindows.test.js": {
-    "location": 1
-  },
-  "electron/preload.test.js": {
-    "location": 1,
-    "sourceText": 1
-  },
-  "electron/proxyManager.test.js": {
-    "location": 1,
-    "sourceText": 1
-  },
-  "electron/shareBridge.test.js": {
-    "location": 1
-  },
-  "electron/spellcheck.test.js": {
-    "location": 1,
-    "sourceText": 1
-  },
-  "electron/systemLocale.test.js": {
-    "location": 1
-  },
-  "electron/trayManager.test.js": {
-    "location": 1,
-    "sourceText": 1
-  },
-  "electron/videoTranscoder.test.js": {
-    "location": 1
-  },
-  "electron/windowShell.test.js": {
-    "location": 1
   },
   "scripts/electron-dev.test.mjs": {
     "location": 1
@@ -341,71 +127,12 @@
     "location": 1,
     "sourceText": 1
   },
-  "src/backends/telegram/model/core.test.js": {
-    "location": 1
-  },
-  "src/backends/telegram/model/docs.test.js": {
-    "location": 1,
-    "sourceText": 1
-  },
-  "src/backends/telegram/model/domains.test.js": {
-    "location": 1
-  },
-  "src/backends/telegram/model/input.test.js": {
-    "location": 1
-  },
-  "src/backends/telegram/model/kindDefaults.test.js": {
-    "location": 1
-  },
-  "src/backends/telegram/model/w5a.test.js": {
-    "location": 1
-  },
-  "src/backends/telegram/model/w5b.test.js": {
-    "location": 1
-  },
-  "src/backends/telegram/model/w6.test.js": {
-    "location": 1
-  },
-  "src/backends/telegram/model/w7.test.js": {
-    "location": 1
-  },
   "src/backends/telegram/rights.test.js": {
     "location": 1,
     "sourceText": 1
   },
   "src/backends/telegram/storage/recordCodec.test.js": {
     "location": 1
-  },
-  "src/components/archiveDialog/archiveDialogVueBoundary.test.js": {
-    "location": 1,
-    "sourceText": 1
-  },
-  "src/components/autonomousDialogList/localDialogsPage.test.js": {
-    "location": 1
-  },
-  "src/components/call/callCameraSectionController.test.js": {
-    "location": 1,
-    "moduleMock": 1
-  },
-  "src/components/call/topbarBoundary.test.js": {
-    "location": 1,
-    "sourceText": 1
-  },
-  "src/components/call/topbarModel.test.js": {
-    "location": 1
-  },
-  "src/components/call/vaporBoundary.test.js": {
-    "location": 1,
-    "sourceText": 1
-  },
-  "src/components/chat/ChatComposerControls.test.js": {
-    "location": 1,
-    "moduleMock": 3
-  },
-  "src/components/chat/bubbleParts/nativeBubbleParts.test.js": {
-    "location": 1,
-    "moduleMock": 5,
-    "fakeService": 1
   },
   "src/components/chat/bubbleParts/pollMessageContent/pollMessageContentNative.test.js": {
     "location": 1,
@@ -415,65 +142,25 @@
   "src/components/chat/bubbleStateControllers.test.js": {
     "location": 1
   },
-  "src/components/chat/bubbles/bubbleLayoutNativeBoundary.test.js": {
-    "location": 1,
-    "sourceText": 1
-  },
   "src/components/chat/bubbles/bubblesModelBranches.test.js": {
     "location": 1
   },
   "src/components/chat/bubbles/chatBackground.test.js": {
     "location": 1
   },
-  "src/components/chat/bubbles/chatBackgroundNativeBoundary.test.js": {
-    "location": 1,
-    "sourceText": 2
-  },
-  "src/components/chat/bubbles/fakeBubblesNativeBoundary.test.js": {
-    "location": 1,
-    "sourceText": 1
-  },
-  "src/components/chat/bubbles/nativeRenderOwnershipBoundary.test.js": {
-    "location": 1,
-    "sourceText": 5
-  },
   "src/components/chat/bubbles/richMessage.test.js": {
     "location": 1,
     "fakeService": 2,
     "moduleMock": 11
   },
-  "src/components/chat/bubbles/serviceNativeBoundary.test.js": {
-    "location": 1,
-    "sourceText": 1
-  },
   "src/components/chat/chatChrome.test.js": {
     "location": 1
-  },
-  "src/components/chat/chatCompatibilityBoundary.test.js": {
-    "location": 1,
-    "sourceText": 2
-  },
-  "src/components/chat/chatComposerVueBoundary.test.js": {
-    "location": 1,
-    "sourceText": 2
-  },
-  "src/components/chat/chatNativeBoundary.test.js": {
-    "location": 1,
-    "sourceText": 1
   },
   "src/components/chat/composerAiEditorModel.test.js": {
     "location": 1
   },
   "src/components/chat/contextMenuDeleteOptionText.test.js": {
     "location": 1
-  },
-  "src/components/chat/contextMenuVueBoundary.test.js": {
-    "location": 1,
-    "sourceText": 1
-  },
-  "src/components/chat/coreBubblesVueBoundary.test.js": {
-    "location": 1,
-    "sourceText": 4
   },
   "src/components/chat/history/chatHistoryModal.test.js": {
     "location": 1,
@@ -484,19 +171,8 @@
   "src/components/chat/inputState/aiEditorButtonController.test.js": {
     "location": 1
   },
-  "src/components/chat/inputState/index.test.js": {
-    "location": 1
-  },
   "src/components/chat/localHistory.test.js": {
     "location": 1
-  },
-  "src/components/chat/n2DiscriminatorParity.test.js": {
-    "location": 1
-  },
-  "src/components/chat/paidMessagesInterceptor.test.js": {
-    "location": 1,
-    "moduleMock": 13,
-    "fakeService": 1
   },
   "src/components/chat/pendingUndoableMessage.test.js": {
     "location": 1,
@@ -508,62 +184,8 @@
   "src/components/chat/requestHistoryPaint.test.js": {
     "location": 1
   },
-  "src/components/chat/similarChannelsNative.test.js": {
-    "location": 1,
-    "sourceText": 2
-  },
-  "src/components/chat/suggestPostPopup/vueBoundary.test.js": {
-    "location": 1,
-    "sourceText": 1
-  },
-  "src/components/chat/topbarGroupCall/vaporBoundary.test.js": {
-    "location": 1,
-    "sourceText": 1
-  },
-  "src/components/chat/topbarLive/vaporBoundary.test.js": {
-    "location": 1,
-    "moduleMock": 4,
-    "sourceText": 1
-  },
-  "src/components/chat/topbarPlate.test.js": {
-    "location": 1,
-    "moduleMock": 2
-  },
-  "src/components/chat/topbarSearchBoundary.test.js": {
-    "location": 1,
-    "sourceText": 1
-  },
-  "src/components/chat/topbarShellModel.test.js": {
-    "location": 1
-  },
-  "src/components/chat/topbarSponsoredBoundary.test.js": {
-    "location": 1,
-    "sourceText": 1
-  },
-  "src/components/chat/topbarVueBoundary.test.js": {
-    "location": 1,
-    "sourceText": 4
-  },
   "src/components/chat/translationModel.test.js": {
     "location": 1
-  },
-  "src/components/chat/w2bModelAndMutations.test.js": {
-    "location": 1
-  },
-  "src/components/chat/w2bReviewFixes.test.js": {
-    "location": 1,
-    "fakeService": 3
-  },
-  "src/components/communities/communityDialogVaporBoundary.test.js": {
-    "location": 1,
-    "sourceText": 1
-  },
-  "src/components/confettiController.test.js": {
-    "location": 1
-  },
-  "src/components/dialogListCompatibilityVueBoundary.test.js": {
-    "location": 1,
-    "sourceText": 1
   },
   "src/components/dotRendererCore.test.js": {
     "location": 1
@@ -574,20 +196,8 @@
   "src/components/emoticonsDropdown/emoticonsDropdownController.test.js": {
     "location": 1
   },
-  "src/components/emoticonsDropdown/emoticonsDropdownVueBoundary.test.js": {
-    "location": 1,
-    "sourceText": 4
-  },
   "src/components/emoticonsDropdown/emoticonsSearchController.test.js": {
     "location": 1
-  },
-  "src/components/forumTab/communityForumVaporBoundary.test.js": {
-    "location": 1,
-    "sourceText": 1
-  },
-  "src/components/groupCall/vaporBoundary.test.js": {
-    "location": 1,
-    "sourceText": 1
   },
   "src/components/mediaEditor/canvas/sceneController.test.js": {
     "location": 1,
@@ -605,10 +215,6 @@
     "moduleMock": 4,
     "fakeService": 2
   },
-  "src/components/mediaEditor/sourceBoundary.test.js": {
-    "location": 1,
-    "sourceText": 1
-  },
   "src/components/mediaEditor/state.test.js": {
     "location": 1
   },
@@ -616,228 +222,38 @@
     "location": 1,
     "moduleMock": 1
   },
-  "src/components/mediaViewer/profileDetailViewerBoundary.test.js": {
-    "location": 1,
-    "sourceText": 1
-  },
   "src/components/mediaViewer/profileDetailViewerController.test.js": {
     "location": 1,
     "moduleMock": 3,
     "fakeService": 6,
     "timer": 5
   },
-  "src/components/mediaViewer/storyboard.test.js": {
-    "location": 1
-  },
   "src/components/passcodeLock/passcodeLockScreenModel.test.js": {
-    "location": 1
-  },
-  "src/components/passcodeLock/passwordMonkey.test.js": {
-    "location": 1,
-    "moduleMock": 1
-  },
-  "src/components/playbackSpeedPolicy.test.js": {
     "location": 1
   },
   "src/components/popups/aiEditorPopup/model.test.js": {
     "location": 1
   },
-  "src/components/popups/aiEditorPopup/sourceBoundary.test.js": {
-    "location": 1,
-    "sourceText": 6
-  },
-  "src/components/popups/birthdayVueBoundary.test.js": {
-    "location": 1,
-    "sourceText": 2
-  },
-  "src/components/popups/boostsViaGiftsVueBoundary.test.js": {
-    "location": 1,
-    "sourceText": 1
-  },
-  "src/components/popups/chatPreviewVueBoundary.test.js": {
-    "location": 1,
-    "sourceText": 1
-  },
-  "src/components/popups/checklistVueBoundary.test.js": {
-    "location": 1,
-    "sourceText": 1
-  },
-  "src/components/popups/chooseStoryVueBoundary.test.js": {
-    "location": 1,
-    "sourceText": 1
-  },
   "src/components/popups/createPoll/model.test.js": {
     "location": 1
-  },
-  "src/components/popups/createPoll/vueBoundary.test.js": {
-    "location": 1,
-    "sourceText": 2
-  },
-  "src/components/popups/emailSetupVueBoundary.test.js": {
-    "location": 1,
-    "sourceText": 2
   },
   "src/components/popups/exportData/exportDataController.test.js": {
     "location": 1,
     "moduleMock": 1,
     "fakeService": 3
   },
-  "src/components/popups/featureDetailsVueBoundary.test.js": {
-    "location": 1,
-    "sourceText": 2
-  },
-  "src/components/popups/forwardPickerController.test.js": {
-    "location": 1,
-    "fakeService": 3,
-    "moduleMock": 1
-  },
-  "src/components/popups/genericPopupsVueBoundary.test.js": {
-    "location": 1,
-    "sourceText": 1
-  },
-  "src/components/popups/giftLinkVueBoundary.test.js": {
-    "location": 1,
-    "sourceText": 1
-  },
-  "src/components/popups/miscPopupVueBoundary.test.js": {
-    "location": 1,
-    "sourceText": 2
-  },
-  "src/components/popups/passkeyVueBoundary.test.js": {
-    "location": 1,
-    "sourceText": 2
-  },
-  "src/components/popups/paymentCardConfirmationVueBoundary.test.js": {
-    "location": 1,
-    "sourceText": 2
-  },
-  "src/components/popups/paymentCardShippingVueBoundary.test.js": {
-    "location": 1,
-    "sourceText": 10
-  },
-  "src/components/popups/paymentMethodsVueBoundary.test.js": {
-    "location": 1,
-    "sourceText": 2
-  },
-  "src/components/popups/paymentShippingMethodsVueBoundary.test.js": {
-    "location": 1,
-    "sourceText": 2
-  },
-  "src/components/popups/paymentVerificationVueBoundary.test.js": {
-    "location": 1,
-    "sourceText": 2
-  },
-  "src/components/popups/paymentVueBoundary.test.js": {
-    "location": 1,
-    "sourceText": 1
-  },
-  "src/components/popups/pickUserModel.test.js": {
-    "location": 1
-  },
-  "src/components/popups/pickUserVueBoundary.test.js": {
-    "location": 1,
-    "sourceText": 2
-  },
-  "src/components/popups/popupBatch2Model.test.js": {
-    "location": 1
-  },
-  "src/components/popups/popupBatch2VueBoundary.test.js": {
-    "location": 1,
-    "sourceText": 1
-  },
-  "src/components/popups/popupPayloads.test.js": {
-    "location": 1
-  },
   "src/components/popups/reactedListModel.test.js": {
     "location": 1
-  },
-  "src/components/popups/sendGiftVueBoundary.test.js": {
-    "location": 1,
-    "sourceText": 2
-  },
-  "src/components/popups/starGiftChooseWearVueBoundary.test.js": {
-    "location": 1,
-    "sourceText": 1
-  },
-  "src/components/popups/starGiftUpgradePriceVueBoundary.test.js": {
-    "location": 1,
-    "sourceText": 2
-  },
-  "src/components/popups/starGiftValueVueBoundary.test.js": {
-    "location": 1,
-    "sourceText": 2
-  },
-  "src/components/popups/starsPayVueBoundary.test.js": {
-    "location": 1,
-    "sourceText": 2
-  },
-  "src/components/popups/starsRatingVueBoundary.test.js": {
-    "location": 1,
-    "sourceText": 2
-  },
-  "src/components/popups/starsVueBoundary.test.js": {
-    "location": 1,
-    "sourceText": 2
   },
   "src/components/popups/translate/translatePopupController.test.js": {
     "location": 1,
     "fakeService": 3,
     "moduleMock": 2
   },
-  "src/components/popups/translate/translatePopupVueBoundary.test.js": {
-    "location": 1,
-    "sourceText": 1
-  },
-  "src/components/popups/vuePopupLifecycle.test.js": {
-    "location": 1,
-    "moduleMock": 2
-  },
-  "src/components/popups/webAppPermissionVueBoundary.test.js": {
-    "location": 1,
-    "sourceText": 1
-  },
-  "src/components/popups/webAppPreparedMessageVueBoundary.test.js": {
-    "location": 1,
-    "sourceText": 1
-  },
-  "src/components/profile/peerProfileVueBoundary.test.js": {
-    "location": 1,
-    "sourceText": 2
-  },
-  "src/components/residualCompatibilityBoundary.test.js": {
-    "location": 1,
-    "sourceText": 1
-  },
-  "src/components/residualCompatibilityElements.test.js": {
-    "location": 1,
-    "moduleMock": 6
-  },
-  "src/components/rtmp/rtmpVaporBoundary.test.js": {
-    "location": 1,
-    "sourceText": 1
-  },
-  "src/components/sharedContentMediaNative.test.js": {
-    "location": 1,
-    "moduleMock": 1,
-    "sourceText": 1
-  },
-  "src/components/sharedPrimitivesVueBoundary.test.js": {
-    "location": 1,
-    "sourceText": 1,
-    "timer": 1
-  },
   "src/components/sidebarLeft/newAuthorizationController.test.js": {
     "location": 1,
     "moduleMock": 1,
     "fakeService": 3
-  },
-  "src/components/sidebarLeft/sidebarAuxiliaryVaporBoundary.test.js": {
-    "location": 1,
-    "sourceText": 2
-  },
-  "src/components/sidebarLeft/sidebarCompatibilityVaporBoundary.test.js": {
-    "location": 1,
-    "sourceText": 1
   },
   "src/components/sidebarLeft/tabs/blockedUsersController.test.js": {
     "location": 1
@@ -850,27 +266,6 @@
     "sourceText": 6
   },
   "src/components/sidebarRight/tabs/emoticonsSearchRoutes.test.js": {
-    "location": 1
-  },
-  "src/components/sidebarRight/tabs/sidebarRightNativeBoundary.test.js": {
-    "location": 1,
-    "sourceText": 1
-  },
-  "src/components/sidebarRight/tabs/statisticsCharts.test.js": {
-    "location": 1
-  },
-  "src/components/sparkles.test.js": {
-    "location": 1
-  },
-  "src/components/stargifts/stargiftsVueBoundary.test.js": {
-    "location": 1,
-    "sourceText": 2
-  },
-  "src/components/stories/storyViewerVaporBoundary.test.js": {
-    "location": 1,
-    "sourceText": 2
-  },
-  "src/components/tabs.test.js": {
     "location": 1
   },
   "src/components/vueTabs/CreationAvatarEditor.test.js": {
@@ -887,10 +282,6 @@
   "src/components/vueTabs/activeSessionsModel.test.js": {
     "location": 1
   },
-  "src/components/vueTabs/activeSessionsVueBoundary.test.js": {
-    "location": 1,
-    "sourceText": 3
-  },
   "src/components/vueTabs/activeWebSessionsController.test.js": {
     "location": 1,
     "fakeService": 2
@@ -903,15 +294,7 @@
     "location": 1,
     "sourceText": 3
   },
-  "src/components/vueTabs/chatAutomationVueBoundary.test.js": {
-    "location": 1,
-    "sourceText": 2
-  },
   "src/components/vueTabs/chatDiscussionModel.test.js": {
-    "location": 1,
-    "fakeService": 2
-  },
-  "src/components/vueTabs/chatFoldersModel.test.js": {
     "location": 1,
     "fakeService": 2
   },
@@ -919,28 +302,8 @@
     "location": 1,
     "sourceText": 1
   },
-  "src/components/vueTabs/communityManagementVueBoundary.test.js": {
-    "location": 1,
-    "sourceText": 1
-  },
-  "src/components/vueTabs/communitySidebarVaporBoundary.test.js": {
-    "location": 1,
-    "sourceText": 1
-  },
-  "src/components/vueTabs/creationTabsVueBoundary.test.js": {
-    "location": 1,
-    "sourceText": 2
-  },
-  "src/components/vueTabs/dataStorageVaporBoundary.test.js": {
-    "location": 1,
-    "sourceText": 1
-  },
   "src/components/vueTabs/directMessagesModel.test.js": {
     "location": 1
-  },
-  "src/components/vueTabs/editBotVueBoundary.test.js": {
-    "location": 1,
-    "sourceText": 1
   },
   "src/components/vueTabs/editChatLocationModel.test.js": {
     "location": 1,
@@ -950,18 +313,6 @@
     "location": 1,
     "fakeService": 2
   },
-  "src/components/vueTabs/editContactVueBoundary.test.js": {
-    "location": 1,
-    "sourceText": 1
-  },
-  "src/components/vueTabs/editFolderModel.test.js": {
-    "location": 1,
-    "fakeService": 2
-  },
-  "src/components/vueTabs/editProfileVueBoundary.test.js": {
-    "location": 1,
-    "sourceText": 2
-  },
   "src/components/vueTabs/emailSetupModel.test.js": {
     "location": 1,
     "fakeService": 2
@@ -969,20 +320,12 @@
   "src/components/vueTabs/gifsModel.test.js": {
     "location": 1
   },
-  "src/components/vueTabs/groupPermissionsVueBoundary.test.js": {
-    "location": 1,
-    "sourceText": 2
-  },
   "src/components/vueTabs/groupStickersModel.test.js": {
     "location": 1,
     "fakeService": 2
   },
   "src/components/vueTabs/groupStickersNavigation.test.js": {
     "location": 1
-  },
-  "src/components/vueTabs/membersVueBoundary.test.js": {
-    "location": 1,
-    "sourceText": 2
   },
   "src/components/vueTabs/newChannelModel.test.js": {
     "location": 1,
@@ -996,81 +339,17 @@
     "location": 1,
     "fakeService": 3
   },
-  "src/components/vueTabs/passcodeVueBoundary.test.js": {
-    "location": 1,
-    "sourceText": 2,
-    "moduleMock": 2
-  },
-  "src/components/vueTabs/passkeysBoundary.test.js": {
-    "location": 1,
-    "sourceText": 1
-  },
   "src/components/vueTabs/passkeysController.test.js": {
     "location": 1,
     "fakeService": 4
   },
-  "src/components/vueTabs/peerSelectorController.test.js": {
-    "location": 1,
-    "fakeService": 2
-  },
-  "src/components/vueTabs/privacyFeatureFlowsVueBoundary.test.js": {
-    "location": 1,
-    "sourceText": 2
-  },
-  "src/components/vueTabs/privacyProfilePhotoQuickReactionVueBoundary.test.js": {
-    "location": 1,
-    "sourceText": 2
-  },
-  "src/components/vueTabs/privateSearchModel.test.js": {
-    "location": 1,
-    "fakeService": 5
-  },
-  "src/components/vueTabs/privateSearchVueBoundary.test.js": {
-    "location": 1,
-    "sourceText": 1
-  },
   "src/components/vueTabs/quickReactionModel.test.js": {
     "location": 1
-  },
-  "src/components/vueTabs/routeBridgeVaporBoundary.test.js": {
-    "location": 1,
-    "sourceText": 12
-  },
-  "src/components/vueTabs/scaffoldVueTab.test.js": {
-    "location": 1,
-    "moduleMock": 2
   },
   "src/components/vueTabs/sessionAvatarController.test.js": {
     "location": 1,
     "moduleMock": 3,
     "fakeService": 2
-  },
-  "src/components/vueTabs/sessionAvatarVueBoundary.test.js": {
-    "location": 1,
-    "sourceText": 1
-  },
-  "src/components/vueTabs/settingsVaporBoundary.test.js": {
-    "location": 1,
-    "sourceText": 5
-  },
-  "src/components/vueTabs/sharedFolderModel.test.js": {
-    "location": 1,
-    "fakeService": 2
-  },
-  "src/components/vueTabs/sharedFolderVueBoundary.test.js": {
-    "location": 1,
-    "sourceText": 1
-  },
-  "src/components/vueTabs/speakersAndCameraController.test.js": {
-    "location": 1,
-    "fakeService": 6
-  },
-  "src/components/vueTabs/speakersAndCameraModel.test.js": {
-    "location": 1
-  },
-  "src/components/vueTabs/speakersAndCameraVueBoundary.test.js": {
-    "location": 1,
-    "sourceText": 3
   },
   "src/components/vueTabs/stickerControllers.test.js": {
     "location": 1,
@@ -1081,10 +360,6 @@
   },
   "src/components/vueTabs/stickersModel.test.js": {
     "location": 1
-  },
-  "src/components/vueTabs/stickersVueBoundary.test.js": {
-    "location": 1,
-    "sourceText": 2
   },
   "src/components/vueTabs/storageQuotaModel.test.js": {
     "location": 1
@@ -1101,58 +376,15 @@
   "src/components/wrappers/stickerThumbState.test.js": {
     "location": 1
   },
-  "src/components/wrappers/webPage.test.js": {
-    "location": 1,
-    "moduleMock": 1
-  },
-  "src/environment/webpSupport.test.js": {
-    "location": 1
-  },
-  "src/helpers/fromLocalThenFetch.test.js": {
-    "location": 1
-  },
-  "src/helpers/instanceRegistry.test.js": {
-    "location": 1
-  },
-  "src/helpers/object/reconcileValue.test.js": {
-    "location": 1
-  },
-  "src/helpers/observableSnapshot.test.js": {
-    "location": 1
-  },
   "src/hooks/usePeerTranslation.test.js": {
     "location": 1,
     "moduleMock": 2,
     "sourceText": 1
   },
-  "src/lib/appManagers/utils/cacheThenRevalidate.test.js": {
-    "location": 1
-  },
-  "src/lib/appManagers/utils/limits/readAppConfigLimit.test.js": {
-    "location": 1
-  },
-  "src/lib/calls/callControllersSplit.test.js": {
-    "location": 1,
-    "fakeService": 1,
-    "moduleMock": 3
-  },
-  "src/lib/calls/callSignalingCharacterization.test.js": {
-    "location": 1,
-    "fakeService": 1,
-    "moduleMock": 2,
-    "timer": 1
-  },
   "src/lib/calls/callsContractFakeProvider.test.js": {
     "location": 1,
     "moduleMock": 2,
     "fakeService": 1
-  },
-  "src/lib/desktopShortcuts.test.js": {
-    "location": 1
-  },
-  "src/lib/mediaPlayer/mediaPlayerVueBoundary.test.js": {
-    "location": 1,
-    "sourceText": 1
   },
   "src/lib/mediaPlayer/qualityLevelsSwitchButton.test.js": {
     "location": 1
@@ -1161,20 +393,11 @@
     "location": 1,
     "sourceText": 3
   },
-  "src/stores/peerFlags.test.js": {
-    "location": 1
-  },
   "src/stores/peerLanguage.test.js": {
     "location": 1,
     "moduleMock": 5
   },
-  "src/stores/swr.test.js": {
-    "location": 1
-  },
   "src/tests/androidNativeFilesAndShare.test.js": {
-    "location": 1
-  },
-  "src/tests/anonymizedApiFixtures.test.js": {
     "location": 1
   },
   "src/tests/api/_burstSend.test.js": {
@@ -1210,12 +433,6 @@
   "src/tests/apiFileManagerCdn.test.js": {
     "location": 1
   },
-  "src/tests/apiRegistryReferenceAliases.test.js": {
-    "location": 1
-  },
-  "src/tests/apiRegistryTooling.test.js": {
-    "location": 1
-  },
   "src/tests/appAccountManagerAuthorizations.test.js": {
     "location": 1,
     "fakeService": 3
@@ -1236,21 +453,9 @@
     "moduleMock": 2,
     "fakeService": 2
   },
-  "src/tests/appCallsManagerFeatures.test.js": {
-    "location": 1,
-    "fakeService": 3
-  },
-  "src/tests/appCallsManagerHistory.test.js": {
-    "location": 1,
-    "fakeService": 2
-  },
   "src/tests/appChatsManagerGroupFeatures.test.js": {
     "location": 1,
     "fakeService": 5
-  },
-  "src/tests/appDocsManagerParity.test.js": {
-    "location": 1,
-    "fakeService": 1
   },
   "src/tests/appEmojiManagerCatalog.test.js": {
     "location": 1,
@@ -1263,21 +468,6 @@
   "src/tests/appGamesManagerCatalog.test.js": {
     "location": 1
   },
-  "src/tests/appGroupCallsManagerCommands.test.js": {
-    "location": 1
-  },
-  "src/tests/appGroupCallsManagerFeatures.test.js": {
-    "location": 1,
-    "fakeService": 5
-  },
-  "src/tests/appInlineBotsParity.test.js": {
-    "location": 1,
-    "fakeService": 6
-  },
-  "src/tests/appMessagesManagerEphemeral.test.js": {
-    "location": 1,
-    "fakeService": 6
-  },
   "src/tests/appMessagesManagerGroupFeatures.test.js": {
     "location": 1,
     "fakeService": 4
@@ -1286,43 +476,13 @@
     "location": 1,
     "fakeService": 1
   },
-  "src/tests/appMessagesManagerParity.test.js": {
-    "location": 1,
-    "fakeService": 3
-  },
   "src/tests/appMessagesManagerTranscription.test.js": {
-    "location": 1,
-    "fakeService": 3
-  },
-  "src/tests/appPassportManager.test.js": {
-    "location": 1,
-    "fakeService": 3
-  },
-  "src/tests/appPaymentsManagerStore.test.js": {
     "location": 1,
     "fakeService": 3
   },
   "src/tests/appReactionsManagerParticipantDeletion.test.js": {
     "location": 1,
     "fakeService": 10
-  },
-  "src/tests/appResidualApiMethods.test.js": {
-    "location": 1,
-    "fakeService": 9
-  },
-  "src/tests/appRouter.test.js": {
-    "location": 1
-  },
-  "src/tests/appSeamlessLoginManager.test.js": {
-    "location": 1
-  },
-  "src/tests/appSecretChatsManager.test.js": {
-    "location": 1,
-    "fakeService": 3
-  },
-  "src/tests/appSettingsContract.test.js": {
-    "location": 1,
-    "sourceText": 4
   },
   "src/tests/appStickersManagerAuthoring.test.js": {
     "location": 1,
@@ -1361,64 +521,18 @@
     "moduleMock": 13,
     "fakeService": 6
   },
-  "src/tests/avatarRenderingSurface.test.js": {
-    "location": 1,
-    "sourceText": 4
-  },
   "src/tests/backendContract.test.js": {
     "sourceText": 2,
     "fakeService": 18
-  },
-  "src/tests/backendMigrationMap.test.js": {
-    "location": 1,
-    "sourceText": 2
-  },
-  "src/tests/blockedDiscussionError.test.js": {
-    "location": 1,
-    "fakeService": 6,
-    "moduleMock": 4
   },
   "src/tests/bluffSpoilerCanvas.test.js": {
     "location": 1,
     "moduleMock": 2
   },
-  "src/tests/botAddToChat.test.js": {
-    "location": 1
-  },
-  "src/tests/botCommands.test.js": {
-    "location": 1,
-    "fakeService": 3
-  },
-  "src/tests/bubbleGroupsEphemeral.test.js": {
-    "location": 1
-  },
   "src/tests/bubbleSenderAndForwardHeader.test.js": {
     "location": 1,
     "moduleMock": 1,
     "sourceText": 1
-  },
-  "src/tests/buttonMenuVapor.test.js": {
-    "location": 1,
-    "moduleMock": 9,
-    "sourceText": 2
-  },
-  "src/tests/buttonMenuVisibility.test.js": {
-    "location": 1,
-    "moduleMock": 3,
-    "timer": 1
-  },
-  "src/tests/callsTab.test.js": {
-    "location": 1
-  },
-  "src/tests/callsVueContract.test.js": {
-    "location": 1,
-    "sourceText": 1
-  },
-  "src/tests/canvasToBlob.test.js": {
-    "location": 1
-  },
-  "src/tests/cards.test.js": {
-    "location": 1
   },
   "src/tests/chatBackgroundStoreObjectUrls.test.js": {
     "location": 1,
@@ -1430,11 +544,6 @@
     "fakeService": 5,
     "moduleMock": 3,
     "sourceText": 1
-  },
-  "src/tests/chatContextMenuReorg.test.js": {
-    "location": 1,
-    "moduleMock": 39,
-    "fakeService": 5
   },
   "src/tests/chatEditNoFlicker.test.js": {
     "location": 1,
@@ -1466,13 +575,6 @@
     "moduleMock": 5,
     "fakeService": 3
   },
-  "src/tests/chatSearchLayout.test.js": {
-    "location": 1,
-    "sourceText": 2
-  },
-  "src/tests/chatSelection.test.js": {
-    "location": 1
-  },
   "src/tests/chatSwitchSmoothness.test.js": {
     "location": 1,
     "moduleMock": 3,
@@ -1483,31 +585,9 @@
     "moduleMock": 1,
     "sourceText": 5
   },
-  "src/tests/chatTypographyLayout.test.js": {
-    "location": 1,
-    "sourceText": 9
-  },
-  "src/tests/checkBackendBoundary.test.js": {
-    "location": 1,
-    "fakeService": 9
-  },
-  "src/tests/checkWorkerBoundary.test.js": {
-    "location": 1
-  },
-  "src/tests/cleanSearchText.test.js": {
-    "location": 1
-  },
   "src/tests/clearMediaElementSource.test.js": {
     "location": 1,
     "moduleMock": 3
-  },
-  "src/tests/clipboard.test.js": {
-    "location": 1
-  },
-  "src/tests/codebaseConsistency.test.js": {
-    "location": 1,
-    "moduleMock": 2,
-    "sourceText": 1
   },
   "src/tests/collapsedErrorDeletedBubbles.test.js": {
     "location": 1,
@@ -1515,44 +595,11 @@
     "fakeService": 2,
     "sourceText": 1
   },
-  "src/tests/colorRgbaToRgb.test.js": {
-    "location": 1
-  },
-  "src/tests/commandsHelperSelection.test.js": {
-    "location": 1
-  },
-  "src/tests/communitiesStore.test.js": {
-    "location": 1
-  },
-  "src/tests/communityDialogInteraction.test.js": {
-    "location": 1,
-    "moduleMock": 5,
-    "fakeService": 1
-  },
-  "src/tests/communityPendingRequestOpen.test.js": {
-    "location": 1,
-    "moduleMock": 3
-  },
-  "src/tests/communityPrivateChat.test.js": {
-    "location": 1,
-    "moduleMock": 10
-  },
-  "src/tests/communitySearch.test.js": {
-    "location": 1,
-    "fakeService": 5
-  },
   "src/tests/composerAndSelectionParity.test.js": {
     "location": 1,
     "moduleMock": 16,
     "fakeService": 3,
     "timer": 2
-  },
-  "src/tests/copyMediaToClipboard.test.js": {
-    "location": 1,
-    "moduleMock": 2
-  },
-  "src/tests/deepEqual.test.js": {
-    "location": 1
   },
   "src/tests/deleteMegagroupMessages.test.js": {
     "location": 1,
@@ -1564,94 +611,11 @@
     "moduleMock": 7,
     "sourceText": 4
   },
-  "src/tests/designSystemPrimitives.test.js": {
-    "location": 1,
-    "sourceText": 6
-  },
-  "src/tests/designSystemTokens.test.js": {
-    "location": 1,
-    "sourceText": 2
-  },
-  "src/tests/designTokenCompleteness.test.js": {
-    "location": 1
-  },
-  "src/tests/designTokensValidation.test.js": {
-    "location": 1,
-    "sourceText": 9
-  },
-  "src/tests/desktopBottomBarAndReplyVapor.test.js": {
-    "location": 1,
-    "moduleMock": 8,
-    "sourceText": 2
-  },
-  "src/tests/desktopSidebarActions.test.js": {
-    "location": 1,
-    "sourceText": 1
-  },
-  "src/tests/dialogBadgesAndRowHeight.test.js": {
-    "location": 1,
-    "moduleMock": 2,
-    "timer": 1,
-    "fakeService": 7
-  },
-  "src/tests/dialogSubtitle.test.js": {
-    "location": 1,
-    "moduleMock": 4
-  },
-  "src/tests/dialogsContextMenuCommunity.test.js": {
-    "location": 1,
-    "moduleMock": 20,
-    "fakeService": 2
-  },
-  "src/tests/documentThumbnails.test.js": {
-    "location": 1
-  },
-  "src/tests/dsPrimitives.test.js": {
-    "location": 1,
-    "sourceText": 1
-  },
-  "src/tests/earliestSelectableMinute.test.js": {
-    "location": 1
-  },
-  "src/tests/editBotSolidCommunitySection.test.js": {
-    "location": 1,
-    "sourceText": 3
-  },
-  "src/tests/editChatSolidMigration.test.js": {
-    "location": 1,
-    "sourceText": 1
-  },
-  "src/tests/electronWindowShell.test.js": {
-    "location": 1,
-    "sourceText": 2
-  },
-  "src/tests/emojiRegExp.test.js": {
-    "location": 1
-  },
-  "src/tests/emojiSkinTone.test.js": {
-    "location": 1
-  },
   "src/tests/emojiTonePicker.test.js": {
     "location": 1,
     "moduleMock": 1
   },
-  "src/tests/ephemeralMessagePresentation.test.js": {
-    "location": 1
-  },
-  "src/tests/exportWriters.test.js": {
-    "location": 1
-  },
-  "src/tests/fillTipDates.test.js": {
-    "location": 1
-  },
   "src/tests/filterReactionsAtUniqCap.test.js": {
-    "location": 1
-  },
-  "src/tests/firstPartyToolingAudit.test.js": {
-    "location": 1,
-    "sourceText": 1
-  },
-  "src/tests/fixSdp.test.js": {
     "location": 1
   },
   "src/tests/fixtures/ephemeralBot/allowlist.test.mjs": {
@@ -1672,101 +636,14 @@
     "moduleMock": 11,
     "timer": 1
   },
-  "src/tests/folderItemIcon.test.js": {
-    "location": 1,
-    "moduleMock": 3
-  },
-  "src/tests/foldersNativeVueBoundary.test.js": {
-    "location": 1,
-    "sourceText": 1
-  },
-  "src/tests/formatBytesPure.test.js": {
-    "location": 1
-  },
-  "src/tests/formatNumber.test.js": {
-    "location": 1
-  },
-  "src/tests/formatPhoneNumber.test.js": {
-    "location": 1
-  },
-  "src/tests/formatRelativeTime.test.js": {
-    "location": 1
-  },
-  "src/tests/forwardPopupRuntime.test.js": {
-    "location": 1,
-    "moduleMock": 7,
-    "fakeService": 2,
-    "timer": 3
-  },
-  "src/tests/forwardShareModalSurface.test.js": {
-    "location": 1,
-    "sourceText": 1
-  },
-  "src/tests/forwardShareSelection.test.js": {
-    "location": 1
-  },
-  "src/tests/frameworkSubstrate.test.js": {
-    "location": 1,
-    "sourceText": 1,
-    "moduleMock": 2
-  },
   "src/tests/fullDataExport.test.js": {
     "location": 1,
     "moduleMock": 1,
     "fakeService": 17
   },
-  "src/tests/getBotPrivacyPolicy.test.js": {
-    "location": 1
-  },
-  "src/tests/getChatPhotosCount.test.js": {
-    "location": 1
-  },
-  "src/tests/getFileMimeType.test.js": {
-    "location": 1
-  },
-  "src/tests/getPeerPhoto.test.js": {
-    "location": 1
-  },
-  "src/tests/getStarGiftMessageTextDetails.test.js": {
-    "location": 1
-  },
-  "src/tests/getStarGiftSendPolicy.test.js": {
-    "location": 1
-  },
-  "src/tests/getUniqueCustomEmojisFromMessage.test.js": {
-    "location": 1
-  },
-  "src/tests/getWeekNumber.test.js": {
-    "location": 1
-  },
-  "src/tests/giveawayUntilDate.test.js": {
-    "location": 1
-  },
-  "src/tests/groupCallConferenceWatchdog.test.js": {
-    "location": 1
-  },
   "src/tests/hashtagAutocomplete.test.js": {
     "location": 1,
     "moduleMock": 5
-  },
-  "src/tests/identityGeometry.test.js": {
-    "location": 1
-  },
-  "src/tests/idleSuspension.test.js": {
-    "location": 1
-  },
-  "src/tests/inputFieldMessageAiVueBoundary.test.js": {
-    "location": 1,
-    "sourceText": 2
-  },
-  "src/tests/isSuspiciousUrl.test.js": {
-    "location": 1
-  },
-  "src/tests/keyedOrder.test.js": {
-    "location": 1
-  },
-  "src/tests/listLoader.test.js": {
-    "location": 1
   },
   "src/tests/loadedUrlCache.test.js": {
     "location": 1
@@ -1784,60 +661,15 @@
     "location": 1,
     "moduleMock": 1
   },
-  "src/tests/mediaSizingContract.test.js": {
-    "location": 1,
-    "sourceText": 3
-  },
-  "src/tests/mediaSizingRegression.test.js": {
-    "location": 1,
-    "sourceText": 3
-  },
   "src/tests/mediaViewerAndPlayerParity.test.js": {
     "location": 1,
     "moduleMock": 3,
     "timer": 1
   },
-  "src/tests/mediaViewerClipPath.test.js": {
-    "location": 1
-  },
-  "src/tests/mediaViewerDocumentSize.test.js": {
-    "location": 1
-  },
-  "src/tests/mediaViewerShouldSnapshotImage.test.js": {
-    "location": 1
-  },
-  "src/tests/mediaViewerSnapshotSize.test.js": {
-    "location": 1
-  },
-  "src/tests/mergeEphemeralHistoryForRender.test.js": {
-    "location": 1
-  },
   "src/tests/messageForReplyFormatting.test.js": {
     "location": 1,
     "moduleMock": 5,
     "fakeService": 2
-  },
-  "src/tests/messageForwardAffordance.test.js": {
-    "location": 1,
-    "fakeService": 1
-  },
-  "src/tests/messageGeometry.test.js": {
-    "location": 1
-  },
-  "src/tests/messageTypographyE2eHarness.test.js": {
-    "location": 1
-  },
-  "src/tests/multiAccountNotificationRouting.test.js": {
-    "location": 1,
-    "moduleMock": 17
-  },
-  "src/tests/multiAccountNotifications.test.js": {
-    "location": 1,
-    "moduleMock": 15,
-    "fakeService": 2
-  },
-  "src/tests/multimodalTabReorder.test.js": {
-    "location": 1
   },
   "src/tests/nativeDownloadsAndSearch.test.js": {
     "location": 1,
@@ -1847,17 +679,11 @@
     "location": 1,
     "moduleMock": 2
   },
-  "src/tests/objectUrlCacheBudget.test.js": {
-    "location": 1
-  },
   "src/tests/objectUrlKillSwitch.test.js": {
     "location": 1,
     "moduleMock": 2
   },
   "src/tests/objectUrlMirror.test.js": {
-    "location": 1
-  },
-  "src/tests/objectUrlRegistry.test.js": {
     "location": 1
   },
   "src/tests/objectUrlScope.test.js": {
@@ -1882,35 +708,6 @@
     "fakeService": 2,
     "timer": 1
   },
-  "src/tests/overlayNavigation.test.js": {
-    "location": 1
-  },
-  "src/tests/parseMarkdownCode.test.js": {
-    "location": 1
-  },
-  "src/tests/parseMarkdownToPage.test.js": {
-    "location": 1,
-    "sourceText": 1
-  },
-  "src/tests/peerColorPattern.test.js": {
-    "location": 1
-  },
-  "src/tests/perTargetActionPrefs.test.js": {
-    "location": 1
-  },
-  "src/tests/perfWorkerAndHotPath.test.js": {
-    "location": 1
-  },
-  "src/tests/placeCaretAtEnd.test.js": {
-    "location": 1
-  },
-  "src/tests/plainI18nIcons.test.js": {
-    "location": 1
-  },
-  "src/tests/platformAdapter.test.js": {
-    "location": 1,
-    "sourceText": 2
-  },
   "src/tests/pollRestrictions.test.js": {
     "location": 1
   },
@@ -1924,39 +721,6 @@
     "location": 1,
     "fakeService": 14
   },
-  "src/tests/popoutBridge.test.js": {
-    "location": 1,
-    "moduleMock": 20,
-    "fakeService": 2
-  },
-  "src/tests/popupAccessibility.test.js": {
-    "location": 1,
-    "sourceText": 1
-  },
-  "src/tests/popupAndOverlapRegression.test.js": {
-    "location": 1,
-    "moduleMock": 8,
-    "sourceText": 7,
-    "fakeService": 1
-  },
-  "src/tests/progressRing.test.js": {
-    "location": 1
-  },
-  "src/tests/progressiveDialogPaint.test.js": {
-    "location": 1,
-    "moduleMock": 2,
-    "fakeService": 6
-  },
-  "src/tests/pushToTalk.test.js": {
-    "location": 1,
-    "fakeService": 2
-  },
-  "src/tests/reactionAnimationSpeedParity.test.js": {
-    "location": 1,
-    "timer": 2,
-    "fakeService": 1,
-    "sourceText": 5
-  },
   "src/tests/reactionContextMenu.test.js": {
     "location": 1,
     "moduleMock": 17,
@@ -1966,189 +730,21 @@
     "location": 1,
     "fakeService": 2
   },
-  "src/tests/recentForwardLists.test.js": {
-    "location": 1,
-    "moduleMock": 4,
-    "fakeService": 3,
-    "timer": 11,
-    "sourceText": 1
-  },
-  "src/tests/referenceApiExtractor.test.js": {
-    "location": 1
-  },
-  "src/tests/registerUiPortsStartup.test.js": {
-    "location": 1
-  },
-  "src/tests/removeParticipantReactions.test.js": {
-    "location": 1
-  },
-  "src/tests/replyMarkupRows.test.js": {
-    "location": 1
-  },
-  "src/tests/resizeObserver.test.js": {
-    "location": 1
-  },
-  "src/tests/resolveEphemeralCommand.test.js": {
-    "location": 1
-  },
-  "src/tests/responsive.test.js": {
-    "location": 1,
-    "sourceText": 1
-  },
-  "src/tests/responsiveLayoutFix.test.js": {
-    "location": 1,
-    "moduleMock": 3,
-    "sourceText": 1,
-    "fakeService": 2
-  },
-  "src/tests/richMessage.test.js": {
-    "location": 1
-  },
   "src/tests/richTextProcessorCharacterization.test.js": {
     "location": 1,
     "moduleMock": 5
-  },
-  "src/tests/runtimePerfOptimizations.test.js": {
-    "location": 1,
-    "moduleMock": 1,
-    "sourceText": 2,
-    "fakeService": 3
-  },
-  "src/tests/section.test.js": {
-    "location": 1
   },
   "src/tests/sessionTtlAndProxy.test.js": {
     "location": 1,
     "moduleMock": 3,
     "fakeService": 2
   },
-  "src/tests/setWorkerProxy.test.js": {
-    "location": 1
-  },
-  "src/tests/settingsOverviewSurface.test.js": {
-    "location": 1,
-    "sourceText": 6
-  },
-  "src/tests/settingsReturnNoReload.test.js": {
-    "location": 1,
-    "sourceText": 1
-  },
-  "src/tests/settingsRowLayoutRegression.test.js": {
-    "location": 1,
-    "sourceText": 2
-  },
-  "src/tests/sharedHelpersConsolidation.test.js": {
-    "location": 1
-  },
-  "src/tests/sharedMediaFilters.test.js": {
-    "location": 1
-  },
-  "src/tests/sharedMotionSpacingControls.test.js": {
-    "location": 1,
-    "sourceText": 1
-  },
-  "src/tests/sharedObjectUrlCache.test.js": {
-    "location": 1
-  },
-  "src/tests/sidebarSliderNavigation.test.js": {
-    "location": 1
-  },
-  "src/tests/sliceMessageEntities.test.js": {
-    "location": 1
-  },
-  "src/tests/slicedArray.test.js": {
-    "location": 1
-  },
-  "src/tests/slowModeQueue.test.js": {
-    "location": 1,
-    "fakeService": 8
-  },
-  "src/tests/splitString.test.js": {
-    "location": 1
-  },
-  "src/tests/splitStringOverflow.test.js": {
-    "location": 1
-  },
-  "src/tests/standardUiControlsAudit.test.js": {
-    "location": 1,
-    "sourceText": 13
-  },
-  "src/tests/stickerSetPreviewGrid.test.js": {
-    "location": 1
-  },
-  "src/tests/stringMiddleOverflow.test.js": {
-    "location": 1
-  },
-  "src/tests/superMessagePort.test.js": {
-    "location": 1
-  },
-  "src/tests/superMessagePortProxyClone.test.js": {
-    "location": 1
-  },
-  "src/tests/swrChatOpenContract.test.js": {
-    "location": 1,
-    "sourceText": 6
-  },
-  "src/tests/tabRegistryVueMigration.test.js": {
-    "location": 1,
-    "sourceText": 1
-  },
-  "src/tests/telegramAccounts.test.js": {
-    "location": 1
-  },
-  "src/tests/telegramViewLru.test.js": {
-    "location": 1,
-    "moduleMock": 2,
-    "fakeService": 2
-  },
   "src/tests/telegramWebViewOrigin.test.js": {
-    "location": 1
-  },
-  "src/tests/textHighlight.test.js": {
-    "location": 1,
-    "moduleMock": 1,
-    "timer": 1
-  },
-  "src/tests/themeWcagContrast.test.js": {
     "location": 1
   },
   "src/tests/thumbsStorageObjectUrl.test.js": {
     "location": 1,
     "moduleMock": 2
-  },
-  "src/tests/titleAndPipConsistency.test.js": {
-    "location": 1,
-    "sourceText": 8
-  },
-  "src/tests/tlottieWasm.test.js": {
-    "location": 1,
-    "sourceText": 3
-  },
-  "src/tests/toastAndTopbarCallVapor.test.js": {
-    "location": 1,
-    "moduleMock": 16,
-    "sourceText": 2
-  },
-  "src/tests/topbarCallVisibility.test.js": {
-    "location": 1,
-    "sourceText": 1
-  },
-  "src/tests/translationsCompleteness.test.js": {
-    "location": 1
-  },
-  "src/tests/trimRichText.test.js": {
-    "location": 1
-  },
-  "src/tests/twoFactorAuthVueMigration.test.js": {
-    "location": 1,
-    "sourceText": 1
-  },
-  "src/tests/typographyContract.test.js": {
-    "location": 1,
-    "sourceText": 3
-  },
-  "src/tests/typographyE2eHarness.test.js": {
-    "location": 1
   },
   "src/tests/ugramAutoUpdateAndDeletedOrder.test.js": {
     "location": 1
@@ -2160,14 +756,6 @@
     "sourceText": 1,
     "timer": 1
   },
-  "src/tests/ugramCli.test.js": {
-    "location": 1
-  },
-  "src/tests/ugramDevChannel.test.js": {
-    "location": 1,
-    "fakeService": 8,
-    "timer": 1
-  },
   "src/tests/ugramFeatures.test.js": {
     "location": 1
   },
@@ -2177,69 +765,20 @@
     "fakeService": 5,
     "timer": 1
   },
-  "src/tests/ugramMultimodal.test.js": {
-    "location": 1,
-    "fakeService": 9
-  },
   "src/tests/ugramSettingsIntegration.test.js": {
     "location": 1,
     "moduleMock": 4,
     "fakeService": 2
   },
-  "src/tests/uiProportionsContract.test.js": {
-    "location": 1,
-    "sourceText": 1
-  },
   "src/tests/unconfirmedAuthorizationsSource.test.js": {
     "location": 1,
     "sourceText": 1
-  },
-  "src/tests/updateColumnWidths.test.js": {
-    "location": 1,
-    "sourceText": 1
-  },
-  "src/tests/upstreamChatSearchFeatures.test.js": {
-    "location": 1,
-    "moduleMock": 8,
-    "fakeService": 2
-  },
-  "src/tests/useIsConfirmationNeededOnClose.test.js": {
-    "location": 1,
-    "moduleMock": 1
-  },
-  "src/tests/userProfileDialogSurfaceBoundary.test.js": {
-    "location": 1,
-    "sourceText": 1
-  },
-  "src/tests/validators.test.js": {
-    "location": 1
-  },
-  "src/tests/vaporRuntimeSmokeSuite.test.js": {
-    "location": 1,
-    "moduleMock": 16,
-    "sourceText": 2,
-    "fakeService": 1,
-    "timer": 6
   },
   "src/tests/vaporWave2B.test.js": {
     "location": 1,
     "moduleMock": 9,
     "fakeService": 1,
     "sourceText": 2
-  },
-  "src/tests/vaporWave2CPopups.test.js": {
-    "location": 1,
-    "moduleMock": 6,
-    "sourceText": 2
-  },
-  "src/tests/vaporWave2DPopups.test.js": {
-    "location": 1,
-    "sourceText": 1
-  },
-  "src/tests/vaporWave2ECommunities.test.js": {
-    "location": 1,
-    "moduleMock": 6,
-    "sourceText": 1
   },
   "src/tests/videoCodecFallback.test.js": {
     "location": 1
@@ -2252,31 +791,10 @@
     "location": 1,
     "moduleMock": 8
   },
-  "src/tests/vue/adapters.test.js": {
-    "location": 1,
-    "moduleMock": 4
-  },
-  "src/tests/vue/authDirectVueBoundary.test.js": {
-    "location": 1,
-    "sourceText": 1
-  },
-  "src/tests/vue/finalVdomCallers.test.js": {
-    "location": 1,
-    "sourceText": 1
-  },
-  "src/tests/vue/vaporArchitecture.test.js": {
-    "location": 1,
-    "sourceText": 9
-  },
   "src/tests/vueMediaHostsAtomicSwap.test.js": {
     "location": 1,
     "moduleMock": 11,
     "fakeService": 3
-  },
-  "src/tests/watchLang.test.js": {
-    "location": 1,
-    "timer": 1,
-    "sourceText": 2
   },
   "src/tests/webAppEventBridge.test.js": {
     "location": 1,
@@ -2284,53 +802,9 @@
     "moduleMock": 19,
     "timer": 1
   },
-  "src/tests/webManifest.test.js": {
-    "location": 1,
-    "sourceText": 1
-  },
-  "src/tests/webPagePreviewMedia.test.js": {
-    "location": 1,
-    "sourceText": 1
-  },
-  "src/tests/webpageYoutubePlayParity.test.js": {
-    "location": 1,
-    "moduleMock": 1,
-    "sourceText": 3
-  },
-  "src/tests/workerIpcAndDialogFilterPerf.test.js": {
-    "location": 1
-  },
-  "src/tests/workerKeyDestructureRegression.test.js": {
-    "location": 1
-  },
-  "src/tests/workerRuntimeImport.test.js": {
-    "location": 1
-  },
   "src/tests/wrapRichTextElectronLinks.test.js": {
     "location": 1,
     "moduleMock": 1
-  },
-  "src/tests/wrapRichTextObjChar.test.js": {
-    "location": 1
-  },
-  "src/ugram/coldStartSnapshot.test.js": {
-    "location": 1,
-    "sourceText": 5,
-    "timer": 4
-  },
-  "src/vue/adapters/appState.test.js": {
-    "location": 1
-  },
-  "src/vue/adapters/peers.test.js": {
-    "location": 1
-  },
-  "src/vue/call/GroupCallChat.test.js": {
-    "location": 1,
-    "fakeService": 3,
-    "timer": 1
-  },
-  "src/vue/call/microphoneLevelMeterController.test.js": {
-    "location": 1
   },
   "src/vue/chat/chatThemesPickerModel.test.js": {
     "location": 1
@@ -2346,10 +820,5 @@
   },
   "src/vue/sidebar/lockButtonModel.test.js": {
     "location": 1
-  },
-  "src/vue/sidebar/lockButtonVueBoundary.test.js": {
-    "location": 1,
-    "sourceText": 1,
-    "moduleMock": 8
   }
 }

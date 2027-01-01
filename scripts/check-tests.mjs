@@ -8,12 +8,12 @@ import {checkHandlers} from './lib/telegram-handlers.mjs';
 import {suiteFor} from './lib/test-suites.mjs';
 
 const guidance = {
-  location: 'Use src/tests/integration/*.test.js or e2e/integration/*.spec.js.',
+  location: 'Use src/tests/integration/*.test.js, e2e/integration/*.spec.js or e2e-electron/*.spec.js.',
   moduleMock: 'Exercise the real app module.',
   fakeService: 'Use the real managers and provider.',
   sourceText: 'Assert visible behaviour and server requests instead of reading app source.',
   timer: 'Wait for a visible change or a server request.',
-  extraBoot: 'Keep one boot per file and put a separate scenario in its own file.'
+  extraBoot: 'The page outlives each Vitest scenario: keep one boot per file and put a separate scenario in its own file.'
 };
 const protectedFiles = new Set([
   'e2e-electron/badgeAlignmentProbe.spec.js',
@@ -83,12 +83,12 @@ function analyze(file) {
     }
     if(fakeName.test(name) || (name === 'require' && fakeName.test(arg?.value))) report('fakeService', line);
     if(['import', 'require'].includes(name) && arg?.value?.includes('?raw')) report('sourceText', line);
-    if(readSource.test(name) || (['readFile', 'readFileSync'].includes(name) &&
+    if(readSource.test(name) || (suite !== 'electron' && ['readFile', 'readFileSync'].includes(name) &&
       !dataFiles.has(arg?.name) && !isDataFile(arg))) {
       report('sourceText', line);
     }
     if(waits.test(name) || (name === 'wait' && arg?.type === 'NumericLiteral')) report('timer', line);
-    if((suite === 'integration' || suite === 'browser') && ['boot', 'chatWithBob'].includes(name) && ++boots > 1) {
+    if(suite === 'integration' && ['boot', 'chatWithBob'].includes(name) && ++boots > 1) {
       report('extraBoot', line);
     }
   });

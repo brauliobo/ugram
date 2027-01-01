@@ -26,12 +26,9 @@ host; Solid and Vue must never render into the same element.
 ## Compiler policy
 
 Global Vapor forcing applies only to SFC shapes supported by the RC compiler.
-The architecture test audits every first-party production `.vue` file and
+`pnpm run lint:contracts` audits every first-party production `.vue` file and
 requires `<script setup>`. Per-component compiler exceptions and direct app
 factories are forbidden.
-
-`VaporPugFixture.vue` is compiler-only test coverage. It is not imported by
-production code and must not become an application shell.
 
 ## RC constraints
 
