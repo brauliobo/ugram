@@ -217,6 +217,22 @@ export default {
     return deepLinkInfoOf(world, path);
   },
 
+  'account.getPrivacy'() {
+    return {_: 'account.privacyRules', rules: [{_: 'privacyValueAllowAll'}], chats: [], users: []};
+  },
+
+  'contacts.getBlocked'() {
+    return {_: 'contacts.blocked', blocked: [], chats: [], users: []};
+  },
+
+  'messages.getDefaultHistoryTTL'() {
+    return {_: 'defaultHistoryTTL', period: 0};
+  },
+
+  'account.getPasskeys'() {
+    return {_: 'account.passkeys', passkeys: []};
+  },
+
   'messages.checkChatInvite'({hash}, {world, me, error}) {
     if(!hash) {
       throw error('INVITE_HASH_EMPTY');
