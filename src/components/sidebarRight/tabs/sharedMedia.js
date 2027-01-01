@@ -138,11 +138,11 @@ export default function initSharedMedia(tab) {
       }
     } else {
       const chatId = peerId.toChatId();
-      const isTopic = tab.threadId && backend.peers.peekIsForum(peerId);
+      const chat = backend.chats.peekChat(chatId);
+      const isTopic = tab.threadId && backend.model.peer.isForum(chat);
       if(isTopic) {
         show = await backend.dialogs.canManageTopic(await backend.dialogs.getForumTopic(peerId, tab.threadId));
       } else {
-        const chat = backend.chats.peekChat(chatId);
         // Mirror tdesktop's EditPeerInfoBox::Available — the Edit button is shown to any
         // admin, not only those holding the change_info right, so an admin who can manage
         // members/permissions/etc. can still reach the edit screen.

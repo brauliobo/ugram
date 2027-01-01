@@ -548,7 +548,7 @@ export class AppDialogsManager {
         const optionsForElement = getOptionsForElement(element);
         if(
           appImManager.isSamePeer(optionsForElement, options) ||
-          backend.peers.peekIsBotforum(optionsForElement.peerId) && optionsForElement.peerId === options.peerId
+          backend.model.peer.isBotForumView(backend.peers.peek(optionsForElement.peerId)) && optionsForElement.peerId === options.peerId
         ) {
           this.setDialogActive(element, true);
         }

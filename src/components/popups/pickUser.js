@@ -256,7 +256,7 @@ export default function showPickUserPopup(options) {
       async renderResultsFunc(threadIds, append) {
         if(firstRender) {
           firstRender = false;
-          if(backend.peers.peekIsBotforum(peerId)) threadIds.unshift(undefined);
+          if(backend.model.peer.isBotForumView(backend.peers.peek(peerId))) threadIds.unshift(undefined);
         }
         const elements = await Promise.all(threadIds.map((threadId) => {
           return wrapTopicRow({peerId, threadId, middleware: forumMiddleware});
@@ -354,8 +354,9 @@ export default function showPickUserPopup(options) {
     },
     async onSelect(peerId, adding) {
       if(!options.useTopics) return;
-      const isForum = backend.peers.peekIsForum(peerId);
-      const isBotforum = backend.peers.peekIsBotforum(peerId);
+      const peer = backend.peers.peekPeer(peerId);
+      const isForum = backend.model.peer.isForum(peer);
+      const isBotforum = backend.model.peer.isBotForumView(peer);
       const nextIsMonoforum = peerId.isAnyChat() && !isForum && !isBotforum &&
         await backend.peers.canManageDirectMessages(peerId) &&
         await backend.peers.isMonoforum(peerId);

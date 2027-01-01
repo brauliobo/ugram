@@ -182,8 +182,9 @@ export default class Chat extends EventListenerBase {
       const searchTab = appSidebarRight.getTab(AppPrivateSearchTab);
       searchTab?.close();
     }
-    const isForum = backend.peers.peekIsForum(peerId);
-    const isBotforum = backend.peers.peekIsBotforum(peerId);
+    const peer = getPeer(peerId);
+    const isForum = backend.model.peer.isForum(peer);
+    const isBotforum = backend.model.peer.isBotForumView(peer);
     if(threadId && !isForum && !isBotforum) {
       options.type = options.peerId === backend.session.peekMyId() ? ChatType.Saved : ChatType.Discussion;
     }
@@ -241,15 +242,15 @@ export default class Chat extends EventListenerBase {
     this.isBroadcast = snapshot.isBroadcast;
     this.isChannel = snapshot.isChannel;
     this.isBot = snapshot.isBot;
-    this.isForum = backend.peers.peekIsForum(peerId);
+    this.isForum = backend.model.peer.isForum(peer);
     this.isAllMessagesForum = this.isForum && !this.threadId;
     this.isAnonymousSending = backend.model.peer.hasAdminRight(peer, ChatRight.ANONYMOUS);
     this.isUserBlocked = snapshot.isUserBlocked;
     this.isPremiumRequired = snapshot.isPremiumRequired;
     this.isMonoforum = snapshot.isMonoforum;
-    this.isBotforum = backend.peers.peekIsBotforum(peerId);
+    this.isBotforum = backend.model.peer.isBotForumView(peer);
     this.canManageDirectMessages = snapshot.canManageDirectMessages;
-    this.canManageBotforumTopics = backend.peers.peekCanManageBotforumTopics(peerId);
+    this.canManageBotforumTopics = backend.model.peer.canManageBotforumTopics(peer);
     this.isRestricted = snapshot.isRestricted;
     if(snapshot.starsAmount !== undefined) {
       this.starsAmount = snapshot.starsAmount;
@@ -298,12 +299,12 @@ export default class Chat extends EventListenerBase {
       this.peerIdSignal[1](this.peerId = peerId || NULL_PEER_ID);
       this.threadId = threadId;
       this.monoforumThreadId = monoforumThreadId;
-      this.isForum = backend.peers.peekIsForum(this.peerId);
+      this.peer = getPeer(peerId);
+      this.isForum = backend.model.peer.isForum(this.peer);
       this.isTemporaryThread = backend.model.message.isTempId(threadId);
       this.noInput = [ChatType.Static, ChatType.Logs].includes(type);
       this.middlewareHelper.clean();
       this.backgroundHidden = false;
-      this.peer = getPeer(peerId);
       this.peerTranslation = getPeerTranslation(peerId);
       this.autoDownload = useAutoDownloadSettings(this.peer, this.appSettings);
     } else if(this.setPeerPromise) {
@@ -518,8 +519,9 @@ export default class Chat extends EventListenerBase {
     if(this.type === ChatType.Logs) {
       return true;
     }
-    const isBotforum = backend.peers.peekIsBotforum(peerId);
-    const isLikeGroup = snapshot ? snapshot.isLikeGroup : isLikeGroupPeer(getPeer(peerId));
+    const cachedPeer = getPeer(peerId);
+    const isBotforum = backend.model.peer.isBotForumView(cachedPeer);
+    const isLikeGroup = snapshot ? snapshot.isLikeGroup : isLikeGroupPeer(cachedPeer);
     return !isBotforum && isLikeGroup;
   }
 

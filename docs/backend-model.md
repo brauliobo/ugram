@@ -267,6 +267,7 @@ What the interface reads from an entity by meaning. A value is undefined and a l
 | `user.pFlags.bot_can_edit` | `backend.model.peer.isBotCanEdit` | `boolean` |
 | `user.pFlags.bot_can_manage_emoji_status` | `backend.model.peer.isBotCanManageEmojiStatus` | `boolean` |
 | `user.pFlags.bot_forum_view` | `backend.model.peer.isBotForumView` | `boolean` |
+| `user.pFlags.bot_forum_can_manage_topics` | `backend.model.peer.canManageBotforumTopics` | `boolean` |
 | `user.pFlags.bot_guard` | `backend.model.peer.isBotGuard` | `boolean` |
 | `user.pFlags.bot_guestchat` | `backend.model.peer.isBotGuestChat` | `boolean` |
 | `user.pFlags.bot_has_main_app` | `backend.model.peer.isBotHasMainApp` | `boolean` |

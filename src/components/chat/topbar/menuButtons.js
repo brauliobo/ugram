@@ -127,7 +127,7 @@ export function buildTopbarMenuButtons(topbar) {
       topbar.chat.appImManager.toggleViewAsMessages(topbar.peerId, false);
     },
     verify: async() => {
-      if(!backend.peers.peekIsForum(topbar.peerId)) {
+      if(!backend.model.peer.isForum(backend.peers.peekPeer(topbar.peerId))) {
         return false;
       }
       const dialog = await backend.messages.getDialogOnly(topbar.peerId);

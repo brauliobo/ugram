@@ -350,7 +350,7 @@ export default class DialogsContextMenu {
                     appImManager.toggleViewAsMessages(this.peerId, false);
                 },
                 // the flag outlives the forum it was set for, so ask the peer too
-                verify: () => backend.peers.peekIsForum(this.peerId) &&
+                verify: () => backend.model.peer.isForum(backend.peers.peekPeer(this.peerId)) &&
                     backend.model.dialog.isViewForumAsMessages(this.dialog)
             }, {
                 icon: 'topics',
@@ -531,7 +531,7 @@ export default class DialogsContextMenu {
                 text: 'CloseTopic',
                 onClick: this.onToggleTopicClick,
                 verify: () => {
-                    return !backend.peers.peekIsBotforum(this.peerId) && this.canManageTopics && !backend.model.dialog.isClosed(this.dialog);
+                    return !backend.model.peer.isBotForumView(backend.peers.peek(this.peerId)) && this.canManageTopics && !backend.model.dialog.isClosed(this.dialog);
                 }
             }, {
                 icon: 'lockoff',

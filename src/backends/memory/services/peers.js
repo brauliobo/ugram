@@ -46,18 +46,6 @@ export function createMemoryPeersService(store, _events, context) {
       for(const [id, user] of store.users) all[id] = user;
       for(const [id, chat] of store.chats) all[-Math.abs(id)] = chat;
       return Object.freeze(all);
-    },
-    peekIsAnyGroup: (peerId) => memoryPeerModel.isAnyGroup(peekPeer(peerId)),
-    peekIsBot: (peerId) => hasFlag(peerId, 'bot'),
-    peekIsBotforum: () => false,
-    peekIsBroadcast: (peerId) => memoryPeerModel.isBroadcast(peekPeer(peerId)),
-    peekIsBroadcastGroup: () => false,
-    peekIsChannel: (peerId) => memoryPeerModel.isChannel(peekPeer(peerId)),
-    peekIsForum: (peerId) => hasFlag(peerId, 'forum'),
-    peekIsMegagroup: (peerId) => hasFlag(peerId, 'megagroup'),
-    peekIsMonoforum: () => false,
-    peekIsAnonymousSending: () => false,
-    peekCanManageBotforumTopics: () => false,
-    peekCanManageDirectMessages: () => false
+    }
   });
 }

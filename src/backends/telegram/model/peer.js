@@ -360,6 +360,10 @@ function isBotForumView(peer) {
   return !!peer?.pFlags?.bot_forum_view;
 }
 
+function canManageBotforumTopics(peer) {
+  return peer?._ === 'user' && !!peer?.pFlags?.bot_forum_can_manage_topics;
+}
+
 function isBotGuard(peer) {
   return !!peer?.pFlags?.bot_guard;
 }
@@ -692,6 +696,7 @@ export default Object.freeze({
   isBotCanEdit,
   isBotCanManageEmojiStatus,
   isBotForumView,
+  canManageBotforumTopics,
   isBotGuard,
   isBotGuestChat,
   isBotHasMainApp,

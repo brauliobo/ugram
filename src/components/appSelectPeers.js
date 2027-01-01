@@ -178,7 +178,7 @@ class AppSelectPeers {
             return false;
           }
         }
-        if(options.excludeBotforums && backend.peers.peekIsBotforum(peerId)) {
+        if(options.excludeBotforums && backend.model.peer.isBotForumView(backend.peers.peek(peerId))) {
           return false;
         }
         const notRendered = !this.renderedPeerIds.has(peerId);

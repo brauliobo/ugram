@@ -757,8 +757,11 @@ export const chatSwitchingMethods = {
       if(options.threadId) {
         if(options.peerId === backend.session.peekMyId()) {
           options.type = ChatType.Saved;
-        } else if(!backend.peers.peekIsForum(options.peerId) && !backend.peers.peekIsBotforum(options.peerId)) {
-          options.type = ChatType.Discussion;
+        } else {
+          const peer = backend.peers.peekPeer(options.peerId);
+          if(!backend.model.peer.isForum(peer) && !backend.model.peer.isBotForumView(peer)) {
+            options.type = ChatType.Discussion;
+          }
         }
       }
       options.type ??= ChatType.Chat;

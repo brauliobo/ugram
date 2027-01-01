@@ -126,7 +126,7 @@ export default class ChatTopicsBar {
     this.peerId = peerId;
     this.threadId = threadId;
     const isSupportedType = this.chat.type === ChatType.Chat || this.chat.type === ChatType.Scheduled;
-    const isForum = Boolean(peerId && !this.chat.isPreview && isSupportedType && backend.peers.peekIsForum(peerId));
+    const isForum = Boolean(peerId && !this.chat.isPreview && isSupportedType && backend.model.peer.isForum(backend.peers.peekPeer(peerId)));
 
     if(!isForum) {
       this.container.hidden = true;

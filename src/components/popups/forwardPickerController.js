@@ -155,7 +155,7 @@ export function createForwardPickerController(options) {
     return {
       ...row,
       isForum: backend.model.peer.isForum(peer),
-      isBotforum: backend.peers.peekIsBotforum(row.peerId),
+      isBotforum: backend.model.peer.isBotForumView(peer),
       isSavedMessages,
       selected: selectedForPeer(row.peerId),
       selectedTopic: resolveSelectedTopicForPeer(row.peerId),
@@ -296,9 +296,10 @@ export function createForwardPickerController(options) {
     topics = [];
     emit();
     try {
+      const peer = backend.peers.peekPeer(peerId);
       const isMonoforum = peerId.isAnyChat?.() &&
-        !backend.peers.peekIsForum(peerId) &&
-        !backend.peers.peekIsBotforum(peerId) &&
+        !backend.model.peer.isForum(peer) &&
+        !backend.model.peer.isBotForumView(peer) &&
         await backend.peers.canManageDirectMessages(peerId) &&
         await backend.peers.isMonoforum(peerId);
       activeForumIsMonoforum = !!isMonoforum;
@@ -368,14 +369,16 @@ export function createForwardPickerController(options) {
 
   async function activatePeer(peerId) {
     const peer = backend.peers.peekPeer(peerId);
+    const isForum = backend.model.peer.isForum(peer);
+    const isBotforum = backend.model.peer.isBotForumView(peer);
     const isMonoforum = peerId.isAnyChat?.() &&
-      !backend.peers.peekIsForum(peerId) &&
-      !backend.peers.peekIsBotforum(peerId) &&
+      !isForum &&
+      !isBotforum &&
       await backend.peers.canManageDirectMessages(peerId) &&
       await backend.peers.isMonoforum(peerId);
     if(shouldOpenForumTopicSelector({
-      isBotforum: backend.peers.peekIsBotforum(peerId),
-      isForum: backend.model.peer.isForum(peer),
+      isBotforum,
+      isForum,
       isMonoforum,
       useTopics
     })) {

@@ -24,9 +24,8 @@ export class ChatPermissions extends CheckboxFields {
     }
     async construct() {
             const options = this.options;
-            const peerId = options.chatId.toPeerId(true);
             const chat = this.chat = backend.chats.peekChat(options.chatId);
-            const isForum = backend.peers.peekIsForum(peerId);
+            const isForum = backend.model.peer.isForum(chat);
             const defaultBannedRights = this.defaultBannedRights = backend.model.peer.defaultBannedRights(chat);
             const rights = this.rights = options.participant ? backend.model.participant.combineBannedRights(chat, backend.model.participant.bannedRights(options.participant)) : defaultBannedRights;
             this.untilDate = backend.model.participant.bannedUntil(rights) || BANNED_RIGHTS_UNTIL_FOREVER;

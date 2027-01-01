@@ -50,6 +50,7 @@ export const MODEL_SIGNATURES = {
     isBotCanEdit: ['peer?'],
     isBotCanManageEmojiStatus: ['fullPeer?'],
     isBotForumView: ['peer?'],
+    canManageBotforumTopics: ['peer?'],
     isBotGuard: ['peer?'],
     isBotGuestChat: ['peer?'],
     isBotHasMainApp: ['peer?'],

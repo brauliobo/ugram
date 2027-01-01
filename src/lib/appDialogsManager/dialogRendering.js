@@ -51,14 +51,14 @@ export const dialogRenderingMethods = {
 
   // what to show instead of the last message when there is none at all
   getEmptySubtitle(peerId, listEl) {
-    if(backend.peers.peekIsBotforum(peerId)) {
+    const peer = backend.peers.peekPeer(peerId);
+    if(backend.model.peer.isBotForumView(peer)) {
       return i18n('NoMessagesYet');
     }
     if(!listEl.dataset.communityDialog) {
       return;
     }
     // a community bot has no history until its chat is started
-    const peer = backend.peers.peekPeer(peerId);
     return backend.model.peer.isBot(peer) ?
       getCommunityPeerSubtitle(peer) :
       undefined;
@@ -73,7 +73,7 @@ export const dialogRenderingMethods = {
       if(
         backend.model.dialog.isDraft(draft) &&
         !isMonoforumParent &&
-        (!peerId.isAnyChat() || backend.model.dialog.isForumTopic(dialog) || !backend.peers.peekIsForum(peerId))
+        (!peerId.isAnyChat() || backend.model.dialog.isForumTopic(dialog) || !backend.model.peer.isForum(peer))
       ) {
         draftMessage = draft;
       }
@@ -130,10 +130,11 @@ export const dialogRenderingMethods = {
   },
 
   async getRecentForumTopics(peerId) {
+    const peer = backend.peers.peekPeer(peerId);
     if(
       mediaSizes.isLessThanFloatingLeftSidebar ||
-      !backend.peers.peekIsForum(peerId) ||
-      backend.peers.peekIsBotforum(peerId)
+      !backend.model.peer.isForum(peer) ||
+      backend.model.peer.isBotForumView(peer)
     ) {
       return;
     }
@@ -389,7 +390,8 @@ export const dialogRenderingMethods = {
     const {deferred, middleware} = setPromiseMiddleware(dom, 'setUnreadMessagePromise');
     try {
       const {peerId} = dialog;
-      const shouldCheckForumUnread = peerId.isAnyChat() && !isTopic && backend.peers.peekIsForum(peerId) && !backend.model.dialog.isViewForumAsMessages(dialog);
+      const peer = backend.peers.peekPeer(peerId);
+      const shouldCheckForumUnread = peerId.isAnyChat() && !isTopic && backend.model.peer.isForum(peer) && !backend.model.dialog.isViewForumAsMessages(dialog);
       const notifySettings = backend.model.dialog.notifySettings(dialog);
       let localMuted;
       if(peerId === backend.session.peekMyId()) {
@@ -397,8 +399,8 @@ export const dialogRenderingMethods = {
       } else if(!isTopic && notifySettings) {
         if(backend.model.notification.mutedUntil(notifySettings) !== undefined || notifySettings.silent !== undefined) {
           localMuted = backend.model.notification.isMuted(notifySettings);
-        } else if(this.notifyPeerTypeSettings && !backend.model.peer.linkedCommunityId(backend.peers.peekPeer(peerId))) {
-          const peerTypeKey = peerId.isUser() ? 'notifyUsers' : (backend.peers.peekIsBroadcast(peerId) ? 'notifyBroadcasts' : 'notifyChats');
+        } else if(this.notifyPeerTypeSettings && !backend.model.peer.linkedCommunityId(peer)) {
+          const peerTypeKey = peerId.isUser() ? 'notifyUsers' : (backend.model.peer.isBroadcastChannel(peer) ? 'notifyBroadcasts' : 'notifyChats');
           const peerTypeSettings = normalizeNotifyPeerTypeSettings(this.notifyPeerTypeSettings);
           const typeSettings = peerTypeSettings?.[peerTypeKey];
           if(typeSettings) {
