@@ -421,14 +421,11 @@ export function createConstructorHandlers(manager) {
       const bubble = findUpClassName(container, 'bubble');
       backend.messages.setTyping({
         peerId,
-        action: Object.assign(
-        backend.model.input.typingAction(TypingActionKind.EMOJI_INTERACTION),
-        {
-          msg_id: backend.model.message.serverId(+bubble.dataset.mid),
+        action: backend.model.input.typingAction(TypingActionKind.EMOJI_INTERACTION, {
+          messageId: backend.model.message.serverId(+bubble.dataset.mid),
           emoticon: emoji,
           interaction: backend.model.payment.createDataJson(JSON.stringify(data))
-        }
-      ),
+        }),
         force: true,
         threadId
       });

@@ -77,7 +77,7 @@ describe('newGroupModel', () => {
     expect(options.chats.createChannel).toHaveBeenCalledWith({
       title: 'Nearby',
       about: '',
-      geo_point: {_: 'inputGeoPoint', lat: -8.05, long: -34.9},
+      geoPoint: {_: 'inputGeoPoint', lat: -8.05, long: -34.9},
       address: 'Recife',
       megagroup: true
     });

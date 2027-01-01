@@ -91,7 +91,7 @@ function sameDateFormat(entity1, entity2) {
     !!a?.day_of_week === !!b?.day_of_week;
 }
 
-function create(kind, {customEmojiId, userId, mentionPeerId, ...fields} = {}) {
+function create(kind, {customEmojiId, userId, mentionPeerId, collapsed, ...fields} = {}) {
   const tl = KIND_TO_ENTITY_TL[kind];
   if(!tl) {
     throw new Error(`Unknown EntityKind: ${kind}`);
@@ -101,6 +101,9 @@ function create(kind, {customEmojiId, userId, mentionPeerId, ...fields} = {}) {
   if(userId !== undefined) entity.user_id = userId;
   if(mentionPeerId !== undefined) {
     entity.user_id = typeof mentionPeerId?.toUserId === 'function' ? mentionPeerId.toUserId() : mentionPeerId;
+  }
+  if(collapsed) {
+    entity.pFlags = {...entity.pFlags, collapsed: true};
   }
   return entity;
 }

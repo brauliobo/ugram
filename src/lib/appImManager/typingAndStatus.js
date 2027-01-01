@@ -302,7 +302,7 @@ export const typingAndStatusMethods = {
   setChoosingStickerTyping(cancel) {
     backend.messages.setTyping({
       peerId: this.chat.peerId,
-      action: {_: cancel ? 'sendMessageCancelAction' : 'sendMessageChooseStickerAction'},
+      action: backend.model.input.typingAction(cancel ? TypingActionKind.CANCEL : TypingActionKind.CHOOSE_STICKER),
       threadId: this.chat.threadId
     });
   }

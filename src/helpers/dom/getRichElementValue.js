@@ -16,48 +16,44 @@ function join(...arr) {
 export const markdownTags = {
     bold: {
         match: join('[style*="bold"]', '[style*="font-weight: 700"]', '[style*="font-weight: 600"]', '[style*="font-weight:700"]', '[style*="font-weight:600"]', 'b', 'strong', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6'),
-        entityName: 'messageEntityBold'
+        entityKind: EntityKind.BOLD
     },
     underline: {
         match: join('[style*="underline"]', 'u', 'ins'),
-        entityName: 'messageEntityUnderline'
+        entityKind: EntityKind.UNDERLINE
     },
     italic: {
         match: join('[style*="italic"]', 'i', 'em'),
-        entityName: 'messageEntityItalic'
+        entityKind: EntityKind.ITALIC
     },
     monospace: {
         match: join('[style*="monospace"]', '[face*="monospace"]', 'pre'),
-        entityName: 'messageEntityCode'
+        entityKind: EntityKind.CODE
     },
     strikethrough: {
         match: join('[style*="line-through"]', '[style*="strikethrough"]', 'strike', 'del', 's'),
-        entityName: 'messageEntityStrike'
+        entityKind: EntityKind.STRIKE
     },
     link: {
         match: 'A:not(.follow)',
-        entityName: 'messageEntityTextUrl'
+        entityKind: EntityKind.TEXT_URL
     },
     mentionName: {
         match: 'A.follow',
-        entityName: 'messageEntityMentionName'
+        entityKind: EntityKind.MENTION_NAME
     },
     spoiler: {
         match: '[style*="spoiler"]',
-        entityName: 'messageEntitySpoiler'
+        entityKind: EntityKind.SPOILER
     },
     quote: {
         match: join('[style*="quote"]', '.quote'),
-        entityName: 'messageEntityBlockquote'
+        entityKind: EntityKind.BLOCKQUOTE
     },
     date: {
         match: join('[style*="date"]', '.formatted-date'),
-        entityName: 'messageEntityFormattedDate'
+        entityKind: EntityKind.FORMATTED_DATE
     }
-    // customEmoji: {
-    //   match: '.custom-emoji',
-    //   entityName: 'messageEntityCustomEmoji'
-    // }
 };
 const tabulationMatch = join('[style*="table-cell"]', 'th', 'td');
 /* export function getDepth(child: Node, container?: Node) {
@@ -120,18 +116,18 @@ function checkElementForEntity(element, value, entities, offset, line, currentEn
             continue;
         }
         let codeElement;
-        if (tag.entityName === 'messageEntityCode' && (codeElement = element.closest('[data-language]'))) {
-            (currentEntities[_a = tag.entityName] || (currentEntities[_a] = pushEntity(entities, backend.model.entity.create(EntityKind.PRE, {
+        if (tag.entityKind === EntityKind.CODE && (codeElement = element.closest('[data-language]'))) {
+            (currentEntities[_a = tag.entityKind] || (currentEntities[_a] = pushEntity(entities, backend.model.entity.create(EntityKind.PRE, {
                 language: codeElement.dataset.language || '',
                 offset: offset.offset,
                 length: 0
             })))).length += value.length;
         }
-        else if (tag.entityName === 'messageEntityTextUrl') {
+        else if (tag.entityKind === EntityKind.TEXT_URL) {
             if (!value) {
                 continue;
             }
-            let entity = currentEntities[tag.entityName];
+            let entity = currentEntities[tag.entityKind];
             if (!entity) {
                 let good = false;
                 try {
@@ -156,36 +152,31 @@ function checkElementForEntity(element, value, entities, offset, line, currentEn
                     good = !isSameUrl;
                 }
                 catch (err) { }
-                good && (entity = currentEntities[tag.entityName] = pushEntity(entities, {
-                    _: tag.entityName,
+                good && (entity = currentEntities[tag.entityKind] = pushEntity(entities, backend.model.entity.create(tag.entityKind, {
                     url: closest.href,
                     offset: offset.offset,
                     length: 0
-                }));
+                })));
             }
             if (entity) {
                 entity.length += value.length;
             }
         }
-        else if (tag.entityName === 'messageEntityMentionName') {
-            (currentEntities[_b = tag.entityName] || (currentEntities[_b] = pushEntity(entities, {
-                _: tag.entityName,
+        else if (tag.entityKind === EntityKind.MENTION_NAME) {
+            (currentEntities[_b = tag.entityKind] || (currentEntities[_b] = pushEntity(entities, backend.model.entity.create(tag.entityKind, {
                 offset: offset.offset,
                 length: 0,
-                user_id: closest.dataset.follow.toUserId()
-            }))).length += value.length;
+                userId: closest.dataset.follow.toUserId()
+            })))).length += value.length;
         }
-        else if (tag.entityName === 'messageEntityBlockquote') {
-            (currentEntities[_c = tag.entityName] || (currentEntities[_c] = pushEntity(entities, {
-                _: tag.entityName,
-                pFlags: {
-                    collapsed: /* closest.classList.contains('can-send-collapsed') &&  */ !!closest.dataset.collapsed || undefined
-                },
+        else if (tag.entityKind === EntityKind.BLOCKQUOTE) {
+            (currentEntities[_c = tag.entityKind] || (currentEntities[_c] = pushEntity(entities, backend.model.entity.create(tag.entityKind, {
+                collapsed: /* closest.classList.contains('can-send-collapsed') &&  */ !!closest.dataset.collapsed || undefined,
                 offset: offset.offset,
                 length: 0
-            }))).length += value.length;
+            })))).length += value.length;
         }
-        else if (tag.entityName === 'messageEntityFormattedDate') {
+        else if (tag.entityKind === EntityKind.FORMATTED_DATE) {
             if (!value) {
                 continue;
             }
@@ -197,7 +188,7 @@ function checkElementForEntity(element, value, entities, offset, line, currentEn
                 line[line.length - 1] = line[line.length - 1].replace(fakeText, originalText);
             }
             entities.push(entity);
-        } /*  else if(tag.entityName === 'messageEntityCustomEmoji') {
+        } /*  else if(tag.entityKind === EntityKind.CUSTOM_EMOJI) {
           entities.push({
             _: tag.entityName,
             document_id: (closest as HTMLElement).dataset.docId,
@@ -207,14 +198,13 @@ function checkElementForEntity(element, value, entities, offset, line, currentEn
         } */
         else {
             // * ignore local visible entities
-            if (!(tag.entityName === 'messageEntityUnderline' &&
+            if (!(tag.entityKind === EntityKind.UNDERLINE &&
                 closest.classList.contains('anchor-url') &&
                 closest === element)) {
-                (currentEntities[_d = tag.entityName] || (currentEntities[_d] = pushEntity(entities, {
-                    _: tag.entityName,
+                (currentEntities[_d = tag.entityKind] || (currentEntities[_d] = pushEntity(entities, backend.model.entity.create(tag.entityKind, {
                     offset: offset.offset,
                     length: 0
-                }))).length += value.length;
+                })))).length += value.length;
             }
         }
     }

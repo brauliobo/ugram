@@ -2,7 +2,7 @@ import {createManagerService} from '../transport';
 
 export const channelsBindings = Object.freeze({
   convertToBroadcastGroup: ['appChatsManager', 'convertToGigagroup', (peerId) => [peerId.toChatId()]],
-  create: ['appChatsManager', 'createChannel'],
+  create: ['appChatsManager', 'createChannel', ({geoPoint, ...rest}) => [geoPoint !== undefined ? {...rest, geo_point: geoPoint} : rest]],
   getRecommendations: ['appChatsManager', 'getChannelRecommendations', (peerId) => [peerId?.toChatId()]],
   getDiscussionCandidates: ['appChatsManager', 'getGroupsForDiscussion'],
   getInactive: ['appChatsManager', 'getInactiveChannels'],

@@ -1,6 +1,6 @@
 import {soundToKey} from '@components/vueTabs/ringtonesModel';
 import backend from '@backend';
-import {NotificationSoundKind} from '@backend/model';
+import {NotificationSoundKind, NotifyScopeKind} from '@backend/model';
 import {MUTE_UNTIL} from '@backend/constants';
 export const NOTIFICATION_SECTIONS = [
     {
@@ -20,8 +20,13 @@ export const NOTIFICATION_SECTIONS = [
     }
 ];
 export const NOTIFICATION_INPUT_KEYS = NOTIFICATION_SECTIONS.map(({ inputKey }) => inputKey);
+const NOTIFY_SCOPE_BY_KEY = {
+    inputNotifyUsers: NotifyScopeKind.USERS,
+    inputNotifyChats: NotifyScopeKind.CHATS,
+    inputNotifyBroadcasts: NotifyScopeKind.BROADCASTS
+};
 export function createInputNotifyPeer(inputKey) {
-    return { _: inputKey };
+    return backend.model.input.notifyScope(NOTIFY_SCOPE_BY_KEY[inputKey]);
 }
 export function isNotificationInputKey(value) {
     return NOTIFICATION_INPUT_KEYS.includes(value);

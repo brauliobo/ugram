@@ -1,6 +1,6 @@
-import {STICKERS_LOCAL_IDS} from '@appManagers/utils/stickers/constants';
 import getAbbreviation from '@lib/richTextProcessor/getAbbreviation';
 import backend from '@backend';
+import {StickerSetRefKind} from '@backend/model';
 import {GENERAL_TOPIC_ID, TOPIC_COLORS} from '@backend/constants';
 
 export function formatTopicColorHex(color) {
@@ -45,9 +45,9 @@ export function validateEditTopicDraft(draft, original) {
 
 export async function loadDefaultTopicIcons() {
   try {
-    const stickerSet = await backend.stickers.getStickerSet({
-      _: STICKERS_LOCAL_IDS.DEFAULT_TOPIC_ICONS
-    });
+    const stickerSet = await backend.stickers.getStickerSet(
+      backend.model.input.stickerSetRef({kind: StickerSetRefKind.DEFAULT_TOPIC_ICONS})
+    );
     return Array.isArray(stickerSet?.documents) ? stickerSet.documents : [];
   } catch{
     return [];

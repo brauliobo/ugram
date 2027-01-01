@@ -328,7 +328,7 @@ export const memoryNotificationModel = Object.freeze({
 
 export const memoryInputModel = Object.freeze({
   textWithEntities: createTextWithEntities,
-  typingAction: (actionKind) => deepFreeze({entityType: MEMORY_ENTITY_TYPES.TYPING_ACTION, actionKind}),
+  typingAction: (actionKind, details) => deepFreeze({entityType: MEMORY_ENTITY_TYPES.TYPING_ACTION, actionKind, ...details}),
   dialogPlaceholder: (peerId, extra) => makeMemoryDialog({peerId, ...extra}),
   searchFilter: (filterKind = SearchFilterKind.EMPTY, options) =>
     entity(MEMORY_ENTITY_TYPES.SEARCH_FILTER, {filterKind, ...options}),

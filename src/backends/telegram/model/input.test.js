@@ -16,7 +16,7 @@ import {
   StorePaymentKind,
   WebFileKind
 } from '@backend/model/input.js';
-import {CurrencyAmountKind} from '@backend/model/kinds.js';
+import {CurrencyAmountKind, TypingActionKind} from '@backend/model/kinds.js';
 import model from './index.js';
 
 describe('telegram model: input builders', () => {
@@ -267,6 +267,25 @@ describe('telegram model: input builders', () => {
     expect(model.input.emojiStatus({documentId: '5'})).toEqual({
       _: 'emojiStatus',
       document_id: '5'
+    });
+    expect(model.input.stickerSetRef({kind: StickerSetRefKind.DEFAULT_TOPIC_ICONS})).toEqual({
+      _: 'inputStickerSetEmojiDefaultTopicIcons'
+    });
+    expect(model.input.typingAction(TypingActionKind.EMOJI_INTERACTION, {
+      messageId: 42,
+      emoticon: '🎉',
+      interaction: {_: 'dataJSON', data: '{}'}
+    })).toEqual({
+      _: 'sendMessageEmojiInteraction',
+      msg_id: 42,
+      emoticon: '🎉',
+      interaction: {_: 'dataJSON', data: '{}'}
+    });
+    expect(model.input.typingAction(TypingActionKind.EMOJI_INTERACTION_SEEN, {
+      emoticon: '🎉'
+    })).toEqual({
+      _: 'sendMessageEmojiInteractionSeen',
+      emoticon: '🎉'
     });
   });
 });

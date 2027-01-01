@@ -397,7 +397,7 @@ export default function initSharedMedia(tab) {
         }
       }
     }
-    const filters = Array.from(notFound).map((mediaTab) => ({_: mediaTab.inputFilter}));
+    const filters = Array.from(notFound).map((mediaTab) => backend.model.input.searchFilterFromName(mediaTab.inputFilter));
     if(!filters.length) {
       return;
     }
@@ -407,7 +407,7 @@ export default function initSharedMedia(tab) {
         return;
       }
       notFound.forEach((mediaTab) => {
-        const expectedKind = backend.model.message.searchFilterKind({_: mediaTab.inputFilter});
+        const expectedKind = backend.model.message.searchFilterKind(backend.model.input.searchFilterFromName(mediaTab.inputFilter));
         const counter = counters.find((c) => backend.model.message.searchFilterKind(c.filter) === expectedKind);
         if(counter) {
           tab.searchSuper.setCounter(mediaTab.type, counter.count);

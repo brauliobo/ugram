@@ -484,7 +484,7 @@ export default class AppSearchSuper {
     mediaTab.inputFilter = state.inputFilter;
     mediaTab.scroll = state.scroll;
     this.tabs[state.inputFilter] = itemsTab;
-    this.searchContext.inputFilter = {_: state.inputFilter};
+    this.searchContext.inputFilter = backend.model.input.searchFilterFromName(state.inputFilter);
     this.loaded.media = state.loaded;
     this.nextRates.media = state.nextRate;
     this.counters.media = state.counter;
@@ -672,7 +672,7 @@ export default class AppSearchSuper {
         Object.assign(
           Object.assign({}, this.searchContext),
           {
-            inputFilter: {_: inputFilter},
+            inputFilter: backend.model.input.searchFilterFromName(inputFilter),
             offsetId,
             offsetPeerId,
             limit: loadCount,
@@ -941,7 +941,7 @@ export default class AppSearchSuper {
 
   copySearchContext(newInputFilter, nextRate, skipSensitive) {
     const context = copy(this.searchContext);
-    context.inputFilter = {_: newInputFilter};
+    context.inputFilter = backend.model.input.searchFilterFromName(newInputFilter);
     context.nextRate = nextRate;
     context.skipSensitive = skipSensitive;
     return context;
@@ -959,7 +959,7 @@ export default class AppSearchSuper {
     this.searchContext = {
       peerId,
       query: query || '',
-      inputFilter: {_: this.mediaTab.inputFilter},
+      inputFilter: backend.model.input.searchFilterFromName(this.mediaTab.inputFilter),
       threadId,
       folderId,
       minDate,

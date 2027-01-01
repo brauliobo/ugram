@@ -3,6 +3,7 @@ import rootScope from '@lib/rootScope';
 import AppMediaViewer from '@components/mediaViewer';
 import AppMediaViewerAvatar from '@components/mediaViewer/avatar';
 import backend from '@backend';
+import {SearchFilterKind} from '@backend/model';
 export default async function openAvatarViewer(target, peerId, middleware, item, prevTargets, nextTargets, cachedPhoto, fallbackPhotoId) {
         let photo = cachedPhoto || (await backend.profile.getFullPhoto(peerId));
         if (!middleware() || (photo === null || photo === void 0 ? void 0 : photo._) !== 'photo') {
@@ -13,7 +14,6 @@ export default async function openAvatarViewer(target, peerId, middleware, item,
             return good ? target : null;
         };
         if (peerId.isAnyChat()) {
-            const inputFilter = 'inputMessagesFilterChatPhotos';
             let message = isObject(item) ? item : undefined;
             if (!message) {
                 message = await backend.messages.generateFakeAvatarMessage(peerId, photo);
@@ -36,7 +36,7 @@ export default async function openAvatarViewer(target, peerId, middleware, item,
                 new AppMediaViewer()
                     .setSearchContext({
                     peerId,
-                    inputFilter: { _: inputFilter }
+                    inputFilter: backend.model.input.searchFilter(SearchFilterKind.CHAT_PHOTOS)
                 })
                     .openMedia({
                     message,

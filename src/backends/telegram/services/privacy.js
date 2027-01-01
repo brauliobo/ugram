@@ -17,7 +17,7 @@ export const privacyBindings = Object.freeze({
   resendRecoveryEmail: ['passwordManager', 'resendPasswordEmail'],
   resetTwoFactorPassword: ['passwordManager', 'resetPassword'],
   setPeerAutoDeletePeriod: ['appPrivacyManager', 'setAutoDeletePeriodFor'],
-  setContentSettings: ['appPrivacyManager', 'setContentSettings'],
+  setContentSettings: ['appPrivacyManager', 'setContentSettings', ({sensitiveEnabled}) => [{sensitive_enabled: sensitiveEnabled}]],
   setDefaultAutoDeletePeriod: ['appPrivacyManager', 'setDefaultAutoDeletePeriod'],
   setGlobalSettings: ['appPrivacyManager', 'setGlobalPrivacySettings'],
   setRule: ['appPrivacyManager', 'setPrivacy'],

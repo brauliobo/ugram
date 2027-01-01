@@ -162,7 +162,7 @@ export async function setMediaInputFilter(searchSuper, inputFilter) {
   searchSuper.mediaFilterStagingItemsTab = stagingItemsTab;
   mediaTab.inputFilter = inputFilter;
   searchSuper.tabs[inputFilter] = stagingItemsTab;
-  searchSuper.searchContext.inputFilter = {_: inputFilter};
+  searchSuper.searchContext.inputFilter = backend.model.input.searchFilterFromName(inputFilter);
   searchSuper.historyStorage[inputFilter] = [];
   searchSuper.usedFromHistory[inputFilter] = -1;
   searchSuper.loaded.media = false;
@@ -223,7 +223,7 @@ export async function loadFirstTime(searchSuper) {
     filterTypes.add('inputMessagesFilterVideo');
     filterTypes.add('inputMessagesFilterGif');
   }
-  const filters = Array.from(filterTypes, (inputFilter) => ({_: inputFilter}));
+  const filters = Array.from(filterTypes, (inputFilter) => backend.model.input.searchFilterFromName(inputFilter));
   const offline = await isBackendOffline();
   const [
     counters,

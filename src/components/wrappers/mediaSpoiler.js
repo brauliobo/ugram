@@ -119,7 +119,7 @@ export function onMediaSpoilerClick(options) {
       }
     }).then((remember) => {
       if(remember) {
-        backend.privacy.setContentSettings({sensitive_enabled: true});
+        backend.privacy.setContentSettings({sensitiveEnabled: true});
         clearSensitiveSpoilers();
         return;
       }

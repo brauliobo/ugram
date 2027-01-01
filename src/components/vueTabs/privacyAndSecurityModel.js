@@ -269,7 +269,7 @@ export function createPrivacyAndSecurityController(options) {
         },
         saveNewChats,
         async setSensitiveEnabled(enabled) {
-                await backend.privacy.setContentSettings({ sensitive_enabled: enabled });
+                await backend.privacy.setContentSettings({ sensitiveEnabled: enabled });
                 if (!disposed)
                     update({ sensitiveEnabled: enabled });
             },

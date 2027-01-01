@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {ChatRight} from '@backend/model';
+import {ChatRight, EntityKind} from '@backend/model';
 import telegramModel from './index.js';
 
 describe('telegram model W5b additions', () => {
@@ -128,5 +128,16 @@ describe('telegram model W5b additions', () => {
     });
     expect(telegramModel.participant.adminLogActionType({action: {_: 'channelAdminLogEventActionChangeTitle'}})).toBe('channelAdminLogEventActionChangeTitle');
     expect(telegramModel.participant.adminLogActionType(null)).toBeUndefined();
+    expect(telegramModel.entity.create(EntityKind.BLOCKQUOTE, {collapsed: true, offset: 0, length: 5})).toEqual({
+      _: 'messageEntityBlockquote',
+      pFlags: {collapsed: true},
+      offset: 0,
+      length: 5
+    });
+    expect(telegramModel.entity.create(EntityKind.BLOCKQUOTE, {collapsed: undefined, offset: 1, length: 3})).toEqual({
+      _: 'messageEntityBlockquote',
+      offset: 1,
+      length: 3
+    });
   });
 });

@@ -192,6 +192,8 @@ export function stickerSetRef(spec) {
     }
     case StickerSetRefKind.EMOJI_DEFAULT_STATUSES:
       return {_: 'inputStickerSetEmojiDefaultStatuses'};
+    case StickerSetRefKind.DEFAULT_TOPIC_ICONS:
+      return {_: 'inputStickerSetEmojiDefaultTopicIcons'};
     case StickerSetRefKind.TON_GIFTS:
       return {_: 'inputStickerSetTonGifts'};
     default:
@@ -332,12 +334,19 @@ const TYPING_ACTION_TL_MAP = Object.freeze({
   [TypingActionKind.EMOJI_INTERACTION_SEEN]: 'sendMessageEmojiInteractionSeen'
 });
 
-export function typingAction(kind) {
+export function typingAction(kind, details) {
   const _ = TYPING_ACTION_TL_MAP[kind];
   if(!_) {
     throw new Error(`Unknown typingAction kind: ${kind}`);
   }
-  return {_};
+  if(!details) {
+    return {_};
+  }
+  const out = {_};
+  if(details.messageId !== undefined) out.msg_id = details.messageId;
+  if(details.emoticon !== undefined) out.emoticon = details.emoticon;
+  if(details.interaction !== undefined) out.interaction = details.interaction;
+  return out;
 }
 
 export function draft({

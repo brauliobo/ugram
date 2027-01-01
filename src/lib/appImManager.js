@@ -315,10 +315,9 @@ export class AppImManager extends EventListenerBase {
           });
           backend.messages.setTyping({
             peerId,
-            action: Object.assign(
-            backend.model.input.typingAction(TypingActionKind.EMOJI_INTERACTION_SEEN),
-            {emoticon: action.emoticon}
-          )
+            action: backend.model.input.typingAction(TypingActionKind.EMOJI_INTERACTION_SEEN, {
+              emoticon: action.emoticon
+            })
           });
         }
       }

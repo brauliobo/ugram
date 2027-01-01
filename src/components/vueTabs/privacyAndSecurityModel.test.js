@@ -139,7 +139,7 @@ describe('privacy and security model', () => {
         await expect(controller.saveNewChats()).resolves.toBe(true);
         expect(savedGlobalSettings[0].pFlags.archive_and_mute_new_noncontact_peers).toBeUndefined();
         await controller.setSensitiveEnabled(true);
-        expect(savedContentSettings).toEqual([{ sensitive_enabled: true }]);
+        expect(savedContentSettings).toEqual([{ sensitiveEnabled: true }]);
         controller.setAutoDeletePeriod(172800);
         expect(controller.getSnapshot().autoDeletePeriod).toBe(172800);
         controller.dispose();
