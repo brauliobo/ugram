@@ -18,6 +18,7 @@ test('folder pages follow the first horizontal move and settle on release', asyn
   const tab = (id) => page.locator(`#folders-tabs [data-filter-id="${id}"]`);
   await expect(tab(2)).toBeVisible();
   const panes = page.locator('#folders-container > .folders-scrollable');
+  const bobRow = (pane) => pane.locator('.chatlist-chat', {hasText: 'Bob'});
   const client = await page.context().newCDPSession(page);
   const touch = (type, dx = 0, dy = 0) => client.send('Input.dispatchTouchEvent', {
     type,
@@ -26,7 +27,8 @@ test('folder pages follow the first horizontal move and settle on release', asyn
   for(const [index, direction, id] of [[0, -1, 2], [1, 1, 0]]) {
     const current = panes.nth(index);
     const offset = async() => (await current.boundingBox()).x;
-    await expect(current).toBeVisible();
+    await expect(bobRow(current)).toBeVisible();
+    await expect(current.locator('.dialogs-placeholder-canvas')).toBeHidden();
     await touch('touchStart');
     await touch('touchMove', direction * 3);
     await expect.poll(offset).toBe(direction * 3);
@@ -48,13 +50,16 @@ test('folder pages follow the first horizontal move and settle on release', asyn
     await expect(current).toBeHidden();
     await expect.poll(async() => (await next.boundingBox()).x).toBe(0);
   }
+  const scroll = await panes.first().evaluateHandle((pane) => ({
+    finished: new Promise((resolve) => pane.addEventListener('scrollend', () => resolve(pane.scrollTop), {once: true}))
+  }));
   await touch('touchStart');
   await touch('touchMove', -3, -120);
   await touch('touchEnd');
-  await expect.poll(() => panes.first().evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  expect(await scroll.evaluate(({finished}) => finished)).toBeGreaterThan(0);
   await expect(tab(0)).toHaveClass(/active/);
   await tab(2).tap();
   await expect(panes.first()).toBeHidden();
-  await panes.nth(1).locator('.chatlist-chat', {hasText: 'Bob'}).tap();
+  await bobRow(panes.nth(1)).tap();
   await expect(page.locator('.chat.active .bubble', {hasText: 'Hello'})).toBeVisible();
 });
