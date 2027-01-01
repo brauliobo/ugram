@@ -54,6 +54,8 @@ export const paymentsContract = defineDomainContract({
     getStarsSubscriptions: query({feature: 'payments.stars'}),
     fulfillStarsSubscription: command({feature: 'payments.stars'}),
     getStarsTransaction: query({feature: 'payments.stars'}),
+    getSavedOrderInfo: query({feature: 'payments.checkout'}),
+    getBankCardDetails: query({feature: 'payments.checkout'}),
     getStarsTransactions: query({feature: 'payments.stars'}),
     getSuggestedStarRefBots: query({feature: 'payments.stars'}),
     getUpgradePreview: query({feature: 'payments.gifts'}),

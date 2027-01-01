@@ -35,6 +35,8 @@ const state = ref(saved.value?.shippingAddress?.state || '');
 const country = ref(saved.value?.shippingAddress?.countryIso2 || '');
 const postcode = ref(saved.value?.shippingAddress?.postCode || '');
 const save = ref(true);
+const restoring = ref(false);
+const noSavedInfo = ref(false);
 const submitting = ref(false);
 const error = ref();
 const nameInput = ref();
@@ -57,6 +59,36 @@ function t(key, args) {
   return i18n.t(key, args);
 }
 
+async function restore() {
+  if(restoring.value) return;
+  restoring.value = true;
+  error.value = undefined;
+  try {
+    const saved = backend.model.payment.requestedInfoDetails(await backend.payments.getSavedOrderInfo());
+    if(!saved) {
+      noSavedInfo.value = true;
+      return;
+    }
+    if(asksName.value && saved.name) name.value = saved.name;
+    if(asksEmail.value && saved.email) email.value = saved.email;
+    if(asksPhone.value && saved.phone) phone.value = saved.phone;
+    const address = saved.shippingAddress;
+    if(asksAddress.value && address) {
+      street1.value = address.streetLine1;
+      street2.value = address.streetLine2;
+      city.value = address.city;
+      state.value = address.state;
+      country.value = address.countryIso2;
+      postcode.value = address.postCode;
+    }
+  } catch{
+    error.value = 'Error.AnError';
+  } finally {
+    restoring.value = false;
+  }
+}
+
+
 function data() {
   return {
     ...backend.model.input.paymentRequestedInfo({
@@ -77,7 +109,7 @@ function data() {
 }
 
 async function submit() {
-  if(!valid.value || submitting.value) return;
+  if(!valid.value || restoring.value || submitting.value) return;
   submitting.value = true;
   error.value = undefined;
   try {
@@ -106,6 +138,8 @@ PopupLayout.payment-shipping-popup(gap="md" data-testid="payment-shipping-popup-
         Icon(name="close" size="lg")
       h2.payment-shipping-title {{ t('PaymentShippingInfo') }}
   form.payment-shipping-form(@submit.prevent="submit")
+    StateBlock(v-if="noSavedInfo" kind="empty" compact :message="t('PaymentNoSavedInfo')")
+    Button(v-else type="button" variant="ghost" :loading="restoring" :disabled="submitting || restoring" @click="restore") {{ t('PaymentUseSavedInfo') }}
     Section(v-if="asksAddress" variant="subtle" :title="t('PaymentShippingAddress')" gap="md")
       TextField(v-model="street1" :label="t('PaymentShippingAddress1Placeholder')" maxlength="64" required)
       TextField(v-model="street2" :label="t('PaymentShippingAddress2Placeholder')" maxlength="64")
@@ -138,7 +172,7 @@ PopupLayout.payment-shipping-popup(gap="md" data-testid="payment-shipping-popup-
       size="lg"
       type="submit"
       full-width
-      :disabled="!valid || submitting"
+      :disabled="!valid || restoring || submitting"
       :loading="submitting"
     ) {{ t(submitting ? 'PleaseWait' : 'PaymentInfo.Done') }}
 </template>

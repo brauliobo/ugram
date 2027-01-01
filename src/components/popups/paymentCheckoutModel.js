@@ -1,5 +1,6 @@
 import {detectUnifiedCardBrand} from '@helpers/cards/cardBrands';
 
+export const SUPPORTED_NATIVE_PROVIDERS = new Set(['stripe', 'smartglocal']);
 const PAYMENT_ICONS = new Set(['amex', 'card', 'diners', 'discover', 'jcb', 'mastercard', 'visa', 'unionpay', 'mir', 'logo']);
 
 export function getPaymentBrandIconPath(brand) {

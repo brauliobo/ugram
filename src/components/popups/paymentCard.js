@@ -5,8 +5,6 @@ import {createVuePopup} from './vuePopupLifecycle';
 import PaymentCardPopup from './PaymentCardPopup.vue';
 import './payment.scss';
 
-export const SUPPORTED_NATIVE_PROVIDERS = new Set(['stripe', 'smartglocal']);
-
 export default class PopupPaymentCard {
   constructor(paymentForm, user, savedCard, method) {
     this.paymentForm = paymentForm;
@@ -39,7 +37,7 @@ export default class PopupPaymentCard {
     let token;
     if(formDetails.nativeProvider === 'stripe') {
       const url = new URL('https://api.stripe.com/v1/tokens');
-      url.search = new URLSearchParams({
+      const body = new URLSearchParams({
         'card[number]': data.cardNumber,
         'card[exp_month]': data.expiryMonth,
         'card[exp_year]': data.expiryYear,
@@ -50,12 +48,14 @@ export default class PopupPaymentCard {
       }).toString();
       const response = await fetch(url.toString(), {
         method: 'POST',
+        body,
         credentials: 'same-origin',
         headers: {
           'Content-Type': 'application/x-www-form-urlencoded',
           'Authorization': `Bearer ${nativeParams.publishable_key}`
         }
       });
+      if(!response.ok) throw new Error('Card tokenization failed');
       token = await response.json();
     } else if(formDetails.nativeProvider === 'smartglocal') {
       const response = await fetch(nativeParams.tokenize_url || 'https://tgb.smart-glocal.com/cds/v1/tokenize/card', {
