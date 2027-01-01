@@ -283,8 +283,10 @@ export class MessagesSearchAndFetchingMixin {
       const historyType = this.getHistoryType(peerId, {threadId});
       const migration = this.getMigration(peerId);
       const method = 'messages.getSearchCounters';
-      const func = (canCache ? this.apiManager.invokeApiCacheable : this.apiManager.invokeApi).bind(this.apiManager);
-      const result = func(method, {
+      const getCounters = (params, options) => canCache ?
+          this.apiManager.invokeApiCacheable(method, params, options) :
+          this.apiManager.invokeApi(method, params, options);
+      const result = getCounters({
           peer: this.appPeersManager.getInputPeerById(peerId),
           filters,
           top_msg_id: threadId && historyType !== HistoryType.Saved ? getServerMessageId(threadId) : undefined,
@@ -297,7 +299,7 @@ export class MessagesSearchAndFetchingMixin {
           throw error;
       };
       if(migration) {
-          const legacyResult = func(method, {
+          const legacyResult = getCounters({
               peer: this.appPeersManager.getInputPeerById(migration.prev),
               filters
           }, {failIfOffline: true});

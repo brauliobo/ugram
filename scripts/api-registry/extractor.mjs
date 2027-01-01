@@ -362,10 +362,8 @@ function extractFromAst(source, file, ast) {
   walk(ast, (node, ancestors) => {
     if(node.type !== 'CallExpression' && node.type !== 'OptionalCallExpression') return;
     const name = memberName(node.callee);
-    const aliased = name === null && file === 'src/lib/appManagers/appMessagesManager.js' &&
-      node.callee?.type === 'Identifier' && node.callee.name === 'func';
     const transport = TRANSPORT_CALL_FILES.has(file) && name === 'wrapApiCall';
-    if(!INVOKE_NAMES.has(name) && !aliased && !transport) return;
+    if(!INVOKE_NAMES.has(name) && !transport) return;
     const isObject = OBJECT_INVOKE_NAMES.has(name);
     const firstArgument = node.arguments[0];
     const argument = isObject ? objectProperty(firstArgument, 'method') : firstArgument;
@@ -379,7 +377,7 @@ function extractFromAst(source, file, ast) {
         method,
         file,
         line,
-        name: aliased ? 'aliased:getSearchCounters' : name,
+        name,
         argument,
         methods: resolvedMethods,
         isObject,
@@ -391,7 +389,7 @@ function extractFromAst(source, file, ast) {
       unresolved.push({
         path: file,
         line,
-        call_kind: aliased ? 'aliased:getSearchCounters' : name,
+        call_kind: name,
         argument_type: argument?.type || null,
         forwarding,
         dynamic: true
