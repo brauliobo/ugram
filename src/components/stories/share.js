@@ -8,7 +8,7 @@ export function handleShareStory({peerId: author, story}) {
   showSharingPickerPopup({
     onSelect: async([{peerId, monoforumThreadId}]) => {
       const payment = await PaidMessagesInterceptor.prepareStarsForPayment({messageCount: 1, peerId});
-      if(payment === PAYMENT_REJECTED) throw new Error('Payment rejected');
+      if(payment === PAYMENT_REJECTED) return;
       await backend.messages.sendStory({
         peerId,
         inputMedia: backend.model.input.media({kind: InputMediaKind.STORY, id: story.id, peerId: author}),
