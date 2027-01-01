@@ -163,6 +163,9 @@ onMounted(() => {
     subscribeToRootScopeEvent(BACKEND_EVENTS.FILTER_UPDATE, (filter) => {
         void controller.updateFilter(filter);
     }, lifecycle);
+    subscribeToRootScopeEvent(BACKEND_EVENTS.FILTER_NEW, (filter) => {
+        void controller.updateFilter(filter);
+    }, lifecycle);
     subscribeToRootScopeEvent(BACKEND_EVENTS.FILTER_DELETE, (filter) => {
         controller.deleteFilter(filter.id);
     }, lifecycle);

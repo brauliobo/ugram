@@ -160,12 +160,25 @@ export function createChatFoldersController(options) {
                 }
             },
         async updateFilter(filter) {
-                const item = folders.find(({ filter: current }) => current.id === filter.id);
-                if (!item)
+                if (filter.id === FOLDER_ID_ARCHIVE)
                     return;
                 const next = await createFolderItem(filter);
-                item.filter = next.filter;
-                item.summary = next.summary;
+                if (disposed)
+                    return;
+                const item = folders.find(({ filter: current }) => current.id === filter.id);
+                if (!item) {
+                    const list = await backend.folders.list();
+                    if (disposed || folders.some(({ filter: current }) => current.id === filter.id))
+                        return;
+                    folders = folders.concat(next);
+                    this.applyOrder(list.map(({ id }) => id));
+                    return;
+                }
+                folders = folders.map((current) => current === item ? {
+                    ...current,
+                    filter: next.filter,
+                    summary: next.summary
+                } : current);
                 emit();
             },
         deleteFilter(filterId) {

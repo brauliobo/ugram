@@ -93,15 +93,25 @@ function openSharedFolder(invite) {
     void props.navigation.openSharedFolder(snapshot.value.filter, invite);
 }
 async function save() {
-    const saved = await controller.save();
-    if(!saved)
-        validationToast(snapshot.value.validationError);
-    else
-        props.tab.close();
+    try {
+        const saved = await controller.save();
+        if(!saved)
+            validationToast(snapshot.value.validationError);
+        else
+            props.tab.close();
+    } catch(error) {
+        if(error)
+            toastNew({langPackKey: 'Error.AnError'});
+    }
 }
 async function deleteFolder() {
-    await controller.deleteFolder();
-    props.tab.close();
+    try {
+        await controller.deleteFolder();
+        props.tab.close();
+    } catch(error) {
+        if(error)
+            toastNew({langPackKey: 'Error.AnError'});
+    }
 }
 async function createInvite() {
     if(snapshot.value.invites.length >= snapshot.value.inviteLimit) {
