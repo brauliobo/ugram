@@ -7,7 +7,8 @@ export default function showPriceChangedTooltip({chat, starsAmount, onResend}) {
   resend.type = 'button';
   resend.dataset.testid = 'price-change-resend';
   resend.className = `btn ${styles.Button}`;
-  resend.textContent = i18n('Resend');
+  resend.textContent = '';
+  resend.append(i18n('Resend'));
   resend.addEventListener('click', onResend);
   return showTooltip({
     element: chat.bubbles.container,

@@ -36,7 +36,8 @@ export default class PopupWebAppPreparedMessage {
     const chosenPeerId = await showPickUser2Popup({
       peerType: ['dialogs', 'contacts'],
       filterPeerTypeBy: (peer) => backend.model.keyboard.matchesInlinePeerTypes(peer, details.peerTypes, botId),
-      chatRightsActions: [ChatRight.SEND_INLINE]
+      chatRightsActions: [ChatRight.SEND_INLINE],
+      titleLangKey: 'ShareWith'
     }).catch(() => undefined);
     if(!chosenPeerId) return;
     await appImManager.setInnerPeer({peerId: chosenPeerId});

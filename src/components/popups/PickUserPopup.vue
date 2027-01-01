@@ -52,7 +52,7 @@ const selectedCount = computed(() => picker ? snapshot.value.selected.length :
 
 const title = computed(() => {
   languageVersion.value;
-  return snapshot.value.mode === 'topics' ? i18n.t('ChooseTopic') : i18n.t(props.popupProps.titleLangKey);
+  return snapshot.value.mode === 'topics' ? i18n.t('ChooseTopic') : props.popupProps.titleLangKey ? i18n.t(props.popupProps.titleLangKey) : '';
 });
 
 const hasBrowseRecentSplit = computed(() => !snapshot.value.query &&
