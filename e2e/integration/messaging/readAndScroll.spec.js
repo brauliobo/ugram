@@ -14,7 +14,7 @@ test('opens an unread chat, shows skeleton only on slow load, scrolls up two pag
   for(let i = 1; i <= 200; ++i) {
     telegram.world.send(bob.id, peerUser(alice), {text: `Msg ${String(i).padStart(3, '0')}`});
   }
-  telegram.world.read(alice.id, peerUser(bob), telegram.world.history(alice.id, peerUser(bob))[20].id);
+  telegram.world.read(alice.id, peerUser(bob), telegram.world.history(alice.id, peerUser(bob))[14].id);
 
   const historyHold = telegram.hold('messages.getHistory', (params) => params.peer?.user_id === bob.id);
   await boot([alice]);
@@ -27,7 +27,7 @@ test('opens an unread chat, shows skeleton only on slow load, scrolls up two pag
 
   // 2. Slow chat open shows the skeleton until history arrives, then lands on the unread divider.
   const bobRow = page.locator('.chatlist-chat', {hasText: 'Bob'});
-  await expect(bobRow.locator('.dialog-subtitle-badge-unread')).toContainText('20');
+  await expect(bobRow.locator('.dialog-subtitle-badge-unread')).toContainText('14');
 
   await bobRow.click();
   await expect(page.locator('.chat.active .history-skeleton-canvas.is-visible')).toBeVisible();
@@ -37,7 +37,7 @@ test('opens an unread chat, shows skeleton only on slow load, scrolls up two pag
 
   const firstUnread = page.locator('.chat.active .bubble.is-first-unread');
   await expect(firstUnread).toBeVisible();
-  await expect(firstUnread.locator('.translatable-message')).toContainText('Msg 181');
+  await expect(firstUnread.locator('.translatable-message')).toContainText('Msg 187');
   await expect.poll(() => page.evaluate(() => {
     const el = document.querySelector('.chat.active .bubble.is-first-unread');
     const c = document.querySelector('.chat.active .bubbles .scrollable');
@@ -56,9 +56,12 @@ test('opens an unread chat, shows skeleton only on slow load, scrolls up two pag
     return mids.length ? Math.min(...mids) : Infinity;
   });
 
-  // Let initial history + unread mount settle (Msg 200 is loaded around bottom/unread).
+  // Let initial history + unread mount and read cursor settle before scrolling up two pages.
   await expect(page.locator('.chat.active .bubble .translatable-message', {hasText: 'Msg 200'})).toBeVisible();
   await expect.poll(async() => scrollable.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+  await expect.poll(() =>
+    telegram.requestsOf('messages.readHistory').filter((r) => r.params.peer?.user_id === bob.id).length
+  ).toBeGreaterThan(0);
 
   const scrollUpPage = async() => {
     const prevRequests = telegram.requestsOf('messages.getHistory').filter((r) => r.params.peer?.user_id === bob.id).length;
