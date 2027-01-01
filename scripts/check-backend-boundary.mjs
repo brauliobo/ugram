@@ -11,6 +11,7 @@ import {analyzeKindEnumsInAst, scanVueTemplateKindEnums} from './backend-boundar
 import {createFieldNameVisitor, loadTlFieldNames, templateFieldNames} from './backend-boundary/fieldNames.mjs';
 import {createRightNameVisitor, templateRightNames} from './backend-boundary/rightNames.mjs';
 import {createConstructorNameVisitor, loadTlConstructorNames, templateConstructorNames} from './backend-boundary/constructorNames.mjs';
+import {resolveImport} from './check-worker-boundary.mjs';
 
 export const BASELINE_PATH = join(ROOT, 'scripts', 'backend-boundary-baseline.json');
 export const COMPOSITION_ROOT = 'src/backend/composition.js';
@@ -53,10 +54,17 @@ export const RULE_GUIDANCE = Object.freeze({
   backend_unawaited_query: 'A backend query returns a promise. Await it, or read the value synchronously through a peek* method of the contract.',
   backend_unknown_kind: 'Every member read on an enum exported from src/backend/model/{kinds,input}.js, src/backend/constants.js, BACKEND_EVENTS, or UI_EVENTS must exist; computed access requires checking the lookup result.',
   backend_memory_import: 'Non-test production files outside src/backends/memory/ must never import from src/backends/memory/. The memory provider is for tests only.',
-  ui_backend_domain_alias: 'Do not store a whole backend domain in a variable or object. Call backend.<domain>.<method>() directly.'
+  ui_backend_domain_alias: 'Do not store a whole backend domain in a variable or object. Call backend.<domain>.<method>() directly.',
+  host_imports_provider_or_ui: 'Host plumbing under src/host/ must never import a backend provider (src/backends/*) or UI code.'
 });
 
-export const ZERO_BASELINE_RULES = new Set(['backend_unknown_member', 'backend_unawaited_query', 'backend_unknown_kind', 'backend_memory_import']);
+export const ZERO_BASELINE_RULES = new Set([
+  'backend_unknown_member',
+  'backend_unawaited_query',
+  'backend_unknown_kind',
+  'backend_memory_import',
+  'host_imports_provider_or_ui'
+]);
 
 export const RULES = Object.freeze(Object.keys(RULE_GUIDANCE));
 
@@ -284,6 +292,30 @@ function isMemoryBackendImportSpecifier(spec) {
     /(?:^|\/)backends\/memory(?:\/|$|\.)/.test(spec);
 }
 
+function isHostUiTarget(spec, resolved) {
+  if(isUiImportSpecifier(spec) || spec === '@/ui' || spec.startsWith('@/ui/')) {
+    return true;
+  }
+  if(!resolved) {
+    return false;
+  }
+  if(resolved.startsWith('src/ui/') || UI_EXACT_FILES.has(resolved)) {
+    return true;
+  }
+  if(UI_DIR_PREFIXES.some((prefix) => prefix !== 'src/helpers/' && resolved.startsWith(prefix))) {
+    return true;
+  }
+  if(UI_LIB_PREFIXES.some((prefix) => resolved.startsWith(prefix))) {
+    return true;
+  }
+  if(resolved.startsWith('src/ugram/')) {
+    return !resolved.startsWith('src/ugram/platform/') &&
+      resolved !== 'src/ugram/platform.js' &&
+      !resolved.startsWith('src/ugram/appManagers/') &&
+      resolved !== 'src/ugram/storage/offlineSearch.js';
+  }
+  return false;
+}
 function isProviderImportSpecifier(spec) {
   return spec.startsWith('@/backends/') ||
     spec.startsWith('../backends/') ||
@@ -325,6 +357,7 @@ export function analyzeSource(source, file, parser = loadParser(ROOT), schema = 
   const isBackendContract = !kindOnly && file.startsWith('src/backend/');
   const isBackendProvider = !kindOnly && file.startsWith('src/backends/');
   const isBackendLib = !kindOnly && isBackendLibPath(file);
+  const isHost = !kindOnly && file.startsWith('src/host/');
   const checkBackendMembers = !kindOnly && !isBackendContract && !isBackendProvider;
 
   const topLevelBackendBindings = new Map();
@@ -353,7 +386,7 @@ export function analyzeSource(source, file, parser = loadParser(ROOT), schema = 
       }
     }
 
-    if(!isUi && !isBackendContract && !isBackendProvider && !isBackendLib) {
+    if(!isUi && !isBackendContract && !isBackendProvider && !isBackendLib && !isHost) {
       continue;
     }
 
@@ -389,6 +422,12 @@ export function analyzeSource(source, file, parser = loadParser(ROOT), schema = 
       if(isBackendContract && file !== COMPOSITION_ROOT) {
         if(isProviderImportSpecifier(spec)) {
           push('backend_contract_imports_provider', node, spec);
+        }
+      }
+      if(isHost) {
+        const resolved = resolveImport(spec, file, root);
+        if(isProviderImportSpecifier(spec) || resolved?.startsWith('src/backends/') || isHostUiTarget(spec, resolved)) {
+          push('host_imports_provider_or_ui', node, spec);
         }
       }
       if(!file.startsWith('src/backends/memory/')) {
