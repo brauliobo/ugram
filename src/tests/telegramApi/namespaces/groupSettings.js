@@ -76,7 +76,7 @@ export default {
 
   'channels.updateColor'({channel, pFlags, color, background_emoji_id}, context) {
     const chat = channelOf(context, channel);
-    chat[pFlags.for_profile ? 'profileColor' : 'color'] = {_: 'peerColor', color, background_emoji_id};
+    chat[pFlags?.for_profile ? 'profileColor' : 'color'] = {_: 'peerColor', color, background_emoji_id};
     return context.server.updates(context.me, [changed(context, chat)]);
   },
 
