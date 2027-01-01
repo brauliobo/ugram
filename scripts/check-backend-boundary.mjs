@@ -10,6 +10,7 @@ import {analyzeBackendMembersInAst, scanVueTemplateBackendMembers} from './backe
 import {analyzeKindEnumsInAst, scanVueTemplateKindEnums} from './backend-boundary/kindChecker.mjs';
 import {createFieldNameVisitor, loadTlFieldNames, templateFieldNames} from './backend-boundary/fieldNames.mjs';
 import {createRightNameVisitor, templateRightNames} from './backend-boundary/rightNames.mjs';
+import {createConstructorNameVisitor, loadTlConstructorNames, templateConstructorNames} from './backend-boundary/constructorNames.mjs';
 
 export const BASELINE_PATH = join(ROOT, 'scripts', 'backend-boundary-baseline.json');
 export const COMPOSITION_ROOT = 'src/backend/composition.js';
@@ -41,6 +42,7 @@ export const RULE_GUIDANCE = Object.freeze({
   ui_layer_import: 'Do not import @layer in UI code. Use neutral domain shapes from @backend instead of raw TL types.',
   ui_root_scope_events: 'Do not subscribe to or dispatch raw rootScope events from UI code. Extend the neutral @backend event contract instead.',
   ui_tl_constructor_literal: 'Do not branch on or construct raw TL `_` constructor literals in UI code. Extend the neutral @backend domain model instead.',
+  ui_tl_constructor_name: 'Do not use raw Telegram constructor names as plain strings in UI code. Use Kind constants from @backend/model instead.',
   ui_tl_discriminator_read: 'Do not read the raw TL `_` discriminator property in UI code (`x._`, `x[\'_\']`, `{_: t} = x`, `\'_\' in x`). Use backend.model.* kind/predicate helpers instead.',
   ui_tl_field_access: 'Do not read raw TL fields (.pFlags, .access_hash, .file_reference) in UI code. Extend the neutral @backend domain model instead.',
   ui_tl_field_name: 'Do not read, destructure or pass Telegram fields (names of src/scripts/out/schema.json) in UI code. Extend the neutral model (src/backend/model) or a service contract (src/backend/contract) and ask for what you need by meaning.',
@@ -188,7 +190,7 @@ function extractTemplateBlocks(source, file) {
   return blocks;
 }
 
-function scanVueTemplate(template, file, findings, fieldNames) {
+function scanVueTemplate(template, file, findings, fieldNames, constructorNames) {
   const lines = template.code.split('\n');
   let inHtmlComment = false;
   for(let i = 0; i < lines.length; ++i) {
@@ -231,6 +233,9 @@ function scanVueTemplate(template, file, findings, fieldNames) {
       }
       for(const rightName of templateRightNames(line)) {
         findings.push({rule: 'ui_tl_right_name', file, line: lineNum, detail: `template:${rightName}`});
+      }
+      for(const name of templateConstructorNames(line, constructorNames)) {
+        findings.push({rule: 'ui_tl_constructor_name', file, line: lineNum, detail: `template:${name}`});
       }
       for(const match of line.matchAll(/(?<=[A-Za-z0-9_$)\]])\s*(?:\??\._(?![A-Za-z0-9_$])|\??\.\s*\[\s*['"]_['"]\s*\]|\[\s*['"]_['"]\s*\])/g)) {
         findings.push({rule: 'ui_tl_discriminator_read', file, line: lineNum, detail: `template:${match[0].trim()}`});
@@ -397,6 +402,8 @@ export function analyzeSource(source, file, parser = loadParser(ROOT), schema = 
       createFieldNameVisitor(loadTlFieldNames(root, file), (node, detail) => push('ui_tl_field_name', node, detail));
     const visitRightNames = isUi && !isHarnessOrFixturePath(file) &&
       createRightNameVisitor((node, detail) => push('ui_tl_right_name', node, detail));
+    const visitConstructorNames = isUi && !isHarnessOrFixturePath(file) &&
+      createConstructorNameVisitor(loadTlConstructorNames(root), (node, detail) => push('ui_tl_constructor_name', node, detail));
 
     walk(ast, (node, ancestors) => {
       if(node.type === 'ImportDeclaration' || node.type === 'ExportNamedDeclaration' || node.type === 'ExportAllDeclaration') {
@@ -412,6 +419,7 @@ export function analyzeSource(source, file, parser = loadParser(ROOT), schema = 
       if(!isUi) return;
       if(visitFieldNames) visitFieldNames(node, ancestors);
       if(visitRightNames) visitRightNames(node, ancestors);
+      if(visitConstructorNames) visitConstructorNames(node, ancestors);
 
       // 1. UI manager access
       if(node.type === 'Identifier' && node.name === 'managers') {
@@ -520,7 +528,7 @@ export function analyzeSource(source, file, parser = loadParser(ROOT), schema = 
   if(file.endsWith('.vue')) {
     for(const template of extractTemplateBlocks(source, file)) {
       if(isUi) {
-        scanVueTemplate(template, file, findings, loadTlFieldNames(root, file));
+        scanVueTemplate(template, file, findings, loadTlFieldNames(root, file), loadTlConstructorNames(root));
       }
       if(checkBackendMembers) {
         scanVueTemplateBackendMembers(template, {

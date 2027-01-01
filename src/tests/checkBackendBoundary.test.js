@@ -432,6 +432,48 @@ describe('check-backend-boundary', () => {
     expect(vueFindings).toHaveLength(1);
     expect(vueFindings[0].detail).toBe('template:change_info');
   });
+
+  it('detects ui_tl_constructor_name in UI scripts and Vue templates without double-counting constructor literals or flagging plain English words', () => {
+    const sample = `
+      import backend from '@backend';
+      const a = backend.stickers.getLocalStickerSet('inputStickerSetTonGifts');
+      const b = ['messageEntityPhone', \`inputPrivacyKeyBirthday\`];
+      const map = {'messageActionChatCreate': 'ActionCreateGroup', mode: 'chatReactionsAll'};
+      // Already counted by ui_tl_constructor_literal (must not double-count)
+      const lit = {_: 'wallPaperNoFile'};
+      const cmp = x._ === 'emojiGroup';
+      switch(y._) {
+        case 'messageActionPinMessage': break;
+      }
+      // Generic lowercase words and harnesses are ignored
+      const safe = ['user', 'error', 'photo', 'true'];
+      console.log(a, b, map, lit, cmp, safe);
+    `;
+    const findings = analyzeSource(sample, 'src/components/example.js')
+      .filter((f) => f.rule === 'ui_tl_constructor_name');
+    expect(findings.map((f) => f.detail)).toEqual([
+      "'inputStickerSetTonGifts'",
+      "'messageEntityPhone'",
+      "'inputPrivacyKeyBirthday'",
+      "'messageActionChatCreate'",
+      "'chatReactionsAll'"
+    ]);
+
+    expect(
+      analyzeSource(sample, 'src/vue/settings/userPermissionsE2eHarness.js').filter((f) => f.rule === 'ui_tl_constructor_name')
+    ).toEqual([]);
+
+    const vueSample = `
+      <template lang="pug">
+      div(:checked="snapshot.mode === 'chatReactionsSome'" :data-lit="msg._ === 'emojiGroup'")
+        StickerMedia(:set="stickerSet")
+      </template>
+    `;
+    const vueFindings = analyzeSource(vueSample, 'src/components/Example.vue')
+      .filter((f) => f.rule === 'ui_tl_constructor_name');
+    expect(vueFindings).toHaveLength(1);
+    expect(vueFindings[0].detail).toBe('template:chatReactionsSome');
+  });
 });
 
 describe('mockBackend strictness', () => {
