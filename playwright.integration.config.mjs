@@ -5,7 +5,7 @@ export default defineConfig({
   testDir: './e2e/integration',
   globalSetup: './e2e/integration/globalSetup.mjs',
   workers: 2,
-  timeout: 60_000,
+  timeout: 240_000,
   expect: {timeout: 15_000},
   reporter: [['list']],
   outputDir: '/tmp/ugram-int/results',

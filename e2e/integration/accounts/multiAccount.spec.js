@@ -18,49 +18,76 @@ async function clickAddAccount(page) {
   await page.locator('.btn-menu.active .btn-menu-item', {hasText: 'Add Account'}).click();
 }
 
-test('returns to the previous account from the back button on every login step', async({page, telegram, boot}) => {
+function setupAccounts(telegram, {withOffice = true} = {}) {
   const alice = telegram.world.addUser({firstName: 'Alice', phone: '15550100001'});
-  const office = telegram.world.addUser({firstName: 'Office', phone: '15550100002'});
-  office.password = twoStepPassword('correct horse', {hint: 'four horses'});
   const bob = telegram.world.addUser({firstName: 'Bob', phone: '15550100003'});
   telegram.world.send(bob.id, {_: 'peerUser', user_id: alice.id}, {text: 'Hello Alice'});
+  if(!withOffice) {
+    return {alice, bob};
+  }
+  const office = telegram.world.addUser({firstName: 'Office', phone: '15550100002'});
+  office.password = twoStepPassword('correct horse', {hint: 'four horses'});
+  const carol = telegram.world.addUser({firstName: 'Carol', phone: '15550100004'});
+  telegram.world.send(carol.id, {_: 'peerUser', user_id: office.id}, {text: 'Hello Office'});
+  return {alice, office, bob, carol};
+}
 
-  await boot([alice]);
-  await seeRealChat(page, 'Bob', 'Hello Alice');
-
-  // 1. Back button on QR step
+async function goToPhoneSignIn(page, accountNum = 2) {
   await clickAddAccount(page);
-  await expect(page).toHaveURL(/[?&]account=2\b/);
-  await expect(page.locator('[data-testid=auth-sign-qr-card]')).toBeVisible();
-  await page.locator('[data-testid=auth-back-button]').click();
-  await expect(page).not.toHaveURL(/[?&]account=/);
-  await seeRealChat(page, 'Bob', 'Hello Alice');
-
-  // 2. Back button on phone sign-in step
-  await clickAddAccount(page);
-  await expect(page).toHaveURL(/[?&]account=2\b/);
+  await expect(page).toHaveURL(new RegExp(`[?&]account=${accountNum}\\b`));
   await expect(page.locator('[data-testid=auth-sign-qr-card]')).toBeVisible();
   await page.locator('[data-testid=auth-qr-cancel]').click();
   await expect(page.locator('[data-testid=auth-sign-in]')).toBeVisible();
-  await page.locator('[data-testid=auth-back-button]').click();
-  await expect(page).not.toHaveURL(/[?&]account=/);
-  await seeRealChat(page, 'Bob', 'Hello Alice');
+}
 
-  // 3. Back button on code step
-  await clickAddAccount(page);
-  await expect(page).toHaveURL(/[?&]account=2\b/);
-  await expect(page.locator('[data-testid=auth-sign-in]')).toBeVisible();
-  await page.locator('[data-testid=auth-phone-input]').fill('+1 555 010 0002');
+async function goToCodeStep(page, phone, accountNum = 2) {
+  await goToPhoneSignIn(page, accountNum);
+  await page.locator('[data-testid=auth-phone-input]').fill(phone);
   await page.locator('[data-testid=auth-submit]').click();
   await expect(page.locator('[data-testid=auth-code-card]')).toBeVisible();
+}
+
+test('returns to previous account from the back button on the QR login step', async({page, telegram, boot}) => {
+  const {alice} = setupAccounts(telegram, {withOffice: false});
+  await boot([alice]);
+  await seeRealChat(page, 'Bob', 'Hello Alice');
+
+  await clickAddAccount(page);
+  await expect(page).toHaveURL(/[?&]account=2\b/);
+  await expect(page.locator('[data-testid=auth-sign-qr-card]')).toBeVisible();
   await page.locator('[data-testid=auth-back-button]').click();
   await expect(page).not.toHaveURL(/[?&]account=/);
   await seeRealChat(page, 'Bob', 'Hello Alice');
+});
 
-  // 4. Back button on 2FA password step
-  await clickAddAccount(page);
-  await expect(page).toHaveURL(/[?&]account=2\b/);
-  await expect(page.locator('[data-testid=auth-code-card]')).toBeVisible();
+test('returns to previous account from the back button on the phone sign-in step', async({page, telegram, boot}) => {
+  const {alice} = setupAccounts(telegram, {withOffice: false});
+  await boot([alice]);
+  await seeRealChat(page, 'Bob', 'Hello Alice');
+
+  await goToPhoneSignIn(page, 2);
+  await page.locator('[data-testid=auth-back-button]').click();
+  await expect(page).not.toHaveURL(/[?&]account=/);
+  await seeRealChat(page, 'Bob', 'Hello Alice');
+});
+
+test('returns to previous account from the back button on the code step', async({page, telegram, boot}) => {
+  const {alice} = setupAccounts(telegram);
+  await boot([alice]);
+  await seeRealChat(page, 'Bob', 'Hello Alice');
+
+  await goToCodeStep(page, '+1 555 010 0002', 2);
+  await page.locator('[data-testid=auth-back-button]').click();
+  await expect(page).not.toHaveURL(/[?&]account=/);
+  await seeRealChat(page, 'Bob', 'Hello Alice');
+});
+
+test('returns to previous account from the back button on the 2FA password step', async({page, telegram, boot}) => {
+  const {alice} = setupAccounts(telegram);
+  await boot([alice]);
+  await seeRealChat(page, 'Bob', 'Hello Alice');
+
+  await goToCodeStep(page, '+1 555 010 0002', 2);
   await page.locator('[data-testid=auth-code-input]').fill('12345');
   await expect(page.locator('[data-testid=auth-password-card] label')).toContainText('four horses');
   await page.locator('[data-testid=auth-back-button]').click();
@@ -68,27 +95,14 @@ test('returns to the previous account from the back button on every login step',
   await seeRealChat(page, 'Bob', 'Hello Alice');
 });
 
-test('adds a second account, switches, receives notifications, and logs one out while the other stays signed in', async({page, telegram, boot}) => {
-  const alice = telegram.world.addUser({firstName: 'Alice', phone: '15550100001'});
-  const office = telegram.world.addUser({firstName: 'Office', phone: '15550100002'});
-  office.password = twoStepPassword('correct horse', {hint: 'four horses'});
-  const bob = telegram.world.addUser({firstName: 'Bob', phone: '15550100003'});
-  const carol = telegram.world.addUser({firstName: 'Carol', phone: '15550100004'});
-  telegram.world.send(bob.id, {_: 'peerUser', user_id: alice.id}, {text: 'Hello Alice'});
-  telegram.world.send(carol.id, {_: 'peerUser', user_id: office.id}, {text: 'Hello Office'});
+test('adds a second account, returns from sign-up back button, switches, receives notifications, and logs one out', async({page, telegram, boot}) => {
+  const {alice, office, carol} = setupAccounts(telegram);
 
   await boot([alice]);
   await seeRealChat(page, 'Bob', 'Hello Alice');
 
   // Sign in Office as account 2 (with 2FA)
-  await clickAddAccount(page);
-  await expect(page).toHaveURL(/[?&]account=2\b/);
-  await expect(page.locator('[data-testid=auth-sign-qr-card]')).toBeVisible();
-  await page.locator('[data-testid=auth-qr-cancel]').click();
-  await expect(page.locator('[data-testid=auth-sign-in]')).toBeVisible();
-  await page.locator('[data-testid=auth-phone-input]').fill('+1 555 010 0002');
-  await page.locator('[data-testid=auth-submit]').click();
-  await expect(page.locator('[data-testid=auth-code-card]')).toBeVisible();
+  await goToCodeStep(page, '+1 555 010 0002', 2);
   await page.locator('[data-testid=auth-code-input]').fill('12345');
   await expect(page.locator('[data-testid=auth-password-card] label')).toContainText('four horses');
   await page.locator('[data-testid=auth-password-input]').fill('correct horse');
@@ -97,14 +111,7 @@ test('adds a second account, switches, receives notifications, and logs one out 
   await expect(page.locator('#auth-flow-root')).toHaveCount(0);
 
   // Back button on sign-up step (account 3 returns to account 2 via previous_account)
-  await clickAddAccount(page);
-  await expect(page).toHaveURL(/[?&]account=3\b/);
-  await expect(page.locator('[data-testid=auth-sign-qr-card]')).toBeVisible();
-  await page.locator('[data-testid=auth-qr-cancel]').click();
-  await expect(page.locator('[data-testid=auth-sign-in]')).toBeVisible();
-  await page.locator('[data-testid=auth-phone-input]').fill('+1 555 010 0099');
-  await page.locator('[data-testid=auth-submit]').click();
-  await expect(page.locator('[data-testid=auth-code-card]')).toBeVisible();
+  await goToCodeStep(page, '+1 555 010 0099', 3);
   await page.locator('[data-testid=auth-code-input]').fill('12345');
   await expect(page.locator('[data-testid=auth-sign-up-card]')).toBeVisible();
   await page.locator('[data-testid=auth-back-button]').click();

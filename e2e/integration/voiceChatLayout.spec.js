@@ -1,3 +1,5 @@
+import {join} from 'node:path';
+import {pathToFileURL} from 'node:url';
 import {expect, test} from './telegram';
 
 test.use({
@@ -6,14 +8,14 @@ test.use({
   }
 });
 
-test('adapts the voice chat popup layout at 390px phone width', async({page, vite, telegram, boot}) => {
+test('adapts the voice chat popup layout at 390px phone width', async({page, bundle, telegram, boot}) => {
   const {world} = telegram;
   const alice = world.addUser({firstName: 'Alice', phone: '15550100001'});
   const bob = world.addUser({firstName: 'Bob', phone: '15550100002'});
   const group = world.addSupergroup({title: 'Design room', creator: alice, members: [bob]});
   world.send(bob.id, group.peer, {text: 'Joining now'});
 
-  const {groupCallsOf} = await vite.ssrLoadModule('/src/tests/telegramApi/world/groupCalls.js');
+  const {groupCallsOf} = await import(pathToFileURL(join(bundle.bundleDir, 'node/world/groupCalls.mjs')).href);
   const calls = groupCallsOf(telegram);
   const {call} = calls.create(group, alice.id, {title: 'Design room'});
   calls.join(call, bob.id, {_: 'peerUser', user_id: bob.id}, {muted: true});

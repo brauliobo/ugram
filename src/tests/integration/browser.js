@@ -11,6 +11,7 @@ import {CacheStorage} from '../fakes/cacheStorage';
 import {installCanvas} from '../fakes/canvas';
 import {installContentEditable} from '../fakes/contentEditable';
 import {FileReader} from '../fakes/fileReader';
+import {installAnimations} from '../fakes/animations';
 import {installImages} from '../fakes/images';
 import {LockManager} from '../fakes/locks';
 
@@ -36,6 +37,7 @@ URL.revokeObjectURL = NodeURL.revokeObjectURL.bind(NodeURL);
 vi.stubGlobal('crypto', webcrypto);
 installCanvas();
 installContentEditable();
+installAnimations();
 installImages();
 Object.defineProperty(navigator, 'locks', {configurable: true, value: new LockManager()});
 
@@ -62,10 +64,25 @@ for(const name of ['SVGImageElement', 'SVGForeignObjectElement', 'SVGUseElement'
 // observer so app background work never outlives jsdom teardown.
 let pageClosed = false;
 const activeTimeouts = new Set();
+const activeImmediates = new Set();
 const activeIntervals = new Set();
 const activeAnimationFrames = new Set();
 const activeIdleCallbacks = new Set();
 const pageCleanups = new Set();
+const pendingDynamicImports = new Set();
+
+globalThis.__ugramTrackDynamicImport = (promise) => {
+  pendingDynamicImports.add(promise);
+  return promise.finally(() => {
+    pendingDynamicImports.delete(promise);
+  });
+};
+
+export async function settleDynamicImports() {
+  while(pendingDynamicImports.size) {
+    await Promise.allSettled([...pendingDynamicImports]);
+  }
+}
 
 export function onClosePage(cleanup) {
   pageCleanups.add(cleanup);
@@ -93,6 +110,12 @@ export function closePage() {
     origClearTimeout(id);
   }
   activeTimeouts.clear();
+  if(origClearImmediate) {
+    for(const id of [...activeImmediates]) {
+      origClearImmediate(id);
+    }
+  }
+  activeImmediates.clear();
   for(const id of [...activeIntervals]) {
     origClearInterval(id);
   }
@@ -111,6 +134,8 @@ export function closePage() {
 
 const origSetTimeout = globalThis.setTimeout.bind(globalThis);
 const origClearTimeout = globalThis.clearTimeout.bind(globalThis);
+const origSetImmediate = globalThis.setImmediate?.bind(globalThis);
+const origClearImmediate = globalThis.clearImmediate?.bind(globalThis);
 const origSetInterval = globalThis.setInterval.bind(globalThis);
 const origClearInterval = globalThis.clearInterval.bind(globalThis);
 const origRequestAnimationFrame = globalThis.requestAnimationFrame.bind(globalThis);
@@ -135,6 +160,26 @@ globalThis.clearTimeout = (id) => {
   activeTimeouts.delete(Number(id));
   return origClearTimeout(id);
 };
+
+if(origSetImmediate && origClearImmediate) {
+  globalThis.setImmediate = (fn, ...args) => {
+    if(pageClosed) return 0;
+    let id;
+    id = origSetImmediate(() => {
+      activeImmediates.delete(id);
+      if(!pageClosed && typeof fn === 'function') {
+        fn(...args);
+      }
+    });
+    activeImmediates.add(id);
+    return id;
+  };
+
+  globalThis.clearImmediate = (id) => {
+    activeImmediates.delete(id);
+    return origClearImmediate(id);
+  };
+}
 
 globalThis.setInterval = (fn, delay, ...args) => {
   if(pageClosed) return 0;

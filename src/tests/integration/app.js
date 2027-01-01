@@ -4,7 +4,7 @@ import {loggedInSession} from '../telegramApi/sessions';
 import {blockNetwork} from '../fakes/network';
 import {staticFile} from '../fakes/publicFiles';
 import {installWorkers} from '../fakes/workers';
-import {closePage} from './browser';
+import {closePage, settleDynamicImports} from './browser';
 import {user, waiting} from './user';
 
 function wireWorkers({connectInProcessTab, cryptoPort, handleLocalCacheWorkerMessage, attachEncryptWorkerPort}) {
@@ -46,6 +46,7 @@ export async function boot({server = new TelegramServer(), accounts = []} = {}) 
   });
   onTestFinished(async() => {
     // The app imports parts of itself while it runs; the environment must outlive those loads.
+    await settleDynamicImports();
     await vi.dynamicImportSettled();
     closePage();
     server.assertClean();
