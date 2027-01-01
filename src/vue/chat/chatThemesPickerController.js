@@ -140,10 +140,8 @@ export function createChatThemesPickerController(options) {
                     onLottiePlayer: (player) => {
                         item.player = player;
                     }
-                }).then(({render}) => render).catch((error) => {
-                    if(!disposed && middleware() && error?.message !== 'no sticker') {
-                        throw error;
-                    }
+                }).then((sticker) => sticker?.render).catch((error) => {
+                    if(!disposed && middleware()) throw error;
                 });
             }
             const bubble = document.createElement('div');

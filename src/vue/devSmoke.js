@@ -1,7 +1,6 @@
 import {mountVue} from '@/vue/bootstrap';
 let mountHandle;
 let unmountShell;
-let unmountFolderReorder;
 let unmountChatComposer;
 let unmountInputFieldMessageAi;
 export async function mountVueCoexistenceSmoke() {
@@ -22,11 +21,6 @@ export async function mountVueCoexistenceSmoke() {
         const shell = mountShellE2eHarness();
         unmountShell = shell.destroy;
     }
-    if(new URLSearchParams(location.search).has('folderReorderSmoke')) {
-        const {mountFolderReorderE2eHarness} = await import('@components/folderReorderE2eHarness');
-        const folderReorder = mountFolderReorderE2eHarness();
-        unmountFolderReorder = folderReorder.destroy;
-    }
     if(new URLSearchParams(location.search).has('composerSmoke')) {
         const {mountChatComposerE2eHarness} = await import('@components/chat/chatComposerE2eHarness');
         unmountChatComposer = mountChatComposerE2eHarness();
@@ -40,8 +34,6 @@ export async function mountVueCoexistenceSmoke() {
         mountHandle = undefined;
         unmountShell === null || unmountShell === void 0 ? void 0 : unmountShell();
         unmountShell = undefined;
-        unmountFolderReorder === null || unmountFolderReorder === void 0 ? void 0 : unmountFolderReorder();
-        unmountFolderReorder = undefined;
         unmountChatComposer === null || unmountChatComposer === void 0 ? void 0 : unmountChatComposer();
         unmountChatComposer = undefined;
         unmountInputFieldMessageAi === null || unmountInputFieldMessageAi === void 0 ? void 0 : unmountInputFieldMessageAi();
