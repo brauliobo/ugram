@@ -70,7 +70,7 @@ export class ProfileParticipantsMixin {
 
   getChannelParticipants(options) {
     options = Object.assign(Object.assign({}, defaultGetChannelParticipantsOptions), options);
-    const {id, filter, offset, limit} = options;
+    const {id, filter, offset = 0, limit} = options;
     if(!this.appChatsManager.hasRights(id, 'view_participants')) {
       throw makeError('CHAT_ADMIN_REQUIRED');
     }
