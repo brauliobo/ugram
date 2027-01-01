@@ -382,6 +382,8 @@ What the interface reads from an entity by meaning. A value is undefined and a l
 | `message.pFlags.is_scheduled` | `backend.model.message.isScheduled` | `boolean` |
 | `message.pFlags.pinned` | `backend.model.message.isPinned` | `boolean` |
 | `message.pFlags.post` | `backend.model.message.isPost` | `boolean` |
+| Delete a message or cancel a queued send | `backend.model.message.canDelete` | `boolean` |
+| Forward a message with peer restrictions applied | `backend.model.message.canForward` | `boolean` |
 | `message.pFlags.unread` | `backend.model.message.isUnread` | `boolean` |
 | `message.pFlags.media_unread` | `backend.model.message.isMediaUnread` | `boolean` |
 | `message.pFlags.noforwards` | `backend.model.message.isNoForwards` | `boolean` |

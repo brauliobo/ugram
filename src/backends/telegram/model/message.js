@@ -11,6 +11,8 @@ import {
   UrlAuthResultKind
 } from '@backend/model/kinds.js';
 import entityModel from './entity';
+import peerModel from './peer';
+import hasRights from '@appManagers/utils/chats/hasRights';
 import {FILTER_MAP, toTelegramSearchFilter} from './input/search.js';
 import filterMessagesByInputFilter from '@appManagers/utils/messages/filterMessagesByInputFilter';
 import canSaveMessageMedia from '@appManagers/utils/messages/canSaveMessageMedia';
@@ -293,6 +295,13 @@ export default Object.freeze({
   isScheduled: (msg) => !!msg?.pFlags?.is_scheduled,
   isPinned: (msg) => !!msg?.pFlags?.pinned,
   isPost: (msg) => !!msg?.pFlags?.post,
+  canForward: (msg, peer, fullPeer) => msg?._ === 'message' && !!peer && !isEphemeralMessage(msg) &&
+    !msg.pFlags.noforwards && !msg.media?.ttl_seconds && !peerModel.hasNoForwards(peer, fullPeer),
+  canDelete: (msg, peer) => {
+    if(isEphemeralMessage(msg)) return true;
+    if(!msg || (msg.pFlags.is_outgoing && !msg.error && !msg.offlineOutboxId)) return false;
+    return msg.peerId.isUser() || !!msg.pFlags.out || peer?._ === 'chat' || hasRights(peer, 'delete_messages');
+  },
   isUnread: (msg) => !!msg?.pFlags?.unread,
   isMediaUnread: (msg) => !!msg?.pFlags?.media_unread,
   isNoForwards: (msg) => !!msg?.pFlags?.noforwards,

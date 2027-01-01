@@ -1,5 +1,4 @@
 import {BACKEND_EVENTS} from '@backend/contract/events';
-import {peerIdFromStorageKey} from '../historySource';
 import {readMemoryHistory} from './readHistory';
 import {buildService} from './helpers';
 import {MEMORY_ENTITY_TYPES, deepFreeze, makeMemoryMediaEnvelope, makeMemoryMessage, makeMemoryPhoto} from '../entities';
@@ -37,13 +36,6 @@ export function createMemoryMessagesService(store, events, context) {
       const maxMessageId = dialog?.readInboxMaxId ?? 0;
       return {maxMessageId, unreadCursor: dialog?.unreadCount ? maxMessageId : 0};
     },
-    getFirstMessageToEdit: ({peerId, forReply, mid, up}) => {
-      const messages = store.getOrderedMessages(peerId);
-      const index = messages.findIndex((message) => message.id === mid);
-      if(mid && index === -1) return;
-      const candidates = !mid || up ? messages.slice(index + 1) : messages.slice(0, index).reverse();
-      return candidates.find((message) => forReply || canEdit(message));
-    },
     clearHistory: ({peerId, justClear}) => {
       const msgs = new Set(store.getMessagesMap(peerId).keys());
       store.messagesByPeer.delete(peerId);
@@ -67,11 +59,6 @@ export function createMemoryMessagesService(store, events, context) {
       getMessageByPeer(peerId, messageId),
     canSend: ({peerId}) => Boolean(store.getPeer(peerId)),
     canEdit,
-    cantForwardDeleteMids: (storageKey, mids) => {
-      const messages = store.getMessagesMap(peerIdFromStorageKey(storageKey));
-      return {cantForward: true, cantDelete: !mids.length || mids.some((mid) => !messages.has(mid))};
-    },
-    canDeleteMessage: (msg) => Boolean(msg),
     sendText: ({peerId, text = '', entities = [], replyTo} = {}) => {
       const id = store.allocateMessageId();
       const msg = makeMemoryMessage({

@@ -1,3 +1,4 @@
+import {canDeleteMessage, canForwardMessage} from '@helpers/messagePermissions';
 import IS_TOUCH_SUPPORTED from '@environment/touchSupport';
 import CheckboxField from '@components/checkboxField';
 import SetTransition from '@components/singleTransition';
@@ -361,23 +362,10 @@ export default class AppSelection extends EventListenerBase {
     if(!size && !forceSelection) {
       return;
     }
-    let cantForward = !size;
-    let cantDelete = !size;
-    const cantSend = !size;
-    for(const [peerId, mids] of this.selectedMids) {
-      const storageKey = this.getStorageKey(peerId);
-      const r = await backend.messages.cantForwardDeleteMids(storageKey, Array.from(mids));
-      cantForward ||= r.cantForward;
-      cantDelete ||= r.cantDelete;
-      if(cantForward && cantDelete) {
-        break;
-      }
-    }
-    this.onUpdateContainer?.(cantForward, cantDelete, cantSend);
-  }
-
-  getStorageKey(peerId) {
-    return this.isScheduled ? `${peerId}_scheduled` : host.history.peekStorageKey(peerId);
+    const messages = await this.getSelectedMessages();
+    const cantForward = !messages.length || !messages.every(canForwardMessage);
+    const cantDelete = !messages.length || !messages.every(canDeleteMessage);
+    this.onUpdateContainer?.(cantForward, cantDelete, !size);
   }
 
   getSelectedMids() {

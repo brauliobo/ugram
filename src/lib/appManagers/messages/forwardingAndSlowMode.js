@@ -273,32 +273,6 @@ export class MessagesForwardingAndSlowModeMixin {
       return Promise.all(promises).then(noop);
   }
 
-  canForward(message) {
-      var _a;
-      return (message === null || message === void 0 ? void 0 : message._) === 'message' &&
-          !this.isEphemeralMessage(message) &&
-          !message.pFlags.noforwards &&
-          !((_a = message.media) === null || _a === void 0 ? void 0 : _a.ttl_seconds) &&
-          !this.appPeersManager.noForwards(message.peerId);
-  }
-
-  cantForwardDeleteMids(storageKey, mids) {
-      const storage = this.getMessagesStorage(storageKey);
-      let cantForward = !mids.length, cantDelete = !mids.length;
-      for(const mid of mids) {
-          const message = this.getMessageFromStorage(storage, mid);
-          if(!cantForward) {
-              cantForward = !this.canForward(message);
-          }
-          if(!cantDelete) {
-              cantDelete = !this.canDeleteMessage(message);
-          }
-          if(cantForward && cantDelete)
-              break;
-      }
-      return {cantForward, cantDelete};
-  }
-
   getSlowModePeerInfo(peerId) {
       if(!peerId || !peerId.isAnyChat()) {
           return {waitUntilMs: 0, cooldownMs: 0};

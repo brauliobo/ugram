@@ -1,3 +1,5 @@
+import {SliceEnd} from '@helpers/slicedArray';
+import {peekMainAlbumMessage} from '@helpers/messageAlbum';
 import mediaSizes from '@helpers/mediaSizes';
 import {bindActiveWindowListener, getOverlayRoot} from '@helpers/appWindow';
 import {ChatType} from '@components/chat/chatType';
@@ -82,7 +84,6 @@ export const listenersAndDndMethods = {
           }
           const up = key === 'ArrowUp';
           const {replyToMsgId} = this.chat.input;
-          const {peerId, threadId} = this.chat;
           if((!forReply && !up) || (forReply && !up && !replyToMsgId)) {
             return;
           }
@@ -94,9 +95,7 @@ export const listenersAndDndMethods = {
           if(!middleware()) {
             return;
           }
-          backend.messages.getFirstMessageToEdit({
-            peerId,
-            threadId,
+          findMessageForShortcut(chat, {
             forReply,
             mid: forReply ? replyToMsgId : undefined,
             up
@@ -358,3 +357,24 @@ export const listenersAndDndMethods = {
     return good;
   }
 };
+
+async function findMessageForShortcut(chat, {forReply, mid, up}) {
+  const {slice} = chat.getHistoryStorage().history;
+  if(!slice.isEnd(SliceEnd.Bottom)) return;
+  const index = mid ? slice.indexOf(mid) : -1;
+  if(mid && index === -1) return;
+  const ids = up ? slice.slice(index + 1) : slice.slice(0, index).reverse();
+  const myId = backend.session.peekMyId();
+  const model = backend.model.message;
+  for(const id of ids) {
+    const message = chat.getMessageByPeer(chat.peerId, id);
+    if(!message) continue;
+    const main = peekMainAlbumMessage(message);
+    if(mid && main !== message) continue;
+    if(forReply) {
+      if(!model.isOutgoing(message)) return main;
+    } else if(chat.peerId === myId ? model.senderPeerId(message) === myId : model.isOut(message)) {
+      if(await backend.messages.canEdit(message, 'text')) return main;
+    }
+  }
+}

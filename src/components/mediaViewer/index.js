@@ -1,3 +1,4 @@
+import {canDeleteMessage, canForwardMessage} from '@helpers/messagePermissions';
 import MEDIA_MIME_TYPES_SUPPORTED from '@environment/mediaMimeTypesSupport';
 import cancelEvent from '@helpers/dom/cancelEvent';
 import { attachClickEvent } from '@helpers/dom/clickEvent';
@@ -584,10 +585,10 @@ export default class AppMediaViewer extends AppMediaViewerBase {
                 ]);
                 return backend.model.peer.hasNoForwards(peer, fullPeer);
             })(),
-            !backend.supports('messages.forward') || isServiceMessage || noAuthor ? Promise.resolve(false) : backend.messages.canForward(message),
+            !isServiceMessage && !noAuthor && canForwardMessage(message),
             isChatPhotoEdit ?
                 backend.peers.get(message.peerId).then((chat) => backend.model.peer.hasRights(chat, ChatRight.CHANGE_INFO)) :
-                backend.messages.canDeleteMessage(message),
+                canDeleteMessage(message),
             canOpenEditor ? backend.messages.canEdit(message, 'text') : Promise.resolve(false)
         ]);
         this.removeTimestamps();

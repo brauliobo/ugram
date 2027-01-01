@@ -417,19 +417,6 @@ export class MessagesStorageAndSavingMixin {
       return toId;
   }
 
-  getGroupsFirstMessage(message) {
-      if(!(message === null || message === void 0 ? void 0 : message.grouped_id))
-          return message;
-      const storage = this.groupedMessagesStorage[message.grouped_id];
-      let minMid = Number.MAX_SAFE_INTEGER;
-      for(const [mid, message] of storage) {
-          if(message.mid < minMid) {
-              minMid = message.mid;
-          }
-      }
-      return this.getMessageFromStorage(storage, minMid);
-  }
-
   getMidsByGroupedId(groupedId, sort = 'asc') {
       return getObjectKeysAndSort(this.groupedMessagesStorage[groupedId], sort);
   }

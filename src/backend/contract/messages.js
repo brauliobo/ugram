@@ -6,11 +6,8 @@ export const messagesContract = defineDomainContract({
   methods: {
     appendChecklist: command({feature: 'messages.checklist'}),
     cancelPending: query({feature: 'polls'}),
-    canDeleteMessage: query({feature: 'core'}),
     canEdit: query({feature: 'core'}),
-    canForward: query({feature: 'messages.forward'}),
     canSend: query({feature: 'core'}),
-    cantForwardDeleteMids: query({feature: 'core'}),
     canEditFactCheck: query({feature: 'messages.factCheck'}),
     canViewReadParticipants: query({feature: 'messages.readReceipts'}),
     checkGlobalPostSearchQuota: query({feature: 'messages.search'}),
@@ -30,7 +27,6 @@ export const messagesContract = defineDomainContract({
     getEphemeralHistory: query({feature: 'messages.ephemeral'}),
     getExtendedMedia: query({feature: 'messages.paidMedia'}),
     getFactCheck: query({feature: 'messages.factCheck'}),
-    getFirstMessageToEdit: query({feature: 'core'}),
     get: query({feature: 'core', params: ['{peerId, messageId?, messageIds?, fresh?}'], returns: 'Message? | Message[]'}),
     getHistory: query({
       feature: 'core',

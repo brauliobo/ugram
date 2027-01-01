@@ -532,13 +532,6 @@ export class MessagesDeletionsAndFlushMixin {
       return Promise.all(promises).then(noop);
   }
 
-  canDeleteMessage(message) {
-      return this.isEphemeralMessage(message) || message && (message.peerId.isUser() ||
-          message.pFlags.out ||
-          this.appChatsManager.getChat(message.peerId.toChatId())._ === 'chat' ||
-          this.appChatsManager.hasRights(message.peerId.toChatId(), 'delete_messages')) && (!message.pFlags.is_outgoing || !!message.error || this.hasOfflineOutboxPendingSend?.(message.peerId, message.mid));
-  }
-
   canRevokeMessages(peerId) {
       if(peerId === this.rootScope.myId)
           return false;

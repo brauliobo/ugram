@@ -250,6 +250,8 @@ export const MODEL_SIGNATURES = {
     isScheduled: ['message?'],
     isPinned: ['message?'],
     isPost: ['message?'],
+    canDelete: ['message?', 'peer?'],
+    canForward: ['message?', 'peer?', 'fullPeer?'],
     isUnread: ['message?'],
     isMediaUnread: ['message?'],
     isNoForwards: ['message?'],

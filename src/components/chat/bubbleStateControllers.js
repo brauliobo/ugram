@@ -21,17 +21,9 @@ export function createBooleanController(initialValue = false) {
 }
 
 export function computeMessageForwardability({message, getFullPeer, getPeer}) {
-  if(!backend.model.message.isRegular(message) || backend.model.message.isNoForwards(message) || backend.model.message.isEphemeral(message)) {
-    return false;
-  }
-  if(backend.model.media.selfDestructSeconds(message.media)) {
-    return false;
-  }
-  if(message.peerId.isUser()) {
-    const fullPeer = getFullPeer();
-    return !backend.model.peer.hasNoForwards(fullPeer);
-  }
-  return !backend.model.peer.hasNoForwards(getPeer(message.peerId));
+  const peerId = backend.model.message.peerId(message);
+  if(!peerId) return false;
+  return backend.model.message.canForward(message, getPeer(peerId), peerId.isUser() ? getFullPeer() : undefined);
 }
 
 export function bindMessageForwardability(options) {

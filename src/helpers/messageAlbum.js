@@ -3,7 +3,8 @@ import backend from '@backend';
 export async function albumMessageIds(message) {
   if(!message) return [];
   const id = backend.model.message.groupedId(message);
-  return id ? (await backend.messages.getAlbum(id)).map((item) => item.mid) : [message.mid];
+  const messages = id ? await backend.messages.getAlbum(id) : [message];
+  return messages.map((item) => backend.model.message.contentDetails(item).mid);
 }
 
 export async function mainAlbumMessage(message) {

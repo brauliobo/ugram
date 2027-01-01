@@ -1,3 +1,4 @@
+import {canDeleteMessage, canForwardMessage} from '@helpers/messagePermissions';
 import {getOverlayRoot} from '@helpers/appWindow';
 import findUpClassName from '@helpers/dom/findUpClassName';
 import appImManager from '@lib/appImManager';
@@ -94,7 +95,7 @@ export default class SearchContextMenu {
         this.message = await backend.messages.get({peerId: this.peerId, messageId: this.mid});
         this.noForwards = searchSuper.selection.isSelecting ?
           this.searchSuper.selection.selectionForwardBtn.classList.contains('hide') :
-          !backend.supports('messages.forward') || !(await backend.messages.canForward(this.message));
+          !canForwardMessage(this.message);
         this.selectedMessages = searchSuper.selection.isSelecting ?
           await searchSuper.selection.getSelectedMessages() :
           undefined;
@@ -181,7 +182,7 @@ export default class SearchContextMenu {
       text: 'Delete',
       onClick: this.onDeleteClick,
       verify: () => !this.searchSuper.selection.isSelecting &&
-        backend.messages.canDeleteMessage(this.message)
+        canDeleteMessage(this.message)
     }, {
       icon: 'delete',
       className: 'danger',

@@ -1,3 +1,4 @@
+import {canForwardMessage} from '@helpers/messagePermissions';
 import animationIntersector from '@components/animationIntersector';
 import appSidebarLeft from '@components/sidebarLeft';
 import mediaSizes, {ScreenSize} from '@helpers/mediaSizes';
@@ -484,7 +485,7 @@ export class AppImManager extends EventListenerBase {
       }
       const {mid, peerId} = bubble.dataset;
       const message = backend.messages.peek(peerId.toPeerId(), +mid);
-      const canForward = backend.supports('messages.forward') && await backend.messages.canForward(message);
+      const canForward = canForwardMessage(message);
       const entity = ENTITY_ELEMENT_MAP.get(element);
       const timestamp = entity.date;
       const date = new Date(timestamp * 1000);

@@ -4,14 +4,11 @@ import {toTelegramSearchFilter} from '../model/input/search';
 
 export const messagesBindings = Object.freeze({
   appendChecklist: ['appMessagesManager', 'appendTodo'],
-  canDeleteMessage: ['appMessagesManager', 'canDeleteMessage'],
   canEdit: ['appMessagesManager', 'canEditMessage'],
-  canForward: ['appMessagesManager', 'canForward'],
   canSend: ['appMessagesManager', 'canSendToPeer', ({peerId, threadId, action}) => [peerId, threadId, action === undefined ? undefined : toTelegramRight(action)]],
   canEditFactCheck: ['appMessagesManager', 'canUpdateFactCheck'],
   canViewReadParticipants: ['appMessagesManager', 'canViewMessageReadParticipants'],
   cancelPending: ['appMessagesManager', 'cancelPendingMessage'],
-  cantForwardDeleteMids: ['appMessagesManager', 'cantForwardDeleteMids'],
   checkGlobalPostSearchQuota: ['appMessagesManager', 'checkSearchPostsFlood'],
   clickSponsored: ['appMessagesManager', 'clickSponsoredMessage'],
   deleteMessageFromHistoryStorage: ['appMessagesManager', 'deleteMessageFromHistoryStorage'],
@@ -29,7 +26,6 @@ export const messagesBindings = Object.freeze({
   getEphemeralHistory: ['appMessagesManager', 'getEphemeralHistory'],
   getExtendedMedia: ['appMessagesManager', 'getExtendedMedia'],
   getFactCheck: ['appMessagesManager', 'getFactCheck'],
-  getFirstMessageToEdit: ['appMessagesManager', 'getFirstMessageToEdit'],
   getAuthor: ['appMessagesManager', 'getMessageAuthor', (peerId, messageId) => [peerId.toChatId(), messageId]],
   getReactionsAndReadParticipants: ['appMessagesManager', 'getMessageReactionsListAndReadParticipants', ({message, limit, reaction, cursor, skipReadParticipants, skipReactions}) => [message, limit, reaction, cursor, skipReadParticipants, skipReactions]],
   getReadState: ['appMessagesManager', 'getReadState'],

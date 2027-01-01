@@ -1,3 +1,4 @@
+import {canDeleteMessage} from '@helpers/messagePermissions';
 import {copyTextToClipboard} from '@helpers/clipboard';
 import {favedStickersStore, getCachedFavedStickers, getCachedSavedGifs, savedGifsStore} from '@stores/uiQueries';
 import {i18n} from '@lib/langPack';
@@ -702,7 +703,7 @@ export function buildMessageButtons(ctx) {
         return content;
       },
       onClick: ctx.onDeleteClick,
-      verify: async() => backend.messages.canDeleteMessage(ctx.message)
+      verify: () => canDeleteMessage(ctx.message)
     },
     {
       regularText: i18n('Ephemeral.About'),

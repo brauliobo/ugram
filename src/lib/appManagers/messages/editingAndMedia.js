@@ -1,8 +1,6 @@
 import deferredPromise from '@helpers/cancellablePromise';
 import tsNow from '@helpers/tsNow';
-import {SliceEnd} from '@helpers/slicedArray';
 import {THUMB_TYPE_FULL} from '@appManagers/constants';
-import forEachReverse from '@helpers/array/forEachReverse';
 import deepEqual from '@helpers/object/deepEqual';
 import parseMarkdown from '@lib/richTextProcessor/parseMarkdown';
 import getServerMessageId from '@appManagers/utils/messageId/getServerMessageId';
@@ -385,53 +383,6 @@ export class MessagesEditingAndMediaMixin {
       }
       this.runTempUpdateForMessageEdit(pending.originalMessage);
       this.pendingEditingMessages.delete(mid);
-  }
-
-  async getFirstMessageToEdit({peerId, threadId, forReply, mid, up}) {
-      const historyStorage = this.getHistoryStorage(peerId, threadId);
-      const slice = historyStorage.history.slice;
-      if(!slice.isEnd(SliceEnd.Bottom)) {
-          return;
-      }
-      let mids = [...slice.slice()];
-      if(mid) {
-          const index = mids.indexOf(mid);
-          if(index === -1) {
-              return;
-          }
-          if(up) {
-              mids = mids.slice(index + 1);
-          }
-          else {
-              mids = mids.slice(0, index).reverse();
-          }
-          forEachReverse(mids, (mid, idx) => {
-              const message = this.getMessageByPeer(peerId, mid);
-              if(this.getGroupsFirstMessage(message) !== message) {
-                  mids.splice(idx, 1);
-              }
-          });
-      }
-      if(!mids.length) {
-          return;
-      }
-      let goodMessage;
-      const myPeerId = this.appPeersManager.peerId;
-      for(const mid of mids) {
-          const message = this.getMessageByPeer(peerId, mid);
-          const good = forReply ?
-              !message.pFlags.is_outgoing :
-              (myPeerId === peerId ? message.fromId === myPeerId : message.pFlags.out);
-          if(good) {
-              if(forReply || (await this.canEditMessage(message, 'text'))) {
-                  goodMessage = this.getGroupsFirstMessage(message);
-                  break;
-              }
-              // * this check will allow editing only last message
-              // break;
-          }
-      }
-      return goodMessage;
   }
 
   canMessageBeEdited(message, kind) {
