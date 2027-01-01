@@ -10,7 +10,7 @@ export default function placeCaretAtEnd(el, ignoreTouchCheck = false, focus = tr
     if (IS_TOUCH_SUPPORTED && (!ignoreTouchCheck || (activeElement.tagName !== 'INPUT' && !activeElement.isContentEditable))) {
         return;
     }
-    focus && el.focus({preventScroll: true});
+    focus && el.focus();
     if (el instanceof HTMLInputElement) {
         const length = el.value.length;
         el.selectionStart = length;

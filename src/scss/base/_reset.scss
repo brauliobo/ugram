@@ -7,7 +7,7 @@ body {
   width: 100%;
   margin: 0;
   padding: 0;
-  overflow: hidden; // + disable overscroll behavior on macOS
+  overflow: clip;
 
   @include respond-to(handhelds) {
     // Pin to the JS-tracked viewport so the iOS URL bar collapsing doesn't
