@@ -1,3 +1,4 @@
+import {flattenRichMessageSummary, isRichMessagePart} from '@lib/richMessage';
 import ButtonMenu from '@components/buttonMenu';
 import PopupDeleteMessages from '@components/popups/deleteMessages';
 import showForwardPopup from '@components/popups/forward';
@@ -132,6 +133,29 @@ export async function createPollAnswerSubmenu(ctx, {middleware}) {
       onClick: () => copyTextToClipboard(pollAnswer.text.text)
     },
     {
+      icon: 'delete',
+      text: 'Chat.Poll.DeleteOption',
+      danger: true,
+      verify: () => {
+        const {poll} = message.media;
+        if(!backend.supports('polls') || !pollAnswer.date || backend.model.poll.isClosed(poll)) return false;
+        return backend.model.poll.isCreator(poll) ||
+          (backend.model.poll.answerAuthor(pollAnswer) === backend.session.peekMyId() &&
+            Date.now() / 1000 - pollAnswer.date < backend.session.peekLimits().pollAnswerDeletePeriod);
+      },
+      onClick: async() => {
+        try {
+          await backend.polls.deleteAnswer({
+            peerId: message.peerId,
+            mid: backend.model.message.id(message),
+            option: pollAnswer.option
+          });
+        } catch{
+          toastNew({langPackKey: 'Error.AnError'});
+        }
+      }
+    },
+    {
       icon: 'link',
       text: 'Chat.Poll.CopyOptionLink',
       verify: () => canCopyLink,
@@ -222,6 +246,27 @@ export function onFaveStickerClick(ctx, unfave) {
     backend.gifs.save(docId, unfave);
   } else {
     backend.stickers.faveSticker(docId, unfave);
+  }
+}
+
+export async function editRichDocument(message) {
+  const {peerId} = message;
+  const messageId = backend.model.message.id(message);
+  try {
+    const {openAiEditorPopup} = await import('@components/popups/aiEditorPopup');
+    const document = backend.model.message.richDocument(message);
+    const richDocument = isRichMessagePart(document) ? await backend.messages.getRichPage(peerId, messageId) : document;
+    openAiEditorPopup({
+      peerId,
+      richDocument,
+      text: flattenRichMessageSummary(richDocument, 0),
+      onApply: ({text, entities}, result) => {
+        backend.messages.edit({peerId, messageId, text, entities, richDocument: result})
+        .catch(() => toastNew({langPackKey: 'EditMessageError'}));
+      }
+    });
+  } catch{
+    toastNew({langPackKey: 'Error.AnError'});
   }
 }
 

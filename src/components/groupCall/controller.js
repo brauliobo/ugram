@@ -140,6 +140,7 @@ export function createGroupCallController(options) {
 
   function onE2eStatus(status) {
     snapshot.fingerprint = status?.emojis || [];
+    snapshot.removableMembers = status?.canRemoveMembers ? status.memberPeerIds : [];
     emit();
   }
 

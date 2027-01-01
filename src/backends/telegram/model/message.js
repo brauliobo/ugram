@@ -345,6 +345,7 @@ export default Object.freeze({
   isActionDeclined: (action) => !!action?.pFlags?.declined,
   isActionRejected: (action) => !!action?.pFlags?.rejected,
   isActionExpired: (action) => !!action?.pFlags?.expired,
+  isActiveConference: (action) => action?._ === 'messageActionConferenceCall' && !!action.pFlags?.active,
   isActionMissed: (action) => !!action?.pFlags?.missed,
   isActionVideo: (action) => !!action?.pFlags?.video,
   isActionAttachMenu: (action) => !!action?.pFlags?.attach_menu,

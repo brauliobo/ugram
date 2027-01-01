@@ -2,10 +2,10 @@ import {defineDomainContract, command, peek, query, subscribe} from './declare';
 
 export const messagesContract = defineDomainContract({
   domain: 'messages',
-  optionalFeatures: ['messages.editMedia'],
   methods: {
     appendChecklist: command({feature: 'messages.checklist'}),
     cancelPending: query({feature: 'polls'}),
+    canEditCaption: query({feature: 'messages.editMedia'}),
     canEdit: query({feature: 'core'}),
     canSend: query({feature: 'core'}),
     canEditFactCheck: query({feature: 'messages.factCheck'}),
@@ -59,6 +59,8 @@ export const messagesContract = defineDomainContract({
       returns: 'MessageId[] or Message[] for requested IDs'
     }),
     getSearchCounters: query({feature: 'messages.search'}),
+    getMediaPositions: query({feature: 'messages.search'}),
+    searchSentMedia: query({feature: 'messages.search'}),
     getSearchCalendar: query({feature: 'messages.search'}),
     getSponsored: query({feature: 'ads'}),
     getTranscriptionState: query({feature: 'messages.transcribe'}),
@@ -93,6 +95,7 @@ export const messagesContract = defineDomainContract({
       returns: 'HistoryPage'
     }),
     sendContact: command({feature: 'messages.contactCard'}),
+    getLiveLocations: query({feature: 'messages.location'}),
     sendLiveLocation: command({feature: 'messages.location'}),
     sendLocation: command({feature: 'messages.location'}),
     sendChecklist: command({feature: 'messages.checklist'}),

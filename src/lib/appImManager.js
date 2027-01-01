@@ -628,6 +628,10 @@ export class AppImManager extends EventListenerBase {
       }
     });
     if(IS_CALL_SUPPORTED) {
+      callsController.addEventListener('rating', async(request) => {
+        const {default: showCallRating} = await import('@components/popups/callRating');
+        showCallRating(request);
+      });
       callsController.addEventListener('instance', ({instance}) => {
         const popup = PopupElement.createPopup(PopupCall, instance);
         instance.addEventListener('acceptCallOverride', () => {

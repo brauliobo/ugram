@@ -111,7 +111,7 @@ class Calls {
     const video = call.video && {video: true};
     if(call.state === 'discarded') {
       const {id, reason, duration} = call;
-      const pFlags = {...video, ...(this.needDebug && {need_debug: true})};
+      const pFlags = {...video, need_debug: this.needDebug, need_rating: this.needRating};
       return {_: 'phoneCallDiscarded', pFlags, id, reason, ...(duration && {duration})};
     }
 

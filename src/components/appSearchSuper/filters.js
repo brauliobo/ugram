@@ -277,7 +277,8 @@ export async function performSearchResult(searchSuper, {messages, mediaTab, canA
       }
     }), 100);
   }
-  const stageContainer = isPendingClear && searchGroup ? document.createDocumentFragment() : undefined;
+  const stagingGrid = mediaTab.type === 'media' && searchSuper.mediaFilterStagingItemsTab;
+  const stageContainer = (isPendingClear || stagingGrid) && searchGroup ? document.createDocumentFragment() : undefined;
   const options = {
     elemsToAppend,
     inputFilter,
@@ -335,7 +336,9 @@ export async function performSearchResult(searchSuper, {messages, mediaTab, canA
       return 0;
     }
   }
-  if(searchSuper.pendingClearTabs?.delete(mediaTab.type)) {
+  if(stagingGrid) {
+    searchSuper.mediaFilterStagingList = stageContainer;
+  } else if(searchSuper.pendingClearTabs?.delete(mediaTab.type)) {
     if(searchGroup) {
       searchGroup.clear();
       if(stageContainer?.childNodes.length) {

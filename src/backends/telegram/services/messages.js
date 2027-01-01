@@ -15,6 +15,7 @@ const reportReasons = {
 
 export const messagesBindings = Object.freeze({
   appendChecklist: ['appMessagesManager', 'appendTodo'],
+  canEditCaption: ['appMessagesManager', 'getMessageEditData', undefined, (result) => !!result.pFlags.caption],
   canEdit: ['appMessagesManager', 'canEditMessage'],
   canSend: ['appMessagesManager', 'canSendToPeer', ({peerId, threadId, action}) => [peerId, threadId, action === undefined ? undefined : toTelegramRight(action)]],
   canEditFactCheck: ['appMessagesManager', 'canUpdateFactCheck'],
@@ -46,6 +47,10 @@ export const messagesBindings = Object.freeze({
   getRichPage: ['appMessagesManager', 'getRichMessage'],
   getScheduled: ['appMessagesManager', 'listScheduled'],
   getSearchCounters: ['appMessagesManager', 'getSearchCounters', ({peerId, filters, canCache, threadId}) => [peerId, filters, canCache, threadId]],
+  getMediaPositions: ['appMessagesManager', 'getSearchResultsPositions'],
+  searchSentMedia: ['appMessagesManager', 'searchSentMedia', undefined, ({messages}) => ({
+    messages, history: messages.map((message) => message.mid), count: messages.length, isEnd: {top: true}
+  })],
   getSearchCalendar: ['appMessagesManager', 'getSearchResultsCalendar', ({cursor, ...rest}) => [{...rest, offsetId: cursor}]],
   getSponsored: ['appMessagesManager', 'getSponsoredMessage'],
   getTranscriptionState: ['appMessagesManager', 'getTranscriptionState'],
@@ -70,6 +75,7 @@ export const messagesBindings = Object.freeze({
   searchCached: ['appMessagesManager', 'searchLocalMessages',
     ({filter, beforeId, ...query}) => [{...query, inputFilter: filter, offsetId: beforeId}]],
   sendContact: ['appMessagesManager', 'sendContact', ({payment, ...rest}) => [{...rest, confirmedPaymentResult: payment}]],
+  getLiveLocations: ['appMessagesManager', 'getRecentLocations', undefined, ({messages}) => messages],
   sendLiveLocation: ['appMessagesManager', 'sendLiveLocation'],
   sendLocation: ['appMessagesManager', 'sendLocation'],
   sendChecklist: ['appMessagesManager', 'sendOther'],

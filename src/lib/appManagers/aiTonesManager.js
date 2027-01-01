@@ -129,9 +129,19 @@ export class AiTonesManager extends AppManager {
         this.tonesMap.delete(toneId.toString());
         this.isStale = true;
     }
-    async composeMessageWithAi({ text, toneNameOrId, proofRead, translateTo, emojify }) {
+    async composeMessageWithAi({text, richDocument, toneNameOrId, proofRead, translateTo, emojify}) {
         const tone = toneNameOrId ? this.tonesMap.get(toneNameOrId) : undefined;
         try {
+            if(richDocument) {
+                const {result} = await this.appMessagesManager.composeRichMessageWithAI({
+                    text: richDocument,
+                    proofread: proofRead,
+                    emojify,
+                    translateToLang: translateTo,
+                    tone: tone && this.getToneInput(tone)
+                });
+                return {ok: true, data: {richDocument: result}};
+            }
             const result = await this.apiManager.invokeApi('messages.composeMessageWithAI', {
                 text,
                 emojify,

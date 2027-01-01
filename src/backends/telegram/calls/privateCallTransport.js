@@ -38,6 +38,16 @@ function fromTlDiscardReason(reason) {
   return neutral;
 }
 
+function feedbackRequest(call) {
+  if(!call?.pFlags?.need_debug && !call?.pFlags?.need_rating) return;
+  return {
+    feedbackId: call.id,
+    needsDebug: !!call.pFlags.need_debug,
+    needsRating: !!call.pFlags.need_rating,
+    video: !!call.pFlags.video
+  };
+}
+
 function getCustomParam(call, key) {
   const customParameters = call?.custom_parameters;
   if(customParameters?._ !== 'dataJSON') {
@@ -205,12 +215,11 @@ export function createTelegramPrivateCallTransport(context) {
         }
         entry.ended = true;
         const reason = fromTlDiscardReason(call.reason);
-        const needsDebug = !!call.pFlags?.need_debug;
         const localId = entry.localId;
         emitTelegramEvent(context, BACKEND_EVENTS.CALL_ENDED, {
           callId: localId,
           reason,
-          needsDebug
+          feedback: feedbackRequest(call)
         });
         cleanupEntry(entry);
         break;
@@ -456,12 +465,13 @@ export function createTelegramPrivateCallTransport(context) {
       return;
     }
     cleanupEntry(entry);
-    await invoke('appCallsManager', 'discardCall', [
+    const discarded = await invoke('appCallsManager', 'discardCall', [
       serverId,
       duration,
       toTlDiscardReason(reason),
       hadVideo
     ]);
+    return feedbackRequest(discarded);
   }
 
   async function sendSignal({callId, signal}) {
@@ -491,9 +501,13 @@ export function createTelegramPrivateCallTransport(context) {
     return decodeSignal(JSON.parse(payload));
   }
 
-  async function sendDebugReport({callId, report}) {
-    const {serverId} = resolveEntry(callId);
-    await invoke('appCallsManager', 'saveCallDebug', [serverId, {call: String(serverId), ...report}]);
+  async function sendDebugReport({feedbackId, report, states}) {
+    const data = {call: String(feedbackId), ...report};
+    const accepted = await invoke('appCallsManager', 'saveCallDebug', [feedbackId, data]);
+    if(accepted === false) {
+      const bytes = gzipSync(new TextEncoder().encode(JSON.stringify({data, states})));
+      await invoke('appCallsManager', 'saveCallLog', [feedbackId, new Blob([bytes], {type: 'application/gzip'})]);
+    }
   }
 
   function getVerificationEmojis({callId}) {

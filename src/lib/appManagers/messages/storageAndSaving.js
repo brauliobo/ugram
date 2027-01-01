@@ -497,6 +497,10 @@ export class MessagesStorageAndSavingMixin {
       }
       const mid = this.appMessagesIdsManager.generateMessageId(message.id, channelId);
       message.mid = mid;
+      if(message.report_delivery_until_date) {
+          this.queueDeliveryReport(peerId, mid, message.report_delivery_until_date);
+          delete message.report_delivery_until_date;
+      }
       if(isMessage) {
           if(options.isScheduled) {
               message.pFlags.is_scheduled = true;

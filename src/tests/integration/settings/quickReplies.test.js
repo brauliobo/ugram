@@ -13,6 +13,7 @@ it('lists, creates, renames, reorders, deletes quick replies, and sends a multi-
   const msg1Id = ++account.nextMessageId;
   const multi1Id = ++account.nextMessageId;
   const multi2Id = ++account.nextMessageId;
+  const extraId = ++account.nextMessageId;
   account.quickReplies = [
     {
       shortcutId: 1,
@@ -38,7 +39,8 @@ it('lists, creates, renames, reorders, deletes quick replies, and sends a multi-
           id: multi1Id,
           peer_id: {_: 'peerUser', user_id: alice.id},
           date: world.now,
-          message: 'First line'
+          message: '',
+          media: {_: 'messageMediaPhoto', pFlags: {}, photo: world.files.media.photo()}
         },
         {
           _: 'message',
@@ -47,6 +49,14 @@ it('lists, creates, renames, reorders, deletes quick replies, and sends a multi-
           peer_id: {_: 'peerUser', user_id: alice.id},
           date: world.now,
           message: 'Second line'
+        },
+        {
+          _: 'message',
+          pFlags: {out: true},
+          id: extraId,
+          peer_id: {_: 'peerUser', user_id: alice.id},
+          date: world.now,
+          message: 'Old line'
         }
       ]
     }
@@ -64,9 +74,21 @@ it('lists, creates, renames, reorders, deletes quick replies, and sends a multi-
   await user.see('[data-testid="quick-reply-item-1"]', '/hello');
   await user.see('[data-testid="quick-reply-item-1"]', 'Hello there!');
 
+  await user.click('[data-testid="quick-reply-edit-10"]');
+  const item = '[data-testid="quick-reply-item-10"]';
+  await user.see(item, 'Old line');
+  await user.see(item + ' .business-item-subtitle', 'Photo');
+  await user.click(item + ' button[aria-label="Delete message"]');
+  await user.click('.popup-confirmation .popup-button', 'Delete');
+  const deleted = await server.request('messages.deleteQuickReplyMessages');
+  expect(deleted.params).toMatchObject({shortcut_id: 10, id: [multi1Id]});
+  await user.gone(item + ' .business-item-subtitle', 'Photo');
+  await user.click(item + ' button', 'Cancel');
+  await user.see(item, 'Old line');
+
   await user.type('[data-testid="quick-reply-new-shortcut"]', '/thanks');
   await user.type('[data-testid="quick-reply-new-message"]', 'Thank you!');
-  await user.click('[data-testid="quick-reply-create-btn"]');
+  await user.click('[data-testid="quick-reply-create-btn"]:not(:disabled)');
 
   await server.request('messages.sendMessage', (params) => params.quick_reply_shortcut?.shortcut === 'thanks');
   await user.see('[data-testid="quick-reply-item-11"]', '/thanks');
@@ -107,7 +129,7 @@ it('lists, creates, renames, reorders, deletes quick replies, and sends a multi-
   await user.click('[data-testid="quick-reply-suggestion-10"]');
 
   const sendReq = await server.request('messages.sendQuickReplyMessages', (params) => params.shortcut_id === 10);
-  expect(sendReq.params.id).toEqual([multi1Id, multi2Id]);
-  await user.see('.bubble.is-out.is-sent .translatable-message', 'First line');
+  expect(sendReq.params.id).toEqual([multi2Id, extraId]);
+  await user.see('.bubble.is-out.is-sent .translatable-message', 'Old line');
   await user.see('.bubble.is-out.is-sent .translatable-message', 'Second line');
 });

@@ -215,7 +215,7 @@ export const BACKEND_EVENT_PAYLOADS = Object.freeze({
   [BACKEND_EVENTS.CALL_CONNECTING]: '{callId: string}',
   [BACKEND_EVENTS.CALL_E2E_FAILED]: '{callId: string, reason: string}',
   [BACKEND_EVENTS.CALL_E2E_STATUS]: '{callId: string, verified: boolean, emojis?: string[], memberPeerIds?: PeerId[]}',
-  [BACKEND_EVENTS.CALL_ENDED]: '{callId: string, reason: CallDiscardReason, needsDebug?: boolean}',
+  [BACKEND_EVENTS.CALL_ENDED]: '{callId: string, reason: CallDiscardReason, feedback?: CallFeedbackRequest}',
   [BACKEND_EVENTS.CALL_INCOMING]: '{callId: string, peerId: PeerId, video: boolean}',
   [BACKEND_EVENTS.CALL_INCOMPATIBLE]: '{callId: string, peerId: PeerId}',
   [BACKEND_EVENTS.CALL_READY]: '{callId: string, mediaConfig: CallMediaConfig}',

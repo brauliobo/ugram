@@ -81,6 +81,7 @@ export const DEFAULT_SESSION_LIMITS = Object.freeze({
   pinnedDialogsInFolder:        100,
   pinnedSavedDialogs:           5,
   pinnedTopics:                 5,
+  pollAnswerDeletePeriod:       300,
   pollAnswers:                  12,
   pollClosePeriod:              2628000,
   pollCountries:                12,

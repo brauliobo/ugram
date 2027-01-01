@@ -565,17 +565,16 @@ export class MessagesEphemeralMixin {
   }
 
   editEphemeralMessageOnServer(message, text, options = {}) {
-      if(!message || !this.isEphemeralMessage(message)) {
+      if(!message.pFlags.out) {
           return Promise.reject({type: 'MESSAGE_EDIT_FORBIDDEN'});
       }
       const peerId = message.peerId;
-      const receiverId = message.ephemeral_receiver_id || message.receiver_id;
-      const id = message.ephemeral_id || message.id;
+      const receiverId = message.ephemeral_receiver_id;
+      const id = message.ephemeral_id;
       const entities = options.entities ? this.getInputEntities(options.entities) : undefined;
-      // Welcome-template edits use inputUserEmpty and newer welcome flags; callers can pass the raw receiver while layer 228 omits those flags.
       return this.apiManager.invokeApi('ephemeral.editMessage', {
           peer: this.appPeersManager.getInputPeerById(peerId),
-          receiver_id: options.receiver || this.appUsersManager.getUserInput(receiverId),
+          receiver_id: this.appUsersManager.getUserInput(receiverId),
           id,
           message: text,
           media: options.newMedia,

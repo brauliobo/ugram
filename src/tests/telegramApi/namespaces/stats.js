@@ -86,6 +86,31 @@ export default {
     };
   },
 
+  'stats.getMessageStats'({channel, msg_id}, context) {
+    const chat = channelOf(context, channel);
+    if(!context.world.message(context.me, chat.peer, msg_id)) throw new Error('Missing channel post');
+    return {_: 'stats.messageStats', views_graph: emptyGraph(), reactions_by_emotion_graph: emptyGraph()};
+  },
+
+  'stats.getMessagePublicForwards'({channel, msg_id, offset, limit}, context) {
+    const chat = channelOf(context, channel);
+    const {world, me} = context;
+    const matches = [...world.chats.values()].filter((target) => target.username)
+    .flatMap((target) => target.messages.filter(({fwdFrom}) =>
+      fwdFrom?.from_id?.channel_id === chat.id && fwdFrom.channel_post === msg_id));
+    const start = Number(offset);
+    const forwards = matches.slice(start, start + limit).map((message) => ({
+      _: 'publicForwardMessage', message: world.messageView(me, message)
+    }));
+    return {
+      _: 'stats.publicForwards',
+      count: matches.length,
+      forwards,
+      ...(start + limit < matches.length && {next_offset: String(start + limit)}),
+      ...world.peersIn(me, forwards)
+    };
+  },
+
   'stats.getBroadcastStats'({channel}, context) {
     const {world} = context;
     channelOf(context, channel);

@@ -1,6 +1,6 @@
 import {canRedialCall, getCallPeerId, startCallForPeer} from '@components/sidebarLeft/tabs/callsModel';
 
-export function createCallsController({getCallHistory, pickContact, startCall}) {
+export function createCallsController({getCallHistory, clearHistory, pickContact, startCall}) {
   let messages = [];
   let offsetId = 0;
   let isLoading = false;
@@ -57,6 +57,20 @@ export function createCallsController({getCallHistory, pickContact, startCall}) 
         hasLoaded = true;
       } catch(loadError) {
         error = loadError instanceof Error ? loadError : new Error('Could not load recent calls');
+      } finally {
+        isLoading = false;
+        notify();
+      }
+    },
+    async clearHistory(everyone) {
+      isLoading = true;
+      notify();
+      try {
+        const deleted = new Set(await clearHistory(everyone));
+        messages = messages.filter((message) => !deleted.has(message.id));
+        offsetId = 0;
+        isEnd = true;
+        error = undefined;
       } finally {
         isLoading = false;
         notify();

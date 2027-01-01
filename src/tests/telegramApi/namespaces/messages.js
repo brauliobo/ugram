@@ -185,6 +185,23 @@ export default {
     return messagesResult(context, peer, window(found, params), found.length);
   },
 
+  'messages.getRecentLocations'({peer, limit}, context) {
+    const {world, me, error} = context;
+    const target = world.peerFromInput(me, peer, error);
+    const active = world.history(me, target).filter(({media, date}) =>
+      media?._ === 'messageMediaGeoLive' && date + media.period > world.now);
+    return messagesResult(context, target, active.slice(0, limit), active.length);
+  },
+
+  'messages.searchSentMedia'({q, filter, limit}, context) {
+    const {world, me} = context;
+    const sent = world.dialogPeers(me).flatMap((peer) => world.history(me, peer))
+    .filter((message) => message.fromId === me && message.message.toLowerCase().includes(q.toLowerCase()))
+    .sort((a, b) => b.date - a.date);
+    const found = filtered(sent, filter);
+    return messagesResult(context, undefined, found.slice(0, limit), found.length);
+  },
+
   'messages.searchGlobal'(params, context) {
     const {world, me} = context;
     const pFlags = params.pFlags || {};
@@ -372,6 +389,16 @@ export default {
     };
   },
 
+  'messages.reportMessagesDelivery'({peer, id}, context) {
+    const target = peerOf(context, peer);
+    for(const mid of id) {
+      const message = context.world.message(context.me, target, mid);
+      message.delivered = true;
+      delete message.reportDeliveryUntil;
+    }
+    return true;
+  },
+
   'messages.editMessage'(params, context) {
     const {world, me, server, error} = context;
     const peer = peerOf(context, params.peer);
@@ -397,6 +424,11 @@ export default {
 
     const text = params.media ? (params.message ?? message.message) : textOf(context, params.message ?? message.message);
     let editedMedia;
+    if(params.rich_message) {
+      const richMessage = {_: 'richMessage', pFlags: {}, blocks: params.rich_message.blocks, photos: [], documents: []};
+      const edited = world.updateMessage(me, peer, message, {message: text, richMessage, editDate: ++world.now});
+      return server.updates(me, [{_: 'updateEditMessage', message: edited.message, pts: edited.pts, pts_count: 1}]);
+    }
     if(params.media) {
       editedMedia = applyTodoMediaEdit(world, me, message, params.media);
     } else if(text === message.message && JSON.stringify(params.entities) === JSON.stringify(message.entities)) {

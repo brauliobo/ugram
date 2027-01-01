@@ -450,8 +450,8 @@ export default class AppBusinessManager extends AppManager {
             shortcut_id: shortcutId,
             id: ids
         }).then((result) => {
-            if (apiResultSucceeded(result)) this.invalidateQuickReplies();
-            return result;
+            this.apiUpdatesManager.processUpdateMessage(result);
+            this.invalidateQuickReplies();
         });
     }
     invalidateQuickReplies() {

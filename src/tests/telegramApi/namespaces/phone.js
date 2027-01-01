@@ -1,4 +1,5 @@
 import {randomBytes} from 'node:crypto';
+import {mediaOf} from '../world/media';
 import {callsOf} from '../world/calls';
 
 function phoneCall({server, world, me}, call) {
@@ -12,6 +13,12 @@ export default {
   'messages.getDhConfig'({random_length}, {server}) {
     const random = new Uint8Array(randomBytes(random_length));
     return {_: 'messages.dhConfig', g: 3, p: new Uint8Array(Buffer.from(callsOf(server).prime.toString(16), 'hex')), version: 1, random};
+  },
+  'messages.deletePhoneCallHistory'({pFlags}, {world, me}) {
+    const calls = world.account(me).messages.filter((message) => message.action?._ === 'messageActionPhoneCall');
+    const messages = calls.map((message) => message.id);
+    const {pts, ptsCount} = world.delete(me, messages, pFlags.revoke);
+    return {_: 'messages.affectedFoundMessages', messages, pts, pts_count: ptsCount, offset: 0};
   },
   'phone.getCallConfig'() {
     return {_: 'dataJSON', data: '{}'};
@@ -48,6 +55,15 @@ export default {
   },
   'phone.saveCallDebug'({peer, debug}, context) {
     callOf(peer, context).debugReports.push(JSON.parse(debug.data));
+    return !callsOf(context.server).requestLog;
+  },
+  'phone.setCallRating'({peer, rating, comment}, context) {
+    callOf(peer, context).feedback = {rating, comment};
+    return context.server.updates(context.me, []);
+  },
+  'phone.saveCallLog'({peer, file}, context) {
+    const call = callOf(peer, context);
+    call.log = mediaOf(context.world).assembleUpload(context.me, file, context.error);
     return true;
   }
 };

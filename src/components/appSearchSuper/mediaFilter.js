@@ -1,3 +1,6 @@
+import appImManager from '@lib/appImManager';
+import showDatePickerPopup from '@components/popups/datePicker';
+import {toastNew} from '@components/toast';
 import {i18n} from '@lib/langPack';
 import wrapSticker from '@components/wrappers/sticker';
 import {fastRaf} from '@helpers/schedulers';
@@ -38,6 +41,7 @@ export function updateMediaFilterBarActive(searchSuper, inputFilter) {
   if(!bar) return;
   const activeId = inputFilter || SearchFilterKind.PHOTO_VIDEO;
   for(const pill of Array.from(bar.children)) {
+    if(pill.dataset.filterId === 'date') continue;
     const isActive = pill.dataset.filterId === activeId;
     pill.classList.toggle('is-active', isActive);
     pill.setAttribute('aria-pressed', isActive ? 'true' : 'false');
@@ -63,13 +67,63 @@ export function updateMediaFilterBarCounts(searchSuper, counters = {}) {
   }
 }
 
+const SENT = 'sent';
+
+export function getSearchPage(mediaTab, {inputFilter: filter, offsetId: beforeId, ...query}) {
+  return mediaTab.sentOnly ?
+    backend.messages.searchSentMedia({query: query.query, filter}) :
+    backend.messages.getHistory({...query, filter, beforeId});
+}
+
+async function jumpToMediaDate(searchSuper, mediaTab, button) {
+  const {peerId} = searchSuper.searchContext;
+  const filter = backend.model.input.searchFilter(mediaTab.inputFilter);
+  const middleware = searchSuper.middleware.get();
+  button.disabled = true;
+  try {
+    const positions = await backend.messages.getMediaPositions({peerId, filter});
+    if(!middleware()) return;
+    if(!positions.length) return toastNew({langPackKey: 'NoResults'});
+    const maxDate = new Date(positions[0].date * 1000);
+    showDatePickerPopup({
+      peerId,
+      filter,
+      initDate: maxDate,
+      maxDate,
+      minDate: new Date(positions.at(-1).date * 1000),
+      onPick: (seconds) => {
+        const end = new Date(seconds * 1000);
+        end.setHours(23, 59, 59, 999);
+        const position = positions.find(({date}) => date * 1000 <= end);
+        const item = mediaTab.itemsTab.children[position.offset];
+        if(item && +item.dataset.mid === position.messageId) item.scrollIntoView({block: 'center'});
+        else appImManager.setInnerPeer({peerId, lastMsgId: position.messageId});
+      }
+    });
+  } catch{
+    toastNew({langPackKey: 'Error.AnError'});
+  } finally {
+    button.disabled = false;
+  }
+}
+
 export function attachMediaFilterBar(searchSuper, mediaTab) {
   if(!mediaTab?.contentTab) return;
   const bar = document.createElement('div');
   bar.className = 'search-super-filter-bar search-super-media-filter-bar';
   bar.setAttribute('role', 'group');
   bar.dataset.testid = 'search-super-media-filter-bar';
-  for(const item of MEDIA_FILTER_PILLS) {
+  const pills = [...MEDIA_FILTER_PILLS];
+  if(backend.supports('messages.search')) {
+    if(searchSuper.asChatList) pills.push({id: SENT, langKey: 'Search.SentMedia'});
+    else {
+      const jump = createFilterPillElement({id: 'date', langKey: 'JumpToDate'});
+      jump.removeAttribute('aria-pressed');
+      attachClickEvent(jump, () => jumpToMediaDate(searchSuper, mediaTab, jump), {listenerSetter: searchSuper.listenerSetter});
+      bar.append(jump);
+    }
+  }
+  for(const item of pills) {
     const pill = createFilterPillElement({
       id: item.id,
       label: item.label,
@@ -127,7 +181,8 @@ export async function refreshMediaCounters(searchSuper) {
   }
 }
 
-export async function setMediaInputFilter(searchSuper, inputFilter) {
+export async function setMediaInputFilter(searchSuper, selection) {
+  const inputFilter = selection === SENT ? SearchFilterKind.PHOTO_VIDEO : selection;
   const changeId = ++searchSuper.mediaFilterChangeId;
   const wasChanging = !!searchSuper.mediaFilterCommittedState;
   if(searchSuper.loadFirstTimePromise) {
@@ -138,27 +193,33 @@ export async function setMediaInputFilter(searchSuper, inputFilter) {
   if(!mediaTab || changeId !== searchSuper.mediaFilterChangeId) {
     return;
   }
-  updateMediaFilterBarActive(searchSuper, inputFilter);
+  updateMediaFilterBarActive(searchSuper, selection);
   const committedInputFilter = searchSuper.mediaFilterCommittedInputFilter ??
     (searchSuper.mediaFilterCommittedInputFilter = mediaTab.inputFilter);
-  if(!wasChanging && committedInputFilter === inputFilter) {
+  const committed = searchSuper.mediaFilterCommittedState?.selection ?? (mediaTab.sentOnly ? SENT : committedInputFilter);
+  if(!wasChanging && committed === selection) {
     return;
   }
   const itemsTab = mediaTab.itemsTab;
   searchSuper.mediaFilterCommittedState ??= {
+    selection: committed,
+    sentOnly: committed === SENT,
+    history: searchSuper.historyStorage[committedInputFilter],
+    used: searchSuper.usedFromHistory[committedInputFilter],
     inputFilter: committedInputFilter,
     loaded: searchSuper.loaded.media,
     nextRate: searchSuper.nextRates.media,
     counter: searchSuper.counters.media,
     scroll: mediaTab.scroll
   };
-  if(inputFilter === committedInputFilter || searchSuper.mediaTab !== mediaTab) {
+  if(selection === committed || searchSuper.mediaTab !== mediaTab) {
     searchSuper.restoreCommittedMediaFilterState(mediaTab, itemsTab);
-    updateMediaFilterBarActive(searchSuper, committedInputFilter);
-    return committedInputFilter;
+    updateMediaFilterBarActive(searchSuper, committed);
+    return committed;
   }
   const stagingItemsTab = itemsTab.cloneNode(false);
   searchSuper.mediaFilterStagingItemsTab = stagingItemsTab;
+  mediaTab.sentOnly = selection === SENT;
   mediaTab.inputFilter = inputFilter;
   searchSuper.tabs[inputFilter] = stagingItemsTab;
   searchSuper.searchContext.inputFilter = backend.model.input.searchFilter(inputFilter || SearchFilterKind.EMPTY);
@@ -181,8 +242,8 @@ export async function setMediaInputFilter(searchSuper, inputFilter) {
   if(!Array.isArray(loadResult) || typeof loadResult[0] !== 'number') {
     searchSuper.discardMediaFilterStagingItemsTab(stagingItemsTab);
     searchSuper.restoreCommittedMediaFilterState(mediaTab, itemsTab);
-    updateMediaFilterBarActive(searchSuper, committedInputFilter);
-    return committedInputFilter;
+    updateMediaFilterBarActive(searchSuper, committed);
+    return committed;
   }
   await new Promise((resolve) => fastRaf(() => {
     if(changeId !== searchSuper.mediaFilterChangeId) {
@@ -191,13 +252,20 @@ export async function setMediaInputFilter(searchSuper, inputFilter) {
       return;
     }
     searchSuper.removeFromLazyLoadQueue(itemsTab);
+    const list = searchSuper.mediaFilterStagingList;
+    searchSuper.mediaFilterStagingList = undefined;
+    searchSuper.searchGroupMedia.clear();
+    if(list?.childElementCount) {
+      searchSuper.searchGroupMedia.list.append(list);
+      searchSuper.searchGroupMedia.setActive();
+    }
     itemsTab.replaceChildren(...Array.from(stagingItemsTab.children));
     searchSuper.tabs[inputFilter] = itemsTab;
     searchSuper.mediaFilterCommittedInputFilter = inputFilter;
     searchSuper.mediaFilterCommittedState = undefined;
     const parent = mediaTab.contentTab.parentElement;
     Array.from(parent.children).slice(1).forEach((element) => element.remove());
-    if(!itemsTab.childElementCount) {
+    if(!itemsTab.childElementCount && !searchSuper.searchGroupMedia.list.childElementCount) {
       parent.append(searchSuper.createNothingFoundElement());
     }
     if(searchSuper.mediaTab === mediaTab) {

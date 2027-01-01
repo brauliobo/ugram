@@ -20,6 +20,7 @@ export default Object.freeze({
   isShuffleAnswers: (poll) => !!poll?.pFlags?.shuffle_answers,
   isHideResultsUntilClose: (poll) => !!poll?.pFlags?.hide_results_until_close,
   isSubscribersOnly: (poll) => !!poll?.pFlags?.subscribers_only,
+  answerAuthor: (answer) => refPeerId(answer?.added_by),
   isPollAnswer: (entity) => entity?._ === 'pollAnswer',
   canViewResultsStats: (results) => !!results?.pFlags?.can_view_stats,
   voteRestrictionPeerId: (msg) => (msg ? getPollVoteRestrictionPeerId(msg) : undefined),

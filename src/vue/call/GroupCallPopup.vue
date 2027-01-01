@@ -82,8 +82,15 @@ async function toggleParticipantMute(participant) {
   });
 }
 
+function canRemove(participant) {
+  if(participant.self) return false;
+  return props.instance.e2e ?
+    backend.supports('calls.e2e') && snapshot.value.removableMembers?.includes(participant.peerId) :
+    canManage.value && !!props.instance.chatId;
+}
+
 async function removeParticipant(participant, block = false) {
-  if(!canManage.value || participant.self || props.instance.e2e || !props.instance.chatId) return;
+  if(!canRemove(participant)) return;
   const {peerId} = participant;
   if(block && (!canBan.value || !peerId.isUser?.())) return;
   const key = String(peerId);
@@ -98,7 +105,7 @@ async function removeParticipant(participant, block = false) {
       plainText: true,
       useManagers: true
     });
-    const descriptionLangKey = props.instance.chatId.isChannel?.()
+    const descriptionLangKey = props.instance.e2e ? 'VoiceChat.RemovePeer.Confirm.Conference' : props.instance.chatId.isChannel?.()
       ? 'VoiceChat.RemovePeer.Confirm.Channel'
       : 'VoiceChat.RemovePeer.Confirm';
     await confirmationPopup({
@@ -107,6 +114,10 @@ async function removeParticipant(participant, block = false) {
       descriptionLangArgs: [peerTitle],
       button: {langKey: block ? 'VoiceChat.BlockPeer' : 'VoiceChat.RemovePeer', isDanger: true}
     });
+    if(props.instance.e2e) {
+      await backend.calls.removeConferenceMember(props.instance.id, peerId);
+      return;
+    }
     if(block) await backend.users.setBlocked({peerId, blocked: true});
     await backend.chats.removeMember(props.instance.chatId.toPeerId(true), peerId);
   }
@@ -193,7 +204,7 @@ onBeforeUnmount(() => {
           @click="toggleParticipantMute(participant)"
         )
         Button.btn-icon.group-call-participant__moderate(
-          v-if="canManage && !participant.self && !instance.e2e"
+          v-if="canRemove(participant)"
           variant="subtle"
           icon="delete"
           icon-only

@@ -110,7 +110,7 @@ section.group-call-join-as(data-testid="group-call-join-as-popup")
     )
     h2.popup-title {{ t(options.titleLangKey || 'VoiceChat.JoinAs.Title') }}
   p.group-call-join-as__about {{ t(options.aboutLangKey || 'VoiceChat.JoinAs.About') }}
-  .group-call-join-as__list(role="radiogroup" :aria-label="t('VoiceChat.JoinAs.Title')")
+  .group-call-join-as__list(role="radiogroup" :aria-label="t(options.titleLangKey || 'VoiceChat.JoinAs.Title')")
     button.group-call-join-as__row(
       v-for="peer in options.peers"
       :key="String(peerId(peer))"

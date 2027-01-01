@@ -1,5 +1,6 @@
 <script setup>
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
+import confirmationPopup, {isConfirmationCanceled} from '@components/confirmationPopup';
 import {toastNew} from '@components/toast';
 import {createAdapterLifecycle, createI18nAdapter, subscribeToRootScopeEvent} from '@/vue/adapters';
 import {
@@ -106,9 +107,42 @@ async function createShortcut() {
   }
 }
 
-function startEdit(reply) {
+const shortcutMessages = shallowRef([]);
+
+async function deleteMessage(reply, message) {
+  busy.value = true;
+  errorText.value = '';
+  try {
+    await confirmationPopup({
+      titleLangKey: 'DeleteSingleMessagesTitle',
+      descriptionLangKey: 'AreYouSureDeleteSingleMessage',
+      button: {langKey: 'Delete', isDanger: true},
+      rejectWithReason: true
+    });
+    await backend.business.deleteQuickReplyMessages(reply.shortcutId, [backend.model.message.id(message)]);
+    shortcutMessages.value = shortcutMessages.value.filter((item) => item !== message);
+    await loadQuickReplies(true);
+  } catch(error) {
+    if(!isConfirmationCanceled(error)) errorText.value = t('Error.AnError');
+  } finally {
+    busy.value = false;
+  }
+}
+
+async function startEdit(reply) {
   editingShortcutId.value = reply.shortcutId;
-  editingShortcutName.value = reply.shortcut || '';
+  editingShortcutName.value = reply.shortcut;
+  shortcutMessages.value = [];
+  if(reply.count < 2) return;
+  busy.value = true;
+  errorText.value = '';
+  try {
+    shortcutMessages.value = await backend.business.getQuickReplyMessages(reply.shortcutId);
+  } catch{
+    errorText.value = t('ChatAutomation.LoadFailed');
+  } finally {
+    busy.value = false;
+  }
 }
 
 function cancelEdit() {
@@ -296,6 +330,19 @@ Stack.quick-replies-tab(gap="md" data-testid="quick-replies-tab")
             size="sm"
             @click="cancelEdit"
           ) {{ t('Cancel') }}
+        StateBlock(v-if="busy" kind="loading" :message="t('Loading')" compact)
+        Stack(v-for="message in shortcutMessages" :key="backend.model.message.id(message)" direction="row" align="center")
+          .business-item-meta.business-item-subtitle
+            | {{ backend.model.message.text(message) || backend.model.media.previewLabel(message.media) }}
+          Button(
+            v-if="shortcutMessages.length > 1"
+            variant="danger"
+            size="sm"
+            icon="delete"
+            :disabled="busy"
+            :aria-label="t('DeleteSingleMessagesTitle')"
+            @click="deleteMessage(reply, message)"
+          )
       template(v-else)
         Stack(direction="row" gap="sm" align="start" justify="between")
           Stack.business-item-meta(gap="xs")

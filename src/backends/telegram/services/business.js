@@ -22,6 +22,8 @@ export const businessBindings = Object.freeze({
   createBusinessChatLink: ['appBusinessManager', 'createBusinessChatLink'],
   createQuickReplyMessage: ['appBusinessManager', 'createQuickReplyMessage'],
   deleteBusinessChatLink: ['appBusinessManager', 'deleteBusinessChatLink'],
+  getQuickReplyMessages: ['appBusinessManager', 'getQuickReplyMessages', (shortcutId) => [{shortcutId}], (result) => result.messages],
+  deleteQuickReplyMessages: ['appBusinessManager', 'deleteQuickReplyMessages'],
   deleteQuickReplyShortcut: ['appBusinessManager', 'deleteQuickReplyShortcut'],
   disablePeerConnectedBot: ['appBusinessManager', 'disablePeerConnectedBot'],
   editBusinessChatLink: ['appBusinessManager', 'editBusinessChatLink'],

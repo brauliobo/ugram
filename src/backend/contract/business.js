@@ -8,6 +8,8 @@ export const businessContract = defineDomainContract({
     createBusinessChatLink: command({feature: 'business'}),
     createQuickReplyMessage: command({feature: 'business'}),
     deleteBusinessChatLink: command({feature: 'business'}),
+    getQuickReplyMessages: query({feature: 'business'}),
+    deleteQuickReplyMessages: command({feature: 'business'}),
     deleteQuickReplyShortcut: command({feature: 'business'}),
     disablePeerConnectedBot: command({feature: 'business'}),
     editBusinessChatLink: command({feature: 'business'}),

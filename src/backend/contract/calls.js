@@ -14,10 +14,13 @@ export const callsContract = defineDomainContract({
     decodeSignal: query({feature: 'calls', description: '[page] Decode provider data-channel payload into neutral WebRTC signal'}),
     // Optional 1:1 features
     sendDebugReport: command({feature: 'calls.debugReport', description: 'Upload post-call diagnostic fields; the provider names its own call'}),
+    rate: command({feature: 'calls.rating'}),
+    clearHistory: command({feature: 'calls.history'}),
     getCallHistory: query({feature: 'calls.history'}),
     getCall: query({feature: 'calls.history'}),
     // Optional E2E verification & frame crypto
     getVerificationEmojis: query({feature: 'calls.e2e', description: 'Derive SAS verification emojis for an active call'}),
+    removeConferenceMember: command({feature: 'calls.e2e'}),
     openFrameCrypto: command({feature: 'calls.e2e', description: '[page] Open page-side conference E2E encryption session'}),
     // Group calls (core)
     createGroup: command({feature: 'calls.group', description: '[page] Create a group call or conference call'}),
@@ -40,6 +43,8 @@ export const callsContract = defineDomainContract({
     // Granular group sub-features
     getGroupCallJoinAs: query({feature: 'calls.group.joinAs'}),
     getPreferredGroupCallJoinAs: query({feature: 'calls.group.joinAs'}),
+    setGroupSender: command({feature: 'calls.group.messages'}),
+    declineConferenceInvite: command({feature: 'calls.e2e'}),
     saveDefaultGroupCallJoinAs: command({feature: 'calls.group.joinAs'}),
     exportGroupCallInvite: query({feature: 'calls.group.inviteLink'}),
     editGroupCallTitle: command({feature: 'calls.group.title'}),

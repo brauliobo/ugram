@@ -103,6 +103,7 @@ class GroupCalls {
       },
       id: call.id,
       access_hash: this.world.accessHash(viewerId, call.id),
+      default_send_as: call.senders?.get(viewerId),
       participants_count: call.participants.size,
       ...(call.title && {title: call.title}),
       ...(call.rtmpStream && {stream_dc_id: 2}),

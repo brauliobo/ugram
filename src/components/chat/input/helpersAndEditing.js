@@ -1,3 +1,4 @@
+import {toastNew} from '@components/toast';
 import {albumMessageIds} from '@/ui/messages/album';
 import resolveForwardMessage from '@/ui/messages/forward';
 import {getTargetActionPrefs} from '@helpers/perTargetActionPrefs';
@@ -34,8 +35,23 @@ import backend from '@backend';
 import {CurrencyAmountKind, MediaKind} from '@backend/model';
 
 export const helperAndEditingMethods = {
-  initMessageEditing(mid) {
+  async initMessageEditing(mid) {
     const message = this.chat.getMessage(mid);
+    const kind = backend.model.media.kind(message.media);
+    if((kind === MediaKind.PHOTO || kind === MediaKind.DOCUMENT) &&
+      !backend.model.message.isScheduled(message) && backend.supports('messages.editMedia')) {
+      try {
+        const allowed = await backend.messages.canEditCaption(message.peerId, mid);
+        if(this.chat.getMessage(mid) !== message) return;
+        if(!allowed) {
+          toastNew({langPackKey: 'EditMessageError'});
+          return;
+        }
+      } catch{
+        toastNew({langPackKey: 'EditMessageError'});
+        return;
+      }
+    }
     let input = wrapDraftText(backend.model.message.text(message), {entities: message.totalEntities, wrappingForPeerId: this.chat.peerId});
     const f = async() => {
       let restoreInputLock;

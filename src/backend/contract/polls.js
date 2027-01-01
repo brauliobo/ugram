@@ -3,6 +3,7 @@ import {defineDomainContract, command, query} from './declare';
 export const pollsContract = defineDomainContract({
   domain: 'polls',
   methods: {
+    deleteAnswer: command({feature: 'polls'}),
     addPollAnswer: command({feature: 'polls'}),
     getPoll: query({feature: 'polls'}),
     getPollVoteRestriction: query({feature: 'polls'}),

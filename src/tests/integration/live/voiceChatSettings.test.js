@@ -33,9 +33,20 @@ test('Alice joins a scheduled voice chat as her channel, starts it, sets title a
   const joinReq = await server.request('phone.joinGroupCall');
   expect(joinReq.params.join_as._).toBe('inputPeerChannel');
   await server.request('phone.saveDefaultGroupCallJoinAs');
+  await user.gone('[data-testid="group-call-join-as-popup"]');
 
   await user.click('.topbar-call-title');
   await user.see(`${GROUP_CALL} h2`, 'Weekly Sync');
+
+  await user.click('[data-testid="call-sender"]');
+  await user.click('.group-call-join-as__row', 'Alice News');
+  await user.click('[data-testid="group-call-join-as-popup"] button', 'Continue');
+  const saved = await server.request('phone.saveDefaultSendAs');
+  expect(saved.params.send_as).toEqual(joinReq.params.join_as);
+  await user.see('[data-testid="call-sender"]', 'Alice News');
+  await user.type('.group-call-chat__composer input[type="text"]', 'Welcome');
+  await user.click('.group-call-chat__composer button[type="submit"]');
+  expect((await server.request('phone.sendGroupCallMessage')).params.send_as).toEqual(saved.params.send_as);
 
   // Open Call Settings for scheduled start, output volume, title, and invite link.
   await user.click(`${GROUP_CALL} button[aria-label="Settings"]`);

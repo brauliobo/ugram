@@ -1,5 +1,6 @@
 import {musicActions} from '@components/profile/musicActions';
 import {blockReplyAuthor} from '@components/popups/blockUser';
+import {editRichDocument} from '@components/chat/contextMenu/messageHandlers';
 import {canDeleteMessage} from '@/ui/messages/permissions';
 import {copyTextToClipboard} from '@helpers/clipboard';
 import {favedStickersStore, getCachedFavedStickers, getCachedSavedGifs, savedGifsStore} from '@stores/uiQueries';
@@ -517,6 +518,13 @@ export function buildMessageButtons(ctx) {
         !ctx.chat.selection.selectionForwardBtn.hasAttribute('disabled'),
       notDirect: () => true,
       withSelection: true
+    },
+    {
+      icon: 'edit',
+      text: 'AiEditor.Title',
+      verify: () => backend.supports('ai.compose') && !!backend.model.message.richDocument(ctx.message) &&
+        !backend.model.message.isScheduled(ctx.message) && backend.messages.canEdit(ctx.message, 'text'),
+      onClick: () => editRichDocument(ctx.message)
     },
     {
       icon: 'premium_translate',

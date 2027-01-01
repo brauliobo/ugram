@@ -5,6 +5,7 @@ export const translationsContract = defineDomainContract({
   methods: {
     summarizeText: command({feature: 'translations'}),
     togglePeerTranslations: command({feature: 'translations'}),
+    translateDocument: command({feature: 'translations'}),
     translateText: command({feature: 'translations'})
   }
 });

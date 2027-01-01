@@ -1,3 +1,4 @@
+import getServerMessageId from '@appManagers/utils/messageId/getServerMessageId';
 import { getEnvironment } from '@environment/utils';
 import safeReplaceObject from '@helpers/object/safeReplaceObject';
 import { nextRandomUint } from '@helpers/random';
@@ -228,7 +229,7 @@ export class AppCallsManager extends AppManager {
                 pts_count: result.pts_count
             });
             if (!result.offset) {
-                return {messages: deleted, last: result};
+                return deleted;
             }
         }
     }
@@ -246,6 +247,7 @@ export class AppCallsManager extends AppManager {
             connection_id: '0'
         });
         this.apiUpdatesManager.processUpdateMessage(updates);
+        return updates.updates?.find((update) => update._ === 'updatePhoneCall' && update.phone_call.id === callId)?.phone_call;
     }
     // ===== TdE2E conference call MTProto methods =====
     //
@@ -302,7 +304,7 @@ export class AppCallsManager extends AppManager {
     async declineConferenceCallInvite(msgId) {
         this.log('declineConferenceCallInvite', msgId);
         const updates = await this.apiManager.invokeApi('phone.declineConferenceCallInvite', {
-            msg_id: msgId
+            msg_id: getServerMessageId(msgId)
         });
         this.apiUpdatesManager.processUpdateMessage(updates);
         return updates;

@@ -225,6 +225,14 @@ export default {
     };
   },
 
+  'phone.saveDefaultSendAs'({call: input, send_as}, context) {
+    const call = callOf(input, context);
+    const {world, me, error} = context;
+    call.senders ??= new Map();
+    call.senders.set(me, world.peerFromInput(me, send_as, error));
+    return true;
+  },
+
   'phone.saveDefaultGroupCallJoinAs'({peer, join_as}, context) {
     const {world, me, error} = context;
     const chat = chatOf(context, peer);

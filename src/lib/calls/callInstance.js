@@ -22,11 +22,13 @@ export default class CallInstance extends CallInstanceBase {
     safeAssign(this, options);
     this.createdAt = Date.now();
     this.joined = false;
+    this.stateLog = [];
     this.dataChannelSignalingMessagePromise = Promise.resolve();
     this.videoElements = new Map();
     this.streamManager = new StreamManager(GROUP_CALL_AMPLITUDE_ANALYSE_INTERVAL_MS);
     this.addEventListener('state', (state) => {
       this.log('state', CALL_STATE[state]);
+      this.stateLog.push({elapsed: Date.now() - this.createdAt, state: CALL_STATE[state]});
       if(state === CALL_STATE.CLOSED) {
         this.cleanup();
       }
@@ -208,13 +210,14 @@ export default class CallInstance extends CallInstanceBase {
     this.dispatchEvent('state', this.connectionState);
   }
 
-  async hangUp(discardReason = 'hangup', discardedByOtherParty = false) {
+  async hangUp(discardReason = 'hangup', discardedByOtherParty = false, feedback) {
     if(this.isClosing) {
       return;
     }
     this.discardReason = discardReason;
     this.log('hangUp', discardReason);
-    const hasVideo = this.isSharingVideo || this.isSharingScreen;
+    const report = this.getDebugInfo();
+    const hasVideo = report.video || report.screen;
     this.overrideConnectionState(CALL_STATE.CLOSED);
     try {
       this.stopPhoneCall();
@@ -222,12 +225,22 @@ export default class CallInstance extends CallInstanceBase {
       this.log.error('stopPhoneCall error', err);
     }
     if(discardReason && !discardedByOtherParty) {
-      await backend.calls.end({
+      feedback = await backend.calls.end({
         callId: this.id,
         reason: discardReason,
         duration: this.duration,
         hadVideo: hasVideo
       });
+    }
+    if(feedback?.needsRating && backend.supports('calls.rating')) {
+      this.requestRating(feedback);
+    }
+    if(feedback?.needsDebug && backend.supports('calls.debugReport')) {
+      try {
+        await backend.calls.sendDebugReport({feedbackId: feedback.feedbackId, report, states: this.stateLog});
+      } catch(error) {
+        this.log.warn('sendDebugReport', error);
+      }
     }
   }
 }
