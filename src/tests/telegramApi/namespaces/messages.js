@@ -51,8 +51,7 @@ const SEARCH_FILTERS = {
 };
 
 /** Messages of the history a `MessagesFilter` selects; this server stores none of the other kinds. */
-export function filtered(history, filter) {
-  const type = filter?._ || 'inputMessagesFilterEmpty';
+export function filtered(history, {_: type}) {
   const service = type === 'inputMessagesFilterPhoneCalls' || type === 'inputMessagesFilterChatPhotos';
   return history.filter((message) => (service || !message.action) && SEARCH_FILTERS[type]?.(message));
 }
