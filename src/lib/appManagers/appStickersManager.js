@@ -1,3 +1,4 @@
+import {isOfflineError} from '@lib/mtproto/offlineError';
 import AppStorage from '@lib/storage';
 import {getDatabaseState} from '@config/databases/state';
 import assumeType from '@helpers/assumeType';
@@ -578,27 +579,26 @@ export class AppStickersManager extends AppManager {
         }
         return {_: 'messages.allStickers', hash: 0, sets};
     }
-    getAllStickers() {
-        if(this.apiManager?.isOffline?.()) {
-            const cachedHash = this.apiManager.hashes?.['messages.getAllStickers']?.['{}']?.result;
-            return Promise.resolve(cachedHash || this.getCachedInstalledStickerSets(false));
+    async getInstalledStickerSets(emojis) {
+        const method = emojis ? 'messages.getEmojiStickers' : 'messages.getAllStickers';
+        const cached = () => this.apiManager.hashes[method]?.['{}']?.result || this.getCachedInstalledStickerSets(emojis);
+        if(this.apiManager.isOffline()) return cached();
+        try {
+            return await this.apiManager.invokeApiHashable({
+                method,
+                options: {failIfOffline: true},
+                processResult: this.processAllStickersResult
+            });
+        } catch(error) {
+            if(!isOfflineError(error)) throw error;
+            return cached();
         }
-        return this.apiManager.invokeApiHashable({
-            method: 'messages.getAllStickers',
-            options: {failIfOffline: true},
-            processResult: this.processAllStickersResult
-        });
+    }
+    getAllStickers() {
+        return this.getInstalledStickerSets(false);
     }
     getEmojiStickers() {
-        if(this.apiManager?.isOffline?.()) {
-            const cachedHash = this.apiManager.hashes?.['messages.getEmojiStickers']?.['{}']?.result;
-            return Promise.resolve(cachedHash || this.getCachedInstalledStickerSets(true));
-        }
-        return this.apiManager.invokeApiHashable({
-            method: 'messages.getEmojiStickers',
-            options: {failIfOffline: true},
-            processResult: this.processAllStickersResult
-        });
+        return this.getInstalledStickerSets(true);
     }
     preloadStickerSets() {
         return this.getAllStickers().then(this.onPreloadStickerSetsResult);
