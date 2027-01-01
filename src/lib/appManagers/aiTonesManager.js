@@ -37,7 +37,12 @@ export class AiTonesManager extends AppManager {
                 return this.tones; // not modified
             }
             this.tonesHash = fetchedResult.hash;
-            this.tonesMap.clear();
+            for (const prev of this.tones) {
+                if (prev._ === 'aiComposeToneDefault')
+                    this.tonesMap.delete(prev.tone);
+                else if (prev._ === 'aiComposeTone')
+                    this.tonesMap.delete(prev.id.toString());
+            }
             for (const tone of fetchedResult.tones) {
                 if (tone._ === 'aiComposeToneDefault')
                     this.tonesMap.set(tone.tone, tone);
