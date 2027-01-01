@@ -74,10 +74,10 @@ export function createChatRequestsController(options) {
             });
             if(disposed || requestGeneration !== generation)
                 return false;
-            const nextRows = result.importers.map((importer) => createRow(importer, result.users));
+            const nextRows = result.items.map((importer) => createRow(importer, result.users));
             rows = isFresh ? nextRows : rows.concat(nextRows);
             hasLoaded = true;
-            isEnd = result.importers.length < PAGE_SIZE;
+            isEnd = result.items.length < PAGE_SIZE;
             return true;
         } catch(error) {
             options.onError?.(error);

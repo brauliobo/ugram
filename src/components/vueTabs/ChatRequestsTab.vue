@@ -105,36 +105,34 @@ Stack.chat-requests-tab(gap="sm" data-testid="chat-requests-tab")
       @update:model-value="onSearchInput"
     )
   Stack.chat-requests-list(gap="xs" data-testid="chat-requests-list-container")
-    .chat-request-row(
+    Row(
       v-for="row in snapshot.rows"
       :key="row.peerId"
-      role="button"
-      tabindex="0"
+      clickable
       :data-peer-id="row.peerId"
-      :data-testid="`chat-request-row-${row.peerId}`"
+      :test-id="`chat-request-row-${row.peerId}`"
+      :title="row.title"
+      :subtitle="requestedAt(row.date)"
       @click="openPeer(row.peerId)"
-      @keydown.enter.prevent="openPeer(row.peerId)"
-      @keydown.space.prevent="openPeer(row.peerId)"
     )
-      Row(:title="row.title" :subtitle="requestedAt(row.date)")
-        template(#leading="")
-          SessionAvatar(:peer-id="row.peerId" :size="48" :middleware="props.tab.middleware")
-        template(#trailing="")
-          Stack(direction="row" gap="xs" align="center")
-            Button(
-              variant="primary"
-              size="sm"
-              :test-id="`chat-request-add-${row.peerId}`"
-              :disabled="snapshot.actionPeerId !== undefined"
-              @click.stop="toggleRequest(row.peerId, true)"
-            ) {{ t(actionLabel) }}
-            Button(
-              variant="ghost"
-              size="sm"
-              :test-id="`chat-request-dismiss-${row.peerId}`"
-              :disabled="snapshot.actionPeerId !== undefined"
-              @click.stop="toggleRequest(row.peerId, false)"
-            ) {{ t('Dismiss') }}
+      template(#leading="")
+        SessionAvatar(:peer-id="row.peerId" :size="48" :middleware="props.tab.middleware")
+      template(#actions="")
+        Stack(direction="row" gap="xs" align="center")
+          Button(
+            variant="primary"
+            size="sm"
+            :test-id="`chat-request-add-${row.peerId}`"
+            :disabled="snapshot.actionPeerId !== undefined"
+            @click="toggleRequest(row.peerId, true)"
+          ) {{ t(actionLabel) }}
+          Button(
+            variant="ghost"
+            size="sm"
+            :test-id="`chat-request-dismiss-${row.peerId}`"
+            :disabled="snapshot.actionPeerId !== undefined"
+            @click="toggleRequest(row.peerId, false)"
+          ) {{ t('Dismiss') }}
     StateBlock(
       v-if="snapshot.isLoading && !snapshot.rows.length"
       kind="loading"
@@ -165,18 +163,6 @@ Stack.chat-requests-tab(gap="sm" data-testid="chat-requests-tab")
 
 .chat-requests-list {
   padding-inline: var(--ds-space-2);
-}
-
-.chat-request-row {
-  border-radius: var(--ds-radius-md);
-  cursor: pointer;
-  transition: background-color var(--ds-duration-fast) var(--ds-ease-standard);
-}
-
-.chat-request-row:hover,
-.chat-request-row:focus-visible {
-  background: var(--ds-hover-surface, var(--light-secondary-text-color));
-  outline: none;
 }
 
 .chat-requests-more {

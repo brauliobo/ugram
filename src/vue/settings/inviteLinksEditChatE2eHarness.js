@@ -98,49 +98,53 @@ function patchServices(state) {
         chats: {
             getChat: async() => createChat(),
             isBroadcast: async() => true,
-            hideChatJoinRequest: async(_chatId, peerId, approved) => {
-                state.approved.push([peerId, approved]);
-            },
             editTitle: async(_chatId, value) => state.chatTitleCalls.push(value),
             editAbout: async(_chatId, value) => state.chatAboutCalls.push(value),
             toggleForum: async() => {},
             toggleAutotranslation: async() => {},
             toggleSignatures: async() => {},
-            togglePreHistoryHidden: async() => {},
-            getExportedChatInvites: async({ revoked: isRevoked }) => ({
+            togglePreHistoryHidden: async() => {}
+        },
+        invites: {
+            list: async({ revoked: isRevoked }) => ({
                 _: 'messages.exportedChatInvites',
                 count: isRevoked ? 1 : 2,
                 invites: isRevoked ? [revoked] : [first, second],
                 users: []
             }),
-            getAdminsWithInvites: async() => ({ _: 'messages.chatAdminsWithInvites', admins: [], users: [] }),
-            getChatInviteImporters: async() => ({
-                _: 'messages.chatInviteImporters',
-                count: 1,
-                importers: [inviteImporter],
+            getAdmins: async() => [],
+            getImporters: async() => ({
+                total: 1,
+                items: [inviteImporter],
                 users: [user]
             }),
-            exportChatInvite: async({ title }) => {
+            create: async({ title }) => {
                 state.createCalls++;
                 state.exported = createInvite('https://t.me/+created', title || 'Created');
                 return state.exported;
             },
-            editExportedChatInvite: async({ revoked: isRevoked }) => {
+            edit: async({ revoked: isRevoked }) => {
                 if (isRevoked) {
                     state.revokeCalls++;
                     state.edited = { ...first, pFlags: { revoked: true } };
-                    return { _: 'messages.exportedChatInvite', invite: state.edited, users: [] };
+                    return { invite: state.edited, replacement: undefined };
                 }
                 state.editCalls++;
                 state.edited = { ...first, title: 'Edited' };
-                return { _: 'messages.exportedChatInvite', invite: state.edited, users: [] };
+                return { invite: state.edited, replacement: undefined };
             },
-            deleteExportedChatInvite: async() => {
+            delete: async() => {
                 state.deleteCalls++;
             },
-            deleteRevokedExportedChatInvites: async() => {
+            deleteAllRevoked: async() => {
                 state.deleteAllCalls++;
+            },
+            reviewJoinRequest: async({userPeerId, approved}) => {
+                state.approved.push([userPeerId, approved]);
             }
+        },
+        peers: {
+            getPeer: async(peerId) => peerId === 10..toPeerId(false) ? user : undefined
         },
         profile: {
             getChatFull: async() => createFull()

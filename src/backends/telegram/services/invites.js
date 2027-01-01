@@ -24,7 +24,16 @@ export const invitesBindings = Object.freeze({
       revokedInvitesCount: admin.revoked_invites_count
     }))
   ],
-  getImporters: ['appChatInvitesManager', 'getChatInviteImporters', ({peerId, offsetPeerId, query, ...rest}) => [{...rest, chatId: peerId.toChatId(), offsetUserId: offsetPeerId, q: query}]],
+  getImporters: [
+    'appChatInvitesManager',
+    'getChatInviteImporters',
+    ({peerId, offsetPeerId, query, ...rest}) => [{...rest, chatId: peerId.toChatId(), offsetUserId: offsetPeerId, q: query}],
+    (result) => ({
+      items: result.importers,
+      users: result.users,
+      total: result.count
+    })
+  ],
   list: ['appChatInvitesManager', 'getExportedChatInvites', ({peerId, adminPeerId, ...rest}) => [{...rest, chatId: peerId.toChatId(), adminId: adminPeerId}]],
   reviewJoinRequest: ['appChatsManager', 'hideChatJoinRequest', ({peerId, userPeerId, approved}) => [peerId.toChatId(), userPeerId, approved]],
   join: ['appChatInvitesManager', 'importChatInvite'],

@@ -133,11 +133,15 @@ export function createChatInviteLinksController(options) {
                     primaryInvite = getPrimaryInvite(chat, chatFull, options.payload.adminId, allActive);
                     active = allActive.filter((invite) => invite.link !== (primaryInvite === null || primaryInvite === void 0 ? void 0 : primaryInvite.link));
                     revoked = allRevoked;
-                    const loadedAdmins = adminResponse;
-                    admins = loadedAdmins ? loadedAdmins.map((admin) => ({
+                    const loadedAdmins = adminResponse || [];
+                    const adminPeers = await Promise.all(loadedAdmins.map((admin) => backend.peers.getPeer(admin.peerId)));
+                    if (disposed)
+                        return false;
+                    admins = loadedAdmins.map((admin, index) => ({
                         id: admin.peerId,
-                        invitesCount: admin.invitesCount
-                    })) : [];
+                        invitesCount: admin.invitesCount,
+                        peer: adminPeers[index]
+                    }));
                     isLoading = false;
                     emit();
                     return true;
@@ -282,10 +286,10 @@ export function createChatInviteLinkController(options) {
             });
             if(disposed || currentGeneration !== generation)
                 return false;
-            const nextRows = createImporterRows(result.importers, result.users, !!options.payload.chatInvite.requested);
+            const nextRows = createImporterRows(result.items, result.users, !!options.payload.chatInvite.requested);
             rows = isFreshFetch ? nextRows : rows.concat(nextRows);
             hasLoaded = true;
-            isEnd = result.importers.length < 50;
+            isEnd = result.items.length < 50;
             return true;
         } catch(error) {
             if(currentGeneration === generation) {

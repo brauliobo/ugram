@@ -28,11 +28,10 @@ function user(id, firstName, username) {
         pFlags: {}
     };
 }
-function importersResult(importers, users) {
+function importersResult(items, users) {
     return {
-        _: 'messages.chatInviteImporters',
-        count: importers.length,
-        importers,
+        total: items.length,
+        items,
         users
     };
 }
@@ -43,15 +42,17 @@ describe('chatRequestsModel', () => {
             importersResult(Array.from({ length: 50 }, (_, index) => importer(index + 101, 20 - index)), [user(101, 'Ada', 'ada')]),
             importersResult([importer(102, 10)], [user(102, 'Grace', 'grace')])
         ];
-        const getChatInviteImporters = vi.fn((options) => __awaiter(void 0, void 0, void 0, function* () {
+        const getImporters = vi.fn((options) => __awaiter(void 0, void 0, void 0, function* () {
             calls.push(options);
             return pages[calls.length - 1];
         }));
         mockBackend({
             chats: {
-                getChatInviteImporters,
-                isBroadcast: async() => false,
-                hideChatJoinRequest: async() => {}
+                isBroadcast: async() => false
+            },
+            invites: {
+                getImporters,
+                reviewJoinRequest: async() => {}
             }
         });
         const controller = createChatRequestsController({chatId: 77});
@@ -59,19 +60,19 @@ describe('chatRequestsModel', () => {
         yield controller.loadMore();
         expect(calls).toEqual([
             {
-                chatId: 77,
+                peerId: 77..toPeerId(true),
                 limit: 50,
                 offsetDate: undefined,
-                offsetUserId: undefined,
-                q: '',
+                offsetPeerId: undefined,
+                query: '',
                 requested: true
             },
             {
-                chatId: 77,
+                peerId: 77..toPeerId(true),
                 limit: 50,
                 offsetDate: -29,
-                offsetUserId: 150,
-                q: '',
+                offsetPeerId: 150,
+                query: '',
                 requested: true
             }
         ]);
@@ -80,16 +81,18 @@ describe('chatRequestsModel', () => {
     }));
     it('filters by query, approves and dismisses requests, and counts changes', () => __awaiter(void 0, void 0, void 0, function* () {
         const actions = [];
-        const getChatInviteImporters = vi.fn((_a) => __awaiter(void 0, [_a], void 0, function* ({ q }) {
-            return importersResult([importer(q ? 102 : 101, 20)], [user(q ? 102 : 101, q ? 'Grace' : 'Ada', q ? 'grace' : 'ada')]);
+        const getImporters = vi.fn((_a) => __awaiter(void 0, [_a], void 0, function* ({ query }) {
+            return importersResult([importer(query ? 102 : 101, 20)], [user(query ? 102 : 101, query ? 'Grace' : 'Ada', query ? 'grace' : 'ada')]);
         }));
         const navigate = vi.fn();
         mockBackend({
             chats: {
-                getChatInviteImporters,
-                isBroadcast: async() => true,
-                hideChatJoinRequest: async(_chatId, userId, approved) => {
-                    actions.push([userId, approved]);
+                isBroadcast: async() => true
+            },
+            invites: {
+                getImporters,
+                reviewJoinRequest: async({userPeerId, approved}) => {
+                    actions.push([userPeerId, approved]);
                 }
             }
         });
@@ -103,17 +106,19 @@ describe('chatRequestsModel', () => {
         expect(navigate).not.toHaveBeenCalled();
     }));
     it('does not call backend services after disposal', async() => {
-        const getChatInviteImporters = vi.fn();
+        const getImporters = vi.fn();
         mockBackend({
             chats: {
-                getChatInviteImporters,
-                isBroadcast: async() => false,
-                hideChatJoinRequest: async() => {}
+                isBroadcast: async() => false
+            },
+            invites: {
+                getImporters,
+                reviewJoinRequest: async() => {}
             }
         });
         const controller = createChatRequestsController({chatId: 77});
         controller.dispose();
         expect(await controller.load()).toBe(false);
-        expect(getChatInviteImporters).not.toHaveBeenCalled();
+        expect(getImporters).not.toHaveBeenCalled();
     });
 });

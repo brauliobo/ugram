@@ -9,7 +9,7 @@ export const invitesContract = defineDomainContract({
     edit: command({feature: 'chats.invites', returns: 'InviteEditResult'}),
     create: command({feature: 'chats.invites'}),
     getAdmins: query({feature: 'chats.invites', returns: 'AdminInviteSummary[]'}),
-    getImporters: query({feature: 'chats.invites'}),
+    getImporters: query({feature: 'chats.invites', returns: 'InviteImportersPage'}),
     list: query({feature: 'chats.invites'}),
     reviewJoinRequest: command({feature: 'chats.invites'}),
     join: command({feature: 'chats.invites'}),

@@ -64,14 +64,14 @@ export function getImportersLoader({ chatId, link, requested }) {
             offsetPeerId: backend.model.chatInvite.importerPeerId(lastImporter),
             query: q
         });
-        importers.push(...result.importers);
+        importers.push(...result.items);
         return {
-            result: result.importers.map((importer) => {
+            result: result.items.map((importer) => {
                 const peerId = backend.model.chatInvite.importerPeerId(importer);
                 importersMap.set(peerId, importer);
                 return peerId;
             }),
-            isEnd: result.importers.length < limit
+            isEnd: result.items.length < limit
         };
     };
     const deleteImporter = (peerId) => {

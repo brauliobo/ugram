@@ -34,10 +34,10 @@ function t(key, args) {
     languageVersion.value;
     return i18nAdapter.t(key, args);
 }
-function adminTitle(adminId) {
+function adminTitle(admin) {
     peerRevision.value;
-    const peer = peersAdapter.getPeer(adminId);
-    return (peer && getPeerDisplayName(peer)) || String(adminId);
+    const peer = peersAdapter.getPeer(admin.id) || admin.peer;
+    return getPeerDisplayName(peer);
 }
 const controller = createChatInviteLinksController({
     payload: props.payload,
@@ -149,23 +149,20 @@ div.chat-invite-links-tab(data-testid="chat-invite-links-tab" :data-ready="!snap
   .sidebar-left-section-container(data-testid="chat-invite-links-active")
     SectionHeader(:title="t('InviteLinks.Additional')")
     .sidebar-left-section-content
-      Row.chat-invite-link-row.is-clickable(
+      Row.chat-invite-link-row(
         v-for="row in activeRows"
         :key="row.invite.link"
+        clickable
         single-line
-        role="button"
-        tabindex="0"
         :title="row.title"
         :subtitle="rowStatus(row)"
         :test-id="`chat-invite-link-row-${row.invite.link}`"
         @click="openInvite(row.invite)"
-        @keydown.enter.prevent="openInvite(row.invite)"
-        @keydown.space.prevent="openInvite(row.invite)"
       )
-        template(#trailing="")
+        template(#actions="")
           .chat-invite-link-actions
-            button.btn-transparent.btn-control-small.primary(type="button" data-testid="chat-invite-link-edit" @click.stop="editInvite(row.invite)") {{ t('InviteLinks.Edit') }}
-            button.btn-transparent.btn-control-small.danger(type="button" data-testid="chat-invite-link-revoke" @click.stop="revokeInvite(row.invite)") {{ t('RevokeLink') }}
+            button.btn-transparent.btn-control-small.primary(type="button" data-testid="chat-invite-link-edit" @click="editInvite(row.invite)") {{ t('InviteLinks.Edit') }}
+            button.btn-transparent.btn-control-small.danger(type="button" data-testid="chat-invite-link-revoke" @click="revokeInvite(row.invite)") {{ t('RevokeLink') }}
       StateBlock(v-if="!activeRows.length" kind="empty" :message="t('SearchEmptyViewTitle')" compact)
   .sidebar-left-section-container(data-testid="chat-invite-links-revoked")
     SectionHeader(:title="t('RevokedLinks')")
@@ -189,7 +186,7 @@ div.chat-invite-links-tab(data-testid="chat-invite-links-tab" :data-ready="!snap
         :key="admin.id"
         clickable
         single-line
-        :title="adminTitle(admin.id)"
+        :title="adminTitle(admin)"
         :subtitle="t('InviteLinkCount', [admin.invitesCount])"
         :test-id="`chat-invite-links-admin-${admin.id}`"
         @click="props.navigation?.openAdmin?.(admin.id)"

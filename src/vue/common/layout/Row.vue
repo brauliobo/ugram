@@ -42,8 +42,38 @@ defineExpose({
 </script>
 
 <template lang="pug">
+.ds-row__wrap(
+  v-if="clickable && slots.actions"
+  :class="{'is-compact': compact, 'is-bordered': bordered, 'is-selected': selected, 'is-disabled': disabled}"
+)
+  button.ds-row(
+    ref="el"
+    type="button"
+    :role="role"
+    :aria-checked="ariaChecked"
+    :aria-describedby="ariaDescribedby"
+    :aria-disabled="ariaDisabled"
+    :data-testid="testId"
+    :disabled="disabled"
+    :class="{'is-clickable': true, 'is-danger': danger, 'is-selected': selected, 'is-compact': compact, 'is-disabled': disabled, 'is-single-line': singleLine}"
+    @click="onClick"
+  )
+    .ds-row__leading(v-if="icon || slots.leading")
+      slot(name="leading")
+        Icon(:name="icon" size="lg" :danger="danger" :muted="!danger")
+    .ds-row__copy
+      slot
+        .ds-row__title-row(v-if="title || badge")
+          .ds-row__title(v-if="title") {{ title }}
+          span.ds-row__badge(v-if="badge") {{ badge }}
+        .ds-row__subtitle(v-if="subtitle") {{ subtitle }}
+    .ds-row__trailing(v-if="value !== undefined || slots.trailing")
+      slot(name="trailing")
+        span.ds-row__value {{ value }}
+  .ds-row__actions
+    slot(name="actions")
 button.ds-row(
-  v-if="clickable"
+  v-else-if="clickable"
   ref="el"
   type="button"
   :role="role"
@@ -92,6 +122,38 @@ button.ds-row(
 </template>
 
 <style scoped>
+.ds-row__wrap {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--ds-space-2);
+  width: 100%;
+  min-width: 0;
+  border-radius: var(--ds-radius-md);
+}
+
+.ds-row__wrap > .ds-row {
+  flex: 1 1 0;
+  width: auto;
+}
+
+.ds-row__wrap.is-bordered {
+  border-radius: 0;
+  border-bottom: var(--ds-border-width-hairline) solid var(--border-color);
+}
+
+.ds-row__wrap.is-bordered:last-child {
+  border-bottom: 0;
+}
+
+.ds-row__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ds-space-1-5);
+  flex: 0 0 auto;
+  padding-inline-end: var(--ds-space-3-5);
+}
+
 .ds-row {
   display: flex;
   flex-direction: row;

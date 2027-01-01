@@ -40,34 +40,35 @@ describe('inviteLinksModel', () => {
         const calls = [];
         mockBackend({
             chats: {
-                getChat: async() => chat(),
-                getExportedChatInvites: async({ revoked: isRevoked }) => ({
+                getChat: async() => chat()
+            },
+            invites: {
+                list: async({ revoked: isRevoked }) => ({
                     _: 'messages.exportedChatInvites',
                     count: isRevoked ? 1 : 2,
                     invites: isRevoked ? [revoked] : [first, second],
                     users: []
                 }),
-                getAdminsWithInvites: async() => ({ _: 'messages.chatAdminsWithInvites', admins: [], users: [] }),
-                exportChatInvite: async() => {
+                getAdmins: async() => [],
+                create: async() => {
                     calls.push('create');
                     return invite('https://t.me/+created', 'Created');
                 },
-                editExportedChatInvite: async({ revoked: isRevoked }) => {
+                edit: async({ revoked: isRevoked }) => {
                     calls.push(isRevoked ? 'revoke' : 'edit');
                     return {
-                        _: 'messages.exportedChatInvite',
                         invite: isRevoked ? { ...first, pFlags: { revoked: true } } : { ...first, title: 'Edited' },
-                        users: []
+                        replacement: undefined
                     };
                 },
-                deleteExportedChatInvite: async() => {
+                delete: async() => {
                     calls.push('delete');
                 },
-                deleteRevokedExportedChatInvites: async() => {
+                deleteAllRevoked: async() => {
                     calls.push('delete-all');
                 }
             },
-            profile: { getChatFull: async() => full() }
+            profile: { getFull: async() => full() }
         });
         const controller = createChatInviteLinksController({
             payload: { chatId: 77 }
@@ -101,15 +102,14 @@ describe('inviteLinksModel', () => {
         };
         const actions = [];
         mockBackend({
-            chats: {
-                getChatInviteImporters: async() => ({
-                    _: 'messages.chatInviteImporters',
-                    count: 1,
-                    importers: [importer],
+            invites: {
+                getImporters: async() => ({
+                    total: 1,
+                    items: [importer],
                     users: [user]
                 }),
-                hideChatJoinRequest: async(_chatId, peerId, approved) => {
-                    actions.push([peerId, approved]);
+                reviewJoinRequest: async({userPeerId, approved}) => {
+                    actions.push([userPeerId, approved]);
                 }
             }
         });

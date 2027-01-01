@@ -613,6 +613,17 @@ describe('backend contract & Telegram provider', () => {
     });
 
     invokeSpy.mockResolvedValueOnce({
+      count: 1,
+      importers: [{_: 'chatInviteImporter', user_id: 5, date: 100}],
+      users: [{_: 'user', id: 5}]
+    });
+    await expect(backend.invites.getImporters({peerId: -100, query: 'ada'})).resolves.toEqual({
+      items: [{_: 'chatInviteImporter', user_id: 5, date: 100}],
+      users: [{_: 'user', id: 5}],
+      total: 1
+    });
+
+    invokeSpy.mockResolvedValueOnce({
       quick_replies: [{_: 'quickReply', shortcut_id: 3, shortcut: 'hi', top_message: 10, count: 1}],
       messages: [{id: 10, message: 'Hi'}]
     });

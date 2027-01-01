@@ -201,9 +201,9 @@ describe('vueTabs reactivity and non-flicker fixes', () => {
     const first = deferred();
     const second = deferred();
     mockBackend({
-      chats: {
-        getChatInviteImporters: vi.fn()
-          .mockResolvedValueOnce({importers: [{_: 'chatInviteImporter', user_id: 1, date: 10}], users: [{_: 'user', id: 1, first_name: 'Ada'}]})
+      invites: {
+        getImporters: vi.fn()
+          .mockResolvedValueOnce({items: [{_: 'chatInviteImporter', user_id: 1, date: 10}], users: [{_: 'user', id: 1, first_name: 'Ada'}]})
           .mockReturnValueOnce(first.promise)
           .mockReturnValueOnce(second.promise)
       }
@@ -220,9 +220,9 @@ describe('vueTabs reactivity and non-flicker fixes', () => {
     const p2 = controller.load('bo');
     expect(controller.getSnapshot().rows).toHaveLength(1);
 
-    second.resolve({importers: [{_: 'chatInviteImporter', user_id: 2, date: 20}], users: [{_: 'user', id: 2, first_name: 'Bob'}]});
+    second.resolve({items: [{_: 'chatInviteImporter', user_id: 2, date: 20}], users: [{_: 'user', id: 2, first_name: 'Bob'}]});
     await p2;
-    first.resolve({importers: [{_: 'chatInviteImporter', user_id: 3, date: 30}], users: [{_: 'user', id: 3, first_name: 'Stale'}]});
+    first.resolve({items: [{_: 'chatInviteImporter', user_id: 3, date: 30}], users: [{_: 'user', id: 3, first_name: 'Stale'}]});
     await p1;
 
     expect(controller.getSnapshot().rows.map((row) => row.title)).toEqual(['Bob']);
@@ -287,9 +287,9 @@ describe('vueTabs reactivity and non-flicker fixes', () => {
     // Chat requests
     const nextRequests = deferred();
     mockBackend({
-      chats: {
-        getChatInviteImporters: vi.fn()
-          .mockResolvedValueOnce({importers: [{_: 'chatInviteImporter', user_id: 1, date: 10}], users: [{_: 'user', id: 1, first_name: 'Ada'}]})
+      invites: {
+        getImporters: vi.fn()
+          .mockResolvedValueOnce({items: [{_: 'chatInviteImporter', user_id: 1, date: 10}], users: [{_: 'user', id: 1, first_name: 'Ada'}]})
           .mockReturnValueOnce(nextRequests.promise)
       }
     });
@@ -297,7 +297,7 @@ describe('vueTabs reactivity and non-flicker fixes', () => {
     await requestsController.load();
     const reqSearch = requestsController.load('grace');
     expect(requestsController.getSnapshot().rows).toHaveLength(1);
-    nextRequests.resolve({importers: [], users: []});
+    nextRequests.resolve({items: [], users: []});
     await reqSearch;
     requestsController.dispose();
 
