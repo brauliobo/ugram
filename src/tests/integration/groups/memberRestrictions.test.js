@@ -19,8 +19,8 @@ it('restricts a member, edits their member rank, and clears the exception', asyn
   await user.gone('[data-testid="pick-user-popup"]');
   await user.see('[data-testid="user-permissions-tab"][data-ready="true"]');
 
-  // Disable send_photos and set member rank
-  await user.click('[data-testid="user-permissions-field-send_photos"] input');
+  // Disable sendPhotos and set member rank
+  await user.click('[data-testid="user-permissions-field-sendPhotos"] input');
   await user.type('[data-testid="user-permissions-member-rank-input"]', 'Lurker');
   await user.click('[data-testid="user-permissions-save"]');
   await user.gone('[data-testid="user-permissions-tab"]');

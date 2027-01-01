@@ -35,7 +35,7 @@ it('manages supergroup administrators, anti-spam, creator protection and admin e
   // Inspect creator (Alice) cannot be dismissed and rights cannot be revoked
   await user.click('.chat-administrators-container .chatlist-chat', 'Alice');
   await user.see('[data-testid="user-permissions-tab"][data-ready="true"]');
-  const creatorDeleteInput = await user.see('[data-testid="user-permissions-field-delete_messages"] input');
+  const creatorDeleteInput = await user.see('[data-testid="user-permissions-field-deleteMessages"] input');
   expect(creatorDeleteInput.disabled).toBe(true);
   await user.gone('[data-testid="user-permissions-dismiss"]');
   window.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true, cancelable: true}));
@@ -44,7 +44,7 @@ it('manages supergroup administrators, anti-spam, creator protection and admin e
   // Edit Bob's admin rights: fail with RIGHT_FORBIDDEN, then retry and succeed
   await user.click('.chat-administrators-container .chatlist-chat', 'Bob');
   await user.see('[data-testid="user-permissions-tab"][data-ready="true"]');
-  await user.click('[data-testid="user-permissions-field-pin_messages"] input');
+  await user.click('[data-testid="user-permissions-field-pinMessages"] input');
   server.failNext('channels.editAdmin', 'RIGHT_FORBIDDEN');
   await user.click('[data-testid="user-permissions-save"]');
   const failedEdit = await server.request('channels.editAdmin', (params) => params.channel.channel_id === hall.id && params.user_id.user_id === bob.id);

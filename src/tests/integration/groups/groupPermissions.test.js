@@ -12,23 +12,23 @@ it('edits default permissions with dependencies, slowmode, boosters, paid stars 
   await user.click('[data-testid="edit-peer-permissions"]');
   await user.see('[data-testid="group-permissions-tab"][data-ready="true"]');
 
-  // Dependent toggles: unchecking send_plain unchecks embed_links; checking embed_links re-checks send_plain
-  const sendPlain = await user.see('[data-testid="group-permissions-field-send_plain"] input');
-  const embedLinks = await user.see('[data-testid="group-permissions-field-embed_links"] input');
+  // Dependent toggles: unchecking sendText unchecks embedLinks; checking embedLinks re-checks sendText
+  const sendPlain = await user.see('[data-testid="group-permissions-field-sendText"] input');
+  const embedLinks = await user.see('[data-testid="group-permissions-field-embedLinks"] input');
   expect(sendPlain.checked).toBe(true);
   expect(embedLinks.checked).toBe(true);
 
-  await user.click('[data-testid="group-permissions-field-send_plain"] input');
+  await user.click('[data-testid="group-permissions-field-sendText"] input');
   expect(sendPlain.checked).toBe(false);
   expect(embedLinks.checked).toBe(false);
 
-  await user.click('[data-testid="group-permissions-field-embed_links"] input');
+  await user.click('[data-testid="group-permissions-field-embedLinks"] input');
   expect(sendPlain.checked).toBe(true);
   expect(embedLinks.checked).toBe(true);
 
-  // Parent send_media toggles child media rights
-  const sendPhotos = await user.see('[data-testid="group-permissions-field-send_photos"] input');
-  await user.click('[data-testid="group-permissions-field-send_media"]');
+  // Parent sendMedia toggles child media rights
+  const sendPhotos = await user.see('[data-testid="group-permissions-field-sendPhotos"] input');
+  await user.click('[data-testid="group-permissions-field-sendMedia"]');
   expect(sendPhotos.checked).toBe(false);
 
   // Slow mode enables boosters selector
