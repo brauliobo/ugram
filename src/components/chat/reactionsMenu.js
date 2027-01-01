@@ -561,7 +561,14 @@ export class ChatReactionsMenu {
             delete options.needFadeIn;
             delete options.withThumb;
             const wrap = () => {
-                wrapSticker(Object.assign({ doc, div: appearWrapper, liteModeKey: false, play: availableReaction === undefined ? true : undefined }, options));
+                if(!middleware()) {
+                    return;
+                }
+                wrapSticker(Object.assign({ doc, div: appearWrapper, liteModeKey: false, play: availableReaction === undefined ? true : undefined }, options)).catch((err) => {
+                    if(err?.type !== 'MIDDLEWARE') {
+                        throw err;
+                    }
+                });
             };
             const availableAssets = backend.model.reaction.assets(availableReaction);
             let doc = availableAssets?.staticIcon, delay = false;
