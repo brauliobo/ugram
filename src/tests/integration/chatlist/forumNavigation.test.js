@@ -11,6 +11,7 @@ import {
   chatRow,
   chatTitles,
   giveViewportHeight,
+  scrollList,
   seeChatUnread
 } from './helpers';
 
@@ -34,6 +35,7 @@ it('opens a forum via recent-topic strip, scrolls past 100 topics, searches topi
     }
     topics.push(topic);
   }
+  world.send(bob.id, forum.peer, {text: 'Second unread in Topic 106', topicId: topics[105].id});
   const topic104 = topics[103];
   const topic105 = topics[104];
   const topic106 = topics[105];
@@ -66,7 +68,7 @@ it('opens a forum via recent-topic strip, scrolls past 100 topics, searches topi
 
   const topicsContainer = document.querySelector('.topics-container');
   expect(topicsContainer.querySelector('[data-testid="dialog-recent-topics"]')).toBeNull();
-  await seeChatUnread(server, 'Topic 106', '1', topicsContainer);
+  await seeChatUnread(server, 'Topic 106', '2', topicsContainer);
   await seeChatUnread(server, 'Topic 105', '', topicsContainer);
   await seeChatUnread(server, 'Tech Forum', '1');
 
@@ -86,15 +88,11 @@ it('opens a forum via recent-topic strip, scrolls past 100 topics, searches topi
 
   // Scroll the topic list down to fetch page 2 via offset_topic (continuing from the last topic of page 1).
   const topicScroll = topicsContainer.querySelector('.scrollable-y');
-  const scrollTopicsTo = (top) => {
-    topicScroll.scrollTop = top;
-    topicScroll.dispatchEvent(new Event('scroll'));
-  };
-  scrollTopicsTo(2400);
+  scrollList(topicScroll, 2400);
   await user.see('.topics-container .chatlist-chat .user-title', 'Topic 065');
-  scrollTopicsTo(4800);
+  scrollList(topicScroll, 4800);
   await user.see('.topics-container .chatlist-chat .user-title', 'Topic 030');
-  scrollTopicsTo(6800);
+  scrollList(topicScroll, 6800);
   await user.see('.topics-container .chatlist-chat .user-title', 'Topic 001');
 
   const pagedReqs = server.requestsOf('messages.getForumTopics').filter((r) => !r.params.q && r.params.offset_topic > 0);
@@ -102,7 +100,7 @@ it('opens a forum via recent-topic strip, scrolls past 100 topics, searches topi
   expect(pagedReqs[0].params.offset_topic).toBeGreaterThan(0);
 
   // Pin another topic via updatePinnedForumTopic and reorder pinned topics via updatePinnedForumTopics.
-  scrollTopicsTo(0);
+  scrollList(topicScroll, 0);
   setTopicPinned(world, forum, topic105.id, true);
   await user.see('.topics-container .chatlist-chat[data-topic-pinned="true"] .user-title', 'Topic 105');
 

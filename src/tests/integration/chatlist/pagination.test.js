@@ -8,6 +8,7 @@ import {
   chatSubtitle,
   chatTitles,
   giveViewportHeight,
+  scrollList,
   isChatPinned,
   seeChatStatus,
   seeChatUnread
@@ -103,7 +104,7 @@ it('loads pinned chats, badges, media/service/draft previews, ticks, dates, and 
 
   // Draft, media (photo, video, voice), and service previews + ticks.
   expect(chatSubtitle('Draft Chat')).toContain('Draft:');
-  expect(chatSubtitle('Draft Chat')).toContain('Draft reply');
+  expect(chatSubtitle('Draft Chat').match(/Draft reply/g)).toHaveLength(1);
   await user.see('.chatlist-chat[data-peer-id="' + peerUser(photoPeer).user_id + '"] .dialog-subtitle-media:not(.is-fallback) .media-photo');
   expect(chatSubtitle('Photo Chat')).toContain('Photo caption');
   expect(chatRow('Video Chat').querySelector('.dialog-subtitle-media .dialog-subtitle-media-play')).not.toBeNull();
@@ -130,21 +131,17 @@ it('loads pinned chats, badges, media/service/draft previews, ticks, dates, and 
 
   // Scroll down past several virtual pages (20, 40, 60, 80, >100) to trigger a second server messages.getDialogs page.
   const scrollable = document.querySelector('#folders-container .folders-scrollable.active');
-  const scrollTo = (top) => {
-    scrollable.scrollTop = top;
-    scrollable.dispatchEvent(new Event('scroll'));
-  };
 
-  scrollTo(2200);
+  scrollList(scrollable, 2200);
   await user.see('.chatlist-chat .user-title', 'Bulk 075');
 
-  scrollTo(4200);
+  scrollList(scrollable, 4200);
   await user.see('.chatlist-chat .user-title', 'Bulk 045');
 
-  scrollTo(6200);
+  scrollList(scrollable, 6200);
   await user.see('.chatlist-chat .user-title', 'Bulk 015');
 
-  scrollTo(7800);
+  scrollList(scrollable, 7800);
   await user.see('.chatlist-chat .user-title', 'Bulk 001');
   await user.see('.chatlist-chat .user-title', 'Weekday Chat');
   await user.see('.chatlist-chat .user-title', 'Month Chat');
@@ -158,7 +155,7 @@ it('loads pinned chats, badges, media/service/draft previews, ticks, dates, and 
   expect(chatRow('Weekday Chat').querySelector('.message-time').textContent.trim()).not.toMatch(/:/);
   expect(chatRow('Month Chat').querySelector('.message-time').textContent.trim()).toMatch(/\d/);
   // Scroll slightly back up to verify Design Group service preview, and reconnect syncs pinned dialogs.
-  scrollTo(0);
+  scrollList(scrollable, 0);
   await user.see('.chatlist-chat .user-title', 'Design Group');
   expect(chatSubtitle('Design Group').toLowerCase()).toContain('created');
 

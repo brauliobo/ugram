@@ -3,7 +3,7 @@ import LruCache from '@helpers/lruCache';
 import deepEqual from '@helpers/object/deepEqual';
 import {assignObject} from '@helpers/object/reconcileValue';
 
-export const DEFAULT_SWR_MAX_ENTRIES = 250;
+const DEFAULT_SWR_MAX_ENTRIES = 250;
 
 const queries = new Map();
 
