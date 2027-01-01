@@ -446,13 +446,8 @@ export class ApiManagerProxy extends MTProtoMessagePort {
     return proxy;
   }
 
-  async lock() {
-    await Promise.race([
-      this.invoke('terminate', undefined).catch(noop),
-      pause(200)
-    ]);
-    this.mainBroadcastChannel.emitVoid('reload');
-    getNavigationPort().reload();
+  lock() {
+    this.invokeVoid('lock', undefined);
   }
 
   async clearCacheStoragesByNames(names) {

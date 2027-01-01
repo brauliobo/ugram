@@ -153,7 +153,10 @@ port.addMultipleEventsListeners({
         clearInterval(intervalId);
     },
     terminate: () => {
-        setTimeout(selfTerminate, 0);
+        selfTerminate();
+    },
+    lock: () => {
+        lockAllTabs();
     },
     toggleUsingPasscode: async (payload, source) => {
         DeferredIsUsingPasscode.resolveDeferred(payload.isUsingPasscode);
@@ -250,12 +253,13 @@ function resetNotificationsCount() {
         pendingNotifications: {}
     })).catch(() => {});
 }
+function lockAllTabs() {
+    mainBroadcastChannel.emitVoid('reload');
+    selfTerminate();
+}
 const autoLockControls = useAutoLock({
     getIsLocked: () => isLocked,
-    onLock: () => {
-        mainBroadcastChannel.emitVoid('reload');
-        selfTerminate();
-    },
+    onLock: lockAllTabs,
     getPort: () => port
 });
 appTabsManager.onTabStateChange = () => {
