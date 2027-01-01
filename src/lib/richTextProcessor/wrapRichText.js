@@ -650,7 +650,7 @@ export default function wrapRichText(text, options = {}) {
                     }
                     else {
                         // Static formatted date/time
-                        updateText(formatFormattedDate(entity.date, entityModel.dateFormatFlags(entity)));
+                        updateText(formatFormattedDate(entity.date, entity));
                     }
                 }
                 break;
