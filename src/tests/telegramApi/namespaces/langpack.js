@@ -19,7 +19,7 @@ export default {
     return stringsOf(world, lang_code).filter((string) => keys.includes(string.key));
   },
 
-  'langpack.getLanguages'() {
-    return [];
+  'langpack.getLanguages'(params, {world}) {
+    return world.languages || [];
   }
 };
