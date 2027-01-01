@@ -4,7 +4,6 @@ import appNavigationController from '@components/appNavigationController';
 import {getOverlayRoot} from '@helpers/appWindow';
 import deferredPromise from '@helpers/cancellablePromise';
 import {doubleRaf} from '@helpers/schedulers';
-import noop from '@helpers/noop';
 import pause from '@helpers/schedulers/pause';
 import backend from '@backend';
 import DeferredIsUsingPasscode from '@lib/passcode/deferredIsUsingPasscode';
@@ -126,14 +125,8 @@ class PasscodeLockScreenController extends StaticUtilityClass {
           mount?.unmount();
           element.remove();
         };
-        if(document.startViewTransition) {
-          const transition = document.startViewTransition(remove);
-          transition.ready?.catch(noop);
-          transition.finished?.catch(noop);
-          transition.updateCallbackDone?.catch(noop);
-        } else {
-          void remove();
-        }
+        if(document.startViewTransition) document.startViewTransition(remove);
+        else void remove();
       })();
     }
     this.appStartupDeferred?.resolve();

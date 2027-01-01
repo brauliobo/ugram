@@ -198,28 +198,12 @@ export default {
     return deepLinkInfoOf(world, path);
   },
 
-  'account.getPrivacy'() {
-    return {_: 'account.privacyRules', rules: [{_: 'privacyValueAllowAll'}], chats: [], users: []};
-  },
-
-  'contacts.getBlocked'() {
-    return {_: 'contacts.blocked', blocked: [], chats: [], users: []};
-  },
-
   'messages.getDefaultHistoryTTL'() {
     return {_: 'defaultHistoryTTL', period: 0};
   },
 
   'account.getPasskeys'() {
     return {_: 'account.passkeys', passkeys: []};
-  },
-
-  'stories.getPinnedStories'() {
-    return {_: 'stories.stories', pFlags: {}, count: 0, stories: [], chats: [], users: []};
-  },
-
-  'messages.getSavedDialogs'() {
-    return {_: 'messages.savedDialogs', dialogs: [], messages: [], chats: [], users: []};
   },
 
   'messages.checkChatInvite'({hash}, {world, me, error}) {

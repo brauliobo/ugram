@@ -429,11 +429,7 @@ function defaultOpenQuickSwitcher() {
 
 async function defaultOpenGlobalSearch() {
   const sidebar = await getAppSidebarLeft();
-  if(typeof sidebar.openGlobalSearch === 'function') {
-    sidebar.openGlobalSearch();
-    return;
-  }
-  sidebar.initSearch().open();
+  sidebar.openGlobalSearch();
 }
 
 async function defaultOpenSettings() {

@@ -2,10 +2,6 @@ export const SHELL_ERRORS = {
   'contacts.search': {
     SEARCH_QUERY_EMPTY: 400
   },
-  'contacts.resolveUsername': {
-    USERNAME_NOT_OCCUPIED: 400,
-    USERNAME_INVALID: 400
-  },
   'messages.searchGlobal': {
     SEARCH_QUERY_EMPTY: 400,
     FOLDER_ID_INVALID: 400
@@ -38,9 +34,5 @@ export const SHELL_ERRORS = {
     CHANNEL_INVALID: 400,
     CHANNEL_PRIVATE: 400,
     PEER_ID_INVALID: 400
-  },
-  'channels.getParticipants': {
-    CHANNEL_INVALID: 400,
-    CHANNEL_PRIVATE: 400
   }
 };
