@@ -16,6 +16,7 @@ const UNIVERSAL_ERROR_PATTERNS = [
   {code: 420, pattern: /^FLOOD_WAIT_\d+$/},
   {code: 420, pattern: /^SLOWMODE_WAIT_\d+$/},
   {code: 420, pattern: /^2FA_CONFIRM_WAIT_\d+$/},
+  {code: 403, pattern: /^ALLOW_PAYMENT_REQUIRED_\d+$/},
   {code: 303, pattern: /^(PHONE|NETWORK|USER|STATS|FILE)_MIGRATE_\d+$/},
   {code: 401, pattern: /^AUTH_KEY_UNREGISTERED$/},
   {code: 401, pattern: /^AUTH_KEY_INVALID$/},
@@ -151,7 +152,8 @@ const METHOD_ERRORS = {
     REPLY_MESSAGE_ID_INVALID: 400,
     SCHEDULE_DATE_TOO_LATE: 400,
     SCHEDULE_TOO_MUCH: 400,
-    USER_IS_BLOCKED: 403
+    USER_IS_BLOCKED: 403,
+    BALANCE_TOO_LOW: 400
   },
   'messages.editMessage': {
     MESSAGE_ID_INVALID: 400,

@@ -45,7 +45,8 @@ export default {
         ...(user.disallowedGifts && {disallowed_gifts: {_: 'disallowedGiftsSettings', pFlags: user.disallowedGifts}}),
         common_chats_count: 0,
         ...(user.botGroupAdminRights && {bot_group_admin_rights: user.botGroupAdminRights}),
-        ...(user.botBroadcastAdminRights && {bot_broadcast_admin_rights: user.botBroadcastAdminRights})
+        ...(user.botBroadcastAdminRights && {bot_broadcast_admin_rights: user.botBroadcastAdminRights}),
+        ...(user.sendPaidMessagesStars && {send_paid_messages_stars: user.sendPaidMessagesStars})
       },
       chats: [],
       users: [world.userView(me, userId)]

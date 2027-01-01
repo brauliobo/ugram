@@ -24,7 +24,10 @@ export function reactionsOf(world) {
       recent: [],
       defaultReaction: undefined,
       uniqMax: undefined,
-      messages: new Map()
+      messages: new Map(),
+      paidMessages: new Map(),
+      stars: new Map(),
+      paidPrivacy: new Map()
     };
     states.set(world, state);
   }
@@ -90,15 +93,17 @@ function canSeeReactionList(world, peer) {
 }
 
 export function reactionsView(world, viewerId, message, {empty = false} = {}) {
-  const entries = reactionsOf(world).messages.get(message.uid);
-  if(!entries?.length) {
+  const {messages, paidMessages} = reactionsOf(world);
+  const entries = messages.get(message.uid);
+  const paid = paidMessages.get(message.uid);
+  if(!entries?.length && !paid?.size) {
     return empty ? {_: 'messageReactions', pFlags: {}, results: []} : undefined;
   }
 
   const canSeeList = canSeeReactionList(world, message.peer);
-  const myEntries = entries.filter((entry) => entry.userId === viewerId);
+  const myEntries = (entries || []).filter((entry) => entry.userId === viewerId);
   const counts = new Map();
-  for(const entry of entries) {
+  for(const entry of entries || []) {
     const key = reactionKey(entry.reaction);
     let bucket = counts.get(key);
     if(!bucket) {
@@ -121,7 +126,31 @@ export function reactionsView(world, viewerId, message, {empty = false} = {}) {
     ...(chosenOrder !== undefined && {chosen_order: chosenOrder})
   }));
 
-  const recent = canSeeList ? entries.slice(-3).reverse().map((entry) => ({
+  let topReactors;
+  if(paid?.size) {
+    let totalPaid = 0;
+    for(const entry of paid.values()) totalPaid += entry.count;
+    results.unshift({
+      _: 'reactionCount',
+      pFlags: {},
+      reaction: {_: 'reactionPaid'},
+      count: totalPaid
+    });
+    topReactors = [...paid.entries()]
+    .sort((a, b) => b[1].count - a[1].count)
+    .map(([uid, entry], idx) => ({
+      _: 'messageReactor',
+      pFlags: {
+        ...(idx < 3 && {top: true}),
+        ...(uid === viewerId && {my: true}),
+        ...(entry.anonymous && {anonymous: true})
+      },
+      ...(!entry.anonymous && {peer_id: entry.peer ?? peerUser(uid)}),
+      count: entry.count
+    }));
+  }
+
+  const recent = canSeeList && entries?.length ? entries.slice(-3).reverse().map((entry) => ({
     _: 'messagePeerReaction',
     pFlags: {
       ...(entry.userId === viewerId && {my: true}),
@@ -136,7 +165,8 @@ export function reactionsView(world, viewerId, message, {empty = false} = {}) {
     _: 'messageReactions',
     pFlags: {...(canSeeList && {can_see_list: true})},
     results,
-    ...(recent && {recent_reactions: recent})
+    ...(recent && {recent_reactions: recent}),
+    ...(topReactors && {top_reactors: topReactors})
   };
 }
 
@@ -239,6 +269,86 @@ export function appConfigReactionValues(world) {
     values.push({_: 'jsonObjectValue', key: 'reactions_uniq_max', value: {_: 'jsonNumber', value: uniqMax}});
   }
   return values;
+}
+
+export function setStarsBalance(world, userId, amount) {
+  reactionsOf(world).stars.set(userId, amount);
+}
+
+export function starsBalance(world, userId) {
+  return reactionsOf(world).stars.get(userId) ?? 0;
+}
+
+export function chargeStars(world, userId, amount, error) {
+  const balance = starsBalance(world, userId);
+  if(balance < amount) {
+    throw error('BALANCE_TOO_LOW');
+  }
+  const next = balance - amount;
+  reactionsOf(world).stars.set(userId, next);
+  return {
+    _: 'updateStarsBalance',
+    balance: {_: 'starsAmount', amount: next, nanos: 0}
+  };
+}
+
+function resolvePaidPrivacy(world, userId, privacy, error) {
+  const effective = privacy ?? reactionsOf(world).paidPrivacy.get(userId) ?? {_: 'paidReactionPrivacyDefault'};
+  if(effective._ === 'paidReactionPrivacyAnonymous') {
+    return {anonymous: true, peer: undefined};
+  }
+  if(effective._ === 'paidReactionPrivacyPeer') {
+    return {anonymous: false, peer: world.peerFromInput(userId, effective.peer, error)};
+  }
+  return {anonymous: false, peer: peerUser(userId)};
+}
+
+export function sendPaidReactionToMessage(world, userId, peer, msgId, count, privacy, error) {
+  const message = world.message(userId, peer, msgId);
+  const updateStarsBalance = chargeStars(world, userId, count, error);
+  const {paidMessages} = reactionsOf(world);
+  let paid = paidMessages.get(message.uid);
+  if(!paid) {
+    paid = new Map();
+    paidMessages.set(message.uid, paid);
+  }
+  const resolved = resolvePaidPrivacy(world, userId, privacy, error);
+  const existing = paid.get(userId);
+  paid.set(userId, {
+    count: (existing?.count ?? 0) + count,
+    anonymous: resolved.anonymous,
+    peer: resolved.peer
+  });
+
+  const recipients = world.isChannel(peer) ?
+    [...world.chats.get(peer.channel_id).members] :
+    world.recipients(userId, peer).map(([id]) => id);
+  const updateFor = (viewerId) => ({
+    _: 'updateMessageReactions',
+    peer: peer._ === 'peerUser' ? (viewerId === userId ? peer : peerUser(userId)) : peer,
+    msg_id: message.id,
+    reactions: reactionsView(world, viewerId, message, {empty: true})
+  });
+  for(const viewerId of recipients) {
+    if(viewerId !== userId) {
+      world.publish(viewerId, updateFor(viewerId));
+    }
+  }
+  return {updateMessageReactions: updateFor(userId), updateStarsBalance};
+}
+
+export function togglePaidReactionPrivacyOnMessage(world, userId, peer, msgId, privacy, error) {
+  const message = world.message(userId, peer, msgId);
+  if(!message) return false;
+  reactionsOf(world).paidPrivacy.set(userId, privacy);
+  const paid = reactionsOf(world).paidMessages.get(message.uid);
+  const entry = paid?.get(userId);
+  if(entry) {
+    const resolved = resolvePaidPrivacy(world, userId, privacy, error);
+    entry.anonymous = resolved.anonymous;
+    entry.peer = resolved.peer;
+  }
+  return true;
 }
 
 export {peerKey};

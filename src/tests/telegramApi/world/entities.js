@@ -95,6 +95,7 @@ export class Entities {
           dc_id: user.photo.dc_id
         }
       }),
+      ...(user.sendPaidMessagesStars && {send_paid_messages_stars: user.sendPaidMessagesStars}),
       ...(user.bot ? {bot_info_version: 1} : {status: user.status ?? {_: 'userStatusRecently', pFlags: {}}})
     };
   }

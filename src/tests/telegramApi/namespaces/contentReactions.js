@@ -7,7 +7,9 @@ import {
   reactionListEntries,
   reactionsOf,
   reactionsView,
-  sameReaction
+  sameReaction,
+  sendPaidReactionToMessage,
+  togglePaidReactionPrivacyOnMessage
 } from '../world/contentReactions';
 import {messagesResult, window} from './pages';
 
@@ -200,6 +202,91 @@ export default {
 
   'messages.getAllStickers'() {
     return {_: 'messages.allStickers', hash: 0, sets: []};
+  },
+
+  'channels.exportMessageLink'({channel, id}, {world, me, error}) {
+    const target = world.peerFromInput(me, channel, error);
+    return {
+      _: 'exportedMessageLink',
+      link: `https://t.me/c/${target.channel_id}/${id}`,
+      html: `<a href="https://t.me/c/${target.channel_id}/${id}">link</a>`
+    };
+  },
+
+  'messages.getSponsoredMessages'() {
+    return {_: 'messages.sponsoredMessagesEmpty'};
+  },
+
+  'messages.getMessagesViews'({peer, id}, {world, me, error}) {
+    const target = world.peerFromInput(me, peer, error);
+    return {
+      _: 'messages.messageViews',
+      views: id.map((msgId) => ({
+        _: 'messageViews',
+        pFlags: {},
+        ...(world.message(me, target, msgId) ? {views: 1, forwards: 0} : {})
+      })),
+      chats: [],
+      users: []
+    };
+  },
+
+  'channels.getSendAs'({peer}, {world, me, error}) {
+    world.peerFromInput(me, peer, error);
+    return {
+      _: 'channels.sendAsPeers',
+      peers: [{_: 'sendAsPeer', pFlags: {}, peer: peerUser(me)}],
+      chats: [],
+      users: [world.userView(me, me)]
+    };
+  },
+
+  'messages.getPaidReactionPrivacy'(params, {world, me}) {
+    const privacy = reactionsOf(world).paidPrivacy.get(me) ?? {_: 'paidReactionPrivacyDefault'};
+    return {
+      _: 'updates',
+      updates: [{_: 'updatePaidReactionPrivacy', private: privacy}],
+      users: [],
+      chats: [],
+      date: world.now,
+      seq: 0
+    };
+  },
+
+  'messages.togglePaidReactionPrivacy'({peer, msg_id, private: privacy}, {world, me, error}) {
+    const target = world.peerFromInput(me, peer, error);
+    const message = world.message(me, target, msg_id);
+    if(!message) throw error('MESSAGE_ID_INVALID');
+    return togglePaidReactionPrivacyOnMessage(world, me, target, msg_id, privacy, error);
+  },
+
+  'messages.sendPaidReaction'({peer, msg_id, count, private: privacy}, {world, me, server, error}) {
+    const target = world.peerFromInput(me, peer, error);
+    const message = world.message(me, target, msg_id);
+    if(!message) throw error('MESSAGE_ID_INVALID');
+    const {updateMessageReactions, updateStarsBalance} = sendPaidReactionToMessage(world, me, target, msg_id, count, privacy, error);
+    world.publish(me, updateStarsBalance);
+    return server.updates(me, [updateMessageReactions]);
+  },
+
+  'users.getRequirementsToContact'({id}, {world, me, error}) {
+    return id.map((input) => {
+      const peer = world.peerFromInput(me, input, error);
+      const user = world.users.get(peer.user_id);
+      return user?.sendPaidMessagesStars ?
+        {_: 'requirementToContactPaidMessages', stars_amount: user.sendPaidMessagesStars} :
+        {_: 'requirementToContactEmpty'};
+    });
+  },
+
+  'payments.getStarsTopupOptions'() {
+    return [{
+      _: 'starsTopupOption',
+      pFlags: {},
+      stars: 100,
+      currency: 'USD',
+      amount: 199
+    }];
   },
 
   'messages.getMyStickers'() {

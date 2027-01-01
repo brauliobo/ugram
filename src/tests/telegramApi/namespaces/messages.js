@@ -1,7 +1,11 @@
 import {dialogsPage, messagesResult, orderedDialogPeers, samePeer, window} from './pages';
 import {peerKey, peerUser} from '../world/entities';
 import {destination} from '../world/topics';
+<<<<<<< HEAD
 import {getPeerSettings} from '../world/contacts';
+=======
+import {chargeStars} from '../world/contentReactions';
+>>>>>>> e92e58a (tests: add mock Telegram paid reaction, stars balance, and paid message handlers)
 
 const MAX_LENGTH = 4096;
 
@@ -218,7 +222,7 @@ export default {
   },
 
   'messages.sendMessage'(params, context) {
-    const {world, me, server} = context;
+    const {world, me, server, error} = context;
     if(params.quick_reply_shortcut) {
       const account = world.account(me);
       account.quickReplies ??= [];
@@ -256,6 +260,15 @@ export default {
       return server.updates(me, updates);
     }
     const peer = peerOf(context, params.peer);
+    if(peer._ === 'peerUser' && peer.user_id !== me) {
+      const requiredStars = world.users.get(peer.user_id)?.sendPaidMessagesStars ?? 0;
+      if(requiredStars > 0) {
+        if((params.allow_paid_stars ?? 0) < requiredStars) {
+          throw error(`ALLOW_PAYMENT_REQUIRED_${requiredStars}`);
+        }
+        chargeStars(world, me, requiredStars, error);
+      }
+    }
     const sent = world.send(me, peer, {
       text: textOf(context, params.message),
       entities: params.entities,
