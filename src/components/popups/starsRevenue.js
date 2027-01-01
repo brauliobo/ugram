@@ -45,6 +45,7 @@ export class StarsRevenueController {
   layoutProps() {
     return {
       ...this.state,
+      peerId: this.peerId,
       onAds: () => this.openAds(),
       onConnect: (item) => this.connect(item),
       onCurrency: (ton) => this.loadStats(ton),

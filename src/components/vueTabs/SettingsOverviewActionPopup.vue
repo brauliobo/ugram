@@ -1,4 +1,5 @@
 <script setup>
+import StarsSubscriptions from '@components/popups/StarsSubscriptions.vue';
 import StarsTransactionRow from '@components/popups/StarsTransactionRow.vue';
 import {computed, nextTick, onBeforeUnmount, ref, watch} from 'vue';
 import appNavigationController from '@components/appNavigationController';
@@ -206,6 +207,8 @@ Teleport(:to="overlayRoot")
           .settings-overview-balance(data-testid="settings-wallet-balance")
             span {{ t('StarsBalance') }}
             strong {{ state.walletBalance }}
+          StarsSubscriptions(v-if="!state.ton" :t="t")
+          h3 {{ t('StarsTransactionsAll') }}
           .settings-overview-history(v-if="state.history.length" data-testid="settings-wallet-history")
             StarsTransactionRow.settings-overview-transaction(
               v-for="transaction in state.history"

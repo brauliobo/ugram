@@ -451,14 +451,14 @@ export const FEATURE_MODEL = {
     payment: {
       false: [
         'canSaveCredentials', 'isInvoiceTest', 'isInvoiceRecurring', 'isNameRequested', 'isPhoneRequested',
-        'isEmailRequested', 'isShippingAddressRequested', 'isSubscriptionCanceled', 'isTransactionGift',
-        'isTransactionReaction', 'isWithdrawalEnabled', 'isDataJson'
+        'isEmailRequested', 'isShippingAddressRequested', 'isTransactionGift',
+        'isTransactionRefund', 'isTransactionReaction', 'isWithdrawalEnabled', 'isDataJson'
       ],
       undefined: [
-        'amountKind', 'formKind', 'receiptKind', 'resultKind', 'transactionPeerKind', 'subscriptionUntil',
+        'amountKind', 'formKind', 'receiptKind', 'resultKind', 'transactionPeerKind',
         'transactionSubscriptionPeriod', 'formDetails', 'invoiceDetails', 'requestedInfoDetails',
         'validatedInfoDetails', 'temporaryPasswordDetails', 'revenueStatusDetails', 'starRefBots',
-        'starsTransactionsPage', 'boostsStatusDetails', 'myBoostsList', 'starsGiveawayOptionDetails',
+        'starsSubscriptionsPage', 'starsTransactionsPage', 'boostsStatusDetails', 'myBoostsList', 'starsGiveawayOptionDetails',
         'premiumPromoDetails'
       ],
       build: ['formatStarsAmount', 'createDataJson', 'buildGiftStarsTransaction']

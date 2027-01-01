@@ -321,7 +321,6 @@ export default class AppPaymentsManager extends AppManager {
         return this.apiManager.invokeApiSingleProcess({
             method: 'payments.getStarsSubscriptions',
             params: {
-                // peer: this.appPeersManager.getInputPeerById(peerId),
                 peer: this.appPeersManager.getInputPeerById(this.rootScope.myId),
                 offset,
                 missing_balance: missingBalance
@@ -370,16 +369,13 @@ export default class AppPaymentsManager extends AppManager {
             return result;
         });
     }
-    getStarsTransactionsByID(transactionId) {
-        if (!transactionId)
-            return;
-        return this.apiManager.invokeApi('payments.getStarsTransactionsByID', {
-            peer: this.appPeersManager.getInputPeerById(this.rootScope.myId),
-            id: [{ _: 'inputStarsTransaction', pFlags: {}, id: transactionId }]
-        }).then((starsStatus) => {
-            var _a;
-            return (_a = starsStatus.history) === null || _a === void 0 ? void 0 : _a[0];
+    async getStarsTransactionsByID({id, peerId = this.rootScope.myId, refund, ton}) {
+        const status = await this.apiManager.invokeApi('payments.getStarsTransactionsByID', {
+            peer: this.appPeersManager.getInputPeerById(peerId),
+            ton,
+            id: [{_: 'inputStarsTransaction', pFlags: {refund}, id}]
         });
+        return this.saveStarsStatus(status).history?.[0];
     }
     getStarsGiftOptions(userId) {
         return this.apiManager.invokeApi('payments.getStarsGiftOptions', { user_id: this.appUsersManager.getUserInput(userId) });

@@ -10,7 +10,7 @@ import Stack from '@/vue/common/layout/Stack.vue';
 import StateBlock from '@/vue/common/layout/StateBlock.vue';
 import TextField from '@/vue/common/inputs/TextField.vue';
 import TogglePill from '@/vue/common/buttons/TogglePill.vue';
-import {formatWalletAmount} from '@helpers/formatWalletAmount';
+import {formatWalletAmount} from '@/vue/settings/formatWalletAmount';
 
 const props = defineProps({controller: {type: Object, required: true}, popupProps: {type: Object, required: true}});
 const i18n = createI18nAdapter();
@@ -155,6 +155,7 @@ div.stars-revenue-popup(data-testid="stars-revenue-popup")
         StarsTransactionRow.stars-revenue-row(
           v-for="transaction in transactions"
           :key="transaction.id"
+          :peer-id="props.popupProps.peerId"
           :transaction="transaction"
           :ton="ton"
           :t="t"

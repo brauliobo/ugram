@@ -1,4 +1,4 @@
-import {formatWalletAmount} from '@helpers/formatWalletAmount';
+import {formatWalletAmount} from '@/vue/settings/formatWalletAmount';
 import backend from '@backend';
 import {InvoiceKind, PaymentFormKind} from '@backend/model';
 

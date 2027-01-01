@@ -51,8 +51,6 @@ export default Object.freeze({
   isPhoneRequested: (invoice) => !!invoice?.pFlags?.phone_requested,
   isEmailRequested: (invoice) => !!invoice?.pFlags?.email_requested,
   isShippingAddressRequested: (invoice) => !!invoice?.pFlags?.shipping_address_requested,
-  isSubscriptionCanceled: (sub) => !!sub?.pFlags?.canceled,
-  subscriptionUntil: (sub) => sub?.until_date,
   isTransactionGift: (tx) => !!tx?.pFlags?.gift,
   isTransactionReaction: (tx) => !!tx?.pFlags?.reaction,
   isWithdrawalEnabled: (status) => !!status?.pFlags?.withdrawal_enabled,
@@ -119,6 +117,21 @@ export default Object.freeze({
       revenue:   item.revenue
     }));
   },
+  starsSubscriptionsPage: (result) => ({
+    items: (result.subscriptions ?? EMPTY_LIST).map((item) => ({
+      id: item.id,
+      peerId: refPeerId(item.peer),
+      title: item.title,
+      pricing: item.pricing,
+      until: item.until_date,
+      canceled: !!item.pFlags?.canceled,
+      ended: !!item.pFlags?.bot_canceled,
+      canRejoin: !!item.pFlags?.can_refulfill,
+      missingBalance: !!item.pFlags?.missing_balance
+    })),
+    nextOffset: result.subscriptions_next_offset
+  }),
+  isTransactionRefund: (transaction) => !!transaction.pFlags?.refund,
   starsTransactionsPage: (result) => ({
     items: result.history ?? EMPTY_LIST,
     nextOffset: result.next_offset || ''
