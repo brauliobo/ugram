@@ -17,5 +17,24 @@ export const invitesBindings = Object.freeze({
 });
 
 export function createInvitesService(context) {
-  return createManagerService(invitesBindings, context);
+  const service = createManagerService(invitesBindings, context);
+  const rawGetAdmins = service.getAdmins;
+  const rawEdit = service.edit;
+  return Object.assign(service, {
+    getAdmins: async(peerId) => {
+      const result = await rawGetAdmins(peerId);
+      return (result?.admins || []).map((admin) => ({
+        peerId: admin.admin_id.toPeerId(false),
+        invitesCount: admin.invites_count,
+        revokedInvitesCount: admin.revoked_invites_count
+      }));
+    },
+    edit: async(params) => {
+      const result = await rawEdit(params);
+      return {
+        invite: result?.invite,
+        replacement: result?.new_invite
+      };
+    }
+  });
 }
