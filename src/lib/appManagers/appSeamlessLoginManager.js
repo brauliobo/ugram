@@ -20,7 +20,7 @@ export default class AppSeamlessLoginManager extends AppManager {
             return urlAuthResult;
         });
     }
-    acceptUrlAuth(url, peerId, mid, buttonId, writeAllowed) {
+    acceptUrlAuth(url, peerId, mid, buttonId, writeAllowed, matchCode) {
         if (peerId &&
             mid &&
             (this.appMessagesManager.isEphemeralMessageId(mid) ||
@@ -32,7 +32,8 @@ export default class AppSeamlessLoginManager extends AppManager {
             msg_id: mid ? getServerMessageId(mid) : undefined,
             peer: peerId ? this.appPeersManager.getInputPeerById(peerId) : undefined,
             url,
-            write_allowed: writeAllowed
+            pFlags: {write_allowed: writeAllowed},
+            match_code: matchCode
         }).then((urlAuthResult) => {
             return urlAuthResult;
         });

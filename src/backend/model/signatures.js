@@ -312,6 +312,7 @@ export const MODEL_SIGNATURES = {
     reportResultKind: ['reportResult?'],
     isReportOptionOptional: ['reportResult?'],
     urlAuthResultKind: ['urlAuthResult?'],
+    loginMatch: ['urlAuthResult?'],
     isUrlAuthRequestWriteAccess: ['urlAuthResult?'],
     media: ['message|extendedMedia?'],
     threadId: ['message?'],

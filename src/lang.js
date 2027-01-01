@@ -1692,6 +1692,8 @@ const lang = {
     'LinkDeviceFailed': 'This login code is invalid or expired. Scan a new QR code.',
     'LinkDeviceCameraError': 'Unable to use your camera. Check camera access and try again.',
     'LinkDeviceDone': 'Device linked.',
+    'AuthMatchCode': 'Choose the code shown on %1$@',
+    'AuthMatchExpired': 'This login request has expired or the code is incorrect.',
     'AskAQuestion': 'Ask a Question',
     'AddAnExplanationInfo': 'Users will see this text after choosing the wrong answer, good for educational purposes.',
     'AccDescrQuizExplanation': 'Explanation',

@@ -462,6 +462,7 @@ What the interface reads from an entity by meaning. A value is undefined and a l
 | `reportResultReported`, `reportResultAddComment`, `reportResultChooseOption`, `channels.sponsoredMessageReportResultReported`, `channels.sponsoredMessageReportResultAdsHidden` | `backend.model.message.reportResultKind` | `ReportResultKind` |
 | `reportResult.pFlags.optional` | `backend.model.message.isReportOptionOptional` | `boolean` |
 | `urlAuthResultAccepted`, `urlAuthResultRequest`, `urlAuthResultDefault` | `backend.model.message.urlAuthResultKind` | `UrlAuthResultKind` |
+| `urlAuthResult.match_codes`, `urlAuthResult.pFlags.match_codes_first` | `backend.model.message.loginMatch` | `{codes, first} or undefined` |
 | `urlAuthResult.pFlags.request_write_access` | `backend.model.message.isUrlAuthRequestWriteAccess` | `boolean` |
 | `getMediaFromMessage(message, onlyInner, index)` | `backend.model.message.media` | `object \| undefined` |
 | `getMessageThreadId(message, isForum)` | `backend.model.message.threadId` | `number \| undefined` |
