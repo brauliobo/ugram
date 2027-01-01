@@ -319,7 +319,7 @@ export const chatSwitchingMethods = {
 
   updateChatPeerIdsTabState() {
     const chatPeerIds = this.chats
-      .filter((chat) => chat?.peerId && !chat.isWarmParked && !chat.container?.classList?.contains('is-warm-parked'))
+      .filter((chat) => chat.peerId && !chat.isWarmParked)
       .map((chat) => chat.peerId);
     host.tabs.updateState('chatPeerIds', chatPeerIds);
   },
@@ -349,7 +349,7 @@ export const chatSwitchingMethods = {
     }
     this.warmChats.set(key, chat);
     this.trimWarmChats();
-    this.updateChatPeerIdsTabState?.();
+    this.updateChatPeerIdsTabState();
     return true;
   },
 
@@ -514,7 +514,7 @@ export const chatSwitchingMethods = {
       searchTab?.close();
       appSidebarRight.replaceSharedMediaTab(chatTo.sharedMediaTab);
     } else {
-      this.updateChatPeerIdsTabState?.();
+      this.updateChatPeerIdsTabState();
     }
     spliced.forEach((chat) => {
       chat.beforeDestroy();
@@ -656,7 +656,7 @@ export const chatSwitchingMethods = {
         // Keep `prevChat` visibly active until `nextChat` activates so cold opens never flash a
         // blank `#column-center` between hiding `prevChat` and revealing `nextChat`.
         this.pendingWarmParkChat = prevChat;
-        this.updateChatPeerIdsTabState?.();
+        this.updateChatPeerIdsTabState();
         this.dispatchEvent('chat_changing', {from: prevChat, to: nextChat});
         chat = nextChat;
         isWarmTopLevelSwap = true;
@@ -774,7 +774,7 @@ export const chatSwitchingMethods = {
         if(options.peerId === backend.session.peekMyId()) {
           options.type = ChatType.Saved;
         } else {
-          const peer = backend.peers.peekPeer(options.peerId);
+          const peer = backend.peers.peek(options.peerId);
           if(!backend.model.peer.isForum(peer) && !backend.model.peer.isBotForumView(peer)) {
             options.type = ChatType.Discussion;
           }

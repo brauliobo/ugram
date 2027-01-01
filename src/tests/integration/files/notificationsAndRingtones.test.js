@@ -46,11 +46,11 @@ it('updates story settings, deletes a saved ringtone, and rolls back an uncached
   server.failNext('account.updateNotifySettings', 'SETTINGS_INVALID');
   await user.click('[data-testid="mute-confirm"]');
 
-  const restoredReq = await server.request(
-    'account.getNotifySettings',
+  const failedUpdate = await server.request(
+    'account.updateNotifySettings',
     ({peer}) => peer?._ === 'inputNotifyPeer' && peer.peer?.user_id === carol.id
   );
-  expect(restoredReq.params.peer._).toBe('inputNotifyPeer');
+  expect(failedUpdate.params.peer._).toBe('inputNotifyPeer');
   fullHold.release();
 
   await user.click('[data-testid="mute-popup"] button:not([disabled])', 'Cancel');

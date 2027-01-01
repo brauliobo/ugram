@@ -354,7 +354,7 @@ export default function showPickUserPopup(options) {
     },
     async onSelect(peerId, adding) {
       if(!options.useTopics) return;
-      const peer = backend.peers.peekPeer(peerId);
+      const peer = backend.peers.peek(peerId);
       const isForum = backend.model.peer.isForum(peer);
       const isBotforum = backend.model.peer.isBotForumView(peer);
       let nextIsMonoforum = false;

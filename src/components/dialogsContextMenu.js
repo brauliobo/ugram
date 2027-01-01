@@ -351,7 +351,7 @@ export default class DialogsContextMenu {
                     appImManager.toggleViewAsMessages(this.peerId, false);
                 },
                 // the flag outlives the forum it was set for, so ask the peer too
-                verify: () => backend.model.peer.isForum(backend.peers.peekPeer(this.peerId)) &&
+                verify: () => backend.model.peer.isForum(backend.peers.peek(this.peerId)) &&
                     backend.model.dialog.isViewForumAsMessages(this.dialog)
             }, {
                 icon: 'topics',

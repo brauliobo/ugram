@@ -1,12 +1,13 @@
 import {chatWithBob, openChat} from '../chat';
-import {addStickerSet, recentStickersFor} from '../../telegramApi/world/extras';
+import {stickersOf} from '../../telegramApi/world/stickers';
 
 it('removes a recent sticker from the stickers panel', async() => {
   let stickerDoc;
-  const {server, user, alice} = await chatWithBob((world, alice) => {
-    const full = addStickerSet(world, {id: 9001, shortName: 'party_pack', title: 'Party Pack'});
+  const {server, user} = await chatWithBob((world) => {
+    const stickers = stickersOf(world);
+    const full = stickers.addSet({shortName: 'party_pack', title: 'Party Pack', stickers: [{alt: '🎉', keywords: ['party']}]});
     stickerDoc = full.documents[0];
-    recentStickersFor(world, alice.id).push(stickerDoc);
+    stickers.saveRecent(stickerDoc.id);
   });
 
   await openChat(user, 'Bob');
@@ -20,6 +21,6 @@ it('removes a recent sticker from the stickers panel', async() => {
 
   const req = await server.request('messages.saveRecentSticker');
   expect(String(req.params.id.id)).toBe(String(stickerDoc.id));
-  expect(req.params.unsave).toBe(true);
-  expect(recentStickersFor(server.world, alice.id)).toHaveLength(0);
+  expect(req.params.pFlags?.unsave ?? req.params.unsave).toBe(true);
+  expect(stickersOf(server.world).recentStickers()).toHaveLength(0);
 });

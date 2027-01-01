@@ -130,7 +130,7 @@ export const dialogRenderingMethods = {
   },
 
   async getRecentForumTopics(peerId) {
-    const peer = backend.peers.peekPeer(peerId);
+    const peer = backend.peers.peek(peerId);
     if(
       mediaSizes.isLessThanFloatingLeftSidebar ||
       !backend.model.peer.isForum(peer) ||
@@ -390,7 +390,7 @@ export const dialogRenderingMethods = {
     const {deferred, middleware} = setPromiseMiddleware(dom, 'setUnreadMessagePromise');
     try {
       const {peerId} = dialog;
-      const peer = backend.peers.peekPeer(peerId);
+      const peer = backend.peers.peek(peerId);
       const shouldCheckForumUnread = peerId.isAnyChat() && !isTopic && backend.model.peer.isForum(peer) && !backend.model.dialog.isViewForumAsMessages(dialog);
       const notifySettings = backend.model.dialog.notifySettings(dialog);
       let localMuted;

@@ -238,44 +238,12 @@ export class AppNotificationsManager extends AppManager {
             notify_settings: Object.assign(Object.assign({}, settings), { _: 'peerNotifySettings' })
         });
     }
-    getCachedNotifySettings(peer) {
-        const key = convertInputKeyToKey(peer._);
-        if(peer._ === 'inputNotifyPeer') {
-            return this.peerSettings.notifyPeer[this.appPeersManager.getPeerId(peer.peer)];
-        }
-        if(peer._ === 'inputNotifyForumTopic') {
-            const peerId = this.appPeersManager.getPeerId(peer.peer);
-            const threadId = this.appMessagesIdsManager.generateMessageId(peer.top_msg_id, peer.peer.channel_id);
-            return this.peerSettings.notifyForumTopic[this.getPeerKey(peerId, threadId)];
-        }
-        if(peer._ === 'inputNotifyCommunity') {
-            return this.peerSettings.notifyCommunity[peer.community.channel_id];
-        }
-        return this.peerSettings[key];
-    }
-    clearCachedNotifySettings(peer) {
-        if(peer._ === 'inputNotifyPeer') {
-            delete this.peerSettings.notifyPeer[this.appPeersManager.getPeerId(peer.peer)];
-        }
-        else if(peer._ === 'inputNotifyForumTopic') {
-            const peerId = this.appPeersManager.getPeerId(peer.peer);
-            const threadId = this.appMessagesIdsManager.generateMessageId(peer.top_msg_id, peer.peer.channel_id);
-            delete this.peerSettings.notifyForumTopic[this.getPeerKey(peerId, threadId)];
-        }
-        else if(peer._ === 'inputNotifyCommunity') {
-            delete this.peerSettings.notifyCommunity[peer.community.channel_id];
-        }
-        else {
-            this.peerSettings[convertInputKeyToKey(peer._)] = null;
-        }
-    }
     updateNotifySettings(peer, settings) {
         // this.savePeerSettings(peerId, settings);
         /* const inputSettings: InputPeerNotifySettings = copy(settings) as any;
         inputSettings._ = 'inputPeerNotifySettings'; */
-        const prevSettings = this.getCachedNotifySettings(peer);
-        this.generateLocalNotifySettingsUpdate(peer, settings);
         if(isTransportOffline(this.apiManager, this.rootScope)) {
+            this.generateLocalNotifySettingsUpdate(peer, settings);
             const outbox = this.appMessagesManager?.getOfflineOutbox?.();
             if(outbox) {
                 const isTopic = peer._ === 'inputNotifyForumTopic';
@@ -303,16 +271,8 @@ export class AppNotificationsManager extends AppManager {
         return this.apiManager.invokeApi('account.updateNotifySettings', {
             peer,
             settings
-        }).then(() => undefined, async(error) => {
-            if(prevSettings && !(prevSettings instanceof Promise)) {
-                this.generateLocalNotifySettingsUpdate(peer, prevSettings);
-            }
-            else {
-                this.clearCachedNotifySettings(peer);
-                const restored = await (prevSettings instanceof Promise ? prevSettings : this.getNotifySettings(peer)).catch(() => undefined);
-                this.generateLocalNotifySettingsUpdate(peer, restored || { _: 'peerNotifySettings', pFlags: {} });
-            }
-            throw error;
+        }).then(() => {
+            this.generateLocalNotifySettingsUpdate(peer, settings);
         });
     }
     async replayOfflineMutePeer(item) {

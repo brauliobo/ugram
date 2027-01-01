@@ -27,10 +27,10 @@ export default {
     };
   },
 
-  'messages.saveRecentSticker'({id, pFlags}, {world, me, server}) {
+  'messages.saveRecentSticker'({id, unsave}, {world, me}) {
     const docId = id?.id;
     if(docId !== undefined) {
-      stickersOf(world).saveRecent(docId, !!pFlags?.unsave);
+      stickersOf(world).saveRecent(docId, !!unsave);
       world.publish(me, {_: 'updateRecentStickers'});
     }
     return true;

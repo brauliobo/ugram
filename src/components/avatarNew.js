@@ -585,7 +585,7 @@ export function AvatarNew(inputProps = {}) {
       return;
     }
     if(props.threadId) {
-      const peerId = backend.model.peer.isMonoforum(backend.peers.peekPeer(props.peerId)) ? props.threadId : props.peerId;
+      const peerId = backend.model.peer.isMonoforum(backend.peers.peek(props.peerId)) ? props.threadId : props.peerId;
       const topic = await backend.dialogs.getForumTopic(peerId, props.threadId);
       if(disposed) return;
       const {wrapTopicIcon} = await import('@components/wrappers/messageActionTextNewUnsafe');

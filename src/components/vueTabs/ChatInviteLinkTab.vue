@@ -104,7 +104,7 @@ onMounted(() => {
     if(props.payload.chatInvite.usage || props.payload.chatInvite.requested)
         void controller.load();
     if(adminPeerId.value && !storeAdminPeer.value) {
-        void Promise.resolve(backend.peers.getPeer(adminPeerId.value)).then((resolvedPeer) => {
+        void Promise.resolve(backend.peers.get(adminPeerId.value)).then((resolvedPeer) => {
             if(!lifecycle.disposed && resolvedPeer) {
                 fetchedAdminPeer.value = resolvedPeer;
             }

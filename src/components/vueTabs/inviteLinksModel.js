@@ -133,7 +133,7 @@ export function createChatInviteLinksController(options) {
                     active = allActive.filter((invite) => invite.link !== (primaryInvite === null || primaryInvite === void 0 ? void 0 : primaryInvite.link));
                     revoked = allRevoked;
                     const loadedAdmins = adminResponse || [];
-                    const adminPeers = await Promise.all(loadedAdmins.map((admin) => backend.peers.getPeer(admin.peerId)));
+                    const adminPeers = await Promise.all(loadedAdmins.map((admin) => backend.peers.get(admin.peerId)));
                     if (disposed)
                         return false;
                     admins = loadedAdmins.map((admin, index) => ({

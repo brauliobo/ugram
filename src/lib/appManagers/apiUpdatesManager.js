@@ -599,9 +599,9 @@ class ApiUpdatesManager {
     syncChannelSubscriptions(tabs = appTabsManager.getTabs()) {
         const accountNumber = this.getAccountNumber();
         const wanted = new Set();
-        for (const tab of tabs || []) {
-            const state = tab === null || tab === void 0 ? void 0 : tab.state;
-            if (!state || state.idleStartTime) {
+        for (const tab of tabs) {
+            const {state} = tab;
+            if (state.idleStartTime) {
                 continue;
             }
             if (state.accountNumber !== undefined && state.accountNumber !== accountNumber) {

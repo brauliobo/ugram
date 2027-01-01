@@ -24,13 +24,13 @@ export const actionMethods = {
     if(!peerId.isUser() || !backend.supports('payments.premium')) {
       return false;
     }
-    const peer = backend.peers.peekPeer(peerId) || await backend.peers.getPeer(peerId);
+    const peer = backend.peers.peek(peerId) || await backend.peers.get(peerId);
     if(backend.model.peer.isPremium(peer) || backend.model.peer.isBotForumView(peer)) {
       return false;
     }
     const giftCodeOptions = await backend.payments.getPremiumGiftCodeOptions();
     const availability = backend.session.peekAvailability();
-    const currentPeer = backend.peers.peekPeer(peerId);
+    const currentPeer = backend.peers.peek(peerId);
     return peerId.isUser() &&
       availability.premiumPurchase &&
       !backend.model.peer.isPremium(currentPeer) &&

@@ -296,7 +296,7 @@ export function createForwardPickerController(options) {
     topics = [];
     emit();
     try {
-      const cachedPeer = backend.peers.peekPeer(peerId);
+      const cachedPeer = backend.peers.peek(peerId);
       const isForum = backend.model.peer.isForum(cachedPeer);
       const isBotforum = backend.model.peer.isBotForumView(cachedPeer);
       let isMonoforum = false;

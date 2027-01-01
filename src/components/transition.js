@@ -131,29 +131,9 @@ const TransitionSlider = (options) => {
     let animationDeferred;
     // let animationStarted = 0;
     let from = null;
-    let onEndEvent;
-    let listenerName;
-    const finishTransition = () => {
-        if(!animationDeferred && isHeavy)
-            return;
-        if(animationDeferred) {
-            animationDeferred.resolve();
-            animationDeferred = undefined;
-        }
-        onTransitionEnd === null || onTransitionEnd === void 0 ? void 0 : onTransitionEnd(selectTab.prevId());
-        content.classList.remove('animating', 'backwards', 'disable-hover');
-        if(once && onEndEvent) {
-            if(listenerSetter)
-                listenerSetter.removeManual(content, listenerName, onEndEvent);
-            else
-                content.removeEventListener(listenerName, onEndEvent /* , {capture: false} */);
-            from = animationDeferred = undefined;
-            onTransitionEndCallbacks.clear();
-        }
-    };
     if (withAnimationListener) {
-        listenerName = animationFunction ? 'transitionend' : 'animationend';
-        onEndEvent = (e) => {
+        const listenerName = animationFunction ? 'transitionend' : 'animationend';
+        const onEndEvent = (e) => {
             cancelEvent(e);
             if (e.target.parentElement !== content) {
                 return;
@@ -161,6 +141,25 @@ const TransitionSlider = (options) => {
             // console.log('Transition: transitionend', /* content, */ e, selectTab.prevId, performance.now() - animationStarted);
             const callback = onTransitionEndCallbacks.get(e.target);
             callback === null || callback === void 0 ? void 0 : callback();
+            if (e.target !== from) {
+                return;
+            }
+            if (!animationDeferred && isHeavy)
+                return;
+            if (animationDeferred) {
+                animationDeferred.resolve();
+                animationDeferred = undefined;
+            }
+            onTransitionEnd === null || onTransitionEnd === void 0 ? void 0 : onTransitionEnd(selectTab.prevId());
+            content.classList.remove('animating', 'backwards', 'disable-hover');
+            if (once) {
+                if (listenerSetter)
+                    listenerSetter.removeManual(content, listenerName, onEndEvent);
+                else
+                    content.removeEventListener(listenerName, onEndEvent /* , {capture: false} */);
+                from = animationDeferred = undefined;
+                onTransitionEndCallbacks.clear();
+            }
         };
         // TODO: check for transition type (transform, etc) using by animationFunction
         if (listenerSetter)
@@ -254,26 +253,12 @@ const TransitionSlider = (options) => {
             if (transitionTimeout) {
                 clearTimeout(+transitionTimeout);
             }
-            let toTimeout;
-            const finishTo = () => {
-                clearTimeout(toTimeout);
+            onTransitionEndCallbacks.set(to, () => {
                 to.classList.remove('to');
                 onTransitionEndCallbacks.delete(to);
-                if (to === from) {
-                    finishTransition();
-                }
-            };
-            if (withAnimationListener) {
-                toTimeout = window.setTimeout(finishTo, transitionTime + 100);
-                to.dataset.transitionTimeout = '' + toTimeout;
-            }
-            onTransitionEndCallbacks.set(to, finishTo);
+            });
         }
         if (from /*  && false */) {
-            const prevTransitionTimeout = from.dataset.transitionTimeout;
-            if (prevTransitionTimeout) {
-                clearTimeout(+prevTransitionTimeout);
-            }
             let timeout;
             const _from = from;
             const callback = () => {

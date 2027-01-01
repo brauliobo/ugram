@@ -116,9 +116,9 @@ export function createEditFolderController(options) {
         },
         async load() {
                 const reloads = isNew ? [] : [
-                    backend.folders.resolveMissingPeers(filter.id, 'pinned_peers'),
-                    backend.folders.resolveMissingPeers(filter.id, 'include_peers'),
-                    backend.folders.resolveMissingPeers(filter.id, 'exclude_peers')
+                    backend.folders.resolveMissingPeers(filter.id, 'pinnedPeerIds'),
+                    backend.folders.resolveMissingPeers(filter.id, 'includePeerIds'),
+                    backend.folders.resolveMissingPeers(filter.id, 'excludePeerIds')
                 ];
                 const invitesPromise = Promise.resolve(backend.folders.getInvites(filter.id)).catch((error) => {
                     if (error.type === 'FILTER_NOT_SUPPORTED')

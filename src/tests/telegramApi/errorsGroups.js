@@ -226,7 +226,6 @@ export const GROUP_ERRORS = {
     CHAT_ID_INVALID: 400,
     PEER_ID_INVALID: 400
   },
-<<<<<<< HEAD
   'contacts.block': {
     CONTACT_ID_INVALID: 400,
     PEER_ID_INVALID: 400,
