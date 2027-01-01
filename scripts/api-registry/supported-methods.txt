@@ -279,7 +279,6 @@ contacts.getBirthdays
 contacts.getBlocked
 contacts.getContactIDs
 contacts.getContacts
-contacts.getLocated
 contacts.getSaved
 contacts.getSponsoredPeers
 contacts.getStatuses
