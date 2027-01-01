@@ -57,7 +57,7 @@ export function isUiAcknowledgedPath(path) {
 export function findUiAcknowledgedReads(root = ROOT) {
   return listProductionFiles(join(root, 'src')).flatMap((path) => {
     const file = relativePosix(root, path);
-    if(!isUiAcknowledgedPath(file) || file.endsWith('modifyAckedResult.js')) return [];
+    if(!isUiAcknowledgedPath(file)) return [];
     return UI_ACKNOWLEDGED_RE.test(readFileSync(path, 'utf8')) ? [{file}] : [];
   });
 }
