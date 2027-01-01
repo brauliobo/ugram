@@ -239,6 +239,7 @@ function actionDetails(source) {
   const action = source?.action || source;
   return action && {
     title: action.title,
+    message: action.message,
     userPeerId: userPeerId(action.user_id),
     userPeerIds: action.users?.map(userPeerId),
     chatPeerId: chatPeerId(action.chat_id ?? action.channel_id),

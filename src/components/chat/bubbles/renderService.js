@@ -298,8 +298,8 @@ export const BubblesRenderServiceMixin = {
                     content.classList.add('has-service-before');
                     const assetName = getGiftAssetName(action.days);
                     const title = i18n('ActionGiftPremiumTitle2', [formatDaysDuration(action.days, false)]);
-                    const subtitle = action.message ?
-                        wrapRichText(action.message.text, {entities: action.message.entities}) :
+                    const subtitle = actionDetails.message ?
+                        wrapRichText(actionDetails.message.text, {entities: actionDetails.message.entities}) :
                         i18n('ActionGiftPremiumSubtitle2');
                     content.append(createPremiumGiftBubble({
                         middleware,
@@ -441,7 +441,7 @@ export const BubblesRenderServiceMixin = {
                     container.append(createStarGiftBubble({
                         gift,
                         fromId: backend.model.gift.savedDetails(gift.saved).fromPeerId,
-                        message: action.message,
+                        message: actionDetails.message,
                         asUpgrade: gift.isIncoming &&
                             !(isRegularStarGift && msgModel.isActionUpgraded(action)) &&
                             (gift.isUpgradedBySender || msgModel.isActionPrepaidUpgrade(action)),
