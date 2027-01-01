@@ -37,7 +37,7 @@ import formatDuration from '@helpers/formatDuration';
 import openComposerAiEditor from '@components/chat/composerAiEditor';
 import {PEER_EXCEPTIONS, POSTING_NOT_ALLOWED_MAP, REPLY_IN_TOPIC} from '@components/chat/input/shared';
 import backend, {BACKEND_EVENTS} from '@backend';
-import {AttachMenuPeerKind} from '@backend/model';
+import {AttachMenuPeerKind, ChatRight} from '@backend/model';
 import {BOT_START_PARAM, SEND_WHEN_ONLINE_TIMESTAMP} from '@backend/constants';
 
 function buildAttachMenuButtons(input) {
@@ -88,7 +88,7 @@ function buildAttachMenuButtons(input) {
       if(input.ephemeralComposer) {
         return;
       }
-      const pollsAction = 'send_polls';
+      const pollsAction = ChatRight.SEND_POLLS;
       if(!(await input.chat.canSend(pollsAction))) {
         toastNew({langPackKey: POSTING_NOT_ALLOWED_MAP[pollsAction]});
         return;
@@ -96,10 +96,10 @@ function buildAttachMenuButtons(input) {
       const {default: openComposerPollPopup} = await import('@components/chat/composerPollPopup');
       const supportedMediaTypes = ['link'];
       const supportedPromises = [
-        [input.chat.canSend('send_photos'), 'photo'],
-        [input.chat.canSend('send_stickers'), 'sticker'],
-        [input.chat.canSend('send_videos'), 'video'],
-        [input.chat.canSend('send_gifs'), 'gif']
+        [input.chat.canSend(ChatRight.SEND_PHOTOS), 'photo'],
+        [input.chat.canSend(ChatRight.SEND_STICKERS), 'sticker'],
+        [input.chat.canSend(ChatRight.SEND_VIDEOS), 'video'],
+        [input.chat.canSend(ChatRight.SEND_GIFS), 'gif']
       ];
       for(const [canSendPromise, type] of supportedPromises) {
         if(await canSendPromise) {
@@ -128,13 +128,13 @@ function buildAttachMenuButtons(input) {
             }
             switch(attachment.type) {
               case 'photo':
-                requiredRights.add('send_photos');
+                requiredRights.add(ChatRight.SEND_PHOTOS);
                 break;
               case 'sticker':
-                requiredRights.add('send_stickers');
+                requiredRights.add(ChatRight.SEND_STICKERS);
                 break;
               case 'video':
-                requiredRights.add(attachment.isAnimated ? 'send_gifs' : 'send_videos');
+                requiredRights.add(attachment.isAnimated ? ChatRight.SEND_GIFS : ChatRight.SEND_VIDEOS);
                 break;
             }
           }
@@ -171,7 +171,7 @@ function buildAttachMenuButtons(input) {
         return;
       }
       if(input.chat.peerId.isAnyChat()) {
-        const action = 'send_polls';
+        const action = ChatRight.SEND_POLLS;
         if(!(await input.chat.canSend(action))) {
           toastNew({langPackKey: POSTING_NOT_ALLOWED_MAP[action]});
           return;

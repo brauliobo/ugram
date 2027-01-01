@@ -8,7 +8,7 @@ import {
   timeStringToMinutes
 } from '@components/vueTabs/business/businessModel';
 import backend from '@backend';
-import {EmojiStatusKind, EntityKind, PeerStatusKind, SearchFilterKind} from '@backend/model';
+import {ChatRight, EmojiStatusKind, EntityKind, PeerStatusKind, SearchFilterKind} from '@backend/model';
 
 const WEEKDAY_SHORT_TO_INDEX = {
   Mon: 0,
@@ -283,16 +283,16 @@ export function buildChatManagementSummary(peer, fullPeer) {
   const isDeactivated = backend.model.peer.isDeactivated(peer);
   const participantsCount = Number(backend.model.peer.reportedParticipantsCount(fullPeer) ?? backend.model.peer.reportedParticipantsCount(peer) ?? 0);
   const adminsCount = Number(backend.model.peer.adminsCount(fullPeer) ?? 0);
-  const isAdmin = backend.model.peer.hasRights(peer, 'just_admin') || backend.model.peer.hasRights(peer, 'add_admins');
+  const isAdmin = backend.model.peer.hasRights(peer, ChatRight.JUST_ADMIN) || backend.model.peer.hasRights(peer, ChatRight.ADD_ADMINS);
   const canManage = !isLeft && !isKicked && !isDeactivated && (
     isActiveChannel ?
-      !backend.model.peer.isMonoforum(peer) && (isAdmin || backend.model.peer.hasRights(peer, 'change_info')) :
-      backend.model.peer.hasRights(peer, 'change_info') || backend.model.peer.hasRights(peer, 'change_permissions')
+      !backend.model.peer.isMonoforum(peer) && (isAdmin || backend.model.peer.hasRights(peer, ChatRight.CHANGE_INFO)) :
+      backend.model.peer.hasRights(peer, ChatRight.CHANGE_INFO) || backend.model.peer.hasRights(peer, ChatRight.CHANGE_PERMISSIONS)
   );
-  const canInviteUsers = !isLeft && !isKicked && !isDeactivated && backend.model.peer.hasRights(peer, 'invite_users');
+  const canInviteUsers = !isLeft && !isKicked && !isDeactivated && backend.model.peer.hasRights(peer, ChatRight.INVITE_USERS);
   const canViewMembers = !isDeactivated && (
     !isBroadcast ?
-      backend.model.peer.hasRights(peer, 'view_participants') || participantsCount > 0 :
+      backend.model.peer.hasRights(peer, ChatRight.VIEW_PARTICIPANTS) || participantsCount > 0 :
       isAdmin || backend.model.peer.canViewParticipants(fullPeer) || participantsCount > 0
   );
   const canViewAdmins = !isDeactivated && (adminsCount > 0 || isAdmin);

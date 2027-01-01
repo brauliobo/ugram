@@ -11,6 +11,7 @@ import getDocumentInput from '@appManagers/utils/docs/getDocumentInput';
 import {getInputPasskeyCredential} from '@appManagers/utils/account/getInputPasskeyResponse';
 import {getStickerSetInputByStickerSet} from '@appManagers/utils/stickers/getStickerSetInput';
 import {ProfileTabKind, ReactionKind, TypingActionKind} from '@backend/model/kinds.js';
+import {mapRightFlagsToTelegram} from '../../rights';
 
 const PARTICIPANTS_FILTER_MAP = Object.freeze({
   [ParticipantsFilterKind.ADMINS]: 'channelParticipantsAdmins',
@@ -291,7 +292,7 @@ export function document(doc) {
 export function chatBannedRights({untilDate = 0, flags} = {}) {
   return {
     _: 'chatBannedRights',
-    pFlags: flags ? {...flags} : {},
+    pFlags: mapRightFlagsToTelegram(flags),
     until_date: untilDate
   };
 }
@@ -398,7 +399,7 @@ export function passkeyCredential(credential) {
 export function chatAdminRights(flags) {
   return {
     _: 'chatAdminRights',
-    pFlags: flags ? {...flags} : {}
+    pFlags: mapRightFlagsToTelegram(flags)
   };
 }
 

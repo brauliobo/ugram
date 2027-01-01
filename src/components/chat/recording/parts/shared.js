@@ -8,6 +8,7 @@ import PopupPeer from '@components/popups/peer';
 import PopupElement from '@components/popups';
 import {PAYMENT_REJECTED} from '@components/chat/paidMessagesInterceptor';
 import cancelEvent from '@helpers/dom/cancelEvent';
+import {ChatRight} from '@backend/model';
 export {
   buildTrimMetadata,
   computeMinTrimSpanRatio,
@@ -79,7 +80,7 @@ export function cleanupRecordingGuards(recording) {
 export async function checkCanStartRecording(recording) {
   const isAnyChat = recording.input.chat.peerId.isAnyChat();
   const isEphemeral = recording.input.isEphemeralComposerMode();
-  const flag = 'send_voices';
+  const flag = ChatRight.SEND_VOICES;
   if(!isEphemeral && isAnyChat && !(await recording.input.chat.canSend(flag))) {
     toastNew({langPackKey: POSTING_NOT_ALLOWED_MAP[flag]});
     return false;

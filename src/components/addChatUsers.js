@@ -12,6 +12,7 @@ import { toastNew } from '@components/toast';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import '@components/popups/giftPremium.scss';
 import backend from '@backend';
+import {ChatRight} from '@backend/model';
 export async function handleMissingInvitees(chatId, missingInvitees) {
 
         if (!missingInvitees.length) {
@@ -74,7 +75,7 @@ export async function handleMissingInvitees(chatId, missingInvitees) {
                 emptyLangKey: 'InviteViaLink.Premium.Subscribe',
                 class: 'popup-gift-premium-confirm action-button shimmer'
             } : { langKey: 'InviteViaLink.Send', emptyLangKey: 'InviteViaLink.Skip' },
-            chatRightsActions: ['send_messages'],
+            chatRightsActions: [ChatRight.SEND_MESSAGES],
             autoHeight: cantSendMessages
         });
         if (hasPremiumSection) {

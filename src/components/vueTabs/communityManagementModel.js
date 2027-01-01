@@ -1,6 +1,6 @@
 import {canSaveCommunityEdit, hasCommunityEditChanges, saveCurrentCommunityAvatar} from '@components/communities/communityEditState';
 import backend from '@backend';
-import {PeerFullKind} from '@backend/model';
+import {ChatRight, PeerFullKind} from '@backend/model';
 export function getCommunityPeerKind(peer) {
     if(backend.model.peer.isBot(peer)) {
         return 'bot';
@@ -134,8 +134,8 @@ export function getCommunityEditPermissions(community) {
         return backend.model.peer.hasRights(community, permission);
     };
     return {
-        canEditInfo: hasPermission('change_info'),
-        canManageChats: hasPermission('manage_linked_peers'),
+        canEditInfo: hasPermission(ChatRight.CHANGE_INFO),
+        canManageChats: hasPermission(ChatRight.MANAGE_LINKED_PEERS),
         canDeleteCommunity: backend.model.peer.isCommunity(community) && !backend.model.peer.isForbidden(community) && backend.model.peer.isCreator(community)
     };
 }
@@ -356,7 +356,7 @@ export function createCommunityPendingRequestsController(options) {
     const listeners = new Set();
     let community = options.initialCommunity;
     let state = options.initialState;
-    const isOnlyAdminsCanAdd = (comm) => backend.model.peer.isCommunity(comm) && !backend.model.peer.isForbidden(comm) && backend.model.peer.hasDefaultBannedRight(comm, 'manage_linked_peers');
+    const isOnlyAdminsCanAdd = (comm) => backend.model.peer.isCommunity(comm) && !backend.model.peer.isForbidden(comm) && backend.model.peer.hasDefaultBannedRight(comm, ChatRight.MANAGE_LINKED_PEERS);
     let snapshot = {
         community,
         state,

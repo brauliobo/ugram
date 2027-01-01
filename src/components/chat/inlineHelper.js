@@ -19,7 +19,7 @@ import { i18n } from '@lib/langPack';
 import { POSTING_NOT_ALLOWED_MAP } from '@components/chat/input';
 import liteMode from '@helpers/liteMode';
 import backend from '@backend';
-import {InlineResultKind, WebFileKind} from '@backend/model';
+import {ChatRight, InlineResultKind, WebFileKind} from '@backend/model';
 const ANIMATION_GROUP = 'INLINE-HELPER';
 // const GRID_ITEMS = 5;
 export default class InlineHelper extends AutocompleteHelper {
@@ -289,7 +289,7 @@ export default class InlineHelper extends AutocompleteHelper {
         this.list.classList.add('inline-helper-results');
         this.container.append(this.list);
         this.scrollable = new Scrollable(this.container);
-        const span = i18n(POSTING_NOT_ALLOWED_MAP['send_inline']);
+        const span = i18n(POSTING_NOT_ALLOWED_MAP[ChatRight.SEND_INLINE]);
         span.classList.add('inline-helper-cant-send');
         this.container.append(span);
     }

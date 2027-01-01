@@ -9,6 +9,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 };
 import '@helpers/peerIdPolyfill';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { BusinessBotRight } from '@backend/model';
 import { CHAT_AUTOMATION_RIGHT_GROUPS, createChatAutomationController } from '@components/vueTabs/chatAutomationModel';
 import {mockBackend} from '@/tests/helpers/mockBackend';
 function connectedBot(recipients) {
@@ -76,7 +77,7 @@ describe('chat automation controller', () => {
         });
         controller.setRecipientMode(false);
         expect(controller.getRecipientSectionKinds()).toEqual(['included', 'excluded']);
-        expect(controller.getSnapshot().rights).toMatchObject({ reply: true, read_messages: true });
+        expect(controller.getSnapshot().rights).toMatchObject({ [BusinessBotRight.REPLY]: true, [BusinessBotRight.READ_MESSAGES]: true });
         const picker = controller.getPickerOptions(false);
         controller.applyRecipientSelection(false, [(20).toPeerId(false), (30).toPeerId(false)], new Set(['contacts']));
         expect(picker.categoryKeys).toEqual(['newChats', 'contacts', 'nonContacts']);
@@ -121,20 +122,20 @@ describe('chat automation controller', () => {
         await controller.toggleGroup(messages, confirm);
         expect(confirm).not.toHaveBeenCalled();
         expect(controller.getSnapshot().rights).toMatchObject({
-            reply: true,
-            read_messages: true,
-            delete_sent_messages: true,
-            delete_received_messages: true
+            [BusinessBotRight.REPLY]: true,
+            [BusinessBotRight.READ_MESSAGES]: true,
+            [BusinessBotRight.DELETE_SENT_MESSAGES]: true,
+            [BusinessBotRight.DELETE_RECEIVED_MESSAGES]: true
         });
-        await controller.toggleRight('delete_sent_messages', true, confirm);
+        await controller.toggleRight(BusinessBotRight.DELETE_SENT_MESSAGES, true, confirm);
         expect(confirm).not.toHaveBeenCalled();
-        await controller.toggleRight('transfer_stars', true, confirm);
+        await controller.toggleRight(BusinessBotRight.TRANSFER_STARS, true, confirm);
         expect(confirm).toHaveBeenCalledWith('ChatAutomation.StarsWarning');
-        expect(controller.getSnapshot().rights.transfer_stars).toBe(false);
+        expect(controller.getSnapshot().rights[BusinessBotRight.TRANSFER_STARS]).toBe(false);
         confirm.mockResolvedValue(true);
         await controller.toggleGroup(CHAT_AUTOMATION_RIGHT_GROUPS[2], confirm);
         expect(confirm).toHaveBeenCalledWith('ChatAutomation.GiftsAndStarsWarning');
-        expect(controller.getSnapshot().rights.view_gifts).toBe(true);
+        expect(controller.getSnapshot().rights[BusinessBotRight.VIEW_GIFTS]).toBe(true);
         controller.dispose();
     });
     it('saves through the business service and retains dirty edits made mid-save', async() => {
@@ -147,10 +148,10 @@ describe('chat automation controller', () => {
         const controller = createChatAutomationController({
             connectedBot: connectedBot()
         });
-        await controller.toggleRight('delete_sent_messages', true, vi.fn().mockResolvedValue(true));
+        await controller.toggleRight(BusinessBotRight.DELETE_SENT_MESSAGES, true, vi.fn().mockResolvedValue(true));
         const savePromise = controller.save();
         await Promise.resolve();
-        await controller.toggleRight('delete_received_messages', true, vi.fn().mockResolvedValue(true));
+        await controller.toggleRight(BusinessBotRight.DELETE_RECEIVED_MESSAGES, true, vi.fn().mockResolvedValue(true));
         resolveSave();
         await expect(savePromise).resolves.toBe(false);
         expect(controller.hasChanges()).toBe(true);

@@ -13,11 +13,12 @@ import {PAYMENT_REJECTED} from '@components/chat/paidMessagesInterceptor';
 import {recordRecentHashtags} from '@components/chat/hashtagsStore';
 import {makeDateFromTimestamp} from '@helpers/date/makeDateFromTimestamp';
 import backend from '@backend';
+import {ChatRight} from '@backend/model';
 
 export function buildHeaderMenuButtons(popup, canSend) {
-  const canSendPhotos = canSend.send_photos;
-  const canSendVideos = canSend.send_videos;
-  const canSendDocs = canSend.send_docs;
+  const canSendPhotos = canSend[ChatRight.SEND_PHOTOS];
+  const canSendVideos = canSend[ChatRight.SEND_VIDEOS];
+  const canSendDocs = canSend[ChatRight.SEND_DOCUMENTS];
 
   return [{
     icon: 'plusround',
@@ -166,14 +167,14 @@ export async function performNewMediaSend(popup, PopupNewMediaCtor, force = fals
     const isBad = sendFileParams.map((params) => {
       const isVideoFile = () => VIDEO_MIME_TYPES_SUPPORTED.has(getFileMimeType(params.file)) || popup.canConvertMov(params.file);
       const checks = [
-        [AUDIO_MIME_TYPES_SUPPORTED, 'GlobalAttachAudioRestricted', 'send_audios'],
-        [() => !popup.isMediaFile(params.file), 'GlobalAttachDocumentsRestricted', 'send_docs']
+        [AUDIO_MIME_TYPES_SUPPORTED, 'GlobalAttachAudioRestricted', ChatRight.SEND_AUDIOS],
+        [() => !popup.isMediaFile(params.file), 'GlobalAttachDocumentsRestricted', ChatRight.SEND_DOCUMENTS]
       ];
       if(isMedia) {
         checks.unshift(
-          [IMAGE_MIME_TYPES_SUPPORTED, 'GlobalAttachPhotoRestricted', 'send_photos'],
-          [() => isVideoFile() && params.isAnimated, 'GlobalAttachGifRestricted', 'send_gifs'],
-          [isVideoFile, 'GlobalAttachVideoRestricted', 'send_videos']
+          [IMAGE_MIME_TYPES_SUPPORTED, 'GlobalAttachPhotoRestricted', ChatRight.SEND_PHOTOS],
+          [() => isVideoFile() && params.isAnimated, 'GlobalAttachGifRestricted', ChatRight.SEND_GIFS],
+          [isVideoFile, 'GlobalAttachVideoRestricted', ChatRight.SEND_VIDEOS]
         );
       }
       const found = checks.find(([verify]) => {
@@ -182,7 +183,7 @@ export async function performNewMediaSend(popup, PopupNewMediaCtor, force = fals
       if(found) {
         return canSend[found[2]] ? undefined : found[1];
       }
-      return (!isMedia && !canSend.send_docs && 'GlobalAttachDocumentsRestricted') || undefined;
+      return (!isMedia && !canSend[ChatRight.SEND_DOCUMENTS] && 'GlobalAttachDocumentsRestricted') || undefined;
     });
     const key = isBad.find((i) => typeof i === 'string');
     if(key) {

@@ -18,7 +18,7 @@ import confirmationPopup from '@components/confirmationPopup';
 import { wrapFormattedDuration } from './wrapDuration';
 import formatDuration from '@helpers/formatDuration';
 import backend from '@backend';
-import {EntityKind, InlineQueryPeerKind, KeyboardButtonKind, MediaKind, RequestPeerKind} from '@backend/model';
+import {ChatRight, EntityKind, InlineQueryPeerKind, KeyboardButtonKind, MediaKind, RequestPeerKind} from '@backend/model';
 export function getKeyboardButtonHandler({ button, chat, message, replyMarkup, wrapOptions, className }) {
     var _a;
     let text = wrapRichText(button.text, { noLinks: true, noLinebreaks: true });
@@ -83,7 +83,7 @@ export function getKeyboardButtonHandler({ button, chat, message, replyMarkup, w
                             const kbModel = backend.model.keyboard;
                             types = peerTypes.map((type) => map[kbModel.inlineQueryPeerKind(type)]);
                         }
-                        return showPickUser3Popup(types, ['send_inline']);
+                        return showPickUser3Popup(types, [ChatRight.SEND_INLINE]);
                     });
                 promise.then(async(chosenPeerId) => {
                     const threadId = peerId === chosenPeerId ? chat.threadId : undefined;

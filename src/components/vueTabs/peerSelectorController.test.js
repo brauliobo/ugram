@@ -1,5 +1,6 @@
 import '@helpers/peerIdPolyfill';
 import {afterEach, describe, expect, it, vi} from 'vitest';
+import {ChatRight} from '@backend/model';
 import {createPeerSelectorController} from '@components/vueTabs/peerSelectorController';
 import {mockBackend} from '@/tests/helpers/mockBackend';
 
@@ -219,7 +220,7 @@ describe('peer selector controller', () => {
     });
 
     const controller = createPeerSelectorController({
-      chatRightsActions: ['send_videos'],
+      chatRightsActions: [ChatRight.SEND_VIDEOS],
       peerTypes: ['dialogs', 'contacts']
     });
     await controller.loadMore();

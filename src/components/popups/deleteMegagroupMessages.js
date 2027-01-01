@@ -15,7 +15,7 @@ import filterUnique from '@helpers/array/filterUnique';
 import flatten from '@helpers/array/flatten';
 import I18n, {i18n} from '@lib/langPack';
 import backend from '@backend';
-import {PeerFullKind} from '@backend/model';
+import {ChatRight, PeerFullKind} from '@backend/model';
 
 const className = 'popup-delete-megagroup-messages';
 
@@ -34,7 +34,7 @@ function getCommunityId(peerId) {
 async function getCommunityModerateOptions(peerId) {
   const communityId = await getCommunityId(peerId);
   const canBanFromCommunity = !!communityId &&
-    (await backend.communities.hasRights(communityId, 'ban_users').catch(() => false));
+    (await backend.communities.hasRights(communityId, ChatRight.BAN_USERS).catch(() => false));
   if(!canBanFromCommunity) {
     return {};
   }
@@ -240,8 +240,8 @@ export default class PopupDeleteMegagroupMessages extends PopupElement {
     }
     const [chat, canDeleteMessages, canBanUsers, isPublic] = await Promise.all([
       backend.chats.getChat(chatId),
-      backend.chats.hasRights(chatId, 'delete_messages'),
-      backend.chats.hasRights(chatId, 'ban_users'),
+      backend.chats.hasRights(chatId, ChatRight.DELETE_MESSAGES),
+      backend.chats.hasRights(chatId, ChatRight.BAN_USERS),
       backend.chats.isPublic(chatId)
     ]);
     const isChannel = backend.model.peer.isChannel(chat) && !backend.model.peer.isForbidden(chat);

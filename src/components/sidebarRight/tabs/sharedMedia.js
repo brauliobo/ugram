@@ -36,6 +36,7 @@ import {toastNew} from '@components/toast';
 import {canSetMainProfileTabForMediaType, getMediaTypeForProfileTab, getProfileTabForMediaType} from '@components/sharedMediaProfileTab';
 import appSidebarRight from '@components/sidebarRight';
 import backend, {BACKEND_EVENTS} from '@backend';
+import {ChatRight} from '@backend/model';
 
 const historiesStorage = {};
 
@@ -75,7 +76,7 @@ export default function initSharedMedia(tab) {
     const isAnyChat = tab.peerId.isAnyChat();
     const [canViewMembers, hasInviteRights] = await Promise.all([
       isAnyChat ? tab.searchSuper.canViewMembers() : false,
-      isAnyChat ? backend.chats.hasRights(tab.peerId.toChatId(), 'invite_users') : false
+      isAnyChat ? backend.chats.hasRights(tab.peerId.toChatId(), ChatRight.INVITE_USERS) : false
     ]);
     return () => {
       editBtn.classList.add('hide');
@@ -141,9 +142,9 @@ export default function initSharedMedia(tab) {
         // admin, not only those holding the change_info right, so an admin who can manage
         // members/permissions/etc. can still reach the edit screen.
         if(backend.model.peer.isChannel(chat) && !backend.model.peer.isForbidden(chat)) {
-          show = !backend.model.peer.isMonoforum(chat) && (backend.model.peer.hasRights(chat, 'just_admin') || backend.model.peer.hasRights(chat, 'change_info'));
+          show = !backend.model.peer.isMonoforum(chat) && (backend.model.peer.hasRights(chat, ChatRight.JUST_ADMIN) || backend.model.peer.hasRights(chat, ChatRight.CHANGE_INFO));
         } else {
-          show = backend.model.peer.hasRights(chat, 'change_info') || backend.model.peer.hasRights(chat, 'change_permissions');
+          show = backend.model.peer.hasRights(chat, ChatRight.CHANGE_INFO) || backend.model.peer.hasRights(chat, ChatRight.CHANGE_PERMISSIONS);
         }
       }
     }
@@ -565,7 +566,7 @@ export default function initSharedMedia(tab) {
       canEdit: () => {
         if(tab.peerId === backend.session.peekMyId()) return true;
         if(tab.peerId.isAnyChat()) {
-          return backend.chats.hasRights(tab.peerId.toChatId(), 'edit_stories');
+          return backend.chats.hasRights(tab.peerId.toChatId(), ChatRight.EDIT_STORIES);
         }
         return false;
       }
@@ -846,7 +847,7 @@ export default function initSharedMedia(tab) {
       isEditableBroadcast = backend.model.peer.isChannel(chat) &&
         !backend.model.peer.isForbidden(chat) &&
         backend.model.peer.isBroadcast(chat) &&
-        backend.model.peer.hasRights(chat, 'change_info');
+        backend.model.peer.hasRights(chat, ChatRight.CHANGE_INFO);
     }
     return canSetMainProfileTabForMediaType(mediaTab.type, {
       isSelf: tab.peerId === backend.session.peekMyId(),

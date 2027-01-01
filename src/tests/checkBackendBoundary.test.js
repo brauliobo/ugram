@@ -394,6 +394,44 @@ describe('check-backend-boundary', () => {
       'assign backend.calls'
     ]);
   });
+
+  it('detects ui_tl_right_name in UI scripts and Vue templates while ignoring unrelated DOM/UI strings and harnesses', () => {
+    const sample = `
+      import backend from '@backend';
+      const a = backend.model.peer.hasRights(peer, 'send_photos');
+      const b = backend.chats.hasRights(id, 'manage_call');
+      const c = backend.model.peer.hasAdminRight(peer, 'anonymous');
+      const d = backend.model.peer.hasRightsFlag(rights, 'delete_sent_messages');
+      const map = {send_plain: 'UserRestrictionsSend', other: () => 'AdminRights.Other'};
+      // Unrelated strings must not be flagged
+      img.crossOrigin = 'anonymous';
+      const filter = {id: 'other', label: 'Other'};
+      console.log(a, b, c, d, map, filter);
+    `;
+    const findings = analyzeSource(sample, 'src/components/example.js')
+      .filter((f) => f.rule === 'ui_tl_right_name');
+    expect(findings.map((f) => f.detail)).toEqual([
+      "'send_photos'",
+      "'manage_call'",
+      "'anonymous'",
+      "'delete_sent_messages'",
+      'send_plain:'
+    ]);
+
+    expect(
+      analyzeSource(sample, 'src/vue/settings/userPermissionsE2eHarness.js').filter((f) => f.rule === 'ui_tl_right_name')
+    ).toEqual([]);
+
+    const vueSample = `
+      <template>
+        <div v-if="backend.model.peer.hasRights(peer, 'change_info')" />
+      </template>
+    `;
+    const vueFindings = analyzeSource(vueSample, 'src/components/Example.vue')
+      .filter((f) => f.rule === 'ui_tl_right_name');
+    expect(vueFindings).toHaveLength(1);
+    expect(vueFindings[0].detail).toBe('template:change_info');
+  });
 });
 
 describe('mockBackend strictness', () => {

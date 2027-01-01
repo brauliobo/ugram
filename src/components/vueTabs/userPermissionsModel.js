@@ -1,6 +1,6 @@
 import deepEqual from '@helpers/object/deepEqual';
 import backend from '@backend';
-import {ParticipantRole} from '@backend/model';
+import {ChatRight, ParticipantRole} from '@backend/model';
 import {BANNED_RIGHTS_UNTIL_FOREVER} from '@backend/constants';
 const isChannel = (chat) => backend.model.peer.isChannel(chat) && !backend.model.peer.isForbidden(chat);
 const isChat = (chat) => backend.model.peer.isChat(chat) && !backend.model.peer.isForbidden(chat);
@@ -20,7 +20,7 @@ function getPermissionField(definition, options) {
         }
         else if (options.applyPermissionRules !== false && (options.canGrant ?
             !options.canGrant(mainFlag) :
-            ((backend.model.participant.isCreator(options.participant) && mainFlag !== 'anonymous') ||
+            ((backend.model.participant.isCreator(options.participant) && mainFlag !== ChatRight.ANONYMOUS) ||
                 !backend.model.peer.hasRights(options.chat, mainFlag, options.rights)))) {
             restrictionText = 'EditCantEditPermissions';
         }
@@ -40,106 +40,106 @@ function getAdminPermissionDefinitions(chat) {
     const broadcast = isChannel(chat) && backend.model.peer.isBroadcast(chat);
     const forum = isChannel(chat) && backend.model.peer.isForum(chat);
     const definitions = [{
-            key: 'change_info',
-            flags: ['change_info'],
+            key: ChatRight.CHANGE_INFO,
+            flags: [ChatRight.CHANGE_INFO],
             text: broadcast ? 'EditAdminChangeChannelInfo' : 'EditAdminChangeGroupInfo'
         }];
     if (broadcast) {
         definitions.push({
-            key: 'post_messages_nested',
+            key: 'manageMessagesGroup',
             flags: [],
             text: 'AdminRights.ManageMessages',
             isParent: true
         }, {
-            key: 'post_messages',
-            flags: ['post_messages'],
+            key: ChatRight.POST_MESSAGES,
+            flags: [ChatRight.POST_MESSAGES],
             text: 'EditAdminPostMessages',
-            parentKey: 'post_messages_nested'
+            parentKey: 'manageMessagesGroup'
         }, {
-            key: 'edit_messages',
-            flags: ['edit_messages'],
+            key: ChatRight.EDIT_MESSAGES,
+            flags: [ChatRight.EDIT_MESSAGES],
             text: 'EditAdminEditMessages',
-            parentKey: 'post_messages_nested'
+            parentKey: 'manageMessagesGroup'
         }, {
-            key: 'delete_messages',
-            flags: ['delete_messages'],
+            key: ChatRight.DELETE_MESSAGES,
+            flags: [ChatRight.DELETE_MESSAGES],
             text: 'EditAdminDeleteMessages',
-            parentKey: 'post_messages_nested'
+            parentKey: 'manageMessagesGroup'
         }, {
-            key: 'post_stories_nested',
+            key: 'manageStoriesGroup',
             flags: [],
             text: 'AdminRights.ManageStories',
             isParent: true
         }, {
-            key: 'post_stories',
-            flags: ['post_stories'],
+            key: ChatRight.POST_STORIES,
+            flags: [ChatRight.POST_STORIES],
             text: 'AdminRights.PostStories',
-            parentKey: 'post_stories_nested'
+            parentKey: 'manageStoriesGroup'
         }, {
-            key: 'edit_stories',
-            flags: ['edit_stories'],
+            key: ChatRight.EDIT_STORIES,
+            flags: [ChatRight.EDIT_STORIES],
             text: 'AdminRights.EditStories',
-            parentKey: 'post_stories_nested'
+            parentKey: 'manageStoriesGroup'
         }, {
-            key: 'delete_stories',
-            flags: ['delete_stories'],
+            key: ChatRight.DELETE_STORIES,
+            flags: [ChatRight.DELETE_STORIES],
             text: 'AdminRights.DeleteStories',
-            parentKey: 'post_stories_nested'
+            parentKey: 'manageStoriesGroup'
         });
     }
     else {
         definitions.push({
-            key: 'delete_messages',
-            flags: ['delete_messages'],
+            key: ChatRight.DELETE_MESSAGES,
+            flags: [ChatRight.DELETE_MESSAGES],
             text: 'EditAdminGroupDeleteMessages'
         }, {
-            key: 'ban_users',
-            flags: ['ban_users'],
+            key: ChatRight.BAN_USERS,
+            flags: [ChatRight.BAN_USERS],
             text: 'EditAdminBanUsers'
         }, {
-            key: 'invite_users',
-            flags: ['invite_users'],
+            key: ChatRight.INVITE_USERS,
+            flags: [ChatRight.INVITE_USERS],
             text: 'EditAdminAddUsersViaLink'
         }, {
-            key: 'pin_messages',
-            flags: ['pin_messages'],
+            key: ChatRight.PIN_MESSAGES,
+            flags: [ChatRight.PIN_MESSAGES],
             text: 'EditAdminPinMessages'
         });
     }
     if (forum) {
         definitions.push({
-            key: 'manage_topics',
-            flags: ['manage_topics'],
+            key: ChatRight.MANAGE_TOPICS,
+            flags: [ChatRight.MANAGE_TOPICS],
             text: 'ManageTopicsPermission'
         });
     }
     definitions.push({
-        key: 'manage_call',
-        flags: ['manage_call'],
+        key: ChatRight.MANAGE_CALL,
+        flags: [ChatRight.MANAGE_CALL],
         text: broadcast ? 'StartVoipChatPermission' : 'Channel.EditAdmin.ManageCalls'
     });
     if (broadcast) {
         definitions.push({
-            key: 'invite_subscribers',
-            flags: ['invite_users'],
+            key: 'inviteSubscribers',
+            flags: [ChatRight.INVITE_USERS],
             text: 'Channel.EditAdmin.PermissionInviteSubscribers'
         }, {
-            key: 'manage_direct_messages',
-            flags: ['manage_direct_messages'],
+            key: ChatRight.MANAGE_DIRECT_MESSAGES,
+            flags: [ChatRight.MANAGE_DIRECT_MESSAGES],
             text: 'Channel.EditAdmin.ManageDirectMessages'
         });
     }
     else {
         definitions.push({
-            key: 'anonymous',
-            flags: ['anonymous'],
+            key: ChatRight.ANONYMOUS,
+            flags: [ChatRight.ANONYMOUS],
             text: 'EditAdminSendAnonymously',
             checked: false
         });
     }
     definitions.push({
-        key: 'add_admins',
-        flags: ['add_admins'],
+        key: ChatRight.ADD_ADMINS,
+        flags: [ChatRight.ADD_ADMINS],
         text: 'EditAdminAddAdmins'
     });
     return definitions;
@@ -148,11 +148,11 @@ export function createAdminPermissionFields(options) {
     const definitions = options.fields || getAdminPermissionDefinitions(options.chat);
     const fields = definitions.map((definition) => getPermissionField(definition, options));
     if (!options.fields) {
-        const anonymous = fields.find((field) => field.key === 'anonymous');
+        const anonymous = fields.find((field) => field.key === ChatRight.ANONYMOUS);
         if (anonymous && !options.rights) {
             anonymous.checked = false;
         }
-        const addAdmins = fields.find((field) => field.key === 'add_admins');
+        const addAdmins = fields.find((field) => field.key === ChatRight.ADD_ADMINS);
         if (addAdmins && !options.rights) {
             addAdmins.checked = backend.model.participant.isCreator(options.participant);
         }
@@ -176,79 +176,79 @@ export function getChatRestrictionRights(chat, participant) {
 }
 export function createRestrictionPermissionFields(options) {
     const mediaFields = [{
-            key: 'send_photos',
-            flags: ['send_photos'],
+            key: ChatRight.SEND_PHOTOS,
+            flags: [ChatRight.SEND_PHOTOS],
             text: 'UserRestrictionsSendPhotos',
-            parentKey: 'send_media'
+            parentKey: ChatRight.SEND_MEDIA
         }, {
-            key: 'send_videos',
-            flags: ['send_videos'],
+            key: ChatRight.SEND_VIDEOS,
+            flags: [ChatRight.SEND_VIDEOS],
             text: 'UserRestrictionsSendVideos',
-            parentKey: 'send_media'
+            parentKey: ChatRight.SEND_MEDIA
         }, {
-            key: 'send_stickers',
-            flags: ['send_stickers', 'send_gifs'],
+            key: ChatRight.SEND_STICKERS,
+            flags: [ChatRight.SEND_STICKERS, ChatRight.SEND_GIFS],
             text: 'UserRestrictionsSendStickers',
-            parentKey: 'send_media'
+            parentKey: ChatRight.SEND_MEDIA
         }, {
-            key: 'send_audios',
-            flags: ['send_audios'],
+            key: ChatRight.SEND_AUDIOS,
+            flags: [ChatRight.SEND_AUDIOS],
             text: 'UserRestrictionsSendMusic',
-            parentKey: 'send_media'
+            parentKey: ChatRight.SEND_MEDIA
         }, {
-            key: 'send_docs',
-            flags: ['send_docs'],
+            key: ChatRight.SEND_DOCUMENTS,
+            flags: [ChatRight.SEND_DOCUMENTS],
             text: 'UserRestrictionsSendFiles',
-            parentKey: 'send_media'
+            parentKey: ChatRight.SEND_MEDIA
         }, {
-            key: 'send_voices',
-            flags: ['send_voices'],
+            key: ChatRight.SEND_VOICES,
+            flags: [ChatRight.SEND_VOICES],
             text: 'UserRestrictionsSendVoices',
-            parentKey: 'send_media'
+            parentKey: ChatRight.SEND_MEDIA
         }, {
-            key: 'send_roundvideos',
-            flags: ['send_roundvideos'],
+            key: ChatRight.SEND_ROUND_VIDEOS,
+            flags: [ChatRight.SEND_ROUND_VIDEOS],
             text: 'UserRestrictionsSendRound',
-            parentKey: 'send_media'
+            parentKey: ChatRight.SEND_MEDIA
         }, {
-            key: 'embed_links',
-            flags: ['embed_links'],
+            key: ChatRight.EMBED_LINKS,
+            flags: [ChatRight.EMBED_LINKS],
             text: 'UserRestrictionsEmbedLinks',
-            parentKey: 'send_media'
+            parentKey: ChatRight.SEND_MEDIA
         }, {
-            key: 'send_polls',
-            flags: ['send_polls'],
+            key: ChatRight.SEND_POLLS,
+            flags: [ChatRight.SEND_POLLS],
             text: 'UserRestrictionsSendPolls',
-            parentKey: 'send_media'
+            parentKey: ChatRight.SEND_MEDIA
         }];
     const definitions = [{
-            key: 'send_plain',
-            flags: ['send_plain'],
+            key: ChatRight.SEND_TEXT,
+            flags: [ChatRight.SEND_TEXT],
             text: 'UserRestrictionsSend'
         }, {
-            key: 'send_media',
+            key: ChatRight.SEND_MEDIA,
             flags: [],
             text: 'UserRestrictionsSendMedia',
             isParent: true
         }, ...mediaFields, {
-            key: 'invite_users',
-            flags: ['invite_users'],
+            key: ChatRight.INVITE_USERS,
+            flags: [ChatRight.INVITE_USERS],
             text: 'UserRestrictionsInviteUsers'
         }, {
-            key: 'pin_messages',
-            flags: ['pin_messages'],
+            key: ChatRight.PIN_MESSAGES,
+            flags: [ChatRight.PIN_MESSAGES],
             text: 'UserRestrictionsPinMessages'
         }];
     if (isChannel(options.chat) && backend.model.peer.isForum(options.chat)) {
         definitions.push({
-            key: 'manage_topics',
-            flags: ['manage_topics'],
+            key: ChatRight.MANAGE_TOPICS,
+            flags: [ChatRight.MANAGE_TOPICS],
             text: 'CreateTopicsPermission'
         });
     }
     definitions.push({
-        key: 'change_info',
-        flags: ['change_info'],
+        key: ChatRight.CHANGE_INFO,
+        flags: [ChatRight.CHANGE_INFO],
         text: 'UserRestrictionsChangeInfo'
     });
     const hasPublicUsername = isChannel(options.chat) && !!backend.model.peer.activeUsernames(options.chat)[0];
@@ -267,7 +267,7 @@ export function createRestrictionPermissionFields(options) {
             field.disabled = true;
         }
         else if (hasPublicUsername &&
-            (definition.flags.includes('pin_messages') || definition.flags.includes('change_info'))) {
+            (definition.flags.includes(ChatRight.PIN_MESSAGES) || definition.flags.includes(ChatRight.CHANGE_INFO))) {
             field.restrictionText = options.participant ?
                 'UserRestrictionsDisabled' :
                 'EditCantEditPermissionsPublic';
@@ -307,7 +307,7 @@ export function takeOutAdminRights(fields, options) {
 }
 export function takeOutBannedRights(fields, untilDate, originalRights) {
     const bannedFlags = {};
-    const ignoredFlags = new Set(['send_media']);
+    const ignoredFlags = new Set([ChatRight.SEND_MEDIA]);
     const visibleFlags = new Set();
     fields.forEach((field) => {
         field.flags.forEach((flag) => visibleFlags.add(flag));
@@ -319,8 +319,8 @@ export function takeOutBannedRights(fields, untilDate, originalRights) {
             bannedFlags[flag] = true;
         });
     });
-    if(backend.model.peer.hasRightsFlag(originalRights, 'manage_linked_peers') && !visibleFlags.has('manage_linked_peers')) {
-        bannedFlags.manage_linked_peers = true;
+    if(backend.model.peer.hasRightsFlag(originalRights, ChatRight.MANAGE_LINKED_PEERS) && !visibleFlags.has(ChatRight.MANAGE_LINKED_PEERS)) {
+        bannedFlags[ChatRight.MANAGE_LINKED_PEERS] = true;
     }
     return backend.model.input.chatBannedRights({
         untilDate,
@@ -564,7 +564,7 @@ export function createUserPermissionsController(options) {
             snapshot.memberRankEnabled = isGroup &&
                 !!participant &&
                 !snapshot.isAdmin &&
-                (targetIsSelf ? backend.model.peer.hasRights(chat, 'edit_rank') : backend.model.peer.hasRights(chat, 'manage_ranks'));
+                (targetIsSelf ? backend.model.peer.hasRights(chat, ChatRight.EDIT_RANK) : backend.model.peer.hasRights(chat, ChatRight.MANAGE_RANKS));
             snapshot.memberRank = (participant === null || participant === void 0 ? void 0 : participant.rank) || '';
             const removedByPeerId = backend.model.participant.removedByPeerId(bannedParticipant);
             if (removedByPeerId) {
@@ -643,32 +643,32 @@ export function createUserPermissionsController(options) {
         };
         const canEditParticipant = !backend.model.participant.isCreator(participant) &&
             !isSelf &&
-            canGrant('add_admins') &&
+            canGrant(ChatRight.ADD_ADMINS) &&
             (!participant ||
                 !existingAdmin ||
                 currentUserIsCreator ||
                 backend.model.participant.canEdit(existingAdmin) ||
                 backend.model.participant.promotedByUserId(existingAdmin)?.toPeerId(false) === myId);
         const communityFields = [{
-                key: 'change_info',
-                flags: ['change_info'],
+                key: ChatRight.CHANGE_INFO,
+                flags: [ChatRight.CHANGE_INFO],
                 text: 'Community.AdminEditInfo',
-                checked: originalRights ? getFlagValue(originalRights, 'change_info') : canGrant('change_info')
+                checked: originalRights ? getFlagValue(originalRights, ChatRight.CHANGE_INFO) : canGrant(ChatRight.CHANGE_INFO)
             }, {
-                key: 'manage_linked_peers',
-                flags: ['manage_linked_peers'],
+                key: ChatRight.MANAGE_LINKED_PEERS,
+                flags: [ChatRight.MANAGE_LINKED_PEERS],
                 text: 'Community.AdminEditChats',
-                checked: originalRights ? getFlagValue(originalRights, 'manage_linked_peers') : canGrant('manage_linked_peers')
+                checked: originalRights ? getFlagValue(originalRights, ChatRight.MANAGE_LINKED_PEERS) : canGrant(ChatRight.MANAGE_LINKED_PEERS)
             }, {
-                key: 'ban_users',
-                flags: ['ban_users'],
+                key: ChatRight.BAN_USERS,
+                flags: [ChatRight.BAN_USERS],
                 text: 'Community.AdminBanMembers',
-                checked: originalRights ? getFlagValue(originalRights, 'ban_users') : canGrant('ban_users')
+                checked: originalRights ? getFlagValue(originalRights, ChatRight.BAN_USERS) : canGrant(ChatRight.BAN_USERS)
             }, {
-                key: 'add_admins',
-                flags: ['add_admins'],
+                key: ChatRight.ADD_ADMINS,
+                flags: [ChatRight.ADD_ADMINS],
                 text: 'Community.AdminAddAdmins',
-                checked: originalRights ? getFlagValue(originalRights, 'add_admins') : false
+                checked: originalRights ? getFlagValue(originalRights, ChatRight.ADD_ADMINS) : false
             }];
         snapshot.kind = 'community';
         snapshot.isAdminMode = true;

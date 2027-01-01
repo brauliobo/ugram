@@ -39,7 +39,7 @@ import {
   shareMessageWithAndroidSystem
 } from '@/ugram/androidShare';
 import backend from '@backend';
-import {MediaKind, SpecialPeerKind} from '@backend/model';
+import {ChatRight, MediaKind, SpecialPeerKind} from '@backend/model';
 
 export function buildLogButtons(ctx) {
   return [
@@ -152,7 +152,7 @@ export function buildAvatarButtons(ctx) {
       onClick: () => {
         ctx.chat.input.mentionUser(ctx.avatarPeerId, false);
       },
-      verify: () => ctx.chat.canSend('send_plain')
+      verify: () => ctx.chat.canSend(ChatRight.SEND_TEXT)
     },
     {
       icon: 'search',

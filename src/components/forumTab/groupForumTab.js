@@ -18,6 +18,7 @@ import InputSearch from '@components/inputSearch';
 import Sortable from '@helpers/dom/sortable';
 import {toastNew} from '@components/toast';
 import backend, {BACKEND_EVENTS} from '@backend';
+import {ChatRight} from '@backend/model';
 export class GroupForumTab extends ForumTab {
     constructor() {
         super(...arguments);
@@ -139,7 +140,7 @@ export class GroupForumTab extends ForumTab {
                         appSidebarLeft.createTab(AppEditTopicTab).open({ peerId: this.peerId });
                     },
                     separatorDown: true,
-                    verify: () => backend.chats.hasRights(this.peerId.toChatId(), 'manage_topics')
+                    verify: () => backend.chats.hasRights(this.peerId.toChatId(), ChatRight.MANAGE_TOPICS)
                 }, {
                     icon: 'info',
                     text: 'ForumTopic.Context.Info',
@@ -158,7 +159,7 @@ export class GroupForumTab extends ForumTab {
                     icon: 'adduser',
                     text: 'ForumTopic.Context.AddMember',
                     onClick: () => { },
-                    verify: () => false && backend.chats.hasRights(this.peerId.toChatId(), 'invite_users')
+                    verify: () => false && backend.chats.hasRights(this.peerId.toChatId(), ChatRight.INVITE_USERS)
                 }, {
                     icon: 'logout',
                     danger: true,
@@ -223,7 +224,7 @@ export class GroupForumTab extends ForumTab {
     }
     async canReorderTopics() {
         try {
-            return !!(await backend.chats.hasRights(this.peerId.toChatId(), 'manage_topics'));
+            return !!(await backend.chats.hasRights(this.peerId.toChatId(), ChatRight.MANAGE_TOPICS));
         }
         catch(error) {
             return false;

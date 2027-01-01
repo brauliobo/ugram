@@ -26,6 +26,7 @@ import {
 } from '@components/popups/forwardShareSelection';
 import '@components/popups/forward.scss';
 import backend from '@backend';
+import {ChatRight} from '@backend/model';
 import {REAL_FOLDERS} from '@backend/constants';
 
 async function wrapTopicRow({peerId, threadId, middleware}) {
@@ -516,7 +517,7 @@ export async function showPickUser3Popup(
 }
 
 export function showSharingPickerPopup(options) {
-  options.chatRightsActions ??= ['send_plain'];
+  options.chatRightsActions ??= [ChatRight.SEND_TEXT];
   options.placeholder ??= 'ShareModal.Search.Placeholder';
   options.selfPresence ??= 'ChatYourSelf';
   return showPickUserPopup({

@@ -23,6 +23,7 @@ import {createChatHistorySubmenu} from '@components/chat/history/chatHistoryActi
 import {handleChannelsTooMuch} from '@components/popups/channelsTooMuch';
 import handleCommunityChatJoinError from '@components/communities/handleCommunityChatJoinError';
 import backend from '@backend';
+import {ChatRight} from '@backend/model';
 import {ChatInviteKind} from '@backend/model';
 
 function isCurrentGroupCallChat(chatId) {
@@ -49,7 +50,7 @@ export const topbarActionMethods = {
     if(!chat || backend.model.peer.hasCallActive(chat)) {
       return false;
     }
-    return backend.model.peer.hasRights(chat, 'manage_call');
+    return backend.model.peer.hasRights(chat, ChatRight.MANAGE_CALL);
   },
 
   async verifyVideoChatButton(type) {
@@ -71,7 +72,7 @@ export const topbarActionMethods = {
     }
     const chat = this.chat.peer;
     const isCallActive = backend.model.peer.hasCallActive(chat);
-    const canManageCall = backend.model.peer.hasRights(chat, 'manage_call');
+    const canManageCall = backend.model.peer.hasRights(chat, ChatRight.MANAGE_CALL);
     if(type === 'nonadmin' && canManageCall && this.chat.isBroadcast) {
       return false; // * hide live stream top button
     }

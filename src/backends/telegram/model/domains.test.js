@@ -9,6 +9,7 @@ import {
   CallKind,
   ChatInviteKind,
   ChatReactionsKind,
+  ChatRight,
   ChatThemeKind,
   ContactRequirementKind,
   CurrencyAmountKind,
@@ -190,7 +191,7 @@ describe('telegram model: poll, notification, chatInvite, wallpaper', () => {
     expect(model.poll.isPollAnswer({_: 'pollAnswer'})).toBe(true);
     expect(model.poll.isRegularPollMessage({_: 'message', mid: 1, pFlags: {}}, true)).toBe(true);
     expect(model.poll.buildPollMedia({pFlags: {}}, {id: '1'}, {total_voters: 0})._).toBe('messageMediaPoll');
-    expect(model.participant.rightsFlags({pFlags: {send_messages: true}})).toEqual({send_messages: true});
+    expect(model.participant.rightsFlags({pFlags: {send_messages: true}})).toEqual({[ChatRight.SEND_MESSAGES]: true});
     expect(model.participant.removeChatBannedRights(undefined, {pFlags: {}})).toEqual({pFlags: {}});
     expect(model.participant.adminLogActionKind({_: 'channelAdminLogEventActionChangeTitle'})).toBe(AdminLogActionKind.CHANGE_TITLE);
     expect(model.participant.adminLogActionKind({_: 'channelAdminLogEventActionToggleForum'})).toBe(AdminLogActionKind.TOGGLE_FORUM);

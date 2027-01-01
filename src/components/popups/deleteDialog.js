@@ -4,6 +4,7 @@ import wrapPeerTitle from '@components/wrappers/peerTitle';
 import rootScope from '@lib/rootScope';
 import './peer.scss';
 import backend from '@backend';
+import {ChatRight} from '@backend/model';
 
 export default class PopupDeleteDialog {
   constructor(
@@ -91,7 +92,7 @@ export default class PopupDeleteDialog {
 
     switch(peerType) {
       case 'channel': {
-        if(await backend.chats.hasRights(peerId.toChatId(), 'delete_chat')) {
+        if(await backend.chats.hasRights(peerId.toChatId(), ChatRight.DELETE_CHAT)) {
           title = 'ChannelDeleteMenu';
           description = 'AreYouSureDeleteAndExitChannel';
           buttons = [{
@@ -183,7 +184,7 @@ export default class PopupDeleteDialog {
             isDanger: true,
             callback: callbackDelete
           }];
-        } else if(await backend.chats.hasRights(peerId.toChatId(), 'delete_chat')) {
+        } else if(await backend.chats.hasRights(peerId.toChatId(), ChatRight.DELETE_CHAT)) {
           title = 'DeleteMegaMenu';
           description = 'AreYouSureDeleteAndExit';
           buttons = [{

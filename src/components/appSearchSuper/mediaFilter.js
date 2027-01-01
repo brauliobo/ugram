@@ -7,7 +7,7 @@ import filterMessagesByInputFilter from '@appManagers/utils/messages/filterMessa
 import {createFilterPillElement} from '@components/appSearchSuper/fileTypeFilter';
 import isBackendOffline from '@helpers/isBackendOffline';
 import backend from '@backend';
-import {MediaKind, SearchFilterKind} from '@backend/model';
+import {ChatRight, MediaKind, SearchFilterKind} from '@backend/model';
 
 export const MEDIA_FILTER_PILLS = [
   {id: 'inputMessagesFilterPhotoVideo', label: 'All', langKey: 'Chart.Tooltip.All'},
@@ -418,7 +418,7 @@ export function canViewMembers(searchSuper) {
   const chatId = peerId.toChatId();
   return Promise.all([
     backend.chats.isBroadcast(chatId),
-    backend.chats.hasRights(chatId, 'view_participants'),
+    backend.chats.hasRights(chatId, ChatRight.VIEW_PARTICIPANTS),
     backend.chats.isForum(chatId)
   ]).then(([isBroadcast, hasRights, isForum]) => {
     return !isBroadcast && hasRights && (!searchSuper.searchContext.threadId || !isForum);

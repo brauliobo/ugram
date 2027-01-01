@@ -5,6 +5,7 @@ import rootScope from '@lib/rootScope';
 import {createVuePopup} from './vuePopupLifecycle';
 import WebAppPreparedMessagePopup from './WebAppPreparedMessagePopup.vue';
 import backend from '@backend';
+import {ChatRight} from '@backend/model';
 
 export default class PopupWebAppPreparedMessage {
   constructor(options = {}) {
@@ -34,7 +35,7 @@ export default class PopupWebAppPreparedMessage {
     const chosenPeerId = await showPickUser2Popup({
       peerType: ['dialogs', 'contacts'],
       filterPeerTypeBy: (peer) => backend.model.keyboard.matchesInlinePeerTypes(peer, message.peer_types, botId),
-      chatRightsActions: ['send_inline']
+      chatRightsActions: [ChatRight.SEND_INLINE]
     }).catch(() => undefined);
     if(!chosenPeerId) return;
     await appImManager.setInnerPeer({peerId: chosenPeerId});

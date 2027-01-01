@@ -23,7 +23,7 @@ import deepEqual from '@helpers/object/deepEqual';
 import assumeType from '@helpers/assumeType';
 import {PEER_EXCEPTIONS, REPLY_IN_TOPIC} from '@components/chat/input/shared';
 import backend from '@backend';
-import {EntityKind, InputMediaKind, ReplyTargetKind, SpecialPeerKind} from '@backend/model';
+import {ChatRight, EntityKind, InputMediaKind, ReplyTargetKind, SpecialPeerKind} from '@backend/model';
 import {GENERAL_TOPIC_ID} from '@backend/constants';
 
 function updateUnreadCornerButton(badge, btn, isChatType, count) {
@@ -135,7 +135,7 @@ export const draftAndStateMethods = {
     if(!backend.model.peer.isBroadcast(this.chat.peer)) {
       return false;
     }
-    return !(await this.chat.canSend('send_messages'));
+    return !(await this.chat.canSend(ChatRight.SEND_MESSAGES));
   },
 
   isRepliesChat(peerId = this.chat.peerId) {
@@ -561,7 +561,7 @@ export const draftAndStateMethods = {
 
   async getPlaceholderParams(canSend) {
     this.placeholderParamsMiddlewareHelper.clean();
-    canSend ??= await this.chat.canSend('send_plain');
+    canSend ??= await this.chat.canSend(ChatRight.SEND_TEXT);
     const {peerId, threadId, isForum, type} = this.chat;
     let key, args, inputStarsCountEl;
     if(!canSend) {

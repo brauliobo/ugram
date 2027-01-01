@@ -1,4 +1,5 @@
 import backend, {BACKEND_EVENTS} from '@backend';
+import {ChatRight} from '@backend/model';
 /**
  * The category the group's own set is filed under. It is deliberately not the set's id:
  * the same set may also sit in the user's own list, and the install / delete / reorder
@@ -58,8 +59,8 @@ export default class GroupSetController {
         // Only a supergroup can carry a pack at all, so an admin elsewhere has nothing to set
         const canEdit = this.options.isEmoji ?
             backend.model.peer.isMegagroup(chat) &&
-                backend.model.peer.hasRights(chat, 'just_admin') &&
-                backend.model.peer.hasRights(chat, 'change_info') :
+                backend.model.peer.hasRights(chat, ChatRight.JUST_ADMIN) &&
+                backend.model.peer.hasRights(chat, ChatRight.CHANGE_INFO) :
             backend.model.peer.canSetStickers(chatFull);
         // nothing offered and nothing to offer it with
         if (!set) {

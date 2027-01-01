@@ -1,7 +1,7 @@
 import requireDelivery from '@helpers/requireDelivery';
 import {getElectronAutomationApi} from '@/ugram/multimodal/constants';
 import backend, {BACKEND_EVENTS} from '@backend';
-import {EntityKind, MediaKind} from '@backend/model';
+import {ChatRight, EntityKind, MediaKind} from '@backend/model';
 
 const RUNTIME_STATE_KEY = Symbol.for('ugram.telegramAutomationRuntime.state');
 const MAX_RECENT_INCOMING = 200;
@@ -113,13 +113,13 @@ export function canSendToPeer(peer, peerId, myId) {
     return false;
   }
   if(backend.model.peer.isBroadcast(peer)) {
-    return Boolean(backend.model.peer.isCreator(peer) || backend.model.peer.hasAdminRight(peer, 'post_messages'));
+    return Boolean(backend.model.peer.isCreator(peer) || backend.model.peer.hasAdminRight(peer, ChatRight.POST_MESSAGES));
   }
   if(backend.model.peer.isAnyGroup(peer)) {
     if(backend.model.peer.isCreator(peer) || peer.admin_rights) {
       return true;
     }
-    if(backend.model.peer.hasBannedRight(peer, 'send_messages') || backend.model.peer.hasDefaultBannedRight(peer, 'send_messages')) {
+    if(backend.model.peer.hasBannedRight(peer, ChatRight.SEND_MESSAGES) || backend.model.peer.hasDefaultBannedRight(peer, ChatRight.SEND_MESSAGES)) {
       return false;
     }
     return true;

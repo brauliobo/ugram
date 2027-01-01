@@ -4,6 +4,7 @@ import {BACKEND_EVENTS} from '@backend/contract/events';
 import {BACKEND_PROVIDER_CONSTANT_FEATURES} from '@backend/constants';
 import {
   AuthStateKind,
+  ChatRight,
   DialogKind,
   DocumentKind,
   EntityKind,
@@ -329,7 +330,7 @@ describe('model of a network without a feature', () => {
     const member = makeMemoryParticipant({peerId: 101});
     expect(model.peer.isLeft(group)).toBe(true);
     expect(model.peer.isLikeGroup(group)).toBe(true);
-    expect(model.peer.hasRights(makeMemoryChat({id: 202}), 'send_messages')).toBe(true);
+    expect(model.peer.hasRights(makeMemoryChat({id: 202}), ChatRight.SEND_MESSAGES)).toBe(true);
     expect(model.participant.peerId(member)).toBe(101);
     expect(model.participant.role(member)).toBe(ParticipantRole.MEMBER);
     expect(model.participant.isAdmin(member)).toBe(false);

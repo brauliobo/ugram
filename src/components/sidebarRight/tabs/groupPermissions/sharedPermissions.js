@@ -1,15 +1,16 @@
 import CheckboxFields from '@components/checkboxFields';
 import deepEqual from '@helpers/object/deepEqual';
 import backend from '@backend';
+import {ChatRight} from '@backend/model';
 import {BANNED_RIGHTS_UNTIL_FOREVER} from '@backend/constants';
 
 const CHAT_LEGACY_VISIBLE_ADMIN_FLAGS = {
-  change_info: true,
-  delete_messages: true,
-  ban_users: true,
-  invite_users: true,
-  pin_messages: true,
-  manage_call: true
+  [ChatRight.CHANGE_INFO]: true,
+  [ChatRight.DELETE_MESSAGES]: true,
+  [ChatRight.BAN_USERS]: true,
+  [ChatRight.INVITE_USERS]: true,
+  [ChatRight.PIN_MESSAGES]: true,
+  [ChatRight.MANAGE_CALL]: true
 };
 export class ChatPermissions extends CheckboxFields {
     constructor(options) {
@@ -30,23 +31,23 @@ export class ChatPermissions extends CheckboxFields {
             const rights = this.rights = options.participant ? backend.model.participant.combineBannedRights(chat, backend.model.participant.bannedRights(options.participant)) : defaultBannedRights;
             this.untilDate = backend.model.participant.bannedUntil(rights) || BANNED_RIGHTS_UNTIL_FOREVER;
             const mediaNested = [
-                { flags: ['send_photos'], text: 'UserRestrictionsSendPhotos', exceptionText: 'UserRestrictionsNoSendPhotos' },
-                { flags: ['send_videos'], text: 'UserRestrictionsSendVideos', exceptionText: 'UserRestrictionsNoSendVideos' },
-                { flags: ['send_stickers', 'send_gifs'], text: 'UserRestrictionsSendStickers', exceptionText: 'UserRestrictionsNoSendStickers' },
-                { flags: ['send_audios'], text: 'UserRestrictionsSendMusic', exceptionText: 'UserRestrictionsNoSendMusic' },
-                { flags: ['send_docs'], text: 'UserRestrictionsSendFiles', exceptionText: 'UserRestrictionsNoSendDocs' },
-                { flags: ['send_voices'], text: 'UserRestrictionsSendVoices', exceptionText: 'UserRestrictionsNoSendVoice' },
-                { flags: ['send_roundvideos'], text: 'UserRestrictionsSendRound', exceptionText: 'UserRestrictionsNoSendRound' },
-                { flags: ['embed_links'], text: 'UserRestrictionsEmbedLinks', exceptionText: 'UserRestrictionsNoEmbedLinks' },
-                { flags: ['send_polls'], text: 'UserRestrictionsSendPolls', exceptionText: 'UserRestrictionsNoSendPolls' }
+                { flags: [ChatRight.SEND_PHOTOS], text: 'UserRestrictionsSendPhotos', exceptionText: 'UserRestrictionsNoSendPhotos' },
+                { flags: [ChatRight.SEND_VIDEOS], text: 'UserRestrictionsSendVideos', exceptionText: 'UserRestrictionsNoSendVideos' },
+                { flags: [ChatRight.SEND_STICKERS, ChatRight.SEND_GIFS], text: 'UserRestrictionsSendStickers', exceptionText: 'UserRestrictionsNoSendStickers' },
+                { flags: [ChatRight.SEND_AUDIOS], text: 'UserRestrictionsSendMusic', exceptionText: 'UserRestrictionsNoSendMusic' },
+                { flags: [ChatRight.SEND_DOCUMENTS], text: 'UserRestrictionsSendFiles', exceptionText: 'UserRestrictionsNoSendDocs' },
+                { flags: [ChatRight.SEND_VOICES], text: 'UserRestrictionsSendVoices', exceptionText: 'UserRestrictionsNoSendVoice' },
+                { flags: [ChatRight.SEND_ROUND_VIDEOS], text: 'UserRestrictionsSendRound', exceptionText: 'UserRestrictionsNoSendRound' },
+                { flags: [ChatRight.EMBED_LINKS], text: 'UserRestrictionsEmbedLinks', exceptionText: 'UserRestrictionsNoEmbedLinks' },
+                { flags: [ChatRight.SEND_POLLS], text: 'UserRestrictionsSendPolls', exceptionText: 'UserRestrictionsNoSendPolls' }
             ];
             let v = [
-                { flags: ['send_plain'], text: 'UserRestrictionsSend', exceptionText: 'UserRestrictionsNoSend' },
-                { flags: ['send_media'], text: 'UserRestrictionsSendMedia', exceptionText: 'UserRestrictionsNoSendMedia', nested: mediaNested },
-                { flags: ['invite_users'], text: 'UserRestrictionsInviteUsers', exceptionText: 'UserRestrictionsNoInviteUsers' },
-                { flags: ['pin_messages'], text: 'UserRestrictionsPinMessages', exceptionText: 'UserRestrictionsNoPinMessages' },
-                isForum && { flags: ['manage_topics'], text: 'CreateTopicsPermission', exceptionText: 'UserRestrictionsNoChangeInfo' },
-                { flags: ['change_info'], text: 'UserRestrictionsChangeInfo', exceptionText: 'UserRestrictionsNoChangeInfo' }
+                { flags: [ChatRight.SEND_TEXT], text: 'UserRestrictionsSend', exceptionText: 'UserRestrictionsNoSend' },
+                { flags: [ChatRight.SEND_MEDIA], text: 'UserRestrictionsSendMedia', exceptionText: 'UserRestrictionsNoSendMedia', nested: mediaNested },
+                { flags: [ChatRight.INVITE_USERS], text: 'UserRestrictionsInviteUsers', exceptionText: 'UserRestrictionsNoInviteUsers' },
+                { flags: [ChatRight.PIN_MESSAGES], text: 'UserRestrictionsPinMessages', exceptionText: 'UserRestrictionsNoPinMessages' },
+                isForum && { flags: [ChatRight.MANAGE_TOPICS], text: 'CreateTopicsPermission', exceptionText: 'UserRestrictionsNoChangeInfo' },
+                { flags: [ChatRight.CHANGE_INFO], text: 'UserRestrictionsChangeInfo', exceptionText: 'UserRestrictionsNoChangeInfo' }
             ];
             v = v.filter(Boolean);
             const map = {};
@@ -56,16 +57,16 @@ export class ChatPermissions extends CheckboxFields {
                 map[mainFlag] = info;
                 info.checked = backend.model.peer.hasRights(chat, mainFlag, rights);
             });
-            mediaNested.forEach((info) => info.nestedTo = map.send_media);
-            map.send_media.toggleWith = { unchecked: mediaNested, checked: mediaNested };
-            map.embed_links.toggleWith = { checked: [map.send_plain] };
-            map.send_plain.toggleWith = { unchecked: [map.embed_links] };
+            mediaNested.forEach((info) => info.nestedTo = map[ChatRight.SEND_MEDIA]);
+            map[ChatRight.SEND_MEDIA].toggleWith = { unchecked: mediaNested, checked: mediaNested };
+            map[ChatRight.EMBED_LINKS].toggleWith = { checked: [map[ChatRight.SEND_TEXT]] };
+            map[ChatRight.SEND_TEXT].toggleWith = { unchecked: [map[ChatRight.EMBED_LINKS]] };
             this.fields = v;
             for(const info of this.fields) {
                 if(!options.forChat && backend.model.participant.hasRightFlag(defaultBannedRights, info.flags[0])) {
                     info.restrictionText = 'UserRestrictionsDisabled';
                 }
-                else if(backend.model.peer.activeUsernames(chat)[0] && (info.flags.includes('pin_messages') || info.flags.includes('change_info'))) {
+                else if(backend.model.peer.activeUsernames(chat)[0] && (info.flags.includes(ChatRight.PIN_MESSAGES) || info.flags.includes(ChatRight.CHANGE_INFO))) {
                     info.restrictionText = options.participant ? 'UserRestrictionsDisabled' : 'EditCantEditPermissionsPublic';
                 }
             }
@@ -91,7 +92,7 @@ export class ChatPermissions extends CheckboxFields {
     takeOut() {
         const flags = {};
         const IGNORE_FLAGS = new Set([
-            'send_media'
+            ChatRight.SEND_MEDIA
         ]);
         for(const info of this.fields) {
             const banned = !info.checkboxField.checked;
@@ -105,8 +106,8 @@ export class ChatPermissions extends CheckboxFields {
                 flags[flag] = true;
             });
         }
-        if(backend.model.participant.hasRightFlag(this.rights, 'manage_linked_peers')) {
-            flags.manage_linked_peers = true;
+        if(backend.model.participant.hasRightFlag(this.rights, ChatRight.MANAGE_LINKED_PEERS)) {
+            flags[ChatRight.MANAGE_LINKED_PEERS] = true;
         }
         return backend.model.input.chatBannedRights({
             untilDate: this.untilDate,
@@ -132,32 +133,32 @@ export class ChatAdministratorRights extends CheckboxFields {
         const isForum = backend.model.peer.isForum(chat);
         const rights = this.rights = (_a = options.rights) !== null && _a !== void 0 ? _a : (options.participant ? backend.model.participant.adminRights(options.participant) : undefined);
         const manageMessagesNested = isBroadcast && [
-            { flags: ['post_messages'], text: 'EditAdminPostMessages' },
-            { flags: ['edit_messages'], text: 'EditAdminEditMessages' },
-            { flags: ['delete_messages'], text: 'EditAdminDeleteMessages' }
+            { flags: [ChatRight.POST_MESSAGES], text: 'EditAdminPostMessages' },
+            { flags: [ChatRight.EDIT_MESSAGES], text: 'EditAdminEditMessages' },
+            { flags: [ChatRight.DELETE_MESSAGES], text: 'EditAdminDeleteMessages' }
         ];
         const manageStoriesNested = isBroadcast && [
-            { flags: ['post_stories'], text: 'AdminRights.PostStories' },
-            { flags: ['edit_stories'], text: 'AdminRights.EditStories' },
-            { flags: ['delete_stories'], text: 'AdminRights.DeleteStories' }
+            { flags: [ChatRight.POST_STORIES], text: 'AdminRights.PostStories' },
+            { flags: [ChatRight.EDIT_STORIES], text: 'AdminRights.EditStories' },
+            { flags: [ChatRight.DELETE_STORIES], text: 'AdminRights.DeleteStories' }
         ];
         const isCreator = backend.model.participant.isCreator(options.participant);
-        const manageMessagesNestedKey = 'post_messages_nested';
-        const manageStoriesNestedKey = 'post_stories_nested';
+        const manageMessagesNestedKey = 'manageMessagesGroup';
+        const manageStoriesNestedKey = 'manageStoriesGroup';
         let v = ((_b = options.fields) === null || _b === void 0 ? void 0 : _b.map((field) => (Object.assign(Object.assign({}, field), { flags: [...field.flags] })))) || [
-            { flags: ['change_info'], text: isBroadcast ? 'EditAdminChangeChannelInfo' : 'EditAdminChangeGroupInfo' },
+            { flags: [ChatRight.CHANGE_INFO], text: isBroadcast ? 'EditAdminChangeChannelInfo' : 'EditAdminChangeGroupInfo' },
             isBroadcast && { flags: [manageMessagesNestedKey], text: 'AdminRights.ManageMessages', nested: manageMessagesNested },
             isBroadcast && { flags: [manageStoriesNestedKey], text: 'AdminRights.ManageStories', nested: manageStoriesNested },
-            !isBroadcast && { flags: ['delete_messages'], text: isBroadcast ? 'EditAdminDeleteMessages' : 'EditAdminGroupDeleteMessages' },
-            !isBroadcast && { flags: ['ban_users'], text: 'EditAdminBanUsers' },
-            !isBroadcast && { flags: ['invite_users'], text: 'EditAdminAddUsersViaLink' },
-            !isBroadcast && { flags: ['pin_messages'], text: 'EditAdminPinMessages' },
-            isForum && { flags: ['manage_topics'], text: 'ManageTopicsPermission' },
-            { flags: ['manage_call'], text: isBroadcast ? 'StartVoipChatPermission' : 'Channel.EditAdmin.ManageCalls' },
-            isBroadcast && { flags: ['invite_users'], text: 'Channel.EditAdmin.PermissionInviteSubscribers' },
-            isBroadcast && { flags: ['manage_direct_messages'], text: 'Channel.EditAdmin.ManageDirectMessages' },
-            !isBroadcast && { flags: ['anonymous'], text: 'EditAdminSendAnonymously', checked: rights ? undefined : false },
-            { flags: ['add_admins'], text: 'EditAdminAddAdmins', checked: rights ? undefined : isCreator }
+            !isBroadcast && { flags: [ChatRight.DELETE_MESSAGES], text: isBroadcast ? 'EditAdminDeleteMessages' : 'EditAdminGroupDeleteMessages' },
+            !isBroadcast && { flags: [ChatRight.BAN_USERS], text: 'EditAdminBanUsers' },
+            !isBroadcast && { flags: [ChatRight.INVITE_USERS], text: 'EditAdminAddUsersViaLink' },
+            !isBroadcast && { flags: [ChatRight.PIN_MESSAGES], text: 'EditAdminPinMessages' },
+            isForum && { flags: [ChatRight.MANAGE_TOPICS], text: 'ManageTopicsPermission' },
+            { flags: [ChatRight.MANAGE_CALL], text: isBroadcast ? 'StartVoipChatPermission' : 'Channel.EditAdmin.ManageCalls' },
+            isBroadcast && { flags: [ChatRight.INVITE_USERS], text: 'Channel.EditAdmin.PermissionInviteSubscribers' },
+            isBroadcast && { flags: [ChatRight.MANAGE_DIRECT_MESSAGES], text: 'Channel.EditAdmin.ManageDirectMessages' },
+            !isBroadcast && { flags: [ChatRight.ANONYMOUS], text: 'EditAdminSendAnonymously', checked: rights ? undefined : false },
+            { flags: [ChatRight.ADD_ADMINS], text: 'EditAdminAddAdmins', checked: rights ? undefined : isCreator }
         ];
         const map = {};
         v = v.filter(Boolean);
@@ -183,7 +184,7 @@ export class ChatAdministratorRights extends CheckboxFields {
         }
         this.fields = v;
         const CREATOR_EXCEPTIONS = new Set([
-            'anonymous'
+            ChatRight.ANONYMOUS
         ]);
         for (const info of this.fields) {
             const mainFlag = info.flags[0];
@@ -225,19 +226,19 @@ export class ChatAdministratorRights extends CheckboxFields {
                 flags[flag] = true;
             });
         }
-        if(backend.model.participant.hasRightFlag(this.rights, 'manage_linked_peers') &&
-            !this.fields.some((field) => field.flags.includes('manage_linked_peers'))) {
-            flags.manage_linked_peers = true;
+        if(backend.model.participant.hasRightFlag(this.rights, ChatRight.MANAGE_LINKED_PEERS) &&
+            !this.fields.some((field) => field.flags.includes(ChatRight.MANAGE_LINKED_PEERS))) {
+            flags[ChatRight.MANAGE_LINKED_PEERS] = true;
         }
         // * fix missing flags
         if(backend.model.peer.isChat(this.options.chat) &&
             !backend.model.peer.isForbidden(this.options.chat) &&
             deepEqual(flags, CHAT_LEGACY_VISIBLE_ADMIN_FLAGS)) {
-            flags.manage_topics = true;
+            flags[ChatRight.MANAGE_TOPICS] = true;
         }
         // Keep the participant an administrator even when every visible right is
         // disabled. An actually empty rights object is reserved for dismissal.
-        flags.other = true;
+        flags[ChatRight.OTHER] = true;
         return backend.model.input.chatAdminRights(flags);
     }
 }

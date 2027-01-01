@@ -1,4 +1,5 @@
 import {describe, expect, it, vi} from 'vitest';
+import {ChatRight} from '@backend/model';
 import EmoticonsDropdownController from '@components/emoticonsDropdown/emoticonsDropdownController';
 
 function createController(callbacks = {}) {
@@ -10,7 +11,7 @@ function createController(callbacks = {}) {
     stickersTabId: 1,
     tabsCount: 3
   });
-  controller.setRights({send_gifs: true, send_stickers: true});
+  controller.setRights({[ChatRight.SEND_GIFS]: true, [ChatRight.SEND_STICKERS]: true});
   return controller;
 }
 
@@ -37,14 +38,14 @@ describe('EmoticonsDropdownController', () => {
     const onSelect = vi.fn();
     const controller = createController({onDenied, onSelect});
 
-    controller.setRights({send_gifs: false, send_stickers: false});
+    controller.setRights({[ChatRight.SEND_GIFS]: false, [ChatRight.SEND_STICKERS]: false});
     expect(controller.requestTab(1)).toBe(false);
     expect(controller.requestTab(2)).toBe(false);
-    expect(onDenied.mock.calls.map(([action]) => action)).toEqual(['send_stickers', 'send_gifs']);
+    expect(onDenied.mock.calls.map(([action]) => action)).toEqual([ChatRight.SEND_STICKERS, ChatRight.SEND_GIFS]);
 
-    controller.setRights({send_gifs: true, send_stickers: true});
+    controller.setRights({[ChatRight.SEND_GIFS]: true, [ChatRight.SEND_STICKERS]: true});
     controller.requestTab(1);
-    await controller.refreshRights((action) => action === 'send_stickers');
+    await controller.refreshRights((action) => action === ChatRight.SEND_STICKERS);
     expect(controller.getSnapshot().activeTabId).toBe(0);
     expect(onSelect).toHaveBeenLastCalledWith(0, false);
   });

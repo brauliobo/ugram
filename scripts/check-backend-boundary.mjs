@@ -9,6 +9,7 @@ import {loadBackendSchema} from './backend-boundary/contract.mjs';
 import {analyzeBackendMembersInAst, scanVueTemplateBackendMembers} from './backend-boundary/memberChecker.mjs';
 import {analyzeKindEnumsInAst, scanVueTemplateKindEnums} from './backend-boundary/kindChecker.mjs';
 import {createFieldNameVisitor, loadTlFieldNames, templateFieldNames} from './backend-boundary/fieldNames.mjs';
+import {createRightNameVisitor, templateRightNames} from './backend-boundary/rightNames.mjs';
 
 export const BASELINE_PATH = join(ROOT, 'scripts', 'backend-boundary-baseline.json');
 export const COMPOSITION_ROOT = 'src/backend/composition.js';
@@ -43,6 +44,7 @@ export const RULE_GUIDANCE = Object.freeze({
   ui_tl_discriminator_read: 'Do not read the raw TL `_` discriminator property in UI code (`x._`, `x[\'_\']`, `{_: t} = x`, `\'_\' in x`). Use backend.model.* kind/predicate helpers instead.',
   ui_tl_field_access: 'Do not read raw TL fields (.pFlags, .access_hash, .file_reference) in UI code. Extend the neutral @backend domain model instead.',
   ui_tl_field_name: 'Do not read, destructure or pass Telegram fields (names of src/scripts/out/schema.json) in UI code. Extend the neutral model (src/backend/model) or a service contract (src/backend/contract) and ask for what you need by meaning.',
+  ui_tl_right_name: 'Do not use raw Telegram right flag names in UI code. Use ChatRight / BusinessBotRight constants from @backend/model instead.',
   backend_imports_ui: 'Backend code under src/backend/, src/backends/, and backend modules in src/lib/ must never import UI modules (components, vue, pages, stores, hooks). Invert the dependency via callbacks or events.',
   backend_contract_imports_provider: `Only the single composition root (${COMPOSITION_ROOT}) may import from src/backends/*. Keep src/backend/ provider-agnostic.`,
   backend_unknown_member: 'Every backend.<domain>.<member>, backend.model.<domain>.<fn>, backend.events.*, backend.constants.*, and backend.supports() feature must exist in the contract/runtime, be statically checkable (no computed access), and methods must be called or passed as functions.',
@@ -227,6 +229,9 @@ function scanVueTemplate(template, file, findings, fieldNames) {
       for(const name of templateFieldNames(line, fieldNames)) {
         findings.push({rule: 'ui_tl_field_name', file, line: lineNum, detail: `template:${name}`});
       }
+      for(const rightName of templateRightNames(line)) {
+        findings.push({rule: 'ui_tl_right_name', file, line: lineNum, detail: `template:${rightName}`});
+      }
       for(const match of line.matchAll(/(?<=[A-Za-z0-9_$)\]])\s*(?:\??\._(?![A-Za-z0-9_$])|\??\.\s*\[\s*['"]_['"]\s*\]|\[\s*['"]_['"]\s*\])/g)) {
         findings.push({rule: 'ui_tl_discriminator_read', file, line: lineNum, detail: `template:${match[0].trim()}`});
       }
@@ -390,6 +395,8 @@ export function analyzeSource(source, file, parser = loadParser(ROOT), schema = 
 
     const visitFieldNames = isUi && !isHarnessOrFixturePath(file) &&
       createFieldNameVisitor(loadTlFieldNames(root, file), (node, detail) => push('ui_tl_field_name', node, detail));
+    const visitRightNames = isUi && !isHarnessOrFixturePath(file) &&
+      createRightNameVisitor((node, detail) => push('ui_tl_right_name', node, detail));
 
     walk(ast, (node, ancestors) => {
       if(node.type === 'ImportDeclaration' || node.type === 'ExportNamedDeclaration' || node.type === 'ExportAllDeclaration') {
@@ -404,6 +411,7 @@ export function analyzeSource(source, file, parser = loadParser(ROOT), schema = 
 
       if(!isUi) return;
       if(visitFieldNames) visitFieldNames(node, ancestors);
+      if(visitRightNames) visitRightNames(node, ancestors);
 
       // 1. UI manager access
       if(node.type === 'Identifier' && node.name === 'managers') {

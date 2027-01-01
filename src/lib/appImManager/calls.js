@@ -10,7 +10,7 @@ import wrapPeerTitle from '@components/wrappers/peerTitle';
 import rtmpCallsController from '@lib/calls/rtmpCallsController';
 import {AppMediaViewerRtmp} from '@components/mediaViewer/rtmp';
 import backend from '@backend';
-import {PeerFullKind} from '@backend/model';
+import {ChatRight, PeerFullKind} from '@backend/model';
 import {NULL_PEER_ID} from '@backend/constants';
 
 export const callMethods = {
@@ -97,7 +97,7 @@ export const callMethods = {
 
   async joinGroupCall(peerId, groupCallId) {
     const chatId = peerId.toChatId();
-    const hasRights = await backend.chats.hasRights(chatId, 'manage_call');
+    const hasRights = await backend.chats.hasRights(chatId, ChatRight.MANAGE_CALL);
     const next = async() => {
       const chatFull = await backend.profile.getChatFull(chatId);
       if(backend.model.peer.fullKind(chatFull) === PeerFullKind.COMMUNITY) {

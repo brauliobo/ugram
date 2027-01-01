@@ -8,6 +8,7 @@ import { toastNew } from '@components/toast';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import tsNow from '@helpers/tsNow';
 import backend from '@backend';
+import {ChatRight} from '@backend/model';
 function makeMissingParticipant(chat, botId) {
     return backend.model.participant.createMissing(chat, botId, backend.session.peekMyId().toUserId(), tsNow(true));
 }
@@ -57,7 +58,7 @@ export default async function showAddBotToChat(options) {
                     return false;
                 }
                 const isBroadcast = backend.model.peer.isChannel(peer) && backend.model.peer.isBroadcast(peer);
-                const canAddAsAdmin = backend.model.peer.hasBotAdminRights(getRights(peer)) && backend.model.peer.hasRights(peer, 'add_admins');
+                const canAddAsAdmin = backend.model.peer.hasBotAdminRights(getRights(peer)) && backend.model.peer.hasRights(peer, ChatRight.ADD_ADMINS);
                 if (scope === 'groupAdmin') {
                     return !isBroadcast && canAddAsAdmin;
                 }
@@ -67,14 +68,14 @@ export default async function showAddBotToChat(options) {
                 if (isBroadcast) {
                     return canAddAsAdmin;
                 }
-                return canAddAsAdmin || (!backend.model.peer.isBotNoChats(user) && backend.model.peer.hasRights(peer, 'invite_users'));
+                return canAddAsAdmin || (!backend.model.peer.isBotNoChats(user) && backend.model.peer.hasRights(peer, ChatRight.INVITE_USERS));
             },
             onSelect: async (chosen) => {
                 const peerId = chosen[0].peerId;
                 const chatId = peerId.toChatId();
                 const chat = backend.chats.peekChat(chatId);
                 const rights = getRights(chat);
-                const canAddAsAdmin = backend.model.peer.hasBotAdminRights(rights) && backend.model.peer.hasRights(chat, 'add_admins');
+                const canAddAsAdmin = backend.model.peer.hasBotAdminRights(rights) && backend.model.peer.hasRights(chat, ChatRight.ADD_ADMINS);
                 if (canAddAsAdmin) {
                     const { participant, missing } = await getParticipantOrMissing(chat, options.botId);
                     if (!backend.model.peer.canOpenBotAdminEditor(chat, missing)) {

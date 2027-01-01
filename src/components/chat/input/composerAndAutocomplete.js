@@ -35,7 +35,7 @@ import {
   resetWebPageState
 } from '@components/chat/input/shared';
 import backend from '@backend';
-import {EntityKind, TypingActionKind, WebPageKind} from '@backend/model';
+import {ChatRight, EntityKind, TypingActionKind, WebPageKind} from '@backend/model';
 import {NULL_PEER_ID} from '@backend/constants';
 
 export const composerAndAutocompleteMethods = {
@@ -129,7 +129,7 @@ export const composerAndAutocompleteMethods = {
     attachClickEvent(this.messageInput, (e) => {
       if(!this.canSendPlain()) {
         toastNew({
-          langPackKey: this.chat.isTemporaryThread ? 'WaitForTopicCreation' : POSTING_NOT_ALLOWED_MAP['send_plain']
+          langPackKey: this.chat.isTemporaryThread ? 'WaitForTopicCreation' : POSTING_NOT_ALLOWED_MAP[ChatRight.SEND_TEXT]
         });
         return;
       }
@@ -349,7 +349,7 @@ export const composerAndAutocompleteMethods = {
     const oldWebPage = webPageUrl;
     const promise = this.getWebPagePromise = Promise.all([
       backend.messages.getWebPage(foundUrl),
-      this.chat.canSend('embed_links')
+      this.chat.canSend(ChatRight.EMBED_LINKS)
     ]).then(([webPage, canEmbedLinks]) => {
       if(this.getWebPagePromise === promise) {
         this.getWebPagePromise = undefined;
@@ -391,7 +391,7 @@ export const composerAndAutocompleteMethods = {
   insertAtCaret(insertText, insertEntity, isHelper = true, replaceText) {
     if(!this.canSendPlain()) {
       toastNew({
-        langPackKey: POSTING_NOT_ALLOWED_MAP['send_plain']
+        langPackKey: POSTING_NOT_ALLOWED_MAP[ChatRight.SEND_TEXT]
       });
       return;
     }
@@ -466,7 +466,7 @@ export const composerAndAutocompleteMethods = {
       const firstChar = query[0];
       if(this.stickersHelper &&
         this.chat.appSettings.stickers.suggest !== 'none' &&
-        (await this.chat.canSend('send_stickers')) &&
+        (await this.chat.canSend(ChatRight.SEND_STICKERS)) &&
         (backend.model.entity.kind(entity) === EntityKind.EMOJI || backend.model.entity.kind(entity) === EntityKind.CUSTOM_EMOJI) &&
         entity.length === value.length &&
         !entity.offset) {
@@ -523,7 +523,7 @@ export const composerAndAutocompleteMethods = {
     }
     let canSendInline;
     if(!this.ephemeralComposer && !foundHelpers.size) {
-      canSendInline = await this.chat.canSend('send_inline');
+      canSendInline = await this.chat.canSend(ChatRight.SEND_INLINE);
     }
     const inlineResult = !this.ephemeralComposer &&
       this.checkInlineAutocomplete(value, canSendInline, foundHelpers.values().next().value);

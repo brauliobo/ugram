@@ -1,4 +1,5 @@
 import {createManagerService, requireTelegramProxy, subscribeTelegramMirror} from '../transport';
+import {toTelegramRight} from '../rights';
 
 export const communitiesBindings = Object.freeze({
   canEditCommunity: ['appCommunitiesManager', 'canEditCommunity'],
@@ -13,7 +14,7 @@ export const communitiesBindings = Object.freeze({
   getPeerLinkRequests: ['appCommunitiesManager', 'getPeerLinkRequests'],
   getPeerLinkedCommunityId: ['appCommunitiesManager', 'getPeerLinkedCommunityId'],
   getPeersLimit: ['appCommunitiesManager', 'getPeersLimit'],
-  hasRights: ['appCommunitiesManager', 'hasRights'],
+  hasRights: ['appCommunitiesManager', 'hasRights', (communityId, permission) => [communityId, toTelegramRight(permission)]],
   isCommunityMuted: ['appCommunitiesManager', 'isCommunityMuted'],
   markCommunityRead: ['appCommunitiesManager', 'markCommunityRead'],
   muteCommunity: ['appCommunitiesManager', 'muteCommunity'],

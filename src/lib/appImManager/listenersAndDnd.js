@@ -21,6 +21,7 @@ import {canUploadAsWhenEditing} from '@components/chat/utils';
 import showDatePickerPopup from '@components/popups/datePicker';
 import {APP_TABS, isDataTransferFiles} from '@lib/appImManager/shared';
 import backend from '@backend';
+import {ChatRight} from '@backend/model';
 
 export const listenersAndDndMethods = {
   init() {
@@ -360,7 +361,7 @@ export const listenersAndDndMethods = {
   async canDrag(ephemeral = this.chat?.input?.isEphemeralComposerMode()) {
     const chat = this.chat;
     const peerId = chat?.peerId;
-    const good = !(!peerId || overlayCounter.isOverlayActive || (!ephemeral && !(await chat.canSend('send_media'))));
+    const good = !(!peerId || overlayCounter.isOverlayActive || (!ephemeral && !(await chat.canSend(ChatRight.SEND_MEDIA))));
     if(good && !chat.input?.editMessage) {
       if(!ephemeral && (await this.chat.input.showSlowModeTooltipIfNeeded({
         element: this.chat.input.attachMenu

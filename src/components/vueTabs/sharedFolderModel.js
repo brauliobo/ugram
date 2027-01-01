@@ -1,4 +1,5 @@
 import backend from '@backend';
+import {ChatRight} from '@backend/model';
 
 export const SharedFolderRejection = {
   bot: 'bot',
@@ -45,7 +46,7 @@ function getCandidatePeerIds(filter, selectedPeerIds) {
 
 export function canSelectSharedFolderPeer(peer, hasInvite) {
   if(!peer || !hasInvite || backend.model.peer.isUser(peer)) return false;
-  return !!backend.model.peer.activeUsernames(peer).length || backend.model.peer.hasRights(peer, 'invite_links');
+  return !!backend.model.peer.activeUsernames(peer).length || backend.model.peer.hasRights(peer, ChatRight.INVITE_LINKS);
 }
 
 export function getSharedFolderPeerRejection(peer) {

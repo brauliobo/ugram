@@ -1,12 +1,12 @@
 import {createAdapterLifecycle} from '@/vue/adapters/lifecycle';
 import {subscribeToRootScopeEvent} from '@/vue/adapters/rootScope';
 import backend, {BACKEND_EVENTS} from '@backend';
-import {PeerFullKind} from '@backend/model';
+import {ChatRight, PeerFullKind} from '@backend/model';
 function peerKey(peerId) {
     return String(peerId);
 }
 function isChangeInfoAllowed(chat) {
-    return !backend.model.peer.isEmpty(chat) && backend.model.peer.hasRights(chat, 'change_info');
+    return !backend.model.peer.isEmpty(chat) && backend.model.peer.hasRights(chat, ChatRight.CHANGE_INFO);
 }
 function getChatTitle(chat) {
     return 'title' in chat ? chat.title : undefined;

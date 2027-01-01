@@ -1,18 +1,19 @@
 import {ChatType} from '@components/chat/chatType';
 import {createAppSettingsContract} from '@lib/appSettingsContract';
+import {ChatRight} from '@backend/model';
 
 export const appSettingsContract = createAppSettingsContract();
 export const HOT_CHAT_INPUTS = import.meta.hot ? [] : null;
 export const REPLY_IN_TOPIC = false;
 
 export const POSTING_NOT_ALLOWED_MAP = {
-  send_voices: 'GlobalAttachVoiceRestricted',
-  send_stickers: 'GlobalAttachStickersRestricted',
-  send_gifs: 'GlobalAttachGifRestricted',
-  send_media: 'GlobalAttachMediaRestricted',
-  send_plain: 'GlobalSendMessageRestricted',
-  send_polls: 'ErrorSendRestrictedPollsAll',
-  send_inline: 'GlobalAttachInlineRestricted'
+  [ChatRight.SEND_VOICES]: 'GlobalAttachVoiceRestricted',
+  [ChatRight.SEND_STICKERS]: 'GlobalAttachStickersRestricted',
+  [ChatRight.SEND_GIFS]: 'GlobalAttachGifRestricted',
+  [ChatRight.SEND_MEDIA]: 'GlobalAttachMediaRestricted',
+  [ChatRight.SEND_TEXT]: 'GlobalSendMessageRestricted',
+  [ChatRight.SEND_POLLS]: 'ErrorSendRestrictedPollsAll',
+  [ChatRight.SEND_INLINE]: 'GlobalAttachInlineRestricted'
 };
 
 export const CLASS_NAME = 'chat-input';

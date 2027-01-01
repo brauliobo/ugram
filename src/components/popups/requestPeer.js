@@ -6,7 +6,7 @@ import { showPickUser2Popup } from '@components/popups/pickUser';
 import { toastNew } from '@components/toast';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import backend from '@backend';
-import { RequestPeerKind } from '@backend/model';
+import { ChatRight, RequestPeerKind } from '@backend/model';
 // Shows the peer picker described by a `keyboardButtonRequestPeer`, applies the
 // button's peer-type constraints and (for chats/channels) a confirmation step.
 // Resolves with the chosen peer ids; rejects if the user cancels the picker or
@@ -71,7 +71,7 @@ export default async function selectRequestPeers({ button, requestingPeerId }) {
                     }
                 }
                 if (backend.model.keyboard.isRequestPeerBotParticipant(peerType)) {
-                    if (!commonChatIds.includes(peer.id) && !backend.model.peer.hasRights(peer, 'invite_users')) {
+                    if (!commonChatIds.includes(peer.id) && !backend.model.peer.hasRights(peer, ChatRight.INVITE_USERS)) {
                         return false;
                     }
                 }

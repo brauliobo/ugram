@@ -9,6 +9,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 };
 import '@helpers/peerIdPolyfill';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ChatRight } from '@backend/model';
 import { createUserPermissionsController } from '@components/vueTabs/userPermissionsModel';
 import {mockBackend} from '@/tests/helpers/mockBackend';
 const myId = 1..toPeerId(false);
@@ -140,7 +141,7 @@ describe('user permissions controller', () => {
             canClearException: true,
             duration: expect.any(Number)
         });
-        controller.setField('send_photos', false);
+        controller.setField(ChatRight.SEND_PHOTOS, false);
         controller.setDuration(86400);
         expect(controller.getSnapshot().hasChanges).toBe(true);
         yield expect(controller.save()).resolves.toBe(true);
@@ -196,7 +197,7 @@ describe('user permissions controller', () => {
             canEdit: true,
             rank: 'Custom rank'
         });
-        controller.setField('change_info', false);
+        controller.setField(ChatRight.CHANGE_INFO, false);
         yield expect(controller.save()).resolves.toBe(true);
         expect(editAdmin).toHaveBeenCalledWith(10, participant, expect.objectContaining({
             _: 'chatAdminRights',
@@ -283,7 +284,7 @@ describe('user permissions controller', () => {
             rights: channel.default_banned_rights,
             forChat: true
         });
-        const sendPlain = restrictionFields.find((f) => f.key === 'send_plain');
+        const sendPlain = restrictionFields.find((f) => f.key === ChatRight.SEND_TEXT);
         sendPlain.checked = false;
         const rebuiltBanned = takeOutBannedRights(restrictionFields, 1700000000, {
             _: 'chatBannedRights',
@@ -305,8 +306,8 @@ describe('user permissions controller', () => {
             rights: rebuiltBanned,
             forChat: true
         });
-        expect(roundTripped.find((f) => f.key === 'send_plain').checked).toBe(false);
-        expect(roundTripped.find((f) => f.key === 'send_polls').checked).toBe(false);
-        expect(roundTripped.find((f) => f.key === 'send_photos').checked).toBe(true);
+        expect(roundTripped.find((f) => f.key === ChatRight.SEND_TEXT).checked).toBe(false);
+        expect(roundTripped.find((f) => f.key === ChatRight.SEND_POLLS).checked).toBe(false);
+        expect(roundTripped.find((f) => f.key === ChatRight.SEND_PHOTOS).checked).toBe(true);
     });
 });

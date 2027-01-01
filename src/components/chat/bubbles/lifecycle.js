@@ -25,6 +25,7 @@ import {appSettings} from '@stores/appSettings';
 import {tryPatchMessageBubbleInPlace} from '@components/chat/bubbles/inPlaceEdit';
 import {DO_NOT_UPDATE_MESSAGE_VIEWS, GLOBAL_MIDS, ensureAdminLogResolver, getBubbleFullMid, getResolveAdminLog, makeFullMid, splitFullMid} from '@components/chat/bubbles/shared';
 import backend, {BACKEND_EVENTS} from '@backend';
+import {ChatRight} from '@backend/model';
 
 export const BubblesLifecycleMixin = {
   constructBubbles() {
@@ -214,9 +215,9 @@ export const BubblesLifecycleMixin = {
           const hadRights = this.chatInner.classList.contains('has-rights');
           const hadPlainRights = this.chat.input.canSendPlain();
           const [hasRights, hasPlainRights, canEmbedLinks] = await Promise.all([
-              this.chat.canSend('send_messages'),
-              this.chat.canSend('send_plain'),
-              this.chat.canSend('embed_links')
+              this.chat.canSend(ChatRight.SEND_MESSAGES),
+              this.chat.canSend(ChatRight.SEND_TEXT),
+              this.chat.canSend(ChatRight.EMBED_LINKS)
           ]);
           if(!middleware())
               return;

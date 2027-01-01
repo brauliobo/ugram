@@ -15,7 +15,7 @@ import {
 } from './helpers';
 import '@components/popups/confirmation.scss';
 import backend from '@backend';
-import {WebFileKind} from '@backend/model';
+import {ChatRight, WebFileKind} from '@backend/model';
 
 function isValidHttpUrl(url) {
   if(typeof url !== 'string' || !url.trim()) return false;
@@ -176,7 +176,7 @@ export function createSharingAndFilesHandlers(webApp) {
     if(Array.isArray(chat_types) && chat_types.length) {
       let chosenPeerId;
       try {
-        chosenPeerId = await showPickUser3Popup(chat_types, ['send_inline']);
+        chosenPeerId = await showPickUser3Popup(chat_types, [ChatRight.SEND_INLINE]);
       } catch{
         return;
       }

@@ -8,8 +8,16 @@ import combineParticipantBannedRights from '@appManagers/utils/chats/combinePart
 import {CHAT_LEGACY_ADMIN_RIGHTS} from '@appManagers/utils/chats/constants';
 import deepEqual from '@helpers/object/deepEqual';
 import {
+  fromTelegramRight,
+  mapRightFlagsToTelegram,
+  toTelegramBusinessBotRight,
+  toTelegramRight,
+  toTelegramRightFlag
+} from '../rights';
+import {
   AttachMenuPeerKind,
   BusinessScheduleKind,
+  ChatRight,
   EmojiGroupKind,
   EmojiStatusKind,
   PeerFullKind,
@@ -432,14 +440,14 @@ function displayGiftsButton(fullPeer) {
 
 function safeHasRights(peer, action, rights, isThread) {
   if(!peer || !peer.pFlags) return false;
-  return !!hasRights(peer, action, rights, isThread);
+  return !!hasRights(peer, toTelegramRight(action), rights, isThread);
 }
 
 function canPinMessage(peer) {
-  return peer?._ === 'user' || safeHasRights(peer, 'pin_messages');
+  return peer?._ === 'user' || safeHasRights(peer, ChatRight.PIN_MESSAGES);
 }
 
-function canSend(peer, action = 'send_messages', options = {}) {
+function canSend(peer, action = ChatRight.SEND_MESSAGES, options = {}) {
   if(isPeerRestricted(peer, options.canChangeSensitive)) return false;
   if(options.freezeAppealPeerId && options.peerId !== options.freezeAppealPeerId) return false;
   if(peer?._ === 'user') return !!canSendToUser(peer);
@@ -457,15 +465,15 @@ function canManageDirectMessages(peer, resolvePeer) {
 }
 
 function hasAdminRight(peer, right) {
-  return !!peer?.admin_rights?.pFlags?.[right];
+  return !!peer?.admin_rights?.pFlags?.[toTelegramRight(right)];
 }
 
 function hasBannedRight(peer, right) {
-  return !!peer?.banned_rights?.pFlags?.[right];
+  return !!peer?.banned_rights?.pFlags?.[toTelegramRight(right)];
 }
 
 function hasDefaultBannedRight(peer, right) {
-  return !!peer?.default_banned_rights?.pFlags?.[right];
+  return !!peer?.default_banned_rights?.pFlags?.[toTelegramRight(right)];
 }
 
 function paidMessagesStars(peer, fullPeer) {
@@ -734,7 +742,7 @@ export default Object.freeze({
   attachMenuPeerKind: (peerType) => (peerType && ATTACH_MENU_PEER_KIND_MAP[peerType._]) || AttachMenuPeerKind.UNKNOWN,
   colors: (peer) => getPeerColorsByPeer(peer),
   isColorCollectible: (color) => color?._ === 'peerColorCollectible',
-  adminRightsKeys: (rights) => (rights?.pFlags ? Object.keys(rights.pFlags) : []),
+  adminRightsKeys: (rights) => (rights?.pFlags ? Object.keys(rights.pFlags).map(fromTelegramRight) : []),
   canOpenBotAdminEditor,
   botAdminRightsForChat: getBotAdminRightsForChat,
   botExistingAdminRights: getBotExistingAdminRights,
@@ -766,7 +774,10 @@ export default Object.freeze({
     }
   },
   hasSettingFlag: (settings, key) => !!(settings?.pFlags && key && settings.pFlags[key]),
-  hasRightsFlag: (rights, flag) => !!(rights?.pFlags && flag && rights.pFlags[flag]),
+  hasRightsFlag: (rights, flag) => {
+    const tlFlag = toTelegramRightFlag(flag);
+    return !!(rights?.pFlags && tlFlag && rights.pFlags[tlFlag]);
+  },
   combineBannedRights: (chat, bannedRights) => combineParticipantBannedRights(chat, bannedRights),
   limitBotAdminRights: (chat, rights) => limitBotAdminRightsUtil(chat, rights),
   areParticipantsHidden: (chatFull) => !!chatFull?.pFlags?.participants_hidden,
@@ -775,12 +786,12 @@ export default Object.freeze({
       _: 'chatAdminRights',
       pFlags: preserveUnhandledRights && originalRights?.pFlags ? {...originalRights.pFlags} : {}
     };
-    const visible = visibleFlags ? new Set(visibleFlags) : new Set();
+    const visible = visibleFlags ? new Set(Array.from(visibleFlags, toTelegramRight)) : new Set();
     for(const flag of visible) {
       delete rights.pFlags[flag];
     }
     for(const flag of flags) {
-      rights.pFlags[flag] = true;
+      rights.pFlags[toTelegramRight(flag)] = true;
     }
     if(originalRights?.pFlags?.manage_linked_peers && !visible.has('manage_linked_peers')) {
       rights.pFlags.manage_linked_peers = true;
@@ -831,7 +842,7 @@ export default Object.freeze({
   isBoolFalse: (value) => value?._ === 'boolFalse',
   createBusinessBotRights: (flags) => ({
     _: 'businessBotRights',
-    pFlags: flags ? {...flags} : {}
+    pFlags: mapRightFlagsToTelegram(flags, toTelegramBusinessBotRight)
   }),
   appConfigLimit: (appConfig, type, isPremium) => readAppConfigLimit(appConfig, type, isPremium),
   specialKind: (peerId) => SPECIAL_PEER_KINDS.get(peerId),

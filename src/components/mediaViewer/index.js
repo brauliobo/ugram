@@ -23,6 +23,7 @@ import wrapEmojiText from '@richTextProcessor/wrapEmojiText';
 import wrapWebPageDescription from '@components/wrappers/webPageDescription';
 import Button from '@components/button';
 import onQuoteClick from '@helpers/dom/onQuoteClick';
+import {ChatRight} from '@backend/model';
 import { canCopyMediaToClipboard } from '@helpers/copyMediaToClipboard';
 import { setButtonLoader } from '@components/putPreloader';
 import copyMessageMediaWithFeedback from '@components/copyMessageMediaWithFeedback';
@@ -576,7 +577,7 @@ export default class AppMediaViewer extends AppMediaViewerBase {
             backend.peers.noForwards(message.peerId),
             isServiceMessage || noAuthor ? Promise.resolve(false) : backend.messages.canForward(message),
             isChatPhotoEdit ?
-                backend.chats.hasRights(message.peerId.toChatId(), 'change_info') :
+                backend.chats.hasRights(message.peerId.toChatId(), ChatRight.CHANGE_INFO) :
                 backend.messages.canDeleteMessage(message),
             canOpenEditor ? backend.messages.canEdit(message, 'text') : Promise.resolve(false)
         ]);

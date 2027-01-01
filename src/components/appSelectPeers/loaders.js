@@ -3,13 +3,13 @@ import filterUnique from '@helpers/array/filterUnique';
 import filterAsync from '@helpers/array/filterAsync';
 import isBackendOffline from '@helpers/isBackendOffline';
 import backend from '@backend';
-import {ParticipantsFilterKind} from '@backend/model';
+import {ChatRight, ParticipantsFilterKind} from '@backend/model';
 import {REAL_FOLDERS} from '@backend/constants';
 
 export async function filterPeerByRights(selector, peerId) {
   const peer = backend.peers.peekPeer(peerId);
   if(peerId.isUser()) {
-    return selector.chatRightsActions[0] !== 'send_plain' || backend.model.peer.canSend(peer);
+    return selector.chatRightsActions[0] !== ChatRight.SEND_TEXT || backend.model.peer.canSend(peer);
   }
   if(selector.chatRightsActions.every((action) => backend.model.peer.hasRights(peer, action))) {
     return true;

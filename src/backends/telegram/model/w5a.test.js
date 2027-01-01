@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest';
 import telegramModel from './index.js';
-import {ChatReactionsKind, NotificationSoundKind, ParticipantsFilterKind} from '@backend/model';
+import {ChatReactionsKind, ChatRight, NotificationSoundKind, ParticipantsFilterKind} from '@backend/model';
 
 describe('telegram model (W5a additions)', () => {
   it('reads and updates globalPrivacySettings immutably with exact pFlags', () => {
@@ -93,8 +93,8 @@ describe('telegram model (W5a additions)', () => {
   it('builds admin rights, participants, folders, reactions, notifications, and wallpapers', () => {
     expect(telegramModel.peer.buildAdminRights({
       chat: {_: 'channel', pFlags: {}},
-      flags: ['change_info', 'delete_messages'],
-      visibleFlags: ['change_info', 'delete_messages', 'ban_users'],
+      flags: [ChatRight.CHANGE_INFO, ChatRight.DELETE_MESSAGES],
+      visibleFlags: [ChatRight.CHANGE_INFO, ChatRight.DELETE_MESSAGES, ChatRight.BAN_USERS],
       originalRights: {_: 'chatAdminRights', pFlags: {manage_linked_peers: true, ban_users: true}}
     })).toStrictEqual({
       _: 'chatAdminRights',

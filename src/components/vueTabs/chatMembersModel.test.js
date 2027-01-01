@@ -9,6 +9,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 };
 import '@helpers/peerIdPolyfill';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ChatRight } from '@backend/model';
 import {
     createChatMembersController,
     formatChatMemberSubtitle,
@@ -82,8 +83,8 @@ describe('chat members model', () => {
         await controller.toggleParticipantsHidden(false);
         expect(services.chats.getChat).toHaveBeenCalledWith(42);
         expect(services.chats.isBroadcast).toHaveBeenCalledWith(42);
-        expect(services.chats.hasRights).toHaveBeenCalledWith(42, 'change_permissions');
-        expect(services.chats.hasRights).toHaveBeenCalledWith(42, 'add_admins');
+        expect(services.chats.hasRights).toHaveBeenCalledWith(42, ChatRight.CHANGE_PERMISSIONS);
+        expect(services.chats.hasRights).toHaveBeenCalledWith(42, ChatRight.ADD_ADMINS);
         expect(services.profile.getChannelFull).toHaveBeenCalledWith(42);
         expect(services.session.getAppConfig).toHaveBeenCalledOnce();
         expect(services.chats.toggleParticipantsHidden).toHaveBeenCalledWith(42, false);

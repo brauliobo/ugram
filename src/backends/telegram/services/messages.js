@@ -1,11 +1,12 @@
 import {createManagerService, requireTelegramProxy, subscribeTelegramMirror} from '../transport';
+import {toTelegramRight} from '../rights';
 
 export const messagesBindings = Object.freeze({
   appendChecklist: ['appMessagesManager', 'appendTodo'],
   canDeleteMessage: ['appMessagesManager', 'canDeleteMessage'],
   canEdit: ['appMessagesManager', 'canEditMessage'],
   canForward: ['appMessagesManager', 'canForward'],
-  canSend: ['appMessagesManager', 'canSendToPeer', ({peerId, threadId, action}) => [peerId, threadId, action]],
+  canSend: ['appMessagesManager', 'canSendToPeer', ({peerId, threadId, action} = {}) => [peerId, threadId, toTelegramRight(action)]],
   canEditFactCheck: ['appMessagesManager', 'canUpdateFactCheck'],
   canViewReadParticipants: ['appMessagesManager', 'canViewMessageReadParticipants'],
   cancelPending: ['appMessagesManager', 'cancelPendingMessage'],

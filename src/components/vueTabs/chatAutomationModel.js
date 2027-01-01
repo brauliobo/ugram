@@ -3,6 +3,7 @@ import deepEqual from '@helpers/object/deepEqual';
 import isSameUserId from '@helpers/isSameUserId';
 import {changeChatAutomationRecipientMode, excludeChatAutomationUserIds, getChatAutomationRecipientCategoryKeys, getChatAutomationRecipientSectionKinds, makeChatAutomationRecipientsDraft, toBusinessBotRecipients} from '@components/sidebarLeft/tabs/chatAutomationRecipients';
 import backend from '@backend';
+import {BusinessBotRight} from '@backend/model';
 
 function normalizeBusinessBotUsername(query) {
   return query.trim()
@@ -12,64 +13,64 @@ function normalizeBusinessBotUsername(query) {
     .match(/^[a-z\d_]+$/i)?.[0];
 }
 export const CHAT_AUTOMATION_RIGHT_KEYS = [
-    'reply',
-    'read_messages',
-    'delete_sent_messages',
-    'delete_received_messages',
-    'edit_name',
-    'edit_bio',
-    'edit_profile_photo',
-    'edit_username',
-    'view_gifts',
-    'sell_gifts',
-    'change_gift_settings',
-    'transfer_and_upgrade_gifts',
-    'transfer_stars',
-    'manage_stories'
+    BusinessBotRight.REPLY,
+    BusinessBotRight.READ_MESSAGES,
+    BusinessBotRight.DELETE_SENT_MESSAGES,
+    BusinessBotRight.DELETE_RECEIVED_MESSAGES,
+    BusinessBotRight.EDIT_NAME,
+    BusinessBotRight.EDIT_BIO,
+    BusinessBotRight.EDIT_PROFILE_PHOTO,
+    BusinessBotRight.EDIT_USERNAME,
+    BusinessBotRight.VIEW_GIFTS,
+    BusinessBotRight.SELL_GIFTS,
+    BusinessBotRight.CHANGE_GIFT_SETTINGS,
+    BusinessBotRight.TRANSFER_AND_UPGRADE_GIFTS,
+    BusinessBotRight.TRANSFER_STARS,
+    BusinessBotRight.MANAGE_STORIES
 ];
 export const CHAT_AUTOMATION_DEFAULT_RIGHTS = new Set([
-    'reply',
-    'read_messages',
-    'delete_sent_messages',
-    'delete_received_messages'
+    BusinessBotRight.REPLY,
+    BusinessBotRight.READ_MESSAGES,
+    BusinessBotRight.DELETE_SENT_MESSAGES,
+    BusinessBotRight.DELETE_RECEIVED_MESSAGES
 ]);
 export const CHAT_AUTOMATION_RIGHT_GROUPS = [{
         id: 'messages',
         title: 'ChatAutomation.ManageMessages',
         fixedRights: ['ChatAutomation.ReadMessages'],
         rights: [
-            { key: 'reply', title: 'ChatAutomation.Reply' },
-            { key: 'read_messages', title: 'ChatAutomation.MarkRead' },
-            { key: 'delete_sent_messages', title: 'ChatAutomation.DeleteSent' },
-            { key: 'delete_received_messages', title: 'ChatAutomation.DeleteReceived' }
+            { key: BusinessBotRight.REPLY, title: 'ChatAutomation.Reply' },
+            { key: BusinessBotRight.READ_MESSAGES, title: 'ChatAutomation.MarkRead' },
+            { key: BusinessBotRight.DELETE_SENT_MESSAGES, title: 'ChatAutomation.DeleteSent' },
+            { key: BusinessBotRight.DELETE_RECEIVED_MESSAGES, title: 'ChatAutomation.DeleteReceived' }
         ]
     }, {
         id: 'profile',
         title: 'ChatAutomation.ManageProfile',
         warning: 'ChatAutomation.UsernameWarning',
         rights: [
-            { key: 'edit_name', title: 'ChatAutomation.EditName' },
-            { key: 'edit_bio', title: 'ChatAutomation.EditBio' },
-            { key: 'edit_profile_photo', title: 'ChatAutomation.EditPhoto' },
-            { key: 'edit_username', title: 'ChatAutomation.EditUsername' }
+            { key: BusinessBotRight.EDIT_NAME, title: 'ChatAutomation.EditName' },
+            { key: BusinessBotRight.EDIT_BIO, title: 'ChatAutomation.EditBio' },
+            { key: BusinessBotRight.EDIT_PROFILE_PHOTO, title: 'ChatAutomation.EditPhoto' },
+            { key: BusinessBotRight.EDIT_USERNAME, title: 'ChatAutomation.EditUsername' }
         ]
     }, {
         id: 'gifts',
         title: 'ChatAutomation.ManageGifts',
         warning: 'ChatAutomation.GiftsAndStarsWarning',
         rights: [
-            { key: 'view_gifts', title: 'ChatAutomation.ViewGifts' },
-            { key: 'sell_gifts', title: 'ChatAutomation.SellGifts' },
-            { key: 'change_gift_settings', title: 'ChatAutomation.ChangeGiftSettings' },
-            { key: 'transfer_and_upgrade_gifts', title: 'ChatAutomation.TransferGifts' },
-            { key: 'transfer_stars', title: 'ChatAutomation.TransferStars' }
+            { key: BusinessBotRight.VIEW_GIFTS, title: 'ChatAutomation.ViewGifts' },
+            { key: BusinessBotRight.SELL_GIFTS, title: 'ChatAutomation.SellGifts' },
+            { key: BusinessBotRight.CHANGE_GIFT_SETTINGS, title: 'ChatAutomation.ChangeGiftSettings' },
+            { key: BusinessBotRight.TRANSFER_AND_UPGRADE_GIFTS, title: 'ChatAutomation.TransferGifts' },
+            { key: BusinessBotRight.TRANSFER_STARS, title: 'ChatAutomation.TransferStars' }
         ]
     }, {
         id: 'stories',
         title: 'ChatAutomation.ManageStories',
         standalone: true,
         rights: [
-            { key: 'manage_stories', title: 'ChatAutomation.ManageStories' }
+            { key: BusinessBotRight.MANAGE_STORIES, title: 'ChatAutomation.ManageStories' }
         ]
     }];
 export const CHAT_AUTOMATION_RECIPIENT_CATEGORIES = [{
@@ -101,11 +102,11 @@ function makeInitialState(connectedBot) {
     return Object.assign(Object.assign({}, makeChatAutomationRecipientsDraft(connectedBot === null || connectedBot === void 0 ? void 0 : connectedBot.recipients)), { botId: backend.model.peer.connectedBot(connectedBot)?.peerId?.toUserId(), rights: makeRights(connectedBot) });
 }
 function getWarningKey(key) {
-    if (key === 'edit_username')
+    if (key === BusinessBotRight.EDIT_USERNAME)
         return 'ChatAutomation.UsernameWarning';
-    if (key === 'transfer_stars')
+    if (key === BusinessBotRight.TRANSFER_STARS)
         return 'ChatAutomation.StarsWarning';
-    if (key === 'transfer_and_upgrade_gifts')
+    if (key === BusinessBotRight.TRANSFER_AND_UPGRADE_GIFTS)
         return 'ChatAutomation.GiftsWarning';
 }
 function getStateSnapshot(state) {

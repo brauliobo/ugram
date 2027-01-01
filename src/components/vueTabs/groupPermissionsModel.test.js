@@ -1,5 +1,6 @@
 import {describe, expect, it} from 'vitest';
 import '@helpers/peerIdPolyfill';
+import {ChatRight} from '@backend/model';
 import {createGroupPermissionsController} from '@components/vueTabs/groupPermissionsModel';
 import {mockBackend} from '@/tests/helpers/mockBackend';
 
@@ -141,7 +142,7 @@ describe('groupPermissionsModel', () => {
       restrictionKeys: ['UserRestrictionsNoSendPhotos']
     })]);
 
-    harness.controller.setField('send_plain', true);
+    harness.controller.setField(ChatRight.SEND_TEXT, true);
     harness.controller.setPaidMessageStars(5);
     harness.controller.setSlowModeSeconds(5);
     harness.controller.setBoostersUnrestrict(2);
@@ -159,13 +160,13 @@ describe('groupPermissionsModel', () => {
   it('preserves permission dependencies and disables boosters with slow mode', async() => {
     const harness = createHarness();
     await harness.controller.start();
-    harness.controller.setField('send_media', false);
+    harness.controller.setField(ChatRight.SEND_MEDIA, false);
     expect(harness.controller.getSnapshot().fields
-    .filter((field) => field.parentKey === 'send_media')
+    .filter((field) => field.parentKey === ChatRight.SEND_MEDIA)
     .every((field) => !field.checked)).toBe(true);
 
-    harness.controller.setField('embed_links', true);
-    expect(harness.controller.getSnapshot().fields.find((field) => field.key === 'send_plain').checked).toBe(true);
+    harness.controller.setField(ChatRight.EMBED_LINKS, true);
+    expect(harness.controller.getSnapshot().fields.find((field) => field.key === ChatRight.SEND_TEXT).checked).toBe(true);
     harness.controller.setSlowModeSeconds(5);
     harness.controller.setBoostersEnabled(true);
     harness.controller.setSlowModeSeconds(0);

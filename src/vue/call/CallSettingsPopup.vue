@@ -13,6 +13,7 @@ import '@components/call/settingsPopup.scss';
 import {showPickUser2Popup} from '@components/popups/pickUser';
 import shareUrlToPeers from '@components/popups/shareUrl';
 import backend, {BACKEND_EVENTS} from '@backend';
+import {ChatRight} from '@backend/model';
 const props = defineProps({
     options: {type: Object, required: true},
     onClose: {type: Function, required: true},
@@ -99,7 +100,7 @@ async function inviteMembers() {
             multiSelect: true,
             exceptSelf: true,
             titleLangKey: 'VoiceChat.Invite.InviteMembers',
-            chatRightsActions: ['send_plain']
+            chatRightsActions: [ChatRight.SEND_TEXT]
         });
         if(!userIds?.length) return;
         actionBusy.value = true;

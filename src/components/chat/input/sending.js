@@ -25,7 +25,7 @@ import PaidMessagesInterceptor, {PAYMENT_REJECTED} from '@components/chat/paidMe
 import {recordRecentHashtags} from '@components/chat/hashtagsStore';
 import {PEER_EXCEPTIONS, POSTING_NOT_ALLOWED_MAP, resetWebPageState} from '@components/chat/input/shared';
 import backend from '@backend';
-import {EntityKind, InputMediaKind} from '@backend/model';
+import {ChatRight, EntityKind, InputMediaKind} from '@backend/model';
 
 export async function showSlowModeTooltipIfNeededImpl({peerId, element, container, sendingFew, textOverflow, emoticonsDropdown: _emoticonsDropdown}) {
   if(!peerId || peerId.isUser()) {
@@ -283,7 +283,7 @@ export const sendingMethods = {
 
   async setStarsAmount(starsAmount) {
     this.inputState.set({starsAmount});
-    const params = await this.getPlaceholderParams((await this.chat?.canSend('send_plain')) || true);
+    const params = await this.getPlaceholderParams((await this.chat?.canSend(ChatRight.SEND_TEXT)) || true);
     this.updateMessageInputPlaceholder(params);
   },
 
@@ -435,7 +435,7 @@ export const sendingMethods = {
       ...pinnedEphemeralSendingParams
     };
     const isEphemeral = !!sendingParams.ephemeral;
-    const flag = document.type === 'sticker' ? 'send_stickers' : (document.type === 'gif' ? 'send_gifs' : 'send_media');
+    const flag = document.type === 'sticker' ? ChatRight.SEND_STICKERS : (document.type === 'gif' ? ChatRight.SEND_GIFS : ChatRight.SEND_MEDIA);
     if(!isEphemeral && this.chat.peerId.isAnyChat() && !(await this.chat.canSend(flag))) {
       toastNew({langPackKey: POSTING_NOT_ALLOWED_MAP[flag]});
       return false;

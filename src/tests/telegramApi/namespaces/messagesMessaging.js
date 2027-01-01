@@ -22,6 +22,7 @@ function channelParticipantView(chat, userId, me) {
       _: 'channelParticipantAdmin',
       pFlags: {...(userId === me && {self: true})},
       user_id: userId,
+      ...(userId === me && {inviter_id: inviterId}),
       promoted_by: chat.creatorId,
       date,
       admin_rights: rights,

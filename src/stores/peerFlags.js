@@ -1,4 +1,5 @@
 import backend from '@backend';
+import {ChatRight} from '@backend/model';
 import {getPeer} from '@stores/peers';
 
 export function isChannelPeer(peer) {
@@ -41,7 +42,7 @@ export function canPinMessagePeer(peer) {
   return backend.model.peer.canPinMessage(peer);
 }
 
-export function canSendFromPeer(peer, action = 'send_messages', options = {}) {
+export function canSendFromPeer(peer, action = ChatRight.SEND_MESSAGES, options = {}) {
   return backend.model.peer.canSend(peer, action, options);
 }
 

@@ -4,11 +4,11 @@ import showPickUserPopup from '@components/popups/pickUser';
 import {openCommunityUserPermissionsTab} from '@components/solidJsTabs/tabs';
 import {createSelectorForTab} from './participantsSelector';
 import backend from '@backend';
-import {ParticipantsFilterKind} from '@backend/model';
+import {ChatRight, ParticipantsFilterKind} from '@backend/model';
 
 export default async function createCommunityAdministratorsSource(options) {
   const {tab, communityId} = options;
-  const canAddAdmins = await backend.communities.hasRights(communityId, 'add_admins');
+  const canAddAdmins = await backend.communities.hasRights(communityId, ChatRight.ADD_ADMINS);
   let selector;
   return {
     canAddAdmins,

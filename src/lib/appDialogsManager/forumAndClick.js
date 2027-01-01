@@ -23,6 +23,7 @@ import {coordinateForumNavigation, getClickedRecentForumTopicId} from '@componen
 import {findDialogListElement} from '@lib/appDialogsManager/shared';
 import {getPlatformShell} from '@/ugram/platform';
 import backend from '@backend';
+import {ChatRight} from '@backend/model';
 import {FOLDER_ID_ARCHIVE} from '@backend/constants';
 
 export const forumAndClickMethods = {
@@ -346,7 +347,7 @@ export const forumAndClickMethods = {
         undefined;
       if(
         backend.model.peer.isChannel(linkedChat) &&
-        backend.model.peer.hasAdminRight(linkedChat, 'manage_direct_messages') &&
+        backend.model.peer.hasAdminRight(linkedChat, ChatRight.MANAGE_DIRECT_MESSAGES) &&
         !elem.dataset.isAllChats &&
         !lastMsgId &&
         !e.shiftKey

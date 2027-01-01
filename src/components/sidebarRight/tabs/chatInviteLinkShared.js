@@ -3,6 +3,7 @@ import lottieLoader from '@lib/lottie/lottieLoader';
 import { InviteLink } from '@components/sidebarLeft/tabs/inviteLink';
 import { isActiveInvite } from '@components/vueTabs/inviteLinkSharedModel';
 import backend from '@backend';
+import { ChatRight } from '@backend/model';
 export { isActiveInvite };
 export class ChatInviteLink extends InviteLink {
     constructor(options) {
@@ -89,7 +90,7 @@ export function getChatInviteLinksInitArgs(chatId, adminId) {
         animationData: !adminId && lottieLoader.loadAnimationFromURLManually('UtyanLinks'),
         invites: backend.invites.list({ peerId: chatId.toPeerId(true), adminPeerId: adminId }),
         invitesRevoked: backend.invites.list({ peerId: chatId.toPeerId(true), adminPeerId: adminId, revoked: true }),
-        adminsInvites: !adminId && backend.model.peer.hasRights(backend.chats.peekChat(chatId), 'change_type') && backend.invites.getAdmins(chatId.toPeerId(true)),
+        adminsInvites: !adminId && backend.model.peer.hasRights(backend.chats.peekChat(chatId), ChatRight.CHANGE_TYPE) && backend.invites.getAdmins(chatId.toPeerId(true)),
         chatFull: backend.profile.getChatFull(chatId)
     };
 }

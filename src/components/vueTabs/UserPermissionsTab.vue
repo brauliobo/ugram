@@ -16,6 +16,7 @@ import {createUserPermissionsController} from '@components/vueTabs/userPermissio
 import Row from '@/vue/common/layout/Row.vue';
 import Select from '@/vue/common/inputs/Select.vue';
 import backend from '@backend';
+import {ChatRight} from '@backend/model';
 import {BANNED_RIGHTS_UNTIL_FOREVER} from '@backend/constants';
 const props = defineProps({
     tab: {type: Object, required: true},
@@ -69,7 +70,7 @@ const isBroadcast = computed(() => {
 const adminCaptionKey = computed(() => {
     if(!snapshot.value.canEdit)
         return 'EditAdminCantEdit';
-    const addAdmins = snapshot.value.fields.find((field) => field.key === 'add_admins');
+    const addAdmins = snapshot.value.fields.find((field) => field.key === ChatRight.ADD_ADMINS);
     return (addAdmins === null || addAdmins === void 0 ? void 0 : addAdmins.checked) ? 'Channel.Admin.AdminAccess' : 'Channel.Admin.AdminRestricted';
 });
 const durationOptions = computed(() => [{

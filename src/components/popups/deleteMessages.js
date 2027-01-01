@@ -9,7 +9,7 @@ import tsNow from '@helpers/tsNow';
 import PopupDeleteMegagroupMessages from '@components/popups/deleteMegagroupMessages';
 import namedPromises from '@helpers/namedPromises';
 import backend from '@backend';
-import { MediaKind, ParticipantsFilterKind } from '@backend/model';
+import { ChatRight, MediaKind, ParticipantsFilterKind } from '@backend/model';
 export default class PopupDeleteMessages {
     constructor(peerId, mids, type, onConfirm, threadId) {
         this.peerId = peerId;
@@ -128,7 +128,7 @@ export default class PopupDeleteMessages {
             }
             else {
                 const chat = await backend.chats.getChat(peerId.toChatId());
-                const _hasRights = backend.model.peer.hasRights(chat, 'delete_messages');
+                const _hasRights = backend.model.peer.hasRights(chat, ChatRight.DELETE_MESSAGES);
                 if (backend.model.peer.isChat(chat) && !backend.model.peer.isForbidden(chat)) {
                     canRevoke = _hasRights ? canRevoke : canRevoke.filter((mid, idx) => {
                         const message = messages[idx];

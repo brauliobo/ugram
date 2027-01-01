@@ -9,6 +9,7 @@ import parseEntities from '@lib/richTextProcessor/parseEntities';
 import parseMarkdown from '@lib/richTextProcessor/parseMarkdown';
 import wrapRichText from '@lib/richTextProcessor/wrapRichText';
 import backend, {BACKEND_EVENTS} from '@backend';
+import {ChatRight} from '@backend/model';
 
 const props = defineProps({
   instance: {type: Object, required: true}
@@ -113,7 +114,7 @@ async function load() {
 async function loadPermissions() {
   if(props.instance.chatId === undefined) return;
   try {
-    canManage.value = !!await backend.chats.hasRights(props.instance.chatId, 'manage_call');
+    canManage.value = !!await backend.chats.hasRights(props.instance.chatId, ChatRight.MANAGE_CALL);
   }
   catch(error) {
     canManage.value = false;

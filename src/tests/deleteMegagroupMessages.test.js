@@ -65,6 +65,7 @@ import PopupDeleteMegagroupMessages from '@components/popups/deleteMegagroupMess
 import CheckboxFields from '@components/checkboxFields';
 import ListenerSetter from '@helpers/listenerSetter';
 import '@helpers/peerIdPolyfill';
+import { ChatRight } from '@backend/model';
 import {mockBackend} from '@/tests/helpers/mockBackend';
 const chatPeerId = 100..toPeerId(true);
 const selectedPeerId = 200..toPeerId(false);
@@ -305,7 +306,7 @@ describe('PopupDeleteMegagroupMessages moderation actions', () => {
     }));
     it('keeps only reaction-wide moderation available in a basic group', () => __awaiter(void 0, void 0, void 0, function* () {
         const getChat = vi.fn().mockResolvedValue({ _: 'chat' });
-        const hasRights = vi.fn((_chatId, right) => right === 'delete_messages');
+        const hasRights = vi.fn((_chatId, right) => right === ChatRight.DELETE_MESSAGES);
         const isPublic = vi.fn().mockResolvedValue(false);
         const getParticipant = vi.fn();
         mockBackend({
@@ -328,8 +329,8 @@ describe('PopupDeleteMegagroupMessages moderation actions', () => {
             banOrRestrict: false
         });
         expect(getChat).toHaveBeenCalledWith(chatPeerId.toChatId());
-        expect(hasRights).toHaveBeenCalledWith(chatPeerId.toChatId(), 'delete_messages');
-        expect(hasRights).toHaveBeenCalledWith(chatPeerId.toChatId(), 'ban_users');
+        expect(hasRights).toHaveBeenCalledWith(chatPeerId.toChatId(), ChatRight.DELETE_MESSAGES);
+        expect(hasRights).toHaveBeenCalledWith(chatPeerId.toChatId(), ChatRight.BAN_USERS);
         expect(isPublic).toHaveBeenCalledWith(chatPeerId.toChatId());
         expect(getParticipant).not.toHaveBeenCalled();
     }));
@@ -434,7 +435,7 @@ describe('PopupDeleteMegagroupMessages moderation actions', () => {
             communityChatsCount: 3
         });
         expect(getPeerLinkedCommunityId).toHaveBeenCalledWith(chatPeerId);
-        expect(hasRights).toHaveBeenCalledWith(communityId, 'ban_users');
+        expect(hasRights).toHaveBeenCalledWith(communityId, ChatRight.BAN_USERS);
         const getParticipantJoinedChats = vi.fn().mockResolvedValue({
             _: 'communities.participantJoinedChats',
             creator_chat_ids: [],

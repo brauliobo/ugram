@@ -1,4 +1,5 @@
 import {createManagerService, requireTelegramProxy} from '../transport';
+import {toTelegramRight} from '../rights';
 
 export const chatsBindings = Object.freeze({
   addChatUser: ['appChatsManager', 'addChatUser'],
@@ -23,7 +24,7 @@ export const chatsBindings = Object.freeze({
   getNextOwnerOnLeave: ['appChatsManager', 'getFutureChatCreatorAfterLeave', (peerId) => [peerId.toChatId()]],
   getStarsAmount: ['appChatsManager', 'getStarsAmount'],
   hasChat: ['appChatsManager', 'hasChat'],
-  hasRights: ['appChatsManager', 'hasRights'],
+  hasRights: ['appChatsManager', 'hasRights', (chatId, action, ...rest) => [chatId, toTelegramRight(action), ...rest]],
   inviteToChannel: ['appChatsManager', 'inviteToChannel'],
   isBroadcast: ['appChatsManager', 'isBroadcast'],
   isChannel: ['appChatsManager', 'isChannel'],

@@ -7,6 +7,7 @@ import {isBannedParticipant} from '@appManagers/utils/chats/isBannedParticipant'
 import {isParticipantAdmin, isParticipantCreator} from '@appManagers/utils/chats/isParticipantAdmin';
 import removeChatBannedRightsFromParticipant from '@appManagers/utils/chats/removeChatBannedRightsFromParticipant';
 import {chatPeerId, userPeerId} from './values';
+import {mapRightFlagsFromTelegram, toTelegramRight} from '../rights';
 
 const ADMIN_LOG_ACTION_MAP = Object.freeze({
   channelAdminLogEventActionChangeAbout: AdminLogActionKind.CHANGE_ABOUT,
@@ -136,9 +137,9 @@ export default Object.freeze({
     date
   }),
   removeChatBannedRights: (channel, rights) => (channel && rights ? removeChatBannedRightsFromParticipant(channel, rights) : rights),
-  rightsFlags: (rights) => rights?.pFlags || undefined,
+  rightsFlags: (rights) => mapRightFlagsFromTelegram(rights?.pFlags),
   combineBannedRights: (chat, rights) => combineParticipantBannedRights(chat, rights),
-  hasRightFlag: (rights, key) => !!rights?.pFlags?.[key],
+  hasRightFlag: (rights, key) => !!rights?.pFlags?.[toTelegramRight(key)],
   createBanned: ({userId, kickedBy, date}) => ({
     _: 'channelParticipantBanned',
     pFlags: {left: true},

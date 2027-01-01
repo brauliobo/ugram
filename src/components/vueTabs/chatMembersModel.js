@@ -1,6 +1,6 @@
 import {formatDate} from '@helpers/date';
 import backend from '@backend';
-import {ParticipantRole} from '@backend/model';
+import {ChatRight, ParticipantRole} from '@backend/model';
 
 export function getChatMemberRoleBadge(participant, t) {
     if(!participant) return '';
@@ -55,10 +55,10 @@ export function getChatMembersState(chat, isBroadcast, channelFull, hiddenMember
     const participantsCount = backend.model.peer.reportedParticipantsCount(chat);
     return {
         titleKey: isBroadcast ? 'PeerInfo.Subscribers' : 'GroupMembers',
-        canAddMembers: backend.model.peer.hasRights(chat, 'invite_users'),
+        canAddMembers: backend.model.peer.hasRights(chat, ChatRight.INVITE_USERS),
         canHideMembers: !isBroadcast &&
             participantsCount >= hiddenMembersGroupSizeMin &&
-            backend.model.peer.hasRights(chat, 'just_admin'),
+            backend.model.peer.hasRights(chat, ChatRight.JUST_ADMIN),
         participantsHidden: backend.model.peer.areParticipantsHidden(channelFull),
         canChangePermissions: !!rights.canChangePermissions,
         canManageAdmins: !!rights.canManageAdmins,
@@ -80,8 +80,8 @@ export function createChatMembersController(options) {
                 const channelFull = await Promise.resolve(backend.profile.getChannelFull(options.chatId)).catch(() => undefined);
                 const [appConfig, canChangePermissions, canManageAdmins] = await Promise.all([
                     backend.session.getAppConfig(),
-                    backend.chats.hasRights(options.chatId, 'change_permissions'),
-                    backend.chats.hasRights(options.chatId, 'add_admins')
+                    backend.chats.hasRights(options.chatId, ChatRight.CHANGE_PERMISSIONS),
+                    backend.chats.hasRights(options.chatId, ChatRight.ADD_ADMINS)
                 ]);
                 if (disposed)
                     return;

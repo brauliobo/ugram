@@ -5,28 +5,28 @@ import {
   takeOutBannedRights
 } from '@components/vueTabs/userPermissionsModel';
 import backend from '@backend';
-import {ParticipantsFilterKind} from '@backend/model';
+import {ChatRight, ParticipantsFilterKind} from '@backend/model';
 
 const SLOW_MODE_VALUES = [0, 5, 10, 30, 60, 300, 900, 3600];
 const BOOSTER_VALUES = [1, 2, 3, 4, 5];
 const EXCEPTIONS_PAGE_SIZE = 50;
 
 const EXCEPTION_TEXTS = {
-  send_plain: 'UserRestrictionsNoSend',
-  send_media: 'UserRestrictionsNoSendMedia',
-  send_photos: 'UserRestrictionsNoSendPhotos',
-  send_videos: 'UserRestrictionsNoSendVideos',
-  send_stickers: 'UserRestrictionsNoSendStickers',
-  send_audios: 'UserRestrictionsNoSendMusic',
-  send_docs: 'UserRestrictionsNoSendDocs',
-  send_voices: 'UserRestrictionsNoSendVoice',
-  send_roundvideos: 'UserRestrictionsNoSendRound',
-  embed_links: 'UserRestrictionsNoEmbedLinks',
-  send_polls: 'UserRestrictionsNoSendPolls',
-  invite_users: 'UserRestrictionsNoInviteUsers',
-  pin_messages: 'UserRestrictionsNoPinMessages',
-  manage_topics: 'UserRestrictionsNoChangeInfo',
-  change_info: 'UserRestrictionsNoChangeInfo'
+  [ChatRight.SEND_TEXT]: 'UserRestrictionsNoSend',
+  [ChatRight.SEND_MEDIA]: 'UserRestrictionsNoSendMedia',
+  [ChatRight.SEND_PHOTOS]: 'UserRestrictionsNoSendPhotos',
+  [ChatRight.SEND_VIDEOS]: 'UserRestrictionsNoSendVideos',
+  [ChatRight.SEND_STICKERS]: 'UserRestrictionsNoSendStickers',
+  [ChatRight.SEND_AUDIOS]: 'UserRestrictionsNoSendMusic',
+  [ChatRight.SEND_DOCUMENTS]: 'UserRestrictionsNoSendDocs',
+  [ChatRight.SEND_VOICES]: 'UserRestrictionsNoSendVoice',
+  [ChatRight.SEND_ROUND_VIDEOS]: 'UserRestrictionsNoSendRound',
+  [ChatRight.EMBED_LINKS]: 'UserRestrictionsNoEmbedLinks',
+  [ChatRight.SEND_POLLS]: 'UserRestrictionsNoSendPolls',
+  [ChatRight.INVITE_USERS]: 'UserRestrictionsNoInviteUsers',
+  [ChatRight.PIN_MESSAGES]: 'UserRestrictionsNoPinMessages',
+  [ChatRight.MANAGE_TOPICS]: 'UserRestrictionsNoChangeInfo',
+  [ChatRight.CHANGE_INFO]: 'UserRestrictionsNoChangeInfo'
 };
 
 const emptySnapshot = (chatId) => ({
@@ -88,11 +88,11 @@ function setPermissionField(fields, key, checked) {
     }
   }
 
-  if(key === 'send_plain' && !checked) {
-    const embedLinks = fields.find((item) => item.key === 'embed_links');
+  if(key === ChatRight.SEND_TEXT && !checked) {
+    const embedLinks = fields.find((item) => item.key === ChatRight.EMBED_LINKS);
     if(embedLinks && !embedLinks.disabled) embedLinks.checked = false;
-  } else if(key === 'embed_links' && checked) {
-    const sendPlain = fields.find((item) => item.key === 'send_plain');
+  } else if(key === ChatRight.EMBED_LINKS && checked) {
+    const sendPlain = fields.find((item) => item.key === ChatRight.SEND_TEXT);
     if(sendPlain && !sendPlain.disabled) sendPlain.checked = true;
   }
 

@@ -1,4 +1,5 @@
 import {describe, expect, it} from 'vitest';
+import {ChatRight} from '@backend/model';
 import telegramModel from './index.js';
 
 describe('telegram model W5b additions', () => {
@@ -81,25 +82,28 @@ describe('telegram model W5b additions', () => {
   it('supports participant rights round-trip and sidebarRight model helpers', () => {
     const bannedRights = telegramModel.input.chatBannedRights({
       untilDate: 0,
-      flags: {send_plain: true, manage_linked_peers: true}
+      flags: {[ChatRight.SEND_TEXT]: true, [ChatRight.MANAGE_LINKED_PEERS]: true}
     });
     expect(bannedRights).toEqual({
       _: 'chatBannedRights',
       until_date: 0,
       pFlags: {send_plain: true, manage_linked_peers: true}
     });
-    expect(telegramModel.participant.hasRightFlag(bannedRights, 'send_plain')).toBe(true);
-    expect(telegramModel.participant.hasRightFlag(bannedRights, 'pin_messages')).toBe(false);
+    expect(telegramModel.participant.hasRightFlag(bannedRights, ChatRight.SEND_TEXT)).toBe(true);
+    expect(telegramModel.participant.hasRightFlag(bannedRights, ChatRight.PIN_MESSAGES)).toBe(false);
 
     const adminRights = telegramModel.input.chatAdminRights({
-      change_info: true,
-      other: true
+      [ChatRight.CHANGE_INFO]: true,
+      [ChatRight.OTHER]: true
     });
     expect(adminRights).toEqual({
       _: 'chatAdminRights',
       pFlags: {change_info: true, other: true}
     });
-    expect(telegramModel.participant.rightsFlags(adminRights)).toEqual({change_info: true, other: true});
+    expect(telegramModel.participant.rightsFlags(adminRights)).toEqual({
+      [ChatRight.CHANGE_INFO]: true,
+      [ChatRight.OTHER]: true
+    });
 
     const banned = telegramModel.participant.createBanned({userId: 5, kickedBy: 1, date: 100});
     expect(telegramModel.participant.isBanned(banned)).toBe(true);

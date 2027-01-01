@@ -43,8 +43,8 @@ describe('group call UI remainder contracts', () => {
     const popup = read('src/vue/call/GroupCallPopup.vue');
     const chat = read('src/vue/call/GroupCallChat.vue');
 
-    expect(popup).toContain("hasRights(props.instance.chatId, 'manage_call')");
-    expect(popup).toContain("hasRights(props.instance.chatId, 'ban_users')");
+    expect(popup).toContain('hasRights(props.instance.chatId, ChatRight.MANAGE_CALL)');
+    expect(popup).toContain('hasRights(props.instance.chatId, ChatRight.BAN_USERS)');
     expect(popup).toContain('backend.chats.kickFromChat');
     expect(popup).toContain('backend.users.toggleBlock');
     expect(popup).toContain('descriptionLangArgs: [peerTitle]');

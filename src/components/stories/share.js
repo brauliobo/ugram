@@ -3,7 +3,7 @@ import rootScope from '../../lib/rootScope';
 import PaidMessagesInterceptor, { PAYMENT_REJECTED } from '../chat/paidMessagesInterceptor';
 import { showSharingPickerPopup } from '../popups/pickUser';
 import backend from '@backend';
-import {InputMediaKind} from '@backend/model';
+import {ChatRight, InputMediaKind} from '@backend/model';
 export function handleShareStory(options) {
     showSharingPickerPopup({
         onSelect: async (chosen) => {
@@ -26,7 +26,7 @@ export function handleShareStory(options) {
             });
             (_a = options.onSend) === null || _a === void 0 ? void 0 : _a.call(options, peerId);
         },
-        chatRightsActions: ['send_media'],
+        chatRightsActions: [ChatRight.SEND_MEDIA],
         onCloseAfterTimeout: options.onClose
     });
 }

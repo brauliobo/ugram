@@ -4,7 +4,7 @@ import appImManager from '@lib/appImManager';
 import { openUserPermissionsTab } from '@components/solidJsTabs/tabs';
 import { handleMissingInvitees } from '@components/addChatUsers';
 import backend from '@backend';
-import {ParticipantRole} from '@backend/model';
+import {ChatRight, ParticipantRole} from '@backend/model';
 export default function createParticipantContextMenu(options) {
     const { listenTo, appendTo, onOpen, onClose, slider, chatId, participants, middleware, bannedParticipantAdapter } = options;
     let target, participant, participantPeerId, chat, isBroadcast, isBanned, canChangePermissions, canManageAdmins;
@@ -110,8 +110,8 @@ export default function createParticipantContextMenu(options) {
                 [chat, isBroadcast, canChangePermissions, canManageAdmins] = await Promise.all([
                     backend.chats.getChat(chatId),
                     backend.chats.isBroadcast(chatId),
-                    backend.chats.hasRights(chatId, 'change_permissions'),
-                    backend.chats.hasRights(chatId, 'change_permissions')
+                    backend.chats.hasRights(chatId, ChatRight.CHANGE_PERMISSIONS),
+                    backend.chats.hasRights(chatId, ChatRight.CHANGE_PERMISSIONS)
                 ]);
             }
             target.classList.add('menu-open');

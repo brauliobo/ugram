@@ -4,7 +4,7 @@ import showPickUserPopup from '@components/popups/pickUser';
 import { openUserPermissionsTab } from '@components/solidJsTabs/tabs';
 import { createSelectorForParticipants } from './participantsSelector';
 import backend from '@backend';
-import {ParticipantsFilterKind} from '@backend/model';
+import {ChatRight, ParticipantsFilterKind} from '@backend/model';
 export default async function createChatAdministratorsSource(options) {
         var _a;
         const { tab, chatId, middleware } = options;
@@ -18,10 +18,10 @@ export default async function createChatAdministratorsSource(options) {
         const canSeeAntiSpam = !isBroadcast &&
             backend.model.peer.reportedParticipantsCount(chat) >= appConfig.telegram_antispam_group_size_min;
         return {
-            canAddAdmins: backend.model.peer.hasRights(chat, 'add_admins'),
+            canAddAdmins: backend.model.peer.hasRights(chat, ChatRight.ADD_ADMINS),
             antiSpam: canSeeAntiSpam ? {
                 checked: backend.model.peer.isAntispam(chatFull),
-                disabled: !backend.model.peer.hasRights(chat, 'delete_messages'),
+                disabled: !backend.model.peer.hasRights(chat, ChatRight.DELETE_MESSAGES),
                 toggle: (checked) => handleChannelsTooMuch(() => {
                     return backend.chats.setAntiSpam(chatId.toPeerId(true), checked);
                 })

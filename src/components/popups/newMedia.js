@@ -62,6 +62,7 @@ import {
 } from '@components/popups/newMedia/attachments';
 import '@components/popups/mediaAttacher.scss';
 import backend from '@backend';
+import {ChatRight} from '@backend/model';
 import {SEND_WHEN_ONLINE_TIMESTAMP} from '@backend/constants';
 
 let currentPopup;
@@ -202,11 +203,11 @@ export default class PopupNewMedia extends PopupElement {
 
   static async canSend({peerId, onlyVisible, threadId}) {
     const actions = [
-      'send_photos',
-      'send_videos',
-      'send_docs',
-      'send_audios',
-      'send_gifs'
+      ChatRight.SEND_PHOTOS,
+      ChatRight.SEND_VIDEOS,
+      ChatRight.SEND_DOCUMENTS,
+      ChatRight.SEND_AUDIOS,
+      ChatRight.SEND_GIFS
     ];
     const actionsPromises = actions.map((action) => {
       return peerId.isAnyChat() && !onlyVisible ?

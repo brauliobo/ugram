@@ -11,6 +11,7 @@ import {createGroupCallController} from '@components/groupCall/controller';
 import {GROUP_CALL_MICROPHONE_BUTTON_STATE} from '@components/groupCall/model';
 import IS_SCREEN_SHARING_SUPPORTED from '@environment/screenSharingSupport';
 import backend, {BACKEND_EVENTS} from '@backend';
+import {ChatRight} from '@backend/model';
 
 const props = defineProps({
   avatarControllerFactory: {type: Function, required: false},
@@ -138,8 +139,8 @@ onMounted(() => {
   lifecycle.onDispose(backend.events.on(BACKEND_EVENTS.GROUP_CALL_UPDATE, onGroupCallUpdate));
   if(props.instance.chatId !== undefined) {
     void Promise.all([
-      backend.chats.hasRights(props.instance.chatId, 'manage_call'),
-      backend.chats.hasRights(props.instance.chatId, 'ban_users')
+      backend.chats.hasRights(props.instance.chatId, ChatRight.MANAGE_CALL),
+      backend.chats.hasRights(props.instance.chatId, ChatRight.BAN_USERS)
     ])
       .then(([manage, ban]) => {
         canManage.value = !!manage;

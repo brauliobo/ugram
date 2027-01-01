@@ -4,6 +4,7 @@ import {getDialog, getDialogAccessor} from '@stores/dialogs';
 import {getPeer, getPeerAccessor} from '@stores/peers';
 import {getCachedGlobalPrivacy, getCachedPeerSettings, getCachedScheduledMessages, getGlobalPrivacyAccessor, getPeerSettingsAccessor, getScheduledMessagesAccessor} from '@stores/chatQueries';
 import backend from '@backend';
+import {ChatRight} from '@backend/model';
 
 function readAppConfig(getAppConfig) {
   const appConfig = getAppConfig();
@@ -34,8 +35,8 @@ export function readChatChromeSnapshot(peerId, dependencies = {}) {
     appConfig,
     autoDeletePeriod: backend.model.dialog.autoDeletePeriod(dialog) ?? backend.model.peer.autoDeletePeriod(fullPeer),
     canManageDirectMessages: canManageDirectMessagesFromPeer(peer, getPeerValue),
-    canSend: peer ? canSendFromPeer(peer, 'send_messages', sendOptions) : true,
-    canSendPlain: peer ? canSendFromPeer(peer, 'send_plain', sendOptions) : true,
+    canSend: peer ? canSendFromPeer(peer, ChatRight.SEND_MESSAGES, sendOptions) : true,
+    canSendPlain: peer ? canSendFromPeer(peer, ChatRight.SEND_TEXT, sendOptions) : true,
     dialog,
     fullPeer,
     globalPrivacy: getPrivacy(),

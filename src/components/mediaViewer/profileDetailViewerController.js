@@ -4,7 +4,7 @@ import {formatSystemTimestamp} from '@helpers/date/systemDateTime';
 import {pinObjectURL} from '@helpers/objectUrl';
 import {getPlatformShell} from '@/ugram/platform';
 import backend from '@backend';
-import {PhotoSizeKind, SearchFilterKind} from '@backend/model';
+import {ChatRight, PhotoSizeKind, SearchFilterKind} from '@backend/model';
 
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 4;
@@ -271,7 +271,7 @@ export function createProfileDetailViewerController(options = {}, dependencies =
     }
     if(!isUserPeerId(options.peerId)) {
       try {
-        return !!(await backend.chats.hasRights(toChatId(options.peerId), 'change_info'));
+        return !!(await backend.chats.hasRights(toChatId(options.peerId), ChatRight.CHANGE_INFO));
       } catch{
         return false;
       }

@@ -14,7 +14,7 @@ import formatNumber from '@helpers/number/formatNumber';
 import namedPromises from '@helpers/namedPromises';
 import {avatarNew} from '@components/avatarNew';
 import backend from '@backend';
-import {ContactRequirementKind} from '@backend/model';
+import {ContactRequirementKind, SEND_CHAT_RIGHTS} from '@backend/model';
 
 export function processEmptySearchPlaceholder(selector) {
   const length = selector.list.childElementCount;
@@ -67,7 +67,7 @@ export function processEmptySearchPlaceholder(selector) {
 }
 
 export function decorateContactRequirements(selector, peerIds) {
-  if(!selector.chatRightsActions?.some((action) => action.startsWith('send_'))) {
+  if(!selector.chatRightsActions?.some((action) => SEND_CHAT_RIGHTS.has(action))) {
     return;
   }
   Promise.all(peerIds.map(async(peerId) => {

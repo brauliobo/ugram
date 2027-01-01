@@ -6,6 +6,7 @@ import AppMediaViewerBase from '@components/mediaViewer/base';
 import confirmationPopup from '@components/confirmationPopup';
 import { i18n } from '@lib/langPack';
 import backend from '@backend';
+import {ChatRight} from '@backend/model';
 export default class AppMediaViewerAvatar extends AppMediaViewerBase {
     constructor(peerId, fallbackPhotoId) {
         super(new AvatarListLoader({ peerId, fallbackPhotoId }), ['delete']);
@@ -88,7 +89,7 @@ export default class AppMediaViewerAvatar extends AppMediaViewerBase {
             if (this.peerId === backend.session.peekMyId())
                 return true;
             if (this.peerId.isAnyChat()) {
-                return backend.chats.hasRights(this.peerId.toChatId(), 'change_info');
+                return backend.chats.hasRights(this.peerId.toChatId(), ChatRight.CHANGE_INFO);
             }
             return false;
     }

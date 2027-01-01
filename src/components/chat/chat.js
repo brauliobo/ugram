@@ -29,7 +29,7 @@ import {backgroundMethods} from '@components/chat/chat/backgrounds';
 import {initMethods} from '@components/chat/chat/init';
 import {actionMethods} from '@components/chat/chat/actions';
 import backend from '@backend';
-import {SpecialPeerKind} from '@backend/model';
+import {ChatRight, SpecialPeerKind} from '@backend/model';
 import {NULL_PEER_ID} from '@backend/constants';
 import uiEvents, {UI_EVENTS} from '@/ui/uiEvents';
 
@@ -63,7 +63,7 @@ export default class Chat extends EventListenerBase {
         chat: backend.chats.getChat(this.peerId.toChatId()),
         isMonoforum: backend.chats.isMonoforum(this.peerId.toChatId())
       });
-      return !isMonoforum && backend.model.peer.hasRights(chat, 'change_info');
+      return !isMonoforum && backend.model.peer.hasRights(chat, ChatRight.CHANGE_INFO);
     };
     this.log = logger('CHAT', LogTypes.Log | LogTypes.Warn | LogTypes.Debug | LogTypes.Error);
     this.log.warn('constructor');
@@ -243,7 +243,7 @@ export default class Chat extends EventListenerBase {
     this.isBot = snapshot.isBot;
     this.isForum = backend.peers.peekIsForum(peerId);
     this.isAllMessagesForum = this.isForum && !this.threadId;
-    this.isAnonymousSending = backend.model.peer.hasAdminRight(peer, 'anonymous');
+    this.isAnonymousSending = backend.model.peer.hasAdminRight(peer, ChatRight.ANONYMOUS);
     this.isUserBlocked = snapshot.isUserBlocked;
     this.isPremiumRequired = snapshot.isPremiumRequired;
     this.isMonoforum = snapshot.isMonoforum;
@@ -535,7 +535,7 @@ export default class Chat extends EventListenerBase {
     this.searchSignal(options);
   }
 
-  canSend(action = 'send_messages') {
+  canSend(action = ChatRight.SEND_MESSAGES) {
     if(isVerificationBot(this.peerId)) {
       return false;
     }

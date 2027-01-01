@@ -7,7 +7,7 @@ import createParticipantContextMenu from '@helpers/dom/createParticipantContextM
 import {createSelectorForTab} from './participantsSelector';
 import {isRemovedParticipant} from './removedUsersSource';
 import backend from '@backend';
-import {ParticipantsFilterKind} from '@backend/model';
+import {ChatRight, ParticipantsFilterKind} from '@backend/model';
 
 const makeRemovedParticipant = (participantId) => backend.model.participant.createBanned({
   userId: participantId.toUserId(),
@@ -16,7 +16,7 @@ const makeRemovedParticipant = (participantId) => backend.model.participant.crea
 });
 export default async function createCommunityRemovedUsersSource(options) {
         const { tab, communityId, middleware } = options;
-        const canChangePermissions = await backend.communities.hasRights(communityId, 'ban_users');
+        const canChangePermissions = await backend.communities.hasRights(communityId, ChatRight.BAN_USERS);
         let selector;
         let working = false;
         const syncParticipant = async(participantId, participant) => {
@@ -134,7 +134,7 @@ export default async function createCommunityRemovedUsersSource(options) {
                     participants: currentSelector.participants,
                     middleware,
                     bannedParticipantAdapter: {
-                        hasRights: () => backend.communities.hasRights(communityId, 'ban_users'),
+                        hasRights: () => backend.communities.hasRights(communityId, ChatRight.BAN_USERS),
                         unban: unbanParticipant
                     }
                 });

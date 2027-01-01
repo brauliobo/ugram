@@ -33,6 +33,7 @@ import findUpAttribute from '@helpers/dom/findUpAttribute';
 import findUpClassName from '@helpers/dom/findUpClassName';
 import findUpTag from '@helpers/dom/findUpTag';
 import onQuoteClick from '@helpers/dom/onQuoteClick';
+import {ChatRight} from '@backend/model';
 import mediaSizes from '@helpers/mediaSizes';
 import noop from '@helpers/noop';
 import overlayCounter from '@helpers/overlayCounter';
@@ -300,7 +301,7 @@ export const BubblesInteractionsMixin = {
             if(bubble &&
                 bubble.dataset.dice &&
                 attachmentDiv) {
-                const canSend = await this.chat.canSend('send_stickers');
+                const canSend = await this.chat.canSend(ChatRight.SEND_STICKERS);
                 const emoticon = bubble.dataset.dice;
                 setTimeout(() => {
                     const {close} = showTooltip({

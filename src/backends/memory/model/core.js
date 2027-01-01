@@ -6,6 +6,7 @@ import createHistoryStorage from '@appManagers/utils/messages/createHistoryStora
 import getHistoryStorageKey, {getHistoryStorageType} from '@appManagers/utils/messages/getHistoryStorageKey';
 import {
   AuthStateKind,
+  ChatRight,
   DialogKind,
   DocumentKind,
   EntityKind,
@@ -19,6 +20,7 @@ import {
   PeerRefKind,
   PhotoSizeKind,
   ReplyHeaderKind,
+  SEND_CHAT_RIGHTS,
   TypingActionKind
 } from '@backend/model/kinds.js';
 import {ReplyTargetKind, SearchFilterKind} from '@backend/model/input.js';
@@ -113,7 +115,7 @@ export const memoryPeerModel = Object.freeze({
   isUnavailable: (peer) => Boolean(peer) &&
     (peer.entityType === MEMORY_ENTITY_TYPES.EMPTY_PEER || isDeleted(peer) || isForbidden(peer)),
   canSend,
-  hasRights: (peer, action = 'send_messages') => action.startsWith('send_') && canSend(peer),
+  hasRights: (peer, action = ChatRight.SEND_MESSAGES) => SEND_CHAT_RIGHTS.has(action) && canSend(peer),
   canViewParticipants: (full) => Boolean(full?.flags?.canViewParticipants),
   canClearHistory: (peer) => Boolean(peer && !isForbidden(peer)),
   hasSettingFlag: (settings, key) => Boolean(settings?.flags?.[key]),

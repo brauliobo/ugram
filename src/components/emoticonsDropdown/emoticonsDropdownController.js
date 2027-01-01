@@ -1,4 +1,6 @@
-export const EMOTICONS_RIGHTS = ['send_gifs', 'send_stickers'];
+import {ChatRight} from '@backend/model';
+
+export const EMOTICONS_RIGHTS = [ChatRight.SEND_GIFS, ChatRight.SEND_STICKERS];
 export const EMOJI_TEXT_COLOR = 'primary-text-color';
 
 export class EmoticonsDropdownController {
@@ -13,8 +15,8 @@ export class EmoticonsDropdownController {
       hideEmojiTab: false,
       lifecycle: 'closed',
       rights: {
-        send_gifs: isStandalone || undefined,
-        send_stickers: isStandalone || undefined
+        [ChatRight.SEND_GIFS]: isStandalone || undefined,
+        [ChatRight.SEND_STICKERS]: isStandalone || undefined
       },
       searchVisible: true,
       stickersTabId: undefined,
@@ -72,8 +74,8 @@ export class EmoticonsDropdownController {
   }
 
   getActionForTab(id) {
-    if(id === this.snapshot.stickersTabId) return 'send_stickers';
-    if(id === this.snapshot.gifsTabId) return 'send_gifs';
+    if(id === this.snapshot.stickersTabId) return ChatRight.SEND_STICKERS;
+    if(id === this.snapshot.gifsTabId) return ChatRight.SEND_GIFS;
   }
 
   requestTab(id, animate = true) {
@@ -105,7 +107,7 @@ export class EmoticonsDropdownController {
   reconcileRights() {
     if(this.snapshot.activeTabId !== -1 &&
       this.snapshot.activeTabId !== this.snapshot.emojiTabId &&
-      (!this.snapshot.rights.send_stickers || !this.snapshot.rights.send_gifs)) {
+      (!this.snapshot.rights[ChatRight.SEND_STICKERS] || !this.snapshot.rights[ChatRight.SEND_GIFS])) {
       this.requestTab(this.snapshot.emojiTabId, false);
     }
   }

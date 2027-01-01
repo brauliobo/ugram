@@ -21,16 +21,16 @@ import {
   recordRecentForwardTargets
 } from '@components/popups/recentForwardLists';
 import backend from '@backend';
-import {PeerStatusKind} from '@backend/model';
+import {ChatRight, PeerStatusKind} from '@backend/model';
 import {SEND_WHEN_ONLINE_TIMESTAMP} from '@backend/constants';
 
 const MEDIA_TYPE_TO_RIGHT = {
-  audio: 'send_audios',
-  gif: 'send_gifs',
-  round: 'send_roundvideos',
-  sticker: 'send_stickers',
-  voice: 'send_voices',
-  video: 'send_videos'
+  audio: ChatRight.SEND_AUDIOS,
+  gif: ChatRight.SEND_GIFS,
+  round: ChatRight.SEND_ROUND_VIDEOS,
+  sticker: ChatRight.SEND_STICKERS,
+  voice: ChatRight.SEND_VOICES,
+  video: ChatRight.SEND_VIDEOS
 };
 
 async function resolveChatRightsActions(peerIdMids) {
@@ -48,15 +48,15 @@ async function resolveChatRightsActions(peerIdMids) {
     const media = backend.model.message.media(message);
     let action;
     if(!media) {
-      action = message.viaBotId ? 'send_inline' : 'send_plain';
+      action = message.viaBotId ? ChatRight.SEND_INLINE : ChatRight.SEND_TEXT;
     } else if(backend.model.media.isWebPage(media)) {
-      action = 'embed_links';
+      action = ChatRight.EMBED_LINKS;
     } else if(backend.model.media.isPhoto(media)) {
-      action = 'send_photos';
+      action = ChatRight.SEND_PHOTOS;
     } else if(backend.model.media.isGame(media)) {
-      action = 'send_games';
+      action = ChatRight.SEND_GAMES;
     } else {
-      action = MEDIA_TYPE_TO_RIGHT[media.type] || 'send_docs';
+      action = MEDIA_TYPE_TO_RIGHT[media.type] || ChatRight.SEND_DOCUMENTS;
     }
     if(action) actions.add(action);
   }
@@ -67,7 +67,7 @@ async function resolveChatRightsActions(peerIdMids) {
 export default async function showForwardPopup(peerIdMids, _onSelect, noTopics, onClose) {
   const chatRightsActions = peerIdMids ? await resolveChatRightsActions(peerIdMids) : [];
   if(!chatRightsActions.length) {
-    chatRightsActions.push('send_plain');
+    chatRightsActions.push(ChatRight.SEND_TEXT);
   }
 
   let canCopyLink = false;
