@@ -8,9 +8,6 @@
   "e2e/aiEditorVue.spec.js": {
     "location": 1
   },
-  "e2e/authenticatedStickersAndEmoji.spec.js": {
-    "location": 1
-  },
   "e2e/authenticatedUgramSettings.spec.js": {
     "location": 1
   },
@@ -41,29 +38,10 @@
   "e2e/editContactVue.spec.js": {
     "location": 1
   },
-  "e2e/emoticonsDropdownVue.spec.js": {
-    "location": 1
-  },
   "e2e/groupStickersVue.spec.js": {
     "location": 1
   },
   "e2e/inputFieldMessageAiVue.spec.js": {
-    "location": 1
-  },
-  "e2e/lottieColorReplacements.spec.js": {
-    "location": 1,
-    "sourceText": 1,
-    "timer": 1
-  },
-  "e2e/lottieFailure.spec.js": {
-    "location": 1,
-    "timer": 4
-  },
-  "e2e/lottieNoBlink.spec.js": {
-    "location": 1,
-    "timer": 2
-  },
-  "e2e/lottieRender.spec.js": {
     "location": 1
   },
   "e2e/newChannelVue.spec.js": {
@@ -93,21 +71,11 @@
   "e2e/sidebarLockButtonVue.spec.js": {
     "location": 1
   },
-  "e2e/stickersAndEmojiVue.spec.js": {
-    "location": 1
-  },
-  "e2e/stickersVue.spec.js": {
-    "location": 1
-  },
   "e2e/twoFactorAuthVue.spec.js": {
     "location": 1
   },
   "e2e/ugramSettingsHarness.spec.js": {
     "location": 1
-  },
-  "e2e/videoRecordingPanelVue.spec.js": {
-    "location": 1,
-    "timer": 1
   },
   "scripts/electron-dev.test.mjs": {
     "location": 1
@@ -178,9 +146,6 @@
     "location": 1,
     "moduleMock": 1
   },
-  "src/components/chat/recording/videoRecordingPanel.test.js": {
-    "location": 1
-  },
   "src/components/chat/requestHistoryPaint.test.js": {
     "location": 1
   },
@@ -191,12 +156,6 @@
     "location": 1
   },
   "src/components/dotRendererLifecycle.test.js": {
-    "location": 1
-  },
-  "src/components/emoticonsDropdown/emoticonsDropdownController.test.js": {
-    "location": 1
-  },
-  "src/components/emoticonsDropdown/emoticonsSearchController.test.js": {
     "location": 1
   },
   "src/components/mediaEditor/canvas/sceneController.test.js": {
@@ -265,9 +224,6 @@
     "location": 1,
     "sourceText": 6
   },
-  "src/components/sidebarRight/tabs/emoticonsSearchRoutes.test.js": {
-    "location": 1
-  },
   "src/components/vueTabs/CreationAvatarEditor.test.js": {
     "location": 1
   },
@@ -317,9 +273,6 @@
     "location": 1,
     "fakeService": 2
   },
-  "src/components/vueTabs/gifsModel.test.js": {
-    "location": 1
-  },
   "src/components/vueTabs/groupStickersModel.test.js": {
     "location": 1,
     "fakeService": 2
@@ -346,35 +299,12 @@
   "src/components/vueTabs/quickReactionModel.test.js": {
     "location": 1
   },
-  "src/components/vueTabs/sessionAvatarController.test.js": {
-    "location": 1,
-    "moduleMock": 3,
-    "fakeService": 2
-  },
-  "src/components/vueTabs/stickerControllers.test.js": {
-    "location": 1,
-    "fakeService": 8
-  },
-  "src/components/vueTabs/stickersAndEmojiModel.test.js": {
-    "location": 1
-  },
-  "src/components/vueTabs/stickersModel.test.js": {
-    "location": 1
-  },
   "src/components/vueTabs/storageQuotaModel.test.js": {
     "location": 1
   },
   "src/components/vueTabs/twoFactorAuthModel.test.js": {
     "location": 1,
     "fakeService": 2
-  },
-  "src/components/vueTabs/vueTabsReactivityFixes.test.js": {
-    "location": 1,
-    "moduleMock": 1,
-    "fakeService": 14
-  },
-  "src/components/wrappers/stickerThumbState.test.js": {
-    "location": 1
   },
   "src/hooks/usePeerTranslation.test.js": {
     "location": 1,
@@ -457,10 +387,6 @@
     "location": 1,
     "fakeService": 5
   },
-  "src/tests/appEmojiManagerCatalog.test.js": {
-    "location": 1,
-    "fakeService": 2
-  },
   "src/tests/appExportManager.test.js": {
     "location": 1,
     "fakeService": 3
@@ -472,10 +398,6 @@
     "location": 1,
     "fakeService": 4
   },
-  "src/tests/appMessagesManagerObjectUrls.test.js": {
-    "location": 1,
-    "fakeService": 1
-  },
   "src/tests/appMessagesManagerTranscription.test.js": {
     "location": 1,
     "fakeService": 3
@@ -483,14 +405,6 @@
   "src/tests/appReactionsManagerParticipantDeletion.test.js": {
     "location": 1,
     "fakeService": 10
-  },
-  "src/tests/appStickersManagerAuthoring.test.js": {
-    "location": 1,
-    "fakeService": 3
-  },
-  "src/tests/appStickersManagerCatalog.test.js": {
-    "location": 1,
-    "fakeService": 2
   },
   "src/tests/appUsersManagerDiscovery.test.js": {
     "location": 1,
@@ -510,16 +424,6 @@
   "src/tests/automationUiVapor.test.js": {
     "location": 1,
     "sourceText": 1
-  },
-  "src/tests/avatarCacheConsolidation.test.js": {
-    "location": 1,
-    "moduleMock": 16,
-    "fakeService": 11
-  },
-  "src/tests/avatarNewBehavior.test.js": {
-    "location": 1,
-    "moduleMock": 13,
-    "fakeService": 6
   },
   "src/tests/backendContract.test.js": {
     "sourceText": 2,
@@ -610,10 +514,6 @@
     "location": 1,
     "moduleMock": 7,
     "sourceText": 4
-  },
-  "src/tests/emojiTonePicker.test.js": {
-    "location": 1,
-    "moduleMock": 1
   },
   "src/tests/filterReactionsAtUniqCap.test.js": {
     "location": 1
@@ -774,27 +674,12 @@
     "location": 1,
     "sourceText": 1
   },
-  "src/tests/vaporWave2B.test.js": {
-    "location": 1,
-    "moduleMock": 9,
-    "fakeService": 1,
-    "sourceText": 2
-  },
   "src/tests/videoCodecFallback.test.js": {
     "location": 1
   },
   "src/tests/videoPipAndSpeedMenu.test.js": {
     "location": 1,
     "sourceText": 3
-  },
-  "src/tests/voiceVideoTrimming.test.js": {
-    "location": 1,
-    "moduleMock": 8
-  },
-  "src/tests/vueMediaHostsAtomicSwap.test.js": {
-    "location": 1,
-    "moduleMock": 11,
-    "fakeService": 3
   },
   "src/tests/webAppEventBridge.test.js": {
     "location": 1,
