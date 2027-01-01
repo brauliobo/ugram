@@ -144,7 +144,7 @@ export default class ChatTopicsBar {
     const cached = getForumTopics(peerId);
     if(!cached.length || !this.fetchedPeers.has(peerId)) {
       this.fetchedPeers.add(peerId);
-      void backend.dialogs.getDialogs({filterId: peerId, limit: 50}).then(() => {
+      void backend.dialogs.list({folderId: peerId, limit: 50}).then(() => {
         if(this.peerId === peerId) {
           this.scheduleRender();
         }

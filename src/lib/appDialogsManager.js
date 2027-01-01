@@ -253,7 +253,7 @@ export class AppDialogsManager {
     this.verifyPeerIdForContacts = async(peerId) => {
       const [peer, dialog] = await Promise.all([
         backend.peers.get(peerId),
-        backend.messages.getDialogOnly(peerId)
+        backend.dialogs.get({peerId})
       ]);
       return backend.model.peer.isContact(peer) && !dialog;
     };
@@ -477,7 +477,7 @@ export class AppDialogsManager {
             dialogElement
           });
         } else {
-          void backend.dialogs.getDialogOnly(folderId).then((dialog) => {
+          void backend.dialogs.get({peerId: folderId}).then((dialog) => {
             if(dialog) {
               this.setUnreadMessagesN({dialog, dialogElement});
             }

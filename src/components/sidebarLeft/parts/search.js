@@ -228,7 +228,7 @@ export async function watchChannelsTabVisibility(sidebar, listenerSetter) {
       return;
     }
     const version = ++checkVersion;
-    const dialogs = await backend.dialogs.getCachedDialogs();
+    const {dialogs} = await backend.dialogs.list({cachedOnly: true});
     if(!sidebar.searchSuper || version !== checkVersion) {
       return;
     }
@@ -718,7 +718,7 @@ export function initSidebarSearch(sidebar) {
     }
     if(!selectedPeerId && !selectedCommunityId && !selectedArchive) {
       const promise = Promise.all([
-        backend.dialogs.getDialogs({query: value}).then(({dialogs}) => dialogs.map((d) => d.peerId)),
+        backend.dialogs.list({query: value}).then(({dialogs}) => dialogs.map((d) => d.peerId)),
         backend.contacts.listIds({query: value, includeSaved: true})
       ]).then((results) => {
         if(!queryMiddleware()) {

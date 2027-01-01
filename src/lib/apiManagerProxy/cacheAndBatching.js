@@ -2,7 +2,6 @@ import MTProtoMessagePort from '@lib/mainWorker/mainMessagePort';
 import {getCurrentAccount} from '@lib/accounts/getCurrentAccount';
 import noop from '@helpers/noop';
 import {REPLIES_HIDDEN_CHANNEL_ID, REPLIES_PEER_ID} from '@appManagers/constants';
-import getDialogIndex from '@appManagers/utils/dialogs/getDialogIndex';
 import hasRights from '@appManagers/utils/chats/hasRights';
 import isObject from '@helpers/object/isObject';
 import {clearAccountKeyedMap} from '@lib/apiManagerProxy/shared';
@@ -518,24 +517,6 @@ export const cacheAndBatchingMethods = {
         const dialog = this.getDialog?.(peerId);
         if(dialog) {
           return Promise.resolve(dialog);
-        }
-        return undefined;
-      }
-      if(method === 'getDialogIndex') {
-        const [peerOrDialog, indexKey, topicOrSavedId] = args || [];
-        if(isObject(peerOrDialog)) {
-          return Promise.resolve(getDialogIndex(peerOrDialog, indexKey));
-        }
-        if(topicOrSavedId !== undefined) {
-          const topic = this.getForumTopic?.(peerOrDialog, topicOrSavedId);
-          if(topic) {
-            return Promise.resolve(getDialogIndex(topic, indexKey));
-          }
-          return undefined;
-        }
-        const dialog = this.getDialog?.(peerOrDialog);
-        if(dialog) {
-          return Promise.resolve(getDialogIndex(dialog, indexKey));
         }
         return undefined;
       }

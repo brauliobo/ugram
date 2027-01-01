@@ -91,11 +91,11 @@ export function loadChats(searchSuper) {
 
     const onLoad = (arg) => middleware() ? arg : undefined;
     if(isArchive) {
-      return backend.dialogs.searchFolderDialogs(query, FOLDER_ID_ARCHIVE)
+      return backend.dialogs.list({query, folderId: FOLDER_ID_ARCHIVE})
         .then(onLoad)
-        .then((peerIds) => {
-          if(peerIds) {
-            setResults(peerIds, searchSuper.searchGroups.contacts);
+        .then((result) => {
+          if(result) {
+            setResults(result.dialogs.map((dialog) => dialog.peerId), searchSuper.searchGroups.contacts);
           }
         });
     }
@@ -165,7 +165,7 @@ export function loadChats(searchSuper) {
           }
         })
         .catch(() => undefined),
-      backend.dialogs.getDialogs({query, offsetIndex: 0, limit: 20, filterId: 0})
+      backend.dialogs.list({query, cursor: 0, limit: 20, folderId: 0})
         .then(onLoad)
         .then((value) => {
           if(value) {
@@ -560,7 +560,7 @@ export async function loadSavedDialogs(searchSuper, {mediaTab, middleware, side}
     if(!middleware()) {
       return;
     }
-    const result = await backend.dialogs.getDialogs({filterId: backend.session.peekMyId()});
+    const result = await backend.dialogs.list({folderId: backend.session.peekMyId()});
     searchSuper.setCounter(mediaTab.type, result.count);
   };
   void onAnyUpdate();
@@ -610,12 +610,12 @@ export async function loadChannels(searchSuper, {mediaTab, middleware}) {
     group.nameEl.style.display = 'none';
     let peerIds = [];
     if(offline) {
-      const localRes = await backend.dialogs.getDialogs({
+      const localRes = await backend.dialogs.list({
         query: searchSuper.searchContext.query,
-        offsetIndex: 0,
+        cursor: 0,
         limit: 200,
-        filterId: 0,
-        forceLocal: true
+        folderId: 0,
+        cachedOnly: true
       }).catch(() => ({dialogs: []}));
       if(!middleware()) return;
       const localBroadcasts = await filterAsync(localRes.dialogs || [], async(dialog) => backend.model.peer.isBroadcastChannel(await backend.peers.get(dialog.peerId)));
@@ -640,7 +640,7 @@ export async function loadChannels(searchSuper, {mediaTab, middleware}) {
     searchSuper.loaded[mediaTab.type] = true;
     return;
   }
-  const dialogs = await backend.dialogs.getCachedDialogs();
+  const {dialogs} = await backend.dialogs.list({cachedOnly: true});
   if(!middleware()) return;
   const channelDialogs = await filterAsync(dialogs, async(dialog) => backend.model.peer.isBroadcastChannel(await backend.peers.get(dialog.peerId)));
   if(!middleware()) return;

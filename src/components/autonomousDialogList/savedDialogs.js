@@ -49,6 +49,9 @@ export class AutonomousSavedDialogList extends AutonomousDialogListBase {
         return +element.dataset.peerId;
     }
     getDialogFromElement(element) {
-        return backend.dialogs.getAnyDialog(element.dataset.peerId.toPeerId(), element.dataset.threadId.toPeerId());
+        return backend.dialogs.get({
+            peerId: element.dataset.peerId.toPeerId(),
+            threadId: element.dataset.threadId.toPeerId()
+        });
     }
 }

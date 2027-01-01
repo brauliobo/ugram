@@ -106,8 +106,6 @@ export function createMemoryMessagesService(store, events, context) {
     },
     getMessageById,
     getMessageFromStorage: (key, mid) => getMessageByPeer(peerIdFromStorageKey(key), mid),
-    getDialogOnly: (peerId) => store.dialogs.get(peerId),
-    getDialogs: store.getDialogs,
     generateMessageId: () => store.allocateMessageId(),
     canSend: ({peerId}) => Boolean(store.getPeer(peerId)),
     canEdit,

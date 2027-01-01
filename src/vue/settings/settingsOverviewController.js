@@ -155,7 +155,7 @@ export function createSettingsOverviewController(options = {}) {
           const {myResults, results} = backend.model.peer.contactSearchResults(result);
           return [...myResults, ...results];
         }) :
-          backend.messages.getTopMessages({folderId: 0, limit: 50}).then((result) => result?.dialogs?.map((dialog) => dialog.peerId) || [])
+          backend.dialogs.list({folderId: 0, limit: 50}).then((result) => result?.dialogs?.map((dialog) => dialog.peerId) || [])
       ]);
       const unique = new Map([...contactPeerIds, ...discovered].map((peerId) => [String(peerId), peerId]));
       const peers = (await Promise.all([...unique.values()].map(async(peerId) => {

@@ -26,11 +26,11 @@ export async function getMoreDialogs(selector) {
   }
   const pageCount = windowSize.height / 56 * 1.25 | 0;
   const {middleware} = selector.getTempId('dialogs');
-  const promise = backend.dialogs.getDialogs({
+  const promise = backend.dialogs.list({
     query: selector.query,
-    offsetIndex: selector.offsetIndex,
+    cursor: selector.offsetIndex,
     limit: pageCount,
-    filterId: selector.folderId,
+    folderId: selector.folderId,
     skipMigrated: true
   });
   promise.catch(() => {

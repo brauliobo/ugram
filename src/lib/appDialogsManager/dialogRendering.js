@@ -139,7 +139,7 @@ export const dialogRenderingMethods = {
     ) {
       return;
     }
-    const dialogs = await backend.dialogs.getFolderDialogs(peerId, true);
+    const {dialogs} = await backend.dialogs.list({folderId: peerId, cachedOnly: true, skipMigrated: true});
     const topics = dialogs.filter((d) => backend.model.dialog.isForumTopic(d));
     return projectRecentForumTopics(topics, (topic) => {
       return backend.messages.peek(peerId, backend.model.dialog.topMessageId(topic))?.date || topic.date;
@@ -561,7 +561,7 @@ export const dialogRenderingMethods = {
         }
       } else if(threadOrSavedId) {
         if(dialog === backend.session.peekMyId()) {
-          originalDialog = await backend.dialogs.getAnyDialog(dialog, threadOrSavedId);
+          originalDialog = await backend.dialogs.get({peerId: dialog, threadId: threadOrSavedId});
           if(!originalDialog) {
             const peerId = dialog || NULL_PEER_ID;
             return {
@@ -580,7 +580,7 @@ export const dialogRenderingMethods = {
           }
         }
       } else {
-        originalDialog = getDialog(dialog) || await backend.messages.getDialogOnly(dialog);
+        originalDialog = getDialog(dialog) || await backend.dialogs.get({peerId: dialog});
         if(!originalDialog) {
           const peerId = dialog || NULL_PEER_ID;
           return backend.model.input.dialogPlaceholder(peerId, {pFlags: {}});

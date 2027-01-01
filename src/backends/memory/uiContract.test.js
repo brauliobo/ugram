@@ -58,7 +58,7 @@ describe('UI contract tests on memory provider (non-TL frozen entities)', () => 
     });
 
     // 1. Dialog list row rendered from provider.dialogs + provider.peers + provider.messages + provider.model
-    const {dialogs} = await mem.dialogs.getDialogs();
+    const {dialogs} = await mem.dialogs.list();
     expect(dialogs).toHaveLength(1);
     const dialog = dialogs[0];
     const peer = mem.peers.peek(dialog.peerId);

@@ -59,10 +59,10 @@ export function createChatPreviewSession({backgroundHost, chatHost, controller, 
   }
 
   function getDialog() {
-    return backend.dialogs.getAnyDialog(
-      options.peerId,
-      options.threadId || options.monoforumThreadId || undefined
-    );
+    return backend.dialogs.get({
+      peerId: options.peerId,
+      threadId: options.threadId || options.monoforumThreadId || undefined
+    });
   }
 
   function injectMarkUnreadButton() {

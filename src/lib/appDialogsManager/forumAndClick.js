@@ -141,7 +141,7 @@ export const forumAndClickMethods = {
     if(!ForumTabConstructor) {
       return;
     }
-    const dialog = await backend.dialogs.getDialogOnly(peerId);
+    const dialog = await backend.dialogs.get({peerId});
     const viewAsMessages = backend.model.dialog.isViewForumAsMessages(dialog);
     if(viewAsMessages) {
       const isSamePeer = appImManager.chat?.peerId === peerId;

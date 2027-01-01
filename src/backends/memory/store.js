@@ -1,3 +1,4 @@
+import {memoryDialogModel} from './model/core';
 import {ConnectionState} from '@backend/model';
 import {
   deepFreeze,
@@ -205,9 +206,25 @@ export function createMemoryStore(options = {}) {
     putMessage,
     getOrderedMessages,
     getOrderedDialogs,
-    getDialogs: ({folderId = 0, limit = 50} = {}) => {
-      const all = getOrderedDialogs(folderId);
-      return {dialogs: all.slice(0, limit), isEnd: limit >= all.length, count: all.length};
+    getDialogs: ({folderId, query, cursor, limit, unreadOnly, cachedOnly, keepPeerIds = []} = {}) => {
+      let items = cachedOnly && folderId === undefined ? [...dialogs.values()] : getOrderedDialogs(folderId);
+      let unreadPeerIds;
+      if(unreadOnly) {
+        unreadPeerIds = items.filter(memoryDialogModel.isUnread).map((dialog) => dialog.peerId);
+        const included = new Set([...unreadPeerIds, ...keepPeerIds]);
+        items = items.filter((dialog) => included.has(dialog.peerId));
+      }
+      if(query) {
+        const needle = query.toLowerCase();
+        items = items.filter(({peerId}) => {
+          const peer = getPeer(peerId);
+          return [peer.firstName, peer.lastName, peer.title].filter(Boolean).join(' ').toLowerCase().includes(needle);
+        });
+      }
+      const count = items.length;
+      if(cursor) items = items.filter((dialog) => memoryDialogModel.getIndex(dialog) < cursor);
+      const page = items.slice(0, limit ?? (cachedOnly ? count : 50));
+      return {dialogs: page, isTopEnd: count === items.length, isEnd: page.length === items.length, count, unreadPeerIds};
     },
     makeMemoryUser,
     makeMemoryChat,

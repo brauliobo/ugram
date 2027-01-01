@@ -3,19 +3,16 @@ import {defineDomainContract, command, peek, query, subscribe} from './declare';
 export const dialogsContract = defineDomainContract({
   domain: 'dialogs',
   methods: {
-    getAnyDialog: query({feature: 'core'}),
-    getCachedDialogs: query({feature: 'core'}),
-    getDialogIndex: query({feature: 'core'}),
-    getDialogOnly: query({feature: 'core'}),
-    getDialogs: query({feature: 'core'}),
-    getFolderDialogs: query({feature: 'core'}),
+    get: query({feature: 'core', params: ['{peerId, threadId?}'], returns: 'Dialog?'}),
+    list: query({
+      feature: 'core',
+      params: ['{folderId?, query?, cursor?, limit?, unreadOnly?, cachedOnly?, skipMigrated?, keepPeerIds?}'],
+      returns: 'DialogPage'
+    }),
     getNext: query({feature: 'core'}),
     getPinnedOrder: query({feature: 'forums'}),
-    getUnreadDialogs: query({feature: 'core'}),
-    isDialogsLoaded: query({feature: 'core'}),
     peekAll: peek({feature: 'core'}),
     peek: peek({feature: 'core'}),
-    searchFolderDialogs: query({feature: 'dialogs.folders'}),
     subscribe: subscribe({feature: 'core'})
   }
 });

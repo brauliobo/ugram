@@ -305,7 +305,7 @@ async function resolveAccountPeerTargets(state, explicitPeerIds) {
     return explicitPeerIds.map((peerId) => ({peerId, title: String(peerId)}));
   }
   try {
-    const result = await backend.messages.getDialogs({limit: 100});
+    const result = await backend.dialogs.list({folderId: 0, limit: 100});
     const dialogs = Array.isArray(result) ? result : (result?.dialogs || []);
     const targets = [];
     for(const dialog of dialogs) {

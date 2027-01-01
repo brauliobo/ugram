@@ -390,7 +390,7 @@ export async function canViewSavedDialogs(searchSuper) {
     return false;
   }
   try {
-    await backend.dialogs.getDialogs({filterId: backend.session.peekMyId()});
+    await backend.dialogs.list({folderId: backend.session.peekMyId()});
     return true;
   } catch{
     return false;

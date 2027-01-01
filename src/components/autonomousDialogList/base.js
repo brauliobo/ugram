@@ -388,7 +388,7 @@ export class AutonomousDialogListBase {
                 await this.validateListForFilter();
             }
             const limit = Math.max(this.guessLoadCount(), this.sortedList.itemsLength());
-            const result = await backend.dialogs.getDialogs(this.getDialogsOptions(undefined, limit));
+            const result = await backend.dialogs.list(this.getDialogsOptions(undefined, limit));
             if(!result?.dialogs) {
                 return;
             }
@@ -409,9 +409,9 @@ export class AutonomousDialogListBase {
     }
     getDialogsOptions(offsetIndex, limit) {
         return {
-            offsetIndex,
+            cursor: offsetIndex,
             limit,
-            filterId: this.getFilterId(),
+            folderId: this.getFilterId(),
             skipMigrated: this.skipMigrated
         };
     }
@@ -426,7 +426,7 @@ export class AutonomousDialogListBase {
         // missing newer chats in between — returning them as a pagination page skips
         // every newer chat and advances cursorFetcher past the gap.
         if(folderLoaded && local?.dialogs.length) {
-            void backend.dialogs.getDialogs(this.getDialogsOptions(offsetIndex, limit))
+            void backend.dialogs.list(this.getDialogsOptions(offsetIndex, limit))
                 .then((fresh) => {
                     if(fresh?.dialogs?.length && this.isActive !== false) {
                         this.reconcileFetchedDialogs(fresh.dialogs, fresh.count);
@@ -447,7 +447,7 @@ export class AutonomousDialogListBase {
                 void this.sortedList.add(this.getDialogKey(dialog), undefined, dialog);
             }
         }
-        return backend.dialogs.getDialogs(this.getDialogsOptions(offsetIndex, limit));
+        return backend.dialogs.list(this.getDialogsOptions(offsetIndex, limit));
     }
     async loadDialogsInner({offsetIndex, removePlaceholder = true, canFinish}) {
         this.checkForDialogsPlaceholder();

@@ -1,17 +1,10 @@
 import {createManagerService, requireTelegramProxy, subscribeTelegramMirror} from '../transport';
 
 export const dialogsBindings = Object.freeze({
-  getAnyDialog: ['dialogsStorage', 'getAnyDialog'],
-  getCachedDialogs: ['dialogsStorage', 'getCachedDialogs'],
-  getDialogIndex: ['dialogsStorage', 'getDialogIndex'],
-  getDialogOnly: ['dialogsStorage', 'getDialogOnly'],
-  getDialogs: ['dialogsStorage', 'getDialogs'],
-  getFolderDialogs: ['dialogsStorage', 'getFolderDialogs'],
+  get: ['dialogsStorage', 'getAnyDialog', ({peerId, threadId} = {}) => [peerId, threadId]],
+  list: ['dialogsStorage', 'list'],
   getNext: ['dialogsStorage', 'getNextDialog', ({currentPeerId, forward, folderId, visiblePeerIds}) => [currentPeerId, forward, folderId, visiblePeerIds]],
-  getPinnedOrder: ['dialogsStorage', 'getPinnedOrders'],
-  getUnreadDialogs: ['dialogsStorage', 'getUnreadDialogs'],
-  isDialogsLoaded: ['dialogsStorage', 'isDialogsLoaded'],
-  searchFolderDialogs: ['dialogsStorage', 'searchFolderDialogs']
+  getPinnedOrder: ['dialogsStorage', 'getPinnedOrders']
 });
 
 export function createDialogsService(context) {

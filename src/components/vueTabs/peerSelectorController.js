@@ -141,10 +141,10 @@ export function createPeerSelectorController(options) {
   async function loadDialogs(requestRevision, targetState = state) {
     const includeArchived = options.includeArchived !== false && !options.folderId;
     const currentFolder = targetState.dialogsFolder;
-    const result = await backend.dialogs.getDialogs({
-      filterId: currentFolder,
+    const result = await backend.dialogs.list({
+      folderId: currentFolder,
       limit: PAGE_SIZE,
-      offsetIndex: targetState.dialogsOffset,
+      cursor: targetState.dialogsOffset,
       query,
       skipMigrated: true
     });

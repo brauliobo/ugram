@@ -1,6 +1,5 @@
-import noop from '@helpers/noop';
 import {SliceEnd} from '@helpers/slicedArray';
-import {FOLDER_ID_ALL, REAL_FOLDERS, TEST_NO_SAVED} from '@appManagers/constants';
+import {FOLDER_ID_ALL, FOLDER_ID_ARCHIVE, REAL_FOLDERS, TEST_NO_SAVED} from '@appManagers/constants';
 import forEachReverse from '@helpers/array/forEachReverse';
 import indexOfAndSplice from '@helpers/array/indexOfAndSplice';
 import safeReplaceObject from '@helpers/object/safeReplaceObject';
@@ -573,6 +572,22 @@ export const crudAndQueryMethods = {
     return offset;
   },
 
+  list({folderId, query, cursor, limit, unreadOnly, cachedOnly, skipMigrated, keepPeerIds} = {}) {
+    const filterId = folderId ?? FOLDER_ID_ALL;
+    if(unreadOnly) {
+      return this.getUnreadDialogs({filterId, offsetIndex: cursor, limit, skipMigrated, keepPeerIds});
+    }
+    if(cachedOnly && !query && cursor === undefined && limit === undefined) {
+      const all = folderId === undefined;
+      const dialogs = all ? this.getCachedDialogs(!!skipMigrated) : this.getFolderDialogs(folderId, skipMigrated);
+      return {dialogs, count: dialogs.length, isTopEnd: true, isEnd: all || this.isDialogsLoaded(folderId)};
+    }
+    if(query && filterId === FOLDER_ID_ARCHIVE && !cachedOnly && !cursor) {
+      return this.searchFolderDialogs(query, filterId, limit);
+    }
+    return this.getDialogs({query, offsetIndex: cursor, limit, filterId, skipMigrated, forceLocal: cachedOnly});
+  },
+
   getDialogs(options) {
     const {
       query = '',
@@ -703,20 +718,17 @@ export const crudAndQueryMethods = {
         () => []
       )
     ]);
-    const peerIds = new Set(dialogs.map((dialog) => dialog.peerId));
-    if(isOffline || !serverPeerIds.length) {
-      return [...peerIds].slice(0, limit);
-    }
-    // * a dialog older than the loaded part of its folder is not kept, so its folder is read off the answer
-    const serverDialogs = await Promise.all(serverPeerIds.map((peerId) => {
-      return this.getDialogOnly(peerId) ?? this.appMessagesManager.reloadConversation(peerId).catch(noop);
-    }));
+    const matches = new Map(dialogs.map((dialog) => [dialog.peerId, dialog]));
+    const serverDialogs = await Promise.all(serverPeerIds.map((peerId) =>
+      this.getDialogOnly(peerId) ?? this.appMessagesManager.reloadConversation(peerId)
+    ));
     for(const dialog of serverDialogs) {
       if(dialog && (dialog.folder_id ?? FOLDER_ID_ALL) === folderId) {
-        peerIds.add(dialog.peerId);
+        matches.set(dialog.peerId, dialog);
       }
     }
-    return [...peerIds].slice(0, limit);
+    const page = [...matches.values()].slice(0, limit);
+    return {dialogs: page, count: matches.size, isTopEnd: true, isEnd: page.length === matches.size};
   },
 
   async getUnreadDialogs({

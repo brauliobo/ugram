@@ -168,7 +168,7 @@ export class GroupForumTab extends ForumTab {
                         PopupElement.createPopup(PopupDeleteDialog, this.peerId, undefined, () => this._close());
                     },
                     separator: true,
-                    verify: async() => backend.supports('chats.groups') && !!(await backend.messages.getDialogOnly(this.peerId))
+                    verify: async() => backend.supports('chats.groups') && !!(await backend.dialogs.get({peerId: this.peerId}))
                 }]
         });
         this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.HISTORY_RELOAD, (peerId) => {

@@ -116,7 +116,7 @@ export class AutonomousForumTopicList extends AutonomousDialogListBase {
         const generation = ++this.queryGeneration;
         this.reset();
         const limit = this.guessLoadCount();
-        return backend.dialogs.getDialogs(this.getDialogsOptions(undefined, limit))
+        return backend.dialogs.list(this.getDialogsOptions(undefined, limit))
             .then(async(result) => {
                 if(generation !== this.queryGeneration || !this.sortedList) {
                     return;

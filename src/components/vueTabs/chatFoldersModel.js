@@ -69,7 +69,7 @@ export function createChatFoldersController(options) {
         listeners.forEach((listener) => listener(snapshot));
     };
     const countFolderDialogs = async(filter) => {
-        const dialogs = await backend.dialogs.getFolderDialogs(filter.id);
+        const {dialogs} = await backend.dialogs.list({folderId: filter.id, cachedOnly: true});
         let chats = 0;
         let channels = 0;
         let groups = 0;

@@ -215,7 +215,7 @@ export const draftAndStateMethods = {
     const dialog = this.chat.monoforumThreadId ?
       await backend.monoforums.getDialogByParent(this.chat.peerId, this.chat.monoforumThreadId) :
       (!threadId && getDialog(this.chat.peerId)) ||
-      await backend.dialogs.getAnyDialog(this.chat.peerId, threadId);
+      await backend.dialogs.get({peerId: this.chat.peerId, threadId});
     if(backend.model.dialog.isSavedDialog(dialog)) {
       return;
     }

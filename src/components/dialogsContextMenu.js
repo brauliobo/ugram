@@ -72,7 +72,7 @@ export default class DialogsContextMenu {
             return !!filters.filter(filter => !REAL_FOLDERS.has(filter.id)).length;
         })(), () => 1, 5000);
         this.onArchiveClick = () => (async() => {
-            const dialog = await backend.messages.getDialogOnly(this.peerId);
+            const dialog = await backend.dialogs.get({peerId: this.peerId});
             if (dialog) {
                 backend.folders.movePeers([dialog.peerId], +!backend.model.dialog.folderId(dialog));
             }
@@ -264,7 +264,7 @@ export default class DialogsContextMenu {
                     undefined :
                     this.monoforumParentPeerId ?
                         await backend.monoforums.getDialogByParent(this.monoforumParentPeerId, this.peerId) :
-                        await backend.dialogs.getAnyDialog(this.peerId, this.threadId);
+                        await backend.dialogs.get({peerId: this.peerId, threadId: this.threadId});
                 this.filterId = this.threadId ? undefined : appDialogsManager.filterId;
                 this.canManageTopics = backend.supports('forums') && backend.model.dialog.isForumTopic(this.dialog) ?
                     backend.model.dialog.canManageTopic(this.dialog, backend.peers.peek(this.peerId)) :

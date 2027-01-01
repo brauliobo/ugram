@@ -125,7 +125,7 @@ export const topbarActionMethods = {
       return false;
     }
     return backend.model.peer.canClearHistory(this.chat.peer) &&
-      !!(await backend.messages.getDialogOnly(this.peerId));
+      !!(await backend.dialogs.get({peerId: this.peerId}));
   },
 
   async verifyIfCanDeleteChat() {
@@ -138,7 +138,7 @@ export const topbarActionMethods = {
       return true;
     }
     return (this.chat.type === ChatType.Chat &&
-      !!(await backend.messages.getDialogOnly(this.peerId)));
+      !!(await backend.dialogs.get({peerId: this.peerId})));
   },
 
   async verifyToggleFee(requirePayment) {

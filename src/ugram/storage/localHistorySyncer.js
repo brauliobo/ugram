@@ -419,8 +419,8 @@ export function createLocalHistorySyncer(options = {}) {
         return;
       }
 
-      const dialogsResult = await backend.dialogs.getDialogs({
-        filterId: 0,
+      const dialogsResult = await backend.dialogs.list({
+        folderId: 0,
         limit: maxChats
       });
       if(!running || version !== runVersion) {

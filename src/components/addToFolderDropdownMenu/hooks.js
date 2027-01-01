@@ -61,7 +61,7 @@ export function useToggleDialogInFilter({dialog, onNewDialog, isInFilter}) {
       await (isInFilter(filter) ?
         removeFromFilter(filter, currentDialog.peerId) :
         addToFilter(filter, currentDialog.peerId));
-      const newDialog = await backend.dialogs.getAnyDialog(currentDialog.peerId);
+      const newDialog = await backend.dialogs.get({peerId: currentDialog.peerId});
       if(!backend.model.dialog.isDialog(newDialog)) {
         return;
       }

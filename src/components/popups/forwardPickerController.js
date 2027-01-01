@@ -308,7 +308,7 @@ export function createForwardPickerController(options) {
       activeForumIsMonoforum = !!isMonoforum;
       const result = isMonoforum ?
         await backend.monoforums.getDialogs({parentPeerId: peerId, limit: 100}) :
-        await backend.dialogs.getDialogs({filterId: peerId, limit: 100, skipMigrated: true});
+        await backend.dialogs.list({folderId: peerId, limit: 100, skipMigrated: true});
       if(disposed || activeForumPeerId !== peerId || token !== topicSearchToken) {
         return;
       }
@@ -352,8 +352,8 @@ export function createForwardPickerController(options) {
         return;
       }
       try {
-        const result = await backend.dialogs.getDialogs({
-          filterId: peerId,
+        const result = await backend.dialogs.list({
+          folderId: peerId,
           limit: 50,
           query: trimmed,
           skipMigrated: true

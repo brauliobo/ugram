@@ -188,7 +188,7 @@ function createArchiveDialogModel({onHasArchiveDialogChanged}) {
     const generation = ++fetchGeneration;
     const startRevision = dialogRevision;
     const shouldLoadDetails = withDetails || !detailsLoaded;
-    return backend.dialogs.getDialogs({filterId: FOLDER_ID_ARCHIVE, limit})
+    return backend.dialogs.list({folderId: FOLDER_ID_ARCHIVE, limit})
     .then(async(result) => {
       if(disposed || generation !== fetchGeneration) return result;
       hasMore = !result.isEnd;

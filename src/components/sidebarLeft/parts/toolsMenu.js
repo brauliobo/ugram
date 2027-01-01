@@ -289,9 +289,9 @@ export function createToolsMenu(sidebar, mountTo, positionPadding, direction = '
       sidebar.openArchiveTab();
     },
     verify: async() => {
-      const folder = await backend.dialogs.getFolderDialogs(FOLDER_ID_ARCHIVE, false);
+      const {dialogs, isEnd} = await backend.dialogs.list({folderId: FOLDER_ID_ARCHIVE, cachedOnly: true, skipMigrated: false});
       const hasArchiveStories = backend.supports('stories') && await backend.stories.hasArchive();
-      return !!folder.length || hasArchiveStories || !(await backend.dialogs.isDialogsLoaded(FOLDER_ID_ARCHIVE));
+      return !!dialogs.length || hasArchiveStories || !isEnd;
     }
   };
   const onContactsClick = () => {

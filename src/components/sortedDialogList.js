@@ -117,7 +117,11 @@ export default class SortedDialogList {
                 const cachedDialog = getDialog(key);
                 if(cachedDialog) return backend.model.dialog.getIndex(cachedDialog, this.indexKey);
             }
-            return backend.dialogs.getDialogIndex((_a = this.virtualFilterId) !== null && _a !== void 0 ? _a : key, this.indexKey, this.virtualFilterId ? key : undefined);
+            const dialogEntry = await backend.dialogs.get({
+                peerId: (_a = this.virtualFilterId) !== null && _a !== void 0 ? _a : key,
+                threadId: this.virtualFilterId ? key : undefined
+            });
+            return backend.model.dialog.getIndex(dialogEntry, this.indexKey);
     }
     async createItemForKey(key, dialog) {
             const {index, value} = await namedPromises({

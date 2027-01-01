@@ -56,7 +56,7 @@ async function loadFolderSubtitles() {
   const result = new Map();
   const filters = await backend.folders.list();
   await Promise.all(filters.filter((filter) => !REAL_FOLDERS.has(filter.id)).map(async(filter) => {
-    const dialogs = await backend.dialogs.getFolderDialogs(filter.id);
+    const {dialogs} = await backend.dialogs.list({folderId: filter.id, cachedOnly: true});
     const title = filter.title?.text || String(filter.title || '');
     dialogs.forEach((dialog) => {
       const titles = result.get(dialog.peerId) || [];

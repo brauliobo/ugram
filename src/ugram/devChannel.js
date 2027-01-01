@@ -154,7 +154,7 @@ async function listDialogsImpl(limit = 20) {
   try {
     const rootScope = typeof window !== 'undefined' ? window.rootScope : null;
     if(rootScope) {
-      const response = await backend.messages.getDialogs({limit: max});
+      const response = await backend.dialogs.list({folderId: 0, limit: max});
       const dialogs = Array.isArray(response?.dialogs) ? response.dialogs : (Array.isArray(response) ? response : []);
       if(dialogs.length) {
         return dialogs.slice(0, max).map((dialog) => ({

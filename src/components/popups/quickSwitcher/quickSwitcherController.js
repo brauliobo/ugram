@@ -284,10 +284,10 @@ export function createQuickSwitcherController({
     loading = true;
     emit();
     try {
-      const result = await backend.dialogs.getDialogs({
-        filterId: 0,
+      const result = await backend.dialogs.list({
+        folderId: 0,
         limit: 80,
-        forceLocal: true
+        cachedOnly: true
       });
       if(disposed) {
         return;

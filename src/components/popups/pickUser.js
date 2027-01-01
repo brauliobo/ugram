@@ -237,12 +237,12 @@ export default function showPickUserPopup(options) {
             limit,
             cursor: offsetIndex
           }) :
-          await backend.dialogs.getDialogs({
+          await backend.dialogs.list({
             query: q,
-            filterId: peerId,
+            folderId: peerId,
             limit,
             skipMigrated: true,
-            offsetIndex
+            cursor: offsetIndex
           });
         if(!requestMiddleware()) return;
         offsetIndex = backend.model.dialog.getIndex(result.dialogs[result.dialogs.length - 1]);

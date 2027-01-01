@@ -501,7 +501,10 @@ export default class Chat extends EventListenerBase {
   }
 
   getDialogOrTopic() {
-    return backend.dialogs.getAnyDialog(this.peerId, (this.isForum || this.type === ChatType.Saved) && this.threadId);
+    return backend.dialogs.get({
+      peerId: this.peerId,
+      threadId: (this.isForum || this.type === ChatType.Saved) && this.threadId
+    });
   }
 
   getHistoryMaxId() {

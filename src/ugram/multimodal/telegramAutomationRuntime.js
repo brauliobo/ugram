@@ -105,7 +105,7 @@ export async function listCachedTelegramPeers() {
   const myId = backend.session.peekMyId();
   let dialogs = [];
   try {
-    dialogs = await backend.dialogs.getCachedDialogs(false);
+    ({dialogs} = await backend.dialogs.list({cachedOnly: true, skipMigrated: false}));
   } catch(err) {
     dialogs = [];
   }
@@ -186,7 +186,7 @@ export async function executeTelegramSend({peerId, text}) {
 
   if(capturedMid === null) {
     try {
-      const dialog = await backend.dialogs.getDialogOnly(peerId);
+      const dialog = await backend.dialogs.get({peerId});
       const topMessageId = backend.model.dialog.topMessageId(dialog);
       if(topMessageId) {
         capturedMid = topMessageId;

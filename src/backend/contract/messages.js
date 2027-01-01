@@ -28,8 +28,6 @@ export const messagesContract = defineDomainContract({
     forward: command({feature: 'messages.forward'}),
     generateFakeAvatarMessage: query({feature: 'profile.photos'}),
     generateMessageId: query({feature: 'core'}),
-    getDialogOnly: query({feature: 'core'}),
-    getDialogs: query({feature: 'core'}),
     getEphemeralHistory: query({feature: 'messages.ephemeral'}),
     getExtendedMedia: query({feature: 'messages.paidMedia'}),
     getFactCheck: query({feature: 'messages.factCheck'}),
@@ -60,7 +58,6 @@ export const messagesContract = defineDomainContract({
     getSearchCounters: query({feature: 'messages.search'}),
     getSearchCalendar: query({feature: 'messages.search'}),
     getSponsored: query({feature: 'ads'}),
-    getTopMessages: query({feature: 'contacts'}),
     getTranscriptionState: query({feature: 'messages.paidMedia'}),
     getUploadPromise: query({feature: 'files.upload'}),
     getWebPage: query({

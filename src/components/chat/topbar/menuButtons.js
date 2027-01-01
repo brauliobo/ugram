@@ -130,7 +130,7 @@ export function buildTopbarMenuButtons(topbar) {
       if(!backend.model.peer.isForum(backend.peers.peek(topbar.peerId))) {
         return false;
       }
-      const dialog = await backend.messages.getDialogOnly(topbar.peerId);
+      const dialog = await backend.dialogs.get({peerId: topbar.peerId});
       return backend.model.dialog.isViewForumAsMessages(dialog);
     }
   }, {

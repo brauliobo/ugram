@@ -14,7 +14,7 @@ export class BotforumTab extends ForumTab {
         this.updateDialogsCount = asyncThrottle(async() => {
             if (!this.dialogsCountI18nEl)
                 return;
-            const { count } = await backend.dialogs.getDialogs({ filterId: this.peerId, limit: 1 });
+            const { count } = await backend.dialogs.list({ folderId: this.peerId, limit: 1 });
             this.dialogsCountI18nEl.replaceWith(this.dialogsCountI18nEl = this.getTopicsCountI18n(count));
         }, 0);
     }
@@ -103,8 +103,8 @@ export class BotforumTab extends ForumTab {
                     dialog: true,
                     wrapOptions: { middleware }
                 }),
-                dialogs: backend.dialogs.getDialogs({
-                    filterId: this.peerId,
+                dialogs: backend.dialogs.list({
+                    folderId: this.peerId,
                     limit: 1
                 })
             }));

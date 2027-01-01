@@ -142,16 +142,6 @@ export const forumsAndSavedMethods = {
     return forumTopics?.topics?.get(topicId) || forumTopics?.temporaryTopics?.get(topicId);
   },
 
-  getTopic({peerId, topicId, fresh = false, cachedOnly = false}) {
-    if(fresh) {
-      return this.getForumTopicById(peerId, topicId);
-    }
-    if(cachedOnly) {
-      return this.getForumTopic(peerId, topicId);
-    }
-    return this.getForumTopicOrReload(peerId, topicId);
-  },
-
   getForumTopicOrReload(peerId, topicId) {
     const forumTopic = this.getForumTopic(peerId, topicId);
     if(forumTopic) {
