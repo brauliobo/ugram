@@ -37,16 +37,16 @@ function makeFile(overrides = {}) {
 }
 
 describe('ringtonesModel helpers', () => {
-  it('parses ringtone limits from appConfig with safe defaults', () => {
+  it('parses ringtone limits from session limits with safe defaults', () => {
     expect(getRingtoneLimits()).toEqual({
       maxDuration: DEFAULT_RINGTONE_MAX_DURATION,
       maxSize: DEFAULT_RINGTONE_MAX_SIZE,
       maxCount: 100
     });
     expect(getRingtoneLimits({
-      ringtone_duration_max: 7,
-      ringtone_size_max: 512000,
-      ringtone_saved_count_max: 50
+      ringtoneDuration: 7,
+      ringtoneSize: 512000,
+      ringtonesSaved: 50
     })).toEqual({
       maxDuration: 7,
       maxSize: 512000,
@@ -55,7 +55,7 @@ describe('ringtonesModel helpers', () => {
   });
 
   it('validates file type, size, emptiness, and duration against limits', () => {
-    const limits = getRingtoneLimits({ringtone_duration_max: 5, ringtone_size_max: 300 * 1024});
+    const limits = getRingtoneLimits({ringtoneDuration: 5, ringtoneSize: 300 * 1024});
     expect(validateRingtoneFile(makeFile({size: 0}), limits, 2)).toEqual({ok: false, code: 'empty_file'});
     expect(validateRingtoneFile(makeFile({name: 'photo.png', type: 'image/png'}), limits, 2)).toEqual({ok: false, code: 'invalid_type'});
     expect(validateRingtoneFile(makeFile({size: 400 * 1024}), limits, 2)).toMatchObject({ok: false, code: 'size_too_big'});
@@ -119,11 +119,11 @@ describe('createRingtonesController', () => {
     const appAccountManager = {
       getSavedRingtones: vi.fn(async() => ({_: 'account.savedRingtones', ringtones: [existing]})),
       uploadRingtone: vi.fn(async() => uploaded),
-      saveRingtone: vi.fn(async() => true)
+      setRingtoneSaved: vi.fn(async() => undefined)
     };
     mockBackend({account: appAccountManager});
     const controller = createRingtonesController({
-      getAppConfig: async() => ({ringtone_duration_max: 5, ringtone_size_max: 300 * 1024}),
+      getLimits: async() => ({ringtoneDuration: 5, ringtoneSize: 300 * 1024}),
       downloadMediaURL: async(doc) => `https://cdn.example/${doc.id}.ogg`,
       probeAudioDuration: async() => 2.5,
       createAudio
@@ -150,7 +150,7 @@ describe('createRingtonesController', () => {
 
     const removed = await controller.removeRingtone(existing);
     expect(removed).toBe(true);
-    expect(appAccountManager.saveRingtone).toHaveBeenCalledWith(existing, true);
+    expect(appAccountManager.setRingtoneSaved).toHaveBeenCalledWith({document: existing, saved: false});
     expect(controller.getSnapshot().ringtones.map((d) => d.id)).toEqual(['202']);
 
     controller.dispose();
@@ -160,11 +160,11 @@ describe('createRingtonesController', () => {
     const appAccountManager = {
       getSavedRingtones: vi.fn(async() => ({_: 'account.savedRingtones', ringtones: []})),
       uploadRingtone: vi.fn(),
-      saveRingtone: vi.fn()
+      setRingtoneSaved: vi.fn()
     };
     mockBackend({account: appAccountManager});
     const controller = createRingtonesController({
-      getAppConfig: async() => ({ringtone_duration_max: 4, ringtone_size_max: 100 * 1024}),
+      getLimits: async() => ({ringtoneDuration: 4, ringtoneSize: 100 * 1024}),
       probeAudioDuration: async() => 8
     });
 
