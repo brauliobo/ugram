@@ -98,8 +98,8 @@ export class AiTonesManager extends AppManager {
             this.tones[index] = updatedTone;
         return updatedTone;
     }
-    async setToneSaved({toneId, tone, saved} = {}) {
-        const target = tone || (toneId !== undefined ? this.tonesMap.get(toneId.toString()) : undefined);
+    async setToneSaved({ toneId, saved }) {
+        const target = this.tonesMap.get(toneId.toString());
         if (!target || target._ !== 'aiComposeTone')
             return;
         const unsave = !saved;

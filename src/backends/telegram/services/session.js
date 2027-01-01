@@ -1,4 +1,4 @@
-import {isAccountRef, readAccountRef} from '@backend/accountRef';
+import {readAccountRef} from '@backend/accountRef';
 import {
   createManagerService,
   invokeTelegramManager,
@@ -15,8 +15,8 @@ export const sessionBindings = Object.freeze({
   getMyId: ['rootScope', 'getMyId'],
   getPremium: ['rootScope', 'getPremium'],
   getServerTimeOffset: ['timeManager', 'getServerTimeOffset'],
-  logOut: ['apiManager', 'logOut', ({migrateTo} = {}) => [
-    isAccountRef(migrateTo) ? readAccountRef(migrateTo).accountId : migrateTo
+  logOut: ['apiManager', 'logOut', (options) => [
+    options?.migrateTo !== undefined ? readAccountRef(options.migrateTo).accountId : undefined
   ]],
   setLanguage: ['networkerFactory', 'setLanguage'],
   stop: ['networkerFactory', 'stopAll'],

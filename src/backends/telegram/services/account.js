@@ -53,7 +53,7 @@ export const accountBindings = Object.freeze({
   resetLoginEmail: ['appAccountManager', 'resetLoginEmail'],
   terminateWebSession: ['appSeamlessLoginManager', 'resetWebAuthorization'],
   terminateAllWebSessions: ['appSeamlessLoginManager', 'resetWebAuthorizations'],
-  setRingtoneSaved: ['appAccountManager', 'setRingtoneSaved', ({document, documentId, saved}) => [document ?? documentId, saved]],
+  setRingtoneSaved: ['appAccountManager', 'setRingtoneSaved', ({document, saved}) => [document, saved]],
   sendSignInCode: ['appAccountManager', 'sendSignInCode'],
   sendVerifyEmailCode: ['appAccountManager', 'sendVerifyEmailCode'],
   setSessionTtlDays: ['appAccountManager', 'setAuthorizationTTL'],

@@ -13,7 +13,7 @@ export default async function showViewTonePopup(options) {
     ...options,
     limits,
     fetchExample: (tone, number) => backend.ai.fetchExample(tone, number),
-    saveTone: (tone, unsave) => backend.ai.setToneSaved({tone, saved: !unsave}),
+    saveTone: (tone, unsave) => backend.ai.setToneSaved({toneId: tone.id, saved: !unsave}),
     deleteTone: (tone) => backend.ai.deleteTone(tone.id.toString())
   });
   const popup = createVuePopup({

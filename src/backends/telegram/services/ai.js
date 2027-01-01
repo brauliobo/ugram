@@ -8,7 +8,7 @@ export const aiBindings = Object.freeze({
   fetchExample: ['aiTonesManager', 'fetchExample'],
   getToneBySlug: ['aiTonesManager', 'getToneBySlug'],
   getTones: ['aiTonesManager', 'getTones'],
-  setToneSaved: ['aiTonesManager', 'setToneSaved', ({toneId, tone, saved}) => [{toneId, tone, saved}]]
+  setToneSaved: ['aiTonesManager', 'setToneSaved']
 });
 
 export function createAiService(context) {

@@ -663,11 +663,9 @@ export default class AppAccountManager extends AppManager {
         this.savedRingtones = result;
         return result;
     }
-    async setRingtoneSaved(documentOrId, saved = true) {
-        const document = typeof documentOrId === 'object' ? documentOrId : this.appDocsManager.getDoc(documentOrId);
-        const id = document._ === 'inputDocument' ? document : getDocumentInput(document);
+    async setRingtoneSaved(document, saved = true) {
         await this.apiManager.invokeApi('account.saveRingtone', {
-            id,
+            id: getDocumentInput(document),
             unsave: !saved
         });
         this.savedRingtones = undefined;
