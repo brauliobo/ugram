@@ -2,7 +2,7 @@ import {nextRandomUint, randomLong} from '@helpers/random';
 import {AppManager} from '@appManagers/manager';
 
 const SECRET_CHAT_STATE_KEY = 'secretChatTransport';
-export const SECRET_CRYPTO_UNAVAILABLE = 'SECRET_CRYPTO_UNAVAILABLE';
+const SECRET_CRYPTO_UNAVAILABLE = 'SECRET_CRYPTO_UNAVAILABLE';
 const ENCRYPTED_CHAT_CONSTRUCTORS = new Set([
     'encryptedChat',
     'encryptedChatWaiting',

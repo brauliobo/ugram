@@ -66,7 +66,7 @@ export function registerUiPorts() {
   return () => unregisterUiPorts();
 }
 
-export function unregisterUiPorts() {
+function unregisterUiPorts() {
   if(!registered) {
     return;
   }
