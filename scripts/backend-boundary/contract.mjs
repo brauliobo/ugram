@@ -336,9 +336,8 @@ function loadRuntimeMembers(root, parser) {
   const runtimePath = join(root, 'src', 'backend', 'runtime.js');
   const rootMembers = new Map();
   const viewMembers = new Map();
-  const ackViewMembers = new Map();
   if(!existsSync(runtimePath)) {
-    return {rootMembers, viewMembers, ackViewMembers};
+    return {rootMembers, viewMembers};
   }
 
   const ast = parseFile(runtimePath, parser);
@@ -383,7 +382,6 @@ function loadRuntimeMembers(root, parser) {
         const info = classifyProp(prop);
         if(info) {
           viewMembers.set(info.name, info.kind);
-          ackViewMembers.set(info.name, info.kind);
         }
       }
     }
@@ -398,7 +396,6 @@ function loadRuntimeMembers(root, parser) {
       const propName = getStringValue(node.arguments[1]);
       if(propName) {
         viewMembers.set(propName, 'getter');
-        if(propName !== 'acknowledged') ackViewMembers.set(propName, 'getter');
       }
     }
     for(const [k, v] of Object.entries(node)) {
@@ -412,7 +409,7 @@ function loadRuntimeMembers(root, parser) {
   };
   walkNode(ast);
 
-  return {rootMembers, viewMembers, ackViewMembers};
+  return {rootMembers, viewMembers};
 }
 
 export function loadBackendSchema(root = ROOT, parser = loadParser(root)) {

@@ -29,7 +29,6 @@ function describeRef(ref) {
   switch(ref.kind) {
     case 'root': return 'backend';
     case 'view': return 'backend.forAccount(...)';
-    case 'ack_view': return 'backend.acknowledged';
     case 'domain': return `backend.${ref.domain}`;
     case 'model': return 'backend.model';
     case 'model_domain': return `backend.model.${ref.domain}`;
@@ -92,19 +91,17 @@ class Scope {
 function resolveMemberAccess(objRef, prop, schema) {
   if(!objRef || prop === null) return {ref: null, error: null};
 
-  if(objRef.kind === 'root' || objRef.kind === 'view' || objRef.kind === 'ack_view') {
+  if(objRef.kind === 'root' || objRef.kind === 'view') {
     if(schema.domains.has(prop)) {
       return {ref: {kind: 'domain', domain: prop}, error: null};
     }
     const allowedMap = objRef.kind === 'root' ? schema.runtimeMembers?.rootMembers :
-      objRef.kind === 'view' ? schema.runtimeMembers?.viewMembers :
-        schema.runtimeMembers?.ackViewMembers;
+      schema.runtimeMembers?.viewMembers;
     if(allowedMap && allowedMap.has(prop)) {
       if(prop === 'model') return {ref: {kind: 'model'}, error: null};
       if(prop === 'events') return {ref: {kind: 'events'}, error: null};
       if(prop === 'constants') return {ref: {kind: 'constants'}, error: null};
       if(prop === 'capabilities') return {ref: {kind: 'capabilities'}, error: null};
-      if(prop === 'acknowledged') return {ref: {kind: 'ack_view'}, error: null};
       if(prop === 'all') return {ref: {kind: 'view'}, error: null};
       if(prop === 'for' || prop === 'forAccount') {
         return {ref: {kind: 'forAccount_fn', label: `backend.${prop}`}, error: null};
@@ -187,7 +184,6 @@ function resolveMemberAccess(objRef, prop, schema) {
 function isComputedCheckableKind(kind) {
   return kind === 'root' ||
     kind === 'view' ||
-    kind === 'ack_view' ||
     kind === 'domain' ||
     kind === 'model' ||
     kind === 'model_domain' ||
