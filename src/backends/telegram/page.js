@@ -9,8 +9,10 @@ export function createPageProvider() {
 
 async function start(host) {
   host.startRemote(createHostOperations(rootScope), rootScope);
-  const {prepare, signedInHint, resolveAuth, onAuth} = await import('./pageAccount');
-  const {default: proxy} = await import('@lib/apiManagerProxy');
+  const [{prepare, signedInHint, resolveAuth, onAuth}, {default: proxy}] = await Promise.all([
+    import('./pageAccount'),
+    import('@lib/apiManagerProxy')
+  ]);
   createTelegramLocalCaches();
   return {
     prepare,

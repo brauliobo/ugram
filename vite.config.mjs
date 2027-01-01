@@ -188,7 +188,7 @@ export default defineConfig({
     assetsDir: '',
     copyPublicDir: false,
     emptyOutDir: true,
-    modulePreload: false,
+    modulePreload: {polyfill: false},
     minify: NO_MINIFY ? false : undefined,
     rolldownOptions: {
       input: {
