@@ -620,7 +620,7 @@ export default class BubbleGroups {
     }
     createItem(bubble, message, reverse) {
         const messageKind = backend.model.message.kind(message);
-        const single = !(messageKind === MessageKind.REGULAR || (messageKind === MessageKind.SERVICE && message.action && SERVICE_AS_REGULAR.has(backend.model.message.actionKind(message.action))));
+        const single = !(messageKind === MessageKind.REGULAR || (messageKind === MessageKind.SERVICE && SERVICE_AS_REGULAR.has(backend.model.message.actionKind(message))));
         const timestamp = getTimelineDate(message);
         const mid = getMid(message);
         const { dateTimestamp } = this.chat.bubbles.getDateForDateContainer(timestamp);

@@ -158,16 +158,17 @@ export const BubblesRenderMessageMixin = {
           customEmojiSize: this.chat.appImManager.customEmojiSize,
           animationGroup: this.chat.animationGroup
       };
-      const isStoryMention = isMessage && backend.model.media.isViaMention(message.media);
-      const isSelfDestructingMedia = isMessage && !!backend.model.media.selfDestructSeconds(message.media);
+      const attachment = isMessage && msgModel.attachment(message);
+      const isStoryMention = isMessage && backend.model.media.isViaMention(attachment);
+      const isSelfDestructingMedia = isMessage && !!backend.model.media.selfDestructSeconds(attachment);
       const regularAsService = isStoryMention || (isSelfDestructingMedia && !msgModel.canSeeMedia(message));
       let returnService;
       if(this.chat.isBotforum &&
-          msgModel.actionKind(message.action) === MessageActionKind.TOPIC_CREATE &&
+          msgModel.actionKind(message) === MessageActionKind.TOPIC_CREATE &&
           this.chat.threadId) {
           return;
       }
-      if(regularAsService || (!isMessage && (!message.action || !SERVICE_AS_REGULAR.has(msgModel.actionKind(message.action))))) {
+      if(regularAsService || (!isMessage && !SERVICE_AS_REGULAR.has(msgModel.actionKind(message)))) {
           const serviceResult = await this.renderServiceMessageBranch({
               bubble,
               bubbleContainer,
@@ -217,13 +218,13 @@ export const BubblesRenderMessageMixin = {
       const factCheck = /* !!isSponsored === !sponsoredMessage &&  */ isMessage && message.factcheck;
       const richMessage = isMessage ? msgModel.richDocument(message) : undefined;
       const richMessagePage = richMessage && richMessageToPage(richMessage);
-      context.messageMedia = isMessage && message.media;
+      context.messageMedia = attachment;
       let needToSetHTML = true;
       let totalEntities, messageWithMessage, groupedTextMessage;
       if(isMessage) {
           if(groupedId && groupedMustBeRenderedFull) {
               const t = groupedTextMessage = msgModel.groupedText(groupedMessages);
-              context.messageMessage = (t === null || t === void 0 ? void 0 : t.message) || '';
+              context.messageMessage = msgModel.text(t);
               // totalEntities = t.entities;
               totalEntities = (t === null || t === void 0 ? void 0 : t.totalEntities) || [];
               messageWithMessage = groupedTextMessage;
@@ -248,8 +249,8 @@ export const BubblesRenderMessageMixin = {
           }
       }
       else {
-          if(msgModel.actionKind(message.action) === MessageActionKind.PHONE_CALL) {
-              context.messageMedia = msgModel.buildCallMedia(message.action);
+          if(msgModel.actionKind(message) === MessageActionKind.PHONE_CALL) {
+              context.messageMedia = msgModel.buildCallMedia(msgModel.serviceAction(message));
           }
       }
       let bigEmojis = 0, customEmojiSize;
@@ -288,15 +289,14 @@ export const BubblesRenderMessageMixin = {
       if(msgModel.replyHeaderKind(message) === ReplyHeaderKind.MESSAGE) {
           const replyToPeerId = replyTo.peerId ?? this.peerId;
           bubble.dataset.replyToPeerId = '' + replyToPeerId;
-          bubble.dataset.replyToMid = '' + message.reply_to_mid;
+          bubble.dataset.replyToMid = '' + replyTo.messageId;
           if(maxMediaTimestamp === undefined) {
-              const originalMessage = backend.messages.peek(replyToPeerId, message.reply_to_mid);
+              const originalMessage = backend.messages.peek(replyToPeerId, replyTo.messageId);
               if(originalMessage) {
                   maxMediaTimestamp = msgModel.mediaDuration(originalMessage);
               }
               else {
                   // this.managers.appMessagesManager.fetchMessageReplyTo(message);
-                  // this.needUpdate.push({replyToPeerId, replyMid: message.reply_to_mid, mid: message.mid});
                   maxMediaTimestamp = Infinity;
               }
           }

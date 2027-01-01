@@ -287,7 +287,7 @@ export default class ChatTopbar {
   constructPeerHelpers() {
     this.subtitle = document.createElement('div');
     this.subtitle.classList.add('info');
-    this.pinnedMessage = createChatPinnedMessage(this, this.chat);
+    if(backend.supports('messages.pin')) this.pinnedMessage = createChatPinnedMessage(this, this.chat);
     this.btnCall = ButtonIcon('phone');
     this.btnGroupCall = ButtonIcon('videochat');
     this.btnGroupCallMenu = ButtonMenuToggle({
@@ -559,8 +559,8 @@ export default class ChatTopbar {
       if(isInitialApply) {
         this.plates.live?.setPeerId(peerId);
         this.plates.groupCall?.setPeerId(peerId);
-        this.plates.translation.setPeerId(peerId);
-        this.plates.sponsored.setPeerId(peerId);
+        this.plates.translation?.setPeerId(peerId);
+        this.plates.sponsored?.setPeerId(peerId);
       }
       if(extras.setRequestsCallback !== appliedRequestsCb) {
         appliedRequestsCb = extras.setRequestsCallback;
@@ -587,9 +587,9 @@ export default class ChatTopbar {
     this.deferredMetadataTimer = undefined;
     this.unbindChatChrome?.();
     this.unbindChatChrome = undefined;
-    this.plates.requests.unset(peerId);
-    this.plates.actions.unset(peerId);
-    this.plates.removeFee.hide();
+    this.plates.requests?.unset(peerId);
+    this.plates.actions?.unset(peerId);
+    this.plates.removeFee?.hide();
     void this.setTitleManual().then((callback) => {
       if(generation !== this.peerChangeGeneration || !middleware()) {
         return;
@@ -630,11 +630,11 @@ export default class ChatTopbar {
         chromeChanged = true;
         scheduleApply();
       }, {withScheduled: false});
-      applyPlate(this.plates.requests.setPeerId(peerId), () => this.plates.requests.unset(peerId), (callback) => extras.setRequestsCallback = callback);
-      applyPlate(this.plates.actions.setPeerId(peerId), () => this.plates.actions.unset(peerId), (callback) => extras.setActionsCallback = callback);
-      applyPlate(this.plates.removeFee.setPeerId(peerId), () => this.plates.removeFee.hide(), (callback) => extras.setChatRemoveFeeCallback = callback);
+      if(this.plates.requests) applyPlate(this.plates.requests.setPeerId(peerId), () => this.plates.requests?.unset(peerId), (callback) => extras.setRequestsCallback = callback);
+      if(this.plates.actions) applyPlate(this.plates.actions.setPeerId(peerId), () => this.plates.actions?.unset(peerId), (callback) => extras.setActionsCallback = callback);
+      if(this.plates.removeFee) applyPlate(this.plates.removeFee.setPeerId(peerId), () => this.plates.removeFee?.hide(), (callback) => extras.setChatRemoveFeeCallback = callback);
     }, 80);
-    void this.setupPinnedMessageForPeer();
+    if(backend.supports('messages.pin')) void this.setupPinnedMessageForPeer();
     if(!middleware() && newAvatarMiddlewareHelper) {
       newAvatarMiddlewareHelper.destroy();
     }

@@ -423,6 +423,7 @@ export default function initSharedMedia(tab) {
   };
 
   const deleteDeletedMessages = (peerId, msgs) => {
+    if(!backend.supports('messages.search')) return;
     const h = historiesStorage[peerId];
     if(!h) return;
     const mids = [...msgs.keys()];

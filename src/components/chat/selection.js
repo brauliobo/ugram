@@ -1,3 +1,4 @@
+import {compareMessageDates} from '@components/chat/utils';
 import {mountVueRegion, VueRegionMode} from '@/vue';
 import ChatSelectionBar from '@/vue/chat/ChatSelectionBar.vue';
 import SetTransition from '@components/singleTransition';
@@ -331,7 +332,7 @@ export default class ChatSelection extends AppSelection {
     }
     const messages = rawMessages
       .filter((message) => Boolean(backend.model.message.text(message)) && !backend.model.message.isNoForwards(message))
-      .sort((a, b) => (backend.model.message.date(a) || 0) - (backend.model.message.date(b) || 0) || (backend.model.message.id(a) || 0) - (backend.model.message.id(b) || 0));
+      .sort(compareMessageDates);
     if(!messages.length) {
       return false;
     }
@@ -379,7 +380,7 @@ export default class ChatSelection extends AppSelection {
     const noForwards = this.isSelectionNoForwards(rawMessages);
     const downloadable = rawMessages
       .filter((message) => isDownloadableSelectionMessage(message, noForwards))
-      .sort((a, b) => (backend.model.message.date(a) || 0) - (backend.model.message.date(b) || 0) || (backend.model.message.id(a) || 0) - (backend.model.message.id(b) || 0));
+      .sort(compareMessageDates);
     if(!downloadable.length) {
       return 0;
     }
@@ -413,7 +414,7 @@ export default class ChatSelection extends AppSelection {
     }
     const sorted = rawMessages
       .slice()
-      .sort((a, b) => (backend.model.message.date(a) || 0) - (backend.model.message.date(b) || 0) || (backend.model.message.id(a) || 0) - (backend.model.message.id(b) || 0));
+      .sort(compareMessageDates);
     const ok = await shareMessagesWithAndroidSystem(sorted, {
       queueId: this.bubbles?.lazyLoadQueue?.queueId
     });

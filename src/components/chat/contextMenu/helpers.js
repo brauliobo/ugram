@@ -1,3 +1,4 @@
+import {compareMessageDates} from '@components/chat/utils';
 import IS_TOUCH_SUPPORTED from '@environment/touchSupport';
 import {copyTextToClipboard} from '@helpers/clipboard';
 import {i18n} from '@lib/langPack';
@@ -175,7 +176,8 @@ export async function getUrlToMessage(ctx) {
     return;
   }
   let threadMessage;
-  const {peerId, mid} = ctx.message;
+  const {peerId} = ctx.message;
+  const mid = backend.model.message.id(ctx.message);
   const threadId = ctx.chat.threadId;
   if(ctx.chat.type === ChatType.Discussion) {
     threadMessage = await backend.messages.get({peerId, messageId: threadId});
@@ -236,7 +238,7 @@ export async function getSelectedMessagesText(ctx) {
   }
   const messages = rawMessages
     .filter((message) => backend.model.message.text(message))
-    .sort((a, b) => backend.model.message.date(a) - backend.model.message.date(b) || backend.model.message.id(a) - backend.model.message.id(b));
+    .sort(compareMessageDates);
   const meta = messages.length > 1 ? await Promise.all(messages.map(async(message) => {
     const peerTitle = await getPeerTitle({
       peerId: backend.model.message.senderPeerId(message),

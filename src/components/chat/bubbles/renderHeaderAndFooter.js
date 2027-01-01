@@ -179,9 +179,9 @@ export const BubblesRenderHeaderAndFooterMixin = {
             }
             let replyContainer;
             if(isMessage &&
-                (msgModel.replyHeaderKind(message) === ReplyHeaderKind.STORY || (message.reply_to_mid &&
-                    message.reply_to_mid !== this.chat.threadId &&
-                    message.reply_to_mid !== replyTo?.topId) || replyTo?.forwardInfo) &&
+                (msgModel.replyHeaderKind(message) === ReplyHeaderKind.STORY || (replyTo?.messageId &&
+                    replyTo?.messageId !== this.chat.threadId &&
+                    replyTo?.messageId !== replyTo?.topId) || replyTo?.forwardInfo) &&
                 (!this.chat.isAllMessagesForum && !this.chat.isBotforum || this.chat.type === ChatType.Logs || replyTo?.topId)) {
                 replyContainer = await MessageRender.setReply({
                     chat: this.chat,
@@ -326,7 +326,7 @@ export const BubblesRenderHeaderAndFooterMixin = {
                         nameDiv.dataset.peerId = '' + peerIdForColor;
                     }
                 }
-                else /* if(!message.reply_to_mid) */ {
+                else /* if(!replyTo?.messageId) */ {
                     bubble.classList.add('hide-name');
                 }
             }

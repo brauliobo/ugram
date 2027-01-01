@@ -289,6 +289,7 @@ export const draftAndStateMethods = {
   },
 
   saveDraft() {
+    if(!backend.supports('messages.drafts')) return;
     const isMonoforumParent = this.chat.isMonoforum && !this.chat.monoforumThreadId;
     if(!this.chat.peerId ||
       this.editMsgId ||
@@ -377,7 +378,7 @@ export const draftAndStateMethods = {
   },
 
   async setDraftImpl(draft, fromUpdate = true, force = false) {
-    if((!force && draft && !isInputEmpty(this.messageInput)) ||
+    if(!backend.supports('messages.drafts') || (!force && draft && !isInputEmpty(this.messageInput)) ||
       PEER_EXCEPTIONS.has(this.chat.type)) {
       return false;
     }
@@ -488,6 +489,7 @@ export const draftAndStateMethods = {
   },
 
   giftButtonBasePeerEligible(peerId) {
+    if(!backend.supports('payments.gifts') || !backend.supports('privacy.rules')) return false;
     const specialKind = backend.model.peer.specialKind(peerId);
     return !!peerId &&
       peerId.isUser() &&
@@ -673,7 +675,7 @@ export const draftAndStateMethods = {
     } else {
       this.restoreInputLock = undefined;
       messageInput.contentEditable = 'true';
-      if(text) {
+      if(text && backend.supports('messages.drafts')) {
         backend.drafts.set({peerId: this.chat.peerId, text, entities});
       }
       this.setDraft(undefined, false);

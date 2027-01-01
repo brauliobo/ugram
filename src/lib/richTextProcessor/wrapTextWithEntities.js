@@ -10,5 +10,5 @@ export default function wrapTextWithEntities(textWithEntities) {
     const kind = entityModel.kind(entity);
     return kind === EntityKind.CUSTOM_EMOJI || kind === EntityKind.EMOJI;
   }));
-  return entityModel.createTextWithEntities(message, totalEntities);
+  return {text: message, entities: totalEntities};
 }

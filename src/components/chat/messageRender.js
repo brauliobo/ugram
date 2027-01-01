@@ -366,7 +366,7 @@ export var MessageRender;
         const replyToPeerId = isStoryReply ?
             replyInfo.storyPeerId :
             (replyInfo.peerId ?? message.peerId);
-        const originalMessage = !isStoryReply && backend.messages.peek(replyToPeerId, message.reply_to_mid);
+        const originalMessage = !isStoryReply && backend.messages.peek(replyToPeerId, replyInfo.messageId);
         const originalStory = isStoryReply && fromLocalThenFetch(getCachedStory(replyToPeerId, replyInfo.storyId), () => requestStory(replyToPeerId, replyInfo.storyId));
         let originalPeerTitle;
         let isReplyFromAnotherPeer = false;
@@ -376,7 +376,7 @@ export var MessageRender;
                 needUpdate.push(forUpdate = { replyToPeerId, replyStoryId: replyInfo.storyId, mid: backend.model.message.id(message), peerId: message.peerId, logId });
             }
             else {
-                needUpdate.push(forUpdate = { replyToPeerId, replyMid: message.reply_to_mid, mid: backend.model.message.id(message), peerId: message.peerId, logId });
+                needUpdate.push(forUpdate = { replyToPeerId, replyMid: replyInfo.messageId, mid: backend.model.message.id(message), peerId: message.peerId, logId });
             }
             middleware.onClean(() => {
                 indexOfAndSplice(needUpdate, forUpdate);
@@ -385,7 +385,6 @@ export var MessageRender;
         if (isStoryReply) {
             if (!originalStory.cached) {
                 backend.messages.getReplyTarget(message);
-                // needUpdate.push(forUpdate = {replyToPeerId, replyStoryId: replyInfo.storyId, mid: message.mid, peerId: message.peerId});
                 originalPeerTitle = i18n('Loading');
             }
             else {
@@ -415,7 +414,6 @@ export var MessageRender;
                 originalPeerTitle = i18n('DeletedMessage');
             }
             else {
-                // needUpdate.push(forUpdate = {replyToPeerId, replyMid: message.reply_to_mid, mid: message.mid, peerId: message.peerId});
                 backend.messages.getReplyTarget(message);
                 originalPeerTitle = i18n('Loading');
             }

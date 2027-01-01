@@ -613,6 +613,7 @@ export function decorateUgramHistoryBadge(options) {
     if(bubble && message) {
         setBubbleUgramSenderId(bubble, message);
     }
+    if(!backend.supports('localHistory')) return;
     const historySettings = appSettings.ugram?.history;
     if(historySettings && !historySettings.keepDeletedMessages && !historySettings.keepEditHistory) {
         return;

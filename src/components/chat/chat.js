@@ -217,7 +217,7 @@ export default class Chat extends EventListenerBase {
     if(this.selection) {
       this.selection.isScheduled = type === ChatType.Scheduled;
     }
-    this.messagesStorageKey = `${this.peerId}_${this.type === ChatType.Scheduled ? 'scheduled' : 'history'}`;
+    this.messagesStorageKey = this.type === ChatType.Scheduled ? `${this.peerId}_scheduled` : host.history.peekStorageKey(this.peerId);
     if(!this.excludeParts.sharedMedia) {
       this.sharedMediaTab = appSidebarRight.createSharedMediaTab();
       this.sharedMediaTabs.push(this.sharedMediaTab);

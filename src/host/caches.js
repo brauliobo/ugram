@@ -32,7 +32,7 @@ export const caches = Object.freeze({
     return requireHostProxy('caches.peekStickerThumb').getStickerCachedThumb(docId, toneIndex);
   },
   peekThumbContext(media, thumbSize, key) {
-    return requireHostProxy('caches.peekThumbContext').getCacheContext(media, thumbSize, key);
+    return hostOperations.caches.peekThumbContext(media, thumbSize, key);
   },
   saveStickerThumb(docId, blob, width, height, toneIndex) {
     return hostOperations.caches.saveStickerThumb(docId, blob, width, height, toneIndex);

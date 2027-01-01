@@ -69,9 +69,10 @@ export const pageHost = Object.freeze({
     setHostOperations(operations);
     connectHostEvents(source);
   },
-  startLocal({history, state, downloads}) {
+  startLocal({history, state, downloads, caches}) {
     setHistorySource(history);
     setHostOperations({
+      caches,
       downloads,
       events: localEventOperations,
       objectUrls: createPageObjectUrls(),

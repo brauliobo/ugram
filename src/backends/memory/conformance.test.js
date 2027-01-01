@@ -122,7 +122,8 @@ function runProviderModelConformance(providerName, createProvider, fixtures) {
       const {model} = createProvider();
       expect(model.message.kind(fixtures.textMessage)).toBe(MessageKind.REGULAR);
       expect(model.message.isRegular(fixtures.textMessage)).toBe(true);
-      expect(model.message.isOutgoing(fixtures.textMessage)).toBe(true);
+      expect(model.message.isOut(fixtures.textMessage)).toBe(true);
+      expect(model.message.isOutgoing(fixtures.textMessage)).toBe(false);
       expect(model.message.isUnread(fixtures.textMessage)).toBe(false);
       expect(model.message.media(fixtures.textMessage)).toBeUndefined();
 
@@ -242,7 +243,7 @@ runProviderModelConformance('telegram', () => createTelegramProvider(), {
   userFull: {_: 'userFull', id: 101, pFlags: {}},
   group: {_: 'chat', id: 201, title: 'Design Crew', pFlags: {}},
   channel: {_: 'channel', id: 301, title: 'News', pFlags: {broadcast: true}},
-  textMessage: {_: 'message', id: 1, peerId: 101, fromId: 1, message: 'Hi', pFlags: {out: true, is_outgoing: true}},
+  textMessage: {_: 'message', id: 1, peerId: 101, fromId: 1, message: 'Hi', pFlags: {out: true}},
   photoMedia: {
     _: 'messageMediaPhoto',
     photo: {_: 'photo', id: '1', sizes: [{_: 'photoSize', type: 'x', w: 640, h: 480}]},

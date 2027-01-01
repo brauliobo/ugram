@@ -25,7 +25,7 @@ export function readChatChromeSnapshot(peerId, options = {}) {
     dialog,
     fullPeer,
     globalPrivacy: getCachedGlobalPrivacy(),
-    isPremiumRequired: isPremiumRequiredFromPeer(peer, fullPeer, backend.session.peekPremium()),
+    isPremiumRequired: isPremiumRequiredFromPeer(peer, fullPeer, backend.supports('session.premium') && backend.session.peekPremium()),
     isUserBlocked: backend.model.peer.isBlocked(fullPeer),
     noForwards: readNoForwards(peer, fullPeer),
     peer,
@@ -40,11 +40,11 @@ function subscribeChatChrome(peerId, listener, options = {}) {
   const unsubs = [
     getPeerAccessor(peerId).subscribe(listener),
     getFullPeerAccessor(peerId).subscribe(listener),
-    getDialogAccessor(peerId).subscribe(listener),
-    getGlobalPrivacyAccessor().subscribe(listener)
+    getDialogAccessor(peerId).subscribe(listener)
   ];
-  if(options.withScheduled !== false) unsubs.push(getScheduledMessagesAccessor(peerId).subscribe(listener));
-  if(options.withPeerSettings !== false) unsubs.push(getPeerSettingsAccessor(peerId).subscribe(listener));
+  if(backend.supports('privacy.rules')) unsubs.push(getGlobalPrivacyAccessor().subscribe(listener));
+  if(backend.supports('messages.schedule') && options.withScheduled !== false) unsubs.push(getScheduledMessagesAccessor(peerId).subscribe(listener));
+  if(backend.supports('profile.edit') && options.withPeerSettings !== false) unsubs.push(getPeerSettingsAccessor(peerId).subscribe(listener));
   return () => unsubs.forEach((unsubscribe) => unsubscribe());
 }
 

@@ -593,9 +593,9 @@ export const BubblesPlaceholdersAndLocalMixin = {
   },
   async renderBotforumPlaceholder() {
       const middleware = this.getMiddleware();
-      const message = await this.generateLocalFirstMessage(false, (message) => {
-          message.message = '-'; // will get replaced anyway
-          message.date = Date.now() * 1000;
+      const message = await this.generateLocalFirstMessage(false, undefined, 0, {
+          text: '-',
+          date: Math.floor(Date.now() / 1000)
       });
       if(!middleware()) {
           return;

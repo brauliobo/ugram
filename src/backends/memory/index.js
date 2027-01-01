@@ -14,7 +14,7 @@ import {createMemoryChatsService} from './services/chats';
 import {createMemoryDialogsService} from './services/dialogs';
 import {createMemoryMessagesService} from './services/messages';
 import {createMemoryProfileService} from './services/profile';
-import {createMemoryFilesService} from './services/files';
+import {createMemoryCacheReader, createMemoryFilesService} from './services/files';
 import {
   MEMORY_ENTITY_TYPES,
   deepFreeze,
@@ -69,6 +69,7 @@ export function createMemoryProvider(options = {}) {
       return host.startLocal({
         history: createMemoryHistorySource(store),
         state: {...LOCAL_STATE_INIT, authState: memoryModel.auth.createState(kind), settings: memoryModel.localSettings.defaults()},
+        caches: {peekThumbContext: createMemoryCacheReader(store)},
         downloads: {setQueue: (id) => store.downloadQueueId = id}
       });
     },

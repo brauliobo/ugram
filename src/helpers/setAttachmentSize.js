@@ -62,10 +62,10 @@ export default function setAttachmentSize({ photo, element, boxWidth, boxHeight,
             boxSize = size = size.aspectCovered(makeMediaSize(minSideSize, minSideSize));
         }
         if (message &&
-            (message.message ||
+            (backend.model.message.text(message) ||
                 message.factcheck ||
-                message.reply_to_mid ||
-                message.media.webpage ||
+                backend.model.message.replyInfo(message)?.messageId ||
+                backend.model.message.attachment(message)?.webpage ||
                 (backend.model.message.hasComments(message) && backend.model.peer.specialKind(backend.model.message.repliesInfo(message)?.discussionPeerId) !== SpecialPeerKind.HIDDEN_REPLIES))) { // make sure that bubble block is human-readable
             const captionMin = Math.min(targets.captionMin, boxWidth);
             if (boxSize.width < captionMin) {

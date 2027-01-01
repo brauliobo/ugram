@@ -36,7 +36,7 @@ export default async function wrapPhoto({ photo, message, container, boxWidth, b
         const isDocument = backend.model.media.isDocument(photo);
         const isImageFromDocument = isDocument && backend.model.media.mimeType(photo).startsWith('image/') && !size;
         const isWebDoc = backend.model.media.isWebDocument(photo);
-        if (!(photo.sizes || photo.thumbs) &&
+        if(!backend.model.media.isPhoto(photo) && !photo.thumbs &&
             !isWebDoc &&
             !isImageFromDocument &&
             !isWebFile) {

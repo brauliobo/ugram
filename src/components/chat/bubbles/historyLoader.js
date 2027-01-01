@@ -225,7 +225,7 @@ export const BubblesHistoryLoaderMixin = {
           }
       }
       const ephemeralMessages = await mergeEphemeralHistoryForRender(history, includeEphemeralHistory &&
-          !this.ephemeralHistoryLoaded &&
+          backend.supports('messages.ephemeral') && !this.ephemeralHistoryLoaded &&
           (this.chat.type === ChatType.Chat || this.chat.type === ChatType.Discussion) &&
           (this.scrollable.loadedAll.bottom || !!(isEnd === null || isEnd === void 0 ? void 0 : isEnd.bottom)), () => this.getEphemeralHistoryMessages());
       if(middleware && !middleware()) {
@@ -705,7 +705,7 @@ export const BubblesHistoryLoaderMixin = {
       return promise;
   },
   loadEphemeralHistory() {
-      if(this.ephemeralHistoryLoaded ||
+      if(!backend.supports('messages.ephemeral') || this.ephemeralHistoryLoaded ||
           !this.scrollable.loadedAll.bottom ||
           !this.chatInner.parentElement ||
           (this.chat.type !== ChatType.Chat && this.chat.type !== ChatType.Discussion)) {
@@ -836,7 +836,7 @@ export const BubblesHistoryLoaderMixin = {
       }
   },
   restoreUgramDeletedMessages() {
-      if(!appSettings.ugram?.history.keepDeletedMessages) {
+      if(!backend.supports('localHistory') || !appSettings.ugram?.history.keepDeletedMessages) {
           return;
       }
       const peerId = this.peerId;

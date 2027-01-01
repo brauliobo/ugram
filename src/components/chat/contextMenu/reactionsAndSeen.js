@@ -220,6 +220,7 @@ export async function hydrateViewsButton(ctx, viewsButton) {
 
 export async function initReactionsMenu(ctx) {
   if(
+    !backend.supports('reactions') ||
     ctx.chat.type === ChatType.Logs ||
     !ctx.message ||
     !(backend.model.message.isRegular(ctx.message) || (backend.model.message.isService(ctx.message) && backend.model.message.areReactionsPossible(ctx.message))) ||

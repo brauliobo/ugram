@@ -302,7 +302,7 @@ export function initPeerHelpersPostControls(input) {
     input.constructMentionButton('reaction');
     input.constructMentionButton('pollVote');
   }
-  if(!input.excludeParts.scheduled) {
+  if(backend.supports('messages.schedule') && !input.excludeParts.scheduled) {
     input.constructScheduledButton();
   }
   if(!input.excludeParts.replyMarkup) {

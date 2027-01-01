@@ -454,7 +454,8 @@ export const composerAndAutocompleteMethods = {
     }
     this.previousQuery = value;
     const foundHelpers = new Set();
-    const customEmojiEmoticon = this.chat.appSettings.emoji.suggest && this.getCustomEmojiSuggestionEmoticon(value, entities);
+    const suggestEmoji = backend.supports('stickers.emoji') && this.chat.appSettings.emoji.suggest;
+    const customEmojiEmoticon = suggestEmoji && this.getCustomEmojiSuggestionEmoticon(value, entities);
     if(customEmojiEmoticon) {
       foundHelpers.add(this.emojiHelper);
       this.emojiHelper.checkEmoticon(customEmojiEmoticon);
@@ -508,7 +509,7 @@ export const composerAndAutocompleteMethods = {
             this.hashtagsHelper.toggle(true);
           }
         }
-      } else if(!foundHelpers.size && this.chat.appSettings.emoji.suggest) {
+      } else if(!foundHelpers.size && suggestEmoji) {
         query = query.replace(/^\s*/, '');
         const hasEmojiEntityAtEnd = entities.some((e) => {
           const k = backend.model.entity.kind(e);

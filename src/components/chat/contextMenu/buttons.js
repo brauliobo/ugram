@@ -214,7 +214,7 @@ export function buildMessageButtons(ctx) {
           PopupElement.createPopup(PopupToggleReadDate, ctx.peerId, 'readTime');
         }
       },
-      verify: () => ctx.peerId.isUser() && backend.messages.canViewReadParticipants(ctx.message),
+      verify: () => ctx.peerId.isUser() && backend.supports('messages.readReceipts') && backend.messages.canViewReadParticipants(ctx.message),
       notDirect: () => true,
       localName: 'views',
       checkForClose: () => ctx.canViewReadTime !== undefined
@@ -386,14 +386,14 @@ export function buildMessageButtons(ctx) {
       icon: 'factcheck',
       text: ctx.mainMessage?.factcheck ? 'EditFactCheck' : 'AddFactCheck',
       onClick: ctx.onEditFactCheckClick,
-      verify: () => ctx.mainMessage && backend.messages.canEditFactCheck(ctx.mainMessage.peerId, backend.model.message.id(ctx.mainMessage))
+      verify: () => backend.supports('messages.factCheck') && ctx.mainMessage && backend.messages.canEditFactCheck(ctx.mainMessage.peerId, backend.model.message.id(ctx.mainMessage))
     },
     {
       icon: 'pin',
       text: 'Message.Context.Pin',
       onClick: ctx.onPinClick,
       verify: async() => {
-        return !backend.model.message.isEphemeral(ctx.message) &&
+        return backend.supports('messages.pin') && !backend.model.message.isEphemeral(ctx.message) &&
           !ctx.isLegacy &&
           !ctx.chat.isMonoforum &&
           !backend.model.message.isOutgoing(ctx.message) &&
@@ -409,7 +409,7 @@ export function buildMessageButtons(ctx) {
       text: 'Message.Context.Unpin',
       onClick: ctx.onUnpinClick,
       verify: async() => {
-        return !backend.model.message.isEphemeral(ctx.message) &&
+        return backend.supports('messages.pin') && !backend.model.message.isEphemeral(ctx.message) &&
           backend.model.message.isPinned(ctx.message) &&
           backend.model.peer.canPinMessage(await backend.peers.get(ctx.message.peerId)) &&
           !useIsFrozen();
@@ -676,7 +676,7 @@ export function buildMessageButtons(ctx) {
       onClick: ctx.onViewsClick,
       verify: () => !ctx.peerId.isUser() &&
         !backend.model.message.isEphemeral(ctx.message) &&
-        (!!backend.model.reaction.recentReactions(ctx.message.reactions).length || backend.messages.canViewReadParticipants(ctx.message)),
+        (!!backend.model.reaction.recentReactions(ctx.message.reactions).length || backend.supports('messages.readReceipts') && backend.messages.canViewReadParticipants(ctx.message)),
       notDirect: () => true,
       localName: 'views'
     },
@@ -728,7 +728,8 @@ export function buildMessageButtons(ctx) {
       message: ctx.sponsoredMessage,
       extraVerify: () => ctx.isSponsored,
       handleReportAd: () => {
-        const {peerId, mid} = ctx.message;
+        const {peerId} = ctx.message;
+        const mid = backend.model.message.id(ctx.message);
         showAdReport(ctx.sponsoredMessage, () => {
           ctx.chat.bubbles.deleteMessagesByIds([makeFullMid(peerId, mid)], true);
         });

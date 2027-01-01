@@ -243,6 +243,8 @@ export const MODEL_SIGNATURES = {
     isEmpty: ['message?'],
     isService: ['message|adminLogEvent?'],
     isRegular: ['message|adminLogEvent?'],
+    serviceAction: ['message?'],
+    attachment: ['message?'],
     actionKind: ['messageAction|message?'],
     replyHeaderKind: ['message|replyHeader?'],
     typingActionKind: ['typingAction?'],

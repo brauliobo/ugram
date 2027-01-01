@@ -19,9 +19,12 @@ export function TranslatableMessageTsx(props) {
     let hadText = false;
     const dontShowOriginalFirst = props.enabled;
     container.classList.add('translatable-message');
+    function readOriginalText() {
+        if(backend.supports('translations')) processMessageForTranslation(props.peerId, backend.model.message.id(currentMessage));
+        originalText = {text: backend.model.message.text(currentMessage), entities: currentMessage.totalEntities};
+    }
     if(currentMessage) {
-        processMessageForTranslation(props.peerId, backend.model.message.id(currentMessage));
-        originalText = backend.model.input.textWithEntities(backend.model.message.text(currentMessage), currentMessage.totalEntities);
+        readOriginalText();
     }
     if((_b = props.richTextOptions) === null || _b === void 0 ? void 0 : _b.loadPromises) {
         props.richTextOptions.loadPromises.push(deferred);
@@ -118,8 +121,7 @@ export function TranslatableMessageTsx(props) {
             return;
         }
         currentMessage = nextMessage;
-        processMessageForTranslation(props.peerId, backend.model.message.id(currentMessage));
-        originalText = backend.model.input.textWithEntities(backend.model.message.text(currentMessage), currentMessage.totalEntities);
+        readOriginalText();
         void refresh();
     };
     subscriptions.push(translation.subscribe(refresh));

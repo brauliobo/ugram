@@ -1,3 +1,4 @@
+import {requireHostProxy} from '@/host/runtime';
 import objectUrls from '@/host/objectUrls';
 import state from '@/host/state';
 import tabs from '@/host/tabs';
@@ -13,6 +14,7 @@ export default function createHostOperations(scope) {
       setInternal: (botId, key, value) => scope.managers.appBotsManager.writeBotInternalStorage(botId, key, value)
     }),
     caches: {
+      peekThumbContext: (media, thumbSize, key) => requireHostProxy('caches.peekThumbContext').getCacheContext(media, thumbSize, key),
       clearColoredStickerThumbs: () => scope.managers.thumbsStorage.clearColoredStickerThumbs(),
       deleteThumbContext: (media, thumbSize, key) => scope.managers.thumbsStorage.deleteCacheContext(media, thumbSize, key),
       fixChromiumMp4: (src) => scope.managers.appDocsManager.fixChromiumMp4(src),

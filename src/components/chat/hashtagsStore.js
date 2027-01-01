@@ -210,10 +210,11 @@ export function collectChatHistoryHashtags(chat, maxMessages = MAX_HISTORY_MESSA
   let scanned = 0;
 
   const inspectMessage = (message) => {
-    if(!backend.model.message.text(message).includes('#')) {
+    const text = backend.model.message.text(message);
+    if(!text.includes('#')) {
       return;
     }
-    const tags = extractHashtagsFromText(backend.model.message.text(message));
+    const tags = extractHashtagsFromText(text);
     if(tags.length) {
       collected.push(...tags);
     }

@@ -9,7 +9,7 @@ export const CORE_MODEL = {
     'reportedParticipantsCount', 'notifySettings', 'photoId'
   ],
   message: [
-    'kind', 'isEmpty', 'isService', 'isRegular', 'actionKind', 'typingActionKind', 'isOut', 'isOutgoing', 'isPending',
+    'kind', 'isEmpty', 'isService', 'isRegular', 'serviceAction', 'actionKind', 'attachment', 'typingActionKind', 'isOut', 'isOutgoing', 'isPending',
     'isClientOnly', 'canDelete', 'isUnread', 'date', 'id', 'isOwn', 'text', 'contentDetails', 'media', 'mediaDuration', 'peerId', 'senderPeerId', 'senderPeerIdOrName', 'buildLocal',
     'linkTargetId', 'createHistoryStorage', 'historyStorageKey', 'historyStorageType', 'canSeeMedia', 'canSaveMedia',
     'isOutAlwaysRead', 'isUnreadByReadCursor', 'isMentionUnread', 'searchFilterKind', 'searchFilterType',

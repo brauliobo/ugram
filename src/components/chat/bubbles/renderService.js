@@ -68,7 +68,7 @@ export const BubblesRenderServiceMixin = {
       wrapOptions
     } = state;
             const msgModel = backend.model.message;
-            const action = message.action;
+            const action = msgModel.serviceAction(message);
             const actionKind = action ? msgModel.actionKind(action) : undefined;
             const actionDetails = action ? msgModel.actionDetails(action) : undefined;
             if(action) {

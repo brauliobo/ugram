@@ -1,3 +1,4 @@
+import {compareMessageDates} from '@components/chat/utils';
 import InputSearch from '@components/inputSearch';
 import ButtonIcon from '@components/buttonIcon';
 import showDatePickerPopup from '@components/popups/datePicker';
@@ -342,7 +343,7 @@ export function createSearchController(props, inputSearch, results) {
       }
       if(extra.length) {
         localAdded = extra.length;
-        messages = [...messages, ...extra].sort((a, b) => ((backend.model.message.date(b) || 0) - (backend.model.message.date(a) || 0)) || (Number(backend.model.message.id(b) ?? 0) - Number(backend.model.message.id(a) ?? 0)));
+        messages = [...messages, ...extra].sort((a, b) => compareMessageDates(b, a));
       }
     }
 

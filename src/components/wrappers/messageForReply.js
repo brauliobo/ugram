@@ -85,7 +85,7 @@ export default async function wrapMessageForReply(options) {
                 if (usingFullGrouped) {
                     const groupedText = accountBackend.model.message.groupedText(album);
                     textMessage = groupedText;
-                    options.text = (groupedText === null || groupedText === void 0 ? void 0 : groupedText.message) || '';
+                    options.text = accountBackend.model.message.text(groupedText);
                     entities = (groupedText === null || groupedText === void 0 ? void 0 : groupedText.totalEntities) || [];
                     if (!withoutMediaType) {
                         addPart('AttachAlbum');

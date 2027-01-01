@@ -66,7 +66,7 @@ export const BubblesRenderMediaCoreMixin = {
     switch(mediaModel.kind(context.messageMedia)) {
                 case MediaKind.PHOTO_EXTERNAL:
                 case MediaKind.PHOTO: {
-                    const photo = context.messageMedia.photo;
+                    const photo = backend.model.message.media(message, true);
                     canHavePlainMediaTail = canPossiblyHavePlainMediaTail;
                     bubble.classList.add('photo');
                     if(groupedMustBeRenderedFull && groupedId && groupedMids.length !== 1) {

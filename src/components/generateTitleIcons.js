@@ -21,7 +21,7 @@ export default async function generateTitleIcons({ peerId, noVerifiedIcon, noBot
         if ((backend.model.peer.isFake(peer) || backend.model.peer.isScam(peer)) && !noFakeIcon) {
             elements.push(generateFakeIcon(backend.model.peer.isScam(peer)));
         }
-        if (!noPremiumIcon && (wrapOptions === null || wrapOptions === void 0 ? void 0 : wrapOptions.middleware)) {
+        if(backend.supports('session.premium') && !noPremiumIcon && (wrapOptions === null || wrapOptions === void 0 ? void 0 : wrapOptions.middleware)) {
             const emojiStatus = backend.model.peer.emojiStatus(peer);
             const isPremiumFeaturesHidden = await backend.session.peekPremiumFeaturesHidden();
             const emojiStatusId = backend.model.media.customEmojiId(emojiStatus);

@@ -145,7 +145,7 @@ export const memoryPeerModel = Object.freeze({
 
 const isService = (msg) => msg?.entityType === MEMORY_ENTITY_TYPES.SERVICE_MESSAGE;
 const isRegular = (msg) => msg?.entityType === MEMORY_ENTITY_TYPES.MESSAGE;
-const isOutgoing = (msg) => Boolean(msg?.flags?.outgoing);
+const isOut = (msg) => Boolean(msg?.flags?.outgoing);
 const senderPeerId = (msg) => msg?.senderId ?? msg?.peerId;
 
 function buildLocal({service, id, mid, peerId, fromId, date, text, mediaDocument, mediaPhoto}) {
@@ -175,13 +175,15 @@ export const memoryMessageModel = Object.freeze({
     return ACTION_KINDS[action?.actionType] || MessageActionKind.UNKNOWN;
   },
   typingActionKind: (action) => action?.actionKind || TypingActionKind.UNKNOWN,
-  isOut: isOutgoing,
-  isOutgoing,
+  isOut,
+  isOutgoing: (msg) => Boolean(msg?.flags?.pending),
   isPending: (msg) => Boolean(msg?.flags?.pending),
   isClientOnly: (msg) => Boolean(msg?.flags?.local),
   canDelete: (msg) => Boolean(msg),
   isUnread: (msg) => Boolean(msg?.flags?.unread),
-  isOwn: (msg, myId) => isOutgoing(msg) || senderPeerId(msg) === myId,
+  isOwn: (msg, myId) => isOut(msg) || senderPeerId(msg) === myId,
+  serviceAction: (msg) => msg?.serviceAction,
+  attachment: (msg) => msg?.attachment,
   date: (msg) => msg?.sentAt,
   id: (msg) => msg?.id,
   text: (msg) => msg?.body || '',
@@ -205,7 +207,10 @@ export const memoryMessageModel = Object.freeze({
   historyStorageKey: getHistoryStorageKey,
   linkTargetId: (_peer, id) => id,
   historyStorageType: getHistoryStorageType,
-  replyHeaderKind: (header) => header?.headerKind || ReplyHeaderKind.NONE,
+  replyHeaderKind: (source) => {
+    const header = isRegular(source) ? source.replyTo : source;
+    return header?.headerKind || ReplyHeaderKind.NONE;
+  },
   replyInfo: (message) => message?.replyTo,
   editDate: (msg) => msg?.editedAt ?? undefined,
   actionDetails: (source) => {

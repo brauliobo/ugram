@@ -27,7 +27,7 @@ export default async function wrapMessageActionTextNewUnsafe(options) {
   const {plain, message, noLinks} = options;
   const accountBackend = options.accountBackend || backend;
   const element = plain ? undefined : document.createElement('span');
-  const action = 'action' in message && message.action;
+  const action = accountBackend.model.message.serviceAction(message);
   const actionKind = backend.model.message.actionKind(action);
 
   if(actionKind === MessageActionKind.CUSTOM_ACTION && action.message) {
