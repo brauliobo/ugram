@@ -579,6 +579,12 @@ export const foldersAndFiltersMethods = {
         emoji: emoji,
         width: size,
         height: size
+      }).catch((err) => {
+        if(err?.message === 'no sticker') {
+          div.textContent = emoji;
+          return;
+        }
+        throw err;
       });
       placeholderContainer.prepend(div);
       const button = Button('btn-primary btn-color-primary btn-control', isUnread ? {
