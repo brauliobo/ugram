@@ -24,7 +24,7 @@ export const CORE_MODEL = {
   ],
   gift: ['wrap', 'fromMessage', 'fromWebPage'],
   dialog: [
-    'kind', 'isDialog', 'getIndex', 'getIndexKey', 'pinnedIndex', 'key', 'draftsAreEqual', 'topMessageId', 'unreadCount',
+    'kind', 'isDialog', 'isUnread', 'getIndex', 'getIndexKey', 'pinnedIndex', 'key', 'draftsAreEqual', 'topMessageId', 'unreadCount',
     'readInboxMaxId', 'readOutboxMaxId', 'folderId', 'notifySettings'
   ],
   entity: ['kind', 'create', 'createTextWithEntities', 'isInPassMap', 'expandBlockquotes', 'mentionPeerId'],

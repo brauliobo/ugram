@@ -582,11 +582,8 @@ export class AppDialogsManager {
       order = order.slice();
       indexOfAndSplice(order, FOLDER_ID_ARCHIVE);
       const r = await Promise.all(order.map(async(filterId) => {
-        const [indexKey, filter] = await Promise.all([
-          backend.dialogs.getDialogIndexKeyByFilterId(filterId),
-          backend.folders.get(filterId)
-        ]);
-        return {indexKey, filter};
+        const filter = await backend.folders.get(filterId);
+        return {indexKey: backend.model.dialog.getIndexKey(filter?.localId), filter};
       }));
       order.forEach((filterId, idx) => {
         const {indexKey, filter} = r[idx];

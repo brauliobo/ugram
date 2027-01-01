@@ -313,6 +313,7 @@ export const memoryMediaModel = Object.freeze({
 export const memoryDialogModel = Object.freeze({
   kind: (dialog) => (dialog?.entityType === MEMORY_ENTITY_TYPES.DIALOG ? DialogKind.DIALOG : DialogKind.EMPTY),
   isDialog: (dialog) => dialog?.entityType === MEMORY_ENTITY_TYPES.DIALOG,
+  isUnread: (dialog) => Boolean(dialog && (dialog.unreadCount > 0 || dialog.flags?.unreadMark)),
   getIndex: (dialog) => dialog && memoryDialogIndex(dialog),
   getIndexKey: getDialogIndexKey,
   pinnedIndex: getPinnedIndexByPosition,

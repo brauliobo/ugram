@@ -117,7 +117,6 @@ export function createMemoryMessagesService(store, events, context) {
     },
     canDeleteMessage: (msg) => Boolean(msg),
     isMessageUnread: (msg) => Boolean(msg?.flags?.unread),
-    isDialogUnread: (dialog) => Boolean(dialog && (dialog.unreadCount > 0 || dialog.flags.unreadMark)),
     getInboxReadMaxId: (peerId) => store.dialogs.get(peerId)?.readInboxMaxId ?? 0,
     sendText: ({peerId, text = '', entities = [], replyTo} = {}) => {
       const id = store.allocateMessageId();

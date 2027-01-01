@@ -1,6 +1,5 @@
 import { IS_BETA, MOUNT_CLASS_TO } from '@config/debug';
 import App from '@config/app';
-import rootScope from '@lib/rootScope';
 import host, {HOST_EVENTS} from '@/host';
 import { IS_MOBILE } from '@environment/userAgent';
 import deepEqual from '@helpers/object/deepEqual';
@@ -245,9 +244,6 @@ var I18n;
             });
         }
         if (lastAppliedLangCode !== currentLangCode) {
-            if(lastAppliedLangCode && rootScope.myId && backend.supports('messages.search')) {
-                backend.dialogs.indexMyDialog();
-            }
             lastAppliedLangCode = currentLangCode;
             clearDateTimeFormatCache();
             host.events.emit(HOST_EVENTS.LANGUAGE_CHANGE, currentLangCode);

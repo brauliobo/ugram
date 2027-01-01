@@ -4,15 +4,12 @@ export const dialogsBindings = Object.freeze({
   getAnyDialog: ['dialogsStorage', 'getAnyDialog'],
   getCachedDialogs: ['dialogsStorage', 'getCachedDialogs'],
   getDialogIndex: ['dialogsStorage', 'getDialogIndex'],
-  getDialogIndexKeyByFilterId: ['dialogsStorage', 'getDialogIndexKeyByFilterId'],
   getDialogOnly: ['dialogsStorage', 'getDialogOnly'],
   getDialogs: ['dialogsStorage', 'getDialogs'],
   getFolderDialogs: ['dialogsStorage', 'getFolderDialogs'],
   getNext: ['dialogsStorage', 'getNextDialog', ({currentPeerId, forward, folderId, visiblePeerIds}) => [currentPeerId, forward, folderId, visiblePeerIds]],
   getPinnedOrder: ['dialogsStorage', 'getPinnedOrders'],
   getUnreadDialogs: ['dialogsStorage', 'getUnreadDialogs'],
-  indexMyDialog: ['dialogsStorage', 'indexMyDialog'],
-  isDialogPinned: ['dialogsStorage', 'isDialogPinned'],
   isDialogsLoaded: ['dialogsStorage', 'isDialogsLoaded'],
   searchFolderDialogs: ['dialogsStorage', 'searchFolderDialogs']
 });

@@ -66,7 +66,6 @@ export const messagesBindings = Object.freeze({
   getWebPagePreview: ['appWebPagesManager', 'getWebPagePreview'],
   hidePinnedBar: ['appMessagesManager', 'hidePinnedMessages'],
   recordViews: ['appMessagesManager', 'incrementMessageViews'],
-  isDialogUnread: ['appMessagesManager', 'isDialogUnread'],
   isMessageUnread: ['appMessagesManager', 'isMessageUnread'],
   markDialogUnread: ['appMessagesManager', 'markDialogUnread'],
   mutePeer: ['appMessagesManager', 'mutePeer'],

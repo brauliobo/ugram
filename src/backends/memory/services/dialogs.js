@@ -18,7 +18,6 @@ export function createMemoryDialogsService(store, _events, context) {
     getAnyDialog: (peerId) => store.dialogs.get(peerId),
     getFolderDialogs: (folderId = 0) => store.getOrderedDialogs(folderId),
     getUnreadDialogs: () => [...store.dialogs.values()].filter((d) => d.unreadCount > 0 || d.flags.unreadMark),
-    isDialogPinned: (peerId) => Boolean(store.dialogs.get(peerId)?.flags?.pinned),
     isDialogsLoaded: () => true
   }, {
     subscribe: subscribeByPeer(store.dialogSubscribers),

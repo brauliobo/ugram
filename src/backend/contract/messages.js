@@ -71,7 +71,6 @@ export const messagesContract = defineDomainContract({
     getWebPagePreview: query({feature: 'messages.links'}),
     hidePinnedBar: command({feature: 'messages.pin'}),
     recordViews: command({feature: 'messages.views'}),
-    isDialogUnread: query({feature: 'core'}),
     isMessageUnread: query({feature: 'core'}),
     markDialogUnread: command({feature: 'dialogs.unreadMark'}),
     mutePeer: command({feature: 'core'}),

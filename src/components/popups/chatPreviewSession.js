@@ -14,6 +14,7 @@ import replaceContent from '@helpers/dom/replaceContent';
 import appImManager from '@lib/appImManager';
 import {i18n} from '@lib/langPack';
 import {getDialog as getCachedDialog} from '@stores/dialogs';
+import isDialogUnread from '@helpers/dialogs/isDialogUnread';
 import backend, {BACKEND_EVENTS} from '@backend';
 
 export function createChatPreviewSession({backgroundHost, chatHost, controller, options}) {
@@ -104,7 +105,7 @@ export function createChatPreviewSession({backgroundHost, chatHost, controller, 
       try {
         const dialog = await getDialog();
         if(!dialog || !controller.middleware() || version !== refreshVersion) return;
-        const unread = await backend.messages.isDialogUnread(dialog);
+        const unread = await isDialogUnread(dialog);
         if(controller.middleware() && version === refreshVersion) {
           setLabel(unread ? 'MarkAsRead' : 'MarkAsUnread');
         }
@@ -116,7 +117,7 @@ export function createChatPreviewSession({backgroundHost, chatHost, controller, 
       getCachedDialog(options.peerId) :
       undefined;
     if(cachedDialog) {
-      const initialUnread = !!(backend.model.dialog.unreadCount(cachedDialog) || backend.model.dialog.isUnreadMark(cachedDialog));
+      const initialUnread = backend.model.dialog.isUnread(cachedDialog);
       setLabel(initialUnread ? 'MarkAsRead' : 'MarkAsUnread');
     }
     void refresh();
@@ -130,8 +131,8 @@ export function createChatPreviewSession({backgroundHost, chatHost, controller, 
       try {
         const dialog = await getDialog();
         if(!dialog) return;
-        const isUnread = await backend.messages.isDialogUnread(dialog);
-        const action = getChatPreviewUnreadAction({...options, dialog, isUnread});
+        const unread = await isDialogUnread(dialog);
+        const action = getChatPreviewUnreadAction({...options, dialog, isUnread: unread});
         if(action?.method === 'markDialogUnread') await backend.messages.markDialogUnread(action.params);
         else if(action?.method === 'readHistory') await backend.messages.readHistory(action.params);
       } catch{

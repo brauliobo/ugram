@@ -513,11 +513,12 @@ What the interface reads from an entity by meaning. A value is undefined and a l
 | `dialog`, `forumTopic`, `forumTopicDeleted`, `savedDialog`, `monoForumDialog` | `backend.model.dialog.kind` | `DialogKind` |
 | `dialogFilter`, `dialogFilterChatlist`, `dialogFilterDefault` | `backend.model.dialog.folderKind` | `FolderKind` |
 | `dialog` | `backend.model.dialog.isDialog` | `boolean` |
+| `dialog.unread_count`, `dialog.pFlags.unread_mark` | `backend.model.dialog.isUnread` | `boolean` |
 | `forumTopic` | `backend.model.dialog.isForumTopic` | `boolean` |
 | `forumTopicDeleted` | `backend.model.dialog.isForumTopicDeleted` | `boolean` |
 | `savedDialog` | `backend.model.dialog.isSavedDialog` | `boolean` |
 | `monoForumDialog` | `backend.model.dialog.isMonoforumDialog` | `boolean` |
-| `dialog.pFlags.pinned` | `backend.model.dialog.isPinned` | `boolean` |
+| `dialog.pFlags.pinned`, `folder.pinnedPeerIds` | `backend.model.dialog.isPinned` | `boolean` |
 | `dialog.pFlags.unread_mark` | `backend.model.dialog.isUnreadMark` | `boolean` |
 | `dialog.pFlags.hidden`, `topic.pFlags.hidden` | `backend.model.dialog.isHidden` | `boolean` |
 | `dialog.pFlags.view_forum_as_messages` | `backend.model.dialog.isViewForumAsMessages` | `boolean` |

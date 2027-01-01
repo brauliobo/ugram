@@ -417,7 +417,7 @@ export const dialogRenderingMethods = {
         (dialogElement.isMainList ? FOLDER_ID_ALL : this.filterId);
       const renderedPinnedPeerIds = this.filtersRendered?.[activeFilterId]?.filter?.pinnedPeerIds;
       const listPinnedPeerIds = this.xds?.[activeFilterId]?.filterPinnedPeerIds;
-      const localPinned = isTopic || isSaved || REAL_FOLDERS.has(activeFilterId) ?
+      const localPinned = isTopic || isSaved || activeFilterId === undefined || REAL_FOLDERS.has(activeFilterId) ?
         backend.model.dialog.isPinned(dialog) :
         (renderedPinnedPeerIds ?
           renderedPinnedPeerIds.includes(peerId) :
@@ -425,13 +425,14 @@ export const dialogRenderingMethods = {
             listPinnedPeerIds.has(peerId) :
             undefined));
       const unreadMessagesCount = backend.model.dialog.unreadCount(dialog);
-      const localUnread = !isSaved && Boolean(unreadMessagesCount || backend.model.dialog.isUnreadMark(dialog));
+      const localUnread = backend.model.dialog.isUnread(dialog);
       const promises = Promise.all([
         localMuted !== undefined ?
           localMuted :
           backend.account.isPeerMuted({peerId: peerId, respectType: true, threadId: isTopic ? dialog.id : undefined}),
         !isSaved ? this.getLastMessageForDialog(dialog) : undefined,
-        localPinned !== undefined ? localPinned : backend.dialogs.isDialogPinned(peerId, activeFilterId),
+        localPinned !== undefined ? localPinned :
+          backend.folders.get(activeFilterId).then((folder) => backend.model.dialog.isPinned(dialog, folder)),
         localUnread,
         shouldCheckForumUnread ? (() => {
           if(resolvedForumUnreadCount !== undefined) {

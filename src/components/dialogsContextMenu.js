@@ -21,6 +21,7 @@ import removeChatFromCommunityWithConfirmation from '@components/communities/rem
 import { showCommunityMutePopup, unmuteCommunity } from '@components/communities/communityMute';
 import {canOpenPopout, openChatInNewWindow} from '@lib/popoutBridge';
 import backend from '@backend';
+import isDialogUnread from '@helpers/dialogs/isDialogUnread';
 import {getPeerDeleteButtonText} from '@helpers/peerDialogType';
 import {CAN_HIDE_TOPIC, FOLDER_ID_ARCHIVE, GENERAL_TOPIC_ID, REAL_FOLDERS} from '@backend/constants';
 
@@ -373,20 +374,15 @@ export default class DialogsContextMenu {
                     return !!this.dialog &&
                         !this.isCommunityDialog &&
                         !this.threadId &&
-                        !(await backend.messages.isDialogUnread(this.dialog));
+                        !(await isDialogUnread(this.dialog));
                 })()
             }, {
                 icon: 'readchats',
                 text: 'MarkAsRead',
                 onClick: this.onUnreadClick,
-                verify: () => {
-                    var _a, _b;
-                    return this.isCommunityDialog ?
-                        !!(((_a = this.communityDialog) === null || _a === void 0 ? void 0 : _a.unreadCount) ||
-                            ((_b = this.communityDialog) === null || _b === void 0 ? void 0 : _b.unreadMarked)) :
-                        !!this.dialog &&
-                            backend.messages.isDialogUnread(this.dialog);
-                }
+                verify: () => this.isCommunityDialog ?
+                    !!(this.communityDialog?.unreadCount || this.communityDialog?.unreadMarked) :
+                    !!this.dialog && isDialogUnread(this.dialog)
             }, createSubmenuTrigger({
                 options: {
                     icon: 'folder',
@@ -420,7 +416,7 @@ export default class DialogsContextMenu {
                         return false;
                     }
                     const isPinned = this.filterId !== undefined && this.filterId > 1 ?
-                        (await backend.folders.get(this.filterId)).pinnedPeerIds.includes(this.dialog.peerId) :
+                        backend.model.dialog.isPinned(this.dialog, await backend.folders.get(this.filterId)) :
                         backend.model.dialog.isPinned(this.dialog);
                     return !isPinned;
                 })()
@@ -445,7 +441,7 @@ export default class DialogsContextMenu {
                         return false;
                     }
                     const isPinned = this.filterId !== undefined && this.filterId > 1 ?
-                        (await backend.folders.get(this.filterId)).pinnedPeerIds.includes(this.dialog.peerId) :
+                        backend.model.dialog.isPinned(this.dialog, await backend.folders.get(this.filterId)) :
                         backend.model.dialog.isPinned(this.dialog);
                     return isPinned;
                 })()
