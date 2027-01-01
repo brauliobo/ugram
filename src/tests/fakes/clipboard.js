@@ -23,17 +23,18 @@ export class FakeClipboardItem {
 export function installClipboard() {
   let entries = [];
 
-  const clipboard = {
+  const clipboard = Object.assign(new EventTarget(), {
     async write(items) {
-      entries = items;
       for(const item of items) {
         for(const type of item.types) {
           await item.getType(type);
         }
       }
+      entries = items.slice();
+      this.dispatchEvent(new Event('clipboardchange'));
     },
     async writeText(text) {
-      entries = [new FakeClipboardItem({'text/plain': new Blob([String(text)], {type: 'text/plain'})})];
+      return this.write([new FakeClipboardItem({'text/plain': text})]);
     },
     async read() {
       return entries.slice();
@@ -48,7 +49,7 @@ export function installClipboard() {
     clear() {
       entries = [];
     }
-  };
+  });
 
   globalThis.ClipboardItem = FakeClipboardItem;
   Object.defineProperty(navigator, 'clipboard', {
