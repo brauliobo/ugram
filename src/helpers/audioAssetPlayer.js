@@ -1,4 +1,4 @@
-import safePlay from '@helpers/dom/safePlay';
+import safePlay, {pauseMedia} from '@helpers/dom/safePlay';
 import { getOverlayRoot } from '@helpers/appWindow';
 import deepEqual from '@helpers/object/deepEqual';
 import tsNow from '@helpers/tsNow';
@@ -20,7 +20,7 @@ export default class AudioAssetPlayer {
         this.lastOptions = options;
         try {
             const audio = this.createAudio();
-            audio.autoplay = true;
+            pauseMedia(audio);
             audio.src = ASSETS_PATH + this.assets[options.name];
             audio.loop = (_a = options.loop) !== null && _a !== void 0 ? _a : false;
             audio.volume = (_b = options.volume) !== null && _b !== void 0 ? _b : 1;
@@ -46,19 +46,17 @@ export default class AudioAssetPlayer {
         }
     }
     createAudio() {
-        let { audio } = this;
+        const { audio } = this;
         if (audio) {
             return audio;
         }
-        audio = this.audio = new Audio();
-        safePlay(audio);
-        return audio;
+        return this.audio = new Audio();
     }
     stop() {
         if (!this.audio) {
             return;
         }
-        this.audio.pause();
+        pauseMedia(this.audio);
     }
     cancelDelayedPlay() {
         ++this.tempId;
