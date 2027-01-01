@@ -1,6 +1,6 @@
 <script setup>
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, toRaw} from 'vue';
-import {createI18nAdapter} from '@/vue/adapters';
+import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import {getIconContent} from '@components/icon';
 import wrapSticker from '@components/wrappers/sticker';
 import LazyLoadQueue from '@components/lazyLoadQueue';
@@ -37,10 +37,11 @@ const controller = toRaw(props.controller);
 const popupProps = toRaw(props.popupProps);
 const ANIMATION_GROUP = popupProps.animationGroup;
 const i18nAdapter = createI18nAdapter();
+const i18nLifecycle = createAdapterLifecycle();
 const languageVersion = ref(0);
 const unsubscribeI18n = i18nAdapter.subscribe(() => {
   languageVersion.value++;
-});
+}, i18nLifecycle);
 
 const titleHost = shallowRef();
 const menuHost = shallowRef();
@@ -343,7 +344,7 @@ onMounted(async() => {
 
 onBeforeUnmount(() => {
   unsubscribeI18n();
-  i18nAdapter.dispose?.();
+  i18nLifecycle.dispose();
   stickerSetUnsubscribes.forEach((unsubscribe) => unsubscribe());
   if(containerClickTarget && onContainerClick) {
     containerClickTarget.removeEventListener('click', onContainerClick, {capture: true});

@@ -1,5 +1,5 @@
 <script setup>
-import {computed, nextTick, onBeforeUnmount, onMounted, ref} from 'vue';
+import {computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import CommunityAvatar from '@components/vueTabs/CommunityAvatar.vue';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
@@ -17,7 +17,7 @@ const i18nAdapter = createI18nAdapter();
 const languageVersion = ref(0);
 const overlay = ref();
 const dialog = ref();
-const snapshot = ref(props.controller.getSnapshot());
+const snapshot = shallowRef(props.controller.getSnapshot());
 let unsubscribe;
 
 const titleId = computed(() => `${snapshot.value.testId}-title`);
