@@ -14,7 +14,3 @@ export function ButtonMenuItemWithAuxiliaryText(mainText, additionalText) {
   auxiliary.textContent = additionalText;
   return element;
 }
-
-export function ButtonMenuItemQualityText(height) {
-  return ButtonMenuItemWithAuxiliaryText(`Hls.ResolutionHeightName${height}`, `${height}p`);
-}
