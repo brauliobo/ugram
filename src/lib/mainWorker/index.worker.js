@@ -153,7 +153,7 @@ port.addMultipleEventsListeners({
         clearInterval(intervalId);
     },
     terminate: () => {
-        selfTerminate();
+        setTimeout(selfTerminate, 0);
     },
     toggleUsingPasscode: async (payload, source) => {
         DeferredIsUsingPasscode.resolveDeferred(payload.isUsingPasscode);
