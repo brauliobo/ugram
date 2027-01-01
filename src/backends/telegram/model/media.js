@@ -463,5 +463,13 @@ export default Object.freeze({
       mimeType: isLottie ? 'application/x-tgsticker' : (isVideo && getEnvironment().IS_WEBM_SUPPORTED ? 'video/webm' : 'image/webp')
     };
   },
-  withStickerSetInstalled: (set, installedDate) => ({...set, installed_date: installedDate})
+  withStickerSetInstalled: (set, installedDate) => ({...set, installed_date: installedDate}),
+  fileLocationDetails: (location) => location && {
+    thumbSize: location.thumb_size,
+    photoId: location.photo_id,
+    thumbVersion: location.thumb_version,
+    volumeId: location.volume_id,
+    localId: location.local_id,
+    geoPoint: location.geo_point
+  }
 });

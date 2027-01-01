@@ -128,5 +128,10 @@ export default Object.freeze({
     pinned_peers: pinned,
     include_peers: included,
     ...(filter._ === 'dialogFilterChatlist' ? {} : {exclude_peers: excluded})
-  })
+  }),
+  chatlistInviteDetails: (invite) => invite && {
+    filterId: invite.filter_id,
+    alreadyPeers: invite.already_peers,
+    peers: invite.peers
+  }
 });

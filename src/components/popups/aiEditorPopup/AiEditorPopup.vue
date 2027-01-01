@@ -56,7 +56,7 @@ const renderedResult = computed(() => snapshot.value.activeTab === 'fix' ?
 const savedTones = computed(() => snapshot.value.tones.filter(isCreatedTone).length);
 const selectedAuthorId = computed(() => {
   const tone = snapshot.value.selectedTone;
-  const peerId = backend.model.message.isComposeTone(tone) ? tone.author_id?.toPeerId() : undefined;
+  const peerId = backend.model.message.isComposeTone(tone) ? backend.model.message.composeToneDetails(tone)?.authorPeerId : undefined;
   return peerId !== props.popupProps.myId ? peerId : undefined;
 });
 
@@ -135,12 +135,13 @@ async function createTone() {
 async function editTone(tone) {
   menuTone.value = undefined;
   const {default: showCreateTonePopup} = await import('@components/popups/aiEditorPopup/createTonePopup');
+  const toneDetails = backend.model.message.composeToneDetails(tone);
   showCreateTonePopup({
     initialValues: {
       title: tone.title,
-      emojiId: tone.emoji_id,
+      emojiId: toneDetails.emojiId,
       prompt: tone.prompt,
-      displayAuthor: !!tone.author_id
+      displayAuthor: !!toneDetails.authorPeerId
     },
     titleLangKey: 'AiEditor.NewStyle.TitleEdit',
     submitLangKey: 'Save',
@@ -264,7 +265,7 @@ PopupLayout.ai-editor-popup-layout(:scrollable="false" gap="xs" data-testid="ai-
                   :test-id="`ai-editor-tone-${getToneIdentity(tone)}`"
                   @click="model.selectTone(tone)"
                 )
-                  CustomEmoji.ai-editor-tone-icon(:controller="controller" :doc-id="tone.emoji_id")
+                  CustomEmoji.ai-editor-tone-icon(:controller="controller" :doc-id="backend.model.message.composeToneDetails(tone)?.emojiId")
                   span.ai-editor-tone-name {{ tone.title }}
                 Button.ai-editor-tone-menu(
                   v-if="isCreatedTone(tone)"

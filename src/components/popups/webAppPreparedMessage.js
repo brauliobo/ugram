@@ -32,14 +32,15 @@ export default class PopupWebAppPreparedMessage {
 
   async share() {
     const {message, botId} = this.options;
+    const details = backend.model.keyboard.preparedMessageDetails(message);
     const chosenPeerId = await showPickUser2Popup({
       peerType: ['dialogs', 'contacts'],
-      filterPeerTypeBy: (peer) => backend.model.keyboard.matchesInlinePeerTypes(peer, message.peer_types, botId),
+      filterPeerTypeBy: (peer) => backend.model.keyboard.matchesInlinePeerTypes(peer, details.peerTypes, botId),
       chatRightsActions: [ChatRight.SEND_INLINE]
     }).catch(() => undefined);
     if(!chosenPeerId) return;
     await appImManager.setInnerPeer({peerId: chosenPeerId});
-    const queryAndResultIds = backend.model.keyboard.inlineQueryId(message.query_id, message.result.id);
+    const queryAndResultIds = backend.model.keyboard.inlineQueryId(details.queryId, message.result.id);
     const sent = await backend.bots.sendInlineResult({
       peerId: chosenPeerId,
       botId,

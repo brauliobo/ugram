@@ -680,6 +680,12 @@ describe('backend contract & Telegram provider', () => {
       url: 'https://fragment.com/username/ada'
     });
 
+    invokeSpy.mockResolvedValueOnce({chats: [{id: 1}], creator_chat_ids: [1]});
+    await expect(backend.communities.getParticipantJoinedChats({communityId: 5, participantId: 9})).resolves.toEqual({
+      chats: [{id: 1}],
+      creatorChatIds: [1]
+    });
+
     const listeners = new Map();
     const fakeRootScope = {
       addEventListener: (name, fn) => listeners.set(name, fn),

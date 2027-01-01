@@ -1,5 +1,6 @@
 <script setup>
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
+import backend from '@backend';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import CreatorLink from '@components/popups/aiEditorPopup/CreatorLink.vue';
 import CustomEmoji from '@components/popups/aiEditorPopup/CustomEmoji.vue';
@@ -23,7 +24,8 @@ const lifecycle = createAdapterLifecycle();
 const i18n = createI18nAdapter();
 const languageVersion = ref(0);
 const snapshot = shallowRef(model.getSnapshot());
-const docId = ref(tone.emoji_id);
+const toneDetails = backend.model.message.composeToneDetails(tone);
+const docId = ref(toneDetails.emojiId);
 let unsubscribe;
 const titleId = computed(() => `${props.controller.getSnapshot().testId}-title`);
 
@@ -117,10 +119,10 @@ PopupLayout.ai-tone-popup-layout(gap="md" data-testid="view-tone-popup-layout")
         @action="model.retryExample()"
       )
 
-    p.view-tone-note(v-if="!isCreator && tone.author_id")
+    p.view-tone-note(v-if="!isCreator && toneDetails.authorPeerId")
       span {{ t('AiEditor.ViewStyle.CreatedBy') }}
-      CreatorLink(:controller="controller" :peer-id="tone.author_id.toPeerId()" @open="controller.hide()")
-    p.view-tone-note(v-else-if="isCreator && tone.installs_count") {{ t('AiEditor.ViewStyle.InstallsCountCreatedByYou', [tone.installs_count.toString()]) }}
+      CreatorLink(:controller="controller" :peer-id="toneDetails.authorPeerId" @open="controller.hide()")
+    p.view-tone-note(v-else-if="isCreator && toneDetails.installsCount") {{ t('AiEditor.ViewStyle.InstallsCountCreatedByYou', [toneDetails.installsCount.toString()]) }}
     p.view-tone-note(v-if="!hasFooterButton" data-testid="view-tone-limit") {{ t('AiEditor.ViewStyle.MaxSavedTones') }}
     StateBlock(
       v-if="snapshot.error"

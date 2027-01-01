@@ -39,7 +39,7 @@ export const FEATURE_MODEL = {
   ai: {
     message: {
       false: ['isComposeTone', 'isComposeToneCreator'],
-      undefined: ['summaryLanguage']
+      undefined: ['summaryLanguage', 'composeToneDetails']
     },
     entity: {undefined: ['replacedText']}
   },
@@ -50,6 +50,7 @@ export const FEATURE_MODEL = {
         'resultKind', 'loginTokenKind', 'sentCodeKind', 'sentCodeDeliveryKind', 'sentCodeTypeName', 'resultTypeName',
         'sentCodeDetails', 'countryDialCode', 'countryLabel'
       ],
+      emptyList: ['countryCodes'],
       build: ['createSentCode', 'attachAuthCodePhone', 'mapAuthCodeError']
     }
   },
@@ -85,7 +86,8 @@ export const FEATURE_MODEL = {
       ],
       undefined: [
         'markupKind', 'buttonKind', 'requestPeerKind', 'inlineQueryPeerKind', 'inlineResultKind',
-        'resolveEphemeralCommand', 'buttonDetails', 'requestPeerRules', 'webViewQueryId'
+        'resolveEphemeralCommand', 'buttonDetails', 'requestPeerRules', 'webViewQueryId', 'preparedMessageDetails',
+        'inlineResultDetails'
       ],
       build: ['inlineQueryId']
     }
@@ -223,8 +225,8 @@ export const FEATURE_MODEL = {
         'isFolderTitleNoAnimate', 'hasFolderMyInvites', 'isChatlistUpdates', 'isChatlistInviteAlready',
         'hasFolderFlag'
       ],
-      undefined: ['folderKind', 'folderFlags', 'folderPeers'],
       emptyList: ['chatlistMissingPeers'],
+      undefined: ['folderKind', 'folderFlags', 'folderPeers', 'chatlistInviteDetails'],
       build: [
         'createChatlistInviteAlready', 'createEmptyFolder', 'toggleFolderFlag', 'applyFolderCategoryFlags',
         'toChatlistFilter', 'withFolderPeers'
@@ -255,7 +257,10 @@ export const FEATURE_MODEL = {
     privacy: {undefined: ['autoDownloadLimits']}
   },
   'files.lookup': {
-    media: {false: ['hasFileReference', 'isWebDocument', 'isWebFileLocation']}
+    media: {
+      false: ['hasFileReference', 'isWebDocument', 'isWebFileLocation'],
+      undefined: ['fileLocationDetails']
+    }
   },
   'files.thumbnails': {
     media: {

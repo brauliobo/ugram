@@ -598,5 +598,11 @@ export default Object.freeze({
     stickerDocId: effect.effect_sticker_id,
     animationDocId: effect.effect_animation_id,
     staticIconDocId: effect.static_icon_id
+  },
+  composeToneDetails: (tone) => tone && {
+    authorPeerId: userPeerId(tone.author_id),
+    emojiId: tone.emoji_id,
+    installsCount: tone.installs_count,
+    exampleEnglish: tone.example_english
   }
 });

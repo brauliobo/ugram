@@ -102,5 +102,12 @@ export default Object.freeze({
     userAdminRights: peerType.user_admin_rights,
     suggestedName: peerType.suggested_name,
     suggestedUsername: peerType.suggested_username
+  },
+  preparedMessageDetails: (prepared) => prepared && {
+    queryId: prepared.query_id,
+    peerTypes: prepared.peer_types
+  },
+  inlineResultDetails: (result) => result && {
+    sendMessage: result.send_message
   }
 });

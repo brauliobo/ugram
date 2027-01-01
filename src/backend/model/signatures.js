@@ -371,7 +371,8 @@ export const MODEL_SIGNATURES = {
     suggestedPost: ['message?'],
     paidStars: ['message?'],
     restrictionReasons: ['message?'],
-    effectDetails: ['availableEffect?']
+    effectDetails: ['availableEffect?'],
+    composeToneDetails: ['composeTone?']
   },
 
   media: {
@@ -467,7 +468,8 @@ export const MODEL_SIGNATURES = {
     videoStartSeconds: ['photoSize?'],
     customEmojiId: ['messageEntity|reaction|emojiStatus|richText?'],
     stickerSetDetails: ['stickerSet|stickerSetRef?'],
-    withStickerSetInstalled: ['stickerSet']
+    withStickerSetInstalled: ['stickerSet'],
+    fileLocationDetails: ['fileLocation?']
   },
 
   dialog: {
@@ -515,7 +517,8 @@ export const MODEL_SIGNATURES = {
     autoDeletePeriod: ['dialog?'],
     unreadMentionsCount: ['dialog?'],
     unreadPollVotesCount: ['dialog?'],
-    unreadReactionsCount: ['dialog?']
+    unreadReactionsCount: ['dialog?'],
+    chatlistInviteDetails: ['chatlistInvite?']
   },
 
   entity: {
@@ -820,7 +823,9 @@ export const MODEL_SIGNATURES = {
     matchesInlinePeerTypes: ['peer?'],
     resolveEphemeralCommand: [],
     buttonDetails: ['keyboardButton?'],
-    requestPeerRules: ['requestPeerType?']
+    requestPeerRules: ['requestPeerType?'],
+    preparedMessageDetails: ['any?'],
+    inlineResultDetails: ['inlineResult?']
   },
 
   auth: {
@@ -855,6 +860,7 @@ export const MODEL_SIGNATURES = {
     countryDialCode: [],
     countryLabel: ['country?'],
     countryTranslation: ['country'],
+    countryCodes: ['country?'],
     needsCountriesRefresh: [],
     resetPasswordDetails: ['resetPasswordResult?'],
     createLangPack: [],

@@ -68,7 +68,7 @@ export function formatPhoneNumber(originalStr, options) {
     originalStr = originalStr || '';
     if (!prefixes.size) {
         I18n.countriesList.forEach((country) => {
-            country.country_codes.forEach((code) => {
+            backend.model.auth.countryCodes(country).forEach((code) => {
                 if (code.prefixes) {
                     code.prefixes.forEach((prefix) => {
                         setPrefix(country, code, prefix);

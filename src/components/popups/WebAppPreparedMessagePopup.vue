@@ -1,5 +1,6 @@
 <script setup>
 import {computed, onBeforeUnmount, ref} from 'vue';
+import backend from '@backend';
 import {createI18nAdapter} from '@/vue/adapters';
 import Button from '@/vue/common/buttons/Button.vue';
 import Icon from '@/vue/common/display/Icon.vue';
@@ -12,7 +13,7 @@ const i18n = createI18nAdapter();
 const languageVersion = ref(0);
 const message = computed(() => props.popupProps.message || {});
 const result = computed(() => message.value.result || {});
-const preparedContent = computed(() => result.value.send_message || {});
+const preparedContent = computed(() => backend.model.keyboard.inlineResultDetails(result.value)?.sendMessage || {});
 
 function t(key, args) {
   languageVersion.value;

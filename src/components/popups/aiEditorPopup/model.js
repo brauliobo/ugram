@@ -253,7 +253,7 @@ export function createToneFormModel(options) {
 
 export function createViewToneModel(options) {
   const {tone} = options;
-  const initialExample = tone.example_english;
+  const initialExample = backend.model.message.composeToneDetails(tone)?.exampleEnglish;
   const observable = createObservable({
     error: false,
     example: initialExample,

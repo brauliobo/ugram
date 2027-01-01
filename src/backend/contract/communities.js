@@ -11,7 +11,7 @@ export const communitiesContract = defineDomainContract({
     getChatsToAdd: query({feature: 'communities'}),
     getJoinedCommunities: query({feature: 'communities'}),
     getParticipantCandidates: query({feature: 'communities'}),
-    getParticipantJoinedChats: query({feature: 'communities'}),
+    getParticipantJoinedChats: query({feature: 'communities', returns: 'ParticipantJoinedChats'}),
     getPeerLinkedCommunityId: query({feature: 'communities'}),
     getPeerLinkRequests: query({feature: 'communities', params: ['{communityId, cursor?, limit?}'], returns: 'CommunityPeerLinkRequestsPage'}),
     getPeersLimit: query({feature: 'communities'}),

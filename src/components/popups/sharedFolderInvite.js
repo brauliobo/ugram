@@ -35,9 +35,11 @@ export default class PopupSharedFolderInvite extends PopupElement {
             const nav = document.createElement('nav');
             nav.classList.add('menu-horizontal-div');
             const { chatlistInvite, deleting, updating } = this;
+            const inviteDetails = backend.model.dialog.chatlistInviteDetails(chatlistInvite);
+            const missingPeers = backend.model.dialog.chatlistMissingPeers(chatlistInvite);
             const isAlready = backend.model.dialog.isChatlistInviteAlready(chatlistInvite);
-            const isJoining = isAlready && !!chatlistInvite.missing_peers.length;
-            const filter = (_a = this.filter) !== null && _a !== void 0 ? _a : (this.filter = isAlready ? await backend.dialogs.getFilter(chatlistInvite.filter_id) : undefined);
+            const isJoining = isAlready && !!missingPeers.length;
+            const filter = (_a = this.filter) !== null && _a !== void 0 ? _a : (this.filter = isAlready ? await backend.dialogs.getFilter(inviteDetails.filterId) : undefined);
             this.title.append(i18n(deleting ? 'SharedFolder.Link.TitleRemove' : (isJoining ? 'SharedFolder.Link.TitleAdd' : 'SharedFolder.Link.Title')));
             let leaveSuggestionsPeerIds;
             if (deleting) {
@@ -149,7 +151,7 @@ export default class PopupSharedFolderInvite extends PopupElement {
             }
             let peerIds;
             if (chatlistInvite) {
-                const peers = isJoining ? chatlistInvite.missing_peers : (isAlready ? chatlistInvite.already_peers : chatlistInvite.peers);
+                const peers = isJoining ? missingPeers : (isAlready ? inviteDetails.alreadyPeers : inviteDetails.peers);
                 peerIds = peers.map((peer) => backend.model.peer.peerId(peer));
             }
             else {
@@ -157,7 +159,7 @@ export default class PopupSharedFolderInvite extends PopupElement {
             }
             let alreadyPeerIds;
             if (isAlready) {
-                alreadyPeerIds = chatlistInvite.already_peers.map((peer) => backend.model.peer.peerId(peer));
+                alreadyPeerIds = inviteDetails.alreadyPeers.map((peer) => backend.model.peer.peerId(peer));
             }
             if (alreadyPeerIds) {
                 const _remove = this.selector.remove.bind(this.selector);

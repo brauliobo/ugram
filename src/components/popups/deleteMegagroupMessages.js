@@ -170,7 +170,7 @@ export default class PopupDeleteMegagroupMessages extends PopupElement {
   async banFromCommunity(communityId, participantId) {
     try {
       const joinedChats = await backend.communities.getParticipantJoinedChats({communityId, participantId});
-      if(joinedChats.creator_chat_ids.length) {
+      if(joinedChats.creatorChatIds.length) {
         const title = await getPeerTitle({
           peerId: participantId,
           plainText: true,
@@ -182,7 +182,7 @@ export default class PopupDeleteMegagroupMessages extends PopupElement {
             descriptionLangKey: 'Community.BanWarning',
             descriptionLangArgs: [
               title,
-              joinedChats.creator_chat_ids.length
+              joinedChats.creatorChatIds.length
             ],
             button: {
               langKey: 'Community.Ban',

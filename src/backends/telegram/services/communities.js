@@ -70,7 +70,15 @@ export const communitiesBindings = Object.freeze({
   getChatsToAdd: ['appCommunitiesManager', 'getChatsToAdd'],
   getJoinedCommunities: ['appCommunitiesManager', 'getJoinedCommunities'],
   getParticipantCandidates: ['appCommunitiesManager', 'getParticipantCandidates'],
-  getParticipantJoinedChats: ['appCommunitiesManager', 'getParticipantJoinedChats'],
+  getParticipantJoinedChats: [
+    'appCommunitiesManager',
+    'getParticipantJoinedChats',
+    undefined,
+    (result) => ({
+      chats: result.chats,
+      creatorChatIds: result.creator_chat_ids
+    })
+  ],
   getPeerLinkRequests: [
     'appCommunitiesManager',
     'getPeerLinkRequests',
