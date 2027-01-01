@@ -143,7 +143,6 @@ export const TELEGRAM_FEATURES = Object.freeze([...new Set([
 export {createTelegramAccountRef} from './accountRef';
 
 export function createTelegramProvider() {
-  const authMachines = new Map();
   const privateCalls = createTelegramPrivateCallTransport();
   const e2eSessions = createTelegramE2eManager(
     (manager, method, args = [], callContext = {}) => invokeTelegramManager(manager, method, args, callContext)
@@ -161,7 +160,7 @@ export function createTelegramProvider() {
     constants: TELEGRAM_BACKEND_CONSTANTS,
     createService(domain, context) {
       if(domain === 'auth') {
-        return createAuthService(context, authMachines);
+        return createAuthService(context);
       }
       if(domain === 'calls') {
         return createCallsService(context, privateCalls, e2eSessions, livestreamCalls);

@@ -54,9 +54,10 @@ export function createMemoryAuth(userId, options = {}) {
       }
       return emit(makeIdentifierStep());
     },
-    async submit({payload} = {}) {
+    async submit({stepId, payload}) {
+      if(stepId !== currentStep.stepId) return currentStep;
       if(currentStep.kind === AuthStepKind.IDENTIFIER) {
-        const value = String(payload?.identifier ?? payload?.phone ?? '').trim();
+        const value = String(payload?.identifier ?? '').trim();
         if(!value || value !== expectedIdentifier) {
           return emit(makeIdentifierStep(Object.freeze({kind: AuthErrorKind.INVALID_IDENTIFIER})));
         }
@@ -71,7 +72,8 @@ export function createMemoryAuth(userId, options = {}) {
       }
       return currentStep;
     },
-    async requestAction({action} = {}) {
+    async requestAction({stepId, action}) {
+      if(stepId !== currentStep.stepId) return currentStep;
       if(action === AuthAction.CANCEL) {
         return emit(makeIdentifierStep());
       }

@@ -201,7 +201,7 @@ div(:class="[authStyles.card, authStyles.pagePassword]" data-testid="auth-passwo
         @click="passwordVisible = !passwordVisible"
       )
         span.tgico(aria-hidden="true") {{ getIconContent(passwordVisible ? 'eye2' : 'eye1') }}
-    div(:class="authStyles.forgotLink" data-testid="auth-forgot-password" ref="resetLink" :aria-disabled="resetLoading")
+    div(v-if="step.canRecover || step.canResetAccount" :class="authStyles.forgotLink" data-testid="auth-forgot-password" ref="resetLink" :aria-disabled="resetLoading")
     button.btn-primary.btn-color-primary(type="submit" data-testid="auth-password-submit" :disabled="submitting || step.loading")
       span {{ t(nextKey) }}
       svg.preloader-circular(v-if="submitting" xmlns="http://www.w3.org/2000/svg" viewBox="25 25 50 50" aria-hidden="true")

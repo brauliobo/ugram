@@ -14,7 +14,7 @@ import {startTokenImportStep} from './token';
 
 export const authBindings = Object.freeze({});
 
-function createAuthMachine(context) {
+export function createAuthService(context) {
   let stepCounter = 0;
   let currentStep = Object.freeze({
     stepId: 'tg-auth-0',
@@ -157,7 +157,8 @@ function createAuthMachine(context) {
           return transitions.startIdentifier();
       }
     },
-    async submit({payload} = {}) {
+    async submit({stepId, payload}) {
+      if(stepId !== currentStep.stepId) return currentStep;
       switch(currentStep.kind) {
         case AuthStepKind.IDENTIFIER:
           if(payload?.passkeyCredential) {
@@ -181,7 +182,8 @@ function createAuthMachine(context) {
           return currentStep;
       }
     },
-    async requestAction({action, payload} = {}) {
+    async requestAction({stepId, action, payload}) {
+      if(stepId !== currentStep.stepId) return currentStep;
       switch(currentStep.kind) {
         case AuthStepKind.IDENTIFIER:
           if(action === AuthAction.PREPARE_PASSKEY) {
@@ -208,21 +210,4 @@ function createAuthMachine(context) {
       return machine.subscribe(listener);
     }
   });
-}
-
-export function createAuthService(context = {}, machinesMap) {
-  const map = machinesMap || defaultMachinesByAccount;
-  const key = context.accountNumber === undefined ? 'default' : context.accountNumber;
-  let service = map.get(key);
-  if(!service) {
-    service = createAuthMachine(context);
-    map.set(key, service);
-  }
-  return service;
-}
-
-const defaultMachinesByAccount = new Map();
-
-export function resetTelegramAuthMachines() {
-  defaultMachinesByAccount.clear();
 }

@@ -1,4 +1,8 @@
 const lang = {
+    'Login.Identifier.Title': 'Sign in',
+    'Login.Identifier.Invalid': 'Invalid username or email',
+    'Login.Identifier.Email': 'Email',
+    'Login.Identifier.Username': 'Username',
     'Login.Title': 'Sign in to Telegram',
     'Login.PhoneLabel': 'Phone Number',
     'Login.PhoneLabelInvalid': 'Phone Number Invalid',

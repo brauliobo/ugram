@@ -29,7 +29,7 @@ export async function startIdentifierStep(machine, context) {
 }
 
 export async function submitIdentifierStep(machine, context, payload = {}) {
-  const phoneNumber = payload.phone ?? payload.identifier ?? '';
+  const phoneNumber = payload.identifier ?? '';
   try {
     const sentCode = await invokeTelegramManager('appAccountManager', 'sendSignInCode', [phoneNumber], context);
     if(sentCode?._ === 'auth.sentCodeSuccess' && sentCode.authorization?._ === 'auth.authorization') {

@@ -29,7 +29,12 @@ i18nAdapter.subscribe(() => {
 const countryMount = ref(null);
 const telMount = ref(null);
 const submitting = ref(false);
-const hasValidInput = ref(false);
+const isPhone = computed(() => props.step.inputKind === 'phone');
+const identifier = ref('');
+const identifierInput = ref();
+const invalid = ref(false);
+const validPhone = ref(false);
+const hasValidInput = computed(() => isPhone.value ? validPhone.value : !!identifier.value.trim());
 let countryInputField;
 let telInputField;
 let telKeypressHandler;
@@ -75,17 +80,21 @@ function onTelInput(formatted) {
     countryInputField?.override(country, code, countryName);
     overriding = false;
   }
-  hasValidInput.value = !!(country || (telInputField.value.length - 1) > 1);
+  validPhone.value = !!(country || (telInputField.value.length - 1) > 1);
 }
 
 async function submit() {
-  if(disposed || !telInputField || !hasValidInput.value || submitting.value) return;
+  if(disposed || !hasValidInput.value || submitting.value) return;
   submitting.value = true;
-  const phoneNumber = telInputField.value;
+  const value = isPhone.value ? telInputField.value : identifier.value.trim();
   try {
-    const next = await backend.auth.submit({stepId: props.step.stepId, payload: {phone: phoneNumber}});
+    const next = await backend.auth.submit({stepId: props.step.stepId, payload: {identifier: value}});
     if(disposed) return;
     if(next?.kind === AuthStepKind.IDENTIFIER && next.error) {
+      if(!isPhone.value) {
+        invalid.value = true;
+        return;
+      }
       if(next.error.kind === AuthErrorKind.INVALID_IDENTIFIER) {
         telInputField.input.classList.add('error');
         telInputField.label.textContent = t('Login.PhoneLabelInvalid');
@@ -126,6 +135,10 @@ watch(() => props.step?.defaultCountryIso2, (iso2) => {
 });
 
 onMounted(() => {
+  if(!isPhone.value) {
+    if(!IS_TOUCH_SUPPORTED) cancelFocus = focusWhenConnected(identifierInput.value, () => !disposed);
+    return;
+  }
   countryInputField = new CountryInputField({onCountryChange});
   telInputField = new TelInputField({onInput: onTelInput});
   countryInputField.input.dataset.testid = 'auth-country-input';
@@ -164,16 +177,30 @@ div(:class="[authStyles.card, authStyles.pageSignIn]" data-testid="auth-sign-in"
     div(:class="[mediaStyles.sticker, authStyles.logoContainer]" style="--sticker-size: var(--ds-size-120)")
       svg(:class="authStyles.logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160")
         use(href="#logo")
-    div(:class="[mediaStyles.title, 'text-center', 'text-overflow-wrap']") {{ t('Login.Title') }}
-    div(:class="[mediaStyles.subtitle, mediaStyles.secondary, 'text-center']") {{ t('Login.StartText') }}
+    div(:class="[mediaStyles.title, 'text-center', 'text-overflow-wrap']") {{ t(isPhone ? 'Login.Title' : 'Login.Identifier.Title') }}
+    div(v-if="isPhone" :class="[mediaStyles.subtitle, mediaStyles.secondary, 'text-center']") {{ t('Login.StartText') }}
   form.input-wrapper(@submit.prevent="submit")
-    div(ref="countryMount")
-    div(ref="telMount")
+    template(v-if="isPhone")
+      div(ref="countryMount")
+      div(ref="telMount")
+    .input-field(v-else)
+      input#auth-identifier.input-field-input(
+        ref="identifierInput"
+        v-model="identifier"
+        :type="step.inputKind === 'email' ? 'email' : 'text'"
+        autocomplete="username"
+        required
+        :class="{error: invalid}"
+        :aria-invalid="invalid"
+        @input="invalid = false"
+      )
+      .input-field-border
+      label.input-field-label(for="auth-identifier") {{ t(invalid ? 'Login.Identifier.Invalid' : step.inputKind === 'email' ? 'Login.Identifier.Email' : 'Login.Identifier.Username') }}
     button.btn-primary.btn-color-primary(type="submit" data-testid="auth-submit" :disabled="!hasValidInput || submitting")
       span {{ nextText }}
       svg.preloader-circular(v-if="submitting" xmlns="http://www.w3.org/2000/svg" viewBox="25 25 50 50")
         circle.preloader-path(cx="50" cy="50" r="20" fill="none" stroke-miterlimit="10")
-    AuthLanguageButton
+    AuthLanguageButton(v-if="backend.supports('account.promo')")
   button.btn-primary.btn-secondary.btn-primary-transparent.primary(
     v-if="supportsQr"
     type="button"

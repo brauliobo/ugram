@@ -636,6 +636,8 @@ describe('memory provider vertical slice & non-TL invariants', () => {
     expect(badPw.kind).toBe('password');
     expect(badPw.error?.kind).toBe('invalidPassword');
 
+    expect(await auth.submit({stepId: s1.stepId, payload: {password: 'secret'}})).toBe(badPw);
+    expect(await auth.requestAction({stepId: s1.stepId, action: 'cancel'})).toBe(badPw);
     const s2 = await auth.submit({stepId: badPw.stepId, payload: {password: 'secret'}});
     expect(s2.kind).toBe('authenticated');
     expect(s2.userId).toBe(1);

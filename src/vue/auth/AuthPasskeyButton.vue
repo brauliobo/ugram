@@ -54,13 +54,14 @@ async function loadPasskey(refresh = false) {
 async function loginWithPasskey() {
   if(!passkeyOptionJSON || submitting.value || props.disabled) return;
   submitting.value = true;
+  const {stepId} = props.step;
   try {
     const credential = await navigator.credentials.get({
       publicKey: PublicKeyCredential.parseRequestOptionsFromJSON(JSON.parse(passkeyOptionJSON).publicKey)
     });
     if(!credential) throw new Error('Passkey credential was not returned');
     const next = await backend.auth.submit({
-      stepId: props.step.stepId,
+      stepId,
       payload: {passkeyCredential: credential}
     });
     if(disposed) return;

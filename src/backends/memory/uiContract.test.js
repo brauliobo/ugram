@@ -1,7 +1,11 @@
 import {describe, expect, it, onTestFinished} from 'vitest';
+import {nextTick} from 'vue';
+import {mountVueRegion} from '@/vue/bootstrap';
+import SignInCard from '@/vue/auth/SignInCard.vue';
+import PasswordCard from '@/vue/auth/PasswordCard.vue';
 import '@helpers/peerIdPolyfill';
 import {PeerStatusKind} from '@backend/model';
-import backend, {createAccountRef, registerProvider, unregisterProvider} from '@backend';
+import backend, {getActiveProvider, setActiveProvider, createAccountRef, registerProvider, unregisterProvider} from '@backend';
 import {AvatarNew} from '@components/avatarNew';
 import getPeerTitle from '@components/wrappers/getPeerTitle';
 import getPeerInitials from '@components/wrappers/getPeerInitials';
@@ -15,6 +19,45 @@ function createMemoryView(provider) {
 }
 
 describe('UI contract tests on memory provider (non-TL frozen entities)', () => {
+  it('signs in with the username and password requested by the memory provider', async() => {
+    const previous = getActiveProvider();
+    const provider = createMemoryProvider({auth: {expectedIdentifier: 'alice', expectedPassword: 'spring rain'}});
+    registerProvider(provider, {activate: true});
+    const target = document.body.appendChild(document.createElement('div'));
+    const enter = async(component, step, selector, value) => {
+      const card = mountVueRegion({component, target, props: {step}});
+      try {
+        const input = target.querySelector(selector);
+        expect(input).toBeInstanceOf(HTMLInputElement);
+        input.value = value;
+        input.dispatchEvent(new Event('input', {bubbles: true}));
+        await nextTick();
+        const changed = Promise.withResolvers();
+        const off = backend.auth.subscribe(changed.resolve);
+        try {
+          target.querySelector('button[type=submit]').click();
+          return await changed.promise;
+        } finally {
+          off();
+        }
+      } finally {
+        card.unmount();
+      }
+    };
+    try {
+      const step = await backend.auth.start();
+      const password = await enter(SignInCard, step, 'input[autocomplete=username]', 'alice');
+      expect(password.kind).toBe('password');
+      const done = await enter(PasswordCard, password, '#auth-password-input', 'spring rain');
+      expect(done.kind).toBe('authenticated');
+      expect(await provider.store.auth.service.getStep()).toBe(done);
+    } finally {
+      target.remove();
+      setActiveProvider(previous.id);
+      unregisterProvider(provider.id);
+    }
+  });
+
   it('renders a dialog list row, peer title, avatar, and profile header purely via memory provider', async() => {
     const provider = createMemoryProvider({myId: 1});
     const mem = createMemoryView(provider);
