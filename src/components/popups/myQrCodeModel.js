@@ -1,5 +1,6 @@
 import {DEFAULT_THEME} from '@config/state';
-import {darkenToMaxLuminance, getWallPaperColors} from '@helpers/color';
+import {darkenToMaxLuminance} from '@helpers/color';
+import {getWallPaperColors} from '@helpers/wallPaperColors';
 import {buildTelegramUserQrUrl} from '@helpers/qrCode/paintQrCode';
 import themeController from '@helpers/themeController';
 import {createAdapterLifecycle} from '@/vue/adapters/lifecycle';

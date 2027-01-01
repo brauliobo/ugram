@@ -9,7 +9,7 @@
  * built-in default AppThemes (`day` / `night` / `light` / `tinted`) keep their factory look as a
  * separate "no preset" choice.
  */
-import { hsvToRgb, rgbToHsv } from '@helpers/color';
+import {hsvToRgb, rgbToHsv} from '@backend/color';
 import { BaseThemeKind } from '@backend/model/kinds.js';
 import { baseThemeTlForKind } from '@helpers/localSettings/wallPaper';
 // dayClassic — tweb's `day` AppTheme. iOS dayClassicColorPresets, indices 101..107.

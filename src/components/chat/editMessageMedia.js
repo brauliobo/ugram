@@ -11,7 +11,7 @@ import {MAX_EDITABLE_VIDEO_SIZE} from '@components/mediaEditor/support';
 import {getMediaTypeForMessage} from '@components/chat/utils';
 import {renderImageFromUrlPromise} from '@helpers/dom/renderImageFromUrl';
 import deferredPromise from '@helpers/cancellablePromise';
-import {getFileNameByLocation} from '@helpers/fileName';
+import {getFileNameByLocation} from '@backend/fileName';
 import onMediaLoad from '@helpers/onMediaLoad';
 import backend from '@backend';
 import {MediaKind} from '@backend/model';

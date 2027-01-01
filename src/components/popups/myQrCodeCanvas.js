@@ -4,7 +4,7 @@ import {FontFamily, FontWeightBold} from '@config/font';
 import ChatBackgroundGradientRenderer from '@components/chat/gradientRenderer';
 import ChatBackgroundPatternRenderer from '@components/chat/patternRenderer';
 import roundRect from '@helpers/canvas/roundRect';
-import {getColorsFromWallPaper} from '@helpers/color';
+import {getColorsFromWallPaper} from '@helpers/wallPaperColors';
 import {renderImageFromUrlPromise} from '@helpers/dom/renderImageFromUrl';
 import appDownloadManager from '@lib/appDownloadManager';
 import ChatBackgroundStore from '@lib/chatBackgroundStore';

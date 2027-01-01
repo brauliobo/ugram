@@ -2,7 +2,9 @@ import { blendWallpaperForTinted, presetThemeId, presetToThemeSettings } from '@
 import IS_TOUCH_SUPPORTED from '@environment/touchSupport';
 import { IS_APPLE_MOBILE } from '@environment/userAgent';
 import host, {HOST_EVENTS} from '@/host';
-import { changeColorAccent, ensureContrast, ensureContrastAgainstAll, getAccentColor, getAverageColor, getRgbColorFromTelegramColor, hexToRgb, hslaStringToHex, hslaStringToRgba, hslaToRgba, hsvToRgb, mixColors, pickContrastingTextColor, rgbaToHexa, rgbaToHsla, rgbToHsv, WCAG_AA_NORMAL } from '@helpers/color';
+import {changeColorAccent, getAccentColor} from '@helpers/colorAccent';
+import {ensureContrast, ensureContrastAgainstAll, getAverageColor, getRgbColorFromTelegramColor, hexToRgb, hslaStringToHex, hslaStringToRgba, hslaToRgba, mixColors, pickContrastingTextColor, rgbaToHexa, rgbaToHsla, WCAG_AA_NORMAL} from '@helpers/color';
+import {hsvToRgb, rgbToHsv} from '@backend/color';
 import { SETTINGS_INIT } from '@config/state';
 import { MOUNT_CLASS_TO } from '@config/debug';
 import customProperties from '@helpers/dom/customProperties';

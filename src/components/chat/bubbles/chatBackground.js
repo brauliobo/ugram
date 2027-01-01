@@ -12,7 +12,7 @@
  * newer run starts mid-flight the older one bails after disposing its half-built renderers.
  */
 import themeControllerSingleton from '@helpers/themeController';
-import {getColorsFromWallPaper} from '@helpers/color';
+import {getColorsFromWallPaper} from '@helpers/wallPaperColors';
 import ChatBackgroundGradientRenderer from '@components/chat/gradientRenderer';
 import ChatBackgroundPatternRenderer from '@components/chat/patternRenderer';
 import ChatBackgroundStore from '@lib/chatBackgroundStore';

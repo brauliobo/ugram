@@ -5,7 +5,7 @@ import noop from '@helpers/noop';
 import indexOfAndSplice from '@helpers/array/indexOfAndSplice';
 import makeError from '@helpers/makeError';
 import {getPlatformDownloads, getPlatformShell} from '@/ugram/platform';
-import { getFileNameByLocation } from '@helpers/fileName';
+import { getFileNameByLocation } from '@backend/fileName';
 import { IS_MOBILE_SAFARI } from '@environment/userAgent';
 import { MIME_TYPE_EXTENSION_MAP } from '@environment/mimeTypeMap';
 import { isObjectURL } from '@helpers/objectUrlUtils';

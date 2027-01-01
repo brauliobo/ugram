@@ -1,6 +1,6 @@
 import { applyColorOnContext } from '@lib/lottie/lottiePlayer';
 import host, {HOST_EVENTS} from '@/host';
-import getStickerThumbKey from '@lib/storages/utils/thumbs/getStickerThumbKey';
+import getStickerThumbKey from '@/host/getStickerThumbKey';
 import customProperties from '@helpers/dom/customProperties';
 const savingLottiePreview = {};
 export function isSavingLottiePreview(doc, toneIndex, width, height) {

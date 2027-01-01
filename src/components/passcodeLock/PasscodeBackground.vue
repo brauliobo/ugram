@@ -1,6 +1,6 @@
 <script setup>
 import {onBeforeUnmount, onMounted, shallowRef} from 'vue';
-import {getColorsFromWallPaper} from '@helpers/color';
+import {getColorsFromWallPaper} from '@helpers/wallPaperColors';
 import themeController from '@helpers/themeController';
 import ChatBackgroundGradientRenderer from '@components/chat/gradientRenderer';
 import backgroundStyles from '@components/chat/bubbles/chatBackground.module.scss';
