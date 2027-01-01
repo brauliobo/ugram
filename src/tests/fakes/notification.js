@@ -20,6 +20,13 @@ export function installBrowserNotification(permission = 'granted') {
     }
 
     #closed = false;
+    get closed() { return this.#closed; }
+
+    click() {
+      const event = new Event('click');
+      this.onclick?.(event);
+      this.dispatchEvent(event);
+    }
 
     constructor(title, options = {}) {
       if(arguments.length < 1) {

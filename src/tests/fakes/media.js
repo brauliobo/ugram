@@ -169,7 +169,6 @@ export function installMedia() {
         if(value) {
           queueMicrotask(() => {
             const ev = new Event('loadedmetadata');
-            this.onloadedmetadata?.(ev);
             this.dispatchEvent(ev);
           });
         }
