@@ -35,7 +35,8 @@ export default function wrapPeerColorPattern(options) {
     const { peerId, container, middleware } = options;
     const peer = backend.peers.peekPeer(peerId);
     const color = peer === null || peer === void 0 ? void 0 : peer.color;
-    const docId = color === null || color === void 0 ? void 0 : color.background_emoji_id;
+    const details = backend.model.peer.colorDetails(color);
+    const docId = details?.patternEmojiId;
     if (docId) {
         const emojiColor = pickPatternEmojiColor(color, themeController.isNight(), backend.model.peer.colors(peer));
         wrapEmojiPattern({
@@ -61,7 +62,7 @@ export default function wrapPeerColorPattern(options) {
         div.classList.add('reply-collectible');
         container.classList.add('has-collectible');
         container.appendChild(div);
-        backend.stickers.getCustomEmojiDocument(color.gift_emoji_id).then((doc) => {
+        backend.stickers.getCustomEmojiDocument(details.giftEmojiId).then((doc) => {
             if (middleware && !middleware())
                 return;
             if (!doc)

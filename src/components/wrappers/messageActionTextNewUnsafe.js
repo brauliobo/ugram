@@ -101,7 +101,7 @@ export default async function wrapMessageActionTextNewUnsafe(options) {
     }
     case MessageActionKind.GROUP_CALL_SCHEDULED: {
       const today = new Date();
-      const date = new Date(action.schedule_date * 1000);
+      const date = new Date(backend.model.message.actionDetails(action).scheduleDate * 1000);
       const daysToStart = (date.getTime() - today.getTime()) / 86400e3;
       const tomorrowDate = new Date(today);
       tomorrowDate.setDate(tomorrowDate.getDate() + 1);
@@ -244,9 +244,9 @@ export default async function wrapMessageActionTextNewUnsafe(options) {
     case MessageActionKind.CHAT_DELETE_USER:
     case MessageActionKind.CHAT_ADD_USERS:
     case MessageActionKind.CHAT_ADD_USER: {
-      const users = action.users || [action.user_id];
+      const {userPeerId, userPeerIds} = backend.model.message.actionDetails(action);
       args = [getNameDivHTML(message.fromId, plain, options.accountBackend)];
-      const peerIds = users.map((userId) => userId.toPeerId(false));
+      const peerIds = userPeerIds || [userPeerId];
       args.push(getSeveralNameDivHTML(peerIds, plain, args, options.accountBackend));
       break;
     }
@@ -277,12 +277,12 @@ export default async function wrapMessageActionTextNewUnsafe(options) {
       langPackKey = isRecurringUsed ?
         'Chat.Service.PaymentSentRecurringUsedNoTitle' :
         (isRecurringInit ? 'Chat.Service.PaymentSentRecurringInitNoTitle' : 'Chat.Service.PaymentSent1NoTitle');
-      const price = paymentsWrapCurrencyAmount(action.total_amount, action.currency, undefined, undefined, plain);
+      const price = paymentsWrapCurrencyAmount(backend.model.message.actionDetails(action).totalAmount, action.currency, undefined, undefined, plain);
       args = [price, getNameDivHTML(message.peerId, plain, options.accountBackend)];
       if(message.reply_to_mid) {
-        const replyTo = message.reply_to;
+        const replyPeerId = backend.model.message.replyInfo(message)?.peerId;
         const invoiceMessage = await accountBackend.messages.getMessageByPeer(
-          replyTo?.reply_to_peer_id ? backend.model.peer.peerId(replyTo.reply_to_peer_id) : message.peerId,
+          replyPeerId || message.peerId,
           message.reply_to_mid
         );
         if(!invoiceMessage) {
@@ -302,7 +302,7 @@ export default async function wrapMessageActionTextNewUnsafe(options) {
       break;
     }
     case MessageActionKind.PAYMENT_REFUNDED: {
-      const price = paymentsWrapCurrencyAmount(action.total_amount, action.currency, undefined, undefined, plain);
+      const price = paymentsWrapCurrencyAmount(backend.model.message.actionDetails(action).totalAmount, action.currency, undefined, undefined, plain);
       args = [getNameDivHTML(message.fromId, plain, options.accountBackend), price];
       langPackKey = 'Chat.Service.Refund';
       break;

@@ -104,7 +104,7 @@ export default async function wrapVideo({ doc, altDoc, container, message, boxWi
             }
         }
         const res = {};
-        if (doc.mime_type === 'image/gif') {
+        if (backend.model.media.mimeType(doc) === 'image/gif') {
             const photoRes = await wrapPhoto({
                 photo: doc,
                 message,

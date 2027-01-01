@@ -71,7 +71,8 @@ export function getKeyboardButtonHandler({ button, chat, message, replyMarkup, w
                             return peerId;
                         }
                         let types;
-                        if (button.peer_types) {
+                        const {peerTypes} = backend.model.keyboard.buttonDetails(button);
+                        if (peerTypes) {
                             const map = {
                                 [InlineQueryPeerKind.PM]: 'users',
                                 [InlineQueryPeerKind.BOT_PM]: 'bots',
@@ -80,7 +81,7 @@ export function getKeyboardButtonHandler({ button, chat, message, replyMarkup, w
                                 [InlineQueryPeerKind.MEGAGROUP]: 'groups'
                             };
                             const kbModel = backend.model.keyboard;
-                            types = button.peer_types.map((type) => map[kbModel.inlineQueryPeerKind(type)]);
+                            types = peerTypes.map((type) => map[kbModel.inlineQueryPeerKind(type)]);
                         }
                         return showPickUser3Popup(types, ['send_inline']);
                     });
@@ -94,12 +95,12 @@ export function getKeyboardButtonHandler({ button, chat, message, replyMarkup, w
         }
         case KeyboardButtonKind.BUY: {
             const mediaInvoice = backend.model.media.kind(messageMedia) === MediaKind.INVOICE ? messageMedia : undefined;
-            if (mediaInvoice === null || mediaInvoice === void 0 ? void 0 : mediaInvoice.extended_media) {
+            if (backend.model.media.extendedMedia(mediaInvoice)) {
                 return;
             }
             classNamesArr.push('is-buy');
             icon = 'card';
-            if (mediaInvoice === null || mediaInvoice === void 0 ? void 0 : mediaInvoice.receipt_msg_id) {
+            if (backend.model.media.receiptMessageId(mediaInvoice)) {
                 text = i18n('Message.ReplyActionButtonShowReceipt');
                 classNamesArr.push('is-receipt');
             }
@@ -107,14 +108,15 @@ export function getKeyboardButtonHandler({ button, chat, message, replyMarkup, w
         }
         case KeyboardButtonKind.URL_AUTH: {
             classNamesArr.push('is-url-auth');
-            const { url, button_id } = button;
+            const {url} = button;
+            const {buttonId} = backend.model.keyboard.buttonDetails(button);
             onClick = () => {
                 const toggle = toggleDisability([buttonEl], true);
                 chat.appImManager.handleUrlAuth({
                     peerId,
                     mid: messageMid,
                     url,
-                    buttonId: button_id
+                    buttonId
                 }).then(() => {
                     toggle();
                 });
@@ -187,13 +189,14 @@ export function getKeyboardButtonHandler({ button, chat, message, replyMarkup, w
         }
         case KeyboardButtonKind.REQUEST_PEER: {
             onClick = async() => {
-                const peerType = button.peer_type;
+                const {buttonId, peerType} = backend.model.keyboard.buttonDetails(button);
                 const peerTypeKind = backend.model.keyboard.requestPeerKind(peerType);
                 if (peerTypeKind === RequestPeerKind.CREATE_BOT) {
+                    const rules = backend.model.keyboard.requestPeerRules(peerType);
                     showCreateBotPopup({
                         requestingPeerId: peerId,
-                        suggestedBotName: peerType.suggested_name,
-                        suggestedUsername: peerType.suggested_username,
+                        suggestedBotName: rules.suggestedName,
+                        suggestedUsername: rules.suggestedUsername,
                         onCreate: async({ name, username }) => {
                             try {
                                 const createBotResult = await backend.bots.createManagedBot({
@@ -216,7 +219,7 @@ export function getKeyboardButtonHandler({ button, chat, message, replyMarkup, w
                                     return false;
                                 }
                                 const user = createBotResult.user;
-                                await backend.messages.sendBotRequestedPeer(peerId, button.button_id, [user.id.toPeerId()], { mid: messageMid });
+                                await backend.messages.sendBotRequestedPeer(peerId, buttonId, [user.id.toPeerId()], { mid: messageMid });
                                 return true;
                             }
                             catch (_b) {
@@ -233,7 +236,7 @@ export function getKeyboardButtonHandler({ button, chat, message, replyMarkup, w
                 catch (_a) {
                     return;
                 }
-                backend.messages.sendBotRequestedPeer(peerId, button.button_id, requestedPeerIds, { mid: messageMid }).catch((err) => {
+                backend.messages.sendBotRequestedPeer(peerId, buttonId, requestedPeerIds, { mid: messageMid }).catch((err) => {
                     if (err.type === 'CHAT_ADMIN_INVITE_REQUIRED') {
                         toastNew({
                             langPackKey: peerTypeKind === RequestPeerKind.BROADCAST ? 'Error.RequestPeer.NoRights.Channel' : 'Error.RequestPeer.NoRights.Group'
@@ -246,7 +249,7 @@ export function getKeyboardButtonHandler({ button, chat, message, replyMarkup, w
         case KeyboardButtonKind.COPY: {
             icon = 'copy';
             onClick = () => {
-                copyTextToClipboard(button.copy_text);
+                copyTextToClipboard(backend.model.keyboard.buttonDetails(button).copyText);
                 toastNew({ langPackKey: 'TextCopied' });
             };
             break;

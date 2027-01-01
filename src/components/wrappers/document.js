@@ -87,7 +87,8 @@ export default async function wrapDocument({ message, middleware, withTime, font
             await audioElement.render();
             return audioElement;
         }
-        const extSplitted = doc.file_name ? doc.file_name.split('.') : '';
+        const documentName = backend.model.media.documentName(doc);
+    const extSplitted = documentName ? documentName.split('.') : '';
         let ext = '';
         ext = extSplitted.length > 1 && Array.isArray(extSplitted) ?
             clearBadCharsAndTrim(extSplitted.pop().split(' ', 1)[0].toLowerCase()) :
@@ -145,7 +146,7 @@ export default async function wrapDocument({ message, middleware, withTime, font
             icoDiv.append(icoTextEl);
         }
         // let fileName = stringMiddleOverflow(doc.file_name || 'Unknown.file', 26);
-        const fileName = doc.file_name ? wrapPlainText(doc.file_name) : 'Unknown.file';
+        const fileName = documentName ? wrapPlainText(documentName) : 'Unknown.file';
         const descriptionEl = document.createElement('div');
         descriptionEl.classList.add('document-description');
         const bytesContainer = document.createElement('span');
@@ -261,11 +262,12 @@ export default async function wrapDocument({ message, middleware, withTime, font
             const doc = docDiv.doc;
             // const doc = await managers.appDocsManager.getDoc(docDiv.dataset.docId);
             let download;
+      const mimeType = backend.model.media.mimeType(doc);
             const queueId = appImManager.chat.bubbles ? appImManager.chat.bubbles.lazyLoadQueue.queueId : undefined;
             if (!save) {
                 download = appDownloadManager.downloadToDisc({ media: doc, queueId }, true);
             }
-            else if (ext === 'md' || ext === 'markdown' || /^text\/(x-)?markdown\b/i.test(doc.mime_type || '')) {
+            else if (ext === 'md' || ext === 'markdown' || /^text\/(x-)?markdown\b/i.test(mimeType || '')) {
                 download = appDownloadManager.downloadMedia({ media: doc, queueId });
                 download.then(readBlobAsText).then((raw) => {
                     openMarkdownInstantView({
@@ -285,7 +287,7 @@ export default async function wrapDocument({ message, middleware, withTime, font
                     });
                 }
             }
-            else if (MEDIA_MIME_TYPES_SUPPORTED.has(doc.mime_type) &&
+            else if (MEDIA_MIME_TYPES_SUPPORTED.has(mimeType) &&
                 ((_a = doc.thumbs) === null || _a === void 0 ? void 0 : _a.length) &&
                 canSaveToCache) {
                 download = appDownloadManager.downloadMediaURL({ media: doc, queueId });
@@ -293,7 +295,7 @@ export default async function wrapDocument({ message, middleware, withTime, font
             else if (isAndroidNative && typeof nativeDownloads?.openFile === 'function') {
                 if (isAlreadySavedOnNativeDisk()) {
                     docDiv.classList.add('downloaded');
-                    void nativeDownloads.openFile(nativeFileKey, doc.mime_type || '');
+                    void nativeDownloads.openFile(nativeFileKey, mimeType || '');
                     return;
                 }
                 download = appDownloadManager.downloadToDisc({
@@ -305,7 +307,7 @@ export default async function wrapDocument({ message, middleware, withTime, font
             }
             else {
                 download = appDownloadManager.downloadToDisc({ media: doc, queueId });
-                if (isIpRevealingMimeType(doc.mime_type) || isIpRevealingExtension(ext)) {
+                if (isIpRevealingMimeType(mimeType) || isIpRevealingExtension(ext)) {
                     confirmationPopup({
                         descriptionLangKey: 'Chat.File.QuickLook.Svg',
                         button: {

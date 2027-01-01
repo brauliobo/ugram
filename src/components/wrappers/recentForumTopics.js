@@ -8,11 +8,11 @@ export function projectRecentForumTopics(topics, getActivityDate = topic => topi
     const sorted = topics
         .filter((topic) => !backend.model.dialog.isHidden(topic))
         .map((topic) => ({
+        source: topic,
         id: topic.id,
         title: topic.title,
-        icon_color: topic.icon_color,
-        icon_emoji_id: topic.icon_emoji_id,
-        unread: !!topic.unread_count,
+        icon: backend.model.dialog.topicIcon(topic),
+        unread: !!backend.model.dialog.unreadCount(topic),
         activityDate: getActivityDate(topic),
         pinned: backend.model.dialog.isPinned(topic)
     }))
@@ -28,8 +28,8 @@ export function projectRecentForumTopics(topics, getActivityDate = topic => topi
         key: selected.map((topic) => [
             topic.id,
             topic.title,
-            topic.icon_color,
-            topic.icon_emoji_id,
+            topic.icon?.color,
+            topic.icon?.emojiId,
             +topic.unread,
             topic.activityDate,
             +topic.pinned
@@ -81,7 +81,7 @@ export async function renderRecentForumTopics(options) {
         item.dataset.topicId = '' + topic.id;
         item.classList.toggle('is-unread', topic.unread);
         const icon = await options.middleware(wrapTopicIcon({
-            topic,
+            topic: topic.source,
             middleware: options.wrapMiddleware,
             onlyThumb: true
         }));

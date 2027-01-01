@@ -37,8 +37,9 @@ export async function resolveModernMessageAction(options, action) {
       let titleElement;
       let authorElement;
       const isMe = isOut;
-      const isIconChanged = action.icon_emoji_id !== undefined;
-      const isIconRemoved = isIconChanged && !+action.icon_emoji_id;
+      const {topicIconEmojiId} = backend.model.message.actionDetails(action);
+      const isIconChanged = topicIconEmojiId !== undefined;
+      const isIconRemoved = isIconChanged && !+topicIconEmojiId;
       const isTitleChanged = action.title !== undefined;
       const isHiddenChanged = action.hidden !== undefined;
       if(!isMe) {
@@ -109,9 +110,10 @@ export async function resolveModernMessageAction(options, action) {
       const isGiftCode = actionKind === MessageActionKind.GIFT_CODE;
       if(isGiftCode && !shouldDisplayGiftCodeAsGift(action)) {
         langPackKey = 'BoostingReceivedGiftNoName';
-        if(action.boost_peer) {
+        const {boostPeerId} = backend.model.message.actionDetails(action);
+        if(boostPeerId) {
           langPackKey = 'BoostingReceivedGiftFrom';
-          args = [getNameDivHTML(backend.model.peer.peerId(action.boost_peer), plain, options.accountBackend)];
+          args = [getNameDivHTML(boostPeerId, plain, options.accountBackend)];
         }
         return {handled: true, langPackKey, args, icon};
       }
@@ -195,9 +197,10 @@ export async function resolveModernMessageAction(options, action) {
     }
     case MessageActionKind.STAR_GIFT_UNIQUE: {
       const isUpgrade = backend.model.message.isActionUpgrade(action);
-      if(!isOut && action.resale_amount) {
-        langPackKey = backend.model.payment.amountKind(action.resale_amount) === CurrencyAmountKind.TON ? 'StarGiftSentMessageSelfTon' : 'StarGiftSentMessageSelf';
-        args = [backend.model.payment.formatStarsAmount(action.resale_amount)];
+      const {resaleAmount} = backend.model.message.actionDetails(action);
+      if(!isOut && resaleAmount) {
+        langPackKey = backend.model.payment.amountKind(resaleAmount) === CurrencyAmountKind.TON ? 'StarGiftSentMessageSelfTon' : 'StarGiftSentMessageSelf';
+        args = [backend.model.payment.formatStarsAmount(resaleAmount)];
       } else if(message.peerId === backend.session.peekMyId()) {
         langPackKey = isUpgrade ? 'ActionGiftUpgradedSelf' : 'ActionGiftTransferredSelf';
       } else {
@@ -347,7 +350,7 @@ export async function resolveModernMessageAction(options, action) {
         handled: true,
         langPackKey: 'Chat.Service.NewCreatorPending',
         args: [
-          getNameDivHTML(action.new_creator_id.toPeerId(), plain, options.accountBackend),
+          getNameDivHTML(backend.model.message.actionDetails(action).newCreatorPeerId, plain, options.accountBackend),
           getNameDivHTML(message.fromId, plain, options.accountBackend)
         ],
         icon
@@ -359,7 +362,7 @@ export async function resolveModernMessageAction(options, action) {
         langPackKey: 'Chat.Service.ChangeCreator',
         args: [
           getNameDivHTML(message.fromId, plain, options.accountBackend),
-          getNameDivHTML(action.new_creator_id.toPeerId(), plain, options.accountBackend)
+          getNameDivHTML(backend.model.message.actionDetails(action).newCreatorPeerId, plain, options.accountBackend)
         ],
         icon
       };
@@ -373,10 +376,11 @@ export async function resolveModernMessageAction(options, action) {
       };
     }
     case MessageActionKind.NO_FORWARDS_TOGGLE: {
-      if(action.new_value === action.prev_value) {
-        langPackKey = action.new_value ? 'SharingStillEnabled' : 'SharingStillDisabled';
+      const {newValue, previousValue} = backend.model.message.actionDetails(action);
+      if(newValue === previousValue) {
+        langPackKey = newValue ? 'SharingStillEnabled' : 'SharingStillDisabled';
       } else {
-        langPackKey = `Chat.Service.NoForwardsToggle${isOut ? '.You' : ''}.${action.new_value ? 'Enabled' : 'Disabled'}`;
+        langPackKey = `Chat.Service.NoForwardsToggle${isOut ? '.You' : ''}.${newValue ? 'Enabled' : 'Disabled'}`;
       }
       return {handled: true, langPackKey, args: [getNameDivHTML(message.fromId, plain, options.accountBackend)], icon};
     }
@@ -384,7 +388,7 @@ export async function resolveModernMessageAction(options, action) {
       if(backend.model.message.isActionExpired(action)) {
         langPackKey = 'EnableSharingRequested.Expired';
       } else {
-        langPackKey = `Chat.Service.NoForwardsRequest${isOut ? '.You' : ''}.${action.new_value ? 'Enable' : 'Disable'}`;
+        langPackKey = `Chat.Service.NoForwardsRequest${isOut ? '.You' : ''}.${backend.model.message.actionDetails(action).newValue ? 'Enable' : 'Disable'}`;
         args = [getNameDivHTML(message.fromId, plain, options.accountBackend)];
       }
       return {handled: true, langPackKey, args, icon};
@@ -415,16 +419,13 @@ export async function resolveModernMessageAction(options, action) {
       return {
         handled: true,
         langPackKey: 'CreateBot.BotWasCreated',
-        args: [getNameDivHTML(action.bot_id.toPeerId(), plain, options.accountBackend)],
+        args: [getNameDivHTML(backend.model.message.actionDetails(action).botPeerId, plain, options.accountBackend)],
         icon
       };
     }
     case MessageActionKind.CHANGE_COMMUNITY: {
-      const communityId = action.community_id &&
-        action.community_id !== '0' &&
-        action.community_id !== 0 ?
-        action.community_id.toChatId() :
-        undefined;
+      const {communityPeerId} = backend.model.message.actionDetails(action);
+      const communityId = communityPeerId ? communityPeerId.toChatId() : undefined;
       const community = communityId ? backend.chats.peekChat(communityId) : undefined;
       const communityTitle = getCommunityServiceTitle(community);
       const peer = backend.peers.peekPeer(message.peerId);

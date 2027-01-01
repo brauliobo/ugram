@@ -13,7 +13,8 @@ export default async function wrapEmojiStatus({ wrapOptions, emojiStatus, size =
         const { middleware, animationGroup, textColor } = wrapOptions;
         const container = document.createElement('span');
         container.classList.add('emoji-status');
-        const result = fromLocalThenFetch(getCachedCustomEmoji(emojiStatus.document_id), () => customEmojiStore.request(emojiStatus.document_id));
+        const documentId = backend.model.media.customEmojiId(emojiStatus);
+        const result = fromLocalThenFetch(getCachedCustomEmoji(documentId), () => customEmojiStore.request(documentId));
         const wrap = async(doc) => {
             if (!middleware())
                 return;
@@ -31,7 +32,7 @@ export default async function wrapEmojiStatus({ wrapOptions, emojiStatus, size =
                 group: animationGroup || 'EMOJI-STATUS',
                 loadPromises,
                 middleware,
-                static: doc.mime_type === 'video/webm' && !IS_WEBM_SUPPORTED,
+                static: backend.model.media.mimeType(doc) === 'video/webm' && !IS_WEBM_SUPPORTED,
                 textColor: textColor || 'primary-color'
                 // group: 'none'
             });
@@ -45,7 +46,7 @@ export default async function wrapEmojiStatus({ wrapOptions, emojiStatus, size =
                 isDiv: true,
                 containerSize: size
             }));
-            container.style.setProperty('--sparkles-color', rgbIntToHex(emojiStatus.center_color));
+            container.style.setProperty('--sparkles-color', rgbIntToHex(backend.model.gift.backdropColors(emojiStatus).center));
         }
         if (!middleware()) {
             return container;

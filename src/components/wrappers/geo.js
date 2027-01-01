@@ -192,8 +192,9 @@ export default function wrapGeo({ messageMedia, attachmentDiv, wrapOptions, peer
                 return;
             }
             container.style.setProperty('--heading', `${newMedia.heading}deg`);
-            if (newGeo.accuracy_radius !== undefined) {
-                const accuracyRadiusPx = newGeo.accuracy_radius / getMetersPerPixel(newGeo.lat, zoom);
+            const accuracy = backend.model.media.locationAccuracy(newGeo);
+            if (accuracy !== undefined) {
+                const accuracyRadiusPx = accuracy / getMetersPerPixel(newGeo.lat, zoom);
                 container.style.setProperty('--accuracy-size', `${accuracyRadiusPx * 2}px`);
             }
             let langPackKey, langPackArgs;

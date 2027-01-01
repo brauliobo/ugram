@@ -10,7 +10,7 @@ function _getChatMembersString(chat, chatFull) {
         count = backend.model.peer.participantsCount(chatFull);
     }
     else {
-        count = chat.participants_count || ((_a = chat.participants) === null || _a === void 0 ? void 0 : _a.participants.length);
+        count = backend.model.peer.reportedParticipantsCount(chat) || ((_a = chat.participants) === null || _a === void 0 ? void 0 : _a.participants.length);
     }
     const isBroadcast = backend.model.peer.isBroadcast(chat);
     count = count || 1;

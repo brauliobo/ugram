@@ -99,7 +99,8 @@ export async function getSeveralNameDivHTML(peerIds, plain, args, accountBackend
 
 export async function wrapTopicIcon(options) {
   const topic = options.topic;
-  let iconEmojiId = topic === null || topic === void 0 ? void 0 : topic.icon_emoji_id;
+  const topicIcon = backend.model.dialog.topicIcon(topic);
+  let iconEmojiId = topicIcon?.emojiId;
   if((topic === null || topic === void 0 ? void 0 : topic.id) === GENERAL_TOPIC_ID) {
     iconEmojiId = '5390854796011906616';
   }
@@ -108,7 +109,7 @@ export async function wrapTopicIcon(options) {
       return '';
     }
     return topicAvatar(
-      topic === null || topic === void 0 ? void 0 : topic.icon_color,
+      topicIcon?.color,
       topic === null || topic === void 0 ? void 0 : topic.title
     );
   }
@@ -136,7 +137,8 @@ export async function wrapMessageActionTopicIconAndName(options) {
 
 export function wrapMessageGiveawayResults(action, plain) {
   let langPackKey = 'Giveaway.Results';
-  let args = [action.winners_count];
+  const {winnersCount, unclaimedCount} = backend.model.media.giveawayDetails(action);
+  let args = [winnersCount];
   const setCombined = (addLangPackKey, addArgs) => {
     args = [
       plain ?
@@ -148,11 +150,11 @@ export function wrapMessageGiveawayResults(action, plain) {
       I18n.format(addLangPackKey, true, addArgs) :
       i18n(addLangPackKey, addArgs));
   };
-  if(!action.winners_count) {
+  if(!winnersCount) {
     langPackKey = backend.model.message.isActionStars(action) ? 'Giveaway.Results.NoWinners.Stars' : 'Giveaway.Results.NoWinners';
-    args = [action.unclaimed_count];
-  } else if(action.unclaimed_count) {
-    setCombined('Giveaway.Results.Unclaimed', [action.unclaimed_count]);
+    args = [unclaimedCount];
+  } else if(unclaimedCount) {
+    setCombined('Giveaway.Results.Unclaimed', [unclaimedCount]);
   }
   return {langPackKey, args};
 }

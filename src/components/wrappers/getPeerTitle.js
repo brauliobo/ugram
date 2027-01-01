@@ -5,9 +5,9 @@ import backend from '@backend';
 
 async function getTitleIfMonoforum(chat, activeBackend, useAsync) {
   const peerModel = activeBackend.model.peer;
-  if(!chat.linked_monoforum_id || !peerModel.isMonoforum(chat))
+  const peerId = peerModel.linkedMonoforumPeerId(chat);
+  if(!peerId || !peerModel.isMonoforum(chat))
     return;
-  const peerId = chat.linked_monoforum_id.toPeerId();
   const linkedChannel = useAsync ?
     await activeBackend.chats.getChat(peerId.toChatId()) :
     activeBackend.chats.peekChat(peerId.toChatId());

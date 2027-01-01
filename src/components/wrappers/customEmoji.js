@@ -8,7 +8,7 @@ export default function wrapCustomEmoji({docIds, loadPromises, middleware, lazyL
         entities.push(backend.model.entity.create(EntityKind.CUSTOM_EMOJI, {
             offset: idx,
             length: 1,
-            document_id: docId
+            customEmojiId: docId
         }));
     });
     const wrapped = wrapRichText(text, {

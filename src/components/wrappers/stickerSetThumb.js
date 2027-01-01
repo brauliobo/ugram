@@ -81,8 +81,9 @@ export default async function wrapStickerSetThumb({ set, lazyLoadQueue, containe
             return;
         }
         let getDocPromise;
-        if (set.thumb_document_id) {
-            getDocPromise = backend.stickers.getCustomEmojiDocument(set.thumb_document_id);
+        const {thumbDocumentId} = backend.model.media.stickerSetDetails(set);
+    if (thumbDocumentId) {
+            getDocPromise = backend.stickers.getCustomEmojiDocument(thumbDocumentId);
         }
         else {
             getDocPromise = backend.stickers.getStickerSet(backend.model.input.stickerSetRef({ kind: StickerSetRefKind.ID, stickerSet: set })).then((stickerSet) => stickerSet.documents[0]);

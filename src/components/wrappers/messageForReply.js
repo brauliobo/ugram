@@ -20,7 +20,7 @@ import { flattenRichMessageSummary } from '@lib/richMessage';
 import backend from '@backend';
 import {EntityKind, ExtendedMediaKind, MediaKind} from '@backend/model';
 export default async function wrapMessageForReply(options) {
-        var _a, _b, _c, _d;
+        var _a, _c;
         let textMessage = options.text === undefined ? options.message : undefined;
         (_a = options.text) !== null && _a !== void 0 ? _a : (options.text = options.message.message);
         const { message, usingMids, plain, withoutMediaType } = options;
@@ -45,7 +45,7 @@ export default async function wrapMessageForReply(options) {
         const accountBackend = options.accountBackend || backend;
         const getMyId = () => options.accountBackend ? options.accountBackend.session.getMyId() : (backend.session.peekMyId() ?? backend.session.getMyId());
         const isRestricted = backend.model.message.isRestricted(message);
-        const isSelfDestructingMedia = !!((_b = message.media) === null || _b === void 0 ? void 0 : _b.ttl_seconds);
+        const isSelfDestructingMedia = !!backend.model.media.selfDestructSeconds(message.media);
         const someRichTextOptions = Object.assign(Object.assign({}, options), {
             noLinebreaks: true,
             noLinks: true,
@@ -53,7 +53,7 @@ export default async function wrapMessageForReply(options) {
         });
         let entities = (_c = message.totalEntities) !== null && _c !== void 0 ? _c : message.entities;
         const applyRichMessageSummary = () => {
-            const richMessage = message.rich_message;
+            const richMessage = backend.model.message.richDocument(message);
             if (!richMessage) {
                 return false;
             }
@@ -65,7 +65,8 @@ export default async function wrapMessageForReply(options) {
         if (message.media && !isRestricted) {
             assumeType(message);
             let usingFullGrouped = true;
-            if (message.grouped_id) {
+            const groupedId = backend.model.message.groupedId(message);
+            if (groupedId) {
                 if (usingMids) {
                     const mids = await accountBackend.messages.getMidsByMessage(message);
                     if (usingMids.length === mids.length) {
@@ -81,7 +82,7 @@ export default async function wrapMessageForReply(options) {
                     }
                 }
                 if (usingFullGrouped) {
-                    const groupedText = await accountBackend.messages.getGroupedText(message.grouped_id);
+                    const groupedText = await accountBackend.messages.getGroupedText(groupedId);
                     textMessage = groupedText;
                     options.text = (groupedText === null || groupedText === void 0 ? void 0 : groupedText.message) || '';
                     entities = (groupedText === null || groupedText === void 0 ? void 0 : groupedText.totalEntities) || [];
@@ -104,7 +105,7 @@ export default async function wrapMessageForReply(options) {
             const media = message.media;
             const mediaKind = backend.model.media.kind(media);
             const mediaDoc = mediaKind === MediaKind.DOCUMENT ? media.document : undefined;
-            const docFileName = mediaDoc?.file_name ||
+            const docFileName = backend.model.media.documentName(mediaDoc) ||
                 backend.model.media.fileName(mediaDoc) ||
                 '';
             const docAudioAttr = backend.model.media.musicAttribute(mediaDoc);
@@ -232,7 +233,7 @@ export default async function wrapMessageForReply(options) {
                         break;
                     }
                     case MediaKind.INVOICE: {
-                        if (backend.model.media.extendedMediaKind(media.extended_media) === ExtendedMediaKind.PREVIEW) {
+                        if (backend.model.media.extendedMediaKind(backend.model.media.extendedMedia(media)) === ExtendedMediaKind.PREVIEW) {
                             addPart(undefined, plain ? media.description : wrapEmojiText(media.description));
                         }
                         else {
@@ -264,8 +265,9 @@ export default async function wrapMessageForReply(options) {
                         break;
                     }
                     case MediaKind.GIVEAWAY: {
-                        const date = formatDate(new Date(media.until_date * 1000));
-                        addPart('Giveaway.ToBeSelectedFull', undefined, [i18n('Giveaway.ToBeSelected', [media.quantity, plain ? date.textContent : date])]);
+                        const {untilDate, quantity} = backend.model.media.giveawayDetails(media);
+                        const date = formatDate(new Date(untilDate * 1000));
+                        addPart('Giveaway.ToBeSelectedFull', undefined, [i18n('Giveaway.ToBeSelected', [quantity, plain ? date.textContent : date])]);
                         break;
                     }
                     case MediaKind.GIVEAWAY_RESULTS: {
@@ -274,10 +276,10 @@ export default async function wrapMessageForReply(options) {
                         break;
                     }
                     case MediaKind.PAID_MEDIA: {
-                        const extendedMedia = media.extended_media;
+                        const extendedMedia = backend.model.media.extendedMedia(media);
                         const [photos, videos] = partition(extendedMedia, (item) => {
                             if (backend.model.media.extendedMediaKind(item) === ExtendedMediaKind.PREVIEW) {
-                                return item.video_duration === undefined;
+                                return backend.model.media.extendedDuration(item) === undefined;
                             }
                             return backend.model.media.kind(item.media) === MediaKind.PHOTO;
                         });
@@ -325,7 +327,7 @@ export default async function wrapMessageForReply(options) {
             }
         }
         if (isRestricted) {
-            options.text = getRestrictionReason(message.restriction_reason).text;
+            options.text = getRestrictionReason(backend.model.message.restrictionReasons(message)).text;
             textMessage = undefined;
             entities = [];
         }
@@ -356,7 +358,7 @@ export default async function wrapMessageForReply(options) {
                 if (options.canTranslate) {
                     what = TranslatableMessage({
                         peerId: message.peerId,
-                        ...(!textMessage || textMessage.rich_message ? {
+                        ...(!textMessage || backend.model.message.richDocument(textMessage) ? {
                             textWithEntities: backend.model.entity.createTextWithEntities(options.text, entities)
                         } : {
                             message: textMessage

@@ -20,7 +20,7 @@ export default async function renderDialogSubtitleParts(options) {
             icon = 'forward_filled';
         }
         else if (backend.model.message.isRegular(lastMessage) &&
-            backend.model.message.replyHeaderKind(lastMessage.reply_to) === ReplyHeaderKind.STORY) {
+            backend.model.message.replyHeaderKind(lastMessage) === ReplyHeaderKind.STORY) {
             icon = 'storyreply';
         }
         if (icon) {

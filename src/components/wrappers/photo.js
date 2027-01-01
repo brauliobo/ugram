@@ -34,7 +34,7 @@ export default async function wrapPhoto({ photo, message, container, boxWidth, b
         }
         const isWebFile = backend.model.media.isWebFileLocation(photo);
         const isDocument = backend.model.media.isDocument(photo);
-        const isImageFromDocument = isDocument && photo.mime_type.startsWith('image/') && !size;
+        const isImageFromDocument = isDocument && backend.model.media.mimeType(photo).startsWith('image/') && !size;
         const isWebDoc = backend.model.media.isWebDocument(photo);
         if (!(photo.sizes || photo.thumbs) &&
             !isWebDoc &&
@@ -54,7 +54,7 @@ export default async function wrapPhoto({ photo, message, container, boxWidth, b
         }
         let noAutoDownload = autoDownloadSize === 0;
         if (!size) {
-            const mediaSize = photo.type === 'gif' || photo.mime_type === 'image/gif' ? mediaSizes.active.gif : mediaSizes.active.regular;
+            const mediaSize = photo.type === 'gif' || backend.model.media.mimeType(photo) === 'image/gif' ? mediaSizes.active.gif : mediaSizes.active.regular;
             if (boxWidth === undefined)
                 boxWidth = mediaSize.width;
             if (boxHeight === undefined)

@@ -2,7 +2,7 @@ import { formatFullSentTimeRaw } from '@helpers/date';
 import numberThousandSplitter from '@helpers/number/numberThousandSplitter';
 import { i18n } from '@lib/langPack';
 import backend from '@backend';
-import { PeerStatusKind } from '@backend/model';
+import { PeerStatusKind, SpecialPeerKind } from '@backend/model';
 export default function getUserStatusString(user) {
     if (!user) {
         return document.createElement('span');
@@ -12,21 +12,22 @@ export default function getUserStatusString(user) {
     }
     let key;
     let args;
-    switch (user.id) {
-        case backend.constants.repliesPeerId.toUserId():
+    switch (backend.model.peer.specialKind(user.id.toPeerId())) {
+        case SpecialPeerKind.REPLIES:
             key = 'Peer.RepliesNotifications';
             break;
-        case backend.constants.servicePeerId.toUserId():
+        case SpecialPeerKind.SERVICE:
             key = 'Peer.ServiceNotifications';
             break;
         default: {
             if (backend.model.peer.isBot(user)) {
-                if (user.bot_active_users === undefined) {
+                const activeUsers = backend.model.peer.botActiveUsers(user);
+                if (activeUsers === undefined) {
                     key = 'Bot';
                     break;
                 }
                 key = 'BotUsers';
-                args = [numberThousandSplitter(user.bot_active_users)];
+                args = [numberThousandSplitter(activeUsers)];
                 break;
             }
             if (backend.model.peer.isSupport(user)) {
@@ -47,7 +48,7 @@ export default function getUserStatusString(user) {
                     break;
                 }
                 case PeerStatusKind.OFFLINE: {
-                    const date = user.status.was_online;
+                    const date = backend.model.peer.lastSeenAt(user);
                     const today = new Date();
                     const now = today.getTime() / 1000 | 0;
                     const diff = now - date;

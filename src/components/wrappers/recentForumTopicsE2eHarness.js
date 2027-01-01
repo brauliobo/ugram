@@ -72,7 +72,7 @@ export function mountRecentForumTopicsE2E() {
                 const row = document.createElement('div');
                 row.dataset.testid = 'forum-topic-row';
                 row.dataset.topicId = '' + topic.id;
-                row.append(yield wrapTopicIcon({ topic }), topic.title);
+                row.append(yield wrapTopicIcon({ topic: topic.source }), topic.title);
                 row.addEventListener('click', () => navigationEvents.push('direct:' + topic.id));
                 topicList.append(row);
             }
