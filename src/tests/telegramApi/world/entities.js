@@ -11,7 +11,7 @@ export class Entities {
   nextChatId = 300001;
   nextChannelId = 500001;
 
-  addUser({firstName, lastName, username, phone, bot, premium, status} = {}) {
+  addUser({firstName, lastName, username, phone, bot, premium, photo, status} = {}) {
     const id = this.nextUserId++;
     const user = {
       id,
@@ -21,6 +21,7 @@ export class Entities {
       phone: phone ?? `9996620${id % 10000}`,
       bot,
       premium,
+      photo,
       status,
       contacts: new Set()
     };
