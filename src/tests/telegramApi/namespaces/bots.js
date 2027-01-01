@@ -225,7 +225,7 @@ export default {
     return world.botCallbackAnswers({peer: target, message, data, game: !!pFlags?.game, me, error});
   },
 
-  'messages.sendInlineBotResult'({peer, reply_to, random_id, query_id, id}, {world, me, server, error}) {
+  'messages.sendInlineBotResult'({pFlags, peer, reply_to, random_id, query_id, id}, {world, me, server, error}) {
     if(!id) throw error('RESULT_ID_EMPTY');
     const target = world.peerFromInput(me, peer, error);
     const query = world._inlineQueries?.get(String(query_id));
@@ -240,6 +240,7 @@ export default {
       viaBotId: query.botId,
       ...destination(world, me, target, reply_to)
     });
+    if(pFlags?.clear_draft) world.saveDraft(me, target, {});
     return sentUpdates(world, server, me, target, sent, random_id);
   },
 
@@ -297,6 +298,7 @@ export default {
     if(!prepared) {
       throw error('MESSAGE_ID_INVALID');
     }
+    (world._inlineQueries ??= new Map()).set(String(prepared.queryId), {me, botId: botPeer.user_id, results: [prepared.result]});
     return {
       _: 'messages.preparedInlineMessage',
       query_id: String(prepared.queryId),
@@ -305,24 +307,5 @@ export default {
       cache_time: 300,
       users: [world.userView(me, botPeer.user_id)]
     };
-  },
-
-  'messages.sendInlineBotResult'(params, context) {
-    const {world, me, server, error} = context;
-    const peer = world.peerFromInput(me, params.peer, error);
-    const prepared = [...(world.preparedInlineMessages?.values() || [])].find((item) =>
-      String(item.queryId) === String(params.query_id) && item.result.id === params.id
-    );
-    if(!prepared) {
-      throw error('QUERY_ID_INVALID');
-    }
-    const text = prepared.result.send_message.message;
-    const sent = world.send(me, peer, {text});
-    params.pFlags?.clear_draft && world.saveDraft(me, peer, {});
-    const message = world.messageView(me, sent.message);
-    return server.updates(me, [
-      {_: 'updateMessageID', id: message.id, random_id: params.random_id},
-      {_: 'updateNewMessage', message: sent.message, pts: sent.pts, pts_count: 1}
-    ]);
   }
 };
