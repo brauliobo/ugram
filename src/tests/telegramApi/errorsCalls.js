@@ -3,6 +3,17 @@ export const CALL_ERRORS = {
   'account.changeAuthorizationSettings': {
     HASH_INVALID: 400
   },
+  'phone.requestCall': {
+    USER_PRIVACY_RESTRICTED: 403
+  },
+  'phone.receivedCall': {
+    CALL_PEER_INVALID: 400
+  },
+  'phone.acceptCall': {
+    CALL_ALREADY_ACCEPTED: 400,
+    CALL_ALREADY_DECLINED: 400,
+    CALL_PEER_INVALID: 400
+  },
   'phone.createGroupCall': {
     CHAT_ADMIN_REQUIRED: 400,
     CREATE_CALL_FAILED: 400,

@@ -68,7 +68,8 @@ export class CallPeer {
   }
 
   /** Calls `participant`. */
-  ring(participant, {video = false} = {}) {
+  ring(participant, {video = false, invalidFingerprint = false} = {}) {
+    this.invalidFingerprint = invalidFingerprint;
     this.caller = true;
     const g_a_hash = new Uint8Array(hash('sha256', this.publicValue));
     this.call = this.calls.request(this.user.id, participant.id, {g_a_hash, protocol: PROTOCOL, pFlags: {video}});
@@ -108,6 +109,10 @@ export class CallPeer {
       this.calls.received(this.call);
     } else if(state._ === 'phoneCallAccepted') {
       this.agree(state.g_b);
+      if(this.invalidFingerprint) {
+        this.calls.confirm(this.call, new Uint8Array(this.publicValue), String(BigInt(this.fingerprint) ^ 1n));
+        return;
+      }
       this.calls.confirm(this.call, new Uint8Array(this.publicValue), this.fingerprint);
       this.setup();
       this.offer([AUDIO]);

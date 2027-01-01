@@ -19,6 +19,7 @@ export default {
   'phone.requestCall'(params, context) {
     const {server, world, me, error} = context;
     const participantId = world.peerFromInput(me, params.user_id, error).user_id;
+    if(world.users.get(participantId).callsPrivate) throw error('USER_PRIVACY_RESTRICTED');
     return phoneCall(context, callsOf(server).request(me, participantId, params));
   },
   'phone.receivedCall'({peer}, context) {
@@ -27,6 +28,8 @@ export default {
   },
   'phone.acceptCall'({peer, g_b}, context) {
     const call = callOf(peer, context);
+    if(call.state === 'discarded') throw context.error('CALL_ALREADY_DECLINED');
+    if(call.state !== 'waiting') throw context.error('CALL_ALREADY_ACCEPTED');
     callsOf(context.server).accept(call, g_b);
     return phoneCall(context, call);
   },
