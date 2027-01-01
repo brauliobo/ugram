@@ -1,6 +1,5 @@
 import App from '@config/app';
 import Modes from '@config/modes';
-import {ONE_DAY} from '@helpers/date';
 import {nextRandomUint} from '@helpers/random';
 import {parseUriParamsLine} from '@helpers/string/parseUriParams';
 import AccountController from '@lib/accounts/accountController';
@@ -11,7 +10,7 @@ import sessionStorage from '@lib/sessionStorage';
 import {getNavigationPort} from '@lib/uiHostPort';
 import telegramMeWebManager from '@lib/telegramMeWebManager';
 import webPushApiManager from '@lib/webPushApiManager';
-import backend, {BACKEND_EVENTS} from '@backend';
+import backend from '@backend';
 import {AuthStateKind} from '@backend/model';
 import host from '@/host';
 
@@ -101,18 +100,8 @@ async function checkAccountLimit() {
   if(getCurrentAccount() > Math.min(limit, totalAccounts + 1)) changeAccount(1);
 }
 
-function syncAuthorized() {
-  const sync = () => telegramMeWebManager.setAuthorized(true);
-  setInterval(sync, ONE_DAY);
-  sync();
-}
-
 export function onAuth(signedIn) {
-  if(signedIn) return syncAuthorized();
-  const unsubscribe = backend.events.on(BACKEND_EVENTS.USER_AUTH, () => {
-    unsubscribe();
-    syncAuthorized();
-  });
+  if(signedIn) return;
   void checkAccountLimit();
   telegramMeWebManager.setAuthorized(false);
   webPushApiManager.unsubscribe();
