@@ -182,7 +182,6 @@ export function setChatMediaSuspended(chat, suspended, intersector) {
     // Switching away from a chat pauses and restarts videos from 0 so returning
     // starts fresh, whereas scrolling or window blur preserves currentTime to resume.
     pauseVideosInContainer(container, {resetTime: true});
-    chat.bubbles?.setChannelUpdatesSuspended?.(true);
     if(container && typeof container.querySelectorAll === 'function') {
       for(const renderer of container.querySelectorAll('custom-emoji-renderer-element')) {
         renderer.setSuspended?.(true);
@@ -197,7 +196,6 @@ export function setChatMediaSuspended(chat, suspended, intersector) {
   if(chat.animationGroup && intersector) {
     intersector.toggleIntersectionGroup(chat.animationGroup, false);
   }
-  chat.bubbles?.setChannelUpdatesSuspended?.(false);
   if(container && typeof container.querySelectorAll === 'function') {
     for(const renderer of container.querySelectorAll('custom-emoji-renderer-element')) {
       renderer.updateSuspended?.();

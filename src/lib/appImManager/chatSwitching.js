@@ -317,6 +317,13 @@ export const chatSwitchingMethods = {
     this.warmChats.setMaxSize(maxWarm);
   },
 
+  updateChatPeerIdsTabState() {
+    const chatPeerIds = this.chats
+      .filter((chat) => chat?.peerId && !chat.isWarmParked && !chat.container?.classList?.contains('is-warm-parked'))
+      .map((chat) => chat.peerId);
+    host.tabs.updateState('chatPeerIds', chatPeerIds);
+  },
+
   parkWarmChat(chat) {
     if(!this.warmChats || !this.canParkWarmChat(chat)) {
       this.destroyWarmChatInstance(chat);
@@ -331,6 +338,7 @@ export const chatSwitchingMethods = {
     if(scroller) {
       chat._warmScrollTop = scroller.scrollPosition;
     }
+    chat.isWarmParked = true;
     chat.container?.classList.remove('active');
     chat.container?.classList.add('is-warm-parked');
     setChatMediaSuspended(chat, true, animationIntersector);
@@ -341,6 +349,7 @@ export const chatSwitchingMethods = {
     }
     this.warmChats.set(key, chat);
     this.trimWarmChats();
+    this.updateChatPeerIdsTabState?.();
     return true;
   },
 
@@ -405,6 +414,7 @@ export const chatSwitchingMethods = {
     }
     this.dispatchEvent('peer_changing', warmChat);
     this.dispatchEvent('chat_changing', {from: prevChat, to: warmChat});
+    warmChat.isWarmParked = false;
     warmChat.container?.classList.remove('is-warm-parked');
     this.chatsSelectTab(warmChat, false, true);
     if(warmChat._warmScrollTop !== undefined) {
@@ -503,6 +513,8 @@ export const chatSwitchingMethods = {
       const searchTab = appSidebarRight.getTab(AppPrivateSearchTab);
       searchTab?.close();
       appSidebarRight.replaceSharedMediaTab(chatTo.sharedMediaTab);
+    } else {
+      this.updateChatPeerIdsTabState?.();
     }
     spliced.forEach((chat) => {
       chat.beforeDestroy();
@@ -579,6 +591,7 @@ export const chatSwitchingMethods = {
         this.destroyWarmChatInstance(abortedChat);
       }
       this.dispatchEvent('chat_changing', {from: abortedChat, to: restoredChat});
+      restoredChat.isWarmParked = false;
       this.chatsSelectTab(restoredChat, false, true);
       setChatMediaSuspended(restoredChat, false, animationIntersector);
       if(restoredChat.peerId) {
@@ -638,10 +651,12 @@ export const chatSwitchingMethods = {
       if(warmKey && this.warmChats && this.chatsContainer && this.canParkWarmChat(chat)) {
         const prevChat = chat;
         const nextChat = this.takeStandbyChat();
+        nextChat.isWarmParked = false;
         this.chats[0] = nextChat;
         // Keep `prevChat` visibly active until `nextChat` activates so cold opens never flash a
         // blank `#column-center` between hiding `prevChat` and revealing `nextChat`.
         this.pendingWarmParkChat = prevChat;
+        this.updateChatPeerIdsTabState?.();
         this.dispatchEvent('chat_changing', {from: prevChat, to: nextChat});
         chat = nextChat;
         isWarmTopLevelSwap = true;

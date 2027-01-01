@@ -598,7 +598,7 @@ export class AppImManager extends EventListenerBase {
       document.body.classList.toggle('has-chat', !!peerId);
       emojiAnimationContainer.textContent = '';
       this.overrideHash(peerId);
-      host.tabs.updateState('chatPeerIds', this.chats.map((chat) => chat.peerId).filter(Boolean));
+      this.updateChatPeerIdsTabState();
     });
     this.chatPositions = {};
     if(IS_CALL_SUPPORTED || IS_GROUP_CALL_SUPPORTED) {
