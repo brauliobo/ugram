@@ -2,12 +2,12 @@ import {AppManager} from '@appManagers/manager';
 import {SETTINGS_INIT} from '@config/state';
 import copy from '@helpers/object/copy';
 import globalRootScope from '@lib/rootScope';
-import {getUgramPolicy} from '@/ugram/features/registry';
-import {getNextUgramLocalFilterId, isUgramLocalFilterId, markUgramLocalFilter} from '@/ugram/features/localFilters';
-import {snapshotMessage} from '@/ugram/features/messageHistory';
-import {isRecordExpired} from '@/ugram/features/retention';
+import {getUgramPolicy} from '@/backends/shared/features/registry';
+import {getNextUgramLocalFilterId, isUgramLocalFilterId, markUgramLocalFilter} from '@/backends/shared/features/localFilters';
+import {snapshotMessage} from '@/backends/shared/features/messageHistory';
+import {isRecordExpired} from '@/host/retention';
 import LocalVault from '@/ugram/storage/localVault';
-import {getUgramUxPolicy, getUgramUxPreset} from '@/ugram/ux';
+import {getUgramUxPreset} from '@/host/ux/presets';
 import {
     clearCachedPeerMessages,
     countCachedPeerMessages,
@@ -20,7 +20,7 @@ export default class AppUgramManager extends AppManager {
         this.settings = SETTINGS_INIT.ugram;
         this.policy = getUgramPolicy(this.settings);
         this.uxPreset = getUgramUxPreset(this.settings);
-        this.uxPolicy = getUgramUxPolicy(this.settings);
+        this.uxPolicy = this.uxPreset.policy;
         this.messageHistoryIndex = new Map();
         this.peerMessageHistoryKeys = new Map();
         this.messageHistoryLoaded = false;
@@ -67,7 +67,7 @@ export default class AppUgramManager extends AppManager {
         this.settings = this.normalizeSettings(settings);
         this.policy = getUgramPolicy(this.settings);
         this.uxPreset = getUgramUxPreset(this.settings);
-        this.uxPolicy = getUgramUxPolicy(this.settings);
+        this.uxPolicy = this.uxPreset.policy;
     }
     getSettings() {
         return this.settings;

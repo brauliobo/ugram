@@ -1,6 +1,7 @@
 import {DIALOG_LIST_AVATAR_SIZE, DIALOG_LIST_ROW_HEIGHT} from '@config/dialogList';
 import {getShellCssVariables} from './shellGeometry';
 
+export const UGRAM_UX_PRESET_IDS = ['webk', 'swift', 'tdesktop', 'compact', 'touch'];
 export const DEFAULT_UGRAM_UX_PRESET_ID = 'swift';
 export const UGRAM_UX_PRESETS = {
     webk: {
@@ -268,3 +269,12 @@ export const UGRAM_UX_PRESETS = {
         }
     }
 };
+
+export function getUgramUxPresetId(settings) {
+  const requested = settings?.ux?.presetId ?? settings?.ux?.preset ?? settings?.appearance?.uxPreset;
+  return UGRAM_UX_PRESET_IDS.includes(requested) ? requested : DEFAULT_UGRAM_UX_PRESET_ID;
+}
+
+export function getUgramUxPreset(settings) {
+  return UGRAM_UX_PRESETS[getUgramUxPresetId(settings)];
+}

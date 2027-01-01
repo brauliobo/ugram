@@ -1,4 +1,4 @@
-import {getShellScreen} from '@/ugram/ux/shellGeometry';
+import {getShellScreen} from '@/host/ux/shellGeometry';
 
 export const DEFAULT_MESSAGE_TEXT_SIZE = 16;
 

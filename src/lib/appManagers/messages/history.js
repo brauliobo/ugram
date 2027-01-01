@@ -15,7 +15,7 @@ import createObservedState, {wrapObject} from '@helpers/createObservedState';
 import createHistoryStorage, {createHistoryStorageSearchSlicedArray} from '@/backends/shared/messages/createHistoryStorage';
 import {isTempId} from '@appManagers/utils/messages/isTempId';
 import isObject from '@helpers/object/isObject';
-import {mergePreservedHistory} from '@/ugram/features/messageHistory';
+import {mergePreservedHistory} from '@/backends/shared/features/messageHistory';
 import {passHistoryStorageProperties, HistoryType, FETCH_TARGETED_MESSAGE} from '@appManagers/messages/shared';
 import {readCachedMessagesPage, searchCachedMessages} from '@/ugram/storage/localCacheHydrator';
 import {isOfflineError} from '@lib/mtproto/offlineError';
