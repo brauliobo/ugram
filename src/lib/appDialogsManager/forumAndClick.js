@@ -338,8 +338,11 @@ export const forumAndClickMethods = {
         return;
       }
       const peer = backend.peers.peekPeer(peerId);
-      const linkedChat = backend.model.peer.isMonoforum(peer) && peer.linked_monoforum_id ?
-        backend.chats.peekChat(peer.linked_monoforum_id) :
+      const linkedMonoforumPeerId = backend.model.peer.isMonoforum(peer) ?
+        backend.model.peer.linkedMonoforumPeerId(peer) :
+        undefined;
+      const linkedChat = linkedMonoforumPeerId ?
+        backend.peers.peekPeer(linkedMonoforumPeerId) :
         undefined;
       if(
         backend.model.peer.isChannel(linkedChat) &&
@@ -349,7 +352,7 @@ export const forumAndClickMethods = {
         !e.shiftKey
       ) {
         this.toggleForumTabByPeerId(peerId).then(() => {
-          if(appImManager.chat?.peerId?.toChatId() !== linkedChat?.id && !mediaSizes.isLessThanFloatingLeftSidebar) {
+          if(appImManager.chat?.peerId?.toChatId() !== backend.model.peer.id(linkedChat) && !mediaSizes.isLessThanFloatingLeftSidebar) {
             openChat();
           }
         });

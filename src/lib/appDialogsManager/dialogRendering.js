@@ -78,8 +78,9 @@ export const dialogRenderingMethods = {
         draftMessage = draft;
       }
       lastMessage = dialog.topMessage;
-      if(lastMessage?.mid !== dialog.top_message) {
-        const trueLastMessage = backend.messages.peek(dialog?.parentPeerId || peerId, dialog.top_message);
+      const topMessageId = backend.model.dialog.topMessageId(dialog);
+      if(lastMessage?.mid !== topMessageId) {
+        const trueLastMessage = backend.messages.peek(dialog?.parentPeerId || peerId, topMessageId);
         if(trueLastMessage && backend.model.message.actionKind(trueLastMessage) !== MessageActionKind.CHANNEL_JOINED) {
           lastMessage = trueLastMessage;
         }
@@ -114,16 +115,16 @@ export const dialogRenderingMethods = {
       lastMessage?.peerId,
       lastMessage?.mid,
       lastMessage?.date,
-      message?.edit_date,
+      backend.model.message.editDate(message),
       message?.fromId,
       message?.fwdFromId,
-      message?.reply_to && backend.model.message.replyHeaderKind(message.reply_to),
+      message && backend.model.message.replyHeaderKind(message),
       media?.id,
       media?.type,
       media?.thumbs?.length,
-      messageMedia?.video_cover?.id,
+      backend.model.media.videoCover(messageMedia)?.id,
       backend.model.media.isSpoiler(messageMedia),
-      messageMedia?.ttl_seconds,
+      backend.model.media.selfDestructSeconds(messageMedia),
       message?.message
     ].join('\x01');
   },
@@ -139,7 +140,7 @@ export const dialogRenderingMethods = {
     const dialogs = await backend.dialogs.getFolderDialogs(peerId, true);
     const topics = dialogs.filter((d) => backend.model.dialog.isForumTopic(d));
     return projectRecentForumTopics(topics, (topic) => {
-      return backend.messages.peek(peerId, topic.top_message)?.date || topic.date;
+      return backend.messages.peek(peerId, backend.model.dialog.topMessageId(topic))?.date || topic.date;
     });
   },
 
@@ -283,8 +284,7 @@ export const dialogRenderingMethods = {
       // set it before content so won't have bug in appSearch
       if(isSearch && setMessageId && lastMessage) {
         dom.listEl.dataset.mid = '' + lastMessage.mid;
-        const replyTo = lastMessage.reply_to;
-        if(backend.model.message.isForumTopicReply(replyTo)) {
+        if(backend.model.message.isForumTopicReply(lastMessage)) {
           dom.listEl.dataset.threadId = '' + backend.model.message.threadId(lastMessage);
         }
       }
@@ -390,12 +390,12 @@ export const dialogRenderingMethods = {
     try {
       const {peerId} = dialog;
       const shouldCheckForumUnread = peerId.isAnyChat() && !isTopic && backend.peers.peekIsForum(peerId) && !backend.model.dialog.isViewForumAsMessages(dialog);
-      const notifySettings = dialog.notify_settings;
+      const notifySettings = backend.model.dialog.notifySettings(dialog);
       let localMuted;
       if(peerId === backend.session.peekMyId()) {
         localMuted = false;
       } else if(!isTopic && notifySettings) {
-        if(notifySettings.mute_until !== undefined || notifySettings.silent !== undefined) {
+        if(backend.model.notification.mutedUntil(notifySettings) !== undefined || notifySettings.silent !== undefined) {
           localMuted = backend.model.notification.isMuted(notifySettings);
         } else if(this.notifyPeerTypeSettings && !backend.model.peer.linkedCommunityId(backend.peers.peekPeer(peerId))) {
           const peerTypeKey = peerId.isUser() ? 'notifyUsers' : (backend.peers.peekIsBroadcast(peerId) ? 'notifyBroadcasts' : 'notifyChats');
@@ -418,7 +418,8 @@ export const dialogRenderingMethods = {
           (listPinnedPeerIds instanceof Set && listPinnedPeerIds.size ?
             listPinnedPeerIds.has(peerId) :
             undefined));
-      const localUnread = !isSaved && Boolean(dialog.unread_count || backend.model.dialog.isUnreadMark(dialog));
+      const unreadMessagesCount = backend.model.dialog.unreadCount(dialog);
+      const localUnread = !isSaved && Boolean(unreadMessagesCount || backend.model.dialog.isUnreadMark(dialog));
       const promises = Promise.all([
         localMuted !== undefined ?
           localMuted :
@@ -448,12 +449,12 @@ export const dialogRenderingMethods = {
       if(!draftMessage && lastMessage && backend.model.message.isOut(lastMessage) && lastMessage.peerId !== backend.session.peekMyId()) {
         setStatusMessage = lastMessage;
       }
-      const unreadCount = unreadTopicsCount ?? (isSaved ? 0 : dialog.unread_count);
+      const unreadCount = unreadTopicsCount ?? (isSaved ? 0 : unreadMessagesCount);
       if(unreadTopicsCount !== undefined) {
         isDialogUnread = !!unreadCount;
       }
       if(isTopic && !isDialogUnread) {
-        isDialogUnread = !backend.model.message.serverId(dialog.read_inbox_max_id);
+        isDialogUnread = !backend.model.message.serverId(backend.model.dialog.readInboxMaxId(dialog));
       }
       if(isAllChats) {
         isDialogUnread = false;
@@ -484,12 +485,12 @@ export const dialogRenderingMethods = {
       // * must be derived from it too — not from `dialog.unread_count`
       const {isMention, hasMentionsBadge} = getDialogMentionBadgeState({
         unreadCount,
-        unreadMessagesCount: dialog.unread_count,
-        unreadMentionsCount: isSaved || isMonoforumThread ? 0 : dialog.unread_mentions_count,
+        unreadMessagesCount,
+        unreadMentionsCount: isSaved || isMonoforumThread ? 0 : backend.model.dialog.unreadMentionsCount(dialog),
         hasUnreadBadge
       });
-      const hasReactionsBadge = isSaved ? false : !!dialog.unread_reactions_count;
-      const hasPollVotesBadge = isSaved || isMonoforumThread ? false : !!dialog.unread_poll_votes_count;
+      const hasReactionsBadge = isSaved ? false : !!backend.model.dialog.unreadReactionsCount(dialog);
+      const hasPollVotesBadge = isSaved || isMonoforumThread ? false : !!backend.model.dialog.unreadPollVotesCount(dialog);
       // * a bot's main mini app opens right from its row in the chat list, as in the official apps -
       // * where the row has nothing unread to show in its place
       dialogElement.hasBotMainApp = peerId.isUser() && backend.model.peer.isBotHasMainApp(backend.users.peekUser(peerId.toUserId()));
@@ -721,7 +722,7 @@ export const dialogRenderingMethods = {
       });
     };
     listenerSetter.own(backend.events.on(BACKEND_EVENTS.MESSAGE_SENT, ({tempMessage}) => {
-      if(tempMessage?.random_id === randomId) {
+      if(backend.model.message.pendingId(tempMessage) === randomId) {
         popup?.hide();
         onSent();
       }

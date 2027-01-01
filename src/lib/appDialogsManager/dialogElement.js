@@ -152,9 +152,9 @@ export class DialogElement extends Row {
     ) {
       const initialPeer = backend.peers.peekPeer(usePeerId);
       const initialTitle = initialPeer && (
-        backend.model.peer.isUser(initialPeer) ?
-          (onlyFirstName ? initialPeer.first_name : [initialPeer.first_name, initialPeer.last_name].filter(Boolean).join(' ')) :
-          initialPeer.title
+        backend.model.peer.isUser(initialPeer) && onlyFirstName ?
+          backend.model.peer.firstName(initialPeer) :
+          backend.model.peer.title(initialPeer)
       );
       if(initialTitle) {
         peerTitle.element.textContent = initialTitle;

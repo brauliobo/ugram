@@ -400,8 +400,9 @@ export class AppDialogsManager {
       }
       prefetchedPeers.add(peerId);
       const dialog = getDialog(peerId);
-      const unreadOffsetId = dialog && dialog.unread_count > 1 && dialog.read_inbox_max_id ?
-        dialog.read_inbox_max_id :
+      const readInboxMaxId = dialog && backend.model.dialog.readInboxMaxId(dialog);
+      const unreadOffsetId = dialog && backend.model.dialog.unreadCount(dialog) > 1 && readInboxMaxId ?
+        readInboxMaxId :
         0;
       void backend.messages.getHistory({
         peerId,

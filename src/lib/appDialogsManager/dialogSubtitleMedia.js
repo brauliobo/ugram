@@ -187,19 +187,20 @@ export function classifyDialogSubtitleMediaKind(message, media) {
     return null;
   }
   const type = media.type;
+  const mimeType = backend.model.media.mimeType(media);
   if(type === 'round' || backend.model.media.isRound(message?.media)) {
     return 'round';
   }
   if(type === 'gif') {
     return 'gif';
   }
-  if(type === 'video' || backend.model.media.hasVideo(message?.media) || media.mime_type?.startsWith('video/')) {
+  if(type === 'video' || backend.model.media.hasVideo(message?.media) || mimeType?.startsWith('video/')) {
     return 'video';
   }
   if(type === 'voice' || backend.model.media.isVoice(message?.media)) {
     return 'voice';
   }
-  if(type === 'audio' || media.mime_type?.startsWith('audio/')) {
+  if(type === 'audio' || mimeType?.startsWith('audio/')) {
     return 'audio';
   }
   if(type === 'sticker') {
@@ -217,7 +218,7 @@ export function buildDialogSubtitleMedia({
   iconImpl = Icon,
   extractVideoFrameImpl = extractVideoFirstFrameThumbnail
 }) {
-  if(!lastMessage || lastMessage.media?.ttl_seconds) {
+  if(!lastMessage || backend.model.media.selfDestructSeconds(lastMessage.media)) {
     return {mediaContainer: null, mediaParts: [], withoutMediaType: false};
   }
 
@@ -227,7 +228,7 @@ export function buildDialogSubtitleMedia({
     return {mediaContainer: null, mediaParts: [], withoutMediaType: false};
   }
 
-  const videoCover = lastMessage.media?.video_cover;
+  const videoCover = backend.model.media.videoCover(lastMessage.media);
   const thumbSource = backend.model.media.isPhoto(videoCover) ? videoCover : media;
   const size = thumbSource ? backend.model.media.choosePhotoSize(thumbSource, 20, 20, true) : undefined;
   const mediaContainer = document.createElement('div');
