@@ -10,6 +10,7 @@ import deferredPromise from '@helpers/cancellablePromise';
 import App from '@config/app';
 import { MOUNT_CLASS_TO } from '@config/debug';
 import { IDB } from '@lib/files/idb';
+import {CdnSession} from '@lib/mtproto/cdn';
 import CryptoWorker from '@lib/crypto/cryptoMessagePort';
 import ctx from '@environment/ctx';
 import noop from '@helpers/noop';
@@ -48,6 +49,7 @@ export class ApiManager extends ApiManagerMethods {
     constructor() {
         super();
         this.name = 'API';
+        this.cdnNetworkers = new Map();
         this.cachedNetworkers = {};
         this.gettingNetworkers = {};
         this.baseDcId = 0;
@@ -370,6 +372,10 @@ export class ApiManager extends ApiManagerMethods {
         const authKey = bytesFromHex(authKeyHex);
         return new MTAuthKey(authKey, (await CryptoWorker.invokeCrypto('sha1', authKey)).slice(-8));
     }
+    cdnSession(dcId) {
+        if(!this.cdnNetworkers.has(dcId)) this.cdnNetworkers.set(dcId, new CdnSession(this, dcId));
+        return this.cdnNetworkers.get(dcId);
+    }
     getNetworker(dcId, options = {}) {
         const connectionType = options.fileDownload ? 'download' : (options.fileUpload ? 'upload' : 'client');
         // const connectionType: ConnectionType = 'client';
@@ -552,7 +558,8 @@ export class ApiManager extends ApiManagerMethods {
     }
     invokeApi(method, params = {}, options = {}) {
         const session = this.requestSession;
-        const request = this.performApiRequest(method, params, options, session);
+        const request = method === 'upload.getCdnFile' ? this.cdnSession(options.dcId).request(params, options) :
+            this.performApiRequest(method, params, options, session);
         if(method === 'auth.logOut') {
             return request;
         }

@@ -1,4 +1,6 @@
 <script setup>
+import AdsToggle from '@components/vueTabs/AdsToggle.vue';
+import backend from '@backend';
 import {nextTick, onBeforeUnmount, onMounted, shallowRef} from 'vue';
 import PeerProfileAvatar from '@components/profile/PeerProfileAvatar.vue';
 import PeerAppearancePicker from '@components/profile/PeerAppearancePicker.vue';
@@ -139,6 +141,7 @@ onBeforeUnmount(() => {
                 TextField(variant="underline" input-id="edit-peer-location-lng" input-test-id="edit-peer-location-longitude" inputmode="decimal" :label="t('ChatLocationLongitude')" :class="{'is-invalid': !snapshot.locationValid}" :model-value="snapshot.locationLongitude" @update:model-value="controller.setLocationLongitude($event)")
               p.edit-modal-caption(v-if="!snapshot.locationValid" data-testid="edit-peer-location-invalid") {{ t('ChatLocationInvalid') }}
 
+        AdsToggle(v-if="snapshot.isBroadcast && snapshot.isCreator && backend.supports('channels.sponsoredMessages')" :peer-id="chatId.toPeerId(true)" :t="t")
         .edit-modal-divider(v-if="snapshot.hasManagementRows")
 
         section.edit-modal-section(v-if="snapshot.hasManagementRows" data-testid="edit-peer-manage-section")

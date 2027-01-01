@@ -224,6 +224,12 @@ export default {
     return true;
   },
 
+  'account.saveAutoDownloadSettings'({pFlags, settings}, {world, me}) {
+    const preset = pFlags?.low ? 'low' : pFlags?.high ? 'high' : 'medium';
+    settingsState(world, me).autoDownloadSettings[preset] = settings;
+    return true;
+  },
+
   'account.getAutoDownloadSettings'(params, {world, me}) {
     return settingsState(world, me).autoDownloadSettings;
   },

@@ -4,6 +4,7 @@
  * Copyright (C) 2014 Igor Zhukov <igor.beatle@gmail.com>
  * https://github.com/zhukov/webogram/blob/master/LICENSE
  */
+import CdnDownload from '@appManagers/utils/download/cdnDownload';
 import Modes from '@config/modes';
 import deferredPromise from '@helpers/cancellablePromise';
 import { randomLong } from '@helpers/random';
@@ -93,6 +94,8 @@ export class ApiFileManager extends AppManager {
         this.cacheStorage = new CacheStorageController('cachedFiles');
         this.downloadStorage = new DownloadStorage();
         this.downloadPromises = {};
+        this.cdnDownloads = new WeakMap();
+        this.cdnRoutes = new Map();
         this.requestFilePartReferences = new Map();
         // private downloadToDiscPromises: {
         //   [fileName: string]: DownloadPromise
@@ -321,21 +324,10 @@ export class ApiFileManager extends AppManager {
             queueId
         });
     }
-    requestFilePart({ dcId, location, offset, limit, id, queueId, checkCancel, floodMaxTimeout, priority }) {
+    requestFilePart({ dcId, location, size, offset, limit, id, queueId, checkCancel, floodMaxTimeout, priority }) {
         const cb = () => this.invokeApiWithReference({
             context: location,
-            callback: () => {
-                return this.apiManager.invokeApi('upload.getFile', {
-                    location,
-                    offset,
-                    limit
-                }, {
-                    dcId,
-                    fileDownload: true,
-                    floodMaxTimeout,
-                    failIfOffline: true
-                });
-            },
+            callback: () => this.readFilePart({location, offset, limit}, {dcId, size, floodMaxTimeout}, checkCancel),
             checkCancel
         });
         return this.downloadRequest({
@@ -347,7 +339,37 @@ export class ApiFileManager extends AppManager {
             priority
         });
     }
-    // CDN responses stay raw: callers must supply the fileCdnRedirect key/IV and decrypt them in the transport layer.
+    async readFilePart(part, origin, checkCancel) {
+        const {dcId, floodMaxTimeout} = origin;
+        const {location, offset, limit} = part;
+        const options = {dcId, fileDownload: true, floodMaxTimeout, failIfOffline: true};
+        const direct = () => this.apiManager.invokeApi('upload.getFile', part, options);
+        let download = this.cdnDownloads.get(location);
+        let cdnId = download?.cdn.dcId ?? this.cdnRoutes.get(dcId);
+        if(!import.meta.env.VITE_MTPROTO_HAS_WS || (cdnId && this.apiManager.cdnSession(cdnId).failed)) return direct();
+        let redirect;
+        if(!download) {
+            redirect = await this.apiManager.invokeApi('upload.getFile', {...part, cdn_supported: true}, {...options});
+            if(redirect._ !== 'upload.fileCdnRedirect') return redirect;
+            cdnId = redirect.dc_id;
+            this.cdnRoutes.set(dcId, cdnId);
+            if(this.apiManager.cdnSession(cdnId).failed) return direct();
+            download = this.cdnDownloads.get(location);
+        }
+        try {
+            if(!download) {
+                download = new CdnDownload(this, redirect, {...origin, location});
+                this.cdnDownloads.set(location, download);
+            }
+            return await download.read(offset, limit, checkCancel);
+        } catch(error) {
+            checkCancel?.();
+            this.cdnDownloads.delete(location);
+            this.apiManager.cdnSession(cdnId).fail();
+            this.log.warn('CDN read failed, requesting original file part', cdnId, error);
+            return direct();
+        }
+    }
     getCdnFile({ fileToken, offset = 0, limit, dcId, floodMaxTimeout } = {}) {
         return this.apiManager.invokeApi('upload.getCdnFile', {
             file_token: fileToken,
@@ -709,7 +731,8 @@ export class ApiFileManager extends AppManager {
                     const requestPerf = performance.now();
                     const result = await requestPart({
                         dcId,
-                        location: location,
+                        location,
+                        size,
                         offset,
                         limit: limitPart,
                         id,

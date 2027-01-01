@@ -394,6 +394,7 @@ export class AppDocsManager extends AppManager {
             // page can craft; the saved document already knows which DC it lives on.
             dcId: (_b = doc.dc_id) !== null && _b !== void 0 ? _b : dcId,
             location: getDocumentInputFileLocation(doc),
+            size: doc.size,
             offset,
             limit,
             checkCancel: () => {

@@ -1,4 +1,5 @@
 <script setup>
+import AdsToggle from '@components/vueTabs/AdsToggle.vue';
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import {getIconContent} from '@components/icon';
 import contextMenuController from '@helpers/contextMenuController';
@@ -302,6 +303,7 @@ div.settings-overview(data-testid="settings-overview" :dir="isRTL ? 'rtl' : 'ltr
               .row-title {{ t('Premium.Boarding.Title') }}
               .row-title.row-title-right.row-title-right-secondary(v-if="premium") {{ t('TelegramPremiumSubscribedTitle') }}
             span.row-icon.tgico.star.row-icon-premium-color {{ getIconContent('star') }}
+          AdsToggle(v-if="showPremiumRow && premium && backend.supports('account.sponsoredMessages')" :t="t")
           .row.row-with-padding.row-with-icon.no-subtitle.row-clickable.hover-effect(v-if="showBusinessRow" data-testid="settings-row-business" role="button" tabindex="0" @click="openNavigation('business')" @keydown="handleRowKeydown($event, () => openNavigation('business'))")
             .row-title-row.row-row
               .row-title Telegram Business

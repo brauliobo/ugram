@@ -5,7 +5,7 @@ import {World, peerUser} from './world/world';
 import {namespaces} from './namespaces';
 import {HOME_DC} from './world/login';
 
-const PUBLIC_METHODS = /^(auth\.|langpack\.|account\.(getPassword|deleteAccount)$|help\.(getConfig|getNearestDc|getCountriesList|getAppConfig)$)/;
+const PUBLIC_METHODS = /^(upload\.getCdnFile$|auth\.|langpack\.|account\.(getPassword|deleteAccount)$|help\.(getConfig|getNearestDc|getCountriesList|getAppConfig)$)/;
 
 function buildHandlers(namespaceList) {
   const handlers = {};
@@ -31,6 +31,8 @@ export class TelegramServer {
   failures = [];
   codes = new Map();
   online = true;
+  refusedDcs = new Set();
+  refusedConnections = new Set();
   handlers = buildHandlers(namespaces);
   holds = [];
   failQueue = [];

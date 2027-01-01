@@ -303,7 +303,6 @@ help.getPeerColors
 help.getPeerProfileColors
 help.getPremiumPromo
 help.getPromoData
-help.getRecentMeUrls
 help.getSupport
 help.getTermsOfServiceUpdate
 help.getTimezonesList

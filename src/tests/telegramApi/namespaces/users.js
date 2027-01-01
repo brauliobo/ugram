@@ -56,6 +56,7 @@ export default {
       full_user: {
         _: 'userFull',
         pFlags: {
+          ...(userId === me && user.sponsoredEnabled && {sponsored_enabled: true}),
           ...(callable && {phone_calls_available: true, video_calls_available: true}),
           ...(user.callsPrivate && {phone_calls_private: true}),
           ...(isUserBlocked(world, me, key) && {blocked: true}),

@@ -12,6 +12,7 @@ const equalSets = (left, right) => {
 export function createPromoStore(options) {
   const pendingSuggestionsSource = createObservableSnapshot(new Set(), {equals: equalSets});
   const dismissedSuggestionsSource = createObservableSnapshot(new Set(), {equals: equalSets});
+  const promotionSource = createObservableSnapshot(undefined);
   const promoDataLoadedSource = createObservableSnapshot(false);
   const pendingSuggestions = createSnapshotAccessor(pendingSuggestionsSource);
   const dismissedSuggestions = createSnapshotAccessor(dismissedSuggestionsSource);
@@ -22,6 +23,7 @@ export function createPromoStore(options) {
   const applyPromoData = (data) => {
     pendingSuggestionsSource.setSnapshot(new Set(data.pendingSuggestions));
     dismissedSuggestionsSource.setSnapshot(new Set(data.dismissedSuggestions));
+    promotionSource.setSnapshot(data.promotion);
     promoDataLoadedSource.setSnapshot(true);
   };
 
@@ -45,6 +47,10 @@ export function createPromoStore(options) {
   };
 
   return {
+    usePromotion() {
+      start();
+      return createSnapshotAccessor(promotionSource);
+    },
     usePendingSuggestions() {
       start();
       return pendingSuggestions;
@@ -65,6 +71,7 @@ const promoStore = createPromoStore({
   subscribe: (listener) => backend.events.on(BACKEND_EVENTS.PROMO_DATA_UPDATE, listener)
 });
 
+export const usePromotion = promoStore.usePromotion;
 export const usePendingSuggestions = promoStore.usePendingSuggestions;
 export const useDismissedSuggestions = promoStore.useDismissedSuggestions;
 export const usePromoDataLoaded = promoStore.usePromoDataLoaded;

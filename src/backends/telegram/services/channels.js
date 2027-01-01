@@ -1,6 +1,8 @@
 import {createManagerService} from '../transport';
 
 export const channelsBindings = Object.freeze({
+  getAdsEnabled: ['appChatsManager', 'getAdsEnabled', (peerId) => [peerId.toChatId()]],
+  setAdsEnabled: ['appChatsManager', 'restrictSponsoredMessages', (peerId, enabled) => [peerId.toChatId(), !enabled]],
   convertToBroadcastGroup: ['appChatsManager', 'convertToGigagroup', (peerId) => [peerId.toChatId()]],
   create: ['appChatsManager', 'createChannel', ({geoPoint, ...rest}) => [geoPoint !== undefined ? {...rest, geo_point: geoPoint} : rest]],
   getRecommendations: ['appChatsManager', 'getChannelRecommendations', (peerId) => [peerId?.toChatId()]],

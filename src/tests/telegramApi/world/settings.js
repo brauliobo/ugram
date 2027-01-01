@@ -45,9 +45,9 @@ export function settingsState(world, userId) {
       contactToken: undefined,
       autoDownloadSettings: {
         _: 'account.autoDownloadSettings',
-        low: {...DEFAULT_AUTO_DOWNLOAD},
-        medium: {...DEFAULT_AUTO_DOWNLOAD},
-        high: {...DEFAULT_AUTO_DOWNLOAD}
+        low: structuredClone(DEFAULT_AUTO_DOWNLOAD),
+        medium: structuredClone(DEFAULT_AUTO_DOWNLOAD),
+        high: structuredClone(DEFAULT_AUTO_DOWNLOAD)
       }
     };
     account.settings = state;

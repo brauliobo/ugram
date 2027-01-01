@@ -40,6 +40,10 @@
     "reason": "People Nearby was discontinued in 2024. Neither current desktop nor Android contacts UI offers discovery or calls this method."
   },
   {
+    "method": "help.getRecentMeUrls",
+    "reason": "Android loads suggested links only with a Play Store INSTALL_REFERRER. The web client has no store install referral, and Desktop has no corresponding entry."
+  },
+  {
     "method": "initConnection",
     "reason": "MTProto connection bootstrap wrapper serialized by the networker, not a product API feature."
   },

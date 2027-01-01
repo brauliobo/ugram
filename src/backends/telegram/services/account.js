@@ -25,6 +25,15 @@ function phoneChallenge(result) {
   };
 }
 
+function browserSettings(settings) {
+  const exceptions = (entries, external) => entries.map(({domain, url}) => ({domain, url, external}));
+  return {
+    openExternalBrowser: !!settings.pFlags.open_external_browser,
+    displayCloseButton: !!settings.pFlags.display_close_button,
+    exceptions: [...exceptions(settings.external_exceptions, true), ...exceptions(settings.inapp_exceptions, false)]
+  };
+}
+
 export const accountBindings = Object.freeze({
   getInactivityDays: ['appAccountManager', 'getAccountTTL', undefined, ({days}) => days],
   setInactivityDays: ['appAccountManager', 'setAccountTTL'],
@@ -53,6 +62,22 @@ export const accountBindings = Object.freeze({
     ({chats, count}) => ({items: chats, done: count === undefined || !chats.length})
   ],
   getExportGroups: ['appExportManager', 'getChatsByIds', (ids) => [ids.map((id) => id.toChatId())], (result) => result.chats],
+  getNotificationExceptions: ['appNotificationsManager', 'getNotifyExceptions', () => [{compareSound: true, compareStories: true}]],
+  resetNotifications: ['appNotificationsManager', 'resetNotifySettings'],
+  explainLink: ['appAccountManager', 'getDeepLinkInfo', undefined, (info) =>
+    info._ === 'help.deepLinkInfo' ? {
+      message: info.message,
+      entities: info.entities,
+      updateRequired: !!info.pFlags.update_app
+    } : undefined],
+  dismissPromotedChat: ['appPromoManager', 'hidePromoData'],
+  getBrowserSettings: ['appAccountManager', 'getWebBrowserSettings', undefined, browserSettings],
+  updateBrowserSettings: ['appAccountManager', 'updateWebBrowserSettings', undefined, browserSettings],
+  setBrowserException: ['appAccountManager', 'toggleWebBrowserSettingsException',
+    (url, external) => [url, external === undefined ? {delete: true} : {openExternalBrowser: external}], browserSettings],
+  clearBrowserExceptions: ['appAccountManager', 'deleteWebBrowserSettingsExceptions', undefined, browserSettings],
+  getAdsEnabled: ['appAccountManager', 'getAdsEnabled'],
+  setAdsEnabled: ['appAccountManager', 'toggleSponsoredMessages'],
   acceptUrlAuth: ['appSeamlessLoginManager', 'acceptUrlAuth', ({url, peerId, messageId, buttonId, allowWrite, matchCode}) => [url, peerId, messageId, buttonId, allowWrite, matchCode]],
   updateSessionSettings: ['appAccountManager', 'changeAuthorizationSettings'],
   confirmSession: ['appAccountManager', 'confirmUnconfirmedAuthorization'],

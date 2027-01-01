@@ -1,6 +1,10 @@
 <script setup>
 import {computed, onBeforeUnmount, ref, shallowRef} from 'vue';
 import Icon from '@/vue/common/display/Icon.vue';
+import DownloadPresets from '@components/vueTabs/DownloadPresets.vue';
+import AutoSaveSettings from '@components/vueTabs/AutoSaveSettings.vue';
+import {canAutoSave} from '@/ui/messages/autoSave';
+import BrowserSettings from '@components/vueTabs/BrowserSettings.vue';
 import StorageQuota from '@components/vueTabs/StorageQuota.vue';
 import {toastNew} from '@components/toast';
 import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter} from '@/vue/adapters';
@@ -198,10 +202,14 @@ div.data-storage-settings(data-testid="data-storage-settings" :dir="isRTL ? 'rtl
             .row-title-row.row-row
               .row-title {{ t('AutoDownloadFiles') }}
               .row-title.row-title-right.row-title-right-secondary {{ getSubtitle('file') }}
+          DownloadPresets(v-if="backend.supports('files.autoDownload')" :settings="settings.autoDownloadNew" :t="t" @apply="settingsAdapter.setPath(['autoDownloadNew'], $event)")
           button.btn-primary.btn-transparent.primary(type="button" data-testid="data-storage-reset" :disabled="autoDownloadResetDisabled" @click="resetAutomaticMediaDownload")
             Icon.button-icon(name="delete" size="lg")
             | {{ t('ResetAutomaticMediaDownload') }}
         .sidebar-left-section-caption {{ t('AutoDownloadAudioInfo') }}
+
+  AutoSaveSettings(v-if="canAutoSave()" :t="t" :enabled="settings.autoSaveToDownloads?.[backend.session.peekMyId()]" @enable="settingsAdapter.setPath(['autoSaveToDownloads', String(backend.session.peekMyId())], $event)")
+  BrowserSettings(v-if="backend.supports('account.browser')" :t="t")
 
   StorageQuota(
     :confirm="confirmClear"

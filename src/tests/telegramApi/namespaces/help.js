@@ -102,7 +102,7 @@ export default {
       _: 'help.promoData',
       pFlags: {},
       expires: world.now + 7200,
-      ...(promo?.peer ? {peer: promo.peer, ...world.peersIn(me, promo.peer)} : {peer: {_: 'peerUser', user_id: me}, chats: [], users: []}),
+      ...(promo?.peer ? {peer: promo.peer, ...world.peersIn(me, promo.peer)} : {chats: [], users: []}),
       ...(promo?.psaType && {psa_type: promo.psaType}),
       ...(promo?.psaMessage && {psa_message: promo.psaMessage}),
       pending_suggestions: pending.filter((s) => !dismissed.includes(s)),

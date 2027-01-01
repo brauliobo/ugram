@@ -3,6 +3,8 @@ import {defineDomainContract, command, query} from './declare';
 export const channelsContract = defineDomainContract({
   domain: 'channels',
   methods: {
+    getAdsEnabled: query({feature: 'channels.sponsoredMessages'}),
+    setAdsEnabled: command({feature: 'channels.sponsoredMessages'}),
     convertToBroadcastGroup: command({feature: 'chats.channels'}),
     create: command({feature: 'chats.channels'}),
     getRecommendations: query({feature: 'chats.channels'}),

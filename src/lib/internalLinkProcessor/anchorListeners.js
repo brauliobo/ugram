@@ -1,4 +1,5 @@
 import {toastNew} from '@components/toast';
+import {registerAccountLinks} from '@lib/internalLinkProcessor/accountLinks';
 import PopupElement from '@components/popups';
 import showBankCard from '@components/popups/bankCard';
 import PopupPeer from '@components/popups/peer';
@@ -55,6 +56,7 @@ export function registerAnchorListeners(processor) {
       return confirmPhone(phone.replace(/\D/g, ''), hash);
     }
   });
+  registerAccountLinks();
   addAnchorListener({
     name: 'showMaskedAlert',
     callback: ({element}) => {
