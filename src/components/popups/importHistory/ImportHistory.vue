@@ -8,6 +8,7 @@ import Stack from '@/vue/common/layout/Stack.vue';
 import StateBlock from '@/vue/common/layout/StateBlock.vue';
 import {showPickUser2Popup} from '@components/popups/pickUser';
 import {readHistory} from '@components/popups/importHistory/files';
+import {normalizeFileMimeType} from '@helpers/files/getFileMimeType';
 import {getPeerDisplayName} from '@helpers/peerDisplayName';
 
 const {t} = createI18nAdapter();
@@ -88,7 +89,7 @@ async function start() {
       taskId,
       peerId: target.value.peerId,
       transcript: source.value.transcript,
-      attachments: media.value
+      attachments: media.value.map(normalizeFileMimeType)
     });
     if(!ok) throw new Error('Import rejected');
     phase.value = 'done';

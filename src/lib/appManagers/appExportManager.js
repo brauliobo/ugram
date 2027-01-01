@@ -1,6 +1,5 @@
 import {AppManager} from '@appManagers/manager';
 import backend from '@backend';
-import getFileMimeType from '@helpers/files/getFileMimeType';
 
 const TAKEOUT_FLAGS = {
     contacts: 1,
@@ -163,7 +162,7 @@ export class AppExportManager extends AppManager {
                 if(task.cancelled) return;
                 const input = await upload(attachment);
                 if(task.cancelled) return;
-                const mimeType = getFileMimeType(attachment);
+                const mimeType = attachment.type;
                 const media = mimeType === 'image/jpeg' ? {_: 'inputMediaUploadedPhoto', file: input} : {
                     _: 'inputMediaUploadedDocument',
                     file: input,
