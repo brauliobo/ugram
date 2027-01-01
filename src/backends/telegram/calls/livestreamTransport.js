@@ -99,6 +99,7 @@ export function createTelegramLivestreamTransport() {
           createRtmpJoinDataJson(nextSsrc),
           {type: 'main'}
         ], context);
+        existing.call = await invoke('appGroupCallsManager', 'getGroupCallFull', [existing.call.id], context);
         existing.ssrc = nextSsrc;
         return {
           callId: existing.call.id,
@@ -136,14 +137,15 @@ export function createTelegramLivestreamTransport() {
     if(updateData.rtmp !== true) {
       throw new Error('Not an rtmp call');
     }
+    const latestCall = await invoke('appGroupCallsManager', 'getGroupCallFull', [callId], context);
     const inputCall = {
       _: 'inputGroupCall',
-      id: call.id,
-      access_hash: call.access_hash
+      id: latestCall.id,
+      access_hash: latestCall.access_hash
     };
     const isAdmin = telegramModel.peer.canDeleteChannel(chat);
-    sessions.set(String(call.id), {
-      call,
+    sessions.set(String(latestCall.id), {
+      call: latestCall,
       inputCall,
       peerId,
       isAdmin,
@@ -151,10 +153,10 @@ export function createTelegramLivestreamTransport() {
       lastKnownTime: '0'
     });
     return {
-      callId: call.id,
+      callId: latestCall.id,
       peerId,
       isAdmin,
-      call,
+      call: latestCall,
       ref: inputCall
     };
   }

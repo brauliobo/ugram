@@ -1,5 +1,6 @@
 import { IS_SAFARI } from '@environment/userAgent';
 import { attachClickEvent } from '@helpers/dom/clickEvent';
+import cancelEvent from '@helpers/dom/cancelEvent';
 import { getAppWindow } from '@helpers/appWindow';
 import { videoToImage } from '@helpers/dom/videoToImage';
 import ListLoader from '@helpers/listLoader';
@@ -54,6 +55,9 @@ export class AppMediaViewerRtmp extends AppMediaViewerBase {
             }
         };
         this.showLoader = () => {
+            if (this.rtmpClosing || this.closing || !rtmpCallsController.currentCall) {
+                return;
+            }
             this.videoPlayer.video.parentElement.classList.add('is-buffering');
             if (!this.preloaderTemplate.parentElement) {
                 const thumbnail = this.content.mover.querySelector('canvas.canvas-thumbnail, .thumbnail-avatar');
@@ -346,35 +350,50 @@ export class AppMediaViewerRtmp extends AppMediaViewerBase {
             });
         }
     async close(e, end = false) {
-            const _super = Object.create(null, {
-                close: { get: () => super.close }
-            });
-            var _a;
-            const hadPip = (_a = this.videoPlayer) === null || _a === void 0 ? void 0 : _a.inPip;
-            clearTimeout(this.retryTimeout);
-            clearTimeout(this.rejoinInterval);
-            ++this.retryTempId;
-            if (this.videoPlayer) {
-                try {
-                    const capturedBlob = await videoToImage(this.videoPlayer.video);
-                    if (AppMediaViewerRtmp.previousCapture) {
-                        URL.revokeObjectURL(AppMediaViewerRtmp.previousCapture);
-                    }
-                    AppMediaViewerRtmp.previousCapture = URL.createObjectURL(capturedBlob);
-                    AppMediaViewerRtmp.previousPeerId = this.peerId;
-                }
-                catch (e) { }
-            }
-            _super.close.call(this, e);
-            AppMediaViewerRtmp.activeInstance = undefined;
-            if (rtmpCallsController.currentCall) {
-                this.leaveCall(end);
-            }
-            this.listenerSetter.removeAll();
-            if (hadPip) {
-                getAppWindow().document.exitPictureInPicture();
-            }
+        const _super = Object.create(null, {
+            close: { get: () => super.close }
+        });
+        var _a;
+        if (this.rtmpClosing || this.closing) {
+            return this.setMoverAnimationPromise;
         }
+        if (e) {
+            cancelEvent(e);
+        }
+        this.rtmpClosing = true;
+        ++this.tempId;
+        const hadPip = (_a = this.videoPlayer) === null || _a === void 0 ? void 0 : _a.inPip;
+        clearTimeout(this.retryTimeout);
+        clearTimeout(this.rejoinInterval);
+        ++this.retryTempId;
+        if (this.videoPlayer) {
+            try {
+                const capturedBlob = await videoToImage(this.videoPlayer.video);
+                if (AppMediaViewerRtmp.previousCapture) {
+                    URL.revokeObjectURL(AppMediaViewerRtmp.previousCapture);
+                }
+                AppMediaViewerRtmp.previousCapture = URL.createObjectURL(capturedBlob);
+                AppMediaViewerRtmp.previousPeerId = this.peerId;
+            }
+            catch (e) { }
+        }
+        while (this.setMoverAnimationPromise) {
+            if (this.content.mover) {
+                this.cancelMoverTransition(this.content.mover);
+            }
+            await this.setMoverAnimationPromise.catch(() => { });
+        }
+        const closePromise = _super.close.call(this, e);
+        AppMediaViewerRtmp.activeInstance = undefined;
+        if (rtmpCallsController.currentCall) {
+            this.leaveCall(end);
+        }
+        this.listenerSetter.removeAll();
+        if (hadPip) {
+            getAppWindow().document.exitPictureInPicture();
+        }
+        return closePromise;
+    }
     static closeActivePip(end = false) {
         var _a;
         if (!AppMediaViewerRtmp.activeInstance)

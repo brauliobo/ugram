@@ -71,18 +71,32 @@ export default function ButtonMenuToggle({ buttonOptions, listenerSetter: attach
     const canDeleteTextElementsOnClose = buttons.filter((button) => !button.textElement);
     const previousButtons = buttons.slice();
     let element, closeTimeout, tempId = 0;
+    const destroyClosedMenu = () => {
+        onCloseAfter === null || onCloseAfter === void 0 ? void 0 : onCloseAfter();
+        closeTimeout = undefined;
+        listenerSetter.removeAll();
+        buttons.forEach((button) => {
+            var _a;
+            try {
+                (_a = button.dispose) === null || _a === void 0 ? void 0 : _a.call(button);
+            }
+            catch (_b) { }
+            button.element = undefined;
+        });
+        canDeleteTextElementsOnClose.forEach((button) => delete button.textElement);
+        element === null || element === void 0 ? void 0 : element.remove();
+        element = undefined;
+    };
     ButtonMenuToggleHandler({
         el: button,
         onOpen: async (e) => {
             const _tempId = ++tempId;
             await (onOpenBefore === null || onOpenBefore === void 0 ? void 0 : onOpenBefore(e));
-            if (_tempId !== tempId)
+            if(_tempId !== tempId)
                 return;
-            if (closeTimeout) {
+            if(closeTimeout) {
                 clearCloseTimeout();
-                if (element === null || element === void 0 ? void 0 : element.isConnected) {
-                    return element;
-                }
+                destroyClosedMenu();
             }
             const filteredButtons = await filterButtonMenuItems(buttons);
             if (_tempId !== tempId)
@@ -130,21 +144,7 @@ export default function ButtonMenuToggle({ buttonOptions, listenerSetter: attach
             ++tempId;
             clearCloseTimeout();
             onClose === null || onClose === void 0 ? void 0 : onClose();
-            closeTimeout = window.setTimeout(() => {
-                onCloseAfter === null || onCloseAfter === void 0 ? void 0 : onCloseAfter();
-                closeTimeout = undefined;
-                listenerSetter.removeAll();
-                buttons.forEach((button) => {
-                    var _a;
-                    try {
-                        (_a = button.dispose) === null || _a === void 0 ? void 0 : _a.call(button);
-                    }
-                    catch (_b) { }
-                    button.element = undefined;
-                });
-                canDeleteTextElementsOnClose.forEach((button) => delete button.textElement);
-                element.remove();
-            }, 300);
+            closeTimeout = window.setTimeout(destroyClosedMenu, 300);
         }
     });
     return button;
