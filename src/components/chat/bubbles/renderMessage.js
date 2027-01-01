@@ -71,7 +71,6 @@ export const BubblesRenderMessageMixin = {
       }
       const maxBubbleMid = groupedMids ? Math.max(...groupedMids) : backend.model.message.id(message);
       bubble.maxBubbleMid = maxBubbleMid;
-      bubble._ugramMessage = message;
       if(groupedMessages?.length) {
           bubble._ugramGroupedMessages = groupedMessages.slice();
       }

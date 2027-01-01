@@ -468,6 +468,7 @@ export const BubblesRenderWebPageMixin = {
       bubble.dataset.peerId = '' + message.peerId;
       bubble.dataset.timestamp = '' + backend.model.message.date(message);
       const previewMessage = backend.model.message.buildWebPagePreview(message, media);
+      bubble._ugramMessage = previewMessage;
       await this.renderMessage({
           message: previewMessage,
           bubble,
