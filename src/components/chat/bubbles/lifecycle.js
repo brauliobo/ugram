@@ -575,7 +575,7 @@ export const BubblesLifecycleMixin = {
           .forEach((fullMid) => {
           const bubble = this.getBubble(fullMid);
           const message = bubble._ugramMessage;
-          if(keepDeleted && permanent && !backend.model.message.isEphemeral(message)) {
+          if(keepDeleted && permanent && !bubble.classList.contains('is-outgoing') && !backend.model.message.isEphemeral(message)) {
               markBubbleUgramDeleted(bubble, message);
               return;
           }

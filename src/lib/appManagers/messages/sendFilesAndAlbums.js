@@ -153,15 +153,6 @@ export class MessagesSendFilesAndAlbumsMixin {
                   if(!uploaded || (message === null || message === void 0 ? void 0 : message.error)) {
                       uploaded = false;
                       uploadPromise = this.apiFileManager.upload({file, fileName: uploadingFileName});
-                      uploadPromise.catch((err) => {
-                          if(uploaded) {
-                              return;
-                          }
-                          this.log('cancelling upload', media);
-                          message && this.cancelPendingMessage(message.random_id);
-                          this.setTyping(peerId, {_: 'sendMessageCancelAction'}, undefined, options.threadId);
-                          sentDeferred.reject(err);
-                      });
                       uploadPromise.addNotifyListener((progress) => {
                           /* if(DEBUG) {
                             this.log('upload progress', progress);
@@ -201,13 +192,16 @@ export class MessagesSendFilesAndAlbumsMixin {
                       await attachUploadedMediaThumb(inputMedia, thumbUploadPromise, this.log);
                       sentDeferred.resolve(inputMedia);
                   }, (error) => {
-                      if(activeEphemeralContext) {
-                          this.registerEphemeralRetry(peerId, {
-                              type: 'file',
-                              options
-                          });
+                      this.setTyping(peerId, {_: 'sendMessageCancelAction'}, undefined, options.threadId);
+                      if(error.type === 'UPLOAD_CANCELED') {
+                          this.cancelPendingMessage(message.random_id);
+                      } else {
+                          if(activeEphemeralContext) {
+                              this.registerEphemeralRetry(peerId, {type: 'file', options});
+                          }
+                          toggleError(error);
                       }
-                      toggleError(error);
+                      sentDeferred.reject(error);
                   });
                   return sentDeferred;
               };

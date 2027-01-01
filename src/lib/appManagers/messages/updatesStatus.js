@@ -447,7 +447,7 @@ export class MessagesStatusUpdatesMixin {
       const storage = this.getHistoryMessagesStorage(peerId);
       const deletedMessages = mids.map((mid) => {
           const message = this.getMessageFromStorage(storage, mid) || this.getMessageByPeer(peerId, mid);
-          return message ? {mid, message} : undefined;
+          return message && (!message.pFlags.is_outgoing || message.error) ? {mid, message} : undefined;
       }).filter(Boolean);
       this.appUgramManager.recordMessageDeletions(peerId, deletedMessages).catch(noop);
       const historyUpdated = this.handleDeletedMessages(peerId, storage, mids);
