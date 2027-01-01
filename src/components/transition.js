@@ -183,17 +183,6 @@ const TransitionSlider = (options) => {
         if (!liteMode.isAvailable('animations') || (prevId === -1 && !animateFirst)) {
             animate = false;
         }
-        if (animate && withAnimationListener && to && typeof getComputedStyle === 'function') {
-            content.classList.add('animating');
-            const style = getComputedStyle(to);
-            const timing = animationFunction ? style.transitionDuration : style.animationDuration;
-            const disabled = animationFunction ? style.transitionProperty === 'none' : style.animationName === 'none';
-            const hasDuration = !!timing && timing.split(',').some((value) => parseFloat(value) > 0);
-            content.classList.remove('animating');
-            if (disabled || !hasDuration) {
-                animate = false;
-            }
-        }
         if (!withAnimationListener) {
             const timeout = content.dataset.timeout;
             if (timeout !== undefined) {
@@ -201,20 +190,28 @@ const TransitionSlider = (options) => {
             }
             delete content.dataset.timeout;
         }
-        if (!animate) {
-            if (from)
+        let onTransitionEndCallback;
+        const finishNow = () => {
+            if (from) {
                 from.classList.remove('active', 'to', 'from');
-            else if (to) { // fix instant opening back from closed slider (e.g. instant closening and opening right sidebar)
-                const callback = onTransitionEndCallbacks.get(to);
-                callback === null || callback === void 0 ? void 0 : callback();
+                onTransitionEndCallbacks.get(from)?.();
+                onTransitionEndCallback?.();
             }
             if (to) {
+                onTransitionEndCallbacks.get(to)?.();
                 to.classList.remove('to', 'from');
                 to.classList.add('active');
             }
             content.classList.remove('animating', 'backwards', 'disable-hover');
+            if (animationDeferred) {
+                animationDeferred.resolve();
+                animationDeferred = undefined;
+            }
             from = to;
             onTransitionEnd === null || onTransitionEnd === void 0 ? void 0 : onTransitionEnd(id);
+        };
+        if (!animate) {
+            finishNow();
             return;
         }
         if (!withAnimationListener) {
@@ -232,7 +229,6 @@ const TransitionSlider = (options) => {
         content.classList.add('animating' /* , 'disable-hover' */);
         const toRight = prevId < id;
         content.classList.toggle('backwards', !toRight);
-        let onTransitionEndCallback;
         if (!to) {
             // prevTabContent.classList.remove('active');
         }
@@ -246,6 +242,11 @@ const TransitionSlider = (options) => {
             onTransitionStartAfter === null || onTransitionStartAfter === void 0 ? void 0 : onTransitionStartAfter(id);
             to.classList.remove('from');
             to.classList.add('to');
+        }
+        const animatedTarget = to || from;
+        if (withAnimationListener && animatedTarget && !animatedTarget.getAnimations().some((animation) => animation.playState === 'running' || animation.playState === 'pending')) {
+            finishNow();
+            return;
         }
         if (to) {
             const transitionTimeout = to.dataset.transitionTimeout;
