@@ -863,7 +863,7 @@ export class AppGroupCallsManager extends AppManager {
             start: true,
             call: this.getGroupCallInput(id),
             video: params.recordVideo,
-            video_portrait: params.videoPortrait === undefined ? params.videoHorizontal : params.videoPortrait,
+            video_portrait: params.videoPortrait === undefined ? (params.videoHorizontal === undefined ? undefined : !params.videoHorizontal) : params.videoPortrait,
             title: params.title || params.name || undefined
         });
         this.apiUpdatesManager.processUpdateMessage(updates);
