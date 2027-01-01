@@ -12,7 +12,7 @@ import {
 } from '@helpers/color';
 import themeController, {colorMap} from '@helpers/themeController';
 import {SETTINGS_INIT} from '@config/state';
-import {getAccentPresetsForBase, presetToThemeSettings} from '@config/themePresets';
+import {BASE_THEME_TO_TL, getAccentPresetsForBase, presetToThemeSettings} from '@config/themePresets';
 
 const BASE_THEME_NAMES = ['day', 'night', 'tinted', 'light'];
 
@@ -247,7 +247,7 @@ describe('WCAG 2.1 AA validation across all applied theme variants', () => {
           settings: [{
             _: 'themeSettings',
             pFlags: {},
-            base_theme: {_: baseTheme},
+            base_theme: {_: BASE_THEME_TO_TL[baseTheme]},
             accent_color: accent.color,
             message_colors: [accent.color]
           }]
@@ -275,7 +275,7 @@ describe('WCAG 2.1 AA validation across all applied theme variants', () => {
         settings: [{
           _: 'themeSettings',
           pFlags: {},
-          base_theme: {_: baseTheme},
+          base_theme: {_: BASE_THEME_TO_TL[baseTheme]},
           accent_color: 0x7cd068
         }]
       };

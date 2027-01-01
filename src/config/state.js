@@ -1,10 +1,11 @@
 import { IS_MOBILE } from '@environment/userAgent';
 import App from '@config/app';
 import { getAccentPresetsForBase } from '@config/themePresets';
+import { BaseThemeKind } from '@backend/model/kinds.js';
 // Factory tinted ("Dark") collapses onto the first base-color preset (blue) so the accent picker
 // can omit a separate "default" swatch — resetting to factory now reaches the same state the user
 // gets by tapping the blue circle.
-const TINTED_DEFAULT_PRESET = getAccentPresetsForBase('baseThemeTinted')[0];
+const TINTED_DEFAULT_PRESET = getAccentPresetsForBase(BaseThemeKind.TINTED)[0];
 const STATE_VERSION = App.version;
 const BUILD = App.build;
 // const BACKGROUND_DAY_MOBILE: Background = {

@@ -11,6 +11,7 @@ import liteMode from '@helpers/liteMode';
 import wrapStickerEmoji from '@components/wrappers/stickerEmoji';
 import {getThemePreview, getThemeWallpaperPreviews} from '@/vue/chat/chatThemesPickerModel';
 import backend from '@backend';
+import {BaseThemeKind} from '@backend/model';
 export function createChatThemesPickerController(options) {
     const middlewareHelper = getMiddleware();
     const middleware = middlewareHelper.get();
@@ -29,12 +30,12 @@ export function createChatThemesPickerController(options) {
     const applyThemeOnItem = (item) => {
         var _a;
         const base = getBaseTheme();
-        const isNight = base === 'baseThemeNight' || base === 'baseThemeTinted';
+        const isNight = base === BaseThemeKind.NIGHT || base === BaseThemeKind.TINTED;
         const {virtualTheme} = getThemePreview(item.theme, base);
         themeController.applyTheme(virtualTheme, item.container);
         const previous = item.container.querySelector('.background-item');
         previous === null || previous === void 0 ? void 0 : previous.remove();
-        const wallPaperContainer = (_a = item.wallPaperContainers[base]) !== null && _a !== void 0 ? _a : item.wallPaperContainers[isNight ? 'baseThemeNight' : 'baseThemeClassic'];
+        const wallPaperContainer = (_a = item.wallPaperContainers[base]) !== null && _a !== void 0 ? _a : item.wallPaperContainers[isNight ? BaseThemeKind.NIGHT : BaseThemeKind.CLASSIC];
         if(wallPaperContainer) {
             item.container.prepend(wallPaperContainer);
         }

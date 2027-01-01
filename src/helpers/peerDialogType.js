@@ -4,7 +4,7 @@ import {ChatRight} from '@backend/model';
 export function getPeerDialogType(peer, peerId, threadId) {
   const myId = backend.session.peekMyId();
   if(myId === peerId && threadId) {
-    return 'savedDialog';
+    return 'saved_dialog';
   }
   if(backend.model.peer.isCommunity(peer)) {
     return 'community';

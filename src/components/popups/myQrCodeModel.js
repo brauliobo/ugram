@@ -57,20 +57,11 @@ export const EXPORT_LAYOUT = Object.freeze({
   usernameY: EXPORT_CARD_Y + 50 + QR_SIZE + 20
 });
 
-const BASE_THEME_TO_KIND = {
-  baseThemeClassic: BaseThemeKind.CLASSIC,
-  baseThemeDay: BaseThemeKind.DAY,
-  baseThemeNight: BaseThemeKind.NIGHT,
-  baseThemeTinted: BaseThemeKind.TINTED,
-  baseThemeArctic: BaseThemeKind.ARCTIC
-};
-
 export function pickThemeSettingsForBase(theme, baseTheme) {
   if(!theme?.settings?.length)
     return undefined;
-  const targetKind = BASE_THEME_TO_KIND[baseTheme] || baseTheme;
   return theme.settings.find((settings) => (
-    backend.model.wallpaper.baseThemeKind(backend.model.wallpaper.themeSettings(settings)?.baseTheme) === targetKind
+    backend.model.wallpaper.baseThemeKind(backend.model.wallpaper.themeSettings(settings)?.baseTheme) === baseTheme
   )) || theme.settings[0];
 }
 
@@ -133,7 +124,7 @@ export function createMyQrCodeModel(options, dependencies = {}) {
   let selectedThemeId = savedSettings.selectedThemeId;
 
   function buildSnapshot() {
-    const baseTheme = nightMode ? 'baseThemeNight' : 'baseThemeClassic';
+    const baseTheme = nightMode ? BaseThemeKind.NIGHT : BaseThemeKind.CLASSIC;
     return {
       activeWallPaper: resolveActiveTheme(themes, selectedThemeId, baseTheme),
       baseTheme,

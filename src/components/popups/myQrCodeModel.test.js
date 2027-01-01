@@ -1,5 +1,6 @@
 import {describe, expect, it, vi} from 'vitest';
 import {createMyQrCodeModel, darkenQrInkStops, pickThemeSettingsForBase, pickUsernameFontSize, resolveQrProfileUrl} from '@components/popups/myQrCodeModel';
+import {BaseThemeKind} from '@backend/model';
 import {mockBackend} from '@/tests/helpers/mockBackend';
 
 vi.mock('@config/state', () => ({
@@ -84,7 +85,7 @@ describe('my QR code model', () => {
     expect(model.getSnapshot().profileUrl).toBe('https://t.me/contact/token');
     model.setSelectedTheme(theme);
     model.setNightMode(true);
-    expect(model.getSnapshot().baseTheme).toBe('baseThemeNight');
+    expect(model.getSnapshot().baseTheme).toBe(BaseThemeKind.NIGHT);
     expect(model.getSnapshot().activeWallPaper.wallPaper).toBe(night.wallpaper);
     expect(settings.setPath).toHaveBeenCalledWith(['qrCode', 'selectedThemeId'], '9');
     expect(settings.setPath).toHaveBeenCalledWith(['qrCode', 'nightMode'], true);
@@ -97,6 +98,6 @@ describe('my QR code model', () => {
     expect(pickUsernameFontSize('twelve-chars')).toBe(22);
     expect(pickUsernameFontSize('a-very-long-username')).toBe(16);
     expect(darkenQrInkStops(['#ffffff'])[0]).not.toBe('#ffffff');
-    expect(pickThemeSettingsForBase({settings: [{base_theme: {_: 'baseThemeClassic'}}]}, 'baseThemeNight')).toEqual({base_theme: {_: 'baseThemeClassic'}});
+    expect(pickThemeSettingsForBase({settings: [{base_theme: {_: 'baseThemeClassic'}}]}, BaseThemeKind.NIGHT)).toEqual({base_theme: {_: 'baseThemeClassic'}});
   });
 });

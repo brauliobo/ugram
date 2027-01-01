@@ -1,6 +1,7 @@
 import {afterEach, describe, expect, it, vi} from 'vitest';
 import {nextTick} from 'vue';
 import {SETTINGS_INIT} from '@config/state';
+import {BaseThemeKind} from '@backend/model';
 
 vi.mock('vue', () => import('vue/dist/vue.runtime-with-vapor.esm-browser.js'));
 vi.mock('@components/toast', () => ({toastNew: vi.fn()}));
@@ -24,7 +25,7 @@ vi.mock('@lib/chatBackgroundStore', () => ({
 vi.mock('@helpers/themeController', () => ({
   default: {
     getTheme: () => ({id: '', name: 'day'}),
-    getBaseThemeForName: () => 'baseThemeDay',
+    getBaseThemeForName: () => BaseThemeKind.DAY,
     getResolvedThemeName: () => 'day',
     applyAccentPreset: vi.fn(async() => {}),
     resetActiveTheme: vi.fn(async() => {}),

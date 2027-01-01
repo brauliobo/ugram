@@ -10,6 +10,14 @@
  * separate "no preset" choice.
  */
 import { hsvToRgb, rgbToHsv } from '@helpers/color';
+import { BaseThemeKind } from '@backend/model/kinds.js';
+
+export const BASE_THEME_TO_TL = {
+    [BaseThemeKind.CLASSIC]: 'baseThemeClassic',
+    [BaseThemeKind.NIGHT]: 'baseThemeNight',
+    [BaseThemeKind.DAY]: 'baseThemeDay',
+    [BaseThemeKind.TINTED]: 'baseThemeTinted'
+};
 // dayClassic — tweb's `day` AppTheme. iOS dayClassicColorPresets, indices 101..107.
 const dayClassicAccentPresets = [
     { id: 106, accent_color: 0xf55783, message_colors: [0xd6f5ff, 0xc9fdfe], wallpaper: { intensity: 50, background_color: 0x8dc0eb, second_background_color: 0xb9d1ea, third_background_color: 0xc6b1ef, fourth_background_color: 0xebd7ef } },
@@ -51,7 +59,7 @@ const BASE_COLOR_INDEX = {
 // iOS `colorFor(baseTheme:)` (PresentationThemeSettings.swift L532): blue is brightened on
 // night base (0x0088ff → 0x3e88f7); other bases (incl. nightAccent/tinted) leave it as-is.
 function baseColorAccent(name, base) {
-    if (base === 'baseThemeNight' && name === 'blue')
+    if (base === BaseThemeKind.NIGHT && name === 'blue')
         return 0x3e88f7;
     return BASE_COLOR_RGB[name];
 }
@@ -148,7 +156,7 @@ function baseColorPreset(name, base) {
     // For night-class bases (tinted/Dark, night/Night) iOS auto-derives the outgoing bubble pair
     // from the accent — without this the bubble renders as a blinding solid-accent rectangle on a
     // dark theme (most visible on bright accents like cyan/yellow).
-    const isDarkBase = base === 'baseThemeTinted' || base === 'baseThemeNight';
+    const isDarkBase = base === BaseThemeKind.TINTED || base === BaseThemeKind.NIGHT;
     return {
         id: BASE_COLOR_INDEX[name],
         accent_color: accent,
@@ -157,7 +165,7 @@ function baseColorPreset(name, base) {
         // see DefaultDarkTintedPresentationTheme.swift `colorWallpaper`. Other bases skip the
         // wallpaper override so the picker only swaps accent + bubbles (matches iOS behavior:
         // .day / .dayClassic / .night use their own wallpaper logic, not this map).
-        wallpaper: base === 'baseThemeTinted' ? TINTED_BASE_WALLPAPERS[name] : undefined
+        wallpaper: base === BaseThemeKind.TINTED ? TINTED_BASE_WALLPAPERS[name] : undefined
     };
 }
 // Per-base picker contents, matching the iOS ThemePickerController layout (lines 184-225).
@@ -168,16 +176,16 @@ const BASE_COLORS_NIGHT = ['blue', 'cyan', 'green', 'pink', 'orange', 'purple', 
 const BASE_COLORS_DAY = ['blue', 'cyan', 'green', 'pink', 'orange', 'purple', 'red', 'yellow', 'gray'];
 export function getAccentPresetsForBase(base) {
     switch (base) {
-        case 'baseThemeClassic':
+        case BaseThemeKind.CLASSIC:
             // dayClassic — 7 curated combos + 9 base colors.
             return [...dayClassicAccentPresets, ...BASE_COLORS_DAY.map((c) => baseColorPreset(c, base))];
-        case 'baseThemeNight':
+        case BaseThemeKind.NIGHT:
             // night — 3 curated combos (with vivid wallpapers) + 8 base colors (no gray).
             return [...nightAccentPresets, ...BASE_COLORS_NIGHT.map((c) => baseColorPreset(c, base))];
-        case 'baseThemeDay':
+        case BaseThemeKind.DAY:
             // day — 4 curated combos (no wallpaper) + 9 base colors.
             return [...dayAccentPresets, ...BASE_COLORS_DAY.map((c) => baseColorPreset(c, base))];
-        case 'baseThemeTinted':
+        case BaseThemeKind.TINTED:
             // nightAccent ("Dark") — NO curated combos in iOS, just 9 base colors. Total 9 + default = 10.
             return BASE_COLORS_DARK.map((c) => baseColorPreset(c, base));
         default:
@@ -215,7 +223,7 @@ export function presetToThemeSettings(preset, base) {
     return {
         _: 'themeSettings',
         pFlags: {},
-        base_theme: { _: base },
+        base_theme: { _: BASE_THEME_TO_TL[base] || base },
         accent_color: preset.accent_color,
         message_colors: preset.message_colors,
         wallpaper: buildPresetWallpaper(preset)

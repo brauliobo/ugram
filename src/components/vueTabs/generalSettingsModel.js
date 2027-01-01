@@ -1,4 +1,5 @@
 import {getAccentPresetsForBase, presetThemeId} from '@config/themePresets';
+import {BaseThemeKind} from '@backend/model';
 import clamp from '@helpers/number/clamp';
 import {rgbIntToHex} from '@helpers/color';
 import {formatSystemTime} from '@helpers/date/systemDateTime';
@@ -111,7 +112,7 @@ export function formatTimePreview(date, format, locale) {
 
 export function getAccentPickerState(theme, baseTheme) {
   const presets = getAccentPresetsForBase(baseTheme);
-  const showDefault = baseTheme !== 'baseThemeTinted';
+  const showDefault = baseTheme !== BaseThemeKind.TINTED;
   let activeId = String(theme.id ?? '');
   if(!showDefault && activeId === '' && presets.length) {
     activeId = presetThemeId(presets[0]);

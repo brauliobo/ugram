@@ -163,7 +163,7 @@ export default class PopupDeleteDialog {
         }];
         break;
       }
-      case 'savedDialog': {
+      case 'saved_dialog': {
         title = 'DeleteChatUser';
         description = 'DeleteSavedDialogDescription';
         descriptionArgs = [peerTitleElement];

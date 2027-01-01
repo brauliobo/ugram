@@ -168,12 +168,6 @@ const themeNameToBaseThemeKind = {
     light: BaseThemeKind.DAY,
     tinted: BaseThemeKind.TINTED
 };
-const themeNameToBaseTheme = {
-    day: 'baseThemeClassic',
-    night: 'baseThemeNight',
-    light: 'baseThemeDay',
-    tinted: 'baseThemeTinted'
-};
 const NIGHT_THEME_NAMES = new Set(['night', 'tinted']);
 const log = logger('THEME');
 export class ThemeController {
@@ -420,8 +414,7 @@ export class ThemeController {
         return (_a = themeNameToBaseThemeKind[name]) !== null && _a !== void 0 ? _a : (this.isNightThemeName(name) ? BaseThemeKind.NIGHT : BaseThemeKind.CLASSIC);
     }
     getBaseThemeForName(name) {
-        var _a;
-        return (_a = themeNameToBaseTheme[name]) !== null && _a !== void 0 ? _a : (this.isNightThemeName(name) ? 'baseThemeNight' : 'baseThemeClassic');
+        return this.getBaseThemeKindForName(name);
     }
     // theme applier
     bindColorApplier(options, 

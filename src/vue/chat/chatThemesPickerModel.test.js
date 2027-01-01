@@ -1,4 +1,5 @@
 import { BASE_THEME_TO_THEME_NAME, getThemePreview, getThemeWallpaperPreviews } from '@/vue/chat/chatThemesPickerModel';
+import { BaseThemeKind } from '@backend/model';
 function wallpaper(id, backgroundColor) {
     return {
         _: 'wallPaper',
@@ -26,9 +27,9 @@ describe('chatThemesPickerModel', () => {
                 accent_color: 0x0088ff,
                 wallpaper: nightWallpaper
             }]);
-        const preview = getThemePreview(cloudTheme, 'baseThemeTinted');
-        expect(BASE_THEME_TO_THEME_NAME.baseThemeNight).toBe('night');
-        expect(preview.effectiveBase).toBe('baseThemeNight');
+        const preview = getThemePreview(cloudTheme, BaseThemeKind.TINTED);
+        expect(BASE_THEME_TO_THEME_NAME[BaseThemeKind.NIGHT]).toBe('night');
+        expect(preview.effectiveBase).toBe(BaseThemeKind.NIGHT);
         expect(preview.virtualTheme.name).toBe('night');
         expect(preview.virtualTheme.settings).toEqual([cloudTheme.settings[0]]);
     });
@@ -41,9 +42,9 @@ describe('chatThemesPickerModel', () => {
         ]);
         const previews = getThemeWallpaperPreviews(cloudTheme);
         expect(previews.map(({ baseTheme }) => baseTheme)).toEqual([
-            'baseThemeClassic',
-            'baseThemeNight',
-            'baseThemeTinted'
+            BaseThemeKind.CLASSIC,
+            BaseThemeKind.NIGHT,
+            BaseThemeKind.TINTED
         ]);
         expect(previews[0].wallpaper).toBe(classicWallpaper);
         expect(previews[2].wallpaper).not.toBe(nightWallpaper);
