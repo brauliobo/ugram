@@ -6,7 +6,8 @@ const {loggedOut, seeChats} = await import('./signIn');
 
 it('signs in with a passkey through the browser WebAuthn API', async() => {
   const {server, user} = await loggedOut((server, alice) => {
-    alice.passkey = webAuthn.createCredential({userHandle: `2:${alice.id}`});
+    alice.dcId = 4;
+    alice.passkey = webAuthn.createCredential({userHandle: `4:${alice.id}:ab?`});
   });
 
   await user.click('[data-testid=auth-passkey-button]');
