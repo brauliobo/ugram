@@ -1,20 +1,8 @@
+import {makePng} from '../../telegramApi/world/mediaBytes';
 import {boot} from '../app';
 import {peerUser} from '../chat';
 import {TelegramServer} from '../../telegramApi/server';
-import {settingsState} from '../../telegramApi/world/settings';
 import {dismissToast, provideNextFile} from './helpers';
-
-const PNG_BYTES = new Uint8Array([
-  0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
-  0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
-  0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01,
-  0x08, 0x02, 0x00, 0x00, 0x00, 0x90, 0x77, 0x53,
-  0xde, 0x00, 0x00, 0x00, 0x0c, 0x49, 0x44, 0x41,
-  0x54, 0x08, 0xd7, 0x63, 0xf8, 0xcf, 0xc0, 0x00,
-  0x00, 0x03, 0x01, 0x01, 0x00, 0x18, 0xdd, 0x8d,
-  0xb0, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4e,
-  0x44, 0xae, 0x42, 0x60, 0x82
-]);
 
 it('creates a managed bot with debounced username check and edits its profile, photo, usernames and commands link', async() => {
   const server = new TelegramServer();
@@ -31,7 +19,7 @@ it('creates a managed bot with debounced username check and edits its profile, p
     {_: 'username', pFlags: {active: true}, username: 'alpha_helper_bot'},
     {_: 'username', pFlags: {active: true}, username: 'beta_helper_bot'}
   ];
-  settingsState(world, testBot.id).about = 'Initial bot about';
+  testBot.about = 'Initial bot about';
 
   world.send(botFather.id, peerUser(alice), {
     text: 'Tap below to create a bot:',
@@ -138,7 +126,7 @@ it('creates a managed bot with debounced username check and edits its profile, p
   await user.type('[data-testid="edit-bot-name"]', 'Renamed Bot');
   await user.type('[data-testid="edit-bot-about"]', 'Updated bot about');
 
-  const cleanupFile = provideNextFile(new File([PNG_BYTES], 'bot.png', {type: 'image/png'}));
+  const cleanupFile = provideNextFile(new File([makePng()], 'bot.png', {type: 'image/png'}));
   try {
     await user.click('[data-testid="edit-bot-avatar"]');
     await user.click('.media-editor__finish-button:not([disabled])');

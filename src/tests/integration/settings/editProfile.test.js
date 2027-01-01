@@ -1,7 +1,7 @@
+import {makePng} from '../../telegramApi/world/mediaBytes';
 import {boot} from '../app';
 import {peerUser} from '../chat';
 import {TelegramServer} from '../../telegramApi/server';
-import {settingsState} from '../../telegramApi/world/settings';
 import {openSettings, closeSettings, chooseSelectOption, expectErrorToast, provideNextFile} from './helpers';
 
 it('edits profile name, bio, username, usernames, photo, birthday and personal channel, then deletes photo and syncs updates', async() => {
@@ -24,7 +24,7 @@ it('edits profile name, bio, username, usernames, photo, birthday and personal c
     entities: [{_: 'messageEntityMention', offset: 6, length: 10}]
   });
   world.addChannel({title: 'Alice Notes', creator: alice, username: 'alice_notes_ch'});
-  settingsState(world, alice.id).about = 'Initial bio';
+  alice.about = 'Initial bio';
 
   const {user} = await boot({server, accounts: [alice]});
 
@@ -101,7 +101,7 @@ it('edits profile name, bio, username, usernames, photo, birthday and personal c
   await expectErrorToast(user);
 
   // Avatar upload through media editor.
-  const cleanupFile = provideNextFile(new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], 'avatar.png', {type: 'image/png'}));
+  const cleanupFile = provideNextFile(new File([makePng()], 'avatar.png', {type: 'image/png'}));
   try {
     await user.click('[data-testid="edit-profile-avatar"]');
     await user.click('.media-editor__finish-button:not([disabled])');
