@@ -69,17 +69,23 @@ async function sendDocument(document, target) {
   return sent;
 }
 
+let disposed = false;
+
 onMounted(() => {
   props.tab.container.id = 'stickers-container';
   props.tab.container.classList.add('chatlist-container');
   props.focusController?.set(focusSearch);
-  void props.navigation?.ensureSidebarOpen?.();
   void controller.load();
   i18n.subscribe(() => languageVersion.value++, lifecycle);
-  void nextTick(focusSearch);
+  void nextTick(() => {
+    if(disposed) return;
+    void props.navigation?.ensureSidebarOpen?.();
+    focusSearch();
+  });
 });
 
 onBeforeUnmount(() => {
+  disposed = true;
   previewSet.value = undefined;
   unsubscribe();
   controller.dispose();
