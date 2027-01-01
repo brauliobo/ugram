@@ -42,9 +42,9 @@ const controller = createCallSettingsController({
 i18nAdapter.subscribe(() => {
     languageVersion.value += 1;
 }, lifecycle);
-function t(key) {
+function t(key, args) {
     languageVersion.value;
-    return i18nAdapter.t(key);
+    return i18nAdapter.t(key, args);
 }
 function getChecked(event) {
     return event.currentTarget.checked;

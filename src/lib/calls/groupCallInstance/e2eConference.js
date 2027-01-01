@@ -86,9 +86,10 @@ export const e2eConferenceMethods = {
     this.encryptedMessageIds.set(key, id);
     let from = fromId;
     if(self) {
+      const numericId = Number(this.selfUserId);
       from = {
         _: 'peerUser',
-        user_id: this.selfUserId
+        user_id: Number.isSafeInteger(numericId) ? numericId : String(this.selfUserId)
       };
     }
     backend.calls.saveGroupCallMessage({_: 'inputGroupCall', id: this.id}, {

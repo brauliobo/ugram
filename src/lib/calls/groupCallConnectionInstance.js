@@ -150,6 +150,9 @@ export default class GroupCallConnectionInstance extends CallConnectionInstanceB
         const extras = update;
         if (extras.resolvedCallId != null && extras.resolvedCallId !== this.groupCall.id) {
             this.groupCall.id = extras.resolvedCallId;
+            if (!this.groupCall.groupCall) {
+                this.groupCall.groupCall = await backend.calls.getGroupCall(extras.resolvedCallId).catch(() => undefined);
+            }
         }
         const data = JSON.parse(update.params.data);
         data.audio = data.audio || groupCall.connections.main.description.audio;
