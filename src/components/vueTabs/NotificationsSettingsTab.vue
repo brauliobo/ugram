@@ -185,7 +185,6 @@ function saveStoriesSettings() {
     }
     storiesSettings.value = backend.model.notification.toPeerNotifySettings(nextSettings);
     void backend.account.updateNotifySettings(createInputNotifyPeer(NotifyScopeKind.USERS), nextSettings);
-    void backend.account.generateLocalNotifySettingsUpdate(createInputNotifyPeer(NotifyScopeKind.USERS), nextSettings);
 }
 function setStoriesSetting(key, value) {
     storiesDraft[key] = value;

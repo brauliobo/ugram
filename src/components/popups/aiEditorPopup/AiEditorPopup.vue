@@ -159,7 +159,7 @@ async function removeTone(tone) {
   menuTone.value = undefined;
   const isSaved = !backend.model.message.isComposeToneCreator(tone);
   try {
-    if(isSaved) await backend.ai.removeSavedTone(tone.id);
+    if(isSaved) await backend.ai.setToneSaved({toneId: tone.id, saved: false});
     else {
       try {
         await confirmDeleteTone();

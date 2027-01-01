@@ -194,7 +194,7 @@ describe('AppAccountManager account and security APIs', () => {
     });
 
     await manager.getSavedRingtones();
-    await manager.saveRingtone(document, true);
+    await manager.setRingtoneSaved(document, false);
     await manager.uploadRingtone({name: 'ding.ogg', type: 'audio/ogg'});
 
     expect(saveDoc).toHaveBeenCalledWith(document, {type: 'savedRingtones'});

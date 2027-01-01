@@ -663,15 +663,15 @@ export default class AppAccountManager extends AppManager {
         this.savedRingtones = result;
         return result;
     }
-    async saveRingtone(document, unsave = false) {
+    async setRingtoneSaved(documentOrId, saved = true) {
+        const document = typeof documentOrId === 'object' ? documentOrId : this.appDocsManager.getDoc(documentOrId);
         const id = document._ === 'inputDocument' ? document : getDocumentInput(document);
-        const result = await this.apiManager.invokeApi('account.saveRingtone', {
+        await this.apiManager.invokeApi('account.saveRingtone', {
             id,
-            unsave
+            unsave: !saved
         });
         this.savedRingtones = undefined;
         this.rootScope.dispatchEvent('saved_ringtones_update');
-        return result;
     }
     async uploadRingtone(file) {
         const inputFile = await this.apiFileManager.upload({

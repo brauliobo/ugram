@@ -10,7 +10,6 @@ export const aiContract = defineDomainContract({
     fetchExample: query({feature: 'ai.compose'}),
     getToneBySlug: query({feature: 'ai.compose'}),
     getTones: query({feature: 'ai.compose'}),
-    removeSavedTone: command({feature: 'ai.compose'}),
-    saveTone: command({feature: 'ai.compose'})
+    setToneSaved: command({feature: 'ai.compose'})
   }
 });

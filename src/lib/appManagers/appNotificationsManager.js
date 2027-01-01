@@ -227,12 +227,27 @@ export class AppNotificationsManager extends AppManager {
             notify_settings: Object.assign(Object.assign({}, settings), { _: 'peerNotifySettings' })
         });
     }
+    getCachedNotifySettings(peer) {
+        const key = convertInputKeyToKey(peer._);
+        if(peer._ === 'inputNotifyPeer') {
+            return this.peerSettings.notifyPeer[this.appPeersManager.getPeerId(peer.peer)];
+        }
+        if(peer._ === 'inputNotifyForumTopic') {
+            const peerId = this.appPeersManager.getPeerId(peer.peer);
+            return this.peerSettings.notifyForumTopic[this.getPeerKey(peerId, peer.top_msg_id)];
+        }
+        if(peer._ === 'inputNotifyCommunity') {
+            return this.peerSettings.notifyCommunity[peer.community.channel_id];
+        }
+        return this.peerSettings[key];
+    }
     updateNotifySettings(peer, settings) {
         // this.savePeerSettings(peerId, settings);
         /* const inputSettings: InputPeerNotifySettings = copy(settings) as any;
         inputSettings._ = 'inputPeerNotifySettings'; */
+        const prevSettings = this.getCachedNotifySettings(peer);
+        this.generateLocalNotifySettingsUpdate(peer, settings);
         if(isTransportOffline(this.apiManager, this.rootScope)) {
-            this.generateLocalNotifySettingsUpdate(peer, settings);
             const outbox = this.appMessagesManager?.getOfflineOutbox?.();
             if(outbox) {
                 const isTopic = peer._ === 'inputNotifyForumTopic';
@@ -260,8 +275,11 @@ export class AppNotificationsManager extends AppManager {
         return this.apiManager.invokeApi('account.updateNotifySettings', {
             peer,
             settings
-        }).then(() => {
-            this.generateLocalNotifySettingsUpdate(peer, settings);
+        }).then(() => undefined, (error) => {
+            if(prevSettings && !(prevSettings instanceof Promise)) {
+                this.generateLocalNotifySettingsUpdate(peer, prevSettings);
+            }
+            throw error;
         });
     }
     async replayOfflineMutePeer(item) {

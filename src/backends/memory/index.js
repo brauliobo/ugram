@@ -4,6 +4,7 @@ import memoryModel from './model/index';
 import {MEMORY_ENTITY_TYPE_CHECKS} from './model/entityTypes';
 import {createMemoryStore} from './store';
 import {createMemoryAuthService} from './services/auth';
+import {createMemoryAccountService} from './services/account';
 import {createMemorySessionService} from './services/session';
 import {createMemoryUsersService} from './services/users';
 import {createMemoryPeersService} from './services/peers';
@@ -34,6 +35,7 @@ import {
 export const MEMORY_FEATURES = Object.freeze(['core', 'users.presence', 'dialogs.pin', 'dialogs.unreadMark']);
 
 const CORE_SERVICE_FACTORIES = Object.freeze({
+  account: createMemoryAccountService,
   session: createMemorySessionService,
   users: createMemoryUsersService,
   peers: createMemoryPeersService,

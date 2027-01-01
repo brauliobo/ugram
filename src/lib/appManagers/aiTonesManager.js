@@ -98,22 +98,18 @@ export class AiTonesManager extends AppManager {
             this.tones[index] = updatedTone;
         return updatedTone;
     }
-    async saveToneById(toneId, unsave) {
-        const tone = this.tonesMap.get(toneId.toString());
-        if (!tone)
+    async setToneSaved({toneId, tone, saved} = {}) {
+        const target = tone || (toneId !== undefined ? this.tonesMap.get(toneId.toString()) : undefined);
+        if (!target || target._ !== 'aiComposeTone')
             return;
-        await this.saveTone(tone, unsave);
-    }
-    async saveTone(tone, unsave) {
-        if (tone._ !== 'aiComposeTone')
-            return;
+        const unsave = !saved;
         await this.apiManager.invokeApi('aicompose.saveTone', {
-            tone: this.getToneInput(tone),
+            tone: this.getToneInput(target),
             unsave
         });
         if (unsave) {
-            this.tones = this.tones.filter(t => t._ !== 'aiComposeTone' || t.id.toString() !== tone.id.toString());
-            this.tonesMap.delete(tone.id.toString());
+            this.tones = this.tones.filter(t => t._ !== 'aiComposeTone' || t.id.toString() !== target.id.toString());
+            this.tonesMap.delete(target.id.toString());
         }
         this.isStale = true;
     }
@@ -127,9 +123,6 @@ export class AiTonesManager extends AppManager {
         this.tones = this.tones.filter(tone => tone._ !== 'aiComposeTone' || tone.id.toString() !== toneId.toString());
         this.tonesMap.delete(toneId.toString());
         this.isStale = true;
-    }
-    async removeSavedTone(toneId) {
-        await this.saveToneById(toneId, true);
     }
     async composeMessageWithAi({ text, toneNameOrId, proofRead, translateTo, emojify }) {
         const tone = toneNameOrId ? this.tonesMap.get(toneNameOrId) : undefined;
@@ -174,6 +167,7 @@ export class AiTonesManager extends AppManager {
         const tone = result.tones[0];
         if (tone._ !== 'aiComposeTone')
             return;
+        this.tonesMap.set(tone.id.toString(), tone);
         return tone;
     }
     fetchExample(tone, exampleNum) {

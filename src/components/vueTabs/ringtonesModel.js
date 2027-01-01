@@ -348,7 +348,7 @@ export function createRingtonesController(options) {
       error = undefined;
       emit();
       try {
-        await backend.account.saveRingtone(doc, true);
+        await backend.account.setRingtoneSaved({document: doc, saved: false});
         if(disposed) return false;
         if(playingId === docId) {
           stopPreview();

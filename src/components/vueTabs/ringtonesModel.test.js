@@ -119,7 +119,7 @@ describe('createRingtonesController', () => {
     const appAccountManager = {
       getSavedRingtones: vi.fn(async() => ({_: 'account.savedRingtones', ringtones: [existing]})),
       uploadRingtone: vi.fn(async() => uploaded),
-      saveRingtone: vi.fn(async() => true)
+      setRingtoneSaved: vi.fn(async() => undefined)
     };
     mockBackend({account: appAccountManager});
     const controller = createRingtonesController({
@@ -150,7 +150,7 @@ describe('createRingtonesController', () => {
 
     const removed = await controller.removeRingtone(existing);
     expect(removed).toBe(true);
-    expect(appAccountManager.saveRingtone).toHaveBeenCalledWith(existing, true);
+    expect(appAccountManager.setRingtoneSaved).toHaveBeenCalledWith({document: existing, saved: false});
     expect(controller.getSnapshot().ringtones.map((d) => d.id)).toEqual(['202']);
 
     controller.dispose();
@@ -160,7 +160,7 @@ describe('createRingtonesController', () => {
     const appAccountManager = {
       getSavedRingtones: vi.fn(async() => ({_: 'account.savedRingtones', ringtones: []})),
       uploadRingtone: vi.fn(),
-      saveRingtone: vi.fn()
+      setRingtoneSaved: vi.fn()
     };
     mockBackend({account: appAccountManager});
     const controller = createRingtonesController({

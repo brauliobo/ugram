@@ -13,7 +13,6 @@ export const accountBindings = Object.freeze({
   exportLoginToken: ['appAccountManager', 'exportLoginToken'],
   finishExport: ['appExportManager', 'finishTakeoutSession'],
   finishPasskeyLogin: ['appAccountManager', 'finishPasskeyLogin'],
-  generateLocalNotifySettingsUpdate: ['appNotificationsManager', 'generateLocalNotifySettingsUpdate'],
   getSessions: [
     'appAccountManager',
     'getAuthorizations',
@@ -54,7 +53,7 @@ export const accountBindings = Object.freeze({
   resetLoginEmail: ['appAccountManager', 'resetLoginEmail'],
   terminateWebSession: ['appSeamlessLoginManager', 'resetWebAuthorization'],
   terminateAllWebSessions: ['appSeamlessLoginManager', 'resetWebAuthorizations'],
-  saveRingtone: ['appAccountManager', 'saveRingtone'],
+  setRingtoneSaved: ['appAccountManager', 'setRingtoneSaved', ({document, documentId, saved}) => [document ?? documentId, saved]],
   sendSignInCode: ['appAccountManager', 'sendSignInCode'],
   sendVerifyEmailCode: ['appAccountManager', 'sendVerifyEmailCode'],
   setSessionTtlDays: ['appAccountManager', 'setAuthorizationTTL'],
