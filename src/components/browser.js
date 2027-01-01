@@ -193,12 +193,6 @@ export async function openWebAppInAppBrowser(options) {
     }
   }});
   const title = await webApp.getTitle(true);
-  await webApp.init();
-  if(destroyRequested) {
-    webApp.destroy();
-    options.onClose?.();
-    return;
-  }
   const middlewareHelper = getMiddleware();
   const avatar = avatarNew({peerId: webApp.getPeerId(), size: 24, middleware: middlewareHelper.get()});
   await avatar.readyThumbPromise;
@@ -219,9 +213,20 @@ export async function openWebAppInAppBrowser(options) {
     }
   });
   pageRef.value = page;
-  const existing = lastContext?.pages.find((item) => item.isCatalogue);
-  if(existing) return lastContext.replace(page, existing);
-  return openInAppBrowser(page);
+  let result;
+  await webApp.init(() => {
+    if(destroyRequested) return;
+    const existing = lastContext?.pages.find((item) => item.isCatalogue);
+    result = existing ? lastContext.replace(page, existing) : openInAppBrowser(page);
+  });
+  if(destroyRequested) {
+    webApp.destroy();
+    avatar.dispose();
+    middlewareHelper.destroy();
+    options.onClose?.();
+    return;
+  }
+  return result;
 }
 
 const GAME_SANDBOX_ATTRIBUTES = 'allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms allow-modals allow-orientation-lock allow-pointer-lock';
