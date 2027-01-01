@@ -1,19 +1,11 @@
 import { toTelegramSource } from '@lib/calls/utils';
 export function parseSourceGroups(sdpLines) {
-    const telegramSourceGroups = sdpLines.map((str) => {
+    const sourceGroups = sdpLines.map((str) => {
         const [semantics, ...rest] = str.split(' ');
-        const sourceGroup = {
-            _: 'groupCallParticipantVideoSourceGroup',
+        return {
             semantics,
-            // sources: rest.map((ssrc) => +ssrc)
             sources: rest.map((ssrc) => toTelegramSource(+ssrc))
         };
-        return sourceGroup;
     });
-    /* const simIndex = telegramSourceGroups.findIndex((g) => g.semantics === 'SIM');
-    if(simIndex !== -1) {
-      const sourceGroup = telegramSourceGroups.splice(simIndex, 1)[0];
-      telegramSourceGroups.unshift(sourceGroup);
-    } */
-    return telegramSourceGroups.length ? telegramSourceGroups : undefined;
+    return sourceGroups.length ? sourceGroups : undefined;
 }

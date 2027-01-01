@@ -1,13 +1,3 @@
-export function generateSelfVideo(source, audioSource) {
-  return source && {
-    _: 'groupCallParticipantVideo',
-    pFlags: {},
-    endpoint: '',
-    source_groups: source.sourceGroups,
-    audio_source: audioSource
-  };
-}
-
 export function isDirectGroupCallInput(input) {
   return input?._ === 'inputGroupCall';
 }

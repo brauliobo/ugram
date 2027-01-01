@@ -9,11 +9,11 @@ import {GroupCallsController} from '@lib/calls/groupCallsController';
 import GroupCallInstance from '@lib/calls/groupCallInstance';
 import {RtmpCallsController} from '@lib/calls/rtmpCallsController';
 import {registerCallDevicePreferencesPort} from '@lib/calls/ports';
+import {generateSelfVideo} from '@/backends/telegram/calls/groupCallTransport';
 import {
   createRtmpJoinPayload,
   extractBlocksFromUpdates,
   findInputGroupCallFromUpdates,
-  generateSelfVideo,
   isDirectGroupCallInput,
   validateConferenceCallInput
 } from '@lib/calls/groupCallSignaling';
@@ -98,11 +98,11 @@ describe('lib/calls split: signaling helpers and controller state transitions', 
       updates: [{_: 'updateGroupCall', call: {_: 'groupCallDiscarded', id: '10', access_hash: '20'}}]
     })).toBeUndefined();
 
-    expect(generateSelfVideo({sourceGroups: [{sources: [1, 2]}]}, 99)).toEqual({
+    expect(generateSelfVideo({sourceGroups: [{semantics: 'SIM', sources: [1, 2]}]}, 99)).toEqual({
       _: 'groupCallParticipantVideo',
       pFlags: {},
       endpoint: '',
-      source_groups: [{sources: [1, 2]}],
+      source_groups: [{_: 'groupCallParticipantVideoSourceGroup', semantics: 'SIM', sources: [1, 2]}],
       audio_source: 99
     });
     expect(generateSelfVideo(undefined)).toBeUndefined();

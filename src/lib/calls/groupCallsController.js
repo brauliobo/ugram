@@ -13,7 +13,6 @@ import { PrivateKey } from '@lib/calls/e2e/keys';
 import {
     extractBlocksFromUpdates,
     findInputGroupCallFromUpdates,
-    generateSelfVideo,
     isDirectGroupCallInput,
     validateConferenceCallInput
 } from '@lib/calls/groupCallSignaling';
@@ -39,7 +38,6 @@ export function makeSsrcsFromParticipant(participant) {
 export function makeSsrcFromParticipant(participant, type, source, endpoint) {
     return generateSsrc(type, source, endpoint);
 }
-export {generateSelfVideo};
 export class GroupCallsController extends EventListenerBase {
     construct(options = {}) {
         this.audioAsset = options.audioAsset || (options.getAudioAsset || getGroupCallAudioAssetPort())();

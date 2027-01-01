@@ -67,7 +67,6 @@ export default class GroupCallConnectionInstance extends CallConnectionInstanceB
         }); */
     }
     async invokeJoinGroupCall(localSdp, mainChannels, options) {
-        var _a;
         const { groupCall, description } = this;
         const groupCallId = groupCall.id;
         // DTLS role (client = passive, SFU = active) is the same for legacy and
@@ -79,7 +78,7 @@ export default class GroupCallConnectionInstance extends CallConnectionInstanceB
         });
         const audioChannel = processedChannels.find((channel) => channel.media.mediaType === 'audio');
         const videoChannel = processedChannels.find((channel) => channel.media.mediaType === 'video');
-        let { source, params } = audioChannel || {};
+        const { source } = audioChannel || {};
         const useChannel = videoChannel || audioChannel;
         const channels = {
             audio: audioChannel,
@@ -94,67 +93,33 @@ export default class GroupCallConnectionInstance extends CallConnectionInstanceB
                 description.setEntryPeerId(entry, backend.session.peekMyId());
             }
         });
-        // overwrite ssrc with audio in video params
-        if (params !== useChannel.params) {
-            const data = JSON.parse(useChannel.params.data);
-            // data.ssrc = source || data.ssrc - 1; // audio channel can be missed in screensharing
-            if (source)
-                data.ssrc = source;
-            else
-                delete data.ssrc;
-            params = {
-                _: 'dataJSON',
-                data: JSON.stringify(data)
-            };
+        // overwrite ssrc with audio in video transport params
+        const transport = Object.assign({}, useChannel.params);
+        if (source !== undefined) {
+            transport.ssrc = source;
         }
-        // Conference + legacy both use phone.joinGroupCall — for conferences we
-        // additionally pass `public_key` + `block` via the options. Conference
-        // creation (the EMPTY phone.createConferenceCall(flags=0) call) is done
-        // by the caller (controller) BEFORE we get here.
-        //
-        // On CONF_WRITE_CHAIN_INVALID — the e2e chain advanced between our fetch
-        // and our submit (a concurrent join, key change, etc.). Refetch chain
-        // head + rebuild the self-add block + resubmit. WebRTC state stays —
-        // only the `block` field changes per attempt. Caps at 5 retries to bound
-        // pathological loops; tdlib doesn't cap but we're conservative.
-        // Strip the rebuild callback before forwarding — the backend call goes
-        // across the worker proxy and `postMessage`'s structured clone refuses functions
-        // (silently hanging the call on some browsers). Keep the callback in
-        // the closure so the retry loop can still invoke it locally.
-        const rebuildBlock = options.type === 'main' ? options.e2eRebuildBlock : undefined;
-        const stripCallback = (o) => o.type === 'main' ? Object.assign(Object.assign({}, o), { e2eRebuildBlock: undefined }) : o;
-        const maxRetries = 5;
-        let update;
-        let activeOptions = options;
-        for (let attempt = 0;; attempt++) {
-            try {
-                update = await backend.calls.joinGroupCall(groupCallId, params, stripCallback(activeOptions));
-                break;
-            }
-            catch (err) {
-                const msg = (_a = err === null || err === void 0 ? void 0 : err.type) !== null && _a !== void 0 ? _a : (err instanceof Error ? err.message : String(err));
-                const isChainRace = typeof msg === 'string' && msg.startsWith('CONF_WRITE_CHAIN_INVALID');
-                if (!isChainRace || attempt >= maxRetries - 1)
-                    throw err;
-                if (!rebuildBlock)
-                    throw err;
-                const newBlock = await rebuildBlock();
-                // Build a fresh options bag with the new block — keep WebRTC state.
-                activeOptions = Object.assign(Object.assign({}, activeOptions), { e2eBlock: newBlock });
+        else {
+            delete transport.ssrc;
+        }
+        const joined = await backend.calls.joinGroup({
+            callId: groupCallId,
+            ref: options.type === 'main' ? options.e2eCallInput : undefined,
+            channel: options.type === 'presentation' ? 'presentation' : 'main',
+            transport,
+            muted: options.isMuted,
+            video: options.joinVideo,
+            joinAsPeerId: options.joinAsPeerId,
+            e2ePublicKey: options.e2ePublicKey,
+            e2eBlock: options.e2eBlock,
+            getE2eBlock: options.type === 'main' ? options.e2eRebuildBlock : undefined
+        });
+        if (joined.callId !== undefined && joined.callId !== this.groupCall.id) {
+            this.groupCall.id = joined.callId;
+            if (!this.groupCall.groupCall && joined.call) {
+                this.groupCall.groupCall = joined.call;
             }
         }
-        // Invitee paths (slug / inviteMessage) join under a placeholder instance
-        // id. The server hands back the real id+access_hash in updateGroupCall —
-        // joinGroupCall stitches them onto `update`. Promote them onto the
-        // instance so downstream code (polling, hangUp, leave) works.
-        const extras = update;
-        if (extras.resolvedCallId != null && extras.resolvedCallId !== this.groupCall.id) {
-            this.groupCall.id = extras.resolvedCallId;
-            if (!this.groupCall.groupCall) {
-                this.groupCall.groupCall = await backend.calls.getGroupCall(extras.resolvedCallId);
-            }
-        }
-        const data = JSON.parse(update.params.data);
+        const data = joined.transport;
         data.audio = data.audio || groupCall.connections.main.description.audio;
         description.setData(data);
         filterServerCodecs(mainChannels, data);

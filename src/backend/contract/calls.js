@@ -34,7 +34,7 @@ export const callsContract = defineDomainContract({
     hangUp: command({feature: 'calls.group'}),
     inviteConferenceCallParticipant: command({feature: 'calls.group'}),
     inviteToGroupCall: command({feature: 'calls.group'}),
-    joinGroupCall: command({feature: 'calls.group'}),
+    joinGroup: command({feature: 'calls.group', description: '[page] Join or renegotiate a group call transport session'}),
     refreshConferenceParticipants: command({feature: 'calls.e2e'}),
     saveGroupCall: command({feature: 'calls.group'}),
     sendConferenceCallBroadcast: command({feature: 'calls.e2e'}),

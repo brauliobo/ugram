@@ -2,7 +2,6 @@ import { MOUNT_CLASS_TO } from '@config/debug';
 import EventListenerBase from '@helpers/eventListenerBase';
 import { nextRandomUint } from '@helpers/random';
 import { RTMP_UNIFIED_CHANNEL_ID, RTMP_UNIFIED_QUALITY } from '@lib/calls/constants';
-import { createRtmpJoinPayload } from '@lib/calls/groupCallSignaling';
 import RTMP_STATE from '@lib/calls/rtmpState';
 import { logger } from '@lib/logger';
 import backend, {BACKEND_EVENTS} from '@backend';
@@ -65,7 +64,13 @@ export class RtmpCallsController extends EventListenerBase {
         return (Math.random() < 0.5 ? -1 : 1) * nextRandomUint(16);
     }
     getJoinPayload(ssrc) {
-        return createRtmpJoinPayload(ssrc);
+        return {
+            fingerprints: [],
+            pwd: '',
+            ssrc,
+            'ssrc-groups': [],
+            ufrag: ''
+        };
     }
     async joinCall(chatId) {
         var _a, _b;
@@ -88,9 +93,12 @@ export class RtmpCallsController extends EventListenerBase {
         if (!backend.model.call.isGroupCall(call)) {
             throw new Error('Not a group call');
         }
-        const update = await backend.calls.joinGroupCall(callId, data, { type: 'main' });
-        const updateData = JSON.parse(update.params.data);
-        if (updateData.rtmp !== true) {
+        const joined = await backend.calls.joinGroup({
+            callId,
+            channel: 'main',
+            transport: data
+        });
+        if (joined.transport.rtmp !== true) {
             throw new Error('Not an rtmp call');
         }
         this.currentCall = new RtmpCallInstance({
@@ -155,7 +163,11 @@ export class RtmpCallsController extends EventListenerBase {
             return;
         this.currentCall.ssrc = this.randomSsrc();
         const data = this.getJoinPayload(this.currentCall.ssrc);
-        await backend.calls.joinGroupCall(this.currentCall.call.id, data, { type: 'main' });
+        await backend.calls.joinGroup({
+            callId: this.currentCall.call.id,
+            channel: 'main',
+            transport: data
+        });
     }
 }
 const rtmpCallsController = new RtmpCallsController();

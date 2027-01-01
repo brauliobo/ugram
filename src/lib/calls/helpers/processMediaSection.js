@@ -23,17 +23,12 @@ export default function processMediaSection(sdp, media) {
     // drive the handshake (it is `active`) makes DTLS complete again. Verified
     // live: dtlsState connecting→connected, inbound-rtp packets start arriving.
     sectionInfo.fingerprint.setup = 'passive';
-    const payload = {
+    const params = {
         'fingerprints': [sectionInfo.fingerprint],
         'pwd': sectionInfo.pwd,
         'ssrc': sectionInfo.source,
         'ssrc-groups': sectionInfo.sourceGroups || [],
         'ufrag': sectionInfo.ufrag
-    };
-    const paramsDataJson = JSON.stringify(payload);
-    const params = {
-        _: 'dataJSON',
-        data: paramsDataJson
     };
     return {
         params,
