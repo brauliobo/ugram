@@ -25,7 +25,7 @@ export {
 
 const log = logger('TG-E2E-CALL');
 
-export function createTelegramE2eManager(invoke, {createWorker} = {}) {
+export function createTelegramE2eManager(invoke) {
   const sessionsByCallId = new Map();
 
   function getSessionByCallId(callId) {
@@ -70,7 +70,7 @@ export function createTelegramE2eManager(invoke, {createWorker} = {}) {
     );
     const myUserIdNum = Number(requireTelegramRootScope('calls.e2e').myId);
     const selfUserId = BigInt(myUserIdNum);
-    const worker = createWorker ? createWorker() : new EncryptWorkerHost();
+    const worker = new EncryptWorkerHost();
 
     let currentCallId = callId;
     let currentRef = ref;
