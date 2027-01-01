@@ -1,6 +1,6 @@
 import {boot} from '../app';
 import {TelegramServer} from '../../telegramApi/server';
-import {addStory} from '../../telegramApi/world/others';
+import {addStory} from '../../telegramApi/world/extras';
 
 it('selects an own story in My Stories and deletes it using story permissions', async() => {
   const server = new TelegramServer();

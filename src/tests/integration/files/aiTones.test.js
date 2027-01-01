@@ -1,5 +1,5 @@
 import {chatWithBob, openChat} from '../chat';
-import {addAiTone, savedTonesFor} from '../../telegramApi/world/others';
+import {addAiTone, savedTonesFor} from '../../telegramApi/world/extras';
 
 it('saves a shared AI writing tone from its link preview and removes a saved tone', async() => {
   const {server, user, alice, bob} = await chatWithBob((world, alice, bob) => {

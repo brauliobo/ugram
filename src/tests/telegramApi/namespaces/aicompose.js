@@ -1,4 +1,4 @@
-import {extrasFor, savedTonesFor} from '../world/others';
+import {extrasFor, savedTonesFor} from '../world/extras';
 
 function findTone(world, input) {
   const tones = [...extrasFor(world).tones.values()];

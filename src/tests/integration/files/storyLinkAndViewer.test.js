@@ -1,5 +1,5 @@
 import {chatWithBob, openChat, peerUser} from '../chat';
-import {addStory} from '../../telegramApi/world/others';
+import {addStory} from '../../telegramApi/world/extras';
 
 it('opens a story viewer from a story link and fetches the story by id', async() => {
   const {server, user, bob} = await chatWithBob((world, alice, bob) => {

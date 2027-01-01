@@ -43,6 +43,7 @@ export default {
         }),
         ...(user.savedGifts?.length && {stargifts_count: user.savedGifts.length}),
         ...(user.disallowedGifts && {disallowed_gifts: {_: 'disallowedGiftsSettings', pFlags: user.disallowedGifts}}),
+        ...(user.starsPerMessage && {send_paid_messages_stars: user.starsPerMessage}),
         common_chats_count: 0,
         ...(user.botGroupAdminRights && {bot_group_admin_rights: user.botGroupAdminRights}),
         ...(user.botBroadcastAdminRights && {bot_broadcast_admin_rights: user.botBroadcastAdminRights}),
@@ -51,5 +52,15 @@ export default {
       chats: [],
       users: [world.userView(me, userId)]
     };
+  },
+
+  'users.getRequirementsToContact'({id}, {world, me, error}) {
+    return (id || []).map((input) => {
+      const user = world.users.get(userOf({world, me, error}, input));
+      if(user?.starsPerMessage) {
+        return {_: 'requirementToContactPaidMessages', stars_amount: user.starsPerMessage};
+      }
+      return {_: 'requirementToContactEmpty'};
+    });
   }
 };

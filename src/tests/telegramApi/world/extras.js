@@ -1,3 +1,5 @@
+import {setDialogFilter} from './chatlist';
+
 const worldExtras = new WeakMap();
 
 export function extrasFor(world) {
@@ -5,13 +7,12 @@ export function extrasFor(world) {
   if(!state) {
     state = {
       ringtonesByUser: new Map(),
-      notifySettingsByUser: new Map(),
+      wallPapersByUser: new Map(),
       tones: new Map(),
       savedTonesByUser: new Map(),
-      storiesByPeer: new Map(),
+      chatStoriesByPeer: new Map(),
       stickerSets: new Map(),
-      recentStickersByUser: new Map(),
-      filtersByUser: new Map()
+      recentStickersByUser: new Map()
     };
     worldExtras.set(world, state);
   }
@@ -74,6 +75,21 @@ export function savedTonesFor(world, userId) {
   return set;
 }
 
+export function peerStoriesList(world, peerId) {
+  if(peerId > 0) {
+    const account = world.account(peerId);
+    account.stories ??= [];
+    return account.stories;
+  }
+  const state = extrasFor(world);
+  let list = state.chatStoriesByPeer.get(peerId);
+  if(!list) {
+    list = [];
+    state.chatStoriesByPeer.set(peerId, list);
+  }
+  return list;
+}
+
 export function addStory(world, peerId, {
   id = 1,
   out = true,
@@ -82,12 +98,6 @@ export function addStory(world, peerId, {
   caption = 'Story text',
   expireDate = world.now + 86400
 } = {}) {
-  const state = extrasFor(world);
-  let map = state.storiesByPeer.get(peerId);
-  if(!map) {
-    map = new Map();
-    state.storiesByPeer.set(peerId, map);
-  }
   const photo = world.files.media.photo({width: 240, height: 320, thumb: true, stripped: true});
   const story = {
     _: 'storyItem',
@@ -106,7 +116,10 @@ export function addStory(world, peerId, {
       photo
     }
   };
-  map.set(id, story);
+  const list = peerStoriesList(world, peerId);
+  const idx = list.findIndex((item) => item.id === id);
+  if(idx !== -1) list[idx] = story;
+  else list.push(story);
   return story;
 }
 
@@ -154,21 +167,5 @@ export function recentStickersFor(world, userId) {
 }
 
 export function addDialogFilter(world, userId, {id = 2, title = 'Work'} = {}) {
-  const state = extrasFor(world);
-  let list = state.filtersByUser.get(userId);
-  if(!list) {
-    list = [{_: 'dialogFilterDefault'}];
-    state.filtersByUser.set(userId, list);
-  }
-  const filter = {
-    _: 'dialogFilter',
-    pFlags: {},
-    id,
-    title: {_: 'textWithEntities', text: title, entities: []},
-    pinned_peers: [],
-    include_peers: [],
-    exclude_peers: []
-  };
-  list.push(filter);
-  return filter;
+  return setDialogFilter(world, userId, id, {title}, {notify: false});
 }

@@ -1,6 +1,6 @@
 import {boot} from '../app';
 import {TelegramServer} from '../../telegramApi/server';
-import {addStickerSet} from '../../telegramApi/world/others';
+import {addStickerSet} from '../../telegramApi/world/extras';
 
 it('browses installed sticker sets in settings and previews one', async() => {
   const server = new TelegramServer();

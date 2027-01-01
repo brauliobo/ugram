@@ -1,5 +1,5 @@
 import {chatWithBob, openChat} from '../chat';
-import {addStickerSet, recentStickersFor} from '../../telegramApi/world/others';
+import {addStickerSet, recentStickersFor} from '../../telegramApi/world/extras';
 
 it('removes a recent sticker from the stickers panel', async() => {
   let stickerDoc;

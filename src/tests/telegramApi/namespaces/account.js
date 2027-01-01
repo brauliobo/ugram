@@ -1,6 +1,9 @@
 import {randomBytes} from 'node:crypto';
 import {checkPassword, passwordChallenge} from '../world/srp';
 import {getPeerTypeNotifySettings, globalPrivacy} from '../world/chatlist';
+import {extrasFor} from '../world/extras';
+import {mediaOf} from '../world/media';
+import {sniffImageDimensions} from '../world/mediaBytes';
 
 function defaultAuthorization(world, overrides = {}) {
   return {
@@ -163,5 +166,88 @@ export default {
       };
     });
     return {_: 'account.emojiStatuses', hash: 1, statuses};
+  },
+
+  'account.getReactionsNotifySettings'() {
+    return {
+      _: 'reactionsNotifySettings',
+      sound: {_: 'notificationSoundDefault'},
+      show_previews: true
+    };
+  },
+
+  'account.getContactSignUpNotification'() {
+    return false;
+  },
+
+  'account.getSavedRingtones'(_params, {world, me}) {
+    const list = extrasFor(world).ringtonesByUser.get(me) || [];
+    return {
+      _: 'account.savedRingtones',
+      hash: list.length,
+      ringtones: list.slice()
+    };
+  },
+
+  'account.saveRingtone'({id, unsave}, {world, me}) {
+    const state = extrasFor(world);
+    const list = state.ringtonesByUser.get(me) || [];
+    const docId = String(id?.id);
+    if(unsave) {
+      state.ringtonesByUser.set(me, list.filter((doc) => String(doc.id) !== docId));
+    } else {
+      const file = world.files.files.get(Number(docId))?.document;
+      if(file && !list.some((doc) => String(doc.id) === docId)) {
+        list.push(file);
+        state.ringtonesByUser.set(me, list);
+      }
+    }
+    return {_: 'account.savedRingtone'};
+  },
+
+  'account.getWallPapers'(_params, {world, me}) {
+    const list = extrasFor(world).wallPapersByUser.get(me) || [];
+    return {
+      _: 'account.wallPapers',
+      hash: '0',
+      wallpapers: list
+    };
+  },
+
+  'account.uploadWallPaper'({file, mime_type, settings}, {world, me, error}) {
+    const store = mediaOf(world);
+    const bytes = store.assembleUpload(me, file, error);
+    const dims = sniffImageDimensions(bytes) ?? {w: 160, h: 120};
+    const doc = store.registerDocument({
+      mimeType: mime_type || 'image/jpeg',
+      bytes,
+      width: dims.w,
+      height: dims.h,
+      thumb: true,
+      stripped: true,
+      attributes: [
+        {_: 'documentAttributeImageSize', w: dims.w, h: dims.h},
+        {_: 'documentAttributeFilename', file_name: file?.name || 'wallpaper.jpg'}
+      ]
+    });
+    const id = String(world.nextUid++);
+    const wallPaper = {
+      _: 'wallPaper',
+      pFlags: {creator: true},
+      id,
+      access_hash: String(Number(id) * 7919),
+      slug: `wp-${id}`,
+      document: doc,
+      settings: settings || {_: 'wallPaperSettings', pFlags: {}}
+    };
+    const state = extrasFor(world);
+    const list = state.wallPapersByUser.get(me) || [];
+    list.unshift(wallPaper);
+    state.wallPapersByUser.set(me, list);
+    return wallPaper;
+  },
+
+  'account.installWallPaper'() {
+    return true;
   }
 };

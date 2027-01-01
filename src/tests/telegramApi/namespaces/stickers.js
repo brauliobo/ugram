@@ -181,5 +181,17 @@ export default {
 
   'messages.getAttachMenuBots'() {
     return {_: 'attachMenuBots', hash: 0, bots: [], users: []};
+  },
+
+  'messages.getEmojiStatusGroups'() {
+    return {_: 'messages.emojiGroups', hash: 0, groups: []};
+  },
+
+  'messages.getEmojiProfilePhotoGroups'() {
+    return {_: 'messages.emojiGroups', hash: 0, groups: []};
+  },
+
+  'messages.getMyStickers'() {
+    return {_: 'messages.myStickers', count: 0, sets: []};
   }
 };

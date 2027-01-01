@@ -1,5 +1,5 @@
 import {chatWithBob} from '../chat';
-import {addDialogFilter} from '../../telegramApi/world/others';
+import {addDialogFilter} from '../../telegramApi/world/extras';
 
 it('adds a chat to a folder from the dialog context menu resolving peers server-side', async() => {
   const {server, user, bob} = await chatWithBob((world, alice) => {

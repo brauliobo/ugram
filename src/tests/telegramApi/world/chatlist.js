@@ -102,7 +102,11 @@ export function setNotifySettings(world, userId, peer, settings, {notify = true}
     pFlags: {},
     ...(settings.show_previews !== undefined && {show_previews: settings.show_previews}),
     ...(settings.silent !== undefined && {silent: settings.silent}),
-    ...(settings.mute_until !== undefined && {mute_until: settings.mute_until})
+    ...(settings.mute_until !== undefined && {mute_until: settings.mute_until}),
+    ...(settings.sound !== undefined && {sound: settings.sound}),
+    ...(settings.stories_muted !== undefined && {stories_muted: settings.stories_muted}),
+    ...(settings.stories_hide_sender !== undefined && {stories_hide_sender: settings.stories_hide_sender}),
+    ...(settings.stories_sound !== undefined && {stories_sound: settings.stories_sound})
   };
   if(typeof peer === 'string') {
     const account = world.account(userId);

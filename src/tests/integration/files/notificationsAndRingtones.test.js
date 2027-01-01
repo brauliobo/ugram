@@ -1,6 +1,6 @@
 import {boot} from '../app';
 import {TelegramServer} from '../../telegramApi/server';
-import {addRingtone} from '../../telegramApi/world/others';
+import {addRingtone} from '../../telegramApi/world/extras';
 
 it('updates story notification settings optimistically and deletes a saved ringtone', async() => {
   const server = new TelegramServer();
