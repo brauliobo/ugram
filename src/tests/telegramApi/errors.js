@@ -1,3 +1,4 @@
+import {CALL_ERRORS} from './errorsCalls';
 import {GROUP_ERRORS} from './errorsGroups';
 
 /**
@@ -25,6 +26,7 @@ const UNIVERSAL_ERROR_PATTERNS = [
 ];
 
 const METHOD_ERRORS = {
+  ...CALL_ERRORS,
   ...GROUP_ERRORS,
   'auth.sendCode': {
     PHONE_NUMBER_INVALID: 400,

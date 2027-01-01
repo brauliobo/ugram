@@ -62,8 +62,15 @@ export function groupView(world, viewerId, chat, view) {
   }
 
   const admin = adminRights(chat, viewerId);
+  const callActive = !!(chat.call && !chat.call.discarded);
+  const callNotEmpty = !!(callActive && chat.call.participants?.size);
   return {
     ...view,
+    pFlags: {
+      ...view.pFlags,
+      ...(callActive && {call_active: true}),
+      ...(callNotEmpty && {call_not_empty: true})
+    },
     photo: chatPhotoView(chat.photo),
     ...(admin && {admin_rights: admin}),
     ...(chat.kind !== 'channel' && {default_banned_rights: chat.defaultRights}),
@@ -98,7 +105,9 @@ export function fullFields(chat, viewerId) {
     about: chat.about,
     notify_settings: {_: 'peerNotifySettings', pFlags: {}},
     ...(chat.photo && {chat_photo: chat.photo}),
-    ...(invite && {exported_invite: invite.view()})
+    ...(invite && {exported_invite: invite.view()}),
+    ...(chat.call && !chat.call.discarded && {call: chat.call.inputFor(viewerId)}),
+    ...(chat.defaultJoinAs?.get(viewerId) && {groupcall_default_join_as: chat.defaultJoinAs.get(viewerId)})
   };
   if(chat.kind === 'group') {
     return {_: 'chatFull', pFlags: {...(viewerId === chat.creatorId && {can_set_username: true})}, ...common, participants: chatParticipants(chat)};
