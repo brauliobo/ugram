@@ -1,6 +1,5 @@
 <script setup>import {computed, onBeforeUnmount, reactive, ref, shallowRef} from 'vue';
 import {SETTINGS_INIT} from '@config/state';
-import convertKeyToInputKey from '@helpers/string/convertKeyToInputKey';
 import IS_NOTIFICATION_SUPPORTED from '@environment/notificationSupport';
 import {getIconContent} from '@components/icon';
 import {toastNew} from '@components/toast';
@@ -8,8 +7,9 @@ import uiNotificationsManager from '@lib/uiNotificationsManager';
 import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter, subscribeToRootScopeEvent} from '@/vue/adapters';
 import NotificationRingtonesSection from '@components/vueTabs/NotificationRingtonesSection.vue';
 import Select from '@/vue/common/inputs/Select.vue';
-import {applyNotificationDraft, applyNotificationSound, applyReactionsDraft, applyStoriesDraft, createInputNotifyPeer, createNotificationDraft, createStoriesDraft, getNotificationSound, hasNotificationDraftChanged, isNotificationInputKey, isSameNotificationSound, NOTIFICATION_INPUT_KEYS, NOTIFICATION_SECTIONS, reactionNotificationsFromValue} from '@components/vueTabs/notificationsSettingsModel';
+import {applyNotificationDraft, applyNotificationSound, applyReactionsDraft, applyStoriesDraft, createInputNotifyPeer, createNotificationDraft, createStoriesDraft, getNotificationSound, hasNotificationDraftChanged, isNotificationScope, isSameNotificationSound, NOTIFICATION_SCOPES, NOTIFICATION_SECTIONS, reactionNotificationsFromValue} from '@components/vueTabs/notificationsSettingsModel';
 import backend, {BACKEND_EVENTS} from '@backend';
+import {NotifyScopeKind} from '@backend/model';
 const props = defineProps({
     tab: {type: Object, required: true}
 });
@@ -22,19 +22,19 @@ const languageVersion = ref(0);
 const permission = ref(IS_NOTIFICATION_SUPPORTED ? Notification.permission : 'denied');
 const notifySettings = shallowRef({});
 const notifyDrafts = reactive({
-    inputNotifyUsers: {enabled: true, showPreviews: true},
-    inputNotifyChats: {enabled: true, showPreviews: true},
-    inputNotifyBroadcasts: {enabled: true, showPreviews: true}
+    [NotifyScopeKind.USERS]: {enabled: true, showPreviews: true},
+    [NotifyScopeKind.CHATS]: {enabled: true, showPreviews: true},
+    [NotifyScopeKind.BROADCASTS]: {enabled: true, showPreviews: true}
 });
 const notifyLoaded = reactive({
-    inputNotifyUsers: false,
-    inputNotifyChats: false,
-    inputNotifyBroadcasts: false
+    [NotifyScopeKind.USERS]: false,
+    [NotifyScopeKind.CHATS]: false,
+    [NotifyScopeKind.BROADCASTS]: false
 });
 const notifyLoadTokens = {
-    inputNotifyUsers: 0,
-    inputNotifyChats: 0,
-    inputNotifyBroadcasts: 0
+    [NotifyScopeKind.USERS]: 0,
+    [NotifyScopeKind.CHATS]: 0,
+    [NotifyScopeKind.BROADCASTS]: 0
 };
 const storiesSettings = ref();
 const storiesDraft = reactive({
@@ -62,7 +62,7 @@ const isRTL = computed(() => {
     return i18nAdapter.getSnapshot().isRTL;
 });
 const notificationsGranted = computed(() => permission.value === 'granted');
-const notificationsReady = computed(() => NOTIFICATION_INPUT_KEYS.every((inputKey) => notifyLoaded[inputKey]) &&
+const notificationsReady = computed(() => NOTIFICATION_SCOPES.every((scope) => notifyLoaded[scope]) &&
     storiesLoaded.value &&
     reactionsLoaded.value &&
     contactLoaded.value);
@@ -83,8 +83,8 @@ function setNotificationSetting(key, value) {
     }
     updateSetting(['notifications', key], value);
 }
-function setNotifyDraft(inputKey, key, value) {
-    notifyDrafts[inputKey][key] = value;
+function setNotifyDraft(scope, key, value) {
+    notifyDrafts[scope][key] = value;
 }
 function setVolume(event) {
     const input = event.currentTarget;
@@ -97,17 +97,17 @@ function setVolume(event) {
 function testSound() {
     uiNotificationsManager.testSound(settings.value.notifications.volume);
 }
-function handleSelectNotifySound({inputKey, sound}) {
-    if(!isNotificationInputKey(inputKey))
+function handleSelectNotifySound({scope, sound}) {
+    if(!isNotificationScope(scope))
         return;
-    const currentSettings = notifySettings.value[inputKey] || backend.model.notification.toPeerNotifySettings();
+    const currentSettings = notifySettings.value[scope] || backend.model.notification.toPeerNotifySettings();
     if(isSameNotificationSound(getNotificationSound(currentSettings), sound))
         return;
     const nextSettings = applyNotificationSound(currentSettings, sound);
     notifySettings.value = Object.assign(Object.assign({}, notifySettings.value), {
-        [inputKey]: backend.model.notification.toPeerNotifySettings(nextSettings)
+        [scope]: backend.model.notification.toPeerNotifySettings(nextSettings)
     });
-    void backend.account.updateNotifySettings(createInputNotifyPeer(inputKey), nextSettings);
+    void backend.account.updateNotifySettings(createInputNotifyPeer(scope), nextSettings);
 }
 function handleNotificationRowClick(event) {
     if(notificationsGranted.value)
@@ -134,38 +134,38 @@ async function requestNotificationPermission() {
         toastNew({langPackKey: 'Notifications.Restricted'});
     }
 }
-async function syncNotifyDraft(inputKey, settingsValue) {
-    const token = ++notifyLoadTokens[inputKey];
+async function syncNotifyDraft(scope, settingsValue) {
+    const token = ++notifyLoadTokens[scope];
     const muted = await backend.account.isMuted(settingsValue);
-    if(lifecycle.disposed || token !== notifyLoadTokens[inputKey])
+    if(lifecycle.disposed || token !== notifyLoadTokens[scope])
         return;
-    notifyDrafts[inputKey] = createNotificationDraft(settingsValue, muted);
-    notifyLoaded[inputKey] = true;
+    notifyDrafts[scope] = createNotificationDraft(settingsValue, muted);
+    notifyLoaded[scope] = true;
 }
-async function loadNotifySettings(inputKey) {
-    const settingsValue = await backend.account.getNotifySettings(createInputNotifyPeer(inputKey));
+async function loadNotifySettings(scope) {
+    const settingsValue = await backend.account.getNotifySettings(createInputNotifyPeer(scope));
     if(lifecycle.disposed)
         return;
-    if(!notifySettings.value[inputKey]) {
-        notifySettings.value = Object.assign(Object.assign({}, notifySettings.value), {[inputKey]: settingsValue});
+    if(!notifySettings.value[scope]) {
+        notifySettings.value = Object.assign(Object.assign({}, notifySettings.value), {[scope]: settingsValue});
     }
-    if(inputKey === 'inputNotifyUsers' && !storiesSettings.value) {
+    if(scope === NotifyScopeKind.USERS && !storiesSettings.value) {
         storiesSettings.value = settingsValue;
         Object.assign(storiesDraft, createStoriesDraft(settingsValue));
         storiesLoaded.value = true;
     }
-    await syncNotifyDraft(inputKey, notifySettings.value[inputKey] || settingsValue);
+    await syncNotifyDraft(scope, notifySettings.value[scope] || settingsValue);
 }
-async function saveNotifySettings(inputKey) {
-    const settingsValue = notifySettings.value[inputKey];
-    if(!settingsValue || !notifyLoaded[inputKey])
+async function saveNotifySettings(scope) {
+    const settingsValue = notifySettings.value[scope];
+    if(!settingsValue || !notifyLoaded[scope])
         return;
     const muted = await backend.account.isMuted(settingsValue);
-    if(!hasNotificationDraftChanged(settingsValue, notifyDrafts[inputKey], muted))
+    if(!hasNotificationDraftChanged(settingsValue, notifyDrafts[scope], muted))
         return;
-    const nextSettings = applyNotificationDraft(settingsValue, notifyDrafts[inputKey]);
-    notifySettings.value = Object.assign(Object.assign({}, notifySettings.value), {[inputKey]: backend.model.notification.toPeerNotifySettings(nextSettings)});
-    void backend.account.updateNotifySettings(createInputNotifyPeer(inputKey), nextSettings);
+    const nextSettings = applyNotificationDraft(settingsValue, notifyDrafts[scope]);
+    notifySettings.value = Object.assign(Object.assign({}, notifySettings.value), {[scope]: backend.model.notification.toPeerNotifySettings(nextSettings)});
+    void backend.account.updateNotifySettings(createInputNotifyPeer(scope), nextSettings);
 }
 function syncStoriesDraft(settingsValue) {
     storiesSettings.value = settingsValue;
@@ -184,8 +184,8 @@ function saveStoriesSettings() {
         return;
     }
     storiesSettings.value = backend.model.notification.toPeerNotifySettings(nextSettings);
-    void backend.account.updateNotifySettings(createInputNotifyPeer('inputNotifyUsers'), nextSettings);
-    void backend.account.generateLocalNotifySettingsUpdate(createInputNotifyPeer('inputNotifyUsers'), nextSettings);
+    void backend.account.updateNotifySettings(createInputNotifyPeer(NotifyScopeKind.USERS), nextSettings);
+    void backend.account.generateLocalNotifySettingsUpdate(createInputNotifyPeer(NotifyScopeKind.USERS), nextSettings);
 }
 function setStoriesSetting(key, value) {
     storiesDraft[key] = value;
@@ -248,23 +248,23 @@ function saveContactSetting() {
     }
 }
 subscribeToRootScopeEvent(BACKEND_EVENTS.NOTIFY_SETTINGS, (update) => {
-    const inputKey = backend.model.notification.notifyPeerInputKey(update.peer);
-    if(!isNotificationInputKey(inputKey))
+    const scope = backend.model.notification.notifyScopeKind(update.peer);
+    if(!isNotificationScope(scope))
         return;
     const settingsValue = backend.model.notification.notifySettings(update);
-    notifySettings.value = Object.assign(Object.assign({}, notifySettings.value), {[inputKey]: settingsValue});
-    void syncNotifyDraft(inputKey, settingsValue);
-    if(inputKey === 'inputNotifyUsers')
+    notifySettings.value = Object.assign(Object.assign({}, notifySettings.value), {[scope]: settingsValue});
+    void syncNotifyDraft(scope, settingsValue);
+    if(scope === NotifyScopeKind.USERS)
         syncStoriesDraft(settingsValue);
 }, lifecycle);
 void Promise.all([
-    ...NOTIFICATION_INPUT_KEYS.map((inputKey) => loadNotifySettings(inputKey)),
+    ...NOTIFICATION_SCOPES.map((scope) => loadNotifySettings(scope)),
     loadReactionsSettings(),
     loadContactSetting()
 ]);
 onBeforeUnmount(() => {
-    NOTIFICATION_INPUT_KEYS.forEach((inputKey) => {
-        void saveNotifySettings(inputKey);
+    NOTIFICATION_SCOPES.forEach((scope) => {
+        void saveNotifySettings(scope);
     });
     saveContactSetting();
     props.tab.setConfirmationGuard();
@@ -350,8 +350,8 @@ div.notifications-settings(data-testid="notifications-settings" :dir="isRTL ? 'r
                   .checkbox-toggle
                     .checkbox-toggle-circle
 
-  template(v-for="section in NOTIFICATION_SECTIONS" :key="section.inputKey")
-    .sidebar-left-section-container(:data-testid="'notifications-' + section.inputKey")
+  template(v-for="section in NOTIFICATION_SECTIONS" :key="section.scope")
+    .sidebar-left-section-container(:data-testid="'notifications-' + section.scope")
       .sidebar-left
         .sidebar-left-section
           .sidebar-left-section-content
@@ -361,7 +361,7 @@ div.notifications-settings(data-testid="notifications-settings" :dir="isRTL ? 'r
                 .row-title {{ t(section.typeText) }}
                 .row-title.row-title-right
                   label.checkbox-field.checkbox-field-toggle
-                    input.checkbox-field-input(type="checkbox" :data-testid="'notifications-' + section.inputKey + '-enabled'" :checked="notifyDrafts[section.inputKey].enabled" :aria-label="t(section.typeText)" @change="setNotifyDraft(section.inputKey, 'enabled', getChecked($event))")
+                    input.checkbox-field-input(type="checkbox" :data-testid="'notifications-' + section.scope + '-enabled'" :checked="notifyDrafts[section.scope].enabled" :aria-label="t(section.typeText)" @change="setNotifyDraft(section.scope, 'enabled', getChecked($event))")
                     .checkbox-toggle
                       .checkbox-toggle-circle
             label.row.no-subtitle.row-clickable.hover-effect
@@ -369,7 +369,7 @@ div.notifications-settings(data-testid="notifications-settings" :dir="isRTL ? 'r
                 .row-title {{ t('MessagePreview') }}
                 .row-title.row-title-right
                   label.checkbox-field.checkbox-field-toggle
-                    input.checkbox-field-input(type="checkbox" :data-testid="'notifications-' + section.inputKey + '-preview'" :checked="notifyDrafts[section.inputKey].showPreviews" :aria-label="t('MessagePreview')" @change="setNotifyDraft(section.inputKey, 'showPreviews', getChecked($event))")
+                    input.checkbox-field-input(type="checkbox" :data-testid="'notifications-' + section.scope + '-preview'" :checked="notifyDrafts[section.scope].showPreviews" :aria-label="t('MessagePreview')" @change="setNotifyDraft(section.scope, 'showPreviews', getChecked($event))")
                     .checkbox-toggle
                       .checkbox-toggle-circle
 

@@ -4,32 +4,27 @@ import {NotificationSoundKind, NotifyScopeKind} from '@backend/model';
 import {MUTE_UNTIL} from '@backend/constants';
 export const NOTIFICATION_SECTIONS = [
     {
-        inputKey: 'inputNotifyUsers',
+        scope: NotifyScopeKind.USERS,
         name: 'NotificationsPrivateChats',
         typeText: 'NotificationsForPrivateChats'
     },
     {
-        inputKey: 'inputNotifyChats',
+        scope: NotifyScopeKind.CHATS,
         name: 'NotificationsGroups',
         typeText: 'NotificationsForGroups'
     },
     {
-        inputKey: 'inputNotifyBroadcasts',
+        scope: NotifyScopeKind.BROADCASTS,
         name: 'NotificationsChannels',
         typeText: 'NotificationsForChannels'
     }
 ];
-export const NOTIFICATION_INPUT_KEYS = NOTIFICATION_SECTIONS.map(({ inputKey }) => inputKey);
-const NOTIFY_SCOPE_BY_KEY = {
-    inputNotifyUsers: NotifyScopeKind.USERS,
-    inputNotifyChats: NotifyScopeKind.CHATS,
-    inputNotifyBroadcasts: NotifyScopeKind.BROADCASTS
-};
-export function createInputNotifyPeer(inputKey) {
-    return backend.model.input.notifyScope(NOTIFY_SCOPE_BY_KEY[inputKey]);
+export const NOTIFICATION_SCOPES = NOTIFICATION_SECTIONS.map(({scope}) => scope);
+export function createInputNotifyPeer(scope) {
+    return backend.model.input.notifyScope(scope);
 }
-export function isNotificationInputKey(value) {
-    return NOTIFICATION_INPUT_KEYS.includes(value);
+export function isNotificationScope(value) {
+    return NOTIFICATION_SCOPES.includes(value);
 }
 export function createNotificationDraft(settings, muted) {
     return {

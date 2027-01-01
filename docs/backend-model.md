@@ -889,7 +889,7 @@ What the interface reads from an entity by meaning. A value is undefined and a l
 | `connectedBot.rights.pFlags.<flag>` | `backend.model.peer.hasBusinessBotRight` | `boolean` |
 | `message.action._` human label | `backend.model.message.serviceActionLabel` | `string` |
 | `convertKeyToInputKey(privacyKey._)` | `backend.model.privacy.privacyKeyInputName` | `string` |
-| `convertKeyToInputKey(notifyPeer._)` | `backend.model.notification.notifyPeerInputKey` | `string` |
+| `notifyUsers` / `notifyChats` / `notifyBroadcasts` | `backend.model.notification.notifyScopeKind` | `NotifyScopeKind \| undefined` |
 | `userEmpty`, `chatEmpty`, `chatForbidden`, `channelForbidden`, `pFlags.deleted` | `backend.model.peer.isUnavailable` | `boolean` |
 | `getLinkedCommunityId(peer)` | `backend.model.peer.linkedCommunityId` | `ChatId \| undefined` |
 | `getCommunityLinkedPeerKind(peer, linked, dialog)` | `backend.model.peer.communityLinkedPeerKind` | `string` |

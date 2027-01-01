@@ -31,7 +31,7 @@ const i18nAdapter = createI18nAdapter();
 
 const lifecycle = createAdapterLifecycle();
 const languageVersion = ref(0);
-const activeScope = ref(NOTIFICATION_SECTIONS[0].inputKey);
+const activeScope = ref(NOTIFICATION_SECTIONS[0].scope);
 const fileInputRef = ref();
 const snapshot = ref({
   ringtones: [],
@@ -92,8 +92,8 @@ const errorText = computed(() => {
   return 'Could not upload notification sound.';
 });
 
-function selectScope(inputKey) {
-  activeScope.value = inputKey;
+function selectScope(scope) {
+  activeScope.value = scope;
 }
 
 function selectBuiltIn(key) {
@@ -102,7 +102,7 @@ function selectBuiltIn(key) {
     uiNotificationsManager.testSound(props.volume);
   }
   emit('select-sound', {
-    inputKey: activeScope.value,
+    scope: activeScope.value,
     sound: keyToSound(key)
   });
 }
@@ -110,7 +110,7 @@ function selectBuiltIn(key) {
 function selectRingtone(doc) {
   const key = `ringtone:${String(doc.id)}`;
   emit('select-sound', {
-    inputKey: activeScope.value,
+    scope: activeScope.value,
     sound: keyToSound(key)
   });
   void controller?.previewRingtone(doc, props.volume);
@@ -126,7 +126,7 @@ async function removeRingtone(doc) {
   const removed = await controller.removeRingtone(doc);
   if(removed && currentScopeSoundKey.value === docKey) {
     emit('select-sound', {
-      inputKey: activeScope.value,
+      scope: activeScope.value,
       sound: keyToSound('default')
     });
   }
@@ -188,13 +188,13 @@ onBeforeUnmount(() => {
         .ringtones-scopes(role="tablist" aria-label="Notification sound scope")
           button.ringtones-scope-tab(
             v-for="section in NOTIFICATION_SECTIONS"
-            :key="section.inputKey"
+            :key="section.scope"
             type="button"
             role="tab"
-            :data-testid="'ringtones-scope-' + section.inputKey"
-            :aria-selected="activeScope === section.inputKey"
-            :class="{'is-active': activeScope === section.inputKey}"
-            @click="selectScope(section.inputKey)"
+            :data-testid="'ringtones-scope-' + section.scope"
+            :aria-selected="activeScope === section.scope"
+            :class="{'is-active': activeScope === section.scope}"
+            @click="selectScope(section.scope)"
           ) {{ t(section.name) }}
 
         .ringtones-list(role="radiogroup" :aria-label="t('Notifications.Sound')")

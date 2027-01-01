@@ -1,6 +1,12 @@
 import {NotificationSoundKind} from '@backend/model/kinds.js';
-import convertKeyToInputKey from '@helpers/string/convertKeyToInputKey';
+import {NotifyScopeKind} from '@backend/model/input.js';
 import isMutedUtil from '@appManagers/utils/notify/isMuted';
+
+export const NOTIFY_PEER_SCOPE_MAP = Object.freeze({
+  notifyUsers: NotifyScopeKind.USERS,
+  notifyChats: NotifyScopeKind.CHATS,
+  notifyBroadcasts: NotifyScopeKind.BROADCASTS
+});
 
 const SOUND_KIND_MAP = Object.freeze({
   notificationSoundDefault: NotificationSoundKind.DEFAULT,
@@ -51,7 +57,7 @@ export default Object.freeze({
     }
     return next;
   },
-  notifyPeerInputKey: (peer) => (peer?._ ? convertKeyToInputKey(peer._) : ''),
+  notifyScopeKind: (peer) => (peer?._ ? NOTIFY_PEER_SCOPE_MAP[peer._] : undefined),
   notifySettings: (update) => update?.notify_settings,
   mutedUntil: (settings) => settings?.mute_until,
   details: (settings) => settings && {

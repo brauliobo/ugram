@@ -857,7 +857,7 @@ export const MODEL_SIGNATURES = {
     createReactionsNotifySettings: [],
     toPeerNotifySettings: ['notifySettings?'],
     toInputNotifySettings: ['notifySettings?'],
-    notifyPeerInputKey: ['notifyPeer?'],
+    notifyScopeKind: ['notifyPeer?'],
     notifySettings: ['notifySettingsUpdate?'],
     mutedUntil: ['notifySettings?'],
     details: ['notifySettings?'],

@@ -29,7 +29,7 @@ export const CORE_MODEL = {
   entity: ['kind', 'create', 'createTextWithEntities', 'isInPassMap', 'expandBlockquotes', 'mentionPeerId'],
   auth: ['stateKind', 'createState'],
   notification: [
-    'isMuted', 'isNotifyPeer', 'toPeerNotifySettings', 'toInputNotifySettings', 'notifyPeerInputKey', 'mutedUntil',
+    'isMuted', 'isNotifyPeer', 'toPeerNotifySettings', 'toInputNotifySettings', 'notifyScopeKind', 'mutedUntil',
     'notifySettings'
   ],
   input: [

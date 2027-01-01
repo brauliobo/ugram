@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest';
 import telegramModel from './index.js';
-import {ChatReactionsKind, ChatRight, NotificationSoundKind, ParticipantsFilterKind} from '@backend/model';
+import {ChatReactionsKind, ChatRight, NotificationSoundKind, NotifyScopeKind, ParticipantsFilterKind} from '@backend/model';
 
 describe('telegram model (W5a additions)', () => {
   it('reads and updates globalPrivacySettings immutably with exact pFlags', () => {
@@ -128,7 +128,8 @@ describe('telegram model (W5a additions)', () => {
       _: 'notificationSoundRingtone',
       id: '7'
     });
-    expect(telegramModel.notification.notifyPeerInputKey({_: 'notifyUsers'})).toBe('inputNotifyUsers');
+    expect(telegramModel.notification.notifyScopeKind({_: 'notifyUsers'})).toBe(NotifyScopeKind.USERS);
+    expect(telegramModel.notification.notifyScopeKind({_: 'notifyPeer'})).toBeUndefined();
     expect(telegramModel.wallpaper.createColorWallPaper('#112233').settings.background_color).toBe(0x112233);
     expect(telegramModel.message.serviceActionLabel({action: {_: 'messageActionPinMessage'}})).toBe('PinMessage');
   });

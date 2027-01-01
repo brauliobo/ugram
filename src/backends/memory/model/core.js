@@ -23,7 +23,7 @@ import {
   SEND_CHAT_RIGHTS,
   TypingActionKind
 } from '@backend/model/kinds.js';
-import {ReplyTargetKind, SearchFilterKind} from '@backend/model/input.js';
+import {NotifyScopeKind, ReplyTargetKind, SearchFilterKind} from '@backend/model/input.js';
 import {
   MEMORY_ENTITY_TYPES,
   deepFreeze,
@@ -318,10 +318,12 @@ export const memoryAuthModel = Object.freeze({
   createState: (kind, fields) => deepFreeze({entityType: MEMORY_ENTITY_TYPES.AUTH_STATE, kind, ...fields})
 });
 
+const VALID_NOTIFY_SCOPES = new Set(Object.values(NotifyScopeKind));
+
 export const memoryNotificationModel = Object.freeze({
   isMuted: (settingsOrDialog) => Boolean(settingsOrDialog?.notifyMuted),
   isNotifyPeer: (target) => target?.scope === 'peer',
-  notifyPeerInputKey: (target) => target?.scope || '',
+  notifyScopeKind: (target) => (VALID_NOTIFY_SCOPES.has(target?.scope) ? target.scope : undefined),
   notifySettings: (update) => update?.notifySettings,
   mutedUntil: () => undefined,
   toPeerNotifySettings: (settings) => entity(MEMORY_ENTITY_TYPES.NOTIFY_SETTINGS, settings),
