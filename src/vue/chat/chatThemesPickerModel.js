@@ -2,7 +2,7 @@ import {blendWallpaperForTinted} from '@config/themePresets';
 import backend from '@backend';
 import {BaseThemeKind} from '@backend/model';
 
-export const AVAILABLE_BASE_THEMES = new Set([
+const AVAILABLE_BASE_THEMES = new Set([
   BaseThemeKind.CLASSIC,
   BaseThemeKind.NIGHT,
   BaseThemeKind.DAY,
@@ -12,7 +12,7 @@ export const AVAILABLE_BASE_THEMES = new Set([
 // Keep the preview theme name aligned with the base-theme entry that is passed to
 // themeController.applyTheme. The controller uses the same normal theme path as
 // the rest of the app, but scoped to each tile's own container.
-export const BASE_THEME_TO_THEME_NAME = {
+const BASE_THEME_TO_THEME_NAME = {
   [BaseThemeKind.CLASSIC]: 'day',
   [BaseThemeKind.NIGHT]: 'night',
   [BaseThemeKind.DAY]: 'light',
