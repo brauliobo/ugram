@@ -1,5 +1,5 @@
 import mediaSizes, {ScreenSize} from '@helpers/mediaSizes';
-import {setReservedStars} from '@stores/stars';
+import {prefetchStars, setReservedStars} from '@stores/stars';
 import PopupElement from '@components/popups';
 import PopupStars from '@components/popups/stars';
 import {
@@ -46,6 +46,13 @@ export const actionMethods = {
     const isPaidReaction = backend.model.reaction.isPaid(options.reaction);
     const count = options.count ?? 1;
     if(isPaidReaction) {
+      const middleware = this.middlewareHelper.get();
+      if(this.stars() === undefined) {
+        await prefetchStars(middleware);
+      }
+      if(!middleware()) {
+        return;
+      }
       const key = getPendingPaidReactionKey(options.message);
       let pending = PENDING_PAID_REACTIONS.get(key);
       const hadPending = !!pending;
@@ -95,7 +102,10 @@ export const actionMethods = {
       pending.sendTimeout = window.setTimeout(() => {
         const pendingCount = pending.count();
         pending.abortController.abort(PENDING_PAID_REACTION_SENT_ABORT_REASON);
-        void backend.reactions.sendReaction({...options, count: pendingCount});
+        void backend.reactions.sendReaction({...options, count: pendingCount}).catch(() => {
+          setReservedStars((reservedStars) => Math.max(0, reservedStars - pendingCount));
+          this.showReactionsPreview(options.message, []);
+        });
       }, SEND_PAID_WITH_STARS_DELAY);
       setReservedStars((reservedStars) => reservedStars + count);
       if(!hadPending) {

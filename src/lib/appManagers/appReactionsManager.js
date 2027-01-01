@@ -480,6 +480,7 @@ export class AppReactionsManager extends AppManager {
         const canSeeList = ((_d = (_c = message.reactions) === null || _c === void 0 ? void 0 : _c.pFlags) === null || _d === void 0 ? void 0 : _d.can_see_list) ||
             !this.appPeersManager.isBroadcast(message.peerId) ||
             message.peerId.isUser();
+        const prevReactions = message.reactions ? copy(message.reactions) : undefined;
         const baseReactions = message.reactions || {
             _: 'messageReactions',
             results: [],
@@ -680,14 +681,22 @@ export class AppReactionsManager extends AppManager {
             const randomPart = Math.floor(Math.random() * Math.pow(2, 32));
             const uniqueId = bigInt(currentTime).shiftLeft(32).or(randomPart);
             const randomId = uniqueId.toString();
-            this.apiManager.invokeApi('messages.sendPaidReaction', {
+            return this.apiManager.invokeApi('messages.sendPaidReaction', {
                 count,
                 msg_id: msgId,
                 peer: this.appPeersManager.getInputPeerById(peerId),
                 random_id: randomId,
                 private: this.peerIdToPaidReactionPrivacy(sendAsPeerId)
-            }).then(onUpdates);
-            return;
+            }).then(onUpdates, (err) => {
+                this.apiUpdatesManager.processLocalUpdate({
+                    _: 'updateMessageReactions',
+                    peer: message.peer_id,
+                    msg_id: message.id,
+                    reactions: prevReactions || {_: 'messageReactions', pFlags: {}, results: []},
+                    local: true
+                });
+                throw err;
+            });
         }
         const promiseKey = [peerId, mid].join('-');
         const promise = this.apiManager.invokeApi('messages.sendReaction', {
