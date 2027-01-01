@@ -18,10 +18,22 @@ test('Alice answers Bob, they mute themselves, and Bob hangs up', async() => {
 
   await press(user, 'Mute');
   await user.see(`${CALL} .call-button-text`, 'Unmute');
-  await peerConnections.at(-1).channels[0].sent.next((data) => JSON.parse(data).muted === true);
+  const {sent} = peerConnections.at(-1).channels[0];
+  await sent.next((data) => JSON.parse(data).muted === true);
+
+  await user.click(`${CALL} button[aria-label="Close"]`);
+  await user.gone(CALL);
+  await user.see('.topbar-call-title', 'Bob');
+  await user.see('.topbar-call-status', '00:0');
+  await user.click('.topbar-call-mic-btn[aria-label="Unmute"]');
+  await user.see('.topbar-call-mic-btn[aria-label="Mute"]');
+  expect(JSON.parse(sent.items.at(-1)).muted).toBe(false);
+  await user.click('.topbar-call-title');
+  await user.see(`${CALL} .call-button-text`, 'Mute');
 
   bobPhone.hangUp({duration: 65});
   await user.gone(CALL);
+  await user.see('.pinned-call.hide');
   const {params} = await server.request('phone.saveCallDebug');
   expect(JSON.parse(params.debug.data).call).toBe(bobPhone.call.id);
 
