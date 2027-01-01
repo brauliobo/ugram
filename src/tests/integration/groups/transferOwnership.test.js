@@ -26,7 +26,7 @@ it('keeps the owner in the group until a permitted transfer succeeds with the ri
   expect(document.querySelector('[data-testid="password-popup-confirm"]').disabled).toBe(true);
   refresh.release();
   await user.see('[data-testid="password-popup"]', 'Incorrect password');
-  for(const error of ['PASSWORD_TOO_FRESH_60', 'SESSION_TOO_FRESH_60']) {
+  for(const error of ['PASSWORD_MISSING', 'PASSWORD_TOO_FRESH_60', 'SESSION_TOO_FRESH_60']) {
     server.failNext('messages.editChatCreator', error);
     await submit('four horses');
     await user.see('[data-testid="password-popup"]', 'An error occurred');
