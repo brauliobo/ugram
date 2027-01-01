@@ -1,7 +1,7 @@
 import {albumMessageIds} from '@/ui/messages/album';
 import EventListenerBase from '@helpers/eventListenerBase';
 import {logger, LogTypes} from '@lib/logger';
-import appSidebarRight, {RIGHT_COLUMN_ACTIVE_CLASSNAME} from '@components/sidebarRight';
+import appSidebarRight from '@components/sidebarRight';
 import {applyProfileElements} from '@components/sidebarRight/tabs/sharedMediaTab';
 import {splitFullMid} from '@components/chat/bubbles/shared';
 import {AppPrivateSearchTab} from '@components/solidJsTabs/tabs';
@@ -412,39 +412,34 @@ export default class Chat extends EventListenerBase {
       appSidebarRight.replaceSharedMediaTab(sharedMediaTab);
       this.sharedMediaTabs.filter((tab) => tab !== sharedMediaTab).forEach((tab) => this.destroySharedMediaTab(tab));
       this.deferredSidebarHydrateCleanup?.();
-      let hydrated = false;
-      let timer;
+      const isCurrent = () => this.sharedMediaTab === sharedMediaTab && !this.destroyPromise;
       const cleanup = () => {
-        clearTimeout(timer);
-        timer = undefined;
         uiEvents.removeEventListener(UI_EVENTS.RIGHT_SIDEBAR_TOGGLE, onSidebarToggle);
+        this.appImManager.removeEventListener('peer_changed', onPeerChanged);
         if(this.deferredSidebarHydrateCleanup === cleanup) {
           this.deferredSidebarHydrateCleanup = undefined;
         }
       };
       const hydrate = () => {
-        if(hydrated) {
-          return;
-        }
-        hydrated = true;
         cleanup();
-        if(!middleware() || this.sharedMediaTab !== sharedMediaTab || this.destroyPromise) {
-          return;
-        }
-        void applyProfileElements(sharedMediaTab, () => middleware() && this.sharedMediaTab === sharedMediaTab && !this.destroyPromise);
+        if(!isCurrent()) return;
+        void applyProfileElements(sharedMediaTab, isCurrent);
         sharedMediaTab.loadSidebarMedia(true);
       };
       const onSidebarToggle = (enable) => {
-        if(enable) {
+        if(enable && appSidebarRight.sharedMediaTab === sharedMediaTab) {
           hydrate();
         }
       };
+      const onPeerChanged = (chat) => {
+        if(chat === this && appSidebarRight.isShown) hydrate();
+      };
       this.deferredSidebarHydrateCleanup = cleanup;
-      const isRightSidebarOpen = typeof document !== 'undefined' && document.body?.classList?.contains(RIGHT_COLUMN_ACTIVE_CLASSNAME);
-      if(isRightSidebarOpen) {
-        timer = setTimeout(hydrate, 80);
+      if(appSidebarRight.isShown) {
+        hydrate();
       } else {
         uiEvents.addEventListener(UI_EVENTS.RIGHT_SIDEBAR_TOGGLE, onSidebarToggle);
+        this.appImManager.addEventListener('peer_changed', onPeerChanged);
       }
       middleware?.onClean?.(cleanup);
     }

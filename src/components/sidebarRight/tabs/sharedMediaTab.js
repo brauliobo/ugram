@@ -13,6 +13,7 @@ export default class AppSharedMediaTab extends SliderSuperTab {
     if(this._renderPromise) return this._renderPromise;
     this._renderPromise = import('./sharedMedia').then(({default: initSharedMedia}) => {
       initSharedMedia(this);
+      if(this.peerId) this._impl.setQuery();
     });
     return this._renderPromise;
   }
@@ -27,8 +28,7 @@ export default class AppSharedMediaTab extends SliderSuperTab {
     this.threadId = threadId;
     this.noProfile ??= peerId === backend.session.peekMyId();
     this.peerChanged = true;
-    if(this._impl) this._impl.setQuery();
-    else this._render().then(() => this._impl.setQuery());
+    this._impl?.setQuery();
     return true;
   }
 

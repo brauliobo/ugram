@@ -652,14 +652,7 @@ export const draftAndStateMethods = {
   updateMessageInput(canSend, canSendPlain, placeholderParams, text, entities) {
     if(!canSendPlain) placeholderParams = restrictedPlaceholder;
     const {chatInput, messageInput} = this;
-    const isHidden = chatInput.classList.contains('is-hidden');
-    const willBeHidden = !canSend;
-    if(isHidden !== willBeHidden) {
-      chatInput.classList.add('no-transition');
-      chatInput.classList.toggle('is-hidden', !canSend);
-      void chatInput.offsetLeft; // reflow
-      chatInput.classList.remove('no-transition');
-    }
+    chatInput.classList.toggle('is-hidden', !canSend);
     const isEditingAndLocked = canSend && !canSendPlain && this.restoreInputLock;
     !isEditingAndLocked && placeholderParams && this.updateMessageInputPlaceholder(placeholderParams);
     if(isEditingAndLocked) {
@@ -669,19 +662,13 @@ export const draftAndStateMethods = {
       };
     } else if(!canSend || !canSendPlain) {
       messageInput.contentEditable = 'false';
-      if(!canSendPlain) {
-        this.messageInputField.onFakeInput(undefined, true);
-      }
     } else {
       this.restoreInputLock = undefined;
-      messageInput.contentEditable = 'true';
+      if(messageInput.contentEditable !== 'true') messageInput.contentEditable = 'true';
       if(text && backend.supports('messages.drafts')) {
         backend.drafts.set({peerId: this.chat.peerId, text, entities});
       }
       this.setDraft(undefined, false);
-      if(!messageInput.innerHTML) {
-        this.messageInputField.onFakeInput(undefined, true);
-      }
     }
     this.updateSendBtn();
   }

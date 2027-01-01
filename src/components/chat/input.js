@@ -397,7 +397,9 @@ class ChatInput {
             entities: nextEntities
           };
           this.updateMessageInput(nextCanSend, nextCanSendPlain, placeholderParams, nextText, nextEntities);
-          this.messageInputField?.onFakeInput(undefined, true);
+          if(this.messageInput.innerHTML || this.messageInput.style.height) {
+            this.messageInputField.onFakeInput(undefined, true);
+          }
         }
         if(isInitialApply) {
           this.messageInput.dataset.peerId = '' + peerId;

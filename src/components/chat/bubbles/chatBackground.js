@@ -31,6 +31,7 @@ import {appSettings} from '@stores/appSettings';
 import {getUgramUxPresetId} from '@/host/ux/presets';
 import classNames from '@helpers/string/classNames';
 import noop from '@helpers/noop';
+import deepEqual from '@helpers/object/deepEqual';
 import styles from '@components/chat/bubbles/chatBackground.module.scss';
 import backend, {BACKEND_EVENTS} from '@backend';
 const FADE_TRANSITION_CLASSES = [
@@ -319,7 +320,7 @@ export function createChatBackground(initialProps = {}) {
             wallPaper = fromPeer.wallPaper;
         }
         const resolved = resolveBackgroundSync({theme, wallPaper}, ctl);
-        if(visibleSlot.appliedTheme === resolved.theme && visibleSlot.appliedWallPaper === resolved.wallPaper) {
+        if(visibleSlot.appliedTheme?.name === resolved.theme.name && deepEqual(visibleSlot.appliedWallPaper, resolved.wallPaper)) {
             log('same background, skipping');
             renderProps.onCachedStatus?.(true);
             // No DOM change to reveal — the caller will still try to invoke reveal in sync with

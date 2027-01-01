@@ -73,6 +73,7 @@
   }
 
   &-scrollable {
+    contain: layout style;
     height: auto;
     display: block;
     // End the fade at the bottom of the lowest topbar plate (pinned message, etc.) + 0.5rem.

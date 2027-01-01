@@ -204,9 +204,6 @@ export default class ChatBubbles {
             });
             this.restoreUgramDeletedMessages();
             this.createResizeObserver();
-            // Baseline the container width now (the chat is laid out) so the very first window resize
-            // already detects the width change and re-pins scroll, instead of just setting the baseline.
-            this.reflowWasWidth = this.scrollable.container.offsetWidth || this.reflowWasWidth;
         };
     }
 }

@@ -479,6 +479,7 @@ export const BubblesPeerSetupMixin = {
           if(!isTarget && this.chat.isPinnedMessagesNeeded()) {
               this.chat.topbar.pinnedMessage?.setCorrectIndex(0, shouldPinToBottom ? this.getLastBubble() : undefined);
           }
+          this.reflowWasWidth = scrollable.container.offsetWidth || this.reflowWasWidth;
           scrollable.updateThumb(scrollable.lastScrollPosition);
           // if(!cached) {
           this.onRenderScrollSet();

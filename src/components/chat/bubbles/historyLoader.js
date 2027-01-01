@@ -7,6 +7,7 @@ import {getMid, isMessage} from '@components/chat/utils';
 import DEBUG from '@config/debug';
 import flatten from '@helpers/array/flatten';
 import reflowScrollableElement from '@helpers/dom/reflowScrollableElement';
+import mediaSizes from '@helpers/mediaSizes';
 import noop from '@helpers/noop';
 import {fastRafPromise} from '@helpers/schedulers';
 import pause from '@helpers/schedulers/pause';
@@ -294,22 +295,8 @@ export const BubblesHistoryLoaderMixin = {
               }
           }
       }
-      let promises = [];
-      if(this.chat.type === ChatType.Search && false) {
-          const length = history.length;
-          if(reverse)
-              for(let i = 0; i < length; ++i)
-                  promises.push(cb(messages[i]));
-          else
-              for(let i = length - 1; i >= 0; --i)
-                  promises.push(cb(messages[i]));
-      }
-      else {
-          promises = messages.map(cb);
-      }
       try {
-          // cannot combine them into one promise
-          promises.length && (await Promise.all(promises));
+          if(messages.length) await Promise.all(messages.map(cb));
           await this.messagesQueuePromise;
       }
       finally {
@@ -504,7 +491,8 @@ export const BubblesHistoryLoaderMixin = {
       const realLoadCount = isInitialOpen ?
           initialCount :
           (isBroadcast ? 20 : Math.max(30, pageCount));
-      let loadCount = realLoadCount;
+      const pagingUp = !isInitialOpen && reverse && !isBackLimit && !justLoad && this.chat.type === ChatType.Chat;
+      let loadCount = pagingUp ? Math.ceil(initialCount / 3) : realLoadCount;
       let backLimit = 0;
       if(isBackLimit) {
           if(isInitialOpen && reverse) {
@@ -569,7 +557,8 @@ export const BubblesHistoryLoaderMixin = {
       }
       this.isFirstLoad = false;
       const renderHistory = async(historyResult) => {
-          if(!isInitialOpen || !result.cached) {
+          const instantOpen = mediaSizes.isMobile && !isBackLimit;
+          if(!isInitialOpen || (!result.cached && !instantOpen)) {
               await getHeavyAnimationPromise();
           }
           if(!middleware()) {

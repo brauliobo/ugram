@@ -81,7 +81,7 @@ export const BubblesRenderMessageMixin = {
       const our = this.chat.isOurMessage(message);
       bubble.classList.add('bubble');
       setBubbleUgramSenderId(bubble, message);
-      const bubbleShell = mountMessageBubbleShell({bubble, middleware});
+      const bubbleShell = mountMessageBubbleShell(bubble);
       const messageDiv = bubbleShell.message;
       const contentWrapper = bubbleShell.contentWrapper;
       const bubbleContainer = bubbleShell.bubbleContent;

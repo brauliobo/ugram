@@ -51,5 +51,12 @@
   // engages for genuine tab transitions.
   body.animation-level-2:not(.has-auth-pages) & .main-column {
     transition: transform var(--tabs-transition), opacity var(--tabs-transition);
+
+    @include respond-to(handhelds) {
+      &#column-left,
+      &#column-center {
+        transition: none;
+      }
+    }
   }
 }
