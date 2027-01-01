@@ -73,14 +73,29 @@ it('M17a: creates a checklist, ticks and appends tasks, edits items, and enforce
   expect(checklistBubble('Release').textContent).toContain('Group Checklist');
   expect(checklistBubble('Release').textContent).toContain('0 of 2 tasks completed');
 
-  // 2. Tick a task -> Alice sees completion and her name.
-  checklistBubble('Release').querySelector('[data-checklist-item-id="1"]').click();
-  await server.request('messages.toggleTodoCompleted');
+  // 2. Tick a task -> Alice sees completion and her name, then uncheck it back to 0 of 2.
+  const buildBtn = checklistBubble('Release').querySelector('[data-checklist-item-id="1"]');
+  buildBtn.dispatchEvent(new KeyboardEvent('keydown', {bubbles: true, cancelable: true, key: 'Enter', code: 'Enter'}));
+  await server.request('messages.toggleTodoCompleted', (p) => p.completed?.includes(1));
   await until(server, 'Task 1 completed by Alice', () => {
     const bubble = checklistBubble('Release');
     return bubble?.querySelector('[data-checklist-item-id="1"]')?.getAttribute('aria-pressed') === 'true' &&
       bubble.textContent.includes('1 of 2 tasks completed') &&
       bubble.textContent.includes('Alice');
+  });
+
+  checklistBubble('Release').querySelector('[data-checklist-item-id="1"]').click();
+  await server.request('messages.toggleTodoCompleted', (p) => p.incompleted?.includes(1));
+  await until(server, 'Task 1 uncompleted back to 0 of 2', () => {
+    const bubble = checklistBubble('Release');
+    return bubble?.querySelector('[data-checklist-item-id="1"]')?.getAttribute('aria-pressed') === 'false' &&
+      bubble.textContent.includes('0 of 2 tasks completed');
+  });
+
+  checklistBubble('Release').querySelector('[data-checklist-item-id="1"]').click();
+  await server.request('messages.toggleTodoCompleted', (p) => p.completed?.includes(1));
+  await until(server, 'Task 1 re-completed before Bob finishes 2 of 2', () => {
+    return checklistBubble('Release')?.querySelector('[data-checklist-item-id="1"]')?.getAttribute('aria-pressed') === 'true';
   });
 
   // 3. Bob ticks task 2 from another device -> Alice sees 2 of 2 and Bob.

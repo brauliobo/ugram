@@ -4,7 +4,7 @@ import {all, until} from '../user';
 import {TelegramServer} from '../../telegramApi/server';
 import {pollsOf, voteOnPoll} from '../../telegramApi/world/contentPolls';
 
-it('M16a: creates a poll, votes, views results and statistics, retracts, adds an option, and closes it', async() => {
+it('M16a: creates a multiple-choice poll, votes, views results and statistics, retracts, adds an option, and closes it', async() => {
   const server = new TelegramServer();
   const alice = server.world.addUser({firstName: 'Alice', phone: '15550100001'});
   const bob = server.world.addUser({firstName: 'Bob', phone: '15550100002'});
@@ -14,34 +14,39 @@ it('M16a: creates a poll, votes, views results and statistics, retracts, adds an
   const {user} = await boot({server, accounts: [alice]});
   await openChat(user, 'Team');
 
-  // 1. Create a public open-answers poll via Attach -> Poll.
+  // 1. Create a public open-answers multiple-choice poll via Attach -> Poll (multiple answers on by default).
   await user.click('.attach-file');
   await user.click('.btn-menu.active .btn-menu-item', 'Poll');
   await user.see('[data-testid="create-poll-question"]');
   await user.type('[data-testid="create-poll-question"]', 'Lunch?');
   await user.type('[data-testid="create-poll-option-0"]', 'Pizza');
   await user.type('[data-testid="create-poll-option-1"]', 'Sushi');
-  (await user.see('[data-testid="poll-multiple-answers"]')).click();
   await user.click('[data-testid="create-poll-submit"]');
   await user.gone('[data-testid="create-poll-question"]');
 
   const sendMediaReq = await server.request('messages.sendMedia', (p) => p.media?._ === 'inputMediaPoll');
   expect(sendMediaReq.params.media.poll.question.text).toBe('Lunch?');
+  expect(sendMediaReq.params.media.poll.pFlags.multiple_choice).toBe(true);
 
   const pollBubble = (title) => all('.bubble').find((el) => el.textContent.includes(title));
   await until(server, 'Lunch poll rendered', () => pollBubble('Lunch?'));
 
-  // Bob votes Sushi, then Alice votes Pizza -> sees 50% / 50% and View Votes (2).
+  // Bob votes Sushi, then Alice selects Pizza + Sushi (held locally until clicking Vote).
   const createdRecord = [...pollsOf(server.world).polls.values()]
   .find((r) => r.poll.question.text === 'Lunch?');
   voteOnPoll(server.world, bob.id, createdRecord, [new Uint8Array([49])], (t) => new Error(t));
 
   await until(server, 'Alice sees Pizza button', () => pollBubble('Lunch?')?.querySelector('button[aria-label="Pizza"]'));
   pollBubble('Lunch?').querySelector('button[aria-label="Pizza"]').click();
-  await server.request('messages.sendVote');
-  await until(server, 'percentages 50% and View Votes (2)', () => {
+  expect(server.requestsOf('messages.sendVote')).toHaveLength(0);
+  pollBubble('Lunch?').querySelector('button[aria-label="Sushi"]').click();
+  expect(server.requestsOf('messages.sendVote')).toHaveLength(0);
+  const voteBtn = [...pollBubble('Lunch?').querySelectorAll('button')].find((b) => b.textContent.trim() === 'Vote');
+  voteBtn.click();
+  const voteReq = await server.request('messages.sendVote', (p) => p.options.length === 2);
+  await until(server, 'View Votes (2) shown', () => {
     const text = pollBubble('Lunch?')?.textContent || '';
-    return text.includes('50%') && text.includes('View Votes (2)');
+    return text.includes('33%') && text.includes('67%') && text.includes('View Votes (2)');
   });
 
   // 2. Open Poll Results and Poll Statistics.

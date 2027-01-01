@@ -61,7 +61,10 @@ test('M13: reads formatted UTF-16/RTL/emoji text, expandable quotes, spoilers, c
           title: {_: 'textPlain', text: 'More details'},
           blocks: [{_: 'pageBlockParagraph', text: {_: 'textPlain', text: 'Nested detail text'}}]
         },
-        {_: 'pageBlockPreformatted', text: {_: 'textPlain', text: 'a = b \\tag{1}\\label{electronHelpers}'}, language: 'math'}
+        {_: 'pageBlockPreformatted', text: {_: 'textPlain', text: 'a = b \\tag{1}\\label{electronHelpers}'}, language: 'math'},
+        {_: 'pageBlockPreformatted', text: {_: 'textPlain', text: 'x = y \\tag{2}\\label{page-chats}'}, language: 'math'},
+        {_: 'pageBlockPreformatted', text: {_: 'textPlain', text: 'p = q \\tag{3}\\label{eq}'}, language: 'math'},
+        {_: 'pageBlockPreformatted', text: {_: 'textPlain', text: 'c = d \\tag{4}\\label{eq}'}, language: 'math'}
       ],
       photos: [],
       documents: []
@@ -143,13 +146,15 @@ test('M13: reads formatted UTF-16/RTL/emoji text, expandable quotes, spoilers, c
   await codeBlock.locator('.code-header-toggle-wrap').click();
   await expect(codeBlock).toHaveClass(/is-scrollable/);
 
-  // Check rich message details, namespaced Temml math labels, and Read More retry + browser view.
+  // Check rich message details, namespaced Temml math labels (no global/app-id collisions, distinct duplicate labels), and Read More retry + browser view.
   const richBubble = page.locator('.bubble', {hasText: 'Release notes'});
-  await expect(richBubble.locator('math')).toBeVisible();
+  await expect(richBubble.locator('math')).toHaveCount(4);
   await expect(richBubble.locator('math [id]').first()).toBeAttached();
   expect(await page.evaluate(() => document.getElementById('electronHelpers'))).toBeNull();
+  expect(await page.evaluate(() => document.getElementById('page-chats')?.className || '')).toContain('page');
   const labelledIds = await richBubble.locator('math [id]').evaluateAll((els) => els.map((e) => e.id));
   expect(labelledIds[0]).toMatch(/^tml-label-\d+-electronHelpers$/);
+  expect(new Set(labelledIds).size).toBe(labelledIds.length);
 
   const detailsBtn = richBubble.locator('button', {hasText: 'More details'});
   await expect(detailsBtn).toHaveAttribute('aria-expanded', 'false');

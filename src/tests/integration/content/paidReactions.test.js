@@ -61,7 +61,7 @@ it('M19a: previews paid reactions in this tab only, refunds on undo without leav
   expect(paidPill().querySelector('.reaction-counter')).toBeNull();
   expect(paidPill().textContent).not.toContain('0');
 
-  // 1. Stage +2 paid reaction -> preview + countdown toast + reserved stars; no server call, no cross-tab event.
+  // 1. Stage +2 paid reaction -> triggers lazy getStarsStatus + preview + countdown toast; no server call, no cross-tab event.
   paidPill().click();
   paidPill().click();
   await server.request('payments.getStarsStatus');
@@ -114,8 +114,9 @@ it('M19a: previews paid reactions in this tab only, refunds on undo without leav
   await user.gone('[data-testid="star-reaction-popup-content"]');
 
   // 4. Attempting to spend 2 stars (> 1 remaining) opens the Stars top-up popup without sending.
+  const totalRequestsBefore = server.requestsOf('messages.sendPaidReaction').length;
   paidPill().click();
   paidPill().click();
   await user.see('[data-testid="stars-popup"]');
-  expect(server.requestsOf('messages.sendPaidReaction')).toHaveLength(1);
+  expect(server.requestsOf('messages.sendPaidReaction')).toHaveLength(totalRequestsBefore);
 });
