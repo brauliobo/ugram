@@ -26,8 +26,10 @@ export default mergeConfig({...config, test: undefined}, defineConfig({
     environmentOptions: {jsdom: {url: 'http://localhost/', pretendToBeVisual: true}},
     pool: 'forks',
     globals: true,
+    disableConsoleIntercept: true,
     testTimeout: 30_000,
     hookTimeout: 60_000,
+    globalSetup: ['./src/tests/integration/globalSetup.js'],
     setupFiles: ['./src/tests/integration/browser.js'],
     experimental: {
       fsModuleCache: true,
