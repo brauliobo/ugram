@@ -1,5 +1,5 @@
 import {API, LAYER, MT, constructorOf} from './schema';
-import {CONTAINER_ID, Reader, Writer, decodeMessage, encode} from './codec';
+import {CONTAINER_ID, GZIP_ID, Reader, Writer, decodeMessage, encode} from './codec';
 import {TelegramRpcError, createRpcError} from './errors';
 import {World, peerUser} from './world/world';
 import {namespaces} from './namespaces';
@@ -84,7 +84,7 @@ export class TelegramServer {
         reader.int('container.seqno');
         this.receive(connection, innerId, reader.raw(reader.int('container.bytes'), 'container.body'));
       }
-    } else if(MT.byId.has(id) && !API.byId.has(id)) {
+    } else if(id !== GZIP_ID && MT.byId.has(id) && !API.byId.has(id)) {
       const {method} = MT.byId.get(id);
       if(method === 'ping' || method === 'ping_delay_disconnect') {
         const ping_id = reader.long('ping_id');
