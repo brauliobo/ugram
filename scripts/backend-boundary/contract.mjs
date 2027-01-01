@@ -12,7 +12,7 @@ function parseFile(absPath, parser) {
   });
 }
 
-function unwrapFreeze(node) {
+export function unwrapFreeze(node) {
   if(
     node?.type === 'CallExpression' &&
     node.callee?.type === 'MemberExpression' &&
@@ -34,7 +34,7 @@ function getStringValue(node) {
   return null;
 }
 
-function getPropKey(prop) {
+export function getPropKey(prop) {
   if(!prop || (prop.type !== 'ObjectProperty' && prop.type !== 'Property' && prop.type !== 'ObjectMethod')) {
     return null;
   }
@@ -104,7 +104,7 @@ function unwrapContractCall(node) {
   return unwrapped;
 }
 
-function loadDomainContracts(root, parser) {
+export function loadDomainContracts(root, parser) {
   const indexPath = join(root, 'src', 'backend', 'contract', 'index.js');
   const ast = parseFile(indexPath, parser);
   const imports = collectImports(ast, indexPath);
