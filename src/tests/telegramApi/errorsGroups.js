@@ -420,6 +420,10 @@ export const GROUP_ERRORS = {
     SESSION_TOO_FRESH_60: 400,
     SRP_ID_INVALID: 400
   },
+  'messages.setChatAvailableReactions': {CHAT_ADMIN_REQUIRED: 400, CHAT_NOT_MODIFIED: 400, REACTION_INVALID: 400},
+  'channels.setDiscussionGroup': {CHAT_ADMIN_REQUIRED: 400, LINK_NOT_MODIFIED: 400, MEGAGROUP_PREHISTORY_HIDDEN: 400},
+  'channels.editLocation': {CHAT_ADMIN_REQUIRED: 400, MEGAGROUP_REQUIRED: 400, CHAT_NOT_MODIFIED: 400},
+  'channels.updateColor': {BOOSTS_REQUIRED: 400, CHANNEL_INVALID: 400},
   'channels.deleteParticipantHistory': {
     CHANNEL_INVALID: 400,
     CHANNEL_PRIVATE: 400,

@@ -134,8 +134,9 @@ export function groupView(world, viewerId, chat, view) {
     ...(usernames && {usernames}),
     pFlags: {
       ...view.pFlags,
+      ...(chat.location && {has_geo: true}),
+      ...(chat.monoforum && {monoforum: true}),
       ...(chat.slowmodeSeconds > 0 && {slowmode_enabled: true}),
-      ...(chat.broadcastMessagesAllowed && {broadcast_messages_allowed: true}),
       ...(chat.noForwards && {noforwards: true}),
       ...(chat.signatures && {signatures: true}),
       ...(chat.signatureProfiles && {signature_profiles: true}),
@@ -146,6 +147,10 @@ export function groupView(world, viewerId, chat, view) {
     },
     photo: chatPhotoView(chat.photo),
     ...(admin && {admin_rights: admin}),
+    ...(chat.color && {color: chat.color}),
+    ...(chat.profileColor && {profile_color: chat.profileColor}),
+    ...(chat.level && {level: chat.level}),
+    ...(chat.linkedMonoforumId && {linked_monoforum_id: chat.linkedMonoforumId}),
     ...(chat.emojiStatus && {emoji_status: chat.emojiStatus}),
     ...(chat.kind !== 'channel' && {default_banned_rights: chat.defaultRights}),
     ...(banned && {banned_rights: banned.rights}),
@@ -249,6 +254,7 @@ export function fullFields(chat, viewerId, world) {
     pFlags: {
       ...((admin || (chat.kind !== 'channel' && !chat.participantsHidden)) && {can_view_participants: true}),
       ...(admin && {can_view_stats: true}),
+      ...(admin && chat.kind === 'supergroup' && {can_set_stickers: true, can_set_location: true}),
       ...(viewerId === chat.creatorId && {can_set_username: true, can_delete_channel: true}),
       ...(admin && chat.statsDc && {can_view_stats: true}),
       ...(chat.participantsHidden && {participants_hidden: true}),
@@ -261,6 +267,10 @@ export function fullFields(chat, viewerId, world) {
     chat_photo: chat.fullPhoto ?? {_: 'photoEmpty', id: 0},
     bot_info: chatBotInfos(world, chat),
     ...common,
+    ...(chat.location && {location: chat.location}),
+    ...(chat.stickerset && {stickerset: chat.stickerset}),
+    ...(chat.emojiset && {emojiset: chat.emojiset}),
+    ...(chat.linkedChatId && {linked_chat_id: chat.linkedChatId}),
     ...(admin && {stats_dc: chat.statsDc ?? 2}),
     ...(chat.availableReactions && {available_reactions: chat.availableReactions}),
     ...(chat.reactionsLimit !== undefined && {reactions_limit: chat.reactionsLimit}),
@@ -682,11 +692,25 @@ export function setBoostsToUnblock(world, chat, boosts) {
 
 export function updatePaidMessagesPrice(world, chat, stars, broadcastAllowed) {
   group(chat);
-  chat.paidMessageStars = Number(stars) || 0;
-  chat.broadcastMessagesAllowed = !!broadcastAllowed;
-  const update = {_: 'updateChannel', channel_id: chat.id};
-  chat.members.forEach((memberId) => world.publish(memberId, update));
-  return [update];
+  const updates = [{_: 'updateChannel', channel_id: chat.id}];
+  if(chat.kind === 'channel') {
+    if(broadcastAllowed) {
+      const inbox = world.chats.get(chat.linkedMonoforumId) ?? world.addChat('supergroup', {
+        title: chat.title, creator: world.users.get(chat.creatorId)
+      });
+      inbox.monoforum = true;
+      inbox.linkedMonoforumId = chat.id;
+      inbox.paidMessageStars = Number(stars);
+      chat.linkedMonoforumId = inbox.id;
+      updates.push({_: 'updateChannel', channel_id: inbox.id});
+    } else {
+      delete chat.linkedMonoforumId;
+    }
+  } else {
+    chat.paidMessageStars = Number(stars);
+  }
+  chat.members.forEach((memberId) => world.publish(memberId, updates[0]));
+  return updates;
 }
 
 export function editChatTitle(world, chat, actorId, nextTitle) {
