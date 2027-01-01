@@ -273,3 +273,7 @@ EventTarget.prototype.dispatchEvent = function(event) {
   }
   return nativeDispatchEvent.call(this, event);
 };
+
+// jsdom omits `Element.prototype.scrollIntoView`.
+Element.prototype.scrollIntoView ??= () => {};
+globalThis.jsdom.window.Element.prototype.scrollIntoView ??= () => {};
