@@ -1,5 +1,5 @@
 import {expect, test} from '../telegram';
-import {makePng} from '../../../src/tests/telegramApi/world/mediaBytes';
+import {makeMp4, makePng} from '../../../src/tests/telegramApi/world/mediaBytes';
 
 async function openPreviews({page, telegram, boot}, editable) {
   const {world} = telegram;
@@ -38,22 +38,25 @@ test('publishes, moves, replaces and removes a localized app preview', async({pa
   await popup.getByText('All languages', {exact: true}).click();
   await page.getByText('Français', {exact: true}).click();
   await expect(popup.locator('img')).toHaveCount(1);
-  const upload = async(label, width) => {
+  const upload = async(label, file) => {
     const chosen = page.waitForEvent('filechooser');
     await popup.getByText(label, {exact: true}).first().click();
-    await (await chosen).setFiles({name: 'preview.png', mimeType: 'image/png', buffer: Buffer.from(makePng({width}))});
+    await (await chosen).setFiles(file);
   };
-  await upload('Add photo or video', 96);
+  await upload('Add photo or video', {name: 'preview.png', mimeType: 'image/png', buffer: Buffer.from(makePng())});
   await expect(popup.locator('img')).toHaveCount(2);
   expect(telegram.requestsOf('bots.addPreviewMedia')[0].params.lang_code).toBe('fr');
   await popup.getByLabel('Move down').first().click();
   await expect.poll(() => telegram.requestsOf('bots.reorderPreviewMedias').length).toBe(1);
   expect(String(telegram.requestsOf('bots.reorderPreviewMedias')[0].params.order[1].id.id)).toBe(String(photo.id));
-  await upload('Replace', 80);
+  await upload('Replace', {name: 'preview.mp4', mimeType: 'video/mp4', buffer: Buffer.from(makeMp4())});
+  await expect(popup.locator('video')).toBeVisible();
+  await expect.poll(() => popup.locator('video').evaluate(video => video.videoWidth)).toBe(64);
   await expect.poll(() => telegram.requestsOf('bots.editPreviewMedia').length).toBe(1);
   await popup.getByLabel('Delete', {exact: true}).first().click();
   await page.locator('.popup-confirmation.active').getByText('Delete', {exact: true}).click();
   await expect(popup.locator('img')).toHaveCount(1);
+  await expect(popup.locator('video')).toHaveCount(0);
   expect(telegram.requestsOf('bots.deletePreviewMedia')[0].params.lang_code).toBe('fr');
   await popup.getByText('Remove translation').click();
   await page.locator('.popup-confirmation.active').getByText('Delete', {exact: true}).click();
