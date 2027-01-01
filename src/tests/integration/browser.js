@@ -1,7 +1,9 @@
 import 'fake-indexeddb/auto';
 import {Blob, File} from 'node:buffer';
+import {webcrypto} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
+import {URL as NodeURL} from 'node:url';
 import {IntersectionObserver} from '../fakes/intersectionObserver';
 import {ResizeObserverMock} from '../mocks/resizeObserver';
 import {matchMedia} from '../fakes/matchMedia';
@@ -29,6 +31,9 @@ vi.stubGlobal('ArrayBuffer', nodeRealm(new ArrayBuffer(0)));
 vi.stubGlobal('Blob', Blob);
 vi.stubGlobal('File', File);
 vi.stubGlobal('FileReader', FileReader);
+URL.createObjectURL = NodeURL.createObjectURL.bind(NodeURL);
+URL.revokeObjectURL = NodeURL.revokeObjectURL.bind(NodeURL);
+vi.stubGlobal('crypto', webcrypto);
 installCanvas();
 installContentEditable();
 installImages();
@@ -39,7 +44,10 @@ document.body.innerHTML = /<body[^>]*>([\s\S]*)<\/body>/.exec(html)[1].replace(/
 
 // Node has its own unusable `localStorage` global; the app must get jsdom's.
 for(const name of ['localStorage', 'sessionStorage']) {
-  Object.defineProperty(globalThis, name, {configurable: true, value: globalThis.jsdom.window[name]});
+  const win = globalThis.jsdom?.window;
+  if(win?.[name]) {
+    Object.defineProperty(globalThis, name, {configurable: true, value: win[name]});
+  }
 }
 
 // jsdom omits some SVG subclass globals that `instanceof` checks in DOM animation paths reference.
@@ -190,7 +198,7 @@ document.hasFocus = () => true;
 
 // A desktop browser has no touch handlers; jsdom declares them, and the app would treat it as a phone.
 for(let target = window; target; target = Object.getPrototypeOf(target)) {
-  delete target.ontouchstart;
+  Reflect.deleteProperty(target, 'ontouchstart');
 }
 if('ontouchstart' in window) {
   throw new Error('jsdom still declares touch support');

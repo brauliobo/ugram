@@ -1,4 +1,3 @@
-import {join} from 'node:path';
 import {TelegramServer} from '../telegramApi/server';
 import {localLink} from '../telegramApi/localLink';
 import {loggedInSession} from '../telegramApi/sessions';
@@ -30,16 +29,15 @@ function wireWorkers({connectInProcessTab, cryptoPort, handleLocalCacheWorkerMes
  * already logged in on this device; without them the app starts logged out.
  */
 export async function boot({server = new TelegramServer(), accounts = []} = {}) {
-  const bundleDir = process.env.UGRAM_INT_BUNDLE_DIR;
-  if(!bundleDir) {
+  if(!process.env.UGRAM_INT_BUNDLE_DIR) {
     throw new Error('UGRAM_INT_BUNDLE_DIR is not set; run integration tests via vitest.integration.config.mjs');
   }
   blockNetwork((error) => server.fail(error), staticFile);
-  const workerMod = await import(/* @vite-ignore */ join(bundleDir, 'worker/worker.mjs'));
+  const workerMod = await import('@ugram-int-bundle/worker');
   workerMod.installTransport(localLink(server));
   await Promise.all(accounts.map((account, i) => workerMod.seedAccount(loggedInSession(server, account, i + 1))));
   wireWorkers(workerMod);
-  await import(/* @vite-ignore */ join(bundleDir, 'app/app.mjs'));
+  await import('@ugram-int-bundle/app');
   document.dispatchEvent(new Event('DOMContentLoaded'));
 
   onTestFailed(() => {

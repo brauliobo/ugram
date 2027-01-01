@@ -36,12 +36,12 @@ function computeFingerprintFromEntries(entries) {
 }
 
 function checkCachedBundle() {
-  if(!existsSync(latestFile)) return null;
   let manifest;
   try {
     manifest = JSON.parse(readFileSync(latestFile, 'utf8'));
-  } catch {
-    return null;
+  } catch(err) {
+    if(err.code === 'ENOENT' || err instanceof SyntaxError) return null;
+    throw err;
   }
   if(!manifest?.fingerprint || !Array.isArray(manifest.inputs)) return null;
   const targetDir = join(bundlesRoot, manifest.fingerprint);
@@ -248,6 +248,17 @@ async function buildOnce(stageDir) {
   return {stale: false, fingerprint, manifestInputs};
 }
 
+function isProcessAlive(pid) {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch(err) {
+    if(err.code === 'EPERM') return true;
+    if(err.code === 'ESRCH') return false;
+    throw err;
+  }
+}
+
 function pruneOldBundles(keepFingerprint) {
   const cutoffMs = Date.now() - 60 * 60 * 1000;
   for(const entry of readdirSync(bundlesRoot, {withFileTypes: true})) {
@@ -256,11 +267,8 @@ function pruneOldBundles(keepFingerprint) {
     const full = join(bundlesRoot, entry.name);
     if(entry.name.startsWith('.tmp-')) {
       const pid = Number(entry.name.split('-')[1]);
-      if(pid > 0) {
-        try {
-          process.kill(pid, 0);
-          continue;
-        } catch {}
+      if(pid > 0 && isProcessAlive(pid)) {
+        continue;
       }
       rmSync(full, {recursive: true, force: true});
       continue;
@@ -269,43 +277,19 @@ function pruneOldBundles(keepFingerprint) {
       if(statSync(full).mtimeMs < cutoffMs) {
         rmSync(full, {recursive: true, force: true});
       }
-    } catch {}
-  }
-}
-
-async function warmTransformCache(project, bundleDir) {
-  const fetcher = project?._fetcher;
-  const environment = project?.vite?.environments?.client;
-  if(!fetcher || !environment) return;
-
-  const files = [
-    join(bundleDir, 'worker/worker.mjs'),
-    join(bundleDir, 'app/app.mjs')
-  ];
-  const chunksDir = join(bundleDir, 'app/chunks');
-  if(existsSync(chunksDir)) {
-    for(const name of readdirSync(chunksDir)) {
-      if(name.endsWith('.mjs')) {
-        files.push(join(chunksDir, name));
-      }
+    } catch(err) {
+      if(err.code !== 'ENOENT') throw err;
     }
   }
-  await Promise.all(files.map((file) => {
-    const url = '/' + relative(rootDir, file);
-    return fetcher(url, undefined, environment, true, {cached: false}).catch(() => {});
-  }));
 }
 
-export async function setup(project) {
+export async function setup() {
   mkdirSync(bundlesRoot, {recursive: true});
   const cachedDir = checkCachedBundle();
   if(cachedDir) {
     process.env.UGRAM_INT_BUNDLE_DIR = cachedDir;
     return;
   }
-
-  // Clean up old bundle directory name from earlier harness iterations if present.
-  rmSync(resolve(rootDir, 'tmp/vitest-int-bundle'), {recursive: true, force: true});
 
   while(true) {
     const stageDir = join(bundlesRoot, `.tmp-${process.pid}-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`);
@@ -328,8 +312,6 @@ export async function setup(project) {
     } else {
       rmSync(stageDir, {recursive: true, force: true});
     }
-
-    await warmTransformCache(project, targetDir);
 
     const tmpLatest = join(bundlesRoot, `.latest-${process.pid}-${Date.now()}.json`);
     writeFileSync(tmpLatest, JSON.stringify({fingerprint, inputs: manifestInputs}));
