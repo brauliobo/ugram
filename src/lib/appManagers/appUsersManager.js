@@ -84,6 +84,7 @@ export class AppUsersManager extends AppManager {
                 user.status = update.status;
                 this.saveUserStatus(user.status);
                 // user.sortStatus = this.getUserStatusForSort(user.status);
+                this.mirrorUser(user);
                 this.rootScope.dispatchEvent('user_update', userId);
                 this.setUserToStateIfNeeded(user);
             },
@@ -533,6 +534,7 @@ export class AppUsersManager extends AppManager {
             user.status._ === 'userStatusOnline' &&
             user.status.expires < timestampNow) {
             user.status = { _: 'userStatusOffline', was_online: user.status.expires };
+            this.mirrorUser(user);
             this.rootScope.dispatchEvent('user_update', user.id);
             this.setUserToStateIfNeeded(user);
         }
@@ -562,6 +564,7 @@ export class AppUsersManager extends AppManager {
                 expires: timestamp + onlineTimeFor
             };
             // user.sortStatus = this.getUserStatusForSort(user.status);
+            this.mirrorUser(user);
             this.rootScope.dispatchEvent('user_update', id);
             this.setUserToStateIfNeeded(user);
         }

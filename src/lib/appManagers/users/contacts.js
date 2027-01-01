@@ -177,6 +177,7 @@ export class UsersContactsMixin {
         }
         user.status = status;
         this.saveUserStatus(status);
+        this.mirrorUser(user);
         this.rootScope.dispatchEvent('user_update', userId);
         this.setUserToStateIfNeeded(user);
       });
