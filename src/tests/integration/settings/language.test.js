@@ -10,7 +10,7 @@ it('switches interface language, handles unsupported pack and live updates, togg
   const bob = world.addUser({firstName: 'Bob', phone: '15550100002'});
   world.send(bob.id, peerUser(alice), {text: 'Schedule check'});
 
-  world.langCatalog = [{
+  world.languages = [{
     _: 'langPackLanguage',
     pFlags: {official: true},
     name: 'English',

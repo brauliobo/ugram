@@ -27,11 +27,11 @@ export default {
   },
 
   'langpack.getLanguages'(params, {world}) {
-    return world.langCatalog ?? world.languages ?? [];
+    return world.languages ?? [];
   },
 
   'langpack.getLanguage'({lang_code}, {world, error}) {
-    const found = (world.langCatalog ?? world.languages ?? []).find((entry) => entry.lang_code === lang_code);
+    const found = (world.languages ?? []).find((entry) => entry.lang_code === lang_code);
     if(!found) {
       throw error('LANG_CODE_NOT_SUPPORTED');
     }
