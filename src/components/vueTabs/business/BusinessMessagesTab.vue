@@ -135,7 +135,7 @@ onMounted(async() => {
   const [repliesRes, fullRes] = await Promise.all([
     backend.business.getQuickReplies().catch(() => []),
     (!props.payload?.greeting && !props.payload?.away) ?
-      backend.profile.getProfile(userId).catch(() => ({})) :
+      backend.profile.getFull({peerId: userId.toPeerId(false)}).catch(() => ({})) :
       Promise.resolve(undefined)
   ]);
   if(lifecycle.disposed) return;

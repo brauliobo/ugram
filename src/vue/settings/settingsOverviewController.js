@@ -193,7 +193,7 @@ export function createSettingsOverviewController(options = {}) {
       const [premiumOptions, giftOptions, profile] = await Promise.all([
         isUser ? backend.payments.getPremiumGiftOptions() : [],
         backend.payments.getStarGiftOptions(),
-        isUser ? backend.profile.getProfile(recipient.peerId.toUserId()).catch(() => undefined) : undefined
+        isUser ? backend.profile.getFull({peerId: recipient.peerId}).catch(() => undefined) : undefined
       ]);
       if(!isCurrent(version)) return;
       const disallowed = backend.model.peer.disallowedGifts(profile);

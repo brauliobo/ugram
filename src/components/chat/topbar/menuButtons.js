@@ -87,7 +87,7 @@ export function buildTopbarMenuButtons(topbar) {
     text: 'ViewDiscussion',
     onClick: () => {
       const middleware = topbar.chat.bubbles.getMiddleware();
-      Promise.resolve(backend.profile.getChannelFull(topbar.peerId.toChatId())).then((channelFull) => {
+      Promise.resolve(backend.profile.getFull({peerId: topbar.peerId})).then((channelFull) => {
         const linkedPeerId = backend.model.peer.linkedDiscussionPeerId(channelFull);
         if(middleware() && linkedPeerId) {
           topbar.chat.appImManager.setInnerPeer({
@@ -96,8 +96,8 @@ export function buildTopbarMenuButtons(topbar) {
         }
       });
     },
-    verify: async() => {
-      const chatFull = await backend.profile.getCachedFullChat(topbar.peerId.toChatId());
+    verify: () => {
+      const chatFull = backend.profile.peekFull(topbar.peerId);
       return topbar.chat.type === ChatType.Chat && !!backend.model.peer.linkedDiscussionPeerId(chatFull);
     }
   }, {
@@ -223,7 +223,7 @@ export function buildTopbarMenuButtons(topbar) {
       topbar.appSidebarRight.createTab(AppStatisticsTab).open(topbar.peerId.toChatId());
       topbar.appSidebarRight.toggleSidebar(true);
     },
-    verify: () => !topbar.chat.monoforumThreadId && backend.profile.canViewStatistics(topbar.peerId)
+    verify: () => !topbar.chat.monoforumThreadId && !topbar.peerId.isUser() && backend.model.peer.canViewStats(backend.profile.peekFull(topbar.peerId))
   }, {
     icon: 'addboost',
     text: 'BoostChannel',
@@ -259,11 +259,11 @@ export function buildTopbarMenuButtons(topbar) {
         }
       });
     },
-    verify: async() => {
+    verify: () => {
       if(!topbar.chat.peerTranslation.areTranslationsAvailable()) {
         return false;
       }
-      const fullPeer = await backend.profile.getCachedProfileByPeerId(topbar.peerId);
+      const fullPeer = backend.profile.peekFull(topbar.peerId);
       return backend.model.peer.isTranslationsDisabled(fullPeer);
     }
   }, {
@@ -272,11 +272,11 @@ export function buildTopbarMenuButtons(topbar) {
     onClick: () => {
       topbar.blockUser();
     },
-    verify: async() => {
+    verify: () => {
       if(!topbar.peerId.isUser()) {
         return false;
       }
-      const userFull = await backend.profile.getCachedFullUser(topbar.peerId.toUserId());
+      const userFull = backend.profile.peekFull(topbar.peerId);
       return topbar.peerId !== backend.session.peekMyId() && !!userFull && !backend.model.peer.isBlocked(userFull);
     }
   }, {
@@ -287,8 +287,11 @@ export function buildTopbarMenuButtons(topbar) {
         toastNew({langPackKey: 'UserUnblocked'});
       });
     },
-    verify: async() => {
-      const userFull = await backend.profile.getCachedFullUser(topbar.peerId.toUserId());
+    verify: () => {
+      if(!topbar.peerId.isUser()) {
+        return false;
+      }
+      const userFull = backend.profile.peekFull(topbar.peerId);
       return backend.model.peer.isBlocked(userFull);
     }
   }, {

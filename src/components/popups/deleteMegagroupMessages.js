@@ -39,7 +39,7 @@ async function getCommunityModerateOptions(peerId) {
     return {};
   }
   const communityFull = await Promise.resolve(
-    backend.profile.getChatFull(communityId)
+    backend.profile.getFull({peerId: communityId.toPeerId(true)})
   ).catch(() => undefined);
   return {
     communityId,
@@ -232,7 +232,7 @@ export default class PopupDeleteMegagroupMessages extends PopupElement {
     }
     const chatId = peerId.toChatId();
     if(participantPeerId.isAnyChat()) {
-      const participantFull = await backend.profile.getChatFull(participantPeerId.toChatId())
+      const participantFull = await backend.profile.getFull({peerId: participantPeerId})
         .catch(() => undefined);
       if(backend.model.peer.linkedDiscussionPeerId(participantFull) === peerId) {
         return getNoModerateOptions();

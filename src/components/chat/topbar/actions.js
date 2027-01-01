@@ -80,7 +80,7 @@ export const topbarActionMethods = {
     if(!isCallActive) {
       return !needActiveCall;
     }
-    const fullChat = await backend.profile.getChatFull(chatId);
+    const fullChat = await backend.profile.getFull({peerId: chatId.toPeerId(true)});
     if(!('call' in fullChat) || !fullChat.call) {
       return false;
     }
@@ -95,8 +95,7 @@ export const topbarActionMethods = {
     if(!IS_CALL_SUPPORTED || !this.peerId.isUser() || this.chat.type !== ChatType.Chat) {
       return false;
     }
-    const userId = this.peerId.toUserId();
-    const userFull = await backend.profile.getCachedFullUser(userId);
+    const userFull = backend.profile.peekFull(this.peerId);
     return !!userFull && (type === 'voice' ? backend.model.peer.hasPhoneCallsAvailable(userFull) : backend.model.peer.hasVideoCallsAvailable(userFull));
   },
 

@@ -428,7 +428,7 @@ export const FEATURE_MODEL = {
         'isUnique', 'isRegular', 'isAuction', 'isBirthday', 'isCrafted', 'isRequirePremium', 'isResaleTonOnly',
         'isLastSaleOnFragment', 'isSavedUnsaved', 'isSavedNameHidden', 'isSavedPinnedToTop', 'canUpgrade',
         'isPrepaidGiveaway', 'isPrepaidStarsGiveaway', 'isCheckedGiftCode', 'isGiveawayInfoResults',
-        'isPremiumGiftCodeOption', 'isOptionExtended', 'isSaved', 'equalsInput'
+        'isPremiumGiftCodeOption', 'isSingleUserOption', 'isOptionExtended', 'isSaved', 'equalsInput'
       ],
       undefined: [
         'kind', 'collectibleName', 'sendPolicy', 'messageTextDetails', 'details', 'savedDetails', 'collectionId',

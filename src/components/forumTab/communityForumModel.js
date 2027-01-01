@@ -67,7 +67,7 @@ export function createCommunityForumModel(options) {
 
   async function start() {
     try {
-      await backend.profile.getChatFull(options.communityId);
+      await backend.profile.getFull({peerId: options.communityId.toPeerId(true)});
     } finally {
       publish();
     }

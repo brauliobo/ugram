@@ -227,7 +227,7 @@ export default class WebApp {
 
   async getBotInfo() {
     if(!this.botInfo) {
-      const result = await backend.profile.getProfile(this.webViewOptions.botId);
+      const result = await backend.profile.getFull({peerId: this.webViewOptions.botId.toPeerId(false)});
       this.botInfo = backend.model.peer.botInfos(result)[0];
     }
     return this.botInfo;

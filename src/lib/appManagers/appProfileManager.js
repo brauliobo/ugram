@@ -261,6 +261,7 @@ export class AppProfileManager extends AppManager {
                     else {
                         delete userFull.pFlags.blocked_my_stories_from;
                     }
+                    this.mirrorFullPeer(peerId, userFull);
                 }
                 this.rootScope.dispatchEvent('user_full_update', userId);
             }
@@ -431,6 +432,7 @@ export class AppProfileManager extends AppManager {
         if (isUser) {
             const userId = peerId.toUserId();
             this.usersFull[userId] = fullPeer;
+            this.mirrorFullPeer(peerId, fullPeer);
             this.rootScope.dispatchEvent('user_full_update', userId);
         }
         else {
@@ -449,6 +451,7 @@ export class AppProfileManager extends AppManager {
                 this.appCommunitiesManager.handleFullCommunityUpdate(fullChat);
                 this.mirrorCommunityFull(chatId);
             }
+            this.mirrorFullPeer(peerId, fullChat);
             this.rootScope.dispatchEvent('chat_full_update', chatId);
         }
         const accountNumber = typeof this.getAccountNumber === 'function' ? this.getAccountNumber() : undefined;
@@ -482,10 +485,11 @@ export class AppProfileManager extends AppManager {
         const peerId = id.toPeerId(false);
         return getCachedOrRevalidateFullPeer(this, peerId, this.usersFull[id], override, () => this.fetchFullUser(id, peerId));
     }
-    async hasBussinesIntro(id, override) {
-        const profile = await this.getProfile(id, override);
-        const intro = profile === null || profile === void 0 ? void 0 : profile.business_intro;
-        return intro && (intro.title || intro.description || intro.sticker);
+    getFullPeer({peerId, fresh} = {}) {
+        if (!peerId) {
+            return Promise.resolve(undefined);
+        }
+        return this.getProfileByPeerId(peerId, fresh);
     }
     async getSavedMusic(userId, offset = 0, limit = 50) {
         const result = await this.apiManager.invokeApi('users.getSavedMusic', {
@@ -534,6 +538,14 @@ export class AppProfileManager extends AppManager {
     getCachedFullChats() {
         return this.chatsFull;
     }
+    mirrorFullPeer(peerId, fullPeer) {
+        MTProtoMessagePort.getInstance()?.invokeVoid('mirror', {
+            name: 'fullPeers',
+            key: '' + peerId,
+            value: fullPeer,
+            accountNumber: this.getAccountNumber()
+        });
+    }
     mirrorCommunityFull(communityId) {
         const fullChat = this.chatsFull[communityId];
         MTProtoMessagePort.getInstance().invokeVoid('mirror', {
@@ -564,6 +576,7 @@ export class AppProfileManager extends AppManager {
         }
         delete this.chatsFull[chatId];
         delete this.fullExpiration[chatId.toPeerId(true)];
+        this.mirrorFullPeer(chatId.toPeerId(true), undefined);
         if (fullChat._ === 'communityFull') {
             this.mirrorCommunityFull(chatId);
         }
@@ -604,6 +617,7 @@ export class AppProfileManager extends AppManager {
                 return;
             }
             if (peerId.isUser()) {
+                this.mirrorFullPeer(peerId, fullPeer);
                 this.rootScope.dispatchEvent('user_full_update', peerId.toUserId());
             }
             else {
@@ -611,6 +625,7 @@ export class AppProfileManager extends AppManager {
                 if (fullPeer._ === 'communityFull') {
                     this.mirrorCommunityFull(chatId);
                 }
+                this.mirrorFullPeer(peerId, fullPeer);
                 this.rootScope.dispatchEvent('chat_full_update', chatId);
             }
         }
@@ -649,10 +664,6 @@ export class AppProfileManager extends AppManager {
         return callbackify(this.getProfile(userId), (userFull) => {
             return !!userFull.pFlags.blocked;
         });
-    }
-    isCachedUserBlocked(userId) {
-        const result = this.isUserBlocked(userId);
-        return result instanceof Promise ? undefined : result;
     }
     async getFullPhoto(peerId) {
         var _a;
@@ -790,11 +801,13 @@ export class AppProfileManager extends AppManager {
         if (peerId.isUser()) {
             const userId = peerId.toUserId();
             delete this.usersFull[userId];
+            this.mirrorFullPeer(peerId, undefined);
             this.rootScope.dispatchEvent('user_full_update', userId);
         }
         else {
             const chatId = peerId.toChatId();
             delete this.chatsFull[chatId];
+            this.mirrorFullPeer(peerId, undefined);
             this.rootScope.dispatchEvent('chat_full_update', chatId);
         }
         // ! эта строчка будет создавать race condition:

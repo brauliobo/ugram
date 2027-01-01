@@ -9,7 +9,7 @@ import backend from '@backend';
  */
 export default async function openBoosts({peerId, slider, reason}) {
         var _b, _c;
-        if (await backend.profile.canViewStatistics(peerId)) {
+        if (!peerId.isUser() && backend.model.peer.canViewStats(backend.profile.peekFull(peerId))) {
             const { default: AppBoostsTab } = await import('@components/sidebarRight/tabs/boosts');
             // whatever sent the user here stays reachable with the tab open, so repeated taps must
             // not stack copies of it

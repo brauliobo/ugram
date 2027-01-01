@@ -167,7 +167,7 @@ export function createEditBotCommunityController(options) {
           await backend.communities.getJoinedCommunities(true);
         if(disposed) return;
         update({communities, loading: false});
-        void Promise.resolve(backend.profile.getChatFull(communityId)).catch(() => undefined);
+        void Promise.resolve(backend.profile.getFull({peerId: communityId.toPeerId(true)})).catch(() => undefined);
       } catch(error) {
         if(!disposed) update({loading: false, error});
       }

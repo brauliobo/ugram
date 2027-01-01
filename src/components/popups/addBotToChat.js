@@ -37,7 +37,7 @@ export default async function showAddBotToChat(options) {
         const scope = (_a = options.scope) !== null && _a !== void 0 ? _a : 'all';
         const [user, userFull] = await Promise.all([
             backend.users.getUser(options.botId),
-            backend.profile.getProfile(options.botId)
+            backend.profile.getFull({peerId: options.botId.toPeerId(false)})
         ]);
         const action = backend.model.peer.addBotToChatAction(user, userFull);
         if (scope === 'all' && !action) {

@@ -151,7 +151,7 @@ onMounted(async() => {
   const myId = backend.session.peekMyId();
   const userId = typeof myId?.toUserId === 'function' ? myId.toUserId() : myId;
   try {
-    const full = await backend.profile.getProfile(userId);
+    const full = await backend.profile.getFull({peerId: userId.toPeerId(false)});
     const workHours = backend.model.peer.businessProfile(full)?.workHours;
     if(!lifecycle.disposed && workHours) {
       applyWorkHours(workHours);

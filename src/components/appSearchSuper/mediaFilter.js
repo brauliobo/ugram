@@ -430,7 +430,7 @@ export async function canViewGroups(searchSuper) {
   if(!peerId.isUser() || !searchSuper.mediaTabsMap.has('groups')) {
     return false;
   }
-  const userFull = await backend.profile.getProfile(peerId.toUserId());
+  const userFull = await backend.profile.getFull({peerId});
   return !!backend.model.peer.commonChatsCount(userFull);
 }
 
@@ -448,7 +448,7 @@ export async function canViewStories(searchSuper) {
       backend.stories.getPinnedStories({peerId, limit: 1});
     return promise.then(({count}) => !!count).catch(() => false);
   }
-  const chatFull = await backend.profile.getChatFull(peerId.toChatId());
+  const chatFull = await backend.profile.getFull({peerId});
   return backend.model.peer.hasStoriesPinnedAvailable(chatFull);
 }
 
@@ -470,7 +470,7 @@ export async function getProfileTabsData(searchSuper) {
   if(threadId) {
     return {};
   }
-  const profile = await backend.profile.getProfileByPeerId(peerId);
+  const profile = await backend.profile.getFull({peerId});
   return {
     giftsCount: backend.model.peer.giftsCount(profile) ?? 0,
     mainTab: searchSuper.useMainProfileTab ? backend.model.peer.mainProfileTab(profile) : undefined

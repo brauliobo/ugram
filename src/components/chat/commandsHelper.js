@@ -34,7 +34,7 @@ export default class CommandsHelper extends AutocompletePeerHelper {
             return false;
         }
         const middleware = this.controller.getMiddleware();
-        backend.profile.getProfileByPeerId(peerId).then((full) => {
+        backend.profile.getFull({peerId}).then((full) => {
             if (!middleware()) {
                 return;
             }

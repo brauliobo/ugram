@@ -92,7 +92,7 @@ export function createChatDiscussionController(options) {
         if (disposed || !loaded || !snapshot.isBroadcast || updatedChatId !== options.payload.chatId)
             return;
         try {
-            const channelFull = await backend.profile.getChannelFull(updatedChatId);
+            const channelFull = await backend.profile.getFull({peerId: updatedChatId.toPeerId(true)});
             if (disposed)
                 return;
             linkedChatId = backend.model.peer.linkedDiscussionPeerId(channelFull)?.toChatId();
@@ -153,7 +153,7 @@ export function createChatDiscussionController(options) {
             const [isPublicGroup, isPublicChannel, groupChatFull] = await Promise.all([
                 backend.chats.isPublic(groupId),
                 backend.chats.isPublic(options.payload.chatId),
-                backend.profile.getChatFull(groupId)
+                backend.profile.getFull({peerId: groupId.toPeerId(true)})
             ]);
             if (disposed)
                 return 'cancelled';

@@ -21,7 +21,7 @@ export default class ChatBotCommands extends AutocompletePeerHelper {
             return;
         }
         this.userId = userId;
-        return callbackify(backend.profile.getProfile(userId), (full) => {
+        return callbackify(backend.profile.getFull({peerId: userId.toPeerId(false)}), (full) => {
             if (!middleware())
                 return;
             const filtered = processPeerFullForCommands(userId.toPeerId(false), full);

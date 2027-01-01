@@ -12,7 +12,7 @@ export default async function createChatAdministratorsSource(options) {
         const [chat, isBroadcast, chatFull, appConfig] = await Promise.all([
             backend.chats.getChat(chatId),
             backend.chats.isBroadcast(chatId),
-            backend.profile.getChatFull(chatId),
+            backend.profile.getFull({peerId}),
             backend.session.getAppConfig()
         ]);
         const canSeeAntiSpam = !isBroadcast &&

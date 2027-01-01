@@ -44,7 +44,7 @@ export function getEditProfileInitArgs(overwriteConnectedBot) {
   return {
     bioMaxLength: backend.session.getLimit('bio'),
     user: backend.users.getSelf(),
-    userFull: backend.profile.getProfile(backend.session.peekMyId().toUserId()),
+    userFull: backend.profile.getFull({peerId: backend.session.peekMyId()}),
     connectedBot: backend.business.getConnectedBot(overwriteConnectedBot)
   };
 }

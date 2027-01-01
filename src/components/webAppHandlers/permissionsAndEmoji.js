@@ -70,9 +70,9 @@ export function createPermissionsAndEmojiHandlers(webApp) {
   const requestEmojiStatusAccess = debouncePopupMethod(webApp, async() => {
     const botId = getBotId(webApp);
     const botPeerId = getBotPeerId(webApp);
-    let peer = await backend.profile.getCachedFullUser(botId);
+    let peer = backend.profile.peekFull(botPeerId);
     if(!peer) {
-      peer = await backend.profile.getProfile(botId).catch(() => undefined);
+      peer = await backend.profile.getFull({peerId: botPeerId}).catch(() => undefined);
     }
     if(backend.model.peer.isBotCanManageEmojiStatus(peer)) {
       dispatchWebViewEvent(webApp, 'emoji_status_access_requested', {status: 'allowed'});

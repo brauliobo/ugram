@@ -671,6 +671,7 @@ export const MODEL_SIGNATURES = {
     isCheckedGiftCode: ['any?'],
     isGiveawayInfoResults: ['any?'],
     isPremiumGiftCodeOption: ['premiumGiftOption?'],
+    isSingleUserOption: ['premiumGiftOption?'],
     isOptionExtended: ['starsTopupOption?'],
     collectibleName: ['gift'],
     sendPolicy: ['myStarGift', 'disallowedGifts?'],

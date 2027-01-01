@@ -265,6 +265,20 @@ export function createProcessMirrorTaskMap(proxy) {
       }
       return false;
     },
+    fullPeers: (payload) => {
+      if(payload.key) {
+        const peerId = Number(payload.key);
+        if(payload.value === undefined) {
+          proxy.fullPeersLru?.delete(String(peerId));
+          if(proxy.mirrors?.fullPeers) {
+            delete proxy.mirrors.fullPeers[peerId];
+          }
+        } else {
+          proxy.setMirroredFullPeer(peerId, payload.value);
+        }
+      }
+      return false;
+    },
     dialogs: (payload) => {
       const notifySettingsChanged = (prev, next) => {
         const prevNs = prev?.notify_settings;

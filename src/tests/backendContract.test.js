@@ -380,7 +380,7 @@ describe('backend contract & Telegram provider', () => {
       expect(backend.users.peekUser(999999999)).toBeUndefined();
       expect(backend.chats.peekChat(999999999)).toBeUndefined();
       expect(backend.dialogs.peek(999999999)).toBeUndefined();
-      expect(backend.profile.peekFullPeer(999999999)).toBeUndefined();
+      expect(backend.profile.peekFull(999999999)).toBeUndefined();
       expect(backend.messages.peek(999999999, 1)).toBeUndefined();
       expect(() => backend.messages.peekGroupsFirstMessage({mid: 1, grouped_id: 'missing-group'})).toThrow();
       expect(backend.session.peekAllTabStates()).toEqual([]);
@@ -452,8 +452,8 @@ describe('backend contract & Telegram provider', () => {
       apiManagerProxy.setMirroredFullPeer(i, {id: i});
     }
     expect(Object.keys(apiManagerProxy.mirrors.fullPeers).length).toBe(FULL_PEERS_MIRROR_MAX_ENTRIES);
-    expect(backend.profile.peekFullPeer(1)).toBeUndefined();
-    expect(backend.profile.peekFullPeer(FULL_PEERS_MIRROR_MAX_ENTRIES + 5)).toEqual({id: FULL_PEERS_MIRROR_MAX_ENTRIES + 5});
+    expect(backend.profile.peekFull(1)).toBeUndefined();
+    expect(backend.profile.peekFull(FULL_PEERS_MIRROR_MAX_ENTRIES + 5)).toEqual({id: FULL_PEERS_MIRROR_MAX_ENTRIES + 5});
     apiManagerProxy.invalidateCachedFullPeerRpc(undefined, undefined);
   });
 

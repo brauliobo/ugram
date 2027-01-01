@@ -85,7 +85,7 @@ describe('UI contract tests on memory provider (non-TL frozen entities)', () => 
 
     // 2. Peer avatar + profile header rendered via provider.model + provider.profile
     const avatarUrl = await mem.profile.loadAvatar(101);
-    const fullPeer = await mem.profile.getProfileByPeerId(101);
+    const fullPeer = await mem.profile.getFull({peerId: 101});
     const header = document.createElement('header');
     header.className = 'profile-header';
     const img = document.createElement('img');

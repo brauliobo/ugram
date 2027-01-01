@@ -42,7 +42,7 @@ export function createGroupStickersController(options) {
         emit();
     };
     const updateCurrentSet = async() => {
-        const chatFull = await backend.profile.getChatFull(options.payload.chatId);
+        const chatFull = await backend.profile.getFull({peerId: options.payload.chatId.toPeerId(true)});
         if (disposed)
             return;
         snapshot = Object.assign(Object.assign({}, snapshot), { currentSet: backend.model.peer.groupStickerSet(chatFull, isEmoji) });
@@ -82,7 +82,7 @@ export function createGroupStickersController(options) {
         }
         try {
             const [chatFull, chat, appConfig, allStickers] = await Promise.all([
-                backend.profile.getChatFull(options.payload.chatId),
+                backend.profile.getFull({peerId: options.payload.chatId.toPeerId(true)}),
                 backend.chats.getChat(options.payload.chatId),
                 backend.session.getAppConfig(),
                 isEmoji ?

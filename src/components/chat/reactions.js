@@ -32,7 +32,7 @@ const PAID_REACTION_AVAILABLE = new Map();
 function getPaidReactionAvailable(peerId) {
     let value = PAID_REACTION_AVAILABLE.get(peerId);
     if(value === undefined) {
-        const cachedFull = backend.profile.peekFullPeer(peerId) ?? getCachedFullPeer(peerId);
+        const cachedFull = backend.profile.peekFull(peerId) ?? getCachedFullPeer(peerId);
         if(cachedFull) {
             value = backend.model.peer.isPaidReactionsAvailable(cachedFull);
             PAID_REACTION_AVAILABLE.set(peerId, value);

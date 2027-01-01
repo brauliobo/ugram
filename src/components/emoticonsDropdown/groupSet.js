@@ -47,7 +47,7 @@ export default class GroupSetController {
     }
     async resolve(chatId) {
         const [chatFull, chat] = await Promise.all([
-            backend.profile.getChatFull(chatId),
+            backend.profile.getFull({peerId: chatId.toPeerId(true)}),
             backend.chats.getChat(chatId)
         ]);
         const set = backend.model.peer.groupStickerSet(chatFull, this.options.isEmoji);

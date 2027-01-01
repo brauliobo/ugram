@@ -20,14 +20,22 @@ import {SEND_PAID_WITH_STARS_DELAY} from '@backend/constants';
 export const actionMethods = {
   async canGiftPremium() {
     const peerId = this.peerId;
-    if(!peerId.isUser()) {
+    if(!peerId.isUser() || !backend.supports('payments.premium')) {
       return false;
     }
-    const [canGiftPremium, isPremiumPurchaseBlocked] = await Promise.all([
-      backend.profile.canGiftPremium(this.peerId.toUserId()),
+    const peer = backend.peers.peekPeer(peerId) || await backend.peers.getPeer(peerId);
+    if(backend.model.peer.isPremium(peer) || backend.model.peer.isBotForumView(peer)) {
+      return false;
+    }
+    const [giftCodeOptions, isPremiumPurchaseBlocked] = await Promise.all([
+      backend.payments.getPremiumGiftCodeOptions(),
       backend.session.peekPremiumPurchaseBlocked()
     ]);
-    return peerId.isUser() && canGiftPremium && !isPremiumPurchaseBlocked;
+    const currentPeer = backend.peers.peekPeer(peerId);
+    return peerId.isUser() &&
+      !isPremiumPurchaseBlocked &&
+      !backend.model.peer.isPremium(currentPeer) &&
+      giftCodeOptions.some((option) => backend.model.gift.isSingleUserOption(option));
   },
 
   async openWebApp(options) {

@@ -44,7 +44,7 @@ export async function loadEditContactData(peerId) {
     backend.users.isContact(userId),
     backend.privacy.getRule('inputPrivacyKeyPhoneNumber'),
     backend.users.getUser(userId),
-    backend.profile.getProfile(userId)
+    backend.profile.getFull({peerId})
   ]);
   const isNew = !isContact;
   const notificationsEnabled = isNew ? true : !await backend.account.isPeerMuted({
@@ -133,10 +133,7 @@ export function createEditContactController(options) {
     async refreshProfile() {
       if(disposed)
         return;
-      await backend.profile.refreshFullPeer(options.data.peerId);
-      if(disposed)
-        return;
-      return backend.profile.getProfile(options.data.userId);
+      return backend.profile.getFull({peerId: options.data.peerId, fresh: true});
     },
     async refreshUser() {
       if(disposed)

@@ -389,7 +389,7 @@ export function createEditChatController(options) {
       try {
         const [loadedChat, loadedFull, broadcast] = await Promise.all([
           backend.chats.getChat(options.payload.chatId),
-          backend.profile.getChatFull(options.payload.chatId, true),
+          backend.profile.getFull({peerId: options.payload.chatId.toPeerId(true), fresh: true}),
           backend.chats.isBroadcast(options.payload.chatId)
         ]);
         if(disposed) {

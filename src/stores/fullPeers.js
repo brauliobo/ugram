@@ -17,7 +17,7 @@ export function createFullPeersStore(options) {
 }
 
 export const fullPeersStore = defineSwrQuery({
-  get: (peerId, {fresh}) => backend.profile.getProfileByPeerId(peerId, fresh),
+  get: (peerId, {fresh}) => backend.profile.getFull({peerId, fresh}),
   key: (peerId) => peerId,
   name: 'fullPeer',
   subscribe: (listener) => backend.events.on(BACKEND_EVENTS.PEER_FULL_UPDATE, listener),

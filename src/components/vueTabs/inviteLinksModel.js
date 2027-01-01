@@ -118,7 +118,7 @@ export function createChatInviteLinksController(options) {
                     const p = options.payload.p;
                     const [loadedChat, chatFull, inviteResponse, revokedResponse, adminResponse] = await Promise.all([
                         backend.chats.getChat(options.payload.chatId),
-                        (p === null || p === void 0 ? void 0 : p.chatFull) || backend.profile.getChatFull(options.payload.chatId),
+                        (p === null || p === void 0 ? void 0 : p.chatFull) || backend.profile.getFull({ peerId: options.payload.chatId.toPeerId(true) }),
                         (p === null || p === void 0 ? void 0 : p.invites) || backend.invites.list({ peerId: options.payload.chatId.toPeerId(true), adminPeerId: options.payload.adminId }),
                         (p === null || p === void 0 ? void 0 : p.invitesRevoked) || backend.invites.list({ peerId: options.payload.chatId.toPeerId(true), adminPeerId: options.payload.adminId, revoked: true }),
                         options.payload.adminId || !((_a = options.payload.p) === null || _a === void 0 ? void 0 : _a.adminsInvites) ?

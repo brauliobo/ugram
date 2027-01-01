@@ -25,7 +25,7 @@ export default function handleCommunityChatJoinError(options) {
                     'Community.GroupNotAccessible'
             });
             if (options.communityId) {
-                void Promise.resolve(backend.profile.getChatFull(options.communityId, true)).catch(() => { });
+                void Promise.resolve(backend.profile.getFull({peerId: options.communityId.toPeerId(true), fresh: true})).catch(() => { });
             }
             return true;
         }

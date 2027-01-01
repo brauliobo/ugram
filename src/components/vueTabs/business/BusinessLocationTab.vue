@@ -95,7 +95,7 @@ onMounted(async() => {
   const myId = backend.session.peekMyId();
   const userId = typeof myId?.toUserId === 'function' ? myId.toUserId() : myId;
   try {
-    const full = await backend.profile.getProfile(userId);
+    const full = await backend.profile.getFull({peerId: userId.toPeerId(false)});
     const location = backend.model.peer.businessProfile(full)?.location;
     if(!lifecycle.disposed && location) {
       const parsed = parseLocationForm(location);

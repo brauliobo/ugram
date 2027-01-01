@@ -103,7 +103,7 @@ export function createSharedFolderController(options) {
     const canSelect = canSelectSharedFolderPeer(peer, !!chatlistInvite);
     let participantsCount;
     if(canSelect && !backend.model.peer.isUser(peer)) {
-      const full = await backend.profile.getCachedFullChat(peer.id);
+      const full = backend.profile.peekFull(peer.id.toPeerId(true));
       participantsCount = full ?
         backend.model.peer.participantsCount(full) :
         backend.model.peer.reportedParticipantsCount(peer) || peer.participants?.participants.length || 1;

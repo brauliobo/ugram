@@ -264,7 +264,7 @@ export function createGroupPermissionsController(options) {
     try {
       const [chat, chatFull, config, appConfig] = await Promise.all([
         backend.chats.getChat(currentChatId),
-        backend.profile.getChatFull(currentChatId),
+        backend.profile.getFull({peerId: currentChatId.toPeerId(true)}),
         backend.session.getConfig(),
         backend.session.getAppConfig()
       ]);

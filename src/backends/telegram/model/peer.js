@@ -406,7 +406,7 @@ function canViewParticipants(fullPeer) {
 }
 
 function canViewStats(fullPeer) {
-  return !!fullPeer?.pFlags?.can_view_stats;
+  return !!(fullPeer?.stats_dc && fullPeer?.pFlags?.can_view_stats);
 }
 
 function canSetLocation(fullPeer) {

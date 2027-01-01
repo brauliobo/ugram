@@ -376,7 +376,7 @@ class AppSelectPeers {
           return;
         }
         const middleware = this.middlewareHelperLoader.get();
-        const chatFull = await backend.profile.getChatFull(this.peerId.toChatId());
+        const chatFull = await backend.profile.getFull({peerId: this.peerId});
         if(!middleware()) {
           return;
         }

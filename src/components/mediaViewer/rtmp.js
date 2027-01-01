@@ -106,7 +106,7 @@ export class AppMediaViewerRtmp extends AppMediaViewerBase {
             this.peerId = params.peerId;
             const chat = backend.chats.peekChat(chatId);
             if (!backend.model.peer.activeUsernames(chat)[0]) {
-                const chatFull = await backend.profile.getChatFull(chatId);
+                const chatFull = await backend.profile.getFull({peerId: chatId.toPeerId(true)});
                 this.shareUrl = backend.model.peer.fullKind(chatFull) === PeerFullKind.COMMUNITY ?
                     undefined :
                     backend.model.peer.primaryInviteLink(chatFull);
@@ -382,7 +382,7 @@ export class AppMediaViewerRtmp extends AppMediaViewerBase {
             var _a;
             const chat = backend.chats.peekChat(chatId);
             if (!backend.model.peer.activeUsernames(chat)[0]) {
-                const chatFull = await backend.profile.getChatFull(chatId);
+                const chatFull = await backend.profile.getFull({peerId: chatId.toPeerId(true)});
                 return backend.model.peer.fullKind(chatFull) === PeerFullKind.COMMUNITY ?
                     undefined :
                     backend.model.peer.primaryInviteLink(chatFull);

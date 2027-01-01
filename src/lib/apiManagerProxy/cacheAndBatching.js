@@ -158,11 +158,11 @@ export const cacheAndBatchingMethods = {
     this.fullPeersLru.set(key, true);
   },
 
-  invalidateCachedFullPeerRpc(accountNumber, peerId) {
+  invalidateCachedFullPeerRpc(accountNumber, peerId, {keepMirror = false} = {}) {
     this.fullPeerRpcCacheGeneration = (this.fullPeerRpcCacheGeneration || 0) + 1;
     clearAccountKeyedMap(this.fullPeerRpcCache, accountNumber, peerId);
     const isCurrentAccount = accountNumber === undefined || accountNumber === getCurrentAccount();
-    if(isCurrentAccount && this.mirrors?.fullPeers) {
+    if(!keepMirror && isCurrentAccount && this.mirrors?.fullPeers) {
       if(peerId === undefined) {
         this.fullPeersLru?.clear();
         for(const key of Object.keys(this.mirrors.fullPeers)) {
@@ -483,25 +483,11 @@ export const cacheAndBatchingMethods = {
     }
     if(name === 'appProfileManager') {
       const accountKey = accountNumber ?? '';
-      if(method === 'getCachedFullChat') {
-        const chatId = args?.[0];
-        if(chatId !== undefined && chatId !== null && typeof chatId.toPeerId === 'function') {
-          return this.getCachedFullPeerRpc(payload, chatId.toPeerId(true));
-        }
-        return undefined;
-      }
-      if(method === 'getCachedFullUser') {
-        const userId = args?.[0];
-        if(userId !== undefined && userId !== null && typeof userId.toPeerId === 'function') {
-          return this.getCachedFullPeerRpc(payload, userId.toPeerId(false));
-        }
-        return undefined;
-      }
-      if(method === 'getProfileByPeerId') {
-        const [peerId, overwrite] = args || [];
+      if(method === 'getFullPeer') {
+        const {peerId, fresh} = args?.[0] || {};
         if(peerId !== undefined && peerId !== null) {
           const generation = this.fullPeerRpcCacheGeneration || 0;
-          return this.dedupeInFlightRpc(`profile:${accountKey}:${peerId}:${overwrite ? 1 : 0}`, payload).then((result) => {
+          return this.dedupeInFlightRpc(`profile:${accountKey}:${peerId}:${fresh ? 1 : 0}`, payload).then((result) => {
             if(result && (this.fullPeerRpcCacheGeneration || 0) === generation && this.mirrors?.fullPeers) {
               this.setMirroredFullPeer(peerId, result);
             }

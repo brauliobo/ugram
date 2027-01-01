@@ -462,7 +462,7 @@ export function registerAnchorListeners(processor) {
           return tab.open(Object.assign({}, getEditProfileInitArgs(), {focusOn: pathnameParams[1]}));
         }
         case 'edit/birthday':
-          return backend.profile.getProfile(backend.session.peekMyId()).then((userFull) => {
+          return backend.profile.getFull({peerId: backend.session.peekMyId()}).then((userFull) => {
             showBirthdayPopup({
               initialDate: userFull.birthday,
               fromProfile: true,

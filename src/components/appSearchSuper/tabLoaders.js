@@ -297,7 +297,7 @@ export async function loadMembers(searchSuper, {mediaTab}) {
             if(chatId !== _chatId) {
               return;
             }
-            const chatFull = await backend.profile.getChatFull(chatId);
+            const chatFull = await backend.profile.getFull({peerId: chatId.toPeerId(true)});
             if(!listMiddleware()) {
               return;
             }
@@ -414,7 +414,7 @@ export async function loadMembers(searchSuper, {mediaTab}) {
       return renderParticipants(participants.participants);
     });
   }
-  return backend.profile.getChatFull(chatId).then((chatFull) => {
+  return backend.profile.getFull({peerId: chatId.toPeerId(true)}).then((chatFull) => {
     if(!middleware()) {
       return;
     }
@@ -678,7 +678,7 @@ export async function loadApps(searchSuper, {mediaTab, middleware}) {
   const onClick = (el) => {
     void (async() => {
       const peerId = el.dataset.peerId.toPeerId();
-      const userFull = await backend.profile.getProfile(peerId);
+      const userFull = await backend.profile.getFull({peerId});
       const menuButton = backend.model.peer.botProfile(backend.model.peer.botInfos(userFull)[0])?.menuButton;
       appImManager.openWebApp({
         botId: peerId.toUserId(),

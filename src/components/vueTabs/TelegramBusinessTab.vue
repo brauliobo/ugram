@@ -115,7 +115,7 @@ async function loadOverview() {
   try {
     const userId = getMyUserId();
     const [profileRes, repliesRes, linksRes, botRes] = await Promise.all([
-      backend.profile.getProfile(userId).catch(() => undefined),
+      backend.profile.getFull({peerId: userId.toPeerId(false)}).catch(() => undefined),
       backend.business.getQuickReplies().catch(() => []),
       backend.business.getBusinessChatLinks().catch(() => []),
       backend.business.getConnectedBot().catch(() => undefined)

@@ -18,7 +18,7 @@ export const callMethods = {
     if(call) {
       return;
     }
-    const userFull = await backend.profile.getProfile(userId);
+    const userFull = await backend.profile.getFull({peerId: userId.toPeerId(false)});
     if(backend.model.peer.hasPhoneCallsPrivate(userFull)) {
       wrapPeerTitle({peerId: userId.toPeerId()}).then((element) => {
         return confirmationPopup({
@@ -98,7 +98,7 @@ export const callMethods = {
     const chatId = peerId.toChatId();
     const hasRights = await backend.chats.hasRights(chatId, ChatRight.MANAGE_CALL);
     const next = async() => {
-      const chatFull = await backend.profile.getChatFull(chatId);
+      const chatFull = await backend.profile.getFull({peerId});
       if(backend.model.peer.fullKind(chatFull) === PeerFullKind.COMMUNITY) {
         return;
       }

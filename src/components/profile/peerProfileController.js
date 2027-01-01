@@ -532,7 +532,7 @@ export function createPeerProfileController(options, dependencies = {}) {
     try {
       const profilePromise = initiallyDeleted ?
         Promise.resolve(undefined) :
-        (fullPeer ? Promise.resolve(fullPeer) : Promise.resolve().then(() => backend.profile.getProfileByPeerId(peerId)));
+        (fullPeer ? Promise.resolve(fullPeer) : Promise.resolve().then(() => backend.profile.getFull({peerId})));
       const mutedPromise = initiallyDeleted ?
         Promise.resolve(false) :
         Promise.resolve().then(() => backend.account.isPeerMuted({peerId, threadId, respectType: false}));

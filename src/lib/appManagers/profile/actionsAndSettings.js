@@ -187,30 +187,6 @@ export class ProfileActionsAndSettingsMixin {
     return this.typingsInPeer[this.getTypingsKey(peerId, threadId)];
   }
 
-  canGiftPremium(userId) {
-    var _a, _b;
-    const user = this.appUsersManager.getUser(userId);
-    if(((_a = user === null || user === void 0 ? void 0 : user.pFlags) === null || _a === void 0 ? void 0 : _a.premium) || ((_b = user === null || user === void 0 ? void 0 : user.pFlags) === null || _b === void 0 ? void 0 : _b.bot_forum_view)) {
-      return false;
-    }
-    return callbackify(this.appPaymentsManager.getPremiumGiftCodeOptions(), (premiumGiftCodeOptions) => {
-      var _a;
-      const user = this.appUsersManager.getUser(userId);
-      return premiumGiftCodeOptions.some((p) => p.users === 1) && !((_a = user === null || user === void 0 ? void 0 : user.pFlags) === null || _a === void 0 ? void 0 : _a.premium);
-    });
-  }
-
-  canViewStatistics(peerId) {
-    if(peerId.isUser())
-      return false;
-    const chatId = peerId.toChatId();
-    const chatFull = this.getCachedFullChat(chatId);
-    if(!chatFull)
-      return false;
-    return !!(chatFull.stats_dc &&
-      chatFull.pFlags.can_view_stats);
-  }
-
   refreshPeerSettings(peerId) {
     delete this.peerSettings[peerId];
     return callbackify(this.getPeerSettings(peerId, true), (peerSettings) => {

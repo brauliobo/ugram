@@ -106,7 +106,7 @@ export function createAddGroupController(options) {
                     };
                     emit();
                     void Promise.all(communities.map((community) => {
-                        return Promise.resolve(backend.profile.getChatFull(community.id.toChatId()))
+                        return Promise.resolve(backend.profile.getFull({peerId: community.id.toPeerId(true)}))
                             .catch(() => undefined);
                     }));
                 }
@@ -178,7 +178,7 @@ export function createCommunityEditController(options) {
                     await backend.communities.reloadCommunity(options.communityId, false);
                     community = (await backend.chats.getChat(options.communityId));
                 }
-                const full = await backend.profile.getChatFull(options.communityId);
+                const full = await backend.profile.getFull({peerId: options.communityId.toPeerId(true)});
                 if(!backend.model.peer.isCommunity(community) || backend.model.peer.fullKind(full) !== PeerFullKind.COMMUNITY) {
                     throw new Error('Community data is unavailable');
                 }

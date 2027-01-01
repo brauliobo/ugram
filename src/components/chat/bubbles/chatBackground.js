@@ -41,7 +41,7 @@ const log = logger('CHAT-BG', LogTypes.Log | LogTypes.Warn | LogTypes.Error);
 async function resolveFromPeer(peerId) {
     if(!peerId.isUser())
         return {};
-    const full = await backend.profile.getCachedFullUser(peerId.toUserId());
+    const full = backend.profile.peekFull(peerId);
     if(full?.wallpaper)
         return {wallPaper: full.wallpaper};
     if(full?.theme) {

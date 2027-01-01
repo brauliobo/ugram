@@ -403,7 +403,7 @@ export function createUserPermissionsController(options) {
     const getCurrentGuardBotId = async() => {
         if (!('chatId' in options.payload))
             return undefined;
-        const full = await backend.profile.getChannelFull(options.payload.chatId);
+        const full = await backend.profile.getFull({peerId: options.payload.chatId.toPeerId(true)});
         return backend.model.peer.guardBotPeerId(full)?.toUserId();
     };
     const confirmGuardChange = async() => {

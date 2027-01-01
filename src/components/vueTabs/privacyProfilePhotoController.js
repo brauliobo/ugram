@@ -37,7 +37,7 @@ export function createPrivacyProfilePhotoController(options) {
       publish({error: undefined});
     }
     try {
-      const userFull = await backend.profile.getProfile(options.myUserId);
+      const userFull = await backend.profile.getFull({peerId: options.myUserId.toPeerId(false)});
       if(lifecycle.disposed || generation !== loadGeneration)
         return false;
       hasLoaded = true;

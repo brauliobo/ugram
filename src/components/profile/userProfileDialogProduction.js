@@ -65,7 +65,7 @@ function resolveCachedUser(peerId) {
 
 async function openSavedMusicPlayback(peerId, savedMusic) {
   const doc = savedMusic ||
-    backend.model.peer.savedMusic(await backend.profile.getProfileByPeerId(peerId).catch(() => undefined));
+    backend.model.peer.savedMusic(await backend.profile.getFull({peerId}).catch(() => undefined));
   if(backend.model.media.isDocument(doc) && doc?.id) {
     try {
       const [{default: appMediaPlaybackController}, peer] = await Promise.all([
@@ -225,7 +225,7 @@ export async function loadProductionUserProfileSnapshot(peerId, {
 
   const [peerResult, fullUserResult, countersResult, isContactResult, mutedResult] = await Promise.allSettled([
     initialUser ? Promise.resolve(initialUser) : Promise.resolve(backend.peers.getPeer(peerId)),
-    initiallyDeleted ? Promise.resolve(undefined) : Promise.resolve(backend.profile.getProfileByPeerId(peerId)),
+    initiallyDeleted ? Promise.resolve(undefined) : Promise.resolve(backend.profile.getFull({peerId})),
     initiallyDeleted ? Promise.resolve(undefined) : Promise.resolve(backend.messages.getSearchCounters({peerId, filters: getMediaCounterFilters()})),
     initiallyDeleted ? Promise.resolve(false) : Promise.resolve(backend.peers.isContact(peerId)),
     initiallyDeleted ? Promise.resolve(false) : Promise.resolve(backend.account.isPeerMuted({

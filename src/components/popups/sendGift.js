@@ -62,7 +62,7 @@ export default class PopupSendGift {
         isOtherUser ? backend.payments.getPremiumGiftOptions() : [],
         backend.payments.getStarGiftOptions(),
         backend.peers.getPeer(peerId),
-        isOtherUser ? backend.profile.getProfile(peerId.toUserId()).catch(() => undefined) : undefined
+        isOtherUser ? backend.profile.getFull({peerId}).catch(() => undefined) : undefined
       ]);
       const disallowedGifts = backend.model.peer.disallowedGifts(userFull);
       const filteredGifts = disallowedGifts ?

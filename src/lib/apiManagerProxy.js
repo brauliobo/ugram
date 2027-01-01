@@ -125,7 +125,7 @@ export class ApiManagerProxy extends MTProtoMessagePort {
             this.customEmojiDocCache?.clear();
           }
         } else if(name === 'peer_full_update') {
-          this.invalidateCachedFullPeerRpc(accountNumber, args?.[0]);
+          this.invalidateCachedFullPeerRpc(accountNumber, args?.[0], {keepMirror: true});
         } else if(name === 'stories_stories' || name === 'stories_read' || name === 'peer_stories') {
           const payload = args?.[0];
           const peerId = payload?.peerId ?? (payload?.peer ? getPeerId(payload.peer) : undefined);

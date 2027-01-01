@@ -25,6 +25,6 @@ export default function getChatMembersString(chatId, chat, onlySync, chatFull) {
     if (onlySync) {
         return _getChatMembersString(chat, undefined);
     }
-    const result = chatFull || backend.profile.getCachedFullChat(chatId);
+    const result = chatFull || backend.profile.peekFull(chatId.toPeerId(true));
     return callbackify(result, (chatFull) => _getChatMembersString(chat, chatFull));
 }

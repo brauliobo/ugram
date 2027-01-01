@@ -441,7 +441,7 @@ export default class PopupNewMedia extends PopupElement {
       return false;
     }
     return (await backend.peers.isBroadcast(this.chat.peerId)) &&
-      backend.model.peer.isPaidMediaAllowed(await backend.profile.getChannelFull(this.chat.peerId.toChatId()));
+      backend.model.peer.isPaidMediaAllowed(await backend.profile.getFull({peerId: this.chat.peerId}));
   }
 
   willSendPaidMedia() {

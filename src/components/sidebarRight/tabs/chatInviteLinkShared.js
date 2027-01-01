@@ -91,6 +91,6 @@ export function getChatInviteLinksInitArgs(chatId, adminId) {
         invites: backend.invites.list({ peerId: chatId.toPeerId(true), adminPeerId: adminId }),
         invitesRevoked: backend.invites.list({ peerId: chatId.toPeerId(true), adminPeerId: adminId, revoked: true }),
         adminsInvites: !adminId && backend.model.peer.hasRights(backend.chats.peekChat(chatId), ChatRight.CHANGE_TYPE) && backend.invites.getAdmins(chatId.toPeerId(true)),
-        chatFull: backend.profile.getChatFull(chatId)
+        chatFull: backend.profile.getFull({peerId: chatId.toPeerId(true)})
     };
 }

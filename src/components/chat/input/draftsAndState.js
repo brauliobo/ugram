@@ -512,7 +512,7 @@ export const draftAndStateMethods = {
     }
     const [isBot, userFull, globalPrivacy] = await Promise.all([
       backend.peers.isBot(peerId),
-      backend.profile.getProfile(peerId.toUserId()),
+      backend.profile.getFull({peerId}),
       backend.privacy.getGlobalSettings()
     ]);
     if(this.chat?.peerId !== peerId) {

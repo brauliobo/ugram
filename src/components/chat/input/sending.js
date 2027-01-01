@@ -38,7 +38,7 @@ export async function showSlowModeTooltipIfNeededImpl({peerId, element, containe
   }
   // Keep chatFull warm so appMessagesManager.slowModeQueue has accurate slow-mode timing,
   // without blocking outbound sends (messages queue automatically in FIFO order).
-  Promise.resolve(backend.profile.getChatFull(chatId)).catch(() => {});
+  Promise.resolve(backend.profile.getFull({peerId})).catch(() => {});
   void element;
   void container;
   void sendingFew;

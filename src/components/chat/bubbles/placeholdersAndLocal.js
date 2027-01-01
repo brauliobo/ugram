@@ -403,9 +403,16 @@ export const BubblesPlaceholdersAndLocalMixin = {
               if(requirementKind === ContactRequirementKind.PREMIUM) {
                   renderPromise = this.renderEmptyPlaceholder('premiumRequired', bubble, message, elements);
               }
-              else if(requirementKind === ContactRequirementKind.PAID_MESSAGES &&
-                  !((await backend.profile.hasBussinesIntro(this.peerId.toUserId())) && this.chat.starsAmount <= +this.chat.stars())) {
-                  renderPromise = this.renderEmptyPlaceholder('paidMessages', bubble, message, elements);
+              else if(requirementKind === ContactRequirementKind.PAID_MESSAGES) {
+                  const full = await backend.profile.getFull({peerId: this.peerId});
+                  const intro = backend.model.peer.businessProfile(full)?.intro;
+                  const hasIntro = !!(intro && (intro.title || intro.description || intro.sticker));
+                  if(!(hasIntro && this.chat.starsAmount <= +this.chat.stars())) {
+                      renderPromise = this.renderEmptyPlaceholder('paidMessages', bubble, message, elements);
+                  }
+                  else {
+                      renderPromise = this.renderEmptyPlaceholder('greeting', bubble, message, elements);
+                  }
               }
               else {
                   renderPromise = this.renderEmptyPlaceholder('greeting', bubble, message, elements);
@@ -604,7 +611,7 @@ export const BubblesPlaceholdersAndLocalMixin = {
       const middleware = this.getMiddleware();
       const [user, userFull] = await Promise.all([
           backend.users.getUser(this.peerId.toUserId()),
-          backend.profile.getProfile(this.peerId.toUserId())
+          backend.profile.getFull({peerId: this.peerId})
       ]);
       if(!middleware())
           return;

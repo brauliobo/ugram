@@ -31,6 +31,7 @@ export default Object.freeze({
   isCheckedGiftCode: (entity) => entity?._ === 'payments.checkedGiftCode',
   isGiveawayInfoResults: (entity) => entity?._ === 'payments.giveawayInfoResults',
   isPremiumGiftCodeOption: (entity) => entity?._ === 'premiumGiftCodeOption',
+  isSingleUserOption: (option) => !!option && option.users === 1,
   isOptionExtended: (option) => !!option?.pFlags?.extended,
   collectibleName: getCollectibleName,
   sendPolicy: (gift, disallowedGifts) => getStarGiftSendPolicy(gift, disallowedGifts?.pFlags),
