@@ -103,7 +103,7 @@ export class World extends Entities {
   }
 
   /** Returns the sender's copy and the pts its box or channel reached. */
-  send(fromId, peer, {text = '', entities, media, replyTo, topicId, groupedId, action, fwdFrom} = {}) {
+  send(fromId, peer, {text = '', entities, media, replyTo, topicId, groupedId, action, fwdFrom, replyMarkup} = {}) {
     const content = {
       uid: this.nextUid++,
       fromId,
@@ -114,7 +114,8 @@ export class World extends Entities {
       ...(topicId && {topicId}),
       ...(groupedId && {groupedId}),
       ...(action && {action}),
-      ...(fwdFrom && {fwdFrom})
+      ...(fwdFrom && {fwdFrom}),
+      ...(replyMarkup && {replyMarkup})
     };
     const reply = replyTo && this.replyHeader(fromId, peer, replyTo);
 
@@ -334,7 +335,7 @@ export class World extends Entities {
   }
 
   messageView(viewerId, message) {
-    const {id, peer, fromId, date, post, action, media, entities, editDate, groupedId, fwdFrom} = message;
+    const {id, peer, fromId, date, post, action, media, entities, editDate, groupedId, fwdFrom, replyMarkup} = message;
     const replyTo = replyHeaderView(message);
     const out = fromId === viewerId && !post;
     const base = {
@@ -358,6 +359,7 @@ export class World extends Entities {
       ...(media && {media}),
       ...(editDate && {edit_date: editDate}),
       ...(groupedId && {grouped_id: groupedId}),
+      ...(replyMarkup && {reply_markup: replyMarkup}),
       ...(post && {views: 1, forwards: 0})
     };
   }

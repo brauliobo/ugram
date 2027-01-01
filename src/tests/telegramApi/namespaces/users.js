@@ -25,6 +25,7 @@ export default {
         notify_settings: {_: 'peerNotifySettings', pFlags: {}},
         ...(user.photo && {profile_photo: user.photo}),
         ...(user.savedGifts?.length && {stargifts_count: user.savedGifts.length}),
+        ...(user.disallowedGifts && {disallowed_gifts: {_: 'disallowedGiftsSettings', pFlags: user.disallowedGifts}}),
         common_chats_count: 0
       },
       chats: [],
