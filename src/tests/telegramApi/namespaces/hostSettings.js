@@ -42,7 +42,7 @@ export default {
     }
     return {
       _: 'webViewResultUrl',
-      pFlags: {},
+      pFlags: botUser.botMenuButton?.sameOrigin ? {same_origin: true} : {},
       query_id: '1',
       url: resolvedUrl
     };

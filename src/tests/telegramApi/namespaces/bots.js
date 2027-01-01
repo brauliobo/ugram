@@ -4,11 +4,11 @@ import {settingsState} from '../world/settings';
 
 const BOT_USERNAME_RE = /^[a-zA-Z][a-zA-Z0-9_]{3,31}$/;
 
-function getBotUser(world, me, input, error) {
+function getBotUser(world, me, input, error, invalid = 'USER_BOT_INVALID') {
   const peer = world.peerFromInput(me, input, error);
   const user = world.users.get(peer.user_id);
   if(!user?.bot) {
-    throw error('USER_BOT_INVALID');
+    throw error(invalid);
   }
   return user;
 }
@@ -33,6 +33,17 @@ function login({peer, msg_id, button_id, url}, {world, me, error}) {
 }
 
 export default {
+  'bots.canSendMessage'({bot}, {world, me, error}) {
+    const user = getBotUser(world, me, bot, error, 'BOT_INVALID');
+    return world.users.get(me).writeAccessBots.has(user.id);
+  },
+
+  'bots.allowSendMessage'({bot}, {world, me, error, server}) {
+    const user = getBotUser(world, me, bot, error, 'BOT_INVALID');
+    world.users.get(me).writeAccessBots.add(user.id);
+    return server.updates(me, []);
+  },
+
   'bots.checkUsername'({username}, {world, error}) {
     if(!BOT_USERNAME_RE.test(String(username || ''))) {
       throw error('USERNAME_INVALID');

@@ -34,6 +34,7 @@ export class Entities {
       botBroadcastAdminRights,
       botInfoVersion,
       botHasMainApp,
+      writeAccessBots: new Set(),
       premium,
       photo,
       status,
