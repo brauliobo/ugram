@@ -12,10 +12,10 @@ const MAX_LOAD_RETRY_ATTEMPTS = 2;
 const LOAD_RETRY_BASE_DELAY_MS = 1000;
 const IMAGE_PREDECODE_TIMEOUT_MS = 1500;
 
-function getCachedAvatarUrls(profile, peerId, photo, photoSize) {
-  const exactUrl = profile.peekAvatarURL(peerId, photo, photoSize);
+function getCachedAvatarUrls(peerId, photo, photoSize) {
+  const exactUrl = backend.profile.peekAvatarURL(peerId, photo, photoSize);
   const fallbackUrl = !exactUrl && photoSize === 'photo_big' ?
-    profile.peekAvatarURL(peerId, photo, 'photo_small') :
+    backend.profile.peekAvatarURL(peerId, photo, 'photo_small') :
     undefined;
   return {exactUrl, fallbackUrl};
 }
@@ -141,7 +141,7 @@ export function createSessionAvatarController(options, dependencies = {}) {
       const initialPhoto = backend.model.peer.photo(initialPeer);
       if(initialPhoto) {
         const photoSize = resolvePhotoSize(options);
-        const {exactUrl, fallbackUrl} = getCachedAvatarUrls(backend.profile, options.peerId, initialPhoto, photoSize);
+        const {exactUrl, fallbackUrl} = getCachedAvatarUrls(options.peerId, initialPhoto, photoSize);
         const seededUrl = exactUrl || fallbackUrl;
         if(seededUrl) {
           currentPhoto = initialPhoto;
@@ -336,7 +336,7 @@ export function createSessionAvatarController(options, dependencies = {}) {
     }
 
     const photoSize = resolvePhotoSize(options);
-    const {exactUrl: cachedExactUrl, fallbackUrl: cachedFallbackUrl} = getCachedAvatarUrls(backend.profile, options.peerId, photo, photoSize);
+    const {exactUrl: cachedExactUrl, fallbackUrl: cachedFallbackUrl} = getCachedAvatarUrls(options.peerId, photo, photoSize);
     const seededImageUrl = snapshot.imageUrl && !snapshot.imageError && isSamePeer ?
       snapshot.imageUrl :
       (cachedExactUrl || cachedFallbackUrl);

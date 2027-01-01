@@ -256,7 +256,7 @@ function attachHistoryHoverHandlers(badge, context, summary, isDeleted) {
 
     badge.addEventListener('click', (event) => {
         const currentContext = badge._ugramHistoryContext;
-        if(!backend.history || !currentContext?.message) {
+        if(!currentContext?.message) {
             return;
         }
         event.stopPropagation();

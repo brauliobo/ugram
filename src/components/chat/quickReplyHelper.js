@@ -114,20 +114,11 @@ export class QuickReplyHelper {
     ];
   }
 
-  getBusinessManager() {
-    return backend.business;
-  }
-
   async loadQuickReplies(force = false) {
     if(!force && Array.isArray(this.cachedReplies)) {
       return this.cachedReplies;
     }
-    const businessManager = this.getBusinessManager();
-    if(!businessManager?.getQuickReplies) {
-      this.cachedReplies = [];
-      return this.cachedReplies;
-    }
-    const result = await businessManager.getQuickReplies({overwrite: force});
+    const result = await backend.business.getQuickReplies({overwrite: force});
     const normalized = normalizeQuickRepliesResult(result);
     this.cachedReplies = normalized.replies;
     this.messagesById = normalized.messagesById;
@@ -213,7 +204,7 @@ export class QuickReplyHelper {
       await this.onSelect(shortcutOrId, peerId);
     }
 
-    const result = await this.getBusinessManager().sendQuickReplyShortcut(peerId, shortcutId);
+    const result = await backend.business.sendQuickReplyShortcut(peerId, shortcutId);
 
     this.hide();
     if(this.chatInput?.messageInput) {
