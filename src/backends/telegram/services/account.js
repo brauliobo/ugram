@@ -1,3 +1,4 @@
+import base64ToBytes from '@helpers/string/base64ToBytes';
 import {createManagerService, invokeTelegramManager} from '../transport';
 
 import {mapDelivery} from './auth/code';
@@ -22,6 +23,7 @@ export const accountBindings = Object.freeze({
   resendPhoneCode: ['appAccountManager', 'resendSignInCode', undefined, phoneChallenge],
   changePhone: ['appAccountManager', 'changePhone', ({phone, challenge, code}) => [phone, challenge, code]],
   confirmPhone: ['appAccountManager', 'confirmPhone'],
+  linkDevice: ['appAccountManager', 'acceptLoginToken', (token) => [base64ToBytes(token)]],
   acceptUrlAuth: ['appSeamlessLoginManager', 'acceptUrlAuth', ({url, peerId, messageId, buttonId, allowWrite}) => [url, peerId, messageId, buttonId, allowWrite]],
   updateSessionSettings: ['appAccountManager', 'changeAuthorizationSettings'],
   confirmSession: ['appAccountManager', 'confirmUnconfirmedAuthorization'],

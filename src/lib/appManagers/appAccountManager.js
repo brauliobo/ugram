@@ -362,12 +362,8 @@ export default class AppAccountManager extends AppManager {
         }
         return loginToken;
     }
-    async acceptLoginToken(token) {
-        const authorization = await this.apiManager.invokeApi('auth.acceptLoginToken', { token });
-        if (authorization._ === 'auth.authorization') {
-            await this.apiManager.setUser(authorization.user);
-        }
-        return authorization;
+    acceptLoginToken(token) {
+        return this.apiManager.invokeApi('auth.acceptLoginToken', {token});
     }
     resetLoginEmail(phoneNumber, phoneCodeHash) {
         return this.apiManager.invokeApi('auth.resetLoginEmail', {

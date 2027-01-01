@@ -24,6 +24,15 @@ import backend from '@backend';
 export function registerAnchorListeners(processor) {
   addAnchorListener({
     protocol: 'tg',
+    name: 'login',
+    callback: async({uriParams: {token}}) => {
+      if(!backend.supports('account.linkDevice') || !token) return;
+      const {approveDevice} = await import('@components/popups/linkDevice');
+      approveDevice(token);
+    }
+  });
+  addAnchorListener({
+    protocol: 'tg',
     name: 'confirmphone',
     callback: async({uriParams: {phone, hash}}) => {
       if(!backend.supports('account.phone') || !phone || !hash) return;

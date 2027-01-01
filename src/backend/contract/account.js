@@ -11,6 +11,7 @@ export const accountContract = defineDomainContract({
     resendPhoneCode: command({feature: 'account.phone'}),
     changePhone: command({feature: 'account.phone'}),
     confirmPhone: command({feature: 'account.phone'}),
+    linkDevice: command({feature: 'account.linkDevice'}),
     acceptUrlAuth: command({feature: 'account.webAuth'}),
     updateSessionSettings: command({feature: 'account.sessions'}),
     confirmSession: command({feature: 'account.sessions'}),

@@ -1,5 +1,5 @@
 import {randomBytes} from 'node:crypto';
-import {sendCode, sentCode, HOME_DC, RELYING_PARTY, unixTime} from '../world/login';
+import {sessionOfLoginToken, sendCode, sentCode, HOME_DC, RELYING_PARTY, unixTime} from '../world/login';
 import {checkPassword, passwordChallenge, passwordFromSettings} from '../world/srp';
 import {getPeerTypeNotifySettings, globalPrivacy} from '../world/chatlist';
 import {extrasFor} from '../world/extras';
@@ -85,6 +85,17 @@ export default {
     world.users.delete(user.id);
     session.userId = session.passwordFor = undefined;
     return true;
+  },
+
+  'auth.acceptLoginToken'({token}, {world, me, server, error}) {
+    const session = sessionOfLoginToken(server, token);
+    if(!session || session.scannedBy) throw error('AUTH_TOKEN_INVALID');
+    if(session.loginToken.expires <= unixTime()) throw error('AUTH_TOKEN_EXPIRED');
+    session.scannedBy = me;
+    const account = accountSessions(world, me);
+    const authorization = defaultAuthorization(world, {hash: account.authorizations.length, device_model: 'Desktop'});
+    account.authorizations.push(authorization);
+    return authorization;
   },
 
   'account.getAuthorizations'(params, {world, me}) {
