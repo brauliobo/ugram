@@ -105,6 +105,18 @@ test('V02: play video, change speed, hold for 2x, storyboard preview, frame step
   await page.keyboard.press(',');
   await expect(page.getByTestId('frame-step-osd')).toContainText('-1 frame');
 
+  const seekToggle = await player.evaluate((element) => {
+    const video = element.querySelector('video.ckin__video');
+    const toggle = element.querySelector('.left-controls .toggle');
+    video.currentTime = video.duration / 2;
+    toggle.click();
+    const startedDuringSeek = video.seeking && !video.paused;
+    toggle.click();
+    return startedDuringSeek && video.paused;
+  });
+  expect(seekToggle).toBe(true);
+  await expect(video).toHaveJSProperty('seeking', false);
+
   // Resume playback, then enter and exit Picture-in-Picture via player button (when enabled in Chromium).
   await player.locator('.left-controls .toggle').click();
   await expect.poll(() => video.evaluate((v) => v.paused)).toBe(false);
