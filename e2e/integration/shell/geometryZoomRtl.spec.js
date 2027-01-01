@@ -92,6 +92,7 @@ test('keeps long names, forwarded media, avatars, badges and RTL text aligned at
   await expect(page.locator(`#chatlist-container .chatlist-chat[data-peer-id="${carol.id}"]`)).toBeVisible();
   await expect(page.locator(`#chatlist-container .chatlist-chat[data-peer-id="${alice.id}"]`)).toBeVisible();
 
+  await expect(page.locator('#chatlist-container .avatar img.avatar-photo').first()).toBeVisible();
   const measureChatlistIdentities = async() => page.evaluate(() => {
     const savedRow = [...document.querySelectorAll('#chatlist-container .chatlist-chat')]
       .find((el) => el.textContent.includes('Saved Messages'));
@@ -104,7 +105,7 @@ test('keeps long names, forwarded media, avatars, badges and RTL text aligned at
       .find((el) => el.textContent.includes('ExtremelyLongBotIdentity'));
     const carolAvatar = carolRow.querySelector('.avatar');
     const carolRect = carolAvatar.getBoundingClientRect();
-    const initials = carolAvatar.querySelector('.avatar-abbreviation, .avatar-initials') || carolAvatar;
+    const initials = carolAvatar.querySelector('.avatar-abbreviation');
     const initialsRect = initials.getBoundingClientRect();
     const carolTitle = carolRow.querySelector('.peer-title').getBoundingClientRect();
     const carolTime = carolRow.querySelector('.message-time, .dialog-date, .time-inner').getBoundingClientRect();
@@ -152,13 +153,10 @@ test('keeps long names, forwarded media, avatars, badges and RTL text aligned at
   const topicRow = page.locator('.topics-slider .chatlist-chat', {hasText: 'RTL & Responsive Layout Verification Topic'}).first();
   await expect(topicRow).toBeVisible();
   expect(telegram.requestsOf('messages.getForumTopics').length).toBeGreaterThan(0);
-  const topicBadgeOk = await topicRow.evaluate((row) => {
-    const b = row.querySelector('.dialog-subtitle-badge, .badge');
-    if(!b) return true;
-    const r = b.getBoundingClientRect();
-    return r.width >= r.height - 1;
-  });
-  expect(topicBadgeOk).toBe(true);
+  const topicBadge = topicRow.locator('.dialog-subtitle-badge');
+  await expect(topicBadge).toBeVisible();
+  const badge = await topicBadge.boundingBox();
+  expect(badge.width).toBeGreaterThanOrEqual(badge.height - 1);
   await page.locator('.topics-slider .sidebar-close-button, .topics-slider .sidebar-back-button').first().click();
   await expect(page.locator('.topics-slider .sidebar-slider-item')).toHaveCount(0);
 
@@ -176,16 +174,17 @@ test('keeps long names, forwarded media, avatars, badges and RTL text aligned at
   // Briefly open Bob's info sidebar to verify profile avatar renders cleanly without overflow
   await page.locator('.chat.active [data-testid="chat-topbar-sidebar-toggle"]').click();
   await expect(page.locator('#column-right .profile-avatar')).toBeVisible();
+  await expect(page.locator('#column-right .profile-avatar img.avatar-photo')).toBeVisible();
   const profileOk = await page.evaluate(() => {
     const right = document.getElementById('column-right');
     const avatar = right.querySelector('.profile-avatar');
-    const img = avatar?.querySelector('img.avatar-photo');
+    const img = avatar.querySelector('img.avatar-photo');
     const avatarRect = avatar.getBoundingClientRect();
-    const imgRect = img?.getBoundingClientRect();
+    const imgRect = img.getBoundingClientRect();
     return {
       overflow: right.scrollWidth <= right.clientWidth + 2,
       avatarWidth: avatarRect.width,
-      photoMatch: imgRect ? Math.abs(imgRect.width - avatarRect.width) <= 2 && Math.abs(imgRect.height - avatarRect.height) <= 2 : true
+      photoMatch: Math.abs(imgRect.width - avatarRect.width) <= 2 && Math.abs(imgRect.height - avatarRect.height) <= 2
     };
   });
   expect(profileOk.overflow).toBe(true);
@@ -200,9 +199,9 @@ test('keeps long names, forwarded media, avatars, badges and RTL text aligned at
     const innerRect = document.querySelector('.chat.active .bubbles-inner').getBoundingClientRect();
     const composerRect = document.querySelector('.chat.active .chat-input').getBoundingClientRect();
     const rootStyle = getComputedStyle(document.documentElement);
-    const zoom = Number.parseFloat(rootStyle.zoom) || 1;
-    const bubbleMax = Number.parseFloat(rootStyle.getPropertyValue('--message-bubble-max-width')) || 430;
-    const laneVar = Number.parseFloat(rootStyle.getPropertyValue('--message-lane-width')) || innerRect.width;
+    const zoom = Number.parseFloat(rootStyle.zoom);
+    const bubbleMax = Number.parseFloat(rootStyle.getPropertyValue('--message-bubble-max-width'));
+    const laneVar = Number.parseFloat(rootStyle.getPropertyValue('--message-lane-width'));
     const wrappers = [...document.querySelectorAll('.chat.active .bubble:not(.is-date):not(.service) .bubble-content-wrapper')];
     const overflowingBubbles = wrappers
       .filter((w) => {
@@ -219,15 +218,13 @@ test('keeps long names, forwarded media, avatars, badges and RTL text aligned at
     const outgoingRect = outgoingLong.querySelector('.bubble-content-wrapper').getBoundingClientRect();
     const incomingMsgFontSize = Number.parseFloat(getComputedStyle(incomingLong.querySelector('.translatable-message')).fontSize);
 
-    const dateService = document.querySelector('.chat.active .bubble.service.is-date');
-    const dateRect = dateService ? dateService.querySelector('.bubble-content-wrapper, .service-msg').getBoundingClientRect() : null;
+    const dateService = document.querySelector('.chat.active .bubble.is-date:not(.is-fake)');
+    const dateRect = dateService.querySelector('.bubble-content').getBoundingClientRect();
 
     const barePortrait = [...document.querySelectorAll('.chat.active .bubble.photo.is-message-empty')]
       .find((b) => !b.textContent.includes('Portrait photo') && !b.textContent.includes('Landscape'));
     const barePortraitAttachment = barePortrait.querySelector('.attachment');
     const barePortraitRect = barePortraitAttachment.getBoundingClientRect();
-    const barePortraitImg = barePortraitAttachment.querySelector('img.media-photo');
-    const barePortraitFit = barePortraitImg ? getComputedStyle(barePortraitImg).objectFit : 'contain';
     const bareBubbleWidth = barePortrait.querySelector('.bubble-content-wrapper').getBoundingClientRect().width;
 
     const captionedPortrait = [...document.querySelectorAll('.chat.active .bubble')]
@@ -236,7 +233,7 @@ test('keeps long names, forwarded media, avatars, badges and RTL text aligned at
     const captionedRect = captionedAttachment.getBoundingClientRect();
     const captionedBubbleWidth = captionedPortrait.querySelector('.bubble-content-wrapper').getBoundingClientRect().width;
     const captionedAspecter = captionedAttachment.querySelector('.media-container-aspecter');
-    const captionedAspecterRect = captionedAspecter ? captionedAspecter.getBoundingClientRect() : captionedRect;
+    const captionedAspecterRect = captionedAspecter.getBoundingClientRect();
     const captionedFitted = captionedAttachment.classList.contains('media-container-fitted');
 
     const repliedPortrait = [...document.querySelectorAll('.chat.active .bubble')]
@@ -246,11 +243,10 @@ test('keeps long names, forwarded media, avatars, badges and RTL text aligned at
     const fwdBubble = [...document.querySelectorAll('.chat.active .bubble')]
       .find((b) => b.textContent.includes('Forwarded landscape video'));
     const fwdName = fwdBubble.querySelector('.bubble-name-forwarded, .peer-title');
-    const fwdMsgText = fwdBubble.querySelector('.translatable-message');
     const fwdVideoAttachment = fwdBubble.querySelector('.attachment');
     const fwdVideoRect = fwdVideoAttachment.getBoundingClientRect();
     const fwdBubbleRect = fwdBubble.querySelector('.bubble-content-wrapper').getBoundingClientRect();
-    const fwdFontSize = fwdName ? Number.parseFloat(getComputedStyle(fwdName).fontSize) : 0;
+    const fwdFontSize = Number.parseFloat(getComputedStyle(fwdName).fontSize);
 
     const fwdUrlBubble = [...document.querySelectorAll('.chat.active .bubble')]
       .find((b) => b.textContent.includes('Forwarded unbroken URL wrap check'));
@@ -280,7 +276,7 @@ test('keeps long names, forwarded media, avatars, badges and RTL text aligned at
     const rtlText = rtlBubble.querySelector('.translatable-message');
     const rtlRect = rtlBubble.querySelector('.bubble-content-wrapper').getBoundingClientRect();
 
-    const lastBubble = wrappers.at(-1)?.getBoundingClientRect();
+    const lastBubble = wrappers.at(-1).getBoundingClientRect();
     return {
       bubbleMax,
       laneVar,
@@ -289,10 +285,10 @@ test('keeps long names, forwarded media, avatars, badges and RTL text aligned at
       incomingLeftOfOutgoing: incomingRect.left < outgoingRect.left,
       outgoingAlignedRight: Math.abs(outgoingRect.right - innerRect.right) <= 24,
       incomingMsgFontSize,
-      dateCenteredDelta: dateRect ? Math.abs((dateRect.left + dateRect.width / 2) - (innerRect.left + innerRect.width / 2)) : 0,
+      dateCenteredDelta: Math.abs((dateRect.left + dateRect.width / 2) - (innerRect.left + innerRect.width / 2)),
       barePortraitRatio: barePortraitRect.width / barePortraitRect.height,
       barePortraitTallerThanWide: barePortraitRect.height > barePortraitRect.width,
-      barePortraitPreservesRatio: barePortraitFit === 'contain' || barePortraitAttachment.classList.contains('media-container-fitted'),
+      barePortraitPreservesRatio: Math.abs(barePortraitRect.width / barePortraitRect.height - 360 / 640) < 0.01,
       captionedTallerThanWide: captionedRect.height > captionedRect.width,
       captionedWiderThanBare: captionedBubbleWidth > bareBubbleWidth,
       captionedFitted,
@@ -309,9 +305,9 @@ test('keeps long names, forwarded media, avatars, badges and RTL text aligned at
       docFontLargerOrEqual: docFontSize >= fwdFontSize,
       docWidthOk: docWidth <= bubbleMax + 4,
       audioWidthOk: audioWidth <= bubbleMax + 4,
-      rtlDirection: rtlText ? getComputedStyle(rtlText).direction : 'rtl',
+      rtlDirection: getComputedStyle(rtlText).direction,
       rtlFitsLane: rtlRect.left >= bubblesRect.left - 2 && rtlRect.right <= bubblesRect.right + 2,
-      aboveComposer: lastBubble ? lastBubble.bottom <= composerRect.top + 2 : true
+      aboveComposer: lastBubble.bottom <= composerRect.top + 2
     };
   });
 
@@ -358,7 +354,7 @@ test('keeps long names, forwarded media, avatars, badges and RTL text aligned at
   await page.evaluate(() => {
     document.documentElement.style.zoom = '1';
   });
-  for(const width of [926, 925, 768, 601, 600, 390, 320]) {
+  for(const width of [926, 925, 768, 681, 680, 601, 600, 390, 320]) {
     await page.setViewportSize({width, height: 844});
     await expect.poll(() => page.evaluate((w) => document.documentElement.scrollWidth <= w + 1, width)).toBe(true);
     const snap = await measureChatLayout();
