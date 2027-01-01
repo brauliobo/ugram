@@ -3,6 +3,7 @@ import caches from '@/host/caches';
 import downloads from '@/host/downloads';
 import {events} from '@/host/events';
 import objectUrls from '@/host/objectUrls';
+import push from '@/host/push';
 import tabs from '@/host/tabs';
 import workers from '@/host/workers';
 
@@ -14,6 +15,7 @@ export const host = Object.freeze({
   downloads,
   events,
   objectUrls,
+  push,
   tabs,
   workers
 });

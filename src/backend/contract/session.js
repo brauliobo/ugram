@@ -4,8 +4,6 @@ export const sessionContract = defineDomainContract({
   domain: 'session',
   methods: {
     attachUpdates: command({feature: 'core'}),
-    decryptPush: command({feature: 'core'}),
-    fillPushObject: command({feature: 'core'}),
     forceReconnect: command({feature: 'core'}),
     getAppConfig: query({feature: 'session.config'}),
     getConfig: query({feature: 'session.config'}),
@@ -17,11 +15,9 @@ export const sessionContract = defineDomainContract({
     getServerTimeOffset: query({feature: 'core'}),
     hasAnyAccountPremium: query({feature: 'session.premium'}),
     isOffline: query({feature: 'core'}),
-    isPushRegistered: query({feature: 'core'}),
     loadAllStates: query({feature: 'core'}),
     loadCurrentAccountState: query({feature: 'core'}),
     logOut: command({feature: 'core'}),
-    onNotificationBuild: subscribe({feature: 'core'}),
     peekAppConfig: peek({feature: 'session.config'}),
     peekConnectionStatus: peek({feature: 'core'}),
     peekLimits: peek({feature: 'core'}),
@@ -30,7 +26,6 @@ export const sessionContract = defineDomainContract({
     peekMyId: peek({feature: 'core'}),
     peekPremium: peek({feature: 'session.premium'}),
     processUpdate: command({feature: 'core'}),
-    registerPushDevice: command({feature: 'core'}),
     sendAccountState: command({feature: 'core'}),
     sendAllStates: command({feature: 'core'}),
     setLanguage: command({feature: 'core'}),
@@ -38,7 +33,6 @@ export const sessionContract = defineDomainContract({
     stop: command({feature: 'core'}),
     subscribeToChannelUpdates: subscribe({feature: 'core'}),
     sync: command({feature: 'core'}),
-    unregisterPushDevice: command({feature: 'core'}),
     unsubscribeFromChannelUpdates: command({feature: 'core'})
   }
 });

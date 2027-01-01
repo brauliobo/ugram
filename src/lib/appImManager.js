@@ -548,7 +548,7 @@ export class AppImManager extends EventListenerBase {
       }
       toastNew({langPackKey: saved ? 'GifSavedHint' : 'RemovedGIFFromFavorites'});
     });
-    backend.session.onNotificationBuild(async(options) => {
+    host.push.onNotificationBuild(async(options) => {
       if('message' in options) {
         const {accountNumber} = options;
         const isForum = backend.model.peer.isForum(await backend.forAccount(accountNumber).peers.get(options.message.peerId));

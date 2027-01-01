@@ -1,8 +1,7 @@
 import {
   createManagerService,
   requireTelegramProxy,
-  requireTelegramRootScope,
-  subscribeTelegramProxyEvent
+  requireTelegramRootScope
 } from '../transport';
 
 export const sessionBindings = Object.freeze({
@@ -30,20 +29,12 @@ export const sessionBindings = Object.freeze({
 export function createSessionService(context) {
   const service = createManagerService(sessionBindings, context);
   return Object.assign(service, {
-    decryptPush: (payload, keyIdBase64) =>
-      requireTelegramProxy('session.decryptPush').pushSingleManager.decryptPush(payload, keyIdBase64),
-    fillPushObject: (notificationData) =>
-      requireTelegramProxy('session.fillPushObject').serviceMessagePort.invoke('fillPushObject', notificationData),
     hasAnyAccountPremium: () =>
       requireTelegramProxy('session.hasAnyAccountPremium').hasSomeonePremium(),
-    isPushRegistered: () =>
-      requireTelegramProxy('session.isPushRegistered').pushSingleManager.isRegistered(),
     loadAllStates: () =>
       requireTelegramProxy('session.loadAllStates').loadAllStates(),
     loadCurrentAccountState: () =>
       requireTelegramProxy('session.loadCurrentAccountState').loadCurrentAccountState(),
-    onNotificationBuild: (listener) =>
-      subscribeTelegramProxyEvent('notificationBuild', listener),
     peekAppConfig: (overwrite) => requireTelegramProxy('session.peekAppConfig').getAppConfig(overwrite),
     peekConnectionStatus: () => requireTelegramRootScope('session.peekConnectionStatus').connectionStatus,
     peekLimits: (options) => requireTelegramProxy('session.peekLimits').peekLimits(options),
@@ -53,13 +44,9 @@ export function createSessionService(context) {
       requireTelegramProxy('session.peekPremiumPurchaseBlocked').isPremiumPurchaseBlocked(),
     peekMyId: () => requireTelegramRootScope('session.peekMyId').myId,
     peekPremium: () => requireTelegramRootScope('session.peekPremium').premium,
-    registerPushDevice: (tokenData) =>
-      requireTelegramProxy('session.registerPushDevice').pushSingleManager.registerDevice(tokenData),
     sendAccountState: (accountNumber, state) =>
       requireTelegramProxy('session.sendAccountState').sendAccountState(accountNumber, state),
     sendAllStates: (loadedStates, skipAccountNumber) =>
-      requireTelegramProxy('session.sendAllStates').sendAllStates(loadedStates, skipAccountNumber),
-    unregisterPushDevice: (tokenData) =>
-      requireTelegramProxy('session.unregisterPushDevice').pushSingleManager.unregisterDevice(tokenData)
+      requireTelegramProxy('session.sendAllStates').sendAllStates(loadedStates, skipAccountNumber)
   });
 }

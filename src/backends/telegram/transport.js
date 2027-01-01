@@ -93,10 +93,6 @@ export function subscribeTelegramMirror(name, listener) {
   };
 }
 
-export function subscribeTelegramProxyEvent(name, listener) {
-  return subscribeTargetEvent(requireTelegramProxy(`proxyEvent.${name}`), name, listener);
-}
-
 export function subscribeTelegramServicePortEvent(name, listener) {
   return subscribeTargetEvent(requireTelegramProxy(`servicePort.${name}`).serviceMessagePort, name, listener);
 }

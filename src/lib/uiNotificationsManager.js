@@ -98,12 +98,12 @@ export class UiNotificationsManager {
             if (needPush) {
                 tokenData || (tokenData = await webPushApiManager.subscribe());
                 if (tokenData) {
-                    backend.session.registerPushDevice(tokenData);
+                    host.push.registerDevice(tokenData);
                 }
             }
             else if (tokenData) {
                 webPushApiManager.unsubscribe();
-                backend.session.unregisterPushDevice(tokenData);
+                host.push.unregisterDevice(tokenData);
             }
         };
         this.onTitleInterval = async() => {
@@ -315,8 +315,8 @@ export class UiNotificationsManager {
         webPushApiManager.addEventListener('push_notification_click', async(notificationData) => {
             var _a;
             if (notificationData.p) { // * decrypt push notification
-                notificationData = await backend.session.decryptPush(notificationData.p, notificationData.keyIdBase64);
-                notificationData = await backend.session.fillPushObject(notificationData);
+                notificationData = await host.push.decrypt(notificationData.p, notificationData.keyIdBase64);
+                notificationData = await host.push.fillObject(notificationData);
             }
             if (notificationData.action === 'push_settings') {
                 return;
@@ -486,7 +486,7 @@ export class UiNotificationsManager {
                 peerId: '' + peerId
             }
         });
-        if (result && (await backend.session.isPushRegistered())) {
+        if (result && (await host.push.isRegistered())) {
             webPushApiManager.ignorePushByMid(peerId, message.mid);
         }
     }
