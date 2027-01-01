@@ -477,6 +477,10 @@ export const BubblesHistoryLoaderMixin = {
               // }
               // this.scrollable.onScroll();
           }
+      }, (err) => {
+          if(err !== PEER_CHANGED_ERROR) {
+              throw err;
+          }
       });
       return result;
   },

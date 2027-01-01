@@ -643,6 +643,7 @@ export default function createChatPinnedMessage(topbar, chat) {
         destroy: () => {
             destroyed = true;
             ++renderSeq;
+            setCorrectIndexThrottled.clear();
             currentActionButtonKey = undefined;
             animatedMedia.destroy();
             animatedSubtitle.destroy();

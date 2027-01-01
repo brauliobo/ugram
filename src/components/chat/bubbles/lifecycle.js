@@ -623,6 +623,7 @@ export const BubblesLifecycleMixin = {
   destroy() {
       // this.chat.log.error('Bubbles destroying');
       var _a, _b;
+      ++this.setPeerTempId;
       (_a = this.readMetricsTracker) === null || _a === void 0 ? void 0 : _a.finalizeAll();
       detachHistorySkeleton(this);
       this.destroyResizeObserver();
