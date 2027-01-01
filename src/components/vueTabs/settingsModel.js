@@ -21,6 +21,7 @@ export const SETTINGS_MAIN_ROWS = [
   {id: 'general', icon: 'settings', label: 'Telegram.GeneralSettingsViewController', testId: 'settings-row-general'},
   {id: 'folders', feature: 'dialogs.folders', icon: 'folder', label: 'AccountSettings.Filters', testId: 'settings-row-folders'},
   {id: 'data', icon: 'data', label: 'DataSettings', testId: 'settings-row-data'},
+  {id: 'changePhone', feature: 'account.phone', icon: 'phone', label: 'ChangePhoneNumber', testId: 'settings-row-change-phone'},
   {id: 'activeSessions', feature: 'account.sessions', icon: 'activesessions', label: 'Devices', testId: 'settings-row-active-sessions', special: 'activeSessions'},
   {id: 'powerSaving', icon: 'animations', label: 'LiteMode.Title', testId: 'settings-row-power-saving'},
   {id: 'language', icon: 'language', label: 'AccountSettings.Language', testId: 'settings-row-language', titleRight: 'LanguageName'}

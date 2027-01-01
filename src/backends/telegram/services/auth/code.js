@@ -4,7 +4,7 @@ import {emailVerificationCode} from '../../model/input/misc';
 import {invokeTelegramManager} from '../../transport';
 import {mapTelegramAuthError} from './errors';
 
-function mapDelivery(type) {
+export function mapDelivery(type) {
   switch(type?._) {
     case 'auth.sentCodeTypeSms':
     case 'auth.sentCodeTypeFirebaseSms':

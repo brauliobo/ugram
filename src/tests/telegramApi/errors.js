@@ -96,6 +96,10 @@ const METHOD_ERRORS = {
     PASSWORD_EMPTY: 400,
     PASSWORD_RECOVERY_NA: 400
   },
+  'account.sendChangePhoneCode': {PHONE_NUMBER_OCCUPIED: 400, PHONE_NUMBER_INVALID: 400},
+  'account.changePhone': {PHONE_CODE_INVALID: 400, PHONE_CODE_EXPIRED: 400},
+  'account.sendConfirmPhoneCode': {HASH_INVALID: 400},
+  'account.confirmPhone': {PHONE_CODE_INVALID: 400, PHONE_CODE_EXPIRED: 400},
   'auth.checkRecoveryPassword': {CODE_INVALID: 400},
   'auth.recoverPassword': {
     CODE_EMPTY: 400,

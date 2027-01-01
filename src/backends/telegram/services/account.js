@@ -1,9 +1,27 @@
 import {createManagerService, invokeTelegramManager} from '../transport';
 
+import {mapDelivery} from './auth/code';
+import {mapTelegramAuthError} from './auth/errors';
+
+function phoneChallenge(result) {
+  return {
+    challenge: result.phone_code_hash,
+    length: result.type.length,
+    delivery: mapDelivery(result.type),
+    canResend: !!result.next_type,
+    resendAt: Date.now() + (result.timeout || 0) * 1000
+  };
+}
+
 export const accountBindings = Object.freeze({
   getInactivityDays: ['appAccountManager', 'getAccountTTL', undefined, ({days}) => days],
   setInactivityDays: ['appAccountManager', 'setAccountTTL'],
   getSupportPeer: ['appAccountManager', 'getSupport', undefined, ({user}) => user.id.toPeerId()],
+  startPhoneChange: ['appAccountManager', 'sendChangePhoneCode', undefined, phoneChallenge],
+  startPhoneConfirmation: ['appAccountManager', 'sendConfirmPhoneCode', undefined, phoneChallenge],
+  resendPhoneCode: ['appAccountManager', 'resendSignInCode', undefined, phoneChallenge],
+  changePhone: ['appAccountManager', 'changePhone', ({phone, challenge, code}) => [phone, challenge, code]],
+  confirmPhone: ['appAccountManager', 'confirmPhone'],
   acceptUrlAuth: ['appSeamlessLoginManager', 'acceptUrlAuth', ({url, peerId, messageId, buttonId, allowWrite}) => [url, peerId, messageId, buttonId, allowWrite]],
   updateSessionSettings: ['appAccountManager', 'changeAuthorizationSettings'],
   confirmSession: ['appAccountManager', 'confirmUnconfirmedAuthorization'],
@@ -58,8 +76,15 @@ export const accountBindings = Object.freeze({
 });
 
 export function createAccountService(context) {
+  const service = createManagerService(accountBindings, context);
+  for(const name of ['startPhoneChange', 'startPhoneConfirmation', 'resendPhoneCode', 'changePhone', 'confirmPhone']) {
+    const request = service[name];
+    service[name] = (...args) => request(...args).catch((error) => {
+      throw mapTelegramAuthError(error);
+    });
+  }
   return {
-    ...createManagerService(accountBindings, context),
+    ...service,
     async startExport(options) {
       try {
         return await invokeTelegramManager('appExportManager', 'initTakeoutSession', [options], context);

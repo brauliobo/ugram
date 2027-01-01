@@ -1,5 +1,5 @@
 import {randomBytes} from 'node:crypto';
-import {HOME_DC, RELYING_PARTY, unixTime} from '../world/login';
+import {sendCode, sentCode, HOME_DC, RELYING_PARTY, unixTime} from '../world/login';
 import {checkPassword, passwordChallenge, passwordFromSettings} from '../world/srp';
 import {getPeerTypeNotifySettings, globalPrivacy} from '../world/chatlist';
 import {extrasFor} from '../world/extras';
@@ -32,6 +32,12 @@ function accountSessions(world, me) {
   account.authorizations ??= [defaultAuthorization(world, {pFlags: {current: true}})];
   account.authorizationTtlDays ??= 180;
   return account;
+}
+
+function verifyPhone({phone_code_hash, phone_code}, phone, {server, error}) {
+  const sent = sentCode(server, phone, phone_code_hash, error);
+  if(sent.code !== phone_code) throw error('PHONE_CODE_INVALID');
+  server.codes.delete(phone);
 }
 
 export default {
@@ -232,6 +238,32 @@ export default {
     const index = passkeys.findIndex((passkey) => passkey.id === id);
     if(index < 0) return false;
     passkeys.splice(index, 1);
+    return true;
+  },
+
+  'account.sendChangePhoneCode'({phone_number}, {world, server, error}) {
+    if(world.userByPhone(phone_number)) throw error('PHONE_NUMBER_OCCUPIED');
+    if(phone_number.length < 5) throw error('PHONE_NUMBER_INVALID');
+    return sendCode(server, phone_number, {_: 'auth.sentCodeTypeSms', length: 5});
+  },
+
+  'account.changePhone'(params, context) {
+    const {world, me} = context;
+    verifyPhone(params, params.phone_number, context);
+    world.users.get(me).phone = params.phone_number;
+    return world.userView(me, me);
+  },
+
+  'account.sendConfirmPhoneCode'({hash}, {world, me, server, error}) {
+    const user = world.users.get(me);
+    if(hash !== user.confirmationHash) throw error('HASH_INVALID');
+    return sendCode(server, user.phone, {_: 'auth.sentCodeTypeCall', length: 5});
+  },
+
+  'account.confirmPhone'(params, context) {
+    const user = context.world.users.get(context.me);
+    verifyPhone(params, user.phone, context);
+    delete user.confirmationHash;
     return true;
   },
 

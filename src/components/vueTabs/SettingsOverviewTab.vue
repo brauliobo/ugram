@@ -126,6 +126,7 @@ async function askSupport() {
 }
 
 function onRowClick(row) {
+  if(row.id === 'changePhone') return import('@components/popups/accountPhone').then(({changePhone}) => changePhone());
   if(row.id === 'support') return askSupport();
   if(row.special === 'activeSessions') {
     void onDevicesClick();

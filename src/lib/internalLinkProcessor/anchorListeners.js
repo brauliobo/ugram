@@ -23,6 +23,15 @@ import backend from '@backend';
 
 export function registerAnchorListeners(processor) {
   addAnchorListener({
+    protocol: 'tg',
+    name: 'confirmphone',
+    callback: async({uriParams: {phone, hash}}) => {
+      if(!backend.supports('account.phone') || !phone || !hash) return;
+      const {confirmPhone} = await import('@components/popups/accountPhone');
+      return confirmPhone(phone.replace(/\D/g, ''), hash);
+    }
+  });
+  addAnchorListener({
     name: 'showMaskedAlert',
     callback: ({element}) => {
       const href = element.href;

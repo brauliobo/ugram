@@ -566,14 +566,14 @@ export default class AppAccountManager extends AppManager {
         return this.apiManager.invokeApi('account.sendChangePhoneCode', {
             phone_number: phoneNumber,
             settings
-        }).then((code) => attachAuthCodePhone(code, phoneNumber));
+        }, {ignoreErrors: true, rawError: true}).then((code) => attachAuthCodePhone(code, phoneNumber));
     }
     async changePhone(phoneNumber, phoneCodeHash, phoneCode) {
         const user = await this.apiManager.invokeApi('account.changePhone', {
             phone_number: phoneNumber,
             phone_code_hash: phoneCodeHash,
             phone_code: phoneCode
-        });
+        }, {ignoreErrors: true, rawError: true});
         this.appUsersManager.saveApiUser(user);
         return user;
     }
@@ -581,13 +581,13 @@ export default class AppAccountManager extends AppManager {
         return this.apiManager.invokeApi('account.sendConfirmPhoneCode', {
             hash,
             settings
-        });
+        }, {ignoreErrors: true, rawError: true});
     }
     confirmPhone(phoneCodeHash, phoneCode) {
         return this.apiManager.invokeApi('account.confirmPhone', {
             phone_code_hash: phoneCodeHash,
             phone_code: phoneCode
-        });
+        }, {ignoreErrors: true, rawError: true});
     }
     getTermsOfServiceUpdate() {
         return this.apiManager.invokeApiSingle('help.getTermsOfServiceUpdate');
