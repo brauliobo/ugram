@@ -7,6 +7,7 @@ import {SHELL_ERRORS} from './errorsShell';
 import {POLL_ERRORS} from './errorsPolls';
 import {REACTION_ERRORS} from './errorsReactions';
 import {RICH_TEXT_ERRORS} from './errorsRichText';
+import {STORY_ERRORS} from './errorsStories';
 import {SETTINGS_ERRORS} from './errorsSettings';
 
 /**
@@ -45,6 +46,7 @@ const METHOD_ERRORS = {
   ...POLL_ERRORS,
   ...REACTION_ERRORS,
   ...RICH_TEXT_ERRORS,
+  ...STORY_ERRORS,
   ...SETTINGS_ERRORS,
   'auth.sendCode': {
     PHONE_NUMBER_INVALID: 400,
