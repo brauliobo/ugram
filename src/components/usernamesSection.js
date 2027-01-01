@@ -1,3 +1,4 @@
+import {BackendErrorKind} from '@backend/model';
 import { attachClickEvent } from '@helpers/dom/clickEvent';
 import findUpAsChild from '@helpers/dom/findUpAsChild';
 import placeCaretAtEnd from '@helpers/dom/placeCaretAtEnd';
@@ -154,7 +155,7 @@ export default class UsernamesSection extends SettingSection {
                 active: newActive
             });
             promise.catch((err) => {
-                if (err.type === 'USERNAMES_ACTIVE_TOO_MUCH') {
+                if (backend.model.error.kind(err) === BackendErrorKind.HANDLE_LIMIT) {
                     confirmationPopup({
                         titleLangKey: 'UsernameActivateErrorTitle',
                         descriptionLangKey: 'UsernameActivateErrorMessage',

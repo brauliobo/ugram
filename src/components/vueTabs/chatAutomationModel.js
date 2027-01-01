@@ -3,7 +3,7 @@ import deepEqual from '@helpers/object/deepEqual';
 import isSameUserId from '@helpers/isSameUserId';
 import {changeChatAutomationRecipientMode, excludeChatAutomationUserIds, getChatAutomationRecipientCategoryKeys, getChatAutomationRecipientSectionKinds, makeChatAutomationRecipientsDraft, toBusinessBotRecipients} from '@components/sidebarLeft/tabs/chatAutomationRecipients';
 import backend from '@backend';
-import {BusinessBotRight} from '@backend/model';
+import {BackendErrorKind, BusinessBotRight} from '@backend/model';
 
 function normalizeBusinessBotUsername(query) {
   return query.trim()
@@ -137,9 +137,7 @@ function sameState(first, second) {
         deepEqual(toRights(first.rights), toRights(second.rights));
 }
 export function getChatAutomationSaveErrorKey(error) {
-    if (error.type === 'BUSINESS_RECIPIENTS_EMPTY')
-        return 'ChatAutomation.RecipientsEmpty';
-    if (error.type === 'BOT_BUSINESS_MISSING')
+    if (backend.model.error.kind(error) === BackendErrorKind.BOT_UNSUPPORTED)
         return 'ChatAutomation.BotUnsupported';
     return 'Error.AnError';
 }
@@ -369,7 +367,7 @@ export function createChatAutomationController(options) {
                 return Promise.resolve(true);
             if (state.botId && !state.excludeSelected && !(state.userIds.length + Object.values(state.categories).filter(Boolean).length)) {
                 (_a = options.onRecipientsEmpty) === null || _a === void 0 ? void 0 : _a.call(options);
-                return Promise.reject(Object.assign(new Error('BUSINESS_RECIPIENTS_EMPTY'), { type: 'BUSINESS_RECIPIENTS_EMPTY' }));
+                return Promise.reject(new Error('Select at least one recipient'));
             }
             saving = true;
             const snapshot = getStateSnapshot(state);

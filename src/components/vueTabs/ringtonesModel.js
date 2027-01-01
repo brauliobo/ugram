@@ -1,7 +1,7 @@
 import formatBytesPure from '@helpers/formatBytesPure';
 import backend from '@backend';
 import {DEFAULT_SESSION_LIMITS} from '@backend/constants';
-import {NotificationSoundKind} from '@backend/model';
+import {BackendErrorKind, NotificationSoundKind} from '@backend/model';
 
 const DEFAULT_RINGTONE_MAX_DURATION = DEFAULT_SESSION_LIMITS.ringtoneDuration;
 const DEFAULT_RINGTONE_MAX_SIZE = DEFAULT_SESSION_LIMITS.ringtoneSize;
@@ -155,17 +155,17 @@ export function keyToSound(key) {
 }
 
 function mapRingtoneApiError(error, limits = getRingtoneLimits()) {
-  const type = error?.type || error?.message || '';
-  if(type === 'RINGTONE_DURATION_TOO_LONG') {
+  const kind = backend.model.error.kind(error);
+  if(kind === BackendErrorKind.AUDIO_TOO_LONG) {
     return {code: 'duration_too_long', maxDuration: limits.maxDuration};
   }
-  if(type === 'RINGTONE_SIZE_TOO_BIG') {
+  if(kind === BackendErrorKind.AUDIO_TOO_LARGE) {
     return {code: 'size_too_big', maxSize: limits.maxSize};
   }
-  if(type === 'RINGTONE_MIME_INVALID') {
+  if(kind === BackendErrorKind.UNSUPPORTED_AUDIO) {
     return {code: 'invalid_type'};
   }
-  return {code: 'upload_failed', message: typeof type === 'string' ? type : ''};
+  return {code: 'upload_failed', message: error.message};
 }
 
 export function probeAudioDurationFromFile(file) {
@@ -291,7 +291,7 @@ export function createRingtonesController(options) {
         isReady = true;
       } catch(err) {
         if(!disposed) {
-          error = {code: 'load_failed', message: err?.type || err?.message || ''};
+          error = {code: 'load_failed', message: err.message};
         }
       } finally {
         isLoading = false;
@@ -357,7 +357,7 @@ export function createRingtonesController(options) {
         return true;
       } catch(err) {
         if(!disposed) {
-          error = {code: 'delete_failed', message: err?.type || err?.message || ''};
+          error = {code: 'delete_failed', message: err.message};
         }
         return false;
       } finally {

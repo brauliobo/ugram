@@ -1,3 +1,4 @@
+import {BackendErrorKind} from '@backend/model';
 import {isUsernameValid} from '@lib/richTextProcessor/validators';
 import backend from '@backend';
 
@@ -91,7 +92,7 @@ export function createChatTypeUsernameController(options) {
     value: originalValue,
     status: 'neutral',
     valid: true,
-    errorType: undefined
+    errorKind: undefined
   };
   const listeners = new Set();
 
@@ -115,21 +116,21 @@ export function createChatTypeUsernameController(options) {
       update({
         status: available ? 'available' : 'taken',
         valid: !!available,
-        errorType: available ? undefined : 'USERNAME_OCCUPIED'
+        errorKind: available ? undefined : BackendErrorKind.HANDLE_TAKEN
       });
     } catch(error) {
       if(disposed || currentRequestId !== requestId || snapshot.value !== username) {
         return;
       }
-      const errorType = error?.type;
-      if(errorType === 'USERNAME_PURCHASE_AVAILABLE') {
-        update({status: 'purchasable', valid: false, errorType});
-      } else if(errorType === 'USERNAME_OCCUPIED') {
-        update({status: 'taken', valid: false, errorType});
-      } else if(errorType === 'USERNAME_INVALID') {
-        update({status: 'invalid', valid: false, errorType});
+      const errorKind = backend.model.error.kind(error);
+      if(errorKind === BackendErrorKind.HANDLE_FOR_SALE) {
+        update({status: 'purchasable', valid: false, errorKind});
+      } else if(errorKind === BackendErrorKind.HANDLE_TAKEN) {
+        update({status: 'taken', valid: false, errorKind});
+      } else if(errorKind === BackendErrorKind.INVALID_HANDLE) {
+        update({status: 'invalid', valid: false, errorKind});
       } else {
-        update({status: 'error', valid: false, errorType: errorType || 'ERROR'});
+        update({status: 'error', valid: false, errorKind});
       }
     }
   }
@@ -140,7 +141,7 @@ export function createChatTypeUsernameController(options) {
       if(snapshot.value === originalValue) {
         clearTimeout(timer);
         requestId++;
-        update({status: 'neutral', valid: true, errorType: undefined});
+        update({status: 'neutral', valid: true, errorKind: undefined});
       }
     },
     setValue(rawValue) {
@@ -151,18 +152,18 @@ export function createChatTypeUsernameController(options) {
       const currentRequestId = ++requestId;
       const value = normalizeChatTypeUsername(rawValue);
       if(value === originalValue) {
-        update({value, status: 'neutral', valid: true, errorType: undefined});
+        update({value, status: 'neutral', valid: true, errorKind: undefined});
         return;
       }
       if(!value) {
-        update({value: '', status: 'neutral', valid: true, errorType: undefined});
+        update({value: '', status: 'neutral', valid: true, errorKind: undefined});
         return;
       }
       if(!isUsernameValid(value)) {
-        update({value, status: 'invalid', valid: false, errorType: 'USERNAME_INVALID'});
+        update({value, status: 'invalid', valid: false, errorKind: BackendErrorKind.INVALID_HANDLE});
         return;
       }
-      update({value, status: 'checking', valid: false, errorType: undefined});
+      update({value, status: 'checking', valid: false, errorKind: undefined});
       timer = setTimeout(() => void check(value, currentRequestId), options.debounceMs ?? 200);
     },
     markTaken() {
@@ -171,7 +172,7 @@ export function createChatTypeUsernameController(options) {
       }
       clearTimeout(timer);
       requestId++;
-      update({status: 'taken', valid: false, errorType: 'USERNAME_OCCUPIED'});
+      update({status: 'taken', valid: false, errorKind: BackendErrorKind.HANDLE_TAKEN});
     },
     subscribe(listener) {
       listeners.add(listener);
@@ -226,7 +227,7 @@ export function createChatTypeController(options) {
     joinRequest: false,
     noForwards: false,
     privateLink: '',
-    usernameSnapshot: {value: '', status: 'neutral', valid: true, errorType: undefined}
+    usernameSnapshot: {value: '', status: 'neutral', valid: true, errorKind: undefined}
   };
 
   const listeners = new Set();

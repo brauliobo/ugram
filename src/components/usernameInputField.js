@@ -1,3 +1,4 @@
+import {BackendErrorKind} from '@backend/model';
 import debounce from '@helpers/schedulers/debounce';
 import InputField, { InputState } from '@components/inputField';
 import { isUsernameValid } from '@lib/richTextProcessor/validators';
@@ -54,12 +55,11 @@ export class UsernameInputField extends InputField {
             if (this.getValue() !== username)
                 return;
             this.error = err;
-            switch (this.error.type) {
-                case 'USERNAME_PURCHASE_AVAILABLE': {
+            switch(backend.model.error.kind(err)) {
+                case BackendErrorKind.HANDLE_FOR_SALE: {
                     this.setError(this.options.takenText);
                     break;
                 }
-                case 'USERNAME_INVALID':
                 default: {
                     this.setError(this.options.invalidText);
                     break;

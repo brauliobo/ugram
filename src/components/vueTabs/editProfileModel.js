@@ -1,3 +1,4 @@
+import {BackendErrorKind} from '@backend/model';
 import backend from '@backend';
 export async function loadEditProfileData(payload) {
         const [bioMaxLength, user, userFull] = await Promise.all([
@@ -18,7 +19,7 @@ export function isEditProfileDirty(draft, data, usernameChanged, personalChannel
 export function createEditProfileUsernameController(options) {
     let value = options.original || '';
     let status = 'neutral';
-    let errorType;
+    let errorKind;
     let disposed = false;
     let timer;
     let requestVersion = 0;
@@ -26,9 +27,9 @@ export function createEditProfileUsernameController(options) {
     const getSnapshot = () => ({
         value,
         status,
-        errorType,
+        errorKind,
         changed: value !== options.original && (value === '' || status === 'available'),
-        purchaseUsername: errorType === 'USERNAME_PURCHASE_AVAILABLE' ? value : undefined
+        purchaseUsername: errorKind === BackendErrorKind.HANDLE_FOR_SALE ? value : undefined
     });
     const emit = () => {
         const snapshot = getSnapshot();
@@ -46,13 +47,13 @@ export function createEditProfileUsernameController(options) {
             if(disposed || version !== requestVersion || value !== username)
                 return;
             status = available ? 'available' : 'taken';
-            errorType = available ? undefined : 'USERNAME_TAKEN';
+            errorKind = available ? undefined : BackendErrorKind.HANDLE_TAKEN;
         }
         catch(error) {
             if(disposed || version !== requestVersion || value !== username)
                 return;
-            errorType = error === null || error === void 0 ? void 0 : error.type;
-            status = errorType === 'USERNAME_PURCHASE_AVAILABLE' || errorType === 'USERNAME_TAKEN' ? 'taken' : 'invalid';
+            errorKind = backend.model.error.kind(error);
+            status = errorKind === BackendErrorKind.HANDLE_FOR_SALE || errorKind === BackendErrorKind.HANDLE_TAKEN ? 'taken' : 'invalid';
         }
         emit();
     };
@@ -68,7 +69,7 @@ export function createEditProfileUsernameController(options) {
                 return;
             clearPending();
             value = nextValue.trim();
-            errorType = undefined;
+            errorKind = undefined;
             if(value === options.original || value === '') {
                 status = 'neutral';
             }

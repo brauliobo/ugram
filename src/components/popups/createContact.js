@@ -1,3 +1,4 @@
+import {BackendErrorKind} from '@backend/model';
 import CreateContactPopupContent from '@components/popups/CreateContactPopup.vue';
 import {validateCreateContact} from '@components/popups/popupBatch2Model';
 import {createVuePopup, withCancelButton} from '@components/popups/vuePopupLifecycle';
@@ -36,7 +37,7 @@ export default function showCreateContactPopup(options = {}) {
           lastName: contact.lastName,
           phone: contact.phone
         }).then(() => true, (error) => {
-          if(error.type === 'NO_USER') {
+          if(backend.model.error.kind(error) === BackendErrorKind.CONTACT_NOT_FOUND) {
             toastNew({langPackKey: 'Contacts.PhoneNumber.NotRegistred'});
             return false;
           }

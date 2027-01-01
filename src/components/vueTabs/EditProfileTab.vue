@@ -1,4 +1,5 @@
 <script setup>
+import {BackendErrorKind} from '@backend/model';
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter, subscribeToRootScopeEvent} from '@/vue/adapters';
 import EditProfileAvatar from '@components/vueTabs/EditProfileAvatar.vue';
@@ -213,7 +214,7 @@ function dropUsername(item) {
 }
 
 async function showUsernamesError(error) {
-  if(error?.type === 'USERNAMES_ACTIVE_TOO_MUCH') {
+  if(backend.model.error.kind(error) === BackendErrorKind.HANDLE_LIMIT) {
     const {default: confirmationPopup} = await import('@components/confirmationPopup');
     void confirmationPopup({
       titleLangKey: 'UsernameActivateErrorTitle',

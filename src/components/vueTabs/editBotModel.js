@@ -1,3 +1,4 @@
+import {BackendErrorKind} from '@backend/model';
 import {isUsernameValid} from '@lib/richTextProcessor/validators';
 import backend from '@backend';
 
@@ -39,13 +40,14 @@ export function createEditBotUsernameController(options) {
     try {
       const available = await options.checkUsername(username);
       if(disposed || currentRequestId !== requestId || snapshot.value !== username) return;
-      update({status: available ? 'available' : 'taken', canChange: available, errorType: undefined});
+      update({status: available ? 'available' : 'taken', canChange: available, errorKind: undefined});
     } catch(error) {
       if(disposed || currentRequestId !== requestId || snapshot.value !== username) return;
+      const errorKind = backend.model.error.kind(error);
       update({
-        status: error?.type === 'USERNAME_PURCHASE_AVAILABLE' ? 'purchasable' : 'invalid',
+        status: errorKind === BackendErrorKind.HANDLE_FOR_SALE ? 'purchasable' : 'invalid',
         canChange: false,
-        errorType: error?.type
+        errorKind
       });
     }
   }
@@ -56,18 +58,18 @@ export function createEditBotUsernameController(options) {
       clearTimeout(timer);
       const currentRequestId = ++requestId;
       if(value === options.originalValue) {
-        update({value, status: 'neutral', canChange: false, errorType: undefined});
+        update({value, status: 'neutral', canChange: false, errorKind: undefined});
         return;
       }
       if(!value) {
-        update({value, status: 'neutral', canChange: true, errorType: undefined});
+        update({value, status: 'neutral', canChange: true, errorKind: undefined});
         return;
       }
       if(!isUsernameValid(value)) {
-        update({value, status: 'invalid', canChange: false, errorType: 'USERNAME_INVALID'});
+        update({value, status: 'invalid', canChange: false, errorKind: BackendErrorKind.INVALID_HANDLE});
         return;
       }
-      update({value, status: 'checking', canChange: false, errorType: undefined});
+      update({value, status: 'checking', canChange: false, errorKind: undefined});
       timer = setTimeout(() => void check(value, currentRequestId), options.debounceMs ?? 150);
     },
     subscribe(listener) {
