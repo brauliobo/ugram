@@ -95,6 +95,7 @@
         "skipTemplates": true
       }
     ],
-    "eslint/no-unexpected-multiline": "error"
+    "eslint/no-unexpected-multiline": "error",
+    "eslint/no-const-assign": "error"
   }
 }

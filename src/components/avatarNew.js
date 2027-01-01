@@ -350,13 +350,13 @@ export function AvatarNew(inputProps = {}) {
     const activeBackend = props.accountBackend || backend;
     const peer = getPeerForAvatar(props);
     const photo = activeBackend.model.peer.photo(peer);
-    const strippedThumb = activeBackend.model.media.strippedThumb?.(photo);
-    if(!strippedThumb || strippedThumbToken === activeImageToken) return;
+    const thumbBytes = activeBackend.model.media.strippedThumb(photo);
+    if(!thumbBytes || strippedThumbToken === activeImageToken) return;
     const token = activeImageToken;
     strippedThumbToken = token;
     let previewUrl;
     try {
-      previewUrl = getPreviewURLFromBytes(strippedThumb);
+      previewUrl = getPreviewURLFromBytes(thumbBytes);
     } catch(_err) {
       return;
     }

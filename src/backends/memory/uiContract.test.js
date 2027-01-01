@@ -2,6 +2,8 @@ import {describe, expect, it} from 'vitest';
 import '@helpers/peerIdPolyfill';
 import {BACKEND_EVENTS} from '@backend/contract/events';
 import {PeerStatusKind} from '@backend/model';
+import {resolveProviderModel} from '@backend/model/checked';
+import {buildModel} from '@backend/runtime';
 import {AvatarNew} from '@components/avatarNew';
 import getPeerTitle from '@components/wrappers/getPeerTitle';
 import getPeerInitials from '@components/wrappers/getPeerInitials';
@@ -11,7 +13,7 @@ import {createMemoryProvider} from './index';
 function createMemoryView(provider) {
   const ctx = Object.freeze({accountNumber: 1, all: false, ack: false});
   return {
-    model: provider.model,
+    model: buildModel(provider.id, resolveProviderModel(provider), new Set(provider.features)),
     events: provider.events,
     constants: provider.constants,
     session: provider.createService('session', ctx),

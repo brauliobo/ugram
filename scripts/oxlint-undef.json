@@ -43,6 +43,7 @@
     "**/public/**"
   ],
   "rules": {
-    "eslint/no-undef": "error"
+    "eslint/no-undef": "error",
+    "eslint/no-const-assign": "error"
   }
 }
