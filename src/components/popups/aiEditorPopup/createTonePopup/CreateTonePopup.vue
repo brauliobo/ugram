@@ -89,7 +89,7 @@ onMounted(async() => {
   });
   i18n.subscribe(() => languageVersion.value++, lifecycle);
   await nextTick();
-  if(!props.popupProps.disableEmojiPicker) await attachEmojiPicker();
+  await attachEmojiPicker();
 });
 
 onBeforeUnmount(() => {
@@ -115,7 +115,7 @@ PopupLayout.ai-tone-popup-layout(gap="sm" data-testid="create-tone-popup-layout"
         test-id="create-tone-emoji"
         :aria-label="t('AiEditor.NewStyle.EmojiUnsupported')"
       )
-        CustomEmoji(v-if="snapshot.emojiId" :controller="controller" :doc-id="snapshot.emojiId" :size="64" :renderer="popupProps.renderEmoji" @fail="model.update({emojiId: undefined})")
+        CustomEmoji(v-if="snapshot.emojiId" :controller="controller" :doc-id="snapshot.emojiId" :size="64" @fail="model.update({emojiId: undefined})")
         Icon.ai-tone-emoji-icon(v-else="" name="ai_style_tone")
 
     TextField.ai-tone-field(

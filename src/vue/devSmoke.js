@@ -1,6 +1,5 @@
 import {mountVue} from '@/vue/bootstrap';
 let mountHandle;
-let unmountInputFieldMessageAi;
 export async function mountVueCoexistenceSmoke() {
     if(!new URLSearchParams(location.search).has('vueSmoke')) {
         return;
@@ -14,14 +13,8 @@ export async function mountVueCoexistenceSmoke() {
         component: VueCoexistenceSmoke,
         target: host
     });
-    if(new URLSearchParams(location.search).has('inputFieldMessageAiSmoke')) {
-        const {mountAiEditorButtonE2eHarness} = await import('@components/chat/inputState/aiEditorButtonE2eHarness');
-        unmountInputFieldMessageAi = mountAiEditorButtonE2eHarness();
-    }
     window.addEventListener('beforeunload', () => {
         mountHandle === null || mountHandle === void 0 ? void 0 : mountHandle.unmount();
         mountHandle = undefined;
-        unmountInputFieldMessageAi === null || unmountInputFieldMessageAi === void 0 ? void 0 : unmountInputFieldMessageAi();
-        unmountInputFieldMessageAi = undefined;
     }, {once: true});
 }

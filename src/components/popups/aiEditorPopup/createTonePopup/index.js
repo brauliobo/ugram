@@ -2,7 +2,6 @@ import CreateTonePopup from '@components/popups/aiEditorPopup/createTonePopup/Cr
 import {createVuePopup} from '@components/popups/vuePopupLifecycle';
 import {VueRegionMode} from '@/vue';
 import {toastNew} from '@components/toast';
-import rootScope from '@lib/rootScope';
 import {createToneFormModel} from '@components/popups/aiEditorPopup/model';
 import {getAiEditorLimits} from '@components/popups/aiEditorPopup/controller';
 import shellStyles from '@/scss/modulePartials/tonePopupShell.module.scss';
@@ -15,17 +14,14 @@ export default async function showCreateTonePopup(options) {
     layoutComponent: CreateTonePopup,
     layoutProps: {
       errorLangKey: options.errorLangKey || 'AiEditor.NewStyle.Error',
-      disableEmojiPicker: options.disableEmojiPicker,
       limits,
       model,
       onUnsupportedEmoji: () => toastNew({langPackKey: 'AiEditor.NewStyle.EmojiUnsupported'}),
-      renderEmoji: options.renderEmoji,
       submitLangKey: options.submitLangKey || 'Create',
       titleLangKey: options.titleLangKey || 'AiEditor.NewStyle.Title'
     },
     mode: VueRegionMode.PURE_VAPOR,
-    rtl: options.rtl,
-    testId: options.testId || 'create-tone-popup'
+    testId: 'create-tone-popup'
   });
   popup.show();
   return popup;

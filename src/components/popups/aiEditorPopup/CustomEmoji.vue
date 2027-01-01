@@ -5,7 +5,6 @@ import {wrapAdaptiveCustomEmoji} from '@components/wrappers/customEmojiSimple';
 const props = defineProps({
   controller: {type: Object, required: true},
   docId: {required: true},
-  renderer: {type: Function, default: undefined},
   size: {type: Number, default: 42}
 });
 const emit = defineEmits(['fail']);
@@ -17,18 +16,6 @@ async function render() {
   if(!host.value) return;
   if(!props.docId) {
     host.value.replaceChildren();
-    return;
-  }
-  if(props.renderer) {
-    const stage = document.createElement('div');
-    try {
-      await props.renderer(stage, props.docId, props.size);
-    } catch(_) {
-      if(current === generation) emit('fail');
-      return;
-    }
-    if(current !== generation || !host.value) return;
-    host.value.replaceChildren(...stage.childNodes);
     return;
   }
   const wrapped = wrapAdaptiveCustomEmoji({

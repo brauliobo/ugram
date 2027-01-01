@@ -2,7 +2,7 @@ import backend from '@backend';
 
 const MAX_CACHED_COMPOSED_MESSAGES = 50;
 
-export const aiEditorComposeCache = new Map();
+const aiEditorComposeCache = new Map();
 
 function serializeComposeArgs(args) {
   try {
@@ -27,7 +27,7 @@ function writeCachedCompose(args, result) {
   }
 }
 
-export function clearToneComposeCache(toneId) {
+function clearToneComposeCache(toneId) {
   const value = toneId.toString();
   for(const key of aiEditorComposeCache.keys()) {
     try {
