@@ -441,6 +441,7 @@ export const BubblesRenderServiceMixin = {
                     container.append(createStarGiftBubble({
                         gift,
                         fromId: backend.model.gift.savedDetails(gift.saved).fromPeerId,
+                        message: action.message,
                         asUpgrade: gift.isIncoming &&
                             !(isRegularStarGift && msgModel.isActionUpgraded(action)) &&
                             (gift.isUpgradedBySender || msgModel.isActionPrepaidUpgrade(action)),
