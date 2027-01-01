@@ -1,4 +1,4 @@
-import {webPagesOf} from '../world/contentRichText';
+import {deepLinksOf, webPagesOf} from '../world/contentRichText';
 import {messagesResult} from './pages';
 
 export default {
@@ -23,15 +23,16 @@ export default {
     return messagesResult({world, me}, target, [message], 1);
   },
 
-  'help.getDeepLinkInfo'({path}) {
-    if(!path || path === 'empty') {
+  'help.getDeepLinkInfo'({path}, {world}) {
+    const info = deepLinksOf(world).get(path);
+    if(!info) {
       return {_: 'help.deepLinkInfoEmpty'};
     }
     return {
       _: 'help.deepLinkInfo',
       pFlags: {},
-      message: `Deep link info: ${path}`,
-      entities: []
+      message: info.message,
+      entities: info.entities
     };
   }
 };

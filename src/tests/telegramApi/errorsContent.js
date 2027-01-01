@@ -56,21 +56,6 @@ export const CONTENT_ERRORS = {
     PEER_ID_INVALID: 400,
     USER_ID_INVALID: 400
   },
-  'messages.readMessageContents': {
-    MESSAGE_ID_INVALID: 400
-  },
-  'channels.readMessageContents': {
-    CHANNEL_INVALID: 400,
-    CHANNEL_PRIVATE: 400,
-    MESSAGE_ID_INVALID: 400
-  },
-  'messages.sendMedia': {
-    CHAT_WRITE_FORBIDDEN: 403,
-    MEDIA_INVALID: 400,
-    MESSAGE_EMPTY: 400,
-    PEER_ID_INVALID: 400,
-    PREMIUM_ACCOUNT_REQUIRED: 403
-  },
   'messages.sendVote': {
     MESSAGE_ID_INVALID: 400,
     MESSAGE_POLL_CLOSED: 400,

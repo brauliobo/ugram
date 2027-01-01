@@ -2,8 +2,6 @@ import {peerKey, peerUser} from '../world/entities';
 import {messagesResult, window as pageWindow} from './pages';
 import {
   addPollOption,
-  attachPollToMessage,
-  createPollRecord,
   deletePollOption,
   optionHex,
   pollResultsView,
@@ -11,15 +9,6 @@ import {
   pollView,
   voteOnPoll
 } from '../world/contentPolls';
-
-function sendMessageUpdates(server, world, me, target, sent, randomId) {
-  if(world.isChannel(target)) {
-    const update = {_: 'updateNewChannelMessage', message: sent.message, pts: sent.pts, pts_count: 1};
-    return server.updates(me, [{_: 'updateMessageID', id: sent.message.id, random_id: randomId}, update]);
-  }
-  const update = {_: 'updateNewMessage', message: sent.message, pts: sent.pts, pts_count: 1};
-  return server.updates(me, [{_: 'updateMessageID', id: sent.message.id, random_id: randomId}, update]);
-}
 
 function pollRecordOf({world, me, error}, peerInput, msgId) {
   const target = world.peerFromInput(me, peerInput, error);
@@ -31,47 +20,6 @@ function pollRecordOf({world, me, error}, peerInput, msgId) {
 }
 
 export default {
-  'messages.sendMedia'(params, {world, me, server, error}) {
-    const target = world.peerFromInput(me, params.peer, error);
-    const input = params.media;
-    if(input._ === 'inputMediaPoll') {
-      const record = createPollRecord(world, me, target, input);
-      const media = {
-        _: 'messageMediaPoll',
-        pFlags: {},
-        poll: pollView(world, me, record),
-        results: pollResultsView(world, me, record)
-      };
-      const sent = world.send(me, target, {
-        text: params.message || '',
-        entities: params.entities,
-        media,
-        replyTo: params.reply_to?.reply_to_msg_id
-      });
-      attachPollToMessage(world, record, sent.message);
-      return sendMessageUpdates(server, world, me, target, sent, params.random_id);
-    }
-    if(input._ === 'inputMediaTodo') {
-      const user = world.users.get(me);
-      if(!user?.premium) {
-        throw error('PREMIUM_ACCOUNT_REQUIRED');
-      }
-      const media = {
-        _: 'messageMediaToDo',
-        pFlags: {},
-        todo: input.todo,
-        completions: []
-      };
-      const sent = world.send(me, target, {
-        text: params.message || '',
-        entities: params.entities,
-        media,
-        replyTo: params.reply_to?.reply_to_msg_id
-      });
-      return sendMessageUpdates(server, world, me, target, sent, params.random_id);
-    }
-    throw error('MEDIA_INVALID');
-  },
 
   'messages.sendVote'({peer, msg_id, options = []}, context) {
     const {world, me, server, error} = context;
@@ -149,17 +97,8 @@ export default {
 
   'stats.getPollStats'({peer, msg_id}, context) {
     pollRecordOf(context, peer, msg_id);
-    return {
-      _: 'stats.pollStats',
-      votes_graph: {
-        _: 'statsGraphAsync',
-        token: `poll-votes-${msg_id}`
-      }
-    };
-  },
-
-  'stats.loadAsyncGraph'({token}) {
-    const data = {
+    const token = `poll-votes-${msg_id}`;
+    pollsOf(context.world).asyncGraphs.set(token, {
       columns: [
         ['x', 1700000000000, 1700086400000],
         ['y0', 1, 2]
@@ -167,7 +106,19 @@ export default {
       types: {x: 'x', y0: 'line'},
       names: {y0: 'Votes'},
       colors: {y0: 'Light blue#3390ec'}
+    });
+    return {
+      _: 'stats.pollStats',
+      votes_graph: {
+        _: 'statsGraphAsync',
+        token
+      }
     };
+  },
+
+  'stats.loadAsyncGraph'({token}, {world, error}) {
+    const data = pollsOf(world).asyncGraphs.get(token);
+    if(!data) throw error('GRAPH_INVALID_RELOAD');
     return {
       _: 'statsGraph',
       pFlags: {},
@@ -225,24 +176,5 @@ export default {
     const target = world.peerFromInput(me, peer, error);
     const saved = world.history(me, peerUser(me)).filter((m) => peerKey(m.saved_peer_id) === peerKey(target));
     return messagesResult({world, me}, target, pageWindow(saved, opts), saved.length);
-  },
-
-  'help.getPremiumPromo'() {
-    return {
-      _: 'help.premiumPromo',
-      status_text: '',
-      status_entities: [],
-      video_sections: [],
-      videos: [],
-      period_options: [{
-        _: 'premiumSubscriptionOption',
-        pFlags: {},
-        months: 1,
-        currency: 'USD',
-        amount: '499',
-        bot_url: 'https://t.me/PremiumBot'
-      }],
-      users: []
-    };
   }
 };

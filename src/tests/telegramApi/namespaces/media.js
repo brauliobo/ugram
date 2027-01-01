@@ -1,4 +1,5 @@
 import {destination} from '../world/topics';
+import {sendPollOrTodoMedia} from '../world/contentPolls';
 import {mediaOf} from '../world/media';
 import {sniffImageDimensions} from '../world/mediaBytes';
 
@@ -22,6 +23,8 @@ export default {
   },
 
   'messages.sendMedia'(params, context) {
+    const pollOrTodo = sendPollOrTodoMedia(params, context);
+    if(pollOrTodo) return pollOrTodo;
     const {world, me, server, error} = context;
     const peer = peerOf(context, params.peer);
     const store = mediaOf(world);

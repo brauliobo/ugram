@@ -148,15 +148,6 @@ export default {
     return {_: 'messages.affectedHistory', pts: world.account(me).pts, pts_count: 0, offset: 0};
   },
 
-  'messages.readMessageContents'(params, {world, me}) {
-    return {_: 'messages.affectedMessages', pts: world.account(me).pts, pts_count: 0};
-  },
-
-  'channels.readMessageContents'({channel}, {world, me, error}) {
-    world.peerFromInput(me, channel, error);
-    return true;
-  },
-
   'messages.setDefaultReaction'({reaction}, {world, error}) {
     const state = reactionsOf(world);
     if(reaction._ === 'reactionEmoji') {
@@ -172,34 +163,6 @@ export default {
     return true;
   },
 
-  'account.getWebAuthorizations'() {
-    return {_: 'account.webAuthorizations', authorizations: [], users: []};
-  },
-
-  'account.getConnectedBots'() {
-    return {_: 'account.connectedBots', connected_bots: [], users: []};
-  },
-
-  'payments.getStarsStatus'({pFlags}, {world, me}) {
-    if(pFlags?.ton) {
-      return {
-        _: 'payments.starsStatus',
-        pFlags: {},
-        balance: {_: 'starsTonAmount', amount: 0},
-        chats: [],
-        users: []
-      };
-    }
-    const amount = reactionsOf(world).stars?.get(me) ?? 0;
-    return {
-      _: 'payments.starsStatus',
-      pFlags: {},
-      balance: {_: 'starsAmount', amount, nanos: 0},
-      chats: [],
-      users: []
-    };
-  },
-
   'messages.getAllStickers'() {
     return {_: 'messages.allStickers', hash: 0, sets: []};
   },
@@ -210,24 +173,6 @@ export default {
       _: 'exportedMessageLink',
       link: `https://t.me/c/${target.channel_id}/${id}`,
       html: `<a href="https://t.me/c/${target.channel_id}/${id}">link</a>`
-    };
-  },
-
-  'messages.getSponsoredMessages'() {
-    return {_: 'messages.sponsoredMessagesEmpty'};
-  },
-
-  'messages.getMessagesViews'({peer, id}, {world, me, error}) {
-    const target = world.peerFromInput(me, peer, error);
-    return {
-      _: 'messages.messageViews',
-      views: id.map((msgId) => ({
-        _: 'messageViews',
-        pFlags: {},
-        ...(world.message(me, target, msgId) ? {views: 1, forwards: 0} : {})
-      })),
-      chats: [],
-      users: []
     };
   },
 
@@ -277,16 +222,6 @@ export default {
         {_: 'requirementToContactPaidMessages', stars_amount: user.sendPaidMessagesStars} :
         {_: 'requirementToContactEmpty'};
     });
-  },
-
-  'payments.getStarsTopupOptions'() {
-    return [{
-      _: 'starsTopupOption',
-      pFlags: {},
-      stars: 100,
-      currency: 'USD',
-      amount: 199
-    }];
   },
 
   'messages.getMyStickers'() {

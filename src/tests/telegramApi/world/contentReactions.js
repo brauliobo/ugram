@@ -1,4 +1,5 @@
 import {peerKey, peerUser} from './entities';
+import {paymentsWorld} from './payments';
 
 const states = new WeakMap();
 const MINIMAL_TGS = new Uint8Array([31, 139, 8, 0, 0, 0, 0, 0, 0, 3, 171, 86, 42, 83, 178, 82, 50, 213, 51, 213, 51, 87, 210, 81, 74, 43, 82, 178, 50, 51, 208, 81, 202, 44, 80, 178, 50, 208, 81, 202, 47, 80, 178, 50, 212, 81, 42, 87, 178, 50, 53, 52, 210, 81, 202, 128, 210, 57, 137, 149, 169, 69, 197, 74, 86, 209, 177, 181, 0, 158, 73, 42, 93, 63, 0, 0, 0]);
@@ -26,7 +27,6 @@ export function reactionsOf(world) {
       uniqMax: undefined,
       messages: new Map(),
       paidMessages: new Map(),
-      stars: new Map(),
       paidPrivacy: new Map()
     };
     states.set(world, state);
@@ -272,23 +272,18 @@ export function appConfigReactionValues(world) {
 }
 
 export function setStarsBalance(world, userId, amount) {
-  reactionsOf(world).stars.set(userId, amount);
+  paymentsWorld(world).ledger(userId).starsBalance = amount;
 }
 
 export function starsBalance(world, userId) {
-  return reactionsOf(world).stars.get(userId) ?? 0;
+  return paymentsWorld(world).ledger(userId).starsBalance;
 }
 
 export function chargeStars(world, userId, amount, error) {
-  const balance = starsBalance(world, userId);
-  if(balance < amount) {
-    throw error('BALANCE_TOO_LOW');
-  }
-  const next = balance - amount;
-  reactionsOf(world).stars.set(userId, next);
+  paymentsWorld(world).debitStars(userId, amount, {notify: false}, error);
   return {
     _: 'updateStarsBalance',
-    balance: {_: 'starsAmount', amount: next, nanos: 0}
+    balance: {_: 'starsAmount', amount: starsBalance(world, userId), nanos: 0}
   };
 }
 

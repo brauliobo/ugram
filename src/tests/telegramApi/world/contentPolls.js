@@ -6,7 +6,8 @@ export function pollsOf(world) {
     state = {
       nextPollId: 900001,
       polls: new Map(),
-      byMessage: new Map()
+      byMessage: new Map(),
+      asyncGraphs: new Map()
     };
     world._contentPolls = state;
   }
@@ -230,6 +231,55 @@ export function applyTodoMediaEdit(world, userId, message, mediaInput) {
       todo: mediaInput.todo,
       ...(completions.length && {completions})
     };
+  }
+  return undefined;
+}
+
+export function sendPollOrTodoMedia(params, {world, me, server, error}) {
+  const target = world.peerFromInput(me, params.peer, error);
+  const input = params.media;
+  const sendMessageUpdates = (sent) => {
+    const type = world.isChannel(target) ? 'updateNewChannelMessage' : 'updateNewMessage';
+    return server.updates(me, [
+      {_: 'updateMessageID', id: sent.message.id, random_id: params.random_id},
+      {_: type, message: sent.message, pts: sent.pts, pts_count: 1}
+    ]);
+  };
+  if(input._ === 'inputMediaPoll') {
+    const record = createPollRecord(world, me, target, input);
+    const media = {
+      _: 'messageMediaPoll',
+      pFlags: {},
+      poll: pollView(world, me, record),
+      results: pollResultsView(world, me, record)
+    };
+    const sent = world.send(me, target, {
+      text: params.message || '',
+      entities: params.entities,
+      media,
+      replyTo: params.reply_to?.reply_to_msg_id
+    });
+    attachPollToMessage(world, record, sent.message);
+    return sendMessageUpdates(sent);
+  }
+  if(input._ === 'inputMediaTodo') {
+    const user = world.users.get(me);
+    if(!user?.premium) {
+      throw error('PREMIUM_ACCOUNT_REQUIRED');
+    }
+    const media = {
+      _: 'messageMediaToDo',
+      pFlags: {},
+      todo: input.todo,
+      completions: []
+    };
+    const sent = world.send(me, target, {
+      text: params.message || '',
+      entities: params.entities,
+      media,
+      replyTo: params.reply_to?.reply_to_msg_id
+    });
+    return sendMessageUpdates(sent);
   }
   return undefined;
 }
