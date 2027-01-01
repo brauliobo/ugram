@@ -733,7 +733,7 @@ export const MODEL_SIGNATURES = {
     isWebrtcConnection: ['phoneConnection?'],
     isConnectionStun: ['phoneConnection?'],
     isConnectionTurn: ['phoneConnection?'],
-    isInputGroupCall: ['groupCall?'],
+    isInputGroupCall: ['any?'],
     inputGroupCallAccessHash: ['groupCall?'],
     isJoinMuted: ['groupCall?'],
     isParticipantLeft: ['groupCallParticipant?'],
