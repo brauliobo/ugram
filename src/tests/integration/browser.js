@@ -188,3 +188,16 @@ for(let target = window; target; target = Object.getPrototypeOf(target)) {
 if('ontouchstart' in window) {
   throw new Error('jsdom still declares touch support');
 }
+
+// In Chrome, inline `onclick="fn(this)"` resolves `fn` from `window` (the same object app scripts
+// assign to); in Vitest's jsdom, `window` is `globalThis` while inline attributes execute against
+// `jsdom.window`. Mirror runtime handlers registered on `window` just before dispatching clicks.
+const nativeDispatchEvent = EventTarget.prototype.dispatchEvent;
+EventTarget.prototype.dispatchEvent = function(event) {
+  const onclick = event?.type === 'click' && this instanceof Element && this.getAttribute('onclick');
+  const handler = onclick && /^([A-Za-z_$][\w$]*)\(/.exec(onclick)?.[1];
+  if(handler && typeof globalThis[handler] === 'function' && globalThis.jsdom?.window) {
+    globalThis.jsdom.window[handler] = globalThis[handler];
+  }
+  return nativeDispatchEvent.call(this, event);
+};
