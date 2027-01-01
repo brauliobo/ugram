@@ -99,7 +99,7 @@ export default class SuperStickerRenderer {
         }
         (_a = element.middlewareHelper) !== null && _a !== void 0 ? _a : (element.middlewareHelper = middleware ? middleware.create() : getMiddleware());
         // * This will wrap only a thumb
-        /* !doc.animated &&  */ wrapSticker(Object.assign({ doc, div: element, lazyLoadQueue: this.regularLazyLoadQueue, group: this.group, onlyThumb: doc.animated, loadPromises, middleware: element.middlewareHelper.get() }, (doc.animated ? {} : this.visibleRenderOptions || {})));
+        /* !doc.animated &&  */ wrapSticker(Object.assign({ doc, div: element, lazyLoadQueue: this.regularLazyLoadQueue, group: this.group, onlyThumb: doc.animated, loadPromises, middleware: element.middlewareHelper.get() }, (doc.animated ? {} : this.visibleRenderOptions || {}))).then(({render}) => render).catch(noop);
         if (this.playOnHover) {
             element.addEventListener('mouseenter', () => {
                 const renderer = this.rendererByElement.get(element);
