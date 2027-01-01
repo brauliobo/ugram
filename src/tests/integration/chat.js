@@ -1,4 +1,5 @@
 import {boot} from './app';
+import {texts} from './user';
 import {TelegramServer} from '../telegramApi/server';
 
 export const peerUser = (user) => ({_: 'peerUser', user_id: user.id});
@@ -22,6 +23,10 @@ export async function openChat(user, name) {
   await user.click('.chatlist-chat', name);
   await user.see('.bubble .translatable-message');
 }
+
+/** The open chat's messages in the order shown, without their time. */
+export const messages = () => texts('.chat.active .bubble .translatable-message')
+.map((text) => text.replace(/\d\d:\d\d.*$/, ''));
 
 export async function send(user, text) {
   await user.type('.input-message-input[data-peer-id]', text);

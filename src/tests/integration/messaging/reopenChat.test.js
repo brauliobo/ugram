@@ -1,7 +1,5 @@
-import {chatWithBob, openChat, send} from '../chat';
-import {all, texts} from '../user';
-
-const messages = () => texts('.bubbles-inner .bubble .translatable-message').map((text) => text.replace(/\d\d:\d\d.*$/, ''));
+import {chatWithBob, messages, openChat, send} from '../chat';
+import {all} from '../user';
 
 it('shows every message of a chat once when the user comes back to it', async() => {
   let carol;
