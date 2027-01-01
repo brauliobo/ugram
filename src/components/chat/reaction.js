@@ -403,6 +403,7 @@ export default class ReactionElement extends HTMLElement {
     }
     return ReactionElement?.fireAroundAnimation({
       waitPromise,
+      vibrate: false,
       cache: this,
       middleware: this.middleware,
       reaction: this.reactionCount?.reaction,
@@ -441,6 +442,7 @@ export default class ReactionElement extends HTMLElement {
         side: 'center',
         skipRatio: 1,
         play: false,
+        vibrate: options.vibrate,
         middleware: options.middleware,
         scrollable: options.scrollable
       };

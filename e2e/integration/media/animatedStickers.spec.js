@@ -75,13 +75,18 @@ test('V09: animated .tgs stickers, Fitz skin-tone colors, reactions and effects 
   });
 
   // Available reactions (regular & toggle target) backed by real .tgs documents.
-  enableReactions(world, {
+  const {available} = enableReactions(world, {
     reactions: [
       {emoticon: '❤️', title: 'Heart', bytes: cakeBytes},
       {emoticon: '🔥', title: 'Fire', bytes: keyBytes}
     ],
     top: ['❤️', '🔥']
   });
+
+  for(const reaction of available) {
+    reaction.around_animation = reaction.effect_animation;
+    reaction.center_icon = reaction.activate_animation;
+  }
 
   // Two free message effects for composer selection + swap + bubble playback.
   enableEffects(world, ['🎉', '☠️'], [cakeBytes, jollyBytes]);
@@ -183,19 +188,26 @@ test('V09: animated .tgs stickers, Fitz skin-tone colors, reactions and effects 
   }
 
   // React to Bob's text message, then swap reaction and confirm single player & server sync.
+  await page.evaluate(() => {
+    const vibrate = navigator.vibrate.bind(navigator);
+    window.vibrations = [];
+    navigator.vibrate = (pattern) => {
+      window.vibrations.push(pattern);
+      return vibrate(pattern);
+    };
+  });
   const reactBubble = page.locator('.chat.active .bubble.is-in', {hasText: 'React to me'});
-  await reactBubble.click({button: 'right'});
+  const effectCanvas = page.locator('.emoji-animation-container .emoji-animation canvas.lottie');
   const reactionButtons = page.locator('.btn-menu.active .btn-menu-reactions .btn-menu-reactions-reaction');
-  await expect(reactionButtons.first()).toBeVisible();
-  await reactionButtons.first().click();
-  await expect.poll(() => telegram.requestsOf('messages.sendReaction').length).toBe(1);
-  await expect(reactBubble.locator('.reaction')).toHaveCount(1);
-
-  await reactBubble.click({button: 'right'});
-  await expect(reactionButtons.nth(1)).toBeVisible();
-  await reactionButtons.nth(1).click();
-  await expect.poll(() => telegram.requestsOf('messages.sendReaction').length).toBe(2);
-  await expect(reactBubble.locator('.reaction')).toHaveCount(1);
+  for(const index of [0, 1]) {
+    await reactBubble.click({button: 'right'});
+    await reactionButtons.nth(index).click();
+    await expect.poll(() => telegram.requestsOf('messages.sendReaction').length).toBe(index + 1);
+    await expect(reactBubble.locator('.reaction')).toHaveCount(1);
+    await expect(effectCanvas).toBeVisible();
+    await expect(effectCanvas).toHaveCount(0);
+    expect(await page.evaluate(() => window.vibrations)).toEqual([]);
+  }
 
   // Composer message effect: pick effect 1 -> swap to effect 2 -> send -> replay on bubble.
   await composerInput.fill('Message with animated effect');
@@ -224,7 +236,8 @@ test('V09: animated .tgs stickers, Fitz skin-tone colors, reactions and effects 
   // Wait for any send-time effect animation to finish, then clicking the effect badge replays it cleanly.
   await expect(page.locator('.emoji-animation-container .emoji-animation')).toHaveCount(0);
   await effectOutBubble.locator(`.time-effect[data-effect-id="${secondEffect.id}"]`).click();
-  await expect(page.locator('.emoji-animation-container .emoji-animation canvas.lottie')).toBeVisible();
+  await expect(effectCanvas).toBeVisible();
+  await expect.poll(() => page.evaluate(() => window.vibrations)).toContain(100);
 
   // Emoticons -> Stickers panel renders the animated pack cleanly (1 canvas per animated item, zero rejections).
   await page.locator('.chat.active .btn-icon.toggle-emoticons').click();

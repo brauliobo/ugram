@@ -342,7 +342,7 @@ class MainActivity : AppCompatActivity(),
 
     override fun onProgressChanged(workspace: Workspace, progress: Int) {
         if (workspace != webViewManager.activeWorkspace) return
-        if (progress in 1..99) {
+        if (workspace != Workspace.TELEGRAM && progress in 1..99) {
             progressBar.visibility = View.VISIBLE
             progressBar.progress = progress
         } else {
