@@ -58,6 +58,9 @@
       shell.__ugramColdWired = true;
       shell.addEventListener('click', function(event) {
         var target = event.target;
+        if(target && target.closest && target.closest('a[href]')) {
+          event.preventDefault();
+        }
         var row = target && target.closest ? target.closest('[data-cold-peer-id], .chatlist-chat[data-peer-id]') : null;
         if(row) {
           var rawPeer = row.getAttribute('data-cold-peer-id') || row.getAttribute('data-peer-id');

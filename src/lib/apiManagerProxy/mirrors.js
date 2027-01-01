@@ -380,6 +380,7 @@ export function createProcessMirrorTaskMap(proxy) {
             historyStorage.history = SlicedArray.fromJSON(incoming.historySerialized);
             delete incoming.historySerialized;
           }
+          delete incoming.maxId;
           for(const [prop, val] of Object.entries(incoming)) {
             if(val === undefined) delete historyStorage[prop];
             else historyStorage[prop] = val;
