@@ -110,22 +110,20 @@ export const p2pNegotiationMethods = {
   },
 
   async sendOffer() {
-    if(!this.p2p || this.p2p.isMakingOffer || this.p2p.connection.signalingState === 'closed') {
+    const {p2p} = this;
+    if(!p2p || p2p.isMakingOffer || p2p.connection.signalingState === 'closed') {
       return;
     }
-    const {connection} = this.p2p;
-    this.p2p.isMakingOffer = true;
+    const {connection} = p2p;
+    p2p.isMakingOffer = true;
     this.log('create offer', {
       signalingState: connection.signalingState,
       transceivers: this.summarizeTransceivers()
     });
     try {
       const offer = await connection.createOffer();
-      if(!this.p2p) {
-        return;
-      }
-      const exchangeId = String(++this.p2p.exchangeId);
-      this.p2p.localCandidateExchangeId = exchangeId;
+      const exchangeId = String(++p2p.exchangeId);
+      p2p.localCandidateExchangeId = exchangeId;
       await connection.setLocalDescription(offer);
       this.sendLocalDescription(connection.localDescription || undefined, exchangeId);
     } catch(err) {
@@ -133,23 +131,22 @@ export const p2pNegotiationMethods = {
         signalingState: connection.signalingState
       });
     } finally {
-      if(this.p2p) {
-        this.p2p.isMakingOffer = false;
-      }
+      p2p.isMakingOffer = false;
     }
   },
 
   async applyRemoteNegotiation() {
-    if(!this.p2p || !this.p2p.remoteSetup || !this.p2p.pendingRemoteNegotiation?.contents.length) {
+    const {p2p} = this;
+    if(!p2p?.remoteSetup || !p2p.pendingRemoteNegotiation?.contents.length) {
       return;
     }
-    if(this.p2p.isApplyingRemoteNegotiation) {
+    if(p2p.isApplyingRemoteNegotiation) {
       this.log('remote negotiation already applying', {
-        exchangeId: this.p2p.pendingRemoteNegotiation.exchangeId
+        exchangeId: p2p.pendingRemoteNegotiation.exchangeId
       });
       return;
     }
-    const {connection, remoteSetup, pendingLocalExchangeId, pendingRemoteNegotiation} = this.p2p;
+    const {connection, remoteSetup, pendingLocalExchangeId, pendingRemoteNegotiation} = p2p;
     const isAnswer = pendingRemoteNegotiation.exchangeId === pendingLocalExchangeId;
     if(isAnswer && connection.signalingState !== 'have-local-offer') {
       this.log('apply logical remote answer', {
@@ -157,15 +154,15 @@ export const p2pNegotiationMethods = {
         signalingState: connection.signalingState,
         contents: summarizeContents(pendingRemoteNegotiation.contents)
       });
-      this.p2p.pendingLocalExchangeId = undefined;
-      this.p2p.pendingLocalContentMids = undefined;
-      this.p2p.handledRemoteExchangeIds.add(pendingRemoteNegotiation.exchangeId);
-      this.p2p.pendingRemoteNegotiation = undefined;
+      p2p.pendingLocalExchangeId = undefined;
+      p2p.pendingLocalContentMids = undefined;
+      p2p.handledRemoteExchangeIds.add(pendingRemoteNegotiation.exchangeId);
+      p2p.pendingRemoteNegotiation = undefined;
       return;
     }
     if(!isAnswer) {
       this.prepareTransceiversForRemoteOffer(pendingRemoteNegotiation.contents);
-      this.p2p.pendingRemoteContentMids = this.buildRemoteContentMids(pendingRemoteNegotiation.contents);
+      p2p.pendingRemoteContentMids = this.buildRemoteContentMids(pendingRemoteNegotiation.contents);
     }
     const sdp = this.buildRemoteSdp(remoteSetup, pendingRemoteNegotiation.contents, isAnswer);
     this.log('apply remote negotiation', {
@@ -176,14 +173,14 @@ export const p2pNegotiationMethods = {
       sdp: summarizeSdp(sdp),
       transceivers: this.summarizeTransceivers()
     });
-    this.p2p.isApplyingRemoteNegotiation = true;
+    p2p.isApplyingRemoteNegotiation = true;
     try {
       if(!isAnswer && connection.signalingState === 'have-local-offer' && !this.isOutgoing) {
         this.log('rollback local offer for remote offer glare', {
           exchangeId: pendingRemoteNegotiation.exchangeId
         });
         await connection.setLocalDescription({type: 'rollback'});
-        this.p2p.pendingLocalExchangeId = undefined;
+        p2p.pendingLocalExchangeId = undefined;
       }
       if(isAnswer && connection.signalingState !== 'have-local-offer') {
         this.log('ignore remote answer in wrong signaling state', {
@@ -209,9 +206,9 @@ export const p2pNegotiationMethods = {
         validateRemoteAnswerSdp(this.log, connection.localDescription?.sdp, sdp);
       }
       await connection.setRemoteDescription({type: isAnswer ? 'answer' : 'offer', sdp});
-      this.p2p.appliedRemoteExchangeId = pendingRemoteNegotiation.exchangeId;
-      this.p2p.appliedRemoteExchangeIds.add(pendingRemoteNegotiation.exchangeId);
-      this.p2p.appliedRemoteUfrag = remoteSetup.ufrag;
+      p2p.appliedRemoteExchangeId = pendingRemoteNegotiation.exchangeId;
+      p2p.appliedRemoteExchangeIds.add(pendingRemoteNegotiation.exchangeId);
+      p2p.appliedRemoteUfrag = remoteSetup.ufrag;
       this.log('remote description applied', {
         exchangeId: pendingRemoteNegotiation.exchangeId,
         type: isAnswer ? 'answer' : 'offer',
@@ -225,14 +222,11 @@ export const p2pNegotiationMethods = {
       }
       await this.commitPendingIceCandidates();
       if(isAnswer) {
-        this.p2p.pendingLocalExchangeId = undefined;
-        this.p2p.pendingLocalContentMids = undefined;
+        p2p.pendingLocalExchangeId = undefined;
+        p2p.pendingLocalContentMids = undefined;
       } else {
         const answer = await connection.createAnswer();
-        if(!this.p2p) {
-          return;
-        }
-        this.p2p.localCandidateExchangeId = pendingRemoteNegotiation.exchangeId;
+        p2p.localCandidateExchangeId = pendingRemoteNegotiation.exchangeId;
         await connection.setLocalDescription(answer);
         const localDescription = connection.localDescription || undefined;
         const contents = localDescription?.sdp ?
@@ -258,21 +252,19 @@ export const p2pNegotiationMethods = {
           this.sendLocalMediaOffer();
         }
       }
-      this.p2p.handledRemoteExchangeIds.add(pendingRemoteNegotiation.exchangeId);
+      p2p.handledRemoteExchangeIds.add(pendingRemoteNegotiation.exchangeId);
     } finally {
-      if(this.p2p) {
-        if(this.p2p.pendingRemoteNegotiation?.exchangeId === pendingRemoteNegotiation.exchangeId) {
-          this.p2p.pendingRemoteNegotiation = undefined;
-          this.p2p.pendingRemoteContentMids = undefined;
-        }
-        this.p2p.isApplyingRemoteNegotiation = false;
-        if(!this.p2p.pendingLocalExchangeId && !this.p2p.pendingRemoteNegotiation && this.p2p.queuedRemoteNegotiation) {
-          this.p2p.pendingRemoteNegotiation = this.p2p.queuedRemoteNegotiation;
-          this.p2p.queuedRemoteNegotiation = undefined;
-        }
-        if(this.p2p.pendingRemoteNegotiation) {
-          void this.applyRemoteNegotiation();
-        }
+      if(p2p.pendingRemoteNegotiation?.exchangeId === pendingRemoteNegotiation.exchangeId) {
+        p2p.pendingRemoteNegotiation = undefined;
+        p2p.pendingRemoteContentMids = undefined;
+      }
+      p2p.isApplyingRemoteNegotiation = false;
+      if(!p2p.pendingLocalExchangeId && !p2p.pendingRemoteNegotiation && p2p.queuedRemoteNegotiation) {
+        p2p.pendingRemoteNegotiation = p2p.queuedRemoteNegotiation;
+        p2p.queuedRemoteNegotiation = undefined;
+      }
+      if(p2p.pendingRemoteNegotiation) {
+        void this.applyRemoteNegotiation();
       }
     }
   },
