@@ -1,5 +1,5 @@
 import getDocumentInput from '@appManagers/utils/docs/getDocumentInput';
-import {getStickerSetInputById, getStickerSetInputByStickerSet} from '@appManagers/utils/stickers/getStickerSetInput';
+import {getStickerSetInputByStickerSet} from '@appManagers/utils/stickers/getStickerSetInput';
 
 function toInputDocument(document) {
   return document?._ === 'inputDocument' ? document : getDocumentInput(document);
@@ -30,30 +30,8 @@ export class StickersAuthoringMixin {
       offset_id: offsetId,
       limit
     });
-    const sets = result.sets || [];
-    sets.forEach((covered) => {
-      if(covered.cover) {
-        covered.cover = this.appDocsManager.saveDoc(covered.cover, {type: 'myStickerSetCover'});
-      }
-      const cacheKey = this.getCacheKey(getStickerSetInputById(covered.set));
-      const cachedSet = this.storage.getFromCache(cacheKey) || {
-        _: 'messages.stickerSet',
-        documents: [],
-        keywords: [],
-        packs: [],
-        set: covered.set
-      };
-      Object.assign(cachedSet, {
-        cover: covered.cover,
-        refreshTime: Date.now(),
-        set: covered.set
-      });
-      this.storage.setToCache(cacheKey, cachedSet);
-    });
-    return {
-      count: result.count || 0,
-      sets
-    };
+    this.saveCoveredStickerSets(result.sets);
+    return result;
   }
 
   async getMyStickerSets({limit = 100, offsetId = 0, overwrite = false} = {}) {

@@ -550,14 +550,7 @@ export class AppStickersManager extends AppManager {
             },
             processResult: (res) => {
                 assumeType(res);
-                // forEachReverse(res.sets, (covered, idx, arr) => {
-                //   if(covered.set.pFlags.videos && !getEnvironment().IS_WEBM_SUPPORTED) {
-                //     arr.splice(idx, 1);
-                //   }
-                // });
-                res.sets.forEach((covered) => {
-                    this.saveStickerSet(Object.assign({ set: covered.set, documents: [], keywords: [], packs: [] }, covered), this.getCacheKey(getStickerSetInputById(covered.set)));
-                });
+                this.saveCoveredStickerSets(res.sets);
                 return res;
             }
         });

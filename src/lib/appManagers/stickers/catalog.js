@@ -19,20 +19,23 @@ function processFeaturedStickersResult(manager, res, unreadProp) {
 
 export class StickersCatalogMixin {
   saveCoveredStickerSets(sets) {
-    for(const covered of sets || []) {
-      const stickerSet = covered?.set || covered;
-      if(!stickerSet?.id) {
-        continue;
+    for(const covered of sets) {
+      const {set, cover, documents} = covered;
+      if(cover) {
+        covered.cover = this.appDocsManager.saveDoc(cover, {type: 'stickerSetCover', setId: set.id});
       }
-      if(covered?.cover) {
-        covered.cover = this.appDocsManager.saveDoc(covered.cover, {
-          type: 'stickerSetCover',
-          setId: stickerSet.id
-        });
+      const key = this.getCacheKey(getStickerSetInputById(set));
+      if(documents) {
+        this.saveStickerSet(covered, key);
+      } else {
+        const cached = this.storage.getFromCache(key);
+        if(cached) {
+          if(cached.set.hash !== set.hash) cached.refreshTime = 0;
+          cached.set = set;
+        }
       }
-      this.saveStickerSet(Object.assign({documents: [], packs: [], keywords: []}, covered), this.getCacheKey(getStickerSetInputById(stickerSet)));
     }
-    return sets || [];
+    return sets;
   }
 
   async getFeaturedStickersPage({hash = 0, overwrite = false} = {}) {
