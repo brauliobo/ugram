@@ -275,6 +275,69 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
+mixin recipientRows(eachRow)
+  Button.popup-forward-recipient(
+    v-for=eachRow
+    :key="String(row.peerId)"
+    variant="subtle"
+    role="option"
+    :aria-selected="row.selected"
+    :data-peer-id="row.peerId"
+    :test-id="`forward-recipient-${row.peerId}`"
+    @click="picker.activatePeer(row.peerId)"
+  )
+    .popup-forward-avatar
+      SessionAvatar(:peer-id="row.peerId" :saved-messages="row.isSavedMessages" :size="64" :middleware="controller.middleware")
+      span.popup-forward-avatar-topic(
+        v-if="row.selectedTopic"
+        :title="row.selectedTopic.title"
+        data-testid="forward-recipient-selected-topic-icon"
+        aria-hidden="true"
+      )
+        SessionAvatar.popup-forward-avatar-topic-glyph(
+          v-if="row.selectedTopic.isMonoforum && row.selectedTopic.monoforumPeerId"
+          :peer-id="row.selectedTopic.monoforumPeerId"
+          :size="18"
+          :middleware="controller.middleware"
+        )
+        TopicIcon.popup-forward-avatar-topic-glyph(
+          v-else=""
+          :topic="row.selectedTopic.source"
+          :middleware="controller.middleware"
+        )
+      CheckCircle.popup-forward-selection(v-if="row.selected" checked size="md")
+    span.popup-forward-recipient-title(:title="row.title") {{ row.title }}
+    span.popup-forward-recipient-topic(
+      v-if="row.selectedTopic"
+      :title="row.selectedTopic.title"
+      data-testid="forward-recipient-selected-topic"
+    ) {{ row.selectedTopic.title }}
+
+mixin topicRows(eachRow)
+  Button.popup-forward-topic(
+    v-for=eachRow
+    :key="topic.key"
+    variant="subtle"
+    full-width
+    role="option"
+    :aria-selected="isSelectedTopic(topic)"
+    :test-id="`forward-topic-${topic.threadId}`"
+    @click="picker.activateTopic(topic)"
+  )
+    SessionAvatar.popup-forward-topic-icon(
+      v-if="topic.isMonoforum && topic.monoforumPeerId"
+      :peer-id="topic.monoforumPeerId"
+      :size="24"
+      :middleware="controller.middleware"
+    )
+    TopicIcon.popup-forward-topic-icon(
+      v-else=""
+      :topic="topic.source"
+      :middleware="controller.middleware"
+    )
+    span.popup-forward-topic-title {{ topic.title }}
+    CheckCircle.popup-forward-selection(v-if="isSelectedTopic(topic)" checked size="md")
+
 .pick-user-layout(@keydown.capture="handleKeydown")
   .popup-header
     Button.popup-close(
@@ -359,42 +422,7 @@ onBeforeUnmount(() => {
         :class="{'is-empty': !primaryRecipientRows.length}"
         data-testid="forward-share-recipient-list"
       )
-        Button.popup-forward-recipient(
-          v-for="row in primaryRecipientRows"
-          :key="String(row.peerId)"
-          variant="subtle"
-          role="option"
-          :aria-selected="row.selected"
-          :data-peer-id="row.peerId"
-          :test-id="`forward-recipient-${row.peerId}`"
-          @click="picker.activatePeer(row.peerId)"
-        )
-          .popup-forward-avatar
-            SessionAvatar(:peer-id="row.peerId" :saved-messages="row.isSavedMessages" :size="64" :middleware="controller.middleware")
-            span.popup-forward-avatar-topic(
-              v-if="row.selectedTopic"
-              :title="row.selectedTopic.title"
-              data-testid="forward-recipient-selected-topic-icon"
-              aria-hidden="true"
-            )
-              SessionAvatar.popup-forward-avatar-topic-glyph(
-                v-if="row.selectedTopic.isMonoforum && row.selectedTopic.monoforumPeerId"
-                :peer-id="row.selectedTopic.monoforumPeerId"
-                :size="18"
-                :middleware="controller.middleware"
-              )
-              TopicIcon.popup-forward-avatar-topic-glyph(
-                v-else=""
-                :topic="row.selectedTopic.source"
-                :middleware="controller.middleware"
-              )
-            CheckCircle.popup-forward-selection(v-if="row.selected" checked size="md")
-          span.popup-forward-recipient-title(:title="row.title") {{ row.title }}
-          span.popup-forward-recipient-topic(
-            v-if="row.selectedTopic"
-            :title="row.selectedTopic.title"
-            data-testid="forward-recipient-selected-topic"
-          ) {{ row.selectedTopic.title }}
+        +recipientRows('row in primaryRecipientRows')
       .popup-forward-grid-separator(
         v-if="hasBrowseRecentSplit || hasSearchRecentSection"
         role="separator"
@@ -408,42 +436,7 @@ onBeforeUnmount(() => {
         aria-multiselectable="true"
         :data-testid="secondaryGridTestId"
       )
-        Button.popup-forward-recipient(
-          v-for="row in secondaryRecipientRows"
-          :key="String(row.peerId)"
-          variant="subtle"
-          role="option"
-          :aria-selected="row.selected"
-          :data-peer-id="row.peerId"
-          :test-id="`forward-recipient-${row.peerId}`"
-          @click="picker.activatePeer(row.peerId)"
-        )
-          .popup-forward-avatar
-            SessionAvatar(:peer-id="row.peerId" :saved-messages="row.isSavedMessages" :size="64" :middleware="controller.middleware")
-            span.popup-forward-avatar-topic(
-              v-if="row.selectedTopic"
-              :title="row.selectedTopic.title"
-              data-testid="forward-recipient-selected-topic-icon"
-              aria-hidden="true"
-            )
-              SessionAvatar.popup-forward-avatar-topic-glyph(
-                v-if="row.selectedTopic.isMonoforum && row.selectedTopic.monoforumPeerId"
-                :peer-id="row.selectedTopic.monoforumPeerId"
-                :size="18"
-                :middleware="controller.middleware"
-              )
-              TopicIcon.popup-forward-avatar-topic-glyph(
-                v-else=""
-                :topic="row.selectedTopic.source"
-                :middleware="controller.middleware"
-              )
-            CheckCircle.popup-forward-selection(v-if="row.selected" checked size="md")
-          span.popup-forward-recipient-title(:title="row.title") {{ row.title }}
-          span.popup-forward-recipient-topic(
-            v-if="row.selectedTopic"
-            :title="row.selectedTopic.title"
-            data-testid="forward-recipient-selected-topic"
-          ) {{ row.selectedTopic.title }}
+        +recipientRows('row in secondaryRecipientRows')
     .popup-forward-folder-target(v-if="popupProps.folderTabs" ref="folderTabsTarget")
       PickUserFolderTabs(
         :adapter="popupProps.folderTabs.adapter"
@@ -451,29 +444,7 @@ onBeforeUnmount(() => {
         :target="folderTabsTarget"
       )
     .popup-forward-topics(v-if="snapshot.mode === 'topics'" role="listbox" aria-multiselectable="true" data-testid="forward-topic-list")
-      Button.popup-forward-topic(
-        v-for="topic in primaryTopics"
-        :key="topic.key"
-        variant="subtle"
-        full-width
-        role="option"
-        :aria-selected="isSelectedTopic(topic)"
-        :test-id="`forward-topic-${topic.threadId}`"
-        @click="picker.activateTopic(topic)"
-      )
-        SessionAvatar.popup-forward-topic-icon(
-          v-if="topic.isMonoforum && topic.monoforumPeerId"
-          :peer-id="topic.monoforumPeerId"
-          :size="24"
-          :middleware="controller.middleware"
-        )
-        TopicIcon.popup-forward-topic-icon(
-          v-else=""
-          :topic="topic.source"
-          :middleware="controller.middleware"
-        )
-        span.popup-forward-topic-title {{ topic.title }}
-        CheckCircle.popup-forward-selection(v-if="isSelectedTopic(topic)" checked size="md")
+      +topicRows('topic in primaryTopics')
       .popup-forward-topics-separator(
         v-if="hasTopicsRecentSplit || hasTopicSearchRecentSection"
         role="separator"
@@ -482,29 +453,7 @@ onBeforeUnmount(() => {
       )
         span.popup-forward-separator-label(v-if="hasTopicSearchRecentSection") {{ t('Topics') }}
         span.popup-forward-separator-line(aria-hidden="true")
-      Button.popup-forward-topic(
-        v-for="topic in secondaryTopics"
-        :key="topic.key"
-        variant="subtle"
-        full-width
-        role="option"
-        :aria-selected="isSelectedTopic(topic)"
-        :test-id="`forward-topic-${topic.threadId}`"
-        @click="picker.activateTopic(topic)"
-      )
-        SessionAvatar.popup-forward-topic-icon(
-          v-if="topic.isMonoforum && topic.monoforumPeerId"
-          :peer-id="topic.monoforumPeerId"
-          :size="24"
-          :middleware="controller.middleware"
-        )
-        TopicIcon.popup-forward-topic-icon(
-          v-else=""
-          :topic="topic.source"
-          :middleware="controller.middleware"
-        )
-        span.popup-forward-topic-title {{ topic.title }}
-        CheckCircle.popup-forward-selection(v-if="isSelectedTopic(topic)" checked size="md")
+      +topicRows('topic in secondaryTopics')
       StateBlock(v-if="showEmptyTopics" kind="empty" compact test-id="forward-topics-empty" :message="t('NoTopics')")
     StateBlock(v-if="snapshot.loading" kind="loading" compact :message="t('Loading')")
     StateBlock(v-else-if="snapshot.error" kind="error" compact :message="t('Error.AnError')")
