@@ -1,4 +1,4 @@
-import rootScope from '@lib/rootScope';
+import {ignoreMiddlewareError} from '@helpers/middleware';
 import wrapSticker from '@components/wrappers/sticker';
 import {fireMessageEffect} from '@components/chat/messageRender';
 import backend from '@backend';
@@ -15,17 +15,16 @@ export default function createComposerSelectedEffectRenderer() {
 
     const element = document.createElement('div');
     element.classList.add('btn-send-effect');
-    const loadPromises = [];
+    const doc = await backend.files.getDocument(backend.model.message.effectDetails(availableEffect).staticIconDocId);
+    if(!middleware()) return;
 
-    wrapSticker({
-      doc: await backend.files.getDocument(backend.model.message.effectDetails(availableEffect).staticIconDocId),
+    await wrapSticker({
+      doc,
       div: element,
       middleware,
-      loadPromises,
       width: 20,
       height: 20
-    });
-    await Promise.all(loadPromises);
+    }).then(({render}) => render).catch(ignoreMiddlewareError);
     if(!middleware()) {
       return;
     }

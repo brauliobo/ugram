@@ -14,6 +14,7 @@ import {ChatType, translatesMessage} from './chatType';
 import RepliesElement from '@components/chat/replies';
 import deferredPromise from '@helpers/cancellablePromise';
 import wrapSticker from '@components/wrappers/sticker';
+import {ignoreMiddlewareError} from '@helpers/middleware';
 import cancelEvent from '@helpers/dom/cancelEvent';
 import wrapStickerAnimation from '@components/wrappers/stickerAnimation';
 import appDownloadManager from '@lib/appDownloadManager';
@@ -123,7 +124,7 @@ export const fireMessageEffect = ({ e, isOut, element, middleware, scrollable, e
         const { doc, thumb: fullThumb } = await getDocForEffect(availableEffect);
         if (!middleware())
             return;
-        const { animationDiv } = wrapStickerAnimation({
+        const {animationDiv, stickerPromise} = wrapStickerAnimation({
             doc,
             middleware,
             side: isOut ? 'right' : 'left',
@@ -131,7 +132,7 @@ export const fireMessageEffect = ({ e, isOut, element, middleware, scrollable, e
             target: element,
             play: true,
             scrollable,
-            fullThumb: backend.model.media.stickerEffectThumb(doc),
+            fullThumb,
             addOffsetX: 40,
             onUnmount: () => {
                 delete element.dataset.playing;
@@ -140,6 +141,7 @@ export const fireMessageEffect = ({ e, isOut, element, middleware, scrollable, e
         if (isOut === false) {
             animationDiv.classList.add('reflect-x');
         }
+        await stickerPromise.catch(ignoreMiddlewareError);
     });
     e && cancelEvent(e);
 };
