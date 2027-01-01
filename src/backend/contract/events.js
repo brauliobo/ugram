@@ -184,6 +184,7 @@ export const BACKEND_EVENTS = Object.freeze({
   AVATAR_UPDATE: 'peers:avatar_update',
   BOT_RECOMMENDATIONS_UPDATE: 'bots:recommendations_update',
   STICKER_SET_UPDATED: 'stickers:set_updated',
+  STORY_ALBUMS_CHANGED: 'stories:albums_changed',
   STORY_ALBUMS_REORDERED: 'stories:albums_reordered',
   WEB_VIEW_RESULT_SENT: 'bots:web_view_result_sent'
 });
@@ -317,6 +318,7 @@ export const BACKEND_EVENT_PAYLOADS = Object.freeze({
   [BACKEND_EVENTS.AVATAR_UPDATE]: '{peerId: PeerId, threadId?: number}',
   [BACKEND_EVENTS.BOT_RECOMMENDATIONS_UPDATE]: '{botId: BotId}',
   [BACKEND_EVENTS.STICKER_SET_UPDATED]: 'stickerSet entity',
+  [BACKEND_EVENTS.STORY_ALBUMS_CHANGED]: '{peerId: PeerId, albums: StoryAlbum[]}',
   [BACKEND_EVENTS.STORY_ALBUMS_REORDERED]: '{peerId: PeerId, order: number[]}',
   [BACKEND_EVENTS.REPLIES_SHORT_UPDATE]: '{peerId: PeerId, mid: number, replies: MessageReplies}',
   [BACKEND_EVENTS.REPLIES_UPDATED]: '{peerId: PeerId, mid: number}',

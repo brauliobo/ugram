@@ -27,6 +27,9 @@ function reactionPage({reactions, count, nextOffset}) {
 }
 
 export const storiesBindings = Object.freeze({
+  deleteAlbum: ['appStoriesManager', 'deleteAlbum'],
+  updateAlbum: ['appStoriesManager', 'updateAlbum', ({peerId, albumId, ...changes}) => [peerId, albumId, changes]],
+  createAlbum: ['appStoriesManager', 'createAlbum', ({peerId, title, storyIds}) => [peerId, title, storyIds]],
   getLatest: ['appStoriesManager', 'getPeerMaxStoryIds'],
   refreshReadStories: ['appStoriesManager', 'refreshReadStories'],
   setAllArchived: ['appStoriesManager', 'toggleAllStoriesHidden'],
