@@ -61,6 +61,20 @@ export default {
     return {_: 'contacts.sponsoredPeersEmpty'};
   },
 
+  'messages.getSponsoredMessages'({peer}, {world, me, error}) {
+    world.peerFromInput(me, peer, error);
+    return {_: 'messages.sponsoredMessagesEmpty'};
+  },
+
+  'messages.getMessagesViews'({peer, id}, {world, me, error}) {
+    const target = world.peerFromInput(me, peer, error);
+    const views = id.map((msgId) => {
+      const msg = world.message(me, target, msgId);
+      return {_: 'messageViews', views: msg ? 1 : 0, forwards: 0};
+    });
+    return {_: 'messages.messageViews', views, ...world.peersIn(me, target)};
+  },
+
   'contacts.search'({q, limit = 20, pFlags}, {world, me, error}) {
     const needle = String(q || '').trim().toLowerCase().replace(/^@/, '');
     if(!needle) {
@@ -316,6 +330,15 @@ export default {
 
   'help.getDeepLinkInfo'({path}, {world}) {
     return deepLinkInfoOf(world, path);
+  },
+
+  'stories.getPeerStories'({peer}, {world, me, error}) {
+    const target = world.peerFromInput(me, peer, error);
+    return {
+      _: 'stories.peerStories',
+      stories: {_: 'peerStories', peer: target, stories: []},
+      ...world.peersIn(me, target)
+    };
   },
 
   'messages.checkChatInvite'({hash}, {world, me, error}) {
