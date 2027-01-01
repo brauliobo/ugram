@@ -332,6 +332,14 @@ export class AppDocsManager extends AppManager {
         };
         return wallpaper;
     }
+    cancelWallPaperUpload(id) {
+        const entry = this.uploadingWallPapers[id];
+        if (!entry) {
+            return;
+        }
+        delete this.uploadingWallPapers[id];
+        this.thumbsStorage.deleteCacheContext(entry.document);
+    }
     uploadWallPaper(id) {
         const { document, file } = this.uploadingWallPapers[id];
         delete this.uploadingWallPapers[id];

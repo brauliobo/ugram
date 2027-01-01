@@ -331,40 +331,55 @@ export function createChatBackgroundController({tab, grid, onStateChange, settin
                 URL.revokeObjectURL(url);
             }
         }
-        const wallPaper = await backend.files.prepareWallPaperUpload(uploadFile);
-        const uploadDoc = wallPaper.document;
-        if (uploadDoc) {
-            const cacheContext = await host.caches.getThumbContext(uploadDoc);
-            ChatBackgroundStore.setBackgroundUrlToCache({
-                slug: wallPaper.slug,
-                url: cacheContext.url
-            });
-        }
-        const uploadPromise = backend.files.uploadWallPaper(wallPaper.id);
-        const uploadDeferred = appDownloadManager.getNewDeferredForUpload(uploadFile.name, uploadPromise);
+        const abortController = new AbortController();
+        let previewContainer;
+        let previewKey;
         const deferred = deferredPromise();
+        const releaseUploadPreview = (slug) => {
+            ChatBackgroundStore.deleteBackgroundUrlFromCache({ slug });
+        };
+        const uploadPromise = backend.themes.uploadWallpaper({
+            file: uploadFile,
+            signal: abortController.signal,
+            onPrepared: async(wallPaper) => {
+                const uploadDoc = wallPaper.document;
+                if (uploadDoc) {
+                    const cacheContext = await host.caches.getThumbContext(uploadDoc);
+                    ChatBackgroundStore.setBackgroundUrlToCache({
+                        slug: wallPaper.slug,
+                        url: cacheContext.url
+                    });
+                }
+                previewKey = getWallPaperKey(wallPaper);
+                const result = await addWallPaper(wallPaper, false);
+                if (!result || disposed) {
+                    abortController.abort();
+                    releaseUploadPreview(wallPaper.slug);
+                    return;
+                }
+                previewContainer = result.container;
+                clicked.add(previewKey);
+                deferred.finally(() => releaseUploadPreview(wallPaper.slug)).catch(() => undefined);
+                const preloader = new ProgressivePreloader({ isUpload: true, cancelable: true, tryAgainOnFail: false });
+                preloader.attach(previewContainer, false, deferred);
+            }
+        });
+        const uploadDeferred = appDownloadManager.getNewDeferredForUpload(uploadFile.name, uploadPromise);
         deferred.addNotifyListener = uploadDeferred.addNotifyListener.bind(uploadDeferred);
-        deferred.cancel = uploadDeferred.cancel;
-        const key = getWallPaperKey(wallPaper);
-        const result = await addWallPaper(wallPaper, false);
-        if (!result || disposed)
-            return;
-        const { container } = result;
-        clicked.add(key);
+        deferred.cancel = () => {
+            abortController.abort();
+            uploadDeferred.cancel?.();
+        };
         uploadDeferred.then((uploadedWallPaper) => {
-            clicked.delete(key);
-            elementsByKey.delete(key);
-            wallPapersByElement.set(container, uploadedWallPaper);
-            elementsByKey.set(getWallPaperKey(uploadedWallPaper), container);
+            if (previewContainer) {
+                clicked.delete(previewKey);
+                elementsByKey.delete(previewKey);
+                wallPapersByElement.set(previewContainer, uploadedWallPaper);
+                elementsByKey.set(getWallPaperKey(uploadedWallPaper), previewContainer);
+            }
             void setBackgroundDocument(uploadedWallPaper).then(deferred.resolve.bind(deferred), deferred.reject.bind(deferred));
         }, deferred.reject.bind(deferred));
-        const releaseUploadPreview = () => {
-            ChatBackgroundStore.deleteBackgroundUrlFromCache({ slug: wallPaper.slug });
-        };
-        deferred.then(releaseUploadPreview, releaseUploadPreview);
-        deferred.catch(() => container.remove());
-        const preloader = new ProgressivePreloader({ isUpload: true, cancelable: true, tryAgainOnFail: false });
-        preloader.attach(container, false, deferred);
+        deferred.catch(() => previewContainer?.remove());
     };
     const reset = () => {
         void theme.resetActiveTheme().then(() => emitState());

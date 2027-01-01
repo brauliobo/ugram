@@ -11,9 +11,7 @@ export const filesBindings = Object.freeze({
   getDocument: ['appDocsManager', 'getDoc'],
   getPhoto: ['appPhotosManager', 'getPhoto'],
   isDownloading: ['apiFileManager', 'isDownloading'],
-  prepareWallPaperUpload: ['appDocsManager', 'prepareWallPaperUpload'],
-  upload: ['apiFileManager', 'upload'],
-  uploadWallPaper: ['appDocsManager', 'uploadWallPaper']
+  upload: ['apiFileManager', 'upload']
 });
 
 export function createFilesService(context) {

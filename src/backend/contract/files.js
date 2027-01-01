@@ -13,8 +13,6 @@ export const filesContract = defineDomainContract({
     getDocument: query({feature: 'files.lookup'}),
     getPhoto: query({feature: 'files.lookup'}),
     isDownloading: query({feature: 'core'}),
-    prepareWallPaperUpload: query({feature: 'themes'}),
-    upload: command({feature: 'core'}),
-    uploadWallPaper: command({feature: 'themes'})
+    upload: command({feature: 'core'})
   }
 });
