@@ -12,8 +12,8 @@ export const CORE_MODEL = {
     'isClientOnly', 'isUnread', 'isOwn', 'media', 'mediaDuration', 'senderPeerId', 'senderPeerIdOrName', 'buildLocal',
     'createHistoryStorage', 'historyStorageKey', 'historyStorageType', 'canSeeMedia', 'canSaveMedia',
     'isOutAlwaysRead', 'isUnreadByReadCursor', 'isMentionUnread', 'searchFilterKind', 'searchFilterType',
-    'isEmptySearchFilter', 'serviceActionLabel', 'replyHeaderKind', 'serverId', 'clearId', 'isTempId', 'actionDetails',
-    'editDate', 'replyInfo'
+    'isEmptySearchFilter', 'serviceActionLabel', 'replyHeaderKind', 'serverId', 'clearId', 'isTempId', 'pendingId',
+    'actionDetails', 'editDate', 'replyInfo'
   ],
   media: [
     'kind', 'isEmpty', 'isUnsupported', 'isPhoto', 'isDocument', 'documentKind', 'isVideo', 'isAudio', 'isVoice',

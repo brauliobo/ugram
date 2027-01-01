@@ -307,7 +307,11 @@ export default Object.freeze({
   areReactionsPossible: (msg) => !!msg?.pFlags?.reactions_are_possible,
   canReport: (msg) => !!msg?.pFlags?.can_report,
   hasComments: (msgOrReplies) => !!(msgOrReplies?.replies?.pFlags?.comments || msgOrReplies?.pFlags?.comments),
-  isForumTopicReply: (replyTo) => !!replyTo?.pFlags?.forum_topic,
+  isForumTopicReply: (source) => {
+    const replyTo = source?.reply_to ??
+      (source?._ === 'message' || source?._ === 'messageService' || source?._ === 'messageEmpty' ? undefined : source);
+    return !!replyTo?.pFlags?.forum_topic;
+  },
   isQuoteReply: (replyTo) => !!replyTo?.pFlags?.quote,
   isSavedOutForward: (msg) => !!msg?.fwd_from?.pFlags?.saved_out,
   isSuggestedPostAccepted: (msg) => !!msg?.suggested_post?.pFlags?.accepted,
@@ -499,6 +503,7 @@ export default Object.freeze({
   serviceActionLabel: (msg) => msg?.action?._?.replace(/^messageAction/, '') || 'Service message',
   clearId: (messageId, toServer) => clearMessageId(messageId, toServer),
   isTempId: (id) => !!isTempMessageId(id),
+  pendingId: (msg) => msg?.random_id,
   historyStorageKey: (options) => getHistoryStorageKey(options),
   historyStorageType: (options) => getHistoryStorageType(options),
   actionDetails,

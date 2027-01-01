@@ -86,6 +86,7 @@ What the interface reads from an entity by meaning. A value is undefined and a l
 | `backend.model.message.replyInfo` | reply_to\*, quote_\*, poll_option | {messageId, peerId, topId, monoforumPeerId, storyPeerId, storyId, quoteText, quoteEntities, quoteOffset, pollOption, forwardInfo, media} |
 | `backend.model.message.forwardInfo` | fwd_from, saved_from_\*, channel_post | {fromPeerId, fromName, date, channelPostId, postAuthor, savedPeerId, savedMessageId, savedSenderPeerId, savedSenderName, savedDate} |
 | `backend.model.message.editDate` | edit_date | timestamp |
+| `backend.model.message.pendingId` | random_id | client-side pending send id |
 | `backend.model.message.groupedId` | grouped_id | album id |
 | `backend.model.message.postAuthor` | post_author | string |
 | `backend.model.message.savedPeerId` | saved_peer_id | peer id |

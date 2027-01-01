@@ -190,6 +190,7 @@ export const memoryMessageModel = Object.freeze({
   serverId: (messageId) => messageId,
   clearId: (messageId) => messageId,
   isTempId: () => false,
+  pendingId: () => undefined,
   isUnreadByReadCursor,
   isOutAlwaysRead: (peer, msg, myId) => Boolean(msg) && (msg.peerId === myId || (isChannel(peer) && !peer.flags.megagroup)),
   isMentionUnread: () => false,
