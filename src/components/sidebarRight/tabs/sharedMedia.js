@@ -9,6 +9,7 @@ import {openEditContactModal} from '@components/profile/editContactModalMount';
 import PopupElement from '@components/popups';
 import PopupDeleteDialog from '@components/popups/deleteDialog';
 import showStarsRatingPopup from '@components/popups/starsRating';
+import {openSavedMusic} from '@components/sidebarRight/tabs/savedMusic';
 import {copyTextToClipboard} from '@helpers/clipboard';
 import safeWindowOpen from '@helpers/dom/safeWindowOpen';
 import Button from '@components/button';
@@ -238,7 +239,7 @@ export default function initSharedMedia(tab) {
               openPersonalChannel: (channel) => channel?.peerId && appImManager.setInnerPeer({peerId: channel.peerId}),
               openPosts: () => focusSearchTab('stories'),
               openRecommendedBot: (recommendedBotPeerId) => recommendedBotPeerId && appImManager.setInnerPeer({peerId: recommendedBotPeerId}),
-              openSavedMusic: () => focusSearchTab('music'),
+              openSavedMusic: () => openSavedMusic(tab.slider, tab.peerId),
               openSharedMedia: (item) => item?.mediaTab && focusSearchTab(item.mediaTab, item.mediaFilter),
               openStories: () => focusSearchTab('stories'),
               openStory: () => focusSearchTab('stories'),

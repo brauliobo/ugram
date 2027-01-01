@@ -119,8 +119,20 @@ function createContent(peerId, scrollable) {
   }};
 }
 
-export default class AppSavedMusicTab extends SliderSuperTab {
-  init() {
+export async function openSavedMusic(sidebar, peerId) {
+  const current = sidebar.getTab(AppSavedMusicTab);
+  if(current?.peerId === peerId) {
+    await sidebar.closeTabsUntilTab(current);
+  } else {
+    await sidebar.createTab(AppSavedMusicTab).open(peerId);
+    current?.close();
+  }
+  sidebar.toggleSidebar(true);
+}
+
+class AppSavedMusicTab extends SliderSuperTab {
+  init(peerId) {
+    this.peerId = peerId;
     this.container.classList.add(styles.container);
     this.setTitle('SavedMusicTab');
     const content = createContent(this.peerId, this.scrollable);

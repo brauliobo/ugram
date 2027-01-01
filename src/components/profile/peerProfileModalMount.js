@@ -1,3 +1,4 @@
+import {openSavedMusic} from '@components/sidebarRight/tabs/savedMusic';
 import {copyTextToClipboard} from '@helpers/clipboard';
 import safeWindowOpen from '@helpers/dom/safeWindowOpen';
 import {getAppSidebarRight, peekAppSidebarRight} from '@components/sidebarRight/getAppSidebarRight';
@@ -237,7 +238,10 @@ function createPeerProfileModalActions({peerId, threadId, close, sidebar}) {
       const appImManager = await getAppImManager();
       return appImManager.setInnerPeer({peerId: recommendedBotPeerId});
     },
-    openSavedMusic: () => openMediaSection('music'),
+    openSavedMusic: async() => {
+      closeImmediate();
+      return openSavedMusic(await getSidebar(), peerId);
+    },
     openSharedMedia: (item) => {
       if(!item?.mediaTab) return;
       return openMediaSection(item.mediaTab, item.mediaFilter);

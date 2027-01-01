@@ -1,6 +1,6 @@
 import appMediaPlaybackController from '@components/appMediaPlaybackController';
 import appSidebarRight from '../sidebarRight';
-import AppSavedMusicTab from '../sidebarRight/tabs/savedMusic';
+import {openSavedMusic} from '@components/sidebarRight/tabs/savedMusic';
 import {ChatType} from './chatType';
 import {createChatAudioModel} from './audioModel';
 import {attachAudioPlaylist} from './audioPlaylist';
@@ -12,17 +12,7 @@ export default function createChatAudio(appImManager) {
     playbackController: appMediaPlaybackController,
     openSource: ({peerId, mid, savedMusicDocId}) => {
       if(savedMusicDocId) {
-        const previousTab = appSidebarRight.getTab(AppSavedMusicTab);
-        if(previousTab?.peerId === peerId) {
-          appSidebarRight.toggleSidebar(true);
-          return;
-        }
-        const tab = appSidebarRight.createTab(AppSavedMusicTab);
-        tab.peerId = peerId;
-        tab.open();
-        appSidebarRight.toggleSidebar(true);
-        if(previousTab) setTimeout(() => previousTab.close(), 300);
-        return;
+        return openSavedMusic(appSidebarRight, peerId);
       }
       const searchContext = appMediaPlaybackController.getSearchContext();
       appImManager.setInnerPeer({
