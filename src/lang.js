@@ -1677,6 +1677,7 @@ const lang = {
     'DeleteAccountTitle': 'Delete my account',
     'DeleteAccountIfAwayFor': 'If away for',
     'DeleteAccountHelp': 'If you do not come online during this period, your account and all your messages and contacts will be deleted.',
+    'AskAQuestionInfo': 'Telegram support is provided by volunteers. It may take a while to get a reply.',
     'AskAQuestion': 'Ask a Question',
     'AddAnExplanationInfo': 'Users will see this text after choosing the wrong answer, good for educational purposes.',
     'AccDescrQuizExplanation': 'Explanation',

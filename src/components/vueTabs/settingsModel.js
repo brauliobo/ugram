@@ -32,6 +32,7 @@ export const SETTINGS_DESKTOP_ROWS = [
   {id: 'quickReaction', feature: 'reactions', icon: 'stickers_face', label: 'DoubleTapSetting', testId: 'settings-row-quick-reaction'},
   {id: 'archive', icon: 'archive', label: 'ArchiveSettings', testId: 'settings-row-archive'},
   {id: 'keyboard', icon: 'keyboard', label: 'KeyboardShortcuts.Title', testId: 'settings-row-keyboard'},
+  {id: 'support', feature: 'account.support', icon: 'help', label: 'AskAQuestion', testId: 'settings-row-support'},
   {id: 'downloads', icon: 'download', label: 'Downloads', testId: 'settings-row-downloads'}
 ];
 

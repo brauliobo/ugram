@@ -5,6 +5,8 @@ import contextMenuController from '@helpers/contextMenuController';
 import {getMiddleware} from '@helpers/middleware';
 import {formatNanoton} from '@helpers/paymentsWrapCurrencyAmount';
 import lottieLoader from '@lib/lottie/lottieLoader';
+import confirmationPopup, {isConfirmationCanceled} from '@components/confirmationPopup';
+import {toastNew} from '@components/toast';
 import appImManager from '@lib/appImManager';
 import {createAdapterLifecycle, createAppSettingsAdapter, createAppStateAdapter, createI18nAdapter, subscribeToRootScopeEvent} from '@/vue/adapters';
 import {
@@ -110,7 +112,21 @@ function openNavigation(target) {
   props.tab.open[target]?.();
 }
 
+async function askSupport() {
+  try {
+    await confirmationPopup({
+      titleLangKey: 'AskAQuestion',
+      descriptionLangKey: 'AskAQuestionInfo',
+      button: {langKey: 'AskAQuestion'}
+    });
+    await appImManager.setInnerPeer({peerId: await backend.account.getSupportPeer()});
+  } catch(error) {
+    if(!isConfirmationCanceled(error)) toastNew({langPackKey: 'Error.AnError'});
+  }
+}
+
 function onRowClick(row) {
+  if(row.id === 'support') return askSupport();
   if(row.special === 'activeSessions') {
     void onDevicesClick();
     return;

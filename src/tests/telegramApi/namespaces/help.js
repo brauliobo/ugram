@@ -15,6 +15,11 @@ function toJsonValue(value) {
 const DC_ID = 2;
 
 export default {
+  'help.getSupport'(_, {world, me}) {
+    const support = [...world.users.values()].find((user) => user.support);
+    return {_: 'help.support', phone_number: support.phone, user: world.userView(me, support.id)};
+  },
+
   'help.getConfig'(params, {world}) {
     return {
       _: 'config',

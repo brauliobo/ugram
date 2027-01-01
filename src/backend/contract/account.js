@@ -5,6 +5,7 @@ export const accountContract = defineDomainContract({
   methods: {
     getInactivityDays: query({feature: 'account.inactivity'}),
     setInactivityDays: command({feature: 'account.inactivity'}),
+    getSupportPeer: query({feature: 'account.support'}),
     acceptUrlAuth: command({feature: 'account.webAuth'}),
     updateSessionSettings: command({feature: 'account.sessions'}),
     confirmSession: command({feature: 'account.sessions'}),
