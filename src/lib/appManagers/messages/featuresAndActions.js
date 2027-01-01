@@ -289,20 +289,21 @@ export class MessagesFeaturesAndActionsMixin {
       });
   }
 
-  reportMessages(peerId, mids, option, message) {
+  reportMessages(peerId, mids, option, message = '') {
+      const normalizedMessage = message ?? '';
       const ephemeralMids = mids.filter((mid) => (this.isEphemeralMessageId(mid) ||
           this.isEphemeralMessage(this.getMessageByPeer(peerId, mid))));
       if(ephemeralMids.length) {
           if(mids.length !== 1) {
               return Promise.reject(makeError('UNKNOWN'));
           }
-          return this.reportEphemeralMessage(peerId, ephemeralMids[0], option, message);
+          return this.reportEphemeralMessage(peerId, ephemeralMids[0], option, normalizedMessage);
       }
       return this.apiManager.invokeApiSingle('messages.report', {
           peer: this.appPeersManager.getInputPeerById(peerId),
           id: mids.map((mid) => getServerMessageId(mid)),
           option,
-          message
+          message: normalizedMessage
       });
   }
 

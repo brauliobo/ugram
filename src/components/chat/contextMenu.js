@@ -570,7 +570,8 @@ export default class ChatContextMenu {
   async init() {
     this.cleanup();
     this.setButtons();
-    const filteredButtons = await this.filterButtons(this.buttons);
+    const buttons = this.buttons;
+    const filteredButtons = await this.filterButtons(buttons);
     if(!filteredButtons.length) {
       return;
     }
@@ -592,7 +593,7 @@ export default class ChatContextMenu {
     await hydrateEmojisButton(this, emojisButton, () => (menuPadding ??= {}));
 
     getOverlayRoot().append(element);
-    this.buttons.forEach((button) => button.onOpen?.());
+    buttons.forEach((button) => button.onOpen?.());
     return {
       element,
       cleanup: () => {
@@ -601,7 +602,7 @@ export default class ChatContextMenu {
       },
       destroy: () => {
         element.remove();
-        this.buttons.forEach((button) => button.onClose?.());
+        buttons.forEach((button) => button.onClose?.());
         reactionsMenu && reactionsMenu.widthContainer.remove();
       },
       menuPadding,
