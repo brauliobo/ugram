@@ -242,10 +242,9 @@ function initControlPlate(input) {
   }, {listenerSetter: input.listenerSetter});
   input.directControlBtn = input.createButtonIcon('comments hide');
   attachClickEvent(input.directControlBtn, () => {
-    const channel = input.chat.peer;
-    const monoforumId = channel?.linked_monoforum_id;
-    if(monoforumId) {
-      input.chat.appImManager.setInnerPeer({peerId: monoforumId.toPeerId(true)});
+    const monoforumPeerId = backend.model.peer.linkedMonoforumPeerId(input.chat.peer);
+    if(monoforumPeerId) {
+      input.chat.appImManager.setInnerPeer({peerId: monoforumPeerId});
     }
   }, {listenerSetter: input.listenerSetter});
   input.giftControlBtn = input.createButtonIcon('gift hide');
@@ -365,8 +364,9 @@ export function initPeerHelpersPostControls(input) {
         return backend.model.peer.showInAttachMenu(attachMenuBot);
       }).map((attachMenuBot) => {
         const icon = backend.model.media.attachMenuBotIcon(attachMenuBot);
+        const botDetails = backend.model.peer.attachMenuBot(attachMenuBot);
         return {
-          regularText: wrapEmojiText(attachMenuBot.short_name),
+          regularText: wrapEmojiText(botDetails.shortName),
           onClick: () => {
             input.chat.openWebApp({attachMenuBot, fromAttachMenu: true});
           },
@@ -374,14 +374,14 @@ export function initPeerHelpersPostControls(input) {
           verify: async() => {
             let found = false;
             const verifyMap = {
-              [AttachMenuPeerKind.SAME_BOT_PM]: () => input.chat.peerId.toUserId() === attachMenuBot.bot_id,
+              [AttachMenuPeerKind.SAME_BOT_PM]: () => input.chat.peerId === botDetails.peerId,
               [AttachMenuPeerKind.BOT_PM]: () => input.chat.isBot,
               [AttachMenuPeerKind.PM]: () => input.chat.peerId.isUser(),
               [AttachMenuPeerKind.CHAT]: () => input.chat.isAnyGroup,
               [AttachMenuPeerKind.BROADCAST]: () => input.chat.isBroadcast
             };
             const peerModel = backend.model.peer;
-            for(const peerType of attachMenuBot.peer_types) {
+            for(const peerType of botDetails.peerTypes) {
               const verify = verifyMap[peerModel.attachMenuPeerKind(peerType)];
               if(!verify) continue;
               found = await verify();

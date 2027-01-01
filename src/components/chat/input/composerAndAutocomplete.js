@@ -199,15 +199,17 @@ export const composerAndAutocompleteMethods = {
       return {state: 'none'};
     }
     const full = this.chat.fullPeer();
-    const botInfos = full?.bot_info || [];
+    const botInfos = backend.model.peer.botInfos(full);
     const candidates = [];
     for(const botInfo of botInfos) {
-      if(!botInfo.user_id || !botInfo.commands?.length) {
+      const botPeerId = backend.model.peer.botProfile(botInfo)?.peerId;
+      if(!botPeerId || !botInfo.commands?.length) {
         continue;
       }
-      const bot = backend.users.peekUser(botInfo.user_id);
+      const botId = botPeerId.toUserId();
+      const bot = backend.users.peekUser(botId);
       candidates.push({
-        botId: botInfo.user_id,
+        botId,
         commands: botInfo.commands,
         username: backend.model.peer.isUser(bot) ? backend.model.peer.activeUsernames(bot)[0] : undefined,
         available: backend.model.peer.isUser(bot)
@@ -359,7 +361,7 @@ export const composerAndAutocompleteMethods = {
         const newReply = this.setTopInfo({
           type: 'webpage',
           callerFunc: () => {},
-          title: webPage.site_name || webPage.title || 'Webpage',
+          title: backend.model.media.webPageDetails(webPage).siteName || webPage.title || 'Webpage',
           subtitle: webPage.description || webPage.url || ''
         });
         this.setCurrentHover(this.webPageHover, newReply);
@@ -577,8 +579,9 @@ export const composerAndAutocompleteMethods = {
             setPreloaderShow(false);
             return;
           }
-          if(needPlaceholder && user.bot_inline_placeholder) {
-            this.messageInput.dataset.inlinePlaceholder = user.bot_inline_placeholder;
+          const inlinePlaceholder = backend.model.peer.inlinePlaceholder(user);
+          if(needPlaceholder && inlinePlaceholder) {
+            this.messageInput.dataset.inlinePlaceholder = inlinePlaceholder;
           }
           renderPromise.then(() => {
             setPreloaderShow(false);

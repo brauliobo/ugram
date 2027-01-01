@@ -19,18 +19,21 @@ export function formatDurationAsText(seconds) {
 }
 export function extractBanChanges(action, channelId) {
     const partModel = backend.model.participant;
-    const isBanned = partModel.isBanned(action.new_participant);
-    const prevBannedParticipant = partModel.isBannedRecord(action.prev_participant) ? action.prev_participant : undefined;
-    const newBannedParticipant = partModel.isBannedRecord(action.new_participant) ? action.new_participant : undefined;
+    const change = partModel.adminLogChange(action);
+    const prevParticipant = change.previous;
+    const newParticipant = change.next;
+    const isBanned = partModel.isBanned(newParticipant);
+    const prevBannedParticipant = partModel.isBannedRecord(prevParticipant) ? prevParticipant : undefined;
+    const newBannedParticipant = partModel.isBannedRecord(newParticipant) ? newParticipant : undefined;
     const channel = backend.chats.peekChat(channelId);
     const isRealChannel = backend.model.peer.isChannel(channel) && !backend.model.peer.isForbidden(channel);
     const removeDefaultRights = (rights) => isRealChannel && rights ?
         partModel.removeChatBannedRights(channel, rights) :
         rights;
-    const participantPeerId = partModel.peerId(action.prev_participant || action.new_participant);
+    const participantPeerId = partModel.peerId(prevParticipant || newParticipant);
     const participantUser = backend.peers.peekPeer(participantPeerId.toUserId().toPeerId());
     const username = (participantUser === null || participantUser === void 0 ? void 0 : participantUser.username) || '';
-    const diff = diffFlags(partModel.rightsFlags(removeDefaultRights(prevBannedParticipant?.banned_rights)), partModel.rightsFlags(removeDefaultRights(newBannedParticipant?.banned_rights)));
+    const diff = diffFlags(partModel.rightsFlags(removeDefaultRights(partModel.bannedRights(prevBannedParticipant))), partModel.rightsFlags(removeDefaultRights(partModel.bannedRights(newBannedParticipant))));
     // yes, they need to be inversed here
     const removed = diff.new.map(key => participantRightsMap[key]).filter(Boolean).map(key => I18n.format(key, true));
     const added = diff.old.map(key => participantRightsMap[key]).filter(Boolean).map(key => I18n.format(key, true));
@@ -38,10 +41,11 @@ export function extractBanChanges(action, channelId) {
 }
 export function extractAdminChanges(action, isBroadcast) {
     const partModel = backend.model.participant;
-    const prevParticipantRights = 'admin_rights' in action.prev_participant ? action.prev_participant.admin_rights : null;
-    const newParticipantRights = 'admin_rights' in action.new_participant ? action.new_participant.admin_rights : null;
+    const change = partModel.adminLogChange(action);
+    const prevParticipantRights = partModel.adminRights(change.previous) ?? null;
+    const newParticipantRights = partModel.adminRights(change.next) ?? null;
     const diff = diffFlags(partModel.rightsFlags(prevParticipantRights), partModel.rightsFlags(newParticipantRights));
-    const participantPeerId = partModel.peerId(action.prev_participant || action.new_participant);
+    const participantPeerId = partModel.peerId(change.previous || change.next);
     const participantUser = backend.peers.peekPeer(participantPeerId.toUserId().toPeerId());
     const username = (participantUser === null || participantUser === void 0 ? void 0 : participantUser.username) || '';
     const added = diff.new.map(key => I18n.format(resolveAdminRightFlagI18n(key, { isBroadcast }), true));
@@ -50,7 +54,8 @@ export function extractAdminChanges(action, isBroadcast) {
 }
 export function extractDefaultRightsChanges(action) {
     const partModel = backend.model.participant;
-    const diff = diffFlags(partModel.rightsFlags(action.prev_banned_rights), partModel.rightsFlags(action.new_banned_rights));
+    const change = partModel.adminLogChange(action);
+    const diff = diffFlags(partModel.rightsFlags(change.previous), partModel.rightsFlags(change.next));
     const added = diff.old.map(key => participantRightsMap[key]).filter(Boolean).map(key => I18n.format(key, true));
     const removed = diff.new.map(key => participantRightsMap[key]).filter(Boolean).map(key => I18n.format(key, true));
     return { added, removed };

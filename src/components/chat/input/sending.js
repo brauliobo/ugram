@@ -75,8 +75,7 @@ export async function sendMessageWithForwardImpl(ChatInputClass, {
         messageCount += forwarding[fromPeerId].length;
       }
     }
-    const config = await backend.session.getConfig();
-    const MAX_LENGTH = config.message_length_max;
+    const {messageLength: MAX_LENGTH} = await backend.session.getLimits();
     const textOverflow = value.length > MAX_LENGTH;
     messageCount += trimmedValue ?
       splitStringByLength(value, MAX_LENGTH).length :
@@ -321,7 +320,9 @@ export const sendingMethods = {
       return false;
     });
     emojiEntities.forEach((entity) => {
-      const emoji = backend.model.entity.kind(entity) === EntityKind.EMOJI ? {emoji: emojiFromCodePoints(entity.unicode)} : {docId: entity.document_id, emoji: ''};
+      const emoji = backend.model.entity.kind(entity) === EntityKind.EMOJI ?
+        {emoji: emojiFromCodePoints(entity.unicode)} :
+        {docId: backend.model.media.customEmojiId(entity), emoji: ''};
       backend.stickers.pushRecentEmoji(emoji);
     });
     if(clearInput) {

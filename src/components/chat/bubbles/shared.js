@@ -5,7 +5,7 @@ import {makeMediaSize} from '@helpers/mediaSize';
 import {i18n} from '@lib/langPack';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import backend from '@backend';
-import {MessageActionKind, SearchFilterKind} from '@backend/model';
+import {MessageActionKind, SearchFilterKind, SpecialPeerKind} from '@backend/model';
 import {NULL_PEER_ID} from '@backend/constants';
 
 export const USER_REACTIONS_INLINE = false;
@@ -179,7 +179,7 @@ export function shouldShowSenderNameAboveForward({
   if(!needName || !message?.fromId) {
     return false;
   }
-  if(isRegularSaved || isForwardFromChannel || chatPeerId === backend.constants.repliesPeerId) {
+  if(isRegularSaved || isForwardFromChannel || backend.model.peer.specialKind(chatPeerId) === SpecialPeerKind.REPLIES) {
     return false;
   }
   return !isOut || !!iPostedAsSomeoneElse;

@@ -88,15 +88,16 @@ export const helperAndEditingMethods = {
     if(!message) {
       return;
     }
-    const monoforumThreadId = backend.model.peer.peerId(message.saved_peer_id);
+    const monoforumThreadId = backend.model.message.savedPeerId(message);
     if(!monoforumThreadId) {
       return;
     }
     const input = wrapDraftText(message.message, {entities: message.totalEntities, wrappingForPeerId: this.chat.peerId});
+    const suggestedPost = backend.model.message.suggestedPost(message);
     const payload = {
-      stars: backend.model.payment.amountKind(message.suggested_post?.price) === CurrencyAmountKind.STARS ? +message.suggested_post.price.amount : undefined,
-      timestamp: message.suggested_post?.schedule_date && message.suggested_post.schedule_date * 1000 > Date.now() ?
-        message.suggested_post.schedule_date :
+      stars: backend.model.payment.amountKind(suggestedPost?.price) === CurrencyAmountKind.STARS ? +suggestedPost.price.amount : undefined,
+      timestamp: suggestedPost?.scheduleDate && suggestedPost.scheduleDate * 1000 > Date.now() ?
+        suggestedPost.scheduleDate :
         undefined,
       changeMid: message.mid,
       hasMedia: !!backend.model.media.makeMessageMediaInputForSuggestedPost(message.media),
@@ -131,7 +132,7 @@ export const helperAndEditingMethods = {
         const mids = fromPeerIdsMids[fromPeerId];
         const promises = mids.map(async(mid) => {
           const message = await backend.messages.getMessageByPeer(fromPeerId, mid);
-          const fwdFromName = backend.model.message.fwdFromName(message.fwd_from);
+          const fwdFromName = backend.model.message.fwdFromName(message);
           if(fwdFromName && !message.fromId && !message.fwdFromId) {
             smth.add('N' + fwdFromName);
           } else {
@@ -190,7 +191,7 @@ export const helperAndEditingMethods = {
         const fromPeerId = fromPeerIds[0];
         const mids = fromPeerIdsMids[fromPeerId];
         firstMessage = await backend.messages.getMessageByPeer(fromPeerId, mids[0]);
-        usingFullGrouped = !!firstMessage.grouped_id;
+        usingFullGrouped = !!backend.model.message.groupedId(firstMessage);
         if(usingFullGrouped) {
           const groupedMids = await backend.messages.getMidsByMessage(firstMessage);
           if(groupedMids.length !== length || groupedMids.find((mid) => !mids.includes(mid))) {
@@ -232,10 +233,11 @@ export const helperAndEditingMethods = {
     if(quote) {
       result.replyToQuote = quote;
     }
-    if(backend.model.message.isRegular(message) &&
-      message?.saved_peer_id &&
-      this.chat.isMonoforum) {
-      result.replyToMonoforumPeerId = backend.model.peer.peerId(message.saved_peer_id);
+    if(backend.model.message.isRegular(message) && this.chat.isMonoforum) {
+      const savedPeerId = backend.model.message.savedPeerId(message);
+      if(savedPeerId) {
+        result.replyToMonoforumPeerId = savedPeerId;
+      }
     }
     return result;
   },
@@ -282,7 +284,7 @@ export const helperAndEditingMethods = {
         title = new PeerTitle({
           peerId: message.fromId,
           dialog: false,
-          fromName: !peerId ? backend.model.message.fwdFromName(message.fwd_from) : undefined
+          fromName: !peerId ? backend.model.message.fwdFromName(message) : undefined
         }).element;
         title = i18n(replyToQuote ? 'ReplyToQuote' : 'ReplyTo', [title]);
       }
@@ -571,7 +573,7 @@ export const helperAndEditingMethods = {
   },
 
   async tryGetEditMediaElementFromChat() {
-    const groupedId = this.editMessage?.grouped_id;
+    const groupedId = backend.model.message.groupedId(this.editMessage);
     const groupedMessages = groupedId ? await backend.messages.getMessagesByGroupedId(groupedId) : undefined;
     const mainMessage = groupedId ? backend.model.message.mainGrouped(groupedMessages) : this.editMessage;
     const mainMessageMid = mainMessage?.mid;
@@ -747,6 +749,6 @@ export const helperAndEditingMethods = {
   },
 
   isEditingMediaFromAlbum() {
-    return !!this.editMessage?.grouped_id;
+    return !!backend.model.message.groupedId(this.editMessage);
   }
 };

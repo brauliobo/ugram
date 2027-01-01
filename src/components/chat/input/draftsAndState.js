@@ -23,7 +23,7 @@ import deepEqual from '@helpers/object/deepEqual';
 import assumeType from '@helpers/assumeType';
 import {PEER_EXCEPTIONS, REPLY_IN_TOPIC} from '@components/chat/input/shared';
 import backend from '@backend';
-import {EntityKind, InputMediaKind, ReplyTargetKind} from '@backend/model';
+import {EntityKind, InputMediaKind, ReplyTargetKind, SpecialPeerKind} from '@backend/model';
 import {GENERAL_TOPIC_ID} from '@backend/constants';
 
 function updateUnreadCornerButton(badge, btn, isChatType, count) {
@@ -139,7 +139,7 @@ export const draftAndStateMethods = {
   },
 
   isRepliesChat(peerId = this.chat.peerId) {
-    return peerId === backend.constants.repliesPeerId && this.chat.type === ChatType.Chat;
+    return backend.model.peer.specialKind(peerId) === SpecialPeerKind.REPLIES && this.chat.type === ChatType.Chat;
   },
 
   updateChannelMuteButton() {
@@ -215,7 +215,7 @@ export const draftAndStateMethods = {
       return;
     }
     assumeType(dialog);
-    const count = dialog?.unread_count;
+    const count = backend.model.dialog.unreadCount(dialog);
     setBadgeContent(this.goDownUnreadBadge, '' + (count || ''));
     const isPeerLocalMuted = await backend.account.isPeerMuted({
       peerId: this.chat.peerId,
@@ -224,23 +224,24 @@ export const draftAndStateMethods = {
     });
     this.goDownUnreadBadge.classList.toggle('badge-gray', isPeerLocalMuted);
     const isChatType = this.chat.type === ChatType.Chat;
+    const unreadMentionsCount = backend.model.dialog.unreadMentionsCount(dialog);
     updateUnreadCornerButton(
       this.goMentionUnreadBadge,
       this.goMentionBtn,
       isChatType,
-      dialog?.unread_mentions_count && dialog.unread_count ? dialog.unread_mentions_count : 0
+      unreadMentionsCount && count ? unreadMentionsCount : 0
     );
     updateUnreadCornerButton(
       this.goReactionUnreadBadge,
       this.goReactionBtn,
       isChatType,
-      dialog?.unread_reactions_count
+      backend.model.dialog.unreadReactionsCount(dialog)
     );
     updateUnreadCornerButton(
       this.goPollVoteUnreadBadge,
       this.goPollVoteBtn,
       isChatType,
-      dialog?.unread_poll_votes_count
+      backend.model.dialog.unreadPollVotesCount(dialog)
     );
   },
 
@@ -309,14 +310,14 @@ export const draftAndStateMethods = {
         }
       } else {
         if(peerId.isUser()) {
-          str = peer.first_name || peer.last_name;
+          str = backend.model.peer.firstName(peer) || backend.model.peer.lastName(peer);
         } else {
-          str = peer.title;
+          str = backend.model.peer.title(peer);
         }
         entity = backend.model.entity.create(EntityKind.MENTION_NAME, {
           length: str.length,
           offset: 0,
-          user_id: peer.id
+          userId: backend.model.peer.id(peer)
         });
       }
       str += ' ';
@@ -400,8 +401,8 @@ export const draftAndStateMethods = {
     }
     const wrappedDraft = wrapDraft(draft, {wrappingForPeerId: this.chat.peerId});
     const currentDraft = this.getCurrentInputAsDraft();
-    const replyTo = draft.reply_to;
-    const draftReplyToMsgId = replyTo?.reply_to_msg_id;
+    const replyInfo = backend.model.message.replyInfo(draft);
+    const draftReplyToMsgId = replyInfo?.messageId;
     if(backend.model.dialog.draftsAreEqual(draft, currentDraft)) {
       return false;
     }
@@ -412,14 +413,14 @@ export const draftAndStateMethods = {
     if(draftReplyToMsgId) {
       this.initMessageReply({
         replyToMsgId: draftReplyToMsgId,
-        replyToPeerId: replyTo.reply_to_peer_id && backend.model.peer.peerId(replyTo.reply_to_peer_id),
-        replyToQuote: replyTo.quote_text && {
-          text: replyTo.quote_text,
-          entities: replyTo.quote_entities,
-          offset: replyTo.quote_offset
+        replyToPeerId: replyInfo.peerId,
+        replyToQuote: replyInfo.quoteText && {
+          text: replyInfo.quoteText,
+          entities: replyInfo.quoteEntities,
+          offset: replyInfo.quoteOffset
         },
-        replyToPollOption: replyTo.poll_option,
-        replyToMonoforumPeerId: replyTo.monoforum_peer_id && backend.model.peer.peerId(replyTo.monoforum_peer_id)
+        replyToPollOption: replyInfo.pollOption,
+        replyToMonoforumPeerId: replyInfo.monoforumPeerId
       });
     }
     this.setInputValue(wrappedDraft, fromUpdate, fromUpdate, draft);
@@ -484,9 +485,7 @@ export const draftAndStateMethods = {
     return !!peerId &&
       peerId.isUser() &&
       peerId !== backend.session.peekMyId() &&
-      peerId !== backend.constants.servicePeerId &&
-      peerId !== backend.constants.repliesPeerId &&
-      peerId !== backend.constants.hiddenForwardPeerId &&
+      backend.model.peer.specialKind(peerId) === undefined &&
       this.chat?.type === ChatType.Chat;
   },
 
@@ -520,8 +519,8 @@ export const draftAndStateMethods = {
   },
 
   updateBotCommands(userFull, skipAnimation) {
-    const botInfo = userFull?.bot_info;
-    const menuButton = botInfo?.menu_button;
+    const botInfo = backend.model.peer.botInfos(userFull)[0];
+    const menuButton = backend.model.peer.botProfile(botInfo)?.menuButton;
     this.hasBotCommands = !!botInfo?.commands?.length;
     this.botMenuButton = backend.model.keyboard.isBotMenuButton(menuButton) ? menuButton : undefined;
     replaceContent(this.botCommandsView, this.botMenuButton ? wrapEmojiText(this.botMenuButton.text) : '');
@@ -585,7 +584,7 @@ export const draftAndStateMethods = {
         (await backend.messages.isAnonymousSending(peerId)))) {
       key = 'SendAnonymously';
     } else if(type === ChatType.Stories) {
-      const stealthModeActiveUntilDate = this.chat.stealthMode?.active_until_date || 0;
+      const stealthModeActiveUntilDate = backend.model.story.stealthMode(this.chat.stealthMode)?.activeUntil || 0;
       if(stealthModeActiveUntilDate > tsNow(true)) {
         const {element, dispose} = slowModeTimer(() => stealthModeActiveUntilDate - tsNow(true));
         key = 'Stories.StealthMode.Placeholder';

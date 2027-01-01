@@ -225,7 +225,7 @@ export const inputHandlerMethods = {
 
   onEmojiSelected(emoji, autocomplete, replaceText) {
     const entity = emoji.docId ? backend.model.entity.create(EntityKind.CUSTOM_EMOJI, {
-      document_id: emoji.docId,
+      customEmojiId: emoji.docId,
       length: emoji.emoji.length,
       offset: 0
     }) : getEmojiEntityFromEmoji(emoji.emoji);
@@ -283,7 +283,9 @@ export const inputHandlerMethods = {
     if(this.helperType === 'edit' && !force) {
       const message = this.editMessage;
       const draft = this.getCurrentInputAsDraft(true, {ignoreNoWebpage: true});
-      const replyTo = backend.model.message.replyHeaderKind(message.reply_to) === ReplyHeaderKind.MESSAGE ? message.reply_to : undefined;
+      const replyInfo = backend.model.message.replyHeaderKind(message) === ReplyHeaderKind.MESSAGE ?
+        backend.model.message.replyInfo(message) :
+        undefined;
       const messageMedia = backend.model.media.kind(message?.media) === MediaKind.WEB_PAGE ? message.media : undefined;
       const hasLargeMedia = backend.model.media.hasLargeMedia(messageMedia?.webpage);
       const originalDraft = backend.model.input.draft({
@@ -298,9 +300,9 @@ export const inputHandlerMethods = {
           optional: true,
           url: messageMedia.webpage.url
         }),
-        replyTo: replyTo && backend.model.input.replyTarget({
+        replyTo: replyInfo && backend.model.input.replyTarget({
           kind: ReplyTargetKind.MESSAGE,
-          replyToMsgId: replyTo.reply_to_msg_id
+          replyToMsgId: replyInfo.messageId
         })
       });
       if(originalDraft.entities?.length || draft?.entities?.length) {
@@ -387,8 +389,8 @@ export function initChatInputHandlers(input) {
       input.inputState.set({messageCount: 0});
       return;
     }
-    const config = await backend.session.getConfig();
-    const splitted = splitStringByLength(value, config.message_length_max);
+    const {messageLength} = await backend.session.getLimits();
+    const splitted = splitStringByLength(value, messageLength);
     input.inputState.set({messageCount: splitted.length});
   }, 120);
 }

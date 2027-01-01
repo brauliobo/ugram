@@ -195,7 +195,11 @@ class ChatInput {
       const neededFakeContainer = extras.neededFakeContainer;
       const ackedPeerFull = {result: snapshot.fullPeer};
       const ackedScheduledMids = btnScheduled && !this.chat.threadId ? {result: snapshot.scheduledMids || []} : undefined;
-      const peerTitleShort = extras.peerTitleShort || (snapshot.peer && (snapshot.peer.first_name || snapshot.peer.title)) || '';
+      const peerTitleShort = extras.peerTitleShort ||
+        (snapshot.peer && ((backend.model.peer.isUser(snapshot.peer) ?
+          backend.model.peer.firstName(snapshot.peer) :
+          backend.model.peer.title(snapshot.peer)) || '')) ||
+        '';
       const isPremiumRequired = this.chat.isPremiumRequired;
       const appConfig = snapshot.appConfig;
       const autoDeletePeriod = {result: snapshot.autoDeletePeriod};
@@ -296,7 +300,7 @@ class ChatInput {
             this.channelMuteBtn.replaceChildren(i18n(muteKey));
           }
         }
-        this.directControlBtn.classList.toggle('hide', !(good && channel?.linked_monoforum_id));
+        this.directControlBtn.classList.toggle('hide', !(good && backend.model.peer.linkedMonoforumPeerId(channel)));
         this.giftControlBtn.classList.toggle('hide', !(good && isBroadcast));
       }
       if(this.chat && this.pinnedControlBtn) {
