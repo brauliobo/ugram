@@ -55,6 +55,7 @@
  * (viewport too narrow to fit left + chat + right + paddings side-by-side).
  */
 import mediaSizes from '@helpers/mediaSizes';
+import {RESPONSIVE_BREAKPOINTS} from '@config/responsive';
 import throttle from '@helpers/schedulers/throttle';
 import { getAppWindow } from '@helpers/appWindow';
 import userPreferences from '@lib/userPreferences';
@@ -228,7 +229,7 @@ export function setFoldersSidebarShown(value) {
 function computeVisualLeftWidth() {
     const vw = getAppWindow().innerWidth;
     const isMobile = getShellScreen(vw) === 'mobile';
-    const isFloatingLeft = mediaSizes.isLessThanFloatingLeftSidebar && !isMobile;
+    const isFloatingLeft = vw <= RESPONSIVE_BREAKPOINTS.floatingSidebarMax && !isMobile;
     const defaultColumnWidth = Math.min(vw, DEFAULT_COLUMN_WIDTH);
     // mobile — SCSS handhelds rule fills the parent grid cell regardless
     // (width: auto; max-width: none). The variable is still consistent.
@@ -251,7 +252,7 @@ function computeVisualLeftWidth() {
 function computeLayoutLeftWidth() {
     const vw = getAppWindow().innerWidth;
     const isMobile = getShellScreen(vw) === 'mobile';
-    const isFloatingLeft = mediaSizes.isLessThanFloatingLeftSidebar && !isMobile;
+    const isFloatingLeft = vw <= RESPONSIVE_BREAKPOINTS.floatingSidebarMax && !isMobile;
     const defaultColumnWidth = Math.min(vw, DEFAULT_COLUMN_WIDTH);
     if (isMobile)
         return vw;
@@ -327,7 +328,7 @@ export default function updateColumnWidths() {
     // (like tdesktop) instead of floating over the chat. Dock whenever left +
     // right + minimum usable conversation width fit inside the viewport.
     const foldersOffset = foldersSidebarShown ? FOLDERS_SIDEBAR_OFFSET : 0;
-    const isFloatingLeft = mediaSizes.isLessThanFloatingLeftSidebar && !isMobile;
+    const isFloatingLeft = vw <= RESPONSIVE_BREAKPOINTS.floatingSidebarMax && !isMobile;
     const floats = shouldRightColumnFloat({
         availableWidth,
         foldersOffset,

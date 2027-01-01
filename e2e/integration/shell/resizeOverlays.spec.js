@@ -11,9 +11,14 @@ async function expectInsideViewport(locator, {width, height}) {
   let lastBox;
   await expect.poll(async() => {
     const b = await locator.boundingBox();
-    if(!b) return false;
+    if(!b) {
+      lastBox = null;
+      return false;
+    }
     lastBox = {...b, right: b.x + b.width, bottom: b.y + b.height};
     return lastBox.x >= -1 && lastBox.y >= -1 && lastBox.right <= width + 1 && lastBox.bottom <= height + 1;
+  }, {
+    message: () => `Expected element inside ${width}x${height}, got ${JSON.stringify(lastBox)}`
   }).toBe(true);
   return lastBox;
 }

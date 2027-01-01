@@ -1,28 +1,7 @@
+import {filtered} from './messages';
 import {peerUser} from '../world/entities';
 import {settingsState} from '../world/settings';
 import {deepLinkInfoOf, searchPostsFloodOf} from '../world/shell';
-
-const FILTER_PREDICATES = {
-  inputMessagesFilterEmpty: () => true,
-  inputMessagesFilterPinned: (message) => !!message.pinned,
-  inputMessagesFilterPhotos: (message) => message.media?._ === 'messageMediaPhoto',
-  inputMessagesFilterPhotoVideo: (message) => message.media?._ === 'messageMediaPhoto' ||
-    (message.media?._ === 'messageMediaDocument' && message.media.document?.mime_type?.startsWith('video/')),
-  inputMessagesFilterVideo: (message) => message.media?._ === 'messageMediaDocument' &&
-    message.media.document?.mime_type?.startsWith('video/'),
-  inputMessagesFilterDocument: (message) => message.media?._ === 'messageMediaDocument',
-  inputMessagesFilterUrl: (message) => /https?:\/\//.test(message.message),
-  inputMessagesFilterMusic: (message) => message.media?._ === 'messageMediaDocument' &&
-    message.media.document?.mime_type?.startsWith('audio/'),
-  inputMessagesFilterRoundVoice: (message) => message.media?._ === 'messageMediaDocument' &&
-    message.media.document?.mime_type?.startsWith('audio/'),
-  inputMessagesFilterPhoneCalls: (message) => message.action?._ === 'messageActionPhoneCall'
-};
-
-function matchesSearchFilter(message, filter) {
-  const fn = FILTER_PREDICATES[filter?._ || 'inputMessagesFilterEmpty'];
-  return !message.action && (fn ? fn(message) : true);
-}
 
 function floodView(world) {
   const {remains, totalDaily, waitTill, starsAmount} = searchPostsFloodOf(world);
@@ -72,8 +51,7 @@ export default {
 
   'messages.getSearchResultsCalendar'({peer, saved_peer_id, filter, offset_id = 0, offset_date = 0}, {world, me, error}) {
     const target = world.peerFromInput(me, peer, error);
-    const history = world.history(me, target)
-    .filter((message) => matchesSearchFilter(message, filter))
+    const history = filtered(world.history(me, target), filter)
     .filter((message) => (!offset_date || message.date <= offset_date) && (!offset_id || message.id < offset_id));
     const byDay = new Map();
     for(const message of history) {
@@ -110,8 +88,7 @@ export default {
 
   'messages.getSearchResultsPositions'({peer, filter, offset_id = 0, limit = 1000}, {world, me, error}) {
     const target = world.peerFromInput(me, peer, error);
-    const matched = world.history(me, target)
-    .filter((message) => matchesSearchFilter(message, filter))
+    const matched = filtered(world.history(me, target), filter)
     .filter((message) => !offset_id || message.id < offset_id);
     const slice = matched.slice(0, limit);
     return {

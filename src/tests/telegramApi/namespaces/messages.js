@@ -51,9 +51,10 @@ const SEARCH_FILTERS = {
 };
 
 /** Messages of the history a `MessagesFilter` selects; this server stores none of the other kinds. */
-function filtered(history, filter) {
-  const service = filter._ === 'inputMessagesFilterPhoneCalls' || filter._ === 'inputMessagesFilterChatPhotos';
-  return history.filter((message) => (service || !message.action) && SEARCH_FILTERS[filter._]?.(message));
+export function filtered(history, filter) {
+  const type = filter?._ || 'inputMessagesFilterEmpty';
+  const service = type === 'inputMessagesFilterPhoneCalls' || type === 'inputMessagesFilterChatPhotos';
+  return history.filter((message) => (service || !message.action) && SEARCH_FILTERS[type]?.(message));
 }
 
 function peerOf({world, me, error}, input) {
