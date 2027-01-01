@@ -93,6 +93,47 @@ export function setPrivacyRule(world, userId, key, rules) {
   settingsState(world, userId).privacy.set(key, rules);
 }
 
+export function defaultSampleWallPapers(world) {
+  const pngBytes = new Uint8Array([
+    0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+    0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
+    0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01,
+    0x08, 0x02, 0x00, 0x00, 0x00, 0x90, 0x77, 0x53,
+    0xde, 0x00, 0x00, 0x00, 0x0c, 0x49, 0x44, 0x41,
+    0x54, 0x08, 0xd7, 0x63, 0xf8, 0xcf, 0xc0, 0x00,
+    0x00, 0x03, 0x01, 0x01, 0x00, 0x18, 0xdd, 0x8d,
+    0xb0, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4e,
+    0x44, 0xae, 0x42, 0x60, 0x82
+  ]);
+  const doc = world.files.document({
+    mimeType: 'image/png',
+    bytes: pngBytes,
+    attributes: [
+      {_: 'documentAttributeFilename', file_name: 'sunset.png'},
+      {_: 'documentAttributeImageSize', w: 1, h: 1}
+    ]
+  });
+  return [{
+    _: 'wallPaper',
+    id: 2001,
+    access_hash: 2001,
+    slug: 'sunset-sample',
+    document: doc,
+    pFlags: {}
+  }, {
+    _: 'wallPaperNoFile',
+    id: 2002,
+    pFlags: {},
+    settings: {
+      _: 'wallPaperSettings',
+      pFlags: {},
+      background_color: 0xd4e6f1,
+      second_background_color: 0xaed6f1,
+      rotation: 0
+    }
+  }];
+}
+
 export function defaultSampleThemes() {
   return [{
     _: 'theme',
@@ -187,6 +228,8 @@ export function settingsUserView(world, viewerId, user, view) {
       ...(user.premium && {premium: true})
     },
     ...(photo && {photo}),
-    ...(user.usernames?.length && {usernames: user.usernames})
+    ...(user.usernames?.length && {usernames: user.usernames}),
+    ...(user.color && {color: user.color}),
+    ...(user.profile_color && {profile_color: user.profile_color})
   };
 }

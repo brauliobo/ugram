@@ -52,5 +52,11 @@ export const SETTINGS_ERRORS = {
     RINGTONE_DURATION_TOO_LONG: 400,
     RINGTONE_MIME_INVALID: 400,
     RINGTONE_SIZE_TOO_BIG: 400
+  },
+  'account.getWallPaper': {
+    WALLPAPER_INVALID: 400
+  },
+  'account.updateColor': {
+    PREMIUM_ACCOUNT_REQUIRED: 403
   }
 };

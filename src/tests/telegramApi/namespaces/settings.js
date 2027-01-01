@@ -255,6 +255,70 @@ export default {
     return {_: 'account.wallPapers', hash: 0, wallpapers: settingsState(world, me).wallPapers};
   },
 
+  'account.getWallPaper'({wallpaper}, {world, me, error}) {
+    const state = settingsState(world, me);
+    const found = state.wallPapers.find((item) => {
+      if(wallpaper?._ === 'inputWallPaperSlug') return item.slug === wallpaper.slug;
+      return String(item.id) === String(wallpaper?.id);
+    });
+    if(!found) {
+      throw error('WALLPAPER_INVALID');
+    }
+    return found;
+  },
+
+  'account.uploadWallPaper'({file, mime_type, settings}, {world, me}) {
+    const state = settingsState(world, me);
+    const bytes = assembleUploadedParts(state, file?.id);
+    const doc = world.files.document({
+      mimeType: mime_type || 'image/jpeg',
+      bytes,
+      attributes: [
+        {_: 'documentAttributeFilename', file_name: file?.name || 'wallpaper.jpg'},
+        {_: 'documentAttributeImageSize', w: 1, h: 1}
+      ]
+    });
+    const id = 3000 + state.wallPapers.length + 1;
+    const wp = {
+      _: 'wallPaper',
+      id,
+      access_hash: id * 7919,
+      slug: `uploaded-${id}`,
+      document: doc,
+      pFlags: {creator: true},
+      ...(settings && {settings})
+    };
+    state.wallPapers.unshift(wp);
+    return wp;
+  },
+
+  'account.installWallPaper'() {
+    return true;
+  },
+
+  'account.saveWallPaper'() {
+    return true;
+  },
+
+  'account.resetWallPapers'() {
+    return true;
+  },
+
+  'account.installTheme'() {
+    return true;
+  },
+
+  'account.updateColor'({pFlags, color}, {world, me}) {
+    const user = world.users.get(me);
+    if(pFlags?.for_profile) {
+      user.profile_color = color || undefined;
+    } else {
+      user.color = color || undefined;
+    }
+    world.publish(me, {_: 'updateUser', user_id: me});
+    return true;
+  },
+
   'account.getContentSettings'(params, {world, me}) {
     return settingsState(world, me).contentSettings;
   },
