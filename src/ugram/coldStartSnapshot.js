@@ -1,5 +1,6 @@
 import {appSettingsSource} from '@stores/appSettings';
 import {getCurrentAccount} from '@lib/accounts/getCurrentAccount';
+import {simulateClickEvent} from '@helpers/dom/clickEvent';
 import {patchThemeHint} from '@helpers/themeHint';
 import {COLD_SVG} from '@/ugram/coldStartIcons';
 import {
@@ -719,6 +720,9 @@ function finalizeDismissColdStartDom({restoreAuthState = false} = {}) {
     if(!metrics.liveHandoffMs) {
       metrics.liveHandoffMs = Math.round(performance.now());
     }
+  }
+  if(!restoreAuthState && shell?.hasAttribute('data-open-tools')) {
+    simulateClickEvent(document.querySelector('#column-left .sidebar-tools-button'));
   }
   if(restoreAuthState && hadSnapshot) {
     const pageChats = document.getElementById('page-chats');

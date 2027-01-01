@@ -58,6 +58,11 @@
       shell.__ugramColdWired = true;
       shell.addEventListener('click', function(event) {
         var target = event.target;
+        var tools = target.closest('.sidebar-tools-button, .ugram-cold-burger');
+        shell.toggleAttribute('data-open-tools', !!tools);
+        if(tools) {
+          return;
+        }
         if(target && target.closest && target.closest('a[href]')) {
           event.preventDefault();
         }
