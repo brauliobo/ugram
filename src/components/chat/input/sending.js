@@ -449,7 +449,7 @@ export const sendingMethods = {
         toastNew({langPackKey: 'Ephemeral.CantSchedule'});
         return false;
       }
-      this.scheduleSending(() => this.sendMessageWithDocument({document, force: true, clearDraft, silent, target}));
+      this.scheduleSending(() => this.sendMessageWithDocument({document, force: true, clearDraft, silent: this.sendSilent, target}));
       return false;
     }
     if(document.sticker && backend.model.media.stickerEffectThumb(document) && !backend.session.peekPremium() && !ignoreNoPremium) {

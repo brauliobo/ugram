@@ -153,10 +153,13 @@ export const inputHandlerMethods = {
     }
     showScheduleSendingPopup({
       initDate,
-      onPick: (timestamp, repeatPeriod) => {
+      canSendSilently: initDate === undefined,
+      initSilent: this.sendSilent,
+      onPick: (timestamp, repeatPeriod, silent) => {
         if(!middleware()) {
           return;
         }
+        this.sendSilent = silent;
         this.setScheduleTimestamp(timestamp, callback, repeatPeriod);
       },
       canSendWhenOnline,
