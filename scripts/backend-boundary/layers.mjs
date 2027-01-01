@@ -1,7 +1,7 @@
 import {basename, dirname, join} from 'node:path';
 
 const UI_MODULES = new Set(`
-helpers/addAnchorListener helpers/animateSomethingWithScroll helpers/audioAssetPlayer helpers/avatarListLoader
+helpers/addAnchorListener helpers/animateSomethingWithScroll helpers/audioAssetPlayer
 helpers/blur helpers/canvas/shimmer helpers/colorAccent helpers/contextMenuController helpers/copyContact
 helpers/copyMediaToClipboard helpers/createNotificationImage helpers/createPoster helpers/date
 helpers/date/formatFormattedDate helpers/detectLanguageForTranslation helpers/dialogs/isDialogUnread
@@ -12,7 +12,7 @@ helpers/getFileAndOpenEditor helpers/getImageFromStrippedThumb helpers/getPollCo
 helpers/getStarsSpendPurposePeerId helpers/getStrippedThumbIfNeeded helpers/getWebFileLocation helpers/gifToVideo
 helpers/heavyQueue helpers/idleSuspension helpers/installColumnResize helpers/isBackendOffline
 helpers/isDeletedOrUnavailableError helpers/liteMode helpers/mediaPreviewLabel helpers/movToVideo
-helpers/movablePanel helpers/musicListenTracker helpers/openingHours helpers/overlayClickHandler
+helpers/movablePanel helpers/musicListenTracker helpers/overlayClickHandler
 helpers/overlayNavigation helpers/paymentsWrapCurrencyAmount helpers/peerDialogType helpers/peerDisplayName
 helpers/pickPatternEmojiColor helpers/positionMenu helpers/preloadAnimatedEmojiSticker helpers/preloadVideo
 helpers/prepareTextWithEntitiesForCopying helpers/saveLottiePreview helpers/scrollSaver helpers/searchListLoader
