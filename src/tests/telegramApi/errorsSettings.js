@@ -58,5 +58,14 @@ export const SETTINGS_ERRORS = {
   },
   'account.updateColor': {
     PREMIUM_ACCOUNT_REQUIRED: 403
+  },
+  'langpack.getLangPack': {
+    LANG_CODE_NOT_SUPPORTED: 400
+  },
+  'langpack.getDifference': {
+    LANG_CODE_NOT_SUPPORTED: 400
+  },
+  'langpack.getLanguage': {
+    LANG_CODE_NOT_SUPPORTED: 400
   }
 };
