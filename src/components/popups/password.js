@@ -38,7 +38,6 @@ export async function passwordPopup(options) {
           deferred.resolve(result);
           return true;
         } catch(error) {
-          popup.setError(I18n.format(passwordErrorKey(error), true));
           state = await backend.privacy.getTwoFactorState();
           popup.setBodyProps({
             hint: state.hint || '',
@@ -49,6 +48,7 @@ export async function passwordPopup(options) {
             },
             onRecovery: options.onRecovery
           });
+          popup.setError(I18n.format(passwordErrorKey(error), true));
           return false;
         }
       }
