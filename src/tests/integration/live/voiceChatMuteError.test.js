@@ -30,5 +30,50 @@ test('Alice sees her real muted state and an error message when the server refus
   await server.request('phone.editGroupCallParticipant');
 
   await user.see(`${GROUP_CALL}[data-mic-state="muted"]`);
-  await user.see('.toast', 'An error occurred');
+  await user.see('.toast.is-visible', 'An error occurred');
+  await user.click(GROUP_CALL);
+  await user.gone('.toast.is-visible');
+
+  // Camera refusal from device shows an error toast and keeps camera inactive.
+  const origGetUserMedia = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+  const origGetDisplayMedia = navigator.mediaDevices.getDisplayMedia.bind(navigator.mediaDevices);
+  try {
+    navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('Device busy', 'NotReadableError'));
+    await user.click(`${GROUP_CALL} button[aria-label="Camera"]`);
+    await user.see('.toast.is-visible', 'An error occurred');
+    await user.see(`${GROUP_CALL} button[aria-label="Camera"]:not(.active)`);
+    await user.click(GROUP_CALL);
+    await user.gone('.toast.is-visible');
+
+    // Server refusal on camera rolls back local track and shows an error toast.
+    navigator.mediaDevices.getUserMedia = origGetUserMedia;
+    const prevEdits = new Set(server.requestsOf('phone.editGroupCallParticipant'));
+    server.failNext('phone.editGroupCallParticipant', 'GROUPCALL_FORBIDDEN');
+    await user.click(`${GROUP_CALL} button[aria-label="Camera"]`);
+    await server.request('phone.editGroupCallParticipant', (_p, req) => !prevEdits.has(req));
+    await user.see('.toast.is-visible', 'An error occurred');
+    await user.see(`${GROUP_CALL} button[aria-label="Camera"]:not(.active)`);
+    await user.click(GROUP_CALL);
+    await user.gone('.toast.is-visible');
+
+    // Cancelling the screen picker (NotAllowedError from getDisplayMedia) stays silent.
+    let pickerAttempts = 0;
+    navigator.mediaDevices.getDisplayMedia = () => {
+      ++pickerAttempts;
+      return Promise.reject(new DOMException('Permission denied', 'NotAllowedError'));
+    };
+    await user.click(`${GROUP_CALL} button[aria-label="Screen"]`);
+    await vi.waitFor(() => expect(pickerAttempts).toBe(1));
+    await vi.waitFor(() => expect(document.querySelector(`${GROUP_CALL} button[aria-label="Screen"].active`)).toBeNull());
+    expect(document.querySelector('.toast.is-visible')).toBeNull();
+
+    // Non-cancel failures from getDisplayMedia reach the error toast.
+    navigator.mediaDevices.getDisplayMedia = () => Promise.reject(new DOMException('Capture error', 'NotReadableError'));
+    await user.click(`${GROUP_CALL} button[aria-label="Screen"]`);
+    await user.see('.toast.is-visible', 'An error occurred');
+    await user.see(`${GROUP_CALL} button[aria-label="Screen"]:not(.active)`);
+  } finally {
+    navigator.mediaDevices.getUserMedia = origGetUserMedia;
+    navigator.mediaDevices.getDisplayMedia = origGetDisplayMedia;
+  }
 });
