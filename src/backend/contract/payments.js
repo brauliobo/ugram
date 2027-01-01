@@ -23,8 +23,16 @@ export const paymentsContract = defineDomainContract({
     getGiftValue: query({feature: 'payments.gifts'}),
     getGiveawayInfo: query({feature: 'payments.premium'}),
     getMyBoosts: query({feature: 'payments.premium'}),
-    getPaymentForm: query({feature: 'payments.checkout'}),
-    getPaymentReceipt: query({feature: 'payments.checkout'}),
+    getPaymentForm: query({
+      feature: 'payments.checkout',
+      params: ['invoice'],
+      returns: 'PaymentForm'
+    }),
+    getPaymentReceipt: query({
+      feature: 'payments.checkout',
+      params: ['peerId', 'messageId'],
+      returns: 'PaymentReceipt'
+    }),
     getPinnedGifts: query({feature: 'payments.gifts'}),
     getPremiumBot: query({feature: 'payments.premium'}),
     getPremiumGiftCodeOptions: query({feature: 'payments.premium'}),
@@ -48,15 +56,27 @@ export const paymentsContract = defineDomainContract({
     getUpgradePreview: query({feature: 'payments.gifts'}),
     launchPrepaidGiveaway: command({feature: 'payments.premium'}),
     resolveGiftOffer: query({feature: 'payments.gifts'}),
-    sendPaymentForm: command({feature: 'payments.checkout'}),
-    sendStarsForm: command({feature: 'payments.stars'}),
+    sendPaymentForm: command({
+      feature: 'payments.checkout',
+      params: ['{invoice, formId, requestedInfoId?, shippingOptionId?, credentials, tipAmount?}'],
+      returns: 'PaymentResult'
+    }),
+    sendStarsForm: command({
+      feature: 'payments.stars',
+      params: ['invoice', 'formId'],
+      returns: 'PaymentResult'
+    }),
     toggleGiftHidden: command({feature: 'payments.gifts'}),
     togglePinnedGift: command({feature: 'payments.gifts'}),
     transferStarGift: command({feature: 'payments.gifts'}),
     updateCollection: command({feature: 'payments.gifts'}),
     updateResalePrice: command({feature: 'payments.gifts'}),
     upgradeStarGift: command({feature: 'payments.gifts'}),
-    validateRequestedInfo: command({feature: 'payments.checkout'}),
+    validateRequestedInfo: command({
+      feature: 'payments.checkout',
+      params: ['{invoice, info, save?}'],
+      returns: 'ValidatedPaymentInfo'
+    }),
     wrapGift: command({feature: 'core'}),
     wrapGiftFromMessage: command({feature: 'core'}),
     wrapGiftFromWebPage: command({feature: 'core'}),

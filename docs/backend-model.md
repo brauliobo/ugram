@@ -811,7 +811,7 @@ What the interface reads from an entity by meaning. A value is undefined and a l
 | `theme.pFlags.default` | `backend.model.wallpaper.isDefaultTheme` | `boolean` |
 | `inputMessagesFilter*` (all 13 search filters) | `backend.model.input.searchFilter` | TL `InputMessagesFilter` |
 | `inputFilter._` wire type string | `backend.model.message.searchFilterType` | `string` |
-| `inputInvoice*` (all 10 invoice types) | `backend.model.input.invoice` | TL `InputInvoice` |
+| `inputInvoice*` (including message and slug) | `backend.model.input.invoice` | Opaque checkout invoice, reusable for validation and payment |
 | `inputStorePayment*` (all 5 store payment purposes) | `backend.model.input.storePayment` | TL `InputStorePaymentPurpose` |
 | `inputPaymentCredentials`, `inputPaymentCredentialsSaved` | `backend.model.input.paymentCredentials` | TL `InputPaymentCredentials` |
 | `inputPrivacyKey*` (all 14 privacy keys) | `backend.model.input.privacyKey` | TL `InputPrivacyKey` |
