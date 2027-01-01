@@ -158,10 +158,7 @@ export class LottieLoader {
             }),
             pause(2500)
         ]);
-        return Promise.race([
-            Promise.all([player.loadPromise, firstFrameOrError]),
-            pause(2500)
-        ]).then(() => player);
+        return Promise.all([player.loadPromise, firstFrameOrError]).then(() => player);
     }
     async loadAnimationWorker(params) {
         if(!IS_WEB_ASSEMBLY_SIMD_SUPPORTED) {
