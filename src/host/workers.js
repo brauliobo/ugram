@@ -1,8 +1,34 @@
+import Modes from '@config/modes';
 import {requireHostProxy, subscribeTargetEvent} from '@/host/runtime';
 
 export const workers = Object.freeze({
   clearInterval(intervalId) {
     return requireHostProxy('workers.clearInterval').clearInterval(intervalId);
+  },
+  async collectLogs(timeout = 5000) {
+    const proxy = requireHostProxy('workers.collectLogs');
+    const entries = [];
+    if(!Modes.noWorker) {
+      try {
+        const workerLogs = await proxy.invoke('getLogs', undefined, undefined, undefined, undefined, timeout);
+        if(workerLogs?.length) {
+          entries.push(...workerLogs);
+        }
+      } catch(err) {
+        console.error('[logs] failed to collect worker logs:', err);
+      }
+    }
+    if(!Modes.noServiceWorker) {
+      try {
+        const swLogs = await proxy.serviceMessagePort?.invoke('getLogs', undefined, undefined, undefined, undefined, timeout);
+        if(swLogs?.length) {
+          entries.push(...swLogs);
+        }
+      } catch(err) {
+        console.error('[logs] failed to collect service worker logs:', err);
+      }
+    }
+    return entries;
   },
   onDownloadRegistered(listener) {
     return subscribeTargetEvent(

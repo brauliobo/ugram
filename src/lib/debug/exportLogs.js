@@ -6,45 +6,14 @@
  *
  * Offline symbolication of the captured stacks: src/scripts/symbolicate-logs.js
  */
-import Modes from '@config/modes';
-import MTProtoMessagePort from '@lib/mainWorker/mainMessagePort';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import {getPlatformShell} from '@/ugram/platform';
+import host from '@/host';
 import {getLogEntries} from './logsBuffer';
 const WORKER_TIMEOUT = 5000;
 /** Merge this window's buffer with the MTProto worker's, oldest-first. */
 export async function collectLogs() {
-    var _a;
     const all = getLogEntries();
-    // In noWorker mode the worker shares this realm (and this very buffer), so
-    // pulling it back would only duplicate entries.
-    if(!Modes.noWorker) {
-        try {
-            const master = MTProtoMessagePort.getMasterInstance();
-            const workerLogs = await (master === null || master === void 0 ? void 0 : master.invoke('getLogs', undefined, undefined, undefined, undefined, WORKER_TIMEOUT));
-            if(workerLogs === null || workerLogs === void 0 ? void 0 : workerLogs.length) {
-                all.push(...workerLogs);
-            }
-        }
-        catch(err) {
-            // Worker unreachable / no listener — export what we have from the window.
-            console.error('[logs] failed to collect worker logs:', err);
-        }
-    }
-    // ServiceWorker buffer (downloads, push notifications, stream interception,
-    // cache). Its own context, so it has a separate ring buffer.
-    if(!Modes.noServiceWorker) {
-        try {
-            const swLogs = await ((_a = apiManagerProxy.serviceMessagePort) === null || _a === void 0 ? void 0 : _a.invoke('getLogs', undefined, undefined, undefined, undefined, WORKER_TIMEOUT));
-            if(swLogs === null || swLogs === void 0 ? void 0 : swLogs.length) {
-                all.push(...swLogs);
-            }
-        }
-        catch(err) {
-            // SW asleep / unregistered — export the rest.
-            console.error('[logs] failed to collect service worker logs:', err);
-        }
-    }
+    all.push(...await host.workers.collectLogs(WORKER_TIMEOUT));
     all.sort((a, b) => a.t - b.t);
     return all;
 }
