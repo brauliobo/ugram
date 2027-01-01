@@ -606,6 +606,12 @@ describe('backend contract & Telegram provider', () => {
       nextCursor: 'p2'
     });
 
+    invokeSpy.mockResolvedValueOnce({authorizations: [{_: 'authorization', hash: 1}], authorization_ttl_days: 90});
+    await expect(backend.account.getSessions()).resolves.toEqual({
+      sessions: [{_: 'authorization', hash: 1}],
+      ttlDays: 90
+    });
+
     invokeSpy.mockResolvedValueOnce({
       quick_replies: [{_: 'quickReply', shortcut_id: 3, shortcut: 'hi', top_message: 10, count: 1}],
       messages: [{id: 10, message: 'Hi'}]

@@ -80,8 +80,8 @@ export function createNewAuthorizationController(options = {}) {
   async function openActiveSessions() {
     if(actions.openActiveSessions) return actions.openActiveSessions();
     const appSidebarLeft = await getAppSidebarLeft();
-    const authorizations = await backend.account.getSessions();
-    appSidebarLeft.openActiveSessions(authorizations.authorizations);
+    const sessionsPage = await backend.account.getSessions();
+    appSidebarLeft.openActiveSessions(sessionsPage);
   }
 
   function showAuthorizationConfirmed() {

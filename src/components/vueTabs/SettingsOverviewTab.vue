@@ -52,7 +52,7 @@ const starsBalance = ref();
 const tonBalance = ref();
 const hasTonTransactions = ref(false);
 
-const activeSessionsCount = computed(() => authorizations.value ? getActiveSessionsCount(authorizations.value.length, connectedBot.value) : '');
+const activeSessionsCount = computed(() => authorizations.value ? getActiveSessionsCount(authorizations.value.sessions.length, connectedBot.value) : '');
 const showTonStars = computed(() => shouldShowTonStars(hasTonTransactions.value, tonBalance.value));
 
 const filteredMainRows = computed(() => filterSettingsRows(SETTINGS_MAIN_ROWS, settingsSearchQuery.value, t));
@@ -147,7 +147,7 @@ async function updateActiveSessions(overwrite = false) {
   if(lifecycle.disposed) {
     return;
   }
-  authorizations.value = nextAuthorizations.authorizations;
+  authorizations.value = nextAuthorizations;
 }
 
 async function loadStars(overwrite = false) {
@@ -173,7 +173,7 @@ async function onDevicesClick() {
     // Keep the latest event-backed snapshot while the sessions tab opens.
   }
   props.tab.open.activeSessions({
-    authorizations: authorizations.value || [],
+    authorizations: authorizations.value || {sessions: []},
     connectedBot: connectedBot.value,
     onClose: () => {
       void updateActiveSessions(true);

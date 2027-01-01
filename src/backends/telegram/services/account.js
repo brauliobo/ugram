@@ -14,7 +14,15 @@ export const accountBindings = Object.freeze({
   finishExport: ['appExportManager', 'finishTakeoutSession'],
   finishPasskeyLogin: ['appAccountManager', 'finishPasskeyLogin'],
   generateLocalNotifySettingsUpdate: ['appNotificationsManager', 'generateLocalNotifySettingsUpdate'],
-  getSessions: ['appAccountManager', 'getAuthorizations'],
+  getSessions: [
+    'appAccountManager',
+    'getAuthorizations',
+    undefined,
+    (result) => ({
+      sessions: result.authorizations,
+      ttlDays: result.authorization_ttl_days
+    })
+  ],
   getChannelEmojiStatuses: ['appAccountManager', 'getChannelDefaultEmojiStatuses'],
   getRestrictedChannelEmojiStatuses: ['appAccountManager', 'getChannelRestrictedStatusEmojis'],
   getContactBirthdays: ['appPromoManager', 'getContactBirthdays'],

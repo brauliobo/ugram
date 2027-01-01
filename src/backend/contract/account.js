@@ -15,7 +15,7 @@ export const accountContract = defineDomainContract({
     finishExport: command({feature: 'account.export'}),
     finishPasskeyLogin: command({feature: 'core'}),
     generateLocalNotifySettingsUpdate: query({feature: 'core'}),
-    getSessions: query({feature: 'account.sessions'}),
+    getSessions: query({feature: 'account.sessions', returns: 'SessionsPage'}),
     getChannelEmojiStatuses: query({feature: 'account.appearance'}),
     getRestrictedChannelEmojiStatuses: query({feature: 'account.appearance'}),
     getContactBirthdays: query({feature: 'account.promo'}),

@@ -45,7 +45,9 @@ function setup(overrides = {}) {
     business: {updateConnectedBot}
   });
   const controller = createActiveSessionsController({
-    authorizations: [authorization(0, true), authorization(11, false)],
+    authorizations: {
+      sessions: [authorization(0, true), authorization(11, false)]
+    },
     connectedBot: connectedBot(),
     eventSource: overrides.eventSource,
     onError

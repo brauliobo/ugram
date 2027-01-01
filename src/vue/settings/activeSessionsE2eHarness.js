@@ -161,7 +161,10 @@ export function mountActiveSessionsE2E() {
     component: ActiveSessionsTab,
     target: sessionHost,
     props: {
-      authorizations: [createAuthorization(0, true), createAuthorization(11, false), createAuthorization(12, false)],
+      authorizations: {
+        sessions: [createAuthorization(0, true), createAuthorization(11, false), createAuthorization(12, false)],
+        ttlDays: 180
+      },
       connectedBot: createConnectedBot(),
       eventSource,
       onError: ({langPackKey}) => errors.push(langPackKey),

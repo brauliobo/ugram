@@ -2,6 +2,33 @@ import {randomBytes} from 'node:crypto';
 import {checkPassword, passwordChallenge} from '../world/srp';
 import {getPeerTypeNotifySettings, globalPrivacy} from '../world/chatlist';
 
+function defaultAuthorization(world, overrides = {}) {
+  return {
+    _: 'authorization',
+    pFlags: {current: true, ...(overrides.pFlags || {})},
+    hash: 0,
+    device_model: 'Browser',
+    platform: 'web',
+    system_version: 'Linux',
+    api_id: 1,
+    app_name: 'Telegram Web',
+    app_version: '1.0',
+    date_created: world.now,
+    date_active: world.now,
+    ip: '192.0.2.1',
+    country: 'US',
+    region: '',
+    ...overrides
+  };
+}
+
+function accountSessions(world, me) {
+  const account = world.account(me);
+  account.authorizations ??= [defaultAuthorization(world)];
+  account.authorizationTtlDays ??= 180;
+  return account;
+}
+
 export default {
   'account.getPassword'(params, {world, me, session, error}) {
     const user = world.users.get(me ?? session.passwordFor);
@@ -21,27 +48,39 @@ export default {
     return true;
   },
 
-  'account.getAuthorizations'(params, {world}) {
+  'account.getAuthorizations'(params, {world, me}) {
+    const account = accountSessions(world, me);
     return {
       _: 'account.authorizations',
-      authorization_ttl_days: 180,
-      authorizations: [{
-        _: 'authorization',
-        pFlags: {current: true},
-        hash: 0,
-        device_model: 'Browser',
-        platform: 'web',
-        system_version: 'Linux',
-        api_id: 1,
-        app_name: 'Telegram Web',
-        app_version: '1.0',
-        date_created: world.now,
-        date_active: world.now,
-        ip: '192.0.2.1',
-        country: 'US',
-        region: ''
-      }]
+      authorization_ttl_days: account.authorizationTtlDays,
+      authorizations: account.authorizations.map((auth) => defaultAuthorization(world, auth))
     };
+  },
+
+  'account.setAuthorizationTTL'({authorization_ttl_days}, {world, me}) {
+    const account = accountSessions(world, me);
+    account.authorizationTtlDays = authorization_ttl_days;
+    return true;
+  },
+
+  'account.resetAuthorization'({hash}, {world, me, error}) {
+    const account = accountSessions(world, me);
+    const idx = account.authorizations.findIndex((auth) => String(auth.hash) === String(hash));
+    if(idx === -1) {
+      throw error('HASH_INVALID');
+    }
+    account.authorizations.splice(idx, 1);
+    return true;
+  },
+
+  'auth.resetAuthorizations'(params, {world, me}) {
+    const account = accountSessions(world, me);
+    account.authorizations = account.authorizations.filter((auth) => !!auth.pFlags?.current);
+    return true;
+  },
+
+  'account.getBusinessChatLinks'() {
+    return {_: 'account.businessChatLinks', links: [], chats: [], users: []};
   },
 
   'account.getWebAuthorizations'() {
@@ -50,10 +89,6 @@ export default {
 
   'account.getConnectedBots'() {
     return {_: 'account.connectedBots', connected_bots: [], users: []};
-  },
-
-  'account.getBusinessChatLinks'() {
-    return {_: 'account.businessChatLinks', links: [], chats: [], users: []};
   },
 
   'account.getGlobalPrivacySettings'(params, {world, me}) {

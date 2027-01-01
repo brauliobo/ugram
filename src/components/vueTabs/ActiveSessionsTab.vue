@@ -19,7 +19,7 @@ import usePeers from '@/vue/composables/usePeers';
 import backend from '@backend';
 
 const props = defineProps({
-  authorizations: {type: Array, required: true},
+  authorizations: {type: Object, required: true},
   authorizationTtlDays: {type: Number, required: false},
   connectedBot: {type: Object, required: false},
   eventSource: {type: Object, required: false},

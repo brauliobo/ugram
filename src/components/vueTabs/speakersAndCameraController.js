@@ -116,7 +116,7 @@ export function createSpeakersCameraController(options) {
     try {
       const result = await backend.account.getSessions();
       if(disposed) return;
-      state.currentAuthorization = result.authorizations.find((authorization) => backend.model.auth.isCurrentAuthorization(authorization));
+      state.currentAuthorization = result.sessions.find((authorization) => backend.model.auth.isCurrentAuthorization(authorization));
       state.acceptCalls = readAcceptCalls(state.currentAuthorization);
     } catch(error) {
       if(!disposed) state.authError = errorMessage(error);

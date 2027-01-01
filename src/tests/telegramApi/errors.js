@@ -303,6 +303,10 @@ const METHOD_ERRORS = {
   'messages.sendQuickReplyMessages': {
     PEER_ID_INVALID: 400,
     SHORTCUT_ID_INVALID: 400
+  },
+  'account.resetAuthorization': {
+    FRESH_RESET_AUTHORISATION_FORBIDDEN: 406,
+    HASH_INVALID: 400
   }
 };
 

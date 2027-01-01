@@ -22,14 +22,11 @@ export function createActiveSessionsController(options) {
   const lifecycle = createAdapterLifecycle();
   const listeners = new Set();
   const pendingRows = new Set();
-  const rawAuthorizations = Array.isArray(options.authorizations) ?
-    options.authorizations :
-    (Array.isArray(options.authorizations?.authorizations) ? options.authorizations.authorizations : []);
-  let authorizations = rawAuthorizations.slice();
+  let authorizations = options.authorizations.sessions.slice();
   let connectedBot = options.connectedBot;
   let isTerminatingAll = false;
   let authorizationTtlDays = normalizeAuthorizationTtlDays(
-    options.authorizationTtlDays ?? options.authorizations?.authorization_ttl_days
+    options.authorizationTtlDays ?? options.authorizations.ttlDays
   );
   let isLoadingTtl = false;
   let isSavingTtl = false;
@@ -83,12 +80,12 @@ export function createActiveSessionsController(options) {
     try {
       const result = await backend.account.getSessions();
       if(lifecycle.disposed) return authorizationTtlDays;
-      const nextDays = normalizeAuthorizationTtlDays(result?.authorization_ttl_days);
+      const nextDays = normalizeAuthorizationTtlDays(result?.ttlDays);
       if(nextDays !== null) {
         authorizationTtlDays = nextDays;
       }
-      if(!authorizations.length && Array.isArray(result?.authorizations) && result.authorizations.length) {
-        authorizations = result.authorizations.slice();
+      if(!authorizations.length && Array.isArray(result?.sessions) && result.sessions.length) {
+        authorizations = result.sessions.slice();
       }
       return authorizationTtlDays;
     } catch(error) {
