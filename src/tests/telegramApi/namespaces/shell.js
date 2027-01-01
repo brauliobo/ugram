@@ -1,4 +1,4 @@
-import {peerId, peerUser} from '../world/entities';
+import {peerUser} from '../world/entities';
 import {addMembers, chatPhotoView, isChannel} from '../world/groups';
 import {deepLinkInfoOf, searchPostsFloodOf} from '../world/shell';
 
@@ -47,60 +47,9 @@ function floodView(world) {
 }
 
 export default {
-  'contacts.getSponsoredPeers'() {
-    return {_: 'contacts.sponsoredPeersEmpty'};
-  },
-
   'messages.reportReadMetrics'({peer}, {world, me, error}) {
     world.peerFromInput(me, peer, error);
     return true;
-  },
-
-  'messages.searchGlobal'(params, context) {
-    const {world, me} = context;
-    const {q = '', filter, min_date = 0, max_date = 0, folder_id, pFlags, offset_id = 0, offset_peer, limit = 20} = params;
-    const needle = q.trim().toLowerCase();
-    const peers = world.dialogPeers(me).filter((peer) => {
-      if(folder_id !== undefined && world.dialogState(me, peer).folderId !== folder_id) {
-        return false;
-      }
-      if(pFlags?.users_only && peer._ !== 'peerUser') {
-        return false;
-      }
-      if(pFlags?.groups_only) {
-        const chat = peer._ === 'peerChannel' ? world.chats.get(peer.channel_id) : undefined;
-        if(peer._ === 'peerUser' || (chat && chat.kind === 'channel')) {
-          return false;
-        }
-      }
-      if(pFlags?.broadcasts_only) {
-        const chat = peer._ === 'peerChannel' ? world.chats.get(peer.channel_id) : undefined;
-        if(!chat || chat.kind !== 'channel') {
-          return false;
-        }
-      }
-      return true;
-    });
-
-    const all = peers.flatMap((peer) => world.history(me, peer))
-    .filter((message) => matchesSearchFilter(message, filter))
-    .filter((message) => (!min_date || message.date >= min_date) && (!max_date || message.date <= max_date))
-    .filter((message) => !needle || message.message.toLowerCase().includes(needle))
-    .sort((a, b) => (b.date - a.date) || (b.id - a.id));
-
-    let start = 0;
-    if(offset_id) {
-      const idx = all.findIndex((m) => m.id === offset_id &&
-        (!offset_peer || offset_peer._ === 'inputPeerEmpty' || peerId(m.peer) === (offset_peer.user_id ?? offset_peer.chat_id ?? offset_peer.channel_id)));
-      start = idx === -1 ? all.length : idx + 1;
-    }
-    const page = all.slice(start, start + limit);
-    const messages = page.map((m) => world.messageView(me, m));
-    const hasMore = start + page.length < all.length;
-    const base = {messages, topics: [], ...world.peersIn(me, messages)};
-    return hasMore ?
-      {_: 'messages.messagesSlice', pFlags: {}, count: all.length, next_rate: page.at(-1).date, ...base} :
-      {_: 'messages.messages', ...base};
   },
 
   'channels.checkSearchPostsFlood'(params, {world}) {
