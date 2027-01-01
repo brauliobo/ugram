@@ -76,7 +76,7 @@ const percentage = computed(() => Math.round((
   ton.value ?
     sessionLimits.value.giftResaleTonCommission :
     sessionLimits.value.giftResaleStarsCommission
-) * 100));
+) * 1000) / 10);
 
 const afterCommission = computed(() => {
   const raw = ton.value ?

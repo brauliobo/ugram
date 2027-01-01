@@ -20,15 +20,12 @@ import PopupPremium from '@components/popups/premium';
 
 const props = defineProps({
   tab: {type: Object, required: true},
-  premium: {type: Boolean, required: false, default: undefined},
-  limits: {type: Object, required: false, default: undefined}
+  premium: {type: Boolean, required: false, default: undefined}
 });
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
 const isPremium = ref(props.premium ?? backend.session.peekPremium());
-const limitsSnapshot = useObservableSnapshot(limitsSource);
-const fetchedLimits = shallowRef(undefined);
-const limits = computed(() => props.limits || fetchedLimits.value || limitsSnapshot.value);
+const limits = useObservableSnapshot(limitsSource);
 const controller = new MessagesPrivacyController({
   isPremium: isPremium.value,
   onSaved: props.tab.onSaved,
@@ -188,11 +185,6 @@ onMounted(() => {
   props.tab.header.append(saveButton);
   props.tab.setConfirmationGuard(confirmClose);
   updateSaveButton();
-  if(!props.limits) {
-    void Promise.resolve(backend.session.getLimits()).then((nextLimits) => {
-      if(!lifecycle.disposed) fetchedLimits.value = nextLimits;
-    });
-  }
 });
 
 onBeforeUnmount(() => {

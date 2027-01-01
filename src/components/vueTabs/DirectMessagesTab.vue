@@ -16,14 +16,11 @@ import backend from '@backend';
 
 const props = defineProps({
   tab: {type: Object, required: true},
-  payload: {type: Object, required: true},
-  limits: {type: Object, required: false}
+  payload: {type: Object, required: true}
 });
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
-const limitsSnapshot = useObservableSnapshot(limitsSource);
-const fetchedLimits = ref(undefined);
-const limits = computed(() => props.limits || fetchedLimits.value || limitsSnapshot.value);
+const limits = useObservableSnapshot(limitsSource);
 const languageVersion = ref(0);
 const isReady = ref(false);
 const isSaving = ref(false);
@@ -122,11 +119,6 @@ onMounted(() => {
   props.tab.header.append(saveButton);
   props.tab.setConfirmationGuard(confirmClose);
   updateSaveButton();
-  if(!props.limits) {
-    void backend.session.getLimits().then((nextLimits) => {
-      if(!lifecycle.disposed) fetchedLimits.value = nextLimits;
-    });
-  }
   void loadSettings();
 });
 

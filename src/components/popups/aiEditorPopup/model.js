@@ -55,7 +55,7 @@ function createObservable(initialSnapshot) {
   };
 }
 
-export function getAiToneLimits(limits = {}) {
+export function getAiToneLimits(limits) {
   return {
     examples: limits.aiToneExamples,
     instructions: limits.aiTonePromptLength,

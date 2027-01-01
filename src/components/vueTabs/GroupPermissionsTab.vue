@@ -21,6 +21,7 @@ import {
   totalUnits,
   unitsToStars
 } from '@components/vueTabs/privacyMessagesModel';
+import {DEFAULT_SESSION_LIMITS} from '@backend/constants';
 
 const props = defineProps({
   actions: {type: Object, required: true},
@@ -48,7 +49,7 @@ const snapshot = shallowRef({
   exceptionsComplete: true,
   showBoosters: false,
   showConversion: false,
-  limits: {},
+  limits: DEFAULT_SESSION_LIMITS,
   error: undefined,
   exceptionsError: undefined
 });

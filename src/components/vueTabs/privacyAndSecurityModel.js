@@ -27,7 +27,7 @@ const LOADING_ROW = {
     allowCount: 0
 };
 export function isPremiumFeaturesHidden(availability, premium) {
-    return !availability?.premiumPurchase && !premium;
+    return !availability.premiumPurchase && !premium;
 }
 export function describePrivacyRules(rules) {
     const details = backend.model.privacy.rulesDetails(rules);
@@ -172,13 +172,13 @@ export function createPrivacyAndSecurityController(options) {
                 passcodeEnabled: data.passcodeEnabled,
                 autoDeletePeriod: data.autoDeletePeriod,
                 privacyCaption: isPremiumFeaturesHidden(data.availability, premium) ? 'GroupsAndChannelsHelp' : 'Privacy.MessagesCaption',
-                newChatsVisible: premium || !!data.availability?.autoArchive,
+                newChatsVisible: premium || !!data.availability.autoArchive,
                 newChatsEnabled: initialNewChatsEnabled,
                 sensitiveVisible: backend.model.privacy.canChangeSensitive(data.contentSettings),
                 sensitiveEnabled: backend.model.privacy.isSensitiveEnabled(data.contentSettings),
                 sensitiveCanChange: backend.model.privacy.canChangeSensitive(data.contentSettings),
                 ageVerified: data.ageVerified,
-                needAgeVerification: !!data.availability?.ageVerification
+                needAgeVerification: !!data.availability.ageVerification
             });
             await refreshPrivacyRows();
         }).catch(() => {

@@ -24,6 +24,17 @@ export const FOLDER_ID_ARCHIVE = 1;
 export const REAL_FOLDERS = new Set([FOLDER_ID_ALL, FOLDER_ID_ARCHIVE]);
 export const START_LOCAL_ID = Math.max(...Array.from(REAL_FOLDERS)) + 1;
 
+export const DEFAULT_SESSION_AVAILABILITY = Object.freeze({
+  ageVerification:       false,
+  autoArchive:           false,
+  autoTranslate:         false,
+  manualTranslate:       false,
+  passkeys:              false,
+  premiumGiftAttachMenu: false,
+  premiumPurchase:       true,
+  primaryEditedDate:     false
+});
+
 export const DEFAULT_SESSION_LIMITS = Object.freeze({
   aiToneExamples:               3,
   aiTonePromptLength:           1024,

@@ -1,9 +1,8 @@
-import {computed} from 'vue';
+import {computed, onBeforeUnmount, shallowRef} from 'vue';
 import {createAppStateAdapter} from '@/vue/adapters/appState';
 import {createAdapterLifecycle} from '@/vue/adapters/lifecycle';
 import useObservableSnapshot from '@/vue/composables/useObservableSnapshot';
 import {freezeSource} from '@stores/sessionConfig';
-import {onBeforeUnmount, shallowRef} from 'vue';
 
 export default function useAppState(providedAdapter) {
   const adapter = providedAdapter || createAppStateAdapter();

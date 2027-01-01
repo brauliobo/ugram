@@ -1,9 +1,10 @@
 import {createObservableSnapshot, createSnapshotAccessor} from '@helpers/observableSnapshot';
 import deepEqual from '@helpers/object/deepEqual';
+import {DEFAULT_SESSION_AVAILABILITY, DEFAULT_SESSION_LIMITS} from '@backend/constants';
 import backend, {BACKEND_EVENTS} from '@backend';
 
-const limitsSnapshot = createObservableSnapshot({}, {equals: deepEqual});
-const availabilitySnapshot = createObservableSnapshot({}, {equals: deepEqual});
+const limitsSnapshot = createObservableSnapshot(DEFAULT_SESSION_LIMITS, {equals: deepEqual});
+const availabilitySnapshot = createObservableSnapshot(DEFAULT_SESSION_AVAILABILITY, {equals: deepEqual});
 const freezeSnapshot = createObservableSnapshot(undefined, {equals: deepEqual});
 
 const limits = createSnapshotAccessor(limitsSnapshot);

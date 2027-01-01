@@ -30,7 +30,7 @@ export function createPeerTranslationController(peerId, sources = createDefaultS
       return false;
     }
     const availability = sources.getAvailability();
-    return Boolean(manual ? availability?.manualTranslate : availability?.autoTranslate);
+    return Boolean(manual ? availability.manualTranslate : availability.autoTranslate);
   };
   const canTranslate = (manual = false) => {
     if(!areTranslationsAvailable(manual)) {

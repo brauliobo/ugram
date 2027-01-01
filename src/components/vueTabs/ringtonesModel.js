@@ -31,10 +31,10 @@ export const ALLOWED_RINGTONE_EXTENSIONS = new Set([
   'flac'
 ]);
 
-export function getRingtoneLimits(limits) {
-  const maxDuration = Number(limits?.ringtoneDuration);
-  const maxSize = Number(limits?.ringtoneSize);
-  const maxCount = Number(limits?.ringtonesSaved);
+export function getRingtoneLimits(limits = DEFAULT_SESSION_LIMITS) {
+  const maxDuration = Number(limits.ringtoneDuration);
+  const maxSize = Number(limits.ringtoneSize);
+  const maxCount = Number(limits.ringtonesSaved);
   return {
     maxDuration: Number.isFinite(maxDuration) && maxDuration > 0 ? maxDuration : DEFAULT_RINGTONE_MAX_DURATION,
     maxSize: Number.isFinite(maxSize) && maxSize > 0 ? maxSize : DEFAULT_RINGTONE_MAX_SIZE,

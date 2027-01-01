@@ -57,7 +57,7 @@ export default class PopupMakePaid {
     if(this.destroyed || this.popup.destroyed) return;
     this.popup.setLayoutProps({
       editingFrom: this.editingFrom,
-      max: limits?.paidPostStars,
+      max: limits.paidPostStars,
       onSave: this.onSave
     });
     this.popup.show();

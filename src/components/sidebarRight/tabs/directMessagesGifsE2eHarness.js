@@ -108,8 +108,7 @@ export function mountDirectMessagesGifsE2E() {
                 listenerSetter: {},
                 scrollable: directScrollable
             },
-            payload: { chat: createChannel(100, 200) },
-            limits: { paidMessageCommission: 0.85, starsUsdWithdrawRate: 0.01 }
+            payload: { chat: createChannel(100, 200) }
         }
     });
     const gifsMount = mountVue({

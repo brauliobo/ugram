@@ -114,11 +114,7 @@ export function mountPrivacyMessagesE2E() {
         target: mountTarget,
         props: {
             tab,
-            premium: true,
-            limits: {
-                paidMessageCommission: 0.1,
-                starsUsdWithdrawRate: 0.01
-            }
+            premium: true
         }
     });
     window.__privacyMessagesVueE2E = state;

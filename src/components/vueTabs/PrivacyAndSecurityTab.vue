@@ -62,7 +62,7 @@ const privacyRows = computed(() => {
 });
 const passkeysVisible = computed(() => {
     const availability = snapshot.value.availability;
-    return !!passkeysSnapshot.value.passkeys.length || !!availability?.passkeys && IS_WEB_AUTHN_SUPPORTED;
+    return !!passkeysSnapshot.value.passkeys.length || Boolean(availability && availability.passkeys && IS_WEB_AUTHN_SUPPORTED);
 });
 const ugram = computed(() => settings.value?.ugram || SETTINGS_INIT.ugram);
 function setUgramSetting(path, value) {

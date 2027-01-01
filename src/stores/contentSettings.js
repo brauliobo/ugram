@@ -51,8 +51,11 @@ export function createContentSettingsStore(options) {
   };
 
   const onSessionConfigUpdate = () => {
+    const prevNeedAgeVerification = needAgeVerificationSource.getSnapshot();
     sync();
-    void refresh();
+    if(needAgeVerificationSource.getSnapshot() !== prevNeedAgeVerification) {
+      void refresh();
+    }
   };
   const onUserAuth = () => {
     void refresh();

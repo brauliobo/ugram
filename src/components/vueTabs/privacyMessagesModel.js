@@ -44,7 +44,7 @@ export function getStarsRangeState(stars, startFromZero = false) {
     const normalized = (units - min) / (totalUnits - min);
     return { min, units, normalized };
 }
-export function calculateStarsCommissionAndWithdrawalPrice(stars, limits = {}, { commissionKey = 'paidMessageCommission', withdrawRateKey = 'starsUsdWithdrawRate' } = {}) {
+export function calculateStarsCommissionAndWithdrawalPrice(stars, limits, { commissionKey = 'paidMessageCommission', withdrawRateKey = 'starsUsdWithdrawRate' } = {}) {
     const commission = +limits[commissionKey] || 0;
     const dollarsPerStar = +limits[withdrawRateKey] || 0;
     return {

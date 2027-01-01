@@ -1,17 +1,11 @@
-import {DEFAULT_SESSION_LIMITS} from '@backend/constants';
+import {DEFAULT_SESSION_AVAILABILITY, DEFAULT_SESSION_LIMITS} from '@backend/constants';
 import {buildService} from './helpers';
 
 export function createMemorySessionService(store, _events, context) {
   const connectionStatus = Object.freeze({online: true, status: 'connected'});
   const availability = Object.freeze({
-    ageVerification: false,
-    autoArchive: false,
-    autoTranslate: false,
-    manualTranslate: false,
-    passkeys: false,
-    premiumGiftAttachMenu: false,
-    premiumPurchase: false,
-    primaryEditedDate: false
+    ...DEFAULT_SESSION_AVAILABILITY,
+    premiumPurchase: false
   });
   const limits = Object.freeze({
     ...DEFAULT_SESSION_LIMITS,

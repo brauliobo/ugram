@@ -5,6 +5,7 @@ import {
   takeOutBannedRights
 } from '@components/vueTabs/userPermissionsModel';
 import backend from '@backend';
+import {DEFAULT_SESSION_LIMITS} from '@backend/constants';
 import {ChatRight, ParticipantsFilterKind} from '@backend/model';
 
 const SLOW_MODE_VALUES = [0, 5, 10, 30, 60, 300, 900, 3600];
@@ -46,7 +47,7 @@ const emptySnapshot = (chatId) => ({
   exceptionsComplete: true,
   showBoosters: false,
   showConversion: false,
-  limits: {},
+  limits: DEFAULT_SESSION_LIMITS,
   error: undefined,
   exceptionsError: undefined
 });
