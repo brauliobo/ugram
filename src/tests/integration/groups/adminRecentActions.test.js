@@ -1,7 +1,7 @@
-import {recordAdminLog} from '../../telegramApi/world/adminLog';
+import {deleteChannelMessages, recordAdminLog} from '../../telegramApi/world/adminLog';
 import {aliceWithContacts, closeSidebarTab, openDialog, openEditModal} from './setup';
 import {all, until} from '../user';
-import {peerUser} from '../chat';
+import {messages, peerUser} from '../chat';
 import {editChannelAdmin, rights} from '../../telegramApi/world/groups';
 
 it('loads, expands, formats, filters, paginates and navigates admin recent actions', async() => {
@@ -12,7 +12,8 @@ it('loads, expands, formats, filters, paginates and navigates admin recent actio
       members: [bob, carol]
     });
     editChannelAdmin(world, hall, alice.id, bob.id, rights('chatAdminRights', ['delete_messages', 'ban_users', 'change_info']));
-    const sent = world.send(alice.id, hall.peer, {text: 'Old post'}).message;
+    const sent = world.send(bob.id, hall.peer, {text: 'Before edit'}).message;
+    const removed = world.send(carol.id, hall.peer, {text: 'Deleted announcement'}).message;
     const pollMsg = {
       _: 'message',
       pFlags: {},
@@ -74,15 +75,18 @@ it('loads, expands, formats, filters, paginates and navigates admin recent actio
         banned_rights: rights('chatBannedRights', ['send_media'], {until_date: 0x7fffffff})
       }
     });
+    deleteChannelMessages(world, hall, alice.id, [removed.id]);
+    const previous = world.messageView(alice.id, sent);
+    world.edit(bob.id, hall.peer, sent.id, {
+      text: 'Edited message',
+      entities: [{_: 'messageEntityBold', offset: 0, length: 6}]
+    });
     recordAdminLog(world, hall, bob.id, {
       _: 'channelAdminLogEventActionEditMessage',
-      prev_message: {...world.messageView(alice.id, sent), message: 'Before edit'},
-      new_message: {
-        ...world.messageView(alice.id, sent),
-        message: 'Edited message',
-        entities: [{_: 'messageEntityBold', offset: 0, length: 6}]
-      }
+      prev_message: previous,
+      new_message: world.messageView(alice.id, sent)
     });
+    world.edit(bob.id, hall.peer, sent.id, {text: 'Current post'});
     recordAdminLog(world, hall, alice.id, {
       _: 'channelAdminLogEventActionChangeTitle',
       prev_value: 'Old town',
@@ -93,23 +97,29 @@ it('loads, expands, formats, filters, paginates and navigates admin recent actio
   });
 
   await openDialog(user, 'Town hall');
+  await user.see('.chat.active .bubble', 'Current post');
   await openEditModal(user);
   await user.click('[data-testid="edit-peer-recent-actions"]');
   await user.see('[data-testid="admin-recent-actions-tab"][data-ready="true"]');
 
+  const entry = '[data-testid="admin-recent-actions-log-entry"]';
   // 1. Page 1 renders 30 entries with formatted diffs, durations, invites & expand/collapse
-  await until(server, '30 admin log entries', () => all('[data-testid="admin-recent-actions-log-entry"]').length === 30);
-  await user.see('[data-testid="admin-recent-actions-log-entry"]', 'Old town');
-  await user.see('[data-testid="admin-recent-actions-log-entry"]', 'Edited message');
-  await user.see('[data-testid="admin-recent-actions-log-entry"]', '2 minutes');
-  await user.see('[data-testid="admin-recent-actions-log-entry"]', 'https://example.com/+invite_log');
+  await until(server, '30 admin log entries', () => all(entry).length === 30);
+  await user.see(entry, 'Old town');
+  const edited = await user.see(entry, 'Edited message');
+  expect(edited.textContent).toContain('Before edit');
+  await user.see(entry, 'Deleted announcement');
+  const permissions = await user.see(entry, 'Carol');
+  expect(permissions.textContent).toContain('Bob');
+  await user.see(entry, '2 minutes');
+  await user.see(entry, 'https://example.com/+invite_log');
 
-  const firstEntry = all('[data-testid="admin-recent-actions-log-entry"]')[0];
+  const firstEntry = all(entry)[0];
   expect(firstEntry.getAttribute('data-expanded')).toBe('true');
   firstEntry.click();
   await until(server, 'first entry collapsed', () => firstEntry.getAttribute('data-expanded') === 'false');
   await user.click('[data-testid="admin-recent-actions-expand-all"]');
-  await until(server, 'first entry re-expanded', () => all('[data-testid="admin-recent-actions-log-entry"]')[0].getAttribute('data-expanded') === 'true');
+  await until(server, 'first entry re-expanded', () => all(entry)[0].getAttribute('data-expanded') === 'true');
 
   // 2. Navigation: open message preview & actor permissions, then return
   await user.click('[data-testid="admin-recent-actions-message-navigation"]');
@@ -136,16 +146,31 @@ it('loads, expands, formats, filters, paginates and navigates admin recent actio
   expect(filteredReq.params.admins.map((u) => u.user_id)).not.toContain(bob.id);
 
   await user.click('[data-testid="admin-recent-actions-filter"]');
+  await user.type('[data-testid="admin-recent-actions-search"]', '');
+  await user.click('[data-testid="admin-recent-actions-apply"]');
+  await user.see(entry, 'Old town');
+  expect(all(entry, 'Edited message')).toHaveLength(0);
+  expect(all(entry, 'Deleted announcement')).toHaveLength(0);
+
+  await user.click('[data-testid="admin-recent-actions-filter"]');
   await user.click('[data-testid="admin-recent-actions-reset"]');
-  await until(server, 'reset restores 30 entries', () => all('[data-testid="admin-recent-actions-log-entry"]').length === 30);
+  await until(server, 'reset restores 30 entries', () => all(entry).length === 30);
 
   // 4. Pagination loads remaining entries when scrolled near bottom
   await user.scrollToEnd('#column-right .tabs-tab.active .scrollable');
   await server.request('channels.getAdminLog', (params) => params.channel.channel_id === hall.id && params.max_id && params.max_id !== '0');
-  await until(server, 'all 34 entries after load more', () => all('[data-testid="admin-recent-actions-log-entry"]').length === 34);
+  await until(server, 'all 35 entries after load more', () => all(entry).length === 35);
 
   // 5. Switch to Logs chat view
   await user.click('[data-testid="admin-recent-actions-view-chat"]');
   await user.gone('[data-testid="admin-recent-actions-tab"]');
   await user.see('.chat.active .bubbles-date-group .bubble.service', 'Town hall');
+  await user.see('.chat.active .bubble', 'Deleted announcement');
+  const editBubble = await user.see('.chat.active .bubble', 'Before edit');
+  expect(editBubble.textContent).toContain('Edited message');
+  await user.click('.chatlist-chat .user-title', 'Bob');
+  await user.see('.chat.active .bubble', 'Hello Alice');
+  await openDialog(user, 'Town hall');
+  await user.see('.chat.active .bubble', 'Current post');
+  expect(messages()).toEqual(['Current post']);
 });
