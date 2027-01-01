@@ -106,5 +106,19 @@ export const SETTINGS_ERRORS = {
   },
   'messages.editQuickReplyShortcut': {
     SHORTCUT_INVALID: 400
+  },
+  'account.updateConnectedBot': {
+    BOT_BUSINESS_MISSING: 400,
+    BOT_NOT_CONNECTED_YET: 400,
+    PREMIUM_ACCOUNT_REQUIRED: 403
+  },
+  'account.toggleConnectedBotPaused': {
+    PEER_ID_INVALID: 400
+  },
+  'account.disablePeerConnectedBot': {
+    PEER_ID_INVALID: 400
+  },
+  'account.confirmBotConnection': {
+    USER_ID_INVALID: 400
   }
 };

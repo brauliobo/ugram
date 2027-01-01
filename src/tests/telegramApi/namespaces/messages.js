@@ -5,6 +5,7 @@ import {getPeerSettings} from '../world/contacts';
 import {chargeStars} from '../world/reactions';
 import {applyTodoMediaEdit} from '../world/polls';
 import {paymentsWorld} from '../world/payments';
+import {connectedBotPeerSettings} from '../world/settings';
 
 const SHORTCUT_RE = /^[a-zA-Z0-9_]{1,32}$/;
 
@@ -126,7 +127,10 @@ export default {
 
   'messages.getPeerSettings'({peer}, context) {
     const target = peerOf(context, peer);
-    return {_: 'messages.peerSettings', settings: getPeerSettings(context.world, context.me, peerKey(target)), ...context.world.peersIn(context.me, target)};
+    const base = getPeerSettings(context.world, context.me, peerKey(target));
+    const bot = connectedBotPeerSettings(context.world, context.me, target);
+    const settings = {...base, ...bot, pFlags: {...base.pFlags, ...bot.pFlags}};
+    return {_: 'messages.peerSettings', settings, ...context.world.peersIn(context.me, target)};
   },
 
   'messages.setTyping'(params, context) {

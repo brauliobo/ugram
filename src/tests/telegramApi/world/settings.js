@@ -56,6 +56,8 @@ export function settingsState(world, userId) {
       quickReplyMessages: new Map(),
       businessChatLinks: [],
       connectedBot: undefined,
+      pausedBotPeers: new Set(),
+      pendingBotReview: undefined,
       businessIntro: undefined,
       businessWorkHours: undefined,
       businessLocation: undefined,
@@ -212,6 +214,48 @@ export function userFullSettings(world, userId) {
   };
 }
 
+export function connectedBotPeerSettings(world, me, peer) {
+  const state = settingsState(world, me);
+  const bot = state.connectedBot;
+  if(!bot || peer?._ !== 'peerUser' || peer.user_id === me) {
+    return {_: 'peerSettings', pFlags: {}};
+  }
+  const targetUser = world.users.get(peer.user_id);
+  if(!targetUser || targetUser.bot) {
+    return {_: 'peerSettings', pFlags: {}};
+  }
+  const recipients = bot.recipients || {pFlags: {}};
+  const uid = peer.user_id;
+  let active = false;
+  if(recipients.pFlags?.exclude_selected) {
+    active = !(recipients.users || []).includes(uid);
+  } else {
+    const isContact = world.users.get(me)?.contacts.has(uid);
+    const matchesCategory = (recipients.pFlags?.contacts && isContact) ||
+      (recipients.pFlags?.non_contacts && !isContact) ||
+      recipients.pFlags?.existing_chats ||
+      recipients.pFlags?.new_chats;
+    const included = (recipients.users || []).includes(uid) || matchesCategory;
+    const excluded = (recipients.exclude_users || []).includes(uid);
+    active = included && !excluded;
+  }
+  if(!active) {
+    return {_: 'peerSettings', pFlags: {}};
+  }
+  const botUser = world.users.get(bot.bot_id);
+  const paused = state.pausedBotPeers.has(uid);
+  const canReply = !paused && !!bot.rights?.pFlags?.reply;
+  return {
+    _: 'peerSettings',
+    pFlags: {
+      ...(paused && {business_bot_paused: true}),
+      ...(canReply && {business_bot_can_reply: true})
+    },
+    business_bot_id: bot.bot_id,
+    business_bot_manage_url: `https://t.me/${botUser?.username || 'bot'}?start=biz`
+  };
+}
+
 export function settingsUserView(world, viewerId, user, view) {
   if(!user) return view;
   const state = world.account(user.id).settings;
@@ -225,7 +269,8 @@ export function settingsUserView(world, viewerId, user, view) {
     ...view,
     pFlags: {
       ...view.pFlags,
-      ...(user.premium && {premium: true})
+      ...(user.premium && {premium: true}),
+      ...(user.botBusiness && {bot_business: true})
     },
     ...(photo && {photo}),
     ...(user.usernames?.length && {usernames: user.usernames}),
