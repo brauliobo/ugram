@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
 import path from 'node:path';
-import {fileURLToPath} from 'node:url';
+import {fileURLToPath, pathToFileURL} from 'node:url';
+import {readSubmodulePaths} from './lib/submodules.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -52,11 +53,11 @@ function countLines(filePath) {
   return content.endsWith('\n') ? lines - 1 : lines;
 }
 
-function walk(targetPath, out) {
+function walk(targetPath, rootDir, submodulePaths, out) {
   if(!fs.existsSync(targetPath)) return;
   const stat = fs.statSync(targetPath);
+  const rel = path.relative(rootDir, targetPath).replaceAll(path.sep, '/');
   if(stat.isFile()) {
-    const rel = path.relative(ROOT_DIR, targetPath).replaceAll(path.sep, '/');
     const ext = path.extname(targetPath);
     if(SOURCE_EXTENSIONS.has(ext) && !IGNORED_FILES.has(rel) && !isTestFile(rel)) {
       out.push({abs: targetPath, rel});
@@ -64,35 +65,54 @@ function walk(targetPath, out) {
     return;
   }
   if(!stat.isDirectory()) return;
+  if(submodulePaths.has(rel)) return;
   for(const entry of fs.readdirSync(targetPath, {withFileTypes: true})) {
     if(entry.isDirectory() && IGNORED_DIRS.has(entry.name)) continue;
-    walk(path.join(targetPath, entry.name), out);
+    walk(path.join(targetPath, entry.name), rootDir, submodulePaths, out);
   }
 }
 
-const args = process.argv.slice(2);
-const targets = args.length ? args : DEFAULT_ROOTS;
-const files = [];
-for(const target of targets) {
-  walk(path.resolve(ROOT_DIR, target), files);
-}
-
-const violations = [];
-for(const file of files) {
-  const lines = countLines(file.abs);
-  if(lines > MAX_LINES) {
-    violations.push({file: file.rel, lines, excess: lines - MAX_LINES});
+export function checkFileLines({rootDir = ROOT_DIR, targets = DEFAULT_ROOTS} = {}) {
+  const resolvedRoot = path.resolve(rootDir);
+  const submodulePaths = readSubmodulePaths(resolvedRoot);
+  const files = [];
+  for(const target of targets) {
+    walk(path.resolve(resolvedRoot, target), resolvedRoot, submodulePaths, files);
   }
+
+  const violations = [];
+  for(const file of files) {
+    const lines = countLines(file.abs);
+    if(lines > MAX_LINES) {
+      violations.push({file: file.rel, lines, excess: lines - MAX_LINES});
+    }
+  }
+
+  violations.sort((a, b) => b.lines - a.lines);
+
+  return {
+    maxLines: MAX_LINES,
+    scannedFiles: files.length,
+    violationCount: violations.length,
+    violations
+  };
 }
 
-violations.sort((a, b) => b.lines - a.lines);
-
-const summary = {
-  maxLines: MAX_LINES,
-  scannedFiles: files.length,
-  violationCount: violations.length,
-  violations
-};
-
-console.log(JSON.stringify(summary, null, 2));
-process.exit(violations.length === 0 ? 0 : 1);
+if(process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+  const args = process.argv.slice(2);
+  let rootDir = ROOT_DIR;
+  const targets = [];
+  for(let i = 0; i < args.length; ++i) {
+    if(args[i] === '--root' && i + 1 < args.length) {
+      rootDir = args[++i];
+    } else {
+      targets.push(args[i]);
+    }
+  }
+  const summary = checkFileLines({
+    rootDir,
+    targets: targets.length ? targets : DEFAULT_ROOTS
+  });
+  console.log(JSON.stringify(summary, null, 2));
+  process.exit(summary.violationCount === 0 ? 0 : 1);
+}

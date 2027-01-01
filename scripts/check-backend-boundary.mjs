@@ -4,6 +4,7 @@ import {existsSync, readdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {extname, join, resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {listProductionFiles, loadParser, relativePosix, ROOT} from './api-registry/extractor.mjs';
+import {readSubmodulePaths} from './lib/submodules.mjs';
 import {loadBackendSchema} from './backend-boundary/contract.mjs';
 import {analyzeBackendMembersInAst, scanVueTemplateBackendMembers} from './backend-boundary/memberChecker.mjs';
 import {analyzeKindEnumsInAst, scanVueTemplateKindEnums} from './backend-boundary/kindChecker.mjs';
@@ -536,13 +537,16 @@ export function analyzeSource(source, file, parser = loadParser(ROOT), schema = 
 
 const TEST_SOURCE_EXTS = new Set(['.js', '.jsx', '.mjs', '.cjs', '.ts', '.tsx', '.vue']);
 
-function listTestFiles(srcDir, root) {
+function listTestFiles(srcDir, root, submodulePaths = readSubmodulePaths(root)) {
   const out = [];
   const visit = (dir) => {
     for(const entry of readdirSync(dir, {withFileTypes: true})) {
       const abs = join(dir, entry.name);
       if(entry.isDirectory()) {
-        if(entry.name === 'node_modules' || entry.name === 'vendor' || entry.name === 'solid' || entry.name === 'opus-recorder' || entry.name.startsWith('.')) {
+        if(entry.name === 'node_modules' || entry.name === 'vendor' || entry.name.startsWith('.')) {
+          continue;
+        }
+        if(submodulePaths.has(relativePosix(root, abs))) {
           continue;
         }
         visit(abs);
@@ -562,8 +566,9 @@ function listTestFiles(srcDir, root) {
 export function scanRepository(root = ROOT) {
   const parser = loadParser(root);
   const schema = loadBackendSchema(root, parser);
-  const prodFiles = listProductionFiles(join(root, 'src'));
-  const testFiles = listTestFiles(join(root, 'src'), root);
+  const submodulePaths = readSubmodulePaths(root);
+  const prodFiles = listProductionFiles(join(root, 'src'), root);
+  const testFiles = listTestFiles(join(root, 'src'), root, submodulePaths);
   const findings = [];
   const counts = Object.fromEntries(RULES.map((rule) => [rule, 0]));
 

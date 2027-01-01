@@ -2,6 +2,7 @@ import {createHash} from 'node:crypto';
 import {createRequire} from 'node:module';
 import {existsSync, readdirSync} from 'node:fs';
 import {basename, dirname, extname, join, relative, resolve, sep} from 'node:path';
+import {findGitRoot, readSubmodulePaths} from '../lib/submodules.mjs';
 
 export const ROOT = resolve(dirname(new URL(import.meta.url).pathname), '..', '..');
 export const METHOD_RE = /^[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)?$/;
@@ -67,15 +68,17 @@ function isProductionFile(path) {
   return file !== 'vite-env.d.ts';
 }
 
-export function listProductionFiles(sourceRoot = join(ROOT, 'src')) {
+export function listProductionFiles(sourceRoot = join(ROOT, 'src'), root = findGitRoot(sourceRoot)) {
+  const submodulePaths = readSubmodulePaths(root);
   const files = [];
   const visit = directory => {
     for(const entry of readdirSync(directory, {withFileTypes: true})) {
       const path = join(directory, entry.name);
       if(entry.isDirectory()) {
         if(entry.name === 'node_modules' || entry.name.startsWith('.')) continue;
+        if(submodulePaths.has(relativePosix(root, path))) continue;
         visit(path);
-      } else if(isProductionFile(relative(ROOT, path))) {
+      } else if(isProductionFile(relative(root, path))) {
         files.push(path);
       }
     }
